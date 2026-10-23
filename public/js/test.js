@@ -573,6 +573,7 @@ async function renderDoneAfterFinish() {
 
 function renderDone() {
   const st = S.state;
+  if (st.review) { renderReview(st); return; }
   const reason = { student: 'Вы завершили тест.', timeout: 'Время вышло — тест завершён автоматически.', teacher: 'Тест завершил преподаватель.', not_started: 'Тест закрыт преподавателем до начала.' }[st.finishReason] || 'Тест завершён.';
   document.querySelector('.qnav-backdrop')?.remove();
   app.innerHTML = `<div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
@@ -586,6 +587,70 @@ function renderDone() {
   ls.del(`mlp_cur_${token}`);
   ls.del(`mlp_flags_${token}`);
   $('#exit').onclick = () => { ls.del('mlp_token'); location.replace('/'); };
+}
+
+// ───────────────────────── Разбор ошибок (только просмотр)
+const STATUS_RU = { correct: ['верно', 'lime'], partial: ['частично', 'orange'], wrong: ['неверно', 'red'], empty: ['нет ответа', ''] };
+
+function reviewItem(it, show) {
+  const [st, cls] = STATUS_RU[it.status] || STATUS_RU.empty;
+  let body = '';
+  if (it.options) {
+    body = `<div class="rv-options">${it.options.map((o, i) => {
+      const hidden = o.correct === null; // правильные ответы скрыты преподавателем
+      const mark = hidden ? (o.picked ? 'picked' : '') : o.correct ? (o.picked ? 'ok' : 'miss') : (o.picked ? 'bad' : '');
+      const sign = hidden ? (o.picked ? '●' : KEYS[i]) : o.picked && o.correct ? '✓' : o.picked ? '✕' : o.correct ? '✓' : KEYS[i];
+      return `<div class="rv-opt ${mark}"><span class="key">${sign}</span><span class="opt">${inlineCode(o.text)}</span>${o.picked ? '<span class="tag">ваш ответ</span>' : o.correct ? '<span class="tag">правильно</span>' : ''}</div>`;
+    }).join('')}</div>`;
+  } else if (it.type === 'code') {
+    body = `${it.studentCode ? codeWindow(it.studentCode, { lang: it.mode === 'css' ? 'css' : 'html', label: 'ваш код' }) : '<p class="note">Задание не выполнено.</p>'}
+      <div class="rv-checks">${it.checks.map((c) => `<div class="${c.ok ? 'ok' : 'bad'}"><span>${c.ok ? '✓' : '✕'}</span>${esc(c.label)}</div>`).join('')}</div>
+      ${it.solution ? `<details><summary>Как можно было решить</summary>${codeWindow(it.solution, { lang: it.mode === 'css' ? 'css' : 'html', label: 'пример решения' })}</details>` : ''}`;
+  } else {
+    body = `<dl class="rv-ans"><dt>Ваш ответ</dt><dd class="${it.status === 'correct' ? 'ok' : 'bad'}">${it.given ? inlineCode(it.given) : '—'}</dd>
+      ${show && it.expected ? `<dt>Правильно</dt><dd class="ok">${inlineCode(it.expected)}</dd>` : ''}</dl>`;
+  }
+  return `<article class="rv-item st-${it.status}" data-status="${it.status}">
+    <div class="rv-head"><span class="eyebrow" style="margin:0">Вопрос ${it.n} <span class="dim">· урок ${it.lesson} · ${esc(it.topicTitle || '')}</span></span>
+      <span class="pill ${cls}">${st} · ${it.points} из ${it.max}</span></div>
+    <h3>${rich(it.text)}</h3>
+    ${it.code ? codeWindow(it.code) : ''}
+    ${body}
+    ${it.explain ? `<p class="rv-explain">💡 ${esc(it.explain)}</p>` : ''}
+  </article>`;
+}
+
+function renderReview(st) {
+  const r = st.review;
+  const first = st.fullName.split(' ')[1] || st.fullName;
+  const mistakes = r.items.filter((x) => x.status !== 'correct');
+  let filter = mistakes.length ? 'mistakes' : 'all';
+  app.innerHTML = `<div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
+    <main class="stage"><div class="stage-inner top q-enter" style="max-width:980px">
+      <div>
+        <span class="eyebrow">Разбор ошибок · ${esc(st.sessionTitle)}</span>
+        <h1 class="display">${esc(first)},<br><span class="accent">${r.percent}% · ${esc(r.grade)}</span></h1>
+        <p class="lead" style="margin-top:14px">Набрано ${r.total} из ${r.max} баллов. Это только просмотр — изменить ответы нельзя, результат сохранён у преподавателя.</p>
+      </div>
+      ${r.weak.length ? `<section><span class="eyebrow" style="color:var(--muted)">Что повторить в первую очередь</span>
+        <div class="instruction-rows">${r.weak.slice(0, 8).map((k, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><p><b>${esc(k.title)}</b> — ${k.percent}%. ${esc(k.advice)}</p></div>`).join('')}</div></section>` : '<div class="callout">Все темы на уровне 60% и выше — отличный результат.</div>'}
+      ${r.showAnswers ? '' : '<div class="callout orange">Правильные ответы преподаватель разберёт на уроке. Здесь видно, где были ошибки.</div>'}
+      <div class="row rv-tabs" role="tablist">
+        <button class="text-btn" data-f="mistakes" aria-pressed="${filter === 'mistakes'}">Ошибки и пропуски · ${mistakes.length}</button>
+        <button class="text-btn" data-f="all" aria-pressed="${filter === 'all'}">Все вопросы · ${r.items.length}</button>
+        <span class="spacer"></span>
+        <button class="action secondary sm" id="exit">Выйти</button>
+      </div>
+      <div id="rvList" class="rv-list"></div>
+    </div></main><footer class="site-footer">${credit()}</footer></div>`;
+  const draw = () => {
+    const list = filter === 'mistakes' ? mistakes : r.items;
+    $('#rvList').innerHTML = list.length ? list.map((it) => reviewItem(it, r.showAnswers)).join('') : '<div class="callout">Ошибок нет — все ответы верные.</div>';
+    $$('.rv-tabs [data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === filter)));
+  };
+  $$('.rv-tabs [data-f]').forEach((b) => { b.onclick = () => { filter = b.dataset.f; draw(); }; });
+  $('#exit').onclick = () => { ls.del('mlp_token'); location.replace('/'); };
+  draw();
 }
 
 // ───────────────────────── Уходы со вкладки

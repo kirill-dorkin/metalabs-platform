@@ -198,6 +198,18 @@ async function renderSession(id) {
         </div>
       </div>
     </div>
+    <div class="card review-card" style="margin-top:14px">
+      <div class="row" style="align-items:flex-start">
+        <div style="flex:1;min-width:260px">
+          <span class="eyebrow" style="margin-bottom:6px">Разбор ошибок для учеников · ${s.reviewOpen ? '<span class="accent">открыт</span>' : '<span class="dim">закрыт</span>'}</span>
+          <p class="note">${s.reviewOpen
+            ? 'Ученики, которые завершили тест, могут снова войти по коду и своему ФИО и посмотреть ответы. Только просмотр: результаты и оценки не меняются.'
+            : 'Когда откроете, ученики, завершившие тест, войдут по тому же коду и ФИО и увидят свои ошибки. Результаты не меняются.'}</p>
+          <label class="check-row" style="margin-top:10px"><input type="checkbox" id="reviewAnswers" ${s.reviewAnswers ? 'checked' : ''}><span>Показывать правильные ответы и пример решения практики</span></label>
+        </div>
+        ${s.reviewOpen ? '<button class="action secondary" id="reviewToggle">Закрыть разбор</button>' : '<button class="action" id="reviewToggle">Открыть разбор ученикам</button>'}
+      </div>
+    </div>
     <div class="tabs" role="tablist">
       ${[['monitor', 'Мониторинг'], ['analytics', 'Аналитика'], ['roster', `Список группы${s.roster.length ? ` · ${s.roster.length}` : ''}`], ['settings', 'Настройки']].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${sessionTab === k}">${t}</button>`).join('')}
     </div>
@@ -205,6 +217,17 @@ async function renderSession(id) {
   </main>`;
 
   $('#projector').onclick = () => showProjector(s);
+  $('#reviewToggle').onclick = async () => {
+    if (!s.reviewOpen && !(await confirmDialog({ title: 'Открыть разбор?', text: `<p>Ученики, завершившие тест, смогут войти по коду <b>${s.code}</b> и своему ФИО и посмотреть свои ответы${$('#reviewAnswers').checked ? ' вместе с правильными' : ''}.</p><p>Только просмотр — результаты и оценки не изменятся.</p>`, ok: 'Открыть разбор' }))) return;
+    await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { reviewOpen: !s.reviewOpen, reviewAnswers: $('#reviewAnswers').checked } });
+    toast(s.reviewOpen ? 'Разбор закрыт' : 'Разбор открыт');
+    renderSession(id);
+  };
+  $('#reviewAnswers').onchange = async (e) => {
+    await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { reviewAnswers: e.target.checked } });
+    s.reviewAnswers = e.target.checked;
+    toast(e.target.checked ? 'Правильные ответы будут видны' : 'Правильные ответы скрыты');
+  };
   $('#copyLink').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Ссылка скопирована'); } catch { toast(link, 8000); } };
   $('#closeEntry')?.addEventListener('click', async () => { await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { status: 'closed' } }); toast('Новые ученики больше не войдут. Начатые попытки идут до конца таймера.'); renderSession(id); });
   $('#openEntry')?.addEventListener('click', async () => { await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { status: 'open' } }); renderSession(id); });

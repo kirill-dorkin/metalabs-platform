@@ -172,6 +172,35 @@ test('полный сценарий: учитель, ученики, тайме�
   assert.ok(csv.includes('Отсутствующий Иван Иванович;да;не сдавал'));
   assert.ok(csv.includes('Асанова Алина Бакытовна'));
 
+  // Разбор ошибок: результаты не меняются
+  const dbr = await getDb();
+  const before = await dbr.get('SELECT result, percent, answers, overrides FROM attempts WHERE token = ?', [A]);
+  const joinA = { code: s.code, lastName: 'Асанова', firstName: 'Алина', middleName: 'Бакытовна', confirm: true, device: 'dev-other' };
+  const closed = await call('POST', '/api/student/join', joinA);
+  assert.equal(closed.status, 409);
+  assert.match(closed.data.error, /Разбор ошибок станет доступен/);
+  await call('PATCH', `/api/teacher/sessions/${s.id}`, { reviewOpen: true, reviewAnswers: true });
+  const opened = (await call('POST', '/api/student/join', joinA)).data;
+  assert.equal(opened.review, true);
+  const rv = (await call('GET', '/api/student/state', null, { token: opened.token })).data;
+  assert.equal(rv.status, 'submitted');
+  assert.equal(rv.review.items.length, la.items.length);
+  assert.equal(rv.review.percent, 100);
+  assert.ok(rv.review.items.some((x) => x.options && x.options.some((o) => o.correct)));
+  // попытки что-то изменить отклоняются
+  assert.equal((await call('PUT', '/api/student/answers', { answers: {}, rev: Date.now() }, { token: opened.token })).status, 409);
+  await call('POST', '/api/student/finish', {}, { token: opened.token });
+  await call('POST', '/api/student/start', {}, { token: opened.token });
+  await call('POST', '/api/student/event', { type: 'away' }, { token: opened.token });
+  const after = await dbr.get('SELECT result, percent, answers, overrides FROM attempts WHERE token = ?', [A]);
+  assert.deepEqual(after, before, 'результат, ответы и оценки не изменились');
+  // без правильных ответов
+  await call('PATCH', `/api/teacher/sessions/${s.id}`, { reviewAnswers: false });
+  const rv2 = (await call('GET', '/api/student/state', null, { token: opened.token })).data;
+  assert.ok(rv2.review.items.every((x) => !x.expected && !(x.options || []).some((o) => o.correct) && !x.solution));
+  await call('PATCH', `/api/teacher/sessions/${s.id}`, { reviewOpen: false });
+  assert.equal((await call('GET', '/api/student/state', null, { token: opened.token })).data.review, undefined);
+
   // Без входа учителя отчёт недоступен
   cookie = '';
   assert.equal((await call('GET', `/api/teacher/sessions/${s.id}/report.pdf`, null, { raw: true })).status, 401);

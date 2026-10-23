@@ -50,6 +50,12 @@ const SCHEMA = (big) => [
   `CREATE INDEX IF NOT EXISTS attempts_name ON attempts(session_id, name_key)`,
 ];
 
+// Безопасные миграции: только добавляют колонки, существующие данные не трогают
+const MIGRATIONS = [
+  ['sessions', 'review_open', 'INTEGER NOT NULL DEFAULT 0'],
+  ['sessions', 'review_answers', 'INTEGER NOT NULL DEFAULT 1'],
+];
+
 let dbPromise = null;
 
 export function getDb() {
@@ -64,6 +70,10 @@ async function openSqlite() {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
   for (const sql of SCHEMA('INTEGER')) db.exec(sql);
+  for (const [table, col, type] of MIGRATIONS) {
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+    if (!cols.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`);
+  }
   const clean = (params) => params.map((p) => (p === undefined ? null : typeof p === 'boolean' ? Number(p) : p));
   return {
     kind: 'sqlite',
@@ -84,6 +94,7 @@ async function openPostgres(url) {
     ssl: /sslmode=disable|localhost|127\.0\.0\.1/.test(url) ? false : { rejectUnauthorized: false },
   });
   for (const sql of SCHEMA('BIGINT')) await pool.query(sql);
+  for (const [table, col, type] of MIGRATIONS) await pool.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col} ${type}`);
   const conv = (sql) => { let i = 0; return sql.replace(/\?/g, () => `$${++i}`); };
   return {
     kind: 'postgres',

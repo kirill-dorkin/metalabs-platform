@@ -1,6 +1,9 @@
 import crypto from 'node:crypto';
 import { getDb } from './db.js';
-import { buildLayout, gradeAttempt, publicItem, ITEM_BY_ID, pointsOf } from './grading/grade.js';
+import { buildLayout, gradeAttempt, publicItem, ITEM_BY_ID, pointsOf, gradeFor } from './grading/grade.js';
+import { TOPIC_BY_ID } from './bank/topics.js';
+import { SKILLS } from './bank/skills.js';
+import { SOLUTIONS } from './bank/solutions.js';
 import { nameError, rosterErrors, titleError, durationError, pointsError } from '../public/js/validate.js';
 
 export const GRACE_MS = 20_000; // запас на сеть: последние ответы, отправленные до дедлайна, ещё принимаются
@@ -72,6 +75,7 @@ export function sessionView(s) {
   return {
     id: s.id, title: s.title, code: s.code, status: s.status, durationMin: s.duration_min,
     roster: parse(s.roster, []), createdAt: s.created_at, closedAt: s.closed_at,
+    reviewOpen: !!s.review_open, reviewAnswers: s.review_answers === undefined || s.review_answers === null ? true : !!s.review_answers,
   };
 }
 
@@ -121,6 +125,9 @@ export async function updateSession(sessionId, patch) {
   if (patch.status === 'open') { status = 'open'; closedAt = null; }
   const duration = patch.durationMin !== undefined ? Number(patch.durationMin) : s.duration_min;
   await db.run('UPDATE sessions SET title = ?, roster = ?, status = ?, closed_at = ?, duration_min = ? WHERE id = ?', [title, roster, status, closedAt, duration, sessionId]);
+  // Разбор ошибок для учеников: только флаги показа, результаты не меняются
+  if (patch.reviewOpen !== undefined) await db.run('UPDATE sessions SET review_open = ? WHERE id = ?', [patch.reviewOpen ? 1 : 0, sessionId]);
+  if (patch.reviewAnswers !== undefined) await db.run('UPDATE sessions SET review_answers = ? WHERE id = ?', [patch.reviewAnswers ? 1 : 0, sessionId]);
   if (patch.roster !== undefined) await relinkRoster(sessionId);
   return sessionView(await getSession(sessionId));
 }
@@ -192,7 +199,12 @@ export async function join({ code, lastName, firstName, middleName, device, conf
   const same = existing.find((a) => a.name_key === key)
     || existing.find((a) => { const [l, f] = a.name_key.split(' '); const [l2, f2] = key.split(' '); return l === l2 && f === f2 && (!a.middle_name || !name.middleName); });
   if (same) {
-    if (same.status === 'submitted') throw new HttpError(409, 'Вы уже завершили этот тест. Повторная попытка невозможна.');
+    if (same.status === 'submitted') {
+      if (!s.review_open) throw new HttpError(409, 'Вы уже завершили этот тест. Разбор ошибок станет доступен, когда его откроет преподаватель.');
+      // Режим разбора: только просмотр, ответы и результат не меняются
+      await db.run('UPDATE attempts SET events = ?, last_seen = ? WHERE id = ?', [pushEvent(same, { type: 'review', ip }), now(), same.id]);
+      return { token: same.token, review: true };
+    }
     if (same.device === dev || same.allow_relogin) {
       await db.run('UPDATE attempts SET device = ?, allow_relogin = 0, events = ?, last_seen = ? WHERE id = ?',
         [dev, pushEvent(same, { type: 'relogin', device: dev.slice(0, 8), ip }), now(), same.id]);
@@ -278,9 +290,48 @@ export async function studentState(token) {
   }
   if (a.status === 'submitted') {
     const answers = parse(a.answers, {});
-    return { ...base, answered: answeredCount(answers), total: layout.items.length };
+    const out = { ...base, answered: answeredCount(answers), total: layout.items.length };
+    if (s.review_open) out.review = buildReview(a, layout, answers, s.review_answers === undefined || s.review_answers === null || !!s.review_answers);
+    return out;
   }
   return { ...base, items: layout.items.map((e, i) => publicItem(e, i)), answers: parse(a.answers, {}), rev: a.answers_rev, blurCount: a.blur_count, blurMs: a.blur_ms };
+}
+
+// Разбор для ученика: собирается из сохранённого результата, ничего не пересчитывает и не записывает
+function buildReview(a, layout, answers, showAnswers) {
+  const result = parse(a.result, null);
+  if (!result) return null;
+  const has = (val, i) => (Array.isArray(val) ? val.includes(i) : val === i);
+  const items = layout.items.map((e, i) => {
+    const q = ITEM_BY_ID[e.id];
+    const g = result.items?.[e.id] || { points: 0, max: pointsOf(q), status: 'empty' };
+    const it = {
+      n: i + 1, id: q.id, type: q.type, level: q.level, topicTitle: TOPIC_BY_ID[q.topic]?.title, lesson: TOPIC_BY_ID[q.topic]?.lesson,
+      text: q.type === 'code' ? q.title : q.text, code: q.code || null, codeLang: q.codeLang || null,
+      points: g.points, max: g.max, status: g.status,
+      explain: showAnswers ? q.explain || null : null,
+    };
+    if (q.type === 'single' || q.type === 'multi') {
+      it.options = (e.perm || q.options.map((_, k) => k)).map((orig) => ({
+        text: q.options[orig], picked: (g.picked || []).includes(orig), correct: showAnswers ? has(q.correct, orig) : null,
+      }));
+    } else if (q.type === 'code') {
+      it.mode = q.mode;
+      it.studentCode = typeof answers[e.id] === 'string' ? answers[e.id] : '';
+      it.checks = (g.checks || []).map((c) => ({ label: c.label, ok: !!c.ok }));
+      it.solution = showAnswers ? SOLUTIONS[q.id] || null : null;
+    } else {
+      it.given = g.given || '';
+      it.expected = showAnswers ? g.expected || '' : null;
+    }
+    return it;
+  });
+  const weak = Object.entries(result.bySkill || {}).filter(([k, v]) => SKILLS[k] && v.percent < 60)
+    .map(([k, v]) => ({ title: SKILLS[k].title, advice: SKILLS[k].advice, percent: v.percent, lost: Math.round((v.max - v.earned) * 10) / 10 }))
+    .sort((x, y) => y.lost - x.lost);
+  const topics = Object.entries(result.byTopic || {}).filter(([, v]) => v.max > 0)
+    .map(([t, v]) => ({ lesson: TOPIC_BY_ID[t]?.lesson, title: TOPIC_BY_ID[t]?.title, percent: v.percent }));
+  return { showAnswers, percent: result.percent, total: result.total, max: result.max, grade: gradeFor(result.percent).label, topics, weak, items };
 }
 
 function overview(layout) {
