@@ -17,17 +17,17 @@
     <main class="join-hero">
       <section>
         <span class="eyebrow">Итоговый тест · уроки 1–14</span>
-        <h1 class="display">HTML. CSS. Git.<br><span class="accent">Покажи, что умеешь.</span></h1>
-        <p class="lead" style="margin-top:20px">От первого тега до адаптивной сетки и первого push. Сначала короткие вопросы, затем чтение кода, поиск ошибок и практика в редакторе.</p>
-        <div class="hero-kicker"><span>01 ВВЕДИ КОД</span><span>02 ФИО</span><span>03 2 ЧАСА</span></div>
+        <h1 class="display hero-title"><span class="nowrap">HTML, CSS</span> и&nbsp;Git.<br><span class="accent">Покажите, что&nbsp;умеете.</span></h1>
+        <p class="lead" style="margin-top:22px">Всё, что прошли за&nbsp;месяц: от&nbsp;первого тега до&nbsp;адаптивной сетки и&nbsp;первого <code class="inline-code">git&nbsp;push</code>. Сначала короткие вопросы, затем чтение кода, поиск ошибок и&nbsp;практика в&nbsp;редакторе.</p>
+        <div class="hero-kicker"><span>01 · Код с&nbsp;экрана</span><span>02 · ФИО</span><span>03 · 2&nbsp;часа на&nbsp;тест</span></div>
       </section>
 
       <form class="paper" id="join" novalidate autocomplete="off">
         <!-- Шаг 1: только код -->
         <div id="step1">
           <div class="tiny"><span>ШАГ 1 / 2</span><span>КОД С ЭКРАНА</span></div>
-          <h2>Введите код<br>с экрана учителя</h2>
-          <p class="sub">Шесть цифр. Преподаватель показывает их на проекторе.</p>
+          <h2>Введите код с&nbsp;экрана преподавателя</h2>
+          <p class="sub">Шесть цифр — они показаны на&nbsp;проекторе.</p>
           <div class="otp" id="otp" role="group" aria-label="Код доступа из 6 цифр">
             <input inputmode="numeric" aria-label="Цифра 1" autocomplete="one-time-code">
             <input inputmode="numeric" aria-label="Цифра 2">
@@ -38,20 +38,20 @@
           </div>
           <div class="error hidden" id="err1" role="alert" style="margin-top:12px"></div>
           <button class="action big" type="submit" id="next" style="margin-top:18px">Продолжить →</button>
-          <div class="stamp"><span>доступ по коду группы</span><b>● защищено</b></div>
+          <div class="stamp"><span>Один код на&nbsp;всю группу</span><b>● 2&nbsp;часа</b></div>
         </div>
 
         <!-- Шаг 2: ФИО -->
         <div id="step2" class="hidden">
           <div class="tiny"><span>ШАГ 2 / 2</span><span>КАК В ПАСПОРТЕ</span></div>
           <h2>Кто проходит тест?</h2>
-          <div class="session-chip" style="margin-top:14px"><span>●</span><span><b id="sessTitle"></b></span><button type="button" id="back">другой код</button></div>
+          <div class="session-chip" style="margin-top:14px"><span>●</span><span><b id="sessTitle"></b></span><button type="button" id="back">Другой код</button></div>
           <div class="name-grid">
             <label class="field"><span>Фамилия</span><input class="input" id="lastName" autocomplete="family-name" required></label>
             <label class="field"><span>Имя</span><input class="input" id="firstName" autocomplete="given-name" required></label>
-            <label class="field full"><span>Отчество</span><input class="input" id="middleName" autocomplete="additional-name"><small>Если в паспорте нет отчества — оставьте пустым.</small></label>
+            <label class="field full"><span>Отчество</span><input class="input" id="middleName" autocomplete="additional-name"><small>Если отчества нет в&nbsp;паспорте, оставьте поле пустым.</small></label>
           </div>
-          <label class="check-row" style="margin-top:16px"><input type="checkbox" id="confirm"><span>ФИО введено как в паспорте. Если данные не совпадут со списком группы, тест засчитают как «не сдавал».</span></label>
+          <label class="check-row" style="margin-top:16px"><input type="checkbox" id="confirm"><span>Подтверждаю, что ФИО введено как в&nbsp;паспорте. Если оно не&nbsp;совпадёт со&nbsp;списком группы, тест засчитают как «не&nbsp;сдавал».</span></label>
           <div class="error hidden" id="err2" role="alert" style="margin-top:12px"></div>
           <button class="action big" type="submit" id="go" style="margin-top:16px">Войти в тест ↗</button>
         </div>

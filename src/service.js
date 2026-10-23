@@ -268,7 +268,7 @@ export async function studentState(token) {
     const answers = parse(a.answers, {});
     return { ...base, answered: answeredCount(answers), total: layout.items.length };
   }
-  return { ...base, items: layout.items.map((e, i) => publicItem(e, i)), answers: parse(a.answers, {}), rev: a.answers_rev };
+  return { ...base, items: layout.items.map((e, i) => publicItem(e, i)), answers: parse(a.answers, {}), rev: a.answers_rev, blurCount: a.blur_count, blurMs: a.blur_ms };
 }
 
 function overview(layout) {
@@ -313,23 +313,53 @@ export async function saveAnswers(token, { answers, rev }) {
   return { ok: true, rev: r, serverNow: now(), deadlineAt: a.deadline_at };
 }
 
+export const RELOAD_GRACE_MS = 10_000; // перезагрузка/переподключение быстрее этого — не уход
+
+// Время вне вкладки меряет сервер: от события «ушёл» (или закрытия страницы) до «вернулся».
+function openAway(events) {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const t = events[i].type;
+    if (t === 'back') return null;
+    if (t === 'away' || t === 'leave') return events[i];
+  }
+  return null;
+}
+
 export async function logEvent(token, ev) {
   const db = await getDb();
   const a = await getAttemptByToken(token);
-  if (a.status !== 'in_progress') return { ok: true };
+  if (a.status !== 'in_progress') return { ok: true, blurCount: a.blur_count, blurMs: a.blur_ms };
   const type = String(ev.type || '');
+  const events = parse(a.events, []);
+  const open = openAway(events);
+  let blurCount = a.blur_count;
+  let blurMs = a.blur_ms;
   if (type === 'away') {
-    await db.run('UPDATE attempts SET blur_count = blur_count + 1, events = ?, last_seen = ? WHERE id = ?', [pushEvent(a, { type: 'away' }), now(), a.id]);
+    if (!open || open.type === 'leave') {
+      blurCount++;
+      await db.run('UPDATE attempts SET blur_count = ?, events = ?, last_seen = ? WHERE id = ?', [blurCount, pushEvent(a, { type: 'away' }), now(), a.id]);
+    }
+  } else if (type === 'leave') {
+    // страница закрывается или перезагружается — решим при возвращении
+    if (!open) await db.run('UPDATE attempts SET events = ?, last_seen = ? WHERE id = ?', [pushEvent(a, { type: 'leave' }), now(), a.id]);
   } else if (type === 'back') {
-    const ms = Math.max(0, Math.min(Number(ev.ms) || 0, 3 * 3600_000));
-    await db.run('UPDATE attempts SET blur_ms = blur_ms + ?, events = ?, last_seen = ? WHERE id = ?', [ms, pushEvent(a, { type: 'back', ms }), now(), a.id]);
+    if (open) {
+      const ms = Math.max(0, Math.min(now() - open.t, 3 * 3600_000));
+      if (open.type === 'leave' && ms < RELOAD_GRACE_MS) {
+        await db.run('UPDATE attempts SET events = ?, last_seen = ? WHERE id = ?', [pushEvent(a, { type: 'back', ms: 0, reload: true }), now(), a.id]);
+      } else {
+        if (open.type === 'leave') blurCount++;
+        blurMs += ms;
+        await db.run('UPDATE attempts SET blur_count = ?, blur_ms = ?, events = ?, last_seen = ? WHERE id = ?', [blurCount, blurMs, pushEvent(a, { type: 'back', ms, closed: open.type === 'leave' || undefined }), now(), a.id]);
+      }
+    }
   } else if (type === 'paste') {
     const len = Math.min(Number(ev.length) || 0, 100000);
     await db.run('UPDATE attempts SET paste_count = paste_count + 1, events = ?, last_seen = ? WHERE id = ?', [pushEvent(a, { type: 'paste', length: len, q: String(ev.q || '').slice(0, 40) }), now(), a.id]);
   } else if (type === 'ping') {
     await db.run('UPDATE attempts SET last_seen = ? WHERE id = ?', [now(), a.id]);
   }
-  return { ok: true, serverNow: now(), deadlineAt: a.deadline_at };
+  return { ok: true, serverNow: now(), deadlineAt: a.deadline_at, blurCount, blurMs };
 }
 
 export async function finishByStudent(token) {

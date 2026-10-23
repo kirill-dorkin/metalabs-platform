@@ -22,7 +22,7 @@ const S = {
   state: null, items: [], answers: {}, rev: 0, offset: 0, current: 0,
   flags: new Set(JSON.parse(ls.get(`mlp_flags_${token}`) || '[]')),
   saveTimer: null, saving: false, pending: false, dirty: false,
-  finishing: false, warned10: false, warned1: false, away: null,
+  finishing: false, warned10: false, warned1: false, away: null, awayCount: 0, awayMs: 0,
 };
 const backupKey = `mlp_ans_${token}`;
 const lessonOf = (q) => Number(String(q.topic).replace(/\D/g, ''));
@@ -101,6 +101,8 @@ function initTest(st) {
   S.items = st.items;
   S.answers = st.answers || {};
   S.rev = st.rev || 0;
+  S.awayCount = st.blurCount || 0;
+  S.awayMs = st.blurMs || 0;
   try {
     const b = JSON.parse(ls.get(backupKey) || 'null');
     if (b && b.rev > S.rev) { S.answers = b.answers; S.rev = b.rev - 1; queueSave(50); }
@@ -147,10 +149,11 @@ function renderShell() {
     </aside>
     <div class="exam-main">
       <header class="mini-bar">
-        <button class="text-btn nav-toggle" id="navToggle" aria-controls="qnav" aria-expanded="false">☰ Вопросы</button>
+        <button class="text-btn nav-toggle" id="navToggle" aria-controls="qnav" aria-expanded="false" aria-label="Список вопросов">☰<span class="lbl"> Вопросы</span></button>
         <span class="crumb" id="chapterTop"></span>
         <span class="spacer"></span>
         <span class="save-state" id="saveState"><span class="dot"></span><span class="label">автосохранение</span></span>
+        <span class="away-meter" id="awayMeter" title="Сколько раз вы уходили со страницы теста и сколько времени провели вне неё. Преподаватель видит эти же цифры."></span>
         <div class="timer" id="timer" title="Осталось времени">—:—:—</div>
         <button class="action" id="finishBtn">Завершить</button>
       </header>
@@ -180,6 +183,20 @@ function renderShell() {
   });
   bindHost($('#qHost'));
   updateProgress();
+  renderAway();
+}
+
+const fmtAway = (ms) => { const sec = Math.round(ms / 1000); return sec < 60 ? `${sec} с` : `${Math.floor(sec / 60)} мин ${String(sec % 60).padStart(2, '0')} с`; };
+const timesWord = (n) => (n % 10 === 1 && n % 100 !== 11 ? 'раз' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'раза' : 'раз');
+function renderAway() {
+  const el = $('#awayMeter');
+  if (!el) return;
+  const n = S.awayCount;
+  const level = n === 0 ? 'ok' : (n >= 5 || S.awayMs >= 180000) ? 'bad' : 'warn';
+  el.className = `away-meter ${level}`;
+  el.innerHTML = n === 0
+    ? '<span class="dot"></span><span><span class="lbl">Вне вкладки: </span><b>0</b></span>'
+    : `<span class="dot"></span><span><span class="lbl">Вне вкладки: </span><b>${n} ${timesWord(n)}</b> · <b>${fmtAway(S.awayMs)}</b></span>`;
 }
 
 const isMobileNav = () => matchMedia('(max-width: 980px)').matches;
@@ -583,24 +600,32 @@ function renderDone() {
 
 // ───────────────────────── Уходы со вкладки
 function setupAwayTracking() {
-  const send = (body) => api('/api/student/event', { method: 'POST', token, body, keepalive: true }).catch(() => {});
+  // Цифры считает сервер; здесь только показываем и сообщаем о событиях.
+  const apply = (r) => { if (r && Number.isFinite(r.blurCount)) { S.awayCount = r.blurCount; S.awayMs = r.blurMs; renderAway(); } };
+  const send = (body) => api('/api/student/event', { method: 'POST', token, body, keepalive: true }).then(apply).catch(() => {});
   const goAway = () => {
-    if (S.away || S.finishing) return;
+    if (S.away || S.finishing || S.unloading) return;
     S.away = Date.now();
+    S.awayCount++;
+    renderAway();
     send({ type: 'away' });
   };
   const comeBack = () => {
     if (!S.away) return;
     const ms = Date.now() - S.away;
     S.away = null;
-    send({ type: 'back', ms });
-    if (ms > 1500) toast('Вы покидали страницу теста — это зафиксировано.', 4000);
+    send({ type: 'back' });
+    if (ms > 1500) toast(`Вы были вне страницы теста ${fmtAway(ms)}. Преподаватель это видит.`, 4500);
   };
+  // Закрытие/перезагрузка — не уход сразу: сервер засчитает, если вернулись позже чем через 10 секунд
+  window.addEventListener('pagehide', () => { if (!S.finishing && !S.away) { S.unloading = true; send({ type: 'leave' }); } });
   document.addEventListener('visibilitychange', () => (document.hidden ? goAway() : comeBack()));
   window.addEventListener('blur', () => {
     setTimeout(() => { if (document.activeElement?.tagName !== 'IFRAME' && !document.hasFocus()) goAway(); }, 50);
   });
   window.addEventListener('focus', () => { if (!document.hidden) comeBack(); });
+  // Страница открыта заново — закрываем незавершённый уход (если был)
+  send({ type: 'back' });
 }
 
 load();

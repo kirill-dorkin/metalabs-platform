@@ -72,7 +72,24 @@ test('полный сценарий: учитель, ученики, тайме�
   // устаревшая ревизия не перетирает
   assert.equal((await call('PUT', '/api/student/answers', { answers: {}, rev: 3 }, { token: A })).data.stale, true);
   await call('POST', '/api/student/event', { type: 'away' }, { token: A });
-  await call('POST', '/api/student/event', { type: 'back', ms: 4000 }, { token: A });
+  const back1 = (await call('POST', '/api/student/event', { type: 'back', ms: 999999 }, { token: A })).data;
+  assert.equal(back1.blurCount, 1);
+  assert.ok(back1.blurMs < 5000, 'время меряет сервер, а не клиент');
+  // быстрая перезагрузка страницы — не уход
+  await call('POST', '/api/student/event', { type: 'leave' }, { token: A });
+  const back2 = (await call('POST', '/api/student/event', { type: 'back' }, { token: A })).data;
+  assert.equal(back2.blurCount, 1);
+  // закрыл вкладку и вернулся через 30 секунд — уход засчитан
+  await call('POST', '/api/student/event', { type: 'leave' }, { token: A });
+  const dbx = await getDb();
+  const rowA = await dbx.get('SELECT events FROM attempts WHERE token = ?', [A]);
+  const evs = JSON.parse(rowA.events); evs[evs.length - 1].t -= 30_000;
+  await dbx.run('UPDATE attempts SET events = ? WHERE token = ?', [JSON.stringify(evs), A]);
+  const back3 = (await call('POST', '/api/student/event', { type: 'back' }, { token: A })).data;
+  assert.equal(back3.blurCount, 2);
+  assert.ok(back3.blurMs >= 30_000);
+  const stA = (await call('GET', '/api/student/state', null, { token: A })).data;
+  assert.equal(stA.blurCount, 2);
   st = (await call('POST', '/api/student/finish', {}, { token: A })).data;
   assert.equal(st.status, 'submitted');
   assert.equal(st.finishReason, 'student');
@@ -111,7 +128,7 @@ test('полный сценарий: учитель, ученики, тайме�
   assert.equal(mon.attempts.length, 4);
   const aRow = mon.attempts.find((x) => x.fullName.startsWith('Асанова'));
   assert.equal(aRow.percent, 100);
-  assert.equal(aRow.blurCount, 1);
+  assert.equal(aRow.blurCount, 2);
   const dRow = mon.attempts.find((x) => x.fullName.startsWith('Посторонний'));
   assert.equal(dRow.rosterName, null);
 
