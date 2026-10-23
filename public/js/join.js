@@ -27,6 +27,13 @@ if (store.get('mlp_token')) {
 const boxes = $$('#otp input');
 const otp = $('#otp');
 let step = 1;
+function showStep(n) {
+  $$('#steps [data-step]').forEach((el) => {
+    const k = Number(el.dataset.step);
+    el.classList.toggle('active', k === n);
+    el.classList.toggle('done', k < n);
+  });
+}
 let code = '';
 
 const getCode = () => boxes.map((b) => b.value).join('');
@@ -78,6 +85,7 @@ async function checkCode() {
     code = c;
     $('#sessTitle').textContent = r.title;
     step = 2;
+    showStep(2);
     $('#step1').classList.add('hidden');
     $('#step2').classList.remove('hidden');
     $('#lastName').focus();
@@ -93,6 +101,7 @@ async function checkCode() {
 
 $('#back').onclick = () => {
   step = 1;
+  showStep(1);
   $('#step2').classList.add('hidden');
   $('#step1').classList.remove('hidden');
   fillCode('');
@@ -110,6 +119,7 @@ async function join() {
       body: { code, lastName: $('#lastName').value, firstName: $('#firstName').value, middleName: $('#middleName').value, confirm: $('#confirm').checked, device: deviceId() },
     });
     store.set('mlp_token', r.token);
+    showStep(3);
     location.href = '/test';
   } catch (e) {
     showError('#err2', e.message);
