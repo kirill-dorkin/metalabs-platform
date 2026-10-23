@@ -1,4 +1,6 @@
-import { $, $$, api } from './common.js';
+import { $, $$, api, credit } from './common.js';
+
+$('#credit').innerHTML = credit();
 
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },

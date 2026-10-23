@@ -1,6 +1,7 @@
 import { QUESTIONS } from '../bank/questions.js';
 import { PRACTICE, runPractice } from '../bank/practice.js';
 import { TOPICS, LEVELS, TOPIC_BY_ID } from '../bank/topics.js';
+import { SKILLS, skillsOfQuestion, skillOfCheck } from '../bank/skills.js';
 
 export const BANK_VERSION = '2026.10-l15';
 
@@ -125,12 +126,14 @@ export function gradeQuestion(q, entry, answer) {
     if (isEmpty(answer) && answer !== 0) return out;
     const orig = entry.perm[Number(answer)];
     out.given = q.options[orig] ?? '';
+    out.picked = orig === undefined ? [] : [orig];
     out.points = orig === q.correct ? max : 0;
   } else if (q.type === 'multi') {
     out.expected = q.correct.map((i) => q.options[i]).join(' · ');
     if (isEmpty(answer)) return out;
     const picked = [...new Set(answer.map((a) => entry.perm[Number(a)]).filter((x) => x !== undefined))];
     out.given = picked.map((i) => q.options[i]).join(' · ');
+    out.picked = picked;
     const hits = picked.filter((i) => q.correct.includes(i)).length;
     const wrong = picked.length - hits;
     // Каждый лишний вариант отнимает столько же, сколько даёт правильный — угадывание «всё подряд» не окупается.
@@ -183,17 +186,24 @@ export function gradePractice(task, answer, override) {
   // При ручной оценке учителя балл задания делится между темами пропорционально.
   const manual = !!(override && Number.isFinite(override.points));
   const topics = {};
+  const skills = {};
   for (const r of results) {
+    r.skill = skillOfCheck(task.id, r.id);
+    const got = manual ? per * (points / max) : r.ok ? per : 0;
     topics[r.topic] ??= { earned: 0, max: 0 };
     topics[r.topic].max += per;
-    if (manual) topics[r.topic].earned += per * (points / max);
-    else if (r.ok) topics[r.topic].earned += per;
+    topics[r.topic].earned += got;
+    if (r.skill) {
+      skills[r.skill] ??= { earned: 0, max: 0 };
+      skills[r.skill].max += per;
+      skills[r.skill].earned += got;
+    }
   }
   const empty = !String(answer || '').trim();
   return {
     id: task.id, topic: task.topic, level: task.level, max, points: Math.round(points * 100) / 100, auto,
     status: empty ? 'empty' : points >= max - 1e-9 ? 'correct' : points > 0 ? 'partial' : 'wrong',
-    checks: results, notes, topics, override: override || null,
+    checks: results, notes, topics, skills, override: override || null,
   };
 }
 
@@ -202,6 +212,14 @@ export function gradeAttempt(layout, answers = {}, overrides = {}) {
   const items = {};
   const byTopic = Object.fromEntries(TOPICS.map((t) => [t.id, { earned: 0, max: 0 }]));
   const byLevel = { 1: { earned: 0, max: 0 }, 2: { earned: 0, max: 0 }, 3: { earned: 0, max: 0 }, 4: { earned: 0, max: 0 } };
+  // По навыкам отдельно считаем теорию (вопросы) и практику (код) — видно, «знает, но не применяет».
+  const bySkill = {};
+  const addSkill = (id, earned, mx, practice) => {
+    if (!id || !SKILLS[id]) return;
+    const s = (bySkill[id] ??= { earned: 0, max: 0, qEarned: 0, qMax: 0, pEarned: 0, pMax: 0 });
+    s.earned += earned; s.max += mx;
+    if (practice) { s.pEarned += earned; s.pMax += mx; } else { s.qEarned += earned; s.qMax += mx; }
+  };
   let total = 0, max = 0, answered = 0;
   for (const entry of layout.items) {
     const item = ITEM_BY_ID[entry.id];
@@ -210,6 +228,7 @@ export function gradeAttempt(layout, answers = {}, overrides = {}) {
     if (item.type === 'code') {
       r = gradePractice(item, answers[item.id], overrides[item.id]);
       for (const [t, v] of Object.entries(r.topics)) { byTopic[t].earned += v.earned; byTopic[t].max += v.max; }
+      for (const [k, v] of Object.entries(r.skills)) addSkill(k, v.earned, v.max, true);
     } else {
       r = gradeQuestion(item, entry, answers[item.id]);
       if (overrides[item.id] && Number.isFinite(overrides[item.id].points)) {
@@ -220,6 +239,9 @@ export function gradeAttempt(layout, answers = {}, overrides = {}) {
       }
       byTopic[item.topic].earned += r.points;
       byTopic[item.topic].max += r.max;
+      const sk = skillsOfQuestion(item.id);
+      r.skills = sk;
+      for (const k of sk) addSkill(k, r.points / sk.length, r.max / sk.length, false);
     }
     if (r.status !== 'empty') answered++;
     byLevel[item.level].earned += r.points;
@@ -231,9 +253,14 @@ export function gradeAttempt(layout, answers = {}, overrides = {}) {
   const round = (x) => Math.round(x * 100) / 100;
   for (const v of Object.values(byTopic)) { v.earned = round(v.earned); v.max = round(v.max); v.percent = v.max ? Math.round((v.earned / v.max) * 100) : 0; }
   for (const v of Object.values(byLevel)) { v.earned = round(v.earned); v.max = round(v.max); v.percent = v.max ? Math.round((v.earned / v.max) * 100) : 0; }
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : null);
+  for (const v of Object.values(bySkill)) {
+    v.percent = pct(v.earned, v.max); v.theory = pct(v.qEarned, v.qMax); v.practice = pct(v.pEarned, v.pMax);
+    for (const k of ['earned', 'max', 'qEarned', 'qMax', 'pEarned', 'pMax']) v[k] = round(v[k]);
+  }
   return {
     total: round(total), max: round(max), percent: max ? Math.round((total / max) * 1000) / 10 : 0,
-    answered, count: layout.items.length, byTopic, byLevel, items,
+    answered, count: layout.items.length, byTopic, byLevel, bySkill, items,
   };
 }
 

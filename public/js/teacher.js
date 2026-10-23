@@ -1,7 +1,9 @@
-import { $, $$, api, esc, codeWindow, inlineCode, toast, confirmDialog, pctClass, gradeOf, fmtTime, fmtLeft, BRAND } from './common.js';
+import { $, $$, api, esc, codeWindow, inlineCode, toast, confirmDialog, pctClass, gradeOf, fmtTime, fmtLeft, credit } from './common.js';
 
 const app = $('#app');
 const hdr = $('#hdr');
+const ftr = $('#ftr');
+ftr.innerHTML = credit();
 let refreshTimer = null;
 let serverOffset = 0;
 
@@ -26,6 +28,10 @@ async function guard() {
   const me = await api('/api/teacher/me');
   if (!me.teacher) { renderLogin(me); return null; }
   hdr.classList.remove('hidden');
+  ftr.classList.remove('hidden');
+  const h = location.hash || '#/';
+  $$('[data-nav]').forEach((a) => a.toggleAttribute('aria-current', (a.dataset.nav === 'bank') === h.startsWith('#/bank')));
+  $$('[data-nav]').forEach((a) => { if (a.hasAttribute('aria-current')) a.setAttribute('aria-current', 'page'); });
   return me;
 }
 
@@ -34,8 +40,8 @@ $('#logout').onclick = async () => { await api('/api/teacher/logout', { method: 
 // ───────────────────────── Вход
 function renderLogin(me) {
   hdr.classList.add('hidden');
-  app.innerHTML = `<div class="login-page">
-    <header class="topbar">${BRAND('КАБИНЕТ УЧИТЕЛЯ · ТЕСТ УРОКА 15')}<span class="spacer"></span><a class="text-btn" href="/">Страница учеников</a></header>
+  ftr.classList.add('hidden');
+  app.innerHTML = `<div class="login-page" style="grid-template-rows:minmax(0,1fr) auto">
     <main class="join-hero">
       <section>
         <span class="eyebrow">Для преподавателя</span>
@@ -51,8 +57,9 @@ function renderLogin(me) {
         <label class="field"><span>Пароль</span><input class="input" type="password" id="pw" autocomplete="current-password" required></label>
         <div class="error hidden" id="err" style="margin-top:12px"></div>
         <button class="action big" style="margin-top:18px">Войти ↗</button>
+        <p style="margin-top:14px;text-align:center;font-size:13px"><a href="/" style="color:#4e5c3d">Страница для учеников</a></p>
       </form>
-    </main></div>`;
+    </main><footer class="site-footer">${credit()}</footer></div>`;
   $('#pw').focus();
   $('#loginForm').onsubmit = async (e) => {
     e.preventDefault();
@@ -222,6 +229,10 @@ async function renderAnalytics(host, s) {
   host.innerHTML = '<p class="note">Считаем…</p>';
   const st = await api(`/api/teacher/sessions/${s.id}/stats`);
   if (!st.finishedCount) { host.innerHTML = '<div class="card empty-state"><span class="eyebrow">Пока пусто</span>Аналитика появится, когда хотя бы один ученик завершит тест.</div>'; return; }
+  const problem = st.skillStats.filter((k) => st.problemSkills.includes(k.id));
+  const skillList = problem.length ? problem : st.skillStats.slice(0, 8);
+  const tp = (v) => (v === null || v === undefined ? '—' : `${v}%`);
+  const heatCls = (p) => `h-${pctClass(p)}`;
   host.innerHTML = `<div class="stack">
     ${st.inProgressCount ? `<div class="callout orange">Ещё проходят тест: <b>${st.inProgressCount}</b>. Цифры предварительные.</div>` : ''}
     <div class="kpis">
@@ -230,10 +241,37 @@ async function renderAnalytics(host, s) {
       <div class="kpi"><span>Медиана</span><b>${st.median}%</b></div>
       <div class="kpi"><span>Набрали ≥ 50%</span><b>${st.passed}</b></div>
       ${st.rosterCount ? `<div class="kpi"><span>Не сдавали</span><b>${st.absentCount}</b></div>` : ''}
-      <div class="kpi"><span>Среднее время</span><b>${st.avgMinutes}м</b></div>
+      <div class="kpi"><span>Проблемных навыков</span><b class="${st.problemSkills.length ? 'c-bad' : 'lime'}">${st.problemSkills.length}</b></div>
     </div>
-    <div class="card"><span class="eyebrow">Главные выводы</span><div class="instruction-rows">${st.conclusions.map((c, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><p>${esc(c)}</p></div>`).join('')}</div>
-      <p class="note" style="margin-top:12px">Эти выводы, графики и карточка каждого ученика попадают в PDF.</p></div>
+
+    <div class="card"><span class="eyebrow">Главные выводы</span><div class="instruction-rows">${st.conclusions.map((c, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><p>${esc(c)}</p></div>`).join('')}</div></div>
+
+    <div class="card">
+      <div class="section-head"><div><span class="eyebrow" style="margin-bottom:6px">Что именно проседает</span><h3 style="margin:0">${st.problemSkills.length ? `Навыки ниже 60% или слабые у 40% группы и больше · ${st.problemSkills.length}` : 'Критичных провалов нет — навыки с самым низким результатом'}</h3></div>
+        <p class="note" style="max-width:420px">«Теория» — вопросы, «код» — практика. Большой разрыв = знают, но не умеют применить.</p></div>
+      ${skillList.slice(0, 12).map((k) => `<div class="skill-card">
+        <div><h4>${esc(k.title)}</h4><div class="sub">урок ${k.lesson} · ${esc(k.topicTitle)}</div></div>
+        <div class="big c-${pctClass(k.percent)}">${k.percent}%</div>
+        <div class="tp">теория <b>${tp(k.theory)}</b><br>код <b>${tp(k.practice)}</b></div>
+        <div class="advice-wrap"><div class="advice">${esc(k.advice)}</div>
+          <div class="chips">${k.weakStudents.length ? k.weakStudents.map((w) => `<a class="chip" href="#/a/${w.id}" title="${w.percent}%">${esc(w.name.split(' ').slice(0, 2).join(' '))} · ${w.percent}%</a>`).join('') : '<span class="chip ok">у всех ≥ 60%</span>'}</div></div>
+      </div>`).join('')}
+      ${skillList.length > 12 ? `<p class="note" style="margin-top:12px">Показаны 12 самых слабых. Остальные ${skillList.length - 12} — в полном списке ниже и в PDF.</p>` : ''}
+      <details style="margin-top:14px"><summary>Все навыки · ${st.skillStats.length}</summary>
+        ${[...st.skillStats].sort((a, b) => a.lesson - b.lesson || a.percent - b.percent).map((k) => `<div class="bar-row"><span title="${esc(k.advice)}">${k.lesson}. ${esc(k.title)}</span>${barHtml(k.percent)}<b class="num c-${pctClass(k.percent)}" style="text-align:right">${k.percent}%</b></div>`).join('')}
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="section-head"><div><span class="eyebrow" style="margin-bottom:6px">Карта группы</span><h3 style="margin:0">Ученики × уроки</h3></div><p class="note">Нажмите на ученика — откроется его разбор.</p></div>
+      <div style="overflow-x:auto"><table class="heat">
+        <thead><tr><th class="name">Ученик</th>${st.topicStats.map((t) => `<th title="${esc(t.title)}">${t.lesson}</th>`).join('')}<th>Итог</th></tr></thead>
+        <tbody>${st.students.map((x) => `<tr class="clickable" data-id="${x.id}"><td class="name">${esc(x.fullName)}</td>${st.topicStats.map((t) => { const v = x.topics.find((y) => y.id === t.id)?.percent ?? 0; return `<td class="${heatCls(v)}" title="${esc(t.title)}: ${v}%">${v}</td>`; }).join('')}<td class="${heatCls(x.percent)}">${Math.round(x.percent)}%</td></tr>`).join('')}</tbody>
+        <tfoot><tr><td class="name">Среднее</td>${st.topicStats.map((t) => `<td class="c-${pctClass(t.percent)}">${t.percent}</td>`).join('')}<td></td></tr></tfoot>
+      </table></div>
+      <p class="note" style="margin-top:10px">${st.topicStats.map((t) => `<b>${t.lesson}</b> ${esc(t.title)}`).join(' · ')}</p>
+    </div>
+
     <div class="t-grid">
       <div class="card"><span class="eyebrow">Усвоение по урокам</span>
         ${st.topicStats.map((t) => `<div class="bar-row" title="${esc(t.hint)}"><span>${t.lesson}. ${esc(t.title)}</span>${barHtml(t.percent)}<b class="num c-${pctClass(t.percent)}" style="text-align:right">${t.percent}%</b></div>`).join('')}
@@ -247,18 +285,34 @@ async function renderAnalytics(host, s) {
         </div>
       </div>
     </div>
-    <div class="card"><span class="eyebrow">Самые сложные задания</span>
-      <div class="table-wrap"><table class="t"><thead><tr><th>Верно</th><th>Урок</th><th>Задание</th><th>Частая ошибка</th></tr></thead><tbody>
-      ${st.questionStats.slice(0, 20).map((q) => `<tr><td>${pctPill(q.rate)}</td><td class="num">${q.lesson}</td><td>${esc(q.text)}<div class="small muted">${LEVEL_SHORT[q.level]}${q.expected ? ` · верно: <span class="accent">${esc(q.expected)}</span>` : ''}</div></td>
-        <td class="small">${q.type === 'code' ? (q.checks || []).filter((c) => c.rate < 60).map((c) => `${esc(c.label)} — ${c.rate}%`).join('<br>') || '—' : q.commonWrong ? `${esc(q.commonWrong.answer)} <span class="muted">(${q.commonWrong.count})</span>` : '—'}</td></tr>`).join('')}
-      </tbody></table></div></div>
+
+    <div class="card">
+      <div class="section-head"><div><span class="eyebrow" style="margin-bottom:6px">Разбор вопросов</span><h3 style="margin:0">Как группа ответила на каждый вопрос</h3></div><p class="note">От самых сложных. Нажмите, чтобы увидеть, какие варианты выбирали.</p></div>
+      <div id="qList">${st.questionStats.map((q, i) => questionRow(q, i)).join('')}</div>
+    </div>
+
     <div class="card"><span class="eyebrow">Ученики</span>
-      <div class="table-wrap"><table class="t"><thead><tr><th>ФИО</th><th>Балл</th><th>Оценка</th><th>Слабые темы</th><th>Время</th></tr></thead><tbody>
+      <div class="table-wrap"><table class="t"><thead><tr><th>ФИО</th><th>Балл</th><th>Оценка</th><th>Что повторить в первую очередь</th><th>Время</th></tr></thead><tbody>
       ${st.students.map((x) => `<tr class="clickable" data-id="${x.id}"><td><b>${esc(x.fullName)}</b>${x.flags.length ? ` <span class="pill red" title="${esc(x.flags.join(', '))}">внимание</span>` : ''}</td><td>${pctPill(x.percent)}</td><td>${esc(x.grade.label)}</td>
-        <td class="small">${x.weak.slice(0, 4).map((t) => `${t.lesson}. ${esc(t.title)} <span class="c-bad">${t.percent}%</span>`).join('<br>') || '<span class="accent">—</span>'}</td><td class="num">${x.minutes}м</td></tr>`).join('')}
+        <td class="small">${x.weakSkills.slice(0, 4).map((k) => `${esc(k.title)} <span class="c-bad">${k.percent}%</span>`).join('<br>') || '<span class="accent">всё на уровне</span>'}</td><td class="num">${x.minutes}м</td></tr>`).join('')}
       </tbody></table></div></div>
   </div>`;
   host.querySelectorAll('tr[data-id]').forEach((tr) => { tr.onclick = () => { location.hash = `#/a/${tr.dataset.id}`; }; });
+}
+
+function questionRow(q, i) {
+  const n = q.n || 1;
+  let body = '';
+  if (q.options) {
+    const max = Math.max(1, ...q.options.map((o) => o.count));
+    body = `<div class="opt-dist">${q.options.map((o, j) => `<div class="od ${o.correct ? 'ok' : ''}"><span class="mark">${o.correct ? '✓' : 'ABCDEFGH'[j]}</span><span class="t">${inlineCode(o.text)}</span>${barHtml((o.count / max) * 100, o.correct ? 'good' : 'bad')}<span class="n">${o.count}</span></div>`).join('')}</div>`;
+  } else if (q.checks) {
+    body = `<div class="opt-dist">${q.checks.map((c) => `<div class="od ${c.rate >= 60 ? 'ok' : ''}"><span class="mark">${c.rate >= 60 ? '✓' : '✕'}</span><span class="t">${esc(c.label)}</span>${barHtml(c.rate)}<span class="n">${c.rate}%</span></div>`).join('')}</div>`;
+  } else {
+    body = `<p class="note" style="margin-top:8px">Правильно: <span class="accent mono">${esc(q.expected || '')}</span></p>
+      ${q.wrongAnswers?.length ? `<div class="opt-dist">${q.wrongAnswers.map((w) => `<div class="od"><span class="mark">✕</span><span class="t">${inlineCode(w.answer)}</span><span></span><span class="n">${w.count}</span></div>`).join('')}</div>` : ''}`;
+  }
+  return `<details class="q-row"${i < 3 ? ' open' : ''}><summary>${pctPill(q.rate)}<span>${esc(q.text)}<span class="small muted" style="display:block">урок ${q.lesson} · ${LEVEL_SHORT[q.level]}${q.skills?.length ? ` · ${esc(q.skills.join(', '))}` : ''}${q.empty ? ` · без ответа: ${q.empty}` : ''}</span></span><span class="small muted">${q.n} отв.</span></summary>${body}</details>`;
 }
 
 async function renderRoster(host, s) {
@@ -323,14 +377,14 @@ function renderSettings(host, s) {
 function showProjector(s) {
   const el = document.createElement('div');
   el.className = 'projector';
-  el.innerHTML = `<div class="p-top">${BRAND('ИТОГОВЫЙ ТЕСТ · HTML / CSS / GIT', '#')}<button class="text-btn" data-close>Закрыть · Esc</button></div>
+  el.innerHTML = `<div class="p-top"><span class="eyebrow" style="margin:0">Итоговый тест · HTML, CSS, Git</span><button class="text-btn" data-close>Закрыть · Esc</button></div>
     <div class="p-body">
-      <span class="eyebrow" style="font-size:clamp(12px,1.1vw,16px)">${esc(s.title)}</span>
+      <span class="eyebrow" style="font-size:clamp(12px,1.1vw,16px);color:var(--muted)">${esc(s.title)}</span>
       <div class="p-url"><span class="muted">открой</span> ${esc(location.host)}</div>
       <div class="p-digits">${String(s.code).split('').map((d) => `<span>${d}</span>`).join('')}</div>
       <div class="p-steps"><span><b>01</b>введи код</span><span><b>02</b>ФИО как в паспорте</span><span><b>03</b>нажми «Начать»</span></div>
     </div>
-    <div class="p-stats" id="pStats"></div>`;
+    <div class="row" style="justify-content:space-between"><div class="p-stats" id="pStats"></div>${credit()}</div>`;
   document.body.append(el);
   el.requestFullscreen?.().catch(() => {});
   const upd = async () => {
@@ -407,6 +461,7 @@ async function renderAttempt(id) {
         <details style="margin-top:16px"><summary>Журнал событий · ${d.events.length}</summary><div class="small mono" style="max-height:240px;overflow:auto;color:var(--muted)">${d.events.map((e) => `${fmtTime(e.t)} · ${esc(e.type)}${e.ms ? ` · ${Math.round(e.ms / 1000)} с` : ''}${e.length ? ` · ${e.length} симв.` : ''}${e.reason ? ` · ${esc(e.reason)}` : ''}`).join('<br>')}</div></details>
       </div>
     </div>
+    ${skillsPlan(d.skills || [])}
     <div style="margin-top:12px"><span class="eyebrow">Ответы по порядку</span></div>
     <div>${itemsHtml}</div>
   </main>`;
@@ -424,6 +479,23 @@ async function renderAttempt(id) {
     f.onsubmit = (e) => { e.preventDefault(); const fd = new FormData(f); act('override', { itemId: f.dataset.item, points: fd.get('points'), comment: fd.get('comment') }, 'Оценка изменена'); };
     f.querySelector('[data-clear]')?.addEventListener('click', (e) => { e.preventDefault(); act('override', { itemId: f.dataset.item, points: null }, 'Возвращена автооценка'); });
   });
+}
+
+// План «что повторить» для одного ученика
+function skillsPlan(skills) {
+  if (!skills.length) return '';
+  const weak = skills.filter((k) => k.percent < 60).sort((a, b) => b.lost - a.lost || a.percent - b.percent);
+  const gap = skills.filter((k) => k.theory !== null && k.practice !== null && k.theory >= 70 && k.practice < 50);
+  const strong = skills.filter((k) => k.percent >= 85);
+  const tp = (v) => (v === null || v === undefined ? '—' : `${v}%`);
+  return `<div class="card">
+    <div class="section-head"><div><span class="eyebrow" style="margin-bottom:6px">Что повторить</span><h3 style="margin:0">${weak.length ? `${weak.length} ${weak.length === 1 ? 'навык' : weak.length < 5 ? 'навыка' : 'навыков'} ниже 60% — сначала то, что стоит больше баллов` : 'Все навыки на уровне 60% и выше'}</h3></div></div>
+    ${weak.map((k) => `<div class="skill-card"><div><h4>${esc(k.title)}</h4><div class="sub">потеряно ${k.lost} б.</div></div>
+      <div class="big c-${pctClass(k.percent)}">${k.percent}%</div><div class="tp">теория <b>${tp(k.theory)}</b><br>код <b>${tp(k.practice)}</b></div>
+      <div class="advice-wrap"><div class="advice">${esc(k.advice)}</div></div></div>`).join('')}
+    ${gap.length ? `<div class="callout orange" style="margin-top:14px"><b>Знает в теории, но не применяет в коде:</b> ${gap.map((k) => `${esc(k.title)} (теория ${k.theory}%, код ${k.practice}%)`).join('; ')}.</div>` : ''}
+    ${strong.length ? `<div class="chips" style="margin-top:14px">${strong.map((k) => `<span class="chip ok">${esc(k.title)}</span>`).join('')}</div>` : ''}
+  </div>`;
 }
 
 // ───────────────────────── Банк вопросов

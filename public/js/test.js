@@ -1,4 +1,4 @@
-import { $, $$, api, esc, codeWindow, inlineCode, createEditor, toast, confirmDialog, fmtLeft, BRAND } from './common.js';
+import { $, $$, api, esc, codeWindow, inlineCode, createEditor, toast, confirmDialog, fmtLeft, credit } from './common.js';
 
 const LEVEL = {
   1: { title: 'База', long: 'Часть 1 · Базовые понятия', hint: 'определения и смысл' },
@@ -54,15 +54,13 @@ async function load() {
   }
 }
 
-const topbarSimple = () => `<header class="topbar">${BRAND()}<span class="spacer"></span><span class="lesson-label">WEB / <span>15</span></span></header>`;
-
 // ───────────────────────── Вступление
 function renderIntro() {
   const st = S.state;
   const parts = (st.overview || []).sort((a, b) => a.level - b.level);
   const minutes = { 1: 15, 2: 35, 3: 25, 4: 50 };
   const first = st.fullName.split(' ')[1] || st.fullName;
-  app.innerHTML = `<div class="join-page">${topbarSimple()}
+  app.innerHTML = `<div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
     <main class="stage"><div class="stage-inner q-enter">
       <div>
         <span class="eyebrow">Итоговый тест / ${esc(st.sessionTitle)}</span>
@@ -78,14 +76,14 @@ function renderIntro() {
           <div class="instruction-rows">
             <div><span class="step-num">01</span><p><b>Таймер ${st.durationMin} минут</b> стартует после «Начать» и не останавливается, даже если закрыть вкладку.</p></div>
             <div><span class="step-num">02</span><p>Ответы <b>сохраняются сами</b>. Когда время выйдет, тест закроется и засчитает сохранённое.</p></div>
-            <div><span class="step-num">03</span><p>Листайте <kbd>←</kbd> <kbd>→</kbd>, все вопросы — <kbd>G</kbd>. Можно вернуться к любому.</p></div>
+            <div><span class="step-num">03</span><p>Все вопросы — <b>в панели слева</b>: зелёные отвечены, к любому можно вернуться. Листать — кнопками внизу или <kbd>←</kbd> <kbd>→</kbd>.</p></div>
             <div><span class="step-num">04</span><p>Тест — <b>самостоятельно</b>. Переходы на другие вкладки и программы видны преподавателю.</p></div>
           </div>
           <div class="callout">Пропал интернет или закрылась вкладка — откройте сайт снова на этом устройстве. Тест продолжится с того же места.</div>
           <div class="actions"><button class="action big" id="start">Начать тест ↗</button><button class="action ghost" id="notme">Это не я</button></div>
         </div>
       </div>
-    </div></main></div>`;
+    </div></main><footer class="site-footer">${credit()}</footer></div>`;
   $('#start').onclick = async () => {
     $('#start').disabled = true;
     try {
@@ -126,36 +124,79 @@ function initTest(st) {
 
 function renderShell() {
   const st = S.state;
-  app.innerHTML = `<div class="test-app">
-    <header class="topbar">
-      ${BRAND()}
-      <div class="who" style="margin-left:10px"><b>${esc(st.fullName)}</b><span id="answeredLbl"></span></div>
-      <span class="spacer"></span>
-      <span class="save-state" id="saveState"><span class="dot"></span><span class="label">автосохранение</span></span>
-      <div class="timer" id="timer" title="Осталось времени">—:—:—</div>
-      <button class="icon-button" id="ovBtn" title="Все вопросы · G" aria-label="Все вопросы">▦</button>
-      <button class="action" id="finishBtn">Завершить</button>
-    </header>
-    <main class="stage" id="stage"><div class="stage-inner" id="qHost"></div></main>
-    <footer class="bottom-bar">
-      <div class="chapter" id="chapter"></div>
-      <div class="navigation">
-        <button class="nav-button" id="prevBtn" aria-label="Предыдущий вопрос">←</button>
-        <div class="counter"><strong id="curNum">1</strong><span>/</span><span>${S.items.length}</span></div>
-        <button class="nav-button" id="nextBtn" aria-label="Следующий вопрос">→</button>
+  const byLevel = {};
+  S.items.forEach((q, i) => { (byLevel[q.level] ||= []).push(i); });
+  app.innerHTML = `<div class="exam">
+    <aside class="qnav" id="qnav" aria-label="Список вопросов">
+      <button class="icon-button qnav-close" id="navClose" aria-label="Закрыть список">✕</button>
+      <div class="qnav-head">
+        <b>${esc(st.fullName)}</b>
+        <div class="meta" id="answeredLbl"></div>
+        <div class="bar"><div class="bg-good" id="progressBar" style="width:0"></div></div>
       </div>
-      <div class="keyboard-hint"><button class="text-btn" id="flagBtn"></button></div>
-    </footer>
-  </div>
-  <div class="progress-track"><div id="progressBar" style="width:0"></div></div>
-  <dialog class="overview" id="ov" aria-labelledby="ovTitle"></dialog>`;
+      <div class="qnav-body" id="qnavBody">
+        ${Object.entries(byLevel).map(([lvl, idxs]) => `<div class="qnav-part"><h4>${esc(LEVEL[lvl].long.replace(' · ', ' '))}<span data-part="${lvl}"></span></h4>
+          <div class="qnav-grid">${idxs.map((i) => {
+            const q = S.items[i];
+            return q.type === 'code'
+              ? `<button class="qtile wide" data-i="${i}" title="${esc(q.title)}">${i + 1}. ${esc(q.title)}</button>`
+              : `<button class="qtile" data-i="${i}" aria-label="Вопрос ${i + 1}">${i + 1}</button>`;
+          }).join('')}</div></div>`).join('')}
+      </div>
+      <div class="qnav-legend"><span><i style="background:#1a2011;border-color:var(--lime-line)"></i>есть ответ</span><span><i></i>нет ответа</span><span><i style="background:var(--orange);border-color:var(--orange);border-radius:50%"></i>отложен</span></div>
+    </aside>
+    <div class="exam-main">
+      <header class="mini-bar">
+        <button class="text-btn nav-toggle" id="navToggle" aria-controls="qnav" aria-expanded="false">☰ Вопросы</button>
+        <span class="crumb" id="chapterTop"></span>
+        <span class="spacer"></span>
+        <span class="save-state" id="saveState"><span class="dot"></span><span class="label">автосохранение</span></span>
+        <div class="timer" id="timer" title="Осталось времени">—:—:—</div>
+        <button class="action" id="finishBtn">Завершить</button>
+      </header>
+      <main class="stage" id="stage"><div class="stage-inner" id="qHost"></div></main>
+      <footer class="bottom-bar">
+        <div class="chapter" id="chapter"></div>
+        <div class="navigation">
+          <button class="nav-button" id="prevBtn" aria-label="Предыдущий вопрос">←</button>
+          <div class="counter"><strong id="curNum">1</strong><span>/</span><span>${S.items.length}</span></div>
+          <button class="nav-button" id="nextBtn" aria-label="Следующий вопрос">→</button>
+        </div>
+        <div class="keyboard-hint"><button class="text-btn" id="flagBtn"></button></div>
+      </footer>
+    </div>
+  </div>`;
   $('#finishBtn').onclick = finishFlow;
-  $('#ovBtn').onclick = openOverview;
   $('#prevBtn').onclick = () => go(S.current - 1);
   $('#nextBtn').onclick = () => go(S.current + 1);
   $('#flagBtn').onclick = toggleFlag;
+  $('#navToggle').onclick = () => toggleNav(true);
+  $('#navClose').onclick = () => toggleNav(false);
+  $('#qnavBody').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-i]');
+    if (!b) return;
+    go(Number(b.dataset.i));
+    toggleNav(false);
+  });
   bindHost($('#qHost'));
   updateProgress();
+}
+
+const isMobileNav = () => matchMedia('(max-width: 980px)').matches;
+function toggleNav(open) {
+  const nav = $('#qnav');
+  if (!nav) return;
+  const want = open ?? !nav.classList.contains('open');
+  if (!isMobileNav()) return;
+  nav.classList.toggle('open', want);
+  $('#navToggle').setAttribute('aria-expanded', String(want));
+  document.querySelector('.qnav-backdrop')?.remove();
+  if (want) {
+    const bd = document.createElement('div');
+    bd.className = 'qnav-backdrop';
+    bd.onclick = () => toggleNav(false);
+    document.body.append(bd);
+  }
 }
 
 const isAnswered = (v) => !(v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.values(v).some((x) => x !== null && x !== '')));
@@ -168,35 +209,25 @@ function updateProgress() {
   $('#curNum').textContent = S.current + 1;
   $('#prevBtn').disabled = S.current === 0;
   $('#nextBtn').disabled = S.current === S.items.length - 1;
-  $('#chapter').innerHTML = `<b>${String(q.level).padStart(2, '0')}</b> / ${esc(LEVEL[q.level].title.toUpperCase())} · УРОК ${lessonOf(q)}`;
+  const chapter = `<b>${String(q.level).padStart(2, '0')}</b> / ${esc(LEVEL[q.level].title.toUpperCase())} · УРОК ${lessonOf(q)}`;
+  $('#chapter').innerHTML = chapter;
+  $('#chapterTop').innerHTML = `Вопрос <b>${S.current + 1}</b> из ${S.items.length} · ${esc(LEVEL[q.level].long)}`;
   const flagged = S.flags.has(q.id);
   $('#flagBtn').innerHTML = flagged ? '★<span class="flag-label"> Отложен</span>' : '☆<span class="flag-label"> Вернуться позже</span>';
   $('#flagBtn').setAttribute('aria-pressed', String(flagged));
-  if ($('#ov').open) renderOverview();
-}
-
-function openOverview() {
-  renderOverview();
-  $('#ov').showModal();
-}
-
-function renderOverview() {
-  const byLevel = {};
-  S.items.forEach((q, i) => { (byLevel[q.level] ||= []).push(i); });
-  const answered = S.items.filter((q) => isAnswered(S.answers[q.id])).length;
-  $('#ov').innerHTML = `<div class="dialog-head"><div><span class="eyebrow">Все вопросы · отвечено ${answered} из ${S.items.length}</span><h2 id="ovTitle" class="title" style="font-size:32px">Куда перейти?</h2></div>
-      <button class="icon-button" data-close aria-label="Закрыть">✕</button></div>
-    ${Object.entries(byLevel).map(([lvl, idxs]) => `<div class="ov-part"><h4>${esc(LEVEL[lvl].long)}</h4><div class="ov-grid">${idxs.map((i) => {
-      const q = S.items[i];
-      const cls = [isAnswered(S.answers[q.id]) ? 'answered' : '', i === S.current ? 'current' : '', S.flags.has(q.id) ? 'flag' : ''].join(' ');
-      return `<button class="ov-tile ${cls}" data-i="${i}" aria-label="Вопрос ${i + 1}">${i + 1}</button>`;
-    }).join('')}</div></div>`).join('')}
-    <div class="ov-legend"><span><i style="background:#1b2112;border-color:var(--lime-line)"></i>есть ответ</span><span><i></i>без ответа</span><span><i style="background:var(--orange);border-color:var(--orange);border-radius:50%"></i>отложен</span><span><i style="background:var(--lime);border-color:var(--lime)"></i>сейчас</span></div>`;
-  $('#ov').onclick = (e) => {
-    if (e.target === $('#ov') || e.target.closest('[data-close]')) { $('#ov').close(); return; }
-    const b = e.target.closest('[data-i]');
-    if (b) { $('#ov').close(); go(Number(b.dataset.i)); }
-  };
+  const perPart = {};
+  $$('.qtile').forEach((b) => {
+    const i = Number(b.dataset.i);
+    const it = S.items[i];
+    const done = isAnswered(S.answers[it.id]);
+    b.classList.toggle('answered', done);
+    b.classList.toggle('current', i === S.current);
+    b.classList.toggle('flag', S.flags.has(it.id));
+    const p = (perPart[it.level] ||= [0, 0]);
+    p[1]++; if (done) p[0]++;
+  });
+  for (const [lvl, [a, t]] of Object.entries(perPart)) { const el = document.querySelector(`[data-part="${lvl}"]`); if (el) el.textContent = `${a}/${t}`; }
+  document.querySelector('.qtile.current')?.scrollIntoView({ block: 'nearest' });
 }
 
 function go(i) {
@@ -453,12 +484,11 @@ function setupKeys() {
     if (S.finishing || document.querySelector('.overlay')) return;
     const t = e.target;
     const typing = t.closest?.('input, textarea, select, [contenteditable]');
-    if ($('#ov')?.open) return;
     if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
     const q = S.items[S.current];
     if (e.key === 'ArrowRight') { e.preventDefault(); go(S.current + 1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); go(S.current - 1); }
-    else if (e.key.toLowerCase() === 'g' || e.key.toLowerCase() === 'п') { e.preventDefault(); openOverview(); }
+    else if (e.key === 'Escape') toggleNav(false);
     else if ((q.type === 'single' || q.type === 'multi')) {
       const k = e.key.toUpperCase();
       let idx = KEYS.indexOf(k);
@@ -537,16 +567,15 @@ async function renderDoneAfterFinish() {
 function renderDone() {
   const st = S.state;
   const reason = { student: 'Вы завершили тест.', timeout: 'Время вышло — тест завершён автоматически.', teacher: 'Тест завершил преподаватель.', not_started: 'Тест закрыт преподавателем до начала.' }[st.finishReason] || 'Тест завершён.';
-  document.querySelector('.progress-track')?.remove();
-  document.querySelector('dialog')?.remove();
-  app.innerHTML = `<div class="join-page">${topbarSimple()}
+  document.querySelector('.qnav-backdrop')?.remove();
+  app.innerHTML = `<div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
     <main class="stage"><div class="stage-inner q-enter" style="max-width:900px">
       <div class="big-check">✓</div>
       <div><span class="eyebrow">Итоговый тест / готово</span><h1 class="display">Тест<br><span class="accent">завершён.</span></h1></div>
       <p class="lead">${esc(reason)} Ответы сохранены — результаты сообщит преподаватель.</p>
       <div class="row"><span class="pill lime">${esc(st.fullName)}</span>${st.answered !== undefined ? `<span class="pill">ответов: ${st.answered} из ${st.total}</span>` : ''}</div>
       <div><button class="action secondary" id="exit">Выйти</button></div>
-    </div></main></div>`;
+    </div></main><footer class="site-footer">${credit()}</footer></div>`;
   ls.del(`mlp_cur_${token}`);
   ls.del(`mlp_flags_${token}`);
   $('#exit').onclick = () => { ls.del('mlp_token'); location.replace('/'); };

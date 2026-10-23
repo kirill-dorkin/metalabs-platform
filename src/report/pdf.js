@@ -6,7 +6,8 @@ import { LEVELS } from '../bank/topics.js';
 
 const FONT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'fonts');
 const TZ = process.env.TZ_REPORT || process.env.APP_TZ || 'Asia/Bishkek';
-const ORG = process.env.ORG_NAME || 'MetaLabs · FullStack + AI';
+const ORG = process.env.ORG_NAME || 'FullStack + AI · итоговое тестирование';
+const CREDIT_URL = 'https://www.instagram.com/microstudio_official/';
 
 const C = {
   ink: '#111827', muted: '#6b7280', faint: '#9ca3af', line: '#e5e7eb', soft: '#f3f4f6',
@@ -93,6 +94,34 @@ export function renderPdf(stats) {
     doc.moveDown(0.25);
   }
 
+  // ── Что именно проседает (навыки)
+  h2('Что именно проседает у группы', 'Навык — конкретное умение внутри урока. «Теория» — вопросы, «код» — практические задания. Показаны навыки со средним < 60% или слабые у 40% группы и больше.');
+  {
+    const list = (stats.problemSkills.length ? stats.problemSkills : stats.skillStats.slice(0, 8)).slice(0, 16);
+    if (!stats.problemSkills.length && stats.finishedCount) para('Критичных провалов нет. Ниже — навыки с самым низким результатом.', { color: C.good, size: 9 });
+    const cw = { name: 190, pct: 44, tp: 92 };
+    const restW = W - cw.name - cw.pct - cw.tp - 12;
+    for (const sk of list) {
+      doc.font('R').fontSize(7.6);
+      const advice = `Повторить: ${sk.advice}`;
+      const who = sk.weakStudents.length ? `Слабо у ${sk.weakCount} из ${sk.n}: ${sk.weakStudents.slice(0, 6).map((x) => x.name.split(' ').slice(0, 2).join(' ')).join(', ')}${sk.weakStudents.length > 6 ? ' и др.' : ''}` : 'У всех на уровне ≥ 60%';
+      const h = Math.max(doc.heightOfString(advice, { width: restW }) + doc.heightOfString(who, { width: restW }) + 4, 26) + 8;
+      ensure(h);
+      const y = doc.y;
+      doc.font('B').fontSize(8.6).fillColor(C.ink).text(sk.title, L, y, { width: cw.name - 6 });
+      doc.font('R').fontSize(7.2).fillColor(C.muted).text(`Урок ${sk.lesson}. ${sk.topicTitle}`, L, doc.y + 1, { width: cw.name - 6 });
+      doc.font('B').fontSize(12).fillColor(colorFor(sk.percent)).text(`${sk.percent}%`, L + cw.name, y, { width: cw.pct, align: 'right' });
+      doc.font('R').fontSize(7.2).fillColor(C.muted).text(`теория ${sk.theory ?? '—'}${sk.theory !== null ? '%' : ''}\nкод ${sk.practice ?? '—'}${sk.practice !== null ? '%' : ''}`, L + cw.name + cw.pct + 10, y + 1, { width: cw.tp - 10 });
+      const x = L + cw.name + cw.pct + cw.tp + 12;
+      doc.font('R').fontSize(7.6).fillColor(C.ink).text(advice, x, y, { width: restW });
+      doc.font('R').fontSize(7.2).fillColor(sk.weakCount ? C.bad : C.good).text(who, x, doc.y + 1, { width: restW });
+      doc.y = y + h - 4;
+      doc.moveTo(L, doc.y).lineTo(L + W, doc.y).lineWidth(0.4).strokeColor(C.line).stroke();
+      doc.y += 4;
+    }
+    if (!list.length) para('Нет данных.', { color: C.muted });
+  }
+
   // ── Распределение оценок
   h2('Распределение оценок', 'Отлично ≥ 85% · Хорошо 70–84% · Удовлетворительно 50–69% · Не сдал < 50%');
   {
@@ -138,6 +167,42 @@ export function renderPdf(stats) {
     bar(L + 209, y + 2, W - 209 - 50, 8, l.percent);
     doc.font('B').fontSize(8.5).fillColor(colorFor(l.percent)).text(`${l.percent}%`, L + W - 44, y, { width: 44, align: 'right' });
     doc.y = y + 16;
+  }
+
+  // ── Карта группы: ученики × уроки
+  if (stats.students.length) {
+    ensure(120);
+    h2('Карта группы: ученики × уроки', 'Процент по каждому уроку. Сразу видно, у кого и в какой теме пробел. Зелёный ≥ 80%, жёлтый 60–79%, красный < 60%.');
+    const nameW = 150;
+    const cols = stats.topicStats;
+    const cellW = (W - nameW - 40) / cols.length;
+    const head = () => {
+      const y = doc.y;
+      cols.forEach((t, i) => doc.font('B').fontSize(7).fillColor(C.muted).text(String(t.lesson), L + nameW + i * cellW, y, { width: cellW, align: 'center' }));
+      doc.font('B').fontSize(7).fillColor(C.muted).text('Итог', L + nameW + cols.length * cellW, y, { width: 40, align: 'center' });
+      doc.y = y + 12;
+    };
+    head();
+    const rowH = 15;
+    const cellColor = (p) => (p >= 80 ? '#dcfce7' : p >= 60 ? '#fef3c7' : '#fee2e2');
+    for (const st of stats.students) {
+      if (doc.y + rowH > bottom()) { doc.addPage(); head(); }
+      const y = doc.y;
+      doc.font('R').fontSize(7.6).fillColor(C.ink).text(st.fullName, L, y + 3.5, { width: nameW - 6, height: 10, ellipsis: true, lineBreak: false });
+      cols.forEach((t, i) => {
+        const v = st.topics.find((x) => x.id === t.id)?.percent ?? 0;
+        doc.rect(L + nameW + i * cellW + 1, y + 1, cellW - 2, rowH - 2).fill(cellColor(v));
+        doc.font('B').fontSize(7).fillColor(colorFor(v)).text(String(v), L + nameW + i * cellW, y + 4, { width: cellW, align: 'center', lineBreak: false });
+      });
+      doc.font('B').fontSize(7.6).fillColor(colorFor(st.percent)).text(`${Math.round(st.percent)}%`, L + nameW + cols.length * cellW, y + 3.5, { width: 40, align: 'center', lineBreak: false });
+      doc.y = y + rowH;
+    }
+    // средняя строка
+    const y = doc.y + 2;
+    doc.font('B').fontSize(7.6).fillColor(C.ink).text('Среднее по группе', L, y + 3.5, { width: nameW - 6, lineBreak: false });
+    cols.forEach((t, i) => doc.font('B').fontSize(7.4).fillColor(colorFor(t.percent)).text(String(t.percent), L + nameW + i * cellW, y + 4, { width: cellW, align: 'center', lineBreak: false }));
+    doc.y = y + rowH + 2;
+    doc.font('R').fontSize(7).fillColor(C.muted).text(cols.map((t) => `${t.lesson} — ${t.title}`).join(' · '), L, doc.y, { width: W });
   }
 
   // ── Таблица учеников
@@ -207,11 +272,11 @@ export function renderPdf(stats) {
   // ── Карточки учеников
   if (stats.students.length) {
     ensure(260);
-    h2('Индивидуальные результаты', 'Для каждого ученика: процент по каждому уроку и невыполненные требования практики — готовый план, что повторить.');
+    h2('Индивидуальные результаты', 'Для каждого ученика: процент по урокам, конкретные навыки, которые нужно повторить, и невыполненные требования практики.');
   }
   for (const s of stats.students) {
     const failedLines = s.failedChecks.reduce((n, f) => n + Math.min(f.missed.length, 4) + 1, 0);
-    const need = 34 + Math.ceil(13 / 2) * 14 + 16 + failedLines * 11;
+    const need = 34 + Math.ceil(13 / 2) * 14 + 16 + failedLines * 11 + Math.min(s.weakSkills.length, 8) * 11 + 30;
     ensure(Math.min(need, 420));
     const y0 = doc.y;
     doc.roundedRect(L, y0, W, 26, 6).fill(C.soft);
@@ -235,13 +300,35 @@ export function renderPdf(stats) {
     doc.y = top + Math.ceil(s.topics.length / 2) * 14 + 4;
     const lv = s.byLevel || {};
     doc.font('R').fontSize(7.5).fillColor(C.muted).text(`База ${lv[1]?.percent ?? 0}% · Чтение кода ${lv[2]?.percent ?? 0}% · Анализ ${lv[3]?.percent ?? 0}% · Практика ${lv[4]?.percent ?? 0}%`, L, doc.y, { width: W });
+    if (s.weakSkills.length) {
+      doc.moveDown(0.35);
+      ensure(30);
+      doc.font('B').fontSize(8).fillColor(C.bad).text(`Что повторить (${s.weakSkills.length}) — по убыванию потерянных баллов:`, L, doc.y, { width: W });
+      for (const k of s.weakSkills.slice(0, 7)) {
+        ensure(12);
+        doc.font('B').fontSize(7.4).fillColor(C.ink).text(`— ${k.title} · ${k.percent}% (−${k.lost} б.)`, L + 8, doc.y, { continued: true, width: W - 8 })
+          .font('R').fillColor(C.muted).text(`  ${k.advice}`);
+      }
+      if (s.weakSkills.length > 7) doc.font('R').fontSize(7.2).fillColor(C.muted).text(`… и ещё ${s.weakSkills.length - 7}: ${s.weakSkills.slice(7).map((k) => k.title).join(', ')}`, L + 8, doc.y, { width: W - 8 });
+    } else {
+      doc.moveDown(0.3);
+      doc.font('B').fontSize(8).fillColor(C.good).text('Все навыки на уровне 60% и выше.', L, doc.y, { width: W });
+    }
+    if (s.gapSkills.length) {
+      ensure(14);
+      doc.font('R').fontSize(7.4).fillColor(C.mid).text(`Знает в теории, но не применяет в коде: ${s.gapSkills.map((k) => `${k.title} (теория ${k.theory}%, код ${k.practice}%)`).join('; ')}.`, L, doc.y + 2, { width: W });
+    }
+    if (s.strongSkills.length) {
+      ensure(12);
+      doc.font('R').fontSize(7.2).fillColor(C.good).text(`Сильные стороны: ${s.strongSkills.slice(0, 6).map((k) => k.title).join(', ')}.`, L, doc.y + 2, { width: W });
+    }
     if (s.failedChecks.length) {
       doc.moveDown(0.3);
       for (const f of s.failedChecks) {
         ensure(24);
         doc.font('B').fontSize(7.5).fillColor(C.ink).text(`${f.title} — ${f.points} из ${f.max}${f.empty ? ' (не приступал)' : ''}`, L, doc.y, { width: W });
-        if (!f.empty) for (const m of f.missed.slice(0, 4)) doc.font('R').fontSize(7.2).fillColor(C.muted).text(`— ${m}`, L + 8, doc.y, { width: W - 8 });
-        if (!f.empty && f.missed.length > 4) doc.font('R').fontSize(7.2).fillColor(C.muted).text(`… и ещё ${f.missed.length - 4}`, L + 8, doc.y, { width: W - 8 });
+        if (!f.empty) for (const m of f.missed.slice(0, 3)) doc.font('R').fontSize(7.2).fillColor(C.muted).text(`— ${m}`, L + 8, doc.y, { width: W - 8 });
+        if (!f.empty && f.missed.length > 3) doc.font('R').fontSize(7.2).fillColor(C.muted).text(`… и ещё ${f.missed.length - 3}`, L + 8, doc.y, { width: W - 8 });
       }
     }
     doc.moveDown(0.9);
@@ -255,6 +342,7 @@ export function renderPdf(stats) {
     'Практические задания проверяются по списку критериев (каждый — равная доля 10 баллов): разбирается написанный учеником HTML и CSS, вычисляется итоговое значение свойств с учётом специфичности, порядка правил и @media.',
     `Каждому ученику вопросы внутри части и варианты ответов перемешаны, правильные ответы не передаются в браузер. Время ограничено таймером на сервере (${stats.session.durationMin} мин): по его истечении тест закрывается автоматически, засчитываются сохранённые ответы.`,
     'Вход — по общему коду группы и ФИО ученика как в паспорте. Ученики из списка группы, не прошедшие тест, получают статус «не сдавал». Повторная попытка невозможна.',
+    'Каждый вопрос и каждый критерий практики привязан к конкретному навыку (54 навыка по 13 урокам). Процент по навыку показывает, что именно нужно повторить; отдельно считаются теория (вопросы) и применение (код).',
     `Фиксируются уходы со вкладки теста и вставка больших фрагментов текста. Ручных корректировок оценок преподавателем: ${stats.overridesTotal}.`,
   ];
   for (const m of method) { ensure(30); para(m, { size: 8.5 }); doc.moveDown(0.35); }
@@ -266,7 +354,9 @@ export function renderPdf(stats) {
     const oldBottom = doc.page.margins.bottom;
     doc.page.margins.bottom = 0;
     doc.font('R').fontSize(7.5).fillColor(C.faint)
-      .text(`${stats.session.title} · стр. ${i + 1} из ${range.count}`, L, doc.page.height - 32, { width: W, align: 'center', lineBreak: false });
+      .text(`${stats.session.title} · стр. ${i + 1} из ${range.count}`, L, doc.page.height - 32, { width: W / 2, align: 'left', lineBreak: false });
+    const credit = 'Платформа разработана MicroStudio ↗';
+    doc.font('R').fontSize(7.5).fillColor(C.faint).text(credit, L + W / 2, doc.page.height - 32, { width: W / 2, align: 'right', lineBreak: false, link: CREDIT_URL });
     doc.page.margins.bottom = oldBottom;
   }
   doc.end();

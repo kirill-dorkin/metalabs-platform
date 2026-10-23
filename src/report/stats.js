@@ -1,6 +1,7 @@
 import { TOPICS, TOPIC_BY_ID, LEVELS } from '../bank/topics.js';
 import { ITEM_BY_ID, gradeFor, masteryLabel, GRADES, bankStats } from '../grading/grade.js';
 import { parse } from '../service.js';
+import { SKILLS } from '../bank/skills.js';
 
 const median = (arr) => {
   if (!arr.length) return 0;
@@ -46,8 +47,18 @@ export function buildStats(session, attempts) {
         if (missed.length) failedChecks.push({ id, title: item.title, missed: missed.map((c) => c.label), points: it.points, max: it.max, empty: it.status === 'empty' });
       }
     }
+    const skills = Object.entries(res?.bySkill || {}).filter(([k]) => SKILLS[k]).map(([k, v]) => ({
+      id: k, title: SKILLS[k].title, advice: SKILLS[k].advice, topic: SKILLS[k].topic, lesson: TOPIC_BY_ID[SKILLS[k].topic]?.lesson,
+      percent: v.percent ?? 0, theory: v.theory, practice: v.practice, lost: Math.round((v.max - v.earned) * 10) / 10, max: v.max,
+    }));
+    // Сначала то, что сильнее всего снижает результат (больше потерянных баллов)
+    const weakSkills = skills.filter((x) => x.percent < 60).sort((x, y) => y.lost - x.lost || x.percent - y.percent);
+    const strongSkills = skills.filter((x) => x.percent >= 85).sort((x, y) => y.percent - x.percent);
+    // «Знает, но не применяет»: теория ≥ 70%, а в коде < 50%
+    const gapSkills = skills.filter((x) => x.theory !== null && x.practice !== null && x.theory >= 70 && x.practice < 50);
     return {
       id: a.id, fullName: a.full_name, rosterName: a.roster_name, inRoster: !!a.roster_name || !roster.length,
+      skills, weakSkills, strongSkills, gapSkills,
       percent, points: res?.total ?? 0, maxPoints: res?.max ?? 0, grade: gradeFor(percent),
       answered: res?.answered ?? 0, total: res?.count ?? 0,
       minutes: a.started_at ? Math.max(0, Math.round(((a.finished_at || a.started_at) - a.started_at) / 60000)) : 0,
@@ -92,6 +103,22 @@ export function buildStats(session, attempts) {
     percent: Math.round(avg(students.map((s) => s.byLevel?.[lvl]?.percent ?? 0))),
   }));
 
+  // Навыки группы: что именно проседает
+  const skillStats = Object.entries(SKILLS).map(([id, sk]) => {
+    const rows = students.map((st) => ({ st, v: st.skills.find((x) => x.id === id) })).filter((x) => x.v);
+    if (!rows.length) return null;
+    const th = rows.map((x) => x.v.theory).filter((x) => x !== null && x !== undefined);
+    const pr = rows.map((x) => x.v.practice).filter((x) => x !== null && x !== undefined);
+    const weakStudents = rows.filter((x) => x.v.percent < 60).sort((a, b) => a.v.percent - b.v.percent).map((x) => ({ id: x.st.id, name: x.st.fullName, percent: x.v.percent }));
+    return {
+      id, title: sk.title, advice: sk.advice, topic: sk.topic, lesson: TOPIC_BY_ID[sk.topic]?.lesson, topicTitle: TOPIC_BY_ID[sk.topic]?.title,
+      percent: Math.round(avg(rows.map((x) => x.v.percent))),
+      theory: th.length ? Math.round(avg(th)) : null, practice: pr.length ? Math.round(avg(pr)) : null,
+      n: rows.length, weakCount: weakStudents.length, weakShare: Math.round((weakStudents.length / rows.length) * 100), weakStudents,
+    };
+  }).filter(Boolean).sort((a, b) => a.percent - b.percent || b.weakCount - a.weakCount);
+  const problemSkills = skillStats.filter((x) => x.percent < 60 || x.weakShare >= 40);
+
   // Сложность вопросов
   const questionStats = [];
   const allIds = new Set(finished.flatMap((a) => Object.keys(parse(a.result, { items: {} }).items || {})));
@@ -111,6 +138,13 @@ export function buildStats(session, attempts) {
       expected: item.type === 'code' ? null : rows[0].expected,
       commonWrong: item.type === 'code' ? null : commonWrong ? { answer: commonWrong[0], count: commonWrong[1] } : null,
       checks: item.type === 'code' ? item.checks.map((c) => ({ label: c.label, rate: Math.round(avg(rows.map((r) => (r.checks?.find((x) => x.id === c.id)?.ok ? 100 : 0)))) })) : null,
+      // Сколько учеников выбрало каждый вариант (в исходном порядке, правильные отмечены)
+      options: item.options ? item.options.map((o, i) => ({
+        text: o, correct: Array.isArray(item.correct) ? item.correct.includes(i) : item.correct === i,
+        count: rows.filter((r) => (r.picked || []).includes(i)).length,
+      })) : null,
+      wrongAnswers: !item.options && item.type !== 'code' ? Object.entries(wrong).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([answer, count]) => ({ answer, count })) : null,
+      skills: [].concat(rows[0].skills || []).map((k) => SKILLS[k]?.title).filter(Boolean),
     });
   }
   questionStats.sort((a, b) => a.rate - b.rate);
@@ -129,6 +163,9 @@ export function buildStats(session, attempts) {
     if (low.length) conclusions.push(`Слабее всего усвоены: ${low.map((t) => `урок ${t.lesson} «${t.title}» (${t.percent}%)`).join(', ')}.`);
     const strong = [...weakest].reverse().filter((t) => t.percent >= 75).slice(0, 2);
     if (strong.length) conclusions.push(`Лучше всего усвоены: ${strong.map((t) => `урок ${t.lesson} «${t.title}» (${t.percent}%)`).join(', ')}.`);
+    if (problemSkills.length) conclusions.push(`Конкретно проседают навыки: ${problemSkills.slice(0, 5).map((x) => `«${x.title}» (${x.percent}%, слабо у ${x.weakCount} из ${x.n})`).join('; ')}.`);
+    const gaps = skillStats.filter((x) => x.theory !== null && x.practice !== null && x.theory - x.practice >= 25);
+    if (gaps.length) conclusions.push(`Знают в теории, но не применяют в коде: ${gaps.slice(0, 4).map((x) => `«${x.title}» (теория ${x.theory}%, код ${x.practice}%)`).join('; ')}.`);
     const base = levelStats.find((l) => l.level === 1)?.percent ?? 0;
     const practice = levelStats.find((l) => l.level === 4)?.percent ?? 0;
     if (base - practice >= 15) conclusions.push(`Теорию знают лучше, чем применяют: база — ${base}%, практика (код с нуля) — ${practice}%. Нужно больше самостоятельного написания кода.`);
@@ -147,7 +184,7 @@ export function buildStats(session, attempts) {
     passed, passRate: students.length ? Math.round((passed / students.length) * 100) : 0,
     avgMinutes: Math.round(avg(students.map((s) => s.minutes))),
     timeouts: students.filter((s) => s.reason === 'timeout').length,
-    distribution, topicStats, levelStats, questionStats, students, rosterRows, absent,
+    distribution, topicStats, levelStats, skillStats, problemSkills, questionStats, students, rosterRows, absent,
     unmatched: unmatched.map((a) => ({ id: a.id, fullName: a.full_name, status: a.status })),
     conclusions, overridesTotal: students.reduce((n, s) => n + s.overrides, 0),
   };

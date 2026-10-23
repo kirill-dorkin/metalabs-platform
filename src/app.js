@@ -9,6 +9,7 @@ import { renderCsv } from './report/csv.js';
 import { QUESTIONS } from './bank/questions.js';
 import { PRACTICE } from './bank/practice.js';
 import { SOLUTIONS } from './bank/solutions.js';
+import { SKILLS } from './bank/skills.js';
 import { TOPICS, LEVELS } from './bank/topics.js';
 import { bankStats, pointsOf, uniqueChoices, gradeAttempt, ITEM_BY_ID, publicItem } from './grading/grade.js';
 import { getDb } from './db.js';
@@ -90,7 +91,15 @@ export function createApp() {
   t.post('/sessions/:id/finish-all', wrap(async (req, res) => res.json({ finished: await svc.finishAll(req.params.id) })));
   t.get('/sessions/:id/stats', wrap(async (req, res) => {
     const s = await svc.getSession(req.params.id);
-    res.json(buildStats(s, await svc.attemptsOfSession(s.id)));
+    const st = buildStats(s, await svc.attemptsOfSession(s.id));
+    // В браузер — облегчённая версия: без дублей и полного списка навыков каждого ученика
+    const slimSkill = ({ id, title, percent, lost }) => ({ id, title, percent, lost });
+    st.students = st.students.map(({ skills, strongSkills, gapSkills, weakSkills, failedChecks, ...rest }) => ({
+      ...rest, weakSkills: weakSkills.slice(0, 6).map(slimSkill), weakSkillsCount: weakSkills.length, gapCount: gapSkills.length,
+    }));
+    st.rosterRows = st.rosterRows.map((r) => ({ ...r, student: r.student ? { percent: r.student.percent, grade: r.student.grade } : null }));
+    st.problemSkills = st.problemSkills.map((k) => k.id);
+    res.json(st);
   }));
   t.get('/sessions/:id/report.pdf', wrap(async (req, res) => {
     const s = await svc.getSession(req.params.id);
@@ -122,7 +131,11 @@ export function createApp() {
       const q = ITEM_BY_ID[e.id];
       return { ...publicItem(e, i), answer: answers[e.id] ?? null, grade: result.items[e.id], solution: q.type === 'code' ? SOLUTIONS[q.id] : null };
     });
-    res.json({ attempt: svc.attemptSummary(fresh), live, result: { ...result, items: undefined }, items, events: svc.parse(fresh.events, []).slice(-150) });
+    const skills = Object.entries(result.bySkill || {}).filter(([k]) => SKILLS[k]).map(([k, v]) => ({
+      id: k, title: SKILLS[k].title, advice: SKILLS[k].advice, topic: SKILLS[k].topic,
+      percent: v.percent ?? 0, theory: v.theory, practice: v.practice, lost: Math.round((v.max - v.earned) * 10) / 10,
+    }));
+    res.json({ attempt: svc.attemptSummary(fresh), live, result: { ...result, items: undefined, bySkill: undefined }, skills, items, events: svc.parse(fresh.events, []).slice(-150) });
   }));
   t.post('/attempts/:id/:action', wrap(async (req, res) => res.json(await svc.teacherAction(req.params.id, req.params.action, req.body || {}))));
 

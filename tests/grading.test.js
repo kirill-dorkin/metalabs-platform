@@ -112,3 +112,14 @@ test('практика: типичные ошибки ловятся', () => {
   assert.equal(fo.submit, false);
   assert.equal(fo.labels, false);
 });
+
+test('навыки: у каждого вопроса и критерия практики есть навык из каталога', async () => {
+  const { SKILLS, QUESTION_SKILLS, CHECK_SKILLS } = await import('../src/bank/skills.js');
+  for (const q of QUESTIONS) for (const s of [].concat(QUESTION_SKILLS[q.id] || [])) assert.ok(SKILLS[s], `${q.id} → ${s}`);
+  for (const q of QUESTIONS) assert.ok(QUESTION_SKILLS[q.id], `нет навыка у ${q.id}`);
+  for (const p of PRACTICE) for (const c of p.checks) assert.ok(SKILLS[CHECK_SKILLS[`${p.id}:${c.id}`]], `нет навыка у ${p.id}:${c.id}`);
+  const layout = buildLayout('skills');
+  const r = gradeAttempt(layout, {});
+  assert.ok(Object.keys(r.bySkill).length >= 45);
+  for (const v of Object.values(r.bySkill)) assert.equal(v.percent, 0);
+});
