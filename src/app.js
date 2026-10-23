@@ -37,6 +37,14 @@ export function createApp() {
   });
 
   // ───────── Ученик
+  const codeTries = new Map();
+  app.post('/api/student/check-code', wrap(async (req, res) => {
+    const ip = clientIp(req);
+    const rec = codeTries.get(ip) || { n: 0, t: Date.now() };
+    if (Date.now() - rec.t > 60_000) { rec.n = 0; rec.t = Date.now(); }
+    if (rec.n >= 25) return res.status(429).json({ error: 'Слишком много попыток. Подождите минуту.' });
+    try { res.json(await svc.checkCode(req.body?.code)); } catch (e) { rec.n++; codeTries.set(ip, rec); throw e; }
+  }));
   app.post('/api/student/join', wrap(async (req, res) => {
     const b = req.body || {};
     const r = await svc.join({ ...b, ip: clientIp(req), ua: req.headers['user-agent'] });

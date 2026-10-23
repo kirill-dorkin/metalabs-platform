@@ -1,4 +1,4 @@
-import { $, $$, api, esc, codeBlock, toast, confirmDialog, pctClass, gradeOf, fmtTime, fmtLeft } from './common.js';
+import { $, $$, api, esc, codeWindow, inlineCode, toast, confirmDialog, pctClass, gradeOf, fmtTime, fmtLeft, BRAND } from './common.js';
 
 const app = $('#app');
 const hdr = $('#hdr');
@@ -6,17 +6,19 @@ let refreshTimer = null;
 let serverOffset = 0;
 
 const STATUS = {
-  ready: ['Вошёл, не начал', 'mid'],
-  in_progress: ['Проходит', 'accent'],
-  submitted: ['Завершил', 'good'],
+  ready: ['вошёл, не начал', 'orange'],
+  in_progress: ['проходит', 'purple'],
+  submitted: ['завершил', 'lime'],
 };
-const REASON = { student: 'сам', timeout: 'по времени', teacher: 'преподаватель', not_started: 'не начинал' };
+const REASON = { student: 'сам', timeout: 'по времени', teacher: 'учитель', not_started: 'не начинал' };
 const LEVEL_SHORT = { 1: 'База', 2: 'Чтение кода', 3: 'Анализ', 4: 'Практика' };
-const TYPE_NAME = { single: 'один ответ', multi: 'несколько ответов', text: 'ввод ответа', order: 'порядок', match: 'соответствие', code: 'код' };
-
-const pctBadge = (p) => (p === null || p === undefined ? '—' : `<span class="badge ${pctClass(p)}">${p}%</span>`);
-const barHtml = (p, cls) => `<div class="bar"><div class="bg-${cls || pctClass(p)}" style="width:${Math.max(0, Math.min(100, p))}%"></div></div>`;
+const TYPE_NAME = { single: 'один ответ', multi: 'несколько', text: 'ввод', order: 'порядок', match: 'пары', code: 'код' };
+const PILL = { good: 'lime', mid: 'orange', bad: 'red' };
 const GRADE_CLS = { 5: 'good', 4: 'accent', 3: 'mid', 2: 'bad' };
+
+const pctPill = (p) => (p === null || p === undefined ? '<span class="muted">—</span>' : `<span class="pill ${PILL[pctClass(p)]}">${p}%</span>`);
+const barHtml = (p, cls) => `<div class="bar"><div class="bg-${cls || pctClass(p)}" style="width:${Math.max(0, Math.min(100, p))}%"></div></div>`;
+const digits = (code) => `<div class="code-digits">${String(code).split('').map((d) => `<span>${d}</span>`).join('')}</div>`;
 
 function stopRefresh() { clearInterval(refreshTimer); refreshTimer = null; }
 
@@ -32,15 +34,25 @@ $('#logout').onclick = async () => { await api('/api/teacher/logout', { method: 
 // ───────────────────────── Вход
 function renderLogin(me) {
   hdr.classList.add('hidden');
-  app.innerHTML = `<main class="landing"><form class="card stack" id="loginForm">
-    <div class="brand"><span class="brand-mark">&lt;/&gt;</span> Кабинет учителя</div>
-    <h1>Вход для преподавателя</h1>
-    ${me.defaultPassword && !me.deployed ? '<div class="alert warn">Пароль по умолчанию — <b>teacher</b>. Перед реальным тестом задайте свой в переменной TEACHER_PASSWORD.</div>' : ''}
-    <label class="field"><span>Пароль</span><input class="input" type="password" id="pw" autocomplete="current-password" required></label>
-    <div class="alert error hidden" id="err"></div>
-    <button class="btn primary big">Войти</button>
-    <p class="small muted" style="text-align:center;margin:0"><a href="/">Страница входа для учеников</a></p>
-  </form></main>`;
+  app.innerHTML = `<div class="login-page">
+    <header class="topbar">${BRAND('КАБИНЕТ УЧИТЕЛЯ · ТЕСТ УРОКА 15')}<span class="spacer"></span><a class="text-btn" href="/">Страница учеников</a></header>
+    <main class="join-hero">
+      <section>
+        <span class="eyebrow">Для преподавателя</span>
+        <h1 class="display">Кабинет<br><span class="accent">учителя.</span></h1>
+        <p class="lead" style="margin-top:20px">Создайте тестирование, покажите код на проекторе, следите за группой в реальном времени и скачайте отчёт для руководства.</p>
+        <div class="hero-kicker"><span>КОД → МОНИТОРИНГ → PDF</span></div>
+      </section>
+      <form class="paper" id="loginForm">
+        <div class="tiny"><span>ВХОД</span><span>ТОЛЬКО ДЛЯ УЧИТЕЛЯ</span></div>
+        <h2>Введите пароль</h2>
+        <p class="sub">Пароль задаётся на сервере в переменной TEACHER_PASSWORD.</p>
+        ${me.defaultPassword && !me.deployed ? '<div class="error" style="background:#fdf1d8;color:#6d4a10;margin-bottom:12px">Локальный режим: пароль по умолчанию <b>teacher</b>.</div>' : ''}
+        <label class="field"><span>Пароль</span><input class="input" type="password" id="pw" autocomplete="current-password" required></label>
+        <div class="error hidden" id="err" style="margin-top:12px"></div>
+        <button class="action big" style="margin-top:18px">Войти ↗</button>
+      </form>
+    </main></div>`;
   $('#pw').focus();
   $('#loginForm').onsubmit = async (e) => {
     e.preventDefault();
@@ -51,45 +63,52 @@ function renderLogin(me) {
   };
 }
 
-// ───────────────────────── Главная: список тестирований
+// ───────────────────────── Главная
 async function renderHome() {
   const { sessions, bank } = await api('/api/teacher/sessions');
   app.innerHTML = `<main class="t-main stack">
-    <div class="t-grid">
+    <div><span class="eyebrow">Тестирование · урок 15</span><h1 class="title">Тестирования групп</h1></div>
+    <div class="t-grid wide-left">
       <form class="card stack" id="createForm">
-        <h2>Новое тестирование</h2>
-        <p class="muted small">Создайте тестирование для группы — появится код из 6 цифр. Ученики вводят его на главной странице вместе со своим ФИО.</p>
-        <label class="field"><span>Название (группа, дата)</span><input class="input" name="title" placeholder="Например: FS-16 · итоговый тест · 15 урок" required></label>
-        <label class="field"><span>Длительность, минут</span><input class="input" name="durationMin" type="number" min="10" max="240" value="120"></label>
+        <span class="eyebrow" style="margin:0">Новое тестирование</span>
+        <label class="field"><span>Название — группа и дата</span><input class="input" name="title" placeholder="FS-16 · итоговый тест · 15 урок" required></label>
+        <div class="row" style="align-items:flex-end">
+          <label class="field" style="width:160px"><span>Минут на тест</span><input class="input" name="durationMin" type="number" min="10" max="240" value="120"></label>
+          <p class="note" style="flex:1;min-width:200px">Таймер у каждого ученика свой и стартует, когда он нажимает «Начать».</p>
+        </div>
         <label class="field"><span>Список группы — ФИО как в паспорте, по одному в строке</span>
           <textarea class="input" name="roster" rows="6" placeholder="Асанова Алина Бакытовна&#10;Иванов Пётр Сергеевич"></textarea>
-          <small>Кто из списка не пройдёт тест, попадёт в отчёт как «не сдавал». Список можно заполнить и позже.</small></label>
-        <button class="btn primary">Создать и получить код</button>
+          <small>Кто из списка не пройдёт тест, попадёт в отчёт как «не сдавал». Можно заполнить позже.</small></label>
+        <div><button class="action big">Создать и получить код ↗</button></div>
       </form>
       <div class="card stack">
-        <h2>Что в тесте</h2>
+        <span class="eyebrow" style="margin:0">Что в тесте</span>
         <div class="kpis">
-          <div class="kpi"><span>Вопросов</span><b>${bank.questions}</b></div>
-          <div class="kpi"><span>Практика с кодом</span><b>${bank.practice}</b></div>
+          <div class="kpi"><span>Вопросов</span><b class="lime">${bank.questions}</b></div>
+          <div class="kpi"><span>Практика</span><b>${bank.practice}</b></div>
           <div class="kpi"><span>Баллов</span><b>${bank.points}</b></div>
-          <div class="kpi"><span>Оценка времени</span><b>~${bank.minutes} мин</b></div>
+          <div class="kpi"><span>Время</span><b>~2 ч</b></div>
         </div>
-        <p class="small muted">Порядок: от простого к сложному — ${bank.perLevel[1]} базовых вопросов, ${bank.perLevel[2]} на чтение кода, ${bank.perLevel[3]} на анализ и ошибки, ${bank.perLevel[4]} практических заданий. Все уроки 1–14. В резерве ещё ${bank.reserve} вопросов.</p>
-        <div><a class="btn" href="#/bank">Посмотреть все вопросы и ответы</a></div>
+        <div class="instruction-rows">
+          <div><span class="step-num">01</span><p><b>${bank.perLevel[1]}</b> базовых вопросов · 1 балл</p></div>
+          <div><span class="step-num">02</span><p><b>${bank.perLevel[2]}</b> на чтение кода · 2 балла</p></div>
+          <div><span class="step-num">03</span><p><b>${bank.perLevel[3]}</b> на анализ и ошибки · 3 балла</p></div>
+          <div><span class="step-num">04</span><p><b>${bank.perLevel[4]}</b> практических заданий с кодом · 10 баллов</p></div>
+        </div>
+        <div><a class="action secondary" href="#/bank">Все вопросы и ответы →</a></div>
       </div>
     </div>
-    <h2 style="margin-top:12px">Тестирования</h2>
-    ${sessions.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Название</th><th>Код</th><th>Статус</th><th>Учеников</th><th>Завершили</th><th>Сейчас проходят</th><th>Создано</th></tr></thead><tbody>
-      ${sessions.map((s) => `<tr class="clickable" data-id="${s.id}"><td><b>${esc(s.title)}</b></td><td class="mono">${s.code}</td>
-        <td>${s.status === 'open' ? '<span class="badge good">вход открыт</span>' : '<span class="badge">вход закрыт</span>'}</td>
-        <td class="num">${s.attempts}${s.roster.length ? ` / ${s.roster.length}` : ''}</td><td class="num">${s.finished}</td><td class="num">${s.active}</td><td>${fmtTime(s.createdAt)}</td></tr>`).join('')}
+    <div style="margin-top:28px"><span class="eyebrow">Созданные тестирования</span></div>
+    ${sessions.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Название</th><th>Код</th><th>Вход</th><th>Учеников</th><th>Завершили</th><th>Сейчас</th><th>Создано</th></tr></thead><tbody>
+      ${sessions.map((s) => `<tr class="clickable" data-id="${s.id}"><td><b>${esc(s.title)}</b></td><td class="num accent" style="font-size:15px;letter-spacing:2px">${s.code}</td>
+        <td>${s.status === 'open' ? '<span class="pill lime"><span class="dot"></span>открыт</span>' : '<span class="pill">закрыт</span>'}</td>
+        <td class="num">${s.attempts}${s.roster.length ? ` / ${s.roster.length}` : ''}</td><td class="num">${s.finished}</td><td class="num">${s.active ? `<span class="accent">${s.active}</span>` : 0}</td><td class="num">${fmtTime(s.createdAt)}</td></tr>`).join('')}
     </tbody></table></div>` : '<div class="card empty-state">Пока нет тестирований — создайте первое.</div>'}
   </main>`;
   $('#createForm').onsubmit = async (e) => {
     e.preventDefault();
-    const f = new FormData(e.target);
     try {
-      const s = await api('/api/teacher/sessions', { method: 'POST', body: Object.fromEntries(f) });
+      const s = await api('/api/teacher/sessions', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
       location.hash = `#/s/${s.id}`;
     } catch (ex) { toast(ex.message); }
   };
@@ -108,43 +127,41 @@ async function renderSession(id) {
   const s = data.session;
   const link = `${location.origin}/?code=${s.code}`;
   app.innerHTML = `<main class="t-main">
-    <div class="row"><a href="#/" class="btn ghost sm">← Все тестирования</a></div>
-    <div class="row" style="margin:12px 0 16px">
-      <h1 style="margin:0">${esc(s.title)}</h1>
-      ${s.status === 'open' ? '<span class="badge good">вход открыт</span>' : '<span class="badge">вход закрыт</span>'}
-      <span class="badge">${s.durationMin} мин</span>
+    <a href="#/" class="text-btn">← Все тестирования</a>
+    <div class="row" style="margin:22px 0 18px">
+      <div style="flex:1;min-width:260px"><span class="eyebrow">Тестирование · ${s.durationMin} мин · ${s.status === 'open' ? 'вход открыт' : 'вход закрыт'}</span><h1 class="title">${esc(s.title)}</h1></div>
     </div>
     <div class="card">
       <div class="code-panel">
-        <div><div class="small muted">Код для учеников</div><div class="big-code">${s.code}</div></div>
-        <div class="stack" style="min-width:220px;flex:1">
-          <div class="small muted">Ученики открывают <b class="mono">${esc(location.host)}</b> и вводят код + ФИО. Прямая ссылка: <span class="mono">${esc(link)}</span></div>
-          <div class="row">
-            <button class="btn" id="projector">Показать код на экран</button>
-            <button class="btn" id="copyLink">Скопировать ссылку</button>
-            ${s.status === 'open' ? '<button class="btn" id="closeEntry">Закрыть вход</button>' : '<button class="btn" id="openEntry">Открыть вход</button>'}
-            <button class="btn danger" id="finishAll">Завершить у всех</button>
+        <div><span class="eyebrow" style="color:var(--muted)">Код для учеников</span>${digits(s.code)}</div>
+        <div class="stack">
+          <p class="note">Ученики открывают <b class="mono">${esc(location.host)}</b> и вводят код, затем ФИО. Прямая ссылка: <span class="mono accent" style="overflow-wrap:anywhere">${esc(link)}</span></p>
+          <div class="actions">
+            <button class="action" id="projector">⛶ Показать код на экран</button>
+            <button class="action secondary" id="copyLink">Скопировать ссылку</button>
+            ${s.status === 'open' ? '<button class="action secondary" id="closeEntry">Закрыть вход</button>' : '<button class="action secondary" id="openEntry">Открыть вход</button>'}
+            <button class="action danger" id="finishAll">Завершить у всех</button>
           </div>
         </div>
-        <div class="stack" style="min-width:220px">
-          <a class="btn primary big" href="/api/teacher/sessions/${s.id}/report.pdf" id="pdfBtn">⬇ Отчёт для руководства (PDF)</a>
-          <a class="btn" href="/api/teacher/sessions/${s.id}/export.csv">⬇ Все данные (Excel / CSV)</a>
+        <div class="stack" style="min-width:240px">
+          <a class="action big" href="/api/teacher/sessions/${s.id}/report.pdf">⬇ Отчёт для руководства · PDF</a>
+          <a class="action secondary" href="/api/teacher/sessions/${s.id}/export.csv">⬇ Все данные · Excel / CSV</a>
         </div>
       </div>
     </div>
     <div class="tabs" role="tablist">
-      ${[['monitor', 'Мониторинг'], ['analytics', 'Аналитика'], ['roster', `Список группы${s.roster.length ? ` (${s.roster.length})` : ''}`], ['settings', 'Настройки']].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${sessionTab === k}">${t}</button>`).join('')}
+      ${[['monitor', 'Мониторинг'], ['analytics', 'Аналитика'], ['roster', `Список группы${s.roster.length ? ` · ${s.roster.length}` : ''}`], ['settings', 'Настройки']].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${sessionTab === k}">${t}</button>`).join('')}
     </div>
     <div id="tabHost"></div>
   </main>`;
 
-  $('#projector').onclick = () => showProjector(s.code);
+  $('#projector').onclick = () => showProjector(s);
   $('#copyLink').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Ссылка скопирована'); } catch { toast(link, 8000); } };
-  $('#closeEntry')?.addEventListener('click', async () => { await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { status: 'closed' } }); toast('Новые ученики больше не смогут войти. Начатые попытки продолжаются до конца таймера.'); renderSession(id); });
+  $('#closeEntry')?.addEventListener('click', async () => { await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { status: 'closed' } }); toast('Новые ученики больше не войдут. Начатые попытки идут до конца таймера.'); renderSession(id); });
   $('#openEntry')?.addEventListener('click', async () => { await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { status: 'open' } }); renderSession(id); });
   $('#finishAll').onclick = async () => {
     const active = data.attempts.filter((a) => a.status !== 'submitted').length;
-    if (!(await confirmDialog({ title: 'Завершить тест у всех?', text: `<p>Сейчас не завершено попыток: <b>${active}</b>. Их ответы будут засчитаны в том виде, в котором сохранены.</p>`, ok: 'Завершить у всех', danger: true }))) return;
+    if (!(await confirmDialog({ title: 'Завершить у всех?', text: `<p>Не завершено попыток: <b>${active}</b>. Их ответы засчитаются в том виде, в котором сохранены.</p>`, ok: 'Завершить у всех', danger: true }))) return;
     const r = await api(`/api/teacher/sessions/${s.id}/finish-all`, { method: 'POST' });
     toast(`Завершено попыток: ${r.finished}`);
     renderSession(id);
@@ -174,26 +191,27 @@ function renderMonitor(host, s, data) {
   const rosterLeft = s.roster.length ? s.roster.filter((r) => !list.some((a) => a.rosterName === r)).length : null;
   host.innerHTML = `<div class="kpis">
       <div class="kpi"><span>Вошли</span><b>${list.length}</b></div>
-      <div class="kpi"><span>Проходят сейчас</span><b>${count('in_progress')}</b></div>
+      <div class="kpi"><span>Проходят сейчас</span><b class="lime">${count('in_progress')}</b></div>
       <div class="kpi"><span>Завершили</span><b>${count('submitted')}</b></div>
-      <div class="kpi"><span>Вошли, но не начали</span><b>${count('ready')}</b></div>
-      ${rosterLeft !== null ? `<div class="kpi"><span>Из списка ещё не вошли</span><b>${rosterLeft}</b></div>` : ''}
+      <div class="kpi"><span>Не начали</span><b>${count('ready')}</b></div>
+      ${rosterLeft !== null ? `<div class="kpi"><span>Из списка не вошли</span><b>${rosterLeft}</b></div>` : ''}
     </div>
-    <p class="small muted" style="margin-top:10px">Обновляется автоматически каждые 4 секунды. Нажмите на ученика, чтобы увидеть ответы, продлить время или разрешить повторный вход.</p>
-    ${list.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>ФИО</th><th>Статус</th><th>Ответов</th><th>Осталось</th><th>Уходы со вкладки</th><th>Вставки</th><th>Результат</th></tr></thead><tbody>
+    <p class="note" style="margin:14px 0">Обновляется каждые 4 секунды. Нажмите на ученика — ответы, продление времени, повторный вход.</p>
+    ${list.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>ФИО</th><th>Статус</th><th>Ответов</th><th>Осталось</th><th>Уходы</th><th>Вставки</th><th>Результат</th></tr></thead><tbody>
       ${list.map((a) => {
         const [st, cls] = STATUS[a.status] || [a.status, ''];
         const left = a.status === 'in_progress' ? a.deadlineAt - now : null;
         const online = a.lastSeen && now - a.lastSeen < 90_000;
+        const pct = Math.round((a.answered / a.total) * 100);
         return `<tr class="clickable" data-id="${a.id}">
-          <td><b>${esc(a.fullName)}</b>${s.roster.length && !a.rosterName ? ' <span class="badge bad" title="ФИО не найдено в списке группы">нет в списке</span>' : ''}${a.allowRelogin ? ' <span class="badge mid">разрешён вход</span>' : ''}</td>
-          <td><span class="badge ${cls}">${st}</span>${a.status === 'submitted' ? ` <span class="small muted">${REASON[a.finishReason] || ''}</span>` : ''}${a.status === 'in_progress' ? ` <span class="small" title="${online ? 'на связи' : 'давно не было связи'}"><span class="dot" style="background:${online ? 'var(--good)' : 'var(--line-2)'}"></span></span>` : ''}</td>
-          <td class="num">${a.answered} / ${a.total}</td>
-          <td class="num mono">${left !== null ? fmtLeft(left) : '—'}</td>
-          <td class="num ${a.blurCount >= 5 || a.blurMs >= 180000 ? 'c-bad' : ''}">${a.blurCount}${a.blurMs ? ` · ${Math.round(a.blurMs / 60000)} мин` : ''}</td>
+          <td><b>${esc(a.fullName)}</b>${s.roster.length && !a.rosterName ? ' <span class="pill red" title="ФИО не найдено в списке группы">нет в списке</span>' : ''}${a.allowRelogin ? ' <span class="pill orange">повторный вход</span>' : ''}</td>
+          <td><span class="pill ${cls}">${a.status === 'in_progress' ? `<span class="dot" style="color:${online ? 'var(--lime)' : 'var(--faint, #6f7480)'}"></span>` : ''}${st}</span>${a.status === 'submitted' ? ` <span class="small muted">${REASON[a.finishReason] || ''}</span>` : ''}</td>
+          <td style="min-width:140px"><div class="row" style="gap:8px;flex-wrap:nowrap"><span class="num">${a.answered}/${a.total}</span><div class="bar" style="flex:1;min-width:50px"><div class="bg-accent" style="width:${pct}%"></div></div></div></td>
+          <td class="num ${left !== null && left < 600000 ? 'c-bad' : ''}">${left !== null ? fmtLeft(left) : '—'}</td>
+          <td class="num ${a.blurCount >= 5 || a.blurMs >= 180000 ? 'c-bad' : ''}">${a.blurCount}${a.blurMs ? ` · ${Math.round(a.blurMs / 60000)}м` : ''}</td>
           <td class="num ${a.pasteCount >= 3 ? 'c-bad' : ''}">${a.pasteCount}</td>
-          <td>${a.status === 'submitted' ? `${pctBadge(a.percent)} <span class="small muted">${gradeOf(a.percent)}</span>` : '—'}</td></tr>`;
-      }).join('')}</tbody></table></div>` : `<div class="card empty-state" style="margin-top:12px">Ещё никто не вошёл. Покажите ученикам код <b class="mono">${s.code}</b>.</div>`}`;
+          <td>${a.status === 'submitted' ? `${pctPill(a.percent)} <span class="small muted">${gradeOf(a.percent)}</span>` : '—'}</td></tr>`;
+      }).join('')}</tbody></table></div>` : `<div class="card empty-state"><span class="eyebrow">Ждём учеников</span>Ещё никто не вошёл. Покажите код на экран.</div>`}`;
   host.querySelector('tbody')?.addEventListener('click', (e) => {
     const tr = e.target.closest('tr[data-id]');
     if (tr) location.hash = `#/a/${tr.dataset.id}`;
@@ -201,43 +219,43 @@ function renderMonitor(host, s, data) {
 }
 
 async function renderAnalytics(host, s) {
-  host.innerHTML = '<p class="muted">Считаем…</p>';
+  host.innerHTML = '<p class="note">Считаем…</p>';
   const st = await api(`/api/teacher/sessions/${s.id}/stats`);
-  if (!st.finishedCount) { host.innerHTML = '<div class="card empty-state">Аналитика появится, когда хотя бы один ученик завершит тест.</div>'; return; }
+  if (!st.finishedCount) { host.innerHTML = '<div class="card empty-state"><span class="eyebrow">Пока пусто</span>Аналитика появится, когда хотя бы один ученик завершит тест.</div>'; return; }
   host.innerHTML = `<div class="stack">
-    ${st.inProgressCount ? `<div class="alert warn">Ещё проходят тест: ${st.inProgressCount}. Цифры предварительные.</div>` : ''}
+    ${st.inProgressCount ? `<div class="callout orange">Ещё проходят тест: <b>${st.inProgressCount}</b>. Цифры предварительные.</div>` : ''}
     <div class="kpis">
-      <div class="kpi"><span>Прошли тест</span><b>${st.rosterCount ? `${st.finishedInRoster} / ${st.rosterCount}` : st.finishedCount}</b></div>
-      <div class="kpi"><span>Средний балл</span><b>${st.average}%</b></div>
+      <div class="kpi"><span>Прошли тест</span><b>${st.rosterCount ? `${st.finishedInRoster}/${st.rosterCount}` : st.finishedCount}</b></div>
+      <div class="kpi"><span>Средний балл</span><b class="lime">${st.average}%</b></div>
       <div class="kpi"><span>Медиана</span><b>${st.median}%</b></div>
       <div class="kpi"><span>Набрали ≥ 50%</span><b>${st.passed}</b></div>
       ${st.rosterCount ? `<div class="kpi"><span>Не сдавали</span><b>${st.absentCount}</b></div>` : ''}
-      <div class="kpi"><span>Среднее время</span><b>${st.avgMinutes} мин</b></div>
+      <div class="kpi"><span>Среднее время</span><b>${st.avgMinutes}м</b></div>
     </div>
-    <div class="card"><h3>Главные выводы</h3><ul>${st.conclusions.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
-      <p class="small muted" style="margin:0">Эти же выводы, графики и индивидуальные карточки попадут в PDF.</p></div>
+    <div class="card"><span class="eyebrow">Главные выводы</span><div class="instruction-rows">${st.conclusions.map((c, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><p>${esc(c)}</p></div>`).join('')}</div>
+      <p class="note" style="margin-top:12px">Эти выводы, графики и карточка каждого ученика попадают в PDF.</p></div>
     <div class="t-grid">
-      <div class="card"><h3>Усвоение тем по урокам</h3>
+      <div class="card"><span class="eyebrow">Усвоение по урокам</span>
         ${st.topicStats.map((t) => `<div class="bar-row" title="${esc(t.hint)}"><span>${t.lesson}. ${esc(t.title)}</span>${barHtml(t.percent)}<b class="num c-${pctClass(t.percent)}" style="text-align:right">${t.percent}%</b></div>`).join('')}
       </div>
       <div class="stack">
-        <div class="card"><h3>По типам заданий</h3>
-          ${st.levelStats.map((l) => `<div class="bar-row"><span>${esc(l.title)}</span>${barHtml(l.percent)}<b class="num c-${pctClass(l.percent)}" style="text-align:right">${l.percent}%</b></div>`).join('')}
+        <div class="card"><span class="eyebrow">По типам заданий</span>
+          ${st.levelStats.map((l) => `<div class="bar-row"><span>${esc(LEVEL_SHORT[l.level])}</span>${barHtml(l.percent)}<b class="num c-${pctClass(l.percent)}" style="text-align:right">${l.percent}%</b></div>`).join('')}
         </div>
-        <div class="card"><h3>Оценки</h3>
+        <div class="card"><span class="eyebrow">Оценки</span>
           ${st.distribution.map((g) => `<div class="bar-row"><span>${esc(g.label)}</span>${barHtml(st.finishedCount ? (g.count / st.finishedCount) * 100 : 0, GRADE_CLS[g.short])}<b class="num" style="text-align:right">${g.count}</b></div>`).join('')}
         </div>
       </div>
     </div>
-    <div class="card"><h3>Самые сложные задания</h3>
+    <div class="card"><span class="eyebrow">Самые сложные задания</span>
       <div class="table-wrap"><table class="t"><thead><tr><th>Верно</th><th>Урок</th><th>Задание</th><th>Частая ошибка</th></tr></thead><tbody>
-      ${st.questionStats.slice(0, 20).map((q) => `<tr><td>${pctBadge(q.rate)}</td><td class="num">${q.lesson}</td><td>${esc(q.text)}<div class="small muted">${LEVEL_SHORT[q.level]}${q.expected ? ` · верно: ${esc(q.expected)}` : ''}</div></td>
+      ${st.questionStats.slice(0, 20).map((q) => `<tr><td>${pctPill(q.rate)}</td><td class="num">${q.lesson}</td><td>${esc(q.text)}<div class="small muted">${LEVEL_SHORT[q.level]}${q.expected ? ` · верно: <span class="accent">${esc(q.expected)}</span>` : ''}</div></td>
         <td class="small">${q.type === 'code' ? (q.checks || []).filter((c) => c.rate < 60).map((c) => `${esc(c.label)} — ${c.rate}%`).join('<br>') || '—' : q.commonWrong ? `${esc(q.commonWrong.answer)} <span class="muted">(${q.commonWrong.count})</span>` : '—'}</td></tr>`).join('')}
       </tbody></table></div></div>
-    <div class="card"><h3>Ученики</h3>
+    <div class="card"><span class="eyebrow">Ученики</span>
       <div class="table-wrap"><table class="t"><thead><tr><th>ФИО</th><th>Балл</th><th>Оценка</th><th>Слабые темы</th><th>Время</th></tr></thead><tbody>
-      ${st.students.map((x) => `<tr class="clickable" data-id="${x.id}"><td><b>${esc(x.fullName)}</b>${x.flags.length ? ` <span class="badge bad" title="${esc(x.flags.join(', '))}">внимание</span>` : ''}</td><td>${pctBadge(x.percent)}</td><td>${esc(x.grade.label)}</td>
-        <td class="small">${x.weak.map((t) => `${t.lesson}. ${esc(t.title)} (${t.percent}%)`).join('<br>') || '—'}</td><td class="num">${x.minutes} мин</td></tr>`).join('')}
+      ${st.students.map((x) => `<tr class="clickable" data-id="${x.id}"><td><b>${esc(x.fullName)}</b>${x.flags.length ? ` <span class="pill red" title="${esc(x.flags.join(', '))}">внимание</span>` : ''}</td><td>${pctPill(x.percent)}</td><td>${esc(x.grade.label)}</td>
+        <td class="small">${x.weak.slice(0, 4).map((t) => `${t.lesson}. ${esc(t.title)} <span class="c-bad">${t.percent}%</span>`).join('<br>') || '<span class="accent">—</span>'}</td><td class="num">${x.minutes}м</td></tr>`).join('')}
       </tbody></table></div></div>
   </div>`;
   host.querySelectorAll('tr[data-id]').forEach((tr) => { tr.onclick = () => { location.hash = `#/a/${tr.dataset.id}`; }; });
@@ -247,20 +265,20 @@ async function renderRoster(host, s) {
   const st = await api(`/api/teacher/sessions/${s.id}/stats`);
   host.innerHTML = `<div class="t-grid">
     <form class="card stack" id="rosterForm">
-      <h3>Список группы</h3>
-      <p class="small muted">ФИО как в паспорте, по одному в строке. Ученик автоматически привязывается к списку, если ввёл те же ФИО (регистр и «ё/е» не важны). Не прошедшие тест попадут в отчёт как «не сдавал».</p>
+      <span class="eyebrow" style="margin:0">Список группы</span>
+      <p class="note">ФИО как в паспорте, по одному в строке. Ученик привязывается к списку автоматически, если ввёл те же ФИО (регистр и «ё/е» не важны).</p>
       <textarea class="input" name="roster" rows="14">${esc(s.roster.join('\n'))}</textarea>
-      <button class="btn primary">Сохранить список</button>
+      <div><button class="action">Сохранить список</button></div>
     </form>
     <div class="stack">
-      ${st.unmatched.length ? `<div class="card"><h3>Не найдены в списке (${st.unmatched.length})</h3>
-        <p class="small muted">Скорее всего, опечатка в ФИО. Привяжите вручную — иначе ученик из списка будет считаться «не сдавал».</p>
-        ${st.unmatched.map((u) => `<div class="row" style="padding:6px 0;border-bottom:1px dashed var(--line)"><b style="flex:1">${esc(u.fullName)}</b>
-          <select class="input" style="width:auto;min-width:200px" data-link="${u.id}"><option value="">— привязать к… —</option>${s.roster.map((r) => `<option>${esc(r)}</option>`).join('')}</select></div>`).join('')}</div>` : ''}
-      <div class="card"><h3>Статус по списку</h3>
-        ${s.roster.length ? `<div class="table-wrap"><table class="t"><tbody>${st.rosterRows.map((r) => `<tr><td>${esc(r.name)}</td><td>${
-          r.status === 'finished' ? `${pctBadge(r.student.percent)} ${esc(r.student.grade.label)}` : r.status === 'in_progress' ? '<span class="badge accent">проходит</span>' : r.status === 'not_started' ? '<span class="badge mid">вошёл, не начал</span>' : '<span class="badge bad">не сдавал</span>'
-        }</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Список не заполнен.</p>'}
+      ${st.unmatched.length ? `<div class="card"><span class="eyebrow" style="color:var(--red)">Не найдены в списке · ${st.unmatched.length}</span>
+        <p class="note">Скорее всего, опечатка в ФИО. Привяжите вручную — иначе ученик из списка будет считаться «не сдавал».</p>
+        ${st.unmatched.map((u) => `<div class="match-row"><b>${esc(u.fullName)}</b>
+          <select class="input" data-link="${u.id}"><option value="">— привязать к… —</option>${s.roster.map((r) => `<option>${esc(r)}</option>`).join('')}</select></div>`).join('')}</div>` : ''}
+      <div class="card"><span class="eyebrow">Статус по списку</span>
+        ${s.roster.length ? `<div class="table-wrap"><table class="t"><tbody>${st.rosterRows.map((r) => `<tr><td>${esc(r.name)}</td><td style="text-align:right">${
+          r.status === 'finished' ? `${pctPill(r.student.percent)} <span class="small muted">${esc(r.student.grade.label)}</span>` : r.status === 'in_progress' ? '<span class="pill purple">проходит</span>' : r.status === 'not_started' ? '<span class="pill orange">не начал</span>' : '<span class="pill red">не сдавал</span>'
+        }</td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Список не заполнен.</p>'}
       </div>
     </div></div>`;
   $('#rosterForm').onsubmit = async (e) => {
@@ -274,20 +292,20 @@ async function renderRoster(host, s) {
       if (!sel.value) return;
       await api(`/api/teacher/attempts/${sel.dataset.link}/link`, { method: 'POST', body: { rosterName: sel.value } });
       toast('Привязано');
-      renderTab(s, null);
+      renderRoster(host, s);
     };
   });
 }
 
 function renderSettings(host, s) {
   host.innerHTML = `<div class="t-grid"><form class="card stack" id="setForm">
-      <h3>Настройки</h3>
+      <span class="eyebrow" style="margin:0">Настройки</span>
       <label class="field"><span>Название</span><input class="input" name="title" value="${esc(s.title)}"></label>
-      <label class="field"><span>Длительность, минут</span><input class="input" type="number" name="durationMin" min="10" max="240" value="${s.durationMin}"><small>Действует для тех, кто ещё не нажал «Начать». Отдельному ученику время можно продлить в его карточке.</small></label>
-      <button class="btn primary">Сохранить</button>
+      <label class="field"><span>Минут на тест</span><input class="input" type="number" name="durationMin" min="10" max="240" value="${s.durationMin}"><small>Для тех, кто ещё не нажал «Начать». Отдельному ученику время продлевается в его карточке.</small></label>
+      <div><button class="action">Сохранить</button></div>
     </form>
-    <div class="card stack"><h3>Удаление</h3><p class="small muted">Удалит тестирование и все ответы учеников без возможности восстановления. Сначала скачайте PDF и CSV.</p>
-      <div><button class="btn danger" id="delSession">Удалить тестирование</button></div></div></div>`;
+    <div class="card stack"><span class="eyebrow" style="margin:0;color:var(--red)">Удаление</span><p class="note">Удалит тестирование и все ответы без возможности восстановления. Сначала скачайте PDF и CSV.</p>
+      <div><button class="action danger" id="delSession">Удалить тестирование</button></div></div></div>`;
   $('#setForm').onsubmit = async (e) => {
     e.preventDefault();
     await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: Object.fromEntries(new FormData(e.target)) });
@@ -301,99 +319,104 @@ function renderSettings(host, s) {
   };
 }
 
-function showProjector(code) {
+// Экран для проектора: огромный код + живой счётчик вошедших
+function showProjector(s) {
   const el = document.createElement('div');
   el.className = 'projector';
-  el.innerHTML = `<div><div style="font-size:min(4vw,28px);opacity:.8">Откройте сайт и введите код</div>
-    <div class="p-url">${esc(location.host)}</div>
-    <div class="p-code" style="margin-top:3vh">${code}</div>
-    <div style="margin-top:4vh;opacity:.6;font-size:16px">Нажмите в любом месте или Esc, чтобы закрыть</div></div>`;
+  el.innerHTML = `<div class="p-top">${BRAND('ИТОГОВЫЙ ТЕСТ · HTML / CSS / GIT', '#')}<button class="text-btn" data-close>Закрыть · Esc</button></div>
+    <div class="p-body">
+      <span class="eyebrow" style="font-size:clamp(12px,1.1vw,16px)">${esc(s.title)}</span>
+      <div class="p-url"><span class="muted">открой</span> ${esc(location.host)}</div>
+      <div class="p-digits">${String(s.code).split('').map((d) => `<span>${d}</span>`).join('')}</div>
+      <div class="p-steps"><span><b>01</b>введи код</span><span><b>02</b>ФИО как в паспорте</span><span><b>03</b>нажми «Начать»</span></div>
+    </div>
+    <div class="p-stats" id="pStats"></div>`;
   document.body.append(el);
   el.requestFullscreen?.().catch(() => {});
-  const close = () => { el.remove(); document.removeEventListener('keydown', onKey); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  const upd = async () => {
+    try {
+      const d = await api(`/api/teacher/sessions/${s.id}`);
+      const c = (st) => d.attempts.filter((a) => a.status === st).length;
+      $('#pStats').innerHTML = `<span><b>${d.attempts.length}</b>вошли</span><span><b class="accent">${c('in_progress')}</b>проходят</span><span><b>${c('submitted')}</b>завершили</span>${s.roster.length ? `<span><b>${s.roster.length}</b>в группе</span>` : ''}`;
+    } catch { /* */ }
+  };
+  upd();
+  const t = setInterval(upd, 4000);
+  const close = () => { clearInterval(t); el.remove(); document.removeEventListener('keydown', onKey); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
   const onKey = (e) => { if (e.key === 'Escape') close(); };
-  el.onclick = close;
+  el.querySelector('[data-close]').onclick = close;
   document.addEventListener('keydown', onKey);
 }
 
 // ───────────────────────── Попытка ученика
-function answerText(item) {
-  const g = item.grade;
-  if (!g) return '';
-  if (item.type === 'code') return '';
-  return g.given || '—';
-}
-
 async function renderAttempt(id) {
   const d = await api(`/api/teacher/attempts/${id}`);
   const a = d.attempt;
   const r = d.result;
   const [st, cls] = STATUS[a.status] || [a.status, ''];
-  const topics = Object.entries(r.byTopic || {});
+  const topicTitle = (tid) => d.items.find((x) => x.topic === tid)?.topicTitle || tid;
   const itemsHtml = d.items.map((it) => {
     const g = it.grade || {};
     const status = g.status || 'empty';
     const ov = g.override;
-    let body = '';
+    let body;
     if (it.type === 'code') {
-      body = `<div class="small muted" style="margin-top:6px">Автопроверка: ${g.auto ?? g.points} из ${g.max}${ov ? ` · ручная оценка: <b>${ov.points}</b>${ov.comment ? ` — ${esc(ov.comment)}` : ''}` : ''}</div>
+      body = `<p class="note" style="margin-top:8px">Автопроверка: <b>${g.auto ?? g.points}</b> из ${g.max}${ov ? ` · ручная оценка: <b class="accent">${ov.points}</b>${ov.comment ? ` — ${esc(ov.comment)}` : ''}` : ''}</p>
         <ul class="check-list">${(g.checks || []).map((c) => `<li class="${c.ok ? '' : 'no'}">${esc(c.label)}</li>`).join('')}</ul>
-        ${(g.notes || []).length ? `<div class="alert warn small" style="margin-top:8px">${g.notes.map(esc).join('<br>')}</div>` : ''}
-        <details style="margin-top:10px" ${it.answer ? 'open' : ''}><summary>Код ученика</summary>${it.answer ? codeBlock(it.answer, it.mode === 'css' ? 'css' : 'html') : '<p class="muted">Пусто</p>'}</details>
-        ${it.givenHtml ? `<details style="margin-top:6px"><summary>Готовый HTML задания</summary>${codeBlock(it.givenHtml, 'html')}</details>` : ''}
-        <details style="margin-top:6px"><summary>Эталонное решение</summary>${codeBlock(it.solution || '', it.mode === 'css' ? 'css' : 'html')}</details>`;
+        ${(g.notes || []).length ? `<div class="callout orange" style="margin-top:10px">${g.notes.map(esc).join('<br>')}</div>` : ''}
+        <details style="margin-top:12px" ${it.answer ? 'open' : ''}><summary>Код ученика</summary>${it.answer ? codeWindow(it.answer, { lang: it.mode === 'css' ? 'css' : 'html', label: it.mode === 'css' ? 'styles.css · ученик' : 'index.html · ученик' }) : '<p class="note">Пусто</p>'}</details>
+        ${it.givenHtml ? `<details style="margin-top:8px"><summary>Готовый HTML задания</summary>${codeWindow(it.givenHtml, { lang: 'html' })}</details>` : ''}
+        <details style="margin-top:8px"><summary>Эталонное решение</summary>${codeWindow(it.solution || '', { lang: it.mode === 'css' ? 'css' : 'html', label: 'эталон' })}</details>`;
     } else {
-      body = `${it.code ? `<div style="margin-top:8px">${codeBlock(it.code)}</div>` : ''}
-        <dl class="ans-grid"><dt>Ответ ученика</dt><dd>${esc(answerText(it))}</dd><dt>Правильно</dt><dd>${esc(g.expected || '')}</dd></dl>
-        ${ov ? `<div class="small muted">Автопроверка: ${g.auto} · ручная оценка: <b>${ov.points}</b>${ov.comment ? ` — ${esc(ov.comment)}` : ''}</div>` : ''}`;
+      body = `${it.code ? `<div style="margin-top:10px">${codeWindow(it.code)}</div>` : ''}
+        <dl class="ans-grid"><dt>ОТВЕТ УЧЕНИКА</dt><dd>${g.given ? inlineCode(g.given) : '<span class="muted">—</span>'}</dd><dt>ПРАВИЛЬНО</dt><dd class="good">${esc(g.expected || '')}</dd></dl>
+        ${ov ? `<p class="note">Автопроверка: ${g.auto} · ручная оценка: <b class="accent">${ov.points}</b>${ov.comment ? ` — ${esc(ov.comment)}` : ''}</p>` : ''}`;
     }
     return `<div class="item-review st-${status}">
-      <div class="row"><b>${it.n}. ${esc(it.type === 'code' ? it.title : it.text)}</b><span class="spacer"></span>
-        <span class="badge">${LEVEL_SHORT[it.level]} · ${TYPE_NAME[it.type]}</span>
-        <span class="badge ${status === 'correct' ? 'good' : status === 'partial' ? 'mid' : status === 'wrong' ? 'bad' : ''}">${g.points ?? 0} / ${g.max ?? it.points}</span></div>
-      <div class="small muted">${esc(it.topicTitle || '')}</div>
+      <div class="row" style="align-items:flex-start"><h4 style="flex:1;min-width:240px"><span class="mono muted">${String(it.n).padStart(2, '0')}</span> &nbsp;${esc(it.type === 'code' ? it.title : it.text)}</h4>
+        <span class="pill">${LEVEL_SHORT[it.level]} · ${TYPE_NAME[it.type]}</span>
+        <span class="pill ${status === 'correct' ? 'lime' : status === 'partial' ? 'orange' : status === 'wrong' ? 'red' : ''}">${g.points ?? 0} / ${g.max ?? it.points}</span></div>
+      <div class="small muted" style="margin-top:4px">${esc(it.topicTitle || '')}</div>
       ${body}
-      ${a.status === 'submitted' ? `<form class="row ovr" data-item="${it.id}" style="margin-top:10px">
-        <input class="input" style="width:90px;min-height:34px" name="points" inputmode="decimal" placeholder="баллы" value="${ov ? ov.points : ''}">
-        <input class="input" style="flex:1;min-width:160px;min-height:34px" name="comment" placeholder="комментарий к ручной оценке" value="${esc(ov?.comment || '')}">
-        <button class="btn sm">Изменить оценку</button>${ov ? '<button class="btn sm ghost" data-clear>Вернуть автооценку</button>' : ''}</form>` : ''}
+      ${a.status === 'submitted' ? `<form class="row ovr" data-item="${it.id}" style="margin-top:12px">
+        <input class="input" style="width:100px;min-height:38px" name="points" inputmode="decimal" placeholder="баллы" value="${ov ? ov.points : ''}">
+        <input class="input" style="flex:1;min-width:180px;min-height:38px" name="comment" placeholder="комментарий к ручной оценке" value="${esc(ov?.comment || '')}">
+        <button class="action sm secondary">Изменить оценку</button>${ov ? '<button class="action sm ghost" data-clear>Вернуть авто</button>' : ''}</form>` : ''}
     </div>`;
   }).join('');
 
   app.innerHTML = `<main class="t-main stack">
-    <div class="row"><a href="javascript:history.back()" class="btn ghost sm">← Назад</a></div>
+    <a href="javascript:history.back()" class="text-btn">← Назад</a>
     <div class="card">
-      <div class="row"><h1 style="margin:0">${esc(a.fullName)}</h1><span class="badge ${cls}">${st}</span>${a.status === 'submitted' ? `<span class="small muted">${REASON[a.finishReason] || ''}</span>` : ''}
-        <span class="spacer"></span><div style="font-size:28px;font-weight:800" class="c-${pctClass(r.percent)}">${r.percent}%</div></div>
-      <p class="muted small" style="margin-top:6px">${d.live ? 'Тест ещё идёт — оценка предварительная. ' : ''}Баллы: ${r.total} из ${r.max} · ${gradeOf(r.percent)} · ответов ${a.answered} из ${a.total} · начал ${fmtTime(a.startedAt)} · ${a.finishedAt ? `завершил ${fmtTime(a.finishedAt)}` : a.deadlineAt ? `дедлайн ${fmtTime(a.deadlineAt)}` : ''}
-        · уходов со вкладки: ${a.blurCount} (${Math.round(a.blurMs / 60000)} мин) · вставок: ${a.pasteCount}${a.rosterName ? ` · в списке как «${esc(a.rosterName)}»` : ''}</p>
-      <div class="row">
-        ${a.status !== 'submitted' ? '<button class="btn" id="relogin">Разрешить вход с другого устройства</button>' : ''}
-        ${a.status === 'in_progress' || (a.status === 'submitted' && a.finishReason === 'timeout') ? '<button class="btn" id="extend">Добавить 10 минут</button>' : ''}
-        ${a.status !== 'submitted' ? '<button class="btn" id="finishOne">Завершить тест ученика</button>' : ''}
+      <div class="row" style="align-items:flex-start">
+        <div style="flex:1;min-width:260px"><span class="eyebrow">Ученик · <span class="pill ${cls}" style="padding:2px 8px">${st}</span>${a.status === 'submitted' ? ` <span class="dim">${REASON[a.finishReason] || ''}</span>` : ''}</span><h1 class="title">${esc(a.fullName)}</h1></div>
+        <div style="text-align:right"><div class="display c-${pctClass(r.percent)}" style="font-size:64px">${r.percent}%</div><div class="note">${gradeOf(r.percent)} · ${r.total} из ${r.max} баллов</div></div>
+      </div>
+      <p class="note" style="margin-top:12px">${d.live ? '<b class="c-mid">Тест ещё идёт — оценка предварительная.</b> ' : ''}Ответов ${a.answered} из ${a.total} · начал ${fmtTime(a.startedAt)} · ${a.finishedAt ? `завершил ${fmtTime(a.finishedAt)}` : a.deadlineAt ? `дедлайн ${fmtTime(a.deadlineAt)}` : ''} · уходов со вкладки: <b>${a.blurCount}</b> (${Math.round(a.blurMs / 60000)} мин) · вставок: <b>${a.pasteCount}</b>${a.rosterName ? ` · в списке как «${esc(a.rosterName)}»` : ''}</p>
+      <div class="actions" style="margin-top:16px">
+        ${a.status !== 'submitted' ? '<button class="action secondary" id="relogin">Разрешить вход с другого устройства</button>' : ''}
+        ${a.status === 'in_progress' || (a.status === 'submitted' && a.finishReason === 'timeout') ? '<button class="action secondary" id="extend">+10 минут</button>' : ''}
+        ${a.status !== 'submitted' ? '<button class="action secondary" id="finishOne">Завершить тест ученика</button>' : ''}
         <span class="spacer"></span>
-        <button class="btn danger" id="delAttempt">Удалить попытку</button>
+        <button class="action danger" id="delAttempt">Удалить попытку</button>
       </div>
     </div>
     <div class="t-grid">
-      <div class="card"><h3>По урокам</h3>${topics.map(([tid, v]) => {
-        const t = d.items.find((x) => x.topic === tid);
-        return `<div class="bar-row"><span>${esc(t?.topicTitle || tid)}</span>${barHtml(v.percent)}<b class="num c-${pctClass(v.percent)}" style="text-align:right">${v.percent}%</b></div>`;
-      }).join('')}</div>
-      <div class="card"><h3>По типам заданий</h3>${Object.entries(r.byLevel || {}).map(([l, v]) => `<div class="bar-row"><span>${LEVEL_SHORT[l]}</span>${barHtml(v.percent)}<b class="num c-${pctClass(v.percent)}" style="text-align:right">${v.percent}%</b></div>`).join('')}
-        <details style="margin-top:12px"><summary class="small">Журнал событий (${d.events.length})</summary><div class="small mono" style="max-height:240px;overflow:auto;margin-top:8px">${d.events.map((e) => `${fmtTime(e.t)} · ${esc(e.type)}${e.ms ? ` · ${Math.round(e.ms / 1000)} с` : ''}${e.length ? ` · ${e.length} симв.` : ''}${e.reason ? ` · ${esc(e.reason)}` : ''}`).join('<br>')}</div></details>
+      <div class="card"><span class="eyebrow">По урокам</span>${Object.entries(r.byTopic || {}).map(([tid, v]) => `<div class="bar-row"><span>${esc(topicTitle(tid))}</span>${barHtml(v.percent)}<b class="num c-${pctClass(v.percent)}" style="text-align:right">${v.percent}%</b></div>`).join('')}</div>
+      <div class="card"><span class="eyebrow">По типам заданий</span>${Object.entries(r.byLevel || {}).map(([l, v]) => `<div class="bar-row"><span>${LEVEL_SHORT[l]}</span>${barHtml(v.percent)}<b class="num c-${pctClass(v.percent)}" style="text-align:right">${v.percent}%</b></div>`).join('')}
+        <details style="margin-top:16px"><summary>Журнал событий · ${d.events.length}</summary><div class="small mono" style="max-height:240px;overflow:auto;color:var(--muted)">${d.events.map((e) => `${fmtTime(e.t)} · ${esc(e.type)}${e.ms ? ` · ${Math.round(e.ms / 1000)} с` : ''}${e.length ? ` · ${e.length} симв.` : ''}${e.reason ? ` · ${esc(e.reason)}` : ''}`).join('<br>')}</div></details>
       </div>
     </div>
-    <h2>Ответы</h2>
+    <div style="margin-top:12px"><span class="eyebrow">Ответы по порядку</span></div>
     <div>${itemsHtml}</div>
   </main>`;
 
   const act = async (action, body, msg) => { try { await api(`/api/teacher/attempts/${id}/${action}`, { method: 'POST', body: body || {} }); if (msg) toast(msg); renderAttempt(id); } catch (e) { toast(e.message); } };
-  $('#relogin')?.addEventListener('click', () => act('allow-relogin', null, 'Ученик может войти ещё раз (на любом устройстве) по коду и тому же ФИО.'));
+  $('#relogin')?.addEventListener('click', () => act('allow-relogin', null, 'Ученик может войти ещё раз по коду и тому же ФИО.'));
   $('#extend')?.addEventListener('click', () => act('extend', { minutes: 10 }, 'Добавлено 10 минут'));
   $('#finishOne')?.addEventListener('click', async () => { if (await confirmDialog({ title: 'Завершить тест ученика?', text: '<p>Сохранённые ответы будут засчитаны.</p>', ok: 'Завершить', danger: true })) act('finish'); });
   $('#delAttempt').onclick = async () => {
-    if (!(await confirmDialog({ title: 'Удалить попытку?', text: `<p>Ответы ученика «${esc(a.fullName)}» будут удалены навсегда. Используйте только для тестовых или ошибочных входов.</p>`, ok: 'Удалить', danger: true }))) return;
+    if (!(await confirmDialog({ title: 'Удалить попытку?', text: `<p>Ответы «${esc(a.fullName)}» будут удалены навсегда. Только для тестовых или ошибочных входов.</p>`, ok: 'Удалить', danger: true }))) return;
     await api(`/api/teacher/attempts/${id}/delete`, { method: 'POST' });
     history.back();
   };
@@ -407,28 +430,29 @@ async function renderAttempt(id) {
 async function renderBank() {
   const b = await api('/api/teacher/bank');
   const byTopic = Object.fromEntries(b.topics.map((t) => [t.id, t]));
+  const isOk = (q, i) => (Array.isArray(q.correct) ? q.correct.includes(i) : q.correct === i);
   const qHtml = (q) => {
     let ans = '';
-    if (q.options) ans = `<ol style="margin:8px 0 0">${q.options.map((o, i) => `<li class="${(Array.isArray(q.correct) ? q.correct.includes(i) : q.correct === i) ? 'c-good' : ''}" style="white-space:pre-wrap">${esc(o)}${(Array.isArray(q.correct) ? q.correct.includes(i) : q.correct === i) ? ' ✓' : ''}</li>`).join('')}</ol>`;
-    if (q.accept) ans = `<p class="c-good" style="margin:8px 0 0">Ответ: <span class="mono">${q.accept.map(esc).join(' или ')}</span></p>`;
-    if (q.items) ans = `<p class="c-good mono" style="margin:8px 0 0">${q.items.map(esc).join(' → ')}</p>`;
-    if (q.pairs) ans = `<ul style="margin:8px 0 0">${q.pairs.map(([l, r]) => `<li><span class="mono">${esc(l)}</span> → <span class="c-good">${esc(r)}</span></li>`).join('')}</ul>`;
-    return `<div class="item-review ${q.reserve ? '' : 'st-correct'}" style="${q.reserve ? 'opacity:.6' : ''}">
-      <div class="row"><b>${esc(q.text)}</b><span class="spacer"></span><span class="badge">${LEVEL_SHORT[q.level]} · ${TYPE_NAME[q.type]} · ${q.points} б.</span>${q.reserve ? '<span class="badge">резерв</span>' : ''}</div>
-      ${q.code ? `<div style="margin-top:8px">${codeBlock(q.code)}</div>` : ''}${ans}${q.explain ? `<p class="small muted" style="margin:8px 0 0">${esc(q.explain)}</p>` : ''}</div>`;
+    if (q.options) ans = `<div class="options" style="margin-top:12px">${q.options.map((o, i) => `<div class="option" aria-checked="${isOk(q, i)}" style="cursor:default"><span class="key">${isOk(q, i) ? '✓' : 'ABCDEFGH'[i]}</span><span class="opt is-code" style="font-family:inherit">${inlineCode(o)}</span></div>`).join('')}</div>`;
+    if (q.accept) ans = `<p class="note" style="margin-top:10px">Ответ: <span class="mono accent">${q.accept.map(esc).join(' или ')}</span></p>`;
+    if (q.items) ans = `<p class="mono accent" style="margin-top:10px">${q.items.map(esc).join('  →  ')}</p>`;
+    if (q.pairs) ans = `<div class="instruction-rows" style="margin-top:12px">${q.pairs.map(([l, r]) => `<div><span class="step-num">${esc(l)}</span><p>${esc(r)}</p></div>`).join('')}</div>`;
+    return `<div class="item-review ${q.reserve ? '' : 'st-correct'}" style="${q.reserve ? 'opacity:.55' : ''}">
+      <div class="row" style="align-items:flex-start"><h4 style="flex:1;min-width:240px">${esc(q.text)}</h4><span class="pill">${LEVEL_SHORT[q.level]} · ${TYPE_NAME[q.type]} · ${q.points} б.</span>${q.reserve ? '<span class="pill orange">резерв</span>' : ''}</div>
+      ${q.code ? `<div style="margin-top:12px">${codeWindow(q.code)}</div>` : ''}${ans}${q.explain ? `<p class="note" style="margin-top:10px">💡 ${esc(q.explain)}</p>` : ''}</div>`;
   };
   app.innerHTML = `<main class="t-main stack">
-    <div class="row"><a href="#/" class="btn ghost sm">← Назад</a></div>
-    <h1>Вопросы теста</h1>
-    <p class="muted">${b.stats.questions} вопросов + ${b.stats.practice} практических заданий · ${b.stats.points} баллов · ~${b.stats.minutes} мин. Ученики видят вопросы в порядке «база → чтение кода → анализ → практика», внутри частей вопросы и варианты перемешаны. Полупрозрачные — резерв (в тест не входят).</p>
-    ${b.topics.map((t) => `<section><h2>Урок ${t.lesson}. ${esc(t.title)}</h2><p class="small muted">${esc(t.hint)}</p>
+    <a href="#/" class="text-btn">← Назад</a>
+    <div><span class="eyebrow">Банк вопросов · ${b.stats.questions} вопросов + ${b.stats.practice} практики · ${b.stats.points} баллов</span><h1 class="title">Вопросы теста</h1>
+      <p class="lead" style="margin-top:12px">Ученики видят их в порядке «база → чтение кода → анализ → практика», внутри частей вопросы и варианты перемешаны. Полупрозрачные — резерв, в тест не входят.</p></div>
+    ${b.topics.map((t) => `<section style="margin-top:22px"><span class="eyebrow">Урок ${t.lesson} <span class="dim">/ ${esc(t.hint)}</span></span><h2 class="title" style="font-size:30px;margin-bottom:14px">${esc(t.title)}</h2>
       ${b.questions.filter((q) => q.topic === t.id).sort((x, y) => x.level - y.level).map(qHtml).join('')}</section>`).join('')}
-    <section><h2>Практика</h2>
-      ${b.practice.map((p) => `<div class="item-review st-correct"><div class="row"><b>${esc(p.title)}</b><span class="spacer"></span><span class="badge">${p.points} б. · ~${p.minutes} мин · ${p.mode.toUpperCase()}</span></div>
-        <p class="small muted">${esc(p.text)}</p>
-        <ol>${p.requirements.map((r) => `<li>${esc(r.label)} <span class="small muted">— ${esc(byTopic[r.topic]?.title || '')}</span></li>`).join('')}</ol>
-        ${p.givenHtml ? `<details><summary>Готовый HTML</summary>${codeBlock(p.givenHtml, 'html')}</details>` : ''}
-        <details><summary>Эталон</summary>${codeBlock(p.solution, p.mode === 'css' ? 'css' : 'html')}</details></div>`).join('')}
+    <section style="margin-top:22px"><span class="eyebrow">Часть 4</span><h2 class="title" style="font-size:30px;margin-bottom:14px">Практика</h2>
+      ${b.practice.map((p) => `<div class="item-review st-correct"><div class="row" style="align-items:flex-start"><h4 style="flex:1">${esc(p.title)}</h4><span class="pill">${p.points} б. · ~${p.minutes} мин · ${p.mode.toUpperCase()}</span></div>
+        <p class="note" style="margin-top:6px">${esc(p.text)}</p>
+        <div class="instruction-rows" style="margin-top:12px">${p.requirements.map((r, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><p>${esc(r.label)} <span class="purple small">· ${esc(byTopic[r.topic]?.title || '')}</span></p></div>`).join('')}</div>
+        ${p.givenHtml ? `<details style="margin-top:12px"><summary>Готовый HTML</summary>${codeWindow(p.givenHtml, { lang: 'html' })}</details>` : ''}
+        <details style="margin-top:8px"><summary>Эталон</summary>${codeWindow(p.solution, { lang: p.mode === 'css' ? 'css' : 'html', label: 'эталон' })}</details></div>`).join('')}
     </section>
   </main>`;
 }
@@ -444,9 +468,10 @@ async function route() {
     else if ((m = h.match(/^#\/a\/([\w-]+)/))) await renderAttempt(m[1]);
     else if (h.startsWith('#/bank')) await renderBank();
     else await renderHome();
+    window.scrollTo(0, 0);
   } catch (e) {
     if (e.status === 401) { renderLogin({}); return; }
-    app.innerHTML = `<main class="t-main"><div class="alert error">${esc(e.message)}</div><p><a class="btn" href="#/">На главную</a></p></main>`;
+    app.innerHTML = `<main class="t-main"><div class="callout red">${esc(e.message)}</div><p style="margin-top:14px"><a class="action secondary" href="#/">На главную</a></p></main>`;
   }
 }
 

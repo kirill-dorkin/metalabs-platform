@@ -156,6 +156,15 @@ function pushEvent(a, ev) {
   return JSON.stringify(events.slice(-MAX_EVENTS));
 }
 
+export async function checkCode(code) {
+  const db = await getDb();
+  const clean = String(code || '').replace(/\D/g, '');
+  if (clean.length !== 6) throw new HttpError(400, 'Код состоит из 6 цифр.', { field: 'code' });
+  const s = await db.get('SELECT title, status, duration_min FROM sessions WHERE code = ?', [clean]);
+  if (!s) throw new HttpError(404, 'Такого кода нет. Проверьте цифры на экране преподавателя.', { field: 'code' });
+  return { title: s.title, open: s.status === 'open', durationMin: s.duration_min };
+}
+
 export async function join({ code, lastName, firstName, middleName, device, confirm, ip, ua }) {
   const db = await getDb();
   const cleanCode = String(code || '').replace(/\D/g, '');

@@ -3,17 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Кабинет учителя · тест урока 15</title>
+  <meta name="theme-color" content="#101115">
+  <title>Кабинет учителя · MetaLabs</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='20' fill='%23d7ff6a'/%3E%3Ctext x='40' y='54' text-anchor='middle' font-family='monospace' font-weight='700' font-size='40' fill='%23101115'%3E15%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
-  <header class="t-header hidden" id="hdr">
-    <a href="#/" class="brand" style="margin:0;text-decoration:none"><span class="brand-mark">&lt;/&gt;</span> Кабинет учителя</a>
+  <header class="topbar hidden" id="hdr">
+    <a class="brand" href="#/"><span class="brand-mark">m<span>l</span></span><span>MetaLabs<span class="brand-sub">КАБИНЕТ УЧИТЕЛЯ · ТЕСТ УРОКА 15</span></span></a>
     <span class="spacer"></span>
-    <a class="btn ghost sm" href="#/bank">Вопросы теста</a>
-    <button class="btn ghost sm" id="logout">Выйти</button>
+    <span class="lesson-label">WEB / <span>15</span></span>
+    <a class="text-btn" href="#/bank">Вопросы теста</a>
+    <button class="text-btn" id="logout">Выйти</button>
   </header>
-  <div id="app"><div class="center-page muted">Загрузка…</div></div>
+  <div id="app"><div class="center-wrap" style="padding:40vh 16px;text-align:center"><span class="eyebrow">Загрузка…</span></div></div>
   <script type="module" src="/js/teacher.js"></script>
 </body>
 </html>
