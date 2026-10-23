@@ -223,6 +223,7 @@ function updateProgress() {
 }
 
 function go(i) {
+  clearTimeout(autoTimer);
   if (i < 0 || i >= S.items.length) return;
   S.current = i;
   ls.set(`mlp_cur_${token}`, String(i));
@@ -300,7 +301,7 @@ function answerArea(q) {
         const code = looksLikeCode(o);
         return `<button type="button" class="option ${multi ? 'multi' : ''}" role="${multi ? 'checkbox' : 'radio'}" aria-checked="${checked}" data-i="${i}">
           <span class="key">${checked && multi ? '✓' : KEYS[i]}</span><span class="opt ${code ? 'is-code' : ''}">${code ? inlineCode(o) : esc(o)}</span></button>`;
-      }).join('')}</div>`;
+      }).join('')}</div>${multi ? doneBtn : ''}`;
   }
   if (q.type === 'text') {
     return `<label class="field" style="max-width:560px"><span class="eyebrow dim" style="color:var(--muted);margin:0 0 10px">Ваш ответ</span>
@@ -312,7 +313,7 @@ function answerArea(q) {
     return `<div class="order-list">${seq.map((idx, pos) => `<div class="order-item"><span class="n">${String(pos + 1).padStart(2, '0')}</span><span class="txt">${inlineCode(q.items[idx])}</span>
         <button class="nav-button" data-up="${pos}" ${pos === 0 ? 'disabled' : ''} aria-label="Выше">↑</button>
         <button class="nav-button" data-down="${pos}" ${pos === seq.length - 1 ? 'disabled' : ''} aria-label="Ниже">↓</button></div>`).join('')}</div>
-      ${Array.isArray(a) ? '<p class="q-hint">Порядок сохранён. Можно продолжать переставлять.</p>' : '<div class="callout orange" style="max-width:760px">Ответ ещё не дан. Переставьте строки кнопками ↑ ↓ или, если порядок уже верный, подтвердите его. <button class="action sm" id="orderOk" style="margin-left:8px">Порядок верный</button></div>'}`;
+      ${Array.isArray(a) ? doneBtn : '<div class="callout orange" style="max-width:760px">Ответ ещё не дан. Переставьте строки кнопками ↑ ↓ или, если порядок уже верный, подтвердите его. <button class="action sm" id="orderOk" style="margin-left:8px">Порядок верный</button></div>'}`;
   }
   if (q.type === 'match') {
     const cur = a && typeof a === 'object' ? a : {};
@@ -346,6 +347,7 @@ function bindAnswer(q) {
 function bindHost(host) {
   host.addEventListener('click', (e) => {
     const q = S.items[S.current];
+    if (e.target.closest('[data-done]')) { go(S.current + 1); return; }
     if (q.type === 'single' || q.type === 'multi') {
       const b = e.target.closest('.option');
       if (b) chooseOption(q, Number(b.dataset.i));
@@ -360,6 +362,7 @@ function bindHost(host) {
     if (up) { const p = Number(up.dataset.up); [seq[p - 1], seq[p]] = [seq[p], seq[p - 1]]; }
     if (down) { const p = Number(down.dataset.down); [seq[p + 1], seq[p]] = [seq[p], seq[p + 1]]; }
     setAnswer(q.id, seq, 300);
+    if (ok) { autoNext(150); return; }
     $('#answerArea').innerHTML = answerArea(q);
   });
   host.addEventListener('change', (e) => {
@@ -370,13 +373,25 @@ function bindHost(host) {
     cur[sel.dataset.row] = sel.value === '' ? null : Number(sel.value);
     sel.classList.toggle('filled', sel.value !== '');
     setAnswer(q.id, cur, 300);
+    if (q.rows.every((_, i) => cur[i] !== undefined && cur[i] !== null)) autoNext(600);
   });
 }
+
+// Автопереход к следующему вопросу после ответа
+let autoTimer = null;
+function autoNext(delay = 420) {
+  clearTimeout(autoTimer);
+  const from = S.current;
+  if (from >= S.items.length - 1) return;
+  autoTimer = setTimeout(() => { if (S.current === from && !S.finishing) go(from + 1); }, delay);
+}
+const doneBtn = '<div style="margin-top:14px"><button type="button" class="action sm secondary" data-done>Готово →</button></div>';
 
 function chooseOption(q, i) {
   if (i < 0 || i >= q.options.length) return;
   if (q.type === 'single') {
     setAnswer(q.id, i, 200);
+    autoNext();
   } else {
     const cur = Array.isArray(S.answers[q.id]) ? [...S.answers[q.id]] : [];
     const k = cur.indexOf(i);
@@ -478,7 +493,7 @@ function setupKeys() {
     const typing = t.closest?.('input, textarea, select, [contenteditable]');
     if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
     const q = S.items[S.current];
-    if (e.key === 'ArrowRight') { e.preventDefault(); go(S.current + 1); }
+    if (e.key === 'ArrowRight' || (e.key === 'Enter' && q.type !== 'code')) { e.preventDefault(); go(S.current + 1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); go(S.current - 1); }
     else if (e.key === 'Escape') toggleNav(false);
     else if ((q.type === 'single' || q.type === 'multi')) {
