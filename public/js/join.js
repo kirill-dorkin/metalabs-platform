@@ -1,4 +1,5 @@
 import { $, $$, api, credit } from './common.js';
+import { cleanNameInput, capitalizeName, nameError } from './validate.js';
 
 $('#credit').innerHTML = credit();
 
@@ -107,9 +108,63 @@ $('#back').onclick = () => {
   fillCode('');
 };
 
+// ── Проверка ФИО прямо при вводе
+const NAME_FIELDS = [
+  ['lastName', 'фамилию', true],
+  ['firstName', 'имя', true],
+  ['middleName', 'отчество', false],
+];
+
+function setFieldError(id, msg) {
+  const input = document.getElementById(id);
+  const box = document.querySelector(`.field-error[data-for="${id}"]`);
+  input.classList.toggle('invalid', !!msg);
+  input.classList.toggle('valid', !msg && !!input.value.trim());
+  input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  if (box) { box.textContent = msg || ''; box.classList.toggle('show', !!msg); }
+}
+
+function checkField(id) {
+  const [, label, required] = NAME_FIELDS.find((f) => f[0] === id);
+  const err = nameError(document.getElementById(id).value, { label, required });
+  setFieldError(id, err);
+  return !err;
+}
+
+for (const [id] of NAME_FIELDS) {
+  const input = document.getElementById(id);
+  input.addEventListener('input', () => {
+    const before = input.value;
+    const cleaned = cleanNameInput(before);
+    if (cleaned !== before) {
+      const pos = Math.max(0, input.selectionStart - (before.length - cleaned.length));
+      input.value = cleaned;
+      input.setSelectionRange(pos, pos);
+      setFieldError(id, /\d/.test(before) ? 'Только буквы, без цифр.' : 'Только буквы, дефис или апостроф.');
+      return;
+    }
+    if (input.classList.contains('invalid')) checkField(id); else setFieldError(id, '');
+  });
+  input.addEventListener('blur', () => {
+    if (input.value.trim()) input.value = capitalizeName(input.value.trim());
+    if (input.value.trim() || input.classList.contains('invalid')) checkField(id);
+  });
+}
+$('#confirm').addEventListener('change', () => $('#confirmRow').classList.remove('invalid'));
+
 async function join() {
   showError('#err2', '');
-  $$('.invalid').forEach((el) => el.classList.remove('invalid'));
+  let firstBad = null;
+  for (const [id] of NAME_FIELDS) {
+    const el = document.getElementById(id);
+    if (el.value.trim()) el.value = capitalizeName(el.value.trim());
+    if (!checkField(id) && !firstBad) firstBad = el;
+  }
+  if (!$('#confirm').checked) {
+    $('#confirmRow').classList.add('invalid');
+    if (!firstBad) { showError('#err2', 'Поставьте галочку: подтвердите, что ФИО введено как в паспорте.'); return; }
+  }
+  if (firstBad) { firstBad.focus(); return; }
   const btn = $('#go');
   btn.disabled = true;
   btn.textContent = 'Входим…';
@@ -122,9 +177,8 @@ async function join() {
     showStep(3);
     location.href = '/test';
   } catch (e) {
-    showError('#err2', e.message);
     const f = e.field && e.field !== 'code' && document.getElementById(e.field);
-    if (f) { f.classList.add('invalid'); f.focus(); }
+    if (f) { setFieldError(e.field, e.message); f.focus(); } else showError('#err2', e.message);
     btn.disabled = false;
     btn.textContent = 'Войти в тест ↗';
   }

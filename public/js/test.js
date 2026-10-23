@@ -57,32 +57,23 @@ async function load() {
 // ───────────────────────── Вступление
 function renderIntro() {
   const st = S.state;
-  const parts = (st.overview || []).sort((a, b) => a.level - b.level);
-  const minutes = { 1: 15, 2: 35, 3: 25, 4: 50 };
+  const parts = (st.overview || []).sort((x, y) => x.level - y.level);
+  const total = parts.reduce((n, p) => n + p.count, 0);
   const first = st.fullName.split(' ')[1] || st.fullName;
+  const route = parts.map((p) => `${esc(LEVEL[p.level].title.toLowerCase())} <b>${p.count}</b>`).join(' → ');
   app.innerHTML = `<div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
-    <main class="stage"><div class="stage-inner q-enter">
+    <main class="stage"><div class="stage-inner q-enter" style="max-width:860px">
       <div>
-        <span class="eyebrow">Итоговый тест / ${esc(st.sessionTitle)}</span>
+        <span class="eyebrow">Итоговый тест · ${esc(st.sessionTitle)}</span>
         <h1 class="display">${esc(first)},<br><span class="accent">готовы начать?</span></h1>
+        <p class="lead" style="margin-top:18px">${total} заданий за&nbsp;${st.durationMin} минут: ${route}.</p>
       </div>
-      <div class="q-split">
-        <div>
-          <span class="eyebrow dim" style="color:var(--muted)">Маршрут на ${st.durationMin} минут</span>
-          <div class="rows">${parts.map((p, i) => `<div class="agenda-row"><span class="num">0${i + 1}</span><div><h3>${esc(LEVEL[p.level].long.split(' · ')[1])}</h3><p>${esc(LEVEL[p.level].hint)}</p></div>
-            <div class="time"><b>${p.count}</b>${p.level === 4 ? plural(p.count, 'задание', 'задания', 'заданий') : plural(p.count, 'вопрос', 'вопроса', 'вопросов')} · ~${minutes[p.level]} мин</div></div>`).join('')}</div>
-        </div>
-        <div class="stack">
-          <div class="instruction-rows">
-            <div><span class="step-num">01</span><p><b>Таймер ${st.durationMin} минут</b> стартует после «Начать» и не останавливается, даже если закрыть вкладку.</p></div>
-            <div><span class="step-num">02</span><p>Ответы <b>сохраняются сами</b>. Когда время выйдет, тест закроется и засчитает сохранённое.</p></div>
-            <div><span class="step-num">03</span><p>Все вопросы — <b>в панели слева</b>: зелёные отвечены, к любому можно вернуться. Листать — кнопками внизу или <kbd>←</kbd> <kbd>→</kbd>.</p></div>
-            <div><span class="step-num">04</span><p>Тест — <b>самостоятельно</b>. Переходы на другие вкладки и программы видны преподавателю.</p></div>
-          </div>
-          <div class="callout">Пропал интернет или закрылась вкладка — откройте сайт снова на этом устройстве. Тест продолжится с того же места.</div>
-          <div class="actions"><button class="action big" id="start">Начать тест ↗</button><button class="action ghost" id="notme">Это не я</button></div>
-        </div>
+      <div class="instruction-rows">
+        <div><span class="step-num">01</span><p>Таймер стартует после «Начать» и&nbsp;<b>не останавливается</b>, даже если закрыть вкладку.</p></div>
+        <div><span class="step-num">02</span><p>Ответы <b>сохраняются сами</b>. Пропал интернет — откройте сайт снова на&nbsp;этом устройстве и&nbsp;продолжайте.</p></div>
+        <div><span class="step-num">03</span><p>Уходы с&nbsp;вкладки <b>видны вам и&nbsp;преподавателю</b>. Тест проходится самостоятельно.</p></div>
       </div>
+      <div class="actions"><button class="action big" id="start">Начать тест ↗</button><button class="action ghost" id="notme">Это не я</button></div>
     </div></main><footer class="site-footer">${credit()}</footer></div>`;
   $('#start').onclick = async () => {
     $('#start').disabled = true;
@@ -329,7 +320,7 @@ function answerArea(q) {
   }
   if (q.type === 'text') {
     return `<label class="field" style="max-width:560px"><span class="eyebrow dim" style="color:var(--muted);margin:0 0 10px">Ваш ответ</span>
-      <input class="input answer-input" id="textAns" autocomplete="off" spellcheck="false" placeholder="${esc(q.placeholder || '')}" value="${esc(a ?? '')}"></label>
+      <input class="input answer-input" id="textAns" maxlength="200" autocomplete="off" spellcheck="false" placeholder="${esc(q.placeholder || '')}" value="${esc(a ?? '')}"></label>
       <p class="q-hint">Регистр и лишние пробелы не важны. <kbd>Enter</kbd> — следующий вопрос.</p>`;
   }
   if (q.type === 'order') {

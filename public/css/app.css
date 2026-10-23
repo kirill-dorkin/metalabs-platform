@@ -218,6 +218,12 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .paper .check-row { color: #4e5546; font-size: 13px; }
 .paper .check-row input { accent-color: #253018; }
 .paper .check-row:has(input:checked) { color: var(--paper-ink); }
+.field-error { display: none !important; color: var(--red); font-size: 12px; margin-top: 6px; line-height: 1.4; }
+.field-error.show { display: block !important; }
+.paper .field > small.field-error, .paper .field-error { color: #b4233a; font-weight: 500; }
+.paper .input.valid { border-color: #6f8f3c; }
+.check-row.invalid span { color: #b4233a; }
+.field .input.invalid + .field-error.show + .field-hint { display: none; }
 .paper .error { background: #fbe1e3; color: #8d1d2e; border-radius: 10px; padding: 11px 13px; font-size: 14px; }
 .paper .stamp { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; color: #68705d; font: 11px var(--mono); }
 .paper .stamp b { color: #2e602a; font-weight: 500; }

@@ -1,4 +1,43 @@
 import { $, $$, api, esc, codeWindow, inlineCode, toast, confirmDialog, pctClass, gradeOf, fmtTime, fmtLeft, credit } from './common.js';
+import { titleError, durationError, rosterErrors, pointsError } from './validate.js';
+
+// ── Ошибки под полями формы
+function fieldErr(form, name, msg) {
+  const input = form.querySelector(`[name="${name}"]`);
+  if (!input) return;
+  let box = form.querySelector(`.field-error[data-for="${name}"]`);
+  if (!box) {
+    box = document.createElement('small');
+    box.className = 'field-error';
+    box.dataset.for = name;
+    input.insertAdjacentElement('afterend', box);
+  }
+  box.innerHTML = msg || '';
+  box.classList.toggle('show', !!msg);
+  input.classList.toggle('invalid', !!msg);
+  input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+}
+const rosterMsg = (bad) => `Исправьте строки списка:<br>${bad.slice(0, 6).map((b) => `<b>${b.n}.</b> ${esc(b.line)} — ${esc(b.error)}`).join('<br>')}${bad.length > 6 ? `<br>…и ещё ${bad.length - 6}` : ''}`;
+
+// Проверяем поля тестирования; возвращает true, если всё верно
+function checkSessionForm(form) {
+  const fd = new FormData(form);
+  let ok = true;
+  const set = (name, msg) => { fieldErr(form, name, msg); if (msg && ok) { form.querySelector(`[name="${name}"]`).focus(); ok = false; } };
+  if (fd.has('title')) set('title', titleError(fd.get('title')));
+  if (fd.has('durationMin')) set('durationMin', durationError(fd.get('durationMin')));
+  if (fd.has('roster')) { const bad = rosterErrors(fd.get('roster')); set('roster', bad.length ? rosterMsg(bad) : ''); }
+  return ok;
+}
+function liveValidate(form) {
+  form.addEventListener('input', (e) => { if (e.target.classList.contains('invalid')) checkSessionForm(form); });
+}
+function serverErr(form, ex) {
+  if (ex.field && form.querySelector(`[name="${ex.field}"]`)) {
+    fieldErr(form, ex.field, ex.lines ? rosterMsg(ex.lines) : esc(ex.message));
+    form.querySelector(`[name="${ex.field}"]`).focus();
+  } else toast(ex.message);
+}
 
 const app = $('#app');
 const hdr = $('#hdr');
@@ -63,6 +102,7 @@ function renderLogin(me) {
   $('#pw').focus();
   $('#loginForm').onsubmit = async (e) => {
     e.preventDefault();
+    if (!$('#pw').value.trim()) { $('#err').textContent = 'Введите пароль.'; $('#err').classList.remove('hidden'); $('#pw').focus(); return; }
     try {
       await api('/api/teacher/login', { method: 'POST', body: { password: $('#pw').value } });
       route();
@@ -76,7 +116,7 @@ async function renderHome() {
   app.innerHTML = `<main class="t-main stack">
     <div><span class="eyebrow">Тестирование · урок 15</span><h1 class="title">Тестирования групп</h1></div>
     <div class="t-grid wide-left">
-      <form class="card stack" id="createForm">
+      <form class="card stack" id="createForm" novalidate>
         <span class="eyebrow" style="margin:0">Новое тестирование</span>
         <label class="field"><span>Название — группа и дата</span><input class="input" name="title" placeholder="FS-16 · итоговый тест · 15 урок" required></label>
         <div class="row" style="align-items:flex-end">
@@ -112,12 +152,14 @@ async function renderHome() {
         <td class="num">${s.attempts}${s.roster.length ? ` / ${s.roster.length}` : ''}</td><td class="num">${s.finished}</td><td class="num">${s.active ? `<span class="accent">${s.active}</span>` : 0}</td><td class="num">${fmtTime(s.createdAt)}</td></tr>`).join('')}
     </tbody></table></div>` : '<div class="card empty-state">Пока нет тестирований — создайте первое.</div>'}
   </main>`;
+  liveValidate($('#createForm'));
   $('#createForm').onsubmit = async (e) => {
     e.preventDefault();
+    if (!checkSessionForm(e.target)) return;
     try {
       const s = await api('/api/teacher/sessions', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
       location.hash = `#/s/${s.id}`;
-    } catch (ex) { toast(ex.message); }
+    } catch (ex) { serverErr(e.target, ex); }
   };
   app.querySelector('tbody')?.addEventListener('click', (e) => {
     const tr = e.target.closest('tr[data-id]');
@@ -318,7 +360,7 @@ function questionRow(q, i) {
 async function renderRoster(host, s) {
   const st = await api(`/api/teacher/sessions/${s.id}/stats`);
   host.innerHTML = `<div class="t-grid">
-    <form class="card stack" id="rosterForm">
+    <form class="card stack" id="rosterForm" novalidate>
       <span class="eyebrow" style="margin:0">Список группы</span>
       <p class="note">ФИО как в паспорте, по одному в строке. Ученик привязывается к списку автоматически, если ввёл те же ФИО (регистр и «ё/е» не важны).</p>
       <textarea class="input" name="roster" rows="14">${esc(s.roster.join('\n'))}</textarea>
@@ -335,11 +377,15 @@ async function renderRoster(host, s) {
         }</td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Список не заполнен.</p>'}
       </div>
     </div></div>`;
+  liveValidate($('#rosterForm'));
   $('#rosterForm').onsubmit = async (e) => {
     e.preventDefault();
-    await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { roster: new FormData(e.target).get('roster') } });
-    toast('Список сохранён');
-    renderSession(s.id);
+    if (!checkSessionForm(e.target)) return;
+    try {
+      await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { roster: new FormData(e.target).get('roster') } });
+      toast('Список сохранён');
+      renderSession(s.id);
+    } catch (ex) { serverErr(e.target, ex); }
   };
   $$('[data-link]').forEach((sel) => {
     sel.onchange = async () => {
@@ -352,7 +398,7 @@ async function renderRoster(host, s) {
 }
 
 function renderSettings(host, s) {
-  host.innerHTML = `<div class="t-grid"><form class="card stack" id="setForm">
+  host.innerHTML = `<div class="t-grid"><form class="card stack" id="setForm" novalidate>
       <span class="eyebrow" style="margin:0">Настройки</span>
       <label class="field"><span>Название</span><input class="input" name="title" value="${esc(s.title)}"></label>
       <label class="field"><span>Минут на тест</span><input class="input" type="number" name="durationMin" min="10" max="240" value="${s.durationMin}"><small>Для тех, кто ещё не нажал «Начать». Отдельному ученику время продлевается в его карточке.</small></label>
@@ -360,11 +406,15 @@ function renderSettings(host, s) {
     </form>
     <div class="card stack"><span class="eyebrow" style="margin:0;color:var(--red)">Удаление</span><p class="note">Удалит тестирование и все ответы без возможности восстановления. Сначала скачайте PDF и CSV.</p>
       <div><button class="action danger" id="delSession">Удалить тестирование</button></div></div></div>`;
+  liveValidate($('#setForm'));
   $('#setForm').onsubmit = async (e) => {
     e.preventDefault();
-    await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: Object.fromEntries(new FormData(e.target)) });
-    toast('Сохранено');
-    renderSession(s.id);
+    if (!checkSessionForm(e.target)) return;
+    try {
+      await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: Object.fromEntries(new FormData(e.target)) });
+      toast('Сохранено');
+      renderSession(s.id);
+    } catch (ex) { serverErr(e.target, ex); }
   };
   $('#delSession').onclick = async () => {
     if (!(await confirmDialog({ title: 'Удалить тестирование?', text: `<p>«${esc(s.title)}» и все ответы учеников будут удалены навсегда.</p>`, ok: 'Удалить навсегда', danger: true }))) return;
@@ -432,8 +482,8 @@ async function renderAttempt(id) {
         <span class="pill ${status === 'correct' ? 'lime' : status === 'partial' ? 'orange' : status === 'wrong' ? 'red' : ''}">${g.points ?? 0} / ${g.max ?? it.points}</span></div>
       <div class="small muted" style="margin-top:4px">${esc(it.topicTitle || '')}</div>
       ${body}
-      ${a.status === 'submitted' ? `<form class="row ovr" data-item="${it.id}" style="margin-top:12px">
-        <input class="input" style="width:100px;min-height:38px" name="points" inputmode="decimal" placeholder="баллы" value="${ov ? ov.points : ''}">
+      ${a.status === 'submitted' ? `<form class="row ovr" data-item="${it.id}" data-max="${g.max ?? it.points}" novalidate style="margin-top:12px">
+        <input class="input" style="width:110px;min-height:38px" name="points" inputmode="decimal" placeholder="0–${g.max ?? it.points}" value="${ov ? ov.points : ''}">
         <input class="input" style="flex:1;min-width:180px;min-height:38px" name="comment" placeholder="комментарий к ручной оценке" value="${esc(ov?.comment || '')}">
         <button class="action sm secondary">Изменить оценку</button>${ov ? '<button class="action sm ghost" data-clear>Вернуть авто</button>' : ''}</form>` : ''}
     </div>`;
@@ -476,7 +526,15 @@ async function renderAttempt(id) {
     history.back();
   };
   $$('form.ovr').forEach((f) => {
-    f.onsubmit = (e) => { e.preventDefault(); const fd = new FormData(f); act('override', { itemId: f.dataset.item, points: fd.get('points'), comment: fd.get('comment') }, 'Оценка изменена'); };
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const fd = new FormData(f);
+      const max = Number(f.dataset.max);
+      const err = String(fd.get('points') || '').trim() === '' ? 'Введите баллы.' : pointsError(fd.get('points'), max);
+      fieldErr(f, 'points', err);
+      if (err) { f.querySelector('[name="points"]').focus(); return; }
+      act('override', { itemId: f.dataset.item, points: fd.get('points'), comment: fd.get('comment') }, 'Оценка изменена');
+    };
     f.querySelector('[data-clear]')?.addEventListener('click', (e) => { e.preventDefault(); act('override', { itemId: f.dataset.item, points: null }, 'Возвращена автооценка'); });
   });
 }

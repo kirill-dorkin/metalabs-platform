@@ -168,7 +168,7 @@ export function createApp() {
   app.use((err, req, res, next) => {
     const status = err.status || (err.type === 'entity.too.large' ? 413 : 500);
     if (status >= 500) console.error(err);
-    res.status(status).json({ error: status >= 500 ? 'Ошибка сервера. Попробуйте ещё раз.' : err.message, field: err.field, finished: err.finished });
+    res.status(status).json({ error: status >= 500 ? 'Ошибка сервера. Попробуйте ещё раз.' : err.message, field: err.field, finished: err.finished, lines: err.lines });
   });
   return app;
 }

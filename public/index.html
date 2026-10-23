@@ -46,11 +46,11 @@
           <h2>Кто проходит тест?</h2>
           <div class="session-chip" style="margin-top:14px"><span>●</span><span><b id="sessTitle"></b></span><button type="button" id="back">Другой код</button></div>
           <div class="name-grid">
-            <label class="field"><span>Фамилия</span><input class="input" id="lastName" autocomplete="family-name" required></label>
-            <label class="field"><span>Имя</span><input class="input" id="firstName" autocomplete="given-name" required></label>
-            <label class="field full"><span>Отчество</span><input class="input" id="middleName" autocomplete="additional-name"><small>Если отчества нет в&nbsp;паспорте, оставьте поле пустым.</small></label>
+            <label class="field"><span>Фамилия</span><input class="input" id="lastName" autocomplete="family-name" maxlength="40" spellcheck="false" required><small class="field-error" data-for="lastName"></small></label>
+            <label class="field"><span>Имя</span><input class="input" id="firstName" autocomplete="given-name" maxlength="40" spellcheck="false" required><small class="field-error" data-for="firstName"></small></label>
+            <label class="field full"><span>Отчество</span><input class="input" id="middleName" autocomplete="additional-name" maxlength="40" spellcheck="false"><small class="field-error" data-for="middleName"></small><small class="field-hint">Если отчества нет в&nbsp;паспорте, оставьте поле пустым.</small></label>
           </div>
-          <label class="check-row" style="margin-top:16px"><input type="checkbox" id="confirm"><span>Подтверждаю, что ФИО введено как в&nbsp;паспорте. Если оно не&nbsp;совпадёт со&nbsp;списком группы, тест засчитают как «не&nbsp;сдавал».</span></label>
+          <label class="check-row" id="confirmRow" style="margin-top:16px"><input type="checkbox" id="confirm"><span>Подтверждаю, что ФИО введено как в&nbsp;паспорте. Если оно не&nbsp;совпадёт со&nbsp;списком группы, тест засчитают как «не&nbsp;сдавал».</span></label>
           <div class="error hidden" id="err2" role="alert" style="margin-top:12px"></div>
           <button class="action big" type="submit" id="go" style="margin-top:16px">Войти в тест ↗</button>
         </div>

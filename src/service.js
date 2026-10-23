@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { getDb } from './db.js';
-import { buildLayout, gradeAttempt, publicItem, ITEM_BY_ID } from './grading/grade.js';
+import { buildLayout, gradeAttempt, publicItem, ITEM_BY_ID, pointsOf } from './grading/grade.js';
+import { nameError, rosterErrors, titleError, durationError, pointsError } from '../public/js/validate.js';
 
 export const GRACE_MS = 20_000; // запас на сеть: последние ответы, отправленные до дедлайна, ещё принимаются
 const MAX_EVENTS = 400;
@@ -22,13 +23,13 @@ export function nameKey(...parts) {
   return parts.join(' ').toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\s-]/gu, '').replace(/\s+/g, ' ').trim();
 }
 
-const NAME_RE = /^[\p{L}][\p{L}' -]{0,60}$/u;
-
 export function validateName({ lastName, firstName, middleName }) {
   const l = cleanNamePart(lastName), f = cleanNamePart(firstName), m = cleanNamePart(middleName);
-  if (l.length < 2 || !NAME_RE.test(l)) throw new HttpError(400, 'Введите фамилию как в паспорте (только буквы).', { field: 'lastName' });
-  if (f.length < 2 || !NAME_RE.test(f)) throw new HttpError(400, 'Введите имя как в паспорте (только буквы).', { field: 'firstName' });
-  if (m && !NAME_RE.test(m)) throw new HttpError(400, 'Отчество — только буквы. Если отчества нет, оставьте поле пустым.', { field: 'middleName' });
+  const checks = [['lastName', l, 'фамилию', true], ['firstName', f, 'имя', true], ['middleName', m, 'отчество', false]];
+  for (const [field, value, label, required] of checks) {
+    const err = nameError(value, { label, required });
+    if (err) throw new HttpError(400, err, { field });
+  }
   return { lastName: l, firstName: f, middleName: m, fullName: [l, f, m].filter(Boolean).join(' ') };
 }
 
@@ -74,10 +75,20 @@ export function sessionView(s) {
   };
 }
 
+function checkSessionFields({ title, durationMin, roster }) {
+  if (title !== undefined) { const e = titleError(title); if (e) throw new HttpError(400, e, { field: 'title' }); }
+  if (durationMin !== undefined) { const e = durationError(durationMin); if (e) throw new HttpError(400, e, { field: 'durationMin' }); }
+  if (roster !== undefined) {
+    const bad = rosterErrors(roster);
+    if (bad.length) throw new HttpError(400, `Проверьте список группы: ${bad.slice(0, 3).map((b) => `строка ${b.n} — ${b.error}`).join('; ')}${bad.length > 3 ? ` и ещё ${bad.length - 3}` : ''}.`, { field: 'roster', lines: bad });
+  }
+}
+
 export async function createSession({ title, durationMin = 120, roster = '' }) {
   const db = await getDb();
-  const t = String(title || '').trim().slice(0, 120) || `Тестирование ${new Date().toLocaleDateString('ru-RU')}`;
-  const d = Math.max(10, Math.min(240, Math.round(Number(durationMin) || 120)));
+  const t = String(title || '').trim();
+  checkSessionFields({ title: t, durationMin, roster });
+  const d = Number(durationMin);
   const row = { id: id(9), title: t, code: await uniqueCode(db), status: 'open', duration_min: d, roster: JSON.stringify(parseRoster(roster)), created_at: now() };
   await db.run('INSERT INTO sessions (id, title, code, status, duration_min, roster, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
     [row.id, row.title, row.code, row.status, row.duration_min, row.roster, row.created_at]);
@@ -102,12 +113,13 @@ export async function listSessions() {
 export async function updateSession(sessionId, patch) {
   const db = await getDb();
   const s = await getSession(sessionId);
-  const title = patch.title !== undefined ? String(patch.title).trim().slice(0, 120) || s.title : s.title;
+  checkSessionFields({ title: patch.title, durationMin: patch.durationMin, roster: patch.roster });
+  const title = patch.title !== undefined ? String(patch.title).trim() : s.title;
   const roster = patch.roster !== undefined ? JSON.stringify(parseRoster(patch.roster)) : s.roster;
   let status = s.status, closedAt = s.closed_at;
   if (patch.status === 'closed' && s.status !== 'closed') { status = 'closed'; closedAt = now(); }
   if (patch.status === 'open') { status = 'open'; closedAt = null; }
-  const duration = patch.durationMin !== undefined ? Math.max(10, Math.min(240, Math.round(Number(patch.durationMin) || s.duration_min))) : s.duration_min;
+  const duration = patch.durationMin !== undefined ? Number(patch.durationMin) : s.duration_min;
   await db.run('UPDATE sessions SET title = ?, roster = ?, status = ?, closed_at = ?, duration_min = ? WHERE id = ?', [title, roster, status, closedAt, duration, sessionId]);
   if (patch.roster !== undefined) await relinkRoster(sessionId);
   return sessionView(await getSession(sessionId));
@@ -424,8 +436,9 @@ export async function teacherAction(attemptId, action, body = {}) {
       const overrides = parse(a.overrides, {});
       if (body.points === null || body.points === '' || body.points === undefined) delete overrides[item.id];
       else {
+        const err = pointsError(body.points, pointsOf(item));
+        if (err) throw new HttpError(400, err, { field: 'points' });
         const p = Number(String(body.points).replace(',', '.'));
-        if (!Number.isFinite(p)) throw new HttpError(400, 'Баллы — число');
         overrides[item.id] = { points: p, comment: String(body.comment || '').slice(0, 300), at: now() };
       }
       await db.run('UPDATE attempts SET overrides = ?, events = ? WHERE id = ?', [JSON.stringify(overrides), pushEvent(a, { type: 'teacher-override', item: item.id, points: body.points ?? null }), a.id]);
