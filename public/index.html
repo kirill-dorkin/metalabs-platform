@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход в тест · урок 15</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <main class="landing">
+    <form class="card stack" id="join" novalidate>
+      <div class="brand"><span class="brand-mark">&lt;/&gt;</span> FullStack + AI · Урок 15</div>
+      <h1>Итоговый тест по HTML, CSS и Git</h1>
+      <p class="muted">Введите код, который показывает преподаватель, и свои данные точно как в паспорте. На тест даётся 2 часа.</p>
+
+      <label class="field">
+        <span>Код доступа</span>
+        <input class="input code-input" id="code" name="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000000" required>
+      </label>
+
+      <div class="name-grid">
+        <label class="field">
+          <span>Фамилия</span>
+          <input class="input" id="lastName" name="lastName" autocomplete="family-name" required>
+        </label>
+        <label class="field">
+          <span>Имя</span>
+          <input class="input" id="firstName" name="firstName" autocomplete="given-name" required>
+        </label>
+        <label class="field full">
+          <span>Отчество</span>
+          <input class="input" id="middleName" name="middleName" autocomplete="additional-name">
+          <small>Если в паспорте нет отчества — оставьте пустым.</small>
+        </label>
+      </div>
+
+      <label class="check">
+        <input type="checkbox" id="confirm" name="confirm">
+        <span>Подтверждаю: ФИО введено как в паспорте. Если данные не совпадут со списком группы, тест будет засчитан как «не сдавал».</span>
+      </label>
+
+      <div id="err" class="alert error hidden" role="alert"></div>
+      <button class="btn primary big" type="submit" id="go">Войти в тест</button>
+      <p class="small muted" style="text-align:center;margin:0">Преподаватель? <a href="/teacher">Кабинет учителя</a></p>
+    </form>
+  </main>
+  <script type="module" src="/js/join.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "ml-program",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Тестирование по HTML/CSS/Git (урок 15): роли ученика и учителя, таймер 2 часа, PDF-отчёт",
+  "type": "module",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "linkedom": "^0.18.14",
+    "pdfkit": "^0.20.2",
+    "pg": "^8.23.1"
+  }
+}
