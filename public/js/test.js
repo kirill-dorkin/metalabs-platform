@@ -141,7 +141,6 @@ function renderShell() {
     <div class="exam-main">
       <header class="mini-bar">
         <button class="text-btn nav-toggle" id="navToggle" aria-controls="qnav" aria-expanded="false" aria-label="Список вопросов">☰<span class="lbl"> Вопросы</span></button>
-        <span class="crumb" id="chapterTop"></span>
         <span class="spacer"></span>
         <span class="save-state" id="saveState"><span class="dot"></span><span class="label">автосохранение</span></span>
         <span class="away-meter" id="awayMeter" title="Сколько раз вы уходили со страницы теста и сколько времени провели вне неё. Преподаватель видит эти же цифры."></span>
@@ -149,20 +148,10 @@ function renderShell() {
         <button class="action" id="finishBtn">Завершить</button>
       </header>
       <main class="stage" id="stage"><div class="stage-inner" id="qHost"></div></main>
-      <footer class="bottom-bar">
-        <div class="chapter" id="chapter"></div>
-        <div class="navigation">
-          <button class="nav-button" id="prevBtn" aria-label="Предыдущий вопрос">←</button>
-          <div class="counter"><strong id="curNum">1</strong><span>/</span><span>${S.items.length}</span></div>
-          <button class="nav-button" id="nextBtn" aria-label="Следующий вопрос">→</button>
-        </div>
-        <div class="keyboard-hint"><button class="text-btn" id="flagBtn"></button></div>
-      </footer>
+      <footer class="exam-foot"><button class="flag-btn" id="flagBtn" type="button"></button></footer>
     </div>
   </div>`;
   $('#finishBtn').onclick = finishFlow;
-  $('#prevBtn').onclick = () => go(S.current - 1);
-  $('#nextBtn').onclick = () => go(S.current + 1);
   $('#flagBtn').onclick = toggleFlag;
   $('#navToggle').onclick = () => toggleNav(true);
   $('#navClose').onclick = () => toggleNav(false);
@@ -214,14 +203,9 @@ function updateProgress() {
   $('#answeredLbl').textContent = `ОТВЕЧЕНО ${answered} ИЗ ${S.items.length}`;
   $('#progressBar').style.width = `${(answered / S.items.length) * 100}%`;
   const q = S.items[S.current];
-  $('#curNum').textContent = S.current + 1;
-  $('#prevBtn').disabled = S.current === 0;
-  $('#nextBtn').disabled = S.current === S.items.length - 1;
-  const chapter = `<b>${String(q.level).padStart(2, '0')}</b> / ${esc(LEVEL[q.level].title.toUpperCase())} · УРОК ${lessonOf(q)}`;
-  $('#chapter').innerHTML = chapter;
-  $('#chapterTop').innerHTML = `Вопрос <b>${S.current + 1}</b> из ${S.items.length} · ${esc(LEVEL[q.level].long)}`;
   const flagged = S.flags.has(q.id);
-  $('#flagBtn').innerHTML = flagged ? '★<span class="flag-label"> Отложен</span>' : '☆<span class="flag-label"> Вернуться позже</span>';
+  $('#flagBtn').innerHTML = flagged ? '★ Отложен — вернуться позже' : '☆ Вернуться позже';
+  $('#flagBtn').title = flagged ? 'Убрать отметку' : 'Отметить вопрос, чтобы вернуться к нему';
   $('#flagBtn').setAttribute('aria-pressed', String(flagged));
   const perPart = {};
   $$('.qtile').forEach((b) => {

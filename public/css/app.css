@@ -568,6 +568,20 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
 .away-meter.bad .dot, .away-meter.bad b { color: var(--red); }
 @media (max-width: 760px) { .away-meter { padding: 6px 8px; font-size: 10px; } .away-meter .lbl, .nav-toggle .lbl { display: none; } .exam-main .mini-bar { gap: 8px; } }
 
+/* Тест без давящих линий: разделение фоном, а не рамками */
+.exam .qnav { border-right: 0; background: #0c0d11; }
+.exam .qnav-head, .exam .qnav-legend { border: 0; }
+.exam .qnav-legend { padding-top: 6px; }
+.exam .mini-bar { border-bottom: 0; background: transparent; }
+.exam .qtile { border-color: #2a2d35; background: #16181d; }
+.exam .qtile.answered { border-color: #3f4b29; background: #1a2011; color: var(--lime); }
+.exam .qtile.current { background: var(--lime); border-color: var(--lime); color: var(--lime-ink); }
+.exam-main { grid-template-rows: 64px minmax(0, 1fr) auto; }
+.exam-foot { display: flex; justify-content: flex-end; padding: 6px clamp(14px, 2.4vw, 32px) 16px; }
+.flag-btn { font-size: 13px; color: var(--muted); padding: 7px 12px; border-radius: 9px; transition: color .15s, background-color .15s; }
+.flag-btn:hover { color: var(--text); background: #1a1c22; }
+.flag-btn[aria-pressed="true"] { color: var(--orange); }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .hero-title { font-size: clamp(38px, 4.4vw, 68px); }
 .hero-title .accent { display: inline-block; margin-top: .08em; }
