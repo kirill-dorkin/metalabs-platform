@@ -184,7 +184,7 @@ function memoryView(s, st) {
   const d = L.memory[s.demo], total = d.steps.length;
   const idx = Math.max(0, Math.min(st.step || 0, total - 1)), t = d.steps[idx];
   const vars = t.vars.map(([name, val, mark]) => '<div class="m-var ' + (mark || '') + '"><code>' + esc(name) + '</code>' + memVal(val) + '</div>').join('') || '<div class="vt-empty">Пока пусто</div>';
-  const heap = (t.heap || []).map((o) => '<div class="m-obj ' + (o.fresh ? 'fresh' : '') + '" style="--c:' + refColor(o.id) + '"><div class="m-obj-head"><b>#' + esc(o.id) + '</b><span>' + (o.kind === 'array' ? 'массив [ ]' : 'объект { }') + '</span></div>'
+  const heap = (t.heap || []).map((o) => '<div class="m-obj ' + (o.fresh ? 'fresh' : '') + '" style="--c:' + refColor(o.id) + '"><div class="m-obj-head"><b>#' + esc(o.id) + '</b><span>' + (o.kind === 'array' ? 'массив [ ]' : o.kind && o.kind !== 'object' ? esc(o.kind) : 'объект { }') + '</span></div>'
     + (o.props.length ? o.props.map(([k, v, mark]) => '<div class="m-prop ' + (mark || '') + '"><span class="k">' + esc(k) + '</span>' + memVal(v) + '</div>').join('') : '<div class="m-prop empty">пусто</div>') + '</div>').join('') || '<div class="m-heap-empty">Объектов пока нет</div>';
   const logs = t.logs && t.logs.length ? t.logs.map((l) => '<div class="log"><span class="log-string">' + esc(l) + '</span></div>').join('') : '<div class="log-empty">Пока пусто</div>';
   return '<div class="pair run-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(d.file || TR.file) + '</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(d.code, { active: [].concat(t.line) }) + stepButtons(idx, total) + '</div>'

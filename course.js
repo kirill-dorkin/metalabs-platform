@@ -42,7 +42,7 @@ window.COURSE = {
         { n: 2, title: 'Объекты: type и interface', hw: 'Типы интернет-магазина', ready: true },
         { n: 3, title: 'Union, литеральные типы и сужение', hw: 'Статусы заказа', ready: true },
         { n: 4, title: 'Функции, колбэки и дженерики', hw: 'Утилиты каталога', ready: true },
-        { n: 5, title: 'Классы и ООП', hw: 'Корзина-класс' },
+        { n: 5, title: 'Классы и ООП', hw: 'Корзина-класс', ready: true },
         { n: 6, title: 'TypeScript в браузере: DOM и fetch', hw: 'Каталог на TypeScript' },
       ],
     },
