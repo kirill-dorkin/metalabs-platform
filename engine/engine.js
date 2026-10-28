@@ -280,6 +280,21 @@ window.addEventListener('message', (e) => {
   }
 });
 
+// ───────── Функция-машинка: аргументы → параметры → тело → return
+// s.fn = { name, params, body (строки тела), calls: [[арг…]], run: (…арг) => [результат как в коде, тип] }
+function machineView(s, st) {
+  const f = s.fn, i = st.pick ?? 0, args = f.calls[i];
+  const [res, type] = f.run(...args);
+  const decl = 'function ' + f.name + '(' + f.params.join(', ') + ') {\n' + f.body.map((l) => '  ' + l).join('\n') + '\n}';
+  const call = f.name + '(' + args.map((a) => (typeof a === 'string' ? '"' + a + '"' : String(a))).join(', ') + ')';
+  return '<div class="mc-wrap"><div class="mc-left"><div class="pane-heading"><span>ОБЪЯВЛЕНИЕ</span><span>один раз</span></div>' + codeWindow(decl) + '<div class="pane-heading"><span>ВЫЗОВЫ</span><span>сколько угодно</span></div><div class="conv-picks">'
+    + f.calls.map((c, k) => '<button class="conv-pick ' + (k === i ? 'on' : '') + '" data-action="conv" data-value="' + k + '">' + hlJS(f.name + '(' + c.map((a) => (typeof a === 'string' ? '"' + a + '"' : String(a))).join(', ') + ')') + '</button>').join('') + '</div></div>'
+    + '<div class="mc-right"><div class="mc-in">' + f.params.map((p, k) => '<div class="mc-slot"><span class="mc-arg">' + hlJS(args[k] === undefined ? 'undefined' : typeof args[k] === 'string' ? '"' + args[k] + '"' : String(args[k])) + '</span><b>→</b><code>' + esc(p) + '</code></div>').join('') + '</div>'
+    + '<div class="mc-box"><div class="mc-name">' + esc(f.name) + '</div><pre>' + f.body.map((l) => hlJS(l)).join('\n') + '</pre></div>'
+    + '<div class="mc-out"><span class="caps">return</span><code>' + hlJS(res) + '</code>' + badge(type, type) + '</div>'
+    + '<div class="mc-call">' + inlineCode('const result = ' + call + ';') + '</div></div></div>';
+}
+
 // ───────── Угадайка и лаборатория
 function guessView(s, st) {
   const g = L.guess[s.demo || 'main'];
@@ -351,7 +366,7 @@ function render(isNavigation) {
   const V = {
     quiz: () => quiz(s, st), theory: () => theoryView(s), cards: () => cardsView(s), run: () => runView(s, st), memory: () => memoryView(s, st),
     tree: () => treeView(s, st), dom: () => domView(s, st), guess: () => guessView(s, st), lab: () => labView(s, st), bugs: () => bugsView(s, st),
-    play: () => playView(s, st), practice: () => practice(s, st), glossary: () => glossaryView(), summary: () => summaryView(s),
+    play: () => playView(s, st), machine: () => machineView(s, st), practice: () => practice(s, st), glossary: () => glossaryView(), summary: () => summaryView(s),
   };
   let content;
   if (s.type === 'cover') content = cover();

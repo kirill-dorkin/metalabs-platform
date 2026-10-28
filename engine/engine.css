@@ -952,3 +952,23 @@ body.light .fl-cond{background:#fff}
 .play-pair .pane-heading .small-btn{font-size:16px;padding:6px 12px}
 .code-line.flash-line{animation:flashline 1s ease}
 @keyframes flashline{0%{background:#c8f25a}100%{background:transparent}}
+
+/* ═════════ Функция-машинка ═════════ */
+.mc-wrap{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:44px}
+.mc-left{display:flex;flex-direction:column;gap:14px;min-height:0}
+.mc-left .code-window{flex:1 1 auto}
+.mc-right{display:flex;flex-direction:column;justify-content:center;gap:14px}
+.mc-in{display:flex;flex-direction:column;gap:10px}
+.mc-slot{display:flex;align-items:center;gap:16px;font:600 28px var(--mono)}
+.mc-arg{min-width:180px;text-align:right;padding:10px 18px;border-radius:14px;background:var(--accent-soft);border:2px solid #86a91a}
+.mc-slot b{color:var(--muted)}
+.mc-slot code{padding:10px 18px;border-radius:14px;border:2px dashed var(--line-2);color:var(--violet)}
+body.light .mc-slot code{color:#7b45d6}
+.mc-box{position:relative;border-radius:26px;background:var(--ink);color:var(--bg);padding:42px 30px 26px;box-shadow:0 20px 50px #0002}
+.mc-name{position:absolute;top:-18px;left:28px;background:var(--accent);color:#101114;font:800 22px var(--mono);padding:6px 16px;border-radius:12px}
+.mc-box pre{margin:0;font:600 28px/1.5 var(--mono);white-space:pre-wrap}
+.mc-box .token.keyword{color:#c792ea}.mc-box .token.number{color:#f78c6c}.mc-box .token.string{color:#c3e88d}.mc-box .token.operator{color:#89ddff}.mc-box .token.method{color:#82aaff}
+.mc-out{display:flex;align-items:center;gap:18px;padding:16px 22px;border-radius:18px;border:3px solid #86a91a;background:var(--surface)}
+body.light .mc-out{background:#fff}
+.mc-out code{font:800 44px var(--mono);flex:1}
+.mc-call code.ic{font-size:24px}
