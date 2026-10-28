@@ -1159,3 +1159,19 @@ body.light .el-box{background:#fff}
 .el-item{padding:10px 14px;border-radius:12px;border:2px solid var(--c);font:600 22px var(--mono);animation:mpop .35s ease}
 .el-empty{color:var(--muted);font:500 18px var(--sans);text-align:center;margin:auto}
 .el-items{justify-content:center}.el-item{font-size:26px;padding:14px 18px;background:color-mix(in srgb,var(--c) 10%,transparent);text-align:center}.el-box.con .log{font-size:24px}
+
+/* ═════════ Запрос и ответ ═════════ */
+.hp-pair .pane.right{gap:12px}
+.hp-net{flex:1;min-height:0;display:grid;grid-template-columns:150px 1fr 150px;gap:14px;align-items:stretch}
+.hp-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:18px;border:2px solid var(--line-2);background:var(--surface);text-align:center}
+body.light .hp-side{background:#fff}
+.hp-side b{font:800 22px var(--sans)}.hp-side span{font:500 15px var(--sans);color:var(--muted)}
+.hp-wire{display:flex;flex-direction:column;justify-content:center;gap:14px;min-width:0}
+.hp-msg{position:relative;padding:12px 18px;border-radius:16px;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 10%,transparent);animation:mpop .35s ease}
+.hp-msg pre{margin:4px 0 0;font:600 20px var(--mono);white-space:pre-wrap;word-break:break-all}
+.hp-msg .caps{color:var(--c)}
+.hp-msg.req{--c:#7956f7;margin-right:40px}.hp-msg.req::after{content:'→';position:absolute;right:-34px;top:50%;transform:translateY(-50%);font:800 26px var(--sans);color:var(--c)}
+.hp-msg.res{--c:#2caf8b;margin-left:40px}.hp-msg.res::before,.hp-msg.err::before{content:'←';position:absolute;left:-34px;top:50%;transform:translateY(-50%);font:800 26px var(--sans);color:var(--c)}
+.hp-msg.err{--c:#d0569a;margin-left:40px}
+.hp-idle{color:var(--muted);text-align:center;font:500 20px var(--sans)}
+.hp-pair .vt-row .vt-val{font-size:20px}

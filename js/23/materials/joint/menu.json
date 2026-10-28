@@ -1,0 +1,6 @@
+[
+  { "id": 1, "name": "Плов", "price": 350, "category": "горячее" },
+  { "id": 2, "name": "Лагман", "price": 300, "category": "горячее" },
+  { "id": 3, "name": "Чай", "price": 60, "category": "напитки" },
+  { "id": 4, "name": "Компот", "price": 80, "category": "напитки" }
+]
