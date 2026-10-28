@@ -1218,3 +1218,15 @@ body.light .sh2-row{background:#fff}
 .sh2-row.miss b,.sh2-row.bad b,.sh2-row.extra b,.sh2-row.ro b{color:var(--t-error)}
 .sh2-check .tc-err{font-size:17px!important}
 .sh2-row{font-size:24px;padding:13px 16px}.sh2-row b{font-size:17px}.sh2-check{gap:10px}
+
+/* ═════════ Воронка сужения типов ═════════ */
+.nw-pair .pane.right{gap:16px}
+.nw-funnel{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.nw-chip{display:flex;justify-content:space-between;align-items:center;padding:18px 26px;border-radius:18px;border:3px solid var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);transition:.35s}
+.nw-chip.string{--c:#2caf8b}.nw-chip.number{--c:#1f9fd0}.nw-chip.null{--c:#d0569a}
+.nw-chip code{font:800 32px var(--mono);color:var(--c)}
+.nw-chip span{font:700 18px var(--sans);color:var(--c)}
+.nw-chip.gone{opacity:.25;border-style:dashed;background:transparent;transform:scale(.96)}
+.nw-chip.gone code{text-decoration:line-through}
+.nw-now{text-align:center;padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);font:700 28px var(--mono)}
+body.light .nw-now{background:#fff}
