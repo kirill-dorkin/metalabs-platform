@@ -308,6 +308,67 @@ function traceView(s, st) {
     + '<div class="console-box small"><div class="console-head"><span>Console</span><i>F12</i></div>' + logs + '</div></div></div>';
 }
 
+// ───────── Конвейер методов массива: элемент за элементом через функцию
+// L.belt[demo] = { code, method, items: [...], rets: [...], result, init?, lines: { start, cb, end }, labels?, logs? }
+// method: forEach | map | filter | reduce | find | findIndex | some | every. rets — что вернула функция для каждого элемента
+// (для reduce — новый acc). Остановка find/some/every — сама, по первому подходящему.
+const BELT_STOP = { find: (r) => r === 'true', findIndex: (r) => r === 'true', some: (r) => r === 'true', every: (r) => r === 'false' };
+function beltRun(b) {
+  const stop = BELT_STOP[b.method];
+  let last = b.items.length - 1;
+  if (stop) { const k = b.rets.findIndex(stop); if (k >= 0) last = k; }
+  return last;
+}
+function beltView(s, st) {
+  const b = L.belt[s.demo], m = b.method, last = beltRun(b), total = last + 3;
+  const idx = Math.max(0, Math.min(st.step || 0, total - 1));
+  const cur = idx - 1, final = idx === total - 1;
+  const L2 = b.lines || {};
+  const line = idx === 0 ? L2.start : final ? L2.end : L2.cb;
+  const ret = (k) => b.rets[k];
+  const kept = (k) => (m === 'filter' ? ret(k) === 'true' : true);
+  const chips = b.items.map((x, k) => {
+    let cls = 'wait';
+    if (k <= Math.min(cur, last) || (final && k <= last)) cls = 'done';
+    if (k === cur && !final) cls = 'now';
+    if (k > last && (final || cur >= last)) cls = 'skip';
+    if (m === 'filter' && (cls === 'done' || cls === 'now') && ret(k) === 'false') cls += ' drop';
+    if (BELT_STOP[m] && k === last && (cls === 'done' || cls === 'now') && BELT_STOP[m](ret(k))) cls += ' hit';
+    return '<div class="bl-chip ' + cls + '"><code>' + hlJS(x) + '</code><i>' + k + '</i></div>';
+  }).join('');
+  const seen = final ? last : Math.min(cur, last);
+  let out = '';
+  if (m === 'map') out = b.rets.slice(0, seen + 1).map((r) => '<div class="bl-chip done new"><code>' + hlJS(r) + '</code></div>').join('');
+  else if (m === 'filter') out = b.items.slice(0, seen + 1).filter((_, k) => kept(k)).map((x) => '<div class="bl-chip done new"><code>' + hlJS(x) + '</code></div>').join('');
+  else if (m === 'reduce') out = '<div class="bl-acc"><span class="caps">' + (b.acc || 'acc') + '</span><code>' + hlJS(seen < 0 ? b.init : b.rets[seen]) + '</code></div>';
+  else if (m === 'forEach') out = '<div class="bl-note">forEach ничего не собирает — только делает действие</div>';
+  else out = '<div class="bl-note">' + (seen < 0 ? 'ищем…' : 'проверено: ' + (seen + 1) + ' из ' + b.items.length) + '</div>';
+  if (!out) out = '<div class="bl-note">пока пусто</div>';
+  const now = !final && cur >= 0 && cur <= last;
+  const arg = now ? b.items[cur] : '…';
+  const r = now ? ret(cur) : '…';
+  const accIn = m === 'reduce' && now ? (cur === 0 ? b.init : b.rets[cur - 1]) : null;
+  const fn = '<div class="bl-fn"><div class="bl-fn-code">' + hlJS(b.fn) + '</div><div class="bl-fn-io">'
+    + (accIn !== null ? '<span class="bl-in">' + (b.acc || 'acc') + ' = ' + hlJS(accIn) + '</span>' : '')
+    + '<span class="bl-in">' + hlJS(b.param || 'item') + ' = ' + hlJS(arg) + '</span><b>→</b><span class="bl-ret ' + (r === 'true' ? 'yes' : r === 'false' ? 'no' : '') + '">' + hlJS(r) + '</span></div></div>';
+  const what = { forEach: 'выполнить для каждого', map: 'новый массив из ответов', filter: 'только где true', reduce: 'свернуть в одно значение', find: 'первый, где true', findIndex: 'индекс первого true', some: 'хоть один true?', every: 'все true?' }[m];
+  let label = b.labels && b.labels[idx];
+  if (!label) {
+    if (idx === 0) label = '`' + m + '` сам переберёт массив и вызовет функцию для каждого элемента. Цикл писать не нужно.';
+    else if (final) label = m === 'forEach' ? '`forEach` вернёт `undefined` — он для действий, не для результата.' : 'Готово: `' + b.result + '`. Исходный массив не изменился.';
+    else {
+      const x = '`' + b.items[cur] + '`', y = '`' + ret(cur) + '`';
+      label = { forEach: 'Элемент ' + x + ' — функция выполнила действие.', map: 'Элемент ' + x + ' → функция вернула ' + y + ' → кладём в новый массив.', filter: 'Для ' + x + ' функция вернула ' + y + (ret(cur) === 'true' ? ' — оставляем.' : ' — выбрасываем.'), reduce: (b.acc || 'acc') + ' = `' + accIn + '`, элемент ' + x + ' → новое ' + (b.acc || 'acc') + ' = ' + y + '.', find: ret(cur) === 'true' ? 'Нашли ' + x + '! Дальше не ищем.' : x + ' — не подходит, идём дальше.', findIndex: ret(cur) === 'true' ? 'Нашли на индексе ' + cur + '. Стоп.' : x + ' — не подходит.', some: ret(cur) === 'true' ? 'Есть ' + y + ' — одного хватит. Стоп, ответ `true`.' : x + ' → `false`, проверяем дальше.', every: ret(cur) === 'false' ? 'Один `false` — всё, ответ `false`. Стоп.' : x + ' → `true`, проверяем дальше.' }[m];
+    }
+  }
+  const logs = (b.logs || []).filter((l) => l[0] <= idx).map((l) => '<div class="log"><span class="log-' + (l[2] || 'string') + '">' + esc(l[1]) + '</span></div>').join('');
+  return '<div class="pair bl-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(b.file || TR.file) + '</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(b.code, { active: [].concat(line || []) }) + stepButtons(idx, total) + '</div>'
+    + '<div class="pane right"><div class="pane-heading"><span>' + esc(m.toUpperCase()) + '</span><span>' + esc(what) + '</span></div><div class="mem-step">' + rich(label) + '</div>'
+    + '<div class="bl-stage"><div class="bl-caps caps">массив</div><div class="bl-row">' + chips + '</div>' + fn
+    + '<div class="bl-caps caps">' + (m === 'reduce' ? 'накопитель' : m === 'map' || m === 'filter' ? 'новый массив' : 'результат') + (final ? ' · <b>' + esc(b.result) + '</b>' : '') + '</div><div class="bl-row out">' + out + '</div></div>'
+    + (b.logs ? '<div class="console-box small"><div class="console-head"><span>Console</span><i>F12</i></div>' + (logs || '<div class="log-empty">Пока пусто</div>') + '</div>' : '') + '</div></div>';
+}
+
 // ───────── Угадайка и лаборатория
 function guessView(s, st) {
   const g = L.guess[s.demo || 'main'];
@@ -373,13 +434,13 @@ setInterval(() => {
 
 // ───────── Рендер
 const STEPPED = { run: 'run', memory: 'memory', tree: 'tree', dom: 'dom' };
-const maxStep = (s) => (STEPPED[s.type] ? L[STEPPED[s.type]][s.demo].steps.length - 1 : s.type === 'trace' ? s.trace.rows.length - 1 : s.steps ? s.steps - 1 : 0);
+const maxStep = (s) => (STEPPED[s.type] ? L[STEPPED[s.type]][s.demo].steps.length - 1 : s.type === 'trace' ? s.trace.rows.length - 1 : s.type === 'belt' ? beltRun(L.belt[s.demo]) + 2 : s.steps ? s.steps - 1 : 0);
 function render(isNavigation) {
   const s = slides[current], st = state();
   const V = {
     quiz: () => quiz(s, st), theory: () => theoryView(s), cards: () => cardsView(s), run: () => runView(s, st), memory: () => memoryView(s, st),
     tree: () => treeView(s, st), dom: () => domView(s, st), guess: () => guessView(s, st), lab: () => labView(s, st), bugs: () => bugsView(s, st),
-    play: () => playView(s, st), machine: () => machineView(s, st), trace: () => traceView(s, st), practice: () => practice(s, st), glossary: () => glossaryView(), summary: () => summaryView(s),
+    play: () => playView(s, st), machine: () => machineView(s, st), trace: () => traceView(s, st), belt: () => beltView(s, st), practice: () => practice(s, st), glossary: () => glossaryView(), summary: () => summaryView(s),
   };
   let content;
   if (s.type === 'cover') content = cover();

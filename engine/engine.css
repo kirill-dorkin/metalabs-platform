@@ -1065,3 +1065,47 @@ body.light .tr-table{background:#fff}
 .tr-table tr.stop.now td{background:#c8364a14}
 .tr-table table{font-size:21px}.tr-table th{padding:7px 14px;font-size:16px}.tr-table td{padding:5px 14px}
 .tr-pair .console-box.small{max-height:200px}
+
+/* ═════════ Конвейер методов массива ═════════ */
+.bl-pair{grid-template-columns:.9fr 1.1fr}
+.bl-pair .pane.right{gap:12px}
+.bl-pair .mem-step{padding:14px 22px;font-size:23px;min-height:96px}
+.bl-stage{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;border-radius:20px;background:var(--surface);border:1px solid var(--line);padding:18px 22px}
+body.light .bl-stage{background:#fafaf6}
+.bl-caps{font-size:15px}.bl-caps b{color:var(--accent-ink);font:700 18px var(--mono);text-transform:none;letter-spacing:0}
+.bl-row{display:flex;flex-wrap:wrap;gap:10px;min-height:64px;align-items:center}
+.bl-chip{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 16px 6px;border-radius:14px;border:2px solid var(--line-2);background:var(--bg);transition:.25s}
+body.light .bl-chip{background:#fff}
+.bl-chip code{font:600 23px var(--mono);white-space:nowrap}
+.bl-chip i{font:600 13px var(--mono);font-style:normal;color:var(--muted)}
+.bl-chip.wait{opacity:.55}
+.bl-chip.now{border-color:#86a91a;box-shadow:0 0 0 4px var(--accent-soft);transform:translateY(-6px)}
+.bl-chip.done{opacity:.8}
+.bl-chip.drop{opacity:.35}.bl-chip.drop code{text-decoration:line-through}
+.bl-chip.hit{border-color:#86a91a;background:var(--accent-soft);opacity:1}
+.bl-chip.skip{opacity:.25;border-style:dashed}
+.bl-chip.new{opacity:1;border-color:#86a91a;animation:mpop .35s ease}
+.bl-fn{display:flex;flex-direction:column;gap:8px;padding:14px 18px;border-radius:16px;border:2.5px solid var(--accent-ink);background:var(--accent-soft)}
+.bl-fn-code{font:600 22px var(--mono)}
+.bl-fn-io{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font:600 22px var(--mono)}
+.bl-fn-io b{color:var(--muted)}
+.bl-in{padding:4px 12px;border-radius:10px;background:var(--bg)}
+body.light .bl-in{background:#fff}
+.bl-ret{padding:4px 14px;border-radius:10px;background:var(--bg);border:2px solid var(--line-2)}
+body.light .bl-ret{background:#fff}
+.bl-ret.yes{border-color:#86a91a}.bl-ret.no{border-color:var(--t-error)}
+.bl-acc{display:flex;align-items:center;gap:14px;padding:8px 18px;border-radius:14px;border:2px solid #86a91a;background:var(--accent-soft)}
+.bl-acc code{font:700 28px var(--mono)}
+.bl-note{font:500 20px var(--sans);color:var(--muted)}
+.bl-pair .console-box.small{max-height:170px}
+.bl-stage{justify-content:space-around;padding:22px 28px}
+.bl-row{gap:14px;min-height:92px}
+.bl-chip{padding:14px 26px 8px;border-radius:18px;min-width:96px}
+.bl-chip code{font-size:34px}
+.bl-chip i{font-size:15px}
+.bl-fn{padding:18px 24px;gap:12px}
+.bl-fn-code{font-size:28px}
+.bl-fn-io{font-size:28px}
+.bl-acc code{font-size:40px}
+.bl-caps{font-size:16px}
+.tr-table td{padding:3px 14px}.tr-table table{font-size:20px}.tr-pair .mem-step{padding:10px 20px;font-size:22px}
