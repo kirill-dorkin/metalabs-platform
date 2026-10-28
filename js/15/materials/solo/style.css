@@ -1,0 +1,12 @@
+body { margin: 0; padding: 32px; font-family: Arial, sans-serif; background: #14131a; color: #f2f0fa; }
+.profile { display: flex; gap: 22px; align-items: center; background: #221f2e; padding: 22px; border-radius: 18px; max-width: 560px; }
+#avatar { width: 110px; height: 110px; border-radius: 22px; }
+#nick { margin: 0 0 6px; }
+.status { display: inline-block; padding: 3px 10px; border-radius: 10px; background: #3a3648; color: #a9a4bf; font-size: 14px; }
+.status.online { background: #c8f25a; color: #14131a; font-weight: bold; }
+a { color: #8ab4f8; }
+.badges { list-style: none; padding: 0; display: flex; gap: 8px; margin-top: 18px; }
+.badge { padding: 6px 12px; border-radius: 10px; background: #2c2840; color: #6f6a85; }
+.badge.earned { background: #7b45d6; color: #fff; }
+button { margin-top: 16px; border: 0; border-radius: 10px; padding: 9px 14px; background: #e04a5f; color: #fff; font-weight: bold; }
+button:disabled { background: #3a3648; color: #6f6a85; }

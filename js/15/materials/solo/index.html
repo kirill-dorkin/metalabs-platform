@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!--
+  Страница уже свёрстана — HTML и CSS не трогаем.
+  Код пишем в script.js. Смотрим И на страницу, И в консоль (F12).
+-->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Профиль игрока</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <section class="profile" data-level="7" data-coins="320">
+    <img id="avatar" src="img/default.svg" alt="">
+    <div>
+      <h1 id="nick">player_01</h1>
+      <p>Уровень: <span id="level">7</span> · <span id="status" class="status">офлайн</span></p>
+      <a id="link" href="#">Канал игрока</a>
+    </div>
+  </section>
+
+  <ul class="badges">
+    <li class="badge">Новичок</li>
+    <li class="badge">Стрелок</li>
+    <li class="badge">Строитель</li>
+  </ul>
+
+  <button id="ban">Заблокировать</button>
+</body>
+</html>

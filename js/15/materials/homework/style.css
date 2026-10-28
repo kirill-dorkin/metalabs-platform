@@ -1,0 +1,12 @@
+body { margin: 0; padding: 32px; font-family: Arial, sans-serif; background: #f6f6f1; color: #1d1f24; }
+.product { display: grid; grid-template-columns: 220px 1fr; gap: 28px; max-width: 760px; background: #fff; border: 1px solid #e2e2da; border-radius: 20px; padding: 24px; }
+#photo { width: 220px; border-radius: 16px; }
+#title { margin: 0 0 8px; }
+.price { font-size: 28px; font-weight: bold; margin: 8px 0; }
+.price::after { content: " сом"; font-size: 18px; font-weight: normal; color: #888; }
+.price.sale { color: #c2531d; }
+#badge { min-height: 22px; color: #c2531d; }
+.features li.check::before { content: "✓ "; color: #3f8a12; font-weight: bold; }
+#stock { color: #3f8a12; }
+button { border: 0; border-radius: 12px; padding: 11px 18px; background: #1d1f24; color: #fff; font-weight: bold; }
+button:disabled { background: #c9c6bd; color: #666; }

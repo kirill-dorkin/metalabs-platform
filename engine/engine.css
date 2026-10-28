@@ -891,3 +891,32 @@ body.light .lg-lamp{background:#fff}
 .lg-lamp b{font:800 34px var(--mono);color:var(--t-null)}
 .lg-lamp.on b{color:var(--t-string)}
 .lg-lamp>span{grid-column:2/4;font:600 22px var(--sans);color:var(--muted)}
+
+/* ═════════ textContent или innerHTML ═════════ */
+.hv-wrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:28px}
+.hv-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.hv-col{display:flex;flex-direction:column;gap:16px;min-height:0}
+.hv-code code.ic{font-size:24px;white-space:normal}
+.hv-box{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;flex-direction:column;border-radius:24px;border:2px dashed var(--line-2);background:#fff;color:#1d1f24;font:500 44px/1.3 Georgia,serif;padding:20px;overflow:hidden}
+.hv-box.text{font:500 40px/1.3 var(--mono);color:#7b45d6;word-break:break-all;text-align:center}
+.hv-box ul{margin:0;font-size:36px}
+.hv-col p{font:600 22px/1.4 var(--sans);color:var(--muted);margin:0}
+
+/* ═════════ Пульт классов ═════════ */
+.cl-wrap{flex:1;min-height:0;display:grid;grid-template-columns:.9fr 1.1fr;gap:44px}
+.cl-buttons{display:flex;flex-direction:column;gap:12px;justify-content:center}
+.cl-btn{text-align:left;padding:16px 22px;border-radius:16px;border:1.5px solid var(--line-2);background:var(--surface);font:600 25px var(--mono);color:var(--ink)}
+body.light .cl-btn{background:#fff}
+.cl-btn:hover{border-color:#86a91a}
+.cl-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;border-radius:24px;background:var(--surface);border:1px solid var(--line);padding:30px}
+body.light .cl-stage{background:#fafaf6}
+.cl-card{position:relative;width:340px;display:flex;flex-direction:column;gap:10px;padding:26px;border-radius:22px;background:#fffdf8;border:1.5px solid #e4e2da;color:#1d1f24;font-family:Inter,sans-serif;transition:all .3s}
+.cl-card b{font-size:34px}.cl-card span{font:800 26px Inter}.cl-card i{align-self:flex-start;font:700 18px Inter;font-style:normal;background:#1d1f24;color:#fff;padding:9px 16px;border-radius:12px}
+.cl-card.sale{background:#fff4e6;border-color:#f3c99a}.cl-card.sale b::after{content:" −10%";color:#c2531d;font-size:22px}
+.cl-card.hit{box-shadow:0 0 0 5px #7b45d6}.cl-card.hit::before{content:"ХИТ";position:absolute;top:-16px;right:18px;background:#7b45d6;color:#fff;font:800 16px/30px Inter;padding:0 14px;border-radius:15px}
+.cl-card.sold{opacity:.4;filter:grayscale(1)}
+.cl-name{display:flex;flex-direction:column;align-items:center;gap:8px}
+.cl-name code.ic{font-size:28px}
+.cl-last{font-size:24px}.cl-last code.ic{font-size:24px}.cl-last b{color:var(--muted)}.cl-last.empty{font:500 22px var(--sans);color:var(--muted)}
+.cl-card{width:480px;padding:34px;gap:14px}.cl-card b{font-size:46px}.cl-card span{font-size:34px}.cl-card i{font-size:22px;padding:12px 20px}
+.cl-name code.ic{font-size:34px}

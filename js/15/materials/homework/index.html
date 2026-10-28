@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!--
+  Страница товара уже свёрстана — HTML и CSS не трогаем.
+  Код пишем в script.js. Смотрим И на страницу, И в консоль (F12).
+-->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Наушники X1</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <section class="product">
+    <img id="photo" src="img/old.svg" alt="фото">
+    <div>
+      <h1 id="title">Наушники X1</h1>
+      <div id="badge"></div>
+      <p id="price" class="price" data-price="4990" data-old-price="5990">4990</p>
+      <p>Склад: <span id="stock" data-stock="0">в наличии</span></p>
+      <ul class="features">
+        <li>Шумоподавление</li>
+        <li>30 часов работы</li>
+        <li>Быстрая зарядка</li>
+      </ul>
+      <a id="more" href="#">Подробнее</a>
+      <p><button id="buy">Купить</button></p>
+    </div>
+  </section>
+</body>
+</html>
