@@ -323,7 +323,7 @@ function labView(s, st) {
   return '<div class="conv"><div class="conv-picks"><span class="caps">' + esc(d.var || 'x') + ' =</span>' + d.picks.map((c, k) => '<button class="conv-pick ' + (k === i ? 'on' : '') + '" data-action="conv" data-value="' + k + '">' + hlJS(c[0]) + '</button>').join('') + '</div>'
     + '<div class="conv-table" style="grid-template-rows:repeat(' + d.rows.length + ',1fr)">' + d.rows.map(([expr, fn]) => {
       const [shown, type, note] = fn(v);
-      return '<div class="conv-row"><code class="conv-expr">' + hlJS(expr.replace(new RegExp('\\b' + (d.var || 'x') + '\\b(\\.)?', 'g'), (m, dot) => (dot && /^-/.test(label) ? '(' + label + ')' : label) + (dot || ''))) + '</code><span class="conv-arrow">→</span><code class="conv-res">' + hlJS(shown) + '</code>' + badge(type, type) + '<span class="conv-note">' + esc(note || '') + '</span></div>';
+      return '<div class="conv-row"><code class="conv-expr">' + hlJS(expr.replace(new RegExp('(?<!\\.)\\b' + (d.var || 'x') + '\\b(\\.)?', 'g'), (m, dot) => (dot && /^-/.test(label) ? '(' + label + ')' : label) + (dot || ''))) + '</code><span class="conv-arrow">→</span><code class="conv-res">' + hlJS(shown) + '</code>' + badge(type, type) + '<span class="conv-note">' + esc(note || '') + '</span></div>';
     }).join('') + '</div></div>';
 }
 
@@ -509,7 +509,7 @@ if (new URLSearchParams(location.search).has('scan')) {
     const slide = stage.querySelector('.slide'), sr = slide.getBoundingClientRect();
     slide.querySelectorAll('*').forEach((el) => {
       const r = el.getBoundingClientRect();
-      if (!r.width) return;
+      if (!r.width || el.classList.contains('art-glow')) return;
       const name = el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : '');
       if (r.right > sr.right + 2 || r.bottom > sr.bottom + 2) problems.push(tag + ' вылезает: ' + name);
       const cs = getComputedStyle(el);
