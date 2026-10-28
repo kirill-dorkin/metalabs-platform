@@ -71,7 +71,8 @@ function runNode(dir, code, mdir) {
 // TypeScript: строгая проверка типов (tsc --noEmit), потом запуск через tsx
 const BIN = path.join(ROOT, 'node_modules', '.bin');
 function runTS(dir, mdir) {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mlts-'));
+  fs.mkdirSync(path.join(ROOT, '.verify-tmp'), { recursive: true });
+  const tmp = fs.mkdtempSync(path.join(ROOT, '.verify-tmp', 'ts-'));
   fs.cpSync(dir, tmp, { recursive: true });
   for (const f of fs.readdirSync(mdir)) if (/\.json$/.test(f) && f !== 'package.json' && f !== 'tsconfig.json') fs.copyFileSync(path.join(mdir, f), path.join(tmp, f));
   const tsconfig = path.join(mdir, 'tsconfig.json');
@@ -96,13 +97,18 @@ function runTS(dir, mdir) {
 // TypeScript в браузере: tsc → esbuild (один файл) → jsdom + fetch из папки public, actions с паузами
 async function runTSDom(dir, mdir, actFile, fakeConsole, got) {
   const out = [];
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mltd-'));
+  fs.mkdirSync(path.join(ROOT, '.verify-tmp'), { recursive: true });
+  const tmp = fs.mkdtempSync(path.join(ROOT, '.verify-tmp', 'dom-'));
   fs.cpSync(dir, tmp, { recursive: true });
   for (const f of ['tsconfig.json', 'index.html']) if (fs.existsSync(path.join(mdir, f))) fs.copyFileSync(path.join(mdir, f), path.join(tmp, f));
   fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
   const tc = spawnSync(path.join(BIN, 'tsc'), ['--noEmit', '-p', tmp], { encoding: 'utf8' });
   if (tc.status !== 0) out.push('!! tsc: ' + (tc.stdout.split('\n').find((l) => /error TS/.test(l)) || tc.stdout.slice(0, 200)));
-  const bundle = esbuild.buildSync({ entryPoints: [path.join(tmp, 'src', 'main.ts')], bundle: true, write: false, format: 'iife', loader: { '.css': 'empty' } }).outputFiles[0].text;
+  const entry = ['main.tsx', 'main.ts'].map((f) => path.join(tmp, 'src', f)).find((f) => fs.existsSync(f));
+  let bundle = '';
+  try {
+    bundle = esbuild.buildSync({ entryPoints: [entry], bundle: true, write: false, format: 'iife', jsx: 'automatic', nodePaths: [path.join(ROOT, 'node_modules')], define: { 'process.env.NODE_ENV': '"production"' }, loader: { '.css': 'empty', '.svg': 'dataurl', '.png': 'dataurl' }, logLevel: 'silent' }).outputFiles[0].text;
+  } catch (e) { out.push('!! esbuild: ' + e.message.split('\n')[0]); }
   fs.rmSync(tmp, { recursive: true, force: true });
   got.push(...out);
   const html = fs.readFileSync(path.join(mdir, 'index.html'), 'utf8').replace(/<script[^>]*src=[^>]*><\/script>/g, '');
@@ -125,6 +131,9 @@ async function runTSDom(dir, mdir, actFile, fakeConsole, got) {
       const t = fs.readFileSync(f, 'utf8');
       return { ok: true, status: 200, json: async () => JSON.parse(t) };
     };
+    // проверки страницы из actions: __expect(селектор, текст), __count(селектор, число)
+    w.__expect = (sel, text) => { const el = w.document.querySelector(sel); const t = el ? el.textContent.replace(/\s+/g, ' ').trim() : null; if (t !== text) got.push('!! страница ' + sel + ': ждали «' + text + '», вышло «' + t + '»'); };
+    w.__count = (sel, n) => { const c = w.document.querySelectorAll(sel).length; if (c !== n) got.push('!! страница ' + sel + ': ждали ' + n + ' шт., вышло ' + c); };
     try { w.eval(bundle); } catch (e) { got.push('!! ' + e.message); }
     await wait(300);
     // шаги действий разделены «// ── WAIT ──» — пауза для асинхронной отрисовки
@@ -147,7 +156,7 @@ for (const track of fs.readdirSync(ROOT)) {
     if (only && id !== only) continue;
     for (const part of ['joint', 'solo', 'homework']) {
       const mdir = path.join(tdir, n, 'materials', part);
-      const specFile = ['src/main.ts', 'main.js', 'script.js'].map((f) => path.join(mdir, f)).find((f) => fs.existsSync(f)) || path.join(mdir, 'script.js');
+      const specFile = ['src/App.tsx', 'src/main.ts', 'main.js', 'script.js'].map((f) => path.join(mdir, f)).find((f) => fs.existsSync(f)) || path.join(mdir, 'script.js');
       const solDir = path.join(tdir, n, 'teacher', part + '-solution');
       const solFile = fs.existsSync(solDir) ? solDir : path.join(tdir, n, 'teacher', part + '-solution.js');
       if (!fs.existsSync(specFile) || !fs.existsSync(solFile)) continue;

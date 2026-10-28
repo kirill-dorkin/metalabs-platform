@@ -44,12 +44,14 @@ const labelOf = (s, i) => pad(i + 1) + ' / ' + (s.tag || s.section || '').toUppe
 const KW = 'const|let|var|function|return|if|else|true|false|null|undefined|typeof|new|for|of|in|while|do|break|continue|switch|case|default|class|this|async|await|import|export|from|try|catch|finally|throw|instanceof|type|interface|extends|implements|readonly|private|public|protected|enum|as|keyof|satisfies|unknown|any|never|void|string|number|boolean|abstract|static|get|set';
 const MT = ['console', 'log', 'warn', 'error', 'dir', 'table', 'Number', 'String', 'Boolean', 'NaN', 'Infinity', 'Math', 'round', 'floor', 'ceil', 'max', 'min', 'random', 'abs', 'pow', 'sqrt', 'trunc', 'parseInt', 'parseFloat', 'toFixed', 'isNaN', 'Array', 'Object', 'JSON',
   'document', 'window', 'querySelector', 'querySelectorAll', 'getElementById', 'textContent', 'innerHTML', 'classList', 'add', 'remove', 'toggle', 'contains', 'addEventListener', 'dataset', 'style', 'length', 'push', 'pop', 'map', 'filter', 'forEach', 'find', 'some', 'every', 'reduce', 'includes', 'from', 'closest', 'children', 'parentElement', 'tagName', 'id', 'className', 'value'].concat((L.methods || []).filter((m) => /^[A-Za-z_$][\w$]*$/.test(m))).join('|');
-const JS_RE = new RegExp('(\\/\\/.*$|"(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\'|`[^`]*`|\\b(?:' + KW + ')\\b|\\b(?:' + MT + ')\\b|\\b\\d+(?:\\.\\d+)?\\b|===|!==|\\*\\*=?|\\+\\+|--|[+\\-*/%]=|=>|>=|<=|&&|\\|\\||\\?\\?|[+\\-*/%=<>!?])', 'g');
+const JSX_TAG = L.track === 'react' ? '<\\/?[A-Za-z][\\w.]*|\\/>|' : '';
+const JS_RE = new RegExp('(' + JSX_TAG + '\\/\\/.*$|"(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\'|`[^`]*`|\\b(?:' + KW + ')\\b|\\b(?:' + MT + ')\\b|\\b\\d+(?:\\.\\d+)?\\b|===|!==|\\*\\*=?|\\+\\+|--|[+\\-*/%]=|=>|>=|<=|&&|\\|\\||\\?\\?|[+\\-*/%=<>!?])', 'g');
 const KW_RE = new RegExp('^(' + KW + ')$'), MT_RE = new RegExp('^(' + MT + ')$');
 function hlJS(line) {
   return String(line).split(JS_RE).map((t) => {
     if (!t) return '';
     if (/^\/\//.test(t)) return tok(t, 'comment');
+    if (JSX_TAG && /^(<\/?[A-Za-z]|\/>$)/.test(t)) return tok(t, 'jsxtag');
     if (/^["'`]/.test(t)) return tok(t, 'string');
     if (KW_RE.test(t)) return tok(t, 'keyword');
     if (MT_RE.test(t)) return tok(t, 'method');

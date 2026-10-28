@@ -50,7 +50,7 @@ window.COURSE = {
       id: 'react', name: 'React', short: 'React', color: '#61dafb', months: 'Месяцы 3–4',
       about: 'Компоненты, состояние и данные. Сразу на TypeScript.',
       lessons: [
-        { n: 1, title: 'Переход к React: Vite, JSX и условия', hw: 'Витрина на JSX' },
+        { n: 1, title: 'Переход к React: Vite, JSX и условия', hw: 'Витрина на JSX', ready: true },
         { n: 2, title: 'Компоненты, props и CSS Modules', hw: 'Карточки товаров' },
         { n: 3, title: 'Состояние: useState', hw: 'Счётчик и корзина' },
         { n: 4, title: 'Списки и ключи', hw: 'Список с фильтром' },

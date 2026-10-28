@@ -1,0 +1,11 @@
+__expect("h1", "Витрина");
+__expect(".title", "Наушники");
+__expect(".price", "2500 сом");
+__expect(".sale", "Скидка 17%");
+__expect(".stock", "В наличии");
+__expect(".rating", "Хит продаж");
+__expect(".city", "Доставка по Бишкеку");
+__expect(".days", "1–2 дня");
+__expect(".buy", "В корзину");
+__count(".out", 0);
+__expect("footer", "Обновлено: 2026");
