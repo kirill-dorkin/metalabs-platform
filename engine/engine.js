@@ -244,7 +244,7 @@ function playDoc(d) {
     + 'window.onerror=function(m){__send(String(m),"error")};'
     + 'document.addEventListener("keydown",function(e){var t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"))return;if(/^(ArrowLeft|ArrowRight|PageUp|PageDown)$/.test(e.key)){e.preventDefault();parent.postMessage({__ml:1,key:e.key},"*")}});';
   return '<!doctype html><html><head><meta charset="utf-8"><style>html{zoom:' + (d.zoom || 1.25) + '}body{margin:0;padding:22px;font:16px/1.5 Inter,system-ui,sans-serif;color:#1d1f24;background:#fff}' + (d.css || '') + '</style></head><body>' + d.html
-    + '<script>' + bridge + '<\/script><script>' + d.code + '<\/script></body></html>';
+    + '<script>' + bridge + '<\/script><script>' + (d.realCode || d.code) + '<\/script></body></html>';
 }
 function playConsole(st, d) {
   const logs = st.logs.length ? st.logs.slice(-6).map(([t, k]) => '<div class="log"><span class="log-' + k + '">' + esc(t) + '</span>' + (k && k !== 'string' ? badge(k, k) : '') + '</div>').join('') : '<div class="log-empty">' + esc(d.hint || 'Кликните на странице') + '</div>';
@@ -396,7 +396,7 @@ function fitCode() {
     return widest <= pre.clientWidth - 48;
   };
   // короткий код в карточках: уменьшаем, пока не влезет
-  stage.querySelectorAll('.guess-card code, .conv-pick, .gen-card code.ic').forEach((c) => {
+  stage.querySelectorAll('.guess-card code, .conv-pick, .gen-card code.ic, .conv-expr, .conv-res, .vt-val').forEach((c) => {
     c.style.fontSize = '';
     let size = parseFloat(getComputedStyle(c).fontSize);
     while (c.scrollWidth > c.clientWidth + 1 && size > 16) { size -= 1; c.style.setProperty('font-size', size + 'px', 'important'); }
