@@ -107,7 +107,7 @@ async function runTSDom(dir, mdir, actFile, fakeConsole, got) {
   const entry = ['main.tsx', 'main.ts'].map((f) => path.join(tmp, 'src', f)).find((f) => fs.existsSync(f));
   let bundle = '';
   try {
-    bundle = esbuild.buildSync({ entryPoints: [entry], bundle: true, write: false, format: 'iife', jsx: 'automatic', nodePaths: [path.join(ROOT, 'node_modules')], define: { 'process.env.NODE_ENV': '"production"' }, loader: { '.css': 'empty', '.svg': 'dataurl', '.png': 'dataurl' }, logLevel: 'silent' }).outputFiles[0].text;
+    bundle = esbuild.buildSync({ entryPoints: [entry], bundle: true, write: false, outdir: path.join(tmp, 'out'), format: 'iife', jsx: 'automatic', nodePaths: [path.join(ROOT, 'node_modules')], define: { 'process.env.NODE_ENV': '"production"' }, loader: { '.css': 'empty', '.module.css': 'local-css', '.svg': 'dataurl', '.png': 'dataurl' }, logLevel: 'silent' }).outputFiles.find((f) => f.path.endsWith('.js')).text;
   } catch (e) { out.push('!! esbuild: ' + e.message.split('\n')[0]); }
   fs.rmSync(tmp, { recursive: true, force: true });
   got.push(...out);

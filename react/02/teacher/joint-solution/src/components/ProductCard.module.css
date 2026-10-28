@@ -1,0 +1,9 @@
+.card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.price {
+  font-weight: 800;
+}

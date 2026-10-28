@@ -51,7 +51,7 @@ window.COURSE = {
       about: 'Компоненты, состояние и данные. Сразу на TypeScript.',
       lessons: [
         { n: 1, title: 'Переход к React: Vite, JSX и условия', hw: 'Витрина на JSX', ready: true },
-        { n: 2, title: 'Компоненты, props и CSS Modules', hw: 'Карточки товаров' },
+        { n: 2, title: 'Компоненты, props и CSS Modules', hw: 'Карточки товаров', ready: true },
         { n: 3, title: 'Состояние: useState', hw: 'Счётчик и корзина' },
         { n: 4, title: 'Списки и ключи', hw: 'Список с фильтром' },
         { n: 5, title: 'Эффекты и загрузка данных', hw: 'Каталог с API' },

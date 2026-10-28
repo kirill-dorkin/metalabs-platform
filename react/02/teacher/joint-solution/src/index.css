@@ -1,0 +1,10 @@
+:root{font-family:Inter,system-ui,sans-serif;color:#1d1f24;background:#f5f7fb}
+body{margin:0;padding:32px}
+main{max-width:860px;margin:0 auto}
+header h1{margin:0 0 18px;font-size:32px}
+section{margin-bottom:20px}section h2{margin:0 0 10px}
+.grid,section{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}section h2{grid-column:1 / -1}
+article{background:#fff;border:1px solid #e1e6ef;border-radius:16px;padding:16px}
+article h3{margin:0 0 6px}
+button{border:0;border-radius:10px;padding:8px 14px;background:#61dafb;color:#0b1a33;font:700 14px Inter,sans-serif;cursor:pointer}
+footer{margin-top:18px;color:#7a8191;font-size:14px}
