@@ -1,0 +1,8 @@
+body { margin: 0; padding: 32px; font-family: Arial, sans-serif; background: #14131a; color: #f2f0fa; }
+#now { color: #c8f25a; font-weight: bold; }
+.playlist { list-style: none; padding: 0; max-width: 520px; }
+.track { display: flex; justify-content: space-between; padding: 14px 18px; margin-bottom: 8px; border-radius: 12px; background: #221f2e; }
+.fav { border-left: 4px solid #c8f25a; }
+.fav .title::before { content: "♥ "; color: #c8f25a; }
+.plays { color: #a9a4bf; }
+.plays::after { content: " прослушиваний"; }

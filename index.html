@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MetaLabs · FullStack-курс</title>
+  <meta name="description" content="Презентации, практика и домашние задания курса MetaLabs: JavaScript, TypeScript, React, Node.js и NestJS.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#f6f6f1;--paper:#fff;--ink:#101114;--muted:#6b6f7b;--soft:#3c3f48;--line:#e2e2da;--accent:#c8f25a;--accent-ink:#4a6a00}
+    @media (prefers-color-scheme:dark){:root{--bg:#0b0c10;--paper:#13151b;--ink:#f2f3f5;--muted:#8a8fa0;--soft:#c3c6d1;--line:#252833;--accent-ink:#c8f25a}}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+    a{color:inherit}
+    main{max-width:1180px;margin:0 auto;padding:56px 16px 80px}
+    .kicker{display:inline-flex;align-items:center;gap:10px;font:600 13px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
+    .kicker i{width:9px;height:9px;border-radius:50%;background:var(--accent)}
+    h1{font-size:clamp(36px,6vw,72px);line-height:1;letter-spacing:-.05em;margin:16px 0 14px;font-weight:900}
+    h1 span{background:linear-gradient(transparent 58%,var(--accent) 58%,var(--accent) 92%,transparent 92%)}
+    .lead{font-size:clamp(17px,2vw,21px);line-height:1.5;color:var(--muted);max-width:760px;margin:0 0 30px}
+    .path{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:46px}
+    .path a{display:flex;align-items:center;gap:10px;padding:10px 16px 10px 12px;border-radius:14px;background:var(--paper);border:1px solid var(--line);text-decoration:none;font-weight:700}
+    .path a b{width:12px;height:12px;border-radius:4px;background:var(--c)}
+    .path a small{font:500 12px "JetBrains Mono",monospace;color:var(--muted)}
+    .track{margin-bottom:46px}
+    .track-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;border-top:4px solid var(--c);padding-top:18px;margin-bottom:16px}
+    .track-head h2{font-size:clamp(26px,3.4vw,38px);letter-spacing:-.04em;margin:0}
+    .track-head span{font:600 13px "JetBrains Mono",monospace;color:var(--muted)}
+    .track-head p{flex-basis:100%;margin:0;color:var(--soft);font-size:17px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+    .lesson{display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:18px;background:var(--paper);border:1px solid var(--line);min-height:142px}
+    .lesson.ready{border-color:color-mix(in srgb,var(--c) 70%,var(--line));box-shadow:0 10px 30px #14161c0f}
+    .num{font:700 13px "JetBrains Mono",monospace;color:var(--muted)}
+    .lesson.ready .num{color:var(--ink)}
+    .lesson h3{margin:0;font-size:18px;line-height:1.3;letter-spacing:-.01em}
+    .hw{font-size:14px;color:var(--muted)}
+    .acts{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px}
+    .acts a{font-weight:700;font-size:14px;text-decoration:none;padding:8px 12px;border-radius:10px;border:1px solid var(--line)}
+    .acts a.main{background:var(--accent);border-color:var(--accent);color:#101114}
+    .soon{margin-top:auto;font:600 12px "JetBrains Mono",monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+    footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:20px}
+  </style>
+</head>
+<body>
+<main>
+  <div class="kicker"><i></i>MetaLabs · FullStack</div>
+  <h1>От первой строки JS <br>до <span>FullStack-приложения</span></h1>
+  <p class="lead">Презентации для урока, практика вместе и самостоятельно, домашние задания и шпаргалки. Название урока для платформы — в карточке, в формате «JavaScript #14. DOM: поиск элементов».</p>
+  <nav class="path" id="path"></nav>
+  <div id="tracks"></div>
+  <footer>Клавиши в презентации: ← → — слайды · Пробел — шаг демо · G — все слайды · N — заметки преподавателя · T — тема · F — полный экран.</footer>
+</main>
+<script src="/course.js"></script>
+<script>
+  const C = window.COURSE, pad = (n) => String(n).padStart(2, '0');
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  document.getElementById('path').innerHTML = C.tracks.map((t) => '<a href="#' + t.id + '" style="--c:' + t.color + '"><b></b>' + esc(t.name) + '<small>' + t.lessons.length + ' ур.</small></a>').join('');
+  document.getElementById('tracks').innerHTML = C.tracks.map((t) => '<section class="track" id="' + t.id + '" style="--c:' + t.color + '"><div class="track-head"><h2>' + esc(t.name) + '</h2><span>' + esc(t.months) + ' · ' + t.lessons.length + ' уроков</span><p>' + esc(t.about) + '</p></div><div class="grid">'
+    + t.lessons.map((l) => {
+      const path = '/' + t.id + '/' + pad(l.n) + '/';
+      return '<article class="lesson ' + (l.ready ? 'ready' : '') + '"><span class="num">' + esc(t.name) + ' #' + l.n + '</span><h3>' + esc(l.title) + '</h3><span class="hw">ДЗ: ' + esc(l.hw) + '</span>'
+        + (l.ready ? '<div class="acts"><a class="main" href="' + path + '">Презентация</a><a href="/view/?l=' + t.id + '/' + pad(l.n) + '&p=homework">ТЗ домашки</a><a href="' + path + 'HOMEWORK.md">Для платформы</a></div>' : '<span class="soon">готовится</span>') + '</article>';
+    }).join('') + '</div></section>').join('');
+</script>
+</body>
+</html>

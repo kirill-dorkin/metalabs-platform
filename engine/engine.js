@@ -1,0 +1,430 @@
+"use strict";
+/* MetaLabs · движок презентаций курса.
+   Урок описывается данными в window.LESSON (файл lesson.js рядом с index.html).
+   Холст 1920×1080 масштабируется под экран. Светлая тема по умолчанию.
+
+   Типы слайдов:
+   cover · end · quiz · theory · cards · run · memory · tree · dom · guess · lab · bugs · practice · glossary · summary
+   Свой тип: LESSON.views[имя] = (slide, state) => html */
+
+const L = window.LESSON;
+const TRACKS = {
+  js: { name: 'JavaScript', brand: 'js lab', file: 'script.js', lang: 'js' },
+  ts: { name: 'TypeScript', brand: 'ts lab', file: 'index.ts', lang: 'js' },
+  react: { name: 'React', brand: 'react lab', file: 'App.tsx', lang: 'js' },
+  node: { name: 'Node.js', brand: 'node lab', file: 'server.ts', lang: 'js' },
+  nest: { name: 'NestJS', brand: 'nest lab', file: 'app.module.ts', lang: 'js' },
+};
+const TR = TRACKS[L.track] || TRACKS.js;
+const FULL = TR.name + ' #' + L.n + '. ' + L.title;
+const slides = L.slides;
+
+// ───────── Рамка презентации
+document.title = FULL + ' · MetaLabs';
+document.body.innerHTML = '<div class="viewport"><div class="deck" id="deck"><main class="stage" id="stage" aria-label="Слайды урока" aria-live="polite"></main>'
+  + '<footer class="bar"><div class="bar-left"><a class="brand" href="/" title="Все уроки курса"><span class="brand-mark" aria-hidden="true">{ }</span><span>' + TR.brand + '</span><small>' + TR.name + ' · урок ' + L.n + '</small></a>'
+  + '<button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div><div class="segments" id="segments" aria-hidden="true"></div>'
+  + '<div class="bar-right"><span class="bar-section" id="sectionTitle"></span><span class="bar-count" id="slideCounter"></span><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд">←</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд">→</button></div></footer>'
+  + '<nav class="hud" id="hud" aria-label="Настройки презентации"><strong class="hud-title" id="currentTitle"></strong><button class="hud-btn" id="outlineBtn" type="button">Слайды <kbd>G</kbd></button><button class="hud-btn" id="notesBtn" type="button">Заметки <kbd>N</kbd></button><button class="hud-btn" id="themeBtn" type="button">Тема <kbd>T</kbd></button><button class="hud-btn" id="fullscreenBtn" type="button">Экран <kbd>F</kbd></button></nav></div></div>'
+  + '<div class="overlay" id="outlineOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Содержание"><div class="side-head"><div><small>' + esc(FULL) + '</small><h2>Все слайды</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="outline-list" id="outlineList"></div></aside></div>'
+  + '<div class="overlay" id="notesOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Заметки преподавателя"><div class="side-head"><div><small>ТОЛЬКО ДЛЯ ПРЕПОДАВАТЕЛЯ</small><h2>Подсказки к слайду</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="notes-content" id="notesContent"></div><div class="teacher-shortcuts"><b>Клавиши</b><p>← → — слайды · Пробел / ↓ — шаг демо · G — оглавление · N — заметки · T — тема · F — экран · Esc — закрыть</p></div></aside></div>'
+  + '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
+
+const stage = document.getElementById('stage');
+const store = Object.create(null);
+let current = 0, toastTimeout;
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+const state = () => store[current] || (store[current] = { step: 0 });
+const removeTags = (s) => String(s).replace(/<[^>]*>/g, '');
+const tok = (t, cls) => (t ? '<span class="token ' + cls + '">' + esc(t) + '</span>' : '');
+const pad = (n) => String(n).padStart(2, '0');
+const labelOf = (s, i) => pad(i + 1) + ' / ' + (s.tag || s.section || '').toUpperCase();
+
+// ───────── Подсветка JavaScript / TypeScript
+const KW = 'const|let|var|function|return|if|else|true|false|null|undefined|typeof|new|for|of|in|while|do|break|continue|switch|case|default|class|this|async|await|import|export|from|try|catch|finally|throw|instanceof|type|interface|extends|implements';
+const MT = ['console', 'log', 'warn', 'error', 'dir', 'table', 'Number', 'String', 'Boolean', 'NaN', 'Infinity', 'Math', 'round', 'floor', 'ceil', 'max', 'min', 'random', 'abs', 'pow', 'sqrt', 'trunc', 'parseInt', 'parseFloat', 'toFixed', 'isNaN', 'Array', 'Object', 'JSON',
+  'document', 'window', 'querySelector', 'querySelectorAll', 'getElementById', 'textContent', 'innerHTML', 'classList', 'add', 'remove', 'toggle', 'contains', 'addEventListener', 'dataset', 'style', 'length', 'push', 'pop', 'map', 'filter', 'forEach', 'find', 'some', 'every', 'reduce', 'includes', 'from', 'closest', 'children', 'parentElement', 'tagName', 'id', 'className', 'value'].concat(L.methods || []).join('|');
+const JS_RE = new RegExp('(\\/\\/.*$|"(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\'|`[^`]*`|\\b(?:' + KW + ')\\b|\\b(?:' + MT + ')\\b|\\b\\d+(?:\\.\\d+)?\\b|===|!==|\\*\\*=?|\\+\\+|--|[+\\-*/%]=|=>|>=|<=|&&|\\|\\||\\?\\?|[+\\-*/%=<>!?])', 'g');
+const KW_RE = new RegExp('^(' + KW + ')$'), MT_RE = new RegExp('^(' + MT + ')$');
+function hlJS(line) {
+  return String(line).split(JS_RE).map((t) => {
+    if (!t) return '';
+    if (/^\/\//.test(t)) return tok(t, 'comment');
+    if (/^["'`]/.test(t)) return tok(t, 'string');
+    if (KW_RE.test(t)) return tok(t, 'keyword');
+    if (MT_RE.test(t)) return tok(t, 'method');
+    if (/^\d/.test(t)) return tok(t, 'number');
+    if (/^[+\-*/%=<>!?&|]+$/.test(t)) return tok(t, 'operator');
+    return esc(t);
+  }).join('');
+}
+function hlHTML(line) {
+  return String(line).split(/(<!--.*?-->|<!--.*$|<\/?[A-Za-z!][A-Za-z0-9]*|\/?>|[a-z-]+(?==)|"[^"]*"|=)/).map((t) => {
+    if (!t) return '';
+    if (/^<!--/.test(t)) return tok(t, 'comment');
+    if (/^<\/?[A-Za-z!]/.test(t) || /^\/?>$/.test(t)) return tok(t, 'keyword');
+    if (/^"/.test(t)) return tok(t, 'string');
+    if (t === '=') return tok(t, 'operator');
+    if (/^[a-z-]+$/.test(t)) return tok(t, 'method');
+    return esc(t);
+  }).join('');
+}
+function hlCSS(line) {
+  const ci = line.indexOf('/*');
+  let rest = ci >= 0 ? line.slice(0, ci) : line;
+  const comment = ci >= 0 ? line.slice(ci) : '';
+  let html = '';
+  const bi = rest.indexOf('{');
+  if (bi >= 0) { html += tok(rest.slice(0, bi), 'keyword') + tok('{', 'operator'); rest = rest.slice(bi + 1); }
+  const re = /([a-z-]+)(\s*:\s*)([^;}]*)(;?)|(\})/g;
+  let last = 0, m;
+  while ((m = re.exec(rest))) {
+    html += esc(rest.slice(last, m.index));
+    html += m[5] ? tok('}', 'operator') : tok(m[1], 'method') + tok(m[2], 'operator') + tok(m[3], 'string') + tok(m[4], 'operator');
+    last = re.lastIndex;
+  }
+  return html + esc(rest.slice(last)) + tok(comment, 'comment');
+}
+const hl = (line, lang) => (lang === 'html' ? hlHTML(line) : lang === 'css' ? hlCSS(line) : hlJS(line));
+function inlineCode(t) { t = String(t); return '<code class="ic">' + (/^<[a-zA-Z/!]/.test(t) ? hlHTML(t) : hlJS(t)) + '</code>'; }
+// текст с `кодом` в обратных кавычках
+function rich(text) {
+  const parts = String(text).split('`');
+  let out = '';
+  parts.forEach((part, i) => {
+    if (i % 2) {
+      const next = parts[i + 1] || '';
+      const glue = (next.match(/^[.,:;!?)»]+/) || [''])[0];
+      parts[i + 1] = next.slice(glue.length);
+      out += '<span class="nw">' + inlineCode(part) + esc(glue) + '</span>';
+    } else out += esc(part);
+  });
+  return out;
+}
+const term = (t) => (t ? '<span class="term"><b>термин</b>' + esc(t) + '</span>' : '');
+function codeWindow(code, opts = {}) {
+  const lang = opts.lang || 'js', active = opts.active || [];
+  let inComment = false;
+  const paint = (line) => {
+    if (lang === 'html') {
+      if (inComment) { const e = line.indexOf('-->'); if (e < 0) return tok(line, 'comment'); inComment = false; return tok(line.slice(0, e + 3), 'comment') + hlHTML(line.slice(e + 3)); }
+      const o = line.lastIndexOf('<!--');
+      if (o >= 0 && line.indexOf('-->', o) < 0) { inComment = true; return hlHTML(line.slice(0, o)) + tok(line.slice(o), 'comment'); }
+      return hlHTML(line);
+    }
+    if (inComment) { const e = line.indexOf('*/'); if (e < 0) return tok(line, 'comment'); inComment = false; return tok(line.slice(0, e + 2), 'comment') + hl(line.slice(e + 2), lang); }
+    const o = line.indexOf('/*');
+    if (o >= 0 && line.indexOf('*/', o) < 0 && lang !== 'css') { inComment = true; return hl(line.slice(0, o), lang) + tok(line.slice(o), 'comment'); }
+    return hl(line, lang);
+  };
+  return '<div class="code-window"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(opts.caption || (lang === 'html' ? 'index.html' : lang === 'css' ? 'style.css' : TR.file)) + '</span></div><pre class="code-pre">'
+    + String(code).split('\n').map((line, i) => '<span class="code-line ' + (active.includes(i + 1) ? 'active-line' : '') + '"><span class="line-no">' + (i + 1) + '</span><span>' + (line ? paint(line) : ' ') + '</span></span>').join('') + '</pre></div>';
+}
+const stepButtons = (idx, total, hint = true) => '<div class="buttons"><button class="secondary" data-action="prev-step" ' + (idx === 0 ? 'disabled' : '') + '>← Шаг назад</button><button class="primary" data-action="next-step" ' + (idx === total - 1 ? 'disabled' : '') + '>Следующий шаг →</button><button class="secondary" data-action="reset-step" title="Сначала">↺</button>' + (hint ? '<span class="key-hint">Пробел — шаг</span>' : '') + '</div>';
+const badge = (type, text) => '<span class="ty ty-' + String(type).replace(/[^a-z]/gi, '').toLowerCase() + '">' + esc(text || type) + '</span>';
+function head(s) { return '<div class="intro"><span class="tag">' + labelOf(s, current) + '</span><h2>' + s.title + '</h2>' + (s.lead ? '<p>' + s.lead + '</p>' : '') + '</div>'; }
+
+// ───────── Обложка и финал
+function cover() {
+  const c = L.cover;
+  let art = '';
+  if (c.console) {
+    art = '<div class="cover-console">' + c.console.map(([e, r, t]) => '<div class="cc-row"><code>' + hlJS(e) + '</code><span>→</span><b class="log-' + t + '">' + esc(r) + '</b>' + badge(t, t) + '</div>').join('') + '</div>' + (c.input ? '<div class="art-input">' + hlJS(c.input) + '</div>' : '');
+  } else if (c.html) art = c.html;
+  return '<div class="cover-grid"><div class="cover-copy"><div class="overline"><i></i> ' + esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + L.n + '</div><h1>' + c.h1 + '</h1><p>' + esc(c.sub) + '</p><div class="pills">' + c.pills.map((p) => '<span>' + esc(p) + '</span>').join('') + '</div><button class="primary" data-action="next-slide">Начать урок →</button></div>'
+    + '<div class="cover-art"><div class="art-glow"></div><div class="art-stage"><div class="art-card"><div class="art-heading"><span>' + esc(TR.short || TR.name.toUpperCase()) + ' / ' + pad(L.n) + '</span><span>' + esc(c.caption || 'console') + '</span></div>' + art + '</div></div></div></div>';
+}
+function finish() {
+  const e = L.end;
+  return '<div class="closing"><div class="closing-mark">{ }</div><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ГОТОВО</span><h1>' + e.h1 + '</h1><p>' + esc(e.p) + '</p><div class="end-tags">' + e.tags.map((t) => '<span>' + esc(t) + '</span>').join('') + '</div>'
+    + '<div class="buttons" style="justify-content:center"><a class="primary" href="./materials/homework.zip" download>↓ Домашнее задание</a><a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="./materials/SUMMARY.md" download>↓ Шпаргалка</a></div>'
+    + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
+}
+const viewUrl = (p) => '/view/?l=' + L.track + '/' + pad(L.n) + '&p=' + p;
+
+// ───────── Квиз и теория
+function quiz(s, st) {
+  const answered = Number.isInteger(st.answer);
+  return '<div class="quiz-grid"><div class="quiz-left"><div class="quiz-question">' + esc(s.question) + '</div><div class="quiz-options">' + s.choices.map((c, i) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + i) + '</b>' + esc(c) + '</button>').join('') + '</div>'
+    + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + '">' + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + '</div><button class="small-btn" data-action="reset-answer">Ответить ещё раз ↺</button>' : '<p class="action-hint">Выберите вариант — появится разбор.</p>')
+    + '</div><div class="quiz-right">' + codeWindow(s.code, { lang: s.lang, caption: s.file }) + '</div></div>';
+}
+function theoryView(s) {
+  const links = s.links ? '<div class="buttons site-links">' + s.links.map((l, i) => '<a class="' + (i ? 'secondary' : 'primary') + '" href="' + l[1] + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>').join('') + '</div>' : '';
+  return '<div class="pair"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || 'КОД') + '</div>' + codeWindow(s.code, { lang: s.lang, caption: s.file }) + links + '</div><div class="pane right theory-pane"><div class="pane-heading">ГЛАВНОЕ</div>'
+    + s.items.map((x, i) => '<div class="concept"><span>' + pad(i + 1) + '</span><div><h3>' + esc(x[0]) + '</h3><p>' + rich(x[1]) + '</p>' + term(x[2]) + '</div></div>').join('') + '</div></div>';
+}
+// Карточки-обзор: [заголовок, подпись, примеры через ·, описание, низ карточки, цвет]
+function cardsView(s) {
+  return '<div class="types-grid" style="grid-template-columns:repeat(' + s.cards.length + ',1fr)">' + s.cards.map(([t, ru, ex, desc, foot, color]) => '<div class="type-card gen-card" style="--card:' + (color || 'var(--accent)') + '">'
+    + '<div class="type-top"><b>' + esc(t) + '</b><span>' + esc(ru) + '</span></div><div class="type-ex">' + ex.split(' · ').map((x) => inlineCode(x)).join('') + '</div><p>' + rich(desc) + '</p>' + (foot ? '<div class="type-of">' + rich(foot) + '</div>' : '') + '</div>').join('') + '</div>';
+}
+
+// ───────── Пошаговое выполнение: переменные с типами + консоль
+function runView(s, st) {
+  const d = L.run[s.demo], total = d.steps.length;
+  const idx = Math.max(0, Math.min(st.step || 0, total - 1)), t = d.steps[idx];
+  const vars = t.vars.length ? t.vars.map(([name, val, type, mark]) => '<div class="vt-row ' + (mark || '') + '"><code class="vt-name">' + esc(name) + '</code><span class="vt-val">' + hlJS(val) + '</span>' + badge(type, type) + '</div>').join('') : '<div class="vt-empty">Переменных пока нет</div>';
+  const prev = d.steps[idx - 1];
+  const logs = t.logs.length ? t.logs.map(([text, type], i) => '<div class="log ' + (i === t.logs.length - 1 && prev && prev.logs.length < t.logs.length ? 'new' : '') + '"><span class="log-' + type + '">' + esc(text) + '</span>' + (type ? badge(type, type) : '') + '</div>').join('') : '<div class="log-empty">Пока пусто</div>';
+  return '<div class="pair run-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(d.file || TR.file) + '</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(d.code, { active: [].concat(t.line) }) + stepButtons(idx, total) + '</div>'
+    + '<div class="pane right"><div class="pane-heading"><span>ПАМЯТЬ И КОНСОЛЬ</span><span>что происходит</span></div><div class="mem-step">' + rich(t.label) + term(t.term) + '</div>'
+    + '<div class="vt"><div class="caps">Переменные</div><div class="vt-grid' + (t.vars.length > 3 ? ' two' : '') + '">' + vars + '</div></div>'
+    + '<div class="console-box"><div class="console-head"><span>Console</span><i>F12</i></div>' + logs + '</div></div></div>';
+}
+
+// ───────── Память: переменные (ярлыки) и объекты со ссылками
+const REF_COLORS = ['#7956f7', '#1f9fd0', '#2caf8b', '#e0892c', '#d0569a', '#4f6bed'];
+const refColor = (id) => REF_COLORS[(Number(id) - 1) % REF_COLORS.length] || REF_COLORS[0];
+function memVal(v) {
+  if (v && typeof v === 'object' && v.ref) return '<span class="m-ref" style="--c:' + refColor(v.ref) + '">→ #' + esc(v.ref) + '</span>';
+  return '<span class="m-prim">' + hlJS(v) + '</span>';
+}
+function memoryView(s, st) {
+  const d = L.memory[s.demo], total = d.steps.length;
+  const idx = Math.max(0, Math.min(st.step || 0, total - 1)), t = d.steps[idx];
+  const vars = t.vars.map(([name, val, mark]) => '<div class="m-var ' + (mark || '') + '"><code>' + esc(name) + '</code>' + memVal(val) + '</div>').join('') || '<div class="vt-empty">Пока пусто</div>';
+  const heap = (t.heap || []).map((o) => '<div class="m-obj ' + (o.fresh ? 'fresh' : '') + '" style="--c:' + refColor(o.id) + '"><div class="m-obj-head"><b>#' + esc(o.id) + '</b><span>' + (o.kind === 'array' ? 'массив [ ]' : 'объект { }') + '</span></div>'
+    + (o.props.length ? o.props.map(([k, v, mark]) => '<div class="m-prop ' + (mark || '') + '"><span class="k">' + esc(k) + '</span>' + memVal(v) + '</div>').join('') : '<div class="m-prop empty">пусто</div>') + '</div>').join('') || '<div class="m-heap-empty">Объектов пока нет</div>';
+  const logs = t.logs && t.logs.length ? t.logs.map((l) => '<div class="log"><span class="log-string">' + esc(l) + '</span></div>').join('') : '<div class="log-empty">Пока пусто</div>';
+  return '<div class="pair run-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(d.file || TR.file) + '</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(d.code, { active: [].concat(t.line) }) + stepButtons(idx, total) + '</div>'
+    + '<div class="pane right"><div class="pane-heading"><span>ПАМЯТЬ</span><span>ярлыки → объекты</span></div><div class="mem-step">' + rich(t.label) + term(t.term) + '</div>'
+    + '<div class="m-grid"><div class="m-col"><div class="caps">Переменные</div>' + vars + '</div><div class="m-col"><div class="caps">Объекты в памяти</div><div class="m-heap">' + heap + '</div></div></div>'
+    + '<div class="console-box small"><div class="console-head"><span>Console</span><i>F12</i></div>' + logs + '</div></div></div>';
+}
+
+// ───────── DOM: дерево из HTML и подсветка найденного
+function domTree(html, sel, all) {
+  const doc = new DOMParser().parseFromString('<!doctype html><html><head></head><body>' + html + '</body></html>', 'text/html');
+  let hits = [];
+  try { hits = sel ? [...doc.querySelectorAll(sel)] : []; } catch (e) { hits = []; }
+  if (!all) hits = hits.slice(0, 1);
+  const label = (el) => {
+    const id = el.id ? '<i class="t-id">#' + esc(el.id) + '</i>' : '';
+    const cls = el.classList.length ? '<i class="t-cls">.' + esc([...el.classList].join('.')) + '</i>' : '';
+    const own = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).map((n) => n.textContent.trim()).join(' ');
+    const txt = own ? '<em>«' + esc(own.length > 22 ? own.slice(0, 21) + '…' : own) + '»</em>' : '';
+    return '<span class="t-tag">' + el.tagName.toLowerCase() + '</span>' + id + cls + txt;
+  };
+  const walk = (el, depth) => '<div class="t-node ' + (hits.includes(el) ? 'hit' : '') + '" style="--d:' + depth + '"><span class="t-box">' + label(el) + (hits.includes(el) && all ? '<b class="t-n">' + (hits.indexOf(el)) + '</b>' : '') + '</span></div>' + [...el.children].map((c) => walk(c, depth + 1)).join('');
+  return { html: '<div class="t-node root" style="--d:0"><span class="t-box"><span class="t-tag">document</span></span></div>' + walk(doc.body, 1), count: hits.length };
+}
+function treeView(s, st) {
+  const d = L.tree[s.demo], total = d.steps.length;
+  const idx = Math.max(0, Math.min(st.step || 0, total - 1)), t = d.steps[idx];
+  const tree = domTree(d.html, t.sel, t.all);
+  return '<div class="pair tree-pair"><div class="pane left"><div class="pane-heading"><span>index.html</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(d.html, { lang: 'html', active: [].concat(t.line || []) }) + '<div class="mem-step">' + rich(t.label) + term(t.term) + '</div>' + stepButtons(idx, total) + '</div>'
+    + '<div class="pane right"><div class="pane-heading"><span>DOM-ДЕРЕВО</span><span>' + (t.sel ? inlineCode(t.sel) + ' → найдено: ' + tree.count : 'так видит JavaScript') + '</span></div><div class="t-tree">' + tree.html + '</div></div></div>';
+}
+// Живая страница в iframe: подсвечиваем найденное, выполняем действие шага
+function pageDoc(html, css, step) {
+  const mark = step.sel ? 'try{var L=document.querySelectorAll(' + JSON.stringify(step.sel) + ');var A=' + (step.all ? 'L.length' : 'Math.min(1,L.length)') + ';for(var i=0;i<A;i++){L[i].classList.add("__hl");' + (step.all ? 'L[i].setAttribute("data-n",i);' : '') + '}}catch(e){}' : '';
+  const run = step.apply ? 'try{' + step.apply + '}catch(e){}' : '';
+  return '<!doctype html><html><head><meta charset="utf-8"><style>html{zoom:' + (step.zoom || 1.2) + '}body{margin:0;padding:22px;font:16px/1.5 Inter,system-ui,sans-serif;color:#1d1f24;background:#fff}'
+    + '.__hl{box-shadow:0 0 0 3px #86a91a,0 0 0 8px #c8f25a66!important;border-radius:6px;position:relative;animation:__p 1.2s ease}.__hl[data-n]::after{content:attr(data-n);position:absolute;top:-10px;right:-10px;background:#86a91a;color:#fff;font:700 11px/18px monospace;min-width:18px;text-align:center;border-radius:9px}@keyframes __p{0%{box-shadow:0 0 0 3px #86a91a,0 0 0 18px #c8f25a00}}'
+    + (css || '') + '</style></head><body>' + html + '<script>' + run + mark + '<\/script></body></html>';
+}
+function domView(s, st) {
+  const d = L.dom[s.demo], total = d.steps.length;
+  const idx = Math.max(0, Math.min(st.step || 0, total - 1)), t = d.steps[idx];
+  const applied = d.steps.slice(0, idx + 1).map((x) => x.apply || '').filter(Boolean).join(';');
+  const prev = d.steps[idx - 1];
+  const logs = t.logs && t.logs.length ? t.logs.map(([text, type], i) => '<div class="log ' + (i === t.logs.length - 1 && prev && (prev.logs || []).length < t.logs.length ? 'new' : '') + '"><span class="log-' + (type || 'string') + '">' + esc(text) + '</span>' + (type ? badge(type, type) : '') + '</div>').join('') : '<div class="log-empty">Пока пусто</div>';
+  return '<div class="pair dom-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(d.file || 'script.js') + '</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(d.code, { active: [].concat(t.line || []) }) + stepButtons(idx, total) + '</div>'
+    + '<div class="pane right"><div class="pane-heading"><span>СТРАНИЦА И КОНСОЛЬ</span><span>' + esc(d.page || 'index.html') + '</span></div><div class="mem-step">' + rich(t.label) + term(t.term) + '</div>'
+    + '<div class="browser"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">' + esc(d.page || 'index.html') + '</span></div><iframe class="pv" tabindex="-1" title="Страница" srcdoc="' + esc(pageDoc(d.html, d.css, Object.assign({}, t, { apply: applied }))) + '"></iframe></div>'
+    + '<div class="console-box small"><div class="console-head"><span>Console</span><i>F12</i></div>' + logs + '</div></div></div>';
+}
+
+// ───────── Угадайка и лаборатория
+function guessView(s, st) {
+  const g = L.guess[s.demo || 'main'];
+  st.open = st.open || {};
+  const opened = Object.values(st.open).filter(Boolean).length;
+  return '<div class="guess-grid" style="grid-template-columns:repeat(' + (g.cols || 6) + ',minmax(0,1fr));grid-template-rows:repeat(' + Math.ceil(g.items.length / (g.cols || 6)) + ',minmax(0,1fr))">' + g.items.map(([val, ans, cls], i) => '<button class="guess-card ' + (st.open[i] ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '"><code>' + hlJS(val) + '</code><span class="guess-ans">' + (st.open[i] ? esc(ans) : esc(g.prompt || '?')) + '</span></button>').join('') + '</div>'
+    + '<div class="buttons guess-bar"><button class="secondary" data-action="guess-all">Открыть все</button><button class="secondary" data-action="guess-reset">Закрыть все</button><span class="key-hint">Открыто: ' + opened + ' / ' + g.items.length + '</span></div>';
+}
+// lab: picks — значения x, rows — [подпись выражения с x, функция(x) → [результат как в коде, тип, пояснение]]
+function labView(s, st) {
+  const d = L.lab[s.demo || 'main'];
+  const i = st.pick ?? 0, [label, v] = d.picks[i];
+  return '<div class="conv"><div class="conv-picks"><span class="caps">' + esc(d.var || 'x') + ' =</span>' + d.picks.map((c, k) => '<button class="conv-pick ' + (k === i ? 'on' : '') + '" data-action="conv" data-value="' + k + '">' + hlJS(c[0]) + '</button>').join('') + '</div>'
+    + '<div class="conv-table" style="grid-template-rows:repeat(' + d.rows.length + ',1fr)">' + d.rows.map(([expr, fn]) => {
+      const [shown, type, note] = fn(v);
+      return '<div class="conv-row"><code class="conv-expr">' + hlJS(expr.replace(new RegExp('\\b' + (d.var || 'x') + '\\b(\\.)?', 'g'), (m, dot) => (dot && /^-/.test(label) ? '(' + label + ')' : label) + (dot || ''))) + '</code><span class="conv-arrow">→</span><code class="conv-res">' + hlJS(shown) + '</code>' + badge(type, type) + '<span class="conv-note">' + esc(note || '') + '</span></div>';
+    }).join('') + '</div></div>';
+}
+
+// ───────── Ошибки, практика, словарь, шпаргалка
+function bugsView(s, st) {
+  st.open = st.open || {};
+  const B = L.bugs, i = st.bug || 0, b = B[i], open = st.open[i];
+  const cap = b.lang === 'html' ? 'index.html' : (b.file || TR.file);
+  return '<div class="bugs2"><div class="bug-list">' + B.map((x, k) => '<button class="bug-tab ' + (k === i ? 'active' : '') + ' ' + (st.open[k] ? 'done' : '') + '" data-action="bug-pick" data-value="' + k + '"><span>' + pad(k + 1) + '</span>' + esc(x.title) + '</button>').join('') + '</div>'
+    + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeWindow(b.bad, { lang: b.lang, caption: cap }) + '</div>'
+    + (open ? '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>' + codeWindow(b.good, { lang: b.lang, caption: cap }) + '<p class="bug-why">' + rich(b.why) + '</p></div>'
+      : '<div class="bug-hidden"><p>Почему не работает? Ответьте вслух.</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>') + '</div></div>';
+}
+function practice(s, st) {
+  const p = L.practice[s.practice], joint = s.practice === 'joint';
+  const remaining = st.remaining ?? s.minutes * 60;
+  return '<div class="practice-layout"><div class="task-list"><div class="pane-heading">ШАГ → ЧТО ПИШЕМ → ' + (joint ? 'ПОВТОРЯЕМ / НОВОЕ' : 'ПОДСКАЗКА') + '<span>' + esc(p.files) + '</span></div>'
+    + p.tasks.map((x, i) => '<div class="task-step pr-row"><i>' + pad(i + 1) + '</i><div class="pr-btn">' + esc(x[0]) + '</div>' + inlineCode(x[1]) + '<div class="pr-ret">→ ' + esc(x[2]) + '</div></div>').join('')
+    + '<div class="tip">' + (p.tip || 'В файлах — только <b>ТЗ в комментариях</b>: что сделать, зачем и «Проверка». Код пишем сами под каждым пунктом.') + '</div></div>'
+    + '<div class="task-side"><div class="goal"><span class="caps">materials/' + s.practice + ' · ' + s.minutes + ' минут</span><h3>' + esc(p.title) + '</h3>'
+    + '<ol class="flow"><li>Распаковать ZIP, открыть папку в <b>VS Code</b></li><li>Открыть <b>index.html</b> в браузере, консоль: <b>F12 → Console</b></li><li>Пункт ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить с «Проверкой»</li></ol>'
+    + '<div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>'
+    + '<div class="download"><div class="file-label">Файлы практики<small>' + esc(p.files) + '</small></div><a href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener" class="open-link">ТЗ</a><a href="./materials/' + s.practice + '.zip" download>↓ ZIP</a></div></div></div>';
+}
+function glossaryView() {
+  const rows = Math.ceil(L.glossary.length / 2);
+  return '<div class="gl-grid" style="grid-template-rows:repeat(' + rows + ',minmax(0,1fr))">' + L.glossary.map((g) => '<div class="gl-row"><div class="gl-ru"><b>' + esc(g[0]) + '</b><em>' + esc(g[1]) + '</em></div><span class="gl-say">' + esc(g[2]) + '</span>' + inlineCode(g[3]) + '</div>').join('') + '</div>';
+}
+function summaryView(s) {
+  const buttons = '<div class="buttons sum-actions"><a class="primary" href="./materials/SUMMARY.md" download>↓ Шпаргалка .md</a><button class="secondary" data-action="print">Печать / PDF</button></div>';
+  if (s.part === 'exceptions') return '<div class="exc-grid">' + L.exceptions.map((x, i) => '<div class="exc-card"><span>' + pad(i + 1) + '</span><p>' + rich(x) + '</p></div>').join('') + '</div>' + buttons;
+  return '<div class="sum-grid">' + L.summary.map(([h, en, list], i) => '<div class="sum-card"><div class="sum-n">' + pad(i + 1) + '</div><h3>' + esc(h) + ' <em>' + esc(en) + '</em></h3><ul>' + list.map((x) => '<li>' + rich(x) + '</li>').join('') + '</ul></div>').join('') + '</div>' + buttons;
+}
+
+// ───────── Таймер практики
+function formatTime(t) { return pad(Math.floor(t / 60)) + ':' + pad(t % 60); }
+function toggleTimer() { const st = state(); st.remaining ??= slides[current].minutes * 60; st.running = !st.running; render(false); }
+setInterval(() => {
+  Object.keys(store).forEach((k) => {
+    const st = store[k];
+    if (!st.running) return;
+    if (st.remaining > 0) st.remaining--;
+    if (st.remaining === 0) { st.running = false; if (Number(k) === current) { render(false); notify('Время практики закончилось'); } }
+    if (Number(k) === current) { const el = document.getElementById('timerDisplay'); if (el) el.textContent = formatTime(st.remaining); }
+  });
+}, 1000);
+
+// ───────── Рендер
+const STEPPED = { run: 'run', memory: 'memory', tree: 'tree', dom: 'dom' };
+const maxStep = (s) => (STEPPED[s.type] ? L[STEPPED[s.type]][s.demo].steps.length - 1 : s.steps ? s.steps - 1 : 0);
+function render(isNavigation) {
+  const s = slides[current], st = state();
+  const V = {
+    quiz: () => quiz(s, st), theory: () => theoryView(s), cards: () => cardsView(s), run: () => runView(s, st), memory: () => memoryView(s, st),
+    tree: () => treeView(s, st), dom: () => domView(s, st), guess: () => guessView(s, st), lab: () => labView(s, st), bugs: () => bugsView(s, st),
+    practice: () => practice(s, st), glossary: () => glossaryView(), summary: () => summaryView(s),
+  };
+  let content;
+  if (s.type === 'cover') content = cover();
+  else if (s.type === 'end') content = finish();
+  else if (L.views && L.views[s.type]) content = head(s) + L.views[s.type](s, st, { esc, rich, hlJS, inlineCode, codeWindow, term, badge, stepButtons });
+  else content = head(s) + V[s.type]();
+  const bare = s.type === 'cover' || s.type === 'end';
+  stage.innerHTML = '<section class="slide active ' + (isNavigation ? '' : 'instant') + (bare ? ' cover' : '') + ' type-' + s.type + '" aria-label="Слайд ' + (current + 1) + ' из ' + slides.length + '">' + (bare ? content : '<div class="slide-content">' + content + '</div>') + '</section>';
+  fitCode();
+  document.getElementById('sectionTitle').textContent = s.section || '';
+  document.getElementById('currentTitle').textContent = removeTags(s.title || L.title);
+  document.getElementById('slideCounter').textContent = pad(current + 1) + ' / ' + pad(slides.length);
+  document.getElementById('segments').innerHTML = slides.map((_, i) => '<i class="' + (i < current ? 'done' : i === current ? 'now' : '') + '"></i>').join('');
+  document.getElementById('prevBtn').disabled = current === 0;
+  document.getElementById('nextBtn').disabled = current === slides.length - 1;
+  document.querySelectorAll('[data-slide]').forEach((b, i) => b.classList.toggle('active', i === current));
+  document.getElementById('notesContent').innerHTML = '<h3>' + esc(removeTags(s.title || L.title)) + '</h3><p>' + esc(s.notes || '') + '</p><p><b>План на слайд:</b> ' + (s.minutes || 1) + ' мин.</p>';
+}
+// Крупнейший шрифт, при котором код помещается в окно
+function fitCode() {
+  const fits = (pre) => {
+    if (pre.scrollHeight > pre.clientHeight + 1) return false;
+    const lines = pre.querySelectorAll('.code-line');
+    if (!lines.length) return pre.scrollWidth <= pre.clientWidth + 1;
+    let widest = 0;
+    lines.forEach((l) => { widest = Math.max(widest, l.firstElementChild.offsetWidth + l.lastElementChild.offsetWidth); });
+    return widest <= pre.clientWidth - 48;
+  };
+  // короткий код в карточках: уменьшаем, пока не влезет
+  stage.querySelectorAll('.guess-card code, .conv-pick, .gen-card code.ic').forEach((c) => {
+    c.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(c).fontSize);
+    while (c.scrollWidth > c.clientWidth + 1 && size > 16) { size -= 1; c.style.setProperty('font-size', size + 'px', 'important'); }
+  });
+  stage.querySelectorAll('.code-pre').forEach((pre) => {
+    const max = pre.closest('.quiz-right, .bug-col') ? 46 : 40;
+    let lo = 16, hi = max;
+    pre.style.overflow = '';
+    pre.style.fontSize = hi + 'px';
+    if (!fits(pre)) {
+      while (hi - lo > 0.5) { const mid = (lo + hi) / 2; pre.style.fontSize = mid + 'px'; if (fits(pre)) lo = mid; else hi = mid; }
+      pre.style.fontSize = lo + 'px';
+    }
+    if (!fits(pre)) {
+      pre.style.overflow = 'auto';
+      const act = pre.querySelector('.active-line');
+      if (act) pre.scrollTop = Math.max(0, act.offsetTop - pre.clientHeight / 3);
+    }
+  });
+}
+let fitTimer;
+window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitCode, 80); });
+if (document.fonts) document.fonts.ready.then(fitCode);
+
+function fromHash() { const h = Number(location.hash.replace('#', '')); return Number.isInteger(h) && h >= 1 && h <= slides.length ? h - 1 : 0; }
+function go(i, push = true) { current = Math.max(0, Math.min(slides.length - 1, i)); if (push && location.hash !== '#' + (current + 1)) history.replaceState(null, '', '#' + (current + 1)); render(true); }
+function closeOverlays() { document.getElementById('outlineOverlay').hidden = true; document.getElementById('notesOverlay').hidden = true; }
+function toggleOverlay(id) { const el = document.getElementById(id), open = el.hidden; closeOverlays(); el.hidden = !open; }
+function notify(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('visible'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => el.classList.remove('visible'), 1900); }
+function stepBy(delta) { const st = state(); st.step = Math.max(0, Math.min(maxStep(slides[current]), (st.step || 0) + delta)); render(false); }
+
+stage.addEventListener('click', (e) => {
+  const node = e.target.closest('[data-action]');
+  if (!node) return;
+  node.blur();
+  const a = node.dataset.action, st = state(), v = node.dataset.value, s = slides[current];
+  const acts = {
+    'next-slide': () => go(current + 1), answer: () => { st.answer = Number(v); render(false); }, 'reset-answer': () => { delete st.answer; render(false); },
+    timer: toggleTimer, 'timer-reset': () => { st.remaining = s.minutes * 60; st.running = false; render(false); },
+    'reset-step': () => { st.step = 0; render(false); }, 'prev-step': () => stepBy(-1), 'next-step': () => stepBy(1), 'set-step': () => { st.step = Number(v); render(false); },
+    guess: () => { st.open = st.open || {}; st.open[v] = !st.open[v]; render(false); },
+    'guess-all': () => { st.open = Object.fromEntries(L.guess[s.demo || 'main'].items.map((_, i) => [i, true])); render(false); }, 'guess-reset': () => { st.open = {}; render(false); },
+    conv: () => { st.pick = Number(v); render(false); }, bug: () => { st.open = st.open || {}; st.open[Number(v)] = true; render(false); }, 'bug-pick': () => { st.bug = Number(v); render(false); },
+    print: () => window.print(),
+  };
+  if (acts[a]) acts[a]();
+  else if (L.actions && L.actions[a]) { L.actions[a](st, v); render(false); }
+});
+document.getElementById('prevBtn').addEventListener('click', () => go(current - 1));
+document.getElementById('nextBtn').addEventListener('click', () => go(current + 1));
+document.getElementById('outlineBtn').addEventListener('click', () => toggleOverlay('outlineOverlay'));
+document.getElementById('notesBtn').addEventListener('click', () => toggleOverlay('notesOverlay'));
+const THEME_KEY = 'metalabs-theme';
+function setThemeLabel() { document.getElementById('themeToggle').innerHTML = document.body.classList.contains('light') ? '<span>☾</span>Тёмная' : '<span>☀</span>Светлая'; }
+function toggleTheme() { document.body.classList.toggle('light'); try { localStorage.setItem(THEME_KEY, document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* */ } setThemeLabel(); }
+document.getElementById('themeBtn').addEventListener('click', toggleTheme);
+document.getElementById('themeToggle').addEventListener('click', (e) => { e.currentTarget.blur(); toggleTheme(); });
+document.getElementById('fullscreenBtn').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.(); });
+document.querySelectorAll('[data-close]').forEach((n) => n.addEventListener('click', closeOverlays));
+document.getElementById('outlineList').innerHTML = slides.map((s, i) => '<button type="button" data-slide="' + i + '"><strong>' + pad(i + 1) + '</strong><span>' + esc(removeTags(s.title || L.title)) + '</span></button>').join('');
+document.getElementById('outlineList').addEventListener('click', (e) => { const n = e.target.closest('[data-slide]'); if (n) { closeOverlays(); go(Number(n.dataset.slide)); } });
+window.addEventListener('hashchange', () => { const next = fromHash(); if (next !== current) go(next, false); });
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { closeOverlays(); return; }
+  if (!document.getElementById('outlineOverlay').hidden || !document.getElementById('notesOverlay').hidden) return;
+  const tgt = e.target;
+  if (tgt && (tgt.tagName === 'TEXTAREA' || tgt.isContentEditable || (tgt.tagName === 'INPUT' && /^(text|search|email|number)$/.test(tgt.type)))) return;
+  const stepped = maxStep(slides[current]) > 0;
+  if (stepped && (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown')) { e.preventDefault(); stepBy(1); return; }
+  if (stepped && e.key === 'ArrowUp') { e.preventDefault(); stepBy(-1); return; }
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(current + 1); return; }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(current - 1); return; }
+  if (e.key === 'Home') { e.preventDefault(); go(0); } else if (e.key === 'End') { e.preventDefault(); go(slides.length - 1); }
+  else if (e.key.toLowerCase() === 'g') toggleOverlay('outlineOverlay');
+  else if (e.key.toLowerCase() === 'n') toggleOverlay('notesOverlay');
+  else if (e.key.toLowerCase() === 't') toggleTheme();
+  else if (e.key.toLowerCase() === 'f') document.getElementById('fullscreenBtn').click();
+}, true);
+try { if (localStorage.getItem(THEME_KEY) === 'dark') document.body.classList.remove('light'); else document.body.classList.add('light'); } catch (e) { document.body.classList.add('light'); }
+setThemeLabel();
+const deck = document.getElementById('deck');
+function scaleDeck() { deck.style.setProperty('--s', Math.min(innerWidth / 1920, innerHeight / 1080)); }
+scaleDeck();
+window.addEventListener('resize', scaleDeck);
+const hud = document.getElementById('hud');
+let hudTimer;
+window.addEventListener('mousemove', () => { hud.classList.add('visible'); clearTimeout(hudTimer); hudTimer = setTimeout(() => { if (!hud.matches(':hover')) hud.classList.remove('visible'); }, 2500); });
+if (!location.hash) history.replaceState(null, '', '#1');
+current = fromHash();
+render(true);
