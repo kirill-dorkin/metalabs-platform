@@ -26,7 +26,7 @@ function expected(spec) {
     while (i + 1 < lines.length) {
       const next = lines[i + 1];
       const mm = next.match(/^(\s*\/\/)(\s+)(\S.*)$/);
-      if (!mm || next.indexOf(mm[3]) < start || /^(Что|Зачем|Как|Проверка|Действие|Страница|Подсказка|Нельзя|Ответы|Вопрос|Повторяем|ВНИМАНИЕ)( через [\d.,]+ с)?:/.test(mm[3])) break;
+      if (!mm || next.indexOf(mm[3]) < start || /^(Что|Зачем|Как|Проверка|Действие|Страница|Подсказка|Нельзя|Ответы|Вопрос|Повторяем|ВНИМАНИЕ|Редактор)( через [\d.,]+ с)?:/.test(mm[3])) break;
       bucket.push(mm[3].trimEnd());
       i++;
     }
@@ -66,6 +66,31 @@ function runNode(dir, code, mdir) {
   return lines;
 }
 
+// TypeScript: строгая проверка типов (tsc --noEmit), потом запуск через tsx
+const BIN = path.join(ROOT, 'node_modules', '.bin');
+function runTS(dir, mdir) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mlts-'));
+  fs.cpSync(dir, tmp, { recursive: true });
+  for (const f of fs.readdirSync(mdir)) if (/\.json$/.test(f) && f !== 'package.json' && f !== 'tsconfig.json') fs.copyFileSync(path.join(mdir, f), path.join(tmp, f));
+  const tsconfig = path.join(mdir, 'tsconfig.json');
+  if (fs.existsSync(tsconfig)) fs.copyFileSync(tsconfig, path.join(tmp, 'tsconfig.json'));
+  fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
+  const out = [];
+  const tc = spawnSync(path.join(BIN, 'tsc'), ['--noEmit', '-p', tmp], { encoding: 'utf8' });
+  if (tc.status !== 0) out.push('!! tsc: ' + (tc.stdout.split('\n').find((l) => /error TS/.test(l)) || tc.stdout.slice(0, 200)));
+  const shim = "const fmt = (x) => x === null ? 'null' : x === undefined ? 'undefined' : Array.isArray(x) ? '[' + x.map((v) => typeof v === 'string' ? '\"' + v + '\"' : fmt(v)).join(', ') + ']' : typeof x === 'object' ? JSON.stringify(x) : String(x);\n"
+    + "console.log = (...a) => process.stdout.write(a.map(fmt).join(' ') + '\\n'); console.error = console.log;\n"
+    + "import fs from 'node:fs'; globalThis.fetch = async (url) => { const f = " + JSON.stringify(tmp) + " + '/' + String(url).replace(/^\\.?\\//, '');"
+    + " if (!fs.existsSync(f)) return { ok: false, status: 404, json: async () => { throw new Error('404'); } };"
+    + " const t = fs.readFileSync(f, 'utf8'); return { ok: true, status: 200, json: async () => JSON.parse(t) }; };\n";
+  fs.writeFileSync(path.join(tmp, '__shim.mjs'), shim);
+  const r = spawnSync(path.join(BIN, 'tsx'), ['--import', './__shim.mjs', 'src/main.ts'], { cwd: tmp, encoding: 'utf8', timeout: 30000 });
+  fs.rmSync(tmp, { recursive: true, force: true });
+  const lines = r.stdout.split('\n'); lines.pop();
+  if (r.status !== 0) lines.push('!! ' + (r.stderr.split('\n').find((l) => /Error/.test(l)) || 'exit ' + r.status));
+  return out.concat(lines);
+}
+
 let failed = 0, checked = 0;
 for (const track of fs.readdirSync(ROOT)) {
   const tdir = path.join(ROOT, track);
@@ -75,7 +100,7 @@ for (const track of fs.readdirSync(ROOT)) {
     if (only && id !== only) continue;
     for (const part of ['joint', 'solo', 'homework']) {
       const mdir = path.join(tdir, n, 'materials', part);
-      const specFile = fs.existsSync(path.join(mdir, 'main.js')) ? path.join(mdir, 'main.js') : path.join(mdir, 'script.js');
+      const specFile = ['src/main.ts', 'main.js', 'script.js'].map((f) => path.join(mdir, f)).find((f) => fs.existsSync(f)) || path.join(mdir, 'script.js');
       const solDir = path.join(tdir, n, 'teacher', part + '-solution');
       const solFile = fs.existsSync(solDir) ? solDir : path.join(tdir, n, 'teacher', part + '-solution.js');
       if (!fs.existsSync(specFile) || !fs.existsSync(solFile)) continue;
@@ -88,7 +113,9 @@ for (const track of fs.readdirSync(ROOT)) {
       const isDir = fs.statSync(solFile).isDirectory();
       const sol = isDir ? '' : fs.readFileSync(solFile, 'utf8');
       try {
-        if (isDir || /\bawait\b|setTimeout|setInterval|\bfetch\(|new Promise|\.then\(/.test(sol)) {
+        if (isDir && fs.existsSync(path.join(solFile, 'src'))) {
+          got.push(...runTS(solFile, mdir));
+        } else if (isDir || /\bawait\b|setTimeout|setInterval|\bfetch\(|new Promise|\.then\(/.test(sol)) {
           got.push(...runNode(isDir ? solFile : null, sol, mdir));
         } else if (fs.existsSync(htmlFile) && /<(main|section|ul|article|div|form)\b/.test(fs.readFileSync(htmlFile, 'utf8'))) {
           const html = fs.readFileSync(htmlFile, 'utf8').replace(/<script[^>]*src=[^>]*><\/script>/g, '');

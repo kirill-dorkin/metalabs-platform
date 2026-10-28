@@ -10,7 +10,7 @@
 const L = window.LESSON;
 const TRACKS = {
   js: { name: 'JavaScript', brand: 'js lab', file: 'script.js', lang: 'js' },
-  ts: { name: 'TypeScript', brand: 'ts lab', file: 'index.ts', lang: 'js' },
+  ts: { name: 'TypeScript', brand: 'ts lab', file: 'main.ts', lang: 'js' },
   react: { name: 'React', brand: 'react lab', file: 'App.tsx', lang: 'js' },
   node: { name: 'Node.js', brand: 'node lab', file: 'server.ts', lang: 'js' },
   nest: { name: 'NestJS', brand: 'nest lab', file: 'app.module.ts', lang: 'js' },
@@ -41,7 +41,7 @@ const pad = (n) => String(n).padStart(2, '0');
 const labelOf = (s, i) => pad(i + 1) + ' / ' + (s.tag || s.section || '').toUpperCase();
 
 // ───────── Подсветка JavaScript / TypeScript
-const KW = 'const|let|var|function|return|if|else|true|false|null|undefined|typeof|new|for|of|in|while|do|break|continue|switch|case|default|class|this|async|await|import|export|from|try|catch|finally|throw|instanceof|type|interface|extends|implements';
+const KW = 'const|let|var|function|return|if|else|true|false|null|undefined|typeof|new|for|of|in|while|do|break|continue|switch|case|default|class|this|async|await|import|export|from|try|catch|finally|throw|instanceof|type|interface|extends|implements|readonly|private|public|protected|enum|as|keyof|satisfies|unknown|any|never|void|string|number|boolean|abstract|static|get|set';
 const MT = ['console', 'log', 'warn', 'error', 'dir', 'table', 'Number', 'String', 'Boolean', 'NaN', 'Infinity', 'Math', 'round', 'floor', 'ceil', 'max', 'min', 'random', 'abs', 'pow', 'sqrt', 'trunc', 'parseInt', 'parseFloat', 'toFixed', 'isNaN', 'Array', 'Object', 'JSON',
   'document', 'window', 'querySelector', 'querySelectorAll', 'getElementById', 'textContent', 'innerHTML', 'classList', 'add', 'remove', 'toggle', 'contains', 'addEventListener', 'dataset', 'style', 'length', 'push', 'pop', 'map', 'filter', 'forEach', 'find', 'some', 'every', 'reduce', 'includes', 'from', 'closest', 'children', 'parentElement', 'tagName', 'id', 'className', 'value'].concat(L.methods || []).join('|');
 const JS_RE = new RegExp('(\\/\\/.*$|"(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\'|`[^`]*`|\\b(?:' + KW + ')\\b|\\b(?:' + MT + ')\\b|\\b\\d+(?:\\.\\d+)?\\b|===|!==|\\*\\*=?|\\+\\+|--|[+\\-*/%]=|=>|>=|<=|&&|\\|\\||\\?\\?|[+\\-*/%=<>!?])', 'g');

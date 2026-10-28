@@ -38,7 +38,7 @@ window.COURSE = {
       id: 'ts', name: 'TypeScript', short: 'TS', color: '#3178c6', months: 'Месяц 3, недели 1–2',
       about: 'Типы находят ошибки до запуска. Мост между JavaScript и React.',
       lessons: [
-        { n: 1, title: 'Зачем TypeScript и первая настройка', hw: 'Типы для карточки товара' },
+        { n: 1, title: 'Зачем TypeScript и первая настройка', hw: 'Типы для карточки товара', ready: true },
         { n: 2, title: 'Объекты: type и interface', hw: 'Типы интернет-магазина' },
         { n: 3, title: 'Union, литеральные типы и сужение', hw: 'Статусы заказа' },
         { n: 4, title: 'Функции, колбэки и дженерики', hw: 'Утилиты каталога' },
