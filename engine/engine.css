@@ -1109,3 +1109,28 @@ body.light .bl-ret{background:#fff}
 .bl-acc code{font-size:40px}
 .bl-caps{font-size:16px}
 .tr-table td{padding:3px 14px}.tr-table table{font-size:20px}.tr-pair .mem-step{padding:10px 20px;font-size:22px}
+
+/* ═════════ Распаковка (деструктуризация) ═════════ */
+.up-wrap{flex:1;min-height:0;display:grid;grid-template-columns:.8fr 1.2fr;gap:28px}
+.up-picks{display:flex;flex-direction:column;gap:8px;justify-content:center;min-width:0}
+.up-picks .conv-pick{text-align:left}
+.up-stage{display:flex;flex-direction:column;gap:16px;justify-content:center;border-radius:24px;background:var(--surface);border:1px solid var(--line);padding:24px 28px;min-width:0}
+body.light .up-stage{background:#fafaf6}
+.up-title code.ic{font-size:24px}
+.up-cells{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+.up-cell{display:flex;flex-direction:column;gap:4px;padding:12px 20px;border-radius:16px;border:3px solid var(--line-2);background:var(--bg);opacity:.5;transition:.25s}
+body.light .up-cell{background:#fff}
+.up-cell i{font:700 16px var(--mono);font-style:normal;color:var(--muted)}
+.up-cell code{font:600 28px var(--mono)}
+.up-cell.on{opacity:1;border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent)}
+.up-cell.on i{color:var(--c)}
+.up-cell.missing{opacity:1;border-style:dashed;border-color:var(--c)}
+.up-cell.missing code{color:var(--muted);font-family:var(--sans)}
+.up-arrow{font:700 20px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.up-vars{display:flex;flex-wrap:wrap;gap:12px}
+.up-var{display:flex;align-items:center;gap:12px;padding:12px 20px;border-radius:16px;background:var(--c);color:#fff;font:600 26px var(--mono);animation:mpop .35s ease}
+.up-var>code{font:700 26px var(--mono);color:#fff}
+.up-var>b{opacity:.7}
+.up-var>span{background:#ffffffee;color:#1d1f24;border-radius:10px;padding:2px 12px}
+.up-var>em{font:700 14px var(--sans);font-style:normal;background:#0003;border-radius:999px;padding:3px 10px}
+.up-cell code{font-size:34px}.up-cell{padding:14px 24px}.up-var{font-size:30px;padding:14px 22px}.up-var>code{font-size:30px}.up-stage{gap:22px}
