@@ -20,7 +20,7 @@ window.COURSE = {
         { n: 10, title: 'Циклы', hw: 'Таблица умножения и чек', ready: true },
         { n: 11, title: 'Объекты', hw: 'Профиль пользователя', ready: true },
         { n: 12, title: 'Методы массивов: forEach, map, filter, reduce', hw: 'Журнал оценок', ready: true },
-        { n: 13, title: 'Поиск, проверки и копии: find, some, every, spread', hw: 'Склад без мутаций' },
+        { n: 13, title: 'Поиск, проверки и копии: find, some, every, spread', hw: 'Склад без мутаций', ready: true },
         { n: 14, title: 'DOM: поиск элементов', hw: 'Отчёт по меню кафе', ready: true },
         { n: 15, title: 'DOM: изменение страницы', hw: 'Карточка товара оживает', ready: true },
         { n: 16, title: 'События: клики и реакции', hw: 'Счётчик и избранное', ready: true },

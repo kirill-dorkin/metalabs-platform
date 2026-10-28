@@ -342,6 +342,7 @@ function beltView(s, st) {
   else if (m === 'filter') out = b.items.slice(0, seen + 1).filter((_, k) => kept(k)).map((x) => '<div class="bl-chip done new"><code>' + hlJS(x) + '</code></div>').join('');
   else if (m === 'reduce') out = '<div class="bl-acc"><span class="caps">' + (b.acc || 'acc') + '</span><code>' + hlJS(seen < 0 ? b.init : b.rets[seen]) + '</code></div>';
   else if (m === 'forEach') out = '<div class="bl-note">forEach ничего не собирает — только делает действие</div>';
+  else if (final) out = '<div class="bl-acc"><span class="caps">вернул</span><code>' + hlJS(b.result) + '</code></div>';
   else out = '<div class="bl-note">' + (seen < 0 ? 'ищем…' : 'проверено: ' + (seen + 1) + ' из ' + b.items.length) + '</div>';
   if (!out) out = '<div class="bl-note">пока пусто</div>';
   const now = !final && cur >= 0 && cur <= last;
