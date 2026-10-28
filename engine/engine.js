@@ -295,6 +295,19 @@ function machineView(s, st) {
     + '<div class="mc-call">' + inlineCode('const result = ' + call + ';') + '</div></div></div>';
 }
 
+// ───────── Трассировка цикла: каждый проход — строка таблицы
+// s.trace = { code, cols: [...], rows: [{ line, cells: [...], ok: true|false, log, note }] }
+function traceView(s, st) {
+  const t = s.trace, total = t.rows.length;
+  const idx = Math.max(0, Math.min(st.step || 0, total - 1)), row = t.rows[idx];
+  const rows = t.rows.slice(0, idx + 1).map((r, k) => '<tr class="' + (k === idx ? 'now' : '') + (r.ok === false ? ' stop' : '') + '">' + r.cells.map((c) => '<td>' + hlJS(String(c)) + '</td>').join('') + '</tr>').join('');
+  const logs = t.rows.slice(0, idx + 1).filter((r) => r.log !== undefined).map((r) => '<div class="log"><span class="log-' + (r.logType || 'string') + '">' + esc(r.log) + '</span></div>').join('') || '<div class="log-empty">Пока пусто</div>';
+  return '<div class="pair tr-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(t.file || TR.file) + '</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(t.code, { active: [].concat(row.line) }) + stepButtons(idx, total) + '</div>'
+    + '<div class="pane right"><div class="pane-heading"><span>ТРАССИРОВКА</span><span>каждый проход — строка</span></div><div class="mem-step">' + rich(row.note) + term(row.term) + '</div>'
+    + '<div class="tr-table"><table><tr>' + t.cols.map((c) => '<th>' + hlJS(c) + '</th>').join('') + '</tr>' + rows + '</table></div>'
+    + '<div class="console-box small"><div class="console-head"><span>Console</span><i>F12</i></div>' + logs + '</div></div></div>';
+}
+
 // ───────── Угадайка и лаборатория
 function guessView(s, st) {
   const g = L.guess[s.demo || 'main'];
@@ -360,13 +373,13 @@ setInterval(() => {
 
 // ───────── Рендер
 const STEPPED = { run: 'run', memory: 'memory', tree: 'tree', dom: 'dom' };
-const maxStep = (s) => (STEPPED[s.type] ? L[STEPPED[s.type]][s.demo].steps.length - 1 : s.steps ? s.steps - 1 : 0);
+const maxStep = (s) => (STEPPED[s.type] ? L[STEPPED[s.type]][s.demo].steps.length - 1 : s.type === 'trace' ? s.trace.rows.length - 1 : s.steps ? s.steps - 1 : 0);
 function render(isNavigation) {
   const s = slides[current], st = state();
   const V = {
     quiz: () => quiz(s, st), theory: () => theoryView(s), cards: () => cardsView(s), run: () => runView(s, st), memory: () => memoryView(s, st),
     tree: () => treeView(s, st), dom: () => domView(s, st), guess: () => guessView(s, st), lab: () => labView(s, st), bugs: () => bugsView(s, st),
-    play: () => playView(s, st), machine: () => machineView(s, st), practice: () => practice(s, st), glossary: () => glossaryView(), summary: () => summaryView(s),
+    play: () => playView(s, st), machine: () => machineView(s, st), trace: () => traceView(s, st), practice: () => practice(s, st), glossary: () => glossaryView(), summary: () => summaryView(s),
   };
   let content;
   if (s.type === 'cover') content = cover();

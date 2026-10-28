@@ -1049,3 +1049,19 @@ body.light .sh-stage{background:#fafaf6}
 .sh-len{font:600 28px var(--mono)}.sh-len b{color:var(--accent-ink)}
 .sh-ret{text-align:center;font-size:26px}.sh-ret code.ic{font-size:26px}.sh-ret span{color:var(--muted);margin:0 8px}
 .sh-ret p{margin:10px 0 0;font:600 24px var(--sans)}.sh-ret.empty{color:var(--muted);font:500 22px var(--sans)}
+
+/* ═════════ Трассировка цикла ═════════ */
+.tr-pair{grid-template-columns:1fr 1fr}
+.tr-pair .pane.left .code-window{flex:1 1 auto}
+.tr-pair .pane.right{gap:14px}
+.tr-pair .mem-step{padding:14px 22px;font-size:23px}
+.tr-table{flex:1;min-height:0;overflow:hidden;border-radius:18px;border:1px solid var(--line);background:var(--surface)}
+body.light .tr-table{background:#fff}
+.tr-table table{width:100%;border-collapse:collapse;font:600 23px var(--mono)}
+.tr-table th{padding:10px 14px;text-align:left;font-size:18px;color:var(--muted);border-bottom:2px solid var(--line);background:var(--surface-2)}
+.tr-table td{padding:8px 14px;border-bottom:1px solid var(--line)}
+.tr-table tr.now td{background:var(--accent-soft)}
+.tr-table tr.stop td{color:var(--t-null)}
+.tr-table tr.stop.now td{background:#c8364a14}
+.tr-table table{font-size:21px}.tr-table th{padding:7px 14px;font-size:16px}.tr-table td{padding:5px 14px}
+.tr-pair .console-box.small{max-height:200px}
