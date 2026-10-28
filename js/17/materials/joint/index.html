@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<!--
+  Форма уже свёрстана — HTML и CSS не трогаем.
+  Код пишем в script.js. «Действия» из ТЗ выполняйте по порядку,
+  не обновляя страницу. Консоль: F12 → Console.
+-->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Запись на пробный урок</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <h1>Запись на пробный урок</h1>
+  <form id="signup">
+    <label for="name">Имя</label>
+    <input id="name">
+    <span class="err" id="nameError"></span>
+
+    <label for="age">Возраст</label>
+    <input id="age" type="number">
+    <span class="err" id="ageError"></span>
+
+    <label for="course">Курс</label>
+    <select id="course">
+      <option value="js">JavaScript</option>
+      <option value="python">Python</option>
+      <option value="design">Дизайн</option>
+    </select>
+
+    <label class="row"><input id="agree" type="checkbox"> Согласен с правилами</label>
+    <span class="err" id="agreeError"></span>
+
+    <button>Записаться</button>
+  </form>
+  <p id="result"></p>
+</body>
+</html>

@@ -156,7 +156,7 @@ function theoryView(s) {
 }
 // Карточки-обзор: [заголовок, подпись, примеры через ·, описание, низ карточки, цвет]
 function cardsView(s) {
-  return '<div class="types-grid" style="grid-template-columns:repeat(' + s.cards.length + ',1fr)">' + s.cards.map(([t, ru, ex, desc, foot, color]) => '<div class="type-card gen-card" style="--card:' + (color || 'var(--accent)') + '">'
+  return '<div class="types-grid" style="grid-template-columns:repeat(' + s.cards.length + ',minmax(0,1fr))">' + s.cards.map(([t, ru, ex, desc, foot, color]) => '<div class="type-card gen-card" style="--card:' + (color || 'var(--accent)') + '">'
     + '<div class="type-top"><b>' + esc(t) + '</b><span>' + esc(ru) + '</span></div><div class="type-ex">' + ex.split(' · ').map((x) => inlineCode(x)).join('') + '</div><p>' + rich(desc) + '</p>' + (foot ? '<div class="type-of">' + rich(foot) + '</div>' : '') + '</div>').join('') + '</div>';
 }
 

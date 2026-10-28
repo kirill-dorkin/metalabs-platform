@@ -22,7 +22,7 @@ function expected(spec) {
     while (i + 1 < lines.length) {
       const next = lines[i + 1];
       const mm = next.match(/^(\s*\/\/)(\s+)(\S.*)$/);
-      if (!mm || next.indexOf(mm[3]) < indent + 10 || /^[А-ЯA-Z][а-яa-z]+:/.test(mm[3])) break;
+      if (!mm || next.indexOf(mm[3]) < indent + 10 || /^(Что|Зачем|Как|Проверка|Действие|Страница|Подсказка|Нельзя|Ответы|Вопрос|Повторяем|ВНИМАНИЕ):/.test(mm[3])) break;
       out.push(mm[3].trimEnd());
       i++;
     }

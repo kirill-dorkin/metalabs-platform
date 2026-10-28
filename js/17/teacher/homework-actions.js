@@ -1,0 +1,10 @@
+const f = document.querySelector("#order");
+const send = () => f.dispatchEvent(new Event("submit", { cancelable: true }));
+const $ = (s) => document.querySelector(s);
+$("#name").value = "Бекзат"; $("#phone").value = "+996555123456"; $("#qty").value = "3"; $("#delivery").value = "courier";
+$("#address").value = "Токтогула 10"; f.querySelector("[value=card]").checked = true; $("#gift").checked = true; send();
+$("#name").value = "Б"; send();
+$("#name").value = "Бекзат"; $("#phone").value = "0555123456"; send();
+$("#phone").value = "+996555123456"; $("#qty").value = "0"; send();
+$("#qty").value = "2"; $("#address").value = ""; send();
+$("#delivery").value = "pickup"; send();

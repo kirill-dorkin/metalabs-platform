@@ -1,0 +1,9 @@
+body { margin: 0; padding: 32px; font-family: Arial, sans-serif; background: #f6f6f1; color: #1d1f24; }
+form { display: grid; gap: 8px; max-width: 420px; background: #fff; padding: 22px; border-radius: 18px; border: 1px solid #e2e2da; }
+label { font-size: 14px; color: #555; }
+input, select, textarea { font-size: 16px; padding: 9px 12px; border: 2px solid #d9d7cf; border-radius: 10px; font-family: inherit; }
+input.error, textarea.error { border-color: #c8364a; background: #fff3f4; }
+.err { min-height: 16px; color: #c8364a; font-size: 13px; font-weight: bold; }
+.row { display: flex; gap: 8px; align-items: center; }
+button { border: 0; border-radius: 10px; padding: 11px; background: #1d1f24; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; }
+#result, #status { font-size: 18px; font-weight: bold; color: #3f8a12; }
