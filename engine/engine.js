@@ -236,6 +236,50 @@ function domView(s, st) {
     + '<div class="console-box small"><div class="console-head"><span>Console</span><i>F12</i></div>' + logs + '</div></div></div>';
 }
 
+// ───────── Живая страница: настоящий код работает в iframe, клики и ввод — по-настоящему
+function playDoc(d) {
+  const bridge = 'var __send=function(t,k){parent.postMessage({__ml:1,text:t,kind:k},"*")};'
+    + 'var __fmt=function(x){if(x===null)return"null";if(x===undefined)return"undefined";if(x&&x.nodeType===1)return"<"+x.tagName.toLowerCase()+">";if(Array.isArray(x))return"["+x.join(", ")+"]";return String(x)};'
+    + 'console.log=function(){var a=[].slice.call(arguments);__send(a.map(__fmt).join(" "),typeof a[0]==="number"?"number":typeof a[0]==="boolean"?"boolean":(a[0]&&a[0].nodeType===1)?"element":"string")};'
+    + 'window.onerror=function(m){__send(String(m),"error")};'
+    + 'document.addEventListener("keydown",function(e){var t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"))return;if(/^(ArrowLeft|ArrowRight|PageUp|PageDown)$/.test(e.key)){e.preventDefault();parent.postMessage({__ml:1,key:e.key},"*")}});';
+  return '<!doctype html><html><head><meta charset="utf-8"><style>html{zoom:' + (d.zoom || 1.25) + '}body{margin:0;padding:22px;font:16px/1.5 Inter,system-ui,sans-serif;color:#1d1f24;background:#fff}' + (d.css || '') + '</style></head><body>' + d.html
+    + '<script>' + bridge + '<\/script><script>' + d.code + '<\/script></body></html>';
+}
+function playConsole(st, d) {
+  const logs = st.logs.length ? st.logs.slice(-6).map(([t, k]) => '<div class="log"><span class="log-' + k + '">' + esc(t) + '</span>' + (k && k !== 'string' ? badge(k, k) : '') + '</div>').join('') : '<div class="log-empty">' + esc(d.hint || 'Кликните на странице') + '</div>';
+  return '<div class="console-box small" id="playConsole"><div class="console-head"><span>Console</span><i>' + st.logs.length + '</i></div>' + logs + '</div>';
+}
+function playView(s, st) {
+  const d = L.play[s.demo];
+  st.logs = st.logs || [];
+  return '<div class="pair play-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(d.file || 'script.js') + '</span><span>работает по-настоящему</span></div>' + codeWindow(d.code, { active: [] }) + '</div>'
+    + '<div class="pane right"><div class="pane-heading"><span>СТРАНИЦА — МОЖНО КЛИКАТЬ</span><button class="small-btn" data-action="play-reset">↺ Сначала</button></div>'
+    + (s.say ? '<div class="mem-step">' + rich(s.say) + term(s.term) + '</div>' : '')
+    + '<div class="browser play-browser"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">' + esc(d.page || 'index.html') + '</span></div><iframe class="pv play-frame" title="Живая страница" srcdoc="' + esc(playDoc(d)) + '"></iframe></div>'
+    + playConsole(st, d) + '</div></div>';
+}
+window.addEventListener('message', (e) => {
+  const m = e.data;
+  if (!m || !m.__ml) return;
+  if (m.key) { if (m.key === 'ArrowRight' || m.key === 'PageDown') go(current + 1); else go(current - 1); return; }
+  const s = slides[current];
+  if (s.type !== 'play') return;
+  const st = state();
+  st.logs = st.logs || [];
+  st.logs.push([m.text, m.kind]);
+  const d = L.play[s.demo];
+  const box = document.getElementById('playConsole');
+  if (box) box.outerHTML = playConsole(st, d);
+  if (d.flash) {
+    const lines = stage.querySelectorAll('.code-line');
+    let range = Array.isArray(d.flash) ? d.flash : null;
+    if (!range) { const key = Object.keys(d.flash).find((k) => m.text.startsWith(k)); range = key ? d.flash[key] : null; }
+    const list = range ? Array.from({ length: range[range.length - 1] - range[0] + 1 }, (_, i) => range[0] + i) : [];
+    list.forEach((n) => { const el = lines[n - 1]; if (el) { el.classList.remove('flash-line'); void el.offsetWidth; el.classList.add('flash-line'); } });
+  }
+});
+
 // ───────── Угадайка и лаборатория
 function guessView(s, st) {
   const g = L.guess[s.demo || 'main'];
@@ -307,7 +351,7 @@ function render(isNavigation) {
   const V = {
     quiz: () => quiz(s, st), theory: () => theoryView(s), cards: () => cardsView(s), run: () => runView(s, st), memory: () => memoryView(s, st),
     tree: () => treeView(s, st), dom: () => domView(s, st), guess: () => guessView(s, st), lab: () => labView(s, st), bugs: () => bugsView(s, st),
-    practice: () => practice(s, st), glossary: () => glossaryView(), summary: () => summaryView(s),
+    play: () => playView(s, st), practice: () => practice(s, st), glossary: () => glossaryView(), summary: () => summaryView(s),
   };
   let content;
   if (s.type === 'cover') content = cover();
@@ -381,7 +425,7 @@ stage.addEventListener('click', (e) => {
     guess: () => { st.open = st.open || {}; st.open[v] = !st.open[v]; render(false); },
     'guess-all': () => { st.open = Object.fromEntries(L.guess[s.demo || 'main'].items.map((_, i) => [i, true])); render(false); }, 'guess-reset': () => { st.open = {}; render(false); },
     conv: () => { st.pick = Number(v); render(false); }, bug: () => { st.open = st.open || {}; st.open[Number(v)] = true; render(false); }, 'bug-pick': () => { st.bug = Number(v); render(false); },
-    print: () => window.print(),
+    print: () => window.print(), 'play-reset': () => { st.logs = []; render(false); },
   };
   if (acts[a]) acts[a]();
   else if (L.actions && L.actions[a]) { L.actions[a](st, v); render(false); }

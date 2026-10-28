@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!--
+  Страница уже свёрстана — HTML и CSS не трогаем.
+  Код пишем в script.js. Для проверки выполняйте «Действие» из ТЗ.
+-->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Счётчик и избранное</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <section class="counter">
+    <button id="minus">−</button>
+    <span id="value">0</span>
+    <button id="plus">+</button>
+    <button id="reset">Сброс</button>
+  </section>
+
+  <h2>Избранное: <span id="favCount">0</span></h2>
+  <ul id="list">
+    <li class="item">Наушники <button class="fav" data-name="Наушники">☆</button></li>
+    <li class="item">Часы <button class="fav" data-name="Часы">☆</button></li>
+    <li class="item">Рюкзак <button class="fav" data-name="Рюкзак">☆</button></li>
+    <li class="item">Кепка <button class="fav" data-name="Кепка">☆</button></li>
+  </ul>
+  <button id="showFav">Показать избранное</button>
+</body>
+</html>

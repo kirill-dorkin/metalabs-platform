@@ -62,6 +62,8 @@ for (const track of fs.readdirSync(ROOT)) {
           const dom = new JSDOM(html, { runScripts: 'outside-only' });
           dom.window.console.log = fakeConsole.log;
           dom.window.eval(sol);
+          const actFile = path.join(tdir, n, 'teacher', part + '-actions.js');
+          if (fs.existsSync(actFile)) dom.window.eval(fs.readFileSync(actFile, 'utf8'));
         } else {
           vm.runInNewContext(sol, { console: fakeConsole, Math, Number, String, Boolean, Array, Object, JSON, parseInt, parseFloat, isNaN, structuredClone });
         }

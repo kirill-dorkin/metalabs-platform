@@ -1,0 +1,10 @@
+body { margin: 0; padding: 32px; font-family: Arial, sans-serif; background: #f6f6f1; color: #1d1f24; }
+.counter { display: flex; align-items: center; gap: 14px; }
+#value { font-size: 48px; font-weight: bold; min-width: 70px; text-align: center; }
+#value.hot { color: #c8364a; }
+button { border: 0; border-radius: 10px; padding: 10px 16px; background: #1d1f24; color: #fff; font-weight: bold; cursor: pointer; }
+#list { list-style: none; padding: 0; max-width: 360px; }
+.item { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; margin-bottom: 8px; background: #fff; border-radius: 12px; }
+.fav { background: #f1efe8; color: #999; }
+.fav.active { background: #ffe9a8; color: #b8650e; }
+#list.only-fav .item:not(:has(.fav.active)) { display: none; }

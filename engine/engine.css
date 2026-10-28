@@ -941,3 +941,14 @@ body.light .fl-cond{background:#fff}
 .fl-row.yes .fl-res{border:3px solid #86a91a;background:var(--accent);color:#101114;box-shadow:0 10px 30px #86a91a40}
 .fl-row.skip{opacity:.3}
 .fl-cond.else code{color:var(--violet)}
+
+/* ═════════ Живая страница ═════════ */
+.play-pair{grid-template-columns:1fr 1fr}
+.play-pair .pane.left .code-window{flex:1 1 auto}
+.play-pair .pane.right{gap:14px}
+.play-pair .mem-step{padding:14px 22px;font-size:23px}
+.play-browser{flex:1 1 0;min-height:0}
+.play-browser .pv{pointer-events:auto}
+.play-pair .pane-heading .small-btn{font-size:16px;padding:6px 12px}
+.code-line.flash-line{animation:flashline 1s ease}
+@keyframes flashline{0%{background:#c8f25a}100%{background:transparent}}
