@@ -1294,3 +1294,15 @@ body.light .ct-prop{background:#fff}
 .rr-ui b.flash{background:#fff3a0;border-radius:8px;padding:0 8px;animation:mpop .5s ease}
 .rr-ui button{border:0;border-radius:14px;padding:12px 26px;background:#61dafb;color:#0b1a33;font:800 32px Inter,sans-serif}
 .rr-ui button.pressed{transform:scale(.92);box-shadow:0 0 0 6px #61dafb55}
+
+/* ═════════ key: индекс против id ═════════ */
+.ky-wrap{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto;gap:18px 26px}
+.ky-col{display:flex;flex-direction:column;gap:12px;justify-content:center}
+.ky-row{display:grid;grid-template-columns:110px 1fr 1fr;gap:14px;align-items:center;padding:16px 20px;border-radius:16px;border:2.5px solid #2caf8b;background:var(--surface);animation:mpop .35s ease}
+body.light .ky-row{background:#fff}
+.ky-row.wrong{border-color:var(--t-error);background:color-mix(in srgb,var(--t-error) 9%,transparent)}
+.ky-key{font:700 18px var(--mono);color:var(--muted)}
+.ky-row b{font:800 26px var(--sans)}
+.ky-note{font:600 22px var(--mono);padding:6px 12px;border-radius:10px;border:2px dashed var(--line-2)}
+.ky-row.wrong .ky-note{border-color:var(--t-error);color:var(--t-error)}
+.ky-bottom{grid-column:1 / -1;display:flex;flex-direction:column;gap:10px}
