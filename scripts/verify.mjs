@@ -1,0 +1,81 @@
+// Проверка решений: запускает teacher/<part>-solution.js и сверяет вывод
+// с «Проверкой» из materials/<part>/script.js построчно.
+// Уроки со страницей (в index.html есть <body> с разметкой) запускаются в jsdom.
+// Запуск: node scripts/verify.mjs [js/14]
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { JSDOM } from 'jsdom';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const only = process.argv[2];
+
+// «Проверка: a» + строки-продолжения «//           b» → ['a', 'b']
+function expected(spec) {
+  const out = [];
+  const lines = spec.slice(Math.max(0, spec.indexOf('── ШАГ'))).split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^\s*\/\/\s*Проверка:\s?(.*)$/);
+    if (!m) continue;
+    if (m[1].trim()) out.push(m[1].trimEnd());
+    const indent = lines[i].indexOf('Проверка:');
+    while (i + 1 < lines.length) {
+      const next = lines[i + 1];
+      const mm = next.match(/^(\s*\/\/)(\s+)(\S.*)$/);
+      if (!mm || next.indexOf(mm[3]) < indent + 10 || /^[А-ЯA-Z][а-яa-z]+:/.test(mm[3])) break;
+      out.push(mm[3].trimEnd());
+      i++;
+    }
+  }
+  return out;
+}
+const fmt = (x) => {
+  if (x === null) return 'null';
+  if (x === undefined) return 'undefined';
+  if (Array.isArray(x)) return '[' + x.map((v) => (typeof v === 'string' ? '"' + v + '"' : fmt(v))).join(', ') + ']';
+  if (typeof x === 'object' && x && x.nodeType === 1) return '<' + x.tagName.toLowerCase() + '>';
+  if (typeof x === 'object') return JSON.stringify(x);
+  return String(x);
+};
+
+let failed = 0, checked = 0;
+for (const track of fs.readdirSync(ROOT)) {
+  const tdir = path.join(ROOT, track);
+  if (!fs.statSync(tdir).isDirectory() || !/^(js|ts|react|node|nest)$/.test(track)) continue;
+  for (const n of fs.readdirSync(tdir).sort()) {
+    const id = track + '/' + n;
+    if (only && id !== only) continue;
+    for (const part of ['joint', 'solo', 'homework']) {
+      const specFile = path.join(tdir, n, 'materials', part, 'script.js');
+      const solFile = path.join(tdir, n, 'teacher', part + '-solution.js');
+      if (!fs.existsSync(specFile) || !fs.existsSync(solFile)) continue;
+      const spec = fs.readFileSync(specFile, 'utf8');
+      const codeLines = spec.split('\n').filter((l) => l.trim() && !/^\s*\/\//.test(l)).length;
+      const want = expected(spec);
+      const got = [];
+      const fakeConsole = { log: (...a) => got.push(a.map(fmt).join(' ')), error: (...a) => got.push(a.map(fmt).join(' ')) };
+      const htmlFile = path.join(tdir, n, 'materials', part, 'index.html');
+      const sol = fs.readFileSync(solFile, 'utf8');
+      try {
+        if (fs.existsSync(htmlFile) && /<(main|section|ul|article|div|form)\b/.test(fs.readFileSync(htmlFile, 'utf8'))) {
+          const html = fs.readFileSync(htmlFile, 'utf8').replace(/<script[^>]*src=[^>]*><\/script>/g, '');
+          const dom = new JSDOM(html, { runScripts: 'outside-only' });
+          dom.window.console.log = fakeConsole.log;
+          dom.window.eval(sol);
+        } else {
+          vm.runInNewContext(sol, { console: fakeConsole, Math, Number, String, Boolean, Array, Object, JSON, parseInt, parseFloat, isNaN, structuredClone });
+        }
+      } catch (e) { got.push('!! ' + e.message); }
+      checked++;
+      const ok = codeLines === 0 && want.length === got.length && want.every((w, i) => w === got[i]);
+      if (!ok) {
+        failed++;
+        console.log('✗ ' + id + ' ' + part + (codeLines ? '  (в ТЗ есть код: ' + codeLines + ' строк)' : ''));
+        const max = Math.max(want.length, got.length);
+        for (let i = 0; i < max; i++) if (want[i] !== got[i]) console.log('   #' + (i + 1) + '  ждали: ' + JSON.stringify(want[i]) + '\n        вышло: ' + JSON.stringify(got[i]));
+      } else console.log('✓ ' + id + ' ' + part + ' — ' + want.length + ' строк');
+    }
+  }
+}
+console.log('\n' + (checked - failed) + ' из ' + checked + ' решений совпали с «Проверкой»');
+process.exit(failed ? 1 : 0);

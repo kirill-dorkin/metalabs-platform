@@ -428,3 +428,38 @@ window.addEventListener('mousemove', () => { hud.classList.add('visible'); clear
 if (!location.hash) history.replaceState(null, '', '#1');
 current = fromHash();
 render(true);
+
+// ───────── Самопроверка: ?scan — пройти все слайды и шаги в обеих темах и найти обрезку
+if (new URLSearchParams(location.search).has('scan')) {
+  document.body.classList.add('scan');
+  const problems = [], warnings = [];
+  const check = (tag) => {
+    const slide = stage.querySelector('.slide'), sr = slide.getBoundingClientRect();
+    slide.querySelectorAll('*').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width) return;
+      const name = el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : '');
+      if (r.right > sr.right + 2 || r.bottom > sr.bottom + 2) problems.push(tag + ' вылезает: ' + name);
+      const cs = getComputedStyle(el);
+      const hid = cs.overflow !== 'visible' || cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis';
+      if (hid && (el.scrollHeight > el.clientHeight + 3 || el.scrollWidth > el.clientWidth + 2) && !el.matches('.code-pre, iframe, .browser, .pv, .slide, .stage') && !el.closest('.code-pre')) problems.push(tag + ' обрезано: ' + name + ' «' + el.textContent.trim().slice(0, 30) + '»');
+    });
+    slide.querySelectorAll('.code-pre').forEach((p) => { if (p.style.overflow === 'auto') warnings.push(tag + ' код прокручивается (' + p.style.fontSize + ')'); });
+  };
+  for (const theme of ['light', 'dark']) {
+    document.body.classList.toggle('light', theme === 'light');
+    for (let i = 0; i < slides.length; i++) {
+      current = i;
+      delete store[i];
+      const s = slides[i], st = state();
+      if (s.type === 'guess') st.open = Object.fromEntries(L.guess[s.demo || 'main'].items.map((_, k) => [k, true]));
+      if (s.type === 'quiz') st.answer = s.correct === 0 ? 1 : 0;
+      for (let k = 0; k <= maxStep(s); k++) { st.step = k; render(false); check(theme + ' #' + (i + 1) + (maxStep(s) ? ' шаг ' + (k + 1) : '')); }
+    }
+  }
+  const uniq = (a) => [...new Set(a)];
+  window.__scan = { problems: uniq(problems), warnings: uniq(warnings) };
+  document.title = (problems.length ? 'SCAN ✗ ' + uniq(problems).length : 'SCAN ✓') + ' · ' + FULL;
+  document.body.classList.add('light');
+  current = 0; render(true);
+}

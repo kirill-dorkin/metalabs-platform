@@ -32,6 +32,27 @@ for (const l of lessons) {
   const url = BASE + '/' + l.track + '/' + l.n + '/';
   const mat = path.join(l.dir, 'materials');
 
+  // страница урока: название и версия файлов (чтобы браузер не брал старое из кэша)
+  const stamp = (f) => Math.round(fs.statSync(f).mtimeMs).toString(36);
+  const ver = stamp(path.join(ROOT, 'engine/engine.js')) + stamp(path.join(ROOT, 'engine/engine.css')) + stamp(l.file);
+  fs.writeFileSync(path.join(l.dir, 'index.html'), `<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f6f6f1">
+  <title>${full}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">${L.fa ? '\n  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">' : ''}
+  <link rel="stylesheet" href="/engine/engine.css?v=${ver}">
+  <script src="./lesson.js?v=${ver}" defer></script>
+  <script src="/engine/engine.js?v=${ver}" defer></script>
+</head>
+<body class="light"></body>
+</html>
+`);
+
   // шпаргалка
   let s = '# ' + full + ' — шпаргалка\n\n';
   for (const [h, en, list] of L.summary || []) s += '## ' + md(h) + ' (' + en + ')\n' + list.map((x) => '- ' + md(x)).join('\n') + '\n\n';
