@@ -1200,3 +1200,21 @@ body.light .ls-box{background:#fff}
 .tc-ok{padding:12px 16px;border-radius:14px;border:2px solid #86a91a;background:var(--accent-soft);font:700 20px var(--sans)}
 .tc-arrow{align-self:center;text-align:center;font:700 18px var(--sans);color:var(--muted)}
 .tc-say{grid-column:1 / -1}
+
+/* ═════════ Проверка формы объекта ═════════ */
+.sh2-wrap{flex:1;min-height:0;display:grid;grid-template-columns:220px 1fr 1.15fr;gap:22px}
+.sh2-picks{display:flex;flex-direction:column;gap:8px;justify-content:center}
+.sh2-code{display:flex;flex-direction:column;gap:12px;justify-content:center;min-width:0}
+.sh2-code .code-window{flex:1 1 0;min-height:0}.sh2-code{justify-content:stretch;min-height:0}
+.sh2-check{display:flex;flex-direction:column;gap:8px;justify-content:center;min-width:0}
+.sh2-head,.sh2-row{display:grid;grid-template-columns:1.1fr 1.2fr 1.2fr 1fr;gap:10px;align-items:center}
+.sh2-head{font:700 14px var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:0 14px}
+.sh2-row{padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font:600 20px var(--mono);animation:mpop .3s ease}
+body.light .sh2-row{background:#fff}
+.sh2-row b{font:700 15px var(--sans);text-align:right}
+.sh2-row.ok{border-color:#86a91a}.sh2-row.ok b{color:var(--accent-ink)}
+.sh2-row.opt{border-style:dashed;opacity:.75}.sh2-row.opt b{color:var(--muted)}
+.sh2-row.miss,.sh2-row.bad,.sh2-row.extra,.sh2-row.ro{border-color:var(--t-error);background:color-mix(in srgb,var(--t-error) 9%,transparent)}
+.sh2-row.miss b,.sh2-row.bad b,.sh2-row.extra b,.sh2-row.ro b{color:var(--t-error)}
+.sh2-check .tc-err{font-size:17px!important}
+.sh2-row{font-size:24px;padding:13px 16px}.sh2-row b{font-size:17px}.sh2-check{gap:10px}
