@@ -12,24 +12,29 @@ import { JSDOM } from 'jsdom';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const only = process.argv[2];
 
-// «Проверка: a» + строки-продолжения «//           b» → ['a', 'b']
+// «Проверка: a» + строки-продолжения «//           b» → ['a', 'b'].
+// «Проверка через 1.5 с: x» — асинхронный вывод: идёт после всего синхронного, по времени.
 function expected(spec) {
-  const out = [];
+  const sync = [], timed = [];
   const lines = spec.slice(Math.max(0, spec.indexOf('── ШАГ'))).split('\n');
   for (let i = 0; i < lines.length; i++) {
-    const m = lines[i].match(/^\s*\/\/\s*Проверка:\s?(.*)$/);
+    const m = lines[i].match(/^\s*\/\/\s*Проверка(?: через ([\d.,]+) с)?:\s?(.*)$/);
     if (!m) continue;
-    if (m[1].trim()) out.push(m[1].trimEnd());
-    const indent = lines[i].indexOf('Проверка:');
+    const bucket = [];
+    if (m[2].trim()) bucket.push(m[2].trimEnd());
+    const start = lines[i].indexOf(':', lines[i].indexOf('Проверка')) + 2;
     while (i + 1 < lines.length) {
       const next = lines[i + 1];
       const mm = next.match(/^(\s*\/\/)(\s+)(\S.*)$/);
-      if (!mm || next.indexOf(mm[3]) < indent + 10 || /^(Что|Зачем|Как|Проверка|Действие|Страница|Подсказка|Нельзя|Ответы|Вопрос|Повторяем|ВНИМАНИЕ):/.test(mm[3])) break;
-      out.push(mm[3].trimEnd());
+      if (!mm || next.indexOf(mm[3]) < start || /^(Что|Зачем|Как|Проверка|Действие|Страница|Подсказка|Нельзя|Ответы|Вопрос|Повторяем|ВНИМАНИЕ)( через [\d.,]+ с)?:/.test(mm[3])) break;
+      bucket.push(mm[3].trimEnd());
       i++;
     }
+    if (m[1] === undefined) sync.push(...bucket);
+    else bucket.forEach((b) => timed.push([parseFloat(m[1].replace(',', '.')), timed.length, b]));
   }
-  return out;
+  timed.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return sync.concat(timed.map((t) => t[2]));
 }
 const fmt = (x) => {
   if (x === null) return 'null';
