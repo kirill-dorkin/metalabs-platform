@@ -573,7 +573,7 @@ if (new URLSearchParams(location.search).has('scan')) {
       const r = el.getBoundingClientRect();
       if (!r.width || el.classList.contains('art-glow')) return;
       const name = el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : '');
-      if (r.right > sr.right + 2 || r.bottom > sr.bottom + 2) problems.push(tag + ' вылезает: ' + name);
+      if (r.right > sr.right + 2 || r.bottom > sr.bottom + 2 || r.top < sr.top - 2 || r.left < sr.left - 2) problems.push(tag + ' вылезает: ' + name);
       const cs = getComputedStyle(el);
       const hid = cs.overflow !== 'visible' || cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis';
       if (hid && (el.scrollHeight > el.clientHeight + 3 || el.scrollWidth > el.clientWidth + 2) && !el.matches('.code-pre, iframe, .browser, .pv, .slide, .stage') && !el.closest('.code-pre')) problems.push(tag + ' обрезано: ' + name + ' «' + el.textContent.trim().slice(0, 30) + '»');

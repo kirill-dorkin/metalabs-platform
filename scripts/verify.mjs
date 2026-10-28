@@ -5,6 +5,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { JSDOM } from 'jsdom';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -38,6 +40,27 @@ const fmt = (x) => {
   return String(x);
 };
 
+
+// Асинхронный код и модули — в настоящем Node. fetch("файл.json") читает файл из папки материалов.
+function runNode(dir, code, mdir) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mlv-'));
+  const shim = "import fs from 'node:fs'; import path from 'node:path';\n"
+    + "globalThis.fetch = async (url) => { const f = path.join(" + JSON.stringify(mdir) + ", String(url).replace(/^\\.?\\//, ''));"
+    + " if (!fs.existsSync(f)) return { ok: false, status: 404, json: async () => { throw new Error('404'); }, text: async () => '' };"
+    + " const t = fs.readFileSync(f, 'utf8'); return { ok: true, status: 200, json: async () => JSON.parse(t), text: async () => t }; };\n"
+    + "const fmt = (x) => x === null ? 'null' : x === undefined ? 'undefined' : Array.isArray(x) ? '[' + x.map((v) => typeof v === 'string' ? '\"' + v + '\"' : fmt(v)).join(', ') + ']' : typeof x === 'object' ? JSON.stringify(x) : String(x);\n"
+    + "console.log = (...a) => process.stdout.write(a.map(fmt).join(' ') + '\\n'); console.error = console.log;\n";
+  fs.writeFileSync(path.join(tmp, '__shim.mjs'), shim);
+  fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
+  if (dir) fs.cpSync(dir, tmp, { recursive: true });
+  else fs.writeFileSync(path.join(tmp, 'main.js'), code);
+  const r = spawnSync('node', ['--import', './__shim.mjs', 'main.js'], { cwd: tmp, encoding: 'utf8', timeout: 20000 });
+  fs.rmSync(tmp, { recursive: true, force: true });
+  const lines = r.stdout.split('\n'); lines.pop();
+  if (r.status !== 0) lines.push('!! ' + (r.stderr.split('\n').find((l) => /Error/.test(l)) || 'exit ' + r.status));
+  return lines;
+}
+
 let failed = 0, checked = 0;
 for (const track of fs.readdirSync(ROOT)) {
   const tdir = path.join(ROOT, track);
@@ -46,8 +69,10 @@ for (const track of fs.readdirSync(ROOT)) {
     const id = track + '/' + n;
     if (only && id !== only) continue;
     for (const part of ['joint', 'solo', 'homework']) {
-      const specFile = path.join(tdir, n, 'materials', part, 'script.js');
-      const solFile = path.join(tdir, n, 'teacher', part + '-solution.js');
+      const mdir = path.join(tdir, n, 'materials', part);
+      const specFile = fs.existsSync(path.join(mdir, 'main.js')) ? path.join(mdir, 'main.js') : path.join(mdir, 'script.js');
+      const solDir = path.join(tdir, n, 'teacher', part + '-solution');
+      const solFile = fs.existsSync(solDir) ? solDir : path.join(tdir, n, 'teacher', part + '-solution.js');
       if (!fs.existsSync(specFile) || !fs.existsSync(solFile)) continue;
       const spec = fs.readFileSync(specFile, 'utf8');
       const codeLines = spec.split('\n').filter((l) => l.trim() && !/^\s*\/\//.test(l)).length;
@@ -55,11 +80,14 @@ for (const track of fs.readdirSync(ROOT)) {
       const got = [];
       const fakeConsole = { log: (...a) => got.push(a.map(fmt).join(' ')), error: (...a) => got.push(a.map(fmt).join(' ')) };
       const htmlFile = path.join(tdir, n, 'materials', part, 'index.html');
-      const sol = fs.readFileSync(solFile, 'utf8');
+      const isDir = fs.statSync(solFile).isDirectory();
+      const sol = isDir ? '' : fs.readFileSync(solFile, 'utf8');
       try {
-        if (fs.existsSync(htmlFile) && /<(main|section|ul|article|div|form)\b/.test(fs.readFileSync(htmlFile, 'utf8'))) {
+        if (isDir || /\bawait\b|setTimeout|setInterval|\bfetch\(|new Promise|\.then\(/.test(sol)) {
+          got.push(...runNode(isDir ? solFile : null, sol, mdir));
+        } else if (fs.existsSync(htmlFile) && /<(main|section|ul|article|div|form)\b/.test(fs.readFileSync(htmlFile, 'utf8'))) {
           const html = fs.readFileSync(htmlFile, 'utf8').replace(/<script[^>]*src=[^>]*><\/script>/g, '');
-          const dom = new JSDOM(html, { runScripts: 'outside-only' });
+          const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'http://localhost/' });
           dom.window.console.log = fakeConsole.log;
           dom.window.eval(sol);
           const actFile = path.join(tdir, n, 'teacher', part + '-actions.js');

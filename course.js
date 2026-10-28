@@ -28,7 +28,7 @@ window.COURSE = {
         { n: 18, title: 'Создание элементов', hw: 'Список задач из массива', ready: true },
         { n: 19, title: 'Мини-проект: каталог и корзина', hw: 'Магазин с количеством и промокодом', ready: true },
         { n: 20, title: 'Деструктуризация, spread и rest', hw: 'Рефакторинг корзины', ready: true },
-        { n: 21, title: 'Модули: import и export', hw: 'Каталог по файлам' },
+        { n: 21, title: 'Модули: import и export', hw: 'Каталог по файлам', ready: true },
         { n: 22, title: 'Асинхронность: setTimeout, Promise, async/await', hw: 'Имитация загрузки' },
         { n: 23, title: 'fetch, API и JSON', hw: 'Каталог с сервера' },
         { n: 24, title: 'Итог: состояние, интерфейс и localStorage', hw: 'Финальное приложение' },

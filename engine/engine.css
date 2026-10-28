@@ -1134,3 +1134,14 @@ body.light .up-cell{background:#fff}
 .up-var>span{background:#ffffffee;color:#1d1f24;border-radius:10px;padding:2px 12px}
 .up-var>em{font:700 14px var(--sans);font-style:normal;background:#0003;border-radius:999px;padding:3px 10px}
 .up-cell code{font-size:34px}.up-cell{padding:14px 24px}.up-var{font-size:30px;padding:14px 22px}.up-var>code{font-size:30px}.up-stage{gap:22px}
+
+/* ═════════ Карта модулей ═════════ */
+.md-wrap{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.1fr;gap:26px}
+.md-side{display:flex;flex-direction:column;gap:12px;min-height:0}
+.md-file{opacity:.45;transition:.25s;display:flex;min-height:0}
+.md-file .code-window{flex:1}
+.md-file.on{opacity:1}
+.md-file.on .code-window{box-shadow:0 0 0 4px var(--accent-soft);border-color:#86a91a}
+.md-side .code-pre{font-size:19px;padding-top:10px;padding-bottom:10px}.md-side{justify-content:flex-start;overflow:hidden}
+.md-main{display:flex;flex-direction:column;gap:14px;min-height:0}
+.md-main .code-window{flex:1 1 auto}
