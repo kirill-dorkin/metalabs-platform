@@ -1279,3 +1279,18 @@ body.light .ct-node{background:#eefaff}
 body.light .ct-prop{background:#fff}
 .ct-prop code{color:#0b6e8a}
 .ct-prop{padding:6px 14px;font-size:18px}.ct-node{padding:8px 14px}.ct-node b{font-size:18px}.ct-node span{font-size:13px}.ct-left{gap:8px}.ct-lines{height:14px}.ct-left .mem-step{padding:10px 18px;font-size:20px}
+
+/* ═════════ Перерисовка ═════════ */
+.rr-pair .pane.left .code-window{flex:1 1 auto}
+.rr-pair .pane.right{gap:14px}
+.rr-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rr-box{display:flex;flex-direction:column;gap:6px;padding:16px 20px;border-radius:16px;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 10%,transparent)}
+.rr-box.mem{--c:#7956f7}.rr-box.run{--c:#61dafb}
+.rr-box code{font:800 30px var(--mono)}.rr-box b{font:800 30px var(--sans)}
+.rr-ev{text-align:center;font:700 20px var(--sans);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.rr-page{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:16px 20px;border-radius:16px;border:2px dashed #61dafb;background:#fff;color:#1d1f24}
+.rr-ui{flex:1;display:flex;align-items:center;justify-content:center;gap:24px}
+.rr-ui p{margin:0;font:700 36px Inter,sans-serif}
+.rr-ui b.flash{background:#fff3a0;border-radius:8px;padding:0 8px;animation:mpop .5s ease}
+.rr-ui button{border:0;border-radius:14px;padding:12px 26px;background:#61dafb;color:#0b1a33;font:800 32px Inter,sans-serif}
+.rr-ui button.pressed{transform:scale(.92);box-shadow:0 0 0 6px #61dafb55}
