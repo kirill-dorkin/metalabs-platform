@@ -1175,3 +1175,15 @@ body.light .hp-side{background:#fff}
 .hp-msg.err{--c:#d0569a;margin-left:40px}
 .hp-idle{color:var(--muted);text-align:center;font:500 20px var(--sans)}
 .hp-pair .vt-row .vt-val{font-size:20px}
+
+/* ═════════ Вкладка или хранилище ═════════ */
+.ls-pair .pane.left .code-window{flex:1 1 auto}
+.ls-pair .pane.right{gap:14px}
+.ls-box{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;border-radius:20px;border:2.5px solid var(--c);padding:14px 18px;background:var(--surface);transition:.3s}
+body.light .ls-box{background:#fff}
+.ls-box.tab{--c:#7956f7}.ls-box.disk{--c:#2caf8b}
+.ls-box.wiped{border-style:dashed;opacity:.75;background:repeating-linear-gradient(45deg,transparent 0 12px,color-mix(in srgb,var(--c) 7%,transparent) 12px 24px)}
+.ls-head{display:flex;justify-content:space-between;align-items:baseline}
+.ls-head b{font:800 24px var(--sans);color:var(--c)}.ls-head span{font:500 16px var(--sans);color:var(--muted)}
+.ls-row{display:flex;gap:16px;align-items:center;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--c) 10%,transparent);animation:mpop .35s ease}
+.ls-row code{font:700 22px var(--mono);color:var(--c)}.ls-row span{font:600 20px var(--mono);word-break:break-all}

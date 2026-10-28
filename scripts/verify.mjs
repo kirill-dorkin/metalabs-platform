@@ -92,11 +92,24 @@ for (const track of fs.readdirSync(ROOT)) {
           got.push(...runNode(isDir ? solFile : null, sol, mdir));
         } else if (fs.existsSync(htmlFile) && /<(main|section|ul|article|div|form)\b/.test(fs.readFileSync(htmlFile, 'utf8'))) {
           const html = fs.readFileSync(htmlFile, 'utf8').replace(/<script[^>]*src=[^>]*><\/script>/g, '');
-          const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'http://localhost/' });
-          dom.window.console.log = fakeConsole.log;
-          dom.window.eval(sol);
+          // «// ── RELOAD ──» в actions — как F5: новая страница, localStorage сохраняется
           const actFile = path.join(tdir, n, 'teacher', part + '-actions.js');
-          if (fs.existsSync(actFile)) dom.window.eval(fs.readFileSync(actFile, 'utf8'));
+          // всё до «// ── HELPERS END ──» подставляется в каждую часть
+          let actText = fs.existsSync(actFile) ? fs.readFileSync(actFile, 'utf8') : '';
+          let helpers = '';
+          const hm = actText.match(/^\/\/ ── HELPERS END ──.*$/m);
+          if (hm) { helpers = actText.slice(0, hm.index); actText = actText.slice(hm.index + hm[0].length); }
+          const chunks = actText.split(/^\/\/ ── RELOAD ──.*$/m).map((c) => (c.trim() ? helpers + c : ''));
+          let saved = {};
+          for (const chunk of chunks) {
+            const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'http://localhost/' });
+            for (const [k, v] of Object.entries(saved)) dom.window.localStorage.setItem(k, v);
+            dom.window.console.log = fakeConsole.log;
+            dom.window.eval(sol);
+            if (chunk.trim()) dom.window.eval(chunk);
+            saved = {};
+            for (let k = 0; k < dom.window.localStorage.length; k++) { const key = dom.window.localStorage.key(k); saved[key] = dom.window.localStorage.getItem(key); }
+          }
         } else {
           vm.runInNewContext(sol, { console: fakeConsole, Math, Number, String, Boolean, Array, Object, JSON, parseInt, parseFloat, isNaN, structuredClone });
         }

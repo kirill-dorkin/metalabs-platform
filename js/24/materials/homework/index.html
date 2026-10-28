@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!--
+  Разметка готова — HTML и CSS не трогаем. Весь код — в script.js.
+  «Действия» из ТЗ выполняйте по порядку. «Обновите страницу» — F5.
+  Перед полной проверкой: F12 → Application → Local Storage → Clear.
+-->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Трекер расходов</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="card">
+    <h1>Трекер расходов</h1>
+    <form id="form">
+      <input id="title" placeholder="На что потратили">
+      <input id="amount" type="number" placeholder="Сумма">
+      <select id="category">
+        <option value="Еда">Еда</option>
+        <option value="Транспорт">Транспорт</option>
+        <option value="Развлечения">Развлечения</option>
+      </select>
+      <button>Добавить</button>
+    </form>
+    <select id="filter">
+      <option value="all">Все категории</option>
+      <option value="Еда">Еда</option>
+      <option value="Транспорт">Транспорт</option>
+      <option value="Развлечения">Развлечения</option>
+    </select>
+    <ul id="list"></ul>
+    <div class="bar">
+      <span id="total"></span>
+      <span>
+        <button id="stats" type="button" class="ghost">Статистика</button>
+        <button id="clear" type="button" class="ghost">Очистить всё</button>
+      </span>
+    </div>
+  </div>
+</body>
+</html>

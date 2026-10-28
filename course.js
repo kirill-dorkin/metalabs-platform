@@ -31,7 +31,7 @@ window.COURSE = {
         { n: 21, title: 'Модули: import и export', hw: 'Каталог по файлам', ready: true },
         { n: 22, title: 'Асинхронность: setTimeout, Promise, async/await', hw: 'Имитация загрузки', ready: true },
         { n: 23, title: 'fetch, API и JSON', hw: 'Каталог с сервера', ready: true },
-        { n: 24, title: 'Итог: состояние, интерфейс и localStorage', hw: 'Финальное приложение' },
+        { n: 24, title: 'Итог: состояние, интерфейс и localStorage', hw: 'Финальное приложение', ready: true },
       ],
     },
     {
