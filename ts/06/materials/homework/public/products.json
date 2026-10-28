@@ -1,0 +1,7 @@
+[
+  { "id": 1, "title": "Uno", "price": 450, "category": "игры", "inStock": true },
+  { "id": 2, "title": "Шахматы", "price": 1800, "category": "игры", "inStock": false },
+  { "id": 3, "title": "Дюна", "price": 900, "category": "книги", "inStock": true },
+  { "id": 4, "title": "Блокнот", "price": 250, "category": "канцтовары", "inStock": true },
+  { "id": 5, "title": "Сломанный товар", "price": "дорого" }
+]

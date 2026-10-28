@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!--
+  Разметка готова — HTML и CSS не трогаем. Код — в src/main.ts.
+  Запуск: npm install (один раз) → npm run dev. «Действия» — по порядку.
+-->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Заявка на курс</title>
+  <link rel="stylesheet" href="/src/style.css">
+  <script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+  <h1>Заявка на курс</h1>
+  <form id="signup">
+    <input id="name" placeholder="Имя">
+    <input id="age" type="number" placeholder="Возраст">
+    <select id="course">
+      <option value="js">JavaScript</option>
+      <option value="python">Python</option>
+      <option value="design">Дизайн</option>
+    </select>
+    <label><input id="agree" type="checkbox"> Согласен с правилами</label>
+    <button>Отправить</button>
+  </form>
+  <p id="result"></p>
+</body>
+</html>

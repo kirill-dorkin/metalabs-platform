@@ -8,6 +8,8 @@ import vm from 'node:vm';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { JSDOM } from 'jsdom';
+import { createRequire } from 'node:module';
+const esbuild = createRequire(import.meta.url)('esbuild');
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const only = process.argv[2];
@@ -91,6 +93,51 @@ function runTS(dir, mdir) {
   return out.concat(lines);
 }
 
+// TypeScript в браузере: tsc → esbuild (один файл) → jsdom + fetch из папки public, actions с паузами
+async function runTSDom(dir, mdir, actFile, fakeConsole, got) {
+  const out = [];
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mltd-'));
+  fs.cpSync(dir, tmp, { recursive: true });
+  for (const f of ['tsconfig.json', 'index.html']) if (fs.existsSync(path.join(mdir, f))) fs.copyFileSync(path.join(mdir, f), path.join(tmp, f));
+  fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
+  const tc = spawnSync(path.join(BIN, 'tsc'), ['--noEmit', '-p', tmp], { encoding: 'utf8' });
+  if (tc.status !== 0) out.push('!! tsc: ' + (tc.stdout.split('\n').find((l) => /error TS/.test(l)) || tc.stdout.slice(0, 200)));
+  const bundle = esbuild.buildSync({ entryPoints: [path.join(tmp, 'src', 'main.ts')], bundle: true, write: false, format: 'iife', loader: { '.css': 'empty' } }).outputFiles[0].text;
+  fs.rmSync(tmp, { recursive: true, force: true });
+  got.push(...out);
+  const html = fs.readFileSync(path.join(mdir, 'index.html'), 'utf8').replace(/<script[^>]*src=[^>]*><\/script>/g, '');
+  const pub = path.join(mdir, 'public');
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let text = fs.existsSync(actFile) ? fs.readFileSync(actFile, 'utf8') : '';
+  let helpers = '';
+  const hm = text.match(/^\/\/ ── HELPERS END ──.*$/m);
+  if (hm) { helpers = text.slice(0, hm.index); text = text.slice(hm.index + hm[0].length); }
+  const chunks = text.split(/^\/\/ ── RELOAD ──.*$/m);
+  let saved = {};
+  for (const chunk of chunks) {
+    const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'http://localhost/' });
+    const w = dom.window;
+    for (const [k, v] of Object.entries(saved)) w.localStorage.setItem(k, v);
+    w.console.log = fakeConsole.log; w.console.error = fakeConsole.log; w.console.warn = fakeConsole.log;
+    w.fetch = async (url) => {
+      const f = path.join(pub, String(url).replace(/^https?:\/\/[^/]+/, '').replace(/^\.?\//, ''));
+      if (!fs.existsSync(f)) return { ok: false, status: 404, json: async () => { throw new Error('404'); } };
+      const t = fs.readFileSync(f, 'utf8');
+      return { ok: true, status: 200, json: async () => JSON.parse(t) };
+    };
+    try { w.eval(bundle); } catch (e) { got.push('!! ' + e.message); }
+    await wait(300);
+    // шаги действий разделены «// ── WAIT ──» — пауза для асинхронной отрисовки
+    for (const part of chunk.split(/^\/\/ ── WAIT ──.*$/m)) {
+      if (part.trim()) { try { w.eval(helpers + part); } catch (e) { got.push('!! ' + e.message); } }
+      await wait(150);
+    }
+    saved = {};
+    for (let k = 0; k < w.localStorage.length; k++) { const key = w.localStorage.key(k); saved[key] = w.localStorage.getItem(key); }
+  }
+  return [];
+}
+
 let failed = 0, checked = 0;
 for (const track of fs.readdirSync(ROOT)) {
   const tdir = path.join(ROOT, track);
@@ -113,7 +160,9 @@ for (const track of fs.readdirSync(ROOT)) {
       const isDir = fs.statSync(solFile).isDirectory();
       const sol = isDir ? '' : fs.readFileSync(solFile, 'utf8');
       try {
-        if (isDir && fs.existsSync(path.join(solFile, 'src'))) {
+        if (isDir && fs.existsSync(path.join(solFile, 'src')) && fs.existsSync(htmlFile) && /<(main|section|ul|div|form)\b/.test(fs.readFileSync(htmlFile, 'utf8'))) {
+          got.push(...(await runTSDom(solFile, mdir, path.join(tdir, n, 'teacher', part + '-actions.js'), fakeConsole, got)));
+        } else if (isDir && fs.existsSync(path.join(solFile, 'src'))) {
           got.push(...runTS(solFile, mdir));
         } else if (isDir || /\bawait\b|setTimeout|setInterval|\bfetch\(|new Promise|\.then\(/.test(sol)) {
           got.push(...runNode(isDir ? solFile : null, sol, mdir));
