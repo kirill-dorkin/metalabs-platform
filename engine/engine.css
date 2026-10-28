@@ -1230,3 +1230,19 @@ body.light .sh2-row{background:#fff}
 .nw-chip.gone code{text-decoration:line-through}
 .nw-now{text-align:center;padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);font:700 28px var(--mono)}
 body.light .nw-now{background:#fff}
+
+/* ═════════ Машинка T ═════════ */
+.gn-wrap{flex:1;min-height:0;display:grid;grid-template-columns:.8fr 1.4fr;gap:28px}
+.gn-picks{display:flex;flex-direction:column;gap:10px;justify-content:center;min-width:0}
+.gn-picks .conv-pick{text-align:left}
+.gn-stage{display:flex;flex-direction:column;gap:18px;justify-content:center;min-width:0}
+.gn-stage .code-window{flex:0 0 auto}
+.gn-flow{display:grid;grid-template-columns:1fr auto 1fr auto 1.3fr;gap:14px;align-items:center}
+.gn-flow>b{font:800 30px var(--sans);color:var(--muted)}
+.gn-box{display:flex;flex-direction:column;gap:6px;padding:14px 18px;border-radius:16px;border:2px solid var(--line-2);background:var(--surface);min-width:0}
+body.light .gn-box{background:#fff}
+.gn-box code{font:700 24px var(--mono)}
+.gn-box.t{border:3px solid #7956f7;background:color-mix(in srgb,#7956f7 12%,transparent)}
+.gn-box.t code{font-size:32px;color:#7956f7}
+.gn-sig code.ic{font-size:22px}
+.gn-val{font:600 24px var(--mono)}
