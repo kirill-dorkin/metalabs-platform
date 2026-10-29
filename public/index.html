@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101115">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='20' fill='%23d7ff6a'/%3E%3Ctext x='40' y='54' text-anchor='middle' font-family='monospace' font-weight='700' font-size='38' fill='%23101115'%3E%3F%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/quiz.css">
+  <title>Тест после урока</title>
+</head>
+<body>
+  <div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
+    <main class="join-hero">
+      <section>
+        <span class="eyebrow">Тест после урока · 5–10 минут</span>
+        <h1 class="display hero-title">Что понятно,<br><span class="accent">а&nbsp;что&nbsp;нет?</span></h1>
+        <p class="lead" style="margin-top:22px">Несколько вопросов по сегодняшнему уроку. После каждого ответа отметьте, насколько вы уверены — так сразу видно, что стоит повторить. Сразу после теста — разбор и ссылки на&nbsp;нужные слайды.</p>
+      </section>
+
+      <form class="paper" id="join" novalidate autocomplete="off">
+        <div id="step1">
+          <div class="tiny"><span>ШАГ 1 / 2</span><span>КОД С ЭКРАНА</span></div>
+          <h2>Введите код с&nbsp;экрана преподавателя</h2>
+          <p class="sub">Шесть цифр — они показаны на&nbsp;проекторе.</p>
+          <div class="otp" id="otp" role="group" aria-label="Код из 6 цифр">
+            <input inputmode="numeric" aria-label="Цифра 1" autocomplete="one-time-code">
+            <input inputmode="numeric" aria-label="Цифра 2">
+            <input inputmode="numeric" aria-label="Цифра 3">
+            <input inputmode="numeric" aria-label="Цифра 4">
+            <input inputmode="numeric" aria-label="Цифра 5">
+            <input inputmode="numeric" aria-label="Цифра 6">
+          </div>
+          <div class="error hidden" id="err1" role="alert" style="margin-top:12px"></div>
+          <button class="action big" type="submit" id="next" style="margin-top:18px">Продолжить →</button>
+        </div>
+
+        <div id="step2" class="hidden">
+          <div class="tiny"><span>ШАГ 2 / 2</span><span>КАК В СПИСКЕ ГРУППЫ</span></div>
+          <h2>Кто проходит тест?</h2>
+          <div class="session-chip" style="margin-top:14px"><span>●</span><span><b id="sessTitle"></b></span><button type="button" id="back">Другой код</button></div>
+          <div class="name-grid">
+            <label class="field"><span>Фамилия</span><input class="input" id="lastName" autocomplete="family-name" maxlength="40" spellcheck="false" required></label>
+            <label class="field"><span>Имя</span><input class="input" id="firstName" autocomplete="given-name" maxlength="40" spellcheck="false" required></label>
+          </div>
+          <p class="sub" id="meta" style="margin-top:12px"></p>
+          <div class="error hidden" id="err2" role="alert" style="margin-top:12px"></div>
+          <button class="action big" type="submit" id="go" style="margin-top:12px">Начать тест ↗</button>
+        </div>
+      </form>
+    </main>
+    <footer class="site-footer" id="credit"></footer>
+  </div>
+  <script type="module" src="/js/join.js"></script>
+</body>
+</html>
