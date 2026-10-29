@@ -1851,3 +1851,22 @@ body.light .di-item{background:#fff}
 body:not(.light) .lc-stage.flt{color:#f5a524}
 .lc-stage.skip,.lc-stage.off{opacity:.38}
 .lc-stage.now{box-shadow:0 0 0 3px color-mix(in srgb,#61dafb 55%,transparent)}
+
+/* ═════════ NestJS #7: хакатон по часам ═════════ */
+.hk-pair .pane.left{gap:12px}
+.hk-times{display:flex;gap:6px;flex-wrap:wrap}
+.hk-time{padding:8px 12px;border-radius:10px;border:2px solid var(--line);font:800 18px var(--mono);opacity:.45}
+.hk-time.past{opacity:.75;border-color:#5fa04e;color:#5fa04e}
+.hk-time.now{opacity:1;background:#e0234e;border-color:#e0234e;color:#fff}
+.hk-team{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;justify-content:center}
+.hk-who{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:14px;border:2.5px solid #61dafb;background:color-mix(in srgb,#61dafb 8%,transparent);animation:mpop .35s ease}
+.hk-who b{font:800 17px var(--mono);color:#61dafb}
+body.light .hk-who b{color:#0b6e8f}
+.hk-who span{font-size:24px;font-weight:700}
+.hk-list{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:12px 16px;border-radius:16px;border:2.5px solid #e0234e;background:color-mix(in srgb,#e0234e 5%,transparent)}
+.hk-check{font:600 21px var(--sans);opacity:.45}
+.hk-check.done{opacity:1;color:#5fa04e;font-weight:700}
+.hk-paths{display:flex;flex-direction:column;gap:8px;padding:12px 16px;border-radius:14px;border:2.5px solid #5fa04e}
+.hk-paths div{display:flex;flex-wrap:wrap;gap:6px}
+.hk-paths span:not(.caps){padding:6px 10px;border-radius:8px;background:var(--surface);font:700 16px var(--mono)}
+body.light .hk-paths span:not(.caps){background:#fff}

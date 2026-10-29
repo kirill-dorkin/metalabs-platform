@@ -91,7 +91,7 @@ window.COURSE = {
         { n: 4, title: 'DTO, валидация и Swagger', hw: 'DTO заказа', ready: true },
         { n: 5, title: 'Жизненный цикл запроса', hw: 'Фильтры и интерсепторы', ready: true },
         { n: 6, title: 'Безопасность и загрузка файлов', hw: 'Картинки товаров', ready: true },
-        { n: 7, title: 'Хакатон: Backend MVP', hw: 'API команды' },
+        { n: 7, title: 'Хакатон: Backend MVP', hw: 'API команды', ready: true },
         { n: 8, title: 'Prisma в NestJS', hw: 'Схема базы проекта' },
         { n: 9, title: 'Миграции, сиды и CRUD через Prisma', hw: 'Каталог в базе' },
         { n: 10, title: 'Рефакторинг API на базу данных', hw: 'Заказы в транзакции' },
