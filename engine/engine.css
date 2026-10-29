@@ -1839,3 +1839,15 @@ body.light .di-item{background:#fff}
 .vp-flow span{font-size:20px;padding:10px 14px;border-width:2.5px}
 .vp-flow span.ok{border-color:#5fa04e;color:#5fa04e}
 .vp-flow span.skip{opacity:.4}
+
+/* ═════════ NestJS #5: конвейер запроса ═════════ */
+.lc-line{flex:1;min-height:0;display:grid;grid-template-columns:1fr;gap:6px;align-content:center}
+.lc-stage{display:flex;gap:12px;align-items:center;padding:7px 14px;border-radius:12px;border:2.5px solid var(--line);font:700 18px var(--mono)}
+.lc-stage b{width:22px;text-align:center}
+.lc-stage.ok{border-color:#5fa04e;color:#5fa04e}
+.lc-stage.bad{border-color:var(--t-error);color:var(--t-error);background:color-mix(in srgb,var(--t-error) 10%,transparent)}
+.lc-stage.hit{border-color:#61dafb;background:#61dafb;color:#0b1a33}
+.lc-stage.flt{border-color:#f5a524;color:#b06d00;background:color-mix(in srgb,#f5a524 14%,transparent)}
+body:not(.light) .lc-stage.flt{color:#f5a524}
+.lc-stage.skip,.lc-stage.off{opacity:.38}
+.lc-stage.now{box-shadow:0 0 0 3px color-mix(in srgb,#61dafb 55%,transparent)}
