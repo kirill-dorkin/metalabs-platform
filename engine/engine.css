@@ -1882,3 +1882,13 @@ body.light .db-table{border-color:#5a67d8}
 .db-table td{padding:5px 6px;border-top:1px solid var(--line)}
 .db-table td.empty{color:var(--muted);font-weight:500}
 .db-table tr.hit td{background:#61dafb;color:#0b1a33;animation:mpop .35s ease}
+
+/* ═════════ NestJS #9: история базы ═════════ */
+.mg-box{display:flex;flex-direction:column;gap:8px;padding:12px 16px;border-radius:14px;border:2.5px solid #5a67d8;background:color-mix(in srgb,#5a67d8 6%,transparent)}
+.mg-flow .mg-item{font-size:17px}
+.mg-item.ok{border-color:#5fa04e;color:#5fa04e}
+.mg-item.new{background:#61dafb;border-color:#61dafb;color:#0b1a33;animation:mpop .35s ease}
+.mg-cols{display:flex;flex-wrap:wrap;gap:6px}
+.mg-cols span{padding:6px 10px;border-radius:9px;background:var(--surface);font:700 16px var(--mono)}
+body.light .mg-cols span{background:#fff}
+.mg-cols span.fresh{background:#61dafb;color:#0b1a33;animation:mpop .35s ease}

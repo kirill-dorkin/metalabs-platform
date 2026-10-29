@@ -110,11 +110,19 @@ function runNest(dir, mdir) {
   const env = { ...process.env };
   if (fs.existsSync(path.join(tmp, 'prisma', 'schema.prisma'))) {
     env.DATABASE_URL = 'file:./verify.db';
-    const db = spawnSync(path.join(BIN, 'prisma'), ['db', 'push', '--force-reset', '--schema', 'prisma/schema.prisma'], { cwd: tmp, env, encoding: 'utf8' });
+    // есть миграции — применяем их (как prisma migrate reset), иначе — db push
+    const migrations = fs.existsSync(path.join(tmp, 'prisma', 'migrations'));
+    const args = migrations ? ['migrate', 'reset', '--force', '--skip-seed', '--schema', 'prisma/schema.prisma'] : ['db', 'push', '--force-reset', '--schema', 'prisma/schema.prisma'];
+    const db = spawnSync(path.join(BIN, 'prisma'), args, { cwd: tmp, env, encoding: 'utf8' });
     if (db.status !== 0) out.push('!! prisma: ' + (db.stderr || db.stdout).split('\n').filter(Boolean).slice(-2).join(' '));
   }
   const tc = spawnSync(path.join(BIN, 'tsc'), ['-p', tmp], { encoding: 'utf8' });
   if (tc.status !== 0) out.push('!! tsc: ' + (tc.stdout.split('\n').find((l) => /error TS/.test(l)) || tc.stdout.slice(0, 200)));
+  // сид (src/seed.ts) — как prisma migrate reset: после миграций, до проверки
+  if (fs.existsSync(path.join(tmp, 'dist', 'seed.js'))) {
+    const sd = spawnSync('node', ['dist/seed.js'], { cwd: tmp, env, encoding: 'utf8', timeout: 30000 });
+    if (sd.status !== 0) out.push('!! seed: ' + (sd.stderr.split('\n').find((l) => /Error/.test(l)) || 'exit ' + sd.status));
+  }
   const r = spawnSync('node', ['dist/check.js'], { cwd: tmp, env, encoding: 'utf8', timeout: 30000 });
   fs.rmSync(tmp, { recursive: true, force: true });
   const lines = r.stdout.split('\n'); lines.pop();

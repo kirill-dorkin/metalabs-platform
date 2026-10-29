@@ -93,7 +93,7 @@ window.COURSE = {
         { n: 6, title: 'Безопасность и загрузка файлов', hw: 'Картинки товаров', ready: true },
         { n: 7, title: 'Хакатон: Backend MVP', hw: 'API команды', ready: true },
         { n: 8, title: 'Prisma в NestJS', hw: 'Схема базы проекта', ready: true },
-        { n: 9, title: 'Миграции, сиды и CRUD через Prisma', hw: 'Каталог в базе' },
+        { n: 9, title: 'Миграции, сиды и CRUD через Prisma', hw: 'Каталог в базе', ready: true },
         { n: 10, title: 'Рефакторинг API на базу данных', hw: 'Заказы в транзакции' },
         { n: 11, title: 'Пользователи и хэширование паролей', hw: 'Регистрация' },
         { n: 12, title: 'JWT-аутентификация', hw: 'Вход и профиль' },
