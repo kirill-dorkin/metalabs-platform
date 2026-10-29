@@ -7176,6 +7176,148 @@
      "explain": "Глобальное прячет связи между модулями. Остальное — через явные imports."
     }
    ]
+  },
+  {
+   "id": "nest/04",
+   "track": "nest",
+   "n": 4,
+   "title": "NestJS #4. DTO, валидация и Swagger",
+   "skills": {
+    "dto": "DTO — класс с правилами",
+    "pipe": "ValidationPipe и whitelist",
+    "rules": "Частые декораторы",
+    "mapped": "PartialType и OmitType",
+    "nested": "Списки и условия",
+    "query": "DTO строки запроса",
+    "swagger": "Swagger"
+   },
+   "questions": [
+    {
+     "id": "nopipe",
+     "skill": "pipe",
+     "slide": 6,
+     "type": "single",
+     "text": "DTO с декораторами написан, но `POST { \"price\": \"дорого\" }` всё равно сохраняется. Почему?",
+     "options": [
+      "Не включён ValidationPipe — декораторы только описывают правила",
+      "Нужен @IsOptional",
+      "DTO надо экспортировать из модуля",
+      "Нужен @ApiProperty"
+     ],
+     "correct": 0,
+     "explain": "Проверяет ValidationPipe. Его подключают через APP_PIPE или app.useGlobalPipes."
+    },
+    {
+     "id": "class",
+     "skill": "dto",
+     "slide": 3,
+     "type": "single",
+     "text": "Почему DTO пишут классом, а не через `type`?",
+     "options": [
+      "type исчезает после сборки — декораторам не к чему прикрепиться",
+      "Классы работают быстрее",
+      "type нельзя импортировать",
+      "Так требует Swagger, а проверке всё равно"
+     ],
+     "correct": 0,
+     "explain": "Проверке и документации нужен настоящий класс с метаданными."
+    },
+    {
+     "id": "string90",
+     "skill": "rules",
+     "slide": 5,
+     "type": "single",
+     "text": "Поле `@IsInt() price: number`. Клиент прислал `\"price\": \"90\"`. Что будет?",
+     "options": [
+      "400 — \"90\" в кавычках это строка",
+      "201 — 90 превратится в число",
+      "500",
+      "201, но price будет NaN"
+     ],
+     "correct": 0,
+     "explain": "В теле JSON тип важен. Строку в число превращают только для строки запроса — через @Type."
+    },
+    {
+     "id": "whitelist",
+     "skill": "pipe",
+     "slide": 6,
+     "type": "single",
+     "text": "`new ValidationPipe({ whitelist: true })` без forbidNonWhitelisted. Клиент прислал лишнее поле `role`. Что произойдёт?",
+     "options": [
+      "role тихо отрежется, запрос пройдёт",
+      "400 «property role should not exist»",
+      "role сохранится",
+      "500"
+     ],
+     "correct": 0,
+     "explain": "whitelist выбрасывает лишнее. Чтобы ответить ошибкой — добавьте forbidNonWhitelisted: true."
+    },
+    {
+     "id": "partial",
+     "skill": "mapped",
+     "slide": 7,
+     "type": "single",
+     "text": "Что даёт `class UpdateProductDto extends PartialType(CreateProductDto) {}`?",
+     "options": [
+      "Те же поля и правила, но все необязательные — для PATCH",
+      "Копию без правил",
+      "Только поле id",
+      "DTO без декораторов Swagger"
+     ],
+     "correct": 0,
+     "explain": "PATCH присылает часть полей — но то, что прислали, проверяется теми же правилами."
+    },
+    {
+     "id": "nested",
+     "skill": "nested",
+     "slide": 9,
+     "type": "single",
+     "text": "Почему `items` с `{ \"qty\": 999 }` проходит проверку?",
+     "code": "@IsArray()\n@ValidateNested({ each: true })\nitems: OrderItemDto[];",
+     "options": [
+      "Не хватает @Type(() => OrderItemDto) — внутри массива простые объекты без правил",
+      "Нужен @IsOptional",
+      "ValidateNested не работает с массивами",
+      "Нужен forbidNonWhitelisted"
+     ],
+     "correct": 0,
+     "explain": "@Type говорит class-transformer, какой класс создать для каждого элемента. Без него правил OrderItemDto нет."
+    },
+    {
+     "id": "query",
+     "skill": "query",
+     "slide": 10,
+     "type": "single",
+     "text": "В Query DTO поле `@IsInt() page: number`. Запрос `?page=2` получает 400 «целое число». Что исправить?",
+     "options": [
+      "Добавить @Type(() => Number) и transform: true",
+      "Заменить на @IsString",
+      "Убрать @IsInt",
+      "Использовать @Body вместо @Query"
+     ],
+     "correct": 0,
+     "explain": "Из адреса всё приходит строкой. Сначала превращаем, потом проверяем."
+    },
+    {
+     "id": "swagger",
+     "skill": "swagger",
+     "slide": 11,
+     "type": "multi",
+     "text": "Что верно про Swagger в Nest? Выберите все верные.",
+     "options": [
+      "/docs — страница, где можно отправить запрос кнопкой",
+      "@ApiProperty добавляет пример и тип поля в документацию",
+      "/docs-json — описание API в формате OpenAPI",
+      "Swagger сам проверяет запросы вместо ValidationPipe"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Swagger только документирует. Проверяет по-прежнему ValidationPipe."
+    }
+   ]
   }
  ]
 }
