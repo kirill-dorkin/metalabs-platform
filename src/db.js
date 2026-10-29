@@ -43,7 +43,12 @@ const SCHEMA = (big) => [
 let dbPromise = null;
 
 export function getDb() {
-  if (!dbPromise) dbPromise = process.env.DATABASE_URL ? openPostgres(process.env.DATABASE_URL) : openSqlite();
+  if (!dbPromise) {
+    // На Vercel диск только для чтения — без Postgres хранить нечего
+    if (!process.env.DATABASE_URL && process.env.VERCEL) return Promise.reject(new Error('На сервере не задан DATABASE_URL — подключите Postgres (Neon).'));
+    dbPromise = process.env.DATABASE_URL ? openPostgres(process.env.DATABASE_URL) : openSqlite();
+    dbPromise.catch(() => { dbPromise = null; }); // не запоминать неудачное подключение
+  }
   return dbPromise;
 }
 

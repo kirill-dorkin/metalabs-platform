@@ -1,7 +1,9 @@
 // Общие помощники тестов: база в памяти, маленький банк, клиент с cookie
+// TEST_DATABASE_URL=postgres://… — прогнать те же тесты на Postgres (база должна быть пустой)
 process.env.SQLITE_PATH = ':memory:';
 process.env.TEACHER_PASSWORD = 'secret';
-delete process.env.DATABASE_URL;
+if (process.env.TEST_DATABASE_URL) process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+else delete process.env.DATABASE_URL;
 
 import { setBankForTests } from '../src/bank.js';
 import { createApp } from '../src/app.js';
