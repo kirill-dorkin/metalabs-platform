@@ -65,7 +65,7 @@ window.COURSE = {
         { n: 13, title: 'Асинхронность в Redux: createAsyncThunk', hw: 'Загрузка через thunk', ready: true },
         { n: 14, title: 'Свои хуки, Portals и Error Boundaries', hw: 'useFetch и модалка', ready: true },
         { n: 15, title: 'TanStack Query: серверное состояние', hw: 'Каталог на React Query', ready: true },
-        { n: 16, title: 'Мутации и инвалидация кэша', hw: 'Добавление и удаление' },
+        { n: 16, title: 'Мутации и инвалидация кэша', hw: 'Добавление и удаление', ready: true },
         { n: 17, title: 'Командный хакатон: старт', hw: 'Проект команды' },
         { n: 18, title: 'Demo Day: защита Frontend MVP', hw: 'Защита' },
       ],
