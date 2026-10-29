@@ -57,7 +57,7 @@ window.COURSE = {
         { n: 5, title: 'Эффекты и загрузка данных', hw: 'Каталог с API', ready: true },
         { n: 6, title: 'Управляемые формы', hw: 'Форма добавления товара', ready: true },
         { n: 7, title: 'React Router: страницы и параметры', hw: 'Магазин из трёх страниц', ready: true },
-        { n: 8, title: 'Хакатон: Frontend MVP', hw: 'MVP команды' },
+        { n: 8, title: 'Хакатон: Frontend MVP', hw: 'MVP команды', ready: true },
         { n: 9, title: 'Context API', hw: 'Корзина через контекст' },
         { n: 10, title: 'Оптимизация и useRef', hw: 'Быстрый поиск' },
         { n: 11, title: 'Redux Toolkit: архитектура', hw: 'Стор магазина' },

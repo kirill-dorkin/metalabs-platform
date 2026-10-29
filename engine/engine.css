@@ -1403,3 +1403,42 @@ body.light .rt-facts div{background:#fff}
 .rt-facts b{font:800 18px var(--sans)}
 .rt-facts .ok b{color:#2caf8b}.rt-facts .bad b{color:var(--t-error)}
 .rt-ev{text-align:center;font:700 17px var(--mono);color:var(--muted)}
+
+/* ═════════ Хакатон: как растёт MVP ═════════ */
+.mv-wrap{flex:1;min-height:0;display:grid;grid-template-columns:.9fr 1.1fr;gap:26px}
+.mv-left,.mv-right{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+.mv-time{display:flex;flex-direction:column;gap:6px}
+.mv-slot{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);color:var(--muted)}
+.mv-slot b{font:700 17px var(--mono)}.mv-slot span{font:700 19px var(--sans)}
+.mv-slot.done{color:var(--ink);border-color:color-mix(in srgb,#2caf8b 50%,transparent)}
+.mv-slot.done span::after{content:' ✓';color:#2caf8b}
+.mv-slot.now{color:#0b1a33;background:#61dafb;border-color:#0b6e8a;animation:mpop .35s ease}
+.mv-left .mem-step{padding:12px 18px;font-size:20px}
+.mv-app{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 0 14px;border-radius:16px;border:2px solid #61dafb;background:#fff;color:#1d1f24;overflow:hidden}
+.mv-app.fix{border-color:#f2a33a}.mv-app.demo{border-color:#2caf8b;box-shadow:0 0 0 6px #2caf8b33}
+.mv-bar{display:flex;justify-content:space-between;align-items:center;padding:7px 14px;background:#eef2f8;font:600 15px var(--mono);color:#7a8191}
+.mv-badge{padding:2px 10px;border-radius:8px;background:#fde3b5;color:#7a4b00;font-weight:800}
+.mv-badge.demo{background:#d3f5e7;color:#1d8a5f}
+.mv-part{margin:0 14px;border-radius:12px;border:2px dashed #cfd6e2;min-height:42px;display:flex;align-items:center;gap:8px;padding:6px 12px;flex-wrap:wrap}
+.mv-part.on{border:1.5px solid #e1e6ef;background:#fbfcfe;animation:mpop .35s ease}
+.mv-todo{font:600 15px var(--mono);color:#a0a7b4}
+.mv-head b{margin-right:auto;font:800 18px Inter,sans-serif}
+.mv-head span{padding:3px 10px;border-radius:8px;font:700 14px Inter,sans-serif;color:#0b6e8a}
+.mv-head span.on{background:#61dafb;color:#0b1a33}
+.mv-filters .chip{padding:3px 10px;border-radius:8px;background:#e8edf5;font:700 14px Inter,sans-serif}
+.mv-filters .chip.on{background:#0b6e8a;color:#fff}
+.mv-filters .search{margin-left:auto;padding:3px 12px;border:1px solid #cdd5e1;border-radius:8px;font:500 14px Inter,sans-serif;color:#a0a7b4}
+.mv-cols{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1fr;gap:10px;margin:0 14px}
+.mv-cols .mv-part{margin:0}
+.mv-list{flex-direction:column;align-items:stretch;justify-content:center}
+.mv-list div{display:flex;justify-content:space-between;font:600 16px Inter,sans-serif;color:#0b6e8a;padding:3px 0;border-bottom:1px dashed #e1e6ef}
+.mv-list i{font-style:normal;color:#e6a300}
+.mv-ok{font:700 13px var(--mono);font-style:normal;color:#1d8a5f}
+.mv-stack{display:flex;flex-direction:column;gap:10px;min-height:0}
+.mv-stack .mv-part{flex:1}
+.mv-detail{flex-direction:column;align-items:flex-start;justify-content:center}
+.mv-detail b{font:800 18px Inter,sans-serif}.mv-detail .rate{color:#b06a00;font:700 15px Inter,sans-serif}
+.mv-form .inp{padding:2px 10px;border:1px solid #cdd5e1;border-radius:7px;font:500 14px Inter,sans-serif}
+.mv-form .btn{padding:3px 10px;border-radius:7px;background:#61dafb;font:700 14px Inter,sans-serif}
+.mv-lessons{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mv-lessons code{padding:5px 12px;border-radius:10px;background:color-mix(in srgb,#7956f7 14%,transparent);font:700 16px var(--mono)}
