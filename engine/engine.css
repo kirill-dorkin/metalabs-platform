@@ -1908,3 +1908,19 @@ body:not(.light) .tx-bar.tmp b{color:#f5a524}
 .tx-log.ok{border-color:#5fa04e;color:#5fa04e}
 .tx-log.bad{border-color:var(--t-error);color:var(--t-error)}
 .tx-log.undo{text-decoration:line-through;opacity:.55}
+
+/* ═════════ NestJS #11: путь пароля ═════════ */
+.hs-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hs-flow{display:flex;flex-direction:column;gap:4px;justify-content:center}
+.hs-step{display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:12px;border:2.5px solid var(--line);animation:mpop .35s ease}
+.hs-step span{font:600 13px var(--mono);color:var(--muted)}
+.hs-step b{font:800 16px var(--mono);overflow-wrap:anywhere}
+.hs-step.work{border-color:#f5a524}
+.hs-step.ok{border-color:#5fa04e}
+.hs-step.ok b{color:#5fa04e}
+.hs-step.bad{border-color:var(--t-error)}
+.hs-step.bad b{color:var(--t-error)}
+.hs-arrow{font-style:normal;text-align:center;color:var(--muted);line-height:1}
+.hs-table table{font-size:14px}
+.hs-table td.hashed{color:#5fa04e;overflow-wrap:anywhere}
+.hs-table td.plain{color:var(--t-error);font-weight:800}
