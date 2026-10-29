@@ -1,0 +1,5 @@
+[
+  { "id": "audio", "title": "Звук" },
+  { "id": "home", "title": "Дом" },
+  { "id": "games", "title": "Игры" }
+]

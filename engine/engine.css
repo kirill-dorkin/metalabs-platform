@@ -1541,3 +1541,30 @@ body.light .us-card{background:#fff}
 .us-card.s{border-style:dashed;opacity:.75}.us-card.s span{color:#1d8a5f}
 .us-card.d{border-color:#7956f7}.us-card.d span{color:#7956f7}
 .us-warn{padding:8px 14px;border-radius:10px;background:#fff3cd;color:#7a4b00;font:700 15px var(--mono)}
+
+/* ═════════ Thunk: жизнь запроса ═════════ */
+.th-pair .pane.left .code-window{flex:1 1 auto}
+.th-pair .pane.right{gap:12px;min-height:0}
+.th-pair .mem-step{padding:12px 20px;font-size:21px}
+.th-log{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:hidden}
+body.light .th-log{background:#fff}
+.th-ev{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;opacity:.6}
+.th-ev.last{opacity:1;animation:mpop .35s ease}
+.th-ev span{font:800 12px var(--sans);text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:7px;text-align:center}
+.th-ev.comp span{background:color-mix(in srgb,#61dafb 25%,transparent);color:#0b6e8a}
+.th-ev.store span{background:color-mix(in srgb,#7956f7 20%,transparent);color:#7956f7}
+.th-ev.net span{background:color-mix(in srgb,#f2a33a 25%,transparent);color:#b06a00}
+.th-ev code{font:700 17px var(--mono)}
+.th-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.th-state,.th-ui{display:flex;flex-direction:column;gap:6px;padding:12px 16px;border-radius:14px}
+.th-state{border:2.5px solid #7956f7;background:color-mix(in srgb,#7956f7 7%,transparent)}
+.th-state div{display:flex;justify-content:space-between;gap:10px}
+.th-state em{font:700 14px var(--mono);font-style:normal;color:var(--muted)}
+.th-state code{font:800 17px var(--mono)}
+.th-state code.loading{color:#b06a00}.th-state code.ok{color:#1d8a5f}.th-state code.error{color:var(--t-error)}
+.th-ui{border:2px dashed #61dafb;background:#fff;color:#1d1f24}
+.th-ui .caps{color:#7a8191}
+.th-ui ul{margin:0;padding-left:20px;font:600 17px Inter,sans-serif}
+.th-load{margin:0;color:#0b6e8a;font:700 18px Inter,sans-serif}
+.th-err{margin:0;color:#c0392b;font:700 18px Inter,sans-serif}
+.th-idle{margin:0;color:#a0a7b4}
