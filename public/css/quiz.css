@@ -180,3 +180,17 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
   .tq-period { margin-left: 0; }
   .tq-try { grid-template-columns: 1fr auto; }
 }
+
+/* ───────── Вход преподавателя */
+.tq-login { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; box-sizing: border-box; }
+.tq-login .paper { max-width: 420px; }
+
+/* Автозаполнение браузера не красит поле в серый */
+.paper .input:-webkit-autofill,
+.paper .input:-webkit-autofill:hover,
+.paper .input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--paper-ink);
+  -webkit-box-shadow: 0 0 0 1000px #fff inset;
+  caret-color: var(--paper-ink);
+  transition: background-color 9999s;
+}

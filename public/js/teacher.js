@@ -41,7 +41,7 @@ async function start() {
 }
 
 function renderLogin(me) {
-  app.innerHTML = `<div class="login-page"><form class="paper" id="login" style="max-width:420px;margin:12vh auto">
+  app.innerHTML = `<div class="tq-login"><form class="paper" id="login">
     <div class="tiny"><span>КАБИНЕТ</span><span>ПРЕПОДАВАТЕЛЬ</span></div>
     <h2>Тесты уроков</h2>
     <label class="field" style="margin-top:16px"><span>Пароль</span><input class="input" type="password" id="pw" autocomplete="current-password" required></label>
