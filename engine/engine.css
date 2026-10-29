@@ -1892,3 +1892,19 @@ body.light .db-table{border-color:#5a67d8}
 .mg-cols span{padding:6px 10px;border-radius:9px;background:var(--surface);font:700 16px var(--mono)}
 body.light .mg-cols span{background:#fff}
 .mg-cols span.fresh{background:#61dafb;color:#0b1a33;animation:mpop .35s ease}
+
+/* ═════════ NestJS #10: транзакция ═════════ */
+.tx-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.2fr;gap:10px}
+.tx-box{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;border:2.5px solid #5a67d8;background:color-mix(in srgb,#5a67d8 6%,transparent);min-width:0}
+.tx-bar{display:grid;grid-template-columns:54px 1fr 34px;gap:8px;align-items:center;font:700 16px var(--mono)}
+.tx-bar i{height:14px;border-radius:7px;background:#5fa04e;display:block;transition:width .35s ease}
+.tx-bar b{text-align:right}
+.tx-bar.tmp i{background:#f5a524}
+.tx-bar.tmp b{color:#b06d00}
+body:not(.light) .tx-bar.tmp b{color:#f5a524}
+.tx-bar.bug i{background:var(--t-error)}
+.tx-bar.bug b{color:var(--t-error)}
+.tx-log{padding:6px 10px;border-radius:9px;border:1.5px solid var(--line);font:700 15px var(--mono);overflow-wrap:anywhere;animation:mpop .3s ease}
+.tx-log.ok{border-color:#5fa04e;color:#5fa04e}
+.tx-log.bad{border-color:var(--t-error);color:var(--t-error)}
+.tx-log.undo{text-decoration:line-through;opacity:.55}
