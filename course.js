@@ -55,7 +55,7 @@ window.COURSE = {
         { n: 3, title: 'Состояние: useState', hw: 'Счётчик и корзина', ready: true },
         { n: 4, title: 'Списки и ключи', hw: 'Список с фильтром', ready: true },
         { n: 5, title: 'Эффекты и загрузка данных', hw: 'Каталог с API', ready: true },
-        { n: 6, title: 'Управляемые формы', hw: 'Форма добавления товара' },
+        { n: 6, title: 'Управляемые формы', hw: 'Форма добавления товара', ready: true },
         { n: 7, title: 'React Router: страницы и параметры', hw: 'Магазин из трёх страниц' },
         { n: 8, title: 'Хакатон: Frontend MVP', hw: 'MVP команды' },
         { n: 9, title: 'Context API', hw: 'Корзина через контекст' },

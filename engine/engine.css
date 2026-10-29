@@ -1338,3 +1338,35 @@ body.light .ef-log{background:#fff}
 .ef-line{font:600 18px var(--mono);color:var(--muted)}
 .ef-line.last{color:var(--ink);font-weight:800}
 .ef-line.last::before{content:'→ ';color:#f2a33a}
+
+/* ═════════ Управляемое поле: круг ввод → onChange → setState → value ═════════ */
+.cf-pair .pane.left .code-window{flex:1 1 auto}
+.cf-pair .pane.right{gap:14px;min-height:0}
+.cf-pair .mem-step{padding:12px 20px;font-size:21px}
+.cf-main{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+.cf-ring{position:relative;display:grid;grid-template:1fr 1.3fr 1fr / 1fr 1.3fr 1fr;align-items:center;justify-items:center;min-height:0}
+.cf-ring::before{content:'';position:absolute;inset:16% 16%;border:3px dashed #61dafb;border-radius:50%}
+.cf-node{position:relative;z-index:1;padding:10px 14px;border-radius:14px;border:2.5px solid var(--line-2);background:var(--surface);font:800 19px var(--mono);color:var(--muted);white-space:nowrap}
+body.light .cf-node{background:#fff}
+.cf-node.n0{grid-area:1/2}.cf-node.n1{grid-area:2/3}.cf-node.n2{grid-area:3/2}.cf-node.n3{grid-area:2/1}
+.cf-node.on{border-color:#0b6e8a;background:#61dafb;color:#0b1a33;animation:mpop .35s ease}
+.cf-node.on.bad{border-color:var(--t-error);background:color-mix(in srgb,var(--t-error) 20%,var(--surface));color:var(--ink)}
+.cf-center{grid-area:2/2;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.cf-center .caps{font-size:15px}
+.cf-center code{font:700 17px var(--mono);padding:4px 10px;border-radius:8px;background:color-mix(in srgb,#f2a33a 22%,transparent)}
+.cf-center kbd{font:800 28px var(--mono);padding:4px 16px;border-radius:10px;border:2.5px solid var(--line-2);border-bottom-width:5px;background:var(--surface)}
+.cf-center kbd.bad{border-color:var(--t-error)}
+.cf-side{display:flex;flex-direction:column;gap:12px;min-height:0}
+.cf-side .rr-box code{font-size:26px}
+.cf-page{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:14px 18px;border-radius:16px;border:2px dashed #61dafb;background:#fff;color:#1d1f24}
+.cf-page .caps{color:#7a8191}
+.cf-input{padding:9px 12px;border:1.5px solid #cdd5e1;border-radius:10px;font:600 22px Inter,sans-serif;min-height:24px}
+.cf-input i{color:#a0a7b4;font-style:normal;font-weight:500}
+.cf-input b{color:#0b6e8a;animation:blink 1s steps(1) infinite;margin-left:1px}
+.cf-input.bad{border-color:#c0392b;box-shadow:0 0 0 3px #c0392b33}
+.cf-err{margin:0;color:#c0392b;font:600 17px Inter,sans-serif}
+.cf-ok{margin:0;color:#1d8a5f;font:700 17px Inter,sans-serif}
+.cf-page button{align-self:flex-start;border:0;border-radius:10px;padding:8px 14px;background:#61dafb;color:#0b1a33;font:700 16px Inter,sans-serif}
+.cf-page button.off{opacity:.4}
+.cf-log{margin-top:auto;font:700 15px var(--mono);color:#0b6e8a}
+@keyframes blink{50%{opacity:0}}
