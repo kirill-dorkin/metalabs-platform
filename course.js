@@ -77,7 +77,7 @@ window.COURSE = {
         { n: 1, title: 'Node.js и TypeScript на сервере', hw: 'Утилита для JSON-файлов', ready: true },
         { n: 2, title: 'HTTP и сервер на чистом Node.js', hw: 'Эхо-сервер', ready: true },
         { n: 3, title: 'Express: маршруты и REST API', hw: 'API заметок', ready: true },
-        { n: 4, title: 'Middleware и слоёная архитектура', hw: 'API по слоям' },
+        { n: 4, title: 'Middleware и слоёная архитектура', hw: 'API по слоям', ready: true },
         { n: 5, title: 'Валидация, ошибки и безопасность', hw: 'Надёжный API' },
       ],
     },
