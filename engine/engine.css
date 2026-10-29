@@ -1870,3 +1870,15 @@ body.light .hk-who b{color:#0b6e8f}
 .hk-paths div{display:flex;flex-wrap:wrap;gap:6px}
 .hk-paths span:not(.caps){padding:6px 10px;border-radius:8px;background:var(--surface);font:700 16px var(--mono)}
 body.light .hk-paths span:not(.caps){background:#fff}
+
+/* ═════════ NestJS #8: таблицы и запросы ═════════ */
+.db-sql{display:flex;gap:14px;align-items:center;padding:10px 16px;border-radius:14px;border:2px dashed var(--line)}
+.db-sql b{font:700 15px var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.db-tables{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.3fr;gap:10px}
+.db-table{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;border:2.5px solid #2d3748;background:color-mix(in srgb,#5a67d8 6%,transparent);min-width:0}
+body.light .db-table{border-color:#5a67d8}
+.db-table table{border-collapse:collapse;font:700 15px var(--mono)}
+.db-table th{text-align:left;color:var(--muted);font-weight:600;padding:3px 6px}
+.db-table td{padding:5px 6px;border-top:1px solid var(--line)}
+.db-table td.empty{color:var(--muted);font-weight:500}
+.db-table tr.hit td{background:#61dafb;color:#0b1a33;animation:mpop .35s ease}

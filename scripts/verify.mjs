@@ -106,9 +106,16 @@ function runNest(dir, mdir) {
   fs.copyFileSync(path.join(mdir, 'tsconfig.json'), path.join(tmp, 'tsconfig.json'));
   fs.writeFileSync(path.join(tmp, 'package.json'), '{}');
   const out = [];
+  // Prisma: своя пустая база на каждый прогон (SQLite-файл рядом со схемой) и свежий клиент
+  const env = { ...process.env };
+  if (fs.existsSync(path.join(tmp, 'prisma', 'schema.prisma'))) {
+    env.DATABASE_URL = 'file:./verify.db';
+    const db = spawnSync(path.join(BIN, 'prisma'), ['db', 'push', '--force-reset', '--schema', 'prisma/schema.prisma'], { cwd: tmp, env, encoding: 'utf8' });
+    if (db.status !== 0) out.push('!! prisma: ' + (db.stderr || db.stdout).split('\n').filter(Boolean).slice(-2).join(' '));
+  }
   const tc = spawnSync(path.join(BIN, 'tsc'), ['-p', tmp], { encoding: 'utf8' });
   if (tc.status !== 0) out.push('!! tsc: ' + (tc.stdout.split('\n').find((l) => /error TS/.test(l)) || tc.stdout.slice(0, 200)));
-  const r = spawnSync('node', ['dist/check.js'], { cwd: tmp, encoding: 'utf8', timeout: 30000 });
+  const r = spawnSync('node', ['dist/check.js'], { cwd: tmp, env, encoding: 'utf8', timeout: 30000 });
   fs.rmSync(tmp, { recursive: true, force: true });
   const lines = r.stdout.split('\n'); lines.pop();
   if (r.status !== 0 && r.stderr.trim()) lines.push('!! ' + (r.stderr.split('\n').find((l) => /Error/.test(l)) || 'exit ' + r.status));

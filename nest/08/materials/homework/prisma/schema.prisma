@@ -1,0 +1,11 @@
+// Схема «Кинотеки». После изменений: npm run db
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ШАГ 1: модели Movie, Review и Favorite
