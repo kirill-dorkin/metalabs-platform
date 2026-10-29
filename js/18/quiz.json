@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "create": "createElement → заполнить → append",
+    "where": "append, prepend, remove",
+    "render": "Из массива — в карточки",
+    "inner": "createElement или innerHTML"
+  },
+  "questions": [
+    { "id": "noappend", "skill": "create", "slide": "три шага", "type": "single",
+      "text": "Почему пункт не появился на странице?",
+      "code": "const li = document.createElement(\"li\");\nli.textContent = \"Молоко\";",
+      "options": ["Элемент создан в памяти, но не вставлен: нужен list.append(li)", "Нужно innerHTML", "Нужно createElement(\"<li>\")", "textContent не работает у li"],
+      "correct": 0, "explain": "Три шага: создать → заполнить → вставить. Без append элемента на странице нет." },
+    { "id": "tag", "skill": "create", "slide": "три шага", "type": "single",
+      "text": "Как правильно создать абзац?",
+      "options": ["document.createElement(\"p\")", "document.createElement(\"<p>\")", "document.createElement(p)", "new Element(\"p\")"],
+      "correct": 0, "explain": "Имя тега — строкой и без угловых скобок." },
+    { "id": "move", "skill": "where", "slide": "куда", "type": "single",
+      "text": "Что окажется на странице?",
+      "code": "const li = document.createElement(\"li\");\nli.textContent = \"Чай\";\nlistA.append(li);\nlistB.append(li);",
+      "options": ["Один «Чай» — в listB", "Два «Чай» — в обоих списках", "Один «Чай» — в listA", "Ошибка"],
+      "correct": 0, "explain": "Один элемент — одно место. Повторный append перемещает, а не копирует." },
+    { "id": "prepend", "skill": "where", "slide": "куда", "type": "single",
+      "text": "Как вставить новую задачу в НАЧАЛО списка?",
+      "options": ["list.prepend(li)", "list.append(li)", "list.unshift(li)", "list.first(li)"],
+      "correct": 0, "explain": "prepend — в начало, append — в конец. unshift — метод массива, а не элемента." },
+    { "id": "remove", "skill": "where", "slide": "куда", "type": "single",
+      "text": "Задачу удалили через `li.remove()`. Что с массивом `tasks`?",
+      "options": ["Не изменился — запись нужно убрать из массива отдельно", "Запись удалилась сама", "Массив очистился", "Будет ошибка"],
+      "correct": 0, "explain": "remove убирает только элемент со страницы. Данные в массиве живут отдельно." },
+    { "id": "inner", "skill": "inner", "slide": "innerHTML", "type": "single",
+      "text": "После `catalog.innerHTML += …` в цикле старые кнопки «Купить» перестали работать. Почему?",
+      "options": ["innerHTML += пересоздаёт всё содержимое — обработчики пропадают", "Кнопки нельзя создавать строкой", "Нужно textContent", "Цикл выполнился дважды"],
+      "correct": 0, "explain": "innerHTML += превращает всё в строку и строит заново. Новые элементы — без обработчиков. Надёжнее createElement + append." },
+    { "id": "listener", "skill": "render", "slide": "из массива", "type": "single",
+      "text": "Когда вешать обработчик на кнопку «Удалить» у новой задачи?",
+      "options": ["Сразу при создании кнопки", "В начале файла через querySelectorAll", "После перезагрузки страницы", "Не нужно — сработает сам"],
+      "correct": 0, "explain": "querySelectorAll в начале файла не найдёт кнопок, которых ещё нет. Вешаем слушатель, когда создаём кнопку." }
+  ]
+}

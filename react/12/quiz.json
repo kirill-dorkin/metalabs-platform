@@ -1,0 +1,39 @@
+{
+  "skills": {
+    "provider": "Provider и хуки",
+    "selector": "useSelector и перерисовки",
+    "where": "Стор или useState",
+    "memo": "createSelector",
+    "devtools": "Redux DevTools"
+  },
+  "questions": [
+    { "id": "provider", "skill": "provider", "slide": "подключить", "type": "single",
+      "text": "Ошибка «could not find react-redux context value». Что забыли?",
+      "options": ["Обернуть App в <Provider store={store}>", "Создать срез", "Вызвать dispatch", "Подключить DevTools"],
+      "correct": 0, "explain": "Provider кладёт стор в контекст — без него хуки Redux не знают, где он." },
+    { "id": "typed", "skill": "provider", "slide": "подключить", "type": "single",
+      "text": "Зачем `useAppSelector` и `useAppDispatch` в hooks.ts?",
+      "options": ["Это хуки с типами RootState и AppDispatch — не нужно писать типы в каждом компоненте", "Без них Redux не работает", "Они быстрее обычных", "Они сохраняют стор в localStorage"],
+      "correct": 0, "explain": "Один раз описали типы — дальше все компоненты получают подсказки." },
+    { "id": "whole", "skill": "selector", "slide": "перерисовки", "type": "single",
+      "text": "Чем плох `useAppSelector((s) => s)`?",
+      "options": ["Компонент перерисуется после любого изменения стора", "Он вернёт undefined", "Так нельзя по синтаксису", "Ничем"],
+      "correct": 0, "explain": "Выбирайте только нужное: s.cart.items. Тогда компонент перерисуется, только когда это изменилось." },
+    { "id": "loop", "skill": "selector", "slide": "перерисовки", "type": "single",
+      "text": "Что случится, если вызвать `dispatch(add(x))` прямо в теле компонента?",
+      "options": ["Бесконечный цикл: действие → перерисовка → снова действие", "Товар добавится один раз", "Ничего", "Ошибка компиляции"],
+      "correct": 0, "explain": "dispatch — в обработчиках событий или эффектах, не в теле компонента." },
+    { "id": "where", "skill": "where", "slide": "где хранить", "type": "single",
+      "text": "Где хранить текст, который пользователь печатает в поле входа?",
+      "options": ["В useState формы", "В Redux-сторе", "В createSelector", "В extraReducers"],
+      "correct": 0, "explain": "Нужно только форме — локальное состояние. В стор — результат: кто вошёл." },
+    { "id": "create", "skill": "memo", "slide": "createSelector", "type": "single",
+      "text": "Селектор делает `s.cart.map(…)`. Зачем оборачивать его в createSelector?",
+      "options": ["Иначе каждый вызов даёт новый массив — лишние перерисовки", "Иначе map не сработает", "Чтобы селектор стал async", "Так требует TypeScript"],
+      "correct": 0, "explain": "createSelector возвращает тот же массив, пока входные данные не изменились." },
+    { "id": "devtools", "skill": "devtools", "slide": "DevTools", "type": "multi",
+      "text": "Что показывает вкладка Redux в DevTools? Выберите все верные.",
+      "options": ["Список всех действий", "payload каждого действия", "Состояние после действия", "Исходный код компонентов"],
+      "correct": [0, 1, 2], "explain": "configureStore подключает DevTools сам. Удобно искать, какое действие всё сломало." }
+  ]
+}

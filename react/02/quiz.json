@@ -1,0 +1,42 @@
+{
+  "skills": {
+    "props": "Props",
+    "defaults": "Необязательные props",
+    "children": "children",
+    "callback": "Колбэк родителю",
+    "css": "CSS Modules"
+  },
+  "questions": [
+    { "id": "number", "skill": "props", "slide": "props", "type": "single",
+      "text": "Какой тип получит `price`?",
+      "code": "<ProductCard title=\"Латте\" price=\"250\" />",
+      "options": ["Строка \"250\"", "Число 250", "undefined", "Ошибка"],
+      "correct": 0, "explain": "В кавычках — строка. Число передают в фигурных скобках: price={250}." },
+    { "id": "readonly", "skill": "props", "slide": "props", "type": "single",
+      "text": "Можно ли внутри компонента написать `props.price = 300`?",
+      "options": ["Нет — props только для чтения, меняет их родитель", "Да, это нормальный способ", "Да, но только для чисел", "Да, если price необязательный"],
+      "correct": 0, "explain": "Компонент получает props как аргументы и не меняет их. Изменения — через состояние родителя." },
+    { "id": "bool", "skill": "defaults", "slide": "по умолчанию", "type": "single",
+      "text": "Чему равен `isHit` в `<ProductCard title=\"Раф\" isHit />`?",
+      "options": ["true", "\"\"", "undefined", "\"isHit\""],
+      "correct": 0, "explain": "Атрибут без значения — это true." },
+    { "id": "children", "skill": "children", "slide": "children", "type": "single",
+      "text": "Что попадёт в `children`?",
+      "code": "<Section title=\"Напитки\">\n  <p>Латте</p>\n  <p>Раф</p>\n</Section>",
+      "options": ["Два абзаца между тегами Section", "Строка \"Напитки\"", "undefined", "Сам компонент Section"],
+      "correct": 0, "explain": "children — всё, что между открывающим и закрывающим тегом. Тип — React.ReactNode." },
+    { "id": "up", "skill": "callback", "slide": "колбэк", "type": "single",
+      "text": "Как карточке сообщить родителю, что нажали «В корзину»?",
+      "options": ["Родитель передаёт функцию onAdd в props, карточка её вызывает", "Карточка меняет props родителя", "Через глобальную переменную", "Никак — данные идут только вниз"],
+      "correct": 0, "explain": "Данные идут вниз, а наверх — вызов функции, которую дал родитель." },
+    { "id": "call", "skill": "callback", "slide": "колбэк", "type": "single",
+      "text": "Что не так?",
+      "code": "<button onClick={onAdd(title)}>В корзину</button>",
+      "options": ["onAdd вызовется сразу при отрисовке — нужно () => onAdd(title)", "onClick пишется с маленькой c", "Нельзя передавать аргументы", "Всё правильно"],
+      "correct": 0, "explain": "Скобки — это вызов сейчас. Обработчику нужна функция, которая вызовется потом." },
+    { "id": "css", "skill": "css", "slide": "CSS Modules", "type": "single",
+      "text": "Как подключить класс `.card` из `ProductCard.module.css`?",
+      "options": ["className={styles.card}", "className=\"card\"", "className={card}", "style={styles.card}"],
+      "correct": 0, "explain": "import styles from \"./ProductCard.module.css\" — и классы берём как styles.имя. Имена уникальны для каждого файла." }
+  ]
+}

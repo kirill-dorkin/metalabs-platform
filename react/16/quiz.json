@@ -1,0 +1,38 @@
+{
+  "skills": {
+    "mutation": "useMutation",
+    "ways": "Три способа обновить кэш",
+    "keys": "Что инвалидировать",
+    "optimistic": "Оптимистичное обновление"
+  },
+  "questions": [
+    { "id": "stale", "skill": "mutation", "slide": "useMutation", "type": "single",
+      "text": "Товар добавлен на сервер, но список на экране старый. Что забыли?",
+      "options": ["Обновить кэш: invalidateQueries или setQueryData в onSuccess", "Вызвать useQuery ещё раз", "Перезагрузить страницу", "await перед mutate"],
+      "correct": 0, "explain": "После мутации кэш сам не узнает об изменениях." },
+    { "id": "render", "skill": "mutation", "slide": "useMutation", "type": "single",
+      "text": "Где вызывать `add.mutate(title)`?",
+      "options": ["В обработчике события — например, onSubmit", "В теле компонента", "В queryFn", "В useQuery"],
+      "correct": 0, "explain": "Мутация запускается вручную, по действию пользователя." },
+    { "id": "invalidate", "skill": "ways", "slide": "три способа", "type": "single",
+      "text": "Что делает `invalidateQueries({ queryKey: [\"items\"] })`?",
+      "options": ["Помечает данные несвежими и перезапрашивает активные запросы", "Удаляет товары на сервере", "Кладёт ответ сервера в кэш", "Отменяет мутацию"],
+      "correct": 0, "explain": "Просто и надёжно: заново спросить сервер." },
+    { "id": "setdata", "skill": "ways", "slide": "три способа", "type": "single",
+      "text": "Когда удобен `setQueryData` с ответом сервера?",
+      "options": ["Сервер вернул обновлённый объект — кладём его в кэш без лишнего GET", "Когда сервер упал", "Когда нужно удалить кэш", "Всегда вместо useQuery"],
+      "correct": 0, "explain": "Ответ уже есть — повторный запрос не нужен." },
+    { "id": "keys", "skill": "keys", "slide": "ключи", "type": "single",
+      "text": "Новый товар добавлен, список обновился, а счётчик в статистике — нет. Почему?",
+      "options": ["Инвалидировали только [\"products\"], а [\"stats\"] забыли", "Статистика не использует useQuery", "Нужен retry", "Кэш выключен"],
+      "correct": 0, "explain": "Одно изменение может задеть несколько запросов — инвалидируем все." },
+    { "id": "optimistic", "skill": "optimistic", "slide": "схема", "type": "multi",
+      "text": "Что нужно для оптимистичного удаления с откатом? Выберите все верные.",
+      "options": ["В onMutate — cancelQueries, снимок старых данных и сразу изменить кэш", "В onError — вернуть снимок", "В onSettled — invalidateQueries", "Ничего — откат происходит сам"],
+      "correct": [0, 1, 2], "explain": "Без снимка нечем откатить. Без cancelQueries старый ответ затрёт изменение." },
+    { "id": "form", "skill": "mutation", "slide": "useMutation", "type": "single",
+      "text": "Когда очищать поле формы после добавления?",
+      "options": ["В onSuccess мутации", "Сразу после mutate", "Перед mutate", "Никогда"],
+      "correct": 0, "explain": "Если сервер ответит ошибкой, текст останется — пользователь не потеряет ввод." }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "dom": "Типы DOM и null",
+    "events": "Типы событий",
+    "fetch": "fetch с типами",
+    "guard": "Type guard",
+    "vite": "Проект на Vite"
+  },
+  "questions": [
+    { "id": "null", "skill": "dom", "slide": "типы DOM", "type": "single",
+      "text": "Почему TS ругается на `input.value`?",
+      "code": "const input = document.querySelector(\"input\");\nconsole.log(input.value);",
+      "options": ["querySelector может вернуть null — нужна проверка", "У input нет value", "Нужно getElementById", "value — число"],
+      "correct": 0, "explain": "Тип — HTMLInputElement | null. Проверяем: if (!input) throw …, дальше TS знает, что элемент есть." },
+    { "id": "byid", "skill": "dom", "slide": "типы DOM", "type": "single",
+      "text": "Как получить поле ввода по id с точным типом?",
+      "options": ["document.querySelector<HTMLInputElement>(\"#name\")", "document.querySelector(\"#name\")", "document.querySelector(\"#name\"): HTMLInputElement", "document.querySelector(\"input#name\" as Input)"],
+      "correct": 0, "explain": "По #id TS знает только общий Element. Дженерик в угловых скобках задаёт тип." },
+    { "id": "target", "skill": "events", "slide": "события", "type": "single",
+      "text": "Какой тип у `e.target` в обработчике клика?",
+      "options": ["EventTarget | null — не конкретный элемент", "HTMLButtonElement", "MouseEvent", "string"],
+      "correct": 0, "explain": "Событие могло прийти от чего угодно. Поэтому чаще берут элемент из замыкания или проверяют instanceof." },
+    { "id": "json", "skill": "fetch", "slide": "fetch", "type": "single",
+      "text": "Что гарантирует `res.json() as Promise<Product[]>`?",
+      "options": ["Ничего: TS верит на слово, данные не проверяются", "Что сервер прислал массив товаров", "Что каждый товар имеет price", "Что запрос успешный"],
+      "correct": 0, "explain": "Типы стираются при запуске. Проверить данные может только код — type guard." },
+    { "id": "guard", "skill": "guard", "slide": "type guard", "type": "single",
+      "text": "Что значит `value is Product` в результате функции?",
+      "options": ["Если функция вернула true, TS считает value типом Product", "Функция превращает value в Product", "Функция возвращает Product", "Это ошибка синтаксиса"],
+      "correct": 0, "explain": "Это type guard: проверка во время работы + подсказка для TS после if." },
+    { "id": "bang", "skill": "dom", "slide": "типы DOM", "type": "single",
+      "text": "Чем опасна запись `document.querySelector(\"#cart\")!`?",
+      "options": ["! выключает проверку на null — если элемента нет, будет ошибка при запуске", "Ничем", "! удаляет элемент", "! делает элемент обязательным в HTML"],
+      "correct": 0, "explain": "as и ! говорят TS «поверь мне». Используйте редко, лучше честная проверка." },
+    { "id": "vite", "skill": "vite", "slide": "проект", "type": "multi",
+      "text": "Что верно про проект на Vite? Выберите все верные.",
+      "options": ["Файл из public/ доступен по fetch(\"/products.json\")", "Vite не показывает ошибки типов — нужен npm run check", "В index.html подключают <script type=\"module\" src=\"/src/main.ts\">", "Vite сам проверяет данные с сервера"],
+      "correct": [0, 1, 2], "explain": "Vite только собирает и запускает. Типы проверяет tsc, данные — ваш type guard." }
+  ]
+}

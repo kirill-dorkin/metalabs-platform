@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "fntype": "Тип функции и void",
+    "callback": "Колбэки",
+    "generic": "Дженерики <T>",
+    "extends": "T extends",
+    "utility": "Partial, Pick, Omit"
+  },
+  "questions": [
+    { "id": "fntype", "skill": "fntype", "slide": "типы функций", "type": "single",
+      "text": "Как описать тип функции «принимает число, возвращает строку»?",
+      "options": ["type F = (price: number) => string;", "type F = (price: number): string;", "type F = function(number): string;", "type F = number => string;"],
+      "correct": 0, "explain": "Тип функции пишут через =>. Двоеточие перед результатом — только в объявлении самой функции." },
+    { "id": "void", "skill": "fntype", "slide": "типы функций", "type": "single",
+      "text": "Какой тип результата у функции, которая только печатает в консоль?",
+      "options": ["void", "undefined", "null", "string"],
+      "correct": 0, "explain": "void — «ничего полезного не возвращает»." },
+    { "id": "callback", "skill": "callback", "slide": "колбэки", "type": "single",
+      "text": "Какой тип у колбэка для `filter` по товарам?",
+      "options": ["(p: Product) => boolean", "(p: Product) => Product", "(p: Product) => void", "boolean"],
+      "correct": 0, "explain": "Колбэк фильтра отвечает «оставить или нет» — boolean." },
+    { "id": "anyvsT", "skill": "generic", "slide": "дженерики", "type": "single",
+      "text": "Чем `first<T>(items: T[]): T | undefined` лучше `first(items: any[]): any`?",
+      "options": ["Тип элемента сохраняется — TS поймает опечатку в поле", "Работает быстрее", "Не может вернуть undefined", "Ничем"],
+      "correct": 0, "explain": "any теряет тип. Дженерик запоминает: дали Product[] — вернётся Product | undefined." },
+    { "id": "infer", "skill": "generic", "slide": "дженерики", "type": "single",
+      "text": "Нужно ли писать `first<number>([1, 2])`?",
+      "options": ["Нет, TS выведет T = number сам", "Да, всегда", "Да, иначе будет any", "Нельзя — будет ошибка"],
+      "correct": 0, "explain": "Дженерик выводится из аргументов. Указывать явно — только когда TS не может догадаться." },
+    { "id": "extends", "skill": "extends", "slide": "extends и keyof", "type": "single",
+      "text": "Зачем `T extends { id: number }`?",
+      "code": "function findById<T extends { id: number }>(items: T[], id: number) {\n  return items.find((item) => item.id === id);\n}",
+      "options": ["Чтобы у T точно было поле id — иначе item.id нельзя", "Чтобы T стал числом", "Чтобы наследовать класс", "Чтобы id стал необязательным"],
+      "correct": 0, "explain": "Без ограничения про T ничего не известно — брать у него поля нельзя." },
+    { "id": "utility", "skill": "utility", "slide": "служебные типы", "type": "multi",
+      "text": "`interface Product { id: number; title: string; price: number }`. Что верно? Выберите все верные.",
+      "options": ["Omit<Product, \"id\"> — { title; price }", "Pick<Product, \"title\"> — { title }", "Partial<Product> — все поля с ?", "Partial<Product> — убирает поле id"],
+      "correct": [0, 1, 2], "explain": "Omit убирает поля, Pick выбирает, Partial делает все поля необязательными." }
+  ]
+}

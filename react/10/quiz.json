@@ -1,0 +1,34 @@
+{
+  "skills": {
+    "ref": "useRef",
+    "memo": "useMemo, memo, useCallback",
+    "debounce": "Отложенный поиск",
+    "measure": "Сначала измерь"
+  },
+  "questions": [
+    { "id": "norender", "skill": "ref", "slide": "useRef", "type": "single",
+      "text": "Что произойдёт после `countRef.current += 1`?",
+      "options": ["Значение изменится, но экран не перерисуется", "Экран перерисуется", "Ошибка — current только для чтения", "Значение сбросится"],
+      "correct": 0, "explain": "useRef — коробка без рендера. Для того, что должно быть на экране, — useState." },
+    { "id": "focus", "skill": "ref", "slide": "useRef", "type": "single",
+      "text": "Почему `inputRef.current.focus()` прямо в теле компонента падает с ошибкой?",
+      "options": ["До показа элемента ref.current === null — фокус ставят в useEffect", "focus не существует", "Нужен useMemo", "ref нельзя у input"],
+      "correct": 0, "explain": "ref заполняется после того, как элемент появился на странице. Используем эффект и ?." },
+    { "id": "usememo", "skill": "memo", "slide": "три инструмента", "type": "single",
+      "text": "Что делает `useMemo(() => products.filter(…), [query])`?",
+      "options": ["Пересчитывает список, только когда изменился query", "Фильтрует один раз навсегда", "Сохраняет список в localStorage", "Делает фильтр асинхронным"],
+      "correct": 0, "explain": "useMemo запоминает значение и пересчитывает его при изменении зависимостей." },
+    { "id": "memoarrow", "skill": "memo", "slide": "три инструмента", "type": "single",
+      "text": "Ребёнок обёрнут в `memo`, но всё равно перерисовывается. В props — `onAdd={() => add(id)}`. Почему?",
+      "options": ["Каждый рендер — новая стрелка, props «изменились»", "memo не работает с функциями", "Нужен useRef", "Ребёнок без key"],
+      "correct": 0, "explain": "memo сравнивает props по ссылке. Функцию стабилизируют через useCallback." },
+    { "id": "debounce", "skill": "debounce", "slide": "debounce", "type": "single",
+      "text": "Зачем `return () => clearTimeout(id)` в эффекте поиска?",
+      "options": ["Новая буква отменяет прошлый таймер — поиск идёт после паузы", "Чтобы таймер сработал дважды", "Чтобы очистить поле", "Без этого setTimeout не работает"],
+      "correct": 0, "explain": "Без очистки сработает каждый таймер — поиск на каждую букву." },
+    { "id": "measure", "skill": "measure", "slide": "когда", "type": "multi",
+      "text": "Что верно про оптимизацию? Выберите все верные.",
+      "options": ["Сначала измерить в React DevTools → Profiler", "Оборачивать всё в memo на всякий случай", "Стоит для больших списков и тяжёлых вычислений", "Таймеры и слушатели на window — очищать в useEffect"],
+      "correct": [0, 2, 3], "explain": "Оптимизация стоит кода и внимания. Делаем там, где замерили тормоза." }
+  ]
+}

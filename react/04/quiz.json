@@ -1,0 +1,39 @@
+{
+  "skills": {
+    "map": "Массив → JSX",
+    "key": "key",
+    "filter": "Фильтр — вычисление",
+    "update": "Удалить и изменить элемент"
+  },
+  "questions": [
+    { "id": "empty", "skill": "map", "slide": "map", "type": "single",
+      "text": "Почему список пустой?",
+      "code": "{menu.map((item) => {\n  <li key={item.id}>{item.title}</li>;\n})}",
+      "options": ["Стрелка с { } без return — map вернул undefined", "Нужен forEach", "key лишний", "li нельзя в map"],
+      "correct": 0, "explain": "С фигурными скобками нужен return. Или короче: (item) => (<li …>…</li>)." },
+    { "id": "keyid", "skill": "key", "slide": "key", "type": "single",
+      "text": "Что лучше всего подходит для `key`?",
+      "options": ["id из данных", "Индекс в массиве", "Math.random()", "Название, если оно может повторяться"],
+      "correct": 0, "explain": "key должен быть уникальным и постоянным. id из данных — именно такой." },
+    { "id": "index", "skill": "key", "slide": "key", "type": "single",
+      "text": "Список задач можно удалять и сортировать. Чем плох `key={index}`?",
+      "options": ["После удаления у строк сдвинутся ключи — состояние строк перепутается", "Индекс не уникален", "React запрещает индексы", "Ничем"],
+      "correct": 0, "explain": "React узнаёт строки по ключу. Сдвинулся индекс — React думает, что это другая строка." },
+    { "id": "random", "skill": "key", "slide": "key", "type": "single",
+      "text": "Что будет с `key={Math.random()}`?",
+      "options": ["Каждый рендер React создаёт элементы заново — сбрасываются поля и анимации", "Всё отлично — ключи уникальные", "Ошибка компиляции", "React проигнорирует key"],
+      "correct": 0, "explain": "Ключ меняется каждый раз — значит, для React это всё время новые элементы." },
+    { "id": "filter", "skill": "filter", "slide": "фильтр", "type": "single",
+      "text": "Где правильно хранить отфильтрованный список?",
+      "options": ["Нигде — вычислять при каждом рендере из menu и category", "В отдельном useState", "В localStorage", "В props"],
+      "correct": 0, "explain": "Это производные данные. Храним только исходный список и выбранную категорию." },
+    { "id": "sort", "skill": "filter", "slide": "фильтр", "type": "single",
+      "text": "Почему опасно `const sorted = menu.sort(…)`?",
+      "options": ["sort меняет исходный массив — сортируйте копию: [...menu].sort(…)", "sort не работает с объектами", "sort возвращает undefined", "Ничем"],
+      "correct": 0, "explain": "sort мутирует. Если menu — состояние или props, это тихий баг." },
+    { "id": "update", "skill": "update", "slide": "удаление", "type": "multi",
+      "text": "Как правильно удалить и переключить задачу? Выберите все верные.",
+      "options": ["setTasks(tasks.filter((t) => t.id !== id))", "setTasks(tasks.map((t) => t.id === id ? { ...t, done: !t.done } : t))", "tasks.splice(i, 1); setTasks(tasks)", "tasks[i].done = true; setTasks([...tasks])"],
+      "correct": [0, 1], "explain": "Только новые массивы и объекты. splice и присваивание полю меняют старые." }
+  ]
+}

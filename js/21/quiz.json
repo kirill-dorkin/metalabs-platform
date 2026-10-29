@@ -1,0 +1,35 @@
+{
+  "skills": {
+    "export": "export",
+    "import": "import",
+    "default": "default и именованный",
+    "run": "type=\"module\" и сервер"
+  },
+  "questions": [
+    { "id": "noexport", "skill": "export", "slide": "export", "type": "single",
+      "text": "В `utils.js` есть `function secret() {}` без export. Что будет при `import { secret } from \"./utils.js\"`?",
+      "options": ["Ошибка: в модуле нет такого экспорта", "secret импортируется", "secret будет undefined без ошибки", "Импортируется весь файл"],
+      "correct": 0, "explain": "Без export функция видна только внутри своего файла." },
+    { "id": "named", "skill": "default", "slide": "import", "type": "single",
+      "text": "В `greet.js` написано `export default function greet() {}`. Как импортировать?",
+      "options": ["import greet from \"./greet.js\";", "import { greet } from \"./greet.js\";", "import default from \"./greet.js\";", "require(\"./greet.js\")"],
+      "correct": 0, "explain": "Default — без фигурных скобок, и имя можно выбрать любое. Именованный — в скобках и точно по имени." },
+    { "id": "path", "skill": "import", "slide": "import", "type": "single",
+      "text": "Что не так в строке?",
+      "code": "import { formatPrice } from \"utils.js\";",
+      "options": ["Нет ./ в начале пути — браузер ищет пакет", "Нужны одинарные кавычки", "Нельзя указывать .js", "Всё правильно"],
+      "correct": 0, "explain": "Свои файлы — с относительным путём: \"./utils.js\"." },
+    { "id": "module", "skill": "run", "slide": "запуск", "type": "single",
+      "text": "В консоли `SyntaxError: Cannot use import statement outside a module`. Что исправить?",
+      "options": ["Добавить type=\"module\" в тег <script>", "Переименовать файл в .mjs", "Убрать фигурные скобки", "Поставить import в конец"],
+      "correct": 0, "explain": "import и export работают только в <script type=\"module\">." },
+    { "id": "cors", "skill": "run", "slide": "запуск", "type": "single",
+      "text": "Открыли index.html двойным кликом — ошибка CORS. Что делать?",
+      "options": ["Открыть через Live Server (http://), а не file://", "Убрать type=\"module\"", "Переписать без import", "Переименовать файлы"],
+      "correct": 0, "explain": "Модули грузятся только по http. Двойной клик открывает file:// — браузер блокирует." },
+    { "id": "rules", "skill": "default", "slide": "export", "type": "multi",
+      "text": "Что верно про модули? Выберите все верные.",
+      "options": ["export default — только один на файл", "Имя именованного импорта должно совпадать с экспортом", "import можно писать внутри if", "Переменные модуля не попадают в глобальную область"],
+      "correct": [0, 1, 3], "explain": "Импорты пишут в самом начале файла — не внутри if и функций." }
+  ]
+}
