@@ -161,7 +161,8 @@ for (const track of fs.readdirSync(ROOT)) {
     if (only && id !== only) continue;
     for (const part of ['joint', 'solo', 'homework']) {
       const mdir = path.join(tdir, n, 'materials', part);
-      const specFile = ['src/App.tsx', 'src/main.ts', 'main.js', 'script.js'].map((f) => path.join(mdir, f)).find((f) => fs.existsSync(f)) || path.join(mdir, 'script.js');
+      // src/TASK.ts — ТЗ проектных уроков (код уже есть в проекте, ТЗ — отдельным файлом)
+      const specFile = ['src/TASK.ts', 'src/App.tsx', 'src/main.ts', 'main.js', 'script.js'].map((f) => path.join(mdir, f)).find((f) => fs.existsSync(f)) || path.join(mdir, 'script.js');
       const solDir = path.join(tdir, n, 'teacher', part + '-solution');
       const solFile = fs.existsSync(solDir) ? solDir : path.join(tdir, n, 'teacher', part + '-solution.js');
       if (!fs.existsSync(specFile) || !fs.existsSync(solFile)) continue;
