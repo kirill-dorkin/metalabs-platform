@@ -1,0 +1,10 @@
+# Решения и сценарии для преподавателя — не публикуем
+teacher/
+# Служебное: зависимости, проверка, сборка
+node_modules/
+.verify-tmp/
+scripts/
+package.json
+package-lock.json
+# NestJS — ещё в работе
+nest/

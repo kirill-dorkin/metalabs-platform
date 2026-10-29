@@ -1,1 +1,9 @@
-{"version":2,"cleanUrls":true,"trailingSlash":true}
+{
+  "version": 2,
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "",
+  "outputDirectory": ".",
+  "cleanUrls": true,
+  "trailingSlash": true
+}
