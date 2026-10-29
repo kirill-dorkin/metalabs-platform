@@ -60,7 +60,7 @@ window.COURSE = {
         { n: 8, title: 'Хакатон: Frontend MVP', hw: 'MVP команды', ready: true },
         { n: 9, title: 'Context API', hw: 'Корзина через контекст', ready: true },
         { n: 10, title: 'Оптимизация и useRef', hw: 'Быстрый поиск', ready: true },
-        { n: 11, title: 'Redux Toolkit: архитектура', hw: 'Стор магазина' },
+        { n: 11, title: 'Redux Toolkit: архитектура', hw: 'Стор магазина', ready: true },
         { n: 12, title: 'Redux в компонентах', hw: 'Корзина на Redux' },
         { n: 13, title: 'Асинхронность в Redux: createAsyncThunk', hw: 'Загрузка через thunk' },
         { n: 14, title: 'Свои хуки, Portals и Error Boundaries', hw: 'useFetch и модалка' },

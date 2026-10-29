@@ -1495,3 +1495,28 @@ body.light .mo-cmp,body.light .mo-count{background:#fff}
 .mo-count div{display:flex;flex-direction:column;gap:2px}
 .mo-count b{font:800 20px var(--mono);color:var(--muted)}
 .mo-count b.hot{color:#b06a00}
+
+/* ═════════ Redux: круг действия ═════════ */
+.rx-pair .pane.left .code-window{flex:1 1 auto}
+.rx-pair .pane.right{gap:12px;min-height:0}
+.rx-pair .mem-step{padding:12px 20px;font-size:21px}
+.rx-flow{position:relative;display:flex;align-items:center;gap:6px;padding-bottom:26px}
+.rx-st{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:14px;border:2.5px solid var(--line-2);background:var(--surface);color:var(--muted)}
+body.light .rx-st{background:#fff}
+.rx-st span{font:800 13px var(--mono)}.rx-st b{font:800 18px var(--mono)}
+.rx-st.on{border-color:#7956f7;background:color-mix(in srgb,#7956f7 16%,var(--surface));color:var(--ink);animation:mpop .35s ease}
+.rx-arr{font:800 22px var(--sans);font-style:normal;color:var(--muted)}
+.rx-back{position:absolute;left:12%;right:12%;bottom:0;height:18px;border:2.5px dashed #7956f7;border-top:0;border-radius:0 0 14px 14px;text-align:center;font:700 13px var(--mono);font-style:normal;color:#7956f7;line-height:26px}
+.rx-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.1fr;gap:12px}
+.rx-card{display:flex;flex-direction:column;gap:8px;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);min-width:0}
+body.light .rx-card{background:#fff}
+.rx-card pre{margin:0;font:700 17px var(--mono);white-space:pre-wrap;color:var(--muted)}
+.rx-card.act.on{border:2.5px solid #f2a33a}.rx-card.act.on pre{color:var(--ink)}
+.rx-prev,.rx-next{display:flex;flex-direction:column;gap:2px}
+.rx-card em{font:700 13px var(--sans);font-style:normal;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.rx-card code{font:700 17px var(--mono)}
+.rx-prev code{color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 50%,transparent)}
+.rx-next code{color:#7956f7}.rx-next.same code{color:var(--muted)}
+.rx-ui{display:flex;align-items:center;gap:16px;padding:10px 16px;border-radius:14px;border:2px dashed #61dafb}
+.rx-ui b{font:800 26px var(--sans)}.rx-ui b.flash{background:#fff3a0;color:#1d1f24;border-radius:8px;padding:0 8px;animation:mpop .45s ease}
+.rx-sel{margin-left:auto;font:600 15px var(--mono);color:var(--muted)}
