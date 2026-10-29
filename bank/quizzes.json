@@ -7600,6 +7600,144 @@
      "explain": "Content-Disposition: attachment — «скачать как файл». Имя на диске при этом остаётся нашим случайным."
     }
    ]
+  },
+  {
+   "id": "nest/07",
+   "track": "nest",
+   "n": 7,
+   "title": "NestJS #7. Хакатон: Backend MVP",
+   "skills": {
+    "mvp": "Минимум бэкенда",
+    "contract": "Контракт с фронтендом",
+    "team": "Модули, ветки и PR",
+    "merge": "Ошибки при слиянии"
+   },
+   "questions": [
+    {
+     "id": "first",
+     "skill": "mvp",
+     "slide": 4,
+     "type": "single",
+     "text": "Что команда делает первым на хакатоне?",
+     "options": [
+      "Каркас: настройки, общий модуль, /health",
+      "Каждый сразу пишет свой модуль",
+      "Дизайн README",
+      "Деплой"
+     ],
+     "correct": 0,
+     "explain": "Без общего каркаса каждый сделает свою проверку и свой формат ошибок — потом это не склеить."
+    },
+    {
+     "id": "common",
+     "skill": "mvp",
+     "slide": 2,
+     "type": "multi",
+     "text": "Что должно быть в общем модуле каркаса? Выберите все верные.",
+     "options": [
+      "ValidationPipe через APP_PIPE",
+      "Фильтр ошибок через APP_FILTER",
+      "Guard с ключом через APP_GUARD",
+      "Все контроллеры фич"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Общее — один раз для всех модулей. Контроллеры фич живут в своих модулях."
+    },
+    {
+     "id": "docs",
+     "skill": "contract",
+     "slide": 5,
+     "type": "single",
+     "text": "Фронтенд ждёт, пока бэкенд допишет все модули. Как ускорить?",
+     "options": [
+      "Дать ссылку /docs — по ней фронтенд начинает сразу",
+      "Писать фронтенд после бэкенда",
+      "Отправить код контроллеров",
+      "Ничего"
+     ],
+     "correct": 0,
+     "explain": "/docs — договор: пути, поля, примеры. Команды работают параллельно."
+    },
+    {
+     "id": "authorize",
+     "skill": "contract",
+     "slide": 5,
+     "type": "single",
+     "text": "В /docs нажали Authorize и ввели ключ, но POST всё равно 401. Почему?",
+     "options": [
+      "Маршрут без @ApiSecurity(\"key\") — Swagger не отправляет ключ",
+      "Ключ надо вводить в тело запроса",
+      "Swagger не умеет POST",
+      "Нужен PUT"
+     ],
+     "correct": 0,
+     "explain": "Ключ уходит только для маршрутов, помеченных @ApiSecurity, и только если в DocumentBuilder есть addApiKey."
+    },
+    {
+     "id": "branch",
+     "skill": "team",
+     "slide": 6,
+     "type": "single",
+     "text": "Как участник делает свой модуль?",
+     "options": [
+      "Своя ветка feature/…, своя папка, потом PR",
+      "Прямо в main",
+      "Правит файлы капитана",
+      "Пересылает код в чате"
+     ],
+     "correct": 0,
+     "explain": "Модуль — человек — ветка. Общий файл только один — app.module.ts."
+    },
+    {
+     "id": "conflict",
+     "skill": "merge",
+     "slide": 6,
+     "type": "single",
+     "text": "Конфликт в app.module.ts: в одной ветке добавили ReviewsModule, в другой — FavoritesModule. Как решить?",
+     "options": [
+      "Оставить обе строки в imports",
+      "Оставить только свою",
+      "Удалить обе",
+      "Откатить ветку"
+     ],
+     "correct": 0,
+     "explain": "Оба модуля нужны. Потеряете один — его маршруты станут 404."
+    },
+    {
+     "id": "exports",
+     "skill": "merge",
+     "slide": 6,
+     "type": "single",
+     "text": "Участник видит «can't resolve dependencies of the ReviewsService (?)». Что скорее всего забыли?",
+     "options": [
+      "exports: [MoviesService] в MoviesModule",
+      "@Public()",
+      "helmet",
+      "README"
+     ],
+     "correct": 0,
+     "explain": "Модуль отзывов берёт MoviesService — его надо отдать (exports) и взять (imports)."
+    },
+    {
+     "id": "freeze",
+     "skill": "team",
+     "slide": 4,
+     "type": "single",
+     "text": "До демо 20 минут, есть идея новой фичи. Что делать?",
+     "options": [
+      "Не начинать: только исправления, seed и README",
+      "Быстро сделать",
+      "Переписать главный модуль",
+      "Перезапустить сервер с новыми данными"
+     ],
+     "correct": 0,
+     "explain": "Сломанное демо хуже, чем на одну фичу меньше."
+    }
+   ]
   }
  ]
 }
