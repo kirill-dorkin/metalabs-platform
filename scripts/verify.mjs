@@ -124,7 +124,9 @@ async function runTSDom(dir, mdir, actFile, fakeConsole, got) {
     const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'http://localhost/' });
     const w = dom.window;
     for (const [k, v] of Object.entries(saved)) w.localStorage.setItem(k, v);
-    w.console.log = fakeConsole.log; w.console.error = fakeConsole.log; w.console.warn = fakeConsole.log;
+    w.console.log = fakeConsole.log; w.console.warn = fakeConsole.log;
+    // React сам печатает пойманную Error Boundary ошибку (console.error(error)) — это не вывод ученика
+    w.console.error = (...a) => { if (a[0] instanceof w.Error || a[0] instanceof Error) return; fakeConsole.log(...a); };
     w.fetch = async (url) => {
       const f = path.join(pub, String(url).replace(/^https?:\/\/[^/]+/, '').replace(/^\.?\//, ''));
       if (!fs.existsSync(f)) return { ok: false, status: 404, json: async () => { throw new Error('404'); } };
