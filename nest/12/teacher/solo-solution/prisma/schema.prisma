@@ -1,0 +1,27 @@
+// Пользователи и записи дневника. Изменили — npm run db:migrate -- --name что_изменили
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  entries      Entry[]
+}
+
+model Entry {
+  id        Int      @id @default(autoincrement())
+  text      String
+  mood      Int
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}

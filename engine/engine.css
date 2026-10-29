@@ -1924,3 +1924,17 @@ body:not(.light) .tx-bar.tmp b{color:#f5a524}
 .hs-table table{font-size:14px}
 .hs-table td.hashed{color:#5fa04e;overflow-wrap:anywhere}
 .hs-table td.plain{color:var(--t-error);font-weight:800}
+
+/* ═════════ NestJS #12: путь токена ═════════ */
+.jt-req{display:flex;align-items:baseline;gap:10px;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line)}
+.jt-req b{font:700 15px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.jt-token{padding:8px 10px;border-radius:10px;background:var(--panel,rgba(127,127,127,.08));font:700 14px var(--mono);overflow-wrap:anywhere;line-height:1.35;animation:mpop .35s ease}
+.jt-token .h{color:#e0234e}
+.jt-token .p{color:#8e44ad}
+.jt-token .s{color:#1e88c8}
+body:not(.light) .jt-token .p{color:#c08ae0}
+body:not(.light) .jt-token .s{color:#5ab4ef}
+.jt-token .p.bad{background:rgba(224,35,78,.15);outline:2px dashed var(--t-error);border-radius:4px}
+.jt-token.none{color:var(--t-error);font-weight:800}
+.jt-data{display:flex;flex-direction:column;gap:4px;justify-content:center}
+.jt-data pre{margin:0;padding:10px 12px;border-radius:12px;border:2.5px solid var(--line);font:700 15px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}

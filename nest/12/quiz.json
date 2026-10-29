@@ -1,0 +1,43 @@
+{
+  "skills": {
+    "jwt": "Устройство JWT",
+    "sign": "Выдача токена",
+    "guard": "Охранник и @Public",
+    "owner": "Только свои данные",
+    "refresh": "Refresh-токены"
+  },
+  "questions": [
+    { "id": "parts", "skill": "jwt", "slide": "jwt", "type": "single",
+      "text": "Из каких частей состоит JWT?",
+      "options": ["header.payload.signature — заголовок, данные, подпись", "логин.пароль.соль", "id.email.хэш", "Одна зашифрованная строка"],
+      "correct": 0, "explain": "Три части через точку. Данные — в середине, подпись — в конце." },
+    { "id": "readable", "skill": "jwt", "slide": "путь токена", "type": "single",
+      "text": "Можно ли положить в payload токена пароль пользователя?",
+      "options": ["Нет — payload это base64, его прочитает любой, у кого есть токен", "Да — токен зашифрован", "Да, если секрет длинный", "Только хэш пароля можно"],
+      "correct": 0, "explain": "JWT не шифрует, а подписывает. Внутрь — только id и email." },
+    { "id": "forge", "skill": "jwt", "slide": "путь токена", "type": "single",
+      "text": "Злоумышленник поменял в своём токене sub с 1 на 2. Что ответит сервер?",
+      "options": ["401 — подпись не совпадёт с новыми данными", "200 — откроет данные пользователя 2", "403", "500"],
+      "correct": 0, "explain": "Подпись считается от данных и секрета. Без секрета новую подпись не сделать." },
+    { "id": "secret", "skill": "sign", "slide": "выдать", "type": "single",
+      "text": "Где хранить JWT_SECRET?",
+      "options": ["В .env (не в git), читать через process.env", "Прямо в auth.module.ts", "В payload токена", "В localStorage браузера"],
+      "correct": 0, "explain": "Кто знает секрет, может выпустить токен за любого пользователя." },
+    { "id": "public", "skill": "guard", "slide": "охрана", "type": "single",
+      "text": "JwtGuard подключили через APP_GUARD. Вход теперь отвечает 401 «Нужен токен». Что забыли?",
+      "options": ["@Public() над /auth/login и /auth/register", "await в signAsync", "expiresIn", "ValidationPipe"],
+      "correct": 0, "explain": "Глобальный охранник закрывает всё. Вход должен быть открыт — иначе токен не получить." },
+    { "id": "header", "skill": "guard", "slide": "путь токена", "type": "single",
+      "text": "Как клиент передаёт токен в запросе?",
+      "options": ["Заголовок Authorization: Bearer <токен>", "В теле каждого запроса { password }", "В адресе ?token=…", "Заголовок x-user-id"],
+      "correct": 0, "explain": "Стандарт — Bearer в заголовке Authorization. В адресе токен попадёт в логи и историю." },
+    { "id": "owner", "skill": "owner", "slide": "владелец", "type": "multi",
+      "text": "Откуда можно брать id владельца заметки? Выберите все верные.",
+      "options": ["@CurrentUser() → user.sub", "req.user.sub после JwtGuard", "body.userId", "заголовок x-user-id"],
+      "correct": [0, 1], "explain": "Только из проверенного токена. Тело и заголовки пишет клиент — их подделают." },
+    { "id": "rotation", "skill": "refresh", "slide": "refresh", "type": "single",
+      "text": "Зачем при POST /auth/refresh старый refresh-токен удаляют?",
+      "options": ["Ротация: украденным старым токеном второй раз не войти", "Чтобы база была меньше", "Так требует bcrypt", "Чтобы access жил дольше"],
+      "correct": 0, "explain": "Каждый refresh одноразовый. Смена пароля и выход удаляют все/текущий." }
+  ]
+}
