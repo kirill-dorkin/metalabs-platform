@@ -83,11 +83,13 @@ function runTS(dir, mdir) {
   if (tc.status !== 0) out.push('!! tsc: ' + (tc.stdout.split('\n').find((l) => /error TS/.test(l)) || tc.stdout.slice(0, 200)));
   const shim = "const fmt = (x) => x === null ? 'null' : x === undefined ? 'undefined' : Array.isArray(x) ? '[' + x.map((v) => typeof v === 'string' ? '\"' + v + '\"' : fmt(v)).join(', ') + ']' : typeof x === 'object' ? JSON.stringify(x) : String(x);\n"
     + "console.log = (...a) => process.stdout.write(a.map(fmt).join(' ') + '\\n'); console.error = console.log;\n"
-    + "import fs from 'node:fs'; globalThis.fetch = async (url) => { const f = " + JSON.stringify(tmp) + " + '/' + String(url).replace(/^\\.?\\//, '');"
+    + "import fs from 'node:fs'; const realFetch = globalThis.fetch; globalThis.fetch = async (url, opts) => { if (/^https?:/.test(String(url))) return realFetch(url, opts); const f = " + JSON.stringify(tmp) + " + '/' + String(url).replace(/^\\.?\\//, '');"
     + " if (!fs.existsSync(f)) return { ok: false, status: 404, json: async () => { throw new Error('404'); } };"
     + " const t = fs.readFileSync(f, 'utf8'); return { ok: true, status: 200, json: async () => JSON.parse(t) }; };\n";
   fs.writeFileSync(path.join(tmp, '__shim.mjs'), shim);
-  const r = spawnSync(path.join(BIN, 'tsx'), ['--import', './__shim.mjs', 'src/main.ts'], { cwd: tmp, encoding: 'utf8', timeout: 30000 });
+  // src/check.ts — готовая проверка API (поднимает сервер, шлёт запросы, печатает ответы)
+  const entry = fs.existsSync(path.join(tmp, 'src', 'check.ts')) ? 'src/check.ts' : 'src/main.ts';
+  const r = spawnSync(path.join(BIN, 'tsx'), ['--import', './__shim.mjs', entry], { cwd: tmp, encoding: 'utf8', timeout: 30000 });
   fs.rmSync(tmp, { recursive: true, force: true });
   const lines = r.stdout.split('\n'); lines.pop();
   // exitCode = 1 без текста в stderr — намеренный код выхода программы, а не падение
@@ -163,7 +165,7 @@ for (const track of fs.readdirSync(ROOT)) {
     for (const part of ['joint', 'solo', 'homework']) {
       const mdir = path.join(tdir, n, 'materials', part);
       // src/TASK.ts — ТЗ проектных уроков (код уже есть в проекте, ТЗ — отдельным файлом)
-      const specFile = ['src/TASK.ts', 'src/App.tsx', 'src/main.ts', 'main.js', 'script.js'].map((f) => path.join(mdir, f)).find((f) => fs.existsSync(f)) || path.join(mdir, 'script.js');
+      const specFile = ['src/TASK.ts', 'src/App.tsx', 'src/server.ts', 'src/app.ts', 'src/main.ts', 'main.js', 'script.js'].map((f) => path.join(mdir, f)).find((f) => fs.existsSync(f)) || path.join(mdir, 'script.js');
       const solDir = path.join(tdir, n, 'teacher', part + '-solution');
       const solFile = fs.existsSync(solDir) ? solDir : path.join(tdir, n, 'teacher', part + '-solution.js');
       if (!fs.existsSync(specFile) || !fs.existsSync(solFile)) continue;

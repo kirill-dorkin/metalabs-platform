@@ -1707,3 +1707,20 @@ body.light .nd-row{background:#fff}
 .nd-term{display:flex;flex-direction:column;gap:3px;padding:12px 16px;border-radius:14px;background:#11151c;color:#e8edf5}
 .nd-term .caps{color:#8a93a3}
 .nd-term code{font:600 16px var(--mono)}.nd-term code.cmd{color:#5fa04e}
+
+/* ═════════ HTTP: запрос → сервер → ответ ═════════ */
+.hp-wrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px}
+.hp-cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr .95fr 1fr;gap:16px}
+.hp-card{display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:16px;background:#11151c;color:#e8edf5;border:2.5px solid var(--c);animation:mpop .35s ease}
+.hp-card.req{--c:#61dafb}.hp-card.res.ok{--c:#5fa04e}.hp-card.res.err{--c:#e5484d}.hp-card.res.redir{--c:#f2a33a}
+.hp-card .caps{color:#8a93a3}
+.hp-card pre{margin:0;font:600 19px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.hp-card.res pre::first-line{color:var(--c);font-weight:800}
+.hp-card.req pre::first-line{color:#61dafb;font-weight:800}
+.hp-srv{display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-radius:16px;border:2px dashed #5fa04e;background:color-mix(in srgb,#5fa04e 7%,transparent)}
+.hp-step{display:flex;gap:10px;align-items:center;opacity:0;animation:hpIn .35s ease forwards}
+.hp-step i{flex:none;width:28px;height:28px;border-radius:50%;background:#5fa04e;color:#fff;font:800 14px var(--sans);font-style:normal;display:flex;align-items:center;justify-content:center}
+.hp-step code{font:700 17px var(--mono);overflow-wrap:anywhere}
+@keyframes hpIn{to{opacity:1}}
+.hp-bottom{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center}
+.hp-bottom .mem-step{padding:12px 20px;font-size:21px}
