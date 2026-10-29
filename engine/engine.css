@@ -1724,3 +1724,26 @@ body.light .nd-row{background:#fff}
 @keyframes hpIn{to{opacity:1}}
 .hp-bottom{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center}
 .hp-bottom .mem-step{padding:12px 20px;font-size:21px}
+
+/* ═════════ Express: поиск маршрута ═════════ */
+.ex-pair .pane.left .code-window{flex:1 1 auto}
+.ex-pair .pane.right{gap:12px;min-height:0}
+.ex-pair .mem-step{padding:12px 20px;font-size:21px}
+.ex-req{display:flex;gap:14px;align-items:center;padding:10px 16px;border-radius:14px;background:#11151c;color:#e8edf5}
+.ex-req .caps{color:#8a93a3}
+.ex-req pre{margin:0;font:700 18px var(--mono);white-space:pre-wrap;color:#61dafb}
+.ex-grid{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1fr;gap:12px}
+.ex-routes{display:flex;flex-direction:column;gap:5px}
+.ex-route{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;border-radius:10px;border:1.5px solid var(--line);opacity:.45}
+.ex-route code{font:700 16px var(--mono)}.ex-route span{font:700 13px var(--sans);color:var(--muted)}
+.ex-route.pass{opacity:.8}
+.ex-route.hit{opacity:1;border:2.5px solid #5fa04e;background:color-mix(in srgb,#5fa04e 14%,transparent);animation:mpop .35s ease}
+.ex-route.hit span{color:#3d7a30}
+.ex-side{display:flex;flex-direction:column;gap:12px}
+.ex-info{display:flex;flex-direction:column;gap:6px;padding:12px 16px;border-radius:14px;border:2px solid #7956f7;background:color-mix(in srgb,#7956f7 8%,transparent)}
+.ex-info div{display:flex;flex-direction:column;gap:2px}
+.ex-info code{font:800 16px var(--mono)}.ex-info b{font:600 16px var(--mono);color:#7956f7;overflow-wrap:anywhere}
+.ex-info em{color:var(--muted);font-style:normal}
+.ex-res{flex:1;display:flex;flex-direction:column;gap:6px;justify-content:center;padding:12px 16px;border-radius:14px;border:2.5px solid #5fa04e}
+.ex-res.err{border-color:var(--t-error)}
+.ex-res b{font:800 19px var(--mono)}
