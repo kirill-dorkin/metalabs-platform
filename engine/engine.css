@@ -1818,3 +1818,17 @@ body.light .ns-obj,body.light .ns-route{background:#fff}
 .cr-table td{padding:7px 10px;border-top:1px solid var(--line)}
 .cr-table tr.hit td{background:#61dafb;color:#0b1a33;animation:mpop .35s ease}
 .cr-table tr.dim td{opacity:.35}
+
+/* ═════════ NestJS #3: карта модулей ═════════ */
+.di-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.di-mod{display:flex;flex-direction:column;gap:7px;padding:12px;border-radius:16px;border:2.5px solid #e0234e;background:color-mix(in srgb,#e0234e 6%,transparent);min-width:0}
+.di-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.di-head b{font:800 15px var(--mono)}
+.di-head span{font:700 12px var(--mono);padding:2px 7px;border-radius:7px;background:#7956f7;color:#fff}
+.di-mod em{color:var(--muted);font-style:normal;font-size:15px}
+.di-item{padding:7px 10px;border-radius:10px;background:var(--surface);font:700 14px var(--mono);overflow-wrap:anywhere;animation:mpop .35s ease;display:flex;flex-direction:column;gap:2px}
+body.light .di-item{background:#fff}
+.di-item i{font:600 11px var(--mono);font-style:normal;color:#5fa04e}
+.di-item.exp{border:2px solid #5fa04e}
+.di-item.new{background:#61dafb;color:#0b1a33}
+.di-item.bad{border:2px solid var(--t-error);color:var(--t-error)}
