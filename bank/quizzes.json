@@ -6899,6 +6899,152 @@
      "explain": "Как и в Express: маршрут-слово «stats» выше «:id»."
     }
    ]
+  },
+  {
+   "id": "nest/02",
+   "track": "nest",
+   "n": 2,
+   "title": "NestJS #2. Контроллеры и маршруты: полный CRUD",
+   "skills": {
+    "rest": "Ресурс и шесть действий",
+    "putpatch": "PUT и PATCH",
+    "pipes": "Pipes по очереди",
+    "paging": "Список страницами",
+    "nested": "Вложенные маршруты",
+    "codes": "Правильный код ответа"
+   },
+   "questions": [
+    {
+     "id": "rest",
+     "skill": "rest",
+     "slide": 3,
+     "type": "single",
+     "text": "Какой маршрут правильно создаёт товар по REST?",
+     "options": [
+      "POST /products",
+      "GET /createProduct",
+      "POST /products/create",
+      "PUT /products"
+     ],
+     "correct": 0,
+     "explain": "Адрес — ресурс во множественном числе, действие — метод HTTP. Создание — POST на сам список."
+    },
+    {
+     "id": "put",
+     "skill": "putpatch",
+     "slide": 5,
+     "type": "single",
+     "text": "Клиент отправил `PUT /products/7` с телом `{ \"price\": 120 }`. Что правильно ответить?",
+     "options": [
+      "400 — PUT заменяет целиком, нужны все поля",
+      "200 и поменять только цену",
+      "201",
+      "204"
+     ],
+     "correct": 0,
+     "explain": "PUT обещает заменить запись целиком. Поменять одно поле — это PATCH."
+    },
+    {
+     "id": "zero",
+     "skill": "putpatch",
+     "slide": 5,
+     "type": "single",
+     "text": "Почему `PUT … { stock: 0, … }` получает 400?",
+     "code": "if (!body.title || !body.stock) {\n  throw new BadRequestException(\"Нужны все поля\");\n}",
+     "options": [
+      "0 — falsy, !body.stock считает его «нет поля». Нужно body.stock === undefined",
+      "stock нельзя менять через PUT",
+      "Нужен PATCH",
+      "Не хватает ParseIntPipe"
+     ],
+     "correct": 0,
+     "explain": "Ноль — настоящее значение. Проверяем именно отсутствие: === undefined."
+    },
+    {
+     "id": "order",
+     "skill": "pipes",
+     "slide": 6,
+     "type": "single",
+     "text": "Почему `GET /products` без параметров отвечает 400?",
+     "code": "@Query(\"page\", ParseIntPipe, new DefaultValuePipe(1))\npage: number",
+     "options": [
+      "Pipes идут слева направо: ParseIntPipe получил пустое значение раньше, чем подставилась 1",
+      "DefaultValuePipe не работает с числами",
+      "Нужен @Param вместо @Query",
+      "page должен быть строкой"
+     ],
+     "correct": 0,
+     "explain": "Сначала подставить значение, потом проверить: new DefaultValuePipe(1), ParseIntPipe."
+    },
+    {
+     "id": "enum",
+     "skill": "pipes",
+     "slide": 6,
+     "type": "single",
+     "text": "`enum Sort { Id = \"id\", Price = \"price\" }` и `new ParseEnumPipe(Sort)`. Что вернёт `GET /products?sort=color`?",
+     "options": [
+      "400 — значения нет в enum",
+      "200 с сортировкой по id",
+      "404",
+      "500"
+     ],
+     "correct": 0,
+     "explain": "ParseEnumPipe пропускает только значения из enum. Метод контроллера даже не вызывается."
+    },
+    {
+     "id": "paging",
+     "skill": "paging",
+     "slide": 7,
+     "type": "multi",
+     "text": "Что верно про список страницами? Выберите все верные.",
+     "options": [
+      "Порядок: фильтр → сортировка → страница",
+      "Сортируем копию: [...list].sort(…)",
+      "В ответе удобно вернуть total и pages",
+      "Страницу считают до фильтра"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Если взять страницу до фильтра, на ней окажутся не те записи, а total будет неверным."
+    },
+    {
+     "id": "nested",
+     "skill": "nested",
+     "slide": 9,
+     "type": "single",
+     "text": "Откуда брать categoryId в `@Post(\":id/products\")`?",
+     "options": [
+      "Из адреса: @Param(\"id\", ParseIntPipe)",
+      "Из тела запроса body.categoryId",
+      "Из строки запроса ?category",
+      "Сервис угадает сам"
+     ],
+     "correct": 0,
+     "explain": "Категория уже указана в адресе /categories/3/products — её и используем."
+    },
+    {
+     "id": "codes",
+     "skill": "codes",
+     "slide": 10,
+     "type": "multi",
+     "text": "Какие пары «случай → код» верные? Выберите все верные.",
+     "options": [
+      "DELETE удалил запись → 204",
+      "Удалить категорию, в которой есть товары → 409",
+      "POST создал запись → 201",
+      "Записи с таким id нет → 400"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Нет записи — это 404. 400 — когда сами данные запроса неверные."
+    }
+   ]
   }
  ]
 }
