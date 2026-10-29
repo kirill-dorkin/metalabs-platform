@@ -40,4 +40,5 @@ scripts/build.mjs              — собрать шпаргалки, HOMEWORK.m
 ```
 python3 -m http.server 3180
 ```
+
 Открыть http://localhost:3180 (пути к движку абсолютные — нужен сервер, не file://).
