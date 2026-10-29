@@ -1832,3 +1832,10 @@ body.light .di-item{background:#fff}
 .di-item.exp{border:2px solid #5fa04e}
 .di-item.new{background:#61dafb;color:#0b1a33}
 .di-item.bad{border:2px solid var(--t-error);color:var(--t-error)}
+
+/* ═════════ NestJS #4: ворота ValidationPipe ═════════ */
+.vp-gate{flex:1;min-height:0;justify-content:center;display:flex;flex-direction:column;gap:16px;padding:18px 20px;border-radius:16px;border:2.5px solid #e0234e;background:color-mix(in srgb,#e0234e 6%,transparent)}
+.vp-flow{gap:10px}
+.vp-flow span{font-size:20px;padding:10px 14px;border-width:2.5px}
+.vp-flow span.ok{border-color:#5fa04e;color:#5fa04e}
+.vp-flow span.skip{opacity:.4}
