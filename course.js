@@ -78,7 +78,7 @@ window.COURSE = {
         { n: 2, title: 'HTTP и сервер на чистом Node.js', hw: 'Эхо-сервер', ready: true },
         { n: 3, title: 'Express: маршруты и REST API', hw: 'API заметок', ready: true },
         { n: 4, title: 'Middleware и слоёная архитектура', hw: 'API по слоям', ready: true },
-        { n: 5, title: 'Валидация, ошибки и безопасность', hw: 'Надёжный API' },
+        { n: 5, title: 'Валидация, ошибки и безопасность', hw: 'Надёжный API', ready: true },
       ],
     },
     {
