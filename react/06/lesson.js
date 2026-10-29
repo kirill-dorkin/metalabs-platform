@@ -1,19 +1,19 @@
 /* React #6. Управляемые формы */
 (() => {
-  const CODE = 'function AddForm() {\n  const [title, setTitle] = useState("");\n  const error = title.length < 2 ? "Минимум 2 символа" : "";\n  function handleSubmit(e: React.FormEvent) {\n    e.preventDefault();\n    console.log("Добавлено: " + title);\n    setTitle("");\n  }\n  return (\n    <form onSubmit={handleSubmit}>\n      <input value={title}\n        onChange={(e) => setTitle(e.target.value)} />\n      {error && <p>{error}</p>}\n      <button disabled={!!error}>Добавить</button>\n    </form>\n  );\n}';
+  const CODE = 'function AddForm() {\n  const [title, setTitle] = useState("");\n  const error = title.length < 2 ? "Минимум 2 символа" : "";\n  function handleSubmit(e: React.FormEvent) {\n    e.preventDefault();\n    console.log("Добавлено: " + title);\n    setTitle("");\n  }\n  return (\n    <form onSubmit={handleSubmit}>\n      <input value={title} onChange={(e) => setTitle(e.target.value)} />\n      {error && <p>{error}</p>}\n      <button disabled={!!error}>Добавить</button>\n    </form>\n  );\n}';
   // node: key | change | state | render — где сейчас «шарик» в круге
   const C = [
     { node: 'render', line: [2, 11], mem: '""', ui: '', err: 'Минимум 2 символа', ev: 'первый показ',
       say: 'Состояние title = "". Поле показывает то, что в состоянии: `value={title}`. React — главный, поле — только экран.', term: 'controlled input — управляемое поле' },
     { node: 'key', line: [11], mem: '""', ui: '', key: 'Л', err: 'Минимум 2 символа', ev: 'нажали «Л»',
       say: 'Пользователь нажал «Л». Браузер хочет вписать букву — но поле управляет React.', term: 'user input — ввод' },
-    { node: 'change', line: [12], mem: '""', ui: '', key: 'Л', ev: 'onChange', err: 'Минимум 2 символа', chip: 'e.target.value = "Л"',
+    { node: 'change', line: [11], mem: '""', ui: '', key: 'Л', ev: 'onChange', err: 'Минимум 2 символа', chip: 'e.target.value = "Л"',
       say: 'Срабатывает onChange. В `e.target.value` — то, каким поле СТАЛО БЫ: "Л". Всегда строка.', term: 'event — событие' },
-    { node: 'state', line: [12, 2], mem: '"Л"', ui: '', ev: 'setTitle("Л")', err: 'Минимум 2 символа',
+    { node: 'state', line: [11, 2], mem: '"Л"', ui: '', ev: 'setTitle("Л")', err: 'Минимум 2 символа',
       say: '`setTitle("Л")` — запомнили в состоянии и попросили перерисовать (React #3).', term: 'state update' },
-    { node: 'render', line: [3, 11, 13], mem: '"Л"', ui: 'Л', ev: 'рендер', err: 'Минимум 2 символа',
+    { node: 'render', line: [3, 11, 12], mem: '"Л"', ui: 'Л', ev: 'рендер', err: 'Минимум 2 символа',
       say: 'Рендер: `value={title}` → в поле «Л». Ошибка — вычисление из title: пока короче 2.', term: 'single source of truth' },
-    { node: 'render', line: [3, 13, 14], mem: '"Ла"', ui: 'Ла', ev: 'ещё «а» — тот же круг', err: '',
+    { node: 'render', line: [3, 12, 13], mem: '"Ла"', ui: 'Ла', ev: 'ещё «а» — тот же круг', err: '',
       say: 'Нажали «а» — тот же круг за миллисекунды. title = "Ла": ошибки нет, кнопка активна.', term: 'derived — вычисляемое' },
     { node: 'state', line: [4, 5, 6, 7], mem: '""', ui: '', ev: 'onSubmit', err: 'Минимум 2 символа', log: 'Добавлено: Ла',
       say: 'Отправка: `e.preventDefault()` — без него браузер перезагрузит страницу. Лог, потом `setTitle("")` — поле очистится само.', term: 'preventDefault' },
