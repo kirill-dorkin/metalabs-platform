@@ -137,9 +137,12 @@ async function runTSDom(dir, mdir, actFile, fakeConsole, got) {
     try { w.eval(bundle); } catch (e) { got.push('!! ' + e.message); }
     await wait(300);
     // шаги действий разделены «// ── WAIT ──» — пауза для асинхронной отрисовки
-    for (const part of chunk.split(/^\/\/ ── WAIT ──.*$/m)) {
+    // «// ── WAIT 2100 ──» — пауза в мс (для таймеров), без числа — 150 мс
+    const parts = chunk.split(/^\/\/ ── WAIT(?: (\d+))? ──.*$/m);
+    for (let p = 0; p < parts.length; p += 2) {
+      const part = parts[p];
       if (part.trim()) { try { w.eval(helpers + part); } catch (e) { got.push('!! ' + e.message); } }
-      await wait(150);
+      await wait(Number(parts[p + 1]) || 150);
     }
     saved = {};
     for (let k = 0; k < w.localStorage.length; k++) { const key = w.localStorage.key(k); saved[key] = w.localStorage.getItem(key); }
