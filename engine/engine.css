@@ -1789,3 +1789,22 @@ body.light .nd-row{background:#fff}
 .gd-res.err{border-color:var(--t-error)}
 .gd-res b{font:800 22px var(--mono);overflow-wrap:anywhere}
 .gd-res em{font-style:normal;font:600 17px var(--sans);color:var(--muted)}
+
+/* ═════════ NestJS: контейнер и маршруты ═════════ */
+.ns-pair .pane.left .code-window{flex:1 1 auto}
+.ns-pair .pane.right{gap:12px;min-height:0}
+.ns-pair .mem-step{padding:12px 20px;font-size:21px}
+.ns-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ns-box{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:16px;border:2.5px solid #e0234e;background:color-mix(in srgb,#e0234e 7%,transparent)}
+.ns-box.routes{border-color:#61dafb;background:color-mix(in srgb,#61dafb 7%,transparent)}
+.ns-box em{color:var(--muted);font-style:normal}
+.ns-obj,.ns-route{padding:8px 12px;border-radius:10px;background:var(--surface);font:700 16px var(--mono);animation:mpop .35s ease}
+body.light .ns-obj,body.light .ns-route{background:#fff}
+.ns-route.hit,body.light .ns-route.hit{background:#61dafb;color:#0b1a33}
+.ns-flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ns-flow span{padding:6px 10px;border-radius:9px;border:1.5px solid var(--line);font:700 15px var(--mono)}
+.ns-flow span.bad{border-color:var(--t-error);color:var(--t-error)}
+.ns-flow i{font-style:normal;color:var(--muted)}
+.ns-res{display:flex;gap:14px;align-items:center;padding:12px 16px;border-radius:14px;border:2.5px solid #5fa04e}
+.ns-res.err{border-color:var(--t-error)}
+.ns-res b{font:800 18px var(--mono);overflow-wrap:anywhere}

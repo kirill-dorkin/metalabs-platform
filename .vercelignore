@@ -6,5 +6,3 @@ node_modules/
 scripts/
 package.json
 package-lock.json
-# NestJS — ещё в работе
-nest/

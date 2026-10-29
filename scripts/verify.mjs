@@ -97,6 +97,24 @@ function runTS(dir, mdir) {
   return out.concat(lines);
 }
 
+// NestJS: декораторам нужны метаданные (emitDecoratorMetadata) — их даёт только tsc.
+// Компилируем решение в dist/ и запускаем готовую проверку dist/check.js в node.
+function runNest(dir, mdir) {
+  fs.mkdirSync(path.join(ROOT, '.verify-tmp'), { recursive: true });
+  const tmp = fs.mkdtempSync(path.join(ROOT, '.verify-tmp', 'nest-'));
+  fs.cpSync(dir, tmp, { recursive: true });
+  fs.copyFileSync(path.join(mdir, 'tsconfig.json'), path.join(tmp, 'tsconfig.json'));
+  fs.writeFileSync(path.join(tmp, 'package.json'), '{}');
+  const out = [];
+  const tc = spawnSync(path.join(BIN, 'tsc'), ['-p', tmp], { encoding: 'utf8' });
+  if (tc.status !== 0) out.push('!! tsc: ' + (tc.stdout.split('\n').find((l) => /error TS/.test(l)) || tc.stdout.slice(0, 200)));
+  const r = spawnSync('node', ['dist/check.js'], { cwd: tmp, encoding: 'utf8', timeout: 30000 });
+  fs.rmSync(tmp, { recursive: true, force: true });
+  const lines = r.stdout.split('\n'); lines.pop();
+  if (r.status !== 0 && r.stderr.trim()) lines.push('!! ' + (r.stderr.split('\n').find((l) => /Error/.test(l)) || 'exit ' + r.status));
+  return out.concat(lines);
+}
+
 // TypeScript в браузере: tsc → esbuild (один файл) → jsdom + fetch из папки public, actions с паузами
 async function runTSDom(dir, mdir, actFile, fakeConsole, got) {
   const out = [];
@@ -178,7 +196,10 @@ for (const track of fs.readdirSync(ROOT)) {
       const isDir = fs.statSync(solFile).isDirectory();
       const sol = isDir ? '' : fs.readFileSync(solFile, 'utf8');
       try {
-        if (isDir && fs.existsSync(path.join(solFile, 'src')) && fs.existsSync(htmlFile) && /<(main|section|ul|div|form)\b/.test(fs.readFileSync(htmlFile, 'utf8'))) {
+        const pkgFile = path.join(mdir, 'package.json');
+        if (isDir && fs.existsSync(pkgFile) && fs.readFileSync(pkgFile, 'utf8').includes('@nestjs/core')) {
+          got.push(...runNest(solFile, mdir));
+        } else if (isDir && fs.existsSync(path.join(solFile, 'src')) && fs.existsSync(htmlFile) && /<(main|section|ul|div|form)\b/.test(fs.readFileSync(htmlFile, 'utf8'))) {
           got.push(...(await runTSDom(solFile, mdir, path.join(tdir, n, 'teacher', part + '-actions.js'), fakeConsole, got)));
         } else if (isDir && fs.existsSync(path.join(solFile, 'src'))) {
           got.push(...runTS(solFile, mdir));
