@@ -1,92 +1,82 @@
-// Вход ученика: код с экрана → фамилия и имя → тест
-import { $, $$, api, credit, store } from './common.js';
+// Вход ученика: урок → фамилия и имя → тест. Ссылка ?lesson=js/14 сразу выбирает урок.
+import { $, $$, api, esc, credit, store } from './common.js';
 
 $('#credit').innerHTML = credit();
 
-// Уже вошёл на этом устройстве — сразу к тесту (или к разбору)
-if (store.get('mlq_token')) {
-  api('/api/student/state', { token: store.get('mlq_token') })
-    .then(() => location.replace('/quiz'))
-    .catch(() => store.del('mlq_token'));
+const TRACKS = { js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
+let lessons = [];
+let track = store.get('mlq_track') || 'js';
+let chosen = null;
+
+$('#fullName').value = store.get('mlq_name') || '';
+
+function showError(text) {
+  $('#err').textContent = text;
+  $('#err').classList.toggle('hidden', !text);
 }
 
-const boxes = $$('#otp input');
-const otp = $('#otp');
-let step = 1;
-let code = '';
-
-const getCode = () => boxes.map((b) => b.value).join('');
-function fillCode(str) {
-  const digits = String(str).replace(/\D/g, '').slice(0, 6).split('');
-  boxes.forEach((b, i) => { b.value = digits[i] || ''; });
-  boxes[Math.min(digits.length, 5)].focus();
-}
-boxes.forEach((box, i) => {
-  box.addEventListener('input', () => {
-    const v = box.value.replace(/\D/g, '');
-    if (v.length > 1) { fillCode(getCode().slice(0, i) + v); maybeCheck(); return; }
-    box.value = v;
-    otp.classList.remove('invalid');
-    if (v && i < 5) boxes[i + 1].focus();
-    maybeCheck();
-  });
-  box.addEventListener('keydown', (e) => {
-    if (e.key === 'Backspace' && !box.value && i > 0) { boxes[i - 1].focus(); boxes[i - 1].value = ''; e.preventDefault(); }
-  });
-  box.addEventListener('paste', (e) => { e.preventDefault(); fillCode(e.clipboardData?.getData('text') || ''); maybeCheck(); });
-  box.addEventListener('focus', () => box.select());
-});
-const maybeCheck = () => { if (getCode().length === 6) checkCode(); };
-
-function showError(id, text) {
-  $(id).textContent = text;
-  $(id).classList.toggle('hidden', !text);
+function renderTracks() {
+  const present = Object.keys(TRACKS).filter((t) => lessons.some((l) => l.track === t));
+  if (!present.includes(track)) track = present[0];
+  $('#tracks').innerHTML = present.map((t) => `<button type="button" role="tab" aria-selected="${t === track}" class="jn-track${t === track ? ' on' : ''}" data-t="${t}">${TRACKS[t]}</button>`).join('');
+  $$('[data-t]').forEach((b) => b.addEventListener('click', () => { track = b.dataset.t; store.set('mlq_track', track); renderTracks(); renderList(); }));
 }
 
-async function checkCode() {
-  const c = getCode();
-  showError('#err1', '');
-  if (c.length !== 6) { otp.classList.add('invalid'); showError('#err1', 'Введите все 6 цифр.'); return; }
-  $('#next').disabled = true;
-  try {
-    const r = await api('/api/student/check-code', { method: 'POST', body: { code: c } });
-    code = c;
-    $('#sessTitle').textContent = r.title;
-    $('#meta').textContent = r.count + ' вопросов · ' + r.minutes + ' минут' + (r.open ? '' : ' · вход закрыт: можно только продолжить начатый тест');
-    step = 2;
-    $('#step1').classList.add('hidden');
-    $('#step2').classList.remove('hidden');
-    $('#lastName').focus();
-  } catch (e) {
-    otp.classList.add('invalid');
-    showError('#err1', e.message);
-  } finally {
-    $('#next').disabled = false;
+function renderList() {
+  const items = lessons.filter((l) => l.track === track).sort((a, b) => b.n - a.n); // свежие уроки — сверху
+  $('#list').innerHTML = items.map((l) => `<button type="button" role="radio" aria-checked="${chosen?.id === l.id}" class="jn-lesson${chosen?.id === l.id ? ' on' : ''}" data-id="${l.id}">
+    <span class="jn-n">#${l.n}</span><span>${esc(l.title.replace(/^[^.]+\.\s*/, ''))}</span></button>`).join('');
+  $$('.jn-lesson').forEach((b) => b.addEventListener('click', () => pick(lessons.find((l) => l.id === b.dataset.id), false)));
+}
+
+// collapse — спрятать список (пришли по ссылке или выбрали)
+function pick(lesson, collapse) {
+  chosen = lesson;
+  showError('');
+  if (collapse) {
+    $('#pickedTitle').textContent = lesson.title;
+    $('#picked').classList.remove('hidden');
+    $('#chooser').classList.add('hidden');
+  } else {
+    renderList();
   }
+  if (!$('#fullName').value) $('#fullName').focus();
 }
 
-$('#back').onclick = () => {
-  step = 1;
-  $('#step2').classList.add('hidden');
-  $('#step1').classList.remove('hidden');
-  fillCode('');
+$('#change').onclick = () => {
+  $('#picked').classList.add('hidden');
+  $('#chooser').classList.remove('hidden');
+  renderTracks();
+  renderList();
 };
+
+async function load() {
+  try {
+    lessons = await api('/api/lessons');
+  } catch (e) { showError(e.message); return; }
+  const fromLink = lessons.find((l) => l.id === new URLSearchParams(location.search).get('lesson'));
+  if (fromLink) { track = fromLink.track; pick(fromLink, true); }
+  renderTracks();
+  renderList();
+}
 
 $('#join').addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (step === 1) return checkCode();
-  showError('#err2', '');
+  showError('');
+  if (!chosen) return showError('Выберите урок.');
   $('#go').disabled = true;
   try {
-    const r = await api('/api/student/join', { method: 'POST', body: { code, lastName: $('#lastName').value, firstName: $('#firstName').value } });
+    const r = await api('/api/student/start', { method: 'POST', body: { lessonId: chosen.id, fullName: $('#fullName').value } });
+    store.set('mlq_name', $('#fullName').value.trim());
     store.set('mlq_token', r.token);
     location.href = '/quiz';
   } catch (err) {
-    if (err.field) $('#' + err.field).classList.add('invalid');
-    showError('#err2', err.message);
+    if (err.field) $('#fullName').classList.add('invalid');
+    showError(err.message);
   } finally {
     $('#go').disabled = false;
   }
 });
-['lastName', 'firstName'].forEach((id) => $('#' + id).addEventListener('input', (e) => e.target.classList.remove('invalid')));
-boxes[0].focus();
+$('#fullName').addEventListener('input', (e) => e.target.classList.remove('invalid'));
+
+load();

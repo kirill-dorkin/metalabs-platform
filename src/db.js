@@ -3,41 +3,24 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+// Одна таблица: каждая попытка ученика по уроку. Пересдача — новая строка.
 const SCHEMA = (big) => [
-  `CREATE TABLE IF NOT EXISTS groups (
+  `CREATE TABLE IF NOT EXISTS quiz_attempts (
     id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    roster TEXT NOT NULL,
-    created_at ${big} NOT NULL
-  )`,
-  `CREATE TABLE IF NOT EXISTS sessions (
-    id TEXT PRIMARY KEY,
-    group_id TEXT NOT NULL,
     lesson_id TEXT NOT NULL,
-    title TEXT NOT NULL,
-    code TEXT NOT NULL UNIQUE,
-    status TEXT NOT NULL,
-    duration_min INTEGER NOT NULL,
-    created_at ${big} NOT NULL,
-    closed_at ${big}
-  )`,
-  `CREATE TABLE IF NOT EXISTS attempts (
-    id TEXT PRIMARY KEY,
-    session_id TEXT NOT NULL,
     token TEXT NOT NULL UNIQUE,
     full_name TEXT NOT NULL,
     name_key TEXT NOT NULL,
     status TEXT NOT NULL,
     created_at ${big} NOT NULL,
-    deadline_at ${big} NOT NULL,
     finished_at ${big},
     layout TEXT NOT NULL,
     answers TEXT NOT NULL,
     result TEXT,
     percent REAL
   )`,
-  `CREATE INDEX IF NOT EXISTS sessions_group ON sessions(group_id)`,
-  `CREATE INDEX IF NOT EXISTS attempts_session ON attempts(session_id)`,
+  `CREATE INDEX IF NOT EXISTS quiz_attempts_lesson ON quiz_attempts(lesson_id, created_at)`,
+  `CREATE INDEX IF NOT EXISTS quiz_attempts_name ON quiz_attempts(name_key)`,
 ];
 
 let dbPromise = null;

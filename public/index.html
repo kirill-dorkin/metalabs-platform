@@ -16,40 +16,22 @@
   <div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
     <main class="join-hero">
       <section>
-        <span class="eyebrow">Тест после урока · 5–10 минут</span>
+        <span class="eyebrow">Тест после урока · 5 минут</span>
         <h1 class="display hero-title">Что понятно,<br><span class="accent">а&nbsp;что&nbsp;нет?</span></h1>
-        <p class="lead" style="margin-top:22px">Несколько вопросов по сегодняшнему уроку. После каждого ответа отметьте, насколько вы уверены — так сразу видно, что стоит повторить. Сразу после теста — разбор и ссылки на&nbsp;нужные слайды.</p>
+        <p class="lead" style="margin-top:22px">Выберите урок, напишите фамилию и имя — и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на&nbsp;нужные слайды. Проходить можно сколько угодно раз.</p>
       </section>
 
       <form class="paper" id="join" novalidate autocomplete="off">
-        <div id="step1">
-          <div class="tiny"><span>ШАГ 1 / 2</span><span>КОД С ЭКРАНА</span></div>
-          <h2>Введите код с&nbsp;экрана преподавателя</h2>
-          <p class="sub">Шесть цифр — они показаны на&nbsp;проекторе.</p>
-          <div class="otp" id="otp" role="group" aria-label="Код из 6 цифр">
-            <input inputmode="numeric" aria-label="Цифра 1" autocomplete="one-time-code">
-            <input inputmode="numeric" aria-label="Цифра 2">
-            <input inputmode="numeric" aria-label="Цифра 3">
-            <input inputmode="numeric" aria-label="Цифра 4">
-            <input inputmode="numeric" aria-label="Цифра 5">
-            <input inputmode="numeric" aria-label="Цифра 6">
-          </div>
-          <div class="error hidden" id="err1" role="alert" style="margin-top:12px"></div>
-          <button class="action big" type="submit" id="next" style="margin-top:18px">Продолжить →</button>
+        <div class="tiny"><span>ТЕСТ</span><span>METALABS</span></div>
+        <h2>Какой урок?</h2>
+        <div id="picked" class="session-chip hidden" style="margin-top:14px"><span>●</span><span><b id="pickedTitle"></b></span><button type="button" id="change">Другой урок</button></div>
+        <div id="chooser">
+          <div class="jn-tracks" id="tracks" role="tablist"></div>
+          <div class="jn-list" id="list" role="radiogroup" aria-label="Урок"></div>
         </div>
-
-        <div id="step2" class="hidden">
-          <div class="tiny"><span>ШАГ 2 / 2</span><span>КАК В СПИСКЕ ГРУППЫ</span></div>
-          <h2>Кто проходит тест?</h2>
-          <div class="session-chip" style="margin-top:14px"><span>●</span><span><b id="sessTitle"></b></span><button type="button" id="back">Другой код</button></div>
-          <div class="name-grid">
-            <label class="field"><span>Фамилия</span><input class="input" id="lastName" autocomplete="family-name" maxlength="40" spellcheck="false" required></label>
-            <label class="field"><span>Имя</span><input class="input" id="firstName" autocomplete="given-name" maxlength="40" spellcheck="false" required></label>
-          </div>
-          <p class="sub" id="meta" style="margin-top:12px"></p>
-          <div class="error hidden" id="err2" role="alert" style="margin-top:12px"></div>
-          <button class="action big" type="submit" id="go" style="margin-top:12px">Начать тест ↗</button>
-        </div>
+        <label class="field" style="margin-top:18px"><span>Фамилия и имя</span><input class="input" id="fullName" autocomplete="name" maxlength="60" spellcheck="false" placeholder="Иванова Айпери" required></label>
+        <div class="error hidden" id="err" role="alert" style="margin-top:12px"></div>
+        <button class="action big" type="submit" id="go" style="margin-top:16px">Начать тест ↗</button>
       </form>
     </main>
     <footer class="site-footer" id="credit"></footer>

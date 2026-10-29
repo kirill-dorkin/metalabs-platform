@@ -25,16 +25,18 @@ export function createApp() {
   });
 
   // ───────── Ученик
-  const codeTries = new Map(); // защита от перебора кодов: 20 попыток в минуту с адреса
-  app.post('/api/student/check-code', wrap(async (req, res) => {
+  const tries = new Map(); // защита от спама: 30 новых попыток в минуту с адреса
+  const limit = (req, res, next) => {
     const ip = clientIp(req);
-    const rec = codeTries.get(ip) || { n: 0, at: Date.now() };
+    const rec = tries.get(ip) || { n: 0, at: Date.now() };
     if (Date.now() - rec.at > 60_000) Object.assign(rec, { n: 0, at: Date.now() });
-    if (++rec.n > 20) return res.status(429).json({ error: 'Слишком много попыток. Подождите минуту.' });
-    codeTries.set(ip, rec);
-    res.json(await svc.checkCode(req.body?.code));
-  }));
-  app.post('/api/student/join', wrap(async (req, res) => res.json(await svc.join(req.body || {}))));
+    tries.set(ip, rec);
+    if (++rec.n > 30) return res.status(429).json({ error: 'Слишком много попыток. Подождите минуту.' });
+    next();
+  };
+  app.get('/api/lessons', (req, res) => res.json(svc.lessons()));
+  app.post('/api/student/start', limit, wrap(async (req, res) => res.json(await svc.start(req.body || {}))));
+  app.post('/api/student/retake', limit, wrap(async (req, res) => res.json(await svc.retake(token(req)))));
   app.get('/api/student/state', wrap(async (req, res) => res.json(await svc.studentState(token(req)))));
   app.put('/api/student/answer', wrap(async (req, res) => res.json(await svc.saveAnswer(token(req), req.body || {}))));
   app.post('/api/student/finish', wrap(async (req, res) => res.json(await svc.finish(token(req)))));
@@ -51,26 +53,25 @@ export function createApp() {
   });
   app.post('/api/teacher/logout', (req, res) => { clearCookie(res); res.json({ ok: true }); });
 
+  const csv = (res, name, body) => {
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(name + '.csv')}`);
+    res.send(body);
+  };
   const t = express.Router();
   t.use(requireTeacher);
   t.get('/lessons', (req, res) => res.json(svc.lessons()));
-  t.get('/lessons/:track/:n', (req, res) => res.json(svc.lessonBank(req.params.track + '/' + req.params.n)));
-  t.get('/groups', wrap(async (req, res) => res.json(await svc.listGroups())));
-  t.post('/groups', wrap(async (req, res) => res.json(await svc.saveGroup(req.body || {}))));
-  t.put('/groups/:id', wrap(async (req, res) => res.json(await svc.saveGroup({ ...(req.body || {}), id: req.params.id }))));
-  t.delete('/groups/:id', wrap(async (req, res) => res.json(await svc.deleteGroup(req.params.id))));
-  t.get('/groups/:id/journal', wrap(async (req, res) => res.json(await svc.journal(req.params.id))));
-  t.get('/groups/:id/journal.csv', wrap(async (req, res) => {
-    const j = await svc.journal(req.params.id);
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent('Журнал ' + j.group.name + '.csv')}`);
-    res.send(svc.journalCsv(j));
+  t.get('/bank/:track/:n', (req, res) => res.json(svc.lessonBank(req.params.track + '/' + req.params.n)));
+  t.get('/overview', wrap(async (req, res) => res.json(await svc.overview(req.query.since))));
+  t.get('/results/:track/:n', wrap(async (req, res) => res.json(await svc.lessonResults(req.params.track + '/' + req.params.n, req.query.since))));
+  t.get('/results/:track/:n/csv', wrap(async (req, res) => {
+    const r = await svc.lessonResults(req.params.track + '/' + req.params.n, req.query.since);
+    csv(res, r.lesson.title, svc.lessonCsv(r));
   }));
-  t.get('/sessions', wrap(async (req, res) => res.json(await svc.listSessions(req.query.group ? String(req.query.group) : undefined))));
-  t.post('/sessions', wrap(async (req, res) => res.json(await svc.createSession(req.body || {}))));
-  t.get('/sessions/:id', wrap(async (req, res) => res.json(await svc.sessionDetail(req.params.id))));
-  t.post('/sessions/:id/status', wrap(async (req, res) => res.json(await svc.setSessionStatus(req.params.id, req.body?.status))));
-  t.delete('/sessions/:id', wrap(async (req, res) => res.json(await svc.deleteSession(req.params.id))));
+  t.get('/students', wrap(async (req, res) => res.json(await svc.studentsTable(req.query.since))));
+  t.get('/students/csv', wrap(async (req, res) => csv(res, 'Ученики', svc.studentsCsv(await svc.studentsTable(req.query.since)))));
+  t.get('/attempts/:id', wrap(async (req, res) => res.json(await svc.attemptDetail(req.params.id))));
+  t.delete('/attempts/:id', wrap(async (req, res) => res.json(await svc.deleteAttempt(req.params.id))));
   app.use('/api/teacher', t);
 
   app.get('/api/health', wrap(async (req, res) => { const db = await getDb(); res.json({ ok: true, db: db.kind, lessons: svc.lessons().length }); }));

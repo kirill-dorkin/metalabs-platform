@@ -30,14 +30,6 @@ export function slideUrl(lessonId, slide) {
   return base ? base + '/' + lessonId + '/' + (slide ? '#' + slide : '') : null;
 }
 
-// Уверенность ученика + правильность → что это значит
-//   know — верно и уверен; unsure — верно, но сомневался/угадал;
-//   miscon — неверно, но уверен (не знает, что не понимает); gap — неверно и сам понимает
-export function verdict(correct, conf) {
-  if (correct) return conf === 'sure' ? 'know' : 'unsure';
-  return conf === 'sure' ? 'miscon' : 'gap';
-}
-
 export function gradeQuestion(q, chosen) {
   const want = correctSet(q);
   const got = [...new Set(chosen || [])].sort((a, b) => a - b);
