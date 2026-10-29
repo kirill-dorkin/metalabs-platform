@@ -67,14 +67,14 @@ window.COURSE = {
         { n: 15, title: 'TanStack Query: серверное состояние', hw: 'Каталог на React Query', ready: true },
         { n: 16, title: 'Мутации и инвалидация кэша', hw: 'Добавление и удаление', ready: true },
         { n: 17, title: 'Командный хакатон: старт', hw: 'Проект команды', ready: true },
-        { n: 18, title: 'Demo Day: защита Frontend MVP', hw: 'Защита' },
+        { n: 18, title: 'Demo Day: защита Frontend MVP', hw: 'Защита', ready: true },
       ],
     },
     {
       id: 'node', name: 'Node.js', short: 'Node', color: '#5fa04e', months: 'Месяц 5, недели 1–2',
       about: 'Как устроен сервер и HTTP. Express руками — чтобы понимать, что делает Nest.',
       lessons: [
-        { n: 1, title: 'Node.js и TypeScript на сервере', hw: 'Утилита для JSON-файлов' },
+        { n: 1, title: 'Node.js и TypeScript на сервере', hw: 'Утилита для JSON-файлов', ready: true },
         { n: 2, title: 'HTTP и сервер на чистом Node.js', hw: 'Эхо-сервер' },
         { n: 3, title: 'Express: маршруты и REST API', hw: 'API заметок' },
         { n: 4, title: 'Middleware и слоёная архитектура', hw: 'API по слоям' },
