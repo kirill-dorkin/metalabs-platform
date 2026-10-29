@@ -90,7 +90,8 @@ function runTS(dir, mdir) {
   const r = spawnSync(path.join(BIN, 'tsx'), ['--import', './__shim.mjs', 'src/main.ts'], { cwd: tmp, encoding: 'utf8', timeout: 30000 });
   fs.rmSync(tmp, { recursive: true, force: true });
   const lines = r.stdout.split('\n'); lines.pop();
-  if (r.status !== 0) lines.push('!! ' + (r.stderr.split('\n').find((l) => /Error/.test(l)) || 'exit ' + r.status));
+  // exitCode = 1 без текста в stderr — намеренный код выхода программы, а не падение
+  if (r.status !== 0 && r.stderr.trim()) lines.push('!! ' + (r.stderr.split('\n').find((l) => /Error/.test(l)) || 'exit ' + r.status));
   return out.concat(lines);
 }
 
