@@ -3,6 +3,1808 @@
  "generated": "2026-10-29",
  "lessons": [
   {
+   "id": "js/01",
+   "track": "js",
+   "n": 1,
+   "title": "JavaScript #1. Первая команда и переменные",
+   "skills": {
+    "console": "Консоль и console.log",
+    "quotes": "Текст в кавычках",
+    "constlet": "const и let",
+    "names": "Имена переменных",
+    "comments": "Комментарии"
+   },
+   "questions": [
+    {
+     "id": "log",
+     "skill": "console",
+     "slide": 4,
+     "type": "single",
+     "text": "Что выведет консоль?",
+     "code": "console.log(\"Мне\", 15, \"лет\");",
+     "options": [
+      "Мне 15 лет",
+      "Мне15лет",
+      "\"Мне\", 15, \"лет\"",
+      "Ошибку — нельзя смешивать текст и число"
+     ],
+     "correct": 0,
+     "explain": "Через запятую можно вывести несколько значений сразу — консоль сама ставит между ними пробелы."
+    },
+    {
+     "id": "quotes",
+     "skill": "quotes",
+     "slide": 4,
+     "type": "single",
+     "text": "Что выведет консоль?",
+     "code": "const city = \"Бишкек\";\nconsole.log(\"city\");",
+     "options": [
+      "city",
+      "Бишкек",
+      "\"Бишкек\"",
+      "ReferenceError"
+     ],
+     "correct": 0,
+     "explain": "В кавычках — просто текст «city». Чтобы взять значение переменной, пишем имя без кавычек: console.log(city)."
+    },
+    {
+     "id": "noquotes",
+     "skill": "quotes",
+     "slide": 4,
+     "type": "single",
+     "text": "Почему здесь ошибка `ReferenceError: Привет is not defined`?",
+     "code": "console.log(Привет);",
+     "options": [
+      "Без кавычек JS ищет переменную с именем Привет",
+      "console.log не умеет выводить русский текст",
+      "Нужна точка с запятой внутри скобок",
+      "Слово «Привет» зарезервировано в JS"
+     ],
+     "correct": 0,
+     "explain": "Текст всегда пишем в кавычках. Слово без кавычек JS считает именем переменной — а такой переменной нет."
+    },
+    {
+     "id": "const",
+     "skill": "constlet",
+     "slide": 5,
+     "type": "single",
+     "text": "Что произойдёт?",
+     "code": "const price = 100;\nprice = 120;\nconsole.log(price);",
+     "options": [
+      "Ошибка TypeError — const нельзя перезаписать",
+      "Выведется 120",
+      "Выведется 100",
+      "Выведется 220"
+     ],
+     "correct": 0,
+     "explain": "const — значение не меняется. Если значение будет меняться, объявляем через let."
+    },
+    {
+     "id": "let",
+     "skill": "constlet",
+     "slide": 5,
+     "type": "single",
+     "text": "Как правильно поменять возраст на 16?",
+     "code": "let age = 15;\n// ???",
+     "options": [
+      "age = 16;",
+      "let age = 16;",
+      "const age = 16;",
+      "age == 16;"
+     ],
+     "correct": 0,
+     "explain": "let пишем только один раз — при создании. Дальше просто имя и =. Повторный let age — SyntaxError."
+    },
+    {
+     "id": "names",
+     "skill": "names",
+     "slide": 9,
+     "type": "multi",
+     "text": "Какие имена переменных допустимы? Выберите все верные.",
+     "options": [
+      "cartTotal",
+      "1place",
+      "user_name",
+      "my-name",
+      "isOnline"
+     ],
+     "correct": [
+      0,
+      2,
+      4
+     ],
+     "explain": "Можно буквы, цифры, _ и $. Нельзя начинать с цифры, нельзя пробел и дефис. Удобнее всего camelCase: cartTotal, isOnline."
+    },
+    {
+     "id": "case",
+     "skill": "names",
+     "slide": 9,
+     "type": "single",
+     "text": "Что произойдёт?",
+     "code": "const userName = \"Айдай\";\nconsole.log(username);",
+     "options": [
+      "ReferenceError — такой переменной нет",
+      "Выведется Айдай",
+      "Выведется undefined",
+      "Выведется username"
+     ],
+     "correct": 0,
+     "explain": "Регистр важен: userName и username — две разные переменные. Вторая не создана."
+    },
+    {
+     "id": "comment",
+     "skill": "comments",
+     "slide": 11,
+     "type": "single",
+     "text": "Что выведет этот код?",
+     "code": "// console.log(\"Один\");\nconsole.log(\"Два\");",
+     "options": [
+      "Два",
+      "Один и Два",
+      "Один",
+      "Ничего"
+     ],
+     "correct": 0,
+     "explain": "Всё после // до конца строки — комментарий, JS его пропускает. Так можно временно выключить строку."
+    }
+   ]
+  },
+  {
+   "id": "js/02",
+   "track": "js",
+   "n": 2,
+   "title": "JavaScript #2. Типы данных",
+   "skills": {
+    "types": "Пять простых типов",
+    "typeof": "typeof",
+    "string": "Строки и склейка",
+    "coerce": "+ склеивает, остальные считают",
+    "convert": "Number, String, Boolean"
+   },
+   "questions": [
+    {
+     "id": "typeof-str",
+     "skill": "typeof",
+     "slide": 5,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "console.log(typeof \"42\");",
+     "options": [
+      "\"string\"",
+      "\"number\"",
+      "42",
+      "\"text\""
+     ],
+     "correct": 0,
+     "explain": "Цифры в кавычках — это строка. Тип решают кавычки, а не то, что внутри."
+    },
+    {
+     "id": "typeof-null",
+     "skill": "typeof",
+     "slide": 8,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "let city = null;\nconsole.log(typeof city);",
+     "options": [
+      "\"object\"",
+      "\"null\"",
+      "\"undefined\"",
+      "\"string\""
+     ],
+     "correct": 0,
+     "explain": "Это известная историческая ошибка JS: typeof null возвращает \"object\". Просто запомните."
+    },
+    {
+     "id": "undef",
+     "skill": "types",
+     "slide": 8,
+     "type": "single",
+     "text": "Что выведется?",
+     "code": "let phone;\nconsole.log(phone);",
+     "options": [
+      "undefined",
+      "null",
+      "\"\"",
+      "ReferenceError"
+     ],
+     "correct": 0,
+     "explain": "Переменная создана, но значение не задано — JS сам кладёт туда undefined. null кладём только мы сами."
+    },
+    {
+     "id": "concat",
+     "skill": "coerce",
+     "slide": 13,
+     "type": "single",
+     "text": "Покупатель ввёл в поле «10». Что выведет код?",
+     "code": "const fromForm = \"10\";\nconsole.log(fromForm + 5);",
+     "options": [
+      "\"105\"",
+      "15",
+      "NaN",
+      "Ошибку"
+     ],
+     "correct": 0,
+     "explain": "Если хоть с одной стороны + строка — он склеивает. Сначала Number(fromForm), потом складываем."
+    },
+    {
+     "id": "minus",
+     "skill": "coerce",
+     "slide": 13,
+     "type": "single",
+     "text": "Что получится?",
+     "code": "console.log(\"5\" - 2);",
+     "options": [
+      "3",
+      "\"52\"",
+      "\"5-2\"",
+      "NaN"
+     ],
+     "correct": 0,
+     "explain": "Минус, умножение и деление превращают строки в числа. Только + со строкой склеивает."
+    },
+    {
+     "id": "nan",
+     "skill": "convert",
+     "slide": 15,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const price = Number(\"250 сом\");\nconsole.log(price);",
+     "options": [
+      "NaN",
+      "250",
+      "\"250\"",
+      "0"
+     ],
+     "correct": 0,
+     "explain": "Number строгий: вся строка должна быть числом. Лишние буквы — NaN."
+    },
+    {
+     "id": "falsy",
+     "skill": "convert",
+     "slide": 15,
+     "type": "multi",
+     "text": "Что из этого даст `false` в `Boolean(…)`? Выберите все верные.",
+     "options": [
+      "0",
+      "\"\"",
+      "\"0\"",
+      "null",
+      "\"false\""
+     ],
+     "correct": [
+      0,
+      1,
+      3
+     ],
+     "explain": "Ложь только у 0, \"\", null, undefined, NaN и false. Любая непустая строка — true, даже \"0\" и \"false\"."
+    },
+    {
+     "id": "space",
+     "skill": "string",
+     "slide": 5,
+     "type": "single",
+     "text": "Что выведется?",
+     "code": "const name = \"Айдай\";\nconsole.log(\"Привет,\" + name);",
+     "options": [
+      "Привет,Айдай",
+      "Привет, Айдай",
+      "Привет,+Айдай",
+      "Ошибку"
+     ],
+     "correct": 0,
+     "explain": "Склейка не добавляет пробел. Его ставим сами внутри кавычек: \"Привет, \" + name."
+    }
+   ]
+  },
+  {
+   "id": "js/03",
+   "track": "js",
+   "n": 3,
+   "title": "JavaScript #3. Операторы и математика",
+   "skills": {
+    "mod": "% — остаток",
+    "order": "Порядок действий",
+    "short": "+= и ++",
+    "math": "Math: округление",
+    "money": "Дроби и toFixed",
+    "parse": "parseInt и parseFloat"
+   },
+   "questions": [
+    {
+     "id": "mod",
+     "skill": "mod",
+     "slide": 5,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "console.log(17 % 5);",
+     "options": [
+      "2",
+      "3",
+      "0.85",
+      "85"
+     ],
+     "correct": 0,
+     "explain": "% — остаток от деления: 17 = 5·3 + 2. Это не проценты."
+    },
+    {
+     "id": "even",
+     "skill": "mod",
+     "slide": 5,
+     "type": "single",
+     "text": "Как проверить, что число `n` чётное?",
+     "options": [
+      "n % 2 === 0",
+      "n / 2 === 0",
+      "n % 2 === 1",
+      "n * 2 === 0"
+     ],
+     "correct": 0,
+     "explain": "Чётное число делится на 2 без остатка — остаток 0."
+    },
+    {
+     "id": "order",
+     "skill": "order",
+     "slide": 8,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "console.log(2 + 3 * 4);",
+     "options": [
+      "14",
+      "20",
+      "24",
+      "234"
+     ],
+     "correct": 0,
+     "explain": "Умножение раньше сложения: 3 * 4 = 12, потом 2 + 12. Чтобы сложить сначала — скобки: (2 + 3) * 4."
+    },
+    {
+     "id": "short",
+     "skill": "short",
+     "slide": 11,
+     "type": "single",
+     "text": "Чему равен `score` в конце?",
+     "code": "let score = 10;\nscore += 5;\nscore *= 2;\nscore -= 4;",
+     "options": [
+      "26",
+      "11",
+      "16",
+      "30"
+     ],
+     "correct": 0,
+     "explain": "10 + 5 = 15, 15 · 2 = 30, 30 − 4 = 26. score += 5 — то же, что score = score + 5."
+    },
+    {
+     "id": "ceil",
+     "skill": "math",
+     "slide": 13,
+     "type": "single",
+     "text": "В автобус помещается 40 человек. Едут 130. Сколько автобусов нужно?",
+     "options": [
+      "Math.ceil(130 / 40)",
+      "Math.floor(130 / 40)",
+      "Math.round(130 / 40)",
+      "130 % 40"
+     ],
+     "correct": 0,
+     "explain": "3.25 автобуса не бывает — нужно округлить ВВЕРХ: 4. Math.floor — сколько ПОЛНЫХ, Math.ceil — сколько НУЖНО."
+    },
+    {
+     "id": "round",
+     "skill": "math",
+     "slide": 13,
+     "type": "multi",
+     "text": "Какие выражения дают 4? Выберите все верные.",
+     "options": [
+      "Math.floor(4.9)",
+      "Math.round(4.5)",
+      "Math.ceil(3.1)",
+      "Math.round(4.4)",
+      "Math.ceil(4.1)"
+     ],
+     "correct": [
+      0,
+      2,
+      3
+     ],
+     "explain": "floor — вниз (4.9 → 4), ceil — вверх (3.1 → 4, 4.1 → 5), round — к ближайшему (4.4 → 4, 4.5 → 5)."
+    },
+    {
+     "id": "tofixed",
+     "skill": "money",
+     "slide": 15,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const price = (9.5).toFixed(2);\nconsole.log(price + 1);",
+     "options": [
+      "\"9.501\"",
+      "10.5",
+      "10.50",
+      "NaN"
+     ],
+     "correct": 0,
+     "explain": "toFixed возвращает СТРОКУ \"9.50\", а + со строкой склеивает. Нужно Number(...) перед расчётом."
+    },
+    {
+     "id": "parse",
+     "skill": "parse",
+     "slide": 16,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "console.log(parseInt(\"250 сом\"), Number(\"250 сом\"));",
+     "options": [
+      "250 NaN",
+      "NaN NaN",
+      "250 250",
+      "NaN 250"
+     ],
+     "correct": 0,
+     "explain": "parseInt берёт число из начала строки и останавливается на буквах. Number строгий: лишние символы — NaN."
+    }
+   ]
+  },
+  {
+   "id": "js/04",
+   "track": "js",
+   "n": 4,
+   "title": "JavaScript #4. Сравнения и логика",
+   "skills": {
+    "compare": "Сравнение → true / false",
+    "strict": "=== вместо ==",
+    "logic": "&&, || и !",
+    "falsy": "Ложные значения, || и ??",
+    "strings": "Сравнение строк и NaN"
+   },
+   "questions": [
+    {
+     "id": "ge",
+     "skill": "compare",
+     "slide": 3,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const age = 16;\nconsole.log(age >= 16);",
+     "options": [
+      "true",
+      "false",
+      "16",
+      "undefined"
+     ],
+     "correct": 0,
+     "explain": ">= — «больше ИЛИ равно». 16 равно 16, значит true."
+    },
+    {
+     "id": "strict",
+     "skill": "strict",
+     "slide": 5,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "console.log(\"5\" === 5, \"5\" == 5);",
+     "options": [
+      "false true",
+      "true true",
+      "false false",
+      "true false"
+     ],
+     "correct": 0,
+     "explain": "=== сравнивает и тип, и значение — строка и число разные. == тайком превращает \"5\" в 5. Поэтому всегда ===."
+    },
+    {
+     "id": "range",
+     "skill": "logic",
+     "slide": 8,
+     "type": "single",
+     "text": "Как проверить, что возраст от 7 до 17 включительно?",
+     "options": [
+      "age >= 7 && age <= 17",
+      "age >= 7 || age <= 17",
+      "7 <= age <= 17",
+      "age > 7 && age < 17"
+     ],
+     "correct": 0,
+     "explain": "Нужны ОБА условия — значит &&. Запись 7 <= age <= 17 в JS работает неправильно: сначала получается true/false, а потом это сравнивается с 17."
+    },
+    {
+     "id": "or",
+     "skill": "logic",
+     "slide": 8,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const hasTicket = true;\nconst isAdult = false;\nconsole.log(hasTicket && isAdult, hasTicket || isAdult);",
+     "options": [
+      "false true",
+      "true false",
+      "true true",
+      "false false"
+     ],
+     "correct": 0,
+     "explain": "&& — нужны оба (одно false → false). || — хватит одного true."
+    },
+    {
+     "id": "zero",
+     "skill": "falsy",
+     "slide": 11,
+     "type": "single",
+     "text": "У ученика 0 бонусов. Что выведет код?",
+     "code": "const bonus = 0;\nconsole.log(bonus || 100, bonus ?? 100);",
+     "options": [
+      "100 0",
+      "0 0",
+      "100 100",
+      "0 100"
+     ],
+     "correct": 0,
+     "explain": "0 — ложное значение, поэтому || подставит 100. ?? заменяет только null и undefined, поэтому оставит 0."
+    },
+    {
+     "id": "truthy",
+     "skill": "falsy",
+     "slide": 11,
+     "type": "multi",
+     "text": "Какие значения JS считает ложными (falsy)? Выберите все верные.",
+     "options": [
+      "0",
+      "\"0\"",
+      "\"\"",
+      "undefined",
+      "\"false\"",
+      "NaN"
+     ],
+     "correct": [
+      0,
+      2,
+      3,
+      5
+     ],
+     "explain": "Ложных всего шесть: false, 0, \"\", null, undefined, NaN. Непустая строка всегда истина — даже \"0\" и \"false\"."
+    },
+    {
+     "id": "str",
+     "skill": "strings",
+     "slide": 13,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "console.log(\"10\" < \"9\");",
+     "options": [
+      "true",
+      "false",
+      "NaN",
+      "Ошибку"
+     ],
+     "correct": 0,
+     "explain": "Строки сравниваются посимвольно: \"1\" < \"9\", дальше JS не смотрит. Числа сравнивайте числами: 10 < 9 → false."
+    },
+    {
+     "id": "nan",
+     "skill": "strings",
+     "slide": 13,
+     "type": "single",
+     "text": "Как правильно проверить, что `x` — это NaN?",
+     "options": [
+      "Number.isNaN(x)",
+      "x === NaN",
+      "x == NaN",
+      "typeof x === \"NaN\""
+     ],
+     "correct": 0,
+     "explain": "NaN не равен ничему, даже самому себе: NaN === NaN → false. Проверяем через Number.isNaN(x)."
+    }
+   ]
+  },
+  {
+   "id": "js/05",
+   "track": "js",
+   "n": 5,
+   "title": "JavaScript #5. Условия: if, else if, switch",
+   "skills": {
+    "if": "if / else",
+    "elseif": "Цепочка else if",
+    "truthy": "Значение в условии",
+    "ternary": "Тернарный ? :",
+    "switch": "switch и break"
+   },
+   "questions": [
+    {
+     "id": "assign",
+     "skill": "if",
+     "slide": 3,
+     "type": "single",
+     "text": "Почему условие срабатывает всегда?",
+     "code": "let count = 0;\nif (count = 5) {\n  console.log(\"Пять!\");\n}",
+     "options": [
+      "= кладёт 5 в count, а 5 — истина. Нужно ===",
+      "if не работает с числами",
+      "count объявлен через let",
+      "Нужно else"
+     ],
+     "correct": 0,
+     "explain": "Одно = — присваивание, а не сравнение. Результат — 5, это truthy. Сравниваем через ===."
+    },
+    {
+     "id": "order",
+     "skill": "elseif",
+     "slide": 5,
+     "type": "single",
+     "text": "Что выведет код при `age = 70`?",
+     "code": "if (age < 18) {\n  console.log(\"детский\");\n} else if (age >= 18) {\n  console.log(\"взрослый\");\n} else if (age >= 65) {\n  console.log(\"пенсионный\");\n}",
+     "options": [
+      "взрослый",
+      "пенсионный",
+      "взрослый и пенсионный",
+      "Ничего"
+     ],
+     "correct": 0,
+     "explain": "В цепочке else if первое true останавливает проверку. age >= 18 сработало раньше — до 65 дело не дошло. Порядок важен: сначала проверяйте узкие случаи."
+    },
+    {
+     "id": "separate",
+     "skill": "elseif",
+     "slide": 5,
+     "type": "single",
+     "text": "Сколько строк выведет код при `score = 95`?",
+     "code": "if (score > 50) console.log(\"зачёт\");\nif (score > 80) console.log(\"хорошо\");\nif (score > 90) console.log(\"отлично\");",
+     "options": [
+      "3",
+      "1",
+      "2",
+      "0"
+     ],
+     "correct": 0,
+     "explain": "Это отдельные if, а не цепочка — проверяются ВСЕ. 95 больше 50, 80 и 90 — три строки."
+    },
+    {
+     "id": "truthy",
+     "skill": "truthy",
+     "slide": 8,
+     "type": "multi",
+     "text": "При каких значениях `name` выполнится `if (name) { … }`? Выберите все верные.",
+     "options": [
+      "\"Айдай\"",
+      "\"\"",
+      "\"0\"",
+      "null",
+      "\" \" (пробел)"
+     ],
+     "correct": [
+      0,
+      2,
+      4
+     ],
+     "explain": "Любая непустая строка — истина, даже \"0\" и пробел. Пустая строка и null — ложь."
+    },
+    {
+     "id": "ternary",
+     "skill": "ternary",
+     "slide": 10,
+     "type": "single",
+     "text": "Что окажется в `status`?",
+     "code": "const age = 15;\nconst status = age >= 18 ? \"взрослый\" : \"ребёнок\";",
+     "options": [
+      "\"ребёнок\"",
+      "\"взрослый\"",
+      "false",
+      "undefined"
+     ],
+     "correct": 0,
+     "explain": "условие ? если да : если нет. 15 >= 18 — false, берётся значение после двоеточия."
+    },
+    {
+     "id": "break",
+     "skill": "switch",
+     "slide": 11,
+     "type": "single",
+     "text": "Что выведет код при `day = \"пт\"`?",
+     "code": "switch (day) {\n  case \"пт\":\n    console.log(\"короткий день\");\n  case \"сб\":\n    console.log(\"выходной\");\n    break;\n}",
+     "options": [
+      "короткий день и выходной",
+      "короткий день",
+      "выходной",
+      "Ничего"
+     ],
+     "correct": 0,
+     "explain": "После case \"пт\" нет break — выполнение «проваливается» в следующий case. Не забывайте break."
+    },
+    {
+     "id": "strict",
+     "skill": "switch",
+     "slide": 11,
+     "type": "single",
+     "text": "Пользователь ввёл в поле «3». Что выведет код?",
+     "code": "const choice = \"3\";\nswitch (choice) {\n  case 3: console.log(\"три\"); break;\n  default: console.log(\"не знаю\");\n}",
+     "options": [
+      "не знаю",
+      "три",
+      "три и не знаю",
+      "Ошибку"
+     ],
+     "correct": 0,
+     "explain": "switch сравнивает строго, как ===. Строка \"3\" не равна числу 3."
+    }
+   ]
+  },
+  {
+   "id": "js/06",
+   "track": "js",
+   "n": 6,
+   "title": "JavaScript #6. Функции",
+   "skills": {
+    "call": "Объявление и вызов",
+    "params": "Параметры и аргументы",
+    "return": "return",
+    "defaults": "По умолчанию и ранний выход"
+   },
+   "questions": [
+    {
+     "id": "noreturn",
+     "skill": "return",
+     "slide": 8,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "function double(n) {\n  console.log(n * 2);\n}\nconst x = double(5);\nconsole.log(x);",
+     "options": [
+      "10, потом undefined",
+      "10, потом 10",
+      "undefined",
+      "Ошибку"
+     ],
+     "correct": 0,
+     "explain": "console.log внутри только печатает. Без return функция возвращает undefined — он и попал в x."
+    },
+    {
+     "id": "after",
+     "skill": "return",
+     "slide": 8,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "function check(n) {\n  return n > 0;\n  console.log(\"проверено\");\n}\nconsole.log(check(3));",
+     "options": [
+      "true",
+      "проверено, потом true",
+      "true, потом проверено",
+      "undefined"
+     ],
+     "correct": 0,
+     "explain": "return сразу заканчивает функцию. Код после него никогда не выполнится."
+    },
+    {
+     "id": "use",
+     "skill": "return",
+     "slide": 8,
+     "type": "single",
+     "text": "Чему равен `total`?",
+     "code": "function getPrice(price, count) {\n  return price * count;\n}\nconst total = getPrice(250, 2) + 50;",
+     "options": [
+      "550",
+      "500",
+      "undefined",
+      "NaN"
+     ],
+     "correct": 0,
+     "explain": "Вызов getPrice(250, 2) заменяется на результат — 500. Потом + 50."
+    },
+    {
+     "id": "order",
+     "skill": "params",
+     "slide": 5,
+     "type": "single",
+     "text": "Что вернёт вызов?",
+     "code": "function getPrice(price, discount) {\n  return price - price * discount / 100;\n}\ngetPrice(10, 1000);",
+     "options": [
+      "-90",
+      "990",
+      "1000",
+      "Ошибку"
+     ],
+     "correct": 0,
+     "explain": "Аргументы попадают в параметры по порядку: price = 10, discount = 1000. 10 − 10·1000/100 = −90. Порядок важен."
+    },
+    {
+     "id": "missing",
+     "skill": "params",
+     "slide": 5,
+     "type": "single",
+     "text": "Что вернёт `sum(5)`?",
+     "code": "function sum(a, b) {\n  return a + b;\n}",
+     "options": [
+      "NaN",
+      "5",
+      "Ошибку — не хватает аргумента",
+      "undefined"
+     ],
+     "correct": 0,
+     "explain": "Не переданный параметр равен undefined. 5 + undefined — NaN."
+    },
+    {
+     "id": "noparens",
+     "skill": "call",
+     "slide": 3,
+     "type": "single",
+     "text": "Чем отличаются `hello` и `hello()`?",
+     "options": [
+      "hello — сама функция, hello() — её запуск и результат",
+      "Ничем, это одно и то же",
+      "hello() — объявление функции",
+      "hello без скобок — ошибка"
+     ],
+     "correct": 0,
+     "explain": "Без скобок — функция как значение. Скобки запускают её."
+    },
+    {
+     "id": "default",
+     "skill": "defaults",
+     "slide": 11,
+     "type": "multi",
+     "text": "Что вернут вызовы? Выберите все верные утверждения.",
+     "code": "function greet(name = \"гость\") {\n  return \"Привет, \" + name;\n}",
+     "options": [
+      "greet() → \"Привет, гость\"",
+      "greet(\"Айдай\") → \"Привет, Айдай\"",
+      "greet(\"\") → \"Привет, гость\"",
+      "greet(undefined) → \"Привет, гость\""
+     ],
+     "correct": [
+      0,
+      1,
+      3
+     ],
+     "explain": "Значение по умолчанию срабатывает только для undefined. Пустая строка — это переданное значение: greet(\"\") → \"Привет, \"."
+    },
+    {
+     "id": "early",
+     "skill": "defaults",
+     "slide": 11,
+     "type": "single",
+     "text": "Что вернёт `canBuy(15)`?",
+     "code": "function canBuy(age) {\n  if (age < 18) return \"нельзя\";\n  return \"можно\";\n}",
+     "options": [
+      "\"нельзя\"",
+      "\"можно\"",
+      "\"нельзя\" и \"можно\"",
+      "undefined"
+     ],
+     "correct": 0,
+     "explain": "Ранний выход: return внутри if сразу заканчивает функцию, до второго return дело не доходит."
+    }
+   ]
+  },
+  {
+   "id": "js/07",
+   "track": "js",
+   "n": 7,
+   "title": "JavaScript #7. Стрелочные функции и область видимости",
+   "skills": {
+    "arrow": "Стрелочные функции",
+    "value": "Функция как значение",
+    "scope": "Область видимости",
+    "outer": "Внешние переменные и счётчик"
+   },
+   "questions": [
+    {
+     "id": "braces",
+     "skill": "arrow",
+     "slide": 3,
+     "type": "single",
+     "text": "Что вернёт `double(4)`?",
+     "code": "const double = (n) => { n * 2 };",
+     "options": [
+      "undefined",
+      "8",
+      "4",
+      "Ошибку"
+     ],
+     "correct": 0,
+     "explain": "С фигурными скобками нужен return. Короткая форма без скобок возвращает сама: (n) => n * 2."
+    },
+    {
+     "id": "forms",
+     "skill": "arrow",
+     "slide": 3,
+     "type": "multi",
+     "text": "Какие записи работают как `function sum(a, b) { return a + b; }`? Выберите все верные.",
+     "options": [
+      "const sum = (a, b) => a + b;",
+      "const sum = (a, b) => { return a + b; };",
+      "const sum = a, b => a + b;",
+      "const sum = (a, b) => { a + b };"
+     ],
+     "correct": [
+      0,
+      1
+     ],
+     "explain": "Два и больше параметров — только в скобках. С { } обязателен return."
+    },
+    {
+     "id": "pass",
+     "skill": "value",
+     "slide": 7,
+     "type": "single",
+     "text": "Что вернёт `calc(10, 5, mul)`?",
+     "code": "const mul = (a, b) => a * b;\nconst calc = (a, b, operation) => operation(a, b);",
+     "options": [
+      "50",
+      "15",
+      "undefined",
+      "Ошибку — функцию нельзя передать"
+     ],
+     "correct": 0,
+     "explain": "Функция — значение, её можно передать как аргумент. Внутри calc она вызывается: mul(10, 5)."
+    },
+    {
+     "id": "block",
+     "skill": "scope",
+     "slide": 8,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "if (true) {\n  const price = 180;\n}\nconsole.log(price);",
+     "options": [
+      "ReferenceError: price is not defined",
+      "180",
+      "undefined",
+      "null"
+     ],
+     "correct": 0,
+     "explain": "const и let живут внутри своих фигурных скобок. После блока переменной нет."
+    },
+    {
+     "id": "func",
+     "skill": "scope",
+     "slide": 8,
+     "type": "multi",
+     "text": "Какие переменные видны в строке `// здесь`? Выберите все верные.",
+     "code": "const city = \"Бишкек\";\nfunction order() {\n  const product = \"Чай\";\n  if (true) {\n    const price = 180;\n  }\n  // здесь\n}",
+     "options": [
+      "city",
+      "product",
+      "price"
+     ],
+     "correct": [
+      0,
+      1
+     ],
+     "explain": "Видно всё снаружи и в своих скобках. price объявлена во вложенном блоке if — после него её нет."
+    },
+    {
+     "id": "shadow",
+     "skill": "outer",
+     "slide": 12,
+     "type": "single",
+     "text": "Что выведет последняя строка?",
+     "code": "let total = 0;\nconst add = () => {\n  let total = 100;\n};\nadd();\nconsole.log(total);",
+     "options": [
+      "0",
+      "100",
+      "undefined",
+      "Ошибку"
+     ],
+     "correct": 0,
+     "explain": "let внутри функции создал НОВУЮ переменную с тем же именем. Внешняя не изменилась. Чтобы менять внешнюю — без let: total = 100."
+    },
+    {
+     "id": "counter",
+     "skill": "outer",
+     "slide": 12,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const click = () => {\n  let clicks = 0;\n  clicks++;\n  return clicks;\n};\nclick();\nclick();\nconsole.log(click());",
+     "options": [
+      "1",
+      "3",
+      "0",
+      "undefined"
+     ],
+     "correct": 0,
+     "explain": "Счётчик внутри функции создаётся заново при каждом вызове. Чтобы он копился — объявите let clicks снаружи."
+    }
+   ]
+  },
+  {
+   "id": "js/08",
+   "track": "js",
+   "n": 8,
+   "title": "JavaScript #8. Строки",
+   "skills": {
+    "index": "Индексы и length",
+    "methods": "Регистр, trim, поиск",
+    "slice": "slice, indexOf, replace",
+    "template": "Шаблонные строки"
+   },
+   "questions": [
+    {
+     "id": "last",
+     "skill": "index",
+     "slide": 3,
+     "type": "single",
+     "text": "Как взять последний символ строки `word`?",
+     "options": [
+      "word[word.length - 1]",
+      "word[word.length]",
+      "word[-1]",
+      "word.last"
+     ],
+     "correct": 0,
+     "explain": "Счёт с нуля, поэтому последний индекс — length − 1. Ещё можно word.at(-1). word[-1] — undefined."
+    },
+    {
+     "id": "length",
+     "skill": "index",
+     "slide": 3,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "console.log(\"Чай с мёдом\".length);",
+     "options": [
+      "11",
+      "9",
+      "10",
+      "3"
+     ],
+     "correct": 0,
+     "explain": "Пробел — тоже символ. «Чай» (3) + пробел + «с» + пробел + «мёдом» (5) = 11."
+    },
+    {
+     "id": "immutable",
+     "skill": "methods",
+     "slide": 6,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "let name = \"  Айдай  \";\nname.trim();\nconsole.log(\"[\" + name + \"]\");",
+     "options": [
+      "[  Айдай  ]",
+      "[Айдай]",
+      "[ Айдай ]",
+      "undefined"
+     ],
+     "correct": 0,
+     "explain": "Методы строки не меняют исходную строку, а возвращают новую. Нужно сохранить: name = name.trim()."
+    },
+    {
+     "id": "case",
+     "skill": "methods",
+     "slide": 6,
+     "type": "single",
+     "text": "Поиск по меню должен находить «Чай» по запросу «чай». Что написать?",
+     "options": [
+      "item.toLowerCase().includes(query.toLowerCase())",
+      "item.includes(query)",
+      "item === query",
+      "item.startsWith(query)"
+     ],
+     "correct": 0,
+     "explain": "includes учитывает регистр: \"Чай\".includes(\"чай\") → false. Приводим обе строки к одному регистру."
+    },
+    {
+     "id": "slice",
+     "skill": "slice",
+     "slide": 9,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const email = \"aidai@mail.kg\";\nconsole.log(email.slice(0, email.indexOf(\"@\")));",
+     "options": [
+      "aidai",
+      "aidai@",
+      "mail.kg",
+      "aida"
+     ],
+     "correct": 0,
+     "explain": "indexOf(\"@\") → 5. slice(0, 5) берёт индексы 0–4, конец не включается."
+    },
+    {
+     "id": "notfound",
+     "skill": "slice",
+     "slide": 9,
+     "type": "single",
+     "text": "Что вернёт `\"Кофе\".indexOf(\"чай\")`?",
+     "options": [
+      "-1",
+      "false",
+      "undefined",
+      "0"
+     ],
+     "correct": 0,
+     "explain": "Не нашёл — indexOf возвращает −1. Не false! Проверяйте через === -1 или используйте includes."
+    },
+    {
+     "id": "replace",
+     "skill": "slice",
+     "slide": 9,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "console.log(\"8-555-12-34\".replace(\"-\", \"\"));",
+     "options": [
+      "8555-12-34",
+      "85551234",
+      "8-555-12-34",
+      "-555-12-34"
+     ],
+     "correct": 0,
+     "explain": "replace меняет только ПЕРВОЕ совпадение. Для всех — replaceAll."
+    },
+    {
+     "id": "template",
+     "skill": "template",
+     "slide": 10,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const name = \"Айдай\";\nconsole.log(\"Привет, ${name}!\");",
+     "options": [
+      "Привет, ${name}!",
+      "Привет, Айдай!",
+      "Привет, name!",
+      "Ошибку"
+     ],
+     "correct": 0,
+     "explain": "${…} работает только в обратных кавычках `…`. В обычных кавычках это просто текст."
+    }
+   ]
+  },
+  {
+   "id": "js/09",
+   "track": "js",
+   "n": 9,
+   "title": "JavaScript #9. Массивы",
+   "skills": {
+    "index": "Индексы и length",
+    "mutate": "push, pop, shift, unshift",
+    "search": "includes, indexOf, join, split",
+    "const": "const и массив"
+   },
+   "questions": [
+    {
+     "id": "out",
+     "skill": "index",
+     "slide": 3,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const drinks = [\"Кофе\", \"Латте\", \"Какао\"];\nconsole.log(drinks[3]);",
+     "options": [
+      "undefined",
+      "\"Какао\"",
+      "Ошибку",
+      "null"
+     ],
+     "correct": 0,
+     "explain": "Индексы 0, 1, 2. Элемента с индексом 3 нет — undefined. Последний — drinks[drinks.length - 1] или drinks.at(-1)."
+    },
+    {
+     "id": "pushret",
+     "skill": "mutate",
+     "slide": 6,
+     "type": "single",
+     "text": "Что окажется в `list`?",
+     "code": "let list = [\"хлеб\"];\nlist = list.push(\"молоко\");",
+     "options": [
+      "2",
+      "[\"хлеб\", \"молоко\"]",
+      "[\"молоко\"]",
+      "undefined"
+     ],
+     "correct": 0,
+     "explain": "push меняет массив сам и ВОЗВРАЩАЕТ новую длину. Присваивать не нужно: просто list.push(\"молоко\")."
+    },
+    {
+     "id": "queue",
+     "skill": "mutate",
+     "slide": 6,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const queue = [\"Айдай\", \"Бекзат\"];\nqueue.push(\"Чынара\");\nqueue.shift();\nconsole.log(queue);",
+     "options": [
+      "[\"Бекзат\", \"Чынара\"]",
+      "[\"Айдай\", \"Бекзат\"]",
+      "[\"Айдай\", \"Чынара\"]",
+      "[\"Чынара\"]"
+     ],
+     "correct": 0,
+     "explain": "push добавил в конец, shift убрал первый элемент — Айдай."
+    },
+    {
+     "id": "includes",
+     "skill": "search",
+     "slide": 8,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "console.log([1, 2, 3].includes(\"2\"));",
+     "options": [
+      "false",
+      "true",
+      "1",
+      "Ошибку"
+     ],
+     "correct": 0,
+     "explain": "includes сравнивает строго: строка \"2\" не равна числу 2."
+    },
+    {
+     "id": "join",
+     "skill": "search",
+     "slide": 8,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const menu = [\"Кофе\", \"Чай\"];\nconsole.log(menu.join(\", \"));",
+     "options": [
+      "Кофе, Чай",
+      "Кофе,Чай",
+      "[\"Кофе\", \"Чай\"]",
+      "КофеЧай"
+     ],
+     "correct": 0,
+     "explain": "join склеивает элементы в строку через указанный разделитель."
+    },
+    {
+     "id": "split",
+     "skill": "search",
+     "slide": 8,
+     "type": "single",
+     "text": "Что вернёт `\"Рок, Поп, Джаз\".split(\", \")`?",
+     "options": [
+      "[\"Рок\", \"Поп\", \"Джаз\"]",
+      "[\"Рок, Поп, Джаз\"]",
+      "\"Рок Поп Джаз\"",
+      "3"
+     ],
+     "correct": 0,
+     "explain": "split — обратная операция к join: режет строку по разделителю и возвращает массив."
+    },
+    {
+     "id": "const",
+     "skill": "const",
+     "slide": 10,
+     "type": "multi",
+     "text": "`const list = [\"хлеб\"];` Что можно сделать без ошибки? Выберите все верные.",
+     "options": [
+      "list.push(\"молоко\")",
+      "list[0] = \"батон\"",
+      "list = [\"сыр\"]",
+      "list.pop()"
+     ],
+     "correct": [
+      0,
+      1,
+      3
+     ],
+     "explain": "const защищает переменную, а не содержимое. Менять массив можно, заменить его целиком — нельзя."
+    }
+   ]
+  },
+  {
+   "id": "js/10",
+   "track": "js",
+   "n": 10,
+   "title": "JavaScript #10. Циклы",
+   "skills": {
+    "for": "Цикл for",
+    "array": "Обход массива",
+    "while": "while",
+    "break": "break и continue",
+    "nested": "Вложенный цикл"
+   },
+   "questions": [
+    {
+     "id": "range",
+     "skill": "for",
+     "slide": 3,
+     "type": "single",
+     "text": "Какие числа выведет цикл?",
+     "code": "for (let i = 0; i < 3; i++) {\n  console.log(i);\n}",
+     "options": [
+      "0 1 2",
+      "1 2 3",
+      "0 1 2 3",
+      "1 2"
+     ],
+     "correct": 0,
+     "explain": "Начинаем с 0, условие i < 3 — тройка уже не проходит."
+    },
+    {
+     "id": "le",
+     "skill": "array",
+     "slide": 6,
+     "type": "single",
+     "text": "Что не так в этом цикле?",
+     "code": "const drinks = [\"Чай\", \"Кофе\"];\nfor (let i = 0; i <= drinks.length; i++) {\n  console.log(drinks[i]);\n}",
+     "options": [
+      "Лишний проход: в конце выведется undefined",
+      "Цикл не выполнится ни разу",
+      "Цикл бесконечный",
+      "Всё правильно"
+     ],
+     "correct": 0,
+     "explain": "Последний индекс — length − 1. С <= цикл делает ещё один проход и берёт drinks[2] — undefined. Правильно: i < drinks.length."
+    },
+    {
+     "id": "sum",
+     "skill": "array",
+     "slide": 6,
+     "type": "single",
+     "text": "Почему сумма всегда равна последнему числу?",
+     "code": "for (const n of [10, 20, 30]) {\n  let sum = 0;\n  sum += n;\n  console.log(sum);\n}",
+     "options": [
+      "let sum = 0 внутри цикла — обнуляется каждый проход",
+      "for…of не работает с числами",
+      "Нужно sum = sum + n",
+      "Нужен i++"
+     ],
+     "correct": 0,
+     "explain": "Копилку объявляем ДО цикла. Внутри — только прибавляем."
+    },
+    {
+     "id": "while",
+     "skill": "while",
+     "slide": 8,
+     "type": "single",
+     "text": "Сколько кофе по 250 купим?",
+     "code": "let money = 1000;\nlet coffees = 0;\nwhile (money >= 250) {\n  money -= 250;\n  coffees++;\n}",
+     "options": [
+      "4",
+      "3",
+      "5",
+      "Цикл бесконечный"
+     ],
+     "correct": 0,
+     "explain": "1000 → 750 → 500 → 250 → 0. На 0 условие money >= 250 ложно — стоп. Купили 4."
+    },
+    {
+     "id": "infinite",
+     "skill": "while",
+     "slide": 8,
+     "type": "single",
+     "text": "Что случится с этим циклом?",
+     "code": "let i = 0;\nwhile (i < 5) {\n  console.log(i);\n}",
+     "options": [
+      "Никогда не остановится — i не меняется",
+      "Выведет 0 1 2 3 4",
+      "Не выполнится ни разу",
+      "Ошибка синтаксиса"
+     ],
+     "correct": 0,
+     "explain": "В while сами меняем переменную условия (i++). Иначе условие всегда true — вкладка зависнет."
+    },
+    {
+     "id": "continue",
+     "skill": "break",
+     "slide": 10,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "for (const s of [50, -1, 70, 95, 80]) {\n  if (s < 0) continue;\n  if (s === 95) break;\n  console.log(s);\n}",
+     "options": [
+      "50 70",
+      "50 -1 70",
+      "50 70 95",
+      "50 70 80"
+     ],
+     "correct": 0,
+     "explain": "continue пропускает −1, break на 95 останавливает цикл целиком — до 80 не доходим."
+    },
+    {
+     "id": "nested",
+     "skill": "nested",
+     "slide": 12,
+     "type": "single",
+     "text": "Сколько раз выполнится `console.log`?",
+     "code": "for (let row = 1; row <= 3; row++) {\n  for (let col = 1; col <= 4; col++) {\n    console.log(row, col);\n  }\n}",
+     "options": [
+      "12",
+      "7",
+      "4",
+      "3"
+     ],
+     "correct": 0,
+     "explain": "Внутренний цикл полностью проходит на каждом шаге внешнего: 3 · 4 = 12."
+    }
+   ]
+  },
+  {
+   "id": "js/11",
+   "track": "js",
+   "n": 11,
+   "title": "JavaScript #11. Объекты",
+   "skills": {
+    "object": "Объект: ключ — значение",
+    "brackets": "Точка и квадратные скобки",
+    "nested": "Вложенные объекты и массивы",
+    "list": "Массив объектов",
+    "keys": "Object.keys, in, for…in"
+   },
+   "questions": [
+    {
+     "id": "syntax",
+     "skill": "object",
+     "slide": 3,
+     "type": "single",
+     "text": "Какая запись объекта правильная?",
+     "options": [
+      "{ name: \"Айдай\", age: 15 }",
+      "{ name = \"Айдай\"; age = 15 }",
+      "{ \"Айдай\", 15 }",
+      "[ name: \"Айдай\", age: 15 ]"
+     ],
+     "correct": 0,
+     "explain": "Внутри объекта — ключ, двоеточие, значение. Свойства разделяются запятыми. Фигурные скобки."
+    },
+    {
+     "id": "missing",
+     "skill": "object",
+     "slide": 3,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const user = { name: \"Айдай\" };\nconsole.log(user.phone);",
+     "options": [
+      "undefined",
+      "ReferenceError",
+      "null",
+      "\"\""
+     ],
+     "correct": 0,
+     "explain": "Нет такого свойства — undefined, без ошибки. Ошибка будет, если пойти глубже: user.phone.length."
+    },
+    {
+     "id": "keyvar",
+     "skill": "brackets",
+     "slide": 5,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const user = { name: \"Айдай\", age: 15 };\nconst key = \"age\";\nconsole.log(user.key, user[key]);",
+     "options": [
+      "undefined 15",
+      "15 15",
+      "age 15",
+      "undefined undefined"
+     ],
+     "correct": 0,
+     "explain": "user.key ищет ключ с именем «key». Чтобы взять ключ из переменной — квадратные скобки: user[key]."
+    },
+    {
+     "id": "nested",
+     "skill": "nested",
+     "slide": 8,
+     "type": "single",
+     "text": "Как получить город?",
+     "code": "const user = {\n  name: \"Бекзат\",\n  address: { city: \"Бишкек\", house: 12 },\n};",
+     "options": [
+      "user.address.city",
+      "user.city",
+      "user[address][city]",
+      "user.address[city]"
+     ],
+     "correct": 0,
+     "explain": "Идём по цепочке: user → address → city. В скобках ключи пишутся строкой: user[\"address\"][\"city\"]."
+    },
+    {
+     "id": "list",
+     "skill": "list",
+     "slide": 9,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const menu = [\n  { name: \"Чай\", price: 180 },\n  { name: \"Кофе\", price: 250 },\n];\nconsole.log(menu[1].price);",
+     "options": [
+      "250",
+      "180",
+      "undefined",
+      "\"Кофе\""
+     ],
+     "correct": 0,
+     "explain": "menu[1] — второй объект (счёт с нуля), у него price — 250."
+    },
+    {
+     "id": "constobj",
+     "skill": "object",
+     "slide": 3,
+     "type": "single",
+     "text": "Что произойдёт?",
+     "code": "const user = { age: 15 };\nuser.age = 16;\nconsole.log(user.age);",
+     "options": [
+      "Выведется 16",
+      "TypeError — const",
+      "Выведется 15",
+      "undefined"
+     ],
+     "correct": 0,
+     "explain": "const запрещает заменить объект целиком, но менять его свойства можно."
+    },
+    {
+     "id": "in",
+     "skill": "keys",
+     "slide": 11,
+     "type": "multi",
+     "text": "`const coffee = { name: \"Латте\", price: 0 };` Что верно? Выберите все верные.",
+     "options": [
+      "Object.keys(coffee) → [\"name\", \"price\"]",
+      "\"price\" in coffee → true",
+      "\"size\" in coffee → true",
+      "for (const x of coffee) — ошибка «not iterable»"
+     ],
+     "correct": [
+      0,
+      1,
+      3
+     ],
+     "explain": "in проверяет, есть ли ключ, даже если значение 0. По объекту ходят через for…in или Object.keys, а for…of — только по массивам."
+    }
+   ]
+  },
+  {
+   "id": "js/12",
+   "track": "js",
+   "n": 12,
+   "title": "JavaScript #12. Методы массивов: forEach, map, filter, reduce",
+   "skills": {
+    "foreach": "forEach",
+    "map": "map",
+    "filter": "filter",
+    "reduce": "reduce",
+    "choose": "Какой метод выбрать"
+   },
+   "questions": [
+    {
+     "id": "foreach",
+     "skill": "foreach",
+     "slide": 4,
+     "type": "single",
+     "text": "Что окажется в `result`?",
+     "code": "const result = [1, 2, 3].forEach((n) => n * 2);",
+     "options": [
+      "undefined",
+      "[2, 4, 6]",
+      "[1, 2, 3]",
+      "6"
+     ],
+     "correct": 0,
+     "explain": "forEach только выполняет действие и ничего не возвращает. Новый массив делает map."
+    },
+    {
+     "id": "map",
+     "skill": "map",
+     "slide": 6,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const prices = [180, 250, 220];\nconsole.log(prices.map((p) => p + 20));",
+     "options": [
+      "[200, 270, 240]",
+      "[180, 250, 220]",
+      "670",
+      "[20, 20, 20]"
+     ],
+     "correct": 0,
+     "explain": "map делает из каждого элемента новый и возвращает массив той же длины."
+    },
+    {
+     "id": "mapbraces",
+     "skill": "map",
+     "slide": 6,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const names = [\"чай\", \"кофе\"].map((s) => {\n  s.toUpperCase();\n});\nconsole.log(names);",
+     "options": [
+      "[undefined, undefined]",
+      "[\"ЧАЙ\", \"КОФЕ\"]",
+      "[\"чай\", \"кофе\"]",
+      "undefined"
+     ],
+     "correct": 0,
+     "explain": "Стрелка с { } без return возвращает undefined. map кладёт этот undefined в новый массив."
+    },
+    {
+     "id": "filter",
+     "skill": "filter",
+     "slide": 9,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const scores = [92, 67, 85, 48];\nconsole.log(scores.filter((s) => s >= 70));",
+     "options": [
+      "[92, 85]",
+      "[true, false, true, false]",
+      "92",
+      "[67, 48]"
+     ],
+     "correct": 0,
+     "explain": "filter оставляет элементы, для которых функция вернула true. Возвращает массив самих элементов."
+    },
+    {
+     "id": "reduce",
+     "skill": "reduce",
+     "slide": 11,
+     "type": "single",
+     "text": "Чему равен `total`?",
+     "code": "const prices = [180, 250, 220];\nconst total = prices.reduce((sum, p) => sum + p, 0);",
+     "options": [
+      "650",
+      "[180, 250, 220]",
+      "220",
+      "0"
+     ],
+     "correct": 0,
+     "explain": "reduce сворачивает массив в одно значение. Накопитель начинается с 0 и на каждом шаге получает то, что вернула функция."
+    },
+    {
+     "id": "reduceobj",
+     "skill": "reduce",
+     "slide": 11,
+     "type": "single",
+     "text": "Почему сумма получилась странной?",
+     "code": "const menu = [{ price: 180 }, { price: 250 }];\nconst total = menu.reduce((sum, item) => sum + item.price);\n// \"[object Object]250\"",
+     "options": [
+      "Нет стартового значения 0 — накопитель начал с первого объекта",
+      "reduce не работает с объектами",
+      "Нужно item[price]",
+      "Нужен return"
+     ],
+     "correct": 0,
+     "explain": "Без старта reduce берёт первый элемент как накопитель — это объект. С объектами всегда пишите старт: reduce(…, 0)."
+    },
+    {
+     "id": "choose",
+     "skill": "choose",
+     "slide": 13,
+     "type": "single",
+     "text": "Нужно получить список только названий блюд из массива объектов `menu`. Какой метод?",
+     "options": [
+      "map",
+      "filter",
+      "forEach",
+      "reduce"
+     ],
+     "correct": 0,
+     "explain": "Из каждого объекта — одно значение, длина та же. Это map: menu.map((item) => item.name)."
+    },
+    {
+     "id": "chain",
+     "skill": "choose",
+     "slide": 14,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const orders = [\n  { price: 350, paid: true },\n  { price: 300, paid: false },\n  { price: 60, paid: true },\n];\nconst sum = orders\n  .filter((o) => o.paid)\n  .reduce((s, o) => s + o.price, 0);\nconsole.log(sum);",
+     "options": [
+      "410",
+      "710",
+      "350",
+      "[350, 60]"
+     ],
+     "correct": 0,
+     "explain": "filter оставил оплаченные (350 и 60), reduce их сложил."
+    }
+   ]
+  },
+  {
+   "id": "js/13",
+   "track": "js",
+   "n": 13,
+   "title": "JavaScript #13. Поиск, проверки и копии: find, some, every, spread",
+   "skills": {
+    "find": "find и findIndex",
+    "someevery": "some и every",
+    "refs": "Ссылки, а не копии",
+    "spread": "Spread: копия",
+    "immut": "Менять, не ломая"
+   },
+   "questions": [
+    {
+     "id": "find",
+     "skill": "find",
+     "slide": 3,
+     "type": "single",
+     "text": "Что вернёт `find`, если ничего не нашлось?",
+     "code": "const tasks = [{ id: 1 }, { id: 2 }];\ntasks.find((t) => t.id === 9);",
+     "options": [
+      "undefined",
+      "[]",
+      "-1",
+      "null"
+     ],
+     "correct": 0,
+     "explain": "find возвращает сам элемент или undefined. −1 возвращает findIndex, пустой массив — filter."
+    },
+    {
+     "id": "findfilter",
+     "skill": "find",
+     "slide": 3,
+     "type": "single",
+     "text": "Чем отличаются `find` и `filter`?",
+     "options": [
+      "find — первый элемент, filter — массив всех подходящих",
+      "Ничем",
+      "find — индекс, filter — элемент",
+      "find меняет массив, filter — нет"
+     ],
+     "correct": 0,
+     "explain": "find останавливается на первом совпадении и отдаёт элемент. filter проходит всё и отдаёт массив."
+    },
+    {
+     "id": "some",
+     "skill": "someevery",
+     "slide": 5,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const ages = [12, 17, 21, 15];\nconsole.log(ages.some((a) => a >= 18), ages.every((a) => a >= 18));",
+     "options": [
+      "true false",
+      "false true",
+      "true true",
+      "false false"
+     ],
+     "correct": 0,
+     "explain": "some — хоть один подходит? Да, 21. every — все подходят? Нет."
+    },
+    {
+     "id": "empty",
+     "skill": "someevery",
+     "slide": 5,
+     "type": "single",
+     "text": "Что вернёт `[].every((x) => x > 0)`?",
+     "options": [
+      "true",
+      "false",
+      "undefined",
+      "Ошибку"
+     ],
+     "correct": 0,
+     "explain": "В пустом массиве нет ни одного нарушителя, поэтому every → true. А some на пустом → false."
+    },
+    {
+     "id": "ref",
+     "skill": "refs",
+     "slide": 9,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const a = [\"чай\"];\nconst b = a;\nb.push(\"кофе\");\nconsole.log(a);",
+     "options": [
+      "[\"чай\", \"кофе\"]",
+      "[\"чай\"]",
+      "[\"кофе\"]",
+      "Ошибку — const"
+     ],
+     "correct": 0,
+     "explain": "b = a не копирует массив — обе переменные указывают на одну коробку. Копия — [...a]."
+    },
+    {
+     "id": "order",
+     "skill": "spread",
+     "slide": 12,
+     "type": "single",
+     "text": "Чему равен `age` в `updated`?",
+     "code": "const user = { name: \"Айдай\", age: 15 };\nconst updated = { age: 16, ...user };",
+     "options": [
+      "15",
+      "16",
+      "undefined",
+      "[16, 15]"
+     ],
+     "correct": 0,
+     "explain": "Кто позже, тот и прав. ...user высыпал age: 15 после нашего 16. Правильно: { ...user, age: 16 }."
+    },
+    {
+     "id": "immut",
+     "skill": "immut",
+     "slide": 14,
+     "type": "multi",
+     "text": "Какие записи НЕ меняют исходный массив `tasks`? Выберите все верные.",
+     "options": [
+      "[...tasks, newTask]",
+      "tasks.filter((t) => t.id !== 2)",
+      "tasks.push(newTask)",
+      "tasks.map((t) => (t.id === 2 ? { ...t, done: true } : t))"
+     ],
+     "correct": [
+      0,
+      1,
+      3
+     ],
+     "explain": "Spread, filter и map создают новый массив. push меняет исходный."
+    },
+    {
+     "id": "arrowobj",
+     "skill": "immut",
+     "slide": 14,
+     "type": "single",
+     "text": "Почему эта строка не работает?",
+     "code": "tasks.map((t) => { ...t, done: true });",
+     "options": [
+      "Фигурная скобка после => — это тело функции, а не объект. Объект берут в круглые скобки: ({ … })",
+      "Spread не работает внутри map",
+      "Нужно написать t.done = true",
+      "map не умеет возвращать объекты"
+     ],
+     "correct": 0,
+     "explain": "После => фигурная скобка — начало тела функции, поэтому JS видит ошибку синтаксиса. Чтобы вернуть объект коротко, оборачиваем его: (t) => ({ ...t, done: true })."
+    }
+   ]
+  },
+  {
    "id": "js/14",
    "track": "js",
    "n": 14,
@@ -127,6 +1929,2519 @@
      ],
      "correct": 0,
      "explain": "Без defer скрипт выполняется сразу, когда браузер дошёл до него, — кнопки в DOM ещё нет. defer откладывает скрипт до конца разбора HTML."
+    }
+   ]
+  },
+  {
+   "id": "js/15",
+   "track": "js",
+   "n": 15,
+   "title": "JavaScript #15. DOM: изменение страницы",
+   "skills": {
+    "text": "textContent и innerHTML",
+    "classes": "classList",
+    "style": "style",
+    "attrs": "Атрибуты и data-",
+    "many": "Изменить много элементов"
+   },
+   "questions": [
+    {
+     "id": "inner",
+     "skill": "text",
+     "slide": 5,
+     "type": "single",
+     "text": "Что увидит пользователь на странице?",
+     "code": "el.textContent = \"<b>Чай</b>\";",
+     "options": [
+      "Текст <b>Чай</b> — теги видны",
+      "Жирное слово Чай",
+      "Ничего",
+      "Ошибку в консоли"
+     ],
+     "correct": 0,
+     "explain": "textContent вставляет всё как текст. Теги превращает в HTML только innerHTML."
+    },
+    {
+     "id": "xss",
+     "skill": "text",
+     "slide": 5,
+     "type": "single",
+     "text": "Как безопасно показать имя, которое ввёл пользователь?",
+     "options": [
+      "el.textContent = userInput",
+      "el.innerHTML = userInput",
+      "el.innerHTML = \"<p>\" + userInput + \"</p>\"",
+      "Без разницы"
+     ],
+     "correct": 0,
+     "explain": "Через innerHTML пользователь может вставить свой HTML и скрипт. Чужой текст — только textContent."
+    },
+    {
+     "id": "classname",
+     "skill": "classes",
+     "slide": 8,
+     "type": "single",
+     "text": "У карточки классы `card sale`. Что останется после этой строки?",
+     "code": "card.className = \"hit\";",
+     "options": [
+      "hit",
+      "card sale hit",
+      "card hit",
+      "card sale"
+     ],
+     "correct": 0,
+     "explain": "className заменяет ВСЕ классы. Чтобы добавить один — classList.add(\"hit\")."
+    },
+    {
+     "id": "toggle",
+     "skill": "classes",
+     "slide": 8,
+     "type": "single",
+     "text": "Что делает `card.classList.toggle(\"sold\")`?",
+     "options": [
+      "Есть класс — убирает, нет — добавляет",
+      "Всегда добавляет",
+      "Проверяет, есть ли класс",
+      "Убирает все классы"
+     ],
+     "correct": 0,
+     "explain": "toggle — переключатель. Проверить, есть ли класс, — contains."
+    },
+    {
+     "id": "style",
+     "skill": "style",
+     "slide": 11,
+     "type": "multi",
+     "text": "Какие строки сработают? Выберите все верные.",
+     "options": [
+      "title.style.fontSize = \"40px\"",
+      "title.style.fontSize = 40",
+      "title.style.backgroundColor = \"#fff\"",
+      "title.style.background-color = \"#fff\""
+     ],
+     "correct": [
+      0,
+      2
+     ],
+     "explain": "Размеры — строкой с единицами. Имена свойств — в camelCase: backgroundColor. Дефис в JS — это минус."
+    },
+    {
+     "id": "dataset",
+     "skill": "attrs",
+     "slide": 13,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "<article data-price=\"180\">…</article>\n\nconsole.log(card.dataset.price + 20);",
+     "options": [
+      "\"18020\"",
+      "200",
+      "NaN",
+      "undefined"
+     ],
+     "correct": 0,
+     "explain": "dataset всегда отдаёт строку. Сначала Number(card.dataset.price)."
+    },
+    {
+     "id": "nodelist",
+     "skill": "many",
+     "slide": 3,
+     "type": "single",
+     "text": "Почему цены не поменялись?",
+     "code": "const prices = document.querySelectorAll(\".price\");\nprices.textContent = \"0 сом\";",
+     "options": [
+      "У NodeList нет textContent — менять нужно каждый элемент через forEach",
+      "Нужно innerHTML",
+      "querySelectorAll ничего не нашёл",
+      "Строку нужно взять в обратные кавычки"
+     ],
+     "correct": 0,
+     "explain": "querySelectorAll возвращает коллекцию. Меняем каждый: prices.forEach((p) => { p.textContent = \"0 сом\"; })."
+    }
+   ]
+  },
+  {
+   "id": "js/16",
+   "track": "js",
+   "n": 16,
+   "title": "JavaScript #16. События: клики и реакции",
+   "skills": {
+    "listen": "addEventListener",
+    "pass": "Передать функцию, а не вызвать",
+    "event": "Объект event",
+    "input": "input и keydown",
+    "when": "Когда выполняется обработчик"
+   },
+   "questions": [
+    {
+     "id": "parens",
+     "skill": "pass",
+     "slide": 5,
+     "type": "single",
+     "text": "Почему «Привет!» появилось сразу при загрузке, а по клику — ничего?",
+     "code": "btn.addEventListener(\"click\", sayHi());",
+     "options": [
+      "sayHi() вызвали сразу — слушателю передали её результат",
+      "Неверное имя события",
+      "Кнопка не найдена",
+      "Нужен defer"
+     ],
+     "correct": 0,
+     "explain": "Скобки значат «выполни сейчас». Слушателю нужна сама функция: addEventListener(\"click\", sayHi)."
+    },
+    {
+     "id": "name",
+     "skill": "listen",
+     "slide": 3,
+     "type": "single",
+     "text": "Что произойдёт при клике?",
+     "code": "btn.addEventListener(\"onclick\", () => {\n  console.log(\"клик\");\n});",
+     "options": [
+      "Ничего, и ошибки тоже не будет",
+      "Выведется «клик»",
+      "Ошибка в консоли",
+      "Выведется «onclick»"
+     ],
+     "correct": 0,
+     "explain": "Событие называется \"click\", без on. С неверным именем браузер просто ждёт событие, которого не бывает."
+    },
+    {
+     "id": "order",
+     "skill": "when",
+     "slide": 4,
+     "type": "single",
+     "text": "В каком порядке выведутся строки, если пользователь кликнет через 5 секунд?",
+     "code": "console.log(\"A\");\nbtn.addEventListener(\"click\", () => console.log(\"B\"));\nconsole.log(\"C\");",
+     "options": [
+      "A, C, потом B",
+      "A, B, C",
+      "B, A, C",
+      "A, C — B не выведется"
+     ],
+     "correct": 0,
+     "explain": "addEventListener только регистрирует функцию. Код ниже выполняется сразу, а обработчик — потом, по клику."
+    },
+    {
+     "id": "counter",
+     "skill": "when",
+     "slide": 4,
+     "type": "single",
+     "text": "Почему счётчик всегда показывает 1?",
+     "code": "btn.addEventListener(\"click\", () => {\n  let count = 0;\n  count++;\n  out.textContent = count;\n});",
+     "options": [
+      "let count = 0 внутри обработчика — обнуляется каждый клик",
+      "textContent не принимает числа",
+      "Нужен event",
+      "Нужно \"input\" вместо \"click\""
+     ],
+     "correct": 0,
+     "explain": "Каждый клик запускает функцию заново. Состояние храним снаружи: let count = 0 перед addEventListener."
+    },
+    {
+     "id": "nodelist",
+     "skill": "listen",
+     "slide": 8,
+     "type": "single",
+     "text": "Почему ошибка `addEventListener is not a function`?",
+     "code": "const buttons = document.querySelectorAll(\".like\");\nbuttons.addEventListener(\"click\", like);",
+     "options": [
+      "У NodeList нет addEventListener — вешаем на каждую кнопку через forEach",
+      "Нужно getElementById",
+      "like — не функция",
+      "Нельзя слушать кнопки по классу"
+     ],
+     "correct": 0,
+     "explain": "buttons.forEach((b) => b.addEventListener(\"click\", like))."
+    },
+    {
+     "id": "target",
+     "skill": "event",
+     "slide": 8,
+     "type": "single",
+     "text": "Что лежит в `event.target`?",
+     "options": [
+      "Элемент, по которому кликнули",
+      "Название события",
+      "Координаты мыши",
+      "Функция-обработчик"
+     ],
+     "correct": 0,
+     "explain": "target — тот, кто нажат. Тип события — event.type."
+    },
+    {
+     "id": "input",
+     "skill": "input",
+     "slide": 10,
+     "type": "multi",
+     "text": "Что верно про поле ввода? Выберите все верные.",
+     "options": [
+      "Событие \"input\" срабатывает на каждую букву",
+      "input.value — всегда строка",
+      "\"change\" срабатывает на каждую букву",
+      "Enter можно поймать в keydown: event.key === \"Enter\""
+     ],
+     "correct": [
+      0,
+      1,
+      3
+     ],
+     "explain": "\"change\" срабатывает, когда поле потеряло фокус. value — строка, числа превращаем через Number()."
+    }
+   ]
+  },
+  {
+   "id": "js/17",
+   "track": "js",
+   "n": 17,
+   "title": "JavaScript #17. Формы и ввод пользователя",
+   "skills": {
+    "submit": "submit и preventDefault",
+    "read": "Чтение полей",
+    "validate": "Проверка ввода",
+    "live": "Проверка на лету и reset"
+   },
+   "questions": [
+    {
+     "id": "reload",
+     "skill": "submit",
+     "slide": 3,
+     "type": "single",
+     "text": "После отправки формы страница перезагружается, и всё пропадает. Что забыли?",
+     "options": [
+      "event.preventDefault()",
+      "form.reset()",
+      "return",
+      "input.value"
+     ],
+     "correct": 0,
+     "explain": "По умолчанию форма отправляется и перезагружает страницу. preventDefault отменяет это действие."
+    },
+    {
+     "id": "where",
+     "skill": "submit",
+     "slide": 3,
+     "type": "single",
+     "text": "На что правильно вешать обработчик отправки?",
+     "options": [
+      "form.addEventListener(\"submit\", …)",
+      "button.addEventListener(\"click\", …)",
+      "input.addEventListener(\"submit\", …)",
+      "document.addEventListener(\"send\", …)"
+     ],
+     "correct": 0,
+     "explain": "Слушаем submit на форме — он срабатывает и по кнопке, и по Enter в поле."
+    },
+    {
+     "id": "number",
+     "skill": "read",
+     "slide": 5,
+     "type": "single",
+     "text": "В поле `type=\"number\"` ввели 15. Что выведет код?",
+     "code": "console.log(ageInput.value + 1);",
+     "options": [
+      "\"151\"",
+      "16",
+      "NaN",
+      "15"
+     ],
+     "correct": 0,
+     "explain": "value у любого поля — строка, даже у number. Сначала Number(ageInput.value)."
+    },
+    {
+     "id": "checkbox",
+     "skill": "read",
+     "slide": 5,
+     "type": "single",
+     "text": "Как узнать, отмечена ли галочка `agreeBox`?",
+     "options": [
+      "agreeBox.checked",
+      "agreeBox.value",
+      "agreeBox.selected",
+      "agreeBox.textContent"
+     ],
+     "correct": 0,
+     "explain": "У checkbox value всегда \"on\". Отмечено ли — смотрим checked: true или false."
+    },
+    {
+     "id": "spaces",
+     "skill": "validate",
+     "slide": 8,
+     "type": "single",
+     "text": "Пользователь ввёл в имя три пробела. Какая проверка поймает это?",
+     "options": [
+      "nameInput.value.trim() === \"\"",
+      "nameInput.value === \"\"",
+      "nameInput.value === null",
+      "!nameInput"
+     ],
+     "correct": 0,
+     "explain": "\"   \" — не пустая строка. trim() убирает пробелы по краям, тогда остаётся \"\"."
+    },
+    {
+     "id": "return",
+     "skill": "validate",
+     "slide": 8,
+     "type": "single",
+     "text": "Ошибка показалась, но заявка всё равно «отправилась». Что забыли?",
+     "code": "if (name === \"\") {\n  nameErr.textContent = \"Введите имя\";\n}\nsend(name);",
+     "options": [
+      "return после показа ошибки",
+      "preventDefault",
+      "trim()",
+      "else if"
+     ],
+     "correct": 0,
+     "explain": "Нашли ошибку — сразу return, иначе код пойдёт дальше и выполнит send."
+    },
+    {
+     "id": "live",
+     "skill": "live",
+     "slide": 9,
+     "type": "multi",
+     "text": "Что верно? Выберите все верные.",
+     "options": [
+      "Чтобы проверять пароль при вводе, слушаем \"input\"",
+      "button.disabled = true выключает кнопку",
+      "form.reset() возвращает поля к значениям из HTML",
+      "Если проверили в браузере, сервер может не проверять"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Проверка в браузере — для удобства пользователя. Сервер обязан проверять данные ещё раз."
+    }
+   ]
+  },
+  {
+   "id": "js/18",
+   "track": "js",
+   "n": 18,
+   "title": "JavaScript #18. Создание элементов",
+   "skills": {
+    "create": "createElement → заполнить → append",
+    "where": "append, prepend, remove",
+    "render": "Из массива — в карточки",
+    "inner": "createElement или innerHTML"
+   },
+   "questions": [
+    {
+     "id": "noappend",
+     "skill": "create",
+     "slide": 3,
+     "type": "single",
+     "text": "Почему пункт не появился на странице?",
+     "code": "const li = document.createElement(\"li\");\nli.textContent = \"Молоко\";",
+     "options": [
+      "Элемент создан в памяти, но не вставлен: нужен list.append(li)",
+      "Нужно innerHTML",
+      "Нужно createElement(\"<li>\")",
+      "textContent не работает у li"
+     ],
+     "correct": 0,
+     "explain": "Три шага: создать → заполнить → вставить. Без append элемента на странице нет."
+    },
+    {
+     "id": "tag",
+     "skill": "create",
+     "slide": 3,
+     "type": "single",
+     "text": "Как правильно создать абзац?",
+     "options": [
+      "document.createElement(\"p\")",
+      "document.createElement(\"<p>\")",
+      "document.createElement(p)",
+      "new Element(\"p\")"
+     ],
+     "correct": 0,
+     "explain": "Имя тега — строкой и без угловых скобок."
+    },
+    {
+     "id": "move",
+     "skill": "where",
+     "slide": 5,
+     "type": "single",
+     "text": "Что окажется на странице?",
+     "code": "const li = document.createElement(\"li\");\nli.textContent = \"Чай\";\nlistA.append(li);\nlistB.append(li);",
+     "options": [
+      "Один «Чай» — в listB",
+      "Два «Чай» — в обоих списках",
+      "Один «Чай» — в listA",
+      "Ошибка"
+     ],
+     "correct": 0,
+     "explain": "Один элемент — одно место. Повторный append перемещает, а не копирует."
+    },
+    {
+     "id": "prepend",
+     "skill": "where",
+     "slide": 5,
+     "type": "single",
+     "text": "Как вставить новую задачу в НАЧАЛО списка?",
+     "options": [
+      "list.prepend(li)",
+      "list.append(li)",
+      "list.unshift(li)",
+      "list.first(li)"
+     ],
+     "correct": 0,
+     "explain": "prepend — в начало, append — в конец. unshift — метод массива, а не элемента."
+    },
+    {
+     "id": "remove",
+     "skill": "where",
+     "slide": 5,
+     "type": "single",
+     "text": "Задачу удалили через `li.remove()`. Что с массивом `tasks`?",
+     "options": [
+      "Не изменился — запись нужно убрать из массива отдельно",
+      "Запись удалилась сама",
+      "Массив очистился",
+      "Будет ошибка"
+     ],
+     "correct": 0,
+     "explain": "remove убирает только элемент со страницы. Данные в массиве живут отдельно."
+    },
+    {
+     "id": "inner",
+     "skill": "inner",
+     "slide": 10,
+     "type": "single",
+     "text": "После `catalog.innerHTML += …` в цикле старые кнопки «Купить» перестали работать. Почему?",
+     "options": [
+      "innerHTML += пересоздаёт всё содержимое — обработчики пропадают",
+      "Кнопки нельзя создавать строкой",
+      "Нужно textContent",
+      "Цикл выполнился дважды"
+     ],
+     "correct": 0,
+     "explain": "innerHTML += превращает всё в строку и строит заново. Новые элементы — без обработчиков. Надёжнее createElement + append."
+    },
+    {
+     "id": "listener",
+     "skill": "render",
+     "slide": 7,
+     "type": "single",
+     "text": "Когда вешать обработчик на кнопку «Удалить» у новой задачи?",
+     "options": [
+      "Сразу при создании кнопки",
+      "В начале файла через querySelectorAll",
+      "После перезагрузки страницы",
+      "Не нужно — сработает сам"
+     ],
+     "correct": 0,
+     "explain": "querySelectorAll в начале файла не найдёт кнопок, которых ещё нет. Вешаем слушатель, когда создаём кнопку."
+    }
+   ]
+  },
+  {
+   "id": "js/19",
+   "track": "js",
+   "n": 19,
+   "title": "JavaScript #19. Мини-проект: каталог и корзина",
+   "skills": {
+    "arch": "Данные, состояние, отрисовка",
+    "render": "render: стереть и нарисовать",
+    "logic": "find, filter, reduce в проекте",
+    "types": "Строки и числа из DOM"
+   },
+   "questions": [
+    {
+     "id": "norender",
+     "skill": "arch",
+     "slide": 3,
+     "type": "single",
+     "text": "Товар добавили в массив `cart`, но корзина на странице не изменилась. Почему?",
+     "options": [
+      "Не вызвали render после изменения данных",
+      "Нужно const cart",
+      "push не работает с объектами",
+      "Нужно перезагрузить страницу"
+     ],
+     "correct": 0,
+     "explain": "Страница сама не следит за массивом. Изменили состояние → вызвали render."
+    },
+    {
+     "id": "double",
+     "skill": "render",
+     "slide": 5,
+     "type": "single",
+     "text": "После каждого клика товары в каталоге задваиваются. Что забыли в render?",
+     "options": [
+      "Очистить контейнер: catalog.innerHTML = \"\"",
+      "return",
+      "preventDefault",
+      "filter"
+     ],
+     "correct": 0,
+     "explain": "render всегда начинает с чистого листа: стереть — и нарисовать заново по данным."
+    },
+    {
+     "id": "remove",
+     "skill": "render",
+     "slide": 5,
+     "type": "single",
+     "text": "Товар убрали через `li.remove()`, но после следующего render он вернулся. Почему?",
+     "options": [
+      "Не убрали его из массива cart — render рисует по данным",
+      "remove не работает",
+      "render вызывает append дважды",
+      "Нужен preventDefault"
+     ],
+     "correct": 0,
+     "explain": "Источник правды — массив. Удаляем из данных: cart = cart.filter(…), потом render."
+    },
+    {
+     "id": "constcart",
+     "skill": "logic",
+     "slide": 7,
+     "type": "single",
+     "text": "Почему ошибка `Assignment to constant variable`?",
+     "code": "const cart = [];\n// …\ncart = cart.filter((item, i) => i !== index);",
+     "options": [
+      "filter возвращает новый массив, а const нельзя перезаписать — нужен let",
+      "filter не принимает индекс",
+      "cart пустой",
+      "Нужно cart.filter без присваивания"
+     ],
+     "correct": 0,
+     "explain": "Корзина будет заменяться новым массивом, значит let cart = []."
+    },
+    {
+     "id": "id",
+     "skill": "types",
+     "slide": 7,
+     "type": "single",
+     "text": "Почему `find` возвращает `undefined`?",
+     "code": "const id = btn.dataset.id;          // \"3\"\nproducts.find((p) => p.id === id);  // id в данных — число 3",
+     "options": [
+      "dataset.id — строка, а p.id — число. === не совпадает",
+      "find не работает с объектами",
+      "Нужно findIndex",
+      "Нужно ==="
+     ],
+     "correct": 0,
+     "explain": "Из DOM всё приходит строками. Сравниваем Number(btn.dataset.id) === p.id."
+    },
+    {
+     "id": "total",
+     "skill": "logic",
+     "slide": 7,
+     "type": "single",
+     "text": "Как посчитать сумму корзины `cart` (массив товаров с полем `price`)?",
+     "options": [
+      "cart.reduce((sum, p) => sum + p.price, 0)",
+      "cart.map((p) => p.price)",
+      "cart.filter((p) => p.price)",
+      "cart.length * price"
+     ],
+     "correct": 0,
+     "explain": "Весь массив → одно число — это reduce со стартом 0."
+    },
+    {
+     "id": "order",
+     "skill": "arch",
+     "slide": 9,
+     "type": "single",
+     "text": "Где вызывать первый `render()` в script.js?",
+     "options": [
+      "В конце файла — после данных, состояния и объявления функций",
+      "В самом начале файла",
+      "Внутри products",
+      "Нигде — он вызовется сам"
+     ],
+     "correct": 0,
+     "explain": "Порядок: данные → состояние → элементы → функции → обработчики → первый render."
+    }
+   ]
+  },
+  {
+   "id": "js/20",
+   "track": "js",
+   "n": 20,
+   "title": "JavaScript #20. Деструктуризация, spread и rest",
+   "skills": {
+    "obj": "Деструктуризация объекта",
+    "arr": "Деструктуризация массива",
+    "params": "Распаковка в параметрах",
+    "dots": "Spread и rest"
+   },
+   "questions": [
+    {
+     "id": "name",
+     "skill": "obj",
+     "slide": 3,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const user = { name: \"Айдай\", age: 15 };\nconst { name, city } = user;\nconsole.log(name, city);",
+     "options": [
+      "Айдай undefined",
+      "Айдай Ош",
+      "Ошибку",
+      "undefined undefined"
+     ],
+     "correct": 0,
+     "explain": "Имя в { } должно совпадать с ключом. Ключа city нет — undefined."
+    },
+    {
+     "id": "default",
+     "skill": "obj",
+     "slide": 3,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const { count = 1 } = { count: 0 };\nconsole.log(count);",
+     "options": [
+      "0",
+      "1",
+      "undefined",
+      "null"
+     ],
+     "correct": 0,
+     "explain": "Значение по умолчанию срабатывает только при undefined. 0 — это настоящее значение."
+    },
+    {
+     "id": "arr",
+     "skill": "arr",
+     "slide": 5,
+     "type": "single",
+     "text": "Что окажется в `third`?",
+     "code": "const colors = [\"красный\", \"зелёный\", \"синий\"];\nconst [, , third] = colors;",
+     "options": [
+      "\"синий\"",
+      "\"красный\"",
+      "undefined",
+      "[\"синий\"]"
+     ],
+     "correct": 0,
+     "explain": "У массива распаковка по порядку. Пустые места между запятыми пропускают элементы."
+    },
+    {
+     "id": "rest",
+     "skill": "dots",
+     "slide": 7,
+     "type": "single",
+     "text": "Что окажется в `tail`?",
+     "code": "const [head, ...tail] = [1, 2, 3];",
+     "options": [
+      "[2, 3]",
+      "3",
+      "[1, 2, 3]",
+      "2"
+     ],
+     "correct": 0,
+     "explain": "Слева от = три точки СОБИРАЮТ остаток в массив (rest)."
+    },
+    {
+     "id": "max",
+     "skill": "dots",
+     "slide": 7,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "const prices = [180, 250, 220];\nconsole.log(Math.max(prices), Math.max(...prices));",
+     "options": [
+      "NaN 250",
+      "250 250",
+      "NaN NaN",
+      "180 250"
+     ],
+     "correct": 0,
+     "explain": "Math.max ждёт числа через запятую, а не массив. Spread высыпает массив в аргументы."
+    },
+    {
+     "id": "params",
+     "skill": "params",
+     "slide": 6,
+     "type": "single",
+     "text": "Какая запись верная?",
+     "options": [
+      "const label = ({ client, total }) => client + \": \" + total;",
+      "const label = { client, total } => client + \": \" + total;",
+      "const label = (client, total) = order;",
+      "const label = [client, total] => client;"
+     ],
+     "correct": 0,
+     "explain": "Распаковка в параметрах стрелки — внутри круглых скобок: ({ client, total })."
+    },
+    {
+     "id": "roles",
+     "skill": "dots",
+     "slide": 7,
+     "type": "multi",
+     "text": "Где три точки СОБИРАЮТ (rest)? Выберите все верные.",
+     "options": [
+      "function sum(...nums) {}",
+      "const [first, ...others] = list;",
+      "const all = [...a, ...b];",
+      "Math.max(...prices)"
+     ],
+     "correct": [
+      0,
+      1
+     ],
+     "explain": "В параметрах и слева от = — собирают (rest). Справа и в вызове — высыпают (spread)."
+    }
+   ]
+  },
+  {
+   "id": "js/21",
+   "track": "js",
+   "n": 21,
+   "title": "JavaScript #21. Модули: import и export",
+   "skills": {
+    "export": "export",
+    "import": "import",
+    "default": "default и именованный",
+    "run": "type=\"module\" и сервер"
+   },
+   "questions": [
+    {
+     "id": "noexport",
+     "skill": "export",
+     "slide": 4,
+     "type": "single",
+     "text": "В `utils.js` есть `function secret() {}` без export. Что будет при `import { secret } from \"./utils.js\"`?",
+     "options": [
+      "Ошибка: в модуле нет такого экспорта",
+      "secret импортируется",
+      "secret будет undefined без ошибки",
+      "Импортируется весь файл"
+     ],
+     "correct": 0,
+     "explain": "Без export функция видна только внутри своего файла."
+    },
+    {
+     "id": "named",
+     "skill": "default",
+     "slide": 5,
+     "type": "single",
+     "text": "В `greet.js` написано `export default function greet() {}`. Как импортировать?",
+     "options": [
+      "import greet from \"./greet.js\";",
+      "import { greet } from \"./greet.js\";",
+      "import default from \"./greet.js\";",
+      "require(\"./greet.js\")"
+     ],
+     "correct": 0,
+     "explain": "Default — без фигурных скобок, и имя можно выбрать любое. Именованный — в скобках и точно по имени."
+    },
+    {
+     "id": "path",
+     "skill": "import",
+     "slide": 5,
+     "type": "single",
+     "text": "Что не так в строке?",
+     "code": "import { formatPrice } from \"utils.js\";",
+     "options": [
+      "Нет ./ в начале пути — браузер ищет пакет",
+      "Нужны одинарные кавычки",
+      "Нельзя указывать .js",
+      "Всё правильно"
+     ],
+     "correct": 0,
+     "explain": "Свои файлы — с относительным путём: \"./utils.js\"."
+    },
+    {
+     "id": "module",
+     "skill": "run",
+     "slide": 7,
+     "type": "single",
+     "text": "В консоли `SyntaxError: Cannot use import statement outside a module`. Что исправить?",
+     "options": [
+      "Добавить type=\"module\" в тег <script>",
+      "Переименовать файл в .mjs",
+      "Убрать фигурные скобки",
+      "Поставить import в конец"
+     ],
+     "correct": 0,
+     "explain": "import и export работают только в <script type=\"module\">."
+    },
+    {
+     "id": "cors",
+     "skill": "run",
+     "slide": 7,
+     "type": "single",
+     "text": "Открыли index.html двойным кликом — ошибка CORS. Что делать?",
+     "options": [
+      "Открыть через Live Server (http://), а не file://",
+      "Убрать type=\"module\"",
+      "Переписать без import",
+      "Переименовать файлы"
+     ],
+     "correct": 0,
+     "explain": "Модули грузятся только по http. Двойной клик открывает file:// — браузер блокирует."
+    },
+    {
+     "id": "rules",
+     "skill": "default",
+     "slide": 4,
+     "type": "multi",
+     "text": "Что верно про модули? Выберите все верные.",
+     "options": [
+      "export default — только один на файл",
+      "Имя именованного импорта должно совпадать с экспортом",
+      "import можно писать внутри if",
+      "Переменные модуля не попадают в глобальную область"
+     ],
+     "correct": [
+      0,
+      1,
+      3
+     ],
+     "explain": "Импорты пишут в самом начале файла — не внутри if и функций."
+    }
+   ]
+  },
+  {
+   "id": "js/22",
+   "track": "js",
+   "n": 22,
+   "title": "JavaScript #22. Асинхронность: setTimeout, Promise, async/await",
+   "skills": {
+    "timeout": "setTimeout и порядок",
+    "interval": "setInterval",
+    "promise": "Promise",
+    "await": "async / await",
+    "errors": "try / catch",
+    "all": "Promise.all"
+   },
+   "questions": [
+    {
+     "id": "order",
+     "skill": "timeout",
+     "slide": 3,
+     "type": "single",
+     "text": "В каком порядке выведутся буквы?",
+     "code": "console.log(\"A\");\nsetTimeout(() => console.log(\"B\"), 0);\nconsole.log(\"C\");",
+     "options": [
+      "A C B",
+      "A B C",
+      "B A C",
+      "A C"
+     ],
+     "correct": 0,
+     "explain": "setTimeout(…, 0) — не «сразу», а «после всего текущего кода». Асинхронный вывод идёт после обычного."
+    },
+    {
+     "id": "clear",
+     "skill": "interval",
+     "slide": 5,
+     "type": "single",
+     "text": "Как остановить `const id = setInterval(tick, 1000)`?",
+     "options": [
+      "clearInterval(id)",
+      "clearInterval(tick)",
+      "id = null",
+      "Он остановится сам"
+     ],
+     "correct": 0,
+     "explain": "setInterval возвращает номер. По нему и останавливаем. Без clearInterval он будет идти вечно."
+    },
+    {
+     "id": "noawait",
+     "skill": "await",
+     "slide": 9,
+     "type": "single",
+     "text": "Что выведет код?",
+     "code": "async function getName() {\n  return \"Айдай\";\n}\nconst name = getName();\nconsole.log(name);",
+     "options": [
+      "Promise { 'Айдай' }",
+      "Айдай",
+      "undefined",
+      "Ошибку"
+     ],
+     "correct": 0,
+     "explain": "async-функция всегда возвращает Promise. Значение достаём через await getName()."
+    },
+    {
+     "id": "outside",
+     "skill": "await",
+     "slide": 9,
+     "type": "single",
+     "text": "Где можно писать `await` в обычном script.js?",
+     "options": [
+      "Только внутри async-функции",
+      "Где угодно",
+      "Только внутри setTimeout",
+      "Только в try"
+     ],
+     "correct": 0,
+     "explain": "await вне async-функции — SyntaxError (в обычном скрипте)."
+    },
+    {
+     "id": "states",
+     "skill": "promise",
+     "slide": 7,
+     "type": "single",
+     "text": "Что делает `reject` внутри Promise?",
+     "options": [
+      "Завершает обещание ошибкой",
+      "Отменяет setTimeout",
+      "Возвращает результат",
+      "Перезапускает Promise"
+     ],
+     "correct": 0,
+     "explain": "resolve — успех со значением, reject — ошибка. Ошибку ловим через try / catch или .catch."
+    },
+    {
+     "id": "catch",
+     "skill": "errors",
+     "slide": 10,
+     "type": "single",
+     "text": "Что выведет `checkout()`?",
+     "code": "async function pay(sum) {\n  if (sum < 250) throw new Error(\"Не хватает денег\");\n  return \"Оплачено\";\n}\nasync function checkout() {\n  try {\n    console.log(await pay(100));\n  } catch (e) {\n    console.log(\"Ошибка: \" + e.message);\n  }\n}",
+     "options": [
+      "Ошибка: Не хватает денег",
+      "Оплачено",
+      "undefined",
+      "Uncaught Error"
+     ],
+     "correct": 0,
+     "explain": "throw внутри async — это reject. С await ошибка попадает в catch, как в обычном коде."
+    },
+    {
+     "id": "all",
+     "skill": "all",
+     "slide": 11,
+     "type": "single",
+     "text": "Плов готовится 3 с, чай — 1 с. Через сколько закончится `await Promise.all([плов, чай])`?",
+     "options": [
+      "Через 3 секунды",
+      "Через 4 секунды",
+      "Через 1 секунду",
+      "Сразу"
+     ],
+     "correct": 0,
+     "explain": "Promise.all ждёт всё параллельно — столько, сколько самое долгое."
+    }
+   ]
+  },
+  {
+   "id": "js/23",
+   "track": "js",
+   "n": 23,
+   "title": "JavaScript #23. fetch, API и JSON",
+   "skills": {
+    "api": "Клиент, сервер и API",
+    "json": "JSON",
+    "fetch": "fetch: два await",
+    "errors": "Ошибки и res.ok",
+    "codes": "Коды ответа"
+   },
+   "questions": [
+    {
+     "id": "two",
+     "skill": "fetch",
+     "slide": 6,
+     "type": "single",
+     "text": "Что окажется в `data`?",
+     "code": "const res = await fetch(\"menu.json\");\nconst data = res.json();",
+     "options": [
+      "Promise, а не массив — забыли второй await",
+      "Массив блюд",
+      "Текст файла",
+      "undefined"
+     ],
+     "correct": 0,
+     "explain": "Нужны два await: await fetch(…) — ответ, await res.json() — тело."
+    },
+    {
+     "id": "404",
+     "skill": "errors",
+     "slide": 8,
+     "type": "single",
+     "text": "Сервер ответил 404. Что сделает `await fetch(url)`?",
+     "options": [
+      "Вернёт ответ с res.ok === false, без ошибки",
+      "Бросит ошибку",
+      "Вернёт null",
+      "Повторит запрос"
+     ],
+     "correct": 0,
+     "explain": "fetch бросает ошибку только при обрыве сети. 404 и 500 — обычные ответы, проверяем res.ok."
+    },
+    {
+     "id": "token",
+     "skill": "errors",
+     "slide": 8,
+     "type": "single",
+     "text": "Ошибка `Unexpected token '<'` при `res.json()`. Что скорее всего случилось?",
+     "options": [
+      "Пришёл HTML вместо JSON — часто это страница 404",
+      "В JSON лишняя запятая",
+      "Нет интернета",
+      "Нужен JSON.stringify"
+     ],
+     "correct": 0,
+     "explain": "< — начало HTML-тега. Проверьте адрес и res.ok."
+    },
+    {
+     "id": "valid",
+     "skill": "json",
+     "slide": 4,
+     "type": "multi",
+     "text": "Какие строки — правильный JSON? Выберите все верные.",
+     "options": [
+      "{\"name\": \"Чай\", \"price\": 60}",
+      "{name: \"Чай\"}",
+      "{'name': 'Чай'}",
+      "[1, 2, 3]",
+      "{\"a\": 1,}"
+     ],
+     "correct": [
+      0,
+      3
+     ],
+     "explain": "В JSON ключи и строки — только в двойных кавычках, хвостовая запятая запрещена."
+    },
+    {
+     "id": "stringify",
+     "skill": "json",
+     "slide": 4,
+     "type": "single",
+     "text": "Что вернёт `JSON.stringify({ name: \"Чай\" })`?",
+     "options": [
+      "Строку '{\"name\":\"Чай\"}'",
+      "Объект { name: \"Чай\" }",
+      "\"[object Object]\"",
+      "undefined"
+     ],
+     "correct": 0,
+     "explain": "stringify — объект → текст. Обратно — JSON.parse."
+    },
+    {
+     "id": "file",
+     "skill": "api",
+     "slide": 3,
+     "type": "single",
+     "text": "fetch(\"menu.json\") не работает при открытии страницы двойным кликом. Почему?",
+     "options": [
+      "Через file:// fetch не работает — нужен Live Server",
+      "Нужен полный адрес https://",
+      "menu.json надо переименовать",
+      "fetch работает только с API"
+     ],
+     "correct": 0,
+     "explain": "Браузер разрешает fetch только по http(s). Открываем страницу через локальный сервер."
+    },
+    {
+     "id": "codes",
+     "skill": "codes",
+     "slide": 9,
+     "type": "single",
+     "text": "Что значит ответ с кодом 500?",
+     "options": [
+      "Ошибка на сервере",
+      "Всё хорошо",
+      "Такой страницы нет",
+      "Нужно войти в аккаунт"
+     ],
+     "correct": 0,
+     "explain": "2xx — успех, 4xx — ошибка в запросе (404 — нет такого), 5xx — сломался сервер."
+    }
+   ]
+  },
+  {
+   "id": "js/24",
+   "track": "js",
+   "n": 24,
+   "title": "JavaScript #24. Итог: состояние, интерфейс и localStorage",
+   "skills": {
+    "arch": "Состояние → отрисовка → сохранение",
+    "storage": "localStorage",
+    "json": "Массивы через JSON",
+    "updates": "Добавить, переключить, удалить"
+   },
+   "questions": [
+    {
+     "id": "f5",
+     "skill": "storage",
+     "slide": 4,
+     "type": "single",
+     "text": "Что переживёт F5?",
+     "options": [
+      "Данные в localStorage",
+      "Переменная let tasks",
+      "Элементы, созданные через createElement",
+      "Значения полей после reset"
+     ],
+     "correct": 0,
+     "explain": "F5 стирает всё, что в памяти вкладки. localStorage хранится в браузере и остаётся."
+    },
+    {
+     "id": "object",
+     "skill": "json",
+     "slide": 6,
+     "type": "single",
+     "text": "Что сохранится?",
+     "code": "const tasks = [{ title: \"Хлеб\" }];\nlocalStorage.setItem(\"tasks\", tasks);",
+     "options": [
+      "\"[object Object]\"",
+      "Массив задач",
+      "'[{\"title\":\"Хлеб\"}]'",
+      "Ничего, будет ошибка"
+     ],
+     "correct": 0,
+     "explain": "localStorage хранит только строки. Объекты — через JSON.stringify(tasks)."
+    },
+    {
+     "id": "null",
+     "skill": "json",
+     "slide": 6,
+     "type": "single",
+     "text": "Первый запуск, ключа ещё нет. Как прочитать задачи без ошибки?",
+     "options": [
+      "JSON.parse(localStorage.getItem(\"tasks\")) || []",
+      "localStorage.getItem(\"tasks\")",
+      "JSON.parse(localStorage.tasks).length",
+      "localStorage.getItem(\"tasks\") || {}"
+     ],
+     "correct": 0,
+     "explain": "Нет ключа → getItem вернёт null, JSON.parse(null) → null. Подставляем пустой массив через || []."
+    },
+    {
+     "id": "number",
+     "skill": "storage",
+     "slide": 4,
+     "type": "single",
+     "text": "Сохранили `localStorage.setItem(\"count\", 5)`. Что вернёт `localStorage.getItem(\"count\") + 1`?",
+     "options": [
+      "\"51\"",
+      "6",
+      "NaN",
+      "null"
+     ],
+     "correct": 0,
+     "explain": "Всё в хранилище — строки. Число превращаем обратно: Number(…)."
+    },
+    {
+     "id": "toggle",
+     "skill": "updates",
+     "slide": 8,
+     "type": "single",
+     "text": "Как переключить `done` у задачи с нужным id, не меняя старые объекты?",
+     "options": [
+      "tasks = tasks.map((t) => t.id === id ? { ...t, done: !t.done } : t)",
+      "tasks.find((t) => t.id === id).done = true",
+      "tasks = tasks.filter((t) => t.id === id)",
+      "tasks.push({ id, done: true })"
+     ],
+     "correct": 0,
+     "explain": "map + spread создаёт новый массив и новый объект для одной задачи — так требует и React."
+    },
+    {
+     "id": "forget",
+     "skill": "arch",
+     "slide": 3,
+     "type": "multi",
+     "text": "Задачу добавили в состояние. Что ещё нужно сделать? Выберите все верные.",
+     "options": [
+      "Сохранить: save()",
+      "Перерисовать: render()",
+      "Перезагрузить страницу",
+      "Прочитать задачи со страницы"
+     ],
+     "correct": [
+      0,
+      1
+     ],
+     "explain": "Изменили состояние → save() и render(). Данные берём только из состояния, а не со страницы."
+    },
+    {
+     "id": "secret",
+     "skill": "storage",
+     "slide": 4,
+     "type": "single",
+     "text": "Что НЕ стоит хранить в localStorage?",
+     "options": [
+      "Пароли и токены",
+      "Тему оформления",
+      "Список задач",
+      "Выбранный фильтр"
+     ],
+     "correct": 0,
+     "explain": "localStorage читает любой скрипт на странице. Секретам там не место."
+    }
+   ]
+  },
+  {
+   "id": "ts/01",
+   "track": "ts",
+   "n": 1,
+   "title": "TypeScript #1. Зачем TypeScript и первая настройка",
+   "skills": {
+    "why": "Зачем TypeScript",
+    "annot": "Аннотации типов",
+    "infer": "Вывод типов",
+    "funcs": "Типы в функциях",
+    "any": "any и unknown",
+    "setup": "Проверка: npm run check"
+   },
+   "questions": [
+    {
+     "id": "when",
+     "skill": "why",
+     "slide": 3,
+     "type": "single",
+     "text": "Когда TypeScript находит ошибку `product.prise` (опечатка)?",
+     "options": [
+      "Прямо в редакторе, до запуска",
+      "Только когда код выполнится",
+      "Только у пользователя в браузере",
+      "Никогда — это не ошибка"
+     ],
+     "correct": 0,
+     "explain": "Главная польза TS — ошибки видны красным ещё до запуска. JS узнал бы о них только во время работы."
+    },
+    {
+     "id": "case",
+     "skill": "annot",
+     "slide": 6,
+     "type": "single",
+     "text": "Какая запись правильная?",
+     "options": [
+      "let price: number = 250;",
+      "let price: Number = 250;",
+      "let number price = 250;",
+      "let price = number: 250;"
+     ],
+     "correct": 0,
+     "explain": "Двоеточие и тип после имени. Типы — с маленькой буквы: number, string, boolean."
+    },
+    {
+     "id": "array",
+     "skill": "annot",
+     "slide": 6,
+     "type": "single",
+     "text": "Как описать массив строк?",
+     "options": [
+      "string[]",
+      "[string]",
+      "array",
+      "string"
+     ],
+     "correct": 0,
+     "explain": "Тип элемента и квадратные скобки: string[]. Ещё бывает запись Array<string>."
+    },
+    {
+     "id": "infer",
+     "skill": "infer",
+     "slide": 7,
+     "type": "single",
+     "text": "Что скажет TS?",
+     "code": "let price = 2500;\nprice = \"дорого\";",
+     "options": [
+      "Ошибка: string нельзя положить в number",
+      "Всё в порядке — тип не указан",
+      "price станет any",
+      "Ошибка только при запуске"
+     ],
+     "correct": 0,
+     "explain": "TS вывел тип из первого значения — number. Тип писать не обязательно, проверка всё равно работает."
+    },
+    {
+     "id": "param",
+     "skill": "funcs",
+     "slide": 9,
+     "type": "single",
+     "text": "В strict-режиме что не так с этой функцией?",
+     "code": "function double(n) {\n  return n * 2;\n}",
+     "options": [
+      "У параметра n нет типа — неявный any (TS7006)",
+      "Нет типа результата",
+      "Нельзя умножать в TS",
+      "Всё правильно"
+     ],
+     "correct": 0,
+     "explain": "Параметрам тип нужен обязательно: TS не знает, что придёт снаружи. Тип результата он выведет сам."
+    },
+    {
+     "id": "any",
+     "skill": "any",
+     "slide": 10,
+     "type": "single",
+     "text": "Чем `unknown` лучше `any`?",
+     "options": [
+      "unknown заставляет проверить значение перед использованием",
+      "unknown быстрее работает",
+      "unknown превращает данные в нужный тип",
+      "Ничем, это синонимы"
+     ],
+     "correct": 0,
+     "explain": "any выключает проверку совсем. С unknown TS требует проверить тип, прежде чем брать поля."
+    },
+    {
+     "id": "check",
+     "skill": "setup",
+     "slide": 11,
+     "type": "multi",
+     "text": "Что верно? Выберите все верные.",
+     "options": [
+      "tsx запустит код, даже если в нём ошибки типов",
+      "npm run check проверяет типы без запуска",
+      "TS меняет поведение JS во время работы",
+      "input.value — всегда string"
+     ],
+     "correct": [
+      0,
+      1,
+      3
+     ],
+     "explain": "TS проверяет до запуска и стирает типы — поведение кода остаётся как в JS. Поэтому проверяйте npm run check."
+    }
+   ]
+  },
+  {
+   "id": "ts/02",
+   "track": "ts",
+   "n": 2,
+   "title": "TypeScript #2. Объекты: type и interface",
+   "skills": {
+    "interface": "interface",
+    "mods": "? и readonly",
+    "nested": "Вложенные типы и массивы",
+    "type": "type или interface",
+    "record": "Record"
+   },
+   "questions": [
+    {
+     "id": "missing",
+     "skill": "interface",
+     "slide": 3,
+     "type": "single",
+     "text": "Что скажет TS?",
+     "code": "interface Product {\n  id: number;\n  title: string;\n  price: number;\n}\nconst uno: Product = { id: 1, title: \"Uno\" };",
+     "options": [
+      "Ошибка: не хватает поля price",
+      "Всё в порядке",
+      "price станет undefined",
+      "Ошибка только при запуске"
+     ],
+     "correct": 0,
+     "explain": "Все поля без ? обязательные."
+    },
+    {
+     "id": "extra",
+     "skill": "interface",
+     "slide": 3,
+     "type": "single",
+     "text": "Что скажет TS?",
+     "code": "const uno: Product = { id: 1, title: \"Uno\", price: 450, color: \"red\" };",
+     "options": [
+      "Ошибка: лишнее поле color",
+      "Всё в порядке — лишнее можно",
+      "color удалится",
+      "Ошибка: нет поля color в объекте"
+     ],
+     "correct": 0,
+     "explain": "В объектном литерале лишние поля запрещены (TS2353) — часто это опечатка."
+    },
+    {
+     "id": "optional",
+     "skill": "mods",
+     "slide": 5,
+     "type": "single",
+     "text": "Какой тип у `user.phone`?",
+     "code": "interface User {\n  name: string;\n  phone?: string;\n}",
+     "options": [
+      "string | undefined",
+      "string",
+      "string | null",
+      "any"
+     ],
+     "correct": 0,
+     "explain": "Поле с ? может отсутствовать, поэтому его тип — string | undefined. Перед использованием — проверка."
+    },
+    {
+     "id": "readonly",
+     "skill": "mods",
+     "slide": 5,
+     "type": "single",
+     "text": "Что скажет TS на `user.id = 5`, если `readonly id: number`?",
+     "options": [
+      "Ошибка: поле только для чтения",
+      "Всё в порядке",
+      "id станет 5 и readonly снимется",
+      "Ошибка во время работы JS"
+     ],
+     "correct": 0,
+     "explain": "readonly запрещает менять поле. Защита только на уровне TS — в JS её нет."
+    },
+    {
+     "id": "list",
+     "skill": "nested",
+     "slide": 6,
+     "type": "single",
+     "text": "Как описать массив товаров?",
+     "options": [
+      "Product[]",
+      "Product",
+      "[Product]",
+      "Array"
+     ],
+     "correct": 0,
+     "explain": "Массив объектов типа Product — Product[] (или Array<Product>)."
+    },
+    {
+     "id": "type",
+     "skill": "type",
+     "slide": 7,
+     "type": "multi",
+     "text": "Что может только `type`, но не `interface`? Выберите все верные.",
+     "options": [
+      "type ProductId = number",
+      "type Size = \"S\" | \"M\" | \"L\"",
+      "Описать объект с полями",
+      "Сделать поле необязательным"
+     ],
+     "correct": [
+      0,
+      1
+     ],
+     "explain": "Объекты описывают оба. type умеет ещё псевдонимы простых типов и объединения."
+    },
+    {
+     "id": "record",
+     "skill": "record",
+     "slide": 8,
+     "type": "single",
+     "text": "Как описать словарь остатков `{ uno: 12, chess: 0, … }`, где названия заранее неизвестны?",
+     "options": [
+      "Record<string, number>",
+      "number[]",
+      "{ string: number }",
+      "Product"
+     ],
+     "correct": 0,
+     "explain": "Record<КлючТип, ЗначениеТип> — словарь с любыми ключами нужного типа."
+    }
+   ]
+  },
+  {
+   "id": "ts/03",
+   "track": "ts",
+   "n": 3,
+   "title": "TypeScript #3. Union, литеральные типы и сужение",
+   "skills": {
+    "union": "Union: A | B",
+    "literal": "Литеральные типы",
+    "narrow": "Сужение типов",
+    "tagged": "Размеченное объединение",
+    "never": "switch и never"
+   },
+   "questions": [
+    {
+     "id": "union",
+     "skill": "union",
+     "slide": 3,
+     "type": "single",
+     "text": "Что можно положить в `let id: string | number`?",
+     "options": [
+      "42 или \"A-42\"",
+      "Только числа",
+      "Что угодно",
+      "Только строки"
+     ],
+     "correct": 0,
+     "explain": "Вертикальная черта — «или»: значение должно подходить под один из типов."
+    },
+    {
+     "id": "literal",
+     "skill": "literal",
+     "slide": 4,
+     "type": "single",
+     "text": "Что скажет TS?",
+     "code": "type OrderStatus = \"new\" | \"paid\" | \"shipped\";\nlet status: OrderStatus = \"new\";\nstatus = \"payed\";",
+     "options": [
+      "Ошибка: \"payed\" не входит в OrderStatus",
+      "Всё в порядке — это строка",
+      "status станет string",
+      "Ошибка только при запуске"
+     ],
+     "correct": 0,
+     "explain": "Литеральный тип — точный список слов. Опечатка ловится сразу."
+    },
+    {
+     "id": "method",
+     "skill": "narrow",
+     "slide": 6,
+     "type": "single",
+     "text": "Почему TS ругается на `toUpperCase`?",
+     "code": "function show(id: string | number) {\n  return id.toUpperCase();\n}",
+     "options": [
+      "id может быть числом — сначала проверить typeof id === \"string\"",
+      "toUpperCase не существует",
+      "Нужно указать тип результата",
+      "Нельзя union в параметрах"
+     ],
+     "correct": 0,
+     "explain": "У union без проверки доступны только общие методы. После проверки typeof TS сужает тип до string."
+    },
+    {
+     "id": "null",
+     "skill": "narrow",
+     "slide": 6,
+     "type": "single",
+     "text": "Как правильно отсечь `null` у `x: string | null`?",
+     "options": [
+      "if (x === null) return;",
+      "if (typeof x === \"null\") return;",
+      "if (x instanceof null) return;",
+      "TS отсекает null сам"
+     ],
+     "correct": 0,
+     "explain": "typeof null — \"object\", поэтому null проверяем через ===."
+    },
+    {
+     "id": "zero",
+     "skill": "narrow",
+     "slide": 6,
+     "type": "single",
+     "text": "`discount: number | null`. Чем опасна проверка `if (discount) { … }`?",
+     "options": [
+      "Скидка 0 тоже отсечётся, как null",
+      "Ничем",
+      "TS не поймёт проверку",
+      "Она всегда true"
+     ],
+     "correct": 0,
+     "explain": "if (x) отбрасывает и null, и 0, и \"\". Для чисел лучше discount !== null."
+    },
+    {
+     "id": "tagged",
+     "skill": "tagged",
+     "slide": 8,
+     "type": "single",
+     "text": "Где можно прочитать `state.data`?",
+     "code": "type LoadState =\n  | { status: \"loading\" }\n  | { status: \"success\"; data: string[] }\n  | { status: \"error\"; message: string };",
+     "options": [
+      "Внутри if (state.status === \"success\")",
+      "Где угодно",
+      "Только в варианте error",
+      "Нигде — data необязательное"
+     ],
+     "correct": 0,
+     "explain": "Поле-метка status говорит TS, какой вариант. После проверки доступны его поля."
+    },
+    {
+     "id": "never",
+     "skill": "never",
+     "slide": 10,
+     "type": "single",
+     "text": "Зачем в `default` пишут `const check: never = e;`?",
+     "options": [
+      "Если добавят новый вариант и забудут case, TS покажет ошибку",
+      "Чтобы switch работал быстрее",
+      "Чтобы выбросить ошибку при запуске",
+      "Это обязательная часть switch"
+     ],
+     "correct": 0,
+     "explain": "В default не должно остаться вариантов. Забытый case — и TS скажет, что значение не never."
+    }
+   ]
+  },
+  {
+   "id": "ts/04",
+   "track": "ts",
+   "n": 4,
+   "title": "TypeScript #4. Функции, колбэки и дженерики",
+   "skills": {
+    "fntype": "Тип функции и void",
+    "callback": "Колбэки",
+    "generic": "Дженерики <T>",
+    "extends": "T extends",
+    "utility": "Partial, Pick, Omit"
+   },
+   "questions": [
+    {
+     "id": "fntype",
+     "skill": "fntype",
+     "slide": 3,
+     "type": "single",
+     "text": "Как описать тип функции «принимает число, возвращает строку»?",
+     "options": [
+      "type F = (price: number) => string;",
+      "type F = (price: number): string;",
+      "type F = function(number): string;",
+      "type F = number => string;"
+     ],
+     "correct": 0,
+     "explain": "Тип функции пишут через =>. Двоеточие перед результатом — только в объявлении самой функции."
+    },
+    {
+     "id": "void",
+     "skill": "fntype",
+     "slide": 3,
+     "type": "single",
+     "text": "Какой тип результата у функции, которая только печатает в консоль?",
+     "options": [
+      "void",
+      "undefined",
+      "null",
+      "string"
+     ],
+     "correct": 0,
+     "explain": "void — «ничего полезного не возвращает»."
+    },
+    {
+     "id": "callback",
+     "skill": "callback",
+     "slide": 4,
+     "type": "single",
+     "text": "Какой тип у колбэка для `filter` по товарам?",
+     "options": [
+      "(p: Product) => boolean",
+      "(p: Product) => Product",
+      "(p: Product) => void",
+      "boolean"
+     ],
+     "correct": 0,
+     "explain": "Колбэк фильтра отвечает «оставить или нет» — boolean."
+    },
+    {
+     "id": "anyvsT",
+     "skill": "generic",
+     "slide": 5,
+     "type": "single",
+     "text": "Чем `first<T>(items: T[]): T | undefined` лучше `first(items: any[]): any`?",
+     "options": [
+      "Тип элемента сохраняется — TS поймает опечатку в поле",
+      "Работает быстрее",
+      "Не может вернуть undefined",
+      "Ничем"
+     ],
+     "correct": 0,
+     "explain": "any теряет тип. Дженерик запоминает: дали Product[] — вернётся Product | undefined."
+    },
+    {
+     "id": "infer",
+     "skill": "generic",
+     "slide": 5,
+     "type": "single",
+     "text": "Нужно ли писать `first<number>([1, 2])`?",
+     "options": [
+      "Нет, TS выведет T = number сам",
+      "Да, всегда",
+      "Да, иначе будет any",
+      "Нельзя — будет ошибка"
+     ],
+     "correct": 0,
+     "explain": "Дженерик выводится из аргументов. Указывать явно — только когда TS не может догадаться."
+    },
+    {
+     "id": "extends",
+     "skill": "extends",
+     "slide": 8,
+     "type": "single",
+     "text": "Зачем `T extends { id: number }`?",
+     "code": "function findById<T extends { id: number }>(items: T[], id: number) {\n  return items.find((item) => item.id === id);\n}",
+     "options": [
+      "Чтобы у T точно было поле id — иначе item.id нельзя",
+      "Чтобы T стал числом",
+      "Чтобы наследовать класс",
+      "Чтобы id стал необязательным"
+     ],
+     "correct": 0,
+     "explain": "Без ограничения про T ничего не известно — брать у него поля нельзя."
+    },
+    {
+     "id": "utility",
+     "skill": "utility",
+     "slide": 9,
+     "type": "multi",
+     "text": "`interface Product { id: number; title: string; price: number }`. Что верно? Выберите все верные.",
+     "options": [
+      "Omit<Product, \"id\"> — { title; price }",
+      "Pick<Product, \"title\"> — { title }",
+      "Partial<Product> — все поля с ?",
+      "Partial<Product> — убирает поле id"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Omit убирает поля, Pick выбирает, Partial делает все поля необязательными."
+    }
+   ]
+  },
+  {
+   "id": "ts/05",
+   "track": "ts",
+   "n": 5,
+   "title": "TypeScript #5. Классы и ООП",
+   "skills": {
+    "class": "Класс, new и this",
+    "mods": "private, public, readonly",
+    "short": "Свойства в конструкторе",
+    "implements": "implements",
+    "di": "Зависимость через конструктор",
+    "static": "extends и static"
+   },
+   "questions": [
+    {
+     "id": "this",
+     "skill": "class",
+     "slide": 3,
+     "type": "single",
+     "text": "Как внутри метода обратиться к полю `price`?",
+     "options": [
+      "this.price",
+      "price",
+      "Product.price",
+      "self.price"
+     ],
+     "correct": 0,
+     "explain": "Поля объекта внутри класса — всегда через this."
+    },
+    {
+     "id": "new",
+     "skill": "class",
+     "slide": 3,
+     "type": "single",
+     "text": "Как создать товар по классу Product?",
+     "options": [
+      "new Product(1, \"Uno\", 450)",
+      "Product(1, \"Uno\", 450)",
+      "Product.create(1, \"Uno\", 450)",
+      "class Product(1, \"Uno\", 450)"
+     ],
+     "correct": 0,
+     "explain": "Экземпляр создают через new. Без new класс вызвать нельзя."
+    },
+    {
+     "id": "private",
+     "skill": "mods",
+     "slide": 5,
+     "type": "single",
+     "text": "`private items: Product[]` в классе Cart. Что скажет TS на `cart.items.push(x)` снаружи?",
+     "options": [
+      "Ошибка: поле приватное",
+      "Всё в порядке",
+      "push не сработает молча",
+      "Ошибка только при запуске"
+     ],
+     "correct": 0,
+     "explain": "private — доступ только внутри класса. Снаружи — через методы, например cart.add(x)."
+    },
+    {
+     "id": "short",
+     "skill": "short",
+     "slide": 6,
+     "type": "single",
+     "text": "Что делает `constructor(private logger: Logger) {}`?",
+     "options": [
+      "Объявляет приватное поле logger и сразу кладёт в него аргумент",
+      "Только принимает параметр — поля нет",
+      "Создаёт новый Logger",
+      "Ошибка — тело пустое"
+     ],
+     "correct": 0,
+     "explain": "Модификатор перед параметром — короткая запись поля. Так пишут почти все сервисы NestJS."
+    },
+    {
+     "id": "implements",
+     "skill": "implements",
+     "slide": 7,
+     "type": "single",
+     "text": "Класс `implements CartStorage`, но в нём нет метода `load`. Что будет?",
+     "options": [
+      "Ошибка TS: класс не выполняет обещание интерфейса",
+      "load добавится сам",
+      "Ничего",
+      "Ошибка только при вызове load"
+     ],
+     "correct": 0,
+     "explain": "implements не добавляет код — только проверяет, что все методы на месте."
+    },
+    {
+     "id": "di",
+     "skill": "di",
+     "slide": 8,
+     "type": "single",
+     "text": "Зачем передавать logger в конструктор, а не создавать внутри `new Logger()`?",
+     "options": [
+      "Помощника легко заменить — например, на тестовый",
+      "Так быстрее работает",
+      "Иначе TS не скомпилирует",
+      "Чтобы logger был public"
+     ],
+     "correct": 0,
+     "explain": "Класс не решает сам, какого помощника взять. Это внедрение зависимостей — основа NestJS."
+    },
+    {
+     "id": "static",
+     "skill": "static",
+     "slide": 9,
+     "type": "multi",
+     "text": "Что верно? Выберите все верные.",
+     "options": [
+      "static-поле читают через имя класса: Account.count",
+      "В наследнике super(…) вызывают первой строкой конструктора",
+      "readonly-поле можно менять в любом методе",
+      "private защищает поле и в собранном JS"
+     ],
+     "correct": [
+      0,
+      1
+     ],
+     "explain": "readonly задаётся только в конструкторе. private проверяет только TS — в JS поле видно."
+    }
+   ]
+  },
+  {
+   "id": "ts/06",
+   "track": "ts",
+   "n": 6,
+   "title": "TypeScript #6. TypeScript в браузере: DOM и fetch",
+   "skills": {
+    "dom": "Типы DOM и null",
+    "events": "Типы событий",
+    "fetch": "fetch с типами",
+    "guard": "Type guard",
+    "vite": "Проект на Vite"
+   },
+   "questions": [
+    {
+     "id": "null",
+     "skill": "dom",
+     "slide": 3,
+     "type": "single",
+     "text": "Почему TS ругается на `input.value`?",
+     "code": "const input = document.querySelector(\"input\");\nconsole.log(input.value);",
+     "options": [
+      "querySelector может вернуть null — нужна проверка",
+      "У input нет value",
+      "Нужно getElementById",
+      "value — число"
+     ],
+     "correct": 0,
+     "explain": "Тип — HTMLInputElement | null. Проверяем: if (!input) throw …, дальше TS знает, что элемент есть."
+    },
+    {
+     "id": "byid",
+     "skill": "dom",
+     "slide": 3,
+     "type": "single",
+     "text": "Как получить поле ввода по id с точным типом?",
+     "options": [
+      "document.querySelector<HTMLInputElement>(\"#name\")",
+      "document.querySelector(\"#name\")",
+      "document.querySelector(\"#name\"): HTMLInputElement",
+      "document.querySelector(\"input#name\" as Input)"
+     ],
+     "correct": 0,
+     "explain": "По #id TS знает только общий Element. Дженерик в угловых скобках задаёт тип."
+    },
+    {
+     "id": "target",
+     "skill": "events",
+     "slide": 5,
+     "type": "single",
+     "text": "Какой тип у `e.target` в обработчике клика?",
+     "options": [
+      "EventTarget | null — не конкретный элемент",
+      "HTMLButtonElement",
+      "MouseEvent",
+      "string"
+     ],
+     "correct": 0,
+     "explain": "Событие могло прийти от чего угодно. Поэтому чаще берут элемент из замыкания или проверяют instanceof."
+    },
+    {
+     "id": "json",
+     "skill": "fetch",
+     "slide": 6,
+     "type": "single",
+     "text": "Что гарантирует `res.json() as Promise<Product[]>`?",
+     "options": [
+      "Ничего: TS верит на слово, данные не проверяются",
+      "Что сервер прислал массив товаров",
+      "Что каждый товар имеет price",
+      "Что запрос успешный"
+     ],
+     "correct": 0,
+     "explain": "Типы стираются при запуске. Проверить данные может только код — type guard."
+    },
+    {
+     "id": "guard",
+     "skill": "guard",
+     "slide": 7,
+     "type": "single",
+     "text": "Что значит `value is Product` в результате функции?",
+     "options": [
+      "Если функция вернула true, TS считает value типом Product",
+      "Функция превращает value в Product",
+      "Функция возвращает Product",
+      "Это ошибка синтаксиса"
+     ],
+     "correct": 0,
+     "explain": "Это type guard: проверка во время работы + подсказка для TS после if."
+    },
+    {
+     "id": "bang",
+     "skill": "dom",
+     "slide": 3,
+     "type": "single",
+     "text": "Чем опасна запись `document.querySelector(\"#cart\")!`?",
+     "options": [
+      "! выключает проверку на null — если элемента нет, будет ошибка при запуске",
+      "Ничем",
+      "! удаляет элемент",
+      "! делает элемент обязательным в HTML"
+     ],
+     "correct": 0,
+     "explain": "as и ! говорят TS «поверь мне». Используйте редко, лучше честная проверка."
+    },
+    {
+     "id": "vite",
+     "skill": "vite",
+     "slide": 8,
+     "type": "multi",
+     "text": "Что верно про проект на Vite? Выберите все верные.",
+     "options": [
+      "Файл из public/ доступен по fetch(\"/products.json\")",
+      "Vite не показывает ошибки типов — нужен npm run check",
+      "В index.html подключают <script type=\"module\" src=\"/src/main.ts\">",
+      "Vite сам проверяет данные с сервера"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Vite только собирает и запускает. Типы проверяет tsc, данные — ваш type guard."
+    }
+   ]
+  },
+  {
+   "id": "react/01",
+   "track": "react",
+   "n": 1,
+   "title": "React #1. Переход к React: Vite, JSX и условия",
+   "skills": {
+    "why": "Зачем React",
+    "component": "Компонент — функция",
+    "jsx": "Правила JSX",
+    "cond": "Условный рендеринг",
+    "vite": "Запуск через Vite"
+   },
+   "questions": [
+    {
+     "id": "declarative",
+     "skill": "why",
+     "slide": 3,
+     "type": "single",
+     "text": "Чем React-подход отличается от ручного DOM?",
+     "options": [
+      "Описываем, КАКОЙ должна быть страница, а React сам её меняет",
+      "React быстрее, потому что без JS",
+      "В React не нужны данные",
+      "React меняет HTML-файл на диске"
+     ],
+     "correct": 0,
+     "explain": "В JS мы пишем шаги «создай, вставь, поменяй». В React — описание экрана по данным."
+    },
+    {
+     "id": "classname",
+     "skill": "jsx",
+     "slide": 5,
+     "type": "single",
+     "text": "Как задать CSS-класс в JSX?",
+     "options": [
+      "<div className=\"card\">",
+      "<div class=\"card\">",
+      "<div css=\"card\">",
+      "<div style=\"card\">"
+     ],
+     "correct": 0,
+     "explain": "class — зарезервированное слово в JS, поэтому className. По той же причине for → htmlFor."
+    },
+    {
+     "id": "root",
+     "skill": "jsx",
+     "slide": 5,
+     "type": "single",
+     "text": "Почему ошибка?",
+     "code": "return (\n  <h1>Меню</h1>\n  <p>Свежий кофе</p>\n);",
+     "options": [
+      "Нужен один корень — обернуть в <>…</> или <div>",
+      "Нет className",
+      "Нельзя h1 в компоненте",
+      "Нужна точка с запятой после </h1>"
+     ],
+     "correct": 0,
+     "explain": "Компонент возвращает один элемент. Фрагмент <>…</> объединяет без лишнего тега."
+    },
+    {
+     "id": "rules",
+     "skill": "jsx",
+     "slide": 5,
+     "type": "multi",
+     "text": "Какие записи — правильный JSX? Выберите все верные.",
+     "options": [
+      "<img src={url} />",
+      "<br>",
+      "<p style={{ color: \"red\" }}>Чай</p>",
+      "<p style=\"color: red\">Чай</p>",
+      "{/* комментарий */}"
+     ],
+     "correct": [
+      0,
+      2,
+      4
+     ],
+     "explain": "Каждый тег закрыт, style — объект, комментарий — в фигурных скобках."
+    },
+    {
+     "id": "zero",
+     "skill": "cond",
+     "slide": 8,
+     "type": "single",
+     "text": "Что покажет страница, если `count = 0`?",
+     "code": "{count && <p>В корзине: {count}</p>}",
+     "options": [
+      "Цифру 0",
+      "Ничего",
+      "В корзине: 0",
+      "Ошибку"
+     ],
+     "correct": 0,
+     "explain": "0 && … возвращает 0, и React рисует его. Пишите count > 0 && …."
+    },
+    {
+     "id": "ifinjsx",
+     "skill": "cond",
+     "slide": 8,
+     "type": "single",
+     "text": "Как показать «Открыто» или «Закрыто» прямо внутри JSX?",
+     "options": [
+      "{isOpen ? \"Открыто\" : \"Закрыто\"}",
+      "{if (isOpen) \"Открыто\" else \"Закрыто\"}",
+      "<if isOpen>Открыто</if>",
+      "{isOpen: \"Открыто\"}"
+     ],
+     "correct": 0,
+     "explain": "В { } — только выражения. if и for там нельзя, тернарный оператор можно."
+    },
+    {
+     "id": "upper",
+     "skill": "component",
+     "slide": 5,
+     "type": "single",
+     "text": "Почему `<menuCard />` не показывает компонент?",
+     "options": [
+      "Имя компонента должно быть с большой буквы — иначе это обычный тег",
+      "Нужен export",
+      "Нужны скобки ()",
+      "Компоненты нельзя закрывать />"
+     ],
+     "correct": 0,
+     "explain": "С маленькой буквы React считает имя HTML-тегом. Компоненты — MenuCard."
+    },
+    {
+     "id": "dev",
+     "skill": "vite",
+     "slide": 4,
+     "type": "single",
+     "text": "Как открыть React-проект на Vite?",
+     "options": [
+      "npm run dev и открыть адрес из терминала",
+      "Двойным кликом по index.html",
+      "Открыть App.tsx в браузере",
+      "npm install и всё"
+     ],
+     "correct": 0,
+     "explain": "Vite собирает TSX на лету. Без dev-сервера браузер JSX не поймёт."
+    }
+   ]
+  },
+  {
+   "id": "react/02",
+   "track": "react",
+   "n": 2,
+   "title": "React #2. Компоненты, props и CSS Modules",
+   "skills": {
+    "props": "Props",
+    "defaults": "Необязательные props",
+    "children": "children",
+    "callback": "Колбэк родителю",
+    "css": "CSS Modules"
+   },
+   "questions": [
+    {
+     "id": "number",
+     "skill": "props",
+     "slide": 3,
+     "type": "single",
+     "text": "Какой тип получит `price`?",
+     "code": "<ProductCard title=\"Латте\" price=\"250\" />",
+     "options": [
+      "Строка \"250\"",
+      "Число 250",
+      "undefined",
+      "Ошибка"
+     ],
+     "correct": 0,
+     "explain": "В кавычках — строка. Число передают в фигурных скобках: price={250}."
+    },
+    {
+     "id": "readonly",
+     "skill": "props",
+     "slide": 3,
+     "type": "single",
+     "text": "Можно ли внутри компонента написать `props.price = 300`?",
+     "options": [
+      "Нет — props только для чтения, меняет их родитель",
+      "Да, это нормальный способ",
+      "Да, но только для чисел",
+      "Да, если price необязательный"
+     ],
+     "correct": 0,
+     "explain": "Компонент получает props как аргументы и не меняет их. Изменения — через состояние родителя."
+    },
+    {
+     "id": "bool",
+     "skill": "defaults",
+     "slide": 5,
+     "type": "single",
+     "text": "Чему равен `isHit` в `<ProductCard title=\"Раф\" isHit />`?",
+     "options": [
+      "true",
+      "\"\"",
+      "undefined",
+      "\"isHit\""
+     ],
+     "correct": 0,
+     "explain": "Атрибут без значения — это true."
+    },
+    {
+     "id": "children",
+     "skill": "children",
+     "slide": 6,
+     "type": "single",
+     "text": "Что попадёт в `children`?",
+     "code": "<Section title=\"Напитки\">\n  <p>Латте</p>\n  <p>Раф</p>\n</Section>",
+     "options": [
+      "Два абзаца между тегами Section",
+      "Строка \"Напитки\"",
+      "undefined",
+      "Сам компонент Section"
+     ],
+     "correct": 0,
+     "explain": "children — всё, что между открывающим и закрывающим тегом. Тип — React.ReactNode."
+    },
+    {
+     "id": "up",
+     "skill": "callback",
+     "slide": 7,
+     "type": "single",
+     "text": "Как карточке сообщить родителю, что нажали «В корзину»?",
+     "options": [
+      "Родитель передаёт функцию onAdd в props, карточка её вызывает",
+      "Карточка меняет props родителя",
+      "Через глобальную переменную",
+      "Никак — данные идут только вниз"
+     ],
+     "correct": 0,
+     "explain": "Данные идут вниз, а наверх — вызов функции, которую дал родитель."
+    },
+    {
+     "id": "call",
+     "skill": "callback",
+     "slide": 7,
+     "type": "single",
+     "text": "Что не так?",
+     "code": "<button onClick={onAdd(title)}>В корзину</button>",
+     "options": [
+      "onAdd вызовется сразу при отрисовке — нужно () => onAdd(title)",
+      "onClick пишется с маленькой c",
+      "Нельзя передавать аргументы",
+      "Всё правильно"
+     ],
+     "correct": 0,
+     "explain": "Скобки — это вызов сейчас. Обработчику нужна функция, которая вызовется потом."
+    },
+    {
+     "id": "css",
+     "skill": "css",
+     "slide": 8,
+     "type": "single",
+     "text": "Как подключить класс `.card` из `ProductCard.module.css`?",
+     "options": [
+      "className={styles.card}",
+      "className=\"card\"",
+      "className={card}",
+      "style={styles.card}"
+     ],
+     "correct": 0,
+     "explain": "import styles from \"./ProductCard.module.css\" — и классы берём как styles.имя. Имена уникальны для каждого файла."
+    }
+   ]
+  },
+  {
+   "id": "react/03",
+   "track": "react",
+   "n": 3,
+   "title": "React #3. Состояние: useState",
+   "skills": {
+    "state": "useState",
+    "events": "События в React",
+    "updater": "prev =>",
+    "copies": "Массивы и объекты — копии",
+    "types": "useState и типы"
+   },
+   "questions": [
+    {
+     "id": "plain",
+     "skill": "state",
+     "slide": 3,
+     "type": "single",
+     "text": "Почему число на экране не меняется?",
+     "code": "function Counter() {\n  let count = 0;\n  return <button onClick={() => count++}>{count}</button>;\n}",
+     "options": [
+      "Обычная переменная не вызывает перерисовку — нужен useState",
+      "Нужен className",
+      "count++ не работает в JSX",
+      "Нужен return в onClick"
+     ],
+     "correct": 0,
+     "explain": "Перерисовка начинается только после вызова сеттера из useState."
+    },
+    {
+     "id": "async",
+     "skill": "state",
+     "slide": 3,
+     "type": "single",
+     "text": "Что выведет `console.log`, если `count` был 0?",
+     "code": "setCount(count + 1);\nconsole.log(count);",
+     "options": [
+      "0",
+      "1",
+      "undefined",
+      "Ошибку"
+     ],
+     "correct": 0,
+     "explain": "Сеттер не меняет переменную сразу — новое значение будет в следующем рендере."
+    },
+    {
+     "id": "loop",
+     "skill": "events",
+     "slide": 5,
+     "type": "single",
+     "text": "Что случится?",
+     "code": "<button onClick={setCount(count + 1)}>+</button>",
+     "options": [
+      "setCount вызовется при отрисовке — бесконечная перерисовка",
+      "Счётчик будет работать",
+      "Кнопка не нажмётся, но ошибок нет",
+      "Счётчик увеличится на 2"
+     ],
+     "correct": 0,
+     "explain": "Нужна функция: onClick={() => setCount(count + 1)}."
+    },
+    {
+     "id": "three",
+     "skill": "updater",
+     "slide": 6,
+     "type": "single",
+     "text": "`count` был 0. Чему он будет равен после клика?",
+     "code": "function addThree() {\n  setCount(count + 1);\n  setCount(count + 1);\n  setCount(count + 1);\n}",
+     "options": [
+      "1",
+      "3",
+      "0",
+      "2"
+     ],
+     "correct": 0,
+     "explain": "Все три строки видят старый count = 0. От текущего значения — setCount((prev) => prev + 1)."
+    },
+    {
+     "id": "push",
+     "skill": "copies",
+     "slide": 7,
+     "type": "single",
+     "text": "Почему корзина на экране не обновилась?",
+     "code": "cart.push(\"Латте\");\nsetCart(cart);",
+     "options": [
+      "Тот же массив — React думает, что ничего не поменялось",
+      "push не работает со строками",
+      "Нужен useEffect",
+      "setCart нужно вызвать дважды"
+     ],
+     "correct": 0,
+     "explain": "React сравнивает ссылки. Нужен новый массив: setCart([...cart, \"Латте\"])."
+    },
+    {
+     "id": "copies",
+     "skill": "copies",
+     "slide": 7,
+     "type": "multi",
+     "text": "Какие обновления правильные? Выберите все верные.",
+     "options": [
+      "setCart([...cart, item])",
+      "setCart(cart.filter((x) => x !== item))",
+      "setUser({ ...user, vip: true })",
+      "user.vip = true; setUser(user)"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Всегда новый массив или объект. Присваивание полю — мутация, React её не увидит."
+    },
+    {
+     "id": "type",
+     "skill": "types",
+     "slide": 9,
+     "type": "single",
+     "text": "Как правильно создать пустую корзину строк?",
+     "options": [
+      "useState<string[]>([])",
+      "useState([])",
+      "useState<string>([])",
+      "useState(string[])"
+     ],
+     "correct": 0,
+     "explain": "По пустому массиву TS не поймёт тип элементов — указываем его в угловых скобках."
+    },
+    {
+     "id": "hooks",
+     "skill": "state",
+     "slide": 3,
+     "type": "single",
+     "text": "Где можно вызывать `useState`?",
+     "options": [
+      "Только на верхнем уровне компонента",
+      "Внутри if, если нужно",
+      "Внутри обработчика клика",
+      "В любом файле вне компонента"
+     ],
+     "correct": 0,
+     "explain": "Хуки — только в начале компонента, не в условиях, циклах и обработчиках."
+    }
+   ]
+  },
+  {
+   "id": "react/04",
+   "track": "react",
+   "n": 4,
+   "title": "React #4. Списки и ключи",
+   "skills": {
+    "map": "Массив → JSX",
+    "key": "key",
+    "filter": "Фильтр — вычисление",
+    "update": "Удалить и изменить элемент"
+   },
+   "questions": [
+    {
+     "id": "empty",
+     "skill": "map",
+     "slide": 3,
+     "type": "single",
+     "text": "Почему список пустой?",
+     "code": "{menu.map((item) => {\n  <li key={item.id}>{item.title}</li>;\n})}",
+     "options": [
+      "Стрелка с { } без return — map вернул undefined",
+      "Нужен forEach",
+      "key лишний",
+      "li нельзя в map"
+     ],
+     "correct": 0,
+     "explain": "С фигурными скобками нужен return. Или короче: (item) => (<li …>…</li>)."
+    },
+    {
+     "id": "keyid",
+     "skill": "key",
+     "slide": 4,
+     "type": "single",
+     "text": "Что лучше всего подходит для `key`?",
+     "options": [
+      "id из данных",
+      "Индекс в массиве",
+      "Math.random()",
+      "Название, если оно может повторяться"
+     ],
+     "correct": 0,
+     "explain": "key должен быть уникальным и постоянным. id из данных — именно такой."
+    },
+    {
+     "id": "index",
+     "skill": "key",
+     "slide": 4,
+     "type": "single",
+     "text": "Список задач можно удалять и сортировать. Чем плох `key={index}`?",
+     "options": [
+      "После удаления у строк сдвинутся ключи — состояние строк перепутается",
+      "Индекс не уникален",
+      "React запрещает индексы",
+      "Ничем"
+     ],
+     "correct": 0,
+     "explain": "React узнаёт строки по ключу. Сдвинулся индекс — React думает, что это другая строка."
+    },
+    {
+     "id": "random",
+     "skill": "key",
+     "slide": 4,
+     "type": "single",
+     "text": "Что будет с `key={Math.random()}`?",
+     "options": [
+      "Каждый рендер React создаёт элементы заново — сбрасываются поля и анимации",
+      "Всё отлично — ключи уникальные",
+      "Ошибка компиляции",
+      "React проигнорирует key"
+     ],
+     "correct": 0,
+     "explain": "Ключ меняется каждый раз — значит, для React это всё время новые элементы."
+    },
+    {
+     "id": "filter",
+     "skill": "filter",
+     "slide": 6,
+     "type": "single",
+     "text": "Где правильно хранить отфильтрованный список?",
+     "options": [
+      "Нигде — вычислять при каждом рендере из menu и category",
+      "В отдельном useState",
+      "В localStorage",
+      "В props"
+     ],
+     "correct": 0,
+     "explain": "Это производные данные. Храним только исходный список и выбранную категорию."
+    },
+    {
+     "id": "sort",
+     "skill": "filter",
+     "slide": 6,
+     "type": "single",
+     "text": "Почему опасно `const sorted = menu.sort(…)`?",
+     "options": [
+      "sort меняет исходный массив — сортируйте копию: [...menu].sort(…)",
+      "sort не работает с объектами",
+      "sort возвращает undefined",
+      "Ничем"
+     ],
+     "correct": 0,
+     "explain": "sort мутирует. Если menu — состояние или props, это тихий баг."
+    },
+    {
+     "id": "update",
+     "skill": "update",
+     "slide": 7,
+     "type": "multi",
+     "text": "Как правильно удалить и переключить задачу? Выберите все верные.",
+     "options": [
+      "setTasks(tasks.filter((t) => t.id !== id))",
+      "setTasks(tasks.map((t) => t.id === id ? { ...t, done: !t.done } : t))",
+      "tasks.splice(i, 1); setTasks(tasks)",
+      "tasks[i].done = true; setTasks([...tasks])"
+     ],
+     "correct": [
+      0,
+      1
+     ],
+     "explain": "Только новые массивы и объекты. splice и присваивание полю меняют старые."
     }
    ]
   },
@@ -261,6 +4576,1828 @@
    ]
   },
   {
+   "id": "react/06",
+   "track": "react",
+   "n": 6,
+   "title": "React #6. Управляемые формы",
+   "skills": {
+    "controlled": "value + onChange",
+    "fields": "select, checkbox, number",
+    "submit": "onSubmit и preventDefault",
+    "object": "Форма — один объект"
+   },
+   "questions": [
+    {
+     "id": "readonly",
+     "skill": "controlled",
+     "slide": 3,
+     "type": "single",
+     "text": "Почему в поле нельзя ничего напечатать?",
+     "code": "<input value={name} />",
+     "options": [
+      "Есть value, но нет onChange — состояние не обновляется",
+      "Нужен type=\"text\"",
+      "name — не строка",
+      "Нужен defaultValue"
+     ],
+     "correct": 0,
+     "explain": "Управляемое поле показывает состояние. Без onChange состояние не меняется, и поле стоит на месте."
+    },
+    {
+     "id": "number",
+     "skill": "fields",
+     "slide": 5,
+     "type": "single",
+     "text": "В `type=\"number\"` ввели 2. Что в `e.target.value`?",
+     "options": [
+      "Строка \"2\"",
+      "Число 2",
+      "undefined",
+      "NaN"
+     ],
+     "correct": 0,
+     "explain": "value — всегда строка. Нужное число: Number(e.target.value)."
+    },
+    {
+     "id": "checkbox",
+     "skill": "fields",
+     "slide": 5,
+     "type": "single",
+     "text": "Как правильно связать чекбокс с состоянием?",
+     "options": [
+      "checked={sugar} onChange={(e) => setSugar(e.target.checked)}",
+      "value={sugar} onChange={(e) => setSugar(e.target.value)}",
+      "selected={sugar}",
+      "checked={sugar} без onChange"
+     ],
+     "correct": 0,
+     "explain": "У чекбокса — checked, а не value."
+    },
+    {
+     "id": "prevent",
+     "skill": "submit",
+     "slide": 6,
+     "type": "single",
+     "text": "После «Отправить» страница мигнула и заказы пропали. Что забыли?",
+     "options": [
+      "e.preventDefault() в onSubmit",
+      "setName(\"\")",
+      "key",
+      "type=\"number\""
+     ],
+     "correct": 0,
+     "explain": "Форма по умолчанию перезагружает страницу — всё состояние исчезает."
+    },
+    {
+     "id": "enter",
+     "skill": "submit",
+     "slide": 6,
+     "type": "single",
+     "text": "Почему лучше `onSubmit` на form, а не `onClick` на кнопке?",
+     "options": [
+      "onSubmit срабатывает и по кнопке, и по Enter",
+      "onClick не работает в формах",
+      "onSubmit быстрее",
+      "Без разницы"
+     ],
+     "correct": 0,
+     "explain": "Enter в поле отправляет форму — onClick на кнопке это не поймает."
+    },
+    {
+     "id": "spread",
+     "skill": "object",
+     "slide": 7,
+     "type": "single",
+     "text": "Что не так?",
+     "code": "onChange={(e) => setForm({ title: e.target.value })}",
+     "options": [
+      "Остальные поля формы сотрутся — нужно { ...form, title: … }",
+      "Нужно e.target.checked",
+      "Нельзя объект в useState",
+      "Всё правильно"
+     ],
+     "correct": 0,
+     "explain": "Сеттер заменяет объект целиком. Копируем старые поля spread-ом и меняем одно."
+    },
+    {
+     "id": "errors",
+     "skill": "object",
+     "slide": 7,
+     "type": "multi",
+     "text": "Что верно про форму в React? Выберите все верные.",
+     "options": [
+      "Ошибки проверки вычисляются из form при каждом рендере",
+      "Кнопка внутри form без type — это submit",
+      "Начальное значение поля лучше \"\", а не undefined",
+      "У select отмечают selected на option"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "У select в React значение задают через value на самом select."
+    }
+   ]
+  },
+  {
+   "id": "react/07",
+   "track": "react",
+   "n": 7,
+   "title": "React #7. React Router: страницы и параметры",
+   "skills": {
+    "spa": "SPA, Routes и Link",
+    "layout": "Layout и Outlet",
+    "params": "useParams",
+    "navigate": "useNavigate и ?параметры"
+   },
+   "questions": [
+    {
+     "id": "a",
+     "skill": "spa",
+     "slide": 3,
+     "type": "single",
+     "text": "Почему после перехода по `<a href=\"/menu\">` корзина опустела?",
+     "options": [
+      "<a> перезагружает страницу — состояние пропадает. Нужен <Link to=\"/menu\">",
+      "Корзина не в useState",
+      "Маршрут /menu не найден",
+      "Нужен BrowserRouter"
+     ],
+     "correct": 0,
+     "explain": "Link меняет адрес без перезагрузки — React просто рисует другой экран."
+    },
+    {
+     "id": "outlet",
+     "skill": "layout",
+     "slide": 4,
+     "type": "single",
+     "text": "Шапка видна, а страницы внутри — нет. Что забыли в Layout?",
+     "options": [
+      "<Outlet />",
+      "<Routes>",
+      "<BrowserRouter>",
+      "key"
+     ],
+     "correct": 0,
+     "explain": "Outlet — место, куда React вставляет дочерний маршрут."
+    },
+    {
+     "id": "end",
+     "skill": "layout",
+     "slide": 4,
+     "type": "single",
+     "text": "Ссылка «Главная» (`<NavLink to=\"/\">`) подсвечена на всех страницах. Почему?",
+     "options": [
+      "Без end путь \"/\" совпадает с началом любого адреса",
+      "NavLink всегда активна",
+      "Нужен className",
+      "Неправильный порядок Route"
+     ],
+     "correct": 0,
+     "explain": "end требует точного совпадения: <NavLink to=\"/\" end>."
+    },
+    {
+     "id": "string",
+     "skill": "params",
+     "slide": 6,
+     "type": "single",
+     "text": "Адрес `/product/2`. Почему `products.find((p) => p.id === id)` ничего не находит?",
+     "code": "const { id } = useParams();",
+     "options": [
+      "id из адреса — строка \"2\", а p.id — число",
+      "useParams не работает в find",
+      "Нужен useNavigate",
+      "Маршрут должен быть /product/id"
+     ],
+     "correct": 0,
+     "explain": "Всё из адреса — строки. Сравниваем p.id === Number(id)."
+    },
+    {
+     "id": "notfound",
+     "skill": "params",
+     "slide": 6,
+     "type": "single",
+     "text": "Пользователь открыл `/product/999`. Что должна сделать страница?",
+     "options": [
+      "Показать «Товар не найден»",
+      "Упасть с ошибкой",
+      "Показать первый товар",
+      "Перезагрузиться"
+     ],
+     "correct": 0,
+     "explain": "Адрес можно ввести любой. find вернёт undefined — проверяем и показываем понятное сообщение."
+    },
+    {
+     "id": "navigate",
+     "skill": "navigate",
+     "slide": 7,
+     "type": "single",
+     "text": "Как перейти на главную после оформления заказа?",
+     "options": [
+      "const navigate = useNavigate(); navigate(\"/\");",
+      "window.location = \"/\"",
+      "<Link to=\"/\" /> внутри функции",
+      "history.back()"
+     ],
+     "correct": 0,
+     "explain": "useNavigate — переход из кода, без перезагрузки."
+    },
+    {
+     "id": "query",
+     "skill": "navigate",
+     "slide": 7,
+     "type": "multi",
+     "text": "Что верно про `?category=hot` в адресе? Выберите все верные.",
+     "options": [
+      "Фильтр сохранится, если отправить ссылку другу",
+      "params.get(\"category\") вернёт null, если параметра нет",
+      "Значение — всегда строка",
+      "Параметр меняется только перезагрузкой страницы"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "useSearchParams читает и меняет параметры без перезагрузки."
+    }
+   ]
+  },
+  {
+   "id": "react/08",
+   "track": "react",
+   "n": 8,
+   "title": "React #8. Хакатон: Frontend MVP",
+   "skills": {
+    "mvp": "MVP",
+    "data": "Где живут данные",
+    "git": "Ветки и команда"
+   },
+   "questions": [
+    {
+     "id": "mvp",
+     "skill": "mvp",
+     "slide": 2,
+     "type": "single",
+     "text": "Что такое MVP?",
+     "options": [
+      "Самая маленькая версия, которой уже можно пользоваться",
+      "Красивый дизайн без логики",
+      "Все фичи сразу",
+      "Презентация идеи"
+     ],
+     "correct": 0,
+     "explain": "Сначала работает главный путь пользователя. Красоту и дополнительные функции — потом."
+    },
+    {
+     "id": "order",
+     "skill": "mvp",
+     "slide": 4,
+     "type": "single",
+     "text": "До демо 20 минут, есть идея новой фичи. Что делать?",
+     "options": [
+      "Не начинать — довести и проверить то, что есть",
+      "Быстро начать — успеем",
+      "Переписать всё заново",
+      "Удалить недоделанное"
+     ],
+     "correct": 0,
+     "explain": "Новая фича в последние минуты — главный способ сломать демо."
+    },
+    {
+     "id": "where",
+     "skill": "data",
+     "slide": 5,
+     "type": "single",
+     "text": "Список избранного нужен и на странице фильмов, и на странице «Избранное». Где его хранить?",
+     "options": [
+      "В App — выше Routes",
+      "На странице «Избранное»",
+      "В каждой странице свой useState",
+      "В CSS"
+     ],
+     "correct": 0,
+     "explain": "Нужно нескольким страницам — состояние поднимаем в общего родителя."
+    },
+    {
+     "id": "f5",
+     "skill": "data",
+     "slide": 5,
+     "type": "single",
+     "text": "Почему избранное пропадает после F5?",
+     "options": [
+      "Его не сохраняют в localStorage",
+      "useState не работает с массивами",
+      "Неверный key",
+      "Нужен Link"
+     ],
+     "correct": 0,
+     "explain": "Состояние React живёт в памяти вкладки. Чтобы пережить F5 — сохраняем в localStorage."
+    },
+    {
+     "id": "id",
+     "skill": "data",
+     "slide": 5,
+     "type": "single",
+     "text": "Почему опасно `id = items.length + 1`?",
+     "options": [
+      "После удаления появятся одинаковые id",
+      "length — строка",
+      "id должен быть строкой",
+      "Это медленно"
+     ],
+     "correct": 0,
+     "explain": "Было 3, удалили второй — length = 2, новый id = 3, а такой уже есть. Лучше Math.max(0, ...ids) + 1 или Date.now()."
+    },
+    {
+     "id": "branch",
+     "skill": "git",
+     "slide": 6,
+     "type": "single",
+     "text": "Как работать над фичей в команде?",
+     "options": [
+      "Своя ветка: git checkout -b feature/…, маленькие коммиты, потом merge",
+      "Все сразу в main",
+      "Пересылать файлы в чате",
+      "Один человек пишет весь код"
+     ],
+     "correct": 0,
+     "explain": "В main — только то, что работает. Каждая фича — в своей ветке."
+    },
+    {
+     "id": "merge",
+     "skill": "git",
+     "slide": 6,
+     "type": "multi",
+     "text": "Что сделать перед слиянием ветки в main? Выберите все верные.",
+     "options": [
+      "npm run check — нет ошибок типов",
+      "Проверить фичу в браузере",
+      "Подтянуть свежий main и решить конфликты",
+      "Удалить чужие файлы"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Проверенная ветка + свежий main = спокойный merge."
+    }
+   ]
+  },
+  {
+   "id": "react/09",
+   "track": "react",
+   "n": 9,
+   "title": "React #9. Context API",
+   "skills": {
+    "drilling": "Props сквозь всех",
+    "parts": "createContext, Provider, useContext",
+    "hook": "Свой хук useTheme",
+    "when": "Когда нужен контекст"
+   },
+   "questions": [
+    {
+     "id": "drilling",
+     "skill": "drilling",
+     "slide": 3,
+     "type": "single",
+     "text": "Какую проблему решает контекст?",
+     "options": [
+      "Не нужно передавать props через компоненты, которым они не нужны",
+      "Ускоряет приложение",
+      "Заменяет useState",
+      "Сохраняет данные после F5"
+     ],
+     "correct": 0,
+     "explain": "Контекст даёт значение любому потомку провайдера напрямую — без транзита через props."
+    },
+    {
+     "id": "parts",
+     "skill": "parts",
+     "slide": 4,
+     "type": "single",
+     "text": "В каком порядке работают три части контекста?",
+     "options": [
+      "createContext → Provider вокруг дерева → useContext в компоненте",
+      "useContext → createContext → Provider",
+      "Provider → useContext → createContext",
+      "Нужна только одна часть"
+     ],
+     "correct": 0,
+     "explain": "Создать — положить — достать."
+    },
+    {
+     "id": "noprovider",
+     "skill": "parts",
+     "slide": 4,
+     "type": "single",
+     "text": "Компонент вызывает `useContext(ThemeContext)`, но стоит вне ThemeProvider. Что он получит?",
+     "options": [
+      "Значение по умолчанию из createContext — например, null",
+      "Ошибку React",
+      "Последнее значение темы",
+      "undefined всегда"
+     ],
+     "correct": 0,
+     "explain": "Без провайдера — значение по умолчанию. Поэтому свой хук проверяет и бросает понятную ошибку."
+    },
+    {
+     "id": "hook",
+     "skill": "hook",
+     "slide": 5,
+     "type": "single",
+     "text": "Зачем свой хук `useTheme` с проверкой на null?",
+     "options": [
+      "Понятная ошибка без провайдера и тип без | null для TS",
+      "Чтобы контекст работал быстрее",
+      "Без него useContext не работает",
+      "Чтобы сохранить тему в localStorage"
+     ],
+     "correct": 0,
+     "explain": "Компоненты получают готовое значение, а не «может быть null»."
+    },
+    {
+     "id": "rerender",
+     "skill": "when",
+     "slide": 6,
+     "type": "single",
+     "text": "Что происходит при изменении value у провайдера?",
+     "options": [
+      "Перерисовываются все компоненты, которые читают этот контекст",
+      "Ничего",
+      "Перерисовывается только провайдер",
+      "Страница перезагружается"
+     ],
+     "correct": 0,
+     "explain": "Поэтому в контекст кладут то, что меняется не каждую секунду, и делят контексты по смыслу."
+    },
+    {
+     "id": "when",
+     "skill": "when",
+     "slide": 6,
+     "type": "multi",
+     "text": "Что подходит для контекста? Выберите все верные.",
+     "options": [
+      "Тема оформления",
+      "Кто вошёл в аккаунт",
+      "Корзина, нужная шапке и странице заказа",
+      "Текст в одном поле поиска"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Контекст — для того, что нужно многим и далеко. Локальное поле — обычный useState."
+    }
+   ]
+  },
+  {
+   "id": "react/10",
+   "track": "react",
+   "n": 10,
+   "title": "React #10. Оптимизация и useRef",
+   "skills": {
+    "ref": "useRef",
+    "memo": "useMemo, memo, useCallback",
+    "debounce": "Отложенный поиск",
+    "measure": "Сначала измерь"
+   },
+   "questions": [
+    {
+     "id": "norender",
+     "skill": "ref",
+     "slide": 3,
+     "type": "single",
+     "text": "Что произойдёт после `countRef.current += 1`?",
+     "options": [
+      "Значение изменится, но экран не перерисуется",
+      "Экран перерисуется",
+      "Ошибка — current только для чтения",
+      "Значение сбросится"
+     ],
+     "correct": 0,
+     "explain": "useRef — коробка без рендера. Для того, что должно быть на экране, — useState."
+    },
+    {
+     "id": "focus",
+     "skill": "ref",
+     "slide": 3,
+     "type": "single",
+     "text": "Почему `inputRef.current.focus()` прямо в теле компонента падает с ошибкой?",
+     "options": [
+      "До показа элемента ref.current === null — фокус ставят в useEffect",
+      "focus не существует",
+      "Нужен useMemo",
+      "ref нельзя у input"
+     ],
+     "correct": 0,
+     "explain": "ref заполняется после того, как элемент появился на странице. Используем эффект и ?."
+    },
+    {
+     "id": "usememo",
+     "skill": "memo",
+     "slide": 5,
+     "type": "single",
+     "text": "Что делает `useMemo(() => products.filter(…), [query])`?",
+     "options": [
+      "Пересчитывает список, только когда изменился query",
+      "Фильтрует один раз навсегда",
+      "Сохраняет список в localStorage",
+      "Делает фильтр асинхронным"
+     ],
+     "correct": 0,
+     "explain": "useMemo запоминает значение и пересчитывает его при изменении зависимостей."
+    },
+    {
+     "id": "memoarrow",
+     "skill": "memo",
+     "slide": 5,
+     "type": "single",
+     "text": "Ребёнок обёрнут в `memo`, но всё равно перерисовывается. В props — `onAdd={() => add(id)}`. Почему?",
+     "options": [
+      "Каждый рендер — новая стрелка, props «изменились»",
+      "memo не работает с функциями",
+      "Нужен useRef",
+      "Ребёнок без key"
+     ],
+     "correct": 0,
+     "explain": "memo сравнивает props по ссылке. Функцию стабилизируют через useCallback."
+    },
+    {
+     "id": "debounce",
+     "skill": "debounce",
+     "slide": 6,
+     "type": "single",
+     "text": "Зачем `return () => clearTimeout(id)` в эффекте поиска?",
+     "options": [
+      "Новая буква отменяет прошлый таймер — поиск идёт после паузы",
+      "Чтобы таймер сработал дважды",
+      "Чтобы очистить поле",
+      "Без этого setTimeout не работает"
+     ],
+     "correct": 0,
+     "explain": "Без очистки сработает каждый таймер — поиск на каждую букву."
+    },
+    {
+     "id": "measure",
+     "skill": "measure",
+     "slide": 7,
+     "type": "multi",
+     "text": "Что верно про оптимизацию? Выберите все верные.",
+     "options": [
+      "Сначала измерить в React DevTools → Profiler",
+      "Оборачивать всё в memo на всякий случай",
+      "Стоит для больших списков и тяжёлых вычислений",
+      "Таймеры и слушатели на window — очищать в useEffect"
+     ],
+     "correct": [
+      0,
+      2,
+      3
+     ],
+     "explain": "Оптимизация стоит кода и внимания. Делаем там, где замерили тормоза."
+    }
+   ]
+  },
+  {
+   "id": "react/11",
+   "track": "react",
+   "n": 11,
+   "title": "React #11. Redux Toolkit: архитектура",
+   "skills": {
+    "rules": "Три правила Redux",
+    "cycle": "dispatch → reducer → store",
+    "slice": "createSlice",
+    "store": "Стор и селекторы",
+    "arch": "extraReducers и middleware"
+   },
+   "questions": [
+    {
+     "id": "dispatch",
+     "skill": "cycle",
+     "slide": 3,
+     "type": "single",
+     "text": "Почему корзина не изменилась?",
+     "code": "add(latte);",
+     "options": [
+      "Действие создано, но не отправлено — нужно dispatch(add(latte))",
+      "Нужен useState",
+      "add — не функция",
+      "Срез не подключён к React"
+     ],
+     "correct": 0,
+     "explain": "Генератор действия только создаёт объект { type, payload }. Менять стор может только dispatch."
+    },
+    {
+     "id": "rules",
+     "skill": "rules",
+     "slide": 3,
+     "type": "multi",
+     "text": "Какие правила Redux верны? Выберите все верные.",
+     "options": [
+      "Всё состояние — в одном сторе",
+      "Менять — только через действия",
+      "Редьюсер — чистая функция",
+      "Компонент может менять store.getState() напрямую"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Объект из getState заморожен. Любое изменение — через dispatch."
+    },
+    {
+     "id": "pure",
+     "skill": "rules",
+     "slide": 3,
+     "type": "single",
+     "text": "Что нельзя делать в редьюсере?",
+     "options": [
+      "fetch, Math.random() и Date.now()",
+      "Читать action.payload",
+      "Возвращать новое состояние",
+      "Менять черновик state в createSlice"
+     ],
+     "correct": 0,
+     "explain": "Редьюсер должен давать один и тот же результат для одних и тех же данных."
+    },
+    {
+     "id": "name",
+     "skill": "slice",
+     "slide": 5,
+     "type": "single",
+     "text": "Какой `type` будет у действия `add` из среза с `name: \"cart\"`?",
+     "options": [
+      "\"cart/add\"",
+      "\"add\"",
+      "\"cart.add\"",
+      "\"ADD_CART\""
+     ],
+     "correct": 0,
+     "explain": "name становится префиксом: срез/редьюсер."
+    },
+    {
+     "id": "both",
+     "skill": "slice",
+     "slide": 5,
+     "type": "single",
+     "text": "Что не так в редьюсере?",
+     "code": "clear(state) {\n  state = [];\n}",
+     "options": [
+      "Присваивание state ничего не меняет — нужно return []",
+      "Нельзя очищать корзину",
+      "Нужен action",
+      "Всё правильно"
+     ],
+     "correct": 0,
+     "explain": "state — локальная переменная. Либо мутируем её поля, либо возвращаем новое значение."
+    },
+    {
+     "id": "rootstate",
+     "skill": "store",
+     "slide": 6,
+     "type": "single",
+     "text": "Зачем `type RootState = ReturnType<typeof store.getState>`?",
+     "options": [
+      "Чтобы TS знал форму всего состояния в селекторах",
+      "Чтобы создать стор",
+      "Чтобы сохранить стор в localStorage",
+      "Это обязательный редьюсер"
+     ],
+     "correct": 0,
+     "explain": "Тип выводится из стора один раз — и селекторы получают подсказки."
+    },
+    {
+     "id": "extra",
+     "skill": "arch",
+     "slide": 7,
+     "type": "single",
+     "text": "Пользователь вышел — корзина должна очиститься. Как это сделать в cartSlice?",
+     "options": [
+      "extraReducers: builder.addCase(loggedOut, () => [])",
+      "Вызвать cartSlice из userSlice напрямую",
+      "Скопировать корзину в userSlice",
+      "В middleware изменить state"
+     ],
+     "correct": 0,
+     "explain": "Срез может реагировать на чужие действия через extraReducers."
+    }
+   ]
+  },
+  {
+   "id": "react/12",
+   "track": "react",
+   "n": 12,
+   "title": "React #12. Redux в компонентах",
+   "skills": {
+    "provider": "Provider и хуки",
+    "selector": "useSelector и перерисовки",
+    "where": "Стор или useState",
+    "memo": "createSelector",
+    "devtools": "Redux DevTools"
+   },
+   "questions": [
+    {
+     "id": "provider",
+     "skill": "provider",
+     "slide": 3,
+     "type": "single",
+     "text": "Ошибка «could not find react-redux context value». Что забыли?",
+     "options": [
+      "Обернуть App в <Provider store={store}>",
+      "Создать срез",
+      "Вызвать dispatch",
+      "Подключить DevTools"
+     ],
+     "correct": 0,
+     "explain": "Provider кладёт стор в контекст — без него хуки Redux не знают, где он."
+    },
+    {
+     "id": "typed",
+     "skill": "provider",
+     "slide": 3,
+     "type": "single",
+     "text": "Зачем `useAppSelector` и `useAppDispatch` в hooks.ts?",
+     "options": [
+      "Это хуки с типами RootState и AppDispatch — не нужно писать типы в каждом компоненте",
+      "Без них Redux не работает",
+      "Они быстрее обычных",
+      "Они сохраняют стор в localStorage"
+     ],
+     "correct": 0,
+     "explain": "Один раз описали типы — дальше все компоненты получают подсказки."
+    },
+    {
+     "id": "whole",
+     "skill": "selector",
+     "slide": 4,
+     "type": "single",
+     "text": "Чем плох `useAppSelector((s) => s)`?",
+     "options": [
+      "Компонент перерисуется после любого изменения стора",
+      "Он вернёт undefined",
+      "Так нельзя по синтаксису",
+      "Ничем"
+     ],
+     "correct": 0,
+     "explain": "Выбирайте только нужное: s.cart.items. Тогда компонент перерисуется, только когда это изменилось."
+    },
+    {
+     "id": "loop",
+     "skill": "selector",
+     "slide": 4,
+     "type": "single",
+     "text": "Что случится, если вызвать `dispatch(add(x))` прямо в теле компонента?",
+     "options": [
+      "Бесконечный цикл: действие → перерисовка → снова действие",
+      "Товар добавится один раз",
+      "Ничего",
+      "Ошибка компиляции"
+     ],
+     "correct": 0,
+     "explain": "dispatch — в обработчиках событий или эффектах, не в теле компонента."
+    },
+    {
+     "id": "where",
+     "skill": "where",
+     "slide": 5,
+     "type": "single",
+     "text": "Где хранить текст, который пользователь печатает в поле входа?",
+     "options": [
+      "В useState формы",
+      "В Redux-сторе",
+      "В createSelector",
+      "В extraReducers"
+     ],
+     "correct": 0,
+     "explain": "Нужно только форме — локальное состояние. В стор — результат: кто вошёл."
+    },
+    {
+     "id": "create",
+     "skill": "memo",
+     "slide": 6,
+     "type": "single",
+     "text": "Селектор делает `s.cart.map(…)`. Зачем оборачивать его в createSelector?",
+     "options": [
+      "Иначе каждый вызов даёт новый массив — лишние перерисовки",
+      "Иначе map не сработает",
+      "Чтобы селектор стал async",
+      "Так требует TypeScript"
+     ],
+     "correct": 0,
+     "explain": "createSelector возвращает тот же массив, пока входные данные не изменились."
+    },
+    {
+     "id": "devtools",
+     "skill": "devtools",
+     "slide": 7,
+     "type": "multi",
+     "text": "Что показывает вкладка Redux в DevTools? Выберите все верные.",
+     "options": [
+      "Список всех действий",
+      "payload каждого действия",
+      "Состояние после действия",
+      "Исходный код компонентов"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "configureStore подключает DevTools сам. Удобно искать, какое действие всё сломало."
+    }
+   ]
+  },
+  {
+   "id": "react/13",
+   "track": "react",
+   "n": 13,
+   "title": "React #13. Асинхронность в Redux: createAsyncThunk",
+   "skills": {
+    "thunk": "createAsyncThunk",
+    "status": "pending, fulfilled, rejected",
+    "extra": "extraReducers",
+    "args": "Аргумент, rejectWithValue, condition",
+    "unwrap": "unwrap"
+   },
+   "questions": [
+    {
+     "id": "where",
+     "skill": "thunk",
+     "slide": 3,
+     "type": "single",
+     "text": "Где в Redux Toolkit делать fetch?",
+     "options": [
+      "В createAsyncThunk",
+      "В редьюсере среза",
+      "В селекторе",
+      "В configureStore"
+     ],
+     "correct": 0,
+     "explain": "Редьюсер не может ждать (await) и должен быть чистым. Запросы — в thunk."
+    },
+    {
+     "id": "three",
+     "skill": "status",
+     "slide": 4,
+     "type": "single",
+     "text": "Какие действия отправит thunk `fetchMenu` при успешном запросе?",
+     "options": [
+      "menu/fetch/pending, потом menu/fetch/fulfilled",
+      "Только menu/fetch/fulfilled",
+      "menu/fetch/start и menu/fetch/end",
+      "menu/fetch/rejected"
+     ],
+     "correct": 0,
+     "explain": "Сначала pending (идёт загрузка), потом fulfilled с данными или rejected с ошибкой."
+    },
+    {
+     "id": "404",
+     "skill": "thunk",
+     "slide": 3,
+     "type": "single",
+     "text": "Сервер ответил 404, а статус всё равно «succeeded» с пустыми данными. Что забыли?",
+     "options": [
+      "Проверить r.ok и бросить ошибку",
+      "await перед dispatch",
+      "extraReducers",
+      "unwrap"
+     ],
+     "correct": 0,
+     "explain": "fetch не бросает ошибку на 404. Без throw thunk считается успешным."
+    },
+    {
+     "id": "extra",
+     "skill": "extra",
+     "slide": 5,
+     "type": "single",
+     "text": "Куда писать обработку `fetchMenu.fulfilled`?",
+     "options": [
+      "В extraReducers через builder.addCase",
+      "В reducers",
+      "В createAsyncThunk",
+      "В компонент"
+     ],
+     "correct": 0,
+     "explain": "reducers — для своих действий среза. Чужие, в том числе thunk-а, — в extraReducers."
+    },
+    {
+     "id": "reject",
+     "skill": "args",
+     "slide": 6,
+     "type": "single",
+     "text": "Где будет текст после `return rejectWithValue(\"Пользователь не найден\")`?",
+     "options": [
+      "В action.payload",
+      "В action.error.message",
+      "В state.error автоматически",
+      "Нигде"
+     ],
+     "correct": 0,
+     "explain": "rejectWithValue кладёт своё значение в payload. Обычная ошибка (throw) — в action.error."
+    },
+    {
+     "id": "unwrap",
+     "skill": "unwrap",
+     "slide": 7,
+     "type": "single",
+     "text": "Зачем `dispatch(fetchMenu()).unwrap()`?",
+     "options": [
+      "Получить результат или ошибку прямо в компоненте через then/catch",
+      "Отменить запрос",
+      "Повторить запрос",
+      "Без него thunk не запустится"
+     ],
+     "correct": 0,
+     "explain": "unwrap превращает результат в обычный Promise: успех — then, ошибка — catch."
+    },
+    {
+     "id": "effect",
+     "skill": "thunk",
+     "slide": 3,
+     "type": "multi",
+     "text": "Что верно? Выберите все верные.",
+     "options": [
+      "useEffect с dispatch без массива зависимостей — бесконечные запросы",
+      "condition: false отменяет запрос до pending",
+      "Статус idle и «загружено, но пусто» — разные состояния",
+      "Поиск по уже загруженному списку требует нового thunk"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Фильтр по загруженным данным — обычный useState и вычисление, без запроса."
+    }
+   ]
+  },
+  {
+   "id": "react/14",
+   "track": "react",
+   "n": 14,
+   "title": "React #14. Свои хуки, Portals и Error Boundaries",
+   "skills": {
+    "hook": "Свой хук",
+    "portal": "Портал и модалка",
+    "boundary": "Error Boundary"
+   },
+   "questions": [
+    {
+     "id": "name",
+     "skill": "hook",
+     "slide": 3,
+     "type": "single",
+     "text": "Как правильно назвать свой хук?",
+     "options": [
+      "useToggle",
+      "toggleHook",
+      "Toggle",
+      "hookToggle"
+     ],
+     "correct": 0,
+     "explain": "Имя должно начинаться с use — так React и линтер понимают, что внутри хуки."
+    },
+    {
+     "id": "shared",
+     "skill": "hook",
+     "slide": 3,
+     "type": "single",
+     "text": "Два компонента вызывают `useToggle()`. Общее ли у них состояние?",
+     "options": [
+      "Нет — у каждого вызова своё состояние",
+      "Да, одно на всех",
+      "Да, если хук в одном файле",
+      "Только в StrictMode"
+     ],
+     "correct": 0,
+     "explain": "Свой хук делит логику, а не данные. Общие данные — через контекст или стор."
+    },
+    {
+     "id": "asconst",
+     "skill": "hook",
+     "slide": 3,
+     "type": "single",
+     "text": "Зачем `return [on, toggle] as const`?",
+     "options": [
+      "TS запомнит точные типы по позициям: [boolean, () => void]",
+      "Чтобы массив нельзя было менять в JS",
+      "Чтобы хук работал быстрее",
+      "Без этого return не работает"
+     ],
+     "correct": 0,
+     "explain": "Без as const тип станет (boolean | (() => void))[] — и деструктуризация потеряет типы."
+    },
+    {
+     "id": "portal",
+     "skill": "portal",
+     "slide": 5,
+     "type": "single",
+     "text": "Зачем модалку рисовать через `createPortal(…, document.body)`?",
+     "options": [
+      "Чтобы её не обрезали overflow и z-index родителей",
+      "Чтобы она работала без React",
+      "Чтобы она не получала props",
+      "Чтобы её не было в дереве React"
+     ],
+     "correct": 0,
+     "explain": "Портал рисует в другом месте DOM, но компонент остаётся в дереве React — контекст и события работают."
+    },
+    {
+     "id": "stop",
+     "skill": "portal",
+     "slide": 5,
+     "type": "single",
+     "text": "Клик по самому окну закрывает модалку (а должен только клик по фону). Что забыли?",
+     "options": [
+      "e.stopPropagation() на окне",
+      "createPortal",
+      "key",
+      "useRef"
+     ],
+     "correct": 0,
+     "explain": "Клик по окну всплывает к фону, у которого onClick={onClose}."
+    },
+    {
+     "id": "class",
+     "skill": "boundary",
+     "slide": 6,
+     "type": "single",
+     "text": "Как написать Error Boundary?",
+     "options": [
+      "Только классом с getDerivedStateFromError",
+      "Хуком useErrorBoundary из react",
+      "Через try/catch вокруг JSX",
+      "Через useEffect"
+     ],
+     "correct": 0,
+     "explain": "Это единственное место в современном React, где нужен класс."
+    },
+    {
+     "id": "catches",
+     "skill": "boundary",
+     "slide": 6,
+     "type": "multi",
+     "text": "Какие ошибки ловит Error Boundary? Выберите все верные.",
+     "options": [
+      "Ошибку при рендере дочернего компонента",
+      "Ошибку в onClick",
+      "Ошибку в async-функции после await",
+      "Ошибку при рендере внука"
+     ],
+     "correct": [
+      0,
+      3
+     ],
+     "explain": "Только ошибки отрисовки потомков. Ошибки в обработчиках и async ловим try/catch."
+    }
+   ]
+  },
+  {
+   "id": "react/15",
+   "track": "react",
+   "n": 15,
+   "title": "React #15. TanStack Query: серверное состояние",
+   "skills": {
+    "server": "Серверное состояние",
+    "usequery": "useQuery и queryKey",
+    "cache": "Кэш и свежесть",
+    "more": "enabled, select",
+    "settings": "staleTime, gcTime, retry"
+   },
+   "questions": [
+    {
+     "id": "server",
+     "skill": "server",
+     "slide": 3,
+     "type": "single",
+     "text": "Чем серверное состояние отличается от клиентского?",
+     "options": [
+      "Это копия чужих данных: может устареть, его надо грузить и обновлять",
+      "Ничем",
+      "Оно всегда актуально",
+      "Его нельзя показывать"
+     ],
+     "correct": 0,
+     "explain": "Открыта ли модалка — знаем только мы. Меню на сервере могут поменять другие люди."
+    },
+    {
+     "id": "key",
+     "skill": "usequery",
+     "slide": 4,
+     "type": "single",
+     "text": "Почему при смене категории список не меняется?",
+     "code": "useQuery({\n  queryKey: [\"menu\"],\n  queryFn: () => fetchMenu(category),\n});",
+     "options": [
+      "category нет в queryKey — все категории делят один кэш",
+      "Нужен enabled",
+      "Нужен useEffect",
+      "queryFn должна быть async"
+     ],
+     "correct": 0,
+     "explain": "queryKey — адрес в кэше. Всё, от чего зависит запрос, — в ключ: [\"menu\", category]."
+    },
+    {
+     "id": "copy",
+     "skill": "usequery",
+     "slide": 4,
+     "type": "single",
+     "text": "Нужно ли копировать `data` из useQuery в useState?",
+     "options": [
+      "Нет — читайте прямо из запроса",
+      "Да, всегда",
+      "Да, иначе не перерисуется",
+      "Да, для TypeScript"
+     ],
+     "correct": 0,
+     "explain": "Копия перестанет обновляться вместе с кэшем."
+    },
+    {
+     "id": "fetching",
+     "skill": "cache",
+     "slide": 5,
+     "type": "single",
+     "text": "Чем `isPending` отличается от `isFetching`?",
+     "options": [
+      "isPending — данных ещё нет; isFetching — идёт любой запрос, в том числе фоновый",
+      "Ничем",
+      "isFetching — только при ошибке",
+      "isPending — только при повторе"
+     ],
+     "correct": 0,
+     "explain": "При фоновом обновлении данные уже есть — «Загрузка…» показывать не нужно."
+    },
+    {
+     "id": "enabled",
+     "skill": "more",
+     "slide": 6,
+     "type": "single",
+     "text": "Зачем `enabled: id !== null`?",
+     "options": [
+      "Не отправлять запрос, пока пользователь не выбран",
+      "Чтобы включить кэш",
+      "Чтобы повторять запрос",
+      "Чтобы отключить ошибки"
+     ],
+     "correct": 0,
+     "explain": "Без enabled зависимый запрос уйдёт с null."
+    },
+    {
+     "id": "stale",
+     "skill": "settings",
+     "slide": 7,
+     "type": "single",
+     "text": "Почему запрос повторяется каждый раз, когда открываешь страницу?",
+     "options": [
+      "staleTime по умолчанию 0 — данные сразу считаются несвежими",
+      "Кэш выключен",
+      "Неправильный ключ",
+      "retry: 3"
+     ],
+     "correct": 0,
+     "explain": "Задайте staleTime, например 60_000, — и минуту данные будут считаться свежими."
+    },
+    {
+     "id": "errors",
+     "skill": "settings",
+     "slide": 7,
+     "type": "multi",
+     "text": "Что верно? Выберите все верные.",
+     "options": [
+      "При ошибке по умолчанию 3 повтора — ошибка видна не сразу",
+      "queryFn должна бросить ошибку при !r.ok, иначе isError не будет",
+      "Без QueryClientProvider — ошибка «No QueryClient set»",
+      "select меняет данные в кэше"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "select только преобразует то, что получит компонент. Кэш не меняется."
+    }
+   ]
+  },
+  {
+   "id": "react/16",
+   "track": "react",
+   "n": 16,
+   "title": "React #16. Мутации и инвалидация кэша",
+   "skills": {
+    "mutation": "useMutation",
+    "ways": "Три способа обновить кэш",
+    "keys": "Что инвалидировать",
+    "optimistic": "Оптимистичное обновление"
+   },
+   "questions": [
+    {
+     "id": "stale",
+     "skill": "mutation",
+     "slide": 3,
+     "type": "single",
+     "text": "Товар добавлен на сервер, но список на экране старый. Что забыли?",
+     "options": [
+      "Обновить кэш: invalidateQueries или setQueryData в onSuccess",
+      "Вызвать useQuery ещё раз",
+      "Перезагрузить страницу",
+      "await перед mutate"
+     ],
+     "correct": 0,
+     "explain": "После мутации кэш сам не узнает об изменениях."
+    },
+    {
+     "id": "render",
+     "skill": "mutation",
+     "slide": 3,
+     "type": "single",
+     "text": "Где вызывать `add.mutate(title)`?",
+     "options": [
+      "В обработчике события — например, onSubmit",
+      "В теле компонента",
+      "В queryFn",
+      "В useQuery"
+     ],
+     "correct": 0,
+     "explain": "Мутация запускается вручную, по действию пользователя."
+    },
+    {
+     "id": "invalidate",
+     "skill": "ways",
+     "slide": 5,
+     "type": "single",
+     "text": "Что делает `invalidateQueries({ queryKey: [\"items\"] })`?",
+     "options": [
+      "Помечает данные несвежими и перезапрашивает активные запросы",
+      "Удаляет товары на сервере",
+      "Кладёт ответ сервера в кэш",
+      "Отменяет мутацию"
+     ],
+     "correct": 0,
+     "explain": "Просто и надёжно: заново спросить сервер."
+    },
+    {
+     "id": "setdata",
+     "skill": "ways",
+     "slide": 5,
+     "type": "single",
+     "text": "Когда удобен `setQueryData` с ответом сервера?",
+     "options": [
+      "Сервер вернул обновлённый объект — кладём его в кэш без лишнего GET",
+      "Когда сервер упал",
+      "Когда нужно удалить кэш",
+      "Всегда вместо useQuery"
+     ],
+     "correct": 0,
+     "explain": "Ответ уже есть — повторный запрос не нужен."
+    },
+    {
+     "id": "keys",
+     "skill": "keys",
+     "slide": 6,
+     "type": "single",
+     "text": "Новый товар добавлен, список обновился, а счётчик в статистике — нет. Почему?",
+     "options": [
+      "Инвалидировали только [\"products\"], а [\"stats\"] забыли",
+      "Статистика не использует useQuery",
+      "Нужен retry",
+      "Кэш выключен"
+     ],
+     "correct": 0,
+     "explain": "Одно изменение может задеть несколько запросов — инвалидируем все."
+    },
+    {
+     "id": "optimistic",
+     "skill": "optimistic",
+     "slide": 4,
+     "type": "multi",
+     "text": "Что нужно для оптимистичного удаления с откатом? Выберите все верные.",
+     "options": [
+      "В onMutate — cancelQueries, снимок старых данных и сразу изменить кэш",
+      "В onError — вернуть снимок",
+      "В onSettled — invalidateQueries",
+      "Ничего — откат происходит сам"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Без снимка нечем откатить. Без cancelQueries старый ответ затрёт изменение."
+    },
+    {
+     "id": "form",
+     "skill": "mutation",
+     "slide": 3,
+     "type": "single",
+     "text": "Когда очищать поле формы после добавления?",
+     "options": [
+      "В onSuccess мутации",
+      "Сразу после mutate",
+      "Перед mutate",
+      "Никогда"
+     ],
+     "correct": 0,
+     "explain": "Если сервер ответит ошибкой, текст останется — пользователь не потеряет ввод."
+    }
+   ]
+  },
+  {
+   "id": "react/17",
+   "track": "react",
+   "n": 17,
+   "title": "React #17. Командный хакатон: старт",
+   "skills": {
+    "structure": "Структура проекта",
+    "data": "Данные фичи в одном файле",
+    "git": "Ветка → PR → ревью",
+    "done": "Definition of Done"
+   },
+   "questions": [
+    {
+     "id": "app",
+     "skill": "structure",
+     "slide": 3,
+     "type": "single",
+     "text": "Что должно быть в App.tsx по общей структуре?",
+     "options": [
+      "Только маршруты",
+      "Все компоненты проекта",
+      "Все запросы к серверу",
+      "Стили"
+     ],
+     "correct": 0,
+     "explain": "Страницы — в pages/, фичи с данными и компонентами — в features/."
+    },
+    {
+     "id": "first",
+     "skill": "structure",
+     "slide": 3,
+     "type": "single",
+     "text": "С чего начать хакатон команде?",
+     "options": [
+      "Капитан делает каркас — потом все расходятся по веткам",
+      "Каждый сразу пишет свою страницу в main",
+      "С дизайна логотипа",
+      "С деплоя"
+     ],
+     "correct": 0,
+     "explain": "Без общего каркаса все мешают друг другу и ловят конфликты."
+    },
+    {
+     "id": "keys",
+     "skill": "data",
+     "slide": 4,
+     "type": "single",
+     "text": "Зачем ключи и хуки запросов фичи держать в одном api.ts?",
+     "options": [
+      "Все используют одинаковые ключи — один общий кэш",
+      "Так быстрее работает fetch",
+      "Так требует Vite",
+      "Чтобы не писать типы"
+     ],
+     "correct": 0,
+     "explain": "Разные ключи у разных людей — разные кэши и устаревшие данные."
+    },
+    {
+     "id": "pr",
+     "skill": "git",
+     "slide": 6,
+     "type": "single",
+     "text": "Как код попадает в main?",
+     "options": [
+      "Через Pull Request, который посмотрел второй человек",
+      "git push прямо в main",
+      "Капитан копирует файлы",
+      "Автоматически после коммита"
+     ],
+     "correct": 0,
+     "explain": "Ревью ловит ошибки до того, как они сломают общий main."
+    },
+    {
+     "id": "before",
+     "skill": "git",
+     "slide": 6,
+     "type": "multi",
+     "text": "Что сделать перед открытием PR? Выберите все верные.",
+     "options": [
+      "git status — нет лишних файлов",
+      "npm run check — 0 ошибок",
+      "Пройти свою фичу в браузере",
+      "Удалить ветки товарищей"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Проверенный PR — быстрое ревью."
+    },
+    {
+     "id": "done",
+     "skill": "done",
+     "slide": 7,
+     "type": "single",
+     "text": "Когда задача «готова»?",
+     "options": [
+      "Выполнен весь чек-лист Definition of Done",
+      "Код написан",
+      "Работает на моём компьютере",
+      "Открыт PR"
+     ],
+     "correct": 0,
+     "explain": "Готово — это проверено, слито в main и работает в браузере."
+    },
+    {
+     "id": "late",
+     "skill": "done",
+     "slide": 5,
+     "type": "single",
+     "text": "До конца 30 минут. Что делать?",
+     "options": [
+      "Только сборка и исправления; новое — в «Потом»",
+      "Начать самую крутую фичу",
+      "Переписать дизайн",
+      "Сменить тему"
+     ],
+     "correct": 0,
+     "explain": "Показываем то, что работает."
+    }
+   ]
+  },
+  {
+   "id": "react/18",
+   "track": "react",
+   "n": 18,
+   "title": "React #18. Demo Day: защита Frontend MVP",
+   "skills": {
+    "pitch": "Демо за три минуты",
+    "answers": "Ответы на вопросы",
+    "deploy": "Сборка и публикация",
+    "retro": "Ретроспектива"
+   },
+   "questions": [
+    {
+     "id": "parts",
+     "skill": "pitch",
+     "slide": 3,
+     "type": "single",
+     "text": "С чего начинается демо?",
+     "options": [
+      "С проблемы пользователя за 20 секунд",
+      "С истории, как мы делали проект",
+      "С показа кода",
+      "С благодарностей"
+     ],
+     "correct": 0,
+     "explain": "Проблема → путь пользователя → как устроено → итог."
+    },
+    {
+     "id": "path",
+     "skill": "pitch",
+     "slide": 3,
+     "type": "single",
+     "text": "Что показывать большую часть времени?",
+     "options": [
+      "Путь пользователя: главная → действие → результат",
+      "Структуру папок",
+      "Все компоненты по очереди",
+      "Git-историю"
+     ],
+     "correct": 0,
+     "explain": "Жюри оценивает продукт. Код — только если спросят."
+    },
+    {
+     "id": "rehearse",
+     "skill": "pitch",
+     "slide": 4,
+     "type": "multi",
+     "text": "Что сделать перед выступлением? Выберите все верные.",
+     "options": [
+      "Прогнать демо с секундомером",
+      "Сбросить тестовые данные",
+      "Закрыть консоль с ошибками",
+      "Добавить новую фичу"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Без репетиции демо почти всегда не укладывается в 3 минуты."
+    },
+    {
+     "id": "answer",
+     "skill": "answers",
+     "slide": 6,
+     "type": "single",
+     "text": "Как строить ответ на вопрос жюри?",
+     "options": [
+      "Что сделали → почему → пример из проекта, 20–30 секунд",
+      "Подробно рассказать всё, что знаешь",
+      "Сказать «так сказал преподаватель»",
+      "Показать документацию"
+     ],
+     "correct": 0,
+     "explain": "Коротко и с примером из своего проекта."
+    },
+    {
+     "id": "dontknow",
+     "skill": "answers",
+     "slide": 6,
+     "type": "single",
+     "text": "Не знаете ответа. Что сказать?",
+     "options": [
+      "Честно сказать и объяснить, как бы проверили",
+      "Придумать что-нибудь",
+      "Промолчать",
+      "Перевести тему"
+     ],
+     "correct": 0,
+     "explain": "Честность и план проверки ценятся больше выдумки."
+    },
+    {
+     "id": "rewrites",
+     "skill": "deploy",
+     "slide": 7,
+     "type": "single",
+     "text": "После деплоя на Vercel прямая ссылка `/stats` даёт 404. Что исправит?",
+     "options": [
+      "vercel.json с rewrites всех путей на /index.html",
+      "npm run check",
+      "Переименовать страницу",
+      "Убрать React Router"
+     ],
+     "correct": 0,
+     "explain": "Сервер ищет файл /stats и не находит. rewrites отдаёт index.html — а дальше маршрут выбирает React Router."
+    },
+    {
+     "id": "retro",
+     "skill": "retro",
+     "slide": 8,
+     "type": "single",
+     "text": "О чём ретроспектива?",
+     "options": [
+      "Что сделаем иначе в следующий раз",
+      "Кто виноват",
+      "Сколько баллов у других команд",
+      "Как переписать проект"
+     ],
+     "correct": 0,
+     "explain": "Ретро — про конкретные действия на будущее."
+    }
+   ]
+  },
+  {
+   "id": "node/01",
+   "track": "node",
+   "n": 1,
+   "title": "Node.js #1. Node.js и TypeScript на сервере",
+   "skills": {
+    "env": "Браузер и Node.js",
+    "modules": "Встроенные модули",
+    "files": "Чтение и запись JSON",
+    "cli": "Аргументы и код выхода"
+   },
+   "questions": [
+    {
+     "id": "env",
+     "skill": "env",
+     "slide": 3,
+     "type": "multi",
+     "text": "Чего НЕТ в Node.js? Выберите все верные.",
+     "options": [
+      "document",
+      "window",
+      "process",
+      "Модуля node:fs"
+     ],
+     "correct": [
+      0,
+      1
+     ],
+     "explain": "В Node нет страницы, поэтому нет document и window. Зато есть process и модули для файлов."
+    },
+    {
+     "id": "await",
+     "skill": "files",
+     "slide": 6,
+     "type": "single",
+     "text": "Что окажется в `text`?",
+     "code": "const text = readFile(\"todos.json\", \"utf8\");",
+     "options": [
+      "Promise, а не текст — забыли await",
+      "Текст файла",
+      "Buffer",
+      "undefined"
+     ],
+     "correct": 0,
+     "explain": "readFile из node:fs/promises возвращает Promise. Нужно await readFile(…)."
+    },
+    {
+     "id": "utf8",
+     "skill": "files",
+     "slide": 6,
+     "type": "single",
+     "text": "Что вернёт `await readFile(\"todos.json\")` без второго аргумента?",
+     "options": [
+      "Buffer — байты, а не строку",
+      "Строку",
+      "Объект JSON",
+      "Ошибку"
+     ],
+     "correct": 0,
+     "explain": "Кодировка \"utf8\" превращает байты в текст."
+    },
+    {
+     "id": "enoent",
+     "skill": "files",
+     "slide": 6,
+     "type": "single",
+     "text": "Первый запуск, файла todos.json ещё нет. Что сделать?",
+     "options": [
+      "Поймать ошибку с кодом ENOENT и вернуть запасное значение []",
+      "Остановить программу",
+      "Создать файл руками заранее",
+      "Игнорировать — readFile вернёт null"
+     ],
+     "correct": 0,
+     "explain": "Нет файла — это нормальная ситуация, а не авария."
+    },
+    {
+     "id": "save",
+     "skill": "files",
+     "slide": 5,
+     "type": "single",
+     "text": "Задачу добавили в массив `todos`. Почему после перезапуска её нет?",
+     "options": [
+      "Массив в памяти — нужно записать файл через writeFile",
+      "Нужен return",
+      "Нужен process.exit(0)",
+      "JSON не умеет хранить массивы"
+     ],
+     "correct": 0,
+     "explain": "Память живёт, пока работает программа. На диске — только то, что записали."
+    },
+    {
+     "id": "argv",
+     "skill": "cli",
+     "slide": 7,
+     "type": "single",
+     "text": "Запуск `npm start -- add Хлеб`. Что в `process.argv.slice(2)`?",
+     "options": [
+      "[\"add\", \"Хлеб\"]",
+      "[\"npm\", \"start\", \"add\", \"Хлеб\"]",
+      "\"add Хлеб\"",
+      "[\"node\", \"main.ts\"]"
+     ],
+     "correct": 0,
+     "explain": "Первые два элемента — путь к node и к файлу. Свои аргументы — с индекса 2."
+    },
+    {
+     "id": "exit",
+     "skill": "cli",
+     "slide": 7,
+     "type": "single",
+     "text": "Что значит код выхода 1?",
+     "options": [
+      "Программа завершилась с ошибкой",
+      "Всё успешно",
+      "Выполнена одна команда",
+      "Программа ещё работает"
+     ],
+     "correct": 0,
+     "explain": "0 — успех, любое другое число — ошибка."
+    }
+   ]
+  },
+  {
+   "id": "node/02",
+   "track": "node",
+   "n": 2,
+   "title": "Node.js #2. HTTP и сервер на чистом Node.js",
+   "skills": {
+    "http": "HTTP — это текст",
+    "server": "createServer и маршруты",
+    "body": "Тело и JSON",
+    "test": "Проверка сервера"
+   },
+   "questions": [
+    {
+     "id": "parts",
+     "skill": "http",
+     "slide": 3,
+     "type": "multi",
+     "text": "Из чего состоит HTTP-запрос? Выберите все верные.",
+     "options": [
+      "Метод и путь",
+      "Заголовки",
+      "Тело (не всегда)",
+      "HTML-страница сервера"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Первая строка — метод, путь, версия. Потом заголовки, пустая строка и тело."
+    },
+    {
+     "id": "end",
+     "skill": "server",
+     "slide": 5,
+     "type": "single",
+     "text": "Клиент ждёт ответа бесконечно. Что забыли?",
+     "options": [
+      "res.end() — закончить ответ",
+      "res.status",
+      "readBody",
+      "return"
+     ],
+     "correct": 0,
+     "explain": "Пока ответ не закончен, клиент ждёт — до таймаута."
+    },
+    {
+     "id": "twice",
+     "skill": "server",
+     "slide": 5,
+     "type": "single",
+     "text": "Ошибка `ERR_HTTP_HEADERS_SENT`. Что случилось?",
+     "options": [
+      "На один запрос ответили дважды — после ответа нет return",
+      "Нет заголовков",
+      "Неверный порт",
+      "Тело слишком большое"
+     ],
+     "correct": 0,
+     "explain": "После sendJson сразу return, иначе код дойдёт до второго ответа."
+    },
+    {
+     "id": "pathname",
+     "skill": "server",
+     "slide": 5,
+     "type": "single",
+     "text": "Почему `req.url === \"/menu\"` не срабатывает для `/menu?max=250`?",
+     "options": [
+      "req.url содержит ?строку — сравнивайте url.pathname",
+      "Нужен POST",
+      "Сервер не видит параметры",
+      "Нужен слеш в конце"
+     ],
+     "correct": 0,
+     "explain": "new URL(req.url, \"http://localhost\").pathname — путь без параметров."
+    },
+    {
+     "id": "body",
+     "skill": "body",
+     "slide": 6,
+     "type": "single",
+     "text": "Почему тело запроса нужно «собирать»?",
+     "options": [
+      "Оно приходит потоком — частями",
+      "Оно зашифровано",
+      "Его нет в POST",
+      "Node читает только заголовки"
+     ],
+     "correct": 0,
+     "explain": "Собираем куски в Buffer, потом превращаем в строку и JSON.parse."
+    },
+    {
+     "id": "bad",
+     "skill": "body",
+     "slide": 6,
+     "type": "single",
+     "text": "Клиент прислал кривой JSON. Как должен ответить сервер?",
+     "options": [
+      "400 с понятной ошибкой, сервер продолжает работать",
+      "Упасть",
+      "200 и пустой ответ",
+      "500"
+     ],
+     "correct": 0,
+     "explain": "Ошибка клиента — 4xx. Плохие данные не должны ронять сервер."
+    },
+    {
+     "id": "test",
+     "skill": "test",
+     "slide": 7,
+     "type": "single",
+     "text": "Как проверить POST /orders?",
+     "options": [
+      "Файлом requests.http (REST Client) или автотестом",
+      "Открыть адрес в браузере",
+      "Через console.log в браузере",
+      "Никак, только на продакшене"
+     ],
+     "correct": 0,
+     "explain": "Из адресной строки браузер отправляет только GET."
+    }
+   ]
+  },
+  {
    "id": "node/03",
    "track": "node",
    "n": 3,
@@ -387,6 +6524,379 @@
      ],
      "correct": 0,
      "explain": "Отправляют ответ json / send / end. res.status(204).end()."
+    }
+   ]
+  },
+  {
+   "id": "node/04",
+   "track": "node",
+   "n": 4,
+   "title": "Node.js #4. Middleware и слоёная архитектура",
+   "skills": {
+    "mw": "Middleware и next",
+    "order": "Порядок app.use",
+    "errors": "Ошибки в одном месте",
+    "layers": "Четыре слоя",
+    "async": "async-маршруты"
+   },
+   "questions": [
+    {
+     "id": "next",
+     "skill": "mw",
+     "slide": 3,
+     "type": "single",
+     "text": "Запрос «висит» и не доходит до маршрута. Что забыли в middleware?",
+     "options": [
+      "Вызвать next()",
+      "res.end()",
+      "return",
+      "express.json()"
+     ],
+     "correct": 0,
+     "explain": "Middleware либо отвечает, либо передаёт запрос дальше через next()."
+    },
+    {
+     "id": "four",
+     "skill": "errors",
+     "slide": 5,
+     "type": "single",
+     "text": "Почему обработчик ошибок не срабатывает?",
+     "code": "app.use((err, req, res) => {\n  res.status(500).json({ error: \"Ошибка\" });\n});",
+     "options": [
+      "Нужно четыре аргумента: (err, req, res, next)",
+      "Нужен return",
+      "Он должен быть первым",
+      "err — не объект"
+     ],
+     "correct": 0,
+     "explain": "Express узнаёт обработчик ошибок по четырём параметрам."
+    },
+    {
+     "id": "order",
+     "skill": "order",
+     "slide": 4,
+     "type": "single",
+     "text": "Какой порядок `app.use` правильный?",
+     "options": [
+      "logger и express.json → маршруты → 404 → обработчик ошибок",
+      "Обработчик ошибок → маршруты → json",
+      "Маршруты → logger → json",
+      "Порядок не важен"
+     ],
+     "correct": 0,
+     "explain": "Запрос проходит цепочку сверху вниз."
+    },
+    {
+     "id": "service",
+     "skill": "layers",
+     "slide": 6,
+     "type": "single",
+     "text": "Сервис не нашёл товар. Что он делает?",
+     "options": [
+      "throw new HttpError(404, …)",
+      "res.status(404).json(…)",
+      "return null и молчит",
+      "console.log и продолжает"
+     ],
+     "correct": 0,
+     "explain": "Сервис ничего не знает про res. Он бросает ошибку, а отвечает обработчик ошибок."
+    },
+    {
+     "id": "async",
+     "skill": "async",
+     "slide": 7,
+     "type": "single",
+     "text": "Зачем `asyncHandler` вокруг async-маршрута в Express 4?",
+     "options": [
+      "Express 4 не ловит ошибки async-функций — обёртка передаёт их в next",
+      "Чтобы маршрут работал быстрее",
+      "Чтобы добавить await",
+      "Без неё async не запускается"
+     ],
+     "correct": 0,
+     "explain": "Без обёртки ошибка уйдёт в «unhandled rejection», а клиент не получит ответ."
+    },
+    {
+     "id": "route",
+     "skill": "order",
+     "slide": 4,
+     "type": "single",
+     "text": "Почему GET /products/stats отвечает «Нет товара stats»?",
+     "options": [
+      "Маршрут /:id стоит выше /stats и перехватывает запрос",
+      "Нет middleware",
+      "stats — зарезервированное слово",
+      "Нужен POST"
+     ],
+     "correct": 0,
+     "explain": "Маршруты-«слова» объявляют выше маршрутов с параметром."
+    },
+    {
+     "id": "client",
+     "skill": "errors",
+     "slide": 5,
+     "type": "multi",
+     "text": "Что верно про ответ при ошибке 500? Выберите все верные.",
+     "options": [
+      "Клиенту — общее «Ошибка сервера»",
+      "Подробности и стек — в лог",
+      "Клиенту — полный стек, чтобы он помог",
+      "Ответ отправляется один раз"
+     ],
+     "correct": [
+      0,
+      1,
+      3
+     ],
+     "explain": "Внутренности сервера — подсказка злоумышленнику."
+    }
+   ]
+  },
+  {
+   "id": "node/05",
+   "track": "node",
+   "n": 5,
+   "title": "Node.js #5. Валидация, ошибки и безопасность",
+   "skills": {
+    "zod": "Схема zod",
+    "validate": "Проверка на входе",
+    "security": "helmet, cors, лимиты",
+    "secrets": "Секреты и ошибки"
+   },
+   "questions": [
+    {
+     "id": "type",
+     "skill": "zod",
+     "slide": 3,
+     "type": "single",
+     "text": "Почему проверки «если поле есть» мало?",
+     "code": "if (!body.price) return res.status(400)…",
+     "options": [
+      "Строка \"дорого\" пройдёт — тип не проверяется",
+      "Она слишком медленная",
+      "price всегда есть",
+      "Её нельзя писать в Express"
+     ],
+     "correct": 0,
+     "explain": "Схема проверяет и наличие, и тип, и ограничения: z.number().int().positive()."
+    },
+    {
+     "id": "safeparse",
+     "skill": "zod",
+     "slide": 3,
+     "type": "single",
+     "text": "Чем `safeParse` отличается от `parse`?",
+     "options": [
+      "safeParse не бросает ошибку, а возвращает { success, data | error }",
+      "safeParse быстрее",
+      "safeParse не проверяет типы",
+      "Ничем"
+     ],
+     "correct": 0,
+     "explain": "С safeParse удобно ответить 400 со списком полей."
+    },
+    {
+     "id": "coerce",
+     "skill": "validate",
+     "slide": 4,
+     "type": "single",
+     "text": "Как проверить `?max=250`, если в схеме `z.number()` валит запрос?",
+     "options": [
+      "z.coerce.number() — из адреса приходят строки",
+      "Убрать проверку",
+      "z.string().number()",
+      "parseInt в схеме нельзя"
+     ],
+     "correct": 0,
+     "explain": "Всё из адреса и :id — строки. coerce превращает перед проверкой."
+    },
+    {
+     "id": "cors",
+     "skill": "security",
+     "slide": 6,
+     "type": "single",
+     "text": "Чем опасен `app.use(cors())` без настроек?",
+     "options": [
+      "Разрешает запросы с любого сайта",
+      "Запрещает всё",
+      "Ломает JSON",
+      "Ничем"
+     ],
+     "correct": 0,
+     "explain": "Указывайте origin — список своих фронтендов."
+    },
+    {
+     "id": "limit",
+     "skill": "security",
+     "slide": 6,
+     "type": "single",
+     "text": "Зачем `express.json({ limit: \"10kb\" })`?",
+     "options": [
+      "Огромное тело не займёт всю память сервера",
+      "Чтобы JSON был быстрее",
+      "Чтобы проверять поля",
+      "Это лимит запросов в минуту"
+     ],
+     "correct": 0,
+     "explain": "Без лимита сервер можно завалить одним большим запросом."
+    },
+    {
+     "id": "env",
+     "skill": "secrets",
+     "slide": 7,
+     "type": "single",
+     "text": "Где хранить API-ключ?",
+     "options": [
+      "В переменной окружения; .env — в .gitignore",
+      "Прямо в коде",
+      "В README",
+      "В localStorage"
+     ],
+     "correct": 0,
+     "explain": "Попавший в git ключ остаётся в истории навсегда."
+    },
+    {
+     "id": "front",
+     "skill": "validate",
+     "slide": 5,
+     "type": "multi",
+     "text": "Что верно? Выберите все верные.",
+     "options": [
+      "Проверка на фронтенде не защищает сервер",
+      "Лимит запросов ставят первым в цепочке",
+      "Стек ошибки — только в лог",
+      "Если есть zod, helmet не нужен"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Запрос можно отправить напрямую, минуя форму. helmet решает другую задачу — заголовки безопасности."
+    }
+   ]
+  },
+  {
+   "id": "nest/01",
+   "track": "nest",
+   "n": 1,
+   "title": "NestJS #1. Зачем NestJS: модули, контроллеры, сервисы",
+   "skills": {
+    "parts": "Модуль, контроллер, сервис",
+    "decorators": "Декораторы маршрутов",
+    "di": "Внедрение зависимостей",
+    "exceptions": "Исключения с кодом"
+   },
+   "questions": [
+    {
+     "id": "roles",
+     "skill": "parts",
+     "slide": 3,
+     "type": "single",
+     "text": "Что делает контроллер в Nest?",
+     "options": [
+      "Принимает запрос и отдаёт ответ — логика в сервисе",
+      "Хранит данные",
+      "Собирает модули",
+      "Подключает базу данных"
+     ],
+     "correct": 0,
+     "explain": "Контроллер — маршруты. Сервис — логика. Модуль — собирает их вместе."
+    },
+    {
+     "id": "route",
+     "skill": "decorators",
+     "slide": 4,
+     "type": "single",
+     "text": "Какой адрес обработает этот метод?",
+     "code": "@Controller(\"menu\")\nexport class MenuController {\n  @Get(\":id\")\n  findOne(@Param(\"id\") id: string) { … }\n}",
+     "options": [
+      "GET /menu/2",
+      "GET /:id",
+      "POST /menu",
+      "GET /menu?id=2"
+     ],
+     "correct": 0,
+     "explain": "Префикс из @Controller + путь из @Get."
+    },
+    {
+     "id": "parseint",
+     "skill": "decorators",
+     "slide": 4,
+     "type": "single",
+     "text": "`@Param(\"id\") id: number` — почему `id === 2` не срабатывает?",
+     "options": [
+      "Тип в TS не превращает строку — нужен ParseIntPipe",
+      "Нужен @Query",
+      "Nest не поддерживает числа",
+      "id всегда undefined"
+     ],
+     "correct": 0,
+     "explain": "Из адреса приходит строка \"2\". @Param(\"id\", ParseIntPipe) превращает и проверяет."
+    },
+    {
+     "id": "providers",
+     "skill": "di",
+     "slide": 6,
+     "type": "single",
+     "text": "Приложение не запускается: Nest can't resolve dependencies of MenuController. Что забыли?",
+     "options": [
+      "Добавить MenuService в providers модуля",
+      "Написать new MenuService()",
+      "Добавить @Get",
+      "Указать порт"
+     ],
+     "correct": 0,
+     "explain": "Nest создаёт только то, что зарегистрировано в providers."
+    },
+    {
+     "id": "new",
+     "skill": "di",
+     "slide": 6,
+     "type": "single",
+     "text": "Почему плохо писать `private service = new MenuService()` в контроллере?",
+     "options": [
+      "Ломает DI: сервис не общий и его нельзя подменить в тестах",
+      "Так не скомпилируется",
+      "Это медленнее",
+      "Ничем"
+     ],
+     "correct": 0,
+     "explain": "Просим в конструкторе — Nest приносит один общий экземпляр."
+    },
+    {
+     "id": "404",
+     "skill": "exceptions",
+     "slide": 7,
+     "type": "single",
+     "text": "Как ответить 404 «Нет напитка 9»?",
+     "options": [
+      "throw new NotFoundException(\"Нет напитка 9\")",
+      "return 404",
+      "res.status(404)",
+      "throw new Error(\"404\")"
+     ],
+     "correct": 0,
+     "explain": "Готовые исключения Nest сами превращаются в ответ с нужным кодом."
+    },
+    {
+     "id": "rules",
+     "skill": "parts",
+     "slide": 5,
+     "type": "multi",
+     "text": "Что верно? Выберите все верные.",
+     "options": [
+      "Модуль не в imports — его маршруты дают 404",
+      "POST по умолчанию отвечает 201",
+      "throw new Error(…) даёт 500 без подробностей",
+      "Маршрут \":id\" должен стоять выше \"stats\""
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Как и в Express: маршрут-слово «stats» выше «:id»."
     }
    ]
   }
