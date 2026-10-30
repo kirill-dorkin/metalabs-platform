@@ -2180,3 +2180,25 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .fw-row span{color:var(--soft)}
 .fw-row b{font:700 22px var(--mono)}
 .fw-row b.ok{color:var(--good)}.fw-row b.no{color:var(--bad)}
+
+/* ── fx-: оси flex — живой контейнер со стрелками осей (HTML/CSS #9) ── */
+.fx-cover{display:flex;flex-direction:column;gap:16px}
+.fx-cover-row{display:flex;align-items:center;gap:10px;padding:16px;border:2px dashed var(--line-2);border-radius:12px;min-height:90px}
+.fx-cover-row span{padding:10px 16px;border-radius:10px;background:#8cb6c0;color:#12313a;font:700 20px var(--sans)}
+.fx-cover-row .fx-cover-sp{flex:1;padding:0;background:none}
+.fx-cover-ax{display:flex;justify-content:space-between;font:700 18px var(--mono);color:var(--accent-ink)}
+.fx-pair .pane.left .mem-step{font-size:24px;padding:16px 22px}
+.fx-stage{flex:1;min-height:0;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;gap:12px}
+.fx-ax{display:flex;align-items:center;gap:10px;font:700 18px var(--mono);color:var(--accent-ink)}
+.fx-ax i{font:600 16px var(--mono);font-style:normal;color:var(--muted)}
+.fx-top{grid-column:2;flex-wrap:wrap}
+.fx-left{grid-row:2;flex-direction:row;align-items:stretch;gap:8px}
+.fx-left b,.fx-left i{writing-mode:vertical-rl;transform:rotate(180deg);align-self:center}
+.fx-arrow.h{flex:1;height:4px;min-width:60px;background:linear-gradient(90deg,var(--accent-ink),var(--accent-ink)) left/calc(100% - 14px) 100% no-repeat;position:relative}
+.fx-arrow.h::after{content:"";position:absolute;right:0;top:-7px;border:9px solid transparent;border-left:14px solid var(--accent-ink);border-right:0}
+.fx-arrow.v{width:4px;min-height:60px;background:linear-gradient(var(--accent-ink),var(--accent-ink)) top/100% calc(100% - 14px) no-repeat;position:relative}
+.fx-arrow.v::after{content:"";position:absolute;left:-7px;bottom:0;border:9px solid transparent;border-top:14px solid var(--accent-ink);border-bottom:0}
+.fx-box{grid-column:2;grid-row:2;min-height:0;height:100%;padding:14px;border:3px dashed #9aa0ad;border-radius:16px;background:#f6f3ee;overflow:hidden}
+.fx-item{display:flex;align-items:center;justify-content:center;min-width:110px;min-height:60px;padding:10px 18px;border-radius:12px;background:#8cb6c0;color:#12313a;font:800 24px var(--sans)}
+.fx-item.grow{background:#c8f25a;color:#101114}
+.fx-item.push{background:#f9cc9d}
