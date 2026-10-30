@@ -1938,3 +1938,23 @@ body:not(.light) .jt-token .s{color:#5ab4ef}
 .jt-token.none{color:var(--t-error);font-weight:800}
 .jt-data{display:flex;flex-direction:column;gap:4px;justify-content:center}
 .jt-data pre{margin:0;padding:10px 12px;border-radius:12px;border:2.5px solid var(--line);font:700 15px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ═════════ NestJS #13: три проверки ═════════ */
+.rl-gates{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:6px;align-items:stretch}
+.rl-gate{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:12px;border:2.5px solid var(--line);animation:mpop .35s ease}
+.rl-gate span{font:800 14px var(--mono)}
+.rl-gate em{font:600 12px var(--mono);font-style:normal;color:var(--muted)}
+.rl-gate b{font:800 14px var(--mono);overflow-wrap:anywhere}
+.rl-gate.ok{border-color:#5fa04e}
+.rl-gate.ok b{color:#5fa04e}
+.rl-gate.bad{border-color:var(--t-error)}
+.rl-gate.bad b{color:var(--t-error)}
+.rl-gate.skip{border-style:dashed}
+.rl-gate.skip b{color:var(--muted)}
+.rl-gate.idle{opacity:.4}
+.rl-arrow{font-style:normal;align-self:center;color:var(--muted)}
+.rl-matrix table{font-size:14px}
+.rl-matrix table td.yes,.rl-matrix table td.no{text-align:center}
+.rl-matrix td i{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font:900 17px var(--mono);font-style:normal;color:#fff;background:#5fa04e}
+.rl-matrix td.no i{background:var(--t-error)}
+.rl-matrix table td.hl{outline:3px solid #f5a524;outline-offset:-3px;border-radius:6px}
