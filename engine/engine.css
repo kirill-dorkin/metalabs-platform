@@ -2294,3 +2294,14 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .gz-commit.head i{background:var(--accent-ink)}
 .gz-commit+.gz-commit::before{content:"";position:absolute;left:12px;top:-12px;width:3px;height:22px;background:var(--line-2)}
 .gz-back{grid-column:1 / -1;padding:10px 14px;border-radius:12px;background:var(--accent-soft);font:700 20px var(--sans);color:var(--accent-ink);text-align:center}
+
+/* ── gh-: компьютер ↔ GitHub ↔ второй компьютер (HTML/CSS #15) ── */
+.gh-map{display:grid;grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr) 54px minmax(0,1fr);align-items:stretch;min-height:0}
+.gh-box{display:flex;flex-direction:column;gap:6px;padding:18px 14px;border-radius:18px;background:var(--surface);border:2px solid var(--line-2);min-width:0}
+.gh-box>b{font:800 22px var(--sans)}
+.gh-box>em{font:500 15px var(--mono);font-style:normal;color:var(--muted);margin-bottom:6px}
+.gh-box.gh{border-color:var(--accent-ink)}
+.gh-box.off{border-style:dashed;opacity:.6}
+.gh-pages{margin-top:auto;padding:10px 12px;border-radius:12px;background:var(--accent-soft);font:700 16px var(--mono);color:var(--accent-ink);overflow-wrap:anywhere}
+.gh-arrow{align-self:center;justify-self:center;font:800 18px var(--mono);color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg)}
+.gh-arrow.on{color:var(--accent-ink)}
