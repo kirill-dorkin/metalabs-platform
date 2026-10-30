@@ -21,7 +21,7 @@ engine/   движок тестов — без HTTP и базы
   sandbox/          запуск кода ученика (JS / TS): отдельный процесс без переменных окружения и доступа к файлам,
                     пустой контекст vm, лимиты времени и памяти; внутри — консоль, таймеры, fetch, localStorage, мини-DOM
   graders/          разбор HTML и CSS (каскад, специфичность, @media)
-  banks/index.js    все итоговые тесты: b1 «Вёрстка и Git», b2 «JavaScript и TypeScript», b3 «React»
+  banks/index.js    все итоговые тесты: b1 «Вёрстка и Git», b2 «JavaScript и TypeScript», b3 «React», b4 «Node.js и NestJS»
 server/   один Express
   api.js            все маршруты /api: lesson, exam, teacher
   services/         lesson (тесты уроков), exam (сессии, попытки, таймер), students (общая таблица), admin (копии, перенос)

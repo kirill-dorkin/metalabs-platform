@@ -9,7 +9,7 @@ window.COURSE = {
     { n: 1, title: 'Вёрстка и Git', tracks: ['html'], exam: '/exam/' },
     { n: 2, title: 'JavaScript и TypeScript', tracks: ['js', 'ts'], exam: '/exam/' },
     { n: 3, title: 'React', tracks: ['react'], exam: '/exam/' },
-    { n: 4, title: 'Node.js и NestJS', tracks: ['node', 'nest'] },
+    { n: 4, title: 'Node.js и NestJS', tracks: ['node', 'nest'], exam: '/exam/' },
   ],
   tracks: [
     {

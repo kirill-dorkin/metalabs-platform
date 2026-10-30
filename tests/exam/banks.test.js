@@ -136,3 +136,27 @@ export default function ProductList({ products }) {
   const ok = Object.fromEntries(r.results.map((x) => [x.id, x.ok]));
   assert.deepEqual(ok, { key: false, onclick: true, 'no-push': true, count: false, markup: false });
 });
+
+test('блок 4: неполные исправления бэкенда не засчитываются', () => {
+  const b4 = EXAMS.find((b) => b.id === 'b4');
+  const auth = b4.practice.find((p) => p.id === 'p5-auth');
+  const r = runPractice(auth, `@Injectable()
+export class AuthService {
+  constructor(private prisma: PrismaService, private jwt: JwtService) {}
+  async register(dto: RegisterDto) {
+    const passwordHash = await bcrypt.hash(dto.password, 10);
+    return this.prisma.user.create({ data: { email: dto.email, passwordHash, name: dto.name } });
+  }
+  async login(dto: LoginDto) {
+    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    if (!user) throw new UnauthorizedException('Неверный email или пароль');
+    if (!(await bcrypt.compare(dto.password, user.passwordHash))) throw new UnauthorizedException('Неверный email или пароль');
+    return { token: this.jwt.sign({ sub: user.id, email: user.email }) };
+  }
+}`);
+  const ok = Object.fromEntries(r.results.map((x) => [x.id, x.ok]));
+  assert.deepEqual(ok, { hash: true, compare: true, 'one-error': true, 'no-hash-out': false, email: false, payload: true });
+  const express = b4.practice.find((p) => p.id === 'p1-express');
+  const e = runPractice(express, express.starter.replace("const app = express();", "const app = express();\napp.use(express.json());"));
+  assert.deepEqual(e.results.filter((x) => x.ok).map((x) => x.id), ['json']);
+});

@@ -578,6 +578,7 @@ export async function renderBank(block) {
         <p class="note" style="margin-top:6px">${esc(p.text)}</p>
         <div class="instruction-rows" style="margin-top:12px">${p.requirements.map((r, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><p>${esc(r.label)} <span class="purple small">· ${esc(byTopic[r.topic]?.title || '')}</span></p></div>`).join('')}</div>
         ${p.givenHtml || p.page ? `<details style="margin-top:12px"><summary>Готовый HTML</summary>${codeWindow(p.givenHtml || p.page, { lang: 'html' })}</details>` : ''}
+        ${p.starter ? `<details style="margin-top:8px"><summary>${p.mode === 'read' ? 'Код с ошибками — что получает ученик' : 'Заготовка для ученика'}</summary>${codeWindow(p.starter, { lang: modeLang(p.mode), label: 'заготовка' })}</details>` : ''}
         <details style="margin-top:8px"><summary>Эталон</summary>${codeWindow(p.solution, { lang: modeLang(p.mode), label: 'эталон' })}</details></div>`).join('')}
     </section>
   </main>`;
