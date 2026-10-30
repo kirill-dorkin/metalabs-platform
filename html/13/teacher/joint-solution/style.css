@@ -1,0 +1,65 @@
+/*
+  ═══════════════════════════════════════════════════════
+  style.css · форма записи
+  ═══════════════════════════════════════════════════════
+*/
+/* готово: основа страницы */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; background: #f6f3ee; }
+.page { max-width: 460px; margin: 0 auto; padding: 24px 16px; }
+
+/*
+  ── ШАГ 6 · ФОРМА В СТОЛБИК ──
+  Что: .form — grid, gap 10px (урок 10).
+       Поля input, select, textarea — ширина 100%,
+       padding 10px 12px, рамка 1px solid #cfcac0,
+       скругление 10px, шрифт как у страницы:
+       font: inherit.
+  Проверка: форма: grid · gap 10px
+            поле: 100% · padding 10px 12px
+*/
+.form {
+  display: grid;
+  gap: 10px;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cfcac0;
+  border-radius: 10px;
+  font: inherit;
+}
+
+
+
+/*
+  ── ШАГ 7 · ФОКУС И КНОПКА ──
+  Что: input:focus, select:focus, textarea:focus —
+       рамка border-color #1d3557, outline: none.
+       button — padding 14px, фон #1d3557, белый текст,
+       без рамки, скругление 10px; при наведении — #0f2540.
+  Проверка: поле в фокусе: рамка #1d3557
+            кнопка: #1d3557 · при наведении #0f2540
+*/
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #1d3557;
+  outline: none;
+}
+
+button {
+  padding: 14px;
+  background-color: #1d3557;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+}
+
+button:hover {
+  background-color: #0f2540;
+}
+

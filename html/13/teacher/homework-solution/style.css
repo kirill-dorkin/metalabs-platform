@@ -1,0 +1,101 @@
+/*
+  ═══════════════════════════════════════════════════════
+  style.css · форма записи
+  ═══════════════════════════════════════════════════════
+*/
+/* готово: основа страницы */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; }
+.page { max-width: 620px; margin: 0 auto; padding: 24px 16px; }
+fieldset { border: 1px solid #dddddd; border-radius: 12px; }
+
+/*
+  ── ШАГ 5 · ФОРМА И ПОЛЯ ──
+  Что: .form — grid, gap 14px. Поля input[type="text"],
+       input[type="tel"], input[type="date"], select,
+       textarea — ширина 100%, padding 10px 12px,
+       рамка 1px solid #cccccc, скругление 8px.
+  Проверка: форма: grid · gap 14px
+            поле: 100% · скругление 8px
+*/
+.form {
+  display: grid;
+  gap: 14px;
+}
+
+input[type="text"],
+input[type="tel"],
+input[type="date"],
+select,
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cccccc;
+  border-radius: 8px;
+}
+
+
+
+/*
+  ── ШАГ 6 · ДВЕ КОЛОНКИ ОТ 600px ──
+  Что: на телефоне .form__row — grid, gap 14px,
+       одна колонка. @media (min-width: 600px) —
+       две колонки repeat(2, 1fr).
+  Проверка: строка на 375px: 1fr
+            строка на 800px: repeat(2, 1fr)
+*/
+.form__row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 600px) {
+  .form__row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+
+
+/*
+  ── ШАГ 7 · СОСТОЯНИЯ ──
+  Что: поля при фокусе — рамка #d6336c, outline: none.
+       button — padding 14px, фон #d6336c, белый текст,
+       без рамки, transition: background-color 0.2s;
+       при наведении — фон #a61e4d.
+  Проверка: фокус: #d6336c
+            кнопка при наведении: #a61e4d
+*/
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #d6336c;
+  outline: none;
+}
+
+button {
+  padding: 14px;
+  background-color: #d6336c;
+  color: #ffffff;
+  border: none;
+  transition: background-color 0.2s;
+}
+
+button:hover {
+  background-color: #a61e4d;
+}
+
+
+/*
+  ── ВОПРОСЫ (ответьте письменно здесь, в комментарии) ──
+  1) Зачем label связывать с полем через for и id?
+     Что изменится для пользователя?
+  2) Почему у трёх radio одинаковый name, а у полей
+     имени и телефона — разный?
+  3) Что сделает браузер с required и type="email",
+     и почему сервер всё равно должен проверять данные?
+
+  Ответы:
+
+*/

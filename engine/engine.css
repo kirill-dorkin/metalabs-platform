@@ -2248,3 +2248,18 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .rs-box{flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-start}
 .rs-device{flex:none;position:relative;overflow:hidden;border:6px solid #1d1f24;border-radius:18px;background:#fff;box-sizing:content-box}
 .rs-device iframe{position:absolute;top:0;left:0;border:0;display:block;transform-origin:0 0;pointer-events:none}
+
+/* ── fm-: что уйдёт на сервер — форма, пары имя=значение, подсказка браузера (HTML/CSS #13) ── */
+.fm-cover{display:flex;flex-direction:column;gap:8px;width:300px;font:600 18px var(--sans)}
+.fm-cover-in{padding:10px 14px;border:2px solid #1d3557;border-radius:10px;background:#fff;color:#1d1f24;font-weight:500}
+.fm-cover-in.bad{border-color:#d64553;color:#d64553}
+.fm-cover-btn{margin-top:6px;padding:12px;border-radius:10px;background:#1d3557;color:#fff;text-align:center;font-weight:800}
+.fm-pair .pane.left .mem-step{font-size:24px;padding:16px 22px}
+.fm-pair .pane.right{gap:14px}
+.fm-browser{flex:1.2 1 0}
+.fm-bubble{flex:none;align-self:flex-start;padding:12px 18px;border-radius:12px;background:#fff4e0;border:2px solid #c46a00;color:#8a4a00;font:700 21px var(--sans)}
+.fm-sent{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:16px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.fm-sent .caps{width:100%}
+.fm-kv{padding:8px 14px;border-radius:10px;background:var(--accent-soft);font:600 26px var(--mono)}
+.fm-kv b{color:var(--accent-ink)}
+.fm-empty{font:600 22px var(--sans);color:var(--muted)}
