@@ -66,9 +66,9 @@
         zoom: 1.5, sayRight: true, heading: 'СОСТОЯНИЯ ПОЛЕЙ',
         steps: [
           { lang: 'css', file: 'style.css', html: FOCUS_HTML, css: FOCUS_BASE, code: 'input {\n  border: 1px solid #cfcac0;\n}', line: 2, label: 'Обычное состояние: тонкая рамка. Нажмите Tab на настоящей странице — у поля появится обводка браузера.', term: 'default state — обычное состояние' },
-          { css: FOCUS_BASE + '.a{border-color:#1d3557;outline:none;box-shadow:0 0 0 3px #1d355733}', code: 'input:focus {\n  border-color: #1d3557;\n  outline: none;\n  box-shadow: 0 0 0 3px\n    rgba(29, 53, 87, 0.2);\n}', line: [2, 5], sel: '.a', label: '`:focus` — поле, в котором сейчас курсор. Своя рамка и мягкое свечение вместо стандартной обводки.', term: ':focus — в фокусе' },
-          { css: FOCUS_BASE + '.a{border-color:#1d3557;box-shadow:0 0 0 3px #1d355733}.b{border-color:#d64553}', code: 'input:invalid {\n  border-color: #d64553;\n}', line: 2, sel: '.b', label: '`:invalid` — значение не прошло проверку браузера (например, email без @). Подсвечиваем красным.', term: ':invalid — неверное значение' },
-          { css: FOCUS_BASE + 'button{background:#0f2540}', code: 'button:hover {\n  background: #0f2540;\n}', line: 2, sel: 'button', label: 'Кнопка при наведении темнеет — как на уроке 12. Состояния делают форму «живой».', term: ':hover — при наведении' },
+          { css: FOCUS_BASE + '.a{border-color:#1d3557;outline:none;box-shadow:0 0 0 3px #1d355733}', code: 'input:focus {\n  border-color: #1d3557;\n  outline: none;\n  box-shadow: 0 0 0 3px\n    rgba(29, 53, 87, 0.2);\n}', line: [2, 5], label: '`:focus` — поле, в котором сейчас курсор. Своя рамка и мягкое свечение вместо стандартной обводки.', term: ':focus — в фокусе' },
+          { css: FOCUS_BASE + '.a{border-color:#1d3557;box-shadow:0 0 0 3px #1d355733}.b{border-color:#d64553}', code: 'input:invalid {\n  border-color: #d64553;\n}', line: 2, label: '`:invalid` — значение не прошло проверку браузера (например, email без @). Подсвечиваем красным.', term: ':invalid — неверное значение' },
+          { css: FOCUS_BASE + 'button{background:#0f2540}', code: 'button:hover {\n  background: #0f2540;\n}', line: 2, label: 'Кнопка при наведении темнеет — как на уроке 12. Состояния делают форму «живой».', term: ':hover — при наведении' },
         ],
       },
     },
