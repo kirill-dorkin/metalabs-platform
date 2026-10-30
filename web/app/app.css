@@ -645,3 +645,6 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
 .console-head { padding: 8px 12px; font: 10px var(--mono); letter-spacing: 1px; color: var(--muted); border-bottom: 1px solid var(--line); }
 .console pre { margin: 0; padding: 12px 14px; min-height: 64px; max-height: 240px; overflow: auto; font: 13px/1.5 var(--mono); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .console.has-error pre { color: #ffb4bd; }
+
+/* Код без лигатур: => и !== видны как есть, а не ⇒ и ≢ */
+pre, code, textarea, .editor, .code-window, .mono, kbd { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }

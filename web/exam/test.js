@@ -420,10 +420,12 @@ function previewDoc(q, code) {
 }
 
 const MODE_FILE = { html: 'index.html', css: 'styles.css', js: 'script.js', ts: 'index.ts' };
+const READ_FILE = { jsx: 'Component.jsx', ts: 'service.ts', js: 'server.js' };
 const modeLang = (m) => (m === 'css' || m === 'html' ? m : 'js');
+const fileOf = (q) => (q.mode === 'read' ? READ_FILE[q.lang] || 'код' : MODE_FILE[q.mode]);
 
 function renderPractice(q, host) {
-  if (q.runnable) return renderCodePractice(q, host);
+  if (q.runnable || q.mode === 'read') return renderCodePractice(q, host);
   const code = S.answers[q.id] ?? q.starter ?? '';
   const pw = Number(ls.get('mlp_pw')) || (q.mode === 'css' ? 760 : 1200);
   const k = S.items.filter((x) => x.type === 'code').indexOf(q) + 1;
@@ -485,7 +487,8 @@ function renderPractice(q, host) {
   frame.srcdoc = previewDoc(q, editor.value);
 }
 
-// Практика JS / TS: код запускается на сервере в песочнице — ученик видит консоль и страницу, но не результат критериев
+// Практика JS / TS: код запускается на сервере в песочнице — ученик видит консоль и страницу, но не результат критериев.
+// Режим read («исправьте код»: React, Node, NestJS) — тот же экран без запуска.
 function renderCodePractice(q, host) {
   const code = S.answers[q.id] ?? q.starter ?? '';
   const k = S.items.filter((x) => x.type === 'code').indexOf(q) + 1;
@@ -507,23 +510,24 @@ function renderCodePractice(q, host) {
       </div>
       <div>
         <div class="code-window">
-          <div class="window-head"><span>${MODE_FILE[q.mode]} · ваш код</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> запустить · автосохранение</span></div>
+          <div class="window-head"><span>${fileOf(q)} · ваш код</span><span>${q.runnable ? '<kbd>Ctrl</kbd>+<kbd>Enter</kbd> запустить · ' : ''}автосохранение</span></div>
           <div id="editorHost"></div>
         </div>
-        <div class="run-bar"><button type="button" class="action" id="runBtn">▶ Запустить</button><span class="note" id="runNote">Запуск показывает вывод console.log и ошибки. Баллы считаются после завершения теста.</span></div>
+        ${q.runnable ? `<div class="run-bar"><button type="button" class="action" id="runBtn">▶ Запустить</button><span class="note" id="runNote">Запуск показывает вывод console.log и ошибки. Баллы считаются после завершения теста.</span></div>
         ${q.page ? `<div class="preview"><div class="preview-head"><span>СТРАНИЦА ПОСЛЕ ЗАПУСКА</span></div><div class="frame-host" style="height:220px"><iframe id="preview" sandbox title="Страница после запуска" style="width:100%;height:100%"></iframe></div></div>` : ''}
-        <div class="console" id="console" aria-live="polite"><div class="console-head">КОНСОЛЬ</div><pre id="consoleOut">Нажмите «▶ Запустить», чтобы проверить код.</pre></div>
+        <div class="console" id="console" aria-live="polite"><div class="console-head">КОНСОЛЬ</div><pre id="consoleOut">Нажмите «▶ Запустить», чтобы проверить код.</pre></div>` : '<p class="note" style="margin-top:12px">Этот код не запускается — исправьте ошибки прямо в нём. Проверка — по требованиям слева после завершения теста.</p>'}
       </div>
     </div>`;
   const frame = $('#preview');
   if (frame) frame.srcdoc = pageDoc(q.page);
   const editor = createEditor($('#editorHost'), {
     value: code,
-    lang: 'js',
+    lang: q.lang || 'js',
     placeholder: '// Пишите код здесь',
     onInput: (v) => setAnswer(q.id, v, 1200),
     onPaste: (e) => reportPaste(e, q),
   });
+  if (!q.runnable) return;
   const run = async () => {
     const btn = $('#runBtn');
     btn.disabled = true;

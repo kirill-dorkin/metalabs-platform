@@ -116,3 +116,23 @@ function receiptLine(i) { return i.name + ' x ' + i.qty + ' = ' + lineTotal(i); 
   const ok2 = Object.fromEntries(r2.results.map((x) => [x.id, x.ok]));
   assert.deepEqual(ok2, { line: true, total: true, service: false, text: false, pure: true });
 });
+
+test('блок 3: «исправьте код» — неполные исправления не засчитываются', () => {
+  const b3 = EXAMS.find((b) => b.id === 'b3');
+  const list = b3.practice.find((p) => p.id === 'p4-list-fix');
+  const r = runPractice(list, `import { useState } from 'react';
+export default function ProductList({ products }) {
+  const [cart, setCart] = useState([]);
+  const [count, setCount] = useState(0);
+  // onClick={() => add(p)} key={p.id}
+  function add(product) { setCart([...cart, product]); setCount(count + 1); }
+  return (
+    <ul>
+      {products.map((p, i) => <li key={i}>{p.title}<button onClick={() => add(p)}>+</button></li>)}
+      <p>В корзине: {count}</p>
+    </ul>
+  );
+}`);
+  const ok = Object.fromEntries(r.results.map((x) => [x.id, x.ok]));
+  assert.deepEqual(ok, { key: false, onclick: true, 'no-push': true, count: false, markup: false });
+});

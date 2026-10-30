@@ -68,6 +68,7 @@ export const stop = stopRefresh;
 // Язык подсветки кода практики по режиму проверки
 const modeLang = (mode) => (mode === 'css' || mode === 'html' ? mode : 'js');
 const MODE_FILE = { html: 'index.html', css: 'styles.css', js: 'script.js', ts: 'index.ts', read: 'код' };
+const READ_FILE = { jsx: 'Component.jsx', ts: 'service.ts', js: 'server.js' };
 
 // ───────────────────────── Главная
 let exams = [];
@@ -460,7 +461,7 @@ async function renderAttempt(id) {
       body = `<p class="note" style="margin-top:8px">Автопроверка: <b>${g.auto ?? g.points}</b> из ${g.max}${ov ? ` · ручная оценка: <b class="accent">${ov.points}</b>${ov.comment ? ` — ${esc(ov.comment)}` : ''}` : ''}</p>
         <ul class="check-list">${(g.checks || []).map((c) => `<li class="${c.ok ? '' : 'no'}">${esc(c.label)}</li>`).join('')}</ul>
         ${(g.notes || []).length ? `<div class="callout orange" style="margin-top:10px">${g.notes.map(esc).join('<br>')}</div>` : ''}
-        <details style="margin-top:12px" ${it.answer ? 'open' : ''}><summary>Код ученика</summary>${it.answer ? codeWindow(it.answer, { lang: modeLang(it.mode), label: `${MODE_FILE[it.mode] || 'код'} · ученик` }) : '<p class="note">Пусто</p>'}</details>
+        <details style="margin-top:12px" ${it.answer ? 'open' : ''}><summary>Код ученика</summary>${it.answer ? codeWindow(it.answer, { lang: modeLang(it.mode), label: `${(it.mode === 'read' ? READ_FILE[it.lang] : MODE_FILE[it.mode]) || 'код'} · ученик` }) : '<p class="note">Пусто</p>'}</details>
         ${it.givenHtml || it.page ? `<details style="margin-top:8px"><summary>Готовый HTML задания</summary>${codeWindow(it.givenHtml || it.page, { lang: 'html' })}</details>` : ''}
         <details style="margin-top:8px"><summary>Эталонное решение</summary>${codeWindow(it.solution || '', { lang: modeLang(it.mode), label: 'эталон' })}</details>`;
     } else {
@@ -573,7 +574,7 @@ export async function renderBank(block) {
     ${b.topics.map((t) => `<section style="margin-top:22px"><span class="eyebrow">Урок ${t.lesson} <span class="dim">/ ${esc(t.hint)}</span></span><h2 class="title" style="font-size:30px;margin-bottom:14px">${esc(t.title)}</h2>
       ${b.questions.filter((q) => q.topic === t.id).sort((x, y) => x.level - y.level).map(qHtml).join('')}</section>`).join('')}
     <section style="margin-top:22px"><span class="eyebrow">Часть 4</span><h2 class="title" style="font-size:30px;margin-bottom:14px">Практика</h2>
-      ${b.practice.map((p) => `<div class="item-review st-correct"><div class="row" style="align-items:flex-start"><h4 style="flex:1">${esc(p.title)}</h4><span class="pill">${p.points} б. · ~${p.minutes} мин · ${p.mode.toUpperCase()}</span></div>
+      ${b.practice.map((p) => `<div class="item-review st-correct"><div class="row" style="align-items:flex-start"><h4 style="flex:1">${esc(p.title)}</h4><span class="pill">${p.points} б. · ~${p.minutes} мин · ${p.mode === 'read' ? 'исправить код' : p.mode.toUpperCase()}</span></div>
         <p class="note" style="margin-top:6px">${esc(p.text)}</p>
         <div class="instruction-rows" style="margin-top:12px">${p.requirements.map((r, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><p>${esc(r.label)} <span class="purple small">· ${esc(byTopic[r.topic]?.title || '')}</span></p></div>`).join('')}</div>
         ${p.givenHtml || p.page ? `<details style="margin-top:12px"><summary>Готовый HTML</summary>${codeWindow(p.givenHtml || p.page, { lang: 'html' })}</details>` : ''}

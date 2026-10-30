@@ -6,6 +6,9 @@
 //            вычисляется там же после кода ученика (true = выполнен; можно вернуть Promise),
 //            либо { test: (c) => … } — на сервере: c.raw (код), c.logs (console.log), c.error.
 //            task.page — HTML страницы для DOM-заданий, task.fetch — ответы fetch по адресам.
+//   read — «исправьте код» без запуска (компоненты React, Node, NestJS): критерии { test: (c) => … }
+//            по тексту; c.raw — как написано, c.code — без комментариев (подсказки в комментариях не засчитываются).
+//            task.lang — подсветка (jsx, ts, js).
 import { StyleSheet } from './graders/css.js';
 import { parseDocument, nestingErrors } from './graders/html.js';
 import { runSandbox } from './sandbox/index.js';
@@ -36,7 +39,30 @@ const RUNNERS = {
   },
   js: codeRunner('js'),
   ts: codeRunner('ts'),
+  read: {
+    context: (task, code) => ({ raw: code, code: stripComments(code) }),
+    notes: () => [],
+  },
 };
+
+// Убрать комментарии // и /* */, не трогая строки и шаблоны ('https://…' остаётся)
+export function stripComments(src) {
+  let out = '', i = 0, q = null;
+  const s = String(src || '');
+  while (i < s.length) {
+    const c = s[i], n = s[i + 1];
+    if (q) {
+      out += c;
+      if (c === '\\') { out += n ?? ''; i += 2; continue; }
+      if (c === q) q = null;
+      i++;
+    } else if (c === '/' && n === '/') { while (i < s.length && s[i] !== '\n') i++; }
+    else if (c === '/' && n === '*') { const end = s.indexOf('*/', i + 2); i = end < 0 ? s.length : end + 2; }
+    else if (c === '{' && n === '/' && s[i + 2] === '*') { const end = s.indexOf('*/}', i + 3); i = end < 0 ? s.length : end + 3; } // {/* JSX-комментарий */}
+    else { if (c === '"' || c === "'" || c === '`') q = c; out += c; i++; }
+  }
+  return out;
+}
 
 function codeRunner(lang) {
   return {

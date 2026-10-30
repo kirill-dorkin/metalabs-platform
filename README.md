@@ -17,11 +17,11 @@ course/   курс: презентации (свой движок слайдов
 engine/   движок тестов — без HTTP и базы
   lessons.js        тесты уроков: банк banks/lessons.json (собирается из course/**/quiz.json), строгая оценка
   exam.js           итоговые тесты: defineExam, раскладка, типы заданий, проверка, итог по темам и навыкам
-  practice.js       проверщики практики по режимам: html, css, js, ts
+  practice.js       проверщики практики по режимам: html, css, js, ts, read («исправьте код» по тексту)
   sandbox/          запуск кода ученика (JS / TS): отдельный процесс без переменных окружения и доступа к файлам,
                     пустой контекст vm, лимиты времени и памяти; внутри — консоль, таймеры, fetch, localStorage, мини-DOM
   graders/          разбор HTML и CSS (каскад, специфичность, @media)
-  banks/index.js    все итоговые тесты: b1 «Вёрстка и Git», b2 «JavaScript и TypeScript»
+  banks/index.js    все итоговые тесты: b1 «Вёрстка и Git», b2 «JavaScript и TypeScript», b3 «React»
 server/   один Express
   api.js            все маршруты /api: lesson, exam, teacher
   services/         lesson (тесты уроков), exam (сессии, попытки, таймер), students (общая таблица), admin (копии, перенос)

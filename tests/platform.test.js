@@ -58,7 +58,7 @@ test('курс, страницы тестов и API — по своим адр�
   assert.equal((await call('GET', '/zzz')).status, 404);
   assert.equal((await call('GET', '/api/zzz')).status, 404);
   const health = await call('GET', '/api/health');
-  assert.deepEqual(health.data.exams, ['b1', 'b2']);
+  assert.deepEqual(health.data.exams, ['b1', 'b2', 'b3']);
 });
 
 test('один вход учителя на весь кабинет', async () => {

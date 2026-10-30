@@ -127,6 +127,7 @@ export function publicItem(bank, entry, index) {
       page: q.page || null,
       server: q.fetch ? Object.entries(q.fetch).map(([url, v]) => ({ url, status: v?.__status || 200, body: v?.__status ? v.data : v })) : null,
       runnable: q.mode === 'js' || q.mode === 'ts',
+      lang: q.lang || null,
     });
   }
   return base;
