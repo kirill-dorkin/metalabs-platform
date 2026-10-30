@@ -2065,3 +2065,25 @@ body.light .sk-cover code{color:var(--code-ink);border:1px solid var(--line-2)}
 .hx-row.bad{border-left-color:var(--bad);background:var(--bad-soft)}
 .hx-row.bad b{color:var(--bad)}
 .hx-row i{margin-left:auto;font:700 15px var(--sans);font-style:normal;color:var(--bad);white-space:nowrap}
+
+/* ── fp-: маршрут по папкам — вы здесь → путь → файл (HTML/CSS #4) ── */
+.fp-pair .pane.right{gap:18px}
+.fp-pair .mem-step{font-size:25px;padding:18px 24px}
+.fp-route{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:14px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.fp-route .caps{margin-right:6px}
+.fp-route span:not(.caps){padding:7px 14px;border-radius:10px;background:var(--surface-2);font:600 22px var(--mono)}
+.fp-route span:last-child{background:var(--accent);color:var(--on-accent)}
+.fp-route.bad span:last-child{background:var(--bad);color:#fff}
+.fp-route b{color:var(--muted);font-size:22px}
+.fp-tree{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:10px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.fp-node{display:flex;align-items:center;gap:14px;margin-left:calc(var(--d) * 40px);padding:2px 14px;border-radius:10px;border:2px solid transparent;font:600 21px/1.35 var(--mono);color:var(--soft)}
+.fp-node.dir{color:var(--ink)}
+.fp-node i{margin-left:auto;font:800 14px var(--sans);font-style:normal;text-transform:uppercase;letter-spacing:.06em}
+.fp-node.here{border-color:#2f62c9;background:#2f62c914}
+.fp-node.here i{color:#2f62c9}
+.fp-node.pass{border-style:dashed;border-color:var(--line-2)}
+.fp-node.hit{border-color:var(--accent);background:var(--accent-soft)}
+.fp-node.hit i{color:var(--accent-ink)}
+.fp-node.miss{border:2px dashed var(--bad);background:var(--bad-soft);color:var(--bad)}
+.fp-node.miss i{color:var(--bad)}
+body:not(.light) .fp-node.here{border-color:#6ca0ff}body:not(.light) .fp-node.here i{color:#6ca0ff}

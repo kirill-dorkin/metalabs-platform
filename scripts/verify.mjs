@@ -244,26 +244,34 @@ const MARKUP_ORDER = (f) => (f === 'index.html' ? 0 : f === 'style.css' ? 1 : 2)
 const markupFiles = (dir) => fs.readdirSync(dir).filter((f) => /\.(html|css)$/.test(f)).sort((a, b) => MARKUP_ORDER(a) - MARKUP_ORDER(b) || a.localeCompare(b));
 
 // Решение HTML/CSS: страница в jsdom (без скриптов), стили — только из подключённых <link> и <style>.
+// open("menu.html") — перейти на другую страницу решения, exists("img/a.svg") — есть ли файл по пути от текущей.
 function runMarkup(solDir, checkFile) {
   const out = [];
-  const page = path.join(solDir, 'index.html');
-  const html = fs.readFileSync(page, 'utf8');
-  for (const e of nestingErrors(html)) out.push('!! вложенность: ' + e);
-  const dom = new JSDOM(html);
-  const doc = dom.window.document;
-  let cssText = '';
-  for (const l of doc.querySelectorAll('link[rel="stylesheet"]')) {
-    const f = path.join(solDir, l.getAttribute('href') || '');
-    if (fs.existsSync(f)) cssText += fs.readFileSync(f, 'utf8') + '\n';
-    else out.push('!! не найден файл стилей ' + l.getAttribute('href'));
-  }
-  for (const st of doc.querySelectorAll('style')) cssText += st.textContent + '\n';
-  const sheet = new StyleSheet(cssText);
-  for (const e of sheet.errors) out.push('!! css: ' + e);
+  let doc, sheet, here;
+  const load = (rel) => {
+    const file = path.join(solDir, rel);
+    const html = fs.readFileSync(file, 'utf8');
+    for (const e of nestingErrors(html)) out.push('!! вложенность ' + rel + ': ' + e);
+    doc = new JSDOM(html).window.document;
+    here = path.dirname(file);
+    let cssText = '';
+    for (const l of doc.querySelectorAll('link[rel="stylesheet"]')) {
+      const f = path.join(here, l.getAttribute('href') || '');
+      if (fs.existsSync(f)) cssText += fs.readFileSync(f, 'utf8') + '\n';
+      else out.push('!! не найден файл стилей ' + l.getAttribute('href'));
+    }
+    for (const st of doc.querySelectorAll('style')) cssText += st.textContent + '\n';
+    sheet = new StyleSheet(cssText);
+    for (const e of sheet.errors) out.push('!! css: ' + e);
+  };
+  load('index.html');
   const $ = (sel) => doc.querySelector(sel);
   const clean = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
   const helpers = {
-    doc, log: (...a) => out.push(a.join(' ')),
+    get doc() { return doc; }, log: (...a) => out.push(a.join(' ')),
+    open: (rel) => load(rel),
+    // путь из href/src относительно текущей страницы: есть такой файл в решении?
+    exists: (rel) => { if (!rel || /^[a-z]+:/i.test(rel) || rel.startsWith('#')) return false; const f = path.resolve(here, rel.split('#')[0]); return f.startsWith(solDir) && fs.existsSync(f) && fs.statSync(f).isFile(); },
     $, $$: (sel) => [...doc.querySelectorAll(sel)],
     text: (sel) => { const el = $(sel); return el ? clean(el.textContent) : '—'; },
     count: (sel) => doc.querySelectorAll(sel).length,
