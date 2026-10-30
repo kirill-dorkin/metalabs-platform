@@ -8,3 +8,5 @@ package.json
 package-lock.json
 # Тесты с ответами — живут в ml-quiz, не на сайте
 quiz.json
+# Инструкция для нового чата — не публикуем
+HANDOFF.md
