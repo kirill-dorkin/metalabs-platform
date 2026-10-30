@@ -1,0 +1,42 @@
+{
+  "skills": {
+    "union": "Union: A | B",
+    "literal": "Литеральные типы",
+    "narrow": "Сужение типов",
+    "tagged": "Размеченное объединение",
+    "never": "switch и never"
+  },
+  "questions": [
+    { "id": "union", "skill": "union", "slide": "union", "type": "single",
+      "text": "Что можно положить в `let id: string | number`?",
+      "options": ["42 или \"A-42\"", "Только числа", "Что угодно", "Только строки"],
+      "correct": 0, "explain": "Вертикальная черта — «или»: значение должно подходить под один из типов." },
+    { "id": "literal", "skill": "literal", "slide": "литералы", "type": "single",
+      "text": "Что скажет TS?",
+      "code": "type OrderStatus = \"new\" | \"paid\" | \"shipped\";\nlet status: OrderStatus = \"new\";\nstatus = \"payed\";",
+      "options": ["Ошибка: \"payed\" не входит в OrderStatus", "Всё в порядке — это строка", "status станет string", "Ошибка только при запуске"],
+      "correct": 0, "explain": "Литеральный тип — точный список слов. Опечатка ловится сразу." },
+    { "id": "method", "skill": "narrow", "slide": "проверки", "type": "single",
+      "text": "Почему TS ругается на `toUpperCase`?",
+      "code": "function show(id: string | number) {\n  return id.toUpperCase();\n}",
+      "options": ["id может быть числом — сначала проверить typeof id === \"string\"", "toUpperCase не существует", "Нужно указать тип результата", "Нельзя union в параметрах"],
+      "correct": 0, "explain": "У union без проверки доступны только общие методы. После проверки typeof TS сужает тип до string." },
+    { "id": "null", "skill": "narrow", "slide": "проверки", "type": "single",
+      "text": "Как правильно отсечь `null` у `x: string | null`?",
+      "options": ["if (x === null) return;", "if (typeof x === \"null\") return;", "if (x instanceof null) return;", "TS отсекает null сам"],
+      "correct": 0, "explain": "typeof null — \"object\", поэтому null проверяем через ===." },
+    { "id": "zero", "skill": "narrow", "slide": "проверки", "type": "single",
+      "text": "`discount: number | null`. Чем опасна проверка `if (discount) { … }`?",
+      "options": ["Скидка 0 тоже отсечётся, как null", "Ничем", "TS не поймёт проверку", "Она всегда true"],
+      "correct": 0, "explain": "if (x) отбрасывает и null, и 0, и \"\". Для чисел лучше discount !== null." },
+    { "id": "tagged", "skill": "tagged", "slide": "размеченное объединение", "type": "single",
+      "text": "Где можно прочитать `state.data`?",
+      "code": "type LoadState =\n  | { status: \"loading\" }\n  | { status: \"success\"; data: string[] }\n  | { status: \"error\"; message: string };",
+      "options": ["Внутри if (state.status === \"success\")", "Где угодно", "Только в варианте error", "Нигде — data необязательное"],
+      "correct": 0, "explain": "Поле-метка status говорит TS, какой вариант. После проверки доступны его поля." },
+    { "id": "never", "skill": "never", "slide": "switch и never", "type": "single",
+      "text": "Зачем в `default` пишут `const check: never = e;`?",
+      "options": ["Если добавят новый вариант и забудут case, TS покажет ошибку", "Чтобы switch работал быстрее", "Чтобы выбросить ошибку при запуске", "Это обязательная часть switch"],
+      "correct": 0, "explain": "В default не должно остаться вариантов. Забытый case — и TS скажет, что значение не never." }
+  ]
+}

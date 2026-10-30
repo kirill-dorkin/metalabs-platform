@@ -1,0 +1,41 @@
+{
+  "skills": {
+    "pair": "relative и absolute",
+    "screen": "fixed и sticky",
+    "layers": "z-index и координаты"
+  },
+  "questions": [
+    { "id": "badge", "skill": "pair", "slide": "пара", "type": "single",
+      "text": "Плашка «Хит» должна стоять в верхнем правом углу карточки. Что нужно?",
+      "options": [".card { position: relative } и .badge { position: absolute; top: 0; right: 0 }", ".badge { position: relative; top: 0; right: 0 }", ".card { position: absolute } и .badge { float: right }", ".badge { position: fixed; top: 0; right: 0 }"],
+      "correct": 0, "explain": "Родитель — точка отсчёта (relative), ребёнок — absolute с координатами." },
+    { "id": "flew", "skill": "pair", "slide": "слои и привязки", "type": "single",
+      "text": "У плашки position: absolute; top: 10px, а она оказалась в углу страницы. Почему?",
+      "options": ["Ни у одного предка нет position: relative (или другого не-static)", "Нет z-index", "Нужен display: block", "absolute всегда от страницы"],
+      "correct": 0, "explain": "absolute отсчитывается от ближайшего позиционированного предка. Нет такого — от страницы." },
+    { "id": "relative-gap", "skill": "pair", "slide": "слои и привязки", "type": "single",
+      "text": "Что происходит с местом элемента после position: relative; top: 20px?",
+      "options": ["Место остаётся, сам элемент нарисован на 20px ниже", "Место исчезает, соседи сдвигаются", "Элемент прилипает к верху", "Ничего не меняется"],
+      "correct": 0, "explain": "relative — визуальный сдвиг от своего места. Соседи этого не замечают." },
+    { "id": "fixed", "skill": "screen", "slide": "fixed и sticky", "type": "single",
+      "text": "Кнопка «Чат» должна всегда быть в правом нижнем углу экрана, даже при прокрутке. Какой position?",
+      "options": ["fixed", "absolute", "sticky", "relative"],
+      "correct": 0, "explain": "fixed привязан к окну браузера." },
+    { "id": "sticky-top", "skill": "screen", "slide": "что не так", "type": "single",
+      "text": ".nav { position: sticky; } — меню уезжает вместе со страницей. Что забыли?",
+      "options": ["top: 0", "z-index", "display: flex", "width: 100%"],
+      "correct": 0, "explain": "sticky прилипает, только когда доезжает до заданной координаты." },
+    { "id": "fixed-vs-sticky", "skill": "screen", "slide": "fixed и sticky", "type": "multi",
+      "text": "Что верно про sticky по сравнению с fixed? Выберите все.",
+      "options": ["sticky остаётся в потоке и занимает место", "sticky прилипает только при прокрутке до координаты", "sticky всегда привязан к окну, как fixed", "fixed-шапка может закрыть начало страницы"],
+      "correct": [0, 1, 3], "explain": "fixed вынут из потока — под ним прячется контент. sticky — в потоке." },
+    { "id": "zindex", "skill": "layers", "slide": "z-index", "type": "single",
+      "text": ".card--hit { z-index: 5; } — карточка всё равно под соседкой. Почему?",
+      "options": ["У неё position: static — z-index не работает", "Нужно z-index: 500", "z-index работает только у fixed", "Соседке нужен z-index: 0"],
+      "correct": 0, "explain": "z-index работает у позиционированных элементов. Добавьте position: relative." },
+    { "id": "inset", "skill": "layers", "slide": "z-index", "type": "single",
+      "text": "Что делает .overlay { position: absolute; inset: 0; } внутри relative-карточки?",
+      "options": ["Растягивает слой на всю карточку", "Убирает отступы", "Прячет слой", "Ставит слой в левый верхний угол без размеров"],
+      "correct": 0, "explain": "inset: 0 — top, right, bottom и left по нулю." }
+  ]
+}

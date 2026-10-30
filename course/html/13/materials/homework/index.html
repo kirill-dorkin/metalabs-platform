@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Запись в барбершоп</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!--
+    ═══════════════════════════════════════════════════════
+    HTML/CSS #13 · Домашнее задание · Форма записи
+    ═══════════════════════════════════════════════════════
+    Финал блока HTML/CSS: в этой форме — всё, что прошли.
+    Шаги 1–4 — здесь, внутри form. Шаги 5–7 — в style.css.
+    Каждое поле: label с for + id и name.
+  -->
+  <main class="page">
+    <h1>Запись в барбершоп «Усы»</h1>
+    <form class="form" action="#">
+
+      <!--
+        ── ШАГ 1 · ИМЯ И ТЕЛЕФОН — В ОДНОЙ СТРОКЕ ──
+        Что: div class="form__row", в нём два div:
+             1) label «Имя» + input text, id/name "name";
+             2) label «Телефон» + input tel, id/name "phone".
+             Оба обязательные.
+        Проверка: в строке полей: 2 · обязательных: 2
+      -->
+
+
+      <!--
+        ── ШАГ 2 · МАСТЕР — ВЫБОР ОДНОГО ──
+        Что: fieldset с legend «Мастер» и тремя radio
+             с ОДНИМ name="master": value="aibek" «Айбек»,
+             value="emir" «Эмир», value="any" «Любой» —
+             он выбран заранее (checked). У каждого radio
+             свой id и свой label.
+        Проверка: мастеров: 3 · name один: master
+                  выбран заранее: any
+      -->
+
+
+      <!--
+        ── ШАГ 3 · ДАТА И ВРЕМЯ ──
+        Что: label «Дата» + input type="date", id/name
+             "date", обязательное. label «Время» + select
+             id/name "time": 10:00, 14:00, 18:00
+             (value такие же, как текст).
+        Проверка: дата: date · обязательное
+                  времён: 3
+      -->
+
+
+      <!--
+        ── ШАГ 4 · ПОЖЕЛАНИЯ, СОГЛАСИЕ, КНОПКА ──
+        Что: label «Пожелания» + textarea id/name "wish";
+             checkbox id/name "agree" обязательный с label
+             «Согласен на обработку данных»;
+             button type="submit" «Записаться».
+        Проверка: полей с подписями: 9 из 9
+                  кнопка: submit
+      -->
+
+    </form>
+  </main>
+</body>
+</html>

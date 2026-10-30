@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Меню кофейни Утро</title>
+  <link rel="stylesheet" href="style.css">
+  <!--
+    ═══════════════════════════════════════════════════════
+    HTML/CSS #6 · Практика вместе · Карточки меню по БЭМ
+    ═══════════════════════════════════════════════════════
+    Стили уже подключены. Шаг 1 — здесь, в HTML:
+    расставляем классы. Остальные шаги — в style.css.
+    После шага: Ctrl+S → F5 → сверить с «Проверкой».
+
+    ── ШАГ 1 · КЛАССЫ ПО БЭМ ──
+    Что: каждому article добавьте class="card",
+         h2 внутри — class="card__title",
+         p с ценой — class="card__price".
+         Карточке «Какао» — ВТОРОЙ класс card--hit
+         (через пробел: class="card card--hit").
+    Проверка: карточек .card: 3
+              заголовков .card__title: 3
+              цен .card__price: 3
+              хит: Какао
+  -->
+</head>
+<body>
+  <h1>Меню</h1>
+  <main>
+    <article class="card">
+      <h2 class="card__title">Американо</h2>
+      <p class="card__price">150 сом</p>
+    </article>
+    <article class="card">
+      <h2 class="card__title">Латте</h2>
+      <p class="card__price">220 сом</p>
+    </article>
+    <article class="card card--hit">
+      <h2 class="card__title">Какао</h2>
+      <p class="card__price">180 сом</p>
+    </article>
+  </main>
+  <p id="note">Цены указаны за 300 мл.</p>
+</body>
+</html>

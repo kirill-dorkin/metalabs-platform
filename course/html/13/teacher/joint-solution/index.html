@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Запись в сервис-центр</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!--
+    ═══════════════════════════════════════════════════════
+    HTML/CSS #13 · Практика вместе · Форма записи
+    ═══════════════════════════════════════════════════════
+    Шаги 1–5 — поля формы здесь, внутри form.
+    Шаги 6–7 — в style.css.
+    Каждое поле: label с for + поле с таким же id и name.
+    После шага: Ctrl+S → F5 → попробуйте отправить пустую
+    форму и сверьте с «Проверкой».
+  -->
+  <main class="page">
+    <h1>Запись на ремонт</h1>
+    <form class="form" action="#">
+
+      <!--
+        ── ШАГ 1 · ИМЯ ──
+        Что: label «Ваше имя» (for="name") и input:
+             type="text", id="name", name="name",
+             placeholder="Айгуль", обязательное (required).
+        Проверка: имя: text · name=name · обязательное
+                  подпись связана: Ваше имя
+      -->
+      <label for="name">Ваше имя</label>
+      <input type="text" id="name" name="name" placeholder="Айгуль" required>
+
+
+
+      <!--
+        ── ШАГ 2 · ТЕЛЕФОН И ПОЧТА ──
+        Что: «Телефон» — type="tel", id и name "phone",
+             обязательное. «Почта» — type="email",
+             id и name "email", необязательное.
+        Подсказка: на телефоне tel откроет цифровую
+                   клавиатуру, email — клавиатуру с @.
+        Проверка: телефон: tel · обязательное
+                  почта: email · необязательное
+      -->
+      <label for="phone">Телефон</label>
+      <input type="tel" id="phone" name="phone" required>
+      <label for="email">Почта</label>
+      <input type="email" id="email" name="email">
+
+
+
+      <!--
+        ── ШАГ 3 · ЧТО ЧИНИМ — СПИСОК ──
+        Что: label «Что чиним» и select id/name "device"
+             с тремя option: value="phone" — «Телефон»,
+             value="laptop" — «Ноутбук», value="tablet" —
+             «Планшет».
+        Проверка: вариантов в списке: 3
+                  отправится: device=phone
+      -->
+      <label for="device">Что чиним</label>
+      <select id="device" name="device">
+        <option value="phone">Телефон</option>
+        <option value="laptop">Ноутбук</option>
+        <option value="tablet">Планшет</option>
+      </select>
+
+
+
+      <!--
+        ── ШАГ 4 · КОММЕНТАРИЙ И СОГЛАСИЕ ──
+        Что: label «Что случилось» и textarea id/name
+             "comment" (rows="3"). Ниже — checkbox
+             id/name "agree", обязательный, и label
+             «Согласен на звонок».
+        Проверка: комментарий: textarea · 3 строки
+                  согласие: checkbox · обязательное
+      -->
+      <label for="comment">Что случилось</label>
+      <textarea id="comment" name="comment" rows="3"></textarea>
+      <label for="agree">
+        <input type="checkbox" id="agree" name="agree" required>
+        Согласен на звонок
+      </label>
+
+
+
+      <!--
+        ── ШАГ 5 · КНОПКА ──
+        Что: button type="submit" с текстом «Записаться».
+        Проверка: кнопка: submit · Записаться
+                  полей с подписями: 6 из 6
+      -->
+      <button type="submit">Записаться</button>
+
+
+    </form>
+  </main>
+</body>
+</html>

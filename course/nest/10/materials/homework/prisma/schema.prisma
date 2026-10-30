@@ -1,0 +1,11 @@
+// Схема магазина с корзиной и промокодами. Изменили — npm run db:migrate -- --name …
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ШАГ 1: модели Product, CartItem, Promo, Order, OrderItem

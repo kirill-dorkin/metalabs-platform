@@ -1,0 +1,18 @@
+// Схема клуба. Изменили — npm run db:migrate -- --name что_изменили
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Member {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  name         String
+  role         String   @default("member")
+  passwordHash String
+  createdAt    DateTime @default(now())
+}

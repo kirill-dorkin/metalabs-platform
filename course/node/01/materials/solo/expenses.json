@@ -1,0 +1,5 @@
+[
+  { "id": 1, "title": "Обед", "amount": 350, "category": "еда" },
+  { "id": 2, "title": "Такси", "amount": 200, "category": "транспорт" },
+  { "id": 3, "title": "Кофе", "amount": 150, "category": "еда" }
+]

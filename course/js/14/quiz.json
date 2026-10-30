@@ -1,0 +1,43 @@
+{
+  "skills": {
+    "dom-tree": "DOM — дерево объектов",
+    "qs": "querySelector",
+    "null": "Не нашлось — null",
+    "qsa": "querySelectorAll и NodeList",
+    "read": "Чтение свойств элемента",
+    "defer": "Скрипт ждёт HTML: defer"
+  },
+  "questions": [
+    { "id": "dom", "skill": "dom-tree", "slide": "dom", "type": "single",
+      "text": "Что такое DOM?",
+      "options": ["Дерево объектов, которое браузер строит из HTML", "Файл index.html", "Язык разметки для стилей", "Список всех CSS-классов страницы"],
+      "correct": 0, "explain": "Браузер читает HTML и строит из него дерево объектов. JavaScript работает именно с этим деревом, а не с файлом." },
+    { "id": "first", "skill": "qs", "slide": "querySelector", "type": "single",
+      "text": "Что выведется?",
+      "code": "<p class=\"price\">250</p>\n<p class=\"price\">280</p>\n\nconst el = document.querySelector(\".price\");\nconsole.log(el.textContent);",
+      "options": ["250", "280", "250280", "undefined"],
+      "correct": 0, "explain": "querySelector возвращает ПЕРВЫЙ подходящий элемент — тот, что выше в HTML." },
+    { "id": "selector", "skill": "qs", "slide": "селекторы", "type": "single",
+      "text": "Как найти элемент с `id=\"cart\"`?",
+      "options": ["document.querySelector(\"#cart\")", "document.querySelector(\".cart\")", "document.querySelector(\"cart\")", "document.querySelector(\"id=cart\")"],
+      "correct": 0, "explain": "Селекторы — как в CSS: # для id, точка для класса, без знака — тег." },
+    { "id": "nulled", "skill": "null", "slide": "null", "type": "single",
+      "text": "Что произойдёт, если на странице нет элемента `.total`?",
+      "code": "const total = document.querySelector(\".total\");\ntotal.textContent = \"0 сом\";",
+      "options": ["TypeError: Cannot set properties of null", "Ничего — строка просто не выполнится", "Браузер сам создаст элемент .total", "total станет пустой строкой"],
+      "correct": 0, "explain": "Не нашлось — querySelector вернул null. У null нет свойств, поэтому ошибка. Проверяйте: if (total) …" },
+    { "id": "all", "skill": "qsa", "slide": "querySelectorAll", "type": "multi",
+      "text": "Что можно сделать с результатом `document.querySelectorAll(\"li\")`? Выберите все верные.",
+      "options": ["Перебрать через forEach", "Узнать количество через length", "Взять элемент по индексу [0]", "Сразу поменять textContent у всех: list.textContent = \"…\""],
+      "correct": [0, 1, 2], "explain": "querySelectorAll возвращает NodeList — коллекцию. У неё есть length, [индекс] и forEach, но textContent у коллекции нет — менять нужно каждый элемент." },
+    { "id": "sum", "skill": "read", "slide": "свойства", "type": "single",
+      "text": "Что выведется?",
+      "code": "<span class=\"p\">100</span><span class=\"p\">50</span>\n\nlet sum = 0;\ndocument.querySelectorAll(\".p\").forEach((el) => {\n  sum += el.textContent;\n});\nconsole.log(sum);",
+      "options": ["\"010050\"", "150", "0", "NaN"],
+      "correct": 0, "explain": "textContent — всегда строка. 0 + \"100\" склеивается в \"0100\", потом \"010050\". Нужно Number(el.textContent)." },
+    { "id": "defer", "skill": "defer", "slide": "defer", "type": "single",
+      "text": "Скрипт подключён в `<head>` без `defer` и ищет кнопку. Что вернёт `querySelector(\"button\")`?",
+      "options": ["null — HTML ниже ещё не прочитан", "Кнопку — браузер всегда ждёт весь HTML", "Ошибку синтаксиса", "Пустую строку"],
+      "correct": 0, "explain": "Без defer скрипт выполняется сразу, когда браузер дошёл до него, — кнопки в DOM ещё нет. defer откладывает скрипт до конца разбора HTML." }
+  ]
+}

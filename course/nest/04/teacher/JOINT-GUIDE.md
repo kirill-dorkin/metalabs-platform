@@ -1,0 +1,31 @@
+# NestJS #4 · Сценарий совместной практики «Склад с DTO» (35 мин)
+
+**До старта:** `npm install` (добавились class-validator, class-transformer, @nestjs/swagger).
+Запуск: `npm start`, документация — http://localhost:3000/docs. Проверка: `npm run check:api`.
+ТЗ — `src/TASK.ts`, решение — `teacher/joint-solution/src`.
+
+**Начните с проблемы:** до шага 1 отправьте `POST /products { "price": "дорого", "admin": true }` — сохранится. Это и чиним.
+
+| Шаг | Что | Новое | Мин |
+|---|---|---|---|
+| 1 | DTO + pipe | class-validator, APP_PIPE, $property | 9 |
+| 2 | Строка вместо числа | @IsInt проверяет тип | 2 |
+| 3 | Лишние поля | whitelist, forbidNonWhitelisted, transform | 4 |
+| 4 | PATCH | PartialType | 4 |
+| 5 | Строка запроса | Query DTO, @Type(() => Number), значения по умолчанию | 7 |
+| 6 | Swagger | DocumentBuilder, @ApiTags, @ApiProperty | 7 |
+
+## Живые ошибки
+- **1.** Напишите DTO, но не подключайте APP_PIPE — «дорого» по-прежнему сохраняется. Декораторы без pipe молчат.
+- **1.** Сделайте `type CreateProductDto = {…}` — тоже молчит. Только class.
+- **3.** Уберите `forbidNonWhitelisted` — admin не сохранится, но и ошибки нет. Обсудите, что лучше для фронтенда.
+- **5.** Уберите `@Type(() => Number)` — `?page=2` даст 400 «целое число»: из адреса пришла строка.
+- **6.** Откройте /docs, нажмите Try it out и отправьте неверный товар — 400 прямо в браузере.
+
+## Частые ошибки
+| Ошибка | Что увидят |
+|---|---|
+| нет APP_PIPE | любые данные проходят |
+| PartialType из @nestjs/mapped-types | в /docs у PATCH пустое тело |
+| забыли transform | ?page=2 → 400 |
+| забыли npm install после распаковки | Cannot find module 'class-validator' |

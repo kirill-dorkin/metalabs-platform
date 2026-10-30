@@ -1,0 +1,7 @@
+.DS_Store
+.vercel
+node_modules
+.verify-tmp
+# Отдельные приложения со своей историей (ml-quiz — свой .git) — до объединения в один репозиторий
+ml-quiz/
+ml-program-main/

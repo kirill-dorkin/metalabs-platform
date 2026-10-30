@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!--
+  Блоки пустые — фильмы и список рисуем из данных в script.js.
+  HTML и CSS не трогаем. Шаги 1–3 без кликов, затем «Действия».
+-->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Посмотреть позже</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <h1>Кинотеатр</h1>
+  <div class="filters">
+    <button data-genre="all" class="on">Все</button>
+    <button data-genre="comedy">Комедии</button>
+    <button data-genre="drama">Драмы</button>
+  </div>
+  <div class="layout">
+    <section id="films" class="grid"></section>
+    <aside class="side">
+      <h2 id="watchTitle">Посмотреть позже: 0</h2>
+      <ul id="watch"></ul>
+    </aside>
+  </div>
+</body>
+</html>

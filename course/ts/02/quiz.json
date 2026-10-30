@@ -1,0 +1,42 @@
+{
+  "skills": {
+    "interface": "interface",
+    "mods": "? и readonly",
+    "nested": "Вложенные типы и массивы",
+    "type": "type или interface",
+    "record": "Record"
+  },
+  "questions": [
+    { "id": "missing", "skill": "interface", "slide": "interface", "type": "single",
+      "text": "Что скажет TS?",
+      "code": "interface Product {\n  id: number;\n  title: string;\n  price: number;\n}\nconst uno: Product = { id: 1, title: \"Uno\" };",
+      "options": ["Ошибка: не хватает поля price", "Всё в порядке", "price станет undefined", "Ошибка только при запуске"],
+      "correct": 0, "explain": "Все поля без ? обязательные." },
+    { "id": "extra", "skill": "interface", "slide": "interface", "type": "single",
+      "text": "Что скажет TS?",
+      "code": "const uno: Product = { id: 1, title: \"Uno\", price: 450, color: \"red\" };",
+      "options": ["Ошибка: лишнее поле color", "Всё в порядке — лишнее можно", "color удалится", "Ошибка: нет поля color в объекте"],
+      "correct": 0, "explain": "В объектном литерале лишние поля запрещены (TS2353) — часто это опечатка." },
+    { "id": "optional", "skill": "mods", "slide": "? и readonly", "type": "single",
+      "text": "Какой тип у `user.phone`?",
+      "code": "interface User {\n  name: string;\n  phone?: string;\n}",
+      "options": ["string | undefined", "string", "string | null", "any"],
+      "correct": 0, "explain": "Поле с ? может отсутствовать, поэтому его тип — string | undefined. Перед использованием — проверка." },
+    { "id": "readonly", "skill": "mods", "slide": "? и readonly", "type": "single",
+      "text": "Что скажет TS на `user.id = 5`, если `readonly id: number`?",
+      "options": ["Ошибка: поле только для чтения", "Всё в порядке", "id станет 5 и readonly снимется", "Ошибка во время работы JS"],
+      "correct": 0, "explain": "readonly запрещает менять поле. Защита только на уровне TS — в JS её нет." },
+    { "id": "list", "skill": "nested", "slide": "вложенные", "type": "single",
+      "text": "Как описать массив товаров?",
+      "options": ["Product[]", "Product", "[Product]", "Array"],
+      "correct": 0, "explain": "Массив объектов типа Product — Product[] (или Array<Product>)." },
+    { "id": "type", "skill": "type", "slide": "type", "type": "multi",
+      "text": "Что может только `type`, но не `interface`? Выберите все верные.",
+      "options": ["type ProductId = number", "type Size = \"S\" | \"M\" | \"L\"", "Описать объект с полями", "Сделать поле необязательным"],
+      "correct": [0, 1], "explain": "Объекты описывают оба. type умеет ещё псевдонимы простых типов и объединения." },
+    { "id": "record", "skill": "record", "slide": "Record", "type": "single",
+      "text": "Как описать словарь остатков `{ uno: 12, chess: 0, … }`, где названия заранее неизвестны?",
+      "options": ["Record<string, number>", "number[]", "{ string: number }", "Product"],
+      "correct": 0, "explain": "Record<КлючТип, ЗначениеТип> — словарь с любыми ключами нужного типа." }
+  ]
+}

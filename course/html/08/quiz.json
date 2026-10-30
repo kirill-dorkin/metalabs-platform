@@ -1,0 +1,42 @@
+{
+  "skills": {
+    "kinds": "Блочные и строчные",
+    "ib": "inline-block",
+    "hide": "Скрытие элементов",
+    "flex": "Знакомство с flex"
+  },
+  "questions": [
+    { "id": "default", "skill": "kinds", "slide": "block и inline", "type": "multi",
+      "text": "Какие теги по умолчанию блочные — начинаются с новой строки? Выберите все.",
+      "options": ["<p>", "<li>", "<section>", "<span>", "<a>"],
+      "correct": [0, 1, 2], "explain": "p, li, section — блочные. span и a — строчные." },
+    { "id": "width-inline", "skill": "kinds", "slide": "как ложатся", "type": "single",
+      "text": "span { width: 200px; } — почему ширина не меняется?",
+      "options": ["span строчный: width и height ему не важны", "Нужен box-sizing", "Нужен !important", "span нельзя стилизовать"],
+      "correct": 0, "explain": "У inline размер — по содержимому. Нужен display: inline-block или block." },
+    { "id": "button", "skill": "ib", "slide": "inline-block", "type": "single",
+      "text": "Ссылка-кнопка должна стоять в строке с текстом, но иметь ширину 200px и padding. Какой display?",
+      "options": ["inline-block", "inline", "block", "none"],
+      "correct": 0, "explain": "inline-block — в строку, но коробка работает полностью." },
+    { "id": "block-link", "skill": "ib", "slide": "как ложатся", "type": "single",
+      "text": "Что будет с тремя ссылками меню после a { display: block }?",
+      "options": ["Каждая с новой строки и во всю ширину", "Встанут в ряд", "Исчезнут", "Ничего не изменится"],
+      "correct": 0, "explain": "block — новая строка и вся доступная ширина." },
+    { "id": "none", "skill": "hide", "slide": "none", "type": "single",
+      "text": "Нужно спрятать карточку так, чтобы соседние карточки сомкнулись. Что выбрать?",
+      "options": ["display: none", "visibility: hidden", "color: transparent", "width: 0"],
+      "correct": 0, "explain": "display: none убирает элемент вместе с местом. visibility оставляет дыру." },
+    { "id": "secret", "skill": "hide", "slide": "none", "type": "single",
+      "text": "Можно ли спрятать пароль администратора в HTML с display: none?",
+      "options": ["Нет — его видно в коде страницы и в F12", "Да, его никто не увидит", "Да, если ещё и visibility: hidden", "Да, если в комментарии"],
+      "correct": 0, "explain": "CSS прячет только от глаз на странице. Код страницы доступен всем." },
+    { "id": "gap-img", "skill": "kinds", "slide": "игра", "type": "single",
+      "text": "Под картинкой в карточке тонкая полоска-щель. Как убрать?",
+      "options": ["img { display: block; }", "img { margin: 0; }", "img { border: none; }", "img { width: 100%; }"],
+      "correct": 0, "explain": "img строчный и стоит на линии текста. Блок — щели нет." },
+    { "id": "flex-parent", "skill": "flex", "slide": "первый flex", "type": "single",
+      "text": "Как поставить текст и ссылку внутри .promo в ряд?",
+      "options": [".promo { display: flex; }", ".promo a { display: flex; }", ".promo p { display: inline; } и всё", ".promo { display: row; }"],
+      "correct": 0, "explain": "flex задают родителю — его дети встают в ряд." }
+  ]
+}

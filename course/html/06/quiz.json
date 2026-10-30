@@ -1,0 +1,42 @@
+{
+  "skills": {
+    "class": "Классы и селекторы",
+    "bem": "Имена по БЭМ",
+    "weight": "Специфичность",
+    "inherit": "Наследование"
+  },
+  "questions": [
+    { "id": "dot", "skill": "class", "slide": "класс", "type": "single",
+      "text": "Как правильно повесить класс price на абзац и задать ему цвет?",
+      "options": ["<p class=\"price\"> и .price { color: … }", "<p class=\".price\"> и price { color: … }", "<p id=\"price\"> и .price { color: … }", "<p price> и p.price { … }"],
+      "correct": 0, "explain": "В HTML имя класса без точки, в CSS-селекторе — с точкой." },
+    { "id": "space", "skill": "class", "slide": "селекторы", "type": "single",
+      "text": "Чем .card .hit отличается от .card.hit?",
+      "options": [".card .hit — hit внутри card; .card.hit — у одного элемента оба класса", "Ничем", ".card.hit — ошибка", ".card .hit — оба класса у одного элемента"],
+      "correct": 0, "explain": "Пробел — «внутри». Без пробела — составной селектор одного элемента." },
+    { "id": "two-classes", "skill": "class", "slide": "кого выбрал", "type": "single",
+      "text": "Как дать карточке два класса: card и card--hit?",
+      "options": ["class=\"card card--hit\"", "class=\"card\" class=\"card--hit\"", "class=\"card, card--hit\"", "class=\"card.card--hit\""],
+      "correct": 0, "explain": "Атрибут class один, классы внутри — через пробел." },
+    { "id": "bem", "skill": "bem", "slide": "бэм", "type": "multi",
+      "text": "Блок называется menu. Какие имена классов соответствуют БЭМ? Выберите все.",
+      "options": ["menu__item", "menu--dark", "menu-item-dark-big", "menuItem"],
+      "correct": [0, 1], "explain": "Элемент — блок__элемент (два подчёркивания), модификатор — блок--модификатор (два дефиса)." },
+    { "id": "id-vs-classes", "skill": "weight", "slide": "весы", "type": "single",
+      "text": "Что сильнее: #hit или .card.price.sale (три класса)?",
+      "options": ["#hit — id сильнее любого числа классов", ".card.price.sale — классов больше", "Одинаково — побеждает нижнее", "Зависит от тега"],
+      "correct": 0, "explain": "Вес сравнивают слева направо: 1·0·0 больше, чем 0·3·0." },
+    { "id": "order-loses", "skill": "weight", "slide": "весы", "type": "single",
+      "text": "Выше в файле .card .price { color: orange }, ниже .price { color: green }. Какая цена?",
+      "options": ["Оранжевая", "Зелёная", "Чёрная", "Смесь"],
+      "correct": 0, "explain": "Вес важнее порядка: два класса сильнее одного, хотя правило выше." },
+    { "id": "inline", "skill": "weight", "slide": "вес", "type": "single",
+      "text": "Почему стили не пишут в атрибуте style у тега?",
+      "options": ["Он сильнее любых селекторов — потом его не перебить из style.css", "Он не работает в Chrome", "Он медленнее", "Его нельзя сочетать с классами"],
+      "correct": 0, "explain": "Встроенный стиль побеждает всё, кроме !important, — и ломает порядок в проекте." },
+    { "id": "inherit", "skill": "inherit", "slide": "наследование", "type": "single",
+      "text": ".card { color: brown } и p { color: gray }. Абзац лежит внутри .card. Какой он?",
+      "options": ["Серый — прямое правило сильнее унаследованного", "Коричневый — класс сильнее тега", "Коричневый — родитель главнее", "Чёрный"],
+      "correct": 0, "explain": "Унаследованное значение слабее любого правила, которое выбрало элемент напрямую." }
+  ]
+}

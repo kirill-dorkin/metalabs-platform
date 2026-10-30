@@ -1,0 +1,103 @@
+/*
+  ═══════════════════════════════════════════════════════
+  HTML/CSS #12 · Практика вместе · Адаптивная сетка услуг
+  ═══════════════════════════════════════════════════════
+  Mobile-first: сначала стили для телефона (без @media),
+  потом @media (min-width: …) для экранов шире.
+*/
+/* готово: основа и вид карточек */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; }
+.page { padding: 16px; }
+.card { padding: 20px; background: #ffffff; border: 1px solid #e4e2da; border-radius: 14px; }
+.card__button { display: inline-block; padding: 10px 18px; background: #1d3557; color: #ffffff; text-decoration: none; border-radius: 10px; }
+
+/*
+  ── ШАГ 1 · ТЕЛЕФОН — ОДНА КОЛОНКА ──
+  Что: .services — grid, одна колонка 1fr, gap 16px.
+       .page__title — размер 28px.
+  Проверка: телефон 375px: 1fr · заголовок 28px
+*/
+.services {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.page__title {
+  font-size: 28px;
+}
+
+
+
+/*
+  ── ШАГ 2 · ПЛАНШЕТ — ДВЕ КОЛОНКИ ──
+  Что: @media (min-width: 600px) — .services:
+       repeat(2, 1fr).
+  Проверка: планшет 768px: repeat(2, 1fr)
+*/
+@media (min-width: 600px) {
+  .services {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+
+
+/*
+  ── ШАГ 3 · КОМПЬЮТЕР — ТРИ КОЛОНКИ ──
+  Что: @media (min-width: 960px) — .services: repeat(3, 1fr),
+       .page__title — 44px, .page — max-width 1100px
+       и margin: 0 auto (по центру, урок 7).
+  Проверка: компьютер 1200px: repeat(3, 1fr) · заголовок 44px
+            ширина страницы: 1100px
+*/
+@media (min-width: 960px) {
+  .services {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .page__title {
+    font-size: 44px;
+  }
+  .page {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+}
+
+
+
+/*
+  ── ШАГ 4 · ПЛАВНОСТЬ ──
+  Что: .card — transition: transform 0.2s, box-shadow 0.2s.
+       .card__button — transition: background-color 0.2s.
+  Проверка: переход карточки: transform 0.2s, box-shadow 0.2s
+*/
+.card {
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.card__button {
+  transition: background-color 0.2s;
+}
+
+
+
+/*
+  ── ШАГ 5 · ПРИ НАВЕДЕНИИ ──
+  Что: .card:hover — transform: translateY(-4px)
+       и тень box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12).
+       .card__button:hover — фон #0f2540.
+  Проверка: наведение на карточку: translateY(-4px)
+            тень: 0 8px 24px rgba(0, 0, 0, 0.12)
+            кнопка при наведении: #0f2540
+*/
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.card__button:hover {
+  background-color: #0f2540;
+}
+

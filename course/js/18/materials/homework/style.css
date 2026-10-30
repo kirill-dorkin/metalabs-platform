@@ -1,0 +1,9 @@
+body { margin: 0; padding: 32px; font-family: Arial, sans-serif; background: #f6f6f1; color: #1d1f24; }
+ul { list-style: none; padding: 0; max-width: 460px; display: grid; gap: 8px; }
+li { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #fff; border: 1px solid #e2e2da; border-radius: 12px; }
+li.done span { text-decoration: line-through; color: #999; }
+li span { cursor: pointer; }
+button { border: 0; border-radius: 10px; padding: 9px 14px; background: #1d1f24; color: #fff; font-weight: bold; cursor: pointer; }
+.del { background: #f1efe8; color: #c8364a; padding: 6px 10px; }
+input { font-size: 16px; padding: 9px 12px; border: 2px solid #d9d7cf; border-radius: 10px; }
+.row { display: flex; gap: 8px; margin: 12px 0; }

@@ -1,0 +1,15 @@
+/* Стили готовы — можно не трогать */
+body { margin: 0; font-family: system-ui, sans-serif; background: #f6f6f1; color: #1d1d1b; }
+main { max-width: 560px; margin: 40px auto; padding: 0 16px; }
+h1 { font-size: 32px; margin: 0 0 16px; }
+form { display: flex; gap: 8px; margin-bottom: 8px; }
+input[type="text"] { flex: 1; padding: 10px 12px; font-size: 16px; border: 2px solid #ccc; border-radius: 10px; }
+button { padding: 10px 14px; font-size: 16px; border: 0; border-radius: 10px; background: #e0234e; color: #fff; cursor: pointer; }
+button:disabled { opacity: .5; }
+ul { list-style: none; padding: 0; }
+li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: 6px 0; background: #fff; border-radius: 10px; }
+li span { flex: 1; }
+li.done span { text-decoration: line-through; color: #999; }
+li button { background: transparent; color: #999; padding: 4px 8px; }
+.error { color: #d92d20; font-weight: 600; }
+.loading, .count { color: #777; }

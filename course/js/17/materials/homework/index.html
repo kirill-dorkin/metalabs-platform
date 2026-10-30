@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!--
+  Форма заказа уже свёрстана — HTML и CSS не трогаем.
+  Код пишем в script.js. «Действия» — по порядку, без обновления.
+-->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Заказ доставки</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <h1>Заказ: пицца «Маргарита» · 450 сом</h1>
+  <form id="order">
+    <label for="name">Имя</label>
+    <input id="name">
+    <label for="phone">Телефон (+996…)</label>
+    <input id="phone">
+    <label for="qty">Количество (1–10)</label>
+    <input id="qty" type="number">
+    <label for="delivery">Получение</label>
+    <select id="delivery">
+      <option value="courier">Курьер</option>
+      <option value="pickup">Самовывоз</option>
+    </select>
+    <label for="address">Адрес</label>
+    <input id="address">
+    <label class="row"><input type="radio" name="pay" value="card"> Картой</label>
+    <label class="row"><input type="radio" name="pay" value="cash"> Наличными</label>
+    <label class="row"><input id="gift" type="checkbox"> Подарочная упаковка (+100 сом)</label>
+    <span class="err" id="error"></span>
+    <button>Заказать</button>
+  </form>
+  <p id="result"></p>
+</body>
+</html>

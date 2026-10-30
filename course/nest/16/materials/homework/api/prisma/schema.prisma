@@ -1,0 +1,52 @@
+// Кинотека: пользователи с ролями, фильмы, отзывы, избранное. Изменили — npm run db:migrate -- --name что_изменили
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  email        String     @unique
+  name         String
+  passwordHash String
+  role         String     @default("user") // "user" | "admin"
+  createdAt    DateTime   @default(now())
+  reviews      Review[]
+  favorites    Favorite[]
+}
+
+model Movie {
+  id        Int        @id @default(autoincrement())
+  title     String
+  year      Int
+  genre     String // "drama" | "comedy" | "cartoon" | "scifi"
+  createdAt DateTime   @default(now())
+  reviews   Review[]
+  favorites Favorite[]
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  text      String
+  rating    Int
+  movieId   Int
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([movieId, userId]) // один отзыв на фильм от человека
+}
+
+model Favorite {
+  userId  Int
+  user    User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movieId Int
+  movie   Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@id([userId, movieId])
+}

@@ -1,0 +1,9 @@
+body { margin: 0; padding: 32px; font-family: Georgia, serif; background: #fdf8f0; color: #2f2a24; }
+.special { font-size: 18px; }
+.menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-top: 20px; }
+.dish { background: #fff; border: 1px solid #eadfcd; border-radius: 14px; padding: 16px; }
+.dish .name { margin: 0 0 8px; }
+.price { font-weight: bold; }
+.price::after { content: " сом"; font-weight: normal; color: #8a7d6b; }
+.veg { border-color: #9ccc8a; background: #f4fbef; }
+.veg .name::after { content: " 🌱"; }

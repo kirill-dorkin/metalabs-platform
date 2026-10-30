@@ -1,0 +1,39 @@
+{
+  "skills": {
+    "env": "Браузер и Node.js",
+    "modules": "Встроенные модули",
+    "files": "Чтение и запись JSON",
+    "cli": "Аргументы и код выхода"
+  },
+  "questions": [
+    { "id": "env", "skill": "env", "slide": "среда", "type": "multi",
+      "text": "Чего НЕТ в Node.js? Выберите все верные.",
+      "options": ["document", "window", "process", "Модуля node:fs"],
+      "correct": [0, 1], "explain": "В Node нет страницы, поэтому нет document и window. Зато есть process и модули для файлов." },
+    { "id": "await", "skill": "files", "slide": "файлы", "type": "single",
+      "text": "Что окажется в `text`?",
+      "code": "const text = readFile(\"todos.json\", \"utf8\");",
+      "options": ["Promise, а не текст — забыли await", "Текст файла", "Buffer", "undefined"],
+      "correct": 0, "explain": "readFile из node:fs/promises возвращает Promise. Нужно await readFile(…)." },
+    { "id": "utf8", "skill": "files", "slide": "файлы", "type": "single",
+      "text": "Что вернёт `await readFile(\"todos.json\")` без второго аргумента?",
+      "options": ["Buffer — байты, а не строку", "Строку", "Объект JSON", "Ошибку"],
+      "correct": 0, "explain": "Кодировка \"utf8\" превращает байты в текст." },
+    { "id": "enoent", "skill": "files", "slide": "файлы", "type": "single",
+      "text": "Первый запуск, файла todos.json ещё нет. Что сделать?",
+      "options": ["Поймать ошибку с кодом ENOENT и вернуть запасное значение []", "Остановить программу", "Создать файл руками заранее", "Игнорировать — readFile вернёт null"],
+      "correct": 0, "explain": "Нет файла — это нормальная ситуация, а не авария." },
+    { "id": "save", "skill": "files", "slide": "память и диск", "type": "single",
+      "text": "Задачу добавили в массив `todos`. Почему после перезапуска её нет?",
+      "options": ["Массив в памяти — нужно записать файл через writeFile", "Нужен return", "Нужен process.exit(0)", "JSON не умеет хранить массивы"],
+      "correct": 0, "explain": "Память живёт, пока работает программа. На диске — только то, что записали." },
+    { "id": "argv", "skill": "cli", "slide": "терминал", "type": "single",
+      "text": "Запуск `npm start -- add Хлеб`. Что в `process.argv.slice(2)`?",
+      "options": ["[\"add\", \"Хлеб\"]", "[\"npm\", \"start\", \"add\", \"Хлеб\"]", "\"add Хлеб\"", "[\"node\", \"main.ts\"]"],
+      "correct": 0, "explain": "Первые два элемента — путь к node и к файлу. Свои аргументы — с индекса 2." },
+    { "id": "exit", "skill": "cli", "slide": "терминал", "type": "single",
+      "text": "Что значит код выхода 1?",
+      "options": ["Программа завершилась с ошибкой", "Всё успешно", "Выполнена одна команда", "Программа ещё работает"],
+      "correct": 0, "explain": "0 — успех, любое другое число — ошибка." }
+  ]
+}

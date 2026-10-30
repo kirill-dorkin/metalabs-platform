@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!--
+  Разметка готова — HTML и CSS не трогаем. Код — в src/*.ts.
+  Запуск: npm install (один раз) → npm run dev. «Действия» — по порядку.
+-->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Каталог на TypeScript</title>
+  <link rel="stylesheet" href="/src/style.css">
+  <script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+  <h1>Каталог на TypeScript</h1>
+  <select id="filter">
+    <option value="all">Все категории</option>
+    <option value="игры">Игры</option>
+    <option value="книги">Книги</option>
+    <option value="канцтовары">Канцтовары</option>
+  </select>
+  <div class="layout">
+    <div id="catalog" class="grid"></div>
+    <aside>
+      <h2>Корзина</h2>
+      <ul id="cart"></ul>
+      <p id="total">Итого: 0 сом</p>
+      <button id="checkout" type="button">Оформить</button>
+      <button id="clear" type="button" class="ghost">Очистить</button>
+    </aside>
+  </div>
+  <h2>Новый товар</h2>
+  <form id="add">
+    <input id="title" placeholder="Название">
+    <input id="price" type="number" placeholder="Цена">
+    <select id="category">
+      <option value="игры">Игры</option>
+      <option value="книги">Книги</option>
+      <option value="канцтовары">Канцтовары</option>
+    </select>
+    <button>Добавить</button>
+  </form>
+</body>
+</html>

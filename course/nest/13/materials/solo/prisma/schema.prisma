@@ -1,0 +1,20 @@
+// Блог: пользователи с ролями (готово) и посты (добавляете вы). Изменили — npm run db:migrate -- --name что_изменили
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("user") // "user" | "moderator" | "admin"
+  createdAt    DateTime @default(now())
+}
+
+// ШАГ 1: модель Post (title, text, hidden Boolean @default(false), authorId → User, createdAt) — по ТЗ в src/TASK.ts

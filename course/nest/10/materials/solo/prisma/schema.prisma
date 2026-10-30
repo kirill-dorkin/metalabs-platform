@@ -1,0 +1,11 @@
+// Схема записи на занятия. Изменили — npm run db:migrate -- --name что_изменили
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ШАГ 1: модели Event и Booking

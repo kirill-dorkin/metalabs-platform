@@ -1,0 +1,35 @@
+// Фильмы. ШАГ 2: смотреть — всем (@Public), добавлять — только admin (@Roles) — по ТЗ в TASK.ts
+import { Body, Controller, Get, Injectable, Module, NotFoundException, Param, ParseIntPipe, Post } from "@nestjs/common";
+import { IsIn, IsInt, IsString, Length, Max, Min } from "class-validator";
+import { PrismaService } from "../prisma/prisma.service";
+
+export const GENRES = ["drama", "comedy", "cartoon", "scifi"];
+
+export class MovieDto {
+  @IsString() @Length(1, 80, { message: "$property: от 1 до 80 символов" }) title: string;
+  @IsInt() @Min(1900, { message: "$property: от 1900 до 2030" }) @Max(2030, { message: "$property: от 1900 до 2030" }) year: number;
+  @IsIn(GENRES, { message: "$property: drama, comedy, cartoon или scifi" }) genre: string;
+}
+
+@Injectable()
+export class MoviesService {
+  constructor(private readonly prisma: PrismaService) {}
+  list() { return this.prisma.movie.findMany({ orderBy: { id: "asc" } }); }
+  async one(id: number) {
+    const movie = await this.prisma.movie.findUnique({ where: { id } });
+    if (!movie) throw new NotFoundException("Нет фильма " + id);
+    return movie;
+  }
+  create(dto: MovieDto) { return this.prisma.movie.create({ data: dto }); }
+}
+
+@Controller("movies")
+export class MoviesController {
+  constructor(private readonly movies: MoviesService) {}
+  @Get() list() { return this.movies.list(); }
+  @Get(":id") one(@Param("id", ParseIntPipe) id: number) { return this.movies.one(id); }
+  @Post() create(@Body() dto: MovieDto) { return this.movies.create(dto); }
+}
+
+@Module({ controllers: [MoviesController], providers: [MoviesService], exports: [MoviesService] })
+export class MoviesModule {}

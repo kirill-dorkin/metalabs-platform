@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "class": "Класс, new и this",
+    "mods": "private, public, readonly",
+    "short": "Свойства в конструкторе",
+    "implements": "implements",
+    "di": "Зависимость через конструктор",
+    "static": "extends и static"
+  },
+  "questions": [
+    { "id": "this", "skill": "class", "slide": "class", "type": "single",
+      "text": "Как внутри метода обратиться к полю `price`?",
+      "options": ["this.price", "price", "Product.price", "self.price"],
+      "correct": 0, "explain": "Поля объекта внутри класса — всегда через this." },
+    { "id": "new", "skill": "class", "slide": "class", "type": "single",
+      "text": "Как создать товар по классу Product?",
+      "options": ["new Product(1, \"Uno\", 450)", "Product(1, \"Uno\", 450)", "Product.create(1, \"Uno\", 450)", "class Product(1, \"Uno\", 450)"],
+      "correct": 0, "explain": "Экземпляр создают через new. Без new класс вызвать нельзя." },
+    { "id": "private", "skill": "mods", "slide": "модификаторы", "type": "single",
+      "text": "`private items: Product[]` в классе Cart. Что скажет TS на `cart.items.push(x)` снаружи?",
+      "options": ["Ошибка: поле приватное", "Всё в порядке", "push не сработает молча", "Ошибка только при запуске"],
+      "correct": 0, "explain": "private — доступ только внутри класса. Снаружи — через методы, например cart.add(x)." },
+    { "id": "short", "skill": "short", "slide": "короткая запись", "type": "single",
+      "text": "Что делает `constructor(private logger: Logger) {}`?",
+      "options": ["Объявляет приватное поле logger и сразу кладёт в него аргумент", "Только принимает параметр — поля нет", "Создаёт новый Logger", "Ошибка — тело пустое"],
+      "correct": 0, "explain": "Модификатор перед параметром — короткая запись поля. Так пишут почти все сервисы NestJS." },
+    { "id": "implements", "skill": "implements", "slide": "implements", "type": "single",
+      "text": "Класс `implements CartStorage`, но в нём нет метода `load`. Что будет?",
+      "options": ["Ошибка TS: класс не выполняет обещание интерфейса", "load добавится сам", "Ничего", "Ошибка только при вызове load"],
+      "correct": 0, "explain": "implements не добавляет код — только проверяет, что все методы на месте." },
+    { "id": "di", "skill": "di", "slide": "DI", "type": "single",
+      "text": "Зачем передавать logger в конструктор, а не создавать внутри `new Logger()`?",
+      "options": ["Помощника легко заменить — например, на тестовый", "Так быстрее работает", "Иначе TS не скомпилирует", "Чтобы logger был public"],
+      "correct": 0, "explain": "Класс не решает сам, какого помощника взять. Это внедрение зависимостей — основа NestJS." },
+    { "id": "static", "skill": "static", "slide": "extends и static", "type": "multi",
+      "text": "Что верно? Выберите все верные.",
+      "options": ["static-поле читают через имя класса: Account.count", "В наследнике super(…) вызывают первой строкой конструктора", "readonly-поле можно менять в любом методе", "private защищает поле и в собранном JS"],
+      "correct": [0, 1], "explain": "readonly задаётся только в конструкторе. private проверяет только TS — в JS поле видно." }
+  ]
+}

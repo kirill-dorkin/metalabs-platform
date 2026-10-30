@@ -1,0 +1,39 @@
+{
+  "skills": {
+    "parts": "Модуль, контроллер, сервис",
+    "decorators": "Декораторы маршрутов",
+    "di": "Внедрение зависимостей",
+    "exceptions": "Исключения с кодом"
+  },
+  "questions": [
+    { "id": "roles", "skill": "parts", "slide": "части", "type": "single",
+      "text": "Что делает контроллер в Nest?",
+      "options": ["Принимает запрос и отдаёт ответ — логика в сервисе", "Хранит данные", "Собирает модули", "Подключает базу данных"],
+      "correct": 0, "explain": "Контроллер — маршруты. Сервис — логика. Модуль — собирает их вместе." },
+    { "id": "route", "skill": "decorators", "slide": "контроллер", "type": "single",
+      "text": "Какой адрес обработает этот метод?",
+      "code": "@Controller(\"menu\")\nexport class MenuController {\n  @Get(\":id\")\n  findOne(@Param(\"id\") id: string) { … }\n}",
+      "options": ["GET /menu/2", "GET /:id", "POST /menu", "GET /menu?id=2"],
+      "correct": 0, "explain": "Префикс из @Controller + путь из @Get." },
+    { "id": "parseint", "skill": "decorators", "slide": "контроллер", "type": "single",
+      "text": "`@Param(\"id\") id: number` — почему `id === 2` не срабатывает?",
+      "options": ["Тип в TS не превращает строку — нужен ParseIntPipe", "Нужен @Query", "Nest не поддерживает числа", "id всегда undefined"],
+      "correct": 0, "explain": "Из адреса приходит строка \"2\". @Param(\"id\", ParseIntPipe) превращает и проверяет." },
+    { "id": "providers", "skill": "di", "slide": "DI", "type": "single",
+      "text": "Приложение не запускается: Nest can't resolve dependencies of MenuController. Что забыли?",
+      "options": ["Добавить MenuService в providers модуля", "Написать new MenuService()", "Добавить @Get", "Указать порт"],
+      "correct": 0, "explain": "Nest создаёт только то, что зарегистрировано в providers." },
+    { "id": "new", "skill": "di", "slide": "DI", "type": "single",
+      "text": "Почему плохо писать `private service = new MenuService()` в контроллере?",
+      "options": ["Ломает DI: сервис не общий и его нельзя подменить в тестах", "Так не скомпилируется", "Это медленнее", "Ничем"],
+      "correct": 0, "explain": "Просим в конструкторе — Nest приносит один общий экземпляр." },
+    { "id": "404", "skill": "exceptions", "slide": "исключения", "type": "single",
+      "text": "Как ответить 404 «Нет напитка 9»?",
+      "options": ["throw new NotFoundException(\"Нет напитка 9\")", "return 404", "res.status(404)", "throw new Error(\"404\")"],
+      "correct": 0, "explain": "Готовые исключения Nest сами превращаются в ответ с нужным кодом." },
+    { "id": "rules", "skill": "parts", "slide": "внутри", "type": "multi",
+      "text": "Что верно? Выберите все верные.",
+      "options": ["Модуль не в imports — его маршруты дают 404", "POST по умолчанию отвечает 201", "throw new Error(…) даёт 500 без подробностей", "Маршрут \":id\" должен стоять выше \"stats\""],
+      "correct": [0, 1, 2], "explain": "Как и в Express: маршрут-слово «stats» выше «:id»." }
+  ]
+}

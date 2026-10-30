@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Запись в барбершоп</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!--
+    ═══════════════════════════════════════════════════════
+    HTML/CSS #13 · Домашнее задание · Форма записи
+    ═══════════════════════════════════════════════════════
+    Финал блока HTML/CSS: в этой форме — всё, что прошли.
+    Шаги 1–4 — здесь, внутри form. Шаги 5–7 — в style.css.
+    Каждое поле: label с for + id и name.
+  -->
+  <main class="page">
+    <h1>Запись в барбершоп «Усы»</h1>
+    <form class="form" action="#">
+
+      <!--
+        ── ШАГ 1 · ИМЯ И ТЕЛЕФОН — В ОДНОЙ СТРОКЕ ──
+        Что: div class="form__row", в нём два div:
+             1) label «Имя» + input text, id/name "name";
+             2) label «Телефон» + input tel, id/name "phone".
+             Оба обязательные.
+        Проверка: в строке полей: 2 · обязательных: 2
+      -->
+      <div class="form__row">
+        <div>
+          <label for="name">Имя</label>
+          <input type="text" id="name" name="name" required>
+        </div>
+        <div>
+          <label for="phone">Телефон</label>
+          <input type="tel" id="phone" name="phone" required>
+        </div>
+      </div>
+
+
+
+      <!--
+        ── ШАГ 2 · МАСТЕР — ВЫБОР ОДНОГО ──
+        Что: fieldset с legend «Мастер» и тремя radio
+             с ОДНИМ name="master": value="aibek" «Айбек»,
+             value="emir" «Эмир», value="any" «Любой» —
+             он выбран заранее (checked). У каждого radio
+             свой id и свой label.
+        Проверка: мастеров: 3 · name один: master
+                  выбран заранее: any
+      -->
+      <fieldset>
+        <legend>Мастер</legend>
+        <input type="radio" id="aibek" name="master" value="aibek">
+        <label for="aibek">Айбек</label>
+        <input type="radio" id="emir" name="master" value="emir">
+        <label for="emir">Эмир</label>
+        <input type="radio" id="any" name="master" value="any" checked>
+        <label for="any">Любой</label>
+      </fieldset>
+
+
+
+      <!--
+        ── ШАГ 3 · ДАТА И ВРЕМЯ ──
+        Что: label «Дата» + input type="date", id/name
+             "date", обязательное. label «Время» + select
+             id/name "time": 10:00, 14:00, 18:00
+             (value такие же, как текст).
+        Проверка: дата: date · обязательное
+                  времён: 3
+      -->
+      <label for="date">Дата</label>
+      <input type="date" id="date" name="date" required>
+      <label for="time">Время</label>
+      <select id="time" name="time">
+        <option value="10:00">10:00</option>
+        <option value="14:00">14:00</option>
+        <option value="18:00">18:00</option>
+      </select>
+
+
+
+      <!--
+        ── ШАГ 4 · ПОЖЕЛАНИЯ, СОГЛАСИЕ, КНОПКА ──
+        Что: label «Пожелания» + textarea id/name "wish";
+             checkbox id/name "agree" обязательный с label
+             «Согласен на обработку данных»;
+             button type="submit" «Записаться».
+        Проверка: полей с подписями: 9 из 9
+                  кнопка: submit
+      -->
+      <label for="wish">Пожелания</label>
+      <textarea id="wish" name="wish"></textarea>
+      <label for="agree">
+        <input type="checkbox" id="agree" name="agree" required>
+        Согласен на обработку данных
+      </label>
+      <button type="submit">Записаться</button>
+
+
+    </form>
+  </main>
+</body>
+</html>

@@ -1,0 +1,10 @@
+:root{font-family:Inter,system-ui,sans-serif;color:#1d1f24;background:#f5f7fb}
+body{margin:0;padding:32px}
+main{max-width:640px;margin:0 auto;background:#fff;border:1px solid #e1e6ef;border-radius:20px;padding:28px;box-shadow:0 10px 30px #0b1a330d}
+h1{margin:0 0 12px;font-size:32px}h2{margin:0 0 8px}
+p{margin:6px 0;font-size:18px}
+.price{font-weight:800;font-size:22px}
+.badge,.stock,.teen{display:inline-block;margin:4px 6px 4px 0;padding:4px 10px;border-radius:999px;background:#61dafb33;color:#0b6e8a;font-weight:700;font-size:14px}
+.open{color:#2a8a3e;font-weight:700}
+button{border:0;border-radius:12px;padding:10px 18px;font:700 16px Inter,sans-serif;cursor:pointer}
+footer{margin-top:18px;color:#7a8191;font-size:14px}

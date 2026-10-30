@@ -1,0 +1,39 @@
+{
+  "skills": {
+    "arch": "Состояние → отрисовка → сохранение",
+    "storage": "localStorage",
+    "json": "Массивы через JSON",
+    "updates": "Добавить, переключить, удалить"
+  },
+  "questions": [
+    { "id": "f5", "skill": "storage", "slide": "localStorage", "type": "single",
+      "text": "Что переживёт F5?",
+      "options": ["Данные в localStorage", "Переменная let tasks", "Элементы, созданные через createElement", "Значения полей после reset"],
+      "correct": 0, "explain": "F5 стирает всё, что в памяти вкладки. localStorage хранится в браузере и остаётся." },
+    { "id": "object", "skill": "json", "slide": "JSON", "type": "single",
+      "text": "Что сохранится?",
+      "code": "const tasks = [{ title: \"Хлеб\" }];\nlocalStorage.setItem(\"tasks\", tasks);",
+      "options": ["\"[object Object]\"", "Массив задач", "'[{\"title\":\"Хлеб\"}]'", "Ничего, будет ошибка"],
+      "correct": 0, "explain": "localStorage хранит только строки. Объекты — через JSON.stringify(tasks)." },
+    { "id": "null", "skill": "json", "slide": "JSON", "type": "single",
+      "text": "Первый запуск, ключа ещё нет. Как прочитать задачи без ошибки?",
+      "options": ["JSON.parse(localStorage.getItem(\"tasks\")) || []", "localStorage.getItem(\"tasks\")", "JSON.parse(localStorage.tasks).length", "localStorage.getItem(\"tasks\") || {}"],
+      "correct": 0, "explain": "Нет ключа → getItem вернёт null, JSON.parse(null) → null. Подставляем пустой массив через || []." },
+    { "id": "number", "skill": "storage", "slide": "localStorage", "type": "single",
+      "text": "Сохранили `localStorage.setItem(\"count\", 5)`. Что вернёт `localStorage.getItem(\"count\") + 1`?",
+      "options": ["\"51\"", "6", "NaN", "null"],
+      "correct": 0, "explain": "Всё в хранилище — строки. Число превращаем обратно: Number(…)." },
+    { "id": "toggle", "skill": "updates", "slide": "обновления", "type": "single",
+      "text": "Как переключить `done` у задачи с нужным id, не меняя старые объекты?",
+      "options": ["tasks = tasks.map((t) => t.id === id ? { ...t, done: !t.done } : t)", "tasks.find((t) => t.id === id).done = true", "tasks = tasks.filter((t) => t.id === id)", "tasks.push({ id, done: true })"],
+      "correct": 0, "explain": "map + spread создаёт новый массив и новый объект для одной задачи — так требует и React." },
+    { "id": "forget", "skill": "arch", "slide": "архитектура", "type": "multi",
+      "text": "Задачу добавили в состояние. Что ещё нужно сделать? Выберите все верные.",
+      "options": ["Сохранить: save()", "Перерисовать: render()", "Перезагрузить страницу", "Прочитать задачи со страницы"],
+      "correct": [0, 1], "explain": "Изменили состояние → save() и render(). Данные берём только из состояния, а не со страницы." },
+    { "id": "secret", "skill": "storage", "slide": "localStorage", "type": "single",
+      "text": "Что НЕ стоит хранить в localStorage?",
+      "options": ["Пароли и токены", "Тему оформления", "Список задач", "Выбранный фильтр"],
+      "correct": 0, "explain": "localStorage читает любой скрипт на странице. Секретам там не место." }
+  ]
+}

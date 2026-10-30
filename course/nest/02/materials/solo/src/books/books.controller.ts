@@ -1,0 +1,18 @@
+// Контроллер библиотеки — заготовка. Дорабатываем по ТЗ (src/TASK.ts).
+import { Controller, Get, Param, ParseIntPipe } from "@nestjs/common";
+import { BooksService } from "./books.service";
+
+@Controller("books")
+export class BooksController {
+  constructor(private readonly booksService: BooksService) {}
+
+  @Get()
+  findAll() {
+    return this.booksService.findAll();
+  }
+
+  @Get(":id")
+  findOne(@Param("id", ParseIntPipe) id: number) {
+    return this.booksService.findOne(id);
+  }
+}

@@ -1,0 +1,19 @@
+### Запросы к серверу — откройте в VS Code с расширением REST Client
+### и нажмите «Send Request» над запросом. Сервер должен быть запущен (npm run dev).
+
+GET http://localhost:3000/
+
+###
+GET http://localhost:3000/menu
+
+###
+GET http://localhost:3000/menu/2
+
+###
+GET http://localhost:3000/menu?max=250
+
+###
+POST http://localhost:3000/orders
+Content-Type: application/json
+
+{ "drinkId": 1, "qty": 2 }

@@ -1,0 +1,98 @@
+/*
+  ═══════════════════════════════════════════════════════
+  HTML/CSS #9 · Домашнее задание · Шапка и услуги
+  ═══════════════════════════════════════════════════════
+*/
+/* готово: основа */
+* { box-sizing: border-box; }
+
+/*
+  ── ШАГ 1 · ШАПКА ──
+  Что: .header — flex, align-items center, gap 32px,
+       padding 16px 32px.
+  Проверка: шапка: flex · center · gap 32px
+*/
+.header {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 16px 32px;
+}
+
+
+
+/*
+  ── ШАГ 2 · МЕНЮ ──
+  Что: .nav — flex, gap 20px.
+  Проверка: меню: flex · gap 20px
+*/
+.nav {
+  display: flex;
+  gap: 20px;
+}
+
+
+
+/*
+  ── ШАГ 3 · ТЕЛЕФОН ПРИЖАТЬ ВПРАВО ──
+  Что: .header__phone — margin-left: auto.
+  Зачем: auto «съедает» всё свободное место слева —
+         элемент уезжает к правому краю.
+  Проверка: телефон: margin-left auto
+*/
+.header__phone {
+  margin-left: auto;
+}
+
+
+
+/*
+  ── ШАГ 4 · УСЛУГИ В РЯД ──
+  Что: .services — flex, gap 24px, padding 32px.
+       .service — flex: 1 (делят ширину поровну),
+       padding 24px, рамка 1px solid #dddddd.
+  Проверка: услуги: flex · gap 24px
+            услуга: grow 1 · basis 0%
+*/
+.services {
+  display: flex;
+  gap: 24px;
+  padding: 32px;
+}
+
+.service {
+  flex: 1;
+  padding: 24px;
+  border: 1px solid #dddddd;
+  display: flex;
+  flex-direction: column;
+}
+
+
+
+/*
+  ── ШАГ 5 · КНОПКА ВНИЗУ КАРТОЧКИ ──
+  Что: .service — ещё и flex, направление column
+       (допишите в правило из шага 4).
+       .service__button — margin-top: auto: кнопки
+       всех карточек встанут на одну линию внизу,
+       даже если текст разной длины.
+  Проверка: услуга: column
+            кнопка: margin-top auto
+*/
+.service__button {
+  margin-top: auto;
+}
+
+
+/*
+  ── ВОПРОСЫ (ответьте письменно здесь, в комментарии) ──
+  1) Что такое главная и поперечная оси? Как они
+     меняются при flex-direction: column?
+  2) Чем justify-content отличается от align-items?
+  3) Что значит flex: 1 и зачем margin-left: auto
+     во flex-контейнере?
+
+  Ответы:
+
+*/

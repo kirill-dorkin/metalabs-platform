@@ -1,0 +1,41 @@
+{
+  "skills": {
+    "rules": "Три правила Redux",
+    "cycle": "dispatch → reducer → store",
+    "slice": "createSlice",
+    "store": "Стор и селекторы",
+    "arch": "extraReducers и middleware"
+  },
+  "questions": [
+    { "id": "dispatch", "skill": "cycle", "slide": "зачем", "type": "single",
+      "text": "Почему корзина не изменилась?",
+      "code": "add(latte);",
+      "options": ["Действие создано, но не отправлено — нужно dispatch(add(latte))", "Нужен useState", "add — не функция", "Срез не подключён к React"],
+      "correct": 0, "explain": "Генератор действия только создаёт объект { type, payload }. Менять стор может только dispatch." },
+    { "id": "rules", "skill": "rules", "slide": "зачем", "type": "multi",
+      "text": "Какие правила Redux верны? Выберите все верные.",
+      "options": ["Всё состояние — в одном сторе", "Менять — только через действия", "Редьюсер — чистая функция", "Компонент может менять store.getState() напрямую"],
+      "correct": [0, 1, 2], "explain": "Объект из getState заморожен. Любое изменение — через dispatch." },
+    { "id": "pure", "skill": "rules", "slide": "зачем", "type": "single",
+      "text": "Что нельзя делать в редьюсере?",
+      "options": ["fetch, Math.random() и Date.now()", "Читать action.payload", "Возвращать новое состояние", "Менять черновик state в createSlice"],
+      "correct": 0, "explain": "Редьюсер должен давать один и тот же результат для одних и тех же данных." },
+    { "id": "name", "skill": "slice", "slide": "createSlice", "type": "single",
+      "text": "Какой `type` будет у действия `add` из среза с `name: \"cart\"`?",
+      "options": ["\"cart/add\"", "\"add\"", "\"cart.add\"", "\"ADD_CART\""],
+      "correct": 0, "explain": "name становится префиксом: срез/редьюсер." },
+    { "id": "both", "skill": "slice", "slide": "createSlice", "type": "single",
+      "text": "Что не так в редьюсере?",
+      "code": "clear(state) {\n  state = [];\n}",
+      "options": ["Присваивание state ничего не меняет — нужно return []", "Нельзя очищать корзину", "Нужен action", "Всё правильно"],
+      "correct": 0, "explain": "state — локальная переменная. Либо мутируем её поля, либо возвращаем новое значение." },
+    { "id": "rootstate", "skill": "store", "slide": "стор", "type": "single",
+      "text": "Зачем `type RootState = ReturnType<typeof store.getState>`?",
+      "options": ["Чтобы TS знал форму всего состояния в селекторах", "Чтобы создать стор", "Чтобы сохранить стор в localStorage", "Это обязательный редьюсер"],
+      "correct": 0, "explain": "Тип выводится из стора один раз — и селекторы получают подсказки." },
+    { "id": "extra", "skill": "arch", "slide": "архитектура", "type": "single",
+      "text": "Пользователь вышел — корзина должна очиститься. Как это сделать в cartSlice?",
+      "options": ["extraReducers: builder.addCase(loggedOut, () => [])", "Вызвать cartSlice из userSlice напрямую", "Скопировать корзину в userSlice", "В middleware изменить state"],
+      "correct": 0, "explain": "Срез может реагировать на чужие действия через extraReducers." }
+  ]
+}

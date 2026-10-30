@@ -1,0 +1,7 @@
+// Ошибки из async-обработчиков → в errorHandler
+import type { NextFunction, Request, Response } from "express";
+
+export const asyncHandler =
+  (fn: (req: Request, res: Response) => Promise<unknown>) => (req: Request, res: Response, next: NextFunction) => {
+    fn(req, res).catch(next);
+  };

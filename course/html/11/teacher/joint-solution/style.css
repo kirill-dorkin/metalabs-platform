@@ -1,0 +1,88 @@
+/*
+  ═══════════════════════════════════════════════════════
+  HTML/CSS #11 · Практика вместе · Плашки и липкое меню
+  ═══════════════════════════════════════════════════════
+  HTML готов. Прокручивайте страницу после шагов 1 и 5.
+*/
+/* готово: сетка и вид карточек (уроки 7–10) */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; }
+.header { display: flex; justify-content: space-between; padding: 16px 24px; background: #ffffff; }
+.catalog { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 24px; min-height: 150vh; }
+.card { padding: 48px 20px 20px; background: #fffaf3; border-radius: 16px; }
+.card__badge { padding: 4px 10px; background: #c8f25a; border-radius: 999px; font-size: 13px; }
+
+/*
+  ── ШАГ 1 · ЛИПКАЯ ШАПКА ──
+  Что: .header — position: sticky, top: 0, z-index 10.
+       Прокрутите: шапка «прилипнет» к верху окна.
+  Проверка: шапка: sticky · top 0 · z-index 10
+*/
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+
+
+/*
+  ── ШАГ 2 · ТОЧКА ОТСЧЁТА ──
+  Что: .card — position: relative.
+  Зачем: absolute-детей карточки браузер будет считать
+         от её углов, а не от углов страницы.
+  Проверка: карточка: relative
+*/
+.card {
+  position: relative;
+}
+
+
+
+/*
+  ── ШАГ 3 · ПЛАШКА В УГЛУ ──
+  Что: .card__badge — position: absolute,
+       top 12px, left 12px.
+  Проверка: плашка: absolute · top 12px · left 12px
+*/
+.card__badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+}
+
+
+
+/*
+  ── ШАГ 4 · СЕРДЕЧКО В ПРАВОМ НИЖНЕМ УГЛУ ──
+  Что: .card__like — position: absolute,
+       right 12px, bottom 12px.
+  Проверка: сердечко: absolute · right 12px · bottom 12px
+*/
+.card__like {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+}
+
+
+
+/*
+  ── ШАГ 5 · КНОПКА ЧАТА ПОВЕРХ ВСЕГО ──
+  Что: .chat — position: fixed, right 24px, bottom 24px,
+       z-index 20, padding 14px 20px, фон #6b3e26,
+       белый текст, скругление 999px.
+       Прокрутите: кнопка стоит на месте.
+  Проверка: чат: fixed · right 24px · bottom 24px · z-index 20
+*/
+.chat {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 20;
+  padding: 14px 20px;
+  background-color: #6b3e26;
+  color: #ffffff;
+  border-radius: 999px;
+}
+

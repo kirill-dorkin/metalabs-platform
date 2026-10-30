@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!--
+  Разметка готова — HTML и CSS не трогаем. Весь код — в script.js.
+  «Действия» из ТЗ выполняйте по порядку. «Обновите страницу» — F5.
+  Хранилище: F12 → Application → Local Storage.
+-->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мои задачи</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="card">
+    <h1>Мои задачи</h1>
+    <form id="form">
+      <input id="title" placeholder="Новая задача">
+      <button>Добавить</button>
+    </form>
+    <ul id="list"></ul>
+    <div class="bar">
+      <span id="counter"></span>
+      <button id="clear" type="button" class="ghost">Очистить выполненные</button>
+    </div>
+  </div>
+</body>
+</html>

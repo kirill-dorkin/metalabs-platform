@@ -1,0 +1,39 @@
+{
+  "skills": {
+    "thunk": "createAsyncThunk",
+    "status": "pending, fulfilled, rejected",
+    "extra": "extraReducers",
+    "args": "Аргумент, rejectWithValue, condition",
+    "unwrap": "unwrap"
+  },
+  "questions": [
+    { "id": "where", "skill": "thunk", "slide": "thunk", "type": "single",
+      "text": "Где в Redux Toolkit делать fetch?",
+      "options": ["В createAsyncThunk", "В редьюсере среза", "В селекторе", "В configureStore"],
+      "correct": 0, "explain": "Редьюсер не может ждать (await) и должен быть чистым. Запросы — в thunk." },
+    { "id": "three", "skill": "status", "slide": "жизнь", "type": "single",
+      "text": "Какие действия отправит thunk `fetchMenu` при успешном запросе?",
+      "options": ["menu/fetch/pending, потом menu/fetch/fulfilled", "Только menu/fetch/fulfilled", "menu/fetch/start и menu/fetch/end", "menu/fetch/rejected"],
+      "correct": 0, "explain": "Сначала pending (идёт загрузка), потом fulfilled с данными или rejected с ошибкой." },
+    { "id": "404", "skill": "thunk", "slide": "thunk", "type": "single",
+      "text": "Сервер ответил 404, а статус всё равно «succeeded» с пустыми данными. Что забыли?",
+      "options": ["Проверить r.ok и бросить ошибку", "await перед dispatch", "extraReducers", "unwrap"],
+      "correct": 0, "explain": "fetch не бросает ошибку на 404. Без throw thunk считается успешным." },
+    { "id": "extra", "skill": "extra", "slide": "extraReducers", "type": "single",
+      "text": "Куда писать обработку `fetchMenu.fulfilled`?",
+      "options": ["В extraReducers через builder.addCase", "В reducers", "В createAsyncThunk", "В компонент"],
+      "correct": 0, "explain": "reducers — для своих действий среза. Чужие, в том числе thunk-а, — в extraReducers." },
+    { "id": "reject", "skill": "args", "slide": "аргументы", "type": "single",
+      "text": "Где будет текст после `return rejectWithValue(\"Пользователь не найден\")`?",
+      "options": ["В action.payload", "В action.error.message", "В state.error автоматически", "Нигде"],
+      "correct": 0, "explain": "rejectWithValue кладёт своё значение в payload. Обычная ошибка (throw) — в action.error." },
+    { "id": "unwrap", "skill": "unwrap", "slide": "unwrap", "type": "single",
+      "text": "Зачем `dispatch(fetchMenu()).unwrap()`?",
+      "options": ["Получить результат или ошибку прямо в компоненте через then/catch", "Отменить запрос", "Повторить запрос", "Без него thunk не запустится"],
+      "correct": 0, "explain": "unwrap превращает результат в обычный Promise: успех — then, ошибка — catch." },
+    { "id": "effect", "skill": "thunk", "slide": "thunk", "type": "multi",
+      "text": "Что верно? Выберите все верные.",
+      "options": ["useEffect с dispatch без массива зависимостей — бесконечные запросы", "condition: false отменяет запрос до pending", "Статус idle и «загружено, но пусто» — разные состояния", "Поиск по уже загруженному списку требует нового thunk"],
+      "correct": [0, 1, 2], "explain": "Фильтр по загруженным данным — обычный useState и вычисление, без запроса." }
+  ]
+}

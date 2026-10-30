@@ -1,0 +1,20 @@
+// Поля формы, подписи и что уйдёт на сервер — по шагам ТЗ
+const need = (sel) => ($(sel) && $(sel).hasAttribute('required') ? 'обязательное' : 'необязательное');
+const label = (id) => { const l = $('label[for="' + id + '"]'); return l ? l.textContent.replace(/\s+/g, ' ').trim() : '—'; };
+const fields = $$('input, select, textarea');
+const linked = fields.filter((f) => f.id && $('label[for="' + f.id + '"]')).length;
+const firstOption = $('#device option');
+log('имя: ' + attr('#name', 'type') + ' · name=' + attr('#name', 'name') + ' · ' + need('#name'));
+log('подпись связана: ' + label('name'));
+log('телефон: ' + attr('#phone', 'type') + ' · ' + need('#phone'));
+log('почта: ' + attr('#email', 'type') + ' · ' + need('#email'));
+log('вариантов в списке: ' + count('#device option'));
+log('отправится: ' + attr('#device', 'name') + '=' + (firstOption ? firstOption.getAttribute('value') : '—'));
+log('комментарий: ' + ($('#comment') ? 'textarea' : '—') + ' · ' + attr('#comment', 'rows') + ' строки');
+log('согласие: ' + attr('#agree', 'type') + ' · ' + need('#agree'));
+log('кнопка: ' + attr('form button', 'type') + ' · ' + text('form button'));
+log('полей с подписями: ' + linked + ' из ' + fields.length);
+log('форма: ' + css('.form', 'display') + ' · gap ' + css('.form', 'gap'));
+log('поле: ' + css('#name', 'width') + ' · padding ' + css('#name', 'padding'));
+log('поле в фокусе: рамка ' + hover('#name', 'border-color', 1200, 'focus'));
+log('кнопка: ' + css('button', 'background-color') + ' · при наведении ' + hover('button', 'background-color'));

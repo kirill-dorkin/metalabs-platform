@@ -1,0 +1,124 @@
+/*
+  ═══════════════════════════════════════════════════════
+  HTML/CSS #8 · Домашнее задание · Меню и бейджи
+  ═══════════════════════════════════════════════════════
+  HTML готов. Значения display сверяйте в F12 → Computed.
+*/
+/* готово: основа */
+* { box-sizing: border-box; }
+
+/*
+  ── ШАГ 1 · ЛОГОТИП ──
+  Что: .header__logo (это span!) — display: block,
+       размер 28px, жирный. Займёт свою строку.
+  Проверка: логотип: block · 28px
+*/
+.header__logo {
+  display: block;
+  font-size: 28px;
+  font-weight: bold;
+}
+
+
+
+/*
+  ── ШАГ 2 · МЕНЮ-КНОПКИ ──
+  Что: .nav__link — inline-block, padding 8px 14px,
+       margin-right 6px, без подчёркивания.
+       Пункт «Админка» (.nav__link--hidden) — скрыть.
+  Проверка: пункт: inline-block · padding 8px 14px
+            видно пунктов: 2 из 3
+*/
+.nav__link {
+  display: inline-block;
+  padding: 8px 14px;
+  margin-right: 6px;
+  text-decoration: none;
+}
+
+.nav__link--hidden {
+  display: none;
+}
+
+
+
+/*
+  ── ШАГ 3 · БЕЙДЖ ──
+  Что: .badge — inline-block, padding 2px 8px,
+       размер 14px, фон #ffd6e0, скругление 6px.
+  Проверка: бейдж: inline-block · 14px
+*/
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 14px;
+  background-color: #ffd6e0;
+  border-radius: 6px;
+}
+
+
+
+/*
+  ── ШАГ 4 · РАЗМЕРЫ-КВАДРАТИКИ ──
+  Что: .sizes — без маркеров и отступа.
+       .sizes__item — inline-block, ширина и высота 40px,
+       текст по центру, line-height 40px,
+       рамка 1px solid #999.
+  Проверка: размер: inline-block · 40px × 40px
+*/
+.sizes {
+  list-style: none;
+  padding-left: 0;
+}
+
+.sizes__item {
+  display: inline-block;
+  width: 40px;
+  height: 40px;
+  text-align: center;
+  line-height: 40px;
+  border: 1px solid #999;
+}
+
+
+
+/*
+  ── ШАГ 5 · КНОПКА ──
+  Что: .button — inline-block, ширина 200px,
+       padding 14px 0, текст по центру, фон #d6336c,
+       белый текст, без подчёркивания.
+  Проверка: кнопка: inline-block · 200px
+*/
+.button {
+  display: inline-block;
+  width: 200px;
+  padding: 14px 0;
+  text-align: center;
+  background-color: #d6336c;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+
+
+/*
+  ── ШАГ 6 · ПОДВАЛ ──
+  Что: .footer — display: flex (знакомство с flex).
+  Проверка: подвал: flex
+*/
+.footer {
+  display: flex;
+}
+
+
+/*
+  ── ВОПРОСЫ (ответьте письменно здесь, в комментарии) ──
+  1) Чем block отличается от inline? Назовите по два
+     тега каждого вида.
+  2) Почему у ссылки не работает width, а у
+     inline-block — работает?
+  3) Чем display: none отличается от visibility: hidden?
+
+  Ответы:
+
+*/

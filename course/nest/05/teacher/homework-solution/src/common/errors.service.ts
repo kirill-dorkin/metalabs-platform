@@ -1,0 +1,9 @@
+// Журнал неожиданных ошибок (500)
+import { Injectable } from "@nestjs/common";
+
+@Injectable()
+export class ErrorsService {
+  private list: string[] = [];
+  add(line: string) { this.list.push(line); }
+  all() { return this.list; }
+}

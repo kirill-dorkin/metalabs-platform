@@ -1,0 +1,12 @@
+// Правила товаров
+import { HttpError } from "../middleware/errors";
+import { productsRepository } from "./products.repository";
+
+export const productsService = {
+  list: () => productsRepository.findAll(),
+  async get(id: number) {
+    const product = await productsRepository.findById(id);
+    if (!product) throw new HttpError(404, "Нет товара " + id);
+    return product;
+  },
+};

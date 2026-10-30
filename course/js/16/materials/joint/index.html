@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!--
+  Страница уже свёрстана — HTML и CSS сегодня не трогаем.
+  Весь код пишем в script.js. Для проверки выполняйте «Действие»
+  из ТЗ и смотрите в консоль (F12 → Console). После шага: Ctrl+S → F5.
+-->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кофейня «Утро»</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Кофейня «Утро»</h1>
+    <button id="theme">Тема</button>
+  </header>
+  <p>В корзине: <b id="count">0</b> шт. · Сумма: <b id="total">0</b> сом</p>
+
+  <main class="catalog">
+    <article class="card">
+      <h2>Чай</h2>
+      <button class="buy" data-name="Чай" data-price="180">Купить</button>
+    </article>
+    <article class="card">
+      <h2>Кофе</h2>
+      <button class="buy" data-name="Кофе" data-price="250">Купить</button>
+    </article>
+    <article class="card">
+      <h2>Какао</h2>
+      <button class="buy" data-name="Какао" data-price="220">Купить</button>
+    </article>
+  </main>
+
+  <p>
+    <input id="promo" placeholder="Промокод">
+    <button id="clear">Очистить корзину</button>
+  </p>
+</body>
+</html>

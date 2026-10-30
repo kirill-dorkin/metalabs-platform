@@ -1,0 +1,36 @@
+// Схема «Кинотеки». Изменили — npm run db:migrate -- --name что_изменили
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Movie {
+  id        Int        @id @default(autoincrement())
+  title     String
+  year      Int
+  genre     String
+  reviews   Review[]
+  favorites Favorite[]
+}
+
+model Review {
+  id      Int    @id @default(autoincrement())
+  author  String
+  rating  Int
+  text    String
+  movieId Int
+  movie   Movie  @relation(fields: [movieId], references: [id], onDelete: Cascade)
+}
+
+model Favorite {
+  id      Int    @id @default(autoincrement())
+  user    String
+  movieId Int
+  movie   Movie  @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([user, movieId])
+}

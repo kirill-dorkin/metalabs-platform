@@ -1,0 +1,54 @@
+/*
+  ═══════════════════════════════════════════════════════
+  HTML/CSS #8 · Самостоятельно · Теги статьи
+  ═══════════════════════════════════════════════════════
+
+  ── ШАГ 1 · ТЕГИ В СТРОКУ ──
+  Что: .tags — без маркеров и без отступа слева.
+       .tags__item — inline-block, padding 4px 12px,
+       фон #eef2f7, скругление 999px, отступ справа 6px.
+  Проверка: тег: inline-block · padding 4px 12px
+            маркеры: none
+*/
+.tags {
+  list-style: none;
+  padding-left: 0;
+}
+
+.tags__item {
+  display: inline-block;
+  padding: 4px 12px;
+  background-color: #eef2f7;
+  border-radius: 999px;
+  margin-right: 6px;
+}
+
+
+
+/*
+  ── ШАГ 2 · СПРЯТАТЬ ЧЕРНОВИК ──
+  Что: .post__draft — не показывать вовсе.
+  Проверка: черновик: none
+*/
+.post__draft {
+  display: none;
+}
+
+
+
+/*
+  ── ШАГ 3 · КНОПКА «ЧИТАТЬ ДАЛЬШЕ» ──
+  Что: .post__more — inline-block, padding 12px 20px,
+       фон #1d3557, белый текст, без подчёркивания,
+       margin-top 12px (у inline-block он работает!).
+  Проверка: кнопка: inline-block · сверху 12px
+*/
+.post__more {
+  display: inline-block;
+  padding: 12px 20px;
+  background-color: #1d3557;
+  color: #ffffff;
+  text-decoration: none;
+  margin-top: 12px;
+}
+

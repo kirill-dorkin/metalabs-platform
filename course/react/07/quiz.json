@@ -1,0 +1,39 @@
+{
+  "skills": {
+    "spa": "SPA, Routes и Link",
+    "layout": "Layout и Outlet",
+    "params": "useParams",
+    "navigate": "useNavigate и ?параметры"
+  },
+  "questions": [
+    { "id": "a", "skill": "spa", "slide": "SPA", "type": "single",
+      "text": "Почему после перехода по `<a href=\"/menu\">` корзина опустела?",
+      "options": ["<a> перезагружает страницу — состояние пропадает. Нужен <Link to=\"/menu\">", "Корзина не в useState", "Маршрут /menu не найден", "Нужен BrowserRouter"],
+      "correct": 0, "explain": "Link меняет адрес без перезагрузки — React просто рисует другой экран." },
+    { "id": "outlet", "skill": "layout", "slide": "Layout", "type": "single",
+      "text": "Шапка видна, а страницы внутри — нет. Что забыли в Layout?",
+      "options": ["<Outlet />", "<Routes>", "<BrowserRouter>", "key"],
+      "correct": 0, "explain": "Outlet — место, куда React вставляет дочерний маршрут." },
+    { "id": "end", "skill": "layout", "slide": "Layout", "type": "single",
+      "text": "Ссылка «Главная» (`<NavLink to=\"/\">`) подсвечена на всех страницах. Почему?",
+      "options": ["Без end путь \"/\" совпадает с началом любого адреса", "NavLink всегда активна", "Нужен className", "Неправильный порядок Route"],
+      "correct": 0, "explain": "end требует точного совпадения: <NavLink to=\"/\" end>." },
+    { "id": "string", "skill": "params", "slide": "useParams", "type": "single",
+      "text": "Адрес `/product/2`. Почему `products.find((p) => p.id === id)` ничего не находит?",
+      "code": "const { id } = useParams();",
+      "options": ["id из адреса — строка \"2\", а p.id — число", "useParams не работает в find", "Нужен useNavigate", "Маршрут должен быть /product/id"],
+      "correct": 0, "explain": "Всё из адреса — строки. Сравниваем p.id === Number(id)." },
+    { "id": "notfound", "skill": "params", "slide": "useParams", "type": "single",
+      "text": "Пользователь открыл `/product/999`. Что должна сделать страница?",
+      "options": ["Показать «Товар не найден»", "Упасть с ошибкой", "Показать первый товар", "Перезагрузиться"],
+      "correct": 0, "explain": "Адрес можно ввести любой. find вернёт undefined — проверяем и показываем понятное сообщение." },
+    { "id": "navigate", "skill": "navigate", "slide": "navigate", "type": "single",
+      "text": "Как перейти на главную после оформления заказа?",
+      "options": ["const navigate = useNavigate(); navigate(\"/\");", "window.location = \"/\"", "<Link to=\"/\" /> внутри функции", "history.back()"],
+      "correct": 0, "explain": "useNavigate — переход из кода, без перезагрузки." },
+    { "id": "query", "skill": "navigate", "slide": "navigate", "type": "multi",
+      "text": "Что верно про `?category=hot` в адресе? Выберите все верные.",
+      "options": ["Фильтр сохранится, если отправить ссылку другу", "params.get(\"category\") вернёт null, если параметра нет", "Значение — всегда строка", "Параметр меняется только перезагрузкой страницы"],
+      "correct": [0, 1, 2], "explain": "useSearchParams читает и меняет параметры без перезагрузки." }
+  ]
+}
