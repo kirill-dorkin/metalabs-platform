@@ -1,0 +1,8 @@
+/* готово: общие стили команды. Правит капитан — договорённость пары. */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; }
+.header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: #1d3557; }
+.header__logo, .nav a { color: #ffffff; text-decoration: none; }
+.nav { display: flex; gap: 20px; }
+.page { padding: 24px; }
+.note { color: #c2531d; }

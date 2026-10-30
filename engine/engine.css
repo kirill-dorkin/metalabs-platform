@@ -2319,3 +2319,10 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .br-ref.head rect{fill:var(--accent);stroke:var(--accent-ink)}
 .br-ref.head text{fill:#101114}
 .br-right .code-window{flex:1;min-height:0}
+
+/* ── pp-: проект в паре — обложка (HTML/CSS #17); вид «по шагам» использует hk- ── */
+.pp-cover{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:400px}
+.pp-cover>div{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:14px;background:var(--surface-2)}
+.pp-cover b{font:800 20px var(--sans)}
+.pp-cover span{padding:4px 8px;border-radius:8px;background:var(--surface);font:600 14px var(--mono)}
+.pp-cover .pp-cover-site{grid-column:1 / -1;align-items:center;background:var(--accent);color:#101114;font:800 20px var(--mono)}

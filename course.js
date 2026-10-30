@@ -32,7 +32,7 @@ window.COURSE = {
         { n: 14, title: 'Git: локальный репозиторий', hw: 'История своего сайта', ready: true },
         { n: 15, title: 'Git: GitHub и Pages', hw: 'Сайт в интернете', ready: true },
         { n: 16, title: 'Git: работа в команде', hw: 'Ветка и Pull Request', ready: true },
-        { n: 17, title: 'Проект в паре', hw: 'Сайт команды' },
+        { n: 17, title: 'Проект в паре', hw: 'Сайт команды', ready: true },
         { n: 18, title: 'Итоговый тест блока', hw: 'Тест: HTML, CSS, Git', exam: 'https://ml-program.vercel.app' },
       ],
     },

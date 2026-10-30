@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Контакты — Мастер</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- ТЗ — в index.html, шаги 1, 2 и 5 -->
+  <header class="header">
+    <a class="header__logo" href="index.html">Мастер</a>
+    <nav class="nav">
+      <a href="index.html">Главная</a>
+      <a href="services.html">Услуги</a>
+      <a href="contacts.html">Контакты</a>
+    </nav>
+  </header>
+  <main class="page">
+    <h1>Контакты</h1>
+    <form class="form" action="#">
+      <label for="name">Имя</label>
+      <input type="text" id="name" name="name" required>
+      <label for="phone">Телефон</label>
+      <input type="tel" id="phone" name="phone" required>
+      <label for="device">Что чиним</label>
+      <select id="device" name="device">
+        <option value="phone">Телефон</option>
+        <option value="laptop">Ноутбук</option>
+      </select>
+      <button class="button" type="submit">Отправить</button>
+    </form>
+  </main>
+  <footer class="footer">© 2026 Мастер · Бишкек</footer>
+
+
+</body>
+</html>
