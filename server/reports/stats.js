@@ -177,7 +177,7 @@ export function buildStats(session, attempts) {
   }
 
   return {
-    session: { id: session.id, block: bank.id, title: session.title, code: session.code, status: session.status, durationMin: session.duration_min, createdAt: session.created_at, closedAt: session.closed_at },
+    session: { id: session.id, block: bank.id, variants: !!session.variants, title: session.title, code: session.code, status: session.status, durationMin: session.duration_min, createdAt: session.created_at, closedAt: session.closed_at },
     bank: bankStats(bank),
     exam: { id: bank.id, block: bank.block, title: bank.title, lessons: bank.lessons, about: bank.about || '', topics: TOPICS.length, skills: Object.keys(SKILLS).length },
     rosterCount: roster.length, counted, finishedCount: students.length, finishedInRoster, outsideRoster, absentCount: absent.length, inProgressCount: inProgress.length, notStartedCount: notStarted.length,

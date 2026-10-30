@@ -12,7 +12,10 @@ const cell = (v) => {
 
 // CSV для Excel (разделитель «;», UTF-8 с BOM — открывается двойным щелчком без «кракозябр»).
 export function renderCsv(stats, attempts) {
-  const { topics: TOPICS, items: ALL_ITEMS } = examBank(stats.exam.id);
+  const bank = examBank(stats.exam.id);
+  const TOPICS = bank.topics;
+  // с вариантами у учеников бывают и запасные вопросы — колонки по всем
+  const ALL_ITEMS = stats.session.variants ? [...bank.questions, ...bank.practice] : bank.items;
   const byId = Object.fromEntries(attempts.map((a) => [a.id, a]));
   const head = [
     'ФИО', 'В списке группы', 'Статус', 'Балл, %', 'Баллы', 'Из', 'Оценка', 'Уровень', 'Ответов', 'Всего заданий',

@@ -92,6 +92,7 @@ async function renderHome() {
           <label class="field" style="width:160px"><span>Минут на тест</span><input class="input" name="durationMin" type="number" min="10" max="240" value="120"></label>
           <p class="note" style="flex:1;min-width:200px">Таймер у каждого ученика свой и стартует, когда он нажимает «Начать».</p>
         </div>
+        <label class="check-row"><input type="checkbox" name="variants" ${bank.reserve ? '' : 'disabled'}> <span><b>Разные вопросы у соседей</b> — часть вопросов каждому ученику подбирается из запасных. Число вопросов и баллы по темам у всех одинаковые.${bank.reserve ? ` Запасных вопросов: ${bank.reserve}.` : ' В этом блоке запасных вопросов нет.'}</span></label>
         <label class="field"><span>Список группы — ФИО как в паспорте, по одному в строке</span>
           <textarea class="input" name="roster" rows="6" placeholder="Асанова Алина Бакытовна&#10;Иванов Пётр Сергеевич"></textarea>
           <small>Кто из списка не пройдёт тест, попадёт в отчёт как «не сдавал». Можно заполнить позже.</small></label>
@@ -148,7 +149,7 @@ async function renderSession(id) {
   app.innerHTML = `<main class="t-main">
     <a href="#/exams" class="text-btn">← Все тестирования</a>
     <div class="row" style="margin:22px 0 18px">
-      <div style="flex:1;min-width:260px"><span class="eyebrow">${esc(s.blockTitle)} · ${s.durationMin} мин · ${s.status === 'open' ? 'вход открыт' : 'вход закрыт'}</span><h1 class="title">${esc(s.title)}</h1></div>
+      <div style="flex:1;min-width:260px"><span class="eyebrow">${esc(s.blockTitle)}${s.variants ? ' · разные вопросы у соседей' : ''} · ${s.durationMin} мин · ${s.status === 'open' ? 'вход открыт' : 'вход закрыт'}</span><h1 class="title">${esc(s.title)}</h1></div>
     </div>
     <div class="card">
       <div class="code-panel">
@@ -564,13 +565,13 @@ export async function renderBank(block) {
     if (q.items) ans = `<p class="mono accent" style="margin-top:10px">${q.items.map(esc).join('  →  ')}</p>`;
     if (q.pairs) ans = `<div class="instruction-rows" style="margin-top:12px">${q.pairs.map(([l, r]) => `<div><span class="step-num">${esc(l)}</span><p>${esc(r)}</p></div>`).join('')}</div>`;
     return `<div class="item-review ${q.reserve ? '' : 'st-correct'}" style="${q.reserve ? 'opacity:.55' : ''}">
-      <div class="row" style="align-items:flex-start"><h4 style="flex:1;min-width:240px">${esc(q.text)}</h4><span class="pill">${LEVEL_SHORT[q.level]} · ${TYPE_NAME[q.type]} · ${q.points} б.</span>${q.reserve ? '<span class="pill orange">резерв</span>' : ''}</div>
+      <div class="row" style="align-items:flex-start"><h4 style="flex:1;min-width:240px">${esc(q.text)}</h4><span class="pill">${LEVEL_SHORT[q.level]} · ${TYPE_NAME[q.type]} · ${q.points} б.</span>${q.retired ? '<span class="pill">выведен</span>' : q.reserve ? '<span class="pill orange">запасной</span>' : ''}</div>
       ${q.code ? `<div style="margin-top:12px">${codeWindow(q.code)}</div>` : ''}${ans}${q.explain ? `<p class="note" style="margin-top:10px">💡 ${esc(q.explain)}</p>` : ''}</div>`;
   };
   app.innerHTML = `<main class="t-main stack">
     <div class="row" style="justify-content:space-between;align-items:flex-end"><div><span class="eyebrow">Банк вопросов · ${b.stats.questions} вопросов + ${b.stats.practice} практики · ${b.stats.points} баллов</span><h1 class="title">Итоговый тест блока ${b.block}</h1></div>
       <select class="input" id="bankBlock" style="min-width:320px;max-width:460px">${examOptions(b.id)}</select></div>
-      <p class="lead" style="margin-top:12px">Ученики видят их в порядке «база → чтение кода → анализ → практика», внутри частей вопросы и варианты перемешаны. Полупрозрачные — резерв, в тест не входят.</p></div>
+      <p class="lead" style="margin-top:12px">Ученики видят их в порядке «база → чтение кода → анализ → практика», внутри частей вопросы и варианты перемешаны. Полупрозрачные — запасные: попадают в тест, только если включены «разные вопросы у соседей».</p></div>
     ${b.topics.map((t) => `<section style="margin-top:22px"><span class="eyebrow">Урок ${t.lesson} <span class="dim">/ ${esc(t.hint)}</span></span><h2 class="title" style="font-size:30px;margin-bottom:14px">${esc(t.title)}</h2>
       ${b.questions.filter((q) => q.topic === t.id).sort((x, y) => x.level - y.level).map(qHtml).join('')}</section>`).join('')}
     <section style="margin-top:22px"><span class="eyebrow">Часть 4</span><h2 class="title" style="font-size:30px;margin-bottom:14px">Практика</h2>

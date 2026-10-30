@@ -79,6 +79,10 @@ export const QUESTION_SKILLS = {
   'ts1-when': 'ts-annotations', 'ts1-optional': 'ts-interface', 'ts1-record': 'ts-interface', 'ts1-errors': 'ts-interface', 'ts1-unknown': 'ts-annotations', 'ts1-infer': 'ts-annotations',
   'ts2-union': 'ts-union', 'ts2-generic': 'ts-functions', 'ts2-narrow': 'ts-union', 'ts2-utility': 'ts-functions', 'ts2-never': 'ts-union',
   'ts3-private': 'ts-classes', 'ts3-implements': 'ts-classes', 'ts3-dom-null': 'ts-dom-fetch', 'ts3-class': 'ts-classes', 'ts3-fetch': 'ts-dom-fetch',
+  // запасные
+  'j01-alt-typeof': 'js-types', 'j03-alt-ternary': 'js-switch', 'j04-alt-arrow-braces': 'js-arrow', 'j05-alt-replace': 'js-string-methods', 'j07-alt-for-in': 'js-object-tools',
+  'j09-alt-textcontent': 'dom-change', 'j10-alt-input-event': 'dom-events', 'j11-alt-remove': 'dom-create', 'j12-alt-spread-object': 'js-destructuring', 'j13-alt-promise-all': 'js-async',
+  'j14-alt-remove-item': 'js-storage', 'ts1-alt-annotation': 'ts-annotations', 'ts2-alt-generic-type': 'ts-functions', 'ts3-alt-readonly': 'ts-classes',
 };
 
 // Критерий практики → навык

@@ -217,8 +217,8 @@ function treeView(s, st) {
   const d = L.tree[s.demo], total = d.steps.length;
   const idx = Math.max(0, Math.min(st.step || 0, total - 1)), t = d.steps[idx];
   const tree = domTree(d.html, t.sel, t.all);
-  return '<div class="pair tree-pair"><div class="pane left"><div class="pane-heading"><span>index.html</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(d.html, { lang: 'html', active: [].concat(t.line || []) }) + '<div class="mem-step">' + rich(t.label) + term(t.term) + '</div>' + stepButtons(idx, total) + '</div>'
-    + '<div class="pane right"><div class="pane-heading"><span>DOM-ДЕРЕВО</span><span>' + (t.sel ? inlineCode(t.sel) + ' → найдено: ' + tree.count : 'так видит JavaScript') + '</span></div><div class="t-tree">' + tree.html + '</div></div></div>';
+  return '<div class="pair tree-pair"><div class="pane left"><div class="pane-heading"><span>index.html</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(d.html, { lang: 'html', active: [].concat(t.line || []) }) + stepButtons(idx, total) + '</div>'
+    + '<div class="pane right"><div class="pane-heading"><span>DOM-ДЕРЕВО</span><span>' + (t.sel ? inlineCode(t.sel) + ' → найдено: ' + tree.count : 'так видит JavaScript') + '</span></div><div class="mem-step">' + rich(t.label) + term(t.term) + '</div><div class="t-tree">' + tree.html + '</div></div></div>';
 }
 // Живая страница в iframe: подсвечиваем найденное, выполняем действие шага
 function pageDoc(html, css, step) {

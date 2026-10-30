@@ -75,6 +75,8 @@ const MIGRATIONS = [
   ['exam_sessions', 'review_answers', 'INTEGER NOT NULL DEFAULT 1'],
   // какой блок курса проверяет тест; старые сессии ml-program — блок 1
   ['exam_sessions', 'block', "TEXT NOT NULL DEFAULT 'b1'"],
+  // разные вопросы у соседей: варианты из запасных вопросов банка
+  ['exam_sessions', 'variants', 'INTEGER NOT NULL DEFAULT 0'],
 ];
 
 let dbPromise = null;

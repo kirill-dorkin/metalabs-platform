@@ -82,7 +82,7 @@ export function sessionView(s) {
     id: s.id, title: s.title, code: s.code, status: s.status, durationMin: s.duration_min,
     roster: parse(s.roster, []), createdAt: s.created_at, closedAt: s.closed_at,
     reviewOpen: !!s.review_open, reviewAnswers: s.review_answers === undefined || s.review_answers === null ? true : !!s.review_answers,
-    block: s.block || DEFAULT_EXAM, blockTitle: examBank(s.block || DEFAULT_EXAM)?.title || '',
+    block: s.block || DEFAULT_EXAM, blockTitle: examBank(s.block || DEFAULT_EXAM)?.title || '', variants: !!s.variants,
   };
 }
 
@@ -95,15 +95,16 @@ function checkSessionFields({ title, durationMin, roster }) {
   }
 }
 
-export async function createSession({ title, durationMin = 120, roster = '', block = DEFAULT_EXAM }) {
+export async function createSession({ title, durationMin = 120, roster = '', block = DEFAULT_EXAM, variants = false }) {
   const db = await getDb();
   const t = String(title || '').trim();
   checkSessionFields({ title: t, durationMin, roster });
   const bank = bankById(block);
   const d = Number(durationMin);
-  const row = { id: id(9), title: t, code: await uniqueCode(db), status: 'open', duration_min: d, roster: JSON.stringify(parseRoster(roster)), created_at: now(), block: bank.id };
-  await db.run('INSERT INTO exam_sessions (id, title, code, status, duration_min, roster, created_at, block) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    [row.id, row.title, row.code, row.status, row.duration_min, row.roster, row.created_at, row.block]);
+  const v = variants === true || variants === 'on' || variants === '1' || variants === 1 ? 1 : 0;
+  const row = { id: id(9), title: t, code: await uniqueCode(db), status: 'open', duration_min: d, roster: JSON.stringify(parseRoster(roster)), created_at: now(), block: bank.id, variants: v };
+  await db.run('INSERT INTO exam_sessions (id, title, code, status, duration_min, roster, created_at, block, variants) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [row.id, row.title, row.code, row.status, row.duration_min, row.roster, row.created_at, row.block, row.variants]);
   return sessionView(row);
 }
 
@@ -227,7 +228,7 @@ export async function join({ code, lastName, firstName, middleName, device, conf
     id: attemptId, session_id: s.id, token: id(24), device: dev,
     last_name: name.lastName, first_name: name.firstName, middle_name: name.middleName || null,
     full_name: name.fullName, name_key: key, roster_name: matchRoster(parse(s.roster, []), key),
-    status: 'ready', created_at: now(), layout: JSON.stringify(buildLayout(bankById(s.block || DEFAULT_EXAM), attemptId)),
+    status: 'ready', created_at: now(), layout: JSON.stringify(buildLayout(bankById(s.block || DEFAULT_EXAM), attemptId, { variants: !!s.variants })),
     answers: '{}', overrides: '{}', events: JSON.stringify([{ t: now(), type: 'join', ip }]), ip: ip || null, ua: String(ua || '').slice(0, 200),
   };
   await db.run(`INSERT INTO exam_attempts (id, session_id, token, device, last_name, first_name, middle_name, full_name, name_key, roster_name, status, created_at, layout, answers, overrides, events, ip, ua, last_seen)
@@ -564,7 +565,7 @@ export async function attemptDetail(attemptId) {
 export function bankView(blockId) {
   const bank = bankById(blockId);
   const view = (q) => ({
-    id: q.id, type: q.type, level: q.level, topic: q.topic, points: pointsOf(q), reserve: !!q.reserve,
+    id: q.id, type: q.type, level: q.level, topic: q.topic, points: pointsOf(q), reserve: !!q.reserve, retired: !!q.retired,
     text: q.text, code: q.code || null, explain: q.explain || null,
     options: q.options || null, correct: q.correct ?? null, accept: q.accept || null, items: q.items || null,
     pairs: q.pairs || null, choices: q.pairs ? uniqueChoices(q) : null,

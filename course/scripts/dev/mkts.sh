@@ -271,5 +271,5 @@ require("fs").writeFileSync(f,JSON.stringify(j,null,2)+"\n")' $PWD/$1/package.js
 
 # mkmigrations <dir with prisma/schema.prisma> <name> — сгенерировать миграцию настоящим migrate dev
 mkmigrations(){ local G=$(mktemp -d); mkdir -p $G/prisma; cp $1/prisma/schema.prisma $G/prisma/; [ -d $1/prisma/migrations ] && cp -R $1/prisma/migrations $G/prisma/
-(cd $G && DATABASE_URL=file:./gen.db ~/metalabs-course/node_modules/.bin/prisma migrate dev --name $2 --skip-seed --skip-generate >/dev/null 2>&1) || echo "!! migrate"
+(cd $G && DATABASE_URL=file:./gen.db ~/metalabs-platform/course/node_modules/.bin/prisma migrate dev --name $2 --skip-seed --skip-generate >/dev/null 2>&1) || echo "!! migrate"
 rm -rf $1/prisma/migrations; cp -R $G/prisma/migrations $1/prisma/; rm -rf $G; ls $1/prisma/migrations; }

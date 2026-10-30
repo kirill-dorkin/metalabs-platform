@@ -38,6 +38,10 @@ export const QUESTION_SKILLS = {
   's10-roles': 'roles', 's10-client-role': 'roles', 's10-owner': 'roles', 's10-fresh': ['roles', 'jwt'],
   's11-preflight': 'client-api', 's11-client': 'client-api', 's11-401': 'client-api', 's11-storage': 'client-api',
   's12-contract': 'team-backend', 's12-env': ['team-backend', 'api-security'], 's12-mvp': 'team-backend', 's12-merge': 'team-backend',
+  // запасные
+  'n1-alt-path': 'node-basics', 'n2-alt-created': 'rest-codes', 'n3-alt-order': 'middleware', 's1-alt-post-code': 'nest-http', 's2-alt-injectable': 'di',
+  's3-alt-transform': 'dto', 's4-alt-unauthorized': 'lifecycle', 's5-alt-filename': 'nest-security', 's6-alt-where': 'prisma-queries', 's7-alt-nested': 'transactions',
+  's8-alt-salt': 'passwords', 's9-alt-expired': 'jwt', 's10-alt-403': 'roles', 's11-alt-network': 'client-api', 's12-alt-swagger': 'team-backend',
 };
 
 export const CHECK_SKILLS = {

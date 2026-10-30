@@ -5,7 +5,7 @@ data/
 .vercel
 .DS_Store
 dist/
-.verify-tmp/
+.verify-tmp*
 TEACHER_PASSWORD*
 .env*
 !.env.example

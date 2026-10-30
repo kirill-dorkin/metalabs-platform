@@ -45,6 +45,10 @@ export const QUESTION_SKILLS = {
   'r11-hook': 'custom-hooks', 'r11-portal': 'portal-boundary', 'r11-rules': 'custom-hooks', 'r11-usefetch': 'custom-hooks', 'r11-boundary': 'portal-boundary',
   'r12-server-state': 'query-basics', 'r12-key': 'query-basics', 'r12-pending': 'query-basics', 'r12-invalidate': 'query-mutations', 'r12-stale': 'query-basics', 'r12-enabled': 'query-basics', 'r12-optimistic': 'query-mutations',
   'r13-mvp': 'project-team', 'r13-dod': 'project-team', 'r13-where': ['project-team', 'redux-select'], 'r13-build': 'project-release', 'r13-env': 'project-release',
+  // запасные
+  'r01-alt-expr': 'jsx-rules', 'r02-alt-toggle': 'state-prev', 'r03-alt-map': 'list-keys', 'r04-alt-title': 'effect-deps', 'r05-alt-select': 'forms-controlled',
+  'r06-alt-route': 'router-basics', 'r07-alt-value': ['context-use', 'perf'], 'r08-alt-memo': 'perf', 'r09-alt-actions': 'redux-reducer', 'r10-alt-dispatch': 'thunk',
+  'r11-alt-toggle-hook': 'custom-hooks', 'r12-alt-key': 'query-basics', 'r13-alt-readme': 'project-release',
 };
 
 export const CHECK_SKILLS = {

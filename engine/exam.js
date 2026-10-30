@@ -76,18 +76,24 @@ export const uniqueChoices = (q) => [...new Set(q.pairs.map((p) => p[1]))];
 
 // Порядок теста: от простого к сложному (по уровням), внутри уровня — по урокам,
 // внутри урока вопросы перемешаны. Варианты ответов тоже перемешаны.
-export function buildLayout(bank, seed) {
+// variants: true — «разные вопросы у соседей»: в каждой ячейке «часть × тема» берётся столько же вопросов,
+// сколько основных, но из основных и запасных (reserve) вместе. Баллы по темам и частям у всех одинаковые.
+// Выведенные вопросы (retired) в варианты не попадают.
+export function buildLayout(bank, seed, { variants = false } = {}) {
   const rand = rng(seed);
+  const cell = (q) => `${q.level}-${String(bank.topicOrder[q.topic]).padStart(2, '0')}`;
   const groups = new Map();
-  for (const q of bank.active) {
-    const key = `${q.level}-${String(bank.topicOrder[q.topic]).padStart(2, '0')}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(q);
+  const counts = new Map();
+  for (const q of bank.active) counts.set(cell(q), (counts.get(cell(q)) || 0) + 1);
+  for (const q of variants ? bank.questions.filter((x) => !x.retired) : bank.active) {
+    if (!counts.has(cell(q))) continue;
+    if (!groups.has(cell(q))) groups.set(cell(q), []);
+    groups.get(cell(q)).push(q);
   }
   const ordered = [];
   for (const key of [...groups.keys()].sort()) {
     const list = groups.get(key);
-    for (const i of shuffledIndexes(list.length, rand)) ordered.push(list[i]);
+    for (const i of shuffledIndexes(list.length, rand).slice(0, counts.get(key))) ordered.push(list[i]);
   }
   const entries = ordered.map((q) => {
     const e = { id: q.id };
@@ -100,7 +106,7 @@ export function buildLayout(bank, seed) {
     return e;
   });
   for (const p of bank.practice) entries.push({ id: p.id });
-  return { bank: bank.id, version: bank.version, items: entries };
+  return { bank: bank.id, version: bank.version, ...(variants ? { variants: true } : {}), items: entries };
 }
 
 // Вопрос в том виде, в каком его видит ученик (без правильных ответов).
@@ -316,5 +322,5 @@ export function bankStats(bank) {
     minutes += q.minutes || LEVELS[q.level].minutes;
     points += pointsOf(q);
   }
-  return { total: bank.items.length, questions: bank.active.length, reserve: bank.questions.length - bank.active.length, practice: bank.practice.length, perLevel, minutes: Math.round(minutes), points };
+  return { total: bank.items.length, questions: bank.active.length, reserve: bank.questions.filter((q) => q.reserve && !q.retired).length, practice: bank.practice.length, perLevel, minutes: Math.round(minutes), points };
 }

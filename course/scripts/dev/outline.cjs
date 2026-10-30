@@ -1,5 +1,5 @@
 const vm=require('vm'),fs=require('fs'),path=require('path');
-const ROOT='/Users/morfi/metalabs-course';
+const ROOT='/Users/morfi/metalabs-platform/course';
 const strip=(s)=>String(s??'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 const SKIP=new Set(['cover','end','glossary','summary','practice','quiz','guess','bugs']);
 for (const id of process.argv.slice(2)) {

@@ -55,6 +55,28 @@ for (const bank of EXAMS) {
     assert.ok(!pub.includes('"correct"') && !pub.includes('"accept"') && !pub.includes('"pairs"') && !pub.includes('solution') && !pub.includes('"run"'));
   });
 
+  test(`${bank.id}: варианты — у соседей разные вопросы, баллы по темам одинаковые`, () => {
+    const cell = (q) => `${q.topic}/${q.level}`;
+    const activeCells = new Set(bank.active.map(cell));
+    for (const q of QUESTIONS.filter((x) => x.reserve && !x.retired)) assert.ok(activeCells.has(cell(q)), `запасной ${q.id} не попадёт в тест: в ячейке ${cell(q)} нет основных`);
+    const shape = (layout) => JSON.stringify(Object.entries(gradeAttempt(bank, layout, {}).byTopic).map(([t, v]) => [t, v.max]));
+    const plain = buildLayout(bank, 'base');
+    const sets = new Set();
+    for (const seed of ['s1', 's2', 's3', 's4', 's5', 's6']) {
+      const v = buildLayout(bank, seed, { variants: true });
+      assert.equal(v.variants, true);
+      assert.equal(v.items.length, plain.items.length, 'столько же заданий');
+      assert.equal(shape(v), shape(plain), 'баллы по темам те же');
+      const levels = v.items.map((e) => bank.itemById[e.id].level);
+      assert.deepEqual(levels, [...levels].sort((a, b) => a - b));
+      const answers = Object.fromEntries(v.items.map((e) => [e.id, correctAnswer(e, bank)]));
+      assert.equal(gradeAttempt(bank, v, answers).percent, 100);
+      sets.add(v.items.map((e) => e.id).sort().join());
+    }
+    assert.ok(sets.size >= 4, `варианты почти не отличаются: ${sets.size} из 6`);
+    assert.equal(plain.items.filter((e) => bank.itemById[e.id].reserve).length, 0, 'без вариантов запасных нет');
+  });
+
   test(`${bank.id}: у каждого вопроса и критерия — навык из каталога`, () => {
     for (const q of QUESTIONS) {
       const sk = bank.skillsOfQuestion(q.id);

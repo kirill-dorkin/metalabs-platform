@@ -79,6 +79,15 @@ test('итоговый тест: сессия знает свой блок, не
   assert.equal((await call('POST', '/api/teacher/sessions', { title: 'Тест блока', block: 'b9' })).status, 400);
   const s = (await call('POST', '/api/teacher/sessions', { title: 'FS-20 · итоговый', block: 'b1' })).data;
   assert.equal(s.block, 'b1');
+  assert.equal(s.variants, false);
+  // «разные вопросы у соседей»: раскладка ученика строится с вариантами
+  const sv = (await call('POST', '/api/teacher/sessions', { title: 'FS-20 · варианты', block: 'b3', variants: 'on' })).data;
+  assert.equal(sv.variants, true);
+  const tok = (await call('POST', '/api/exam/join', { code: sv.code, lastName: 'Сатыбалдиева', firstName: 'Мээрим', confirm: true, device: 'v1' })).data.token;
+  const { getDb } = await import('../server/db.js');
+  const lay = JSON.parse((await (await getDb()).get('SELECT layout FROM exam_attempts WHERE token = ?', [tok])).layout);
+  assert.equal(lay.variants, true);
+  assert.equal(lay.bank, 'b3');
   const bank = (await call('GET', '/api/teacher/exams/b1/bank')).data;
   assert.equal(bank.block, 1);
   assert.ok(bank.questions.length > 50);

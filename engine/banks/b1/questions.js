@@ -3,7 +3,8 @@
 //
 // type: single | multi | text | order | match
 // level: 1 — база, 2 — чтение кода, 3 — анализ и ошибки
-// reserve: true — вопрос в резерве (дублирует практику), в тест не попадает; пригодится для второго варианта.
+// reserve: true — запасной: в тест попадает только в режиме «разные вопросы у соседей».
+// retired: true — выведен (заменён другим вопросом): в тест не попадает совсем, но старые попытки с ним проверяются.
 
 export const QUESTIONS = [
   // ───────────────────────── Урок 1. Принципы HTML
@@ -913,7 +914,7 @@ export const QUESTIONS = [
     correct: 0,
   },
   {
-    id: 't14-rejected', reserve: true, topic: 't14', level: 3, type: 'single',
+    id: 't14-rejected', reserve: true, retired: true, topic: 't14', level: 3, type: 'single',
     text: 'git push выдал ошибку rejected / non-fast-forward. Что правильно сделать?',
     options: [
       'На GitHub есть другая история: с чистой рабочей папкой выполнить git pull --ff-only',
@@ -924,7 +925,7 @@ export const QUESTIONS = [
     correct: 0,
   },
   {
-    id: 't14-pages', reserve: true, topic: 't14', level: 3, type: 'single',
+    id: 't14-pages', reserve: true, retired: true, topic: 't14', level: 3, type: 'single',
     text: 'Сайт на GitHub Pages открылся по адресу student.github.io/my-shop/, но без стилей. Локально всё работало. Вероятная причина?',
     code: '<link rel="stylesheet" href="/styles.css">',
     options: [
