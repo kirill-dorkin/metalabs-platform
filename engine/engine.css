@@ -2305,3 +2305,17 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .gh-pages{margin-top:auto;padding:10px 12px;border-radius:12px;background:var(--accent-soft);font:700 16px var(--mono);color:var(--accent-ink);overflow-wrap:anywhere}
 .gh-arrow{align-self:center;justify-self:center;font:800 18px var(--mono);color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg)}
 .gh-arrow.on{color:var(--accent-ink)}
+
+/* ── br-: граф веток — коммиты, указатели, HEAD, конфликт (HTML/CSS #16) ── */
+.br-cover{width:360px;color:var(--ink)}
+.br-right{display:flex;flex-direction:column;gap:14px;min-height:0}
+.br-graph{flex:none;width:100%;height:auto;padding:6px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.br-edge{fill:none;stroke:var(--line-2);stroke-width:6}
+.br-node{fill:var(--surface-2);stroke:var(--ink);stroke-width:4}
+.br-node.tip{fill:var(--accent)}
+.br-label{font:600 15px var(--sans);fill:var(--soft);text-anchor:middle}
+.br-ref rect{fill:var(--surface-2);stroke:var(--line-2);stroke-width:2}
+.br-ref text{font:700 14px var(--mono);fill:var(--ink);text-anchor:middle}
+.br-ref.head rect{fill:var(--accent);stroke:var(--accent-ink)}
+.br-ref.head text{fill:#101114}
+.br-right .code-window{flex:1;min-height:0}
