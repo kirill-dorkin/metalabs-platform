@@ -1975,3 +1975,12 @@ body:not(.light) .jt-token .s{color:#5ab4ef}
 .fs-net tr.bad td{color:var(--t-error)}
 .fs-net tr.work td:last-child{color:#b06d00}
 body:not(.light) .fs-net tr.work td:last-child{color:#f5a524}
+
+/* ═════════ NestJS #15: жизнь сессии ═════════ */
+.ss-store{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;border:2.5px solid #f5a524}
+.ss-key{display:flex;flex-direction:column;gap:2px;padding:6px 10px;border-radius:10px;background:rgba(245,165,36,.12);animation:mpop .35s ease}
+.ss-key span{font:600 12px var(--mono);color:var(--muted)}
+.ss-key b{font:800 15px var(--mono);color:#b06d00;overflow-wrap:anywhere}
+body:not(.light) .ss-key b{color:#f5a524}
+.ss-key.empty{background:transparent;border:1.5px dashed var(--line)}
+.ss-key.empty b{color:var(--muted)}
