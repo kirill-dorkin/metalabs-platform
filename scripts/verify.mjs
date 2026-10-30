@@ -278,6 +278,8 @@ function runMarkup(solDir, checkFile) {
     attr: (sel, name) => { const el = $(sel); return el && el.hasAttribute(name) ? el.getAttribute(name) : '—'; },
     // итоговое значение свойства из CSS ученика (ширина экрана — для @media)
     css: (sel, prop, width = 1200) => { const el = typeof sel === 'string' ? $(sel) : sel; return (el && sheet.get(el, prop, width)) || '—'; },
+    // все объявления свойства для элемента в порядке каскада (последнее — победитель)
+    all: (sel, prop, width = 1200) => { const el = typeof sel === 'string' ? $(sel) : sel; return el ? sheet.candidates(el, prop, width).map((c) => c.value) : []; },
     // комментарии ученика (без блоков ТЗ с «──» и «═»)
     notes: () => { const w = doc.createTreeWalker(doc.body, 128), list = []; while (w.nextNode()) { const t = clean(w.currentNode.textContent); if (!/[─═]/.test(t)) list.push(t); } return list; },
     // дерево тегов: «body», «· h1», «· · strong» — вложенность точками

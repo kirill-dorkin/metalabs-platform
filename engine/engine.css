@@ -2087,3 +2087,27 @@ body.light .sk-cover code{color:var(--code-ink);border:1px solid var(--line-2)}
 .fp-node.miss{border:2px dashed var(--bad);background:var(--bad-soft);color:var(--bad)}
 .fp-node.miss i{color:var(--bad)}
 body:not(.light) .fp-node.here{border-color:#6ca0ff}body:not(.light) .fp-node.here i{color:#6ca0ff}
+
+/* ── cs-: панель Styles как в DevTools (HTML/CSS #5) ── */
+.cs-pair .pane.left .mem-step{font-size:24px;padding:16px 22px}
+.cs-pair .pane.right{gap:16px}
+.cs-browser{flex:0 0 36%}
+.cs-panel{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:14px 18px;border-radius:18px;background:#fff;border:1px solid #d3d3d3;color:#1f1f1f;font:500 21px/1.45 var(--mono)}
+body:not(.light) .cs-panel{background:#202124;border-color:#3c4043;color:#e8eaed}
+.cs-tabs{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid #00000014;font:600 17px var(--sans);color:#6b6f7b}
+.cs-tabs b{color:inherit;border-bottom:3px solid #1a73e8;padding-bottom:6px;color:#1a73e8}
+.cs-rule{padding:8px 12px;border-radius:10px;background:#00000006}
+body:not(.light) .cs-rule{background:#ffffff08}
+.cs-rule.inh{opacity:.75}
+.cs-head{display:flex;justify-content:space-between;gap:10px}
+.cs-head b{color:#881280;font-weight:600}
+body:not(.light) .cs-head b{color:#5db0d7}
+.cs-head i{font:500 15px var(--mono);font-style:normal;color:#80868b;text-decoration:underline}
+.cs-decl{padding-left:24px}
+.cs-decl span{color:#c80000}
+body:not(.light) .cs-decl span{color:#9bbbdc}
+.cs-decl code{color:inherit;font:inherit}
+.cs-decl.off{text-decoration:line-through;opacity:.55}
+.cs-decl.bad{text-decoration:line-through;color:#c8364a}
+.cs-decl em{font-style:normal;margin:0 6px 0 -24px;color:#e37400;text-decoration:none;display:inline-block}
+.cs-close{color:inherit}
