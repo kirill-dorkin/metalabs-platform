@@ -247,8 +247,10 @@ function pageView(s, st) {
   const idx = Math.max(0, Math.min(st.step || 0, total - 1)), t = d.steps[idx];
   const cur = Object.assign({ lang: 'html' }, d, ...d.steps.slice(0, idx + 1).map((x) => ({ code: x.code, lang: x.lang, html: x.html, css: x.css, tab: x.tab, file: x.file })).map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined))));
   const html = cur.html ?? (cur.lang === 'html' ? cur.code : '');
-  return '<div class="pair page-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(cur.file || (cur.lang === 'css' ? 'style.css' : 'index.html')) + '</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(cur.code, { lang: cur.lang, caption: cur.file, active: [].concat(t.line || []) }) + '<div class="mem-step">' + rich(t.label) + term(t.term) + '</div>' + stepButtons(idx, total) + '</div>'
-    + '<div class="pane right"><div class="pane-heading"><span>' + esc(d.heading || 'ЧТО ПОКАЖЕТ БРАУЗЕР') + '</span><span>' + esc(cur.addr || 'index.html') + '</span></div>'
+  // подпись шага — под кодом или (sayRight: длинный код, короткая страница) справа над браузером
+  const say = '<div class="mem-step">' + rich(t.label) + term(t.term) + '</div>';
+  return '<div class="pair page-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(cur.file || (cur.lang === 'css' ? 'style.css' : 'index.html')) + '</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(cur.code, { lang: cur.lang, caption: cur.file, active: [].concat(t.line || []) }) + (d.sayRight ? '' : say) + stepButtons(idx, total) + '</div>'
+    + '<div class="pane right"><div class="pane-heading"><span>' + esc(d.heading || 'ЧТО ПОКАЖЕТ БРАУЗЕР') + '</span><span>' + esc(cur.addr || 'index.html') + '</span></div>' + (d.sayRight ? say : '')
     + '<div class="browser"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">' + esc(cur.tab || cur.addr || 'index.html') + '</span></div><iframe class="pv" tabindex="-1" title="Страница" srcdoc="' + esc(pageDoc(html, cur.css, { sel: t.sel, all: t.all, zoom: d.zoom || 1.3 })) + '"></iframe></div></div></div>';
 }
 

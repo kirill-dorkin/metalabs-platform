@@ -2048,3 +2048,20 @@ body.light .sk-cover code{color:var(--code-ink);border:1px solid var(--line-2)}
 .dc-chip{padding:8px 16px;border-radius:12px;font:600 21px var(--mono);border:2px dashed var(--line-2);color:var(--muted)}
 .dc-chip.on{border-style:solid;border-color:var(--line-2);background:var(--surface-2);color:var(--ink)}
 .dc-chip.now{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+
+/* ── hx-: заголовки → как выглядит и план страницы (HTML/CSS #3) ── */
+.hx-pair .pane.left .mem-step{font-size:24px;padding:16px 22px}
+.hx-right{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.hx-col{display:flex;flex-direction:column;gap:12px;min-height:0}
+.hx-page{flex:1;min-height:0;padding:20px 26px;border-radius:20px;background:#fff;border:1px solid var(--line);color:#1d1f24;overflow:hidden}
+.hx-look{font-family:var(--sans);font-weight:700;line-height:1.15;margin:0 0 12px}
+.hx-look.l1{font-size:44px;font-weight:800}.hx-look.l2{font-size:34px}.hx-look.l3{font-size:27px}.hx-look.l4{font-size:22px}
+.hx-look.bad{color:#c8364a}
+.hx-plan{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:20px;background:var(--surface);border:1px solid var(--line)}
+.hx-row{display:flex;align-items:center;gap:12px;margin-left:calc(var(--l) * 34px);padding:10px 14px;border-radius:12px;background:var(--surface-2);border-left:5px solid var(--line-2)}
+.hx-row b{font:700 20px var(--mono);color:var(--accent-ink)}
+.hx-row span{font:600 23px var(--sans)}
+.hx-row.now{border-left-color:var(--accent);background:var(--accent-soft)}
+.hx-row.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.hx-row.bad b{color:var(--bad)}
+.hx-row i{margin-left:auto;font:700 15px var(--sans);font-style:normal;color:var(--bad);white-space:nowrap}
