@@ -1659,6 +1659,143 @@
    ]
   },
   {
+   "id": "html/13",
+   "track": "html",
+   "n": 13,
+   "title": "HTML/CSS #13. Формы и финал HTML/CSS",
+   "skills": {
+    "send": "Что отправит форма",
+    "label": "Подписи и доступность",
+    "types": "Типы полей и проверка",
+    "style": "Стили формы"
+   },
+   "questions": [
+    {
+     "id": "no-name",
+     "skill": "send",
+     "slide": 4,
+     "type": "single",
+     "text": "<input type=\"text\" id=\"city\" value=\"Бишкек\"> — что получит сервер от этого поля?",
+     "options": [
+      "Ничего — у поля нет name",
+      "city=Бишкек",
+      "Бишкек",
+      "id=city"
+     ],
+     "correct": 0,
+     "explain": "Ключ для отправки — name. id нужен для label."
+    },
+    {
+     "id": "select-value",
+     "skill": "send",
+     "slide": 6,
+     "type": "single",
+     "text": "Выбран <option value=\"laptop\">Ноутбук</option> в <select name=\"device\">. Что отправится?",
+     "options": [
+      "device=laptop",
+      "device=Ноутбук",
+      "laptop=Ноутбук",
+      "Ноутбук"
+     ],
+     "correct": 0,
+     "explain": "Из списка уходит value выбранного варианта."
+    },
+    {
+     "id": "radio-group",
+     "skill": "send",
+     "slide": 6,
+     "type": "single",
+     "text": "Нужно выбрать ОДИН способ оплаты из трёх. Как оформить radio?",
+     "options": [
+      "Одинаковый name у всех трёх, разные value",
+      "Разные name, одинаковые value",
+      "Три checkbox",
+      "Три select"
+     ],
+     "correct": 0,
+     "explain": "Группа radio — один name: браузер даст отметить только один."
+    },
+    {
+     "id": "label-for",
+     "skill": "label",
+     "slide": 3,
+     "type": "single",
+     "text": "Как связать подпись «Телефон» с полем?",
+     "options": [
+      "<label for=\"phone\"> и у поля id=\"phone\"",
+      "<label name=\"phone\"> и у поля name=\"phone\"",
+      "Поставить label сразу перед полем — этого достаточно",
+      "Написать placeholder=\"Телефон\""
+     ],
+     "correct": 0,
+     "explain": "for подписи = id поля. Тогда клик по подписи ставит курсор в поле."
+    },
+    {
+     "id": "placeholder",
+     "skill": "label",
+     "slide": 11,
+     "type": "single",
+     "text": "Почему placeholder не заменяет label?",
+     "options": [
+      "Он исчезает при вводе, и его плохо читают экранные чтецы",
+      "Он не отображается на телефонах",
+      "Он отправляется на сервер",
+      "Он не поддерживается в Chrome"
+     ],
+     "correct": 0,
+     "explain": "placeholder — пример значения. Подпись — label."
+    },
+    {
+     "id": "types",
+     "skill": "types",
+     "slide": 5,
+     "type": "multi",
+     "text": "Что даёт type=\"email\"? Выберите все.",
+     "options": [
+      "На телефоне клавиатура с @",
+      "Браузер проверит, что адрес похож на почту",
+      "Сервер может не проверять адрес",
+      "Поле станет обязательным"
+     ],
+     "correct": [
+      0,
+      1
+     ],
+     "explain": "Проверку браузера можно обойти — сервер проверяет сам. Обязательность — отдельный атрибут required."
+    },
+    {
+     "id": "required",
+     "skill": "types",
+     "slide": 4,
+     "type": "single",
+     "text": "Как сделать, чтобы форма не отправилась с пустым телефоном?",
+     "options": [
+      "Добавить полю атрибут required",
+      "Добавить placeholder",
+      "Написать type=\"required\"",
+      "Добавить value=\"\""
+     ],
+     "correct": 0,
+     "explain": "required — обязательное поле: пустую форму браузер не отправит."
+    },
+    {
+     "id": "focus",
+     "skill": "style",
+     "slide": 7,
+     "type": "single",
+     "text": "Что сделать, если убрали outline у поля в :focus?",
+     "options": [
+      "Дать свою заметную рамку фокуса — иначе с клавиатуры не видно, где курсор",
+      "Ничего — так красивее",
+      "Убрать и у кнопок",
+      "Добавить placeholder"
+     ],
+     "correct": 0,
+     "explain": "Фокус должен быть виден всегда. Свой стиль — да, без фокуса — нет."
+    }
+   ]
+  },
+  {
    "id": "js/01",
    "track": "js",
    "n": 1,
