@@ -58,6 +58,6 @@ if (problems.length) {
   process.exit(1);
 }
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
-fs.writeFileSync(OUT, JSON.stringify({ slidesUrl: 'https://metalabs-course.vercel.app', generated: new Date().toISOString().slice(0, 10), lessons }, null, 1));
+fs.writeFileSync(OUT, JSON.stringify({ slidesUrl: process.env.SLIDES_BASE ?? 'https://metalabs-course.vercel.app', generated: new Date().toISOString().slice(0, 10), lessons }, null, 1));
 console.log('✓ Тестов: ' + lessons.length + ', вопросов: ' + lessons.reduce((n, l) => n + l.questions.length, 0) + ' → ' + OUT);
 void course;

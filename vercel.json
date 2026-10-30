@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm install",
+  "buildCommand": "node scripts/build-site.mjs",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/index.js": { "includeFiles": "{server,apps/quiz/src,apps/quiz/public,apps/quiz/bank,apps/exam/src,apps/exam/public,apps/exam/fonts}/**", "maxDuration": 30 }
+  },
+  "rewrites": [
+    { "source": "/quiz", "destination": "/api/index.js" },
+    { "source": "/quiz/:path*", "destination": "/api/index.js" },
+    { "source": "/exam", "destination": "/api/index.js" },
+    { "source": "/exam/:path*", "destination": "/api/index.js" },
+    { "source": "/teacher", "destination": "/api/index.js" }
+  ]
+}

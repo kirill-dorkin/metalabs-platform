@@ -14,7 +14,7 @@ const when = (ms) => {
   return today ? d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 };
 const short = (title) => title.replace(/^(\S+ #\d+)\..*$/, '$1');
-const studentLink = (id) => location.origin + '/?lesson=' + id;
+const studentLink = (id) => location.origin + '/quiz/?lesson=' + id;
 
 // ───────── Период: сегодня / всё время
 let period = store.get('mlq_period') || 'all';
@@ -31,11 +31,11 @@ function lessonOptions(selected) {
 
 // ───────── Вход
 async function start() {
-  const me = await api('/api/teacher/me');
+  const me = await api('/quiz/api/teacher/me');
   if (!me.teacher) return renderLogin(me);
   $('#hdr').classList.remove('hidden');
   paintPeriod();
-  lessons = await api('/api/teacher/lessons');
+  lessons = await api('/quiz/api/teacher/lessons');
   window.addEventListener('hashchange', () => { open.clear(); route(); });
   route();
 }
@@ -53,7 +53,7 @@ function renderLogin(me) {
   $('#login').onsubmit = async (e) => {
     e.preventDefault();
     try {
-      await api('/api/teacher/login', { method: 'POST', body: { password: $('#pw').value } });
+      await api('/quiz/api/teacher/login', { method: 'POST', body: { password: $('#pw').value } });
       location.reload();
     } catch (err) {
       $('#lerr').textContent = err.message;
@@ -62,7 +62,7 @@ function renderLogin(me) {
   };
 }
 
-$('#logout').onclick = async () => { await api('/api/teacher/logout', { method: 'POST' }); location.reload(); };
+$('#logout').onclick = async () => { await api('/quiz/api/teacher/logout', { method: 'POST' }); location.reload(); };
 
 function route() {
   clearInterval(refresh);
@@ -89,7 +89,7 @@ function showProjector(lessonId) {
   wrap.className = 'tq-projector';
   wrap.innerHTML = `<div><span class="eyebrow">${esc(l?.title || '')}</span>
     <p class="tq-site">Откройте в телефоне или ноутбуке:</p>
-    <div class="tq-url">${esc(location.host)}</div>
+    <div class="tq-url">${esc(location.host + '/quiz')}</div>
     <p class="tq-site">выберите урок <b>${esc(l ? short(l.title) : '')}</b> и напишите фамилию и имя</p>
     <button class="action secondary" id="pjClose" style="margin-top:28px">Закрыть (Esc)</button></div>`;
   document.body.append(wrap);
@@ -102,7 +102,7 @@ function showProjector(lessonId) {
 // ───────── Главная: какие уроки проходили
 async function renderHome() {
   let rows;
-  try { rows = await api('/api/teacher/overview' + q()); } catch (e) { return fail(e); }
+  try { rows = await api('/quiz/api/teacher/overview' + q()); } catch (e) { return fail(e); }
   const pick = store.get('mlq_pick') || rows[0]?.lessonId || lessons[0]?.id;
   app.innerHTML = `<main class="tq-page">
     <section class="card tq-give">
@@ -113,7 +113,7 @@ async function renderHome() {
         <button class="action" id="gpj">Показать на экране</button>
         <a class="action ghost" id="gopen" href="#">Результаты урока →</a>
       </div>
-      <p class="note" style="margin-top:10px">Ученики открывают <b>${esc(location.host)}</b>, выбирают урок и пишут фамилию и имя. По ссылке урок выбран сразу: <span class="mono small" id="glink"></span></p>
+      <p class="note" style="margin-top:10px">Ученики открывают <b>${esc(location.host + '/quiz')}</b>, выбирают урок и пишут фамилию и имя. По ссылке урок выбран сразу: <span class="mono small" id="glink"></span></p>
     </section>
     <section>
       <div class="section-head"><h2>${period === 'today' ? 'Сегодня' : 'Все уроки с результатами'}</h2></div>
@@ -138,7 +138,7 @@ async function renderHome() {
 // ───────── Урок: ученики, их попытки, трудные вопросы
 async function renderLesson(id) {
   let d;
-  try { d = await api('/api/teacher/results/' + id + q()); } catch (e) { return fail(e); }
+  try { d = await api('/quiz/api/teacher/results/' + id + q()); } catch (e) { return fail(e); }
   const active = d.students.filter((s) => s.active);
   const scroll = scrollY;
   app.innerHTML = `<main class="tq-page">
@@ -147,7 +147,7 @@ async function renderLesson(id) {
       <div class="actions">
         <button class="action secondary" id="copy">Ссылка для учеников</button>
         <button class="action secondary" id="pj">На экран</button>
-        <a class="action ghost" href="/api/teacher/results/${id}/csv${q()}">CSV</a>
+        <a class="action ghost" href="/quiz/api/teacher/results/${id}/csv${q()}">CSV</a>
       </div>
     </section>
     <section class="kpis">
@@ -202,7 +202,7 @@ async function renderLesson(id) {
   }));
   $$('[data-del]').forEach((b) => b.addEventListener('click', async () => {
     if (!(await confirmDialog({ title: 'Удалить попытку?', text: '<p class="note">Например, если ученик ошибся в имени или это была проверка. Вернуть нельзя.</p>', ok: 'Удалить', danger: true }))) return;
-    await api('/api/teacher/attempts/' + b.dataset.del, { method: 'DELETE' });
+    await api('/quiz/api/teacher/attempts/' + b.dataset.del, { method: 'DELETE' });
     renderLesson(id);
   }));
   refresh = setInterval(() => { if (!document.querySelector('.overlay, .tq-projector')) renderLesson(id); }, 6000);
@@ -211,7 +211,7 @@ async function renderLesson(id) {
 // ───────── Одна попытка: что ученик ответил
 async function renderAttempt(attemptId) {
   let a;
-  try { a = await api('/api/teacher/attempts/' + attemptId); } catch (e) { return fail(e); }
+  try { a = await api('/quiz/api/teacher/attempts/' + attemptId); } catch (e) { return fail(e); }
   const back = `<a class="text-btn" href="#/l/${a.lessonId}">← ${esc(short(a.title))}: все ученики</a>`;
   if (!a.review) {
     app.innerHTML = `<main class="tq-page"><div>${back}</div><h1 class="title" style="font-size:30px">${esc(a.name)}</h1><p class="note">Ещё проходит: отвечено ${a.answered} из ${a.total}.</p></main>`;
@@ -238,11 +238,11 @@ async function renderAttempt(attemptId) {
 // ───────── Ученики × уроки
 async function renderStudents() {
   let t;
-  try { t = await api('/api/teacher/students' + q()); } catch (e) { return fail(e); }
+  try { t = await api('/quiz/api/teacher/students' + q()); } catch (e) { return fail(e); }
   app.innerHTML = `<main class="tq-page">
     <section class="tq-head">
       <div><span class="eyebrow">${period === 'today' ? 'Сегодня' : 'Всё время'}</span><h1 class="title" style="font-size:34px">Кто насколько усвоил</h1></div>
-      <div class="actions"><input class="input" id="find" placeholder="Поиск по фамилии" style="min-width:220px"><a class="action secondary" href="/api/teacher/students/csv${q()}">Скачать CSV</a></div>
+      <div class="actions"><input class="input" id="find" placeholder="Поиск по фамилии" style="min-width:220px"><a class="action secondary" href="/quiz/api/teacher/students/csv${q()}">Скачать CSV</a></div>
     </section>
     ${t.rows.length ? `<div class="table-wrap"><table class="t tq-table tq-journal"><thead><tr><th>Ученик</th>${t.columns.map((c) => `<th><a href="#/l/${c.id}" title="${esc(c.title)}">${esc(short(c.title))}</a></th>`).join('')}<th>Среднее</th></tr></thead><tbody>
       ${t.rows.map((r) => `<tr data-name="${esc(r.name.toLowerCase())}"><td><b>${esc(r.name)}</b></td>
@@ -262,7 +262,7 @@ async function renderBank(lessonId) {
   lessonId ||= store.get('mlq_pick') || lessons[0]?.id;
   if (!lessonId) { app.innerHTML = '<main class="tq-page"><p class="note">Банк вопросов пуст.</p></main>'; return; }
   let b;
-  try { b = await api('/api/teacher/bank/' + lessonId); } catch (e) { return fail(e); }
+  try { b = await api('/quiz/api/teacher/bank/' + lessonId); } catch (e) { return fail(e); }
   app.innerHTML = `<main class="tq-page">
     <section class="tq-head"><div><span class="eyebrow">Вопросы с ответами</span><h1 class="title" style="font-size:34px">${esc(b.title)}</h1></div>
       <select class="input" id="bl" style="min-width:320px">${lessonOptions(lessonId)}</select></section>

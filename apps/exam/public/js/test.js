@@ -15,7 +15,7 @@ const ls = {
 };
 
 const token = ls.get('mlp_token');
-if (!token) location.replace('/');
+if (!token) location.replace('/exam/');
 
 const app = $('#app');
 const S = {
@@ -36,13 +36,13 @@ const richReq = (t) => esc(t)
   .replace(/(&quot;[^&]*?&quot;)/g, '<code>$1</code>');
 
 function handleFatal(e) {
-  if (e.status === 401) { ls.del('mlp_token'); location.replace('/'); return true; }
+  if (e.status === 401) { ls.del('mlp_token'); location.replace('/exam/'); return true; }
   return false;
 }
 
 async function load() {
   try {
-    const st = await api('/api/student/state', { token });
+    const st = await api('/exam/api/student/state', { token });
     S.state = st;
     S.offset = st.serverNow - Date.now();
     if (st.status === 'ready') renderIntro();
@@ -78,13 +78,13 @@ function renderIntro() {
   $('#start').onclick = async () => {
     $('#start').disabled = true;
     try {
-      const st2 = await api('/api/student/start', { method: 'POST', token });
+      const st2 = await api('/exam/api/student/start', { method: 'POST', token });
       S.state = st2;
       S.offset = st2.serverNow - Date.now();
       initTest(st2);
     } catch (e) { if (!handleFatal(e)) { toast(e.message); $('#start').disabled = false; } }
   };
-  $('#notme').onclick = () => { ls.del('mlp_token'); location.replace('/'); };
+  $('#notme').onclick = () => { ls.del('mlp_token'); location.replace('/exam/'); };
 }
 
 // ───────────────────────── Тест
@@ -108,7 +108,7 @@ function initTest(st) {
   setupKeys();
   setInterval(() => {
     if (document.hidden) return;
-    api('/api/student/event', { method: 'POST', token, body: { type: 'ping' } })
+    api('/exam/api/student/event', { method: 'POST', token, body: { type: 'ping' } })
       .then((r) => { if (r?.deadlineAt) S.state.deadlineAt = r.deadlineAt; if (r?.serverNow) S.offset = r.serverNow - Date.now(); })
       .catch(() => {});
   }, 60_000);
@@ -266,7 +266,7 @@ async function save() {
   S.dirty = false;
   const rev = Math.max(Date.now(), S.rev + 1);
   try {
-    const r = await api('/api/student/answers', { method: 'PUT', token, body: { answers: S.answers, rev } });
+    const r = await api('/exam/api/student/answers', { method: 'PUT', token, body: { answers: S.answers, rev } });
     S.rev = Math.max(S.rev, r.rev || rev);
     if (r.serverNow) S.offset = r.serverNow - Date.now();
     if (r.deadlineAt) S.state.deadlineAt = r.deadlineAt;
@@ -409,7 +409,7 @@ function chooseOption(q, i) {
 
 function reportPaste(e, q) {
   const text = e.clipboardData?.getData('text') || '';
-  if (text.length >= 40) api('/api/student/event', { method: 'POST', token, body: { type: 'paste', length: text.length, q: q.id } }).catch(() => {});
+  if (text.length >= 40) api('/exam/api/student/event', { method: 'POST', token, body: { type: 'paste', length: text.length, q: q.id } }).catch(() => {});
 }
 
 // ───────────────────────── Практика
@@ -530,7 +530,7 @@ async function timeUp() {
 async function sendFinish() {
   for (let i = 0; i < 5; i++) {
     try {
-      const st = await api('/api/student/finish', { method: 'POST', token, body: { answers: S.answers, rev: Math.max(Date.now(), S.rev + 1) } });
+      const st = await api('/exam/api/student/finish', { method: 'POST', token, body: { answers: S.answers, rev: Math.max(Date.now(), S.rev + 1) } });
       S.state = st;
       S.dirty = false;
       ls.del(backupKey);
@@ -566,7 +566,7 @@ async function finishFlow() {
 
 async function renderDoneAfterFinish() {
   S.dirty = false;
-  try { S.state = await api('/api/student/state', { token }); } catch { /* */ }
+  try { S.state = await api('/exam/api/student/state', { token }); } catch { /* */ }
   ls.del(backupKey);
   renderDone();
 }
@@ -586,7 +586,7 @@ function renderDone() {
     </div></main><footer class="site-footer">${credit()}</footer></div>`;
   ls.del(`mlp_cur_${token}`);
   ls.del(`mlp_flags_${token}`);
-  $('#exit').onclick = () => { ls.del('mlp_token'); location.replace('/'); };
+  $('#exit').onclick = () => { ls.del('mlp_token'); location.replace('/exam/'); };
 }
 
 // ───────────────────────── Разбор ошибок (только просмотр)
@@ -649,7 +649,7 @@ function renderReview(st) {
     $$('.rv-tabs [data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === filter)));
   };
   $$('.rv-tabs [data-f]').forEach((b) => { b.onclick = () => { filter = b.dataset.f; draw(); }; });
-  $('#exit').onclick = () => { ls.del('mlp_token'); location.replace('/'); };
+  $('#exit').onclick = () => { ls.del('mlp_token'); location.replace('/exam/'); };
   draw();
 }
 
@@ -657,7 +657,7 @@ function renderReview(st) {
 function setupAwayTracking() {
   // Цифры считает сервер; здесь только показываем и сообщаем о событиях.
   const apply = (r) => { if (r && Number.isFinite(r.blurCount)) { S.awayCount = r.blurCount; S.awayMs = r.blurMs; renderAway(); } };
-  const send = (body) => api('/api/student/event', { method: 'POST', token, body, keepalive: true }).then(apply).catch(() => {});
+  const send = (body) => api('/exam/api/student/event', { method: 'POST', token, body, keepalive: true }).then(apply).catch(() => {});
   const goAway = () => {
     if (S.away || S.finishing || S.unloading) return;
     S.away = Date.now();

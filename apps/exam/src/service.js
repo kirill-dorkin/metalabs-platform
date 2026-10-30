@@ -65,7 +65,7 @@ export function matchRoster(roster, attemptKey) {
 async function uniqueCode(db) {
   for (let i = 0; i < 50; i++) {
     const code = String(crypto.randomInt(100000, 1000000));
-    const exists = await db.get('SELECT id FROM sessions WHERE code = ?', [code]);
+    const exists = await db.get('SELECT id FROM exam_sessions WHERE code = ?', [code]);
     if (!exists) return code;
   }
   throw new HttpError(500, 'Не удалось создать код');
@@ -94,22 +94,22 @@ export async function createSession({ title, durationMin = 120, roster = '' }) {
   checkSessionFields({ title: t, durationMin, roster });
   const d = Number(durationMin);
   const row = { id: id(9), title: t, code: await uniqueCode(db), status: 'open', duration_min: d, roster: JSON.stringify(parseRoster(roster)), created_at: now() };
-  await db.run('INSERT INTO sessions (id, title, code, status, duration_min, roster, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  await db.run('INSERT INTO exam_sessions (id, title, code, status, duration_min, roster, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
     [row.id, row.title, row.code, row.status, row.duration_min, row.roster, row.created_at]);
   return sessionView(row);
 }
 
 export async function getSession(sessionId) {
   const db = await getDb();
-  const s = await db.get('SELECT * FROM sessions WHERE id = ?', [sessionId]);
+  const s = await db.get('SELECT * FROM exam_sessions WHERE id = ?', [sessionId]);
   if (!s) throw new HttpError(404, 'Тестирование не найдено');
   return s;
 }
 
 export async function listSessions() {
   const db = await getDb();
-  const rows = await db.all('SELECT * FROM sessions ORDER BY created_at DESC');
-  const counts = await db.all("SELECT session_id, COUNT(*) AS n, SUM(CASE WHEN status IN ('submitted') THEN 1 ELSE 0 END) AS done, SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS active FROM attempts GROUP BY session_id");
+  const rows = await db.all('SELECT * FROM exam_sessions ORDER BY created_at DESC');
+  const counts = await db.all("SELECT session_id, COUNT(*) AS n, SUM(CASE WHEN status IN ('submitted') THEN 1 ELSE 0 END) AS done, SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS active FROM exam_attempts GROUP BY session_id");
   const by = Object.fromEntries(counts.map((c) => [c.session_id, c]));
   return rows.map((s) => ({ ...sessionView(s), attempts: Number(by[s.id]?.n || 0), finished: Number(by[s.id]?.done || 0), active: Number(by[s.id]?.active || 0) }));
 }
@@ -124,10 +124,10 @@ export async function updateSession(sessionId, patch) {
   if (patch.status === 'closed' && s.status !== 'closed') { status = 'closed'; closedAt = now(); }
   if (patch.status === 'open') { status = 'open'; closedAt = null; }
   const duration = patch.durationMin !== undefined ? Number(patch.durationMin) : s.duration_min;
-  await db.run('UPDATE sessions SET title = ?, roster = ?, status = ?, closed_at = ?, duration_min = ? WHERE id = ?', [title, roster, status, closedAt, duration, sessionId]);
+  await db.run('UPDATE exam_sessions SET title = ?, roster = ?, status = ?, closed_at = ?, duration_min = ? WHERE id = ?', [title, roster, status, closedAt, duration, sessionId]);
   // Разбор ошибок для учеников: только флаги показа, результаты не меняются
-  if (patch.reviewOpen !== undefined) await db.run('UPDATE sessions SET review_open = ? WHERE id = ?', [patch.reviewOpen ? 1 : 0, sessionId]);
-  if (patch.reviewAnswers !== undefined) await db.run('UPDATE sessions SET review_answers = ? WHERE id = ?', [patch.reviewAnswers ? 1 : 0, sessionId]);
+  if (patch.reviewOpen !== undefined) await db.run('UPDATE exam_sessions SET review_open = ? WHERE id = ?', [patch.reviewOpen ? 1 : 0, sessionId]);
+  if (patch.reviewAnswers !== undefined) await db.run('UPDATE exam_sessions SET review_answers = ? WHERE id = ?', [patch.reviewAnswers ? 1 : 0, sessionId]);
   if (patch.roster !== undefined) await relinkRoster(sessionId);
   return sessionView(await getSession(sessionId));
 }
@@ -135,8 +135,8 @@ export async function updateSession(sessionId, patch) {
 export async function deleteSession(sessionId) {
   const db = await getDb();
   await getSession(sessionId);
-  await db.run('DELETE FROM attempts WHERE session_id = ?', [sessionId]);
-  await db.run('DELETE FROM sessions WHERE id = ?', [sessionId]);
+  await db.run('DELETE FROM exam_attempts WHERE session_id = ?', [sessionId]);
+  await db.run('DELETE FROM exam_sessions WHERE id = ?', [sessionId]);
 }
 
 // После изменения списка группы заново сопоставляем автоматические привязки.
@@ -144,12 +144,12 @@ async function relinkRoster(sessionId) {
   const db = await getDb();
   const s = await getSession(sessionId);
   const roster = parse(s.roster, []);
-  const attempts = await db.all('SELECT id, name_key, roster_name, events FROM attempts WHERE session_id = ?', [sessionId]);
+  const attempts = await db.all('SELECT id, name_key, roster_name, events FROM exam_attempts WHERE session_id = ?', [sessionId]);
   for (const a of attempts) {
     const manual = parse(a.events, []).some((e) => e.type === 'teacher-link');
     if (manual && a.roster_name && roster.includes(a.roster_name)) continue;
     const m = matchRoster(roster, a.name_key);
-    if (m !== a.roster_name) await db.run('UPDATE attempts SET roster_name = ? WHERE id = ?', [m, a.id]);
+    if (m !== a.roster_name) await db.run('UPDATE exam_attempts SET roster_name = ? WHERE id = ?', [m, a.id]);
   }
 }
 
@@ -157,14 +157,14 @@ async function relinkRoster(sessionId) {
 async function getAttemptByToken(token) {
   const db = await getDb();
   if (!token) throw new HttpError(401, 'Нет доступа. Войдите по коду заново.');
-  const a = await db.get('SELECT * FROM attempts WHERE token = ?', [String(token)]);
+  const a = await db.get('SELECT * FROM exam_attempts WHERE token = ?', [String(token)]);
   if (!a) throw new HttpError(401, 'Сессия не найдена. Войдите по коду заново.');
   return a;
 }
 
 export async function getAttempt(attemptId) {
   const db = await getDb();
-  const a = await db.get('SELECT * FROM attempts WHERE id = ?', [attemptId]);
+  const a = await db.get('SELECT * FROM exam_attempts WHERE id = ?', [attemptId]);
   if (!a) throw new HttpError(404, 'Попытка не найдена');
   return a;
 }
@@ -179,7 +179,7 @@ export async function checkCode(code) {
   const db = await getDb();
   const clean = String(code || '').replace(/\D/g, '');
   if (clean.length !== 6) throw new HttpError(400, 'Код состоит из 6 цифр.', { field: 'code' });
-  const s = await db.get('SELECT title, status, duration_min FROM sessions WHERE code = ?', [clean]);
+  const s = await db.get('SELECT title, status, duration_min FROM exam_sessions WHERE code = ?', [clean]);
   if (!s) throw new HttpError(404, 'Такого кода нет. Проверьте цифры на экране преподавателя.', { field: 'code' });
   return { title: s.title, open: s.status === 'open', durationMin: s.duration_min };
 }
@@ -188,25 +188,25 @@ export async function join({ code, lastName, firstName, middleName, device, conf
   const db = await getDb();
   const cleanCode = String(code || '').replace(/\D/g, '');
   if (cleanCode.length !== 6) throw new HttpError(400, 'Код состоит из 6 цифр.', { field: 'code' });
-  const s = await db.get('SELECT * FROM sessions WHERE code = ?', [cleanCode]);
+  const s = await db.get('SELECT * FROM exam_sessions WHERE code = ?', [cleanCode]);
   if (!s) throw new HttpError(404, 'Неверный код. Проверьте цифры на экране преподавателя.', { field: 'code' });
   const name = validateName({ lastName, firstName, middleName });
   if (!confirm) throw new HttpError(400, 'Подтвердите, что ФИО введено как в паспорте.', { field: 'confirm' });
   const key = nameKey(name.lastName, name.firstName, name.middleName);
   const dev = String(device || '').slice(0, 80);
 
-  const existing = await db.all('SELECT * FROM attempts WHERE session_id = ? ORDER BY created_at DESC', [s.id]);
+  const existing = await db.all('SELECT * FROM exam_attempts WHERE session_id = ? ORDER BY created_at DESC', [s.id]);
   const same = existing.find((a) => a.name_key === key)
     || existing.find((a) => { const [l, f] = a.name_key.split(' '); const [l2, f2] = key.split(' '); return l === l2 && f === f2 && (!a.middle_name || !name.middleName); });
   if (same) {
     if (same.status === 'submitted') {
       if (!s.review_open) throw new HttpError(409, 'Вы уже завершили этот тест. Разбор ошибок станет доступен, когда его откроет преподаватель.');
       // Режим разбора: только просмотр, ответы и результат не меняются
-      await db.run('UPDATE attempts SET events = ?, last_seen = ? WHERE id = ?', [pushEvent(same, { type: 'review', ip }), now(), same.id]);
+      await db.run('UPDATE exam_attempts SET events = ?, last_seen = ? WHERE id = ?', [pushEvent(same, { type: 'review', ip }), now(), same.id]);
       return { token: same.token, review: true };
     }
     if (same.device === dev || same.allow_relogin) {
-      await db.run('UPDATE attempts SET device = ?, allow_relogin = 0, events = ?, last_seen = ? WHERE id = ?',
+      await db.run('UPDATE exam_attempts SET device = ?, allow_relogin = 0, events = ?, last_seen = ? WHERE id = ?',
         [dev, pushEvent(same, { type: 'relogin', device: dev.slice(0, 8), ip }), now(), same.id]);
       return { token: same.token };
     }
@@ -222,7 +222,7 @@ export async function join({ code, lastName, firstName, middleName, device, conf
     status: 'ready', created_at: now(), layout: JSON.stringify(buildLayout(attemptId)),
     answers: '{}', overrides: '{}', events: JSON.stringify([{ t: now(), type: 'join', ip }]), ip: ip || null, ua: String(ua || '').slice(0, 200),
   };
-  await db.run(`INSERT INTO attempts (id, session_id, token, device, last_name, first_name, middle_name, full_name, name_key, roster_name, status, created_at, layout, answers, overrides, events, ip, ua, last_seen)
+  await db.run(`INSERT INTO exam_attempts (id, session_id, token, device, last_name, first_name, middle_name, full_name, name_key, roster_name, status, created_at, layout, answers, overrides, events, ip, ua, last_seen)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   [row.id, row.session_id, row.token, row.device, row.last_name, row.first_name, row.middle_name, row.full_name, row.name_key, row.roster_name, row.status, row.created_at, row.layout, row.answers, row.overrides, row.events, row.ip, row.ua, row.created_at]);
   return { token: row.token };
@@ -235,7 +235,7 @@ export async function startAttempt(token) {
   const s = await getSession(a.session_id);
   const started = now();
   const deadline = started + s.duration_min * 60_000;
-  await db.run("UPDATE attempts SET status = 'in_progress', started_at = ?, deadline_at = ?, events = ?, last_seen = ? WHERE id = ? AND status = 'ready'",
+  await db.run("UPDATE exam_attempts SET status = 'in_progress', started_at = ?, deadline_at = ?, events = ?, last_seen = ? WHERE id = ? AND status = 'ready'",
     [started, deadline, pushEvent(a, { type: 'start' }), started, a.id]);
   return studentState(token);
 }
@@ -245,7 +245,7 @@ export async function finalize(a, reason) {
   if (a.status === 'ready') reason = 'not_started';
   const result = gradeAttempt(parse(a.layout, { items: [] }), parse(a.answers, {}), parse(a.overrides, {}));
   const finishedAt = reason === 'timeout' ? Math.max(a.started_at || 0, Math.min(now(), a.deadline_at || now())) : now();
-  const r = await db.run("UPDATE attempts SET status = 'submitted', finished_at = ?, finish_reason = ?, result = ?, percent = ?, events = ? WHERE id = ? AND status IN ('in_progress', 'ready')",
+  const r = await db.run("UPDATE exam_attempts SET status = 'submitted', finished_at = ?, finish_reason = ?, result = ?, percent = ?, events = ? WHERE id = ? AND status IN ('in_progress', 'ready')",
     [finishedAt, reason, JSON.stringify(result), result.percent, pushEvent(a, { type: 'finish', reason }), a.id]);
   return r.changes > 0;
 }
@@ -255,15 +255,15 @@ export async function regrade(attemptId) {
   const a = await getAttempt(attemptId);
   if (a.status !== 'submitted') return;
   const result = gradeAttempt(parse(a.layout, { items: [] }), parse(a.answers, {}), parse(a.overrides, {}));
-  await db.run('UPDATE attempts SET result = ?, percent = ? WHERE id = ?', [JSON.stringify(result), result.percent, a.id]);
+  await db.run('UPDATE exam_attempts SET result = ?, percent = ? WHERE id = ?', [JSON.stringify(result), result.percent, a.id]);
 }
 
 // Завершаем все попытки с истёкшим временем (ленивый «будильник»: вызывается при любом чтении).
 export async function expireDue(sessionId) {
   const db = await getDb();
   const sql = sessionId
-    ? "SELECT * FROM attempts WHERE status = 'in_progress' AND deadline_at < ? AND session_id = ?"
-    : "SELECT * FROM attempts WHERE status = 'in_progress' AND deadline_at < ?";
+    ? "SELECT * FROM exam_attempts WHERE status = 'in_progress' AND deadline_at < ? AND session_id = ?"
+    : "SELECT * FROM exam_attempts WHERE status = 'in_progress' AND deadline_at < ?";
   const due = await db.all(sql, sessionId ? [now() - GRACE_MS, sessionId] : [now() - GRACE_MS]);
   for (const a of due) await finalize(a, 'timeout');
   return due.length;
@@ -372,7 +372,7 @@ export async function saveAnswers(token, { answers, rev }) {
   const clean = sanitizeAnswers(layout, answers);
   const r = Math.floor(Number(rev) || 0);
   if (r <= a.answers_rev) return { ok: true, rev: a.answers_rev, stale: true };
-  await db.run('UPDATE attempts SET answers = ?, answers_rev = ?, last_seen = ? WHERE id = ? AND answers_rev < ?', [JSON.stringify(clean), r, now(), a.id, r]);
+  await db.run('UPDATE exam_attempts SET answers = ?, answers_rev = ?, last_seen = ? WHERE id = ? AND answers_rev < ?', [JSON.stringify(clean), r, now(), a.id, r]);
   return { ok: true, rev: r, serverNow: now(), deadlineAt: a.deadline_at };
 }
 
@@ -400,27 +400,27 @@ export async function logEvent(token, ev) {
   if (type === 'away') {
     if (!open || open.type === 'leave') {
       blurCount++;
-      await db.run('UPDATE attempts SET blur_count = ?, events = ?, last_seen = ? WHERE id = ?', [blurCount, pushEvent(a, { type: 'away' }), now(), a.id]);
+      await db.run('UPDATE exam_attempts SET blur_count = ?, events = ?, last_seen = ? WHERE id = ?', [blurCount, pushEvent(a, { type: 'away' }), now(), a.id]);
     }
   } else if (type === 'leave') {
     // страница закрывается или перезагружается — решим при возвращении
-    if (!open) await db.run('UPDATE attempts SET events = ?, last_seen = ? WHERE id = ?', [pushEvent(a, { type: 'leave' }), now(), a.id]);
+    if (!open) await db.run('UPDATE exam_attempts SET events = ?, last_seen = ? WHERE id = ?', [pushEvent(a, { type: 'leave' }), now(), a.id]);
   } else if (type === 'back') {
     if (open) {
       const ms = Math.max(0, Math.min(now() - open.t, 3 * 3600_000));
       if (open.type === 'leave' && ms < RELOAD_GRACE_MS) {
-        await db.run('UPDATE attempts SET events = ?, last_seen = ? WHERE id = ?', [pushEvent(a, { type: 'back', ms: 0, reload: true }), now(), a.id]);
+        await db.run('UPDATE exam_attempts SET events = ?, last_seen = ? WHERE id = ?', [pushEvent(a, { type: 'back', ms: 0, reload: true }), now(), a.id]);
       } else {
         if (open.type === 'leave') blurCount++;
         blurMs += ms;
-        await db.run('UPDATE attempts SET blur_count = ?, blur_ms = ?, events = ?, last_seen = ? WHERE id = ?', [blurCount, blurMs, pushEvent(a, { type: 'back', ms, closed: open.type === 'leave' || undefined }), now(), a.id]);
+        await db.run('UPDATE exam_attempts SET blur_count = ?, blur_ms = ?, events = ?, last_seen = ? WHERE id = ?', [blurCount, blurMs, pushEvent(a, { type: 'back', ms, closed: open.type === 'leave' || undefined }), now(), a.id]);
       }
     }
   } else if (type === 'paste') {
     const len = Math.min(Number(ev.length) || 0, 100000);
-    await db.run('UPDATE attempts SET paste_count = paste_count + 1, events = ?, last_seen = ? WHERE id = ?', [pushEvent(a, { type: 'paste', length: len, q: String(ev.q || '').slice(0, 40) }), now(), a.id]);
+    await db.run('UPDATE exam_attempts SET paste_count = paste_count + 1, events = ?, last_seen = ? WHERE id = ?', [pushEvent(a, { type: 'paste', length: len, q: String(ev.q || '').slice(0, 40) }), now(), a.id]);
   } else if (type === 'ping') {
-    await db.run('UPDATE attempts SET last_seen = ? WHERE id = ?', [now(), a.id]);
+    await db.run('UPDATE exam_attempts SET last_seen = ? WHERE id = ?', [now(), a.id]);
   }
   return { ok: true, serverNow: now(), deadlineAt: a.deadline_at, blurCount, blurMs };
 }
@@ -435,7 +435,7 @@ export async function finishByStudent(token) {
 export async function attemptsOfSession(sessionId) {
   await expireDue(sessionId);
   const db = await getDb();
-  return db.all('SELECT * FROM attempts WHERE session_id = ? ORDER BY created_at ASC', [sessionId]);
+  return db.all('SELECT * FROM exam_attempts WHERE session_id = ? ORDER BY created_at ASC', [sessionId]);
 }
 
 export function attemptSummary(a) {
@@ -457,7 +457,7 @@ export async function teacherAction(attemptId, action, body = {}) {
   const a = await getAttempt(attemptId);
   switch (action) {
     case 'allow-relogin':
-      await db.run('UPDATE attempts SET allow_relogin = 1, events = ? WHERE id = ?', [pushEvent(a, { type: 'teacher-allow-relogin' }), a.id]);
+      await db.run('UPDATE exam_attempts SET allow_relogin = 1, events = ? WHERE id = ?', [pushEvent(a, { type: 'teacher-allow-relogin' }), a.id]);
       break;
     case 'extend': {
       const minutes = Math.max(1, Math.min(120, Math.round(Number(body.minutes) || 10)));
@@ -466,7 +466,7 @@ export async function teacherAction(attemptId, action, body = {}) {
       const base = Math.max(a.deadline_at, now());
       const deadline = base + minutes * 60_000;
       // Если попытка закрылась по времени — открываем её снова до нового дедлайна.
-      await db.run("UPDATE attempts SET deadline_at = ?, status = 'in_progress', finished_at = NULL, finish_reason = NULL, result = NULL, percent = NULL, events = ? WHERE id = ?",
+      await db.run("UPDATE exam_attempts SET deadline_at = ?, status = 'in_progress', finished_at = NULL, finish_reason = NULL, result = NULL, percent = NULL, events = ? WHERE id = ?",
         [deadline, pushEvent(a, { type: 'teacher-extend', minutes }), a.id]);
       break;
     }
@@ -478,7 +478,7 @@ export async function teacherAction(attemptId, action, body = {}) {
       const roster = parse(s.roster, []);
       const target = body.rosterName ? String(body.rosterName) : null;
       if (target && !roster.includes(target)) throw new HttpError(400, 'Такого ученика нет в списке группы.');
-      await db.run('UPDATE attempts SET roster_name = ?, events = ? WHERE id = ?', [target, pushEvent(a, { type: 'teacher-link', to: target }), a.id]);
+      await db.run('UPDATE exam_attempts SET roster_name = ?, events = ? WHERE id = ?', [target, pushEvent(a, { type: 'teacher-link', to: target }), a.id]);
       break;
     }
     case 'override': {
@@ -492,12 +492,12 @@ export async function teacherAction(attemptId, action, body = {}) {
         const p = Number(String(body.points).replace(',', '.'));
         overrides[item.id] = { points: p, comment: String(body.comment || '').slice(0, 300), at: now() };
       }
-      await db.run('UPDATE attempts SET overrides = ?, events = ? WHERE id = ?', [JSON.stringify(overrides), pushEvent(a, { type: 'teacher-override', item: item.id, points: body.points ?? null }), a.id]);
+      await db.run('UPDATE exam_attempts SET overrides = ?, events = ? WHERE id = ?', [JSON.stringify(overrides), pushEvent(a, { type: 'teacher-override', item: item.id, points: body.points ?? null }), a.id]);
       await regrade(a.id);
       break;
     }
     case 'delete':
-      await db.run('DELETE FROM attempts WHERE id = ?', [a.id]);
+      await db.run('DELETE FROM exam_attempts WHERE id = ?', [a.id]);
       return { deleted: true };
     default:
       throw new HttpError(400, 'Неизвестное действие');

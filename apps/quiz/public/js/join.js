@@ -52,7 +52,7 @@ $('#change').onclick = () => {
 
 async function load() {
   try {
-    lessons = await api('/api/lessons');
+    lessons = await api('/quiz/api/lessons');
   } catch (e) { showError(e.message); return; }
   const fromLink = lessons.find((l) => l.id === new URLSearchParams(location.search).get('lesson'));
   if (fromLink) { track = fromLink.track; pick(fromLink, true); }
@@ -66,10 +66,10 @@ $('#join').addEventListener('submit', async (e) => {
   if (!chosen) return showError('Выберите урок.');
   $('#go').disabled = true;
   try {
-    const r = await api('/api/student/start', { method: 'POST', body: { lessonId: chosen.id, fullName: $('#fullName').value } });
+    const r = await api('/quiz/api/student/start', { method: 'POST', body: { lessonId: chosen.id, fullName: $('#fullName').value } });
     store.set('mlq_name', $('#fullName').value.trim());
     store.set('mlq_token', r.token);
-    location.href = '/quiz';
+    location.href = '/quiz/quiz';
   } catch (err) {
     if (err.field) $('#fullName').classList.add('invalid');
     showError(err.message);

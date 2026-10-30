@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Кабинет учителя · MetaLabs</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#f6f6f1;--paper:#fff;--ink:#101114;--muted:#6b6f7b;--line:#e2e2da;--accent:#c8f25a;--accent-ink:#4a6a00;--bad:#c8364a}
+    @media (prefers-color-scheme:dark){:root{--bg:#0b0c10;--paper:#13151b;--ink:#f2f3f5;--muted:#8a8fa0;--line:#252833;--accent-ink:#c8f25a;--bad:#ff7a85}}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+    main{max-width:860px;margin:0 auto;padding:48px 16px 64px}
+    .kicker{font:600 13px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
+    h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.04em;margin:10px 0 24px;line-height:1.05}
+    h2{font-size:20px;margin:0 0 6px}
+    p{margin:0;color:var(--muted);line-height:1.5}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:28px}
+    .card{display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:18px;background:var(--paper);border:1px solid var(--line);text-decoration:none;color:inherit}
+    a.card:hover{border-color:var(--accent-ink)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:700 15px Inter,sans-serif;cursor:pointer;text-decoration:none}
+    .btn.main{background:var(--accent);border-color:var(--accent);color:#101114}
+    .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+    input{width:100%;max-width:320px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:500 16px Inter,sans-serif}
+    .err{color:var(--bad);font-weight:600}
+    .mono{font-family:"JetBrains Mono",monospace;font-size:14px}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+<main>
+  <div class="kicker">MetaLabs · учитель</div>
+  <h1>Кабинет учителя</h1>
+
+  <form id="login" class="card" hidden>
+    <h2>Вход</h2>
+    <p>Один пароль для тестов уроков и итоговых тестов.</p>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Пароль учителя" required>
+    <p class="err" id="loginErr" hidden></p>
+    <div class="row"><button class="btn main" type="submit">Войти</button></div>
+  </form>
+
+  <section id="hub" hidden>
+    <div class="grid">
+      <a class="card" href="/quiz/teacher"><span class="kicker">после каждого урока</span><h2>Тесты уроков</h2><p>Кто прошёл, кто что не понял, повторные попытки.</p></a>
+      <a class="card" href="/exam/teacher"><span class="kicker">после каждого блока</span><h2>Итоговые тесты</h2><p>Создать тестирование по коду группы, таймер, PDF-отчёт.</p></a>
+      <a class="card" href="/"><span class="kicker">курс</span><h2>Презентации и материалы</h2><p>Все треки и уроки, ТЗ домашних заданий.</p></a>
+    </div>
+    <div class="card" id="migrate">
+      <span class="kicker">перенос из старого сайта итоговых тестов</span>
+      <h2>Данные ml-program → платформа</h2>
+      <p id="mStatus">Загрузка…</p>
+      <div class="row">
+        <a class="btn" href="/exam/api/teacher/admin/backup/source" id="bSource">↓ Копия старой базы</a>
+        <a class="btn" href="/exam/api/teacher/admin/backup/target">↓ Копия текущей базы</a>
+        <button class="btn main" type="button" id="sync">Перенести / обновить</button>
+      </div>
+      <p class="mono" id="mResult" hidden></p>
+    </div>
+    <div class="row" style="margin-top:18px"><button class="btn" type="button" id="logout">Выйти</button></div>
+  </section>
+</main>
+<script>
+  const $ = (s) => document.querySelector(s);
+  const api = async (url, opts = {}) => {
+    const r = await fetch(url, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...opts });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(data.error || 'Ошибка ' + r.status), { status: r.status });
+    return data;
+  };
+  async function loadStatus() {
+    try {
+      const s = await api('/exam/api/teacher/admin/status');
+      const t = s.target, src = s.source;
+      $('#mStatus').textContent = (s.sourceConfigured
+        ? 'Старая база: ' + src.sessions + ' тестирований, ' + src.attempts + ' попыток. '
+        : 'Старая база не подключена (переменная EXAM_SOURCE_DATABASE_URL). ')
+        + 'На платформе: ' + t.exam_sessions + ' тестирований, ' + t.exam_attempts + ' попыток.';
+      $('#bSource').hidden = !s.sourceConfigured;
+      $('#sync').hidden = !s.sourceConfigured;
+    } catch (e) { $('#mStatus').textContent = e.message; }
+  }
+  async function start() {
+    const me = await api('/quiz/api/teacher/me');
+    $('#login').hidden = me.teacher;
+    $('#hub').hidden = !me.teacher;
+    if (me.teacher) loadStatus();
+  }
+  $('#login').onsubmit = async (e) => {
+    e.preventDefault();
+    $('#loginErr').hidden = true;
+    try { await api('/quiz/api/teacher/login', { method: 'POST', body: JSON.stringify({ password: $('#password').value }) }); start(); }
+    catch (err) { $('#loginErr').textContent = err.message; $('#loginErr').hidden = false; }
+  };
+  $('#logout').onclick = async () => { await api('/quiz/api/teacher/logout', { method: 'POST' }); start(); };
+  $('#sync').onclick = async () => {
+    if (!confirm('Сначала скачайте обе копии. Перенести данные из старой базы? Ничего не удаляется; повторный запуск обновит строки.')) return;
+    $('#sync').disabled = true;
+    try { const r = await api('/exam/api/teacher/admin/sync', { method: 'POST' }); $('#mResult').textContent = 'Перенесено: ' + r.copied.exam_sessions + ' тестирований, ' + r.copied.exam_attempts + ' попыток.'; $('#mResult').hidden = false; loadStatus(); }
+    catch (e) { $('#mResult').textContent = e.message; $('#mResult').hidden = false; }
+    $('#sync').disabled = false;
+  };
+  start();
+</script>
+</body>
+</html>

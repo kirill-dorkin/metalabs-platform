@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SCHEMA = (big) => [
-  `CREATE TABLE IF NOT EXISTS sessions (
+  `CREATE TABLE IF NOT EXISTS exam_sessions (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
     code TEXT NOT NULL UNIQUE,
@@ -14,7 +14,7 @@ const SCHEMA = (big) => [
     created_at ${big} NOT NULL,
     closed_at ${big}
   )`,
-  `CREATE TABLE IF NOT EXISTS attempts (
+  `CREATE TABLE IF NOT EXISTS exam_attempts (
     id TEXT PRIMARY KEY,
     session_id TEXT NOT NULL,
     token TEXT NOT NULL UNIQUE,
@@ -46,14 +46,14 @@ const SCHEMA = (big) => [
     ip TEXT,
     ua TEXT
   )`,
-  `CREATE INDEX IF NOT EXISTS attempts_session ON attempts(session_id)`,
-  `CREATE INDEX IF NOT EXISTS attempts_name ON attempts(session_id, name_key)`,
+  `CREATE INDEX IF NOT EXISTS exam_attempts_session ON exam_attempts(session_id)`,
+  `CREATE INDEX IF NOT EXISTS exam_attempts_name ON exam_attempts(session_id, name_key)`,
 ];
 
 // Безопасные миграции: только добавляют колонки, существующие данные не трогают
 const MIGRATIONS = [
-  ['sessions', 'review_open', 'INTEGER NOT NULL DEFAULT 0'],
-  ['sessions', 'review_answers', 'INTEGER NOT NULL DEFAULT 1'],
+  ['exam_sessions', 'review_open', 'INTEGER NOT NULL DEFAULT 0'],
+  ['exam_sessions', 'review_answers', 'INTEGER NOT NULL DEFAULT 1'],
 ];
 
 let dbPromise = null;

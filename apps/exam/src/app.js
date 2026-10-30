@@ -13,6 +13,7 @@ import { SKILLS } from './bank/skills.js';
 import { TOPICS, LEVELS } from './bank/topics.js';
 import { bankStats, pointsOf, uniqueChoices, gradeAttempt, ITEM_BY_ID, publicItem } from './grading/grade.js';
 import { getDb } from './db.js';
+import * as admin from './admin.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const isDeployed = () => !!(process.env.VERCEL || process.env.NODE_ENV === 'production');
@@ -153,6 +154,16 @@ export function createApp() {
       practice: PRACTICE.map((p) => ({ id: p.id, title: p.title, text: p.text, mode: p.mode, topic: p.topic, minutes: p.minutes, points: pointsOf(p), givenHtml: p.givenHtml || null, starter: p.starter, requirements: p.checks.map((c) => ({ label: c.label, topic: c.topic })), solution: SOLUTIONS[p.id] })),
     });
   });
+  // Перенос из старой базы ml-program: статус, резервная копия, «вставить или обновить»
+  t.get('/admin/status', wrap(async (req, res) => res.json(await admin.status())));
+  t.get('/admin/backup/:which', wrap(async (req, res) => {
+    const which = req.params.which === 'source' ? 'source' : 'target';
+    const dump = await admin.backup(which);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="backup-${which}-${dump.createdAt.slice(0, 19).replace(/[:T]/g, '-')}.json"`);
+    res.send(JSON.stringify(dump));
+  }));
+  t.post('/admin/sync', wrap(async (req, res) => res.json(await admin.syncFromSource())));
   app.use('/api/teacher', t);
 
   app.get('/api/health', wrap(async (req, res) => { const db = await getDb(); res.json({ ok: true, db: db.kind }); }));

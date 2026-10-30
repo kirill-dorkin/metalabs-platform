@@ -2,7 +2,7 @@
 import { $, $$, api, esc, rich, codeBlock, store, confirmDialog, toast } from './common.js';
 
 let token = store.get('mlq_token');
-if (!token) location.replace('/');
+if (!token) location.replace('/quiz/');
 
 let state = null;
 let index = 0;
@@ -10,9 +10,9 @@ let draft = []; // выбранные варианты текущего вопр
 
 async function load() {
   try {
-    state = await api('/api/student/state', { token });
+    state = await api('/quiz/api/student/state', { token });
   } catch (e) {
-    if (e.status === 401) { store.del('mlq_token'); location.replace('/'); return; }
+    if (e.status === 401) { store.del('mlq_token'); location.replace('/quiz/'); return; }
     $('#app').innerHTML = `<div class="center-wrap qz-center"><p class="error">${esc(e.message)}</p><button class="action" onclick="location.reload()">Обновить</button></div>`;
     return;
   }
@@ -77,7 +77,7 @@ async function save(q) {
   if (!draft.length) return;
   $('#answer').disabled = true;
   try {
-    await api('/api/student/answer', { method: 'PUT', token, body: { id: q.id, choice: draft } });
+    await api('/quiz/api/student/answer', { method: 'PUT', token, body: { id: q.id, choice: draft } });
     q.choice = [...draft];
     // следующий вопрос без ответа (или финиш)
     const next = state.questions.findIndex((x, i) => i > index && !x.choice.length);
@@ -107,7 +107,7 @@ function renderFinish() {
 
 async function finish() {
   try {
-    state = await api('/api/student/finish', { method: 'POST', token });
+    state = await api('/quiz/api/student/finish', { method: 'POST', token });
     renderReview();
     scrollTo(0, 0);
   } catch (e) {
@@ -148,7 +148,7 @@ function renderReview() {
       ${it.slideUrl && !it.ok ? `<a class="text-btn" href="${esc(it.slideUrl)}" target="_blank" rel="noopener">Открыть слайд ${it.slide} — ${esc(it.skill)} →</a>` : ''}
     </article>`;
   }).join('');
-  const again = `<div class="qz-again"><button class="action big" data-retake>Пройти ещё раз</button><a class="action secondary big" href="/">Другой урок</a></div>`;
+  const again = `<div class="qz-again"><button class="action big" data-retake>Пройти ещё раз</button><a class="action secondary big" href="/quiz/">Другой урок</a></div>`;
   $('#app').innerHTML = `<main class="qz-review">
     <header class="qz-score ${grade}">
       <span class="eyebrow">${esc(state.title)} · ${esc(state.name)}</span>
@@ -165,7 +165,7 @@ function renderReview() {
 
 async function retake() {
   try {
-    const r = await api('/api/student/retake', { method: 'POST', token });
+    const r = await api('/quiz/api/student/retake', { method: 'POST', token });
     token = r.token;
     store.set('mlq_token', token);
     await load();

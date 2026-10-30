@@ -20,8 +20,8 @@ function deviceId() {
 
 // Уже вошёл на этом устройстве и тест не завершён — сразу в тест
 if (store.get('mlp_token')) {
-  api('/api/student/state', { token: store.get('mlp_token') })
-    .then((s) => { if (s.status === 'submitted') store.del('mlp_token'); else location.replace('/test'); })
+  api('/exam/api/student/state', { token: store.get('mlp_token') })
+    .then((s) => { if (s.status === 'submitted') store.del('mlp_token'); else location.replace('/exam/test'); })
     .catch(() => {});
 }
 
@@ -81,7 +81,7 @@ async function checkCode() {
   $('#next').disabled = true;
   $('#next').textContent = 'Проверяем…';
   try {
-    const r = await api('/api/student/check-code', { method: 'POST', body: { code: c } });
+    const r = await api('/exam/api/student/check-code', { method: 'POST', body: { code: c } });
     if (!r.open) throw new Error('Вход в это тестирование закрыт преподавателем.');
     code = c;
     $('#sessTitle').textContent = r.title;
@@ -169,13 +169,13 @@ async function join() {
   btn.disabled = true;
   btn.textContent = 'Входим…';
   try {
-    const r = await api('/api/student/join', {
+    const r = await api('/exam/api/student/join', {
       method: 'POST',
       body: { code, lastName: $('#lastName').value, firstName: $('#firstName').value, middleName: $('#middleName').value, confirm: $('#confirm').checked, device: deviceId() },
     });
     store.set('mlp_token', r.token);
     showStep(3);
-    location.href = '/test';
+    location.href = '/exam/test';
   } catch (e) {
     const f = e.field && e.field !== 'code' && document.getElementById(e.field);
     if (f) { setFieldError(e.field, e.message); f.focus(); } else showError('#err2', e.message);

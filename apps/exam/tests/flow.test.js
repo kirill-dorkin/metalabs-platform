@@ -28,7 +28,7 @@ async function call(method, url, body, { token, raw } = {}) {
   if (token) headers['X-Attempt-Token'] = token;
   const res = await fetch(base + url, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const sc = res.headers.get('set-cookie');
-  if (sc && sc.startsWith('mlp_teacher=') && !sc.includes('Max-Age=0')) cookie = sc.split(';')[0];
+  if (sc && sc.startsWith('ml_teacher=') && !sc.includes('Max-Age=0')) cookie = sc.split(';')[0];
   if (raw) return res;
   const data = await res.json().catch(() => null);
   return { status: res.status, data };
@@ -36,7 +36,7 @@ async function call(method, url, body, { token, raw } = {}) {
 
 async function layoutOf(token) {
   const db = await getDb();
-  const a = await db.get('SELECT layout FROM attempts WHERE token = ?', [token]);
+  const a = await db.get('SELECT layout FROM exam_attempts WHERE token = ?', [token]);
   return JSON.parse(a.layout);
 }
 
@@ -82,9 +82,9 @@ test('полный сценарий: учитель, ученики, тайме�
   // закрыл вкладку и вернулся через 30 секунд — уход засчитан
   await call('POST', '/api/student/event', { type: 'leave' }, { token: A });
   const dbx = await getDb();
-  const rowA = await dbx.get('SELECT events FROM attempts WHERE token = ?', [A]);
+  const rowA = await dbx.get('SELECT events FROM exam_attempts WHERE token = ?', [A]);
   const evs = JSON.parse(rowA.events); evs[evs.length - 1].t -= 30_000;
-  await dbx.run('UPDATE attempts SET events = ? WHERE token = ?', [JSON.stringify(evs), A]);
+  await dbx.run('UPDATE exam_attempts SET events = ? WHERE token = ?', [JSON.stringify(evs), A]);
   const back3 = (await call('POST', '/api/student/event', { type: 'back' }, { token: A })).data;
   assert.equal(back3.blurCount, 2);
   assert.ok(back3.blurMs >= 30_000);
@@ -113,7 +113,7 @@ test('полный сценарий: учитель, ученики, тайме�
   const lc = await layoutOf(C);
   await call('PUT', '/api/student/answers', { answers: { [lc.items[0].id]: correctAnswer(lc.items[0]) }, rev: 1 }, { token: C });
   const db = await getDb();
-  await db.run('UPDATE attempts SET deadline_at = ? WHERE token = ?', [Date.now() - 60_000, C]);
+  await db.run('UPDATE exam_attempts SET deadline_at = ? WHERE token = ?', [Date.now() - 60_000, C]);
   assert.equal((await call('PUT', '/api/student/answers', { answers: {}, rev: 2 }, { token: C })).status, 409);
   st = (await call('GET', '/api/student/state', null, { token: C })).data;
   assert.equal(st.status, 'submitted');
@@ -174,7 +174,7 @@ test('полный сценарий: учитель, ученики, тайме�
 
   // Разбор ошибок: результаты не меняются
   const dbr = await getDb();
-  const before = await dbr.get('SELECT result, percent, answers, overrides FROM attempts WHERE token = ?', [A]);
+  const before = await dbr.get('SELECT result, percent, answers, overrides FROM exam_attempts WHERE token = ?', [A]);
   const joinA = { code: s.code, lastName: 'Асанова', firstName: 'Алина', middleName: 'Бакытовна', confirm: true, device: 'dev-other' };
   const closed = await call('POST', '/api/student/join', joinA);
   assert.equal(closed.status, 409);
@@ -192,7 +192,7 @@ test('полный сценарий: учитель, ученики, тайме�
   await call('POST', '/api/student/finish', {}, { token: opened.token });
   await call('POST', '/api/student/start', {}, { token: opened.token });
   await call('POST', '/api/student/event', { type: 'away' }, { token: opened.token });
-  const after = await dbr.get('SELECT result, percent, answers, overrides FROM attempts WHERE token = ?', [A]);
+  const after = await dbr.get('SELECT result, percent, answers, overrides FROM exam_attempts WHERE token = ?', [A]);
   assert.deepEqual(after, before, 'результат, ответы и оценки не изменились');
   // без правильных ответов
   await call('PATCH', `/api/teacher/sessions/${s.id}`, { reviewAnswers: false });

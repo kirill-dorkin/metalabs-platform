@@ -64,7 +64,7 @@ const digits = (code) => `<div class="code-digits">${String(code).split('').map(
 function stopRefresh() { clearInterval(refreshTimer); refreshTimer = null; }
 
 async function guard() {
-  const me = await api('/api/teacher/me');
+  const me = await api('/exam/api/teacher/me');
   if (!me.teacher) { renderLogin(me); return null; }
   hdr.classList.remove('hidden');
   ftr.classList.remove('hidden');
@@ -74,7 +74,7 @@ async function guard() {
   return me;
 }
 
-$('#logout').onclick = async () => { await api('/api/teacher/logout', { method: 'POST' }); location.hash = '#/'; route(); };
+$('#logout').onclick = async () => { await api('/exam/api/teacher/logout', { method: 'POST' }); location.hash = '#/'; route(); };
 
 // ───────────────────────── Вход
 function renderLogin(me) {
@@ -96,7 +96,7 @@ function renderLogin(me) {
         <label class="field"><span>Пароль</span><input class="input" type="password" id="pw" autocomplete="current-password" required></label>
         <div class="error hidden" id="err" style="margin-top:12px"></div>
         <button class="action big" style="margin-top:18px">Войти ↗</button>
-        <p style="margin-top:14px;text-align:center;font-size:13px"><a href="/" style="color:#4e5c3d">Страница для учеников</a></p>
+        <p style="margin-top:14px;text-align:center;font-size:13px"><a href="/exam/" style="color:#4e5c3d">Страница для учеников</a></p>
       </form>
     </main><footer class="site-footer">${credit()}</footer></div>`;
   $('#pw').focus();
@@ -104,7 +104,7 @@ function renderLogin(me) {
     e.preventDefault();
     if (!$('#pw').value.trim()) { $('#err').textContent = 'Введите пароль.'; $('#err').classList.remove('hidden'); $('#pw').focus(); return; }
     try {
-      await api('/api/teacher/login', { method: 'POST', body: { password: $('#pw').value } });
+      await api('/exam/api/teacher/login', { method: 'POST', body: { password: $('#pw').value } });
       route();
     } catch (ex) { $('#err').textContent = ex.message; $('#err').classList.remove('hidden'); }
   };
@@ -112,7 +112,7 @@ function renderLogin(me) {
 
 // ───────────────────────── Главная
 async function renderHome() {
-  const { sessions, bank } = await api('/api/teacher/sessions');
+  const { sessions, bank } = await api('/exam/api/teacher/sessions');
   app.innerHTML = `<main class="t-main stack">
     <div><span class="eyebrow">Тестирование · урок 18</span><h1 class="title">Тестирования групп</h1></div>
     <div class="t-grid wide-left">
@@ -157,7 +157,7 @@ async function renderHome() {
     e.preventDefault();
     if (!checkSessionForm(e.target)) return;
     try {
-      const s = await api('/api/teacher/sessions', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
+      const s = await api('/exam/api/teacher/sessions', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
       location.hash = `#/s/${s.id}`;
     } catch (ex) { serverErr(e.target, ex); }
   };
@@ -171,10 +171,10 @@ async function renderHome() {
 let sessionTab = 'monitor';
 
 async function renderSession(id) {
-  const data = await api(`/api/teacher/sessions/${id}`);
+  const data = await api(`/exam/api/teacher/sessions/${id}`);
   serverOffset = data.serverNow - Date.now();
   const s = data.session;
-  const link = `${location.origin}/?code=${s.code}`;
+  const link = `${location.origin}/exam/?code=${s.code}`;
   app.innerHTML = `<main class="t-main">
     <a href="#/" class="text-btn">← Все тестирования</a>
     <div class="row" style="margin:22px 0 18px">
@@ -184,7 +184,7 @@ async function renderSession(id) {
       <div class="code-panel">
         <div><span class="eyebrow" style="color:var(--muted)">Код для учеников</span>${digits(s.code)}</div>
         <div class="stack">
-          <p class="note">Ученики открывают <b class="mono">${esc(location.host)}</b> и вводят код, затем ФИО. Прямая ссылка: <span class="mono accent" style="overflow-wrap:anywhere">${esc(link)}</span></p>
+          <p class="note">Ученики открывают <b class="mono">${esc(location.host + '/exam')}</b> и вводят код, затем ФИО. Прямая ссылка: <span class="mono accent" style="overflow-wrap:anywhere">${esc(link)}</span></p>
           <div class="actions">
             <button class="action" id="projector">⛶ Показать код на экран</button>
             <button class="action secondary" id="copyLink">Скопировать ссылку</button>
@@ -193,8 +193,8 @@ async function renderSession(id) {
           </div>
         </div>
         <div class="stack" style="min-width:240px">
-          <a class="action big" href="/api/teacher/sessions/${s.id}/report.pdf">⬇ Отчёт для руководства · PDF</a>
-          <a class="action secondary" href="/api/teacher/sessions/${s.id}/export.csv">⬇ Все данные · Excel / CSV</a>
+          <a class="action big" href="/exam/api/teacher/sessions/${s.id}/report.pdf">⬇ Отчёт для руководства · PDF</a>
+          <a class="action secondary" href="/exam/api/teacher/sessions/${s.id}/export.csv">⬇ Все данные · Excel / CSV</a>
         </div>
       </div>
     </div>
@@ -219,22 +219,22 @@ async function renderSession(id) {
   $('#projector').onclick = () => showProjector(s);
   $('#reviewToggle').onclick = async () => {
     if (!s.reviewOpen && !(await confirmDialog({ title: 'Открыть разбор?', text: `<p>Ученики, завершившие тест, смогут войти по коду <b>${s.code}</b> и своему ФИО и посмотреть свои ответы${$('#reviewAnswers').checked ? ' вместе с правильными' : ''}.</p><p>Только просмотр — результаты и оценки не изменятся.</p>`, ok: 'Открыть разбор' }))) return;
-    await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { reviewOpen: !s.reviewOpen, reviewAnswers: $('#reviewAnswers').checked } });
+    await api(`/exam/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { reviewOpen: !s.reviewOpen, reviewAnswers: $('#reviewAnswers').checked } });
     toast(s.reviewOpen ? 'Разбор закрыт' : 'Разбор открыт');
     renderSession(id);
   };
   $('#reviewAnswers').onchange = async (e) => {
-    await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { reviewAnswers: e.target.checked } });
+    await api(`/exam/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { reviewAnswers: e.target.checked } });
     s.reviewAnswers = e.target.checked;
     toast(e.target.checked ? 'Правильные ответы будут видны' : 'Правильные ответы скрыты');
   };
   $('#copyLink').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Ссылка скопирована'); } catch { toast(link, 8000); } };
-  $('#closeEntry')?.addEventListener('click', async () => { await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { status: 'closed' } }); toast('Новые ученики больше не войдут. Начатые попытки идут до конца таймера.'); renderSession(id); });
-  $('#openEntry')?.addEventListener('click', async () => { await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { status: 'open' } }); renderSession(id); });
+  $('#closeEntry')?.addEventListener('click', async () => { await api(`/exam/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { status: 'closed' } }); toast('Новые ученики больше не войдут. Начатые попытки идут до конца таймера.'); renderSession(id); });
+  $('#openEntry')?.addEventListener('click', async () => { await api(`/exam/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { status: 'open' } }); renderSession(id); });
   $('#finishAll').onclick = async () => {
     const active = data.attempts.filter((a) => a.status !== 'submitted').length;
     if (!(await confirmDialog({ title: 'Завершить у всех?', text: `<p>Не завершено попыток: <b>${active}</b>. Их ответы засчитаются в том виде, в котором сохранены.</p>`, ok: 'Завершить у всех', danger: true }))) return;
-    const r = await api(`/api/teacher/sessions/${s.id}/finish-all`, { method: 'POST' });
+    const r = await api(`/exam/api/teacher/sessions/${s.id}/finish-all`, { method: 'POST' });
     toast(`Завершено попыток: ${r.finished}`);
     renderSession(id);
   };
@@ -249,7 +249,7 @@ function renderTab(s, data) {
     renderMonitor(host, s, data);
     refreshTimer = setInterval(async () => {
       if (document.hidden || !location.hash.startsWith(`#/s/${s.id}`) || sessionTab !== 'monitor') return;
-      try { const d = await api(`/api/teacher/sessions/${s.id}`); serverOffset = d.serverNow - Date.now(); renderMonitor(host, d.session, d); } catch (e) { if (e.status === 401) route(); }
+      try { const d = await api(`/exam/api/teacher/sessions/${s.id}`); serverOffset = d.serverNow - Date.now(); renderMonitor(host, d.session, d); } catch (e) { if (e.status === 401) route(); }
     }, 4000);
   } else if (sessionTab === 'analytics') renderAnalytics(host, s);
   else if (sessionTab === 'roster') renderRoster(host, s);
@@ -292,7 +292,7 @@ function renderMonitor(host, s, data) {
 
 async function renderAnalytics(host, s) {
   host.innerHTML = '<p class="note">Считаем…</p>';
-  const st = await api(`/api/teacher/sessions/${s.id}/stats`);
+  const st = await api(`/exam/api/teacher/sessions/${s.id}/stats`);
   if (!st.finishedCount) { host.innerHTML = '<div class="card empty-state"><span class="eyebrow">Пока пусто</span>Аналитика появится, когда хотя бы один ученик завершит тест.</div>'; return; }
   const problem = st.skillStats.filter((k) => st.problemSkills.includes(k.id));
   const skillList = problem.length ? problem : st.skillStats.slice(0, 8);
@@ -381,7 +381,7 @@ function questionRow(q, i) {
 }
 
 async function renderRoster(host, s) {
-  const st = await api(`/api/teacher/sessions/${s.id}/stats`);
+  const st = await api(`/exam/api/teacher/sessions/${s.id}/stats`);
   host.innerHTML = `<div class="t-grid">
     <form class="card stack" id="rosterForm" novalidate>
       <span class="eyebrow" style="margin:0">Список группы</span>
@@ -405,7 +405,7 @@ async function renderRoster(host, s) {
     e.preventDefault();
     if (!checkSessionForm(e.target)) return;
     try {
-      await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { roster: new FormData(e.target).get('roster') } });
+      await api(`/exam/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { roster: new FormData(e.target).get('roster') } });
       toast('Список сохранён');
       renderSession(s.id);
     } catch (ex) { serverErr(e.target, ex); }
@@ -413,7 +413,7 @@ async function renderRoster(host, s) {
   $$('[data-link]').forEach((sel) => {
     sel.onchange = async () => {
       if (!sel.value) return;
-      await api(`/api/teacher/attempts/${sel.dataset.link}/link`, { method: 'POST', body: { rosterName: sel.value } });
+      await api(`/exam/api/teacher/attempts/${sel.dataset.link}/link`, { method: 'POST', body: { rosterName: sel.value } });
       toast('Привязано');
       renderRoster(host, s);
     };
@@ -434,14 +434,14 @@ function renderSettings(host, s) {
     e.preventDefault();
     if (!checkSessionForm(e.target)) return;
     try {
-      await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: Object.fromEntries(new FormData(e.target)) });
+      await api(`/exam/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: Object.fromEntries(new FormData(e.target)) });
       toast('Сохранено');
       renderSession(s.id);
     } catch (ex) { serverErr(e.target, ex); }
   };
   $('#delSession').onclick = async () => {
     if (!(await confirmDialog({ title: 'Удалить тестирование?', text: `<p>«${esc(s.title)}» и все ответы учеников будут удалены навсегда.</p>`, ok: 'Удалить навсегда', danger: true }))) return;
-    await api(`/api/teacher/sessions/${s.id}`, { method: 'DELETE' });
+    await api(`/exam/api/teacher/sessions/${s.id}`, { method: 'DELETE' });
     location.hash = '#/';
   };
 }
@@ -453,7 +453,7 @@ function showProjector(s) {
   el.innerHTML = `<div class="p-top"><span class="eyebrow" style="margin:0">Итоговый тест · HTML, CSS, Git</span><button class="text-btn" data-close>Закрыть · Esc</button></div>
     <div class="p-body">
       <span class="eyebrow" style="font-size:clamp(12px,1.1vw,16px);color:var(--muted)">${esc(s.title)}</span>
-      <div class="p-url"><span class="muted">открой</span> ${esc(location.host)}</div>
+      <div class="p-url"><span class="muted">открой</span> ${esc(location.host + '/exam')}</div>
       <div class="p-digits">${String(s.code).split('').map((d) => `<span>${d}</span>`).join('')}</div>
       <div class="p-steps"><span><b>01</b>введи код</span><span><b>02</b>ФИО как в паспорте</span><span><b>03</b>нажми «Начать»</span></div>
     </div>
@@ -462,7 +462,7 @@ function showProjector(s) {
   el.requestFullscreen?.().catch(() => {});
   const upd = async () => {
     try {
-      const d = await api(`/api/teacher/sessions/${s.id}`);
+      const d = await api(`/exam/api/teacher/sessions/${s.id}`);
       const c = (st) => d.attempts.filter((a) => a.status === st).length;
       $('#pStats').innerHTML = `<span><b>${d.attempts.length}</b>вошли</span><span><b class="accent">${c('in_progress')}</b>проходят</span><span><b>${c('submitted')}</b>завершили</span>${s.roster.length ? `<span><b>${s.roster.length}</b>в группе</span>` : ''}`;
     } catch { /* */ }
@@ -477,7 +477,7 @@ function showProjector(s) {
 
 // ───────────────────────── Попытка ученика
 async function renderAttempt(id) {
-  const d = await api(`/api/teacher/attempts/${id}`);
+  const d = await api(`/exam/api/teacher/attempts/${id}`);
   const a = d.attempt;
   const r = d.result;
   const [st, cls] = STATUS[a.status] || [a.status, ''];
@@ -539,13 +539,13 @@ async function renderAttempt(id) {
     <div>${itemsHtml}</div>
   </main>`;
 
-  const act = async (action, body, msg) => { try { await api(`/api/teacher/attempts/${id}/${action}`, { method: 'POST', body: body || {} }); if (msg) toast(msg); renderAttempt(id); } catch (e) { toast(e.message); } };
+  const act = async (action, body, msg) => { try { await api(`/exam/api/teacher/attempts/${id}/${action}`, { method: 'POST', body: body || {} }); if (msg) toast(msg); renderAttempt(id); } catch (e) { toast(e.message); } };
   $('#relogin')?.addEventListener('click', () => act('allow-relogin', null, 'Ученик может войти ещё раз по коду и тому же ФИО.'));
   $('#extend')?.addEventListener('click', () => act('extend', { minutes: 10 }, 'Добавлено 10 минут'));
   $('#finishOne')?.addEventListener('click', async () => { if (await confirmDialog({ title: 'Завершить тест ученика?', text: '<p>Сохранённые ответы будут засчитаны.</p>', ok: 'Завершить', danger: true })) act('finish'); });
   $('#delAttempt').onclick = async () => {
     if (!(await confirmDialog({ title: 'Удалить попытку?', text: `<p>Ответы «${esc(a.fullName)}» будут удалены навсегда. Только для тестовых или ошибочных входов.</p>`, ok: 'Удалить', danger: true }))) return;
-    await api(`/api/teacher/attempts/${id}/delete`, { method: 'POST' });
+    await api(`/exam/api/teacher/attempts/${id}/delete`, { method: 'POST' });
     history.back();
   };
   $$('form.ovr').forEach((f) => {
@@ -581,7 +581,7 @@ function skillsPlan(skills) {
 
 // ───────────────────────── Банк вопросов
 async function renderBank() {
-  const b = await api('/api/teacher/bank');
+  const b = await api('/exam/api/teacher/bank');
   const byTopic = Object.fromEntries(b.topics.map((t) => [t.id, t]));
   const isOk = (q, i) => (Array.isArray(q.correct) ? q.correct.includes(i) : q.correct === i);
   const qHtml = (q) => {
