@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'course');
 const OUT = path.join(ROOT, 'dist');
-const SKIP_NAMES = new Set(['teacher', 'quiz.json', 'scripts', 'node_modules', '.verify-tmp', 'HANDOFF.md', 'package.json', 'package-lock.json', '.vercelignore', '.gitignore', '.DS_Store', 'ml-quiz', 'ml-program-main']);
+const SKIP_NAMES = new Set(['teacher', 'quiz.json', 'scripts', 'node_modules', '.verify-tmp', 'HANDOFF.md', 'package.json', 'package-lock.json', '.vercelignore', 'vercel.json', '.gitignore', '.DS_Store', 'ml-quiz', 'ml-program-main']);
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(SRC, OUT, { recursive: true, filter: (f) => !SKIP_NAMES.has(path.basename(f)) });

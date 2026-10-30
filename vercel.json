@@ -5,13 +5,27 @@
   "buildCommand": "node scripts/build-site.mjs",
   "outputDirectory": "dist",
   "functions": {
-    "api/index.js": { "includeFiles": "{server,apps/quiz/src,apps/quiz/public,apps/quiz/bank,apps/exam/src,apps/exam/public,apps/exam/fonts}/**", "maxDuration": 30 }
+    "api/index.js": {
+      "includeFiles": "{server,apps/quiz/src,apps/quiz/public,apps/quiz/bank,apps/exam/src,apps/exam/public,apps/exam/fonts}/**",
+      "maxDuration": 30
+    }
   },
-  "rewrites": [
-    { "source": "/quiz", "destination": "/api/index.js" },
-    { "source": "/quiz/:path*", "destination": "/api/index.js" },
-    { "source": "/exam", "destination": "/api/index.js" },
-    { "source": "/exam/:path*", "destination": "/api/index.js" },
-    { "source": "/teacher", "destination": "/api/index.js" }
+  "routes": [
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "^/(quiz|exam)(/.*)?$",
+      "dest": "/api/index.js"
+    },
+    {
+      "src": "^/teacher/?$",
+      "dest": "/api/index.js"
+    },
+    {
+      "src": "^/.*$",
+      "status": 404,
+      "dest": "/404.html"
+    }
   ]
 }
