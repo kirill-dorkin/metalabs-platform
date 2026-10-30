@@ -100,7 +100,7 @@ window.COURSE = {
         { n: 13, title: 'Роли и права доступа', hw: 'Админка и пользователи', ready: true },
         { n: 14, title: 'Связка React и NestJS', hw: 'Фронтенд на своём API', ready: true },
         { n: 15, title: 'Сессия на клиенте', hw: 'Защищённые страницы', ready: true },
-        { n: 16, title: 'Финальный хакатон: безопасный FullStack', hw: 'FullStack-проект' },
+        { n: 16, title: 'Финальный хакатон: безопасный FullStack', hw: 'FullStack-проект', ready: true },
       ],
     },
   ],
