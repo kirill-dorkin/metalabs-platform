@@ -308,8 +308,8 @@ for (const track of fs.readdirSync(ROOT)) {
           const text = fs.readFileSync(path.join(mdir, f), 'utf8');
           want.push(...expectedMarkup(text));
           // в style.css ученика — только ТЗ в комментариях, ни одного правила
-          // правило сразу после /* готово: … */ — часть каркаса, а не решение
-          if (f.endsWith('.css')) codeLines += text.replace(/\/\*\s*готово[\s\S]*?\*\/\s*[^{}]*\{[^}]*\}/gi, '').replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => l.trim()).length;
+          // правила после /* готово: … */ до следующего комментария — часть каркаса, а не решение
+          if (f.endsWith('.css')) codeLines += text.replace(/\/\*\s*готово[\s\S]*?\*\/[\s\S]*?(?=\/\*|$)/gi, '').replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => l.trim()).length;
           else for (const e of nestingErrors(text)) got.push('!! каркас ' + f + ': ' + e);
         }
         try { got.push(...runMarkup(solDir, checkFile)); } catch (e) { got.push('!! ' + e.message); }

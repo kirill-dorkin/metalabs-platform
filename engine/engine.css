@@ -2202,3 +2202,21 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .fx-item{display:flex;align-items:center;justify-content:center;min-width:110px;min-height:60px;padding:10px 18px;border-radius:12px;background:#8cb6c0;color:#12313a;font:800 24px var(--sans)}
 .fx-item.grow{background:#c8f25a;color:#101114}
 .fx-item.push{background:#f9cc9d}
+
+/* ── gr-: сетка по линиям — размеры колонок и номера линий (HTML/CSS #10) ── */
+.gr-cover{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.gr-cover span{padding:16px 8px;border-radius:10px;background:#8cb6c0;color:#12313a;font:700 18px var(--mono);text-align:center}
+.gr-cover .w{grid-column:span 2;background:#c8f25a;color:#101114}
+.gr-cover .f{grid-column:1 / -1;background:#f9cc9d}
+.gr-pair .pane.left .mem-step{font-size:24px;padding:16px 22px}
+.gr-stage{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;justify-content:center}
+.gr-lines{display:grid;padding:0 14px}
+.gr-track{position:relative;display:flex;justify-content:center;padding:8px 0;border-bottom:3px solid var(--accent-ink);font:700 22px var(--mono);color:var(--accent-ink)}
+.gr-track i{position:absolute;left:-10px;top:-6px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);font:800 13px/24px var(--mono);font-style:normal;text-align:center}
+.gr-track i.last{left:auto;right:-10px}
+.gr-box{padding:14px;border:3px dashed #9aa0ad;border-radius:16px;background:#f6f3ee}
+.gr-item{display:flex;align-items:center;justify-content:center;min-height:70px;padding:10px;border-radius:12px;background:#8cb6c0;color:#12313a;font:800 22px var(--sans);text-align:center;overflow-wrap:anywhere}
+.gr-item.wide{background:#c8f25a;color:#101114}
+.gr-item.full{background:#f9cc9d}
+.gr-compare{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;justify-content:center}
+.gr-compare .gr-item{min-height:56px;font-size:20px}

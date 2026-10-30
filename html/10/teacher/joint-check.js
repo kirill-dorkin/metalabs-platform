@@ -1,0 +1,7 @@
+// Свойства grid и flex — по шагам ТЗ
+log('каркас: ' + css('.layout', 'display') + ' · ' + css('.layout', 'grid-template-columns') + ' · gap ' + css('.layout', 'gap'));
+log('меню: ' + css('.menu', 'display') + ' · ' + css('.menu', 'flex-direction') + ' · gap ' + css('.menu', 'gap'));
+log('услуги: ' + css('.services', 'display') + ' · ' + css('.services', 'grid-template-columns') + ' · gap ' + css('.services', 'gap'));
+log('широкая карточка: ' + css('.service--wide', 'grid-column'));
+log('галерея: ' + css('.gallery', 'grid-template-columns') + ' · gap ' + css('.gallery', 'gap'));
+log('большое фото: ' + css('.gallery__item--big', 'grid-column') + ' × ' + css('.gallery__item--big', 'grid-row'));

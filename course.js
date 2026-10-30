@@ -25,7 +25,7 @@ window.COURSE = {
         { n: 7, title: 'Box Model', hw: 'Три карточки', ready: true },
         { n: 8, title: 'Display', hw: 'Меню и бейджи', ready: true },
         { n: 9, title: 'Flexbox', hw: 'Шапка и услуги', ready: true },
-        { n: 10, title: 'Flexbox + Grid', hw: 'Сетка услуг' },
+        { n: 10, title: 'Flexbox + Grid', hw: 'Сетка услуг', ready: true },
         { n: 11, title: 'Позиционирование', hw: 'Плашки и липкое меню' },
         { n: 12, title: 'Адаптив: @media, mobile-first, анимации', hw: 'Сайт для телефона' },
         { n: 13, title: 'Формы и финал HTML/CSS', hw: 'Форма записи' },
