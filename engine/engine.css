@@ -2220,3 +2220,12 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .gr-item.full{background:#f9cc9d}
 .gr-compare{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;justify-content:center}
 .gr-compare .gr-item{min-height:56px;font-size:20px}
+
+/* ── ps-: позиционирование (HTML/CSS #11) ── */
+.ps-cover{position:relative;height:230px}
+.ps-cover-card{position:relative;width:250px;padding:40px 20px 20px;border-radius:16px;background:#fffaf3;border:2px solid #e4e2da;color:#1d1f24;font:500 20px var(--sans)}
+.ps-cover-card b{display:block;font:800 30px var(--sans)}
+.ps-cover-card span{position:absolute;top:-12px;left:-12px;padding:4px 12px;border-radius:999px;background:#c8f25a;font:800 16px var(--sans)}
+.ps-cover-card i{position:absolute;right:12px;bottom:10px;font-style:normal;color:#d64553;font-size:24px}
+.ps-cover-chat{position:absolute;right:0;bottom:0;padding:12px 20px;border-radius:999px;background:#6b3e26;color:#fff;font:800 18px var(--sans)}
+.ps-pair .pane.left .mem-step{font-size:24px;padding:16px 22px}

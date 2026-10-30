@@ -1,0 +1,32 @@
+/*
+  ═══════════════════════════════════════════════════════
+  HTML/CSS #11 · Самостоятельно · Статус и счётчик
+  ═══════════════════════════════════════════════════════
+*/
+/* готово: вид аватара и колокольчика */
+.avatar { width: 80px; height: 80px; border-radius: 50%; background: #c8f25a; display: flex; justify-content: center; align-items: center; font-size: 28px; }
+.avatar__status { width: 18px; height: 18px; border-radius: 50%; background: #0f9c6a; border: 3px solid #ffffff; }
+.bell { margin-top: 32px; font-size: 32px; background: none; border: none; }
+.bell__count { min-width: 22px; padding: 2px 6px; border-radius: 999px; background: #d64553; color: #ffffff; font-size: 12px; }
+
+/*
+  ── ШАГ 1 · ТОЧКИ ОТСЧЁТА ──
+  Что: .avatar и .bell — position: relative
+       (одним правилом через запятую, урок 6).
+  Проверка: аватар: relative · колокольчик: relative
+*/
+
+
+/*
+  ── ШАГ 2 · ЗЕЛЁНЫЙ СТАТУС ──
+  Что: .avatar__status — absolute, right 2px, bottom 2px.
+  Проверка: статус: absolute · right 2px · bottom 2px
+*/
+
+
+/*
+  ── ШАГ 3 · СЧЁТЧИК ЗА КРАЕМ ──
+  Что: .bell__count — absolute, top -6px, right -8px
+       (отрицательные значения выводят за край).
+  Проверка: счётчик: absolute · top -6px · right -8px
+*/

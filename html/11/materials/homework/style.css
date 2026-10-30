@@ -1,0 +1,65 @@
+/*
+  ═══════════════════════════════════════════════════════
+  HTML/CSS #11 · Домашнее задание · Плашки и липкое меню
+  ═══════════════════════════════════════════════════════
+*/
+/* готово: сетка и вид карточек */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; }
+.nav { display: flex; gap: 20px; padding: 16px 24px; background: #111111; }
+.nav a { color: #ffffff; }
+.products { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 24px; min-height: 160vh; }
+.product { padding: 56px 20px 20px; border: 1px solid #dddddd; border-radius: 14px; }
+.product__label { padding: 4px 10px; border-radius: 6px; background: #111111; color: #ffffff; font-size: 13px; }
+
+/*
+  ── ШАГ 1 · ЛИПКОЕ МЕНЮ ──
+  Что: .nav — sticky, top 0, z-index 10.
+  Проверка: меню: sticky · top 0 · z-index 10
+*/
+
+
+/*
+  ── ШАГ 2 · ПЛАШКА «ХИТ» ──
+  Что: .product — relative.
+       .product__label — absolute, top 16px, left 16px.
+  Проверка: карточка: relative
+            плашка: absolute · top 16px · left 16px
+*/
+
+
+/*
+  ── ШАГ 3 · СКИДКА — В ДРУГОМ УГЛУ ──
+  Что: .product__label--sale — справа: left: auto,
+       right 16px, фон #d64553.
+  Проверка: скидка: right 16px · left auto · #d64553
+*/
+
+
+/*
+  ── ШАГ 4 · КНОПКА «НАВЕРХ» ──
+  Что: .to-top — fixed, right 20px, bottom 20px,
+       z-index 20, padding 12px 16px, фон #111111,
+       белый текст.
+  Проверка: наверх: fixed · right 20px · bottom 20px
+*/
+
+
+/*
+  ── ШАГ 5 · МЕНЮ НАД ПЛАШКАМИ ──
+  Что: прокрутите — плашки (absolute) не должны
+       налезать на меню. У меню z-index 10 из шага 1;
+       плашкам задайте z-index 1.
+  Проверка: слои: плашка 1 · меню 10 · наверх 20
+*/
+
+/*
+  ── ВОПРОСЫ (ответьте письменно здесь, в комментарии) ──
+  1) Чем absolute отличается от relative? От чего
+     отсчитывает absolute?
+  2) Чем fixed отличается от sticky?
+  3) Зачем z-index и почему он не работает у static?
+
+  Ответы:
+
+*/
