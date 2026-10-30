@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Магазин кофе</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- HTML готов. Все шаги — в style.css -->
+  <nav class="menu">
+    <a class="menu__link" href="#">Кофе</a>
+    <a class="menu__link" href="#">Чай</a>
+    <a class="menu__link" href="#">Посуда</a>
+  </nav>
+  <ul class="filters">
+    <li class="filters__item">Эфиопия</li>
+    <li class="filters__item">Колумбия</li>
+    <li class="filters__item">Бразилия</li>
+  </ul>
+  <article class="card">
+    <img class="card__image" src="beans.svg" alt="Пачка кофе в зёрнах">
+    <h2 class="card__title">Утро <span class="badge">новинка</span></h2>
+  </article>
+  <article class="card card--sold-out">
+    <img class="card__image" src="beans.svg" alt="Пачка кофе в зёрнах">
+    <h2 class="card__title">Вечер</h2>
+  </article>
+  <div class="promo">
+    <p class="promo__text">Скидка 10% на вторую пачку</p>
+    <a class="promo__link" href="#">Подробнее</a>
+  </div>
+</body>
+</html>

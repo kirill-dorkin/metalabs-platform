@@ -23,7 +23,7 @@ window.COURSE = {
         { n: 5, title: 'Знакомство с CSS', hw: 'Оформляем рецепт', ready: true },
         { n: 6, title: 'Классы, селекторы, приоритеты', hw: 'Команда по БЭМ', ready: true },
         { n: 7, title: 'Box Model', hw: 'Три карточки', ready: true },
-        { n: 8, title: 'Display', hw: 'Меню и бейджи' },
+        { n: 8, title: 'Display', hw: 'Меню и бейджи', ready: true },
         { n: 9, title: 'Flexbox', hw: 'Шапка сайта' },
         { n: 10, title: 'Flexbox + Grid', hw: 'Сетка услуг' },
         { n: 11, title: 'Позиционирование', hw: 'Плашки и липкое меню' },

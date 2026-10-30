@@ -2164,3 +2164,19 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .bx-blk i{font:600 18px var(--mono);font-style:normal}
 .bx-gap{height:120px;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(45deg,#f9cc9d,#f9cc9d 10px,#fbe0c3 10px,#fbe0c3 20px);border-left:4px solid #e0a165;border-right:4px solid #e0a165}
 .bx-gap span{padding:8px 16px;border-radius:10px;background:#fff;font:800 24px var(--sans);color:#1d1f24}
+
+/* ── fw-: как ложатся коробки — display на живой странице (HTML/CSS #8) ── */
+.fw-cover{display:flex;flex-direction:column;gap:12px;font:600 20px var(--mono)}
+.fw-cover>div{padding:10px;border:2px dashed var(--line-2);border-radius:10px}
+.fw-c-block{background:#c3d08b55}
+.fw-c-inl{background:#8cb6c055;padding:2px 6px;border-radius:6px}
+.fw-c-ib{display:inline-block;padding:8px 14px;background:#fde6c8;border-radius:8px;color:#1d1f24}
+.fw-c-flex{display:flex;gap:10px}.fw-c-flex span{padding:6px 14px;background:#f9cc9d;border-radius:8px;color:#1d1f24}
+.fw-pair .pane.left .mem-step{font-size:24px;padding:16px 22px}
+.fw-pair .pane.right{gap:16px}
+.fw-browser{flex:1.3 1 0}
+.fw-table{flex:none;display:flex;flex-direction:column;gap:6px;padding:14px 18px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.fw-row{display:flex;justify-content:space-between;align-items:center;gap:12px;font:600 22px var(--sans)}
+.fw-row span{color:var(--soft)}
+.fw-row b{font:700 22px var(--mono)}
+.fw-row b.ok{color:var(--good)}.fw-row b.no{color:var(--bad)}
