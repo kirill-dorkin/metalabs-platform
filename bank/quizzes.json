@@ -1248,6 +1248,143 @@
    ]
   },
   {
+   "id": "html/10",
+   "track": "html",
+   "n": 10,
+   "title": "HTML/CSS #10. Flexbox + Grid",
+   "skills": {
+    "grid": "Сетка и колонки",
+    "fr": "fr и repeat",
+    "place": "span и линии",
+    "choice": "flex или grid"
+   },
+   "questions": [
+    {
+     "id": "three",
+     "skill": "grid",
+     "slide": 3,
+     "type": "single",
+     "text": "Как сделать сетку из трёх равных колонок с промежутком 20px?",
+     "options": [
+      "display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;",
+      "display: flex; columns: 3;",
+      "display: grid; grid-columns: 3;",
+      "display: grid; grid-template-columns: 3fr;"
+     ],
+     "correct": 0,
+     "explain": "Колонки задают через grid-template-columns, repeat(3, 1fr) — три равные."
+    },
+    {
+     "id": "rows",
+     "skill": "grid",
+     "slide": 4,
+     "type": "single",
+     "text": "В сетке repeat(4, 1fr) 10 карточек. Сколько строк получится?",
+     "options": [
+      "3",
+      "4",
+      "2",
+      "10"
+     ],
+     "correct": 0,
+     "explain": "4 + 4 + 2 = 10 — три строки, последняя неполная."
+    },
+    {
+     "id": "fr-vs-percent",
+     "skill": "fr",
+     "slide": 5,
+     "type": "single",
+     "text": "Почему repeat(3, 1fr) с gap: 24px лучше, чем 33% 33% 33%?",
+     "options": [
+      "fr делит место, оставшееся после gap; проценты + gap вылезут за контейнер",
+      "Проценты не работают в grid",
+      "fr быстрее загружается",
+      "Ничем, это одно и то же"
+     ],
+     "correct": 0,
+     "explain": "99% + 48px промежутков больше 100% ширины."
+    },
+    {
+     "id": "two-one",
+     "skill": "fr",
+     "slide": 6,
+     "type": "single",
+     "text": "grid-template-columns: 2fr 1fr; ширина свободного места 600px. Какая ширина первой колонки?",
+     "options": [
+      "400px",
+      "300px",
+      "200px",
+      "600px"
+     ],
+     "correct": 0,
+     "explain": "Всего 3 доли по 200px: первой — две доли, 400px."
+    },
+    {
+     "id": "span",
+     "skill": "place",
+     "slide": 7,
+     "type": "single",
+     "text": "Карточка «Акция» должна занять две колонки. Что написать карточке?",
+     "options": [
+      "grid-column: span 2;",
+      "grid-template-columns: span 2;",
+      "width: 2fr;",
+      "flex: 2;"
+     ],
+     "correct": 0,
+     "explain": "grid-column — свойство элемента. span 2 — растянуть на две колонки."
+    },
+    {
+     "id": "full",
+     "skill": "place",
+     "slide": 7,
+     "type": "single",
+     "text": "Что значит grid-column: 1 / -1?",
+     "options": [
+      "От первой линии до последней — на всю ширину",
+      "Одна колонка минус одна",
+      "Сдвиг на одну колонку влево",
+      "Скрыть элемент"
+     ],
+     "correct": 0,
+     "explain": "Линии нумеруются с 1, -1 — последняя линия."
+    },
+    {
+     "id": "pick",
+     "skill": "choice",
+     "slide": 8,
+     "type": "multi",
+     "text": "Где удобнее grid, чем flex? Выберите все.",
+     "options": [
+      "Каталог товаров ровными колонками 3 × N",
+      "Галерея с большим фото на 2 × 2 ячейки",
+      "Шапка: лого слева, меню справа",
+      "Кнопки «Да» и «Нет» в ряд"
+     ],
+     "correct": [
+      0,
+      1
+     ],
+     "explain": "Сетка из колонок и строк — grid. Ряд элементов по их размеру — flex."
+    },
+    {
+     "id": "commas",
+     "skill": "grid",
+     "slide": 12,
+     "type": "single",
+     "text": "grid-template-columns: 1fr, 1fr, 1fr; — сетки нет. Почему?",
+     "options": [
+      "Размеры пишут через пробел, а не через запятую",
+      "Нужен px",
+      "Нужен repeat",
+      "Нужен flex-wrap"
+     ],
+     "correct": 0,
+     "explain": "С запятыми значение неверное — браузер пропускает объявление."
+    }
+   ]
+  },
+  {
    "id": "js/01",
    "track": "js",
    "n": 1,
