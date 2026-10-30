@@ -8,3 +8,4 @@ data/
 dist/
 .verify-tmp/
 TEACHER_PASSWORD*
+.env*
