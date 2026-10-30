@@ -17,7 +17,7 @@
     .bar a{background:var(--accent);color:#101114;text-decoration:none;font-weight:800;padding:12px 18px;border-radius:12px}
     .bar a.sec{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
     h2{font:500 14px "JetBrains Mono",monospace;color:var(--muted);margin:26px 0 8px}
-    pre{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:18px 20px;overflow:auto;font:500 14px/1.7 "JetBrains Mono",monospace;margin:0;white-space:pre-wrap}
+    pre{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:18px 20px;overflow:auto;font:500 14px/1.7 "JetBrains Mono",monospace;margin:0;white-space:pre-wrap;font-variant-ligatures:none}
     .st{color:#7b45d6;font-weight:700}.lb{color:#1d7fb8;font-weight:700}.ok{color:#3f8a12;font-weight:700}.no{color:#c8364a;font-weight:700}.cd{color:#b8650e}.br{color:#a3a6af}
     @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .st{color:#c9a2ff}:root:not([data-theme="light"]) .lb{color:#6cc6ff}:root:not([data-theme="light"]) .ok{color:#b5e07a}:root:not([data-theme="light"]) .cd{color:#ffb86b}:root:not([data-theme="light"]) .br{color:#5f6680}}
   </style>
@@ -34,13 +34,13 @@
   const q = new URLSearchParams(location.search);
   const lesson = (q.get('l') || '').replace(/[^a-z0-9/]/gi, '');
   const part = (q.get('p') || 'homework').replace(/[^a-z]/gi, '');
-  const NAMES = { js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
+  const NAMES = { html: 'HTML/CSS', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
   const esc = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   // подсветка ТЗ: шаги, метки «Что / Зачем / Проверка», код и рамки
   const paint = (text) => esc(text)
     .replace(/^(.*(═|&lt;!--|--&gt;|\/\*|\*\/).*)$/gm, '<span class="br">$1</span>')
     .replace(/(── (?:ШАГ|БОНУС|ВОПРОСЫ)[^─\n]*)/g, '<span class="st">$1</span>')
-    .replace(/(^|\s)(Что|Зачем|Как|Повторяем|Подсказка):/gm, '$1<span class="lb">$2:</span>')
+    .replace(/(^|\s)(Что|Зачем|Как|Действие|Повторяем|Подсказка):/gm, '$1<span class="lb">$2:</span>')
     .replace(/(^|\s)(Проверка|Ответы|Вопрос):/gm, '$1<span class="ok">$2:</span>')
     .replace(/(^|\s)(Нельзя|ВНИМАНИЕ):/gm, '$1<span class="no">$2:</span>');
   const s = document.createElement('script');

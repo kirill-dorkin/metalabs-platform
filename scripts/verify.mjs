@@ -1,6 +1,8 @@
 // Проверка решений: запускает teacher/<part>-solution.js и сверяет вывод
 // с «Проверкой» из materials/<part>/script.js построчно.
 // Уроки со страницей (в index.html есть <body> с разметкой) запускаются в jsdom.
+// Уроки HTML/CSS (трек html): ТЗ в комментариях index.html / style.css, решение — папка
+// teacher/<part>-solution, вывод печатает teacher/<part>-check.js (помощники text, count, css…).
 // Запуск: node scripts/verify.mjs [js/14]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,6 +12,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { JSDOM } from 'jsdom';
 import { createRequire } from 'node:module';
 const esbuild = createRequire(import.meta.url)('esbuild');
+import { StyleSheet, nestingErrors } from './lib/grading.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const only = process.argv[2];
@@ -218,15 +221,96 @@ async function runTSDom(dir, mdir, actFile, fakeConsole, got, opts = {}) {
   return [];
 }
 
+// HTML/CSS: «Проверка:» внутри <!-- --> и /* */ — без «//». Каждый файл ТЗ разбираем отдельно.
+function expectedMarkup(spec) {
+  const out = [];
+  const lines = spec.slice(Math.max(0, spec.indexOf('── ШАГ'))).split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^\s*Проверка:\s?(.*)$/);
+    if (!m) continue;
+    if (m[1].trim()) out.push(m[1].trimEnd());
+    const start = lines[i].indexOf(':', lines[i].indexOf('Проверка')) + 2;
+    while (i + 1 < lines.length) {
+      const next = lines[i + 1];
+      const mm = next.match(/^(\s+)(\S.*)$/);
+      if (!mm || next.indexOf(mm[2]) < start || /^(-->|\*\/|──)/.test(mm[2]) || /^(Что|Зачем|Как|Проверка|Действие|Страница|Подсказка|Нельзя|Повторяем|ВНИМАНИЕ):/.test(mm[2])) break;
+      out.push(mm[2].trimEnd());
+      i++;
+    }
+  }
+  return out;
+}
+const MARKUP_ORDER = (f) => (f === 'index.html' ? 0 : f === 'style.css' ? 1 : 2);
+const markupFiles = (dir) => fs.readdirSync(dir).filter((f) => /\.(html|css)$/.test(f)).sort((a, b) => MARKUP_ORDER(a) - MARKUP_ORDER(b) || a.localeCompare(b));
+
+// Решение HTML/CSS: страница в jsdom (без скриптов), стили — только из подключённых <link> и <style>.
+function runMarkup(solDir, checkFile) {
+  const out = [];
+  const page = path.join(solDir, 'index.html');
+  const html = fs.readFileSync(page, 'utf8');
+  for (const e of nestingErrors(html)) out.push('!! вложенность: ' + e);
+  const dom = new JSDOM(html);
+  const doc = dom.window.document;
+  let cssText = '';
+  for (const l of doc.querySelectorAll('link[rel="stylesheet"]')) {
+    const f = path.join(solDir, l.getAttribute('href') || '');
+    if (fs.existsSync(f)) cssText += fs.readFileSync(f, 'utf8') + '\n';
+    else out.push('!! не найден файл стилей ' + l.getAttribute('href'));
+  }
+  for (const st of doc.querySelectorAll('style')) cssText += st.textContent + '\n';
+  const sheet = new StyleSheet(cssText);
+  for (const e of sheet.errors) out.push('!! css: ' + e);
+  const $ = (sel) => doc.querySelector(sel);
+  const clean = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
+  const helpers = {
+    doc, log: (...a) => out.push(a.join(' ')),
+    $, $$: (sel) => [...doc.querySelectorAll(sel)],
+    text: (sel) => { const el = $(sel); return el ? clean(el.textContent) : '—'; },
+    count: (sel) => doc.querySelectorAll(sel).length,
+    attr: (sel, name) => { const el = $(sel); return el && el.hasAttribute(name) ? el.getAttribute(name) : '—'; },
+    // итоговое значение свойства из CSS ученика (ширина экрана — для @media)
+    css: (sel, prop, width = 1200) => { const el = typeof sel === 'string' ? $(sel) : sel; return (el && sheet.get(el, prop, width)) || '—'; },
+    // комментарии ученика (без блоков ТЗ с «──» и «═»)
+    notes: () => { const w = doc.createTreeWalker(doc.body, 128), list = []; while (w.nextNode()) { const t = clean(w.currentNode.textContent); if (!/[─═]/.test(t)) list.push(t); } return list; },
+    // дерево тегов: «body», «· h1», «· · strong» — вложенность точками
+    tree: (sel = 'body') => { const lines = []; const walk = (el, d) => { lines.push('· '.repeat(d) + el.tagName.toLowerCase()); [...el.children].forEach((c) => walk(c, d + 1)); }; const el = $(sel); if (el) walk(el, 0); return lines; },
+  };
+  vm.runInNewContext(fs.readFileSync(checkFile, 'utf8'), helpers);
+  return out;
+}
+
 let failed = 0, checked = 0;
 for (const track of fs.readdirSync(ROOT)) {
   const tdir = path.join(ROOT, track);
-  if (!fs.statSync(tdir).isDirectory() || !/^(js|ts|react|node|nest)$/.test(track)) continue;
+  if (!fs.statSync(tdir).isDirectory() || !/^(html|js|ts|react|node|nest)$/.test(track)) continue;
   for (const n of fs.readdirSync(tdir).sort()) {
     const id = track + '/' + n;
     if (only && id !== only) continue;
     for (const part of ['joint', 'solo', 'homework']) {
       const mdir = path.join(tdir, n, 'materials', part);
+      if (track === 'html') {
+        const solDir = path.join(tdir, n, 'teacher', part + '-solution');
+        const checkFile = path.join(tdir, n, 'teacher', part + '-check.js');
+        if (!fs.existsSync(mdir) || !fs.existsSync(solDir)) continue;
+        const want = [], got = [];
+        let codeLines = 0;
+        for (const f of markupFiles(mdir)) {
+          const text = fs.readFileSync(path.join(mdir, f), 'utf8');
+          want.push(...expectedMarkup(text));
+          // в style.css ученика — только ТЗ в комментариях, ни одного правила
+          if (f.endsWith('.css')) codeLines += text.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => l.trim()).length;
+          else for (const e of nestingErrors(text)) got.push('!! каркас ' + f + ': ' + e);
+        }
+        try { got.push(...runMarkup(solDir, checkFile)); } catch (e) { got.push('!! ' + e.message); }
+        checked++;
+        const ok = codeLines === 0 && want.length === got.length && want.every((w, i) => w === got[i]);
+        if (!ok) {
+          failed++;
+          console.log('✗ ' + id + ' ' + part + (codeLines ? '  (в style.css есть код: ' + codeLines + ' строк)' : ''));
+          for (let i = 0; i < Math.max(want.length, got.length); i++) if (want[i] !== got[i]) console.log('   #' + (i + 1) + '  ждали: ' + JSON.stringify(want[i]) + '\n        вышло: ' + JSON.stringify(got[i]));
+        } else console.log('✓ ' + id + ' ' + part + ' — ' + want.length + ' строк');
+        continue;
+      }
       // src/TASK.ts — ТЗ проектных уроков (код уже есть в проекте, ТЗ — отдельным файлом)
       const specFile = ['TASK.ts', 'src/TASK.ts', 'src/App.tsx', 'src/server.ts', 'src/app.ts', 'src/main.ts', 'main.js', 'script.js'].map((f) => path.join(mdir, f)).find((f) => fs.existsSync(f)) || path.join(mdir, 'script.js');
       const solDir = path.join(tdir, n, 'teacher', part + '-solution');

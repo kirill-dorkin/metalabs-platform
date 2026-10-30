@@ -1984,3 +1984,40 @@ body:not(.light) .fs-net tr.work td:last-child{color:#f5a524}
 body:not(.light) .ss-key b{color:#f5a524}
 .ss-key.empty{background:transparent;border:1.5px dashed var(--line)}
 .ss-key.empty b{color:var(--muted)}
+
+/* ── page: код → страница по шагам (HTML/CSS) ── */
+.page-pair{grid-template-columns:1fr 1fr}
+.page-pair .pane.right{gap:18px}
+.page-pair .mem-step{font-size:25px;padding:18px 24px}
+
+/* ── sk-: стопка открытых тегов и коробки элементов (HTML/CSS #1) ── */
+.sk-pair{grid-template-columns:1fr 1fr}
+.sk-pair .pane.right{gap:20px}
+.sk-pair .mem-step{font-size:25px;padding:18px 24px}
+.sk-grid{flex:1;min-height:0;display:grid;grid-template-columns:.8fr 1.2fr;gap:24px}
+.sk-col{display:flex;flex-direction:column;gap:12px;min-height:0}
+.sk-pile{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:18px;border-radius:20px;background:var(--surface);border:1px solid var(--line)}
+.sk-chip{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 18px;border-radius:14px;background:var(--surface-2);font:600 28px var(--mono);color:var(--ink)}
+.sk-chip.top{background:var(--accent);color:var(--on-accent)}
+.sk-chip i{font:800 13px var(--sans);font-style:normal;text-transform:uppercase;letter-spacing:.08em}
+.sk-empty{margin:auto;font:700 24px var(--sans);color:var(--good)}
+.sk-in{display:flex;flex-direction:column;gap:4px;padding:12px 18px;border-radius:14px;border:2px dashed var(--bad);background:var(--bad-soft);font:600 28px var(--mono);color:var(--bad)}
+.sk-in i{font:700 16px var(--sans);font-style:normal}
+.sk-boxes{flex:1;min-height:0;padding:8px 18px 18px;border-radius:20px;background:#fff;border:1px solid var(--line);color:#1d1f24}
+.sk-box{display:flex;flex-direction:column;gap:2px;margin-top:10px;padding:8px 14px 12px;border:3px solid #a8adb8;border-radius:14px;background:#fff}
+.sk-box>b{font:700 18px var(--mono);color:#6b6f7b}
+.sk-box>span{font:600 22px var(--sans);color:#1d1f24}
+.sk-box.open{border-style:dashed;border-color:#86a91a;background:#f6fbe8}
+.sk-box.open>b{color:#4a6a00}
+.sk-box.bad{border-color:#d64553;background:#fdf0f1}
+.sk-box.bad>b{color:#c8364a}
+.sk-cover{display:flex;flex-direction:column;gap:14px}
+.sk-cover code{display:block;padding:14px 20px;border-radius:14px;background:var(--code);color:#e9ebf3;font:500 26px var(--mono);white-space:nowrap}
+body.light .sk-cover code{color:var(--code-ink);border:1px solid var(--line-2)}
+.sk-cover-arrow{font:600 18px var(--mono);color:var(--muted);text-align:center}
+.sk-cover-page{display:flex;flex-direction:column;gap:6px;padding:20px 24px;border-radius:14px;background:#fff;border:1px solid var(--line-2);color:#1d1f24}
+.sk-cover-page b{font:800 36px var(--sans);letter-spacing:-.02em}
+.sk-cover-page span{font:500 22px var(--sans)}
+/* HTML/CSS: без лигатур — «<!--» и «-->» видны как есть */
+.track-html .code-pre,.track-html code,.track-html .sk-chip,.track-html .sk-in{font-variant-ligatures:none}
+.track-html .guess-card code{white-space:pre}

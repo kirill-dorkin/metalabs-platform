@@ -4,11 +4,12 @@
    Холст 1920×1080 масштабируется под экран. Светлая тема по умолчанию.
 
    Типы слайдов:
-   cover · end · quiz · theory · cards · run · memory · tree · dom · guess · lab · bugs · practice · glossary · summary
+   cover · end · quiz · theory · cards · run · memory · tree · dom · page · guess · lab · bugs · practice · glossary · summary
    Свой тип: LESSON.views[имя] = (slide, state) => html */
 
 const L = window.LESSON;
 const TRACKS = {
+  html: { name: 'HTML/CSS', short: 'HTML', brand: 'html lab', file: 'index.html', lang: 'html' },
   js: { name: 'JavaScript', brand: 'js lab', file: 'script.js', lang: 'js' },
   ts: { name: 'TypeScript', brand: 'ts lab', file: 'main.ts', lang: 'js' },
   react: { name: 'React', brand: 'react lab', file: 'App.tsx', lang: 'js' },
@@ -30,6 +31,7 @@ document.body.innerHTML = '<div class="viewport"><div class="deck" id="deck"><ma
   + '<div class="overlay" id="notesOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Заметки преподавателя"><div class="side-head"><div><small>ТОЛЬКО ДЛЯ ПРЕПОДАВАТЕЛЯ</small><h2>Подсказки к слайду</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="notes-content" id="notesContent"></div><div class="teacher-shortcuts"><b>Клавиши</b><p>← → — слайды · Пробел / ↓ — шаг демо · G — оглавление · N — заметки · T — тема · F — экран · Esc — закрыть</p></div></aside></div>'
   + '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
 
+document.body.classList.add('track-' + L.track);
 const stage = document.getElementById('stage');
 const store = Object.create(null);
 let current = 0, toastTimeout;
@@ -238,6 +240,18 @@ function domView(s, st) {
     + '<div class="console-box small"><div class="console-head"><span>Console</span><i>F12</i></div>' + logs + '</div></div></div>';
 }
 
+// Код → страница по шагам (HTML/CSS). Шаг: code, lang, html, css, tab наследуются от прошлых шагов;
+// line, sel, all, label, term — только свои. html по умолчанию = code (если lang html).
+function pageView(s, st) {
+  const d = L.page[s.demo], total = d.steps.length;
+  const idx = Math.max(0, Math.min(st.step || 0, total - 1)), t = d.steps[idx];
+  const cur = Object.assign({ lang: 'html' }, d, ...d.steps.slice(0, idx + 1).map((x) => ({ code: x.code, lang: x.lang, html: x.html, css: x.css, tab: x.tab, file: x.file })).map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined))));
+  const html = cur.html ?? (cur.lang === 'html' ? cur.code : '');
+  return '<div class="pair page-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(cur.file || (cur.lang === 'css' ? 'style.css' : 'index.html')) + '</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(cur.code, { lang: cur.lang, caption: cur.file, active: [].concat(t.line || []) }) + '<div class="mem-step">' + rich(t.label) + term(t.term) + '</div>' + stepButtons(idx, total) + '</div>'
+    + '<div class="pane right"><div class="pane-heading"><span>' + esc(d.heading || 'ЧТО ПОКАЖЕТ БРАУЗЕР') + '</span><span>' + esc(cur.addr || 'index.html') + '</span></div>'
+    + '<div class="browser"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">' + esc(cur.tab || cur.addr || 'index.html') + '</span></div><iframe class="pv" tabindex="-1" title="Страница" srcdoc="' + esc(pageDoc(html, cur.css, { sel: t.sel, all: t.all, zoom: d.zoom || 1.3 })) + '"></iframe></div></div></div>';
+}
+
 // ───────── Живая страница: настоящий код работает в iframe, клики и ввод — по-настоящему
 function playDoc(d) {
   const bridge = 'var __send=function(t,k){parent.postMessage({__ml:1,text:t,kind:k},"*")};'
@@ -377,7 +391,7 @@ function guessView(s, st) {
   const g = L.guess[s.demo || 'main'];
   st.open = st.open || {};
   const opened = Object.values(st.open).filter(Boolean).length;
-  return '<div class="guess-grid" style="grid-template-columns:repeat(' + (g.cols || 6) + ',minmax(0,1fr));grid-template-rows:repeat(' + Math.ceil(g.items.length / (g.cols || 6)) + ',minmax(0,1fr))">' + g.items.map(([val, ans, cls], i) => '<button class="guess-card ' + (st.open[i] ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '"><code>' + hlJS(val) + '</code><span class="guess-ans">' + (st.open[i] ? esc(ans) : esc(g.prompt || '?')) + '</span></button>').join('') + '</div>'
+  return '<div class="guess-grid" style="grid-template-columns:repeat(' + (g.cols || 6) + ',minmax(0,1fr));grid-template-rows:repeat(' + Math.ceil(g.items.length / (g.cols || 6)) + ',minmax(0,1fr))">' + g.items.map(([val, ans, cls], i) => '<button class="guess-card ' + (st.open[i] ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '"><code>' + (/^<[a-zA-Z/!]/.test(val) ? hlHTML(val) : hlJS(val)) + '</code><span class="guess-ans">' + (st.open[i] ? esc(ans) : esc(g.prompt || '?')) + '</span></button>').join('') + '</div>'
     + '<div class="buttons guess-bar"><button class="secondary" data-action="guess-all">Открыть все</button><button class="secondary" data-action="guess-reset">Закрыть все</button><span class="key-hint">Открыто: ' + opened + ' / ' + g.items.length + '</span></div>';
 }
 // lab: picks — значения x, rows — [подпись выражения с x, функция(x) → [результат как в коде, тип, пояснение]]
@@ -408,7 +422,7 @@ function practice(s, st) {
     + p.tasks.map((x, i) => '<div class="task-step pr-row"><i>' + pad(i + 1) + '</i><div class="pr-btn">' + esc(x[0]) + '</div>' + inlineCode(x[1]) + '<div class="pr-ret">→ ' + esc(x[2]) + '</div></div>').join('')
     + '<div class="tip">' + (p.tip || 'В файлах — только <b>ТЗ в комментариях</b>: что сделать, зачем и «Проверка». Код пишем сами под каждым пунктом.') + '</div></div>'
     + '<div class="task-side"><div class="goal"><span class="caps">materials/' + s.practice + ' · ' + s.minutes + ' минут</span><h3>' + esc(p.title) + '</h3>'
-    + '<ol class="flow"><li>Распаковать ZIP, открыть папку в <b>VS Code</b></li><li>Открыть <b>index.html</b> в браузере, консоль: <b>F12 → Console</b></li><li>Пункт ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить с «Проверкой»</li></ol>'
+    + '<ol class="flow">' + (p.flow || ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Открыть <b>index.html</b> в браузере, консоль: <b>F12 → Console</b>', 'Пункт ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить с «Проверкой»']).map((x) => '<li>' + x + '</li>').join('') + '</ol>'
     + '<div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>'
     + '<div class="download"><div class="file-label">Файлы практики<small>' + esc(p.files) + '</small></div><a href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener" class="open-link">ТЗ</a><a href="./materials/' + s.practice + '.zip" download>↓ ZIP</a></div></div></div>';
 }
@@ -436,13 +450,13 @@ setInterval(() => {
 }, 1000);
 
 // ───────── Рендер
-const STEPPED = { run: 'run', memory: 'memory', tree: 'tree', dom: 'dom' };
+const STEPPED = { run: 'run', memory: 'memory', tree: 'tree', dom: 'dom', page: 'page' };
 const maxStep = (s) => (STEPPED[s.type] ? L[STEPPED[s.type]][s.demo].steps.length - 1 : s.type === 'trace' ? s.trace.rows.length - 1 : s.type === 'belt' ? beltRun(L.belt[s.demo]) + 2 : s.steps ? s.steps - 1 : 0);
 function render(isNavigation) {
   const s = slides[current], st = state();
   const V = {
     quiz: () => quiz(s, st), theory: () => theoryView(s), cards: () => cardsView(s), run: () => runView(s, st), memory: () => memoryView(s, st),
-    tree: () => treeView(s, st), dom: () => domView(s, st), guess: () => guessView(s, st), lab: () => labView(s, st), bugs: () => bugsView(s, st),
+    tree: () => treeView(s, st), dom: () => domView(s, st), page: () => pageView(s, st), guess: () => guessView(s, st), lab: () => labView(s, st), bugs: () => bugsView(s, st),
     play: () => playView(s, st), machine: () => machineView(s, st), trace: () => traceView(s, st), belt: () => beltView(s, st), practice: () => practice(s, st), glossary: () => glossaryView(), summary: () => summaryView(s),
   };
   let content;
@@ -553,6 +567,9 @@ window.addEventListener('keydown', (e) => {
   else if (e.key.toLowerCase() === 'f') document.getElementById('fullscreenBtn').click();
 }, true);
 try { if (localStorage.getItem(THEME_KEY) === 'dark') document.body.classList.remove('light'); else document.body.classList.add('light'); } catch (e) { document.body.classList.add('light'); }
+// ?theme=dark|light и ?step=N — открыть слайд в нужной теме и на нужном шаге (скриншоты, проверка)
+const QS = new URLSearchParams(location.search);
+if (QS.get('theme')) document.body.classList.toggle('light', QS.get('theme') !== 'dark');
 setThemeLabel();
 const deck = document.getElementById('deck');
 function scaleDeck() { deck.style.setProperty('--s', Math.min(innerWidth / 1920, innerHeight / 1080)); }
@@ -563,10 +580,11 @@ let hudTimer;
 window.addEventListener('mousemove', () => { hud.classList.add('visible'); clearTimeout(hudTimer); hudTimer = setTimeout(() => { if (!hud.matches(':hover')) hud.classList.remove('visible'); }, 2500); });
 if (!location.hash) history.replaceState(null, '', '#1');
 current = fromHash();
+if (QS.has('step')) state().step = Math.max(0, Math.min(maxStep(slides[current]), Number(QS.get('step')) || 0));
 render(true);
 
 // ───────── Самопроверка: ?scan — пройти все слайды и шаги в обеих темах и найти обрезку
-if (new URLSearchParams(location.search).has('scan')) {
+if (QS.has('scan')) document.fonts.ready.then(() => {
   document.body.classList.add('scan');
   const problems = [], warnings = [];
   const check = (tag) => {
@@ -596,6 +614,7 @@ if (new URLSearchParams(location.search).has('scan')) {
   const uniq = (a) => [...new Set(a)];
   window.__scan = { problems: uniq(problems), warnings: uniq(warnings) };
   document.title = (problems.length ? 'SCAN ✗ ' + uniq(problems).length : 'SCAN ✓') + ' · ' + FULL;
+  document.body.dataset.scan = JSON.stringify(window.__scan);
   document.body.classList.add('light');
   current = 0; render(true);
-}
+});

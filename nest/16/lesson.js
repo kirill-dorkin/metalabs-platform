@@ -45,10 +45,10 @@
     },
 
     cover: {
-      h1: 'Свой продукт —<br><span>безопасно</span>',
+      h1: 'Продукт —<br><span>безопасно</span>',
       sub: 'Финал курса: команда собирает FullStack-приложение — NestJS + Prisma + React. Каркас безопасности первым, фичи в ветках, защита на сервере, удобство на клиенте.',
       pills: ['helmet + CORS', 'ValidationPipe', '@Public / @Roles', 'владелец из токена', 'RequireAuth', 'демо'],
-      console: [['каталог без входа', '200', 'boolean'], ['user добавляет фильм', '403', 'error'], ['лишнее поле isAdmin', '400', 'error'], ['фильм удалён', 'Фильм не найден', 'string']],
+      console: [['каталог без входа', '200', 'boolean'], ['user добавляет фильм', '403', 'error'], ['лишнее поле isAdmin', '400', 'error'], ['фильм удалён', 'не найден', 'string']],
       input: 'app.use(helmet())',
       caption: 'nestjs',
     },

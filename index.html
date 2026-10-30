@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>MetaLabs · FullStack-курс</title>
-  <meta name="description" content="Презентации, практика и домашние задания курса MetaLabs: JavaScript, TypeScript, React, Node.js и NestJS.">
+  <meta name="description" content="Презентации, практика и домашние задания курса MetaLabs: HTML/CSS и Git, JavaScript, TypeScript, React, Node.js и NestJS.">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     :root{--bg:#f6f6f1;--paper:#fff;--ink:#101114;--muted:#6b6f7b;--soft:#3c3f48;--line:#e2e2da;--accent:#c8f25a;--accent-ink:#4a6a00}
@@ -38,14 +38,25 @@
     .acts a{font-weight:700;font-size:14px;text-decoration:none;padding:8px 12px;border-radius:10px;border:1px solid var(--line)}
     .acts a.main{background:var(--accent);border-color:var(--accent);color:#101114}
     .soon{margin-top:auto;font:600 12px "JetBrains Mono",monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+    .block{margin-bottom:64px}
+    .block-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:22px}
+    .block-head b{font:700 13px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
+    .block-head h2{margin:0;font-size:clamp(30px,4.4vw,48px);letter-spacing:-.05em;line-height:1.05}
+    .exam{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:20px 22px;border-radius:18px;background:var(--paper);border:2px dashed var(--line)}
+    .exam.ready{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--paper))}
+    .exam div{flex:1 1 260px}
+    .exam h3{margin:0 0 4px;font-size:20px;letter-spacing:-.01em}
+    .exam p{margin:0;color:var(--muted);font-size:15px;line-height:1.45}
+    .exam a{font-weight:800;text-decoration:none;padding:12px 18px;border-radius:12px;background:var(--accent);color:#101114}
+    .lesson.test{border-style:dashed}
     footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:20px}
   </style>
 </head>
 <body>
 <main>
   <div class="kicker"><i></i>MetaLabs · FullStack</div>
-  <h1>От первой строки JS <br>до <span>FullStack-приложения</span></h1>
-  <p class="lead">Презентации для урока, практика вместе и самостоятельно, домашние задания и шпаргалки. Название урока для платформы — в карточке, в формате «JavaScript #14. DOM: поиск элементов».</p>
+  <h1>От первого тега <br>до <span>FullStack-приложения</span></h1>
+  <p class="lead">Презентации для урока, практика вместе и самостоятельно, домашние задания и шпаргалки. Курс идёт блоками: после каждого урока — короткий тест, после блока — итоговый. Название урока для платформы — в карточке, в формате «HTML/CSS #3. Контент: заголовки, ссылки, картинки».</p>
   <nav class="path" id="path"></nav>
   <div id="tracks"></div>
   <footer>Клавиши в презентации: ← → — слайды · Пробел — шаг демо · G — все слайды · N — заметки преподавателя · T — тема · F — полный экран.</footer>
@@ -54,13 +65,26 @@
 <script>
   const C = window.COURSE, pad = (n) => String(n).padStart(2, '0');
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const byId = Object.fromEntries(C.tracks.map((t) => [t.id, t]));
+  const blocks = C.blocks || [{ n: 0, title: '', tracks: C.tracks.map((t) => t.id) }];
   document.getElementById('path').innerHTML = C.tracks.map((t) => '<a href="#' + t.id + '" style="--c:' + t.color + '"><b></b>' + esc(t.name) + '<small>' + t.lessons.length + ' ур.</small></a>').join('');
-  document.getElementById('tracks').innerHTML = C.tracks.map((t) => '<section class="track" id="' + t.id + '" style="--c:' + t.color + '"><div class="track-head"><h2>' + esc(t.name) + '</h2><span>' + esc(t.months) + ' · ' + t.lessons.length + ' уроков</span><p>' + esc(t.about) + '</p></div><div class="grid">'
-    + t.lessons.map((l) => {
-      const path = '/' + t.id + '/' + pad(l.n) + '/';
-      return '<article class="lesson ' + (l.ready ? 'ready' : '') + '"><span class="num">' + esc(t.name) + ' #' + l.n + '</span><h3>' + esc(l.title) + '</h3><span class="hw">ДЗ: ' + esc(l.hw) + '</span>'
-        + (l.ready ? '<div class="acts"><a class="main" href="' + path + '">Презентация</a><a href="/view/?l=' + t.id + '/' + pad(l.n) + '&p=homework">ТЗ домашки</a><a href="' + path + 'HOMEWORK.md">Для платформы</a></div>' : '<span class="soon">готовится</span>') + '</article>';
-    }).join('') + '</div></section>').join('');
+  const lessonCard = (t, l) => {
+    const path = '/' + t.id + '/' + pad(l.n) + '/';
+    const head = '<span class="num">' + esc(t.name) + ' #' + l.n + '</span><h3>' + esc(l.title) + '</h3>';
+    // урок-тест: без презентации, ссылка на итоговый тест блока
+    if (l.exam) return '<article class="lesson test ready">' + head + '<span class="hw">' + esc(l.hw) + '</span><div class="acts"><a class="main" href="' + l.exam + '" target="_blank" rel="noopener">Открыть тест</a></div></article>';
+    return '<article class="lesson ' + (l.ready ? 'ready' : '') + '">' + head + '<span class="hw">ДЗ: ' + esc(l.hw) + '</span>'
+      + (l.ready ? '<div class="acts"><a class="main" href="' + path + '">Презентация</a><a href="/view/?l=' + t.id + '/' + pad(l.n) + '&p=homework">ТЗ домашки</a><a href="' + path + 'HOMEWORK.md">Для платформы</a></div>' : '<span class="soon">готовится</span>') + '</article>';
+  };
+  const trackHtml = (t) => '<section class="track" id="' + t.id + '" style="--c:' + t.color + '"><div class="track-head"><h2>' + esc(t.name) + '</h2><span>' + esc(t.months) + ' · ' + t.lessons.length + ' уроков</span><p>' + esc(t.about) + '</p></div><div class="grid">'
+    + t.lessons.map((l) => lessonCard(t, l)).join('') + '</div></section>';
+  const examHtml = (b) => {
+    const names = b.tracks.map((id) => byId[id].name).join(' + ');
+    return '<div class="exam ' + (b.exam ? 'ready' : '') + '"><div><h3>Итоговый тест блока ' + b.n + '</h3><p>' + esc(names) + ': база, чтение кода, анализ ошибок и практика. Учитель создаёт тестирование, ученики входят по коду группы.</p></div>'
+      + (b.exam ? '<a href="' + b.exam + '" target="_blank" rel="noopener">Открыть тест</a>' : '<span class="soon">готовится</span>') + '</div>';
+  };
+  document.getElementById('tracks').innerHTML = blocks.map((b) => '<section class="block">' + (b.n ? '<div class="block-head"><b>Блок ' + b.n + '</b><h2>' + esc(b.title) + '</h2></div>' : '')
+    + b.tracks.map((id) => trackHtml(byId[id])).join('') + (b.n ? examHtml(b) : '') + '</section>').join('');
 </script>
 </body>
 </html>
