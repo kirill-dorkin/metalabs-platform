@@ -1111,6 +1111,143 @@
    ]
   },
   {
+   "id": "html/09",
+   "track": "html",
+   "n": 9,
+   "title": "HTML/CSS #9. Flexbox",
+   "skills": {
+    "container": "Контейнер и элементы",
+    "axes": "Оси и выравнивание",
+    "wrap": "Направление, перенос, gap",
+    "items": "Размеры элементов"
+   },
+   "questions": [
+    {
+     "id": "parent",
+     "skill": "container",
+     "slide": 3,
+     "type": "single",
+     "text": "Нужно поставить пункты списка ul.nav в ряд. Кому писать display: flex?",
+     "options": [
+      ".nav — родителю пунктов",
+      "каждому li",
+      "ссылкам a внутри li",
+      "body"
+     ],
+     "correct": 0,
+     "explain": "flex задают контейнеру — в ряд встают его прямые дети."
+    },
+    {
+     "id": "between",
+     "skill": "axes",
+     "slide": 5,
+     "type": "single",
+     "text": "В шапке логотип должен быть у левого края, меню — у правого. Какое свойство контейнера?",
+     "options": [
+      "justify-content: space-between",
+      "align-items: space-between",
+      "text-align: justify",
+      "flex-wrap: wrap"
+     ],
+     "correct": 0,
+     "explain": "space-between раскладывает по главной оси: крайние элементы — к краям."
+    },
+    {
+     "id": "center-v",
+     "skill": "axes",
+     "slide": 7,
+     "type": "single",
+     "text": "Логотип высокий, ссылки меню — низкие. Как выровнять их по центру по высоте (flex в ряд)?",
+     "options": [
+      "align-items: center",
+      "justify-content: center",
+      "vertical-align: middle",
+      "line-height: center"
+     ],
+     "correct": 0,
+     "explain": "В row поперечная ось — вертикальная, по ней выравнивает align-items."
+    },
+    {
+     "id": "column-swap",
+     "skill": "axes",
+     "slide": 4,
+     "type": "single",
+     "text": "У контейнера flex-direction: column. Какое свойство теперь двигает элементы по горизонтали?",
+     "options": [
+      "align-items",
+      "justify-content",
+      "flex-wrap",
+      "gap"
+     ],
+     "correct": 0,
+     "explain": "В column главная ось вертикальная, поперечная — горизонтальная. Поперёк — align-items."
+    },
+    {
+     "id": "wrap",
+     "skill": "wrap",
+     "slide": 8,
+     "type": "single",
+     "text": "8 карточек в flex-контейнере сжались в узкие полоски в одну строку. Что добавить контейнеру?",
+     "options": [
+      "flex-wrap: wrap",
+      "flex-direction: column",
+      "justify-content: center",
+      "align-items: stretch"
+     ],
+     "correct": 0,
+     "explain": "По умолчанию flex сжимает элементы в одну строку. wrap переносит лишнее."
+    },
+    {
+     "id": "gap",
+     "skill": "wrap",
+     "slide": 8,
+     "type": "single",
+     "text": "Чем gap: 20px у контейнера лучше margin-right: 20px у каждого пункта меню?",
+     "options": [
+      "gap только между элементами: у последнего нет лишнего хвоста",
+      "gap работает и без flex",
+      "margin нельзя у ссылок",
+      "Ничем"
+     ],
+     "correct": 0,
+     "explain": "gap задаётся один раз и ставит промежутки только между соседями."
+    },
+    {
+     "id": "flex1",
+     "skill": "items",
+     "slide": 9,
+     "type": "single",
+     "text": "Три карточки услуг должны делить ширину строго поровну. Что написать карточкам?",
+     "options": [
+      "flex: 1",
+      "width: 33px",
+      "flex-grow: 0",
+      "display: inline-block"
+     ],
+     "correct": 0,
+     "explain": "flex: 1 — grow 1, basis 0: всё место делится поровну."
+    },
+    {
+     "id": "push",
+     "skill": "items",
+     "slide": 4,
+     "type": "multi",
+     "text": "Как прижать кнопку «Войти» к правому краю шапки на flex? Выберите все рабочие способы.",
+     "options": [
+      "margin-left: auto у кнопки",
+      "justify-content: space-between у шапки, если элементов два",
+      "float: right у кнопки",
+      "text-align: right у кнопки"
+     ],
+     "correct": [
+      0,
+      1
+     ],
+     "explain": "auto-отступ съедает свободное место слева; space-between разносит два элемента к краям."
+    }
+   ]
+  },
+  {
    "id": "js/01",
    "track": "js",
    "n": 1,
