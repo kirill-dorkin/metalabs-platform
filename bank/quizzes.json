@@ -426,6 +426,143 @@
    ]
   },
   {
+   "id": "html/04",
+   "track": "html",
+   "n": 4,
+   "title": "HTML/CSS #4. Семантика и пути",
+   "skills": {
+    "semantic": "Смысловые теги",
+    "paths": "Относительные пути",
+    "site": "Сайт из нескольких страниц"
+   },
+   "questions": [
+    {
+     "id": "why",
+     "skill": "semantic",
+     "slide": 3,
+     "type": "single",
+     "text": "header, main и footer выглядят так же, как div. Зачем тогда они?",
+     "options": [
+      "Объясняют браузеру, поисковику и экранному чтецу роль части страницы",
+      "Делают текст крупнее",
+      "Без них страница не откроется",
+      "Они быстрее загружаются"
+     ],
+     "correct": 0,
+     "explain": "Смысловые теги — подписанные коробки: внешне то же, но понятно, что где."
+    },
+    {
+     "id": "menu",
+     "skill": "semantic",
+     "slide": 5,
+     "type": "single",
+     "text": "В какой тег положить главные ссылки сайта: «Главная», «Меню», «Контакты»?",
+     "options": [
+      "<nav>",
+      "<footer>",
+      "<section>",
+      "<main>"
+     ],
+     "correct": 0,
+     "explain": "nav — навигация. Обычно он внутри header."
+    },
+    {
+     "id": "main-one",
+     "skill": "semantic",
+     "slide": 10,
+     "type": "single",
+     "text": "На странице три смысловых блока: «Меню», «О нас», «Контакты». Как разметить?",
+     "options": [
+      "Один main, внутри три section",
+      "Три main",
+      "Три footer",
+      "Три header"
+     ],
+     "correct": 0,
+     "explain": "main — один на страницу, его части — section с заголовками h2."
+    },
+    {
+     "id": "same",
+     "skill": "paths",
+     "slide": 7,
+     "type": "single",
+     "text": "index.html и menu.html лежат в одной папке. Какой href у ссылки на меню в index.html?",
+     "options": [
+      "menu.html",
+      "../menu.html",
+      "/menu",
+      "C:/site/menu.html"
+     ],
+     "correct": 0,
+     "explain": "Файл рядом — путь это просто имя."
+    },
+    {
+     "id": "up",
+     "skill": "paths",
+     "slide": 7,
+     "type": "single",
+     "text": "Мы в pages/about.html. Как сослаться на index.html из корня сайта?",
+     "options": [
+      "../index.html",
+      "index.html",
+      "pages/index.html",
+      "./pages/index.html"
+     ],
+     "correct": 0,
+     "explain": "../ — подняться из папки pages на уровень выше."
+    },
+    {
+     "id": "broken",
+     "skill": "paths",
+     "slide": 9,
+     "type": "multi",
+     "text": "Файл лежит в img/latte.svg. Какие src НЕ сработают на сервере? Выберите все.",
+     "options": [
+      "img/Latte.svg",
+      "img\\latte.svg",
+      "images/latte.svg",
+      "img/latte.svg"
+     ],
+     "correct": [
+      0,
+      1,
+      2
+     ],
+     "explain": "Регистр важен, слеш только прямой, имя папки — точное."
+    },
+    {
+     "id": "disk",
+     "skill": "site",
+     "slide": 12,
+     "type": "single",
+     "text": "У ученика картинка видна, а у учителя — нет. В коде: src=\"C:/Users/Aibek/site/img/a.svg\". В чём дело?",
+     "options": [
+      "Путь с диска работает только на компьютере ученика",
+      "Учитель не нажал F5",
+      "Нужен alt",
+      "Картинка слишком большая"
+     ],
+     "correct": 0,
+     "explain": "Пути внутри сайта — относительные: img/a.svg."
+    },
+    {
+     "id": "copy",
+     "skill": "site",
+     "slide": 7,
+     "type": "single",
+     "text": "Шапку с меню скопировали из index.html в pages/contacts.html. Что нужно проверить?",
+     "options": [
+      "Пути в ссылках: из папки pages — через ../",
+      "Ничего — код тот же",
+      "Поменять header на div",
+      "Удалить nav"
+     ],
+     "correct": 0,
+     "explain": "Путь считается от файла со ссылкой. Скопировали в другую папку — пути надо поправить."
+    }
+   ]
+  },
+  {
    "id": "js/01",
    "track": "js",
    "n": 1,
