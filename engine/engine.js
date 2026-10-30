@@ -411,7 +411,7 @@ function labView(s, st) {
 function bugsView(s, st) {
   st.open = st.open || {};
   const B = L.bugs, i = st.bug || 0, b = B[i], open = st.open[i];
-  const cap = b.lang === 'html' ? 'index.html' : (b.file || TR.file);
+  const cap = b.file || (b.lang === 'html' ? 'index.html' : TR.file);
   return '<div class="bugs2"><div class="bug-list">' + B.map((x, k) => '<button class="bug-tab ' + (k === i ? 'active' : '') + ' ' + (st.open[k] ? 'done' : '') + '" data-action="bug-pick" data-value="' + k + '"><span>' + pad(k + 1) + '</span>' + esc(x.title) + '</button>').join('') + '</div>'
     + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeWindow(b.bad, { lang: b.lang, caption: cap }) + '</div>'
     + (open ? '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>' + codeWindow(b.good, { lang: b.lang, caption: cap }) + '<p class="bug-why">' + rich(b.why) + '</p></div>'

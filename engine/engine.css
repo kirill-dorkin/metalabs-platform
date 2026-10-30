@@ -2263,3 +2263,34 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .fm-kv{padding:8px 14px;border-radius:10px;background:var(--accent-soft);font:600 26px var(--mono)}
 .fm-kv b{color:var(--accent-ink)}
 .fm-empty{font:600 22px var(--sans);color:var(--muted)}
+
+/* ── gz-: три зоны Git — рабочая папка, индекс, репозиторий + терминал (HTML/CSS #14) ── */
+.gz-cover{display:flex;flex-direction:column;gap:10px;width:380px}
+.gz-cover code{display:block;padding:12px 16px;border-radius:12px;background:#14161c;color:#e9ebf3;font:500 20px var(--mono)}
+.gz-cover code b{color:#c8f25a}.gz-cover code.out{color:#9aa0ad;line-height:1.5}
+.gz-wrap{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:36px}
+.gz-left{display:flex;flex-direction:column;gap:18px;min-height:0}
+.gz-left .mem-step{font-size:24px;padding:16px 22px}
+.gz-term{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding:0 0 18px;border-radius:20px;background:#14161c;color:#e9ebf3;font:500 24px/1.45 var(--mono);overflow:hidden}
+.gz-term-head{padding:12px 20px;margin-bottom:6px;border-bottom:1px solid #ffffff14;font:600 15px var(--mono);color:#7c8194}
+.gz-cmd,.gz-out{padding:0 22px;white-space:pre-wrap;overflow-wrap:anywhere}
+.gz-cmd b{color:#c8f25a}.gz-cmd .cm{color:#7c8194;font-style:italic}
+.gz-out{color:#b5e07a}.gz-out.muted{color:#7c8194;font-style:italic}
+.gz-zones{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1.15fr);grid-template-rows:1fr auto;gap:12px;align-items:stretch;min-height:0}
+.gz-zone{display:flex;flex-direction:column;gap:8px;padding:18px 14px;border-radius:18px;background:var(--surface);border:2px solid var(--line-2);min-width:0}
+.gz-zone>b{font:800 22px var(--sans)}
+.gz-zone>em{font:500 15px var(--mono);font-style:normal;color:var(--muted)}
+.gz-zone>div{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.gz-zone.repo{border-color:var(--accent-ink)}
+.gz-arrow{align-self:center;font:700 18px var(--mono);color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg)}
+.gz-file{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--surface-2);font:600 19px var(--mono);overflow-wrap:anywhere}
+.gz-file i{flex:none;min-width:34px;padding:2px 6px;border-radius:6px;font:800 14px var(--mono);font-style:normal;text-align:center;color:#fff}
+.gz-file.new i{background:#6b6f7b}.gz-file.mod i{background:#c2531d}.gz-file.add i{background:#2f8a3c}
+.gz-file.ign{opacity:.5;text-decoration:line-through}.gz-file.ign i{background:#9aa0ad}
+.gz-empty{font:600 18px var(--sans);color:var(--muted)}
+.gz-commits{gap:0!important}
+.gz-commit{position:relative;display:flex;align-items:center;gap:10px;padding:8px 0 8px 4px;font:600 19px var(--sans)}
+.gz-commit i{flex:none;width:18px;height:18px;border-radius:50%;background:var(--line-2);border:3px solid var(--surface)}
+.gz-commit.head i{background:var(--accent-ink)}
+.gz-commit+.gz-commit::before{content:"";position:absolute;left:12px;top:-12px;width:3px;height:22px;background:var(--line-2)}
+.gz-back{grid-column:1 / -1;padding:10px 14px;border-radius:12px;background:var(--accent-soft);font:700 20px var(--sans);color:var(--accent-ink);text-align:center}

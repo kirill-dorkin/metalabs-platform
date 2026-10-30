@@ -1,0 +1,42 @@
+{
+  "skills": {
+    "idea": "Зачем Git",
+    "cycle": "Цикл add → commit",
+    "history": "История и откат",
+    "hygiene": ".gitignore и сообщения"
+  },
+  "questions": [
+    { "id": "git-github", "skill": "idea", "slide": "зачем git", "type": "single",
+      "text": "Чем Git отличается от GitHub?",
+      "options": ["Git — программа истории на компьютере, GitHub — сайт для хранения репозиториев", "Это одно и то же", "GitHub работает без интернета, Git — только в интернете", "Git — для картинок, GitHub — для кода"],
+      "correct": 0, "explain": "Сегодня работаем только с Git — без интернета. GitHub — на следующем уроке." },
+    { "id": "not-repo", "skill": "idea", "slide": "терминал", "type": "single",
+      "text": "git status отвечает «fatal: not a git repository». Что проверить первым?",
+      "options": ["В какой папке открыт терминал (pwd) и был ли git init", "Подключение к интернету", "Аккаунт на GitHub", "Версию браузера"],
+      "correct": 0, "explain": "Git ищет папку .git там, где открыт терминал." },
+    { "id": "only-staged", "skill": "cycle", "slide": "проверка", "type": "single",
+      "text": "Изменены index.html и style.css. Выполнили git add style.css и git commit. Что в коммите?",
+      "options": ["Только style.css", "Оба файла", "Ничего", "Только index.html"],
+      "correct": 0, "explain": "В коммит идёт только индекс." },
+    { "id": "status-codes", "skill": "cycle", "slide": "статусы", "type": "single",
+      "text": "git status --short показывает «?? notes.txt». Что это значит?",
+      "options": ["Git видит файл, но не следит за ним", "Файл удалён", "Файл в индексе", "В файле ошибка"],
+      "correct": 0, "explain": "?? — неотслеживаемый файл. После add будет A." },
+    { "id": "order", "skill": "cycle", "slide": "цикл", "type": "single",
+      "text": "В каком порядке сохранить изменения в историю?",
+      "options": ["git add → git commit -m \"…\"", "git commit → git add", "git init → git commit без add", "git log → git add"],
+      "correct": 0, "explain": "Сначала выбираем, что войдёт (add), потом делаем снимок (commit)." },
+    { "id": "restore", "skill": "history", "slide": "log и restore", "type": "single",
+      "text": "Испортили index.html и ещё не коммитили. Как вернуть его из последнего коммита?",
+      "options": ["git restore index.html", "git add index.html", "git log index.html", "git commit -m \"вернуть\""],
+      "correct": 0, "explain": "restore возвращает файл к состоянию последнего коммита. Правки пропадут." },
+    { "id": "ignore", "skill": "hygiene", "slide": "хорошие коммиты", "type": "multi",
+      "text": "Что стоит добавить в .gitignore? Выберите все.",
+      "options": ["Файл с паролями", "Папку с личными черновиками", "index.html", "Системный мусор вроде .DS_Store"],
+      "correct": [0, 1, 3], "explain": "В истории — только файлы проекта. Секреты и мусор — в .gitignore до первого коммита." },
+    { "id": "message", "skill": "hygiene", "slide": "хорошие коммиты", "type": "single",
+      "text": "Какое сообщение коммита лучше?",
+      "options": ["Меню по центру на телефоне", "правки", "fix", "123"],
+      "correct": 0, "explain": "Сообщение должно говорить, что изменилось." }
+  ]
+}

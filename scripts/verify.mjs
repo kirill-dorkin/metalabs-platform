@@ -300,6 +300,32 @@ for (const track of fs.readdirSync(ROOT)) {
     if (only && id !== only) continue;
     for (const part of ['joint', 'solo', 'homework']) {
       const mdir = path.join(tdir, n, 'materials', part);
+      // Git-уроки: ТЗ — materials/<part>/TASK.md, решение — teacher/<part>-solution.sh.
+      // Скрипт выполняется настоящим git во временной копии папки, вывод сверяется с «Проверкой».
+      if (track === 'html' && fs.existsSync(path.join(mdir, 'TASK.md'))) {
+        const sh = path.join(tdir, n, 'teacher', part + '-solution.sh');
+        if (!fs.existsSync(sh)) continue;
+        // строки сравниваем без ведущих пробелов: « M style.css» в ТЗ-продолжении теряет первый пробел
+        const want = expectedMarkup(fs.readFileSync(path.join(mdir, 'TASK.md'), 'utf8')).map((l) => l.trim());
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mlgit-'));
+        const work = path.join(tmp, part);
+        fs.cpSync(mdir, work, { recursive: true, filter: (f) => path.basename(f) !== 'TASK.md' });
+        fs.mkdirSync(path.join(tmp, 'home'));
+        const env = { PATH: process.env.PATH, HOME: path.join(tmp, 'home'), LC_ALL: 'C', LANG: 'C', GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0' };
+        const r = spawnSync('bash', [sh], { cwd: work, env, encoding: 'utf8', timeout: 30000 });
+        fs.rmSync(tmp, { recursive: true, force: true });
+        const got = r.stdout.split('\n').map((l) => l.trim());
+        while (got.length && got[got.length - 1] === '') got.pop();
+        if (r.status !== 0) got.push('!! exit ' + r.status + ': ' + (r.stderr.split('\n').filter(Boolean).pop() || ''));
+        checked++;
+        const ok = want.length === got.length && want.every((w, i) => w === got[i]);
+        if (!ok) {
+          failed++;
+          console.log('✗ ' + id + ' ' + part);
+          for (let i = 0; i < Math.max(want.length, got.length); i++) if (want[i] !== got[i]) console.log('   #' + (i + 1) + '  ждали: ' + JSON.stringify(want[i]) + '\n        вышло: ' + JSON.stringify(got[i]));
+        } else console.log('✓ ' + id + ' ' + part + ' — ' + want.length + ' строк');
+        continue;
+      }
       if (track === 'html') {
         const solDir = path.join(tdir, n, 'teacher', part + '-solution');
         const checkFile = path.join(tdir, n, 'teacher', part + '-check.js');
