@@ -2229,3 +2229,22 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .ps-cover-card i{position:absolute;right:12px;bottom:10px;font-style:normal;color:#d64553;font-size:24px}
 .ps-cover-chat{position:absolute;right:0;bottom:0;padding:12px 20px;border-radius:999px;background:#6b3e26;color:#fff;font:800 18px var(--sans)}
 .ps-pair .pane.left .mem-step{font-size:24px;padding:16px 22px}
+
+/* ── rs-: ширина экрана → @media, настоящая страница в окне ширины w (HTML/CSS #12) ── */
+.rs-cover{display:flex;align-items:flex-end;gap:16px;height:220px}
+.rs-cover>div{display:grid;gap:6px;padding:10px;border:4px solid var(--ink);border-radius:14px;background:var(--surface)}
+.rs-cover i{display:block;height:26px;border-radius:5px;background:#8cb6c0}
+.rs-cover-ph{width:70px;grid-template-columns:1fr}
+.rs-cover-tb{width:130px;grid-template-columns:repeat(2,1fr)}
+.rs-cover-dt{width:220px;grid-template-columns:repeat(3,1fr)}
+.rs-pair .pane.right .mem-step{font-size:24px;padding:16px 22px}
+.rs-pair .pane.right{gap:14px}
+.rs-ruler{flex:none;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 16px}
+.rs-ruler b{font:800 30px var(--mono);color:var(--accent-ink)}
+.rs-scale{grid-column:1 / -1;position:relative;height:34px;margin:0 18px;border-top:4px solid var(--line-2)}
+.rs-scale i{position:absolute;top:4px;transform:translateX(-50%);font:600 14px var(--mono);font-style:normal;color:var(--muted)}
+.rs-scale i::before{content:"";position:absolute;left:50%;top:-12px;width:2px;height:10px;background:var(--line-2)}
+.rs-scale em{position:absolute;top:-12px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--accent);border:3px solid var(--ink)}
+.rs-box{flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-start}
+.rs-device{flex:none;position:relative;overflow:hidden;border:6px solid #1d1f24;border-radius:18px;background:#fff;box-sizing:content-box}
+.rs-device iframe{position:absolute;top:0;left:0;border:0;display:block;transform-origin:0 0;pointer-events:none}

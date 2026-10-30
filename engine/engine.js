@@ -598,7 +598,7 @@ if (QS.has('scan')) document.fonts.ready.then(() => {
       if (r.right > sr.right + 2 || r.bottom > sr.bottom + 2 || r.top < sr.top - 2 || r.left < sr.left - 2) problems.push(tag + ' вылезает: ' + name);
       const cs = getComputedStyle(el);
       const hid = cs.overflow !== 'visible' || cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis';
-      if (hid && (el.scrollHeight > el.clientHeight + 3 || el.scrollWidth > el.clientWidth + 2) && !el.matches('.code-pre, iframe, .browser, .pv, .slide, .stage') && !el.closest('.code-pre')) problems.push(tag + ' обрезано: ' + name + ' «' + el.textContent.trim().slice(0, 30) + '»');
+      if (hid && (el.scrollHeight > el.clientHeight + 3 || el.scrollWidth > el.clientWidth + 2) && !el.matches('.code-pre, iframe, .browser, .pv, .slide, .stage, [data-scan-skip]') && !el.closest('.code-pre')) problems.push(tag + ' обрезано: ' + name + ' «' + el.textContent.trim().slice(0, 30) + '»');
     });
     slide.querySelectorAll('.code-pre').forEach((p) => { if (p.style.overflow === 'auto') warnings.push(tag + ' код прокручивается (' + p.style.fontSize + ')'); });
   };

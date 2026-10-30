@@ -278,6 +278,8 @@ function runMarkup(solDir, checkFile) {
     attr: (sel, name) => { const el = $(sel); return el && el.hasAttribute(name) ? el.getAttribute(name) : '—'; },
     // итоговое значение свойства из CSS ученика (ширина экрана — для @media)
     css: (sel, prop, width = 1200) => { const el = typeof sel === 'string' ? $(sel) : sel; return (el && sheet.get(el, prop, width)) || '—'; },
+    // значение при наведении: правила с :hover (focus — css(sel, prop, width, 'focus'))
+    hover: (sel, prop, width = 1200, state = 'hover') => { const el = typeof sel === 'string' ? $(sel) : sel; return (el && sheet.get(el, prop, width, { dynamic: state })) || '—'; },
     // все объявления свойства для элемента в порядке каскада (последнее — победитель)
     all: (sel, prop, width = 1200) => { const el = typeof sel === 'string' ? $(sel) : sel; return el ? sheet.candidates(el, prop, width).map((c) => c.value) : []; },
     // комментарии ученика (без блоков ТЗ с «──» и «═»)

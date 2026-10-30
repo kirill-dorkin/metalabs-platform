@@ -1,0 +1,64 @@
+/*
+  ═══════════════════════════════════════════════════════
+  HTML/CSS #12 · Домашнее задание · Сайт для телефона
+  ═══════════════════════════════════════════════════════
+  Mobile-first: сначала телефон, потом @media (min-width).
+*/
+/* готово: основа */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; }
+.work { padding: 48px 16px; background: #eef2f7; border-radius: 12px; text-align: center; }
+.hero__button { display: inline-block; padding: 14px 24px; background: #7b45d6; color: #ffffff; text-decoration: none; border-radius: 12px; }
+
+/*
+  ── ШАГ 1 · ТЕЛЕФОН ──
+  Что: .hero — padding 32px 16px, текст по центру.
+       .hero__title — 30px. .works — grid, одна колонка,
+       gap 12px, padding 16px.
+  Проверка: телефон 375px: заголовок 30px · работы 1fr
+*/
+
+
+/*
+  ── ШАГ 2 · ПЛАНШЕТ ОТ 600px ──
+  Что: .works — две колонки repeat(2, 1fr).
+  Проверка: планшет 768px: repeat(2, 1fr)
+*/
+
+
+/*
+  ── ШАГ 3 · КОМПЬЮТЕР ОТ 1000px ──
+  Что: .works — четыре колонки repeat(4, 1fr).
+       .hero__title — 56px, .hero — padding 96px 32px.
+  Проверка: компьютер 1280px: repeat(4, 1fr) · заголовок 56px
+            отступы первого экрана: 96px 32px
+*/
+
+
+/*
+  ── ШАГ 4 · КНОПКА ОЖИВАЕТ ──
+  Что: .hero__button — transition: transform 0.2s;
+       при наведении — transform: scale(1.05).
+  Проверка: кнопка при наведении: scale(1.05)
+*/
+
+
+/*
+  ── ШАГ 5 · КАРТОЧКИ РАБОТ ──
+  Что: .work — transition: box-shadow 0.3s;
+       при наведении — box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15).
+  Проверка: работа при наведении: 0 10px 30px rgba(0, 0, 0, 0.15)
+*/
+
+/*
+  ── ВОПРОСЫ (ответьте письменно здесь, в комментарии) ──
+  1) Что такое mobile-first? Почему @media (min-width),
+     а не (max-width)?
+  2) Что будет на телефоне, если в head нет
+     meta viewport (урок 2)?
+  3) Что делает transition и почему без него
+     hover-эффект «дёргается»?
+
+  Ответы:
+
+*/

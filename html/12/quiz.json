@@ -1,0 +1,41 @@
+{
+  "skills": {
+    "media": "Медиазапросы",
+    "mobile": "Mobile-first и viewport",
+    "motion": "Переходы и эффекты"
+  },
+  "questions": [
+    { "id": "syntax", "skill": "media", "slide": "media", "type": "single",
+      "text": "Как записать правило «от 768px и шире — меню в ряд»?",
+      "options": ["@media (min-width: 768px) { .nav { display: flex; } }", "@media (max-width: 768px) { .nav { display: flex; } }", "@media 768px { .nav { display: flex; } }", ".nav { display: flex; min-width: 768px; }"],
+      "correct": 0, "explain": "min-width — «от этой ширины и больше». Внутри @media — обычное правило." },
+    { "id": "which", "skill": "media", "slide": "проверка", "type": "single",
+      "text": "База: 1 колонка; @media (min-width: 600px) — 2; @media (min-width: 1000px) — 4. Сколько колонок на экране 1200px?",
+      "options": ["4", "2", "1", "6"],
+      "correct": 0, "explain": "Срабатывают оба медиа, нижнее в файле побеждает — 4." },
+    { "id": "order", "skill": "media", "slide": "отладка", "type": "single",
+      "text": "Медиазапрос написан ВЫШЕ базового правила с тем же селектором. Что будет?",
+      "options": ["Базовое правило ниже перебьёт медиа — адаптив не сработает", "Медиа всегда сильнее", "Ошибка в CSS", "Сработают оба одновременно"],
+      "correct": 0, "explain": "Вес одинаковый — побеждает нижнее. Медиа пишем после базовых стилей." },
+    { "id": "mobile-first", "skill": "mobile", "slide": "mobile-first", "type": "single",
+      "text": "Что значит mobile-first?",
+      "options": ["Базовые стили — для телефона, а @media (min-width) добавляют стили для широких экранов", "Сначала делают мобильное приложение", "Сайт работает только на телефоне", "Пишут @media (max-width) для телефонов"],
+      "correct": 0, "explain": "Простая раскладка — база, шире — дополнения." },
+    { "id": "viewport", "skill": "mobile", "slide": "ширина экрана", "type": "single",
+      "text": "На телефоне медиа для узких экранов не срабатывают, всё мелко. Самая вероятная причина?",
+      "options": ["Нет meta viewport в head", "Нет box-sizing", "Медиа написаны через min-width", "Телефон не поддерживает CSS"],
+      "correct": 0, "explain": "Без viewport телефон рисует страницу шириной ~980px и уменьшает." },
+    { "id": "transition-place", "skill": "motion", "slide": "hover", "type": "single",
+      "text": "Куда писать transition, чтобы карточка плавно всплывала И плавно возвращалась?",
+      "options": ["В обычное правило .card", "Только в .card:hover", "В @media", "В HTML атрибутом"],
+      "correct": 0, "explain": "transition у обычного состояния работает в обе стороны." },
+    { "id": "transform", "skill": "motion", "slide": "эффекты", "type": "multi",
+      "text": "Что верно про transform: translateY(-4px)? Выберите все.",
+      "options": ["Сдвигает элемент вверх на 4px", "Соседи не сдвигаются", "Работает как margin-top: -4px и двигает соседей", "Удобно анимировать через transition"],
+      "correct": [0, 1, 3], "explain": "transform меняет только отрисовку элемента, поток не трогает." },
+    { "id": "shadow", "skill": "motion", "slide": "эффекты", "type": "single",
+      "text": "box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12). Что значит 24px?",
+      "options": ["Размытие тени", "Сдвиг вправо", "Сдвиг вниз", "Толщина рамки"],
+      "correct": 0, "explain": "Порядок: сдвиг X, сдвиг Y, размытие, цвет." }
+  ]
+}
