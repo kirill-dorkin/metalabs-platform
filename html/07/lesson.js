@@ -78,7 +78,7 @@
           right = '<div class="bx-collapse"><div class="bx-blk">.a<i>margin-bottom: 20px</i></div><div class="bx-gap"><span>30px, а не 50</span></div><div class="bx-blk">.b<i>margin-top: 30px</i></div></div>';
         } else {
           const side = (v) => '<em>' + (v || '–') + '</em>';
-          const layer = (cls, name, v, inner) => '<div class="bx-l ' + cls + (v ? '' : ' zero') + '"><span class="bx-name">' + name + '</span>' + side(v[0] ?? v) + '<div class="bx-row">' + side(v[3] ?? v) + inner + side(v[1] ?? v) + '</div>' + side(v[2] ?? v) + '</div>';
+          const layer = (cls, name, v, inner) => '<div class="bx-l ' + cls + ([].concat(v).some(Boolean) ? '' : ' zero') + '"><span class="bx-name">' + name + '</span>' + side(v[0] ?? v) + '<div class="bx-row">' + side(v[3] ?? v) + inner + side(v[1] ?? v) + '</div>' + side(v[2] ?? v) + '</div>';
           const content = '<div class="bx-l bx-content"><b>' + t.w + ' × auto</b></div>';
           const diagram = layer('bx-margin', 'margin', t.mar ? [t.mar, t.mar, t.mar, t.mar] : [0, 0, 0, 0], layer('bx-border', 'border', t.bor ? [t.bor, t.bor, t.bor, t.bor] : [0, 0, 0, 0], layer('bx-padding', 'padding', t.pad, content)));
           right = '<div class="bx-diagram">' + diagram + '</div><div class="bx-total"><span class="caps">' + (t.bs ? 'border-box' : 'content-box') + ' · ширина коробки</span><code>' + h.esc(t.formula) + '</code><b>' + t.total + '</b></div>';
