@@ -55,15 +55,15 @@
 
     tree: {
       shop: {
-        html: SHOP,
+        html: SHOP.replace(/\n    <button>Купить<\/button>/g, ''),
         steps: [
           { label: 'Браузер читает HTML и строит из него дерево. Каждый тег — узел дерева, объект, с которым может работать JavaScript.', term: 'DOM — Document Object Model' },
           { line: 3, sel: 'main', label: 'Вложенность — это «семья». `main` — родитель для трёх карточек, карточки — его дети.', term: 'parent / child — родитель / ребёнок' },
           { line: 1, sel: 'h1', label: '`h1` — один такой тег на странице. Найти его просто.', term: 'element — элемент страницы' },
-          { line: [4, 9, 14], sel: '.card', all: true, label: 'По классу `.card` подходят три элемента. Номера — их порядок в документе: 0, 1, 2.', term: 'class selector — селектор класса' },
+          { line: [4, 8, 12], sel: '.card', all: true, label: 'По классу `.card` подходят три элемента. Номера — их порядок в документе: 0, 1, 2.', term: 'class selector — селектор класса' },
           { line: 2, sel: '#count', label: '`#count` — по id. id на странице должен быть уникальным.', term: 'id selector — селектор id' },
-          { line: [6, 11, 16], sel: '.card .price', all: true, label: '`.card .price` — цена ВНУТРИ карточки. Пробел означает «где-то внутри».', term: 'descendant selector — вложенный селектор' },
-          { line: 14, sel: '.card.sale', label: '`.card.sale` без пробела — один элемент с ДВУМЯ классами сразу.', term: 'compound selector — составной селектор' },
+          { line: [6, 10, 14], sel: '.card .price', all: true, label: '`.card .price` — цена ВНУТРИ карточки. Пробел означает «где-то внутри».', term: 'descendant selector — вложенный селектор' },
+          { line: 12, sel: '.card.sale', label: '`.card.sale` без пробела — один элемент с ДВУМЯ классами сразу.', term: 'compound selector — составной селектор' },
         ],
       },
     },

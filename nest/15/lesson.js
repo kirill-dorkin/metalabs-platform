@@ -107,7 +107,7 @@ React-клиент для API с двумя токенами и ролями: п
         items: [['Клиент', 'Удобство: не показываем лишнего.', 'UX'], ['Сервер', 'Защита: @Roles и проверка владельца.', 'security'], ['Правило', 'Всё, что на клиенте, можно обойти.', 'never trust the client']],
         notes: 'Свяжите с уроком 13: RolesGuard — настоящая защита.' },
       { type: 'quiz', tag: 'проверка', section: 'Обновление', title: 'Что <em>не так</em>?', lead: 'Кнопка «Выйти».', minutes: 2,
-        code: 'function logout() {\n  localStorage.removeItem("access");\n  localStorage.removeItem("refresh");\n  navigate("/login");\n}', question: 'Что забыли?', choices: ['Сказать серверу (POST /auth/logout) и почистить кэш — refresh жив в базе, данные в кэше', 'Ничего — токенов нет', 'Перезагрузить страницу', 'Удалить cookie'], correct: 0,
+        code: 'function logout() {\n  localStorage.removeItem("access");\n  localStorage.removeItem("refresh");\n  navigate("/login");\n}', question: 'Что забыли?', choices: ['Сказать серверу (POST /auth/logout) и почистить кэш', 'Ничего — токенов нет', 'Перезагрузить страницу', 'Удалить cookie'], correct: 0,
         explain: 'Если refresh украли раньше, им всё ещё можно войти: сервер о выходе не знает. А кэш React Query покажет данные прошлого пользователя.', notes: '' },
       { type: 'guess', tag: 'игра', section: 'Закрепление', title: 'Что <em>будет</em>?', lead: 'Ученик отвечает — кликните по карточке.', minutes: 4, notes: 'Главные: F5, 401 с токеном и без, один refresh, клиентская роль.' },
       { type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Ошибки сессии в браузере.', minutes: 4, notes: 'Каждую легко повторить вживую.' },
