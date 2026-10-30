@@ -58,7 +58,7 @@ test('курс, страницы тестов и API — по своим адр�
   assert.equal((await call('GET', '/zzz')).status, 404);
   assert.equal((await call('GET', '/api/zzz')).status, 404);
   const health = await call('GET', '/api/health');
-  assert.deepEqual(health.data.exams, ['b1']);
+  assert.deepEqual(health.data.exams, ['b1', 'b2']);
 });
 
 test('один вход учителя на весь кабинет', async () => {
@@ -120,4 +120,38 @@ test('перенос из старой базы: копия, «вставить 
   const list = await call('GET', '/api/teacher/sessions');
   assert.ok(JSON.stringify(list.data).includes('FS-16 · урок 15'));
   delete process.env.EXAM_SOURCE_SQLITE;
+});
+
+test('блок 2: вход, «Запустить», идеальные ответы = 100%, PDF', async () => {
+  const { examBank } = await import('../engine/banks/index.js');
+  const { correctAnswer } = await import('./exam/helpers.js');
+  const b2 = examBank('b2');
+  const s = (await call('POST', '/api/teacher/sessions', { title: 'FS-22 · блок 2', block: 'b2', durationMin: 120 })).data;
+  const tok = (await call('POST', '/api/exam/join', { code: s.code, lastName: 'Жумабаева', firstName: 'Асель', confirm: true, device: 'd9' })).data.token;
+  const as = (method, url, body) => fetch(base + url, { method, headers: { 'Content-Type': 'application/json', 'X-Attempt-Token': tok }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json().then((d) => ({ status: r.status, data: d })));
+  const st = (await as('POST', '/api/exam/start')).data;
+  assert.equal(st.block, 2);
+  const code = st.items.find((x) => x.type === 'code' && x.page);
+  assert.ok(code.runnable && code.requirements.length);
+  // запуск: консоль и страница, но без результатов критериев
+  const run = (await as('POST', '/api/exam/run', { itemId: code.id, code: "console.log('привет'); document.querySelector('h3, p, ul, form').append('!')" })).data;
+  assert.deepEqual(run.logs, ['привет']);
+  assert.ok(run.html.includes('!'));
+  assert.equal(run.r, undefined);
+  // идеальные ответы
+  const { getDb } = await import('../server/db.js');
+  const row = await (await getDb()).get('SELECT layout FROM exam_attempts WHERE token = ?', [tok]);
+  const layout = JSON.parse(row.layout);
+  assert.equal(layout.bank, 'b2');
+  const answers = Object.fromEntries(layout.items.map((e) => [e.id, correctAnswer(e, b2)]));
+  assert.equal((await as('PUT', '/api/exam/answers', { answers, rev: 1 })).status, 200);
+  const done = (await as('POST', '/api/exam/finish')).data;
+  assert.equal(done.status, 'submitted');
+  assert.equal((await as('POST', '/api/exam/run', { itemId: code.id, code: '1' })).status, 409);
+  const stats = (await call('GET', `/api/teacher/sessions/${s.id}/stats`)).data;
+  assert.equal(stats.students[0].percent, 100);
+  assert.equal(stats.topicStats.length, b2.topics.length);
+  const pdf = await fetch(`${base}/api/teacher/sessions/${s.id}/report.pdf`, { headers: { cookie } });
+  assert.equal(pdf.headers.get('content-type'), 'application/pdf');
+  assert.ok((await pdf.arrayBuffer()).byteLength > 15000);
 });

@@ -109,7 +109,7 @@ export function publicItem(bank, entry, index) {
   const base = {
     id: q.id, n: index + 1, type: q.type, level: q.level, topic: q.topic,
     topicTitle: bank.topicById[q.topic]?.title, lesson: bank.topicById[q.topic]?.lesson, points: pointsOf(q),
-    text: q.text, code: q.code || null, codeLang: q.codeLang || (q.code ? 'html' : null),
+    text: q.text, code: q.code || null, codeLang: q.codeLang || (q.code ? bank.codeLang || 'html' : null),
   };
   if (q.type === 'single' || q.type === 'multi') base.options = entry.perm.map((i) => q.options[i]);
   if (q.type === 'order') base.items = entry.perm.map((i) => q.items[i]);
@@ -123,6 +123,10 @@ export function publicItem(bank, entry, index) {
     Object.assign(base, {
       title: q.title, mode: q.mode, minutes: q.minutes, givenHtml: q.givenHtml || null,
       starter: q.starter || '', requirements: q.checks.map((c) => c.label),
+      // JS/TS: страница задания и что отвечает «сервер» (ученик видит, критерии — нет)
+      page: q.page || null,
+      server: q.fetch ? Object.entries(q.fetch).map(([url, v]) => ({ url, status: v?.__status || 200, body: v?.__status ? v.data : v })) : null,
+      runnable: q.mode === 'js' || q.mode === 'ts',
     });
   }
   return base;

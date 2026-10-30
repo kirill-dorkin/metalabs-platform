@@ -2,8 +2,13 @@
 // Режим — task.mode. Добавить язык = добавить проверщик сюда; банки описывают только задания и критерии.
 //   html — разметка ученика: c.raw, c.doc, c.$, c.$$, c.inBody(el)
 //   css  — стили ученика к готовой разметке task.givenHtml: c.sheet, c.$, c.$$, c.get(sel, prop, width)
+//   js, ts — код ученика выполняется в песочнице (sandbox/). Критерий либо { run: 'выражение' } —
+//            вычисляется там же после кода ученика (true = выполнен; можно вернуть Promise),
+//            либо { test: (c) => … } — на сервере: c.raw (код), c.logs (console.log), c.error.
+//            task.page — HTML страницы для DOM-заданий, task.fetch — ответы fetch по адресам.
 import { StyleSheet } from './graders/css.js';
 import { parseDocument, nestingErrors } from './graders/html.js';
+import { runSandbox } from './sandbox/index.js';
 
 const DESKTOP = 1200;
 
@@ -29,7 +34,20 @@ const RUNNERS = {
     },
     notes: (task, code, ctx) => ctx.sheet.errors.slice(0, 3),
   },
+  js: codeRunner('js'),
+  ts: codeRunner('ts'),
 };
+
+function codeRunner(lang) {
+  return {
+    context(task, code) {
+      const checks = task.checks.filter((ch) => ch.run).map((ch) => ({ id: ch.id, expr: ch.run }));
+      const out = code.trim() ? runSandbox({ key: task.id + ':' + checks.map((c) => c.expr).join('|'), lang, code, page: task.page, fetch: task.fetch, checks }) : { r: {}, err: {}, logs: [], error: null };
+      return { raw: code, logs: out.logs || [], error: out.error, passed: out.r || {}, failed: out.err || {} };
+    },
+    notes: (task, code, ctx) => [ctx.error, ...Object.values(ctx.failed)].filter(Boolean).slice(0, 3),
+  };
+}
 
 export const practiceModes = () => Object.keys(RUNNERS);
 
@@ -42,7 +60,8 @@ export function runPractice(task, answer) {
   try { ctx = runner.context(task, code); } catch { ctx = null; }
   const results = task.checks.map((ch) => {
     let ok = false;
-    try { ok = !!ctx && code.trim().length > 0 && !!ch.test(ctx); } catch { ok = false; }
+    const test = ch.test || ((c) => c.passed?.[ch.id] === true);
+    try { ok = !!ctx && code.trim().length > 0 && !!test(ctx); } catch { ok = false; }
     return { id: ch.id, label: ch.label, topic: ch.topic, ok };
   });
   let notes = [];

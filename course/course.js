@@ -7,7 +7,7 @@ window.COURSE = {
   // После каждого блока — итоговый тест блока; после каждого урока — короткий тест в ml-quiz.
   blocks: [
     { n: 1, title: 'Вёрстка и Git', tracks: ['html'], exam: '/exam/' },
-    { n: 2, title: 'JavaScript и TypeScript', tracks: ['js', 'ts'] },
+    { n: 2, title: 'JavaScript и TypeScript', tracks: ['js', 'ts'], exam: '/exam/' },
     { n: 3, title: 'React', tracks: ['react'] },
     { n: 4, title: 'Node.js и NestJS', tracks: ['node', 'nest'] },
   ],

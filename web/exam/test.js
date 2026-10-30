@@ -21,7 +21,7 @@ const S = {
   finishing: false, warned10: false, warned1: false, away: null, awayCount: 0, awayMs: 0,
 };
 const backupKey = `mlp_ans_${token}`;
-const lessonOf = (q) => Number(String(q.topic).replace(/\D/g, ''));
+const lessonOf = (q) => q.lesson ?? Number(String(q.topic).replace(/\D/g, ''));
 const plural = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
 
 // Тексты вопросов: всё, что похоже на тег, показываем как код.
@@ -419,13 +419,17 @@ function previewDoc(q, code) {
   return String(code || '') || '<p style="font-family:system-ui;color:#8a917d;padding:20px">Здесь появится результат вашего кода</p>';
 }
 
+const MODE_FILE = { html: 'index.html', css: 'styles.css', js: 'script.js', ts: 'index.ts' };
+const modeLang = (m) => (m === 'css' || m === 'html' ? m : 'js');
+
 function renderPractice(q, host) {
+  if (q.runnable) return renderCodePractice(q, host);
   const code = S.answers[q.id] ?? q.starter ?? '';
   const pw = Number(ls.get('mlp_pw')) || (q.mode === 'css' ? 760 : 1200);
   const k = S.items.filter((x) => x.type === 'code').indexOf(q) + 1;
   host.className = 'stage-inner top q-enter';
   host.innerHTML = `<div>
-      <span class="eyebrow">Практика ${k} / 6 <span class="dim">· урок ${lessonOf(q)} · ~${q.minutes} мин · 10 баллов</span></span>
+      <span class="eyebrow">Практика ${k} / ${S.items.filter((x) => x.type === 'code').length} <span class="dim">· урок ${lessonOf(q)} · ~${q.minutes} мин · 10 баллов</span></span>
       <h2 class="title">${esc(q.title)}</h2>
       <p class="lead" style="margin-top:12px">${rich(q.text)}</p>
     </div>
@@ -479,6 +483,65 @@ function renderPractice(q, host) {
   new ResizeObserver(layout).observe(stage);
   layout();
   frame.srcdoc = previewDoc(q, editor.value);
+}
+
+// Практика JS / TS: код запускается на сервере в песочнице — ученик видит консоль и страницу, но не результат критериев
+function renderCodePractice(q, host) {
+  const code = S.answers[q.id] ?? q.starter ?? '';
+  const k = S.items.filter((x) => x.type === 'code').indexOf(q) + 1;
+  const total = S.items.filter((x) => x.type === 'code').length;
+  const pageDoc = (html) => `<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>body{font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;margin:16px;color:#20231d;line-height:1.45}button{font:inherit;padding:4px 10px;margin:2px}.active{outline:2px solid #6aa400}.error{color:#c8364a}</style></head><body>${html}</body></html>`;
+  host.className = 'stage-inner top q-enter';
+  host.innerHTML = `<div>
+      <span class="eyebrow">Практика ${k} / ${total} <span class="dim">· урок ${esc(String(lessonOf(q)))} · ~${q.minutes} мин · 10 баллов</span></span>
+      <h2 class="title">${esc(q.title)}</h2>
+      <p class="lead" style="margin-top:12px">${rich(q.text)}</p>
+    </div>
+    <div class="practice">
+      <div class="stack">
+        <div><span class="eyebrow" style="color:var(--muted)">Требования · каждое — равная доля</span>
+          <div class="req-list">${q.requirements.map((r, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><span>${richReq(r)}</span></div>`).join('')}</div>
+        </div>
+        ${q.page ? `<details><summary>HTML страницы — уже готов</summary>${codeWindow(q.page, { lang: 'html', label: 'index.html · готово' })}</details>` : ''}
+        ${q.server ? `<details><summary>Что отвечает сервер</summary>${q.server.map((r) => codeWindow(JSON.stringify(r.body, null, 2), { lang: 'js', label: `GET ${r.url} → ${r.status}` })).join('')}</details>` : ''}
+      </div>
+      <div>
+        <div class="code-window">
+          <div class="window-head"><span>${MODE_FILE[q.mode]} · ваш код</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> запустить · автосохранение</span></div>
+          <div id="editorHost"></div>
+        </div>
+        <div class="run-bar"><button type="button" class="action" id="runBtn">▶ Запустить</button><span class="note" id="runNote">Запуск показывает вывод console.log и ошибки. Баллы считаются после завершения теста.</span></div>
+        ${q.page ? `<div class="preview"><div class="preview-head"><span>СТРАНИЦА ПОСЛЕ ЗАПУСКА</span></div><div class="frame-host" style="height:220px"><iframe id="preview" sandbox title="Страница после запуска" style="width:100%;height:100%"></iframe></div></div>` : ''}
+        <div class="console" id="console" aria-live="polite"><div class="console-head">КОНСОЛЬ</div><pre id="consoleOut">Нажмите «▶ Запустить», чтобы проверить код.</pre></div>
+      </div>
+    </div>`;
+  const frame = $('#preview');
+  if (frame) frame.srcdoc = pageDoc(q.page);
+  const editor = createEditor($('#editorHost'), {
+    value: code,
+    lang: 'js',
+    placeholder: '// Пишите код здесь',
+    onInput: (v) => setAnswer(q.id, v, 1200),
+    onPaste: (e) => reportPaste(e, q),
+  });
+  const run = async () => {
+    const btn = $('#runBtn');
+    btn.disabled = true;
+    $('#consoleOut').textContent = 'Выполняется…';
+    try {
+      const r = await api('/api/exam/run', { method: 'POST', token, body: { itemId: q.id, code: editor.value } });
+      const lines = [...r.logs];
+      if (r.error) lines.push('⛔ ' + r.error);
+      $('#consoleOut').textContent = lines.length ? lines.join('\n') : '(код выполнился, в консоль ничего не выведено)';
+      $('#console').classList.toggle('has-error', !!r.error);
+      if (frame && r.html !== null) frame.srcdoc = pageDoc(r.html);
+    } catch (e) {
+      $('#consoleOut').textContent = e.message;
+    }
+    btn.disabled = false;
+  };
+  $('#runBtn').onclick = run;
+  host.querySelector('textarea').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); } });
 }
 
 // ───────────────────────── Клавиатура
@@ -599,9 +662,9 @@ function reviewItem(it, show) {
       return `<div class="rv-opt ${mark}"><span class="key">${sign}</span><span class="opt">${inlineCode(o.text)}</span>${o.picked ? '<span class="tag">ваш ответ</span>' : o.correct ? '<span class="tag">правильно</span>' : ''}</div>`;
     }).join('')}</div>`;
   } else if (it.type === 'code') {
-    body = `${it.studentCode ? codeWindow(it.studentCode, { lang: it.mode === 'css' ? 'css' : 'html', label: 'ваш код' }) : '<p class="note">Задание не выполнено.</p>'}
+    body = `${it.studentCode ? codeWindow(it.studentCode, { lang: modeLang(it.mode), label: 'ваш код' }) : '<p class="note">Задание не выполнено.</p>'}
       <div class="rv-checks">${it.checks.map((c) => `<div class="${c.ok ? 'ok' : 'bad'}"><span>${c.ok ? '✓' : '✕'}</span>${esc(c.label)}</div>`).join('')}</div>
-      ${it.solution ? `<details><summary>Как можно было решить</summary>${codeWindow(it.solution, { lang: it.mode === 'css' ? 'css' : 'html', label: 'пример решения' })}</details>` : ''}`;
+      ${it.solution ? `<details><summary>Как можно было решить</summary>${codeWindow(it.solution, { lang: modeLang(it.mode), label: 'пример решения' })}</details>` : ''}`;
   } else {
     body = `<dl class="rv-ans"><dt>Ваш ответ</dt><dd class="${it.status === 'correct' ? 'ok' : 'bad'}">${it.given ? inlineCode(it.given) : '—'}</dd>
       ${show && it.expected ? `<dt>Правильно</dt><dd class="ok">${inlineCode(it.expected)}</dd>` : ''}</dl>`;

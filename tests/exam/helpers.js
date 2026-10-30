@@ -1,10 +1,9 @@
 import { uniqueChoices } from '../../engine/exam.js';
 import b1 from '../../engine/banks/b1/index.js';
 
-const { itemById: ITEM_BY_ID, solutions: SOLUTIONS } = b1;
-
-// Правильный ответ в «экранных» индексах для данной раскладки.
-export function correctAnswer(entry) {
+// Правильный ответ в «экранных» индексах для данной раскладки (по умолчанию — банк блока 1).
+export function correctAnswer(entry, bank = b1) {
+  const { itemById: ITEM_BY_ID, solutions: SOLUTIONS } = bank;
   const q = ITEM_BY_ID[entry.id];
   if (q.type === 'single') return entry.perm.indexOf(q.correct);
   if (q.type === 'multi') return q.correct.map((c) => entry.perm.indexOf(c));

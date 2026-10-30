@@ -12,6 +12,7 @@ import { renderPdf } from './reports/pdf.js';
 import { renderCsv } from './reports/csv.js';
 import { checkPassword, issueCookie, clearCookie, isTeacher, requireTeacher, usingDefaultPassword } from './auth.js';
 import { getDb } from './db.js';
+import { runSandbox } from '../engine/sandbox/index.js';
 import { wrap, clientIp, attemptToken as token, isDeployed, rateLimit, sendCsv, errorHandler } from './http.js';
 
 const safeFileName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '_').slice(0, 80) || 'report';
@@ -40,6 +41,7 @@ export function createApi() {
   E.get('/state', wrap(async (req, res) => res.json(await exam.studentState(token(req)))));
   E.post('/start', wrap(async (req, res) => res.json(await exam.startAttempt(token(req)))));
   E.put('/answers', wrap(async (req, res) => res.json(await exam.saveAnswers(token(req), req.body || {}))));
+  E.post('/run', wrap(async (req, res) => res.json(await exam.runCode(token(req), req.body || {}))));
   E.post('/event', wrap(async (req, res) => res.json(await exam.logEvent(token(req), req.body || {}))));
   E.post('/finish', wrap(async (req, res) => {
     const b = req.body || {};
@@ -133,8 +135,12 @@ export function createApi() {
   api.use('/teacher', T);
 
   api.get('/health', wrap(async (req, res) => {
-    const db = await getDb();
-    res.json({ ok: true, db: db.kind, lessons: lesson.lessons().length, exams: exam.examList().map((b) => b.id) });
+    // песочница для кода учеников (практика JS / TS): работает ли запуск на этом сервере
+    const probe = runSandbox({ key: 'health', lang: 'ts', code: 'const n: number = 2 + 2;', checks: [{ id: 'ok', expr: 'n === 4' }] });
+    const info = { node: process.version, sandbox: probe.r?.ok === true ? 'ok' : probe.error || 'нет', lessons: lesson.lessons().length, exams: exam.examList().map((b) => b.id) };
+    let db;
+    try { db = await getDb(); } catch (e) { return res.status(503).json({ ok: false, error: e.message, ...info }); }
+    res.json({ ok: true, db: db.kind, ...info });
   }));
 
   api.use((req, res) => res.status(404).json({ error: 'Не найдено' }));

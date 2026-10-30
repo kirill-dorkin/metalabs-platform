@@ -5,6 +5,7 @@ import { getDb } from '../db.js';
 import { HttpError, parseJson as parse } from '../http.js';
 import { buildLayout, gradeAttempt, publicItem, pointsOf, gradeFor, bankStats, uniqueChoices } from '../../engine/exam.js';
 import { EXAMS, examBank, DEFAULT_EXAM } from '../../engine/banks/index.js';
+import { runSandbox } from '../../engine/sandbox/index.js';
 import { nameError, rosterErrors, titleError, durationError, pointsError } from '../../web/app/validate.js';
 
 export const GRACE_MS = 20_000; // запас на сеть: последние ответы, отправленные до дедлайна, ещё принимаются
@@ -433,6 +434,23 @@ export async function logEvent(token, ev) {
   return { ok: true, serverNow: now(), deadlineAt: a.deadline_at, blurCount, blurMs };
 }
 
+// «▶ Запустить» в практике JS/TS: вывод консоли, ошибка и страница после запуска — без результатов критериев.
+const runHits = new Map();
+export async function runCode(token, { itemId, code }) {
+  const a = await getAttemptByToken(token);
+  if (a.status !== 'in_progress') throw new HttpError(409, 'Тест не идёт — запуск недоступен.', { finished: a.status === 'submitted' });
+  const bank = bankOf(a);
+  const item = bank.itemById[itemId];
+  const inLayout = parse(a.layout, { items: [] }).items.some((e) => e.id === itemId);
+  if (!item || !inLayout || item.type !== 'code' || !(item.mode === 'js' || item.mode === 'ts')) throw new HttpError(400, 'Это задание не запускается.');
+  const rec = runHits.get(a.id) || { n: 0, at: now() };
+  if (now() - rec.at > 60_000) Object.assign(rec, { n: 0, at: now() });
+  runHits.set(a.id, rec);
+  if (++rec.n > 20) throw new HttpError(429, 'Слишком часто. Подождите минуту.');
+  const out = runSandbox({ key: 'run:' + item.id, lang: item.mode, code: String(code ?? '').slice(0, 20000), page: item.page, fetch: item.fetch, checks: [], snapshot: !!item.page });
+  return { logs: out.logs || [], error: out.error || null, html: out.html ?? null };
+}
+
 export async function finishByStudent(token) {
   const a = await getAttemptByToken(token);
   if (a.status === 'in_progress') await finalize(a, now() > a.deadline_at ? 'timeout' : 'student');
@@ -554,7 +572,7 @@ export function bankView(blockId) {
   return {
     id: bank.id, block: bank.block, title: bank.title, topics: bank.topics, levels: bank.levels, stats: bankStats(bank),
     questions: bank.questions.map(view),
-    practice: bank.practice.map((p) => ({ id: p.id, title: p.title, text: p.text, mode: p.mode, topic: p.topic, minutes: p.minutes, points: pointsOf(p), givenHtml: p.givenHtml || null, starter: p.starter, requirements: p.checks.map((c) => ({ label: c.label, topic: c.topic })), solution: bank.solutions[p.id] })),
+    practice: bank.practice.map((p) => ({ id: p.id, title: p.title, text: p.text, mode: p.mode, topic: p.topic, minutes: p.minutes, points: pointsOf(p), givenHtml: p.givenHtml || null, page: p.page || null, starter: p.starter, requirements: p.checks.map((c) => ({ label: c.label, topic: c.topic })), solution: bank.solutions[p.id] })),
   };
 }
 

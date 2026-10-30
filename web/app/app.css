@@ -637,3 +637,11 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
   #hdr .crumb { display: none; }
   #hdr nav { order: 3; flex: 1 0 100%; }
 }
+
+/* ── Практика JS / TS: запуск и консоль */
+.run-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.run-bar .note { flex: 1; min-width: 200px; font-size: 13px; }
+.console { margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; background: #0b0c0f; overflow: hidden; }
+.console-head { padding: 8px 12px; font: 10px var(--mono); letter-spacing: 1px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.console pre { margin: 0; padding: 12px 14px; min-height: 64px; max-height: 240px; overflow: auto; font: 13px/1.5 var(--mono); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.console.has-error pre { color: #ffb4bd; }

@@ -60,6 +60,8 @@ const pctPill = (p) => (p === null || p === undefined ? '<span class="muted">—
 const barHtml = (p, cls) => `<div class="bar"><div class="bg-${cls || pctClass(p)}" style="width:${Math.max(0, Math.min(100, p))}%"></div></div>`;
 const digits = (code) => `<div class="code-digits">${String(code).split('').map((d) => `<span>${d}</span>`).join('')}</div>`;
 
+const topicIndex = (st, id) => st.topicStats.findIndex((t) => t.id === id);
+
 function stopRefresh() { clearInterval(refreshTimer); refreshTimer = null; }
 export const stop = stopRefresh;
 
@@ -290,7 +292,7 @@ async function renderAnalytics(host, s) {
       </div>`).join('')}
       ${skillList.length > 12 ? `<p class="note" style="margin-top:12px">Показаны 12 самых слабых. Остальные ${skillList.length - 12} — в полном списке ниже и в PDF.</p>` : ''}
       <details style="margin-top:14px"><summary>Все навыки · ${st.skillStats.length}</summary>
-        ${[...st.skillStats].sort((a, b) => a.lesson - b.lesson || a.percent - b.percent).map((k) => `<div class="bar-row"><span title="${esc(k.advice)}">${k.lesson}. ${esc(k.title)}</span>${barHtml(k.percent)}<b class="num c-${pctClass(k.percent)}" style="text-align:right">${k.percent}%</b></div>`).join('')}
+        ${[...st.skillStats].sort((a, b) => topicIndex(st, a.topic) - topicIndex(st, b.topic) || a.percent - b.percent).map((k) => `<div class="bar-row"><span title="${esc(k.advice)}">${k.lesson}. ${esc(k.title)}</span>${barHtml(k.percent)}<b class="num c-${pctClass(k.percent)}" style="text-align:right">${k.percent}%</b></div>`).join('')}
       </details>
     </div>
 
@@ -459,7 +461,7 @@ async function renderAttempt(id) {
         <ul class="check-list">${(g.checks || []).map((c) => `<li class="${c.ok ? '' : 'no'}">${esc(c.label)}</li>`).join('')}</ul>
         ${(g.notes || []).length ? `<div class="callout orange" style="margin-top:10px">${g.notes.map(esc).join('<br>')}</div>` : ''}
         <details style="margin-top:12px" ${it.answer ? 'open' : ''}><summary>Код ученика</summary>${it.answer ? codeWindow(it.answer, { lang: modeLang(it.mode), label: `${MODE_FILE[it.mode] || 'код'} · ученик` }) : '<p class="note">Пусто</p>'}</details>
-        ${it.givenHtml ? `<details style="margin-top:8px"><summary>Готовый HTML задания</summary>${codeWindow(it.givenHtml, { lang: 'html' })}</details>` : ''}
+        ${it.givenHtml || it.page ? `<details style="margin-top:8px"><summary>Готовый HTML задания</summary>${codeWindow(it.givenHtml || it.page, { lang: 'html' })}</details>` : ''}
         <details style="margin-top:8px"><summary>Эталонное решение</summary>${codeWindow(it.solution || '', { lang: modeLang(it.mode), label: 'эталон' })}</details>`;
     } else {
       body = `${it.code ? `<div style="margin-top:10px">${codeWindow(it.code)}</div>` : ''}
@@ -574,7 +576,7 @@ export async function renderBank(block) {
       ${b.practice.map((p) => `<div class="item-review st-correct"><div class="row" style="align-items:flex-start"><h4 style="flex:1">${esc(p.title)}</h4><span class="pill">${p.points} б. · ~${p.minutes} мин · ${p.mode.toUpperCase()}</span></div>
         <p class="note" style="margin-top:6px">${esc(p.text)}</p>
         <div class="instruction-rows" style="margin-top:12px">${p.requirements.map((r, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><p>${esc(r.label)} <span class="purple small">· ${esc(byTopic[r.topic]?.title || '')}</span></p></div>`).join('')}</div>
-        ${p.givenHtml ? `<details style="margin-top:12px"><summary>Готовый HTML</summary>${codeWindow(p.givenHtml, { lang: 'html' })}</details>` : ''}
+        ${p.givenHtml || p.page ? `<details style="margin-top:12px"><summary>Готовый HTML</summary>${codeWindow(p.givenHtml || p.page, { lang: 'html' })}</details>` : ''}
         <details style="margin-top:8px"><summary>Эталон</summary>${codeWindow(p.solution, { lang: modeLang(p.mode), label: 'эталон' })}</details></div>`).join('')}
     </section>
   </main>`;
