@@ -6,7 +6,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/index.js": {
-      "includeFiles": "{server,apps/quiz/src,apps/quiz/public,apps/quiz/bank,apps/exam/src,apps/exam/public,apps/exam/fonts}/**",
+      "includeFiles": "{server,engine,web/app}/**",
       "maxDuration": 30
     }
   },
@@ -15,12 +15,33 @@
       "handle": "filesystem"
     },
     {
-      "src": "^/(quiz|exam)(/.*)?$",
+      "src": "^/api(/.*)?$",
       "dest": "/api/index.js"
     },
     {
-      "src": "^/teacher/?$",
-      "dest": "/api/index.js"
+      "src": "^/(quiz|exam)/test/?$",
+      "dest": "/$1/test.html"
+    },
+    {
+      "src": "^/quiz/teacher/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/teacher/#/lessons"
+      }
+    },
+    {
+      "src": "^/exam/teacher/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/teacher/#/exams"
+      }
+    },
+    {
+      "src": "^/teacher$",
+      "status": 301,
+      "headers": {
+        "Location": "/teacher/"
+      }
     },
     {
       "src": "^/.*$",

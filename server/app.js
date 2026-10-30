@@ -1,25 +1,29 @@
-// Платформа MetaLabs — одно Express-приложение:
-//   /quiz/…    тесты после уроков (apps/quiz)
-//   /exam/…    итоговые тесты блоков (apps/exam)
-//   /teacher   общий вход учителя: ссылки в оба кабинета и перенос данных
-// Курс (презентации и материалы) — статический сайт из dist/ (scripts/build-site.mjs).
-// На Vercel статику отдаёт CDN, а это приложение — одна функция api/index.js.
+// Платформа MetaLabs — одно приложение:
+//   /api/…                  сервер (server/api.js)
+//   /quiz/ /exam/ /teacher/  страницы тестов и кабинета (web/ → dist/)
+//   /, /html/01/ …          курс: презентации и материалы (course/ → dist/)
+// На Vercel страницы и курс отдаёт CDN из dist/, а функция api/index.js обслуживает только /api.
+// Локально (server/dev.mjs и тесты) всё отдаёт это приложение.
 import express from 'express';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { createApp as createQuiz } from '../apps/quiz/src/app.js';
-import { createApp as createExam } from '../apps/exam/src/app.js';
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
+import { createApi } from './api.js';
 
 export function createPlatform({ staticDir } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', true);
-  app.use('/quiz', createQuiz());
-  app.use('/exam', createExam());
-  app.get('/teacher', (req, res) => res.sendFile(path.join(HERE, 'pages', 'teacher.html')));
-  // локально — сайт курса из dist/ (на Vercel его отдаёт CDN)
-  if (staticDir) app.use(express.static(staticDir, { extensions: ['html'] }));
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'same-origin');
+    next();
+  });
+  app.use('/api', createApi());
+  if (staticDir) {
+    // те же правила, что routes в vercel.json
+    app.get(/^\/(quiz|exam)\/teacher\/?$/, (req, res) => res.redirect(301, '/teacher/#/' + (req.path.startsWith('/quiz') ? 'lessons' : 'exams')));
+    app.get(/^\/teacher$/, (req, res) => res.redirect(301, '/teacher/'));
+    app.get(/^\/(quiz|exam)\/test\/?$/, (req, res) => res.sendFile(req.path.split('/')[1] + '/test.html', { root: staticDir }));
+    app.use(express.static(staticDir, { extensions: ['html'] }));
+    app.use((req, res) => res.status(404).sendFile('404.html', { root: staticDir }));
+  }
   return app;
 }

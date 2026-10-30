@@ -74,14 +74,14 @@
     // урок-тест: без презентации, ссылка на итоговый тест блока
     if (l.exam) return '<article class="lesson test ready">' + head + '<span class="hw">' + esc(l.hw) + '</span><div class="acts"><a class="main" href="' + l.exam + '" target="_blank" rel="noopener">Открыть тест</a></div></article>';
     return '<article class="lesson ' + (l.ready ? 'ready' : '') + '">' + head + '<span class="hw">ДЗ: ' + esc(l.hw) + '</span>'
-      + (l.ready ? '<div class="acts"><a class="main" href="' + path + '">Презентация</a><a href="/view/?l=' + t.id + '/' + pad(l.n) + '&p=homework">ТЗ домашки</a><a href="' + path + 'HOMEWORK.md">Для платформы</a></div>' : '<span class="soon">готовится</span>') + '</article>';
+      + (l.ready ? '<div class="acts"><a class="main" href="' + path + '">Презентация</a><a href="/quiz/?lesson=' + t.id + '/' + pad(l.n) + '">Тест</a><a href="/view/?l=' + t.id + '/' + pad(l.n) + '&p=homework">ТЗ домашки</a><a href="' + path + 'HOMEWORK.md">Для платформы</a></div>' : '<span class="soon">готовится</span>') + '</article>';
   };
   const trackHtml = (t) => '<section class="track" id="' + t.id + '" style="--c:' + t.color + '"><div class="track-head"><h2>' + esc(t.name) + '</h2><span>' + esc(t.months) + ' · ' + t.lessons.length + ' уроков</span><p>' + esc(t.about) + '</p></div><div class="grid">'
     + t.lessons.map((l) => lessonCard(t, l)).join('') + '</div></section>';
   const examHtml = (b) => {
     const names = b.tracks.map((id) => byId[id].name).join(' + ');
-    return '<div class="exam ' + (b.exam ? 'ready' : '') + '"><div><h3>Итоговый тест блока ' + b.n + '</h3><p>' + esc(names) + ': база, чтение кода, анализ ошибок и практика. Учитель создаёт тестирование, ученики входят по коду группы.</p></div>'
-      + (b.exam ? '<a href="' + b.exam + '" target="_blank" rel="noopener">Открыть тест</a>' : '<span class="soon">готовится</span>') + '</div>';
+    return '<div class="exam ' + (b.exam ? 'ready' : '') + '"><div><h3>Итоговый тест блока ' + b.n + '</h3><p>' + esc(names) + ': база, чтение кода, анализ ошибок и практика. Учитель создаёт тестирование в кабинете, ученики входят по коду группы.</p></div>'
+      + (b.exam ? '<a href="' + b.exam + '">Открыть тест</a>' : '<span class="soon">готовится</span>') + '</div>';
   };
   document.getElementById('tracks').innerHTML = blocks.map((b) => '<section class="block">' + (b.n ? '<div class="block-head"><b>Блок ' + b.n + '</b><h2>' + esc(b.title) + '</h2></div>' : '')
     + b.tracks.map((id) => trackHtml(byId[id])).join('') + (b.n ? examHtml(b) : '') + '</section>').join('');

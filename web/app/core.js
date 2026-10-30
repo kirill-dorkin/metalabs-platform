@@ -1,0 +1,357 @@
+// Общие помощники: запросы, подсветка кода, редактор, диалоги.
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+export function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+export async function api(path, { method = 'GET', body, token, keepalive } = {}) {
+  const headers = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers['X-Attempt-Token'] = token;
+  let res;
+  try {
+    res = await fetch(path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, keepalive, credentials: 'same-origin' });
+  } catch {
+    const err = new Error('Нет связи с сервером');
+    err.network = true;
+    throw err;
+  }
+  let data = null;
+  try { data = await res.json(); } catch { data = null; }
+  if (!res.ok) {
+    const err = new Error(data?.error || `Ошибка ${res.status}`);
+    Object.assign(err, { status: res.status, field: data?.field, finished: data?.finished });
+    throw err;
+  }
+  return data;
+}
+
+// ───────────── Подсветка синтаксиса
+const span = (cls, text) => `<span class="tk-${cls}">${esc(text)}</span>`;
+
+function hlCssValue(v) {
+  let out = '';
+  const re = /("[^"]*"|'[^']*')|(!important)|(#[0-9a-fA-F]{3,8}\b)|(-?\d*\.?\d+(?:px|%|em|rem|fr|vh|vw|ms|s|deg)?)\b|([(),/])|([^"'!#\d(),/-]+|-)/g;
+  let m;
+  while ((m = re.exec(v))) {
+    if (m[1]) out += span('str', m[1]);
+    else if (m[2]) out += span('imp', m[2]);
+    else if (m[3] || m[4]) out += span('num', m[0]);
+    else if (m[5]) out += span('punc', m[5]);
+    else out += esc(m[0]);
+  }
+  return out;
+}
+
+export function hlCss(code) {
+  lastPrelude = '';
+  let out = '';
+  let i = 0;
+  let depthBlocks = 0; // уровень вложенности фигурных скобок
+  let inDecls = false; // внутри правила (после «{» селектора)
+  const s = String(code);
+  while (i < s.length) {
+    if (s.startsWith('/*', i)) {
+      const end = s.indexOf('*/', i + 2);
+      const j = end === -1 ? s.length : end + 2;
+      out += span('com', s.slice(i, j)); i = j; continue;
+    }
+    const ch = s[i];
+    if (ch === '{') { out += span('punc', ch); depthBlocks++; inDecls = !/@media|@supports/i.test(lastPrelude); lastPrelude = ''; i++; continue; }
+    if (ch === '}') { out += span('punc', ch); depthBlocks = Math.max(0, depthBlocks - 1); inDecls = false; i++; continue; }
+    if (inDecls) {
+      // объявление: свойство: значение;
+      const semi = indexOfAny(s, [';', '}'], i);
+      const decl = s.slice(i, semi === -1 ? s.length : semi);
+      const colon = decl.indexOf(':');
+      if (colon !== -1 && decl.slice(0, colon).trim() && !decl.slice(0, colon).includes('\n\n')) {
+        const prop = decl.slice(0, colon);
+        const lead = prop.match(/^\s*/)[0];
+        out += esc(lead) + span('prop', prop.slice(lead.length)) + span('punc', ':') + hlCssValue(decl.slice(colon + 1));
+      } else out += esc(decl);
+      i += decl.length;
+      if (s[i] === ';') { out += span('punc', ';'); i++; }
+      continue;
+    }
+    // селектор или @-правило до «{»
+    const brace = s.indexOf('{', i);
+    const close = s.indexOf('}', i);
+    const stop = brace === -1 ? s.length : (close !== -1 && close < brace ? close : brace);
+    const pre = s.slice(i, stop);
+    lastPrelude = pre;
+    if (/^\s*@/.test(pre)) {
+      out += pre.replace(/^(\s*)(@[\w-]+)(.*)$/s, (m0, a, b, c) => esc(a) + span('kw', b) + hlCssValue(c));
+    } else {
+      out += pre.split(/(,)/).map((part) => (part === ',' ? span('punc', ',') : part.replace(/^(\s*)([\s\S]*?)(\s*)$/, (m0, a, b, c) => esc(a) + (b ? span('sel', b) : '') + esc(c)))).join('');
+    }
+    i = stop;
+  }
+  return out;
+}
+let lastPrelude = '';
+function indexOfAny(s, chars, from) {
+  let best = -1;
+  for (const c of chars) { const k = s.indexOf(c, from); if (k !== -1 && (best === -1 || k < best)) best = k; }
+  return best;
+}
+
+function hlTag(tag) {
+  const m = tag.match(/^<(\/?)([a-zA-Z!][\w:-]*)([\s\S]*?)(\/?)(>?)$/);
+  if (!m) return esc(tag);
+  let out = span('punc', `<${m[1]}`) + span('tag', m[2]);
+  const attrRe = /(\s+)([^\s=/>]+)(?:(\s*=\s*)("[^"]*"?|'[^']*'?|[^\s>]+))?|(\s+)/g;
+  let a;
+  let rest = m[3];
+  let consumed = 0;
+  while ((a = attrRe.exec(rest))) {
+    if (a.index !== consumed) out += esc(rest.slice(consumed, a.index));
+    if (a[5]) out += esc(a[5]);
+    else out += esc(a[1]) + span('attr', a[2]) + (a[3] ? span('punc', a[3].trim() ? a[3] : '=') + span('str', a[4]) : '');
+    consumed = a.index + a[0].length;
+  }
+  out += esc(rest.slice(consumed));
+  return out + span('punc', `${m[4]}${m[5]}`);
+}
+
+export function hlHtml(code) {
+  const s = String(code);
+  let out = '';
+  let i = 0;
+  const re = /<!--[\s\S]*?(?:-->|$)|<!doctype[^>]*>?|<\/?[a-zA-Z][^<>]*>?/gi;
+  let m;
+  while ((m = re.exec(s))) {
+    if (m.index > i) out += esc(s.slice(i, m.index));
+    const t = m[0];
+    if (t.startsWith('<!--')) out += span('com', t);
+    else if (/^<!doctype/i.test(t)) out += span('punc', '<!') + span('kw', t.slice(2, t.endsWith('>') ? -1 : undefined)) + (t.endsWith('>') ? span('punc', '>') : '');
+    else {
+      out += hlTag(t);
+      // содержимое <style> подсвечиваем как CSS
+      if (/^<style\b/i.test(t)) {
+        const end = s.toLowerCase().indexOf('</style', re.lastIndex);
+        const j = end === -1 ? s.length : end;
+        out += hlCss(s.slice(re.lastIndex, j));
+        re.lastIndex = j;
+      }
+    }
+    i = re.lastIndex;
+  }
+  if (i < s.length) out += esc(s.slice(i));
+  return out;
+}
+
+export function hlBash(code) {
+  return String(code).split('\n').map((line) => {
+    if (/^\s*#/.test(line)) return span('com', line);
+    return line.replace(/("[^"]*"|'[^']*'|\s--?[\w-]+|\S+|\s+)/g, (tok, _a, off) => {
+      if (/^\s+$/.test(tok)) return tok;
+      if (/^["']/.test(tok)) return span('str', tok);
+      if (/^\s--?[\w-]+$/.test(tok)) return esc(tok[0]) + span('flag', tok.slice(1));
+      const before = line.slice(0, off).trim();
+      if (!before) return span('kw', tok);
+      if (/^(git|npm|cd|gh)$/.test(before.split(/\s+/)[0]) && before.split(/\s+/).length === 1) return span('attr', tok);
+      return esc(tok);
+    });
+  }).join('\n');
+}
+
+export function hlTree(code) {
+  return String(code).split('\n').map((line) => {
+    const m = line.match(/^([\s│├└─]*)(.*)$/);
+    const name = m[2];
+    return span('tree', m[1]) + (name.endsWith('/') ? span('dir', name) : /\.\w+$/.test(name) ? span('str', name) : esc(name));
+  }).join('\n');
+}
+
+// JS / TS / JSX / NestJS
+const JS_KW = new Set('const let var function return if else for while of in new class extends import export from default async await try catch finally throw typeof instanceof switch case break continue this null undefined true false type interface as readonly public private protected static implements enum void keyof'.split(' '));
+const JS_TOKEN = /(\/\/[^\n]*)|(`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d[\d_.]*\b)|(<\/?[A-Za-z][\w.]*)|(@\w+)|([A-Za-z_$][\w$]*)(?=\s*\()|([A-Za-z_$][\w$]*)/g;
+
+export function hlJs(code) {
+  let out = '', last = 0;
+  for (const m of String(code).matchAll(JS_TOKEN)) {
+    out += esc(code.slice(last, m.index));
+    const [t, com, str, num, tag, deco, fn, word] = m;
+    const cls = com ? 'com' : str ? 'str' : num ? 'num' : tag ? 'tag' : deco ? 'dir' : fn ? (JS_KW.has(fn) ? 'imp' : 'sel') : JS_KW.has(word) ? 'imp' : word && /^[A-Z]/.test(word) ? 'attr' : '';
+    out += cls ? span(cls, t) : esc(t);
+    last = m.index + t.length;
+  }
+  return out + esc(String(code).slice(last));
+}
+
+const looksLikeJs = (s) => /\b(const|let|function|return|import|export|class|interface|async|await)\b|=>|\bconsole\.|@[A-Z]\w*\(/.test(s);
+
+export function detectLang(code) {
+  const s = String(code);
+  if (/[├└]──/.test(s)) return 'tree';
+  if (/^\s*(git|npm|npx|gh|node)\s/m.test(s) && !/[<{]/.test(s)) return 'bash';
+  if (looksLikeJs(s)) return 'js';
+  const hasTag = /<\/?[a-zA-Z!]/.test(s);
+  const hasCss = /[{}]/.test(s) || /^\s*[\w-]+\s*:\s*[^;]+;\s*$/m.test(s);
+  if (hasTag && hasCss) return 'mixed';
+  if (hasCss) return 'css';
+  if (hasTag) return 'html';
+  return 'text';
+}
+
+// Смешанные фрагменты (HTML + CSS в одном вопросе): подсвечиваем блоками по пустым строкам.
+export function highlight(code, lang) {
+  const l = lang || detectLang(code);
+  if (l === 'css') return hlCss(code);
+  if (l === 'html') return hlHtml(code);
+  if (l === 'bash') return hlBash(code);
+  if (l === 'tree') return hlTree(code);
+  if (l === 'js' || l === 'ts' || l === 'jsx' || l === 'tsx') return hlJs(code);
+  if (l === 'mixed') {
+    return String(code).split(/(\n\s*\n)/).map((part) => {
+      if (/^\n\s*\n$/.test(part)) return part;
+      return /<\/?[a-zA-Z!]/.test(part) && !/^\s*[.#\w-][^<]*\{/.test(part) ? hlHtml(part) : hlCss(part);
+    }).join('');
+  }
+  return esc(code);
+}
+
+const FILE_LABEL = { html: 'index.html', css: 'styles.css', mixed: 'index.html · styles.css', js: 'script.js', ts: 'index.ts', jsx: 'App.jsx', tsx: 'App.tsx', bash: 'Терминал', tree: 'Папка проекта', text: 'Схема' };
+
+export function codeWindow(code, { lang, label, extraClass = '' } = {}) {
+  const l = lang || detectLang(code);
+  return `<div class="code-window ${extraClass}"><div class="window-head"><span>${esc(label || FILE_LABEL[l] || '')}</span><span class="window-dots" aria-hidden="true">● ● ●</span></div><pre>${highlight(code, l)}</pre></div>`;
+}
+
+// Варианты ответа, похожие на код, тоже подсвечиваем.
+export function inlineCode(text) {
+  const l = detectLang(text);
+  if (l === 'text') return esc(text);
+  return highlight(text, l === 'mixed' ? 'html' : l);
+}
+
+// ───────────── Редактор кода с подсветкой
+export function createEditor(host, { value = '', lang = 'html', placeholder = '', onInput, onPaste } = {}) {
+  host.innerHTML = `<div class="editor"><div class="gutter" aria-hidden="true"><div></div></div><div class="area"><pre aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Редактор кода" placeholder="${esc(placeholder)}"></textarea></div></div>`;
+  const ta = host.querySelector('textarea');
+  const pre = host.querySelector('pre');
+  const gutter = host.querySelector('.gutter > div');
+  ta.value = value;
+  const paint = () => {
+    pre.innerHTML = `${highlight(ta.value, lang)}\n`;
+    const lines = ta.value.split('\n').length;
+    if (gutter.childElementCount !== lines) gutter.innerHTML = Array.from({ length: lines }, (_, i) => `<div>${i + 1}</div>`).join('');
+    sync();
+  };
+  const sync = () => {
+    pre.scrollTop = ta.scrollTop;
+    pre.scrollLeft = ta.scrollLeft;
+    gutter.style.transform = `translateY(${-ta.scrollTop}px)`;
+  };
+  ta.addEventListener('scroll', sync);
+  ta.addEventListener('input', () => { paint(); onInput?.(ta.value); });
+  if (onPaste) ta.addEventListener('paste', onPaste);
+  ta.addEventListener('keydown', (e) => {
+    const { selectionStart: s, selectionEnd: en, value: v } = ta;
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      if (e.shiftKey) {
+        const ls = v.lastIndexOf('\n', s - 1) + 1;
+        if (v.slice(ls, ls + 2) === '  ') { ta.setRangeText('', ls, ls + 2, 'preserve'); ta.selectionStart = ta.selectionEnd = Math.max(ls, s - 2); }
+      } else ta.setRangeText('  ', s, en, 'end');
+      ta.dispatchEvent(new Event('input'));
+    } else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
+      const ls = v.lastIndexOf('\n', s - 1) + 1;
+      const indent = v.slice(ls).match(/^[ \t]*/)[0];
+      const prev = v.slice(0, s).trimEnd();
+      const opens = /\{$/.test(prev) || (/<[a-zA-Z][^>]*>$/.test(prev) && !/<\/[^>]+>$/.test(prev) && !/\/>$/.test(prev) && !/<(img|br|meta|link|input|hr)\b[^>]*>$/i.test(prev));
+      const next = v.slice(en);
+      const closesNext = /^\s*(\}|<\/)/.test(next);
+      e.preventDefault();
+      if (opens && closesNext) {
+        ta.setRangeText(`\n${indent}  \n${indent}`, s, en, 'start');
+        ta.selectionStart = ta.selectionEnd = s + indent.length + 3;
+      } else ta.setRangeText(`\n${indent}${opens ? '  ' : ''}`, s, en, 'end');
+      ta.dispatchEvent(new Event('input'));
+    }
+  });
+  // Закрывающая «}» или «</…» на пустой строке — убираем один уровень отступа.
+  ta.addEventListener('input', (e) => {
+    if (e.inputType !== 'insertText' || !(e.data === '}' || e.data === '/')) return;
+    const s = ta.selectionStart;
+    const v = ta.value;
+    const ls = v.lastIndexOf('\n', s - 1) + 1;
+    const line = v.slice(ls, s);
+    if (/^ {2,}(\}|<\/)$/.test(line)) {
+      ta.setRangeText('', ls, ls + 2, 'preserve');
+      ta.selectionStart = ta.selectionEnd = s - 2;
+      paint();
+      onInput?.(ta.value);
+    }
+  });
+  paint();
+  return { textarea: ta, get value() { return ta.value; }, focus: () => ta.focus() };
+}
+
+// ───────────── Интерфейс
+export function toast(text, ms = 3500) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.setAttribute('role', 'status');
+  el.textContent = text;
+  document.body.append(el);
+  setTimeout(() => el.remove(), ms);
+}
+
+export function confirmDialog({ title, text, ok = 'Да', cancel = 'Отмена', danger = false }) {
+  return new Promise((resolve) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'overlay';
+    wrap.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+      <h2 id="dlg-t">${esc(title)}</h2>
+      <div>${text}</div>
+      <div class="actions" style="margin-top:22px;justify-content:flex-end">
+        <button class="action secondary" data-r="0">${esc(cancel)}</button>
+        <button class="action ${danger ? 'danger' : ''}" data-r="1">${esc(ok)}</button>
+      </div></div>`;
+    document.body.append(wrap);
+    const done = (v) => { wrap.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
+    document.addEventListener('keydown', onKey, true);
+    wrap.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-r]');
+      if (b) done(b.dataset.r === '1');
+      else if (e.target === wrap) done(false);
+    });
+    wrap.querySelector('[data-r="1"]').focus();
+  });
+}
+
+export const pctClass = (p) => (p >= 80 ? 'good' : p >= 60 ? 'mid' : 'bad');
+export const gradeOf = (p) => (p >= 85 ? 'Отлично' : p >= 70 ? 'Хорошо' : p >= 50 ? 'Удовлетворительно' : 'Не сдал');
+
+export function fmtTime(ms) {
+  if (!ms) return '—';
+  return new Date(ms).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+export function fmtLeft(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+}
+
+export const IG_URL = 'https://www.instagram.com/microstudio_official/';
+// Подпись разработчика со ссылкой на Instagram
+export const credit = () => `<a class="credit" href="${IG_URL}" target="_blank" rel="noopener" title="MicroStudio в Instagram"><span class="ig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg></span><span>Сайт разработан <b>MicroStudio</b></span></a>`;
+
+export const FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap">';
+
+// Код в вопросе теста урока — без шапки окна
+export const codeBlock = (code, lang) => `<pre class="qz-code"><code>${highlight(code, lang)}</code></pre>`;
+
+// `код` в тексте вопроса → инлайн-код
+export const rich = (s) => esc(s).replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+
+export const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватный режим */ } },
+  del(k) { try { localStorage.removeItem(k); } catch { /* */ } },
+};

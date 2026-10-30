@@ -6,7 +6,7 @@ window.COURSE = {
   title: 'MetaLabs · FullStack',
   // После каждого блока — итоговый тест блока; после каждого урока — короткий тест в ml-quiz.
   blocks: [
-    { n: 1, title: 'Вёрстка и Git', tracks: ['html'], exam: 'https://ml-program.vercel.app' },
+    { n: 1, title: 'Вёрстка и Git', tracks: ['html'], exam: '/exam/' },
     { n: 2, title: 'JavaScript и TypeScript', tracks: ['js', 'ts'] },
     { n: 3, title: 'React', tracks: ['react'] },
     { n: 4, title: 'Node.js и NestJS', tracks: ['node', 'nest'] },
@@ -33,7 +33,7 @@ window.COURSE = {
         { n: 15, title: 'Git: GitHub и Pages', hw: 'Сайт в интернете', ready: true },
         { n: 16, title: 'Git: работа в команде', hw: 'Ветка и Pull Request', ready: true },
         { n: 17, title: 'Проект в паре', hw: 'Сайт команды', ready: true },
-        { n: 18, title: 'Итоговый тест блока', hw: 'Тест: HTML, CSS, Git', exam: 'https://ml-program.vercel.app' },
+        { n: 18, title: 'Итоговый тест блока', hw: 'Тест: HTML, CSS, Git', exam: '/exam/' },
       ],
     },
     {

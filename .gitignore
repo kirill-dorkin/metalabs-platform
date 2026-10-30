@@ -2,10 +2,10 @@ node_modules/
 data/
 .env
 .env.*
-!.env.example
 .vercel
 .DS_Store
 dist/
 .verify-tmp/
 TEACHER_PASSWORD*
 .env*
+!.env.example

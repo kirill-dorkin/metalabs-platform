@@ -1,0 +1,682 @@
+import { $, $$, api, esc, codeWindow, inlineCode, createEditor, toast, confirmDialog, fmtLeft, credit, store } from '/app/core.js';
+
+const LEVEL = {
+  1: { title: 'База', long: 'Часть 1 · Базовые понятия', hint: 'определения и смысл' },
+  2: { title: 'Чтение кода', long: 'Часть 2 · Чтение кода', hint: 'что делает этот код' },
+  3: { title: 'Анализ', long: 'Часть 3 · Анализ и ошибки', hint: 'найти ошибку, посчитать' },
+  4: { title: 'Практика', long: 'Часть 4 · Практика', hint: 'пишем код сами' },
+};
+const KEYS = 'ABCDEFGH';
+
+const ls = store;
+
+const token = ls.get('mlp_token');
+if (!token) location.replace('/exam/');
+
+const app = $('#app');
+const S = {
+  state: null, items: [], answers: {}, rev: 0, offset: 0, current: 0,
+  flags: new Set(JSON.parse(ls.get(`mlp_flags_${token}`) || '[]')),
+  saveTimer: null, saving: false, pending: false, dirty: false,
+  finishing: false, warned10: false, warned1: false, away: null, awayCount: 0, awayMs: 0,
+};
+const backupKey = `mlp_ans_${token}`;
+const lessonOf = (q) => Number(String(q.topic).replace(/\D/g, ''));
+const plural = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
+
+// Тексты вопросов: всё, что похоже на тег, показываем как код.
+const rich = (t) => esc(t).replace(/(&lt;\/?[!a-zA-Z][^&]*?&gt;)/g, '<code>$1</code>');
+const richReq = (t) => esc(t)
+  .replace(/(&lt;\/?[!a-zA-Z][^&]*?&gt;)/g, '<code>$1</code>')
+  .replace(/(^|[\s(«])(\.[a-z][\w-]*(?:\s[a-z]+)?)(?=[\s:,)»]|$)/g, '$1<code>$2</code>')
+  .replace(/(&quot;[^&]*?&quot;)/g, '<code>$1</code>');
+
+function handleFatal(e) {
+  if (e.status === 401) { ls.del('mlp_token'); location.replace('/exam/'); return true; }
+  return false;
+}
+
+async function load() {
+  try {
+    const st = await api('/api/exam/state', { token });
+    S.state = st;
+    S.offset = st.serverNow - Date.now();
+    if (st.status === 'ready') renderIntro();
+    else if (st.status === 'in_progress') initTest(st);
+    else renderDone();
+  } catch (e) {
+    if (handleFatal(e)) return;
+    app.innerHTML = `<div class="center-wrap" style="padding:30vh 16px"><div class="callout red">${esc(e.message)}</div><p style="margin-top:16px"><button class="action secondary" onclick="location.reload()">Обновить</button></p></div>`;
+  }
+}
+
+// ───────────────────────── Вступление
+function renderIntro() {
+  const st = S.state;
+  const parts = (st.overview || []).sort((x, y) => x.level - y.level);
+  const total = parts.reduce((n, p) => n + p.count, 0);
+  const first = st.fullName.split(' ')[1] || st.fullName;
+  const route = parts.map((p) => `${esc(LEVEL[p.level].title.toLowerCase())} <b>${p.count}</b>`).join(' → ');
+  app.innerHTML = `<div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
+    <main class="stage"><div class="stage-inner q-enter" style="max-width:860px">
+      <div>
+        <span class="eyebrow">Итоговый тест · ${esc(st.sessionTitle)}</span>
+        <h1 class="display">${esc(first)},<br><span class="accent">готовы начать?</span></h1>
+        <p class="lead" style="margin-top:18px">${total} заданий за&nbsp;${st.durationMin} минут: ${route}.</p>
+      </div>
+      <div class="instruction-rows">
+        <div><span class="step-num">01</span><p>Таймер стартует после «Начать» и&nbsp;<b>не останавливается</b>, даже если закрыть вкладку.</p></div>
+        <div><span class="step-num">02</span><p>Ответы <b>сохраняются сами</b>. Пропал интернет — откройте сайт снова на&nbsp;этом устройстве и&nbsp;продолжайте.</p></div>
+        <div><span class="step-num">03</span><p>Уходы с&nbsp;вкладки <b>видны вам и&nbsp;преподавателю</b>. Тест проходится самостоятельно.</p></div>
+      </div>
+      <div class="actions"><button class="action big" id="start">Начать тест ↗</button><button class="action ghost" id="notme">Это не я</button></div>
+    </div></main><footer class="site-footer">${credit()}</footer></div>`;
+  $('#start').onclick = async () => {
+    $('#start').disabled = true;
+    try {
+      const st2 = await api('/api/exam/start', { method: 'POST', token });
+      S.state = st2;
+      S.offset = st2.serverNow - Date.now();
+      initTest(st2);
+    } catch (e) { if (!handleFatal(e)) { toast(e.message); $('#start').disabled = false; } }
+  };
+  $('#notme').onclick = () => { ls.del('mlp_token'); location.replace('/exam/'); };
+}
+
+// ───────────────────────── Тест
+function initTest(st) {
+  S.items = st.items;
+  S.answers = st.answers || {};
+  S.rev = st.rev || 0;
+  S.awayCount = st.blurCount || 0;
+  S.awayMs = st.blurMs || 0;
+  try {
+    const b = JSON.parse(ls.get(backupKey) || 'null');
+    if (b && b.rev > S.rev) { S.answers = b.answers; S.rev = b.rev - 1; queueSave(50); }
+  } catch { /* */ }
+  const saved = Number(ls.get(`mlp_cur_${token}`));
+  S.current = Number.isInteger(saved) && saved >= 0 && saved < S.items.length ? saved : 0;
+  renderShell();
+  renderQuestion();
+  setInterval(tick, 500);
+  tick();
+  setupAwayTracking();
+  setupKeys();
+  setInterval(() => {
+    if (document.hidden) return;
+    api('/api/exam/event', { method: 'POST', token, body: { type: 'ping' } })
+      .then((r) => { if (r?.deadlineAt) S.state.deadlineAt = r.deadlineAt; if (r?.serverNow) S.offset = r.serverNow - Date.now(); })
+      .catch(() => {});
+  }, 60_000);
+  window.addEventListener('beforeunload', (e) => { if (S.dirty || S.saving) { e.preventDefault(); e.returnValue = ''; } });
+}
+
+function renderShell() {
+  const st = S.state;
+  const byLevel = {};
+  S.items.forEach((q, i) => { (byLevel[q.level] ||= []).push(i); });
+  app.innerHTML = `<div class="exam">
+    <aside class="qnav" id="qnav" aria-label="Список вопросов">
+      <button class="icon-button qnav-close" id="navClose" aria-label="Закрыть список">✕</button>
+      <div class="qnav-head">
+        <b>${esc(st.fullName)}</b>
+        <div class="meta" id="answeredLbl"></div>
+        <div class="bar"><div class="bg-good" id="progressBar" style="width:0"></div></div>
+      </div>
+      <div class="qnav-body" id="qnavBody">
+        ${Object.entries(byLevel).map(([lvl, idxs]) => `<div class="qnav-part"><h4>${esc(LEVEL[lvl].long.replace(' · ', ' '))}<span data-part="${lvl}"></span></h4>
+          <div class="qnav-grid">${idxs.map((i) => {
+            const q = S.items[i];
+            return q.type === 'code'
+              ? `<button class="qtile wide" data-i="${i}" title="${esc(q.title)}">${i + 1}. ${esc(q.title)}</button>`
+              : `<button class="qtile" data-i="${i}" aria-label="Вопрос ${i + 1}">${i + 1}</button>`;
+          }).join('')}</div></div>`).join('')}
+      </div>
+      <div class="qnav-legend"><span><i style="background:#1a2011;border-color:var(--lime-line)"></i>есть ответ</span><span><i></i>нет ответа</span><span><i style="background:var(--orange);border-color:var(--orange);border-radius:50%"></i>отложен</span></div>
+    </aside>
+    <div class="exam-main">
+      <header class="mini-bar">
+        <button class="text-btn nav-toggle" id="navToggle" aria-controls="qnav" aria-expanded="false" aria-label="Список вопросов">☰<span class="lbl"> Вопросы</span></button>
+        <span class="spacer"></span>
+        <span class="save-state" id="saveState"><span class="dot"></span><span class="label">автосохранение</span></span>
+        <span class="away-meter" id="awayMeter" title="Сколько раз вы уходили со страницы теста и сколько времени провели вне неё. Преподаватель видит эти же цифры."></span>
+        <div class="timer" id="timer" title="Осталось времени">—:—:—</div>
+        <button class="action" id="finishBtn">Завершить</button>
+      </header>
+      <main class="stage" id="stage"><div class="stage-inner" id="qHost"></div></main>
+      <footer class="exam-foot"><button class="flag-btn" id="flagBtn" type="button"></button></footer>
+    </div>
+  </div>`;
+  $('#finishBtn').onclick = finishFlow;
+  $('#flagBtn').onclick = toggleFlag;
+  $('#navToggle').onclick = () => toggleNav(true);
+  $('#navClose').onclick = () => toggleNav(false);
+  $('#qnavBody').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-i]');
+    if (!b) return;
+    go(Number(b.dataset.i));
+    toggleNav(false);
+  });
+  bindHost($('#qHost'));
+  updateProgress();
+  renderAway();
+}
+
+const fmtAway = (ms) => { const sec = Math.round(ms / 1000); return sec < 60 ? `${sec} с` : `${Math.floor(sec / 60)} мин ${String(sec % 60).padStart(2, '0')} с`; };
+const timesWord = (n) => (n % 10 === 1 && n % 100 !== 11 ? 'раз' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'раза' : 'раз');
+function renderAway() {
+  const el = $('#awayMeter');
+  if (!el) return;
+  const n = S.awayCount;
+  const level = n === 0 ? 'ok' : (n >= 5 || S.awayMs >= 180000) ? 'bad' : 'warn';
+  el.className = `away-meter ${level}`;
+  el.innerHTML = n === 0
+    ? '<span class="dot"></span><span><span class="lbl">Вне вкладки: </span><b>0</b></span>'
+    : `<span class="dot"></span><span><span class="lbl">Вне вкладки: </span><b>${n} ${timesWord(n)}</b> · <b>${fmtAway(S.awayMs)}</b></span>`;
+}
+
+const isMobileNav = () => matchMedia('(max-width: 980px)').matches;
+function toggleNav(open) {
+  const nav = $('#qnav');
+  if (!nav) return;
+  const want = open ?? !nav.classList.contains('open');
+  if (!isMobileNav()) return;
+  nav.classList.toggle('open', want);
+  $('#navToggle').setAttribute('aria-expanded', String(want));
+  document.querySelector('.qnav-backdrop')?.remove();
+  if (want) {
+    const bd = document.createElement('div');
+    bd.className = 'qnav-backdrop';
+    bd.onclick = () => toggleNav(false);
+    document.body.append(bd);
+  }
+}
+
+const isAnswered = (v) => !(v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.values(v).some((x) => x !== null && x !== '')));
+
+function updateProgress() {
+  const answered = S.items.filter((q) => isAnswered(S.answers[q.id])).length;
+  $('#answeredLbl').textContent = `ОТВЕЧЕНО ${answered} ИЗ ${S.items.length}`;
+  $('#progressBar').style.width = `${(answered / S.items.length) * 100}%`;
+  const q = S.items[S.current];
+  const flagged = S.flags.has(q.id);
+  $('#flagBtn').innerHTML = flagged ? '★ Отложен — вернуться позже' : '☆ Вернуться позже';
+  $('#flagBtn').title = flagged ? 'Убрать отметку' : 'Отметить вопрос, чтобы вернуться к нему';
+  $('#flagBtn').setAttribute('aria-pressed', String(flagged));
+  const perPart = {};
+  $$('.qtile').forEach((b) => {
+    const i = Number(b.dataset.i);
+    const it = S.items[i];
+    const done = isAnswered(S.answers[it.id]);
+    b.classList.toggle('answered', done);
+    b.classList.toggle('current', i === S.current);
+    b.classList.toggle('flag', S.flags.has(it.id));
+    const p = (perPart[it.level] ||= [0, 0]);
+    p[1]++; if (done) p[0]++;
+  });
+  for (const [lvl, [a, t]] of Object.entries(perPart)) { const el = document.querySelector(`[data-part="${lvl}"]`); if (el) el.textContent = `${a}/${t}`; }
+  document.querySelector('.qtile.current')?.scrollIntoView({ block: 'nearest' });
+}
+
+function go(i) {
+  clearTimeout(autoTimer);
+  if (i < 0 || i >= S.items.length) return;
+  S.current = i;
+  ls.set(`mlp_cur_${token}`, String(i));
+  renderQuestion();
+  $('#stage').scrollTop = 0;
+}
+
+function toggleFlag() {
+  const q = S.items[S.current];
+  if (S.flags.has(q.id)) S.flags.delete(q.id); else S.flags.add(q.id);
+  ls.set(`mlp_flags_${token}`, JSON.stringify([...S.flags]));
+  updateProgress();
+}
+
+function setAnswer(id, value, delay = 400) {
+  S.answers[id] = value;
+  S.dirty = true;
+  ls.set(backupKey, JSON.stringify({ answers: S.answers, rev: Math.max(Date.now(), S.rev + 1) }));
+  queueSave(delay);
+  updateProgress();
+}
+
+function queueSave(delay) {
+  clearTimeout(S.saveTimer);
+  S.saveTimer = setTimeout(save, delay);
+  setSaveState('сохраняем…', 'busy');
+}
+
+function setSaveState(text, kind = '') {
+  const el = $('#saveState');
+  if (!el) return;
+  el.className = `save-state ${kind}`;
+  el.innerHTML = `<span class="dot"></span><span class="label">${esc(text)}</span>`;
+}
+
+async function save() {
+  if (S.saving) { S.pending = true; return; }
+  if (S.finishing) return;
+  S.saving = true;
+  S.dirty = false;
+  const rev = Math.max(Date.now(), S.rev + 1);
+  try {
+    const r = await api('/api/exam/answers', { method: 'PUT', token, body: { answers: S.answers, rev } });
+    S.rev = Math.max(S.rev, r.rev || rev);
+    if (r.serverNow) S.offset = r.serverNow - Date.now();
+    if (r.deadlineAt) S.state.deadlineAt = r.deadlineAt;
+    setSaveState(`сохранено ${new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`);
+  } catch (e) {
+    if (handleFatal(e)) return;
+    if (e.finished) { renderDoneAfterFinish(); return; }
+    S.dirty = true;
+    setSaveState(e.network ? 'нет связи — ответы на устройстве' : e.message, 'err');
+    clearTimeout(S.saveTimer);
+    S.saveTimer = setTimeout(save, 4000);
+  } finally {
+    S.saving = false;
+    if (S.pending) { S.pending = false; save(); }
+  }
+}
+
+// ───────────────────────── Вопросы
+function eyebrowHtml(q) {
+  return `<span class="eyebrow">Вопрос ${q.n} <span class="dim">/ ${esc(LEVEL[q.level].long.split(' · ')[1])} · урок ${lessonOf(q)} · ${q.points} ${plural(q.points, 'балл', 'балла', 'баллов')}</span></span>`;
+}
+
+const looksLikeCode = (s) => /^\s*(<|[.#*]?[a-z-]+\s*\{|git\s|[a-z-]+:\s)/i.test(s) || /^[<.#]/.test(s) || /^[a-z-]+: [^ ]+;?$/.test(s);
+
+function answerArea(q) {
+  const a = S.answers[q.id];
+  if (q.type === 'single' || q.type === 'multi') {
+    const multi = q.type === 'multi';
+    return `${multi ? '<p class="q-hint" style="margin:0 0 4px">Выберите все подходящие варианты — за лишние снимаются баллы.</p>' : ''}
+      <div class="options" role="${multi ? 'group' : 'radiogroup'}" aria-label="Варианты ответа">${q.options.map((o, i) => {
+        const checked = multi ? Array.isArray(a) && a.includes(i) : a === i;
+        const code = looksLikeCode(o);
+        return `<button type="button" class="option ${multi ? 'multi' : ''}" role="${multi ? 'checkbox' : 'radio'}" aria-checked="${checked}" data-i="${i}">
+          <span class="key">${checked && multi ? '✓' : KEYS[i]}</span><span class="opt ${code ? 'is-code' : ''}">${code ? inlineCode(o) : esc(o)}</span></button>`;
+      }).join('')}</div>${multi ? doneBtn : ''}`;
+  }
+  if (q.type === 'text') {
+    return `<label class="field" style="max-width:560px"><span class="eyebrow dim" style="color:var(--muted);margin:0 0 10px">Ваш ответ</span>
+      <input class="input answer-input" id="textAns" maxlength="200" autocomplete="off" spellcheck="false" placeholder="${esc(q.placeholder || '')}" value="${esc(a ?? '')}"></label>
+      <p class="q-hint">Регистр и лишние пробелы не важны. <kbd>Enter</kbd> — следующий вопрос.</p>`;
+  }
+  if (q.type === 'order') {
+    const seq = Array.isArray(a) && a.length === q.items.length ? a : q.items.map((_, i) => i);
+    return `<div class="order-list">${seq.map((idx, pos) => `<div class="order-item"><span class="n">${String(pos + 1).padStart(2, '0')}</span><span class="txt">${inlineCode(q.items[idx])}</span>
+        <button class="nav-button" data-up="${pos}" ${pos === 0 ? 'disabled' : ''} aria-label="Выше">↑</button>
+        <button class="nav-button" data-down="${pos}" ${pos === seq.length - 1 ? 'disabled' : ''} aria-label="Ниже">↓</button></div>`).join('')}</div>
+      ${Array.isArray(a) ? doneBtn : '<div class="callout orange" style="max-width:760px">Ответ ещё не дан. Переставьте строки кнопками ↑ ↓ или, если порядок уже верный, подтвердите его. <button class="action sm" id="orderOk" style="margin-left:8px">Порядок верный</button></div>'}`;
+  }
+  if (q.type === 'match') {
+    const cur = a && typeof a === 'object' ? a : {};
+    return `<div class="match-list">${q.rows.map((r, i) => `<div class="match-row"><div class="left ${looksLikeCode(r) ? '' : 'plain'}">${looksLikeCode(r) ? inlineCode(r) : esc(r)}</div>
+      <select class="input ${cur[i] !== undefined && cur[i] !== null ? 'filled' : ''}" data-row="${i}" aria-label="Пара для ${esc(r)}"><option value="">— выберите —</option>${q.choices.map((c, j) => `<option value="${j}" ${cur[i] === j ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`).join('')}</div>`;
+  }
+  return '';
+}
+
+function renderQuestion() {
+  const q = S.items[S.current];
+  const host = $('#qHost');
+  updateProgress();
+  if (q.type === 'code') { renderPractice(q, host); return; }
+  host.className = 'stage-inner q-enter';
+  host.innerHTML = `<div>${eyebrowHtml(q)}<h2 class="q-title">${rich(q.text)}</h2></div>
+    ${q.code ? `<div class="q-split"><div class="q-code">${codeWindow(q.code)}</div><div id="answerArea">${answerArea(q)}</div></div>` : `<div style="max-width:980px" id="answerArea">${answerArea(q)}</div>`}`;
+  bindAnswer(q);
+}
+
+function bindAnswer(q) {
+  if (q.type !== 'text') return;
+  const inp = $('#textAns');
+  inp.addEventListener('input', () => setAnswer(q.id, inp.value, 700));
+  inp.addEventListener('paste', (e) => reportPaste(e, q));
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(S.current + 1); } });
+  if (matchMedia('(pointer: fine)').matches) inp.focus();
+}
+
+// Один обработчик на весь контейнер вопросов: он живёт всё время теста.
+function bindHost(host) {
+  host.addEventListener('click', (e) => {
+    const q = S.items[S.current];
+    if (e.target.closest('[data-done]')) { go(S.current + 1); return; }
+    if (q.type === 'single' || q.type === 'multi') {
+      const b = e.target.closest('.option');
+      if (b) chooseOption(q, Number(b.dataset.i));
+      return;
+    }
+    if (q.type !== 'order') return;
+    const up = e.target.closest('[data-up]');
+    const down = e.target.closest('[data-down]');
+    const ok = e.target.closest('#orderOk');
+    if (!up && !down && !ok) return;
+    const seq = Array.isArray(S.answers[q.id]) && S.answers[q.id].length === q.items.length ? [...S.answers[q.id]] : q.items.map((_, i) => i);
+    if (up) { const p = Number(up.dataset.up); [seq[p - 1], seq[p]] = [seq[p], seq[p - 1]]; }
+    if (down) { const p = Number(down.dataset.down); [seq[p + 1], seq[p]] = [seq[p], seq[p + 1]]; }
+    setAnswer(q.id, seq, 300);
+    if (ok) { autoNext(150); return; }
+    $('#answerArea').innerHTML = answerArea(q);
+  });
+  host.addEventListener('change', (e) => {
+    const q = S.items[S.current];
+    const sel = e.target.closest('select[data-row]');
+    if (q.type !== 'match' || !sel) return;
+    const cur = { ...(S.answers[q.id] || {}) };
+    cur[sel.dataset.row] = sel.value === '' ? null : Number(sel.value);
+    sel.classList.toggle('filled', sel.value !== '');
+    setAnswer(q.id, cur, 300);
+    if (q.rows.every((_, i) => cur[i] !== undefined && cur[i] !== null)) autoNext(600);
+  });
+}
+
+// Автопереход к следующему вопросу после ответа
+let autoTimer = null;
+function autoNext(delay = 420) {
+  clearTimeout(autoTimer);
+  const from = S.current;
+  if (from >= S.items.length - 1) return;
+  autoTimer = setTimeout(() => { if (S.current === from && !S.finishing) go(from + 1); }, delay);
+}
+const doneBtn = '<div style="margin-top:14px"><button type="button" class="action sm secondary" data-done>Готово →</button></div>';
+
+function chooseOption(q, i) {
+  if (i < 0 || i >= q.options.length) return;
+  if (q.type === 'single') {
+    setAnswer(q.id, i, 200);
+    autoNext();
+  } else {
+    const cur = Array.isArray(S.answers[q.id]) ? [...S.answers[q.id]] : [];
+    const k = cur.indexOf(i);
+    if (k === -1) cur.push(i); else cur.splice(k, 1);
+    setAnswer(q.id, cur.sort((x, y) => x - y), 300);
+  }
+  const a = S.answers[q.id];
+  $$('.option', $('#qHost')).forEach((b) => {
+    const j = Number(b.dataset.i);
+    const on = q.type === 'single' ? a === j : a.includes(j);
+    b.setAttribute('aria-checked', String(on));
+    b.querySelector('.key').textContent = on && q.type === 'multi' ? '✓' : KEYS[j];
+  });
+}
+
+function reportPaste(e, q) {
+  const text = e.clipboardData?.getData('text') || '';
+  if (text.length >= 40) api('/api/exam/event', { method: 'POST', token, body: { type: 'paste', length: text.length, q: q.id } }).catch(() => {});
+}
+
+// ───────────────────────── Практика
+const PREVIEW_WIDTHS = [390, 760, 1200];
+
+function previewDoc(q, code) {
+  if (q.mode === 'css') {
+    const css = String(code || '').replace(/<\/style/gi, '<\\/style');
+    return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;margin:16px;color:#20231d;line-height:1.45}</style><style>${css}</style></head><body>${q.givenHtml}<div style="height:600px"></div></body></html>`;
+  }
+  return String(code || '') || '<p style="font-family:system-ui;color:#8a917d;padding:20px">Здесь появится результат вашего кода</p>';
+}
+
+function renderPractice(q, host) {
+  const code = S.answers[q.id] ?? q.starter ?? '';
+  const pw = Number(ls.get('mlp_pw')) || (q.mode === 'css' ? 760 : 1200);
+  const k = S.items.filter((x) => x.type === 'code').indexOf(q) + 1;
+  host.className = 'stage-inner top q-enter';
+  host.innerHTML = `<div>
+      <span class="eyebrow">Практика ${k} / 6 <span class="dim">· урок ${lessonOf(q)} · ~${q.minutes} мин · 10 баллов</span></span>
+      <h2 class="title">${esc(q.title)}</h2>
+      <p class="lead" style="margin-top:12px">${rich(q.text)}</p>
+    </div>
+    <div class="practice">
+      <div class="stack">
+        <div><span class="eyebrow" style="color:var(--muted)">Требования · каждое — равная доля</span>
+          <div class="req-list">${q.requirements.map((r, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><span>${richReq(r)}</span></div>`).join('')}</div>
+        </div>
+        ${q.givenHtml ? `<details open><summary>Готовый HTML — менять не нужно</summary>${codeWindow(q.givenHtml, { lang: 'html', label: 'index.html · готово' })}</details>` : ''}
+      </div>
+      <div>
+        <div class="code-window">
+          <div class="window-head"><span>${q.mode === 'css' ? 'styles.css' : 'index.html'} · ваш код</span><span><kbd>Tab</kbd> отступ · автосохранение</span></div>
+          <div id="editorHost"></div>
+        </div>
+        <div class="preview">
+          <div class="preview-head"><span>ЖИВОЙ РЕЗУЛЬТАТ</span><span class="spacer"></span>
+            <div class="switches" role="group" aria-label="Ширина экрана">${PREVIEW_WIDTHS.map((w) => `<button type="button" class="switch" data-w="${w}" aria-pressed="${w === pw}">${w}px</button>`).join('')}</div>
+          </div>
+          <div class="frame-host" id="stageFrame"><iframe id="preview" sandbox title="Просмотр результата"></iframe></div>
+        </div>
+      </div>
+    </div>`;
+  let width = pw;
+  const frame = $('#preview');
+  const stage = $('#stageFrame');
+  const layout = () => {
+    const avail = stage.clientWidth || 600;
+    const scale = Math.min(1, avail / width);
+    frame.style.width = `${width}px`;
+    frame.style.height = `${stage.clientHeight / scale}px`;
+    frame.style.transform = `scale(${scale})`;
+    frame.style.margin = scale < 1 ? '0' : '0 auto';
+  };
+  let pt = null;
+  const editor = createEditor($('#editorHost'), {
+    value: code,
+    lang: q.mode === 'css' ? 'css' : 'html',
+    placeholder: q.mode === 'css' ? '/* Пишите CSS здесь */' : '<!-- Пишите HTML здесь -->',
+    onInput: (v) => { setAnswer(q.id, v, 1200); clearTimeout(pt); pt = setTimeout(() => { frame.srcdoc = previewDoc(q, v); }, 350); },
+    onPaste: (e) => reportPaste(e, q),
+  });
+  host.querySelector('.switches').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-w]');
+    if (!b) return;
+    width = Number(b.dataset.w);
+    ls.set('mlp_pw', String(width));
+    $$('.switch', host).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    layout();
+  });
+  new ResizeObserver(layout).observe(stage);
+  layout();
+  frame.srcdoc = previewDoc(q, editor.value);
+}
+
+// ───────────────────────── Клавиатура
+function setupKeys() {
+  document.addEventListener('keydown', (e) => {
+    if (S.finishing || document.querySelector('.overlay')) return;
+    const t = e.target;
+    const typing = t.closest?.('input, textarea, select, [contenteditable]');
+    if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+    const q = S.items[S.current];
+    if (e.key === 'ArrowRight' || (e.key === 'Enter' && q.type !== 'code')) { e.preventDefault(); go(S.current + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(S.current - 1); }
+    else if (e.key === 'Escape') toggleNav(false);
+    else if ((q.type === 'single' || q.type === 'multi')) {
+      const k = e.key.toUpperCase();
+      let idx = KEYS.indexOf(k);
+      if (idx === -1 && /^[1-8]$/.test(e.key)) idx = Number(e.key) - 1;
+      if (idx === -1) idx = 'ФИСВУАПР'.indexOf(k); // те же клавиши в русской раскладке
+      if (idx !== -1 && idx < q.options.length) { e.preventDefault(); chooseOption(q, idx); }
+    }
+  });
+}
+
+// ───────────────────────── Таймер и завершение
+function tick() {
+  if (!S.state?.deadlineAt) return;
+  const left = S.state.deadlineAt - (Date.now() + S.offset);
+  const el = $('#timer');
+  if (!el) return;
+  el.textContent = fmtLeft(left);
+  el.classList.toggle('warn', left < 15 * 60_000 && left >= 5 * 60_000);
+  el.classList.toggle('danger', left < 5 * 60_000);
+  if (left < 10 * 60_000 && !S.warned10 && left > 60_000) { S.warned10 = true; toast('Осталось меньше 10 минут — проверьте, что ответили на всё.', 6000); }
+  if (left < 60_000 && !S.warned1 && left > 0) { S.warned1 = true; toast('Осталась 1 минута!', 6000); }
+  if (left <= 0 && !S.finishing) timeUp();
+}
+
+async function timeUp() {
+  S.finishing = true;
+  app.querySelectorAll('textarea, input, select, button').forEach((el) => { el.disabled = true; });
+  setSaveState('время вышло — отправляем…', 'busy');
+  await sendFinish();
+}
+
+async function sendFinish() {
+  for (let i = 0; i < 5; i++) {
+    try {
+      const st = await api('/api/exam/finish', { method: 'POST', token, body: { answers: S.answers, rev: Math.max(Date.now(), S.rev + 1) } });
+      S.state = st;
+      S.dirty = false;
+      ls.del(backupKey);
+      renderDone();
+      return;
+    } catch (e) {
+      if (handleFatal(e)) return;
+      if (e.finished) { renderDoneAfterFinish(); return; }
+      setSaveState('нет связи, пробуем снова…', 'err');
+      await new Promise((r) => setTimeout(r, 2500));
+    }
+  }
+  toast('Не удалось связаться с сервером. Не закрывайте страницу и позовите преподавателя — ответы сохранены на устройстве.', 12000);
+  S.finishing = false;
+}
+
+async function finishFlow() {
+  const unanswered = S.items.filter((q) => !isAnswered(S.answers[q.id])).length;
+  const flagged = S.items.filter((q) => S.flags.has(q.id)).length;
+  const ok = await confirmDialog({
+    title: 'Завершить тест?',
+    text: `${unanswered ? `<p><b>Без ответа: ${unanswered}</b> — за них будет 0 баллов.</p>` : '<p><b>Вы ответили на все вопросы.</b></p>'}
+      ${flagged ? `<p>Отложено для проверки: ${flagged}.</p>` : ''}
+      <p>После завершения изменить ответы будет нельзя.</p>`,
+    ok: 'Завершить тест', cancel: 'Вернуться',
+  });
+  if (!ok) return;
+  S.finishing = true;
+  clearTimeout(S.saveTimer);
+  $('#finishBtn').disabled = true;
+  await sendFinish();
+}
+
+async function renderDoneAfterFinish() {
+  S.dirty = false;
+  try { S.state = await api('/api/exam/state', { token }); } catch { /* */ }
+  ls.del(backupKey);
+  renderDone();
+}
+
+function renderDone() {
+  const st = S.state;
+  if (st.review) { renderReview(st); return; }
+  const reason = { student: 'Вы завершили тест.', timeout: 'Время вышло — тест завершён автоматически.', teacher: 'Тест завершил преподаватель.', not_started: 'Тест закрыт преподавателем до начала.' }[st.finishReason] || 'Тест завершён.';
+  document.querySelector('.qnav-backdrop')?.remove();
+  app.innerHTML = `<div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
+    <main class="stage"><div class="stage-inner q-enter" style="max-width:900px">
+      <div class="big-check">✓</div>
+      <div><span class="eyebrow">Итоговый тест / готово</span><h1 class="display">Тест<br><span class="accent">завершён.</span></h1></div>
+      <p class="lead">${esc(reason)} Ответы сохранены — результаты сообщит преподаватель.</p>
+      <div class="row"><span class="pill lime">${esc(st.fullName)}</span>${st.answered !== undefined ? `<span class="pill">ответов: ${st.answered} из ${st.total}</span>` : ''}</div>
+      <div><button class="action secondary" id="exit">Выйти</button></div>
+    </div></main><footer class="site-footer">${credit()}</footer></div>`;
+  ls.del(`mlp_cur_${token}`);
+  ls.del(`mlp_flags_${token}`);
+  $('#exit').onclick = () => { ls.del('mlp_token'); location.replace('/exam/'); };
+}
+
+// ───────────────────────── Разбор ошибок (только просмотр)
+const STATUS_RU = { correct: ['верно', 'lime'], partial: ['частично', 'orange'], wrong: ['неверно', 'red'], empty: ['нет ответа', ''] };
+
+function reviewItem(it, show) {
+  const [st, cls] = STATUS_RU[it.status] || STATUS_RU.empty;
+  let body = '';
+  if (it.options) {
+    body = `<div class="rv-options">${it.options.map((o, i) => {
+      const hidden = o.correct === null; // правильные ответы скрыты преподавателем
+      const mark = hidden ? (o.picked ? 'picked' : '') : o.correct ? (o.picked ? 'ok' : 'miss') : (o.picked ? 'bad' : '');
+      const sign = hidden ? (o.picked ? '●' : KEYS[i]) : o.picked && o.correct ? '✓' : o.picked ? '✕' : o.correct ? '✓' : KEYS[i];
+      return `<div class="rv-opt ${mark}"><span class="key">${sign}</span><span class="opt">${inlineCode(o.text)}</span>${o.picked ? '<span class="tag">ваш ответ</span>' : o.correct ? '<span class="tag">правильно</span>' : ''}</div>`;
+    }).join('')}</div>`;
+  } else if (it.type === 'code') {
+    body = `${it.studentCode ? codeWindow(it.studentCode, { lang: it.mode === 'css' ? 'css' : 'html', label: 'ваш код' }) : '<p class="note">Задание не выполнено.</p>'}
+      <div class="rv-checks">${it.checks.map((c) => `<div class="${c.ok ? 'ok' : 'bad'}"><span>${c.ok ? '✓' : '✕'}</span>${esc(c.label)}</div>`).join('')}</div>
+      ${it.solution ? `<details><summary>Как можно было решить</summary>${codeWindow(it.solution, { lang: it.mode === 'css' ? 'css' : 'html', label: 'пример решения' })}</details>` : ''}`;
+  } else {
+    body = `<dl class="rv-ans"><dt>Ваш ответ</dt><dd class="${it.status === 'correct' ? 'ok' : 'bad'}">${it.given ? inlineCode(it.given) : '—'}</dd>
+      ${show && it.expected ? `<dt>Правильно</dt><dd class="ok">${inlineCode(it.expected)}</dd>` : ''}</dl>`;
+  }
+  return `<article class="rv-item st-${it.status}" data-status="${it.status}">
+    <div class="rv-head"><span class="eyebrow" style="margin:0">Вопрос ${it.n} <span class="dim">· урок ${it.lesson} · ${esc(it.topicTitle || '')}</span></span>
+      <span class="pill ${cls}">${st} · ${it.points} из ${it.max}</span></div>
+    <h3>${rich(it.text)}</h3>
+    ${it.code ? codeWindow(it.code) : ''}
+    ${body}
+    ${it.explain ? `<p class="rv-explain">💡 ${esc(it.explain)}</p>` : ''}
+  </article>`;
+}
+
+function renderReview(st) {
+  const r = st.review;
+  const first = st.fullName.split(' ')[1] || st.fullName;
+  const mistakes = r.items.filter((x) => x.status !== 'correct');
+  let filter = mistakes.length ? 'mistakes' : 'all';
+  app.innerHTML = `<div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
+    <main class="stage"><div class="stage-inner top q-enter" style="max-width:980px">
+      <div>
+        <span class="eyebrow">Разбор ошибок · ${esc(st.sessionTitle)}</span>
+        <h1 class="display">${esc(first)},<br><span class="accent">${r.percent}% · ${esc(r.grade)}</span></h1>
+        <p class="lead" style="margin-top:14px">Набрано ${r.total} из ${r.max} баллов. Это только просмотр — изменить ответы нельзя, результат сохранён у преподавателя.</p>
+      </div>
+      ${r.weak.length ? `<section><span class="eyebrow" style="color:var(--muted)">Что повторить в первую очередь</span>
+        <div class="instruction-rows">${r.weak.slice(0, 8).map((k, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><p><b>${esc(k.title)}</b> — ${k.percent}%. ${esc(k.advice)}</p></div>`).join('')}</div></section>` : '<div class="callout">Все темы на уровне 60% и выше — отличный результат.</div>'}
+      ${r.showAnswers ? '' : '<div class="callout orange">Правильные ответы преподаватель разберёт на уроке. Здесь видно, где были ошибки.</div>'}
+      <div class="row rv-tabs" role="tablist">
+        <button class="text-btn" data-f="mistakes" aria-pressed="${filter === 'mistakes'}">Ошибки и пропуски · ${mistakes.length}</button>
+        <button class="text-btn" data-f="all" aria-pressed="${filter === 'all'}">Все вопросы · ${r.items.length}</button>
+        <span class="spacer"></span>
+        <button class="action secondary sm" id="exit">Выйти</button>
+      </div>
+      <div id="rvList" class="rv-list"></div>
+    </div></main><footer class="site-footer">${credit()}</footer></div>`;
+  const draw = () => {
+    const list = filter === 'mistakes' ? mistakes : r.items;
+    $('#rvList').innerHTML = list.length ? list.map((it) => reviewItem(it, r.showAnswers)).join('') : '<div class="callout">Ошибок нет — все ответы верные.</div>';
+    $$('.rv-tabs [data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === filter)));
+  };
+  $$('.rv-tabs [data-f]').forEach((b) => { b.onclick = () => { filter = b.dataset.f; draw(); }; });
+  $('#exit').onclick = () => { ls.del('mlp_token'); location.replace('/exam/'); };
+  draw();
+}
+
+// ───────────────────────── Уходы со вкладки
+function setupAwayTracking() {
+  // Цифры считает сервер; здесь только показываем и сообщаем о событиях.
+  const apply = (r) => { if (r && Number.isFinite(r.blurCount)) { S.awayCount = r.blurCount; S.awayMs = r.blurMs; renderAway(); } };
+  const send = (body) => api('/api/exam/event', { method: 'POST', token, body, keepalive: true }).then(apply).catch(() => {});
+  const goAway = () => {
+    if (S.away || S.finishing || S.unloading) return;
+    S.away = Date.now();
+    S.awayCount++;
+    renderAway();
+    send({ type: 'away' });
+  };
+  const comeBack = () => {
+    if (!S.away) return;
+    const ms = Date.now() - S.away;
+    S.away = null;
+    send({ type: 'back' });
+    if (ms > 1500) toast(`Вы были вне страницы теста ${fmtAway(ms)}. Преподаватель это видит.`, 4500);
+  };
+  // Закрытие/перезагрузка — не уход сразу: сервер засчитает, если вернулись позже чем через 10 секунд
+  window.addEventListener('pagehide', () => { if (!S.finishing && !S.away) { S.unloading = true; send({ type: 'leave' }); } });
+  document.addEventListener('visibilitychange', () => (document.hidden ? goAway() : comeBack()));
+  window.addEventListener('blur', () => {
+    setTimeout(() => { if (document.activeElement?.tagName !== 'IFRAME' && !document.hasFocus()) goAway(); }, 50);
+  });
+  window.addEventListener('focus', () => { if (!document.hidden) comeBack(); });
+  // Страница открыта заново — закрываем незавершённый уход (если был)
+  send({ type: 'back' });
+}
+
+load();

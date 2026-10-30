@@ -12,5 +12,5 @@ createPlatform({ staticDir: dist }).listen(port, () => {
   console.log(`Курс:            http://localhost:${port}/`);
   console.log(`Тесты уроков:    http://localhost:${port}/quiz/`);
   console.log(`Итоговые тесты:  http://localhost:${port}/exam/`);
-  console.log(`Учитель:         http://localhost:${port}/teacher`);
+  console.log(`Кабинет:         http://localhost:${port}/teacher/`);
 });

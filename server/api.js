@@ -1,0 +1,143 @@
+// API платформы — один роутер на всё:
+//   /api/lesson/…   ученик: тест после урока
+//   /api/exam/…     ученик: итоговый тест блока (вход по коду)
+//   /api/teacher/…  кабинет преподавателя (один вход на всё)
+import express from 'express';
+import * as lesson from './services/lesson.js';
+import * as exam from './services/exam.js';
+import * as admin from './services/admin.js';
+import { studentsTable } from './services/students.js';
+import { buildStats } from './reports/stats.js';
+import { renderPdf } from './reports/pdf.js';
+import { renderCsv } from './reports/csv.js';
+import { checkPassword, issueCookie, clearCookie, isTeacher, requireTeacher, usingDefaultPassword } from './auth.js';
+import { getDb } from './db.js';
+import { wrap, clientIp, attemptToken as token, isDeployed, rateLimit, sendCsv, errorHandler } from './http.js';
+
+const safeFileName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '_').slice(0, 80) || 'report';
+const lessonId = (req) => req.params.track + '/' + req.params.n;
+
+export function createApi() {
+  const api = express.Router();
+  api.use(express.json({ limit: '400kb' }));
+  api.use((req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+
+  // ───────── Ученик: тест после урока
+  const L = express.Router();
+  const startLimit = rateLimit(30);
+  L.get('/lessons', (req, res) => res.json(lesson.lessons()));
+  L.post('/start', startLimit, wrap(async (req, res) => res.json(await lesson.start(req.body || {}))));
+  L.post('/retake', startLimit, wrap(async (req, res) => res.json(await lesson.retake(token(req)))));
+  L.get('/state', wrap(async (req, res) => res.json(await lesson.studentState(token(req)))));
+  L.put('/answer', wrap(async (req, res) => res.json(await lesson.saveAnswer(token(req), req.body || {}))));
+  L.post('/finish', wrap(async (req, res) => res.json(await lesson.finish(token(req)))));
+  api.use('/lesson', L);
+
+  // ───────── Ученик: итоговый тест блока
+  const E = express.Router();
+  E.post('/check-code', rateLimit(25), wrap(async (req, res) => res.json(await exam.checkCode(req.body?.code))));
+  E.post('/join', rateLimit(30), wrap(async (req, res) => res.json(await exam.join({ ...(req.body || {}), ip: clientIp(req), ua: req.headers['user-agent'] }))));
+  E.get('/state', wrap(async (req, res) => res.json(await exam.studentState(token(req)))));
+  E.post('/start', wrap(async (req, res) => res.json(await exam.startAttempt(token(req)))));
+  E.put('/answers', wrap(async (req, res) => res.json(await exam.saveAnswers(token(req), req.body || {}))));
+  E.post('/event', wrap(async (req, res) => res.json(await exam.logEvent(token(req), req.body || {}))));
+  E.post('/finish', wrap(async (req, res) => {
+    const b = req.body || {};
+    if (b.answers) { try { await exam.saveAnswers(token(req), b); } catch (e) { if (!e.finished) throw e; } }
+    res.json(await exam.finishByStudent(token(req)));
+  }));
+  api.use('/exam', E);
+
+  // ───────── Преподаватель: вход
+  api.get('/teacher/me', (req, res) => res.json({ teacher: isTeacher(req), defaultPassword: usingDefaultPassword(), deployed: isDeployed() }));
+  api.post('/teacher/login', (req, res) => {
+    if (usingDefaultPassword() && isDeployed()) return res.status(503).json({ error: 'На сервере не задан пароль. Добавьте переменную окружения TEACHER_PASSWORD и перезапустите.' });
+    const r = checkPassword(req.body?.password, clientIp(req));
+    if (r.locked) return res.status(429).json({ error: 'Слишком много попыток. Подождите минуту.' });
+    if (!r.ok) return res.status(401).json({ error: 'Неверный пароль' });
+    issueCookie(res, req.secure);
+    res.json({ ok: true });
+  });
+  api.post('/teacher/logout', (req, res) => { clearCookie(res); res.json({ ok: true }); });
+
+  const T = express.Router();
+  T.use(requireTeacher);
+
+  // Тесты уроков
+  T.get('/lessons', (req, res) => res.json(lesson.lessons()));
+  T.get('/lessons/overview', wrap(async (req, res) => res.json(await lesson.overview(req.query.since))));
+  T.get('/lessons/:track/:n/bank', (req, res) => res.json(lesson.lessonBank(lessonId(req))));
+  T.get('/lessons/:track/:n/results', wrap(async (req, res) => res.json(await lesson.lessonResults(lessonId(req), req.query.since))));
+  T.get('/lessons/:track/:n/results.csv', wrap(async (req, res) => {
+    const r = await lesson.lessonResults(lessonId(req), req.query.since);
+    sendCsv(res, r.lesson.title, lesson.lessonCsv(r));
+  }));
+  T.get('/lesson-attempts/:id', wrap(async (req, res) => res.json(await lesson.attemptDetail(req.params.id))));
+  T.delete('/lesson-attempts/:id', wrap(async (req, res) => res.json(await lesson.deleteAttempt(req.params.id))));
+
+  // Ученики: уроки и итоговые тесты вместе
+  T.get('/students', wrap(async (req, res) => res.json(await studentsTable(req.query.since))));
+  T.get('/students.csv', wrap(async (req, res) => sendCsv(res, 'Ученики', lesson.studentsCsv(await studentsTable(req.query.since)))));
+
+  // Итоговые тесты: банки блоков, сессии, попытки
+  T.get('/exams', (req, res) => res.json(exam.examList()));
+  T.get('/exams/:block/bank', (req, res) => res.json(exam.bankView(req.params.block)));
+  T.get('/sessions', wrap(async (req, res) => { await exam.expireDue(); res.json({ sessions: await exam.listSessions(), exams: exam.examList() }); }));
+  T.post('/sessions', wrap(async (req, res) => res.json(await exam.createSession(req.body || {}))));
+  T.get('/sessions/:id', wrap(async (req, res) => {
+    const s = await exam.getSession(req.params.id);
+    const attempts = await exam.attemptsOfSession(s.id);
+    const view = exam.sessionView(await exam.getSession(s.id));
+    res.json({ session: view, attempts: attempts.map(exam.attemptSummary), serverNow: Date.now(), bank: exam.examList().find((b) => b.id === view.block)?.stats });
+  }));
+  T.patch('/sessions/:id', wrap(async (req, res) => res.json(await exam.updateSession(req.params.id, req.body || {}))));
+  T.delete('/sessions/:id', wrap(async (req, res) => { await exam.deleteSession(req.params.id); res.json({ ok: true }); }));
+  T.post('/sessions/:id/finish-all', wrap(async (req, res) => res.json({ finished: await exam.finishAll(req.params.id) })));
+  T.get('/sessions/:id/stats', wrap(async (req, res) => {
+    const s = await exam.getSession(req.params.id);
+    const st = buildStats(s, await exam.attemptsOfSession(s.id));
+    // В браузер — облегчённая версия: без дублей и полного списка навыков каждого ученика
+    const slimSkill = ({ id, title, percent, lost }) => ({ id, title, percent, lost });
+    st.students = st.students.map(({ skills, strongSkills, gapSkills, weakSkills, failedChecks, ...rest }) => ({
+      ...rest, weakSkills: weakSkills.slice(0, 6).map(slimSkill), weakSkillsCount: weakSkills.length, gapCount: gapSkills.length,
+    }));
+    st.rosterRows = st.rosterRows.map((r) => ({ ...r, student: r.student ? { percent: r.student.percent, grade: r.student.grade } : null }));
+    st.problemSkills = st.problemSkills.map((k) => k.id);
+    res.json(st);
+  }));
+  T.get('/sessions/:id/report.pdf', wrap(async (req, res) => {
+    const s = await exam.getSession(req.params.id);
+    const stats = buildStats(s, await exam.attemptsOfSession(s.id));
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="report.pdf"; filename*=UTF-8''${encodeURIComponent(`${safeFileName(s.title)}_отчёт.pdf`)}`);
+    renderPdf(stats).pipe(res);
+  }));
+  T.get('/sessions/:id/export.csv', wrap(async (req, res) => {
+    const s = await exam.getSession(req.params.id);
+    const attempts = await exam.attemptsOfSession(s.id);
+    sendCsv(res, `${safeFileName(s.title)}_данные`, renderCsv(buildStats(s, attempts), attempts));
+  }));
+  T.get('/exam-attempts/:id', wrap(async (req, res) => res.json(await exam.attemptDetail(req.params.id))));
+  T.post('/exam-attempts/:id/:action', wrap(async (req, res) => res.json(await exam.teacherAction(req.params.id, req.params.action, req.body || {}))));
+
+  // База: резервные копии и перенос итоговых тестов из ml-program
+  T.get('/admin/status', wrap(async (req, res) => res.json(await admin.status())));
+  T.get('/admin/backup/:which', wrap(async (req, res) => {
+    const which = req.params.which === 'source' ? 'source' : 'target';
+    const dump = await admin.backup(which);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="backup-${which}-${dump.createdAt.slice(0, 19).replace(/[:T]/g, '-')}.json"`);
+    res.send(JSON.stringify(dump));
+  }));
+  T.post('/admin/sync', wrap(async (req, res) => res.json(await admin.syncFromSource())));
+  api.use('/teacher', T);
+
+  api.get('/health', wrap(async (req, res) => {
+    const db = await getDb();
+    res.json({ ok: true, db: db.kind, lessons: lesson.lessons().length, exams: exam.examList().map((b) => b.id) });
+  }));
+
+  api.use((req, res) => res.status(404).json({ error: 'Не найдено' }));
+  api.use(errorHandler);
+  return api;
+}

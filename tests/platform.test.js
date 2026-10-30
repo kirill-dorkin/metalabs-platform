@@ -1,4 +1,4 @@
-// Платформа целиком: сборка сайта, оба приложения под префиксами, общий вход, перенос итоговых тестов.
+// Платформа целиком: сборка сайта, страницы и API по своим адресам, один вход, общие ученики, перенос итоговых тестов.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'mlp-'));
-process.env.SQLITE_PATH = path.join(TMP, 'platform.sqlite'); // одна база на оба приложения, как Neon в проде
+process.env.SQLITE_PATH = path.join(TMP, 'platform.sqlite'); // одна база на всё, как Neon в проде
 process.env.TEACHER_PASSWORD = 'test-pass';
 delete process.env.DATABASE_URL;
 
@@ -37,26 +37,65 @@ test('сборка: в dist/ нет решений, ответов и служе
   assert.ok(fs.existsSync(path.join(dist, 'index.html')));
   assert.ok(fs.existsSync(path.join(dist, 'html', '01', 'index.html')));
   for (const p of ['nest/12/quiz.json', 'nest/12/teacher', 'html/01/teacher', 'scripts', 'HANDOFF.md']) assert.ok(!fs.existsSync(path.join(dist, p)), p);
+  for (const p of ['quiz/index.html', 'quiz/test.html', 'exam/index.html', 'exam/test.html', 'teacher/index.html', 'app/core.js']) assert.ok(fs.existsSync(path.join(dist, p)), p);
+  // банк тестов уроков ссылается на слайды этого же сайта
+  const bank = JSON.parse(fs.readFileSync(path.join(ROOT, 'engine', 'banks', 'lessons.json'), 'utf8'));
+  assert.equal(bank.slidesUrl, '');
 });
 
-test('курс, тесты уроков и итоговые тесты — по своим адресам', async () => {
+test('курс, страницы тестов и API — по своим адресам', async () => {
   assert.equal((await call('GET', '/')).status, 200);
   assert.equal((await call('GET', '/html/01/')).status, 200);
-  const lessons = await call('GET', '/quiz/api/lessons');
+  const lessons = await call('GET', '/api/lesson/lessons');
   assert.equal(lessons.status, 200);
   assert.ok(lessons.data.some((l) => l.id === 'html/01'));
-  assert.match((await call('GET', '/quiz/')).type, /html/);
-  assert.match((await call('GET', '/exam/')).type, /html/);
-  assert.equal((await call('GET', '/teacher')).status, 200);
+  for (const p of ['/quiz/', '/quiz/test', '/exam/', '/exam/test', '/teacher/']) assert.match((await call('GET', p)).type, /html/, p);
+  assert.equal((await call('GET', '/app/core.js')).status, 200);
+  // старые адреса кабинетов ведут в общий
+  const old = await call('GET', '/exam/teacher');
+  assert.equal(old.status, 301);
   assert.equal((await call('GET', '/nest/12/quiz.json')).status, 404);
+  assert.equal((await call('GET', '/zzz')).status, 404);
+  assert.equal((await call('GET', '/api/zzz')).status, 404);
+  const health = await call('GET', '/api/health');
+  assert.deepEqual(health.data.exams, ['b1']);
 });
 
-test('один вход учителя на оба кабинета', async () => {
-  assert.equal((await call('GET', '/exam/api/teacher/me')).data.teacher, false);
-  assert.equal((await call('POST', '/quiz/api/teacher/login', { password: 'nope' })).status, 401);
-  assert.equal((await call('POST', '/quiz/api/teacher/login', { password: 'test-pass' })).status, 200);
-  assert.equal((await call('GET', '/quiz/api/teacher/me')).data.teacher, true);
-  assert.equal((await call('GET', '/exam/api/teacher/me')).data.teacher, true);
+test('один вход учителя на весь кабинет', async () => {
+  assert.equal((await call('GET', '/api/teacher/me')).data.teacher, false);
+  assert.equal((await call('GET', '/api/teacher/sessions')).status, 401);
+  assert.equal((await call('GET', '/api/teacher/lessons/overview')).status, 401);
+  assert.equal((await call('POST', '/api/teacher/login', { password: 'nope' })).status, 401);
+  assert.equal((await call('POST', '/api/teacher/login', { password: 'test-pass' })).status, 200);
+  assert.equal((await call('GET', '/api/teacher/me')).data.teacher, true);
+  assert.equal((await call('GET', '/api/teacher/sessions')).status, 200);
+  assert.equal((await call('GET', '/api/teacher/lessons/overview')).status, 200);
+});
+
+test('итоговый тест: сессия знает свой блок, неизвестный блок — ошибка', async () => {
+  const exams = (await call('GET', '/api/teacher/exams')).data;
+  assert.equal(exams[0].id, 'b1');
+  assert.ok(exams[0].stats.minutes >= 105 && exams[0].stats.minutes <= 135);
+  assert.equal((await call('POST', '/api/teacher/sessions', { title: 'Тест блока', block: 'b9' })).status, 400);
+  const s = (await call('POST', '/api/teacher/sessions', { title: 'FS-20 · итоговый', block: 'b1' })).data;
+  assert.equal(s.block, 'b1');
+  const bank = (await call('GET', '/api/teacher/exams/b1/bank')).data;
+  assert.equal(bank.block, 1);
+  assert.ok(bank.questions.length > 50);
+});
+
+test('ученики: тесты уроков и итоговые — в одной таблице', async () => {
+  const lesson = (await call('POST', '/api/lesson/start', { lessonId: 'html/01', fullName: 'Бекова Айжан' })).data;
+  const fin = await fetch(base + '/api/lesson/finish', { method: 'POST', headers: { 'X-Attempt-Token': lesson.token } });
+  assert.equal(fin.status, 200);
+  const s = (await call('POST', '/api/teacher/sessions', { title: 'FS-21 · итоговый' })).data;
+  const join = (await call('POST', '/api/exam/join', { code: s.code, lastName: 'Бекова', firstName: 'Айжан', middleName: 'Маратовна', confirm: true, device: 'd1' })).data;
+  for (const step of ['start', 'finish']) await fetch(base + '/api/exam/' + step, { method: 'POST', headers: { 'X-Attempt-Token': join.token } });
+  const t = (await call('GET', '/api/teacher/students')).data;
+  const row = t.rows.find((r) => r.name === 'Бекова Айжан');
+  assert.ok(row.cells['html/01'], 'тест урока');
+  assert.ok(row.cells['exam:b1'], 'итоговый тест того же ученика');
+  assert.ok(t.columns.some((c) => c.id === 'exam:b1' && c.exam));
 });
 
 test('перенос из старой базы: копия, «вставить или обновить», повтор без дублей', async () => {
@@ -69,15 +108,16 @@ test('перенос из старой базы: копия, «вставить 
     INSERT INTO attempts VALUES ('a1', 's1', 't1', 'Асанова', 'Алина', 'Асанова Алина', 'асанова алина', 'submitted', 1, '{}', '{}', '{}', '[]', 87);`);
   old.close();
   process.env.EXAM_SOURCE_SQLITE = file;
-  const st = await call('GET', '/exam/api/teacher/admin/status');
+  const st = await call('GET', '/api/teacher/admin/status');
   assert.deepEqual(st.data.source, { sessions: 1, attempts: 1 });
-  const backup = await call('GET', '/exam/api/teacher/admin/backup/source');
+  const backup = await call('GET', '/api/teacher/admin/backup/source');
   assert.equal(backup.data.tables.attempts[0].full_name, 'Асанова Алина');
-  const r1 = await call('POST', '/exam/api/teacher/admin/sync');
+  const r1 = await call('POST', '/api/teacher/admin/sync');
   assert.deepEqual(r1.data.copied, { exam_sessions: 1, exam_attempts: 1 });
-  const r2 = await call('POST', '/exam/api/teacher/admin/sync');
-  assert.deepEqual(r2.data.target, { exam_sessions: 1, exam_attempts: 1 });
-  const list = await call('GET', '/exam/api/teacher/sessions');
+  assert.ok(Number.isInteger(r1.data.target.quiz_attempts));
+  const r2 = await call('POST', '/api/teacher/admin/sync');
+  assert.deepEqual(r2.data.target, r1.data.target, 'повтор не создаёт дублей');
+  const list = await call('GET', '/api/teacher/sessions');
   assert.ok(JSON.stringify(list.data).includes('FS-16 · урок 15'));
   delete process.env.EXAM_SOURCE_SQLITE;
 });

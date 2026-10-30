@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101115">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='20' fill='%23d7ff6a'/%3E%3Ctext x='40' y='54' text-anchor='middle' font-family='monospace' font-weight='700' font-size='38' fill='%23101115'%3E%3F%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="/app/app.css">
+  <link rel="stylesheet" href="/app/quiz.css">
+  <title>Тест после урока</title>
+</head>
+<body>
+  <div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
+    <main class="join-hero">
+      <section>
+        <span class="eyebrow">Тест после урока · 5 минут</span>
+        <h1 class="display hero-title">Что понятно,<br><span class="accent">а&nbsp;что&nbsp;нет?</span></h1>
+        <p class="lead" style="margin-top:22px">Выберите урок, напишите фамилию и имя — и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на&nbsp;нужные слайды. Проходить можно сколько угодно раз.</p>
+      </section>
+
+      <form class="paper" id="join" novalidate autocomplete="off">
+        <div class="tiny"><span>ТЕСТ</span><span>METALABS</span></div>
+        <h2>Какой урок?</h2>
+        <div id="picked" class="session-chip hidden" style="margin-top:14px"><span>●</span><span><b id="pickedTitle"></b></span><button type="button" id="change">Другой урок</button></div>
+        <div id="chooser">
+          <div class="jn-tracks" id="tracks" role="tablist"></div>
+          <div class="jn-list" id="list" role="radiogroup" aria-label="Урок"></div>
+        </div>
+        <label class="field" style="margin-top:18px"><span>Фамилия и имя</span><input class="input" id="fullName" autocomplete="name" maxlength="60" spellcheck="false" placeholder="Иванова Айпери" required></label>
+        <div class="error hidden" id="err" role="alert" style="margin-top:12px"></div>
+        <button class="action big" type="submit" id="go" style="margin-top:16px">Начать тест ↗</button>
+      </form>
+    </main>
+    <footer class="site-footer" id="credit"></footer>
+  </div>
+  <script type="module" src="/quiz/join.js"></script>
+</body>
+</html>

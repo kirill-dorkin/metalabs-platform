@@ -2,13 +2,15 @@
   "name": "metalabs-platform",
   "version": "1.0.0",
   "private": true,
-  "description": "MetaLabs: курс (презентации и материалы), тесты после уроков и итоговые тесты блоков — одна платформа",
+  "description": "MetaLabs: курс, тесты после уроков и итоговые тесты блоков — одна платформа",
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "build": "node scripts/build-site.mjs",
     "start": "node server/dev.mjs",
-    "test": "node --test apps/quiz/tests/*.test.js && node --test apps/exam/tests/*.test.js && node --test tests/*.test.js"
+    "test": "node --test tests/lesson/*.test.js tests/exam/*.test.js tests/platform.test.js"
   },
   "dependencies": {
     "express": "^5.3.0",

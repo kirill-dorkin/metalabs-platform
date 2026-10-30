@@ -1,0 +1,82 @@
+// Вход ученика: урок → фамилия и имя → тест. Ссылка ?lesson=js/14 сразу выбирает урок.
+import { $, $$, api, esc, credit, store } from '/app/core.js';
+
+$('#credit').innerHTML = credit();
+
+const TRACKS = { html: 'HTML/CSS', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
+let lessons = [];
+let track = store.get('mlq_track') || 'js';
+let chosen = null;
+
+$('#fullName').value = store.get('mlq_name') || '';
+
+function showError(text) {
+  $('#err').textContent = text;
+  $('#err').classList.toggle('hidden', !text);
+}
+
+function renderTracks() {
+  const present = Object.keys(TRACKS).filter((t) => lessons.some((l) => l.track === t));
+  if (!present.includes(track)) track = present[0];
+  $('#tracks').innerHTML = present.map((t) => `<button type="button" role="tab" aria-selected="${t === track}" class="jn-track${t === track ? ' on' : ''}" data-t="${t}">${TRACKS[t]}</button>`).join('');
+  $$('[data-t]').forEach((b) => b.addEventListener('click', () => { track = b.dataset.t; store.set('mlq_track', track); renderTracks(); renderList(); }));
+}
+
+function renderList() {
+  const items = lessons.filter((l) => l.track === track).sort((a, b) => b.n - a.n); // свежие уроки — сверху
+  $('#list').innerHTML = items.map((l) => `<button type="button" role="radio" aria-checked="${chosen?.id === l.id}" class="jn-lesson${chosen?.id === l.id ? ' on' : ''}" data-id="${l.id}">
+    <span class="jn-n">#${l.n}</span><span>${esc(l.title.replace(/^[^.]+\.\s*/, ''))}</span></button>`).join('');
+  $$('.jn-lesson').forEach((b) => b.addEventListener('click', () => pick(lessons.find((l) => l.id === b.dataset.id), false)));
+}
+
+// collapse — спрятать список (пришли по ссылке или выбрали)
+function pick(lesson, collapse) {
+  chosen = lesson;
+  showError('');
+  if (collapse) {
+    $('#pickedTitle').textContent = lesson.title;
+    $('#picked').classList.remove('hidden');
+    $('#chooser').classList.add('hidden');
+  } else {
+    renderList();
+  }
+  if (!$('#fullName').value) $('#fullName').focus();
+}
+
+$('#change').onclick = () => {
+  $('#picked').classList.add('hidden');
+  $('#chooser').classList.remove('hidden');
+  renderTracks();
+  renderList();
+};
+
+async function load() {
+  try {
+    lessons = await api('/api/lesson/lessons');
+  } catch (e) { showError(e.message); return; }
+  const fromLink = lessons.find((l) => l.id === new URLSearchParams(location.search).get('lesson'));
+  if (fromLink) { track = fromLink.track; pick(fromLink, true); }
+  renderTracks();
+  renderList();
+}
+
+$('#join').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  showError('');
+  if (!chosen) return showError('Выберите урок.');
+  $('#go').disabled = true;
+  try {
+    const r = await api('/api/lesson/start', { method: 'POST', body: { lessonId: chosen.id, fullName: $('#fullName').value } });
+    store.set('mlq_name', $('#fullName').value.trim());
+    store.set('mlq_token', r.token);
+    location.href = '/quiz/test';
+  } catch (err) {
+    if (err.field) $('#fullName').classList.add('invalid');
+    showError(err.message);
+  } finally {
+    $('#go').disabled = false;
+  }
+});
+$('#fullName').addEventListener('input', (e) => e.target.classList.remove('invalid'));
+
+load();
