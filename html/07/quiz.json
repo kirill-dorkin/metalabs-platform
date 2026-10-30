@@ -1,0 +1,42 @@
+{
+  "skills": {
+    "layers": "Слои коробки",
+    "short": "Сокращения padding и margin",
+    "sizing": "Ширина и box-sizing",
+    "margin": "Особенности margin"
+  },
+  "questions": [
+    { "id": "inside", "skill": "layers", "slide": "коробка", "type": "single",
+      "text": "Текст прилип к краю белой карточки. Какое свойство даст воздух между текстом и краем?",
+      "options": ["padding", "margin", "border", "width"],
+      "correct": 0, "explain": "padding — внутренний отступ, его заливает фон. margin — снаружи, до соседей." },
+    { "id": "transparent", "skill": "layers", "slide": "отступы по шагам", "type": "single",
+      "text": "У карточки белый фон и margin: 20px. Каким цветом будет полоса margin вокруг неё?",
+      "options": ["Цветом фона страницы — margin прозрачный", "Белым", "Серым", "Цветом рамки"],
+      "correct": 0, "explain": "Фон элемента заливает содержимое и padding, но не margin." },
+    { "id": "two-values", "skill": "short", "slide": "сокращения", "type": "single",
+      "text": "Что значит padding: 10px 30px?",
+      "options": ["Сверху и снизу 10px, слева и справа 30px", "Слева 10px, справа 30px", "Сверху 10px, снизу 30px", "Все стороны по 40px"],
+      "correct": 0, "explain": "Два значения: сначала верх-низ, потом бока." },
+    { "id": "four-values", "skill": "short", "slide": "сокращения", "type": "single",
+      "text": "margin: 5px 10px 15px 20px. Чему равен отступ слева?",
+      "options": ["20px", "10px", "5px", "15px"],
+      "correct": 0, "explain": "Четыре значения по часовой стрелке: верх, право, низ, лево." },
+    { "id": "count", "skill": "sizing", "slide": "схема коробки", "type": "single",
+      "text": "width: 200px; padding: 20px; border: 5px solid. box-sizing не задан. Какая ширина коробки?",
+      "options": ["250px", "200px", "225px", "240px"],
+      "correct": 0, "explain": "200 + 20·2 + 5·2 = 250. По умолчанию content-box." },
+    { "id": "border-box", "skill": "sizing", "slide": "box-sizing", "type": "single",
+      "text": "То же самое, но с box-sizing: border-box. Какая ширина коробки?",
+      "options": ["200px", "250px", "150px", "240px"],
+      "correct": 0, "explain": "С border-box width — вся коробка. Содержимое ужимается до 150px." },
+    { "id": "auto", "skill": "margin", "slide": "центр и схлопывание", "type": "single",
+      "text": "Как поставить карточку шириной 300px по центру страницы?",
+      "options": ["margin: 0 auto;", "text-align: center;", "padding: auto;", "margin: center;"],
+      "correct": 0, "explain": "auto по бокам делит свободное место поровну. text-align центрирует текст внутри, а не блок." },
+    { "id": "collapse", "skill": "margin", "slide": "центр и схлопывание", "type": "single",
+      "text": "У h2 margin-bottom: 24px, у следующего p margin-top: 16px. Какое расстояние между ними?",
+      "options": ["24px", "40px", "16px", "8px"],
+      "correct": 0, "explain": "Вертикальные margin соседних блоков схлопываются — берётся больший." }
+  ]
+}

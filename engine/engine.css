@@ -2133,3 +2133,34 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .wt-col b{padding:4px 10px;border-radius:8px;background:var(--accent);color:var(--on-accent);font:800 14px var(--sans);text-transform:uppercase}
 .wt-result{flex:none;display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-radius:18px;background:#fff;border:1px solid var(--line)}
 .wt-result b{font:800 40px var(--sans)}
+
+/* ── bx-: схема коробки как в F12 → Computed (HTML/CSS #7) ── */
+.bx-cover{padding:6px}
+.bx-cover i{position:absolute;top:4px;left:10px;font:700 14px var(--mono);font-style:normal}
+.bx-cover .bx-m,.bx-cover .bx-b,.bx-cover .bx-p{position:relative;padding:30px 22px 18px;border-radius:12px}
+.bx-cover .bx-m{background:#f9cc9d;border:2px dashed #e0a165}.bx-cover .bx-b{background:#fddd9b;border:3px solid #1d1f24}.bx-cover .bx-p{background:#c3d08b}
+.bx-cover .bx-c{padding:22px;border-radius:8px;background:#8cb6c0;font:700 22px var(--mono);text-align:center;color:#12313a}
+.bx-cover i{color:#4a3a20}
+.bx-pair .pane.left .mem-step{font-size:24px;padding:16px 22px}
+.bx-pair .pane.right{gap:18px;justify-content:center}
+.bx-diagram{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.bx-l{position:relative;display:flex;flex-direction:column;align-items:center;padding:4px 10px;border-radius:12px;font:700 20px var(--mono);color:#1d1f24}
+.bx-l>em{font-style:normal;padding:4px 0}
+.bx-row{display:flex;align-items:center;gap:10px}
+.bx-row>em{font-style:normal;min-width:34px;text-align:center}
+.bx-name{position:absolute;top:6px;left:12px;font:700 15px var(--mono);color:#4a3a20}
+.bx-margin{background:#f9cc9d;border:2px dashed #e0a165;padding:6px 18px}
+.bx-border{background:#fddd9b;border:4px solid #1d1f24;padding:6px 18px}
+.bx-padding{background:#c3d08b;padding:6px 18px}
+.bx-l.zero{background:transparent;border-color:var(--line-2);color:var(--muted)}
+.bx-l.zero>.bx-name{color:var(--muted)}
+.bx-content{min-width:240px;padding:34px 20px;background:#8cb6c0;color:#12313a;font-size:26px}
+.bx-total{flex:none;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 20px;padding:18px 24px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.bx-total .caps{grid-column:1 / -1}
+.bx-total code{font:600 26px var(--mono);color:var(--soft)}
+.bx-total b{font:800 46px var(--mono);color:var(--accent-ink)}
+.bx-collapse{flex:1;display:flex;flex-direction:column;justify-content:center;gap:0;padding:0 60px}
+.bx-blk{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px;border-radius:14px;background:#8cb6c0;color:#12313a;font:800 32px var(--mono)}
+.bx-blk i{font:600 18px var(--mono);font-style:normal}
+.bx-gap{height:120px;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(45deg,#f9cc9d,#f9cc9d 10px,#fbe0c3 10px,#fbe0c3 20px);border-left:4px solid #e0a165;border-right:4px solid #e0a165}
+.bx-gap span{padding:8px 16px;border-radius:10px;background:#fff;font:800 24px var(--sans);color:#1d1f24}

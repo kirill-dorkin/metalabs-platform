@@ -1,0 +1,102 @@
+/*
+  ═══════════════════════════════════════════════════════
+  HTML/CSS #7 · Домашнее задание · Три карточки
+  ═══════════════════════════════════════════════════════
+  Текст в карточках разной длины — а отступы внутри
+  должны быть одинаковыми. Проверяйте схему коробки
+  в F12 → Elements → Computed.
+*/
+/* готово: шрифт страницы */
+body {
+  font-family: Arial, sans-serif;
+}
+
+/*
+  ── ШАГ 1 · ЧЕСТНАЯ ШИРИНА ──
+  Проверка: box-sizing: border-box
+*/
+* {
+  box-sizing: border-box;
+}
+
+
+
+/*
+  ── ШАГ 2 · КАРТОЧКА ──
+  Что: .card — ширина 320px, padding 24px,
+       рамка 2px solid #e4e2da, скругление 14px,
+       фон #ffffff. По центру и с отступом 24px снизу:
+       margin: 0 auto 24px.
+  Проверка: карточка: 320px · padding 24px
+            снизу: 24px · по бокам: auto
+            место под текст: 268px
+*/
+.card {
+  width: 320px;
+  padding: 24px;
+  border: 2px solid #e4e2da;
+  border-radius: 14px;
+  background-color: #ffffff;
+  margin: 0 auto 24px;
+}
+
+
+
+/*
+  ── ШАГ 3 · ЗАГОЛОВОК И ТЕКСТ ──
+  Что: .card__title — margin: 0 0 10px.
+       .card__text — margin: 0 0 16px, line-height 1.5.
+  Проверка: заголовок: снизу 10px
+            текст: снизу 16px · 1.5
+*/
+.card__title {
+  margin: 0 0 10px;
+}
+
+.card__text {
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+
+
+
+/*
+  ── ШАГ 4 · КНОПКА-КОНТУР ──
+  Что: .card__button — padding: 10px 20px,
+       рамка 2px solid #6b3e26, цвет текста #6b3e26,
+       скругление 8px, без подчёркивания.
+  Проверка: кнопка: padding 10px 20px · рамка 2px solid #6b3e26
+*/
+.card__button {
+  padding: 10px 20px;
+  border: 2px solid #6b3e26;
+  color: #6b3e26;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+
+
+/*
+  ── ШАГ 5 · КАРТОЧКА СО СКИДКОЙ ──
+  Что: .card--sale — цвет рамки border-color: #c2531d,
+       фон #fff4ec. Остальное — от .card.
+  Проверка: скидка: рамка #c2531d · фон #fff4ec
+            ширина та же: 320px
+*/
+.card--sale {
+  border-color: #c2531d;
+  background-color: #fff4ec;
+}
+
+
+/*
+  ── ВОПРОСЫ (ответьте письменно здесь, в комментарии) ──
+  1) Чем padding отличается от margin? Где виден фон?
+  2) Карточка: width 320px, padding 24px, рамка 2px.
+     Какая будет полная ширина БЕЗ box-sizing: border-box?
+  3) Что значит margin: 0 auto 24px — каждое из чисел?
+
+  Ответы:
+
+*/
