@@ -21,11 +21,16 @@
 | Что | Папка | Git | Где опубликовано | Стек |
 |---|---|---|---|---|
 | **Курс** (презентации, ТЗ, ДЗ, шпаргалки) | `~/metalabs-course` | **только локально**, remote нет (≈75 коммитов) | Vercel-проект `metalabs-course` (команда `bhvgfs-projects`) → https://metalabs-course.vercel.app | статический сайт: `engine/` + `course.js` + `track/NN/lesson.js` |
-| **Тесты после каждого урока** (quiz) | `~/ml-quiz` | **только локально**, remote нет (21 коммит) | Vercel-проект `ml-quiz` → https://metalabs-quiz.vercel.app (учитель: `/teacher`) | Express 5, `pg` (Neon Postgres на Vercel), локально SQLite в `data/` |
-| **Итоговый тест блока HTML/CSS/Git** (урок 15) | `~/ml-program` | GitHub `kirill-dorkin/ml-program` | Vercel-проект `ml-program` (адрес уточни: `cd ~/ml-program && vercel project ls`) | Express 5, `pg`, `pdfkit`, `linkedom`, свой CSS-движок оценки |
+| **Тесты после каждого урока** (quiz) | `~/metalabs-course/ml-quiz` (перенесён сюда 30.10) | **свой `.git` внутри**, remote нет (21 коммит) | Vercel-проект `ml-quiz` → https://metalabs-quiz.vercel.app (учитель: `/teacher`) | Express 5, `pg` (Neon Postgres на Vercel), локально SQLite в `data/` |
+| **Итоговый тест блока HTML/CSS/Git** (урок 15) | код: `~/metalabs-course/ml-program-main` (скачан zip с GitHub `main`, **без** .git и .vercel); рабочий репозиторий с историей, привязкой Vercel и секретами — `~/ml-program` | GitHub `kirill-dorkin/ml-program` | Vercel-проект `ml-program` (адрес уточни: `cd ~/ml-program && vercel project ls`) | Express 5, `pg`, `pdfkit`, `linkedom`, свой CSS-движок оценки |
 | Методический сайт (Nextra) — **не трогать без запроса** | `~/html-css-platform` | GitHub `kirill-dorkin/Metalabs` | — | Next.js 13 + Nextra |
 
-**«Где код квиза?»** — в `~/ml-quiz` на этом компьютере. На GitHub его нет: предыдущий чат не пушил без разрешения, а Vercel деплоился командой `vercel deploy --prod` прямо из папки. То же с `~/metalabs-course`.
+**Всё лежит в одной папке `~/metalabs-course`** (пользователь сложил так 30.10.2026 — это заготовка для задачи B):
+- `ml-quiz/` и `ml-program-main/` исключены из публикации курса (`.vercelignore`) и из git курса (`.gitignore`) — внутри `ml-quiz` есть `.env.local` и `data/` с результатами учеников. **Не убирай эти строки, пока не закончена задача B.**
+- `scripts/export-quizzes.mjs` пишет банк в `ml-quiz/bank/quizzes.json` внутри курса.
+- `ml-program-main` совпадает с `~/ml-program` и GitHub `main` один в один (проверено 30.10). Историю коммитов для объединения бери из `~/ml-program` (или `git clone`), а не из zip.
+
+**«Где код квиза?»** — в `~/metalabs-course/ml-quiz` на этом компьютере. На GitHub его нет: предыдущий чат не пушил без разрешения, а Vercel деплоился командой `vercel deploy --prod` прямо из папки. То же с `~/metalabs-course`.
 
 Справочные материалы (только читать):
 - планы месяцев: `~/Documents/Study/План 1-го месяца обучения. Продвинутая верстка и командная разработка (HTML+CSS).md` и остальные планы там же; `…/Предложение. TypeScript, React на TS и NestJS в программе.md`;
@@ -65,7 +70,7 @@ view/                     страница просмотра ТЗ: /view/?l=js/
   teacher/JOINT-GUIDE.md  сценарий совместной практики (35 мин): шаги, живые демонстрации, частые ошибки
 scripts/build.mjs         SUMMARY, HOMEWORK, zip, ?v= во всех index.html
 scripts/verify.mjs        сверяет вывод решений со строками «Проверка:» из ТЗ
-scripts/export-quizzes.mjs   все quiz.json → ~/ml-quiz/bank/quizzes.json
+scripts/export-quizzes.mjs   все quiz.json → ml-quiz/bank/quizzes.json (внутри курса). Новый трек (html) добавь в словарь TRACKS этого скрипта
 scripts/dev/              помощники прошлого чата: mkts.sh (каркасы: mkts, mkvite, mkreact, mknest, mkprisma, mkmigr, mkmigrations), outline.cjs, runnest/runprisma/runmigr.sh
 ```
 
@@ -105,7 +110,7 @@ scripts/dev/              помощники прошлого чата: mkts.sh 
 8. Коммит в обоих репо (с подписью `Co-Authored-By`), затем деплой:
    ```bash
    cd ~/metalabs-course && vercel deploy --prod --yes
-   cd ~/ml-quiz && vercel deploy --prod --yes
+   cd ~/metalabs-course/ml-quiz && vercel deploy --prod --yes   # своя привязка .vercel внутри папки
    ```
 9. Живая проверка: урок 200, `quiz.json` 404, `teacher/JOINT-GUIDE.md` 404, `materials/homework.zip` 200, в `https://metalabs-quiz.vercel.app/api/lessons` появился тест.
 10. Раз в несколько уроков — полный `node scripts/verify.mjs` (на 30.10.2026: **205 из 205**).
@@ -167,7 +172,7 @@ scripts/dev/              помощники прошлого чата: mkts.sh 
 
 ### Итоговые тесты блоков 2–4
 
-Образец — `ml-program` (роли ученик/учитель, код группы из 6 цифр, таймер, части «База / Чтение кода / Анализ / Практика», навыки, PDF-отчёт, «что проседает»). Для каждого блока:
+Образец — `ml-program-main` (роли ученик/учитель, код группы из 6 цифр, таймер, части «База / Чтение кода / Анализ / Практика», навыки, PDF-отчёт, «что проседает»). Для каждого блока:
 - банк: темы = уроки блока (по 1–3 вопроса на урок + практика), навыки, резерв на второй вариант; темы брать из `lesson.js` и `quiz.json` уроков блока — проверять то, что реально проходили;
 - практика блока 2 (JS + TS): ученик пишет функцию/код, сервер запускает его в изолированной среде (`node:vm` с таймаутом или `worker_threads`) на наборе проверок; для TS — сначала проверка типов (`typescript` API);
 - практика блока 3 (React): компонент проверяется рендером в jsdom (как `verify.mjs` для React);
@@ -185,10 +190,10 @@ scripts/dev/              помощники прошлого чата: mkts.sh 
 
 ```
 metalabs-platform/                 (один репозиторий, имя спроси; например kirill-dorkin/metalabs-platform)
-  course/        ← ~/metalabs-course (как есть: engine, course.js, треки, scripts, teacher/)
+  course/        ← сам курс (engine, course.js, треки, scripts, teacher/)
   server/        ← одно Express-приложение: роутеры из ml-quiz и ml-program
-    quiz/        ← ~/ml-quiz/src (тесты уроков)
-    exam/        ← ~/ml-program/src (итоговые тесты блоков: банк, оценка, PDF)
+    quiz/        ← ml-quiz/src (тесты уроков)
+    exam/        ← ml-program-main/src (итоговые тесты блоков: банк, оценка, PDF)
     auth.js      ← ОДИН вход учителя (TEACHER_PASSWORD + SESSION_SECRET)
   public/        ← страницы quiz и exam + общий кабинет /teacher (вкладки: «Тесты уроков», «Итоговые тесты»)
   api/index.js   ← функция Vercel → server
@@ -201,7 +206,7 @@ metalabs-platform/                 (один репозиторий, имя сп
 
 ### Порядок работ (каждый пункт со звёздочкой — только после «да» пользователя)
 
-1. Прочитай код обоих серверов: `~/ml-quiz/src/{app,auth,db,service,bank}.js`, `~/ml-program/src/{app,auth,db,service}.js`. Таблицы: ml-quiz — `quiz_attempts`; ml-program — `sessions`, `attempts`. Пересечений имён нет, но при объединении в одну базу переименуй таблицы ml-program в `exam_sessions`, `exam_attempts` (миграция «создать новые + скопировать», старые не удалять).
+1. Прочитай код обоих серверов: `ml-quiz/src/{app,auth,db,service,bank}.js`, `ml-program-main/src/{app,auth,db,service}.js` (всё внутри `~/metalabs-course`). Таблицы: ml-quiz — `quiz_attempts`; ml-program — `sessions`, `attempts`. Пересечений имён нет, но при объединении в одну базу переименуй таблицы ml-program в `exam_sessions`, `exam_attempts` (миграция «создать новые + скопировать», старые не удалять).
 2. \* Резервные копии обеих боевых баз (выгрузка через кабинет/CSV или `pg_dump` — пользователь даёт доступ сам).
 3. Собери монорепо **локально**, все тесты зелёные: `npm test` (обе части), `node course/scripts/verify.mjs` (205/205+), проверка, что в `dist/` нет `teacher/` и `quiz.json`.
 4. \* Создать GitHub-репозиторий и запушить (сохранив историю: `git subtree`/`git merge --allow-unrelated-histories` из трёх репо, чтобы коммиты не пропали).

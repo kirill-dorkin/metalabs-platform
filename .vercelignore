@@ -10,3 +10,6 @@ package-lock.json
 quiz.json
 # Инструкция для нового чата — не публикуем
 HANDOFF.md
+# Приложения внутри папки курса — НЕ публикуем вместе с курсом (там .env.local и база учеников)
+ml-quiz/
+ml-program-main/
