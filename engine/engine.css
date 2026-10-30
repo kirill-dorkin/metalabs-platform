@@ -1958,3 +1958,20 @@ body:not(.light) .jt-token .s{color:#5ab4ef}
 .rl-matrix td i{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font:900 17px var(--mono);font-style:normal;color:#fff;background:#5fa04e}
 .rl-matrix td.no i{background:var(--t-error)}
 .rl-matrix table td.hl{outline:3px solid #f5a524;outline-offset:-3px;border-radius:6px}
+
+/* ═════════ NestJS #14: путь запроса ═════════ */
+.fs-node{display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:12px;border:2.5px solid var(--line);animation:mpop .35s ease}
+.fs-node b{font:800 16px var(--mono)}
+.fs-node span{font:600 13px var(--mono);color:var(--muted)}
+.fs-node.ok{border-color:#5fa04e}
+.fs-node.ok b{color:#5fa04e}
+.fs-node.bad{border-color:var(--t-error)}
+.fs-node.bad b{color:var(--t-error)}
+.fs-node.work{border-color:#f5a524}
+.fs-node.idle{opacity:.4}
+.fs-net table{font:700 14px var(--mono)}
+.fs-net td{overflow-wrap:anywhere}
+.fs-net tr.ok td:last-child{color:#5fa04e}
+.fs-net tr.bad td{color:var(--t-error)}
+.fs-net tr.work td:last-child{color:#b06d00}
+body:not(.light) .fs-net tr.work td:last-child{color:#f5a524}

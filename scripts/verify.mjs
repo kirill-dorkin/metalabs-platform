@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import os from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { JSDOM } from 'jsdom';
 import { createRequire } from 'node:module';
 const esbuild = createRequire(import.meta.url)('esbuild');
@@ -130,8 +130,36 @@ function runNest(dir, mdir) {
   return out.concat(lines);
 }
 
+// Fullstack (NestJS #14+): поднять api/ решения на свободном порту — миграции, сид, node dist/main.js.
+// main.ts слушает process.env.PORT и печатает «Сервер: http://localhost:<порт>».
+async function startApi(dir, mdir) {
+  fs.mkdirSync(path.join(ROOT, '.verify-tmp'), { recursive: true });
+  const tmp = fs.mkdtempSync(path.join(ROOT, '.verify-tmp', 'api-'));
+  fs.cpSync(dir, tmp, { recursive: true });
+  fs.copyFileSync(path.join(mdir, 'tsconfig.json'), path.join(tmp, 'tsconfig.json'));
+  fs.writeFileSync(path.join(tmp, 'package.json'), '{}');
+  const env = { ...process.env, DATABASE_URL: 'file:./verify.db', PORT: '0' };
+  const errs = [];
+  if (fs.existsSync(path.join(tmp, 'prisma', 'schema.prisma'))) {
+    const db = spawnSync(path.join(BIN, 'prisma'), ['migrate', 'reset', '--force', '--skip-seed', '--schema', 'prisma/schema.prisma'], { cwd: tmp, env, encoding: 'utf8' });
+    if (db.status !== 0) errs.push('!! prisma: ' + (db.stderr || db.stdout).split('\n').filter(Boolean).slice(-1)[0]);
+  }
+  const tc = spawnSync(path.join(BIN, 'tsc'), ['-p', tmp], { encoding: 'utf8' });
+  if (tc.status !== 0) errs.push('!! tsc api: ' + (tc.stdout.split('\n').find((l) => /error TS/.test(l)) || ''));
+  if (fs.existsSync(path.join(tmp, 'dist', 'seed.js'))) spawnSync('node', ['dist/seed.js'], { cwd: tmp, env, encoding: 'utf8', timeout: 30000 });
+  const child = spawn('node', ['dist/main.js'], { cwd: tmp, env });
+  const port = await new Promise((ok) => {
+    let buf = '';
+    const t = setTimeout(() => ok(0), 15000);
+    child.stdout.on('data', (d) => { buf += d; const m = buf.match(/Сервер: http:\/\/localhost:(\d+)/); if (m) { clearTimeout(t); ok(Number(m[1])); } });
+    child.on('exit', () => { clearTimeout(t); ok(0); });
+  });
+  if (!port) errs.push('!! api не запустился');
+  return { errs, url: 'http://localhost:' + port + '/api', stop() { child.kill(); fs.rmSync(tmp, { recursive: true, force: true }); } };
+}
+
 // TypeScript в браузере: tsc → esbuild (один файл) → jsdom + fetch из папки public, actions с паузами
-async function runTSDom(dir, mdir, actFile, fakeConsole, got) {
+async function runTSDom(dir, mdir, actFile, fakeConsole, got, opts = {}) {
   const out = [];
   fs.mkdirSync(path.join(ROOT, '.verify-tmp'), { recursive: true });
   const tmp = fs.mkdtempSync(path.join(ROOT, '.verify-tmp', 'dom-'));
@@ -143,7 +171,7 @@ async function runTSDom(dir, mdir, actFile, fakeConsole, got) {
   const entry = ['main.tsx', 'main.ts'].map((f) => path.join(tmp, 'src', f)).find((f) => fs.existsSync(f));
   let bundle = '';
   try {
-    bundle = esbuild.buildSync({ entryPoints: [entry], bundle: true, write: false, outdir: path.join(tmp, 'out'), format: 'iife', jsx: 'automatic', nodePaths: [path.join(ROOT, 'node_modules')], define: { 'process.env.NODE_ENV': '"production"' }, loader: { '.css': 'empty', '.module.css': 'local-css', '.svg': 'dataurl', '.png': 'dataurl' }, logLevel: 'silent' }).outputFiles.find((f) => f.path.endsWith('.js')).text;
+    bundle = esbuild.buildSync({ entryPoints: [entry], bundle: true, write: false, outdir: path.join(tmp, 'out'), format: 'iife', jsx: 'automatic', nodePaths: [path.join(ROOT, 'node_modules')], define: { 'process.env.NODE_ENV': '"production"', ...(opts.api ? { 'import.meta.env': JSON.stringify({ VITE_API_URL: opts.api }) } : {}) }, loader: { '.css': 'empty', '.module.css': 'local-css', '.svg': 'dataurl', '.png': 'dataurl' }, logLevel: 'silent' }).outputFiles.find((f) => f.path.endsWith('.js')).text;
   } catch (e) { out.push('!! esbuild: ' + e.message.split('\n')[0]); }
   fs.rmSync(tmp, { recursive: true, force: true });
   got.push(...out);
@@ -163,7 +191,9 @@ async function runTSDom(dir, mdir, actFile, fakeConsole, got) {
     w.console.log = fakeConsole.log; w.console.warn = fakeConsole.log;
     // React сам печатает пойманную Error Boundary ошибку (console.error(error)) — это не вывод ученика
     w.console.error = (...a) => { if (a[0] instanceof w.Error || a[0] instanceof Error) return; fakeConsole.log(...a); };
-    w.fetch = async (url) => {
+    // fullstack: настоящий API (signal из jsdom node-fetch не принимает — не передаём)
+    if (opts.api) w.fetch = (url, init = {}) => fetch(String(url), { method: init.method, headers: init.headers, body: init.body });
+    else w.fetch = async (url) => {
       const f = path.join(pub, String(url).replace(/^https?:\/\/[^/]+/, '').replace(/^\.?\//, ''));
       if (!fs.existsSync(f)) return { ok: false, status: 404, json: async () => { throw new Error('404'); } };
       const t = fs.readFileSync(f, 'utf8');
@@ -198,7 +228,7 @@ for (const track of fs.readdirSync(ROOT)) {
     for (const part of ['joint', 'solo', 'homework']) {
       const mdir = path.join(tdir, n, 'materials', part);
       // src/TASK.ts — ТЗ проектных уроков (код уже есть в проекте, ТЗ — отдельным файлом)
-      const specFile = ['src/TASK.ts', 'src/App.tsx', 'src/server.ts', 'src/app.ts', 'src/main.ts', 'main.js', 'script.js'].map((f) => path.join(mdir, f)).find((f) => fs.existsSync(f)) || path.join(mdir, 'script.js');
+      const specFile = ['TASK.ts', 'src/TASK.ts', 'src/App.tsx', 'src/server.ts', 'src/app.ts', 'src/main.ts', 'main.js', 'script.js'].map((f) => path.join(mdir, f)).find((f) => fs.existsSync(f)) || path.join(mdir, 'script.js');
       const solDir = path.join(tdir, n, 'teacher', part + '-solution');
       const solFile = fs.existsSync(solDir) ? solDir : path.join(tdir, n, 'teacher', part + '-solution.js');
       if (!fs.existsSync(specFile) || !fs.existsSync(solFile)) continue;
@@ -212,7 +242,14 @@ for (const track of fs.readdirSync(ROOT)) {
       const sol = isDir ? '' : fs.readFileSync(solFile, 'utf8');
       try {
         const pkgFile = path.join(mdir, 'package.json');
-        if (isDir && fs.existsSync(pkgFile) && fs.readFileSync(pkgFile, 'utf8').includes('@nestjs/core')) {
+        if (isDir && fs.existsSync(path.join(mdir, 'api')) && fs.existsSync(path.join(mdir, 'web'))) {
+          // fullstack: сначала api/check.ts (если есть), потом страница на настоящем API
+          if (fs.existsSync(path.join(solFile, 'api', 'src', 'check.ts'))) got.push(...runNest(path.join(solFile, 'api'), path.join(mdir, 'api')));
+          const api = await startApi(path.join(solFile, 'api'), path.join(mdir, 'api'));
+          got.push(...api.errs);
+          try { await runTSDom(path.join(solFile, 'web'), path.join(mdir, 'web'), path.join(tdir, n, 'teacher', part + '-actions.js'), fakeConsole, got, { api: api.url }); }
+          finally { api.stop(); }
+        } else if (isDir && fs.existsSync(pkgFile) && fs.readFileSync(pkgFile, 'utf8').includes('@nestjs/core')) {
           got.push(...runNest(solFile, mdir));
         } else if (isDir && fs.existsSync(path.join(solFile, 'src')) && fs.existsSync(htmlFile) && /<(main|section|ul|div|form)\b/.test(fs.readFileSync(htmlFile, 'utf8'))) {
           got.push(...(await runTSDom(solFile, mdir, path.join(tdir, n, 'teacher', part + '-actions.js'), fakeConsole, got)));
