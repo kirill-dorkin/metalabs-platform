@@ -69,6 +69,13 @@ export const SKILLS = {
   'git-cycle': { topic: 't14', title: 'Цикл status → add → commit → push', advice: 'Пройти цикл на своём проекте; commit — локально, push — на GitHub.' },
   'git-remote': { topic: 't14', title: 'clone, pull и ошибки push', advice: 'clone вместо ZIP; при rejected — pull --ff-only, не --force.' },
   'git-pages': { topic: 't14', title: 'GitHub Pages и пути', advice: 'Пути ./styles.css, а не /styles.css; включение Pages из ветки main.' },
+  // Урок 15
+  'github-sync': { topic: 't15', title: 'remote, push и pull', advice: 'origin — имя адреса; push — туда, pull — оттуда; [behind] — сначала pull.' },
+  'github-pages': { topic: 't15', title: 'GitHub Pages', advice: 'Pages публикует main из корня: index.html в корне, пути и регистр как в файлах.' },
+  // Урок 16
+  'git-branches': { topic: 't16', title: 'Ветки и merge', advice: 'switch -c — своя ветка; merge вливает указанную ветку в текущую.' },
+  'git-conflict': { topic: 't16', title: 'Конфликт слияния', advice: 'Выбрать итог, удалить все маркеры, add и commit.' },
+  'git-pr': { topic: 't16', title: 'Pull Request и ревью', advice: 'Ветка → push → PR → ревью → merge → у всех pull.' },
 };
 
 // Какой навык проверяет каждый вопрос (можно несколько — баллы делятся поровну).
@@ -100,6 +107,8 @@ export const QUESTION_SKILLS = {
   't13-debug': ['form-label', 'form-name', 'form-validation'],
   't14-git-vs-github': 'git-basics', 't14-init': 'git-basics', 't14-status': 'git-basics', 't14-cycle': 'git-cycle',
   't14-commit-local': 'git-cycle', 't14-message': 'git-cycle', 't14-clone': 'git-remote', 't14-rejected': 'git-remote', 't14-pages': 'git-pages',
+  't15-remote': 'github-sync', 't15-push-pull': 'github-sync', 't15-behind': 'github-sync', 't15-pages-root': 'github-pages',
+  't16-merge-into': 'git-branches', 't16-pr-flow': 'git-pr', 't16-conflict-steps': 'git-conflict', 't16-leftover': 'git-conflict',
 };
 
 // Навыки критериев практики: «задание:критерий».
@@ -118,6 +127,7 @@ export const CHECK_SKILLS = {
   'p5-position:fixed': 'position-fixed-sticky', 'p5-position:chat-corner': 'position-fixed-sticky', 'p5-position:z': 'layers',
   'p6-form:form': 'form-submit', 'p6-form:submit': 'form-submit', 'p6-form:name': 'form-name', 'p6-form:email': 'form-validation',
   'p6-form:phone': 'form-validation', 'p6-form:select': 'form-select', 'p6-form:textarea': 'form-select', 'p6-form:labels': 'form-label', 'p6-form:nesting': 'nesting',
+  'p7-conflict:markers': 'git-conflict', 'p7-conflict:one-h1': 'git-conflict', 'p7-conflict:h1-both': 'git-conflict', 'p7-conflict:nav-both': 'git-conflict', 'p7-conflict:nesting': 'nesting',
 };
 
 export const skillsOfQuestion = (id) => [].concat(QUESTION_SKILLS[id] || []);

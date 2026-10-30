@@ -114,11 +114,11 @@ function renderLogin(me) {
 async function renderHome() {
   const { sessions, bank } = await api('/api/teacher/sessions');
   app.innerHTML = `<main class="t-main stack">
-    <div><span class="eyebrow">Тестирование · урок 15</span><h1 class="title">Тестирования групп</h1></div>
+    <div><span class="eyebrow">Тестирование · урок 18</span><h1 class="title">Тестирования групп</h1></div>
     <div class="t-grid wide-left">
       <form class="card stack" id="createForm" novalidate>
         <span class="eyebrow" style="margin:0">Новое тестирование</span>
-        <label class="field"><span>Название — группа и дата</span><input class="input" name="title" placeholder="FS-16 · итоговый тест · 15 урок" required></label>
+        <label class="field"><span>Название — группа и дата</span><input class="input" name="title" placeholder="FS-16 · итоговый тест · 18 урок" required></label>
         <div class="row" style="align-items:flex-end">
           <label class="field" style="width:160px"><span>Минут на тест</span><input class="input" name="durationMin" type="number" min="10" max="240" value="120"></label>
           <p class="note" style="flex:1;min-width:200px">Таймер у каждого ученика свой и стартует, когда он нажимает «Начать».</p>

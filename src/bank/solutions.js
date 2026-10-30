@@ -144,4 +144,11 @@ export const SOLUTIONS = {
 
   <button type="submit">Записаться</button>
 </form>`,
+  'p7-conflict': `<header class="header">
+  <h1>Кофейня Утро ☕ с 8:00</h1>
+  <nav>
+    <a href="menu.html">Меню</a>
+    <a href="contacts.html">Контакты</a>
+  </nav>
+</header>`,
 };

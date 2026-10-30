@@ -902,7 +902,7 @@ export const QUESTIONS = [
     correct: 0,
   },
   {
-    id: 't14-clone', topic: 't14', level: 2, type: 'single',
+    id: 't14-clone', reserve: true, topic: 't14', level: 2, type: 'single',
     text: 'Чем git clone отличается от кнопки Download ZIP?',
     options: [
       'clone забирает репозиторий вместе с историей и настроенным origin',
@@ -913,7 +913,7 @@ export const QUESTIONS = [
     correct: 0,
   },
   {
-    id: 't14-rejected', topic: 't14', level: 3, type: 'single',
+    id: 't14-rejected', reserve: true, topic: 't14', level: 3, type: 'single',
     text: 'git push выдал ошибку rejected / non-fast-forward. Что правильно сделать?',
     options: [
       'На GitHub есть другая история: с чистой рабочей папкой выполнить git pull --ff-only',
@@ -924,7 +924,7 @@ export const QUESTIONS = [
     correct: 0,
   },
   {
-    id: 't14-pages', topic: 't14', level: 3, type: 'single',
+    id: 't14-pages', reserve: true, topic: 't14', level: 3, type: 'single',
     text: 'Сайт на GitHub Pages открылся по адресу student.github.io/my-shop/, но без стилей. Локально всё работало. Вероятная причина?',
     code: '<link rel="stylesheet" href="/styles.css">',
     options: [
@@ -932,6 +932,96 @@ export const QUESTIONS = [
       'GitHub Pages не поддерживает CSS',
       'Нужно переименовать styles.css в style.css',
       'Нужно сделать репозиторий приватным',
+    ],
+    correct: 0,
+  },
+
+  // ───────────────────────── Урок 15. Git: GitHub и Pages
+  {
+    id: 't15-remote', topic: 't15', level: 1, type: 'single',
+    text: 'Что делает команда git remote add origin https://github.com/aigul/site.git?',
+    options: [
+      'Связывает папку с репозиторием на GitHub и даёт ему короткое имя origin',
+      'Скачивает репозиторий с GitHub',
+      'Отправляет коммиты на GitHub',
+      'Создаёт репозиторий на сайте GitHub',
+    ],
+    correct: 0,
+  },
+  {
+    id: 't15-push-pull', topic: 't15', level: 1, type: 'single',
+    text: 'Чем git push отличается от git pull?',
+    options: [
+      'push отправляет коммиты на GitHub, pull забирает новые коммиты с GitHub',
+      'push скачивает, pull отправляет',
+      'Обе команды создают коммит',
+      'push работает без интернета, pull — только с ним',
+    ],
+    correct: 0,
+  },
+  {
+    id: 't15-behind', topic: 't15', level: 2, type: 'single',
+    text: 'Утром перед работой вы видите такой статус. Что сделать первым?',
+    code: '$ git fetch\n$ git status -sb\n## main...origin/main [behind 2]',
+    options: [
+      'git pull — на GitHub два коммита, которых у вас нет',
+      'git push — отправить свои коммиты',
+      'git push --force',
+      'Удалить папку и сделать git init',
+    ],
+    correct: 0,
+  },
+  {
+    id: 't15-pages-root', topic: 't15', level: 3, type: 'single',
+    text: 'GitHub Pages включён для ветки main, папка / (root), но по ссылке открывается текст README вместо сайта. Почему?',
+    code: 'site/\n  README.md\n  pages/\n    index.html\n    style.css',
+    options: [
+      'index.html лежит не в корне репозитория — Pages ищет главную в корне',
+      'GitHub Pages не показывает HTML',
+      'Нужно удалить README.md',
+      'Репозиторий должен называться index',
+    ],
+    correct: 0,
+  },
+
+  // ───────────────────────── Урок 16. Git: работа в команде
+  {
+    id: 't16-merge-into', topic: 't16', level: 1, type: 'single',
+    text: 'Нужно влить ветку feature/menu в main. Как правильно?',
+    options: [
+      'git switch main, затем git merge feature/menu',
+      'git switch feature/menu, затем git merge main',
+      'git merge main feature/menu из любой ветки',
+      'git push feature/menu main',
+    ],
+    correct: 0,
+  },
+  {
+    id: 't16-pr-flow', topic: 't16', level: 2, type: 'order',
+    text: 'Расставьте работу над задачей в команде по порядку (сверху — первое действие).',
+    items: ['git switch -c feature/contacts', 'git commit -m "Страница контактов"', 'git push -u origin feature/contacts', 'Pull Request и ревью напарника', 'Merge, затем у всех git switch main и git pull'],
+  },
+  {
+    id: 't16-conflict-steps', topic: 't16', level: 2, type: 'multi',
+    text: 'git merge остановился с конфликтом в index.html. Что нужно сделать, чтобы завершить слияние? Выберите все.',
+    options: [
+      'Оставить в файле итоговый вариант текста',
+      'Удалить строки <<<<<<<, ======= и >>>>>>>',
+      'git add index.html и git commit',
+      'git push --force',
+      'Удалить ветку до решения конфликта',
+    ],
+    correct: [0, 1, 2],
+  },
+  {
+    id: 't16-leftover', topic: 't16', level: 3, type: 'single',
+    text: 'После «решения» конфликта на сайте появились странные строки. Что не так?',
+    code: '<h1>Кофейня Утро ☕ с 8:00</h1>\n=======\n<h1>Кофейня Утро — с 8:00</h1>\n>>>>>>> feature/title',
+    options: [
+      'Остались маркеры конфликта и второй вариант заголовка — их надо удалить',
+      'Конфликт решён верно, это особенность GitHub Pages',
+      'Нужно ещё раз сделать git merge',
+      'Ошибка в CSS',
     ],
     correct: 0,
   },

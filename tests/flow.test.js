@@ -155,7 +155,7 @@ test('полный сценарий: учитель, ученики, тайме�
   assert.equal(stats.absentCount, 1);
   assert.equal(stats.absent[0].name, 'Отсутствующий Иван Иванович');
   assert.equal(stats.unmatched.length, 1);
-  assert.equal(stats.topicStats.length, 13);
+  assert.equal(stats.topicStats.length, 15);
   assert.ok(stats.conclusions.length >= 2);
   assert.equal(stats.students[0].percent, 100);
 

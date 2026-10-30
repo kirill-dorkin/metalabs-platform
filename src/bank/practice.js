@@ -230,6 +230,21 @@ export const PRACTICE = [
       { id: 'nesting', topic: 't01', label: 'Теги закрыты правильно, вложенность без ошибок', test: (c) => c.raw.trim().length > 0 && nestingErrors(c.raw).length === 0 },
     ],
   },
+  {
+    id: 'p7-conflict',
+    type: 'code', mode: 'html', level: 4, minutes: 4,
+    topic: 't16',
+    title: 'Разрешите конфликт слияния',
+    text: 'Две ветки по-разному изменили шапку сайта, и git merge остановился. Оставьте итоговый вариант: в заголовке — оба изменения («☕» и «с 8:00»), в меню — обе ссылки. Маркеров конфликта быть не должно.',
+    starter: '<header class="header">\n<<<<<<< HEAD\n  <h1>Кофейня Утро ☕</h1>\n  <nav>\n    <a href="menu.html">Меню</a>\n  </nav>\n=======\n  <h1>Кофейня Утро — с 8:00</h1>\n  <nav>\n    <a href="contacts.html">Контакты</a>\n  </nav>\n>>>>>>> feature/header\n</header>',
+    checks: [
+      { id: 'markers', topic: 't16', label: 'В коде не осталось строк <<<<<<<, ======= и >>>>>>>', test: (c) => !/^\s*(<{7}|={7}|>{7})/m.test(c.raw) },
+      { id: 'one-h1', topic: 't16', label: 'Заголовок <h1> один', test: (c) => c.$$('h1').length === 1 },
+      { id: 'h1-both', topic: 't16', label: 'В заголовке оба изменения: «☕» и «с 8:00»', test: (c) => { const t = text(c.$('h1')); return t.includes('☕') && t.includes('с 8:00'); } },
+      { id: 'nav-both', topic: 't16', label: 'В <nav> обе ссылки: menu.html и contacts.html', test: (c) => { const h = c.$$('nav a').map((a) => a.getAttribute('href')); return c.$$('nav').length === 1 && h.includes('menu.html') && h.includes('contacts.html'); } },
+      { id: 'nesting', topic: 't01', label: 'Теги закрыты правильно, вложенность без ошибок', test: (c) => c.raw.trim().length > 0 && nestingErrors(c.raw).length === 0 },
+    ],
+  },
 ];
 
 export const PRACTICE_BY_ID = Object.fromEntries(PRACTICE.map((p) => [p.id, p]));

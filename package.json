@@ -2,7 +2,7 @@
   "name": "ml-program",
   "version": "1.0.0",
   "private": true,
-  "description": "Тестирование по HTML/CSS/Git (урок 15): роли ученика и учителя, таймер 2 часа, PDF-отчёт",
+  "description": "Итоговый тест блока 1 — HTML/CSS/Git (урок 18): роли ученика и учителя, таймер 2 часа, PDF-отчёт",
   "type": "module",
   "main": "server.js",
   "engines": {

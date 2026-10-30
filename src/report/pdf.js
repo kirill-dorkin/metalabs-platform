@@ -2,7 +2,8 @@ import PDFDocument from 'pdfkit';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { REASONS } from './stats.js';
-import { LEVELS } from '../bank/topics.js';
+import { LEVELS, TOPICS } from '../bank/topics.js';
+import { SKILLS } from '../bank/skills.js';
 
 const FONT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'fonts');
 const TZ = process.env.TZ_REPORT || process.env.APP_TZ || 'Asia/Bishkek';
@@ -56,7 +57,7 @@ export function renderPdf(stats) {
   doc.moveDown(0.4);
   h1('Отчёт о результатах тестирования');
   para(`${stats.session.title}`, { bold: true, size: 11 });
-  para(`Итоговый тест 15-го урока: HTML, CSS, Git (уроки 1–14). ${stats.bank.questions} вопросов + ${stats.bank.practice} практических заданий, ${stats.bank.points} баллов, лимит ${stats.session.durationMin} мин.`, { color: C.muted, size: 9 });
+  para(`Итоговый тест блока 1 (урок 18): HTML, CSS, Git (уроки 1–${TOPICS[TOPICS.length - 1].lesson}). ${stats.bank.questions} вопросов + ${stats.bank.practice} практических заданий, ${stats.bank.points} баллов, лимит ${stats.session.durationMin} мин.`, { color: C.muted, size: 9 });
   const firstStart = Math.min(...stats.students.map((s) => s.startedAt).filter(Boolean));
   para(`Дата проведения: ${Number.isFinite(firstStart) ? fmtDate(firstStart, false) : fmtDate(stats.session.createdAt, false)} · отчёт сформирован ${fmtDate(Date.now())} (${TZ})`, { color: C.muted, size: 9 });
   if (stats.inProgressCount) para(`Внимание: ${stats.inProgressCount} учеников ещё проходят тест — данные предварительные.`, { color: C.bad, bold: true, size: 9 });
@@ -337,12 +338,12 @@ export function renderPdf(stats) {
   // ── Методика
   h2('Как считались результаты');
   const method = [
-    `Тест построен от простого к сложному: ${stats.bank.perLevel[1]} вопросов на базовые понятия (1 балл), ${stats.bank.perLevel[2]} — на чтение кода (2 балла), ${stats.bank.perLevel[3]} — на анализ и поиск ошибок (3 балла), ${stats.bank.perLevel[4]} практических заданий с написанием HTML/CSS-кода (по 10 баллов). Всего ${stats.bank.points} баллов, охвачены все уроки 1–14.`,
+    `Тест построен от простого к сложному: ${stats.bank.perLevel[1]} вопросов на базовые понятия (1 балл), ${stats.bank.perLevel[2]} — на чтение кода (2 балла), ${stats.bank.perLevel[3]} — на анализ и поиск ошибок (3 балла), ${stats.bank.perLevel[4]} практических заданий с написанием HTML/CSS-кода (по 10 баллов). Всего ${stats.bank.points} баллов, охвачены все уроки 1–${TOPICS[TOPICS.length - 1].lesson}.`,
     'Проверка автоматическая и одинаковая для всех. В вопросах с несколькими ответами каждый лишний выбранный вариант снимает столько же, сколько даёт верный, — угадывание «всё подряд» не приносит баллов. В заданиях на порядок случайная расстановка оценивается в 0.',
     'Практические задания проверяются по списку критериев (каждый — равная доля 10 баллов): разбирается написанный учеником HTML и CSS, вычисляется итоговое значение свойств с учётом специфичности, порядка правил и @media.',
     `Каждому ученику вопросы внутри части и варианты ответов перемешаны, правильные ответы не передаются в браузер. Время ограничено таймером на сервере (${stats.session.durationMin} мин): по его истечении тест закрывается автоматически, засчитываются сохранённые ответы.`,
     'Вход — по общему коду группы и ФИО ученика как в паспорте. Ученики из списка группы, не прошедшие тест, получают статус «не сдавал». Повторная попытка невозможна.',
-    'Каждый вопрос и каждый критерий практики привязан к конкретному навыку (54 навыка по 13 урокам). Процент по навыку показывает, что именно нужно повторить; отдельно считаются теория (вопросы) и применение (код).',
+    `Каждый вопрос и каждый критерий практики привязан к конкретному навыку (${Object.keys(SKILLS).length} навыков по ${TOPICS.length} урокам). Процент по навыку показывает, что именно нужно повторить; отдельно считаются теория (вопросы) и применение (код).`,
     `Фиксируются уходы со вкладки теста и вставка больших фрагментов текста. Ручных корректировок оценок преподавателем: ${stats.overridesTotal}.`,
   ];
   for (const m of method) { ensure(30); para(m, { size: 8.5 }); doc.moveDown(0.35); }

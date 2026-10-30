@@ -3,7 +3,7 @@ import { PRACTICE, runPractice } from '../bank/practice.js';
 import { TOPICS, LEVELS, TOPIC_BY_ID } from '../bank/topics.js';
 import { SKILLS, skillsOfQuestion, skillOfCheck } from '../bank/skills.js';
 
-export const BANK_VERSION = '2026.10-l15';
+export const BANK_VERSION = '2026.10-l18';
 
 export const ACTIVE_QUESTIONS = QUESTIONS.filter((q) => !q.reserve);
 export const ALL_ITEMS = [...ACTIVE_QUESTIONS, ...PRACTICE];

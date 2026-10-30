@@ -59,7 +59,7 @@ export function rosterErrors(text) {
 
 export function titleError(v) {
   const t = String(v || '').trim();
-  if (t.length < 3) return 'Название — минимум 3 символа, например «FS-16 · 15 урок».';
+  if (t.length < 3) return 'Название — минимум 3 символа, например «FS-16 · 18 урок».';
   if (t.length > 120) return 'Название — максимум 120 символов.';
   return '';
 }
