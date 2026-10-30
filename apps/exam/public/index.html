@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101115">
+  <title>Итоговый тест · HTML, CSS, Git</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='20' fill='%23d7ff6a'/%3E%3Ctext x='40' y='54' text-anchor='middle' font-family='monospace' font-weight='700' font-size='40' fill='%23101115'%3E15%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
+
+    <main class="join-hero">
+      <section>
+        <span class="eyebrow">Итоговый тест блока 1 · уроки 1–16</span>
+        <h1 class="display hero-title"><span class="nowrap">HTML, CSS</span> и&nbsp;Git.<br><span class="accent">Покажите, что&nbsp;умеете.</span></h1>
+        <div class="hero-kicker steps" id="steps"><span data-step="1" class="active">01 · Код с&nbsp;экрана</span><span data-step="2">02 · ФИО</span><span data-step="3">03 · 2&nbsp;часа на&nbsp;тест</span></div>
+      </section>
+
+      <form class="paper" id="join" novalidate autocomplete="off">
+        <!-- Шаг 1: только код -->
+        <div id="step1">
+          <div class="tiny"><span>ШАГ 1 / 2</span><span>КОД С ЭКРАНА</span></div>
+          <h2>Введите код с&nbsp;экрана преподавателя</h2>
+          <p class="sub">Шесть цифр — они показаны на&nbsp;проекторе.</p>
+          <div class="otp" id="otp" role="group" aria-label="Код доступа из 6 цифр">
+            <input inputmode="numeric" aria-label="Цифра 1" autocomplete="one-time-code">
+            <input inputmode="numeric" aria-label="Цифра 2">
+            <input inputmode="numeric" aria-label="Цифра 3">
+            <input inputmode="numeric" aria-label="Цифра 4">
+            <input inputmode="numeric" aria-label="Цифра 5">
+            <input inputmode="numeric" aria-label="Цифра 6">
+          </div>
+          <div class="error hidden" id="err1" role="alert" style="margin-top:12px"></div>
+          <button class="action big" type="submit" id="next" style="margin-top:18px">Продолжить →</button>
+          <div class="stamp"><span>Один код на&nbsp;всю группу</span><b>● 2&nbsp;часа</b></div>
+        </div>
+
+        <!-- Шаг 2: ФИО -->
+        <div id="step2" class="hidden">
+          <div class="tiny"><span>ШАГ 2 / 2</span><span>КАК В ПАСПОРТЕ</span></div>
+          <h2>Кто проходит тест?</h2>
+          <div class="session-chip" style="margin-top:14px"><span>●</span><span><b id="sessTitle"></b></span><button type="button" id="back">Другой код</button></div>
+          <div class="name-grid">
+            <label class="field"><span>Фамилия</span><input class="input" id="lastName" autocomplete="family-name" maxlength="40" spellcheck="false" required><small class="field-error" data-for="lastName"></small></label>
+            <label class="field"><span>Имя</span><input class="input" id="firstName" autocomplete="given-name" maxlength="40" spellcheck="false" required><small class="field-error" data-for="firstName"></small></label>
+            <label class="field full"><span>Отчество</span><input class="input" id="middleName" autocomplete="additional-name" maxlength="40" spellcheck="false"><small class="field-error" data-for="middleName"></small><small class="field-hint">Если отчества нет в&nbsp;паспорте, оставьте поле пустым.</small></label>
+          </div>
+          <label class="check-row" id="confirmRow" style="margin-top:16px"><input type="checkbox" id="confirm"><span>Подтверждаю, что ФИО введено как в&nbsp;паспорте. Если оно не&nbsp;совпадёт со&nbsp;списком группы, тест засчитают как «не&nbsp;сдавал».</span></label>
+          <div class="error hidden" id="err2" role="alert" style="margin-top:12px"></div>
+          <button class="action big" type="submit" id="go" style="margin-top:16px">Войти в тест ↗</button>
+        </div>
+      </form>
+    </main>
+    <footer class="site-footer" id="credit"></footer>
+  </div>
+  <script type="module" src="/js/join.js"></script>
+</body>
+</html>
