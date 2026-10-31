@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zerno — кофейня в центре Бишкека</title>
+  <meta name="description" content="Кофейня Zerno: свежая обжарка, десерты своей выпечки и кофе-школа для новичков.">
+  <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- ═══ ЭТАП 1 · ШАПКА ═══ -->
+  <header class="header">
+    <div class="container header__inner">
+      <a class="logo" href="index.html">
+        <img class="logo__icon" src="assets/img/logo.svg" alt="">
+        <span class="logo__text">Zerno</span>
+      </a>
+      <nav class="nav" aria-label="Главное меню">
+        <a class="nav__link" href="#menu">Меню</a>
+        <a class="nav__link" href="#about">О нас</a>
+        <a class="nav__link" href="school.html">Кофе-школа</a>
+        <a class="nav__link" href="#contacts">Контакты</a>
+      </nav>
+      <a class="button button--small" href="tel:+996700123456">Позвонить</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ═══ ЭТАП 6 · АКЦИЯ (ветка feature/promo) ═══ -->
+    <aside class="promo">
+      <div class="container promo__inner">
+        <span class="promo__tag">Акция</span>
+        <p class="promo__text">По будням до 10:00 второй капучино — за полцены</p>
+      </div>
+    </aside>
+
+    <!-- ═══ ЭТАП 1 · ПЕРВЫЙ ЭКРАН ═══ -->
+    <section class="hero">
+      <div class="container hero__inner">
+        <div class="hero__text">
+          <p class="hero__badge">☕ Кофейня в центре Бишкека</p>
+          <h1 class="hero__title">Кофе, ради которого <span class="hero__accent">просыпаются</span></h1>
+          <p class="hero__lead">Обжариваем зерно сами каждую неделю, печём десерты утром и учим варить кофе дома.</p>
+          <div class="hero__actions">
+            <a class="button" href="#menu">Смотреть меню</a>
+            <a class="button button--ghost" href="school.html">Кофе-школа</a>
+          </div>
+          <ul class="hero__facts">
+            <li><b>8 сортов</b> зерна своей обжарки</li>
+            <li><b>4.9 ★</b> в 2ГИС</li>
+            <li><b>с 8:00</b> каждый день</li>
+          </ul>
+        </div>
+        <img class="hero__art" src="assets/img/hero.svg" alt="Чашка кофе и круассан" width="640" height="560">
+      </div>
+    </section>
+
+    <!-- ═══ ЭТАП 2 · О НАС ═══ -->
+    <section class="section" id="about">
+      <div class="container">
+        <h2 class="section-title">Почему к нам возвращаются</h2>
+        <ul class="features">
+          <li class="feature">
+            <span class="feature__icon">🔥</span>
+            <h3 class="feature__title">Своя обжарка</h3>
+            <p class="feature__text">Зерно из Эфиопии и Колумбии обжариваем маленькими партиями — кофе всегда свежий.</p>
+          </li>
+          <li class="feature">
+            <span class="feature__icon">🥐</span>
+            <h3 class="feature__title">Выпечка утром</h3>
+            <p class="feature__text">Круассаны и чизкейки печём в 6 утра. К вечеру всё раскупают — приходите пораньше.</p>
+          </li>
+          <li class="feature">
+            <span class="feature__icon">💻</span>
+            <h3 class="feature__title">Можно работать</h3>
+            <p class="feature__text">Быстрый Wi-Fi, розетки у каждого стола и тихий зал на втором этаже.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ═══ ЭТАП 2 · МЕНЮ ═══ -->
+    <section class="section section--paper" id="menu">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title">Меню</h2>
+          <p class="section-lead">Любой напиток — на овсяном или кокосовом молоке без доплаты.</p>
+        </div>
+        <ul class="menu">
+          <li class="card">
+            <img class="card__image" src="assets/img/espresso.svg" alt="Эспрессо">
+            <h3 class="card__title">Эспрессо</h3>
+            <p class="card__text">Плотный, с карамельной кремой. Основа всех напитков.</p>
+            <p class="card__price">120 сом <span class="card__size">30 мл</span></p>
+          </li>
+          <li class="card">
+            <span class="card__badge">Хит</span>
+            <img class="card__image" src="assets/img/cappuccino.svg" alt="Капучино">
+            <h3 class="card__title">Капучино</h3>
+            <p class="card__text">Эспрессо и бархатная молочная пена. Классика утра.</p>
+            <p class="card__price">190 сом <span class="card__size">300 мл</span></p>
+          </li>
+          <li class="card">
+            <img class="card__image" src="assets/img/flat-white.svg" alt="Флэт уайт">
+            <h3 class="card__title">Флэт уайт</h3>
+            <p class="card__text">Двойной эспрессо и немного молока — ярче вкус кофе.</p>
+            <p class="card__price">210 сом <span class="card__size">200 мл</span></p>
+          </li>
+          <li class="card">
+            <span class="card__badge card__badge--new">Новинка</span>
+            <img class="card__image" src="assets/img/raf.svg" alt="Раф">
+            <h3 class="card__title">Раф ванильный</h3>
+            <p class="card__text">Сливки, эспрессо и ваниль, взбитые вместе. Как десерт.</p>
+            <p class="card__price">230 сом <span class="card__size">300 мл</span></p>
+          </li>
+          <li class="card">
+            <img class="card__image" src="assets/img/matcha.svg" alt="Матча-латте">
+            <h3 class="card__title">Матча-латте</h3>
+            <p class="card__text">Японский зелёный чай с молоком. Бодрит мягче кофе.</p>
+            <p class="card__price">260 сом <span class="card__size">350 мл</span></p>
+          </li>
+          <li class="card">
+            <img class="card__image" src="assets/img/croissant.svg" alt="Круассан">
+            <h3 class="card__title">Круассан</h3>
+            <p class="card__text">Слоёный, на сливочном масле. Печём каждое утро.</p>
+            <p class="card__price">150 сом <span class="card__size">1 шт</span></p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ═══ ЭТАП 3 · ОТЗЫВЫ ═══ -->
+    <section class="section" id="reviews">
+      <div class="container">
+        <h2 class="section-title">Что говорят гости</h2>
+        <div class="reviews">
+          <figure class="review">
+            <blockquote class="review__text">Лучший флэт уайт в городе. Беру с собой каждое утро по дороге в офис — готовят за пару минут.</blockquote>
+            <figcaption class="review__author"><span class="review__avatar">А</span> Айпери, дизайнер</figcaption>
+          </figure>
+          <figure class="review">
+            <blockquote class="review__text">Работаю здесь почти каждый день: тихо, розетки есть, а круассаны — как в Париже.</blockquote>
+            <figcaption class="review__author"><span class="review__avatar">Т</span> Тимур, разработчик</figcaption>
+          </figure>
+          <figure class="review">
+            <blockquote class="review__text">Прошла кофе-школу и теперь варю дома не хуже. Бариста объясняют очень понятно.</blockquote>
+            <figcaption class="review__author"><span class="review__avatar">М</span> Мээрим, студентка</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ ЭТАП 3 · КОНТАКТЫ ═══ -->
+    <section class="section section--paper" id="contacts">
+      <div class="container contacts">
+        <div class="contacts__info">
+          <h2 class="section-title">Как нас найти</h2>
+          <address class="contacts__address">
+            Бишкек, ул. Киевская, 95<br>
+            <a href="tel:+996700123456">+996 700 123 456</a><br>
+            <a href="https://t.me/zerno_coffee" target="_blank" rel="noopener">Telegram: @zerno_coffee</a>
+          </address>
+          <table class="hours">
+            <caption>Часы работы</caption>
+            <tr><th scope="row">Пн–Пт</th><td>8:00–22:00</td></tr>
+            <tr><th scope="row">Сб–Вс</th><td>9:00–23:00</td></tr>
+          </table>
+        </div>
+        <div class="map" role="img" aria-label="Схема: кофейня на углу Киевской и Советской">
+          <span class="map__street map__street--h">ул. Киевская</span>
+          <span class="map__street map__street--v">ул. Советская</span>
+          <span class="map__pin">Zerno</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ═══ ЭТАП 3 · ПОДВАЛ ═══ -->
+  <footer class="footer">
+    <div class="container footer__inner">
+      <a class="logo" href="index.html">
+        <img class="logo__icon" src="assets/img/logo.svg" alt="">
+        <span class="logo__text">Zerno</span>
+      </a>
+      <p class="footer__text">© 2026 Zerno · Сайт сделал(а) <b>Ваше Имя</b> на марафоне MetaLabs</p>
+    </div>
+  </footer>
+</body>
+</html>

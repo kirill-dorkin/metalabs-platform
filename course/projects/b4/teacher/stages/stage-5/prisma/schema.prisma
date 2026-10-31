@@ -1,0 +1,59 @@
+// База кофейни. Изменили схему — npm run db:migrate -- --name что_изменили
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Позиция меню. available = false — в стоп-листе
+model Product {
+  id        Int     @id @default(autoincrement())
+  title     String
+  category  String // "coffee" | "notcoffee" | "desserts" | "beans"
+  price     Int // сом
+  size      String
+  image     String
+  available Boolean @default(true)
+  // ═══ ЭТАП 2 · ЗАКАЗЫ
+  orderItems OrderItem[]
+}
+
+// Сотрудник кофейни
+model User {
+  id           Int    @id @default(autoincrement())
+  email        String @unique
+  name         String
+  passwordHash String
+  role         String @default("barista") // "barista" | "admin"
+}
+// ═══ ЭТАП 2 · ЗАКАЗЫ
+
+// Заказ гостя. Цены и сумма — с сервера, на момент заказа
+model Order {
+  id        Int         @id @default(autoincrement())
+  number    Int         @unique // номер для гостя: 2501, 2502…
+  name      String
+  phone     String
+  delivery  String // "pickup" | "delivery"
+  address   String?
+  comment   String      @default("")
+  total     Int
+  status    String      @default("new") // "new" | "cooking" | "ready" | "done" | "canceled"
+  createdAt DateTime    @default(now())
+  items     OrderItem[]
+}
+
+// Строка заказа: название и цена копируются — меню может измениться, а чек нет
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+  title     String
+  qty       Int
+  price     Int
+}

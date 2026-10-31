@@ -1,0 +1,21 @@
+{
+  "name": "zerno-api",
+  "last": 6,
+  "files": {
+    "src/products/products.module.ts": 1,
+    "src/orders/orders.dto.ts": 2,
+    "src/orders/orders.module.ts": 2,
+    "src/auth/decorators.ts": 3,
+    "src/auth/jwt.guard.ts": 3,
+    "src/auth/roles.guard.ts": 3,
+    "src/auth/auth.module.ts": 3,
+    "src/stats/stats.module.ts": 5,
+    "prisma/migrations/20261101000100_orders/migration.sql": 2
+  },
+  "move": {
+    "extra/seed-orders.ts": {
+      "to": "src/seed-orders.ts",
+      "at": 2
+    }
+  }
+}

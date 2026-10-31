@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кофе-школа Zerno — научим варить кофе дома</title>
+  <meta name="description" content="Курсы кофе-школы Zerno: альтернатива дома, бариста с нуля, латте-арт. Запись онлайн.">
+  <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="container header__inner">
+      <a class="logo" href="index.html">
+        <img class="logo__icon" src="assets/img/logo.svg" alt="">
+        <span class="logo__text">Zerno</span>
+      </a>
+      <nav class="nav" aria-label="Главное меню">
+        <a class="nav__link" href="index.html#menu">Меню</a>
+        <a class="nav__link" href="index.html#about">О нас</a>
+        <a class="nav__link nav__link--active" href="school.html" aria-current="page">Кофе-школа</a>
+        <a class="nav__link" href="index.html#contacts">Контакты</a>
+      </nav>
+      <a class="button button--small" href="tel:+996700123456">Позвонить</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <p class="hero__badge">🎓 Кофе-школа</p>
+        <h1 class="page-head__title">Научим варить кофе, как в кофейне</h1>
+        <p class="hero__lead">Маленькие группы до 6 человек, всё зерно и молоко — наши. После курса — сертификат и скидка 10% в Zerno.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">Курсы</h2>
+        <ul class="courses">
+          <li class="course">
+            <h3 class="course__title">Кофе дома</h3>
+            <p class="course__meta">2 занятия · 4 часа</p>
+            <ul class="course__list">
+              <li>воронка, френч-пресс и аэропресс</li>
+              <li>как выбрать и хранить зерно</li>
+              <li>помол и пропорции</li>
+            </ul>
+            <p class="course__price">2 500 сом</p>
+          </li>
+          <li class="course course--main">
+            <span class="card__badge">Популярный</span>
+            <h3 class="course__title">Бариста с нуля</h3>
+            <p class="course__meta">6 занятий · 18 часов</p>
+            <ul class="course__list">
+              <li>эспрессо и настройка кофемашины</li>
+              <li>молоко: текстура и температура</li>
+              <li>классика меню и стажировка в Zerno</li>
+            </ul>
+            <p class="course__price">9 000 сом</p>
+          </li>
+          <li class="course">
+            <h3 class="course__title">Латте-арт</h3>
+            <p class="course__meta">3 занятия · 6 часов</p>
+            <ul class="course__list">
+              <li>сердце, тюльпан, розетта</li>
+              <li>работа с питчером</li>
+              <li>фото рисунков в портфолио</li>
+            </ul>
+            <p class="course__price">4 500 сом</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section section--paper" id="signup">
+      <div class="container signup">
+        <div>
+          <h2 class="section-title">Запись на курс</h2>
+          <p class="section-lead">Оставьте заявку — бариста перезвонит в течение дня и подберёт удобную группу.</p>
+          <table class="schedule">
+            <caption>Ближайшие группы</caption>
+            <thead>
+              <tr><th scope="col">Курс</th><th scope="col">Старт</th><th scope="col">Время</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Кофе дома</td><td>15 ноября</td><td>Сб 11:00</td></tr>
+              <tr><td>Бариста с нуля</td><td>18 ноября</td><td>Вт, Чт 19:00</td></tr>
+              <tr><td>Латте-арт</td><td>22 ноября</td><td>Сб 15:00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <form class="form" action="thanks.html" method="get">
+          <label class="field">
+            <span class="field__label">Имя</span>
+            <input class="field__input" type="text" name="name" placeholder="Как к вам обращаться" required minlength="2" autocomplete="given-name">
+          </label>
+          <label class="field">
+            <span class="field__label">Телефон</span>
+            <input class="field__input" type="tel" name="phone" placeholder="+996 700 123 456" required pattern="[+0-9 ()-]{9,}" autocomplete="tel">
+          </label>
+          <label class="field">
+            <span class="field__label">Курс</span>
+            <select class="field__input" name="course" required>
+              <option value="">Выберите курс</option>
+              <option>Кофе дома</option>
+              <option>Бариста с нуля</option>
+              <option>Латте-арт</option>
+            </select>
+          </label>
+          <fieldset class="field field--choice">
+            <legend class="field__label">Удобное время</legend>
+            <label class="choice"><input type="radio" name="time" value="morning" checked> Утро</label>
+            <label class="choice"><input type="radio" name="time" value="day"> День</label>
+            <label class="choice"><input type="radio" name="time" value="evening"> Вечер</label>
+          </fieldset>
+          <label class="field">
+            <span class="field__label">Комментарий</span>
+            <textarea class="field__input" name="comment" rows="3" placeholder="Например: хочу прийти вдвоём"></textarea>
+          </label>
+          <label class="choice">
+            <input type="checkbox" name="agree" required> Согласен(на) на звонок от кофейни
+          </label>
+          <button class="button button--wide" type="submit">Записаться</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <a class="logo" href="index.html">
+        <img class="logo__icon" src="assets/img/logo.svg" alt="">
+        <span class="logo__text">Zerno</span>
+      </a>
+      <p class="footer__text">© 2026 Zerno · Сайт сделал(а) <b>Ваше Имя</b> на марафоне MetaLabs</p>
+    </div>
+  </footer>
+</body>
+</html>

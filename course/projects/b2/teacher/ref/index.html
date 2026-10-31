@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zerno — кофе без очереди</title>
+  <meta name="description" content="Кофейня Zerno: соберите заказ на сайте и заберите без очереди за 10 минут.">
+  <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- ═══ ЭТАП 1 · ШАПКА ═══ -->
+  <header class="header">
+    <div class="container header__inner">
+      <a class="logo" href="#top">
+        <img class="logo__icon" src="assets/img/logo.svg" alt="">
+        <span class="logo__text">Zerno</span>
+      </a>
+      <nav class="nav">
+        <a class="nav__link" href="#menu">Меню</a>
+        <a class="nav__link" href="#how">Как заказать</a>
+        <a class="nav__link" href="#contacts">Контакты</a>
+      </nav>
+      <button class="cart-button" type="button" aria-label="Открыть корзину">
+        <img class="cart-button__icon" src="assets/img/icon-bag.svg" alt="">
+        <span class="cart-button__text">Корзина</span>
+        <span class="cart-button__count">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ═══ ЭТАП 1 · ПЕРВЫЙ ЭКРАН ═══ -->
+    <section class="hero" id="top">
+      <div class="container hero__inner">
+        <div class="hero__text">
+          <p class="hero__badge">☕ Кофейня в центре Бишкека</p>
+          <h1 class="hero__title">Кофе без очереди <span class="hero__accent">за 10 минут</span></h1>
+          <p class="hero__lead">Соберите заказ на сайте — мы приготовим его к вашему приходу. Оплата при получении.</p>
+          <div class="hero__actions">
+            <a class="button" href="#menu">Смотреть меню</a>
+            <a class="button button--ghost" href="#how">Как это работает</a>
+          </div>
+          <ul class="hero__facts">
+            <li class="hero__fact"><b>10 мин</b> готовим заказ</li>
+            <li class="hero__fact"><b>4.9 ★</b> отзывы гостей</li>
+            <li class="hero__fact"><b>с 8:00</b> каждый день</li>
+          </ul>
+        </div>
+        <img class="hero__art" src="assets/img/hero.svg" alt="Капучино, кофе с собой и круассан">
+      </div>
+    </section>
+
+    <!-- ═══ ЭТАП 2 · МЕНЮ (карточки рисует JS — этап 4) ═══ -->
+    <section class="menu" id="menu">
+      <div class="container">
+        <div class="menu__head">
+          <h2 class="section-title">Меню</h2>
+          <label class="search">
+            <img class="search__icon" src="assets/img/icon-search.svg" alt="">
+            <input class="search__input" type="search" placeholder="Найти: латте, круассан…" aria-label="Поиск по меню">
+          </label>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Категории"></div>
+        <ul class="menu__grid"></ul>
+        <p class="menu__empty" hidden>Ничего не нашли. Попробуйте другое слово 🙂</p>
+      </div>
+    </section>
+
+    <!-- ═══ ЭТАП 2 · КАК ЗАКАЗАТЬ ═══ -->
+    <section class="how" id="how">
+      <div class="container">
+        <h2 class="section-title">Как заказать</h2>
+        <ol class="how__list">
+          <li class="how__item">
+            <span class="how__num">1</span>
+            <h3 class="how__title">Выберите</h3>
+            <p class="how__text">Добавьте напитки и десерты в корзину — она сохранится, даже если закрыть вкладку.</p>
+          </li>
+          <li class="how__item">
+            <span class="how__num">2</span>
+            <h3 class="how__title">Оформите</h3>
+            <p class="how__text">Имя, телефон и время. Заказ сразу прилетит бариста в Telegram.</p>
+          </li>
+          <li class="how__item">
+            <span class="how__num">3</span>
+            <h3 class="how__title">Заберите</h3>
+            <p class="how__text">Через 10 минут всё готово. Назовите номер заказа и оплатите на месте.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <!-- ═══ ЭТАП 2 · ПОДВАЛ ═══ -->
+  <footer class="footer" id="contacts">
+    <div class="container footer__inner">
+      <div class="footer__brand">
+        <a class="logo logo--light" href="#top">
+          <img class="logo__icon" src="assets/img/logo.svg" alt="">
+          <span class="logo__text">Zerno</span>
+        </a>
+        <p class="footer__note">Учебный проект марафона MetaLabs. Автор — Ваше Имя.</p>
+      </div>
+      <ul class="footer__contacts">
+        <li><span>Адрес</span>Бишкек, ул. Киевская, 77</li>
+        <li><span>Часы</span>каждый день 8:00–22:00</li>
+        <li><span>Телефон</span><a href="tel:+996700000000">+996 700 000 000</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <!-- ═══ ЭТАП 3 · КОРЗИНА (выезжает справа) ═══ -->
+  <div class="overlay" hidden></div>
+  <aside class="cart" aria-label="Корзина" aria-hidden="true" data-view="list">
+    <div class="cart__head">
+      <h2 class="cart__title">Ваш заказ</h2>
+      <button class="cart__close" type="button" aria-label="Закрыть">✕</button>
+    </div>
+
+    <!-- вид 1: список -->
+    <div class="cart__view cart__view--list">
+      <ul class="cart__list"></ul>
+      <div class="cart__empty">
+        <img src="assets/img/cappuccino.svg" alt="">
+        <p>Корзина пуста — самое время выбрать кофе.</p>
+      </div>
+      <div class="cart__foot">
+        <p class="cart__total">Итого <b class="cart__sum">0 сом</b></p>
+        <button class="button button--wide cart__next" type="button">Оформить заказ</button>
+      </div>
+    </div>
+
+    <!-- вид 2: форма -->
+    <form class="cart__view cart__view--form order" novalidate>
+      <label class="field">
+        <span class="field__label">Имя</span>
+        <input class="field__input" name="name" type="text" placeholder="Айпери" autocomplete="name">
+        <span class="field__error"></span>
+      </label>
+      <label class="field">
+        <span class="field__label">Телефон</span>
+        <input class="field__input" name="phone" type="tel" placeholder="+996 700 123 456" autocomplete="tel">
+        <span class="field__error"></span>
+      </label>
+      <fieldset class="field">
+        <legend class="field__label">Как получить</legend>
+        <div class="switch">
+          <label class="switch__option"><input type="radio" name="delivery" value="pickup" checked><span>Заберу сам</span></label>
+          <label class="switch__option"><input type="radio" name="delivery" value="delivery"><span>Доставка</span></label>
+        </div>
+      </fieldset>
+      <label class="field order__address" hidden>
+        <span class="field__label">Адрес доставки</span>
+        <input class="field__input" name="address" type="text" placeholder="ул. Токтогула, 100, кв. 5">
+        <span class="field__error"></span>
+      </label>
+      <label class="field">
+        <span class="field__label">Когда</span>
+        <select class="field__input" name="time">
+          <option value="asap">Как можно скорее</option>
+          <option value="30">Через 30 минут</option>
+          <option value="60">Через час</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="field__label">Комментарий</span>
+        <textarea class="field__input" name="comment" rows="2" placeholder="Без сахара, на овсяном молоке…"></textarea>
+      </label>
+      <div class="cart__foot">
+        <p class="cart__total">К оплате <b class="cart__sum">0 сом</b></p>
+        <button class="button button--wide order__submit" type="submit">Отправить заказ</button>
+        <button class="button button--ghost button--wide order__back" type="button">Назад к корзине</button>
+      </div>
+    </form>
+
+    <!-- вид 3: готово -->
+    <div class="cart__view cart__view--done done">
+      <div class="done__icon">✓</div>
+      <h3 class="done__title">Заказ принят!</h3>
+      <p class="done__text">Бариста уже получил его в Telegram. Приходите — назовите номер заказа.</p>
+      <a class="button button--wide done__telegram" href="#" target="_blank" rel="noopener" hidden>Отправить заказ в Telegram</a>
+      <button class="button button--wide done__again" type="button">Вернуться в меню</button>
+    </div>
+  </aside>
+
+  <div class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

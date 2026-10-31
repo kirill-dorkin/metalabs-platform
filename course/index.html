@@ -48,6 +48,7 @@
     .exam h3{margin:0 0 4px;font-size:20px;letter-spacing:-.01em}
     .exam p{margin:0;color:var(--muted);font-size:15px;line-height:1.45}
     .exam.project{border-style:solid;margin-bottom:12px}
+    .exam p a.inline{padding:0;background:none;color:inherit;font-weight:700;text-decoration:underline}
     .exam a{font-weight:800;text-decoration:none;padding:12px 18px;border-radius:12px;background:var(--accent);color:#101114}
     .lesson.test{border-style:dashed}
     footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:20px}
@@ -85,12 +86,12 @@
     return '<div class="exam ' + (b.exam ? 'ready' : '') + '"><div><h3>Итоговый тест блока ' + b.n + '</h3><p>' + esc(names) + ': база, чтение кода, анализ ошибок и практика. Учитель создаёт тестирование в кабинете, ученики входят по коду группы.</p></div>'
       + (b.exam ? '<a href="' + b.exam + '">Открыть тест</a>' : '<span class="soon">готовится</span>') + '</div>';
   };
-  // проект блока в портфолио: открытое задание с чек-листом (projects/projects.js)
+  // проект блока: марафон Zerno — один продукт кофейни растёт через весь курс (projects/projects.js)
   const projectHtml = (b) => {
     const p = (window.PROJECTS || {})[b.n];
     if (!p) return '';
-    return '<div class="exam project"><div><h3>Проект блока ' + b.n + ': ' + esc(p.title) + '</h3><p>' + esc(p.lead) + '</p></div>'
-      + (p.must || p.lessons ? '<a href="/projects/?b=' + b.n + '">Открыть ТЗ проекта</a>' : '<span class="soon">готовится</span>') + '</div>';
+    return '<div class="exam project"><div><h3>Марафон «Zerno», серия ' + b.n + ': ' + esc(p.title) + '</h3><p>' + esc(p.lead) + ' <a class="inline" href="/projects/">Все серии →</a></p></div>'
+      + (p.soon ? '<span class="soon">готовится</span>' : '<a href="/projects/?b=' + b.n + '">Открыть марафон</a>') + '</div>';
   };
   document.getElementById('tracks').innerHTML = blocks.map((b) => '<section class="block">' + (b.n ? '<div class="block-head"><b>Блок ' + b.n + '</b><h2>' + esc(b.title) + '</h2></div>' : '')
     + b.tracks.map((id) => trackHtml(byId[id])).join('') + (b.n ? projectHtml(b) + examHtml(b) : '') + '</section>').join('');

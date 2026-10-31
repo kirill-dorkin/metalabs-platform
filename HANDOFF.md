@@ -63,6 +63,19 @@ tests/     npm test: тесты уроков, итоговые (правила �
 | 3 · React | React 1–18 | `b3` | 3 js в песочнице + 3 «исправьте компонент» (read) |
 | 4 · Node.js и NestJS | Node 1–5, Nest 1–16 | `b4` | 6 «найдите и исправьте» (read) |
 
+Проекты блоков — **марафоны «Zerno»**: один продукт кофейни растёт через весь курс (решение пользователя 31.10: один продукт, марафон 6 часов в конце блока). Серия 1 — сайт кофейни (HTML/CSS/Git, Pages), 2 — мини-шоп с заказами в Telegram (исходник — `~/metalabs-marathon`, эталон zerno-demo-six.vercel.app), 3 — кабинет бариста на React + TanStack Query (учебный сервер в браузере с контрактом будущего API), 4 — свой API на NestJS + Prisma (кабинет из серии 3 подключается строкой `VITE_API_URL`), 5 — Zerno Live (WebSocket, PostgreSQL, Docker, CI) — готовится вместе с блоком 5.
+
+```
+course/projects/index.html, projects.js   страница /projects/ (обзор) и /projects/?b=N (MARATHON.md + архивы)
+course/projects/bN/MARATHON.md, photos/    инструкция ученику с фото этапов (публикуется)
+course/projects/bN/files/*.zip             старт и «после этапа N» (публикуются)
+course/projects/bN/teacher/                TEACHER.md (сценарий), ref/ (эталон с метками ЭТАП N / ДО N), stages/ — НЕ публикуются
+course/scripts/projects/make-stages.mjs    срезы и архивы: node course/scripts/projects/make-stages.mjs b3
+course/scripts/projects/shot.mjs           снимки страниц в Chrome для photos/
+```
+
+Правите эталон → `make-stages.mjs bN` → проверить этапы (b3: `npm run build` в каждом stage; b4: `npm run check:api -- N`) → при изменении вида переснять фото.
+
 Правила банка (проверяет `npm test`): у каждой темы ≥ 4 вопросов, время 105–135 мин, эталоны проходят все критерии, заготовка — не больше трети, у каждого вопроса и критерия есть навык, ответы «что выведет код» (`verify: 'log'`) сверяются запуском. Правите банк — меняйте `version` в его `index.js`. Попытки пересчитываются по текущему банку при ручной оценке — id вопросов и критериев **не переименовывать**, лишнее — в `reserve: true`.
 
 ---
