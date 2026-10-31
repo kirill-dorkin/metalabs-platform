@@ -1,6 +1,7 @@
 // Одна база платформы. Без DATABASE_URL — локальный файл SQLite (встроенный node:sqlite).
 // С DATABASE_URL (postgres://…) — PostgreSQL (Neon на Vercel).
 //   quiz_attempts              — тесты после уроков (каждая попытка — строка)
+//   quiz_reviews               — наборы «возврата» к прошлым темам
 //   exam_sessions, exam_attempts — итоговые тесты блоков (сессия по коду и попытки в ней)
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные не удаляются и не переписываются.
 import fs from 'node:fs';
@@ -23,6 +24,15 @@ const SCHEMA = (big) => [
   )`,
   `CREATE INDEX IF NOT EXISTS quiz_attempts_lesson ON quiz_attempts(lesson_id, created_at)`,
   `CREATE INDEX IF NOT EXISTS quiz_attempts_name ON quiz_attempts(name_key)`,
+  // «возврат»: набор вопросов из прошлых уроков, где группа ошибалась; проходится как тест урока (lesson_id = review/<id>)
+  `CREATE TABLE IF NOT EXISTS quiz_reviews (
+    id TEXT PRIMARY KEY,
+    lesson_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    refs TEXT NOT NULL,
+    stats TEXT NOT NULL,
+    created_at ${big} NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS exam_sessions (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,

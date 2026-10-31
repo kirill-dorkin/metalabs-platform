@@ -22,11 +22,39 @@ function shuffle(arr) {
   return a;
 }
 
-const lessonOf = (id) => {
+// Тест по id: урок из банка или набор «возврата» (review/<id>) из базы
+const reviewCache = new Map();
+async function lessonOf(id) {
   const l = loadBank().byId[id];
-  if (!l) throw new HttpError(404, 'Нет теста для этого урока');
-  return l;
-};
+  if (l) return l;
+  if (String(id).startsWith('review/')) {
+    const r = await reviewById(String(id).slice(7));
+    if (r) return r;
+  }
+  throw new HttpError(404, 'Нет теста для этого урока');
+}
+
+// Набор «возврата» как обычный тест: вопросы из нескольких уроков, id вопроса = <урок>:<вопрос>
+async function reviewById(rid) {
+  if (reviewCache.has(rid)) return reviewCache.get(rid);
+  const db = await getDb();
+  const row = await db.get('SELECT * FROM quiz_reviews WHERE id = ?', [rid]);
+  if (!row) return null;
+  const bank = loadBank().byId;
+  const anchor = bank[row.lesson_id];
+  const skills = {};
+  const questions = [];
+  for (const { lessonId, qid } of JSON.parse(row.refs)) {
+    const src = bank[lessonId];
+    const q = src?.questions.find((x) => x.id === qid);
+    if (!q) continue;
+    skills[`${lessonId}:${q.skill}`] = src.skills?.[q.skill] || q.skill;
+    questions.push({ ...q, id: `${lessonId}:${q.id}`, skill: `${lessonId}:${q.skill}`, from: lessonId, fromTitle: src.title });
+  }
+  const lesson = { id: 'review/' + rid, track: anchor?.track || '', n: anchor?.n || 0, title: row.title, review: true, anchor: row.lesson_id, createdAt: row.created_at, stats: JSON.parse(row.stats), skills, questions };
+  reviewCache.set(rid, lesson);
+  return lesson;
+}
 const qById = (lesson) => Object.fromEntries(lesson.questions.map((q) => [q.id, q]));
 const avg = (xs) => (xs.length ? Math.round(xs.reduce((s, x) => s + x, 0) / xs.length) : null);
 
@@ -37,7 +65,7 @@ export function lessons() {
 
 // ───────── Ученик
 export async function start({ lessonId, fullName }) {
-  const lesson = lessonOf(String(lessonId ?? ''));
+  const lesson = await lessonOf(String(lessonId ?? ''));
   const name = capitalize(fullName);
   if (name.split(' ').length < 2 || name.length < 5) throw new HttpError(400, 'Введите фамилию и имя полностью', { field: 'fullName' });
   const key = nameKey(name);
@@ -62,7 +90,7 @@ async function newAttempt(lesson, name, key) {
 export async function retake(token) {
   const a = await attemptByToken(token);
   if (a.status === 'active') return { token: a.token, resumed: true };
-  return newAttempt(lessonOf(a.lesson_id), a.full_name, a.name_key);
+  return newAttempt(await lessonOf(a.lesson_id), a.full_name, a.name_key);
 }
 
 async function attemptByToken(token) {
@@ -74,7 +102,7 @@ async function attemptByToken(token) {
 
 async function finalize(a) {
   const db = await getDb();
-  const lesson = lessonOf(a.lesson_id);
+  const lesson = await lessonOf(a.lesson_id);
   const qs = qById(lesson);
   const answers = JSON.parse(a.answers);
   const items = JSON.parse(a.layout).map(({ id }) => {
@@ -97,8 +125,8 @@ async function history(a) {
 
 export async function studentState(token) {
   const a = await attemptByToken(token);
-  const lesson = lessonOf(a.lesson_id);
-  const base = { name: a.full_name, title: lesson.title, lessonId: lesson.id, lessonUrl: slideUrl(lesson.id) };
+  const lesson = await lessonOf(a.lesson_id);
+  const base = { name: a.full_name, title: lesson.title, lessonId: lesson.id, lessonUrl: lesson.review ? null : slideUrl(lesson.id) };
   if (a.status === 'done') return { ...base, status: 'done', review: buildReview(a, lesson), history: await history(a) };
   const qs = qById(lesson);
   const answers = JSON.parse(a.answers);
@@ -146,7 +174,7 @@ function buildReview(a, lesson) {
     return {
       id: it.id, text: q.text, code: q.code || null, options: q.options,
       chosen: it.chosen, correct: correctSet(q), ok: it.correct,
-      explain: q.explain || '', skill: skills[q.skill] || q.skill, slide: q.slide || null, slideUrl: slideUrl(lesson.id, q.slide),
+      explain: q.explain || '', skill: skills[q.skill] || q.skill, slide: q.slide || null, slideUrl: slideUrl(q.from || lesson.id, q.slide), from: q.fromTitle || null,
     };
   }).filter(Boolean);
   // что повторить: темы с ошибками, по числу ошибок
@@ -179,6 +207,7 @@ export async function overview(since) {
     by.set(r.lesson_id, l);
   }
   const titles = Object.fromEntries(lessons().map((l) => [l.id, l.title]));
+  for (const r of await db.all('SELECT id, title FROM quiz_reviews')) titles['review/' + r.id] = r.title;
   return [...by.entries()].map(([id, l]) => ({
     lessonId: id, title: titles[id] || id, attempts: l.attempts, active: l.active, students: l.students.size, last: l.last,
     avgBest: avg([...l.students.values()].map((s) => s.best).filter((b) => b !== null)),
@@ -187,7 +216,7 @@ export async function overview(since) {
 
 // Урок: каждый ученик и все его попытки + какие вопросы трудные
 export async function lessonResults(lessonId, since) {
-  const lesson = lessonOf(lessonId);
+  const lesson = await lessonOf(lessonId);
   const skills = lesson.skills || {};
   const db = await getDb();
   const rows = await db.all('SELECT * FROM quiz_attempts WHERE lesson_id = ? AND created_at >= ? ORDER BY created_at', [lesson.id, sinceOf(since)]);
@@ -226,11 +255,11 @@ export async function lessonResults(lessonId, since) {
     const its = [...firsts.values()].map((r) => r.items.find((i) => i.id === q.id)).filter(Boolean);
     const picks = q.options.map(() => 0);
     for (const it of its) for (const c of it.chosen) if (picks[c] !== undefined) picks[c]++;
-    return { id: q.id, text: q.text, code: q.code || null, options: q.options, correct: correctSet(q), skill: skills[q.skill] || q.skill, slide: q.slide || null, n: its.length, right: its.filter((i) => i.correct).length, picks };
+    return { id: q.id, text: q.text, code: q.code || null, options: q.options, correct: correctSet(q), skill: skills[q.skill] || q.skill, slide: q.slide || null, slideUrl: slideUrl(q.from || lesson.id, q.slide), from: q.fromTitle || null, n: its.length, right: its.filter((i) => i.correct).length, picks };
   });
 
   return {
-    lesson: { id: lesson.id, title: lesson.title, url: slideUrl(lesson.id), count: total },
+    lesson: { id: lesson.id, title: lesson.title, url: lesson.review ? null : slideUrl(lesson.id), count: total, review: !!lesson.review },
     students: list,
     attempts: rows.length,
     avgFirst: avg(list.map((s) => s.first).filter((v) => v !== null)),
@@ -244,7 +273,7 @@ export async function attemptDetail(id) {
   const db = await getDb();
   const a = await db.get('SELECT * FROM quiz_attempts WHERE id = ?', [String(id)]);
   if (!a) throw new HttpError(404, 'Попытка не найдена');
-  const lesson = lessonOf(a.lesson_id);
+  const lesson = await lessonOf(a.lesson_id);
   const base = { id: a.id, name: a.full_name, title: lesson.title, lessonId: lesson.id, status: a.status, createdAt: a.created_at, finishedAt: a.finished_at };
   if (a.status === 'done') return { ...base, review: buildReview(a, lesson) };
   return { ...base, answered: Object.keys(JSON.parse(a.answers)).length, total: lesson.questions.length };
@@ -259,7 +288,8 @@ export async function deleteAttempt(id) {
 // Все ученики × уроки: лучший результат и число попыток
 export async function studentsTable(since) {
   const db = await getDb();
-  const rows = await db.all("SELECT lesson_id, name_key, full_name, percent FROM quiz_attempts WHERE status = 'done' AND created_at >= ? ORDER BY created_at", [sinceOf(since)]);
+  // «возвраты» в таблицу уроков не идут: это повторение, а не отдельный урок
+  const rows = await db.all("SELECT lesson_id, name_key, full_name, percent FROM quiz_attempts WHERE status = 'done' AND created_at >= ? AND lesson_id NOT LIKE 'review/%' ORDER BY created_at", [sinceOf(since)]);
   const all = lessons();
   const order = Object.fromEntries(all.map((l, i) => [l.id, i]));
   const titles = Object.fromEntries(all.map((l) => [l.id, l.title]));
@@ -296,7 +326,90 @@ export function studentsCsv(t) {
 }
 
 // Вопросы урока с ответами — посмотреть заранее
-export function lessonBank(id) {
-  const l = lessonOf(id);
+export async function lessonBank(id) {
+  const l = await lessonOf(id);
   return { id: l.id, title: l.title, url: slideUrl(l.id), questions: l.questions.map((q) => ({ ...q, correct: correctSet(q), skill: l.skills?.[q.skill] || q.skill, slideUrl: slideUrl(l.id, q.slide) })) };
+}
+
+// ───────── «Возврат»: 5 вопросов из уроков 1–6 недель назад, где ученики ошибались чаще всего
+// Окно — до 18 уроков до выбранного (3 в неделю ≈ 6 недель), без самого последнего: его повторяет разминка урока.
+// Ошибки считаются по первой попытке каждого ученика за последние 120 дней. Из одного урока — не больше двух вопросов
+// (темы чередуются). Не хватает данных — добираем случайными вопросами окна. Вопросы последних 14 дней не повторяем.
+const REVIEW_SIZE = 5, WINDOW = 18, PER_LESSON = 2;
+
+export async function createReview({ lessonId }) {
+  const all = loadBank().lessons;
+  const at = all.findIndex((l) => l.id === lessonId);
+  if (at < 0) throw new HttpError(404, 'Нет такого урока');
+  const anchor = all[at];
+  const window = all.slice(Math.max(0, at - WINDOW), Math.max(0, at - 1));
+  if (!window.length) throw new HttpError(400, 'Для возврата нужны пройденные уроки — до этого урока их ещё нет');
+
+  const db = await getDb();
+  const ids = window.map((l) => l.id);
+  const rows = await db.all(
+    `SELECT lesson_id, name_key, result FROM quiz_attempts WHERE status = 'done' AND created_at >= ? AND lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY created_at`,
+    [Date.now() - 120 * 864e5, ...ids]);
+  const stat = new Map(); // "<урок>:<вопрос>" → { n, wrong }
+  const seen = new Set();
+  for (const r of rows) {
+    const k = r.lesson_id + '|' + r.name_key;
+    if (seen.has(k)) continue; // только первая попытка
+    seen.add(k);
+    for (const it of JSON.parse(r.result).items) {
+      const s = stat.get(`${r.lesson_id}:${it.id}`) || { n: 0, wrong: 0 };
+      s.n++;
+      if (!it.correct) s.wrong++;
+      stat.set(`${r.lesson_id}:${it.id}`, s);
+    }
+  }
+  const recent = new Set();
+  for (const r of await db.all('SELECT refs FROM quiz_reviews WHERE created_at >= ?', [Date.now() - 14 * 864e5])) {
+    for (const ref of JSON.parse(r.refs)) recent.add(`${ref.lessonId}:${ref.qid}`);
+  }
+
+  const pool = window.flatMap((l) => l.questions.map((q) => {
+    const s = stat.get(`${l.id}:${q.id}`);
+    return { lessonId: l.id, qid: q.id, n: s?.n || 0, rate: s && s.n >= 3 ? s.wrong / s.n : null };
+  })).filter((c) => !recent.has(`${c.lessonId}:${c.qid}`));
+  const picked = [];
+  const perLesson = new Map();
+  const take = (c) => {
+    if (picked.length >= REVIEW_SIZE || (perLesson.get(c.lessonId) || 0) >= PER_LESSON || picked.includes(c)) return;
+    picked.push(c);
+    perLesson.set(c.lessonId, (perLesson.get(c.lessonId) || 0) + 1);
+  };
+  // сначала — где ошибались (от худшего), потом — случайные из окна
+  pool.filter((c) => c.rate !== null && c.rate > 0).sort((a, b) => b.rate - a.rate || b.n - a.n).forEach(take);
+  for (const c of shuffle(pool.filter((c) => !picked.includes(c)))) take(c);
+  if (!picked.length) throw new HttpError(400, 'В пройденных уроках нет вопросов для возврата');
+
+  const id = crypto.randomBytes(6).toString('base64url');
+  const title = `Возврат перед ${anchor.title.replace(/\..*$/, '')}`;
+  const stats = Object.fromEntries(picked.map((c) => [`${c.lessonId}:${c.qid}`, { n: c.n, rate: c.rate === null ? null : Math.round(c.rate * 100) }]));
+  await db.run('INSERT INTO quiz_reviews (id, lesson_id, title, refs, stats, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    [id, anchor.id, title, JSON.stringify(picked.map((c) => ({ lessonId: c.lessonId, qid: c.qid }))), JSON.stringify(stats), now()]);
+  return reviewView(id);
+}
+
+// Набор для учителя: вопросы с ответами, откуда вопрос и сколько учеников в нём ошиблись
+export async function reviewView(rid) {
+  const r = await reviewById(rid);
+  if (!r) throw new HttpError(404, 'Набор не найден');
+  return {
+    id: r.id, rid, title: r.title, anchor: r.anchor, createdAt: r.createdAt,
+    questions: r.questions.map((q) => ({ ...q, correct: correctSet(q), skill: r.skills[q.skill] || q.skill, slideUrl: slideUrl(q.from, q.slide), stat: r.stats[q.id] || null })),
+  };
+}
+
+export async function reviewsList() {
+  const db = await getDb();
+  const rows = await db.all('SELECT id, lesson_id, title, created_at FROM quiz_reviews ORDER BY created_at DESC LIMIT 30');
+  return rows.map((r) => ({ id: 'review/' + r.id, rid: r.id, anchor: r.lesson_id, title: r.title, createdAt: r.created_at }));
+}
+
+// Для страницы входа ученика: название теста по id (урок или набор возврата)
+export async function testInfo(id) {
+  const l = await lessonOf(String(id ?? ''));
+  return { id: l.id, track: l.track, n: l.n, title: l.title, count: l.questions.length, review: !!l.review };
 }

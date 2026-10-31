@@ -54,7 +54,10 @@ async function load() {
   try {
     lessons = await api('/api/lesson/lessons');
   } catch (e) { showError(e.message); return; }
-  const fromLink = lessons.find((l) => l.id === new URLSearchParams(location.search).get('lesson'));
+  const wanted = new URLSearchParams(location.search).get('lesson');
+  let fromLink = lessons.find((l) => l.id === wanted);
+  // набор «возврата» (review/…) в общем списке не показывается — берём его по ссылке
+  if (!fromLink && wanted) { try { fromLink = await api('/api/lesson/info?id=' + encodeURIComponent(wanted)); } catch { fromLink = null; } }
   if (fromLink) { track = fromLink.track; pick(fromLink, true); }
   renderTracks();
   renderList();

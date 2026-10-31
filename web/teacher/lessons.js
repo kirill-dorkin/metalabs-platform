@@ -5,7 +5,7 @@ import { $, $$, api, esc, rich, codeBlock, toast, confirmDialog, pctClass, store
 const app = $('#app');
 let lessons = [];
 let refresh = null;
-const langOf = (lessonId) => (String(lessonId).startsWith('html/') ? undefined : 'js');
+const langOf = (lessonId) => (/^(html|review)\//.test(String(lessonId)) ? undefined : 'js'); // review — смешанный набор: язык угадывается по коду
 const open = new Set(); // раскрытые строки учеников — переживают автообновление
 
 const TRACKS = { html: 'HTML/CSS', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
@@ -45,6 +45,7 @@ export function route(parts) {
   const [page] = parts;
   if (page === 'l' && parts[2]) return renderLesson(parts[1] + '/' + parts[2]);
   if (page === 'a' && parts[1]) return renderAttempt(parts[1]);
+  if (page === 'r' && parts[1]) return renderReviewSet(parts[1]);
   return renderHome();
 }
 
@@ -73,8 +74,9 @@ function showProjector(lessonId) {
 
 // ───────── Главная: какие уроки проходили
 async function renderHome() {
-  let rows;
-  try { rows = await api('/api/teacher/lessons/overview' + q()); } catch (e) { return fail(e); }
+  let rows, reviews;
+  try { [rows, reviews] = await Promise.all([api('/api/teacher/lessons/overview' + q()), api('/api/teacher/reviews')]); } catch (e) { return fail(e); }
+  const next = store.get('mlq_next') || lessons[lessons.findIndex((l) => l.id === (store.get('mlq_pick') || '')) + 1]?.id || lessons.at(-1)?.id;
   const pick = store.get('mlq_pick') || rows[0]?.lessonId || lessons[0]?.id;
   app.innerHTML = `<main class="tq-page">
     <section class="card tq-give">
@@ -86,6 +88,15 @@ async function renderHome() {
         <a class="action ghost" id="gopen" href="#">Результаты урока →</a>
       </div>
       <p class="note" style="margin-top:10px">Ученики открывают <b>${esc(location.host + '/quiz')}</b>, выбирают урок и пишут фамилию и имя. По ссылке урок выбран сразу: <span class="mono small" id="glink"></span></p>
+    </section>
+    <section class="card tq-give">
+      <span class="eyebrow">Возврат к прошлым темам · 10 минут в начале урока</span>
+      <div class="tq-give-row">
+        <select class="input" id="rl" aria-label="Урок, перед которым возврат">${lessonOptions(next)}</select>
+        <button class="action" id="rmake">Собрать 5 вопросов</button>
+      </div>
+      <p class="note" style="margin-top:10px">Выберите урок, который сейчас начнётся. Платформа возьмёт вопросы из уроков 1–6 недель назад, где ученики ошибались чаще всего (не больше двух из одного урока).</p>
+      ${reviews.length ? `<div class="tq-reviews">${reviews.slice(0, 6).map((r) => `<a class="tq-rv-chip" href="#/lessons/r/${r.rid}">${esc(r.title.replace('Возврат перед ', ''))} · ${when(r.createdAt)}</a>`).join('')}</div>` : ''}
     </section>
     <section>
       <div class="section-head"><h2>${period === 'today' ? 'Сегодня' : 'Все уроки с результатами'}</h2></div>
@@ -104,7 +115,15 @@ async function renderHome() {
   sync();
   $('#gcopy').onclick = () => copy(studentLink($('#gl').value));
   $('#gpj').onclick = () => showProjector($('#gl').value);
-  refresh = setInterval(() => { if (!document.querySelector('.overlay, .tq-projector') && document.activeElement?.id !== 'gl') renderHome(); }, 8000);
+  $('#rl').onchange = () => store.set('mlq_next', $('#rl').value);
+  $('#rmake').onclick = async () => {
+    $('#rmake').disabled = true;
+    try {
+      const r = await api('/api/teacher/reviews', { method: 'POST', body: { lessonId: $('#rl').value } });
+      location.hash = '#/lessons/r/' + r.rid;
+    } catch (e) { toast(e.message); $('#rmake').disabled = false; }
+  };
+  refresh = setInterval(() => { if (!document.querySelector('.overlay, .tq-projector, .rv-screen') && !['gl', 'rl'].includes(document.activeElement?.id)) renderHome(); }, 8000);
 }
 
 // ───────── Урок: ученики, их попытки, трудные вопросы
@@ -152,7 +171,7 @@ async function renderLesson(id) {
       ${d.questions.map((qq, n) => {
         const p = qq.n ? Math.round((qq.right / qq.n) * 100) : null;
         return `<article class="tq-q">
-          <div class="tq-qhead"><span class="mono small">${n + 1}</span><h4>${rich(qq.text)}</h4>${cell(p)}${qq.n ? `<span class="muted small">${qq.right} из ${qq.n}</span>` : ''}${qq.slide && d.lesson.url ? `<a class="text-btn" href="${esc(d.lesson.url)}#${qq.slide}" target="_blank" rel="noopener">слайд ${qq.slide}</a>` : ''}</div>
+          <div class="tq-qhead"><span class="mono small">${n + 1}</span><h4>${rich(qq.text)}</h4>${cell(p)}${qq.n ? `<span class="muted small">${qq.right} из ${qq.n}</span>` : ''}${qq.slide && qq.slideUrl ? `<a class="text-btn" href="${esc(qq.slideUrl)}" target="_blank" rel="noopener">${qq.from ? esc(qq.from.replace(/\..*$/, '')) + ' · ' : ''}слайд ${qq.slide}</a>` : ''}</div>
           ${qq.code ? codeBlock(qq.code, langOf(id)) : ''}
           <div class="tq-opts">${qq.options.map((o, i) => {
             const share = qq.n ? Math.round((qq.picks[i] / qq.n) * 100) : 0;
@@ -248,4 +267,74 @@ export async function renderBank(lessonId) {
     </article>`).join('')}
   </main>`;
   $('#bl').onchange = () => { location.hash = '#/bank/lessons/' + $('#bl').value; };
+}
+
+// ───────── Набор «возврата»: вопросы с ответами, показ на экране, ссылка, результаты
+async function renderReviewSet(rid) {
+  let r;
+  try { r = await api('/api/teacher/reviews/' + rid); } catch (e) { return fail(e); }
+  const link = location.origin + '/quiz/?lesson=review/' + rid;
+  const statLine = (q) => (q.stat?.rate === null || q.stat?.rate === undefined
+    ? '<span class="muted small">мало данных — выбран для повторения</span>'
+    : `<span class="pc ${pctClass(100 - q.stat.rate)}">ошиблись ${q.stat.rate}%</span><span class="muted small">из ${q.stat.n}</span>`);
+  app.innerHTML = `<main class="tq-page">
+    <section class="tq-head">
+      <div><a class="text-btn" href="#/lessons">← Тесты уроков</a><span class="eyebrow" style="margin-top:12px">${when(r.createdAt)} · ${r.questions.length} вопросов</span><h1 class="title" style="font-size:34px">${esc(r.title)}</h1></div>
+      <div class="actions">
+        <button class="action" id="rshow">Показать на экране</button>
+        <button class="action secondary" id="rcopy">Ссылка для учеников</button>
+        <a class="action ghost" href="#/lessons/l/review/${rid}">Результаты →</a>
+      </div>
+    </section>
+    <p class="note">Два способа: показать вопросы на экране и разобрать вслух, или дать ссылку — ученики ответят с телефонов, а результаты появятся здесь же, как у теста урока. Ссылка: <span class="mono small">${esc(link)}</span></p>
+    ${r.questions.map((qq, n) => `<article class="card tq-q">
+      <div class="tq-qhead"><span class="mono small">${n + 1}</span><h4>${rich(qq.text)}</h4>${statLine(qq)}</div>
+      <p class="note" style="margin:4px 0 0">${esc(qq.fromTitle)}${qq.slideUrl ? ` · <a class="text-btn" href="${esc(qq.slideUrl)}" target="_blank" rel="noopener">слайд ${qq.slide}</a>` : ''}</p>
+      ${qq.code ? codeBlock(qq.code, langOf(qq.from)) : ''}
+      <div class="tq-opts">${qq.options.map((o, i) => `<div class="tq-opt${qq.correct.includes(i) ? ' right' : ''}"><span>${qq.correct.includes(i) ? '✓' : ''}</span><span>${rich(o)}</span></div>`).join('')}</div>
+      ${qq.explain ? `<p class="qz-explain">${rich(qq.explain)}</p>` : ''}
+    </article>`).join('')}
+  </main>`;
+  $('#rcopy').onclick = () => copy(link);
+  $('#rshow').onclick = () => showReviewScreen(r);
+}
+
+// Вопросы на экран по одному: сначала без ответа, по кнопке — правильный вариант и объяснение
+function showReviewScreen(r) {
+  let i = 0, open = false;
+  const wrap = document.createElement('div');
+  wrap.className = 'rv-screen';
+  document.body.append(wrap);
+  const paint = () => {
+    const qq = r.questions[i];
+    wrap.innerHTML = `<div class="rv-card">
+      <div class="rv-top"><span class="eyebrow" style="margin:0">${esc(r.title)} · ${i + 1} / ${r.questions.length}</span><span class="muted small">${esc(qq.fromTitle)}</span></div>
+      <h2 class="rv-q">${rich(qq.text)}</h2>
+      ${qq.code ? codeBlock(qq.code, langOf(qq.from)) : ''}
+      <div class="rv-opts">${qq.options.map((o, k) => `<div class="rv-opt${open && qq.correct.includes(k) ? ' right' : ''}"><b>${String.fromCharCode(65 + k)}</b><span>${rich(o)}</span></div>`).join('')}</div>
+      ${open && qq.explain ? `<p class="qz-explain">${rich(qq.explain)}</p>` : ''}
+      <div class="rv-nav">
+        <button class="action ghost" data-go="-1" ${i === 0 ? 'disabled' : ''}>← Назад</button>
+        <button class="action" data-open>${open ? 'Скрыть ответ' : 'Показать ответ'}</button>
+        <button class="action ghost" data-go="1" ${i === r.questions.length - 1 ? 'disabled' : ''}>Дальше →</button>
+        <button class="action secondary" data-close>Закрыть (Esc)</button>
+      </div></div>`;
+  };
+  const go = (d) => { const j = i + d; if (j >= 0 && j < r.questions.length) { i = j; open = false; paint(); } };
+  const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = (e) => {
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowRight') go(1);
+    else if (e.key === 'ArrowLeft') go(-1);
+    else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); open = !open; paint(); }
+  };
+  wrap.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.go) go(Number(b.dataset.go));
+    else if ('open' in b.dataset) { open = !open; paint(); }
+    else if ('close' in b.dataset) close();
+  });
+  document.addEventListener('keydown', onKey);
+  paint();
 }

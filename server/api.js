@@ -27,6 +27,7 @@ export function createApi() {
   const L = express.Router();
   const startLimit = rateLimit(30);
   L.get('/lessons', (req, res) => res.json(lesson.lessons()));
+  L.get('/info', wrap(async (req, res) => res.json(await lesson.testInfo(req.query.id))));
   L.post('/start', startLimit, wrap(async (req, res) => res.json(await lesson.start(req.body || {}))));
   L.post('/retake', startLimit, wrap(async (req, res) => res.json(await lesson.retake(token(req)))));
   L.get('/state', wrap(async (req, res) => res.json(await lesson.studentState(token(req)))));
@@ -68,7 +69,11 @@ export function createApi() {
   // Тесты уроков
   T.get('/lessons', (req, res) => res.json(lesson.lessons()));
   T.get('/lessons/overview', wrap(async (req, res) => res.json(await lesson.overview(req.query.since))));
-  T.get('/lessons/:track/:n/bank', (req, res) => res.json(lesson.lessonBank(lessonId(req))));
+  T.get('/lessons/:track/:n/bank', wrap(async (req, res) => res.json(await lesson.lessonBank(lessonId(req)))));
+  // «Возврат» к прошлым темам: набор из 5 вопросов, где группа ошибалась
+  T.get('/reviews', wrap(async (req, res) => res.json(await lesson.reviewsList())));
+  T.post('/reviews', wrap(async (req, res) => res.json(await lesson.createReview(req.body || {}))));
+  T.get('/reviews/:rid', wrap(async (req, res) => res.json(await lesson.reviewView(req.params.rid))));
   T.get('/lessons/:track/:n/results', wrap(async (req, res) => res.json(await lesson.lessonResults(lessonId(req), req.query.since))));
   T.get('/lessons/:track/:n/results.csv', wrap(async (req, res) => {
     const r = await lesson.lessonResults(lessonId(req), req.query.since);

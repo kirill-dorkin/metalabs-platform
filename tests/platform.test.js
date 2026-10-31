@@ -164,3 +164,52 @@ test('блок 2: вход, «Запустить», идеальные отве�
   assert.equal(pdf.headers.get('content-type'), 'application/pdf');
   assert.ok((await pdf.arrayBuffer()).byteLength > 15000);
 });
+
+test('возврат: худшие вопросы прошлых уроков, ≤ 2 из урока, проходится как тест урока', async () => {
+  const { loadBank } = await import('../engine/lessons.js');
+  const bank = loadBank().byId;
+  const as = (method, url, tok, body) => fetch(base + url, { method, headers: { 'Content-Type': 'application/json', 'X-Attempt-Token': tok }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
+  // трое учеников проходят HTML/CSS #5: первый вопрос все решают неверно, остальные верно
+  const target = bank['html/05'];
+  const hard = target.questions[0];
+  for (const name of ['Асанов Бакыт', 'Беков Эмир', 'Курманова Айгерим']) {
+    const { token } = await as('POST', '/api/lesson/start', '', { lessonId: 'html/05', fullName: name });
+    const st = await as('GET', '/api/lesson/state', token);
+    for (const q of st.questions) {
+      const orig = target.questions.find((x) => x.id === q.id);
+      const right = [].concat(orig.correct);
+      const wrong = orig.options.map((_, i) => i).filter((i) => !right.includes(i));
+      const pickOrig = q.id === hard.id ? [wrong[0]] : right;
+      // экранный номер варианта = позиция исходного в перестановке: ищем по тексту
+      const choice = pickOrig.map((o) => q.options.indexOf(orig.options[o]));
+      await as('PUT', '/api/lesson/answer', token, { id: q.id, choice });
+    }
+    await as('POST', '/api/lesson/finish', token);
+  }
+  assert.equal((await call('POST', '/api/teacher/reviews', { lessonId: 'html/01' })).status, 400, 'перед первым уроком возвращаться не к чему');
+  const r = (await call('POST', '/api/teacher/reviews', { lessonId: 'html/12' })).data;
+  assert.equal(r.questions.length, 5);
+  assert.equal(r.questions[0].id, `html/05:${hard.id}`, 'самый трудный вопрос — первым');
+  assert.equal(r.questions[0].stat.rate, 100);
+  const per = {};
+  for (const q of r.questions) per[q.from] = (per[q.from] || 0) + 1;
+  assert.ok(Object.values(per).every((n) => n <= 2), 'не больше двух вопросов из урока');
+  assert.ok(!r.questions.some((q) => q.from === 'html/11'), 'вчерашний урок не берём');
+  // ученик проходит набор по ссылке
+  const info = (await call('GET', `/api/lesson/info?id=review/${r.rid}`)).data;
+  assert.equal(info.review, true);
+  const { token } = await as('POST', '/api/lesson/start', '', { lessonId: `review/${r.rid}`, fullName: 'Асанов Бакыт' });
+  const st = await as('GET', '/api/lesson/state', token);
+  assert.equal(st.questions.length, 5);
+  for (const q of st.questions) await as('PUT', '/api/lesson/answer', token, { id: q.id, choice: [0] });
+  const done = await as('POST', '/api/lesson/finish', token);
+  assert.equal(done.status, 'done');
+  assert.ok(done.review.items.every((it) => it.slideUrl && !it.slideUrl.includes('review')), 'слайд — урока-источника');
+  const res = (await call('GET', `/api/teacher/lessons/review/${r.rid}/results`)).data;
+  assert.equal(res.students.length, 1);
+  const table = (await call('GET', '/api/teacher/students')).data;
+  assert.ok(!table.columns.some((c) => c.id.startsWith('review/')), 'возврат не попадает в таблицу уроков');
+  // повторный набор не берёт те же вопросы (14 дней)
+  const r2 = (await call('POST', '/api/teacher/reviews', { lessonId: 'html/12' })).data;
+  assert.ok(!r2.questions.some((q) => r.questions.some((x) => x.id === q.id)));
+});

@@ -7,7 +7,7 @@ if (!token) location.replace('/quiz/');
 let state = null;
 let index = 0;
 let draft = []; // выбранные варианты текущего вопроса
-const lang = () => (String(state?.lessonId).startsWith('html/') ? undefined : 'js'); // подсветка кода по треку урока
+const lang = () => (/^(html|review)\//.test(String(state?.lessonId)) ? undefined : 'js'); // подсветка кода по треку урока
 
 async function load() {
   try {

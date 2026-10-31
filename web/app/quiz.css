@@ -194,3 +194,20 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
   caret-color: var(--paper-ink);
   transition: background-color 9999s;
 }
+
+/* ── «Возврат»: список наборов и показ на экране */
+.tq-reviews { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.rv-screen { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow: auto; display: flex; align-items: flex-start; justify-content: center; padding: clamp(16px, 4vh, 48px) 16px; }
+.rv-card { width: min(1100px, 100%); display: grid; gap: 18px; }
+.rv-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+.rv-q { font-size: clamp(24px, 3.2vw, 40px); line-height: 1.2; margin: 0; letter-spacing: -.01em; }
+.rv-card .qz-code { font-size: clamp(15px, 1.6vw, 20px); }
+.rv-opts { display: grid; gap: 10px; }
+.rv-opt { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px 18px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-size: clamp(17px, 1.9vw, 24px); }
+.rv-opt b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); font: 700 16px var(--mono); color: var(--muted); }
+.rv-opt.right { border-color: var(--good); background: #1a2a1d; }
+.rv-opt.right b { background: var(--good); color: #0b0c0f; border-color: var(--good); }
+.rv-card .qz-explain { font-size: clamp(16px, 1.7vw, 21px); }
+.rv-nav { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 6px; }
+.tq-rv-chip { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font-size: 13px; text-decoration: none; }
+.tq-rv-chip:hover { border-color: var(--lime-line); }
