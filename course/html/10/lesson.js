@@ -1,4 +1,4 @@
-/* HTML/CSS #10. Flexbox + Grid — grid-template-columns, fr, repeat, gap, span; когда flex, когда grid. */
+/* HTML&CSS #10. Flexbox + Grid — grid-template-columns, fr, repeat, gap, span; когда flex, когда grid. */
 (() => {
   // Свой вид «Сетка по линиям»: колонки подписаны размерами, над ними — номера линий
   const STEPS = [

@@ -1,4 +1,4 @@
-/* HTML/CSS #12. Адаптив — @media, mobile-first, viewport; transition, transform, box-shadow, :hover. */
+/* HTML&CSS #12. Адаптив — @media, mobile-first, viewport; transition, transform, box-shadow, :hover. */
 (() => {
   // Свой вид «Ширина экрана»: настоящая страница в окне заданной ширины — @media срабатывают сами
   const GRID = '.cards {\n  display: grid;\n  grid-template-columns: 1fr;\n}\n@media (min-width: 600px) {\n  .cards { grid-template-columns: 1fr 1fr; }\n}\n@media (min-width: 900px) {\n  .cards { grid-template-columns: 1fr 1fr 1fr; }\n}';
@@ -61,7 +61,7 @@
       h1: 'Сначала телефон.<br><em>Потом шире.</em>',
       p: 'Базовые стили — для телефона, @media (min-width) дополняет их для экранов шире. Без meta viewport адаптив не работает. :hover меняет вид при наведении, transition делает переход плавным, transform двигает и масштабирует, box-shadow даёт тень.',
       tags: ['@media (min-width: 600px)', 'mobile-first', 'meta viewport', 'transition: 0.2s', 'transform · box-shadow'],
-      next: 'Формы и финал HTML/CSS: label, input, select, required — и итоговая страница, в которой есть всё, что прошли.',
+      next: 'Формы и финал HTML&CSS: label, input, select, required — и итоговая страница, в которой есть всё, что прошли.',
     },
 
     page: {

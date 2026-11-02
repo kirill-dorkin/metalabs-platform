@@ -1,4 +1,4 @@
-/* HTML/CSS #9. Flexbox — оси, justify-content, align-items, направление, перенос, gap, flex-grow. */
+/* HTML&CSS #9. Flexbox — оси, justify-content, align-items, направление, перенос, gap, flex-grow. */
 (() => {
   // Свой вид «Оси flex»: контейнер, элементы и стрелки осей; justify — по главной, align — по поперечной
   const STEPS = [

@@ -169,7 +169,7 @@ test('возврат: худшие вопросы прошлых уроков, �
   const { loadBank } = await import('../engine/lessons.js');
   const bank = loadBank().byId;
   const as = (method, url, tok, body) => fetch(base + url, { method, headers: { 'Content-Type': 'application/json', 'X-Attempt-Token': tok }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
-  // трое учеников проходят HTML/CSS #5: первый вопрос все решают неверно, остальные верно
+  // трое учеников проходят HTML&CSS #5: первый вопрос все решают неверно, остальные верно
   const target = bank['html/05'];
   const hard = target.questions[0];
   for (const name of ['Асанов Бакыт', 'Беков Эмир', 'Курманова Айгерим']) {

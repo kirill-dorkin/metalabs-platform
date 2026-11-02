@@ -1,4 +1,4 @@
-/* HTML/CSS #7. Box Model — содержимое, padding, border, margin, box-sizing. */
+/* HTML&CSS #7. Box Model — содержимое, padding, border, margin, box-sizing. */
 (() => {
   // Свой вид «Схема коробки»: как в F12 → Computed, со счётом итоговой ширины
   const STEPS = [

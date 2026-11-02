@@ -1,4 +1,4 @@
-/* HTML/CSS #2. Структура HTML-документа — doctype, html, head, body, атрибуты и имена файлов. */
+/* HTML&CSS #2. Структура HTML-документа — doctype, html, head, body, атрибуты и имена файлов. */
 (() => {
   // Свой вид «Документ по частям»: строка скелета → где она проявляется в браузере
   const DOC = '<!doctype html>\n<html lang="ru">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="…">\n  <title>Кофейня Утро · меню</title>\n</head>\n<body>\n  <h1>Кофейня Утро</h1>\n  <p>Латте — 220 сом</p>\n</body>\n</html>';

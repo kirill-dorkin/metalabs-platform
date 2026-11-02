@@ -1,8 +1,8 @@
-# HTML/CSS #10. Flexbox + Grid
+# HTML&CSS #10. Flexbox + Grid
 
 ## Название урока
 ```
-HTML/CSS #10. Flexbox + Grid
+HTML&CSS #10. Flexbox + Grid
 ```
 
 ## Домашнее задание — описание

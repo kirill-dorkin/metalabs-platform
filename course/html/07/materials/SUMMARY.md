@@ -1,4 +1,4 @@
-# HTML/CSS #7. Box Model — шпаргалка
+# HTML&CSS #7. Box Model — шпаргалка
 
 ## Коробка (box model)
 - content → padding → border → margin.

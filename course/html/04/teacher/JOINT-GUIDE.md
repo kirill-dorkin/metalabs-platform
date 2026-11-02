@@ -1,4 +1,4 @@
-# HTML/CSS #4 · Семантика и пути · Сценарий «Сайт кофейни» (35 мин)
+# HTML&CSS #4 · Семантика и пути · Сценарий «Сайт кофейни» (35 мин)
 
 **До урока:** распакуйте joint.zip и откройте в VS Code **всю папку** joint: видно index.html, menu.html и img/latte.svg. ТЗ — в index.html (шаг 4 — для menu.html). Решение — `teacher/joint-solution/`.
 

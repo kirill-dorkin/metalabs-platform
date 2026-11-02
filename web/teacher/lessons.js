@@ -8,7 +8,7 @@ let refresh = null;
 const langOf = (lessonId) => (/^(html|review)\//.test(String(lessonId)) ? undefined : 'js'); // review — смешанный набор: язык угадывается по коду
 const open = new Set(); // раскрытые строки учеников — переживают автообновление
 
-const TRACKS = { html: 'HTML/CSS', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
+const TRACKS = { html: 'HTML&CSS', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
 const cell = (v) => (v === null || v === undefined ? '<span class="muted">—</span>' : `<span class="pc ${pctClass(v)}">${v}%</span>`);
 const when = (ms) => {
   const d = new Date(ms);

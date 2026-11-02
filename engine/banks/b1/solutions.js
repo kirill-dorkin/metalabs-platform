@@ -135,7 +135,7 @@ export const SOLUTIONS = {
   <label for="direction">Направление</label>
   <select id="direction" name="direction" required>
     <option value="">Выберите направление</option>
-    <option value="html-css">HTML/CSS</option>
+    <option value="html-css">HTML&CSS</option>
     <option value="js">JavaScript</option>
   </select>
 

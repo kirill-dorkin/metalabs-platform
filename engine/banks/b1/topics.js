@@ -11,7 +11,7 @@ export const TOPICS = [
   { id: 't09', lesson: 9, title: 'Flexbox', hint: 'оси, justify-content, align-items, wrap, grow, shrink, basis' },
   { id: 't10', lesson: 10, title: 'Flexbox + Grid', hint: 'grid-template-columns, fr, repeat, gap, span, margin auto' },
   { id: 't11', lesson: 11, title: 'Позиционирование', hint: 'static, relative, absolute, fixed, sticky, z-index, inset' },
-  { id: 't13', lesson: 13, title: 'Формы и финал HTML/CSS', hint: 'label/for/id, name, type, required, select, адаптив, состояния' },
+  { id: 't13', lesson: 13, title: 'Формы и финал HTML&CSS', hint: 'label/for/id, name, type, required, select, адаптив, состояния' },
   { id: 't14', lesson: 14, title: 'Git: локальный репозиторий', hint: 'init, status, add, commit, log, restore, .gitignore' },
   { id: 't15', lesson: 15, title: 'Git: GitHub и Pages', hint: 'remote, push, pull, clone, README, GitHub Pages' },
   { id: 't16', lesson: 16, title: 'Git: работа в команде', hint: 'ветки, switch, merge, конфликт, Pull Request' },

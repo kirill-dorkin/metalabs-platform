@@ -1,7 +1,7 @@
 // Проверка решений: запускает teacher/<part>-solution.js и сверяет вывод
 // с «Проверкой» из materials/<part>/script.js построчно.
 // Уроки со страницей (в index.html есть <body> с разметкой) запускаются в jsdom.
-// Уроки HTML/CSS (трек html): ТЗ в комментариях index.html / style.css, решение — папка
+// Уроки HTML&CSS (трек html): ТЗ в комментариях index.html / style.css, решение — папка
 // teacher/<part>-solution, вывод печатает teacher/<part>-check.js (помощники text, count, css…).
 // Запуск: node scripts/verify.mjs [js/14]
 import fs from 'node:fs';
@@ -221,7 +221,7 @@ async function runTSDom(dir, mdir, actFile, fakeConsole, got, opts = {}) {
   return [];
 }
 
-// HTML/CSS: «Проверка:» внутри <!-- --> и /* */ — без «//». Каждый файл ТЗ разбираем отдельно.
+// HTML&CSS: «Проверка:» внутри <!-- --> и /* */ — без «//». Каждый файл ТЗ разбираем отдельно.
 function expectedMarkup(spec) {
   const out = [];
   const lines = spec.slice(Math.max(0, spec.indexOf('── ШАГ'))).split('\n');
@@ -243,7 +243,7 @@ function expectedMarkup(spec) {
 const MARKUP_ORDER = (f) => (f === 'index.html' ? 0 : f === 'style.css' ? 1 : 2);
 const markupFiles = (dir) => fs.readdirSync(dir).filter((f) => /\.(html|css)$/.test(f)).sort((a, b) => MARKUP_ORDER(a) - MARKUP_ORDER(b) || a.localeCompare(b));
 
-// Решение HTML/CSS: страница в jsdom (без скриптов), стили — только из подключённых <link> и <style>.
+// Решение HTML&CSS: страница в jsdom (без скриптов), стили — только из подключённых <link> и <style>.
 // open("menu.html") — перейти на другую страницу решения, exists("img/a.svg") — есть ли файл по пути от текущей.
 function runMarkup(solDir, checkFile) {
   const out = [];

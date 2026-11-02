@@ -13,7 +13,7 @@ window.COURSE = {
   ],
   tracks: [
     {
-      id: 'html', name: 'HTML/CSS', short: 'HTML', color: '#e34f26', months: 'Месяц 1',
+      id: 'html', name: 'HTML&CSS', short: 'HTML', color: '#e34f26', months: 'Месяц 1',
       about: 'Разметка, стили, сетки и адаптив. Потом Git и GitHub: свой сайт в интернете и работа в паре.',
       lessons: [
         { n: 1, title: 'Принципы HTML', hw: 'Афиша мастер-класса', ready: true },
@@ -28,7 +28,7 @@ window.COURSE = {
         { n: 10, title: 'Flexbox + Grid', hw: 'Сетка услуг', ready: true },
         { n: 11, title: 'Позиционирование', hw: 'Плашки и липкое меню', ready: true },
         { n: 12, title: 'Адаптив: @media, mobile-first, анимации', hw: 'Сайт для телефона', ready: true },
-        { n: 13, title: 'Формы и финал HTML/CSS', hw: 'Форма записи', ready: true },
+        { n: 13, title: 'Формы и финал HTML&CSS', hw: 'Форма записи', ready: true },
         { n: 14, title: 'Git: локальный репозиторий', hw: 'История своего сайта', ready: true },
         { n: 15, title: 'Git: GitHub и Pages', hw: 'Сайт в интернете', ready: true },
         { n: 16, title: 'Git: работа в команде', hw: 'Ветка и Pull Request', ready: true },

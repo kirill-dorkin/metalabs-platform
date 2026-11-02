@@ -1,4 +1,4 @@
-# HTML/CSS #15. Git: GitHub и Pages — шпаргалка
+# HTML&CSS #15. Git: GitHub и Pages — шпаргалка
 
 ## GitHub (remote)
 - Копия истории в облаке.

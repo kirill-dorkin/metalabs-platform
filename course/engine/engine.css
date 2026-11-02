@@ -1985,12 +1985,12 @@ body:not(.light) .ss-key b{color:#f5a524}
 .ss-key.empty{background:transparent;border:1.5px dashed var(--line)}
 .ss-key.empty b{color:var(--muted)}
 
-/* ── page: код → страница по шагам (HTML/CSS) ── */
+/* ── page: код → страница по шагам (HTML&CSS) ── */
 .page-pair{grid-template-columns:1fr 1fr}
 .page-pair .pane.right{gap:18px}
 .page-pair .mem-step{font-size:25px;padding:18px 24px}
 
-/* ── sk-: стопка открытых тегов и коробки элементов (HTML/CSS #1) ── */
+/* ── sk-: стопка открытых тегов и коробки элементов (HTML&CSS #1) ── */
 .sk-pair{grid-template-columns:1fr 1fr}
 .sk-pair .pane.right{gap:20px}
 .sk-pair .mem-step{font-size:25px;padding:18px 24px}
@@ -2018,11 +2018,11 @@ body.light .sk-cover code{color:var(--code-ink);border:1px solid var(--line-2)}
 .sk-cover-page{display:flex;flex-direction:column;gap:6px;padding:20px 24px;border-radius:14px;background:#fff;border:1px solid var(--line-2);color:#1d1f24}
 .sk-cover-page b{font:800 36px var(--sans);letter-spacing:-.02em}
 .sk-cover-page span{font:500 22px var(--sans)}
-/* HTML/CSS: без лигатур — «<!--» и «-->» видны как есть */
+/* HTML&CSS: без лигатур — «<!--» и «-->» видны как есть */
 .track-html .code-pre,.track-html code,.track-html .sk-chip,.track-html .sk-in{font-variant-ligatures:none}
 .track-html .guess-card code{white-space:pre}
 
-/* ── dc-: документ по частям — строка скелета → вкладка, окно, страница, head (HTML/CSS #2) ── */
+/* ── dc-: документ по частям — строка скелета → вкладка, окно, страница, head (HTML&CSS #2) ── */
 .dc-pair .pane.right{gap:18px}
 .dc-pair .mem-step{font-size:25px;padding:18px 24px}
 .dc-win{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:#fff;border:3px solid var(--line-2)}
@@ -2049,7 +2049,7 @@ body.light .sk-cover code{color:var(--code-ink);border:1px solid var(--line-2)}
 .dc-chip.on{border-style:solid;border-color:var(--line-2);background:var(--surface-2);color:var(--ink)}
 .dc-chip.now{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 
-/* ── hx-: заголовки → как выглядит и план страницы (HTML/CSS #3) ── */
+/* ── hx-: заголовки → как выглядит и план страницы (HTML&CSS #3) ── */
 .hx-pair .pane.left .mem-step{font-size:24px;padding:16px 22px}
 .hx-right{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .hx-col{display:flex;flex-direction:column;gap:12px;min-height:0}
@@ -2066,7 +2066,7 @@ body.light .sk-cover code{color:var(--code-ink);border:1px solid var(--line-2)}
 .hx-row.bad b{color:var(--bad)}
 .hx-row i{margin-left:auto;font:700 15px var(--sans);font-style:normal;color:var(--bad);white-space:nowrap}
 
-/* ── fp-: маршрут по папкам — вы здесь → путь → файл (HTML/CSS #4) ── */
+/* ── fp-: маршрут по папкам — вы здесь → путь → файл (HTML&CSS #4) ── */
 .fp-pair .pane.right{gap:18px}
 .fp-pair .mem-step{font-size:25px;padding:18px 24px}
 .fp-route{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:14px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
@@ -2088,7 +2088,7 @@ body.light .sk-cover code{color:var(--code-ink);border:1px solid var(--line-2)}
 .fp-node.miss i{color:var(--bad)}
 body:not(.light) .fp-node.here{border-color:#6ca0ff}body:not(.light) .fp-node.here i{color:#6ca0ff}
 
-/* ── cs-: панель Styles как в DevTools (HTML/CSS #5) ── */
+/* ── cs-: панель Styles как в DevTools (HTML&CSS #5) ── */
 .cs-pair .pane.left .mem-step{font-size:24px;padding:16px 22px}
 .cs-pair .pane.right{gap:16px}
 .cs-browser{flex:0 0 36%}
@@ -2112,7 +2112,7 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .cs-decl em{font-style:normal;margin:0 6px 0 -24px;color:#e37400;text-decoration:none;display:inline-block}
 .cs-close{color:inherit}
 
-/* ── wt-: весы специфичности — два правила, вес id · классы · теги (HTML/CSS #6) ── */
+/* ── wt-: весы специфичности — два правила, вес id · классы · теги (HTML&CSS #6) ── */
 .wt-pair .pane.left{gap:16px}
 .wt-pair .pane.right{gap:18px}
 .wt-pair .mem-step{font-size:25px;padding:18px 24px}
@@ -2134,7 +2134,7 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .wt-result{flex:none;display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-radius:18px;background:#fff;border:1px solid var(--line)}
 .wt-result b{font:800 40px var(--sans)}
 
-/* ── bx-: схема коробки как в F12 → Computed (HTML/CSS #7) ── */
+/* ── bx-: схема коробки как в F12 → Computed (HTML&CSS #7) ── */
 .bx-cover{padding:6px}
 .bx-cover i{position:absolute;top:4px;left:10px;font:700 14px var(--mono);font-style:normal}
 .bx-cover .bx-m,.bx-cover .bx-b,.bx-cover .bx-p{position:relative;padding:30px 22px 18px;border-radius:12px}
@@ -2165,7 +2165,7 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .bx-gap{height:120px;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(45deg,#f9cc9d,#f9cc9d 10px,#fbe0c3 10px,#fbe0c3 20px);border-left:4px solid #e0a165;border-right:4px solid #e0a165}
 .bx-gap span{padding:8px 16px;border-radius:10px;background:#fff;font:800 24px var(--sans);color:#1d1f24}
 
-/* ── fw-: как ложатся коробки — display на живой странице (HTML/CSS #8) ── */
+/* ── fw-: как ложатся коробки — display на живой странице (HTML&CSS #8) ── */
 .fw-cover{display:flex;flex-direction:column;gap:12px;font:600 20px var(--mono)}
 .fw-cover>div{padding:10px;border:2px dashed var(--line-2);border-radius:10px}
 .fw-c-block{background:#c3d08b55}
@@ -2181,7 +2181,7 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .fw-row b{font:700 22px var(--mono)}
 .fw-row b.ok{color:var(--good)}.fw-row b.no{color:var(--bad)}
 
-/* ── fx-: оси flex — живой контейнер со стрелками осей (HTML/CSS #9) ── */
+/* ── fx-: оси flex — живой контейнер со стрелками осей (HTML&CSS #9) ── */
 .fx-cover{display:flex;flex-direction:column;gap:16px}
 .fx-cover-row{display:flex;align-items:center;gap:10px;padding:16px;border:2px dashed var(--line-2);border-radius:12px;min-height:90px}
 .fx-cover-row span{padding:10px 16px;border-radius:10px;background:#8cb6c0;color:#12313a;font:700 20px var(--sans)}
@@ -2203,7 +2203,7 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .fx-item.grow{background:#c8f25a;color:#101114}
 .fx-item.push{background:#f9cc9d}
 
-/* ── gr-: сетка по линиям — размеры колонок и номера линий (HTML/CSS #10) ── */
+/* ── gr-: сетка по линиям — размеры колонок и номера линий (HTML&CSS #10) ── */
 .gr-cover{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .gr-cover span{padding:16px 8px;border-radius:10px;background:#8cb6c0;color:#12313a;font:700 18px var(--mono);text-align:center}
 .gr-cover .w{grid-column:span 2;background:#c8f25a;color:#101114}
@@ -2221,7 +2221,7 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .gr-compare{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;justify-content:center}
 .gr-compare .gr-item{min-height:56px;font-size:20px}
 
-/* ── ps-: позиционирование (HTML/CSS #11) ── */
+/* ── ps-: позиционирование (HTML&CSS #11) ── */
 .ps-cover{position:relative;height:230px}
 .ps-cover-card{position:relative;width:250px;padding:40px 20px 20px;border-radius:16px;background:#fffaf3;border:2px solid #e4e2da;color:#1d1f24;font:500 20px var(--sans)}
 .ps-cover-card b{display:block;font:800 30px var(--sans)}
@@ -2230,7 +2230,7 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .ps-cover-chat{position:absolute;right:0;bottom:0;padding:12px 20px;border-radius:999px;background:#6b3e26;color:#fff;font:800 18px var(--sans)}
 .ps-pair .pane.left .mem-step{font-size:24px;padding:16px 22px}
 
-/* ── rs-: ширина экрана → @media, настоящая страница в окне ширины w (HTML/CSS #12) ── */
+/* ── rs-: ширина экрана → @media, настоящая страница в окне ширины w (HTML&CSS #12) ── */
 .rs-cover{display:flex;align-items:flex-end;gap:16px;height:220px}
 .rs-cover>div{display:grid;gap:6px;padding:10px;border:4px solid var(--ink);border-radius:14px;background:var(--surface)}
 .rs-cover i{display:block;height:26px;border-radius:5px;background:#8cb6c0}
@@ -2249,7 +2249,7 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .rs-device{flex:none;position:relative;overflow:hidden;border:6px solid #1d1f24;border-radius:18px;background:#fff;box-sizing:content-box}
 .rs-device iframe{position:absolute;top:0;left:0;border:0;display:block;transform-origin:0 0;pointer-events:none}
 
-/* ── fm-: что уйдёт на сервер — форма, пары имя=значение, подсказка браузера (HTML/CSS #13) ── */
+/* ── fm-: что уйдёт на сервер — форма, пары имя=значение, подсказка браузера (HTML&CSS #13) ── */
 .fm-cover{display:flex;flex-direction:column;gap:8px;width:300px;font:600 18px var(--sans)}
 .fm-cover-in{padding:10px 14px;border:2px solid #1d3557;border-radius:10px;background:#fff;color:#1d1f24;font-weight:500}
 .fm-cover-in.bad{border-color:#d64553;color:#d64553}
@@ -2264,7 +2264,7 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .fm-kv b{color:var(--accent-ink)}
 .fm-empty{font:600 22px var(--sans);color:var(--muted)}
 
-/* ── gz-: три зоны Git — рабочая папка, индекс, репозиторий + терминал (HTML/CSS #14) ── */
+/* ── gz-: три зоны Git — рабочая папка, индекс, репозиторий + терминал (HTML&CSS #14) ── */
 .gz-cover{display:flex;flex-direction:column;gap:10px;width:380px}
 .gz-cover code{display:block;padding:12px 16px;border-radius:12px;background:#14161c;color:#e9ebf3;font:500 20px var(--mono)}
 .gz-cover code b{color:#c8f25a}.gz-cover code.out{color:#9aa0ad;line-height:1.5}
@@ -2295,7 +2295,7 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .gz-commit+.gz-commit::before{content:"";position:absolute;left:12px;top:-12px;width:3px;height:22px;background:var(--line-2)}
 .gz-back{grid-column:1 / -1;padding:10px 14px;border-radius:12px;background:var(--accent-soft);font:700 20px var(--sans);color:var(--accent-ink);text-align:center}
 
-/* ── gh-: компьютер ↔ GitHub ↔ второй компьютер (HTML/CSS #15) ── */
+/* ── gh-: компьютер ↔ GitHub ↔ второй компьютер (HTML&CSS #15) ── */
 .gh-map{display:grid;grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr) 54px minmax(0,1fr);align-items:stretch;min-height:0}
 .gh-box{display:flex;flex-direction:column;gap:6px;padding:18px 14px;border-radius:18px;background:var(--surface);border:2px solid var(--line-2);min-width:0}
 .gh-box>b{font:800 22px var(--sans)}
@@ -2306,7 +2306,7 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .gh-arrow{align-self:center;justify-self:center;font:800 18px var(--mono);color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg)}
 .gh-arrow.on{color:var(--accent-ink)}
 
-/* ── br-: граф веток — коммиты, указатели, HEAD, конфликт (HTML/CSS #16) ── */
+/* ── br-: граф веток — коммиты, указатели, HEAD, конфликт (HTML&CSS #16) ── */
 .br-cover{width:360px;color:var(--ink)}
 .br-right{display:flex;flex-direction:column;gap:14px;min-height:0}
 .br-graph{flex:none;width:100%;height:auto;padding:6px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
@@ -2320,7 +2320,7 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .br-ref.head text{fill:#101114}
 .br-right .code-window{flex:1;min-height:0}
 
-/* ── pp-: проект в паре — обложка (HTML/CSS #17); вид «по шагам» использует hk- ── */
+/* ── pp-: проект в паре — обложка (HTML&CSS #17); вид «по шагам» использует hk- ── */
 .pp-cover{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:400px}
 .pp-cover>div{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:14px;background:var(--surface-2)}
 .pp-cover b{font:800 20px var(--sans)}

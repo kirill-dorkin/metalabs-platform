@@ -1,12 +1,12 @@
 {
  "slidesUrl": "",
- "generated": "2026-10-31",
+ "generated": "2026-11-02",
  "lessons": [
   {
    "id": "html/01",
    "track": "html",
    "n": 1,
-   "title": "HTML/CSS #1. Принципы HTML",
+   "title": "HTML&CSS #1. Принципы HTML",
    "skills": {
     "html": "Что такое HTML и как работает браузер",
     "element": "Тег и элемент",
@@ -150,7 +150,7 @@
    "id": "html/02",
    "track": "html",
    "n": 2,
-   "title": "HTML/CSS #2. Структура HTML-документа",
+   "title": "HTML&CSS #2. Структура HTML-документа",
    "skills": {
     "skeleton": "Скелет документа",
     "head": "Head: служебные теги",
@@ -288,7 +288,7 @@
    "id": "html/03",
    "track": "html",
    "n": 3,
-   "title": "HTML/CSS #3. Контент: заголовки, ссылки, картинки",
+   "title": "HTML&CSS #3. Контент: заголовки, ссылки, картинки",
    "skills": {
     "headings": "Заголовки и план страницы",
     "links": "Ссылки",
@@ -429,7 +429,7 @@
    "id": "html/04",
    "track": "html",
    "n": 4,
-   "title": "HTML/CSS #4. Семантика и пути",
+   "title": "HTML&CSS #4. Семантика и пути",
    "skills": {
     "semantic": "Смысловые теги",
     "paths": "Относительные пути",
@@ -566,7 +566,7 @@
    "id": "html/05",
    "track": "html",
    "n": 5,
-   "title": "HTML/CSS #5. Знакомство с CSS",
+   "title": "HTML&CSS #5. Знакомство с CSS",
    "skills": {
     "connect": "Подключение стилей",
     "rule": "Правило CSS",
@@ -704,7 +704,7 @@
    "id": "html/06",
    "track": "html",
    "n": 6,
-   "title": "HTML/CSS #6. Классы, селекторы, приоритеты",
+   "title": "HTML&CSS #6. Классы, селекторы, приоритеты",
    "skills": {
     "class": "Классы и селекторы",
     "bem": "Имена по БЭМ",
@@ -841,7 +841,7 @@
    "id": "html/07",
    "track": "html",
    "n": 7,
-   "title": "HTML/CSS #7. Box Model",
+   "title": "HTML&CSS #7. Box Model",
    "skills": {
     "layers": "Слои коробки",
     "short": "Сокращения padding и margin",
@@ -975,7 +975,7 @@
    "id": "html/08",
    "track": "html",
    "n": 8,
-   "title": "HTML/CSS #8. Display",
+   "title": "HTML&CSS #8. Display",
    "skills": {
     "kinds": "Блочные и строчные",
     "ib": "inline-block",
@@ -1114,7 +1114,7 @@
    "id": "html/09",
    "track": "html",
    "n": 9,
-   "title": "HTML/CSS #9. Flexbox",
+   "title": "HTML&CSS #9. Flexbox",
    "skills": {
     "container": "Контейнер и элементы",
     "axes": "Оси и выравнивание",
@@ -1251,7 +1251,7 @@
    "id": "html/10",
    "track": "html",
    "n": 10,
-   "title": "HTML/CSS #10. Flexbox + Grid",
+   "title": "HTML&CSS #10. Flexbox + Grid",
    "skills": {
     "grid": "Сетка и колонки",
     "fr": "fr и repeat",
@@ -1388,7 +1388,7 @@
    "id": "html/11",
    "track": "html",
    "n": 11,
-   "title": "HTML/CSS #11. Позиционирование",
+   "title": "HTML&CSS #11. Позиционирование",
    "skills": {
     "pair": "relative и absolute",
     "screen": "fixed и sticky",
@@ -1525,7 +1525,7 @@
    "id": "html/12",
    "track": "html",
    "n": 12,
-   "title": "HTML/CSS #12. Адаптив: @media, mobile-first, анимации",
+   "title": "HTML&CSS #12. Адаптив: @media, mobile-first, анимации",
    "skills": {
     "media": "Медиазапросы",
     "mobile": "Mobile-first и viewport",
@@ -1662,7 +1662,7 @@
    "id": "html/13",
    "track": "html",
    "n": 13,
-   "title": "HTML/CSS #13. Формы и финал HTML/CSS",
+   "title": "HTML&CSS #13. Формы и финал HTML&CSS",
    "skills": {
     "send": "Что отправит форма",
     "label": "Подписи и доступность",
@@ -1799,7 +1799,7 @@
    "id": "html/14",
    "track": "html",
    "n": 14,
-   "title": "HTML/CSS #14. Git: локальный репозиторий",
+   "title": "HTML&CSS #14. Git: локальный репозиторий",
    "skills": {
     "idea": "Зачем Git",
     "cycle": "Цикл add → commit",
@@ -1937,7 +1937,7 @@
    "id": "html/15",
    "track": "html",
    "n": 15,
-   "title": "HTML/CSS #15. Git: GitHub и Pages",
+   "title": "HTML&CSS #15. Git: GitHub и Pages",
    "skills": {
     "remote": "Удалённый репозиторий",
     "sync": "push, pull, clone",
@@ -2074,7 +2074,7 @@
    "id": "html/16",
    "track": "html",
    "n": 16,
-   "title": "HTML/CSS #16. Git: работа в команде",
+   "title": "HTML&CSS #16. Git: работа в команде",
    "skills": {
     "branch": "Ветки",
     "merge": "Слияние",
@@ -2212,7 +2212,7 @@
    "id": "html/17",
    "track": "html",
    "n": 17,
-   "title": "HTML/CSS #17. Проект в паре",
+   "title": "HTML&CSS #17. Проект в паре",
    "skills": {
     "split": "Деление работы",
     "flow": "Ветки, PR и ревью",

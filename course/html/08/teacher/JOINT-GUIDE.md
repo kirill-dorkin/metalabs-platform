@@ -1,4 +1,4 @@
-# HTML/CSS #8 · Display · Сценарий «Меню, бейджи, скрытие» (35 мин)
+# HTML&CSS #8 · Display · Сценарий «Меню, бейджи, скрытие» (35 мин)
 
 **До урока:** распакуйте joint.zip. HTML готов, классы по БЭМ стоят. Все шаги — в style.css. Решение — `teacher/joint-solution/style.css`.
 

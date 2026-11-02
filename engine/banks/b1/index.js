@@ -1,4 +1,4 @@
-// Блок 1 «Вёрстка и Git»: итоговый тест (урок 18 трека HTML/CSS).
+// Блок 1 «Вёрстка и Git»: итоговый тест (урок 18 трека HTML&CSS).
 import { defineExam } from '../../exam.js';
 import { TOPICS } from './topics.js';
 import { QUESTIONS } from './questions.js';

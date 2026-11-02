@@ -1,4 +1,4 @@
-# HTML/CSS #12. Адаптив: @media, mobile-first, анимации — шпаргалка
+# HTML&CSS #12. Адаптив: @media, mobile-first, анимации — шпаргалка
 
 ## @media (media query)
 - `@media (min-width: 600px) { … }`.

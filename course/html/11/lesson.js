@@ -1,4 +1,4 @@
-/* HTML/CSS #11. Позиционирование — relative, absolute, fixed, sticky, z-index, inset. */
+/* HTML&CSS #11. Позиционирование — relative, absolute, fixed, sticky, z-index, inset. */
 (() => {
   // Свой вид «Слои и привязки»: настоящая мини-страница; для fixed и sticky она прокручена
   const PAGE = '<header class="h">Утро · меню</header><div class="card c1"><span class="b">Хит</span><b>Раф</b> — 260 сом</div><div class="card c2"><b>Латте</b> — 220 сом</div>'

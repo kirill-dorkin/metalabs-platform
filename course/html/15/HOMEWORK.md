@@ -1,8 +1,8 @@
-# HTML/CSS #15. Git: GitHub и Pages
+# HTML&CSS #15. Git: GitHub и Pages
 
 ## Название урока
 ```
-HTML/CSS #15. Git: GitHub и Pages
+HTML&CSS #15. Git: GitHub и Pages
 ```
 
 ## Домашнее задание — описание

@@ -1,4 +1,4 @@
-/* HTML/CSS #8. Display — block, inline, inline-block, none и знакомство с flex. */
+/* HTML&CSS #8. Display — block, inline, inline-block, none и знакомство с flex. */
 (() => {
   // Свой вид «Как ложатся коробки»: одна разметка, меняем display у ссылок
   const MARKUP = '<h2>Меню</h2><a>Кофе</a> <a>Чай</a><p>Свежая обжарка</p><div>© Кофейня Утро</div>';

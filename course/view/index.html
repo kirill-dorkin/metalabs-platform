@@ -34,7 +34,7 @@
   const q = new URLSearchParams(location.search);
   const lesson = (q.get('l') || '').replace(/[^a-z0-9/]/gi, '');
   const part = (q.get('p') || 'homework').replace(/[^a-z]/gi, '');
-  const NAMES = { html: 'HTML/CSS', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
+  const NAMES = { html: 'HTML&CSS', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
   const esc = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   // подсветка ТЗ: шаги, метки «Что / Зачем / Проверка», код и рамки
   const paint = (text) => esc(text)

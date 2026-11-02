@@ -1,8 +1,8 @@
-# HTML/CSS #8. Display
+# HTML&CSS #8. Display
 
 ## Название урока
 ```
-HTML/CSS #8. Display
+HTML&CSS #8. Display
 ```
 
 ## Домашнее задание — описание

@@ -1,8 +1,8 @@
-# HTML/CSS #12. Адаптив: @media, mobile-first, анимации
+# HTML&CSS #12. Адаптив: @media, mobile-first, анимации
 
 ## Название урока
 ```
-HTML/CSS #12. Адаптив: @media, mobile-first, анимации
+HTML&CSS #12. Адаптив: @media, mobile-first, анимации
 ```
 
 ## Домашнее задание — описание

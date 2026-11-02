@@ -9,7 +9,7 @@
 
 const L = window.LESSON;
 const TRACKS = {
-  html: { name: 'HTML/CSS', short: 'HTML', brand: 'html lab', file: 'index.html', lang: 'html' },
+  html: { name: 'HTML&CSS', short: 'HTML', brand: 'html lab', file: 'index.html', lang: 'html' },
   js: { name: 'JavaScript', brand: 'js lab', file: 'script.js', lang: 'js' },
   ts: { name: 'TypeScript', brand: 'ts lab', file: 'main.ts', lang: 'js' },
   react: { name: 'React', brand: 'react lab', file: 'App.tsx', lang: 'js' },
@@ -240,7 +240,7 @@ function domView(s, st) {
     + '<div class="console-box small"><div class="console-head"><span>Console</span><i>F12</i></div>' + logs + '</div></div></div>';
 }
 
-// Код → страница по шагам (HTML/CSS). Шаг: code, lang, html, css, tab наследуются от прошлых шагов;
+// Код → страница по шагам (HTML&CSS). Шаг: code, lang, html, css, tab наследуются от прошлых шагов;
 // line, sel, all, label, term — только свои. html по умолчанию = code (если lang html).
 function pageView(s, st) {
   const d = L.page[s.demo], total = d.steps.length;

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Публикация готового урока: ./scripts/dev/publish.sh html/07 "HTML/CSS #7 «Box Model»"
+# Публикация готового урока: ./scripts/dev/publish.sh html/07 "HTML&CSS #7 «Box Model»"
 # build → verify → scan → тесты платформы → коммит → push в main (Vercel выкладывает сам) → живые проверки.
 # Банк тестов уроков собирается при сборке платформы (scripts/build-site.mjs) — отдельный export не нужен.
 # Останавливается на первой ошибке. Нужен сервер на :3180 для скана: cd ~/metalabs-platform/course && python3 -m http.server 3180

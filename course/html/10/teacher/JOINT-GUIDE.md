@@ -1,4 +1,4 @@
-# HTML/CSS #10 · Flexbox + Grid · Сценарий «Сетка услуг» (35 мин)
+# HTML&CSS #10 · Flexbox + Grid · Сценарий «Сетка услуг» (35 мин)
 
 **До урока:** распакуйте joint.zip. HTML готов, в style.css есть готовые стили карточек. Все шаги — в style.css. Решение — `teacher/joint-solution/style.css`.
 В F12 → Elements у grid-контейнера кнопка «grid» — рисует линии и их номера. Держите включённой.

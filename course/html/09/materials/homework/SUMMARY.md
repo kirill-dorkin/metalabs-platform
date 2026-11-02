@@ -1,4 +1,4 @@
-# HTML/CSS #9. Flexbox — шпаргалка
+# HTML&CSS #9. Flexbox — шпаргалка
 
 ## Контейнер (flex container)
 - `display: flex` — у родителя.

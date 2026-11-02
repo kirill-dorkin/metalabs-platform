@@ -1,4 +1,4 @@
-/* HTML/CSS #3. Контент: заголовки h1–h6, ссылки, картинки и списки. */
+/* HTML&CSS #3. Контент: заголовки h1–h6, ссылки, картинки и списки. */
 (() => {
   // Картинка для живых демо — встроена в страницу, чтобы iframe её показал
   const LATTE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220"><rect width="320" height="220" rx="18" fill="#f3e9dc"/><ellipse cx="160" cy="112" rx="92" ry="62" fill="#fff"/><ellipse cx="160" cy="108" rx="76" ry="48" fill="#b27a4b"/><path d="M160 136c-28-20-40-34-28-46 9-9 22-4 28 6 6-10 19-15 28-6 12 12 0 26-28 46z" fill="#fbf3e6"/></svg>');

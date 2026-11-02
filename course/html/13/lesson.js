@@ -1,4 +1,4 @@
-/* HTML/CSS #13. Формы и финал HTML/CSS — form, label, input, name, required, select, textarea, radio, checkbox, :focus. */
+/* HTML&CSS #13. Формы и финал HTML&CSS — form, label, input, name, required, select, textarea, radio, checkbox, :focus. */
 (() => {
   // Свой вид «Что уйдёт на сервер»: форма по шагам, пары имя=значение и подсказки браузера
   const STEPS = [
@@ -17,7 +17,7 @@
   const FOCUS_BASE = 'form{display:grid;gap:8px}input,button{font:inherit;padding:10px 12px;border:1px solid #cfcac0;border-radius:10px}button{border:0;color:#fff;background:#1d3557}';
 
   window.LESSON = {
-    track: 'html', n: 13, title: 'Формы и финал HTML/CSS',
+    track: 'html', n: 13, title: 'Формы и финал HTML&CSS',
     materials: {
       joint: { title: 'Вместе: форма записи на ремонт', files: ['index.html', 'style.css'] },
       solo: { title: 'Самостоятельно: форма входа', files: ['index.html', 'style.css'] },
@@ -26,7 +26,7 @@
     platform: {
       homework: `«Форма записи»
 
-Финал блока HTML/CSS: форма записи в барбершоп, в которой есть всё пройденное. Поля с подписями, выбор мастера (radio), дата и время, пожелания, обязательное согласие — и стили: сетка, две колонки от 600px, состояния фокуса и наведения.
+Финал блока HTML&CSS: форма записи в барбершоп, в которой есть всё пройденное. Поля с подписями, выбор мастера (radio), дата и время, пожелания, обязательное согласие — и стили: сетка, две колонки от 600px, состояния фокуса и наведения.
 
 Как делать:
 1. Скачайте homework.zip и распакуйте.
@@ -56,7 +56,7 @@
     },
     end: {
       h1: 'name — ключ.<br><em>label — подпись.</em>',
-      p: 'Без name поле не отправится. label с for = id делает подпись кликабельной и понятной экранному чтецу. type подбирает клавиатуру и проверку, required не пускает пустое. Это — финал HTML/CSS: дальше Git.',
+      p: 'Без name поле не отправится. label с for = id делает подпись кликабельной и понятной экранному чтецу. type подбирает клавиатуру и проверку, required не пускает пустое. Это — финал HTML&CSS: дальше Git.',
       tags: ['<label for="…">', 'name="phone"', 'type="email"', 'required', ':focus'],
       next: 'Git: локальный репозиторий — сохраняем историю своего сайта: init, add, commit, log.',
     },
@@ -98,7 +98,7 @@
     },
 
     slides: [
-      { type: 'cover', section: 'Начало', minutes: 2, notes: 'Последний урок HTML/CSS перед Git. Формы + повторение всего блока: в домашке — сетка, медиа, состояния. План: 5 — разминка, 35 — теория с демо, 35 — вместе, 15 — сами, 5 — шпаргалка.' },
+      { type: 'cover', section: 'Начало', minutes: 2, notes: 'Последний урок HTML&CSS перед Git. Формы + повторение всего блока: в домашке — сетка, медиа, состояния. План: 5 — разминка, 35 — теория с демо, 35 — вместе, 15 — сами, 5 — шпаргалка.' },
       { type: 'quiz', tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>урок 12</em>', lead: 'Кнопка при наведении.', minutes: 2, lang: 'css', file: 'style.css',
         code: '.button:hover {\n  background: #0f2540;\n  transition: background-color 0.2s;\n}', question: 'Что не так?', choices: ['transition надо писать у обычного .button — иначе обратно резко', 'Нужен @media', 'hover не работает у кнопок', 'Всё верно'], correct: 0,
         explain: 'transition у обычного состояния работает в обе стороны. Сегодня — ещё одно состояние: :focus у полей формы.', notes: '' },
@@ -129,7 +129,7 @@
       { type: 'glossary', tag: 'словарь', section: 'Итог', title: 'Словарь <em>разработчика</em>', lead: 'Как это называют в документации, на собеседованиях и в команде.', minutes: 3, notes: 'Вы говорите русский термин — группа хором английский.' },
       { type: 'summary', part: 'concepts', tag: 'шпаргалка 1/2', section: 'Итог', title: 'Шпаргалка: <em>главное</em>', lead: 'Весь урок на одном экране.', minutes: 3, notes: 'Пусть сфотографируют или скачают.' },
       { type: 'summary', part: 'exceptions', tag: 'шпаргалка 2/2', section: 'Итог', title: 'Шпаргалка: <em>ловушки</em>', lead: 'Именно эти случаи ломают формы в домашке.', minutes: 2, notes: 'Спросите 2–3 пункта: «почему так?»' },
-      { type: 'end', section: 'Итог', minutes: 1, notes: 'Домашнее задание — финал блока HTML/CSS: форма записи в барбершоп. Дальше три урока Git. Напомните про тест урока в ml-quiz.' },
+      { type: 'end', section: 'Итог', minutes: 1, notes: 'Домашнее задание — финал блока HTML&CSS: форма записи в барбершоп. Дальше три урока Git. Напомните про тест урока в ml-quiz.' },
     ],
 
     bugs: [

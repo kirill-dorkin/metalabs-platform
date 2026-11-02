@@ -11,7 +11,7 @@ window.PROJECTS = {
   1: {
     title: 'Сайт кофейни Zerno',
     lead: 'Двухстраничный адаптивный сайт: первый экран, меню, отзывы, контакты с картой и кофе-школа с формой записи. Акция дня — через ветку и Pull Request, публикация на GitHub Pages.',
-    when: 'После HTML/CSS #16 «Git: работа в команде», до итогового теста блока',
+    when: 'После HTML&CSS #16 «Git: работа в команде», до итогового теста блока',
     stack: ['HTML', 'CSS Grid и Flexbox', '@media', '@keyframes', 'формы', 'Git, PR', 'GitHub Pages'],
     stages: ['Шапка и первый экран', '«Почему мы» и меню', 'Отзывы, контакты, подвал', 'Кофе-школа и форма', 'Адаптив и анимации', 'GitHub, PR, Pages'],
     dir: 'b1', zip: 'zerno-site', cover: 'photos/stage-1-desktop.png',

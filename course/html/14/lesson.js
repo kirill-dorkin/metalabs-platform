@@ -1,4 +1,4 @@
-/* HTML/CSS #14. Git: локальный репозиторий — init, status, add, commit, log, diff, restore, .gitignore. */
+/* HTML&CSS #14. Git: локальный репозиторий — init, status, add, commit, log, diff, restore, .gitignore. */
 (() => {
   // Свой вид «Три зоны Git»: рабочая папка → индекс → репозиторий; внизу — терминал шага
   // файл: [имя, состояние] — new (??), mod (M), add (A), ign (игнор), ok (без изменений)

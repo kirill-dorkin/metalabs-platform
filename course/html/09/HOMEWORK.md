@@ -1,8 +1,8 @@
-# HTML/CSS #9. Flexbox
+# HTML&CSS #9. Flexbox
 
 ## Название урока
 ```
-HTML/CSS #9. Flexbox
+HTML&CSS #9. Flexbox
 ```
 
 ## Домашнее задание — описание

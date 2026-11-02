@@ -1,4 +1,4 @@
-# HTML/CSS #10. Flexbox + Grid — шпаргалка
+# HTML&CSS #10. Flexbox + Grid — шпаргалка
 
 ## Сетка (grid)
 - `display: grid` — у родителя.

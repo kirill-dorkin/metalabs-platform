@@ -1,4 +1,4 @@
-/* HTML/CSS #15. Git: GitHub и Pages — remote, push, pull, clone, README, публикация сайта. */
+/* HTML&CSS #15. Git: GitHub и Pages — remote, push, pull, clone, README, публикация сайта. */
 (() => {
   // Свой вид «Компьютер ↔ GitHub»: коммиты на компьютере, на GitHub и на втором компьютере; терминал шага
   const C1 = 'Сайт кофейни', C2 = 'Описание проекта', C3 = 'Update README.md';

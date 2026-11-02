@@ -1,4 +1,4 @@
-/* HTML/CSS #4. Семантика и пути — header, nav, main, section, footer и ссылки между своими файлами. */
+/* HTML&CSS #4. Семантика и пути — header, nav, main, section, footer и ссылки между своими файлами. */
 (() => {
   // Свой вид «Маршрут по папкам»: откуда ссылаемся, куда ведёт путь
   const FILES = [['site', 0, 'dir'], ['index.html', 1], ['menu.html', 1], ['img', 1, 'dir'], ['latte.svg', 2], ['pages', 1, 'dir'], ['about.html', 2], ['team.html', 2]];

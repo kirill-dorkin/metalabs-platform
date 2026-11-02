@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // ml-quiz лежит внутри папки курса (с 30.10.2026); старое место — рядом с ней
 const OUT = process.argv[2] || [path.join(ROOT, 'ml-quiz'), path.join(ROOT, '..', 'ml-quiz')].map((d) => path.join(d, 'bank', 'quizzes.json')).find((f) => fs.existsSync(path.dirname(f))) || path.join(ROOT, 'ml-quiz', 'bank', 'quizzes.json');
-const TRACKS = { html: 'HTML/CSS', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
+const TRACKS = { html: 'HTML&CSS', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
 
 const ctx = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'course.js'), 'utf8'), ctx);

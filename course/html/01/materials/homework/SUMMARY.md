@@ -1,4 +1,4 @@
-# HTML/CSS #1. Принципы HTML — шпаргалка
+# HTML&CSS #1. Принципы HTML — шпаргалка
 
 ## HTML (HyperText Markup Language)
 - Страница — текстовый файл `index.html`.

@@ -1,8 +1,8 @@
-# HTML/CSS #7. Box Model
+# HTML&CSS #7. Box Model
 
 ## Название урока
 ```
-HTML/CSS #7. Box Model
+HTML&CSS #7. Box Model
 ```
 
 ## Домашнее задание — описание
