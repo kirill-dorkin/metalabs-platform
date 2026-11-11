@@ -1,5 +1,6 @@
 /* JavaScript #1. Первая команда и переменные */
 window.LESSON = {
+  standard: 2, // слайды по правилу «ничего необъявленного и непройденного» — scripts/lint-slides.mjs
   track: 'js', n: 1, title: 'Первая команда и переменные',
   methods: ['console.log', 'let', 'const'],
   materials: {
@@ -32,7 +33,7 @@ window.LESSON = {
     h1: 'Привет,<br><span>JavaScript</span>',
     sub: 'Первая команда, первая переменная. HTML — скелет страницы, CSS — внешний вид, а JavaScript — то, что заставляет её работать.',
     pills: ['F12 → Console', 'console.log', 'let', 'const', 'camelCase', '// комментарий'],
-    console: [['console.log("Привет!")', 'Привет!', 'string'], ['const name = "Айдай"', 'undefined', 'undefined'], ['console.log(name)', 'Айдай', 'string'], ['console.log(2026)', '2026', 'number']],
+    console: [['console.log("Привет!")', 'Привет!', 'string'], ['console.log(2026)', '2026', 'number'], ['console.log("Мне", 15)', 'Мне 15', 'string'], ['console.log("JS")', 'JS', 'string']],
     input: 'console.log("Привет, мир!");',
   },
   end: {
@@ -76,7 +77,7 @@ window.LESSON = {
       notes: 'Аналогия: дом. HTML — стены, CSS — ремонт, JS — электричество: свет включается, лифт едет.' },
     { type: 'theory', tag: 'консоль', section: 'Консоль', title: 'Консоль — <em>пульт</em> разработчика', lead: 'Место, куда программа пишет сообщения. Видят только разработчики.', minutes: 3,
       code: '// открыть: F12 → вкладка Console\n// (Mac: Cmd + Option + J)\n\nconsole.log("Привет, мир!");\nconsole.log(2026);\nconsole.log("Мне", 15, "лет");\n\n// Привет, мир!\n// 2026\n// Мне 15 лет',
-      items: [['console.log', '«Выведи в консоль». То, что в скобках, появится в Console.', 'console.log — вывод'], ['Текст — в кавычках', '`"Привет"` — текст. Без кавычек JS ищет переменную с таким именем.', 'string — строка'], ['Через запятую', 'Несколько значений одной командой — консоль ставит пробелы.', 'arguments — аргументы']],
+      items: [['console.log', '«Выведи в консоль». То, что в скобках, появится в Console.', 'console.log — вывод'], ['Текст — в кавычках', '`"Привет"` — текст. Без кавычек JS считает слово именем переменной — о них следующий слайд.', 'string — строка'], ['Через запятую', 'Несколько значений одной командой — консоль ставит пробелы.', 'arguments — аргументы']],
       notes: 'Покажите вживую: откройте любой сайт, F12, напишите console.log("Я хакер") — всем нравится. Объясните, что сайт от этого не ломается.' },
     { type: 'theory', tag: 'переменные', section: 'Переменные', title: 'Переменная — <em>коробка с подписью</em>', lead: 'Сохраняем значение под именем, чтобы использовать много раз.', minutes: 3,
       code: 'const name = "Айдай";   // не меняется\nlet age = 15;           // будет меняться\n\nconsole.log(name);      // Айдай\nconsole.log(age);       // 15\n\nage = 16;               // let — можно\nconsole.log(age);       // 16',
@@ -84,13 +85,13 @@ window.LESSON = {
       notes: 'Правило: по умолчанию пишем const. Если поняли, что значение должно меняться, — let. var — устаревший способ, не используем.' },
     { type: 'run', demo: 'vars', tag: 'по шагам', section: 'Переменные', title: 'Переменные — <em>по шагам</em>', lead: 'Слева код, справа — коробки и консоль.', minutes: 4, notes: 'Перед каждым шагом спрашивайте: «что появится в консоли?». На последнем шаге — ошибка const.' },
     { type: 'quiz', tag: 'проверка', section: 'Переменные', title: 'Поменять <em>const</em>?', lead: 'Цена объявлена через const.', minutes: 2,
-      code: 'const price = 100;\nprice = 120;\nconsole.log(price);', question: 'Что произойдёт?', choices: ['Выведется 120', 'Выведется 100', 'Ошибка: const нельзя перезаписать', 'Выведется undefined'], correct: 2,
-      explain: '`const` — значение положили один раз. Попытка перезаписать — TypeError. Если цена будет меняться — `let`.', notes: '' },
+      code: 'const price = 100;\nprice = 120;\nconsole.log(price);', question: 'Что произойдёт?', choices: ['Выведется 120', 'Выведется 100', 'Ошибка: const нельзя перезаписать', 'Выведется 0'], correct: 2,
+      explain: '`const` — значение положили один раз. Попытка перезаписать — красная ошибка TypeError в консоли. Если цена будет меняться — `let`.', notes: '' },
     { type: 'quiz', tag: 'проверка', section: 'Переменные', title: 'Кавычки или <em>нет</em>?', lead: 'Почти одинаковые строки.', minutes: 2,
       code: 'const city = "Бишкек";\nconsole.log("city");\nconsole.log(city);', question: 'Что выведется?', choices: ['Бишкек, Бишкек', 'city, Бишкек', 'city, city', 'Ошибка'], correct: 1,
       explain: 'В кавычках — просто текст «city». Без кавычек — имя переменной, и выводится её значение «Бишкек».', notes: '' },
     { type: 'theory', tag: 'имена', section: 'Имена', title: 'Как <em>называть</em> переменные', lead: 'Хорошее имя объясняет, что лежит внутри.', minutes: 3,
-      code: '// ✓ хорошо — camelCase, понятно\nconst firstName = "Айдай";\nlet cartTotal = 0;\nlet isOnline = true;\n\n// ✗ нельзя\nlet 1place;        // с цифры\nlet my-name;       // дефис\nlet user name;     // пробел\nlet const;         // занятое слово\n\n// ✗ можно, но плохо\nlet x = "Айдай";   // что такое x?',
+      code: '// ✓ хорошо — camelCase, понятно\nconst firstName = "Айдай";\nlet cartTotal = 0;\nlet clickCount = 0;\n\n// ✗ нельзя — будет ошибка:\n// let 1place;      с цифры\n// let my-name;     дефис — это минус\n// let user name;   пробел\n// let const;       занятое слово\n\n// ✗ можно, но плохо\nlet x = "Айдай";    // что такое x?',
       items: [['camelCase', 'Слова слитно, каждое новое — с большой буквы: `firstName`, `cartTotal`.', 'camelCase — «верблюжий» стиль'], ['Правила', 'Буквы, цифры, `_`, `$`. Не с цифры, без пробелов и дефисов.', 'identifier — идентификатор'], ['Регистр важен', '`age` и `Age` — две разные переменные.', 'case-sensitive — регистр']],
       notes: 'Имена — по-английски. Кириллица технически работает, но в командах так не пишут.' },
     { type: 'guess', tag: 'игра', section: 'Имена', title: 'Можно <em>так назвать</em>?', lead: 'Ученик отвечает — кликните по карточке.', minutes: 3, notes: 'Коварные: _count и x — можно, но x плохо; Age и age — разные.' },
@@ -108,8 +109,8 @@ window.LESSON = {
   ],
 
   bugs: [
-    { title: 'Текст без кавычек', bad: 'console.log(Привет);\n// ReferenceError: Привет is not defined', good: 'console.log("Привет");', why: 'Без кавычек JS ищет переменную с именем «Привет». Текст — всегда в кавычках.' },
-    { title: 'Опечатка в имени', bad: 'const userName = "Айдай";\nconsole.log(username);\n// ReferenceError', good: 'console.log(userName);', why: 'Регистр важен: `userName` и `username` — разные имена.' },
+    { title: 'Текст без кавычек', lint: { allow: ['Привет'] }, bad: 'console.log(Привет);\n// ReferenceError: Привет is not defined', good: 'console.log("Привет");', why: 'Без кавычек JS ищет переменную с именем «Привет». Текст — всегда в кавычках.' },
+    { title: 'Опечатка в имени', lint: { allow: ['username'] }, bad: 'const userName = "Айдай";\nconsole.log(username);\n// ReferenceError', good: 'const userName = "Айдай";\nconsole.log(userName);', why: 'Регистр важен: `userName` и `username` — разные имена.' },
     { title: 'let дважды', bad: 'let age = 15;\nlet age = 16;\n// SyntaxError: already declared', good: 'let age = 15;\nage = 16;', why: '`let` пишем один раз — при создании. Дальше — просто имя и `=`.' },
     { title: 'Перезапись const', bad: 'const score = 0;\nscore = 10;\n// TypeError', good: 'let score = 0;\nscore = 10;', why: 'Значение будет меняться — значит `let`.' },
     { title: 'Использовать до создания', bad: 'console.log(city);\nconst city = "Ош";\n// ReferenceError', good: 'const city = "Ош";\nconsole.log(city);', why: 'Код выполняется сверху вниз. Сначала создаём, потом используем.' },

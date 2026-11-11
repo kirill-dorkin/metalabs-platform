@@ -206,7 +206,14 @@ export function lintLesson(id) {
       const dir = path.join(ROOT, id, 'materials', part);
       if (!fs.existsSync(dir)) continue;
       for (const f of fs.readdirSync(dir).filter((f) => /\.(js|ts)$/.test(f))) {
-        const lines = fs.readFileSync(path.join(dir, f), 'utf8').split('\n');
+        // «Проверка:» и её строки-продолжения — это вывод программы, а не код: их не проверяем
+        let inCheck = false;
+        const lines = fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter((l) => {
+          if (/^\s*\/\/\s*Проверка:/.test(l)) { inCheck = true; return false; }
+          if (inCheck && /^\s*\/\/\s{6,}/.test(l)) return false;
+          inCheck = false;
+          return true;
+        });
         future(`materials/${part}/${f}`, lines.map((l) => l.replace(/^\s*\/\/\s?/, '')), L.lint?.future);
       }
     }
