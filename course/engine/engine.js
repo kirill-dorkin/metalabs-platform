@@ -147,9 +147,19 @@ function finish() {
 const viewUrl = (p) => '/view/?l=' + L.track + '/' + pad(L.n) + '&p=' + p;
 
 // ───────── Квиз и теория
+// Порядок вариантов перемешан, чтобы верный ответ не стоял всегда на одном месте.
+// Перемешивание постоянное для вопроса (зависит от урока и текста), поэтому при обновлении страницы не прыгает.
+function quizOrder(s) {
+  let h = 2166136261;
+  for (const ch of (L.track + L.n + s.question + (s.code || ''))) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const rand = () => { h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  const order = s.choices.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  return order;
+}
 function quiz(s, st) {
   const answered = Number.isInteger(st.answer);
-  return '<div class="quiz-grid"><div class="quiz-left"><div class="quiz-question">' + esc(s.question) + '</div><div class="quiz-options">' + s.choices.map((c, i) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + i) + '</b>' + esc(c) + '</button>').join('') + '</div>'
+  return '<div class="quiz-grid"><div class="quiz-left"><div class="quiz-question">' + esc(s.question) + '</div><div class="quiz-options">' + quizOrder(s).map((i, pos) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + pos) + '</b>' + esc(s.choices[i]) + '</button>').join('') + '</div>'
     + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + '">' + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + '</div><button class="small-btn" data-action="reset-answer">Ответить ещё раз ↺</button>' : '<p class="action-hint">Выберите вариант — появится разбор.</p>')
     + '</div><div class="quiz-right">' + codeWindow(s.code, { lang: s.lang, caption: s.file }) + '</div></div>';
 }

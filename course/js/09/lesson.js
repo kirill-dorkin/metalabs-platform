@@ -13,7 +13,8 @@
   const START = ['Кофе', 'Латте', 'Какао'];
 
   window.LESSON = {
-    track: 'js', n: 9, title: 'Массивы',
+    standard: 2, // слайды по правилу «ничего необъявленного и непройденного» — scripts/lint-slides.mjs
+  track: 'js', n: 9, title: 'Массивы',
     methods: ['push', 'pop', 'shift', 'unshift', 'join', 'split', 'at', 'indexOf'],
     materials: {
       joint: { title: 'Вместе: плейлист', files: ['script.js', 'index.html'] },
@@ -116,7 +117,7 @@
         code: 'const word = "Латте";\nconsole.log(word.slice(1, 3));', question: 'Что выведется?', choices: ['"Ла"', '"ат"', '"атт"', '"Лат"'], correct: 1,
         explain: 'Индексы: Л0 а1 т2 т3 е4. `slice(1, 3)` — с 1 по 2 включительно → `"ат"`. У массивов — те же индексы.', notes: '' },
       { type: 'theory', tag: 'массив', section: 'Массив', title: 'Массив — это <em>список</em>', lead: 'Много значений в одной переменной, по порядку. У каждого — номер.', minutes: 3,
-        code: 'const drinks = ["Кофе", "Латте", "Какао"];\n\ndrinks[0]        // "Кофе" — первый\ndrinks[2]        // "Какао"\ndrinks[3]        // undefined — нет такого\ndrinks.length    // 3\ndrinks.at(-1)    // "Какао" — последний\n\nconst mixed = [15, "текст", true];  // можно, но редко нужно\nconst empty = [];',
+        code: 'const drinks = ["Кофе", "Латте", "Какао"];\n\ndrinks[0]        // "Кофе" — первый\ndrinks[2]        // "Какао"\ndrinks[3]        // undefined — нет такого\ndrinks.length    // 3\ndrinks.at(-1)    // "Какао" — последний\n\n// можно смешивать типы, но редко нужно:\nconst mixed = [15, "текст", true];\nconst empty = [];   // пустой массив',
         items: [['Квадратные скобки', 'Элементы через запятую. Обычно одного типа: все строки или все числа.', 'array — массив'], ['Индекс с нуля', 'Как в строках: первый — `[0]`, последний — `[length - 1]`.', 'index — индекс'], ['length', 'Сколько элементов. Меняется, когда добавляем или убираем.', 'length — длина']],
         notes: 'Аналогия: полка с пронумерованными ящиками. Номера начинаются с 0.' },
       { type: 'shelf', tag: 'полка', section: 'Массив', title: 'Массив — <em>полка</em>', lead: 'Нажимайте методы — они по-настоящему меняют массив. Смотрите, что они возвращают.', minutes: 5, notes: 'Дайте ученикам предсказывать: «куда встанет?», «что вернёт?». Главное: push возвращает длину, pop — элемент; unshift/shift сдвигают индексы.' },
@@ -134,7 +135,7 @@
         notes: 'В консоли Chrome массив показывается так: (3) [\'Кофе\', \'Латте\', \'Какао\']. Для проверки в ТЗ используем join — так видно одинаково.' },
       { type: 'lab', tag: 'лаборатория', section: 'Поиск и строки', title: 'Лаборатория <em>массивов</em>', lead: 'Выберите массив — посмотрите, что вернёт каждое выражение.', minutes: 3, notes: 'Пустой массив: length 0, [0] и at(-1) — undefined, join — пустая строка.' },
       { type: 'theory', tag: 'const', section: 'const', title: 'const и <em>массив</em>', lead: 'const защищает переменную, а не содержимое.', minutes: 2,
-        code: 'const list = ["хлеб"];\n\nlist.push("молоко");     // ✓ можно — меняем содержимое\nlist[0] = "батон";       // ✓ можно\n\nlist = ["сыр"];          // ✗ TypeError — новая переменная\n\nlet cart = [];\ncart = ["чай"];          // ✓ let — можно заменить целиком',
+        code: 'const list = ["хлеб"];\n\nlist.push("молоко");     // ✓ можно — меняем содержимое\nlist[0] = "батон";       // ✓ можно\n\nlist = ["сыр"];          // ✗ TypeError — const не заменить\n\nlet cart = [];\ncart = ["чай"];          // ✓ let — можно заменить целиком',
         items: [['Содержимое можно', '`push`, `pop`, замена по индексу — с `const` работают.', 'mutation — изменение'], ['Заменить нельзя', '`list = […]` с `const` — ошибка.', 'reassignment — переприсваивание'], ['Как выбирать', 'Список меняется только методами — `const`. Будем заменять целиком — `let`.', 'const vs let']],
         notes: 'Подробно про ссылки на массивы и копии — урок 13.' },
       { type: 'quiz', tag: 'проверка', section: 'const', title: 'push в <em>const</em>', lead: 'Массив объявлен через const.', minutes: 1,
@@ -151,12 +152,12 @@
     ],
 
     bugs: [
-      { title: 'Последний элемент', bad: 'const a = ["x", "y", "z"];\na[a.length];\n// undefined', good: 'a[a.length - 1];  // "z"\na.at(-1);         // "z"', why: 'Индексы с нуля: последний — `length - 1`.' },
+      { title: 'Последний элемент', bad: 'const a = ["x", "y", "z"];\na[a.length];\n// undefined', good: 'const a = ["x", "y", "z"];\nconsole.log(a[a.length - 1]); // z\nconsole.log(a.at(-1));         // z', why: 'Индексы с нуля: последний — `length - 1`.' },
       { title: 'push вернул число', bad: 'let list = ["чай"];\nlist = list.push("кофе");\nconsole.log(list);\n// 2', good: 'const list = ["чай"];\nlist.push("кофе");\nconsole.log(list.join(", "));\n// чай, кофе', why: '`push` меняет массив и возвращает ДЛИНУ. Присваивать результат не нужно.' },
-      { title: 'Новый массив в const', bad: 'const cart = ["чай"];\ncart = [];\n// TypeError', good: 'let cart = ["чай"];\ncart = [];', why: '`const` не даёт заменить массив целиком. Нужен `let` — или `cart.length = 0`.' },
-      { title: 'Число или строка', bad: 'const ids = [1, 2, 3];\nids.includes("2");\n// false', good: 'ids.includes(2);\n// true', why: 'Сравнение строгое: `"2"` и `2` — разные значения.' },
-      { title: 'Скобки у length', bad: 'const n = list.length();\n// TypeError: not a function', good: 'const n = list.length;', why: '`length` — свойство, как у строк.' },
-      { title: 'Массив в шаблоне', bad: 'console.log("Плейлист: " + ["a", "b"]);\n// Плейлист: a,b', good: 'console.log("Плейлист: " + ["a", "b"].join(", "));\n// Плейлист: a, b', why: 'Массив в строке склеивается через запятую без пробела. Для красоты — `join`.' },
+      { title: 'Новый массив в const', bad: 'const cart = ["чай"];\ncart = [];\n// TypeError', good: 'let cart = ["чай"];\ncart = [];', why: '`const` не даёт заменить массив целиком. Будем заменять — объявляем через `let`.' },
+      { title: 'Число или строка', bad: 'const ids = [1, 2, 3];\nconsole.log(ids.includes("2"));\n// false', good: 'const ids = [1, 2, 3];\nconsole.log(ids.includes(2)); // true', why: 'Сравнение строгое: `"2"` и `2` — разные значения.' },
+      { title: 'Скобки у length', bad: 'const list = ["чай", "кофе"];\nconst n = list.length();\n// TypeError: not a function', good: 'const list = ["чай", "кофе"];\nconst n = list.length;\nconsole.log(n); // 2', why: '`length` — свойство, как у строк.' },
+      { title: 'Массив в строке', bad: 'console.log("Плейлист: " + ["a", "b"]);\n// Плейлист: a,b', good: 'console.log("Плейлист: " + ["a", "b"].join(", "));\n// Плейлист: a, b', why: 'Массив в строке склеивается через запятую без пробела. Для красоты — `join`.' },
     ],
 
     practice: {
