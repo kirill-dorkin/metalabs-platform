@@ -28,7 +28,7 @@ console.log(applyRule(500, formatSom), applyRule(500, (p) => p * 2));
 
 const shop = () => {
   const code = "SALE";
-  return code.length;
+  return code + " активен";
 };
 console.log(shop(), typeof code);
 

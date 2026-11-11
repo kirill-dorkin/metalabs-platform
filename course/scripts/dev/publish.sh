@@ -9,6 +9,7 @@ L=$1; T=$2
 node scripts/build.mjs >/dev/null
 node scripts/verify.mjs $L | tail -1
 node scripts/verify.mjs $L >/dev/null || { echo "✗ verify"; exit 1; }
+if [[ $L == js/* ]]; then node scripts/lint-slides.mjs $L || { echo "✗ слайды (scripts/lint-slides.mjs)"; exit 1; }; fi
 S=$(./scripts/dev/scan.sh $L); echo "scan $S"; [ "$S" = '{"problems":[],"warnings":[]}' ] || { echo "✗ scan"; exit 1; }
 cd ..
 npm test >/dev/null 2>&1 || { echo "✗ npm test (тесты платформы)"; exit 1; }

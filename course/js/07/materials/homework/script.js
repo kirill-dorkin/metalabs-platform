@@ -51,9 +51,9 @@
 
 
 // ── ШАГ 7 · СЕКРЕТНЫЙ КОД ──────────────────────────────────────
-// Что: shop() — внутри const code = "SALE", вернуть длину кода
-//      (code.length). Вывести shop() и typeof code.
-// Проверка: 4 undefined
+// Что: shop() — внутри const code = "SALE", вернуть строку
+//      code + " активен". Вывести shop() и typeof code.
+// Проверка: SALE активен undefined
 
 
 

@@ -160,7 +160,7 @@ function theoryView(s) {
 }
 // Карточки-обзор: [заголовок, подпись, примеры через ·, описание, низ карточки, цвет]
 function cardsView(s) {
-  return '<div class="types-grid" style="grid-template-columns:repeat(' + s.cards.length + ',minmax(0,1fr))">' + s.cards.map(([t, ru, ex, desc, foot, color]) => '<div class="type-card gen-card" style="--card:' + (color || 'var(--accent)') + '">'
+  return '<div class="types-grid" style="grid-template-columns:repeat(' + (s.cols || s.cards.length) + ',minmax(0,1fr))">' + s.cards.map(([t, ru, ex, desc, foot, color]) => '<div class="type-card gen-card" style="--card:' + (color || 'var(--accent)') + '">'
     + '<div class="type-top"><b>' + esc(t) + '</b><span>' + esc(ru) + '</span></div><div class="type-ex">' + ex.split(' · ').map((x) => inlineCode(x)).join('') + '</div><p>' + rich(desc) + '</p>' + (foot ? '<div class="type-of">' + rich(foot) + '</div>' : '') + '</div>').join('') + '</div>';
 }
 
@@ -393,7 +393,7 @@ function guessView(s, st) {
   const g = L.guess[s.demo || 'main'];
   st.open = st.open || {};
   const opened = Object.values(st.open).filter(Boolean).length;
-  return '<div class="guess-grid" style="grid-template-columns:repeat(' + (g.cols || 6) + ',minmax(0,1fr));grid-template-rows:repeat(' + Math.ceil(g.items.length / (g.cols || 6)) + ',minmax(0,1fr))">' + g.items.map(([val, ans, cls], i) => '<button class="guess-card ' + (st.open[i] ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '"><code>' + (/^<[a-zA-Z/!]/.test(val) ? hlHTML(val) : hlJS(val)) + '</code><span class="guess-ans">' + (st.open[i] ? esc(ans) : esc(g.prompt || '?')) + '</span></button>').join('') + '</div>'
+  return '<div class="guess-grid" style="grid-template-columns:repeat(' + (g.cols || 6) + ',minmax(0,1fr));grid-template-rows:repeat(' + Math.ceil(g.items.length / (g.cols || 6)) + ',minmax(0,1fr))">' + g.items.map(([val, ans, cls], i) => '<button class="guess-card ' + (st.open[i] ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '"><code' + (val.includes('\n') ? ' class="gc-multi"' : '') + '>' + (/^<[a-zA-Z/!]/.test(val) ? hlHTML(val) : hlJS(val)) + '</code><span class="guess-ans">' + (st.open[i] ? esc(ans) : esc(g.prompt || '?')) + '</span></button>').join('') + '</div>'
     + '<div class="buttons guess-bar"><button class="secondary" data-action="guess-all">Открыть все</button><button class="secondary" data-action="guess-reset">Закрыть все</button><span class="key-hint">Открыто: ' + opened + ' / ' + g.items.length + '</span></div>';
 }
 // lab: picks — значения x, rows — [подпись выражения с x, функция(x) → [результат как в коде, тип, пояснение]]

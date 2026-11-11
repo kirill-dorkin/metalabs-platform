@@ -1,6 +1,6 @@
 {
  "slidesUrl": "",
- "generated": "2026-11-02",
+ "generated": "2026-11-11",
  "lessons": [
   {
    "id": "html/01",
@@ -3273,7 +3273,7 @@
     {
      "id": "block",
      "skill": "scope",
-     "slide": 8,
+     "slide": 9,
      "type": "single",
      "text": "Что выведет код?",
      "code": "if (true) {\n  const price = 180;\n}\nconsole.log(price);",
@@ -3289,7 +3289,7 @@
     {
      "id": "func",
      "skill": "scope",
-     "slide": 8,
+     "slide": 9,
      "type": "multi",
      "text": "Какие переменные видны в строке `// здесь`? Выберите все верные.",
      "code": "const city = \"Бишкек\";\nfunction order() {\n  const product = \"Чай\";\n  if (true) {\n    const price = 180;\n  }\n  // здесь\n}",
@@ -3307,7 +3307,7 @@
     {
      "id": "shadow",
      "skill": "outer",
-     "slide": 12,
+     "slide": 14,
      "type": "single",
      "text": "Что выведет последняя строка?",
      "code": "let total = 0;\nconst add = () => {\n  let total = 100;\n};\nadd();\nconsole.log(total);",
@@ -3323,7 +3323,7 @@
     {
      "id": "counter",
      "skill": "outer",
-     "slide": 12,
+     "slide": 14,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const click = () => {\n  let clicks = 0;\n  clicks++;\n  return clicks;\n};\nclick();\nclick();\nconsole.log(click());",
