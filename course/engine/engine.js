@@ -907,14 +907,16 @@ async function livePoll() {
   setTimeout(livePoll, wait);
 }
 // Ably: подключаемся, только если сервер выдал заявку на токен (ключ настроен); иначе остаётся опрос
-const ABLY_SRC = 'https://cdn.jsdelivr.net/npm/ably@2.29.0/build/ably.min.js';
+// v3 (AblyPubSub): бесплатный тариф Ably «по ученикам» принимает только её; у каждого подключения есть имя (clientId)
+const ABLY_SRC = 'https://cdn.ably.com/lib/ably.min-3.0.0.js';
+function ablyCid() { try { let c = localStorage.getItem('ml-cid'); if (!/^[a-z0-9]{16}$/.test(c || '')) { c = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('ml-cid', c); } return c; } catch (e) { return Math.random().toString(16).slice(2, 18).padEnd(16, '0'); } }
 async function ablyConnect(code, teacher) {
-  const url = '/api/live/' + code + (teacher ? '/token-teacher' : '/token'), method = teacher ? 'POST' : 'GET';
+  const url = '/api/live/' + code + (teacher ? '/token-teacher' : '/token?cid=' + ablyCid()), method = teacher ? 'POST' : 'GET';
   const getToken = () => liveFetch(url, method).then((r) => (r.ok ? r.json() : Promise.reject(new Error('token ' + r.status))));
   try {
     let first = await getToken();
-    if (!window.Ably) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = ABLY_SRC; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
-    const client = new window.Ably.Realtime({ authCallback: (params, cb) => { const t = first; first = null; (t ? Promise.resolve(t) : getToken()).then((x) => cb(null, x), (e) => cb(String(e), null)); } });
+    if (!window.AblyPubSub) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = ABLY_SRC; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+    const client = window.AblyPubSub.createClient({ authCallback: (params, cb) => { const t = first; first = null; (t ? Promise.resolve(t) : getToken()).then((x) => cb(null, x), (e) => cb(String(e), null)); } });
     const ch = client.channels.get('live:' + code);
     ch.__ably = client;
     if (!teacher) await ch.subscribe('state', (m) => liveHandle(m.data));

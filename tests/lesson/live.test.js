@@ -33,14 +33,16 @@ test('трансляция: старт, обновления, просмотр, 
     assert.equal((await call('GET', '/api/live/12')).status, 404);
 
     // Ably: без ключа — 503 (работает опрос); с ключом — подписанная заявка, у ученика только subscribe
-    assert.equal((await call('GET', '/api/live/' + code + '/token')).status, 503);
+    assert.equal((await call('GET', '/api/live/' + code + '/token?cid=abc12345def')).status, 503);
     process.env.ABLY_API_KEY = 'app1.key1:secretvalue';
-    const st = (await call('GET', '/api/live/' + code + '/token')).data;
+    assert.equal((await call('GET', '/api/live/' + code + '/token')).status, 400, 'ученику нужен номер браузера');
+    const st = (await call('GET', '/api/live/' + code + '/token?cid=abc12345def')).data;
+    assert.equal(st.clientId, 's-abc12345def');
     assert.equal(st.keyName, 'app1.key1');
     assert.deepEqual(JSON.parse(st.capability), { ['live:' + code]: ['subscribe'] });
     assert.ok(st.mac && !JSON.stringify(st).includes('secretvalue'), 'секрет не уходит наружу');
     const crypto = await import('node:crypto');
-    const text = [st.keyName, st.ttl, st.capability, '', st.timestamp, st.nonce].map((x) => x + '\n').join('');
+    const text = [st.keyName, st.ttl, st.capability, st.clientId, st.timestamp, st.nonce].map((x) => x + '\n').join('');
     assert.equal(st.mac, crypto.createHmac('sha256', 'secretvalue').update(text).digest('base64'));
     const tt = (await call('POST', '/api/live/' + code + '/token-teacher')).data;
     assert.deepEqual(JSON.parse(tt.capability), { ['live:' + code]: ['publish', 'subscribe'] });

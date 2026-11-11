@@ -70,7 +70,8 @@ export async function view(code) {
 // ───────── Мгновенная доставка через Ably (переменная ABLY_API_KEY в Vercel).
 // Ключ не уходит в браузер: сервер подписывает «заявку на токен» с правами только на канал этой трансляции.
 // Преподаватель может отправлять, ученик — только получать. Без ключа — 503, презентация работает опросом.
-export async function ablyTokenRequest(code, role) {
+// Тариф Ably по ученикам требует имя подключения (clientId): преподаватель — teacher, ученик — постоянный номер его браузера.
+export async function ablyTokenRequest(code, role, cid) {
   const key = process.env.ABLY_API_KEY || '';
   const at = key.indexOf(':');
   if (at < 1) throw new HttpError(503, 'Мгновенная трансляция не настроена');
@@ -78,10 +79,12 @@ export async function ablyTokenRequest(code, role) {
   const row = await db.get('SELECT * FROM live_rooms WHERE code = ?', [c]);
   if (!alive(row)) throw new HttpError(404, 'Трансляция закончилась');
   const keyName = key.slice(0, at), secret = key.slice(at + 1);
+  if (role !== 'teacher' && !/^[a-z0-9]{8,40}$/.test(String(cid || ''))) throw new HttpError(400, 'Нет номера браузера');
+  const clientId = role === 'teacher' ? 'teacher' : 's-' + cid;
   const ops = role === 'teacher' ? ['publish', 'subscribe'] : ['subscribe'];
   const capability = JSON.stringify({ ['live:' + c]: ops });
   const ttl = 4 * 3600_000, timestamp = Date.now(), nonce = crypto.randomBytes(16).toString('hex');
-  const text = [keyName, ttl, capability, '', timestamp, nonce].map((x) => x + '\n').join('');
+  const text = [keyName, ttl, capability, clientId, timestamp, nonce].map((x) => x + '\n').join('');
   const mac = crypto.createHmac('sha256', secret).update(text, 'utf8').digest('base64');
-  return { keyName, ttl, capability, timestamp, nonce, mac };
+  return { keyName, ttl, capability, clientId, timestamp, nonce, mac };
 }
