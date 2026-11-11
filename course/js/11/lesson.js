@@ -1,6 +1,6 @@
 /* JavaScript #11. Объекты */
 window.LESSON = {
-  track: 'js', n: 11, title: 'Объекты',
+  track: 'js', n: 11, title: 'Объекты', standard: 2,
   methods: ['keys', 'values', 'entries', 'delete', 'in'],
   materials: {
     joint: { title: 'Вместе: напиток в меню', files: ['script.js', 'index.html'] },
@@ -71,7 +71,7 @@ window.LESSON = {
   lab: {
     main: {
       var: 'key',
-      picks: [['"name"', 'name'], ['"age"', 'age'], ['"isVip"', 'isVip'], ['"city"', 'city'], ['"toString"', 'hobby']],
+      picks: [['"name"', 'name'], ['"age"', 'age'], ['"isVip"', 'isVip'], ['"city"', 'city'], ['"hobby"', 'hobby']],
       rows: [
         ['user[key]', (k) => { const u = { name: 'Айдай', age: 15, isVip: false }; const v = u[k]; return [v === undefined ? 'undefined' : typeof v === 'string' ? '"' + v + '"' : String(v), v === undefined ? 'undefined' : typeof v, 'значение по ключу из переменной']; }],
         ['typeof user[key]', (k) => { const u = { name: 'Айдай', age: 15, isVip: false }; return ['"' + typeof u[k] + '"', 'string', 'тип значения']; }],
@@ -84,8 +84,8 @@ window.LESSON = {
   guess: {
     main: {
       prompt: 'что вернёт?', cols: 4,
-      items: [['{ a: 1 }.a', '1', 'number'], ['{ a: 1 }.b', 'undefined', 'undefined'], ['{ a: 1 }["a"]', '1', 'number'], ['"a" in { a: 0 }', 'true', 'boolean'],
-        ['Object.keys({ x: 1, y: 2 })', '["x", "y"]', 'array'], ['typeof {}', '"object"', 'string'], ['user.address?.city', 'undefined, без ошибки', 'undefined'], ['user.address.city (address нет)', 'TypeError', 'error']],
+      items: [['user.name', '"Айдай"', 'string'], ['user.city', 'undefined', 'undefined'], ['user["age"]', '15', 'number'], ['"age" in user', 'true', 'boolean'],
+        ['Object.keys(user)', '["name", "age"]', 'array'], ['typeof user', '"object"', 'string'], ['user.address?.city', 'undefined, без ошибки', 'undefined'], ['user.address.city', 'TypeError', 'error']],
     },
   },
 
@@ -95,12 +95,12 @@ window.LESSON = {
       code: 'let total = 0;\nfor (const n of [2, 4, 6]) {\n  total += n;\n}\nconsole.log(total);', question: 'Что выведется?', choices: ['6', '12', '246', '0'], correct: 1,
       explain: 'Копилка: 0 + 2 + 4 + 6 = 12.', notes: '' },
     { type: 'theory', tag: 'объект', section: 'Объект', title: 'Объект — <em>ключ: значение</em>', lead: 'Не «нулевой, первый, второй», а «имя, возраст, город».', minutes: 3,
-      code: '// массив — по номерам\nconst userArr = ["Айдай", 15, "Ош"];\nuserArr[1];       // 15 — а что это?\n\n// объект — по именам\nconst user = {\n  name: "Айдай",\n  age: 15,\n  city: "Ош",\n};\nuser.age;         // 15 — понятно!',
+      code: '// массив — по номерам\nconst userArr = ["Айдай", 15, "Ош"];\nconsole.log(userArr[1]);  // 15 — а что это?\n\n// объект — по именам\nconst user = {\n  name: "Айдай",\n  age: 15,\n  city: "Ош",\n};\nconsole.log(user.age);    // 15 — понятно: возраст',
       items: [['Пара ключ — значение', '`name: "Айдай"`. Пары через запятую, всё в фигурных скобках.', 'key-value pair — пара ключ-значение'], ['Свойство', 'Каждая пара — свойство объекта. Значение — любое: строка, число, массив, объект.', 'property — свойство'], ['Порядок не важен', 'К свойству обращаемся по имени, а не по номеру.', 'object literal — литерал объекта']],
       notes: 'Аналогия: анкета. Поля подписаны — неважно, в каком порядке их заполнили.' },
     { type: 'memory', demo: 'profile', tag: 'память', section: 'Объект', title: 'Объект в <em>памяти</em>', lead: 'Читаем, меняем, добавляем и удаляем свойства — смотрим на коробку.', minutes: 4, notes: 'Важно: переменная — стрелка к объекту. Это пригодится на уроке 13 (копии).' },
     { type: 'theory', tag: 'скобки', section: 'Точка и скобки', title: 'Точка или <em>квадратные скобки</em>', lead: 'Два способа обратиться к свойству.', minutes: 3,
-      code: 'const user = { name: "Айдай", "favorite color": "синий" };\n\nuser.name               // "Айдай"\nuser["name"]            // "Айдай" — то же самое\n\nconst key = "name";\nuser[key]               // "Айдай" — ключ из переменной\nuser.key                // undefined — ищет ключ «key»!\n\nuser["favorite color"]  // ключ с пробелом — только так',
+      code: 'const user = { name: "Айдай", "favorite color": "синий" };\n\nconsole.log(user.name);     // Айдай\nconsole.log(user["name"]);  // Айдай — то же самое\n\nconst key = "name";\nconsole.log(user[key]);     // Айдай — ключ из переменной\nconsole.log(user.key);      // undefined — ищет ключ «key»!\n\n// ключ с пробелом — только в скобках\nconsole.log(user["favorite color"]);  // синий',
       items: [['Точка', 'Обычный способ. Ключ пишем как есть.', 'dot notation — точечная запись'], ['Скобки', 'Ключ — строка. Можно из переменной: `user[key]`.', 'bracket notation — скобочная запись'], ['Когда скобки', 'Ключ в переменной или с пробелом / дефисом.', 'dynamic key — динамический ключ']],
       notes: 'Частая ошибка: user.key вместо user[key]. Точка всегда ищет буквально написанное имя.' },
     { type: 'lab', tag: 'лаборатория', section: 'Точка и скобки', title: 'Лаборатория <em>ключей</em>', lead: 'user = { name: "Айдай", age: 15, isVip: false }. Выберите ключ.', minutes: 3, notes: 'Нажмите "city" — undefined, ключа нет. "isVip" — false, но ключ ЕСТЬ: in → true. Последняя строка — ловушка с точкой.' },
@@ -108,19 +108,19 @@ window.LESSON = {
       code: 'const user = { name: "Айдай", age: 15 };\nconsole.log(user.phone);', question: 'Что выведется?', choices: ['null', 'undefined', '""', 'ReferenceError'], correct: 1,
       explain: 'Свойства нет — объект вернёт `undefined`. Ошибки не будет.', notes: '' },
     { type: 'theory', tag: 'вложенные', section: 'Вложенные', title: 'Объекты <em>внутри</em> объектов', lead: 'Значение свойства может быть массивом или другим объектом.', minutes: 3,
-      code: 'const user = {\n  name: "Бекзат",\n  hobbies: ["футбол", "шахматы"],\n  address: { city: "Бишкек", house: 12 },\n};\n\nuser.hobbies[0]         // "футбол"\nuser.address.city       // "Бишкек"\n\nuser.phone.mobile       // ✗ TypeError — phone нет\nuser.phone?.mobile      // ✓ undefined — безопасно',
+      code: 'const user = {\n  name: "Бекзат",\n  hobbies: ["футбол", "шахматы"],\n  address: { city: "Бишкек", house: 12 },\n};\n\nconsole.log(user.hobbies[0]);    // футбол\nconsole.log(user.address.city);  // Бишкек\n\n// user.phone.mobile → ✗ TypeError: phone нет\nconsole.log(user.phone?.mobile); // undefined — без ошибки',
       items: [['Цепочка точек', 'Идём вглубь: `user.address.city`.', 'nested object — вложенный объект'], ['Массив внутри', '`user.hobbies[0]`, `user.hobbies.length` — как с любым массивом.', 'nested array — вложенный массив'], ['?.', 'Если слева `undefined` — вернёт `undefined` вместо ошибки.', 'optional chaining — опциональная цепочка']],
       notes: 'Cannot read properties of undefined — та же природа, что и null в DOM (урок 14). ?. — защита.' },
     { type: 'theory', tag: 'массив объектов', section: 'Массив объектов', title: 'Массив <em>объектов</em>', lead: 'Главная форма данных: каталог, пользователи, заказы.', minutes: 3,
-      code: 'const menu = [\n  { name: "Чай", price: 180 },\n  { name: "Кофе", price: 250 },\n  { name: "Какао", price: 220 },\n];\n\nmenu[1].name            // "Кофе"\nmenu.length             // 3\n\nfor (const item of menu) {\n  console.log(item.name + " — " + item.price);\n}',
+      code: 'const menu = [\n  { name: "Чай", price: 180 },\n  { name: "Кофе", price: 250 },\n  { name: "Какао", price: 220 },\n];\n\nconsole.log(menu[1].name);  // Кофе\nconsole.log(menu.length);   // 3\n\nfor (const item of menu) {\n  console.log(item.name + " — " + item.price);\n}',
       items: [['Список однотипных', 'Каждый элемент — объект с одинаковыми ключами.', 'array of objects — массив объектов'], ['Индекс и точка', '`menu[1].name` — второй товар, его название.', 'access path — путь доступа'], ['Цикл', '`for…of` даёт объект целиком — дальше читаем свойства.', 'iteration — перебор']],
       notes: 'Именно в таком виде данные приходят с сервера (fetch, урок 23).' },
     { type: 'memory', demo: 'list', tag: 'память', section: 'Массив объектов', title: 'Массив объектов в <em>памяти</em>', lead: 'Массив хранит стрелки на объекты. Цикл проходит по ним.', minutes: 3, notes: 'Покажите, что item каждый раз указывает на другой объект.' },
     { type: 'theory', tag: 'ключи', section: 'Все ключи', title: 'Все ключи и <em>значения</em>', lead: 'Как пройтись по объекту целиком.', minutes: 2,
-      code: 'const coffee = { name: "Латте", price: 250, size: "M" };\n\nObject.keys(coffee)     // ["name", "price", "size"]\nObject.values(coffee)   // ["Латте", 250, "M"]\n"price" in coffee       // true\n\nfor (const key in coffee) {\n  console.log(key + ": " + coffee[key]);\n}',
+      code: 'const coffee = { name: "Латте", price: 250, size: "M" };\n\nconsole.log(Object.keys(coffee));   // ["name","price","size"]\nconsole.log(Object.values(coffee)); // ["Латте",250,"M"]\nconsole.log("price" in coffee);     // true\n\nfor (const key in coffee) {\n  console.log(key + ": " + coffee[key]);\n}',
       items: [['Object.keys', 'Массив всех ключей. `.length` — сколько свойств.', 'Object.keys — ключи'], ['Object.values', 'Массив всех значений.', 'Object.values — значения'], ['for…in', 'Перебор ключей объекта. Значение — через `obj[key]`.', 'for…in — перебор ключей']],
       notes: 'for…of по объекту не работает (TypeError: not iterable). Для объекта — for…in или Object.keys.' },
-    { type: 'guess', tag: 'игра', section: 'Закрепление', title: 'Что <em>вернёт</em>?', lead: 'Ученик отвечает — кликните по карточке.', minutes: 4, notes: 'Коварные: "a" in { a: 0 } → true (значение 0, но ключ есть); цепочка без ?. — ошибка.' },
+    { type: 'guess', tag: 'игра', section: 'Закрепление', title: 'Что <em>вернёт</em>?', lead: 'const user = { name: "Айдай", age: 15 }. Ученик отвечает — кликните по карточке.', minutes: 4, notes: 'Коварные: user.city — undefined без ошибки, а user.address.city — TypeError: у undefined нет свойств. ?. — защита.' },
     { type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Сначала группа объясняет причину. Потом откройте исправление.', minutes: 4, notes: 'Требуйте называть причину словами.' },
     { type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Вместе: <em>напиток в меню</em>', lead: 'Каркас готов, в script.js — ТЗ. Объект напитка и меню из объектов.', minutes: 25, notes: 'Сценарий — teacher/JOINT-GUIDE.md.' },
     { type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: 'Самостоятельно: <em>карточка фильма</em>', lead: 'Свойства, жанры-массив, режиссёр-объект и рейтинг.', minutes: 15, notes: 'Спрашивайте: «точка или скобки?», «где массив, где объект?».' },
@@ -131,12 +131,12 @@ window.LESSON = {
   ],
 
   bugs: [
-    { title: 'Цена — undefined', problem: 'Хотели вывести цену товара по ключу из переменной key, а вывелось undefined.', ask: 'Что ищет запись item.key?', task: 'Вывести цену товара.', got: 'undefined.', bad: 'const key = "price";\nconsole.log(item.key);\n// undefined', good: 'const key = "price";\nconsole.log(item[key]);', why: 'Точка ищет ключ с именем «key» буквально. Значение переменной — через скобки.' },
+    { title: 'Цена — undefined', problem: 'Хотели вывести цену товара по ключу из переменной key, а вывелось undefined.', ask: 'Что ищет запись item.key?', task: 'Вывести цену товара.', got: 'undefined.', bad: 'const item = { name: "Чай", price: 180 };\nconst key = "price";\nconsole.log(item.key); // undefined', good: 'const item = { name: "Чай", price: 180 };\nconst key = "price";\nconsole.log(item[key]); // 180', why: 'Точка ищет ключ с именем «key» буквально. Значение переменной — через скобки.' },
     { title: 'Код не запускается', problem: 'Хотели объект пользователя с именем и возрастом, а код не запустился: SyntaxError.', ask: 'Чего не хватает между свойствами?', task: 'Объект пользователя с именем и возрастом.', got: 'SyntaxError.', bad: 'const user = {\n  name: "Айдай"\n  age: 15\n};\n// SyntaxError', good: 'const user = {\n  name: "Айдай",\n  age: 15,\n};', why: 'Свойства разделяются запятыми. Запятая после последнего — можно и даже удобно.' },
-    { title: 'Город — ошибка', problem: 'Хотели узнать город пользователя, если он есть, а страница упала: TypeError.', ask: 'Как безопасно идти вглубь объекта?', task: 'Узнать город, если он есть.', got: 'TypeError — страница упала.', bad: 'const user = { name: "Эмир" };\nuser.address.city;\n// TypeError', good: 'user.address?.city;\n// undefined', why: '`user.address` — `undefined`, у него нет свойств. `?.` останавливается без ошибки.' },
-    { title: 'Перебор не работает', problem: 'Хотели перебрать свойства пользователя, а получили TypeError: user is not iterable.', ask: 'Какой перебор подходит для объекта?', task: 'Перебрать свойства пользователя.', got: 'TypeError: user is not iterable.', bad: 'for (const x of user) { }\n// TypeError: user is not iterable', good: 'for (const key in user) {\n  console.log(key, user[key]);\n}', why: '`for…of` — для массивов. Для объекта — `for…in` или `Object.keys(user)`.' },
-    { title: 'Объект не создался', problem: 'Хотели объект напитка с названием «Латте», а код не запустился: SyntaxError.', ask: 'Какой знак нужен внутри объекта?', task: 'Объект напитка с названием «Латте».', got: 'SyntaxError.', bad: 'const coffee = { name = "Латте" };\n// SyntaxError', good: 'const coffee = { name: "Латте" };', why: 'Внутри объекта — двоеточие. `=` — для переменных снаружи.' },
-    { title: 'Стиль не создался', problem: 'Хотели объект со свойством font-size, а код не запустился: SyntaxError.', ask: 'Как записать ключ с дефисом?', task: 'Объект со свойством размера шрифта.', got: 'SyntaxError.', bad: 'const style = { font-size: 16 };\n// SyntaxError', good: 'const style = { "font-size": 16 };\nstyle["font-size"];', why: 'Имя с дефисом или пробелом — в кавычках, а читаем через скобки.' },
+    { title: 'Город — ошибка', problem: 'Хотели узнать город пользователя, если он есть, а страница упала: TypeError.', ask: 'Как безопасно идти вглубь объекта?', task: 'Узнать город, если он есть.', got: 'TypeError — страница упала.', bad: 'const user = { name: "Эмир" };\nconsole.log(user.address.city);\n// TypeError', good: 'const user = { name: "Эмир" };\nconsole.log(user.address?.city); // undefined', why: '`user.address` — `undefined`, у него нет свойств. `?.` останавливается без ошибки.' },
+    { title: 'Перебор не работает', problem: 'Хотели перебрать свойства пользователя, а получили TypeError: user is not iterable.', ask: 'Какой перебор подходит для объекта?', task: 'Перебрать свойства пользователя.', got: 'TypeError: user is not iterable.', bad: 'const user = { name: "Эмир", age: 14 };\nfor (const x of user) {\n  console.log(x);\n}\n// TypeError: user is not iterable', good: 'const user = { name: "Эмир", age: 14 };\nfor (const key in user) {\n  console.log(key, user[key]);\n}', why: '`for…of` — для массивов. Для объекта — `for…in` или `Object.keys(user)`.' },
+    { title: 'Объект не создался', problem: 'Хотели объект напитка с названием «Латте», а код не запустился: SyntaxError.', ask: 'Какой знак нужен внутри объекта?', task: 'Объект напитка с названием «Латте».', got: 'SyntaxError.', bad: 'const coffee = { name = "Латте" };\n// SyntaxError', good: 'const coffee = { name: "Латте" };\nconsole.log(coffee.name); // Латте', lint: { allow: ['name'] }, why: 'Внутри объекта — двоеточие. `=` — для переменных снаружи.' },
+    { title: 'Стиль не создался', problem: 'Хотели объект со свойством font-size, а код не запустился: SyntaxError.', ask: 'Как записать ключ с дефисом?', task: 'Объект со свойством размера шрифта.', got: 'SyntaxError.', bad: 'const style = { font-size: 16 };\n// SyntaxError', good: 'const style = { "font-size": 16 };\nconsole.log(style["font-size"]); // 16', lint: { allow: ['font', 'size'] }, why: 'Имя с дефисом или пробелом — в кавычках, а читаем через скобки.' },
   ],
 
   practice: {
