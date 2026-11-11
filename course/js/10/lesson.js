@@ -1,5 +1,6 @@
 /* JavaScript #10. Циклы */
 window.LESSON = {
+  standard: 2, // слайды по правилу «ничего необъявленного и непройденного» — scripts/lint-slides.mjs
   track: 'js', n: 10, title: 'Циклы',
   materials: {
     joint: { title: 'Вместе: отчёт по продажам', files: ['script.js', 'index.html'] },
@@ -72,7 +73,7 @@ window.LESSON = {
     main: {
       prompt: 'сколько проходов?', cols: 4,
       items: [['for (let i = 0; i < 3; i++)', '3: i = 0, 1, 2', 'number'], ['for (let i = 1; i <= 3; i++)', '3: i = 1, 2, 3', 'number'], ['for (let i = 0; i <= 3; i++)', '4 ⚠', 'number'], ['for (let i = 5; i > 0; i--)', '5', 'number'],
-        ['for (const x of [])', '0', 'number'], ['while (false)', '0', 'number'], ['for (let i = 0; i < 10; i += 2)', '5', 'number'], ['while (true) без break', '∞ — зависнет', 'error']],
+        ['for (const x of [])', '0', 'number'], ['while (false)', '0', 'number'], ['for (let i = 0;\n  i < 10; i += 2)', '5', 'number'], ['while (true) без break', '∞ — зависнет', 'error']],
     },
   },
 
@@ -128,7 +129,7 @@ window.LESSON = {
       },
       notes: 'Спросите: «а если денег 900?» → 3 кофе, остаток 150.' },
     { type: 'theory', tag: 'break · continue', section: 'break и continue', title: '<em>break</em> и <em>continue</em>', lead: 'Управляем циклом изнутри.', minutes: 2,
-      code: 'for (const s of scores) {\n  if (s < 0) continue;   // пропустить этот проход\n  if (s === 95) break;   // выйти из цикла совсем\n  console.log(s);\n}',
+      code: 'const scores = [70, -1, 88, 95, 60];\n\nfor (const s of scores) {\n  if (s < 0) {\n    continue;   // пропустить этот проход\n  }\n  if (s === 95) {\n    break;      // выйти из цикла совсем\n  }\n  console.log(s);\n}\n// 70\n// 88',
       items: [['continue', 'Остаток тела пропускается — сразу следующий проход.', 'continue — продолжить'], ['break', 'Цикл заканчивается немедленно. Удобно, когда нашли нужное.', 'break — прервать'], ['Без лишних проходов', 'Нашли — остановились. Не проверяем остальное.', 'early exit — ранний выход']],
       notes: 'Связь с switch (урок 5): break там тоже «выйти».' },
     { type: 'run', demo: 'search', tag: 'по шагам', section: 'break и continue', title: 'Пропустить и <em>остановиться</em>', lead: 'Ищем лучший результат, пропуская ошибки.', minutes: 3, notes: 'Обратите внимание: 60 так и не проверили — break.' },
@@ -147,12 +148,12 @@ window.LESSON = {
   ],
 
   bugs: [
-    { title: 'На один больше', bad: 'const a = ["x", "y", "z"];\nfor (let i = 0; i <= a.length; i++) {\n  console.log(a[i]);\n}\n// x y z undefined', good: 'for (let i = 0; i < a.length; i++) {\n  console.log(a[i]);\n}', why: 'Последний индекс — `length - 1`. Условие `<`, а не `<=`.' },
+    { title: 'На один больше', bad: 'const a = ["x", "y", "z"];\nfor (let i = 0; i <= a.length; i++) {\n  console.log(a[i]);\n}\n// x y z undefined', good: 'const a = ["x", "y", "z"];\nfor (let i = 0; i < a.length; i++) {\n  console.log(a[i]);\n}\n// x y z', why: 'Последний индекс — `length - 1`. Условие `<`, а не `<=`.' },
     { title: 'Зависла вкладка', bad: 'let n = 0;\nwhile (n < 5) {\n  console.log(n);\n}\n// бесконечно', good: 'let n = 0;\nwhile (n < 5) {\n  console.log(n);\n  n++;\n}', why: '`n` не меняется — условие всегда `true`. Внутри цикла нужно двигаться к выходу.' },
-    { title: 'Копилка в цикле', bad: 'for (const p of prices) {\n  let total = 0;\n  total += p;\n}\n// total не виден, и он всё время 0', good: 'let total = 0;\nfor (const p of prices) {\n  total += p;\n}', why: 'Переменная внутри цикла создаётся заново каждый проход. Копилка — снаружи.' },
+    { title: 'Копилка в цикле', bad: 'const prices = [100, 250, 50];\nfor (const p of prices) {\n  let total = 0;\n  total += p;\n}\n// total снаружи не виден, внутри — каждый раз с 0', good: 'const prices = [100, 250, 50];\nlet total = 0;\nfor (const p of prices) {\n  total += p;\n}\nconsole.log(total); // 400', why: 'Переменная внутри цикла создаётся заново каждый проход. Копилка — снаружи.' },
     { title: 'const в счётчике', bad: 'for (const i = 0; i < 3; i++) { }\n// TypeError: Assignment to constant', good: 'for (let i = 0; i < 3; i++) { }', why: '`i++` меняет счётчик — нужен `let`. А в `for…of` — `const`: каждый проход новая переменная.' },
     { title: 'of и in', bad: 'for (const d in ["Чай", "Кофе"]) {\n  console.log(d);\n}\n// 0, 1 — индексы строками', good: 'for (const d of ["Чай", "Кофе"]) {\n  console.log(d);\n}', why: '`for…of` — значения. `for…in` — ключи (для объектов, урок 11).' },
-    { title: 'break не туда', bad: 'for (const x of list) {\n  if (x === "стоп") {\n    console.log("нашли");\n  }\n  break;\n}\n// всегда один проход', good: 'for (const x of list) {\n  if (x === "стоп") {\n    console.log("нашли");\n    break;\n  }\n}', why: '`break` вне `if` срабатывает на первом же проходе.' },
+    { title: 'break не туда', bad: 'const list = ["чай", "стоп", "кофе"];\nfor (const x of list) {\n  if (x === "стоп") {\n    console.log("нашли");\n  }\n  break;\n}\n// всегда один проход', good: 'const list = ["чай", "стоп", "кофе"];\nfor (const x of list) {\n  if (x === "стоп") {\n    console.log("нашли");\n    break;\n  }\n}\n// нашли', why: '`break` вне `if` срабатывает на первом же проходе.' },
   ],
 
   practice: {
