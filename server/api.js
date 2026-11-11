@@ -2,10 +2,12 @@
 //   /api/lesson/…   ученик: тест после урока
 //   /api/exam/…     ученик: итоговый тест блока (вход по коду)
 //   /api/teacher/…  кабинет преподавателя (один вход на всё)
+//   /api/live/…     трансляция урока: преподаватель ведёт, ученики следуют
 import express from 'express';
 import * as lesson from './services/lesson.js';
 import * as exam from './services/exam.js';
 import * as admin from './services/admin.js';
+import * as live from './services/live.js';
 import { studentsTable } from './services/students.js';
 import { buildStats } from './reports/stats.js';
 import { renderPdf } from './reports/pdf.js';
@@ -50,6 +52,20 @@ export function createApi() {
     res.json(await exam.finishByStudent(token(req)));
   }));
   api.use('/exam', E);
+
+  // ───────── Трансляция урока. Ученики забирают состояние раз в секунду; CDN кеширует ответ на 1 с,
+  // поэтому сервер получает примерно один запрос в секунду на класс, сколько бы учеников ни смотрело.
+  const LV = express.Router();
+  LV.post('/start', requireTeacher, wrap(async (req, res) => res.json(await live.start(req.body?.lesson, req.body?.state))));
+  LV.put('/:code', requireTeacher, wrap(async (req, res) => res.json(await live.push(req.params.code, req.body?.state))));
+  LV.post('/:code/mode', requireTeacher, wrap(async (req, res) => res.json(await live.setMode(req.params.code, req.body?.mode))));
+  LV.post('/:code/stop', requireTeacher, wrap(async (req, res) => res.json(await live.stop(req.params.code))));
+  LV.get('/:code', wrap(async (req, res) => {
+    const room = await live.view(req.params.code);
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=1');
+    res.json(room);
+  }));
+  api.use('/live', LV);
 
   // ───────── Преподаватель: вход
   api.get('/teacher/me', (req, res) => res.json({ teacher: isTeacher(req), defaultPassword: usingDefaultPassword(), deployed: isDeployed() }));

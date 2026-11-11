@@ -25,20 +25,39 @@ document.title = FULL + ' · MetaLabs';
 document.body.innerHTML = '<div class="viewport"><div class="deck" id="deck"><main class="stage" id="stage" aria-label="Слайды урока" aria-live="polite"></main>'
   + '<footer class="bar"><div class="bar-left"><a class="brand" href="/" title="Все уроки курса"><span class="brand-mark" aria-hidden="true">{ }</span><span>' + TR.brand + '</span><small>' + TR.name + ' · урок ' + L.n + '</small></a>'
   + '<button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div><div class="segments" id="segments" aria-hidden="true"></div>'
-  + '<div class="bar-right"><span class="bar-section" id="sectionTitle"></span><span class="bar-count" id="slideCounter"></span><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд">←</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд">→</button></div></footer>'
-  + '<nav class="hud" id="hud" aria-label="Настройки презентации"><strong class="hud-title" id="currentTitle"></strong><button class="hud-btn" id="outlineBtn" type="button">Слайды <kbd>G</kbd></button><button class="hud-btn" id="notesBtn" type="button">Заметки <kbd>N</kbd></button><button class="hud-btn" id="themeBtn" type="button">Тема <kbd>T</kbd></button><button class="hud-btn" id="fullscreenBtn" type="button">Экран <kbd>F</kbd></button><button class="hud-btn" id="safeBtn" type="button">Проектор <kbd>P</kbd></button></nav></div></div>'
+  + '<div class="bar-right"><span class="live-chip" id="liveChip" hidden></span><span class="bar-section" id="sectionTitle"></span><span class="bar-count" id="slideCounter"></span><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд">←</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд">→</button></div></footer>'
+  + '<nav class="hud" id="hud" aria-label="Настройки презентации"><strong class="hud-title" id="currentTitle"></strong><button class="hud-btn" id="outlineBtn" type="button">Слайды <kbd>G</kbd></button><button class="hud-btn" id="notesBtn" type="button">Заметки <kbd>N</kbd></button><button class="hud-btn" id="themeBtn" type="button">Тема <kbd>T</kbd></button><button class="hud-btn" id="fullscreenBtn" type="button">Экран <kbd>F</kbd></button><button class="hud-btn" id="safeBtn" type="button">Проектор <kbd>P</kbd></button><button class="hud-btn" id="liveBtn" type="button">Трансляция</button></nav></div></div>'
   + '<div class="overlay" id="outlineOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Содержание"><div class="side-head"><div><small>' + esc(FULL) + '</small><h2>Все слайды</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="outline-list" id="outlineList"></div></aside></div>'
   + '<div class="overlay" id="notesOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Заметки преподавателя"><div class="side-head"><div><small>ТОЛЬКО ДЛЯ ПРЕПОДАВАТЕЛЯ</small><h2>Подсказки к слайду</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="notes-content" id="notesContent"></div><div class="teacher-shortcuts"><b>Клавиши</b><p>← → — слайды · Пробел / ↓ — шаг демо · G — оглавление · N — заметки · T — тема · F — экран · Esc — закрыть</p></div></aside></div>'
+  + '<div class="overlay" id="liveOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Трансляция урока"><div class="side-head"><div><small>ТРАНСЛЯЦИЯ УРОКА</small><h2>Ученики по ссылке</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="live-content" id="liveContent"></div></aside></div>'
   + '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
 
 document.body.classList.add('track-' + L.track);
 // ───────── Режим «Пройти урок самому» (?self): пояснение к каждому слайду рядом со слайдом
-const SELF = new URLSearchParams(location.search).has('self');
+let SELF = false;
 const LID = L.track + '/' + String(L.n).padStart(2, '0');
-if (SELF) {
+// включается по ?self или у ученика на трансляции, когда преподаватель отпустил на практику (без перезагрузки)
+function selfOn() {
+  SELF = true;
+  if (!document.getElementById('selfPanel')) {
+    document.body.insertAdjacentHTML('beforeend', '<aside class="self-panel" id="selfPanel" aria-live="polite"><div class="self-scroll" id="selfText"></div>'
+      + '<div class="self-nav"><button type="button" class="self-btn" id="selfPrev">← Назад</button><button type="button" class="self-btn main" id="selfNext">Дальше →</button></div></aside>');
+    document.getElementById('selfPrev').addEventListener('click', (e) => { e.currentTarget.blur(); go(current - 1); });
+    document.getElementById('selfNext').addEventListener('click', (e) => { e.currentTarget.blur(); go(current + 1); });
+  }
   document.body.classList.add('self-mode');
-  document.body.insertAdjacentHTML('beforeend', '<aside class="self-panel" id="selfPanel" aria-live="polite"><div class="self-scroll" id="selfText"></div>'
-    + '<div class="self-nav"><button type="button" class="self-btn" id="selfPrev">← Назад</button><button type="button" class="self-btn main" id="selfNext">Дальше →</button></div></aside>');
+}
+function selfOff() { SELF = false; document.body.classList.remove('self-mode'); }
+if (new URLSearchParams(location.search).has('self')) selfOn();
+// ───────── Трансляция урока: преподаватель ведёт (кнопка «Трансляция»), у учеников по ссылке ?live=<код>
+// слайды и всё, что открыто на слайде (ответы, шаги, исправления), повторяют экран преподавателя.
+const LIVE = new URLSearchParams(location.search).get('live') || '';
+const FOLLOW = /^\d{4}$/.test(LIVE);
+const LIVE_KEY = 'ml-live:' + LID;
+let liveRoom = null, liveMode = 'live', livePushTimer = null, liveLast = null, liveVersion = 0, following = FOLLOW, lastNag = 0;
+if (FOLLOW) {
+  document.body.classList.add('live-follow');
+  document.body.insertAdjacentHTML('beforeend', '<div class="live-badge wait" id="liveBadge" role="status"><i></i><span>Подключаемся к трансляции…</span></div>');
 }
 // Что сделать на слайде — по типу слайда (текст урока — в поле self у слайда)
 const SELF_DO = {
@@ -163,7 +182,9 @@ const stepButtons = (idx, total, hint = true) => '<div class="buttons"><button c
 const badge = (type, text) => '<span class="ty ty-' + String(type).replace(/[^a-z]/gi, '').toLowerCase() + '">' + esc(text || type) + '</span>';
 // В режиме «сам» подзаголовки «для группы» говорят с учеником напрямую
 const SELF_LEAD = [[/Ученик отвечает,? — кликните|Ученик отвечает, кликните/, 'Ответьте сами — потом кликните'], [/Сначала группа объясняет причину\. Потом (?:откройте|открываем) исправление\./, 'Сначала найдите причину сами. Потом откройте исправление.'], [/Сначала ответ вслух/g, 'Сначала ответьте сами'], [/Ученик пишет команду/, 'Напишите команду']];
-const leadOf = (s) => (SELF && s.lead ? SELF_LEAD.reduce((t, [re, to]) => t.replace(re, to), s.lead) : s.lead);
+// у ученика на трансляции — открывает преподаватель
+const FOLLOW_LEAD = [[/Ученик отвечает,? — кликните по карточке(, чтобы проверить)?\.|Ученик отвечает, кликните по карточке\./, 'Ответьте про себя — карточку откроет преподаватель.'], [/Сначала группа объясняет причину\. Потом (?:откройте|открываем) исправление\./, 'Подумайте, в чём причина. Исправление откроет преподаватель.']];
+const leadOf = (s) => (!s.lead ? s.lead : following ? FOLLOW_LEAD.reduce((t, [re, to]) => t.replace(re, to), s.lead) : SELF ? SELF_LEAD.reduce((t, [re, to]) => t.replace(re, to), s.lead) : s.lead);
 function head(s) { const lead = leadOf(s); return '<div class="intro"><span class="tag">' + labelOf(s, current) + '</span><h2>' + s.title + '</h2>' + (lead ? '<p>' + lead + '</p>' : '') + '</div>'; }
 
 // ───────── Обложка и финал
@@ -198,7 +219,7 @@ function quizOrder(s) {
 }
 function quiz(s, st) {
   const answered = Number.isInteger(st.answer);
-  const after = '<div class="quiz-after">' + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + '">' + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + '</div><button class="small-btn" data-action="reset-answer">Ответить ещё раз ↺</button>' : '<p class="action-hint">Выберите вариант — появится разбор.</p>') + '</div>';
+  const after = '<div class="quiz-after">' + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + '">' + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + '</div><button class="small-btn" data-action="reset-answer">Ответить ещё раз ↺</button>' : '<p class="action-hint">' + (following ? 'Ответ покажет преподаватель.' : 'Выберите вариант — появится разбор.') + '</p>') + '</div>';
   return '<div class="quiz-grid"><div class="quiz-left"><div class="quiz-question">' + esc(s.question) + '</div><div class="quiz-options">' + quizOrder(s).map((i, pos) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + pos) + '</b>' + esc(s.choices[i]) + '</button>').join('') + '</div></div>'
     + '<div class="quiz-right">' + codeWindow(s.code, { lang: s.lang, caption: s.file }) + after + '</div></div>';
 }
@@ -467,11 +488,11 @@ function bugsView(s, st) {
     return '<div class="bugs3"><div class="bug-nums">' + B.map((x, k) => '<button class="bug-num ' + (k === i ? 'active' : '') + ' ' + (st.open[k] ? 'done' : '') + '" data-action="bug-pick" data-value="' + k + '">Задача ' + (k + 1) + '</button>').join('') + '</div>'
       + '<div class="bug-card"><p class="bug-problem">' + rich(b.problem) + '</p><p class="bug-ask">' + rich(b.ask) + '</p>' + (open ? '<p class="bug-answer">✓ ' + rich(b.why) + '</p>' : '') + '</div>'
       + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeWindow(b.bad, { lang: b.lang, caption: cap }) + '</div>'
-      + (open ? '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>' + codeWindow(b.good, { lang: b.lang, caption: cap }) + '</div>' : '<div class="bug-hidden"><p>' + (SELF ? 'Сначала ответьте сами.' : 'Сначала обсудите вслух.') + '</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>') + '</div></div>';
+      + (open ? '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>' + codeWindow(b.good, { lang: b.lang, caption: cap }) + '</div>' : '<div class="bug-hidden"><p>' + (following ? 'Подумайте: в чём ошибка? Исправление покажет преподаватель.' : SELF ? 'Сначала ответьте сами.' : 'Сначала обсудите вслух.') + '</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>') + '</div></div>';
   }
   return '<div class="bugs2"><div class="bug-list">' + B.map((x, k) => '<button class="bug-tab ' + (k === i ? 'active' : '') + ' ' + (st.open[k] ? 'done' : '') + '" data-action="bug-pick" data-value="' + k + '"><span>' + pad(k + 1) + '</span>' + esc(x.title) + '</button>').join('') + '</div>'
     + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeWindow(b.bad, { lang: b.lang, caption: cap }) + '</div>'
-    + (open ? fixCol : '<div class="bug-hidden"><p>' + (SELF ? 'Почему не работает? Ответьте сами.' : 'Почему не работает? Ответьте вслух.') + '</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>') + '</div></div>';
+    + (open ? fixCol : '<div class="bug-hidden"><p>' + (following ? 'Почему не работает? Исправление покажет преподаватель.' : SELF ? 'Почему не работает? Ответьте сами.' : 'Почему не работает? Ответьте вслух.') + '</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>') + '</div></div>';
 }
 function practice(s, st) {
   const p = L.practice[s.practice], joint = s.practice === 'joint';
@@ -534,6 +555,7 @@ function render(isNavigation) {
   document.getElementById('nextBtn').disabled = current === slides.length - 1;
   document.querySelectorAll('[data-slide]').forEach((b, i) => b.classList.toggle('active', i === current));
   if (SELF) selfPanel(s);
+  if (liveRoom && !exploring) livePush();
   document.getElementById('notesContent').innerHTML = '<h3>' + esc(removeTags(s.title || L.title)) + '</h3><p>' + esc(s.notes || '') + '</p><p><b>План на слайд:</b> ' + (s.minutes || 1) + ' мин.</p>';
 }
 // ───────── При нажатии ничего не двигается
@@ -680,7 +702,7 @@ if (document.fonts) document.fonts.ready.then(fitCode);
 
 function fromHash() { const h = Number(location.hash.replace('#', '')); return Number.isInteger(h) && h >= 1 && h <= slides.length ? h - 1 : 0; }
 function go(i, push = true) { current = Math.max(0, Math.min(slides.length - 1, i)); if (push && location.hash !== '#' + (current + 1)) history.replaceState(null, '', '#' + (current + 1)); render(true); }
-function closeOverlays() { document.getElementById('outlineOverlay').hidden = true; document.getElementById('notesOverlay').hidden = true; }
+function closeOverlays() { ['outlineOverlay', 'notesOverlay', 'liveOverlay'].forEach((id) => { document.getElementById(id).hidden = true; }); }
 function toggleOverlay(id) { const el = document.getElementById(id), open = el.hidden; closeOverlays(); el.hidden = !open; }
 function notify(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('visible'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => el.classList.remove('visible'), 1900); }
 function stepBy(delta) { const st = state(); st.step = Math.max(0, Math.min(maxStep(slides[current]), (st.step || 0) + delta)); render(false); }
@@ -715,10 +737,12 @@ document.getElementById('fullscreenBtn').addEventListener('click', () => { if (d
 document.querySelectorAll('[data-close]').forEach((n) => n.addEventListener('click', closeOverlays));
 document.getElementById('outlineList').innerHTML = slides.map((s, i) => '<button type="button" data-slide="' + i + '"><strong>' + pad(i + 1) + '</strong><span>' + esc(removeTags(s.title || L.title)) + '</span></button>').join('');
 document.getElementById('outlineList').addEventListener('click', (e) => { const n = e.target.closest('[data-slide]'); if (n) { closeOverlays(); go(Number(n.dataset.slide)); } });
-window.addEventListener('hashchange', () => { const next = fromHash(); if (next !== current) go(next, false); });
+window.addEventListener('hashchange', () => { if (following && liveLast) { liveApply(liveLast); return; } const next = fromHash(); if (next !== current) go(next, false); });
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { closeOverlays(); return; }
-  if (!document.getElementById('outlineOverlay').hidden || !document.getElementById('notesOverlay').hidden) return;
+  if (following && !/^[ftpз]$/i.test(e.key)) { e.preventDefault(); e.stopPropagation(); liveNag(); return; } // ученик следует: листает только преподаватель
+  if (liveRoom && /^[lд]$/i.test(e.key)) { liveSetMode(liveMode === 'live' ? 'free' : 'live'); return; } // преподаватель: L — отпустить на практику / вернуть
+  if (['outlineOverlay', 'notesOverlay', 'liveOverlay'].some((id) => !document.getElementById(id).hidden)) return;
   const tgt = e.target;
   if (tgt && (tgt.tagName === 'TEXTAREA' || tgt.isContentEditable || (tgt.tagName === 'INPUT' && /^(text|search|email|number)$/.test(tgt.type)))) return;
   const stepped = maxStep(slides[current]) > 0;
@@ -748,12 +772,134 @@ function scaleDeck() { const vp = deck.parentElement; deck.style.setProperty('--
 function setSafeLabel() { const b = document.getElementById('safeBtn'); if (b) b.innerHTML = 'Проектор' + (safe < 1 ? ' · поля ' + Math.round((1 - safe) * 100) + '%' : '') + ' <kbd>P</kbd>'; }
 function cycleSafe() { safe = safe >= 1 ? 0.92 : safe > 0.88 ? 0.86 : 1; try { localStorage.setItem(SAFE_KEY, String(safe)); } catch (e) { /* без памяти — просто на этот раз */ } scaleDeck(); notify(safe < 1 ? 'Проектор: поля ' + Math.round((1 - safe) * 100) + '% — края не обрежутся' : 'Проектор: без полей'); }
 document.getElementById('safeBtn').addEventListener('click', (e) => { e.currentTarget.blur(); cycleSafe(); });
+// ───────── Трансляция: функции
+function liveSnapshot() {
+  const orders = {};
+  slides.forEach((s, i) => { if (QUIZ_ORDER.has(s)) orders[i] = QUIZ_ORDER.get(s); }); // порядок вариантов — как у преподавателя
+  return { slide: current, st: store[current] || {}, orders };
+}
+const liveFetch = (url, method, body) => fetch(url, { method, credentials: 'same-origin', cache: 'no-store', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+function livePush() {
+  clearTimeout(livePushTimer);
+  livePushTimer = setTimeout(async () => {
+    if (!liveRoom) return;
+    try {
+      const r = await liveFetch('/api/live/' + liveRoom, 'PUT', { state: liveSnapshot() });
+      if (r.status === 401) liveEnd('Вход преподавателя истёк. Войдите в кабинет и включите трансляцию снова.');
+      else if (r.status === 404) liveEnd('Трансляция закончилась.');
+    } catch (e) { /* нет сети — следующий шаг отправит состояние снова */ }
+  }, 80);
+}
+function liveLabel() {
+  const free = liveMode === 'free';
+  document.getElementById('liveBtn').innerHTML = liveRoom ? '<i class="live-dot' + (free ? ' free' : '') + '"></i>' + (free ? 'Практика' : 'Эфир') + ' · ' + liveRoom : 'Трансляция';
+  const chip = document.getElementById('liveChip');
+  chip.hidden = !liveRoom;
+  chip.innerHTML = liveRoom ? '<i class="live-dot' + (free ? ' free' : '') + '"></i>' + (free ? 'Практика' : 'Трансляция') + ' · код ' + liveRoom : '';
+}
+function liveSave() { try { sessionStorage.setItem(LIVE_KEY, JSON.stringify({ code: liveRoom, mode: liveMode })); } catch (e) { /* без памяти — до перезагрузки */ } }
+function liveUrl() { return location.origin + location.pathname + '?live=' + liveRoom; }
+function liveShow(mode) {
+  const box = document.getElementById('liveContent');
+  if (mode === 'login') box.innerHTML = '<p>Трансляция включается после входа в кабинет преподавателя на этом компьютере.</p><a class="live-act" href="/teacher/" target="_blank" rel="noopener">Войти в кабинет</a><p class="live-muted">Войдите и нажмите «Трансляция» ещё раз.</p>';
+  else {
+    const free = liveMode === 'free';
+    box.innerHTML = '<div class="live-state ' + (free ? 'free' : 'on') + '"><b>' + (free ? 'Практика: ученики листают сами' : 'Урок: ученики следуют за вами') + '</b><span>'
+      + (free ? 'Презентация у них работает как обычно, с пояснениями к каждому слайду.' : 'Листаете вы — листается у всех. Ответы у учеников открываются, когда их открываете вы.') + '</span></div>'
+      + '<button type="button" class="live-act" id="liveMode">' + (free ? 'Вернуть учеников к моему экрану' : 'Отпустить на практику') + ' <kbd>L</kbd></button>'
+      + '<div class="live-code">' + liveRoom + '</div><div class="live-url">' + esc(liveUrl()) + '</div>'
+      + '<button type="button" class="live-act sec" id="liveCopy">Копировать ссылку для учеников</button><button type="button" class="live-act sec" id="liveStop">Завершить трансляцию</button>'
+      + '<p class="live-muted">Режим у учеников меняется сам, обновлять страницу не нужно. Код виден внизу слайда.</p>';
+  }
+  document.getElementById('liveOverlay').hidden = false;
+  const on = (id, fn) => { const b = document.getElementById(id); if (b) b.addEventListener('click', fn); };
+  on('liveCopy', async () => { try { await navigator.clipboard.writeText(liveUrl()); notify('Ссылка скопирована'); } catch (e) { notify('Скопируйте ссылку вручную'); } });
+  on('liveStop', liveStopAll);
+  on('liveMode', () => liveSetMode(liveMode === 'free' ? 'live' : 'free'));
+}
+async function liveStart() {
+  if (liveRoom) { liveShow('on'); return; }
+  try {
+    const r = await liveFetch('/api/live/start', 'POST', { lesson: LID, state: liveSnapshot() });
+    if (r.status === 401) { liveShow('login'); return; }
+    const d = await r.json();
+    if (!r.ok) { notify(d.error || 'Не удалось включить трансляцию'); return; }
+    liveRoom = d.code; liveMode = 'live';
+    liveSave(); liveLabel(); liveShow('on');
+  } catch (e) { notify('Нет связи с сервером'); }
+}
+async function liveSetMode(mode) {
+  if (!liveRoom) return;
+  try {
+    const r = await liveFetch('/api/live/' + liveRoom + '/mode', 'POST', { mode });
+    if (r.status === 401) { liveEnd('Вход преподавателя истёк. Войдите в кабинет и включите трансляцию снова.'); return; }
+    if (r.status === 404) { liveEnd('Трансляция закончилась.'); return; }
+    if (!r.ok) { notify('Не удалось переключить'); return; }
+    liveMode = mode; liveSave(); liveLabel();
+    if (!document.getElementById('liveOverlay').hidden) liveShow('on');
+    notify(mode === 'free' ? 'Практика: ученики листают сами' : 'Урок: ученики снова следуют за вами');
+    if (mode === 'live') livePush();
+  } catch (e) { notify('Нет связи с сервером'); }
+}
+function liveEnd(msg) {
+  liveRoom = null; liveMode = 'live';
+  try { sessionStorage.removeItem(LIVE_KEY); } catch (e) { /* */ }
+  liveLabel();
+  if (msg) notify(msg);
+}
+async function liveStopAll() {
+  const code = liveRoom;
+  liveEnd('Трансляция завершена');
+  closeOverlays();
+  try { await liveFetch('/api/live/' + code + '/stop', 'POST'); } catch (e) { /* закончится сама через 6 часов */ }
+}
+function liveBadge(text, kind) { const b = document.getElementById('liveBadge'); if (!b) return; b.className = 'live-badge ' + kind; b.querySelector('span').textContent = text; }
+// ученик пробует листать или нажимать во время объяснения — коротко говорим почему не выходит
+function liveNag() { if (Date.now() - lastNag < 2500) return; lastNag = Date.now(); notify('Сейчас слайды ведёт преподаватель'); const b = document.getElementById('liveBadge'); if (b) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); } }
+document.addEventListener('click', (e) => { if (following && !e.target.closest('.hud, .overlay')) liveNag(); });
+// ученик: следовать за преподавателем или работать самому — без перезагрузки страницы
+function setFollowing(on) {
+  if (on === following) return;
+  following = on;
+  document.body.classList.toggle('live-follow', on);
+  if (on) selfOff(); else selfOn();
+  scaleDeck();
+  Object.keys(KEEP).forEach((k) => delete KEEP[k]); // подписи на слайдах сменились — место под состояния считаем заново
+  render(true);
+}
+function liveApply(x) {
+  liveLast = x;
+  Object.entries(x.orders || {}).forEach(([i, o]) => { if (slides[i] && Array.isArray(o)) QUIZ_ORDER.set(slides[i], o); });
+  const i = Math.max(0, Math.min(slides.length - 1, Number(x.slide) || 0));
+  store[i] = x.st && typeof x.st === 'object' ? x.st : {};
+  if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
+  if (i !== current) go(i); else render(false);
+}
+async function livePoll() {
+  let wait = document.hidden ? 4000 : 1000;
+  try {
+    const r = await liveFetch('/api/live/' + LIVE, 'GET');
+    if (r.status === 404) { setFollowing(false); liveBadge('Трансляция закончилась — листайте сами', 'off'); return; }
+    const d = await r.json();
+    if (d.lesson !== LID) { location.replace('/' + d.lesson + '/?live=' + LIVE); return; }
+    if (d.mode === 'free') {
+      setFollowing(false);
+      liveBadge('Практика — листайте и нажимайте сами', 'free');
+      wait = document.hidden ? 6000 : 2000;
+    } else {
+      const was = following;
+      setFollowing(true);
+      liveBadge('Урок — слайды идут за преподавателем', 'on');
+      if (!was || d.version !== liveVersion) liveApply(d.state || {});
+    }
+    liveVersion = d.version;
+  } catch (e) { liveBadge('Нет связи — переподключаемся…', 'wait'); wait = 2500; }
+  setTimeout(livePoll, wait);
+}
+document.getElementById('liveBtn').addEventListener('click', (e) => { e.currentTarget.blur(); liveStart(); });
+
 scaleDeck();
 window.addEventListener('resize', scaleDeck);
-if (SELF) {
-  document.getElementById('selfPrev').addEventListener('click', (e) => { e.currentTarget.blur(); go(current - 1); });
-  document.getElementById('selfNext').addEventListener('click', (e) => { e.currentTarget.blur(); go(current + 1); });
-}
 const hud = document.getElementById('hud');
 let hudTimer;
 window.addEventListener('mousemove', () => { hud.classList.add('visible'); clearTimeout(hudTimer); hudTimer = setTimeout(() => { if (!hud.matches(':hover')) hud.classList.remove('visible'); }, 2500); });
@@ -761,6 +907,9 @@ if (!location.hash) history.replaceState(null, '', '#1');
 current = fromHash();
 if (QS.has('step')) state().step = Math.max(0, Math.min(maxStep(slides[current]), Number(QS.get('step')) || 0));
 render(true);
+// трансляция: ученик сразу подключается; преподаватель после перезагрузки продолжает свой эфир
+if (FOLLOW) livePoll();
+else { try { const saved = JSON.parse(sessionStorage.getItem(LIVE_KEY) || 'null'); if (saved && saved.code) { liveRoom = saved.code; liveMode = saved.mode === 'free' ? 'free' : 'live'; liveLabel(); livePush(); } } catch (e) { /* */ } }
 
 // ───────── Самопроверка: ?scan — пройти все слайды и шаги в обеих темах и найти обрезку
 if (QS.has('scan')) document.fonts.ready.then(() => {

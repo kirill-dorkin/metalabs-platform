@@ -3,6 +3,7 @@
 //   quiz_attempts              — тесты после уроков (каждая попытка — строка)
 //   quiz_reviews               — наборы «возврата» к прошлым темам
 //   exam_sessions, exam_attempts — итоговые тесты блоков (сессия по коду и попытки в ней)
+//   live_rooms                 — трансляция урока: что сейчас на экране у преподавателя (ученики следуют)
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные не удаляются и не переписываются.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -77,6 +78,16 @@ const SCHEMA = (big) => [
   )`,
   `CREATE INDEX IF NOT EXISTS exam_attempts_session ON exam_attempts(session_id)`,
   `CREATE INDEX IF NOT EXISTS exam_attempts_name ON exam_attempts(session_id, name_key)`,
+  // трансляция урока: код комнаты → урок и последнее состояние презентации преподавателя (данных учеников здесь нет)
+  `CREATE TABLE IF NOT EXISTS live_rooms (
+    code TEXT PRIMARY KEY,
+    lesson_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    state TEXT NOT NULL,
+    version ${big} NOT NULL,
+    created_at ${big} NOT NULL,
+    updated_at ${big} NOT NULL
+  )`,
 ];
 
 // Безопасные миграции: только добавляют колонки, существующие данные не трогают
