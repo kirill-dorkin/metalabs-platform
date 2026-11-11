@@ -1,5 +1,6 @@
 /* JavaScript #5. Условия: if, else if, switch */
 window.LESSON = {
+  standard: 2, // слайды по правилу «ничего необъявленного и непройденного» — scripts/lint-slides.mjs
   track: 'js', n: 5, title: 'Условия: if, else if, switch',
   materials: {
     joint: { title: 'Вместе: что надеть сегодня', files: ['script.js', 'index.html'] },
@@ -33,7 +34,7 @@ window.LESSON = {
     sub: 'Условия: программа сама выбирает, что делать, — по возрасту, сумме, дню недели. if, else if, else, switch и тернарный оператор.',
     pills: ['if', 'else', 'else if', 'switch · case', 'break', 'default', '? :'],
     console: [['age >= 18 ? "да" : "нет"', '"да"', 'string'], ['if (0) { … }', 'не выполнится', 'boolean'], ['if ("0") { … }', 'выполнится', 'boolean'], ['switch ("сб")', '"выходной"', 'string']],
-    input: 'if (balance >= price) { console.log("Оплачено"); }',
+    input: 'if (age >= 18) { console.log("Можно"); }',
   },
   end: {
     h1: 'Программа<br><em>выбирает сама.</em>',
@@ -55,13 +56,12 @@ window.LESSON = {
       ],
     },
     truthy: {
-      code: 'const name = "";\nconst bonus = 0;\nconst city = "Ош";\n\nif (name) {\n  console.log("Привет, " + name);\n} else {\n  console.log("Привет, гость");\n}\n\nif (!bonus) console.log("Бонусов нет");\nif (city) console.log("Город: " + city);',
+      code: 'const name = "";\nconst city = "Ош";\n\nif (name) {\n  console.log("Привет, " + name);\n} else {\n  console.log("Привет, гость");\n}\n\nif (city) {\n  console.log("Город: " + city);\n}',
       steps: [
-        { line: [1, 2, 3], vars: [['name', '""', 'string', 'new'], ['bonus', '0', 'number', 'new'], ['city', '"Ош"', 'string', 'new']], logs: [], label: 'В условие можно поставить не только сравнение, а любое значение.' },
-        { line: 5, vars: [['name', '""', 'string'], ['bonus', '0', 'number'], ['city', '"Ош"', 'string']], logs: [], label: '`if (name)` — JS превращает значение в `boolean`. Пустая строка — falsy (урок 4).', term: 'truthy / falsy — истинное / ложное' },
-        { line: 8, vars: [['name', '""', 'string'], ['bonus', '0', 'number'], ['city', '"Ош"', 'string']], logs: [['Привет, гость', 'string']], label: 'Поэтому сработал `else`.' },
-        { line: 11, vars: [['name', '""', 'string'], ['bonus', '0', 'number'], ['city', '"Ош"', 'string']], logs: [['Привет, гость', 'string'], ['Бонусов нет', 'string']], label: '`!bonus` — «бонуса нет»: `!0` → `true`. Одна команда — можно без `{ }`, но в одну строку.' },
-        { line: 12, vars: [['name', '""', 'string'], ['bonus', '0', 'number'], ['city', '"Ош"', 'string']], logs: [['Привет, гость', 'string'], ['Бонусов нет', 'string'], ['Город: Ош', 'string']], label: 'Непустая строка — truthy. Удобно проверять «заполнено ли поле».' },
+        { line: [1, 2], vars: [['name', '""', 'string', 'new'], ['city', '"Ош"', 'string', 'new']], logs: [], label: 'В условие можно поставить не только сравнение, а любое значение.' },
+        { line: 4, vars: [['name', '""', 'string'], ['city', '"Ош"', 'string']], logs: [], label: '`if (name)` — JS превращает значение в `boolean`. Пустая строка — falsy (урок 4).', term: 'truthy / falsy — истинное / ложное' },
+        { line: 7, vars: [['name', '""', 'string'], ['city', '"Ош"', 'string']], logs: [['Привет, гость', 'string']], label: 'Поэтому сработал `else`.' },
+        { line: [10, 11, 12], vars: [['name', '""', 'string'], ['city', '"Ош"', 'string']], logs: [['Привет, гость', 'string'], ['Город: Ош', 'string']], label: 'Непустая строка — truthy. Удобно проверять «заполнено ли поле».' },
       ],
     },
     day: {
@@ -80,8 +80,16 @@ window.LESSON = {
   guess: {
     main: {
       prompt: 'что выведется?', cols: 4,
-      items: [['if (0) log("да")', 'ничего', 'number'], ['if ("0") log("да")', '"да"', 'string'], ['5 > 3 ? "A" : "B"', '"A"', 'string'], ['if ("") … else log("пусто")', '"пусто"', 'string'],
-        ['switch (2) { case "2": … }', 'не совпадёт: ===', 'boolean'], ['if (null) … else log("нет")', '"нет"', 'string'], ['if ([]) log("да")', '"да" — массив truthy', 'string'], ['10 % 2 === 0 ? "чёт" : "нечет"', '"чёт"', 'string']],
+      items: [
+        ['if (0) {\n  console.log("да");\n}', 'ничего — 0 ложное', 'number'],
+        ['if ("0") {\n  console.log("да");\n}', 'да — непустая строка', 'string'],
+        ['console.log(\n  5 > 3 ? "A" : "B"\n);', 'A', 'string'],
+        ['if (null) {\n  console.log("да");\n} else {\n  console.log("нет");\n}', 'нет', 'string'],
+        ['switch (2) {\n  case "2":\n    console.log("два");\n}', 'ничего: 2 !== "2"', 'boolean'],
+        ['if (" ") {\n  console.log("да");\n}', 'да — пробел не пусто', 'string'],
+        ['if ("") {\n  console.log("есть");\n} else {\n  console.log("пусто");\n}', 'пусто', 'string'],
+        ['const n = 10;\nconsole.log(n % 2 === 0\n  ? "чёт" : "нечет");', 'чёт', 'string'],
+      ],
     },
   },
 
@@ -110,12 +118,12 @@ window.LESSON = {
       code: 'const age = 16;\nconst withParent = true;\nconsole.log(age >= 18 || withParent);', question: 'Что выведется?', choices: ['true', 'false', '16', 'Ошибка'], correct: 0,
       explain: '`age >= 18` → `false`, но `withParent` → `true`. Для `||` хватит одного `true`.', notes: 'Сегодня такие выражения поставим внутрь if.' },
     { type: 'theory', tag: 'if', section: 'if и else', title: '<em>if</em> — если условие верно', lead: 'Код в фигурных скобках выполняется, только если условие — true.', minutes: 3,
-      code: 'if (balance >= price) {\n  console.log("Оплачено");\n}\n\nif (balance >= price) {\n  console.log("Оплачено");\n} else {\n  console.log("Не хватает денег");\n}',
+      code: 'const balance = 450;\nconst price = 300;\n\nif (balance >= price) {\n  console.log("Оплачено");\n}\n\nif (balance >= 500) {\n  console.log("Хватит и на десерт");\n} else {\n  console.log("На десерт не хватит");\n}',
       items: [['Условие в скобках', 'После `if` — круглые скобки с вопросом. Любое выражение из урока 4.', 'condition — условие'], ['Блок в фигурных', 'Что делать, если `true`. Внутри — сколько угодно строк.', 'block — блок кода'], ['else — иначе', 'Выполняется, если условие `false`. Ровно одна ветка из двух.', 'else — иначе']],
       notes: 'Отступ внутри блока — 2 пробела. VS Code ставит его сам. Без отступов код работает, но читать его невозможно.' },
     { type: 'run', demo: 'pay', tag: 'по шагам', section: 'if и else', title: 'Оплата — <em>по шагам</em>', lead: 'Следим, какая ветка выполнится.', minutes: 3, notes: 'Главное: блок if пропускается ЦЕЛИКОМ. После if/else программа продолжает работу.' },
     { type: 'theory', tag: 'else if', section: 'else if', title: 'Цепочка <em>else if</em>', lead: 'Когда вариантов больше двух. Проверяем по очереди — до первого true.', minutes: 3,
-      code: 'if (age < 7) {\n  ticket = "бесплатно";\n} else if (age < 18) {\n  ticket = "детский";\n} else if (age >= 65) {\n  ticket = "пенсионный";\n} else {\n  ticket = "взрослый";\n}',
+      code: 'const age = 12;\nlet ticket;\n\nif (age < 7) {\n  ticket = "бесплатно";\n} else if (age < 18) {\n  ticket = "детский";\n} else if (age >= 65) {\n  ticket = "пенсионный";\n} else {\n  ticket = "взрослый";\n}\n\nconsole.log(ticket); // детский',
       items: [['По очереди', 'JS проверяет условия сверху вниз. Первое `true` — его блок, остальные не проверяются.', 'else if — иначе если'], ['Порядок важен', 'От самого строгого к общему. `age < 18` выше `age < 7` — и дети 5 лет станут «детскими».', 'order of conditions — порядок условий'], ['else в конце', 'Запасной вариант — если не подошло ничего.', 'fallback — запасной вариант']],
       notes: 'Отдельные if подряд — это НЕ то же самое: проверятся все. Покажите разницу на доске.' },
     { type: 'flow', tag: 'схема', section: 'else if', title: 'Цепочка — <em>наглядно</em>', lead: 'Выберите возраст — смотрите, по какому пути пойдёт программа.', minutes: 4, var: 'age', out: 'ticket', otherwise: 'взрослый · 350 сом', values: [5, 12, 17, 18, 40, 70],
@@ -125,23 +133,23 @@ window.LESSON = {
       code: 'const score = 90;\nif (score >= 50) {\n  console.log("3");\n} else if (score >= 80) {\n  console.log("5");\n}', question: 'Что выведется и почему?', choices: ['"5" — 90 больше 80', '"3" — первое true уже было', 'оба: "3" и "5"', 'ничего'], correct: 1,
       explain: '`90 >= 50` → `true` — сработала первая ветка, дальше не проверяли. Строгие условия ставим выше: сначала `>= 80`, потом `>= 50`.', notes: '' },
     { type: 'theory', tag: 'truthy', section: 'Любое значение', title: 'В <em>if</em> — любое значение', lead: 'JS сам превращает значение в true или false.', minutes: 2,
-      code: 'if (name) { … }      // name не пустой\nif (!email) { … }    // email пустой\nif (count) { … }     // count не 0\n\n// falsy: false 0 "" null undefined NaN\n// всё остальное — truthy, даже "0" и []',
+      code: 'const name = "Айдай";\nconst email = "";\nconst count = 0;\n\nif (name) { console.log("Имя есть"); } // Имя есть\nif (!email) { console.log("Пусто"); }  // Пусто\nif (count) { console.log("Товары"); }  // ничего: 0\n\n// falsy: false 0 "" null undefined NaN\n// всё остальное — truthy, даже "0" и " "',
       items: [['Проверка «заполнено?»', '`if (name)` — короче, чем `if (name !== "")`.', 'truthy check — проверка на истинность'], ['Отрицание', '`if (!email)` — «если email пустой».', 'logical NOT — отрицание'], ['Осторожно с 0', 'Если 0 — нормальное значение, проверяйте явно: `count === 0`.', 'falsy — ложное значение']],
       notes: 'Связка с уроками 2 и 4: список falsy — тот же.' },
     { type: 'run', demo: 'truthy', tag: 'по шагам', section: 'Любое значение', title: 'Пусто или <em>заполнено</em>', lead: 'Условие без сравнения.', minutes: 3, notes: 'Короткая запись без { } — только для одной строки. При двух строках будет ошибка: вторая выполнится всегда.' },
     { type: 'theory', tag: 'тернарный', section: 'Тернарный', title: 'Короткий выбор: <em>? :</em>', lead: 'Тернарный оператор — if / else в одну строку, который возвращает значение.', minutes: 3,
-      code: 'const status = age >= 18 ? "взрослый" : "ребёнок";\n\n// то же самое через if:\nlet status;\nif (age >= 18) {\n  status = "взрослый";\n} else {\n  status = "ребёнок";\n}\n\nconsole.log(isPaid ? "Оплачено" : "Ждём оплату");',
+      code: 'const age = 20;\nconst status = age >= 18 ? "взрослый" : "ребёнок";\nconsole.log(status); // взрослый\n\n// то же самое через if:\nlet statusIf;\nif (age >= 18) {\n  statusIf = "взрослый";\n} else {\n  statusIf = "ребёнок";\n}\n\nconst isPaid = false;\nconsole.log(isPaid ? "Оплачено" : "Ждём"); // Ждём',
       items: [['Формула', '`условие ? если да : если нет`. Результат можно сразу положить в переменную.', 'ternary operator — тернарный оператор'], ['Для простого выбора', 'Из двух значений. Сложную логику — только через `if`.', 'readability — читаемость'], ['Не вкладывать', 'Тернарный в тернарном читать тяжело. В команде за это просят переписать.', 'nested ternary — вложенный тернарный']],
       notes: 'Этот оператор будет постоянно в React: {isOpen ? <Menu/> : null}.' },
     { type: 'theory', tag: 'switch', section: 'switch', title: '<em>switch</em> — много вариантов одного значения', lead: 'Когда сравниваем ОДНУ переменную с конкретными значениями.', minutes: 3,
-      code: 'switch (day) {\n  case "сб":\n  case "вс":\n    type = "выходной";\n    break;\n  case "пт":\n    type = "короткий день";\n    break;\n  default:\n    type = "рабочий";\n}',
+      code: 'const day = "сб";\nlet type;\n\nswitch (day) {\n  case "сб":\n  case "вс":\n    type = "выходной";\n    break;\n  case "пт":\n    type = "короткий день";\n    break;\n  default:\n    type = "рабочий";\n}\nconsole.log(type); // выходной',
       items: [['case', 'Вариант значения. Сравнивается строго: `===`.', 'case — вариант'], ['break', 'Выход из `switch`. Забыли — выполнится и следующий case.', 'break — прервать'], ['default', 'Если ничего не совпало. Как `else`.', 'default — по умолчанию']],
       notes: 'switch не умеет диапазоны (age < 18) — для них if / else if.' },
     { type: 'run', demo: 'day', tag: 'по шагам', section: 'switch', title: 'День недели — <em>по шагам</em>', lead: 'Как switch находит нужный вариант.', minutes: 3, notes: 'Покажите, что "сб" и "вс" ведут к одному результату — это «проваливание» (fallthrough).' },
     { type: 'quiz', tag: 'проверка', section: 'switch', title: 'Забыли <em>break</em>', lead: 'Что выведет этот код?', minutes: 1,
       code: 'const size = "M";\nswitch (size) {\n  case "M":\n    console.log("средний");\n  case "L":\n    console.log("большой");\n    break;\n}', question: 'Что выведется?', choices: ['средний', 'средний и большой', 'большой', 'ничего'], correct: 1,
       explain: 'Без `break` после `case "M"` выполнение «проваливается» в `case "L"`. Выведется и «средний», и «большой».', notes: '' },
-    { type: 'guess', tag: 'игра', section: 'Закрепление', title: 'Что <em>выведется</em>?', lead: 'log — это console.log. Ученик отвечает, кликните по карточке.', minutes: 4, notes: 'Коварные: "0" — truthy, [] — truthy, switch сравнивает строго (2 !== "2").' },
+    { type: 'guess', tag: 'игра', section: 'Закрепление', title: 'Что <em>выведется</em>?', lead: 'Ученик отвечает, кликните по карточке.', minutes: 4, notes: 'Коварные: "0" — truthy, [] — truthy, switch сравнивает строго (2 !== "2").' },
     { type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Сначала группа объясняет причину. Потом откройте исправление.', minutes: 4, notes: 'Требуйте называть причину словами.' },
     { type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Вместе: <em>что надеть сегодня</em>', lead: 'Погода → совет. Все виды условий на одной задаче.', minutes: 25, notes: 'Сценарий — teacher/JOINT-GUIDE.md. После «Проверки» меняйте данные и показывайте другие ветки.' },
     { type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: 'Самостоятельно: <em>оценка за тест</em>', lead: 'Баллы → оценка → комментарий.', minutes: 15, notes: 'Спрашивайте: «какое условие самое строгое?», «здесь if или switch?».' },
@@ -153,11 +161,11 @@ window.LESSON = {
 
   bugs: [
     { title: 'Одно равно в if', bad: 'let role = "user";\nif (role = "admin") {\n  console.log("Доступ открыт");\n}\n// всегда «Доступ открыт»', good: 'let role = "user";\nif (role === "admin") {\n  console.log("Доступ открыт");\n}', why: '`=` положил "admin" в `role`, а непустая строка — truthy. Сравнение — `===`.' },
-    { title: 'Точка с запятой после if', bad: 'if (age >= 18); {\n  console.log("Можно");\n}\n// выводится всегда', good: 'if (age >= 18) {\n  console.log("Можно");\n}', why: '`;` закончил `if` пустой командой. Блок `{ }` стал обычным — выполняется всегда.' },
-    { title: 'Без скобок две строки', bad: 'if (isPaid)\n  console.log("Оплачено");\n  console.log("Отправляем");\n// «Отправляем» — всегда', good: 'if (isPaid) {\n  console.log("Оплачено");\n  console.log("Отправляем");\n}', why: 'Без `{ }` к `if` относится только ОДНА следующая строка. Отступ ничего не значит.' },
-    { title: 'Не тот порядок', bad: 'if (score >= 50) grade = 3;\nelse if (score >= 80) grade = 5;\n// 90 баллов → 3', good: 'if (score >= 80) grade = 5;\nelse if (score >= 50) grade = 3;', why: 'Первое `true` останавливает цепочку. Строгие условия — выше.' },
-    { title: 'switch без break', bad: 'switch (size) {\n  case "M":\n    price = 500;\n  case "L":\n    price = 700;\n}\n// для M: 700', good: 'switch (size) {\n  case "M":\n    price = 500;\n    break;\n  case "L":\n    price = 700;\n    break;\n}', why: 'Без `break` выполнение идёт в следующий `case` и перезаписывает цену.' },
-    { title: 'switch и строка из формы', bad: 'const floor = "3"; // из формы\nswitch (floor) {\n  case 3: …\n}\n// не совпало', good: 'const floor = Number("3");\nswitch (floor) {\n  case 3: …\n}', why: '`switch` сравнивает строго: `"3" === 3` → `false`. Сначала `Number()`.' },
+    { title: 'Точка с запятой после if', bad: 'const age = 15;\nif (age >= 18); {\n  console.log("Можно");\n}\n// «Можно» — хотя 15', good: 'const age = 15;\nif (age >= 18) {\n  console.log("Можно");\n}\n// ничего — верно', why: '`;` закончил `if` пустой командой. Блок `{ }` стал обычным — выполняется всегда.' },
+    { title: 'Без скобок две строки', bad: 'const isPaid = false;\nif (isPaid)\n  console.log("Оплачено");\n  console.log("Отправляем");\n// «Отправляем» — без оплаты', good: 'const isPaid = false;\nif (isPaid) {\n  console.log("Оплачено");\n  console.log("Отправляем");\n}\n// ничего — верно', why: 'Без `{ }` к `if` относится только ОДНА следующая строка. Отступ ничего не значит.' },
+    { title: 'Не тот порядок', bad: 'const score = 90;\nlet grade;\nif (score >= 50) {\n  grade = 3;\n} else if (score >= 80) {\n  grade = 5;\n}\nconsole.log(grade); // 3', good: 'const score = 90;\nlet grade;\nif (score >= 80) {\n  grade = 5;\n} else if (score >= 50) {\n  grade = 3;\n}\nconsole.log(grade); // 5', why: 'Первое `true` останавливает цепочку. Строгие условия — выше.' },
+    { title: 'switch без break', bad: 'const size = "M";\nlet price;\nswitch (size) {\n  case "M":\n    price = 500;\n  case "L":\n    price = 700;\n}\nconsole.log(price); // 700', good: 'const size = "M";\nlet price;\nswitch (size) {\n  case "M":\n    price = 500;\n    break;\n  case "L":\n    price = 700;\n    break;\n}\nconsole.log(price); // 500', why: 'Без `break` выполнение идёт в следующий `case` и перезаписывает цену.' },
+    { title: 'switch и строка из формы', bad: 'const floor = "3"; // из формы\nswitch (floor) {\n  case 3:\n    console.log("третий");\n}\n// ничего — не совпало', good: 'const floor = Number("3");\nswitch (floor) {\n  case 3:\n    console.log("третий");\n}\n// третий', why: '`switch` сравнивает строго: `"3" === 3` → `false`. Сначала `Number()`.' },
   ],
 
   practice: {
@@ -220,7 +228,7 @@ window.LESSON = {
     'Без `{ }` к `if` относится только одна строка.',
     'В `else if` первое `true` останавливает проверку — порядок важен.',
     'Несколько отдельных `if` подряд проверяются ВСЕ, в отличие от `else if`.',
-    '`"0"` и `[]` — truthy: `if ("0")` выполнится.',
+    '`"0"` и `" "` — truthy: `if ("0")` выполнится.',
     'Если `0` — нормальное значение, проверяйте `x === 0`, а не `!x`.',
     '`switch` сравнивает строго: `case 3` не совпадёт со строкой `"3"`.',
     'Забытый `break` — выполнится и следующий `case`.',
