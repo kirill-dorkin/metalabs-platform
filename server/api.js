@@ -63,6 +63,7 @@ export function createApi() {
   LV.get('/:code', wrap(async (req, res) => {
     const room = await live.view(req.params.code);
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=1');
+    res.setHeader('Vercel-CDN-Cache-Control', 'max-age=1'); // кеш Vercel: один запрос к серверу в секунду на класс
     res.json(room);
   }));
   api.use('/live', LV);
