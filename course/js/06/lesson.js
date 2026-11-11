@@ -1,5 +1,6 @@
 /* JavaScript #6. Функции */
 window.LESSON = {
+  standard: 2, // слайды по правилу «ничего необъявленного и непройденного» — scripts/lint-slides.mjs
   track: 'js', n: 6, title: 'Функции',
   materials: {
     joint: { title: 'Вместе: касса кофейни', files: ['script.js', 'index.html'] },
@@ -77,8 +78,16 @@ window.LESSON = {
   guess: {
     main: {
       prompt: 'что выведется?', cols: 4,
-      items: [['sum(2, 3)', '5', 'number'], ['sum(2)', 'NaN — b = undefined', 'number'], ['greet()', '"Привет, гость!" (по умолч.)', 'string'], ['typeof sum', '"function"', 'string'],
-        ['log(sum)', 'сама функция, не вызов', 'element'], ['noReturn(5)', 'undefined', 'undefined'], ['double(double(3))', '12', 'number'], ['isAdult(18)', 'true', 'boolean']],
+      items: [
+        ['function sum(a, b) {\n  return a + b;\n}\nsum(2)', 'NaN — b = undefined', 'number'],
+        ['function hi(n = "гость") {\n  return "Привет, " + n;\n}\nhi()', '"Привет, гость"', 'string'],
+        ['function f() {}\ntypeof f', '"function"', 'string'],
+        ['function f() {}\nconsole.log(f);', 'ƒ f() {} — сама функция', 'element'],
+        ['function noRet(n) {\n  n * 2;\n}\nnoRet(5)', 'undefined — нет return', 'undefined'],
+        ['function double(n) {\n  return n * 2;\n}\ndouble(double(3))', '12', 'number'],
+        ['function isAdult(age) {\n  return age >= 18;\n}\nisAdult(18)', 'true', 'boolean'],
+        ['function sum(a, b) {\n  return a + b;\n}\nsum("2", 3)', '"23" — склейка', 'string'],
+      ],
     },
   },
 
@@ -93,7 +102,7 @@ window.LESSON = {
       notes: 'Вы уже вызывали функции: console.log(), Number(), Math.round() — их написали создатели JS. Сегодня пишем свои.' },
     { type: 'run', demo: 'call', tag: 'по шагам', section: 'Объявление', title: 'Вызов — <em>по шагам</em>', lead: 'Смотрим, когда выполняется код функции и куда исчезают её переменные.', minutes: 4, notes: 'Главные моменты: объявление не выполняет код; при вызове аргумент копируется в параметр; после return переменные функции пропадают.' },
     { type: 'theory', tag: 'параметры', section: 'Параметры', title: 'Параметры и <em>аргументы</em>', lead: 'Параметр — пустая «ячейка» в объявлении. Аргумент — значение при вызове.', minutes: 3,
-      code: 'function getPrice(price, discount) {  // параметры\n  return price - price * discount / 100;\n}\n\ngetPrice(1000, 10);   // аргументы: 1000 и 10\ngetPrice(500, 0);     // 500\n\n// порядок важен!\ngetPrice(10, 1000);   // -90',
+      code: 'function getPrice(price, discount) {  // параметры\n  return price - price * discount / 100;\n}\n\nconsole.log(getPrice(1000, 10)); // 900\nconsole.log(getPrice(500, 0));   // 500\n\n// порядок важен!\nconsole.log(getPrice(10, 1000)); // -90',
       items: [['Параметр', 'Имя в скобках объявления. Внутри функции — как обычная переменная.', 'parameter — параметр'], ['Аргумент', 'Значение, которое передали при вызове. Попадает в параметр по ПОРЯДКУ.', 'argument — аргумент'], ['Не передали', 'Параметр будет `undefined` — и расчёт даст `NaN`.', 'undefined — нет значения']],
       notes: 'Частая путаница слов на собеседованиях: параметр — в объявлении, аргумент — при вызове.' },
     { type: 'machine', tag: 'машинка', section: 'Параметры', title: 'Функция-<em>машинка</em>', lead: 'Выберите вызов — смотрите, какие значения попадают в параметры и что выходит.', minutes: 3,
@@ -103,7 +112,7 @@ window.LESSON = {
       code: 'function sum(a, b) {\n  return a + b;\n}\nconsole.log(sum(5));', question: 'Что выведется?', choices: ['5', 'NaN', 'undefined', 'Ошибка'], correct: 1,
       explain: '`b` не передали → `undefined`. `5 + undefined` → `NaN`. Ошибки JS не покажет — поэтому важно передавать все аргументы.', notes: '' },
     { type: 'theory', tag: 'return', section: 'return', title: '<em>return</em> — результат наружу', lead: 'return отдаёт значение и сразу заканчивает функцию.', minutes: 3,
-      code: 'function double(n) {\n  return n * 2;\n  console.log("сюда не дойдём");\n}\n\nconst x = double(5) + 1;   // 11\n\nfunction logDouble(n) {\n  console.log(n * 2);        // только печать\n}\nconst y = logDouble(5);    // undefined',
+      code: 'function double(n) {\n  return n * 2;\n  // ниже return ничего не выполнится\n}\nconst x = double(5) + 1;\nconsole.log(x);              // 11\n\nfunction logDouble(n) {\n  console.log(n * 2);        // 10 — только печать\n}\nconst y = logDouble(5);\nconsole.log(y);              // undefined',
       items: [['Вернуть значение', 'Результат функции можно сохранить, сложить, передать в другую функцию.', 'return value — возвращаемое значение'], ['Конец функции', 'После `return` код внутри функции не выполняется.', 'unreachable code — недостижимый код'], ['Без return', 'Функция вернёт `undefined`. `console.log` — это НЕ возврат.', 'side effect — побочное действие']],
       notes: 'Главная ошибка новичков: писать console.log вместо return. Проверка: можно ли результат положить в переменную?' },
     { type: 'run', demo: 'ret', tag: 'по шагам', section: 'return', title: 'return или <em>console.log</em>', lead: 'Две похожие функции — разный результат.', minutes: 3, notes: 'Спросите: «что лежит в y?» — многие скажут 10.' },
@@ -111,15 +120,15 @@ window.LESSON = {
       code: 'function show(x) {\n  console.log(x);\n}\nconsole.log(show(7));', question: 'Что будет в консоли?', choices: ['7', '7 и undefined', 'undefined', '7 и 7'], correct: 1,
       explain: 'Сначала функция печатает `7`. Потом внешний `console.log` печатает то, что она ВЕРНУЛА — а она ничего не вернула: `undefined`.', notes: '' },
     { type: 'theory', tag: 'по умолчанию', section: 'Приёмы', title: 'Значения <em>по умолчанию</em> и ранний выход', lead: 'Два приёма, которые делают функции удобными и надёжными.', minutes: 3,
-      code: 'function greet(name = "гость") {\n  return "Привет, " + name + "!";\n}\ngreet();          // "Привет, гость!"\ngreet("Айдай");   // "Привет, Айдай!"\n\nfunction canBuy(age) {\n  if (age < 18) return "нельзя";\n  return "можно";\n}',
+      code: 'function greet(name = "гость") {\n  return "Привет, " + name + "!";\n}\nconsole.log(greet());        // Привет, гость!\nconsole.log(greet("Айдай")); // Привет, Айдай!\n\nfunction canBuy(age) {\n  if (age < 18) {\n    return "нельзя";\n  }\n  return "можно";\n}\nconsole.log(canBuy(15));     // нельзя',
       items: [['= значение', 'Если аргумент не передали — параметр возьмёт значение по умолчанию.', 'default parameter — параметр по умолчанию'], ['Ранний return', 'Проверили плохой случай — сразу вышли. Без вложенных else.', 'early return — ранний выход'], ['Охранные условия', 'Проверки в начале функции: «если данных нет — выходим».', 'guard clause — охранное условие']],
       notes: 'Ранний return делает код плоским: вместо if-else-if-else — несколько коротких if с return.' },
     { type: 'run', demo: 'early', tag: 'по шагам', section: 'Приёмы', title: 'Ранний выход — <em>по шагам</em>', lead: 'Три вызова — три разных пути через функцию.', minutes: 3, notes: 'Покажите, что после return код ниже не выполняется.' },
     { type: 'theory', tag: 'вместе', section: 'Приёмы', title: 'Функции <em>вызывают функции</em>', lead: 'Большая задача = несколько маленьких функций.', minutes: 2,
-      code: 'function getTotal(price, count) {\n  return price * count;\n}\nfunction applyDiscount(sum, percent) {\n  return sum - sum * percent / 100;\n}\nfunction formatPrice(n) {\n  return n + " сом";\n}\n\nformatPrice(applyDiscount(getTotal(250, 2), 20));\n// "400 сом"',
+      code: 'function getTotal(price, count) {\n  return price * count;\n}\nfunction applyDiscount(sum, percent) {\n  return sum - sum * percent / 100;\n}\nfunction formatPrice(n) {\n  return n + " сом";\n}\n\nconst result = formatPrice(\n  applyDiscount(getTotal(250, 2), 20)\n);\nconsole.log(result); // 400 сом',
       items: [['Одна функция — одна задача', 'Короткие функции легко читать, проверять и переиспользовать.', 'single responsibility — единственная ответственность'], ['Вложенный вызов', 'Результат одной функции — аргумент другой. Считается изнутри наружу.', 'composition — композиция'], ['Имя — глагол', '`getTotal`, `applyDiscount`, `isEven`. По имени понятно, что делает.', 'naming — именование']],
       notes: 'Имена: get… — получить, is… / has… — вопрос (вернёт true/false), format… — оформить.' },
-    { type: 'guess', tag: 'игра', section: 'Закрепление', title: 'Что <em>выведется</em>?', lead: 'Функции: sum(a, b), greet(name = "гость"), double(n), noReturn(n) без return.', minutes: 4, notes: 'Коварные: sum(2) → NaN; sum без скобок — сама функция; noReturn → undefined.' },
+    { type: 'guess', tag: 'игра', section: 'Закрепление', title: 'Что <em>выведется</em>?', lead: 'Ученик отвечает — кликните по карточке. Последняя строка — что получится.', minutes: 4, notes: 'Коварные: sum(2) → NaN; sum без скобок — сама функция; noReturn → undefined.' },
     { type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>не работает</em>?', lead: 'Сначала группа объясняет причину. Потом откройте исправление.', minutes: 4, notes: 'Требуйте называть причину словами.' },
     { type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Вместе: <em>касса кофейни</em>', lead: 'Каркас готов, в script.js — ТЗ. Пишем функции и собираем из них расчёт заказа.', minutes: 25, notes: 'Сценарий — teacher/JOINT-GUIDE.md.' },
     { type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: 'Самостоятельно: <em>конвертер</em>', lead: 'Градусы, километры, валюта и время — каждая функция делает одно.', minutes: 15, notes: 'Спрашивайте: «какие параметры?», «что возвращает?».' },
@@ -130,12 +139,12 @@ window.LESSON = {
   ],
 
   bugs: [
-    { title: 'Забыли return', bad: 'function getTotal(price, count) {\n  price * count;\n}\nconsole.log(getTotal(100, 3));\n// undefined', good: 'function getTotal(price, count) {\n  return price * count;\n}\nconsole.log(getTotal(100, 3));\n// 300', why: 'Без `return` результат вычисления теряется — функция возвращает `undefined`.' },
-    { title: 'log вместо return', bad: 'function double(n) {\n  console.log(n * 2);\n}\nconst x = double(4) + 1;\n// NaN', good: 'function double(n) {\n  return n * 2;\n}\nconst x = double(4) + 1;\n// 9', why: '`console.log` только печатает. Чтобы использовать результат дальше — `return`.' },
-    { title: 'Вызов без скобок', bad: 'function hello() {\n  return "Привет";\n}\nconsole.log(hello);\n// ƒ hello() {…}', good: 'console.log(hello());\n// "Привет"', why: 'Без `()` — это сама функция, а не её результат. Вызов — со скобками.' },
+    { title: 'Забыли return', bad: 'function getTotal(price, count) {\n  price * count;\n}\nconsole.log(getTotal(100, 3));\n// undefined', good: 'function getTotal(price, count) {\n  return price * count;\n}\nconsole.log(getTotal(100, 3)); // 300', why: 'Без `return` результат вычисления теряется — функция возвращает `undefined`.' },
+    { title: 'log вместо return', bad: 'function double(n) {\n  console.log(n * 2);\n}\nconst x = double(4) + 1;\nconsole.log(x);\n// 8, потом NaN', good: 'function double(n) {\n  return n * 2;\n}\nconst x = double(4) + 1;\nconsole.log(x); // 9', why: '`console.log` только печатает. Чтобы использовать результат дальше — `return`.' },
+    { title: 'Вызов без скобок', bad: 'function hello() {\n  return "Привет";\n}\nconsole.log(hello);\n// ƒ hello() {…}', good: 'function hello() {\n  return "Привет";\n}\nconsole.log(hello()); // Привет', why: 'Без `()` — это сама функция, а не её результат. Вызов — со скобками.' },
     { title: 'Код после return', bad: 'function check(n) {\n  return n > 0;\n  console.log("проверили");\n}\n// «проверили» — никогда', good: 'function check(n) {\n  console.log("проверили");\n  return n > 0;\n}', why: '`return` сразу заканчивает функцию. Всё, что ниже, не выполняется.' },
-    { title: 'Перепутан порядок', bad: 'function getPrice(price, discount) { … }\ngetPrice(10, 1000);\n// -90', good: 'getPrice(1000, 10);\n// 900', why: 'Аргументы попадают в параметры по порядку: первый → первый.' },
-    { title: 'Строка в аргументе', bad: 'function sum(a, b) {\n  return a + b;\n}\nsum("2", 3);\n// "23"', good: 'sum(Number("2"), 3);\n// 5', why: 'Функция не меняет типы сама. Строка + число — склейка (урок 2).' },
+    { title: 'Перепутан порядок', bad: 'function getPrice(price, discount) {\n  return price - price * discount / 100;\n}\nconsole.log(getPrice(10, 1000));\n// -90', good: 'function getPrice(price, discount) {\n  return price - price * discount / 100;\n}\nconsole.log(getPrice(1000, 10)); // 900', why: 'Аргументы попадают в параметры по порядку: первый → первый.' },
+    { title: 'Строка в аргументе', bad: 'function sum(a, b) {\n  return a + b;\n}\nconsole.log(sum("2", 3));\n// 23 — склейка', good: 'function sum(a, b) {\n  return a + b;\n}\nconsole.log(sum(Number("2"), 3)); // 5', why: 'Функция не меняет типы сама. Строка + число — склейка (урок 2).' },
   ],
 
   practice: {
