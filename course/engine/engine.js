@@ -160,9 +160,9 @@ function quizOrder(s) {
 }
 function quiz(s, st) {
   const answered = Number.isInteger(st.answer);
-  return '<div class="quiz-grid"><div class="quiz-left"><div class="quiz-question">' + esc(s.question) + '</div><div class="quiz-options">' + quizOrder(s).map((i, pos) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + pos) + '</b>' + esc(s.choices[i]) + '</button>').join('') + '</div>'
-    + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + '">' + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + '</div><button class="small-btn" data-action="reset-answer">Ответить ещё раз ↺</button>' : '<p class="action-hint">Выберите вариант — появится разбор.</p>')
-    + '</div><div class="quiz-right">' + codeWindow(s.code, { lang: s.lang, caption: s.file }) + '</div></div>';
+  const after = '<div class="quiz-after">' + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + '">' + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + '</div><button class="small-btn" data-action="reset-answer">Ответить ещё раз ↺</button>' : '<p class="action-hint">Выберите вариант — появится разбор.</p>') + '</div>';
+  return '<div class="quiz-grid"><div class="quiz-left"><div class="quiz-question">' + esc(s.question) + '</div><div class="quiz-options">' + quizOrder(s).map((i, pos) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + pos) + '</b>' + esc(s.choices[i]) + '</button>').join('') + '</div></div>'
+    + '<div class="quiz-right">' + codeWindow(s.code, { lang: s.lang, caption: s.file }) + after + '</div></div>';
 }
 function theoryView(s) {
   const links = s.links ? '<div class="buttons site-links">' + s.links.map((l, i) => '<a class="' + (i ? 'secondary' : 'primary') + '" href="' + l[1] + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>').join('') + '</div>' : '';
@@ -184,7 +184,7 @@ function runView(s, st) {
   const logs = t.logs.length ? t.logs.map(([text, type], i) => '<div class="log ' + (i === t.logs.length - 1 && prev && prev.logs.length < t.logs.length ? 'new' : '') + '"><span class="log-' + type + '">' + esc(text) + '</span>' + (type ? badge(type, type) : '') + '</div>').join('') : '<div class="log-empty">Пока пусто</div>';
   return '<div class="pair run-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(d.file || TR.file) + '</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(d.code, { active: [].concat(t.line) }) + stepButtons(idx, total) + '</div>'
     + '<div class="pane right"><div class="pane-heading"><span>ПАМЯТЬ И КОНСОЛЬ</span><span>что происходит</span></div><div class="mem-step">' + rich(t.label) + term(t.term) + '</div>'
-    + '<div class="vt"><div class="caps">Переменные</div><div class="vt-grid' + (t.vars.length > 3 ? ' two' : '') + '">' + vars + '</div></div>'
+    + '<div class="vt"><div class="caps">Переменные</div><div class="vt-grid' + (Math.max(...d.steps.map((x) => x.vars.length)) > 3 ? ' two' : '') + '">' + vars + '</div></div>'
     + '<div class="console-box"><div class="console-head"><span>Console</span><i>F12</i></div>' + logs + '</div></div></div>';
 }
 
@@ -480,6 +480,7 @@ function render(isNavigation) {
   const bare = s.type === 'cover' || s.type === 'end';
   stage.innerHTML = '<section class="slide active ' + (isNavigation ? '' : 'instant') + (bare ? ' cover' : '') + ' type-' + s.type + '" aria-label="Слайд ' + (current + 1) + ' из ' + slides.length + '">' + (bare ? content : '<div class="slide-content">' + content + '</div>') + '</section>';
   fitCode();
+  if (!exploring) { if (isNavigation && !KEEP[current]) explore(isNavigation); else { keepPlace(); fitCode(); } }
   document.getElementById('sectionTitle').textContent = s.section || '';
   document.getElementById('currentTitle').textContent = removeTags(s.title || L.title);
   document.getElementById('slideCounter').textContent = pad(current + 1) + ' / ' + pad(slides.length);
@@ -489,6 +490,97 @@ function render(isNavigation) {
   document.querySelectorAll('[data-slide]').forEach((b, i) => b.classList.toggle('active', i === current));
   document.getElementById('notesContent').innerHTML = '<h3>' + esc(removeTags(s.title || L.title)) + '</h3><p>' + esc(s.notes || '') + '</p><p><b>План на слайд:</b> ' + (s.minutes || 1) + ' мин.</p>';
 }
+// ───────── При нажатии ничего не двигается
+// При первом показе слайда движок незаметно проходит его состояния (каждый ответ, шаг, выбор),
+// запоминает наибольшую высоту каждого блока и сразу резервирует её. Всё синхронно — браузер не рисует промежуточные состояния.
+const KEEP = {};
+let exploring = false;
+const STATE_CLASS = /^(on|open|active|lit|dim|hit|correct|wrong|done|now|sel|cur|ok|no|new|changed|warn|fail|pass|instant|empty|off|err|error|good|bad|yes|skip|wait|drop|fresh|go|stop|idle|past|future|here|live|ready|busy)$|^ty-|active|picked|shown/;
+const SKIP_ACTIONS = new Set(['next-slide', 'print', 'timer', 'timer-reset']);
+function eachBox(fn) {
+  // Ключ элемента — путь от слайда (тег.класс[номер] > …): так элемент узнаётся в любом состоянии слайда
+  const walk = (parent, path) => {
+    const seen = {};
+    for (const el of parent.children) {
+      // окно кода подстраивает шрифт под свободное место само (fitCode) — его не резервируем, резервируем соседей
+      if (el.tagName === 'svg' || el.tagName === 'SCRIPT' || el.classList.contains('code-window')) continue;
+      const d = getComputedStyle(el).display;
+      if (d === 'none') continue;
+      // имя — тег и первый «постоянный» класс; классы состояния (on, wiped, …) меняются от шага к шагу и в имя не входят
+      const name = el.tagName + '.' + ([...el.classList].find((c) => !STATE_CLASS.test(c)) || '');
+      seen[name] = (seen[name] || 0) + 1;
+      const key = path + '>' + name + '[' + seen[name] + ']';
+      // кусочки внутри текста (inline, inline-block) двигаются вместе с текстом — их не резервируем
+      if (!(d.startsWith('inline') || d === 'contents' || d.startsWith('table-') || el.tagName === 'TABLE')) fn(el, key);
+      if (el.tagName !== 'TABLE') walk(el, key);
+    }
+  };
+  const root = stage.querySelector('.slide-content');
+  if (root) walk(root, '');
+}
+// Высота содержимого колонки (от верха первого до низа последнего ребёнка)
+function contentHeight(el) {
+  const kids = [...el.children].filter((c) => c.offsetParent !== null && getComputedStyle(c).position !== 'absolute');
+  if (!kids.length) return 0;
+  const top = Math.min(...kids.map((c) => c.getBoundingClientRect().top)), bottom = Math.max(...kids.map((c) => c.getBoundingClientRect().bottom));
+  return bottom - top;
+}
+function explore(isNavigation) {
+  const max = {};
+  const measure = () => eachBox((el, k) => { const m = max[k] || (max[k] = [0, 0, 0]); m[0] = Math.max(m[0], el.offsetHeight); m[1] = Math.max(m[1], el.offsetWidth); m[2] = Math.max(m[2], contentHeight(el)); });
+  const saved = JSON.stringify(state());
+  exploring = true;
+  try {
+    measure();
+    const actions = () => [...stage.querySelectorAll('[data-action]')].filter((b) => !SKIP_ACTIONS.has(b.dataset.action) && !b.disabled);
+    const count = Math.min(actions().length, 40);
+    for (let i = 0; i < count; i++) { const b = actions()[i]; if (b) { b.click(); measure(); } }
+    for (let i = 0; i < 30; i++) { const b = stage.querySelector('[data-action="next-step"]'); if (!b || b.disabled) break; b.click(); measure(); }
+  } catch (e) { console.warn('explore', e); }
+  store[current] = JSON.parse(saved);
+  KEEP[current] = max;
+  exploring = false;
+  render(isNavigation);
+}
+// Ширину резервируем там, где от неё зависит положение соседей. В сетке ширину задают колонки — не трогаем.
+// В строке (flex) — только если все элементы строки в самом широком варианте точно помещаются, иначе текст начнёт переноситься.
+function keepPlace() {
+  const max = KEEP[current];
+  if (!max) return;
+  const boxes = [];
+  eachBox((el, k) => { if (max[k]) boxes.push([el, max[k]]); });
+  const want = new Map();
+  for (const [el, m] of boxes) {
+    if (el.offsetHeight < m[0] - 1) { el.style.minHeight = m[0] + 'px'; const cs = getComputedStyle(el); if (cs.display.includes('grid') && cs.alignContent === 'normal') el.style.alignContent = 'start'; }
+    want.set(el, m[1]);
+    // колонка с содержимым по центру: если содержимое меняет высоту, оно перецентрируется и всё прыгает.
+    // Ставим содержимое сверху с отступом, рассчитанным по самому высокому варианту, — вид тот же, но ничего не двигается
+    const cs = getComputedStyle(el);
+    if (cs.display.includes('flex') && cs.flexDirection.startsWith('column') && cs.justifyContent === 'center' && m[2] && contentHeight(el) < m[2] - 1) {
+      const free = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - m[2];
+      if (free > 0) { el.style.justifyContent = 'flex-start'; el.style.paddingTop = (parseFloat(cs.paddingTop) + free / 2) + 'px'; }
+    }
+  }
+  const rowFits = new Map();
+  for (const [el, w] of want) {
+    const p = el.parentElement; if (!p || w <= el.offsetWidth + 1) continue;
+    const cs = getComputedStyle(p);
+    if (cs.display.includes('grid')) continue;
+    if (cs.display.includes('flex') && !cs.flexDirection.startsWith('column')) {
+      if (!rowFits.has(p)) {
+        const kids = [...p.children].filter((c) => c.offsetParent !== null);
+        const sum = kids.reduce((a, c) => a + Math.max(c.offsetWidth, want.get(c) || 0), 0) + (parseFloat(cs.columnGap) || 0) * Math.max(0, kids.length - 1);
+        rowFits.set(p, cs.flexWrap === 'nowrap' && sum <= p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 1);
+      }
+      if (!rowFits.get(p)) continue;
+    }
+    el.style.minWidth = w + 'px';
+  }
+}
+// Шрифты и размер окна меняют высоты — замеряем заново
+const remeasure = () => { for (const k of Object.keys(KEEP)) delete KEEP[k]; if (typeof slides !== 'undefined' && stage.querySelector('.slide-content')) explore(false); };
+if (document.fonts) document.fonts.ready.then(() => setTimeout(remeasure, 0));
+
 // Крупнейший шрифт, при котором код помещается в окно
 function fitCode() {
   const fits = (pre) => {
@@ -522,7 +614,7 @@ function fitCode() {
   });
 }
 let fitTimer;
-window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitCode, 80); });
+window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(() => { fitCode(); remeasure(); }, 80); });
 if (document.fonts) document.fonts.ready.then(fitCode);
 
 function fromHash() { const h = Number(location.hash.replace('#', '')); return Number.isInteger(h) && h >= 1 && h <= slides.length ? h - 1 : 0; }
