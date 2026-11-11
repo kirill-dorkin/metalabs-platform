@@ -32,6 +32,41 @@ document.body.innerHTML = '<div class="viewport"><div class="deck" id="deck"><ma
   + '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
 
 document.body.classList.add('track-' + L.track);
+// ───────── Режим «Пройти урок самому» (?self): пояснение к каждому слайду рядом со слайдом
+const SELF = new URLSearchParams(location.search).has('self');
+const LID = L.track + '/' + String(L.n).padStart(2, '0');
+if (SELF) {
+  document.body.classList.add('self-mode');
+  document.body.insertAdjacentHTML('beforeend', '<aside class="self-panel" id="selfPanel" aria-live="polite"><div class="self-scroll" id="selfText"></div>'
+    + '<div class="self-nav"><button type="button" class="self-btn" id="selfPrev">← Назад</button><button type="button" class="self-btn main" id="selfNext">Дальше →</button></div></aside>');
+}
+// Что сделать на слайде — по типу слайда (текст урока — в поле self у слайда)
+const SELF_DO = {
+  quiz: 'Выберите ответ сами — кликните по варианту. Пояснение появится сразу.',
+  lab: 'Нажимайте варианты сверху и смотрите, как меняется каждая строка.',
+  memory: 'Нажимайте <b>Пробел</b> или кнопку шага: код выполняется по строке, справа — что в памяти.',
+  run: 'Нажимайте <b>Пробел</b> или кнопку шага: код выполняется по строке.',
+  trace: 'Нажимайте <b>Пробел</b> или кнопку шага и следите за таблицей.',
+  guess: 'Сначала ответьте про себя, потом кликните по карточке — откроется ответ.',
+  bugs: 'Задачи — кнопками сверху. Прочитайте проблему и вопрос, ответьте сами, потом нажмите «Показать исправление».',
+  glossary: 'Прочитайте русский термин и вспомните английский — так говорят в документации и в команде.',
+};
+function selfPanel(s) {
+  const el = document.getElementById('selfText');
+  if (!el) return;
+  const part = s.practice, links = [];
+  if (s.type === 'practice') links.push(['↓ Скачать ZIP', '/' + LID + '/materials/' + part + '.zip'], ['Открыть ТЗ', '/view/?l=' + LID + '&p=' + part]);
+  if (s.type === 'summary') links.push(['Шпаргалка целиком', '/' + LID + '/materials/SUMMARY.md']);
+  if (s.type === 'end') links.push(['Пройти тест урока', '/quiz/?lesson=' + LID], ['Домашнее задание', '/view/?l=' + LID + '&p=homework']);
+  const text = s.self || (s.type === 'cover' ? 'Это урок для самостоятельного прохождения. Справа — пояснение к каждому слайду. Листайте кнопкой «Дальше» или стрелкой →.' : '');
+  el.innerHTML = '<small class="self-kicker">Слайд ' + (current + 1) + ' из ' + slides.length + (s.section ? ' · ' + esc(s.section) : '') + '</small>'
+    + (text ? '<div class="self-text">' + String(text).split('\n\n').map((x) => '<p>' + rich(x) + '</p>').join('') + '</div>' : '')
+    + (SELF_DO[s.type] ? '<p class="self-do"><b>Что сделать:</b> ' + SELF_DO[s.type] + '</p>' : '')
+    + (links.length ? '<div class="self-links">' + links.map(([t, h]) => '<a href="' + h + '" target="_blank" rel="noopener">' + t + '</a>').join('') + '</div>' : '');
+  el.scrollTop = 0;
+  document.getElementById('selfPrev').disabled = current === 0;
+  document.getElementById('selfNext').disabled = current === slides.length - 1;
+}
 const stage = document.getElementById('stage');
 const store = Object.create(null);
 let current = 0, toastTimeout;
@@ -126,7 +161,10 @@ function codeWindow(code, opts = {}) {
 }
 const stepButtons = (idx, total, hint = true) => '<div class="buttons"><button class="secondary" data-action="prev-step" ' + (idx === 0 ? 'disabled' : '') + '>← Шаг назад</button><button class="primary" data-action="next-step" ' + (idx === total - 1 ? 'disabled' : '') + '>Следующий шаг →</button><button class="secondary" data-action="reset-step" title="Сначала">↺</button>' + (hint ? '<span class="key-hint">Пробел — шаг</span>' : '') + '</div>';
 const badge = (type, text) => '<span class="ty ty-' + String(type).replace(/[^a-z]/gi, '').toLowerCase() + '">' + esc(text || type) + '</span>';
-function head(s) { return '<div class="intro"><span class="tag">' + labelOf(s, current) + '</span><h2>' + s.title + '</h2>' + (s.lead ? '<p>' + s.lead + '</p>' : '') + '</div>'; }
+// В режиме «сам» подзаголовки «для группы» говорят с учеником напрямую
+const SELF_LEAD = [[/Ученик отвечает,? — кликните|Ученик отвечает, кликните/, 'Ответьте сами — потом кликните'], [/Сначала группа объясняет причину\. Потом (?:откройте|открываем) исправление\./, 'Сначала найдите причину сами. Потом откройте исправление.'], [/Сначала ответ вслух/g, 'Сначала ответьте сами'], [/Ученик пишет команду/, 'Напишите команду']];
+const leadOf = (s) => (SELF && s.lead ? SELF_LEAD.reduce((t, [re, to]) => t.replace(re, to), s.lead) : s.lead);
+function head(s) { const lead = leadOf(s); return '<div class="intro"><span class="tag">' + labelOf(s, current) + '</span><h2>' + s.title + '</h2>' + (lead ? '<p>' + lead + '</p>' : '') + '</div>'; }
 
 // ───────── Обложка и финал
 function cover() {
@@ -429,11 +467,11 @@ function bugsView(s, st) {
     return '<div class="bugs3"><div class="bug-nums">' + B.map((x, k) => '<button class="bug-num ' + (k === i ? 'active' : '') + ' ' + (st.open[k] ? 'done' : '') + '" data-action="bug-pick" data-value="' + k + '">Задача ' + (k + 1) + '</button>').join('') + '</div>'
       + '<div class="bug-card"><p class="bug-problem">' + rich(b.problem) + '</p><p class="bug-ask">' + rich(b.ask) + '</p>' + (open ? '<p class="bug-answer">✓ ' + rich(b.why) + '</p>' : '') + '</div>'
       + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeWindow(b.bad, { lang: b.lang, caption: cap }) + '</div>'
-      + (open ? '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>' + codeWindow(b.good, { lang: b.lang, caption: cap }) + '</div>' : '<div class="bug-hidden"><p>Сначала обсудите вслух.</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>') + '</div></div>';
+      + (open ? '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>' + codeWindow(b.good, { lang: b.lang, caption: cap }) + '</div>' : '<div class="bug-hidden"><p>' + (SELF ? 'Сначала ответьте сами.' : 'Сначала обсудите вслух.') + '</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>') + '</div></div>';
   }
   return '<div class="bugs2"><div class="bug-list">' + B.map((x, k) => '<button class="bug-tab ' + (k === i ? 'active' : '') + ' ' + (st.open[k] ? 'done' : '') + '" data-action="bug-pick" data-value="' + k + '"><span>' + pad(k + 1) + '</span>' + esc(x.title) + '</button>').join('') + '</div>'
     + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeWindow(b.bad, { lang: b.lang, caption: cap }) + '</div>'
-    + (open ? fixCol : '<div class="bug-hidden"><p>Почему не работает? Ответьте вслух.</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>') + '</div></div>';
+    + (open ? fixCol : '<div class="bug-hidden"><p>' + (SELF ? 'Почему не работает? Ответьте сами.' : 'Почему не работает? Ответьте вслух.') + '</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>') + '</div></div>';
 }
 function practice(s, st) {
   const p = L.practice[s.practice], joint = s.practice === 'joint';
@@ -495,6 +533,7 @@ function render(isNavigation) {
   document.getElementById('prevBtn').disabled = current === 0;
   document.getElementById('nextBtn').disabled = current === slides.length - 1;
   document.querySelectorAll('[data-slide]').forEach((b, i) => b.classList.toggle('active', i === current));
+  if (SELF) selfPanel(s);
   document.getElementById('notesContent').innerHTML = '<h3>' + esc(removeTags(s.title || L.title)) + '</h3><p>' + esc(s.notes || '') + '</p><p><b>План на слайд:</b> ' + (s.minutes || 1) + ' мин.</p>';
 }
 // ───────── При нажатии ничего не двигается
@@ -705,12 +744,16 @@ const deck = document.getElementById('deck');
 const SAFE_KEY = 'ml-safe';
 let safe = 1;
 try { safe = Number(QS.get('safe') || localStorage.getItem(SAFE_KEY)) || 1; } catch (e) { safe = Number(QS.get('safe')) || 1; }
-function scaleDeck() { deck.style.setProperty('--s', Math.min(innerWidth / 1920, innerHeight / 1080) * safe); setSafeLabel(); }
+function scaleDeck() { const vp = deck.parentElement; deck.style.setProperty('--s', Math.min(vp.clientWidth / 1920, vp.clientHeight / 1080) * safe); setSafeLabel(); }
 function setSafeLabel() { const b = document.getElementById('safeBtn'); if (b) b.innerHTML = 'Проектор' + (safe < 1 ? ' · поля ' + Math.round((1 - safe) * 100) + '%' : '') + ' <kbd>P</kbd>'; }
 function cycleSafe() { safe = safe >= 1 ? 0.92 : safe > 0.88 ? 0.86 : 1; try { localStorage.setItem(SAFE_KEY, String(safe)); } catch (e) { /* без памяти — просто на этот раз */ } scaleDeck(); notify(safe < 1 ? 'Проектор: поля ' + Math.round((1 - safe) * 100) + '% — края не обрежутся' : 'Проектор: без полей'); }
 document.getElementById('safeBtn').addEventListener('click', (e) => { e.currentTarget.blur(); cycleSafe(); });
 scaleDeck();
 window.addEventListener('resize', scaleDeck);
+if (SELF) {
+  document.getElementById('selfPrev').addEventListener('click', (e) => { e.currentTarget.blur(); go(current - 1); });
+  document.getElementById('selfNext').addEventListener('click', (e) => { e.currentTarget.blur(); go(current + 1); });
+}
 const hud = document.getElementById('hud');
 let hudTimer;
 window.addEventListener('mousemove', () => { hud.classList.add('visible'); clearTimeout(hudTimer); hudTimer = setTimeout(() => { if (!hud.matches(':hover')) hud.classList.remove('visible'); }, 2500); });

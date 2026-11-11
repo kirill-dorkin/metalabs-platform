@@ -93,7 +93,7 @@
     // урок-тест: без презентации, ссылка на итоговый тест блока
     if (l.exam) return '<article class="lesson test ready">' + head + '<span class="hw">' + esc(l.hw) + '</span><div class="acts"><a class="main" href="' + l.exam + '" target="_blank" rel="noopener">Открыть тест</a></div></article>';
     return '<article class="lesson ' + (l.ready ? 'ready' : '') + '">' + head + '<span class="hw">ДЗ: ' + esc(l.hw) + '</span>'
-      + (l.ready ? '<div class="acts"><a class="main" href="' + path + '">Презентация</a><a href="/quiz/?lesson=' + t.id + '/' + pad(l.n) + '">Тест</a><a href="/view/?l=' + t.id + '/' + pad(l.n) + '&p=homework">ТЗ домашки</a><button type="button" data-pf="' + t.id + '/' + l.n + '">Для платформы</button></div>' : '<span class="soon">готовится</span>') + '</article>';
+      + (l.ready ? '<div class="acts"><a class="main" href="' + path + '">Презентация</a>' + (l.self ? '<a href="' + path + '?self#1" title="Урок с пояснениями — если пропустили занятие">Пройти самому</a>' : '') + '<a href="/quiz/?lesson=' + t.id + '/' + pad(l.n) + '">Тест</a><a href="/view/?l=' + t.id + '/' + pad(l.n) + '&p=homework">ТЗ домашки</a><button type="button" data-pf="' + t.id + '/' + l.n + '">Для платформы</button></div>' : '<span class="soon">готовится</span>') + '</article>';
   };
   const trackHtml = (t) => '<section class="track" id="' + t.id + '" style="--c:' + t.color + '"><div class="track-head"><h2>' + esc(t.name) + '</h2><span>' + esc(t.months) + ' · ' + t.lessons.length + ' уроков</span><p>' + esc(t.about) + '</p></div><div class="grid">'
     + t.lessons.map((l) => lessonCard(t, l)).join('') + '</div></section>';
