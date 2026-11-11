@@ -137,12 +137,12 @@
     ],
 
     bugs: [
-      { title: 'Забыли второй await', bad: 'const res = await fetch("menu.json");\nconst data = res.json();\nconsole.log(data.length);\n// undefined', good: 'const data = await res.json();', why: '`res.json()` тоже возвращает Promise. Без await в data — обещание, а не массив.' },
-      { title: 'Без await вообще', bad: 'const res = fetch("menu.json");\nres.json();\n// TypeError: res.json is not a function', good: 'const res = await fetch("menu.json");', why: 'fetch возвращает Promise, у него нет метода json.' },
-      { title: 'Не проверили ok', bad: 'const res = await fetch("prices.json");\nconst data = await res.json();\n// SyntaxError: Unexpected token \'<\'', good: 'if (!res.ok) throw new Error("HTTP " + res.status);', why: 'На 404 сервер прислал HTML-страницу ошибки, а не JSON. Сначала проверяем `res.ok`.' },
-      { title: 'Ключи без кавычек', bad: '// menu.json\n[{ name: "Чай", price: 60, }]\n// SyntaxError в res.json()', good: '[{ "name": "Чай", "price": 60 }]', why: 'В JSON ключи — только в двойных кавычках, и нет запятой в конце.' },
-      { title: 'Открыли без сервера', bad: 'file:///…/index.html\n// Failed to fetch / CORS', good: 'Open with Live Server', why: 'Браузер не даёт fetch читать файлы с диска. Нужен http-сервер.' },
-      { title: 'Данные снаружи функции', bad: 'let menu;\nloadMenu();          // внутри menu = data\nconsole.log(menu.length);\n// TypeError: undefined', good: 'async function main() {\n  const menu = await loadMenu();\n  console.log(menu.length);\n}', why: 'Строка ниже выполнилась раньше, чем пришёл ответ. Работаем с данными после await.' },
+      { title: 'Длина — undefined', task: 'Сколько блюд в меню.', got: 'undefined.', bad: 'const res = await fetch("menu.json");\nconst data = res.json();\nconsole.log(data.length);\n// undefined', good: 'const data = await res.json();', why: '`res.json()` тоже возвращает Promise. Без await в data — обещание, а не массив.' },
+      { title: 'json — ошибка', task: 'Загрузить меню.', got: 'TypeError: res.json is not a function.', bad: 'const res = fetch("menu.json");\nres.json();\n// TypeError: res.json is not a function', good: 'const res = await fetch("menu.json");', why: 'fetch возвращает Promise, у него нет метода json.' },
+      { title: 'Непонятная ошибка', task: 'Загрузить цены; если файла нет — сказать об этом.', got: 'SyntaxError: Unexpected token \'<\'.', bad: 'const res = await fetch("prices.json");\nconst data = await res.json();\n// SyntaxError: Unexpected token \'<\'', good: 'if (!res.ok) throw new Error("HTTP " + res.status);', why: 'На 404 сервер прислал HTML-страницу ошибки, а не JSON. Сначала проверяем `res.ok`.' },
+      { title: 'JSON не читается', task: 'Загрузить меню из файла.', got: 'SyntaxError в res.json().', bad: '// menu.json\n[{ name: "Чай", price: 60, }]\n// SyntaxError в res.json()', good: '[{ "name": "Чай", "price": 60 }]', why: 'В JSON ключи — только в двойных кавычках, и нет запятой в конце.' },
+      { title: 'Загрузка не работает', task: 'Загрузить меню из файла.', got: 'Failed to fetch / CORS.', bad: 'file:///…/index.html\n// Failed to fetch / CORS', good: 'Open with Live Server', why: 'Браузер не даёт fetch читать файлы с диска. Нужен http-сервер.' },
+      { title: 'Меню — ошибка', task: 'Вывести, сколько блюд пришло.', got: 'TypeError: undefined.', bad: 'let menu;\nloadMenu();          // внутри menu = data\nconsole.log(menu.length);\n// TypeError: undefined', good: 'async function main() {\n  const menu = await loadMenu();\n  console.log(menu.length);\n}', why: 'Строка ниже выполнилась раньше, чем пришёл ответ. Работаем с данными после await.' },
     ],
 
     practice: {

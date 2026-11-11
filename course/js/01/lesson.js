@@ -109,12 +109,12 @@ window.LESSON = {
   ],
 
   bugs: [
-    { title: 'Текст без кавычек', lint: { allow: ['Привет'] }, bad: 'console.log(Привет);\n// ReferenceError: Привет is not defined', good: 'console.log("Привет");', why: 'Без кавычек JS ищет переменную с именем «Привет». Текст — всегда в кавычках.' },
-    { title: 'Опечатка в имени', lint: { allow: ['username'] }, bad: 'const userName = "Айдай";\nconsole.log(username);\n// ReferenceError', good: 'const userName = "Айдай";\nconsole.log(userName);', why: 'Регистр важен: `userName` и `username` — разные имена.' },
-    { title: 'let дважды', bad: 'let age = 15;\nlet age = 16;\n// SyntaxError: already declared', good: 'let age = 15;\nage = 16;', why: '`let` пишем один раз — при создании. Дальше — просто имя и `=`.' },
-    { title: 'Перезапись const', bad: 'const score = 0;\nscore = 10;\n// TypeError', good: 'let score = 0;\nscore = 10;', why: 'Значение будет меняться — значит `let`.' },
-    { title: 'Использовать до создания', bad: 'console.log(city);\nconst city = "Ош";\n// ReferenceError', good: 'const city = "Ош";\nconsole.log(city);', why: 'Код выполняется сверху вниз. Сначала создаём, потом используем.' },
-    { title: 'Кавычки разные', bad: 'console.log("Привет\');\n// SyntaxError', good: 'console.log("Привет");', why: 'Открыли двойной — закрываем двойной.' },
+    { title: 'Красная ошибка вместо текста', task: 'Вывести в консоль слово «Привет».', got: 'ReferenceError: Привет is not defined.', lint: { allow: ['Привет'] }, bad: 'console.log(Привет);\n// ReferenceError: Привет is not defined', good: 'console.log("Привет");', why: 'Без кавычек JS ищет переменную с именем «Привет». Текст — всегда в кавычках.' },
+    { title: 'Переменная «не найдена»', task: 'Вывести имя из переменной userName.', got: 'ReferenceError, хотя переменная есть.', lint: { allow: ['username'] }, bad: 'const userName = "Айдай";\nconsole.log(username);\n// ReferenceError', good: 'const userName = "Айдай";\nconsole.log(userName);', why: 'Регистр важен: `userName` и `username` — разные имена.' },
+    { title: 'Возраст не обновился', task: 'Возраст был 15, стал 16.', got: 'SyntaxError: already declared — код не запустился.', bad: 'let age = 15;\nlet age = 16;\n// SyntaxError: already declared', good: 'let age = 15;\nage = 16;', why: '`let` пишем один раз — при создании. Дальше — просто имя и `=`.' },
+    { title: 'Счёт не меняется', task: 'Счёт был 0, стал 10.', got: 'TypeError — значение поменять нельзя.', bad: 'const score = 0;\nscore = 10;\n// TypeError', good: 'let score = 0;\nscore = 10;', why: 'Значение будет меняться — значит `let`.' },
+    { title: 'Город «не найден»', task: 'Вывести город «Ош».', got: 'ReferenceError, хотя city есть в коде.', bad: 'console.log(city);\nconst city = "Ош";\n// ReferenceError', good: 'const city = "Ош";\nconsole.log(city);', why: 'Код выполняется сверху вниз. Сначала создаём, потом используем.' },
+    { title: 'Код не запускается', task: 'Вывести «Привет».', got: 'SyntaxError — код вообще не запустился.', bad: 'console.log("Привет\');\n// SyntaxError', good: 'console.log("Привет");', why: 'Открыли двойной — закрываем двойной.' },
   ],
 
   practice: {

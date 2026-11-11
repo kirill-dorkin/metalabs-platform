@@ -133,12 +133,12 @@
     ],
 
     bugs: [
-      { title: 'Ждём результат сразу', bad: 'let drink;\nsetTimeout(() => drink = "Латте", 1000);\nconsole.log(drink);\n// undefined', good: 'setTimeout(() => {\n  const drink = "Латте";\n  console.log(drink);\n}, 1000);', why: 'Код после setTimeout выполняется сразу — значения ещё нет. Работаем с ним внутри функции (или через await).' },
-      { title: 'Вызвали вместо передачи', bad: 'setTimeout(console.log("Готово"), 1000);\n// выводит сразу', good: 'setTimeout(() => console.log("Готово"), 1000);', why: 'Нужно передать ФУНКЦИЮ. `console.log(…)` со скобками выполнился сразу, а в setTimeout ушёл undefined.' },
-      { title: 'await без async', bad: 'function load() {\n  await wait(1000);\n}\n// SyntaxError', good: 'async function load() {\n  await wait(1000);\n}', why: '`await` работает только внутри функции с `async`.' },
-      { title: 'Забыли await', bad: 'async function show() {\n  const user = loadUser();\n  console.log(user.name);\n}\n// undefined', good: 'const user = await loadUser();', why: 'Без await в переменной Promise, а не данные. У Promise нет name.' },
-      { title: 'Интервал без остановки', bad: 'setInterval(() => {\n  n--;\n  console.log(n);\n}, 1000);\n// -1, -2, -3…', good: 'const id = setInterval(() => {\n  n--;\n  if (n === 0) clearInterval(id);\n}, 1000);', why: 'Интервал работает вечно, пока не вызовем `clearInterval(id)`.' },
-      { title: 'Ошибка без catch', bad: 'loadPosts();\n// Uncaught (in promise) Error', good: 'try {\n  await loadPosts();\n} catch (e) {\n  console.log(e.message);\n}', why: 'Отклонённый Promise без catch — красная ошибка. Ловим `.catch` или `try/catch`.' },
+      { title: 'Напиток — undefined', task: 'Через секунду вывести «Латте».', got: 'Сразу undefined.', bad: 'let drink;\nsetTimeout(() => drink = "Латте", 1000);\nconsole.log(drink);\n// undefined', good: 'setTimeout(() => {\n  const drink = "Латте";\n  console.log(drink);\n}, 1000);', why: 'Код после setTimeout выполняется сразу — значения ещё нет. Работаем с ним внутри функции (или через await).' },
+      { title: '«Готово» сразу', task: '«Готово» через секунду.', got: '«Готово» вывелось сразу.', bad: 'setTimeout(console.log("Готово"), 1000);\n// выводит сразу', good: 'setTimeout(() => console.log("Готово"), 1000);', why: 'Нужно передать ФУНКЦИЮ. `console.log(…)` со скобками выполнился сразу, а в setTimeout ушёл undefined.' },
+      { title: 'Код не запускается', task: 'Подождать секунду внутри функции.', got: 'SyntaxError.', bad: 'function load() {\n  await wait(1000);\n}\n// SyntaxError', good: 'async function load() {\n  await wait(1000);\n}', why: '`await` работает только внутри функции с `async`.' },
+      { title: 'Имя — undefined', task: 'Загрузить пользователя и вывести имя.', got: 'undefined.', bad: 'async function show() {\n  const user = loadUser();\n  console.log(user.name);\n}\n// undefined', good: 'const user = await loadUser();', why: 'Без await в переменной Promise, а не данные. У Promise нет name.' },
+      { title: 'Счёт ушёл в минус', task: 'Обратный отсчёт до нуля и стоп.', got: '-1, -2, -3… без конца.', bad: 'setInterval(() => {\n  n--;\n  console.log(n);\n}, 1000);\n// -1, -2, -3…', good: 'const id = setInterval(() => {\n  n--;\n  if (n === 0) clearInterval(id);\n}, 1000);', why: 'Интервал работает вечно, пока не вызовем `clearInterval(id)`.' },
+      { title: 'Красная ошибка', task: 'Если загрузка не удалась — показать сообщение.', got: 'Uncaught (in promise) Error.', bad: 'loadPosts();\n// Uncaught (in promise) Error', good: 'try {\n  await loadPosts();\n} catch (e) {\n  console.log(e.message);\n}', why: 'Отклонённый Promise без catch — красная ошибка. Ловим `.catch` или `try/catch`.' },
     ],
 
     practice: {

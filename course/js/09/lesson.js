@@ -152,12 +152,12 @@
     ],
 
     bugs: [
-      { title: 'Последний элемент', bad: 'const a = ["x", "y", "z"];\na[a.length];\n// undefined', good: 'const a = ["x", "y", "z"];\nconsole.log(a[a.length - 1]); // z\nconsole.log(a.at(-1));         // z', why: 'Индексы с нуля: последний — `length - 1`.' },
-      { title: 'push вернул число', bad: 'let list = ["чай"];\nlist = list.push("кофе");\nconsole.log(list);\n// 2', good: 'const list = ["чай"];\nlist.push("кофе");\nconsole.log(list.join(", "));\n// чай, кофе', why: '`push` меняет массив и возвращает ДЛИНУ. Присваивать результат не нужно.' },
-      { title: 'Новый массив в const', bad: 'const cart = ["чай"];\ncart = [];\n// TypeError', good: 'let cart = ["чай"];\ncart = [];', why: '`const` не даёт заменить массив целиком. Будем заменять — объявляем через `let`.' },
-      { title: 'Число или строка', bad: 'const ids = [1, 2, 3];\nconsole.log(ids.includes("2"));\n// false', good: 'const ids = [1, 2, 3];\nconsole.log(ids.includes(2)); // true', why: 'Сравнение строгое: `"2"` и `2` — разные значения.' },
-      { title: 'Скобки у length', bad: 'const list = ["чай", "кофе"];\nconst n = list.length();\n// TypeError: not a function', good: 'const list = ["чай", "кофе"];\nconst n = list.length;\nconsole.log(n); // 2', why: '`length` — свойство, как у строк.' },
-      { title: 'Массив в строке', bad: 'console.log("Плейлист: " + ["a", "b"]);\n// Плейлист: a,b', good: 'console.log("Плейлист: " + ["a", "b"].join(", "));\n// Плейлист: a, b', why: 'Массив в строке склеивается через запятую без пробела. Для красоты — `join`.' },
+      { title: 'Последнего нет', task: 'Последний элемент: «z».', got: 'undefined.', bad: 'const a = ["x", "y", "z"];\na[a.length];\n// undefined', good: 'const a = ["x", "y", "z"];\nconsole.log(a[a.length - 1]); // z\nconsole.log(a.at(-1));         // z', why: 'Индексы с нуля: последний — `length - 1`.' },
+      { title: 'Список стал числом', task: 'Добавить «кофе» в список.', got: 'Вместо списка в консоли 2.', bad: 'let list = ["чай"];\nlist = list.push("кофе");\nconsole.log(list);\n// 2', good: 'const list = ["чай"];\nlist.push("кофе");\nconsole.log(list.join(", "));\n// чай, кофе', why: '`push` меняет массив и возвращает ДЛИНУ. Присваивать результат не нужно.' },
+      { title: 'Корзина не очистилась', task: 'Очистить корзину.', got: 'TypeError.', bad: 'const cart = ["чай"];\ncart = [];\n// TypeError', good: 'let cart = ["чай"];\ncart = [];', why: '`const` не даёт заменить массив целиком. Будем заменять — объявляем через `let`.' },
+      { title: '2 не нашлось', task: 'Есть ли id 2 в списке: true.', got: 'false.', bad: 'const ids = [1, 2, 3];\nconsole.log(ids.includes("2"));\n// false', good: 'const ids = [1, 2, 3];\nconsole.log(ids.includes(2)); // true', why: 'Сравнение строгое: `"2"` и `2` — разные значения.' },
+      { title: 'Длина — ошибка', task: 'Сколько напитков: 2.', got: 'TypeError: not a function.', bad: 'const list = ["чай", "кофе"];\nconst n = list.length();\n// TypeError: not a function', good: 'const list = ["чай", "кофе"];\nconst n = list.length;\nconsole.log(n); // 2', why: '`length` — свойство, как у строк.' },
+      { title: 'Список слипся', task: '«Плейлист: a, b».', got: '«Плейлист: a,b» — без пробела.', bad: 'console.log("Плейлист: " + ["a", "b"]);\n// Плейлист: a,b', good: 'console.log("Плейлист: " + ["a", "b"].join(", "));\n// Плейлист: a, b', why: 'Массив в строке склеивается через запятую без пробела. Для красоты — `join`.' },
     ],
 
     practice: {

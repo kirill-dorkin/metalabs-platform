@@ -124,12 +124,12 @@
     ],
 
     bugs: [
-      { title: 'Страница мигает', bad: 'form.addEventListener("submit", () => {\n  console.log("Отправка");\n});\n// лог исчезает', good: 'form.addEventListener("submit", (event) => {\n  event.preventDefault();\n  console.log("Отправка");\n});', why: 'Форма по умолчанию перезагружает страницу. `preventDefault()` — первой строкой.' },
-      { title: 'click вместо submit', bad: 'button.addEventListener("click", send);\n// Enter в поле — не работает', good: 'form.addEventListener("submit", send);', why: 'submit ловит и клик по кнопке, и Enter. Слушаем форму.' },
-      { title: 'Возраст склеился', bad: 'const age = ageInput.value;\nconsole.log(age + 1);\n// "151"', good: 'const age = Number(ageInput.value);\nconsole.log(age + 1);\n// 16', why: '`value` — строка даже у `type="number"`.' },
-      { title: 'Пробелы прошли', bad: 'if (nameInput.value === "") { … }\n// "   " считается именем', good: 'if (nameInput.value.trim() === "") { … }', why: 'Три пробела — не пустая строка. `trim()` убирает пробелы по краям.' },
-      { title: 'value у галочки', bad: 'if (agree.value) { … }\n// всегда "on" → true', good: 'if (agree.checked) { … }', why: 'У checkbox `value` — `"on"` всегда. Отмечено ли — `checked`.' },
-      { title: 'Нет return', bad: 'if (name === "") {\n  nameErr.textContent = "Введите имя";\n}\nsave(name);\n// сохранили пустое', good: 'if (name === "") {\n  nameErr.textContent = "Введите имя";\n  return;\n}\nsave(name);', why: 'Без `return` код идёт дальше и сохраняет неверные данные.' },
+      { title: 'Страница мигает', task: 'При отправке формы — «Отправка» в консоли.', got: 'Страница перезагрузилась, лог исчез.', bad: 'form.addEventListener("submit", () => {\n  console.log("Отправка");\n});\n// лог исчезает', good: 'form.addEventListener("submit", (event) => {\n  event.preventDefault();\n  console.log("Отправка");\n});', why: 'Форма по умолчанию перезагружает страницу. `preventDefault()` — первой строкой.' },
+      { title: 'Enter не отправляет', task: 'Форма отправляется и кнопкой, и клавишей Enter.', got: 'Enter в поле ничего не делает.', bad: 'button.addEventListener("click", send);\n// Enter в поле — не работает', good: 'form.addEventListener("submit", send);', why: 'submit ловит и клик по кнопке, и Enter. Слушаем форму.' },
+      { title: 'Возраст склеился', task: 'Через год: 16.', got: 'Вывелось «151».', bad: 'const age = ageInput.value;\nconsole.log(age + 1);\n// "151"', good: 'const age = Number(ageInput.value);\nconsole.log(age + 1);\n// 16', why: '`value` — строка даже у `type="number"`.' },
+      { title: 'Пробелы прошли', task: 'Пустое имя не принимаем.', got: 'Три пробела принялись как имя.', bad: 'if (nameInput.value === "") { … }\n// "   " считается именем', good: 'if (nameInput.value.trim() === "") { … }', why: 'Три пробела — не пустая строка. `trim()` убирает пробелы по краям.' },
+      { title: 'Согласие всегда есть', task: 'Без галочки «согласен» дальше нельзя.', got: 'Проходит и без галочки.', bad: 'if (agree.value) { … }\n// всегда "on" → true', good: 'if (agree.checked) { … }', why: 'У checkbox `value` — `"on"` всегда. Отмечено ли — `checked`.' },
+      { title: 'Пустое сохранилось', task: 'Пустое имя — ошибка и стоп.', got: 'Ошибку показали, но пустое имя сохранилось.', bad: 'if (name === "") {\n  nameErr.textContent = "Введите имя";\n}\nsave(name);\n// сохранили пустое', good: 'if (name === "") {\n  nameErr.textContent = "Введите имя";\n  return;\n}\nsave(name);', why: 'Без `return` код идёт дальше и сохраняет неверные данные.' },
     ],
 
     practice: {

@@ -161,12 +161,12 @@
     ],
 
     bugs: [
-      { title: 'Копия через =', bad: 'const copy = tasks;\ncopy.push(newTask);\n// tasks тоже изменился!', good: 'const copy = [...tasks, newTask];', why: '`=` копирует ссылку, а не массив. Новая коробка — только через `[...]`.' },
-      { title: 'filter вместо find', bad: 'const t = tasks.filter((t) => t.id === 2);\nconsole.log(t.title);\n// undefined', good: 'const t = tasks.find((t) => t.id === 2);\nconsole.log(t.title);', why: '`filter` вернул массив `[{…}]` — у массива нет `title`. Один элемент — `find`.' },
-      { title: 'Не нашли — упали', bad: 'tasks.find((t) => t.id === 9).title;\n// TypeError: reading \'title\'', good: 'tasks.find((t) => t.id === 9)?.title;\n// undefined', why: '`find` вернул `undefined`. Читать свойство у `undefined` нельзя — нужен `?.`.' },
-      { title: 'Spread не в том порядке', bad: 'const older = { age: 16, ...user };\nolder.age;  // 15', good: 'const older = { ...user, age: 16 };', why: 'Позже написанное побеждает. `...user` высыпал свой `age: 15` поверх 16.' },
-      { title: 'Мутация внутри map', bad: 'const done = tasks.map((t) => {\n  t.done = true;\n  return t;\n});\n// tasks тоже изменился', good: 'const done = tasks.map((t) =>\n  ({ ...t, done: true })\n);', why: '`t` — ссылка на оригинальный объект. Меняем копию `{ ...t }`. Объект в стрелке — в круглых скобках.' },
-      { title: 'includes с объектом', bad: 'tasks.includes({ id: 1, title: "Хлеб" });\n// false', good: 'tasks.some((t) => t.id === 1);\n// true', why: 'Новый `{…}` — другая коробка, `===` сравнивает адреса. По условию ищет `some`.' },
+      { title: 'Оригинал изменился', task: 'Копия списка с новой задачей, оригинал без изменений.', got: 'Новая задача появилась и в оригинале.', bad: 'const copy = tasks;\ncopy.push(newTask);\n// tasks тоже изменился!', good: 'const copy = [...tasks, newTask];', why: '`=` копирует ссылку, а не массив. Новая коробка — только через `[...]`.' },
+      { title: 'Название — undefined', task: 'Название задачи с id 2.', got: 'undefined.', bad: 'const t = tasks.filter((t) => t.id === 2);\nconsole.log(t.title);\n// undefined', good: 'const t = tasks.find((t) => t.id === 2);\nconsole.log(t.title);', why: '`filter` вернул массив `[{…}]` — у массива нет `title`. Один элемент — `find`.' },
+      { title: 'Поиск упал', task: 'Название задачи с id 9, если она есть.', got: 'TypeError: reading \'title\'.', bad: 'tasks.find((t) => t.id === 9).title;\n// TypeError: reading \'title\'', good: 'tasks.find((t) => t.id === 9)?.title;\n// undefined', why: '`find` вернул `undefined`. Читать свойство у `undefined` нельзя — нужен `?.`.' },
+      { title: 'Возраст не обновился', task: 'Копия пользователя с возрастом 16.', got: 'Возраст 15.', bad: 'const older = { age: 16, ...user };\nolder.age;  // 15', good: 'const older = { ...user, age: 16 };', why: 'Позже написанное побеждает. `...user` высыпал свой `age: 15` поверх 16.' },
+      { title: 'Оригинал изменился', task: 'Новый список, где все задачи выполнены.', got: 'Старый список тоже изменился.', bad: 'const done = tasks.map((t) => {\n  t.done = true;\n  return t;\n});\n// tasks тоже изменился', good: 'const done = tasks.map((t) =>\n  ({ ...t, done: true })\n);', why: '`t` — ссылка на оригинальный объект. Меняем копию `{ ...t }`. Объект в стрелке — в круглых скобках.' },
+      { title: 'Задача не нашлась', task: 'Есть ли задача «Хлеб» с id 1: true.', got: 'false.', bad: 'tasks.includes({ id: 1, title: "Хлеб" });\n// false', good: 'tasks.some((t) => t.id === 1);\n// true', why: 'Новый `{…}` — другая коробка, `===` сравнивает адреса. По условию ищет `some`.' },
     ],
 
     practice: {

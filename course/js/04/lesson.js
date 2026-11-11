@@ -164,12 +164,12 @@ window.LESSON = {
   ],
 
   bugs: [
-    { title: 'Одно равно', bad: 'let age = 16;\nconst isAdult = age = 18;\nconsole.log(isAdult);\n// 18', good: 'let age = 16;\nconst isAdult = age === 18;\nconsole.log(isAdult);\n// false', why: '`=` — присваивание: положили 18 в `age`. Сравнение — `===`.' },
-    { title: 'Строка ≠ число', bad: 'const count = "0";\nconsole.log(count === 0);\n// false', good: 'const count = Number("0");\nconsole.log(count === 0);\n// true', why: 'Текст из формы — строка. Перед строгим сравнением превращаем в число.' },
-    { title: 'Цены по алфавиту', bad: 'console.log("100" > "25");\n// false', good: 'console.log(100 > 25);\n// true', why: 'Строки сравниваются посимвольно: `"1" < "2"`. Числа — числами.' },
-    { title: '18 лет не пустили', bad: 'const age = 18;\nconsole.log(age > 18);\n// false', good: 'const age = 18;\nconsole.log(age >= 18);\n// true', why: '«С 18 лет» включает 18. `>` — строго больше, нужно `>=`.' },
-    { title: 'Диапазон как в математике', bad: 'const age = 25;\nconsole.log(7 <= age <= 17);\n// true 😬', good: 'const age = 25;\nconsole.log(age >= 7 && age <= 17);\n// false', why: 'JS считает слева: `7 <= 25` → `true`, потом `true <= 17` → `1 <= 17` → `true`. Два сравнения соединяем через `&&`.' },
-    { title: 'Ноль бонусов', bad: 'const bonus = 0;\nconsole.log(bonus || "нет данных");\n// "нет данных"', good: 'const bonus = 0;\nconsole.log(bonus ?? "нет данных");\n// 0', why: '`0` — falsy, `||` его заменяет. `??` заменяет только `null` и `undefined`.' },
+    { title: 'Взрослый в 16', task: 'Узнать, взрослый ли (18+): false.', got: 'Вывелось 18, а age стал 18.', bad: 'let age = 16;\nconst isAdult = age = 18;\nconsole.log(isAdult);\n// 18', good: 'let age = 16;\nconst isAdult = age === 18;\nconsole.log(isAdult);\n// false', why: '`=` — присваивание: положили 18 в `age`. Сравнение — `===`.' },
+    { title: 'Ноль не равен нулю', task: 'Проверить, что товаров ноль: true.', got: 'false.', bad: 'const count = "0";\nconsole.log(count === 0);\n// false', good: 'const count = Number("0");\nconsole.log(count === 0);\n// true', why: 'Текст из формы — строка. Перед строгим сравнением превращаем в число.' },
+    { title: '100 меньше 25', task: 'Сравнить цены: 100 больше 25 — true.', got: 'false.', bad: 'console.log("100" > "25");\n// false', good: 'console.log(100 > 25);\n// true', why: 'Строки сравниваются посимвольно: `"1" < "2"`. Числа — числами.' },
+    { title: '18 лет не пустили', task: 'С 18 лет — можно: true.', got: 'false.', bad: 'const age = 18;\nconsole.log(age > 18);\n// false', good: 'const age = 18;\nconsole.log(age >= 18);\n// true', why: '«С 18 лет» включает 18. `>` — строго больше, нужно `>=`.' },
+    { title: '25 лет — ребёнок', task: 'Возраст 7–17 — детский билет. 25 лет — нет.', got: 'true — 25 лет попал в детский.', bad: 'const age = 25;\nconsole.log(7 <= age <= 17);\n// true 😬', good: 'const age = 25;\nconsole.log(age >= 7 && age <= 17);\n// false', why: 'JS считает слева: `7 <= 25` → `true`, потом `true <= 17` → `1 <= 17` → `true`. Два сравнения соединяем через `&&`.' },
+    { title: 'Бонусы пропали', task: 'Бонус 0 — вывести 0.', got: 'Вывелось «нет данных».', bad: 'const bonus = 0;\nconsole.log(bonus || "нет данных");\n// "нет данных"', good: 'const bonus = 0;\nconsole.log(bonus ?? "нет данных");\n// 0', why: '`0` — falsy, `||` его заменяет. `??` заменяет только `null` и `undefined`.' },
   ],
 
   practice: {

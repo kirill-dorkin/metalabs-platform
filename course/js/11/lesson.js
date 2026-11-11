@@ -131,12 +131,12 @@ window.LESSON = {
   ],
 
   bugs: [
-    { title: 'Ключ из переменной', bad: 'const key = "price";\nconsole.log(item.key);\n// undefined', good: 'const key = "price";\nconsole.log(item[key]);', why: 'Точка ищет ключ с именем «key» буквально. Значение переменной — через скобки.' },
-    { title: 'Нет запятой', bad: 'const user = {\n  name: "Айдай"\n  age: 15\n};\n// SyntaxError', good: 'const user = {\n  name: "Айдай",\n  age: 15,\n};', why: 'Свойства разделяются запятыми. Запятая после последнего — можно и даже удобно.' },
-    { title: 'Вглубь без проверки', bad: 'const user = { name: "Эмир" };\nuser.address.city;\n// TypeError', good: 'user.address?.city;\n// undefined', why: '`user.address` — `undefined`, у него нет свойств. `?.` останавливается без ошибки.' },
-    { title: 'for…of по объекту', bad: 'for (const x of user) { }\n// TypeError: user is not iterable', good: 'for (const key in user) {\n  console.log(key, user[key]);\n}', why: '`for…of` — для массивов. Для объекта — `for…in` или `Object.keys(user)`.' },
-    { title: '= вместо :', bad: 'const coffee = { name = "Латте" };\n// SyntaxError', good: 'const coffee = { name: "Латте" };', why: 'Внутри объекта — двоеточие. `=` — для переменных снаружи.' },
-    { title: 'Ключ с дефисом', bad: 'const style = { font-size: 16 };\n// SyntaxError', good: 'const style = { "font-size": 16 };\nstyle["font-size"];', why: 'Имя с дефисом или пробелом — в кавычках, а читаем через скобки.' },
+    { title: 'Цена — undefined', task: 'Вывести цену товара.', got: 'undefined.', bad: 'const key = "price";\nconsole.log(item.key);\n// undefined', good: 'const key = "price";\nconsole.log(item[key]);', why: 'Точка ищет ключ с именем «key» буквально. Значение переменной — через скобки.' },
+    { title: 'Код не запускается', task: 'Объект пользователя с именем и возрастом.', got: 'SyntaxError.', bad: 'const user = {\n  name: "Айдай"\n  age: 15\n};\n// SyntaxError', good: 'const user = {\n  name: "Айдай",\n  age: 15,\n};', why: 'Свойства разделяются запятыми. Запятая после последнего — можно и даже удобно.' },
+    { title: 'Город — ошибка', task: 'Узнать город, если он есть.', got: 'TypeError — страница упала.', bad: 'const user = { name: "Эмир" };\nuser.address.city;\n// TypeError', good: 'user.address?.city;\n// undefined', why: '`user.address` — `undefined`, у него нет свойств. `?.` останавливается без ошибки.' },
+    { title: 'Перебор не работает', task: 'Перебрать свойства пользователя.', got: 'TypeError: user is not iterable.', bad: 'for (const x of user) { }\n// TypeError: user is not iterable', good: 'for (const key in user) {\n  console.log(key, user[key]);\n}', why: '`for…of` — для массивов. Для объекта — `for…in` или `Object.keys(user)`.' },
+    { title: 'Объект не создался', task: 'Объект напитка с названием «Латте».', got: 'SyntaxError.', bad: 'const coffee = { name = "Латте" };\n// SyntaxError', good: 'const coffee = { name: "Латте" };', why: 'Внутри объекта — двоеточие. `=` — для переменных снаружи.' },
+    { title: 'Стиль не создался', task: 'Объект со свойством размера шрифта.', got: 'SyntaxError.', bad: 'const style = { font-size: 16 };\n// SyntaxError', good: 'const style = { "font-size": 16 };\nstyle["font-size"];', why: 'Имя с дефисом или пробелом — в кавычках, а читаем через скобки.' },
   ],
 
   practice: {

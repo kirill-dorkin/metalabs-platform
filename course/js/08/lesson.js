@@ -153,12 +153,12 @@ window.LESSON = {
   ],
 
   bugs: [
-    { title: 'length со скобками', bad: 'const n = "Кофе".length();\n// TypeError: not a function', good: 'const n = "Кофе".length;\n// 4', why: '`length` — свойство, а не метод. Скобки не нужны.' },
-    { title: 'Метод без скобок', bad: 'console.log("чай".toUpperCase);\n// ƒ toUpperCase() …', good: 'console.log("чай".toUpperCase());\n// "ЧАЙ"', why: 'Без `()` вы получаете сам метод, а не его результат.' },
-    { title: 'Строка не изменилась', bad: 'let name = "  Айдай ";\nname.trim();\nconsole.log(name.length);\n// 8', good: 'let name = "  Айдай ";\nname = name.trim();\nconsole.log(name.length);\n// 5', why: 'Методы возвращают НОВУЮ строку. Результат нужно сохранить.' },
-    { title: 'Шаблон в двойных кавычках', bad: 'const name = "Айдай";\nconsole.log("Привет, ${name}!");\n// Привет, ${name}!', good: 'const name = "Айдай";\nconsole.log(`Привет, ${name}!`);\n// Привет, Айдай!', why: '`${…}` работает только в обратных кавычках.' },
-    { title: 'Поиск с регистром', bad: '"Капучино".includes("капучино");\n// false', good: '"Капучино".toLowerCase().includes("капучино");\n// true', why: 'Сравнение строк учитывает регистр. Приводим обе к одному.' },
-    { title: 'Последний символ', bad: 'const w = "Кофе";\nw[w.length];\n// undefined', good: 'const w = "Кофе";\nconsole.log(w[w.length - 1]); // е\nconsole.log(w.at(-1));         // е', why: 'Индексы с нуля: последний — `length - 1`. Или `at(-1)`.' },
+    { title: 'Длина — ошибка', task: 'Длина слова «Кофе» — 4.', got: 'TypeError: not a function.', bad: 'const n = "Кофе".length();\n// TypeError: not a function', good: 'const n = "Кофе".length;\n// 4', why: '`length` — свойство, а не метод. Скобки не нужны.' },
+    { title: 'Странный вывод', task: '«ЧАЙ» заглавными.', got: 'В консоли «ƒ toUpperCase()…».', bad: 'console.log("чай".toUpperCase);\n// ƒ toUpperCase() …', good: 'console.log("чай".toUpperCase());\n// "ЧАЙ"', why: 'Без `()` вы получаете сам метод, а не его результат.' },
+    { title: 'Пробелы остались', task: 'Имя без пробелов — длина 5.', got: 'Длина 8 — пробелы на месте.', bad: 'let name = "  Айдай ";\nname.trim();\nconsole.log(name.length);\n// 8', good: 'let name = "  Айдай ";\nname = name.trim();\nconsole.log(name.length);\n// 5', why: 'Методы возвращают НОВУЮ строку. Результат нужно сохранить.' },
+    { title: 'Имя не подставилось', task: '«Привет, Айдай!».', got: '«Привет, ${name}!».', bad: 'const name = "Айдай";\nconsole.log("Привет, ${name}!");\n// Привет, ${name}!', good: 'const name = "Айдай";\nconsole.log(`Привет, ${name}!`);\n// Привет, Айдай!', why: '`${…}` работает только в обратных кавычках.' },
+    { title: 'Поиск не нашёл', task: 'Найти «капучино» в «Капучино» — true.', got: 'false.', bad: '"Капучино".includes("капучино");\n// false', good: '"Капучино".toLowerCase().includes("капучино");\n// true', why: 'Сравнение строк учитывает регистр. Приводим обе к одному.' },
+    { title: 'Последней буквы нет', task: 'Последняя буква «Кофе» — «е».', got: 'undefined.', bad: 'const w = "Кофе";\nw[w.length];\n// undefined', good: 'const w = "Кофе";\nconsole.log(w[w.length - 1]); // е\nconsole.log(w.at(-1));         // е', why: 'Индексы с нуля: последний — `length - 1`. Или `at(-1)`.' },
   ],
 
   practice: {

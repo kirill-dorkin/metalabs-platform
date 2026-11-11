@@ -180,12 +180,12 @@
     ],
 
     bugs: [
-      { title: 'Размер без px', bad: 'title.style.fontSize = 40;\n// размер не изменился', good: 'title.style.fontSize = "40px";', why: 'Значения CSS пишутся как в CSS — строкой с единицами.' },
-      { title: 'Дефис в style', bad: 'title.style.background-color = "red";\n// SyntaxError', good: 'title.style.backgroundColor = "red";', why: 'Дефис в JS — это минус. Свойства CSS в JS — camelCase.' },
-      { title: 'Пропали классы', bad: 'card.className = "hit";\n// было "card sale" → стало "hit"', good: 'card.classList.add("hit");\n// "card sale hit"', why: '`className =` заменяет ВСЕ классы. Для одного класса — `classList`.' },
-      { title: 'Текст у списка', bad: 'const prices = document.querySelectorAll(".price");\nprices.textContent = "0";\n// ничего не поменялось', good: 'const prices = document.querySelectorAll(".price");\nprices.forEach((p) => {\n  p.textContent = "0";\n});', why: 'У NodeList нет `textContent`. Меняем каждый элемент через `forEach`.' },
-      { title: 'dataset с дефисом', bad: '// <div data-old-price="200">\ncard.dataset["old-price"];\n// undefined', good: 'card.dataset.oldPrice;\n// "200"', why: '`data-old-price` в `dataset` превращается в camelCase: `oldPrice`.' },
-      { title: 'Ввод в innerHTML', bad: 'comment.innerHTML = userText;\n// пользователь может вставить код', good: 'comment.textContent = userText;', why: 'Текст от пользователя — только `textContent`. innerHTML разбирает теги — это дыра в безопасности (XSS).' },
+      { title: 'Размер не изменился', task: 'Заголовок 40px.', got: 'Размер прежний.', bad: 'title.style.fontSize = 40;\n// размер не изменился', good: 'title.style.fontSize = "40px";', why: 'Значения CSS пишутся как в CSS — строкой с единицами.' },
+      { title: 'Код не запускается', task: 'Красный фон заголовка.', got: 'SyntaxError.', bad: 'title.style.background-color = "red";\n// SyntaxError', good: 'title.style.backgroundColor = "red";', why: 'Дефис в JS — это минус. Свойства CSS в JS — camelCase.' },
+      { title: 'Пропали классы', task: 'Добавить карточке класс hit.', got: 'Классы card и sale пропали.', bad: 'card.className = "hit";\n// было "card sale" → стало "hit"', good: 'card.classList.add("hit");\n// "card sale hit"', why: '`className =` заменяет ВСЕ классы. Для одного класса — `classList`.' },
+      { title: 'Цены не поменялись', task: 'Все цены — 0.', got: 'Ничего не изменилось.', bad: 'const prices = document.querySelectorAll(".price");\nprices.textContent = "0";\n// ничего не поменялось', good: 'const prices = document.querySelectorAll(".price");\nprices.forEach((p) => {\n  p.textContent = "0";\n});', why: 'У NodeList нет `textContent`. Меняем каждый элемент через `forEach`.' },
+      { title: 'Старая цена — undefined', task: 'Прочитать старую цену из data-атрибута.', got: 'undefined.', bad: '// <div data-old-price="200">\ncard.dataset["old-price"];\n// undefined', good: 'card.dataset.oldPrice;\n// "200"', why: '`data-old-price` в `dataset` превращается в camelCase: `oldPrice`.' },
+      { title: 'Опасный комментарий', task: 'Показать комментарий пользователя.', got: 'Пользователь может вставить свой код на страницу.', bad: 'comment.innerHTML = userText;\n// пользователь может вставить код', good: 'comment.textContent = userText;', why: 'Текст от пользователя — только `textContent`. innerHTML разбирает теги — это дыра в безопасности (XSS).' },
     ],
 
     practice: {

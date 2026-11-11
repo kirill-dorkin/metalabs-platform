@@ -148,12 +148,12 @@
     ],
 
     bugs: [
-      { title: 'Не тот ключ', bad: 'const { title } = { name: "Чай" };\nconsole.log(title);\n// undefined', good: 'const { name } = { name: "Чай" };\n// или\nconst { name: title } = { name: "Чай" };', why: 'Имя в шаблоне должно совпадать с ключом. Другое имя — через двоеточие.' },
-      { title: 'Скобки у массива', bad: 'const { first, second } = ["a", "b"];\n// undefined undefined', good: 'const [first, second] = ["a", "b"];', why: 'У массива нет ключей first и second. Массив — квадратные скобки и порядок.' },
-      { title: 'Rest не последним', bad: 'const [...rest, last] = arr;\n// SyntaxError', good: 'const [first, ...rest] = arr;\nconst last = arr.at(-1);', why: 'Остаток собирает «всё до конца» — после него ничего быть не может.' },
-      { title: 'Стрелка без скобок', bad: 'cart.map({ price } => price);\n// SyntaxError', good: 'cart.map(({ price }) => price);', why: 'С распаковкой параметр — уже не простое имя, круглые скобки обязательны.' },
-      { title: 'Max от массива', bad: 'Math.max([3, 9, 4]);\n// NaN', good: 'Math.max(...[3, 9, 4]);\n// 9', why: '`Math.max` ждёт числа через запятую. Массив высыпаем spread-ом.' },
-      { title: 'Повторное объявление', bad: 'const { name } = user;\nconst { name } = admin;\n// SyntaxError: already declared', good: 'const { name } = user;\nconst { name: adminName } = admin;', why: 'Деструктуризация объявляет переменные. Второй раз то же имя — ошибка; переименуйте.' },
+      { title: 'Название — undefined', task: 'Достать название «Чай».', got: 'undefined.', bad: 'const { title } = { name: "Чай" };\nconsole.log(title);\n// undefined', good: 'const { name } = { name: "Чай" };\n// или\nconst { name: title } = { name: "Чай" };', why: 'Имя в шаблоне должно совпадать с ключом. Другое имя — через двоеточие.' },
+      { title: 'Оба undefined', task: 'Достать «a» и «b».', got: 'undefined undefined.', bad: 'const { first, second } = ["a", "b"];\n// undefined undefined', good: 'const [first, second] = ["a", "b"];', why: 'У массива нет ключей first и second. Массив — квадратные скобки и порядок.' },
+      { title: 'Код не запускается', task: 'Отделить последний элемент от остальных.', got: 'SyntaxError.', bad: 'const [...rest, last] = arr;\n// SyntaxError', good: 'const [first, ...rest] = arr;\nconst last = arr.at(-1);', why: 'Остаток собирает «всё до конца» — после него ничего быть не может.' },
+      { title: 'Код не запускается', task: 'Массив цен из корзины.', got: 'SyntaxError.', bad: 'cart.map({ price } => price);\n// SyntaxError', good: 'cart.map(({ price }) => price);', why: 'С распаковкой параметр — уже не простое имя, круглые скобки обязательны.' },
+      { title: 'Максимум — NaN', task: 'Наибольшее число: 9.', got: 'NaN.', bad: 'Math.max([3, 9, 4]);\n// NaN', good: 'Math.max(...[3, 9, 4]);\n// 9', why: '`Math.max` ждёт числа через запятую. Массив высыпаем spread-ом.' },
+      { title: 'Код не запускается', task: 'Имена пользователя и админа.', got: 'SyntaxError: already declared.', bad: 'const { name } = user;\nconst { name } = admin;\n// SyntaxError: already declared', good: 'const { name } = user;\nconst { name: adminName } = admin;', why: 'Деструктуризация объявляет переменные. Второй раз то же имя — ошибка; переименуйте.' },
     ],
 
     practice: {

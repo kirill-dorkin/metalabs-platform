@@ -142,12 +142,12 @@
     },
 
     bugs: [
-      { title: 'Нет type="module"', bad: '<script src="main.js"></script>\n// SyntaxError: Cannot use import\n// statement outside a module', good: '<script type="module" src="main.js"></script>', why: 'Браузер понимает `import` только в скриптах-модулях.' },
-      { title: 'Открыли двойным кликом', bad: 'file:///Users/.../index.html\n// Access ... blocked by CORS policy', good: 'Open with Live Server\nhttp://127.0.0.1:5500/index.html', why: 'Модули загружаются только по http. Нужен локальный сервер.' },
-      { title: 'Путь без ./', bad: 'import { menu } from "data.js";\n// Failed to resolve module specifier', good: 'import { menu } from "./data.js";', why: 'Без `./` браузер думает, что это пакет из npm. Свой файл — всегда `./` и `.js`.' },
-      { title: 'Default в скобках', bad: '// greet.js: export default function greet…\nimport { greet } from "./greet.js";\n// SyntaxError: does not provide\n// an export named \'greet\'', good: 'import greet from "./greet.js";', why: 'Default импортируется БЕЗ фигурных скобок.' },
-      { title: 'Забыли export', bad: '// utils.js\nfunction total(items) { … }\n\n// main.js\nimport { total } from "./utils.js";\n// SyntaxError', good: '// utils.js\nexport function total(items) { … }', why: 'Без `export` функция видна только внутри своего файла.' },
-      { title: 'Опечатка в имени', bad: 'import { formatprice } from "./utils.js";\n// does not provide an export\n// named \'formatprice\'', good: 'import { formatPrice } from "./utils.js";', why: 'Имена именованных импортов должны совпадать точно, с учётом регистра.' },
+      { title: 'import — ошибка', task: 'Подключить функции из других файлов.', got: 'Cannot use import statement outside a module.', bad: '<script src="main.js"></script>\n// SyntaxError: Cannot use import\n// statement outside a module', good: '<script type="module" src="main.js"></script>', why: 'Браузер понимает `import` только в скриптах-модулях.' },
+      { title: 'Модули заблокированы', task: 'Открыть сайт с модулями.', got: 'Access … blocked by CORS policy.', bad: 'file:///Users/.../index.html\n// Access ... blocked by CORS policy', good: 'Open with Live Server\nhttp://127.0.0.1:5500/index.html', why: 'Модули загружаются только по http. Нужен локальный сервер.' },
+      { title: 'Модуль не нашёлся', task: 'Подключить меню из data.js.', got: 'Failed to resolve module specifier.', bad: 'import { menu } from "data.js";\n// Failed to resolve module specifier', good: 'import { menu } from "./data.js";', why: 'Без `./` браузер думает, что это пакет из npm. Свой файл — всегда `./` и `.js`.' },
+      { title: 'greet не нашлась', task: 'Подключить функцию greet.', got: 'does not provide an export named \'greet\'.', bad: '// greet.js: export default function greet…\nimport { greet } from "./greet.js";\n// SyntaxError: does not provide\n// an export named \'greet\'', good: 'import greet from "./greet.js";', why: 'Default импортируется БЕЗ фигурных скобок.' },
+      { title: 'total не нашлась', task: 'Подключить total из utils.js.', got: 'SyntaxError при импорте.', bad: '// utils.js\nfunction total(items) { … }\n\n// main.js\nimport { total } from "./utils.js";\n// SyntaxError', good: '// utils.js\nexport function total(items) { … }', why: 'Без `export` функция видна только внутри своего файла.' },
+      { title: 'Функция не нашлась', task: 'Подключить formatPrice.', got: 'does not provide an export named \'formatprice\'.', bad: 'import { formatprice } from "./utils.js";\n// does not provide an export\n// named \'formatprice\'', good: 'import { formatPrice } from "./utils.js";', why: 'Имена именованных импортов должны совпадать точно, с учётом регистра.' },
     ],
 
     glossary: [

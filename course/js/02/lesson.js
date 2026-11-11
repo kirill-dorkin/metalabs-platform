@@ -1096,37 +1096,37 @@
 
     bugs: [
     {
-      "title": "Возраст склеился",
+      "title": "Возраст склеился", "task": "Через год — 16.", "got": "В консоли 151.",
       "bad": "let age = \"15\";\nconsole.log(age + 1);\n// 151",
       "good": "let age = Number(\"15\");\nconsole.log(age + 1);\n// 16",
       "why": "В кавычках — строка, и `+` её склеивает. Сначала превращаем: `Number(\"15\")`."
     },
     {
-      "title": "Слова слиплись",
+      "title": "Слова слиплись", "task": "«Привет, Айдай».", "got": "«Привет,Айдай» — без пробела.",
       "bad": "const name = \"Айдай\";\nconsole.log(\"Привет,\" + name);\n// Привет,Айдай",
       "good": "const name = \"Айдай\";\nconsole.log(\"Привет, \" + name);\n// Привет, Айдай",
       "why": "Склейка не добавляет пробел — ставим его сами внутри кавычек."
     },
     {
-      "title": "NaN вместо цены",
+      "title": "NaN вместо цены", "task": "Цена числом: 250.", "got": "NaN.",
       "bad": "const price = Number(\"250 сом\");\nconsole.log(price);\n// NaN",
       "good": "const price = Number(\"250\");\nconsole.log(price);\n// 250",
       "why": "`Number` работает, только если вся строка — число. Лишние буквы → `NaN`."
     },
     {
-      "title": "Разные кавычки",
+      "title": "Код не запускается", "task": "Город «Бишкек» в переменной.", "got": "SyntaxError — код не запустился.",
       "bad": "const city = \"Бишкек';",
       "good": "const city = \"Бишкек\";",
       "why": "Открыли двойной кавычкой — закрываем двойной. Иначе SyntaxError: строка не закрыта."
     },
     {
-      "title": "Дробь через запятую",
+      "title": "Рейтинг не тот", "task": "Рейтинг 4.8.", "got": "SyntaxError — код не запустился.",
       "bad": "const rating = 4,8;",
       "good": "const rating = 4.8;",
       "why": "Дробная часть — через точку. Запятая в JS разделяет значения → SyntaxError."
     },
     {
-      "title": "typeof «не нашёл»",
+      "title": "Тип «undefined»", "task": "Узнать тип суммы: number.", "got": "Вывелось \"undefined\", хотя total есть.",
       "lint": { "allow": ["totl"] },
       "bad": "let total = 100;\nconsole.log(typeof totl);\n// \"undefined\"",
       "good": "let total = 100;\nconsole.log(typeof total);\n// \"number\"",
