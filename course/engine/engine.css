@@ -2465,15 +2465,6 @@ body.light .bug-card{background:#fff}
 @media (max-width:1000px),(max-aspect-ratio:4/3){.self-mode .live-badge{left:50%}}
 /* трансляция на телефоне: вертикально — слайд вверху во всю ширину и подсказка повернуть; горизонтально — плашка не мешает слайду */
 .live-rotate{display:none}
-@media (orientation:portrait) and (max-width:900px){
-  .live-follow .viewport{top:56px;bottom:auto;height:calc(100vw * 9 / 16)}
-  .live-follow .live-rotate{display:flex;flex-direction:column;align-items:center;gap:10px;position:fixed;left:16px;right:16px;top:calc(56px + 100vw * 9 / 16 + 24px);padding:18px;border-radius:16px;border:1px dashed var(--line-2);color:var(--muted);font:600 15px/1.45 var(--sans,Inter,system-ui,sans-serif);text-align:center}
-  .live-follow .live-rotate b{font-size:30px;color:var(--ink)}
-  .live-follow .live-rotate p{margin:0}
-  .live-badge{top:10px;left:16px;right:16px;transform:none;justify-content:center;white-space:nowrap;overflow:hidden;padding:8px 14px;font-size:13px}
-  .live-badge span{overflow:hidden;text-overflow:ellipsis}
-  .live-badge.nudge{animation:live-nudge-m .5s ease}
-}
 @media (max-height:520px){
   .live-badge{top:6px;left:auto;right:8px;transform:none;padding:5px 10px;font-size:12px;opacity:.9}
   .live-badge span{display:none}
@@ -2481,3 +2472,44 @@ body.light .bug-card{background:#fff}
 }
 
 @keyframes live-nudge-m{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+/* ───────── Мобильная версия (body.m-flow): узкий вертикальный экран.
+   Слайд шириной 760 логических px, увеличен zoom до ширины экрана; колонки — друг под другом; страница листается. */
+html:has(body.m-flow),body.m-flow{height:auto;overflow:visible}
+html:has(body.m-flow.light){background:#f6f6f1}
+body.m-flow{overflow-x:hidden;background:var(--bg);min-height:100vh;min-height:100dvh}
+.m-flow .viewport{position:static;overflow:visible}
+.m-flow .deck{position:static;left:auto;top:auto;transform:none;zoom:var(--s,.5);width:760px;height:auto;min-height:0;display:block;box-shadow:none;overflow:visible}
+.m-flow .stage{min-height:0}
+.m-flow .slide{position:static;inset:auto;padding:28px 28px 40px;display:block}
+.m-flow .slide.active{animation:none}
+.m-flow .slide-content{display:flex;flex-direction:column;gap:28px}
+.m-flow .slide-content *{min-height:auto}
+.m-flow .bar,.m-flow .hud,.m-flow .live-rotate{display:none}
+.m-flow .intro{max-width:none}
+.m-flow .intro h2{font-size:50px;margin:12px 0 10px}
+.m-flow .intro p{font-size:25px}
+/* колонки → столбик */
+.m-flow .pair,.m-flow .practice-layout,.m-flow .cover-grid,.m-flow .gl-grid,.m-flow .bug-main,.m-flow .up-wrap,.m-flow [class*="-pair"],.m-flow [class*="-layout"],.m-flow .quiz-layout{display:flex!important;flex-direction:column;gap:24px;flex:none;height:auto}
+.m-flow .pair>*,.m-flow [class*="-pair"]>*,.m-flow [class*="-layout"]>*{min-width:0;width:auto;max-width:100%;flex:none}
+.m-flow .code-window{flex:none!important;height:auto!important;max-height:none}
+.m-flow .code-pre{overflow-x:auto;overflow-y:visible;height:auto!important;font-size:19px!important}
+.m-flow .gl-grid{display:flex!important}
+.m-flow .gl-row{grid-template-columns:1fr auto;padding:10px 0}
+.m-flow .gl-say{display:none}
+.m-flow .cover{padding:40px 28px}
+.m-flow .cover-copy h1{font-size:76px}
+.m-flow .cover-art{display:none}
+/* трансляция и режим «сам» в мобильной версии */
+.m-flow .live-badge{position:fixed;top:8px;left:12px;right:12px;transform:none;justify-content:center;white-space:nowrap;overflow:hidden;font-size:13px;padding:8px 14px}
+.m-flow .live-badge.nudge{animation:live-nudge-m .5s ease}
+.m-flow.live-follow .viewport{padding-top:52px}
+.m-flow.self-mode .viewport{right:0;bottom:0}
+.m-flow .self-panel{position:static;width:auto;height:auto;border-left:0;border-top:1px solid var(--line)}
+.m-flow .self-scroll{overflow:visible;padding:18px 16px 8px}
+.m-flow .self-nav{position:sticky;bottom:0;background:var(--surface);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.m-flow .quiz-right{display:contents}
+.m-flow .quiz-grid>.quiz-left{order:1}
+.m-flow .quiz-grid .quiz-after{order:2}
+.m-flow .guess-card code{font-size:26px!important;white-space:pre-wrap}
+.m-flow .guess-card{min-height:0}

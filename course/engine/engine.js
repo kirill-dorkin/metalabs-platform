@@ -49,6 +49,10 @@ function selfOn() {
 }
 function selfOff() { SELF = false; document.body.classList.remove('self-mode'); }
 if (new URLSearchParams(location.search).has('self')) selfOn();
+// ───────── Мобильная версия: узкий вертикальный экран — слайд в столбик во всю ширину, листается пальцем
+const M_WIDTH = 760; // логическая ширина слайда на телефоне (масштаб — через zoom)
+let MOBILE = false;
+const isMobileScreen = () => innerWidth < 700 && innerHeight > innerWidth;
 // ───────── Трансляция урока: преподаватель ведёт (кнопка «Трансляция»), у учеников по ссылке ?live=<код>
 // слайды и всё, что открыто на слайде (ответы, шаги, исправления), повторяют экран преподавателя.
 const LIVE = new URLSearchParams(location.search).get('live') || '';
@@ -560,7 +564,7 @@ function render(isNavigation) {
   const bare = s.type === 'cover' || s.type === 'end';
   stage.innerHTML = '<section class="slide active ' + (isNavigation ? '' : 'instant') + (bare ? ' cover' : '') + ' type-' + s.type + '" aria-label="Слайд ' + (current + 1) + ' из ' + slides.length + '">' + (bare ? content : '<div class="slide-content">' + content + '</div>') + '</section>';
   fitCode();
-  if (!exploring) { if (isNavigation && !KEEP[current]) explore(isNavigation); else { keepPlace(); fitCode(); } }
+  if (!exploring) { if (MOBILE) mobileFlow(); /* в столбик место не резервируем и код не ужимаем — страница листается */ else if (isNavigation && !KEEP[current]) explore(isNavigation); else { keepPlace(); fitCode(); } }
   document.getElementById('sectionTitle').textContent = s.section || '';
   document.getElementById('currentTitle').textContent = removeTags(s.title || L.title);
   document.getElementById('slideCounter').textContent = pad(current + 1) + ' / ' + pad(slides.length);
@@ -608,6 +612,7 @@ function contentHeight(el) {
   return bottom - top;
 }
 function explore(isNavigation) {
+  if (MOBILE) return; // в мобильной версии слайд листается: место не резервируем, код не ужимаем
   const max = {};
   const measure = () => eachBox((el, k) => { const m = max[k] || (max[k] = [0, 0, 0]); m[0] = Math.max(m[0], el.offsetHeight); m[1] = Math.max(m[1], el.offsetWidth); m[2] = Math.max(m[2], contentHeight(el)); });
   const saved = JSON.stringify(state());
@@ -642,6 +647,7 @@ function stretched(el) {
   return false;
 }
 function keepPlace() {
+  if (MOBILE) return; // в мобильной версии слайд листается: место не резервируем, код не ужимаем
   const max = KEEP[current];
   if (!max) return;
   const boxes = [];
@@ -680,6 +686,7 @@ if (document.fonts) document.fonts.ready.then(() => setTimeout(remeasure, 0));
 
 // Крупнейший шрифт, при котором код помещается в окно
 function fitCode() {
+  if (MOBILE) return; // в мобильной версии слайд листается: место не резервируем, код не ужимаем
   const fits = (pre) => {
     if (pre.scrollHeight > pre.clientHeight + 1) return false;
     const lines = pre.querySelectorAll('.code-line');
@@ -715,7 +722,7 @@ window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = set
 if (document.fonts) document.fonts.ready.then(fitCode);
 
 function fromHash() { const h = Number(location.hash.replace('#', '')); return Number.isInteger(h) && h >= 1 && h <= slides.length ? h - 1 : 0; }
-function go(i, push = true) { current = Math.max(0, Math.min(slides.length - 1, i)); if (push && location.hash !== '#' + (current + 1)) history.replaceState(null, '', '#' + (current + 1)); render(true); }
+function go(i, push = true) { current = Math.max(0, Math.min(slides.length - 1, i)); if (push && location.hash !== '#' + (current + 1)) history.replaceState(null, '', '#' + (current + 1)); render(true); if (MOBILE) window.scrollTo(0, 0); }
 function closeOverlays() { ['outlineOverlay', 'notesOverlay', 'liveOverlay'].forEach((id) => { document.getElementById(id).hidden = true; }); }
 function toggleOverlay(id) { const el = document.getElementById(id), open = el.hidden; closeOverlays(); el.hidden = !open; }
 function notify(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('visible'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => el.classList.remove('visible'), 1900); }
@@ -782,7 +789,35 @@ const deck = document.getElementById('deck');
 const SAFE_KEY = 'ml-safe';
 let safe = 1;
 try { safe = Number(QS.get('safe') || localStorage.getItem(SAFE_KEY)) || 1; } catch (e) { safe = Number(QS.get('safe')) || 1; }
-function scaleDeck() { const vp = deck.parentElement; deck.style.setProperty('--s', Math.min(vp.clientWidth / 1920, vp.clientHeight / 1080) * safe); setSafeLabel(); }
+// Мобильная версия: сетки и ряды слайда перестраиваем под узкий экран.
+// Крупные блоки (код, пояснения, варианты ответа) — друг под другом; мелкие карточки — по две в ряд.
+function mobileFlow() {
+  const root = stage.querySelector('.slide-content') || stage.querySelector('.slide');
+  if (!root) return;
+  const big = (el) => el.matches('.guess-card') || el.querySelector('.code-window, .answer-option, .concept, pre, table, iframe, .mem-step, ul, ol') || el.offsetWidth > 330;
+  root.querySelectorAll('*').forEach((el) => {
+    if (el.closest('pre, .code-pre, .code-line, code, .art-card')) return; // внутренности кода не трогаем
+    const cs = getComputedStyle(el);
+    const kids = [...el.children].filter((c) => getComputedStyle(c).display !== 'none');
+    if (kids.length < 2) return;
+    if (cs.display === 'grid' || cs.display === 'inline-grid') {
+      const cols = cs.gridTemplateColumns.split(' ').filter(Boolean).length;
+      if (cols < 2) return;
+      const one = kids.length <= 3 || kids.some(big);
+      el.style.gridTemplateColumns = one ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))';
+      el.style.gridTemplateRows = 'none'; el.style.gridAutoFlow = 'row'; el.style.gridColumn = ''; el.style.height = 'auto';
+      kids.forEach((c) => { c.style.gridColumn = 'auto'; c.style.gridRow = 'auto'; });
+    } else if ((cs.display === 'flex' || cs.display === 'inline-flex') && cs.flexDirection.startsWith('row') && cs.flexWrap === 'nowrap') {
+      if (kids.some(big) || el.scrollWidth > el.clientWidth + 2) { el.style.flexDirection = 'column'; el.style.alignItems = 'stretch'; }
+    }
+  });
+}
+function scaleDeck() {
+  const m = isMobileScreen();
+  if (m !== MOBILE) { MOBILE = m; document.body.classList.toggle('m-flow', m); Object.keys(KEEP).forEach((k) => delete KEEP[k]); render(false); }
+  if (MOBILE) { deck.style.setProperty('--s', document.documentElement.clientWidth / M_WIDTH); setSafeLabel(); return; }
+  const vp = deck.parentElement; deck.style.setProperty('--s', Math.min(vp.clientWidth / 1920, vp.clientHeight / 1080) * safe); setSafeLabel();
+}
 function setSafeLabel() { const b = document.getElementById('safeBtn'); if (b) b.innerHTML = 'Проектор' + (safe < 1 ? ' · поля ' + Math.round((1 - safe) * 100) + '%' : '') + ' <kbd>P</kbd>'; }
 function cycleSafe() { safe = safe >= 1 ? 0.92 : safe > 0.88 ? 0.86 : 1; try { localStorage.setItem(SAFE_KEY, String(safe)); } catch (e) { /* без памяти — просто на этот раз */ } scaleDeck(); notify(safe < 1 ? 'Проектор: поля ' + Math.round((1 - safe) * 100) + '% — края не обрежутся' : 'Проектор: без полей'); }
 document.getElementById('safeBtn').addEventListener('click', (e) => { e.currentTarget.blur(); cycleSafe(); });
