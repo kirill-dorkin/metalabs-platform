@@ -53,7 +53,7 @@ export function createApi() {
   }));
   api.use('/exam', E);
 
-  // ───────── Трансляция урока. Ученики забирают состояние раз в секунду; CDN кеширует ответ на 1 с,
+  // ───────── Трансляция урока. Ученики забирают состояние раз в секунду; CDN кеширует ответ на 2 с (меньше Vercel не кеширует),
   // поэтому сервер получает примерно один запрос в секунду на класс, сколько бы учеников ни смотрело.
   const LV = express.Router();
   LV.post('/start', requireTeacher, wrap(async (req, res) => res.json(await live.start(req.body?.lesson, req.body?.state))));
@@ -62,8 +62,8 @@ export function createApi() {
   LV.post('/:code/stop', requireTeacher, wrap(async (req, res) => res.json(await live.stop(req.params.code))));
   LV.get('/:code', wrap(async (req, res) => {
     const room = await live.view(req.params.code);
-    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=1');
-    res.setHeader('Vercel-CDN-Cache-Control', 'max-age=5'); // кеш Vercel: один запрос к серверу в секунду на класс
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=2');
+    res.setHeader('Vercel-CDN-Cache-Control', 'max-age=2'); // кеш Vercel: один запрос к серверу в секунду на класс
     res.json(room);
   }));
   api.use('/live', LV);
