@@ -37,7 +37,9 @@ export async function init() {
   window.addEventListener('hashchange', () => open.clear());
 }
 
-export function stop() { clearInterval(refresh); }
+export function stop() { clearInterval(refresh); refresh = null; }
+const onHome = () => /^#\/lessons\/?$/.test(location.hash);
+const onLesson = (id) => location.hash.replace(/\/$/, '') === '#/lessons/l/' + id;
 
 // parts — адрес после #/lessons/
 export function route(parts) {
@@ -76,6 +78,7 @@ function showProjector(lessonId) {
 async function renderHome() {
   let rows, reviews;
   try { [rows, reviews] = await Promise.all([api('/api/teacher/lessons/overview' + q()), api('/api/teacher/reviews')]); } catch (e) { return fail(e); }
+  if (!onHome()) return; // пока грузилось, ушли на другую страницу — не рисуем и не ставим таймер
   const next = store.get('mlq_next') || lessons[lessons.findIndex((l) => l.id === (store.get('mlq_pick') || '')) + 1]?.id || lessons.at(-1)?.id;
   const pick = store.get('mlq_pick') || rows[0]?.lessonId || lessons[0]?.id;
   app.innerHTML = `<main class="tq-page">
@@ -123,13 +126,15 @@ async function renderHome() {
       location.hash = '#/lessons/r/' + r.rid;
     } catch (e) { toast(e.message); $('#rmake').disabled = false; }
   };
-  refresh = setInterval(() => { if (!document.querySelector('.overlay, .tq-projector, .rv-screen') && !['gl', 'rl'].includes(document.activeElement?.id)) renderHome(); }, 8000);
+  stop(); // один таймер: renderHome вызывает себя сама, без этого таймеры множились
+  refresh = setInterval(() => { if (!document.hidden && !document.querySelector('.overlay, .tq-projector, .rv-screen') && !['gl', 'rl'].includes(document.activeElement?.id)) renderHome(); }, 8000);
 }
 
 // ───────── Урок: ученики, их попытки, трудные вопросы
 async function renderLesson(id) {
   let d;
   try { d = await api('/api/teacher/lessons/' + id + '/results' + q()); } catch (e) { return fail(e); }
+  if (!onLesson(id)) return;
   const active = d.students.filter((s) => s.active);
   const scroll = scrollY;
   app.innerHTML = `<main class="tq-page">
@@ -196,7 +201,8 @@ async function renderLesson(id) {
     await api('/api/teacher/lesson-attempts/' + b.dataset.del, { method: 'DELETE' });
     renderLesson(id);
   }));
-  refresh = setInterval(() => { if (!document.querySelector('.overlay, .tq-projector')) renderLesson(id); }, 6000);
+  stop();
+  refresh = setInterval(() => { if (!document.hidden && !document.querySelector('.overlay, .tq-projector')) renderLesson(id); }, 6000);
 }
 
 // ───────── Одна попытка: что ученик ответил
