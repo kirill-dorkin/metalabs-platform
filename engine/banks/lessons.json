@@ -3384,7 +3384,7 @@
     {
      "id": "immutable",
      "skill": "methods",
-     "slide": 6,
+     "slide": 5,
      "type": "single",
      "text": "Что выведет код?",
      "code": "let name = \"  Айдай  \";\nname.trim();\nconsole.log(\"[\" + name + \"]\");",
@@ -3400,7 +3400,7 @@
     {
      "id": "case",
      "skill": "methods",
-     "slide": 6,
+     "slide": 5,
      "type": "single",
      "text": "Поиск по меню должен находить «Чай» по запросу «чай». Что написать?",
      "options": [
@@ -3415,7 +3415,7 @@
     {
      "id": "slice",
      "skill": "slice",
-     "slide": 9,
+     "slide": 6,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const email = \"aidai@mail.kg\";\nconsole.log(email.slice(0, email.indexOf(\"@\")));",
@@ -3431,7 +3431,7 @@
     {
      "id": "notfound",
      "skill": "slice",
-     "slide": 9,
+     "slide": 6,
      "type": "single",
      "text": "Что вернёт `\"Кофе\".indexOf(\"чай\")`?",
      "options": [
@@ -3446,7 +3446,7 @@
     {
      "id": "replace",
      "skill": "slice",
-     "slide": 9,
+     "slide": 6,
      "type": "single",
      "text": "Что выведет код?",
      "code": "console.log(\"8-555-12-34\".replace(\"-\", \"\"));",

@@ -20,4 +20,4 @@ console.log(menu.replace("Раф", "Флэт уайт"));
 
 console.log(`Нашли: ${word} (позиция ${pos})`);
 
-console.log(menu.split(", ").length);
+console.log(menu.toUpperCase());
