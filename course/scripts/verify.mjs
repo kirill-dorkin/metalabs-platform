@@ -240,6 +240,9 @@ function expectedMarkup(spec) {
   }
   return out;
 }
+// Эталон вывода проверки учителя: teacher/<part>-expect.txt (ученик в ТЗ видит понятное «Проверьте: …»).
+// Нет файла — по-старому, из строк «Проверка:» в ТЗ.
+const expectFile = (lessonDir, part) => { const f = path.join(lessonDir, 'teacher', part + '-expect.txt'); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').replace(/\n+$/, '').split('\n') : null; };
 const MARKUP_ORDER = (f) => (f === 'index.html' ? 0 : f === 'style.css' ? 1 : 2);
 const markupFiles = (dir) => fs.readdirSync(dir).filter((f) => /\.(html|css)$/.test(f)).sort((a, b) => MARKUP_ORDER(a) - MARKUP_ORDER(b) || a.localeCompare(b));
 
@@ -306,7 +309,7 @@ for (const track of fs.readdirSync(ROOT)) {
         const sh = path.join(tdir, n, 'teacher', part + '-solution.sh');
         if (!fs.existsSync(sh)) continue;
         // строки сравниваем без ведущих пробелов: « M style.css» в ТЗ-продолжении теряет первый пробел
-        const want = expectedMarkup(fs.readFileSync(path.join(mdir, 'TASK.md'), 'utf8')).map((l) => l.trim());
+        const want = (expectFile(path.join(tdir, n), part) || expectedMarkup(fs.readFileSync(path.join(mdir, 'TASK.md'), 'utf8'))).map((l) => l.trim());
         const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mlgit-'));
         const work = path.join(tmp, part);
         fs.cpSync(mdir, work, { recursive: true, filter: (f) => path.basename(f) !== 'TASK.md' });
@@ -317,6 +320,7 @@ for (const track of fs.readdirSync(ROOT)) {
         const got = r.stdout.split('\n').map((l) => l.trim());
         while (got.length && got[got.length - 1] === '') got.pop();
         if (r.status !== 0) got.push('!! exit ' + r.status + ': ' + (r.stderr.split('\n').filter(Boolean).pop() || ''));
+        if (expectFile(path.join(tdir, n), part) && /^\s*Проверка:/m.test(fs.readFileSync(path.join(mdir, 'TASK.md'), 'utf8'))) got.push('!! в TASK.md осталась строка «Проверка:» — для ученика пишем «Проверьте:»');
         checked++;
         const ok = want.length === got.length && want.every((w, i) => w === got[i]);
         if (!ok) {
@@ -330,11 +334,13 @@ for (const track of fs.readdirSync(ROOT)) {
         const solDir = path.join(tdir, n, 'teacher', part + '-solution');
         const checkFile = path.join(tdir, n, 'teacher', part + '-check.js');
         if (!fs.existsSync(mdir) || !fs.existsSync(solDir)) continue;
-        const want = [], got = [];
+        const fixed = expectFile(path.join(tdir, n), part);
+        const want = fixed ? [...fixed] : [], got = [];
         let codeLines = 0;
         for (const f of markupFiles(mdir)) {
           const text = fs.readFileSync(path.join(mdir, f), 'utf8');
-          want.push(...expectedMarkup(text));
+          if (!fixed) want.push(...expectedMarkup(text));
+          else if (/^\s*Проверка:/m.test(text)) got.push('!! в ТЗ ' + f + ' осталась строка «Проверка:» — для ученика пишем «Проверьте:»');
           // в style.css ученика — только ТЗ в комментариях, ни одного правила
           // правила после /* готово: … */ до следующего комментария — часть каркаса, а не решение
           if (f.endsWith('.css')) codeLines += text.replace(/\/\*\s*готово[\s\S]*?\*\/[\s\S]*?(?=\/\*|$)/gi, '').replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => l.trim()).length;

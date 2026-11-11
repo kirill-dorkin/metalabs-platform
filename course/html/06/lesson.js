@@ -16,7 +16,7 @@
     + (t.inline ? '\n/* в HTML: style="color: teal" */' : '') + (t.inh ? '\n/* .card — родитель цены */' : '');
   const MENU = '<h1>Меню</h1><article class="card"><h2 class="card__title">Латте</h2><p class="card__price">220 сом</p></article><article class="card card--hit"><h2 class="card__title">Какао</h2><p class="card__price">180 сом</p></article><p id="note">Цены за 300 мл.</p>';
   const MENU_CSS = 'h1{margin:0 0 8px}.card{padding:6px 12px;margin:6px 0;border-radius:10px;background:#fffaf3}.card__title{margin:0;font-size:20px}.card__price{margin:0}#note{font-size:13px;color:#888}';
-  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Шаг 1 — классы в <b>index.html</b>, дальше — <b>style.css</b>', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить с «Проверкой»'];
+  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Шаг 1 — классы в <b>index.html</b>, дальше — <b>style.css</b>', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить по «Проверьте:»'];
 
   window.LESSON = {
     track: 'html', n: 6, title: 'Классы, селекторы, приоритеты',
@@ -34,7 +34,7 @@
 1. Скачайте homework.zip и распакуйте.
 2. Откройте папку в VS Code, index.html — в браузере.
 3. Шаг 1 — классы в index.html, шаги 2–7 — в style.css.
-4. После каждого шага: Ctrl+S → F5 → сверьте с «Проверкой». Спорные цвета смотрите в F12 → Styles.
+4. После каждого шага: Ctrl+S → F5 → сверьте по «Проверьте:». Спорные цвета смотрите в F12 → Styles.
 
 Что нужно сделать (7 шагов):
 • классы по БЭМ в HTML;

@@ -1,0 +1,4 @@
+тег: inline-block · padding 4px 12px
+маркеры: none
+черновик: none
+кнопка: inline-block · сверху 12px

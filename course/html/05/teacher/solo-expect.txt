@@ -1,0 +1,6 @@
+стили подключены: style.css
+шрифт: georgia, serif
+фон: #f4f1ec
+h1: 36px · #8b1e3f
+абзац: 17px · 1.6
+жанр: #ffffff на #8b1e3f

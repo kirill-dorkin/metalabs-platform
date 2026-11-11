@@ -1,0 +1,16 @@
+ссылок в nav: 2
+картинка: img/photo.svg · файл найден
+навыков: 3
+подвал: © 2026 Айбек Осмонов
+contacts — «Обо мне»: ../index.html · файл найден
+contacts — картинка: ../img/photo.svg · файл найден
+contacts — почта: mailto:aibek@mail.kg
+битых ссылок и картинок: 0
+body
+· header
+· · h1
+· · nav
+· main
+· · section
+· · section
+· footer

@@ -13,7 +13,7 @@
   const ITEMS = ['Лого', 'Меню', 'Вход', 'Кофе', 'Чай', 'Какао', 'Раф'];
   const J_HTML = '<div class="box"><span>Лого</span><span>Меню</span><span>Вход</span></div>';
   const J_BASE = '.box{display:flex;padding:10px;background:#f6f3ee;border:2px dashed #9aa0ad;border-radius:10px}.box span{padding:8px 14px;background:#8cb6c0;border-radius:8px;color:#12313a;font-weight:700}';
-  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Все шаги — в <b>style.css</b>; flex — РОДИТЕЛЮ', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить с «Проверкой»'];
+  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Все шаги — в <b>style.css</b>; flex — РОДИТЕЛЮ', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить по «Проверьте:»'];
 
   window.LESSON = {
     track: 'html', n: 9, title: 'Flexbox',
@@ -30,7 +30,7 @@
 Как делать:
 1. Скачайте homework.zip и распакуйте.
 2. Откройте папку в VS Code, index.html — в браузере. HTML готов, все шаги — в style.css.
-3. После каждого шага: Ctrl+S → F5 → сверьте с «Проверкой». Во F12 → Elements у flex-контейнера есть значок flex — нажмите, увидите оси.
+3. После каждого шага: Ctrl+S → F5 → сверьте по «Проверьте:». Во F12 → Elements у flex-контейнера есть значок flex — нажмите, увидите оси.
 
 Что нужно сделать (5 шагов):
 • шапка на flex;

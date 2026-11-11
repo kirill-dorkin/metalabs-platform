@@ -1,0 +1,6 @@
+шапка: flex · space-between · center
+меню: flex · gap 20px · маркеры none
+главный экран: column · center · gap 16px
+карточки: flex · wrap · gap 20px
+карточка: grow 1 · shrink 1 · basis 200px
+подвал: flex · center · gap 24px

@@ -1,0 +1,3 @@
+аватар: relative · колокольчик: relative
+статус: absolute · right 2px · bottom 2px
+счётчик: absolute · top -6px · right -8px

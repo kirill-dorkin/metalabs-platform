@@ -15,7 +15,7 @@ HTML&CSS #15. Git: GitHub и Pages
 1. Нужен аккаунт на github.com и вход в VS Code (Accounts → Sign in with GitHub).
 2. Скачайте homework.zip и распакуйте. Откройте папку в VS Code, терминал — Terminal → New Terminal.
 3. Шаги — в TASK.md. Вместо <логин> — ваш логин GitHub.
-4. После каждой команды сверяйте вывод с «Проверкой».
+4. После каждой команды сверяйте вывод по «Проверьте:».
 
 Что нужно сделать (6 шагов):
 • локальная история и .gitignore;

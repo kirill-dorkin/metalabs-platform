@@ -1,0 +1,7 @@
+логотип: block · 28px
+пункт: inline-block · padding 8px 14px
+видно пунктов: 2 из 3
+бейдж: inline-block · 14px
+размер: inline-block · 40px × 40px
+кнопка: inline-block · 200px
+подвал: flex

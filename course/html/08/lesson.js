@@ -15,7 +15,7 @@
   ];
   const FLEX_HTML = '<div class="promo"><b>Скидка 10%</b><span>на вторую пачку</span><a href="#">Подробнее</a></div>';
   const FLEX_BASE = '.promo{background:#fff4e0;padding:12px;border-radius:10px}.promo>*{background:#fde6c8;padding:6px 10px;border-radius:6px;margin:4px}a{color:#6b3e26}';
-  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Все шаги — в <b>style.css</b>, display — в F12 → Computed', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить с «Проверкой»'];
+  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Все шаги — в <b>style.css</b>, display — в F12 → Computed', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить по «Проверьте:»'];
 
   window.LESSON = {
     track: 'html', n: 8, title: 'Display',
@@ -32,7 +32,7 @@
 Как делать:
 1. Скачайте homework.zip и распакуйте.
 2. Откройте папку в VS Code, index.html — в браузере. HTML готов, все шаги — в style.css.
-3. После каждого шага: Ctrl+S → F5 → сверьте с «Проверкой». Значение display смотрите в F12 → Computed.
+3. После каждого шага: Ctrl+S → F5 → сверьте по «Проверьте:». Значение display смотрите в F12 → Computed.
 
 Что нужно сделать (6 шагов):
 • логотип — блоком;

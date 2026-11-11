@@ -1,0 +1,13 @@
+?? index.html
+?? notes.txt
+?? style.css
+?? .gitignore
+?? index.html
+?? style.css
+Первая версия сайта
+M style.css
+style.css
+Новый цвет заголовка
+Первая версия сайта
+(пусто)
+1

@@ -10,7 +10,8 @@
   ── ШАГ 1 · ШАПКА ──
   Что: .header — flex, align-items center, gap 32px,
        padding 16px 32px.
-  Проверка: шапка: flex · center · gap 32px
+  Проверьте: логотип и меню стоят в один ряд, выровнены по
+             середине по высоте, между ними 32px.
 */
 .header {
   display: flex;
@@ -24,7 +25,7 @@
 /*
   ── ШАГ 2 · МЕНЮ ──
   Что: .nav — flex, gap 20px.
-  Проверка: меню: flex · gap 20px
+  Проверьте: пункты меню в один ряд, между ними 20px.
 */
 .nav {
   display: flex;
@@ -38,7 +39,8 @@
   Что: .header__phone — margin-left: auto.
   Зачем: auto «съедает» всё свободное место слева —
          элемент уезжает к правому краю.
-  Проверка: телефон: margin-left auto
+  Проверьте: телефон прижат к правому краю шапки, а
+             логотип и меню остались слева.
 */
 .header__phone {
   margin-left: auto;
@@ -51,8 +53,8 @@
   Что: .services — flex, gap 24px, padding 32px.
        .service — flex: 1 (делят ширину поровну),
        padding 24px, рамка 1px solid #dddddd.
-  Проверка: услуги: flex · gap 24px
-            услуга: grow 1 · basis 0%
+  Проверьте: 3 услуги стоят в ряд, одинаковой ширины,
+             между ними 24px.
 */
 .services {
   display: flex;
@@ -77,8 +79,8 @@
        .service__button — margin-top: auto: кнопки
        всех карточек встанут на одну линию внизу,
        даже если текст разной длины.
-  Проверка: услуга: column
-            кнопка: margin-top auto
+  Проверьте: кнопки всех трёх карточек стоят на одной
+             линии внизу, хотя текст разной длины.
 */
 .service__button {
   margin-top: auto;

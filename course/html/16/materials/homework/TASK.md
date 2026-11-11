@@ -12,7 +12,8 @@ HTML&CSS #16 · Домашнее задание · Ветка и Pull Request
      commit «Сайт барбершопа». Пустой репозиторий
      barbershop-team на GitHub, remote add origin,
      push -u origin main. Состояние ветки (status -sb).
-Проверка: ## main...origin/main
+Проверьте: git status -sb печатает ## main...origin/main,
+           на GitHub видны ваши файлы.
 
 ── ШАГ 2 · ВЕТКА СО СТРАНИЦЕЙ ──
 Что: ветка feature/contacts (switch -c). Создайте
@@ -20,8 +21,9 @@ HTML&CSS #16 · Домашнее задание · Ветка и Pull Request
      add, commit «Страница контактов».
      Отправьте ветку: git push -u origin feature/contacts.
      Ветки на GitHub: git branch -r
-Проверка: origin/feature/contacts
-          origin/main
+Проверьте: git branch -r показывает 2 ветки на GitHub:
+           origin/feature/contacts
+           origin/main
 
 ── ШАГ 3 · PULL REQUEST ──
 Что: на GitHub появится кнопка Compare & pull request.
@@ -33,13 +35,15 @@ HTML&CSS #16 · Домашнее задание · Ветка и Pull Request
 ── ШАГ 4 · ЗАБРАТЬ СЛИТОЕ ──
 Что: у себя: switch main, git pull. Файл на месте:
      ls contacts.html
-Проверка: contacts.html
+Проверьте: в main после pull ls contacts.html печатает
+           contacts.html — страница пришла.
 
 ── ШАГ 5 · УБРАТЬ ВЕТКУ ──
 Что: удалите ветку у себя (branch -d feature/contacts)
      и на GitHub: git push origin --delete feature/contacts.
      Ветки на GitHub (branch -r).
-Проверка: origin/main
+Проверьте: git branch -r показывает одну ветку:
+           origin/main
 
 ── ВОПРОСЫ (ответьте письменно здесь, в этом файле) ──
 1) Зачем работать в отдельной ветке, а не сразу в main?

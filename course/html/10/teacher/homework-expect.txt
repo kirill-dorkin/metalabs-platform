@@ -1,0 +1,5 @@
+шапка: flex · space-between · center
+услуги: grid · repeat(3, 1fr) · gap 24px
+акция: 1 / -1 · #0f9c6a
+подвал: grid · repeat(4, 1fr) · gap 16px
+подвал: 2fr 1fr 1fr 1fr

@@ -13,7 +13,9 @@
   ── ШАГ 1 · ТОЧКИ ОТСЧЁТА ──
   Что: .avatar и .bell — position: relative
        (одним правилом через запятую, урок 6).
-  Проверка: аватар: relative · колокольчик: relative
+  Проверьте: внешне ничего не меняется — это подготовка. В
+             F12 → Computed у .avatar и .bell: position:
+             relative.
 */
 .avatar,
 .bell {
@@ -25,7 +27,8 @@
 /*
   ── ШАГ 2 · ЗЕЛЁНЫЙ СТАТУС ──
   Что: .avatar__status — absolute, right 2px, bottom 2px.
-  Проверка: статус: absolute · right 2px · bottom 2px
+  Проверьте: зелёная точка статуса в правом нижнем углу
+             аватара.
 */
 .avatar__status {
   position: absolute;
@@ -39,7 +42,8 @@
   ── ШАГ 3 · СЧЁТЧИК ЗА КРАЕМ ──
   Что: .bell__count — absolute, top -6px, right -8px
        (отрицательные значения выводят за край).
-  Проверка: счётчик: absolute · top -6px · right -8px
+  Проверьте: счётчик торчит за правым верхним краем
+             колокольчика.
 */
 .bell__count {
   position: absolute;

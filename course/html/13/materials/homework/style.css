@@ -15,8 +15,8 @@ fieldset { border: 1px solid #dddddd; border-radius: 12px; }
        input[type="tel"], input[type="date"], select,
        textarea — ширина 100%, padding 10px 12px,
        рамка 1px solid #cccccc, скругление 8px.
-  Проверка: форма: grid · gap 14px
-            поле: 100% · скругление 8px
+  Проверьте: поля во всю ширину формы, со скруглёнными
+             углами, между полями 14px.
 */
 
 
@@ -25,8 +25,8 @@ fieldset { border: 1px solid #dddddd; border-radius: 12px; }
   Что: на телефоне .form__row — grid, gap 14px,
        одна колонка. @media (min-width: 600px) —
        две колонки repeat(2, 1fr).
-  Проверка: строка на 375px: 1fr
-            строка на 800px: repeat(2, 1fr)
+  Проверьте: в режиме телефона (375) «Имя» и «Телефон»
+             стоят друг под другом, на ширине 800 — рядом.
 */
 
 
@@ -36,8 +36,9 @@ fieldset { border: 1px solid #dddddd; border-radius: 12px; }
        button — padding 14px, фон #d6336c, белый текст,
        без рамки, transition: background-color 0.2s;
        при наведении — фон #a61e4d.
-  Проверка: фокус: #d6336c
-            кнопка при наведении: #a61e4d
+  Проверьте: кликните в поле — рамка розовая #d6336c,
+             синей обводки браузера нет. Наведите на
+             кнопку — она темнеет.
 */
 
 /*

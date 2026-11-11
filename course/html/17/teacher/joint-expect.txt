@@ -1,0 +1,8 @@
+## main...origin/main
+Каркас проекта
+origin/feature/contacts
+origin/feature/home
+origin/main
+index.html
+contacts.html
+origin/main

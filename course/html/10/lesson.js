@@ -11,7 +11,7 @@
     { compare: true, code: '.list {        /* flex */\n  display: flex;\n  flex-wrap: wrap;\n}\n.list > * { flex: 1 1 150px; }\n.grid {        /* grid */\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n}', line: [], say: 'Пять карточек: во flex последняя растянулась на всю строку, grid держит ровные колонки. Ряд — flex, сетка — grid.', term: 'layout choice — выбор раскладки' },
   ];
   const NAMES = ['Ремонт', 'Экран', 'Батарея', 'Чистка', 'Диагностика', 'Стекло'];
-  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Все шаги — в <b>style.css</b>; F12 → кнопка grid', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить с «Проверкой»'];
+  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Все шаги — в <b>style.css</b>; F12 → кнопка grid', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить по «Проверьте:»'];
   const PAGE_HTML = '<div class="g"><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b><b>6</b></div>';
   const PAGE_BASE = '.g{display:grid;gap:10px}.g b{padding:18px 10px;background:#8cb6c0;color:#12313a;border-radius:8px;text-align:center}';
 
@@ -30,7 +30,7 @@
 Как делать:
 1. Скачайте homework.zip и распакуйте.
 2. Откройте папку в VS Code, index.html — в браузере. HTML готов, все шаги — в style.css.
-3. После каждого шага: Ctrl+S → F5 → сверьте с «Проверкой». В F12 → Elements кнопка «grid» рисует линии сетки.
+3. После каждого шага: Ctrl+S → F5 → сверьте по «Проверьте:». В F12 → Elements кнопка «grid» рисует линии сетки.
 
 Что нужно сделать (5 шагов):
 • шапка на flex;

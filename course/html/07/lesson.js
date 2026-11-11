@@ -12,7 +12,7 @@
   ];
   const DEMO_HTML = '<div class="card"><b>Кофе «Утро»</b><br>Эфиопия, светлая обжарка.</div><div class="card">Колумбия, средняя обжарка.</div>';
   const DEMO_BASE = 'body{background:#f6f3ee}.card{background:#fff;font-size:15px}';
-  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Все шаги — в <b>style.css</b>, размеры — в F12 → Computed', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить с «Проверкой»'];
+  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Все шаги — в <b>style.css</b>, размеры — в F12 → Computed', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить по «Проверьте:»'];
 
   window.LESSON = {
     track: 'html', n: 7, title: 'Box Model',
@@ -29,7 +29,7 @@
 Как делать:
 1. Скачайте homework.zip и распакуйте.
 2. Откройте папку в VS Code, index.html — в браузере. HTML готов, все шаги — в style.css.
-3. После каждого шага: Ctrl+S → F5 → сверьте с «Проверкой». Размеры смотрите в F12 → Elements → Computed.
+3. После каждого шага: Ctrl+S → F5 → сверьте по «Проверьте:». Размеры смотрите в F12 → Elements → Computed.
 
 Что нужно сделать (5 шагов):
 • box-sizing: border-box для всех элементов;

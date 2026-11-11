@@ -16,7 +16,8 @@ body { margin: 0; font-family: Arial, sans-serif; }
   ── ШАГ 1 · ЛИПКАЯ ШАПКА ──
   Что: .header — position: sticky, top: 0, z-index 10.
        Прокрутите: шапка «прилипнет» к верху окна.
-  Проверка: шапка: sticky · top 0 · z-index 10
+  Проверьте: прокрутите вниз — шапка «прилипает» к верху
+             окна и не уезжает.
 */
 .header {
   position: sticky;
@@ -31,7 +32,9 @@ body { margin: 0; font-family: Arial, sans-serif; }
   Что: .card — position: relative.
   Зачем: absolute-детей карточки браузер будет считать
          от её углов, а не от углов страницы.
-  Проверка: карточка: relative
+  Проверьте: внешне ничего не меняется — это подготовка к
+             шагу 3. В F12 → Computed у .card: position:
+             relative.
 */
 .card {
   position: relative;
@@ -43,7 +46,9 @@ body { margin: 0; font-family: Arial, sans-serif; }
   ── ШАГ 3 · ПЛАШКА В УГЛУ ──
   Что: .card__badge — position: absolute,
        top 12px, left 12px.
-  Проверка: плашка: absolute · top 12px · left 12px
+  Проверьте: плашка стоит в левом верхнем углу своей
+             карточки, 12px от краёв, а не в углу
+             страницы.
 */
 .card__badge {
   position: absolute;
@@ -57,7 +62,8 @@ body { margin: 0; font-family: Arial, sans-serif; }
   ── ШАГ 4 · СЕРДЕЧКО В ПРАВОМ НИЖНЕМ УГЛУ ──
   Что: .card__like — position: absolute,
        right 12px, bottom 12px.
-  Проверка: сердечко: absolute · right 12px · bottom 12px
+  Проверьте: сердечко в правом нижнем углу каждой
+             карточки, 12px от краёв.
 */
 .card__like {
   position: absolute;
@@ -73,7 +79,9 @@ body { margin: 0; font-family: Arial, sans-serif; }
        z-index 20, padding 14px 20px, фон #6b3e26,
        белый текст, скругление 999px.
        Прокрутите: кнопка стоит на месте.
-  Проверка: чат: fixed · right 24px · bottom 24px · z-index 20
+  Проверьте: кнопка чата — коричневая «таблетка» в правом
+             нижнем углу окна. При прокрутке стоит на
+             месте и лежит поверх карточек.
 */
 .chat {
   position: fixed;

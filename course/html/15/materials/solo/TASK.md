@@ -9,23 +9,30 @@ HTML&CSS #15 · Самостоятельно · Второй компьютер
 Что: init, add ., commit «Визитка». На GitHub — новый
      пустой репозиторий vizitka. remote add origin,
      push -u origin main, состояние ветки (status -sb).
-Проверка: ## main...origin/main
+Проверьте: git status -sb печатает ## main...origin/main,
+           а на GitHub в репозитории vizitka видны ваши
+           файлы.
 
 ── ШАГ 2 · КЛОН — «ВТОРОЙ КОМПЬЮТЕР» ──
 Что: выйдите на уровень выше (cd ..) и скачайте
      репозиторий в папку vizitka-copy:
      git clone https://github.com/<логин>/vizitka.git vizitka-copy
      Зайдите в неё (cd vizitka-copy) и посмотрите историю.
-Проверка: Визитка
+Проверьте: в vizitka-copy git log --format=%s печатает:
+           Визитка
 
 ── ШАГ 3 · ПРАВКА НА «ВТОРОМ КОМПЬЮТЕРЕ» ──
 Что: в vizitka-copy/index.html добавьте абзац
      <p>Телефон: 0555 12 34 56</p>, сохраните,
      add, commit «Телефон в визитке», git push.
-Проверка: ## main...origin/main
+Проверьте: после push git status -sb печатает ##
+           main...origin/main, а на GitHub в index.html
+           есть телефон.
 
 ── ШАГ 4 · ЗАБРАТЬ ПРАВКУ ──
 Что: вернитесь в исходную папку (cd ../solo),
      git pull и история сообщений.
-Проверка: Телефон в визитке
-          Визитка
+Проверьте: в исходной папке после pull в истории 2
+           коммита:
+           Телефон в визитке
+           Визитка

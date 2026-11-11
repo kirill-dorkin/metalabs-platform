@@ -16,7 +16,8 @@ body { margin: 0; font-family: Arial, sans-serif; }
   ── ШАГ 1 · ТЕЛЕФОН — ОДНА КОЛОНКА ──
   Что: .services — grid, одна колонка 1fr, gap 16px.
        .page__title — размер 28px.
-  Проверка: телефон 375px: 1fr · заголовок 28px
+  Проверьте: F12 → значок телефона, ширина 375: услуги в
+             одну колонку, заголовок 28px.
 */
 
 
@@ -24,7 +25,8 @@ body { margin: 0; font-family: Arial, sans-serif; }
   ── ШАГ 2 · ПЛАНШЕТ — ДВЕ КОЛОНКИ ──
   Что: @media (min-width: 600px) — .services:
        repeat(2, 1fr).
-  Проверка: планшет 768px: repeat(2, 1fr)
+  Проверьте: в режиме телефона поставьте ширину 768 —
+             услуги встали в 2 колонки.
 */
 
 
@@ -33,8 +35,9 @@ body { margin: 0; font-family: Arial, sans-serif; }
   Что: @media (min-width: 960px) — .services: repeat(3, 1fr),
        .page__title — 44px, .page — max-width 1100px
        и margin: 0 auto (по центру, урок 7).
-  Проверка: компьютер 1200px: repeat(3, 1fr) · заголовок 44px
-            ширина страницы: 1100px
+  Проверьте: на обычном экране (1200) услуги в 3 колонки,
+             заголовок 44px, страница не шире 1100px и
+             стоит по центру.
 */
 
 
@@ -42,7 +45,9 @@ body { margin: 0; font-family: Arial, sans-serif; }
   ── ШАГ 4 · ПЛАВНОСТЬ ──
   Что: .card — transition: transform 0.2s, box-shadow 0.2s.
        .card__button — transition: background-color 0.2s.
-  Проверка: переход карточки: transform 0.2s, box-shadow 0.2s
+  Проверьте: внешне пока без изменений — плавность заметна
+             в шаге 5. В F12 → Computed у .card:
+             transition: transform 0.2s, box-shadow 0.2s.
 */
 
 
@@ -51,7 +56,7 @@ body { margin: 0; font-family: Arial, sans-serif; }
   Что: .card:hover — transform: translateY(-4px)
        и тень box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12).
        .card__button:hover — фон #0f2540.
-  Проверка: наведение на карточку: translateY(-4px)
-            тень: 0 8px 24px rgba(0, 0, 0, 0.12)
-            кнопка при наведении: #0f2540
+  Проверьте: наведите мышку на карточку — она плавно
+             приподнимается на 4px и получает тень. Кнопка
+             при наведении темнеет до #0f2540.
 */

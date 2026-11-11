@@ -8,7 +8,8 @@ for part in joint solo homework; do
   T=$(mktemp -d); mkdir $T/home; (cd $T && unzip -q $PWD/$z 2>/dev/null || unzip -q "$OLDPWD/$z")
   rm -f $T/$part/TASK.md
   out=$(cd $T/$part && env -i PATH=$PATH HOME=$T/home LC_ALL=C GIT_CONFIG_NOSYSTEM=1 bash $sh 2>&1 | sed 's/^ *//')
-  want=$(awk '/── ШАГ/{f=1} f' $1/materials/$part/TASK.md | python3 -c "
+  exp=$1/teacher/$part-expect.txt
+  [ -f $exp ] && want=$(sed 's/^ *//' $exp) || want=$(awk '/── ШАГ/{f=1} f' $1/materials/$part/TASK.md | python3 -c "
 import sys,re
 lines=sys.stdin.read().split('\n'); out=[]; i=0
 while i<len(lines):

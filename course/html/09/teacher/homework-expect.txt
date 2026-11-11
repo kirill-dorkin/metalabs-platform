@@ -1,0 +1,7 @@
+шапка: flex · center · gap 32px
+меню: flex · gap 20px
+телефон: margin-left auto
+услуги: flex · gap 24px
+услуга: grow 1 · basis 0%
+услуга: column
+кнопка: margin-top auto

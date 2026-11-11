@@ -11,7 +11,8 @@ input { padding: 10px 12px; border: 1px solid #cfcac0; border-radius: 10px; }
 /*
   ── ШАГ 4 · ФОКУС ──
   Что: input:focus — рамка #7b45d6 и outline: none.
-  Проверка: в фокусе: #7b45d6
+  Проверьте: кликните в поле — рамка фиолетовая #7b45d6,
+             синей обводки браузера нет.
 */
 input:focus {
   border-color: #7b45d6;

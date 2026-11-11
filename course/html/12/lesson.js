@@ -17,7 +17,7 @@
     { w: 1024, code: NAV, css: NAV_CSS, line: [4, 7], say: 'От 768px места хватает: меню — flex, бургер прячем. Один HTML, разные стили.', term: 'responsive — адаптивный' },
     { w: 375, noViewport: true, code: '<!-- в head НЕТ строки: -->\n<!-- <meta name="viewport"\n       content="width=device-width"> -->', lang: 'html', css: GRID_CSS, line: [1, 3], say: 'Без meta viewport (урок 2) телефон рисует страницу шириной 980px и уменьшает. Медиа для телефона не срабатывают — всё мелко.', term: 'viewport — область просмотра' },
   ];
-  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'F12 → значок телефона → ширина 375 · 768 · 1200', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить с «Проверкой»'];
+  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'F12 → значок телефона → ширина 375 · 768 · 1200', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить по «Проверьте:»'];
   const HOVER_HTML = '<div class="row"><div class="card">Обычная</div><div class="card is-hover">При наведении</div></div>';
   const HOVER_BASE = '.row{display:flex;gap:18px;padding:20px 6px}.card{flex:1;padding:28px 12px;border-radius:14px;background:#fff;border:1px solid #e4e2da;text-align:center;font-weight:700}';
 
@@ -37,7 +37,7 @@
 1. Скачайте homework.zip и распакуйте.
 2. Откройте папку в VS Code, index.html — в браузере. HTML готов, все шаги — в style.css.
 3. Проверяйте на разной ширине: F12 → значок телефона (Toggle device toolbar) → 375, 768, 1280.
-4. После каждого шага: Ctrl+S → F5 → сверьте с «Проверкой».
+4. После каждого шага: Ctrl+S → F5 → сверьте по «Проверьте:».
 
 Что нужно сделать (5 шагов):
 • стили для телефона без @media;

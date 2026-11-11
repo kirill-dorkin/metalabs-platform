@@ -1,0 +1,5 @@
+шапка: sticky · top 0 · z-index 10
+карточка: relative
+плашка: absolute · top 12px · left 12px
+сердечко: absolute · right 12px · bottom 12px
+чат: fixed · right 24px · bottom 24px · z-index 20

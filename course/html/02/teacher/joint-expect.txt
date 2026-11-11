@@ -1,0 +1,16 @@
+doctype: html
+язык страницы: ru
+кодировка: UTF-8
+вкладка: Кофейня Утро · меню
+viewport: width=device-width, initial-scale=1.0
+заголовок: Кофейня Утро
+подсказка у цены: цена за 300 мл
+html
+· head
+· · meta
+· · title
+· · meta
+· body
+· · h1
+· · p
+· · · strong

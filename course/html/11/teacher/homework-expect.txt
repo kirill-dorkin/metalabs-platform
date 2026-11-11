@@ -1,0 +1,6 @@
+меню: sticky · top 0 · z-index 10
+карточка: relative
+плашка: absolute · top 16px · left 16px
+скидка: right 16px · left auto · #d64553
+наверх: fixed · right 20px · bottom 20px
+слои: плашка 1 · меню 10 · наверх 20

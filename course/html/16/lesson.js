@@ -13,7 +13,7 @@
     { nodes: ['A', 'B', 'C', 'D'], edges: ['AB', 'BC', 'BD'], refs: { main: 'D', 'feature/title': 'C' }, head: 'main', conflict: true, cmd: ['git merge feature/title', 'git status --short'], out: ['CONFLICT (content): index.html', 'UU index.html'], say: 'Git не знает, какой вариант правильный, — остановился и вписал оба в файл с маркерами. Решает человек.', term: 'merge conflict — конфликт слияния' },
     { nodes: ['A', 'B', 'C', 'D', 'M'], edges: ['AB', 'BC', 'BD', 'CM', 'DM'], refs: { main: 'M', 'feature/title': 'C' }, head: 'main', cmd: ['# оставили одну строку, маркеры удалили', 'git add .', 'git commit -m "Объединили заголовки"'], out: [], file: '<h1>Кофейня Утро ☕ с 8:00</h1>', say: 'Выбрали итоговый текст, удалили маркеры, add и commit. Коммит слияния соединил две ветки.', term: 'merge commit — коммит слияния' },
   ];
-  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Терминал: <b>Terminal → New Terminal</b> (Ctrl+`)', 'Команда → <b>Enter</b> → сверить вывод с «Проверкой» в TASK.md'];
+  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Терминал: <b>Terminal → New Terminal</b> (Ctrl+`)', 'Команда → <b>Enter</b> → сверить вывод по «Проверьте:» в TASK.md'];
 
   window.LESSON = {
     track: 'html', n: 16, title: 'Git: работа в команде',
@@ -31,7 +31,7 @@
 1. Скачайте homework.zip и распакуйте. Откройте папку в VS Code, терминал — Terminal → New Terminal.
 2. Нужен вход в GitHub (урок 15).
 3. Шаги — в TASK.md. Вместо <логин> — ваш логин GitHub.
-4. После каждой команды сверяйте вывод с «Проверкой».
+4. После каждой команды сверяйте вывод по «Проверьте:».
 
 Что нужно сделать (5 шагов):
 • основа сайта на GitHub;

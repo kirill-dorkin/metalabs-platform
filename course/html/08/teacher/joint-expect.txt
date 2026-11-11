@@ -1,0 +1,7 @@
+пункт меню: inline-block · padding 10px 16px
+фильтр: inline-block · в строку
+маркеры списка: none
+бейдж: inline-block · 12px
+картинка: block · 200px
+видно карточек: 1 из 2
+промо: flex

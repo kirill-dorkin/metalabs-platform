@@ -17,7 +17,7 @@
     + 'header::before{content:"header"}nav::before{content:"nav"}main::before{content:"main"}section::before{content:"section"}footer::before{content:"footer"}div::before{content:"div";color:#c8364a}h1{margin:0;font-size:22px}';
   const SOUP = '<div>\n  <h1>Кофейня Утро</h1>\n  <div>Главная · Меню</div>\n</div>\n<div>\n  <div>О нас</div>\n  <div>Хит недели</div>\n</div>\n<div>© 2026</div>';
   const SEM = '<header>\n  <h1>Кофейня Утро</h1>\n  <nav>Главная · Меню</nav>\n</header>\n<main>\n  <section>О нас</section>\n  <section>Хит недели</section>\n</main>\n<footer>© 2026</footer>';
-  const FLOW = ['Распаковать ZIP, открыть ВСЮ папку в <b>VS Code</b>', 'Открыть <b>index.html</b> в браузере двойным кликом', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить с «Проверкой»'];
+  const FLOW = ['Распаковать ZIP, открыть ВСЮ папку в <b>VS Code</b>', 'Открыть <b>index.html</b> в браузере двойным кликом', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить по «Проверьте:»'];
 
   window.LESSON = {
     track: 'html', n: 4, title: 'Семантика и пути',
@@ -34,7 +34,7 @@
 Как делать:
 1. Скачайте homework.zip и распакуйте. Откройте в VS Code всю папку homework.
 2. index.html откройте в браузере. ТЗ — в комментариях index.html.
-3. После каждого шага: Ctrl+S → F5 → сверьте страницу с «Проверкой». Прокликайте меню на обеих страницах.
+3. После каждого шага: Ctrl+S → F5 → сверьте страницу по «Проверьте:». Прокликайте меню на обеих страницах.
 
 Что нужно сделать (6 шагов):
 • шапка с меню из двух ссылок;

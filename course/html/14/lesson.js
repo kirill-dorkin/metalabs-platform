@@ -12,7 +12,7 @@
     { wd: [['notes.txt', 'ign']], idx: [], commits: ['Первая версия сайта', 'Новый цвет заголовка'], restore: true, cmd: ['# случайно стёрли h1 в index.html', 'git restore index.html', 'git status --short'], out: [], say: 'Испортили файл и не коммитили — `git restore` возвращает его из последнего коммита. Статус пустой: всё как в снимке.', term: 'restore — восстановить' },
   ];
   const STATE = { new: '??', mod: 'M', add: 'A', ign: 'игнор', ok: '' };
-  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Терминал: <b>Terminal → New Terminal</b> (Ctrl+`)', 'Команда → <b>Enter</b> → сверить вывод с «Проверкой» в TASK.md'];
+  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Терминал: <b>Terminal → New Terminal</b> (Ctrl+`)', 'Команда → <b>Enter</b> → сверить вывод по «Проверьте:» в TASK.md'];
 
   window.LESSON = {
     track: 'html', n: 14, title: 'Git: локальный репозиторий',
@@ -30,7 +30,7 @@
 1. Скачайте homework.zip и распакуйте.
 2. Откройте папку в VS Code, терминал — Terminal → New Terminal.
 3. Если Git на этом компьютере ещё не настроен — три команды git config из начала TASK.md.
-4. Шаги — в TASK.md. Команду пишем в терминале, Enter, сверяем вывод с «Проверкой».
+4. Шаги — в TASK.md. Команду пишем в терминале, Enter, сверяем вывод по «Проверьте:».
 
 Что нужно сделать (6 шагов):
 • создать репозиторий;

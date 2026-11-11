@@ -1,0 +1,6 @@
+каркас: grid · 220px 1fr · gap 32px
+меню: flex · column · gap 8px
+услуги: grid · repeat(3, 1fr) · gap 20px
+широкая карточка: span 2
+галерея: repeat(4, 1fr) · gap 12px
+большое фото: span 2 × span 2

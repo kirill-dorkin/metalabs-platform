@@ -15,7 +15,8 @@ body { margin: 0; font-family: Arial, sans-serif; }
 /*
   ── ШАГ 1 · ЛИПКОЕ МЕНЮ ──
   Что: .nav — sticky, top 0, z-index 10.
-  Проверка: меню: sticky · top 0 · z-index 10
+  Проверьте: прокрутите вниз — меню «прилипает» к верху
+             окна и не уезжает.
 */
 
 
@@ -23,8 +24,8 @@ body { margin: 0; font-family: Arial, sans-serif; }
   ── ШАГ 2 · ПЛАШКА «ХИТ» ──
   Что: .product — relative.
        .product__label — absolute, top 16px, left 16px.
-  Проверка: карточка: relative
-            плашка: absolute · top 16px · left 16px
+  Проверьте: плашка «Хит» стоит в левом верхнем углу своей
+             карточки, 16px от краёв.
 */
 
 
@@ -32,7 +33,8 @@ body { margin: 0; font-family: Arial, sans-serif; }
   ── ШАГ 3 · СКИДКА — В ДРУГОМ УГЛУ ──
   Что: .product__label--sale — справа: left: auto,
        right 16px, фон #d64553.
-  Проверка: скидка: right 16px · left auto · #d64553
+  Проверьте: плашка скидки — красная #d64553, в правом
+             верхнем углу карточки.
 */
 
 
@@ -41,7 +43,9 @@ body { margin: 0; font-family: Arial, sans-serif; }
   Что: .to-top — fixed, right 20px, bottom 20px,
        z-index 20, padding 12px 16px, фон #111111,
        белый текст.
-  Проверка: наверх: fixed · right 20px · bottom 20px
+  Проверьте: кнопка «Наверх» — чёрная с белым текстом в
+             правом нижнем углу окна. При прокрутке стоит
+             на месте.
 */
 
 
@@ -50,7 +54,8 @@ body { margin: 0; font-family: Arial, sans-serif; }
   Что: прокрутите — плашки (absolute) не должны
        налезать на меню. У меню z-index 10 из шага 1;
        плашкам задайте z-index 1.
-  Проверка: слои: плашка 1 · меню 10 · наверх 20
+  Проверьте: при прокрутке плашки уходят под меню, а
+             «Наверх» лежит поверх всего.
 */
 
 /*

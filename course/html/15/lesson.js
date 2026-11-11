@@ -11,7 +11,7 @@
     { me: [C1, C2, C3], gh: [C1, C2, C3], two: null, pages: true, flow: 'pull', cmd: ['git pull', 'git log --format=%s'], out: [C3, C2, C1], say: '`git pull` — забрать новые коммиты с GitHub. Правило команды: перед работой — pull.', term: 'pull — забрать' },
     { me: [C1, C2, C3], gh: [C1, C2, C3], two: [C1, C2, C3], pages: true, flow: 'clone', cmd: ['git clone https://github.com/aigul/coffee-site.git', 'cd coffee-site', 'git log --format=%s'], out: [C3, C2, C1], say: '`git clone` — скачать репозиторий целиком, со всей историей. Так проект попадает на новый компьютер или к напарнику.', term: 'clone — клонировать' },
   ];
-  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>, войти в GitHub', 'Терминал: <b>Terminal → New Terminal</b> (Ctrl+`)', 'Команда → <b>Enter</b> → сверить вывод с «Проверкой» в TASK.md'];
+  const FLOW = ['Распаковать ZIP, открыть папку в <b>VS Code</b>, войти в GitHub', 'Терминал: <b>Terminal → New Terminal</b> (Ctrl+`)', 'Команда → <b>Enter</b> → сверить вывод по «Проверьте:» в TASK.md'];
 
   window.LESSON = {
     track: 'html', n: 15, title: 'Git: GitHub и Pages',
@@ -29,7 +29,7 @@
 1. Нужен аккаунт на github.com и вход в VS Code (Accounts → Sign in with GitHub).
 2. Скачайте homework.zip и распакуйте. Откройте папку в VS Code, терминал — Terminal → New Terminal.
 3. Шаги — в TASK.md. Вместо <логин> — ваш логин GitHub.
-4. После каждой команды сверяйте вывод с «Проверкой».
+4. После каждой команды сверяйте вывод по «Проверьте:».
 
 Что нужно сделать (6 шагов):
 • локальная история и .gitignore;

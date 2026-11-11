@@ -1,0 +1,10 @@
+стили подключены: style.css
+h3: #2f6f57
+стилей в атрибуте style: 0
+шрифт: verdana, sans-serif
+цвет текста: #3a2a1a
+фон: #fdf6ec
+h1: 42px · #b5541c · center
+h2: 26px · #7a4a1c
+пункт: 18px · 1.6
+важное: #b5541c

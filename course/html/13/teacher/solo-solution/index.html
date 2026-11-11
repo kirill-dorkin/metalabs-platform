@@ -20,7 +20,8 @@
       ── ШАГ 1 · ПОЧТА ──
       Что: label «Почта» + input type="email",
            id и name "email", обязательное.
-      Проверка: почта: email · обязательное
+      Проверьте: почту без @ браузер не принимает, пустую
+                 — тоже.
     -->
     <label for="email">Почта</label>
     <input type="email" id="email" name="email" required>
@@ -32,7 +33,8 @@
       Что: label «Пароль» + input type="password",
            id и name "password", обязательное,
            не короче 8 символов: minlength="8".
-      Проверка: пароль: password · минимум 8
+      Проверьте: пароль видно точками. С паролем короче 8
+                 символов форма не отправляется.
     -->
     <label for="password">Пароль</label>
     <input type="password" id="password" name="password" minlength="8" required>
@@ -43,8 +45,8 @@
       ── ШАГ 3 · ЗАПОМНИТЬ И ВОЙТИ ──
       Что: checkbox id/name "remember" с label «Запомнить меня»
            и button type="submit" «Войти».
-      Проверка: полей с подписями: 3 из 3
-                кнопка: Войти
+      Проверьте: клик по «Запомнить меня» ставит галочку.
+                 Кнопка «Войти» отправляет форму.
     -->
     <label for="remember">
       <input type="checkbox" id="remember" name="remember">
