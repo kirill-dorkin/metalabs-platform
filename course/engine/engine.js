@@ -147,15 +147,16 @@ function finish() {
 const viewUrl = (p) => '/view/?l=' + L.track + '/' + pad(L.n) + '&p=' + p;
 
 // ───────── Квиз и теория
-// Порядок вариантов перемешан, чтобы верный ответ не стоял всегда на одном месте.
-// Перемешивание постоянное для вопроса (зависит от урока и текста), поэтому при обновлении страницы не прыгает.
+// Порядок вариантов перемешивается заново при каждом открытии презентации,
+// чтобы верный ответ не стоял всегда на одном месте. Пока страница открыта — порядок не меняется.
+const QUIZ_ORDER = new WeakMap();
 function quizOrder(s) {
-  let h = 2166136261;
-  for (const ch of (L.track + L.n + s.question + (s.code || ''))) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  const rand = () => { h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
-  const order = s.choices.map((_, i) => i);
-  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-  return order;
+  if (!QUIZ_ORDER.has(s)) {
+    const order = s.choices.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    QUIZ_ORDER.set(s, order);
+  }
+  return QUIZ_ORDER.get(s);
 }
 function quiz(s, st) {
   const answered = Number.isInteger(st.answer);
