@@ -120,12 +120,12 @@
     ],
 
     bugs: [
-      { title: 'class вместо className', bad: '<div class="card">…</div>\n// Warning: Invalid DOM property `class`', good: '<div className="card">…</div>', why: 'JSX — это JavaScript, а `class` там занятое слово.' },
-      { title: 'Два корня', bad: 'return (\n  <h1>Меню</h1>\n  <p>Выпечка</p>\n);\n// JSX expressions must have one parent', good: 'return (\n  <>\n    <h1>Меню</h1>\n    <p>Выпечка</p>\n  </>\n);', why: 'Функция возвращает одно значение. Оборачиваем во фрагмент.' },
-      { title: 'Незакрытый тег', bad: '<img src="logo.png">\n<input>', good: '<img src="logo.png" alt="Логотип" />\n<input />', why: 'В JSX закрывается каждый тег.' },
-      { title: 'style строкой', bad: '<p style="color: red">…</p>\n// style prop expects an object', good: '<p style={{ color: "red" }}>…</p>', why: 'style — объект. Свойства — camelCase: `fontSize`.' },
-      { title: 'if внутри JSX', bad: '<div>\n  {if (isOpen) { <p>Открыто</p> }}\n</div>', good: '<div>\n  {isOpen && <p>Открыто</p>}\n</div>', why: 'В `{}` — только выражения. if — инструкция. Используем && или ? :.' },
-      { title: 'Компонент с маленькой', bad: 'function badge() { return <span>Хит</span>; }\n<badge />   // React ищет HTML-тег badge', good: 'function Badge() { … }\n<Badge />', why: 'С маленькой буквы — HTML-тег, с большой — компонент.' },
+      { title: 'class вместо className', problem: 'Хотели карточку с классом card, а React пишет предупреждение «Invalid DOM property `class`».', ask: 'Как атрибут класса называется в JSX?', bad: '<div class="card">…</div>\n// Warning: Invalid DOM property `class`', good: '<div className="card">…</div>', why: 'JSX — это JavaScript, а `class` там занятое слово.' },
+      { title: 'Два корня', problem: 'Хотели заголовок и абзац, а сборка пишет: «JSX expressions must have one parent».', ask: 'Сколько значений может вернуть компонент?', bad: 'return (\n  <h1>Меню</h1>\n  <p>Выпечка</p>\n);\n// JSX expressions must have one parent', good: 'return (\n  <>\n    <h1>Меню</h1>\n    <p>Выпечка</p>\n  </>\n);', why: 'Функция возвращает одно значение. Оборачиваем во фрагмент.' },
+      { title: 'Незакрытый тег', problem: 'Хотели логотип и поле ввода, а JSX не собирается.', ask: 'Что не так с тегами img и input?', bad: '<img src="logo.png">\n<input>', good: '<img src="logo.png" alt="Логотип" />\n<input />', why: 'В JSX закрывается каждый тег.' },
+      { title: 'style строкой', problem: 'Хотели красный текст, а React пишет: «style prop expects an object».', ask: 'Как в JSX записывают style?', bad: '<p style="color: red">…</p>\n// style prop expects an object', good: '<p style={{ color: "red" }}>…</p>', why: 'style — объект. Свойства — camelCase: `fontSize`.' },
+      { title: 'if внутри JSX', problem: 'Хотели показать «Открыто» по условию, а JSX не собирается.', ask: 'Что можно писать внутри фигурных скобок?', bad: '<div>\n  {if (isOpen) { <p>Открыто</p> }}\n</div>', good: '<div>\n  {isOpen && <p>Открыто</p>}\n</div>', why: 'В `{}` — только выражения. if — инструкция. Используем && или ? :.' },
+      { title: 'Компонент с маленькой', problem: 'Хотели показать значок «Хит», а React ищет HTML-тег badge.', ask: 'С какой буквы называют компоненты?', bad: 'function badge() { return <span>Хит</span>; }\n<badge />   // React ищет HTML-тег badge', good: 'function Badge() { … }\n<Badge />', why: 'С маленькой буквы — HTML-тег, с большой — компонент.' },
     ],
 
     practice: {

@@ -108,12 +108,12 @@
     ],
 
     bugs: [
-      { title: 'Нет key', bad: '{menu.map((m) => <li>{m.title}</li>)}\n// Warning: unique "key" prop', good: '{menu.map((m) => <li key={m.id}>{m.title}</li>)}', why: 'React нужен ключ, чтобы отличать элементы при изменениях.' },
-      { title: 'Фигурные без return', bad: '{menu.map((m) => {\n  <li key={m.id}>{m.title}</li>;\n})}\n// пустой список', good: '{menu.map((m) => (\n  <li key={m.id}>{m.title}</li>\n))}', why: 'С `{}` нужен `return` (JS #12). Короче — круглые скобки.' },
-      { title: 'Сортировка состояния', bad: 'const visible = menu.sort((a, b) => a.price - b.price);\n// menu в состоянии изменился!', good: 'const visible = [...menu].sort((a, b) => a.price - b.price);', why: 'sort меняет массив на месте — это мутация состояния.' },
-      { title: 'Отфильтрованное в состоянии', bad: 'const [filtered, setFiltered] = useState(menu);\n// забыли обновить после удаления', good: 'const filtered = menu.filter(…);   // вычисление', why: 'Что можно вычислить — не храните. Иначе две правды разойдутся.' },
-      { title: 'key на внутреннем теге', bad: '{menu.map((m) => (\n  <MenuItem item={m}>\n    <li key={m.id}>…</li>\n  </MenuItem>\n))}', good: '{menu.map((m) => (\n  <MenuItem key={m.id} item={m} />\n))}', why: 'key ставят на ВНЕШНИЙ элемент, который возвращает map.' },
-      { title: 'Повторяющиеся ключи', bad: '{tags.map((t) => <span key="tag">{t}</span>)}\n// duplicate key', good: '{tags.map((t) => <span key={t}>{t}</span>)}', why: 'Ключи соседей должны различаться.' },
+      { title: 'Нет key', problem: 'Список меню выводится, а React предупреждает: нужен уникальный key.', ask: 'Чего не хватает элементам списка?', bad: '{menu.map((m) => <li>{m.title}</li>)}\n// Warning: unique "key" prop', good: '{menu.map((m) => <li key={m.id}>{m.title}</li>)}', why: 'React нужен ключ, чтобы отличать элементы при изменениях.' },
+      { title: 'Фигурные без return', problem: 'Хотели список меню, а на странице пусто.', ask: 'Что вернула стрелка в map?', bad: '{menu.map((m) => {\n  <li key={m.id}>{m.title}</li>;\n})}\n// пустой список', good: '{menu.map((m) => (\n  <li key={m.id}>{m.title}</li>\n))}', why: 'С `{}` нужен `return` (JS #12). Короче — круглые скобки.' },
+      { title: 'Сортировка состояния', problem: 'Хотели показать меню по цене, а изменилось само состояние menu.', ask: 'Что делает sort с массивом?', bad: 'const visible = menu.sort((a, b) => a.price - b.price);\n// menu в состоянии изменился!', good: 'const visible = [...menu].sort((a, b) => a.price - b.price);', why: 'sort меняет массив на месте — это мутация состояния.' },
+      { title: 'Отфильтрованное в состоянии', problem: 'Удалили позицию, а отфильтрованный список её всё ещё показывает.', ask: 'Зачем хранить то, что можно вычислить?', bad: 'const [filtered, setFiltered] = useState(menu);\n// забыли обновить после удаления', good: 'const filtered = menu.filter(…);   // вычисление', why: 'Что можно вычислить — не храните. Иначе две правды разойдутся.' },
+      { title: 'key на внутреннем теге', problem: 'Поставили key, а React всё равно предупреждает.', ask: 'На какой элемент ставят key?', bad: '{menu.map((m) => (\n  <MenuItem item={m}>\n    <li key={m.id}>…</li>\n  </MenuItem>\n))}', good: '{menu.map((m) => (\n  <MenuItem key={m.id} item={m} />\n))}', why: 'key ставят на ВНЕШНИЙ элемент, который возвращает map.' },
+      { title: 'Повторяющиеся ключи', problem: 'Хотели список тегов, а React пишет «duplicate key».', ask: 'Какими должны быть ключи соседей?', bad: '{tags.map((t) => <span key="tag">{t}</span>)}\n// duplicate key', good: '{tags.map((t) => <span key={t}>{t}</span>)}', why: 'Ключи соседей должны различаться.' },
     ],
 
     practice: {

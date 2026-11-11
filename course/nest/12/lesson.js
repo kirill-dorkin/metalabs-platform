@@ -124,12 +124,12 @@
     ],
 
     bugs: [
-      { title: 'Пароль в токене', bad: 'this.jwt.signAsync({\n  sub: user.id, password: dto.password });', good: 'this.jwt.signAsync({\n  sub: user.id, email: user.email });', why: 'Данные токена читает любой — это base64, не шифр.' },
-      { title: 'Секрет в коде', bad: 'JwtModule.register({ secret: "123" })\n// и в git', good: 'JwtModule.register({\n  secret: process.env.JWT_SECRET })', why: 'Знаешь секрет — выпускаешь токены за любого. Только в .env.' },
-      { title: 'Вход закрыт', bad: '// APP_GUARD есть, а @Public забыли\n@Post("auth/login") login() {}\n// 401 «Нужен токен»', good: '@Public() @Post("auth/login") login() {}', why: 'Токен выдают при входе — сам вход должен быть открыт.' },
-      { title: 'decode вместо verify', bad: 'req.user = this.jwt.decode(token);', good: 'req.user = await this.jwt.verifyAsync(token);', why: 'decode только читает — подделку не заметит. verify проверяет подпись и срок.' },
-      { title: 'Владелец из тела', bad: 'create(@Body() dto) {\n  return prisma.note.create({ data: dto });\n} // dto.userId', good: 'create(@CurrentUser() user, @Body() dto) {\n  data: { ...dto, userId: user.sub }', why: 'Тело пишет клиент. Владелец — только из проверенного токена.' },
-      { title: 'Вечный токен', bad: 'signOptions: {}   // без expiresIn', good: 'signOptions: { expiresIn: "15m" }', why: 'Украденный токен без срока работает всегда. access — короткий.' },
+      { title: 'Пароль в токене', problem: 'В токен положили пароль пользователя.', ask: 'Кто может прочитать данные токена?', bad: 'this.jwt.signAsync({\n  sub: user.id, password: dto.password });', good: 'this.jwt.signAsync({\n  sub: user.id, email: user.email });', why: 'Данные токена читает любой — это base64, не шифр.' },
+      { title: 'Секрет в коде', problem: 'Секрет JWT «123» записан в коде и лежит в git.', ask: 'Где хранить секрет?', bad: 'JwtModule.register({ secret: "123" })\n// и в git', good: 'JwtModule.register({\n  secret: process.env.JWT_SECRET })', why: 'Знаешь секрет — выпускаешь токены за любого. Только в .env.' },
+      { title: 'Вход закрыт', problem: 'Включили JwtGuard для всех — и войти больше невозможно: 401 «Нужен токен».', ask: 'Каким должен быть маршрут входа?', bad: '// APP_GUARD есть, а @Public забыли\n@Post("auth/login") login() {}\n// 401 «Нужен токен»', good: '@Public() @Post("auth/login") login() {}', why: 'Токен выдают при входе — сам вход должен быть открыт.' },
+      { title: 'decode вместо verify', problem: 'Поддельный токен проходит проверку.', ask: 'Чем decode отличается от verify?', bad: 'req.user = this.jwt.decode(token);', good: 'req.user = await this.jwt.verifyAsync(token);', why: 'decode только читает — подделку не заметит. verify проверяет подпись и срок.' },
+      { title: 'Владелец из тела', problem: 'Хотели создать заметку для текущего пользователя, а владелец берётся из тела запроса.', ask: 'Откуда брать владельца?', bad: 'create(@Body() dto) {\n  return prisma.note.create({ data: dto });\n} // dto.userId', good: 'create(@CurrentUser() user, @Body() dto) {\n  data: { ...dto, userId: user.sub }', why: 'Тело пишет клиент. Владелец — только из проверенного токена.' },
+      { title: 'Вечный токен', problem: 'Украденный токен работает бесконечно.', ask: 'Чего не хватает при выпуске токена?', bad: 'signOptions: {}   // без expiresIn', good: 'signOptions: { expiresIn: "15m" }', why: 'Украденный токен без срока работает всегда. access — короткий.' },
     ],
 
     practice: {

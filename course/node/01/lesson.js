@@ -124,12 +124,12 @@
     ],
 
     bugs: [
-      { title: 'Promise вместо текста', bad: 'const text = readFile("todos.json", "utf8");\nJSON.parse(text);\n// SyntaxError: "[object Promise]"', good: 'const text = await readFile("todos.json", "utf8");', why: 'readFile асинхронный — без await придёт Promise.' },
-      { title: 'Buffer вместо строки', bad: 'const text = await readFile("todos.json");\nconsole.log(text);   // <Buffer 5b 7b …>', good: 'await readFile("todos.json", "utf8");', why: 'Без кодировки Node отдаёт сырые байты.' },
-      { title: 'Задача пропала', bad: 'todos.push(newTodo);\nconsole.log("Добавлено");\n// перезапуск — задачи нет', good: 'todos.push(newTodo);\nawait writeFile("todos.json", JSON.stringify(todos, null, 2));', why: 'Память живёт до конца программы. Сохранять — writeFile.' },
-      { title: 'ENOENT', bad: 'await readFile("todo.json", "utf8");\n// Error: ENOENT: no such file or directory', good: '// проверьте имя и папку запуска\nprocess.cwd();\n// или readJson(file, []) с запасным значением', why: 'Путь считается от папки, откуда запустили программу.' },
-      { title: 'Аргументы не дошли', bad: 'npm start add Хлеб\n// process.argv.slice(2) → []', good: 'npm start -- add Хлеб', why: 'npm забирает аргументы себе. «--» — «дальше для программы».' },
-      { title: 'document в Node', bad: 'document.querySelector("#list");\n// ReferenceError: document is not defined', good: '// в Node — только терминал и файлы\nconsole.log(list.join("\\n"));', why: 'В Node нет страницы. DOM — только в браузере.' },
+      { title: 'Promise вместо текста', problem: 'Хотели прочитать задачи из файла, а JSON.parse упал: «[object Promise]».', ask: 'Что вернул readFile без await?', bad: 'const text = readFile("todos.json", "utf8");\nJSON.parse(text);\n// SyntaxError: "[object Promise]"', good: 'const text = await readFile("todos.json", "utf8");', why: 'readFile асинхронный — без await придёт Promise.' },
+      { title: 'Buffer вместо строки', problem: 'Хотели вывести текст файла, а в консоли «<Buffer 5b 7b …>».', ask: 'Чего не хватает при чтении?', bad: 'const text = await readFile("todos.json");\nconsole.log(text);   // <Buffer 5b 7b …>', good: 'await readFile("todos.json", "utf8");', why: 'Без кодировки Node отдаёт сырые байты.' },
+      { title: 'Задача пропала', problem: 'Добавили задачу, а после перезапуска её нет.', ask: 'Куда пропала задача?', bad: 'todos.push(newTodo);\nconsole.log("Добавлено");\n// перезапуск — задачи нет', good: 'todos.push(newTodo);\nawait writeFile("todos.json", JSON.stringify(todos, null, 2));', why: 'Память живёт до конца программы. Сохранять — writeFile.' },
+      { title: 'ENOENT', problem: 'Хотели прочитать todos.json, а получили ENOENT.', ask: 'От какой папки считается путь?', bad: 'await readFile("todo.json", "utf8");\n// Error: ENOENT: no such file or directory', good: '// проверьте имя и папку запуска\nprocess.cwd();\n// или readJson(file, []) с запасным значением', why: 'Путь считается от папки, откуда запустили программу.' },
+      { title: 'Аргументы не дошли', problem: 'Запустили npm start add Хлеб, а process.argv.slice(2) пустой.', ask: 'Как передать аргументы через npm?', bad: 'npm start add Хлеб\n// process.argv.slice(2) → []', good: 'npm start -- add Хлеб', why: 'npm забирает аргументы себе. «--» — «дальше для программы».' },
+      { title: 'document в Node', problem: 'Хотели найти элемент страницы в Node, а получили «document is not defined».', ask: 'Есть ли страница у Node?', bad: 'document.querySelector("#list");\n// ReferenceError: document is not defined', good: '// в Node — только терминал и файлы\nconsole.log(list.join("\\n"));', why: 'В Node нет страницы. DOM — только в браузере.' },
     ],
 
     practice: {

@@ -112,12 +112,12 @@
     ],
 
     bugs: [
-      { title: 'Забыли поле', bad: 'const p: Product = { id: 1, title: "Uno" };\n// TS2741: price is missing', good: 'const p: Product = { id: 1, title: "Uno", price: 450 };', why: 'Все поля без `?` — обязательные.' },
-      { title: 'Необязательное как обычное', bad: 'u.phone.length;\n// TS18048: possibly undefined', good: 'u.phone?.length ?? 0;', why: 'Поле с `?` может отсутствовать — проверяем.' },
-      { title: 'Запятые вместо ;', bad: 'interface P { id: number, title: string }\n// работает, но в команде так не пишут', good: 'interface P {\n  id: number;\n  title: string;\n}', why: 'Оба варианта допустимы, но принято `;` и по полю на строку.' },
-      { title: '= вместо :', bad: 'interface P {\n  id = number;\n}\n// SyntaxError', good: 'interface P {\n  id: number;\n}', why: 'В описании типа — двоеточие. `=` — для значений.' },
-      { title: 'interface вместо значения', bad: 'console.log(Product);\n// Product only refers to a type', good: 'const p: Product = { … };\nconsole.log(p);', why: 'Интерфейс — только описание, в JS его нет. Выводим объект.' },
-      { title: 'Тип для одного, массив для многих', bad: 'const catalog: Product = [uno, chess];\n// TS2740', good: 'const catalog: Product[] = [uno, chess];', why: 'Массив товаров — `Product[]`.' },
+      { title: 'Забыли поле', problem: 'Хотели создать товар, а TS пишет: «price is missing».', ask: 'Какие поля интерфейса обязательные?', bad: 'const p: Product = { id: 1, title: "Uno" };\n// TS2741: price is missing', good: 'const p: Product = { id: 1, title: "Uno", price: 450 };', why: 'Все поля без `?` — обязательные.' },
+      { title: 'Необязательное как обычное', problem: 'Хотели длину телефона, а TS пишет: «possibly undefined».', ask: 'Что значит знак ? у поля?', bad: 'u.phone.length;\n// TS18048: possibly undefined', good: 'u.phone?.length ?? 0;', why: 'Поле с `?` может отсутствовать — проверяем.' },
+      { title: 'Запятые вместо ;', problem: 'Код работает, но так интерфейсы в команде не оформляют.', ask: 'Как принято разделять поля?', bad: 'interface P { id: number, title: string }\n// работает, но в команде так не пишут', good: 'interface P {\n  id: number;\n  title: string;\n}', why: 'Оба варианта допустимы, но принято `;` и по полю на строку.' },
+      { title: '= вместо :', problem: 'Хотели описать интерфейс, а код не запустился: SyntaxError.', ask: 'Какой знак нужен в описании типа?', bad: 'interface P {\n  id = number;\n}\n// SyntaxError', good: 'interface P {\n  id: number;\n}', why: 'В описании типа — двоеточие. `=` — для значений.' },
+      { title: 'interface вместо значения', problem: 'Хотели вывести Product, а TS пишет: «only refers to a type».', ask: 'Существует ли интерфейс во время работы программы?', bad: 'console.log(Product);\n// Product only refers to a type', good: 'const p: Product = { … };\nconsole.log(p);', why: 'Интерфейс — только описание, в JS его нет. Выводим объект.' },
+      { title: 'Тип для одного, массив для многих', problem: 'Хотели каталог из двух товаров, а TS выдал ошибку типа.', ask: 'Какой тип у массива товаров?', bad: 'const catalog: Product = [uno, chess];\n// TS2740', good: 'const catalog: Product[] = [uno, chess];', why: 'Массив товаров — `Product[]`.' },
     ],
 
     practice: {

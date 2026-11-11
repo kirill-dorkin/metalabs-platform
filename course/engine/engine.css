@@ -2385,3 +2385,26 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .bug-task p{margin:0;font:600 25px/1.4 var(--sans);color:var(--ink)}
 body.light .bug-task>div{background:#fff}
 .bug-task p{font-size:27px}
+/* разбор ошибок, новый вид: задачи номерами, проблема и вопрос, код — с воздухом */
+.bugs3{flex:1;min-height:0;display:flex;flex-direction:column;gap:28px}
+.bug-nums{flex:none;display:flex;gap:14px;flex-wrap:wrap}
+.bug-num{padding:14px 26px;border-radius:14px;border:1px solid var(--line-2);background:transparent;font:700 22px var(--sans);color:var(--muted);cursor:pointer}
+.bug-num.active{background:var(--accent);border-color:#86a91a;color:#101114}
+.bug-num.done:not(.active)::after{content:" ✓";color:var(--good)}
+.bug-card{flex:none;padding:24px 32px;border-radius:20px;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--bad)}
+body.light .bug-card{background:#fff}
+.bug-problem{margin:0;font:600 30px/1.4 var(--sans);color:var(--ink)}
+.bug-ask{margin:14px 0 0;font:800 30px/1.35 var(--sans);color:var(--accent-ink)}
+.bugs3 .bug-main{flex:1;min-height:0;gap:36px}
+.bugs3 .bug-col{gap:16px}
+.bugs3 .bug-why{margin:4px 0 0}
+.bugs3 .bug-hidden{min-height:0;align-self:stretch;margin-top:38px}
+.bug-answer{margin:16px 0 0;padding-top:16px;border-top:1px solid var(--line);font:600 27px/1.45 var(--sans);color:var(--good)}
+.bug-card:has(.bug-answer){border-left-color:var(--good)}
+.bugs3 .bug-main{grid-template-rows:minmax(0,1fr)}
+.bugs3 .bug-col{min-height:0}
+.bugs3 .bug-col .code-window{flex:1 1 0;min-height:0}
+.bug-card{padding:20px 30px}
+.bug-problem,.bug-ask{font-size:28px}
+.bug-ask{margin-top:10px}
+.bug-answer{font-size:25px;margin-top:12px;padding-top:12px}

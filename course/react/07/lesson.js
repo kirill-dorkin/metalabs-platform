@@ -121,12 +121,12 @@
     ],
 
     bugs: [
-      { title: 'Состояние пропало', bad: '<a href="/cart">Корзина</a>\n// корзина обнулилась', good: '<Link to="/cart">Корзина</Link>', why: '<a href> перезагружает страницу — React запускается заново.' },
-      { title: 'Товар не находится', bad: 'const { id } = useParams();\nproducts.find((p) => p.id === id);', good: 'products.find((p) => p.id === Number(id));', why: 'Параметр из адреса — строка. TypeScript подчеркнёт сравнение number и string.' },
-      { title: '/menu/menu/2', bad: '// мы на странице /menu\n<Link to="menu/2">Раф</Link>\n// → /menu/menu/2', good: '<Link to="/menu/2">Раф</Link>\n// или to={"/menu/" + d.id}', why: 'Путь без «/» в начале — относительный: прибавляется к текущему маршруту.' },
-      { title: 'Пустая страница', bad: '<Route path="/" element={<Layout />}>\n  <Route path="menu" … />\n</Route>\n// в Layout нет <Outlet />', good: 'function Layout() {\n  return <main><header>…</header><Outlet /></main>;\n}', why: 'Дочерний маршрут рисуется там, где стоит Outlet.' },
-      { title: '«Главная» всегда активна', bad: '<NavLink to="/">Главная</NavLink>', good: '<NavLink to="/" end>Главная</NavLink>', why: 'Без end «/» совпадает с началом любого адреса.' },
-      { title: 'useParams — пусто', bad: '<Route path="product" element={<ProductPage />} />\n// useParams().id → undefined', good: '<Route path="product/:id" element={<ProductPage />} />', why: 'Параметр появляется только если он объявлен в path через двоеточие.' },
+      { title: 'Состояние пропало', problem: 'Перешли в корзину по ссылке — и корзина обнулилась.', ask: 'Что делает обычный <a href>?', bad: '<a href="/cart">Корзина</a>\n// корзина обнулилась', good: '<Link to="/cart">Корзина</Link>', why: '<a href> перезагружает страницу — React запускается заново.' },
+      { title: 'Товар не находится', problem: 'Хотели найти товар по id из адреса, а find ничего не находит.', ask: 'Какого типа id из useParams?', bad: 'const { id } = useParams();\nproducts.find((p) => p.id === id);', good: 'products.find((p) => p.id === Number(id));', why: 'Параметр из адреса — строка. TypeScript подчеркнёт сравнение number и string.' },
+      { title: '/menu/menu/2', problem: 'На странице /menu кликнули «Раф» — а адрес стал /menu/menu/2.', ask: 'Что значит путь без / в начале?', bad: '// мы на странице /menu\n<Link to="menu/2">Раф</Link>\n// → /menu/menu/2', good: '<Link to="/menu/2">Раф</Link>\n// или to={"/menu/" + d.id}', why: 'Путь без «/» в начале — относительный: прибавляется к текущему маршруту.' },
+      { title: 'Пустая страница', problem: 'Перешли на /menu, а страница пустая.', ask: 'Где рисуется дочерний маршрут?', bad: '<Route path="/" element={<Layout />}>\n  <Route path="menu" … />\n</Route>\n// в Layout нет <Outlet />', good: 'function Layout() {\n  return <main><header>…</header><Outlet /></main>;\n}', why: 'Дочерний маршрут рисуется там, где стоит Outlet.' },
+      { title: '«Главная» всегда активна', problem: 'Пункт «Главная» в меню подсвечен на всех страницах.', ask: 'Чего не хватает NavLink?', bad: '<NavLink to="/">Главная</NavLink>', good: '<NavLink to="/" end>Главная</NavLink>', why: 'Без end «/» совпадает с началом любого адреса.' },
+      { title: 'useParams — пусто', problem: 'Хотели id товара из адреса, а useParams().id — undefined.', ask: 'Объявлен ли параметр в path?', bad: '<Route path="product" element={<ProductPage />} />\n// useParams().id → undefined', good: '<Route path="product/:id" element={<ProductPage />} />', why: 'Параметр появляется только если он объявлен в path через двоеточие.' },
     ],
 
     practice: {

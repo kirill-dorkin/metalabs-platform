@@ -122,12 +122,12 @@
     ],
 
     bugs: [
-      { title: 'Поле не печатается', bad: '<input value={name} />\n// Warning: value without onChange', good: '<input value={name}\n  onChange={(e) => setName(e.target.value)} />', why: 'React всё время возвращает value из состояния — а оно не меняется.' },
-      { title: 'Страница мигнула', bad: 'function handleSubmit() {\n  setOrders([...orders, name]);\n}\n// всё сбросилось', good: 'function handleSubmit(e: React.FormEvent) {\n  e.preventDefault();\n  …\n}', why: 'Отправка формы по умолчанию перезагружает страницу.' },
-      { title: '"1" + 1 = "11"', bad: 'onChange={(e) => setQty(e.target.value)}\n// qty + 1 → "11"', good: 'onChange={(e) => setQty(Number(e.target.value))}', why: 'value всегда строка. TypeScript тоже подскажет: string не number.' },
-      { title: 'Чекбокс всегда "on"', bad: '<input type="checkbox" value={sugar}\n  onChange={(e) => setSugar(e.target.value)} />', good: '<input type="checkbox" checked={sugar}\n  onChange={(e) => setSugar(e.target.checked)} />', why: 'Состояние чекбокса — checked (boolean).' },
-      { title: 'Пропали поля', bad: 'setForm({ title: e.target.value });\n// price, inStock — исчезли', good: 'setForm({ ...form, title: e.target.value });', why: 'setForm заменяет объект целиком — копируйте остальное через spread.' },
-      { title: '«Очистить» отправляет', bad: '<form onSubmit={send}>\n  <button onClick={reset}>Очистить</button>\n</form>', good: '<button type="button" onClick={reset}>\n  Очистить\n</button>', why: 'Кнопка внутри формы по умолчанию type="submit".' },
+      { title: 'Поле не печатается', problem: 'Хотели поле ввода имени, а в нём ничего не печатается.', ask: 'Кто меняет value?', bad: '<input value={name} />\n// Warning: value without onChange', good: '<input value={name}\n  onChange={(e) => setName(e.target.value)} />', why: 'React всё время возвращает value из состояния — а оно не меняется.' },
+      { title: 'Страница мигнула', problem: 'Отправили форму — страница мигнула, и всё сбросилось.', ask: 'Что форма делает по умолчанию?', bad: 'function handleSubmit() {\n  setOrders([...orders, name]);\n}\n// всё сбросилось', good: 'function handleSubmit(e: React.FormEvent) {\n  e.preventDefault();\n  …\n}', why: 'Отправка формы по умолчанию перезагружает страницу.' },
+      { title: '"1" + 1 = "11"', problem: 'Ввели количество 1 и прибавили 1, а получилось «11».', ask: 'Что лежит в e.target.value?', bad: 'onChange={(e) => setQty(e.target.value)}\n// qty + 1 → "11"', good: 'onChange={(e) => setQty(Number(e.target.value))}', why: 'value всегда строка. TypeScript тоже подскажет: string не number.' },
+      { title: 'Чекбокс всегда "on"', problem: 'Хотели галочку «сахар», а в состоянии всегда "on".', ask: 'Где у чекбокса true и false?', bad: '<input type="checkbox" value={sugar}\n  onChange={(e) => setSugar(e.target.value)} />', good: '<input type="checkbox" checked={sugar}\n  onChange={(e) => setSugar(e.target.checked)} />', why: 'Состояние чекбокса — checked (boolean).' },
+      { title: 'Пропали поля', problem: 'Поменяли название в форме — и поля price и inStock исчезли.', ask: 'Что делает setForm с объектом?', bad: 'setForm({ title: e.target.value });\n// price, inStock — исчезли', good: 'setForm({ ...form, title: e.target.value });', why: 'setForm заменяет объект целиком — копируйте остальное через spread.' },
+      { title: '«Очистить» отправляет', problem: 'Нажали «Очистить», а форма отправилась.', ask: 'Какой type у кнопки внутри формы по умолчанию?', bad: '<form onSubmit={send}>\n  <button onClick={reset}>Очистить</button>\n</form>', good: '<button type="button" onClick={reset}>\n  Очистить\n</button>', why: 'Кнопка внутри формы по умолчанию type="submit".' },
     ],
 
     practice: {

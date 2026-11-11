@@ -113,12 +113,12 @@
     ],
 
     bugs: [
-      { title: 'Нет <T>', bad: 'function first(items: T[]): T {\n  return items[0];\n}\n// Cannot find name \'T\'', good: 'function first<T>(items: T[]): T | undefined {\n  return items[0];\n}', why: 'Параметр-тип объявляют в угловых скобках перед круглыми.' },
-      { title: 'any вместо дженерика', bad: 'function last(items: any[]): any { … }\nlast(products).titel;   // молчит', good: 'function last<T>(items: T[]): T | undefined { … }', why: 'any теряет тип — опечатки не видно.' },
-      { title: 'Поле, которого нет у T', bad: 'function byId<T>(items: T[], id: number) {\n  return items.find((i) => i.id === id);\n}\n// Property \'id\' does not exist on type \'T\'', good: 'function byId<T extends { id: number }>(…)', why: 'Про T ничего не известно. extends обещает, что поле id есть.' },
-      { title: 'Колбэк возвращает не то', bad: 'countBy(products, (p) => p.title);\n// string → boolean ✗', good: 'countBy(products, (p) => p.title === "Uno");', why: 'Тип колбэка требует boolean.' },
-      { title: 'sort мутирует', bad: 'function sortBy<T>(items: T[], key: keyof T) {\n  return items.sort(…);   // исходный изменился!\n}', good: 'return [...items].sort(…);', why: '`sort` меняет массив на месте. Сначала копия.' },
-      { title: 'Omit с опечаткой', bad: 'type Form = Omit<Product, "ID">;\n// id останется!', good: 'type Form = Omit<Product, "id">;', why: 'Omit не проверяет, что ключ существует. Регистр важен.' },
+      { title: 'Нет <T>', problem: 'Хотели универсальную функцию first, а TS пишет: «Cannot find name \'T\'».', ask: 'Где объявляют параметр-тип?', bad: 'function first(items: T[]): T {\n  return items[0];\n}\n// Cannot find name \'T\'', good: 'function first<T>(items: T[]): T | undefined {\n  return items[0];\n}', why: 'Параметр-тип объявляют в угловых скобках перед круглыми.' },
+      { title: 'any вместо дженерика', problem: 'Опечатка titel прошла без единого предупреждения.', ask: 'Почему TS ничего не заметил?', bad: 'function last(items: any[]): any { … }\nlast(products).titel;   // молчит', good: 'function last<T>(items: T[]): T | undefined { … }', why: 'any теряет тип — опечатки не видно.' },
+      { title: 'Поле, которого нет у T', problem: 'Хотели найти элемент по id, а TS пишет: «Property \'id\' does not exist on type \'T\'».', ask: 'Как пообещать TS, что у T есть id?', bad: 'function byId<T>(items: T[], id: number) {\n  return items.find((i) => i.id === id);\n}\n// Property \'id\' does not exist on type \'T\'', good: 'function byId<T extends { id: number }>(…)', why: 'Про T ничего не известно. extends обещает, что поле id есть.' },
+      { title: 'Колбэк возвращает не то', problem: 'Хотели посчитать товары по условию, а TS ругается на колбэк.', ask: 'Что должен возвращать колбэк?', bad: 'countBy(products, (p) => p.title);\n// string → boolean ✗', good: 'countBy(products, (p) => p.title === "Uno");', why: 'Тип колбэка требует boolean.' },
+      { title: 'sort мутирует', problem: 'Хотели отсортированную копию, а исходный массив тоже изменился.', ask: 'Что делает sort с массивом?', bad: 'function sortBy<T>(items: T[], key: keyof T) {\n  return items.sort(…);   // исходный изменился!\n}', good: 'return [...items].sort(…);', why: '`sort` меняет массив на месте. Сначала копия.' },
+      { title: 'Omit с опечаткой', problem: 'Хотели форму без поля id, а id в ней остался.', ask: 'Что не так в ключе для Omit?', bad: 'type Form = Omit<Product, "ID">;\n// id останется!', good: 'type Form = Omit<Product, "id">;', why: 'Omit не проверяет, что ключ существует. Регистр важен.' },
     ],
 
     practice: {

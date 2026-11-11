@@ -124,12 +124,12 @@ REST API заметок на Express: роутер /api/notes, фильтр по
     ],
 
     bugs: [
-      { title: 'req.body — undefined', bad: 'const app = express();\napp.post("/menu", (req, res) => {\n  req.body.title;   // TypeError\n});', good: 'app.use(express.json());   // до маршрутов', why: 'Тело разбирает middleware express.json(). Без него — undefined.' },
-      { title: 'Всё отвечает 404', bad: 'app.use((req, res) => res.status(404).json(…));\napp.get("/menu", …);', good: 'app.get("/menu", …);\napp.use((req, res) => res.status(404).json(…));', why: 'Express идёт сверху вниз — «всё остальное» должно быть последним.' },
-      { title: 'Не находит по id', bad: 'menu.find((d) => d.id === req.params.id)', good: 'menu.find((d) => d.id === Number(req.params.id))', why: 'Параметры пути — строки. 2 !== "2".' },
-      { title: 'Headers already sent', bad: 'if (!drink) res.status(404).json(…);\nres.json(drink);', good: 'if (!drink) return res.status(404).json(…);\nres.json(drink);', why: 'После ответа — return. Второй ответ — ошибка.' },
-      { title: 'Глагол в пути', bad: 'app.post("/createNote", …)\napp.get("/deleteNote/:id", …)', good: 'app.post("/notes", …)\napp.delete("/notes/:id", …)', why: 'REST: действие — это метод, путь — ресурс.' },
-      { title: 'Запрос висит', bad: 'app.delete("/menu/:id", (req, res) => {\n  menu = menu.filter(…);\n  res.status(204);\n});', good: 'res.status(204).end();', why: 'status() только ставит код. Ответ отправляют json/send/end.' },
+      { title: 'req.body — undefined', problem: 'Хотели прочитать title из запроса, а req.body — undefined.', ask: 'Кто разбирает тело запроса?', bad: 'const app = express();\napp.post("/menu", (req, res) => {\n  req.body.title;   // TypeError\n});', good: 'app.use(express.json());   // до маршрутов', why: 'Тело разбирает middleware express.json(). Без него — undefined.' },
+      { title: 'Всё отвечает 404', problem: 'Хотели меню по /menu, а все запросы отвечают 404.', ask: 'Что не так с порядком?', bad: 'app.use((req, res) => res.status(404).json(…));\napp.get("/menu", …);', good: 'app.get("/menu", …);\napp.use((req, res) => res.status(404).json(…));', why: 'Express идёт сверху вниз — «всё остальное» должно быть последним.' },
+      { title: 'Не находит по id', problem: 'Хотели найти напиток по id, а find ничего не находит.', ask: 'Какого типа req.params.id?', bad: 'menu.find((d) => d.id === req.params.id)', good: 'menu.find((d) => d.id === Number(req.params.id))', why: 'Параметры пути — строки. 2 !== "2".' },
+      { title: 'Headers already sent', problem: 'Хотели ответить 404, если напитка нет, а получили «Headers already sent».', ask: 'Почему ответ ушёл дважды?', bad: 'if (!drink) res.status(404).json(…);\nres.json(drink);', good: 'if (!drink) return res.status(404).json(…);\nres.json(drink);', why: 'После ответа — return. Второй ответ — ошибка.' },
+      { title: 'Глагол в пути', problem: 'Маршруты работают, но так API в команде не называют.', ask: 'Что в REST означает метод, а что путь?', bad: 'app.post("/createNote", …)\napp.get("/deleteNote/:id", …)', good: 'app.post("/notes", …)\napp.delete("/notes/:id", …)', why: 'REST: действие — это метод, путь — ресурс.' },
+      { title: 'Запрос висит', problem: 'Хотели удалить напиток, а запрос висит без ответа.', ask: 'Что на самом деле делает status()?', bad: 'app.delete("/menu/:id", (req, res) => {\n  menu = menu.filter(…);\n  res.status(204);\n});', good: 'res.status(204).end();', why: 'status() только ставит код. Ответ отправляют json/send/end.' },
     ],
 
     practice: {

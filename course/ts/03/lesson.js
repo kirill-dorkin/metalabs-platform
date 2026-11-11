@@ -121,12 +121,12 @@
     ],
 
     bugs: [
-      { title: 'Метод без проверки', bad: 'function f(x: string | number) {\n  return x.toUpperCase();\n}\n// TS2339', good: 'if (typeof x === "string") {\n  return x.toUpperCase();\n}\nreturn String(x);', why: 'У number нет toUpperCase. Сначала сужаем тип.' },
-      { title: 'Опечатка в литерале', bad: 'let s: "paid" | "new" = "piad";\n// TS2322', good: 'let s: "paid" | "new" = "paid";', why: 'Литеральный тип принимает только перечисленные значения.' },
-      { title: 'typeof null', bad: 'if (typeof v === "object") {\n  v.title;   // ✗ v может быть null\n}', good: 'if (v !== null && typeof v === "object") { … }', why: '`typeof null === "object"` — старая ловушка JS. null проверяем отдельно.' },
-      { title: 'Поле не того варианта', bad: 'if (state.status === "loading") {\n  state.data;\n}\n// TS2339', good: 'if (state.status === "success") {\n  state.data;\n}', why: 'В состоянии loading поля data нет — TS это знает.' },
-      { title: 'let теряет литерал', bad: 'let s = "paid";\nconst x: OrderStatus = s;\n// string → OrderStatus ✗', good: 'let s: OrderStatus = "paid";', why: '`let` расширяет тип до string. Укажите тип явно.' },
-      { title: 'Забыли вариант', bad: 'switch (e.type) {\n  case "add": …\n  case "remove": …\n  default:\n    const c: never = e;  // ✗\n}', good: 'case "clear": return "очищено";', why: 'never подсветил вариант clear, который не разобрали.' },
+      { title: 'Метод без проверки', problem: 'Хотели перевести значение в верхний регистр, а TS пишет: «toUpperCase does not exist».', ask: 'Что, если x — число?', bad: 'function f(x: string | number) {\n  return x.toUpperCase();\n}\n// TS2339', good: 'if (typeof x === "string") {\n  return x.toUpperCase();\n}\nreturn String(x);', why: 'У number нет toUpperCase. Сначала сужаем тип.' },
+      { title: 'Опечатка в литерале', problem: 'Хотели статус «paid», а TS подчеркнул значение.', ask: 'Какие значения принимает этот тип?', bad: 'let s: "paid" | "new" = "piad";\n// TS2322', good: 'let s: "paid" | "new" = "paid";', why: 'Литеральный тип принимает только перечисленные значения.' },
+      { title: 'typeof null', problem: 'Проверили typeof v === "object", а TS всё равно предупреждает про v.title.', ask: 'Какое значение тоже даёт "object"?', bad: 'if (typeof v === "object") {\n  v.title;   // ✗ v может быть null\n}', good: 'if (v !== null && typeof v === "object") { … }', why: '`typeof null === "object"` — старая ловушка JS. null проверяем отдельно.' },
+      { title: 'Поле не того варианта', problem: 'Хотели взять data в состоянии loading, а TS пишет: «data does not exist».', ask: 'Есть ли data в этом варианте?', bad: 'if (state.status === "loading") {\n  state.data;\n}\n// TS2339', good: 'if (state.status === "success") {\n  state.data;\n}', why: 'В состоянии loading поля data нет — TS это знает.' },
+      { title: 'let теряет литерал', problem: 'Хотели присвоить статус, а TS пишет: string нельзя положить в OrderStatus.', ask: 'Какой тип у переменной, объявленной через let?', bad: 'let s = "paid";\nconst x: OrderStatus = s;\n// string → OrderStatus ✗', good: 'let s: OrderStatus = "paid";', why: '`let` расширяет тип до string. Укажите тип явно.' },
+      { title: 'Забыли вариант', problem: 'switch по типу события, а TS подчеркнул строку с never.', ask: 'Какой вариант забыли разобрать?', bad: 'switch (e.type) {\n  case "add": …\n  case "remove": …\n  default:\n    const c: never = e;  // ✗\n}', good: 'case "clear": return "очищено";', why: 'never подсветил вариант clear, который не разобрали.' },
     ],
 
     practice: {

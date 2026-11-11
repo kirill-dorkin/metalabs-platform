@@ -121,12 +121,12 @@
     ],
 
     bugs: [
-      { title: 'Стор не изменился', bad: 'add(latte);\nstore.getState().cart.items.length;   // 0', good: 'store.dispatch(add(latte));', why: 'add(…) только создаёт объект действия. Изменяет стор — dispatch.' },
-      { title: 'Мутация вне среза', bad: 'store.getState().cart.items.push(latte);\n// Error: object is not extensible', good: 'store.dispatch(add(latte));', why: 'Состояние заморожено. Менять можно только редьюсером.' },
-      { title: 'И мутировать, и вернуть', bad: 'removed(state, action) {\n  state.items.pop();\n  return state.items.filter(…);\n}', good: 'removed(state, action) {\n  state.items = state.items.filter(…);\n}', why: 'Immer: либо меняйте state, либо верните новый — не оба.' },
-      { title: 'Запрос в редьюсере', bad: 'add(state, action) {\n  fetch("/api/cart", …);\n  state.items.push(…);\n}', good: '// запросы — в thunk (React #13)\n// редьюсер только считает', why: 'Редьюсер должен быть чистым: тот же вход → тот же выход.' },
-      { title: 'Копия данных', bad: 'type CartLine = { id; title; price; qty };\n// цена поменялась — в корзине старая', good: 'type CartLine = { id: number; qty: number };\n// цена — из среза товаров', why: 'Храните id, остальное достаёт селектор. Одна правда.' },
-      { title: 'state = …', bad: 'changed(state, action) {\n  state = action.payload;   // не работает\n}', good: 'changed(_state, action) {\n  return action.payload;\n}', why: 'Присваивание параметру ничего не меняет. Для простых значений — return.' },
+      { title: 'Стор не изменился', problem: 'Хотели добавить латте в корзину, а в сторе по-прежнему 0 товаров.', ask: 'Что на самом деле делает add(…)?', bad: 'add(latte);\nstore.getState().cart.items.length;   // 0', good: 'store.dispatch(add(latte));', why: 'add(…) только создаёт объект действия. Изменяет стор — dispatch.' },
+      { title: 'Мутация вне среза', problem: 'Хотели добавить товар напрямую в стор, а получили «object is not extensible».', ask: 'Как правильно менять стор?', bad: 'store.getState().cart.items.push(latte);\n// Error: object is not extensible', good: 'store.dispatch(add(latte));', why: 'Состояние заморожено. Менять можно только редьюсером.' },
+      { title: 'И мутировать, и вернуть', problem: 'Редьюсер и меняет state, и возвращает новый массив — Redux ругается.', ask: 'Что из двух нужно оставить?', bad: 'removed(state, action) {\n  state.items.pop();\n  return state.items.filter(…);\n}', good: 'removed(state, action) {\n  state.items = state.items.filter(…);\n}', why: 'Immer: либо меняйте state, либо верните новый — не оба.' },
+      { title: 'Запрос в редьюсере', problem: 'В редьюсере делаем запрос на сервер — и поведение становится непредсказуемым.', ask: 'Каким должен быть редьюсер?', bad: 'add(state, action) {\n  fetch("/api/cart", …);\n  state.items.push(…);\n}', good: '// запросы — в thunk (React #13)\n// редьюсер только считает', why: 'Редьюсер должен быть чистым: тот же вход → тот же выход.' },
+      { title: 'Копия данных', problem: 'Цена товара поменялась, а в корзине старая.', ask: 'Что лучше хранить в корзине?', bad: 'type CartLine = { id; title; price; qty };\n// цена поменялась — в корзине старая', good: 'type CartLine = { id: number; qty: number };\n// цена — из среза товаров', why: 'Храните id, остальное достаёт селектор. Одна правда.' },
+      { title: 'state = …', problem: 'Хотели заменить значение в редьюсере, а состояние не изменилось.', ask: 'Что делает присваивание state = …?', bad: 'changed(state, action) {\n  state = action.payload;   // не работает\n}', good: 'changed(_state, action) {\n  return action.payload;\n}', why: 'Присваивание параметру ничего не меняет. Для простых значений — return.' },
     ],
 
     practice: {

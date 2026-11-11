@@ -122,12 +122,12 @@ API бронирования столиков, которому не страш�
     ],
 
     bugs: [
-      { title: 'Тип не проверен', bad: 'if (!body.price) …\n// price: "100" — прошло строкой', good: 'price: z.number().positive()', why: 'Проверяйте тип, а не «истинность». Схема — проще всего.' },
-      { title: 'Кривой JSON → 500', bad: 'app.use(express.json());\n// {oops → HTML-страница ошибки', good: 'if (err.type === "entity.parse.failed")\n  return res.status(400).json({ error: "Неверный JSON" });', why: 'Ошибка клиента — 400 с JSON, а не падение.' },
-      { title: 'Стек наружу', bad: 'res.status(500).json({ error: err.stack });', good: 'console.log("[ошибка] " + err.message);\nres.status(500).json({ error: "Ошибка сервера" });', why: 'Пути, версии, SQL — подсказка для атаки.' },
-      { title: 'Ключ в коде', bad: 'const API_KEY = "super-secret-123";\ngit push   // ключ в истории навсегда', good: 'const apiKey = process.env.API_KEY;\n// .env — в .gitignore', why: 'Из истории git ключ не удалить — только менять.' },
-      { title: 'Лишние поля в ответе', bad: 'res.json(users);\n// [{ name, email, passwordHash }]', good: 'res.json(users.map(({ id, name }) => ({ id, name })));', why: 'Отдавайте только то, что нужно экрану.' },
-      { title: 'cors() для всех', bad: 'app.use(cors());\n// любой сайт читает ответы', good: 'app.use(cors({ origin: config.origins }));', why: 'Разрешайте только свои фронтенды.' },
+      { title: 'Тип не проверен', problem: 'Цена пришла строкой "100", а проверка пропустила.', ask: 'Что проверяет условие !body.price?', bad: 'if (!body.price) …\n// price: "100" — прошло строкой', good: 'price: z.number().positive()', why: 'Проверяйте тип, а не «истинность». Схема — проще всего.' },
+      { title: 'Кривой JSON → 500', problem: 'Клиент прислал кривой JSON — в ответ HTML-страница ошибки 500.', ask: 'Какой ответ здесь правильный?', bad: 'app.use(express.json());\n// {oops → HTML-страница ошибки', good: 'if (err.type === "entity.parse.failed")\n  return res.status(400).json({ error: "Неверный JSON" });', why: 'Ошибка клиента — 400 с JSON, а не падение.' },
+      { title: 'Стек наружу', problem: 'При ошибке клиент видит стек, пути и SQL.', ask: 'Что нельзя показывать наружу?', bad: 'res.status(500).json({ error: err.stack });', good: 'console.log("[ошибка] " + err.message);\nres.status(500).json({ error: "Ошибка сервера" });', why: 'Пути, версии, SQL — подсказка для атаки.' },
+      { title: 'Ключ в коде', problem: 'Ключ API лежит прямо в коде — и уже в истории git.', ask: 'Где хранить секреты?', bad: 'const API_KEY = "super-secret-123";\ngit push   // ключ в истории навсегда', good: 'const apiKey = process.env.API_KEY;\n// .env — в .gitignore', why: 'Из истории git ключ не удалить — только менять.' },
+      { title: 'Лишние поля в ответе', problem: 'Список пользователей отдаёт и passwordHash.', ask: 'Что должен получать экран?', bad: 'res.json(users);\n// [{ name, email, passwordHash }]', good: 'res.json(users.map(({ id, name }) => ({ id, name })));', why: 'Отдавайте только то, что нужно экрану.' },
+      { title: 'cors() для всех', problem: 'Ответы API может читать любой сайт.', ask: 'Кому нужно разрешать CORS?', bad: 'app.use(cors());\n// любой сайт читает ответы', good: 'app.use(cors({ origin: config.origins }));', why: 'Разрешайте только свои фронтенды.' },
     ],
 
     practice: {

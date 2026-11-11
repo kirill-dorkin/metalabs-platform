@@ -133,12 +133,12 @@
     ],
 
     bugs: [
-      { title: 'Кнопка вместо защиты', bad: '{isAdmin && <button>Удалить</button>}\n@Delete(":id") remove() {}  // без @Roles', good: '@Roles("admin") @Delete(":id") remove() {}\n// + кнопка для удобства', why: 'fetch из консоли обходит любую кнопку. Права — на сервере.' },
-      { title: 'Каталог требует вход', bad: '@Get() list() {}\n// глобальный JwtGuard → 401 у гостя', good: '@Public() @Get() list() {}', why: 'Глобальный охранник закрывает всё — публичное открываем явно.' },
-      { title: 'Два запроса — разный порядок', bad: 'useQuery(["movie", id]);\nuseQuery(["reviews", id]);\n// мигание, две загрузки', good: '// API: GET /movies/:id/reviews\n// → { movie, avg, items }', why: 'Одна страница — один ответ. Проще и быстрее.' },
-      { title: 'Выход стёр каталог', bad: 'logout() { queryClient.clear(); }\n// каталог мигает и грузится заново', good: 'queryClient.removeQueries({ queryKey: ["me"] });\nqueryClient.removeQueries({ queryKey: ["favorites"] });', why: 'Чистим только личное — публичное остаётся.' },
-      { title: 'Порт фронтенда', bad: '// Vite занял :5174\nenableCors({ origin: ["http://localhost:5173"] })', good: 'enableCors({ origin: [\n  "http://localhost:5173", "http://localhost:5174"] })', why: 'Другой порт — другой origin. Добавьте его.' },
-      { title: 'Новая фича за 15 минут', bad: '// 2:45 — «давайте ещё комментарии»\n// 3:00 — demo: белый экран', good: '// 2:30 — стоп фичам\n// db:reset, README, чек-лист', why: 'Сломанное демо хуже, чем на одну фичу меньше.' },
+      { title: 'Кнопка вместо защиты', problem: 'Кнопки удаления нет у обычных пользователей, а удалить фильм можно запросом из консоли.', ask: 'Где нужна проверка прав?', bad: '{isAdmin && <button>Удалить</button>}\n@Delete(":id") remove() {}  // без @Roles', good: '@Roles("admin") @Delete(":id") remove() {}\n// + кнопка для удобства', why: 'fetch из консоли обходит любую кнопку. Права — на сервере.' },
+      { title: 'Каталог требует вход', problem: 'Каталог фильмов требует входа — гость видит 401.', ask: 'Как открыть публичные маршруты?', bad: '@Get() list() {}\n// глобальный JwtGuard → 401 у гостя', good: '@Public() @Get() list() {}', why: 'Глобальный охранник закрывает всё — публичное открываем явно.' },
+      { title: 'Два запроса — разный порядок', problem: 'Страница фильма грузится двумя запросами — мигает и долго.', ask: 'Как отдать страницу одним ответом?', bad: 'useQuery(["movie", id]);\nuseQuery(["reviews", id]);\n// мигание, две загрузки', good: '// API: GET /movies/:id/reviews\n// → { movie, avg, items }', why: 'Одна страница — один ответ. Проще и быстрее.' },
+      { title: 'Выход стёр каталог', problem: 'Вышли из аккаунта — и каталог мигнул и загрузился заново.', ask: 'Что нужно чистить при выходе?', bad: 'logout() { queryClient.clear(); }\n// каталог мигает и грузится заново', good: 'queryClient.removeQueries({ queryKey: ["me"] });\nqueryClient.removeQueries({ queryKey: ["favorites"] });', why: 'Чистим только личное — публичное остаётся.' },
+      { title: 'Порт фронтенда', problem: 'Vite занял порт 5174 — и фронтенд получает ошибку CORS.', ask: 'Какой origin разрешён на сервере?', bad: '// Vite занял :5174\nenableCors({ origin: ["http://localhost:5173"] })', good: 'enableCors({ origin: [\n  "http://localhost:5173", "http://localhost:5174"] })', why: 'Другой порт — другой origin. Добавьте его.' },
+      { title: 'Новая фича за 15 минут', problem: 'За 15 минут до показа добавили комментарии — и демо показало белый экран.', ask: 'Что важнее перед показом?', bad: '// 2:45 — «давайте ещё комментарии»\n// 3:00 — demo: белый экран', good: '// 2:30 — стоп фичам\n// db:reset, README, чек-лист', why: 'Сломанное демо хуже, чем на одну фичу меньше.' },
     ],
 
     practice: {

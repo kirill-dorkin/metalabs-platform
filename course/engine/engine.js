@@ -423,12 +423,17 @@ function bugsView(s, st) {
   st.open = st.open || {};
   const B = L.bugs, i = st.bug || 0, b = B[i], open = st.open[i];
   const cap = b.file || (b.lang === 'html' ? 'index.html' : TR.file);
-  // «Хотели / Получилось» — без этого непонятно, что искать; название в списке — симптом, а не ответ
-  const task = b.task ? '<div class="bug-task"><div><span class="caps">Хотели</span><p>' + rich(b.task) + '</p></div><div class="got"><span class="caps">Получилось</span><p>' + rich(b.got || '') + '</p></div></div>' : '';
+  const fixCol = '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>' + codeWindow(b.good, { lang: b.lang, caption: cap }) + '<p class="bug-why">' + rich(b.why) + '</p></div>';
+  // Новый вид: сверху «Задача 1, 2…» без названий, карточка с конкретной проблемой и вопросом, ниже код
+  if (B.every((x) => x.problem && x.ask)) {
+    return '<div class="bugs3"><div class="bug-nums">' + B.map((x, k) => '<button class="bug-num ' + (k === i ? 'active' : '') + ' ' + (st.open[k] ? 'done' : '') + '" data-action="bug-pick" data-value="' + k + '">Задача ' + (k + 1) + '</button>').join('') + '</div>'
+      + '<div class="bug-card"><p class="bug-problem">' + rich(b.problem) + '</p><p class="bug-ask">' + rich(b.ask) + '</p>' + (open ? '<p class="bug-answer">✓ ' + rich(b.why) + '</p>' : '') + '</div>'
+      + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeWindow(b.bad, { lang: b.lang, caption: cap }) + '</div>'
+      + (open ? '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>' + codeWindow(b.good, { lang: b.lang, caption: cap }) + '</div>' : '<div class="bug-hidden"><p>Сначала обсудите вслух.</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>') + '</div></div>';
+  }
   return '<div class="bugs2"><div class="bug-list">' + B.map((x, k) => '<button class="bug-tab ' + (k === i ? 'active' : '') + ' ' + (st.open[k] ? 'done' : '') + '" data-action="bug-pick" data-value="' + k + '"><span>' + pad(k + 1) + '</span>' + esc(x.title) + '</button>').join('') + '</div>'
-    + '<div class="bug-area">' + task + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeWindow(b.bad, { lang: b.lang, caption: cap }) + '</div>'
-    + (open ? '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>' + codeWindow(b.good, { lang: b.lang, caption: cap }) + '<p class="bug-why">' + rich(b.why) + '</p></div>'
-      : '<div class="bug-hidden"><p>' + (b.task ? 'Найдите, что в коде не так. Ответьте вслух.' : 'Почему не работает? Ответьте вслух.') + '</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>') + '</div></div></div>';
+    + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeWindow(b.bad, { lang: b.lang, caption: cap }) + '</div>'
+    + (open ? fixCol : '<div class="bug-hidden"><p>Почему не работает? Ответьте вслух.</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>') + '</div></div>';
 }
 function practice(s, st) {
   const p = L.practice[s.practice], joint = s.practice === 'joint';
@@ -538,6 +543,12 @@ function explore(isNavigation) {
     const count = Math.min(actions().length, 40);
     for (let i = 0; i < count; i++) { const b = actions()[i]; if (b) { b.click(); measure(); } }
     for (let i = 0; i < 30; i++) { const b = stage.querySelector('[data-action="next-step"]'); if (!b || b.disabled) break; b.click(); measure(); }
+    // разбор ошибок: каждая задача и в закрытом, и в открытом виде (с ответом)
+    const picks = stage.querySelectorAll('[data-action="bug-pick"]').length;
+    for (let k = 0; k < picks; k++) {
+      const p = stage.querySelectorAll('[data-action="bug-pick"]')[k]; if (!p) break; p.click(); measure();
+      const o = stage.querySelector('[data-action="bug"]'); if (o) { o.click(); measure(); }
+    }
   } catch (e) { console.warn('explore', e); }
   store[current] = JSON.parse(saved);
   KEEP[current] = max;
@@ -546,6 +557,15 @@ function explore(isNavigation) {
 }
 // Ширину резервируем там, где от неё зависит положение соседей. В сетке ширину задают колонки — не трогаем.
 // В строке (flex) — только если все элементы строки в самом широком варианте точно помещаются, иначе текст начнёт переноситься.
+// Блок, который сам растягивается на оставшееся место (flex-grow в колонке, ячейка сетки «на всю высоту»),
+// по высоте не резервируем: его размер задаёт раскладка, а резерв из другого состояния может не поместиться.
+function stretched(el) {
+  const p = el.parentElement; if (!p) return false;
+  const ps = getComputedStyle(p), cs = getComputedStyle(el);
+  if (ps.display.includes('flex') && ps.flexDirection.startsWith('column') && parseFloat(cs.flexGrow) > 0) return true;
+  if (ps.display.includes('grid') && (cs.alignSelf === 'stretch' || (cs.alignSelf === 'auto' && /stretch|normal/.test(ps.alignItems))) && p.style.minHeight === '') return /minmax|fr/.test(ps.gridTemplateRows) || ps.height !== 'auto';
+  return false;
+}
 function keepPlace() {
   const max = KEEP[current];
   if (!max) return;
@@ -553,7 +573,7 @@ function keepPlace() {
   eachBox((el, k) => { if (max[k]) boxes.push([el, max[k]]); });
   const want = new Map();
   for (const [el, m] of boxes) {
-    if (el.offsetHeight < m[0] - 1) { el.style.minHeight = m[0] + 'px'; const cs = getComputedStyle(el); if (cs.display.includes('grid') && cs.alignContent === 'normal') el.style.alignContent = 'start'; }
+    if (el.offsetHeight < m[0] - 1 && !stretched(el)) { el.style.minHeight = m[0] + 'px'; const cs = getComputedStyle(el); if (cs.display.includes('grid') && cs.alignContent === 'normal') el.style.alignContent = 'start'; }
     want.set(el, m[1]);
     // колонка с содержимым по центру: если содержимое меняет высоту, оно перецентрируется и всё прыгает.
     // Ставим содержимое сверху с отступом, рассчитанным по самому высокому варианту, — вид тот же, но ничего не двигается
