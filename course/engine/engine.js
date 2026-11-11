@@ -54,7 +54,8 @@ if (new URLSearchParams(location.search).has('self')) selfOn();
 const LIVE = new URLSearchParams(location.search).get('live') || '';
 const FOLLOW = /^\d{4}$/.test(LIVE);
 const LIVE_KEY = 'ml-live:' + LID;
-let liveRoom = null, liveMode = 'live', livePushTimer = null, liveLast = null, liveVersion = 0, following = FOLLOW, lastNag = 0;
+let liveRoom = null, liveMode = 'live', livePushTimer = null, liveLast = null, liveSeq = 0, following = FOLLOW, lastNag = 0;
+let ablyCh = null; // канал Ably: мгновенная доставка, если на сервере настроен ключ
 if (FOLLOW) {
   document.body.classList.add('live-follow');
   document.body.insertAdjacentHTML('beforeend', '<div class="live-badge wait" id="liveBadge" role="status"><i></i><span>Подключаемся к трансляции…</span></div>');
@@ -776,15 +777,18 @@ document.getElementById('safeBtn').addEventListener('click', (e) => { e.currentT
 function liveSnapshot() {
   const orders = {};
   slides.forEach((s, i) => { if (QUIZ_ORDER.has(s)) orders[i] = QUIZ_ORDER.get(s); }); // порядок вариантов — как у преподавателя
-  return { slide: current, st: store[current] || {}, orders };
+  liveSeq = Math.max(Date.now(), liveSeq + 1); // номер состояния: ученик применяет только более новое
+  return { seq: liveSeq, mode: liveMode, slide: current, st: store[current] || {}, orders };
 }
 const liveFetch = (url, method, body) => fetch(url, { method, credentials: 'same-origin', cache: 'no-store', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
 function livePush() {
   clearTimeout(livePushTimer);
   livePushTimer = setTimeout(async () => {
     if (!liveRoom) return;
+    const snap = liveSnapshot();
+    if (ablyCh) ablyCh.publish('state', snap).catch(() => { /* ученики получат опросом */ });
     try {
-      const r = await liveFetch('/api/live/' + liveRoom, 'PUT', { state: liveSnapshot() });
+      const r = await liveFetch('/api/live/' + liveRoom, 'PUT', { state: snap });
       if (r.status === 401) liveEnd('Вход преподавателя истёк. Войдите в кабинет и включите трансляцию снова.');
       else if (r.status === 404) liveEnd('Трансляция закончилась.');
     } catch (e) { /* нет сети — следующий шаг отправит состояние снова */ }
@@ -826,6 +830,7 @@ async function liveStart() {
     if (!r.ok) { notify(d.error || 'Не удалось включить трансляцию'); return; }
     liveRoom = d.code; liveMode = 'live';
     liveSave(); liveLabel(); liveShow('on');
+    ablyConnect(liveRoom, true);
   } catch (e) { notify('Нет связи с сервером'); }
 }
 async function liveSetMode(mode) {
@@ -838,10 +843,12 @@ async function liveSetMode(mode) {
     liveMode = mode; liveSave(); liveLabel();
     if (!document.getElementById('liveOverlay').hidden) liveShow('on');
     notify(mode === 'free' ? 'Практика: ученики листают сами' : 'Урок: ученики снова следуют за вами');
-    if (mode === 'live') livePush();
+    livePush(); // новое состояние с режимом — сразу всем
   } catch (e) { notify('Нет связи с сервером'); }
 }
 function liveEnd(msg) {
+  if (ablyCh && ablyCh.__ably) { try { ablyCh.__ably.close(); } catch (e) { /* */ } }
+  ablyCh = null;
   liveRoom = null; liveMode = 'live';
   try { sessionStorage.removeItem(LIVE_KEY); } catch (e) { /* */ }
   liveLabel();
@@ -875,26 +882,45 @@ function liveApply(x) {
   if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
   if (i !== current) go(i); else render(false);
 }
+// ученик: одно состояние от преподавателя (из Ably или из опроса) — применяем, только если оно новее
+function liveHandle(snap, serverMode) {
+  if (!snap || typeof snap !== 'object') return;
+  const seq = Number(snap.seq) || 0;
+  if (seq && seq <= liveSeq) return;
+  if (seq) liveSeq = seq;
+  const mode = snap.mode || serverMode || 'live';
+  if (mode === 'free') { if (following) liveApply(snap); setFollowing(false); liveBadge('Практика — листайте и нажимайте сами', 'free'); return; } // практику начинают с того слайда, где остановился преподаватель
+  setFollowing(true);
+  liveBadge('Урок — слайды идут за преподавателем', 'on');
+  liveApply(snap);
+}
 async function livePoll() {
-  let wait = document.hidden ? 4000 : 1000;
+  let wait = document.hidden ? 4000 : ablyCh ? 3000 : 1000;
   try {
     const r = await liveFetch('/api/live/' + LIVE, 'GET');
-    if (r.status === 404) { setFollowing(false); liveBadge('Трансляция закончилась — листайте сами', 'off'); return; }
+    if (r.status === 404) { setFollowing(false); liveBadge('Трансляция закончилась — листайте сами', 'off'); if (ablyCh && ablyCh.__ably) ablyCh.__ably.close(); return; }
     const d = await r.json();
     if (d.lesson !== LID) { location.replace('/' + d.lesson + '/?live=' + LIVE); return; }
-    if (d.mode === 'free') {
-      setFollowing(false);
-      liveBadge('Практика — листайте и нажимайте сами', 'free');
-      wait = document.hidden ? 6000 : 2000;
-    } else {
-      const was = following;
-      setFollowing(true);
-      liveBadge('Урок — слайды идут за преподавателем', 'on');
-      if (!was || d.version !== liveVersion) liveApply(d.state || {});
-    }
-    liveVersion = d.version;
-  } catch (e) { liveBadge('Нет связи — переподключаемся…', 'wait'); wait = 2500; }
+    const snap = d.state || {};
+    liveHandle(snap, d.mode); // если Ably уже принёс более новое — опрос его не откатит (номер seq)
+  } catch (e) { if (!ablyCh) liveBadge('Нет связи — переподключаемся…', 'wait'); wait = 2500; }
   setTimeout(livePoll, wait);
+}
+// Ably: подключаемся, только если сервер выдал заявку на токен (ключ настроен); иначе остаётся опрос
+const ABLY_SRC = 'https://cdn.jsdelivr.net/npm/ably@2.29.0/build/ably.min.js';
+async function ablyConnect(code, teacher) {
+  const url = '/api/live/' + code + (teacher ? '/token-teacher' : '/token'), method = teacher ? 'POST' : 'GET';
+  const getToken = () => liveFetch(url, method).then((r) => (r.ok ? r.json() : Promise.reject(new Error('token ' + r.status))));
+  try {
+    let first = await getToken();
+    if (!window.Ably) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = ABLY_SRC; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+    const client = new window.Ably.Realtime({ authCallback: (params, cb) => { const t = first; first = null; (t ? Promise.resolve(t) : getToken()).then((x) => cb(null, x), (e) => cb(String(e), null)); } });
+    const ch = client.channels.get('live:' + code);
+    ch.__ably = client;
+    if (!teacher) await ch.subscribe('state', (m) => liveHandle(m.data));
+    ablyCh = ch;
+    if (teacher) livePush();
+  } catch (e) { /* без Ably — опрос раз в 1–2 с */ }
 }
 document.getElementById('liveBtn').addEventListener('click', (e) => { e.currentTarget.blur(); liveStart(); });
 
@@ -908,8 +934,8 @@ current = fromHash();
 if (QS.has('step')) state().step = Math.max(0, Math.min(maxStep(slides[current]), Number(QS.get('step')) || 0));
 render(true);
 // трансляция: ученик сразу подключается; преподаватель после перезагрузки продолжает свой эфир
-if (FOLLOW) livePoll();
-else { try { const saved = JSON.parse(sessionStorage.getItem(LIVE_KEY) || 'null'); if (saved && saved.code) { liveRoom = saved.code; liveMode = saved.mode === 'free' ? 'free' : 'live'; liveLabel(); livePush(); } } catch (e) { /* */ } }
+if (FOLLOW) { livePoll(); ablyConnect(LIVE, false); }
+else { try { const saved = JSON.parse(sessionStorage.getItem(LIVE_KEY) || 'null'); if (saved && saved.code) { liveRoom = saved.code; liveMode = saved.mode === 'free' ? 'free' : 'live'; liveLabel(); livePush(); ablyConnect(liveRoom, true); } } catch (e) { /* */ } }
 
 // ───────── Самопроверка: ?scan — пройти все слайды и шаги в обеих темах и найти обрезку
 if (QS.has('scan')) document.fonts.ready.then(() => {

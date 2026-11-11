@@ -59,6 +59,8 @@ export function createApi() {
   LV.post('/start', requireTeacher, wrap(async (req, res) => res.json(await live.start(req.body?.lesson, req.body?.state))));
   LV.put('/:code', requireTeacher, wrap(async (req, res) => res.json(await live.push(req.params.code, req.body?.state))));
   LV.post('/:code/mode', requireTeacher, wrap(async (req, res) => res.json(await live.setMode(req.params.code, req.body?.mode))));
+  LV.post('/:code/token-teacher', requireTeacher, wrap(async (req, res) => res.json(await live.ablyTokenRequest(req.params.code, 'teacher'))));
+  LV.get('/:code/token', wrap(async (req, res) => res.json(await live.ablyTokenRequest(req.params.code, 'student'))));
   LV.post('/:code/stop', requireTeacher, wrap(async (req, res) => res.json(await live.stop(req.params.code))));
   LV.get('/:code', wrap(async (req, res) => {
     const room = await live.view(req.params.code);
