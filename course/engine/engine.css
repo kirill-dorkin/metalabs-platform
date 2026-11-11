@@ -2463,3 +2463,21 @@ body.light .bug-card{background:#fff}
 .live-act kbd{font:600 13px var(--mono);opacity:.6;margin-left:6px}
 .self-mode .live-badge{left:calc(50% - 190px)}
 @media (max-width:1000px),(max-aspect-ratio:4/3){.self-mode .live-badge{left:50%}}
+/* трансляция на телефоне: вертикально — слайд вверху во всю ширину и подсказка повернуть; горизонтально — плашка не мешает слайду */
+.live-rotate{display:none}
+@media (orientation:portrait) and (max-width:900px){
+  .live-follow .viewport{top:56px;bottom:auto;height:calc(100vw * 9 / 16)}
+  .live-follow .live-rotate{display:flex;flex-direction:column;align-items:center;gap:10px;position:fixed;left:16px;right:16px;top:calc(56px + 100vw * 9 / 16 + 24px);padding:18px;border-radius:16px;border:1px dashed var(--line-2);color:var(--muted);font:600 15px/1.45 var(--sans,Inter,system-ui,sans-serif);text-align:center}
+  .live-follow .live-rotate b{font-size:30px;color:var(--ink)}
+  .live-follow .live-rotate p{margin:0}
+  .live-badge{top:10px;left:16px;right:16px;transform:none;justify-content:center;white-space:nowrap;overflow:hidden;padding:8px 14px;font-size:13px}
+  .live-badge span{overflow:hidden;text-overflow:ellipsis}
+  .live-badge.nudge{animation:live-nudge-m .5s ease}
+}
+@media (max-height:520px){
+  .live-badge{top:6px;left:auto;right:8px;transform:none;padding:5px 10px;font-size:12px;opacity:.9}
+  .live-badge span{display:none}
+  .live-badge.nudge{animation:none}
+}
+
+@keyframes live-nudge-m{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}

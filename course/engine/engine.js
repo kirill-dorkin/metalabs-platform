@@ -58,7 +58,8 @@ let liveRoom = null, liveMode = 'live', livePushTimer = null, liveLast = null, l
 let ablyCh = null; // канал Ably: мгновенная доставка, если на сервере настроен ключ
 if (FOLLOW) {
   document.body.classList.add('live-follow');
-  document.body.insertAdjacentHTML('beforeend', '<div class="live-badge wait" id="liveBadge" role="status"><i></i><span>Подключаемся к трансляции…</span></div>');
+  document.body.insertAdjacentHTML('beforeend', '<div class="live-badge wait" id="liveBadge" role="status"><i></i><span>Подключаемся к трансляции…</span></div>'
+    + '<div class="live-rotate"><b>↻</b><p>Поверните телефон горизонтально — слайд станет крупнее.</p></div>');
 }
 // Что сделать на слайде — по типу слайда (текст урока — в поле self у слайда)
 const SELF_DO = {
@@ -873,8 +874,8 @@ async function liveStopAll() {
 }
 function liveBadge(text, kind) { const b = document.getElementById('liveBadge'); if (!b) return; b.className = 'live-badge ' + kind; b.querySelector('span').textContent = text; }
 // ученик пробует листать или нажимать во время объяснения — коротко говорим почему не выходит
-function liveNag() { if (Date.now() - lastNag < 2500) return; lastNag = Date.now(); notify('Сейчас слайды ведёт преподаватель'); const b = document.getElementById('liveBadge'); if (b) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); } }
-document.addEventListener('click', (e) => { if (following && !e.target.closest('.hud, .overlay')) liveNag(); });
+function liveNag() { if (Date.now() - lastNag < 1500) return; lastNag = Date.now(); const b = document.getElementById('liveBadge'); if (b) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); } }
+document.addEventListener('click', (e) => { if (following && e.isTrusted && !exploring && !e.target.closest('.hud, .overlay')) liveNag(); }); // только настоящие нажатия ученика, не служебные клики движка
 // ученик: следовать за преподавателем или работать самому — без перезагрузки страницы
 function setFollowing(on) {
   if (on === following) return;
@@ -939,6 +940,10 @@ document.getElementById('liveBtn').addEventListener('click', (e) => { e.currentT
 
 scaleDeck();
 window.addEventListener('resize', scaleDeck);
+// встроенные браузеры (WhatsApp, Telegram) отдают размер окна не сразу и не всегда шлют resize — следим за размером рамки
+if (window.ResizeObserver) new ResizeObserver(() => scaleDeck()).observe(deck.parentElement);
+window.addEventListener('orientationchange', () => setTimeout(scaleDeck, 300));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) scaleDeck(); });
 const hud = document.getElementById('hud');
 let hudTimer;
 window.addEventListener('mousemove', () => { hud.classList.add('visible'); clearTimeout(hudTimer); hudTimer = setTimeout(() => { if (!hud.matches(':hover')) hud.classList.remove('visible'); }, 2500); });
