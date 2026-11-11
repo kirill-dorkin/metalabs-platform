@@ -2020,6 +2020,8 @@ body.light .sk-cover code{color:var(--code-ink);border:1px solid var(--line-2)}
 .sk-cover-page span{font:500 22px var(--sans)}
 /* HTML&CSS: без лигатур — «<!--» и «-->» видны как есть */
 .track-html .code-pre,.track-html code,.track-html .sk-chip,.track-html .sk-in{font-variant-ligatures:none}
+/* JS: без лигатур — ученик видит ровно то, что набирать: >= а не ≥, => а не ⇒ */
+.track-js .code-pre,.track-js code,.track-js pre{font-variant-ligatures:none}
 .track-html .guess-card code{white-space:pre}
 
 /* ── dc-: документ по частям — строка скелета → вкладка, окно, страница, head (HTML&CSS #2) ── */

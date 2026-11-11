@@ -1,5 +1,6 @@
 /* JavaScript #4. Сравнения и логика */
 window.LESSON = {
+  standard: 2, // слайды по правилу «ничего необъявленного и непройденного» — scripts/lint-slides.mjs
   track: 'js', n: 4, title: 'Сравнения и логика',
   materials: {
     joint: { title: 'Вместе: кинотеатр — кого пускаем', files: ['script.js', 'index.html'] },
@@ -92,7 +93,7 @@ window.LESSON = {
       prompt: 'true или false?', cols: 4,
       items: [['5 > 3', 'true', 'boolean'], ['"5" === 5', 'false', 'boolean'], ['"5" == 5', 'true ⚠ приведение', 'boolean'], ['10 >= 10', 'true', 'boolean'],
         ['true && false', 'false', 'boolean'], ['true || false', 'true', 'boolean'], ['!true', 'false', 'boolean'], ['"10" < "9"', 'true ⚠ строки', 'boolean'],
-        ['NaN === NaN', 'false ⚠', 'boolean'], ['0 || "гость"', '"гость"', 'string'], ['0 ?? "гость"', '0', 'number'], ['!!"0"', 'true', 'boolean']],
+        ['NaN === NaN', 'false ⚠', 'boolean'], ['0 || "гость"', '"гость"', 'string'], ['0 ?? "гость"', '0', 'number'], ['!""', 'true — "" ложное', 'boolean']],
     },
   },
 
@@ -132,7 +133,7 @@ window.LESSON = {
       code: 'const ageText = "18";\nconsole.log(ageText === 18);', question: 'Что выведется?', choices: ['true', 'false', '"18"', 'Ошибка'], correct: 1,
       explain: '`"18"` — строка, `18` — число. `===` сравнивает и тип → `false`. Нужно `Number(ageText) === 18`.', notes: '' },
     { type: 'theory', tag: 'и · или · не', section: 'Логика', title: '<em>&&</em>, <em>||</em> и <em>!</em>', lead: 'Соединяем несколько вопросов в один.', minutes: 3,
-      code: 'const hasTicket = true;\nconst isAdult = false;\n\nhasTicket && isAdult   // false — нужны ОБА\nhasTicket || isAdult   // true  — хватит ОДНОГО\n!isAdult               // true  — наоборот\n\n// диапазон: от 7 до 17 включительно\nage >= 7 && age <= 17',
+      code: 'const hasTicket = true;\nconst isAdult = false;\n\nhasTicket && isAdult   // false — нужны ОБА\nhasTicket || isAdult   // true  — хватит ОДНОГО\n!isAdult               // true  — наоборот\n\n// диапазон: от 7 до 17 включительно\nconst age = 12;\nage >= 7 && age <= 17  // true',
       items: [['&& — И', '`true` только если ВСЕ условия `true`. Как «и паспорт, и билет».', 'logical AND — логическое И'], ['|| — ИЛИ', '`true`, если хотя бы одно `true`. Как «наличными или картой».', 'logical OR — логическое ИЛИ'], ['! — НЕ', 'Переворачивает: `!true` → `false`.', 'logical NOT — отрицание']],
       notes: 'Диапазон «от 7 до 17» — частый вопрос. В JS нельзя писать 7 <= age <= 17 — работает не так, как в математике.' },
     { type: 'logic', tag: 'выключатели', section: 'Логика', title: 'Логика <em>наглядно</em>', lead: 'Включайте и выключайте условия — смотрите, какие лампы горят.', minutes: 3, a: 'есть билет', b: 'есть 18 лет',
@@ -141,7 +142,7 @@ window.LESSON = {
       code: 'const a = 5;\nconsole.log(a > 3 && a < 10);', question: 'Что выведется?', choices: ['true', 'false', '5', 'Ошибка'], correct: 0,
       explain: '`5 > 3` → `true`, `5 < 10` → `true`. `true && true` → `true`.', notes: '' },
     { type: 'theory', tag: 'truthy · falsy', section: 'По умолчанию', title: 'Ложные значения и <em>||</em>', lead: 'Шесть значений JS считает «ложью». Всё остальное — «истина».', minutes: 3,
-      code: '// falsy — ложные (урок 2)\nfalse  0  ""  null  undefined  NaN\n\n// || вернёт первое истинное\nconst name = "" || "Гость";       // "Гость"\nconst city = "Ош" || "Бишкек";    // "Ош"\n\n// ?? заменяет только null и undefined\nconst bonus = 0 ?? 100;           // 0',
+      code: '// falsy — ложные (урок 2):\n// false  0  ""  null  undefined  NaN\n\n// || вернёт первое истинное\nconst name = "" || "Гость";       // "Гость"\nconst city = "Ош" || "Бишкек";    // "Ош"\n\n// ?? заменяет только null и undefined\nconst bonus = 0 ?? 100;           // 0',
       items: [['falsy', 'Ровно шесть: `false`, `0`, `""`, `null`, `undefined`, `NaN`.', 'falsy — ложное значение'], ['|| по умолчанию', 'Если слева пусто — берём справа. Удобно для имён и текстов.', 'default value — значение по умолчанию'], ['?? для чисел', 'Не трогает `0` и `""`. Заменяет только «ничего»: `null` и `undefined`.', 'nullish coalescing — оператор ??']],
       notes: 'Список falsy был на уроке 2 — сегодня он пригодился. На следующем уроке if будет работать с ним же.' },
     { type: 'run', demo: 'defaults', tag: 'ловушка', section: 'По умолчанию', title: '<em>||</em> или <em>??</em> — по шагам', lead: 'Почему бонусы потерялись.', minutes: 3, notes: 'Главный вывод на шаге 4: ноль — falsy, || его съедает.' },
