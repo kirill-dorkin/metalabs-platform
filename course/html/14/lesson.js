@@ -125,12 +125,12 @@
     ],
 
     bugs: [
-      { title: 'Коммит без add', lang: 'html', file: 'Terminal', bad: '$ git commit -m "Цвет кнопок"\nnothing added to commit', good: '$ git add style.css\n$ git commit -m "Цвет кнопок"', why: 'Коммит берёт только индекс. Сначала add — потом commit.' },
-      { title: 'Не та папка', lang: 'html', file: 'Terminal', bad: '$ git init\n# в домашней папке пользователя', good: '$ cd ~/Desktop/homework\n$ git init', why: 'init в чужой папке превратит её в репозиторий целиком. Сначала pwd и cd в папку проекта.' },
-      { title: 'Сообщение-пустышка', lang: 'html', file: 'Terminal', bad: '$ git commit -m "правки"', good: '$ git commit -m "Меню по центру на телефоне"', why: 'Через месяц «правки» ничего не скажут. Сообщение — что изменилось.' },
-      { title: 'Секрет в истории', lang: 'html', file: 'Terminal', bad: '$ git add .\n# в папке был passwords.txt', good: '# .gitignore\npasswords.txt\n$ git add .', why: 'Однажды закоммиченный файл остаётся в истории. Исключаем через .gitignore ДО add.' },
-      { title: 'Открылся vim', lang: 'html', file: 'Terminal', bad: '$ git commit\n# непонятный редактор, не выйти', good: '# в редакторе: Esc, :q! и Enter\n$ git commit -m "Сообщение"', why: 'Без -m Git открывает редактор для сообщения. Выход — :q!, потом коммит с -m.' },
-      { title: 'restore не тот файл', lang: 'html', file: 'Terminal', bad: '$ git restore .\n# пропали ВСЕ несохранённые правки', good: '$ git restore index.html', why: 'restore безвозвратно отменяет правки. Указывайте конкретный файл и сначала смотрите status.' },
+      { title: 'Коммит пустой', task: 'Сохранить в истории новый цвет кнопок.', got: 'Git: «nothing added to commit».', lang: 'html', file: 'Terminal', bad: '$ git commit -m "Цвет кнопок"\nnothing added to commit', good: '$ git add style.css\n$ git commit -m "Цвет кнопок"', why: 'Коммит берёт только индекс. Сначала add — потом commit.' },
+      { title: 'Репозиторий не там', task: 'Репозиторий в папке проекта.', got: 'Git следит за всей домашней папкой.', lang: 'html', file: 'Terminal', bad: '$ git init\n# в домашней папке пользователя', good: '$ cd ~/Desktop/homework\n$ git init', why: 'init в чужой папке превратит её в репозиторий целиком. Сначала pwd и cd в папку проекта.' },
+      { title: 'История непонятная', task: 'По истории понятно, что и когда меняли.', got: 'В истории десять коммитов «правки».', lang: 'html', file: 'Terminal', bad: '$ git commit -m "правки"', good: '$ git commit -m "Меню по центру на телефоне"', why: 'Через месяц «правки» ничего не скажут. Сообщение — что изменилось.' },
+      { title: 'Секрет в истории', task: 'В репозиторий попадает только код сайта.', got: 'В истории оказался passwords.txt.', lang: 'html', file: 'Terminal', bad: '$ git add .\n# в папке был passwords.txt', good: '# .gitignore\npasswords.txt\n$ git add .', why: 'Однажды закоммиченный файл остаётся в истории. Исключаем через .gitignore ДО add.' },
+      { title: 'Не выйти из редактора', task: 'Сделать коммит.', got: 'Открылся непонятный редактор, из него не выйти.', lang: 'html', file: 'Terminal', bad: '$ git commit\n# непонятный редактор, не выйти', good: '# в редакторе: Esc, :q! и Enter\n$ git commit -m "Сообщение"', why: 'Без -m Git открывает редактор для сообщения. Выход — :q!, потом коммит с -m.' },
+      { title: 'Пропали все правки', task: 'Отменить правки в одном файле.', got: 'Пропали несохранённые правки во всех файлах.', lang: 'html', file: 'Terminal', bad: '$ git restore .\n# пропали ВСЕ несохранённые правки', good: '$ git restore index.html', why: 'restore безвозвратно отменяет правки. Указывайте конкретный файл и сначала смотрите status.' },
     ],
 
     practice: {

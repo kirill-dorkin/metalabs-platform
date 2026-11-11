@@ -143,12 +143,12 @@
     ],
 
     bugs: [
-      { title: 'Точка в HTML', lang: 'html', bad: '<p class=".price">220 сом</p>', good: '<p class="price">220 сом</p>', why: 'Точка — часть CSS-селектора, а не имени класса. В атрибуте — просто имя.' },
-      { title: 'Забыли точку в CSS', file: 'style.css', bad: 'price {\n  color: orange;\n}', good: '.price {\n  color: orange;\n}', why: 'Без точки `price` — селектор ТЕГА `<price>`. Такого тега нет — правило никому не применится.' },
-      { title: 'Два атрибута class', lang: 'html', bad: '<article class="card" class="card--hit">', good: '<article class="card card--hit">', why: 'Атрибут class у тега один. Второй браузер выбросит. Несколько классов — через пробел в одном атрибуте.' },
-      { title: 'Пробел не там', file: 'style.css', bad: '.card .card--hit {\n  background: #fff1d6;\n}', good: '.card.card--hit {\n  background: #fff1d6;\n}', why: 'С пробелом — «hit ВНУТРИ card», а это один и тот же элемент. Без пробела — оба класса у одного.' },
-      { title: 'Проиграли по весу', file: 'style.css', bad: '.team p { color: red; }\n.role { color: gray; }\n/* роль всё равно красная */', good: '.team p { color: red; }\n.member .role { color: gray; }', why: '`.team p` — класс + тег, `.role` — один класс. Чтобы победить, поднимаем вес: два класса.' },
-      { title: 'Модификатор без блока', lang: 'html', bad: '<article class="card--hit">', good: '<article class="card card--hit">', why: 'Модификатор добавляет отличие к блоку. Без основного класса `card` карточка теряет все общие стили.' },
+      { title: 'Класс не сработал', task: 'Цена — оранжевая.', got: 'Цена обычного цвета.', lang: 'html', bad: '<p class=".price">220 сом</p>', good: '<p class="price">220 сом</p>', why: 'Точка — часть CSS-селектора, а не имени класса. В атрибуте — просто имя.' },
+      { title: 'Правило не сработало', task: 'Все цены — оранжевые.', got: 'Цены обычного цвета, правило никому не применилось.', file: 'style.css', bad: 'price {\n  color: orange;\n}', good: '.price {\n  color: orange;\n}', why: 'Без точки `price` — селектор ТЕГА `<price>`. Такого тега нет — правило никому не применится.' },
+      { title: 'Пропал один класс', task: 'Карточка-хит: общие стили карточки и выделение хита.', got: 'Работает только один из классов.', lang: 'html', bad: '<article class="card" class="card--hit">', good: '<article class="card card--hit">', why: 'Атрибут class у тега один. Второй браузер выбросит. Несколько классов — через пробел в одном атрибуте.' },
+      { title: 'Хит не выделился', task: 'Фон карточки-хита — светло-оранжевый.', got: 'Фон прежний.', file: 'style.css', bad: '.card .card--hit {\n  background: #fff1d6;\n}', good: '.card.card--hit {\n  background: #fff1d6;\n}', why: 'С пробелом — «hit ВНУТРИ card», а это один и тот же элемент. Без пробела — оба класса у одного.' },
+      { title: 'Цвет не поменялся', task: 'Роль в команде — серая.', got: 'Роль всё равно красная.', file: 'style.css', bad: '.team p { color: red; }\n.role { color: gray; }\n/* роль всё равно красная */', good: '.team p { color: red; }\n.member .role { color: gray; }', why: '`.team p` — класс + тег, `.role` — один класс. Чтобы победить, поднимаем вес: два класса.' },
+      { title: 'Карточка без стилей', task: 'Карточка-хит выглядит как карточка, только выделена.', got: 'Выделение есть, а рамки, отступов и фона карточки нет.', lang: 'html', bad: '<article class="card--hit">', good: '<article class="card card--hit">', why: 'Модификатор добавляет отличие к блоку. Без основного класса `card` карточка теряет все общие стили.' },
     ],
 
     practice: {

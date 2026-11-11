@@ -145,12 +145,12 @@
     ],
 
     bugs: [
-      { title: 'Нет rel', lang: 'html', bad: '<link href="style.css">', good: '<link rel="stylesheet" href="style.css">', why: 'Без `rel="stylesheet"` браузер не знает, что это файл стилей, и не применяет его.' },
-      { title: 'Неверный путь к стилям', lang: 'html', bad: '<!-- style.css лежит в папке css -->\n<link rel="stylesheet" href="style.css">', good: '<link rel="stylesheet" href="css/style.css">', why: 'href — относительный путь, как у картинок (урок 4). Нет файла — нет стилей, страница «голая».' },
-      { title: 'Забыли ;', file: 'style.css', bad: 'h1 {\n  color: #2f6f57\n  font-size: 40px;\n}', good: 'h1 {\n  color: #2f6f57;\n  font-size: 40px;\n}', why: 'Без `;` два объявления слились в одно неверное значение. Ломаются оба.' },
-      { title: 'Опечатка в свойстве', file: 'style.css', bad: 'p {\n  font-sise: 18px;\n}', good: 'p {\n  font-size: 18px;\n}', why: 'Браузер не знает `font-sise` и молча пропускает. VS Code подскажет: свойство подчёркнуто.' },
-      { title: 'Размер без px', file: 'style.css', bad: 'h1 {\n  font-size: 40;\n}', good: 'h1 {\n  font-size: 40px;\n}', why: 'У размеров нужна единица. Исключение — `line-height`: там число без px — множитель.' },
-      { title: 'Стиль в теге', lang: 'html', bad: '<h3 style="color: red;">Совет</h3>', good: '<h3>Совет</h3>\n<!-- style.css: h3 { color: #2f6f57; } -->', why: 'style в теге перебивает файл стилей и размазывает оформление по HTML. Всё — в style.css.' },
+      { title: 'Стили не подключились', task: 'Страница со стилями из style.css.', got: 'Страница «голая», стилей нет.', lang: 'html', bad: '<link href="style.css">', good: '<link rel="stylesheet" href="style.css">', why: 'Без `rel="stylesheet"` браузер не знает, что это файл стилей, и не применяет его.' },
+      { title: 'Страница голая', task: 'Стили из папки css применились.', got: 'Стилей нет, F12 → Network: style.css не найден.', lang: 'html', bad: '<!-- style.css лежит в папке css -->\n<link rel="stylesheet" href="style.css">', good: '<link rel="stylesheet" href="css/style.css">', why: 'href — относительный путь, как у картинок (урок 4). Нет файла — нет стилей, страница «голая».' },
+      { title: 'Цвет и размер пропали', task: 'Заголовок зелёный, 40px.', got: 'Ни цвета, ни размера — оба свойства не сработали.', file: 'style.css', bad: 'h1 {\n  color: #2f6f57\n  font-size: 40px;\n}', good: 'h1 {\n  color: #2f6f57;\n  font-size: 40px;\n}', why: 'Без `;` два объявления слились в одно неверное значение. Ломаются оба.' },
+      { title: 'Размер не поменялся', task: 'Абзацы — 18px.', got: 'Размер прежний, ошибок нигде не видно.', file: 'style.css', bad: 'p {\n  font-sise: 18px;\n}', good: 'p {\n  font-size: 18px;\n}', why: 'Браузер не знает `font-sise` и молча пропускает. VS Code подскажет: свойство подчёркнуто.' },
+      { title: 'Заголовок прежнего размера', task: 'Заголовок 40px.', got: 'Размер не изменился.', file: 'style.css', bad: 'h1 {\n  font-size: 40;\n}', good: 'h1 {\n  font-size: 40px;\n}', why: 'У размеров нужна единица. Исключение — `line-height`: там число без px — множитель.' },
+      { title: 'Стиль не из файла', task: 'Все стили — в style.css, легко менять.', got: 'Работает, но цвет зашит в HTML и перебивает файл стилей.', lang: 'html', bad: '<h3 style="color: red;">Совет</h3>', good: '<h3>Совет</h3>\n<!-- style.css: h3 { color: #2f6f57; } -->', why: 'style в теге перебивает файл стилей и размазывает оформление по HTML. Всё — в style.css.' },
     ],
 
     practice: {

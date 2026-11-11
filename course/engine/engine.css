@@ -2375,3 +2375,13 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .wt-side{justify-content:flex-start}                                     /* #6 весы: содержимое чаши от верха */
 .fw-table{margin-top:auto}                                               /* #8 таблица прижата к низу колонки */
 .fm-sent{margin-top:auto}                                                /* #13 «что уйдёт» прижато к низу колонки */
+/* разбор ошибок: «Хотели / Получилось» над кодом */
+.bug-area{display:flex;flex-direction:column;gap:22px;min-height:0;min-width:0}
+.bug-area>.bug-main{flex:1;min-height:0}
+.bug-task{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bug-task>div{padding:16px 22px;border-radius:18px;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--good)}
+.bug-task>div.got{border-left-color:var(--bad)}
+.bug-task .caps{display:block;margin-bottom:6px}
+.bug-task p{margin:0;font:600 25px/1.4 var(--sans);color:var(--ink)}
+body.light .bug-task>div{background:#fff}
+.bug-task p{font-size:27px}

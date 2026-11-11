@@ -26,7 +26,7 @@ document.body.innerHTML = '<div class="viewport"><div class="deck" id="deck"><ma
   + '<footer class="bar"><div class="bar-left"><a class="brand" href="/" title="Все уроки курса"><span class="brand-mark" aria-hidden="true">{ }</span><span>' + TR.brand + '</span><small>' + TR.name + ' · урок ' + L.n + '</small></a>'
   + '<button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div><div class="segments" id="segments" aria-hidden="true"></div>'
   + '<div class="bar-right"><span class="bar-section" id="sectionTitle"></span><span class="bar-count" id="slideCounter"></span><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд">←</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд">→</button></div></footer>'
-  + '<nav class="hud" id="hud" aria-label="Настройки презентации"><strong class="hud-title" id="currentTitle"></strong><button class="hud-btn" id="outlineBtn" type="button">Слайды <kbd>G</kbd></button><button class="hud-btn" id="notesBtn" type="button">Заметки <kbd>N</kbd></button><button class="hud-btn" id="themeBtn" type="button">Тема <kbd>T</kbd></button><button class="hud-btn" id="fullscreenBtn" type="button">Экран <kbd>F</kbd></button></nav></div></div>'
+  + '<nav class="hud" id="hud" aria-label="Настройки презентации"><strong class="hud-title" id="currentTitle"></strong><button class="hud-btn" id="outlineBtn" type="button">Слайды <kbd>G</kbd></button><button class="hud-btn" id="notesBtn" type="button">Заметки <kbd>N</kbd></button><button class="hud-btn" id="themeBtn" type="button">Тема <kbd>T</kbd></button><button class="hud-btn" id="fullscreenBtn" type="button">Экран <kbd>F</kbd></button><button class="hud-btn" id="safeBtn" type="button">Проектор <kbd>P</kbd></button></nav></div></div>'
   + '<div class="overlay" id="outlineOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Содержание"><div class="side-head"><div><small>' + esc(FULL) + '</small><h2>Все слайды</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="outline-list" id="outlineList"></div></aside></div>'
   + '<div class="overlay" id="notesOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Заметки преподавателя"><div class="side-head"><div><small>ТОЛЬКО ДЛЯ ПРЕПОДАВАТЕЛЯ</small><h2>Подсказки к слайду</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="notes-content" id="notesContent"></div><div class="teacher-shortcuts"><b>Клавиши</b><p>← → — слайды · Пробел / ↓ — шаг демо · G — оглавление · N — заметки · T — тема · F — экран · Esc — закрыть</p></div></aside></div>'
   + '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
@@ -423,10 +423,12 @@ function bugsView(s, st) {
   st.open = st.open || {};
   const B = L.bugs, i = st.bug || 0, b = B[i], open = st.open[i];
   const cap = b.file || (b.lang === 'html' ? 'index.html' : TR.file);
+  // «Хотели / Получилось» — без этого непонятно, что искать; название в списке — симптом, а не ответ
+  const task = b.task ? '<div class="bug-task"><div><span class="caps">Хотели</span><p>' + rich(b.task) + '</p></div><div class="got"><span class="caps">Получилось</span><p>' + rich(b.got || '') + '</p></div></div>' : '';
   return '<div class="bugs2"><div class="bug-list">' + B.map((x, k) => '<button class="bug-tab ' + (k === i ? 'active' : '') + ' ' + (st.open[k] ? 'done' : '') + '" data-action="bug-pick" data-value="' + k + '"><span>' + pad(k + 1) + '</span>' + esc(x.title) + '</button>').join('') + '</div>'
-    + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeWindow(b.bad, { lang: b.lang, caption: cap }) + '</div>'
+    + '<div class="bug-area">' + task + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeWindow(b.bad, { lang: b.lang, caption: cap }) + '</div>'
     + (open ? '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>' + codeWindow(b.good, { lang: b.lang, caption: cap }) + '<p class="bug-why">' + rich(b.why) + '</p></div>'
-      : '<div class="bug-hidden"><p>Почему не работает? Ответьте вслух.</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>') + '</div></div>';
+      : '<div class="bug-hidden"><p>' + (b.task ? 'Найдите, что в коде не так. Ответьте вслух.' : 'Почему не работает? Ответьте вслух.') + '</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>') + '</div></div></div>';
 }
 function practice(s, st) {
   const p = L.practice[s.practice], joint = s.practice === 'joint';
@@ -670,6 +672,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key.toLowerCase() === 'n') toggleOverlay('notesOverlay');
   else if (e.key.toLowerCase() === 't') toggleTheme();
   else if (e.key.toLowerCase() === 'f') document.getElementById('fullscreenBtn').click();
+  else if (e.key.toLowerCase() === 'p' || e.key.toLowerCase() === 'з') cycleSafe();
 }, true);
 try { if (localStorage.getItem(THEME_KEY) === 'dark') document.body.classList.remove('light'); else document.body.classList.add('light'); } catch (e) { document.body.classList.add('light'); }
 // ?theme=dark|light и ?step=N — открыть слайд в нужной теме и на нужном шаге (скриншоты, проверка)
@@ -677,7 +680,15 @@ const QS = new URLSearchParams(location.search);
 if (QS.get('theme')) document.body.classList.toggle('light', QS.get('theme') !== 'dark');
 setThemeLabel();
 const deck = document.getElementById('deck');
-function scaleDeck() { deck.style.setProperty('--s', Math.min(innerWidth / 1920, innerHeight / 1080)); }
+// Режим «Проектор»: многие проекторы и телевизоры срезают края картинки (overscan) — оставляем поля.
+// Размер полей запоминается на этом компьютере; ?safe=0.9 — задать вручную.
+const SAFE_KEY = 'ml-safe';
+let safe = 1;
+try { safe = Number(QS.get('safe') || localStorage.getItem(SAFE_KEY)) || 1; } catch (e) { safe = Number(QS.get('safe')) || 1; }
+function scaleDeck() { deck.style.setProperty('--s', Math.min(innerWidth / 1920, innerHeight / 1080) * safe); setSafeLabel(); }
+function setSafeLabel() { const b = document.getElementById('safeBtn'); if (b) b.innerHTML = 'Проектор' + (safe < 1 ? ' · поля ' + Math.round((1 - safe) * 100) + '%' : '') + ' <kbd>P</kbd>'; }
+function cycleSafe() { safe = safe >= 1 ? 0.92 : safe > 0.88 ? 0.86 : 1; try { localStorage.setItem(SAFE_KEY, String(safe)); } catch (e) { /* без памяти — просто на этот раз */ } scaleDeck(); notify(safe < 1 ? 'Проектор: поля ' + Math.round((1 - safe) * 100) + '% — края не обрежутся' : 'Проектор: без полей'); }
+document.getElementById('safeBtn').addEventListener('click', (e) => { e.currentTarget.blur(); cycleSafe(); });
 scaleDeck();
 window.addEventListener('resize', scaleDeck);
 const hud = document.getElementById('hud');

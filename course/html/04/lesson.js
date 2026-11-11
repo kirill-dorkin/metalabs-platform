@@ -134,12 +134,12 @@
     ],
 
     bugs: [
-      { title: 'Путь из папки без ../', lang: 'html', bad: '<!-- pages/about.html -->\n<img src="img/latte.svg">', good: '<!-- pages/about.html -->\n<img src="../img/latte.svg">', why: 'Путь считается от файла со ссылкой. Из pages нужно сначала выйти наверх: `../`.' },
-      { title: 'Регистр в имени', lang: 'html', bad: '<img src="img/Latte.svg">\n<!-- файл: img/latte.svg -->', good: '<img src="img/latte.svg">', why: 'На сервере `Latte.svg` и `latte.svg` — разные файлы. Имена пишем строчными и копируем точно.' },
-      { title: 'Обратный слеш', lang: 'html', bad: '<a href="pages\\about.html">О нас</a>', good: '<a href="pages/about.html">О нас</a>', why: 'В адресах — только прямой слеш `/`. Обратный — путь Windows, браузер его не поймёт.' },
-      { title: 'Путь с диска', lang: 'html', bad: '<img src="C:/Users/Aibek/site/img/a.svg">', good: '<img src="img/a.svg">', why: 'Путь с диска работает только на вашем компьютере. У всех остальных — битая картинка. Пути — относительные.' },
-      { title: 'Два main', lang: 'html', bad: '<main>Меню</main>\n<main>Контакты</main>', good: '<main>\n  <section>Меню</section>\n  <section>Контакты</section>\n</main>', why: 'main — один на страницу. Части главного — section.' },
-      { title: 'Меню в div', lang: 'html', bad: '<div>\n  <a href="index.html">Главная</a>\n  <a href="menu.html">Меню</a>\n</div>', good: '<nav>\n  <a href="index.html">Главная</a>\n  <a href="menu.html">Меню</a>\n</nav>', why: 'Главные ссылки сайта — в `<nav>`. Выглядит так же, но браузер и чтец понимают: это меню.' },
+      { title: 'Картинка не нашлась', task: 'На странице pages/about.html — картинка латте.', got: 'Битая картинка.', lang: 'html', bad: '<!-- pages/about.html -->\n<img src="img/latte.svg">', good: '<!-- pages/about.html -->\n<img src="../img/latte.svg">', why: 'Путь считается от файла со ссылкой. Из pages нужно сначала выйти наверх: `../`.' },
+      { title: 'Работает не у всех', task: 'Картинка видна у всех.', got: 'У вас видно, а на сервере — битая картинка.', lang: 'html', bad: '<img src="img/Latte.svg">\n<!-- файл: img/latte.svg -->', good: '<img src="img/latte.svg">', why: 'На сервере `Latte.svg` и `latte.svg` — разные файлы. Имена пишем строчными и копируем точно.' },
+      { title: 'Ссылка не открывается', task: 'Ссылка «О нас» открывает страницу.', got: '«Файл не найден».', lang: 'html', bad: '<a href="pages\\about.html">О нас</a>', good: '<a href="pages/about.html">О нас</a>', why: 'В адресах — только прямой слеш `/`. Обратный — путь Windows, браузер его не поймёт.' },
+      { title: 'Картинка только у меня', task: 'Картинка видна у всех, кто откроет сайт.', got: 'На вашем компьютере видно, у остальных — битая.', lang: 'html', bad: '<img src="C:/Users/Aibek/site/img/a.svg">', good: '<img src="img/a.svg">', why: 'Путь с диска работает только на вашем компьютере. У всех остальных — битая картинка. Пути — относительные.' },
+      { title: 'Два главных блока', task: 'Страница с одним главным содержимым и разделами.', got: 'Выглядит нормально, но разметка неверная: главное у страницы одно.', lang: 'html', bad: '<main>Меню</main>\n<main>Контакты</main>', good: '<main>\n  <section>Меню</section>\n  <section>Контакты</section>\n</main>', why: 'main — один на страницу. Части главного — section.' },
+      { title: 'Меню без смысла', task: 'Главное меню сайта.', got: 'Ссылки на месте, но браузер и чтец не понимают, что это меню.', lang: 'html', bad: '<div>\n  <a href="index.html">Главная</a>\n  <a href="menu.html">Меню</a>\n</div>', good: '<nav>\n  <a href="index.html">Главная</a>\n  <a href="menu.html">Меню</a>\n</nav>', why: 'Главные ссылки сайта — в `<nav>`. Выглядит так же, но браузер и чтец понимают: это меню.' },
     ],
 
     practice: {

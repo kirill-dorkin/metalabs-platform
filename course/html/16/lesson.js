@@ -122,12 +122,12 @@
     ],
 
     bugs: [
-      { title: 'Вливали не туда', file: 'Terminal', bad: '$ git branch\n* feature/menu\n$ git merge main', good: '$ git switch main\n$ git merge feature/menu', why: 'merge вливает указанную ветку в текущую. Стоим в той, КУДА вливаем.' },
-      { title: 'Маркеры на сайте', file: 'index.html', bad: '<<<<<<< HEAD\n<h1>Кофейня ☕</h1>\n=======\n<h1>Кофейня с 8:00</h1>\n>>>>>>> feature/title', good: '<h1>Кофейня ☕ с 8:00</h1>', why: 'Маркеры — подсказка Git, а не код. Удаляем все три и лишний вариант.' },
-      { title: 'Работа прямо в main', file: 'Terminal', bad: '$ git branch\n* main\n# неделю коммитим всё сюда', good: '$ git switch -c feature/contacts\n# коммиты в ветке → PR', why: 'В main — только готовое и проверенное. Каждая задача — своя ветка и Pull Request.' },
-      { title: 'Ветка без push', file: 'Terminal', bad: '# «открой PR» — а на GitHub ветки нет\n$ git push\nfatal: no upstream branch', good: '$ git push -u origin feature/contacts', why: 'Новую ветку первый раз отправляем с -u и её именем.' },
-      { title: 'force push', file: 'Terminal', bad: '$ git push --force\n# коммиты напарника пропали', good: '$ git pull\n$ git push', why: '--force перезаписывает историю на GitHub. Чужая работа исчезает. В команде — никогда.' },
-      { title: 'Удалили не слитую', file: 'Terminal', bad: '$ git branch -d feature/menu\nerror: not fully merged', good: '$ git switch main\n$ git merge feature/menu\n$ git branch -d feature/menu', why: 'Git защищает работу: -d не удалит ветку, которую ещё не влили. Сначала merge.' },
+      { title: 'Влили не туда', task: 'Влить готовую ветку меню в main.', got: 'main не изменился, а в ветку меню приехал main.', file: 'Terminal', bad: '$ git branch\n* feature/menu\n$ git merge main', good: '$ git switch main\n$ git merge feature/menu', why: 'merge вливает указанную ветку в текущую. Стоим в той, КУДА вливаем.' },
+      { title: 'Странные знаки на сайте', task: 'На сайте один заголовок.', got: 'На сайте видно «<<<<<<< HEAD» и оба варианта.', file: 'index.html', bad: '<<<<<<< HEAD\n<h1>Кофейня ☕</h1>\n=======\n<h1>Кофейня с 8:00</h1>\n>>>>>>> feature/title', good: '<h1>Кофейня ☕ с 8:00</h1>', why: 'Маркеры — подсказка Git, а не код. Удаляем все три и лишний вариант.' },
+      { title: 'main сломан', task: 'В main всегда рабочий сайт.', got: 'В main недоделанная работа за неделю.', file: 'Terminal', bad: '$ git branch\n* main\n# неделю коммитим всё сюда', good: '$ git switch -c feature/contacts\n# коммиты в ветке → PR', why: 'В main — только готовое и проверенное. Каждая задача — своя ветка и Pull Request.' },
+      { title: 'Нечего открыть в PR', task: 'Открыть Pull Request по новой ветке.', got: 'Ветки на GitHub нет, push: no upstream branch.', file: 'Terminal', bad: '# «открой PR» — а на GitHub ветки нет\n$ git push\nfatal: no upstream branch', good: '$ git push -u origin feature/contacts', why: 'Новую ветку первый раз отправляем с -u и её именем.' },
+      { title: 'Работа напарника пропала', task: 'Отправить свои коммиты.', got: 'Коммиты напарника исчезли с GitHub.', file: 'Terminal', bad: '$ git push --force\n# коммиты напарника пропали', good: '$ git pull\n$ git push', why: '--force перезаписывает историю на GitHub. Чужая работа исчезает. В команде — никогда.' },
+      { title: 'Ветка не удаляется', task: 'Удалить ветку, работа в ней закончена.', got: 'error: not fully merged.', file: 'Terminal', bad: '$ git branch -d feature/menu\nerror: not fully merged', good: '$ git switch main\n$ git merge feature/menu\n$ git branch -d feature/menu', why: 'Git защищает работу: -d не удалит ветку, которую ещё не влили. Сначала merge.' },
     ],
 
     practice: {
