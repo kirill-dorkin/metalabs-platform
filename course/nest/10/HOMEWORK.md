@@ -37,6 +37,5 @@ NestJS #10. Рефакторинг API на базу данных
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/nest/10/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=nest/10&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/nest/10/materials/SUMMARY.md |

@@ -36,6 +36,5 @@ NestJS #7. Хакатон: Backend MVP
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/nest/07/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=nest/07&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/nest/07/materials/SUMMARY.md |

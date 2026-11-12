@@ -37,6 +37,5 @@ React #8. Хакатон: Frontend MVP
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/react/08/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=react/08&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/react/08/materials/SUMMARY.md |

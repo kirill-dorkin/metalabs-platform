@@ -36,6 +36,5 @@ JavaScript #2. Типы данных
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/js/02/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=js/02&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/js/02/materials/SUMMARY.md |

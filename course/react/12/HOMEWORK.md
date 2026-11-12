@@ -37,6 +37,5 @@ React #12. Redux в компонентах
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/react/12/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=react/12&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/react/12/materials/SUMMARY.md |

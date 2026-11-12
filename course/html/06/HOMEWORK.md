@@ -36,6 +36,5 @@ HTML&CSS #6. Классы, селекторы, приоритеты
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/html/06/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=html/06&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/html/06/materials/SUMMARY.md |

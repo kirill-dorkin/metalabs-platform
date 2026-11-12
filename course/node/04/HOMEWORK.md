@@ -37,6 +37,5 @@ API заказов на Express, разложенный по слоям: мар�
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/node/04/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=node/04&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/node/04/materials/SUMMARY.md |

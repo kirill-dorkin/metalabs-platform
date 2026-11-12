@@ -38,6 +38,5 @@ HTML&CSS #13. Формы и финал HTML&CSS
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/html/13/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=html/13&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/html/13/materials/SUMMARY.md |

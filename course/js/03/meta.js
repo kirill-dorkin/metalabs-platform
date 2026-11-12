@@ -1,0 +1,1 @@
+window.LESSON = {"track":"js","n":3,"title":"Операторы и математика","materials":{"joint":{"title":"Вместе: калькулятор заказа","files":["script.js","index.html"]},"solo":{"title":"Самостоятельно: тренировка в цифрах","files":["script.js","index.html"]},"homework":{"title":"Домашнее задание: калькулятор доставки","files":["script.js","index.html"]}}};

@@ -1,0 +1,1 @@
+window.LESSON = {"track":"react","n":11,"title":"Redux Toolkit: архитектура","materials":{"joint":{"title":"Вместе: стор кофейни","files":["src/main.ts","package.json"]},"solo":{"title":"Самостоятельно: стор задач","files":["src/main.ts","package.json"]},"homework":{"title":"Домашнее задание: стор магазина","files":["src/main.ts","package.json"]}}};

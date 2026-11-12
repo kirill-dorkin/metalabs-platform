@@ -37,6 +37,5 @@ NestJS #4. DTO, валидация и Swagger
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/nest/04/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=nest/04&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/nest/04/materials/SUMMARY.md |

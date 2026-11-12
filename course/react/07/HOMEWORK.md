@@ -37,6 +37,5 @@ React #7. React Router: страницы и параметры
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/react/07/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=react/07&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/react/07/materials/SUMMARY.md |

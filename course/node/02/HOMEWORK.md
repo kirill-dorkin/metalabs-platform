@@ -37,6 +37,5 @@ HTTP-сервер на чистом Node.js без библиотек: эхо т
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/node/02/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=node/02&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/node/02/materials/SUMMARY.md |

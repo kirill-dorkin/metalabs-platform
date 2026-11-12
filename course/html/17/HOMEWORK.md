@@ -38,6 +38,5 @@ HTML&CSS #17. Проект в паре
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/html/17/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=html/17&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/html/17/materials/SUMMARY.md |

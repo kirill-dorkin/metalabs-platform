@@ -36,6 +36,5 @@ JavaScript #16. События: клики и реакции
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/js/16/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=js/16&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/js/16/materials/SUMMARY.md |

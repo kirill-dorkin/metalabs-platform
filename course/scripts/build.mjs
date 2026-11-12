@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
+import { stripAnswers } from './strip-answers.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const BASE = process.env.COURSE_URL || 'https://metalabs-platform.vercel.app'; // сайт курса — платформа (старый metalabs-course не обновляется)
@@ -46,12 +47,28 @@ for (const l of lessons) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">${L.fa ? '\n  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">' : ''}
   <link rel="stylesheet" href="/engine/engine.css?v=${ver}">
-  <script src="./lesson.js?v=${ver}" defer></script>
+  <script>
+    // Файл урока отдаёт сервер: преподавателю — всегда, ученику — по ссылке группы (?live=код).
+    // Локальный просмотр (python -m http.server на 3180) берёт файл рядом.
+    (function () { var k = new URLSearchParams(location.search).get('live') || '';
+      var src = location.port === '3180' ? './lesson.js?v=${ver}' : '/api/slides/${l.track}/${l.n}.js?v=${ver}&k=' + encodeURIComponent(k);
+      document.write('<script src="' + src + '"><\\/script>'); })();
+  </script>
   <script src="/engine/engine.js?v=${ver}" defer></script>
 </head>
 <body class="light"></body>
 </html>
 `);
+
+  // для сервера: полный урок и версия без ответов (на время объяснения) — server/lessons/<трек>-<номер>.js
+  const srv = path.join(ROOT, '..', 'server', 'lessons');
+  fs.mkdirSync(srv, { recursive: true });
+  const src = fs.readFileSync(l.file, 'utf8');
+  const put = (f, text) => { const p = path.join(srv, f); if (!fs.existsSync(p) || fs.readFileSync(p, 'utf8') !== text) fs.writeFileSync(p, text); };
+  put(l.track + '-' + l.n + '.js', src);
+  put(l.track + '-' + l.n + '.live.js', stripAnswers(src));
+  // открытые сведения для страницы «ТЗ онлайн»: название и файлы заданий, без слайдов
+  fs.writeFileSync(path.join(l.dir, 'meta.js'), 'window.LESSON = ' + JSON.stringify({ track: L.track, n: L.n, title: L.title, materials: L.materials || {} }) + ';\n');
 
   // шпаргалка
   let s = '# ' + full + ' — шпаргалка\n\n';
@@ -68,7 +85,7 @@ for (const l of lessons) {
   if (P.homework) h += '## Домашнее задание — описание\n```\n' + P.homework.trim() + '\n```\n\n';
   h += '## Материалы — загрузить ZIP\n- `materials/joint.zip` — практика вместе\n- `materials/solo.zip` — самостоятельная\n- `materials/homework.zip` — домашнее задание\n\n';
   h += '## Доп. ссылки\n| Название | URL |\n|---|---|\n';
-  h += '| Презентация к уроку | ' + url + ' |\n';
+  // ссылка на сам урок — своя у каждой группы (с кодом): кнопка «Для CRM» на главной → «Создать ссылку для группы»
   h += '| ТЗ домашки онлайн | ' + BASE + '/view/?l=' + l.track + '/' + l.n + '&p=homework |\n';
   h += '| Шпаргалка | ' + url + 'materials/SUMMARY.md |\n';
   fs.writeFileSync(path.join(l.dir, 'HOMEWORK.md'), h);

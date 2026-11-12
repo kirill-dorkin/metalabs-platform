@@ -1,0 +1,1 @@
+window.LESSON = {"track":"html","n":2,"title":"Структура HTML-документа","materials":{"joint":{"title":"Вместе: скелет страницы с нуля","files":["index.html"]},"solo":{"title":"Самостоятельно: почините документ","files":["index.html"]},"homework":{"title":"Домашнее задание: страница барбершопа","files":["index.html"]}}};

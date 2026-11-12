@@ -1,0 +1,1 @@
+window.LESSON = {"track":"html","n":6,"title":"Классы, селекторы, приоритеты","materials":{"joint":{"title":"Вместе: карточки меню по БЭМ","files":["style.css","index.html"]},"solo":{"title":"Самостоятельно: плейлист по БЭМ","files":["style.css","index.html"]},"homework":{"title":"Домашнее задание: команда по БЭМ","files":["style.css","index.html"]}}};

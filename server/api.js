@@ -4,6 +4,9 @@
 //   /api/teacher/…  кабинет преподавателя (один вход на всё)
 //   /api/live/…     трансляция урока: преподаватель ведёт, ученики следуют
 import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as lesson from './services/lesson.js';
 import * as exam from './services/exam.js';
 import * as admin from './services/admin.js';
@@ -19,6 +22,17 @@ import { wrap, clientIp, attemptToken as token, isDeployed, rateLimit, sendCsv, 
 
 const safeFileName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '_').slice(0, 80) || 'report';
 const lessonId = (req) => req.params.track + '/' + req.params.n;
+// Файлы уроков для сервера: server/lessons/<трек>-<номер>.js (полный) и .live.js (без ответов) — их пишет course/scripts/build.mjs
+const LESSONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'lessons');
+const lessonCache = new Map();
+function lessonSource(id, variant) {
+  const key = id + ':' + variant;
+  if (!lessonCache.has(key)) {
+    const f = path.join(LESSONS_DIR, id.replace('/', '-') + (variant === 'live' ? '.live.js' : '.js'));
+    lessonCache.set(key, fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null);
+  }
+  return lessonCache.get(key);
+}
 
 export function createApi() {
   const api = express.Router();
@@ -57,6 +71,9 @@ export function createApi() {
   // поэтому сервер получает примерно один запрос в секунду на класс, сколько бы учеников ни смотрело.
   const LV = express.Router();
   LV.post('/start', requireTeacher, wrap(async (req, res) => res.json(await live.start(req.body?.lesson, req.body?.state))));
+  LV.post('/create', requireTeacher, wrap(async (req, res) => res.json(await live.create(req.body?.lesson))));
+  LV.get('/rooms', requireTeacher, wrap(async (req, res) => res.json(await live.rooms(req.query.lesson))));
+  LV.post('/:code/go', requireTeacher, wrap(async (req, res) => res.json(await live.go(req.params.code, req.body?.state))));
   LV.put('/:code', requireTeacher, wrap(async (req, res) => res.json(await live.push(req.params.code, req.body?.state))));
   LV.post('/:code/mode', requireTeacher, wrap(async (req, res) => res.json(await live.setMode(req.params.code, req.body?.mode))));
   LV.post('/:code/token-teacher', requireTeacher, wrap(async (req, res) => res.json(await live.ablyTokenRequest(req.params.code, 'teacher'))));
@@ -69,6 +86,20 @@ export function createApi() {
     res.json(room);
   }));
   api.use('/live', LV);
+
+  // ───────── Слайды урока: файл урока отдаёт только сервер — преподавателю всегда, ученику по ссылке группы.
+  // Пока урок не начался или идёт объяснение — версия без ответов и пояснений (server/lessons/*.live.js).
+  api.get('/slides/:track/:file', wrap(async (req, res) => {
+    const m = /^(\d{2})\.js$/.exec(req.params.file || '');
+    const id = req.params.track + '/' + (m ? m[1] : 'xx');
+    res.type('application/javascript');
+    let a;
+    try { a = await live.slidesAccess(id, String(req.query.k || ''), isTeacher(req)); }
+    catch (e) { if (e.status === 403 || e.status === 400) return res.status(200).send('window.LESSON_ACCESS = { denied: true };'); throw e; }
+    const file = lessonSource(id, a.variant);
+    if (!file) return res.status(200).send('window.LESSON_ACCESS = { denied: true, missing: true };');
+    res.send(file + '\nwindow.LESSON_ACCESS = ' + JSON.stringify(a.access) + ';');
+  }));
 
   // ───────── Преподаватель: вход
   api.get('/teacher/me', (req, res) => res.json({ teacher: isTeacher(req), defaultPassword: usingDefaultPassword(), deployed: isDeployed() }));

@@ -1,0 +1,1 @@
+window.LESSON = {"track":"js","n":8,"title":"Строки","materials":{"joint":{"title":"Вместе: поиск по меню","files":["script.js","index.html"]},"solo":{"title":"Самостоятельно: имя и телефон","files":["script.js","index.html"]},"homework":{"title":"Домашнее задание: генератор никнеймов","files":["script.js","index.html"]}}};

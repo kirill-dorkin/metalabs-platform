@@ -36,6 +36,5 @@ JavaScript #7. Стрелочные функции и область видим�
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/js/07/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=js/07&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/js/07/materials/SUMMARY.md |

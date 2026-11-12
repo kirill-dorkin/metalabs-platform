@@ -35,6 +35,5 @@ HTML&CSS #7. Box Model
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/html/07/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=html/07&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/html/07/materials/SUMMARY.md |

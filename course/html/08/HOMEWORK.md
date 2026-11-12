@@ -36,6 +36,5 @@ HTML&CSS #8. Display
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/html/08/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=html/08&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/html/08/materials/SUMMARY.md |

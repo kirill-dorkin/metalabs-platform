@@ -38,6 +38,5 @@ NestJS #16. Финальный хакатон: безопасный FullStack
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/nest/16/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=nest/16&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/nest/16/materials/SUMMARY.md |

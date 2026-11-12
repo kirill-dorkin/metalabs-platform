@@ -1,0 +1,1 @@
+window.LESSON = {"track":"html","n":13,"title":"Формы и финал HTML&CSS","materials":{"joint":{"title":"Вместе: форма записи на ремонт","files":["index.html","style.css"]},"solo":{"title":"Самостоятельно: форма входа","files":["index.html","style.css"]},"homework":{"title":"Домашнее задание: форма записи","files":["index.html","style.css"]}}};

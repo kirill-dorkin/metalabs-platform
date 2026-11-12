@@ -37,6 +37,5 @@ React #16. Мутации и инвалидация кэша
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/react/16/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=react/16&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/react/16/materials/SUMMARY.md |

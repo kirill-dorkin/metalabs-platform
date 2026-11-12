@@ -36,6 +36,5 @@ JavaScript #8. Строки
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/js/08/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=js/08&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/js/08/materials/SUMMARY.md |

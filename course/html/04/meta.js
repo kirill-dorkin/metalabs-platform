@@ -1,0 +1,1 @@
+window.LESSON = {"track":"html","n":4,"title":"Семантика и пути","materials":{"joint":{"title":"Вместе: сайт кофейни из двух страниц","files":["index.html","menu.html"]},"solo":{"title":"Самостоятельно: из div — в семантику","files":["index.html"]},"homework":{"title":"Домашнее задание: сайт-портфолио","files":["index.html","pages/contacts.html"]}}};

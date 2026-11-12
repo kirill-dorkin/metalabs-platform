@@ -1,0 +1,1 @@
+window.LESSON = {"track":"js","n":7,"title":"Стрелочные функции и область видимости","materials":{"joint":{"title":"Вместе: мини-калькулятор на стрелках","files":["script.js","index.html"]},"solo":{"title":"Самостоятельно: игровой счёт","files":["script.js","index.html"]},"homework":{"title":"Домашнее задание: счётчики и скидки","files":["script.js","index.html"]}}};

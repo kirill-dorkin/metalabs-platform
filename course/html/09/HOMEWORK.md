@@ -35,6 +35,5 @@ HTML&CSS #9. Flexbox
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/html/09/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=html/09&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/html/09/materials/SUMMARY.md |

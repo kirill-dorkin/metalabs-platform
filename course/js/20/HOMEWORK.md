@@ -40,6 +40,5 @@ JavaScript #20. Деструктуризация, spread и rest
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/js/20/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=js/20&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/js/20/materials/SUMMARY.md |

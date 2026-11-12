@@ -37,6 +37,5 @@ HTML&CSS #15. Git: GitHub и Pages
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/html/15/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=html/15&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/html/15/materials/SUMMARY.md |

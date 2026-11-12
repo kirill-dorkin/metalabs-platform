@@ -1,0 +1,1 @@
+window.LESSON = {"track":"html","n":12,"title":"Адаптив: @media, mobile-first, анимации","materials":{"joint":{"title":"Вместе: адаптивная сетка услуг","files":["style.css","index.html"]},"solo":{"title":"Самостоятельно: шапка с бургером","files":["style.css","index.html"]},"homework":{"title":"Домашнее задание: сайт для телефона","files":["style.css","index.html"]}}};

@@ -37,6 +37,5 @@ HTML&CSS #5. Знакомство с CSS
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/html/05/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=html/05&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/html/05/materials/SUMMARY.md |

@@ -37,6 +37,5 @@ React #14. Свои хуки, Portals и Error Boundaries
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/react/14/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=react/14&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/react/14/materials/SUMMARY.md |

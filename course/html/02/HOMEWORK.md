@@ -37,6 +37,5 @@ HTML&CSS #2. Структура HTML-документа
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/html/02/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=html/02&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/html/02/materials/SUMMARY.md |

@@ -8,9 +8,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/engine/engine.css?v=mwdgjp1cmwdh472lmwc4xgwg">
-  <script src="./lesson.js?v=mwdgjp1cmwdh472lmwc4xgwg" defer></script>
-  <script src="/engine/engine.js?v=mwdgjp1cmwdh472lmwc4xgwg" defer></script>
+  <link rel="stylesheet" href="/engine/engine.css?v=mwdpxe4kmwdh472lmwc4xgwg">
+  <script>
+    // Файл урока отдаёт сервер: преподавателю — всегда, ученику — по ссылке группы (?live=код).
+    // Локальный просмотр (python -m http.server на 3180) берёт файл рядом.
+    (function () { var k = new URLSearchParams(location.search).get('live') || '';
+      var src = location.port === '3180' ? './lesson.js?v=mwdpxe4kmwdh472lmwc4xgwg' : '/api/slides/nest/15.js?v=mwdpxe4kmwdh472lmwc4xgwg&k=' + encodeURIComponent(k);
+      document.write('<script src="' + src + '"><\/script>'); })();
+  </script>
+  <script src="/engine/engine.js?v=mwdpxe4kmwdh472lmwc4xgwg" defer></script>
 </head>
 <body class="light"></body>
 </html>

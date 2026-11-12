@@ -45,7 +45,7 @@
     .replace(/(^|\s)(Проверка|Ответы|Вопрос):/gm, '$1<span class="ok">$2:</span>')
     .replace(/(^|\s)(Нельзя|ВНИМАНИЕ):/gm, '$1<span class="no">$2:</span>');
   const s = document.createElement('script');
-  s.src = '/' + lesson + '/lesson.js';
+  s.src = '/' + lesson + '/meta.js'; // открытые сведения урока: название и файлы заданий (слайды отдаёт только сервер)
   s.onload = () => {
     const L = window.LESSON, set = (L.materials || {})[part];
     if (!set) { document.getElementById('title').textContent = 'Задание не найдено'; return; }

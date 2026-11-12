@@ -1,0 +1,1 @@
+window.LESSON = {"track":"html","n":9,"title":"Flexbox","materials":{"joint":{"title":"Вместе: главная кофейни на flex","files":["style.css","index.html"]},"solo":{"title":"Самостоятельно: профиль на flex","files":["style.css","index.html"]},"homework":{"title":"Домашнее задание: шапка и услуги","files":["style.css","index.html"]}}};

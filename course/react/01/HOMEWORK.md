@@ -37,6 +37,5 @@ React #1. Переход к React: Vite, JSX и условия
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/react/01/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=react/01&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/react/01/materials/SUMMARY.md |

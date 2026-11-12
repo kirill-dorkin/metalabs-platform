@@ -37,6 +37,5 @@ HTML&CSS #1. Принципы HTML
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/html/01/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=html/01&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/html/01/materials/SUMMARY.md |

@@ -1,0 +1,1 @@
+window.LESSON = {"track":"html","n":8,"title":"Display","materials":{"joint":{"title":"Вместе: меню, бейджи, скрытие","files":["style.css","index.html"]},"solo":{"title":"Самостоятельно: теги статьи","files":["style.css","index.html"]},"homework":{"title":"Домашнее задание: меню и бейджи","files":["style.css","index.html"]}}};

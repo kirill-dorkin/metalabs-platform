@@ -37,6 +37,5 @@ JavaScript #18. Создание элементов
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/js/18/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=js/18&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/js/18/materials/SUMMARY.md |

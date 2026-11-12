@@ -1,0 +1,1 @@
+window.LESSON = {"track":"js","n":22,"title":"Асинхронность: setTimeout, Promise, async/await","materials":{"joint":{"title":"Вместе: заказ в кафе с ожиданием","files":["script.js","index.html"]},"solo":{"title":"Самостоятельно: запуск ракеты","files":["script.js","index.html"]},"homework":{"title":"Домашнее задание: имитация загрузки","files":["script.js","index.html"]}}};

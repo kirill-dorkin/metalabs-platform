@@ -38,6 +38,5 @@ React #17. Командный хакатон: старт
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/react/17/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=react/17&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/react/17/materials/SUMMARY.md |

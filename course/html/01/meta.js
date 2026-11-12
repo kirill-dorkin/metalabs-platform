@@ -1,0 +1,1 @@
+window.LESSON = {"track":"html","n":1,"title":"Принципы HTML","materials":{"joint":{"title":"Вместе: кофейня «Утро»","files":["index.html"]},"solo":{"title":"Самостоятельно: визитка фотографа","files":["index.html"]},"homework":{"title":"Домашнее задание: афиша мастер-класса","files":["index.html"]}}};

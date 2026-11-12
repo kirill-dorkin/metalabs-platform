@@ -1,0 +1,1 @@
+window.LESSON = {"track":"html","n":10,"title":"Flexbox + Grid","materials":{"joint":{"title":"Вместе: сетка услуг сервис-центра","files":["style.css","index.html"]},"solo":{"title":"Самостоятельно: галерея фотографа","files":["style.css","index.html"]},"homework":{"title":"Домашнее задание: сетка услуг","files":["style.css","index.html"]}}};

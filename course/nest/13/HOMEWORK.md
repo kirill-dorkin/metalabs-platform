@@ -36,6 +36,5 @@ NestJS #13. Роли и права доступа
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/nest/13/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=nest/13&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/nest/13/materials/SUMMARY.md |

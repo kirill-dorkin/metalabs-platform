@@ -37,6 +37,5 @@ Node.js #1. Node.js и TypeScript на сервере
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/node/01/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=node/01&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/node/01/materials/SUMMARY.md |

@@ -7,64 +7,103 @@ import { HttpError } from '../http.js';
 
 const TTL_MS = 6 * 3600_000; // через 6 часов без обновлений трансляция считается законченной
 const LESSON_RE = /^(html|js|ts|react|node|nest)\/\d{2}$/;
-const CODE_RE = /^\d{4}$/;
+// Код ссылки: новые — 8 знаков (ссылка группы живёт всегда, подобрать нельзя); старые 4-значные ещё открываются
+const CODE_RE = /^(\d{4}|[a-z0-9]{8})$/;
+const CODE_ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
 const MAX_STATE = 64 * 1024;
 
+// Статус комнаты: ready — ссылка создана, урок не начался; live — объяснение (ученики следуют);
+// free — практика (листают сами); closed — трансляция окончена, ссылка работает как урок «сам».
 const MODES = new Set(['live', 'free']);
-const alive = (row, now = Date.now()) => row && MODES.has(row.status) && now - Number(row.updated_at) < TTL_MS;
-const checkCode = (code) => { if (!CODE_RE.test(String(code))) throw new HttpError(404, 'Трансляция не найдена'); return String(code); };
+const phase = (row, now = Date.now()) => (!row ? null : row.status === 'ready' ? 'ready' : MODES.has(row.status) && now - Number(row.updated_at) < TTL_MS ? row.status : 'closed');
+const checkCode = (code) => { if (!CODE_RE.test(String(code))) throw new HttpError(404, 'Ссылка не найдена'); return String(code); };
+const checkLesson = (id) => { if (!LESSON_RE.test(String(id))) throw new HttpError(400, 'Неизвестный урок'); return String(id); };
 
 function packState(state) {
   const text = JSON.stringify(state ?? {});
   if (text.length > MAX_STATE) throw new HttpError(413, 'Слишком большое состояние');
   return text;
 }
+async function getRoom(code) {
+  const c = checkCode(code), db = await getDb();
+  const row = await db.get('SELECT * FROM live_rooms WHERE code = ?', [c]);
+  if (!row) throw new HttpError(404, 'Ссылка не найдена');
+  return { c, db, row };
+}
 
-export async function start(lessonId, state) {
-  if (!LESSON_RE.test(String(lessonId))) throw new HttpError(400, 'Неизвестный урок');
+// Ссылка для группы: создаётся заранее (до урока), коды никогда не повторяются
+export async function create(lessonId, state, status = 'ready') {
+  const id = checkLesson(lessonId);
   const db = await getDb();
   const now = Date.now(), text = packState(state);
   for (let i = 0; i < 40; i++) {
-    const code = String(crypto.randomInt(1000, 10000));
-    const row = await db.get('SELECT * FROM live_rooms WHERE code = ?', [code]);
-    if (alive(row, now)) continue;
-    if (row) await db.run('UPDATE live_rooms SET lesson_id = ?, status = ?, state = ?, version = ?, created_at = ?, updated_at = ? WHERE code = ?', [lessonId, 'live', text, 1, now, now, code]);
-    else await db.run('INSERT INTO live_rooms (code, lesson_id, status, state, version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [code, lessonId, 'live', text, 1, now, now]);
-    return { code, lesson: lessonId };
+    const code = Array.from(crypto.randomBytes(8), (b) => CODE_ABC[b % CODE_ABC.length]).join('');
+    if (await db.get('SELECT code FROM live_rooms WHERE code = ?', [code])) continue;
+    await db.run('INSERT INTO live_rooms (code, lesson_id, status, state, version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [code, id, status, text, 1, now, now]);
+    return { code, lesson: id, mode: status };
   }
   throw new HttpError(503, 'Нет свободного кода, попробуйте ещё раз');
 }
 
+// «Трансляция» без готовой ссылки — создать ссылку и сразу начать
+export const start = (lessonId, state) => create(lessonId, state, 'live');
+
+// Начать (или продолжить) трансляцию по ссылке группы — из любого статуса
+export async function go(code, state) {
+  const { c, db } = await getRoom(code);
+  await db.run('UPDATE live_rooms SET status = ?, state = ?, version = version + 1, updated_at = ? WHERE code = ?', ['live', packState(state), Date.now(), c]);
+  return { ok: true, code: c, mode: 'live' };
+}
+
 export async function push(code, state) {
-  const c = checkCode(code), db = await getDb();
-  const row = await db.get('SELECT * FROM live_rooms WHERE code = ?', [c]);
-  if (!alive(row)) throw new HttpError(404, 'Трансляция закончилась');
+  const { c, db, row } = await getRoom(code);
+  if (!MODES.has(row.status)) throw new HttpError(404, 'Трансляция закончилась');
   await db.run('UPDATE live_rooms SET state = ?, version = version + 1, updated_at = ? WHERE code = ?', [packState(state), Date.now(), c]);
   return { ok: true, version: Number(row.version) + 1 };
 }
 
 export async function setMode(code, mode) {
   if (!MODES.has(mode)) throw new HttpError(400, 'Неизвестный режим');
-  const c = checkCode(code), db = await getDb();
-  const row = await db.get('SELECT * FROM live_rooms WHERE code = ?', [c]);
-  if (!alive(row)) throw new HttpError(404, 'Трансляция закончилась');
+  const { c, db, row } = await getRoom(code);
+  if (!MODES.has(row.status)) throw new HttpError(404, 'Трансляция закончилась');
   await db.run('UPDATE live_rooms SET status = ?, version = version + 1, updated_at = ? WHERE code = ?', [mode, Date.now(), c]);
   return { ok: true, mode };
 }
 
 export async function stop(code) {
-  const c = checkCode(code), db = await getDb();
-  await db.run('UPDATE live_rooms SET status = ?, updated_at = ? WHERE code = ?', ['closed', Date.now(), c]);
+  const { c, db } = await getRoom(code);
+  await db.run('UPDATE live_rooms SET status = ?, version = version + 1, updated_at = ? WHERE code = ?', ['closed', Date.now(), c]);
   return { ok: true };
 }
 
 export async function view(code) {
-  const c = checkCode(code), db = await getDb();
-  const row = await db.get('SELECT * FROM live_rooms WHERE code = ?', [c]);
-  if (!alive(row)) throw new HttpError(404, 'Трансляция закончилась');
+  const { c, row } = await getRoom(code);
   let state = {};
   try { state = JSON.parse(row.state); } catch { /* пустое состояние */ }
-  return { code: c, lesson: row.lesson_id, mode: row.status, version: Number(row.version), state };
+  return { code: c, lesson: row.lesson_id, mode: phase(row), version: Number(row.version), state };
+}
+
+// Ссылки урока для преподавателя (окно «Для CRM»): последние сверху
+export async function rooms(lessonId) {
+  const id = checkLesson(lessonId), db = await getDb();
+  const rows = await db.all('SELECT * FROM live_rooms WHERE lesson_id = ? ORDER BY created_at DESC LIMIT 20', [id]);
+  return rows.map((r) => ({ code: r.code, mode: phase(r), created: Number(r.created_at), updated: Number(r.updated_at) }));
+}
+
+// Кому какой урок отдать: преподавателю — полный; ученику — только по ссылке этого урока.
+// Пока урок не начался или идёт объяснение — версия без ответов (ответ придёт вместе с нажатием преподавателя).
+export async function slidesAccess(lessonId, code, teacher) {
+  const id = checkLesson(lessonId);
+  let room = null;
+  if (code) {
+    try { const { row } = await getRoom(code); if (row.lesson_id === id) room = row; } catch { /* неверная ссылка */ }
+  }
+  const mode = room ? phase(room) : null;
+  if (teacher) return { variant: 'full', access: { role: 'teacher', code: room ? room.code : null, mode } };
+  if (!room) throw new HttpError(403, 'Урок открывается по ссылке от преподавателя');
+  // старые 4-значные коды легко перебрать — после трансляции они урок не открывают (ссылки групп — 8 знаков)
+  if (/^\d{4}$/.test(room.code) && (mode === 'closed' || mode === 'ready')) throw new HttpError(403, 'Ссылка устарела — попросите у преподавателя новую');
+  return { variant: mode === 'ready' || mode === 'live' ? 'live' : 'full', access: { role: 'student', code: room.code, mode } };
 }
 
 // ───────── Мгновенная доставка через Ably (переменная ABLY_API_KEY в Vercel).
@@ -75,9 +114,8 @@ export async function ablyTokenRequest(code, role, cid) {
   const key = process.env.ABLY_API_KEY || '';
   const at = key.indexOf(':');
   if (at < 1) throw new HttpError(503, 'Мгновенная трансляция не настроена');
-  const c = checkCode(code), db = await getDb();
-  const row = await db.get('SELECT * FROM live_rooms WHERE code = ?', [c]);
-  if (!alive(row)) throw new HttpError(404, 'Трансляция закончилась');
+  const { c, row } = await getRoom(code);
+  if (phase(row) === 'closed') throw new HttpError(404, 'Трансляция закончилась');
   const keyName = key.slice(0, at), secret = key.slice(at + 1);
   if (role !== 'teacher' && !/^[a-z0-9]{8,40}$/.test(String(cid || ''))) throw new HttpError(400, 'Нет номера браузера');
   const clientId = role === 'teacher' ? 'teacher' : 's-' + cid;

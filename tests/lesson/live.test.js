@@ -13,7 +13,7 @@ test('трансляция: старт, обновления, просмотр, 
     let r = await call('POST', '/api/live/start', { lesson: 'js/11', state: { slide: 0 } });
     assert.equal(r.status, 200);
     const code = r.data.code;
-    assert.match(code, /^\d{4}$/);
+    assert.match(code, /^[a-z0-9]{8}$/, 'код ссылки группы — 8 знаков, подобрать нельзя');
 
     r = await call('GET', '/api/live/' + code);
     assert.deepEqual([r.data.lesson, r.data.version, r.data.state.slide], ['js/11', 1, 0]);
@@ -48,7 +48,60 @@ test('трансляция: старт, обновления, просмотр, 
     assert.deepEqual(JSON.parse(tt.capability), { ['live:' + code]: ['publish', 'subscribe'] });
     delete process.env.ABLY_API_KEY;
     await call('POST', '/api/live/' + code + '/stop');
-    assert.equal((await call('GET', '/api/live/' + code)).status, 404);
+    assert.equal((await call('GET', '/api/live/' + code)).data.mode, 'closed', 'после конца ссылка остаётся — урок «сам»');
     assert.equal((await call('PUT', '/api/live/' + code, { state: {} })).status, 404);
+    // продолжить трансляцию по той же ссылке
+    assert.equal((await call('POST', '/api/live/' + code + '/go', { state: { slide: 2 } })).data.mode, 'live');
+    assert.equal((await call('GET', '/api/live/' + code)).data.state.slide, 2);
+  } finally { server.close(); }
+});
+
+test('ссылка группы: создать заранее, урок по коду, без ответов во время объяснения', async () => {
+  const { call, server } = await startServer();
+  try {
+    // без входа и без кода — урок не отдаётся
+    let r = await call('GET', '/api/slides/js/20.js');
+    assert.match(r.data, /denied: true/);
+    assert.ok(!/window\.LESSON\s*=/.test(r.data), 'без кода слайдов нет');
+    assert.equal((await call('POST', '/api/live/create', { lesson: 'js/20' })).status, 401);
+
+    assert.equal((await call('POST', '/api/teacher/login', { password: 'secret' })).status, 200);
+    r = await call('GET', '/api/slides/js/20.js');
+    assert.match(r.data, /"role":"teacher"/, 'преподавателю — всегда');
+    const created = (await call('POST', '/api/live/create', { lesson: 'js/20' })).data;
+    assert.equal(created.mode, 'ready');
+    const code = created.code;
+    assert.deepEqual((await call('GET', '/api/live/rooms?lesson=js/20')).data.map((x) => x.code), [code]);
+    await call('POST', '/api/teacher/logout');
+
+    // ученик (новый клиент без cookie): урок ещё не начался — версия без ответов
+    const st = await startServer();
+    try {
+      const get = async () => (await st.call('GET', '/api/slides/js/20.js?k=' + code)).data;
+      let js = await get();
+      assert.match(js, /"role":"student"/);
+      assert.match(js, /"mode":"ready"/);
+      assert.match(js, /correct: -1/, 'ответов нет');
+      assert.ok(!js.includes('notes: \'Подчеркните'), 'заметок преподавателя нет');
+      assert.match((await st.call('GET', '/api/slides/js/09.js?k=' + code)).data, /denied: true/, 'код другого урока не подходит');
+      assert.match((await st.call('GET', '/api/slides/js/20.js?k=zzzzzzzz')).data, /denied: true/);
+
+      // преподаватель начинает трансляцию по этой ссылке — ученику по-прежнему без ответов
+      await call('POST', '/api/teacher/login', { password: 'secret' });
+      await call('POST', '/api/live/' + code + '/go', { state: { slide: 0 } });
+      js = await get();
+      assert.match(js, /"mode":"live"/);
+      assert.match(js, /correct: -1/);
+      // практика — полный урок
+      await call('POST', '/api/live/' + code + '/mode', { mode: 'free' });
+      js = await get();
+      assert.match(js, /"mode":"free"/);
+      assert.ok(!js.includes('correct: -1'), 'на практике ответы есть');
+      // конец — по той же ссылке урок «сам»
+      await call('POST', '/api/live/' + code + '/stop');
+      js = await get();
+      assert.match(js, /"mode":"closed"/);
+      assert.ok(!js.includes('correct: -1'));
+    } finally { st.server.close(); }
   } finally { server.close(); }
 });

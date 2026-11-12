@@ -35,6 +35,5 @@ HTML&CSS #10. Flexbox + Grid
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/html/10/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=html/10&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/html/10/materials/SUMMARY.md |

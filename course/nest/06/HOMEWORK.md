@@ -37,6 +37,5 @@ NestJS #6. Безопасность и загрузка файлов
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/nest/06/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=nest/06&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/nest/06/materials/SUMMARY.md |

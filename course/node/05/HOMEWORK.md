@@ -37,6 +37,5 @@ API бронирования столиков, которому не страш�
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/node/05/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=node/05&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/node/05/materials/SUMMARY.md |

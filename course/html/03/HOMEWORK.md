@@ -37,6 +37,5 @@ HTML&CSS #3. Контент: заголовки, ссылки, картинки
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-platform.vercel.app/html/03/ |
 | ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=html/03&p=homework |
 | Шпаргалка | https://metalabs-platform.vercel.app/html/03/materials/SUMMARY.md |

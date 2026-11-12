@@ -7,6 +7,21 @@
    cover · end · quiz · theory · cards · run · memory · tree · dom · page · guess · lab · bugs · practice · glossary · summary
    Свой тип: LESSON.views[имя] = (slide, state) => html */
 
+// Доступ к уроку (сервер дописывает window.LESSON_ACCESS к файлу урока): кто открыл и в каком состоянии ссылка группы.
+//   { role: 'teacher' | 'student', code, mode: 'ready' | 'live' | 'free' | 'closed' } · { denied: true } — нет доступа.
+// Локальный просмотр (python -m http.server) — без него: как раньше.
+const ACCESS = window.LESSON_ACCESS || null;
+// ученик уже открывал этот урок по ссылке группы — ссылки без кода (например, «Открыть слайд» из теста) ведут туда же
+const LINK_KEY = 'ml-link:' + location.pathname.replace(/^\/|\/$/g, '');
+if (!window.LESSON || (ACCESS && ACCESS.denied)) {
+  let saved = '';
+  try { saved = localStorage.getItem(LINK_KEY) || ''; } catch (e) { /* без памяти */ }
+  if (/^[a-z0-9]{4,12}$/.test(saved) && new URLSearchParams(location.search).get('live') !== saved) { location.replace(location.pathname + '?live=' + saved + location.hash); throw new Error('Переход по ссылке группы'); }
+  document.body.innerHTML = '<main style="min-height:100vh;display:grid;place-items:center;padding:24px;font:500 18px/1.5 Inter,system-ui,sans-serif;text-align:center;background:#f6f6f1;color:#101114">'
+    + '<div><h1 style="font-size:30px;margin:0 0 10px">Урок открывается по ссылке от преподавателя</h1><p style="margin:0 0 18px;color:#6b6f7b">Ссылку на урок присылает преподаватель — обычно она есть в материалах урока.</p>'
+    + '<a href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener" style="color:#6b6f7b;font-size:13px;text-decoration:none">Разработано <b>MicroStudio</b></a></div></main>';
+  throw new Error('Нет доступа к уроку');
+}
 const L = window.LESSON;
 const TRACKS = {
   html: { name: 'HTML&CSS', short: 'HTML', brand: 'html lab', file: 'index.html', lang: 'html' },
@@ -57,14 +72,19 @@ let MOBILE = false;
 const isMobileScreen = () => innerWidth < 700 && innerHeight > innerWidth;
 // ───────── Трансляция урока: преподаватель ведёт (кнопка «Трансляция»), у учеников по ссылке ?live=<код>
 // слайды и всё, что открыто на слайде (ответы, шаги, исправления), повторяют экран преподавателя.
-const LIVE = new URLSearchParams(location.search).get('live') || '';
-const FOLLOW = /^\d{4}$/.test(LIVE);
+const LIVE = ACCESS ? ACCESS.code || '' : new URLSearchParams(location.search).get('live') || '';
+const STUDENT_LINK = ACCESS ? ACCESS.role === 'student' && !!ACCESS.code : /^\d{4}$/.test(LIVE);
+// ученик следует за преподавателем, пока урок не начался или идёт объяснение; после — урок «сам»
+const FOLLOW = STUDENT_LINK && (!ACCESS || ACCESS.mode === 'ready' || ACCESS.mode === 'live');
+// на время объяснения сервер отдал урок без ответов — ответы приходят с нажатиями преподавателя, полный урок — на практике и после
+let STRIPPED = !!(ACCESS && ACCESS.role === 'student' && FOLLOW);
+if (ACCESS && ACCESS.role === 'student' && ACCESS.code) { try { localStorage.setItem(LINK_KEY, ACCESS.code); } catch (e) { /* */ } }
 const LIVE_KEY = 'ml-live:' + LID;
 let liveRoom = null, liveMode = 'live', livePushTimer = null, liveLast = null, liveSeq = 0, following = FOLLOW, lastNag = 0;
-let ablyCh = null; // канал Ably: мгновенная доставка, если на сервере настроен ключ
-if (FOLLOW) {
-  document.body.classList.add('live-follow');
-  document.body.insertAdjacentHTML('beforeend', '<div class="live-badge wait" id="liveBadge" role="status"><i></i><span>Подключаемся к трансляции…</span></div>'
+let ablyCh = null, ablyTried = false; // канал Ably: мгновенная доставка, если на сервере настроен ключ
+if (STUDENT_LINK) {
+  if (FOLLOW) document.body.classList.add('live-follow');
+  document.body.insertAdjacentHTML('beforeend', '<div class="live-badge ' + (FOLLOW ? 'wait' : 'off') + '" id="liveBadge" role="status"><i></i><span>' + (FOLLOW ? 'Подключаемся к трансляции…' : 'Урок — листайте сами') + '</span></div>'
     + '<div class="live-rotate"><b>↻</b><p>Поверните телефон горизонтально — слайд станет крупнее.</p></div>');
 }
 // ───────── Роли. Без входа преподавателя ссылка на урок открывает только режим «сам» (для учеников).
@@ -872,7 +892,7 @@ window.addEventListener('hashchange', () => { if (following && liveLast) { liveA
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { closeOverlays(); return; }
   if (following && !/^[ftpз]$/i.test(e.key)) { e.preventDefault(); e.stopPropagation(); liveNag(); return; } // ученик следует: листает только преподаватель
-  if (liveRoom && /^[lд]$/i.test(e.key)) { liveSetMode(liveMode === 'live' ? 'free' : 'live'); return; } // преподаватель: L — отпустить на практику / вернуть
+  if (liveRoom && (liveMode === 'live' || liveMode === 'free') && /^[lд]$/i.test(e.key)) { liveSetMode(liveMode === 'live' ? 'free' : 'live'); return; } // преподаватель: L — отпустить на практику / вернуть
   if (['outlineOverlay', 'notesOverlay', 'liveOverlay'].some((id) => !document.getElementById(id).hidden)) return;
   const tgt = e.target;
   if (tgt && (tgt.tagName === 'TEXTAREA' || tgt.isContentEditable || (tgt.tagName === 'INPUT' && /^(text|search|email|number)$/.test(tgt.type)))) return;
@@ -945,13 +965,50 @@ function liveSnapshot() {
   const orders = {};
   slides.forEach((s, i) => { if (QUIZ_ORDER.has(s)) orders[i] = QUIZ_ORDER.get(s); }); // порядок вариантов — как у преподавателя
   liveSeq = Math.max(Date.now(), liveSeq + 1); // номер состояния: ученик применяет только более новое
-  return { seq: liveSeq, mode: liveMode, slide: current, st: store[current] || {}, orders };
+  return { seq: liveSeq, mode: liveMode, slide: current, st: store[current] || {}, orders, ans: liveAnswers() };
+}
+// Ответы, которые преподаватель уже открыл на текущем слайде, — ученику они приходят только так (у него урок без ответов)
+function liveAnswers() {
+  const s = slides[current], st = store[current] || {}, open = st.open || {}, a = {};
+  if (s.type === 'quiz' && Number.isInteger(st.answer)) { a.correct = s.correct; a.explain = s.explain; }
+  if (s.type === 'try' && st.open) a.answer = s.answer;
+  if (s.type === 'guess') { const g = L.guess && L.guess[s.demo || 'main']; if (g) { const it = g.items.map((x, k) => (open[k] ? [x[1], x[2], x[4]] : null)); if (it.some(Boolean)) a.guess = { demo: s.demo || 'main', items: it }; } }
+  if (s.type === 'bugs' && Array.isArray(L.bugs)) { const b = L.bugs.map((x, k) => (open[k] ? { good: x.good, why: x.why } : null)); if (b.some(Boolean)) a.bugs = b; }
+  return Object.keys(a).length ? a : undefined;
+}
+// Ученик: вставить пришедшие ответы в свой урок без ответов
+function liveTakeAnswers(i, a) {
+  if (!a || !STRIPPED) return;
+  const s = slides[i];
+  if (!s) return;
+  if ('correct' in a) { s.correct = a.correct; s.explain = a.explain; }
+  if ('answer' in a) s.answer = a.answer;
+  if (a.guess && L.guess && L.guess[a.guess.demo]) a.guess.items.forEach((v, k) => { const x = L.guess[a.guess.demo].items[k]; if (v && x) { x[1] = v[0]; x[2] = v[1]; x[4] = v[2]; } });
+  if (a.bugs && Array.isArray(L.bugs)) a.bugs.forEach((v, k) => { if (v && L.bugs[k]) { L.bugs[k].good = v.good; L.bugs[k].why = v.why; } });
+}
+// Ученик: практика или конец трансляции — подгрузить полный урок (ответы, пояснения «сам») без перезагрузки страницы
+let fullLoading = null;
+function loadFull() {
+  if (!STRIPPED) return Promise.resolve();
+  if (!fullLoading) fullLoading = fetch('/api/slides/' + L.track + '/' + pad(L.n) + '.js?k=' + encodeURIComponent(LIVE), { cache: 'no-store' }).then((r) => r.text()).then((text) => {
+    const w = {};
+    new Function('window', text)(w);
+    const F = w.LESSON;
+    if (!F || (w.LESSON_ACCESS && w.LESSON_ACCESS.denied) || (w.LESSON_ACCESS && w.LESSON_ACCESS.mode === 'live')) { fullLoading = null; return; }
+    F.slides.forEach((f, i) => { const s = slides[i]; if (s) ['self', 'notes', 'correct', 'explain', 'answer'].forEach((k) => { if (k in f) s[k] = f[k]; }); });
+    if (F.guess) L.guess = F.guess;
+    if (F.bugs) L.bugs = F.bugs;
+    STRIPPED = false;
+    Object.keys(KEEP).forEach((k) => delete KEEP[k]);
+    render(false);
+  }).catch(() => { fullLoading = null; });
+  return fullLoading;
 }
 const liveFetch = (url, method, body) => fetch(url, { method, credentials: 'same-origin', cache: 'no-store', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
 function livePush() {
   clearTimeout(livePushTimer);
   livePushTimer = setTimeout(async () => {
-    if (!liveRoom) return;
+    if (!liveRoom || !(liveMode === 'live' || liveMode === 'free')) return;
     const snap = liveSnapshot();
     if (ablyCh) ablyCh.publish('state', snap).catch(() => { /* ученики получат опросом */ });
     try {
@@ -962,17 +1019,28 @@ function livePush() {
   }, 80);
 }
 function liveLabel() {
-  const free = liveMode === 'free';
-  document.getElementById('liveBtn').innerHTML = liveRoom ? '<i class="live-dot' + (free ? ' free' : '') + '"></i>' + (free ? 'Практика' : 'Эфир') + ' · ' + liveRoom : 'Трансляция';
+  const free = liveMode === 'free', on = (liveMode === 'live' || liveMode === 'free');
+  document.getElementById('liveBtn').innerHTML = liveRoom && on ? '<i class="live-dot' + (free ? ' free' : '') + '"></i>' + (free ? 'Практика' : 'Эфир') + ' · ' + liveRoom : liveRoom ? 'Трансляция · ' + liveRoom : 'Трансляция';
   const chip = document.getElementById('liveChip');
-  chip.hidden = !liveRoom;
+  chip.hidden = !(liveRoom && on);
   chip.innerHTML = liveRoom ? '<i class="live-dot' + (free ? ' free' : '') + '"></i>' + (free ? 'Практика' : 'Трансляция') + ' · код ' + liveRoom : '';
 }
 function liveSave() { try { sessionStorage.setItem(LIVE_KEY, JSON.stringify({ code: liveRoom, mode: liveMode })); } catch (e) { /* без памяти — до перезагрузки */ } }
 function liveUrl() { return location.origin + location.pathname + '?live=' + liveRoom; }
+// ссылка группы в адресе у преподавателя — после перезагрузки пульт остаётся у этой группы
+function liveBindUrl() { if (liveRoom && new URLSearchParams(location.search).get('live') !== liveRoom) history.replaceState(null, '', location.pathname + '?live=' + liveRoom + location.hash); }
 function liveShow(mode) {
   const box = document.getElementById('liveContent');
   if (mode === 'login') box.innerHTML = '<p>Трансляция включается после входа в кабинет преподавателя на этом компьютере.</p><a class="live-act" href="/teacher/" target="_blank" rel="noopener">Войти в кабинет</a><p class="live-muted">Войдите и нажмите «Трансляция» ещё раз.</p>';
+  else if (!(liveMode === 'live' || liveMode === 'free')) {
+    const done = liveMode === 'closed';
+    box.innerHTML = '<div class="live-state ' + (done ? 'free' : 'on') + '"><b>' + (done ? 'Трансляция завершена' : 'Ссылка группы готова') + '</b><span>'
+      + (done ? 'По этой ссылке ученики проходят урок сами, с пояснениями. Можно продолжить трансляцию — они снова пойдут за вами.' : 'Ученики по ссылке видят «Урок скоро начнётся». Начнёте — слайды пойдут за вами.') + '</span></div>'
+      + '<button type="button" class="live-act" id="liveGo">' + (done ? 'Продолжить трансляцию' : 'Начать трансляцию') + '</button>'
+      + '<div class="live-code">' + liveRoom + '</div><div class="live-url">' + esc(liveUrl()) + '</div>'
+      + '<button type="button" class="live-act sec" id="liveCopy">Копировать ссылку для учеников</button>'
+      + '<p class="live-muted">Эту же ссылку можно заранее вставить в CRM: до урока ученики ждут, на уроке следуют за вами, после — проходят урок сами.</p>';
+  }
   else {
     const free = liveMode === 'free';
     box.innerHTML = '<div class="live-state ' + (free ? 'free' : 'on') + '"><b>' + (free ? 'Практика: ученики листают сами' : 'Урок: ученики следуют за вами') + '</b><span>'
@@ -986,7 +1054,19 @@ function liveShow(mode) {
   const on = (id, fn) => { const b = document.getElementById(id); if (b) b.addEventListener('click', fn); };
   on('liveCopy', async () => { try { await navigator.clipboard.writeText(liveUrl()); notify('Ссылка скопирована'); } catch (e) { notify('Скопируйте ссылку вручную'); } });
   on('liveStop', liveStopAll);
+  on('liveGo', liveGo);
   on('liveMode', () => liveSetMode(liveMode === 'free' ? 'live' : 'free'));
+}
+async function liveGo() {
+  try {
+    const r = await liveFetch('/api/live/' + liveRoom + '/go', 'POST', { state: liveSnapshot() });
+    if (r.status === 401) { liveShow('login'); return; }
+    if (!r.ok) { notify('Не удалось начать трансляцию'); return; }
+    liveMode = 'live';
+    liveSave(); liveLabel(); liveShow('on'); liveBindUrl();
+    ablyConnect(liveRoom, true);
+    livePush();
+  } catch (e) { notify('Нет связи с сервером'); }
 }
 async function liveStart() {
   if (liveRoom) { liveShow('on'); return; }
@@ -996,7 +1076,7 @@ async function liveStart() {
     const d = await r.json();
     if (!r.ok) { notify(d.error || 'Не удалось включить трансляцию'); return; }
     liveRoom = d.code; liveMode = 'live';
-    liveSave(); liveLabel(); liveShow('on');
+    liveSave(); liveLabel(); liveShow('on'); liveBindUrl();
     ablyConnect(liveRoom, true);
   } catch (e) { notify('Нет связи с сервером'); }
 }
@@ -1023,8 +1103,12 @@ function liveEnd(msg) {
 }
 async function liveStopAll() {
   const code = liveRoom;
-  liveEnd('Трансляция завершена');
+  if (ablyCh && ablyCh.__ably) { try { ablyCh.__ably.close(); } catch (e) { /* */ } }
+  ablyCh = null;
+  liveMode = 'closed';
+  liveSave(); liveLabel();
   closeOverlays();
+  notify('Трансляция завершена — по ссылке ученики проходят урок сами');
   try { await liveFetch('/api/live/' + code + '/stop', 'POST'); } catch (e) { /* закончится сама через 6 часов */ }
 }
 function liveBadge(text, kind) { const b = document.getElementById('liveBadge'); if (!b) return; b.className = 'live-badge ' + kind; b.querySelector('span').textContent = text; }
@@ -1045,6 +1129,7 @@ function liveApply(x) {
   liveLast = x;
   Object.entries(x.orders || {}).forEach(([i, o]) => { if (slides[i] && Array.isArray(o)) QUIZ_ORDER.set(slides[i], o); });
   const i = Math.max(0, Math.min(slides.length - 1, Number(x.slide) || 0));
+  liveTakeAnswers(i, x.ans);
   store[i] = x.st && typeof x.st === 'object' ? x.st : {};
   if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
   if (i !== current) go(i); else render(false);
@@ -1055,8 +1140,13 @@ function liveHandle(snap, serverMode) {
   const seq = Number(snap.seq) || 0;
   if (seq && seq <= liveSeq) return;
   if (seq) liveSeq = seq;
-  const mode = snap.mode || serverMode || 'live';
-  if (mode === 'free') { if (following) liveApply(snap); setFollowing(false); liveBadge('Практика — листайте и нажимайте сами', 'free'); return; } // практику начинают с того слайда, где остановился преподаватель
+  const mode = serverMode === 'closed' || serverMode === 'ready' ? serverMode : snap.mode || serverMode || 'live';
+  if (mode === 'free' || mode === 'closed') {
+    loadFull().then(() => { if (following && mode === 'free') liveApply(snap); setFollowing(false); });
+    liveBadge(mode === 'free' ? 'Практика — листайте и нажимайте сами' : 'Трансляция закончилась — урок открыт, листайте сами', mode === 'free' ? 'free' : 'off');
+    return;
+  }
+  if (mode === 'ready') { setFollowing(true); liveBadge('Урок скоро начнётся — ждём преподавателя', 'wait'); liveApply({ slide: 0, st: {} }); return; } // практику начинают с того слайда, где остановился преподаватель
   setFollowing(true);
   liveBadge('Урок — слайды идут за преподавателем', 'on');
   liveApply(snap);
@@ -1065,11 +1155,13 @@ async function livePoll() {
   let wait = document.hidden ? 4000 : ablyCh ? 3000 : 1000;
   try {
     const r = await liveFetch('/api/live/' + LIVE, 'GET');
-    if (r.status === 404) { setFollowing(false); liveBadge('Трансляция закончилась — листайте сами', 'off'); if (ablyCh && ablyCh.__ably) ablyCh.__ably.close(); return; }
+    if (r.status === 404) { loadFull().then(() => setFollowing(false)); liveBadge('Трансляция закончилась — листайте сами', 'off'); if (ablyCh && ablyCh.__ably) ablyCh.__ably.close(); return; }
     const d = await r.json();
     if (d.lesson !== LID) { location.replace('/' + d.lesson + '/?live=' + LIVE); return; }
     const snap = d.state || {};
-    liveHandle(snap, d.mode); // если Ably уже принёс более новое — опрос его не откатит (номер seq)
+    if (d.mode === 'closed' || d.mode === 'ready') { liveSeq = 0; wait = d.mode === 'closed' ? 6000 : wait; } // после конца — реже: вдруг преподаватель продолжит
+    liveHandle(snap, d.mode);
+    if (d.mode !== 'closed' && !ablyCh && !ablyTried) { ablyTried = true; ablyConnect(LIVE, false); } // если Ably уже принёс более новое — опрос его не откатит (номер seq)
   } catch (e) { if (!ablyCh) liveBadge('Нет связи — переподключаемся…', 'wait'); wait = 2500; }
   setTimeout(livePoll, wait);
 }
@@ -1109,12 +1201,13 @@ current = fromHash();
 if (QS.has('step')) state().step = Math.max(0, Math.min(maxStep(slides[current]), Number(QS.get('step')) || 0));
 render(true);
 // трансляция: ученик сразу подключается; преподаватель после перезагрузки продолжает свой эфир
-if (FOLLOW) { livePoll(); ablyConnect(LIVE, false); }
+if (STUDENT_LINK) { livePoll(); if (FOLLOW) { ablyTried = true; ablyConnect(LIVE, false); } }
 else checkTeacher();
 // Преподаватель? (cookie кабинета) — открываем полную презентацию и продолжаем его трансляцию после перезагрузки
 async function checkTeacher() {
   let yes = false;
-  try {
+  if (ACCESS) { if (ACCESS.role !== 'teacher' || WANT_SELF) return; yes = true; }
+  else try {
     const r = await fetch('/api/teacher/me', { credentials: 'same-origin', cache: 'no-store' });
     if (r.ok) yes = !!(await r.json()).teacher;
     else yes = LOCAL_DEV && r.status === 404; // локальный сервер без API
@@ -1123,7 +1216,13 @@ async function checkTeacher() {
   TEACHER = true;
   document.body.classList.add('is-teacher');
   if (!WANT_SELF) { selfOff(); scaleDeck(); Object.keys(KEEP).forEach((k) => delete KEEP[k]); render(false); }
-  try { const saved = JSON.parse(sessionStorage.getItem(LIVE_KEY) || 'null'); if (saved && saved.code) { liveRoom = saved.code; liveMode = saved.mode === 'free' ? 'free' : 'live'; liveLabel(); livePush(); ablyConnect(liveRoom, true); } } catch (e) { /* */ }
+  if (ACCESS && ACCESS.code) { // открыли ссылку группы: пульт этой группы; если трансляция идёт — продолжаем её
+    liveRoom = ACCESS.code; liveMode = ACCESS.mode || 'ready';
+    liveSave(); liveLabel();
+    if ((liveMode === 'live' || liveMode === 'free')) { livePush(); ablyConnect(liveRoom, true); }
+    return;
+  }
+  try { const saved = JSON.parse(sessionStorage.getItem(LIVE_KEY) || 'null'); if (saved && saved.code) { liveRoom = saved.code; liveMode = ['free', 'ready', 'closed'].includes(saved.mode) ? saved.mode : 'live'; liveLabel(); if ((liveMode === 'live' || liveMode === 'free')) { livePush(); ablyConnect(liveRoom, true); } } } catch (e) { /* */ }
 }
 
 // ───────── Самопроверка: ?contrast — контраст текста с фоном (WCAG: 4.5 обычный, 3 крупный) на всех слайдах и шагах в обеих темах.
