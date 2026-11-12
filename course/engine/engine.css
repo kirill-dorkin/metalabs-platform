@@ -1134,7 +1134,8 @@ body.light .up-cell{background:#fff}
 .up-var{display:flex;align-items:center;gap:12px;padding:12px 20px;border-radius:16px;background:var(--c);color:#fff;font:600 26px var(--mono);animation:mpop .35s ease}
 .up-var>code{font:700 26px var(--mono);color:#fff}
 .up-var>b{opacity:.7}
-.up-var>span{background:#ffffffee;color:#1d1f24;border-radius:10px;padding:2px 12px}
+.up-var>span{background:rgba(0,0,0,.3);color:#fff;border-radius:10px;padding:2px 12px}
+.up-var>span .token{color:inherit!important} /* значение — белым на затемнённой плашке: читается на любом цвете */
 .up-var>em{font:700 14px var(--sans);font-style:normal;background:#0003;border-radius:999px;padding:3px 10px}
 .up-cell code{font-size:34px}.up-cell{padding:14px 24px}.up-var{font-size:30px;padding:14px 22px}.up-var>code{font-size:30px}.up-stage{gap:22px}
 
@@ -2585,3 +2586,13 @@ body:not(.light) .concept.focus h3{color:var(--accent)}
 .focus-hint b{color:var(--ink);margin-right:8px}
 .m-flow .code-line.dim,.m-flow .concept.dim{opacity:1}
 .m-flow .focus-hint{display:none}
+/* ───────── Контраст: всё, что читают, — не бледнее WCAG (4.5 обычный текст, 3 крупный) */
+.line-no{color:#6c7287}
+body.light .line-no{color:#8e929c}
+.answer-option b{color:var(--soft)!important}
+body.light .token.string{color:#2f6b0c}
+body.light .token.number{color:#a8420f}
+body.light{--t-string:#2f6b0c;--t-number:#a8420f}
+body.light .bad-cap{color:#b4233a}
+body.light .good-cap{color:#2c6e14}
+.answer-option.wrong b{color:#2a070c!important}
