@@ -1,7 +1,7 @@
 // Проверка «ничего не двигается при нажатии»: для каждого слайда нажимает интерактивные элементы
 // и сравнивает положение блоков до и после. Запуск в странице курса (localhost:3180).
 window.__shift = async function (lesson, from = 1, to = 99, theme = 'light') {
-  const SKIP = new Set(['next-slide', 'print', 'timer', 'timer-reset']);
+  const SKIP = new Set(['next-slide', 'print', 'timer', 'timer-reset', 'goto']);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const out = [];
   const f = document.createElement('iframe');

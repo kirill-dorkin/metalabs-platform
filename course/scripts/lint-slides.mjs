@@ -127,7 +127,7 @@ const canRun = (code) => !/\b(document|window|fetch|localStorage|setTimeout|setI
 const norm = (s) => String(s).replace(/^"(.*)"$/, '$1').replace(/\s+/g, ' ').trim();
 
 // Код и `код` из текста. inCode — поле целиком код.
-const CODE_KEYS = new Set(['code', 'bad', 'good', 'input', 'console', 'tags', 'pills', 'cards', 'items', 'rows', 'tasks', 'fn', 'realCode']);
+const CODE_KEYS = new Set(['code', 'answer', 'how', 'bad', 'good', 'input', 'console', 'tags', 'pills', 'cards', 'items', 'rows', 'tasks', 'fn', 'realCode']);
 const SKIP_KEYS = new Set(['notes', 'next', 'materials', 'methods', 'track', 'n', 'title', 'lint']);
 function snippets(o, inCode, out) {
   if (typeof o === 'string') {
@@ -179,6 +179,15 @@ export function lintLesson(id) {
       if (s.type === 'theory' || s.type === 'quiz') {
         const ans = s.type === 'quiz' && Array.isArray(s.choices) ? String(s.choices[s.correct] ?? '') : '';
         checkCode(where, s.code, lint, { expectError: /ошибк|error/i.test(ans) });
+      }
+      if (s.type === 'try') {
+        // «Попробуйте сами»: данные + решение запускаются, вывод должен совпасть с «Проверкой»
+        const code = (s.code || '') + '\n' + (s.answer || '');
+        if (!s.answer || !Array.isArray(s.expect)) errors.push(`${where}: нужны answer и expect`);
+        else {
+          checkCode(where + ' (решение)', code, lint);
+          if (canRun(code)) { const real = run(code); if (JSON.stringify(real.map(norm)) !== JSON.stringify(s.expect.map(norm))) errors.push(`${where}: «Проверка» ${JSON.stringify(s.expect)}, а решение выводит ${JSON.stringify(real)}`); }
+        }
       }
       if (s.type === 'run' && L.run?.[s.demo]) {
         const R = L.run[s.demo];

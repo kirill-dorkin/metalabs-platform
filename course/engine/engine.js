@@ -92,6 +92,7 @@ const SELF_DO = {
   layers: 'Нажимайте <b>Пробел</b> или кнопку шага и до нажатия угадывайте, где окажется элемент.',
   widths: 'Нажимайте <b>Пробел</b> или кнопку шага — меняется ширина экрана. Угадывайте, какие правила @media сработают.',
   belt: 'Нажимайте <b>Пробел</b> или кнопку шага — элементы по одному заходят в функцию. Угадывайте результат до нажатия.',
+  try: 'Откройте VS Code: перепишите данные слева, напишите код по заданию и сверьте консоль с «Проверкой». Только потом откройте решение.',
   unpack: 'Выбирайте шаблоны — до нажатия угадывайте, что попадёт в каждую переменную.',
   send: 'Нажимайте <b>Пробел</b> или кнопку шага и до нажатия угадывайте, что уйдёт на сервер.',
   play: 'Нажимайте кнопки и смотрите, что появляется в консоли.',
@@ -216,8 +217,12 @@ const leadOf = (s) => (!s.lead ? s.lead : following ? FOLLOW_LEAD.reduce((t, [re
 function head(s) { const lead = leadOf(s); return '<div class="intro"><span class="tag">' + labelOf(s, current) + '</span><h2>' + s.title + '</h2>' + (lead ? '<p>' + lead + '</p>' : '') + '</div>'; }
 
 // ───────── Обложка и финал
+// Обложка-эталон (cover.goals): тема урока прямо, «После урока вы сможете» и одна кнопка — без лишнего
+const goalText = (g) => (Array.isArray(g) ? g[0] : g);
 function cover() {
   const c = L.cover;
+  if (c.goals) return '<div class="cover-plain"><div class="overline"><i></i> ' + esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + L.n + '</div><h1>' + (c.h1 || esc(L.title)) + '</h1>' + (c.sub ? '<p class="cover-why">' + rich(c.sub) + '</p>' : '')
+    + '<div class="cover-goals"><div class="caps">После урока вы сможете</div><ol>' + c.goals.map((g) => '<li><span>' + rich(goalText(g)) + '</span></li>').join('') + '</ol></div><button class="primary cover-start" data-action="next-slide">Начать урок →</button></div>';
   let art = '';
   if (c.console) {
     art = '<div class="cover-console">' + c.console.map(([e, r, t]) => '<div class="cc-row"><code>' + hlJS(e) + '</code><span>→</span><b class="log-' + t + '">' + esc(r) + '</b>' + badge(t, t) + '</div>').join('') + '</div>' + (c.input ? '<div class="art-input">' + hlJS(c.input) + '</div>' : '');
@@ -227,6 +232,14 @@ function cover() {
 }
 function finish() {
   const e = L.end;
+  // Финал-эталон: те же цели, что на обложке, — «Проверьте себя». Не уверены — кнопка ведёт к слайду темы (goal[1] = id слайда).
+  if (L.cover.goals) {
+    const at = (id) => slides.findIndex((x) => x.id === id);
+    return '<div class="closing check"><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ИТОГ</span><h1>' + (e.h1 || 'Проверьте себя') + '</h1><p>' + rich(e.p || 'Прочитайте каждый пункт и ответьте себе честно: получится сделать это без подсказки? Не уверены — вернитесь к слайду.') + '</p>'
+      + '<ol class="check-list">' + L.cover.goals.map((g, i) => { const k = Array.isArray(g) ? at(g[1]) : -1; return '<li><span>' + (i + 1) + '</span><div>' + rich(goalText(g)) + '</div>' + (k >= 0 ? '<button class="secondary" data-action="goto" data-value="' + k + '">К слайду ' + (k + 1) + '</button>' : '') + '</li>'; }).join('') + '</ol>'
+      + '<div class="buttons" style="justify-content:center"><a class="primary" href="/quiz/?lesson=' + LID + '" target="_blank" rel="noopener">Тест урока</a><a class="secondary" href="./materials/homework.zip" download>↓ Домашнее задание</a><a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="./materials/SUMMARY.md" download>↓ Шпаргалка</a></div>'
+      + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
+  }
   return '<div class="closing"><div class="closing-mark">{ }</div><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ГОТОВО</span><h1>' + e.h1 + '</h1><p>' + esc(e.p) + '</p><div class="end-tags">' + e.tags.map((t) => '<span>' + esc(t) + '</span>').join('') + '</div>'
     + '<div class="buttons" style="justify-content:center"><a class="primary" href="./materials/homework.zip" download>↓ Домашнее задание</a><a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="./materials/SUMMARY.md" download>↓ Шпаргалка</a></div>'
     + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
@@ -248,7 +261,7 @@ function quizOrder(s) {
 function quiz(s, st) {
   const answered = Number.isInteger(st.answer);
   const after = '<div class="quiz-after">' + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + '">' + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + '</div><button class="small-btn" data-action="reset-answer">Ответить ещё раз ↺</button>' : '<p class="action-hint">' + (following ? 'Ответ покажет преподаватель.' : 'Выберите вариант — появится разбор.') + '</p>') + '</div>';
-  return '<div class="quiz-grid"><div class="quiz-left"><div class="quiz-question">' + esc(s.question) + '</div><div class="quiz-options">' + quizOrder(s).map((i, pos) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + pos) + '</b>' + esc(s.choices[i]) + '</button>').join('') + '</div></div>'
+  return '<div class="quiz-grid"><div class="quiz-left"><div class="quiz-question">' + esc(s.question) + '</div>' + (s.vote && !SELF ? '<div class="vote-hint">Голосуем все сразу — пальцами: <b>A</b> 1 · <b>B</b> 2 · <b>C</b> 3 · <b>D</b> 4</div>' : '') + '<div class="quiz-options">' + quizOrder(s).map((i, pos) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + pos) + '</b>' + esc(s.choices[i]) + '</button>').join('') + '</div></div>'
     + '<div class="quiz-right">' + codeWindow(s.code, { lang: s.lang, caption: s.file }) + after + '</div></div>';
 }
 // Теория по частям (s.focus): шаг k подсвечивает пункт k справа и его строки кода [от, до] слева, остальное приглушено.
@@ -259,6 +272,18 @@ function theoryView(s, st = {}) {
   const hint = F ? '<div class="focus-hint"><b>' + (k + 1) + ' / ' + F.length + '</b> ' + (k < F.length - 1 ? 'Пробел — следующая часть' : 'все части разобраны') + '</div>' : '';
   return '<div class="pair' + (F ? ' focusing' : '') + '"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || 'КОД') + '</div>' + codeWindow(s.code, { lang: s.lang, caption: s.file, focus: range }) + links + hint + '</div><div class="pane right theory-pane"><div class="pane-heading">ГЛАВНОЕ</div>'
     + s.items.map((x, i) => '<div class="concept' + (F ? (i === k ? ' focus' : ' dim') : '') + '"><span>' + pad(i + 1) + '</span><div><h3>' + esc(x[0]) + '</h3><p>' + rich(x[1]) + '</p>' + term(x[2]) + '</div></div>').join('') + '</div></div>';
+}
+// «Попробуйте сами» (try): короткое задание на 2–3 минуты сразу после объяснения.
+// code — данные (перепишите), task — что сделать, how — заготовка с ___, expect — строки консоли, answer — решение (открывает преподаватель).
+function tryView(s, st) {
+  const cap = TR.file;
+  return '<div class="pair try"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || 'ДАННЫЕ — ПЕРЕПИШИТЕ В ' + esc(cap.toUpperCase())) + '</div>' + codeWindow(s.code, { caption: cap })
+    + '<div class="try-check"><div class="caps">Проверка — в консоли должно быть</div>' + s.expect.map((l) => '<code>' + esc(l) + '</code>').join('') + '</div></div>'
+    + '<div class="pane right"><div class="pane-heading">ЗАДАНИЕ · ' + (s.minutes || 3) + ' МИН</div><div class="try-what"><b>Что</b><p>' + rich(s.task) + '</p></div>'
+    + (st.open ? '<div class="try-how try-answer"><b>✓ Решение</b>' + codeWindow(s.answer, { caption: cap }) + '</div>'
+      : (s.how ? '<div class="try-how"><b>Как</b>' + codeWindow(s.how, { caption: 'заготовка: вместо ___ своё' }) + '</div>' : '')
+        + '<div class="try-hidden"><p>' + (following ? 'Пишите в VS Code. Решение покажет преподаватель.' : SELF ? 'Сначала напишите сами в VS Code.' : 'Сначала пишут сами.') + '</p><button class="primary" data-action="try-open">Показать решение</button></div>')
+    + '</div></div>';
 }
 // Карточки-обзор: [заголовок, подпись, примеры через ·, описание, низ карточки, цвет]
 function cardsView(s) {
@@ -574,7 +599,7 @@ function render(isNavigation) {
   const V = {
     quiz: () => quiz(s, st), theory: () => theoryView(s, st), cards: () => cardsView(s), run: () => runView(s, st), memory: () => memoryView(s, st),
     tree: () => treeView(s, st), dom: () => domView(s, st), page: () => pageView(s, st), guess: () => guessView(s, st), lab: () => labView(s, st), bugs: () => bugsView(s, st),
-    play: () => playView(s, st), machine: () => machineView(s, st), trace: () => traceView(s, st), belt: () => beltView(s, st), practice: () => practice(s, st), glossary: () => glossaryView(), summary: () => summaryView(s),
+    play: () => playView(s, st), machine: () => machineView(s, st), trace: () => traceView(s, st), belt: () => beltView(s, st), practice: () => practice(s, st), glossary: () => glossaryView(), summary: () => summaryView(s), try: () => tryView(s, st),
   };
   let content;
   if (s.type === 'cover') content = cover();
@@ -602,7 +627,7 @@ function render(isNavigation) {
 const KEEP = {};
 let exploring = false;
 const STATE_CLASS = /^(on|open|active|lit|dim|hit|correct|wrong|done|now|sel|cur|ok|no|new|changed|warn|fail|pass|instant|empty|off|err|error|good|bad|yes|skip|wait|drop|fresh|go|stop|idle|past|future|here|live|ready|busy)$|^ty-|active|picked|shown/;
-const SKIP_ACTIONS = new Set(['next-slide', 'print', 'timer', 'timer-reset']);
+const SKIP_ACTIONS = new Set(['next-slide', 'print', 'timer', 'timer-reset', 'goto']);
 function eachBox(fn) {
   // Ключ элемента — путь от слайда (тег.класс[номер] > …): так элемент узнаётся в любом состоянии слайда
   const walk = (parent, path) => {
@@ -763,6 +788,7 @@ stage.addEventListener('click', (e) => {
     guess: () => { st.open = st.open || {}; st.open[v] = !st.open[v]; render(false); },
     'guess-all': () => { st.open = Object.fromEntries(L.guess[s.demo || 'main'].items.map((_, i) => [i, true])); render(false); }, 'guess-reset': () => { st.open = {}; render(false); },
     conv: () => { st.pick = Number(v); render(false); }, bug: () => { st.open = st.open || {}; st.open[Number(v)] = true; render(false); }, 'bug-pick': () => { st.bug = Number(v); render(false); },
+    'try-open': () => { st.open = true; render(false); }, goto: () => go(Number(v)),
     print: () => window.print(), 'play-reset': () => { st.logs = []; render(false); },
   };
   if (acts[a]) acts[a]();

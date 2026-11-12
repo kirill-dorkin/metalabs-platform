@@ -2596,3 +2596,36 @@ body.light{--t-string:#2f6b0c;--t-number:#a8420f}
 body.light .bad-cap{color:#b4233a}
 body.light .good-cap{color:#2c6e14}
 .answer-option.wrong b{color:#2a070c!important}
+
+/* ── Эталон урока: обложка с целями, «Попробуйте сами», «Проверьте себя», голосование ── */
+.cover-plain{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:1600px}
+.deck-tall .cover .cover-plain{flex:0 0 auto}
+.deck-wide .cover .cover-plain{width:1696px;max-width:100%;margin-left:auto;margin-right:auto}
+.cover-plain h1{font:900 100px/1 var(--sans);letter-spacing:-.05em;margin:24px 0 18px}
+.cover-plain h1 span{color:var(--accent-ink)}
+.cover-why{font:500 27px/1.45 var(--sans);color:var(--soft);max-width:1500px}
+.cover-goals{margin:26px 0 34px;padding:26px 36px;border:1px solid var(--line-2);border-radius:28px;background:var(--surface);max-width:1600px}
+.cover-goals ol{margin:14px 0 0;padding:0;list-style:none;counter-reset:g;display:grid;gap:12px}
+.cover-goals li{counter-increment:g;display:grid;grid-template-columns:52px 1fr;align-items:baseline;font:600 28px/1.35 var(--sans)}
+.cover-goals li::before{content:counter(g);display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--accent);color:var(--on-accent);font:800 22px var(--sans);align-self:center}
+.cover-start{align-self:flex-start;font-size:26px;padding:20px 34px}
+.closing.check{gap:24px}
+.closing.check h1{font-size:104px}
+.check-list{list-style:none;margin:0;padding:0;display:grid;gap:14px;width:min(1400px,100%);text-align:left}
+.check-list li{display:grid;grid-template-columns:52px 1fr auto;gap:18px;align-items:center;padding:18px 24px;border:1px solid var(--line-2);border-radius:20px;background:var(--surface);font:600 28px/1.35 var(--sans)}
+.check-list li>span{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--accent);color:var(--on-accent);font:800 22px var(--sans)}
+.check-list li button{font-size:20px;padding:10px 18px;white-space:nowrap}
+.pair.try .pane.right{display:flex;flex-direction:column;gap:22px}
+.try-what b,.try-how b{display:block;font:700 18px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);margin-bottom:10px}
+.try-what p{font:600 30px/1.45 var(--sans)}
+.try-check{margin-top:22px;padding:20px 24px;border-radius:20px;border:1px dashed var(--line-2)}
+.try-check code{display:block;font:600 28px/1.5 var(--mono);color:var(--good);margin-top:6px}
+.try-hidden{display:flex;align-items:center;gap:22px;padding:22px 26px;border:2px dashed var(--line-2);border-radius:20px;font:600 24px var(--sans);color:var(--muted)}
+.try-hidden p{flex:1}
+.vote-hint{display:inline-block;margin:6px 0 14px;padding:10px 18px;border-radius:14px;background:var(--accent-soft);font:600 22px var(--sans);color:var(--soft)}
+.vote-hint b{font-family:var(--mono);color:var(--ink)}
+.m-flow .cover-plain h1{font-size:72px}
+.m-flow .cover-goals li{font-size:28px}
+.m-flow .check-list li{grid-template-columns:44px 1fr;font-size:26px}
+.m-flow .check-list li button{grid-column:2;justify-self:start}
+.m-flow .try-hidden{flex-direction:column;align-items:flex-start}
