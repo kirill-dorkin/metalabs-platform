@@ -68,17 +68,38 @@
     .pf .x{float:right;border:0;background:none;color:var(--muted);font-size:22px;cursor:pointer;line-height:1}
     @media (max-width:560px){.pf .row.link{grid-template-columns:minmax(0,1fr) auto auto}.pf .row.link .url{grid-column:1/-1;grid-row:2}}
     footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:20px}
+    .credit{display:inline-block;color:var(--muted);font-size:13px;text-decoration:none;opacity:.8;margin-bottom:8px}.credit b{font-weight:700}.credit:hover{opacity:1;color:var(--ink)}
+    .gate{max-width:720px;margin:0 auto;padding:12vh 16px 40px}
+    .gate-acts{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 40px}
+    .gate-acts a{padding:12px 18px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-weight:700;text-decoration:none}
+    .gate-acts a.main{background:var(--accent);border-color:var(--accent);color:#101114}
   </style>
 </head>
 <body>
-<main>
+<section class="gate" id="gate" hidden>
+  <div class="kicker"><i></i>MetaLabs · FullStack</div>
+  <h1>Курс <span>MetaLabs</span></h1>
+  <p class="lead">Уроки открываются по ссылке от преподавателя — с пояснениями к каждому слайду.</p>
+  <div class="gate-acts"><a class="main" href="/quiz/">Тест после урока</a><a href="/exam/">Итоговый тест</a><a href="/teacher/">Вход для преподавателя</a></div>
+  <a class="credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a>
+</section>
+<main id="course" hidden>
   <div class="kicker"><i></i>MetaLabs · FullStack</div>
   <h1>От первого тега <br>до <span>FullStack-приложения</span></h1>
   <p class="lead">Презентации для урока, практика вместе и самостоятельно, домашние задания и шпаргалки. Курс идёт блоками: после каждого урока — короткий тест, после блока — итоговый. Название урока и ссылки для платформы — кнопка «Для платформы» в карточке урока: каждое поле копируется одним нажатием.</p>
   <nav class="path" id="path"></nav>
   <div id="tracks"></div>
-  <footer>Клавиши в презентации: ← → — слайды · Пробел — шаг демо · G — все слайды · N — заметки преподавателя · T — тема · F — полный экран.</footer>
+  <footer><a class="credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a><br>Клавиши в презентации: ← → — слайды · Пробел — шаг демо · G — все слайды · N — заметки преподавателя · T — тема · F — полный экран.</footer>
 </main>
+<script>
+  // Программа курса и презентации — для преподавателя (вход в кабинет). Ученикам — короткая страница.
+  (async () => {
+    let teacher = false;
+    try { const r = await fetch('/api/teacher/me', { cache: 'no-store' }); teacher = r.ok ? !!(await r.json()).teacher : (r.status === 404 && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); }
+    catch (e) { teacher = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }
+    document.getElementById(teacher ? 'course' : 'gate').hidden = false;
+  })();
+</script>
 <script src="/course.js"></script>
 <script src="/projects/projects.js"></script>
 <script>
@@ -93,7 +114,7 @@
     // урок-тест: без презентации, ссылка на итоговый тест блока
     if (l.exam) return '<article class="lesson test ready">' + head + '<span class="hw">' + esc(l.hw) + '</span><div class="acts"><a class="main" href="' + l.exam + '" target="_blank" rel="noopener">Открыть тест</a></div></article>';
     return '<article class="lesson ' + (l.ready ? 'ready' : '') + '">' + head + '<span class="hw">ДЗ: ' + esc(l.hw) + '</span>'
-      + (l.ready ? '<div class="acts"><a class="main" href="' + path + '">Презентация</a>' + (l.self ? '<a href="' + path + '?self#1" title="Урок с пояснениями — если пропустили занятие">Пройти самому</a>' : '') + '<a href="/quiz/?lesson=' + t.id + '/' + pad(l.n) + '">Тест</a><a href="/view/?l=' + t.id + '/' + pad(l.n) + '&p=homework">ТЗ домашки</a><button type="button" data-pf="' + t.id + '/' + l.n + '">Для платформы</button></div>' : '<span class="soon">готовится</span>') + '</article>';
+      + (l.ready ? '<div class="acts"><a class="main" href="' + path + '">Презентация</a>' + (l.self ? '<a href="' + path + '?self#1" title="Так урок видят ученики по ссылке — с пояснениями">Как видит ученик</a>' : '') + '<a href="/quiz/?lesson=' + t.id + '/' + pad(l.n) + '">Тест</a><a href="/view/?l=' + t.id + '/' + pad(l.n) + '&p=homework">ТЗ домашки</a><button type="button" data-pf="' + t.id + '/' + l.n + '">Для платформы</button></div>' : '<span class="soon">готовится</span>') + '</article>';
   };
   const trackHtml = (t) => '<section class="track" id="' + t.id + '" style="--c:' + t.color + '"><div class="track-head"><h2>' + esc(t.name) + '</h2><span>' + esc(t.months) + ' · ' + t.lessons.length + ' уроков</span><p>' + esc(t.about) + '</p></div><div class="grid">'
     + t.lessons.map((l) => lessonCard(t, l)).join('') + '</div></section>';
@@ -124,7 +145,7 @@
     const base = location.origin, id = t.id + '/' + pad(n);
     const title = t.name + ' #' + n + '. ' + l.title;
     const links = [
-      ['📖 Презентация к уроку', base + '/' + id + '/'],
+      ['📖 Урок с пояснениями (для учеников)', base + '/' + id + '/'],
       ['👾 Тест', base + '/quiz/?lesson=' + id],
       ['📝 ТЗ домашки', base + '/view/?l=' + id + '&p=homework'],
     ];

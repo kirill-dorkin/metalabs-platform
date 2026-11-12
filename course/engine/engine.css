@@ -646,7 +646,10 @@ body:not(.light) .conv-expr,body:not(.light) .conv-res{color:#e9ebf3}
 .conv-note{font:500 21px var(--sans);color:var(--muted)}
 /* обложка */
 .cover-console{display:flex;flex-direction:column;gap:12px;margin-bottom:24px}
-.cc-row{display:grid;grid-template-columns:1fr 34px 110px auto;align-items:center;gap:14px;padding:14px 20px;border-radius:14px;background:var(--code);font:500 26px var(--mono)}
+.cc-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding:14px 20px;border-radius:14px;background:var(--code);font:500 21px var(--mono)}
+.cc-row>code{min-width:0;line-height:1.35}
+.cc-row .ty,.cc-row>span:not(.ty){display:none} /* на обложке тип и стрелка не главное — без них код помещается в строку */
+.cc-row b{justify-self:end}
 .cc-row>span{color:#5f6680;text-align:center}
 .cc-row b{font-weight:600}
 .cover-copy h1{font-size:150px}
@@ -2513,3 +2516,15 @@ body.m-flow{overflow-x:hidden;background:var(--bg);min-height:100vh;min-height:1
 .m-flow .quiz-grid .quiz-after{order:2}
 .m-flow .guess-card code{font-size:26px!important;white-space:pre-wrap}
 .m-flow .guess-card{min-height:0}
+/* ───────── Роли: кнопки преподавателя видны только после входа в кабинет */
+body:not(.is-teacher) #notesBtn,body:not(.is-teacher) #safeBtn,body:not(.is-teacher) #liveBtn,body:not(.is-teacher) #liveChip{display:none!important}
+/* ───────── Подпись разработчика: видно, но не бросается в глаза */
+.bar-mid{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.ms-credit{font:500 14px var(--sans);color:var(--muted);opacity:.75;text-decoration:none;letter-spacing:.01em;white-space:nowrap}
+.ms-credit b{font-weight:700}
+.ms-credit:hover{opacity:1;color:var(--ink)}
+.self-credit{display:block;text-align:center;padding:0 0 10px;font-size:12px}
+.m-credit{display:none}
+.m-flow .m-credit{display:block;text-align:center;padding:6px 0 26px}
+.m-flow .m-credit .ms-credit{font-size:12px}
+.bar-mid .ms-credit{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);font-size:13px}

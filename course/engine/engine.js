@@ -24,7 +24,7 @@ const slides = L.slides;
 document.title = FULL + ' · MetaLabs';
 document.body.innerHTML = '<div class="viewport"><div class="deck" id="deck"><main class="stage" id="stage" aria-label="Слайды урока" aria-live="polite"></main>'
   + '<footer class="bar"><div class="bar-left"><a class="brand" href="/" title="Все уроки курса"><span class="brand-mark" aria-hidden="true">{ }</span><span>' + TR.brand + '</span><small>' + TR.name + ' · урок ' + L.n + '</small></a>'
-  + '<button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div><div class="segments" id="segments" aria-hidden="true"></div>'
+  + '<button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div><div class="bar-mid"><div class="segments" id="segments" aria-hidden="true"></div><a class=\"ms-credit\" href=\"https://www.instagram.com/microstudio_official/\" target=\"_blank\" rel=\"noopener\">Разработано <b>MicroStudio</b></a></div>'
   + '<div class="bar-right"><span class="live-chip" id="liveChip" hidden></span><span class="bar-section" id="sectionTitle"></span><span class="bar-count" id="slideCounter"></span><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд">←</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд">→</button></div></footer>'
   + '<nav class="hud" id="hud" aria-label="Настройки презентации"><strong class="hud-title" id="currentTitle"></strong><button class="hud-btn" id="outlineBtn" type="button">Слайды <kbd>G</kbd></button><button class="hud-btn" id="notesBtn" type="button">Заметки <kbd>N</kbd></button><button class="hud-btn" id="themeBtn" type="button">Тема <kbd>T</kbd></button><button class="hud-btn" id="fullscreenBtn" type="button">Экран <kbd>F</kbd></button><button class="hud-btn" id="safeBtn" type="button">Проектор <kbd>P</kbd></button><button class="hud-btn" id="liveBtn" type="button">Трансляция</button></nav></div></div>'
   + '<div class="overlay" id="outlineOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Содержание"><div class="side-head"><div><small>' + esc(FULL) + '</small><h2>Все слайды</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="outline-list" id="outlineList"></div></aside></div>'
@@ -33,6 +33,8 @@ document.body.innerHTML = '<div class="viewport"><div class="deck" id="deck"><ma
   + '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
 
 document.body.classList.add('track-' + L.track);
+// подпись разработчика в мобильной версии (там нижней панели нет)
+document.querySelector('.viewport').insertAdjacentHTML('beforeend', '<div class="m-credit"><a class="ms-credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a></div>');
 // ───────── Режим «Пройти урок самому» (?self): пояснение к каждому слайду рядом со слайдом
 let SELF = false;
 const LID = L.track + '/' + String(L.n).padStart(2, '0');
@@ -41,14 +43,13 @@ function selfOn() {
   SELF = true;
   if (!document.getElementById('selfPanel')) {
     document.body.insertAdjacentHTML('beforeend', '<aside class="self-panel" id="selfPanel" aria-live="polite"><div class="self-scroll" id="selfText"></div>'
-      + '<div class="self-nav"><button type="button" class="self-btn" id="selfPrev">← Назад</button><button type="button" class="self-btn main" id="selfNext">Дальше →</button></div></aside>');
+      + '<div class="self-nav"><button type="button" class="self-btn" id="selfPrev">← Назад</button><button type="button" class="self-btn main" id="selfNext">Дальше →</button></div><a class="ms-credit self-credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a></aside>');
     document.getElementById('selfPrev').addEventListener('click', (e) => { e.currentTarget.blur(); go(current - 1); });
     document.getElementById('selfNext').addEventListener('click', (e) => { e.currentTarget.blur(); go(current + 1); });
   }
   document.body.classList.add('self-mode');
 }
 function selfOff() { SELF = false; document.body.classList.remove('self-mode'); }
-if (new URLSearchParams(location.search).has('self')) selfOn();
 // ───────── Мобильная версия: узкий вертикальный экран — слайд в столбик во всю ширину, листается пальцем
 const M_WIDTH = 760; // логическая ширина слайда на телефоне (масштаб — через zoom)
 let MOBILE = false;
@@ -65,6 +66,14 @@ if (FOLLOW) {
   document.body.insertAdjacentHTML('beforeend', '<div class="live-badge wait" id="liveBadge" role="status"><i></i><span>Подключаемся к трансляции…</span></div>'
     + '<div class="live-rotate"><b>↻</b><p>Поверните телефон горизонтально — слайд станет крупнее.</p></div>');
 }
+// ───────── Роли. Без входа преподавателя ссылка на урок открывает только режим «сам» (для учеников).
+// Полная презентация — заметки, проектор, трансляция — после входа в кабинет на этом устройстве.
+// Локально (python -m http.server, без /api) — преподаватель: так работают сканер и снимки.
+const WANT_SELF = new URLSearchParams(location.search).has('self');
+const LOCAL_DEV = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+let TEACHER = false;
+if (!FOLLOW) selfOn();
+const POS_KEY = 'ml-pos:' + LID; // где ученик остановился в режиме «сам»
 // Что сделать на слайде — по типу слайда (текст урока — в поле self у слайда)
 const SELF_DO = {
   quiz: 'Выберите ответ сами — кликните по варианту. Пояснение появится сразу.',
@@ -722,7 +731,7 @@ window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = set
 if (document.fonts) document.fonts.ready.then(fitCode);
 
 function fromHash() { const h = Number(location.hash.replace('#', '')); return Number.isInteger(h) && h >= 1 && h <= slides.length ? h - 1 : 0; }
-function go(i, push = true) { current = Math.max(0, Math.min(slides.length - 1, i)); if (push && location.hash !== '#' + (current + 1)) history.replaceState(null, '', '#' + (current + 1)); render(true); if (MOBILE) window.scrollTo(0, 0); }
+function go(i, push = true) { current = Math.max(0, Math.min(slides.length - 1, i)); if (push && location.hash !== '#' + (current + 1)) history.replaceState(null, '', '#' + (current + 1)); render(true); if (MOBILE) window.scrollTo(0, 0); if (SELF && !following && !TEACHER) { try { localStorage.setItem(POS_KEY, String(current)); } catch (e) { /* */ } } }
 function closeOverlays() { ['outlineOverlay', 'notesOverlay', 'liveOverlay'].forEach((id) => { document.getElementById(id).hidden = true; }); }
 function toggleOverlay(id) { const el = document.getElementById(id), open = el.hidden; closeOverlays(); el.hidden = !open; }
 function notify(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('visible'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => el.classList.remove('visible'), 1900); }
@@ -773,10 +782,10 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(current - 1); return; }
   if (e.key === 'Home') { e.preventDefault(); go(0); } else if (e.key === 'End') { e.preventDefault(); go(slides.length - 1); }
   else if (e.key.toLowerCase() === 'g') toggleOverlay('outlineOverlay');
-  else if (e.key.toLowerCase() === 'n') toggleOverlay('notesOverlay');
+  else if (e.key.toLowerCase() === 'n') { if (TEACHER) toggleOverlay('notesOverlay'); }
   else if (e.key.toLowerCase() === 't') toggleTheme();
   else if (e.key.toLowerCase() === 'f') document.getElementById('fullscreenBtn').click();
-  else if (e.key.toLowerCase() === 'p' || e.key.toLowerCase() === 'з') cycleSafe();
+  else if (e.key.toLowerCase() === 'p' || e.key.toLowerCase() === 'з') { if (TEACHER) cycleSafe(); }
 }, true);
 try { if (localStorage.getItem(THEME_KEY) === 'dark') document.body.classList.remove('light'); else document.body.classList.add('light'); } catch (e) { document.body.classList.add('light'); }
 // ?theme=dark|light и ?step=N — открыть слайд в нужной теме и на нужном шаге (скриншоты, проверка)
@@ -983,13 +992,29 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) scal
 const hud = document.getElementById('hud');
 let hudTimer;
 window.addEventListener('mousemove', () => { hud.classList.add('visible'); clearTimeout(hudTimer); hudTimer = setTimeout(() => { if (!hud.matches(':hover')) hud.classList.remove('visible'); }, 2500); });
+// ученик вернулся к уроку — продолжаем с того слайда, где остановился (если в ссылке не указан другой)
+if (!FOLLOW && (!location.hash || location.hash === '#1')) { try { const pos = Number(localStorage.getItem(POS_KEY)); if (pos > 0 && pos < slides.length) history.replaceState(null, '', '#' + (pos + 1)); } catch (e) { /* */ } }
 if (!location.hash) history.replaceState(null, '', '#1');
 current = fromHash();
 if (QS.has('step')) state().step = Math.max(0, Math.min(maxStep(slides[current]), Number(QS.get('step')) || 0));
 render(true);
 // трансляция: ученик сразу подключается; преподаватель после перезагрузки продолжает свой эфир
 if (FOLLOW) { livePoll(); ablyConnect(LIVE, false); }
-else { try { const saved = JSON.parse(sessionStorage.getItem(LIVE_KEY) || 'null'); if (saved && saved.code) { liveRoom = saved.code; liveMode = saved.mode === 'free' ? 'free' : 'live'; liveLabel(); livePush(); ablyConnect(liveRoom, true); } } catch (e) { /* */ } }
+else checkTeacher();
+// Преподаватель? (cookie кабинета) — открываем полную презентацию и продолжаем его трансляцию после перезагрузки
+async function checkTeacher() {
+  let yes = false;
+  try {
+    const r = await fetch('/api/teacher/me', { credentials: 'same-origin', cache: 'no-store' });
+    if (r.ok) yes = !!(await r.json()).teacher;
+    else yes = LOCAL_DEV && r.status === 404; // локальный сервер без API
+  } catch (e) { yes = LOCAL_DEV; }
+  if (!yes) return;
+  TEACHER = true;
+  document.body.classList.add('is-teacher');
+  if (!WANT_SELF) { selfOff(); scaleDeck(); Object.keys(KEEP).forEach((k) => delete KEEP[k]); render(false); }
+  try { const saved = JSON.parse(sessionStorage.getItem(LIVE_KEY) || 'null'); if (saved && saved.code) { liveRoom = saved.code; liveMode = saved.mode === 'free' ? 'free' : 'live'; liveLabel(); livePush(); ablyConnect(liveRoom, true); } } catch (e) { /* */ }
+}
 
 // ───────── Самопроверка: ?scan — пройти все слайды и шаги в обеих темах и найти обрезку
 if (QS.has('scan')) document.fonts.ready.then(() => {
