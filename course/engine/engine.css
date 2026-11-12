@@ -2574,3 +2574,14 @@ body:not(.light) .gq-var{color:var(--accent)}
 .bugs3 .bug-col .code-window{flex:1 1 0;min-height:0}
 .bugs3 .code-pre{padding:16px 24px 16px 0;line-height:1.5}
 .bugs3 .bug-answer{font-size:22px;padding:12px 18px}
+/* ───────── Теория по частям: подсвечена текущая часть, остальное приглушено (без сдвигов — меняется только прозрачность) */
+.code-line{transition:opacity .25s}
+.code-line.dim{opacity:.22}
+.concept{transition:opacity .25s}
+.concept.dim{opacity:.32}
+.concept.focus h3{color:var(--accent-ink)}
+body:not(.light) .concept.focus h3{color:var(--accent)}
+.focus-hint{flex:none;margin-top:14px;font:600 18px var(--mono);color:var(--muted)}
+.focus-hint b{color:var(--ink);margin-right:8px}
+.m-flow .code-line.dim,.m-flow .concept.dim{opacity:1}
+.m-flow .focus-hint{display:none}
