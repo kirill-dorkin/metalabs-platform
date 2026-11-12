@@ -1,0 +1,41 @@
+/* MetaLabs · общий слой всех страниц сайта: одна палитра и одна шапка.
+   Палитра — как в кабинете и тестах (app.css): тёмная, лаймовый акцент.
+   Страницы курса (главная, ТЗ онлайн, марафон) зовут цвета по-своему — для них здесь же синонимы. */
+:root {
+  color-scheme: dark;
+  --bg: #101115;
+  --surface: #1a1c22;
+  --surface-2: #22252e;
+  --line: #353841;
+  --line-2: #474b56;
+  --text: #f1f2f4;
+  --muted: #a9adb9;
+  --lime: #d7ff6a;
+  --lime-ink: #1b2310;
+  /* синонимы для страниц курса */
+  --paper: var(--surface);
+  --ink: var(--text);
+  --soft: #c9ccd5;
+  --hover: var(--surface-2);
+  --accent: var(--lime);
+  --accent-ink: var(--lime);
+  --code: #15171c;
+}
+html, body { background: var(--bg); color: var(--text); }
+
+/* Шапка: одна на все разделы преподавателя — уроки, тесты, ученики, итоговые, вопросы, база, марафон */
+.shell { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; min-height: 60px; padding: 10px clamp(14px, 2.4vw, 32px); background: #101115f2; border-bottom: 1px solid var(--line); font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.shell-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; letter-spacing: -.02em; text-decoration: none; color: var(--text); white-space: nowrap; }
+.shell-brand i { width: 30px; height: 30px; border-radius: 9px; background: var(--lime); color: var(--lime-ink); display: grid; place-items: center; font: 800 13px "JetBrains Mono", monospace; font-style: normal; }
+.shell nav { display: flex; flex-wrap: wrap; gap: 4px; }
+.shell nav a { padding: 7px 12px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: none; border: 1px solid transparent; white-space: nowrap; }
+.shell nav a:hover { color: var(--text); background: var(--surface); }
+.shell nav a[aria-current="page"] { color: var(--text); background: var(--surface); border-color: var(--line); }
+.shell-sp { flex: 1; }
+.shell-btn { padding: 7px 12px; border-radius: 9px; border: 1px solid var(--line); background: none; color: var(--muted); font: 600 13px Inter, sans-serif; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.shell-btn:hover { color: var(--lime); border-color: var(--lime); }
+@media (max-width: 760px) {
+  .shell { position: static; }
+  .shell nav { order: 3; flex-basis: 100%; overflow-x: auto; flex-wrap: nowrap; }
+  .shell > :not(.shell-brand):not(nav):not(.shell-sp):not(.shell-btn) { order: 4; } /* своё справа (период в кабинете) — отдельной строкой под разделами */
+}

@@ -23,7 +23,8 @@ let period = store.get('mlq_period') || 'all';
 const since = () => (period === 'today' ? new Date(new Date().setHours(0, 0, 0, 0)).getTime() : 0);
 const q = () => (since() ? '?since=' + since() : '');
 function paintPeriod() { $$('#period [data-p]').forEach((b) => b.classList.toggle('on', b.dataset.p === period)); }
-$$('#period [data-p]').forEach((b) => b.addEventListener('click', () => { period = b.dataset.p; store.set('mlq_period', period); paintPeriod(); window.dispatchEvent(new HashChangeEvent('hashchange')); }));
+// переключатель живёт в общей шапке, которая появляется позже — слушаем клики на документе
+document.addEventListener('click', (e) => { const b = e.target.closest('#period [data-p]'); if (!b) return; period = b.dataset.p; store.set('mlq_period', period); paintPeriod(); window.dispatchEvent(new HashChangeEvent('hashchange')); });
 
 function lessonOptions(selected) {
   const byTrack = {};

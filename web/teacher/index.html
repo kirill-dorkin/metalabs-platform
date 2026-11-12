@@ -12,22 +12,10 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/app/app.css">
   <link rel="stylesheet" href="/app/quiz.css">
+  <link rel="stylesheet" href="/app/shell.css">
 </head>
 <body>
-  <header class="mini-bar hidden" id="hdr">
-    <span class="crumb"><b>●</b> MetaLabs · кабинет</span>
-    <nav>
-      <a href="#/lessons" data-nav="lessons">Уроки</a>
-      <a href="#/students" data-nav="students">Ученики</a>
-      <a href="#/exams" data-nav="exams">Итоговые</a>
-      <a href="#/bank" data-nav="bank">Вопросы</a>
-      <a href="#/admin" data-nav="admin">База</a>
-    </nav>
-    <div class="tq-period" id="period" role="group" aria-label="Период"><button data-p="today">Сегодня</button><button data-p="all">Всё время</button></div>
-    <span class="spacer"></span>
-    <a class="text-btn" href="/" target="_blank" rel="noopener">Курс ↗</a>
-    <button class="text-btn" id="logout">Выйти</button>
-  </header>
+  <header class="hidden" id="hdr"></header>
   <div id="app"><div class="center-wrap" style="padding:40vh 16px;text-align:center"><span class="eyebrow">Загрузка…</span></div></div>
   <script type="module" src="/teacher/main.js"></script>
 </body>

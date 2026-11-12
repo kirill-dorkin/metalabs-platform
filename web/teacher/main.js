@@ -6,6 +6,7 @@ import { $, $$, api, esc, credit } from '/app/core.js';
 import * as lessons from './lessons.js';
 import * as exams from './exams.js';
 import * as admin from './admin.js';
+import { mountShell } from '/app/shell.js';
 
 const app = $('#app');
 let ready = false;
@@ -77,9 +78,10 @@ async function start() {
   if (!me.teacher) return renderLogin(me);
   $('#hdr').classList.remove('hidden');
   if (!ready) {
+    // общая шапка сайта; справа от разделов — период для результатов
+    mountShell($('#hdr'), '', { extra: '<div class="tq-period" id="period" role="group" aria-label="Период"><button data-p="today">Сегодня</button><button data-p="all">Всё время</button></div>' });
     await lessons.init();
     window.addEventListener('hashchange', route);
-    $('#logout').onclick = async () => { await api('/api/teacher/logout', { method: 'POST' }); location.reload(); };
     ready = true;
   }
   route();

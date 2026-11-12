@@ -5,10 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Проекты Zerno · MetaLabs</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app/shell.css">
   <style>
-    :root{--bg:#f6f6f1;--paper:#fff;--ink:#101114;--muted:#6b6f7b;--line:#e2e2da;--accent:#c8f25a;--accent-ink:#4a6a00;--code:#f1f1ea}
-    @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0c10;--paper:#13151b;--ink:#f2f3f5;--muted:#8a8fa0;--line:#252833;--accent-ink:#c8f25a;--code:#1b1e26}}
-    :root[data-theme="dark"]{--bg:#0b0c10;--paper:#13151b;--ink:#f2f3f5;--muted:#8a8fa0;--line:#252833;--accent-ink:#c8f25a;--code:#1b1e26}
     *{box-sizing:border-box}
     body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.55}
     main{max-width:980px;margin:0 auto;padding:32px 16px 72px}
@@ -130,6 +128,13 @@
       box.innerHTML = `<p>Не удалось загрузить инструкцию. Она есть в стартовом архиве — файл MARATHON.md.</p>`;
     }
   }
+</script>
+<script type="module">
+  // преподаватель — общая шапка сайта (разделы кабинета); ученику — страница как есть
+  try {
+    const r = await fetch('/api/teacher/me', { cache: 'no-store', credentials: 'same-origin' });
+    if (r.ok && (await r.json()).teacher) { const { mountShell } = await import('/app/shell.js'); const h = document.createElement('header'); document.body.prepend(h); mountShell(h, 'projects'); }
+  } catch (e) { /* без сервера — без шапки */ }
 </script>
 </body>
 </html>
