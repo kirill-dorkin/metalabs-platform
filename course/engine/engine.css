@@ -2691,3 +2691,17 @@ body:not(.light) .addr{background:var(--bg);color:var(--muted)}
 .try-say{padding:16px 20px;border-radius:16px;background:var(--surface);border:1px solid var(--line-2)}
 .try-say b{display:block;font:700 16px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);margin-bottom:6px}
 .try-btn{height:52px;box-sizing:border-box;display:inline-flex;align-items:center}
+.try-lines ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.try-lines li{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline;font:500 21px/1.4 var(--sans);color:var(--soft)}
+.try-lines li code{font:600 19px var(--mono);color:var(--ink);background:var(--chip);padding:2px 8px;border-radius:6px;white-space:nowrap}
+.try-lines li code .token{color:inherit!important}
+.m-flow .try-lines li{grid-template-columns:1fr}
+/* окно «Как/Решение» берёт оставшееся место колонки (не резервируется), блок «Что делает каждая строка» — под ним */
+.pair.try .pane.right .try-how{flex:1 1 0!important;min-height:0}
+.pair.try .pane.right .try-say{flex:none}
+.try-what p{font-size:25px}
+.try-lines li{font-size:20px}
+.try-lines li code{font-size:18px}
+/* колонки «Заполните пропуски» прижаты к верху: блок «Что делает каждая строка» добавляется снизу и ничего не двигает */
+.pair.try .pane{justify-content:flex-start!important}
+.pair.try:not(.with-page) .pane.left>.code-window{flex:none}

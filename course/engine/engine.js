@@ -300,14 +300,19 @@ function tryView(s, st) {
   const dark = !document.body.classList.contains('light');
   const doc = s.page ? '<!doctype html><html><head><meta charset="utf-8"><style>html{zoom:' + (s.zoom || 1.5) + '}' + (s.base || '') + (dark ? s.baseDark || '' : '') + (st.open ? s.answer : '') + '</style></head><body>' + s.page + (s.scroll ? '<script>scrollTo(0,' + s.scroll + ')<\/script>' : '') + '</body></html>' : '';
   const preview = s.page ? '<div class="try-page"><div class="pane-heading"><span>СТРАНИЦА — ' + (st.open ? 'С РЕШЕНИЕМ' : 'СЕЙЧАС') + '</span>' + (s.scroll ? '<span>прокручена вниз ↓</span>' : '') + '</div><div class="browser"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">index.html</span></div><iframe class="pv" tabindex="-1" title="Страница" srcdoc="' + esc(doc) + '"></iframe></div></div>' : '';
+  // что делает каждая строка решения: lines = [[кусок кода, объяснение]]
+  // где тесно (страница или несколько файлов слева) — объясняем комментариями в самом решении: answerNotes
+  const linesRight = !!s.page || (Array.isArray(s.code) && s.code.length > 1);
+  const linesBox = s.lines ? '<div class="try-say try-lines"><b>Что делает каждая строка</b><ul>' + s.lines.map(([c, t]) => '<li><code>' + hl(c, lang) + '</code><span>' + rich(t) + '</span></li>').join('') + '</ul></div>' : '';
   const check = s.expect && s.expect.length ? '<div class="try-check"><div class="caps">Проверка — в консоли должно быть</div>' + s.expect.map((l) => '<code>' + esc(l) + '</code>').join('') + '</div>'
     : ''; // для страниц проверка видна глазами в окне «Страница» — отдельный блок не нужен
   return '<div class="pair try' + (s.page ? ' with-page' : '') + '"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || (SELF && !Array.isArray(s.code) && !s.page ? 'ДАННЫЕ — ПЕРЕПИШИТЕ В ' + esc(cap.toUpperCase()) : 'ДАННЫЕ')) + '</div>' + codeBlock(s.code, { caption: cap, lang })
-    + preview + check + '</div>'
+    + preview + check + (st.open && s.lines && !linesRight ? linesBox : '') + '</div>'
     + '<div class="pane right"><div class="pane-heading">' + (SELF ? 'ЗАДАНИЕ' : 'ЧТО ВПИСАТЬ ВМЕСТО ___ — ОТВЕЧАЕМ ВСЛУХ') + '</div><div class="try-what"><b>Что</b><p>' + rich(s.task) + '</p></div>'
     + '<div class="try-how' + (st.open ? ' try-answer' : '') + '"><div class="try-head"><b>' + (st.open ? '✓ Решение' : s.how ? 'Как — вместо ___ своё' : 'Решение') + '</b>' + (following ? '' : btn) + '</div>'
-    + (st.open ? codeWindow(s.answer, { caption: file, lang }) : s.how ? codeWindow(s.how, { caption: file, lang }) : '<div class="try-wait">' + (following ? 'Решение покажет преподаватель.' : SELF ? 'Сначала напишите сами в VS Code.' : 'Сначала ответы вслух.') + '</div>') + '</div>'
+    + (st.open ? codeWindow(s.answerNotes || s.answer, { caption: file, lang }) : s.how ? codeWindow(s.how, { caption: file, lang }) : '<div class="try-wait">' + (following ? 'Решение покажет преподаватель.' : SELF ? 'Сначала напишите сами в VS Code.' : 'Сначала ответы вслух.') + '</div>') + '</div>'
     // что сейчас на странице и почему — одна фраза под заготовкой (до / после решения)
+    // после решения — что делает каждая строка (lines); у слайдов со страницей — справа, у остальных — слева, где есть место
     + (s.say ? '<p class="try-say"><b>' + (st.open ? 'Почему так' : 'Сейчас') + '</b>' + rich(s.say[st.open ? 1 : 0]) + '</p>' : '')
     + '</div></div>';
 }
@@ -758,6 +763,7 @@ const remeasure = () => { for (const k of Object.keys(KEEP)) delete KEEP[k]; if 
 if (document.fonts) document.fonts.ready.then(() => setTimeout(remeasure, 0));
 
 // Крупнейший шрифт, при котором код помещается в окно
+const TRY_FS = {}; // размер кода в «Как/Решение» по слайдам
 function fitCode() {
   if (MOBILE) return; // в мобильной версии слайд листается: место не резервируем, код не ужимаем
   const fits = (pre) => {
@@ -801,6 +807,12 @@ function fitCode() {
       const act = pre.querySelector('.active-line');
       if (act) pre.scrollTop = Math.max(0, act.offsetTop - pre.clientHeight / 3);
     }
+  });
+  // «Заготовка» и «Решение» — одним размером: запоминаем самый мелкий из обоих состояний (explore проходит оба)
+  stage.querySelectorAll('.try-how .code-pre').forEach((pre) => {
+    const v = parseFloat(pre.style.fontSize || getComputedStyle(pre).fontSize);
+    TRY_FS[current] = Math.min(TRY_FS[current] || Infinity, v);
+    pre.style.fontSize = TRY_FS[current] + 'px';
   });
   // окна одной стопки (несколько файлов): один размер шрифта для всех — самый крупный, при котором влезают все
   stage.querySelectorAll('.code-stack').forEach((st) => {
