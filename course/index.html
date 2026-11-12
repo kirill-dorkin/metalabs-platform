@@ -7,51 +7,72 @@
   <meta name="description" content="Презентации, практика и домашние задания курса MetaLabs: HTML&CSS и Git, JavaScript, TypeScript, React, Node.js и NestJS.">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root{--bg:#f6f6f1;--paper:#fff;--ink:#101114;--muted:#6b6f7b;--soft:#3c3f48;--line:#e2e2da;--accent:#c8f25a;--accent-ink:#4a6a00}
-    @media (prefers-color-scheme:dark){:root{--bg:#0b0c10;--paper:#13151b;--ink:#f2f3f5;--muted:#8a8fa0;--soft:#c3c6d1;--line:#252833;--accent-ink:#c8f25a}}
+    :root{--bg:#f6f6f1;--paper:#fff;--ink:#101114;--muted:#6b6f7b;--soft:#3c3f48;--line:#e2e2da;--hover:#f1f1ea;--accent:#c8f25a;--accent-ink:#4a6a00}
+    @media (prefers-color-scheme:dark){:root{--bg:#0b0c10;--paper:#13151b;--ink:#f2f3f5;--muted:#8a8fa0;--soft:#c3c6d1;--line:#252833;--hover:#1a1d25;--accent-ink:#c8f25a}}
     *{box-sizing:border-box}
     body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
     a{color:inherit}
-    main{max-width:1180px;margin:0 auto;padding:56px 16px 80px}
-    .kicker{display:inline-flex;align-items:center;gap:10px;font:600 13px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
-    .kicker i{width:9px;height:9px;border-radius:50%;background:var(--accent)}
-    h1{font-size:clamp(36px,6vw,72px);line-height:1;letter-spacing:-.05em;margin:16px 0 14px;font-weight:900}
-    h1 span{background:linear-gradient(transparent 58%,var(--accent) 58%,var(--accent) 92%,transparent 92%)}
-    .lead{font-size:clamp(17px,2vw,21px);line-height:1.5;color:var(--muted);max-width:760px;margin:0 0 30px}
-    .path{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:46px}
-    .path a{display:flex;align-items:center;gap:10px;padding:10px 16px 10px 12px;border-radius:14px;background:var(--paper);border:1px solid var(--line);text-decoration:none;font-weight:700}
-    .path a b{width:12px;height:12px;border-radius:4px;background:var(--c)}
-    .path a small{font:500 12px "JetBrains Mono",monospace;color:var(--muted)}
-    .track{margin-bottom:46px}
-    .track-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;border-top:4px solid var(--c);padding-top:18px;margin-bottom:16px}
-    .track-head h2{font-size:clamp(26px,3.4vw,38px);letter-spacing:-.04em;margin:0}
-    .track-head span{font:600 13px "JetBrains Mono",monospace;color:var(--muted)}
-    .track-head p{flex-basis:100%;margin:0;color:var(--soft);font-size:17px}
-    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-    .lesson{display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:18px;background:var(--paper);border:1px solid var(--line);min-height:142px}
-    .lesson.ready{border-color:color-mix(in srgb,var(--c) 70%,var(--line));box-shadow:0 10px 30px #14161c0f}
-    .num{font:700 13px "JetBrains Mono",monospace;color:var(--muted)}
-    .lesson.ready .num{color:var(--ink)}
-    .lesson h3{margin:0;font-size:18px;line-height:1.3;letter-spacing:-.01em}
-    .hw{font-size:14px;color:var(--muted)}
-    .acts{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px}
-    .acts a{font-weight:700;font-size:14px;text-decoration:none;padding:8px 12px;border-radius:10px;border:1px solid var(--line)}
-    .acts a.main{background:var(--accent);border-color:var(--accent);color:#101114}
-    .soon{margin-top:auto;font:600 12px "JetBrains Mono",monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-    .block{margin-bottom:64px}
-    .block-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:22px}
-    .block-head b{font:700 13px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
-    .block-head h2{margin:0;font-size:clamp(30px,4.4vw,48px);letter-spacing:-.05em;line-height:1.05}
-    .exam{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:20px 22px;border-radius:18px;background:var(--paper);border:2px dashed var(--line)}
-    .exam.ready{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--paper))}
+    button{font:inherit;color:inherit}
+    main{max-width:1080px;margin:0 auto;padding:22px 16px 60px}
+    /* шапка */
+    .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:26px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;letter-spacing:-.03em;text-decoration:none;margin-right:auto}
+    .brand i{width:30px;height:30px;border-radius:9px;background:var(--accent);display:grid;place-items:center;font:800 14px "JetBrains Mono",monospace;font-style:normal;color:#101114}
+    .top nav{display:flex;flex-wrap:wrap;gap:6px}
+    .top nav a{padding:8px 12px;border-radius:10px;text-decoration:none;font-weight:600;font-size:14px;color:var(--soft)}
+    .top nav a:hover{background:var(--hover);color:var(--ink)}
+    /* продолжить */
+    .cont{display:grid;grid-template-columns:6px minmax(0,1fr);gap:0 18px;padding:20px 22px 20px 0;border-radius:18px;background:var(--paper);border:1px solid var(--line);margin-bottom:26px;overflow:hidden}
+    .cont .bar-c{background:var(--c);grid-row:1/4}
+    .cont small{font:700 12px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+    .cont h2{margin:6px 0 4px;font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;line-height:1.15}
+    .cont .hw{margin:0 0 14px}
+    .acts{display:flex;flex-wrap:wrap;gap:8px}
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:11px;border:1px solid var(--line);background:var(--paper);font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;white-space:nowrap}
+    .btn:hover{background:var(--hover)}
+    .btn.main{background:var(--accent);border-color:var(--accent);color:#101114}
+    .btn.main:hover{filter:brightness(.96)}
+    .btn.sm{padding:7px 12px;font-size:13px}
+    /* курсы и поиск */
+    .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+    .tabs{display:flex;flex-wrap:wrap;gap:6px;flex:0 1 auto}
+    .tab{display:flex;align-items:center;gap:7px;padding:8px 11px;border-radius:11px;border:1px solid var(--line);background:var(--paper);font-weight:700;font-size:14px;cursor:pointer}
+    .tab b{width:10px;height:10px;border-radius:3px;background:var(--c)}
+    .tab small{font:600 12px "JetBrains Mono",monospace;color:var(--muted)}
+    .tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+    .tab.on small{color:inherit;opacity:.7}
+    .search{flex:1 1 200px;min-width:180px;max-width:300px;margin-left:auto;padding:10px 14px;border-radius:11px;border:1px solid var(--line);background:var(--paper);font:500 15px Inter,sans-serif;color:var(--ink)}
+    .search:focus{outline:2px solid var(--accent);outline-offset:1px}
+    .about{margin:0 0 12px;color:var(--muted);font-size:15px}
+    /* список уроков */
+    .list{border:1px solid var(--line);border-radius:16px;background:var(--paper);overflow:hidden}
+    .row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+    .row:first-child{border-top:0}
+    .row:hover{background:var(--hover)}
+    .row.last{box-shadow:inset 4px 0 var(--accent)}
+    .row .n{font:700 15px "JetBrains Mono",monospace;color:var(--muted)}
+    .row h3{margin:0;font-size:16px;line-height:1.3;letter-spacing:-.01em}
+    .row h3 em{font-style:normal;font:600 12px "JetBrains Mono",monospace;color:var(--muted);margin-right:6px}
+    .hw{color:var(--muted);font-size:13px;margin-top:2px}
+    .more{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:13px}
+    .more a{color:var(--muted);text-decoration:none;border-bottom:1px solid transparent}
+    .more a:hover{color:var(--ink);border-color:currentColor}
+    .row.soon{opacity:.55}
+    .tag{font:600 12px "JetBrains Mono",monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+    .empty{padding:26px;text-align:center;color:var(--muted)}
+    /* тесты блоков и марафон */
+    .exams{display:grid;gap:12px}
+    .exam{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:18px 20px;border-radius:16px;background:var(--paper);border:1px solid var(--line)}
     .exam div{flex:1 1 260px}
-    .exam h3{margin:0 0 4px;font-size:20px;letter-spacing:-.01em}
-    .exam p{margin:0;color:var(--muted);font-size:15px;line-height:1.45}
-    .exam.project{border-style:solid;margin-bottom:12px}
+    .exam h3{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}
+    .exam p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
+    .exam a{font-weight:800;text-decoration:none;padding:10px 16px;border-radius:11px;background:var(--accent);color:#101114}
     .exam p a.inline{padding:0;background:none;color:inherit;font-weight:700;text-decoration:underline}
-    .exam a{font-weight:800;text-decoration:none;padding:12px 18px;border-radius:12px;background:var(--accent);color:#101114}
-    .lesson.test{border-style:dashed}
-    .acts button{font:700 14px inherit;font-family:inherit;color:inherit;background:none;cursor:pointer;padding:8px 12px;border-radius:10px;border:1px solid var(--line)}
+    .soon{font:600 12px "JetBrains Mono",monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+    footer{margin-top:34px;color:var(--muted);font-size:13px;line-height:1.6}
+    kbd{font:600 12px "JetBrains Mono",monospace;padding:1px 6px;border-radius:5px;border:1px solid var(--line);background:var(--paper)}
+    .credit{display:inline-block;color:var(--muted);font-size:13px;text-decoration:none;opacity:.8;margin-bottom:6px}.credit b{font-weight:700}.credit:hover{opacity:1;color:var(--ink)}
+    @media (max-width:640px){.row{grid-template-columns:40px minmax(0,1fr)}.row .acts{grid-column:2}.search{flex-basis:100%}.cont{padding-right:16px}}
     dialog.pf{width:min(640px,calc(100% - 32px));border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink);padding:22px;box-shadow:0 30px 80px #0006}
     dialog.pf::backdrop{background:#0b0c1099}
     .pf h3{margin:0 0 4px;font-size:20px;letter-spacing:-.01em}
@@ -75,8 +96,6 @@
     .pf .hwtext{margin:0 0 8px;max-height:220px;overflow:auto;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font:500 13px/1.5 Inter,sans-serif;white-space:pre-wrap}
     .pf .x{float:right;border:0;background:none;color:var(--muted);font-size:22px;cursor:pointer;line-height:1}
     @media (max-width:560px){.pf .row.link{grid-template-columns:minmax(0,1fr) auto auto}.pf .row.link .url{grid-column:1/-1;grid-row:2}}
-    footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:20px}
-    .credit{display:inline-block;color:var(--muted);font-size:13px;text-decoration:none;opacity:.8;margin-bottom:8px}.credit b{font-weight:700}.credit:hover{opacity:1;color:var(--ink)}
     .gate{max-width:720px;margin:0 auto;padding:12vh 16px 40px}
     .gate-acts{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 40px}
     .gate-acts a{padding:12px 18px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-weight:700;text-decoration:none}
@@ -92,12 +111,17 @@
   <a class="credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a>
 </section>
 <main id="course" hidden>
-  <div class="kicker"><i></i>MetaLabs · FullStack</div>
-  <h1>От первого тега <br>до <span>FullStack-приложения</span></h1>
-  <p class="lead">Презентации для урока, практика вместе и самостоятельно, домашние задания и шпаргалки. Курс идёт блоками: после каждого урока — короткий тест, после блока — итоговый. Всё для CRM — кнопка «Для CRM» в карточке урока: название, ZIP-файлы, ссылки и описание ДЗ в том же порядке, что в форме урока; каждое поле копируется одним нажатием.</p>
-  <nav class="path" id="path"></nav>
-  <div id="tracks"></div>
-  <footer><a class="credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a><br>Клавиши в презентации: ← → — слайды · Пробел — шаг демо · G — все слайды · N — заметки преподавателя · T — тема · F — полный экран.</footer>
+  <header class="top">
+    <a class="brand" href="/"><i>{ }</i>MetaLabs · уроки</a>
+    <nav><a href="/teacher/">Кабинет</a><a href="/quiz/">Тесты уроков</a><a href="/exam/">Итоговые тесты</a><a href="/projects/">Марафон Zerno</a></nav>
+  </header>
+  <section id="cont"></section>
+  <div class="bar"><div class="tabs" id="tabs" role="tablist"></div><input class="search" id="q" type="search" placeholder="Поиск: номер или тема урока" autocomplete="off"></div>
+  <p class="about" id="about"></p>
+  <div id="list"></div>
+  <footer><a class="credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a><br>
+    «Презентация» — урок для проектора. «Ссылка и CRM» — ссылка для группы (до урока ждут, на уроке следуют за вами, после — проходят сами), ZIP-файлы и описание ДЗ.<br>
+    Клавиши в презентации: <kbd>←</kbd> <kbd>→</kbd> слайды · <kbd>Пробел</kbd> шаг · <kbd>G</kbd> все слайды · <kbd>N</kbd> заметки · <kbd>L</kbd> практика на трансляции · <kbd>F</kbd> полный экран.</footer>
 </main>
 <script>
   // Программа курса и презентации — для преподавателя (вход в кабинет). Ученикам — короткая страница.
@@ -114,18 +138,20 @@
   const C = window.COURSE, pad = (n) => String(n).padStart(2, '0');
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const byId = Object.fromEntries(C.tracks.map((t) => [t.id, t]));
-  const blocks = C.blocks || [{ n: 0, title: '', tracks: C.tracks.map((t) => t.id) }];
-  document.getElementById('path').innerHTML = C.tracks.map((t) => '<a href="#' + t.id + '" style="--c:' + t.color + '"><b></b>' + esc(t.name) + '<small>' + t.lessons.length + ' ур.</small></a>').join('');
-  const lessonCard = (t, l) => {
-    const path = '/' + t.id + '/' + pad(l.n) + '/';
-    const head = '<span class="num">' + esc(t.name) + ' #' + l.n + '</span><h3>' + esc(l.title) + '</h3>';
-    // урок-тест: без презентации, ссылка на итоговый тест блока
-    if (l.exam) return '<article class="lesson test ready">' + head + '<span class="hw">' + esc(l.hw) + '</span><div class="acts"><a class="main" href="' + l.exam + '" target="_blank" rel="noopener">Открыть тест</a></div></article>';
-    return '<article class="lesson ' + (l.ready ? 'ready' : '') + '">' + head + '<span class="hw">ДЗ: ' + esc(l.hw) + '</span>'
-      + (l.ready ? '<div class="acts"><a class="main" href="' + path + '">Презентация</a>' + (l.self ? '<a href="' + path + '?self#1" title="Так урок видят ученики по ссылке — с пояснениями">Как видит ученик</a>' : '') + '<a href="/quiz/?lesson=' + t.id + '/' + pad(l.n) + '">Тест</a><a href="/view/?l=' + t.id + '/' + pad(l.n) + '&p=homework">ТЗ домашки</a><button type="button" data-pf="' + t.id + '/' + l.n + '">Для CRM</button></div>' : '<span class="soon">готовится</span>') + '</article>';
+  const blocks = C.blocks || [];
+  // что запомнили: последний урок, с которым работали, и открытый курс
+  const mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+  const lid = (t, l) => t.id + '/' + pad(l.n);
+  const findLesson = (id) => { const [tid, nn] = String(id || '').split('/'); const t = byId[tid]; const l = t && t.lessons.find((x) => x.n === Number(nn)); return l ? { t, l } : null; };
+  // урок: «Презентация» и «Ссылка и CRM» — главное; тест, ТЗ и вид ученика — мелкими ссылками
+  const actions = (t, l, big) => {
+    const id = lid(t, l), path = '/' + id + '/';
+    if (l.exam) return '<div class="acts"><a class="btn main' + (big ? '' : ' sm') + '" href="' + l.exam + '" target="_blank" rel="noopener">Итоговый тест</a></div>';
+    if (!l.ready) return '<span class="tag">готовится</span>';
+    return '<div class="acts"><a class="btn main' + (big ? '' : ' sm') + '" href="' + path + '" data-go="' + id + '">Презентация</a><button type="button" class="btn' + (big ? '' : ' sm') + '" data-pf="' + id + '">Ссылка и CRM</button></div>';
   };
-  const trackHtml = (t) => '<section class="track" id="' + t.id + '" style="--c:' + t.color + '"><div class="track-head"><h2>' + esc(t.name) + '</h2><span>' + esc(t.months) + ' · ' + t.lessons.length + ' уроков</span><p>' + esc(t.about) + '</p></div><div class="grid">'
-    + t.lessons.map((l) => lessonCard(t, l)).join('') + '</div></section>';
+  const extra = (t, l) => (!l.ready || l.exam ? '' : '<div class="more"><a href="/quiz/?lesson=' + lid(t, l) + '" target="_blank" rel="noopener">Тест после урока</a><a href="/view/?l=' + lid(t, l) + '&p=homework" target="_blank" rel="noopener">ТЗ домашки</a>' + (l.self ? '<a href="/' + lid(t, l) + '/?self#1" target="_blank" rel="noopener">Как видит ученик</a>' : '') + '</div>');
+  const row = (t, l, withTrack) => '<div class="row' + (l.ready || l.exam ? '' : ' soon') + (mem('ml-home-last') === lid(t, l) ? ' last' : '') + '"><span class="n">#' + l.n + '</span><div><h3>' + (withTrack ? '<em>' + esc(t.short || t.name) + '</em>' : '') + esc(l.title) + '</h3><div class="hw">' + (l.exam ? esc(l.hw) : 'ДЗ: ' + esc(l.hw)) + '</div>' + extra(t, l) + '</div>' + actions(t, l) + '</div>';
   const examHtml = (b) => {
     const names = b.tracks.map((id) => byId[id].name).join(' + ');
     return '<div class="exam ' + (b.exam ? 'ready' : '') + '"><div><h3>Итоговый тест блока ' + b.n + '</h3><p>' + esc(names) + ': база, чтение кода, анализ ошибок и практика. Учитель создаёт тестирование в кабинете, ученики входят по коду группы.</p></div>'
@@ -138,6 +164,53 @@
     return '<div class="exam project"><div><h3>Марафон «Zerno», серия ' + b.n + ': ' + esc(p.title) + '</h3><p>' + esc(p.lead) + ' <a class="inline" href="/projects/">Все серии →</a></p></div>'
       + (p.soon ? '<span class="soon">готовится</span>' : '<a href="/projects/?b=' + b.n + '">Открыть марафон</a>') + '</div>';
   };
+
+  // вкладки: курсы и «Тесты и марафон»
+  const TABS = C.tracks.map((t) => ({ id: t.id, name: t.name, c: t.color, count: t.lessons.length })).concat([{ id: 'exams', name: 'Тесты и марафон', c: '#7956f7', count: blocks.length }]);
+  let tab = mem('ml-home-tab') || (findLesson(mem('ml-home-last')) || {}).t?.id || 'js';
+  if (!TABS.some((x) => x.id === tab)) tab = 'js';
+  const renderCont = () => {
+    const f = findLesson(mem('ml-home-last')) || findLesson('js/01');
+    const box = document.getElementById('cont');
+    if (!f) { box.innerHTML = ''; return; }
+    const { t, l } = f;
+    box.innerHTML = '<div class="cont" style="--c:' + t.color + '"><span class="bar-c"></span><div><small>' + (mem('ml-home-last') ? 'Продолжить' : 'Начать') + ' · ' + esc(t.name) + '</small><h2>#' + l.n + '. ' + esc(l.title) + '</h2><div class="hw">ДЗ: ' + esc(l.hw) + '</div>' + actions(t, l, true) + extra(t, l) + '</div></div>';
+  };
+  const renderTabs = () => { document.getElementById('tabs').innerHTML = TABS.map((x) => '<button type="button" role="tab" class="tab' + (x.id === tab ? ' on' : '') + '" data-tab="' + x.id + '" style="--c:' + x.c + '"><b></b>' + esc(x.name) + ' <small>' + x.count + '</small></button>').join(''); };
+  const renderList = () => {
+    const q = document.getElementById('q').value.trim().toLowerCase();
+    const list = document.getElementById('list'), about = document.getElementById('about');
+    if (q) {
+      const hits = [];
+      C.tracks.forEach((t) => t.lessons.forEach((l) => { const hay = (t.name + ' #' + l.n + ' ' + l.n + ' ' + l.title + ' ' + l.hw).toLowerCase(); if (q.split(/\s+/).every((w) => hay.includes(w))) hits.push(row(t, l, true)); }));
+      about.textContent = 'Найдено уроков: ' + hits.length;
+      list.innerHTML = hits.length ? '<div class="list">' + hits.join('') + '</div>' : '<div class="list"><div class="empty">Ничего не нашлось — попробуйте номер урока или одно слово из темы.</div></div>';
+      return;
+    }
+    if (tab === 'exams') {
+      about.textContent = 'Итоговые тесты блоков создаются в кабинете, ученики входят по коду группы. Марафон «Zerno» — проект в конце блока.';
+      list.innerHTML = '<div class="exams">' + blocks.map((b) => projectHtml(b) + examHtml(b)).join('') + '</div>';
+      return;
+    }
+    const t = byId[tab];
+    about.textContent = t.about;
+    list.innerHTML = '<div class="list">' + t.lessons.map((l) => row(t, l)).join('') + '</div>';
+  };
+  const render = () => { renderCont(); renderTabs(); renderList(); };
+  render();
+  document.getElementById('q').addEventListener('input', renderList);
+  document.addEventListener('click', (e) => {
+    const tb = e.target.closest('[data-tab]');
+    if (tb) { tab = tb.dataset.tab; mem('ml-home-tab', tab); document.getElementById('q').value = ''; renderTabs(); renderList(); return; }
+    const go = e.target.closest('[data-go]');
+    if (go) { mem('ml-home-last', go.dataset.go); return; } // переход по ссылке — запомнили урок
+    const b = e.target.closest('[data-pf]');
+    if (!b) return;
+    const [trackId, nn] = b.dataset.pf.split('/');
+    mem('ml-home-last', b.dataset.pf);
+    openPf(trackId, Number(nn));
+    renderCont(); renderList();
+  });
   // «Для платформы»: название урока и доп. ссылки — каждое поле копируется одной кнопкой
   const pf = document.createElement('dialog');
   pf.className = 'pf';
@@ -213,14 +286,6 @@
     pf.showModal();
     loadRooms();
   };
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-pf]');
-    if (!b) return;
-    const [trackId, n] = b.dataset.pf.split('/');
-    openPf(trackId, +n);
-  });
-  document.getElementById('tracks').innerHTML = blocks.map((b) => '<section class="block">' + (b.n ? '<div class="block-head"><b>Блок ' + b.n + '</b><h2>' + esc(b.title) + '</h2></div>' : '')
-    + b.tracks.map((id) => trackHtml(byId[id])).join('') + (b.n ? projectHtml(b) + examHtml(b) : '') + '</section>').join('');
 </script>
 </body>
 </html>

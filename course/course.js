@@ -59,7 +59,7 @@ window.COURSE = {
         { n: 17, title: 'Формы и ввод пользователя', hw: 'Форма заказа с проверкой', ready: true },
         { n: 18, title: 'Создание элементов', hw: 'Список задач из массива', ready: true },
         { n: 19, title: 'Мини-проект: каталог и корзина', hw: 'Магазин с количеством и промокодом', ready: true },
-        { n: 20, title: 'Деструктуризация, spread и rest', hw: 'Рефакторинг корзины', ready: true, self: true },
+        { n: 20, title: 'Деструктуризация, spread и rest', hw: 'Корзина магазина', ready: true, self: true },
         { n: 21, title: 'Модули: import и export', hw: 'Каталог по файлам', ready: true, self: true },
         { n: 22, title: 'Асинхронность: setTimeout, Promise, async/await', hw: 'Имитация загрузки', ready: true },
         { n: 23, title: 'fetch, API и JSON', hw: 'Каталог с сервера', ready: true },
