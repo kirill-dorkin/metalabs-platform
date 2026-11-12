@@ -824,8 +824,16 @@ function mobileFlow() {
 function scaleDeck() {
   const m = isMobileScreen();
   if (m !== MOBILE) { MOBILE = m; document.body.classList.toggle('m-flow', m); Object.keys(KEEP).forEach((k) => delete KEEP[k]); render(false); }
-  if (MOBILE) { deck.style.setProperty('--s', document.documentElement.clientWidth / M_WIDTH); setSafeLabel(); return; }
-  const vp = deck.parentElement; deck.style.setProperty('--s', Math.min(vp.clientWidth / 1920, vp.clientHeight / 1080) * safe); setSafeLabel();
+  if (MOBILE) { deck.style.width = ''; deck.style.height = ''; deck.style.setProperty('--s', document.documentElement.clientWidth / M_WIDTH); setSafeLabel(); return; }
+  // Слайд подстраивается под форму окна: окно выше 16:9 — слайд выше, шире — слайд шире; без пустых полос.
+  // Пропорции ограничены (до 1920×1600 и 2560×1080), чтобы раскладка не растягивалась до странного.
+  const vp = deck.parentElement, vw = vp.clientWidth || 1920, vh = vp.clientHeight || 1080, r = vw / vh;
+  let W = 1920, H = 1080;
+  if (r < 16 / 9) H = Math.min(1600, Math.round(1920 / r)); else W = Math.min(2560, Math.round(1080 * r));
+  const changed = deck.offsetWidth && (Math.abs(deck.offsetWidth - W) > 1 || Math.abs(deck.offsetHeight - H) > 1);
+  deck.style.width = W + 'px'; deck.style.height = H + 'px';
+  deck.style.setProperty('--s', Math.min(vw / W, vh / H) * safe); setSafeLabel();
+  if (changed) { clearTimeout(scaleDeck.t); scaleDeck.t = setTimeout(remeasure, 60); } // новая площадь — заново считаем место под состояния
 }
 function setSafeLabel() { const b = document.getElementById('safeBtn'); if (b) b.innerHTML = 'Проектор' + (safe < 1 ? ' · поля ' + Math.round((1 - safe) * 100) + '%' : '') + ' <kbd>P</kbd>'; }
 function cycleSafe() { safe = safe >= 1 ? 0.92 : safe > 0.88 ? 0.86 : 1; try { localStorage.setItem(SAFE_KEY, String(safe)); } catch (e) { /* без памяти — просто на этот раз */ } scaleDeck(); notify(safe < 1 ? 'Проектор: поля ' + Math.round((1 - safe) * 100) + '% — края не обрежутся' : 'Проектор: без полей'); }
