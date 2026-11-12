@@ -2564,3 +2564,13 @@ body:not(.light) .gq-var{color:var(--accent)}
 .guess-card.has-q .guess-q{grid-column:2;grid-row:1;align-self:end;text-align:left;font-size:23px;white-space:nowrap}
 .guess-card.has-q .guess-ans{grid-column:2;grid-row:2;align-self:start;text-align:left;font-size:21px;min-height:0;white-space:nowrap}
 .m-flow .guess-card.has-q .guess-q{font-size:25px}.m-flow .guess-card.has-q .guess-ans{font-size:26px}
+/* ───────── «Почему не так?» v4: компактная карточка, две равные колонки с подписями, ответ над исправлением */
+.bugs3 .bug-card{padding:22px 30px}
+.bugs3 .bug-card.solved{border-left-color:var(--good)}
+.bugs3 .bug-main{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+.bugs3 .bug-col{display:flex;flex-direction:column;gap:14px;min-height:0;min-width:0}
+.bugs3 .bug-col .bug-hidden{flex:1 1 0;margin-top:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;border:2px dashed var(--line-2);border-radius:22px}
+.bugs3 .bug-answer{flex:none;margin:0;padding:14px 20px;border:0;border-left:5px solid var(--good);border-radius:12px;background:color-mix(in srgb,var(--good) 10%,transparent);font:600 24px/1.45 var(--sans);color:var(--ink)}
+.bugs3 .bug-col .code-window{flex:1 1 0;min-height:0}
+.bugs3 .code-pre{padding:16px 24px 16px 0;line-height:1.5}
+.bugs3 .bug-answer{font-size:22px;padding:12px 18px}
