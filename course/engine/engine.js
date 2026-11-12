@@ -202,8 +202,8 @@ function codeWindow(code, opts = {}) {
       return hlHTML(line);
     }
     if (inComment) { const e = line.indexOf('*/'); if (e < 0) return tok(line, 'comment'); inComment = false; return tok(line.slice(0, e + 2), 'comment') + hl(line.slice(e + 2), lang); }
-    const o = line.indexOf('/*');
-    if (o >= 0 && line.indexOf('*/', o) < 0 && lang !== 'css') { inComment = true; return hl(line.slice(0, o), lang) + tok(line.slice(o), 'comment'); }
+    const o = line.indexOf('/*'); // многострочный комментарий — и в JS, и в CSS
+    if (o >= 0 && line.indexOf('*/', o) < 0) { inComment = true; return hl(line.slice(0, o), lang) + tok(line.slice(o), 'comment'); }
     return hl(line, lang);
   };
   return '<div class="code-window"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(opts.caption || (lang === 'html' ? 'index.html' : lang === 'css' ? 'style.css' : TR.file)) + '</span></div><pre class="code-pre">'
@@ -297,10 +297,10 @@ function tryView(s, st) {
   // page + base (CSS-уроки): живая мини-страница — до ответа без него, после «Показать решение» — с ним; see — что проверить глазами.
   const cap = TR.file, file = s.file || cap, lang = s.lang;
   const btn = st.open ? '<button class="secondary try-btn" data-action="try-close">Скрыть решение</button>' : '<button class="primary try-btn" data-action="try-open">Показать решение</button>';
-  const doc = s.page ? '<!doctype html><html><head><meta charset="utf-8"><style>' + (s.base || '') + (st.open ? s.answer : '') + '</style></head><body>' + s.page + (s.scroll ? '<script>scrollTo(0,' + s.scroll + ')<\/script>' : '') + '</body></html>' : '';
+  const doc = s.page ? '<!doctype html><html><head><meta charset="utf-8"><style>html{zoom:' + (s.zoom || 1.5) + '}' + (s.base || '') + (st.open ? s.answer : '') + '</style></head><body>' + s.page + (s.scroll ? '<script>scrollTo(0,' + s.scroll + ')<\/script>' : '') + '</body></html>' : '';
   const preview = s.page ? '<div class="try-page"><div class="pane-heading"><span>СТРАНИЦА — ' + (st.open ? 'С РЕШЕНИЕМ' : 'СЕЙЧАС') + '</span>' + (s.scroll ? '<span>прокручена вниз ↓</span>' : '') + '</div><div class="browser"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">index.html</span></div><iframe class="pv" tabindex="-1" title="Страница" srcdoc="' + esc(doc) + '"></iframe></div></div>' : '';
   const check = s.expect && s.expect.length ? '<div class="try-check"><div class="caps">Проверка — в консоли должно быть</div>' + s.expect.map((l) => '<code>' + esc(l) + '</code>').join('') + '</div>'
-    : s.see ? '<div class="try-check see"><div class="caps">Проверьте на странице</div><p>' + rich(s.see) + '</p></div>' : '';
+    : ''; // для страниц проверка видна глазами в окне «Страница» — отдельный блок не нужен
   return '<div class="pair try' + (s.page ? ' with-page' : '') + '"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || (SELF && !Array.isArray(s.code) && !s.page ? 'ДАННЫЕ — ПЕРЕПИШИТЕ В ' + esc(cap.toUpperCase()) : 'ДАННЫЕ')) + '</div>' + codeBlock(s.code, { caption: cap, lang })
     + preview + check + '</div>'
     + '<div class="pane right"><div class="pane-heading">' + (SELF ? 'ЗАДАНИЕ' : 'ЧТО ВПИСАТЬ ВМЕСТО ___ — ОТВЕЧАЕМ ВСЛУХ') + '</div><div class="try-what"><b>Что</b><p>' + rich(s.task) + '</p></div>'
@@ -769,7 +769,14 @@ function fitCode() {
   stage.querySelectorAll('.guess-card > code, .conv-pick, .gen-card code.ic, .conv-expr, .conv-res, .vt-val').forEach((c) => {
     c.style.fontSize = '';
     let size = parseFloat(getComputedStyle(c).fontSize);
-    while (c.scrollWidth > c.clientWidth + 1 && size > 16) { size -= 1; c.style.setProperty('font-size', size + 'px', 'important'); }
+    // карточка «Как думаете»: код не шире строки и не выше своей карточки
+    const card = c.classList.contains('guess-card') ? null : c.closest('.guess-card');
+    const tall = () => {
+      if (!card) return false;
+      const r = card.getBoundingClientRect(), cs = getComputedStyle(card), pt = parseFloat(cs.paddingTop) - 1, pb = parseFloat(cs.paddingBottom) - 1;
+      return [...card.children].some((k) => { const q = k.getBoundingClientRect(); return q.top < r.top + pt || q.bottom > r.bottom - pb; });
+    };
+    while ((c.scrollWidth > c.clientWidth + 1 || tall()) && size > 16) { size -= 1; c.style.setProperty('font-size', size + 'px', 'important'); }
   });
   // код во всех карточках «Что вернёт?» — одним размером (по самой длинной), иначе глаз скачет
   const gc = [...stage.querySelectorAll('.guess-card > code')];

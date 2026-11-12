@@ -2682,3 +2682,8 @@ body:not(.light) .md-file.on .code-window{box-shadow:0 8px 28px rgba(0,0,0,.45)}
 /* окно «Как/Решение» сжимается вместе с колонкой — fitCode уменьшает шрифт, а не выпускает за слайд */
 .pair.try .pane.right .try-how{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
 .pair.try .pane.right .try-how>.code-window{flex:0 1 auto;min-height:0}
+/* 12.11: рамка браузера в тёмной теме — тёмная (сама страница внутри остаётся белой) */
+body:not(.light) .browser{border-color:var(--line-2)}
+body:not(.light) .browser-bar{background:var(--surface-2);border-bottom-color:var(--line)}
+body:not(.light) .addr{background:var(--bg);color:var(--muted)}
+.try-page .browser{min-height:300px}
