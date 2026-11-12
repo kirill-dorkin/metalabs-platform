@@ -160,7 +160,7 @@
   };
 
   // вкладки: курсы и «Тесты и марафон»
-  const TABS = C.tracks.map((t) => ({ id: t.id, name: t.name, c: t.color, count: t.lessons.length })).concat([{ id: 'exams', name: 'Тесты и марафон', c: '#7956f7', count: blocks.length }]);
+  const TABS = C.tracks.map((t) => ({ id: t.id, name: t.name, c: t.color, count: t.lessons.length })).concat([{ id: 'exams', name: 'Тесты и марафон', c: '#8a8fa0', count: blocks.length }]);
   let tab = mem('ml-home-tab') || (findLesson(mem('ml-home-last')) || {}).t?.id || 'js';
   if (!TABS.some((x) => x.id === tab)) tab = 'js';
   const renderCont = () => {

@@ -32,7 +32,7 @@ window.COURSE = {
       ],
     },
     {
-      id: 'git', name: 'Git & GitHub', prefix: 'Git', short: 'Git', color: '#f05032', months: 'Месяц 1',
+      id: 'git', name: 'Git & GitHub', prefix: 'Git', short: 'Git', color: '#c084fc', months: 'Месяц 1',
       about: 'Отдельный инструмент разработчика: что такое Git и зачем он нужен. История своего кода, сайт в интернете через GitHub Pages и работа в команде через ветки и Pull Request.',
       lessons: [
         { n: 1, title: 'Локальный репозиторий', hw: 'История своего сайта', ready: true },
