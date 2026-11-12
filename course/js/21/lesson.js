@@ -15,7 +15,7 @@
   ];
 
   window.LESSON = {
-    track: 'js', n: 21, title: 'Модули: import и export',
+    track: 'js', n: 21, title: 'Модули: import и export', standard: 2,
     methods: ['export', 'import', 'export default', 'import * as'],
     materials: {
       joint: { title: 'Вместе: кофейня по файлам', files: ['main.js', 'data.js', 'utils.js', 'greet.js', 'index.html'] },
@@ -30,7 +30,11 @@
 Как делать:
 1. Скачайте homework.zip и распакуйте.
 2. Откройте папку в VS Code. Запуск — только через Live Server: правый клик по index.html → Open with Live Server. Консоль: F12 → Console.
-3. Во всех .js-файлах — только задание в комментариях. Код пишите под ним.
+3. Все 10 шагов — в main.js. В каждом шаге:
+   «Что:» — что сделать и в каком файле;
+   «Проверка:» — что должно появиться в консоли.
+   В шагах 1–5 есть «Как:» — заготовка строки, вместо ___ впишите своё.
+   В шагах 6–10 заготовки нет, только подсказка — пишете сами.
 4. После каждого шага: Ctrl+S → обновить страницу → сверьте вывод с «Проверкой».
 
 Что нужно сделать (10 шагов):
@@ -40,22 +44,21 @@
 • import * as — весь модуль одним объектом;
 • собрать отчёт по категориям в main.js.
 
-В конце main.js письменно ответьте на 3 вопроса.
+В конце main.js письменно ответьте на 3 вопроса и сделайте «Своё задание».
 Если что-то забыли — презентация урока или шпаргалка SUMMARY.md в архиве.`,
     },
 
     cover: {
-      h1: 'Код<br><span>по полочкам</span>',
-      sub: 'Модули: каждый файл отвечает за своё. export — отдать наружу, import — взять из другого файла. Так устроен любой проект на React и Node.',
-      pills: ['export', 'import { }', 'export default', 'as', '* as', 'type="module"', 'Live Server'],
-      console: [['import { menu } from "./data.js"', 'menu', 'array'], ['import greet from "./greet.js"', 'greet', 'function'], ['greet("Айдай")', '"Привет, Айдай!"', 'string']],
-      input: 'export function formatPrice(p) { … }',
-      caption: 'модули',
+      h1: 'Модули:<br><span>import и export</span>',
+      sub: 'Большой script.js делим на файлы: каждый файл отвечает за своё. Так устроен любой проект на React и Node.',
+      goals: [
+        ['Отдать функцию или переменную из файла через `export`', 'export'],
+        ['Взять её в другом файле через `import` — в фигурных скобках и без них', 'import'],
+        ['Переименовать импорт через `as` и взять весь файл через `* as`', 'map'],
+        ['Запустить проект с модулями: `type="module"` и Live Server', 'launch'],
+      ],
     },
     end: {
-      h1: 'Один файл —<br><em>одна задача.</em>',
-      p: 'export отдаёт значение из файла, import забирает его в другой. Именованных экспортов сколько угодно, default — один. Модули работают только через сервер и script type="module".',
-      tags: ['export const x', 'export function f', 'export default', 'import { x } from "./a.js"', 'import f from "./b.js"', 'import * as m'],
       next: 'асинхронность — setTimeout, Promise и async/await: код, который ждёт.',
     },
 
@@ -70,46 +73,71 @@
     },
 
     guess: {
-      main: {
-        prompt: 'сработает?', cols: 4,
-        items: [['import { menu } from "./data.js"', '✓ если есть export menu', 'boolean'], ['import { Menu } from "./data.js"', '✗ регистр не тот', 'error'], ['import anyName from "./greet.js"', '✓ default — любое имя', 'boolean'], ['import { greet } from "./greet.js"', '✗ greet — default', 'error'],
-          ['import { menu } from "data.js"', '✗ нужен "./"', 'error'], ['<script src="main.js">', '✗ нужен type="module"', 'error'], ['file:///…/index.html', '✗ CORS — нужен сервер', 'error'], ['import { total as sum } …', '✓ переименовали', 'boolean']],
+      // думаем ДО объяснения: у каждой карточки вопрос и пояснение «почему»
+      exp: {
+        prompt: 'видно снаружи?', cols: 2,
+        items: [
+          ['// utils.js\nexport const CURRENCY = "сом";', 'да', 'boolean', 'Увидит ли `CURRENCY` другой файл?', 'Перед `const` стоит `export` — значение отдано наружу, его можно взять в другом файле.'],
+          ['// utils.js\nconst secret = 42;', 'нет', 'error', 'Увидит ли `secret` другой файл?', 'Без `export` переменная видна только внутри своего файла.'],
+          ['// utils.js\nexport function formatPrice(p) { … }', 'да', 'boolean', 'Можно ли взять `formatPrice` в main.js?', '`export` ставят и перед функцией — после этого её можно взять в другом файле.'],
+          ['// greet.js\nexport default function greet() { … }', 'главное в файле', 'string', 'Что значит `default`?', '`export default` — главное, что отдаёт файл. Такой экспорт в файле только один.'],
+        ],
+      },
+      imp: {
+        prompt: 'сработает?', cols: 2,
+        items: [
+          ['// utils.js: export function total\nimport { total } from "./utils.js";', 'сработает', 'boolean', 'Сработает ли импорт?', 'Имя в фигурных скобках совпадает с именем в `export` — всё верно.'],
+          ['// utils.js: export function total\nimport { Total } from "./utils.js";', 'ошибка', 'error', 'Сработает ли импорт?', 'Имя должно совпадать точно, с большими и маленькими буквами: `total`, а не `Total`.'],
+          ['// greet.js: export default greet\nimport hello from "./greet.js";', 'сработает', 'boolean', 'Сработает ли импорт?', '`default` берут без скобок и под любым именем: `hello` — это та же функция `greet`.'],
+          ['// greet.js: export default greet\nimport { greet } from "./greet.js";', 'ошибка', 'error', 'Сработает ли импорт?', '`default` берут без фигурных скобок. В скобках браузер ищет обычный `export greet` — а его нет.'],
+        ],
       },
     },
 
     slides: [
-      { type: 'cover', section: 'Начало', minutes: 1, notes: 'Урок 21. Наш script.js разросся — в мини-проекте было 150+ строк. Сегодня раскладываем код по файлам. Внимание: модули НЕ работают при открытии файла двойным кликом — нужен Live Server. Проверьте, что он установлен у всех, ДО урока. План: 5 — разминка, 35 — теория, 30 — вместе, 15 — сами, 5 — шпаргалка.' },
-      { type: 'quiz', tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>функции</em>', lead: 'Урок 6.', minutes: 2,
+      { self: "Тема урока — модули: как разложить код по файлам и связать файлы между собой.\n\nНа обложке — что вы сможете после урока. В конце вернётесь к этому списку и проверите себя.\n\nВажно: проект с модулями не открывается двойным кликом по index.html. Нужен Live Server в VS Code — поставьте его заранее.", type: 'cover', section: 'Начало', minutes: 1, notes: "Прочитайте вслух 4 пункта «вы сможете». Проверьте ДО урока, что Live Server установлен: модули не работают при открытии файла двойным кликом." },
+      { self: "Разминка по уроку 6: функция получает цену и возвращает строку. `250 + \" сом\"` — число склеилось со строкой, получилось «250 сом».\n\nА если эта функция нужна в десяти файлах? Копировать её не нужно — сегодня научимся брать её из одного файла.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>функции</em>', lead: 'Урок 6.', minutes: 2,
         code: 'function formatPrice(price) {\n  return price + " сом";\n}\nconsole.log(formatPrice(250));', question: 'Что выведется?', choices: ['250', '"250 сом"', '250 сом', 'undefined'], correct: 2,
-        explain: 'Функция вернула строку «250 сом». А теперь представьте: эта функция нужна в 10 файлах. Копировать? Нет — импортировать.', notes: '' },
-      { type: 'theory', tag: 'зачем', section: 'Зачем', title: 'Один файл — <em>одна задача</em>', lead: 'Большой script.js трудно читать, искать в нём и делить работу.', minutes: 3,
+        explain: 'Функция вернула строку «250 сом». А если эта функция нужна в 10 файлах? Копировать не будем — сегодня научимся брать её из одного файла.', notes: "Голосование: все одновременно показывают пальцами. Меньше 70% верных — минута обсудить с соседом и переголосовать." },
+      { self: "Разминка по прошлому уроку: в скобках стрелки `({ name })` сразу достаём свойство `name` из каждого объекта. `map` собирает имена в массив, `join` склеивает их в строку.\n\nТакая строка сегодня понадобится в практике.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>распаковку</em>', lead: 'Урок 20 и урок 12: распаковка в скобках и map.', minutes: 2,
+        code: 'const menu = [{ name: "Чай" }, { name: "Кофе" }];\nconst names = menu.map(({ name }) => name);\nconsole.log(names.join(" | "));', question: 'Что выведется?', choices: ['Чай | Кофе', 'Чай,Кофе', '[object Object]', 'name | name'], correct: 0,
+        explain: "`({ name })` достаёт из каждого объекта свойство `name`. `map` собрал массив `[\"Чай\", \"Кофе\"]`, а `join(\" | \")` склеил его в строку.", notes: "Если ошиблись — напомните: фигурные скобки в параметре стрелки — это распаковка из прошлого урока." },
+      { self: "Зачем нужны модули. Когда весь код лежит в одном script.js на 300 строк, в нём трудно что-то найти и нельзя работать вдвоём.\n\nМодуль — это отдельный файл со своей задачей: в одном данные, в другом функции-помощники, в третьем корзина. А main.js только собирает всё вместе.", focus: [[1, 1], [3, 8], null], type: 'theory', tag: 'зачем', section: 'Зачем', title: 'Один файл — <em>одна задача</em>', lead: 'Большой script.js трудно читать, искать в нём и делить работу.', minutes: 3,
         code: '// было: всё в script.js (300 строк)\n\n// стало:\n// data.js      — данные: товары, категории\n// utils.js     — помощники: formatPrice, total\n// cart.js      — корзина: add, remove\n// render.js    — отрисовка\n// main.js      — собирает всё вместе',
-        items: [['Модуль', 'Отдельный файл со своим кодом. Наружу видно только то, что он экспортирует.', 'module — модуль'], ['Порядок', 'Легко найти: цена форматируется в utils.js — и только там.', 'separation of concerns — разделение ответственности'], ['Команда', 'Двое работают в разных файлах — не мешают друг другу.', 'reuse — повторное использование']],
+        items: [['Было: один файл', 'Весь код в одном script.js. Чем он длиннее, тем труднее в нём что-то найти.'], ['Стало: модули', 'Модуль — отдельный файл со своей задачей: данные, помощники, корзина. `main.js` собирает их вместе.', 'module — модуль'], ['Что это даёт', 'Легко найти нужное: цена оформляется только в utils.js. И двое могут работать в разных файлах, не мешая друг другу.', 'separation of concerns — у каждого файла своя задача']],
         notes: 'Аналогия: кухня ресторана. Повар на горячем, кондитер на десертах. Каждый знает свою зону, а официант (main.js) собирает заказ.' },
-      { type: 'theory', tag: 'export', section: 'export', title: 'export — <em>отдать наружу</em>', lead: 'Без export функция или переменная видна только внутри своего файла.', minutes: 3,
+      { self: "Это новая запись — её ещё не объясняли. Подумайте над каждым вопросом и только потом откройте карточку: под ответом будет объяснение. Ошибиться не страшно: когда сначала думаешь сам, объяснение запоминается лучше.", type: 'guess', demo: 'exp', tag: 'как думаете', section: 'export', title: "Как думаете: <em>что видно снаружи?</em>", lead: "Эту запись ещё не объясняли. Скажите свой вариант — потом откроем ответ и разберём почему.", minutes: 2, notes: "Карточки не открывайте сразу: пусть 2–3 человека скажут версии. Потом откройте и прочитайте вслух строку «почему». Подробно — на следующем слайде." },
+      { self: "`export` — отдать наружу. Без него функция или переменная видна только внутри своего файла.\n\nОбычный (именованный) экспорт: слово `export` перед `const` или `function`. Таких в файле может быть сколько угодно.\n\n`export default` — главное значение файла. Оно в файле только одно.\n\nВсё, что без `export`, остаётся внутри файла — и это хорошо: меньше путаницы.", id: 'export', focus: [[1, 6], [10, 13], [8, 8]], type: 'theory', tag: 'export', section: 'export', title: 'export — <em>отдать наружу</em>', lead: 'Без export функция или переменная видна только внутри своего файла.', minutes: 3,
         code: '// utils.js\nexport function formatPrice(price) {\n  return price + " сом";\n}\n\nexport const CURRENCY = "сом";\n\nfunction secret() { }   // без export — только внутри\n\n// greet.js — главное значение файла\nexport default function greet(name) {\n  return "Привет, " + name + "!";\n}',
-        items: [['Именованный', '`export` перед `const` или `function`. Сколько угодно в одном файле.', 'named export — именованный экспорт'], ['По умолчанию', '`export default` — ОДИН на файл. Главная вещь модуля.', 'default export — экспорт по умолчанию'], ['Приватное', 'Без `export` — не видно снаружи. Это хорошо: меньше путаницы.', 'private — внутреннее']],
+        items: [['Обычный export', 'Слово `export` перед `const` или `function` отдаёт их наружу. Таких в файле может быть сколько угодно.', 'named export — именованный экспорт'], ['export default', 'Главное значение файла. В файле оно только одно.', 'default export — экспорт по умолчанию'], ['Без export', 'Функция `secret` видна только внутри utils.js. Другой файл её взять не сможет.', 'private — внутреннее']],
         notes: 'Правило в командах: если файл — это одна функция или компонент, используйте default. Набор помощников — именованные.' },
-      { type: 'theory', tag: 'import', section: 'import', title: 'import — <em>взять из файла</em>', lead: 'Импорты — всегда в самом начале файла.', minutes: 3,
+      { self: "Попробуйте сами: создайте utils.js и напишите в нём функцию и константу так, чтобы их можно было взять в другом файле. Потом откройте решение и сравните.", type: 'try', tag: 'пропуски', section: 'export', title: "Заполните пропуски: <em>отдать наружу</em>", lead: 'Скажите, что вписать вместо каждого ___. Потом откроем решение.', minutes: 2,
+        code: "// main.js — хочет взять из utils.js:\nimport { formatPrice, CURRENCY } from \"./utils.js\";", task: "`main.js` хочет взять `formatPrice` и `CURRENCY`. Что дописать в utils.js перед функцией и перед константой?",
+        how: "// utils.js\n___ function formatPrice(price) {\n  return price + \" сом\";\n}\n___ const CURRENCY = \"сом\";", answer: "// utils.js\nexport function formatPrice(price) {\n  return price + \" сом\";\n}\nexport const CURRENCY = \"сом\";", notes: "Спросите 2–3 человек, что вписать. Потом откройте решение. Доп. вопрос: «а если перед CURRENCY не написать export?» — main.js упадёт с ошибкой." },
+      { self: "В каждой карточке первая строка-комментарий говорит, что экспортирует файл, а вторая — как это пытаются взять. Подумайте, сработает ли импорт, и только потом откройте карточку.", type: 'guess', demo: 'imp', tag: 'как думаете', section: 'import', title: "Как думаете: <em>сработает импорт?</em>", lead: "В первой строке — что написано в файле. Во второй — как это берут. Сначала свой вариант, потом ответ.", minutes: 2, notes: "Ключевые вопросы: «имя совпадает?» и «default или обычный export?»" },
+      { self: "`import` — взять из другого файла. Импорты пишут в самом начале файла.\n\nОбычные экспорты берут в фигурных скобках, и имена должны совпадать с теми, что в `export`.\n\n`default` берут без скобок — имя можно придумать любое.\n\n`as` даёт импорту другое имя. `* as utils` забирает всё, что экспортирует файл, одним объектом: `utils.CURRENCY`.\n\nПуть начинается с `./` (эта же папка) и заканчивается на `.js` — в браузере это обязательно.", id: 'import', focus: [[1, 2], [3, 3], [5, 10]], type: 'theory', tag: 'import', section: 'import', title: 'import — <em>взять из файла</em>', lead: 'Импорты — всегда в самом начале файла.', minutes: 3,
         code: '// main.js\nimport { formatPrice, CURRENCY } from "./utils.js";\nimport greet from "./greet.js";\n\nimport { formatPrice as fp } from "./utils.js";\nimport * as utils from "./utils.js";\n\nconsole.log(formatPrice(250));      // 250 сом\nconsole.log(greet("Айдай"));       // Привет, Айдай!\nconsole.log(utils.CURRENCY);        // сом',
-        items: [['{ имена }', 'Именованные — в фигурных скобках, имена как при экспорте.', 'named import — именованный импорт'], ['Без скобок', 'Default — без скобок, имя придумываем сами.', 'default import — импорт по умолчанию'], ['as и * as', '`as` — переименовать. `* as m` — всё одним объектом.', 'alias · namespace — псевдоним · пространство имён']],
+        items: [['В фигурных скобках', '`import { formatPrice, CURRENCY }` — берём обычные экспорты. Имена — точно как в `export`.', 'named import — именованный импорт'], ['Без скобок', '`import greet from …` — так берут `default`. Имя можно придумать любое.', 'default import — импорт по умолчанию'], ['as и * as', '`formatPrice as fp` — взять под другим именем. `* as utils` — взять всё из файла одним объектом: `utils.CURRENCY`.', 'alias — другое имя']],
         notes: 'Путь начинается с ./ (эта же папка) и заканчивается .js — в браузере это обязательно.' },
-      { type: 'mods', tag: 'карта', section: 'import', title: 'Кто откуда <em>берёт</em>', lead: 'Строка import в main.js ↔ export в своём файле.', minutes: 4, steps: LINKS.length, notes: 'На каждом шаге спрашивайте: «из какого файла это придёт? с фигурными скобками или без?»' },
-      { type: 'theory', tag: 'запуск', section: 'Запуск', title: 'Как <em>запустить</em> модули', lead: 'Два условия — иначе ошибка в консоли.', minutes: 3, lang: 'html',
+      { self: "Попробуйте сами: создайте три файла и подключите main.js через `<script type=\"module\">`. Запускайте через Live Server. Сверьте консоль с «Проверкой», потом откройте решение.", type: 'try', tag: 'пропуски', section: 'import', title: "Заполните пропуски: <em>взять из файла</em>", lead: 'Скажите, что вписать вместо каждого ___. Потом откроем решение.', minutes: 2,
+        code: "// utils.js\nexport function formatPrice(price) {\n  return price + \" сом\";\n}\n\n// greet.js\nexport default function greet(name) {\n  return \"Привет, \" + name + \"!\";\n}", task: "В `main.js` возьмите `formatPrice` из utils.js и `greet` из greet.js. Что вписать вместо пропусков — со скобками или без?",
+        how: "// main.js\nimport ___ from \"./utils.js\";\nimport ___ from \"./greet.js\";\n\nconsole.log(greet(\"Айдай\"), formatPrice(250));", answer: "// main.js\nimport { formatPrice } from \"./utils.js\";\nimport greet from \"./greet.js\";\n\nconsole.log(greet(\"Айдай\"), formatPrice(250));", expect: ["Привет, Айдай! 250 сом"], notes: "Ответы вслух, потом решение. Спросите: «почему formatPrice в скобках, а greet — без?»" },
+      { self: "Карта: слева три файла, справа main.js. На каждом шаге подсвечивается строка `import` и то место в файле, откуда она берёт значение.\n\nДо нажатия отвечайте себе: из какого файла это придёт? В скобках или без?", id: 'map', type: 'mods', tag: 'карта', section: 'import', title: 'Кто откуда <em>берёт</em>', lead: 'Строка import в main.js ↔ export в своём файле.', minutes: 4, steps: LINKS.length, notes: 'На каждом шаге спрашивайте: «из какого файла это придёт? с фигурными скобками или без?»' },
+      { self: "Подумайте, что вписать вместо пропусков, и только потом откройте решение. После второй строки функции вызывают так: `utils.total(…)`, `utils.formatPrice(…)`.", type: 'try', tag: 'пропуски', section: 'import', title: "Заполните пропуски: <em>as и * as</em>", lead: 'Скажите, что вписать вместо каждого ___. Потом откроем решение.', minutes: 2,
+        code: "// utils.js\nexport function total(items) { … }\nexport function formatPrice(price) { … }", task: "Первая строка: возьмите `total` под именем `sum`. Вторая: возьмите всё из utils.js одним объектом `utils`.",
+        how: "// main.js\nimport { total ___ sum } from \"./utils.js\";\nimport ___ utils from \"./utils.js\";", answer: "// main.js\nimport { total as sum } from \"./utils.js\";\nimport * as utils from \"./utils.js\";", notes: "Ответы вслух, потом решение. Спросите: «как теперь вызвать formatPrice?» → utils.formatPrice(250)." },
+      { self: "Чтобы модули заработали, нужны два условия.\n\nПервое: в теге script написать `type=\"module\"`. Без этого браузер не понимает `import` и пишет ошибку.\n\nВторое: открывать страницу через сервер. Двойной клик по index.html не работает — браузер блокирует модули. В VS Code: правый клик по index.html → Open with Live Server.", id: 'launch', type: 'theory', tag: 'запуск', section: 'Запуск', title: 'Как <em>запустить</em> модули', lead: 'Два условия — иначе ошибка в консоли.', minutes: 4, lang: 'html',
         code: '<!-- index.html -->\n<script type="module" src="main.js"></script>\n\n<!-- type="module":\n  — разрешает import / export\n  — работает как defer: ждёт HTML\n  — у каждого файла своя область видимости -->',
-        items: [['type="module"', 'Без него `import` — SyntaxError: Cannot use import statement outside a module.', 'ES module — модуль'], ['Только через сервер', 'Двойной клик по index.html (file://) → ошибка CORS. Нужен Live Server.', 'CORS · local server'], ['Live Server', 'VS Code → правый клик по index.html → Open with Live Server. Адрес 127.0.0.1:5500.', 'Live Server — расширение VS Code']],
+        items: [['type="module"', 'Пишется в теге script. Без него браузер не понимает `import` и пишет ошибку «Cannot use import statement outside a module».', 'ES module — модуль'], ['Только через сервер', 'Двойной клик по index.html не работает: браузер блокирует модули (ошибка CORS).', 'local server — локальный сервер'], ['Live Server', 'В VS Code: правый клик по index.html → Open with Live Server. Страница откроется по адресу 127.0.0.1:5500.', 'Live Server — расширение VS Code']],
         notes: 'Покажите ошибку вживую: откройте двойным кликом — красный CORS. Потом Live Server — всё работает.' },
-      { type: 'quiz', tag: 'проверка', section: 'Запуск', title: 'default или <em>нет</em>?', lead: 'Файл и импорт.', minutes: 2,
+      { self: "Проверьте себя: в greet.js функция называется `greet`, а в main.js её берут под именем `hello`. Сработает ли это?", type: 'quiz', vote: true, tag: 'проверка', section: 'Запуск', title: 'default или <em>нет</em>?', lead: 'В файле функция называется greet, а берут её под именем hello.', minutes: 2,
         code: '// greet.js\nexport default function greet(name) {\n  return "Привет, " + name;\n}\n\n// main.js\nimport hello from "./greet.js";\nconsole.log(hello("Эмир"));', question: 'Что выведется?', choices: ['SyntaxError: нет hello', 'Привет, Эмир', 'undefined', 'hello is not a function'], correct: 1,
-        explain: 'Default импортируется под ЛЮБЫМ именем — `hello` указывает на ту же функцию `greet`. С именованным так нельзя.', notes: '' },
-      { type: 'guess', tag: 'игра', section: 'Закрепление', title: 'Сработает <em>или нет</em>?', lead: 'Ученик отвечает — кликните по карточке.', minutes: 4, notes: 'Главные: default в фигурных — ошибка; без ./ — ошибка; file:// — CORS.' },
-      { type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Сначала группа объясняет причину. Потом откройте исправление.', minutes: 4, notes: 'Именно эти ошибки будут у половины группы на практике.' },
-      { type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Вместе: <em>кофейня по файлам</em>', lead: 'Четыре файла: данные, помощники, приветствие и main.js.', minutes: 30, notes: 'Сценарий — teacher/JOINT-GUIDE.md. Сначала все запускают Live Server!' },
-      { type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: 'Самостоятельно: <em>калькулятор по модулям</em>', lead: 'math.js с операциями, format.js с default-экспортом.', minutes: 15, notes: 'Спрашивайте: «именованный или default? с какими скобками импортировать?»' },
-      { type: 'glossary', tag: 'словарь', section: 'Итог', title: 'Словарь <em>разработчика</em>', lead: 'Как это называют в документации, на собеседованиях и в команде.', minutes: 3, notes: 'Вы говорите русский термин — группа хором английский.' },
-      { type: 'summary', part: 'concepts', tag: 'шпаргалка 1/2', section: 'Итог', title: 'Шпаргалка: <em>главное</em>', lead: 'Весь урок на одном экране.', minutes: 3, notes: 'Пусть сфотографируют или скачают.' },
-      { type: 'summary', part: 'exceptions', tag: 'шпаргалка 2/2', section: 'Итог', title: 'Шпаргалка: <em>ловушки</em>', lead: 'Именно эти случаи дают ошибки в домашке.', minutes: 2, notes: 'Спросите 2–3 пункта: «почему так?»' },
-      { type: 'end', section: 'Итог', minutes: 1, notes: 'Домашнее задание: каталог по файлам. Напомните: запуск только через Live Server.' },
+        explain: '`default` берут под любым именем: `hello` — это та же функция `greet`. С обычным `export` так нельзя — там имя должно совпадать.', notes: "Голосование пальцами. Если разброс — минута с соседом и переголосовать." },
+      { self: "Шесть типичных ошибок с модулями. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.\n\nИменно эти ошибки чаще всего встречаются в практике и домашке.", type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Сначала группа объясняет причину. Потом откройте исправление.', minutes: 4, notes: 'Именно эти ошибки будут у половины группы на практике.' },
+      { self: "В классе этот код пишет преподаватель на экране, а группа подсказывает. Сделайте его сами.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code. Запуск — только через Live Server: правый клик по index.html → Open with Live Server. Консоль: F12 → Console.\n\nВсе задания — в main.js. Код для data.js, utils.js и greet.js пишите в этих файлах. После каждого шага: Ctrl+S → страница обновится сама → сравните консоль со строкой «Проверка».", type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Вместе: <em>кофейня по файлам</em>', lead: 'Пишет преподаватель, вы подсказываете: в каком файле пишем, что пишем и что выведет консоль.', minutes: 20, notes: 'Пишете вы, группа смотрит. Перед каждым шагом: «в каком файле пишем?», «что пишем?», «что выведет?». Сценарий — teacher/JOINT-GUIDE.md.' },
+      { self: "Проверьте себя: это те же пункты, что были на обложке. Получится сделать каждый без подсказки? Если не уверены — нажмите «К слайду» и вернитесь к теме.\n\nПотом пройдите тест урока — так преподаватель увидит, что тема закрыта. Дальше — самостоятельная работа и домашнее задание.", type: 'end', section: 'Итог', minutes: 5, notes: "Пусть каждый про себя ответит на 4 пункта. Потом тест урока (5 минут) — по его ошибкам соберите разминку следующего урока. Дальше — самостоятельная до конца урока. Домашка: каталог по файлам. Напомните: запуск только через Live Server." },
+      { self: "Весь урок на одном экране. Если какая-то строка непонятна — вернитесь к слайду с этой темой (кнопка «Слайды» внизу справа или клавиша G).", type: 'summary', part: 'concepts', tag: 'шпаргалка', section: 'Итог', title: 'Шпаргалка: <em>главное</em>', lead: 'Весь урок на одном экране.', minutes: 1, notes: 'Не читайте — покажите и скажите, что она есть в архиве (SUMMARY.md).' },
+      { self: "Самостоятельная практика: калькулятор по модулям. В math.js — операции, в format.js — одна функция с `export default`, main.js всё собирает.\n\nПеред каждым импортом спросите себя: это обычный export или default? В скобках брать или без?\n\nПодсказки «Как:» есть только в первых шагах — дальше пишите сами. Запуск — через Live Server.", type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: 'Самостоятельно: <em>калькулятор по модулям</em>', lead: 'math.js с операциями, format.js с default-экспортом.', minutes: 20, notes: 'После теста — до конца урока. Сначала все запускают Live Server! Ходите по классу, спрашивайте: «обычный export или default? в скобках или без?» Не успели — доделывают дома.' },
     ],
 
     practice: {
@@ -142,8 +170,8 @@
     },
 
     bugs: [
-      { title: 'import — ошибка', problem: 'Хотели подключить функции из других файлов, а браузер пишет «Cannot use import statement outside a module».', ask: 'Чего не хватает тегу script?', task: 'Подключить функции из других файлов.', got: 'Cannot use import statement outside a module.', bad: '<script src="main.js"></script>\n// SyntaxError: Cannot use import\n// statement outside a module', good: '<script type="module" src="main.js"></script>', why: 'Браузер понимает `import` только в скриптах-модулях.' },
-      { title: 'Модули заблокированы', problem: 'Открыли сайт с модулями, а браузер пишет «blocked by CORS policy».', ask: 'Как нужно открывать такой сайт?', task: 'Открыть сайт с модулями.', got: 'Access … blocked by CORS policy.', bad: 'file:///Users/.../index.html\n// Access ... blocked by CORS policy', good: 'Open with Live Server\nhttp://127.0.0.1:5500/index.html', why: 'Модули загружаются только по http. Нужен локальный сервер.' },
+      { title: 'import — ошибка', problem: 'Хотели подключить функции из других файлов, а браузер пишет «Cannot use import statement outside a module».', ask: 'Чего не хватает тегу script?', task: 'Подключить функции из других файлов.', got: 'Cannot use import statement outside a module.', bad: '<script src="main.js"></script>\n// SyntaxError: Cannot use import\n// statement outside a module', good: '<script type="module" src="main.js"></script>', why: 'Браузер понимает `import` только в скриптах-модулях.', lint: { parse: false } },
+      { title: 'Модули заблокированы', problem: 'Открыли сайт с модулями, а браузер пишет «blocked by CORS policy».', ask: 'Как нужно открывать такой сайт?', task: 'Открыть сайт с модулями.', got: 'Access … blocked by CORS policy.', bad: 'file:///Users/.../index.html\n// Access ... blocked by CORS policy', good: 'Open with Live Server\nhttp://127.0.0.1:5500/index.html', why: 'Модули загружаются только по http. Нужен локальный сервер.', lint: { parse: false } },
       { title: 'Модуль не нашёлся', problem: 'Хотели подключить меню из data.js, а браузер пишет «Failed to resolve module specifier».', ask: 'Что не так в пути?', task: 'Подключить меню из data.js.', got: 'Failed to resolve module specifier.', bad: 'import { menu } from "data.js";\n// Failed to resolve module specifier', good: 'import { menu } from "./data.js";', why: 'Без `./` браузер думает, что это пакет из npm. Свой файл — всегда `./` и `.js`.' },
       { title: 'greet не нашлась', problem: 'Хотели подключить функцию greet, а браузер пишет, что такого экспорта нет.', ask: 'Как импортируют default?', task: 'Подключить функцию greet.', got: 'does not provide an export named \'greet\'.', bad: '// greet.js: export default function greet…\nimport { greet } from "./greet.js";\n// SyntaxError: does not provide\n// an export named \'greet\'', good: 'import greet from "./greet.js";', why: 'Default импортируется БЕЗ фигурных скобок.' },
       { title: 'total не нашлась', problem: 'Хотели подключить total из utils.js, а при импорте ошибка.', ask: 'Что забыли в utils.js?', task: 'Подключить total из utils.js.', got: 'SyntaxError при импорте.', bad: '// utils.js\nfunction total(items) { … }\n\n// main.js\nimport { total } from "./utils.js";\n// SyntaxError', good: '// utils.js\nexport function total(items) { … }', why: 'Без `export` функция видна только внутри своего файла.' },

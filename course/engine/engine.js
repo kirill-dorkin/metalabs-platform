@@ -278,7 +278,7 @@ function theoryView(s, st = {}) {
 function tryView(s, st) {
   const cap = TR.file;
   return '<div class="pair try"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || (SELF ? 'ДАННЫЕ — ПЕРЕПИШИТЕ В ' + esc(cap.toUpperCase()) : 'ДАННЫЕ')) + '</div>' + codeWindow(s.code, { caption: cap })
-    + '<div class="try-check"><div class="caps">Проверка — в консоли должно быть</div>' + s.expect.map((l) => '<code>' + esc(l) + '</code>').join('') + '</div></div>'
+    + (s.expect && s.expect.length ? '<div class="try-check"><div class="caps">Проверка — в консоли должно быть</div>' + s.expect.map((l) => '<code>' + esc(l) + '</code>').join('') + '</div>' : '') + '</div>'
     + '<div class="pane right"><div class="pane-heading">' + (SELF ? 'ЗАДАНИЕ' : 'ЧТО ВПИСАТЬ ВМЕСТО ___ — ОТВЕЧАЕМ ВСЛУХ') + '</div><div class="try-what"><b>Что</b><p>' + rich(s.task) + '</p></div>'
     + (st.open ? '<div class="try-how try-answer"><b>✓ Решение</b>' + codeWindow(s.answer, { caption: cap }) + '</div>'
       : (s.how ? '<div class="try-how"><b>Как</b>' + codeWindow(s.how, { caption: 'заготовка: вместо ___ своё' }) + '</div>' : '')

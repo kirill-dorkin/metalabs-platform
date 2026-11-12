@@ -183,7 +183,7 @@ export function lintLesson(id) {
       if (s.type === 'try') {
         // «Попробуйте сами»: данные + решение запускаются, вывод должен совпасть с «Проверкой»
         const code = (s.code || '') + '\n' + (s.answer || '');
-        if (!s.answer || !Array.isArray(s.expect)) errors.push(`${where}: нужны answer и expect`);
+        if (!s.answer || (canRun(code) && !Array.isArray(s.expect))) errors.push(`${where}: нужны answer и expect`);
         else {
           checkCode(where + ' (решение)', code, lint);
           if (canRun(code)) { const real = run(code); if (JSON.stringify(real.map(norm)) !== JSON.stringify(s.expect.map(norm))) errors.push(`${where}: «Проверка» ${JSON.stringify(s.expect)}, а решение выводит ${JSON.stringify(real)}`); }
