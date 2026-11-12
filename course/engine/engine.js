@@ -490,7 +490,9 @@ function guessView(s, st) {
   const g = L.guess[s.demo || 'main'];
   st.open = st.open || {};
   const opened = Object.values(st.open).filter(Boolean).length;
-  return '<div class="guess-grid" style="grid-template-columns:repeat(' + (g.cols || 6) + ',minmax(0,1fr));grid-template-rows:repeat(' + Math.ceil(g.items.length / (g.cols || 6)) + ',minmax(0,1fr))">' + g.items.map(([val, ans, cls], i) => '<button class="guess-card ' + (st.open[i] ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '"><code' + (val.includes('\n') ? ' class="gc-multi"' : '') + '>' + (/^<[a-zA-Z/!]/.test(val) ? hlHTML(val) : hlJS(val)) + '</code><span class="guess-ans">' + (st.open[i] ? esc(ans) : esc(g.prompt || '?')) + '</span></button>').join('') + '</div>'
+  return '<div class="guess-grid" style="grid-template-columns:repeat(' + (g.cols || 6) + ',minmax(0,1fr));grid-template-rows:repeat(' + Math.ceil(g.items.length / (g.cols || 6)) + ',minmax(0,1fr))">' + g.items.map(([val, ans, cls, q], i) => '<button class="guess-card ' + (q ? 'has-q ' : '') + (st.open[i] ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '"><code' + (val.includes('\n') ? ' class="gc-multi"' : '') + '>' + (/^<[a-zA-Z/!]/.test(val) ? hlHTML(val) : hlJS(val)) + '</code>'
+      // у карточки может быть свой вопрос (4-й элемент): «Чему равно `city`?» — он виден всегда, ответ появляется под ним
+      + (q ? '<span class="guess-q">' + esc(q).replace(/`([^`]+)`/g, '<b class="gq-var">$1</b>') + '</span>' : '') + '<span class="guess-ans">' + (st.open[i] ? esc(ans) : q ? '?' : esc(g.prompt || '?')) + '</span></button>').join('') + '</div>'
     + '<div class="buttons guess-bar"><button class="secondary" data-action="guess-all">Открыть все</button><button class="secondary" data-action="guess-reset">Закрыть все</button><span class="key-hint">Открыто: ' + opened + ' / ' + g.items.length + '</span></div>';
 }
 // lab: picks — значения x, rows — [подпись выражения с x, функция(x) → [результат как в коде, тип, пояснение]]
@@ -705,11 +707,14 @@ function fitCode() {
     return widest <= pre.clientWidth - 48;
   };
   // короткий код в карточках: уменьшаем, пока не влезет
-  stage.querySelectorAll('.guess-card code, .conv-pick, .gen-card code.ic, .conv-expr, .conv-res, .vt-val').forEach((c) => {
+  stage.querySelectorAll('.guess-card > code, .conv-pick, .gen-card code.ic, .conv-expr, .conv-res, .vt-val').forEach((c) => {
     c.style.fontSize = '';
     let size = parseFloat(getComputedStyle(c).fontSize);
     while (c.scrollWidth > c.clientWidth + 1 && size > 16) { size -= 1; c.style.setProperty('font-size', size + 'px', 'important'); }
   });
+  // код во всех карточках «Что вернёт?» — одним размером (по самой длинной), иначе глаз скачет
+  const gc = [...stage.querySelectorAll('.guess-card > code')];
+  if (gc.length) { const min = Math.min(...gc.map((c) => parseFloat(getComputedStyle(c).fontSize))); gc.forEach((c) => c.style.setProperty('font-size', min + 'px', 'important')); }
   stage.querySelectorAll('.code-pre').forEach((pre) => {
     const max = pre.closest('.quiz-right, .bug-col') ? 46 : 40;
     let lo = 16, hi = max;
