@@ -277,12 +277,12 @@ function theoryView(s, st = {}) {
 // code — данные (перепишите), task — что сделать, how — заготовка с ___, expect — строки консоли, answer — решение (открывает преподаватель).
 function tryView(s, st) {
   const cap = TR.file;
-  return '<div class="pair try"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || 'ДАННЫЕ — ПЕРЕПИШИТЕ В ' + esc(cap.toUpperCase())) + '</div>' + codeWindow(s.code, { caption: cap })
+  return '<div class="pair try"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || (SELF ? 'ДАННЫЕ — ПЕРЕПИШИТЕ В ' + esc(cap.toUpperCase()) : 'ДАННЫЕ')) + '</div>' + codeWindow(s.code, { caption: cap })
     + '<div class="try-check"><div class="caps">Проверка — в консоли должно быть</div>' + s.expect.map((l) => '<code>' + esc(l) + '</code>').join('') + '</div></div>'
-    + '<div class="pane right"><div class="pane-heading">ЗАДАНИЕ · ' + (s.minutes || 3) + ' МИН</div><div class="try-what"><b>Что</b><p>' + rich(s.task) + '</p></div>'
+    + '<div class="pane right"><div class="pane-heading">' + (SELF ? 'ЗАДАНИЕ' : 'ЧТО ВПИСАТЬ ВМЕСТО ___ — ОТВЕЧАЕМ ВСЛУХ') + '</div><div class="try-what"><b>Что</b><p>' + rich(s.task) + '</p></div>'
     + (st.open ? '<div class="try-how try-answer"><b>✓ Решение</b>' + codeWindow(s.answer, { caption: cap }) + '</div>'
       : (s.how ? '<div class="try-how"><b>Как</b>' + codeWindow(s.how, { caption: 'заготовка: вместо ___ своё' }) + '</div>' : '')
-        + '<div class="try-hidden"><p>' + (following ? 'Пишите в VS Code. Решение покажет преподаватель.' : SELF ? 'Сначала напишите сами в VS Code.' : 'Сначала пишут сами.') + '</p><button class="primary" data-action="try-open">Показать решение</button></div>')
+        + '<div class="try-hidden"><p>' + (following ? 'Подумайте, что вписать вместо ___. Решение покажет преподаватель.' : SELF ? 'Сначала напишите сами в VS Code.' : 'Сначала ответы вслух: что вместо каждого ___?') + '</p><button class="primary" data-action="try-open">Показать решение</button></div>')
     + '</div></div>';
 }
 // Карточки-обзор: [заголовок, подпись, примеры через ·, описание, низ карточки, цвет]
@@ -564,9 +564,9 @@ function practice(s, st) {
   const remaining = st.remaining ?? s.minutes * 60;
   return '<div class="practice-layout"><div class="task-list"><div class="pane-heading">ШАГ → ЧТО ПИШЕМ → ' + (joint ? 'ПОВТОРЯЕМ / НОВОЕ' : 'ПОДСКАЗКА') + '<span>' + esc(p.files) + '</span></div>'
     + p.tasks.map((x, i) => '<div class="task-step pr-row"><i>' + pad(i + 1) + '</i><div class="pr-btn">' + esc(x[0]) + '</div>' + inlineCode(x[1]) + '<div class="pr-ret">→ ' + esc(x[2]) + '</div></div>').join('')
-    + '<div class="tip">' + (p.tip || 'В файлах — только <b>ТЗ в комментариях</b>: что сделать, зачем и ' + (L.track === 'html' ? '«Проверьте:» — что увидеть на странице' : '«Проверка»') + '. Код пишем сами под каждым пунктом.') + '</div></div>'
+    + '<div class="tip">' + (p.tip || (joint && !SELF ? '<b>Пишет преподаватель на экране.</b> Перед каждым шагом группа подсказывает: что писать и что выведет консоль.' : null) || 'В файлах — только <b>ТЗ в комментариях</b>: что сделать, зачем и ' + (L.track === 'html' ? '«Проверьте:» — что увидеть на странице' : '«Проверка»') + '. Код пишем сами под каждым пунктом.') + '</div></div>'
     + '<div class="task-side"><div class="goal"><span class="caps">materials/' + s.practice + ' · ' + s.minutes + ' минут</span><h3>' + esc(p.title) + '</h3>'
-    + '<ol class="flow">' + (p.flow || ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Открыть <b>index.html</b> в браузере, консоль: <b>F12 → Console</b>', 'Пункт ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить с «Проверкой»']).map((x) => '<li>' + x + '</li>').join('') + '</ol>'
+    + '<ol class="flow">' + (p.flow || (joint && !SELF ? ['Группа подсказывает: <b>что пишем</b> в этом шаге?', 'Преподаватель пишет код → <b>Ctrl+S</b>', 'До <b>F5</b> все говорят: <b>что выведет?</b> Сверяем с «Проверкой»'] : null) || ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Открыть <b>index.html</b> в браузере, консоль: <b>F12 → Console</b>', 'Пункт ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить с «Проверкой»']).map((x) => '<li>' + x + '</li>').join('') + '</ol>'
     + '<div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>'
     + '<div class="download"><div class="file-label">Файлы практики<small>' + esc(p.files) + '</small></div><a href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener" class="open-link">ТЗ</a><a href="./materials/' + s.practice + '.zip" download>↓ ZIP</a></div></div></div>';
 }
