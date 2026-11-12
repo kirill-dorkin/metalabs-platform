@@ -107,12 +107,12 @@
         prompt: 'что в переменной?', cols: 2,
         // каждая карточка: два понятных шага кода и свой вопрос — про какую переменную спрашиваем
         items: [
-          ['const user = { name: "Айдай", age: 15 };\nconst { name } = user;', '"Айдай"', 'string', 'Чему равно `name`?'],
+          ['const user = { name: "Айдай" };\nconst { name } = user;', '"Айдай"', 'string', 'Чему равно `name`?'],
           ['const user = { name: "Айдай" };\nconst { city } = user;', 'undefined — ключа нет', 'undefined', 'Чему равно `city`?'],
           ['const user = { name: "Айдай" };\nconst { name: n } = user;', '"Айдай"', 'string', 'Чему равно `n`?'],
           ['const colors = ["красный"];\nconst [a, b] = colors;', 'undefined — второго нет', 'undefined', 'Чему равно `b`?'],
-          ['const user = {};\nconst { city = "Бишкек" } = user;', '"Бишкек"', 'string', 'Чему равно `city`?'],
-          ['const colors = ["красный", "синий"];\nconst [, second] = colors;', '"синий"', 'string', 'Чему равно `second`?'],
+          ['const user = {};\nconst { city = "Ош" } = user;', '"Ош" — по умолчанию', 'string', 'Чему равно `city`?'],
+          ['const drinks = ["чай", "кофе"];\nconst [, second] = drinks;', '"кофе"', 'string', 'Чему равно `second`?'],
           ['const nums = [1, 2, 3];\nconst [first, ...rest] = nums;', '[2, 3]', 'array', 'Чему равно `rest`?'],
           ['const nums = [4, 9, 2];\nconst max = Math.max(...nums);', '9', 'number', 'Чему равно `max`?'],
         ],
