@@ -47,13 +47,15 @@ window.LESSON = {
     arrows: {
       code: 'const double = (n) => n * 2;\nconst sum = (a, b) => a + b;\nconst greet = () => "Привет!";\nconst tax = (price) => {\n  const t = price * 0.12;\n  return price + t;\n};\n\nconsole.log(double(21));\nconsole.log(sum(2, 3));\nconsole.log(greet());\nconsole.log(tax(1000));',
       steps: [
-        { line: 1, vars: [['double', 'ƒ', 'function', 'new']], logs: [], label: 'Стрелочная функция — это ЗНАЧЕНИЕ. Кладём её в переменную, как число или строку.', term: 'arrow function — стрелочная функция' },
-        { line: 2, vars: [['double', 'ƒ', 'function'], ['sum', 'ƒ', 'function', 'new']], logs: [], label: 'Справа от `=>` одно выражение — оно возвращается само, без слова `return`.', term: 'implicit return — неявный возврат' },
-        { line: 3, vars: [['double', 'ƒ', 'function'], ['sum', 'ƒ', 'function'], ['greet', 'ƒ', 'function', 'new']], logs: [], label: 'Без параметров — пустые скобки `()`.' },
-        { line: [4, 5, 6, 7], vars: [['double', 'ƒ', 'function'], ['sum', 'ƒ', 'function'], ['greet', 'ƒ', 'function'], ['tax', 'ƒ', 'function', 'new']], logs: [], label: 'Несколько строк — тело в `{ }`, и тогда `return` обязателен.', term: 'function body — тело функции' },
-        { line: 9, vars: [['double', 'ƒ', 'function'], ['sum', 'ƒ', 'function'], ['greet', 'ƒ', 'function'], ['tax', 'ƒ', 'function']], logs: [['42', 'number']], label: 'Вызываем как обычную функцию: имя и скобки с аргументом. 21 × 2 = 42.' },
-        { line: 12, vars: [['double', 'ƒ', 'function'], ['sum', 'ƒ', 'function'], ['greet', 'ƒ', 'function'], ['tax', 'ƒ', 'function']], logs: [['42', 'number'], ['5', 'number'], ['Привет!', 'string'], ['1120', 'number']], label: 'Все четыре формы работают одинаково — разница только в записи. 1000 + 12% = 1120.' },
-      ],
+          {"line":1,"vars":[["double","ƒ","function","new"]],"logs":[],"label":"Стрелочная функция — это ЗНАЧЕНИЕ. Кладём её в переменную, как число или строку.","term":"arrow function — стрелочная функция"},
+          {"line":2,"vars":[["double","ƒ","function"],["sum","ƒ","function","new"]],"logs":[],"label":"Справа от `=>` одно выражение — оно возвращается само, без слова `return`.","term":"implicit return — неявный возврат"},
+          {"line":3,"vars":[["double","ƒ","function"],["sum","ƒ","function"],["greet","ƒ","function","new"]],"logs":[],"label":"Без параметров — пустые скобки `()`."},
+          {"line":[4,5,6,7],"vars":[["double","ƒ","function"],["sum","ƒ","function"],["greet","ƒ","function"],["tax","ƒ","function","new"]],"logs":[],"label":"Несколько строк — тело в `{ }`, и тогда `return` обязателен.","term":"function body — тело функции"},
+          {"line":9,"vars":[["double","ƒ","function"],["sum","ƒ","function"],["greet","ƒ","function"],["tax","ƒ","function"]],"logs":[["42","number"]],"label":"Вызываем как обычную функцию: имя и скобки с аргументом. 21 × 2 = 42."},
+          {"line":10,"vars":[["double","ƒ","function"],["sum","ƒ","function"],["greet","ƒ","function"],["tax","ƒ","function"]],"logs":[["42","number"],["5","number"]],"label":"`sum(2, 3)` — два параметра: 2 + 3 = 5."},
+          {"line":11,"vars":[["double","ƒ","function"],["sum","ƒ","function"],["greet","ƒ","function"],["tax","ƒ","function"]],"logs":[["42","number"],["5","number"],["Привет!","string"]],"label":"`greet()` — без аргументов: функция просто вернула «Привет!»."},
+          {"line":12,"vars":[["double","ƒ","function"],["sum","ƒ","function"],["greet","ƒ","function"],["tax","ƒ","function"]],"logs":[["42","number"],["5","number"],["Привет!","string"],["1120","number"]],"label":"Все четыре формы работают одинаково — разница только в записи. 1000 + 12% = 1120."},
+        ],
     },
     scope: {
       code: 'const city = "Бишкек";\n\nfunction order() {\n  const drink = "чай";\n  console.log(city);\n  console.log(drink);\n}\n\norder();\nconsole.log(city);\nconsole.log(drink);',

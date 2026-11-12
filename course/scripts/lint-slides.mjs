@@ -193,6 +193,9 @@ export function lintLesson(id) {
       if (s.type === 'run' && L.run?.[s.demo]) {
         const R = L.run[s.demo];
         checkCode(where + ' (код)', R.code, lint, { expectError: true });
+        // по шагам ничего не перепрыгиваем: за один шаг в консоли появляется не больше одной строки
+        let prevLogs = 0;
+        R.steps.forEach((t, k) => { const n = (t.logs || []).length; if (n - prevLogs > 1) errors.push(`${where}: шаг ${k + 1} выводит сразу ${n - prevLogs} строки — разбейте на шаги по одной`); prevLogs = n; });
         if (canRun(R.code)) {
           const last = R.steps.at(-1)?.logs ?? [];
           const real = run(R.code);

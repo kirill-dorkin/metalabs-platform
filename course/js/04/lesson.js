@@ -63,14 +63,15 @@ window.LESSON = {
     defaults: {
       code: 'const input = "";\nconst userName = input || "Гость";\n\nconst bonus = 0;\nconst shown = bonus || 100;\nconst real = bonus ?? 100;\n\nconsole.log(userName);\nconsole.log(shown);\nconsole.log(real);',
       steps: [
-        { line: 1, vars: [['input', '""', 'string', 'new']], logs: [], label: 'Пользователь ничего не ввёл — пустая строка. Она «ложная» (falsy).' },
-        { line: 2, vars: [['input', '""', 'string'], ['userName', '"Гость"', 'string', 'new']], logs: [], label: '`||` возвращает первое «истинное» значение. `""` ложное → берём `"Гость"`.', term: 'default value — значение по умолчанию' },
-        { line: 4, vars: [['input', '""', 'string'], ['userName', '"Гость"', 'string'], ['bonus', '0', 'number', 'new']], logs: [], label: 'Бонусов ровно 0 — это настоящее число.' },
-        { line: 5, vars: [['input', '""', 'string'], ['userName', '"Гость"', 'string'], ['bonus', '0', 'number'], ['shown', '100', 'number', 'new']], logs: [], label: 'Ловушка: `0` — тоже falsy, и `||` его заменил на 100. Бонусы потерялись!' },
-        { line: 6, vars: [['input', '""', 'string'], ['userName', '"Гость"', 'string'], ['bonus', '0', 'number'], ['shown', '100', 'number'], ['real', '0', 'number', 'new']], logs: [], label: '`??` заменяет ТОЛЬКО `null` и `undefined`. Ноль остаётся нулём.', term: 'nullish coalescing — оператор ??' },
-        { line: 8, vars: [['input', '""', 'string'], ['userName', '"Гость"', 'string'], ['bonus', '0', 'number'], ['shown', '100', 'number'], ['real', '0', 'number']], logs: [['Гость', 'string']], label: 'Имя по умолчанию.' },
-        { line: 10, vars: [['input', '""', 'string'], ['userName', '"Гость"', 'string'], ['bonus', '0', 'number'], ['shown', '100', 'number'], ['real', '0', 'number']], logs: [['Гость', 'string'], ['100', 'number'], ['0', 'number']], label: 'Правило: для текста — `||`, для чисел, где 0 — нормальное значение, — `??`.' },
-      ],
+          {"line":1,"vars":[["input","\"\"","string","new"]],"logs":[],"label":"Пользователь ничего не ввёл — пустая строка. Она «ложная» (falsy)."},
+          {"line":2,"vars":[["input","\"\"","string"],["userName","\"Гость\"","string","new"]],"logs":[],"label":"`||` возвращает первое «истинное» значение. `\"\"` ложное → берём `\"Гость\"`.","term":"default value — значение по умолчанию"},
+          {"line":4,"vars":[["input","\"\"","string"],["userName","\"Гость\"","string"],["bonus","0","number","new"]],"logs":[],"label":"Бонусов ровно 0 — это настоящее число."},
+          {"line":5,"vars":[["input","\"\"","string"],["userName","\"Гость\"","string"],["bonus","0","number"],["shown","100","number","new"]],"logs":[],"label":"Ловушка: `0` — тоже falsy, и `||` его заменил на 100. Бонусы потерялись!"},
+          {"line":6,"vars":[["input","\"\"","string"],["userName","\"Гость\"","string"],["bonus","0","number"],["shown","100","number"],["real","0","number","new"]],"logs":[],"label":"`??` заменяет ТОЛЬКО `null` и `undefined`. Ноль остаётся нулём.","term":"nullish coalescing — оператор ??"},
+          {"line":8,"vars":[["input","\"\"","string"],["userName","\"Гость\"","string"],["bonus","0","number"],["shown","100","number"],["real","0","number"]],"logs":[["Гость","string"]],"label":"Имя по умолчанию."},
+          {"line":9,"vars":[["input","\"\"","string"],["userName","\"Гость\"","string"],["bonus","0","number"],["shown","100","number"],["real","0","number"]],"logs":[["Гость","string"],["100","number"]],"label":"`shown` — 100: `||` заменил ноль, и бонусы потерялись."},
+          {"line":10,"vars":[["input","\"\"","string"],["userName","\"Гость\"","string"],["bonus","0","number"],["shown","100","number"],["real","0","number"]],"logs":[["Гость","string"],["100","number"],["0","number"]],"label":"Правило: для текста — `||`, для чисел, где 0 — нормальное значение, — `??`."},
+        ],
     },
   },
 
