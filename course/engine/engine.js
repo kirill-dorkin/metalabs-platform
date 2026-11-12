@@ -133,6 +133,8 @@ const JSX_TAG = L.track === 'react' ? '<\\/?[A-Za-z][\\w.]*|\\/>|' : '';
 const JS_RE = new RegExp('(' + JSX_TAG + '\\/\\/.*$|"(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\'|`[^`]*`|\\b(?:' + KW + ')\\b|\\b(?:' + MT + ')\\b|\\b\\d+(?:\\.\\d+)?\\b|===|!==|\\*\\*=?|\\+\\+|--|[+\\-*/%]=|=>|>=|<=|&&|\\|\\||\\?\\?|[+\\-*/%=<>!?])', 'g');
 const KW_RE = new RegExp('^(' + KW + ')$'), MT_RE = new RegExp('^(' + MT + ')$');
 function hlJS(line) {
+  // многострочный текст красим построчно — иначе комментарий // в первой строке не распознаётся
+  if (String(line).includes('\n')) return String(line).split('\n').map(hlJS).join('\n');
   return String(line).split(JS_RE).map((t) => {
     if (!t) return '';
     if (/^\/\//.test(t)) return tok(t, 'comment');
@@ -280,7 +282,7 @@ function tryView(s, st) {
   return '<div class="pair try"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || (SELF ? 'ДАННЫЕ — ПЕРЕПИШИТЕ В ' + esc(cap.toUpperCase()) : 'ДАННЫЕ')) + '</div>' + codeWindow(s.code, { caption: cap })
     + (s.expect && s.expect.length ? '<div class="try-check"><div class="caps">Проверка — в консоли должно быть</div>' + s.expect.map((l) => '<code>' + esc(l) + '</code>').join('') + '</div>' : '') + '</div>'
     + '<div class="pane right"><div class="pane-heading">' + (SELF ? 'ЗАДАНИЕ' : 'ЧТО ВПИСАТЬ ВМЕСТО ___ — ОТВЕЧАЕМ ВСЛУХ') + '</div><div class="try-what"><b>Что</b><p>' + rich(s.task) + '</p></div>'
-    + (st.open ? '<div class="try-how try-answer"><b>✓ Решение</b>' + codeWindow(s.answer, { caption: cap }) + '</div>'
+    + (st.open ? '<div class="try-how try-answer"><b>✓ Решение</b>' + codeWindow(s.answer, { caption: cap }) + '<button class="secondary small-btn try-close" data-action="try-close">Скрыть решение</button></div>'
       : (s.how ? '<div class="try-how"><b>Как</b>' + codeWindow(s.how, { caption: 'заготовка: вместо ___ своё' }) + '</div>' : '')
         + '<div class="try-hidden"><p>' + (following ? 'Подумайте, что вписать вместо ___. Решение покажет преподаватель.' : SELF ? 'Сначала напишите сами в VS Code.' : 'Сначала ответы вслух: что вместо каждого ___?') + '</p><button class="primary" data-action="try-open">Показать решение</button></div>')
     + '</div></div>';
@@ -543,7 +545,7 @@ function bugsView(s, st) {
   st.open = st.open || {};
   const B = L.bugs, i = st.bug || 0, b = B[i], open = st.open[i];
   const cap = b.file || (b.lang === 'html' ? 'index.html' : TR.file);
-  const fixCol = '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>' + codeWindow(b.good, { lang: b.lang, caption: cap }) + '<p class="bug-why">' + rich(b.why) + '</p></div>';
+  const fixCol = '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>' + codeWindow(b.good, { lang: b.lang, caption: cap }) + '<p class="bug-why">' + rich(b.why) + '</p><button class="secondary small-btn bug-hide" data-action="bug-hide" data-value="' + i + '">Скрыть исправление</button></div>';
   // Новый вид: сверху «Задача 1, 2…» без названий, карточка с конкретной проблемой и вопросом, ниже код
   if (B.every((x) => x.problem && x.ask)) {
     return '<div class="bugs3"><div class="bug-nums">' + B.map((x, k) => '<button class="bug-num ' + (k === i ? 'active' : '') + ' ' + (st.open[k] ? 'done' : '') + '" data-action="bug-pick" data-value="' + k + '">Задача ' + (k + 1) + '</button>').join('') + '</div>'
@@ -551,7 +553,7 @@ function bugsView(s, st) {
       + '<div class="bug-card' + (open ? ' solved' : '') + '"><p class="bug-problem">' + rich(b.problem) + '</p><p class="bug-ask">' + rich(b.ask) + '</p></div>'
       + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeWindow(b.bad, { lang: b.lang, caption: cap }) + '</div>'
       + '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>'
-      + (open ? '<p class="bug-answer">' + rich(b.why) + '</p>' + codeWindow(b.good, { lang: b.lang, caption: cap })
+      + (open ? '<p class="bug-answer">' + rich(b.why) + '</p>' + codeWindow(b.good, { lang: b.lang, caption: cap }) + '<button class="secondary small-btn bug-hide" data-action="bug-hide" data-value="' + i + '">Скрыть исправление</button>'
         : '<div class="bug-hidden"><p>' + (following ? 'Подумайте: в чём ошибка? Исправление покажет преподаватель.' : SELF ? 'Сначала ответьте сами.' : 'Сначала обсудите вслух.') + '</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>')
       + '</div></div></div>';
   }
@@ -790,7 +792,8 @@ stage.addEventListener('click', (e) => {
     guess: () => { st.open = st.open || {}; st.open[v] = !st.open[v]; render(false); },
     'guess-all': () => { st.open = Object.fromEntries(L.guess[s.demo || 'main'].items.map((_, i) => [i, true])); render(false); }, 'guess-reset': () => { st.open = {}; render(false); },
     conv: () => { st.pick = Number(v); render(false); }, bug: () => { st.open = st.open || {}; st.open[Number(v)] = true; render(false); }, 'bug-pick': () => { st.bug = Number(v); render(false); },
-    'try-open': () => { st.open = true; render(false); }, goto: () => go(Number(v)),
+    'try-open': () => { st.open = true; render(false); }, 'try-close': () => { st.open = false; render(false); },
+    'bug-hide': () => { st.open = st.open || {}; st.open[Number(v)] = false; render(false); }, goto: () => go(Number(v)),
     print: () => window.print(), 'play-reset': () => { st.logs = []; render(false); },
   };
   if (acts[a]) acts[a]();

@@ -2636,3 +2636,11 @@ body.light .good-cap{color:#2c6e14}
 .guess-why .gw{font:600 .92em var(--mono);color:var(--ink);background:var(--chip);padding:1px 7px;border-radius:6px}
 .guess-why .gw *{color:inherit!important}
 .m-flow .guess-why{font-size:24px}
+/* 12.11: без зелёной обводки — открытая карточка и активный файл выделяются спокойно */
+.guess-card.open,.guess-card.open[class*="ty-"]{border-color:var(--line-2)!important;border-width:2px;border-style:solid}
+.md-file.on .code-window{box-shadow:0 8px 28px rgba(0,0,0,.12);border-color:var(--line-2)}
+body:not(.light) .md-file.on .code-window{box-shadow:0 8px 28px rgba(0,0,0,.45)}
+/* вопрос карточки переносится, а не обрезается */
+.guess-card.has-q.has-why{grid-template-columns:minmax(0,1fr) minmax(0,330px)}
+.guess-card.has-why .guess-q{white-space:normal}
+.try-close,.bug-hide{align-self:flex-start;margin-top:12px;font-size:18px;padding:8px 16px}
