@@ -1039,6 +1039,38 @@ async function checkTeacher() {
   try { const saved = JSON.parse(sessionStorage.getItem(LIVE_KEY) || 'null'); if (saved && saved.code) { liveRoom = saved.code; liveMode = saved.mode === 'free' ? 'free' : 'live'; liveLabel(); livePush(); ablyConnect(liveRoom, true); } } catch (e) { /* */ }
 }
 
+// ───────── Самопроверка: ?contrast — контраст текста с фоном (WCAG: 4.5 обычный, 3 крупный) на всех слайдах и шагах в обеих темах.
+// Открытые состояния: все карточки, ответ на вопрос, исправление. Приглушённое намеренно (opacity < .95) не проверяем.
+if (QS.has('contrast')) document.fonts.ready.then(async () => {
+  const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(',').map(Number); return { r: p[0], g: p[1], b: p[2], a: p[3] ?? 1 }; };
+  const lum = ({ r, g, b }) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const blend = (t, b) => ({ r: t.r * t.a + b.r * (1 - t.a), g: t.g * t.a + b.g * (1 - t.a), b: t.b * t.a + b.b * (1 - t.a), a: 1 });
+  const bgOf = (el) => { const chain = []; for (let e = el; e; e = e.parentElement) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c.a > 0) chain.push(c); if (c && c.a >= 1) break; } let bg = parse(getComputedStyle(deck).backgroundColor) || { r: 11, g: 12, b: 16, a: 1 }; if (bg.a < 1) bg = { r: 11, g: 12, b: 16, a: 1 }; for (let i = chain.length - 1; i >= 0; i--) bg = blend(chain[i], bg); return bg; };
+  const dimmed = (el) => { for (let e = el; e && e !== stage; e = e.parentElement) if (parseFloat(getComputedStyle(e).opacity) < 0.95) return true; return false; };
+  const bad = new Map();
+  const check = (tag) => stage.querySelectorAll('*').forEach((el) => {
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || !el.offsetWidth || dimmed(el)) return;
+    const cs = getComputedStyle(el); const fg = parse(cs.color); if (!fg || cs.visibility === 'hidden') return;
+    const bg = bgOf(el), f = blend(fg, bg), a = lum(f), b = lum(bg), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const big = parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 19 && parseInt(cs.fontWeight, 10) >= 700);
+    if (ratio < (big ? 3 : 4.5)) { const key = tag.split(' ')[0] + ' ' + el.tagName.toLowerCase() + '.' + [...el.classList].join('.') + ' ' + cs.color + ' на rgb(' + [bg.r, bg.g, bg.b].map(Math.round).join(', ') + ')'; if (!bad.has(key)) bad.set(key, tag + ' ' + ratio.toFixed(2) + ' «' + el.textContent.trim().slice(0, 30) + '»'); }
+  });
+  for (const theme of ['light', 'dark']) {
+    document.body.classList.toggle('light', theme === 'light');
+    for (let i = 0; i < slides.length; i++) {
+      current = i; delete store[i];
+      const s = slides[i], st = state();
+      if (s.type === 'guess') st.open = Object.fromEntries(L.guess[s.demo || 'main'].items.map((_, k) => [k, true]));
+      if (s.type === 'quiz') st.answer = s.correct === 0 ? 1 : 0;
+      if (s.type === 'bugs') st.open = Object.fromEntries((L.bugs || []).map((_, k) => [k, true]));
+      for (let k = 0; k <= maxStep(s); k++) { st.step = k; render(false); check(theme + ' #' + (i + 1) + (maxStep(s) ? ' шаг ' + (k + 1) : '')); }
+    }
+  }
+  window.__contrast = [...bad.entries()].map(([k, v]) => v + ' :: ' + k);
+  document.body.dataset.contrast = JSON.stringify(window.__contrast);
+  document.title = 'CONTRAST ' + window.__contrast.length;
+});
+
 // ───────── Самопроверка: ?scan — пройти все слайды и шаги в обеих темах и найти обрезку
 if (QS.has('scan')) document.fonts.ready.then(() => {
   document.body.classList.add('scan');
