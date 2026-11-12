@@ -2528,3 +2528,14 @@ body:not(.is-teacher) #notesBtn,body:not(.is-teacher) #safeBtn,body:not(.is-teac
 .m-flow .m-credit{display:block;text-align:center;padding:6px 0 26px}
 .m-flow .m-credit .ms-credit{font-size:12px}
 .bar-mid .ms-credit{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);font-size:13px}
+/* ───────── Панель «сам»: спокойная типографика для чтения */
+.self-mode .self-panel{width:420px}
+.self-mode .viewport{right:420px}
+.self-scroll{padding:28px 30px 16px}
+.self-text p{margin:0 0 16px;font:400 17px/1.7 var(--sans);color:var(--ink);letter-spacing:.005em}
+.self-text code,.self-do code{font:500 .86em var(--mono);color:var(--accent-ink);background:var(--accent-soft);border:0;border-radius:5px;padding:.08em .38em;white-space:nowrap}
+.self-text code .token,.self-do code .token{color:inherit!important;font-weight:inherit}
+.self-do{font:400 16px/1.6 var(--sans);padding:14px 16px;margin-top:18px}
+.self-do b{font-weight:700}
+.self-kicker{margin-bottom:16px}
+@media (max-width:1000px),(max-aspect-ratio:4/3){.self-mode .self-panel{width:auto}.self-mode .viewport{right:0}}
