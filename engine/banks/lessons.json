@@ -1398,7 +1398,7 @@
     {
      "id": "badge",
      "skill": "pair",
-     "slide": 5,
+     "slide": 6,
      "type": "single",
      "text": "Плашка «Хит» должна стоять в верхнем правом углу карточки. Что нужно?",
      "options": [
@@ -1413,7 +1413,7 @@
     {
      "id": "flew",
      "skill": "pair",
-     "slide": 4,
+     "slide": 5,
      "type": "single",
      "text": "У плашки position: absolute; top: 10px, а она оказалась в углу страницы. Почему?",
      "options": [
@@ -1428,7 +1428,7 @@
     {
      "id": "relative-gap",
      "skill": "pair",
-     "slide": 4,
+     "slide": 5,
      "type": "single",
      "text": "Что происходит с местом элемента после position: relative; top: 20px?",
      "options": [
@@ -1443,7 +1443,7 @@
     {
      "id": "fixed",
      "skill": "screen",
-     "slide": 6,
+     "slide": 10,
      "type": "single",
      "text": "Кнопка «Чат» должна всегда быть в правом нижнем углу экрана, даже при прокрутке. Какой position?",
      "options": [
@@ -1458,7 +1458,7 @@
     {
      "id": "sticky-top",
      "skill": "screen",
-     "slide": 9,
+     "slide": 12,
      "type": "single",
      "text": ".nav { position: sticky; } — меню уезжает вместе со страницей. Что забыли?",
      "options": [
@@ -1473,7 +1473,7 @@
     {
      "id": "fixed-vs-sticky",
      "skill": "screen",
-     "slide": 6,
+     "slide": 10,
      "type": "multi",
      "text": "Что верно про sticky по сравнению с fixed? Выберите все.",
      "options": [
@@ -1492,7 +1492,7 @@
     {
      "id": "zindex",
      "skill": "layers",
-     "slide": 7,
+     "slide": 13,
      "type": "single",
      "text": ".card--hit { z-index: 5; } — карточка всё равно под соседкой. Почему?",
      "options": [
@@ -1507,7 +1507,7 @@
     {
      "id": "inset",
      "skill": "layers",
-     "slide": 7,
+     "slide": 13,
      "type": "single",
      "text": "Что делает .overlay { position: absolute; inset: 0; } внутри relative-карточки?",
      "options": [
@@ -1796,10 +1796,10 @@
    ]
   },
   {
-   "id": "html/14",
-   "track": "html",
-   "n": 14,
-   "title": "HTML&CSS #14. Git: локальный репозиторий",
+   "id": "git/01",
+   "track": "git",
+   "n": 1,
+   "title": "Git #1. Локальный репозиторий",
    "skills": {
     "idea": "Зачем Git",
     "cycle": "Цикл add → commit",
@@ -1934,10 +1934,10 @@
    ]
   },
   {
-   "id": "html/15",
-   "track": "html",
-   "n": 15,
-   "title": "HTML&CSS #15. Git: GitHub и Pages",
+   "id": "git/02",
+   "track": "git",
+   "n": 2,
+   "title": "Git #2. GitHub и Pages",
    "skills": {
     "remote": "Удалённый репозиторий",
     "sync": "push, pull, clone",
@@ -2051,7 +2051,7 @@
       "Репозиторий приватный"
      ],
      "correct": 0,
-     "explain": "Pages открывает index.html из корня (урок 2)."
+     "explain": "Pages открывает index.html из корня (урок HTML #2)."
     },
     {
      "id": "pages-url",
@@ -2071,10 +2071,10 @@
    ]
   },
   {
-   "id": "html/16",
-   "track": "html",
-   "n": 16,
-   "title": "HTML&CSS #16. Git: работа в команде",
+   "id": "git/03",
+   "track": "git",
+   "n": 3,
+   "title": "Git #3. Работа в команде",
    "skills": {
     "branch": "Ветки",
     "merge": "Слияние",
@@ -2209,10 +2209,10 @@
    ]
   },
   {
-   "id": "html/17",
-   "track": "html",
-   "n": 17,
-   "title": "HTML&CSS #17. Проект в паре",
+   "id": "git/04",
+   "track": "git",
+   "n": 4,
+   "title": "Git #4. Проект в паре",
    "skills": {
     "split": "Деление работы",
     "flow": "Ветки, PR и ревью",
@@ -2247,7 +2247,7 @@
       "Писать стили в атрибуте style"
      ],
      "correct": 0,
-     "explain": "Общий файл делим по разделам; если конфликт — решаем, как на уроке 16."
+     "explain": "Общий файл делим по разделам; если конфликт — решаем, как на уроке Git #3."
     },
     {
      "id": "invite",
@@ -3492,7 +3492,7 @@
     {
      "id": "out",
      "skill": "index",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const drinks = [\"Кофе\", \"Латте\", \"Какао\"];\nconsole.log(drinks[3]);",
@@ -3508,7 +3508,7 @@
     {
      "id": "pushret",
      "skill": "mutate",
-     "slide": 6,
+     "slide": 9,
      "type": "single",
      "text": "Что окажется в `list`?",
      "code": "let list = [\"хлеб\"];\nlist = list.push(\"молоко\");",
@@ -3524,7 +3524,7 @@
     {
      "id": "queue",
      "skill": "mutate",
-     "slide": 6,
+     "slide": 9,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const queue = [\"Айдай\", \"Бекзат\"];\nqueue.push(\"Чынара\");\nqueue.shift();\nconsole.log(queue);",
@@ -3540,7 +3540,7 @@
     {
      "id": "includes",
      "skill": "search",
-     "slide": 8,
+     "slide": 14,
      "type": "single",
      "text": "Что выведет код?",
      "code": "console.log([1, 2, 3].includes(\"2\"));",
@@ -3556,7 +3556,7 @@
     {
      "id": "join",
      "skill": "search",
-     "slide": 8,
+     "slide": 14,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const menu = [\"Кофе\", \"Чай\"];\nconsole.log(menu.join(\", \"));",
@@ -3572,7 +3572,7 @@
     {
      "id": "split",
      "skill": "search",
-     "slide": 8,
+     "slide": 14,
      "type": "single",
      "text": "Что вернёт `\"Рок, Поп, Джаз\".split(\", \")`?",
      "options": [
@@ -3587,7 +3587,7 @@
     {
      "id": "const",
      "skill": "const",
-     "slide": 10,
+     "slide": 17,
      "type": "multi",
      "text": "`const list = [\"хлеб\"];` Что можно сделать без ошибки? Выберите все верные.",
      "options": [
@@ -4913,7 +4913,7 @@
     {
      "id": "name",
      "skill": "obj",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const user = { name: \"Айдай\", age: 15 };\nconst { name, city } = user;\nconsole.log(name, city);",
@@ -4929,7 +4929,7 @@
     {
      "id": "default",
      "skill": "obj",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const { count = 1 } = { count: 0 };\nconsole.log(count);",
@@ -4945,7 +4945,7 @@
     {
      "id": "arr",
      "skill": "arr",
-     "slide": 5,
+     "slide": 8,
      "type": "single",
      "text": "Что окажется в `third`?",
      "code": "const colors = [\"красный\", \"зелёный\", \"синий\"];\nconst [, , third] = colors;",
@@ -4961,7 +4961,7 @@
     {
      "id": "rest",
      "skill": "dots",
-     "slide": 7,
+     "slide": 14,
      "type": "single",
      "text": "Что окажется в `tail`?",
      "code": "const [head, ...tail] = [1, 2, 3];",
@@ -4977,7 +4977,7 @@
     {
      "id": "max",
      "skill": "dots",
-     "slide": 7,
+     "slide": 14,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const prices = [180, 250, 220];\nconsole.log(Math.max(prices), Math.max(...prices));",
@@ -4993,7 +4993,7 @@
     {
      "id": "params",
      "skill": "params",
-     "slide": 6,
+     "slide": 11,
      "type": "single",
      "text": "Какая запись верная?",
      "options": [
@@ -5008,7 +5008,7 @@
     {
      "id": "roles",
      "skill": "dots",
-     "slide": 7,
+     "slide": 14,
      "type": "multi",
      "text": "Где три точки СОБИРАЮТ (rest)? Выберите все верные.",
      "options": [
@@ -5040,7 +5040,7 @@
     {
      "id": "noexport",
      "skill": "export",
-     "slide": 4,
+     "slide": 6,
      "type": "single",
      "text": "В `utils.js` есть `function secret() {}` без export. Что будет при `import { secret } from \"./utils.js\"`?",
      "options": [
@@ -5055,7 +5055,7 @@
     {
      "id": "named",
      "skill": "default",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "В `greet.js` написано `export default function greet() {}`. Как импортировать?",
      "options": [
@@ -5070,7 +5070,7 @@
     {
      "id": "path",
      "skill": "import",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Что не так в строке?",
      "code": "import { formatPrice } from \"utils.js\";",
@@ -5086,7 +5086,7 @@
     {
      "id": "module",
      "skill": "run",
-     "slide": 7,
+     "slide": 13,
      "type": "single",
      "text": "В консоли `SyntaxError: Cannot use import statement outside a module`. Что исправить?",
      "options": [
@@ -5101,7 +5101,7 @@
     {
      "id": "cors",
      "skill": "run",
-     "slide": 7,
+     "slide": 13,
      "type": "single",
      "text": "Открыли index.html двойным кликом — ошибка CORS. Что делать?",
      "options": [
@@ -5116,7 +5116,7 @@
     {
      "id": "rules",
      "skill": "default",
-     "slide": 4,
+     "slide": 6,
      "type": "multi",
      "text": "Что верно про модули? Выберите все верные.",
      "options": [
