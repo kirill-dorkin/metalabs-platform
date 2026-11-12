@@ -297,7 +297,8 @@ function tryView(s, st) {
   // page + base (CSS-уроки): живая мини-страница — до ответа без него, после «Показать решение» — с ним; see — что проверить глазами.
   const cap = TR.file, file = s.file || cap, lang = s.lang;
   const btn = st.open ? '<button class="secondary try-btn" data-action="try-close">Скрыть решение</button>' : '<button class="primary try-btn" data-action="try-open">Показать решение</button>';
-  const doc = s.page ? '<!doctype html><html><head><meta charset="utf-8"><style>html{zoom:' + (s.zoom || 1.5) + '}' + (s.base || '') + (st.open ? s.answer : '') + '</style></head><body>' + s.page + (s.scroll ? '<script>scrollTo(0,' + s.scroll + ')<\/script>' : '') + '</body></html>' : '';
+  const dark = !document.body.classList.contains('light');
+  const doc = s.page ? '<!doctype html><html><head><meta charset="utf-8"><style>html{zoom:' + (s.zoom || 1.5) + '}' + (s.base || '') + (dark ? s.baseDark || '' : '') + (st.open ? s.answer : '') + '</style></head><body>' + s.page + (s.scroll ? '<script>scrollTo(0,' + s.scroll + ')<\/script>' : '') + '</body></html>' : '';
   const preview = s.page ? '<div class="try-page"><div class="pane-heading"><span>СТРАНИЦА — ' + (st.open ? 'С РЕШЕНИЕМ' : 'СЕЙЧАС') + '</span>' + (s.scroll ? '<span>прокручена вниз ↓</span>' : '') + '</div><div class="browser"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">index.html</span></div><iframe class="pv" tabindex="-1" title="Страница" srcdoc="' + esc(doc) + '"></iframe></div></div>' : '';
   const check = s.expect && s.expect.length ? '<div class="try-check"><div class="caps">Проверка — в консоли должно быть</div>' + s.expect.map((l) => '<code>' + esc(l) + '</code>').join('') + '</div>'
     : ''; // для страниц проверка видна глазами в окне «Страница» — отдельный блок не нужен
@@ -306,6 +307,8 @@ function tryView(s, st) {
     + '<div class="pane right"><div class="pane-heading">' + (SELF ? 'ЗАДАНИЕ' : 'ЧТО ВПИСАТЬ ВМЕСТО ___ — ОТВЕЧАЕМ ВСЛУХ') + '</div><div class="try-what"><b>Что</b><p>' + rich(s.task) + '</p></div>'
     + '<div class="try-how' + (st.open ? ' try-answer' : '') + '"><div class="try-head"><b>' + (st.open ? '✓ Решение' : s.how ? 'Как — вместо ___ своё' : 'Решение') + '</b>' + (following ? '' : btn) + '</div>'
     + (st.open ? codeWindow(s.answer, { caption: file, lang }) : s.how ? codeWindow(s.how, { caption: file, lang }) : '<div class="try-wait">' + (following ? 'Решение покажет преподаватель.' : SELF ? 'Сначала напишите сами в VS Code.' : 'Сначала ответы вслух.') + '</div>') + '</div>'
+    // что сейчас на странице и почему — одна фраза под заготовкой (до / после решения)
+    + (s.say ? '<p class="try-say"><b>' + (st.open ? 'Почему так' : 'Сейчас') + '</b>' + rich(s.say[st.open ? 1 : 0]) + '</p>' : '')
     + '</div></div>';
 }
 // Карточки-обзор: [заголовок, подпись, примеры через ·, описание, низ карточки, цвет]
@@ -629,7 +632,7 @@ function render(isNavigation) {
   let content;
   if (s.type === 'cover') content = cover();
   else if (s.type === 'end') content = finish();
-  else if (L.views && L.views[s.type]) content = head(s) + L.views[s.type](s, st, { esc, rich, hlJS, inlineCode, codeWindow, term, badge, stepButtons });
+  else if (L.views && L.views[s.type]) content = head(s) + L.views[s.type](s, st, { esc, rich, hlJS, inlineCode, codeWindow, term, badge, stepButtons, dark: !document.body.classList.contains('light') });
   else content = head(s) + V[s.type]();
   const bare = s.type === 'cover' || s.type === 'end';
   stage.innerHTML = '<section class="slide active ' + (isNavigation ? '' : 'instant') + (bare ? ' cover' : '') + ' type-' + s.type + '" aria-label="Слайд ' + (current + 1) + ' из ' + slides.length + '">' + (bare ? content : '<div class="slide-content">' + content + '</div>') + '</section>';
@@ -846,7 +849,7 @@ document.getElementById('outlineBtn').addEventListener('click', () => toggleOver
 document.getElementById('notesBtn').addEventListener('click', () => toggleOverlay('notesOverlay'));
 const THEME_KEY = 'metalabs-theme';
 function setThemeLabel() { document.getElementById('themeToggle').innerHTML = document.body.classList.contains('light') ? '<span>☾</span>Тёмная' : '<span>☀</span>Светлая'; }
-function toggleTheme() { document.body.classList.toggle('light'); try { localStorage.setItem(THEME_KEY, document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* */ } setThemeLabel(); }
+function toggleTheme() { document.body.classList.toggle('light'); try { localStorage.setItem(THEME_KEY, document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* */ } setThemeLabel(); if (stage.querySelector('iframe.pv')) render(false); /* страницы в окнах браузера тоже меняют тему */ }
 document.getElementById('themeBtn').addEventListener('click', toggleTheme);
 document.getElementById('themeToggle').addEventListener('click', (e) => { e.currentTarget.blur(); toggleTheme(); });
 document.getElementById('fullscreenBtn').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.(); });

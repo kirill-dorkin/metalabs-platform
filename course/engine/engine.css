@@ -2686,4 +2686,8 @@ body:not(.light) .md-file.on .code-window{box-shadow:0 8px 28px rgba(0,0,0,.45)}
 body:not(.light) .browser{border-color:var(--line-2)}
 body:not(.light) .browser-bar{background:var(--surface-2);border-bottom-color:var(--line)}
 body:not(.light) .addr{background:var(--bg);color:var(--muted)}
-.try-page .browser{min-height:300px}
+.try-page .browser{min-height:260px}
+.try-say{font:600 22px/1.35 var(--sans);color:var(--soft);margin:0}
+.try-say{padding:16px 20px;border-radius:16px;background:var(--surface);border:1px solid var(--line-2)}
+.try-say b{display:block;font:700 16px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);margin-bottom:6px}
+.try-btn{height:52px;box-sizing:border-box;display:inline-flex;align-items:center}
