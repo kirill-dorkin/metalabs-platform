@@ -288,19 +288,24 @@ function codeBlock(code, opts = {}) {
     if (f) { f = [f[0] - off, f[1] - off]; if (f[1] < 1 || f[0] > n) f = [0, -1]; }
     off += n;
     // окна сжимаются вместе со стопкой — fitCode уменьшает шрифт, код не вылезает за слайд
-    return codeWindow(c, { ...opts, caption: cap, focus: f });
+    const lang = /\.html$/.test(cap) ? 'html' : /\.css$/.test(cap) ? 'css' : /\.(js|ts|jsx|tsx)$/.test(cap) ? undefined : opts.lang;
+    return codeWindow(c, { ...opts, caption: cap, focus: f, lang });
   }).join('') + '</div>';
 }
 function tryView(s, st) {
-  // file — файл, в котором пишем ответ (подпись окна «Как» и «Решение»); данные могут быть в нескольких файлах
-  const cap = TR.file, file = s.file || cap;
+  // file — файл, в котором пишем ответ (подпись окна «Как» и «Решение»); данные могут быть в нескольких файлах.
+  // page + base (CSS-уроки): живая мини-страница — до ответа без него, после «Показать решение» — с ним; see — что проверить глазами.
+  const cap = TR.file, file = s.file || cap, lang = s.lang;
   const btn = st.open ? '<button class="secondary try-btn" data-action="try-close">Скрыть решение</button>' : '<button class="primary try-btn" data-action="try-open">Показать решение</button>';
-  return '<div class="pair try"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || (SELF && !Array.isArray(s.code) ? 'ДАННЫЕ — ПЕРЕПИШИТЕ В ' + esc(cap.toUpperCase()) : 'ДАННЫЕ')) + '</div>' + codeBlock(s.code, { caption: cap })
-    + (s.expect && s.expect.length ? '<div class="try-check"><div class="caps">Проверка — в консоли должно быть</div>' + s.expect.map((l) => '<code>' + esc(l) + '</code>').join('') + '</div>' : '') + '</div>'
+  const doc = s.page ? '<!doctype html><html><head><meta charset="utf-8"><style>' + (s.base || '') + (st.open ? s.answer : '') + '</style></head><body>' + s.page + (s.scroll ? '<script>scrollTo(0,' + s.scroll + ')<\/script>' : '') + '</body></html>' : '';
+  const preview = s.page ? '<div class="try-page"><div class="pane-heading"><span>СТРАНИЦА — ' + (st.open ? 'С РЕШЕНИЕМ' : 'СЕЙЧАС') + '</span>' + (s.scroll ? '<span>прокручена вниз ↓</span>' : '') + '</div><div class="browser"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">index.html</span></div><iframe class="pv" tabindex="-1" title="Страница" srcdoc="' + esc(doc) + '"></iframe></div></div>' : '';
+  const check = s.expect && s.expect.length ? '<div class="try-check"><div class="caps">Проверка — в консоли должно быть</div>' + s.expect.map((l) => '<code>' + esc(l) + '</code>').join('') + '</div>'
+    : s.see ? '<div class="try-check see"><div class="caps">Проверьте на странице</div><p>' + rich(s.see) + '</p></div>' : '';
+  return '<div class="pair try' + (s.page ? ' with-page' : '') + '"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || (SELF && !Array.isArray(s.code) && !s.page ? 'ДАННЫЕ — ПЕРЕПИШИТЕ В ' + esc(cap.toUpperCase()) : 'ДАННЫЕ')) + '</div>' + codeBlock(s.code, { caption: cap, lang })
+    + preview + check + '</div>'
     + '<div class="pane right"><div class="pane-heading">' + (SELF ? 'ЗАДАНИЕ' : 'ЧТО ВПИСАТЬ ВМЕСТО ___ — ОТВЕЧАЕМ ВСЛУХ') + '</div><div class="try-what"><b>Что</b><p>' + rich(s.task) + '</p></div>'
-    // «Как» и «Решение» — одно и то же место: заголовок с кнопкой справа и окно файла; высота не меняется
     + '<div class="try-how' + (st.open ? ' try-answer' : '') + '"><div class="try-head"><b>' + (st.open ? '✓ Решение' : s.how ? 'Как — вместо ___ своё' : 'Решение') + '</b>' + (following ? '' : btn) + '</div>'
-    + (st.open ? codeWindow(s.answer, { caption: file }) : s.how ? codeWindow(s.how, { caption: file }) : '<div class="try-wait">' + (following ? 'Решение покажет преподаватель.' : SELF ? 'Сначала напишите сами в VS Code.' : 'Сначала ответы вслух.') + '</div>') + '</div>'
+    + (st.open ? codeWindow(s.answer, { caption: file, lang }) : s.how ? codeWindow(s.how, { caption: file, lang }) : '<div class="try-wait">' + (following ? 'Решение покажет преподаватель.' : SELF ? 'Сначала напишите сами в VS Code.' : 'Сначала ответы вслух.') + '</div>') + '</div>'
     + '</div></div>';
 }
 // Карточки-обзор: [заголовок, подпись, примеры через ·, описание, низ карточки, цвет]
@@ -538,7 +543,7 @@ function guessView(s, st) {
   const g = L.guess[s.demo || 'main'];
   st.open = st.open || {};
   const opened = Object.values(st.open).filter(Boolean).length;
-  return '<div class="guess-grid" style="grid-template-columns:repeat(' + (g.cols || 6) + ',minmax(0,1fr));grid-template-rows:repeat(' + Math.ceil(g.items.length / (g.cols || 6)) + ',minmax(0,1fr))">' + g.items.map(([val, ans, cls, q, why], i) => '<button class="guess-card ' + (q ? 'has-q ' : '') + (why ? 'has-why ' : '') + (st.open[i] ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '"><code' + (val.includes('\n') ? ' class="gc-multi"' : '') + '>' + (/^<[a-zA-Z/!]/.test(val) ? hlHTML(val) : hlJS(val)) + '</code>'
+  return '<div class="guess-grid" style="grid-template-columns:repeat(' + (g.cols || 6) + ',minmax(0,1fr));grid-template-rows:repeat(' + Math.ceil(g.items.length / (g.cols || 6)) + ',minmax(0,1fr))">' + g.items.map(([val, ans, cls, q, why], i) => '<button class="guess-card ' + (q ? 'has-q ' : '') + (why ? 'has-why ' : '') + (st.open[i] ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '"><code' + (val.includes('\n') ? ' class="gc-multi"' : '') + '>' + (g.lang === 'css' ? String(val).split('\n').map(hlCSS).join('\n') : /^<[a-zA-Z/!]/.test(val) ? hlHTML(val) : hlJS(val)) + '</code>'
       // у карточки может быть свой вопрос (4-й элемент): «Чему равно `city`?» — он виден всегда, ответ появляется под ним
       + (q ? '<span class="guess-q">' + esc(q).replace(/`([^`]+)`/g, '<b class="gq-var">$1</b>') + '</span>' : '') + '<span class="guess-ans">' + (st.open[i] ? esc(ans) : q ? '?' : esc(g.prompt || '?')) + '</span>'
       // 5-й элемент — почему так (одной фразой); место под него занято всегда, чтобы карточка не прыгала
