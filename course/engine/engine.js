@@ -1009,7 +1009,7 @@ async function checkTeacher() {
     if (r.ok) yes = !!(await r.json()).teacher;
     else yes = LOCAL_DEV && r.status === 404; // локальный сервер без API
   } catch (e) { yes = LOCAL_DEV; }
-  if (!yes) return;
+  if (!yes || WANT_SELF) return; // ?self — преподаватель смотрит ровно как ученик: без своих кнопок и трансляции
   TEACHER = true;
   document.body.classList.add('is-teacher');
   if (!WANT_SELF) { selfOff(); scaleDeck(); Object.keys(KEEP).forEach((k) => delete KEEP[k]); render(false); }
