@@ -19,7 +19,7 @@
 
 1. Распакуйте архив, откройте папку `zerno-site-start` в VS Code.
 2. Откройте `index.html` через **Live Server** (правый клик → Open with Live Server). Пока страница пустая — так и должно быть.
-3. В терминале VS Code: `git init`, затем `git add .` и `git commit -m "Старт марафона"` (урок 14).
+3. В терминале VS Code: `git init`, затем `git add .` и `git commit -m "Старт марафона"` (Git #1).
 4. Посмотрите `css/style.css`: в `:root` уже есть цвета (`--espresso`, `--caramel`, `--cream`…), радиус и тень. Пишем стили только через них: `color: var(--roast)`.
 
 **Проверка:** `git log --oneline` показывает один коммит. В браузере — пустая кремовая страница без ошибок в консоли (F12).

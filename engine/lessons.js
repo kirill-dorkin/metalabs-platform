@@ -7,12 +7,19 @@ import { fileURLToPath } from 'node:url';
 
 const FILE = process.env.QUIZ_BANK || path.join(path.dirname(fileURLToPath(import.meta.url)), 'banks', 'lessons.json');
 
+// Git вынесен из HTML&CSS в свой курс: старые результаты (html/14–17) — те же уроки git/01–04.
+// В базе ничего не переписываем: при чтении старый id считается новым.
+export const LEGACY = { 'html/14': 'git/01', 'html/15': 'git/02', 'html/16': 'git/03', 'html/17': 'git/04' };
+export const canon = (id) => LEGACY[id] || id;
+export const idsOf = (id) => [id, ...Object.keys(LEGACY).filter((k) => LEGACY[k] === id)];
+
 let cache = null;
 export function loadBank() {
   if (cache) return cache;
   const raw = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : { slidesUrl: '', lessons: [] };
   const lessons = raw.lessons.filter((l) => l.questions?.length);
   const byId = Object.fromEntries(lessons.map((l) => [l.id, l]));
+  for (const [old, now] of Object.entries(LEGACY)) if (byId[now]) byId[old] = byId[now];
   cache = { slidesUrl: process.env.SLIDES_URL || raw.slidesUrl || '', lessons, byId };
   return cache;
 }

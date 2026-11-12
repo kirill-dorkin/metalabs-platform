@@ -3,7 +3,7 @@ import { $, $$, api, esc, credit, store } from '/app/core.js';
 
 $('#credit').innerHTML = credit();
 
-const TRACKS = { html: 'HTML&CSS', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
+const TRACKS = { html: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
 let lessons = [];
 let track = store.get('mlq_track') || 'js';
 let chosen = null;

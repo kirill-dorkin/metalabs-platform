@@ -32,9 +32,12 @@
 </main>
 <script>
   const q = new URLSearchParams(location.search);
-  const lesson = (q.get('l') || '').replace(/[^a-z0-9/]/gi, '');
+  // Git вынесен из HTML&CSS в свой курс: старые ссылки html/14–17 → git/01–04
+  const LEGACY = { 'html/14': 'git/01', 'html/15': 'git/02', 'html/16': 'git/03', 'html/17': 'git/04' };
+  const lesson0 = (q.get('l') || '').replace(/[^a-z0-9/]/gi, '');
+  const lesson = LEGACY[lesson0] || lesson0;
   const part = (q.get('p') || 'homework').replace(/[^a-z]/gi, '');
-  const NAMES = { html: 'HTML&CSS', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
+  const NAMES = { html: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
   const esc = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   // подсветка ТЗ: шаги, метки «Что / Зачем / Проверка», код и рамки
   const paint = (text) => esc(text)

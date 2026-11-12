@@ -25,6 +25,7 @@ if (!window.LESSON || (ACCESS && ACCESS.denied)) {
 const L = window.LESSON;
 const TRACKS = {
   html: { name: 'HTML&CSS', short: 'HTML', brand: 'html lab', file: 'index.html', lang: 'html' },
+  git: { name: 'Git', short: 'GIT', brand: 'git lab', file: 'index.html', lang: 'html' },
   js: { name: 'JavaScript', brand: 'js lab', file: 'script.js', lang: 'js' },
   ts: { name: 'TypeScript', brand: 'ts lab', file: 'main.ts', lang: 'js' },
   react: { name: 'React', brand: 'react lab', file: 'App.tsx', lang: 'js' },
@@ -615,7 +616,7 @@ function practice(s, st) {
   const remaining = st.remaining ?? s.minutes * 60;
   return '<div class="practice-layout"><div class="task-list"><div class="pane-heading">ШАГ → ЧТО ПИШЕМ → ' + (joint ? 'ПОВТОРЯЕМ / НОВОЕ' : 'ПОДСКАЗКА') + '<span>' + esc(p.files) + '</span></div>'
     + p.tasks.map((x, i) => '<div class="task-step pr-row"><i>' + pad(i + 1) + '</i><div class="pr-btn">' + esc(x[0]) + '</div>' + inlineCode(x[1]) + '<div class="pr-ret">→ ' + esc(x[2]) + '</div></div>').join('')
-    + '<div class="tip">' + (p.tip || (joint && !SELF ? '<b>Пишет преподаватель на экране.</b> Перед каждым шагом группа подсказывает: что писать и что выведет консоль.' : null) || 'В файлах — только <b>ТЗ в комментариях</b>: что сделать, зачем и ' + (L.track === 'html' ? '«Проверьте:» — что увидеть на странице' : '«Проверка»') + '. Код пишем сами под каждым пунктом.') + '</div></div>'
+    + '<div class="tip">' + (p.tip || (joint && !SELF ? '<b>Пишет преподаватель на экране.</b> Перед каждым шагом группа подсказывает: что писать и что выведет консоль.' : null) || 'В файлах — только <b>ТЗ в комментариях</b>: что сделать, зачем и ' + ((L.track === 'html' || L.track === 'git') ? '«Проверьте:» — что увидеть на странице' : '«Проверка»') + '. Код пишем сами под каждым пунктом.') + '</div></div>'
     + '<div class="task-side"><div class="goal"><span class="caps">materials/' + s.practice + ' · ' + s.minutes + ' минут</span><h3>' + esc(p.title) + '</h3>'
     + '<ol class="flow">' + (p.flow || (joint && !SELF ? ['Группа подсказывает: <b>что пишем</b> в этом шаге?', 'Преподаватель пишет код → <b>Ctrl+S</b>', 'До <b>F5</b> все говорят: <b>что выведет?</b> Сверяем с «Проверкой»'] : null) || ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Открыть <b>index.html</b> в браузере, консоль: <b>F12 → Console</b>', 'Пункт ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить с «Проверкой»']).map((x) => '<li>' + x + '</li>').join('') + '</ol>'
     + '<div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>'

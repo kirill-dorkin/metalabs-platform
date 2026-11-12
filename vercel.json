@@ -19,6 +19,34 @@
       "dest": "/api/index.js"
     },
     {
+      "src": "^/html/14(/.*)?$",
+      "status": 301,
+      "headers": {
+        "Location": "/git/01$1"
+      }
+    },
+    {
+      "src": "^/html/15(/.*)?$",
+      "status": 301,
+      "headers": {
+        "Location": "/git/02$1"
+      }
+    },
+    {
+      "src": "^/html/16(/.*)?$",
+      "status": 301,
+      "headers": {
+        "Location": "/git/03$1"
+      }
+    },
+    {
+      "src": "^/html/17(/.*)?$",
+      "status": 301,
+      "headers": {
+        "Location": "/git/04$1"
+      }
+    },
+    {
       "src": "^/(quiz|exam)/test/?$",
       "dest": "/$1/test.html"
     },

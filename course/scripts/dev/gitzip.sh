@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Прогон Git-урока «как ученик»: распаковать materials/<part>.zip и выполнить решение учителя.
-# ./scripts/dev/gitzip.sh html/14  → печатает вывод каждого part (сравнить с «Проверкой»)
+# ./scripts/dev/gitzip.sh git/01  → печатает вывод каждого part (сравнить с «Проверкой»)
 cd "$(dirname $0)/../.."
 for part in joint solo homework; do
   z=$1/materials/$part.zip; sh=$PWD/$1/teacher/$part-solution.sh

@@ -1,1 +1,0 @@
-window.LESSON = {"track":"html","n":17,"title":"Проект в паре","materials":{"joint":{"title":"Вместе: старт проекта в паре","files":["TASK.md","index.html","contacts.html","style.css"]},"solo":{"title":"Самостоятельно: ревью страницы напарника","files":["contacts.html"]},"homework":{"title":"Домашнее задание: сайт команды","files":["index.html"]}}};

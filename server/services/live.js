@@ -6,7 +6,10 @@ import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 
 const TTL_MS = 6 * 3600_000; // через 6 часов без обновлений трансляция считается законченной
-const LESSON_RE = /^(html|js|ts|react|node|nest)\/\d{2}$/;
+const LESSON_RE = /^(html|git|js|ts|react|node|nest)\/\d{2}$/;
+// Git вынесен из HTML&CSS в свой курс: старые ссылки групп (html/14–17) — те же уроки git/01–04
+const LEGACY = { 'html/14': 'git/01', 'html/15': 'git/02', 'html/16': 'git/03', 'html/17': 'git/04' };
+const canon = (id) => LEGACY[id] || id;
 // Код ссылки: новые — 8 знаков (ссылка группы живёт всегда, подобрать нельзя); старые 4-значные ещё открываются
 const CODE_RE = /^(\d{4}|[a-z0-9]{8})$/;
 const CODE_ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -80,13 +83,14 @@ export async function view(code) {
   const { c, row } = await getRoom(code);
   let state = {};
   try { state = JSON.parse(row.state); } catch { /* пустое состояние */ }
-  return { code: c, lesson: row.lesson_id, mode: phase(row), version: Number(row.version), state };
+  return { code: c, lesson: canon(row.lesson_id), mode: phase(row), version: Number(row.version), state };
 }
 
 // Ссылки урока для преподавателя (окно «Для CRM»): последние сверху
 export async function rooms(lessonId) {
   const id = checkLesson(lessonId), db = await getDb();
-  const rows = await db.all('SELECT * FROM live_rooms WHERE lesson_id = ? ORDER BY created_at DESC LIMIT 20', [id]);
+  const ids = [id, ...Object.keys(LEGACY).filter((k) => LEGACY[k] === id)];
+  const rows = await db.all(`SELECT * FROM live_rooms WHERE lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY created_at DESC LIMIT 20`, ids);
   return rows.map((r) => ({ code: r.code, mode: phase(r), created: Number(r.created_at), updated: Number(r.updated_at) }));
 }
 
@@ -96,7 +100,7 @@ export async function slidesAccess(lessonId, code, teacher) {
   const id = checkLesson(lessonId);
   let room = null;
   if (code) {
-    try { const { row } = await getRoom(code); if (row.lesson_id === id) room = row; } catch { /* неверная ссылка */ }
+    try { const { row } = await getRoom(code); if (canon(row.lesson_id) === id) room = row; } catch { /* неверная ссылка */ }
   }
   const mode = room ? phase(room) : null;
   if (teacher) return { variant: 'full', access: { role: 'teacher', code: room ? room.code : null, mode } };

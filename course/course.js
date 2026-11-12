@@ -6,7 +6,7 @@ window.COURSE = {
   title: 'MetaLabs · FullStack',
   // После каждого блока — итоговый тест блока; после каждого урока — короткий тест в ml-quiz.
   blocks: [
-    { n: 1, title: 'Вёрстка и Git', tracks: ['html'], exam: '/exam/' },
+    { n: 1, title: 'Вёрстка и Git', tracks: ['html', 'git'], exam: '/exam/' },
     { n: 2, title: 'JavaScript и TypeScript', tracks: ['js', 'ts'], exam: '/exam/' },
     { n: 3, title: 'React', tracks: ['react'], exam: '/exam/' },
     { n: 4, title: 'Node.js и NestJS', tracks: ['node', 'nest'], exam: '/exam/' },
@@ -14,7 +14,7 @@ window.COURSE = {
   tracks: [
     {
       id: 'html', name: 'HTML&CSS', short: 'HTML', color: '#e34f26', months: 'Месяц 1',
-      about: 'Разметка, стили, сетки и адаптив. Потом Git и GitHub: свой сайт в интернете и работа в паре.',
+      about: 'Разметка, стили, сетки и адаптив: от первого тега до готового сайта для телефона и компьютера.',
       lessons: [
         { n: 1, title: 'Принципы HTML', hw: 'Афиша мастер-класса', ready: true },
         { n: 2, title: 'Структура HTML-документа', hw: 'Страница барбершопа', ready: true },
@@ -29,11 +29,17 @@ window.COURSE = {
         { n: 11, title: 'Позиционирование', hw: 'Плашки и липкое меню', ready: true, self: true },
         { n: 12, title: 'Адаптив: @media, mobile-first, анимации', hw: 'Сайт для телефона', ready: true, self: true },
         { n: 13, title: 'Формы и финал HTML&CSS', hw: 'Форма записи', ready: true, self: true },
-        { n: 14, title: 'Git: локальный репозиторий', hw: 'История своего сайта', ready: true },
-        { n: 15, title: 'Git: GitHub и Pages', hw: 'Сайт в интернете', ready: true },
-        { n: 16, title: 'Git: работа в команде', hw: 'Ветка и Pull Request', ready: true },
-        { n: 17, title: 'Проект в паре', hw: 'Сайт команды', ready: true },
-        { n: 18, title: 'Итоговый тест блока', hw: 'Тест: HTML, CSS, Git', exam: '/exam/' },
+      ],
+    },
+    {
+      id: 'git', name: 'Git & GitHub', prefix: 'Git', short: 'Git', color: '#f05032', months: 'Месяц 1',
+      about: 'Отдельный инструмент разработчика: что такое Git и зачем он нужен. История своего кода, сайт в интернете через GitHub Pages и работа в команде через ветки и Pull Request.',
+      lessons: [
+        { n: 1, title: 'Локальный репозиторий', hw: 'История своего сайта', ready: true },
+        { n: 2, title: 'GitHub и Pages', hw: 'Сайт в интернете', ready: true },
+        { n: 3, title: 'Работа в команде', hw: 'Ветка и Pull Request', ready: true },
+        { n: 4, title: 'Проект в паре', hw: 'Сайт команды', ready: true },
+        { n: 5, title: 'Итоговый тест блока', hw: 'Тест: HTML, CSS, Git', exam: '/exam/' },
       ],
     },
     {

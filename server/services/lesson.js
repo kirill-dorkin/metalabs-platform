@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
-import { loadBank, gradeQuestion, correctSet, slideUrl } from '../../engine/lessons.js';
+import { loadBank, gradeQuestion, correctSet, slideUrl, canon, idsOf } from '../../engine/lessons.js';
 
 const now = () => Date.now();
 const uid = () => crypto.randomUUID();
@@ -197,6 +197,7 @@ export async function overview(since) {
   const rows = await db.all('SELECT lesson_id, name_key, status, percent, created_at FROM quiz_attempts WHERE created_at >= ?', [sinceOf(since)]);
   const by = new Map();
   for (const r of rows) {
+    r.lesson_id = canon(r.lesson_id);
     const l = by.get(r.lesson_id) || { attempts: 0, active: 0, students: new Map(), last: 0 };
     l.attempts++;
     if (r.status === 'active') l.active++;
@@ -219,7 +220,8 @@ export async function lessonResults(lessonId, since) {
   const lesson = await lessonOf(lessonId);
   const skills = lesson.skills || {};
   const db = await getDb();
-  const rows = await db.all('SELECT * FROM quiz_attempts WHERE lesson_id = ? AND created_at >= ? ORDER BY created_at', [lesson.id, sinceOf(since)]);
+  const ids = idsOf(lesson.id);
+  const rows = await db.all(`SELECT * FROM quiz_attempts WHERE lesson_id IN (${ids.map(() => '?').join(', ')}) AND created_at >= ? ORDER BY created_at`, [...ids, sinceOf(since)]);
   const total = lesson.questions.length;
 
   const students = new Map();
@@ -290,6 +292,7 @@ export async function studentsTable(since) {
   const db = await getDb();
   // «возвраты» в таблицу уроков не идут: это повторение, а не отдельный урок
   const rows = await db.all("SELECT lesson_id, name_key, full_name, percent FROM quiz_attempts WHERE status = 'done' AND created_at >= ? AND lesson_id NOT LIKE 'review/%' ORDER BY created_at", [sinceOf(since)]);
+  for (const r of rows) r.lesson_id = canon(r.lesson_id);
   const all = lessons();
   const order = Object.fromEntries(all.map((l, i) => [l.id, i]));
   const titles = Object.fromEntries(all.map((l) => [l.id, l.title]));
@@ -346,13 +349,14 @@ export async function createReview({ lessonId }) {
   if (!window.length) throw new HttpError(400, 'Для возврата нужны пройденные уроки — до этого урока их ещё нет');
 
   const db = await getDb();
-  const ids = window.map((l) => l.id);
+  const ids = window.flatMap((l) => idsOf(l.id));
   const rows = await db.all(
     `SELECT lesson_id, name_key, result FROM quiz_attempts WHERE status = 'done' AND created_at >= ? AND lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY created_at`,
     [Date.now() - 120 * 864e5, ...ids]);
   const stat = new Map(); // "<урок>:<вопрос>" → { n, wrong }
   const seen = new Set();
   for (const r of rows) {
+    r.lesson_id = canon(r.lesson_id);
     const k = r.lesson_id + '|' + r.name_key;
     if (seen.has(k)) continue; // только первая попытка
     seen.add(k);

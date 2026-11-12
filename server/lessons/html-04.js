@@ -119,7 +119,7 @@
       { type: 'theory', tag: 'имена и регистр', section: 'Пути', title: 'Почему <em>не грузится</em>?', lead: 'Три причины битых картинок и ссылок.', minutes: 3, lang: 'html', file: 'index.html',
         code: '<!-- ✗ регистр -->\n<img src="img/Latte.svg">\n<!-- ✗ обратный слеш -->\n<img src="img\\latte.svg">\n<!-- ✗ нет такой папки -->\n<img src="images/latte.svg">\n<!-- ✓ -->\n<img src="img/latte.svg">',
         items: [['Регистр', '`Latte.svg` и `latte.svg` — разные файлы на сервере. Имена — строчными.', 'case sensitive — чувствителен к регистру'], ['Слеш', 'Только прямой `/`. Обратный `\\` — привычка Windows, в вебе не работает.', 'slash — слеш'], ['Проверка', 'F12 → Console: красная строка 404 с путём. Сравните путь с папками.', '404 Not Found — не найдено']],
-        notes: 'На Windows локально Latte.svg может открыться, а после публикации (урок 15) — сломается. Поэтому сразу привыкаем к точным именам.' },
+        notes: 'На Windows локально Latte.svg может открыться, а после публикации (Git #2) — сломается. Поэтому сразу привыкаем к точным именам.' },
       { type: 'quiz', tag: 'что не так', section: 'Закрепление', title: 'Что <em>не так</em>?', lead: 'Страница кофейни.', minutes: 2, lang: 'html', file: 'index.html',
         code: '<header>\n  <h1>Кофейня Утро</h1>\n</header>\n<main>Меню</main>\n<main>Контакты</main>\n<div>© 2026</div>', question: 'Что поправить?', choices: ['Один main с двумя section; подвал — footer', 'Header нельзя без nav', 'h1 должен быть в main', 'Всё верно'], correct: 0,
         explain: '`<main>` — один на страницу, части — `<section>`. Подвал с копирайтом — `<footer>`, а не безликий div.', notes: '' },

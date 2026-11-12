@@ -297,7 +297,7 @@ function runMarkup(solDir, checkFile) {
 let failed = 0, checked = 0;
 for (const track of fs.readdirSync(ROOT)) {
   const tdir = path.join(ROOT, track);
-  if (!fs.statSync(tdir).isDirectory() || !/^(html|js|ts|react|node|nest)$/.test(track)) continue;
+  if (!fs.statSync(tdir).isDirectory() || !/^(html|git|js|ts|react|node|nest)$/.test(track)) continue;
   for (const n of fs.readdirSync(tdir).sort()) {
     const id = track + '/' + n;
     if (only && id !== only) continue;
@@ -305,7 +305,7 @@ for (const track of fs.readdirSync(ROOT)) {
       const mdir = path.join(tdir, n, 'materials', part);
       // Git-уроки: ТЗ — materials/<part>/TASK.md, решение — teacher/<part>-solution.sh.
       // Скрипт выполняется настоящим git во временной копии папки, вывод сверяется с «Проверкой».
-      if (track === 'html' && fs.existsSync(path.join(mdir, 'TASK.md'))) {
+      if ((track === 'html' || track === 'git') && fs.existsSync(path.join(mdir, 'TASK.md'))) {
         const sh = path.join(tdir, n, 'teacher', part + '-solution.sh');
         if (!fs.existsSync(sh)) continue;
         // строки сравниваем без ведущих пробелов: « M style.css» в ТЗ-продолжении теряет первый пробел
@@ -330,7 +330,7 @@ for (const track of fs.readdirSync(ROOT)) {
         } else console.log('✓ ' + id + ' ' + part + ' — ' + want.length + ' строк');
         continue;
       }
-      if (track === 'html') {
+      if (track === 'html' || track === 'git') {
         const solDir = path.join(tdir, n, 'teacher', part + '-solution');
         const checkFile = path.join(tdir, n, 'teacher', part + '-check.js');
         if (!fs.existsSync(mdir) || !fs.existsSync(solDir)) continue;

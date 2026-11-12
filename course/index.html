@@ -224,7 +224,7 @@
   const openPf = async (trackId, n) => {
     const t = byId[trackId], l = t.lessons.find((x) => x.n === n);
     const base = location.origin, id = t.id + '/' + pad(n);
-    const title = t.name + ' #' + n + '. ' + l.title;
+    const title = (t.prefix || t.name) + ' #' + n + '. ' + l.title; // Git & GitHub → «Git #1. …»
     const links = [
       ['Тест после урока', base + '/quiz/?lesson=' + id],
       ['ТЗ домашки онлайн', base + '/view/?l=' + id + '&p=homework'],

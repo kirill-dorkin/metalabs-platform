@@ -1,0 +1,1 @@
+window.LESSON = {"track":"git","n":2,"title":"GitHub и Pages","materials":{"joint":{"title":"Вместе: сайт кофейни в интернете","files":["TASK.md","index.html","style.css"]},"solo":{"title":"Самостоятельно: второй компьютер","files":["TASK.md","index.html"]},"homework":{"title":"Домашнее задание: сайт в интернете","files":["TASK.md","index.html","style.css"]}}};

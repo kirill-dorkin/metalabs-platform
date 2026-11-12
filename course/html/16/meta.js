@@ -1,1 +1,0 @@
-window.LESSON = {"track":"html","n":16,"title":"Git: работа в команде","materials":{"joint":{"title":"Вместе: ветки и конфликт","files":["TASK.md","index.html"]},"solo":{"title":"Самостоятельно: ветка для подвала","files":["TASK.md","index.html"]},"homework":{"title":"Домашнее задание: ветка и Pull Request","files":["TASK.md","index.html"]}}};
