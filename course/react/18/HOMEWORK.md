@@ -33,6 +33,6 @@ React #18. Demo Day: защита Frontend MVP
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-course.vercel.app/react/18/ |
-| ТЗ домашки онлайн | https://metalabs-course.vercel.app/view/?l=react/18&p=homework |
-| Шпаргалка | https://metalabs-course.vercel.app/react/18/materials/SUMMARY.md |
+| Презентация к уроку | https://metalabs-platform.vercel.app/react/18/ |
+| ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=react/18&p=homework |
+| Шпаргалка | https://metalabs-platform.vercel.app/react/18/materials/SUMMARY.md |

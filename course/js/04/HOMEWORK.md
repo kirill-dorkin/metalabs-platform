@@ -36,6 +36,6 @@ JavaScript #4. Сравнения и логика
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-course.vercel.app/js/04/ |
-| ТЗ домашки онлайн | https://metalabs-course.vercel.app/view/?l=js/04&p=homework |
-| Шпаргалка | https://metalabs-course.vercel.app/js/04/materials/SUMMARY.md |
+| Презентация к уроку | https://metalabs-platform.vercel.app/js/04/ |
+| ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=js/04&p=homework |
+| Шпаргалка | https://metalabs-platform.vercel.app/js/04/materials/SUMMARY.md |

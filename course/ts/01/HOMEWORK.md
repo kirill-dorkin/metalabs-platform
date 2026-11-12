@@ -37,6 +37,6 @@ TypeScript #1. Зачем TypeScript и первая настройка
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-course.vercel.app/ts/01/ |
-| ТЗ домашки онлайн | https://metalabs-course.vercel.app/view/?l=ts/01&p=homework |
-| Шпаргалка | https://metalabs-course.vercel.app/ts/01/materials/SUMMARY.md |
+| Презентация к уроку | https://metalabs-platform.vercel.app/ts/01/ |
+| ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=ts/01&p=homework |
+| Шпаргалка | https://metalabs-platform.vercel.app/ts/01/materials/SUMMARY.md |

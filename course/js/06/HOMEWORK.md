@@ -36,6 +36,6 @@ JavaScript #6. Функции
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-course.vercel.app/js/06/ |
-| ТЗ домашки онлайн | https://metalabs-course.vercel.app/view/?l=js/06&p=homework |
-| Шпаргалка | https://metalabs-course.vercel.app/js/06/materials/SUMMARY.md |
+| Презентация к уроку | https://metalabs-platform.vercel.app/js/06/ |
+| ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=js/06&p=homework |
+| Шпаргалка | https://metalabs-platform.vercel.app/js/06/materials/SUMMARY.md |

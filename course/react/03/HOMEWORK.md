@@ -37,6 +37,6 @@ React #3. Состояние: useState
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-course.vercel.app/react/03/ |
-| ТЗ домашки онлайн | https://metalabs-course.vercel.app/view/?l=react/03&p=homework |
-| Шпаргалка | https://metalabs-course.vercel.app/react/03/materials/SUMMARY.md |
+| Презентация к уроку | https://metalabs-platform.vercel.app/react/03/ |
+| ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=react/03&p=homework |
+| Шпаргалка | https://metalabs-platform.vercel.app/react/03/materials/SUMMARY.md |

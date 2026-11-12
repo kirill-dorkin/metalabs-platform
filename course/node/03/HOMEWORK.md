@@ -37,6 +37,6 @@ REST API заметок на Express: роутер /api/notes, фильтр по
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-course.vercel.app/node/03/ |
-| ТЗ домашки онлайн | https://metalabs-course.vercel.app/view/?l=node/03&p=homework |
-| Шпаргалка | https://metalabs-course.vercel.app/node/03/materials/SUMMARY.md |
+| Презентация к уроку | https://metalabs-platform.vercel.app/node/03/ |
+| ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=node/03&p=homework |
+| Шпаргалка | https://metalabs-platform.vercel.app/node/03/materials/SUMMARY.md |

@@ -36,6 +36,6 @@ JavaScript #19. Мини-проект: каталог и корзина
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-course.vercel.app/js/19/ |
-| ТЗ домашки онлайн | https://metalabs-course.vercel.app/view/?l=js/19&p=homework |
-| Шпаргалка | https://metalabs-course.vercel.app/js/19/materials/SUMMARY.md |
+| Презентация к уроку | https://metalabs-platform.vercel.app/js/19/ |
+| ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=js/19&p=homework |
+| Шпаргалка | https://metalabs-platform.vercel.app/js/19/materials/SUMMARY.md |

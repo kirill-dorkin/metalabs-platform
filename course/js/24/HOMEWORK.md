@@ -37,6 +37,6 @@ JavaScript #24. Итог: состояние, интерфейс и localStorage
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-course.vercel.app/js/24/ |
-| ТЗ домашки онлайн | https://metalabs-course.vercel.app/view/?l=js/24&p=homework |
-| Шпаргалка | https://metalabs-course.vercel.app/js/24/materials/SUMMARY.md |
+| Презентация к уроку | https://metalabs-platform.vercel.app/js/24/ |
+| ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=js/24&p=homework |
+| Шпаргалка | https://metalabs-platform.vercel.app/js/24/materials/SUMMARY.md |

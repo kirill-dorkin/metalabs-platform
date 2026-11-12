@@ -36,6 +36,6 @@ HTML&CSS #16. Git: работа в команде
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-course.vercel.app/html/16/ |
-| ТЗ домашки онлайн | https://metalabs-course.vercel.app/view/?l=html/16&p=homework |
-| Шпаргалка | https://metalabs-course.vercel.app/html/16/materials/SUMMARY.md |
+| Презентация к уроку | https://metalabs-platform.vercel.app/html/16/ |
+| ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=html/16&p=homework |
+| Шпаргалка | https://metalabs-platform.vercel.app/html/16/materials/SUMMARY.md |

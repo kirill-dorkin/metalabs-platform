@@ -37,6 +37,6 @@ NestJS #11. Пользователи и хэширование паролей
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-course.vercel.app/nest/11/ |
-| ТЗ домашки онлайн | https://metalabs-course.vercel.app/view/?l=nest/11&p=homework |
-| Шпаргалка | https://metalabs-course.vercel.app/nest/11/materials/SUMMARY.md |
+| Презентация к уроку | https://metalabs-platform.vercel.app/nest/11/ |
+| ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=nest/11&p=homework |
+| Шпаргалка | https://metalabs-platform.vercel.app/nest/11/materials/SUMMARY.md |

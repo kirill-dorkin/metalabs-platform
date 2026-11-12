@@ -37,6 +37,6 @@ JavaScript #22. Асинхронность: setTimeout, Promise, async/await
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-course.vercel.app/js/22/ |
-| ТЗ домашки онлайн | https://metalabs-course.vercel.app/view/?l=js/22&p=homework |
-| Шпаргалка | https://metalabs-course.vercel.app/js/22/materials/SUMMARY.md |
+| Презентация к уроку | https://metalabs-platform.vercel.app/js/22/ |
+| ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=js/22&p=homework |
+| Шпаргалка | https://metalabs-platform.vercel.app/js/22/materials/SUMMARY.md |

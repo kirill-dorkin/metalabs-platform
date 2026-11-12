@@ -36,6 +36,6 @@ JavaScript #5. Условия: if, else if, switch
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-course.vercel.app/js/05/ |
-| ТЗ домашки онлайн | https://metalabs-course.vercel.app/view/?l=js/05&p=homework |
-| Шпаргалка | https://metalabs-course.vercel.app/js/05/materials/SUMMARY.md |
+| Презентация к уроку | https://metalabs-platform.vercel.app/js/05/ |
+| ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=js/05&p=homework |
+| Шпаргалка | https://metalabs-platform.vercel.app/js/05/materials/SUMMARY.md |

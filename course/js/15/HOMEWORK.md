@@ -37,6 +37,6 @@ JavaScript #15. DOM: изменение страницы
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-course.vercel.app/js/15/ |
-| ТЗ домашки онлайн | https://metalabs-course.vercel.app/view/?l=js/15&p=homework |
-| Шпаргалка | https://metalabs-course.vercel.app/js/15/materials/SUMMARY.md |
+| Презентация к уроку | https://metalabs-platform.vercel.app/js/15/ |
+| ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=js/15&p=homework |
+| Шпаргалка | https://metalabs-platform.vercel.app/js/15/materials/SUMMARY.md |

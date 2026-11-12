@@ -37,6 +37,6 @@ React #13. Асинхронность в Redux: createAsyncThunk
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-course.vercel.app/react/13/ |
-| ТЗ домашки онлайн | https://metalabs-course.vercel.app/view/?l=react/13&p=homework |
-| Шпаргалка | https://metalabs-course.vercel.app/react/13/materials/SUMMARY.md |
+| Презентация к уроку | https://metalabs-platform.vercel.app/react/13/ |
+| ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=react/13&p=homework |
+| Шпаргалка | https://metalabs-platform.vercel.app/react/13/materials/SUMMARY.md |

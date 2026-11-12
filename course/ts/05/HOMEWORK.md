@@ -36,6 +36,6 @@ TypeScript #5. Классы и ООП
 ## Доп. ссылки
 | Название | URL |
 |---|---|
-| Презентация к уроку | https://metalabs-course.vercel.app/ts/05/ |
-| ТЗ домашки онлайн | https://metalabs-course.vercel.app/view/?l=ts/05&p=homework |
-| Шпаргалка | https://metalabs-course.vercel.app/ts/05/materials/SUMMARY.md |
+| Презентация к уроку | https://metalabs-platform.vercel.app/ts/05/ |
+| ТЗ домашки онлайн | https://metalabs-platform.vercel.app/view/?l=ts/05&p=homework |
+| Шпаргалка | https://metalabs-platform.vercel.app/ts/05/materials/SUMMARY.md |
