@@ -2644,3 +2644,7 @@ body:not(.light) .md-file.on .code-window{box-shadow:0 8px 28px rgba(0,0,0,.45)}
 .guess-card.has-q.has-why{grid-template-columns:minmax(0,1fr) minmax(0,330px)}
 .guess-card.has-why .guess-q{white-space:normal}
 .try-close,.bug-hide{align-self:flex-start;margin-top:12px;font-size:18px;padding:8px 16px}
+/* 12.11: кнопки окна — цветные, как в macOS */
+.dots i:nth-child(1),body.light .dots i:nth-child(1){background:#ff5f57!important}
+.dots i:nth-child(2),body.light .dots i:nth-child(2){background:#febc2e!important}
+.dots i:nth-child(3),body.light .dots i:nth-child(3){background:#28c840!important}
