@@ -2539,3 +2539,11 @@ body:not(.is-teacher) #notesBtn,body:not(.is-teacher) #safeBtn,body:not(.is-teac
 .self-do b{font-weight:700}
 .self-kicker{margin-bottom:16px}
 @media (max-width:1000px),(max-aspect-ratio:4/3){.self-mode .self-panel{width:auto}.self-mode .viewport{right:0}}
+/* ───────── Слайд выше или шире 16:9: содержимое в выверенных размерах 16:9 и по центру, свободное место — поровну */
+.deck-tall .slide{justify-content:center}
+.deck-tall .slide:not(.cover)>.slide-content{flex:0 0 auto;height:880px}
+.deck-tall .slide.cover{justify-content:center}
+.deck-tall .cover .cover-grid{flex:0 0 auto}
+.deck-wide .slide>.slide-content,.deck-wide .cover .cover-grid{width:1696px;max-width:100%;margin-left:auto;margin-right:auto}
+/* в режиме «сам» листают кнопки панели — стрелки внизу слайда не дублируем */
+.self-mode .bar .nav-btn{display:none}
