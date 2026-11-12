@@ -155,6 +155,7 @@ export function lintLesson(id) {
     }
   };
   const checkCode = (where, code, lint = {}, { parse = true, expectError = false } = {}) => {
+    if (Array.isArray(code)) code = code.map((f) => f[1]).join('\n'); // несколько файлов — проверяем подряд
     if (!code || lint.parse === false) return;
     if (parse && !expectError) { const e = parseError(code); if (e) errors.push(`${where}: код не запустится — ${e}`); }
     const free = undeclared(code).filter((x) => !(lint.allow ?? []).includes(x));
@@ -182,7 +183,7 @@ export function lintLesson(id) {
       }
       if (s.type === 'try') {
         // «Попробуйте сами»: данные + решение запускаются, вывод должен совпасть с «Проверкой»
-        const code = (s.code || '') + '\n' + (s.answer || '');
+        const code = (Array.isArray(s.code) ? s.code.map((f) => f[1]).join('\n') : s.code || '') + '\n' + (s.answer || '');
         if (!s.answer || (canRun(code) && !Array.isArray(s.expect))) errors.push(`${where}: нужны answer и expect`);
         else {
           checkCode(where + ' (решение)', code, lint);

@@ -2648,3 +2648,23 @@ body:not(.light) .md-file.on .code-window{box-shadow:0 8px 28px rgba(0,0,0,.45)}
 .dots i:nth-child(1),body.light .dots i:nth-child(1){background:#ff5f57!important}
 .dots i:nth-child(2),body.light .dots i:nth-child(2){background:#febc2e!important}
 .dots i:nth-child(3),body.light .dots i:nth-child(3){background:#28c840!important}
+/* 12.11: карточка с «почему» — три ряда: код во всю ширину / вопрос + ответ / почему. Высоты постоянные — при открытии ничего не сдвигается */
+.guess-card.has-q.has-why{grid-template-columns:minmax(0,1fr) 260px;grid-template-rows:auto auto auto;align-content:center;row-gap:14px;padding:20px 26px}
+.guess-card.has-q.has-why>code{grid-column:1/3;grid-row:1;justify-self:stretch}
+.guess-card.has-q.has-why .guess-q{grid-column:1;grid-row:2;align-self:center;text-align:left;white-space:normal}
+.guess-card.has-q.has-why .guess-ans{grid-column:2;grid-row:2;align-self:center;text-align:right;white-space:nowrap;min-height:1.4em}
+.guess-card.has-q.has-why .guess-why{grid-column:1/3;grid-row:3;height:3.5em;min-height:0;overflow:hidden;line-height:1.45}
+.m-flow .guess-card.has-q.has-why{grid-template-columns:minmax(0,1fr) auto}
+.m-flow .guess-card.has-q.has-why .guess-why{height:auto;min-height:4.2em}
+/* 12.11: несколько файлов — отдельные окна; «Как/Решение» — заголовок с кнопкой справа */
+.code-stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+.try-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px}
+.try-head b{margin:0!important}
+.try-btn{font-size:20px;padding:10px 20px;white-space:nowrap}
+.try-wait{padding:22px 26px;border:2px dashed var(--line-2);border-radius:20px;font:600 24px var(--sans);color:var(--muted)}
+.m-flow .try-head{flex-wrap:wrap}
+.code-stack{flex:0 1 auto;min-height:0;gap:12px}
+.code-stack>.code-window{flex:0 1 auto!important;min-height:0;display:flex;flex-direction:column}
+.code-stack>.code-window>.code-pre{flex:1 1 auto;min-height:0}
+.quiz-right>.code-stack,.bug-col>.code-stack{flex:0 1 auto}
+.m-flow .code-stack>.code-window{flex:none!important}

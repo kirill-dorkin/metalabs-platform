@@ -264,7 +264,7 @@ function quiz(s, st) {
   const answered = Number.isInteger(st.answer);
   const after = '<div class="quiz-after">' + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + '">' + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + '</div><button class="small-btn" data-action="reset-answer">Ответить ещё раз ↺</button>' : '<p class="action-hint">' + (following ? 'Ответ покажет преподаватель.' : 'Выберите вариант — появится разбор.') + '</p>') + '</div>';
   return '<div class="quiz-grid"><div class="quiz-left"><div class="quiz-question">' + esc(s.question) + '</div>' + (s.vote && !SELF ? '<div class="vote-hint">Голосуем все сразу — пальцами: <b>A</b> 1 · <b>B</b> 2 · <b>C</b> 3 · <b>D</b> 4</div>' : '') + '<div class="quiz-options">' + quizOrder(s).map((i, pos) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + pos) + '</b>' + esc(s.choices[i]) + '</button>').join('') + '</div></div>'
-    + '<div class="quiz-right">' + codeWindow(s.code, { lang: s.lang, caption: s.file }) + after + '</div></div>';
+    + '<div class="quiz-right">' + codeBlock(s.code, { lang: s.lang, caption: s.file }) + after + '</div></div>';
 }
 // Теория по частям (s.focus): шаг k подсвечивает пункт k справа и его строки кода [от, до] слева, остальное приглушено.
 // focus: [[1, 6], [8, 13], null] — null значит «весь код». Листается Пробелом / ↓, как шаги демо.
@@ -272,19 +272,35 @@ function theoryView(s, st = {}) {
   const F = s.focus, k = F ? Math.min(st.step || 0, F.length - 1) : -1, range = F ? F[k] : null;
   const links = s.links ? '<div class="buttons site-links">' + s.links.map((l, i) => '<a class="' + (i ? 'secondary' : 'primary') + '" href="' + l[1] + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>').join('') + '</div>' : '';
   const hint = F ? '<div class="focus-hint"><b>' + (k + 1) + ' / ' + F.length + '</b> ' + (k < F.length - 1 ? 'Пробел — следующая часть' : 'все части разобраны') + '</div>' : '';
-  return '<div class="pair' + (F ? ' focusing' : '') + '"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || 'КОД') + '</div>' + codeWindow(s.code, { lang: s.lang, caption: s.file, focus: range }) + links + hint + '</div><div class="pane right theory-pane"><div class="pane-heading">ГЛАВНОЕ</div>'
+  return '<div class="pair' + (F ? ' focusing' : '') + '"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || 'КОД') + '</div>' + codeBlock(s.code, { lang: s.lang, caption: s.file, focus: range }) + links + hint + '</div><div class="pane right theory-pane"><div class="pane-heading">ГЛАВНОЕ</div>'
     + s.items.map((x, i) => '<div class="concept' + (F ? (i === k ? ' focus' : ' dim') : '') + '"><span>' + pad(i + 1) + '</span><div><h3>' + esc(x[0]) + '</h3><p>' + rich(x[1]) + '</p>' + term(x[2]) + '</div></div>').join('') + '</div></div>';
 }
 // «Попробуйте сами» (try): короткое задание на 2–3 минуты сразу после объяснения.
 // code — данные (перепишите), task — что сделать, how — заготовка с ___, expect — строки консоли, answer — решение (открывает преподаватель).
+// Несколько файлов — несколько окон: code = [['utils.js', '…'], ['greet.js', '…']].
+// focus [от, до] считается по строкам всех файлов подряд; файл вне диапазона приглушается целиком.
+function codeBlock(code, opts = {}) {
+  if (!Array.isArray(code)) return codeWindow(code, opts);
+  let off = 0;
+  return '<div class="code-stack">' + code.map(([cap, c]) => {
+    const n = String(c).split('\n').length;
+    let f = opts.focus;
+    if (f) { f = [f[0] - off, f[1] - off]; if (f[1] < 1 || f[0] > n) f = [0, -1]; }
+    off += n;
+    // окна сжимаются вместе со стопкой — fitCode уменьшает шрифт, код не вылезает за слайд
+    return codeWindow(c, { ...opts, caption: cap, focus: f });
+  }).join('') + '</div>';
+}
 function tryView(s, st) {
-  const cap = TR.file;
-  return '<div class="pair try"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || (SELF ? 'ДАННЫЕ — ПЕРЕПИШИТЕ В ' + esc(cap.toUpperCase()) : 'ДАННЫЕ')) + '</div>' + codeWindow(s.code, { caption: cap })
+  // file — файл, в котором пишем ответ (подпись окна «Как» и «Решение»); данные могут быть в нескольких файлах
+  const cap = TR.file, file = s.file || cap;
+  const btn = st.open ? '<button class="secondary try-btn" data-action="try-close">Скрыть решение</button>' : '<button class="primary try-btn" data-action="try-open">Показать решение</button>';
+  return '<div class="pair try"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || (SELF && !Array.isArray(s.code) ? 'ДАННЫЕ — ПЕРЕПИШИТЕ В ' + esc(cap.toUpperCase()) : 'ДАННЫЕ')) + '</div>' + codeBlock(s.code, { caption: cap })
     + (s.expect && s.expect.length ? '<div class="try-check"><div class="caps">Проверка — в консоли должно быть</div>' + s.expect.map((l) => '<code>' + esc(l) + '</code>').join('') + '</div>' : '') + '</div>'
     + '<div class="pane right"><div class="pane-heading">' + (SELF ? 'ЗАДАНИЕ' : 'ЧТО ВПИСАТЬ ВМЕСТО ___ — ОТВЕЧАЕМ ВСЛУХ') + '</div><div class="try-what"><b>Что</b><p>' + rich(s.task) + '</p></div>'
-    + (st.open ? '<div class="try-how try-answer"><b>✓ Решение</b>' + codeWindow(s.answer, { caption: cap }) + '<button class="secondary small-btn try-close" data-action="try-close">Скрыть решение</button></div>'
-      : (s.how ? '<div class="try-how"><b>Как</b>' + codeWindow(s.how, { caption: 'заготовка: вместо ___ своё' }) + '</div>' : '')
-        + '<div class="try-hidden"><p>' + (following ? 'Подумайте, что вписать вместо ___. Решение покажет преподаватель.' : SELF ? 'Сначала напишите сами в VS Code.' : 'Сначала ответы вслух: что вместо каждого ___?') + '</p><button class="primary" data-action="try-open">Показать решение</button></div>')
+    // «Как» и «Решение» — одно и то же место: заголовок с кнопкой справа и окно файла; высота не меняется
+    + '<div class="try-how' + (st.open ? ' try-answer' : '') + '"><div class="try-head"><b>' + (st.open ? '✓ Решение' : s.how ? 'Как — вместо ___ своё' : 'Решение') + '</b>' + (following ? '' : btn) + '</div>'
+    + (st.open ? codeWindow(s.answer, { caption: file }) : s.how ? codeWindow(s.how, { caption: file }) : '<div class="try-wait">' + (following ? 'Решение покажет преподаватель.' : SELF ? 'Сначала напишите сами в VS Code.' : 'Сначала ответы вслух.') + '</div>') + '</div>'
     + '</div></div>';
 }
 // Карточки-обзор: [заголовок, подпись, примеры через ·, описание, низ карточки, цвет]
@@ -545,20 +561,20 @@ function bugsView(s, st) {
   st.open = st.open || {};
   const B = L.bugs, i = st.bug || 0, b = B[i], open = st.open[i];
   const cap = b.file || (b.lang === 'html' ? 'index.html' : TR.file);
-  const fixCol = '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>' + codeWindow(b.good, { lang: b.lang, caption: cap }) + '<p class="bug-why">' + rich(b.why) + '</p><button class="secondary small-btn bug-hide" data-action="bug-hide" data-value="' + i + '">Скрыть исправление</button></div>';
+  const fixCol = '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>' + codeBlock(b.good, { lang: b.lang, caption: cap }) + '<p class="bug-why">' + rich(b.why) + '</p><button class="secondary small-btn bug-hide" data-action="bug-hide" data-value="' + i + '">Скрыть исправление</button></div>';
   // Новый вид: сверху «Задача 1, 2…» без названий, карточка с конкретной проблемой и вопросом, ниже код
   if (B.every((x) => x.problem && x.ask)) {
     return '<div class="bugs3"><div class="bug-nums">' + B.map((x, k) => '<button class="bug-num ' + (k === i ? 'active' : '') + ' ' + (st.open[k] ? 'done' : '') + '" data-action="bug-pick" data-value="' + k + '">Задача ' + (k + 1) + '</button>').join('') + '</div>'
       // карточка — только проблема и вопрос (компактно); ответ — в правой колонке над исправленным кодом
       + '<div class="bug-card' + (open ? ' solved' : '') + '"><p class="bug-problem">' + rich(b.problem) + '</p><p class="bug-ask">' + rich(b.ask) + '</p></div>'
-      + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeWindow(b.bad, { lang: b.lang, caption: cap }) + '</div>'
+      + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeBlock(b.bad, { lang: b.lang, caption: cap }) + '</div>'
       + '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>'
-      + (open ? '<p class="bug-answer">' + rich(b.why) + '</p>' + codeWindow(b.good, { lang: b.lang, caption: cap }) + '<button class="secondary small-btn bug-hide" data-action="bug-hide" data-value="' + i + '">Скрыть исправление</button>'
+      + (open ? '<p class="bug-answer">' + rich(b.why) + '</p>' + codeBlock(b.good, { lang: b.lang, caption: cap }) + '<button class="secondary small-btn bug-hide" data-action="bug-hide" data-value="' + i + '">Скрыть исправление</button>'
         : '<div class="bug-hidden"><p>' + (following ? 'Подумайте: в чём ошибка? Исправление покажет преподаватель.' : SELF ? 'Сначала ответьте сами.' : 'Сначала обсудите вслух.') + '</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>')
       + '</div></div></div>';
   }
   return '<div class="bugs2"><div class="bug-list">' + B.map((x, k) => '<button class="bug-tab ' + (k === i ? 'active' : '') + ' ' + (st.open[k] ? 'done' : '') + '" data-action="bug-pick" data-value="' + k + '"><span>' + pad(k + 1) + '</span>' + esc(x.title) + '</button>').join('') + '</div>'
-    + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeWindow(b.bad, { lang: b.lang, caption: cap }) + '</div>'
+    + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeBlock(b.bad, { lang: b.lang, caption: cap }) + '</div>'
     + (open ? fixCol : '<div class="bug-hidden"><p>' + (following ? 'Почему не работает? Исправление покажет преподаватель.' : SELF ? 'Почему не работает? Ответьте сами.' : 'Почему не работает? Ответьте вслух.') + '</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>') + '</div></div>';
 }
 function practice(s, st) {
@@ -753,8 +769,11 @@ function fitCode() {
   // код во всех карточках «Что вернёт?» — одним размером (по самой длинной), иначе глаз скачет
   const gc = [...stage.querySelectorAll('.guess-card > code')];
   if (gc.length) { const min = Math.min(...gc.map((c) => parseFloat(getComputedStyle(c).fontSize))); gc.forEach((c) => c.style.setProperty('font-size', min + 'px', 'important')); }
+  const preMax = (pre) => (pre.closest('.bugs3') ? 28 : pre.closest('.quiz-right, .bug-col') ? 46 : 40);
+  const inStack = (pre) => { const st = pre.closest('.code-stack'); return st && st.querySelectorAll('.code-pre').length > 1; };
   stage.querySelectorAll('.code-pre').forEach((pre) => {
-    const max = pre.closest('.bugs3') ? 28 : pre.closest('.quiz-right, .bug-col') ? 46 : 40;
+    if (inStack(pre)) return; // стопку окон подгоняем ниже — целиком
+    const max = preMax(pre);
     let lo = 16, hi = max;
     pre.style.overflow = '';
     pre.style.fontSize = hi + 'px';
@@ -767,6 +786,16 @@ function fitCode() {
       const act = pre.querySelector('.active-line');
       if (act) pre.scrollTop = Math.max(0, act.offsetTop - pre.clientHeight / 3);
     }
+  });
+  // окна одной стопки (несколько файлов): один размер шрифта для всех — самый крупный, при котором влезают все
+  stage.querySelectorAll('.code-stack').forEach((st) => {
+    const pres = [...st.querySelectorAll('.code-pre')];
+    if (pres.length < 2) return;
+    const all = () => pres.every((p) => fits(p));
+    const set = (v) => pres.forEach((p) => { p.style.overflow = ''; p.style.fontSize = v + 'px'; });
+    let lo = 16, hi = preMax(pres[0]);
+    set(hi);
+    if (!all()) { while (hi - lo > 0.5) { const mid = (lo + hi) / 2; set(mid); if (all()) lo = mid; else hi = mid; } set(lo); }
   });
 }
 let fitTimer;
