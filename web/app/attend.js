@@ -36,7 +36,7 @@
   .att-err{color:#b4233a;font-size:13px;margin-top:8px;min-height:1em}
   .att-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
   .att-two .att-go{margin-top:0}
-  .att-prep{margin:0 0 6px;padding-left:20px;display:flex;flex-direction:column;gap:10px}.att-prep b{display:block}.att-prep span{display:block;color:#5d6455;font-size:13px}
+  .att-prep{margin:0 0 6px;padding-left:20px;display:flex;flex-direction:column;gap:10px}.att-prep b{display:block}.att-prep span{display:block;color:#5d6455;font-size:13px}.att-prep a{color:#253018;font-weight:600}
   .att-card .att-alt{background:#fff;color:#20231d;border-color:#b9bfae}
   @media (max-width:420px){.att-list{grid-template-columns:1fr}}
   @media (max-width:760px){.att-chip{top:auto;bottom:14px}}`;
@@ -178,7 +178,9 @@
     if (!prep || !prep.items.length) return;
     ls.set('ml_prep_seen:' + code, '1');
     const ov = overlay('<h2>До урока нужно</h2><p>Сделайте заранее — иначе на уроке уйдёт время на установку. У каждого пункта — как проверить себя.</p>'
-      + '<ol class="att-prep">' + prep.items.map((x) => '<li><b>' + esc(x.title) + '</b><span>Проверка: ' + esc(x.check) + '</span></li>').join('') + '</ol>'
+      + '<ol class="att-prep">' + prep.items.map((x) => '<li><b>' + esc(x.title) + '</b>'
+        + (x.key === 'install' ? '<span>Скачать: <a href="./materials/joint.zip" download>практика вместе</a> · <a href="./materials/solo.zip" download>сами</a> — распакуйте, откройте папку в VS Code, в терминале «npm install»</span>' : '')
+        + '<span>Проверка: ' + esc(x.check) + '</span></li>').join('') + '</ol>'
       + '<div class="att-err" id="attErr"></div>'
       + (prep.ready ? '<p>Вы уже отметили: всё готово.</p><button type="button" class="att-go" id="attPrepClose">Закрыть</button>'
         : '<button class="att-go" type="button" id="attPrepOk">Всё готово</button><button type="button" class="att-skip" id="attPrepLater">Сделаю позже</button>'));
