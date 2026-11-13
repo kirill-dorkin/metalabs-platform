@@ -6,6 +6,14 @@
 set -e
 cd "$(dirname $0)/../.."
 L=$1; T=$2
+# Публикуется только курс. Правки сервера, кабинета, движка тестов и сборки сначала проверяются на preview:
+# scripts/preview.sh в отдельной ветке → затем слияние в main. Иначе незаконченная правка платформы уйдёт ученикам вместе с уроком.
+[ "$(git rev-parse --abbrev-ref HEAD)" = main ] || { echo "✗ публикация урока — только из ветки main"; exit 1; }
+OUTSIDE=$(cd .. && git status --porcelain | awk '{print $NF}' | grep -v -E '^(course/|engine/banks/lessons\.json$)' || true)
+if [ -n "$OUTSIDE" ]; then
+  echo "✗ есть изменения платформы (не курса) — урок с ними не публикуется:"; echo "$OUTSIDE" | sed 's/^/  /'
+  echo "  Платформу — через ветку и ../scripts/preview.sh; затем публикуйте урок."; exit 1
+fi
 node scripts/build.mjs >/dev/null
 node scripts/verify.mjs $L | tail -1
 node scripts/verify.mjs $L >/dev/null || { echo "✗ verify"; exit 1; }
