@@ -52,7 +52,8 @@
     if (!S) return;
     app.innerHTML = `<section class="card"><span class="eyebrow">${esc(S.lesson)} · слайд ${S.i + 1} из ${S.n}${S.code ? '' : ' · без трансляции'}</span><h1>${esc(S.title)}</h1>${S.next ? `<p class="muted small" style="margin:6px 0 0">Дальше: ${esc(S.next)}</p>` : ''}</section>
       ${S.notes ? `<section class="card"><span class="eyebrow">Заметки</span><div class="notes">${esc(S.notes)}</div></section>` : ''}
-      <div id="live">${extra}</div>`;
+      <div id="att"></div><div id="live">${extra}</div>`;
+    attTick();
   }
   app.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-for]');
@@ -64,6 +65,23 @@
     } catch (err) { alert('Нет связи'); }
     tick();
   });
+  // присутствие на занятии: раз в 20 секунд, компактно (кого нет, кто опоздал)
+  let attTimer = null;
+  async function attTick() {
+    clearTimeout(attTimer);
+    const box = document.getElementById('att');
+    if (!S || !S.code || !box) return;
+    try {
+      const a = await get('/api/live/' + S.code + '/attendance');
+      if (a.live) {
+        const t = a.totals, absent = a.students.filter((s) => s.status === 'absent'), late = a.students.filter((s) => s.late);
+        box.innerHTML = `<section class="card"><span class="eyebrow">Присутствие</span><p style="margin:6px 0 0">В классе <b>${t.inClass}</b> · онлайн <b>${t.online}</b> · нет <b>${t.absent}</b>${t.excused ? ` · отпросились ${t.excused}` : ''}${a.guests ? ` · гостей ${a.guests}` : ''}</p>
+          ${absent.length ? `<p class="small muted" style="margin:6px 0 0">Нет: ${absent.map((s) => esc(s.name)).join(', ')}</p>` : ''}
+          ${late.length ? `<p class="small" style="margin:4px 0 0"><span class="stuck">Опоздали:</span> ${late.map((s) => esc(s.name) + (s.lateMin ? ' (' + s.lateMin + ' мин)' : '')).join(', ')}</p>` : ''}</section>`;
+      } else box.innerHTML = '';
+    } catch (e) { /* без присутствия */ }
+    attTimer = setTimeout(attTick, 20000);
+  }
   async function get(url) { const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); }
   async function tick() {
     clearTimeout(timer);

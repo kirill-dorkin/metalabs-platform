@@ -142,7 +142,15 @@ export function createApi() {
   // подготовка к уроку: ученик — список и «Всё готово»
   LV.get('/:code/prep', wrap(async (req, res) => res.json(await prep.mine(req.params.code, String(req.query.device || '')))));
   LV.post('/:code/prep', rateLimit(20), wrap(async (req, res) => res.json(await prep.confirm(req.params.code, req.body?.device))));
-  // автопроверка практики — живая таблица группы во время практики (попытки этого занятия)
+  // второй экран преподавателя: присутствие на идущем занятии этой ссылки (кто в классе, онлайн, не пришёл, опоздал)
+  LV.get('/:code/attendance', requireTeacher, wrap(async (req, res) => {
+    const { room, meeting } = await attendance.meetingOf(req.params.code);
+    if (!room.group_id || !meeting) return res.json({ live: false });
+    const list = await attendance.lessonMeetings(room.lesson_id, room.group_id);
+    const m = list.find((x) => x.id === meeting.id);
+    res.json(m ? { live: true, totals: m.totals, students: m.students.filter((s) => s.inRoster).map((s) => ({ name: s.name, status: s.status, place: s.place || null, late: !!s.late, lateMin: s.lateMin || 0 })), guests: m.guests.length } : { live: false });
+  }));
+  // автопроверка практики — живая таблица группы (попытки этого занятия)
   LV.get('/:code/practice', requireTeacher, wrap(async (req, res) => {
     const { room, meeting } = await attendance.meetingOf(req.params.code);
     if (!room.group_id) return res.json({ parts: {} });

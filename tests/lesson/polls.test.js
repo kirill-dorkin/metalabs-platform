@@ -97,3 +97,19 @@ test('второй экран: распределение до закрытия 
     assert.equal(v.answered, 2);
   } finally { server.close(); }
 });
+
+test('второй экран: присутствие на идущем занятии', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Присутствие 15', students: 'Асанова Алина\nБеков Тимур', position: 'js/14' })).data;
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+    assert.equal((await call('GET', `/api/live/${code}/attendance`)).data.live, false, 'урок не идёт');
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
+    await att.beat(code, { device: 'd0', pin: g.students[0].pin, visible: true }, SCHOOL);
+    const a = (await call('GET', `/api/live/${code}/attendance`)).data;
+    assert.equal(a.live, true);
+    assert.equal(a.totals.roster, 2);
+    assert.ok(a.students.some((s) => s.name.startsWith('Асанова') && s.status !== 'absent'), JSON.stringify(a.students));
+  } finally { server.close(); }
+});
