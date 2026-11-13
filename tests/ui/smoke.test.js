@@ -225,3 +225,26 @@ ui('голосование с устройства: таймер у ученик
   assert.ok(await waitFor("/Вы ответили/.test(document.querySelector('.poll-bar')?.innerText || '')", 10000), '«Вы ответили …» после закрытия');
   assert.deepEqual(errors(), []);
 });
+
+ui('автопроверка практики на трансляции: ученик нажимает «Проверить работу», выбирает файл — шаги ✓ и попытка записана', async () => {
+  // ученик уже вошёл в прошлом тесте (то же устройство); преподаватель переключил на слайд практики «вместе»
+  const { lessonPlan } = await import('../../server/services/pace.js');
+  const slide = lessonPlan('js/14').slides.find((s) => s.part === 'Практика «вместе»').i;
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now() + 5, mode: 'live', slide, st: {} } });
+  assert.ok(await waitFor("document.querySelector('[data-action=pcheck]')", 10000), 'кнопка «Проверить работу» на слайде практики');
+  await tap('[data-action=pcheck]'); // настоящее нажатие: слайд на трансляции закрыт для нажатий, кнопка — нет
+  assert.ok(await waitFor("document.querySelector('.pc-files')"), 'окно проверки открылось');
+  const file = path.join(TMP, 'script.js');
+  fs.writeFileSync(file, fs.readFileSync(path.join(ROOT, 'course', 'js', '14', 'teacher', 'joint-solution.js')));
+  const { result } = await cdp('Runtime.evaluate', { expression: "document.querySelector('.pc-files')" });
+  await cdp('DOM.setFileInputFiles', { files: [file], objectId: result.objectId });
+  assert.ok(await waitFor("/шагов сделано/.test(document.querySelector('.pc-out').innerText)", 15000), 'результат проверки');
+  const text = await evaluate("document.querySelector('.pc-out').innerText");
+  const m = text.match(/(\d+) из (\d+)/);
+  assert.ok(m && m[1] === m[2], 'эталон — все шаги: ' + text.slice(0, 200));
+  assert.ok(!/не записана/.test(text), 'попытка записана за учеником');
+  const v = await call('GET', `/api/live/${seed.code}/practice`);
+  assert.equal(v.parts.joint.complete, 1, 'преподаватель видит: все шаги — 1');
+  assert.deepEqual(errors(), []);
+});
