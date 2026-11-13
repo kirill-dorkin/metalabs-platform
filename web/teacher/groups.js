@@ -20,6 +20,7 @@ function lessonName(id) {
   const head = (t ? t.prefix || t.name : tid) + ' #' + Number(nn);
   return { head, full: l ? head + '. ' + l.title : head };
 }
+const hm = (ms) => (ms ? new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '');
 const dateLong = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 
 export async function route([id]) {
@@ -293,7 +294,7 @@ function attendanceCard(g, att, j = { rows: [] }) {
   return `<section class="card">
     <h3>Присутствие на занятиях <span class="muted small" style="font-weight:400">— ведётся само по ссылкам уроков группы · ${att.meetings.length} ${plural(att.meetings.length, 'занятие', 'занятия', 'занятий')}</span></h3>
     ${signals.length ? `<div class="att-signals">${signals.map(({ s, p }) => `<span class="pill red">${esc(s.fullName)} — ${p.streak >= 2 ? `пропустил ${p.streak} ${plural(p.streak, 'занятие', 'занятия', 'занятий')} подряд` : `посещаемость ${p.percent}%`}</span>`).join('')}</div>` : ''}
-    <div class="table-wrap"><table class="t att-journal"><thead><tr><th>Ученик</th>${ms.map((m) => { if (m.nodata) return `<th title="Пара по расписанию, трансляции не было">${esc(dateLong(m.startedAt))}<br><span class="muted">нет трансляции</span></th>`; const l = lessonName(m.lessonId); return `<th><a href="#/l/${m.lessonId}?g=${g.id}" title="${esc(l.full)}">${esc(dateLong(m.startedAt))}<br><span class="muted">${esc(l.head)}</span>${m.live ? '<br><span class="accent">● идёт сейчас</span>' : ''}${m.disputed ? `<br><span class="att-late">спорных: ${m.disputed}</span>` : ''}</a></th>`; }).join('')}<th>За всё время</th></tr></thead>
+    <div class="table-wrap"><table class="t att-journal"><thead><tr><th>Ученик</th>${ms.map((m) => { if (m.nodata) return `<th title="Пара по расписанию, трансляции не было">${esc(dateLong(m.startedAt))}<br><span class="muted">нет трансляции</span></th>`; const l = lessonName(m.lessonId); return `<th><a href="#/l/${m.lessonId}?g=${g.id}" title="${esc(l.full)}">${esc(dateLong(m.startedAt))}<br><span class="muted">${esc(l.head)}<br>${esc(hm(m.startedAt))}–${m.live ? 'идёт' : esc(hm(m.endedAt))}</span>${m.live ? '<br><span class="accent">● идёт сейчас</span>' : ''}${m.disputed ? `<br><span class="att-late">спорных: ${m.disputed}</span>` : ''}</a></th>`; }).join('')}<th>За всё время</th></tr></thead>
       <tbody>${g.students.map((s) => { const p = att.perStudent['s:' + s.id]; return `<tr data-name="${esc(s.fullName.toLowerCase())}"><td><b><a class="gp-st-link" href="#/students/${s.id}">${esc(s.fullName)}</a></b><span class="muted small gp-sub">${MODE[s.mode].toLowerCase()}</span></td>${ms.map((m) => cell(m.nodata ? 'nodata' : m.cells['s:' + s.id], m.live, 's:' + s.id, m.lessonId)).join('')}<td>${p && p.percent !== null ? `<span class="pc ${pctClass(p.percent)}">${p.percent}%</span>` : '<span class="muted">—</span>'}${p && p.excused ? `<span class="muted small gp-sub">отпрашивался ${p.excused} ${plural(p.excused, 'раз', 'раза', 'раз')}</span>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
     <p class="note" style="margin-top:12px">В классе — отметился QR (телефон) или кодом класса с экрана (ноутбук). Онлайн — минуты, пока урок был открыт у ученика (страница открыта — не значит, что слушал). «Частично» — меньше порога (в «Базе»). «Ушёл раньше» в классе — не отметился во второй раз. «Нет данных» — пара по расписанию без трансляции: в процент не идёт. Наведите на клетку — почему такая отметка; нажмите на ученика — подробная страница.</p>
   </section>`;
@@ -356,7 +357,7 @@ export async function renderStudent(id) {
     </section>
     <section class="card"><h3>Занятия</h3>
       ${rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Дата</th><th>Урок</th><th>Отметка</th><th>Почему</th></tr></thead><tbody>
-        ${rows.map((m) => `<tr><td class="small">${esc(dateLong(m.startedAt))}</td><td>${m.nodata ? '<span class="muted">—</span>' : `<a href="#/l/${m.lessonId}?g=${d.group.id}">${esc(m.name)}</a>`}</td><td>${statusCell(m)}</td><td class="small muted">${m.cell ? esc([...(m.cell.evidence || []), m.cell.reason && !m.cell.manual ? 'причина: «' + m.cell.reason + '»' : ''].filter(Boolean).join(' · ')) : ''}</td></tr>`).join('')}
+        ${rows.map((m) => `<tr><td class="small">${esc(dateLong(m.startedAt))}${m.nodata ? '' : `<br><span class="muted">${esc(hm(m.startedAt))}–${m.live ? 'идёт' : esc(hm(m.endedAt))}</span>`}</td><td>${m.nodata ? '<span class="muted">—</span>' : `<a href="#/l/${m.lessonId}?g=${d.group.id}">${esc(m.name)}</a>`}</td><td>${statusCell(m)}</td><td class="small muted">${m.cell ? esc([...(m.cell.evidence || []), m.cell.reason && !m.cell.manual ? 'причина: «' + m.cell.reason + '»' : ''].filter(Boolean).join(' · ')) : ''}</td></tr>`).join('')}
       </tbody></table></div>` : '<p class="note">Занятий по ссылкам уроков группы ещё не было.</p>'}
     </section>
     <section class="card"><h3>Уроки и тесты</h3>

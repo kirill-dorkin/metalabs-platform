@@ -116,7 +116,7 @@ export async function studentReport(studentId, now = Date.now()) {
   const st = [...group.students, ...(group.archivedStudents || [])].find((x) => x.id === r.id);
   const [att, journal, a] = await Promise.all([groupAttendance(group, now), studentsTable(0, group), groupAnalytics(group, now)]);
   const key = 's:' + st.id;
-  const meetings = att.meetings.map((m) => ({ id: m.id, lessonId: m.lessonId, name: program.lessonName(m.lessonId), startedAt: m.startedAt, scheduledAt: m.scheduledAt, live: m.live, minutes: m.minutes, cell: m.cells[key] || null }))
+  const meetings = att.meetings.map((m) => ({ id: m.id, lessonId: m.lessonId, name: program.lessonName(m.lessonId), startedAt: m.startedAt, endedAt: m.endedAt, endReason: m.endReason, scheduledAt: m.scheduledAt, live: m.live, minutes: m.minutes, cell: m.cells[key] || null }))
     .concat((att.nodata || []).map((x) => ({ id: x.id, nodata: true, startedAt: x.startedAt })))
     .sort((x, y) => y.startedAt - x.startedAt);
   const row = journal.rows.find((x) => x.key === key) || { cells: {}, passed: 0, lessons: 0, avg: null };

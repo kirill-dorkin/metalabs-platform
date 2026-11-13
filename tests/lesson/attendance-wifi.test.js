@@ -151,3 +151,43 @@ test('обязательная часть: дошли до слайда «Сам
     assert.ok((await db.get('SELECT practice_at FROM class_meetings WHERE room_code = ?', [code])).practice_at, 'слайд «Сам» — конец обязательной части');
   } finally { server.close(); }
 });
+
+test('урок = трансляция: опоздание от более позднего из «пара по расписанию» и «начало трансляции»; «Завершить» — урок проведён', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Урок=трансл 15', students: 'Асанова Алина\nБеков Тимур', position: 'js/14' })).data;
+    const st = Object.fromEntries(g.students.map((s) => [s.lastName, s]));
+    const now = Date.now();
+    const hh = new Date(now).toLocaleTimeString('ru-RU', { hour: '2-digit', timeZone: process.env.APP_TZ || 'Asia/Bishkek' });
+    await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: hh + ':00' })) });
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
+    const db = await getDb();
+    const m = await db.get('SELECT * FROM class_meetings WHERE room_code = ?', [code]);
+    const t0 = Number(m.started_at);
+    // Асанова — сразу с началом трансляции (не опоздала, даже если пара по расписанию началась раньше); Беков — через 20 минут
+    for (let t = 0; t <= 16 * MIN; t += 30_000) {
+      if (t % MIN === 0 && t > 0) await att.teacherSeen(code, SCHOOL, t0 + t);
+      await att.beat(code, { device: 'a', pin: t === 0 ? st['Асанова'].pin : undefined, visible: true }, SCHOOL, t0 + t);
+      if (t >= 12 * MIN) await att.beat(code, { device: 'b', pin: t === 12 * MIN ? st['Беков'].pin : undefined, visible: true }, SCHOOL, t0 + t);
+    }
+    await att.teacherStop(code, t0 + 16 * MIN); // «Завершить трансляцию» на 16-й минуте
+    const list = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data;
+    assert.equal(list[0].endReason, 'stop');
+    const by = Object.fromEntries(list[0].students.map((s) => [s.name.split(' ')[0], s]));
+    assert.equal(by['Асанова'].late, false, 'пришла к началу трансляции — не опоздала');
+    assert.equal(by['Беков'].late, true); assert.equal(by['Беков'].lateMin, 12);
+    // программа: «Завершить» после 15+ минут — урок проведён
+    const p = (await call('GET', `/api/teacher/groups/${g.id}/program`)).data;
+    assert.equal(p.tracks.find((t) => t.id === 'js').done, 14, 'JS #14 проведён');
+    // «Завершить» через 5 минут — похоже на ошибку: урок не засчитан
+    const code2 = (await call('POST', '/api/live/create', { lesson: 'js/15', group: g.id })).data.code;
+    await call('POST', `/api/live/${code2}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
+    const m2 = await db.get('SELECT * FROM class_meetings WHERE room_code = ?', [code2]);
+    for (let t = MIN; t <= 5 * MIN; t += MIN) await att.teacherSeen(code2, SCHOOL, Number(m2.started_at) + t);
+    await att.teacherStop(code2, Number(m2.started_at) + 5 * MIN);
+    const p2 = (await call('GET', `/api/teacher/groups/${g.id}/program`)).data;
+    assert.equal(p2.tracks.find((t) => t.id === 'js').done, 14, 'JS #15 за 5 минут — не проведён');
+  } finally { server.close(); }
+});

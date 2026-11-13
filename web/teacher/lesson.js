@@ -128,8 +128,8 @@ function duringHtml() {
       ${st && st.state === 'next' ? `<button type="button" class="action ghost" id="noBroadcast">Провели без трансляции — отметить</button>` : ''}
       ${S.course?.l.self ? `<a class="action ghost" href="/${S.id}/?self#1" target="_blank" rel="noopener">Как видит ученик</a>` : ''}
     </div>
-    ${r && teach ? `<p class="note">«Вести урок» — пульт трансляции этой группы: ученики по ссылке следуют за вашими слайдами. В начале урока покажите классу QR: ученики в классе сканируют его и отмечаются «в классе» — онлайн-ученики этот экран не видят.</p>
-      <div class="actions" style="margin-top:10px"><button type="button" class="action secondary" id="qrShow">Показать QR для отметки в классе</button></div>` : ''}
+    ${r && teach ? `<p class="note">«Вести урок» — пульт трансляции этой группы: ученики по ссылке следуют за вашими слайдами. Урок — от «Вести урок» до «Завершить трансляцию»: начало и конец фиксируются, опоздание считается от начала. Ученики отмечаются сами: в Wi-Fi класса — «в классе», остальные — «онлайн». После «Завершить» онлайн может отключиться.</p>
+      <details class="lp-more" style="margin-top:8px"><summary class="small">Если Wi-Fi в классе не работает</summary><p class="note">Покажите экран отметки: ученики в классе сканируют QR или вписывают код. Не показывайте его через демонстрацию экрана в Meet — код увидят дома.</p><div class="actions" style="margin-top:6px"><button type="button" class="action secondary" id="qrShow">Экран отметки (QR и код)</button></div></details>` : ''}
     ${st && st.state === 'next' ? `<p class="note" style="margin-top:8px">Урок отметится проведённым сам — после ${25} минут трансляции для ${esc(g.title)}; следующим станет урок после него.</p>` : ''}
     ${S.id.startsWith('review/') ? '' : '<div class="lp-sub" id="lpAtt"></div>'}
     ${S.id.startsWith('review/') || !S.gid ? '' : '<div class="lp-sub" id="lpPace"></div>'}
@@ -255,6 +255,7 @@ const ATT = {
   excused: () => ['отпросился', 'purple'],
   absent: () => ['не был', 'red'],
 };
+const hm = (ms) => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 const dayTime = (ms) => new Date(ms).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
 function attendanceHtml(list) {
@@ -281,13 +282,14 @@ function attendanceHtml(list) {
     s.inRoster ? '' : 'нет в списке группы',
   ].filter(Boolean).join(' · ');
   return `<div class="att-head"><b>Присутствие на занятии</b>
-      ${m.live ? '<span class="pill lime"><span class="dot"></span>идёт занятие</span>' : `<span class="muted small">занятие ${esc(dayTime(m.startedAt))} · ${m.minutes} мин</span>`}
+      ${m.live ? `<span class="pill lime"><span class="dot"></span>идёт урок · с ${esc(hm(m.startedAt))}</span>` : `<span class="muted small">урок ${esc(dayTime(m.startedAt))}–${esc(hm(m.endedAt))} · ${m.minutes} мин · ${m.endReason === 'stop' ? 'завершили вы' : 'закончился сам: пульт молчал 5 минут'}</span>`}
+      ${m.scheduledAt && m.startedAt - m.scheduledAt > 3 * 60_000 ? `<span class="muted small">пара по расписанию — ${esc(hm(m.scheduledAt))}, трансляцию начали в ${esc(hm(m.startedAt))}: опоздание — от начала трансляции</span>` : ''}
       ${list.length > 1 ? `<span class="att-dates">${list.map((x, i) => `<button type="button" class="text-btn${x === m ? ' on' : ''}" data-att="${i}">${esc(new Date(x.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }))}</button>`).join('')}</span>` : ''}</div>
     ${m.practiceAt ? `<p class="att-phase">Объяснение — до ${esc(new Date(m.practiceAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }))}, дальше самостоятельная практика: онлайн-ученики могли отключиться — присутствие онлайн считается по объяснению.</p>` : ''}
     <div class="att-big"><span><b>${t.inClass}</b> в классе</span><span><b>${t.online}</b> онлайн</span>${m.guests?.length ? `<span><b>${m.guests.length}</b> ${plural(m.guests.length, 'гость', 'гостя', 'гостей')}</span>` : ''}<small>сверьте «в классе» с числом людей в классе</small></div>
     <div class="att-sum">
       <span><b>${t.here}</b> из ${t.roster || m.students.length} на уроке</span>
-      <span>в классе <b>${t.inClass}</b></span><span>онлайн <b>${t.online}</b></span>${t.instead ? `<span>из них онлайн вместо очного <b>${t.instead}</b></span>` : ''}
+${t.instead ? `<span>онлайн вместо очного <b>${t.instead}</b></span>` : ''}
       ${t.late ? `<span>опоздали <b>${t.late}</b></span>` : ''}${t.excused ? `<span>отпросились <b>${t.excused}</b></span>` : ''}
       <span class="${t.absent ? 'att-bad' : ''}">${m.live ? 'ещё нет' : 'не были'} <b>${t.absent}</b></span>
     </div>

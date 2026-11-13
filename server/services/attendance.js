@@ -300,7 +300,8 @@ export async function forgetDevice(code, device) {
 // mode — формат обучения ученика (class / online): онлайн у очного — «онлайн вместо очного».
 export function statusOf(row, meeting, excuseRow, now = Date.now(), mode = 'class', cfg = settings.DEFAULTS, ctx = {}) {
   const m = meeting.active ? meeting : effective(meeting, now);
-  const start = ctx.ref ?? Number(m.started_at); // начало пары: по расписанию, иначе — начало трансляции
+  // начало урока: более позднее из «начала пары по расписанию» и «начала трансляции» (начали трансляцию позже — раньше неё никто не опоздал)
+  const start = Math.max(ctx.ref ?? 0, Number(m.started_at));
   const lateMs = cfg.lateMin * 60_000;
   const evidence = [], flags = [];
   // ручная отметка (исключения: «в классе без устройства», разбор спорного) — сильнее автоматической
@@ -397,6 +398,7 @@ async function meetingsView(db, meetings, groupOf, now) {
     const count = (f) => students.filter(f).length;
     return {
       id: m.id, lessonId: m.lesson_id, groupId: m.group_id, startedAt: Number(m.started_at), endedAt: m.live ? null : m.end,
+      endReason: m.live ? null : m.end_reason === 'stop' ? 'stop' : 'idle', // «Завершить трансляцию» — или пульт замолчал
       scheduledAt: ref, check2At: Number(m.check2_at || 0) || null, practiceAt: Number(m.practice_at || 0) || null, disputed: students.filter((x) => x.flags?.length && !x.manual).length, guests,
       live: m.live, minutes: Math.round(m.active / 60_000),
       totals: {
@@ -442,7 +444,7 @@ export async function groupAttendance(group, now = Date.now()) {
     .map((t) => ({ id: 'nodata:' + t, nodata: true, startedAt: t }));
   return {
     nodata,
-    meetings: meetings.map((m) => ({ id: m.id, lessonId: m.lessonId, startedAt: m.startedAt, scheduledAt: m.scheduledAt, live: m.live, minutes: m.minutes, disputed: m.disputed, cells: Object.fromEntries(m.students.map((s) => [keyOf(s), { status: s.status, place: s.place || null, minutes: s.minutes ?? null, late: !!s.late, lateMin: s.lateMin || 0, instead: !!s.instead, reason: s.reason || null, left: !!s.left, manual: !!s.manual, flags: s.flags || [], evidence: s.evidence || [], way: s.way || null }])) })),
+    meetings: meetings.map((m) => ({ id: m.id, lessonId: m.lessonId, startedAt: m.startedAt, endedAt: m.endedAt, endReason: m.endReason, scheduledAt: m.scheduledAt, live: m.live, minutes: m.minutes, disputed: m.disputed, cells: Object.fromEntries(m.students.map((s) => [keyOf(s), { status: s.status, place: s.place || null, minutes: s.minutes ?? null, late: !!s.late, lateMin: s.lateMin || 0, instead: !!s.instead, reason: s.reason || null, left: !!s.left, manual: !!s.manual, flags: s.flags || [], evidence: s.evidence || [], way: s.way || null }])) })),
     perStudent: Object.fromEntries([...per.entries()].map(([k, p]) => {
       const counted = p.present + p.partial + p.absent; // «отпросился» не портит посещаемость
       return [k, { ...p, percent: counted ? Math.round(((p.present + p.partial * 0.5) / counted) * 100) : null }];

@@ -23,7 +23,8 @@ import * as groups from './groups.js';
 
 const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'engine', 'course.json');
 export const COURSE = JSON.parse(fs.readFileSync(FILE, 'utf8'));
-export const DONE_MIN = 25;               // минут трансляции урока для группы — урок проведён
+export const DONE_MIN = 25;               // минут трансляции урока для группы — урок проведён (если «Завершить» не нажали)
+export const STOP_MIN = 15;               // «Завершить трансляцию» после стольких минут — урок проведён
 const CONTINUE_MS = 7 * 24 * 3600_000;    // продолжить последний проведённый урок можно в течение недели
 // какие направления должны быть пройдены целиком, чтобы начать это (HTML&CSS и Git в первом блоке идут параллельно)
 export const AFTER = { html: [], git: [], js: ['html', 'git'], ts: ['js'], react: ['ts'], node: ['react'], nest: ['node'] };
@@ -49,7 +50,7 @@ const DATE = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', 
 async function load(db, groupId, now) {
   const row = await db.get('SELECT program_at FROM study_groups WHERE id = ?', [groupId]);
   const marks = new Map((await db.all('SELECT lesson_id, state, source, at FROM group_lessons WHERE group_id = ?', [groupId])).map((m) => [m.lesson_id, m]));
-  const meetings = await db.all('SELECT lesson_id, started_at, ended_at, last_teacher_at, paused_ms FROM class_meetings WHERE group_id = ? ORDER BY started_at', [groupId]);
+  const meetings = await db.all('SELECT lesson_id, started_at, ended_at, last_teacher_at, paused_ms, end_reason FROM class_meetings WHERE group_id = ? ORDER BY started_at', [groupId]);
   const byLesson = new Map();
   for (const m of meetings) {
     const id = canon(m.lesson_id);
@@ -57,7 +58,7 @@ async function load(db, groupId, now) {
     const end = m.ended_at ? Number(m.ended_at) : now - last > IDLE_MS ? last : now;
     const active = Math.max(0, end - Number(m.started_at) - Number(m.paused_ms || 0));
     const x = byLesson.get(id) || { list: [] };
-    x.list.push({ start: Number(m.started_at), end, active });
+    x.list.push({ start: Number(m.started_at), end, active, stopped: m.end_reason === 'stop' });
     byLesson.set(id, x);
   }
   const lessons = new Map();
@@ -66,7 +67,9 @@ async function load(db, groupId, now) {
     // «не пройден» перекрывает занятия до отметки; занятия после неё считаются
     const ms = (byLesson.get(l.id)?.list || []).filter((m) => !(mark && mark.state === 'undone' && m.start <= Number(mark.at)));
     const minutes = Math.round(ms.reduce((s, m) => s + m.active, 0) / 60_000);
-    const byMeeting = minutes >= DONE_MIN;
+    // урок проведён: преподаватель нажал «Завершить трансляцию» (и трансляция шла не меньше STOP_MIN — иначе это похоже на ошибку),
+    // или трансляция шла DONE_MIN минут (забыли «Завершить»)
+    const byMeeting = minutes >= DONE_MIN || (ms.some((m) => m.stopped) && minutes >= STOP_MIN);
     const done = (mark?.state === 'done') || byMeeting;
     const lastMeeting = ms.length ? ms[ms.length - 1].end : null;
     lessons.set(l.id, {

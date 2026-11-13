@@ -69,7 +69,7 @@ test('посещаемость v2: вторая отметка — «ушёл р
     // Асанова и Беков отметились в начале; Касымов — на 25-й минуте пары (опоздал от начала по расписанию)
     await att.checkin(code, { cc: tok(t0), device: 'a', pin: st['Асанова'].pin }, '10.0.0.1', t0);
     await att.checkin(code, { cc: tok(t0), device: 'b', pin: st['Беков'].pin }, '10.0.0.1', t0);
-    const late = Math.max(t0, pairStart + 25 * MIN);
+    const late = Math.max(t0, pairStart) + 25 * MIN;
     for (let t = t0 + MIN; t <= late + 40 * MIN; t += MIN) await att.teacherSeen(code, '10.0.0.1', t);
     await att.checkin(code, { cc: tok(late), device: 'k', pin: st['Касымов'].pin }, '10.0.0.1', late);
     // вторая отметка через 35 минут после начала: Асанова отметилась, Беков — нет (ушёл)
@@ -87,7 +87,7 @@ test('посещаемость v2: вторая отметка — «ушёл р
     assert.ok(cell(j, st['Беков']).evidence.some((e) => /во второй раз не отметился/.test(e)));
     const k = cell(j, st['Касымов']);
     assert.equal(k.late, true);
-    assert.equal(k.lateMin, Math.round((late - pairStart) / MIN), 'опоздание — от начала пары по расписанию');
+    assert.equal(k.lateMin, Math.round((late - Math.max(pairStart, t0)) / MIN), 'опоздание — от более позднего: начала пары или начала трансляции');
     // пары по расписанию за прошлые дни без трансляции — «нет данных», а не «не был»
     assert.ok(Array.isArray(j.nodata));
 
