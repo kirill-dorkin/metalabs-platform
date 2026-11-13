@@ -59,7 +59,11 @@ function selfOn() {
   SELF = true;
   if (!document.getElementById('selfPanel')) {
     document.body.insertAdjacentHTML('beforeend', '<aside class="self-panel" id="selfPanel" aria-live="polite"><div class="self-scroll" id="selfText"></div>'
+      + '<div class="self-tools"><button type="button" id="selfOutline">Все слайды</button><button type="button" id="selfFull">Во весь экран</button></div>'
       + '<div class="self-nav"><button type="button" class="self-btn" id="selfPrev">← Назад</button><button type="button" class="self-btn main" id="selfNext">Дальше →</button></div><a class="ms-credit self-credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a></aside>');
+    // верхней панели у ученика нет — её кнопки здесь
+    document.getElementById('selfOutline').addEventListener('click', (e) => { e.currentTarget.blur(); toggleOverlay('outlineOverlay'); });
+    document.getElementById('selfFull').addEventListener('click', (e) => { e.currentTarget.blur(); document.getElementById('fullscreenBtn').click(); });
     // «Дальше» сначала проходит шаги слайда (части теории, шаги демо), потом — следующий слайд
     document.getElementById('selfPrev').addEventListener('click', (e) => { e.currentTarget.blur(); if ((state().step || 0) > 0) stepBy(-1); else go(current - 1); });
     document.getElementById('selfNext').addEventListener('click', (e) => { e.currentTarget.blur(); if ((state().step || 0) < maxStep(slides[current])) stepBy(1); else go(current + 1); });
