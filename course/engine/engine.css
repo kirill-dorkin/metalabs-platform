@@ -2705,3 +2705,13 @@ body:not(.light) .addr{background:var(--bg);color:var(--muted)}
 /* колонки «Заполните пропуски» прижаты к верху: блок «Что делает каждая строка» добавляется снизу и ничего не двигает */
 .pair.try .pane{justify-content:flex-start!important}
 .pair.try:not(.with-page) .pane.left>.code-window{flex:none}
+/* Кнопки пульта с атрибутом hidden не показываются (display у .hud-btn иначе перебивает hidden — QR и т. п. видели ученики) */
+.hud [hidden],.hud-btn[hidden]{display:none!important}
+/* Самостоятельный режим: «Назад» и «Дальше» — наверху правой панели, сразу под рукой (на телефоне — внизу, под пальцем) */
+@media (min-width:1001px) and (min-aspect-ratio:4/3){
+  .self-mode .self-panel .self-nav{order:-1;border-top:0;border-bottom:1px solid var(--line);padding:18px 30px}
+}
+/* телефон: плашка трансляции прибита к верху — отступ под неё всегда, когда она есть (не только пока ученик следует за преподавателем) */
+.m-flow:has(#liveBadge:not([hidden])) .viewport{padding-top:52px}
+/* телефон: окна-браузеры на слайдах не схлопываются (у части видов flex-basis: 0) и не шире экрана */
+.m-flow .stage .browser{flex:none!important;min-height:400px;max-width:100%;min-width:0}

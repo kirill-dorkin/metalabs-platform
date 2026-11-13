@@ -100,6 +100,9 @@ ui('кабинет: главная, группы, группа, урок, ито
     assert.ok(await waitFor(`document.querySelector(${JSON.stringify(sel)})`), `${url}: нет ${sel}`);
     assert.deepEqual(errors(), [], `${url}: ошибки JavaScript`);
   }
+  // пульт преподавателя во время трансляции: кнопка QR видна
+  await open(`/js/14/?live=${seed.code}`);
+  assert.ok(await waitFor("getComputedStyle(document.getElementById('qrBtn')).display !== 'none'"), 'у преподавателя кнопка QR видна');
   // коды учеников скрыты, пока не нажали «Показать коды»
   await open(`/teacher/#/groups/${seed.g.id}`);
   await waitFor("document.querySelector('#showPins')");
@@ -111,6 +114,7 @@ ui('кабинет: главная, группы, группа, урок, ито
 ui('ученик: урок по ссылке группы — код ученика один раз, дальше «Вы на уроке»; списка ФИО нет', async () => {
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
   assert.ok(await waitFor("document.querySelector('#attPin')"), 'окно кода ученика');
+  assert.equal(await evaluate("getComputedStyle(document.getElementById('qrBtn')).display"), 'none', 'кнопка QR ученику не видна');
   assert.equal(await evaluate("document.body.innerText.includes('Беков')"), false, 'ФИО одноклассников не видны');
   await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
   assert.ok(await waitFor("document.querySelector('.att-chip.on')"), 'плашка «Вы на уроке»');

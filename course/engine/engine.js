@@ -132,8 +132,13 @@ function selfPanel(s) {
   if (s.type === 'summary') links.push(['Шпаргалка целиком', '/' + LID + '/materials/SUMMARY.md']);
   if (s.type === 'end') links.push(['Пройти тест урока', QUIZ_URL], ['Домашнее задание', '/view/?l=' + LID + '&p=homework']);
   const text = s.self || (s.type === 'cover' ? 'Это урок для самостоятельного прохождения. Справа — пояснение к каждому слайду. Листайте кнопкой «Дальше» или стрелкой →.' : '');
-  el.innerHTML = '<small class="self-kicker">Слайд ' + (current + 1) + ' из ' + slides.length + (s.section ? ' · ' + esc(s.section) : '') + '</small>'
-    + (text ? '<div class="self-text">' + String(text).split('\n\n').map((x) => '<p>' + rich(x) + '</p>').join('') + '</div>' : '')
+  // у слайда нет своего пояснения — подсказка, что делать (панель не остаётся пустой)
+  const steps = maxStep(s), step = state().step || 0;
+  const hint = text || (steps > 0
+    ? 'Этот слайд показывается по шагам. Нажимайте «Дальше» — код меняется по одной строке, а рядом сразу видно, что получилось. До нажатия попробуйте угадать результат.'
+    : 'Рассмотрите слайд и нажмите «Дальше».');
+  el.innerHTML = '<small class="self-kicker">Слайд ' + (current + 1) + ' из ' + slides.length + (s.section ? ' · ' + esc(s.section) : '') + (steps > 0 ? ' · шаг ' + (step + 1) + ' из ' + (steps + 1) : '') + '</small>'
+    + (hint ? '<div class="self-text">' + String(hint).split('\n\n').map((x) => '<p>' + rich(x) + '</p>').join('') + '</div>' : '')
     + (s.type === 'theory' && s.focus ? '<p class="self-do"><b>Что сделать:</b> слайд разбирается по частям — нажимайте «Дальше»: подсвечивается часть кода и её пояснение.</p>' : SELF_DO[s.type] ? '<p class="self-do"><b>Что сделать:</b> ' + SELF_DO[s.type] + '</p>' : '')
     + (links.length ? '<div class="self-links">' + links.map(([t, h]) => '<a href="' + h + '" target="_blank" rel="noopener">' + t + '</a>').join('') + '</div>' : '');
   el.scrollTop = 0;
