@@ -9,6 +9,7 @@ import crypto from 'node:crypto';
 import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 import { runMarkup, compareSteps } from '../../engine/markup-check.js';
+import { runJs, alignSteps } from '../../engine/js-check.js';
 import { canon } from '../../engine/lessons.js';
 import { projectRoot, TEXT_EXT, safePath, LIMITS } from '../zip.js';
 import * as groups from './groups.js';
@@ -36,7 +37,7 @@ function taskOf(lessonId, part) {
 // Какие практики урока проверяются (без эталона) — для кнопки «Проверить работу»
 export function available(lessonId) {
   const l = checks()[canon(lessonId)] || {};
-  return Object.fromEntries(Object.entries(l).map(([part, t]) => [part, { steps: t.steps.map(({ n, title, checked }) => ({ n, title, checked })), files: t.files }]));
+  return Object.fromEntries(Object.entries(l).map(([part, t]) => [part, { mode: t.mode || 'markup', steps: t.steps.map(({ n, title, checked }) => ({ n, title, checked })), files: t.files }]));
 }
 
 // Файлы из формы (не архив): { 'index.html': '…', 'img/a.svg': '' } — те же правила путей и объёмов, что у архива
@@ -56,9 +57,33 @@ export function fromList(list) {
   return out;
 }
 
+// JavaScript: script.js ученика → песочница → вывод консоли против «Проверки» ТЗ (её строки ученик и так видит в ТЗ)
+async function gradeJs(t, rawFiles) {
+  const names = Object.keys(rawFiles).filter((f) => /\.(m?js)$/i.test(f));
+  const main = names.filter((f) => /(^|\/)script\.js$/i.test(f)).sort((a, b) => a.split('/').length - b.split('/').length)[0] || (names.length === 1 ? names[0] : null);
+  const skipAll = () => t.steps.map((s) => ({ n: s.n, title: s.title, state: s.checked ? 'bad' : 'skip' }));
+  if (!main || !String(rawFiles[main]).trim()) {
+    return { steps: skipAll(), done: 0, total: t.steps.filter((s) => s.checked).length, first: null, notes: ['Не нашли script.js — пришлите папку практики целиком (в ней script.js)'], empty: true };
+  }
+  const run = await runJs(t, rawFiles[main]);
+  const al = Object.fromEntries(alignSteps(t.want, run.logs).map((x) => [x.n, x]));
+  const steps = t.steps.map((s) => (!s.checked || !al[s.n] ? { n: s.n, title: s.title, state: 'skip' } : { n: s.n, title: s.title, state: al[s.n].ok ? 'ok' : 'bad' }));
+  const total = steps.filter((s) => s.state !== 'skip').length, done = steps.filter((s) => s.state === 'ok').length;
+  const fb = steps.find((s) => s.state === 'bad');
+  let first = null;
+  if (fb) {
+    const st = t.steps.find((s) => s.n === fb.n), a = al[fb.n];
+    first = { n: st.n, title: st.title, what: st.what, file: main, labels: [], expected: a.missing.slice(0, 4), mine: a.got.slice(0, 4), more: { how: st.how, hint: st.hint, see: '' } };
+  }
+  const err = run.error && /timed out|слишком долго/i.test(run.error) ? 'Код выполнялся слишком долго — похоже на бесконечный цикл (проверьте условие while / for).' : run.error;
+  const notes = err ? [/бесконечный/.test(err) ? err : 'Ошибка в коде: ' + err + ' — дальше этой строки код не выполнился'] : [];
+  return { steps, done, total, first, notes };
+}
+
 // Проверка без сохранения → { steps, done, total, first, notes }
-export function grade(lessonId, part, rawFiles) {
+export async function grade(lessonId, part, rawFiles) {
   const t = taskOf(lessonId, part);
+  if (t.mode === 'js') return gradeJs(t, rawFiles);
   const { files } = projectRoot(rawFiles);
   if (!files['index.html'] || !String(files['index.html']).trim()) {
     return { steps: t.steps.map((s) => ({ n: s.n, title: s.title, state: s.checked ? 'bad' : 'skip' })), done: 0, total: t.steps.filter((s) => s.checked).length, first: null, notes: ['В архиве нет index.html — сожмите папку практики целиком (в ней index.html)'], empty: true };
@@ -108,7 +133,7 @@ export async function check({ lessonId, part, files, code, device, ip }, now = D
     const wait = Math.ceil((EVERY_MS - (now - Number(last.at))) / 1000);
     throw new HttpError(429, `Следующая проверка — через ${wait} с. Пока сверьте шаг по «Проверьте:» в ТЗ.`, { reason: 'wait', wait });
   }
-  const r = grade(id, part, files);
+  const r = await grade(id, part, files);
   // подсказка подробнее — после трёх попыток подряд, застрявших на том же шаге
   let streak = 0;
   if (r.first) {

@@ -1,0 +1,84 @@
+// Автопроверка практики JavaScript (SPEC.md, модуль 12): код ученика (script.js) выполняется в песочнице (engine/sandbox:
+// отдельный процесс без доступа к файлам и сети, лимиты памяти и времени), затем «Действия из ТЗ» (teacher/<part>-actions.js —
+// клики и ввод на странице), вывод консоли сравнивается со строками «Проверка:» шагов ТЗ.
+// Формат вывода — как в course/scripts/verify.mjs (массивы ["a", "b"], элементы <tag>), чтобы совпадать с ТЗ.
+import { runSandboxAsync } from './sandbox/index.js';
+
+// Консоль как в проверке курса + события, которых нет в учебном DOM песочницы
+const SHIM = "(function(){const G=globalThis,L=G.__logs;"
+  + "const fmt=(x)=>x===null?'null':x===undefined?'undefined':Array.isArray(x)?'['+x.map((v)=>typeof v==='string'?'\"'+v+'\"':fmt(v)).join(', ')+']':(typeof x==='object'&&x&&x.nodeType===1)?'<'+String(x.tagName).toLowerCase()+'>':typeof x==='object'?JSON.stringify(x):String(x);"
+  + "const log=(...a)=>{if(L.length<500)L.push(a.map(fmt).join(' '))};G.console.log=G.console.error=G.console.info=G.console.warn=log;"
+  + "for(const n of ['KeyboardEvent','MouseEvent','InputEvent','SubmitEvent','FocusEvent'])if(typeof G[n]==='undefined'&&typeof G.Event==='function')G[n]=class extends G.Event{constructor(t,o={}){super(t,o);Object.assign(this,o)}};"
+  + "const D=G.document;if(D&&D.body){if(!D.dispatchEvent)D.dispatchEvent=(e)=>D.body.dispatchEvent(e);if(!D.removeEventListener)D.removeEventListener=(t,f)=>D.body.removeEventListener&&D.body.removeEventListener(t,f);}"
+  + "})();\n";
+
+// Шаги ТЗ из script.js: «// ── ШАГ N · НАЗВАНИЕ ──», «// Что:», «// Как:», «// Подсказка:», «// Действие:», «// Проверка[ через N с]:» (+ строки-продолжения)
+const FIELD = /^(Что|Зачем|Как|Проверка|Действие|Действия|Страница|Подсказка|Нельзя|Ответы|Вопрос|Повторяем|ВНИМАНИЕ|Редактор)( через [\d.,]+ с)?:/;
+export function jsSpec(spec) {
+  const steps = [], sync = [], timed = [];
+  const lines = String(spec).split('\n');
+  let cur = null, key = null;
+  for (let i = 0; i < lines.length; i++) {
+    const h = lines[i].match(/^\s*\/\/\s*──\s*ШАГ\s+(\d+)\s*·\s*(.+?)\s*─/);
+    if (h) { cur = { n: Number(h[1]), title: h[2].replace(/\s*\(.*\)\s*$/, '').trim(), what: '', how: '', hint: '', see: '', act: '' }; steps.push(cur); key = null; continue; }
+    if (!cur) continue;
+    const m = lines[i].match(/^\s*\/\/\s*Проверка(?: через ([\d.,]+) с)?:\s?(.*)$/);
+    if (m) {
+      const bucket = [];
+      if (m[2].trim()) bucket.push(m[2].trimEnd());
+      const start = lines[i].indexOf(':', lines[i].indexOf('Проверка')) + 2;
+      while (i + 1 < lines.length) {
+        const next = lines[i + 1];
+        const mm = next.match(/^(\s*\/\/)(\s+)(\S.*)$/);
+        if (!mm || next.indexOf(mm[3]) < start || FIELD.test(mm[3])) break;
+        bucket.push(mm[3].trimEnd());
+        i++;
+      }
+      if (m[1] === undefined) sync.push(...bucket.map((t) => ({ step: cur.n, text: t })));
+      else bucket.forEach((t) => timed.push([parseFloat(m[1].replace(',', '.')), timed.length, { step: cur.n, text: t }]));
+      cur.see = (cur.see ? cur.see + ' · ' : '') + bucket.join(' · ');
+      key = null;
+      continue;
+    }
+    const f = lines[i].match(/^\s*\/\/\s*(Что|Как|Подсказка|Действие|Действия):\s?(.*)$/);
+    if (f) { key = { 'Что': 'what', 'Как': 'how', 'Подсказка': 'hint', 'Действие': 'act', 'Действия': 'act' }[f[1]]; cur[key] = (cur[key] ? cur[key] + ' ' : '') + f[2].trim(); continue; }
+    const c = lines[i].match(/^\s*\/\/\s{2,}(\S.*)$/);
+    if (key && c && !FIELD.test(c[1])) { cur[key] += ' ' + c[1].trim(); continue; }
+    key = null;
+  }
+  timed.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return { steps, want: sync.concat(timed.map((t) => t[2])) };
+}
+
+// Запуск: код ученика, потом действия из ТЗ (в своём блоке — их const не спорят с именами ученика)
+export async function runJs(task, code) {
+  const src = SHIM + String(code || '') + '\n;\n{\n' + (task.actions || '') + '\n}\n';
+  const out = await runSandboxAsync({ key: 'practice:' + task.id, lang: 'js', code: src, page: task.page || null, fetch: task.fetch || null, checks: [], maxLogs: 500 });
+  return { logs: out.logs || [], error: out.error || null };
+}
+
+// Сопоставить вывод с «Проверкой» (наибольшая общая подпоследовательность): пропущенный шаг не сдвигает остальные.
+// → [{ n, ok, missing: [строки «Проверки», которых нет], got: [что вывелось на их месте] }]
+export function alignSteps(want, got) {
+  const n = want.length, m = got.length;
+  const L = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = want[i].text === got[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const matched = new Array(n).fill(-1);
+  for (let i = 0, j = 0; i < n && j < m;) {
+    if (want[i].text === got[j]) { matched[i] = j; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+  }
+  const byStep = new Map();
+  want.forEach((w, i) => {
+    const s = byStep.get(w.step) || { n: w.step, ok: true, missing: [], got: [] };
+    if (matched[i] < 0) {
+      s.ok = false; s.missing.push(w.text);
+      // что вывелось на этом месте: между соседними совпавшими строками
+      let a = -1, b = m;
+      for (let k = i - 1; k >= 0; k--) if (matched[k] >= 0) { a = matched[k]; break; }
+      for (let k = i + 1; k < n; k++) if (matched[k] >= 0) { b = matched[k]; break; }
+      for (const g of got.slice(a + 1, b)) if (!s.got.includes(g) && s.got.length < 3) s.got.push(g);
+    }
+    byStep.set(w.step, s);
+  });
+  return [...byStep.values()].sort((x, y) => x.n - y.n);
+}

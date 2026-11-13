@@ -28,7 +28,7 @@ function prepare(job) {
   const key = crypto.createHash('sha1').update(JSON.stringify([job.key, job.lang, job.code, !!job.snapshot])).digest('hex');
   const { js, error } = toJs(job.code, job.lang);
   if (error) return { key, done: { r: {}, err: {}, logs: [], error } };
-  return { key, input: JSON.stringify({ prelude: PRELUDE, page: job.page ?? null, fetch: job.fetch ?? null, code: js, checks: job.checks, timeout: 1000, snapshot: !!job.snapshot }) };
+  return { key, input: JSON.stringify({ prelude: PRELUDE, page: job.page ?? null, fetch: job.fetch ?? null, code: js, checks: job.checks, timeout: 1000, snapshot: !!job.snapshot, maxLogs: job.maxLogs ?? null }) };
 }
 
 const TIMEOUT_MS = 6000;

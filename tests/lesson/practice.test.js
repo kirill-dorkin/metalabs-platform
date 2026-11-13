@@ -92,7 +92,7 @@ test('автопроверка практики: эталон ✓, загото�
     assert.ok(want.every((w) => !JSON.stringify(r.data).includes(w)), 'строк эталона ученик не видит');
 
     // без index.html
-    const empty = practice.grade('html/13', 'joint', { 'style.css': 'body{}' });
+    const empty = await practice.grade('html/13', 'joint', { 'style.css': 'body{}' });
     assert.equal(empty.done, 0); assert.match(empty.notes[0], /нет index.html/);
 
     // три попытки на одном шаге — подсказка подробнее (время — через сервис)
@@ -124,22 +124,53 @@ test('автопроверка практики: эталон ✓, загото�
     const at = (await call('GET', `/api/teacher/students/${bekov.id}/practice?lesson=html/13`)).data.attempts;
     assert.equal(at.length, 4); assert.equal(at[1].same, true, 'та же заготовка — «без изменений»');
     // нет автопроверки
-    assert.equal((await call('POST', '/api/practice/js/14/joint/check', { files: { 'index.html': 'x' } })).status, 404);
+    assert.equal((await call('POST', '/api/practice/js/21/joint/check', { files: { 'index.html': 'x' } })).status, 404);
   } finally { server.close(); }
 });
 
-test('все практики HTML&CSS: эталон проходит все шаги, заготовка — нет', () => {
+test('все практики HTML&CSS: эталон проходит все шаги, заготовка — нет', async () => {
   const all = JSON.parse(fs.readFileSync(new URL('../../engine/practice-checks.json', import.meta.url), 'utf8'));
   const text = (d) => Object.fromEntries(Object.entries(dirFiles(d)).map(([k, v]) => [k, /\.(html|css)$/.test(k) ? v.toString('utf8') : '']));
   let n = 0;
   for (const [id, parts] of Object.entries(all)) for (const part of Object.keys(parts)) {
+    if (parts[part].mode === 'js') continue;
     const L = new URL('../../course/' + id + '/', import.meta.url).pathname;
-    const sol = practice.grade(id, part, text(L + 'teacher/' + part + '-solution'));
+    const sol = await practice.grade(id, part, text(L + 'teacher/' + part + '-solution'));
     assert.equal(sol.done, sol.total, id + ' ' + part + ': эталон — ' + JSON.stringify(sol.first));
     assert.ok(sol.total > 0, id + ' ' + part + ': нет проверяемых шагов');
-    const st = practice.grade(id, part, text(L + 'materials/' + part));
+    const st = await practice.grade(id, part, text(L + 'materials/' + part));
     assert.ok(st.done < st.total, id + ' ' + part + ': заготовка проходит всё');
     n++;
   }
   assert.ok(n >= 39);
+});
+
+test('практика JavaScript: эталон ✓ (с действиями на странице), заготовка ✗ с «ждали в консоли», бесконечный цикл — без зависания', async () => {
+  const all = JSON.parse(fs.readFileSync(new URL('../../engine/practice-checks.json', import.meta.url), 'utf8'));
+  const js = Object.entries(all).flatMap(([id, parts]) => Object.entries(parts).filter(([, t]) => t.mode === 'js').map(([part]) => [id, part]));
+  assert.ok(js.length >= 60, 'практик JS с автопроверкой: ' + js.length);
+  for (const [id, part] of [['js/02', 'joint'], ['js/16', 'joint'], ['js/19', 'homework']]) {
+    const L = new URL('../../course/' + id + '/', import.meta.url).pathname;
+    const sol = await practice.grade(id, part, { 'joint/script.js': fs.readFileSync(L + 'teacher/' + part + '-solution.js', 'utf8'), 'joint/index.html': '' });
+    assert.equal(sol.done, sol.total, id + ' ' + part + ': ' + JSON.stringify(sol.first) + sol.notes);
+    const st = await practice.grade(id, part, { 'script.js': fs.readFileSync(L + 'materials/' + part + '/script.js', 'utf8') });
+    assert.ok(st.done < st.total);
+    assert.ok(st.first.expected.length, 'что ждали — из «Проверки» ТЗ');
+  }
+  // js/16: шаг 1 сделан, шаг 2 нет — шаг 3 проверяется сам по себе (выравнивание, а не по номеру строки)
+  const L = new URL('../../course/js/16/', import.meta.url).pathname;
+  const sol = fs.readFileSync(L + 'teacher/joint-solution.js', 'utf8');
+  const noTheme = sol.replace(/theme\.addEventListener\("click"[\s\S]*?\n\}\);\n/, '');
+  assert.notEqual(noTheme, sol);
+  const r = await practice.grade('js/16', 'joint', { 'script.js': noTheme });
+  assert.equal(r.steps.find((s) => s.n === 1).state, 'ok');
+  assert.equal(r.steps.find((s) => s.n === 2).state, 'bad');
+  assert.equal(r.steps.find((s) => s.n === 3).state, 'ok', JSON.stringify(r.steps));
+  assert.equal(r.first.n, 2);
+  // бесконечный цикл
+  const t0 = Date.now();
+  const loop = await practice.grade('js/02', 'joint', { 'script.js': 'while (true) {}' });
+  assert.ok(Date.now() - t0 < 8000);
+  assert.match(loop.notes[0], /слишком долго — похоже на бесконечный цикл/);
+  assert.equal(loop.done, 0);
 });

@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runMarkup } from '../engine/markup-check.js';
+import { jsSpec, runJs, alignSteps } from '../engine/js-check.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const C = path.join(ROOT, 'course');
@@ -145,8 +146,49 @@ export function exportPractice({ log = console.log } = {}) {
   return { out, problems };
 }
 
+// JavaScript: код ученика — materials/<part>/script.js; эталон — teacher/<part>-solution.js; действия — teacher/<part>-actions.js.
+// Берём только практики, где эталон в песочнице выводит ровно «Проверку» ТЗ (как в verify.mjs), а заготовка — нет.
+// Пока без: «── RELOAD ──» (перезагрузка страницы), модулей из нескольких файлов (js/21).
+export async function exportJs({ log = console.log } = {}) {
+  const out = {};
+  for (const n of fs.readdirSync(path.join(C, 'js')).sort()) {
+    for (const part of ['joint', 'solo', 'homework']) {
+      const mdir = path.join(C, 'js', n, 'materials', part), T = path.join(C, 'js', n, 'teacher');
+      const specFile = path.join(mdir, 'script.js'), solFile = path.join(T, part + '-solution.js'), actFile = path.join(T, part + '-actions.js');
+      if (!fs.existsSync(specFile) || !fs.existsSync(solFile)) continue;
+      const id = 'js/' + n;
+      let actions = fs.existsSync(actFile) ? fs.readFileSync(actFile, 'utf8') : '';
+      if (/── RELOAD ──/.test(actions)) { log('· ' + id + ' ' + part + ' — пропуск: перезагрузка страницы в действиях'); continue; }
+      actions = actions.replace(/^\/\/ ── HELPERS END ──.*$/m, '');
+      const spec = fs.readFileSync(specFile, 'utf8');
+      const { steps, want } = jsSpec(spec);
+      if (!steps.length || !want.length) { log('· ' + id + ' ' + part + ' — пропуск: нет шагов с «Проверкой»'); continue; }
+      const htmlF = path.join(mdir, 'index.html');
+      const html = fs.existsSync(htmlF) ? fs.readFileSync(htmlF, 'utf8') : '';
+      const page = /<(main|section|ul|article|div|form)\b/.test(html) ? html.replace(/<script[^>]*src=[^>]*><\/script>/g, '') : null;
+      const fetch = {};
+      for (const f of fs.readdirSync(mdir)) if (/\.json$/.test(f) && f !== 'package.json') fetch[f] = JSON.parse(fs.readFileSync(path.join(mdir, f), 'utf8'));
+      const task = { id: id + ':' + part, mode: 'js', actions, page, fetch: Object.keys(fetch).length ? fetch : null };
+      const sol = await runJs(task, fs.readFileSync(solFile, 'utf8'));
+      const same = !sol.error && sol.logs.length === want.length && want.every((w, i) => w.text === sol.logs[i]);
+      if (!same) { log('· ' + id + ' ' + part + ' — пропуск: эталон в песочнице выводит не то' + (sol.error ? ' (' + sol.error + ')' : '')); continue; }
+      const start = await runJs(task, spec);
+      const startSteps = alignSteps(want, start.logs);
+      if (startSteps.every((x) => x.ok)) { log('· ' + id + ' ' + part + ' — пропуск: заготовка проходит все шаги'); continue; }
+      const done0 = new Set(startSteps.filter((x) => x.ok).map((x) => x.n));
+      (out[id] ||= {})[part] = {
+        mode: 'js', ...task,
+        steps: steps.map(({ n: k, title, what, how, hint, see, act }) => ({ n: k, title, what, how: [how, act && 'Действие: ' + act].filter(Boolean).join(' '), hint, see, file: 'script.js', checked: want.some((w) => w.step === k) && !done0.has(k) })),
+        want, files: ['script.js'],
+      };
+    }
+  }
+  return out;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { out, problems } = exportPractice();
+  Object.assign(out, await exportJs());
   const parts = Object.values(out).reduce((s, x) => s + Object.keys(x).length, 0);
   if (!process.argv.includes('--check')) fs.writeFileSync(path.join(ROOT, 'engine', 'practice-checks.json'), JSON.stringify(out));
   console.log('✓ engine/practice-checks.json: практик с автопроверкой — ' + parts);

@@ -44,7 +44,7 @@ async function main(job) {
     } catch (e) { /* бесконечный цикл в критерии — не засчитан */ }
     await settle();
   }
-  const res = JSON.parse(run('JSON.stringify({ r: __r, err: __rerr, logs: __logs.slice(0, 50) })', 500));
+  const res = JSON.parse(run('JSON.stringify({ r: __r, err: __rerr, logs: __logs.slice(0, ' + (Number(job.maxLogs) || 50) + ') })', 500));
   // снимок страницы после запуска — для кнопки «Запустить» у ученика
   if (job.snapshot) { try { res.html = String(run('globalThis.document ? document.body.innerHTML : null', 500) ?? ''); } catch { res.html = null; } }
   return { ...res, error };
