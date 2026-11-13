@@ -668,6 +668,16 @@ setInterval(() => {
 // ───────── Рендер
 const STEPPED = { run: 'run', memory: 'memory', tree: 'tree', dom: 'dom', page: 'page' };
 const maxStep = (s) => (s.type === 'theory' && s.focus ? s.focus.length - 1 : STEPPED[s.type] ? L[STEPPED[s.type]][s.demo].steps.length - 1 : s.type === 'trace' ? s.trace.rows.length - 1 : s.type === 'belt' ? beltRun(L.belt[s.demo]) + 2 : s.steps ? s.steps - 1 : 0);
+// окна-страницы (iframe) пересоздаются при каждой отрисовке: пока страница не загрузилась, окно прозрачно
+// (под ним фон окна в цвет темы) — без белой вспышки при «Показать решение» и смене слайда
+function fadeFrames(root) {
+  root.querySelectorAll('iframe').forEach((f) => {
+    f.style.opacity = '0';
+    const show = () => { f.style.opacity = ''; };
+    f.addEventListener('load', show, { once: true });
+    setTimeout(show, 900);
+  });
+}
 function render(isNavigation) {
   const s = slides[current], st = state();
   const V = {
@@ -682,6 +692,7 @@ function render(isNavigation) {
   else content = head(s) + V[s.type]();
   const bare = s.type === 'cover' || s.type === 'end';
   stage.innerHTML = '<section class="slide active ' + (isNavigation ? '' : 'instant') + (bare ? ' cover' : '') + ' type-' + s.type + '" aria-label="Слайд ' + (current + 1) + ' из ' + slides.length + '">' + (bare ? content : '<div class="slide-content">' + content + '</div>') + '</section>';
+  fadeFrames(stage);
   fitCode();
   if (!exploring) { if (MOBILE) mobileFlow(); /* в столбик место не резервируем и код не ужимаем — страница листается */ else if (isNavigation && !KEEP[current]) explore(isNavigation); else { keepPlace(); fitCode(); } }
   document.getElementById('sectionTitle').textContent = s.section || '';
