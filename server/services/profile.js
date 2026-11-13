@@ -29,8 +29,20 @@ const dayEnd = (ms) => { // конец дня занятия по времени
   return d.getTime() + shift;
 };
 
-// Показатели по урокам и ученикам → профиль
+// Профиль считается из многих запросов, а нужен в нескольких местах (карточки групп, группа, урок, разминка) — минута в памяти
+const memo = new Map();
 export async function groupProfile(groupId, now = Date.now()) {
+  const hit = memo.get(groupId);
+  if (hit && Math.abs(now - hit.at) < 60_000) return hit.value;
+  const value = await computeProfile(groupId, now);
+  memo.set(groupId, { at: now, value });
+  return value;
+}
+const forget = (groupId) => memo.delete(groupId);
+export const clearProfileCache = () => memo.clear(); // тесты: данные вставили — пересчитать сразу
+
+// Показатели по урокам и ученикам → профиль
+async function computeProfile(groupId, now = Date.now()) {
   const g = await groups.find(groupId);
   if (!g) throw new HttpError(404, 'Группа не найдена');
   const db = await getDb();
@@ -175,5 +187,6 @@ export async function addNote(groupId, text, now = Date.now()) {
   const db = await getDb();
   const id = crypto.randomBytes(6).toString('base64url');
   await db.run('INSERT INTO group_notes (id, group_id, text, at) VALUES (?, ?, ?, ?)', [id, g.id, t, now]);
+  forget(g.id); // наблюдение видно сразу
   return { id, text: t, at: now };
 }

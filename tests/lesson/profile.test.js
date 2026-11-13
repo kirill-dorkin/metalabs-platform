@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from './helpers.js';
 import { getDb } from '../../server/db.js';
-import { profileKind } from '../../server/services/profile.js';
+import { profileKind, clearProfileCache } from '../../server/services/profile.js';
 
 test('правила профиля', () => {
   const m = (o) => ({ pace: null, understanding: null, retention: null, practice: null, presence: null, ...o });
@@ -46,6 +46,7 @@ test('профиль группы из данных: понимание, раз�
         await db.run('INSERT INTO poll_answers (meeting_id, slide, round, student_id, choice, correct, skill, device, at) VALUES (?, 5, 1, ?, 0, 1, ?, NULL, ?)', ['m' + k, s.id, lesson + ':y', at]);
       }
     }
+    clearProfileCache();
     p = (await call('GET', `/api/teacher/groups/${g.id}/profile`)).data;
     assert.equal(p.withData, 3);
     assert.equal(p.metrics.understanding, Math.round((2 * 10 + 4 * 3) / 60 * 100)); // 53%
@@ -62,12 +63,14 @@ test('профиль группы из данных: понимание, раз�
           ['p' + k + i, 's:' + s.id, g.id, 'm' + k, s.id, lesson, i < 2 ? 5 : 1, at + 60_000]);
       }
     }
+    clearProfileCache();
     p = (await call('GET', `/api/teacher/groups/${g.id}/profile`)).data;
     assert.equal(p.metrics.practice, Math.round((2 * 100 + 4 * 20) / 6), 'лучший результат к концу дня, среди всех (посещаемости нет)');
     assert.equal(p.kind, 'support');
     assert.equal(p.warmupCount, 3);
     // наблюдение — с датой, профиль не меняет
     await call('POST', `/api/teacher/groups/${g.id}/notes`, { text: 'Группа устала после каникул' });
+    clearProfileCache();
     p = (await call('GET', `/api/teacher/groups/${g.id}/profile`)).data;
     assert.equal(p.notes[0].text, 'Группа устала после каникул'); assert.equal(p.kind, 'support');
   } finally { server.close(); }
