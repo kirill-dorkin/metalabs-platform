@@ -54,6 +54,7 @@ const toHome = () => location.replace('/');
 async function route() {
   exams.stop();
   lessonPage.stop();
+  app.onclick = null; app.onsubmit = null; // обработчики прошлой страницы не должны срабатывать на новой
   const [path, qs = ''] = (location.hash || '#/').slice(2).split('?');
   const [section, ...rest] = path.split('/').filter(Boolean);
   const query = new URLSearchParams(qs);

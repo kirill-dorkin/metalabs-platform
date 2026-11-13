@@ -72,7 +72,7 @@ function groupBar() {
     return `<div class="lp-groups"><span class="muted small">Групп пока нет — ссылки и результаты общие.</span><a class="text-btn" href="#/groups">+ Создать группу</a></div>`;
   }
   return `<div class="lp-groups" role="tablist" aria-label="Группа">
-    ${S.groups.map((g) => `<button type="button" role="tab" class="lp-chip${g.id === S.gid ? ' on' : ''}" data-g="${g.id}" aria-selected="${g.id === S.gid}">${esc(g.title)} <small>${g.count}</small></button>`).join('')}
+    ${S.groups.map((g) => `<button type="button" role="tab" class="lp-chip${g.id === S.gid ? ' on' : ''}" data-g="${g.id}" aria-selected="${g.id === S.gid}">${esc(g.title)} <small>· ${g.count} ${plural(g.count, 'ученик', 'ученика', 'учеников')}</small></button>`).join('')}
     <button type="button" role="tab" class="lp-chip${!S.gid ? ' on' : ''}" data-g="" aria-selected="${!S.gid}">Все ученики</button>
     <a class="text-btn lp-gm" href="#/groups">Группы →</a></div>`;
 }
@@ -203,8 +203,8 @@ function render() {
 
 // ───────── Посещаемость: сама, по ссылке группы (ученики один раз выбирают себя, дальше «я здесь» раз в 30 с)
 const ATT = {
-  present: (s) => (s.place === 'class' ? ['в классе', 'lime'] : [`онлайн · ${s.minutes} мин`, 'lime']),
-  partial: (s) => [`частично · ${s.minutes} мин`, 'orange'],
+  present: (s) => (s.place === 'class' ? ['в классе', 'lime'] : [`${s.instead ? 'онлайн вместо очного' : 'онлайн'} · ${s.minutes} мин`, s.instead ? 'orange' : 'lime']),
+  partial: (s) => [`${s.instead ? 'онлайн вместо очного' : 'онлайн'}, частично · ${s.minutes} мин`, 'orange'],
   excused: () => ['отпросился', 'purple'],
   absent: () => ['не был', 'red'],
 };
@@ -226,17 +226,18 @@ function attendanceHtml(list) {
   const extra = (s) => [
     s.late ? `опоздал на ${s.lateMin} мин` : '',
     s.left ? 'ушёл раньше' : '',
-    s.place === 'online' && s.watched !== null && s.watched < 70 ? `смотрел ${s.watched}%` : '',
-    s.gaps > 1 ? `выпадал ${s.gaps} раза` : '',
-    s.status === 'excused' && s.reason ? '«' + esc(s.reason) + '»' : '',
-    s.inRoster ? '' : 'нет в списке',
+    s.place === 'online' && s.watched !== null && s.watched < 70 ? `урок на экране ${s.watched}% времени` : '',
+    s.gaps > 1 ? `связь прерывалась ${s.gaps} ${plural(s.gaps, 'раз', 'раза', 'раз')}` : '',
+    s.status === 'excused' && s.reason ? 'причина: «' + esc(s.reason) + '»' : '',
+    s.mode === 'online' ? 'учится онлайн' : '',
+    s.inRoster ? '' : 'нет в списке группы',
   ].filter(Boolean).join(' · ');
   return `<div class="att-head"><b>Посещаемость</b>
       ${m.live ? '<span class="pill lime"><span class="dot"></span>идёт занятие</span>' : `<span class="muted small">занятие ${esc(dayTime(m.startedAt))} · ${m.minutes} мин</span>`}
-      ${list.length > 1 ? `<span class="att-dates">${list.map((x, i) => `<button type="button" class="text-btn${x === m ? ' on' : ''}" data-att="${i}">${esc(new Date(x.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }))}</button>`).join('')}</span>` : ''}</div>
+      ${list.length > 1 ? `<span class="att-dates">${list.map((x, i) => `<button type="button" class="text-btn${x === m ? ' on' : ''}" data-att="${i}">${esc(new Date(x.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }))}</button>`).join('')}</span>` : ''}</div>
     <div class="att-sum">
       <span><b>${t.here}</b> из ${t.roster || m.students.length} на уроке</span>
-      <span>в классе <b>${t.inClass}</b></span><span>онлайн <b>${t.online}</b></span>
+      <span>в классе <b>${t.inClass}</b></span><span>онлайн <b>${t.online}</b></span>${t.instead ? `<span>из них онлайн вместо очного <b>${t.instead}</b></span>` : ''}
       ${t.late ? `<span>опоздали <b>${t.late}</b></span>` : ''}${t.excused ? `<span>отпросились <b>${t.excused}</b></span>` : ''}
       <span class="${t.absent ? 'att-bad' : ''}">${m.live ? 'ещё нет' : 'не были'} <b>${t.absent}</b></span>
     </div>

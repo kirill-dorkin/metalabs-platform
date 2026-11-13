@@ -22,6 +22,9 @@ function showStep(n) {
   });
 }
 let code = '';
+let roster = [], picked = ''; // тестирование группы: ученики [{ id, name }] и выбранная запись
+const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
+const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const getCode = () => boxes.map((b) => b.value).join('');
 function fillCode(str) {
@@ -71,11 +74,18 @@ async function checkCode() {
     if (!r.open) throw new Error('Вход в это тестирование закрыт преподавателем.');
     code = c;
     $('#sessTitle').textContent = r.title;
+    $('#heroEyebrow').textContent = r.title;
+    const h = Math.floor(r.durationMin / 60), m = r.durationMin % 60;
+    $('#step3Label').textContent = '03 · ' + (h ? `${h} ${plural(h, 'час', 'часа', 'часов')}` : '') + (m ? ` ${m} мин` : '') + ' на тест';
     step = 2;
     showStep(2);
     $('#step1').classList.add('hidden');
     $('#step2').classList.remove('hidden');
-    $('#lastName').focus();
+    // тестирование группы — ученик выбирает себя из списка (ФИО уже записано), иначе вводит ФИО
+    roster = r.group?.students || [];
+    picked = '';
+    showRoster(roster.length > 0);
+    if (!roster.length) $('#lastName').focus();
   } catch (e) {
     otp.classList.add('invalid', 'shake');
     setTimeout(() => otp.classList.remove('shake'), 400);
@@ -84,6 +94,34 @@ async function checkCode() {
     $('#next').disabled = false;
     $('#next').textContent = 'Продолжить →';
   }
+}
+
+function showRoster(on) {
+  $('#rosterBox').classList.toggle('hidden', !on);
+  $('#manualBox').classList.toggle('hidden', on);
+  $('#step2Label').textContent = on ? '02 · Выбор себя' : '02 · ФИО';
+  if (!on) return;
+  const saved = store.get('mlp_me') || '';
+  if (roster.some((x) => x.id === saved)) picked = saved;
+  const paint = () => {
+    $('#roster').innerHTML = roster.map((x) => `<button type="button" role="radio" aria-checked="${x.id === picked}" class="jn-lesson jn-person${x.id === picked ? ' on' : ''}" data-s="${escH(x.id)}"><span>${escH(x.name)}</span></button>`).join('');
+  };
+  $('#roster').onclick = (e) => { const b = e.target.closest('[data-s]'); if (b) { picked = b.dataset.s; showError('#errR', ''); paint(); } };
+  paint();
+}
+$('#manual').onclick = () => { showRoster(false); $('#lastName').focus(); };
+
+async function joinPicked() {
+  if (!picked) { showError('#errR', 'Нажмите на свою фамилию в списке.'); return; }
+  const btn = $('#goR');
+  btn.disabled = true; btn.textContent = 'Входим…';
+  try {
+    const r = await api('/api/exam/join', { method: 'POST', body: { code, studentId: picked, device: deviceId() } });
+    store.set('mlp_me', picked);
+    store.set('mlp_token', r.token);
+    showStep(3);
+    location.href = '/exam/test';
+  } catch (e) { showError('#errR', e.message); btn.disabled = false; btn.textContent = 'Войти в тест ↗'; }
 }
 
 $('#back').onclick = () => {
@@ -172,7 +210,7 @@ async function join() {
 
 $('#join').addEventListener('submit', (e) => {
   e.preventDefault();
-  if (step === 1) checkCode(); else join();
+  if (step === 1) checkCode(); else if (roster.length && !$('#rosterBox').classList.contains('hidden')) joinPicked(); else join();
 });
 
 const preset = new URLSearchParams(location.search).get('code');

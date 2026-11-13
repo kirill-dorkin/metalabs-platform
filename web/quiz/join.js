@@ -9,7 +9,8 @@ let lessons = [];
 let track = store.get('mlq_track') || 'js';
 let chosen = null;
 const G = new URLSearchParams(location.search).get('g') || '';
-let names = []; // список группы — если пришли по ссылке группы
+let roster = []; // ученики группы [{ id, name }] — если пришли по ссылке группы
+let studentId = '';
 
 $('#fullName').value = store.get('mlq_name') || '';
 
@@ -43,7 +44,7 @@ function pick(lesson, collapse) {
   } else {
     renderList();
   }
-  if (!names.length && !$('#fullName').value) $('#fullName').focus();
+  if (!roster.length && !$('#fullName').value) $('#fullName').focus();
 }
 
 $('#change').onclick = () => {
@@ -53,20 +54,24 @@ $('#change').onclick = () => {
   renderList();
 };
 
-// Список группы вместо поля имени: нажал на себя — имя выбрано (браузер запоминает выбор)
+// Список группы вместо поля имени: нажал на себя (ФИО полностью) — выбран ученик группы (браузер запоминает выбор)
 function renderRoster(group) {
-  names = group.names;
+  roster = group.students;
   $('#groupName').textContent = '· ' + group.title;
   const lead = $('.join-hero .lead');
   if (lead) lead.textContent = 'Нажмите на свою фамилию — и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на нужные слайды. Проходить можно сколько угодно раз.';
   $('#rosterBox').classList.remove('hidden');
   $('#nameField').classList.add('hidden');
-  const saved = (store.get('mlq_name') || '').toLowerCase();
-  $('#fullName').value = names.find((n) => n.toLowerCase() === saved) || '';
+  const saved = store.get('ml_me:' + group.title) || '';
+  const me = roster.find((x) => x.id === saved);
+  studentId = me ? me.id : '';
+  $('#fullName').value = me ? me.name : '';
   const paint = () => {
-    const cur = $('#fullName').value;
-    $('#roster').innerHTML = names.map((n) => `<button type="button" role="radio" aria-checked="${n === cur}" class="jn-lesson jn-person${n === cur ? ' on' : ''}" data-n="${esc(n)}"><span>${esc(n)}</span></button>`).join('');
-    $$('#roster [data-n]').forEach((b) => b.addEventListener('click', () => { $('#fullName').value = b.dataset.n; showError(''); paint(); }));
+    $('#roster').innerHTML = roster.map((x) => `<button type="button" role="radio" aria-checked="${x.id === studentId}" class="jn-lesson jn-person${x.id === studentId ? ' on' : ''}" data-s="${esc(x.id)}"><span>${esc(x.name)}</span></button>`).join('');
+    $$('#roster [data-s]').forEach((b) => b.addEventListener('click', () => {
+      const x = roster.find((y) => y.id === b.dataset.s);
+      studentId = x.id; $('#fullName').value = x.name; store.set('ml_me:' + group.title, x.id); showError(''); paint();
+    }));
   };
   paint();
 }
@@ -82,7 +87,7 @@ async function load() {
     try { fromLink = await api('/api/lesson/info?id=' + encodeURIComponent(wanted) + (G ? '&g=' + encodeURIComponent(G) : '')); } catch { /* остаётся урок из списка */ }
   }
   if (fromLink) { track = fromLink.track; pick(fromLink, true); }
-  if (fromLink?.group?.names?.length) renderRoster(fromLink.group);
+  if (fromLink?.group?.students?.length) renderRoster(fromLink.group);
   renderTracks();
   renderList();
 }
@@ -91,10 +96,10 @@ $('#join').addEventListener('submit', async (e) => {
   e.preventDefault();
   showError('');
   if (!chosen) return showError('Выберите урок.');
-  if (names.length && !$('#fullName').value) return showError('Нажмите на свою фамилию в списке.');
+  if (roster.length && !studentId) return showError('Нажмите на свою фамилию в списке.');
   $('#go').disabled = true;
   try {
-    const r = await api('/api/lesson/start', { method: 'POST', body: { lessonId: chosen.id, fullName: $('#fullName').value, device: deviceId(), ...(G ? { g: G } : {}) } });
+    const r = await api('/api/lesson/start', { method: 'POST', body: { lessonId: chosen.id, fullName: $('#fullName').value, device: deviceId(), ...(G ? { g: G } : {}), ...(studentId ? { studentId } : {}) } });
     store.set('mlq_name', $('#fullName').value.trim());
     store.set('mlq_token', r.token);
     location.href = '/quiz/test';

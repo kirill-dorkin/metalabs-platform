@@ -158,6 +158,18 @@ export function createApi() {
     const g = await groups.get(req.params.id);
     sendCsv(res, 'Журнал ' + g.title, lesson.studentsCsv(await studentsTable(req.query.since, g)));
   }));
+  // ученики группы: добавить списком, изменить ФИО и формат обучения, убрать в архив (результаты остаются)
+  T.get('/groups/:id/students', wrap(async (req, res) => res.json(await groups.get(req.params.id, { withArchived: true }))));
+  T.post('/groups/:id/students', wrap(async (req, res) => {
+    const g = await groups.addStudents(req.params.id, req.body || {});
+    await exam.syncGroupRoster(g);
+    res.json(g);
+  }));
+  T.patch('/students/:id', wrap(async (req, res) => {
+    const st = await groups.updateStudent(req.params.id, req.body || {});
+    await exam.syncGroupRoster(await groups.get(st.groupId));
+    res.json(st);
+  }));
   T.patch('/groups/:id', wrap(async (req, res) => {
     const g = await groups.update(req.params.id, req.body || {});
     if (req.body?.roster !== undefined) await exam.syncGroupRoster(g);

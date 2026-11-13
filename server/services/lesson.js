@@ -67,33 +67,35 @@ export function lessons() {
 
 // ───────── Ученик
 // g — код ссылки урока группы (ученик пришёл к тесту из урока): попытка относится к этой группе,
-// а если у группы есть список — ученик выбирает себя из него (опечатки и «сдал за другого» не проходят)
-export async function start({ lessonId, fullName, device, g }) {
+// а если в группе есть ученики — ученик выбирает себя из списка (studentId): попытка привязана к его записи и ФИО
+export async function start({ lessonId, fullName, device, g, studentId }) {
   const lesson = await lessonOf(String(lessonId ?? ''));
   const group = g ? await groupOfCode(g) : null;
-  let name = capitalize(fullName);
-  if (group && group.roster.length) {
-    const hit = groups.shortNames(group).find((n) => nameKey(n) === nameKey(name));
-    if (!hit) throw new HttpError(400, 'Выберите себя из списка группы', { field: 'fullName' });
-    name = hit;
+  let name = capitalize(fullName), student = null;
+  if (group && group.students.length) {
+    student = groups.studentFor(group, studentId ? String(studentId) : null, studentId ? null : name);
+    if (!student) throw new HttpError(400, 'Выберите себя из списка группы', { field: 'fullName' });
+    name = student.fullName;
   }
   if (name.split(' ').length < 2 || name.length < 5) throw new HttpError(400, 'Введите фамилию и имя полностью', { field: 'fullName' });
   const key = nameKey(name);
   const dev = String(device || '').slice(0, 80) || null;
   const db = await getDb();
   // Незаконченная попытка — продолжаем её (закрыл вкладку, сменил телефон)
-  const open = await db.get("SELECT token FROM quiz_attempts WHERE lesson_id = ? AND name_key = ? AND status = 'active' ORDER BY created_at DESC", [lesson.id, key]);
+  const open = student
+    ? await db.get("SELECT token FROM quiz_attempts WHERE lesson_id = ? AND status = 'active' AND (student_id = ? OR (student_id IS NULL AND name_key = ?)) ORDER BY created_at DESC", [lesson.id, student.id, key])
+    : await db.get("SELECT token FROM quiz_attempts WHERE lesson_id = ? AND name_key = ? AND status = 'active' ORDER BY created_at DESC", [lesson.id, key]);
   if (open) return { token: open.token, resumed: true };
-  return newAttempt(lesson, name, key, dev, group?.id ?? null);
+  return newAttempt(lesson, name, key, dev, group?.id ?? null, student?.id ?? null);
 }
 
-async function newAttempt(lesson, name, key, device = null, groupId = null) {
+async function newAttempt(lesson, name, key, device = null, groupId = null, studentId = null) {
   const db = await getDb();
   // Порядок вопросов — как в уроке, варианты перемешаны в каждой попытке
   const layout = lesson.questions.map((q) => ({ id: q.id, perm: shuffle(q.options.map((_, i) => i)) }));
   const token = crypto.randomBytes(24).toString('base64url');
-  await db.run('INSERT INTO quiz_attempts (id, lesson_id, token, full_name, name_key, status, created_at, layout, answers, device, group_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [uid(), lesson.id, token, name, key, 'active', now(), JSON.stringify(layout), '{}', device, groupId]);
+  await db.run('INSERT INTO quiz_attempts (id, lesson_id, token, full_name, name_key, status, created_at, layout, answers, device, group_id, student_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [uid(), lesson.id, token, name, key, 'active', now(), JSON.stringify(layout), '{}', device, groupId, studentId]);
   return { token, resumed: false };
 }
 
@@ -101,7 +103,7 @@ async function newAttempt(lesson, name, key, device = null, groupId = null) {
 export async function retake(token) {
   const a = await attemptByToken(token);
   if (a.status === 'active') return { token: a.token, resumed: true };
-  return newAttempt(await lessonOf(a.lesson_id), a.full_name, a.name_key, a.device || null, a.group_id || null);
+  return newAttempt(await lessonOf(a.lesson_id), a.full_name, a.name_key, a.device || null, a.group_id || null, a.student_id || null);
 }
 
 async function attemptByToken(token) {
@@ -236,13 +238,19 @@ export async function lessonResults(lessonId, since, groupId) {
   const db = await getDb();
   const ids = idsOf(lesson.id);
   const rows = (await db.all(`SELECT * FROM quiz_attempts WHERE lesson_id IN (${ids.map(() => '?').join(', ')}) AND created_at >= ? ORDER BY created_at`, [...ids, sinceOf(since)]))
-    .filter((a) => inGroup(a.group_id, a.name_key));
+    .filter((a) => inGroup(a.group_id, a.name_key, a.student_id));
   const total = lesson.questions.length;
+  // с группой — строка на ученика (запись с ФИО и форматом обучения); без группы — по фамилии и имени
+  const who = (a) => {
+    const st = group ? groups.studentFor(group, a.student_id, a.name_key) : null;
+    return st ? { key: 's:' + st.id, name: st.fullName, studentId: st.id, mode: st.mode } : { key: a.name_key, name: a.full_name };
+  };
+  for (const a of rows) a.who = who(a);
 
   const students = new Map();
   for (const a of rows) {
-    const s = students.get(a.name_key) || { key: a.name_key, name: a.full_name, attempts: [], deviceSet: new Set() };
-    s.name = a.full_name; // последнее написание
+    const s = students.get(a.who.key) || { ...a.who, attempts: [], deviceSet: new Set() };
+    if (!a.who.studentId) s.name = a.full_name; // последнее написание
     if (a.device) s.deviceSet.add(a.device);
     const result = a.result ? JSON.parse(a.result) : null;
     s.attempts.push({
@@ -250,7 +258,7 @@ export async function lessonResults(lessonId, since, groupId) {
       answered: Object.keys(JSON.parse(a.answers)).length, total,
       wrong: result ? [...new Set(result.items.filter((i) => !i.correct).map((i) => skills[i.skill] || i.skill))] : [],
     });
-    students.set(a.name_key, s);
+    students.set(a.who.key, s);
   }
   const list = [...students.values()].map(({ deviceSet, ...s }) => {
     const done = s.attempts.filter((x) => x.status === 'done');
@@ -268,17 +276,17 @@ export async function lessonResults(lessonId, since, groupId) {
   });
   // из списка группы, но теста не открывали
   if (group) {
-    const have = new Set(list.map((s) => nameKey(s.key)));
-    for (const n of groups.shortNames(group)) {
-      if (have.has(nameKey(n))) continue;
-      list.push({ key: nameKey(n), name: n, attempts: [], devices: 0, tries: 0, first: null, last: null, best: null, active: null, lastAt: null, weak: [], missing: true });
+    const have = new Set(list.map((s) => s.key));
+    for (const st of group.students) {
+      if (have.has('s:' + st.id)) continue;
+      list.push({ key: 's:' + st.id, name: st.fullName, studentId: st.id, mode: st.mode, attempts: [], devices: 0, tries: 0, first: null, last: null, best: null, active: null, lastAt: null, weak: [], missing: true });
     }
   }
   list.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 
   // Вопросы — по ПЕРВОЙ попытке каждого ученика: так видно, что было непонятно после урока
   const firsts = new Map();
-  for (const a of rows) if (a.status === 'done' && !firsts.has(a.name_key)) firsts.set(a.name_key, JSON.parse(a.result));
+  for (const a of rows) if (a.status === 'done' && !firsts.has(a.who.key)) firsts.set(a.who.key, JSON.parse(a.result));
   const questions = lesson.questions.map((q) => {
     const its = [...firsts.values()].map((r) => r.items.find((i) => i.id === q.id)).filter(Boolean);
     const picks = q.options.map(() => 0);
@@ -318,8 +326,8 @@ export async function deleteAttempt(id) {
 export async function studentsTable(since, inGroup = () => true) {
   const db = await getDb();
   // «возвраты» в таблицу уроков не идут: это повторение, а не отдельный урок
-  const rows = (await db.all("SELECT lesson_id, name_key, full_name, percent, group_id FROM quiz_attempts WHERE status = 'done' AND created_at >= ? AND lesson_id NOT LIKE 'review/%' ORDER BY created_at", [sinceOf(since)]))
-    .filter((r) => inGroup(r.group_id, r.name_key));
+  const rows = (await db.all("SELECT lesson_id, name_key, full_name, percent, group_id, student_id FROM quiz_attempts WHERE status = 'done' AND created_at >= ? AND lesson_id NOT LIKE 'review/%' ORDER BY created_at", [sinceOf(since)]))
+    .filter((r) => inGroup(r.group_id, r.name_key, r.student_id));
   for (const r of rows) r.lesson_id = canon(r.lesson_id);
   const all = lessons();
   const order = Object.fromEntries(all.map((l, i) => [l.id, i]));
@@ -445,5 +453,5 @@ export async function reviewsList() {
 export async function testInfo(id, g) {
   const l = await lessonOf(String(id ?? ''));
   const group = g ? await groupOfCode(g) : null;
-  return { id: l.id, track: l.track, n: l.n, title: l.title, count: l.questions.length, review: !!l.review, group: group ? { title: group.title, names: groups.shortNames(group) } : null };
+  return { id: l.id, track: l.track, n: l.n, title: l.title, count: l.questions.length, review: !!l.review, group: group ? { title: group.title, students: groups.pickList(group) } : null };
 }

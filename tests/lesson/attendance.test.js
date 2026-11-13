@@ -15,7 +15,10 @@ test('посещаемость: всё само — в классе, онлай�
     const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
 
     // ученик видит список группы; до начала урока «я здесь» не считается
-    assert.deepEqual((await call('GET', `/api/live/${code}/who`)).data.group.names.length, 5);
+    assert.equal((await call('GET', `/api/live/${code}/who`)).data.group.students.length, 5);
+    const sid = Object.fromEntries(g.students.map((s) => [s.lastName, s.id]));
+    // Асанова учится онлайн (живёт в другой стране) — онлайн для неё обычное занятие
+    await call('PATCH', `/api/teacher/students/${sid['Асанова']}`, { mode: 'online' });
     let r = await call('POST', `/api/live/${code}/beat`, { name: 'Беков Тимур', device: 'd1', visible: true });
     assert.equal(r.data.tracking, false, 'урок не начался');
     assert.equal((await call('POST', `/api/live/${code}/beat`, { name: 'Чужой Человек' })).status, 400, 'не из списка');
@@ -43,6 +46,8 @@ test('посещаемость: всё само — в классе, онлай�
     assert.equal(by['Асанова Алина'].status, 'present');
     assert.equal(by['Асанова Алина'].place, 'online');
     assert.equal(by['Асанова Алина'].minutes, 80);
+    assert.equal(by['Асанова Алина'].instead, false, 'онлайн-ученица — не исключение');
+    assert.equal(by['Иванова Айпери'].instead, true, 'очная — онлайн вместо очного');
     assert.ok(by['Асанова Алина'].watched >= 45 && by['Асанова Алина'].watched <= 55, 'смотрела ~половину: ' + by['Асанова Алина'].watched);
     assert.equal(by['Иванова Айпери'].status, 'partial');
     assert.equal(by['Иванова Айпери'].minutes, 20);
@@ -52,17 +57,18 @@ test('посещаемость: всё само — в классе, онлай�
     assert.equal(by['Оморова Бермет'].status, 'excused');
     assert.equal(by['Оморова Бермет'].reason, 'у врача');
     assert.equal(by['Касымов Эрлан'].status, 'absent');
-    assert.deepEqual(m.totals, { roster: 5, here: 3, inClass: 1, online: 2, excused: 1, absent: 1, late: 1 });
+    assert.deepEqual(m.totals, { roster: 5, here: 3, inClass: 1, online: 2, instead: 1, excused: 1, absent: 1, late: 1 });
     assert.equal(m.live, false);
     assert.equal(m.minutes, 80);
 
     // журнал группы: столбец занятия и процент посещаемости (отпросился — не в счёт)
     const a = (await call('GET', `/api/teacher/groups/${g.id}`)).data.attendance;
     assert.equal(a.meetings.length, 1);
-    assert.equal(a.meetings[0].cells['касымов эрлан'].status, 'absent');
-    assert.equal(a.perStudent['оморова бермет'].percent, null, 'только уважительные — процента нет');
-    assert.equal(a.perStudent['иванова айпери'].percent, 50, 'частично — половина');
-    assert.equal(a.perStudent['касымов эрлан'].streak, 1);
+    const k = (last) => 's:' + sid[last];
+    assert.equal(a.meetings[0].cells[k('Касымов')].status, 'absent');
+    assert.equal(a.perStudent[k('Оморова')].percent, null, 'только уважительные — процента нет');
+    assert.equal(a.perStudent[k('Иванова')].percent, 50, 'частично — половина');
+    assert.equal(a.perStudent[k('Касымов')].streak, 1);
 
     // после конца занятия «я здесь» не считается; новая трансляция — новое занятие
     assert.equal((await beat('Касымов Эрлан', '1.1.1.1', t0 + 90 * MIN)).tracking, false);

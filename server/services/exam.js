@@ -200,19 +200,26 @@ export async function checkCode(code) {
   const db = await getDb();
   const clean = String(code || '').replace(/\D/g, '');
   if (clean.length !== 6) throw new HttpError(400, 'Код состоит из 6 цифр.', { field: 'code' });
-  const s = await db.get('SELECT title, status, duration_min FROM exam_sessions WHERE code = ?', [clean]);
+  const s = await db.get('SELECT title, status, duration_min, group_id FROM exam_sessions WHERE code = ?', [clean]);
   if (!s) throw new HttpError(404, 'Такого кода нет. Проверьте цифры на экране преподавателя.', { field: 'code' });
-  return { title: s.title, open: s.status === 'open', durationMin: s.duration_min };
+  // тестирование группы — ученик выбирает себя из списка (ФИО уже записано в группе)
+  const g = s.group_id ? await groups.find(s.group_id) : null;
+  return { title: s.title, open: s.status === 'open', durationMin: s.duration_min, group: g && g.students.length ? { title: g.title, students: groups.pickList(g) } : null };
 }
 
-export async function join({ code, lastName, firstName, middleName, device, confirm, ip, ua }) {
+// studentId — тестирование группы: ученик выбрал себя из списка, ФИО берётся из его записи
+export async function join({ code, lastName, firstName, middleName, device, confirm, studentId, ip, ua }) {
   const db = await getDb();
   const cleanCode = String(code || '').replace(/\D/g, '');
   if (cleanCode.length !== 6) throw new HttpError(400, 'Код состоит из 6 цифр.', { field: 'code' });
   const s = await db.get('SELECT * FROM exam_sessions WHERE code = ?', [cleanCode]);
   if (!s) throw new HttpError(404, 'Неверный код. Проверьте цифры на экране преподавателя.', { field: 'code' });
+  const g = s.group_id ? await groups.find(s.group_id) : null;
+  const student = g && studentId ? g.students.find((x) => x.id === String(studentId)) : null;
+  if (studentId && !student) throw new HttpError(400, 'Выберите себя из списка группы.', { field: 'student' });
+  if (student) ({ lastName, firstName, middleName } = student);
   const name = validateName({ lastName, firstName, middleName });
-  if (!confirm) throw new HttpError(400, 'Подтвердите, что ФИО введено как в паспорте.', { field: 'confirm' });
+  if (!confirm && !student) throw new HttpError(400, 'Подтвердите, что ФИО введено как в паспорте.', { field: 'confirm' });
   const key = nameKey(name.lastName, name.firstName, name.middleName);
   const dev = String(device || '').slice(0, 80);
 
@@ -239,13 +246,13 @@ export async function join({ code, lastName, firstName, middleName, device, conf
   const row = {
     id: attemptId, session_id: s.id, token: id(24), device: dev,
     last_name: name.lastName, first_name: name.firstName, middle_name: name.middleName || null,
-    full_name: name.fullName, name_key: key, roster_name: matchRoster(parse(s.roster, []), key),
+    full_name: name.fullName, name_key: key, roster_name: matchRoster(parse(s.roster, []), key), student_id: student?.id ?? null,
     status: 'ready', created_at: now(), layout: JSON.stringify(buildLayout(bankById(s.block || DEFAULT_EXAM), attemptId, { variants: !!s.variants })),
     answers: '{}', overrides: '{}', events: JSON.stringify([{ t: now(), type: 'join', ip }]), ip: ip || null, ua: String(ua || '').slice(0, 200),
   };
-  await db.run(`INSERT INTO exam_attempts (id, session_id, token, device, last_name, first_name, middle_name, full_name, name_key, roster_name, status, created_at, layout, answers, overrides, events, ip, ua, last_seen)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  [row.id, row.session_id, row.token, row.device, row.last_name, row.first_name, row.middle_name, row.full_name, row.name_key, row.roster_name, row.status, row.created_at, row.layout, row.answers, row.overrides, row.events, row.ip, row.ua, row.created_at]);
+  await db.run(`INSERT INTO exam_attempts (id, session_id, token, device, last_name, first_name, middle_name, full_name, name_key, roster_name, status, created_at, layout, answers, overrides, events, ip, ua, last_seen, student_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  [row.id, row.session_id, row.token, row.device, row.last_name, row.first_name, row.middle_name, row.full_name, row.name_key, row.roster_name, row.status, row.created_at, row.layout, row.answers, row.overrides, row.events, row.ip, row.ua, row.created_at, row.student_id]);
   return { token: row.token };
 }
 

@@ -3,7 +3,7 @@
 //   quiz_attempts              — тесты после уроков (каждая попытка — строка)
 //   quiz_reviews               — наборы «возврата» к прошлым темам
 //   exam_sessions, exam_attempts — итоговые тесты блоков (сессия по коду и попытки в ней)
-//   study_groups               — группы: название и список учеников
+//   study_groups, students     — группы и ученики (ФИО, формат обучения: очно / онлайн)
 //   class_meetings, attendance — занятия групп и посещаемость (автоматически, по ссылке урока группы)
 //   attendance_excuses         — «не смогу быть на уроке» (ученик сам, заранее)
 //   live_rooms                 — трансляция урока: что сейчас на экране у преподавателя (ученики следуют)
@@ -101,6 +101,20 @@ const SCHEMA = (big) => [
     created_at ${big} NOT NULL,
     archived INTEGER NOT NULL DEFAULT 0
   )`,
+  // ученики: ФИО и формат обучения (очно / онлайн); к ученику привязаны тесты, итоговые и посещаемость
+  `CREATE TABLE IF NOT EXISTS students (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL,
+    last_name TEXT NOT NULL,
+    first_name TEXT NOT NULL,
+    middle_name TEXT,
+    full_name TEXT NOT NULL,
+    name_key TEXT NOT NULL,
+    study_mode TEXT NOT NULL DEFAULT 'class',
+    archived INTEGER NOT NULL DEFAULT 0,
+    created_at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS students_group ON students(group_id, name_key)`,
   // посещаемость (автоматически): занятие группы = трансляция урока по ссылке группы; строки — кто был, где и сколько
   `CREATE TABLE IF NOT EXISTS class_meetings (
     id TEXT PRIMARY KEY,
@@ -160,6 +174,10 @@ const MIGRATIONS = [
   ['live_rooms', 'group_id', 'TEXT'],
   ['quiz_attempts', 'group_id', 'TEXT'],
   ['exam_sessions', 'group_id', 'TEXT'],
+  // ученик (запись в students): тест урока, итоговый, посещаемость
+  ['quiz_attempts', 'student_id', 'TEXT'],
+  ['exam_attempts', 'student_id', 'TEXT'],
+  ['attendance', 'student_id', 'TEXT'],
 ];
 
 const SEED_GROUPS = [['grp15', '15 группа'], ['grp16', '16 группа'], ['grp17', '17 группа']];

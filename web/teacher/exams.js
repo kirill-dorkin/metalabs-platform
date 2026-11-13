@@ -102,7 +102,7 @@ async function renderHome() {
     <div><span class="eyebrow">Итоговые тесты блоков</span><h1 class="title">Итоговое тестирование</h1></div>
     <form class="card ex-new" id="createForm" novalidate>
       <div class="ex-step"><span class="ex-k">1</span><div class="ex-body"><h2>Группа</h2>
-        ${groups.length ? `<div class="ex-chips" role="radiogroup" aria-label="Группа">${groups.map((g) => `<button type="button" role="radio" class="lp-chip${g.id === gid ? ' on' : ''}" aria-checked="${g.id === gid}" data-g="${g.id}">${esc(g.title)} <small>${g.count}</small></button>`).join('')}<button type="button" role="radio" class="lp-chip${!gid ? ' on' : ''}" aria-checked="${!gid}" data-g="">Без группы</button></div>
+        ${groups.length ? `<div class="ex-chips" role="radiogroup" aria-label="Группа">${groups.map((g) => `<button type="button" role="radio" class="lp-chip${g.id === gid ? ' on' : ''}" aria-checked="${g.id === gid}" data-g="${g.id}">${esc(g.title)} <small>· ${g.count} ${plural(g.count, 'ученик', 'ученика', 'учеников')}</small></button>`).join('')}<button type="button" role="radio" class="lp-chip${!gid ? ' on' : ''}" aria-checked="${!gid}" data-g="">Без группы</button></div>
           <p class="note ex-gnote" id="gNote"></p>`
         : '<p class="note">Групп пока нет. <a href="#/groups">Создайте группу</a> — список учеников подставится сам, результат попадёт в журнал группы. Можно и без группы.</p>'}
       </div></div>
@@ -149,7 +149,7 @@ async function renderHome() {
     $$('[data-b]', f).forEach((el) => { el.classList.toggle('on', el.dataset.b === bid); el.setAttribute('aria-checked', el.dataset.b === bid); });
     if ($('#gNote')) {
       $('#gNote').innerHTML = !g ? 'Без группы: ученики вводят ФИО, список можно задать в «Дополнительно».'
-        : g.count ? `В списке ${g.count} ${plural(g.count, 'ученик', 'ученика', 'учеников')} — в отчёте будет видно, кто не сдавал. <a href="#/groups/${g.id}">Список группы →</a>`
+        : g.count ? `В списке ${g.count} ${plural(g.count, 'ученик', 'ученика', 'учеников')} — ученики выберут себя из списка, в отчёте будет видно, кто не сдавал. <a href="#/groups/${g.id}">Ученики группы →</a>`
           : `Список группы пока пуст — ученики введут ФИО сами. Добавьте учеников, и тест подхватит список, пока открыт. <a href="#/groups/${g.id}">Добавить учеников →</a>`;
     }
     $('#rosterField').classList.toggle('hidden', !!g);

@@ -117,7 +117,8 @@
         const box = document.getElementById('today');
         const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
         if (rows.length) {
-          box.innerHTML = '<b>Сегодня тесты</b>' + rows.slice(0, 8).map((x) => '<a href="/teacher/#/l/' + e(x.lessonId) + '">' + e(x.title.replace(/\..*$/, '')) + ' <span>' + x.students + ' уч.</span>' + (x.avgBest !== null ? '<i>' + x.avgBest + '%</i>' : '') + (x.active ? '<span>· ' + x.active + ' сейчас</span>' : '') + '</a>').join('');
+          const pl = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
+          box.innerHTML = '<b>Тесты сегодня</b>' + rows.slice(0, 8).map((x) => '<a href="/teacher/#/l/' + e(x.lessonId) + '" title="' + e(x.title) + '">' + e(x.title.replace(/\..*$/, '')) + ' <span>прошли ' + x.students + ' ' + pl(x.students, 'ученик', 'ученика', 'учеников') + '</span>' + (x.avgBest !== null ? '<i>в среднем ' + x.avgBest + '%</i>' : '') + (x.active ? '<span>· проходят сейчас: ' + x.active + '</span>' : '') + '</a>').join('');
           box.hidden = false;
         }
       } catch (err) { /* без сервера — без полосы */ }
