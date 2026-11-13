@@ -132,6 +132,7 @@ function duringHtml() {
       <div class="actions" style="margin-top:10px"><button type="button" class="action secondary" id="qrShow">Показать QR для отметки в классе</button></div>` : ''}
     ${st && st.state === 'next' ? `<p class="note" style="margin-top:8px">Урок отметится проведённым сам — после ${25} минут трансляции для ${esc(g.title)}; следующим станет урок после него.</p>` : ''}
     ${S.id.startsWith('review/') ? '' : '<div class="lp-sub" id="lpAtt"></div>'}
+    ${S.id.startsWith('review/') || !S.gid ? '' : '<div class="lp-sub" id="lpPace"></div>'}
     <div class="lp-sub"><b>Возврат к прошлым темам</b> <span class="muted small">— 5 вопросов из уроков 1–6 недель назад, где ученики ошибались чаще всего; 10 минут в начале урока</span>
       <div class="actions" style="margin-top:10px"><button class="action secondary" id="rmake">Собрать возврат перед этим уроком</button>
       ${S.reviews.slice(0, 4).map((x) => `<a class="tq-rv-chip" href="#/lessons/r/${x.rid}">${esc(when(x.createdAt))} →</a>`).join('')}</div></div>
@@ -221,8 +222,9 @@ function render() {
   bind();
   loadResults();
   loadAttendance();
+  loadPace();
   stop();
-  timer = setInterval(() => { if (!document.hidden && !document.querySelector('.overlay, .tq-projector, .rv-screen')) { loadResults(); loadAttendance(); } }, 8000);
+  timer = setInterval(() => { if (!document.hidden && !document.querySelector('.overlay, .tq-projector, .rv-screen')) { loadResults(); loadAttendance(); loadPace(); } }, 8000);
 }
 
 // ───────── Посещаемость: сама, по ссылке группы (ученик один раз вводит код ученика, дальше «я здесь» раз в 30 с)
@@ -281,6 +283,32 @@ async function loadAttendance() {
   if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
   box.innerHTML = attendanceHtml(list);
   box.onclick = (e) => { const b = e.target.closest('[data-att]'); if (b) { S.attPick = Number(b.dataset.att); box.innerHTML = attendanceHtml(list); } };
+}
+
+// ───────── «Как прошёл урок»: план автора (минуты слайдов) и факт по пульту — само, по занятиям группы (SPEC.md, модуль 5)
+const mins = (v) => (v >= 10 ? Math.round(v) : String(Math.round(v * 10) / 10).replace('.', ',')) + ' мин';
+function paceHtml(d) {
+  const g = group();
+  if (!d.meetings.length) return `<b>Как прошёл урок</b> <span class="muted small">— появится после занятия: время по слайдам записывается само, пока вы ведёте урок для ${esc(g.title)}</span>`;
+  if (!d.recorded) return '<b>Как прошёл урок</b> <span class="muted small">— у этого занятия записи нет: время по слайдам пишется с 13 ноября 2026</span>';
+  const max = Math.max(...d.parts.map((p) => Math.max(p.plan, p.fact)), 1);
+  const w = (v) => Math.round((v / max) * 100);
+  return `<b>Как прошёл урок</b> <span class="muted small">— план ${d.planTotal} мин · факт ${d.factTotal} мин${d.meetings.length > 1 ? ` · ${d.meetings.length} ${plural(d.meetings.length, 'занятие', 'занятия', 'занятий')}` : ''}${d.meetings.some((m) => m.live) ? ' · идёт сейчас' : ''}</span>
+    <div class="pc-parts">${d.parts.map((p) => `<div class="pc-row${p.fact > p.plan * 1.5 && p.fact - p.plan >= 5 ? ' over' : p.plan >= 10 && p.fact < p.plan * 0.5 ? ' under' : ''}">
+      <span class="pc-name">${esc(p.title)}</span>
+      <span class="pc-bars" title="${esc(p.title)}: план ${p.plan} мин, факт ${Math.round(p.fact)} мин"><i class="pc-plan" style="width:${w(p.plan)}%"></i><i class="pc-fact" style="width:${w(p.fact)}%"></i></span>
+      <span class="pc-num">${mins(p.fact)} <small>из ${p.plan}</small></span></div>`).join('')}</div>
+    <p class="pc-legend"><i class="pc-plan"></i> план автора <i class="pc-fact"></i> факт по пульту</p>
+    ${d.notes.length ? `<ul class="pc-notes">${d.notes.slice(0, 6).map((n) => `<li>${esc(n.text)}</li>`).join('')}</ul>` : ''}`;
+}
+async function loadPace() {
+  const box = $('#lpPace');
+  if (!box || !S.gid) return;
+  const id = S.id, gid = S.gid;
+  let d;
+  try { d = await api('/api/teacher/lessons/' + id + '/pace?group=' + gid); } catch { return; }
+  if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
+  box.innerHTML = paceHtml(d);
 }
 
 async function loadResults() {

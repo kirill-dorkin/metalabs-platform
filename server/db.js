@@ -187,6 +187,14 @@ const SCHEMA = (big) => [
     at ${big} NOT NULL,
     PRIMARY KEY (group_id, lesson_id)
   )`,
+  // время по слайдам: каждое переключение слайда или шага на пульте во время занятия группы (slide = -1 — пауза: пульт молчал)
+  `CREATE TABLE IF NOT EXISTS slide_log (
+    meeting_id TEXT NOT NULL,
+    at ${big} NOT NULL,
+    slide INTEGER NOT NULL,
+    step INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS slide_log_meeting ON slide_log(meeting_id, at)`,
   // неудачные входы преподавателя по адресу — защита от подбора пароля (общая для всех копий сервера)
   `CREATE TABLE IF NOT EXISTS login_attempts (
     ip TEXT PRIMARY KEY,

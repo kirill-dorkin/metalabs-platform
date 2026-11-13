@@ -1,0 +1,100 @@
+// Время по слайдам (SPEC.md, модуль 5): каждое переключение слайда или шага на пульте во время занятия группы
+// записывается само; отчёт «Как прошёл урок» сравнивает план автора (minutes слайдов) с фактом.
+// Норму в уроках не меняем: это отчёт для автора (меняет он, по нескольким наблюдениям).
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { getDb } from '../db.js';
+import { lessonFile } from '../slides/index.js';
+import { canon, idsOf } from '../../engine/lessons.js';
+import { IDLE_MS } from './attendance.js';
+
+// Записать состояние пульта: только если сменился слайд или шаг (повторные отправки того же — пропускаем)
+export async function log(meetingId, state, now = Date.now()) {
+  if (!meetingId || !state || typeof state !== 'object') return;
+  const slide = Number(state.slide), step = Number(state.st?.step || 0);
+  if (!Number.isInteger(slide) || slide < 0 || slide > 500 || !Number.isInteger(step) || step < 0 || step > 200) return;
+  const db = await getDb();
+  const last = await db.get('SELECT slide, step FROM slide_log WHERE meeting_id = ? ORDER BY at DESC LIMIT 1', [meetingId]);
+  if (last && Number(last.slide) === slide && Number(last.step) === step) return;
+  await db.run('INSERT INTO slide_log (meeting_id, at, slide, step) VALUES (?, ?, ?, ?)', [meetingId, now, slide, step]);
+}
+
+// ───────── План урока: слайды автора с минутами и частью урока
+const plans = new Map();
+const tagless = (s) => String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+export function lessonPlan(lessonId) {
+  const id = canon(lessonId);
+  if (plans.has(id)) return plans.get(id);
+  const file = lessonFile(id);
+  let L = null;
+  try {
+    const ctx = { window: {} };
+    vm.runInNewContext(fs.readFileSync(file, 'utf8'), ctx, { timeout: 1000 });
+    L = ctx.window.LESSON;
+  } catch { L = null; }
+  const slides = (L?.slides || []).map((s, i) => ({ i, type: s.type, title: tagless(s.title) || TITLE[s.type] || s.type, minutes: Number(s.minutes) || 0, part: partOf(s) }));
+  const plan = { id, slides };
+  plans.set(id, plan);
+  return plan;
+}
+const TITLE = { cover: 'Обложка', end: 'Проверьте себя и тест', summary: 'Шпаргалка', glossary: 'Словарь' };
+// Часть урока: разминка / новая тема (по разделу автора) / практика «вместе» / «сам» / итог
+function partOf(s) {
+  if (s.type === 'cover') return 'Начало';
+  if (s.section === 'Разминка') return 'Разминка';
+  if (s.type === 'practice') return s.practice === 'solo' ? 'Практика «сам»' : s.practice === 'joint' ? 'Практика «вместе»' : 'Практика';
+  if (s.type === 'end' || s.type === 'summary' || s.type === 'glossary') return 'Итог и тест';
+  return 'Тема: ' + (s.section || 'без раздела');
+}
+
+// ───────── Факт: секунды по слайдам из записей одного занятия
+function spans(meeting, rows, now) {
+  const last = Number(meeting.last_teacher_at);
+  const end = meeting.ended_at ? Number(meeting.ended_at) : now - last > IDLE_MS ? last : now;
+  const out = new Map(); // слайд → мс
+  for (let k = 0; k < rows.length; k++) {
+    const r = rows[k];
+    if (Number(r.slide) < 0) continue; // пауза
+    const to = k + 1 < rows.length ? Number(rows[k + 1].at) : end;
+    const ms = Math.max(0, Math.min(to, end) - Number(r.at));
+    out.set(Number(r.slide), (out.get(Number(r.slide)) || 0) + ms);
+  }
+  return out;
+}
+
+// «Как прошёл урок» для группы: все её занятия по этому уроку (урок мог занять несколько занятий)
+export async function lessonReport(lessonId, groupId, now = Date.now()) {
+  const id = canon(lessonId);
+  const db = await getDb();
+  const ids = idsOf(id);
+  const meetings = await db.all(`SELECT * FROM class_meetings WHERE group_id = ? AND lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY started_at`, [groupId, ...ids]);
+  const plan = lessonPlan(id);
+  const fact = new Map();
+  const list = [];
+  for (const m of meetings) {
+    const rows = await db.all('SELECT at, slide, step FROM slide_log WHERE meeting_id = ? ORDER BY at', [m.id]);
+    const sp = spans(m, rows, now);
+    let total = 0;
+    for (const [i, ms] of sp) { fact.set(i, (fact.get(i) || 0) + ms); total += ms; }
+    list.push({ id: m.id, startedAt: Number(m.started_at), live: !m.ended_at && now - Number(m.last_teacher_at) <= IDLE_MS, minutes: Math.round(total / 60_000), logged: rows.length > 0 });
+  }
+  const min = (ms) => Math.round((ms / 60_000) * 10) / 10;
+  const slides = plan.slides.map((s) => ({ ...s, fact: min(fact.get(s.i) || 0), seen: fact.has(s.i) }));
+  // части урока по порядку
+  const parts = [];
+  for (const s of slides) {
+    let p = parts.find((x) => x.title === s.part);
+    if (!p) { p = { title: s.part, plan: 0, fact: 0, slides: 0, seen: 0 }; parts.push(p); }
+    p.plan += s.minutes; p.fact += s.fact; p.slides++; if (s.seen) p.seen++;
+  }
+  parts.forEach((p) => { p.fact = Math.round(p.fact * 10) / 10; });
+  const planTotal = slides.reduce((a, s) => a + s.minutes, 0), factTotal = Math.round(slides.reduce((a, s) => a + s.fact, 0));
+  // заметные расхождения: слайд дольше плана втрое и хотя бы на 5 минут; часть урока, которую пропустили или сжали
+  const notes = [];
+  for (const s of slides) if (s.fact >= 5 && s.fact >= s.minutes * 3) notes.push({ kind: 'long', slide: s.i, text: `Слайд ${s.i + 1} «${s.title}» — ${Math.round(s.fact)} мин при плане ${s.minutes}` });
+  for (const p of parts) {
+    if (factTotal <= 0 || p.plan < 10 || p.fact >= p.plan * 0.5) continue;
+    notes.push({ kind: p.fact < 0.5 ? 'missed' : 'short', text: p.fact < 0.5 ? `${p.title} — не дошли (по плану ${p.plan} мин)` : `${p.title} — ${Math.round(p.fact)} мин из ${p.plan} по плану` });
+  }
+  return { lesson: id, meetings: list, planTotal, factTotal, parts, slides, notes, recorded: list.some((x) => x.logged) };
+}

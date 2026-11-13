@@ -13,6 +13,7 @@ import * as attendance from './services/attendance.js';
 import * as settings from './services/settings.js';
 import * as program from './services/program.js';
 import * as analytics from './services/analytics.js';
+import * as pace from './services/pace.js';
 import { rateLimit as dbLimit } from './limits.js';
 import { studentsTable } from './services/students.js';
 import { buildStats } from './reports/stats.js';
@@ -88,12 +89,14 @@ export function createApi() {
     const info = await live.roomInfo(req.params.code);
     if (info.group) await program.assertTeach(info.group, info.lesson);
     const r = await live.go(req.params.code, req.body?.state);
-    await attendance.teacherStart(req.params.code, clientIp(req)); // занятие группы началось
+    const mid = await attendance.teacherStart(req.params.code, clientIp(req)); // занятие группы началось
+    await pace.log(mid, req.body?.state); // время по слайдам — с первого слайда
     res.json(r);
   }));
   LV.put('/:code', requireTeacher, wrap(async (req, res) => {
     const r = await live.push(req.params.code, req.body?.state);
-    await attendance.teacherSeen(req.params.code, clientIp(req)); // адрес сети класса — по пульту преподавателя
+    const mid = await attendance.teacherSeen(req.params.code, clientIp(req)); // адрес сети класса — по пульту преподавателя
+    await pace.log(mid, req.body?.state); // время по слайдам: сменился слайд или шаг — запись
     res.json(r);
   }));
   LV.post('/:code/mode', requireTeacher, wrap(async (req, res) => res.json(await live.setMode(req.params.code, req.body?.mode))));
@@ -183,6 +186,8 @@ export function createApi() {
     if (b.done) return res.json(await program.markDone(req.params.id, b.done));
     throw new HttpError(400, 'Что изменить в программе?');
   }));
+  // «Как прошёл урок»: план автора и факт по слайдам для группы
+  T.get('/lessons/:track/:n/pace', wrap(async (req, res) => res.json(await pace.lessonReport(lessonId(req), String(req.query.group || '')))));
   // урок глазами каждой группы: следующий / проведён / рано — для страницы урока
   T.get('/lessons/:track/:n/program', wrap(async (req, res) => res.json(await analytics.lessonForGroups(lessonId(req)))));
   T.get('/groups/:id', wrap(async (req, res) => {

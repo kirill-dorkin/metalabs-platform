@@ -94,6 +94,8 @@ async function teacherActive(code, ip, now, start) {
   if (m && pausedSince !== null && now - pausedSince <= REOPEN_MS) {
     await db.run('UPDATE class_meetings SET ended_at = NULL, end_reason = NULL, paused_ms = paused_ms + ?, last_teacher_at = ?, teacher_ips = ? WHERE id = ?',
       [Math.max(0, now - pausedSince), now, JSON.stringify(withNet(nets(m), ip)), m.id]);
+    // время по слайдам: пауза с момента, когда пульт замолчал (эти минуты ни одному слайду не засчитываются)
+    await db.run('INSERT INTO slide_log (meeting_id, at, slide, step) VALUES (?, ?, -1, 0)', [m.id, pausedSince]);
     return m.id;
   }
   if (!start) return null;

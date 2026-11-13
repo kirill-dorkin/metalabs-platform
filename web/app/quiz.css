@@ -476,3 +476,21 @@ a.pg-next:hover { background: #2a2e38; }
 .ex-block.on .ex-st { color: inherit; opacity: .8; }
 .ex-block.ex-off { opacity: .55; }
 .ex-block.ex-off .ex-st { color: var(--orange); opacity: 1; }
+/* «Как прошёл урок»: план автора (контур) и факт по пульту (заливка) по частям урока */
+.pc-parts { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.pc-row { display: grid; grid-template-columns: minmax(140px, 240px) 1fr 110px; gap: 12px; align-items: center; font-size: 14px; }
+.pc-name { color: #c9ccd5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-bars { position: relative; height: 14px; }
+.pc-bars i { position: absolute; left: 0; height: 100%; border-radius: 0 4px 4px 0; }
+.pc-plan { border: 1px dashed var(--line-2); box-sizing: border-box; top: 0; }
+.pc-bars .pc-fact { top: 3px; height: 8px; background: var(--lime); opacity: .85; }
+.pc-row.over .pc-fact { background: var(--orange); }
+.pc-num { text-align: right; font-variant-numeric: tabular-nums; }
+.pc-num small { color: var(--muted); }
+.pc-row.under .pc-num, .pc-row.over .pc-num { color: var(--orange); }
+.pc-legend { display: flex; align-items: center; gap: 6px 10px; margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+.pc-legend i { display: inline-block; width: 18px; height: 8px; border-radius: 2px; }
+.pc-legend .pc-plan { height: 10px; }
+.pc-legend .pc-fact { background: var(--lime); }
+.pc-notes { margin: 10px 0 0; padding-left: 18px; color: #c9ccd5; font-size: 13px; line-height: 1.6; }
+@media (max-width: 640px) { .pc-row { grid-template-columns: 1fr 90px; } .pc-bars { grid-column: 1 / -1; grid-row: 2; } }
