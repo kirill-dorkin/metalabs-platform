@@ -36,13 +36,14 @@
   .att-err{color:#b4233a;font-size:13px;margin-top:8px;min-height:1em}
   .att-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
   .att-two .att-go{margin-top:0}
+  .att-prep{margin:0 0 6px;padding-left:20px;display:flex;flex-direction:column;gap:10px}.att-prep b{display:block}.att-prep span{display:block;color:#5d6455;font-size:13px}
   .att-card .att-alt{background:#fff;color:#20231d;border-color:#b9bfae}
   @media (max-width:420px){.att-list{grid-template-columns:1fr}}
   @media (max-width:760px){.att-chip{top:auto;bottom:14px}}`;
   document.head.append(css);
 
   // me — { name, free }: ученик, которого узнал сервер (по устройству или коду); free — группа без списка, имя вводом
-  let group = null, me = null, timer = null, chip = null;
+  let group = null, me = null, timer = null, chip = null, prep = null; // prep — подготовка к уроку (модуль 9)
 
   function overlay(html) {
     const ov = document.createElement('div');
@@ -158,7 +159,7 @@
     if (state === 'on') chip.innerHTML = '<i></i><span>Вы на уроке' + (place === 'class' ? ' · в классе' : place === 'online' ? ' · онлайн' : '') + '</span><span class="att-note"></span> · ' + who
       + ' <button type="button" data-a="me">не вы?</button>';
     else if (state === 'excused') chip.innerHTML = '<i></i><span>Вы отпросились</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>';
-    else chip.innerHTML = '<i></i><span>Урок скоро начнётся</span> · ' + who + ' <button type="button" data-a="ex">Не смогу быть</button>';
+    else chip.innerHTML = '<i></i><span>Урок скоро начнётся</span> · ' + who + (prep && prep.items.length && !prep.ready ? ' <button type="button" data-a="prep">Подготовка</button>' : prep && prep.ready ? ' <span>· готовы ✓</span>' : '') + ' <button type="button" data-a="ex">Не смогу быть</button>';
     chip.onclick = async (e) => {
       const a = e.target.closest('[data-a]');
       if (!a) return;
@@ -167,8 +168,26 @@
         ls.set('ml_me:' + group.title, ''); me = null; start();
       }
       if (a.dataset.a === 'ex') askExcuse();
+      if (a.dataset.a === 'prep') askPrep();
       if (a.dataset.a === 'cc') askClassCode(false);
     };
+  }
+
+  // Подготовка к уроку: что сделать до урока и как проверить; «Всё готово» видит преподаватель
+  function askPrep() {
+    if (!prep || !prep.items.length) return;
+    ls.set('ml_prep_seen:' + code, '1');
+    const ov = overlay('<h2>До урока нужно</h2><p>Сделайте заранее — иначе на уроке уйдёт время на установку. У каждого пункта — как проверить себя.</p>'
+      + '<ol class="att-prep">' + prep.items.map((x) => '<li><b>' + esc(x.title) + '</b><span>Проверка: ' + esc(x.check) + '</span></li>').join('') + '</ol>'
+      + '<div class="att-err" id="attErr"></div>'
+      + (prep.ready ? '<p>Вы уже отметили: всё готово.</p><button type="button" class="att-go" id="attPrepClose">Закрыть</button>'
+        : '<button class="att-go" type="button" id="attPrepOk">Всё готово</button><button type="button" class="att-skip" id="attPrepLater">Сделаю позже</button>'));
+    ov.addEventListener('click', async (e) => {
+      if (e.target.id === 'attPrepLater' || e.target.id === 'attPrepClose' || e.target === ov) return ov.remove();
+      if (e.target.id !== 'attPrepOk') return;
+      try { await post('/prep', { device: device() }); prep.ready = true; ov.remove(); paintChip('wait'); }
+      catch (err) { ov.querySelector('#attErr').textContent = err.message; }
+    });
   }
 
   function askExcuse() {
@@ -210,6 +229,11 @@
       me = saved.includes(' ') ? { name: saved, free: true } : await askName();
     }
     if (!me) { chip?.remove(); chip = null; return; }
+    if (!me.guest) {
+      try { prep = await (await fetch('/api/live/' + code + '/prep?device=' + encodeURIComponent(device()), { cache: 'no-store' })).json(); } catch (e) { prep = null; }
+      // до начала урока — один раз показать, что подготовить
+      if (mode === 'ready' && prep && prep.items && prep.items.length && !prep.ready && !ls.get('ml_prep_seen:' + code)) setTimeout(askPrep, 600);
+    }
     beat();
     timer = setInterval(beat, 30000);
   }

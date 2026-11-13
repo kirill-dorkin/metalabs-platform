@@ -574,3 +574,6 @@ td.pr-full { color: var(--good); font-weight: 600; }
 .gpf-adv { margin: 8px 0 0; padding-left: 20px; }
 .gpf-notes { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
 .gpf-notes ul { margin: 6px 0 0; padding-left: 18px; }
+/* подготовка к уроку (модуль 9) */
+.pp-list { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.pp-list span { display: block; }

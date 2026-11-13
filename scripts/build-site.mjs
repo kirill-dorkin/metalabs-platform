@@ -52,6 +52,7 @@ fs.writeFileSync(path.join(OUT, '404.html'), '<!doctype html><html lang="ru"><he
 
 execFileSync('node', [path.join(ROOT, 'scripts', 'export-course.mjs')], { stdio: 'inherit' }); // карта курса для сервера
 execFileSync('node', [path.join(ROOT, 'scripts', 'export-practice.mjs')], { stdio: 'inherit' }); // автопроверка практики (SPEC.md, модуль 12)
+execFileSync('node', [path.join(ROOT, 'scripts', 'export-prep.mjs')], { stdio: 'inherit' }); // подготовка к уроку (модуль 9)
 // проверка уроков по правилам презентации (SPEC.md, модуль 6) — отчёт для кабинета
 fs.writeFileSync(path.join(ROOT, 'engine', 'lesson-rules.json'), execFileSync('node', [path.join(SRC, 'scripts', 'lesson-rules.mjs'), '--json'], { encoding: 'utf8' }));
 execFileSync('node', [path.join(SRC, 'scripts', 'export-quizzes.mjs'), path.join(ROOT, 'engine', 'banks', 'lessons.json')], { stdio: 'inherit', env: { ...process.env, SLIDES_BASE: '' } });

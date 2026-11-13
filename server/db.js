@@ -276,6 +276,14 @@ const SCHEMA = (big) => [
     PRIMARY KEY (group_id, lesson_id, created_at)
   )`,
   `CREATE INDEX IF NOT EXISTS warmup_picks_meeting ON warmup_picks(meeting_id)`,
+  // подготовка к уроку (SPEC.md, модуль 9): ученик подтвердил «всё готово» до урока
+  `CREATE TABLE IF NOT EXISTS lesson_prep (
+    group_id TEXT NOT NULL,
+    lesson_id TEXT NOT NULL,
+    student_id TEXT NOT NULL,
+    at ${big} NOT NULL,
+    PRIMARY KEY (group_id, lesson_id, student_id)
+  )`,
   // наблюдения преподавателя о группе (SPEC.md, модуль 13) — с датой, профиль не меняют
   `CREATE TABLE IF NOT EXISTS group_notes (
     id TEXT PRIMARY KEY,

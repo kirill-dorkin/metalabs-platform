@@ -19,6 +19,7 @@ import * as polls from './services/polls.js';
 import * as warmup from './services/warmup.js';
 import * as practice from './services/practice.js';
 import * as profile from './services/profile.js';
+import * as prep from './services/prep.js';
 import { readZip } from './zip.js';
 import { rateLimit as dbLimit } from './limits.js';
 import { studentsTable } from './services/students.js';
@@ -137,6 +138,9 @@ export function createApi() {
     res.setHeader('Vercel-CDN-Cache-Control', 'max-age=2'); // кеш Vercel: один запрос к серверу в секунду на класс
     res.json(room);
   }));
+  // подготовка к уроку: ученик — список и «Всё готово»
+  LV.get('/:code/prep', wrap(async (req, res) => res.json(await prep.mine(req.params.code, String(req.query.device || '')))));
+  LV.post('/:code/prep', rateLimit(20), wrap(async (req, res) => res.json(await prep.confirm(req.params.code, req.body?.device))));
   // автопроверка практики — живая таблица группы во время практики (попытки этого занятия)
   LV.get('/:code/practice', requireTeacher, wrap(async (req, res) => {
     const { room, meeting } = await attendance.meetingOf(req.params.code);
@@ -231,6 +235,7 @@ export function createApi() {
   // посещаемость: расписание группы, ручная отметка-исключение, страница ученика
   T.put('/groups/:id/schedule', wrap(async (req, res) => res.json(await groups.setSchedule(req.params.id, req.body?.schedule))));
   // навыки группы: уровень освоения по каждому навыку (из ответов в тестах и разминке)
+  T.get('/lessons/:track/:n/prep', wrap(async (req, res) => res.json(await prep.forGroup(lessonId(req), String(req.query.group || '')))));
   T.get('/groups/:id/profile', wrap(async (req, res) => res.json(await profile.groupProfile(req.params.id))));
   T.post('/groups/:id/notes', wrap(async (req, res) => res.json(await profile.addNote(req.params.id, req.body?.text))));
   T.get('/groups/:id/practice', wrap(async (req, res) => res.json(await practice.groupView(req.params.id, String(req.query.lesson || '')))));

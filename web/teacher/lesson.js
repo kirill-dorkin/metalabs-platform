@@ -112,7 +112,8 @@ function beforeHtml() {
       + (list ? `<div class="table-wrap" style="margin-top:12px"><table class="t"><thead><tr><th>Группа</th><th>Ссылка</th><th>Статус</th><th></th></tr></thead><tbody>${list}</tbody></table></div>` : '');
   }
   return `<section class="card lp-step"><span class="lp-k">1</span><div class="lp-body"><h2>До урока</h2>${link}
-    <details class="lp-more" id="crm"><summary>Для CRM: название, ZIP-файлы, доп. ссылки, описание ДЗ</summary><div id="crmBody"><p class="note">Загружаю…</p></div></details></div></section>`;
+    <details class="lp-more" id="crm"><summary>Для CRM: название, ZIP-файлы, доп. ссылки, описание ДЗ</summary><div id="crmBody"><p class="note">Загружаю…</p></div></details>
+    <div class="lp-sub" id="lpPrep" hidden></div></div></section>`;
 }
 
 // 2. На уроке
@@ -248,6 +249,7 @@ function render() {
   loadRules();
   loadWarm();
   loadPrac();
+  loadPrep();
   stop();
   timer = setInterval(() => { if (!document.hidden && !document.querySelector('.overlay, .tq-projector, .rv-screen')) { loadResults(); loadAttendance(); loadPace(); } }, 8000);
 }
@@ -391,6 +393,21 @@ async function loadPace() {
   try { d = await api('/api/teacher/lessons/' + id + '/pace?group=' + gid); } catch { return; }
   if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
   box.innerHTML = paceHtml(d);
+}
+
+// ───────── Подготовка к уроку (SPEC.md, модуль 9): что ученикам сделать до урока и кто подтвердил
+async function loadPrep() {
+  const box = $('#lpPrep');
+  if (!box) return;
+  const id = S.id, gid = S.gid;
+  let d;
+  try { d = await api('/api/teacher/lessons/' + id + '/prep' + (gid ? '?group=' + gid : '')); } catch { return; }
+  if (!S || S.id !== id || S.gid !== gid || !document.contains(box) || !d.items.length) return;
+  const ready = d.students.filter((s) => s.ready), not = d.students.filter((s) => !s.ready);
+  box.hidden = false;
+  box.innerHTML = `<b>Подготовка к уроку</b> <span class="muted small">— ученики видят этот список по ссылке группы до начала урока и отмечают «Всё готово»</span>
+    <ol class="pp-list">${d.items.map((x) => `<li><b>${esc(x.title)}</b><span class="muted small">Проверка: ${esc(x.check)}</span></li>`).join('')}</ol>
+    ${d.students.length ? `<p class="note" style="margin-top:6px">Подтвердили: <b>${ready.length} из ${d.students.length}</b>${not.length && ready.length ? ` · ещё нет: ${not.map((s) => esc(s.name)).join(', ')}` : ''}${!ready.length ? ' · напомните в чате группы: ссылка урока → «Подготовка»' : ''}</p>` : ''}`;
 }
 
 // ───────── Автопроверка практики (SPEC.md, модуль 12): кто прислал, сколько шагов сделано, где застряли
