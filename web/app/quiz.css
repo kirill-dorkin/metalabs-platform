@@ -319,3 +319,22 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 .ex-entry + .tabs, .ex-after + .tabs { margin-top: 22px; }
 @media (max-width: 900px) { .ex-entry { grid-template-columns: minmax(0, 1fr); } .ex-entry-side { grid-auto-flow: column; justify-content: start; align-items: center; } }
 @media (max-width: 520px) { .ex-entry-side { grid-auto-flow: row; } }
+
+/* ── Посещаемость на странице урока (att-) */
+.att-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.att-dates { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.att-dates .text-btn { padding: 5px 10px; }
+.att-dates .text-btn.on { color: var(--lime); border-color: var(--lime); }
+.att-sum { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0; font-size: 14px; color: var(--muted); }
+.att-sum b { color: var(--text); font-size: 16px; }
+.att-sum span:first-child b { color: var(--lime); font-size: 20px; }
+.att-sum .att-bad b { color: var(--bad); }
+.att-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.att-st { display: grid; gap: 6px; justify-items: start; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); min-width: 0; }
+.att-st b { font-size: 14px; }
+.att-st.att-absent { border-color: #6a3c43; }
+.att-st.att-excused { border-style: dashed; }
+.att-signals { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.att-journal td.tq-cell small { display: block; font: 600 10px var(--mono); opacity: .8; }
+.att-journal td.tq-cell sup { color: var(--orange); font-size: 9px; }
+.tq-cell.att-ex { background: #211d33; color: var(--gap); }

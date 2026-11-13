@@ -9,6 +9,7 @@ import * as exam from './services/exam.js';
 import * as admin from './services/admin.js';
 import * as live from './services/live.js';
 import * as groups from './services/groups.js';
+import * as attendance from './services/attendance.js';
 import { studentsTable } from './services/students.js';
 import { buildStats } from './reports/stats.js';
 import { renderPdf } from './reports/pdf.js';
@@ -61,14 +62,30 @@ export function createApi() {
   // поэтому сервер получает примерно один запрос в секунду на класс, сколько бы учеников ни смотрело.
   const LV = express.Router();
   LV.post('/start', requireTeacher, wrap(async (req, res) => res.json(await live.start(req.body?.lesson, req.body?.state))));
+  // посещаемость: ученик по ссылке группы — кто в группе, «я здесь» раз в 30 с, «не смогу быть»
+  LV.get('/:code/who', wrap(async (req, res) => res.json(await attendance.who(req.params.code))));
+  LV.post('/:code/beat', rateLimit(40), wrap(async (req, res) => res.json(await attendance.beat(req.params.code, req.body || {}, clientIp(req)))));
+  LV.post('/:code/excuse', rateLimit(10), wrap(async (req, res) => res.json(await attendance.excuse(req.params.code, req.body || {}))));
   LV.post('/create', requireTeacher, wrap(async (req, res) => res.json(await live.create(req.body?.lesson, undefined, 'ready', req.body?.group || null))));
   LV.get('/rooms', requireTeacher, wrap(async (req, res) => res.json(await live.rooms(req.query.lesson))));
-  LV.post('/:code/go', requireTeacher, wrap(async (req, res) => res.json(await live.go(req.params.code, req.body?.state))));
-  LV.put('/:code', requireTeacher, wrap(async (req, res) => res.json(await live.push(req.params.code, req.body?.state))));
+  LV.post('/:code/go', requireTeacher, wrap(async (req, res) => {
+    const r = await live.go(req.params.code, req.body?.state);
+    await attendance.teacherStart(req.params.code, clientIp(req)); // занятие группы началось
+    res.json(r);
+  }));
+  LV.put('/:code', requireTeacher, wrap(async (req, res) => {
+    const r = await live.push(req.params.code, req.body?.state);
+    await attendance.teacherSeen(req.params.code, clientIp(req)); // адрес сети класса — по пульту преподавателя
+    res.json(r);
+  }));
   LV.post('/:code/mode', requireTeacher, wrap(async (req, res) => res.json(await live.setMode(req.params.code, req.body?.mode))));
   LV.post('/:code/token-teacher', requireTeacher, wrap(async (req, res) => res.json(await live.ablyTokenRequest(req.params.code, 'teacher'))));
   LV.get('/:code/token', wrap(async (req, res) => res.json(await live.ablyTokenRequest(req.params.code, 'student', req.query.cid))));
-  LV.post('/:code/stop', requireTeacher, wrap(async (req, res) => res.json(await live.stop(req.params.code))));
+  LV.post('/:code/stop', requireTeacher, wrap(async (req, res) => {
+    const r = await live.stop(req.params.code);
+    await attendance.teacherStop(req.params.code);
+    res.json(r);
+  }));
   LV.get('/:code', wrap(async (req, res) => {
     const room = await live.view(req.params.code);
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=2');
@@ -133,8 +150,10 @@ export function createApi() {
   T.post('/groups', wrap(async (req, res) => res.json(await groups.create(req.body || {}))));
   T.get('/groups/:id', wrap(async (req, res) => {
     const g = await groups.get(req.params.id);
-    res.json({ group: g, journal: await studentsTable(req.query.since, g) });
+    res.json({ group: g, journal: await studentsTable(req.query.since, g), attendance: await attendance.groupAttendance(g) });
   }));
+  // посещаемость урока: занятия группы (идущее — первым)
+  T.get('/lessons/:track/:n/attendance', wrap(async (req, res) => res.json(await attendance.lessonMeetings(lessonId(req), req.query.group || null))));
   T.get('/groups/:id/journal.csv', wrap(async (req, res) => {
     const g = await groups.get(req.params.id);
     sendCsv(res, 'Журнал ' + g.title, lesson.studentsCsv(await studentsTable(req.query.since, g)));

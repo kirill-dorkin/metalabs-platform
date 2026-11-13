@@ -82,6 +82,8 @@ const QUIZ_URL = '/quiz/?lesson=' + LID + (STUDENT_LINK && LIVE ? '&g=' + encode
 // на время объяснения сервер отдал урок без ответов — ответы приходят с нажатиями преподавателя, полный урок — на практике и после
 let STRIPPED = !!(ACCESS && ACCESS.role === 'student' && FOLLOW);
 if (ACCESS && ACCESS.role === 'student' && ACCESS.code) { try { localStorage.setItem(LINK_KEY, ACCESS.code); } catch (e) { /* */ } }
+// посещаемость: ученик по ссылке группы — «кто вы?» один раз, дальше «я здесь» раз в 30 с (web/app/attend.js)
+if (ACCESS && ACCESS.role === 'student' && ACCESS.code) { const sc = document.createElement('script'); sc.src = '/app/attend.js'; sc.dataset.code = ACCESS.code; sc.dataset.mode = ACCESS.mode || ''; document.head.append(sc); }
 const LIVE_KEY = 'ml-live:' + LID;
 let liveRoom = null, liveMode = 'live', livePushTimer = null, liveLast = null, liveSeq = 0, following = FOLLOW, lastNag = 0;
 let ablyCh = null, ablyTried = false; // канал Ably: мгновенная доставка, если на сервере настроен ключ

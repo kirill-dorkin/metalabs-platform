@@ -112,6 +112,7 @@ function duringHtml() {
       ${S.course?.l.self ? `<a class="action ghost" href="/${S.id}/?self#1" target="_blank" rel="noopener">Как видит ученик</a>` : ''}
     </div>
     ${r ? '<p class="note">«Вести урок» — пульт трансляции этой группы: ученики по ссылке следуют за вашими слайдами.</p>' : ''}
+    ${S.id.startsWith('review/') ? '' : '<div class="lp-sub" id="lpAtt"></div>'}
     <div class="lp-sub"><b>Возврат к прошлым темам</b> <span class="muted small">— 5 вопросов из уроков 1–6 недель назад, где ученики ошибались чаще всего; 10 минут в начале урока</span>
       <div class="actions" style="margin-top:10px"><button class="action secondary" id="rmake">Собрать возврат перед этим уроком</button>
       ${S.reviews.slice(0, 4).map((x) => `<a class="tq-rv-chip" href="#/lessons/r/${x.rid}">${esc(when(x.createdAt))} →</a>`).join('')}</div></div>
@@ -195,8 +196,63 @@ function render() {
   </main>`;
   bind();
   loadResults();
+  loadAttendance();
   stop();
-  timer = setInterval(() => { if (!document.hidden && !document.querySelector('.overlay, .tq-projector, .rv-screen')) loadResults(); }, 8000);
+  timer = setInterval(() => { if (!document.hidden && !document.querySelector('.overlay, .tq-projector, .rv-screen')) { loadResults(); loadAttendance(); } }, 8000);
+}
+
+// ───────── Посещаемость: сама, по ссылке группы (ученики один раз выбирают себя, дальше «я здесь» раз в 30 с)
+const ATT = {
+  present: (s) => (s.place === 'class' ? ['в классе', 'lime'] : [`онлайн · ${s.minutes} мин`, 'lime']),
+  partial: (s) => [`частично · ${s.minutes} мин`, 'orange'],
+  excused: () => ['отпросился', 'purple'],
+  absent: () => ['не был', 'red'],
+};
+const dayTime = (ms) => new Date(ms).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+
+function attendanceHtml(list) {
+  const g = group();
+  if (!g) return '<b>Посещаемость</b> <span class="muted small">— выберите группу вверху: посещаемость ведётся по ссылке группы</span>';
+  const m = list[S.attPick ?? 0] || list[0];
+  if (!m) {
+    return `<b>Посещаемость</b> <span class="muted small">— отметится сама</span>
+      <p class="note" style="margin-top:8px">Когда вы начнёте «Вести урок для ${esc(g.title)}», занятие запишется само. Ученики, открывшие ссылку группы, один раз нажимают на себя в списке — дальше платформа сама видит, кто в классе (та же сеть, что ваш компьютер), кто онлайн и сколько минут, кто опоздал. Кто не может прийти — заранее нажимает «Не смогу быть» по той же ссылке.</p>`;
+  }
+  const t = m.totals;
+  const pill = (s) => {
+    const [txt, cls] = s.status === 'absent' && m.live ? ['ещё нет', 'orange'] : ATT[s.status](s);
+    return `<span class="pill ${cls}">${txt}</span>`;
+  };
+  const extra = (s) => [
+    s.late ? `опоздал на ${s.lateMin} мин` : '',
+    s.left ? 'ушёл раньше' : '',
+    s.place === 'online' && s.watched !== null && s.watched < 70 ? `смотрел ${s.watched}%` : '',
+    s.gaps > 1 ? `выпадал ${s.gaps} раза` : '',
+    s.status === 'excused' && s.reason ? '«' + esc(s.reason) + '»' : '',
+    s.inRoster ? '' : 'нет в списке',
+  ].filter(Boolean).join(' · ');
+  return `<div class="att-head"><b>Посещаемость</b>
+      ${m.live ? '<span class="pill lime"><span class="dot"></span>идёт занятие</span>' : `<span class="muted small">занятие ${esc(dayTime(m.startedAt))} · ${m.minutes} мин</span>`}
+      ${list.length > 1 ? `<span class="att-dates">${list.map((x, i) => `<button type="button" class="text-btn${x === m ? ' on' : ''}" data-att="${i}">${esc(new Date(x.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }))}</button>`).join('')}</span>` : ''}</div>
+    <div class="att-sum">
+      <span><b>${t.here}</b> из ${t.roster || m.students.length} на уроке</span>
+      <span>в классе <b>${t.inClass}</b></span><span>онлайн <b>${t.online}</b></span>
+      ${t.late ? `<span>опоздали <b>${t.late}</b></span>` : ''}${t.excused ? `<span>отпросились <b>${t.excused}</b></span>` : ''}
+      <span class="${t.absent ? 'att-bad' : ''}">${m.live ? 'ещё нет' : 'не были'} <b>${t.absent}</b></span>
+    </div>
+    <div class="att-grid">${m.students.map((s) => `<div class="att-st att-${s.status}"><b>${esc(s.name)}</b>${pill(s)}${extra(s) ? `<span class="muted small">${extra(s)}</span>` : ''}</div>`).join('')}</div>
+    ${t.roster ? '' : `<p class="note" style="margin-top:8px">Список группы пуст — добавьте учеников в <a href="#/groups/${g.id}">группу</a>, чтобы видеть, кого нет.</p>`}`;
+}
+
+async function loadAttendance() {
+  const box = $('#lpAtt');
+  if (!box) return;
+  const id = S.id, gid = S.gid;
+  let list = [];
+  if (gid) { try { list = await api('/api/teacher/lessons/' + id + '/attendance?group=' + gid); } catch { return; } }
+  if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
+  box.innerHTML = attendanceHtml(list);
+  box.onclick = (e) => { const b = e.target.closest('[data-att]'); if (b) { S.attPick = Number(b.dataset.att); box.innerHTML = attendanceHtml(list); } };
 }
 
 async function loadResults() {
@@ -284,7 +340,7 @@ async function loadBank() {
 function bind() {
   app.onclick = async (e) => {
     const chip = e.target.closest('[data-g]');
-    if (chip) { S.gid = chip.dataset.g; store.set('ml_group', S.gid); history.replaceState(null, '', '#/l/' + S.id + (S.gid ? '?g=' + S.gid : '')); render(); return; }
+    if (chip) { S.gid = chip.dataset.g; S.attPick = 0; store.set('ml_group', S.gid); history.replaceState(null, '', '#/l/' + S.id + (S.gid ? '?g=' + S.gid : '')); render(); return; }
     const c = e.target.closest('[data-copy]');
     if (c) { copy(c.dataset.copy, c); return; }
     const nb = e.target.closest('[data-new]');

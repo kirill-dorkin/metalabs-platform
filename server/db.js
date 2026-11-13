@@ -4,6 +4,8 @@
 //   quiz_reviews               — наборы «возврата» к прошлым темам
 //   exam_sessions, exam_attempts — итоговые тесты блоков (сессия по коду и попытки в ней)
 //   study_groups               — группы: название и список учеников
+//   class_meetings, attendance — занятия групп и посещаемость (автоматически, по ссылке урока группы)
+//   attendance_excuses         — «не смогу быть на уроке» (ученик сам, заранее)
 //   live_rooms                 — трансляция урока: что сейчас на экране у преподавателя (ученики следуют)
 //   login_attempts             — неудачные входы преподавателя по адресу (защита от подбора пароля)
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
@@ -98,6 +100,42 @@ const SCHEMA = (big) => [
     roster TEXT NOT NULL,
     created_at ${big} NOT NULL,
     archived INTEGER NOT NULL DEFAULT 0
+  )`,
+  // посещаемость (автоматически): занятие группы = трансляция урока по ссылке группы; строки — кто был, где и сколько
+  `CREATE TABLE IF NOT EXISTS class_meetings (
+    id TEXT PRIMARY KEY,
+    room_code TEXT NOT NULL,
+    group_id TEXT NOT NULL,
+    lesson_id TEXT NOT NULL,
+    started_at ${big} NOT NULL,
+    ended_at ${big},
+    last_teacher_at ${big} NOT NULL,
+    teacher_ip TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS class_meetings_room ON class_meetings(room_code, started_at)`,
+  `CREATE INDEX IF NOT EXISTS class_meetings_group ON class_meetings(group_id, started_at)`,
+  `CREATE TABLE IF NOT EXISTS attendance (
+    meeting_id TEXT NOT NULL,
+    name_key TEXT NOT NULL,
+    full_name TEXT NOT NULL,
+    device TEXT,
+    first_seen ${big} NOT NULL,
+    last_seen ${big} NOT NULL,
+    online_ms ${big} NOT NULL DEFAULT 0,
+    visible_ms ${big} NOT NULL DEFAULT 0,
+    gaps INTEGER NOT NULL DEFAULT 0,
+    class_beats INTEGER NOT NULL DEFAULT 0,
+    online_beats INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (meeting_id, name_key)
+  )`,
+  // «не смогу быть на уроке» — ученик сам, заранее, по ссылке группы
+  `CREATE TABLE IF NOT EXISTS attendance_excuses (
+    room_code TEXT NOT NULL,
+    name_key TEXT NOT NULL,
+    full_name TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    created_at ${big} NOT NULL,
+    PRIMARY KEY (room_code, name_key)
   )`,
   // неудачные входы преподавателя по адресу — защита от подбора пароля (общая для всех копий сервера)
   `CREATE TABLE IF NOT EXISTS login_attempts (
