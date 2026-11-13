@@ -51,12 +51,16 @@ function transform(src, file) {
   return getters + '\n' + imports.join('\n') + '\n' + body;
 }
 
-// TypeScript → JavaScript: типы убирает Node (режим transform — понимает и enum); типы не проверяются.
+// TypeScript → JavaScript: типы убирает Node (режим strip; transform — только для enum); типы не проверяются.
 // Ошибка разбора — файл при загрузке бросит её с именем файла.
 function fromTs(src, name) {
   if (!nodeModule.stripTypeScriptTypes) return `throw new Error(${JSON.stringify(name + ': TypeScript на сервере недоступен')});`;
-  try { return nodeModule.stripTypeScriptTypes(String(src), { mode: 'transform' }); }
-  catch (e) { return `throw new SyntaxError(${JSON.stringify(String(e.message || e).split('\n')[0])});`; }
+  // сначала «strip» (так же работает проверка TS в итоговых — проверено на сервере), «transform» — только если нужен (enum)
+  try { return nodeModule.stripTypeScriptTypes(String(src)); }
+  catch (e) {
+    try { return nodeModule.stripTypeScriptTypes(String(src), { mode: 'transform' }); }
+    catch { return `throw new SyntaxError(${JSON.stringify(String(e.message || e).split('\n')[0])});`; }
+  }
 }
 
 // files: { 'main.js': '…', 'utils.js': '…' } → скрипт для песочницы; entry — главный файл (из <script type="module" src>)
