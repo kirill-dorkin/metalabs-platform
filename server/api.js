@@ -186,6 +186,8 @@ export function createApi() {
     if (b.done) return res.json(await program.markDone(req.params.id, b.done));
     throw new HttpError(400, 'Что изменить в программе?');
   }));
+  // проверка урока по правилам презентации — отчёт собирается при сборке сайта (engine/lesson-rules.json)
+  T.get('/lessons/:track/:n/rules', wrap(async (req, res) => res.json(pace.lessonRules(lessonId(req)))));
   // «Как прошёл урок»: план автора и факт по слайдам для группы
   T.get('/lessons/:track/:n/pace', wrap(async (req, res) => res.json(await pace.lessonReport(lessonId(req), String(req.query.group || '')))));
   // урок глазами каждой группы: следующий / проведён / рано — для страницы урока

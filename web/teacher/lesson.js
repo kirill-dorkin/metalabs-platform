@@ -198,6 +198,25 @@ function resultsHtml(d) {
     <p style="margin-top:12px"><a class="text-btn" href="/api/teacher/lessons/${S.id}/results.csv${S.gid ? '?group=' + S.gid : ''}">Скачать CSV</a></p>`;
 }
 
+// Проверка урока по правилам презентации (SPEC.md, модуль 6): для автора — что сократить, где добавить действие
+function rulesShell() {
+  if (S.id.startsWith('review/')) return '';
+  return '<section class="card lp-rules" id="lpRules" hidden></section>';
+}
+async function loadRules() {
+  const box = $('#lpRules');
+  if (!box) return;
+  let r;
+  try { r = await api('/api/teacher/lessons/' + S.id + '/rules'); } catch { return; }
+  if (!r || !r.issues.length || !document.contains(box)) return;
+  const item = (x) => `<li class="${x.level}">${x.slide !== null && x.slide !== undefined ? `<a href="/${S.id}/#${x.slide + 1}" target="_blank" rel="noopener">${esc(x.text)}</a>` : esc(x.text)}</li>`;
+  const errs = r.issues.filter((x) => x.level === 'error'), warns = r.issues.filter((x) => x.level !== 'error');
+  box.innerHTML = `<details class="lp-more"><summary><b>Проверка урока</b> <span class="muted small">— ${r.minutes} мин по плану (пара — 90) · слайдов с действием ученика ${r.share}% · ${errs.length ? `<span class="rl-err">${errs.length} ${plural(errs.length, 'ошибка', 'ошибки', 'ошибок')}</span>, ` : ''}${warns.length} ${plural(warns.length, 'замечание', 'замечания', 'замечаний')}</span></summary>
+    <ul class="rl-list">${errs.map(item).join('')}${warns.map(item).join('')}</ul>
+    <p class="note">Правила хорошей презентации: не больше двух объясняющих слайдов подряд, текст — коротко (подробности — в заметки), урок — в пару, перед новой темой — вопрос классу. Ошибки — исправить; замечания — по возможности.</p></details>`;
+  box.hidden = false;
+}
+
 function bankShell() {
   if (!S.hasQuiz || S.id.startsWith('review/')) return '';
   return `<section class="card lp-step"><span class="lp-k">4</span><div class="lp-body"><details class="lp-more lp-bank" id="bank"><summary><h2 style="display:inline">Вопросы теста с ответами</h2></summary><div id="bankBody"><p class="note">Загружаю…</p></div></details></div></section>`;
@@ -218,11 +237,13 @@ function render() {
     ${review ? '' : beforeHtml() + duringHtml()}
     ${afterShell()}
     ${bankShell()}
+    ${rulesShell()}
   </main>`;
   bind();
   loadResults();
   loadAttendance();
   loadPace();
+  loadRules();
   stop();
   timer = setInterval(() => { if (!document.hidden && !document.querySelector('.overlay, .tq-projector, .rv-screen')) { loadResults(); loadAttendance(); loadPace(); } }, 8000);
 }

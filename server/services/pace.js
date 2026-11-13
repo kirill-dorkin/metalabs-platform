@@ -98,3 +98,13 @@ export async function lessonReport(lessonId, groupId, now = Date.now()) {
   }
   return { lesson: id, meetings: list, planTotal, factTotal, parts, slides, notes, recorded: list.some((x) => x.logged) };
 }
+
+// ───────── Проверка урока по правилам презентации (SPEC.md, модуль 6): отчёт сборки сайта
+let rules = null;
+export function lessonRules(lessonId) {
+  if (!rules) {
+    try { rules = Object.fromEntries(JSON.parse(fs.readFileSync(new URL('../../engine/lesson-rules.json', import.meta.url), 'utf8')).map((r) => [r.id, r])); }
+    catch { rules = {}; }
+  }
+  return rules[canon(lessonId)] || null;
+}

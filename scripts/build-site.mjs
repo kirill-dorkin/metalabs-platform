@@ -50,5 +50,7 @@ for (const dir of fs.readdirSync(WEB)) {
 fs.writeFileSync(path.join(OUT, '404.html'), '<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Не найдено · MetaLabs</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f6f1;color:#101114;font:500 18px Inter,system-ui,sans-serif;text-align:center}@media (prefers-color-scheme:dark){body{background:#0b0c10;color:#f2f3f5}}a{color:inherit}</style></head><body><main><h1>404 — страницы нет</h1><p><a href="/">К урокам курса</a></p></main></body></html>');
 
 execFileSync('node', [path.join(ROOT, 'scripts', 'export-course.mjs')], { stdio: 'inherit' }); // карта курса для сервера
+// проверка уроков по правилам презентации (SPEC.md, модуль 6) — отчёт для кабинета
+fs.writeFileSync(path.join(ROOT, 'engine', 'lesson-rules.json'), execFileSync('node', [path.join(SRC, 'scripts', 'lesson-rules.mjs'), '--json'], { encoding: 'utf8' }));
 execFileSync('node', [path.join(SRC, 'scripts', 'export-quizzes.mjs'), path.join(ROOT, 'engine', 'banks', 'lessons.json')], { stdio: 'inherit', env: { ...process.env, SLIDES_BASE: '' } });
 console.log('✓ dist/ собран');
