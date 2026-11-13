@@ -10,7 +10,7 @@ const SHIM = "(function(){const G=globalThis,L=G.__logs;"
   + "const fmt=(x)=>x===null?'null':x===undefined?'undefined':Array.isArray(x)?'['+x.map((v)=>typeof v==='string'?'\"'+v+'\"':fmt(v)).join(', ')+']':(typeof x==='object'&&x&&x.nodeType===1)?'<'+String(x.tagName).toLowerCase()+'>':typeof x==='object'?JSON.stringify(x):String(x);"
   + "const log=(...a)=>{if(L.length<500)L.push(a.map(fmt).join(' '))};G.console.log=G.console.error=G.console.info=G.console.warn=log;"
   + "for(const n of ['KeyboardEvent','MouseEvent','InputEvent','SubmitEvent','FocusEvent'])if(typeof G[n]==='undefined'&&typeof G.Event==='function')G[n]=class extends G.Event{constructor(t,o={}){super(t,o);Object.assign(this,o)}};"
-  + "G.__docShim=()=>{const D=G.document;if(D&&D.body){if(!D.dispatchEvent)D.dispatchEvent=(e)=>D.body.dispatchEvent(e);if(!D.removeEventListener)D.removeEventListener=(t,f)=>D.body.removeEventListener&&D.body.removeEventListener(t,f);}};G.__docShim();"
+  + "G.__docShim=()=>{const D=G.document;if(D&&D.body){if(!D.dispatchEvent)D.dispatchEvent=(e)=>D.body.dispatchEvent(e);if(!D.removeEventListener)D.removeEventListener=(t,f)=>D.body.removeEventListener&&D.body.removeEventListener(t,f);if(D.createElement){const P=Object.getPrototypeOf(D.createElement('input'));if(P&&!('valueAsNumber' in P))Object.defineProperty(P,'valueAsNumber',{configurable:true,get(){const v=this.value;return v===''||v==null?NaN:Number(v)},set(n){this.value=String(n)}});}}};G.__docShim();"
   + "})();\n";
 
 // Шаги ТЗ из script.js: «// ── ШАГ N · НАЗВАНИЕ ──», «// Что:», «// Как:», «// Подсказка:», «// Действие:», «// Проверка[ через N с]:» (+ строки-продолжения)
@@ -55,16 +55,33 @@ export function jsSpec(spec) {
 // task.reload — действия с «── RELOAD ──» (как F5: новая страница, localStorage остаётся): { helpers, chunks }.
 // Тогда код ученика и каждая часть действий выполняются через eval по очереди, между частями — новая страница.
 export async function runJs(task, code) {
-  let src;
-  if (code && typeof code === 'object') code = bundle(code, task.entry || 'main.js'); // модули: несколько файлов
+  let src, modules = false;
+  if (code && typeof code === 'object') { code = bundle(code, task.entry || 'main.js'); modules = true; } // модули: несколько файлов
   if (task.reload) {
     const J = JSON.stringify;
     src = SHIM + 'var __perr = null; const __run = (s) => { try { (0, eval)(s); } catch (e) { if (!__perr) __perr = e; } };\n'
       + task.reload.chunks.map((chunk, i) => (i ? `__setPage(${J(task.page || '')}); __docShim();\n` : '') + `__run(${J(String(code || ''))});\n__run(${J(task.reload.helpers + '\n' + chunk)});\n`).join('')
       + 'if (__perr) throw __perr;\n';
+  } else if (modules) {
+    // действия — после того как главный модуль (с его await) закончил; ошибка внутри — отдельной строкой «\u0000ERR»
+    // как в verify.mjs (runTSDom): страница загрузилась → через 300 мс действия; «// ── WAIT [мс] ──» — пауза (без числа 150 мс). Время — виртуальное.
+    const J = JSON.stringify;
+    let act = String(task.actions || ''), helpers = '';
+    const hm = act.match(/^\/\/ ── HELPERS END ──.*$/m);
+    if (hm) { helpers = act.slice(0, hm.index); act = act.slice(hm.index + hm[0].length); }
+    const parts = act.split(/^\/\/ ── WAIT(?: (\d+))? ──.*$/m);
+    let t = 300, timeline = '';
+    for (let p = 0; p < parts.length; p += 2) {
+      if (parts[p].trim()) timeline += `setTimeout(() => { try { (0, eval)(${J(helpers + '\n' + parts[p])}); } catch (e) { __err(e); } }, ${t});\n`;
+      t += Number(parts[p + 1]) || 150;
+    }
+    src = SHIM + 'const __err = (e) => globalThis.__logs.push("\\u0000ERR " + (e && e.name ? e.name + ": " : "") + String(e && e.message || e));\n'
+      + code + '\n;globalThis.__main.catch(__err);\n' + timeline;
   } else src = SHIM + String(code || '') + '\n;\n{\n' + (task.actions || '') + '\n}\n';
   const out = await runSandboxAsync({ key: 'practice:' + task.id, lang: 'js', code: src, page: task.page || null, fetch: task.fetch || null, checks: [], maxLogs: 500 });
-  return { logs: out.logs || [], error: out.error || null };
+  const logs = (out.logs || []).filter((l) => !String(l).startsWith('\u0000ERR '));
+  const aerr = (out.logs || []).find((l) => String(l).startsWith('\u0000ERR '));
+  return { logs, error: out.error || (aerr ? aerr.slice(5) : null) };
 }
 
 // Сопоставить вывод с «Проверкой» (наибольшая общая подпоследовательность): пропущенный шаг не сдвигает остальные.

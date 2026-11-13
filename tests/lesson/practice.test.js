@@ -201,7 +201,7 @@ test('практика TypeScript (TS 1–5): типы убираются, пр�
   const ts = Object.keys(all).filter((id) => id.startsWith('ts/'));
   assert.ok(ts.length >= 5, ts.join(','));
   const tree = (d, pre = '', out = {}) => { for (const f of fs.readdirSync(d)) { const p = d + '/' + f; if (fs.statSync(p).isDirectory()) tree(p, pre + f + '/', out); else out[pre + f] = fs.readFileSync(p, 'utf8'); } return out; };
-  for (const id of ['ts/01', 'ts/04']) {
+  for (const id of ['ts/01', 'ts/04', 'ts/06']) {
     const L = new URL('../../course/' + id + '/', import.meta.url).pathname;
     const sol = await practice.grade(id, 'joint', tree(L + 'teacher/joint-solution', 'project/'));
     assert.equal(sol.done, sol.total, id + ': ' + JSON.stringify(sol.first) + sol.notes);

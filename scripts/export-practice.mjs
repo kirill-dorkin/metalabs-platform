@@ -183,7 +183,7 @@ export async function exportJs({ log = console.log } = {}) {
         const rest = hm ? actions.slice(hm.index + hm[0].length) : actions;
         reload = { helpers, chunks: rest.split(/^\/\/ ── RELOAD ──.*$/m) }; // пустая часть после последнего RELOAD — тоже загрузка страницы
         actions = '';
-      } else actions = actions.replace(/^\/\/ ── HELPERS END ──.*$/m, '');
+      } // «── HELPERS END ──» остаётся: модулям (TS #6) помощники нужны в каждой части действий
       const spec = fs.readFileSync(specFile, 'utf8');
       const { steps, want } = jsSpec(spec);
       if (!steps.length || !want.length) { log('· ' + id + ' ' + part + ' — пропуск: нет шагов с «Проверкой»'); continue; }
@@ -191,7 +191,7 @@ export async function exportJs({ log = console.log } = {}) {
       const html = fs.existsSync(htmlF) ? fs.readFileSync(htmlF, 'utf8') : '';
       const page = /<(main|section|ul|article|div|form)\b/.test(html) ? html.replace(/<script[^>]*src=[^>]*><\/script>/g, '') : null;
       const fetch = {};
-      for (const f of fs.readdirSync(mdir)) if (/\.json$/.test(f) && f !== 'package.json') fetch[f] = JSON.parse(fs.readFileSync(path.join(mdir, f), 'utf8'));
+      for (const d of [mdir, path.join(mdir, 'public')]) if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) if (/\.json$/.test(f) && !/^(package|package-lock|tsconfig)\.json$/.test(f)) fetch[f] = JSON.parse(fs.readFileSync(path.join(d, f), 'utf8'));
       const task = { id: id + ':' + part, mode: 'js', actions, ...(reload ? { reload } : {}), ...(entry ? { entry } : {}), page, fetch: Object.keys(fetch).length ? fetch : null };
       const sol = await runJs(task, entry ? jsFiles(solFile) : fs.readFileSync(solFile, 'utf8'));
       const same = !sol.error && sol.logs.length === want.length && want.every((w, i) => w.text === sol.logs[i]);

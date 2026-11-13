@@ -189,7 +189,7 @@
   }
   G.HTMLElement = Element;
 
-  // Селекторы: группы через запятую, потомок (пробел) и ребёнок (>), составные tag.class#id[attr="v"]:checked
+  // Селекторы: группы через запятую, потомок (пробел) и ребёнок (>), составные tag.class#id[attr="v"]:checked / :disabled / :enabled
   function splitGroups(sel) {
     return String(sel).split(',').map((g) => g.trim()).filter(Boolean).map((g) => {
       const parts = [];
@@ -201,7 +201,7 @@
   }
   function compound(tok) {
     const c = { tag: null, id: null, classes: [], attrs: [], checked: false };
-    const re = /([a-zA-Z][\w-]*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:([~^$*]?=)["']?([^"'\]]*)["']?)?\]|:(checked|first-child|last-child)/g;
+    const re = /([a-zA-Z][\w-]*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:([~^$*]?=)["']?([^"'\]]*)["']?)?\]|:(checked|first-child|last-child|disabled|enabled)/g;
     let m;
     while ((m = re.exec(tok))) {
       if (m[1]) c.tag = m[1].toLowerCase();
@@ -229,6 +229,8 @@
     if (c.checked && !e.checked) return false;
     if (c.pseudo === 'first-child' && e.parentNode?.children[0] !== e) return false;
     if (c.pseudo === 'last-child' && e.parentNode?.children.at(-1) !== e) return false;
+    if (c.pseudo === 'disabled' && !(e.disabled || e.hasAttribute('disabled'))) return false;
+    if (c.pseudo === 'enabled' && (e.disabled || e.hasAttribute('disabled'))) return false;
     return true;
   }
   function matchChain(e, parts, root) {

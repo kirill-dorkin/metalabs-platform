@@ -17,7 +17,7 @@ function transform(src, file) {
   const spec = (s) => JSON.stringify(P.normalize(P.join(P.dirname(file), s)).replace(/^\.\//, ''));
   // import … from "…" (в т. ч. в несколько строк)
   body = body.replace(/^[ \t]*import\s+([\s\S]+?)\s+from\s+(["'])(.+?)\2\s*;?/gm, (m, clause, q, from) => {
-    const req = `__req(${spec(from)}, ${JSON.stringify(file)})`;
+    const req = `(await __req(${spec(from)}, ${JSON.stringify(file)}))`;
     const parts = [];
     let rest = clause.trim();
     const d = rest.match(new RegExp('^(' + ID + ')\\s*(,|$)'));
@@ -32,7 +32,8 @@ function transform(src, file) {
     imports.push(parts.join(' ') || `${req};`);
     return '';
   });
-  body = body.replace(/^[ \t]*import\s+(["'])(.+?)\1\s*;?/gm, (m, q, from) => { imports.push(`__req(${spec(from)}, ${JSON.stringify(file)});`); return ''; });
+  // import "./style.css" — стили сборщика (Vite): в проверке не нужны
+  body = body.replace(/^[ \t]*import\s+(["'])(.+?)\1\s*;?/gm, (m, q, from) => { if (!/\.(css|scss|svg|png|jpe?g)$/i.test(from)) imports.push(`await __req(${spec(from)}, ${JSON.stringify(file)});`); return ''; });
   // export default function name / class Name / выражение
   body = body.replace(new RegExp('^([ \\t]*)export\\s+default\\s+(async\\s+)?(function\\*?|class)\\s+(' + ID + ')', 'gm'), (m, sp, as, kw, name) => { def = name; return sp + (as || '') + kw + ' ' + name; });
   body = body.replace(/^([ \t]*)export\s+default\s+/gm, (m, sp) => { def = '__default'; return sp + 'const __default = '; });
@@ -42,7 +43,8 @@ function transform(src, file) {
   body = body.replace(/^[ \t]*export\s*\{([^}]*)\}\s*(?:from\s+(["'])(.+?)\2)?\s*;?/gm, (m, list, q, from) => {
     for (const x of list.split(',').map((y) => y.trim()).filter(Boolean)) {
       const [local, as] = x.split(/\s+as\s+/).map((y) => y.trim());
-      aliases.push([as || local, from ? `__req(${spec(from)}, ${JSON.stringify(file)})[${JSON.stringify(local)}]` : local]);
+      if (from) { const v = '__re' + aliases.length; imports.push(`const ${v} = await __req(${spec(from)}, ${JSON.stringify(file)});`); aliases.push([as || local, `${v}[${JSON.stringify(local)}]`]); }
+      else aliases.push([as || local, local]);
     }
     return '';
   });
@@ -75,19 +77,20 @@ export function bundle(files, entry = 'main.js') {
   const __src = ${JSON.stringify(mods)};
   const __cache = {};
   const __has = (n) => Object.prototype.hasOwnProperty.call(__src, n);
-  const __req = (asked, from) => {
+  // модули — async (в них бывает await верхнего уровня: загрузка JSON); главный модуль — globalThis.__main
+  const __req = async (asked, from) => {
     const name = [asked, asked + '.ts', asked + '.js', asked.replace(/\.js$/, '.ts'), asked + '/index.ts', asked + '/index.js'].find(__has);
     if (!name) throw new Error('Не найден файл ' + asked + (from ? ' (import в ' + from + ')' : ''));
     if (__cache[name]) return __cache[name];
     const __exports = {};
     __cache[name] = __exports;
     let fn;
-    try { fn = (0, eval)('(function (__exports, __req) {\\n"use strict";\\n' + __src[name] + '\\n})'); }
+    try { fn = (0, eval)('(async function (__exports, __req) {\\n"use strict";\\n' + __src[name] + '\\n})'); }
     catch (e) { throw new Error(name + ': ' + (e && e.name ? e.name + ': ' : '') + (e && e.message || e)); }
-    fn(__exports, __req);
+    await fn(__exports, __req);
     return __exports;
   };
-  __req(${JSON.stringify(entry)});
+  globalThis.__main = __req(${JSON.stringify(entry)});
 })();
 `;
 }
