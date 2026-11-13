@@ -15,6 +15,7 @@ import * as program from './services/program.js';
 import * as analytics from './services/analytics.js';
 import * as pace from './services/pace.js';
 import * as skills from './services/skills.js';
+import * as polls from './services/polls.js';
 import { rateLimit as dbLimit } from './limits.js';
 import { studentsTable } from './services/students.js';
 import { buildStats } from './reports/stats.js';
@@ -83,6 +84,13 @@ export function createApi() {
   LV.post('/:code/guest', dbLimit('guest', 10), wrap(async (req, res) => res.json(await attendance.guest(req.params.code, req.body || {}))));
   // попытка в режиме «сам» — свой вариант до ответа (для аналитики навыков)
   LV.post('/:code/self-answer', rateLimit(60), wrap(async (req, res) => res.json(await attendance.selfAnswer(req.params.code, req.body || {}))));
+  // голосование с устройств на слайде-вопросе: преподаватель — начать / статус / +15 с / закрыть; ученик — ответ / мой ответ
+  LV.post('/:code/poll/start', requireTeacher, wrap(async (req, res) => res.json(await polls.start(req.params.code, req.body || {}))));
+  LV.get('/:code/poll', requireTeacher, wrap(async (req, res) => res.json(await polls.status(req.params.code, req.query.slide))));
+  LV.post('/:code/poll/extend', requireTeacher, wrap(async (req, res) => res.json(await polls.extend(req.params.code, req.body?.slide))));
+  LV.post('/:code/poll/close', requireTeacher, wrap(async (req, res) => res.json(await polls.close(req.params.code, req.body || {}))));
+  LV.post('/:code/poll/answer', rateLimit(60), wrap(async (req, res) => res.json(await polls.answer(req.params.code, req.body || {}))));
+  LV.get('/:code/poll/mine', wrap(async (req, res) => res.json(await polls.mine(req.params.code, { device: req.query.device, slide: req.query.slide }))));
   LV.post('/:code/check2', requireTeacher, wrap(async (req, res) => res.json(await attendance.startCheck2(req.params.code))));
   LV.post('/:code/checkin', dbLimit('checkin', 20), wrap(async (req, res) => res.json(await attendance.checkin(req.params.code, req.body || {}, clientIp(req)))));
   // ссылка урока для группы — только по программе группы (следующий урок и один после него; пройденные — для теста)

@@ -2768,3 +2768,17 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 .try-mine pre{margin:0;max-height:7.5em;overflow:auto;font:14px/1.5 var(--mono,'JetBrains Mono',monospace);white-space:pre-wrap}
 .bug-mine{display:block;margin-bottom:6px;font-weight:500;color:var(--muted,#a9adb9)}
 .gc-mine{display:block;margin-top:6px;font-size:.8em;color:var(--muted,#a9adb9)}
+/* ───────── Голосование с устройств на слайде-вопросе */
+.poll-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:14px 0 16px;padding:12px 16px;border-radius:14px;background:var(--surface,#16181d);font:600 20px/1.3 var(--sans,Inter,sans-serif)}
+.poll-bar.idle{background:none;padding:0;font-size:18px;color:var(--muted,#a9adb9)}
+.poll-bar.on{background:color-mix(in srgb,var(--accent,#c8f25a) 12%,transparent)}
+.poll-bar .poll-time{font:800 34px/1 var(--mono,'JetBrains Mono',monospace);min-width:3.2em;color:var(--ink,#f2f3f5)}
+.poll-bar span b{color:var(--ink,#f2f3f5)}
+.poll-bar .small-btn{font-size:16px}
+.poll-bar.done{flex-direction:column;align-items:flex-start;gap:6px}
+.poll-advice{font-weight:500;font-size:18px;color:var(--muted,#a9adb9)}
+.answer-option.mine{outline:3px solid var(--accent,#c8f25a);outline-offset:2px}
+.answer-option.has-dist{position:relative}
+.poll-dist{position:absolute;left:0;right:0;bottom:0;height:6px;display:block;pointer-events:none}
+.poll-dist i{display:block;height:100%;background:var(--accent,#c8f25a);opacity:.7;border-radius:0 3px 3px 0}
+.poll-dist em{position:absolute;right:12px;bottom:10px;font:700 18px var(--mono,'JetBrains Mono',monospace);font-style:normal;color:var(--ink,#f2f3f5)}

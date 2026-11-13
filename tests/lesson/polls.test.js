@@ -1,0 +1,74 @@
+// Голосование с устройств (SPEC.md, модуль 3): таймер, порог 80% присутствующих, «нет ответа» = неверно, совет по результату,
+// повторное голосование, гости не голосуют, ответ первого круга — в освоение навыка.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from './helpers.js';
+import * as att from '../../server/services/attendance.js';
+import * as polls from '../../server/services/polls.js';
+import { getDb } from '../../server/db.js';
+
+const SCHOOL = '77.88.1.10';
+
+test('голосование: 80% присутствующих, таймер, «нет ответа», совет, повторное голосование, освоение', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const names = ['Асанова Алина', 'Беков Тимур', 'Иванова Айпери', 'Касымов Эрлан', 'Ли Анна'];
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Голос 15', students: names.join('\n'), position: 'js/14' })).data;
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
+    const db = await getDb();
+    const m = await db.get('SELECT * FROM class_meetings WHERE room_code = ?', [code]);
+    const t0 = Number(m.started_at);
+    // все 5 на уроке (страница открыта); гость тоже
+    for (const [k, s] of g.students.entries()) await att.beat(code, { device: 'd' + k, pin: s.pin, visible: true }, SCHOOL, t0 + 1000);
+    await call('POST', `/api/live/${code}/guest`, { device: 'guest', name: 'Гость Тест' });
+    await att.beat(code, { device: 'guest', visible: true }, SCHOOL, t0 + 1000);
+
+    // слайд 2: правильный — 0, навык js/14:find
+    let v = await polls.start(code, { slide: 2, correct: 0, skill: 'js/14:find', seconds: 60 }, t0 + 2000);
+    assert.equal(v.open, true); assert.equal(v.expected, 5, 'гость не в счёт');
+    const ans = (k, c, at) => polls.answer(code, { device: 'd' + k, slide: 2, choice: c }, at);
+    await ans(0, 1, t0 + 3000); await ans(0, 0, t0 + 4000); // передумала — засчитан последний
+    await ans(1, 0, t0 + 5000); await ans(2, 2, t0 + 6000);
+    await assert.rejects(polls.answer(code, { device: 'guest', slide: 2, choice: 0 }, t0 + 6000), /гости смотрят/);
+    // 3 из 5 (60%) — закрыть нельзя ни до таймера, ни после
+    await assert.rejects(polls.close(code, { slide: 2 }, t0 + 30_000), /нужно не меньше 80%/);
+    await assert.rejects(polls.close(code, { slide: 2 }, t0 + 70_000), /нужно не меньше 80%/);
+    // страницы открыты — «я здесь» раз в 30 секунд
+    const alive = async (at) => { for (const k of [0, 1, 2, 3, 4]) await att.beat(code, { device: 'd' + k, visible: true }, SCHOOL, at); };
+    await alive(t0 + 31_000); await alive(t0 + 61_000);
+    // +15 секунд — можно (не больше 2 минут сверх таймера)
+    v = await polls.extend(code, 2, t0 + 70_000);
+    assert.ok(v.endsAt > t0 + 62_000);
+    await ans(3, 3, t0 + 75_000); // 4 из 5 = 80%
+    v = await polls.status(code, 2, t0 + 90_000);
+    assert.equal(v.answered, 4); assert.equal(v.canClose, true);
+    v = await polls.close(code, { slide: 2 }, t0 + 90_000);
+    assert.equal(v.closed, true); assert.equal(v.closeReason, 'time');
+    assert.equal(v.noAnswer, 1, 'Ли Анна на уроке, но не ответила — «нет ответа»');
+    assert.deepEqual(v.dist, { 0: 2, 2: 1, 3: 1 });
+    assert.equal(v.right, 2); assert.equal(v.rate, 40); assert.equal(v.advice, 'discuss', '30–70% — обсудить в парах и переголосовать');
+    await assert.rejects(ans(4, 0, t0 + 91_000), /закрыто/);
+    // повторное голосование — не идёт в освоение
+    v = await polls.start(code, { slide: 2, correct: 0, skill: 'js/14:find', round: 2 }, t0 + 120_000);
+    assert.equal(v.round, 2);
+    for (const k of [0, 1, 2, 3, 4]) await ans(k, 0, t0 + 125_000);
+    v = await polls.close(code, { slide: 2 }, t0 + 126_000);
+    assert.equal(v.closeReason, 'all'); assert.equal(v.rate, 100); assert.equal(v.advice, 'done');
+    await alive(t0 + 91_000); await alive(t0 + 121_000);
+    // «закрыть без 80%»: другой слайд, никто не ответил
+    await polls.start(code, { slide: 5, correct: 1, seconds: 60 }, t0 + 130_000);
+    v = await polls.close(code, { slide: 5, force: true }, t0 + 131_000);
+    assert.equal(v.closeReason, 'force'); assert.equal(v.noAnswer, 5);
+    // освоение навыка: первый круг — сильное подтверждение (Асанова верно, Иванова неверно, Ли — нет ответа = неверно)
+    const sk = (await call('GET', `/api/teacher/groups/${g.id}/skills`)).data.skills.find((s) => s.id === 'js/14:find');
+    const st = Object.fromEntries(g.students.map((s) => [s.lastName, s.id]));
+    assert.equal(sk.students[st['Асанова']], 'intro');
+    assert.equal(sk.students[st['Иванова']], 'weak');
+    assert.equal(sk.students[st['Ли']], 'weak');
+    // через API: ученик видит свой ответ
+    const mine = (await call('GET', `/api/live/${code}/poll/mine?device=d0&slide=2`)).data;
+    assert.deepEqual(mine['1'], { choice: 0, correct: true });
+  } finally { server.close(); }
+});

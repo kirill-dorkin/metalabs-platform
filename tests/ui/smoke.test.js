@@ -192,3 +192,27 @@ ui('режим «сам»: ответ — только после своего �
   assert.ok(await waitFor("document.querySelector('.try-mine') && /sticky/.test(document.querySelector('.try-mine').textContent)"), 'свой вариант рядом с решением');
   assert.deepEqual(errors(), []);
 });
+
+ui('голосование с устройства: таймер у ученика, свой ответ выделен, сервер засчитал, после закрытия — «Вы ответили»', async () => {
+  // ученик Асанова на новом устройстве (прошлый тест оставил устройство гостя)
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  await evaluate("localStorage.removeItem('mlp_device')");
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  assert.ok(await waitFor("document.querySelector('#attPin')"));
+  await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  assert.ok(await waitFor("document.querySelector('.att-chip.on')"), 'ученик на уроке');
+  // преподаватель: слайд 2 (вопрос разминки), «Голосование с устройств»
+  const p = await call('POST', `/api/live/${seed.code}/poll/start`, { slide: 1, correct: 0, seconds: 60 });
+  await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now(), mode: 'live', slide: 1, st: { poll: { round: 1, open: true, endsAt: p.endsAt } } } });
+  assert.ok(await waitFor("document.querySelector('.poll-bar.on .poll-time')", 10000), 'у ученика — таймер голосования');
+  await evaluate("document.querySelectorAll('.answer-option')[1].click()");
+  assert.ok(await waitFor("document.querySelector('.answer-option.mine')"), 'свой ответ выделен');
+  assert.ok(await waitFor("/Ваш ответ принят/.test(document.querySelector('.poll-bar').innerText)"));
+  const st = await call('GET', `/api/live/${seed.code}/poll?slide=1`);
+  assert.equal(st.answered, 1, 'сервер засчитал ответ');
+  // закрыть и показать всем
+  const c = await call('POST', `/api/live/${seed.code}/poll/close`, { slide: 1, force: true });
+  await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now() + 1, mode: 'live', slide: 1, st: { answer: 0, poll: { round: 1, open: false, closed: true, dist: c.dist, total: c.total, right: c.right, noAnswer: c.noAnswer, rate: c.rate, advice: c.advice } } } });
+  assert.ok(await waitFor("/Вы ответили/.test(document.querySelector('.poll-bar')?.innerText || '')", 10000), '«Вы ответили …» после закрытия');
+  assert.deepEqual(errors(), []);
+});

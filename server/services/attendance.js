@@ -588,3 +588,10 @@ export async function selfAnswer(code, body, now = Date.now()) {
     [crypto.randomBytes(8).toString('base64url'), room.code, st.id, room.lesson_id, slide, kind, String(body.item ?? '').slice(0, 20), String(body.text || '').slice(0, 2000), now]);
   return { ok: true };
 }
+
+// Идущее занятие по ссылке группы (для голосований): { db, room, meeting | null }
+export async function meetingOf(code, now = Date.now()) {
+  const { db, room } = await roomOf(code);
+  const meeting = room.group_id ? await openMeeting(db, room.code, now) : null;
+  return { db, room, meeting };
+}
