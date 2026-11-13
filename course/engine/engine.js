@@ -1074,8 +1074,8 @@ function pcheckOpen(part) {
   const ov = document.createElement('div');
   ov.className = 'try-modal';
   ov.innerHTML = '<div class="try-modal-card pc-card" role="dialog" aria-modal="true"><h3>Проверить работу</h3>'
-    + '<p>' + esc(part === 'homework' ? 'Домашнее задание' : p.title ? p.title.replace(/<[^>]+>/g, '') : 'Практика') + '. Сожмите папку практики в ZIP и перетащите сюда — или выберите папку. Проверка идёт по шагам ТЗ и подсказывает, что поправить; готового решения не показывает.</p>'
-    + '<label class="pc-drop" tabindex="0"><input type="file" class="pc-files" accept=".zip,.html,.css,.js,.ts,.json,.svg,.png,.jpg,.jpeg,.webp,.gif" multiple hidden><b>Перетащите ZIP сюда</b><span>или нажмите, чтобы выбрать архив или файлы</span></label>'
+    + '<p>' + esc(part === 'homework' ? 'Домашнее задание' : p.title ? p.title.replace(/<[^>]+>/g, '') : 'Практика') + '. Сожмите папку практики в ZIP и пришлите её сюда — или выберите папку целиком. Проверка идёт по шагам ТЗ и подсказывает, что поправить; готового решения не показывает.</p>'
+    + '<label class="pc-drop" tabindex="0"><input type="file" class="pc-files" accept=".zip,.html,.css,.js,.ts,.json,.svg,.png,.jpg,.jpeg,.webp,.gif" multiple hidden><b class="pc-desk">Перетащите ZIP сюда</b><span class="pc-desk">или нажмите, чтобы выбрать архив или файлы</span><b class="pc-phone">Выбрать ZIP или файлы</b></label>'
     + '<div class="pc-alt"><button type="button" class="text-btn" data-pc-dir>Выбрать папку целиком</button><input type="file" class="pc-dir" webkitdirectory multiple hidden></div>'
     + '<div class="pc-out" aria-live="polite"></div>'
     + '<div class="try-modal-acts"><button type="button" class="secondary" data-x>Закрыть</button></div></div>';
