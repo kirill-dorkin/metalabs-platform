@@ -36,12 +36,20 @@ export async function start(code, { slide, correct, skill, seconds = 60, round =
   return view(db, m, await current(db, m.id, s), now);
 }
 
-// Преподаватель: сколько ответили (и распределение — только после закрытия)
-export async function status(code, slide, now = Date.now()) {
+// Преподаватель: сколько ответили (распределение на общем экране — только после закрытия).
+// peek — «второй экран» преподавателя (его не показывают в Meet): распределение и пока голосование идёт.
+export async function status(code, slide, now = Date.now(), { peek = false } = {}) {
   const { db, meeting: m } = await meetingOf(code, now);
   if (!m) return { open: false };
   const p = await current(db, m.id, slideOf(slide));
-  return p ? view(db, m, p, now) : { open: false };
+  if (!p) return { open: false };
+  const v = await view(db, m, p, now);
+  if (peek) {
+    const rows = await db.all('SELECT choice FROM poll_answers WHERE meeting_id = ? AND slide = ? AND round = ? AND choice >= 0', [m.id, p.slide, p.round]);
+    v.liveDist = rows.reduce((d, r) => ((d[r.choice] = (d[r.choice] || 0) + 1), d), {});
+    v.correct = p.correct === null || p.correct === undefined ? null : Number(p.correct);
+  }
+  return v;
 }
 
 async function view(db, m, p, now) {

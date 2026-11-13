@@ -199,6 +199,15 @@ ui('режим «сам»: ответ — только после своего �
   assert.deepEqual(errors(), []);
 });
 
+ui('преподаватель открыл слайд-вопрос на трансляции — голосование само не начинается', async () => {
+  await open(`/js/14/?live=${seed.code}#2`);
+  assert.ok(await waitFor("document.querySelector('[data-action=\"poll-start\"]')", 10000), 'кнопка «Голосование с устройств» на слайде');
+  await sleep(1500);
+  const st = await call('GET', `/api/live/${seed.code}/poll?slide=1`);
+  assert.equal(st.open, false, 'голосование не начато, пока преподаватель не нажал');
+  assert.deepEqual(errors(), []);
+});
+
 ui('голосование с устройства: таймер у ученика, свой ответ выделен, сервер засчитал, после закрытия — «Вы ответили»', async () => {
   // ученик Асанова на новом устройстве (прошлый тест оставил устройство гостя)
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
@@ -211,6 +220,9 @@ ui('голосование с устройства: таймер у ученик
   const p = await call('POST', `/api/live/${seed.code}/poll/start`, { slide: 1, correct: 0, seconds: 60 });
   await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now(), mode: 'live', slide: 1, st: { poll: { round: 1, open: true, endsAt: p.endsAt } } } });
   assert.ok(await waitFor("document.querySelector('.poll-bar.on .poll-time')", 10000), 'у ученика — таймер голосования');
+  // замер места на слайде не голосует сам (раньше прощёлкивал все варианты — засчитывался последний)
+  await sleep(800);
+  assert.equal((await call('GET', `/api/live/${seed.code}/poll?slide=1`)).answered, 0, 'до нажатия ученика голосов нет');
   // нажатие пальцем должно попасть в вариант ответа (слайд у ученика на трансляции не нажимается — кроме голосования)
   await evaluate("window.__clk = []; document.addEventListener('click', (e) => window.__clk.push(String(e.target.className)), true)");
   await tap('.answer-option:nth-child(2)'); // как палец ученика

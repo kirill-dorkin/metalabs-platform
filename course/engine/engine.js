@@ -42,7 +42,7 @@ document.body.innerHTML = '<div class="viewport"><div class="deck" id="deck"><ma
   + '<footer class="bar"><div class="bar-left"><a class="brand" href="/" title="Все уроки курса"><span class="brand-mark" aria-hidden="true">{ }</span><span>' + TR.brand + '</span><small>' + TR.name + ' · урок ' + L.n + '</small></a>'
   + '<button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div><div class="bar-mid"><nav class="segments" id="segments" aria-label="Слайды урока"></nav><a class=\"ms-credit\" href=\"https://www.instagram.com/microstudio_official/\" target=\"_blank\" rel=\"noopener\">Разработано <b>MicroStudio</b></a></div>'
   + '<div class="bar-right"><span class="live-chip" id="liveChip" hidden></span><span class="bar-section" id="sectionTitle"></span><span class="bar-count" id="slideCounter"></span><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд">←</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд">→</button></div></footer>'
-  + '<nav class="hud" id="hud" aria-label="Настройки презентации"><strong class="hud-title" id="currentTitle"></strong><button class="hud-btn" id="outlineBtn" type="button">Слайды <kbd>G</kbd></button><button class="hud-btn" id="notesBtn" type="button">Заметки <kbd>N</kbd></button><button class="hud-btn" id="themeBtn" type="button">Тема <kbd>T</kbd></button><button class="hud-btn" id="fullscreenBtn" type="button">Экран <kbd>F</kbd></button><button class="hud-btn" id="safeBtn" type="button">Проектор <kbd>P</kbd></button><button class="hud-btn" id="qrBtn" type="button" hidden title="Только на вашем экране — онлайн-ученики не видят (клавиша Q)">QR для отметки в классе</button><button class="hud-btn" id="liveBtn" type="button">Трансляция</button></nav></div></div>'
+  + '<nav class="hud" id="hud" aria-label="Настройки презентации"><strong class="hud-title" id="currentTitle"></strong><button class="hud-btn" id="outlineBtn" type="button">Слайды <kbd>G</kbd></button><button class="hud-btn" id="notesBtn" type="button">Заметки <kbd>N</kbd></button><button class="hud-btn" id="themeBtn" type="button">Тема <kbd>T</kbd></button><button class="hud-btn" id="fullscreenBtn" type="button">Экран <kbd>F</kbd></button><button class="hud-btn" id="safeBtn" type="button">Проектор <kbd>P</kbd></button><button class="hud-btn" id="qrBtn" type="button" hidden title="Только на вашем экране — онлайн-ученики не видят (клавиша Q)">QR для отметки в классе</button><button class="hud-btn" id="liveBtn" type="button">Трансляция</button><button class="hud-btn" id="presBtn" type="button" hidden title="Отдельное окно только для вас: заметки, ответы голосования до закрытия, практика по именам">Второй экран</button></nav></div></div>'
   + '<div class="overlay" id="outlineOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Содержание"><div class="side-head"><div><small>' + esc(FULL) + '</small><h2>Все слайды</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="outline-list" id="outlineList"></div></aside></div>'
   + '<div class="overlay" id="notesOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Заметки преподавателя"><div class="side-head"><div><small>ТОЛЬКО ДЛЯ ПРЕПОДАВАТЕЛЯ</small><h2>Подсказки к слайду</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="notes-content" id="notesContent"></div><div class="teacher-shortcuts"><b>Клавиши</b><p>← → — слайды · Пробел / ↓ — шаг демо · G — оглавление · N — заметки · T — тема · F — экран · Esc — закрыть</p></div></aside></div>'
   + '<div class="overlay" id="liveOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Трансляция урока"><div class="side-head"><div><small>ТРАНСЛЯЦИЯ УРОКА</small><h2>Ученики по ссылке</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="live-content" id="liveContent"></div></aside></div>'
@@ -687,7 +687,29 @@ function fadeFrames(root) {
     setTimeout(show, 900);
   });
 }
+// ───────── Второй экран преподавателя (/teacher/presenter.html): слайд — через BroadcastChannel, данные окно берёт с сервера само.
+// В Meet показывают только вкладку с презентацией — второй экран ученики не видят.
+let PRES = null;
+const presText = (t) => String(t || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+function presSend() {
+  if (!PRES) return;
+  const s = slides[current], n = slides[current + 1];
+  try {
+    PRES.postMessage({ type: 'slide', code: liveRoom || '', lesson: TR.name + ' #' + L.n, i: current, n: slides.length, title: presText(s.title) || s.type, notes: presText(s.notes), kind: s.type,
+      practice: s.practice || null, options: s.type === 'quiz' && s.choices ? s.choices.map(presText) : null, order: s.type === 'quiz' && s.choices ? quizOrder(s) : null, correct: Number.isInteger(s.correct) ? s.correct : null, next: n ? presText(n.title) || n.type : '' });
+  } catch (e) { /* окно закрыто */ }
+}
+function presInit() {
+  if (PRES || typeof BroadcastChannel === 'undefined') return;
+  PRES = new BroadcastChannel('ml-presenter');
+  PRES.onmessage = (e) => { if (e.data && e.data.type === 'hello') presSend(); };
+  const b = document.getElementById('presBtn');
+  b.hidden = false;
+  b.addEventListener('click', () => { b.blur(); window.open('/teacher/presenter.html', 'ml-presenter', 'width=980,height=760'); setTimeout(presSend, 800); });
+}
+
 function render(isNavigation) {
+  presSend();
   const s = slides[current], st = state();
   const V = {
     quiz: () => quiz(s, st), theory: () => theoryView(s, st), cards: () => cardsView(s), run: () => runView(s, st), memory: () => memoryView(s, st),
@@ -726,7 +748,8 @@ function render(isNavigation) {
 const KEEP = {};
 let exploring = false;
 const STATE_CLASS = /^(on|open|active|lit|dim|hit|correct|wrong|done|now|sel|cur|ok|no|new|changed|warn|fail|pass|instant|empty|off|err|error|good|bad|yes|skip|wait|drop|fresh|go|stop|idle|past|future|here|live|ready|busy)$|^ty-|active|picked|shown/;
-const SKIP_ACTIONS = new Set(['next-slide', 'print', 'timer', 'timer-reset', 'goto', 'pcheck']);
+// замер места (explore) не нажимает то, что меняет что-то на сервере: голосование (начать / продлить / закрыть), голос, автопроверку
+const SKIP_ACTIONS = new Set(['next-slide', 'print', 'timer', 'timer-reset', 'goto', 'pcheck', 'poll-start', 'poll-extend', 'poll-close', 'poll-force']);
 function eachBox(fn) {
   // Ключ элемента — путь от слайда (тег.класс[номер] > …): так элемент узнаётся в любом состоянии слайда
   const walk = (parent, path) => {
@@ -1168,7 +1191,7 @@ stage.addEventListener('click', (e) => {
   const acts = {
     'next-slide': () => go(current + 1),
     answer: () => {
-      if (following) { pollVote(st, Number(v)); return; } // ученик на трансляции: голос в голосовании (если идёт)
+      if (following) { if (!exploring && e.isTrusted) pollVote(st, Number(v)); return; } // ученик на трансляции: голос — только своим нажатием (не замер места)
       if (TEACHER && st.poll && st.poll.open) { notify('Сначала закройте голосование — ответ откроется сам'); return; }
       st.answer = Number(v); render(false);
     },
@@ -1600,6 +1623,7 @@ async function checkTeacher() {
   if (!yes || WANT_SELF) return; // ?self — преподаватель смотрит ровно как ученик: без своих кнопок и трансляции
   TEACHER = true;
   document.body.classList.add('is-teacher');
+  presInit();
   if (!WANT_SELF) { selfOff(); scaleDeck(); Object.keys(KEEP).forEach((k) => delete KEEP[k]); render(false); }
   if (ACCESS && ACCESS.code) { // открыли ссылку группы: пульт этой группы; если трансляция идёт — продолжаем её
     liveRoom = ACCESS.code; liveMode = ACCESS.mode || 'ready';

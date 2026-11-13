@@ -91,7 +91,7 @@ export function createApi() {
   LV.post('/:code/self-answer', rateLimit(60), wrap(async (req, res) => res.json(await attendance.selfAnswer(req.params.code, req.body || {}))));
   // голосование с устройств на слайде-вопросе: преподаватель — начать / статус / +15 с / закрыть; ученик — ответ / мой ответ
   LV.post('/:code/poll/start', requireTeacher, wrap(async (req, res) => res.json(await polls.start(req.params.code, req.body || {}))));
-  LV.get('/:code/poll', requireTeacher, wrap(async (req, res) => res.json(await polls.status(req.params.code, req.query.slide))));
+  LV.get('/:code/poll', requireTeacher, wrap(async (req, res) => res.json(await polls.status(req.params.code, req.query.slide, Date.now(), { peek: req.query.peek === '1' }))));
   LV.post('/:code/poll/extend', requireTeacher, wrap(async (req, res) => res.json(await polls.extend(req.params.code, req.body?.slide))));
   LV.post('/:code/poll/close', requireTeacher, wrap(async (req, res) => res.json(await polls.close(req.params.code, req.body || {}))));
   LV.post('/:code/poll/answer', rateLimit(60), wrap(async (req, res) => res.json(await polls.answer(req.params.code, req.body || {}))));

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Второй экран · MetaLabs</title>
+<style>
+  :root { --bg: #101115; --surface: #1a1c22; --surface-2: #22252e; --line: #353841; --text: #f1f2f4; --muted: #a9adb9; --lime: #d7ff6a; --good: #8fe39a; --bad: #ffa1aa; --mid: #ffcb8d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 20px 16px 40px; display: grid; gap: 14px; }
+  .card { background: var(--surface); border-radius: 16px; padding: 16px 18px; }
+  .eyebrow { font: 600 12px/1.4 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--lime); }
+  h1 { margin: 4px 0 0; font-size: 26px; letter-spacing: -.02em; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .notes { white-space: pre-wrap; font-size: 17px; }
+  .wait { text-align: center; padding: 60px 16px; color: var(--muted); }
+  .opts { display: grid; gap: 8px; margin-top: 10px; }
+  .opt { display: grid; grid-template-columns: 28px 1fr 56px; gap: 10px; align-items: center; }
+  .opt b { font-family: "JetBrains Mono", monospace; }
+  .opt.right b { color: var(--good); }
+  .bar { height: 12px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--muted); }
+  .opt.right .bar i { background: var(--good); }
+  .opt span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  td, th { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .full { color: var(--good); font-weight: 600; }
+  .stuck { color: var(--mid); }
+</style>
+</head>
+<body>
+<main id="app"><div class="wait">Откройте презентацию урока в соседней вкладке — здесь появятся заметки к слайду, ответы голосования и практика по ученикам.<br><br><span class="small">Этот экран не показывайте в Meet: делитесь только вкладкой с презентацией.</span></div></main>
+<script>
+// Второй экран преподавателя (SPEC.md, модуль 3 и 12): получает слайд от презентации (BroadcastChannel «ml-presenter»),
+// голосование — распределение ответов, пока оно идёт (на общем экране его нет), практика — кто на каком шаге, по именам.
+(function () {
+  const app = document.getElementById('app');
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ch = new BroadcastChannel('ml-presenter');
+  let S = null, timer = null;
+  ch.onmessage = (e) => { if (e.data && e.data.type === 'slide') { const changed = !S || S.i !== e.data.i || S.code !== e.data.code; S = e.data; if (changed) { draw(); tick(); } } };
+  ch.postMessage({ type: 'hello' });
+  setInterval(() => { if (!S) ch.postMessage({ type: 'hello' }); }, 2000);
+
+  function draw(extra = '') {
+    if (!S) return;
+    app.innerHTML = `<section class="card"><span class="eyebrow">${esc(S.lesson)} · слайд ${S.i + 1} из ${S.n}${S.code ? '' : ' · без трансляции'}</span><h1>${esc(S.title)}</h1>${S.next ? `<p class="muted small" style="margin:6px 0 0">Дальше: ${esc(S.next)}</p>` : ''}</section>
+      ${S.notes ? `<section class="card"><span class="eyebrow">Заметки</span><div class="notes">${esc(S.notes)}</div></section>` : ''}
+      <div id="live">${extra}</div>`;
+  }
+  async function get(url) { const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); }
+  async function tick() {
+    clearTimeout(timer);
+    if (!S || !S.code) return;
+    const box = document.getElementById('live');
+    let html = '', wait = 0;
+    try {
+      if (S.kind === 'quiz') {
+      wait = 3000;
+        const p = await get('/api/live/' + S.code + '/poll?slide=' + S.i + '&peek=1');
+        if (p.round) {
+          const dist = p.closed ? p.dist || {} : p.liveDist || {};
+          const total = Object.values(dist).reduce((a, b) => a + b, 0) || 1;
+          html = `<section class="card"><span class="eyebrow">Голосование${p.round === 2 ? ' · повторное' : ''} · ${p.closed ? 'закрыто' : 'идёт'}</span>
+            <p style="margin:6px 0 0">Ответили <b>${p.answered}</b> из ${p.expected}${p.closed && p.noAnswer ? ` · без ответа ${p.noAnswer}` : ''}${p.closed ? ` · верно ${p.rate}%` : ''}</p>
+            <div class="opts">${(S.order || (S.options || []).map((_, k) => k)).map((k, pos) => `<div class="opt ${k === (p.correct ?? S.correct) ? 'right' : ''}"><b>${String.fromCharCode(65 + pos)}</b><div><div class="small">${esc((S.options || [])[k])}</div><div class="bar"><i style="width:${Math.round(((dist[k] || 0) / total) * 100)}%"></i></div></div><span>${dist[k] || 0}</span></div>`).join('')}</div></section>`;
+          wait = p.closed ? 5000 : 2000;
+        } else wait = 3000; // голосование ещё не начали
+      } else if (S.kind === 'practice' && S.practice) {
+        const d = await get('/api/live/' + S.code + '/practice');
+        const v = d.parts && d.parts[S.practice];
+        if (v) {
+          html = `<section class="card"><span class="eyebrow">Автопроверка практики</span>
+            <p style="margin:6px 0 0">Прислали <b>${v.tried}</b> из ${v.students.length} · все шаги — ${v.complete}${v.stuck && v.stuck.count >= 2 ? ` · <span class="stuck">застряли на шаге ${v.stuck.n} — ${v.stuck.count}</span>` : ''}</p>
+            <table><thead><tr><th>Ученик</th><th>Сделано</th><th>Первый несделанный</th><th>Попыток</th></tr></thead><tbody>
+            ${v.students.map((s) => `<tr><td>${esc(s.name)}</td>${s.tries ? `<td class="${s.total && s.done === s.total ? 'full' : ''}">${s.done} из ${s.total}</td><td>${s.firstBad ? 'шаг ' + s.firstBad : '—'}</td><td>${s.tries}</td>` : '<td class="muted" colspan="3">не присылал(а)</td>'}</tr>`).join('')}
+            </tbody></table></section>`;
+          wait = 10000;
+        }
+      }
+    } catch (e) { html = '<p class="muted small">Нет данных: войдите в кабинет преподавателя в этом браузере.</p>'; wait = 10000; }
+    if (box) box.innerHTML = html;
+    if (wait) timer = setTimeout(tick, wait);
+  }
+})();
+</script>
+</body>
+</html>
