@@ -211,3 +211,67 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 .rv-nav { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 6px; }
 .tq-rv-chip { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font-size: 13px; text-decoration: none; }
 .tq-rv-chip:hover { border-color: var(--lime-line); }
+
+/* ───────── Страница урока (lp-): шаги «до урока → на уроке → после → вопросы» */
+.lp { max-width: 1100px; gap: 18px; }
+.lp-head .title.lp-title { font-size: clamp(28px, 3.4vw, 44px); text-wrap: balance; }
+.lp-groups { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 20px; }
+.lp-chip { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 14px; font-weight: 600; }
+.lp-chip small { font: 11px var(--mono); color: var(--muted); margin-left: 4px; }
+.lp-chip:hover { color: var(--text); border-color: var(--line-2); }
+.lp-chip.on { background: var(--lime); border-color: var(--lime); color: var(--lime-ink); }
+.lp-chip.on small { color: var(--lime-ink); opacity: .7; }
+.lp-gm { margin-left: auto; }
+.lp-step { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 18px; padding: 24px 26px; }
+.lp-k { width: 36px; height: 36px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; font: 700 15px var(--mono); color: var(--lime); }
+.lp-body { min-width: 0; }
+.lp-body > h2 { font-size: 22px; letter-spacing: -.02em; margin: 4px 0 14px; }
+.lp-body > * + .note, .lp-link + .note { margin-top: 10px; }
+.lp-link { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+.lp-link-l { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 320px; }
+.lp-url { font-size: 14px; color: var(--text); overflow-wrap: anywhere; }
+.lp-sub { margin-top: 20px; padding-top: 18px; border-top: 1px dashed var(--line); }
+.lp-more { margin-top: 16px; }
+.lp-more > summary { color: var(--muted); font-size: 14px; padding: 6px 0; list-style-position: inside; }
+.lp-more > summary:hover { color: var(--text); }
+.lp-more[open] > summary { color: var(--lime); }
+.lp-bank { margin-top: 0; }
+.lp-bank > summary { list-style: none; cursor: pointer; }
+.lp-bank > summary::-webkit-details-marker { display: none; }
+.lp-bank > summary::after { content: ' ▸'; color: var(--muted); font-size: 18px; }
+.lp-bank[open] > summary::after { content: ' ▾'; }
+.lp-bank > summary h2 { font-size: 22px; letter-spacing: -.02em; color: var(--text); }
+.lp-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.lp-kpis .kpi b small { font-size: 16px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+.lp-miss td { color: var(--muted); }
+.lp-crm { display: grid; gap: 2px; margin-top: 10px; }
+.lp-crm-row { display: grid; grid-template-columns: 200px minmax(0, 1fr) auto auto; gap: 8px 14px; align-items: start; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.lp-crm-v { overflow-wrap: anywhere; font-size: 14px; }
+.lp-crm-v a { color: var(--lime); }
+.lp-crm-pre { margin: 0; white-space: pre-wrap; font: 13px/1.55 var(--sans); color: var(--text); max-height: 240px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+@media (max-width: 760px) {
+  .lp-step { grid-template-columns: minmax(0, 1fr); padding: 18px; gap: 10px; }
+  .lp-gm { margin-left: 0; }
+  .lp-crm-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .lp-crm-row > .small { grid-column: 1 / -1; }
+}
+
+/* ───────── Группы (gp-) */
+.gp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; align-items: start; }
+.gp-card { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--text); transition: border-color .15s; }
+.gp-card:hover { border-color: var(--lime-line); }
+.gp-card h2 { font-size: 26px; letter-spacing: -.03em; }
+.gp-new { grid-column: span 2; }
+@media (max-width: 640px) { .gp-new { grid-column: auto; } }
+.tq-cell.gp-gap { box-shadow: inset 0 0 0 1px #6a3c43; color: var(--muted); }
+
+/* ── Вход в тест по ссылке группы: ученик выбирает себя из списка */
+.jn-who { font-size: 13px; font-weight: 600; color: #3e4537; margin-bottom: 8px; }
+.jn-who span { color: #6a7161; font-weight: 500; }
+.jn-roster { grid-template-columns: 1fr 1fr; }
+.jn-lesson.jn-person { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 420px) { .jn-roster { grid-template-columns: 1fr; } }
+
+/* страница урока на телефоне: в таблице учеников — имя и проценты; ошибки и время — по нажатию на ученика */
+@media (max-width: 760px) { .lp-hm { display: none; } .tq-try { grid-template-columns: 1fr auto; } }
+@media (max-width: 760px) { .tq-students th:first-child { white-space: normal; } .tq-students th, .tq-students td { padding: 10px 8px; } }

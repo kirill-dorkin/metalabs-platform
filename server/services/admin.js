@@ -55,6 +55,8 @@ export async function backup(which) {
     const db = await getDb();
     for (const [, to] of PAIRS) dump.tables[to] = await db.all(`SELECT * FROM ${to}`);
     dump.tables.quiz_attempts = await db.all('SELECT * FROM quiz_attempts');
+    // группы и наборы «возврата» — без них копия неполная (ссылки уроков live_rooms — служебные, их можно создать заново)
+    for (const t of ['study_groups', 'quiz_reviews']) dump.tables[t] = await db.all(`SELECT * FROM ${t}`);
   }
   return dump;
 }

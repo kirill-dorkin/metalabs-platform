@@ -4,6 +4,7 @@
 import crypto from 'node:crypto';
 import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
+import * as groups from './groups.js';
 
 const TTL_MS = 6 * 3600_000; // через 6 часов без обновлений трансляция считается законченной
 const LESSON_RE = /^(html|git|js|ts|react|node|nest)\/\d{2}$/;
@@ -34,16 +35,23 @@ async function getRoom(code) {
   return { c, db, row };
 }
 
-// Ссылка для группы: создаётся заранее (до урока), коды никогда не повторяются
-export async function create(lessonId, state, status = 'ready') {
+// Ссылка для группы: создаётся заранее (до урока), коды никогда не повторяются.
+// С группой — одна ссылка на урок: повторный запрос возвращает уже созданную.
+export async function create(lessonId, state, status = 'ready', groupId = null) {
   const id = checkLesson(lessonId);
   const db = await getDb();
+  const group = groupId ? await groups.get(groupId) : null;
+  if (group) {
+    const ids = [id, ...Object.keys(LEGACY).filter((k) => LEGACY[k] === id)];
+    const had = await db.get(`SELECT code, status FROM live_rooms WHERE group_id = ? AND lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY created_at DESC`, [group.id, ...ids]);
+    if (had) return { code: had.code, lesson: id, mode: had.status, group: group.id, existed: true };
+  }
   const now = Date.now(), text = packState(state);
   for (let i = 0; i < 40; i++) {
     const code = Array.from(crypto.randomBytes(8), (b) => CODE_ABC[b % CODE_ABC.length]).join('');
     if (await db.get('SELECT code FROM live_rooms WHERE code = ?', [code])) continue;
-    await db.run('INSERT INTO live_rooms (code, lesson_id, status, state, version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [code, id, status, text, 1, now, now]);
-    return { code, lesson: id, mode: status };
+    await db.run('INSERT INTO live_rooms (code, lesson_id, status, state, version, created_at, updated_at, group_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [code, id, status, text, 1, now, now, group?.id ?? null]);
+    return { code, lesson: id, mode: status, group: group?.id ?? null };
   }
   throw new HttpError(503, 'Нет свободного кода, попробуйте ещё раз');
 }
@@ -90,8 +98,8 @@ export async function view(code) {
 export async function rooms(lessonId) {
   const id = checkLesson(lessonId), db = await getDb();
   const ids = [id, ...Object.keys(LEGACY).filter((k) => LEGACY[k] === id)];
-  const rows = await db.all(`SELECT * FROM live_rooms WHERE lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY created_at DESC LIMIT 20`, ids);
-  return rows.map((r) => ({ code: r.code, mode: phase(r), created: Number(r.created_at), updated: Number(r.updated_at) }));
+  const rows = await db.all(`SELECT * FROM live_rooms WHERE lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY created_at DESC LIMIT 60`, ids);
+  return rows.map((r) => ({ code: r.code, mode: phase(r), created: Number(r.created_at), updated: Number(r.updated_at), group: r.group_id || null }));
 }
 
 // Кому какой урок отдать: преподавателю — полный; ученику — только по ссылке этого урока.
@@ -129,4 +137,12 @@ export async function ablyTokenRequest(code, role, cid) {
   const text = [keyName, ttl, capability, clientId, timestamp, nonce].map((x) => x + '\n').join('');
   const mac = crypto.createHmac('sha256', secret).update(text, 'utf8').digest('base64');
   return { keyName, ttl, capability, clientId, timestamp, nonce, mac };
+}
+
+// Группа по коду ссылки урока (ученик пришёл к тесту из урока группы): null — ссылка без группы или неверная
+export async function groupOfCode(code) {
+  if (!CODE_RE.test(String(code || ''))) return null;
+  const db = await getDb();
+  const row = await db.get('SELECT group_id FROM live_rooms WHERE code = ?', [String(code)]);
+  return row?.group_id ? groups.find(row.group_id) : null;
 }

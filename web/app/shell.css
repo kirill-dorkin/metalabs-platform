@@ -39,3 +39,4 @@ html, body { background: var(--bg); color: var(--text); }
   .shell nav { order: 3; flex-basis: 100%; overflow-x: auto; flex-wrap: nowrap; }
   .shell > :not(.shell-brand):not(nav):not(.shell-sp):not(.shell-btn) { order: 4; } /* своё справа (период в кабинете) — отдельной строкой под разделами */
 }
+.shell-btn[aria-current="page"] { color: var(--lime); border-color: var(--lime); }

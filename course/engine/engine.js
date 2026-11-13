@@ -77,6 +77,8 @@ const LIVE = ACCESS ? ACCESS.code || '' : new URLSearchParams(location.search).g
 const STUDENT_LINK = ACCESS ? ACCESS.role === 'student' && !!ACCESS.code : /^\d{4}$/.test(LIVE);
 // ученик следует за преподавателем, пока урок не начался или идёт объяснение; после — урок «сам»
 const FOLLOW = STUDENT_LINK && (!ACCESS || ACCESS.mode === 'ready' || ACCESS.mode === 'live');
+// тест урока: пришли по ссылке группы — код группы идёт дальше (ученик выбирает себя из списка группы)
+const QUIZ_URL = '/quiz/?lesson=' + LID + (STUDENT_LINK && LIVE ? '&g=' + encodeURIComponent(LIVE) : '');
 // на время объяснения сервер отдал урок без ответов — ответы приходят с нажатиями преподавателя, полный урок — на практике и после
 let STRIPPED = !!(ACCESS && ACCESS.role === 'student' && FOLLOW);
 if (ACCESS && ACCESS.role === 'student' && ACCESS.code) { try { localStorage.setItem(LINK_KEY, ACCESS.code); } catch (e) { /* */ } }
@@ -126,7 +128,7 @@ function selfPanel(s) {
   const part = s.practice, links = [];
   if (s.type === 'practice') links.push(['↓ Скачать ZIP', '/' + LID + '/materials/' + part + '.zip'], ['Открыть ТЗ', '/view/?l=' + LID + '&p=' + part]);
   if (s.type === 'summary') links.push(['Шпаргалка целиком', '/' + LID + '/materials/SUMMARY.md']);
-  if (s.type === 'end') links.push(['Пройти тест урока', '/quiz/?lesson=' + LID], ['Домашнее задание', '/view/?l=' + LID + '&p=homework']);
+  if (s.type === 'end') links.push(['Пройти тест урока', QUIZ_URL], ['Домашнее задание', '/view/?l=' + LID + '&p=homework']);
   const text = s.self || (s.type === 'cover' ? 'Это урок для самостоятельного прохождения. Справа — пояснение к каждому слайду. Листайте кнопкой «Дальше» или стрелкой →.' : '');
   el.innerHTML = '<small class="self-kicker">Слайд ' + (current + 1) + ' из ' + slides.length + (s.section ? ' · ' + esc(s.section) : '') + '</small>'
     + (text ? '<div class="self-text">' + String(text).split('\n\n').map((x) => '<p>' + rich(x) + '</p>').join('') + '</div>' : '')
@@ -260,11 +262,11 @@ function finish() {
     const at = (id) => slides.findIndex((x) => x.id === id);
     return '<div class="closing check"><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ИТОГ</span><h1>' + (e.h1 || 'Проверьте себя') + '</h1><p>' + rich(e.p || 'Прочитайте каждый пункт и ответьте себе честно: получится сделать это без подсказки? Не уверены — вернитесь к слайду.') + '</p>'
       + '<ol class="check-list">' + L.cover.goals.map((g, i) => { const k = Array.isArray(g) ? at(g[1]) : -1; return '<li><span>' + (i + 1) + '</span><div>' + rich(goalText(g)) + '</div>' + (k >= 0 ? '<button class="secondary" data-action="goto" data-value="' + k + '">К слайду ' + (k + 1) + '</button>' : '') + '</li>'; }).join('') + '</ol>'
-      + '<div class="buttons" style="justify-content:center"><a class="primary" href="/quiz/?lesson=' + LID + '" target="_blank" rel="noopener">Тест урока</a><a class="secondary" href="./materials/homework.zip" download>↓ Домашнее задание</a><a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="./materials/SUMMARY.md" download>↓ Шпаргалка</a></div>'
+      + '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a><a class="secondary" href="./materials/homework.zip" download>↓ Домашнее задание</a><a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="./materials/SUMMARY.md" download>↓ Шпаргалка</a></div>'
       + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
   }
   return '<div class="closing"><div class="closing-mark">{ }</div><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ГОТОВО</span><h1>' + e.h1 + '</h1><p>' + esc(e.p) + '</p><div class="end-tags">' + e.tags.map((t) => '<span>' + esc(t) + '</span>').join('') + '</div>'
-    + '<div class="buttons" style="justify-content:center"><a class="primary" href="./materials/homework.zip" download>↓ Домашнее задание</a><a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="./materials/SUMMARY.md" download>↓ Шпаргалка</a></div>'
+    + '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a><a class="secondary" href="./materials/homework.zip" download>↓ Домашнее задание</a><a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="./materials/SUMMARY.md" download>↓ Шпаргалка</a></div>'
     + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
 }
 const viewUrl = (p) => '/view/?l=' + L.track + '/' + pad(L.n) + '&p=' + p;

@@ -6,6 +6,7 @@ import { HttpError, parseJson as parse } from '../http.js';
 import { buildLayout, gradeAttempt, prepareAttempt, publicItem, pointsOf, gradeFor, bankStats, uniqueChoices } from '../../engine/exam.js';
 import { EXAMS, examBank, DEFAULT_EXAM } from '../../engine/banks/index.js';
 import { runSandboxAsync } from '../../engine/sandbox/index.js';
+import * as groups from './groups.js';
 import { nameError, rosterErrors, titleError, durationError, pointsError } from '../../web/app/validate.js';
 
 export const GRACE_MS = 20_000; // запас на сеть: последние ответы, отправленные до дедлайна, ещё принимаются
@@ -82,7 +83,7 @@ export function sessionView(s) {
     id: s.id, title: s.title, code: s.code, status: s.status, durationMin: s.duration_min,
     roster: parse(s.roster, []), createdAt: s.created_at, closedAt: s.closed_at,
     reviewOpen: !!s.review_open, reviewAnswers: s.review_answers === undefined || s.review_answers === null ? true : !!s.review_answers,
-    block: s.block || DEFAULT_EXAM, blockTitle: examBank(s.block || DEFAULT_EXAM)?.title || '', variants: !!s.variants,
+    block: s.block || DEFAULT_EXAM, blockTitle: examBank(s.block || DEFAULT_EXAM)?.title || '', variants: !!s.variants, groupId: s.group_id || null,
   };
 }
 
@@ -95,16 +96,18 @@ function checkSessionFields({ title, durationMin, roster }) {
   }
 }
 
-export async function createSession({ title, durationMin = 120, roster = '', block = DEFAULT_EXAM, variants = false }) {
+// groupId — тестирование группы: в журнале группы появится его результат
+export async function createSession({ title, durationMin = 120, roster = '', block = DEFAULT_EXAM, variants = false, groupId = '' }) {
   const db = await getDb();
+  const group = groupId ? await groups.get(groupId) : null;
   const t = String(title || '').trim();
   checkSessionFields({ title: t, durationMin, roster });
   const bank = bankById(block);
   const d = Number(durationMin);
   const v = variants === true || variants === 'on' || variants === '1' || variants === 1 ? 1 : 0;
-  const row = { id: id(9), title: t, code: await uniqueCode(db), status: 'open', duration_min: d, roster: JSON.stringify(parseRoster(roster)), created_at: now(), block: bank.id, variants: v };
-  await db.run('INSERT INTO exam_sessions (id, title, code, status, duration_min, roster, created_at, block, variants) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [row.id, row.title, row.code, row.status, row.duration_min, row.roster, row.created_at, row.block, row.variants]);
+  const row = { id: id(9), title: t, code: await uniqueCode(db), status: 'open', duration_min: d, roster: JSON.stringify(parseRoster(roster)), created_at: now(), block: bank.id, variants: v, group_id: group?.id ?? null };
+  await db.run('INSERT INTO exam_sessions (id, title, code, status, duration_min, roster, created_at, block, variants, group_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [row.id, row.title, row.code, row.status, row.duration_min, row.roster, row.created_at, row.block, row.variants, row.group_id]);
   return sessionView(row);
 }
 

@@ -1,0 +1,311 @@
+// Кабинет · страница урока — всё про один урок в одном месте, по порядку работы:
+//   1. До урока — ссылка группы (вставить в CRM) и поля для CRM
+//   2. На уроке — презентация, трансляция для группы, «возврат» к прошлым темам
+//   3. После урока — тест: кто прошёл, кто нет, трудные вопросы
+//   4. Вопросы теста с ответами
+// Адрес: #/l/<трек>/<NN>[?g=<группа>]; набор «возврата» — #/l/review/<id> (только результаты).
+// Группа выбирается вверху и запоминается: ссылка, результаты и «не проходил» — по ней.
+import { $, $$, api, esc, rich, codeBlock, toast, confirmDialog, pctClass, store } from '/app/core.js';
+
+const app = $('#app');
+let timer = null;
+export const stop = () => { clearInterval(timer); timer = null; };
+
+const cell = (v) => (v === null || v === undefined ? '<span class="muted">—</span>' : `<span class="pc ${pctClass(v)}">${v}%</span>`);
+const when = (ms) => {
+  if (!ms) return '';
+  const d = new Date(ms);
+  return new Date().toDateString() === d.toDateString()
+    ? 'сегодня ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
+const langOf = (id) => (/^(html|review)\//.test(String(id)) ? undefined : 'js');
+const MODE = { ready: 'урок не начался', live: 'идёт объяснение', free: 'практика', closed: 'урок прошёл — открыт «сам»' };
+const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
+
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); } catch { prompt('Скопируйте:', text); return; }
+  if (btn) { const was = btn.textContent; btn.textContent = 'Скопировано ✓'; setTimeout(() => { btn.textContent = was; }, 1400); } else toast('Скопировано');
+}
+
+// Урок из карты курса (/course.js): название как в CRM, ДЗ, есть ли самостоятельный режим
+function courseLesson(id) {
+  const [tid, nn] = id.split('/');
+  const t = (window.COURSE?.tracks || []).find((x) => x.id === tid);
+  const l = t?.lessons.find((x) => x.n === Number(nn));
+  return t && l ? { t, l, title: (t.prefix || t.name) + ' #' + l.n + '. ' + l.title } : null;
+}
+
+// Группа страницы: из адреса (?g=), иначе запомненная (в том числе «все ученики» = ''), иначе первая
+function pickGroup(groups, fromHash) {
+  const ids = groups.map((g) => g.id);
+  if (fromHash !== undefined) return ids.includes(fromHash) ? fromHash : '';
+  const saved = store.get('ml_group');
+  if (saved === '' || (saved && ids.includes(saved))) return saved;
+  return ids[0] || '';
+}
+
+let S = null; // состояние открытой страницы урока
+
+export async function route(parts, query) {
+  stop();
+  const id = parts.join('/');
+  if (!/^([a-z]+\/\d{2}|review\/[\w-]+)$/.test(id)) { location.replace('/'); return; }
+  let groups, rooms = [], quizzes, reviews = [];
+  try {
+    [groups, quizzes] = await Promise.all([api('/api/teacher/groups'), api('/api/teacher/lessons')]);
+    if (!id.startsWith('review/')) [rooms, reviews] = await Promise.all([api('/api/live/rooms?lesson=' + id), api('/api/teacher/reviews')]);
+  } catch (e) { app.innerHTML = `<main class="tq-page"><div class="callout red">${esc(e.message)}</div></main>`; return; }
+  const gid = pickGroup(groups, query.get('g') ?? undefined);
+  store.set('ml_group', gid);
+  S = { id, groups, gid, rooms, reviews: reviews.filter((r) => r.anchor === id), hasQuiz: id.startsWith('review/') || quizzes.some((q) => q.id === id), course: courseLesson(id), openRows: new Set(), hw: null };
+  render();
+}
+
+const group = () => S.groups.find((g) => g.id === S.gid) || null;
+const room = () => (S.gid ? S.rooms.find((r) => r.group === S.gid) : null);
+const roomUrl = (code) => location.origin + '/' + S.id + '/?live=' + code;
+const quizUrl = () => location.origin + '/quiz/?lesson=' + S.id + (room() ? '&g=' + room().code : '');
+
+function groupBar() {
+  if (!S.groups.length) {
+    return `<div class="lp-groups"><span class="muted small">Групп пока нет — ссылки и результаты общие.</span><a class="text-btn" href="#/groups">+ Создать группу</a></div>`;
+  }
+  return `<div class="lp-groups" role="tablist" aria-label="Группа">
+    ${S.groups.map((g) => `<button type="button" role="tab" class="lp-chip${g.id === S.gid ? ' on' : ''}" data-g="${g.id}" aria-selected="${g.id === S.gid}">${esc(g.title)} <small>${g.count}</small></button>`).join('')}
+    <button type="button" role="tab" class="lp-chip${!S.gid ? ' on' : ''}" data-g="" aria-selected="${!S.gid}">Все ученики</button>
+    <a class="text-btn lp-gm" href="#/groups">Группы →</a></div>`;
+}
+
+// 1. До урока: ссылка группы и поля для CRM
+function beforeHtml() {
+  const g = group(), r = room();
+  let link;
+  if (g && r) {
+    link = `<div class="lp-link"><div class="lp-link-l"><span class="small muted">Ссылка урока для <b>${esc(g.title)}</b> · ${esc(MODE[r.mode] || r.mode)}</span>
+        <span class="mono lp-url">${esc(roomUrl(r.code))}</span></div>
+      <div class="actions"><button class="action" data-copy="${esc(roomUrl(r.code))}">Копировать</button></div></div>
+      <p class="note">Вставьте в CRM. До урока ученики ждут, на уроке следуют за вашими слайдами, после — проходят урок сами и в конце попадают на тест.</p>`;
+  } else if (g) {
+    link = `<div class="lp-link"><div class="lp-link-l"><span class="small muted">У <b>${esc(g.title)}</b> ещё нет ссылки на этот урок</span></div>
+      <div class="actions"><button class="action" data-new>Создать ссылку для ${esc(g.title)}</button></div></div>
+      <p class="note">Одна ссылка на группу: её вставляют в CRM, по ней же ученики потом попадают на тест урока.</p>`;
+  } else {
+    const list = S.rooms.map((x) => {
+      const gg = S.groups.find((y) => y.id === x.group);
+      return `<tr><td><b>${gg ? esc(gg.title) : '<span class="muted">без группы</span>'}</b></td><td class="mono small">${esc(roomUrl(x.code))}</td><td class="small muted">${esc(MODE[x.mode] || x.mode)}</td><td><button class="text-btn" data-copy="${esc(roomUrl(x.code))}">Копировать</button></td></tr>`;
+    }).join('');
+    link = (S.groups.length ? '<p class="note">Выберите группу вверху — у каждой группы своя ссылка на урок.</p>' : '<div class="actions"><button class="action" data-new>Создать ссылку для группы</button></div>')
+      + (list ? `<div class="table-wrap" style="margin-top:12px"><table class="t"><thead><tr><th>Группа</th><th>Ссылка</th><th>Статус</th><th></th></tr></thead><tbody>${list}</tbody></table></div>` : '');
+  }
+  return `<section class="card lp-step"><span class="lp-k">1</span><div class="lp-body"><h2>До урока</h2>${link}
+    <details class="lp-more" id="crm"><summary>Для CRM: название, ZIP-файлы, доп. ссылки, описание ДЗ</summary><div id="crmBody"><p class="note">Загружаю…</p></div></details></div></section>`;
+}
+
+// 2. На уроке
+function duringHtml() {
+  const r = room(), g = group();
+  return `<section class="card lp-step"><span class="lp-k">2</span><div class="lp-body"><h2>На уроке</h2>
+    <div class="actions">
+      ${r ? `<a class="action" href="${esc(roomUrl(r.code))}" target="_blank" rel="noopener">▶ Вести урок для ${esc(g.title)}</a><a class="action secondary" href="/${S.id}/" target="_blank" rel="noopener">Презентация без трансляции</a>`
+        : `<a class="action" href="/${S.id}/" target="_blank" rel="noopener">▶ Презентация</a>`}
+      ${S.course?.l.self ? `<a class="action ghost" href="/${S.id}/?self#1" target="_blank" rel="noopener">Как видит ученик</a>` : ''}
+    </div>
+    ${r ? '<p class="note">«Вести урок» — пульт трансляции этой группы: ученики по ссылке следуют за вашими слайдами.</p>' : ''}
+    <div class="lp-sub"><b>Возврат к прошлым темам</b> <span class="muted small">— 5 вопросов из уроков 1–6 недель назад, где ученики ошибались чаще всего; 10 минут в начале урока</span>
+      <div class="actions" style="margin-top:10px"><button class="action secondary" id="rmake">Собрать возврат перед этим уроком</button>
+      ${S.reviews.slice(0, 4).map((x) => `<a class="tq-rv-chip" href="#/lessons/r/${x.rid}">${esc(when(x.createdAt))} →</a>`).join('')}</div></div>
+  </div></section>`;
+}
+
+// 3. После урока: тест
+function afterShell() {
+  if (!S.hasQuiz) return `<section class="card lp-step"><span class="lp-k">3</span><div class="lp-body"><h2>Тест после урока</h2><p class="note">У этого урока нет теста.</p></div></section>`;
+  return `<section class="card lp-step"><span class="lp-k">${S.id.startsWith('review/') ? '✓' : '3'}</span><div class="lp-body"><h2>${S.id.startsWith('review/') ? 'Результаты' : 'Тест после урока'}</h2><div id="lpResults"><p class="note">Загружаю…</p></div></div></section>`;
+}
+
+function resultsHtml(d) {
+  const real = d.students.filter((s) => !s.missing);
+  const passed = real.filter((s) => s.tries > 0).length;
+  const total = d.group ? d.group.count : real.length;
+  const active = real.filter((s) => s.active).length;
+  const missing = d.students.filter((s) => s.missing).length;
+  const link = quizUrl();
+  const rows = d.students.map((s) => {
+    const open = S.openRows.has(s.key);
+    const name = `<b>${esc(s.name)}</b>${s.devices > 1 ? ` <span class="pill orange" title="Под этим именем проходили с ${s.devices} разных устройств (телефон и компьютер — нормально). Если ученик был один — проверьте, сам ли он проходил.">${s.devices} ${plural(s.devices, 'устройство', 'устройства', 'устройств')}</span>` : ''}${s.active ? ` <span class="pill lime">проходит · ${s.active.answered}/${s.active.total}</span>` : ''}`;
+    if (s.missing) return `<tr class="lp-miss"><td><span class="tq-caret" style="visibility:hidden">▸</span> ${name}</td><td colspan="3"><span class="pill red">не проходил</span></td><td class="lp-hm"></td><td class="lp-hm"></td></tr>`;
+    return `<tr class="tq-st${open ? ' open' : ''}" data-key="${esc(s.key)}">
+      <td><span class="tq-caret">▸</span> ${name}</td>
+      <td class="lp-hm">${s.tries}</td><td>${cell(s.first)}</td><td>${cell(s.best)}</td>
+      <td class="small lp-hm">${s.tries ? (s.weak.map(esc).join(', ') || '<span class="tq-green">всё верно</span>') : ''}</td>
+      <td class="mono small lp-hm">${when(s.lastAt)}</td></tr>
+      <tr class="tq-tries${open ? '' : ' hidden'}" data-for="${esc(s.key)}"><td colspan="6"><div class="tq-trylist">
+        ${s.attempts.map((a, i) => `<div class="tq-try"><span class="mono small">Попытка ${i + 1} · ${when(a.createdAt)}</span>
+          ${a.status === 'done' ? cell(a.percent) : `<span class="pill lime">проходит · ${a.answered}/${a.total}</span>`}
+          ${a.status === 'done' ? `<a class="text-btn" href="#/lessons/a/${a.id}">Ответы →</a>` : '<span></span>'}
+          <button class="text-btn tq-del" data-del="${a.id}" title="Удалить попытку">Удалить</button></div>`).join('')}
+      </div></td></tr>`;
+  }).join('');
+  const hard = [...d.questions].filter((q) => q.n).sort((a, b) => a.right / a.n - b.right / b.n);
+  return `<div class="kpis lp-kpis">
+      <div class="kpi"><span>Прошли тест</span><b class="lime">${passed}${d.group ? ` <small>из ${total}</small>` : ''}</b></div>
+      <div class="kpi"><span>С первой попытки</span><b>${d.avgFirst ?? '—'}${d.avgFirst !== null ? '%' : ''}</b></div>
+      <div class="kpi"><span>Лучший, в среднем</span><b>${d.avgBest ?? '—'}${d.avgBest !== null ? '%' : ''}</b></div>
+      <div class="kpi"><span>Проходят сейчас</span><b>${active}</b></div>
+    </div>
+    ${S.id.startsWith('review/') ? '' : `<div class="lp-link" style="margin-top:14px"><div class="lp-link-l"><span class="small muted">Ссылка на тест${room() ? ' для ' + esc(group().title) + ' — ученики выбирают себя из списка' : ''}</span><span class="mono lp-url">${esc(link)}</span></div>
+      <div class="actions"><button class="action secondary" data-copy="${esc(link)}">Копировать</button><button class="action ghost" id="pj">На экран</button></div></div>
+      <p class="note">${room() ? 'Ученики, которые открыли урок по ссылке группы, попадают на тест кнопкой в конце презентации.' : 'Без ссылки группы ученики сами выбирают урок и пишут фамилию и имя.'}</p>`}
+    ${d.students.length ? `<div class="table-wrap" style="margin-top:14px"><table class="t tq-table tq-students"><thead><tr><th>Ученик${missing ? ` <span class="muted small" style="font-weight:400">· не проходили: ${missing}</span>` : ''}</th><th class="lp-hm">Попыток</th><th>Первая</th><th>Лучшая</th><th class="lp-hm">Ошибки в последней</th><th class="lp-hm">Когда</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      : '<p class="note" style="margin-top:14px">Этот тест ещё никто не проходил.</p>'}
+    ${hard.length ? `<details class="lp-more" id="hardQ"${S.hardOpen ? ' open' : ''}><summary>Вопросы по первой попытке — что осталось непонятным (${hard.length})</summary>
+      ${hard.map((qq) => {
+        const p = Math.round((qq.right / qq.n) * 100);
+        return `<article class="tq-q"><div class="tq-qhead"><h4>${rich(qq.text)}</h4>${cell(p)}<span class="muted small">${qq.right} из ${qq.n}</span>${qq.slide && qq.slideUrl ? `<a class="text-btn" href="${esc(qq.slideUrl)}" target="_blank" rel="noopener">слайд ${qq.slide}</a>` : ''}</div>
+          ${qq.code ? codeBlock(qq.code, langOf(S.id)) : ''}
+          <div class="tq-opts">${qq.options.map((o, i) => {
+            const share = Math.round((qq.picks[i] / qq.n) * 100);
+            return `<div class="tq-opt${qq.correct.includes(i) ? ' right' : ''}"><span>${qq.correct.includes(i) ? '✓' : ''}</span><span>${rich(o)}</span><div class="tq-bar sm"><i style="width:${share}%"></i></div><b>${qq.picks[i]}</b></div>`;
+          }).join('')}</div></article>`;
+      }).join('')}</details>` : ''}
+    <p style="margin-top:12px"><a class="text-btn" href="/api/teacher/lessons/${S.id}/results.csv${S.gid ? '?group=' + S.gid : ''}">Скачать CSV</a></p>`;
+}
+
+function bankShell() {
+  if (!S.hasQuiz || S.id.startsWith('review/')) return '';
+  return `<section class="card lp-step"><span class="lp-k">4</span><div class="lp-body"><details class="lp-more lp-bank" id="bank"><summary><h2 style="display:inline">Вопросы теста с ответами</h2></summary><div id="bankBody"><p class="note">Загружаю…</p></div></details></div></section>`;
+}
+
+function render() {
+  const c = S.course;
+  const review = S.id.startsWith('review/');
+  const title = review ? 'Возврат к прошлым темам' : c ? c.title : S.id;
+  app.innerHTML = `<main class="tq-page lp">
+    <section class="lp-head">
+      <a class="text-btn" href="${review ? '#/lessons/r/' + S.id.slice(7) : '/'}">← ${review ? 'Вопросы возврата' : 'Все уроки'}</a>
+      ${c ? `<span class="eyebrow" style="margin:16px 0 6px;color:${esc(c.t.color)}">${esc(c.t.name)} · урок ${c.l.n}</span>` : '<span class="eyebrow" style="margin:16px 0 6px"> </span>'}
+      <h1 class="title lp-title">${esc(title)}</h1>
+      ${c && c.l.hw ? `<p class="note" style="margin-top:8px">ДЗ: ${esc(c.l.hw)} · <a href="/view/?l=${S.id}&p=homework" target="_blank" rel="noopener">ТЗ онлайн</a></p>` : ''}
+      ${groupBar()}
+    </section>
+    ${review ? '' : beforeHtml() + duringHtml()}
+    ${afterShell()}
+    ${bankShell()}
+  </main>`;
+  bind();
+  loadResults();
+  stop();
+  timer = setInterval(() => { if (!document.hidden && !document.querySelector('.overlay, .tq-projector, .rv-screen')) loadResults(); }, 8000);
+}
+
+async function loadResults() {
+  const box = $('#lpResults');
+  if (!box) return;
+  const id = S.id, gid = S.gid;
+  let d;
+  try { d = await api('/api/teacher/lessons/' + id + '/results' + (gid ? '?group=' + gid : '')); } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
+  const y = scrollY;
+  box.innerHTML = resultsHtml(d);
+  scrollTo(0, y);
+  $$('.tq-st', box).forEach((tr) => tr.addEventListener('click', (e) => {
+    if (e.target.closest('a,button')) return;
+    const key = tr.dataset.key;
+    if (S.openRows.has(key)) S.openRows.delete(key); else S.openRows.add(key);
+    tr.classList.toggle('open');
+    $(`.tq-tries[data-for="${CSS.escape(key)}"]`, box).classList.toggle('hidden');
+  }));
+  $('#hardQ', box)?.addEventListener('toggle', (e) => { S.hardOpen = e.target.open; });
+  $('#pj', box)?.addEventListener('click', () => showProjector(d));
+  $$('[data-del]', box).forEach((b) => b.addEventListener('click', async () => {
+    if (!(await confirmDialog({ title: 'Удалить попытку?', text: '<p class="note">Например, если ученик ошибся в имени или это была проверка. Вернуть нельзя.</p>', ok: 'Удалить', danger: true }))) return;
+    await api('/api/teacher/lesson-attempts/' + b.dataset.del, { method: 'DELETE' });
+    loadResults();
+  }));
+}
+
+function showProjector(d) {
+  const wrap = document.createElement('div');
+  wrap.className = 'tq-projector';
+  const r = room();
+  wrap.innerHTML = `<div style="max-width:1100px"><span class="eyebrow">${esc(d.lesson.title)}</span>
+    ${r ? `<p class="tq-site">Откройте урок по ссылке группы из CRM — в конце кнопка <b>«Пройти тест»</b>.</p><p class="tq-site">Или откройте:</p>`
+      : '<p class="tq-site">Откройте в телефоне или ноутбуке:</p>'}
+    <div class="tq-url" style="font-size:clamp(28px,4.4vw,64px)">${esc(quizUrl().replace(/^https?:\/\//, ''))}</div>
+    <p class="tq-site">${r ? 'и выберите себя из списка группы' : 'и напишите фамилию и имя'}</p>
+    <button class="action secondary" id="pjClose" style="margin-top:28px">Закрыть (Esc)</button></div>`;
+  document.body.append(wrap);
+  const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  $('#pjClose').onclick = close;
+}
+
+// «Для CRM»: поля в том же порядке, что в форме урока в CRM
+async function loadCrm() {
+  const box = $('#crmBody');
+  if (!box || box.dataset.done) return;
+  box.dataset.done = '1';
+  const id = S.id, base = location.origin;
+  let text = '', zips = [];
+  try {
+    const md = await (await fetch('/' + id + '/HOMEWORK.md', { cache: 'no-store' })).text();
+    text = (md.match(/## Домашнее задание — описание\s*\n```\n([\s\S]*?)\n```/) || [])[1]?.trim() || '';
+    zips = [...md.matchAll(/^- `materials\/([\w-]+\.zip)` — (.+)$/gm)].map((x) => [x[1], x[2]]);
+  } catch { /* покажем без ДЗ */ }
+  if (!zips.length) zips = [['joint.zip', 'практика вместе'], ['solo.zip', 'самостоятельная'], ['homework.zip', 'домашнее задание']];
+  const links = [['Тест после урока', quizUrl()], ['ТЗ домашки онлайн', base + '/view/?l=' + id + '&p=homework'], ['Шпаргалка', base + '/' + id + '/materials/SUMMARY.md']];
+  const r = room();
+  const row = (label, value, extra = '') => `<div class="lp-crm-row"><span class="small muted">${label}</span><span class="lp-crm-v">${esc(value)}</span><button class="text-btn" data-copy="${esc(value)}">Копировать</button>${extra}</div>`;
+  box.innerHTML = `<div class="lp-crm">
+    ${row('1 · Название урока', S.course?.title || id)}
+    <div class="lp-crm-row"><span class="small muted">2 · Материалы (ZIP)</span><span class="lp-crm-v">${zips.map(([f, what]) => `<a href="/${id}/materials/${f}" download>↓ ${esc(f)}</a> <span class="muted small">— ${esc(what)}</span>`).join('<br>')}</span><button class="text-btn" data-zips>Скачать все</button></div>
+    ${r ? row('3 · Ссылка урока для группы', roomUrl(r.code)) : `<div class="lp-crm-row"><span class="small muted">3 · Ссылка урока</span><span class="lp-crm-v muted">${S.gid ? 'создайте ссылку выше' : 'выберите группу вверху'}</span><span></span></div>`}
+    ${links.map(([n, u]) => row('4 · Доп. ссылка: ' + esc(n), u, `<button class="text-btn" data-copy="${esc(n)}">Название</button>`)).join('')}
+    ${text ? `<div class="lp-crm-row lp-crm-hw"><span class="small muted">5 · Описание ДЗ</span><pre class="lp-crm-pre">${esc(text)}</pre><button class="text-btn" data-copy="${esc(text)}">Копировать</button></div>` : ''}
+  </div>`;
+  $('[data-zips]', box).onclick = () => zips.forEach(([f], i) => setTimeout(() => { const a = document.createElement('a'); a.href = '/' + id + '/materials/' + f; a.download = f; document.body.append(a); a.click(); a.remove(); }, i * 600));
+}
+
+async function loadBank() {
+  const box = $('#bankBody');
+  if (!box || box.dataset.done) return;
+  box.dataset.done = '1';
+  let b;
+  try { b = await api('/api/teacher/lessons/' + S.id + '/bank'); } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  box.innerHTML = b.questions.map((qq, n) => `<article class="tq-q">
+    <div class="tq-qhead"><span class="mono small">${n + 1}</span><h4>${rich(qq.text)}</h4><span class="pill purple">${esc(qq.skill)}</span>${qq.slideUrl ? `<a class="text-btn" href="${esc(qq.slideUrl)}" target="_blank" rel="noopener">слайд ${qq.slide}</a>` : ''}</div>
+    ${qq.code ? codeBlock(qq.code, langOf(S.id)) : ''}
+    <div class="tq-opts">${qq.options.map((o, i) => `<div class="tq-opt${qq.correct.includes(i) ? ' right' : ''}"><span>${qq.correct.includes(i) ? '✓' : ''}</span><span>${rich(o)}</span></div>`).join('')}</div>
+    ${qq.explain ? `<p class="qz-explain">${rich(qq.explain)}</p>` : ''}</article>`).join('');
+}
+
+function bind() {
+  app.onclick = async (e) => {
+    const chip = e.target.closest('[data-g]');
+    if (chip) { S.gid = chip.dataset.g; store.set('ml_group', S.gid); history.replaceState(null, '', '#/l/' + S.id + (S.gid ? '?g=' + S.gid : '')); render(); return; }
+    const c = e.target.closest('[data-copy]');
+    if (c) { copy(c.dataset.copy, c); return; }
+    const nb = e.target.closest('[data-new]');
+    if (nb) {
+      nb.disabled = true;
+      try {
+        await api('/api/live/create', { method: 'POST', body: { lesson: S.id, group: S.gid || null } });
+        S.rooms = await api('/api/live/rooms?lesson=' + S.id);
+        render();
+        const r = room();
+        if (r) copy(roomUrl(r.code));
+      } catch (err) { toast(err.message); nb.disabled = false; }
+      return;
+    }
+    if (e.target.closest('#rmake')) {
+      const b = e.target.closest('#rmake'); b.disabled = true;
+      try { const r = await api('/api/teacher/reviews', { method: 'POST', body: { lessonId: S.id } }); location.hash = '#/lessons/r/' + r.rid; }
+      catch (err) { toast(err.message); b.disabled = false; }
+    }
+  };
+  $('#crm')?.addEventListener('toggle', (e) => { if (e.target.open) loadCrm(); });
+  $('#bank')?.addEventListener('toggle', (e) => { if (e.target.open) loadBank(); });
+}
+

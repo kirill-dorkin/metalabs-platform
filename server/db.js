@@ -3,6 +3,7 @@
 //   quiz_attempts              — тесты после уроков (каждая попытка — строка)
 //   quiz_reviews               — наборы «возврата» к прошлым темам
 //   exam_sessions, exam_attempts — итоговые тесты блоков (сессия по коду и попытки в ней)
+//   study_groups               — группы: название и список учеников
 //   live_rooms                 — трансляция урока: что сейчас на экране у преподавателя (ученики следуют)
 //   login_attempts             — неудачные входы преподавателя по адресу (защита от подбора пароля)
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
@@ -90,6 +91,14 @@ const SCHEMA = (big) => [
     created_at ${big} NOT NULL,
     updated_at ${big} NOT NULL
   )`,
+  // группы: название и список учеников; к группе привязаны ссылки уроков, тесты уроков и итоговые тестирования
+  `CREATE TABLE IF NOT EXISTS study_groups (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    roster TEXT NOT NULL,
+    created_at ${big} NOT NULL,
+    archived INTEGER NOT NULL DEFAULT 0
+  )`,
   // неудачные входы преподавателя по адресу — защита от подбора пароля (общая для всех копий сервера)
   `CREATE TABLE IF NOT EXISTS login_attempts (
     ip TEXT PRIMARY KEY,
@@ -109,6 +118,10 @@ const MIGRATIONS = [
   ['exam_sessions', 'variants', 'INTEGER NOT NULL DEFAULT 0'],
   // тест урока: номер браузера ученика — видно, если под одним именем проходят с разных устройств
   ['quiz_attempts', 'device', 'TEXT'],
+  // группа: у ссылки урока, попытки теста урока (пришёл по ссылке группы) и итогового тестирования
+  ['live_rooms', 'group_id', 'TEXT'],
+  ['quiz_attempts', 'group_id', 'TEXT'],
+  ['exam_sessions', 'group_id', 'TEXT'],
 ];
 
 let dbPromise = null;

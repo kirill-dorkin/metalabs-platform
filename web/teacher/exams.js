@@ -75,8 +75,9 @@ let exams = [];
 const examOptions = (selected) => exams.map((b) => `<option value="${b.id}" ${b.id === selected ? 'selected' : ''}>Блок ${b.block} · ${esc(b.title)} (${esc(b.lessons)})</option>`).join('');
 
 async function renderHome() {
-  const data = await api('/api/teacher/sessions');
+  const [data, groups] = await Promise.all([api('/api/teacher/sessions'), api('/api/teacher/groups')]);
   const sessions = data.sessions;
+  const gPick = store.get('mle_group') || '';
   exams = data.exams;
   let pick = store.get('mle_block');
   if (!exams.some((b) => b.id === pick)) pick = exams[exams.length - 1]?.id;
@@ -87,6 +88,7 @@ async function renderHome() {
       <form class="card stack" id="createForm" novalidate>
         <span class="eyebrow" style="margin:0">Новое тестирование</span>
         <label class="field"><span>Блок курса</span><select class="input" name="block" id="blockPick">${examOptions(pick)}</select></label>
+        ${groups.length ? `<label class="field"><span>Группа</span><select class="input" name="groupId" id="groupPick"><option value="">— без группы —</option>${groups.map((g) => `<option value="${g.id}" ${g.id === gPick ? 'selected' : ''}>${esc(g.title)} · ${g.count} уч.</option>`).join('')}</select><small>Список учеников и название подставятся из группы, результат попадёт в её журнал.</small></label>` : ''}
         <label class="field"><span>Название — группа и дата</span><input class="input" name="title" placeholder="FS-16 · итоговый тест блока" required></label>
         <div class="row" style="align-items:flex-end">
           <label class="field" style="width:160px"><span>Минут на тест</span><input class="input" name="durationMin" type="number" min="10" max="240" value="120"></label>
@@ -123,6 +125,18 @@ async function renderHome() {
     </tbody></table></div>` : '<div class="card empty-state">Пока нет тестирований — создайте первое.</div>'}
   </main>`;
   $('#blockPick').onchange = (e) => { store.set('mle_block', e.target.value); renderHome(); };
+  // группа → название и список учеников (ФИО из группы; можно поправить до создания)
+  const fillFromGroup = () => {
+    const g = groups.find((x) => x.id === $('#groupPick')?.value);
+    const f = $('#createForm');
+    store.set('mle_group', g?.id || '');
+    if (!g) return;
+    const b = exams.find((x) => x.id === f.block.value);
+    f.title.value = `${g.title} · итоговый тест блока ${b?.block ?? ''}`.trim();
+    f.roster.value = g.roster.join('\n');
+  };
+  $('#groupPick')?.addEventListener('change', fillFromGroup);
+  if (gPick && groups.some((g) => g.id === gPick)) fillFromGroup();
   liveValidate($('#createForm'));
   $('#createForm').onsubmit = async (e) => {
     e.preventDefault();

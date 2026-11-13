@@ -8,6 +8,7 @@ import * as lesson from './services/lesson.js';
 import * as exam from './services/exam.js';
 import * as admin from './services/admin.js';
 import * as live from './services/live.js';
+import * as groups from './services/groups.js';
 import { studentsTable } from './services/students.js';
 import { buildStats } from './reports/stats.js';
 import { renderPdf } from './reports/pdf.js';
@@ -32,7 +33,7 @@ export function createApi() {
   const L = express.Router();
   const startLimit = rateLimit(30);
   L.get('/lessons', (req, res) => res.json(lesson.lessons()));
-  L.get('/info', wrap(async (req, res) => res.json(await lesson.testInfo(req.query.id))));
+  L.get('/info', wrap(async (req, res) => res.json(await lesson.testInfo(req.query.id, req.query.g))));
   L.post('/start', startLimit, wrap(async (req, res) => res.json(await lesson.start(req.body || {}))));
   L.post('/retake', startLimit, wrap(async (req, res) => res.json(await lesson.retake(token(req)))));
   L.get('/state', wrap(async (req, res) => res.json(await lesson.studentState(token(req)))));
@@ -60,7 +61,7 @@ export function createApi() {
   // поэтому сервер получает примерно один запрос в секунду на класс, сколько бы учеников ни смотрело.
   const LV = express.Router();
   LV.post('/start', requireTeacher, wrap(async (req, res) => res.json(await live.start(req.body?.lesson, req.body?.state))));
-  LV.post('/create', requireTeacher, wrap(async (req, res) => res.json(await live.create(req.body?.lesson))));
+  LV.post('/create', requireTeacher, wrap(async (req, res) => res.json(await live.create(req.body?.lesson, undefined, 'ready', req.body?.group || null))));
   LV.get('/rooms', requireTeacher, wrap(async (req, res) => res.json(await live.rooms(req.query.lesson))));
   LV.post('/:code/go', requireTeacher, wrap(async (req, res) => res.json(await live.go(req.params.code, req.body?.state))));
   LV.put('/:code', requireTeacher, wrap(async (req, res) => res.json(await live.push(req.params.code, req.body?.state))));
@@ -119,13 +120,26 @@ export function createApi() {
   T.get('/reviews', wrap(async (req, res) => res.json(await lesson.reviewsList())));
   T.post('/reviews', wrap(async (req, res) => res.json(await lesson.createReview(req.body || {}))));
   T.get('/reviews/:rid', wrap(async (req, res) => res.json(await lesson.reviewView(req.params.rid))));
-  T.get('/lessons/:track/:n/results', wrap(async (req, res) => res.json(await lesson.lessonResults(lessonId(req), req.query.since))));
+  T.get('/lessons/:track/:n/results', wrap(async (req, res) => res.json(await lesson.lessonResults(lessonId(req), req.query.since, req.query.group))));
   T.get('/lessons/:track/:n/results.csv', wrap(async (req, res) => {
-    const r = await lesson.lessonResults(lessonId(req), req.query.since);
+    const r = await lesson.lessonResults(lessonId(req), req.query.since, req.query.group);
     sendCsv(res, r.lesson.title, lesson.lessonCsv(r));
   }));
   T.get('/lesson-attempts/:id', wrap(async (req, res) => res.json(await lesson.attemptDetail(req.params.id))));
   T.delete('/lesson-attempts/:id', wrap(async (req, res) => res.json(await lesson.deleteAttempt(req.params.id))));
+
+  // Группы: список учеников; журнал группы — уроки и итоговые тесты
+  T.get('/groups', wrap(async (req, res) => res.json(await groups.list({ archived: req.query.archived === '1' }))));
+  T.post('/groups', wrap(async (req, res) => res.json(await groups.create(req.body || {}))));
+  T.get('/groups/:id', wrap(async (req, res) => {
+    const g = await groups.get(req.params.id);
+    res.json({ group: g, journal: await studentsTable(req.query.since, g) });
+  }));
+  T.get('/groups/:id/journal.csv', wrap(async (req, res) => {
+    const g = await groups.get(req.params.id);
+    sendCsv(res, 'Журнал ' + g.title, lesson.studentsCsv(await studentsTable(req.query.since, g)));
+  }));
+  T.patch('/groups/:id', wrap(async (req, res) => res.json(await groups.update(req.params.id, req.body || {}))));
 
   // Ученики: уроки и итоговые тесты вместе
   T.get('/students', wrap(async (req, res) => res.json(await studentsTable(req.query.since))));

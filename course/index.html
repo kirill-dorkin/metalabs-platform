@@ -67,29 +67,13 @@
     kbd{font:600 12px "JetBrains Mono",monospace;padding:1px 6px;border-radius:5px;border:1px solid var(--line);background:var(--paper)}
     .credit{display:inline-block;color:var(--muted);font-size:13px;text-decoration:none;opacity:.8;margin-bottom:6px}.credit b{font-weight:700}.credit:hover{opacity:1;color:var(--ink)}
     @media (max-width:640px){.row{grid-template-columns:40px minmax(0,1fr)}.row .acts{grid-column:2}.search{flex-basis:100%}.cont{padding-right:16px}}
-    dialog.pf{width:min(640px,calc(100% - 32px));border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink);padding:22px;box-shadow:0 30px 80px #0006}
-    dialog.pf::backdrop{background:#0b0c1099}
-    .pf h3{margin:0 0 4px;font-size:20px;letter-spacing:-.01em}
-    .pf .sub{margin:0 0 16px;color:var(--muted);font-size:14px}
-    .pf h4{margin:18px 0 8px;font:700 12px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-    .pf .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
-    .pf .row.link{grid-template-columns:max-content minmax(0,1fr) auto auto}
-    #pfRooms .row.link{grid-template-columns:minmax(0,1fr) auto auto}
-    #pfRooms .row.link .url{grid-column:1/-1;grid-row:2}
-    .pf .val{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .pf .url{font:500 13px "JetBrains Mono",monospace;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .pf .cp{font:700 13px inherit;font-family:inherit;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}
-    .pf .cp.ok{background:var(--accent);border-color:var(--accent);color:#101114}
-    .pf .bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-    .pf .bar .cp.big{padding:10px 14px;font-size:14px;text-decoration:none}
-    .pf h4 .k{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:8px;border-radius:6px;background:var(--accent);color:#101114;font-size:11px}
-    .pf .hint{margin:-2px 0 8px;color:var(--muted);font-size:13px}
-    .pf .val small{font-weight:500;color:var(--muted)}
-    .pf a.cp{text-decoration:none}
-    .pf .bar.tight{margin-top:4px}
-    .pf .hwtext{margin:0 0 8px;max-height:220px;overflow:auto;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font:500 13px/1.5 Inter,sans-serif;white-space:pre-wrap}
-    .pf .x{float:right;border:0;background:none;color:var(--muted);font-size:22px;cursor:pointer;line-height:1}
-    @media (max-width:560px){.pf .row.link{grid-template-columns:minmax(0,1fr) auto auto}.pf .row.link .url{grid-column:1/-1;grid-row:2}}
+    /* сегодня: тесты, которые проходили сегодня — переход на страницу урока */
+    .today{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-10px 0 26px}
+    .today b{font:700 12px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+    .today a{display:inline-flex;gap:8px;align-items:center;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);text-decoration:none;font-size:13px;font-weight:600}
+    .today a:hover{border-color:var(--lime)}
+    .today a span{color:var(--muted);font-weight:500}
+    .today a i{font-style:normal;font:700 12px "JetBrains Mono",monospace;color:var(--lime)}
     .gate{max-width:720px;margin:0 auto;padding:12vh 16px 40px}
     .gate-acts{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 40px}
     .gate-acts a{padding:12px 18px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-weight:700;text-decoration:none}
@@ -109,11 +93,12 @@
 
   <h1 class="page-h">Уроки</h1>
   <section id="cont"></section>
+  <section class="today" id="today" hidden></section>
   <div class="bar"><div class="tabs" id="tabs" role="tablist"></div><input class="search" id="q" type="search" placeholder="Поиск: номер или тема урока" autocomplete="off"></div>
   <p class="about" id="about"></p>
   <div id="list"></div>
   <footer><a class="credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a><br>
-    «Презентация» — урок для проектора. «Ссылка и CRM» — ссылка для группы (до урока ждут, на уроке следуют за вами, после — проходят сами), ZIP-файлы и описание ДЗ.<br>
+    «Презентация» — урок для проектора. «Страница урока» — всё остальное: ссылка для группы и поля для CRM, трансляция, возврат к прошлым темам, результаты теста и его вопросы.<br>
     Клавиши в презентации: <kbd>←</kbd> <kbd>→</kbd> слайды · <kbd>Пробел</kbd> шаг · <kbd>G</kbd> все слайды · <kbd>N</kbd> заметки · <kbd>L</kbd> практика на трансляции · <kbd>F</kbd> полный экран.</footer>
 </main>
 <script>
@@ -124,6 +109,19 @@
     catch (e) { teacher = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }
     document.getElementById(teacher ? 'course' : 'gate').hidden = false;
     if (teacher) { document.getElementById('hdr').hidden = false; import('/app/shell.js').then((m) => m.mountShell(document.getElementById('hdr'), 'home')).catch(() => { /* локально без /app — без шапки */ }); }
+    // сегодня: какие тесты уроков проходили — сразу на страницу урока
+    if (teacher) {
+      try {
+        const r = await fetch('/api/teacher/lessons/overview?since=' + new Date(new Date().setHours(0, 0, 0, 0)).getTime(), { cache: 'no-store' });
+        const rows = r.ok ? await r.json() : [];
+        const box = document.getElementById('today');
+        const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        if (rows.length) {
+          box.innerHTML = '<b>Сегодня тесты</b>' + rows.slice(0, 8).map((x) => '<a href="/teacher/#/l/' + e(x.lessonId) + '">' + e(x.title.replace(/\..*$/, '')) + ' <span>' + x.students + ' уч.</span>' + (x.avgBest !== null ? '<i>' + x.avgBest + '%</i>' : '') + (x.active ? '<span>· ' + x.active + ' сейчас</span>' : '') + '</a>').join('');
+          box.hidden = false;
+        }
+      } catch (err) { /* без сервера — без полосы */ }
+    }
   })();
 </script>
 <script src="/course.js"></script>
@@ -137,19 +135,19 @@
   const mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
   const lid = (t, l) => t.id + '/' + pad(l.n);
   const findLesson = (id) => { const [tid, nn] = String(id || '').split('/'); const t = byId[tid]; const l = t && t.lessons.find((x) => x.n === Number(nn)); return l ? { t, l } : null; };
-  // урок: «Презентация» и «Ссылка и CRM» — главное; тест, ТЗ и вид ученика — мелкими ссылками
+  // урок: «Презентация» и «Страница урока» (ссылка группы, CRM, тест и результаты) — главное; ТЗ и вид ученика — мелкими ссылками
   const actions = (t, l, big) => {
     const id = lid(t, l), path = '/' + id + '/';
-    if (l.exam) return '<div class="acts"><a class="btn main' + (big ? '' : ' sm') + '" href="' + l.exam + '" target="_blank" rel="noopener">Итоговый тест</a></div>';
+    if (l.exam) return '<div class="acts"><a class="btn main' + (big ? '' : ' sm') + '" href="/teacher/#/exams">Итоговый тест</a></div>';
     if (!l.ready) return '<span class="tag">готовится</span>';
-    return '<div class="acts"><a class="btn main' + (big ? '' : ' sm') + '" href="' + path + '" data-go="' + id + '">Презентация</a><button type="button" class="btn' + (big ? '' : ' sm') + '" data-pf="' + id + '">Ссылка и CRM</button></div>';
+    return '<div class="acts"><a class="btn main' + (big ? '' : ' sm') + '" href="' + path + '" data-go="' + id + '">Презентация</a><a class="btn' + (big ? '' : ' sm') + '" href="/teacher/#/l/' + id + '" data-go="' + id + '">Страница урока</a></div>';
   };
-  const extra = (t, l) => (!l.ready || l.exam ? '' : '<div class="more"><a href="/quiz/?lesson=' + lid(t, l) + '" target="_blank" rel="noopener">Тест после урока</a><a href="/view/?l=' + lid(t, l) + '&p=homework" target="_blank" rel="noopener">ТЗ домашки</a>' + (l.self ? '<a href="/' + lid(t, l) + '/?self#1" target="_blank" rel="noopener">Как видит ученик</a>' : '') + '</div>');
+  const extra = (t, l) => (!l.ready || l.exam ? '' : '<div class="more"><a href="/view/?l=' + lid(t, l) + '&p=homework" target="_blank" rel="noopener">ТЗ домашки</a>' + (l.self ? '<a href="/' + lid(t, l) + '/?self#1" target="_blank" rel="noopener">Как видит ученик</a>' : '') + '</div>');
   const row = (t, l, withTrack) => '<div class="row' + (l.ready || l.exam ? '' : ' soon') + (mem('ml-home-last') === lid(t, l) ? ' last' : '') + '"><span class="n">#' + l.n + '</span><div><h3>' + (withTrack ? '<em>' + esc(t.short || t.name) + '</em>' : '') + esc(l.title) + '</h3><div class="hw">' + (l.exam ? esc(l.hw) : 'ДЗ: ' + esc(l.hw)) + '</div>' + extra(t, l) + '</div>' + actions(t, l) + '</div>';
   const examHtml = (b) => {
     const names = b.tracks.map((id) => byId[id].name).join(' + ');
-    return '<div class="exam ' + (b.exam ? 'ready' : '') + '"><div><h3>Итоговый тест блока ' + b.n + '</h3><p>' + esc(names) + ': база, чтение кода, анализ ошибок и практика. Учитель создаёт тестирование в кабинете, ученики входят по коду группы.</p></div>'
-      + (b.exam ? '<a href="' + b.exam + '">Открыть тест</a>' : '<span class="soon">готовится</span>') + '</div>';
+    return '<div class="exam ' + (b.exam ? 'ready' : '') + '"><div><h3>Итоговый тест блока ' + b.n + '</h3><p>' + esc(names) + ': база, чтение кода, анализ ошибок и практика. Выберите группу — список учеников подставится, ученики входят по коду.</p></div>'
+      + (b.exam ? '<a href="/teacher/#/exams">Провести тест</a>' : '<span class="soon">готовится</span>') + '</div>';
   };
   // проект блока: марафон Zerno — один продукт кофейни растёт через весь курс (projects/projects.js)
   const projectHtml = (b) => {
@@ -198,88 +196,7 @@
     if (tb) { tab = tb.dataset.tab; mem('ml-home-tab', tab); document.getElementById('q').value = ''; renderTabs(); renderList(); return; }
     const go = e.target.closest('[data-go]');
     if (go) { mem('ml-home-last', go.dataset.go); return; } // переход по ссылке — запомнили урок
-    const b = e.target.closest('[data-pf]');
-    if (!b) return;
-    const [trackId, nn] = b.dataset.pf.split('/');
-    mem('ml-home-last', b.dataset.pf);
-    openPf(trackId, Number(nn));
-    renderCont(); renderList();
   });
-  // «Для платформы»: название урока и доп. ссылки — каждое поле копируется одной кнопкой
-  const pf = document.createElement('dialog');
-  pf.className = 'pf';
-  document.body.append(pf);
-  const copy = async (btn, text) => {
-    try { await navigator.clipboard.writeText(text); }
-    catch { const ta = document.createElement('textarea'); ta.value = text; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
-    const was = btn.textContent; btn.textContent = 'Скопировано ✓'; btn.classList.add('ok');
-    setTimeout(() => { btn.textContent = was; btn.classList.remove('ok'); }, 1400);
-  };
-  // Окно «Для CRM»: поля идут в том же порядке, что в форме урока в CRM — название, материалы (ZIP), доп. ссылки, описание ДЗ.
-  const parseHw = (md) => {
-    const m = md.match(/## Домашнее задание — описание\s*\n```\n([\s\S]*?)\n```/);
-    const zips = [...md.matchAll(/^- `materials\/([\w-]+\.zip)` — (.+)$/gm)].map((x) => [x[1], x[2]]);
-    return { text: m ? m[1].trim() : '', zips };
-  };
-  const openPf = async (trackId, n) => {
-    const t = byId[trackId], l = t.lessons.find((x) => x.n === n);
-    const base = location.origin, id = t.id + '/' + pad(n);
-    const title = (t.prefix || t.name) + ' #' + n + '. ' + l.title; // Git & GitHub → «Git #1. …»
-    const links = [
-      ['Тест после урока', base + '/quiz/?lesson=' + id],
-      ['ТЗ домашки онлайн', base + '/view/?l=' + id + '&p=homework'],
-      ['Шпаргалка', base + '/' + id + '/materials/SUMMARY.md'],
-    ];
-    let hw = { text: '', zips: [] };
-    try { const r = await fetch('/' + id + '/HOMEWORK.md', { cache: 'no-store' }); if (r.ok) hw = parseHw(await r.text()); } catch (e) { /* покажем без ДЗ */ }
-    if (!hw.zips.length) hw.zips = [['joint.zip', 'практика вместе'], ['solo.zip', 'самостоятельная'], ['homework.zip', 'домашнее задание']];
-    const vals = { title, hw: hw.text };
-    links.forEach(([name, url], i) => { vals['n' + i] = name; vals['u' + i] = url; });
-    const step = (k, h, hint) => '<h4><span class="k">' + k + '</span>' + h + '</h4>' + (hint ? '<p class="hint">' + hint + '</p>' : '');
-    pf.innerHTML = '<button class="x" type="button" aria-label="Закрыть">×</button><h3>Для CRM</h3><p class="sub">' + esc(title) + ' · поля в том же порядке, что в форме урока.</p>'
-      + step(1, 'Название урока') + '<div class="row"><span class="val">' + esc(title) + '</span><button class="cp" data-v="title">Копировать</button></div>'
-      + step(2, 'Дополнительные материалы — ZIP', 'Скачайте и загрузите в CRM кнопкой «ZIP / файл».')
-      + hw.zips.map(([f, what]) => '<div class="row"><span class="val">' + esc(f) + ' <small>— ' + esc(what) + '</small></span><a class="cp" href="/' + id + '/materials/' + f + '" download>↓ Скачать</a></div>').join('')
-      + '<div class="bar tight"><button class="cp big" data-all>↓ Скачать все ' + hw.zips.length + '</button></div>'
-      + step(3, 'Ссылка на урок для группы', 'Одна ссылка на группу: до урока ученики ждут, на уроке следуют за вами, после — проходят урок сами. Откроете её сами — это ваш пульт трансляции для этой группы.')
-      + '<div id="pfRooms"><p class="hint">Загружаю ссылки…</p></div>'
-      + step(4, 'Доп. ссылки', 'В CRM: «Добавить ссылку» → вставить название, потом URL.')
-      + links.map(([name, url], i) => '<div class="row link"><span class="val">' + esc(name) + '</span><span class="url">' + esc(url) + '</span><button class="cp" data-v="n' + i + '">Название</button><button class="cp" data-v="u' + i + '">URL</button></div>').join('')
-      + step(5, 'Домашнее задание — описание', 'Вставьте в поле «Описание».')
-      + (hw.text ? '<pre class="hwtext">' + esc(hw.text) + '</pre><div class="bar tight"><button class="cp big" data-v="hw">Копировать описание</button></div>' : '<p class="hint">Описание не нашлось — откройте <a href="/' + id + '/HOMEWORK.md" target="_blank" rel="noopener">HOMEWORK.md</a>.</p>');
-    // ссылки групп на этот урок (трансляции): создать новую или скопировать готовую
-    const roomUrl = (code) => base + '/' + id + '/?live=' + code;
-    const MODE = { ready: 'урок не начался', live: 'идёт объяснение', free: 'практика', closed: 'урок прошёл — открыт «сам»' };
-    const fmt = (t) => new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ', ' + new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-    const loadRooms = async () => {
-      const box = pf.querySelector('#pfRooms');
-      if (!box) return;
-      let list = null;
-      try { const r = await fetch('/api/live/rooms?lesson=' + id, { credentials: 'same-origin', cache: 'no-store' }); if (r.ok) list = await r.json(); } catch (e) { /* без сервера */ }
-      if (!list) { box.innerHTML = '<p class="hint">Ссылки групп создаются на сайте курса после входа в кабинет.</p>'; return; }
-      box.innerHTML = '<div class="bar tight"><button class="cp big" data-new>+ Создать ссылку для группы</button></div>'
-        + list.map((x, i) => { vals['r' + i] = roomUrl(x.code); return '<div class="row link"><span class="val">' + esc(x.code) + ' <small>— ' + esc(MODE[x.mode] || x.mode) + ', создана ' + esc(fmt(x.created)) + '</small></span><span class="url">' + esc(roomUrl(x.code)) + '</span><a class="cp" href="' + esc(roomUrl(x.code)) + '" target="_blank" rel="noopener">Открыть</a><button class="cp" data-v="r' + i + '">URL</button></div>'; }).join('')
-        + (list.length ? '' : '<p class="hint">Ссылок ещё нет — создайте ссылку для группы и вставьте её в CRM.</p>');
-    };
-    pf.onclick = async (e) => {
-      if (e.target === pf || e.target.closest('.x')) return pf.close();
-      if (e.target.closest('[data-new]')) {
-        const b = e.target.closest('[data-new]'); b.disabled = true;
-        try { const r = await fetch('/api/live/create', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lesson: id }) }); if (!r.ok) throw new Error(); } catch (err) { b.disabled = false; b.textContent = 'Не получилось — попробуйте ещё раз'; return; }
-        await loadRooms();
-        const first = pf.querySelector('[data-v="r0"]'); if (first) copy(first, vals.r0);
-        return;
-      }
-      if (e.target.closest('[data-all]')) {
-        hw.zips.forEach(([f], i) => setTimeout(() => { const a = document.createElement('a'); a.href = '/' + id + '/materials/' + f; a.download = f; document.body.append(a); a.click(); a.remove(); }, i * 600));
-        return;
-      }
-      const b = e.target.closest('button.cp[data-v]');
-      if (b) copy(b, vals[b.dataset.v]);
-    };
-    pf.showModal();
-    loadRooms();
-  };
 </script>
 </body>
 </html>

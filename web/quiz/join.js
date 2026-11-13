@@ -1,4 +1,5 @@
 // Вход ученика: урок → фамилия и имя → тест. Ссылка ?lesson=js/14 сразу выбирает урок.
+// ?g=<код ссылки урока группы> (кнопка «Тест урока» в конце презентации) — ученик выбирает себя из списка группы.
 import { $, $$, api, esc, credit, store, deviceId } from '/app/core.js';
 
 $('#credit').innerHTML = credit();
@@ -7,6 +8,8 @@ const TRACKS = { html: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript
 let lessons = [];
 let track = store.get('mlq_track') || 'js';
 let chosen = null;
+const G = new URLSearchParams(location.search).get('g') || '';
+let names = []; // список группы — если пришли по ссылке группы
 
 $('#fullName').value = store.get('mlq_name') || '';
 
@@ -26,7 +29,7 @@ function renderList() {
   const items = lessons.filter((l) => l.track === track).sort((a, b) => b.n - a.n); // свежие уроки — сверху
   $('#list').innerHTML = items.map((l) => `<button type="button" role="radio" aria-checked="${chosen?.id === l.id}" class="jn-lesson${chosen?.id === l.id ? ' on' : ''}" data-id="${l.id}">
     <span class="jn-n">#${l.n}</span><span>${esc(l.title.replace(/^[^.]+\.\s*/, ''))}</span></button>`).join('');
-  $$('.jn-lesson').forEach((b) => b.addEventListener('click', () => pick(lessons.find((l) => l.id === b.dataset.id), false)));
+  $$('#list .jn-lesson').forEach((b) => b.addEventListener('click', () => pick(lessons.find((l) => l.id === b.dataset.id), false)));
 }
 
 // collapse — спрятать список (пришли по ссылке или выбрали)
@@ -40,7 +43,7 @@ function pick(lesson, collapse) {
   } else {
     renderList();
   }
-  if (!$('#fullName').value) $('#fullName').focus();
+  if (!names.length && !$('#fullName').value) $('#fullName').focus();
 }
 
 $('#change').onclick = () => {
@@ -50,15 +53,36 @@ $('#change').onclick = () => {
   renderList();
 };
 
+// Список группы вместо поля имени: нажал на себя — имя выбрано (браузер запоминает выбор)
+function renderRoster(group) {
+  names = group.names;
+  $('#groupName').textContent = '· ' + group.title;
+  const lead = $('.join-hero .lead');
+  if (lead) lead.textContent = 'Нажмите на свою фамилию — и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на нужные слайды. Проходить можно сколько угодно раз.';
+  $('#rosterBox').classList.remove('hidden');
+  $('#nameField').classList.add('hidden');
+  const saved = (store.get('mlq_name') || '').toLowerCase();
+  $('#fullName').value = names.find((n) => n.toLowerCase() === saved) || '';
+  const paint = () => {
+    const cur = $('#fullName').value;
+    $('#roster').innerHTML = names.map((n) => `<button type="button" role="radio" aria-checked="${n === cur}" class="jn-lesson jn-person${n === cur ? ' on' : ''}" data-n="${esc(n)}"><span>${esc(n)}</span></button>`).join('');
+    $$('#roster [data-n]').forEach((b) => b.addEventListener('click', () => { $('#fullName').value = b.dataset.n; showError(''); paint(); }));
+  };
+  paint();
+}
+
 async function load() {
   try {
     lessons = await api('/api/lesson/lessons');
   } catch (e) { showError(e.message); return; }
   const wanted = new URLSearchParams(location.search).get('lesson');
   let fromLink = lessons.find((l) => l.id === wanted);
-  // набор «возврата» (review/…) в общем списке не показывается — берём его по ссылке
-  if (!fromLink && wanted) { try { fromLink = await api('/api/lesson/info?id=' + encodeURIComponent(wanted)); } catch { fromLink = null; } }
+  // набор «возврата» (review/…) в общем списке не показывается — берём его по ссылке; со ссылкой группы — ещё и список группы
+  if (wanted && (!fromLink || G)) {
+    try { fromLink = await api('/api/lesson/info?id=' + encodeURIComponent(wanted) + (G ? '&g=' + encodeURIComponent(G) : '')); } catch { /* остаётся урок из списка */ }
+  }
   if (fromLink) { track = fromLink.track; pick(fromLink, true); }
+  if (fromLink?.group?.names?.length) renderRoster(fromLink.group);
   renderTracks();
   renderList();
 }
@@ -67,9 +91,10 @@ $('#join').addEventListener('submit', async (e) => {
   e.preventDefault();
   showError('');
   if (!chosen) return showError('Выберите урок.');
+  if (names.length && !$('#fullName').value) return showError('Нажмите на свою фамилию в списке.');
   $('#go').disabled = true;
   try {
-    const r = await api('/api/lesson/start', { method: 'POST', body: { lessonId: chosen.id, fullName: $('#fullName').value, device: deviceId() } });
+    const r = await api('/api/lesson/start', { method: 'POST', body: { lessonId: chosen.id, fullName: $('#fullName').value, device: deviceId(), ...(G ? { g: G } : {}) } });
     store.set('mlq_name', $('#fullName').value.trim());
     store.set('mlq_token', r.token);
     location.href = '/quiz/test';
