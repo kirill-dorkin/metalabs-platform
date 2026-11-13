@@ -32,6 +32,12 @@ const cdp = (method, params = {}) => new Promise((resolve, reject) => {
   waiters.set(id, (m) => (m.error ? reject(new Error(method + ': ' + m.error.message)) : resolve(m.result)));
   ws.send(JSON.stringify({ id, method, params }));
 });
+// настоящее нажатие мышью в центр элемента: .click() из JS обходит pointer-events и не ловит «кнопка не нажимается»
+async function tap(selector) {
+  const r = await evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`);
+  if (!r) throw new Error('нет элемента ' + selector);
+  for (const type of ['mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, x: r.x, y: r.y, button: 'left', clickCount: 1 });
+}
 const evaluate = async (expr) => (await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })).result.value;
 async function waitFor(expr, ms = 8000) {
   const t0 = Date.now();
@@ -205,7 +211,10 @@ ui('голосование с устройства: таймер у ученик
   const p = await call('POST', `/api/live/${seed.code}/poll/start`, { slide: 1, correct: 0, seconds: 60 });
   await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now(), mode: 'live', slide: 1, st: { poll: { round: 1, open: true, endsAt: p.endsAt } } } });
   assert.ok(await waitFor("document.querySelector('.poll-bar.on .poll-time')", 10000), 'у ученика — таймер голосования');
-  await evaluate("document.querySelectorAll('.answer-option')[1].click()");
+  // нажатие пальцем должно попасть в вариант ответа (слайд у ученика на трансляции не нажимается — кроме голосования)
+  await evaluate("window.__clk = []; document.addEventListener('click', (e) => window.__clk.push(String(e.target.className)), true)");
+  await tap('.answer-option:nth-child(2)'); // как палец ученика
+  assert.match(await evaluate('window.__clk.join(" ")'), /answer-option/, 'нажатие дошло до варианта ответа');
   assert.ok(await waitFor("document.querySelector('.answer-option.mine')"), 'свой ответ выделен');
   assert.ok(await waitFor("/Ваш ответ принят/.test(document.querySelector('.poll-bar').innerText)"));
   const st = await call('GET', `/api/live/${seed.code}/poll?slide=1`);

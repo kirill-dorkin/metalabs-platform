@@ -2452,6 +2452,8 @@ body.light .bug-card{background:#fff}
 .live-badge.off i{background:var(--muted)}
 .live-badge.off{opacity:.85}
 .live-follow .stage{pointer-events:none;user-select:none}
+/* ученик на трансляции: листает преподаватель, но голос с устройства и «Проверить работу» — нажимаются */
+.live-follow .stage [data-action="answer"],.live-follow .stage [data-action="pcheck"]{pointer-events:auto}
 .live-follow .nav-btn,.live-follow #outlineBtn,.live-follow #notesBtn,.live-follow #liveBtn{visibility:hidden}
 .live-follow .hud{display:none}
 .live-follow .bug-hidden button,.live-follow .guess-bar,.live-follow [data-action="reset-answer"]{visibility:hidden}
