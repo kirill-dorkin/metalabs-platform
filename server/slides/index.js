@@ -6,7 +6,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripAnswers } from './strip-answers.js';
 
-export const COURSE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'course');
+// Путь через process.env — нарочно: иначе трассировка файлов Vercel (nft) видит «course/…/lesson.js» из переменных
+// и кладёт в функцию весь course/ (решения, архивы — десятки МБ). Нужные файлы перечислены в includeFiles.
+export const COURSE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), process.env.ML_COURSE_DIR || '../../course');
 const ID_RE = /^([a-z]+)\/(\d{2})$/;
 const cache = new Map();
 
