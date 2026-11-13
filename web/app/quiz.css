@@ -528,3 +528,21 @@ a.pg-next:hover { background: #2a2e38; }
 .att-big small { color: var(--muted); font-size: 12px; }
 .att-guests { margin: 0 0 10px; font-size: 14px; color: #c9ccd5; }
 .att-phase { margin: 4px 0 8px; font-size: 13px; color: var(--muted); }
+/* навыки: уровни освоения — от «не освоен» (оранжевый) до «освоен» (лаймовый), полоса — доли учеников */
+.sk-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin: 8px 0 12px; font-size: 13px; color: var(--muted); }
+.sk-legend i, .sk-dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+.sk-weak { background: var(--orange); }
+.sk-intro { background: #5b5f6b; }
+.sk-consolidating { background: #9fbf4a; }
+.sk-mastered { background: var(--lime); }
+.sk-list { display: flex; flex-direction: column; gap: 10px; }
+.sk-row { display: grid; grid-template-columns: minmax(200px, 1.2fr) minmax(120px, 1fr) 150px; gap: 14px; align-items: center; }
+.sk-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sk-name b { font-size: 14px; font-weight: 600; }
+.sk-name a { text-decoration: none; }
+.sk-bar { display: flex; gap: 2px; height: 12px; }
+.sk-bar i { border-radius: 3px; min-width: 6px; }
+.sk-num { font-size: 13px; color: #c9ccd5; text-align: right; }
+.sk-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.sk-chips a { text-decoration: none; }
+@media (max-width: 760px) { .sk-row { grid-template-columns: 1fr; } .sk-num { text-align: left; } }

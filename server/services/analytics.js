@@ -128,5 +128,6 @@ export async function studentReport(studentId, now = Date.now()) {
     attendance: { summary: per, meetings },
     lessons, passed: row.passed, lessonsTotal: row.lessons, avg: row.avg, passPercent: journal.passPercent,
     attention: (a.attention.find((x) => x.studentId === st.id) || { reasons: [] }).reasons,
+    skills: await (await import('./skills.js')).studentSkills(st.id, now),
   };
 }

@@ -238,6 +238,33 @@ const SCHEMA = (big) => [
     at ${big} NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS self_answers_student ON self_answers(student_id, lesson_id)`,
+  // голосование с устройств на слайдах-вопросах (SPEC.md, модуль 3): одно голосование — занятие + слайд + круг (1 — первое, 2 — повторное)
+  `CREATE TABLE IF NOT EXISTS polls (
+    meeting_id TEXT NOT NULL,
+    slide INTEGER NOT NULL,
+    round INTEGER NOT NULL,
+    started_at ${big} NOT NULL,
+    ends_at ${big} NOT NULL,
+    closed_at ${big},
+    close_reason TEXT,
+    correct INTEGER,
+    skill TEXT,
+    PRIMARY KEY (meeting_id, slide, round)
+  )`,
+  // ответ ученика: последний до закрытия; «нет ответа» у присутствующих пишется при закрытии (choice = -1, неверно)
+  `CREATE TABLE IF NOT EXISTS poll_answers (
+    meeting_id TEXT NOT NULL,
+    slide INTEGER NOT NULL,
+    round INTEGER NOT NULL,
+    student_id TEXT NOT NULL,
+    choice INTEGER NOT NULL,
+    correct INTEGER,
+    skill TEXT,
+    device TEXT,
+    at ${big} NOT NULL,
+    PRIMARY KEY (meeting_id, slide, round, student_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS poll_answers_student ON poll_answers(student_id, at)`,
   // неудачные входы преподавателя по адресу — защита от подбора пароля (общая для всех копий сервера)
   `CREATE TABLE IF NOT EXISTS login_attempts (
     ip TEXT PRIMARY KEY,

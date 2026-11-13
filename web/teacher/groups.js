@@ -131,6 +131,7 @@ async function renderGroup(id) {
       <div class="actions"><a class="action secondary" href="#/exams" id="toExam">Итоговый тест группы</a><a class="action ghost" href="/api/teacher/groups/${g.id}/journal.csv">Скачать результаты тестов (CSV)</a></div></section>
     ${an.program.set ? analyticsCard(an) : programSetup(g)}
     ${studentsCard}
+    <div id="skillsBox"></div>
     <div id="guestsBox"></div>
     ${scheduleCard(g)}
     ${attendanceCard(g, att, j)}
@@ -151,6 +152,7 @@ async function renderGroup(id) {
   const again = () => renderGroup(g.id);
   bindProgram(app, g.id, { api, toast, confirmDialog, after: again });
   loadGuests(g, again);
+  loadSkills(g);
 
   app.onclick = async (e) => {
     const m = e.target.closest('[data-mode]');
@@ -224,6 +226,26 @@ async function renderGroup(id) {
     await api('/api/teacher/groups/' + g.id, { method: 'PATCH', body: { archived: !g.archived } });
     location.hash = '#/groups';
   });
+}
+
+// ───────── Навыки группы: уровень освоения по каждому навыку (из ответов в тестах уроков и разминке), самые слабые — первыми
+const LV = [['weak', 'не освоен'], ['intro', 'знакомство'], ['consolidating', 'закрепляется'], ['mastered', 'освоен']];
+function skillBar(c) {
+  const total = LV.reduce((a, [k]) => a + c[k], 0) || 1;
+  return `<span class="sk-bar" title="${LV.map(([k, t]) => `${t}: ${c[k]}`).join(' · ')}">${LV.map(([k]) => (c[k] ? `<i class="sk-${k}" style="flex:${c[k]}"></i>` : '')).join('')}</span>`;
+}
+async function loadSkills(g) {
+  const box = $('#skillsBox');
+  let d;
+  try { d = await api('/api/teacher/groups/' + g.id + '/skills'); } catch { return; }
+  if (!box || !d.skills.length) return;
+  const weak = d.skills.filter((s) => s.tested);
+  const due = d.skills.filter((s) => s.due).length;
+  box.innerHTML = `<section class="card"><div class="gp-card-head"><h3>Навыки группы <span class="muted small" style="font-weight:400">— по ответам в тестах уроков и разминке; самые слабые первыми</span></h3><span class="muted small">${weak.length} ${plural(weak.length, 'навык', 'навыка', 'навыков')} проверено${due ? ` · пора повторить: ${due}` : ''}</span></div>
+    <p class="sk-legend">${LV.map(([k, t]) => `<i class="sk-${k}"></i> ${t}`).join(' ')}</p>
+    <div class="sk-list">${weak.slice(0, 12).map((s) => `<div class="sk-row"><div class="sk-name"><b>${esc(s.title)}</b><a class="muted small" href="#/l/${s.lesson}?g=${g.id}">${esc(s.lessonName)}</a></div>${skillBar(s.counts)}<span class="sk-num">${s.counts.weak ? `<b class="pg-low">${s.counts.weak}</b> не освоили` : `${s.counts.mastered + s.counts.consolidating} из ${s.tested} закрепили`}</span></div>`).join('')}</div>
+    ${weak.length > 12 ? `<details class="lp-more"><summary>Все навыки: ${weak.length}</summary><div class="sk-list">${weak.slice(12).map((s) => `<div class="sk-row"><div class="sk-name"><b>${esc(s.title)}</b><a class="muted small" href="#/l/${s.lesson}?g=${g.id}">${esc(s.lessonName)}</a></div>${skillBar(s.counts)}<span class="sk-num">${s.counts.weak ? `${s.counts.weak} не освоили` : `${s.counts.mastered + s.counts.consolidating} из ${s.tested} закрепили`}</span></div>`).join('')}</div></details>` : ''}
+    <p class="note">«Знакомство» — ответил верно один раз; «закрепляется» — верно в двух разных днях; «освоен» — верно в трёх, последний раз не раньше чем через 3 недели (знание удержалось). Один верный ответ можно угадать — поэтому нужны ответы через время: их даёт разминка.</p></section>`;
 }
 
 // ───────── Гости урока: кто приходил посмотреть; «Записать в группу» — гость становится учеником (его устройство — тоже)
@@ -360,6 +382,10 @@ export async function renderStudent(id) {
         ${rows.map((m) => `<tr><td class="small">${esc(dateLong(m.startedAt))}${m.nodata ? '' : `<br><span class="muted">${esc(hm(m.startedAt))}–${m.live ? 'идёт' : esc(hm(m.endedAt))}</span>`}</td><td>${m.nodata ? '<span class="muted">—</span>' : `<a href="#/l/${m.lessonId}?g=${d.group.id}">${esc(m.name)}</a>`}</td><td>${statusCell(m)}</td><td class="small muted">${m.cell ? esc([...(m.cell.evidence || []), m.cell.reason && !m.cell.manual ? 'причина: «' + m.cell.reason + '»' : ''].filter(Boolean).join(' · ')) : ''}</td></tr>`).join('')}
       </tbody></table></div>` : '<p class="note">Занятий по ссылкам уроков группы ещё не было.</p>'}
     </section>
+    ${d.skills && d.skills.length ? `<section class="card"><h3>Навыки <span class="muted small" style="font-weight:400">— ${LV.map(([k, t]) => `${t}: ${d.skills.filter((x) => x.level === k).length}`).join(' · ')}</span></h3>
+      ${d.skills.filter((x) => x.level === 'weak').length ? `<div class="sk-chips">${d.skills.filter((x) => x.level === 'weak').map((x) => `<a class="pill orange" href="#/l/${x.lesson}?g=${d.group.id}">${esc(x.title)} · ${esc(x.lessonName)}</a>`).join('')}</div>` : '<p class="note">Не освоенных навыков нет.</p>'}
+      <details class="lp-more"><summary>Все навыки: ${d.skills.length}</summary><div class="table-wrap"><table class="t"><thead><tr><th>Навык</th><th>Урок</th><th>Уровень</th><th>Ответов</th></tr></thead><tbody>${d.skills.map((x) => `<tr><td>${esc(x.title)}</td><td><a href="#/l/${x.lesson}?g=${d.group.id}">${esc(x.lessonName)}</a></td><td><span class="sk-dot sk-${x.level}"></span>${esc(LV.find(([k]) => k === x.level)?.[1] || x.level)}${x.due ? ' <span class="muted small">· пора повторить</span>' : ''}</td><td>${x.answers}</td></tr>`).join('')}</tbody></table></div></details>
+    </section>` : ''}
     <section class="card"><h3>Уроки и тесты</h3>
       ${d.lessons.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Урок</th><th>Результат</th><th>Попыток</th></tr></thead><tbody>${d.lessons.map(lesson).join('')}</tbody></table></div>` : '<p class="note">Тесты по урокам группы ещё не проходили.</p>'}
     </section>

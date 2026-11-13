@@ -14,6 +14,7 @@ import * as settings from './services/settings.js';
 import * as program from './services/program.js';
 import * as analytics from './services/analytics.js';
 import * as pace from './services/pace.js';
+import * as skills from './services/skills.js';
 import { rateLimit as dbLimit } from './limits.js';
 import { studentsTable } from './services/students.js';
 import { buildStats } from './reports/stats.js';
@@ -188,6 +189,8 @@ export function createApi() {
   // Программа группы: линия прогресса, правка (стартовая точка, направление, «провели без трансляции»)
   // посещаемость: расписание группы, ручная отметка-исключение, страница ученика
   T.put('/groups/:id/schedule', wrap(async (req, res) => res.json(await groups.setSchedule(req.params.id, req.body?.schedule))));
+  // навыки группы: уровень освоения по каждому навыку (из ответов в тестах и разминке)
+  T.get('/groups/:id/skills', wrap(async (req, res) => res.json(await skills.groupSkills(await groups.get(req.params.id)))));
   T.get('/groups/:id/guests', wrap(async (req, res) => res.json(await attendance.groupGuests((await groups.get(req.params.id)).id))));
   T.post('/guests/:id/enroll', wrap(async (req, res) => res.json(await attendance.enrollGuest(req.params.id, req.body || {}))));
   // сеть класса (Wi-Fi): какие адреса платформа считает классом; поправить — «да / нет / как решит платформа»
