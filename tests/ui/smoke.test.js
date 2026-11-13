@@ -103,6 +103,15 @@ ui('кабинет: главная, группы, группа, урок, ито
   // пульт преподавателя во время трансляции: кнопка QR видна
   await open(`/js/14/?live=${seed.code}`);
   assert.ok(await waitFor("getComputedStyle(document.getElementById('qrBtn')).display !== 'none'"), 'у преподавателя кнопка QR видна');
+  // полоска прогресса — переходы: ячейка = слайд, подсказка с номером и названием
+  await open('/js/14/');
+  assert.ok(await waitFor("document.querySelectorAll('#segments [data-seg]').length > 5"), 'ячейки полоски прогресса');
+  assert.match(await evaluate("document.querySelector('#segments [data-seg=\"3\"]').dataset.tip"), /^4 · \S/);
+  await evaluate("document.querySelector('#segments [data-seg=\"3\"]').click()");
+  assert.ok(await waitFor("document.getElementById('slideCounter').textContent.startsWith('04')"), 'ячейка 4 — на слайд 4');
+  assert.equal(await evaluate("document.querySelector('#segments [aria-current]').dataset.seg"), '3');
+  await evaluate("document.querySelector('#segments [data-seg=\"0\"]').click()");
+  assert.ok(await waitFor("document.getElementById('slideCounter').textContent.startsWith('01')"), 'ячейка 1 — обратно на слайд 1');
   // коды учеников скрыты, пока не нажали «Показать коды»
   await open(`/teacher/#/groups/${seed.g.id}`);
   await waitFor("document.querySelector('#showPins')");
@@ -119,6 +128,10 @@ ui('ученик: урок по ссылке группы — код учени�
   await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
   assert.ok(await waitFor("document.querySelector('.att-chip.on')"), 'плашка «Вы на уроке»');
   assert.match(await evaluate("document.querySelector('.att-chip').innerText"), /Асанова Алина Бакытовна/);
+  // ученик следует за преподавателем — ячейки полоски не листают
+  const before = await evaluate("document.getElementById('slideCounter').textContent");
+  await evaluate("document.querySelector('#segments [data-seg=\"5\"]').click()");
+  assert.equal(await evaluate("document.getElementById('slideCounter').textContent"), before, 'во время трансляции листает только преподаватель');
   assert.deepEqual(errors(), []);
   // перезагрузка — код больше не спрашивают
   await open(`/js/14/?live=${seed.code}`, { teacher: false });

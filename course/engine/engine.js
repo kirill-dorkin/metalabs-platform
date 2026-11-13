@@ -40,7 +40,7 @@ const slides = L.slides;
 document.title = FULL + ' · MetaLabs';
 document.body.innerHTML = '<div class="viewport"><div class="deck" id="deck"><main class="stage" id="stage" aria-label="Слайды урока" aria-live="polite"></main>'
   + '<footer class="bar"><div class="bar-left"><a class="brand" href="/" title="Все уроки курса"><span class="brand-mark" aria-hidden="true">{ }</span><span>' + TR.brand + '</span><small>' + TR.name + ' · урок ' + L.n + '</small></a>'
-  + '<button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div><div class="bar-mid"><div class="segments" id="segments" aria-hidden="true"></div><a class=\"ms-credit\" href=\"https://www.instagram.com/microstudio_official/\" target=\"_blank\" rel=\"noopener\">Разработано <b>MicroStudio</b></a></div>'
+  + '<button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div><div class="bar-mid"><nav class="segments" id="segments" aria-label="Слайды урока"></nav><a class=\"ms-credit\" href=\"https://www.instagram.com/microstudio_official/\" target=\"_blank\" rel=\"noopener\">Разработано <b>MicroStudio</b></a></div>'
   + '<div class="bar-right"><span class="live-chip" id="liveChip" hidden></span><span class="bar-section" id="sectionTitle"></span><span class="bar-count" id="slideCounter"></span><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд">←</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд">→</button></div></footer>'
   + '<nav class="hud" id="hud" aria-label="Настройки презентации"><strong class="hud-title" id="currentTitle"></strong><button class="hud-btn" id="outlineBtn" type="button">Слайды <kbd>G</kbd></button><button class="hud-btn" id="notesBtn" type="button">Заметки <kbd>N</kbd></button><button class="hud-btn" id="themeBtn" type="button">Тема <kbd>T</kbd></button><button class="hud-btn" id="fullscreenBtn" type="button">Экран <kbd>F</kbd></button><button class="hud-btn" id="safeBtn" type="button">Проектор <kbd>P</kbd></button><button class="hud-btn" id="qrBtn" type="button" hidden title="Только на вашем экране — онлайн-ученики не видят (клавиша Q)">QR для отметки в классе</button><button class="hud-btn" id="liveBtn" type="button">Трансляция</button></nav></div></div>'
   + '<div class="overlay" id="outlineOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Содержание"><div class="side-head"><div><small>' + esc(FULL) + '</small><h2>Все слайды</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="outline-list" id="outlineList"></div></aside></div>'
@@ -680,7 +680,12 @@ function render(isNavigation) {
   document.getElementById('sectionTitle').textContent = s.section || '';
   document.getElementById('currentTitle').textContent = removeTags(s.title || L.title);
   document.getElementById('slideCounter').textContent = pad(current + 1) + ' / ' + pad(slides.length);
-  document.getElementById('segments').innerHTML = slides.map((_, i) => '<i class="' + (i < current ? 'done' : i === current ? 'now' : '') + '"></i>').join('');
+  // полоска прогресса — переходы: ячейка = слайд (подсказка — номер и название)
+  document.getElementById('segments').innerHTML = slides.map((x, i) => {
+    const name = removeTags(x.title || x.section || '').replace(/\s+/g, ' ').trim();
+    const tip = (i + 1) + (name ? ' · ' + name : '');
+    return '<button type="button" class="seg" data-seg="' + i + '" data-tip="' + esc(tip) + '" aria-label="Слайд ' + esc(tip) + '"' + (i === current ? ' aria-current="step"' : '') + '><i class="' + (i < current ? 'done' : i === current ? 'now' : '') + '"></i></button>';
+  }).join('');
   document.getElementById('prevBtn').disabled = current === 0;
   document.getElementById('nextBtn').disabled = current === slides.length - 1;
   document.querySelectorAll('[data-slide]').forEach((b, i) => b.classList.toggle('active', i === current));
@@ -1201,6 +1206,14 @@ async function ablyConnect(code, teacher) {
   } catch (e) { /* без Ably — опрос раз в 1–2 с */ }
 }
 document.getElementById('liveBtn').addEventListener('click', (e) => { e.currentTarget.blur(); liveStart(); });
+// ячейка полоски прогресса — на этот слайд (пока ученик следует за преподавателем — листает только преподаватель)
+document.getElementById('segments').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-seg]');
+  if (!b) return;
+  b.blur();
+  if (following) { liveNag(); return; }
+  go(Number(b.dataset.seg));
+});
 // Пульт открыт — раз в минуту сообщаем серверу (иначе занятие группы закроется само через 5 минут тишины)
 setInterval(() => {
   if (TEACHER && liveRoom && (liveMode === 'live' || liveMode === 'free') && /^[a-z0-9]{8}$/.test(liveRoom)) liveFetch('/api/live/' + liveRoom + '/alive', 'POST', {}).catch(() => { /* нет сети — следующий раз */ });
