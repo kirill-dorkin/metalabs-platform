@@ -129,5 +129,22 @@ export async function studentReport(studentId, now = Date.now()) {
     lessons, passed: row.passed, lessonsTotal: row.lessons, avg: row.avg, passPercent: journal.passPercent,
     attention: (a.attention.find((x) => x.studentId === st.id) || { reasons: [] }).reasons,
     skills: await (await import('./skills.js')).studentSkills(st.id, now),
+    practice: await practiceOf(db, st.id),
   };
+}
+
+// Автопроверка практики (модуль 12): по уроку и части — последняя попытка, лучший результат, число попыток
+async function practiceOf(db, studentId) {
+  let rows = [];
+  try { rows = await db.all('SELECT lesson_id, part, done, total, first_bad, at FROM practice_attempts WHERE student_id = ? ORDER BY at', [studentId]); } catch { return []; }
+  const by = new Map();
+  for (const r of rows) {
+    const k = r.lesson_id;
+    const l = by.get(k) || { lesson: k, name: program.lessonName(k), parts: {}, last: 0 };
+    const p = l.parts[r.part] || { tries: 0, best: 0 };
+    Object.assign(p, { tries: p.tries + 1, done: Number(r.done), total: Number(r.total), firstBad: r.first_bad === null ? null : Number(r.first_bad), best: Math.max(p.best, Number(r.done)), at: Number(r.at) });
+    l.parts[r.part] = p; l.last = Number(r.at);
+    by.set(k, l);
+  }
+  return [...by.values()].sort((a, b) => b.last - a.last);
 }

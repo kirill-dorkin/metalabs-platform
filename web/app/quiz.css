@@ -559,7 +559,7 @@ a.pg-next:hover { background: #2a2e38; }
 .pr-table { border-collapse: collapse; font-size: 14px; min-width: 420px; }
 .pr-table th, .pr-table td { text-align: left; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .pr-table th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
-.pr-table td.pr-full { color: var(--good); font-weight: 600; }
+td.pr-full { color: var(--good); font-weight: 600; }
 .pr-tries { margin-left: 8px; font-size: 12px; color: var(--muted); font-weight: 400; }
 /* профиль группы (модуль 13) */
 .gpf-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 4px; }
