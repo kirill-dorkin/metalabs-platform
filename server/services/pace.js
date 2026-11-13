@@ -17,6 +17,12 @@ export async function log(meetingId, state, now = Date.now()) {
   const last = await db.get('SELECT slide, step FROM slide_log WHERE meeting_id = ? ORDER BY at DESC LIMIT 1', [meetingId]);
   if (last && Number(last.slide) === slide && Number(last.step) === step) return;
   await db.run('INSERT INTO slide_log (meeting_id, at, slide, step) VALUES (?, ?, ?, ?)', [meetingId, now, slide, step]);
+  // дошли до самостоятельной практики («Сам») — обязательная часть занятия закончилась (онлайн может отключиться)
+  const m = await db.get('SELECT lesson_id, practice_at FROM class_meetings WHERE id = ?', [meetingId]);
+  if (m && !m.practice_at) {
+    const s = lessonPlan(m.lesson_id).slides[slide];
+    if (s && s.part === 'Практика «сам»') await db.run('UPDATE class_meetings SET practice_at = ? WHERE id = ? AND practice_at IS NULL', [now, meetingId]);
+  }
 }
 
 // ───────── План урока: слайды автора с минутами и частью урока

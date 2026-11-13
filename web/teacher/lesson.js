@@ -283,6 +283,7 @@ function attendanceHtml(list) {
   return `<div class="att-head"><b>Присутствие на занятии</b>
       ${m.live ? '<span class="pill lime"><span class="dot"></span>идёт занятие</span>' : `<span class="muted small">занятие ${esc(dayTime(m.startedAt))} · ${m.minutes} мин</span>`}
       ${list.length > 1 ? `<span class="att-dates">${list.map((x, i) => `<button type="button" class="text-btn${x === m ? ' on' : ''}" data-att="${i}">${esc(new Date(x.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }))}</button>`).join('')}</span>` : ''}</div>
+    ${m.practiceAt ? `<p class="att-phase">Объяснение — до ${esc(new Date(m.practiceAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }))}, дальше самостоятельная практика: онлайн-ученики могли отключиться — присутствие онлайн считается по объяснению.</p>` : ''}
     <div class="att-big"><span><b>${t.inClass}</b> в классе</span><span><b>${t.online}</b> онлайн</span>${m.guests?.length ? `<span><b>${m.guests.length}</b> ${plural(m.guests.length, 'гость', 'гостя', 'гостей')}</span>` : ''}<small>сверьте «в классе» с числом людей в классе</small></div>
     <div class="att-sum">
       <span><b>${t.here}</b> из ${t.roster || m.students.length} на уроке</span>

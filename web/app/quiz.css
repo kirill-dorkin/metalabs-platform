@@ -527,3 +527,4 @@ a.pg-next:hover { background: #2a2e38; }
 .att-big b { font-size: 30px; font-weight: 800; color: var(--text); margin-right: 4px; }
 .att-big small { color: var(--muted); font-size: 12px; }
 .att-guests { margin: 0 0 10px; font-size: 14px; color: #c9ccd5; }
+.att-phase { margin: 4px 0 8px; font-size: 13px; color: var(--muted); }

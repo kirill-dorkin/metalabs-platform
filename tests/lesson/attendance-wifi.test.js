@@ -103,3 +103,51 @@ test('«ушёл раньше» в классе — только если тес
     assert.ok(by['Асанова'].evidence.some((e) => /тест урока на занятии/.test(e)));
   } finally { server.close(); }
 });
+
+test('обязательная часть: после «Отпустить на практику» онлайн может отключиться — присутствие по объяснению', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Обяз 15', students: 'Асанова Алина\nБеков Тимур\nИванова Айпери', position: 'js/14' })).data;
+    const st = Object.fromEntries(g.students.map((s) => [s.lastName, s]));
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
+    const db = await getDb();
+    const m = await db.get('SELECT * FROM class_meetings WHERE room_code = ?', [code]);
+    const t0 = Number(m.started_at);
+    // онлайн из дома: Асанова — до конца объяснения (60 мин), Беков — ушёл на 30-й, Иванова — всю пару
+    const last = { Асанова: 61, Беков: 30, Иванова: 90 };
+    for (let t = 0; t <= 90 * MIN; t += 30_000) {
+      if (t % MIN === 0 && t > 0) await att.teacherSeen(code, SCHOOL, t0 + t);
+      if (t === 60 * MIN) await att.practiceStart(code, t0 + t); // «Отпустить на практику»
+      for (const k of Object.keys(last)) if (t <= last[k] * MIN) await att.beat(code, { device: 'h-' + k, pin: t === 0 ? st[k].pin : undefined, visible: true }, '93.1.1.' + k.length, t0 + t);
+    }
+    await att.teacherStop(code, t0 + 90 * MIN);
+    const list = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data;
+    assert.equal(list[0].practiceAt, t0 + 60 * MIN);
+    const by = Object.fromEntries(list[0].students.map((s) => [s.name.split(' ')[0], s]));
+    assert.equal(by['Асанова'].status, 'present', 'была всё объяснение, ушла на практике — «была»');
+    assert.equal(by['Асанова'].left, false);
+    assert.equal(by['Беков'].status, 'partial', 'ушёл посреди объяснения');
+    assert.equal(by['Беков'].left, true);
+    assert.equal(by['Иванова'].status, 'present');
+    assert.ok(by['Иванова'].evidence.some((e) => /объяснение: 60 из 60 мин, практика 30 мин \(необязательно\)/.test(e)), by['Иванова'].evidence.join(' | '));
+  } finally { server.close(); }
+});
+
+test('обязательная часть: дошли до слайда «Сам» — граница ставится сама', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Обяз 16', students: 'Асанова Алина', position: 'html/11' })).data;
+    const code = (await call('POST', '/api/live/create', { lesson: 'html/11', group: g.id })).data.code;
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
+    const db = await getDb();
+    const { lessonPlan } = await import('../../server/services/pace.js');
+    const solo = lessonPlan('html/11').slides.find((s) => s.part === 'Практика «сам»').i;
+    await call('PUT', `/api/live/${code}`, { state: { slide: solo - 1, st: {} } }, { 'x-real-ip': SCHOOL });
+    assert.equal((await db.get('SELECT practice_at FROM class_meetings WHERE room_code = ?', [code])).practice_at, null);
+    await call('PUT', `/api/live/${code}`, { state: { slide: solo, st: {} } }, { 'x-real-ip': SCHOOL });
+    assert.ok((await db.get('SELECT practice_at FROM class_meetings WHERE room_code = ?', [code])).practice_at, 'слайд «Сам» — конец обязательной части');
+  } finally { server.close(); }
+});

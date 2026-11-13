@@ -103,7 +103,11 @@ export function createApi() {
     await pace.log(mid, req.body?.state); // время по слайдам: сменился слайд или шаг — запись
     res.json(r);
   }));
-  LV.post('/:code/mode', requireTeacher, wrap(async (req, res) => res.json(await live.setMode(req.params.code, req.body?.mode))));
+  LV.post('/:code/mode', requireTeacher, wrap(async (req, res) => {
+    const r = await live.setMode(req.params.code, req.body?.mode);
+    if (req.body?.mode === 'free') await attendance.practiceStart(req.params.code); // «Отпустить на практику» — конец обязательной части
+    res.json(r);
+  }));
   LV.post('/:code/token-teacher', requireTeacher, wrap(async (req, res) => res.json(await live.ablyTokenRequest(req.params.code, 'teacher'))));
   LV.get('/:code/token', wrap(async (req, res) => res.json(await live.ablyTokenRequest(req.params.code, 'student', req.query.cid))));
   LV.post('/:code/stop', requireTeacher, wrap(async (req, res) => {

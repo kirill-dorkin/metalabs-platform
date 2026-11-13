@@ -261,9 +261,12 @@ export async function beat(code, body, ip, now = Date.now()) {
   } else {
     const d = now - Number(row.last_seen);
     const add = d > 0 && d <= GAP_MS ? d : 0;
-    await db.run(`UPDATE attendance SET last_seen = ?, online_ms = online_ms + ?, visible_ms = visible_ms + ?, gaps = gaps + ?,
+    // в обязательной части (до практики) — отдельно: онлайн-присутствие считается по ней
+    const pAt = Number(m.practice_at || 0);
+    const main = !pAt ? add : Math.max(0, Math.min(add, pAt - Number(row.last_seen)));
+    await db.run(`UPDATE attendance SET last_seen = ?, online_ms = online_ms + ?, main_ms = main_ms + ?, visible_ms = visible_ms + ?, gaps = gaps + ?,
       class_beats = class_beats + ?, online_beats = online_beats + ?, student_id = COALESCE(student_id, ?) WHERE meeting_id = ? AND name_key = ?`,
-    [Math.max(now, Number(row.last_seen)), add, vis ? add : 0, d > GAP_MS ? 1 : 0, inClass ? 1 : 0, inClass ? 0 : 1, who.studentId, m.id, row.name_key]);
+    [Math.max(now, Number(row.last_seen)), add, main, vis ? add : 0, d > GAP_MS ? 1 : 0, inClass ? 1 : 0, inClass ? 0 : 1, who.studentId, m.id, row.name_key]);
   }
   // ученику: отметился ли «в классе» и не идёт ли вторая отметка (тогда страница попросит код с экрана ещё раз)
   const checkedIn = !!row?.checkin_at, check2 = Number(m.check2_at || 0) > 0;
@@ -325,19 +328,26 @@ export function statusOf(row, meeting, excuseRow, now = Date.now(), mode = 'clas
   const arrived = checked ? Math.min(Number(row.checkin_at), Number(row.first_seen)) : Number(row.first_seen);
   const late = arrived - start > lateMs;
   // «ушёл раньше»: онлайн — страница закрыта задолго до конца; в классе — не отметился во второй раз
+  const pAt = Number(m.practice_at || 0); // конец обязательной части занятия (0 — вся пара обязательная)
+  const mainDur = pAt ? Math.max(60_000, pAt - Number(m.started_at) - Number(m.paused_ms || 0)) : 0;
   const check2 = Number(ctx.check2 || 0);
   // в классе ушёл раньше: не отметился во второй раз — или (у урока есть тест) не начал тест урока на занятии
   // и последний раз был на связи больше чем за 20 минут до конца
   const byTest = place === 'class' && !check2 && ctx.hasTest && !m.live && !ctx.tookTest && m.end - Number(row.last_seen) > 20 * 60_000;
   const leftClass = (place === 'class' && check2 > 0 && !row.check2_at && arrived < check2) || byTest;
-  const left = leftClass || (place === 'online' && !m.live && m.end - Number(row.last_seen) > lateMs);
+  // онлайн ушёл раньше — только если ушёл до конца обязательной части (после «Отпустить на практику» можно отключаться)
+  const left = leftClass || (place === 'online' && (pAt ? pAt - Number(row.last_seen) > lateMs : !m.live && m.end - Number(row.last_seen) > lateMs));
   if (row.check2_at) evidence.push('вторая отметка ' + hhmm(Number(row.check2_at)));
   else if (leftClass && check2) evidence.push('во второй раз не отметился (' + hhmm(check2) + ')');
   else if (byTest) evidence.push('тест урока на занятии не начал, на связи до ' + hhmm(Number(row.last_seen)));
   if (ctx.tookTest && place === 'class') evidence.push('тест урока на занятии ' + hhmm(ctx.tookTest));
-  const share = Number(row.online_ms) / m.active;
+  // онлайн: доля обязательной части (до «Отпустить на практику» / слайда «Сам»); практика — необязательна
+  const share = pAt ? Number(row.main_ms || 0) / mainDur : Number(row.online_ms) / m.active;
   const watched = Number(row.online_ms) ? Math.round((Number(row.visible_ms) / Number(row.online_ms)) * 100) : null;
-  if (minutes) evidence.push(`страница урока открыта ${minutes} мин` + (watched !== null ? `, на экране ${watched}% времени` : ''));
+  if (minutes && pAt) {
+    const mm = Math.round(Number(row.main_ms || 0) / 60_000), pm = Math.max(0, minutes - mm);
+    evidence.push(`объяснение: ${mm} из ${Math.round(mainDur / 60_000)} мин` + (pm ? `, практика ${pm} мин (необязательно)` : '') + (watched !== null ? `, на экране ${watched}% времени` : ''));
+  } else if (minutes) evidence.push(`страница урока открыта ${minutes} мин` + (watched !== null ? `, на экране ${watched}% времени` : ''));
   if (late) evidence.push(`пришёл ${hhmm(arrived)}, пара с ${hhmm(start)}`);
   const status = place === 'class' || share * 100 >= cfg.presentPercent ? 'present' : 'partial';
   return {
@@ -387,7 +397,7 @@ async function meetingsView(db, meetings, groupOf, now) {
     const count = (f) => students.filter(f).length;
     return {
       id: m.id, lessonId: m.lesson_id, groupId: m.group_id, startedAt: Number(m.started_at), endedAt: m.live ? null : m.end,
-      scheduledAt: ref, check2At: Number(m.check2_at || 0) || null, disputed: students.filter((x) => x.flags?.length && !x.manual).length, guests,
+      scheduledAt: ref, check2At: Number(m.check2_at || 0) || null, practiceAt: Number(m.practice_at || 0) || null, disputed: students.filter((x) => x.flags?.length && !x.manual).length, guests,
       live: m.live, minutes: Math.round(m.active / 60_000),
       totals: {
         roster: list.length, here: count((s) => s.status === 'present' || s.status === 'partial'),
@@ -459,6 +469,13 @@ export async function checkinQr(code, base, now = Date.now()) {
     ? Number((await db.get('SELECT COUNT(*) AS n FROM attendance WHERE meeting_id = ? AND checkin_at IS NOT NULL', [m.id])).n)
     : g ? g.students.filter((s) => s.mode === 'class').length : 0;
   return { url, svg: q.createSvgTag({ cellSize: 8, margin: 4, scalable: true }), classCode: classCode(room.code, step), refreshIn: (step + 1) * QR_STEP_MS - now, checked, expected, second, group: g?.title || '' };
+}
+
+// Конец обязательной части: «Отпустить на практику» на пульте (или слайд «Сам» — см. pace.log). Дальше онлайн может отключиться
+export async function practiceStart(code, now = Date.now()) {
+  const { db, room } = await roomOf(code);
+  const m = await openMeeting(db, room.code, now);
+  if (m && !m.practice_at) await db.run('UPDATE class_meetings SET practice_at = ? WHERE id = ? AND practice_at IS NULL', [now, m.id]);
 }
 
 // «Вторая отметка» (середина пары): кто отметился в начале, но не во второй раз — «ушёл раньше»
