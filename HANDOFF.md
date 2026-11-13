@@ -100,7 +100,7 @@ course/scripts/projects/shot.mjs           снимки страниц в Chrome
 1. План: темы, свой интерактивный вид, совместная (35 мин) / самостоятельная (15 мин) / ДЗ — по 3–6 шагов.
 2. Решения → `course/<трек>/<NN>/teacher/…`, каркасы → `materials/…`, ТЗ с «Проверкой».
 3. `cd ~/metalabs-platform/course && node scripts/verify.mjs <трек>/<NN>` → «N из N решений совпали». (Один раз в новой копии: `npm install` в `course/` — нужны jsdom, esbuild, typescript, prisma.)
-4. `lesson.js`, CSS вида в конец `course/engine/engine.css` (уникальный префикс), `teacher/JOINT-GUIDE.md`, `quiz.json`, `index.html`, `ready: true` в `course.js`. Копии урока для сервера больше не нужны: сервер читает `lesson.js` сам и сам делает версию без ответов.
+4. `lesson.js`, CSS вида — в `course/<трек>/<NN>/view.css` (уникальный префикс; страница урока подключает его сама; старые виды остаются в `engine.css`), `teacher/JOINT-GUIDE.md`, `quiz.json`, `index.html`, `ready: true` в `course.js`. Копии урока для сервера больше не нужны: сервер читает `lesson.js` сам и сам делает версию без ответов.
 5. Скан и глазами: `python3 -m http.server 3180` в `course/`, `./scripts/dev/scan.sh <трек>/<NN>` → `{"problems":[],"warnings":[]}`; скриншоты — `scripts/dev/shot.sh`, `sheet.sh`.
 6. **Публикация одной командой** (из `main`, в рабочей копии только `course/`): `./scripts/dev/publish.sh <трек>/<NN> "JavaScript #5 «Условия»"` — build → verify → scan → `npm test` → коммит → push → ждёт выкладку → проверяет: урок 200, `quiz.json` и `teacher/` 404, архив 200, тест урока появился в `/api/lesson/lessons`. Банк тестов уроков собирается при сборке сам. Если есть правки вне `course/`, скрипт откажется — сначала §5а.
 7. Раз в несколько уроков — полный `node scripts/verify.mjs` (31.10.2026: 256 из 256).

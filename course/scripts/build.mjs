@@ -24,6 +24,10 @@ for (const track of Object.keys(NAMES)) {
   }
 }
 
+// содержимое архива без дат: имя, размер и CRC каждого файла
+const zipContent = (f) => execFileSync('unzip', ['-v', f], { encoding: 'utf8' }).split('\n')
+  .map((line) => line.trim().split(/\s+/)).filter((c) => c.length >= 8 && /^[0-9a-f]{8}$/.test(c[6])).map((c) => [c[0], c[6], c.slice(7).join(' ')].join(' ')).sort().join('\n');
+
 for (const l of lessons) {
   const ctx = { window: {} };
   vm.runInNewContext(fs.readFileSync(l.file, 'utf8'), ctx);
@@ -35,6 +39,9 @@ for (const l of lessons) {
   // страница урока: название и версия файлов (чтобы браузер не брал старое из кэша)
   const stamp = (f) => Math.round(fs.statSync(f).mtimeMs).toString(36);
   const ver = stamp(path.join(ROOT, 'engine/engine.js')) + stamp(path.join(ROOT, 'engine/engine.css')) + stamp(l.file);
+  // стили своего вида урока — в его папке (view.css), а не в конец общего engine.css
+  const viewCss = path.join(l.dir, 'view.css');
+  const viewLink = fs.existsSync(viewCss) ? `\n  <link rel="stylesheet" href="view.css?v=${stamp(viewCss)}">` : '';
   fs.writeFileSync(path.join(l.dir, 'index.html'), `<!doctype html>
 <html lang="ru">
 <head>
@@ -45,7 +52,7 @@ for (const l of lessons) {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">${L.fa ? '\n  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">' : ''}
-  <link rel="stylesheet" href="/engine/engine.css?v=${ver}">
+  <link rel="stylesheet" href="/engine/engine.css?v=${ver}">${viewLink}
   <script>
     // Файл урока отдаёт сервер: преподавателю — всегда, ученику — по ссылке группы (?live=код).
     // Локальный просмотр (python -m http.server на 3180) берёт файл рядом.
@@ -86,9 +93,12 @@ for (const l of lessons) {
   // архивы
   for (const part of ['joint', 'solo', 'homework']) {
     if (!fs.existsSync(path.join(mat, part))) continue;
-    const zip = path.join(mat, part + '.zip');
-    if (fs.existsSync(zip)) fs.rmSync(zip);
-    execFileSync('zip', ['-qr', part + '.zip', part, '-x', '*.DS_Store'], { cwd: mat });
+    // старый архив остаётся, если внутри те же файлы с тем же содержимым (иначе каждая сборка меняет ~100 архивов в git)
+    const zip = path.join(mat, part + '.zip'), tmp = zip + '.new';
+    if (fs.existsSync(tmp)) fs.rmSync(tmp);
+    execFileSync('zip', ['-qr', path.basename(tmp), part, '-x', '*.DS_Store'], { cwd: mat });
+    if (fs.existsSync(zip) && zipContent(zip) === zipContent(tmp)) fs.rmSync(tmp);
+    else fs.renameSync(tmp, zip);
   }
   console.log('✓', full);
 }
