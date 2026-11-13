@@ -151,20 +151,29 @@ export function exportPractice({ log = console.log } = {}) {
 // Пока без: «── RELOAD ──» (перезагрузка страницы), модулей из нескольких файлов (js/21).
 export async function exportJs({ log = console.log } = {}) {
   const out = {};
-  for (const n of fs.readdirSync(path.join(C, 'js')).sort()) {
+  for (const [track, n] of ['js', 'ts'].flatMap((tr) => fs.readdirSync(path.join(C, tr)).sort().map((x) => [tr, x]))) {
     for (const part of ['joint', 'solo', 'homework']) {
-      const mdir = path.join(C, 'js', n, 'materials', part), T = path.join(C, 'js', n, 'teacher');
+      const mdir = path.join(C, track, n, 'materials', part), T = path.join(C, track, n, 'teacher');
       let specFile = path.join(mdir, 'script.js'), solFile = path.join(T, part + '-solution.js');
       const actFile = path.join(T, part + '-actions.js'), solDir = path.join(T, part + '-solution');
       // модули (JS #21): несколько файлов, главный — из <script type="module" src="…"> в index.html
       let entry = null;
-      if (!fs.existsSync(specFile) && fs.existsSync(solDir) && fs.existsSync(path.join(mdir, 'index.html'))) {
+      // TypeScript (уроки TS 1–5): проект src/*.ts, главный — src/main.ts; запуск — как «npm start» (типы не проверяются)
+      if (track === 'ts' && fs.existsSync(path.join(mdir, 'src', 'main.ts')) && fs.existsSync(solDir) && !fs.existsSync(path.join(mdir, 'index.html'))) {
+        entry = 'src/main.ts'; specFile = path.join(mdir, entry); solFile = solDir;
+      }
+      if (!entry && !fs.existsSync(specFile) && fs.existsSync(solDir) && fs.existsSync(path.join(mdir, 'index.html'))) {
         const mm = fs.readFileSync(path.join(mdir, 'index.html'), 'utf8').match(/<script[^>]*type=["']module["'][^>]*src=["']\.?\/?([^"']+)["']/);
         if (mm && fs.existsSync(path.join(mdir, mm[1]))) { entry = mm[1]; specFile = path.join(mdir, entry); solFile = solDir; }
       }
       if (!fs.existsSync(specFile) || !fs.existsSync(solFile)) continue;
-      const jsFiles = (d) => Object.fromEntries(fs.readdirSync(d).filter((f) => /\.m?js$/.test(f)).map((f) => [f, fs.readFileSync(path.join(d, f), 'utf8')]));
-      const id = 'js/' + n;
+      const jsFiles = (d, pre = '') => Object.fromEntries(fs.readdirSync(path.join(d, pre)).flatMap((f) => {
+        const rel = pre ? pre + '/' + f : f;
+        if (f === 'node_modules') return [];
+        if (fs.statSync(path.join(d, rel)).isDirectory()) return Object.entries(jsFiles(d, rel));
+        return /\.(m?js|ts)$/.test(f) && !/\.d\.ts$/.test(f) ? [[rel, fs.readFileSync(path.join(d, rel), 'utf8')]] : [];
+      }));
+      const id = track + '/' + n;
       let actions = fs.existsSync(actFile) ? fs.readFileSync(actFile, 'utf8') : '';
       // «── RELOAD ──» — перезагрузка страницы (localStorage остаётся); всё до «── HELPERS END ──» — в каждую часть
       let reload = null;

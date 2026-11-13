@@ -1057,7 +1057,7 @@ function sendAttempt(kind, item, text) {
 // Решение не показывается; по ссылке группы попытка записывается за учеником. Преподавателю на экране — только сводка без имён.
 let PCHECK = null; // { joint: { steps, files }, … } — какие практики урока проверяются автоматически
 function pcheckLoad() {
-  if (PCHECK !== null || (L.track !== 'html' && L.track !== 'js')) return;
+  if (PCHECK !== null || !['html', 'js', 'ts'].includes(L.track)) return;
   PCHECK = {};
   fetch('/api/practice/' + LID, { cache: 'no-store' }).then((r) => r.json()).then((d) => { PCHECK = d.parts || {}; if (Object.keys(PCHECK).length) render(false); }).catch(() => { /* без автопроверки */ });
 }
@@ -1075,7 +1075,7 @@ function pcheckOpen(part) {
   ov.className = 'try-modal';
   ov.innerHTML = '<div class="try-modal-card pc-card" role="dialog" aria-modal="true"><h3>Проверить работу</h3>'
     + '<p>' + esc(part === 'homework' ? 'Домашнее задание' : p.title ? p.title.replace(/<[^>]+>/g, '') : 'Практика') + '. Сожмите папку практики в ZIP и перетащите сюда — или выберите папку. Проверка идёт по шагам ТЗ и подсказывает, что поправить; готового решения не показывает.</p>'
-    + '<label class="pc-drop" tabindex="0"><input type="file" class="pc-files" accept=".zip,.html,.css,.js,.json,.svg,.png,.jpg,.jpeg,.webp,.gif" multiple hidden><b>Перетащите ZIP сюда</b><span>или нажмите, чтобы выбрать архив или файлы</span></label>'
+    + '<label class="pc-drop" tabindex="0"><input type="file" class="pc-files" accept=".zip,.html,.css,.js,.ts,.json,.svg,.png,.jpg,.jpeg,.webp,.gif" multiple hidden><b>Перетащите ZIP сюда</b><span>или нажмите, чтобы выбрать архив или файлы</span></label>'
     + '<div class="pc-alt"><button type="button" class="text-btn" data-pc-dir>Выбрать папку целиком</button><input type="file" class="pc-dir" webkitdirectory multiple hidden></div>'
     + '<div class="pc-out" aria-live="polite"></div>'
     + '<div class="try-modal-acts"><button type="button" class="secondary" data-x>Закрыть</button></div></div>';
@@ -1104,7 +1104,7 @@ async function pcheckSend(part, list, out, drop) {
   } else {
     if (files.length > 200) { out.innerHTML = '<p class="pc-err">Больше 200 файлов — выберите только папку практики.</p>'; return; }
     const map = {};
-    for (const f of files) map[f.webkitRelativePath || f.name] = /\.(html?|css|svg|m?js|json)$/i.test(f.name) && f.size < 2e6 ? await f.text() : '';
+    for (const f of files) map[f.webkitRelativePath || f.name] = /\.(html?|css|svg|m?js|ts|json)$/i.test(f.name) && f.size < 2e6 ? await f.text() : '';
     body = JSON.stringify({ files: map }); type = 'application/json';
   }
   const prev = out.innerHTML.replace(/<p class="pc-(?:wait|err) pc-top">[\s\S]*?<\/p>/g, '');

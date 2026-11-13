@@ -59,7 +59,7 @@ export function fromList(list) {
 
 // JavaScript: script.js ученика → песочница → вывод консоли против «Проверки» ТЗ (её строки ученик и так видит в ТЗ)
 async function gradeJs(t, rawFiles) {
-  const names = Object.keys(rawFiles).filter((f) => /\.(m?js)$/i.test(f));
+  const names = Object.keys(rawFiles).filter((f) => /\.(m?js|ts)$/i.test(f) && !/\.d\.ts$/i.test(f));
   const want = t.entry || 'script.js';
   const re = new RegExp('(^|/)' + want.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i');
   const main = names.filter((f) => re.test(f)).sort((a, b) => a.split('/').length - b.split('/').length)[0] || (!t.entry && names.length === 1 ? names[0] : null);
@@ -86,6 +86,7 @@ async function gradeJs(t, rawFiles) {
   }
   const err = run.error && /timed out|слишком долго/i.test(run.error) ? 'Код выполнялся слишком долго — похоже на бесконечный цикл (проверьте условие while / for).' : run.error;
   const notes = err ? [/бесконечный/.test(err) ? err : 'Ошибка в коде: ' + err + ' — дальше этой строки код не выполнился'] : [];
+  if (/^ts\//.test(t.id)) notes.push('Типы здесь не проверяются — только вывод. Запустите у себя «npm run check»: должно быть 0 ошибок.');
   return { steps, done, total, first, notes };
 }
 

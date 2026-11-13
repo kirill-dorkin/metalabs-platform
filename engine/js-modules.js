@@ -6,6 +6,7 @@
 //   export function f / const a / class C → без export, имя — в экспорт;  export { a, b as c };  export default …
 // Каждый файл компилируется отдельно (eval внутри песочницы): синтаксическая ошибка называет свой файл.
 import path from 'node:path';
+import * as nodeModule from 'node:module';
 
 const P = path.posix;
 const ID = '[A-Za-z_$][\\w$]*';
@@ -50,16 +51,30 @@ function transform(src, file) {
   return getters + '\n' + imports.join('\n') + '\n' + body;
 }
 
+// TypeScript → JavaScript: типы убирает Node (режим transform — понимает и enum); типы не проверяются.
+// Ошибка разбора — файл при загрузке бросит её с именем файла.
+function fromTs(src, name) {
+  if (!nodeModule.stripTypeScriptTypes) return `throw new Error(${JSON.stringify(name + ': TypeScript на сервере недоступен')});`;
+  try { return nodeModule.stripTypeScriptTypes(String(src), { mode: 'transform' }); }
+  catch (e) { return `throw new SyntaxError(${JSON.stringify(String(e.message || e).split('\n')[0])});`; }
+}
+
 // files: { 'main.js': '…', 'utils.js': '…' } → скрипт для песочницы; entry — главный файл (из <script type="module" src>)
+// Импорт без расширения («./cart») ищет cart.ts, cart.js, cart/index.ts — как сборщики TypeScript.
 export function bundle(files, entry = 'main.js') {
   const mods = {};
-  for (const [name, src] of Object.entries(files)) if (/\.m?js$/i.test(name)) mods[name] = transform(src, name);
+  for (const [name, src] of Object.entries(files)) {
+    if (/\.m?js$/i.test(name)) mods[name] = transform(src, name);
+    else if (/\.ts$/i.test(name) && !/\.d\.ts$/i.test(name)) mods[name] = transform(fromTs(src, name), name);
+  }
   return `(function () {
   const __src = ${JSON.stringify(mods)};
   const __cache = {};
-  const __req = (name, from) => {
+  const __has = (n) => Object.prototype.hasOwnProperty.call(__src, n);
+  const __req = (asked, from) => {
+    const name = [asked, asked + '.ts', asked + '.js', asked.replace(/\.js$/, '.ts'), asked + '/index.ts', asked + '/index.js'].find(__has);
+    if (!name) throw new Error('Не найден файл ' + asked + (from ? ' (import в ' + from + ')' : ''));
     if (__cache[name]) return __cache[name];
-    if (!Object.prototype.hasOwnProperty.call(__src, name)) throw new Error('Не найден файл ' + name + (from ? ' (import в ' + from + ')' : ''));
     const __exports = {};
     __cache[name] = __exports;
     let fn;

@@ -195,3 +195,17 @@ test('практика JavaScript с модулями (JS #21): import / export 
   const e = await practice.grade('js/21', 'joint', files);
   assert.match(e.notes[0], /utils\.js: SyntaxError/);
 });
+
+test('практика TypeScript (TS 1–5): типы убираются, проект src/*.ts, импорт без расширения', async () => {
+  const all = JSON.parse(fs.readFileSync(new URL('../../engine/practice-checks.json', import.meta.url), 'utf8'));
+  const ts = Object.keys(all).filter((id) => id.startsWith('ts/'));
+  assert.ok(ts.length >= 5, ts.join(','));
+  const tree = (d, pre = '', out = {}) => { for (const f of fs.readdirSync(d)) { const p = d + '/' + f; if (fs.statSync(p).isDirectory()) tree(p, pre + f + '/', out); else out[pre + f] = fs.readFileSync(p, 'utf8'); } return out; };
+  for (const id of ['ts/01', 'ts/04']) {
+    const L = new URL('../../course/' + id + '/', import.meta.url).pathname;
+    const sol = await practice.grade(id, 'joint', tree(L + 'teacher/joint-solution', 'project/'));
+    assert.equal(sol.done, sol.total, id + ': ' + JSON.stringify(sol.first) + sol.notes);
+    const st = await practice.grade(id, 'joint', tree(L + 'materials/joint'));
+    assert.ok(st.done < st.total, id);
+  }
+});
