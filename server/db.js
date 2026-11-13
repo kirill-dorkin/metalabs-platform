@@ -276,6 +276,26 @@ const SCHEMA = (big) => [
     PRIMARY KEY (group_id, lesson_id, created_at)
   )`,
   `CREATE INDEX IF NOT EXISTS warmup_picks_meeting ON warmup_picks(meeting_id)`,
+  // автопроверка практики по архиву (SPEC.md, модуль 12): одна попытка — одна проверка; who — ученик или устройство+адрес (лимит раз в 30 с)
+  `CREATE TABLE IF NOT EXISTS practice_attempts (
+    id TEXT PRIMARY KEY,
+    who TEXT NOT NULL,
+    group_id TEXT,
+    meeting_id TEXT,
+    student_id TEXT,
+    lesson_id TEXT NOT NULL,
+    part TEXT NOT NULL,
+    done INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    ok_steps TEXT NOT NULL,
+    first_bad INTEGER,
+    notes INTEGER NOT NULL,
+    files_hash TEXT NOT NULL,
+    at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS practice_attempts_who ON practice_attempts(who, at)`,
+  `CREATE INDEX IF NOT EXISTS practice_attempts_group ON practice_attempts(group_id, lesson_id, at)`,
+  `CREATE INDEX IF NOT EXISTS practice_attempts_student ON practice_attempts(student_id, lesson_id)`,
   // неудачные входы преподавателя по адресу — защита от подбора пароля (общая для всех копий сервера)
   `CREATE TABLE IF NOT EXISTS login_attempts (
     ip TEXT PRIMARY KEY,

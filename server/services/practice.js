@@ -1,0 +1,166 @@
+// Автопроверка практики по архиву (SPEC.md, модуль 12). Сейчас — HTML&CSS: проверка урока (teacher/<part>-check.js)
+// на файлах ученика, сравнение с эталоном по шагам ТЗ. Код ученика не выполняется.
+// Ученику: шаги ✓ / ✗ / «сверка в браузере», у первого несделанного — что проверить (без готового решения);
+//   после трёх попыток подряд на одном шаге — подсказка подробнее (Как / Подсказка / Проверьте из ТЗ). Решение — никогда.
+// Против подбора наугад: не чаще раза в 30 секунд с устройства; попытки видны преподавателю.
+// По ссылке группы попытка сохраняется за учеником (устройство → ученик), иначе — проверка без сохранения.
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import { getDb } from '../db.js';
+import { HttpError } from '../http.js';
+import { runMarkup, compareSteps } from '../../engine/markup-check.js';
+import { canon } from '../../engine/lessons.js';
+import { projectRoot, TEXT_EXT, safePath, LIMITS } from '../zip.js';
+import * as groups from './groups.js';
+import { meetingOf } from './attendance.js';
+
+export const PARTS = ['joint', 'solo', 'homework'];
+export const EVERY_MS = 30_000;
+export const DETAIL_AFTER = 3;
+
+let CHECKS = null;
+function checks() {
+  if (!CHECKS) {
+    try { CHECKS = JSON.parse(fs.readFileSync(new URL('../../engine/practice-checks.json', import.meta.url), 'utf8')); } catch { CHECKS = {}; }
+  }
+  return CHECKS;
+}
+export function _setChecks(x) { CHECKS = x; } // для тестов
+
+function taskOf(lessonId, part) {
+  const t = checks()[canon(lessonId)]?.[part];
+  if (!t) throw new HttpError(404, 'Для этой практики автопроверки пока нет');
+  return t;
+}
+
+// Какие практики урока проверяются (без эталона) — для кнопки «Проверить работу»
+export function available(lessonId) {
+  const l = checks()[canon(lessonId)] || {};
+  return Object.fromEntries(Object.entries(l).map(([part, t]) => [part, { steps: t.steps.map(({ n, title, checked }) => ({ n, title, checked })), files: t.files }]));
+}
+
+// Файлы из формы (не архив): { 'index.html': '…', 'img/a.svg': '' } — те же правила путей и объёмов, что у архива
+export function fromList(list) {
+  if (!list || typeof list !== 'object' || Array.isArray(list)) throw new HttpError(400, 'Нет файлов');
+  const out = {};
+  let total = 0, n = 0;
+  for (const [k, v] of Object.entries(list)) {
+    const name = safePath(k);
+    if (!name) continue;
+    if (++n > LIMITS.files) throw new HttpError(413, 'Больше 200 файлов — отправьте только папку практики');
+    const text = TEXT_EXT.test(name) ? String(v ?? '') : '';
+    total += text.length;
+    if (total > LIMITS.total) throw new HttpError(413, 'Файлы слишком большие');
+    out[name] = text;
+  }
+  return out;
+}
+
+// Проверка без сохранения → { steps, done, total, first, notes }
+export function grade(lessonId, part, rawFiles) {
+  const t = taskOf(lessonId, part);
+  const { files } = projectRoot(rawFiles);
+  if (!files['index.html'] || !String(files['index.html']).trim()) {
+    return { steps: t.steps.map((s) => ({ n: s.n, title: s.title, state: s.checked ? 'bad' : 'skip' })), done: 0, total: t.steps.filter((s) => s.checked).length, first: null, notes: ['В архиве нет index.html — сожмите папку практики целиком (в ней index.html)'], empty: true };
+  }
+  let got;
+  try { got = runMarkup(files, t.check, { timeout: 2000 }); } catch (e) { throw new HttpError(422, String(e.message || e)); }
+  // шаги размечены при сборке (не в проверке) — строка ученика относится к тому же шагу, что строка эталона на её месте
+  const lines = /\bstep\(\d+\)/.test(t.check) ? got.lines : got.lines.map((l, i) => ({ ...l, step: (t.want[i] || t.want[t.want.length - 1] || { step: 0 }).step }));
+  const cmp = Object.fromEntries(compareSteps(t.want, lines).map((x) => [x.n, x]));
+  const steps = t.steps.map((s) => {
+    if (!s.checked || !cmp[s.n]) return { n: s.n, title: s.title, state: 'skip' };
+    return { n: s.n, title: s.title, state: cmp[s.n].ok ? 'ok' : 'bad', bad: cmp[s.n].ok ? undefined : cmp[s.n].bad };
+  });
+  const total = steps.filter((s) => s.state !== 'skip').length;
+  const done = steps.filter((s) => s.state === 'ok').length;
+  const firstBad = steps.find((s) => s.state === 'bad');
+  let first = null;
+  if (firstBad) {
+    const st = t.steps.find((s) => s.n === firstBad.n);
+    // что не совпало — названием проверки и тем, что у ученика сейчас (ожидаемое значение не показываем)
+    const mine = firstBad.bad.map((b) => (b.got === null ? (b.label ? b.label + ': нет' : null) : b.got)).filter(Boolean);
+    first = { n: st.n, title: st.title, what: st.what, file: st.file, labels: [...new Set(firstBad.bad.map((b) => b.label).filter(Boolean))], mine: [...new Set(mine)].slice(0, 4), more: { how: st.how, hint: st.hint, see: st.see } };
+  }
+  return { steps: steps.map(({ bad, ...s }) => s), done, total, first, notes: got.notes.slice(0, 6) };
+}
+
+const hashOf = (files) => crypto.createHash('sha1').update(JSON.stringify(Object.entries(files).sort())).digest('hex').slice(0, 16);
+
+// Ученик: проверить (и сохранить попытку, если это ссылка группы)
+export async function check({ lessonId, part, files, code, device, ip }, now = Date.now()) {
+  if (!PARTS.includes(part)) throw new HttpError(400, 'Неизвестная практика');
+  const id = canon(lessonId);
+  taskOf(id, part);
+  const db = await getDb();
+  let room = null, meeting = null, st = null, group = null;
+  if (code) {
+    try { ({ room, meeting } = await meetingOf(code, now)); } catch { room = null; }
+    if (room && room.group_id && canon(room.lesson_id) === id) {
+      group = await groups.find(room.group_id, { cached: true });
+      try { st = group && device ? await groups.identify(group, { device }, null) : null; } catch { st = null; }
+    }
+  }
+  // не чаще раза в 30 секунд: ученик — по себе, иначе — по устройству и адресу
+  const who = st ? 's:' + st.id : 'd:' + String(device || '').slice(0, 80) + ':' + (ip || '');
+  const last = await db.get('SELECT at FROM practice_attempts WHERE who = ? ORDER BY at DESC LIMIT 1', [who]);
+  if (last && now - Number(last.at) < EVERY_MS) {
+    const wait = Math.ceil((EVERY_MS - (now - Number(last.at))) / 1000);
+    throw new HttpError(429, `Следующая проверка — через ${wait} с. Пока сверьте шаг по «Проверьте:» в ТЗ.`, { reason: 'wait', wait });
+  }
+  const r = grade(id, part, files);
+  // подсказка подробнее — после трёх попыток подряд, застрявших на том же шаге
+  let streak = 0;
+  if (r.first) {
+    const prev = await db.all('SELECT first_bad FROM practice_attempts WHERE who = ? AND lesson_id = ? AND part = ? ORDER BY at DESC LIMIT 10', [who, id, part]);
+    for (const p of prev) { if (Number(p.first_bad) === r.first.n) streak++; else break; }
+    if (streak + 1 < DETAIL_AFTER) delete r.first.more;
+    else r.first.more = Object.fromEntries(Object.entries(r.first.more).filter(([, v]) => v));
+  }
+  await db.run(`INSERT INTO practice_attempts (id, who, group_id, meeting_id, student_id, lesson_id, part, done, total, ok_steps, first_bad, notes, files_hash, at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  [crypto.randomBytes(8).toString('base64url'), who, group ? group.id : null, meeting ? meeting.id : null, st ? st.id : null, id, part, r.done, r.total,
+    JSON.stringify(r.steps.filter((s) => s.state === 'ok').map((s) => s.n)), r.first ? r.first.n : null, r.notes.length, hashOf(files), now]);
+  return { ...r, attempt: streak + 1, saved: !!st, student: st ? st.firstName || st.name || null : null, next: now + EVERY_MS };
+}
+
+// Преподаватель: практика группы по уроку — у каждого ученика последняя попытка по каждой части, число попыток,
+// и где застряли («шаг 3 не сдали 6 из 9»). meetingId — только попытки этого занятия (живая таблица во время практики).
+export async function groupView(groupId, lessonId, { meetingId = null, since = 0 } = {}) {
+  const db = await getDb();
+  const g = await groups.find(groupId);
+  if (!g) throw new HttpError(404, 'Группа не найдена');
+  const id = canon(lessonId);
+  const avail = available(id);
+  const rows = await db.all(`SELECT student_id, part, done, total, ok_steps, first_bad, at FROM practice_attempts
+    WHERE group_id = ? AND lesson_id = ? AND student_id IS NOT NULL ${meetingId ? 'AND meeting_id = ?' : ''} AND at >= ? ORDER BY at`,
+  meetingId ? [groupId, id, meetingId, since] : [groupId, id, since]);
+  const parts = {};
+  for (const part of Object.keys(avail)) {
+    const by = {};
+    for (const r of rows.filter((x) => x.part === part)) {
+      const cur = by[r.student_id] || { tries: 0, best: 0 };
+      Object.assign(cur, { tries: cur.tries + 1, done: Number(r.done), total: Number(r.total), firstBad: r.first_bad === null ? null : Number(r.first_bad), at: Number(r.at), okSteps: JSON.parse(r.ok_steps || '[]'), best: Math.max(cur.best, Number(r.done)) });
+      by[r.student_id] = cur;
+    }
+    const students = g.students.map((s) => ({ id: s.id, name: [s.lastName, s.firstName].filter(Boolean).join(' ') || s.name, ...(by[s.id] || { tries: 0 }) }));
+    const tried = students.filter((s) => s.tries);
+    const stuck = {};
+    for (const s of tried) if (s.firstBad !== null && s.firstBad !== undefined) stuck[s.firstBad] = (stuck[s.firstBad] || 0) + 1;
+    const top = Object.entries(stuck).sort((a, b) => b[1] - a[1])[0];
+    parts[part] = {
+      steps: avail[part].steps, students,
+      tried: tried.length, complete: tried.filter((s) => s.total && s.done === s.total).length,
+      stuck: top ? { n: Number(top[0]), count: top[1], of: tried.length, title: (avail[part].steps.find((x) => x.n === Number(top[0])) || {}).title || '' } : null,
+    };
+  }
+  return { lesson: id, parts };
+}
+
+// Преподаватель: все попытки ученика по уроку (что менялось между ними)
+export async function studentAttempts(studentId, lessonId) {
+  const db = await getDb();
+  const rows = await db.all('SELECT part, done, total, ok_steps, first_bad, notes, files_hash, at, meeting_id FROM practice_attempts WHERE student_id = ? AND lesson_id = ? ORDER BY at', [studentId, canon(lessonId)]);
+  return rows.map((r) => ({ part: r.part, done: Number(r.done), total: Number(r.total), okSteps: JSON.parse(r.ok_steps || '[]'), firstBad: r.first_bad === null ? null : Number(r.first_bad), notes: Number(r.notes), same: false, hash: r.files_hash, at: Number(r.at), meeting: r.meeting_id }))
+    .map((r, i, a) => ({ ...r, same: i > 0 && a[i - 1].hash === r.hash && a[i - 1].part === r.part }));
+}

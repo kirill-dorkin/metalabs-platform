@@ -552,3 +552,12 @@ a.pg-next:hover { background: #2a2e38; }
 .wu-why { display: block; font-size: 13px; color: var(--muted); }
 .wu-acts { display: inline-flex; gap: 12px; margin-left: 10px; }
 .wu-acts .text-btn { font-size: 12px; padding: 0; border: 0; }
+/* автопроверка практики на странице урока (модуль 12) */
+.pr-head { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 14px; }
+.pr-stuck { color: var(--mid); }
+.pr-wrap { overflow-x: auto; margin-top: 10px; }
+.pr-table { border-collapse: collapse; font-size: 14px; min-width: 420px; }
+.pr-table th, .pr-table td { text-align: left; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.pr-table th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.pr-table td.pr-full { color: var(--good); font-weight: 600; }
+.pr-tries { margin-left: 8px; font-size: 12px; color: var(--muted); font-weight: 400; }

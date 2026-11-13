@@ -272,6 +272,7 @@ function runMarkup(solDir, checkFile) {
   const clean = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
   const helpers = {
     get doc() { return doc; }, log: (...a) => out.push(a.join(' ')),
+    step: () => {}, // step(n) — следующие строки относятся к шагу n ТЗ (для автопроверки практики на сервере)
     open: (rel) => load(rel),
     // путь из href/src относительно текущей страницы: есть такой файл в решении?
     exists: (rel) => { if (!rel || /^[a-z]+:/i.test(rel) || rel.startsWith('#')) return false; const f = path.resolve(here, rel.split('#')[0]); return f.startsWith(solDir) && fs.existsSync(f) && fs.statSync(f).isFile(); },

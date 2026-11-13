@@ -17,6 +17,8 @@ import * as pace from './services/pace.js';
 import * as skills from './services/skills.js';
 import * as polls from './services/polls.js';
 import * as warmup from './services/warmup.js';
+import * as practice from './services/practice.js';
+import { readZip } from './zip.js';
 import { rateLimit as dbLimit } from './limits.js';
 import { studentsTable } from './services/students.js';
 import { buildStats } from './reports/stats.js';
@@ -134,7 +136,23 @@ export function createApi() {
     res.setHeader('Vercel-CDN-Cache-Control', 'max-age=2'); // кеш Vercel: один запрос к серверу в секунду на класс
     res.json(room);
   }));
+  // автопроверка практики — живая таблица группы во время практики (попытки этого занятия)
+  LV.get('/:code/practice', requireTeacher, wrap(async (req, res) => {
+    const { room, meeting } = await attendance.meetingOf(req.params.code);
+    if (!room.group_id) return res.json({ parts: {} });
+    res.json(await practice.groupView(room.group_id, room.lesson_id, { meetingId: meeting ? meeting.id : null, since: meeting ? 0 : Date.now() - 12 * 3600_000 }));
+  }));
   api.use('/live', LV);
+
+  // ───────── Автопроверка практики (SPEC.md, модуль 12): архив ZIP или файлы → шаги ✓/✗ и подсказка к первому несделанному.
+  // ?code= — ссылка группы (попытка сохраняется за учеником по устройству), без неё — проверка без сохранения.
+  api.get('/practice/:track/:n', (req, res) => res.json({ parts: practice.available(lessonId(req)) }));
+  api.post('/practice/:track/:n/:part/check', dbLimit('practice', 120),
+    express.raw({ type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], limit: '4mb' }),
+    wrap(async (req, res) => {
+      const files = Buffer.isBuffer(req.body) ? readZip(req.body) : practice.fromList(req.body?.files);
+      res.json(await practice.check({ lessonId: lessonId(req), part: req.params.part, files, code: String(req.query.code || '') || null, device: String(req.query.device || '') || null, ip: clientIp(req) }));
+    }));
 
   // разминка под группу — вставка слайдов в урок по ссылке группы (ученику до разбора — без ответов)
   async function warmupFor(lessonId, a) {
@@ -212,6 +230,8 @@ export function createApi() {
   // посещаемость: расписание группы, ручная отметка-исключение, страница ученика
   T.put('/groups/:id/schedule', wrap(async (req, res) => res.json(await groups.setSchedule(req.params.id, req.body?.schedule))));
   // навыки группы: уровень освоения по каждому навыку (из ответов в тестах и разминке)
+  T.get('/groups/:id/practice', wrap(async (req, res) => res.json(await practice.groupView(req.params.id, String(req.query.lesson || '')))));
+  T.get('/students/:id/practice', wrap(async (req, res) => res.json({ attempts: await practice.studentAttempts(req.params.id, String(req.query.lesson || '')) })));
   T.get('/groups/:id/skills', wrap(async (req, res) => res.json(await skills.groupSkills(await groups.get(req.params.id)))));
   T.get('/groups/:id/guests', wrap(async (req, res) => res.json(await attendance.groupGuests((await groups.get(req.params.id)).id))));
   T.post('/guests/:id/enroll', wrap(async (req, res) => res.json(await attendance.enrollGuest(req.params.id, req.body || {}))));

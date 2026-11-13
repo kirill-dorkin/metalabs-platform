@@ -1,0 +1,145 @@
+// Автопроверка практики по архиву (SPEC.md, модуль 12, приёмка): эталон — все шаги ✓; заготовка — ✗ с подсказкой
+// у первого шага; подсказка подробнее после трёх попыток на одном шаге; не чаще раза в 30 секунд;
+// «..» и абсолютные пути в архиве отбрасываются, «zip-бомба» — отказ; таблица группы у преподавателя.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { startServer } from './helpers.js';
+import * as att from '../../server/services/attendance.js';
+import * as practice from '../../server/services/practice.js';
+import { readZip, projectRoot } from '../../server/zip.js';
+
+const C = new URL('../../course/html/13/', import.meta.url).pathname;
+const SCHOOL = '77.88.1.10';
+
+function dirFiles(d, base = d, out = {}) {
+  for (const f of fs.readdirSync(d)) {
+    const p = path.join(d, f);
+    if (fs.statSync(p).isDirectory()) dirFiles(p, base, out);
+    else out[path.relative(base, p)] = fs.readFileSync(p);
+  }
+  return out;
+}
+// Небольшой ZIP-писатель для теста (deflate); size — подделать заявленный размер
+function makeZip(entries) {
+  const locals = [], central = [];
+  let off = 0;
+  for (const [name, content, opts = {}] of entries) {
+    const data = Buffer.isBuffer(content) ? content : Buffer.from(String(content));
+    const comp = zlib.deflateRawSync(data);
+    const nb = Buffer.from(name, 'utf8');
+    const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(0x800, 6); lh.writeUInt16LE(8, 8);
+    lh.writeUInt32LE(zlib.crc32(data), 14); lh.writeUInt32LE(comp.length, 18); lh.writeUInt32LE(opts.size ?? data.length, 22); lh.writeUInt16LE(nb.length, 26);
+    const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(0x800, 8); ch.writeUInt16LE(8, 10);
+    ch.writeUInt32LE(zlib.crc32(data), 16); ch.writeUInt32LE(comp.length, 20); ch.writeUInt32LE(opts.size ?? data.length, 24); ch.writeUInt16LE(nb.length, 28); ch.writeUInt32LE(off, 42);
+    locals.push(lh, nb, comp); central.push(ch, nb);
+    off += 30 + nb.length + comp.length;
+  }
+  const cd = Buffer.concat(central);
+  const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16);
+  return Buffer.concat([...locals, cd, end]);
+}
+const zipOf = (dir, prefix) => makeZip(Object.entries(dirFiles(dir)).map(([k, v]) => [prefix + k, v]));
+
+test('архив: пути с «..» и абсолютные отбрасываются, корень — папка с index.html, «zip-бомба» — отказ', () => {
+  const z = makeZip([['../../etc/passwd', 'x'], ['/abs.html', 'x'], ['__MACOSX/a.html', 'x'], ['work/joint/index.html', '<h1>a</h1>'], ['work/joint/img/a.png', 'PNG'], ['work/joint/node_modules/x.js', '1']]);
+  const files = readZip(z);
+  assert.deepEqual(Object.keys(files).sort(), ['work/joint/img/a.png', 'work/joint/index.html']);
+  assert.equal(files['work/joint/img/a.png'], '', 'картинка — только имя');
+  assert.deepEqual(Object.keys(projectRoot(files).files).sort(), ['img/a.png', 'index.html']);
+  // 3 МБ нулей сжимаются в несколько КБ, но файл больше 2 МБ — отказ (и заявленный размер подделан)
+  assert.throws(() => readZip(makeZip([['index.html', Buffer.alloc(3 * 1024 * 1024)]])), /больше 2 МБ/);
+  assert.throws(() => readZip(makeZip([['index.html', Buffer.alloc(3 * 1024 * 1024), { size: 100 }]])), /больше 2 МБ/);
+  assert.throws(() => readZip(Buffer.from('not a zip at all, definitely not a zip')), /не ZIP/);
+});
+
+test('автопроверка практики: эталон ✓, заготовка ✗ с подсказкой, 30 секунд, подсказка подробнее, таблица группы', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Практика 17', students: 'Асанова Алина\nБеков Тимур\nИванова Айпери', position: 'html/13' })).data;
+    const code = (await call('POST', '/api/live/create', { lesson: 'html/13', group: g.id })).data.code;
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
+    for (const [k, s] of g.students.entries()) await att.beat(code, { device: 'd' + k, pin: s.pin, visible: true }, SCHOOL);
+
+    // какие практики проверяются — без эталона
+    const av = (await call('GET', '/api/practice/html/13')).data.parts;
+    assert.deepEqual(Object.keys(av).sort(), ['homework', 'joint', 'solo']);
+    assert.equal(av.joint.steps.length, 7);
+    assert.ok(!JSON.stringify(av).includes('#1d3557'), 'эталонных значений нет');
+
+    // эталон архивом (в папке joint/) — все шаги ✓, попытка за учеником
+    const base = (await call('GET', '/api/health')).status && server.address().port;
+    const send = (body, q, type) => fetch(`http://localhost:${base}/api/practice/html/13/joint/check?${q}`, { method: 'POST', headers: { 'Content-Type': type }, body }).then(async (r) => ({ status: r.status, data: await r.json() }));
+    let r = await send(zipOf(C + 'teacher/joint-solution', 'joint/'), `code=${code}&device=d0`, 'application/zip');
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.equal(r.data.done, 7); assert.equal(r.data.total, 7); assert.equal(r.data.first, null); assert.equal(r.data.saved, true);
+    assert.ok(r.data.steps.every((s) => s.state === 'ok'));
+    // сразу ещё раз — «не чаще раза в 30 секунд»
+    r = await send(zipOf(C + 'teacher/joint-solution', ''), `code=${code}&device=d0`, 'application/zip');
+    assert.equal(r.status, 429); assert.match(r.data.error, /через \d+ с/);
+
+    // заготовка файлами (не архивом) — ни одного шага, подсказка у шага 1 без ответа
+    const start = Object.fromEntries(Object.entries(dirFiles(C + 'materials/joint')).map(([k, v]) => [k, v.toString('utf8')]));
+    r = await send(JSON.stringify({ files: start }), `code=${code}&device=d1`, 'application/json');
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.equal(r.data.done, 0); assert.equal(r.data.first.n, 1); assert.equal(r.data.first.title, 'ИМЯ');
+    assert.ok(r.data.first.labels.includes('имя'));
+    assert.equal(r.data.first.more, undefined, 'подробная подсказка — не с первой попытки');
+    const want = fs.readFileSync(C + 'teacher/joint-expect.txt', 'utf8').trim().split('\n');
+    assert.ok(want.every((w) => !JSON.stringify(r.data).includes(w)), 'строк эталона ученик не видит');
+
+    // без index.html
+    const empty = practice.grade('html/13', 'joint', { 'style.css': 'body{}' });
+    assert.equal(empty.done, 0); assert.match(empty.notes[0], /нет index.html/);
+
+    // три попытки на одном шаге — подсказка подробнее (время — через сервис)
+    const t0 = Date.now() + 60_000;
+    let x = await practice.check({ lessonId: 'html/13', part: 'joint', files: start, code, device: 'd1' }, t0);
+    assert.equal(x.attempt, 2); assert.equal(x.first.more, undefined);
+    await assert.rejects(practice.check({ lessonId: 'html/13', part: 'joint', files: start, code, device: 'd1' }, t0 + 10_000), /через 20 с/);
+    x = await practice.check({ lessonId: 'html/13', part: 'joint', files: start, code, device: 'd1' }, t0 + 31_000);
+    assert.equal(x.attempt, 3); assert.ok(x.first.more && x.first.more.see, 'Проверьте: из ТЗ');
+    // шаг 1 сделан (имя) — первый несделанный уже шаг 2
+    const half = { ...start, 'index.html': start['index.html'].replace('<!--\n        ── ШАГ 2', '<label for="name">Ваше имя</label>\n      <input type="text" id="name" name="name" placeholder="Айгуль" required>\n      <!--\n        ── ШАГ 2') };
+    x = await practice.check({ lessonId: 'html/13', part: 'joint', files: half, code, device: 'd1' }, t0 + 62_000);
+    assert.equal(x.steps.find((s) => s.n === 1).state, 'ok', JSON.stringify(x.steps));
+    assert.equal(x.first.n, 2); assert.equal(x.attempt, 1);
+
+    // без ссылки группы — проверка без сохранения
+    x = await practice.check({ lessonId: 'html/13', part: 'joint', files: start, device: 'zz', ip: '1.2.3.4' }, t0);
+    assert.equal(x.saved, false);
+
+    // преподаватель: живая таблица занятия
+    const v = (await call('GET', `/api/live/${code}/practice`)).data.parts.joint;
+    assert.equal(v.tried, 2); assert.equal(v.complete, 1);
+    assert.deepEqual([v.stuck.n, v.stuck.count], [2, 1]);
+    const ivanova = v.students.find((s) => s.name.startsWith('Иванова'));
+    assert.equal(ivanova.tries, 0);
+    const bekov = v.students.find((s) => s.name.startsWith('Беков'));
+    assert.equal(bekov.tries, 4); assert.equal(bekov.firstBad, 2);
+    // у ученика — все попытки
+    const at = (await call('GET', `/api/teacher/students/${bekov.id}/practice?lesson=html/13`)).data.attempts;
+    assert.equal(at.length, 4); assert.equal(at[1].same, true, 'та же заготовка — «без изменений»');
+    // нет автопроверки
+    assert.equal((await call('POST', '/api/practice/js/14/joint/check', { files: { 'index.html': 'x' } })).status, 404);
+  } finally { server.close(); }
+});
+
+test('все практики HTML&CSS: эталон проходит все шаги, заготовка — нет', () => {
+  const all = JSON.parse(fs.readFileSync(new URL('../../engine/practice-checks.json', import.meta.url), 'utf8'));
+  const text = (d) => Object.fromEntries(Object.entries(dirFiles(d)).map(([k, v]) => [k, /\.(html|css)$/.test(k) ? v.toString('utf8') : '']));
+  let n = 0;
+  for (const [id, parts] of Object.entries(all)) for (const part of Object.keys(parts)) {
+    const L = new URL('../../course/' + id + '/', import.meta.url).pathname;
+    const sol = practice.grade(id, part, text(L + 'teacher/' + part + '-solution'));
+    assert.equal(sol.done, sol.total, id + ' ' + part + ': эталон — ' + JSON.stringify(sol.first));
+    assert.ok(sol.total > 0, id + ' ' + part + ': нет проверяемых шагов');
+    const st = practice.grade(id, part, text(L + 'materials/' + part));
+    assert.ok(st.done < st.total, id + ' ' + part + ': заготовка проходит всё');
+    n++;
+  }
+  assert.ok(n >= 39);
+});

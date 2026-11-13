@@ -2755,7 +2755,7 @@ body.light .guess-card code{border-color:transparent;background:var(--surface-2)
 body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 /* ───────── Режим «сам»: сначала свой вариант — окно попытки; свой ответ рядом с правильным */
 .try-modal{position:fixed;inset:0;z-index:9900;background:#0b0c10b3;display:grid;place-items:center;padding:16px}
-.try-modal-card{width:min(620px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--paper,#16181d);color:var(--ink,#f2f3f5);border-radius:20px;padding:24px;box-shadow:0 30px 80px #0008;font:16px/1.5 var(--sans,Inter,system-ui,sans-serif)}
+.try-modal-card{width:min(620px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--surface);color:var(--ink);border-radius:20px;padding:24px;box-shadow:0 30px 80px #0008;font:16px/1.5 var(--sans,Inter,system-ui,sans-serif)}
 .try-modal-card h3{margin:0 0 6px;font-size:24px;letter-spacing:-.02em}
 .try-modal-card p{margin:0 0 14px;color:var(--muted,#a9adb9)}
 .try-modal-card textarea,.try-modal-card input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line-2,#474b56);background:var(--bg,#0b0c10);color:inherit;font:16px/1.5 var(--sans,Inter,sans-serif);resize:vertical}
@@ -2782,3 +2782,40 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 .poll-dist{position:absolute;left:0;right:0;bottom:0;height:6px;display:block;pointer-events:none}
 .poll-dist i{display:block;height:100%;background:var(--accent,#c8f25a);opacity:.7;border-radius:0 3px 3px 0}
 .poll-dist em{position:absolute;right:12px;bottom:10px;font:700 18px var(--mono,'JetBrains Mono',monospace);font-style:normal;color:var(--ink,#f2f3f5)}
+
+/* автопроверка практики (модуль 12) */
+.pc-row{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.pc-row small{color:var(--muted);font-size:13px}
+.pc-live{margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--surface-2);font-size:14px;line-height:1.45}
+.pc-live b{margin-right:6px}
+.pc-stuck{color:var(--warn)}
+.pc-card{width:min(680px,100%)}
+.pc-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:120px;border:2px dashed var(--line-2);border-radius:16px;cursor:pointer;text-align:center;padding:16px;transition:border-color .15s,background .15s}
+.pc-drop:hover,.pc-drop:focus-visible,.pc-drop.over{border-color:var(--accent-ink);background:var(--accent-soft);outline:none}
+.pc-drop.busy{opacity:.6;pointer-events:none}
+.pc-drop b{font-size:18px}
+.pc-drop span{color:var(--muted);font-size:14px}
+.pc-alt{margin:8px 0 4px;text-align:center}
+.pc-alt .text-btn{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px}
+.pc-out:empty{display:none}
+.pc-out{margin-top:14px}
+.pc-sum{font-size:18px;margin-bottom:8px}
+.pc-steps{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:4px}
+.pc-steps li{display:flex;align-items:baseline;gap:10px;font-size:15px}
+.pc-steps i{font-style:normal;width:18px;text-align:center;font-weight:700}
+.pc-steps .pc-ok i{color:var(--good)}
+.pc-steps .pc-bad i{color:var(--bad)}
+.pc-steps .pc-skip{color:var(--muted)}
+.pc-steps small{color:var(--muted);font-size:12px}
+.pc-hint{padding:12px 14px;border-radius:14px;background:var(--surface-2);margin-bottom:10px}
+.pc-hint p{margin:6px 0 0;color:inherit;font-size:15px}
+.pc-hint.pc-good b{color:var(--good)}
+.pc-mine{font:14px/1.5 var(--mono,'JetBrains Mono',monospace)}
+.pc-more{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.pc-notes{font-size:14px;margin-bottom:8px}
+.pc-notes ul{margin:4px 0 0;padding-left:18px}
+.try-modal-card p.pc-note{font-size:13px;margin:6px 0 0}
+.pc-err{color:var(--bad)}
+.pc-wait{color:var(--muted)}
+.pc-card .try-modal-acts button{font-size:15px;padding:10px 20px;min-height:0}
+.pc-row small{font-size:14px}

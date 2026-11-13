@@ -134,6 +134,7 @@ function duringHtml() {
     ${S.gid && st && (st.state === 'next' || st.state === 'continue') ? '<div class="lp-sub" id="lpWarm"></div>' : ''}
     ${S.id.startsWith('review/') ? '' : '<div class="lp-sub" id="lpAtt"></div>'}
     ${S.id.startsWith('review/') || !S.gid ? '' : '<div class="lp-sub" id="lpPace"></div>'}
+    ${S.gid && S.id.startsWith('html/') ? '<div class="lp-sub" id="lpPrac"></div>' : ''}
     <div class="lp-sub"><b>Возврат к прошлым темам</b> <span class="muted small">— 5 вопросов из уроков 1–6 недель назад, где ученики ошибались чаще всего; 10 минут в начале урока</span>
       <div class="actions" style="margin-top:10px"><button class="action secondary" id="rmake">Собрать возврат перед этим уроком</button>
       ${S.reviews.slice(0, 4).map((x) => `<a class="tq-rv-chip" href="#/lessons/r/${x.rid}">${esc(when(x.createdAt))} →</a>`).join('')}</div></div>
@@ -246,6 +247,7 @@ function render() {
   loadPace();
   loadRules();
   loadWarm();
+  loadPrac();
   stop();
   timer = setInterval(() => { if (!document.hidden && !document.querySelector('.overlay, .tq-projector, .rv-screen')) { loadResults(); loadAttendance(); loadPace(); } }, 8000);
 }
@@ -382,6 +384,35 @@ async function loadPace() {
   try { d = await api('/api/teacher/lessons/' + id + '/pace?group=' + gid); } catch { return; }
   if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
   box.innerHTML = paceHtml(d);
+}
+
+// ───────── Автопроверка практики (SPEC.md, модуль 12): кто прислал, сколько шагов сделано, где застряли
+const PRAC_PARTS = [['joint', 'Вместе'], ['solo', 'Сами'], ['homework', 'Домашка']];
+async function loadPrac() {
+  const box = $('#lpPrac');
+  if (!box || !S.gid) return;
+  const id = S.id, gid = S.gid, g = group();
+  let d;
+  try { d = await api('/api/teacher/groups/' + gid + '/practice?lesson=' + id); } catch { return; }
+  if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
+  const parts = PRAC_PARTS.filter(([k]) => d.parts[k]);
+  if (!parts.length) { box.remove(); return; }
+  const any = parts.some(([k]) => d.parts[k].tried);
+  const cap = (t) => { const s = String(t || '').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
+  const head = parts.map(([k, name]) => { const p = d.parts[k]; return `<span class="pr-part"><b>${name}</b> прислали ${p.tried} из ${p.students.length}${p.tried ? ` · все шаги — ${p.complete}` : ''}${p.stuck && p.stuck.count >= 2 ? ` · <span class="pr-stuck">застряли на шаге ${p.stuck.n} «${esc(cap(p.stuck.title))}» — ${p.stuck.count}</span>` : ''}</span>`; }).join('');
+  const cell = (p, sid) => {
+    const s = p.students.find((x) => x.id === sid);
+    if (!s || !s.tries) return '<td class="muted">—</td>';
+    const full = s.total && s.done === s.total;
+    return `<td class="${full ? 'pr-full' : ''}" title="попыток: ${s.tries}">${s.done} из ${s.total}${full ? '' : s.firstBad ? ` <span class="muted">· шаг ${s.firstBad}</span>` : ''}<span class="pr-tries">${s.tries}×</span></td>`;
+  };
+  const studs = d.parts[parts[0][0]].students;
+  box.innerHTML = `<b>Практика: автопроверка</b> <span class="muted small">— ученики присылают ZIP папки на слайде практики и в итогах урока; шаг засчитан, если совпала проверка ТЗ</span>
+    <div class="pr-head">${head}</div>
+    ${any ? `<div class="pr-wrap"><table class="pr-table"><thead><tr><th>Ученик</th>${parts.map(([, n]) => `<th>${n}</th>`).join('')}</tr></thead><tbody>
+      ${studs.map((s) => `<tr><td><a href="#/students/${esc(s.id)}">${esc(s.name)}</a></td>${parts.map(([k]) => cell(d.parts[k], s.id)).join('')}</tr>`).join('')}
+    </tbody></table></div><p class="note" style="margin-top:6px">«3 из 7 · шаг 4» — сделано 3 шага, первый несделанный — 4; 2× — сколько раз присылал(а).</p>`
+      : `<p class="note" style="margin-top:6px">Пока никто не присылал. На слайде практики у учеников есть кнопка «Проверить работу»: архив папки → шаги ✓/✗ и подсказка к первому несделанному, без готового решения.</p>`}`;
 }
 
 async function loadResults() {

@@ -1,12 +1,18 @@
 // Что видно на вкладке, на странице и в F12 → Elements — по шагам ТЗ
+step(1);
 log('doctype: ' + (doc.doctype ? doc.doctype.name : '—'));
 log('язык страницы: ' + attr('html', 'lang'));
+step(2);
 log('кодировка: ' + attr('head > meta[charset]', 'charset'));
 log('вкладка: ' + text('head > title'));
 log('служебных meta: ' + count('head > meta'));
+step(3);
 log('заголовок: ' + text('body > h1'));
 log('переносов строки: ' + count('br'));
+step(4);
 log('подсказка у цены: ' + attr('strong[title]', 'title'));
+step(5);
 log('курсивом: ' + text('em'));
 log('абзацев: ' + count('body > p'));
+step(6);
 tree('html').forEach((line) => log(line));

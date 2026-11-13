@@ -276,11 +276,11 @@ function finish() {
     const at = (id) => slides.findIndex((x) => x.id === id);
     return '<div class="closing check"><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ИТОГ</span><h1>' + (e.h1 || 'Проверьте себя') + '</h1><p>' + rich(e.p || 'Прочитайте каждый пункт и ответьте себе честно: получится сделать это без подсказки? Не уверены — вернитесь к слайду.') + '</p>'
       + '<ol class="check-list">' + L.cover.goals.map((g, i) => { const k = Array.isArray(g) ? at(g[1]) : -1; return '<li><span>' + (i + 1) + '</span><div>' + rich(goalText(g)) + '</div>' + (k >= 0 ? '<button class="secondary" data-action="goto" data-value="' + k + '">К слайду ' + (k + 1) + '</button>' : '') + '</li>'; }).join('') + '</ol>'
-      + '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a><a class="secondary" href="./materials/homework.zip" download>↓ Домашнее задание</a><a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="./materials/SUMMARY.md" download>↓ Шпаргалка</a></div>'
+      + '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a><a class="secondary" href="./materials/homework.zip" download>↓ Домашнее задание</a>' + pcheckBtn('homework') + '<a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="./materials/SUMMARY.md" download>↓ Шпаргалка</a></div>'
       + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
   }
   return '<div class="closing"><div class="closing-mark">{ }</div><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ГОТОВО</span><h1>' + e.h1 + '</h1><p>' + esc(e.p) + '</p><div class="end-tags">' + e.tags.map((t) => '<span>' + esc(t) + '</span>').join('') + '</div>'
-    + '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a><a class="secondary" href="./materials/homework.zip" download>↓ Домашнее задание</a><a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="./materials/SUMMARY.md" download>↓ Шпаргалка</a></div>'
+    + '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a><a class="secondary" href="./materials/homework.zip" download>↓ Домашнее задание</a>' + pcheckBtn('homework') + '<a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="./materials/SUMMARY.md" download>↓ Шпаргалка</a></div>'
     + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
 }
 const viewUrl = (p) => '/view/?l=' + L.track + '/' + pad(L.n) + '&p=' + p;
@@ -638,6 +638,8 @@ function bugsView(s, st) {
 }
 function practice(s, st) {
   const p = L.practice[s.practice], joint = s.practice === 'joint';
+  pcheckLoad();
+  if (TEACHER && liveRoom && PCHECK && PCHECK[s.practice]) setTimeout(pcLiveTick, 0);
   const remaining = st.remaining ?? s.minutes * 60;
   return '<div class="practice-layout"><div class="task-list"><div class="pane-heading">ШАГ → ЧТО ПИШЕМ → ' + (joint ? 'ПОВТОРЯЕМ / НОВОЕ' : 'ПОДСКАЗКА') + '<span>' + esc(p.files) + '</span></div>'
     + p.tasks.map((x, i) => '<div class="task-step pr-row"><i>' + pad(i + 1) + '</i><div class="pr-btn">' + esc(x[0]) + '</div>' + inlineCode(x[1]) + '<div class="pr-ret">→ ' + esc(x[2]) + '</div></div>').join('')
@@ -645,7 +647,9 @@ function practice(s, st) {
     + '<div class="task-side"><div class="goal"><span class="caps">materials/' + s.practice + ' · ' + s.minutes + ' минут</span><h3>' + esc(p.title) + '</h3>'
     + '<ol class="flow">' + (p.flow || (joint && !SELF ? ['Группа подсказывает: <b>что пишем</b> в этом шаге?', 'Преподаватель пишет код → <b>Ctrl+S</b>', 'До <b>F5</b> все говорят: <b>что выведет?</b> Сверяем с «Проверкой»'] : null) || ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Открыть <b>index.html</b> в браузере, консоль: <b>F12 → Console</b>', 'Пункт ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить с «Проверкой»']).map((x) => '<li>' + x + '</li>').join('') + '</ol>'
     + '<div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>'
-    + '<div class="download"><div class="file-label">Файлы практики<small>' + esc(p.files) + '</small></div><a href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener" class="open-link">ТЗ</a><a href="./materials/' + s.practice + '.zip" download>↓ ZIP</a></div></div></div>';
+    + '<div class="download"><div class="file-label">Файлы практики<small>' + esc(p.files) + '</small></div><a href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener" class="open-link">ТЗ</a><a href="./materials/' + s.practice + '.zip" download>↓ ZIP</a></div>'
+    + (pcheckBtn(s.practice, 'primary pc-btn') ? '<div class="pc-row">' + pcheckBtn(s.practice, 'primary pc-btn') + '<small>Пришлите ZIP папки — проверка по шагам ТЗ</small></div>' : '')
+    + (TEACHER && PCHECK && PCHECK[s.practice] ? '<div class="pc-live" id="pcLive" hidden></div>' : '') + '</div></div>';
 }
 function glossaryView() {
   const rows = Math.ceil(L.glossary.length / 2);
@@ -722,7 +726,7 @@ function render(isNavigation) {
 const KEEP = {};
 let exploring = false;
 const STATE_CLASS = /^(on|open|active|lit|dim|hit|correct|wrong|done|now|sel|cur|ok|no|new|changed|warn|fail|pass|instant|empty|off|err|error|good|bad|yes|skip|wait|drop|fresh|go|stop|idle|past|future|here|live|ready|busy)$|^ty-|active|picked|shown/;
-const SKIP_ACTIONS = new Set(['next-slide', 'print', 'timer', 'timer-reset', 'goto']);
+const SKIP_ACTIONS = new Set(['next-slide', 'print', 'timer', 'timer-reset', 'goto', 'pcheck']);
 function eachBox(fn) {
   // Ключ элемента — путь от слайда (тег.класс[номер] > …): так элемент узнаётся в любом состоянии слайда
   const walk = (parent, path) => {
@@ -1049,6 +1053,106 @@ function sendAttempt(kind, item, text) {
     body: JSON.stringify({ device, lesson: LID, slide: current, kind, item: String(item), text: String(text).slice(0, 2000) }) }).catch(() => { /* не важно */ });
 }
 
+// ───────── Автопроверка практики по архиву (SPEC.md, модуль 12): ученик присылает ZIP или файлы — шаги ✓/✗ и подсказка.
+// Решение не показывается; по ссылке группы попытка записывается за учеником. Преподавателю на экране — только сводка без имён.
+let PCHECK = null; // { joint: { steps, files }, … } — какие практики урока проверяются автоматически
+function pcheckLoad() {
+  if (PCHECK !== null || L.track !== 'html') return;
+  PCHECK = {};
+  fetch('/api/practice/' + LID, { cache: 'no-store' }).then((r) => r.json()).then((d) => { PCHECK = d.parts || {}; if (Object.keys(PCHECK).length) render(false); }).catch(() => { /* без автопроверки */ });
+}
+const pcheckBtn = (part, cls) => (PCHECK && PCHECK[part] ? '<button type="button" class="' + (cls || 'secondary') + '" data-action="pcheck" data-value="' + part + '">Проверить работу</button>' : '');
+const pcCap = (t) => { const s = String(t || '').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
+function pcDevice() {
+  const d = deviceId();
+  if (d) return d;
+  try { let x = localStorage.getItem('ml-pc-device'); if (!x) { x = 'pc-' + Math.random().toString(36).slice(2, 12); localStorage.setItem('ml-pc-device', x); } return x; } catch (e) { return ''; }
+}
+function pcheckOpen(part) {
+  if (document.querySelector('.try-modal')) return;
+  const p = (L.practice && L.practice[part]) || {};
+  const ov = document.createElement('div');
+  ov.className = 'try-modal';
+  ov.innerHTML = '<div class="try-modal-card pc-card" role="dialog" aria-modal="true"><h3>Проверить работу</h3>'
+    + '<p>' + esc(part === 'homework' ? 'Домашнее задание' : p.title ? p.title.replace(/<[^>]+>/g, '') : 'Практика') + '. Сожмите папку практики в ZIP и перетащите сюда — или выберите папку. Проверка идёт по шагам ТЗ и подсказывает, что поправить; готового решения не показывает.</p>'
+    + '<label class="pc-drop" tabindex="0"><input type="file" class="pc-files" accept=".zip,.html,.css,.svg,.png,.jpg,.jpeg,.webp,.gif" multiple hidden><b>Перетащите ZIP сюда</b><span>или нажмите, чтобы выбрать архив или файлы</span></label>'
+    + '<div class="pc-alt"><button type="button" class="text-btn" data-pc-dir>Выбрать папку целиком</button><input type="file" class="pc-dir" webkitdirectory multiple hidden></div>'
+    + '<div class="pc-out" aria-live="polite"></div>'
+    + '<div class="try-modal-acts"><button type="button" class="secondary" data-x>Закрыть</button></div></div>';
+  document.body.append(ov);
+  const out = ov.querySelector('.pc-out'), drop = ov.querySelector('.pc-drop');
+  const send = (list) => pcheckSend(part, list, out, drop);
+  ov.querySelector('.pc-files').addEventListener('change', (e) => { send(e.target.files); e.target.value = ''; });
+  ov.querySelector('.pc-dir').addEventListener('change', (e) => { send(e.target.files); e.target.value = ''; });
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); send(e.dataTransfer.files); });
+  drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ov.querySelector('.pc-files').click(); } });
+  const close = () => { ov.remove(); document.removeEventListener('keydown', esc1); };
+  const esc1 = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', esc1);
+  ov.addEventListener('click', (e) => { if (e.target.closest('[data-x]') || e.target === ov) close(); if (e.target.closest('[data-pc-dir]')) ov.querySelector('.pc-dir').click(); });
+}
+async function pcheckSend(part, list, out, drop) {
+  const files = [...(list || [])].filter((f) => !/(^|\/)(node_modules|\.git|__MACOSX)\//.test(f.webkitRelativePath || f.name));
+  if (!files.length) return;
+  const zip = files.find((f) => /\.zip$/i.test(f.name));
+  let body, type;
+  if (zip) {
+    if (zip.size > 4 * 1024 * 1024) { out.innerHTML = '<p class="pc-err">Архив больше 4 МБ. Сожмите только папку практики — без node_modules и больших картинок.</p>'; return; }
+    body = zip; type = 'application/zip';
+  } else {
+    if (files.length > 200) { out.innerHTML = '<p class="pc-err">Больше 200 файлов — выберите только папку практики.</p>'; return; }
+    const map = {};
+    for (const f of files) map[f.webkitRelativePath || f.name] = /\.(html?|css|svg)$/i.test(f.name) ? await f.text() : '';
+    body = JSON.stringify({ files: map }); type = 'application/json';
+  }
+  out.innerHTML = '<p class="pc-wait">Проверяем…</p>';
+  drop.classList.add('busy');
+  const q = '?device=' + encodeURIComponent(pcDevice()) + (LIVE ? '&code=' + encodeURIComponent(LIVE) : '');
+  try {
+    const r = await fetch('/api/practice/' + LID + '/' + part + '/check' + q, { method: 'POST', headers: { 'Content-Type': type }, body });
+    const d = await r.json().catch(() => ({}));
+    out.innerHTML = r.ok ? pcheckView(d) : '<p class="pc-err">' + esc(d.error || 'Не получилось проверить — попробуйте ещё раз') + '</p>';
+  } catch (e) { out.innerHTML = '<p class="pc-err">Нет связи — попробуйте ещё раз</p>'; }
+  drop.classList.remove('busy');
+}
+function pcheckView(d) {
+  const icon = { ok: '✓', bad: '✗', skip: '·' };
+  const skips = d.steps.filter((s) => s.state === 'skip');
+  let h = '<div class="pc-sum"><b>' + d.done + ' из ' + d.total + '</b> шагов сделано</div>'
+    + '<ol class="pc-steps">' + d.steps.map((s) => '<li class="pc-' + s.state + '"><i>' + icon[s.state] + '</i><span>Шаг ' + s.n + ' · ' + esc(pcCap(s.title)) + '</span>' + (s.state === 'skip' ? '<small>сверьте в браузере сами</small>' : '') + '</li>').join('') + '</ol>';
+  const f = d.first;
+  if (f) {
+    h += '<div class="pc-hint"><b>Шаг ' + f.n + ' · ' + esc(pcCap(f.title)) + '</b>'
+      + (f.labels.length ? '<p>Не совпало: ' + f.labels.map((x) => '«' + esc(x) + '»').join(', ') + '.</p>' : '')
+      + (f.mine.length ? '<p class="pc-mine">Сейчас у вас:<br>' + f.mine.map(esc).join('<br>') + '</p>' : '')
+      + (f.what ? '<p>Задание шага (' + esc(f.file) + '): ' + esc(f.what) + '</p>' : '')
+      + (f.more ? '<div class="pc-more"><b>Подробнее</b>' + (f.more.how ? '<p>Как: ' + esc(f.more.how) + '</p>' : '') + (f.more.hint ? '<p>Подсказка: ' + esc(f.more.hint) + '</p>' : '') + (f.more.see ? '<p>Проверьте: ' + esc(f.more.see) + '</p>' : '') + '<p>Не выходит — откройте слайды урока по этой теме или спросите преподавателя.</p></div>'
+        : '<p class="pc-note">Не получится с трёх попыток — откроется подсказка подробнее.</p>')
+      + '</div>';
+  } else if (d.total && d.done === d.total) h += '<div class="pc-hint pc-good"><b>Все проверяемые шаги сделаны.</b>' + (skips.length ? '<p>Шаги «сверьте в браузере» проверьте сами по «Проверьте:» в ТЗ.</p>' : '') + '</div>';
+  if (d.notes && d.notes.length) h += '<div class="pc-notes"><b>Заметили в файлах</b><ul>' + d.notes.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></div>';
+  if (LIVE && !d.saved) h += '<p class="pc-note">Попытка не записана за вами: на странице урока войдите своим кодом ученика.</p>';
+  if (!(d.total && d.done === d.total)) h += '<p class="pc-note">Исправьте и пришлите снова — проверка не чаще раза в 30 секунд.</p>';
+  return h;
+}
+// Преподаватель на слайде практики во время трансляции: сводка группы без имён (экран видят все)
+let pcLiveTimer = null;
+function pcLiveTick() {
+  clearTimeout(pcLiveTimer);
+  const s = slides[current], box = document.getElementById('pcLive');
+  if (!box || !s || s.type !== 'practice' || !TEACHER || !liveRoom) return;
+  liveFetch('/api/live/' + liveRoom + '/practice', 'GET').then((r) => r.json()).then((d) => {
+    const v = d.parts && d.parts[s.practice];
+    if (!v || !document.getElementById('pcLive')) return;
+    const of = v.students.length;
+    box.innerHTML = '<b>Автопроверка</b> прислали ' + v.tried + ' из ' + of + ' · все шаги — ' + v.complete
+      + (v.stuck && v.stuck.count >= 2 ? ' · <span class="pc-stuck">застряли на шаге ' + v.stuck.n + ' «' + esc(pcCap(v.stuck.title)) + '» — ' + v.stuck.count + ' из ' + v.stuck.of + ': разберите на экране</span>' : '');
+    box.hidden = false;
+  }).catch(() => { /* сводка не важна */ }).finally(() => { pcLiveTimer = setTimeout(pcLiveTick, 15000); });
+}
+
 stage.addEventListener('click', (e) => {
   const node = e.target.closest('[data-action]');
   if (!node) return;
@@ -1061,6 +1165,7 @@ stage.addEventListener('click', (e) => {
       if (TEACHER && st.poll && st.poll.open) { notify('Сначала закройте голосование — ответ откроется сам'); return; }
       st.answer = Number(v); render(false);
     },
+    pcheck: () => pcheckOpen(v),
     'poll-start': () => pollStart(st, s, Number(v) || 1), 'poll-extend': () => pollExtend(st), 'poll-close': () => pollClose(st, s, false), 'poll-force': () => pollClose(st, s, true), 'reset-answer': () => { delete st.answer; render(false); },
     timer: toggleTimer, 'timer-reset': () => { st.remaining = s.minutes * 60; st.running = false; render(false); },
     'reset-step': () => { st.step = 0; render(false); }, 'prev-step': () => stepBy(-1), 'next-step': () => stepBy(1), 'set-step': () => { st.step = Number(v); render(false); },

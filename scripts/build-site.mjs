@@ -4,7 +4,8 @@
 //      quiz.json (ответы тестов), scripts/, HANDOFF.md, служебные файлы;
 //   2. страницы тестов и кабинета из web/ (quiz/, exam/, teacher/, app/);
 //   3. банк тестов уроков: course/*/quiz.json → engine/banks/lessons.json (слайды — на этом же сайте);
-//   4. карта курса для сервера: course/course.js → engine/course.json (порядок уроков, линия программы групп).
+//   4. карта курса для сервера: course/course.js → engine/course.json (порядок уроков, линия программы групп);
+//   5. проверки практик HTML&CSS для сервера → engine/practice-checks.json (эталон — только на сервере).
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -50,6 +51,7 @@ for (const dir of fs.readdirSync(WEB)) {
 fs.writeFileSync(path.join(OUT, '404.html'), '<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Не найдено · MetaLabs</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f6f1;color:#101114;font:500 18px Inter,system-ui,sans-serif;text-align:center}@media (prefers-color-scheme:dark){body{background:#0b0c10;color:#f2f3f5}}a{color:inherit}</style></head><body><main><h1>404 — страницы нет</h1><p><a href="/">К урокам курса</a></p></main></body></html>');
 
 execFileSync('node', [path.join(ROOT, 'scripts', 'export-course.mjs')], { stdio: 'inherit' }); // карта курса для сервера
+execFileSync('node', [path.join(ROOT, 'scripts', 'export-practice.mjs')], { stdio: 'inherit' }); // автопроверка практики (SPEC.md, модуль 12)
 // проверка уроков по правилам презентации (SPEC.md, модуль 6) — отчёт для кабинета
 fs.writeFileSync(path.join(ROOT, 'engine', 'lesson-rules.json'), execFileSync('node', [path.join(SRC, 'scripts', 'lesson-rules.mjs'), '--json'], { encoding: 'utf8' }));
 execFileSync('node', [path.join(SRC, 'scripts', 'export-quizzes.mjs'), path.join(ROOT, 'engine', 'banks', 'lessons.json')], { stdio: 'inherit', env: { ...process.env, SLIDES_BASE: '' } });
