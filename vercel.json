@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm install",
-  "buildCommand": "npm test && node scripts/build-site.mjs",
+  "buildCommand": "env -u VERCEL -u DATABASE_URL -u EXAM_SOURCE_DATABASE_URL -u ABLY_API_KEY npm test && node scripts/build-site.mjs",
   "outputDirectory": "dist",
   "functions": {
     "api/index.js": {

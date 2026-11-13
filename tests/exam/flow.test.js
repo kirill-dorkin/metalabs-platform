@@ -6,6 +6,8 @@ import path from 'node:path';
 import { correctAnswer } from './helpers.js';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mlp-'));
+// тесты не трогают настоящие базы и не ведут себя как сайт на Vercel (сборка на Vercel запускает тесты)
+for (const k of ['VERCEL', 'DATABASE_URL', 'EXAM_SOURCE_DATABASE_URL', 'ABLY_API_KEY']) delete process.env[k];
 process.env.SQLITE_PATH = path.join(tmp, 'test.sqlite');
 process.env.TEACHER_PASSWORD = 'secret-pass';
 delete process.env.DATABASE_URL;

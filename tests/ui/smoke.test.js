@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CHROME = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser']
   .find((p) => p && fs.existsSync(p));
+// тесты не трогают настоящие базы и не ведут себя как сайт на Vercel (сборка на Vercel запускает тесты)
+for (const k of ['VERCEL', 'DATABASE_URL', 'EXAM_SOURCE_DATABASE_URL', 'ABLY_API_KEY']) delete process.env[k];
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'mlp-ui-'));
 process.env.SQLITE_PATH = path.join(TMP, 'ui.sqlite');
 process.env.TEACHER_PASSWORD = 'ui-pass';
