@@ -2753,3 +2753,18 @@ iframe.pv{transition:opacity .18s ease}
 body.light .guess-card code{border-color:transparent;background:var(--surface-2)}
 .guess-card.open,.guess-card.open[class*="ty-"]{border-color:transparent!important;background:var(--surface-2)}
 body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
+/* ───────── Режим «сам»: сначала свой вариант — окно попытки; свой ответ рядом с правильным */
+.try-modal{position:fixed;inset:0;z-index:9900;background:#0b0c10b3;display:grid;place-items:center;padding:16px}
+.try-modal-card{width:min(620px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--paper,#16181d);color:var(--ink,#f2f3f5);border-radius:20px;padding:24px;box-shadow:0 30px 80px #0008;font:16px/1.5 var(--sans,Inter,system-ui,sans-serif)}
+.try-modal-card h3{margin:0 0 6px;font-size:24px;letter-spacing:-.02em}
+.try-modal-card p{margin:0 0 14px;color:var(--muted,#a9adb9)}
+.try-modal-card textarea,.try-modal-card input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line-2,#474b56);background:var(--bg,#0b0c10);color:inherit;font:16px/1.5 var(--sans,Inter,sans-serif);resize:vertical}
+.try-modal-card textarea.code{font:15px/1.55 var(--mono,'JetBrains Mono',monospace)}
+.try-modal-card textarea:focus,.try-modal-card input:focus{outline:none;border-color:var(--accent,#c8f25a)}
+.try-modal-err{min-height:1.2em;margin-top:8px;color:#ff9aa5;font-size:14px}
+.try-modal-acts{display:flex;justify-content:flex-end;gap:10px;margin-top:10px}
+.try-mine{margin:0 0 10px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent,#c8f25a) 10%,transparent)}
+.try-mine b{display:block;font-size:13px;color:var(--muted,#a9adb9);margin-bottom:4px}
+.try-mine pre{margin:0;max-height:7.5em;overflow:auto;font:14px/1.5 var(--mono,'JetBrains Mono',monospace);white-space:pre-wrap}
+.bug-mine{display:block;margin-bottom:6px;font-weight:500;color:var(--muted,#a9adb9)}
+.gc-mine{display:block;margin-top:6px;font-size:.8em;color:var(--muted,#a9adb9)}

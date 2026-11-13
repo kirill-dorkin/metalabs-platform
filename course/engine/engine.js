@@ -347,6 +347,7 @@ function tryView(s, st) {
     + preview + check + (st.open && s.lines && !linesRight ? linesBox : '') + '</div>'
     + '<div class="pane right"><div class="pane-heading">' + (SELF ? 'ЗАДАНИЕ' : 'ЧТО ВПИСАТЬ ВМЕСТО ___ — ОТВЕЧАЕМ ВСЛУХ') + '</div><div class="try-what"><b>Что</b><p>' + rich(s.task) + '</p></div>'
     + '<div class="try-how' + (st.open ? ' try-answer' : '') + '"><div class="try-head"><b>' + (st.open ? '✓ Решение' : s.how ? 'Как — вместо ___ своё' : 'Решение') + '</b>' + (following ? '' : btn) + '</div>'
+    + (st.open && st.mine !== undefined ? '<div class="try-mine"><b>Ваш вариант</b><pre>' + esc(st.mine) + '</pre></div>' : '')
     + (st.open ? codeWindow(s.answerNotes || s.answer, { caption: file, lang }) : s.how ? codeWindow(s.how, { caption: file, lang }) : '<div class="try-wait">' + (following ? 'Решение покажет преподаватель.' : SELF ? 'Сначала напишите сами в VS Code.' : 'Сначала ответы вслух.') + '</div>') + '</div>'
     // что сейчас на странице и почему — одна фраза под заготовкой (до / после решения)
     // после решения — что делает каждая строка (lines); у слайдов со страницей — справа, у остальных — слева, где есть место
@@ -591,9 +592,10 @@ function guessView(s, st) {
   return '<div class="guess-grid" style="grid-template-columns:repeat(' + (g.cols || 6) + ',minmax(0,1fr));grid-template-rows:repeat(' + Math.ceil(g.items.length / (g.cols || 6)) + ',minmax(0,1fr))">' + g.items.map(([val, ans, cls, q, why], i) => '<button class="guess-card ' + (q ? 'has-q ' : '') + (why ? 'has-why ' : '') + (st.open[i] ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '"><code' + (val.includes('\n') ? ' class="gc-multi"' : '') + '>' + (g.lang === 'css' ? String(val).split('\n').map(hlCSS).join('\n') : /^<[a-zA-Z/!]/.test(val) ? hlHTML(val) : hlJS(val)) + '</code>'
       // у карточки может быть свой вопрос (4-й элемент): «Чему равно `city`?» — он виден всегда, ответ появляется под ним
       + (q ? '<span class="guess-q">' + esc(q).replace(/`([^`]+)`/g, '<b class="gq-var">$1</b>') + '</span>' : '') + '<span class="guess-ans">' + (st.open[i] ? esc(ans) : q ? '?' : esc(g.prompt || '?')) + '</span>'
+      + (st.open[i] && st.tries && st.tries[i] !== undefined ? '<span class="gc-mine">ваш ответ: «' + esc(st.tries[i]) + '»</span>' : '')
       // 5-й элемент — почему так (одной фразой); место под него занято всегда, чтобы карточка не прыгала
       + (why ? '<span class="guess-why">' + (st.open[i] ? rich(why).replace(/<code\b[^>]*>/g, '<b class="gw">').replace(/<\/code>/g, '</b>') : '') + '</span>' : '') + '</button>').join('') + '</div>'
-    + '<div class="buttons guess-bar"><button class="secondary" data-action="guess-all">Открыть все</button><button class="secondary" data-action="guess-reset">Закрыть все</button><span class="key-hint">Открыто: ' + opened + ' / ' + g.items.length + '</span></div>';
+    + '<div class="buttons guess-bar">' + (attemptGate() ? '<span class="key-hint">Нажмите на карточку, напишите свой вариант — откроется ответ</span>' : '<button class="secondary" data-action="guess-all">Открыть все</button><button class="secondary" data-action="guess-reset">Закрыть все</button>') + '<span class="key-hint">Открыто: ' + opened + ' / ' + g.items.length + '</span></div>';
 }
 // lab: picks — значения x, rows — [подпись выражения с x, функция(x) → [результат как в коде, тип, пояснение]]
 function labView(s, st) {
@@ -620,7 +622,7 @@ function bugsView(s, st) {
   if (B.every((x) => x.problem && x.ask)) {
     return '<div class="bugs3"><div class="bug-nums">' + B.map((x, k) => '<button class="bug-num ' + (k === i ? 'active' : '') + ' ' + (st.open[k] ? 'done' : '') + '" data-action="bug-pick" data-value="' + k + '">Задача ' + (k + 1) + '</button>').join('') + '</div>'
       // карточка: проблема → вопрос → (после «Показать исправление») ответ; код обеим колонкам — во всю высоту
-      + '<div class="bug-card' + (open ? ' solved' : '') + '"><p class="bug-problem">' + rich(b.problem) + '</p><p class="bug-ask">' + rich(b.ask) + '</p>' + (open ? '<div class="bug-answer-row"><p class="bug-answer">' + rich(b.why) + '</p><button class="secondary small-btn bug-hide" data-action="bug-hide" data-value="' + i + '">Скрыть</button></div>' : '') + '</div>'
+      + '<div class="bug-card' + (open ? ' solved' : '') + '"><p class="bug-problem">' + rich(b.problem) + '</p><p class="bug-ask">' + rich(b.ask) + '</p>' + (open ? '<div class="bug-answer-row"><p class="bug-answer">' + (st.why && st.why[i] !== undefined ? '<span class="bug-mine">Ваш ответ: «' + esc(st.why[i]) + '»</span>' : '') + rich(b.why) + '</p><button class="secondary small-btn bug-hide" data-action="bug-hide" data-value="' + i + '">Скрыть</button></div>' : '') + '</div>'
       + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeBlock(b.bad, { lang: b.lang, caption: cap }) + '</div>'
       + '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>'
       + (open ? codeBlock(b.good, { lang: b.lang, caption: cap, active: changed(b.bad, b.good) })
@@ -897,6 +899,39 @@ function toggleOverlay(id) { const el = document.getElementById(id), open = el.h
 function notify(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('visible'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => el.classList.remove('visible'), 1900); }
 function stepBy(delta) { const st = state(); st.step = Math.max(0, Math.min(maxStep(slides[current]), (st.step || 0) + delta)); render(false); }
 
+// ───────── Режим «сам»: ответ — только после попытки (SPEC.md, модуль 7). «Как думаете», «Заполните пропуски», «Почему не так»:
+// сначала свой вариант (окно), потом — ответ рядом с ним. Попытка уходит на сервер (если урок открыт по ссылке группы) — для аналитики.
+const attemptGate = () => SELF && !following && !exploring; // explore() прощёлкивает кнопки для замера места — не спрашиваем
+function askAttempt({ title, prompt, value = '', multiline = false, code = false }) {
+  return new Promise((resolve) => {
+    if (document.querySelector('.try-modal')) return resolve(null); // окно уже открыто
+    const ov = document.createElement('div');
+    ov.className = 'try-modal';
+    ov.innerHTML = '<div class="try-modal-card" role="dialog" aria-modal="true"><h3>' + esc(title) + '</h3><p>' + rich(prompt) + '</p>'
+      + (multiline ? '<textarea rows="' + (code ? Math.min(12, String(value).split('\n').length + 1) : 4) + '"' + (code ? ' class="code" spellcheck="false"' : '') + '></textarea>' : '<input type="text">')
+      + '<div class="try-modal-err"></div><div class="try-modal-acts"><button type="button" class="secondary" data-x>Отмена</button><button type="button" class="primary" data-ok>Проверить</button></div></div>';
+    document.body.append(ov);
+    const f = ov.querySelector('textarea, input');
+    f.value = value;
+    f.focus();
+    const done = (v) => { ov.remove(); resolve(v); };
+    const ok = () => {
+      const v = f.value.trim();
+      if (v.length < 1 || (code && value && v === String(value).trim())) { ov.querySelector('.try-modal-err').textContent = code ? 'Впишите своё вместо ___ — хотя бы попробуйте.' : 'Напишите свой вариант — хотя бы предположение.'; return; }
+      done(v);
+    };
+    ov.addEventListener('click', (e) => { if (e.target.closest('[data-x]') || e.target === ov) done(null); if (e.target.closest('[data-ok]')) ok(); });
+    f.addEventListener('keydown', (e) => { if (e.key === 'Escape') done(null); if (e.key === 'Enter' && (!multiline || e.metaKey || e.ctrlKey)) { e.preventDefault(); ok(); } });
+  });
+}
+function sendAttempt(kind, item, text) {
+  if (!LIVE) return; // самостоятельно без ссылки группы — только на этом устройстве
+  let device = '';
+  try { device = localStorage.getItem('mlp_device') || ''; } catch (e) { /* */ }
+  fetch('/api/live/' + LIVE + '/self-answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+    body: JSON.stringify({ device, lesson: LID, slide: current, kind, item: String(item), text: String(text).slice(0, 2000) }) }).catch(() => { /* не важно */ });
+}
+
 stage.addEventListener('click', (e) => {
   const node = e.target.closest('[data-action]');
   if (!node) return;
@@ -906,10 +941,44 @@ stage.addEventListener('click', (e) => {
     'next-slide': () => go(current + 1), answer: () => { st.answer = Number(v); render(false); }, 'reset-answer': () => { delete st.answer; render(false); },
     timer: toggleTimer, 'timer-reset': () => { st.remaining = s.minutes * 60; st.running = false; render(false); },
     'reset-step': () => { st.step = 0; render(false); }, 'prev-step': () => stepBy(-1), 'next-step': () => stepBy(1), 'set-step': () => { st.step = Number(v); render(false); },
-    guess: () => { st.open = st.open || {}; st.open[v] = !st.open[v]; render(false); },
+    guess: () => {
+      st.open = st.open || {}; st.tries = st.tries || {};
+      if (attemptGate() && !st.open[v] && st.tries[v] === undefined) {
+        const it = L.guess[s.demo || 'main'].items[Number(v)];
+        askAttempt({ title: 'Как думаете?', prompt: (it[3] || 'Что будет?') + ' Напишите свой вариант — потом откроется ответ.' }).then((t) => {
+          if (t === null) return;
+          st.tries[v] = t; st.open[v] = true; render(false); sendAttempt('guess', v, t);
+        });
+        return;
+      }
+      st.open[v] = !st.open[v]; render(false);
+    },
     'guess-all': () => { st.open = Object.fromEntries(L.guess[s.demo || 'main'].items.map((_, i) => [i, true])); render(false); }, 'guess-reset': () => { st.open = {}; render(false); },
-    conv: () => { st.pick = Number(v); render(false); }, bug: () => { st.open = st.open || {}; st.open[Number(v)] = true; render(false); }, 'bug-pick': () => { st.bug = Number(v); render(false); },
-    'try-open': () => { st.open = true; render(false); }, 'try-close': () => { st.open = false; render(false); },
+    conv: () => { st.pick = Number(v); render(false); },
+    bug: () => {
+      st.open = st.open || {}; st.why = st.why || {};
+      const i = Number(v);
+      if (attemptGate() && st.why[i] === undefined) {
+        const b = L.bugs[i];
+        askAttempt({ title: 'В чём ошибка?', prompt: (b.ask ? b.ask + ' ' : '') + 'Своими словами: почему не работает и что исправить.', multiline: true }).then((t) => {
+          if (t === null) return;
+          st.why[i] = t; st.open[i] = true; render(false); sendAttempt('bug', i, t);
+        });
+        return;
+      }
+      st.open[i] = true; render(false);
+    }, 'bug-pick': () => { st.bug = Number(v); render(false); },
+    'try-open': () => {
+      if (attemptGate() && st.mine === undefined) {
+        askAttempt({ title: 'Ваш вариант', prompt: s.how ? 'Впишите своё вместо каждого `___` — потом сравните с решением.' : 'Напишите своё решение — потом сравните.', value: s.how || '', multiline: true, code: !!s.how }).then((t) => {
+          if (t === null) return;
+          st.mine = t; st.open = true; render(false); sendAttempt('try', 0, t);
+        });
+        return;
+      }
+      st.open = true; render(false);
+    },
+    'try-close': () => { st.open = false; render(false); },
     'bug-hide': () => { st.open = st.open || {}; st.open[Number(v)] = false; render(false); }, goto: () => go(Number(v)),
     print: () => window.print(), 'play-reset': () => { st.logs = []; render(false); },
   };

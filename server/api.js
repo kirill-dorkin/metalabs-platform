@@ -80,6 +80,8 @@ export function createApi() {
   // «Вторая отметка» в середине пары — по кнопке на экране QR у преподавателя
   // «Я гость, пришёл посмотреть» — имя и, по желанию, контакт (в статистику группы не входит)
   LV.post('/:code/guest', dbLimit('guest', 10), wrap(async (req, res) => res.json(await attendance.guest(req.params.code, req.body || {}))));
+  // попытка в режиме «сам» — свой вариант до ответа (для аналитики навыков)
+  LV.post('/:code/self-answer', rateLimit(60), wrap(async (req, res) => res.json(await attendance.selfAnswer(req.params.code, req.body || {}))));
   LV.post('/:code/check2', requireTeacher, wrap(async (req, res) => res.json(await attendance.startCheck2(req.params.code))));
   LV.post('/:code/checkin', dbLimit('checkin', 20), wrap(async (req, res) => res.json(await attendance.checkin(req.params.code, req.body || {}, clientIp(req)))));
   // ссылка урока для группы — только по программе группы (следующий урок и один после него; пройденные — для теста)

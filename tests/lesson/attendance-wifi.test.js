@@ -191,3 +191,20 @@ test('урок = трансляция: опоздание от более поз
     assert.equal(p2.tracks.find((t) => t.id === 'js').done, 14, 'JS #15 за 5 минут — не проведён');
   } finally { server.close(); }
 });
+
+test('режим «сам»: попытка до ответа сохраняется за учеником; неизвестное устройство — нет', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Сам 15', students: 'Асанова Алина', position: 'js/14' })).data;
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+    await call('POST', `/api/live/${code}/beat`, { device: 'd-as', pin: g.students[0].pin, visible: true }); // устройство привязано
+    let r = await call('POST', `/api/live/${code}/self-answer`, { device: 'd-as', lesson: 'js/14', slide: 3, kind: 'guess', item: '1', text: 'null' });
+    assert.equal(r.data.ok, true);
+    r = await call('POST', `/api/live/${code}/self-answer`, { device: 'chuzhoi', slide: 3, kind: 'guess', item: '1', text: 'x' });
+    assert.equal(r.data.ok, false, 'неизвестное устройство — не сохраняем');
+    assert.equal((await call('POST', `/api/live/${code}/self-answer`, { device: 'd-as', slide: 3, kind: 'hack', text: 'x' })).status, 400);
+    const rows = await (await getDb()).all('SELECT * FROM self_answers');
+    assert.equal(rows.length, 1); assert.equal(rows[0].student_id, g.students[0].id); assert.equal(rows[0].lesson_id, 'js/14');
+  } finally { server.close(); }
+});

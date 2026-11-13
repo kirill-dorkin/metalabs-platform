@@ -168,3 +168,27 @@ ui('ученик в Wi-Fi класса: код ученика один раз �
   assert.ok(await waitFor("/Вы гость урока/.test(document.querySelector('.att-chip')?.innerText || '')"), 'плашка гостя');
   assert.deepEqual(errors(), []);
 });
+
+ui('режим «сам»: ответ — только после своего варианта («Как думаете», «Заполните пропуски»)', async () => {
+  await open('/html/11/?self#9'); // «Как видит ученик» (без ссылки группы ученику урок не открывается)
+  assert.ok(await waitFor("document.querySelector('.guess-card')"));
+  assert.equal(await evaluate("!!document.querySelector('[data-action=\"guess-all\"]')"), false, '«Открыть все» в режиме «сам» нет');
+  await evaluate("document.querySelector('.guess-card').click()");
+  assert.ok(await waitFor("document.querySelector('.try-modal input')"), 'окно «Как думаете?»');
+  await evaluate("document.querySelector('.try-modal [data-ok]').click()");
+  assert.ok(await waitFor("/свой вариант/.test(document.querySelector('.try-modal-err').textContent)"), 'пустой ответ не принимается');
+  await evaluate("document.querySelector('.try-modal input').value = 'стоит на месте'; document.querySelector('.try-modal [data-ok]').click()");
+  assert.ok(await waitFor("document.querySelector('.guess-card.open .gc-mine')"), 'карточка открылась, свой ответ рядом');
+  assert.match(await evaluate("document.querySelector('.guess-card.open .gc-mine').textContent"), /стоит на месте/);
+  // «Заполните пропуски»: заготовка без изменений не принимается
+  await open('/html/11/?self#11');
+  assert.ok(await waitFor("document.querySelector('[data-action=\"try-open\"]')"));
+  await evaluate("document.querySelector('[data-action=\"try-open\"]').click()");
+  assert.ok(await waitFor("document.querySelector('.try-modal textarea')"));
+  assert.match(await evaluate("document.querySelector('.try-modal textarea').value"), /___/);
+  await evaluate("document.querySelector('.try-modal [data-ok]').click()");
+  assert.ok(await waitFor("/вместо ___/.test(document.querySelector('.try-modal-err').textContent)"));
+  await evaluate("const t = document.querySelector('.try-modal textarea'); t.value = t.value.replace('___', 'sticky').replace('___', '0'); document.querySelector('.try-modal [data-ok]').click()");
+  assert.ok(await waitFor("document.querySelector('.try-mine') && /sticky/.test(document.querySelector('.try-mine').textContent)"), 'свой вариант рядом с решением');
+  assert.deepEqual(errors(), []);
+});

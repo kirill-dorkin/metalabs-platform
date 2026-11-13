@@ -225,6 +225,19 @@ const SCHEMA = (big) => [
     student_id TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS lesson_guests_device ON lesson_guests(group_id, device)`,
+  // попытки в режиме «сам» (SPEC.md, модуль 7): свой вариант до ответа — «Как думаете», «Заполните пропуски», «Почему не так»
+  `CREATE TABLE IF NOT EXISTS self_answers (
+    id TEXT PRIMARY KEY,
+    room_code TEXT NOT NULL,
+    student_id TEXT NOT NULL,
+    lesson_id TEXT NOT NULL,
+    slide INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    item TEXT NOT NULL,
+    text TEXT NOT NULL,
+    at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS self_answers_student ON self_answers(student_id, lesson_id)`,
   // неудачные входы преподавателя по адресу — защита от подбора пароля (общая для всех копий сервера)
   `CREATE TABLE IF NOT EXISTS login_attempts (
     ip TEXT PRIMARY KEY,

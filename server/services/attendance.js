@@ -572,3 +572,19 @@ export async function enrollGuest(guestId, { fullName, mode = 'class' } = {}, no
   await db.run('UPDATE lesson_guests SET student_id = ? WHERE id = ?', [st.id, g.id]);
   return { ok: true, student: st };
 }
+
+// ───────── Попытка в режиме «сам» (свой вариант до ответа): сохраняем за учеником; гостей и неизвестные устройства — пропускаем
+export async function selfAnswer(code, body, now = Date.now()) {
+  const { db, room } = await roomOf(code);
+  if (!room.group_id) return { ok: false };
+  const g = await groups.find(room.group_id, { cached: true });
+  let st = null;
+  try { st = g && g.students.length ? await groups.identify(g, { device: body.device }, null) : null; } catch { st = null; }
+  if (!st) return { ok: false };
+  const kind = ['guess', 'try', 'bug'].includes(body.kind) ? body.kind : null;
+  const slide = Number(body.slide);
+  if (!kind || !Number.isInteger(slide) || slide < 0 || slide > 500) throw new HttpError(400, 'Неверная попытка');
+  await db.run('INSERT INTO self_answers (id, room_code, student_id, lesson_id, slide, kind, item, text, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [crypto.randomBytes(8).toString('base64url'), room.code, st.id, room.lesson_id, slide, kind, String(body.item ?? '').slice(0, 20), String(body.text || '').slice(0, 2000), now]);
+  return { ok: true };
+}
