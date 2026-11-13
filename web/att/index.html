@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101115">
+  <meta name="robots" content="noindex">
+  <title>Отметка на занятии · MetaLabs</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='20' fill='%23d7ff6a'/%3E%3Ctext x='40' y='54' text-anchor='middle' font-family='monospace' font-weight='700' font-size='40' fill='%23101115'%3E✓%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/app/app.css">
+  <link rel="stylesheet" href="/app/quiz.css">
+</head>
+<body>
+  <div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
+    <main class="join-hero">
+      <section>
+        <span class="eyebrow" id="eyebrow">Отметка на занятии</span>
+        <h1 class="display hero-title">Вы в&nbsp;классе?<br><span class="accent">Отметьтесь.</span></h1>
+        <p class="lead" style="margin-top:22px">Этот код показан только на экране в классе. Нажмите на свои фамилию, имя и отчество — и урок засчитается вам как очный.</p>
+      </section>
+      <div class="paper" id="card">
+        <div class="tiny"><span>ОТМЕТКА</span><span id="groupTitle">METALABS</span></div>
+        <div id="body"><p class="sub" style="margin-top:16px">Загружаю…</p></div>
+      </div>
+    </main>
+    <footer class="site-footer" id="credit"></footer>
+  </div>
+  <script type="module" src="/att/att.js"></script>
+</body>
+</html>

@@ -178,6 +178,9 @@ const MIGRATIONS = [
   ['quiz_attempts', 'student_id', 'TEXT'],
   ['exam_attempts', 'student_id', 'TEXT'],
   ['attendance', 'student_id', 'TEXT'],
+  // отметка в классе по QR с экрана преподавателя: когда и с какого телефона
+  ['attendance', 'checkin_at', 'BIGINT'],
+  ['attendance', 'checkin_device', 'TEXT'],
 ];
 
 const SEED_GROUPS = [['grp15', '15 группа'], ['grp16', '16 группа'], ['grp17', '17 группа']];

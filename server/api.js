@@ -66,6 +66,9 @@ export function createApi() {
   LV.get('/:code/who', wrap(async (req, res) => res.json(await attendance.who(req.params.code))));
   LV.post('/:code/beat', rateLimit(40), wrap(async (req, res) => res.json(await attendance.beat(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/excuse', rateLimit(10), wrap(async (req, res) => res.json(await attendance.excuse(req.params.code, req.body || {}))));
+  // QR «в классе»: экран преподавателя (код меняется каждые 30 с) и отметка ученика по нему
+  LV.get('/:code/checkin-qr', requireTeacher, wrap(async (req, res) => res.json(await attendance.checkinQr(req.params.code, `${req.protocol}://${req.get('host')}`))));
+  LV.post('/:code/checkin', rateLimit(20), wrap(async (req, res) => res.json(await attendance.checkin(req.params.code, req.body || {}))));
   LV.post('/create', requireTeacher, wrap(async (req, res) => res.json(await live.create(req.body?.lesson, undefined, 'ready', req.body?.group || null))));
   LV.get('/rooms', requireTeacher, wrap(async (req, res) => res.json(await live.rooms(req.query.lesson))));
   LV.post('/:code/go', requireTeacher, wrap(async (req, res) => {

@@ -111,7 +111,8 @@ function duringHtml() {
         : `<a class="action" href="/${S.id}/" target="_blank" rel="noopener">▶ Презентация</a>`}
       ${S.course?.l.self ? `<a class="action ghost" href="/${S.id}/?self#1" target="_blank" rel="noopener">Как видит ученик</a>` : ''}
     </div>
-    ${r ? '<p class="note">«Вести урок» — пульт трансляции этой группы: ученики по ссылке следуют за вашими слайдами.</p>' : ''}
+    ${r ? `<p class="note">«Вести урок» — пульт трансляции этой группы: ученики по ссылке следуют за вашими слайдами. В начале урока покажите классу QR: ученики в классе сканируют его и отмечаются «в классе» — онлайн-ученики этот экран не видят.</p>
+      <div class="actions" style="margin-top:10px"><button type="button" class="action secondary" id="qrShow">Показать QR для отметки в классе</button></div>` : ''}
     ${S.id.startsWith('review/') ? '' : '<div class="lp-sub" id="lpAtt"></div>'}
     <div class="lp-sub"><b>Возврат к прошлым темам</b> <span class="muted small">— 5 вопросов из уроков 1–6 недель назад, где ученики ошибались чаще всего; 10 минут в начале урока</span>
       <div class="actions" style="margin-top:10px"><button class="action secondary" id="rmake">Собрать возврат перед этим уроком</button>
@@ -229,6 +230,7 @@ function attendanceHtml(list) {
     s.place === 'online' && s.watched !== null && s.watched < 70 ? `урок на экране ${s.watched}% времени` : '',
     s.gaps > 1 ? `связь прерывалась ${s.gaps} ${plural(s.gaps, 'раз', 'раза', 'раз')}` : '',
     s.status === 'excused' && s.reason ? 'причина: «' + esc(s.reason) + '»' : '',
+    s.qr ? 'отметился по QR' : '',
     s.mode === 'online' ? 'учится онлайн' : '',
     s.inRoster ? '' : 'нет в списке группы',
   ].filter(Boolean).join(' · ');
@@ -354,6 +356,12 @@ function bind() {
         const r = room();
         if (r) copy(roomUrl(r.code));
       } catch (err) { toast(err.message); nb.disabled = false; }
+      return;
+    }
+    if (e.target.closest('#qrShow') && room()) {
+      const code = room().code;
+      if (window.MLQR) window.MLQR.toggle(code);
+      else { const sc = document.createElement('script'); sc.src = '/app/checkin-qr.js'; sc.onload = () => window.MLQR.toggle(code); document.head.append(sc); }
       return;
     }
     if (e.target.closest('#rmake')) {

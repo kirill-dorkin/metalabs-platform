@@ -42,7 +42,7 @@ document.body.innerHTML = '<div class="viewport"><div class="deck" id="deck"><ma
   + '<footer class="bar"><div class="bar-left"><a class="brand" href="/" title="Все уроки курса"><span class="brand-mark" aria-hidden="true">{ }</span><span>' + TR.brand + '</span><small>' + TR.name + ' · урок ' + L.n + '</small></a>'
   + '<button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div><div class="bar-mid"><div class="segments" id="segments" aria-hidden="true"></div><a class=\"ms-credit\" href=\"https://www.instagram.com/microstudio_official/\" target=\"_blank\" rel=\"noopener\">Разработано <b>MicroStudio</b></a></div>'
   + '<div class="bar-right"><span class="live-chip" id="liveChip" hidden></span><span class="bar-section" id="sectionTitle"></span><span class="bar-count" id="slideCounter"></span><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд">←</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд">→</button></div></footer>'
-  + '<nav class="hud" id="hud" aria-label="Настройки презентации"><strong class="hud-title" id="currentTitle"></strong><button class="hud-btn" id="outlineBtn" type="button">Слайды <kbd>G</kbd></button><button class="hud-btn" id="notesBtn" type="button">Заметки <kbd>N</kbd></button><button class="hud-btn" id="themeBtn" type="button">Тема <kbd>T</kbd></button><button class="hud-btn" id="fullscreenBtn" type="button">Экран <kbd>F</kbd></button><button class="hud-btn" id="safeBtn" type="button">Проектор <kbd>P</kbd></button><button class="hud-btn" id="liveBtn" type="button">Трансляция</button></nav></div></div>'
+  + '<nav class="hud" id="hud" aria-label="Настройки презентации"><strong class="hud-title" id="currentTitle"></strong><button class="hud-btn" id="outlineBtn" type="button">Слайды <kbd>G</kbd></button><button class="hud-btn" id="notesBtn" type="button">Заметки <kbd>N</kbd></button><button class="hud-btn" id="themeBtn" type="button">Тема <kbd>T</kbd></button><button class="hud-btn" id="fullscreenBtn" type="button">Экран <kbd>F</kbd></button><button class="hud-btn" id="safeBtn" type="button">Проектор <kbd>P</kbd></button><button class="hud-btn" id="qrBtn" type="button" hidden title="Только на вашем экране — онлайн-ученики не видят (клавиша Q)">QR для отметки в классе</button><button class="hud-btn" id="liveBtn" type="button">Трансляция</button></nav></div></div>'
   + '<div class="overlay" id="outlineOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Содержание"><div class="side-head"><div><small>' + esc(FULL) + '</small><h2>Все слайды</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="outline-list" id="outlineList"></div></aside></div>'
   + '<div class="overlay" id="notesOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Заметки преподавателя"><div class="side-head"><div><small>ТОЛЬКО ДЛЯ ПРЕПОДАВАТЕЛЯ</small><h2>Подсказки к слайду</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="notes-content" id="notesContent"></div><div class="teacher-shortcuts"><b>Клавиши</b><p>← → — слайды · Пробел / ↓ — шаг демо · G — оглавление · N — заметки · T — тема · F — экран · Esc — закрыть</p></div></aside></div>'
   + '<div class="overlay" id="liveOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Трансляция урока"><div class="side-head"><div><small>ТРАНСЛЯЦИЯ УРОКА</small><h2>Ученики по ссылке</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="live-content" id="liveContent"></div></aside></div>'
@@ -912,6 +912,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key.toLowerCase() === 't') toggleTheme();
   else if (e.key.toLowerCase() === 'f') document.getElementById('fullscreenBtn').click();
   else if (e.key.toLowerCase() === 'p' || e.key.toLowerCase() === 'з') { if (TEACHER) cycleSafe(); }
+  else if (e.key.toLowerCase() === 'q' || e.key.toLowerCase() === 'й') { if (TEACHER) qrToggle(); }
 }, true);
 try { if (localStorage.getItem(THEME_KEY) === 'dark') document.body.classList.remove('light'); else document.body.classList.add('light'); } catch (e) { document.body.classList.add('light'); }
 // ?theme=dark|light и ?step=N — открыть слайд в нужной теме и на нужном шаге (скриншоты, проверка)
@@ -1025,6 +1026,8 @@ function livePush() {
 }
 function liveLabel() {
   const free = liveMode === 'free', on = (liveMode === 'live' || liveMode === 'free');
+  // QR «в классе» — только у преподавателя и только во время трансляции по ссылке группы (код из 8 знаков)
+  document.getElementById('qrBtn').hidden = !(TEACHER && liveRoom && on && /^[a-z0-9]{8}$/.test(liveRoom));
   document.getElementById('liveBtn').innerHTML = liveRoom && on ? '<i class="live-dot' + (free ? ' free' : '') + '"></i>' + (free ? 'Практика' : 'Эфир') + ' · ' + liveRoom : liveRoom ? 'Трансляция · ' + liveRoom : 'Трансляция';
   const chip = document.getElementById('liveChip');
   chip.hidden = !(liveRoom && on);
@@ -1189,6 +1192,16 @@ async function ablyConnect(code, teacher) {
   } catch (e) { /* без Ably — опрос раз в 1–2 с */ }
 }
 document.getElementById('liveBtn').addEventListener('click', (e) => { e.currentTarget.blur(); liveStart(); });
+// Экран «Отметьтесь в классе» с QR: рисуется только на этом компьютере, в трансляцию не уходит (web/app/checkin-qr.js)
+function qrToggle() {
+  if (document.getElementById('qrBtn').hidden) return;
+  if (window.MLQR) { window.MLQR.toggle(liveRoom); return; }
+  const sc = document.createElement('script');
+  sc.src = '/app/checkin-qr.js';
+  sc.onload = () => window.MLQR && window.MLQR.toggle(liveRoom);
+  document.head.append(sc);
+}
+document.getElementById('qrBtn').addEventListener('click', (e) => { e.currentTarget.blur(); qrToggle(); });
 
 scaleDeck();
 window.addEventListener('resize', scaleDeck);

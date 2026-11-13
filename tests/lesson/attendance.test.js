@@ -88,3 +88,48 @@ test('посещаемость: статус считается по порог�
   assert.equal(att.statusOf(null, m, { reason: 'болеет' }).status, 'excused');
   assert.equal(att.statusOf(null, m, null).status, 'absent');
 });
+
+test('QR «в классе»: только у преподавателя, код живёт минуту, один телефон — один ученик', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: '15 группа', roster: 'Асанова Алина\nБеков Тимур\nКим Виктор' })).data;
+    const sid = Object.fromEntries(g.students.map((s) => [s.lastName, s.id]));
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+    assert.equal((await call('GET', `/api/live/${code}/checkin-qr`)).status, 409, 'занятие ещё не началось');
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': '10.0.0.1' });
+    const qr = (await call('GET', `/api/live/${code}/checkin-qr`)).data;
+    assert.match(qr.svg, /^<svg/);
+    assert.deepEqual([qr.checked, qr.expected], [0, 3]);
+    const t = new URL(qr.url).searchParams.get('t');
+    assert.match(qr.url, new RegExp(`/att/\\?c=${code}&t=`));
+
+    // ученик без входа преподавателя QR получить не может
+    const st = await startServer();
+    try {
+      assert.equal((await st.call('GET', `/api/live/${code}/checkin-qr`)).status, 401);
+      // Беков в классе, но телефон на мобильном интернете — QR всё равно ставит «в классе»
+      let r = await st.call('POST', `/api/live/${code}/checkin`, { studentId: sid['Беков'], t, device: 'phone-1' }, { 'x-real-ip': '85.1.1.1' });
+      assert.equal(r.status, 200);
+      assert.equal(r.data.name, 'Беков Тимур');
+      assert.equal(r.data.lessonUrl, `/js/14/?live=${code}`);
+      // тем же телефоном отметить друга нельзя
+      r = await st.call('POST', `/api/live/${code}/checkin`, { studentId: sid['Ким'], t, device: 'phone-1' });
+      assert.equal(r.status, 409);
+      assert.equal(r.data.field, 'device');
+      // неверный код
+      assert.equal((await st.call('POST', `/api/live/${code}/checkin`, { studentId: sid['Ким'], t: 'xxxxxxxxxxxx', device: 'phone-2' })).status, 410);
+    } finally { st.server.close(); }
+    // код из QR живёт не дольше минуты
+    await assert.rejects(att.checkin(code, { studentId: sid['Ким'], t, device: 'phone-3' }, Date.now() + 2 * att.QR_STEP_MS), /устарел/);
+
+    // онлайн-сигналы Асановой из дома — онлайн; Беков — в классе по QR, хотя сеть другая
+    for (let k = 0; k < 4; k++) await att.beat(code, { studentId: sid['Асанова'], device: 'home' }, '93.1.1.1', Date.now() + k * 30_000);
+    const [m] = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data;
+    const by = Object.fromEntries(m.students.map((s) => [s.name, s]));
+    assert.equal(by['Беков Тимур'].place, 'class');
+    assert.equal(by['Беков Тимур'].qr, true);
+    assert.equal(by['Асанова Алина'].place, 'online');
+    assert.equal((await call('GET', `/api/live/${code}/checkin-qr`)).data.checked, 1);
+  } finally { server.close(); }
+});

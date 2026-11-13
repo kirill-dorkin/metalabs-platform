@@ -1,0 +1,67 @@
+// Экран «Отметьтесь в классе» — только у преподавателя (пульт трансляции), в трансляцию не попадает:
+// онлайн-ученики его не видят. QR ведёт на /att/ с кодом, который меняется каждые 30 секунд.
+// Подключает движок презентаций по кнопке «QR для отметки в классе» или клавише Q: window.MLQR.toggle(код ссылки группы).
+(function () {
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const plural = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
+  const css = document.createElement('style');
+  css.textContent = `
+  .mlqr{position:fixed;inset:0;z-index:9800;background:#0d0e12;color:#f1f2f4;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5vw;align-items:center;padding:6vh 6vw;font-family:Inter,system-ui,sans-serif}
+  .mlqr h2{margin:0;font-size:clamp(36px,5vw,84px);line-height:1.02;letter-spacing:-.04em}
+  .mlqr h2 span{color:#d7ff6a}
+  .mlqr ol{margin:4vh 0 0;padding:0;list-style:none;display:grid;gap:1.6vh;font-size:clamp(18px,1.8vw,28px);color:#c9ccd5}
+  .mlqr ol b{display:inline-grid;place-items:center;width:1.6em;height:1.6em;margin-right:.6em;border-radius:.45em;background:#d7ff6a;color:#1b2310;font-size:.8em}
+  .mlqr .cnt{margin-top:5vh;font-size:clamp(20px,2.2vw,34px);font-weight:700}
+  .mlqr .cnt i{font-style:normal;color:#d7ff6a;font-size:1.4em}
+  .mlqr .note{margin-top:1.4vh;font-size:clamp(13px,1.1vw,17px);color:#a9adb9;max-width:46ch;line-height:1.5}
+  .mlqr .box{background:#fff;border-radius:24px;padding:18px;width:min(72vh,44vw);aspect-ratio:1;display:grid;place-items:center;position:relative}
+  .mlqr .box svg{width:100%;height:100%}
+  .mlqr .bar{position:absolute;left:18px;right:18px;bottom:8px;height:5px;border-radius:3px;background:#e9ebe3;overflow:hidden}
+  .mlqr .bar i{display:block;height:100%;background:#253018;transition:width 1s linear}
+  .mlqr .x{position:absolute;top:18px;right:22px;background:none;border:1px solid #353841;color:#a9adb9;border-radius:10px;padding:8px 14px;font:600 14px Inter,sans-serif;cursor:pointer}
+  .mlqr .err{color:#ffa1aa;font-size:clamp(16px,1.6vw,24px);margin-top:3vh;max-width:40ch}
+  @media (max-width:900px),(orientation:portrait){.mlqr{grid-template-columns:1fr;justify-items:center;text-align:center;gap:3vh}.mlqr .box{width:min(80vw,52vh)}.mlqr ol{justify-items:center}}`;
+  document.head.append(css);
+
+  let el = null, timer = null, tick = null, code = '', left = 0;
+  async function load() {
+    try {
+      const r = await fetch('/api/live/' + code + '/checkin-qr', { credentials: 'same-origin', cache: 'no-store' });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Не удалось получить QR');
+      el.querySelector('.box').innerHTML = d.svg + '<div class="bar"><i></i></div>';
+      el.querySelector('.cnt').innerHTML = d.expected
+        ? `Отметились <i>${d.checked}</i> из ${d.expected} ${plural(d.expected, 'очного ученика', 'очных учеников', 'очных учеников')}`
+        : `Отметились <i>${d.checked}</i>`;
+      el.querySelector('.err').textContent = '';
+      left = d.refreshIn;
+      const bar = el.querySelector('.bar i');
+      bar.style.transition = 'none'; bar.style.width = (left / 30000) * 100 + '%';
+      requestAnimationFrame(() => { bar.style.transition = `width ${left}ms linear`; bar.style.width = '0%'; });
+      clearTimeout(timer);
+      timer = setTimeout(load, Math.min(left + 300, 5000)); // счётчик — каждые 5 с, новый код — сразу после смены
+    } catch (e) {
+      el.querySelector('.err').textContent = e.message;
+      clearTimeout(timer); timer = setTimeout(load, 5000);
+    }
+  }
+  function open(c) {
+    code = c;
+    el = document.createElement('div');
+    el.className = 'mlqr';
+    el.setAttribute('role', 'dialog');
+    el.innerHTML = `<button class="x" type="button">Закрыть (Esc)</button>
+      <div><h2>Вы в&nbsp;классе?<br><span>Отметьтесь.</span></h2>
+        <ol><li><b>1</b>Наведите камеру телефона на код</li><li><b>2</b>Нажмите на свои фамилию, имя и отчество</li></ol>
+        <div class="cnt"></div>
+        <p class="note">Код меняется каждые 30 секунд. Этот экран видите только вы и класс — онлайн-ученикам по трансляции он не показывается.</p>
+        <p class="err"></p></div>
+      <div class="box"></div>`;
+    document.body.append(el);
+    el.querySelector('.x').onclick = close;
+    load();
+  }
+  function close() { clearTimeout(timer); clearInterval(tick); el?.remove(); el = null; document.dispatchEvent(new CustomEvent('mlqr:close')); }
+  document.addEventListener('keydown', (e) => { if (el && e.key === 'Escape') close(); });
+  window.MLQR = { toggle(c) { if (el) close(); else open(c); }, isOpen: () => !!el };
+})();
