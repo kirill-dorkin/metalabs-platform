@@ -107,6 +107,8 @@ const MIGRATIONS = [
   ['exam_sessions', 'block', "TEXT NOT NULL DEFAULT 'b1'"],
   // разные вопросы у соседей: варианты из запасных вопросов банка
   ['exam_sessions', 'variants', 'INTEGER NOT NULL DEFAULT 0'],
+  // тест урока: номер браузера ученика — видно, если под одним именем проходят с разных устройств
+  ['quiz_attempts', 'device', 'TEXT'],
 ];
 
 let dbPromise = null;

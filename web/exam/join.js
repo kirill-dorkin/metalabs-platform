@@ -1,16 +1,8 @@
-import { $, $$, api, credit, store } from '/app/core.js';
+import { $, $$, api, credit, store, deviceId } from '/app/core.js';
 import { cleanNameInput, capitalizeName, nameError } from '/app/validate.js';
 
 $('#credit').innerHTML = credit();
 
-function deviceId() {
-  let d = store.get('mlp_device');
-  if (!d) {
-    d = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now();
-    store.set('mlp_device', d);
-  }
-  return d;
-}
 
 // Уже вошёл на этом устройстве и тест не завершён — сразу в тест
 if (store.get('mlp_token')) {

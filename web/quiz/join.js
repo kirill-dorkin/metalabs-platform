@@ -1,5 +1,5 @@
 // Вход ученика: урок → фамилия и имя → тест. Ссылка ?lesson=js/14 сразу выбирает урок.
-import { $, $$, api, esc, credit, store } from '/app/core.js';
+import { $, $$, api, esc, credit, store, deviceId } from '/app/core.js';
 
 $('#credit').innerHTML = credit();
 
@@ -69,7 +69,7 @@ $('#join').addEventListener('submit', async (e) => {
   if (!chosen) return showError('Выберите урок.');
   $('#go').disabled = true;
   try {
-    const r = await api('/api/lesson/start', { method: 'POST', body: { lessonId: chosen.id, fullName: $('#fullName').value } });
+    const r = await api('/api/lesson/start', { method: 'POST', body: { lessonId: chosen.id, fullName: $('#fullName').value, device: deviceId() } });
     store.set('mlq_name', $('#fullName').value.trim());
     store.set('mlq_token', r.token);
     location.href = '/quiz/test';

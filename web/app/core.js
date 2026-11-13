@@ -355,3 +355,13 @@ export const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватный режим */ } },
   del(k) { try { localStorage.removeItem(k); } catch { /* */ } },
 };
+
+// Постоянный номер браузера ученика (не личные данные): видно, если под одним именем проходят с разных устройств
+export function deviceId() {
+  let d = store.get('mlp_device');
+  if (!d) {
+    d = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now();
+    store.set('mlp_device', d);
+  }
+  return d;
+}

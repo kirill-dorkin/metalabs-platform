@@ -94,3 +94,25 @@ test('урок → ФИО → тест → пересдача → результ
     server.close();
   }
 });
+
+test('тест урока: под одним именем с разных устройств — пометка у преподавателя, ученика не блокирует', async () => {
+  const { call, server } = await startServer();
+  try {
+    const go = async (name, device) => {
+      const t = (await call('POST', '/api/lesson/start', { lessonId: 'js/14', fullName: name, device })).data.token;
+      assert.equal((await call('POST', '/api/lesson/finish', undefined, { 'x-attempt-token': t })).data.status, 'done');
+      return t;
+    };
+    const t = await go('Садыкова Бермет', 'dev-a');
+    const t2 = (await call('POST', '/api/lesson/retake', undefined, { 'x-attempt-token': t })).data.token; // пересдача — то же устройство
+    await call('POST', '/api/lesson/finish', undefined, { 'x-attempt-token': t2 });
+    await go('Асанов Эрлан', 'dev-b');
+    const r = await call('POST', '/api/lesson/start', { lessonId: 'js/14', fullName: 'садыкова бермет', device: 'dev-c' });
+    assert.equal(r.status, 200, 'другое устройство не блокируется');
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const res = (await call('GET', '/api/teacher/lessons/js/14/results')).data;
+    const by = Object.fromEntries(res.students.filter((s) => /Садыкова|Асанов/.test(s.name)).map((s) => [s.name, s.devices]));
+    assert.deepEqual(by, { 'Садыкова Бермет': 2, 'Асанов Эрлан': 1 });
+    assert.ok(!('deviceSet' in res.students[0]), 'сами номера устройств не уходят');
+  } finally { server.close(); }
+});

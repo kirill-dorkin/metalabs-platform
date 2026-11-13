@@ -64,25 +64,26 @@ export function lessons() {
 }
 
 // ───────── Ученик
-export async function start({ lessonId, fullName }) {
+export async function start({ lessonId, fullName, device }) {
   const lesson = await lessonOf(String(lessonId ?? ''));
   const name = capitalize(fullName);
   if (name.split(' ').length < 2 || name.length < 5) throw new HttpError(400, 'Введите фамилию и имя полностью', { field: 'fullName' });
   const key = nameKey(name);
+  const dev = String(device || '').slice(0, 80) || null;
   const db = await getDb();
   // Незаконченная попытка — продолжаем её (закрыл вкладку, сменил телефон)
   const open = await db.get("SELECT token FROM quiz_attempts WHERE lesson_id = ? AND name_key = ? AND status = 'active' ORDER BY created_at DESC", [lesson.id, key]);
   if (open) return { token: open.token, resumed: true };
-  return newAttempt(lesson, name, key);
+  return newAttempt(lesson, name, key, dev);
 }
 
-async function newAttempt(lesson, name, key) {
+async function newAttempt(lesson, name, key, device = null) {
   const db = await getDb();
   // Порядок вопросов — как в уроке, варианты перемешаны в каждой попытке
   const layout = lesson.questions.map((q) => ({ id: q.id, perm: shuffle(q.options.map((_, i) => i)) }));
   const token = crypto.randomBytes(24).toString('base64url');
-  await db.run('INSERT INTO quiz_attempts (id, lesson_id, token, full_name, name_key, status, created_at, layout, answers) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [uid(), lesson.id, token, name, key, 'active', now(), JSON.stringify(layout), '{}']);
+  await db.run('INSERT INTO quiz_attempts (id, lesson_id, token, full_name, name_key, status, created_at, layout, answers, device) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [uid(), lesson.id, token, name, key, 'active', now(), JSON.stringify(layout), '{}', device]);
   return { token, resumed: false };
 }
 
@@ -90,7 +91,7 @@ async function newAttempt(lesson, name, key) {
 export async function retake(token) {
   const a = await attemptByToken(token);
   if (a.status === 'active') return { token: a.token, resumed: true };
-  return newAttempt(await lessonOf(a.lesson_id), a.full_name, a.name_key);
+  return newAttempt(await lessonOf(a.lesson_id), a.full_name, a.name_key, a.device || null);
 }
 
 async function attemptByToken(token) {
@@ -226,8 +227,9 @@ export async function lessonResults(lessonId, since) {
 
   const students = new Map();
   for (const a of rows) {
-    const s = students.get(a.name_key) || { key: a.name_key, name: a.full_name, attempts: [] };
+    const s = students.get(a.name_key) || { key: a.name_key, name: a.full_name, attempts: [], deviceSet: new Set() };
     s.name = a.full_name; // последнее написание
+    if (a.device) s.deviceSet.add(a.device);
     const result = a.result ? JSON.parse(a.result) : null;
     s.attempts.push({
       id: a.id, status: a.status, percent: a.percent ?? null, createdAt: a.created_at, finishedAt: a.finished_at,
@@ -236,10 +238,11 @@ export async function lessonResults(lessonId, since) {
     });
     students.set(a.name_key, s);
   }
-  const list = [...students.values()].map((s) => {
+  const list = [...students.values()].map(({ deviceSet, ...s }) => {
     const done = s.attempts.filter((x) => x.status === 'done');
     return {
       ...s,
+      devices: deviceSet.size, // > 1 — под этим именем проходили с разных устройств
       tries: done.length,
       first: done[0]?.percent ?? null,
       last: done.at(-1)?.percent ?? null,

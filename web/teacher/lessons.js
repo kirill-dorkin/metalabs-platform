@@ -159,7 +159,7 @@ async function renderLesson(id) {
       <h3>Ученики <span class="muted small" style="font-weight:400">— нажмите на строку, чтобы увидеть все попытки</span></h3>
       ${d.students.length ? `<div class="table-wrap"><table class="t tq-table tq-students"><thead><tr><th>Ученик</th><th>Попыток</th><th>Первая</th><th>Последняя</th><th>Лучшая</th><th>Ошибки в последней</th><th>Когда</th></tr></thead><tbody>
         ${d.students.map((s) => `<tr class="tq-st${open.has(s.key) ? ' open' : ''}" data-key="${esc(s.key)}">
-          <td><span class="tq-caret">▸</span> <b>${esc(s.name)}</b>${s.active ? ` <span class="pill lime">проходит · ${s.active.answered}/${s.active.total}</span>` : ''}</td>
+          <td><span class="tq-caret">▸</span> <b>${esc(s.name)}</b>${s.devices > 1 ? ` <span class="pill orange" title="Под этим именем тест проходили с ${s.devices} разных устройств (телефон и компьютер — нормально). Если ученик был один — проверьте, сам ли он проходил.">${s.devices} ${s.devices < 5 ? 'устройства' : 'устройств'}</span>` : ''}${s.active ? ` <span class="pill lime">проходит · ${s.active.answered}/${s.active.total}</span>` : ''}</td>
           <td>${s.tries}</td><td>${cell(s.first)}</td><td>${cell(s.last)}</td><td>${cell(s.best)}</td>
           <td class="small">${s.tries ? (s.weak.map(esc).join(', ') || '<span class="tq-green">всё верно</span>') : ''}</td>
           <td class="mono small">${when(s.lastAt)}</td></tr>
