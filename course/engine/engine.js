@@ -208,6 +208,9 @@ function hlCSS(line) {
   }
   return html + esc(rest.slice(last)) + tok(comment, 'comment');
 }
+// страница в окне прокручивается на глазах: сначала верх, потом плавно вниз — видно, что уезжает, а что остаётся
+// по кругу: верх (пауза) → плавно вниз (пауза) → плавно вверх
+const scrollDemo = (y) => '<script>(()=>{const y=' + Number(y) + ',go=(t)=>scrollTo({top:t,behavior:"smooth"});let d=0;const tick=()=>{d=!d;go(d?y:0);setTimeout(tick,d?3200:1800)};addEventListener("load",()=>setTimeout(tick,900))})()<\/script>';
 const hl = (line, lang) => (lang === 'html' ? hlHTML(line) : lang === 'css' ? hlCSS(line) : hlJS(line));
 function inlineCode(t) { t = String(t); return '<code class="ic">' + (/^<[a-zA-Z/!]/.test(t) ? hlHTML(t) : hlJS(t)) + '</code>'; }
 // текст с `кодом` в обратных кавычках
@@ -332,8 +335,8 @@ function tryView(s, st) {
   const cap = TR.file, file = s.file || cap, lang = s.lang;
   const btn = st.open ? '<button class="secondary try-btn" data-action="try-close">Скрыть решение</button>' : '<button class="primary try-btn" data-action="try-open">Показать решение</button>';
   const dark = !document.body.classList.contains('light');
-  const doc = s.page ? '<!doctype html><html><head><meta charset="utf-8"><style>html{zoom:' + (s.zoom || 1.5) + '}' + (s.base || '') + (dark ? s.baseDark || '' : '') + (st.open ? s.answer : '') + '</style></head><body>' + s.page + (s.scroll ? '<script>scrollTo(0,' + s.scroll + ')<\/script>' : '') + '</body></html>' : '';
-  const preview = s.page ? '<div class="try-page"><div class="pane-heading"><span>СТРАНИЦА — ' + (st.open ? 'С РЕШЕНИЕМ' : 'СЕЙЧАС') + '</span>' + (s.scroll ? '<span>прокручена вниз ↓</span>' : '') + '</div><div class="browser"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">index.html</span></div><iframe class="pv" tabindex="-1" title="Страница" srcdoc="' + esc(doc) + '"></iframe></div></div>' : '';
+  const doc = s.page ? '<!doctype html><html><head><meta charset="utf-8"><style>html{zoom:' + (s.zoom || 1.5) + '}' + (s.base || '') + (dark ? s.baseDark || '' : '') + (st.open ? s.answer : '') + '</style></head><body>' + s.page + (s.scroll ? scrollDemo(s.scroll) : '') + '</body></html>' : '';
+  const preview = s.page ? '<div class="try-page"><div class="pane-heading"><span>СТРАНИЦА — ' + (st.open ? 'С РЕШЕНИЕМ' : 'СЕЙЧАС') + '</span>' + (s.scroll ? '<span>прокручивается ↕</span>' : '') + '</div><div class="browser"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">index.html</span></div><iframe class="pv" tabindex="-1" title="Страница" srcdoc="' + esc(doc) + '"></iframe></div></div>' : '';
   // что делает каждая строка решения: lines = [[кусок кода, объяснение]]
   // где тесно (страница или несколько файлов слева) — объясняем комментариями в самом решении: answerNotes
   const linesRight = !!s.page || (Array.isArray(s.code) && s.code.length > 1);
@@ -604,19 +607,23 @@ function labView(s, st) {
 }
 
 // ───────── Ошибки, практика, словарь, шпаргалка
+// строки исправленного кода, которых не было в коде с ошибкой, — подсвечиваются: сразу видно, что поменяли
+const changed = (bad, good) => { if (typeof bad !== 'string' || typeof good !== 'string') return []; const was = new Set(bad.split('\n').map((x) => x.trim())); return good.split('\n').map((x, k) => (was.has(x.trim()) ? 0 : k + 1)).filter(Boolean); };
 function bugsView(s, st) {
   st.open = st.open || {};
-  const B = L.bugs, i = st.bug || 0, b = B[i], open = st.open[i];
-  const cap = b.file || (b.lang === 'html' ? 'index.html' : TR.file);
+  const B = L.bugs, i = st.bug || 0, open = st.open[i];
+  const cap = B[i].file || (B[i].lang === 'html' ? 'index.html' : TR.file);
+  // язык подсветки — из имени файла, если не задан (иначе CSS раскрашивался как JavaScript — бесцветно)
+  const b = { ...B[i], lang: B[i].lang || (/\.css$/.test(cap) ? 'css' : /\.html?$/.test(cap) ? 'html' : undefined) };
   const fixCol = '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>' + codeBlock(b.good, { lang: b.lang, caption: cap }) + '<p class="bug-why">' + rich(b.why) + '</p><button class="secondary small-btn bug-hide" data-action="bug-hide" data-value="' + i + '">Скрыть исправление</button></div>';
   // Новый вид: сверху «Задача 1, 2…» без названий, карточка с конкретной проблемой и вопросом, ниже код
   if (B.every((x) => x.problem && x.ask)) {
     return '<div class="bugs3"><div class="bug-nums">' + B.map((x, k) => '<button class="bug-num ' + (k === i ? 'active' : '') + ' ' + (st.open[k] ? 'done' : '') + '" data-action="bug-pick" data-value="' + k + '">Задача ' + (k + 1) + '</button>').join('') + '</div>'
-      // карточка — только проблема и вопрос (компактно); ответ — в правой колонке над исправленным кодом
-      + '<div class="bug-card' + (open ? ' solved' : '') + '"><p class="bug-problem">' + rich(b.problem) + '</p><p class="bug-ask">' + rich(b.ask) + '</p></div>'
+      // карточка: проблема → вопрос → (после «Показать исправление») ответ; код обеим колонкам — во всю высоту
+      + '<div class="bug-card' + (open ? ' solved' : '') + '"><p class="bug-problem">' + rich(b.problem) + '</p><p class="bug-ask">' + rich(b.ask) + '</p>' + (open ? '<div class="bug-answer-row"><p class="bug-answer">' + rich(b.why) + '</p><button class="secondary small-btn bug-hide" data-action="bug-hide" data-value="' + i + '">Скрыть</button></div>' : '') + '</div>'
       + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeBlock(b.bad, { lang: b.lang, caption: cap }) + '</div>'
       + '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>'
-      + (open ? '<p class="bug-answer">' + rich(b.why) + '</p>' + codeBlock(b.good, { lang: b.lang, caption: cap }) + '<button class="secondary small-btn bug-hide" data-action="bug-hide" data-value="' + i + '">Скрыть исправление</button>'
+      + (open ? codeBlock(b.good, { lang: b.lang, caption: cap, active: changed(b.bad, b.good) })
         : '<div class="bug-hidden"><p>' + (following ? 'Подумайте: в чём ошибка? Исправление покажет преподаватель.' : SELF ? 'Сначала ответьте сами.' : 'Сначала обсудите вслух.') + '</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>')
       + '</div></div></div>';
   }
@@ -834,7 +841,7 @@ function fitCode() {
   stage.querySelectorAll('.code-pre').forEach((pre) => {
     if (inStack(pre)) return; // стопку окон подгоняем ниже — целиком
     const max = preMax(pre);
-    let lo = 16, hi = max;
+    let lo = pre.closest('.bugs3') ? 14 : 16, hi = max; // «Почему не так»: две колонки кода под карточкой — можно чуть мельче
     pre.style.overflow = '';
     pre.style.fontSize = hi + 'px';
     if (!fits(pre)) {
@@ -847,6 +854,9 @@ function fitCode() {
       if (act) pre.scrollTop = Math.max(0, act.offsetTop - pre.clientHeight / 3);
     }
   });
+  // «С ошибкой» и «Исправлено» — одним размером, чтобы строки стояли друг против друга
+  const bp = [...stage.querySelectorAll('.bugs3 .bug-col .code-pre')];
+  if (bp.length === 2) { const fs = Math.min(...bp.map((p) => parseFloat(p.style.fontSize || getComputedStyle(p).fontSize))); bp.forEach((p) => { p.style.fontSize = fs + 'px'; p.style.overflow = fits(p) ? '' : 'auto'; }); }
   // «Заготовка» и «Решение» — одним размером: запоминаем самый мелкий из обоих состояний (explore проходит оба)
   stage.querySelectorAll('.try-how .code-pre').forEach((pre) => {
     const v = parseFloat(pre.style.fontSize || getComputedStyle(pre).fontSize);
