@@ -724,7 +724,8 @@ function eachBox(fn) {
     const seen = {};
     for (const el of parent.children) {
       // окно кода подстраивает шрифт под свободное место само (fitCode) — его не резервируем, резервируем соседей
-      if (el.tagName === 'svg' || el.tagName === 'SCRIPT' || el.classList.contains('code-window')) continue;
+      // [data-scan-skip] — размер задан самим видом по шагу (например, «экран 360px» в уроке про адаптив): не резервируем
+      if (el.tagName === 'svg' || el.tagName === 'SCRIPT' || el.tagName === 'IFRAME' || el.classList.contains('code-window') || el.hasAttribute('data-scan-skip')) continue;
       const d = getComputedStyle(el).display;
       if (d === 'none') continue;
       // имя — тег и первый «постоянный» класс; классы состояния (on, wiped, …) меняются от шага к шагу и в имя не входят

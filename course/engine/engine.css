@@ -2748,7 +2748,7 @@ body.light .mem-step,body:not(.light) .mem-step,body.light .bug-card,body:not(.l
 body.light .bug-hidden,body:not(.light) .bug-hidden,body.light .try-hidden,body:not(.light) .try-hidden,body.light .try-wait,body:not(.light) .try-wait{border-color:transparent;background:var(--surface)}
 body.light .browser,body.light .devtools,body.light .pane.right.devtools,body.light .answer-option,body.light .guess-card,body.light .goal,body.light .download,body.light .sum-card,body.light .exc-card,body.light .art-card,body.light .gl-card,body.light .type-card,body.light .add-card,body.light .fmt-card,body.light .rx-card,body.light .sp-card,body.light .ps-cover-card,body.light .cover-goals,body.light .try-say,body.light .try-check,body.light .jx-page,body.light .rr-page,body.light .ef-page,body.light .cf-page,body.light .hx-page,body.light .dm-screen,body.light .mv-app,body.light .qc-ui,body.light .rx-ui,body.light .mem-step,body.light .bug-card,body.light .bug-hidden,body.light .try-hidden,body.light .try-wait{box-shadow:0 1px 2px #14161c0d,0 10px 28px #14161c14}
 /* окно-страница: фон в цвет темы (в тёмной — тёмный), страница проявляется после загрузки — без белой вспышки */
-body:not(.light) .browser,body:not(.light) .pv{background:#13151b}
+body:not(.light) .browser,body:not(.light) .pv,body:not(.light) .browser .pv,body:not(.light) .try-page .browser .pv{background:#13151b}
 iframe.pv{transition:opacity .18s ease}
 body.light .guess-card code{border-color:transparent;background:var(--surface-2)}
 .guess-card.open,.guess-card.open[class*="ty-"]{border-color:transparent!important;background:var(--surface-2)}
