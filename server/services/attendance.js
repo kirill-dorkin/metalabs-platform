@@ -84,7 +84,7 @@ const nets = (m) => { try { const l = JSON.parse(m.teacher_ips || '[]'); return 
 const withNet = (list, ip) => { const n = netOf(ip); return !n || list.includes(n) ? list : [...list, n].slice(-5); };
 
 // ───────── Время по местному часовому поясу (объяснения статуса, расписание группы)
-const TZ = () => process.env.APP_TZ || 'Asia/Bishkek';
+export const TZ = () => process.env.APP_TZ || 'Asia/Bishkek';
 export const hhmm = (ms) => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: TZ() });
 function tzParts(ms) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ(), year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));

@@ -18,6 +18,7 @@ import * as skills from './services/skills.js';
 import * as polls from './services/polls.js';
 import * as warmup from './services/warmup.js';
 import * as practice from './services/practice.js';
+import * as profile from './services/profile.js';
 import { readZip } from './zip.js';
 import { rateLimit as dbLimit } from './limits.js';
 import { studentsTable } from './services/students.js';
@@ -230,6 +231,8 @@ export function createApi() {
   // посещаемость: расписание группы, ручная отметка-исключение, страница ученика
   T.put('/groups/:id/schedule', wrap(async (req, res) => res.json(await groups.setSchedule(req.params.id, req.body?.schedule))));
   // навыки группы: уровень освоения по каждому навыку (из ответов в тестах и разминке)
+  T.get('/groups/:id/profile', wrap(async (req, res) => res.json(await profile.groupProfile(req.params.id))));
+  T.post('/groups/:id/notes', wrap(async (req, res) => res.json(await profile.addNote(req.params.id, req.body?.text))));
   T.get('/groups/:id/practice', wrap(async (req, res) => res.json(await practice.groupView(req.params.id, String(req.query.lesson || '')))));
   T.get('/students/:id/practice', wrap(async (req, res) => res.json({ attempts: await practice.studentAttempts(req.params.id, String(req.query.lesson || '')) })));
   T.get('/groups/:id/skills', wrap(async (req, res) => res.json(await skills.groupSkills(await groups.get(req.params.id)))));

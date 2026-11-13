@@ -11,6 +11,7 @@ import { loadBank, canon } from '../../engine/lessons.js';
 import * as groups from './groups.js';
 import * as program from './program.js';
 import { groupSkills } from './skills.js';
+import { groupProfile } from './profile.js';
 
 export const DEFAULT_COUNT = 2;
 const DAY = 864e5;
@@ -64,6 +65,11 @@ export async function pick(group, lessonId, { count = DEFAULT_COUNT, exclude = [
   return out;
 }
 
+// Сколько вопросов: по профилю группы (модуль 13) — «нужна опора» → 3, иначе 2
+async function countFor(groupId, now) {
+  try { return (await groupProfile(groupId, now)).warmupCount || DEFAULT_COUNT; } catch { return DEFAULT_COUNT; }
+}
+
 // Черновик или закреплённый набор для группы и урока
 export async function current(groupId, lessonId, meetingId = null) {
   const db = await getDb();
@@ -87,7 +93,7 @@ export async function forLesson(groupId, lessonId, { meetingId = null } = {}, no
   if (had && (had.locked || now - had.createdAt < 12 * 3600_000)) return had;
   const group = await groups.get(groupId);
   const db = await getDb();
-  const picks = await pick(group, lessonId, {}, now);
+  const picks = await pick(group, lessonId, { count: await countFor(groupId, now) }, now);
   await save(db, groupId, lessonId, picks, now);
   return { picks, locked: false, createdAt: now };
 }
@@ -111,7 +117,7 @@ export async function edit(groupId, lessonId, { action, qid }, now = Date.now())
   else if (action === 'replace') {
     const keep = picks.filter((x) => x.lesson + ':' + x.qid !== qid);
     picks = await pick(group, lessonId, { exclude: [qid, ...keep.map((x) => x.lesson + ':' + x.qid)], keep, count: picks.length }, now);
-  } else if (action === 'refresh') picks = await pick(group, lessonId, {}, now);
+  } else if (action === 'refresh') picks = await pick(group, lessonId, { count: await countFor(groupId, now) }, now);
   else throw new HttpError(400, 'Неизвестное действие');
   await save(db, groupId, lessonId, picks, now);
   return { picks, locked: false, createdAt: now };

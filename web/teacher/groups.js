@@ -130,6 +130,7 @@ async function renderGroup(id) {
       <h1 class="title" style="font-size:40px">${esc(g.title)}</h1></div>
       <div class="actions"><a class="action secondary" href="#/exams" id="toExam">Итоговый тест группы</a><a class="action ghost" href="/api/teacher/groups/${g.id}/journal.csv">Скачать результаты тестов (CSV)</a></div></section>
     ${an.program.set ? analyticsCard(an) : programSetup(g)}
+    <div id="profileBox"></div>
     ${studentsCard}
     <div id="skillsBox"></div>
     <div id="guestsBox"></div>
@@ -153,6 +154,7 @@ async function renderGroup(id) {
   bindProgram(app, g.id, { api, toast, confirmDialog, after: again });
   loadGuests(g, again);
   loadSkills(g);
+  loadProfile(g);
 
   app.onclick = async (e) => {
     const m = e.target.closest('[data-mode]');
@@ -234,6 +236,36 @@ function skillBar(c) {
   const total = LV.reduce((a, [k]) => a + c[k], 0) || 1;
   return `<span class="sk-bar" title="${LV.map(([k, t]) => `${t}: ${c[k]}`).join(' · ')}">${LV.map(([k]) => (c[k] ? `<i class="sk-${k}" style="flex:${c[k]}"></i>` : '')).join('')}</span>`;
 }
+// ───────── Профиль группы (SPEC.md, модуль 13): из данных последних 4 уроков; меняет только подсказки
+const KIND = { little: ['Данных мало', 'Профиль появится, когда у группы будет 3 урока с данными на платформе: тест урока, время по слайдам, практика «сам» или разминка с устройств.'], support: ['Нужна опора', 'Хотя бы два из трёх: понимание ниже 60%, практика «сам» ниже 60%, урок идёт дольше плана в 1,25 раза.'], mixed: ['Смешанная', 'Не «нужна опора» и не «уверенная».'], confident: ['Уверенная', 'Понимание выше 80%, практика «сам» выше 85%, удержание выше 70%, урок не дольше плана.'] };
+async function loadProfile(g) {
+  const box = $('#profileBox');
+  let d;
+  try { d = await api('/api/teacher/groups/' + g.id + '/profile'); } catch { return; }
+  if (!box || !document.contains(box)) return;
+  const [name, why] = KIND[d.kind];
+  const cell = (v, f = (x) => x + '%') => (v === null || v === undefined ? '<span class="muted">—</span>' : f(v));
+  box.innerHTML = `<section class="card"><div class="gp-card-head"><h3>Профиль группы <span class="muted small" style="font-weight:400">— по последним ${d.lessons.length || 4} урокам, пересчитывается сам</span></h3></div>
+    <div class="gpf-top"><span class="gpf-kind gpf-${d.kind}">${name}</span>${d.mixed ? '<span class="gpf-kind gpf-mixedflag">Разнородная</span>' : ''}
+      <span class="gpf-why">${d.reasons.map((r) => `<span class="${r.flag === 'low' ? 'pg-low' : r.flag === 'high' ? 'gpf-high' : ''}">${esc(r.text)}</span>`).join(' · ') || ''}${d.spread !== null ? ` · разброс ${d.spread} п. п.` : ''}</span></div>
+    <p class="note" style="margin-top:6px">${esc(why)}${d.kind !== 'little' && d.missing.length ? ` Пока нет данных: ${esc(d.missing.join(', '))} — профиль по остальным показателям.` : ''}${d.mixed ? ' Разнородная — сильная треть группы понимает тему заметно лучше слабой (разница от 35 п. п.).' : ''}</p>
+    ${d.advice.length ? `<ul class="gpf-adv">${d.advice.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+    ${d.lessons.length ? `<details class="lp-more"><summary>Показатели по урокам</summary><div class="table-wrap"><table class="t gpf-t"><thead><tr><th>Урок</th><th>Понимание</th><th>Практика «сам»</th><th>Удержание</th><th>Темп</th><th>Присутствие</th></tr></thead><tbody>
+      ${d.lessons.map((l) => `<tr><td><a href="#/l/${esc(l.id)}?g=${g.id}">${esc(l.name)}</a></td><td>${cell(l.understanding)}</td><td>${cell(l.practice)}</td><td>${cell(l.retention)}</td><td>${cell(l.pace, (x) => '×' + String(x).replace('.', ','))}</td><td>${cell(l.presence)}</td></tr>`).join('')}
+      </tbody></table></div>
+      <p class="note">Понимание — верные ответы в первой попытке теста урока. Практика «сам» — доля шагов, сделанных к концу дня урока (автопроверка). Удержание — верные ответы на вопросы прошлых уроков в разминке, «нет ответа» = неверно. Темп — время урока по слайдам ÷ план автора. Профиль меняет только подсказки (число вопросов разминки, совет по практике): деление на «сильных» и «слабых» с урезанной программой в исследованиях почти не помогает, а работа в парах внутри класса — помогает.</p></details>` : ''}
+    <div class="gpf-notes"><b>Наблюдения</b> <span class="muted small">— с датой; профиль не меняют</span>
+      ${d.notes.length ? `<ul>${d.notes.map((n) => `<li><span class="muted small">${esc(dateLong(n.at))}</span> ${esc(n.text)}</li>`).join('')}</ul>` : ''}
+      <form class="row" id="gpfNote" style="margin-top:8px"><input class="input" name="text" maxlength="500" placeholder="Например: группа устала после каникул" style="flex:1;min-width:220px"><button class="action secondary">Записать</button></form></div>
+  </section>`;
+  $('#gpfNote', box).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const t = e.target.text.value.trim();
+    if (!t) return;
+    try { await api('/api/teacher/groups/' + g.id + '/notes', { method: 'POST', body: { text: t } }); toast('Записано'); loadProfile(g); } catch (err) { toast(err.message); }
+  });
+}
+
 async function loadSkills(g) {
   const box = $('#skillsBox');
   let d;

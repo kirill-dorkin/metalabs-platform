@@ -276,6 +276,14 @@ const SCHEMA = (big) => [
     PRIMARY KEY (group_id, lesson_id, created_at)
   )`,
   `CREATE INDEX IF NOT EXISTS warmup_picks_meeting ON warmup_picks(meeting_id)`,
+  // наблюдения преподавателя о группе (SPEC.md, модуль 13) — с датой, профиль не меняют
+  `CREATE TABLE IF NOT EXISTS group_notes (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL,
+    text TEXT NOT NULL,
+    at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS group_notes_group ON group_notes(group_id, at)`,
   // автопроверка практики по архиву (SPEC.md, модуль 12): одна попытка — одна проверка; who — ученик или устройство+адрес (лимит раз в 30 с)
   `CREATE TABLE IF NOT EXISTS practice_attempts (
     id TEXT PRIMARY KEY,

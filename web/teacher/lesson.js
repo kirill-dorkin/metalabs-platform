@@ -358,6 +358,13 @@ async function loadWarm(action, qid) {
       : '<p class="note" style="margin-top:6px">Появятся, когда группа пройдёт тесты уроков: платформа берёт навыки, которые группа не освоила или которые пора повторить.</p>'}
     ${d.locked ? '' : '<p class="note" style="margin-top:6px">Вопросы встанут в презентацию сами — после вашего вопроса разминки, с голосованием с устройств. При «Вести урок» набор закрепляется. <button type="button" class="text-btn" data-wu="refresh">подобрать заново</button></p>'}`;
   box.onclick = (e) => { const b = e.target.closest('[data-wu]'); if (b) loadWarm(b.dataset.wu, b.dataset.q); };
+  // профиль группы (модуль 13): почему столько вопросов и совет по практике
+  try {
+    const p = await api('/api/teacher/groups/' + gid + '/profile');
+    if (p.kind === 'little' || !document.contains(box) || S.gid !== gid) return;
+    const name = { support: 'нужна опора', mixed: 'смешанная', confident: 'уверенная' }[p.kind];
+    box.insertAdjacentHTML('beforeend', `<p class="note" style="margin-top:8px">Профиль группы: <b>${name}</b>${p.mixed ? ', разнородная' : ''} — ${esc(p.advice.join(' '))} <a href="#/groups/${esc(gid)}">Почему</a></p>`);
+  } catch { /* без профиля */ }
 }
 
 // ───────── «Как прошёл урок»: план автора (минуты слайдов) и факт по пульту — само, по занятиям группы (SPEC.md, модуль 5)
