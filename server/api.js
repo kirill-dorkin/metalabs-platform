@@ -17,7 +17,7 @@ import { renderPdf } from './reports/pdf.js';
 import { renderCsv } from './reports/csv.js';
 import { checkPassword, issueCookie, clearCookie, isTeacher, requireTeacher, usingDefaultPassword } from './auth.js';
 import { getDb } from './db.js';
-import { runSandbox } from '../engine/sandbox/index.js';
+import { runSandboxAsync } from '../engine/sandbox/index.js';
 import { wrap, clientIp, attemptToken as token, isDeployed, rateLimit, sendCsv, errorHandler } from './http.js';
 
 const safeFileName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '_').slice(0, 80) || 'report';
@@ -191,7 +191,7 @@ export function createApi() {
 
   api.get('/health', wrap(async (req, res) => {
     // песочница для кода учеников (практика JS / TS): работает ли запуск на этом сервере
-    const probe = runSandbox({ key: 'health', lang: 'ts', code: 'const n: number = 2 + 2;', checks: [{ id: 'ok', expr: 'n === 4' }] });
+    const probe = await runSandboxAsync({ key: 'health', lang: 'ts', code: 'const n: number = 2 + 2;', checks: [{ id: 'ok', expr: 'n === 4' }] });
     const info = { node: process.version, sandbox: probe.r?.ok === true ? 'ok' : probe.error || 'нет', lessons: lesson.lessons().length, exams: exam.examList().map((b) => b.id) };
     let db;
     try { db = await getDb(); } catch (e) { return res.status(503).json({ ok: false, error: e.message, ...info }); }

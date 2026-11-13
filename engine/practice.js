@@ -11,7 +11,7 @@
 //            task.lang — подсветка (jsx, ts, js).
 import { StyleSheet } from './graders/css.js';
 import { parseDocument, nestingErrors } from './graders/html.js';
-import { runSandbox } from './sandbox/index.js';
+import { runSandbox, runSandboxAsync } from './sandbox/index.js';
 
 const DESKTOP = 1200;
 
@@ -37,8 +37,8 @@ const RUNNERS = {
     },
     notes: (task, code, ctx) => ctx.sheet.errors.slice(0, 3),
   },
-  js: codeRunner('js'),
-  ts: codeRunner('ts'),
+  js: codeRunner(),
+  ts: codeRunner(),
   read: {
     context: (task, code) => ({ raw: code, code: stripComments(code) }),
     notes: () => [],
@@ -64,11 +64,25 @@ export function stripComments(src) {
   return out;
 }
 
-function codeRunner(lang) {
+// Задача песочницы для практики JS / TS (null — запускать нечего). Один и тот же ключ у синхронной и асинхронной проверки.
+function sandboxJob(task, code) {
+  if (task.mode !== 'js' && task.mode !== 'ts') return null;
+  if (typeof code !== 'string' || !code.trim()) return null;
+  const checks = task.checks.filter((ch) => ch.run).map((ch) => ({ id: ch.id, expr: ch.run }));
+  return { key: task.id + ':' + checks.map((c) => c.expr).join('|'), lang: task.mode, code, page: task.page, fetch: task.fetch, checks };
+}
+
+// Заранее (без блокировки сервера) выполнить код ученика — runPractice затем возьмёт результат из кэша
+export async function preparePractice(task, answer) {
+  const job = sandboxJob(task, answer);
+  if (job) await runSandboxAsync(job);
+}
+
+function codeRunner() {
   return {
     context(task, code) {
-      const checks = task.checks.filter((ch) => ch.run).map((ch) => ({ id: ch.id, expr: ch.run }));
-      const out = code.trim() ? runSandbox({ key: task.id + ':' + checks.map((c) => c.expr).join('|'), lang, code, page: task.page, fetch: task.fetch, checks }) : { r: {}, err: {}, logs: [], error: null };
+      const job = sandboxJob(task, code);
+      const out = job ? runSandbox(job) : { r: {}, err: {}, logs: [], error: null };
       return { raw: code, logs: out.logs || [], error: out.error, passed: out.r || {}, failed: out.err || {} };
     },
     notes: (task, code, ctx) => [ctx.error, ...Object.values(ctx.failed)].filter(Boolean).slice(0, 3),

@@ -1,6 +1,6 @@
 // Итоговый тест блока: раскладка (порядок и перемешивание), вопрос для ученика, проверка, итог по темам и навыкам.
 // Всё считается от банка блока (defineExam) — сам движок ни про HTML, ни про JS не знает.
-import { runPractice } from './practice.js';
+import { runPractice, preparePractice } from './practice.js';
 
 // Части теста одинаковы для всех блоков: баллы и примерное время на задание
 export const LEVELS = {
@@ -238,6 +238,12 @@ export function gradePractice(bank, task, answer, override) {
     status: empty ? 'empty' : points >= max - 1e-9 ? 'correct' : points > 0 ? 'partial' : 'wrong',
     checks: results, notes, topics, skills, override: override || null,
   };
+}
+
+// Перед gradeAttempt на сервере: код практики JS / TS выполняется параллельно и без блокировки, оценка берёт его из кэша
+export async function prepareAttempt(bank, layout, answers = {}) {
+  const tasks = layout.items.map((e) => bank.itemById[e.id]).filter((it) => it && it.type === 'code');
+  await Promise.all(tasks.map((it) => preparePractice(it, answers[it.id])));
 }
 
 // Итог по попытке.

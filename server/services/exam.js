@@ -3,9 +3,9 @@
 import crypto from 'node:crypto';
 import { getDb } from '../db.js';
 import { HttpError, parseJson as parse } from '../http.js';
-import { buildLayout, gradeAttempt, publicItem, pointsOf, gradeFor, bankStats, uniqueChoices } from '../../engine/exam.js';
+import { buildLayout, gradeAttempt, prepareAttempt, publicItem, pointsOf, gradeFor, bankStats, uniqueChoices } from '../../engine/exam.js';
 import { EXAMS, examBank, DEFAULT_EXAM } from '../../engine/banks/index.js';
-import { runSandbox } from '../../engine/sandbox/index.js';
+import { runSandboxAsync } from '../../engine/sandbox/index.js';
 import { nameError, rosterErrors, titleError, durationError, pointsError } from '../../web/app/validate.js';
 
 export const GRACE_MS = 20_000; // запас на сеть: последние ответы, отправленные до дедлайна, ещё принимаются
@@ -252,6 +252,7 @@ export async function startAttempt(token) {
 export async function finalize(a, reason) {
   const db = await getDb();
   if (a.status === 'ready') reason = 'not_started';
+  await prepareAttempt(bankOf(a), parse(a.layout, { items: [] }), parse(a.answers, {}));
   const result = gradeAttempt(bankOf(a), parse(a.layout, { items: [] }), parse(a.answers, {}), parse(a.overrides, {}));
   const finishedAt = reason === 'timeout' ? Math.max(a.started_at || 0, Math.min(now(), a.deadline_at || now())) : now();
   const r = await db.run("UPDATE exam_attempts SET status = 'submitted', finished_at = ?, finish_reason = ?, result = ?, percent = ?, events = ? WHERE id = ? AND status IN ('in_progress', 'ready')",
@@ -263,6 +264,7 @@ export async function regrade(attemptId) {
   const db = await getDb();
   const a = await getAttempt(attemptId);
   if (a.status !== 'submitted') return;
+  await prepareAttempt(bankOf(a), parse(a.layout, { items: [] }), parse(a.answers, {}));
   const result = gradeAttempt(bankOf(a), parse(a.layout, { items: [] }), parse(a.answers, {}), parse(a.overrides, {}));
   await db.run('UPDATE exam_attempts SET result = ?, percent = ? WHERE id = ?', [JSON.stringify(result), result.percent, a.id]);
 }
@@ -448,7 +450,7 @@ export async function runCode(token, { itemId, code }) {
   if (now() - rec.at > 60_000) Object.assign(rec, { n: 0, at: now() });
   runHits.set(a.id, rec);
   if (++rec.n > 20) throw new HttpError(429, 'Слишком часто. Подождите минуту.');
-  const out = runSandbox({ key: 'run:' + item.id, lang: item.mode, code: String(code ?? '').slice(0, 20000), page: item.page, fetch: item.fetch, checks: [], snapshot: !!item.page });
+  const out = await runSandboxAsync({ key: 'run:' + item.id, lang: item.mode, code: String(code ?? '').slice(0, 20000), page: item.page, fetch: item.fetch, checks: [], snapshot: !!item.page });
   return { logs: out.logs || [], error: out.error || null, html: out.html ?? null };
 }
 
@@ -549,7 +551,7 @@ export async function attemptDetail(attemptId) {
   const answers = parse(fresh.answers, {});
   let result = parse(fresh.result, null);
   const live = !result;
-  if (!result) result = gradeAttempt(bank, layout, answers, parse(fresh.overrides, {}));
+  if (!result) { await prepareAttempt(bank, layout, answers); result = gradeAttempt(bank, layout, answers, parse(fresh.overrides, {})); }
   const items = layout.items.map((e, i) => {
     const q = bank.itemById[e.id];
     return { ...publicItem(bank, e, i), answer: answers[e.id] ?? null, grade: result.items[e.id], solution: q.type === 'code' ? bank.solutions[q.id] : null };
