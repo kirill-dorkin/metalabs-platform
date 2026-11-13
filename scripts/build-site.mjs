@@ -15,19 +15,20 @@ const OUT = path.join(ROOT, 'dist');
 const WEB = path.join(ROOT, 'web');
 const SKIP_NAMES = new Set(['lesson.js', 'teacher', 'quiz.json', 'scripts', 'node_modules', '.verify-tmp', 'HANDOFF.md', 'package.json', 'package-lock.json', '.vercelignore', 'vercel.json', '.gitignore', '.DS_Store', 'ml-quiz', 'ml-program-main']);
 
-// слайды для сервера (server/lessons) должны совпадать с уроками курса — их пишет node course/scripts/build.mjs
-const stale = [];
+// слайды отдаёт сервер из course/<трек>/<NN>/lesson.js (server/slides): каждый урок должен разбираться,
+// иначе ученик во время объяснения не получит версию без ответов
+const { stripAnswers } = await import('../server/slides/strip-answers.js');
+const broken = [];
 for (const track of fs.readdirSync(SRC)) {
   const tdir = path.join(SRC, track);
-  if (!fs.statSync(tdir).isDirectory()) continue;
+  if (!fs.statSync(tdir).isDirectory() || track === 'node_modules') continue;
   for (const n of fs.readdirSync(tdir)) {
     const f = path.join(tdir, n, 'lesson.js');
     if (!fs.existsSync(f)) continue;
-    const s = path.join(ROOT, 'server', 'lessons', track + '-' + n + '.js');
-    if (!fs.existsSync(s) || fs.readFileSync(s, 'utf8') !== fs.readFileSync(f, 'utf8') || !fs.existsSync(s.replace(/\.js$/, '.live.js'))) stale.push(track + '/' + n);
+    try { stripAnswers(fs.readFileSync(f, 'utf8')); } catch (e) { broken.push(track + '/' + n + ': ' + e.message); }
   }
 }
-if (stale.length) { console.error('✗ server/lessons отстали от уроков: ' + stale.join(', ') + '\n  Запустите: node course/scripts/build.mjs'); process.exit(1); }
+if (broken.length) { console.error('✗ уроки не разбираются (версия без ответов):\n  ' + broken.join('\n  ')); process.exit(1); }
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(SRC, OUT, { recursive: true, filter: (f) => !SKIP_NAMES.has(path.basename(f)) });

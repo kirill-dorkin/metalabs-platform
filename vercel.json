@@ -6,7 +6,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/index.js": {
-      "includeFiles": "{server,engine,web/app}/**",
+      "includeFiles": "{server/**,engine/**,web/app/**,course/*/*/lesson.js}",
       "maxDuration": 30
     }
   },

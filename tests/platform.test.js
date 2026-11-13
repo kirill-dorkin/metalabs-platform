@@ -226,3 +226,15 @@ test('подбор пароля: 5 ошибок с одного адреса з�
   const row = await (await getDb()).get('SELECT fails, locked_until FROM login_attempts WHERE ip = ?', ['203.0.113.7']);
   assert.ok(Number(row.locked_until) > Date.now(), 'блокировка записана в базу — общая для всех копий сервера');
 });
+
+test('слайды: сервер берёт уроки из course/ — они попадают в функцию Vercel, версия без ответов совпадает по смыслу', async () => {
+  const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+  assert.match(cfg.functions['api/index.js'].includeFiles, /course\/\*\/\*\/lesson\.js/, 'lesson.js включены в функцию');
+  const { lessonSource } = await import('../server/slides/index.js');
+  const full = lessonSource('js/20', 'full'), live = lessonSource('js/20', 'live');
+  assert.equal(full, fs.readFileSync(path.join(ROOT, 'course/js/20/lesson.js'), 'utf8'));
+  assert.match(live, /correct: -1/);
+  assert.ok(!/correct: [0-9]/.test(live), 'ни одного правильного ответа');
+  assert.equal(lessonSource('js/99', 'full'), null);
+  assert.equal(lessonSource('../../server/auth', 'full'), null, 'путь за пределы курса не читается');
+});

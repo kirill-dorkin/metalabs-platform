@@ -8,7 +8,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
-import { stripAnswers } from './strip-answers.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const BASE = process.env.COURSE_URL || 'https://metalabs-platform.vercel.app'; // сайт курса — платформа (старый metalabs-course не обновляется)
@@ -60,13 +59,7 @@ for (const l of lessons) {
 </html>
 `);
 
-  // для сервера: полный урок и версия без ответов (на время объяснения) — server/lessons/<трек>-<номер>.js
-  const srv = path.join(ROOT, '..', 'server', 'lessons');
-  fs.mkdirSync(srv, { recursive: true });
-  const src = fs.readFileSync(l.file, 'utf8');
-  const put = (f, text) => { const p = path.join(srv, f); if (!fs.existsSync(p) || fs.readFileSync(p, 'utf8') !== text) fs.writeFileSync(p, text); };
-  put(l.track + '-' + l.n + '.js', src);
-  put(l.track + '-' + l.n + '.live.js', stripAnswers(src));
+  // слайды отдаёт сервер прямо из lesson.js (server/slides); версию без ответов он делает сам
   // открытые сведения для страницы «ТЗ онлайн»: название и файлы заданий, без слайдов
   fs.writeFileSync(path.join(l.dir, 'meta.js'), 'window.LESSON = ' + JSON.stringify({ track: L.track, n: L.n, title: L.title, materials: L.materials || {} }) + ';\n');
 

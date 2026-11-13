@@ -4,9 +4,6 @@
 //   /api/teacher/…  кабинет преподавателя (один вход на всё)
 //   /api/live/…     трансляция урока: преподаватель ведёт, ученики следуют
 import express from 'express';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import * as lesson from './services/lesson.js';
 import * as exam from './services/exam.js';
 import * as admin from './services/admin.js';
@@ -17,22 +14,12 @@ import { renderPdf } from './reports/pdf.js';
 import { renderCsv } from './reports/csv.js';
 import { checkPassword, issueCookie, clearCookie, isTeacher, requireTeacher, usingDefaultPassword, usingDerivedSecret } from './auth.js';
 import { getDb } from './db.js';
+import { lessonSource } from './slides/index.js';
 import { runSandboxAsync } from '../engine/sandbox/index.js';
 import { wrap, clientIp, attemptToken as token, isDeployed, rateLimit, sendCsv, errorHandler } from './http.js';
 
 const safeFileName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '_').slice(0, 80) || 'report';
 const lessonId = (req) => req.params.track + '/' + req.params.n;
-// Файлы уроков для сервера: server/lessons/<трек>-<номер>.js (полный) и .live.js (без ответов) — их пишет course/scripts/build.mjs
-const LESSONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'lessons');
-const lessonCache = new Map();
-function lessonSource(id, variant) {
-  const key = id + ':' + variant;
-  if (!lessonCache.has(key)) {
-    const f = path.join(LESSONS_DIR, id.replace('/', '-') + (variant === 'live' ? '.live.js' : '.js'));
-    lessonCache.set(key, fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null);
-  }
-  return lessonCache.get(key);
-}
 
 export function createApi() {
   const api = express.Router();
@@ -88,7 +75,7 @@ export function createApi() {
   api.use('/live', LV);
 
   // ───────── Слайды урока: файл урока отдаёт только сервер — преподавателю всегда, ученику по ссылке группы.
-  // Пока урок не начался или идёт объяснение — версия без ответов и пояснений (server/lessons/*.live.js).
+  // Пока урок не начался или идёт объяснение — версия без ответов и пояснений (server/slides: stripAnswers).
   api.get('/slides/:track/:file', wrap(async (req, res) => {
     const m = /^(\d{2})\.js$/.exec(req.params.file || '');
     const id = req.params.track + '/' + (m ? m[1] : 'xx');
