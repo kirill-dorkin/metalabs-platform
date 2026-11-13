@@ -304,7 +304,7 @@ function quiz(s, st) {
   const my = pollMine(st);
   return '<div class="quiz-grid"><div class="quiz-left"><div class="quiz-question">' + esc(s.question) + '</div>' + (bar || (s.vote && !SELF ? '<div class="vote-hint">Голосуем все сразу — пальцами: <b>A</b> 1 · <b>B</b> 2 · <b>C</b> 3 · <b>D</b> 4</div>' : '')) + '<div class="quiz-options">' + quizOrder(s).map((i, pos) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + (my !== null && my === i ? ' mine' : '') + (st.poll && st.poll.closed && st.poll.dist ? ' has-dist' : '')
 + '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + pos) + '</b>' + esc(s.choices[i]) + pollDist(st, i) + '</button>').join('') + '</div></div>'
-    + '<div class="quiz-right">' + codeBlock(s.code, { lang: s.lang, caption: s.file }) + after + '</div></div>';
+    + '<div class="quiz-right">' + (s.code ? codeBlock(s.code, { lang: s.lang, caption: s.file }) : '') + after + '</div></div>';
 }
 // Теория по частям (s.focus): шаг k подсвечивает пункт k справа и его строки кода [от, до] слева, остальное приглушено.
 // focus: [[1, 6], [8, 13], null] — null значит «весь код». Листается Пробелом / ↓, как шаги демо.
@@ -1199,7 +1199,7 @@ function liveSnapshot() {
   const orders = {};
   slides.forEach((s, i) => { if (QUIZ_ORDER.has(s)) orders[i] = QUIZ_ORDER.get(s); }); // порядок вариантов — как у преподавателя
   liveSeq = Math.max(Date.now(), liveSeq + 1); // номер состояния: ученик применяет только более новое
-  return { seq: liveSeq, mode: liveMode, slide: current, st: store[current] || {}, orders, ans: liveAnswers() };
+  return { seq: liveSeq, mode: liveMode, slide: current, st: store[current] || {}, orders, ans: liveAnswers(), wk: L.warmupKey || '' };
 }
 // Ответы, которые преподаватель уже открыл на текущем слайде, — ученику они приходят только так (у него урок без ответов)
 function liveAnswers() {
@@ -1383,6 +1383,11 @@ function liveApply(x) {
 // ученик: одно состояние от преподавателя (из Ably или из опроса) — применяем, только если оно новее
 function liveHandle(snap, serverMode) {
   if (!snap || typeof snap !== 'object') return;
+  // разминка под группу у преподавателя другая, чем загружена у ученика (набор закрепили при «Вести урок») — перезагрузить урок
+  if (typeof snap.wk === 'string' && snap.wk !== (L.warmupKey || '')) {
+    let k = ''; try { k = sessionStorage.getItem('ml-wk-reload') || ''; } catch (e) { /* */ }
+    if (k !== snap.wk) { try { sessionStorage.setItem('ml-wk-reload', snap.wk); } catch (e) { /* */ } location.reload(); return; }
+  }
   const seq = Number(snap.seq) || 0;
   if (seq && seq <= liveSeq) return;
   if (seq) liveSeq = seq;

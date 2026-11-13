@@ -265,6 +265,17 @@ const SCHEMA = (big) => [
     PRIMARY KEY (meeting_id, slide, round, student_id)
   )`,
   `CREATE INDEX IF NOT EXISTS poll_answers_student ON poll_answers(student_id, at)`,
+  // разминка под группу (SPEC.md, модуль 3): черновик на группу и урок (meeting_id NULL) и набор, закреплённый за занятием
+  `CREATE TABLE IF NOT EXISTS warmup_picks (
+    group_id TEXT NOT NULL,
+    lesson_id TEXT NOT NULL,
+    meeting_id TEXT,
+    picks TEXT NOT NULL,
+    created_at ${big} NOT NULL,
+    locked_at ${big},
+    PRIMARY KEY (group_id, lesson_id, created_at)
+  )`,
+  `CREATE INDEX IF NOT EXISTS warmup_picks_meeting ON warmup_picks(meeting_id)`,
   // неудачные входы преподавателя по адресу — защита от подбора пароля (общая для всех копий сервера)
   `CREATE TABLE IF NOT EXISTS login_attempts (
     ip TEXT PRIMARY KEY,

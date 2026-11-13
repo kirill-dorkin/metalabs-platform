@@ -16,6 +16,7 @@ import * as analytics from './services/analytics.js';
 import * as pace from './services/pace.js';
 import * as skills from './services/skills.js';
 import * as polls from './services/polls.js';
+import * as warmup from './services/warmup.js';
 import { rateLimit as dbLimit } from './limits.js';
 import { studentsTable } from './services/students.js';
 import { buildStats } from './reports/stats.js';
@@ -105,6 +106,7 @@ export function createApi() {
     if (info.group) await program.assertTeach(info.group, info.lesson);
     const r = await live.go(req.params.code, req.body?.state);
     const mid = await attendance.teacherStart(req.params.code, clientIp(req)); // занятие группы началось
+    if (mid && info.group) await warmup.lock(info.group, info.lesson, mid).catch(() => {}); // разминка закреплена за занятием
     await pace.log(mid, req.body?.state); // время по слайдам — с первого слайда
     res.json(r);
   }));
@@ -134,6 +136,18 @@ export function createApi() {
   }));
   api.use('/live', LV);
 
+  // разминка под группу — вставка слайдов в урок по ссылке группы (ученику до разбора — без ответов)
+  async function warmupFor(lessonId, a) {
+    if (!a.access?.code) return '';
+    try {
+      const { group, lesson } = await live.roomInfo(a.access.code);
+      if (!group || lesson !== lessonId) return '';
+      const { meeting } = await attendance.meetingOf(a.access.code);
+      const d = await warmup.forLesson(group, lessonId, { meetingId: meeting?.id || null });
+      return d.picks.length ? warmup.injection(d.picks, { withAnswers: a.variant === 'full' }) : '';
+    } catch { return ''; } // разминка не должна ломать урок
+  }
+
   // ───────── Слайды урока: файл урока отдаёт только сервер — преподавателю всегда, ученику по ссылке группы.
   // Пока урок не начался или идёт объяснение — версия без ответов и пояснений (server/slides: stripAnswers).
   api.get('/slides/:track/:file', wrap(async (req, res) => {
@@ -145,7 +159,7 @@ export function createApi() {
     catch (e) { if (e.status === 403 || e.status === 400) return res.status(200).send('window.LESSON_ACCESS = { denied: true };'); throw e; }
     const file = lessonSource(id, a.variant);
     if (!file) return res.status(200).send('window.LESSON_ACCESS = { denied: true, missing: true };');
-    res.send(file + '\nwindow.LESSON_ACCESS = ' + JSON.stringify(a.access) + ';');
+    res.send(file + (await warmupFor(id, a)) + '\nwindow.LESSON_ACCESS = ' + JSON.stringify(a.access) + ';');
   }));
 
   // ───────── Преподаватель: вход
@@ -218,6 +232,9 @@ export function createApi() {
   }));
   // проверка урока по правилам презентации — отчёт собирается при сборке сайта (engine/lesson-rules.json)
   T.get('/lessons/:track/:n/rules', wrap(async (req, res) => res.json(pace.lessonRules(lessonId(req)))));
+  // разминка под группу: какие вопросы и почему; «другой вопрос» / «убрать» / «подобрать заново» — до начала урока
+  T.get('/lessons/:track/:n/warmup', wrap(async (req, res) => res.json(await warmup.forLesson(String(req.query.group || ''), lessonId(req)))));
+  T.post('/lessons/:track/:n/warmup', wrap(async (req, res) => res.json(await warmup.edit(String(req.body?.group || ''), lessonId(req), req.body || {}))));
   // «Как прошёл урок»: план автора и факт по слайдам для группы
   T.get('/lessons/:track/:n/pace', wrap(async (req, res) => res.json(await pace.lessonReport(lessonId(req), String(req.query.group || '')))));
   // урок глазами каждой группы: следующий / проведён / рано — для страницы урока

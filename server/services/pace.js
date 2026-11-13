@@ -20,7 +20,7 @@ export async function log(meetingId, state, now = Date.now()) {
   // дошли до самостоятельной практики («Сам») — обязательная часть занятия закончилась (онлайн может отключиться)
   const m = await db.get('SELECT lesson_id, practice_at FROM class_meetings WHERE id = ?', [meetingId]);
   if (m && !m.practice_at) {
-    const s = lessonPlan(m.lesson_id).slides[slide];
+    const s = (await planFor(m.lesson_id, meetingId)).slides[slide];
     if (s && s.part === 'Практика «сам»') await db.run('UPDATE class_meetings SET practice_at = ? WHERE id = ? AND practice_at IS NULL', [now, meetingId]);
   }
 }
@@ -53,6 +53,21 @@ function partOf(s) {
   return 'Тема: ' + (s.section || 'без раздела');
 }
 
+// План занятия: урок автора + вопросы разминки под группу, закреплённые за этим занятием (номера слайдов сдвигаются)
+export async function planFor(lessonId, meetingId) {
+  const plan = lessonPlan(lessonId);
+  if (!meetingId) return plan;
+  const { current, insertAt } = await import('./warmup.js');
+  let w = null;
+  try { w = await current(null, lessonId, meetingId); } catch { w = null; }
+  const n = w && w.locked ? w.picks.length : 0;
+  if (!n) return plan;
+  const at = insertAt(plan.slides);
+  const add = w.picks.map((x) => ({ type: 'quiz', title: 'Разминка: ' + x.lessonName, minutes: 2, part: 'Разминка', warmup: true }));
+  const slides = [...plan.slides.slice(0, at), ...add, ...plan.slides.slice(at)].map((s, i) => ({ ...s, i }));
+  return { ...plan, slides };
+}
+
 // ───────── Факт: секунды по слайдам из записей одного занятия
 function spans(meeting, rows, now) {
   const last = Number(meeting.last_teacher_at);
@@ -74,9 +89,10 @@ export async function lessonReport(lessonId, groupId, now = Date.now()) {
   const db = await getDb();
   const ids = idsOf(id);
   const meetings = await db.all(`SELECT * FROM class_meetings WHERE group_id = ? AND lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY started_at`, [groupId, ...ids]);
-  const plan = lessonPlan(id);
+  let plan = lessonPlan(id);
   const fact = new Map();
   const list = [];
+  if (meetings.length) plan = await planFor(id, meetings[meetings.length - 1].id); // разминка под группу — в плане занятия
   for (const m of meetings) {
     const rows = await db.all('SELECT at, slide, step FROM slide_log WHERE meeting_id = ? ORDER BY at', [m.id]);
     const sp = spans(m, rows, now);

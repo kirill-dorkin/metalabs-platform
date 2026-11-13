@@ -1,0 +1,51 @@
+// Разминка под группу (SPEC.md, модуль 3): вопросы по ошибкам группы из пройденных уроков; ученику — без ответа;
+// закрепляется при «Вести урок»; номера слайдов в «Как прошёл урок» учитывают вставку.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer, BANK } from './helpers.js';
+import { getDb } from '../../server/db.js';
+import { planFor, lessonPlan } from '../../server/services/pace.js';
+
+test('разминка под группу: по ошибкам группы, ученику без ответа, закрепляется при «Вести урок»', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Разминка 16', students: 'Асанова Алина\nБеков Тимур', position: 'js/15' })).data;
+    const db = await getDb();
+    // JS #14 пройден (до платформы); в его тесте группа ошиблась
+    for (const [k, s] of g.students.entries()) {
+      await db.run("INSERT INTO quiz_attempts (id, lesson_id, token, full_name, name_key, status, created_at, finished_at, layout, answers, result, student_id) VALUES (?, 'js/14', ?, 'x', 'x', 'done', ?, ?, '{}', '{}', ?, ?)",
+        ['w' + k, 'tw' + k, Date.now() - 3 * 864e5, Date.now() - 3 * 864e5, JSON.stringify({ items: BANK.lessons[0].questions.map((q) => ({ id: q.id, correct: false })) }), s.id]);
+    }
+    // страница урока JS #15: разминка для группы
+    let w = (await call('GET', `/api/teacher/lessons/js/15/warmup?group=${g.id}`)).data;
+    assert.equal(w.locked, false);
+    assert.equal(w.picks.length, 1, 'один пройденный урок с тестом — один вопрос (не больше одного на урок)');
+    assert.equal(w.picks[0].lesson, 'js/14');
+    assert.match(w.picks[0].reason, /не освоили 2 из 2/);
+    assert.ok(BANK.lessons[0].questions.find((q) => q.id === w.picks[0].qid && (!Array.isArray(q.correct) || q.correct.length === 1)), 'только с одним верным ответом');
+    // «другой вопрос»
+    const before = w.picks[0].qid;
+    w = (await call('POST', '/api/teacher/lessons/js/15/warmup', { group: g.id, action: 'replace', qid: 'js/14:' + before })).data;
+    assert.notEqual(w.picks[0]?.qid, before);
+    // слайды по ссылке группы: ученик (урок ещё не начался) — без ответа; преподаватель — с ответом и причиной
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/15', group: g.id })).data.code;
+    const stud = await (await fetch(server.address ? `http://localhost:${server.address().port}/api/slides/js/15.js?k=${code}` : '')).text();
+    assert.match(stud, /разминка · по ошибкам группы/);
+    assert.match(stud, /"correct":-1/); assert.doesNotMatch(stud, /Почему этот вопрос/);
+    const teach = (await call('GET', `/api/slides/js/15.js?k=${code}`)).data;
+    assert.match(String(teach), /Почему этот вопрос: не освоили 2 из 2/);
+    // «Вести урок» — набор закреплён; менять нельзя
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } });
+    const m = await db.get('SELECT id FROM class_meetings WHERE room_code = ?', [code]);
+    assert.equal((await call('POST', '/api/teacher/lessons/js/15/warmup', { group: g.id, action: 'refresh' })).status, 200, 'черновик можно, урок уже по закреплённому');
+    const locked = await db.get('SELECT picks FROM warmup_picks WHERE meeting_id = ?', [m.id]);
+    assert.deepEqual(JSON.parse(locked.picks).map((x) => x.qid), w.picks.map((x) => x.qid));
+    // план занятия: вопрос разминки вставлен после авторской разминки — дальше номера сдвинуты на 1
+    const base = lessonPlan('js/15'), plan = await planFor('js/15', m.id);
+    assert.equal(plan.slides.length, base.slides.length + 1);
+    const at = base.slides.reduce((a, s, i) => (s.part === 'Разминка' ? i + 1 : a), 1);
+    assert.equal(plan.slides[at].warmup, true);
+    assert.equal(plan.slides[at + 1].title, base.slides[at].title);
+  } finally { server.close(); }
+});

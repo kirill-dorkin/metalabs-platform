@@ -546,3 +546,9 @@ a.pg-next:hover { background: #2a2e38; }
 .sk-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
 .sk-chips a { text-decoration: none; }
 @media (max-width: 760px) { .sk-row { grid-template-columns: 1fr; } .sk-num { text-align: left; } }
+/* разминка под группу на странице урока */
+.wu-list { margin: 10px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.wu-list li > div { display: inline; }
+.wu-why { display: block; font-size: 13px; color: var(--muted); }
+.wu-acts { display: inline-flex; gap: 12px; margin-left: 10px; }
+.wu-acts .text-btn { font-size: 12px; padding: 0; border: 0; }

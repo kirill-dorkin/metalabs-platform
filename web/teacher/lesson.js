@@ -131,6 +131,7 @@ function duringHtml() {
     ${r && teach ? `<p class="note">«Вести урок» — пульт трансляции этой группы: ученики по ссылке следуют за вашими слайдами. Урок — от «Вести урок» до «Завершить трансляцию»: начало и конец фиксируются, опоздание считается от начала. Ученики отмечаются сами: в Wi-Fi класса — «в классе», остальные — «онлайн». После «Завершить» онлайн может отключиться.</p>
       <details class="lp-more" style="margin-top:8px"><summary class="small">Если Wi-Fi в классе не работает</summary><p class="note">Покажите экран отметки: ученики в классе сканируют QR или вписывают код. Не показывайте его через демонстрацию экрана в Meet — код увидят дома.</p><div class="actions" style="margin-top:6px"><button type="button" class="action secondary" id="qrShow">Экран отметки (QR и код)</button></div></details>` : ''}
     ${st && st.state === 'next' ? `<p class="note" style="margin-top:8px">Урок отметится проведённым сам — после ${25} минут трансляции для ${esc(g.title)}; следующим станет урок после него.</p>` : ''}
+    ${S.gid && st && (st.state === 'next' || st.state === 'continue') ? '<div class="lp-sub" id="lpWarm"></div>' : ''}
     ${S.id.startsWith('review/') ? '' : '<div class="lp-sub" id="lpAtt"></div>'}
     ${S.id.startsWith('review/') || !S.gid ? '' : '<div class="lp-sub" id="lpPace"></div>'}
     <div class="lp-sub"><b>Возврат к прошлым темам</b> <span class="muted small">— 5 вопросов из уроков 1–6 недель назад, где ученики ошибались чаще всего; 10 минут в начале урока</span>
@@ -244,6 +245,7 @@ function render() {
   loadAttendance();
   loadPace();
   loadRules();
+  loadWarm();
   stop();
   timer = setInterval(() => { if (!document.hidden && !document.querySelector('.overlay, .tq-projector, .rv-screen')) { loadResults(); loadAttendance(); loadPace(); } }, 8000);
 }
@@ -336,6 +338,24 @@ async function loadAttendance() {
     try { await api('/api/teacher/meetings/' + mk.dataset.m + '/mark', { method: 'POST', body: { studentId: mk.dataset.st, status: st, reason } }); toast('Отмечено'); loadAttendance(); }
     catch (err) { toast(err.message); }
   };
+}
+
+// ───────── Разминка под группу: какие вопросы попадут в начало урока и почему (SPEC.md, модуль 3)
+async function loadWarm(action, qid) {
+  const box = $('#lpWarm');
+  if (!box || !S.gid) return;
+  const id = S.id, gid = S.gid, g = group();
+  let d;
+  try {
+    d = action ? await api('/api/teacher/lessons/' + id + '/warmup', { method: 'POST', body: { group: gid, action, qid } })
+      : await api('/api/teacher/lessons/' + id + '/warmup?group=' + gid);
+  } catch (e) { box.innerHTML = `<b>Разминка для ${esc(g.title)}</b> <span class="muted small">— ${esc(e.message)}</span>`; return; }
+  if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
+  box.innerHTML = `<b>Разминка для ${esc(g.title)}</b> <span class="muted small">— после вашего вопроса разминки ${d.picks.length ? `${d.picks.length} ${plural(d.picks.length, 'вопрос', 'вопроса', 'вопросов')} по ошибкам группы` : 'вопросов по ошибкам группы нет'}${d.locked ? ' · закреплено: урок идёт' : ''}</span>
+    ${d.picks.length ? `<ol class="wu-list">${d.picks.map((x) => `<li><div><b>${esc(x.skillTitle)}</b> <span class="muted small">· ${esc(x.lessonName)}</span><span class="wu-why">${esc(x.reason)}</span></div>${d.locked ? '' : `<span class="wu-acts"><button type="button" class="text-btn" data-wu="replace" data-q="${esc(x.lesson + ':' + x.qid)}">другой вопрос</button><button type="button" class="text-btn" data-wu="remove" data-q="${esc(x.lesson + ':' + x.qid)}">убрать</button></span>`}</li>`).join('')}</ol>`
+      : '<p class="note" style="margin-top:6px">Появятся, когда группа пройдёт тесты уроков: платформа берёт навыки, которые группа не освоила или которые пора повторить.</p>'}
+    ${d.locked ? '' : '<p class="note" style="margin-top:6px">Вопросы встанут в презентацию сами — после вашего вопроса разминки, с голосованием с устройств. При «Вести урок» набор закрепляется. <button type="button" class="text-btn" data-wu="refresh">подобрать заново</button></p>'}`;
+  box.onclick = (e) => { const b = e.target.closest('[data-wu]'); if (b) loadWarm(b.dataset.wu, b.dataset.q); };
 }
 
 // ───────── «Как прошёл урок»: план автора (минуты слайдов) и факт по пульту — само, по занятиям группы (SPEC.md, модуль 5)
