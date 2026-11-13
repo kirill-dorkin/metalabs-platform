@@ -6,6 +6,7 @@ import { studentsTable as lessonTable, lessons } from './lesson.js';
 import { EXAMS } from '../../engine/banks/index.js';
 import * as groups from './groups.js';
 import { canon } from '../../engine/lessons.js';
+import * as settings from './settings.js';
 
 const personKey = (nameKey) => String(nameKey || '').split(' ').slice(0, 2).join(' ');
 const sinceOf = (since) => Math.max(0, Number(since) || 0);
@@ -85,7 +86,15 @@ async function groupJournal(group, since) {
   const titles = Object.fromEntries(all.map((l) => [l.id, l.title]));
   const columns = [...lessonCols].sort((a, b) => (order[a] ?? 999) - (order[b] ?? 999)).map((id) => ({ id, title: titles[id] || id }));
   for (const b of EXAMS) if (blocks.has(b.id)) columns.push({ id: 'exam:' + b.id, title: examTitle(b), exam: true });
-  const rows = [...people.values()].map((p) => ({ ...p, avg: avg(Object.entries(p.cells).filter(([k]) => !k.startsWith('exam:')).map(([, c]) => c.best)) }))
-    .sort((a, b) => (a.inRoster === b.inRoster ? a.name.localeCompare(b.name, 'ru') : a.inRoster ? -1 : 1));
-  return { columns, rows };
+  // «прошёл урок» — лучший результат теста урока не ниже порога (в любое время: на занятии или потом сам)
+  const { passPercent } = await settings.attendance();
+  const lessonIds = columns.filter((c) => !c.exam).map((c) => c.id);
+  const rows = [...people.values()].map((p) => {
+    for (const [k, c] of Object.entries(p.cells)) if (!k.startsWith('exam:')) c.passed = c.best >= passPercent;
+    return {
+      ...p, avg: avg(Object.entries(p.cells).filter(([k]) => !k.startsWith('exam:')).map(([, c]) => c.best)),
+      passed: lessonIds.filter((id) => p.cells[id]?.passed).length, lessons: lessonIds.length,
+    };
+  }).sort((a, b) => (a.inRoster === b.inRoster ? a.name.localeCompare(b.name, 'ru') : a.inRoster ? -1 : 1));
+  return { columns, rows, passPercent };
 }

@@ -48,7 +48,7 @@ test('посещаемость: в классе, онлайн, частично,
 
     const [m] = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data;
     const by = Object.fromEntries(m.students.map((s) => [s.name, s]));
-    assert.deepEqual([by['Беков Тимур'].status, by['Беков Тимур'].place], ['present', 'class']);
+    assert.deepEqual([by['Беков Тимур'].status, by['Беков Тимур'].place, by['Беков Тимур'].left], ['present', 'class', false], 'в классе — не «ушёл раньше», хотя телефон замолчал');
     assert.deepEqual([by['Асанова Алина'].status, by['Асанова Алина'].place, by['Асанова Алина'].minutes, by['Асанова Алина'].instead], ['present', 'online', 80, false]);
     assert.ok(by['Асанова Алина'].watched >= 45 && by['Асанова Алина'].watched <= 55);
     assert.deepEqual([by['Иванова Айпери'].status, by['Иванова Айпери'].minutes, by['Иванова Айпери'].lateMin, by['Иванова Айпери'].left, by['Иванова Айпери'].instead], ['partial', 20, 20, true, true]);

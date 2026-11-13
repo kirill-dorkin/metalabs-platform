@@ -196,7 +196,8 @@ export function statusOf(row, meeting, excuseRow, now = Date.now(), mode = 'clas
   const place = row.checkin_at || Number(row.class_beats) >= Number(row.online_beats) ? 'class' : 'online';
   const minutes = Math.round(Number(row.online_ms) / 60_000);
   const late = Number(row.first_seen) - start > lateMs;
-  const left = !m.live && m.end - Number(row.last_seen) > lateMs;
+  // «ушёл раньше» — только онлайн: время в классе не измеряем (телефон после QR-отметки молчит — это не уход)
+  const left = place === 'online' && !m.live && m.end - Number(row.last_seen) > lateMs;
   // в классе: был — и всё; онлайн — по доле занятия, когда урок был открыт у ученика
   const share = Number(row.online_ms) / m.active;
   const status = place === 'class' || share * 100 >= cfg.presentPercent ? 'present' : 'partial';

@@ -94,8 +94,8 @@ async function renderGroup(id) {
       <td><b>${esc(s.fullName)}</b></td>
       <td><span class="gp-pin" title="Код ученика: вводится один раз на телефоне или ноутбуке">${esc(s.pin || '')}</span><span class="muted small gp-sub">${devs[s.id] ? `код введён на ${devs[s.id]} ${plural(devs[s.id], 'устройстве', 'устройствах', 'устройствах')}` : 'код ещё не вводил'}</span></td>
       <td><div class="gp-mode" role="radiogroup" aria-label="Формат обучения">${Object.entries(MODE).map(([k, v]) => `<button type="button" role="radio" aria-checked="${s.mode === k}" class="${s.mode === k ? 'on' : ''}" data-mode="${k}" data-id="${s.id}">${v}</button>`).join('')}</div></td>
-      <td>${p && p.percent !== null ? `<span class="pc ${pctClass(p.percent)}">${p.percent}%</span>` : '<span class="muted">нет занятий</span>'}${p && p.streak >= 2 ? ` <span class="pill red">пропустил ${p.streak} ${plural(p.streak, 'занятие', 'занятия', 'занятий')} подряд</span>` : ''}</td>
-      <td>${t && t.avg !== null ? `<span class="pc ${pctClass(t.avg)}">${t.avg}%</span>` : '<span class="muted">тестов нет</span>'}</td>
+      <td>${p && p.percent !== null ? `<span class="pc ${pctClass(p.percent)}">${p.percent}%</span>` : `<span class="muted">${p && p.excused ? `отпрашивался ${p.excused} ${plural(p.excused, 'раз', 'раза', 'раз')}` : 'занятий ещё не было'}</span>`}${p && p.streak >= 2 ? ` <span class="pill red">пропустил ${p.streak} ${plural(p.streak, 'занятие', 'занятия', 'занятий')} подряд</span>` : ''}</td>
+      <td>${t && t.lessons ? `<span class="pc ${pctClass(Math.round((t.passed / t.lessons) * 100))}">${t.passed} из ${t.lessons}</span><span class="muted small gp-sub">${t.avg !== null ? `тест в среднем ${t.avg}%` : 'тестов не проходил'}</span>` : '<span class="muted">уроков с тестом нет</span>'}</td>
       <td class="gp-act"><details class="gp-menu"><summary class="text-btn">Ещё</summary><div class="gp-menu-list">
         <button type="button" data-edit="${s.id}">Изменить ФИО</button>
         <button type="button" data-code="${s.id}">Выдать новый код</button>
@@ -107,7 +107,7 @@ async function renderGroup(id) {
     <div class="gp-card-head"><h3>Ученики <span class="muted small" style="font-weight:400">— ${g.count ? `${students(g.count)}: очно ${g.count - online}, онлайн ${online}` : 'пока никого'}</span></h3>
 </div>
     ${g.count ? `<div class="gp-toolbar"><input class="input" id="find" placeholder="Поиск по фамилии"><span class="gp-sp"></span><button type="button" class="action ghost" id="showPins" aria-pressed="false">Показать коды</button><a class="action secondary" href="/api/teacher/groups/${g.id}/codes.csv">Скачать коды учеников (CSV)</a></div>` : ''}
-    ${g.count ? `<div class="table-wrap"><table class="t gp-students"><thead><tr><th>Фамилия, имя, отчество</th><th>Код ученика</th><th>Формат обучения</th><th>Посещаемость</th><th>Тесты, в среднем</th><th></th></tr></thead>
+    ${g.count ? `<div class="table-wrap"><table class="t gp-students"><thead><tr><th>Фамилия, имя, отчество</th><th>Код ученика</th><th>Формат обучения</th><th>Присутствие</th><th>Уроков пройдено</th><th></th></tr></thead>
       <tbody>${g.students.map(studentRow).join('')}</tbody></table></div>
       <p class="note" style="margin-top:10px"><b>Код ученика</b> — раздайте каждому лично (например, через CRM). Ученик вводит его один раз на своём телефоне или ноутбуке — дальше платформа узнаёт его сама: на уроке, в тесте, в итоговом. Список ФИО группы ученикам не показывается. Если код узнал кто-то другой — «Ещё → Выдать новый код».</p>
       <p class="note" style="margin-top:6px">Формат обучения: «Очно» — ходит в класс, «Онлайн» — учится удалённо (например, живёт в другой стране). Если очный ученик подключился онлайн, в посещаемости будет «онлайн вместо очного».</p>` : ''}
@@ -126,7 +126,7 @@ async function renderGroup(id) {
       <h1 class="title" style="font-size:40px">${esc(g.title)}</h1></div>
       <div class="actions"><a class="action secondary" href="#/exams" id="toExam">Итоговый тест группы</a><a class="action ghost" href="/api/teacher/groups/${g.id}/journal.csv">Скачать результаты тестов (CSV)</a></div></section>
     ${studentsCard}
-    ${attendanceCard(g, att)}
+    ${attendanceCard(g, att, j)}
     ${testsCard(g, j)}
     <details class="card lp-more" id="settings"><summary><b>Название группы и архив</b></summary>
       <form class="row" id="titleForm" novalidate style="margin-top:14px;align-items:flex-end">
@@ -220,43 +220,47 @@ const CELL = {
   absent: () => ['Не был', 'bad'],
 };
 
-function attendanceCard(g, att) {
+function attendanceCard(g, att, j = { rows: [] }) {
   if (!att || !att.meetings.length) {
-    return `<section class="card"><h3>Посещаемость</h3><p class="note">Ведётся сама, ничего отмечать не нужно. На странице урока выберите эту группу и нажмите «Вести урок» — занятие запишется. Ученик по ссылке группы один раз вводит свой код ученика; дальше платформа видит, кто в классе (подключён к той же сети, что ваш компьютер), кто онлайн и сколько минут, кто опоздал. Кто не может прийти — заранее нажимает «Не смогу быть» по той же ссылке и пишет причину.</p></section>`;
+    return `<section class="card"><h3>Присутствие на занятиях</h3><p class="note">Ведётся само, ничего отмечать не нужно. На странице урока выберите эту группу и нажмите «Вести урок» — занятие запишется. Ученик по ссылке группы один раз вводит свой код ученика; дальше платформа видит, кто в классе (подключён к той же сети, что ваш компьютер), кто онлайн и сколько минут, кто опоздал. Кто не может прийти — заранее нажимает «Не смогу быть» по той же ссылке и пишет причину.</p></section>`;
   }
   const ms = att.meetings.slice(-12); // последние 12 занятий
-  const cell = (c, live) => {
+  const done = Object.fromEntries((j.rows || []).map((r) => [r.key, r.cells]));
+  const cell = (c, live, key, lessonId) => {
     if (!c) return '<td class="att-cell none">—</td>';
     if (live && c.status === 'absent') return '<td class="att-cell none">ещё не пришёл</td>';
     const [label, cls, sub = ''] = CELL[c.status](c);
+    const caught = !live && (c.status === 'absent' || c.status === 'excused') && done[key]?.[lessonId]?.passed;
     const late = c.late ? `опоздал на ${c.lateMin} мин` : '';
-    return `<td class="att-cell ${cls}"><b>${esc(label)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}${late ? `<span class="att-late">${late}</span>` : ''}</td>`;
+    return `<td class="att-cell ${cls}"><b>${esc(label)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}${late ? `<span class="att-late">${late}</span>` : ''}${caught ? '<span class="att-caught">прошёл урок сам</span>' : ''}</td>`;
   };
   const signals = g.students.map((s) => ({ s, p: att.perStudent['s:' + s.id] }))
     .filter(({ p }) => p && (p.streak >= 2 || (p.percent !== null && p.percent < 70 && p.present + p.partial + p.absent >= 3)));
   return `<section class="card">
-    <h3>Посещаемость <span class="muted small" style="font-weight:400">— ведётся сама по ссылкам уроков группы · ${att.meetings.length} ${plural(att.meetings.length, 'занятие', 'занятия', 'занятий')}</span></h3>
+    <h3>Присутствие на занятиях <span class="muted small" style="font-weight:400">— ведётся само по ссылкам уроков группы · ${att.meetings.length} ${plural(att.meetings.length, 'занятие', 'занятия', 'занятий')}</span></h3>
     ${signals.length ? `<div class="att-signals">${signals.map(({ s, p }) => `<span class="pill red">${esc(s.fullName)} — ${p.streak >= 2 ? `пропустил ${p.streak} ${plural(p.streak, 'занятие', 'занятия', 'занятий')} подряд` : `посещаемость ${p.percent}%`}</span>`).join('')}</div>` : ''}
     <div class="table-wrap"><table class="t att-journal"><thead><tr><th>Ученик</th>${ms.map((m) => { const l = lessonName(m.lessonId); return `<th><a href="#/l/${m.lessonId}?g=${g.id}" title="${esc(l.full)}">${esc(dateLong(m.startedAt))}<br><span class="muted">${esc(l.head)}</span>${m.live ? '<br><span class="accent">● идёт сейчас</span>' : ''}</a></th>`; }).join('')}<th>За всё время</th></tr></thead>
-      <tbody>${g.students.map((s) => { const p = att.perStudent['s:' + s.id]; return `<tr data-name="${esc(s.fullName.toLowerCase())}"><td><b>${esc(s.fullName)}</b><span class="muted small gp-sub">${MODE[s.mode].toLowerCase()}</span></td>${ms.map((m) => cell(m.cells['s:' + s.id], m.live)).join('')}<td>${p && p.percent !== null ? `<span class="pc ${pctClass(p.percent)}">${p.percent}%</span>` : '<span class="muted">—</span>'}${p && p.excused ? `<span class="muted small gp-sub">отпрашивался ${p.excused} ${plural(p.excused, 'раз', 'раза', 'раз')}</span>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
+      <tbody>${g.students.map((s) => { const p = att.perStudent['s:' + s.id]; return `<tr data-name="${esc(s.fullName.toLowerCase())}"><td><b>${esc(s.fullName)}</b><span class="muted small gp-sub">${MODE[s.mode].toLowerCase()}</span></td>${ms.map((m) => cell(m.cells['s:' + s.id], m.live, 's:' + s.id, m.lessonId)).join('')}<td>${p && p.percent !== null ? `<span class="pc ${pctClass(p.percent)}">${p.percent}%</span>` : '<span class="muted">—</span>'}${p && p.excused ? `<span class="muted small gp-sub">отпрашивался ${p.excused} ${plural(p.excused, 'раз', 'раза', 'раз')}</span>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
     <p class="note" style="margin-top:12px">Минуты онлайн — сколько урок был открыт у ученика: это показывает, что страница была открыта, а не что ученик слушал. «Частично» — урок был открыт меньше порога (настройка в «Базе»). «Отпросился» в процент посещаемости не идёт. Нажмите на дату — откроется урок для этой группы.</p>
   </section>`;
 }
 
 // ───────── Тесты: лучший результат теста урока и итоговых
 function testsCard(g, j) {
-  const rows = j.rows;
-  if (!j.columns.length) return `<section class="card"><h3>Тесты</h3><p class="note">Результатов пока нет. Ученики попадают на тест урока кнопкой в конце презентации, если открыли урок по ссылке группы.</p></section>`;
+  const rows = j.rows, pass = j.passPercent ?? 70;
+  if (!j.columns.length) return `<section class="card"><h3>Уроки пройдены</h3><p class="note">Пока никто не проходил тесты уроков. Урок засчитывается пройденным, когда тест урока сдан не ниже ${pass}% — на занятии или потом самостоятельно.</p></section>`;
   const head = (c) => (c.exam ? `<a href="#/exams" class="accent">${esc(c.title)}</a>` : (() => { const l = lessonName(c.id); return `<a href="#/l/${c.id}?g=${g.id}" title="${esc(l.full)}">${esc(l.head)}</a>`; })());
+  const tries = (v) => (v.tries > 1 ? `<span class="gp-tries">${v.tries} ${plural(v.tries, 'попытка', 'попытки', 'попыток')}</span>` : '');
   const cell = (r, c) => {
     const v = r.cells[c.id];
-    if (!v) return `<td class="tq-cell ${r.inRoster ? 'gp-gap' : 'none'}">${r.inRoster ? 'не проходил' : '—'}</td>`;
-    return `<td class="tq-cell ${pctClass(v.best)}">${v.best}%${v.tries > 1 ? `<span class="gp-tries">${v.tries} ${plural(v.tries, 'попытка', 'попытки', 'попыток')}</span>` : ''}</td>`;
+    if (!v) return `<td class="att-cell ${r.inRoster ? 'gp-gap' : 'none'}">${r.inRoster ? '<b>Не проходил</b>' : '—'}</td>`;
+    if (c.exam) return `<td class="tq-cell ${pctClass(v.best)}">${v.best}%${tries(v)}</td>`;
+    return `<td class="att-cell ${v.passed ? 'good' : 'bad'}"><b>${v.passed ? 'Пройден' : 'Не пройден'}</b><span>тест ${v.best}%</span>${tries(v)}</td>`;
   };
   return `<section class="card">
-    <h3>Тесты <span class="muted small" style="font-weight:400">— лучший результат каждого ученика</span></h3>
-    <div class="table-wrap"><table class="t tq-table tq-journal"><thead><tr><th>Ученик</th>${j.columns.map((c) => `<th>${head(c)}</th>`).join('')}<th>В среднем по урокам</th></tr></thead>
-      <tbody>${rows.map((r) => `<tr data-name="${esc(r.name.toLowerCase())}"><td><b>${esc(r.name)}</b>${r.inRoster ? '' : '<span class="muted small gp-sub" title="Проходил по ссылке группы, но его нет в списке — добавьте его в группу или проверьте ФИО">нет в списке группы</span>'}</td>${j.columns.map((c) => cell(r, c)).join('')}<td>${r.avg === null || r.avg === undefined ? '<span class="muted">—</span>' : `<span class="pc ${pctClass(r.avg)}">${r.avg}%</span>`}</td></tr>`).join('')}</tbody></table></div>
-    <p class="note" style="margin-top:12px">Зелёный — 80% и выше, жёлтый — от 60 до 79%, красный — ниже 60%. Нажмите на урок — откроется его страница для этой группы.</p>
+    <h3>Уроки пройдены <span class="muted small" style="font-weight:400">— тест урока сдан не ниже ${pass}%, на занятии или потом самостоятельно</span></h3>
+    <div class="table-wrap"><table class="t tq-journal att-journal"><thead><tr><th>Ученик</th>${j.columns.map((c) => `<th>${head(c)}</th>`).join('')}<th>Итого</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr data-name="${esc(r.name.toLowerCase())}"><td><b>${esc(r.name)}</b>${r.inRoster ? '' : '<span class="muted small gp-sub" title="Проходил по ссылке группы, но его нет в списке — добавьте его в группу или проверьте ФИО">нет в списке группы</span>'}</td>${j.columns.map((c) => cell(r, c)).join('')}<td>${r.lessons ? `<span class="pc ${pctClass(Math.round((r.passed / r.lessons) * 100))}">${r.passed} из ${r.lessons}</span>` : '<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table></div>
+    <p class="note" style="margin-top:12px">«Присутствовал» и «прошёл урок» — разные вещи: можно быть на занятии и не пройти урок, а можно пропустить занятие и пройти урок самостоятельно по ссылке группы. Порог — в «Базе». Итоговые тесты — в процентах.</p>
   </section>`;
 }

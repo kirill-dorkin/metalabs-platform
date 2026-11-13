@@ -6,6 +6,7 @@ import { HttpError } from '../http.js';
 import { loadBank, gradeQuestion, correctSet, slideUrl, canon, idsOf } from '../../engine/lessons.js';
 import * as groups from './groups.js';
 import { groupOfCode } from './live.js';
+import * as settings from './settings.js';
 
 const now = () => Date.now();
 const uid = () => crypto.randomUUID();
@@ -283,6 +284,9 @@ export async function lessonResults(lessonId, since, groupId) {
     }
   }
   list.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+  // «прошёл урок» — лучший результат не ниже порога (отдельно от «присутствовал на занятии»)
+  const { passPercent } = await settings.attendance();
+  for (const s of list) s.passed = s.best !== null && s.best >= passPercent;
 
   // Вопросы — по ПЕРВОЙ попытке каждого ученика: так видно, что было непонятно после урока
   const firsts = new Map();
@@ -297,6 +301,7 @@ export async function lessonResults(lessonId, since, groupId) {
   return {
     lesson: { id: lesson.id, title: lesson.title, url: lesson.review ? null : slideUrl(lesson.id), count: total, review: !!lesson.review },
     group: group ? { id: group.id, title: group.title, count: group.roster.length } : null,
+    passPercent, passedCount: list.filter((s) => s.passed).length,
     students: list,
     attempts: rows.length,
     avgFirst: avg(list.map((s) => s.first).filter((v) => v !== null)),

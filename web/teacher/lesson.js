@@ -122,13 +122,16 @@ function duringHtml() {
 
 // 3. После урока: тест
 function afterShell() {
-  if (!S.hasQuiz) return `<section class="card lp-step"><span class="lp-k">3</span><div class="lp-body"><h2>Тест после урока</h2><p class="note">У этого урока нет теста.</p></div></section>`;
-  return `<section class="card lp-step"><span class="lp-k">${S.id.startsWith('review/') ? '✓' : '3'}</span><div class="lp-body"><h2>${S.id.startsWith('review/') ? 'Результаты' : 'Тест после урока'}</h2><div id="lpResults"><p class="note">Загружаю…</p></div></div></section>`;
+  if (!S.hasQuiz) return `<section class="card lp-step"><span class="lp-k">3</span><div class="lp-body"><h2>Урок пройден?</h2><p class="note">У этого урока нет теста.</p></div></section>`;
+  return `<section class="card lp-step"><span class="lp-k">${S.id.startsWith('review/') ? '✓' : '3'}</span><div class="lp-body"><h2>${S.id.startsWith('review/') ? 'Результаты' : 'Урок пройден? Тест после урока'}</h2><div id="lpResults"><p class="note">Загружаю…</p></div></div></section>`;
 }
 
 function resultsHtml(d) {
+  S.results = d; // для присутствия: «не был, но прошёл урок сам»
   const real = d.students.filter((s) => !s.missing);
-  const passed = real.filter((s) => s.tries > 0).length;
+  const tried = real.filter((s) => s.tries > 0).length;
+  const passed = d.passedCount ?? 0, pass = d.passPercent ?? 70;
+  const lessonPill = (s) => (s.passed ? '<span class="pill lime">урок пройден</span>' : s.tries ? '<span class="pill orange">урок не пройден</span>' : '');
   const total = d.group ? d.group.count : real.length;
   const active = real.filter((s) => s.active).length;
   const missing = d.students.filter((s) => s.missing).length;
@@ -136,13 +139,13 @@ function resultsHtml(d) {
   const rows = d.students.map((s) => {
     const open = S.openRows.has(s.key);
     const name = `<b>${esc(s.name)}</b>${s.devices > 1 ? ` <span class="pill orange" title="Под этим именем проходили с ${s.devices} разных устройств (телефон и компьютер — нормально). Если ученик был один — проверьте, сам ли он проходил.">${s.devices} ${plural(s.devices, 'устройство', 'устройства', 'устройств')}</span>` : ''}${s.active ? ` <span class="pill lime">проходит · ${s.active.answered}/${s.active.total}</span>` : ''}`;
-    if (s.missing) return `<tr class="lp-miss"><td><span class="tq-caret" style="visibility:hidden">▸</span> ${name}</td><td colspan="3"><span class="pill red">не проходил</span></td><td class="lp-hm"></td><td class="lp-hm"></td></tr>`;
+    if (s.missing) return `<tr class="lp-miss"><td><span class="tq-caret" style="visibility:hidden">▸</span> ${name}</td><td colspan="4"><span class="pill red">не проходил</span></td><td class="lp-hm"></td><td class="lp-hm"></td></tr>`;
     return `<tr class="tq-st${open ? ' open' : ''}" data-key="${esc(s.key)}">
       <td><span class="tq-caret">▸</span> ${name}</td>
-      <td class="lp-hm">${s.tries}</td><td>${cell(s.first)}</td><td>${cell(s.best)}</td>
+      <td>${lessonPill(s)}</td><td class="lp-hm">${s.tries}</td><td>${cell(s.first)}</td><td>${cell(s.best)}</td>
       <td class="small lp-hm">${s.tries ? (s.weak.map(esc).join(', ') || '<span class="tq-green">всё верно</span>') : ''}</td>
       <td class="mono small lp-hm">${when(s.lastAt)}</td></tr>
-      <tr class="tq-tries${open ? '' : ' hidden'}" data-for="${esc(s.key)}"><td colspan="6"><div class="tq-trylist">
+      <tr class="tq-tries${open ? '' : ' hidden'}" data-for="${esc(s.key)}"><td colspan="7"><div class="tq-trylist">
         ${s.attempts.map((a, i) => `<div class="tq-try"><span class="mono small">Попытка ${i + 1} · ${when(a.createdAt)}</span>
           ${a.status === 'done' ? cell(a.percent) : `<span class="pill lime">проходит · ${a.answered}/${a.total}</span>`}
           ${a.status === 'done' ? `<a class="text-btn" href="#/lessons/a/${a.id}">Ответы →</a>` : '<span></span>'}
@@ -151,7 +154,8 @@ function resultsHtml(d) {
   }).join('');
   const hard = [...d.questions].filter((q) => q.n).sort((a, b) => a.right / a.n - b.right / b.n);
   return `<div class="kpis lp-kpis">
-      <div class="kpi"><span>Прошли тест</span><b class="lime">${passed}${d.group ? ` <small>из ${total}</small>` : ''}</b></div>
+      <div class="kpi"><span>Урок пройден</span><b class="lime">${passed}${d.group ? ` <small>из ${total}</small>` : ''}</b></div>
+      <div class="kpi"><span>Проходили тест</span><b>${tried}</b></div>
       <div class="kpi"><span>С первой попытки</span><b>${d.avgFirst ?? '—'}${d.avgFirst !== null ? '%' : ''}</b></div>
       <div class="kpi"><span>Лучший, в среднем</span><b>${d.avgBest ?? '—'}${d.avgBest !== null ? '%' : ''}</b></div>
       <div class="kpi"><span>Проходят сейчас</span><b>${active}</b></div>
@@ -159,8 +163,9 @@ function resultsHtml(d) {
     ${S.id.startsWith('review/') ? '' : `<div class="lp-link" style="margin-top:14px"><div class="lp-link-l"><span class="small muted">Ссылка на тест${room() ? ' для ' + esc(group().title) + ' — ученики подтверждают себя кодом ученика' : ''}</span><span class="mono lp-url">${esc(link)}</span></div>
       <div class="actions"><button class="action secondary" data-copy="${esc(link)}">Копировать</button><button class="action ghost" id="pj">На экран</button></div></div>
       <p class="note">${room() ? 'Ученики, которые открыли урок по ссылке группы, попадают на тест кнопкой в конце презентации.' : 'Без ссылки группы ученики сами выбирают урок и пишут фамилию и имя.'}</p>`}
-    ${d.students.length ? `<div class="table-wrap" style="margin-top:14px"><table class="t tq-table tq-students"><thead><tr><th>Ученик${missing ? ` <span class="muted small" style="font-weight:400">· не проходили: ${missing}</span>` : ''}</th><th class="lp-hm">Попыток</th><th>Первая</th><th>Лучшая</th><th class="lp-hm">Ошибки в последней</th><th class="lp-hm">Когда</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    ${d.students.length ? `<div class="table-wrap" style="margin-top:14px"><table class="t tq-table tq-students"><thead><tr><th>Ученик${missing ? ` <span class="muted small" style="font-weight:400">· не проходили: ${missing}</span>` : ''}</th><th>Урок</th><th class="lp-hm">Попыток</th><th>Первая</th><th>Лучшая</th><th class="lp-hm">Ошибки в последней</th><th class="lp-hm">Когда</th></tr></thead><tbody>${rows}</tbody></table></div>`
       : '<p class="note" style="margin-top:14px">Этот тест ещё никто не проходил.</p>'}
+    <p class="note" style="margin-top:10px">Урок пройден — лучший результат теста не ниже ${pass}% (порог — в «Базе»). Это не то же самое, что присутствие на занятии: урок можно пройти и потом самостоятельно.</p>
     ${hard.length ? `<details class="lp-more" id="hardQ"${S.hardOpen ? ' open' : ''}><summary>Вопросы по первой попытке — что осталось непонятным (${hard.length})</summary>
       ${hard.map((qq) => {
         const p = Math.round((qq.right / qq.n) * 100);
@@ -213,10 +218,10 @@ const dayTime = (ms) => new Date(ms).toLocaleString('ru-RU', { day: 'numeric', m
 
 function attendanceHtml(list) {
   const g = group();
-  if (!g) return '<b>Посещаемость</b> <span class="muted small">— выберите группу вверху: посещаемость ведётся по ссылке группы</span>';
+  if (!g) return '<b>Присутствие на занятии</b> <span class="muted small">— выберите группу вверху: посещаемость ведётся по ссылке группы</span>';
   const m = list[S.attPick ?? 0] || list[0];
   if (!m) {
-    return `<b>Посещаемость</b> <span class="muted small">— отметится сама</span>
+    return `<b>Присутствие на занятии</b> <span class="muted small">— отметится сама</span>
       <p class="note" style="margin-top:8px">Когда вы начнёте «Вести урок для ${esc(g.title)}», занятие запишется само. Ученики, открывшие ссылку группы, один раз вводят свой код ученика — дальше платформа сама видит, кто в классе (та же сеть, что ваш компьютер), кто онлайн и сколько минут, кто опоздал. Кто не может прийти — заранее нажимает «Не смогу быть» по той же ссылке.</p>`;
   }
   const t = m.totals;
@@ -230,11 +235,12 @@ function attendanceHtml(list) {
     s.place === 'online' && s.watched !== null && s.watched < 70 ? `урок был на экране ${s.watched}% времени` : '',
     s.gaps > 1 ? `связь прерывалась ${s.gaps} ${plural(s.gaps, 'раз', 'раза', 'раз')}` : '',
     s.status === 'excused' && s.reason ? 'причина: «' + esc(s.reason) + '»' : '',
+    !m.live && (s.status === 'absent' || s.status === 'excused') && S.results?.students.find((x) => x.studentId && x.studentId === s.studentId)?.passed ? 'прошёл урок сам' : '',
     s.qr ? 'отметился по QR' : '',
     s.mode === 'online' ? 'учится онлайн' : '',
     s.inRoster ? '' : 'нет в списке группы',
   ].filter(Boolean).join(' · ');
-  return `<div class="att-head"><b>Посещаемость</b>
+  return `<div class="att-head"><b>Присутствие на занятии</b>
       ${m.live ? '<span class="pill lime"><span class="dot"></span>идёт занятие</span>' : `<span class="muted small">занятие ${esc(dayTime(m.startedAt))} · ${m.minutes} мин</span>`}
       ${list.length > 1 ? `<span class="att-dates">${list.map((x, i) => `<button type="button" class="text-btn${x === m ? ' on' : ''}" data-att="${i}">${esc(new Date(x.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }))}</button>`).join('')}</span>` : ''}</div>
     <div class="att-sum">

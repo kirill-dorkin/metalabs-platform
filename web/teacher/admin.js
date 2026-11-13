@@ -19,11 +19,12 @@ export async function render() {
       <p class="note">Перенос ничего не удаляет: строки со старого сайта добавляются или обновляются по id. Запускать можно сколько угодно раз.</p>
     </div>
     <form class="card stack" id="attForm" novalidate>
-      <span class="eyebrow" style="margin:0">Посещаемость: пороги</span>
-      <p class="note">Как платформа ставит статусы. Подстройте после первых настоящих уроков — пересчитывать ничего не нужно, статусы считаются при показе.</p>
+      <span class="eyebrow" style="margin:0">Пороги: присутствие и «урок пройден»</span>
+      <p class="note">«Присутствовал» — про занятие, «прошёл урок» — про результат теста урока (в любое время). Подстройте после первых настоящих уроков — пересчитывать ничего не нужно, статусы считаются при показе.</p>
       <div class="row" style="align-items:flex-end">
         <label class="field" style="width:260px"><span>Онлайн засчитывается как «был», если урок был открыт не меньше, %</span><input class="input" name="presentPercent" type="number" min="10" max="100"></label>
         <label class="field" style="width:260px"><span>«Опоздал» и «ушёл раньше» — если больше, минут</span><input class="input" name="lateMin" type="number" min="1" max="60"></label>
+        <label class="field" style="width:260px"><span>Урок пройден, если тест урока сдан не ниже, %</span><input class="input" name="passPercent" type="number" min="10" max="100"></label>
         <button class="action secondary">Сохранить</button>
       </div>
       <p class="note" id="attNote"></p>
@@ -34,7 +35,7 @@ export async function render() {
   $('#attForm').onsubmit = async (e) => {
     e.preventDefault();
     const f = e.target;
-    try { await api('/api/teacher/settings/attendance', { method: 'PUT', body: { presentPercent: f.presentPercent.value, lateMin: f.lateMin.value } }); toast('Пороги сохранены'); loadAttendance(); }
+    try { await api('/api/teacher/settings/attendance', { method: 'PUT', body: { presentPercent: f.presentPercent.value, lateMin: f.lateMin.value, passPercent: f.passPercent.value } }); toast('Пороги сохранены'); loadAttendance(); }
     catch (err) { toast(err.message); }
   };
   $('#sync').onclick = async () => {
@@ -69,6 +70,7 @@ async function loadAttendance() {
     const f = $('#attForm');
     f.presentPercent.value = a.presentPercent;
     f.lateMin.value = a.lateMin;
-    $('#attNote').textContent = `По умолчанию: ${a.defaults.presentPercent}% и ${a.defaults.lateMin} минут. Сейчас: онлайн меньше ${a.presentPercent}% урока — «частично», пришёл позже ${a.lateMin} минут — «опоздал».`;
+    f.passPercent.value = a.passPercent;
+    $('#attNote').textContent = `По умолчанию: ${a.defaults.presentPercent}%, ${a.defaults.lateMin} минут, ${a.defaults.passPercent}%. Сейчас: онлайн меньше ${a.presentPercent}% занятия — «частично», пришёл позже ${a.lateMin} минут — «опоздал», тест урока от ${a.passPercent}% — «урок пройден».`;
   } catch (e) { $('#attNote').textContent = e.message; }
 }

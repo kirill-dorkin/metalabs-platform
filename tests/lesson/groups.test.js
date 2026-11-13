@@ -165,3 +165,38 @@ test('журнал группы: итоговый из тестирования 
     assert.deepEqual(j.rows.map((r) => [r.name, !!r.cells['exam:b1']]), [['Орлова Мария', true]]);
   } finally { server.close(); }
 });
+
+test('«прошёл урок» отдельно от «присутствовал»: тест не ниже порога, порог — в настройках', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Пройден-тест', students: 'Отличник Олег\nСлабый Сергей\nНовиков Никита' })).data;
+    const room = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data;
+    const pin = Object.fromEntries(g.students.map((s) => [s.lastName, s.pin]));
+    const take = async (last, right) => {
+      const r = (await call('POST', '/api/lesson/start', { lessonId: 'js/14', g: room.code, device: 'd-' + last, pin: pin[last] })).data;
+      const st = (await call('GET', '/api/lesson/state', undefined, tok(r.token))).data;
+      const pos = (q, t) => q.options.indexOf(t);
+      if (right) {
+        await call('PUT', '/api/lesson/answer', { id: 'q1', choice: [pos(st.questions[0], 'null')] }, tok(r.token));
+        await call('PUT', '/api/lesson/answer', { id: 'q2', choice: [pos(st.questions[1], 'NodeList')] }, tok(r.token));
+        await call('PUT', '/api/lesson/answer', { id: 'q3', choice: [pos(st.questions[2], 'forEach'), pos(st.questions[2], 'length')] }, tok(r.token));
+      } else await call('PUT', '/api/lesson/answer', { id: 'q2', choice: [pos(st.questions[1], 'NodeList')] }, tok(r.token));
+      await call('POST', '/api/lesson/finish', undefined, tok(r.token));
+    };
+    await take('Отличник', true);  // 100%
+    await take('Слабый', false);   // 33%
+    let res = (await call('GET', `/api/teacher/lessons/js/14/results?group=${g.id}`)).data;
+    const by = Object.fromEntries(res.students.map((s) => [s.name, s.passed]));
+    assert.deepEqual(by, { 'Новиков Никита': false, 'Отличник Олег': true, 'Слабый Сергей': false });
+    assert.deepEqual([res.passPercent, res.passedCount], [70, 1]);
+    let j = (await call('GET', `/api/teacher/groups/${g.id}`)).data.journal;
+    assert.deepEqual(j.rows.map((r) => [r.name, r.passed, r.lessons]), [['Новиков Никита', 0, 1], ['Отличник Олег', 1, 1], ['Слабый Сергей', 0, 1]]);
+    assert.equal(j.rows.find((r) => r.name === 'Слабый Сергей').cells['js/14'].passed, false);
+    // порог 30% — и Слабый «прошёл»
+    await call('PUT', '/api/teacher/settings/attendance', { passPercent: 30 });
+    j = (await call('GET', `/api/teacher/groups/${g.id}`)).data.journal;
+    assert.equal(j.rows.find((r) => r.name === 'Слабый Сергей').passed, 1);
+    await call('PUT', '/api/teacher/settings/attendance', { passPercent: 70 });
+  } finally { server.close(); }
+});
