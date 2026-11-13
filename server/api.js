@@ -20,6 +20,8 @@ import { wrap, clientIp, attemptToken as token, isDeployed, rateLimit, sendCsv, 
 
 const safeFileName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '_').slice(0, 80) || 'report';
 const lessonId = (req) => req.params.track + '/' + req.params.n;
+// /api/health: видит ли сервер файлы уроков (на Vercel — includeFiles) и делает ли версию без ответов
+const slidesProbe = () => { try { return /correct: -1/.test(lessonSource('js/20', 'live') || '') ? 'ok' : 'нет файлов уроков'; } catch (e) { return 'ошибка: ' + e.message; } };
 
 export function createApi() {
   const api = express.Router();
@@ -185,7 +187,7 @@ export function createApi() {
   api.get('/health', wrap(async (req, res) => {
     // песочница для кода учеников (практика JS / TS): работает ли запуск на этом сервере
     const probe = await runSandboxAsync({ key: 'health', lang: 'ts', code: 'const n: number = 2 + 2;', checks: [{ id: 'ok', expr: 'n === 4' }] });
-    const info = { node: process.version, sandbox: probe.r?.ok === true ? 'ok' : probe.error || 'нет', lessons: lesson.lessons().length, exams: exam.examList().map((b) => b.id) };
+    const info = { node: process.version, sandbox: probe.r?.ok === true ? 'ok' : probe.error || 'нет', slides: slidesProbe(), lessons: lesson.lessons().length, exams: exam.examList().map((b) => b.id) };
     let db;
     try { db = await getDb(); } catch (e) { return res.status(503).json({ ok: false, error: e.message, ...info }); }
     res.json({ ok: true, db: db.kind, ...info });

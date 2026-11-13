@@ -236,5 +236,6 @@ test('слайды: сервер берёт уроки из course/ — они �
   assert.match(live, /correct: -1/);
   assert.ok(!/correct: [0-9]/.test(live), 'ни одного правильного ответа');
   assert.equal(lessonSource('js/99', 'full'), null);
+  assert.equal((await call('GET', '/api/health')).data.slides, 'ok', '/api/health видит уроки');
   assert.equal(lessonSource('../../server/auth', 'full'), null, 'путь за пределы курса не читается');
 });
