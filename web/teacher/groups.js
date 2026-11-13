@@ -57,6 +57,16 @@ async function renderList() {
     </div>
     ${!list.length && showArch ? '<p class="note">Архив пуст.</p>' : ''}
   </main>`;
+  // профиль группы на карточке — после отрисовки (считается по данным, не задерживает страницу)
+  $$('[data-profile]').forEach(async (el) => {
+    try {
+      const p = await api('/api/teacher/groups/' + el.dataset.profile + '/profile');
+      if (p.kind === 'little' || !document.contains(el)) return;
+      el.className = 'gpf-kind gpf-' + p.kind + ' gpf-chip';
+      el.textContent = KIND[p.kind][0] + (p.mixed ? ' · разнородная' : '');
+      el.title = p.reasons.map((r) => r.text).join(' · ');
+    } catch { /* без профиля */ }
+  });
   $('#newGroup')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target;

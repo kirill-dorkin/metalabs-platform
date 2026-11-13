@@ -121,7 +121,7 @@ export function overviewCard(x) {
   const cur = x.current.length ? x.current.map((c) => `<a class="pg-ov-next" href="#/l/${c.id}?g=${x.id}" style="--tc:${c.color}">${esc(c.name)}</a>`).join('') : '<span class="muted">курс пройден</span>';
   const block = x.blocks.find((b) => !b.complete);
   return `<article class="card gp-card pg-ov">
-    <a class="pg-ov-head" href="#/groups/${x.id}"><span class="eyebrow" style="margin:0">${x.count} ${plural(x.count, 'ученик', 'ученика', 'учеников')}${x.online ? ` · онлайн ${x.online}` : ''}</span><h2>${esc(x.title)}</h2></a>
+    <a class="pg-ov-head" href="#/groups/${x.id}"><span class="gpf-chip" data-profile="${x.id}"></span><span class="eyebrow" style="margin:0">${x.count} ${plural(x.count, 'ученик', 'ученика', 'учеников')}${x.online ? ` · онлайн ${x.online}` : ''}</span><h2>${esc(x.title)}</h2></a>
     ${x.set ? `<div class="pg-ov-row"><small>Следующий урок</small>${cur}</div>
       <div class="pg-ov-track" aria-label="Программа: ${x.done} из ${x.total} уроков">${x.tracks.map((t) => `<i style="--tc:${t.color};flex:${t.total}" class="${t.status}" title="${esc(t.name)}: ${t.done} из ${t.total}"><b style="width:${bar(t.done, t.total)}%"></b></i>`).join('')}</div>
       <div class="pg-ov-meta">${block ? `Блок ${block.n}: ${block.done} из ${block.total}` : 'Все блоки пройдены'}${x.forecast?.date ? ` · закончим ≈ ${dateLong(x.forecast.date)}` : ''}</div>
