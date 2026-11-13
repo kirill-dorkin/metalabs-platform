@@ -124,6 +124,8 @@ const MIGRATIONS = [
   ['exam_sessions', 'group_id', 'TEXT'],
 ];
 
+const SEED_GROUPS = [['grp15', '15 группа'], ['grp16', '16 группа'], ['grp17', '17 группа']];
+
 let dbPromise = null;
 
 export function getDb() {
@@ -171,6 +173,12 @@ async function openPostgres(url) {
   });
   for (const sql of SCHEMA('BIGINT')) await pool.query(sql);
   for (const [table, col, type] of MIGRATIONS) await pool.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col} ${type}`);
+  // Группы пользователя (13.11.2026: «создай 15, 16 и 17 группы, учеников добавлю позже»). Только на сайте (Vercel + Postgres),
+  // один раз: если группы с таким id или названием уже есть (переименовали, в архиве) — не трогаем. Дальше ими управляет кабинет.
+  if (process.env.VERCEL) for (const [gid, title] of SEED_GROUPS) {
+    await pool.query(`INSERT INTO study_groups (id, title, roster, created_at, archived) SELECT $1::text, $2::text, '[]', $3::bigint, 0
+      WHERE NOT EXISTS (SELECT 1 FROM study_groups WHERE id = $1::text OR LOWER(title) = LOWER($2::text)) ON CONFLICT (id) DO NOTHING`, [gid, title, Date.now()]);
+  }
   const conv = (sql) => { let i = 0; return sql.replace(/\?/g, () => `$${++i}`); };
   return {
     kind: 'postgres',

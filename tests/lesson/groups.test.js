@@ -61,10 +61,20 @@ test('группы: ссылка урока, тест по списку, рез�
     // итоговое тестирование группы
     const s = (await call('POST', '/api/teacher/sessions', { title: 'FS-16 · блок 2', block: 'b2', groupId: g.id, roster: g.roster.join('\n') })).data;
     assert.equal(s.groupId, g.id);
+    // достаточно группы и блока: название, список и время подставляются сами
+    const s2 = (await call('POST', '/api/teacher/sessions', { block: 'b3', groupId: g.id })).data;
+    assert.match(s2.title, /^FS-16 · блок 3 · \d+ \S+$/);
+    assert.equal(s2.roster.length, 3);
+    assert.ok(s2.durationMin >= 105 && s2.durationMin <= 135, 'время — по банку блока: ' + s2.durationMin);
+    const ex = (await call('GET', '/api/teacher/exams')).data;
+    assert.ok(ex.every((b) => b.duration >= 10), 'у блоков есть время по умолчанию');
 
-    // правка списка и архив
+    // правка списка: открытые тестирования группы получают новый список, закрытые — нет
+    await call('PATCH', `/api/teacher/sessions/${s.id}`, { status: 'closed' });
     r = await call('PATCH', `/api/teacher/groups/${g.id}`, { roster: 'Иванова Айпери\nТокоев Нурлан' });
     assert.equal(r.data.count, 2);
+    assert.equal((await call('GET', `/api/teacher/sessions/${s2.id}`)).data.session.roster.length, 2, 'открытое — обновилось');
+    assert.equal((await call('GET', `/api/teacher/sessions/${s.id}`)).data.session.roster.length, 3, 'закрытое — как было');
     await call('PATCH', `/api/teacher/groups/${g.id}`, { archived: true });
     assert.equal((await call('GET', '/api/teacher/groups')).data.length, 0, 'архивные не в списке');
     assert.equal((await call('GET', '/api/teacher/groups?archived=1')).data.length, 1);

@@ -22,7 +22,7 @@ function bankById(blockId) {
   if (!bank) throw new HttpError(400, 'Нет такого итогового теста', { field: 'block' });
   return bank;
 }
-export const examList = () => EXAMS.map((b) => ({ id: b.id, block: b.block, title: b.title, lessons: b.lessons, stats: bankStats(b) }));
+export const examList = () => EXAMS.map((b) => ({ id: b.id, block: b.block, title: b.title, lessons: b.lessons, stats: bankStats(b), duration: defaultDuration(b) }));
 
 // ─────────────── ФИО
 export function cleanNamePart(s) {
@@ -96,13 +96,22 @@ function checkSessionFields({ title, durationMin, roster }) {
   }
 }
 
-// groupId — тестирование группы: в журнале группы появится его результат
-export async function createSession({ title, durationMin = 120, roster = '', block = DEFAULT_EXAM, variants = false, groupId = '' }) {
+// Время теста по умолчанию — сколько занимает банк блока (кратно 5 минутам)
+export const defaultDuration = (bank) => Math.min(240, Math.max(10, Math.ceil(bankStats(bank).minutes / 5) * 5));
+const DATE = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: process.env.APP_TZ || 'Asia/Bishkek' });
+
+// groupId — тестирование группы: название, список учеников и время подставляются сами (достаточно группы и блока);
+// результат попадёт в журнал группы, список учеников обновляется вместе с группой, пока тестирование открыто
+export async function createSession({ title, durationMin, roster, block = DEFAULT_EXAM, variants = false, groupId = '' }) {
   const db = await getDb();
   const group = groupId ? await groups.get(groupId) : null;
+  const bank = bankById(block);
+  if (group && !String(title || '').trim()) title = `${group.title} · блок ${bank.block} · ${DATE(now())}`;
+  if (group && (roster === undefined || roster === null || !String(roster).trim())) roster = group.roster.join('\n');
+  if (durationMin === undefined || durationMin === null || durationMin === '') durationMin = defaultDuration(bank);
+  roster ??= '';
   const t = String(title || '').trim();
   checkSessionFields({ title: t, durationMin, roster });
-  const bank = bankById(block);
   const d = Number(durationMin);
   const v = variants === true || variants === 'on' || variants === '1' || variants === 1 ? 1 : 0;
   const row = { id: id(9), title: t, code: await uniqueCode(db), status: 'open', duration_min: d, roster: JSON.stringify(parseRoster(roster)), created_at: now(), block: bank.id, variants: v, group_id: group?.id ?? null };
@@ -583,3 +592,14 @@ export function bankView(blockId) {
 }
 
 export { parse };
+
+// Список группы изменился — открытые тестирования этой группы получают новый список (кто сдавал — пересопоставляется)
+export async function syncGroupRoster(group) {
+  const db = await getDb();
+  const rows = await db.all("SELECT id FROM exam_sessions WHERE group_id = ? AND status = 'open'", [group.id]);
+  for (const r of rows) {
+    await db.run('UPDATE exam_sessions SET roster = ? WHERE id = ?', [JSON.stringify(parseRoster(group.roster.join('\n'))), r.id]);
+    await relinkRoster(r.id);
+  }
+  return rows.length;
+}

@@ -26,8 +26,10 @@ function checkSessionForm(form) {
   const fd = new FormData(form);
   let ok = true;
   const set = (name, msg) => { fieldErr(form, name, msg); if (msg && ok) { form.querySelector(`[name="${name}"]`).focus(); ok = false; } };
-  if (fd.has('title')) set('title', titleError(fd.get('title')));
-  if (fd.has('durationMin')) set('durationMin', durationError(fd.get('durationMin')));
+  // в новом тестировании название и время необязательны — подставятся сами
+  const optional = form.id === 'createForm';
+  if (fd.has('title') && !(optional && !String(fd.get('title')).trim())) set('title', titleError(fd.get('title')));
+  if (fd.has('durationMin') && !(optional && !String(fd.get('durationMin')).trim())) set('durationMin', durationError(fd.get('durationMin')));
   if (fd.has('roster')) { const bad = rosterErrors(fd.get('roster')); set('roster', bad.length ? rosterMsg(bad) : ''); }
   return ok;
 }
@@ -70,81 +72,115 @@ const modeLang = (mode) => (mode === 'css' || mode === 'html' ? mode : 'js');
 const MODE_FILE = { html: 'index.html', css: 'styles.css', js: 'script.js', ts: 'index.ts', read: 'код' };
 const READ_FILE = { jsx: 'Component.jsx', ts: 'service.ts', js: 'server.js' };
 
-// ───────────────────────── Главная
+// ───────────────────────── Главная: новое тестирование (группа + раздел — и всё) и созданные тестирования
 let exams = [];
 const examOptions = (selected) => exams.map((b) => `<option value="${b.id}" ${b.id === selected ? 'selected' : ''}>Блок ${b.block} · ${esc(b.title)} (${esc(b.lessons)})</option>`).join('');
+const hours = (min) => { const h = Math.round((min / 60) * 2) / 2; return (h % 1 ? String(h).replace('.', ',') : h) + ' ч'; };
+const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 
 async function renderHome() {
   const [data, groups] = await Promise.all([api('/api/teacher/sessions'), api('/api/teacher/groups')]);
   const sessions = data.sessions;
-  const gPick = store.get('mle_group') || '';
   exams = data.exams;
-  let pick = store.get('mle_block');
-  if (!exams.some((b) => b.id === pick)) pick = exams[exams.length - 1]?.id;
-  const bank = exams.find((b) => b.id === pick).stats;
-  app.innerHTML = `<main class="t-main stack">
-    <div><span class="eyebrow">Итоговые тесты блоков</span><h1 class="title">Тестирования групп</h1></div>
-    <div class="t-grid wide-left">
-      <form class="card stack" id="createForm" novalidate>
-        <span class="eyebrow" style="margin:0">Новое тестирование</span>
-        <label class="field"><span>Блок курса</span><select class="input" name="block" id="blockPick">${examOptions(pick)}</select></label>
-        ${groups.length ? `<label class="field"><span>Группа</span><select class="input" name="groupId" id="groupPick"><option value="">— без группы —</option>${groups.map((g) => `<option value="${g.id}" ${g.id === gPick ? 'selected' : ''}>${esc(g.title)} · ${g.count} уч.</option>`).join('')}</select><small>Список учеников и название подставятся из группы, результат попадёт в её журнал.</small></label>` : ''}
-        <label class="field"><span>Название — группа и дата</span><input class="input" name="title" placeholder="FS-16 · итоговый тест блока" required></label>
-        <div class="row" style="align-items:flex-end">
-          <label class="field" style="width:160px"><span>Минут на тест</span><input class="input" name="durationMin" type="number" min="10" max="240" value="120"></label>
-          <p class="note" style="flex:1;min-width:200px">Таймер у каждого ученика свой и стартует, когда он нажимает «Начать».</p>
-        </div>
-        <label class="check-row"><input type="checkbox" name="variants" ${bank.reserve ? '' : 'disabled'}> <span><b>Разные вопросы у соседей</b> — часть вопросов каждому ученику подбирается из запасных. Число вопросов и баллы по темам у всех одинаковые.${bank.reserve ? ` Запасных вопросов: ${bank.reserve}.` : ' В этом блоке запасных вопросов нет.'}</span></label>
-        <label class="field"><span>Список группы — ФИО как в паспорте, по одному в строке</span>
-          <textarea class="input" name="roster" rows="6" placeholder="Асанова Алина Бакытовна&#10;Иванов Пётр Сергеевич"></textarea>
-          <small>Кто из списка не пройдёт тест, попадёт в отчёт как «не сдавал». Можно заполнить позже.</small></label>
-        <div><button class="action big">Создать и получить код ↗</button></div>
-      </form>
-      <div class="card stack">
-        <span class="eyebrow" style="margin:0">Что в тесте</span>
-        <div class="kpis">
-          <div class="kpi"><span>Вопросов</span><b class="lime">${bank.questions}</b></div>
-          <div class="kpi"><span>Практика</span><b>${bank.practice}</b></div>
-          <div class="kpi"><span>Баллов</span><b>${bank.points}</b></div>
-          <div class="kpi"><span>Время</span><b>~${Math.round(bank.minutes / 60 * 2) / 2} ч</b></div>
-        </div>
-        <div class="instruction-rows">
-          <div><span class="step-num">01</span><p><b>${bank.perLevel[1]}</b> базовых вопросов · 1 балл</p></div>
-          <div><span class="step-num">02</span><p><b>${bank.perLevel[2]}</b> на чтение кода · 2 балла</p></div>
-          <div><span class="step-num">03</span><p><b>${bank.perLevel[3]}</b> на анализ и ошибки · 3 балла</p></div>
-          <div><span class="step-num">04</span><p><b>${bank.perLevel[4]}</b> практических заданий с кодом · 10 баллов</p></div>
-        </div>
-        <div><a class="action secondary" href="#/bank/exam/${pick}">Все вопросы и ответы →</a></div>
+  const groupTitle = Object.fromEntries(groups.map((g) => [g.id, g.title]));
+  // выбор запоминается: группа и раздел — как в прошлый раз
+  let gid = store.get('mle_group');
+  if (gid === null || (gid && !groups.some((g) => g.id === gid))) gid = groups[0]?.id || '';
+  let bid = store.get('mle_block');
+  if (!exams.some((b) => b.id === bid)) bid = exams[exams.length - 1]?.id;
+
+  const open = sessions.filter((s) => s.status === 'open');
+  const row = (s) => `<tr class="clickable" data-id="${s.id}">
+      <td><b>${esc(s.groupId && groupTitle[s.groupId] ? groupTitle[s.groupId] : s.title)}</b>${s.groupId && groupTitle[s.groupId] ? '' : ' <span class="muted small">без группы</span>'}</td>
+      <td>Блок ${esc(String(exams.find((b) => b.id === s.block)?.block ?? ''))} <span class="muted small lp-hm">· ${esc(s.blockTitle)}</span></td>
+      <td class="num accent" style="font-size:15px;letter-spacing:2px">${s.code}</td>
+      <td>${s.status === 'open' ? (s.active ? `<span class="pill purple">● проходят: ${s.active}</span>` : '<span class="pill lime"><span class="dot"></span>вход открыт</span>') : '<span class="pill">закрыт</span>'}</td>
+      <td class="num">${s.finished}${s.roster.length ? ` <span class="muted">из ${s.roster.length}</span>` : ''}</td>
+      <td class="num">${fmtTime(s.createdAt)}</td></tr>`;
+
+  app.innerHTML = `<main class="t-main stack ex-home">
+    <div><span class="eyebrow">Итоговые тесты блоков</span><h1 class="title">Итоговое тестирование</h1></div>
+    <form class="card ex-new" id="createForm" novalidate>
+      <div class="ex-step"><span class="ex-k">1</span><div class="ex-body"><h2>Группа</h2>
+        ${groups.length ? `<div class="ex-chips" role="radiogroup" aria-label="Группа">${groups.map((g) => `<button type="button" role="radio" class="lp-chip${g.id === gid ? ' on' : ''}" aria-checked="${g.id === gid}" data-g="${g.id}">${esc(g.title)} <small>${g.count}</small></button>`).join('')}<button type="button" role="radio" class="lp-chip${!gid ? ' on' : ''}" aria-checked="${!gid}" data-g="">Без группы</button></div>
+          <p class="note ex-gnote" id="gNote"></p>`
+        : '<p class="note">Групп пока нет. <a href="#/groups">Создайте группу</a> — список учеников подставится сам, результат попадёт в журнал группы. Можно и без группы.</p>'}
+      </div></div>
+      <div class="ex-step"><span class="ex-k">2</span><div class="ex-body"><h2>Раздел</h2>
+        <div class="ex-blocks" role="radiogroup" aria-label="Раздел курса">${exams.map((b) => `<button type="button" role="radio" class="ex-block${b.id === bid ? ' on' : ''}" aria-checked="${b.id === bid}" data-b="${b.id}">
+          <span class="ex-bn">Блок ${b.block}</span><b>${esc(b.title)}</b><span class="muted small">${esc(b.lessons)}</span>
+          <span class="ex-meta">${b.stats.questions} ${plural(b.stats.questions, 'вопрос', 'вопроса', 'вопросов')} · ${b.stats.practice} с кодом · ${b.duration} мин</span></button>`).join('')}</div>
+      </div></div>
+      <div class="ex-go">
+        <button class="action big" id="createBtn">Создать и получить код ↗</button>
+        <p class="note" id="summary"></p>
       </div>
-    </div>
-    <div style="margin-top:28px"><span class="eyebrow">Созданные тестирования</span></div>
-    ${sessions.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Название</th><th>Блок</th><th>Код</th><th>Вход</th><th>Учеников</th><th>Завершили</th><th>Сейчас</th><th>Создано</th></tr></thead><tbody>
-      ${sessions.map((s) => `<tr class="clickable" data-id="${s.id}"><td><b>${esc(s.title)}</b></td><td>${esc(s.blockTitle)}</td><td class="num accent" style="font-size:15px;letter-spacing:2px">${s.code}</td>
-        <td>${s.status === 'open' ? '<span class="pill lime"><span class="dot"></span>открыт</span>' : '<span class="pill">закрыт</span>'}</td>
-        <td class="num">${s.attempts}${s.roster.length ? ` / ${s.roster.length}` : ''}</td><td class="num">${s.finished}</td><td class="num">${s.active ? `<span class="accent">${s.active}</span>` : 0}</td><td class="num">${fmtTime(s.createdAt)}</td></tr>`).join('')}
-    </tbody></table></div>` : '<div class="card empty-state">Пока нет тестирований — создайте первое.</div>'}
+      <details class="lp-more" id="extra"><summary>Дополнительно: название, время, разные вопросы, список вручную</summary>
+        <div class="stack" style="margin-top:14px">
+          <label class="field"><span>Название</span><input class="input" name="title" placeholder="подставится: группа · блок · дата"></label>
+          <div class="row" style="align-items:flex-end">
+            <label class="field" style="width:160px"><span>Минут на тест</span><input class="input" name="durationMin" type="number" min="10" max="240" placeholder=""></label>
+            <p class="note" style="flex:1;min-width:200px">Таймер у каждого ученика свой и стартует, когда он нажимает «Начать».</p>
+          </div>
+          <label class="check-row"><input type="checkbox" name="variants" id="variants"> <span><b>Разные вопросы у соседей</b> — часть вопросов каждому подбирается из запасных; число вопросов и баллы по темам у всех одинаковые. <span id="reserveNote"></span></span></label>
+          <label class="field" id="rosterField"><span>Список учеников — ФИО, по одному в строке</span>
+            <textarea class="input" name="roster" rows="5" placeholder="Асанова Алина Бакытовна&#10;Иванов Пётр Сергеевич"></textarea>
+            <small>С группой список берётся из неё и обновляется сам, пока тест открыт. Кто из списка не пройдёт тест, попадёт в отчёт как «не сдавал».</small></label>
+        </div>
+      </details>
+    </form>
+
+    ${open.length ? `<section><div class="section-head"><h2>Идут сейчас</h2></div><div class="ex-open">${open.map((s) => `<a class="card ex-live" href="#/exams/s/${s.id}">
+        <span class="eyebrow" style="margin:0">${esc(s.groupId && groupTitle[s.groupId] ? groupTitle[s.groupId] : s.title)} · блок ${esc(String(exams.find((b) => b.id === s.block)?.block ?? ''))}</span>
+        <span class="ex-code">${s.code}</span>
+        <span class="muted small">${s.active ? `проходят: <b class="accent">${s.active}</b> · ` : ''}сдали: ${s.finished}${s.roster.length ? ` из ${s.roster.length}` : ''} · открыть →</span></a>`).join('')}</div></section>` : ''}
+
+    <section><div class="section-head"><h2>Все тестирования</h2></div>
+    ${sessions.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Группа</th><th>Раздел</th><th>Код</th><th>Статус</th><th>Сдали</th><th>Создано</th></tr></thead><tbody>
+      ${sessions.map(row).join('')}</tbody></table></div>` : '<div class="card empty-state">Пока нет тестирований — выберите группу и раздел выше.</div>'}
+    </section>
   </main>`;
-  $('#blockPick').onchange = (e) => { store.set('mle_block', e.target.value); renderHome(); };
-  // группа → название и список учеников (ФИО из группы; можно поправить до создания)
-  const fillFromGroup = () => {
-    const g = groups.find((x) => x.id === $('#groupPick')?.value);
-    const f = $('#createForm');
-    store.set('mle_group', g?.id || '');
-    if (!g) return;
-    const b = exams.find((x) => x.id === f.block.value);
-    f.title.value = `${g.title} · итоговый тест блока ${b?.block ?? ''}`.trim();
-    f.roster.value = g.roster.join('\n');
+
+  const f = $('#createForm');
+  const paint = () => {
+    const g = groups.find((x) => x.id === gid);
+    const b = exams.find((x) => x.id === bid);
+    $$('[data-g]', f).forEach((el) => { el.classList.toggle('on', el.dataset.g === gid); el.setAttribute('aria-checked', el.dataset.g === gid); });
+    $$('[data-b]', f).forEach((el) => { el.classList.toggle('on', el.dataset.b === bid); el.setAttribute('aria-checked', el.dataset.b === bid); });
+    if ($('#gNote')) {
+      $('#gNote').innerHTML = !g ? 'Без группы: ученики вводят ФИО, список можно задать в «Дополнительно».'
+        : g.count ? `В списке ${g.count} ${plural(g.count, 'ученик', 'ученика', 'учеников')} — в отчёте будет видно, кто не сдавал. <a href="#/groups/${g.id}">Список группы →</a>`
+          : `Список группы пока пуст — ученики введут ФИО сами. Добавьте учеников, и тест подхватит список, пока открыт. <a href="#/groups/${g.id}">Добавить учеников →</a>`;
+    }
+    $('#rosterField').classList.toggle('hidden', !!g);
+    f.durationMin.placeholder = String(b.duration);
+    const v = $('#variants');
+    v.disabled = !b.stats.reserve;
+    if (!v.dataset.touched) v.checked = !!b.stats.reserve;
+    $('#reserveNote').textContent = b.stats.reserve ? `Запасных вопросов: ${b.stats.reserve}.` : 'В этом блоке запасных вопросов нет.';
+    $('#summary').innerHTML = `${g ? `<b>${esc(g.title)}</b>` : 'Без группы'} · блок ${b.block} «${esc(b.title)}» · ${f.durationMin.value || b.duration} мин${v.checked ? ' · разные вопросы у соседей' : ''}. <a href="#/bank/exam/${b.id}">Вопросы и ответы →</a>`;
   };
-  $('#groupPick')?.addEventListener('change', fillFromGroup);
-  if (gPick && groups.some((g) => g.id === gPick)) fillFromGroup();
-  liveValidate($('#createForm'));
-  $('#createForm').onsubmit = async (e) => {
+  f.addEventListener('click', (e) => {
+    const g = e.target.closest('[data-g]'); if (g) { gid = g.dataset.g; store.set('mle_group', gid); paint(); return; }
+    const b = e.target.closest('[data-b]'); if (b) { bid = b.dataset.b; store.set('mle_block', bid); paint(); }
+  });
+  $('#variants').addEventListener('change', (e) => { e.target.dataset.touched = '1'; paint(); });
+  f.durationMin.addEventListener('input', paint);
+  paint();
+  liveValidate(f);
+  f.onsubmit = async (e) => {
     e.preventDefault();
-    if (!checkSessionForm(e.target)) return;
+    if (!checkSessionForm(f)) return;
+    const body = { block: bid, groupId: gid || '', variants: $('#variants').checked };
+    if (f.title.value.trim()) body.title = f.title.value.trim();
+    else if (!gid) body.title = `Итоговый тест блока ${exams.find((x) => x.id === bid).block} · ${new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}`;
+    if (f.durationMin.value) body.durationMin = f.durationMin.value;
+    if (!gid) body.roster = f.roster.value;
+    $('#createBtn').disabled = true;
     try {
-      const s = await api('/api/teacher/sessions', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
+      const s = await api('/api/teacher/sessions', { method: 'POST', body });
       location.hash = `#/exams/s/${s.id}`;
-    } catch (ex) { serverErr(e.target, ex); }
+    } catch (ex) { $('#extra').open = true; serverErr(f, ex); $('#createBtn').disabled = false; }
   };
   app.querySelector('tbody')?.addEventListener('click', (e) => {
     const tr = e.target.closest('tr[data-id]');
@@ -160,45 +196,51 @@ async function renderSession(id) {
   serverOffset = data.serverNow - Date.now();
   const s = data.session;
   const link = `${location.origin}/exam/?code=${s.code}`;
-  app.innerHTML = `<main class="t-main">
-    <a href="#/exams" class="text-btn">← Все тестирования</a>
-    <div class="row" style="margin:22px 0 18px">
-      <div style="flex:1;min-width:260px"><span class="eyebrow">${esc(s.blockTitle)}${s.variants ? ' · разные вопросы у соседей' : ''} · ${s.durationMin} мин · ${s.status === 'open' ? 'вход открыт' : 'вход закрыт'}</span><h1 class="title">${esc(s.title)}</h1></div>
-    </div>
-    <div class="card">
-      <div class="code-panel">
-        <div><span class="eyebrow" style="color:var(--muted)">Код для учеников</span>${digits(s.code)}</div>
-        <div class="stack">
-          <p class="note">Ученики открывают <b class="mono">${esc(location.host + '/exam')}</b> и вводят код, затем ФИО. Прямая ссылка: <span class="mono accent" style="overflow-wrap:anywhere">${esc(link)}</span></p>
-          <div class="actions">
-            <button class="action" id="projector">⛶ Показать код на экран</button>
-            <button class="action secondary" id="copyLink">Скопировать ссылку</button>
-            ${s.status === 'open' ? '<button class="action secondary" id="closeEntry">Закрыть вход</button>' : '<button class="action secondary" id="openEntry">Открыть вход</button>'}
-            <button class="action danger" id="finishAll">Завершить у всех</button>
-          </div>
-        </div>
-        <div class="stack" style="min-width:240px">
-          <a class="action big" href="/api/teacher/sessions/${s.id}/report.pdf">⬇ Отчёт для руководства · PDF</a>
-          <a class="action secondary" href="/api/teacher/sessions/${s.id}/export.csv">⬇ Все данные · Excel / CSV</a>
-        </div>
+  // тест закончился (вход закрыт, никто не проходит) — наверху отчёты и разбор; пока идёт — код и вход
+  const done = s.status !== 'open' && data.attempts.length > 0 && data.attempts.every((a) => a.status === 'submitted');
+  const entryHtml = `
+    <div class="card ex-entry">
+      <div><span class="eyebrow" style="color:var(--muted)">Код для учеников</span>${digits(s.code)}</div>
+      <div class="ex-entry-info">
+        <p class="note">Ученики открывают <b class="mono">${esc(location.host + '/exam')}</b>, вводят код и ФИО. Прямая ссылка:<br><span class="mono accent" style="overflow-wrap:anywhere">${esc(link)}</span></p>
+        <div class="actions"><button class="action" id="projector">⛶ Показать код на экран</button><button class="action secondary" id="copyLink">Скопировать ссылку</button></div>
+      </div>
+      <div class="ex-entry-side">
+        ${s.status === 'open' ? '<span class="pill lime"><span class="dot"></span>вход открыт</span>' : '<span class="pill">вход закрыт</span>'}
+        ${s.status === 'open' ? '<button class="action ghost" id="closeEntry">Закрыть вход</button>' : '<button class="action ghost" id="openEntry">Открыть вход</button>'}
+        <button class="action danger" id="finishAll">Завершить у всех</button>
       </div>
     </div>
-    <div class="card review-card" style="margin-top:14px">
-      <div class="row" style="align-items:flex-start">
-        <div style="flex:1;min-width:260px">
-          <span class="eyebrow" style="margin-bottom:6px">Разбор ошибок для учеников · ${s.reviewOpen ? '<span class="accent">открыт</span>' : '<span class="dim">закрыт</span>'}</span>
+`;
+  const afterHtml = `
+    <div class="card ex-after">
+      <div class="ex-after-row">
+        <div><span class="eyebrow" style="margin-bottom:6px">После теста · отчёты</span><p class="note">PDF — итог для руководства: оценки, темы, навыки, кто не сдавал. CSV — все ответы для Excel.</p></div>
+        <div class="actions"><a class="action ${done ? '' : 'secondary'}" href="/api/teacher/sessions/${s.id}/report.pdf">⬇ Отчёт · PDF</a><a class="action ghost" href="/api/teacher/sessions/${s.id}/export.csv">⬇ Данные · CSV</a></div>
+      </div>
+      <div class="ex-after-row">
+        <div><span class="eyebrow" style="margin-bottom:6px">Разбор ошибок для учеников · ${s.reviewOpen ? '<span class="accent">открыт</span>' : '<span class="dim">закрыт</span>'}</span>
           <p class="note">${s.reviewOpen
             ? 'Ученики, которые завершили тест, могут снова войти по коду и своему ФИО и посмотреть ответы. Только просмотр: результаты и оценки не меняются.'
             : 'Когда откроете, ученики, завершившие тест, войдут по тому же коду и ФИО и увидят свои ошибки. Результаты не меняются.'}</p>
-          <label class="check-row" style="margin-top:10px"><input type="checkbox" id="reviewAnswers" ${s.reviewAnswers ? 'checked' : ''}><span>Показывать правильные ответы и пример решения практики</span></label>
-        </div>
-        ${s.reviewOpen ? '<button class="action secondary" id="reviewToggle">Закрыть разбор</button>' : '<button class="action" id="reviewToggle">Открыть разбор ученикам</button>'}
+          <label class="check-row" style="margin-top:8px"><input type="checkbox" id="reviewAnswers" ${s.reviewAnswers ? 'checked' : ''}><span>Показывать правильные ответы и пример решения практики</span></label></div>
+        <div class="actions">${s.reviewOpen ? '<button class="action secondary" id="reviewToggle">Закрыть разбор</button>' : `<button class="action ${done ? '' : 'secondary'}" id="reviewToggle">Открыть разбор ученикам</button>`}</div>
       </div>
     </div>
+`;
+  const top = done ? afterHtml : entryHtml;
+  const bottom = done ? entryHtml : afterHtml;
+  app.innerHTML = `<main class="t-main">
+    <a href="#/exams" class="text-btn">← Все тестирования</a>
+    <div class="row" style="margin:22px 0 18px">
+      <div style="flex:1;min-width:260px"><span class="eyebrow">${esc(s.blockTitle)}${s.variants ? ' · разные вопросы у соседей' : ''} · ${s.durationMin} мин</span><h1 class="title">${esc(s.title)}</h1></div>
+    </div>
+${top}
     <div class="tabs" role="tablist">
       ${[['monitor', 'Мониторинг'], ['analytics', 'Аналитика'], ['roster', `Список группы${s.roster.length ? ` · ${s.roster.length}` : ''}`], ['settings', 'Настройки']].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${sessionTab === k}">${t}</button>`).join('')}
     </div>
     <div id="tabHost"></div>
+${bottom}
   </main>`;
 
   $('#projector').onclick = () => showProjector(s);

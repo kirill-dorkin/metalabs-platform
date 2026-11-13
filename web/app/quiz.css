@@ -275,3 +275,47 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 /* страница урока на телефоне: в таблице учеников — имя и проценты; ошибки и время — по нажатию на ученика */
 @media (max-width: 760px) { .lp-hm { display: none; } .tq-try { grid-template-columns: 1fr auto; } }
 @media (max-width: 760px) { .tq-students th:first-child { white-space: normal; } .tq-students th, .tq-students td { padding: 10px 8px; } }
+
+/* ───────── Итоговое тестирование: группа → раздел → код (ex-) */
+.ex-new { display: grid; gap: 22px; padding: 26px; }
+.ex-step { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 18px; }
+.ex-k { width: 36px; height: 36px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; font: 700 15px var(--mono); color: var(--lime); }
+.ex-body { min-width: 0; }
+.ex-body > h2 { font-size: 20px; letter-spacing: -.02em; margin: 4px 0 12px; }
+.ex-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ex-gnote { margin-top: 10px; }
+.ex-gnote a, .ex-go a { color: var(--lime); }
+.ex-blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.ex-block { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 14px 16px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface-2); color: var(--text); }
+.ex-block:hover { border-color: var(--line-2); }
+.ex-block.on { border-color: var(--lime); background: #202719; box-shadow: inset 0 0 0 1px var(--lime); }
+.ex-bn { font: 700 11px var(--mono); letter-spacing: 1.5px; text-transform: uppercase; color: var(--lime); }
+.ex-block b { font-size: 16px; line-height: 1.3; }
+.ex-meta { margin-top: 6px; font: 12px var(--mono); color: var(--muted); }
+.ex-go { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; padding-left: 54px; }
+.ex-go .note { flex: 1 1 280px; }
+.ex-new > .lp-more { margin: 0 0 0 54px; }
+.ex-open { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.ex-live { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--text); border-color: var(--lime-line); }
+.ex-live:hover { border-color: var(--lime); }
+.ex-code { font: 800 34px/1 var(--mono); letter-spacing: 4px; color: var(--lime); }
+@media (max-width: 760px) {
+  .ex-new { padding: 18px; }
+  .ex-step { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ex-go, .ex-new > .lp-more { padding-left: 0; margin-left: 0; }
+  .ex-go .action { width: 100%; }
+}
+
+/* ── Страница тестирования: вход (код) и «после теста» */
+.ex-entry { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 22px 32px; align-items: center; }
+.ex-entry-info { display: grid; gap: 12px; min-width: 0; }
+.ex-entry-side { display: grid; gap: 8px; justify-items: stretch; }
+.ex-entry-side .pill { justify-self: start; }
+.ex-after { display: grid; gap: 0; margin-top: 18px; }
+.ex-after-row { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; padding: 14px 0; border-top: 1px dashed var(--line); }
+.ex-after-row:first-child { border-top: 0; padding-top: 0; }
+.ex-after-row:last-child { padding-bottom: 0; }
+.ex-after-row > div:first-child { flex: 1 1 360px; min-width: 0; }
+.ex-entry + .tabs, .ex-after + .tabs { margin-top: 22px; }
+@media (max-width: 900px) { .ex-entry { grid-template-columns: minmax(0, 1fr); } .ex-entry-side { grid-auto-flow: column; justify-content: start; align-items: center; } }
+@media (max-width: 520px) { .ex-entry-side { grid-auto-flow: row; } }

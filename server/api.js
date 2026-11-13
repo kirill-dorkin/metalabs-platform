@@ -139,7 +139,11 @@ export function createApi() {
     const g = await groups.get(req.params.id);
     sendCsv(res, 'Журнал ' + g.title, lesson.studentsCsv(await studentsTable(req.query.since, g)));
   }));
-  T.patch('/groups/:id', wrap(async (req, res) => res.json(await groups.update(req.params.id, req.body || {}))));
+  T.patch('/groups/:id', wrap(async (req, res) => {
+    const g = await groups.update(req.params.id, req.body || {});
+    if (req.body?.roster !== undefined) await exam.syncGroupRoster(g);
+    res.json(g);
+  }));
 
   // Ученики: уроки и итоговые тесты вместе
   T.get('/students', wrap(async (req, res) => res.json(await studentsTable(req.query.since))));
