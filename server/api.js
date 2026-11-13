@@ -11,6 +11,8 @@ import * as live from './services/live.js';
 import * as groups from './services/groups.js';
 import * as attendance from './services/attendance.js';
 import * as settings from './services/settings.js';
+import * as program from './services/program.js';
+import * as analytics from './services/analytics.js';
 import { rateLimit as dbLimit } from './limits.js';
 import { studentsTable } from './services/students.js';
 import { buildStats } from './reports/stats.js';
@@ -20,7 +22,7 @@ import { checkPassword, issueCookie, clearCookie, isTeacher, requireTeacher, usi
 import { getDb } from './db.js';
 import { lessonSource } from './slides/index.js';
 import { runSandboxAsync } from '../engine/sandbox/index.js';
-import { wrap, clientIp, attemptToken as token, isDeployed, rateLimit, sendCsv, errorHandler } from './http.js';
+import { wrap, clientIp, attemptToken as token, isDeployed, rateLimit, sendCsv, errorHandler, HttpError } from './http.js';
 
 const safeFileName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '_').slice(0, 80) || 'report';
 const lessonId = (req) => req.params.track + '/' + req.params.n;
@@ -75,9 +77,16 @@ export function createApi() {
   // QR «в классе»: экран преподавателя (код меняется каждые 30 с) и отметка ученика по нему
   LV.get('/:code/checkin-qr', requireTeacher, wrap(async (req, res) => res.json(await attendance.checkinQr(req.params.code, `${req.protocol}://${req.get('host')}`))));
   LV.post('/:code/checkin', dbLimit('checkin', 20), wrap(async (req, res) => res.json(await attendance.checkin(req.params.code, req.body || {}, clientIp(req)))));
-  LV.post('/create', requireTeacher, wrap(async (req, res) => res.json(await live.create(req.body?.lesson, undefined, 'ready', req.body?.group || null))));
+  // ссылка урока для группы — только по программе группы (следующий урок и один после него; пройденные — для теста)
+  LV.post('/create', requireTeacher, wrap(async (req, res) => {
+    if (req.body?.group) await program.assertLink(req.body.group, req.body.lesson);
+    res.json(await live.create(req.body?.lesson, undefined, 'ready', req.body?.group || null));
+  }));
   LV.get('/rooms', requireTeacher, wrap(async (req, res) => res.json(await live.rooms(req.query.lesson))));
   LV.post('/:code/go', requireTeacher, wrap(async (req, res) => {
+    // трансляция для группы — только её следующий урок (или продолжение последнего): не тот урок не начнётся
+    const info = await live.roomInfo(req.params.code);
+    if (info.group) await program.assertTeach(info.group, info.lesson);
     const r = await live.go(req.params.code, req.body?.state);
     await attendance.teacherStart(req.params.code, clientIp(req)); // занятие группы началось
     res.json(r);
@@ -156,7 +165,26 @@ export function createApi() {
 
   // Группы: список учеников; журнал группы — уроки и итоговые тесты
   T.get('/groups', wrap(async (req, res) => res.json(await groups.list({ archived: req.query.archived === '1' }))));
-  T.post('/groups', wrap(async (req, res) => res.json(await groups.create(req.body || {}))));
+  T.post('/groups', wrap(async (req, res) => {
+    const b = req.body || {};
+    if (b.position !== undefined && !program.isLesson(b.position)) throw new HttpError(400, 'Выберите урок, с которого группа продолжает', { field: 'position' });
+    const g = await groups.create(b);
+    if (b.position) await program.setPosition(g.id, b.position);
+    res.json(g);
+  }));
+  // Программа группы: линия прогресса, правка (стартовая точка, направление, «провели без трансляции»)
+  T.get('/groups-overview', wrap(async (req, res) => res.json(await analytics.overview())));
+  T.get('/groups/:id/analytics', wrap(async (req, res) => res.json(await analytics.groupAnalytics(await groups.get(req.params.id)))));
+  T.get('/groups/:id/program', wrap(async (req, res) => res.json(await program.program((await groups.get(req.params.id)).id))));
+  T.post('/groups/:id/program', wrap(async (req, res) => {
+    const b = req.body || {};
+    if (b.position) return res.json(await program.setPosition(req.params.id, b.position));
+    if (b.track) return res.json(await program.setTrack(req.params.id, b.track, b.count));
+    if (b.done) return res.json(await program.markDone(req.params.id, b.done));
+    throw new HttpError(400, 'Что изменить в программе?');
+  }));
+  // урок глазами каждой группы: следующий / проведён / рано — для страницы урока
+  T.get('/lessons/:track/:n/program', wrap(async (req, res) => res.json(await analytics.lessonForGroups(lessonId(req)))));
   T.get('/groups/:id', wrap(async (req, res) => {
     const g = await groups.get(req.params.id);
     res.json({ group: g, journal: await studentsTable(req.query.since, g), attendance: await attendance.groupAttendance(g) });
@@ -198,7 +226,12 @@ export function createApi() {
   T.get('/exams', (req, res) => res.json(exam.examList()));
   T.get('/exams/:block/bank', (req, res) => res.json(exam.bankView(req.params.block)));
   T.get('/sessions', wrap(async (req, res) => { await exam.expireDue(); res.json({ sessions: await exam.listSessions(), exams: exam.examList() }); }));
-  T.post('/sessions', wrap(async (req, res) => res.json(await exam.createSession(req.body || {}))));
+  // итоговое тестирование группы — только по пройденному блоку и не больше одного открытого на группу и блок
+  T.post('/sessions', wrap(async (req, res) => {
+    const b = req.body || {};
+    if (b.groupId) await program.assertExam(b.groupId, b.block || 'b1');
+    res.json(await exam.createSession(b));
+  }));
   T.get('/sessions/:id', wrap(async (req, res) => {
     const s = await exam.getSession(req.params.id);
     const attempts = await exam.attemptsOfSession(s.id);

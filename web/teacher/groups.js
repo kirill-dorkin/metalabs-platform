@@ -3,6 +3,7 @@
 //   #/groups/<id>  — ученики (ФИО, формат обучения: очно / онлайн), посещаемость по занятиям, результаты тестов, настройки группы
 // Ученик — запись: к ней привязаны его тесты уроков, итоговые и посещаемость. Убрать из группы — в архив, результаты остаются.
 import { $, $$, api, esc, toast, confirmDialog, pctClass, store } from '/app/core.js';
+import { analyticsCard, programSetup, overviewCard, bindProgram, lessonOptions } from './program.js';
 
 const app = $('#app');
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -28,8 +29,9 @@ export async function route([id]) {
 
 // ───────── Все группы
 async function renderList() {
-  let groups, all;
-  try { [groups, all] = await Promise.all([api('/api/teacher/groups'), api('/api/teacher/groups?archived=1')]); } catch (e) { return fail(e); }
+  let groups, all, ov;
+  try { [groups, all, ov] = await Promise.all([api('/api/teacher/groups'), api('/api/teacher/groups?archived=1'), api('/api/teacher/groups-overview')]); } catch (e) { return fail(e); }
+  const ovById = Object.fromEntries(ov.map((x) => [x.id, x]));
   const archived = all.filter((g) => g.archived);
   const showArch = location.hash.includes('archived');
   const list = showArch ? archived : groups;
@@ -39,13 +41,14 @@ async function renderList() {
   };
   app.innerHTML = `<main class="tq-page">
     <section class="tq-head"><div><span class="eyebrow">Группы</span><h1 class="title" style="font-size:40px">${showArch ? 'Архив групп' : 'Группы'}</h1>
-      <p class="note" style="margin-top:8px;max-width:680px">У каждого ученика — запись с ФИО и форматом обучения. К ней привязаны его тесты, итоговые и посещаемость: ученик один раз выбирает себя из списка группы.</p></div>
+      <p class="note" style="margin-top:8px;max-width:680px">У каждой группы своя линия программы: следующий урок, темп, присутствие и тесты. Урок группы отмечается проведённым сам — по трансляции; не тот урок группе начать нельзя.</p></div>
       ${archived.length ? `<a class="text-btn" href="${showArch ? '#/groups' : '#/groups?archived'}">${showArch ? '← Действующие группы' : `Архив групп: ${archived.length}`}</a>` : ''}</section>
     <div class="gp-grid">
-      ${list.map((g) => `<a class="card gp-card" href="#/groups/${g.id}"><span class="eyebrow" style="margin:0">${modes(g)}</span><h2>${esc(g.title)}</h2><span class="muted small">Ученики, посещаемость, тесты →</span></a>`).join('')}
+      ${list.map((g) => (ovById[g.id] ? overviewCard(ovById[g.id]) : `<a class="card gp-card" href="#/groups/${g.id}"><span class="eyebrow" style="margin:0">${modes(g)}</span><h2>${esc(g.title)}</h2><span class="muted small">Ученики, посещаемость, тесты →</span></a>`)).join('')}
       ${showArch ? '' : `<form class="card gp-new stack" id="newGroup" novalidate>
         <span class="eyebrow" style="margin:0">Новая группа</span>
         <label class="field"><span>Название</span><input class="input" name="title" maxlength="60" placeholder="18 группа" required></label>
+        <label class="field"><span>Следующий урок группы</span><select class="input" name="position" required>${lessonOptions('html/01')}</select><small>Новая группа — «HTML&CSS #1». Если группа уже учится — урок, который у неё следующий.</small></label>
         <label class="field"><span>Ученики</span><textarea class="input" name="students" rows="5" placeholder="Асанова Алина Бакытовна&#10;Иванов Пётр Сергеевич"></textarea><small>${listHint} Можно добавить позже.</small></label>
         <div class="error hidden" id="ngErr"></div>
         <div><button class="action">Создать группу</button></div>
@@ -58,7 +61,7 @@ async function renderList() {
     const f = e.target;
     $('#ngErr').classList.add('hidden');
     try {
-      const g = await api('/api/teacher/groups', { method: 'POST', body: { title: f.title.value, students: f.students.value } });
+      const g = await api('/api/teacher/groups', { method: 'POST', body: { title: f.title.value, students: f.students.value, position: f.position.value } });
       location.hash = '#/groups/' + g.id;
     } catch (err) {
       $('#ngErr').textContent = err.message; $('#ngErr').classList.remove('hidden');
@@ -72,9 +75,9 @@ async function renderList() {
 let editing = null; // id ученика, у которого открыта правка ФИО
 
 async function renderGroup(id) {
-  let g, j, att, full;
+  let g, j, att, full, an;
   try {
-    [{ group: g, journal: j, attendance: att }, full] = await Promise.all([api('/api/teacher/groups/' + id), api('/api/teacher/groups/' + id + '/students')]);
+    [{ group: g, journal: j, attendance: att }, full, an] = await Promise.all([api('/api/teacher/groups/' + id), api('/api/teacher/groups/' + id + '/students'), api('/api/teacher/groups/' + id + '/analytics')]);
   } catch (e) { return fail(e); }
   const per = att?.perStudent || {};
   const devs = Object.fromEntries((full.students || []).map((x) => [x.id, x.devices || 0]));
@@ -125,6 +128,7 @@ async function renderGroup(id) {
       <span class="eyebrow" style="margin:16px 0 6px">${g.archived ? 'Группа в архиве · ' : ''}${g.count ? students(g.count) : 'учеников пока нет'}</span>
       <h1 class="title" style="font-size:40px">${esc(g.title)}</h1></div>
       <div class="actions"><a class="action secondary" href="#/exams" id="toExam">Итоговый тест группы</a><a class="action ghost" href="/api/teacher/groups/${g.id}/journal.csv">Скачать результаты тестов (CSV)</a></div></section>
+    ${an.program.set ? analyticsCard(an) : programSetup(g)}
     ${studentsCard}
     ${attendanceCard(g, att, j)}
     ${testsCard(g, j)}
@@ -142,6 +146,7 @@ async function renderGroup(id) {
   });
   $('#toExam').addEventListener('click', () => store.set('mle_group', g.id));
   const again = () => renderGroup(g.id);
+  bindProgram(app, g.id, { api, toast, confirmDialog, after: again });
 
   app.onclick = async (e) => {
     const m = e.target.closest('[data-mode]');

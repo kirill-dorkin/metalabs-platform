@@ -56,11 +56,11 @@ before(async () => {
   await new Promise((ok) => server.once('listening', ok));
   base = 'http://localhost:' + server.address().port;
   await call('POST', '/api/teacher/login', { password: 'ui-pass' });
-  const g = await call('POST', '/api/teacher/groups', { title: 'UI группа', students: 'Асанова Алина Бакытовна\nБеков Тимур' });
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI группа', students: 'Асанова Алина Бакытовна\nБеков Тимур', position: 'js/14' });
   const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
   await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
   const qr = await call('GET', `/api/live/${room.code}/checkin-qr`);
-  const session = await call('POST', '/api/teacher/sessions', { block: 'b2', groupId: g.id });
+  const session = await call('POST', '/api/teacher/sessions', { block: 'b1', groupId: g.id });
   seed = { g, code: room.code, pin: g.students[0].pin, session: session.id, qrPath: new URL(qr.url).pathname + new URL(qr.url).search };
 
   const port = 9400 + Math.floor(Math.random() * 400);

@@ -20,7 +20,7 @@ test('группы: код ученика вместо списка ФИО, те
 
     assert.equal((await call('GET', '/api/teacher/groups')).status, 401);
     await call('POST', '/api/teacher/login', { password: 'secret' });
-    let r = await call('POST', '/api/teacher/groups', { title: 'FS-16', students: 'иванова айпери\nТокоев Нурлан Бакытович\n\nАсанова  Алина' });
+    let r = await call('POST', '/api/teacher/groups', { title: 'FS-16', position: 'node/01', students: 'иванова айпери\nТокоев Нурлан Бакытович\n\nАсанова  Алина' });
     assert.equal(r.status, 200);
     const g = r.data;
     assert.deepEqual(g.roster, ['Асанова Алина', 'Иванова Айпери', 'Токоев Нурлан Бакытович']);
@@ -90,7 +90,7 @@ test('ученики: формат обучения, правка ФИО, арх
   const { call, server } = await startServer();
   try {
     await call('POST', '/api/teacher/login', { password: 'secret' });
-    let g = (await call('POST', '/api/teacher/groups', { title: '17 группа' })).data;
+    let g = (await call('POST', '/api/teacher/groups', { title: '17 группа', position: 'js/01' })).data;
     assert.equal(g.count, 0);
     g = (await call('POST', `/api/teacher/groups/${g.id}/students`, { students: 'ли анна сергеевна\nКим Виктор', mode: 'online' })).data;
     assert.deepEqual(g.students.map((s) => [s.fullName, s.mode]), [['Ким Виктор', 'online'], ['Ли Анна Сергеевна', 'online']]);
@@ -170,7 +170,7 @@ test('«прошёл урок» отдельно от «присутствова
   const { call, server } = await startServer();
   try {
     await call('POST', '/api/teacher/login', { password: 'secret' });
-    const g = (await call('POST', '/api/teacher/groups', { title: 'Пройден-тест', students: 'Отличник Олег\nСлабый Сергей\nНовиков Никита' })).data;
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Пройден-тест', position: 'js/14', students: 'Отличник Олег\nСлабый Сергей\nНовиков Никита' })).data;
     const room = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data;
     const pin = Object.fromEntries(g.students.map((s) => [s.lastName, s.pin]));
     const take = async (last, right) => {

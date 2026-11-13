@@ -68,6 +68,12 @@
     .credit{display:inline-block;color:var(--muted);font-size:13px;text-decoration:none;opacity:.8;margin-bottom:6px}.credit b{font-weight:700}.credit:hover{opacity:1;color:var(--ink)}
     @media (max-width:640px){.row{grid-template-columns:40px minmax(0,1fr)}.row .acts{grid-column:2}.search{flex-basis:100%}.cont{padding-right:16px}}
     /* сегодня: тесты, которые проходили сегодня — переход на страницу урока */
+    .gnext{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:26px}
+    .gnext .cont{margin:0}
+    .gnext .cont .g{color:var(--ink);font-weight:800}
+    .gnext .acts{display:flex;flex-wrap:wrap;gap:8px}
+    .gnext .warn{padding:16px 18px;border-radius:18px;border:1px solid var(--line);background:var(--paper);font-size:14px}
+    .gnext .warn a{font-weight:700}
     .today{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-10px 0 26px}
     .today b{font:700 12px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:4px}
     .today a{display:inline-flex;gap:8px;align-items:center;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);text-decoration:none;font-size:13px;font-weight:600}
@@ -109,6 +115,28 @@
     catch (e) { teacher = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }
     document.getElementById(teacher ? 'course' : 'gate').hidden = false;
     if (teacher) { document.getElementById('hdr').hidden = false; import('/app/shell.js').then((m) => m.mountShell(document.getElementById('hdr'), 'home')).catch(() => { /* локально без /app — без шапки */ }); }
+    // следующий урок каждой группы — по её программе (а не «последний открытый урок»: с несколькими группами это путает)
+    if (teacher) {
+      try {
+        const r = await fetch('/api/teacher/groups-overview', { cache: 'no-store' });
+        const list = r.ok ? await r.json() : [];
+        const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        if (list.length) {
+          const cards = [];
+          for (const g of list) {
+            if (!g.set) { cards.push('<div class="warn"><b>' + e(g.title) + '</b>: место в программе не задано — уроки этой группе пока не вести. <a href="/teacher/#/groups/' + e(g.id) + '">Указать →</a></div>'); continue; }
+            for (const c of g.current) {
+              cards.push('<div class="cont" style="--c:' + e(c.color) + '"><span class="bar-c"></span><div><small>Следующий урок · <span class="g">' + e(g.title) + '</span></small><h2>' + e(c.name) + '. ' + e(c.title) + '</h2>'
+                + '<div class="acts"><a class="btn main sm" href="/teacher/#/l/' + e(c.id) + '?g=' + e(g.id) + '">Страница урока</a><a class="btn sm" href="/' + e(c.id) + '/">Презентация</a></div></div></div>');
+            }
+          }
+          const box = document.getElementById('cont');
+          box.className = 'gnext';
+          box.innerHTML = cards.join('');
+          window.ML_GROUPS_NEXT = true; // «Продолжить» по последнему уроку больше не рисуем
+        }
+      } catch (err) { /* без сервера — «Продолжить» как раньше */ }
+    }
     // сегодня: какие тесты уроков проходили — сразу на страницу урока
     if (teacher) {
       try {
@@ -163,6 +191,7 @@
   let tab = mem('ml-home-tab') || (findLesson(mem('ml-home-last')) || {}).t?.id || 'js';
   if (!TABS.some((x) => x.id === tab)) tab = 'js';
   const renderCont = () => {
+    if (window.ML_GROUPS_NEXT) return;
     const f = findLesson(mem('ml-home-last')) || findLesson('js/01');
     const box = document.getElementById('cont');
     if (!f) { box.innerHTML = ''; return; }

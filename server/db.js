@@ -177,6 +177,16 @@ const SCHEMA = (big) => [
   `CREATE INDEX IF NOT EXISTS quiz_attempts_student ON quiz_attempts(student_id)`,
   `CREATE INDEX IF NOT EXISTS quiz_attempts_group ON quiz_attempts(group_id)`,
   `CREATE INDEX IF NOT EXISTS exam_attempts_student ON exam_attempts(student_id)`,
+  // программа группы: отметки «урок пройден / не пройден» (стартовая точка группы, правка вручную, «провели без трансляции»).
+  // Уроки, проведённые трансляцией, считаются по занятиям (class_meetings) — отметка нужна только поверх них
+  `CREATE TABLE IF NOT EXISTS group_lessons (
+    group_id TEXT NOT NULL,
+    lesson_id TEXT NOT NULL,
+    state TEXT NOT NULL,
+    source TEXT NOT NULL,
+    at ${big} NOT NULL,
+    PRIMARY KEY (group_id, lesson_id)
+  )`,
   // неудачные входы преподавателя по адресу — защита от подбора пароля (общая для всех копий сервера)
   `CREATE TABLE IF NOT EXISTS login_attempts (
     ip TEXT PRIMARY KEY,
@@ -217,6 +227,8 @@ const MIGRATIONS = [
   ['class_meetings', 'paused_ms', 'BIGINT NOT NULL DEFAULT 0'],
   // итоговое тестирование группы: список учеников закрепляется при закрытии (пока открыто — берётся из группы)
   ['exam_sessions', 'roster_frozen', 'INTEGER NOT NULL DEFAULT 0'],
+  // когда задано место группы в программе (пока не задано — уроки группе вести нельзя: сначала указать, где группа)
+  ['study_groups', 'program_at', 'BIGINT'],
 ];
 
 // Версия схемы: если в базе та же — при запуске сервера ничего не создаём и не проверяем (один запрос вместо десятков)

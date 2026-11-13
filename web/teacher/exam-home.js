@@ -7,7 +7,8 @@ const app = $('#app');
 // ───────────────────────── Главная: новое тестирование (группа + раздел — и всё) и созданные тестирования
 
 export async function renderHome() {
-  const [data, groups] = await Promise.all([api('/api/teacher/sessions'), api('/api/teacher/groups')]);
+  const [data, groups, ov] = await Promise.all([api('/api/teacher/sessions'), api('/api/teacher/groups'), api('/api/teacher/groups-overview')]);
+  const progOf = (id) => ov.find((x) => x.id === id) || null; // программа группы: какие блоки пройдены
   const sessions = data.sessions;
   const exams = examState.exams = data.exams;
   const groupTitle = Object.fromEntries(groups.map((g) => [g.id, g.title]));
@@ -37,7 +38,7 @@ export async function renderHome() {
       <div class="ex-step"><span class="ex-k">2</span><div class="ex-body"><h2>Раздел</h2>
         <div class="ex-blocks" role="radiogroup" aria-label="Раздел курса">${exams.map((b) => `<button type="button" role="radio" class="ex-block${b.id === bid ? ' on' : ''}" aria-checked="${b.id === bid}" data-b="${b.id}">
           <span class="ex-bn">Блок ${b.block}</span><b>${esc(b.title)}</b><span class="muted small">${esc(b.lessons)}</span>
-          <span class="ex-meta">${b.stats.questions} ${plural(b.stats.questions, 'вопрос', 'вопроса', 'вопросов')} · ${b.stats.practice} с кодом · ${b.duration} мин</span></button>`).join('')}</div>
+          <span class="ex-meta">${b.stats.questions} ${plural(b.stats.questions, 'вопрос', 'вопроса', 'вопросов')} · ${b.stats.practice} с кодом · ${b.duration} мин</span><span class="ex-st"></span></button>`).join('')}</div>
       </div></div>
       <div class="ex-go">
         <button class="action big" id="createBtn">Создать и получить код ↗</button>
@@ -70,9 +71,35 @@ export async function renderHome() {
   </main>`;
 
   const f = $('#createForm');
+  // раздел для группы: можно, только если группа прошла все уроки блока и тест этого блока у неё не открыт
+  const blockState = (g, b) => {
+    if (!g) return { ok: true, text: '' };
+    const p = progOf(g.id);
+    if (!p) return { ok: true, text: '' };
+    if (!p.set) return { ok: false, text: 'место группы в программе не задано' };
+    const x = p.blocks.find((y) => y.id === b.id);
+    const openS = open.find((s) => s.groupId === g.id && s.block === b.id);
+    if (!x.complete) return { ok: false, text: `группа прошла ${x.done} из ${x.total} уроков блока` };
+    if (openS) return { ok: false, text: 'уже открыт — код ' + openS.code, open: openS };
+    return { ok: true, text: '✓ блок пройден' };
+  };
+  const pickBlock = () => {
+    const g = groups.find((x) => x.id === gid);
+    if (blockState(g, exams.find((x) => x.id === bid)).ok) return;
+    const good = exams.filter((b) => blockState(g, b).ok);
+    if (good.length) bid = good[good.length - 1].id;
+  };
+  pickBlock();
   const paint = () => {
     const g = groups.find((x) => x.id === gid);
     const b = exams.find((x) => x.id === bid);
+    f.querySelectorAll('[data-b]').forEach((el) => {
+      const st = blockState(g, exams.find((x) => x.id === el.dataset.b));
+      el.classList.toggle('ex-off', !st.ok); el.setAttribute('aria-disabled', !st.ok);
+      el.querySelector('.ex-st').textContent = st.text;
+    });
+    const cur = blockState(g, b);
+    document.getElementById('createBtn').disabled = !cur.ok;
     $$('[data-g]', f).forEach((el) => { el.classList.toggle('on', el.dataset.g === gid); el.setAttribute('aria-checked', el.dataset.g === gid); });
     $$('[data-b]', f).forEach((el) => { el.classList.toggle('on', el.dataset.b === bid); el.setAttribute('aria-checked', el.dataset.b === bid); });
     if ($('#gNote')) {
@@ -86,10 +113,12 @@ export async function renderHome() {
     v.disabled = !b.stats.reserve;
     if (!v.dataset.touched) v.checked = !!b.stats.reserve;
     $('#reserveNote').textContent = b.stats.reserve ? `Запасных вопросов: ${b.stats.reserve}.` : 'В этом блоке запасных вопросов нет.';
-    $('#summary').innerHTML = `${g ? `<b>${esc(g.title)}</b>` : 'Без группы'} · блок ${b.block} «${esc(b.title)}» · ${f.durationMin.value || b.duration} мин${v.checked ? ' · разные вопросы у соседей' : ''}. <a href="#/bank/exam/${b.id}">Вопросы и ответы →</a>`;
+    $('#summary').innerHTML = !cur.ok
+      ? (cur.open ? `${esc(g.title)}: тест блока ${b.block} уже идёт. <a href="#/exams/s/${cur.open.id}">Открыть его →</a>` : `${esc(g.title)}: блок ${b.block} ещё нельзя — ${esc(cur.text)}. Итоговый тест — после всех уроков блока. <a href="#/groups/${g.id}">Программа группы →</a>`)
+      : `${g ? `<b>${esc(g.title)}</b>` : 'Без группы'} · блок ${b.block} «${esc(b.title)}» · ${f.durationMin.value || b.duration} мин${v.checked ? ' · разные вопросы у соседей' : ''}. <a href="#/bank/exam/${b.id}">Вопросы и ответы →</a>`;
   };
   f.addEventListener('click', (e) => {
-    const g = e.target.closest('[data-g]'); if (g) { gid = g.dataset.g; store.set('mle_group', gid); paint(); return; }
+    const g = e.target.closest('[data-g]'); if (g) { gid = g.dataset.g; store.set('mle_group', gid); pickBlock(); paint(); return; }
     const b = e.target.closest('[data-b]'); if (b) { bid = b.dataset.b; store.set('mle_block', bid); paint(); }
   });
   $('#variants').addEventListener('change', (e) => { e.target.dataset.touched = '1'; paint(); });

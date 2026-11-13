@@ -10,7 +10,7 @@ const MIN = 60_000;
 
 async function setup(call, title, students) {
   await call('POST', '/api/teacher/login', { password: 'secret' });
-  const g = (await call('POST', '/api/teacher/groups', { title, students })).data;
+  const g = (await call('POST', '/api/teacher/groups', { title, students, position: 'js/14' })).data;
   const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
   const st = Object.fromEntries(g.students.map((s) => [s.lastName, s]));
   return { g, code, st };
@@ -97,7 +97,7 @@ test('посещаемость: пульт закрыли без «Заверш�
     assert.equal((await att.beat(code, { device: 'd-as', visible: true }, '93.1.1.1', t0 + 70 * MIN)).tracking, false);
 
     // второй урок: ноутбук уснул на 20 минут и проснулся — то же занятие, пауза в длительность не идёт
-    const g2 = (await call('POST', '/api/teacher/groups', { title: '15Б', students: 'Ким Виктор' })).data;
+    const g2 = (await call('POST', '/api/teacher/groups', { title: '15Б', students: 'Ким Виктор', position: 'js/14' })).data;
     const code2 = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g2.id })).data.code;
     const t1 = t0 + 5 * 60 * MIN;
     await att.teacherStart(code2, '10.0.0.1', t1);

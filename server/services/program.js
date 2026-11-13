@@ -1,0 +1,224 @@
+// Программа группы: у каждой группы своя линия прогресса по курсу (группы начинали в разное время).
+//
+// Урок группы ПРОВЕДЁН, если:
+//   • по ссылке группы шла трансляция этого урока не меньше DONE_MIN минут (сумма занятий, паузы не в счёт) — само;
+//   • или преподаватель отметил: стартовая точка группы («уже прошли JS #20»), правка вручную,
+//     «провели без трансляции». Отметка «не пройден» перекрывает занятия, которые были ДО неё (поздние — считаются).
+//
+// Защита от случайных ошибок — на сервере, а не только в интерфейсе (кнопку не нажать даже по прямой ссылке):
+//   • пока место группы в программе не задано — ссылки уроков группы и трансляции не создаются;
+//   • вести трансляцию для группы можно только СЛЕДУЮЩИЙ урок её линии (или продолжить последний проведённый,
+//     если он шёл трансляцией недавно — урок не уложился в одно занятие);
+//   • ссылку урока можно создать заранее только на следующий урок и один после него (вставить в CRM);
+//   • направление открывается, когда пройдены предыдущие (AFTER): JavaScript — после HTML&CSS и Git и т. д.;
+//   • итоговый тест блока — только когда группа прошла все уроки блока, и не больше одного открытого на группу и блок.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { getDb } from '../db.js';
+import { HttpError } from '../http.js';
+import { canon } from '../../engine/lessons.js';
+import { IDLE_MS } from './attendance.js';
+import * as groups from './groups.js';
+
+const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'engine', 'course.json');
+export const COURSE = JSON.parse(fs.readFileSync(FILE, 'utf8'));
+export const DONE_MIN = 25;               // минут трансляции урока для группы — урок проведён
+const CONTINUE_MS = 7 * 24 * 3600_000;    // продолжить последний проведённый урок можно в течение недели
+// какие направления должны быть пройдены целиком, чтобы начать это (HTML&CSS и Git в первом блоке идут параллельно)
+export const AFTER = { html: [], git: [], js: ['html', 'git'], ts: ['js'], react: ['ts'], node: ['react'], nest: ['node'] };
+
+const pad = (n) => String(n).padStart(2, '0');
+const TRACKS = COURSE.tracks.map((t) => ({ ...t, lessons: t.lessons.map((l) => ({ ...l, id: t.id + '/' + pad(l.n), track: t.id })) }));
+const BY_TRACK = Object.fromEntries(TRACKS.map((t) => [t.id, t]));
+export const ORDER = TRACKS.flatMap((t) => t.lessons);           // весь курс по порядку
+const INDEX = Object.fromEntries(ORDER.map((l, i) => [l.id, i]));
+export const isLesson = (id) => INDEX[canon(id)] !== undefined;
+export const lessonName = (id) => {
+  const l = ORDER[INDEX[canon(id)]];
+  return l ? BY_TRACK[l.track].prefix + ' #' + l.n : String(id);
+};
+export const lessonTitle = (id) => {
+  const l = ORDER[INDEX[canon(id)]];
+  return l ? lessonName(id) + '. ' + l.title : String(id);
+};
+const DATE = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: process.env.APP_TZ || 'Asia/Bishkek' });
+
+// ───────── Состояние программы группы
+// Занятия группы → минуты по урокам; отметки → итог по каждому уроку
+async function load(db, groupId, now) {
+  const row = await db.get('SELECT program_at FROM study_groups WHERE id = ?', [groupId]);
+  const marks = new Map((await db.all('SELECT lesson_id, state, source, at FROM group_lessons WHERE group_id = ?', [groupId])).map((m) => [m.lesson_id, m]));
+  const meetings = await db.all('SELECT lesson_id, started_at, ended_at, last_teacher_at, paused_ms FROM class_meetings WHERE group_id = ? ORDER BY started_at', [groupId]);
+  const byLesson = new Map();
+  for (const m of meetings) {
+    const id = canon(m.lesson_id);
+    const last = Number(m.last_teacher_at);
+    const end = m.ended_at ? Number(m.ended_at) : now - last > IDLE_MS ? last : now;
+    const active = Math.max(0, end - Number(m.started_at) - Number(m.paused_ms || 0));
+    const x = byLesson.get(id) || { list: [] };
+    x.list.push({ start: Number(m.started_at), end, active });
+    byLesson.set(id, x);
+  }
+  const lessons = new Map();
+  for (const l of ORDER) {
+    const mark = marks.get(l.id);
+    // «не пройден» перекрывает занятия до отметки; занятия после неё считаются
+    const ms = (byLesson.get(l.id)?.list || []).filter((m) => !(mark && mark.state === 'undone' && m.start <= Number(mark.at)));
+    const minutes = Math.round(ms.reduce((s, m) => s + m.active, 0) / 60_000);
+    const byMeeting = minutes >= DONE_MIN;
+    const done = (mark?.state === 'done') || byMeeting;
+    const lastMeeting = ms.length ? ms[ms.length - 1].end : null;
+    lessons.set(l.id, {
+      done, minutes, lastMeeting,
+      source: byMeeting ? 'meeting' : mark?.state === 'done' ? mark.source : null,
+      date: byMeeting ? ms[0].start : mark?.state === 'done' ? Number(mark.at) : null,
+    });
+  }
+  return { set: !!(row && row.program_at), lessons };
+}
+
+function shape(st) {
+  const tracks = TRACKS.map((t) => {
+    const ls = t.lessons.map((l) => ({ id: l.id, n: l.n, title: l.title, ...st.lessons.get(l.id) }));
+    const done = ls.filter((l) => l.done).length;
+    return { id: t.id, name: t.name, prefix: t.prefix, short: t.short, color: t.color, total: ls.length, done, lessons: ls };
+  });
+  const byId = Object.fromEntries(tracks.map((t) => [t.id, t]));
+  for (const t of tracks) {
+    const complete = t.done === t.total;
+    const open = AFTER[t.id].every((p) => byId[p].done === byId[p].total);
+    t.status = complete ? 'done' : open ? 'open' : 'locked';
+    const next = complete ? null : t.lessons.find((l) => !l.done);
+    t.next = next ? { id: next.id, n: next.n, title: next.title, name: lessonName(next.id) } : null;
+    t.after = t.next ? t.lessons.slice(t.lessons.indexOf(t.lessons.find((l) => l.id === next.id)) + 1).find((l) => !l.done) || null : null;
+    const lastDone = [...t.lessons].reverse().find((l) => l.done) || null;
+    t.last = lastDone ? { id: lastDone.id, name: lessonName(lastDone.id), source: lastDone.source, date: lastDone.date, lastMeeting: lastDone.lastMeeting } : null;
+  }
+  const blocks = COURSE.blocks.map((b) => {
+    const ts = b.tracks.map((id) => byId[id]);
+    const total = ts.reduce((s, t) => s + t.total, 0), done = ts.reduce((s, t) => s + t.done, 0);
+    return { n: b.n, id: 'b' + b.n, title: b.title, tracks: b.tracks, total, done, complete: done === total };
+  });
+  const current = tracks.filter((t) => t.status === 'open' && t.next).map((t) => ({ ...t.next, track: t.id, color: t.color }));
+  const doneAll = tracks.reduce((s, t) => s + t.done, 0);
+  return { set: st.set, tracks, blocks, current, done: doneAll, total: ORDER.length };
+}
+
+export async function program(groupId, now = Date.now()) {
+  const db = await getDb();
+  await seedOnce(db);
+  return shape(await load(db, groupId, now));
+}
+
+// Разово (13.11.2026, со слов преподавателя): где сейчас его группы. Срабатывает, только если у группы с таким названием
+// место ещё не задано; дальше место меняется только в кабинете. Убрать, когда на сайте у всех трёх групп место задано.
+const KNOWN = { '15 группа': 'js/21', '16 группа': 'js/10', '17 группа': 'html/12' };
+let seeded = false;
+async function seedOnce(db) {
+  if (seeded || process.env.SQLITE_PATH === ':memory:') return; // в тестах — без заготовки
+  seeded = true;
+  const rows = await db.all('SELECT id, title FROM study_groups WHERE program_at IS NULL AND archived = 0');
+  for (const r of rows) if (KNOWN[r.title]) await setPosition(r.id, KNOWN[r.title]);
+}
+
+// ───────── Что можно с уроком для группы
+// state: unset | next | continue | soon (следующий после следующего) | done | later | locked
+export function lessonStatus(p, group, lessonId, now = Date.now()) {
+  const id = canon(lessonId);
+  const l = ORDER[INDEX[id]];
+  if (!l) return { state: 'none', canLink: false, canTeach: false, message: 'Такого урока нет в программе курса' };
+  const t = p.tracks.find((x) => x.id === l.track);
+  const me = t.lessons.find((x) => x.id === id);
+  const where = p.current.length ? p.current.map((c) => c.name).join(' и ') : 'все уроки курса пройдены';
+  if (!p.set) return { state: 'unset', canLink: false, canTeach: false, message: `${group.title}: место в программе ещё не задано. Укажите его на странице группы — без этого платформа не знает, какой урок у группы следующий.` };
+  if (t.status === 'locked') {
+    const need = AFTER[t.id].map((x) => p.tracks.find((y) => y.id === x)).filter((y) => y.status !== 'done');
+    return { state: 'locked', canLink: false, canTeach: false, message: `${group.title}: до этого направления группа ещё не дошла — сначала ${need.map((y) => `${y.name} (пройдено ${y.done} из ${y.total})`).join(', ')}. Сейчас у группы: ${where}.` };
+  }
+  if (t.next && t.next.id === id) return { state: 'next', canLink: true, canTeach: true, message: `${group.title}: следующий урок группы.` };
+  if (me.done) {
+    const recent = t.last && t.last.id === id && me.source === 'meeting' && me.lastMeeting && now - me.lastMeeting <= CONTINUE_MS;
+    if (recent) return { state: 'continue', canLink: true, canTeach: true, message: `${group.title}: урок проведён ${DATE(me.date)}. Можно продолжить его, если не успели. Следующий урок группы — ${where}.` };
+    return { state: 'done', canLink: true, canTeach: false, message: `${group.title}: этот урок уже пройден${me.date ? ' ' + DATE(me.date) : ''}. Трансляцию для группы повторно не ведём — следующий урок группы: ${where}. Для повторения откройте презентацию без трансляции.` };
+  }
+  if (t.after && t.after.id === id) return { state: 'soon', canLink: true, canTeach: false, message: `${group.title}: ссылку можно подготовить заранее, но вести урок — после ${t.next.name}: он у группы следующий.` };
+  const gap = t.lessons.filter((x) => !x.done && x.n < me.n).length;
+  return { state: 'later', canLink: false, canTeach: false, message: `${group.title}: рано — сейчас у группы ${where}, до этого урока ещё ${gap} ${plural(gap, 'урок', 'урока', 'уроков')}.` };
+}
+const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
+
+async function statusFor(groupId, lessonId) {
+  const group = await groups.get(groupId);
+  const p = await program(group.id);
+  return { group, p, s: lessonStatus(p, group, lessonId) };
+}
+// ссылка урока для группы (вставить в CRM) — следующий урок и один после него; пройденные — для теста
+export async function assertLink(groupId, lessonId) {
+  const { s } = await statusFor(groupId, lessonId);
+  if (!s.canLink) throw new HttpError(409, s.message, { reason: 'program', state: s.state });
+}
+// трансляция урока для группы (занятие, посещаемость) — только следующий урок или продолжение
+export async function assertTeach(groupId, lessonId) {
+  const { s } = await statusFor(groupId, lessonId);
+  if (!s.canTeach) throw new HttpError(409, s.message, { reason: 'program', state: s.state });
+}
+// итоговый тест блока для группы: блок пройден целиком, открытого тестирования этого блока у группы нет
+export async function assertExam(groupId, blockId) {
+  const group = await groups.get(groupId);
+  const p = await program(group.id);
+  if (!p.set) throw new HttpError(409, `${group.title}: место в программе ещё не задано — укажите его на странице группы.`, { reason: 'program', field: 'group' });
+  const b = p.blocks.find((x) => x.id === blockId);
+  if (!b) throw new HttpError(400, 'Неизвестный блок', { field: 'block' });
+  if (!b.complete) {
+    const left = b.tracks.map((id) => p.tracks.find((t) => t.id === id)).filter((t) => t.done < t.total);
+    throw new HttpError(409, `${group.title}: блок ${b.n} ещё не пройден — ${left.map((t) => `${t.name} ${t.done} из ${t.total}`).join(', ')}. Итоговый тест блока — после всех его уроков.`, { reason: 'program', field: 'block' });
+  }
+  const db = await getDb();
+  const open = await db.get("SELECT title FROM exam_sessions WHERE group_id = ? AND block = ? AND status = 'open'", [group.id, blockId]);
+  if (open) throw new HttpError(409, `${group.title}: итоговое тестирование блока ${b.n} уже открыто — «${open.title}». Продолжайте в нём или закройте его.`, { reason: 'program', field: 'block' });
+}
+
+// ───────── Правка программы (только осознанно: в кабинете — с подтверждением)
+// rows: [[lessonId, state], …] — одним запросом (на Neon каждый запрос — поход по сети)
+async function upsertMany(db, groupId, rows, source, at) {
+  if (!rows.length) return;
+  await db.run(`INSERT INTO group_lessons (group_id, lesson_id, state, source, at) VALUES ${rows.map(() => '(?, ?, ?, ?, ?)').join(', ')}
+    ON CONFLICT (group_id, lesson_id) DO UPDATE SET state = excluded.state, source = excluded.source, at = excluded.at`, rows.flatMap(([id, state]) => [groupId, id, state, source, at]));
+}
+const upsert = (db, groupId, lessonId, state, source, at) => upsertMany(db, groupId, [[lessonId, state]], source, at);
+const markSet = (db, groupId, at) => db.run('UPDATE study_groups SET program_at = ? WHERE id = ?', [at, groupId]);
+
+// «Группа сейчас на уроке X»: всё, что раньше X по курсу, — пройдено; X и дальше — нет
+export async function setPosition(groupId, lessonId, now = Date.now()) {
+  const group = await groups.get(groupId);
+  const id = canon(String(lessonId || ''));
+  if (INDEX[id] === undefined) throw new HttpError(400, 'Выберите урок, с которого группа продолжает', { field: 'position' });
+  const db = await getDb();
+  const pos = INDEX[id];
+  await upsertMany(db, group.id, ORDER.map((l) => [l.id, INDEX[l.id] < pos ? 'done' : 'undone']), 'start', now);
+  await markSet(db, group.id, now);
+  return program(group.id, now);
+}
+
+// Одно направление: «пройдено N уроков» (уроки 1…N — пройдены, остальные — нет)
+export async function setTrack(groupId, trackId, count, now = Date.now()) {
+  const group = await groups.get(groupId);
+  const t = BY_TRACK[trackId];
+  const n = Number(count);
+  if (!t) throw new HttpError(400, 'Неизвестное направление', { field: 'track' });
+  if (!Number.isInteger(n) || n < 0 || n > t.lessons.length) throw new HttpError(400, `Число уроков — от 0 до ${t.lessons.length}`, { field: 'count' });
+  const db = await getDb();
+  await upsertMany(db, group.id, t.lessons.map((l) => [l.id, l.n <= n ? 'done' : 'undone']), 'manual', now);
+  await markSet(db, group.id, now);
+  return program(group.id, now);
+}
+
+// «Провели без трансляции»: только следующий урок группы
+export async function markDone(groupId, lessonId, now = Date.now()) {
+  const { group, p, s } = await statusFor(groupId, lessonId);
+  if (s.state !== 'next') throw new HttpError(409, s.state === 'done' || s.state === 'continue' ? 'Урок уже отмечен пройденным' : 'Отметить проведённым можно только следующий урок группы: ' + (p.current.map((c) => c.name).join(' и ') || '—'), { reason: 'program' });
+  const db = await getDb();
+  await upsert(db, group.id, canon(lessonId), 'done', 'nobroadcast', now);
+  return program(group.id, now);
+}

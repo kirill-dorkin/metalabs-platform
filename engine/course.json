@@ -1,0 +1,444 @@
+{
+ "blocks": [
+  {
+   "n": 1,
+   "title": "Вёрстка и Git",
+   "tracks": [
+    "html",
+    "git"
+   ]
+  },
+  {
+   "n": 2,
+   "title": "JavaScript и TypeScript",
+   "tracks": [
+    "js",
+    "ts"
+   ]
+  },
+  {
+   "n": 3,
+   "title": "React",
+   "tracks": [
+    "react"
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Node.js и NestJS",
+   "tracks": [
+    "node",
+    "nest"
+   ]
+  }
+ ],
+ "tracks": [
+  {
+   "id": "html",
+   "name": "HTML&CSS",
+   "short": "HTML",
+   "prefix": "HTML&CSS",
+   "color": "#e34f26",
+   "lessons": [
+    {
+     "n": 1,
+     "title": "Принципы HTML"
+    },
+    {
+     "n": 2,
+     "title": "Структура HTML-документа"
+    },
+    {
+     "n": 3,
+     "title": "Контент: заголовки, ссылки, картинки"
+    },
+    {
+     "n": 4,
+     "title": "Семантика и пути"
+    },
+    {
+     "n": 5,
+     "title": "Знакомство с CSS"
+    },
+    {
+     "n": 6,
+     "title": "Классы, селекторы, приоритеты"
+    },
+    {
+     "n": 7,
+     "title": "Box Model"
+    },
+    {
+     "n": 8,
+     "title": "Display"
+    },
+    {
+     "n": 9,
+     "title": "Flexbox"
+    },
+    {
+     "n": 10,
+     "title": "Flexbox + Grid"
+    },
+    {
+     "n": 11,
+     "title": "Позиционирование"
+    },
+    {
+     "n": 12,
+     "title": "Адаптив: @media, mobile-first, анимации"
+    },
+    {
+     "n": 13,
+     "title": "Формы и финал HTML&CSS"
+    }
+   ]
+  },
+  {
+   "id": "git",
+   "name": "Git & GitHub",
+   "short": "Git",
+   "prefix": "Git",
+   "color": "#c084fc",
+   "lessons": [
+    {
+     "n": 1,
+     "title": "Локальный репозиторий"
+    },
+    {
+     "n": 2,
+     "title": "GitHub и Pages"
+    },
+    {
+     "n": 3,
+     "title": "Работа в команде"
+    },
+    {
+     "n": 4,
+     "title": "Проект в паре"
+    }
+   ]
+  },
+  {
+   "id": "js",
+   "name": "JavaScript",
+   "short": "JS",
+   "prefix": "JavaScript",
+   "color": "#e8c547",
+   "lessons": [
+    {
+     "n": 1,
+     "title": "Первая команда и переменные"
+    },
+    {
+     "n": 2,
+     "title": "Типы данных"
+    },
+    {
+     "n": 3,
+     "title": "Операторы и математика"
+    },
+    {
+     "n": 4,
+     "title": "Сравнения и логика"
+    },
+    {
+     "n": 5,
+     "title": "Условия: if, else if, switch"
+    },
+    {
+     "n": 6,
+     "title": "Функции"
+    },
+    {
+     "n": 7,
+     "title": "Стрелочные функции и область видимости"
+    },
+    {
+     "n": 8,
+     "title": "Строки"
+    },
+    {
+     "n": 9,
+     "title": "Массивы"
+    },
+    {
+     "n": 10,
+     "title": "Циклы"
+    },
+    {
+     "n": 11,
+     "title": "Объекты"
+    },
+    {
+     "n": 12,
+     "title": "Методы массивов: forEach, map, filter, reduce"
+    },
+    {
+     "n": 13,
+     "title": "Поиск, проверки и копии: find, some, every, spread"
+    },
+    {
+     "n": 14,
+     "title": "DOM: поиск элементов"
+    },
+    {
+     "n": 15,
+     "title": "DOM: изменение страницы"
+    },
+    {
+     "n": 16,
+     "title": "События: клики и реакции"
+    },
+    {
+     "n": 17,
+     "title": "Формы и ввод пользователя"
+    },
+    {
+     "n": 18,
+     "title": "Создание элементов"
+    },
+    {
+     "n": 19,
+     "title": "Мини-проект: каталог и корзина"
+    },
+    {
+     "n": 20,
+     "title": "Деструктуризация, spread и rest"
+    },
+    {
+     "n": 21,
+     "title": "Модули: import и export"
+    },
+    {
+     "n": 22,
+     "title": "Асинхронность: setTimeout, Promise, async/await"
+    },
+    {
+     "n": 23,
+     "title": "fetch, API и JSON"
+    },
+    {
+     "n": 24,
+     "title": "Итог: состояние, интерфейс и localStorage"
+    }
+   ]
+  },
+  {
+   "id": "ts",
+   "name": "TypeScript",
+   "short": "TS",
+   "prefix": "TypeScript",
+   "color": "#3178c6",
+   "lessons": [
+    {
+     "n": 1,
+     "title": "Зачем TypeScript и первая настройка"
+    },
+    {
+     "n": 2,
+     "title": "Объекты: type и interface"
+    },
+    {
+     "n": 3,
+     "title": "Union, литеральные типы и сужение"
+    },
+    {
+     "n": 4,
+     "title": "Функции, колбэки и дженерики"
+    },
+    {
+     "n": 5,
+     "title": "Классы и ООП"
+    },
+    {
+     "n": 6,
+     "title": "TypeScript в браузере: DOM и fetch"
+    }
+   ]
+  },
+  {
+   "id": "react",
+   "name": "React",
+   "short": "React",
+   "prefix": "React",
+   "color": "#61dafb",
+   "lessons": [
+    {
+     "n": 1,
+     "title": "Переход к React: Vite, JSX и условия"
+    },
+    {
+     "n": 2,
+     "title": "Компоненты, props и CSS Modules"
+    },
+    {
+     "n": 3,
+     "title": "Состояние: useState"
+    },
+    {
+     "n": 4,
+     "title": "Списки и ключи"
+    },
+    {
+     "n": 5,
+     "title": "Эффекты и загрузка данных"
+    },
+    {
+     "n": 6,
+     "title": "Управляемые формы"
+    },
+    {
+     "n": 7,
+     "title": "React Router: страницы и параметры"
+    },
+    {
+     "n": 8,
+     "title": "Хакатон: Frontend MVP"
+    },
+    {
+     "n": 9,
+     "title": "Context API"
+    },
+    {
+     "n": 10,
+     "title": "Оптимизация и useRef"
+    },
+    {
+     "n": 11,
+     "title": "Redux Toolkit: архитектура"
+    },
+    {
+     "n": 12,
+     "title": "Redux в компонентах"
+    },
+    {
+     "n": 13,
+     "title": "Асинхронность в Redux: createAsyncThunk"
+    },
+    {
+     "n": 14,
+     "title": "Свои хуки, Portals и Error Boundaries"
+    },
+    {
+     "n": 15,
+     "title": "TanStack Query: серверное состояние"
+    },
+    {
+     "n": 16,
+     "title": "Мутации и инвалидация кэша"
+    },
+    {
+     "n": 17,
+     "title": "Командный хакатон: старт"
+    },
+    {
+     "n": 18,
+     "title": "Demo Day: защита Frontend MVP"
+    }
+   ]
+  },
+  {
+   "id": "node",
+   "name": "Node.js",
+   "short": "Node",
+   "prefix": "Node.js",
+   "color": "#5fa04e",
+   "lessons": [
+    {
+     "n": 1,
+     "title": "Node.js и TypeScript на сервере"
+    },
+    {
+     "n": 2,
+     "title": "HTTP и сервер на чистом Node.js"
+    },
+    {
+     "n": 3,
+     "title": "Express: маршруты и REST API"
+    },
+    {
+     "n": 4,
+     "title": "Middleware и слоёная архитектура"
+    },
+    {
+     "n": 5,
+     "title": "Валидация, ошибки и безопасность"
+    }
+   ]
+  },
+  {
+   "id": "nest",
+   "name": "NestJS",
+   "short": "Nest",
+   "prefix": "NestJS",
+   "color": "#e0234e",
+   "lessons": [
+    {
+     "n": 1,
+     "title": "Зачем NestJS: модули, контроллеры, сервисы"
+    },
+    {
+     "n": 2,
+     "title": "Контроллеры и маршруты: полный CRUD"
+    },
+    {
+     "n": 3,
+     "title": "Внедрение зависимостей и модули"
+    },
+    {
+     "n": 4,
+     "title": "DTO, валидация и Swagger"
+    },
+    {
+     "n": 5,
+     "title": "Жизненный цикл запроса"
+    },
+    {
+     "n": 6,
+     "title": "Безопасность и загрузка файлов"
+    },
+    {
+     "n": 7,
+     "title": "Хакатон: Backend MVP"
+    },
+    {
+     "n": 8,
+     "title": "Prisma в NestJS"
+    },
+    {
+     "n": 9,
+     "title": "Миграции, сиды и CRUD через Prisma"
+    },
+    {
+     "n": 10,
+     "title": "Рефакторинг API на базу данных"
+    },
+    {
+     "n": 11,
+     "title": "Пользователи и хэширование паролей"
+    },
+    {
+     "n": 12,
+     "title": "JWT-аутентификация"
+    },
+    {
+     "n": 13,
+     "title": "Роли и права доступа"
+    },
+    {
+     "n": 14,
+     "title": "Связка React и NestJS"
+    },
+    {
+     "n": 15,
+     "title": "Сессия на клиенте"
+    },
+    {
+     "n": 16,
+     "title": "Финальный хакатон: безопасный FullStack"
+    }
+   ]
+  }
+ ]
+}

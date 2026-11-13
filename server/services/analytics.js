@@ -1,0 +1,107 @@
+// Аналитика групп для преподавателя: где группа в программе, с каким темпом идёт, когда закончит блок,
+// как ходят и как сдают тесты, кому нужно внимание. Всё считается из тех же данных, что журнал и посещаемость.
+import * as groups from './groups.js';
+import * as program from './program.js';
+import * as settings from './settings.js';
+import { groupAttendance } from './attendance.js';
+import { studentsTable } from './students.js';
+import { lessons as quizLessons } from './lesson.js';
+
+const DAY = 24 * 3600_000;
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : null);
+const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
+const DATE = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: process.env.APP_TZ || 'Asia/Bishkek' });
+
+// Урок проведён на платформе (трансляцией или «провели без трансляции») — по нему ждём тест от учеников.
+// Уроки «до платформы» (стартовая точка группы) в долги и проценты тестов не входят.
+const onPlatform = (l) => l.done && (l.source === 'meeting' || l.source === 'nobroadcast');
+
+export async function groupAnalytics(group, now = Date.now()) {
+  const [p, att, journal, cfg] = await Promise.all([program.program(group.id, now), groupAttendance(group, now), studentsTable(0, group), settings.attendance()]);
+  const roster = group.students;
+  const withTest = new Set(quizLessons().map((l) => l.id));
+  const all = p.tracks.flatMap((t) => t.lessons);
+
+  // темп: уроки, проведённые за последние 4 недели → уроков в неделю; прогноз окончания текущего блока
+  const recent = all.filter((l) => onPlatform(l) && l.date && now - l.date <= 28 * DAY).length;
+  const perWeek = Math.round((recent / 4) * 10) / 10;
+  const block = p.blocks.find((b) => !b.complete) || null;
+  const left = block ? block.total - block.done : 0;
+  const forecast = block && perWeek > 0 ? { block: block.n, title: block.title, left, weeks: Math.ceil(left / perWeek), date: now + Math.ceil((left / perWeek) * 7) * DAY } : block ? { block: block.n, title: block.title, left, weeks: null, date: null } : null;
+
+  // присутствие по занятиям (последние 12): пришли из ожидаемых (отпросившиеся не ожидаются)
+  const meetings = att.meetings.filter((m) => !m.live).slice(-12).map((m) => {
+    const cells = roster.map((s) => m.cells['s:' + s.id]).filter(Boolean);
+    const here = cells.filter((c) => c.status === 'present' || c.status === 'partial').length;
+    const excused = cells.filter((c) => c.status === 'excused').length;
+    const expected = Math.max(0, roster.length - excused);
+    return { id: m.id, date: m.startedAt, lesson: m.lessonId, name: program.lessonName(m.lessonId), here, expected, percent: pct(here, expected), minutes: m.minutes };
+  });
+  const presence = meetings.length ? Math.round(meetings.reduce((s, m) => s + (m.percent ?? 0), 0) / meetings.length) : null;
+
+  // тесты уроков, проведённых на платформе: кто прошёл урок (лучший результат не ниже порога)
+  const rows = new Map(journal.rows.filter((r) => r.studentId).map((r) => [r.studentId, r]));
+  const testLessons = all.filter((l) => onPlatform(l) && withTest.has(l.id)).sort((a, b) => (a.date || 0) - (b.date || 0));
+  const lessonsStat = testLessons.slice(-12).map((l) => {
+    const cells = roster.map((s) => rows.get(s.id)?.cells[l.id]).filter(Boolean);
+    const passed = cells.filter((c) => c.passed).length;
+    return { id: l.id, name: program.lessonName(l.id), title: l.title, tried: cells.length, passed, total: roster.length, percent: pct(passed, roster.length), avg: cells.length ? Math.round(cells.reduce((s, c) => s + c.best, 0) / cells.length) : null };
+  });
+  const passRate = roster.length && testLessons.length
+    ? pct(testLessons.reduce((s, l) => s + roster.filter((st) => rows.get(st.id)?.cells[l.id]?.passed).length, 0), roster.length * testLessons.length) : null;
+  const weak = lessonsStat.filter((l) => l.total).sort((a, b) => a.percent - b.percent).slice(0, 3).filter((l) => l.percent < 80);
+
+  // кому нужно внимание: пропуски подряд, низкое присутствие, непройденные уроки
+  const attention = [];
+  for (const s of roster) {
+    const a = att.perStudent['s:' + s.id];
+    const reasons = [];
+    let level = 0;
+    if (a?.streak >= 2) { reasons.push(`пропустил ${a.streak} ${plural(a.streak, 'занятие', 'занятия', 'занятий')} подряд`); level += a.streak; }
+    if (a && a.percent !== null && a.percent < cfg.presentPercent) { reasons.push(`присутствие ${a.percent}%`); level += 2; }
+    const debt = testLessons.filter((l) => !rows.get(s.id)?.cells[l.id]?.passed);
+    if (debt.length >= 2) { reasons.push(`не прошёл ${debt.length} ${plural(debt.length, 'урок', 'урока', 'уроков')}: ${debt.slice(-3).map((l) => program.lessonName(l.id)).join(', ')}${debt.length > 3 ? '…' : ''}`); level += debt.length; }
+    if (reasons.length) attention.push({ studentId: s.id, name: s.fullName, mode: s.mode, reasons, level, debt: debt.map((l) => l.id) });
+  }
+  attention.sort((a, b) => b.level - a.level || a.name.localeCompare(b.name, 'ru'));
+
+  const lastMeeting = att.meetings.length ? att.meetings[att.meetings.length - 1].startedAt : null;
+  return {
+    group: { id: group.id, title: group.title, count: roster.length, online: roster.filter((s) => s.mode === 'online').length },
+    program: p, pace: { perWeek, recent }, forecast,
+    attendance: { presence, meetings, lastMeeting, threshold: cfg.presentPercent },
+    tests: { passRate, lessons: lessonsStat, weak, passPercent: cfg.passPercent },
+    attention,
+  };
+}
+
+// Все группы на одном экране: где каждая, как идёт, сколько требуют внимания
+export async function overview(now = Date.now()) {
+  const list = await groups.list();
+  const out = [];
+  for (const g of list) {
+    const a = await groupAnalytics(g, now);
+    out.push({
+      id: g.id, title: g.title, count: a.group.count, online: a.group.online,
+      set: a.program.set, current: a.program.current, done: a.program.done, total: a.program.total,
+      tracks: a.program.tracks.map((t) => ({ id: t.id, short: t.short, name: t.name, color: t.color, done: t.done, total: t.total, status: t.status })),
+      blocks: a.program.blocks, pace: a.pace, forecast: a.forecast,
+      presence: a.attendance.presence, passRate: a.tests.passRate, attention: a.attention.length, lastMeeting: a.attendance.lastMeeting,
+    });
+  }
+  return out;
+}
+
+// Урок глазами каждой группы — для страницы урока: кому он следующий, у кого пройден, кому рано
+export async function lessonForGroups(lessonId, now = Date.now()) {
+  const list = await groups.list();
+  const out = [];
+  for (const g of list) {
+    const p = await program.program(g.id, now);
+    const s = program.lessonStatus(p, g, lessonId, now);
+    const t = p.tracks.flatMap((x) => x.lessons).find((l) => l.id === lessonId);
+    out.push({ id: g.id, title: g.title, count: g.students.length, ...s, current: p.current, date: t?.date || null, dateText: t?.date ? DATE(t.date) : null });
+  }
+  return out;
+}
+

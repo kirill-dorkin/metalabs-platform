@@ -1105,7 +1105,12 @@ async function liveGo() {
   try {
     const r = await liveFetch('/api/live/' + liveRoom + '/go', 'POST', { state: liveSnapshot() });
     if (r.status === 401) { liveShow('login'); return; }
-    if (!r.ok) { notify('Не удалось начать трансляцию'); return; }
+    if (!r.ok) {
+      // не тот урок для группы (программа группы) — объяснение остаётся на экране, а не мелькает
+      let d = {}; try { d = await r.json(); } catch (e) { /* */ }
+      if (d.reason === 'program') { liveBlocked(d.error); return; }
+      notify(d.error || 'Не удалось начать трансляцию'); return;
+    }
     liveMode = 'live';
     liveSave(); liveLabel(); liveShow('on'); liveBindUrl();
     ablyConnect(liveRoom, true);
@@ -1136,6 +1141,10 @@ async function liveSetMode(mode) {
     notify(mode === 'free' ? 'Практика: ученики листают сами' : 'Урок: ученики снова следуют за вами');
     livePush(); // новое состояние с режимом — сразу всем
   } catch (e) { notify('Нет связи с сервером'); }
+}
+function liveBlocked(msg) {
+  document.getElementById('liveContent').innerHTML = '<p><b>Трансляция не начата.</b></p><p>' + esc(msg) + '</p><a class="live-act" href="/teacher/#/l/' + LID + '" target="_blank" rel="noopener">Страница урока в кабинете</a>';
+  document.getElementById('liveOverlay').hidden = false;
 }
 function liveEnd(msg) {
   if (ablyCh && ablyCh.__ably) { try { ablyCh.__ably.close(); } catch (e) { /* */ } }

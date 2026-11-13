@@ -139,6 +139,12 @@ export async function ablyTokenRequest(code, role, cid) {
   return { keyName, ttl, capability, clientId, timestamp, nonce, mac };
 }
 
+// Урок и группа ссылки (для проверки программы группы перед началом трансляции)
+export async function roomInfo(code) {
+  const { row } = await getRoom(code);
+  return { lesson: canon(row.lesson_id), group: row.group_id || null };
+}
+
 // Группа по коду ссылки урока (ученик пришёл к тесту из урока группы): null — ссылка без группы или неверная
 export async function groupOfCode(code) {
   if (!CODE_RE.test(String(code || ''))) return null;

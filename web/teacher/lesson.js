@@ -51,18 +51,29 @@ export async function route(parts, query) {
   stop();
   const id = parts.join('/');
   if (!/^([a-z]+\/\d{2}|review\/[\w-]+)$/.test(id)) { location.replace('/'); return; }
-  let groups, rooms = [], quizzes, reviews = [];
+  let groups, rooms = [], quizzes, reviews = [], prog = [];
   try {
     [groups, quizzes] = await Promise.all([api('/api/teacher/groups'), api('/api/teacher/lessons')]);
-    if (!id.startsWith('review/')) [rooms, reviews] = await Promise.all([api('/api/live/rooms?lesson=' + id), api('/api/teacher/reviews')]);
+    if (!id.startsWith('review/')) [rooms, reviews, prog] = await Promise.all([api('/api/live/rooms?lesson=' + id), api('/api/teacher/reviews'), api('/api/teacher/lessons/' + id + '/program')]);
   } catch (e) { app.innerHTML = `<main class="tq-page"><div class="callout red">${esc(e.message)}</div></main>`; return; }
-  const gid = pickGroup(groups, query.get('g') ?? undefined);
+  // без ?g= — группа, у которой этот урок следующий (так не перепутать группу)
+  const nextFor = prog.filter((x) => x.state === 'next' || x.state === 'continue').map((x) => x.id);
+  let gid = pickGroup(groups, query.get('g') ?? undefined);
+  if (query.get('g') === null && nextFor.length && !nextFor.includes(gid)) gid = nextFor[0];
   store.set('ml_group', gid);
-  S = { id, groups, gid, rooms, reviews: reviews.filter((r) => r.anchor === id), hasQuiz: id.startsWith('review/') || quizzes.some((q) => q.id === id), course: courseLesson(id), openRows: new Set(), hw: null };
+  S = { id, groups, gid, rooms, prog, reviews: reviews.filter((r) => r.anchor === id), hasQuiz: id.startsWith('review/') || quizzes.some((q) => q.id === id), course: courseLesson(id), openRows: new Set(), hw: null };
   render();
 }
 
 const group = () => S.groups.find((g) => g.id === S.gid) || null;
+// урок для группы по её программе: следующий / пройден / рано (сервер всё равно не даст сделать не то)
+const progOf = (gid) => (S.prog || []).find((x) => x.id === gid) || null;
+const STATE = { next: 'следующий урок', continue: 'проведён · можно продолжить', done: 'пройден', soon: 'через один урок', later: 'рано', locked: 'рано', unset: 'место не задано' };
+const nextLinks = (st, gid) => (st.current || []).map((c) => `<a class="action" href="#/l/${c.id}?g=${gid}">Перейти к ${esc(c.name)} →</a>`).join('');
+function progGate(st, gid, { teach = false } = {}) {
+  const fix = st.state === 'unset' ? `<a class="action" href="#/groups/${gid}">Указать место в программе →</a>` : nextLinks(st, gid);
+  return `<div class="callout ${st.state === 'done' ? 'purple' : 'orange'} lp-gate"><b>${teach ? 'Трансляцию этого урока для группы не начать.' : 'Ссылку урока для группы не создать.'}</b> ${esc(st.message)}${fix ? `<div class="actions" style="margin-top:10px">${fix}</div>` : ''}</div>`;
+}
 const room = () => (S.gid ? S.rooms.find((r) => r.group === S.gid) : null);
 const roomUrl = (code) => location.origin + '/' + S.id + '/?live=' + code;
 const quizUrl = () => location.origin + '/quiz/?lesson=' + S.id + (room() ? '&g=' + room().code : '');
@@ -72,7 +83,7 @@ function groupBar() {
     return `<div class="lp-groups"><span class="muted small">Групп пока нет — ссылки и результаты общие.</span><a class="text-btn" href="#/groups">+ Создать группу</a></div>`;
   }
   return `<div class="lp-groups" role="tablist" aria-label="Группа">
-    ${S.groups.map((g) => `<button type="button" role="tab" class="lp-chip${g.id === S.gid ? ' on' : ''}" data-g="${g.id}" aria-selected="${g.id === S.gid}">${esc(g.title)} <small>· ${g.count} ${plural(g.count, 'ученик', 'ученика', 'учеников')}</small></button>`).join('')}
+    ${S.groups.map((g) => { const st = progOf(g.id); return `<button type="button" role="tab" class="lp-chip${g.id === S.gid ? ' on' : ''}${st && !st.canLink ? ' lp-off' : ''}" data-g="${g.id}" aria-selected="${g.id === S.gid}">${esc(g.title)} <small>· ${st ? STATE[st.state] || '' : g.count + ' ' + plural(g.count, 'ученик', 'ученика', 'учеников')}</small></button>`; }).join('')}
     <button type="button" role="tab" class="lp-chip${!S.gid ? ' on' : ''}" data-g="" aria-selected="${!S.gid}">Все ученики</button>
     <a class="text-btn lp-gm" href="#/groups">Группы →</a></div>`;
 }
@@ -86,6 +97,8 @@ function beforeHtml() {
         <span class="mono lp-url">${esc(roomUrl(r.code))}</span></div>
       <div class="actions"><button class="action" data-copy="${esc(roomUrl(r.code))}">Копировать</button></div></div>
       <p class="note">Вставьте в CRM. До урока ученики ждут, на уроке следуют за вашими слайдами, после — проходят урок сами и в конце попадают на тест.</p>`;
+  } else if (g && progOf(g.id) && !progOf(g.id).canLink) {
+    link = progGate(progOf(g.id), g.id);
   } else if (g) {
     link = `<div class="lp-link"><div class="lp-link-l"><span class="small muted">У <b>${esc(g.title)}</b> ещё нет ссылки на этот урок</span></div>
       <div class="actions"><button class="action" data-new>Создать ссылку для ${esc(g.title)}</button></div></div>
@@ -104,15 +117,20 @@ function beforeHtml() {
 
 // 2. На уроке
 function duringHtml() {
-  const r = room(), g = group();
+  const r = room(), g = group(), st = g ? progOf(g.id) : null;
+  const teach = !st || st.canTeach;
   return `<section class="card lp-step"><span class="lp-k">2</span><div class="lp-body"><h2>На уроке</h2>
+    ${st && !teach && (r || st.canLink) ? progGate(st, g.id, { teach: true }) : ''}
+    ${st && st.state === 'continue' ? `<p class="note" style="margin:0 0 10px">${esc(st.message)}</p>` : ''}
     <div class="actions">
-      ${r ? `<a class="action" href="${esc(roomUrl(r.code))}" target="_blank" rel="noopener">▶ Вести урок для ${esc(g.title)}</a><a class="action secondary" href="/${S.id}/" target="_blank" rel="noopener">Презентация без трансляции</a>`
-        : `<a class="action" href="/${S.id}/" target="_blank" rel="noopener">▶ Презентация</a>`}
+      ${r && teach ? `<a class="action" href="${esc(roomUrl(r.code))}" target="_blank" rel="noopener">▶ Вести урок для ${esc(g.title)}</a><a class="action secondary" href="/${S.id}/" target="_blank" rel="noopener">Презентация без трансляции</a>`
+        : `<a class="action${r || (st && !teach) ? ' secondary' : ''}" href="/${S.id}/" target="_blank" rel="noopener">${st && !teach ? 'Презентация без трансляции' : '▶ Презентация'}</a>`}
+      ${st && st.state === 'next' ? `<button type="button" class="action ghost" id="noBroadcast">Провели без трансляции — отметить</button>` : ''}
       ${S.course?.l.self ? `<a class="action ghost" href="/${S.id}/?self#1" target="_blank" rel="noopener">Как видит ученик</a>` : ''}
     </div>
-    ${r ? `<p class="note">«Вести урок» — пульт трансляции этой группы: ученики по ссылке следуют за вашими слайдами. В начале урока покажите классу QR: ученики в классе сканируют его и отмечаются «в классе» — онлайн-ученики этот экран не видят.</p>
+    ${r && teach ? `<p class="note">«Вести урок» — пульт трансляции этой группы: ученики по ссылке следуют за вашими слайдами. В начале урока покажите классу QR: ученики в классе сканируют его и отмечаются «в классе» — онлайн-ученики этот экран не видят.</p>
       <div class="actions" style="margin-top:10px"><button type="button" class="action secondary" id="qrShow">Показать QR для отметки в классе</button></div>` : ''}
+    ${st && st.state === 'next' ? `<p class="note" style="margin-top:8px">Урок отметится проведённым сам — после ${25} минут трансляции для ${esc(g.title)}; следующим станет урок после него.</p>` : ''}
     ${S.id.startsWith('review/') ? '' : '<div class="lp-sub" id="lpAtt"></div>'}
     <div class="lp-sub"><b>Возврат к прошлым темам</b> <span class="muted small">— 5 вопросов из уроков 1–6 недель назад, где ученики ошибались чаще всего; 10 минут в начале урока</span>
       <div class="actions" style="margin-top:10px"><button class="action secondary" id="rmake">Собрать возврат перед этим уроком</button>
@@ -363,6 +381,12 @@ function bind() {
         const r = room();
         if (r) copy(roomUrl(r.code));
       } catch (err) { toast(err.message); nb.disabled = false; }
+      return;
+    }
+    if (e.target.closest('#noBroadcast')) {
+      const g = group();
+      if (!(await confirmDialog({ title: `${S.course ? S.course.title.replace(/\..*$/, '') : S.id} для ${g.title} провели без трансляции?`, text: '<p class="note">Урок будет отмечен проведённым сегодня, следующим станет урок после него. Посещаемость за это занятие не записана — её вели вне платформы.</p>', ok: 'Отметить проведённым' }))) return;
+      try { await api('/api/teacher/groups/' + g.id + '/program', { method: 'POST', body: { done: S.id } }); toast('Урок отмечен проведённым'); S.prog = await api('/api/teacher/lessons/' + S.id + '/program'); render(); } catch (err) { toast(err.message); }
       return;
     }
     if (e.target.closest('#qrShow') && room()) {
