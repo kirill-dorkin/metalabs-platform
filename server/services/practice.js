@@ -144,6 +144,8 @@ export async function check({ lessonId, part, files, code, device, ip }, now = D
     throw new HttpError(429, `Следующая проверка — через ${wait} с. Пока сверьте шаг по «Проверьте:» в ТЗ.`, { reason: 'wait', wait });
   }
   const r = await grade(id, part, files);
+  // не тот архив (нет index.html / script.js) — не попытка: не записываем и не заставляем ждать 30 секунд
+  if (r.empty) return { ...r, attempt: 0, saved: false, student: st ? st.firstName || null : null, next: now };
   // подсказка подробнее — после трёх попыток подряд, застрявших на том же шаге
   let streak = 0;
   if (r.first) {

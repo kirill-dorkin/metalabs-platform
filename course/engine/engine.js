@@ -639,7 +639,7 @@ function bugsView(s, st) {
 function practice(s, st) {
   const p = L.practice[s.practice], joint = s.practice === 'joint';
   pcheckLoad();
-  if (TEACHER && liveRoom && PCHECK && PCHECK[s.practice]) setTimeout(pcLiveTick, 0);
+  if (TEACHER && liveRoom && PCHECK && PCHECK[s.practice]) setTimeout(pcLiveStart, 0);
   const remaining = st.remaining ?? s.minutes * 60;
   return '<div class="practice-layout"><div class="task-list"><div class="pane-heading">ШАГ → ЧТО ПИШЕМ → ' + (joint ? 'ПОВТОРЯЕМ / НОВОЕ' : 'ПОДСКАЗКА') + '<span>' + esc(p.files) + '</span></div>'
     + p.tasks.map((x, i) => '<div class="task-step pr-row"><i>' + pad(i + 1) + '</i><div class="pr-btn">' + esc(x[0]) + '</div>' + inlineCode(x[1]) + '<div class="pr-ret">→ ' + esc(x[2]) + '</div></div>').join('')
@@ -649,7 +649,7 @@ function practice(s, st) {
     + '<div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>'
     + '<div class="download"><div class="file-label">Файлы практики<small>' + esc(p.files) + '</small></div><a href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener" class="open-link">ТЗ</a><a href="./materials/' + s.practice + '.zip" download>↓ ZIP</a></div>'
     + (pcheckBtn(s.practice, 'primary pc-btn') ? '<div class="pc-row">' + pcheckBtn(s.practice, 'primary pc-btn') + '<small>Пришлите ZIP папки — проверка по шагам ТЗ</small></div>' : '')
-    + (TEACHER && PCHECK && PCHECK[s.practice] ? '<div class="pc-live" id="pcLive" hidden></div>' : '') + '</div></div>';
+    + (TEACHER && PCHECK && PCHECK[s.practice] ? '<div class="pc-live" id="pcLive"' + (pcLiveHtml[current] ? '>' + pcLiveHtml[current] : ' hidden>') + '</div>' : '') + '</div></div>';
 }
 function glossaryView() {
   const rows = Math.ceil(L.glossary.length / 2);
@@ -1141,19 +1141,21 @@ function pcheckView(d) {
   return h;
 }
 // Преподаватель на слайде практики во время трансляции: сводка группы без имён (экран видят все)
-let pcLiveTimer = null;
+let pcLiveTimer = null, pcLiveBusy = false, pcLiveHtml = {}; // pcLiveHtml — последняя сводка по слайду (не мигает при перерисовке) // одна цепочка опросов раз в 15 с, пока открыт слайд практики
+function pcLiveStart() { if (!pcLiveTimer && !pcLiveBusy) pcLiveTimer = setTimeout(pcLiveTick, 0); }
 function pcLiveTick() {
-  clearTimeout(pcLiveTimer);
-  const s = slides[current], box = document.getElementById('pcLive');
-  if (!box || !s || s.type !== 'practice' || !TEACHER || !liveRoom) return;
+  clearTimeout(pcLiveTimer); pcLiveTimer = null;
+  const s = slides[current];
+  if (pcLiveBusy || !document.getElementById('pcLive') || !s || s.type !== 'practice' || !TEACHER || !liveRoom) return; // ушли со слайда — цепочка заканчивается
+  pcLiveBusy = true;
   liveFetch('/api/live/' + liveRoom + '/practice', 'GET').then((r) => r.json()).then((d) => {
-    const v = d.parts && d.parts[s.practice];
-    if (!v || !document.getElementById('pcLive')) return;
+    const v = d.parts && d.parts[s.practice], box = document.getElementById('pcLive');
+    if (!v || !box || slides[current] !== s) return;
     const of = v.students.length;
-    box.innerHTML = '<b>Автопроверка</b> прислали ' + v.tried + ' из ' + of + ' · все шаги — ' + v.complete
+    box.innerHTML = pcLiveHtml[current] = '<b>Автопроверка</b> прислали ' + v.tried + ' из ' + of + ' · все шаги — ' + v.complete
       + (v.stuck && v.stuck.count >= 2 ? ' · <span class="pc-stuck">застряли на шаге ' + v.stuck.n + ' «' + esc(pcCap(v.stuck.title)) + '» — ' + v.stuck.count + ' из ' + v.stuck.of + ': разберите на экране</span>' : '');
     box.hidden = false;
-  }).catch(() => { /* сводка не важна */ }).finally(() => { pcLiveTimer = setTimeout(pcLiveTick, 15000); });
+  }).catch(() => { /* сводка не важна */ }).finally(() => { pcLiveBusy = false; if (slides[current] === s && document.getElementById('pcLive')) pcLiveTimer = setTimeout(pcLiveTick, 15000); });
 }
 
 stage.addEventListener('click', (e) => {

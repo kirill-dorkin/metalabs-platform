@@ -108,6 +108,11 @@ test('автопроверка практики: эталон ✓, загото�
     assert.equal(x.steps.find((s) => s.n === 1).state, 'ok', JSON.stringify(x.steps));
     assert.equal(x.first.n, 2); assert.equal(x.attempt, 1);
 
+    // не тот архив — не попытка: сразу можно прислать снова
+    const e1 = await practice.check({ lessonId: 'html/13', part: 'joint', files: { 'readme.md': 'x' }, device: 'yy', ip: '5.6.7.8' }, t0);
+    assert.equal(e1.empty, true);
+    const e2 = await practice.check({ lessonId: 'html/13', part: 'joint', files: start, device: 'yy', ip: '5.6.7.8' }, t0 + 1000);
+    assert.equal(e2.saved, false); assert.ok(e2.total > 0);
     // без ссылки группы — проверка без сохранения
     x = await practice.check({ lessonId: 'html/13', part: 'joint', files: start, device: 'zz', ip: '1.2.3.4' }, t0);
     assert.equal(x.saved, false);
