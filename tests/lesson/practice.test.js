@@ -149,7 +149,7 @@ test('практика JavaScript: эталон ✓ (с действиями н�
   const all = JSON.parse(fs.readFileSync(new URL('../../engine/practice-checks.json', import.meta.url), 'utf8'));
   const js = Object.entries(all).flatMap(([id, parts]) => Object.entries(parts).filter(([, t]) => t.mode === 'js').map(([part]) => [id, part]));
   assert.ok(js.length >= 60, 'практик JS с автопроверкой: ' + js.length);
-  for (const [id, part] of [['js/02', 'joint'], ['js/16', 'joint'], ['js/19', 'homework']]) {
+  for (const [id, part] of [['js/02', 'joint'], ['js/16', 'joint'], ['js/19', 'homework'], ['js/24', 'solo']]) {
     const L = new URL('../../course/' + id + '/', import.meta.url).pathname;
     const sol = await practice.grade(id, part, { 'joint/script.js': fs.readFileSync(L + 'teacher/' + part + '-solution.js', 'utf8'), 'joint/index.html': '' });
     assert.equal(sol.done, sol.total, id + ' ' + part + ': ' + JSON.stringify(sol.first) + sol.notes);
