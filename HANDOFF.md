@@ -18,7 +18,7 @@
 Сделано 14.11 (подробно — «Сделано» в SPEC.md): голосование с устройств (`polls.js`); разминка под группу (`warmup.js`, закрепляется при «Вести урок»);
 автопроверка практики — модуль 12 (`practice.js`, `engine/markup-check.js` — HTML&CSS, `engine/js-check.js` + `engine/js-modules.js` — JS/TS в песочнице;
 проверки собираются при сборке `scripts/export-practice.mjs` → `engine/practice-checks.json`: 39 HTML + 71 JS + 15 TS; включается, только если эталон
-проходит, а заготовка — нет); профиль группы — модуль 13 (`profile.js`, наблюдения `group_notes`); подготовка к уроку — модуль 9 (`scripts/export-prep.mjs` →
+проходит, а заготовка — нет; Git — `engine/git-read.js`, `engine/git-facts.js`, вручную `node scripts/export-git.mjs` → `engine/git-checks.json`); профиль группы — модуль 13 (`profile.js`, наблюдения `group_notes`); подготовка к уроку — модуль 9 (`scripts/export-prep.mjs` →
 `engine/prep.json`, `prep.js`, `lesson_prep`); обход всех слайдов — модуль 8 (`npm run scan`, нужен локальный сервер и Chrome).
 **Выкладка:** ветка → push → статус коммита на GitHub `success` (preview Vercel) → только тогда ff-merge в main. На Vercel Node 26 (`/api/health`).
 

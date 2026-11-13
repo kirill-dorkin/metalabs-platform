@@ -1,0 +1,59 @@
+// Итог практики Git как список фактов (SPEC.md, модуль 12): у эталона — после скрипта решения, у ученика — из его папки .git.
+// Сравнение — по наличию факта: «коммит: Первая версия сайта», «в последнем коммите: style.css», «.gitignore: notes.txt»,
+// «в последнем коммите нет: notes.txt», «ветка: feature», «сейчас на ветке: main», «слияний: 1», «связан с GitHub: да», «отправлено на GitHub: да».
+// Хэши, даты и авторы не сравниваются.
+import { openRepo } from './git-read.js';
+
+export const norm = (s) => String(s).replace(/\s+/g, ' ').trim().toLowerCase();
+
+// files — содержимое папки .git ({ путь от .git: Buffer }); absent — файлы, которых в коммите быть не должно (из задания)
+export function gitFacts(files, { absent = [] } = {}) {
+  const r = openRepo(files);
+  if (!r.head) return { facts: ['коммитов: 0'], error: null };
+  const log = r.log();
+  const tree = r.tree(r.commit(r.head).tree);
+  const out = [];
+  out.push('сейчас на ветке: ' + (r.branch || '(без ветки)'));
+  for (const b of r.branches) out.push('ветка: ' + b);
+  for (const c of log) out.push('коммит: ' + c.subject);
+  out.push('коммитов: ' + log.length);
+  out.push('слияний: ' + log.filter((c) => c.parents.length > 1).length);
+  for (const p of Object.keys(tree).sort()) out.push('в последнем коммите: ' + p);
+  for (const p of absent) if (!tree[p]) out.push('в последнем коммите нет: ' + p);
+  if (tree['.gitignore']) for (const l of r.blob(tree['.gitignore']).toString('utf8').split('\n').map((x) => x.trim()).filter((x) => x && !x.startsWith('#'))) out.push('.gitignore: ' + l);
+  const origin = r.remotes.includes('origin');
+  out.push('связан с GitHub: ' + (origin ? 'да' : 'нет'));
+  if (origin) out.push('отправлено на GitHub: ' + (r.branch && r.refs['refs/remotes/origin/' + r.branch] === r.head ? 'да' : 'нет'));
+  return { facts: [...new Set(out)] };
+}
+
+// Шаги TASK.md: «── ШАГ N · НАЗВАНИЕ ──», «Что:», «Как:», «Подсказка:», «Проверьте:» (+ строки-продолжения с отступом)
+export function taskSteps(text) {
+  const steps = [];
+  let cur = null, key = null;
+  for (const line of String(text).split('\n')) {
+    const h = line.match(/──\s*ШАГ\s+(\d+)\s*·\s*(.+?)\s*──/);
+    if (h) { cur = { n: Number(h[1]), title: h[2].trim(), what: '', how: '', hint: '', see: '', body: '' }; steps.push(cur); key = null; continue; }
+    if (!cur) continue;
+    cur.body += line + '\n';
+    const f = line.match(/^\s*(Что|Как|Подсказка|Проверьте|Действие):\s?(.*)$/);
+    if (f) { key = { 'Что': 'what', 'Как': 'how', 'Подсказка': 'hint', 'Проверьте': 'see', 'Действие': 'how' }[f[1]]; cur[key] = (cur[key] ? cur[key] + ' ' : '') + f[2].trim(); continue; }
+    if (key && /^\s{2,}\S/.test(line)) cur[key] += ' ' + line.trim();
+    else key = null;
+  }
+  return steps;
+}
+
+// К какому шагу относится факт: где в тексте шага названо его значение (сообщение коммита, файл, ветка) или команда
+const KEYWORD = [[/^(в последнем коммите нет|\.gitignore):/, /gitignore/i], [/^связан с GitHub/, /remote add|origin/i], [/^отправлено на GitHub/, /\bpush\b/i], [/^слияний/, /\bmerge\b/i], [/^сейчас на ветке/, /\bswitch\b|checkout/i], [/^ветка: /, /\bbranch\b|switch -c/i]];
+export function stepOf(fact, steps) {
+  const value = norm(fact.slice(fact.indexOf(':') + 1));
+  let best = null, score = 0;
+  for (const s of steps) {
+    const body = norm(s.body);
+    let sc = value && value.length > 2 && body.includes(value) ? 3 : 0;
+    for (const [re, kw] of KEYWORD) if (re.test(fact) && kw.test(s.body)) sc += 1;
+    if (sc > score) { best = s.n; score = sc; } // при равенстве — раньше: шаг, где это появилось
+  }
+  return best ?? (steps.length ? steps[steps.length - 1].n : 0);
+}

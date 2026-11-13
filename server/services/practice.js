@@ -10,6 +10,7 @@ import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 import { runMarkup, compareSteps } from '../../engine/markup-check.js';
 import { runJs, alignSteps } from '../../engine/js-check.js';
+import { gitFacts, norm } from '../../engine/git-facts.js';
 import { canon } from '../../engine/lessons.js';
 import { projectRoot, TEXT_EXT, safePath, LIMITS } from '../zip.js';
 import * as groups from './groups.js';
@@ -23,6 +24,8 @@ let CHECKS = null;
 function checks() {
   if (!CHECKS) {
     try { CHECKS = JSON.parse(fs.readFileSync(new URL('../../engine/practice-checks.json', import.meta.url), 'utf8')); } catch { CHECKS = {}; }
+    // практики Git — отдельным файлом (собирается вручную: нужны bash и git) — scripts/export-git.mjs
+    try { for (const [id, parts] of Object.entries(JSON.parse(fs.readFileSync(new URL('../../engine/git-checks.json', import.meta.url), 'utf8')))) CHECKS[id] = { ...(CHECKS[id] || {}), ...parts }; } catch { /* нет файла */ }
   }
   return CHECKS;
 }
@@ -90,10 +93,39 @@ async function gradeJs(t, rawFiles) {
   return { steps, done, total, first, notes };
 }
 
+// Git: история из папки .git ученика → факты (коммиты, файлы в последнем коммите, .gitignore, ветки, GitHub) против эталона
+function gradeGit(t, rawFiles) {
+  const head = Object.keys(rawFiles).filter((f) => /(^|\/)\.git\/HEAD$/.test(f)).sort((a, b) => a.length - b.length)[0];
+  const skipAll = () => t.steps.map((s) => ({ n: s.n, title: s.title, state: s.checked ? 'bad' : 'skip' }));
+  const total0 = t.steps.filter((s) => s.checked).length;
+  if (!head) return { steps: skipAll(), done: 0, total: total0, first: null, notes: ['В архиве нет скрытой папки .git — сожмите папку практики целиком (Git хранит историю в .git; на Mac — «Сжать», на Windows — «Отправить → Сжатая ZIP-папка»)'], empty: true };
+  const root = head.slice(0, head.length - 'HEAD'.length);
+  const git = {};
+  for (const [k, v] of Object.entries(rawFiles)) if (k.startsWith(root) && Buffer.isBuffer(v)) git[k.slice(root.length)] = v;
+  let facts;
+  try { facts = gitFacts(git, { absent: t.absent || [] }).facts; }
+  catch (e) { return { steps: skipAll(), done: 0, total: total0, first: null, notes: ['Не получилось прочитать историю Git: ' + String(e.message || e) + '. Сожмите папку заново, без пароля.'] }; }
+  const have = new Set(facts.map(norm));
+  const miss = new Map();
+  for (const w of t.want) if (!have.has(norm(w.text))) (miss.get(w.step) || miss.set(w.step, []).get(w.step)).push(w.text);
+  const steps = t.steps.map((s) => (!s.checked ? { n: s.n, title: s.title, state: 'skip' } : { n: s.n, title: s.title, state: miss.has(s.n) ? 'bad' : 'ok' }));
+  const total = steps.filter((s) => s.state !== 'skip').length, done = steps.filter((s) => s.state === 'ok').length;
+  const fb = steps.find((s) => s.state === 'bad');
+  let first = null;
+  if (fb) {
+    const st = t.steps.find((s) => s.n === fb.n);
+    // что ждали — из задания (сообщение коммита, файл, ветка — они названы в TASK.md), что есть у ученика — того же вида
+    const kinds = new Set(miss.get(fb.n).map((x) => x.slice(0, x.indexOf(':'))));
+    first = { n: st.n, title: st.title, what: st.what, file: 'TASK.md', labels: [], expected: miss.get(fb.n).slice(0, 4), mine: facts.filter((f) => kinds.has(f.slice(0, f.indexOf(':')))).slice(0, 4), more: { how: st.how, hint: st.hint, see: st.see } };
+  }
+  return { steps, done, total, first, notes: [] };
+}
+
 // Проверка без сохранения → { steps, done, total, first, notes }
 export async function grade(lessonId, part, rawFiles) {
   const t = taskOf(lessonId, part);
   if (t.mode === 'js') return gradeJs(t, rawFiles);
+  if (t.mode === 'git') return gradeGit(t, rawFiles);
   const { files } = projectRoot(rawFiles);
   if (!files['index.html'] || !String(files['index.html']).trim()) {
     return { steps: t.steps.map((s) => ({ n: s.n, title: s.title, state: s.checked ? 'bad' : 'skip' })), done: 0, total: t.steps.filter((s) => s.checked).length, first: null, notes: ['В архиве нет index.html — сожмите папку практики целиком (в ней index.html)'], empty: true };

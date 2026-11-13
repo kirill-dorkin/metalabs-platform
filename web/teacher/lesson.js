@@ -135,7 +135,7 @@ function duringHtml() {
     ${S.gid && st && (st.state === 'next' || st.state === 'continue') ? '<div class="lp-sub" id="lpWarm"></div>' : ''}
     ${S.id.startsWith('review/') ? '' : '<div class="lp-sub" id="lpAtt"></div>'}
     ${S.id.startsWith('review/') || !S.gid ? '' : '<div class="lp-sub" id="lpPace"></div>'}
-    ${S.gid && /^(html|js|ts)\//.test(S.id) ? '<div class="lp-sub" id="lpPrac"></div>' : ''}
+    ${S.gid && /^(html|js|ts|git)\//.test(S.id) ? '<div class="lp-sub" id="lpPrac"></div>' : ''}
     <div class="lp-sub"><b>Возврат к прошлым темам</b> <span class="muted small">— 5 вопросов из уроков 1–6 недель назад, где ученики ошибались чаще всего; 10 минут в начале урока</span>
       <div class="actions" style="margin-top:10px"><button class="action secondary" id="rmake">Собрать возврат перед этим уроком</button>
       ${S.reviews.slice(0, 4).map((x) => `<a class="tq-rv-chip" href="#/lessons/r/${x.rid}">${esc(when(x.createdAt))} →</a>`).join('')}</div></div>

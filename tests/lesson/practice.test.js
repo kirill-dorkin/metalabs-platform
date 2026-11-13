@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import os from 'node:os';
+import { execSync } from 'node:child_process';
 import { startServer } from './helpers.js';
 import * as att from '../../server/services/attendance.js';
 import * as practice from '../../server/services/practice.js';
@@ -213,4 +215,36 @@ test('практика TypeScript (TS 1–5): типы убираются, пр�
     const st = await practice.grade(id, 'joint', tree(L + 'materials/joint'));
     assert.ok(st.done < st.total, id);
   }
+});
+
+const hasGit = (() => { try { return execSync('git --version && bash --version', { stdio: 'pipe' }) && true; } catch { return false; } })();
+test('практика Git: история из папки .git — коммиты, .gitignore, личное не в истории', { skip: !hasGit && 'нет git или bash' }, async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mlg-'));
+  const run = (cmd, cwd) => execSync(cmd, { cwd, env: { PATH: process.env.PATH, HOME: path.join(tmp, 'home'), GIT_CONFIG_NOSYSTEM: '1', LC_ALL: 'C' }, stdio: 'pipe' });
+  try {
+    fs.mkdirSync(path.join(tmp, 'home'));
+    const C = new URL('../../course/git/01/', import.meta.url).pathname;
+    const work = path.join(tmp, 'joint');
+    fs.cpSync(C + 'materials/joint', work, { recursive: true, filter: (f) => path.basename(f) !== 'TASK.md' });
+    run('bash ' + JSON.stringify(C + 'teacher/joint-solution.sh'), work);
+    const zipDir = (d, pre) => makeZip(fs.readdirSync(d, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(d, f)).isFile()).map((f) => [pre + f, fs.readFileSync(path.join(d, f))]));
+    const files = readZip(zipDir(work, 'joint/'));
+    assert.ok(Object.keys(files).some((k) => k.startsWith('joint/.git/objects/')), '.git попал в архив');
+    let r = await practice.grade('git/01', 'joint', files);
+    assert.equal(r.done, r.total, JSON.stringify(r.first));
+    // без .git — понятный отказ
+    r = await practice.grade('git/01', 'joint', readZip(zipDir(C + 'materials/joint', '')));
+    assert.equal(r.empty, true); assert.match(r.notes[0], /нет скрытой папки \.git/);
+    // личное попало в историю — шаг «Личное — не в историю» не сделан
+    run('git add -f notes.txt && git commit -q -m "заметки"', work);
+    r = await practice.grade('git/01', 'joint', readZip(zipDir(work, '')));
+    const bad = r.steps.find((s) => s.state === 'bad');
+    assert.equal(bad.n, 2, JSON.stringify(r.steps)); // шаг 2 «Личное — не в историю»
+    assert.ok(r.first.expected.some((x) => /нет: notes\.txt/.test(x)));
+    // упакованные объекты (после git gc / clone) тоже читаются
+    run('git gc -q --aggressive', work);
+    run('git reset -q --hard HEAD~1', work);
+    r = await practice.grade('git/01', 'joint', readZip(zipDir(work, '')));
+    assert.equal(r.done, r.total, 'после gc: ' + JSON.stringify(r.first));
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });

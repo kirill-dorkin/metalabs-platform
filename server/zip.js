@@ -15,7 +15,10 @@ export function safePath(name) {
   if (!p || p.startsWith('/') || /^[a-z]:/i.test(p) || p.endsWith('/')) return null;
   const parts = p.split('/');
   if (parts.some((x) => x === '..' || x === '' || x === '.')) return null;
-  if (parts.some((x) => x === 'node_modules' || x === '__MACOSX' || x === '.git' || x.startsWith('.'))) return null;
+  // скрытые — нет, кроме .gitignore и папки .git (практики Git: история читается из неё; служебное в ней — hooks, logs, info — не нужно)
+  if (parts.some((x) => x === 'node_modules' || x === '__MACOSX' || (x.startsWith('.') && x !== '.git' && x !== '.gitignore'))) return null;
+  const gi = parts.indexOf('.git');
+  if (gi >= 0 && (gi === parts.length - 1 || ['hooks', 'logs', 'info'].includes(parts[gi + 1]) || parts[gi + 1] === 'index')) return null;
   return parts.join('/');
 }
 
@@ -32,7 +35,7 @@ export function readZip(buf) {
   if (count > LIMITS.entries) throw new HttpError(413, 'В архиве слишком много файлов');
   if (cdOff + cdSize > buf.length) throw new HttpError(400, 'Архив повреждён');
   const files = {};
-  let kept = 0, total = 0, p = cdOff;
+  let kept = 0, gitKept = 0, total = 0, p = cdOff;
   for (let k = 0; k < count; k++) {
     if (p + 46 > buf.length || buf.readUInt32LE(p) !== 0x02014b50) throw new HttpError(400, 'Архив повреждён');
     const flags = buf.readUInt16LE(p + 8), method = buf.readUInt16LE(p + 10);
@@ -44,8 +47,9 @@ export function readZip(buf) {
     p += 46 + nlen + xlen + clen;
     if (!name) continue;
     if (flags & 1) throw new HttpError(400, 'Архив с паролем — сожмите папку без пароля');
-    if (++kept > LIMITS.files) throw new HttpError(413, 'В архиве больше 200 файлов — отправьте только папку практики');
-    if (!TEXT_EXT.test(name)) { files[name] = ''; continue; }
+    const git = /(^|\/)\.git\//.test(name);
+    if (git ? ++gitKept > 2000 : ++kept > LIMITS.files) throw new HttpError(413, 'В архиве больше 200 файлов — отправьте только папку практики');
+    if (!git && !TEXT_EXT.test(name)) { files[name] = ''; continue; }
     if (usize > LIMITS.file) throw new HttpError(413, `Файл ${name} больше 2 МБ`);
     total += usize;
     if (total > LIMITS.total) throw new HttpError(413, 'Распакованный архив больше 20 МБ');
@@ -61,7 +65,7 @@ export function readZip(buf) {
       if (e instanceof HttpError) throw e;
       throw new HttpError(413, `Файл ${name} не распаковывается или больше 2 МБ`);
     }
-    files[name] = out.toString('utf8');
+    files[name] = git ? Buffer.from(out) : out.toString('utf8'); // .git — байты (объекты сжаты zlib)
   }
   return files;
 }

@@ -1057,7 +1057,7 @@ function sendAttempt(kind, item, text) {
 // Решение не показывается; по ссылке группы попытка записывается за учеником. Преподавателю на экране — только сводка без имён.
 let PCHECK = null; // { joint: { steps, files }, … } — какие практики урока проверяются автоматически
 function pcheckLoad() {
-  if (PCHECK !== null || !['html', 'js', 'ts'].includes(L.track)) return;
+  if (PCHECK !== null || !['html', 'js', 'ts', 'git'].includes(L.track)) return;
   PCHECK = {};
   fetch('/api/practice/' + LID, { cache: 'no-store' }).then((r) => r.json()).then((d) => { PCHECK = d.parts || {}; if (Object.keys(PCHECK).length) render(false); }).catch(() => { /* без автопроверки */ });
 }
@@ -1101,6 +1101,8 @@ async function pcheckSend(part, list, out, drop) {
   if (zip) {
     if (zip.size > 4 * 1024 * 1024) { out.innerHTML = '<p class="pc-err">Архив больше 4 МБ. Сожмите только папку практики — без node_modules и больших картинок.</p>'; return; }
     body = zip; type = 'application/zip';
+  } else if (L.track === 'git') {
+    out.innerHTML = '<p class="pc-err">Для практики Git нужен ZIP всей папки — вместе со скрытой папкой .git (в ней история). На Mac: правый клик по папке → «Сжать». На Windows: «Отправить» → «Сжатая ZIP-папка».</p>'; return;
   } else {
     if (files.length > 200) { out.innerHTML = '<p class="pc-err">Больше 200 файлов — выберите только папку практики.</p>'; return; }
     const map = {};
