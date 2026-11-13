@@ -1648,10 +1648,15 @@ if (QS.has('scan')) document.fonts.ready.then(() => {
       const r = el.getBoundingClientRect();
       if (!r.width || el.classList.contains('art-glow')) return;
       const name = el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : '');
-      if (r.right > sr.right + 2 || r.bottom > sr.bottom + 2 || r.top < sr.top - 2 || r.left < sr.left - 2) problems.push(tag + ' вылезает: ' + name);
+      // внутри прокрутки (код на телефоне листается вбок) — не «вылезает»
+      let scrolled = false;
+      for (let a = el.parentElement; a && a !== slide; a = a.parentElement) { const o = getComputedStyle(a).overflowX; if (o === 'auto' || o === 'scroll') { scrolled = true; break; } }
+      if (!scrolled && (r.right > sr.right + 2 || r.bottom > sr.bottom + 2 || r.top < sr.top - 2 || r.left < sr.left - 2)) problems.push(tag + ' вылезает: ' + name);
       const cs = getComputedStyle(el);
       const hid = cs.overflow !== 'visible' || cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis';
-      if (hid && (el.scrollHeight > el.clientHeight + 3 || el.scrollWidth > el.clientWidth + 2) && !el.matches('.code-pre, iframe, .browser, .pv, .slide, .stage, [data-scan-skip]') && !el.closest('.code-pre')) problems.push(tag + ' обрезано: ' + name + ' «' + el.textContent.trim().slice(0, 30) + '»');
+      // прокручиваемое (overflow auto/scroll) — не обрезано: его можно пролистать
+      const canY = cs.overflowY === 'auto' || cs.overflowY === 'scroll', canX = cs.overflowX === 'auto' || cs.overflowX === 'scroll';
+      if (hid && ((el.scrollHeight > el.clientHeight + 3 && !canY) || (el.scrollWidth > el.clientWidth + 2 && !canX)) && !el.matches('.code-pre, iframe, .browser, .pv, .slide, .stage, [data-scan-skip]') && !el.closest('.code-pre')) problems.push(tag + ' обрезано: ' + name + ' «' + el.textContent.trim().slice(0, 30) + '»');
     });
     slide.querySelectorAll('.code-pre').forEach((p) => { if (p.style.overflow === 'auto') warnings.push(tag + ' код прокручивается (' + p.style.fontSize + ')'); });
   };

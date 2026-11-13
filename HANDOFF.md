@@ -15,6 +15,12 @@
 Сделано: модуль 6 — проверка уроков по правилам презентации (`course/scripts/lesson-rules.mjs`; отчёт — `node course/scripts/lesson-rules.mjs`,
 урок — `… js/14`). Строгость «храповиком»: известные ошибки — `lesson-rules-baseline.json`, тест `tests/lesson/rules.test.js` не даёт уроку стать хуже;
 исправили урок — `… --update-baseline`. В кабинете: страница урока → «Проверка урока» (отчёт собирается при сборке в `engine/lesson-rules.json`).
+Сделано 14.11 (подробно — «Сделано» в SPEC.md): голосование с устройств (`polls.js`); разминка под группу (`warmup.js`, закрепляется при «Вести урок»);
+автопроверка практики — модуль 12 (`practice.js`, `engine/markup-check.js` — HTML&CSS, `engine/js-check.js` + `engine/js-modules.js` — JS/TS в песочнице;
+проверки собираются при сборке `scripts/export-practice.mjs` → `engine/practice-checks.json`: 39 HTML + 71 JS + 15 TS; включается, только если эталон
+проходит, а заготовка — нет); профиль группы — модуль 13 (`profile.js`, наблюдения `group_notes`); подготовка к уроку — модуль 9 (`scripts/export-prep.mjs` →
+`engine/prep.json`, `prep.js`, `lesson_prep`); обход всех слайдов — модуль 8 (`npm run scan`, нужен локальный сервер и Chrome).
+**Выкладка:** ветка → push → статус коммита на GitHub `success` (preview Vercel) → только тогда ff-merge в main. На Vercel Node 26 (`/api/health`).
 
 ## 0. Как работать
 

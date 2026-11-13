@@ -2503,6 +2503,7 @@ body.m-flow{overflow-x:hidden;background:var(--bg);min-height:100vh;min-height:1
 .m-flow .gl-say{display:none}
 .m-flow .cover{padding:40px 28px}
 .m-flow .cover-copy h1{font-size:76px}
+.m-flow .closing h1{font-size:56px;overflow-wrap:break-word;hyphens:manual}
 .m-flow .cover-art{display:none}
 /* трансляция и режим «сам» в мобильной версии */
 .m-flow .live-badge{position:fixed;top:8px;left:12px;right:12px;transform:none;justify-content:center;white-space:nowrap;overflow:hidden;font-size:13px;padding:8px 14px}
@@ -2697,7 +2698,7 @@ body:not(.light) .addr{background:var(--bg);color:var(--muted)}
 .try-lines li code .token{color:inherit!important}
 .m-flow .try-lines li{grid-template-columns:1fr}
 /* окно «Как/Решение» берёт оставшееся место колонки (не резервируется), блок «Что делает каждая строка» — под ним */
-.pair.try .pane.right .try-how{flex:1 1 0!important;min-height:0}
+body:not(.m-flow) .pair.try .pane.right .try-how{flex:1 1 0!important;min-height:0}
 .pair.try .pane.right .try-say{flex:none}
 .try-what p{font-size:25px}
 .try-lines li{font-size:20px}
@@ -2819,3 +2820,11 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 .pc-wait{color:var(--muted)}
 .pc-card .try-modal-acts button{font-size:15px;padding:10px 20px;min-height:0}
 .pc-row small{font-size:14px}
+/* телефон (проверка всех слайдов, модуль 8): части, растянутые по высоте на большом экране, в столбике — по содержимому */
+.m-flow .try-how,.m-flow .try-what,.m-flow .try-check,.m-flow .try-say{flex:none}
+.m-flow .ch-row{flex-wrap:wrap;justify-content:center}
+.m-flow .pr-row code.ic,.m-flow .gl-row code.ic{white-space:normal;overflow:visible;text-overflow:clip}
+.m-flow code.ic{white-space:normal;overflow-wrap:anywhere}
+.m-flow .conv-expr,.m-flow .conv-res{white-space:pre-wrap;overflow-wrap:anywhere;text-overflow:clip;overflow:visible}
+.m-flow .rs-box{overflow-x:auto;justify-content:flex-start}
+.m-flow .console-box{flex:none;min-height:auto;overflow:visible}

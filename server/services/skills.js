@@ -106,7 +106,33 @@ export async function groupSkills(group, now = Date.now()) {
       weakShare: tested ? counts.weak / tested : 0 });
   }
   skills.sort((a, b) => b.weakShare - a.weakShare || b.due - a.due);
-  return { skills, levels: LEVELS };
+  return { skills, levels: LEVELS, warmup: await warmupEffect(ids, per, byId, now) };
+}
+
+// Разминка (модуль 4): ответы на вопросы ПРОШЛЫХ уроков (голосование, первый круг) — доля верных
+// и какие навыки после повтора поднялись на уровень выше (уровень до ответа → уровень сейчас).
+const RANK = { none: 0, weak: 1, intro: 2, consolidating: 3, mastered: 4 };
+async function warmupEffect(ids, per, byId, now) {
+  if (!ids.length) return null;
+  const db = await getDb();
+  let rows = [];
+  try {
+    rows = await db.all(`SELECT p.student_id, p.skill, p.correct, p.at, m.lesson_id FROM poll_answers p JOIN class_meetings m ON m.id = p.meeting_id
+      WHERE p.round = 1 AND p.skill IS NOT NULL AND p.student_id IN (${ids.map(() => '?').join(', ')})`, ids);
+  } catch { return null; }
+  const recall = rows.filter((r) => !String(r.skill).startsWith(canon(r.lesson_id) + ':') && byId[r.skill]);
+  if (!recall.length) return { answered: 0 };
+  const right = recall.filter((r) => Number(r.correct) === 1).length;
+  const up = new Map(); // навык → ученики, у кого уровень вырос
+  for (const r of recall) {
+    const list = per.get(r.skill)?.get(r.student_id) || [];
+    const before = levelOf(list.filter((e) => e.at < Number(r.at)), now).level, after = levelOf(list, now).level;
+    if (RANK[after] > RANK[before]) (up.get(r.skill) || up.set(r.skill, new Set()).get(r.skill)).add(r.student_id);
+  }
+  return {
+    answered: recall.length, right, rate: Math.round((right / recall.length) * 100),
+    improved: [...up.entries()].map(([id, set]) => ({ id, title: byId[id].title, lessonName: program.lessonName(byId[id].lesson), students: set.size })).sort((a, b) => b.students - a.students).slice(0, 6),
+  };
 }
 
 // Навыки ученика: уровень по каждому навыку, который он проходил

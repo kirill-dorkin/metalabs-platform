@@ -9,3 +9,4 @@ dist/
 TEACHER_PASSWORD*
 .env*
 !.env.example
+scan-report.json
