@@ -124,7 +124,7 @@ test('автопроверка практики: эталон ✓, загото�
     const at = (await call('GET', `/api/teacher/students/${bekov.id}/practice?lesson=html/13`)).data.attempts;
     assert.equal(at.length, 4); assert.equal(at[1].same, true, 'та же заготовка — «без изменений»');
     // нет автопроверки
-    assert.equal((await call('POST', '/api/practice/js/21/joint/check', { files: { 'index.html': 'x' } })).status, 404);
+    assert.equal((await call('POST', '/api/practice/nest/01/joint/check', { files: { 'index.html': 'x' } })).status, 404);
   } finally { server.close(); }
 });
 
@@ -173,4 +173,25 @@ test('практика JavaScript: эталон ✓ (с действиями н�
   assert.ok(Date.now() - t0 < 8000);
   assert.match(loop.notes[0], /слишком долго — похоже на бесконечный цикл/);
   assert.equal(loop.done, 0);
+});
+
+test('практика JavaScript с модулями (JS #21): import / export по файлам, ошибка называет файл', async () => {
+  const L = new URL('../../course/js/21/', import.meta.url).pathname;
+  const dir = (d, pre = '') => Object.fromEntries(fs.readdirSync(d).filter((f) => /\.(js|html)$/.test(f)).map((f) => [pre + f, fs.readFileSync(d + '/' + f, 'utf8')]));
+  for (const part of ['joint', 'solo', 'homework']) {
+    const sol = await practice.grade('js/21', part, dir(L + 'teacher/' + part + '-solution', 'my-project/'));
+    assert.equal(sol.done, sol.total, part + ': ' + JSON.stringify(sol.first) + sol.notes);
+    const st = await practice.grade('js/21', part, dir(L + 'materials/' + part));
+    assert.ok(st.done < st.total, part);
+  }
+  // забыли export у formatPrice — шаг 2 не сделан, ошибка понятная; шаг 1 сделан
+  const files = dir(L + 'teacher/joint-solution');
+  files['utils.js'] = files['utils.js'].replace('export function formatPrice', 'function formatPrice');
+  const r = await practice.grade('js/21', 'joint', files);
+  assert.equal(r.steps.find((s) => s.n === 1).state, 'ok');
+  assert.ok(r.first && r.first.n >= 2, JSON.stringify(r));
+  // синтаксическая ошибка — с именем файла
+  files['utils.js'] = 'export function total(items) { return items.reduce((s, i) => s + i.price, 0) ';
+  const e = await practice.grade('js/21', 'joint', files);
+  assert.match(e.notes[0], /utils\.js: SyntaxError/);
 });

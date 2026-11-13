@@ -1,0 +1,74 @@
+// Модули JavaScript (import / export) для песочницы: файлы ученика → один скрипт с маленьким загрузчиком.
+// Песочница выполняет один скрипт, а практика JS #21 — несколько файлов. Преобразование простое, по строкам верхнего уровня:
+//   import { a, b as c } from "./x.js"  → const { a, b: c } = __req("x.js")     (импорты поднимаются в начало файла, как в ESM)
+//   import d from "./x.js"              → const d = __req("x.js").default
+//   import * as ns from "./x.js"        → const ns = __req("x.js")             (ключи — по алфавиту, как у модуля)
+//   export function f / const a / class C → без export, имя — в экспорт;  export { a, b as c };  export default …
+// Каждый файл компилируется отдельно (eval внутри песочницы): синтаксическая ошибка называет свой файл.
+import path from 'node:path';
+
+const P = path.posix;
+const ID = '[A-Za-z_$][\\w$]*';
+
+function transform(src, file) {
+  const imports = [], names = [], aliases = [];
+  let def = null, body = String(src);
+  const spec = (s) => JSON.stringify(P.normalize(P.join(P.dirname(file), s)).replace(/^\.\//, ''));
+  // import … from "…" (в т. ч. в несколько строк)
+  body = body.replace(/^[ \t]*import\s+([\s\S]+?)\s+from\s+(["'])(.+?)\2\s*;?/gm, (m, clause, q, from) => {
+    const req = `__req(${spec(from)}, ${JSON.stringify(file)})`;
+    const parts = [];
+    let rest = clause.trim();
+    const d = rest.match(new RegExp('^(' + ID + ')\\s*(,|$)'));
+    if (d) { parts.push(`const ${d[1]} = ${req}.default;`); rest = rest.slice(d[0].length).trim(); }
+    const ns = rest.match(new RegExp('^\\*\\s*as\\s+(' + ID + ')'));
+    if (ns) parts.push(`const ${ns[1]} = ${req};`);
+    const named = rest.match(/^\{([\s\S]*)\}$/);
+    if (named) {
+      const list = named[1].split(',').map((x) => x.trim()).filter(Boolean).map((x) => { const a = x.split(/\s+as\s+/); return a.length > 1 ? `${a[0].trim()}: ${a[1].trim()}` : a[0]; });
+      parts.push(`const { ${list.join(', ')} } = ${req};`);
+    }
+    imports.push(parts.join(' ') || `${req};`);
+    return '';
+  });
+  body = body.replace(/^[ \t]*import\s+(["'])(.+?)\1\s*;?/gm, (m, q, from) => { imports.push(`__req(${spec(from)}, ${JSON.stringify(file)});`); return ''; });
+  // export default function name / class Name / выражение
+  body = body.replace(new RegExp('^([ \\t]*)export\\s+default\\s+(async\\s+)?(function\\*?|class)\\s+(' + ID + ')', 'gm'), (m, sp, as, kw, name) => { def = name; return sp + (as || '') + kw + ' ' + name; });
+  body = body.replace(/^([ \t]*)export\s+default\s+/gm, (m, sp) => { def = '__default'; return sp + 'const __default = '; });
+  // export function / const / let / var / class
+  body = body.replace(new RegExp('^([ \\t]*)export\\s+((?:async\\s+)?function\\*?|const|let|var|class)\\s+(' + ID + ')', 'gm'), (m, sp, kw, name) => { names.push(name); return sp + kw + ' ' + name; });
+  // export { a, b as c } [from "…"]
+  body = body.replace(/^[ \t]*export\s*\{([^}]*)\}\s*(?:from\s+(["'])(.+?)\2)?\s*;?/gm, (m, list, q, from) => {
+    for (const x of list.split(',').map((y) => y.trim()).filter(Boolean)) {
+      const [local, as] = x.split(/\s+as\s+/).map((y) => y.trim());
+      aliases.push([as || local, from ? `__req(${spec(from)}, ${JSON.stringify(file)})[${JSON.stringify(local)}]` : local]);
+    }
+    return '';
+  });
+  const exp = [...names.map((n) => [n, n]), ...aliases, ...(def ? [['default', def]] : [])].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  const getters = exp.map(([k, v]) => `Object.defineProperty(__exports, ${JSON.stringify(k)}, { get: () => ${v}, enumerable: true });`).join('\n');
+  return getters + '\n' + imports.join('\n') + '\n' + body;
+}
+
+// files: { 'main.js': '…', 'utils.js': '…' } → скрипт для песочницы; entry — главный файл (из <script type="module" src>)
+export function bundle(files, entry = 'main.js') {
+  const mods = {};
+  for (const [name, src] of Object.entries(files)) if (/\.m?js$/i.test(name)) mods[name] = transform(src, name);
+  return `(function () {
+  const __src = ${JSON.stringify(mods)};
+  const __cache = {};
+  const __req = (name, from) => {
+    if (__cache[name]) return __cache[name];
+    if (!Object.prototype.hasOwnProperty.call(__src, name)) throw new Error('Не найден файл ' + name + (from ? ' (import в ' + from + ')' : ''));
+    const __exports = {};
+    __cache[name] = __exports;
+    let fn;
+    try { fn = (0, eval)('(function (__exports, __req) {\\n"use strict";\\n' + __src[name] + '\\n})'); }
+    catch (e) { throw new Error(name + ': ' + (e && e.name ? e.name + ': ' : '') + (e && e.message || e)); }
+    fn(__exports, __req);
+    return __exports;
+  };
+  __req(${JSON.stringify(entry)});
+})();
+`;
+}

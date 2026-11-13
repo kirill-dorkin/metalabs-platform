@@ -154,8 +154,16 @@ export async function exportJs({ log = console.log } = {}) {
   for (const n of fs.readdirSync(path.join(C, 'js')).sort()) {
     for (const part of ['joint', 'solo', 'homework']) {
       const mdir = path.join(C, 'js', n, 'materials', part), T = path.join(C, 'js', n, 'teacher');
-      const specFile = path.join(mdir, 'script.js'), solFile = path.join(T, part + '-solution.js'), actFile = path.join(T, part + '-actions.js');
+      let specFile = path.join(mdir, 'script.js'), solFile = path.join(T, part + '-solution.js');
+      const actFile = path.join(T, part + '-actions.js'), solDir = path.join(T, part + '-solution');
+      // модули (JS #21): несколько файлов, главный — из <script type="module" src="…"> в index.html
+      let entry = null;
+      if (!fs.existsSync(specFile) && fs.existsSync(solDir) && fs.existsSync(path.join(mdir, 'index.html'))) {
+        const mm = fs.readFileSync(path.join(mdir, 'index.html'), 'utf8').match(/<script[^>]*type=["']module["'][^>]*src=["']\.?\/?([^"']+)["']/);
+        if (mm && fs.existsSync(path.join(mdir, mm[1]))) { entry = mm[1]; specFile = path.join(mdir, entry); solFile = solDir; }
+      }
       if (!fs.existsSync(specFile) || !fs.existsSync(solFile)) continue;
+      const jsFiles = (d) => Object.fromEntries(fs.readdirSync(d).filter((f) => /\.m?js$/.test(f)).map((f) => [f, fs.readFileSync(path.join(d, f), 'utf8')]));
       const id = 'js/' + n;
       let actions = fs.existsSync(actFile) ? fs.readFileSync(actFile, 'utf8') : '';
       // «── RELOAD ──» — перезагрузка страницы (localStorage остаётся); всё до «── HELPERS END ──» — в каждую часть
@@ -175,18 +183,18 @@ export async function exportJs({ log = console.log } = {}) {
       const page = /<(main|section|ul|article|div|form)\b/.test(html) ? html.replace(/<script[^>]*src=[^>]*><\/script>/g, '') : null;
       const fetch = {};
       for (const f of fs.readdirSync(mdir)) if (/\.json$/.test(f) && f !== 'package.json') fetch[f] = JSON.parse(fs.readFileSync(path.join(mdir, f), 'utf8'));
-      const task = { id: id + ':' + part, mode: 'js', actions, ...(reload ? { reload } : {}), page, fetch: Object.keys(fetch).length ? fetch : null };
-      const sol = await runJs(task, fs.readFileSync(solFile, 'utf8'));
+      const task = { id: id + ':' + part, mode: 'js', actions, ...(reload ? { reload } : {}), ...(entry ? { entry } : {}), page, fetch: Object.keys(fetch).length ? fetch : null };
+      const sol = await runJs(task, entry ? jsFiles(solFile) : fs.readFileSync(solFile, 'utf8'));
       const same = !sol.error && sol.logs.length === want.length && want.every((w, i) => w.text === sol.logs[i]);
       if (!same) { log('· ' + id + ' ' + part + ' — пропуск: эталон в песочнице выводит не то' + (sol.error ? ' (' + sol.error + ')' : '')); continue; }
-      const start = await runJs(task, spec);
+      const start = await runJs(task, entry ? jsFiles(mdir) : spec);
       const startSteps = alignSteps(want, start.logs);
       if (startSteps.every((x) => x.ok)) { log('· ' + id + ' ' + part + ' — пропуск: заготовка проходит все шаги'); continue; }
       const done0 = new Set(startSteps.filter((x) => x.ok).map((x) => x.n));
       (out[id] ||= {})[part] = {
         mode: 'js', ...task,
-        steps: steps.map(({ n: k, title, what, how, hint, see, act }) => ({ n: k, title, what, how: [how, act && 'Действие: ' + act].filter(Boolean).join(' '), hint, see, file: 'script.js', checked: want.some((w) => w.step === k) && !done0.has(k) })),
-        want, files: ['script.js'],
+        steps: steps.map(({ n: k, title, what, how, hint, see, act }) => ({ n: k, title, what, how: [how, act && 'Действие: ' + act].filter(Boolean).join(' '), hint, see, file: entry || 'script.js', checked: want.some((w) => w.step === k) && !done0.has(k) })),
+        want, files: entry ? Object.keys(jsFiles(mdir)) : ['script.js'],
       };
     }
   }

@@ -60,12 +60,21 @@ export function fromList(list) {
 // JavaScript: script.js ученика → песочница → вывод консоли против «Проверки» ТЗ (её строки ученик и так видит в ТЗ)
 async function gradeJs(t, rawFiles) {
   const names = Object.keys(rawFiles).filter((f) => /\.(m?js)$/i.test(f));
-  const main = names.filter((f) => /(^|\/)script\.js$/i.test(f)).sort((a, b) => a.split('/').length - b.split('/').length)[0] || (names.length === 1 ? names[0] : null);
+  const want = t.entry || 'script.js';
+  const re = new RegExp('(^|/)' + want.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i');
+  const main = names.filter((f) => re.test(f)).sort((a, b) => a.split('/').length - b.split('/').length)[0] || (!t.entry && names.length === 1 ? names[0] : null);
   const skipAll = () => t.steps.map((s) => ({ n: s.n, title: s.title, state: s.checked ? 'bad' : 'skip' }));
   if (!main || !String(rawFiles[main]).trim()) {
-    return { steps: skipAll(), done: 0, total: t.steps.filter((s) => s.checked).length, first: null, notes: ['Не нашли script.js — пришлите папку практики целиком (в ней script.js)'], empty: true };
+    return { steps: skipAll(), done: 0, total: t.steps.filter((s) => s.checked).length, first: null, notes: [`Не нашли ${want} — пришлите папку практики целиком (в ней ${want})`], empty: true };
   }
-  const run = await runJs(t, rawFiles[main]);
+  // модули: все .js из папки главного файла, пути — от неё
+  let code = rawFiles[main];
+  if (t.entry) {
+    const root = main.slice(0, main.length - want.length);
+    code = Object.fromEntries(names.filter((f) => f.startsWith(root)).map((f) => [f.slice(root.length), rawFiles[f]]));
+    code[want] = rawFiles[main];
+  }
+  const run = await runJs(t, code);
   const al = Object.fromEntries(alignSteps(t.want, run.logs).map((x) => [x.n, x]));
   const steps = t.steps.map((s) => (!s.checked || !al[s.n] ? { n: s.n, title: s.title, state: 'skip' } : { n: s.n, title: s.title, state: al[s.n].ok ? 'ok' : 'bad' }));
   const total = steps.filter((s) => s.state !== 'skip').length, done = steps.filter((s) => s.state === 'ok').length;

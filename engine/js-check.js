@@ -3,6 +3,7 @@
 // клики и ввод на странице), вывод консоли сравнивается со строками «Проверка:» шагов ТЗ.
 // Формат вывода — как в course/scripts/verify.mjs (массивы ["a", "b"], элементы <tag>), чтобы совпадать с ТЗ.
 import { runSandboxAsync } from './sandbox/index.js';
+import { bundle } from './js-modules.js';
 
 // Консоль как в проверке курса + события, которых нет в учебном DOM песочницы
 const SHIM = "(function(){const G=globalThis,L=G.__logs;"
@@ -55,6 +56,7 @@ export function jsSpec(spec) {
 // Тогда код ученика и каждая часть действий выполняются через eval по очереди, между частями — новая страница.
 export async function runJs(task, code) {
   let src;
+  if (code && typeof code === 'object') code = bundle(code, task.entry || 'main.js'); // модули: несколько файлов
   if (task.reload) {
     const J = JSON.stringify;
     src = SHIM + 'var __perr = null; const __run = (s) => { try { (0, eval)(s); } catch (e) { if (!__perr) __perr = e; } };\n'
