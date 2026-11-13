@@ -10,7 +10,9 @@
   "scripts": {
     "build": "node scripts/build-site.mjs",
     "start": "node server/dev.mjs",
-    "test": "node --test tests/lesson/*.test.js tests/exam/*.test.js tests/platform.test.js"
+    "test": "node --test tests/lesson/*.test.js tests/exam/*.test.js tests/platform.test.js",
+    "test:pg": "node scripts/test-pg.mjs",
+    "test:ui": "node --test tests/ui/*.test.js"
   },
   "dependencies": {
     "acorn": "^8.19.0",

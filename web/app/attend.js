@@ -1,5 +1,5 @@
 // Посещаемость на странице урока у ученика (ссылка группы). Подключает движок презентаций: <script src="/app/attend.js" data-code data-mode>.
-// 1) Один раз: «Кто вы?» — ученик нажимает на своё ФИО в списке группы (браузер запоминает выбранную запись ученика).
+// 1) Один раз на устройстве: код ученика (6 цифр, выдаёт преподаватель) — сервер привязывает устройство к ученику.
 // 2) Пока урок открыт — раз в 30 секунд «я здесь» (+ видна ли вкладка). Сервер сам считает: в классе / онлайн, минуты, опоздание.
 // 3) До начала урока — «Не смогу быть на уроке» с причиной.
 // Ученик ничего не отмечает, преподаватель — тоже.
@@ -35,7 +35,8 @@
   @media (max-width:760px){.att-chip{top:auto;bottom:14px}}`;
   document.head.append(css);
 
-  let group = null, me = null, timer = null, chip = null; // me — { id, name }: запись ученика группы (id пусто, если список группы пуст)
+  // me — { name, free }: ученик, которого узнал сервер (по устройству или коду); free — группа без списка, имя вводом
+  let group = null, me = null, timer = null, chip = null;
 
   function overlay(html) {
     const ov = document.createElement('div');
@@ -45,24 +46,45 @@
     return ov;
   }
 
-  // «Кто вы?» — один раз на группу
+  // Первый раз на этом устройстве: код ученика (6 цифр, выдаёт преподаватель). Список ФИО группы не показываем.
+  function askCode() {
+    return new Promise((resolve) => {
+      const ov = overlay('<h2>Ваш код ученика</h2><p>' + esc(group.title) + ' · введите код из 6 цифр, который дал преподаватель. Спросим один раз на этом устройстве — дальше урок будет засчитываться вам сам.</p>'
+        + '<input id="attPin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="font:700 26px/1 \'JetBrains Mono\',monospace;letter-spacing:.4em;text-align:center">'
+        + '<div class="att-err" id="attErr"></div><button class="att-go" type="button" id="attOk">Готово</button>'
+        + '<button type="button" class="att-skip" id="attSkip">Я не из этой группы</button>');
+      const input = ov.querySelector('#attPin');
+      input.focus();
+      input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 6); });
+      const send = async () => {
+        if (input.value.length !== 6) { ov.querySelector('#attErr').textContent = 'В коде 6 цифр.'; return; }
+        ov.querySelector('#attOk').disabled = true;
+        try {
+          const r = await post('/beat', { pin: input.value, device: device(), visible: true });
+          ov.remove(); resolve({ name: r.name, tracking: r.tracking });
+        } catch (err) { ov.querySelector('#attErr').textContent = err.message; ov.querySelector('#attOk').disabled = false; }
+      };
+      ov.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+      ov.addEventListener('click', (e) => {
+        if (e.target.id === 'attOk') send();
+        if (e.target.id === 'attSkip') { ls.set(KEY_SKIP, '1'); ov.remove(); resolve(null); }
+      });
+    });
+  }
+
+  // Группа без списка учеников — фамилия и имя вводом (как раньше)
   function askName() {
     return new Promise((resolve) => {
-      const list = group.students.length
-        ? '<div class="att-list">' + group.students.map((x) => '<button type="button" data-s="' + esc(x.id) + '">' + esc(x.name) + '</button>').join('') + '</div>'
-        : '<input id="attName" placeholder="Фамилия Имя" autocomplete="name"><button class="att-go" type="button" id="attOk">Это я</button>';
-      const ov = overlay('<h2>Кто вы?</h2><p>' + esc(group.title) + ' · нажмите на свои фамилию, имя и отчество — так урок засчитается вам. Спросим один раз.</p>' + list
-        + '<div class="att-err" id="attErr"></div><button type="button" class="att-skip" id="attSkip">Я не из этой группы</button>');
-      const done = (n) => { ov.remove(); resolve(n); };
+      const ov = overlay('<h2>Кто вы?</h2><p>' + esc(group.title) + ' · напишите фамилию и имя — так урок засчитается вам.</p>'
+        + '<input id="attName" placeholder="Фамилия Имя" autocomplete="name"><div class="att-err" id="attErr"></div><button class="att-go" type="button" id="attOk">Это я</button>'
+        + '<button type="button" class="att-skip" id="attSkip">Я не из этой группы</button>');
       ov.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-s]');
-        if (b) return done(group.students.find((x) => x.id === b.dataset.s));
         if (e.target.id === 'attOk') {
           const v = ov.querySelector('#attName').value.trim();
           if (v.split(/\s+/).length < 2) { ov.querySelector('#attErr').textContent = 'Напишите фамилию и имя.'; return; }
-          return done({ id: '', name: v });
+          ls.set('ml_me:' + group.title, v); ov.remove(); resolve({ name: v, free: true });
         }
-        if (e.target.id === 'attSkip') { ls.set(KEY_SKIP, '1'); done(null); }
+        if (e.target.id === 'attSkip') { ls.set(KEY_SKIP, '1'); ov.remove(); resolve(null); }
       });
     });
   }
@@ -74,10 +96,13 @@
     if (state === 'on') chip.innerHTML = '<i></i><span>Вы на уроке</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>';
     else if (state === 'excused') chip.innerHTML = '<i></i><span>Вы отпросились</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>';
     else chip.innerHTML = '<i></i><span>Урок скоро начнётся</span> · ' + who + ' <button type="button" data-a="ex">Не смогу быть</button>';
-    chip.onclick = (e) => {
+    chip.onclick = async (e) => {
       const a = e.target.closest('[data-a]');
       if (!a) return;
-      if (a.dataset.a === 'me') { ls.set('ml_me:' + group.title, ''); me = null; start(); }
+      if (a.dataset.a === 'me') { // «не вы?» — отвязать это устройство, дальше снова по коду
+        try { await post('/forget', { device: device() }); } catch (err) { /* всё равно спросим заново */ }
+        ls.set('ml_me:' + group.title, ''); me = null; start();
+      }
       if (a.dataset.a === 'ex') askExcuse();
     };
   }
@@ -89,7 +114,7 @@
     ov.addEventListener('click', async (e) => {
       if (e.target.id === 'attCancel' || e.target === ov) return ov.remove();
       if (e.target.id !== 'attSend') return;
-      try { await post('/excuse', { studentId: me.id || undefined, name: me.name, reason: ov.querySelector('#attReason').value }); ov.remove(); paintChip('excused'); }
+      try { await post('/excuse', { device: device(), name: me.free ? me.name : undefined, reason: ov.querySelector('#attReason').value }); ov.remove(); paintChip('excused'); }
       catch (err) { ov.querySelector('#attErr').textContent = err.message; }
     });
   }
@@ -97,30 +122,32 @@
   async function beat() {
     if (!me) return;
     try {
-      const r = await post('/beat', { studentId: me.id || undefined, name: me.name, device: device(), visible: document.visibilityState !== 'hidden' });
+      const r = await post('/beat', { device: device(), name: me.free ? me.name : undefined, visible: document.visibilityState !== 'hidden' });
       if (!chip || !chip.textContent.includes('отпросились') || r.tracking) paintChip(r.tracking ? 'on' : 'wait');
     } catch (err) {
-      if (err.field === 'name') { ls.set('ml_me:' + group.title, ''); me = null; start(); } // убрали из группы — спросим снова
+      // устройство отвязали (новый код, ученика убрали из группы) — спросим код снова
+      if (err.field === 'pin' || err.field === 'name') { me = null; chip?.remove(); chip = null; start(); }
     }
   }
 
   async function start() {
     clearInterval(timer);
     if (ls.get(KEY_SKIP)) return;
-    if (!group) {
-      try { group = (await (await fetch('/api/live/' + code + '/who', { cache: 'no-store' })).json()).group; } catch (e) { return; }
-      if (!group) return; // ссылка без группы — посещаемость не ведётся
+    let info;
+    try { info = await (await fetch('/api/live/' + code + '/who?device=' + encodeURIComponent(device()), { cache: 'no-store' })).json(); } catch (e) { return; }
+    group = info.group;
+    if (!group) return; // ссылка без группы — посещаемость не ведётся
+    if (info.me) me = { name: info.me.name };
+    else if (group.needCode) me = await askCode();
+    else {
+      const saved = ls.get('ml_me:' + group.title) || '';
+      me = saved.includes(' ') ? { name: saved, free: true } : await askName();
     }
-    // запомнено: id записи ученика (список группы) или ФИО (если список пуст)
-    const saved = ls.get('ml_me:' + group.title) || '';
-    me = group.students.length ? group.students.find((x) => x.id === saved) || null : (saved.includes(' ') ? { id: '', name: saved } : null);
-    if (!me) me = await askName();
     if (!me) { chip?.remove(); chip = null; return; }
-    ls.set('ml_me:' + group.title, me.id || me.name);
     beat();
     timer = setInterval(beat, 30000);
   }
-  // вкладку свернули или вернули — сразу сообщаем (так точнее «смотрел»)
+  // вкладку свернули или вернули — сразу сообщаем (так точнее «урок на экране»)
   document.addEventListener('visibilitychange', () => { if (me) beat(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

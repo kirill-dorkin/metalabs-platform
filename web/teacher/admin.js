@@ -1,5 +1,5 @@
 // Кабинет · база: резервные копии и перенос итоговых тестов из старого сайта ml-program.
-import { $, api, esc, confirmDialog } from '/app/core.js';
+import { $, api, esc, confirmDialog, toast } from '/app/core.js';
 
 const app = $('#app');
 
@@ -18,8 +18,25 @@ export async function render() {
       <p class="mono small hidden" id="mResult"></p>
       <p class="note">Перенос ничего не удаляет: строки со старого сайта добавляются или обновляются по id. Запускать можно сколько угодно раз.</p>
     </div>
+    <form class="card stack" id="attForm" novalidate>
+      <span class="eyebrow" style="margin:0">Посещаемость: пороги</span>
+      <p class="note">Как платформа ставит статусы. Подстройте после первых настоящих уроков — пересчитывать ничего не нужно, статусы считаются при показе.</p>
+      <div class="row" style="align-items:flex-end">
+        <label class="field" style="width:260px"><span>Онлайн засчитывается как «был», если урок был открыт не меньше, %</span><input class="input" name="presentPercent" type="number" min="10" max="100"></label>
+        <label class="field" style="width:260px"><span>«Опоздал» и «ушёл раньше» — если больше, минут</span><input class="input" name="lateMin" type="number" min="1" max="60"></label>
+        <button class="action secondary">Сохранить</button>
+      </div>
+      <p class="note" id="attNote"></p>
+    </form>
   </main>`;
   await loadStatus();
+  loadAttendance();
+  $('#attForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    try { await api('/api/teacher/settings/attendance', { method: 'PUT', body: { presentPercent: f.presentPercent.value, lateMin: f.lateMin.value } }); toast('Пороги сохранены'); loadAttendance(); }
+    catch (err) { toast(err.message); }
+  };
   $('#sync').onclick = async () => {
     if (!(await confirmDialog({ title: 'Перенести данные?', text: '<p class="note">Сначала скачайте обе копии. Ничего не удаляется; повторный запуск обновит строки.</p>', ok: 'Перенести' }))) return;
     $('#sync').disabled = true;
@@ -44,4 +61,14 @@ async function loadStatus() {
     $('#bSource').classList.toggle('hidden', !s.sourceConfigured);
     $('#sync').classList.toggle('hidden', !s.sourceConfigured);
   } catch (e) { $('#mStatus').textContent = esc(e.message); }
+}
+
+async function loadAttendance() {
+  try {
+    const a = await api('/api/teacher/settings/attendance');
+    const f = $('#attForm');
+    f.presentPercent.value = a.presentPercent;
+    f.lateMin.value = a.lateMin;
+    $('#attNote').textContent = `По умолчанию: ${a.defaults.presentPercent}% и ${a.defaults.lateMin} минут. Сейчас: онлайн меньше ${a.presentPercent}% урока — «частично», пришёл позже ${a.lateMin} минут — «опоздал».`;
+  } catch (e) { $('#attNote').textContent = e.message; }
 }

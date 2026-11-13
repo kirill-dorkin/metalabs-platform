@@ -1,0 +1,130 @@
+// Интерфейс в настоящем браузере (Chrome без окна, через DevTools Protocol): страницы открываются без ошибок JavaScript,
+// нужные элементы на месте, путь ученика работает (код ученика → «Вы на уроке»).
+// Chrome: CHROME_PATH, иначе стандартные пути (macOS, Linux). Нет Chrome — тест пропускается (в CI он есть).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn, execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const CHROME = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser']
+  .find((p) => p && fs.existsSync(p));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'mlp-ui-'));
+process.env.SQLITE_PATH = path.join(TMP, 'ui.sqlite');
+process.env.TEACHER_PASSWORD = 'ui-pass';
+delete process.env.DATABASE_URL;
+
+let server, base, cookie = '', chrome, ws, seq = 0;
+const waiters = new Map(), events = [];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function call(method, p, body, headers = {}) {
+  const r = await fetch(base + p, { method, headers: { 'Content-Type': 'application/json', cookie, ...headers }, body: body ? JSON.stringify(body) : undefined });
+  const sc = r.headers.get('set-cookie'); if (sc && sc.startsWith('ml_teacher=')) cookie = sc.split(';')[0];
+  return r.json();
+}
+const cdp = (method, params = {}) => new Promise((resolve, reject) => {
+  const id = ++seq;
+  waiters.set(id, (m) => (m.error ? reject(new Error(method + ': ' + m.error.message)) : resolve(m.result)));
+  ws.send(JSON.stringify({ id, method, params }));
+});
+const evaluate = async (expr) => (await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })).result.value;
+async function waitFor(expr, ms = 8000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { if (await evaluate(`!!(${expr})`)) return true; await sleep(150); }
+  return false;
+}
+async function open(url, { teacher = true } = {}) {
+  await cdp('Network.clearBrowserCookies');
+  if (teacher) { const [n, v] = cookie.split('='); await cdp('Network.setCookie', { name: n, value: v, url: base }); }
+  events.length = 0;
+  await cdp('Page.navigate', { url: base + url });
+  await sleep(600);
+}
+const errors = () => events.filter((e) => e.method === 'Runtime.exceptionThrown').map((e) => e.params.exceptionDetails.exception?.description || e.params.exceptionDetails.text);
+
+let seed = {};
+before(async () => {
+  if (!CHROME) return;
+  execFileSync('node', [path.join(ROOT, 'scripts', 'build-site.mjs')], { stdio: 'ignore' });
+  const { createPlatform } = await import('../../server/app.js');
+  server = createPlatform({ staticDir: path.join(ROOT, 'dist') }).listen(0);
+  await new Promise((ok) => server.once('listening', ok));
+  base = 'http://localhost:' + server.address().port;
+  await call('POST', '/api/teacher/login', { password: 'ui-pass' });
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI группа', students: 'Асанова Алина Бакытовна\nБеков Тимур' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
+  const qr = await call('GET', `/api/live/${room.code}/checkin-qr`);
+  const session = await call('POST', '/api/teacher/sessions', { block: 'b2', groupId: g.id });
+  seed = { g, code: room.code, pin: g.students[0].pin, session: session.id, qrPath: new URL(qr.url).pathname + new URL(qr.url).search };
+
+  const port = 9400 + Math.floor(Math.random() * 400);
+  chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', `--remote-debugging-port=${port}`, `--user-data-dir=${path.join(TMP, 'chrome')}`, 'about:blank'], { stdio: 'ignore' });
+  let page;
+  for (let i = 0; i < 60 && !page; i++) {
+    try { page = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json(); } catch { await sleep(200); }
+  }
+  ws = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((r) => ws.addEventListener('open', r, { once: true }));
+  ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.id && waiters.has(m.id)) { waiters.get(m.id)(m); waiters.delete(m.id); } else if (m.method) events.push(m); });
+  await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Network.enable');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+});
+after(async () => {
+  try { ws?.close(); } catch { /* */ }
+  if (chrome && chrome.exitCode === null) await new Promise((r) => { chrome.once('exit', r); chrome.kill(); setTimeout(r, 3000); });
+  server?.close();
+  try { fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* временная папка — не важно */ }
+});
+
+const ui = (name, fn) => test(name, { skip: !CHROME && 'нет Chrome (CHROME_PATH)', timeout: 60_000 }, fn);
+
+ui('кабинет: главная, группы, группа, урок, итоговые, база — без ошибок JavaScript', async () => {
+  const pages = [
+    ['/', '#list .row'],
+    ['/teacher/#/groups', '.gp-card'],
+    [`/teacher/#/groups/${seed.g.id}`, '.gp-students .gp-pin'],
+    [`/teacher/#/l/js/14?g=${seed.g.id}`, '#lpAtt .att-grid'],
+    ['/teacher/#/exams', '#createForm .ex-block'],
+    ['/teacher/#/admin', '#attForm input[name=presentPercent]'],
+    [`/teacher/#/exams/s/${seed.session}`, '.ex-entry .code-digits'],
+    ['/teacher/#/bank/exam/b1', '#bankBlock'],
+  ];
+  for (const [url, sel] of pages) {
+    await open(url);
+    assert.ok(await waitFor(`document.querySelector(${JSON.stringify(sel)})`), `${url}: нет ${sel}`);
+    assert.deepEqual(errors(), [], `${url}: ошибки JavaScript`);
+  }
+  // коды учеников скрыты, пока не нажали «Показать коды»
+  await open(`/teacher/#/groups/${seed.g.id}`);
+  await waitFor("document.querySelector('#showPins')");
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.gp-pin')).color"), 'rgba(0, 0, 0, 0)');
+  await evaluate("document.querySelector('#showPins').click()");
+  assert.notEqual(await evaluate("getComputedStyle(document.querySelector('.gp-pin')).color"), 'rgba(0, 0, 0, 0)');
+});
+
+ui('ученик: урок по ссылке группы — код ученика один раз, дальше «Вы на уроке»; списка ФИО нет', async () => {
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  assert.ok(await waitFor("document.querySelector('#attPin')"), 'окно кода ученика');
+  assert.equal(await evaluate("document.body.innerText.includes('Беков')"), false, 'ФИО одноклассников не видны');
+  await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  assert.ok(await waitFor("document.querySelector('.att-chip.on')"), 'плашка «Вы на уроке»');
+  assert.match(await evaluate("document.querySelector('.att-chip').innerText"), /Асанова Алина Бакытовна/);
+  assert.deepEqual(errors(), []);
+  // перезагрузка — код больше не спрашивают
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  assert.ok(await waitFor("document.querySelector('.att-chip.on')"), 'узнал без кода');
+  assert.equal(await evaluate("!!document.querySelector('#attPin')"), false);
+});
+
+ui('ученик: тест урока по ссылке группы и отметка по QR — знакомое устройство, без ошибок', async () => {
+  await open(`/quiz/?lesson=js/14&g=${seed.code}`, { teacher: false });
+  assert.ok(await waitFor("document.querySelector('#roster .session-chip')"), 'тест: «Это вы — ФИО»');
+  assert.match(await evaluate("document.querySelector('#roster').innerText"), /Асанова/);
+  await open(seed.qrPath, { teacher: false });
+  assert.ok(await waitFor("document.body.innerText.includes('Готово')"), 'QR: отмечен в классе');
+  assert.deepEqual(errors(), []);
+});

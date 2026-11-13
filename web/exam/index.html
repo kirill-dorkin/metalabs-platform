@@ -46,10 +46,10 @@
           <div class="tiny"><span>ШАГ 2 / 2</span><span>КАК В ПАСПОРТЕ</span></div>
           <h2>Кто проходит тест?</h2>
           <div class="session-chip" style="margin-top:14px"><span>●</span><span><b id="sessTitle"></b></span><button type="button" id="back">Другой код</button></div>
-          <div id="rosterBox" class="hidden" style="margin-top:16px"><p class="jn-who">Нажмите на свои фамилию, имя и отчество</p><div class="jn-list jn-roster" id="roster" role="radiogroup" aria-label="Ученик"></div>
+          <div id="rosterBox" class="hidden" style="margin-top:16px"><p class="jn-who">Ваш код ученика</p><div id="roster"></div>
             <div class="error hidden" id="errR" role="alert" style="margin-top:10px"></div>
             <button class="action big" type="submit" id="goR" style="margin-top:16px">Войти в тест ↗</button>
-            <p class="note" style="margin-top:12px;font-size:13px;color:#5d6455">Себя нет в списке? <button type="button" class="link-btn" id="manual">Ввести ФИО вручную</button></p></div>
+            <p class="note" style="margin-top:12px;font-size:13px;color:#5d6455">Нет кода или вы не из этой группы? <button type="button" class="link-btn" id="manual">Ввести ФИО вручную</button></p></div>
           <div id="manualBox">
           <div class="name-grid">
             <label class="field"><span>Фамилия</span><input class="input" id="lastName" autocomplete="family-name" maxlength="40" spellcheck="false" required><small class="field-error" data-for="lastName"></small></label>

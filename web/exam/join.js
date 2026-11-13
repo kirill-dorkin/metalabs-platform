@@ -22,7 +22,7 @@ function showStep(n) {
   });
 }
 let code = '';
-let roster = [], picked = ''; // тестирование группы: ученики [{ id, name }] и выбранная запись
+let needCode = false, known = ''; // тестирование группы: нужен код ученика / устройство уже знакомо (ФИО)
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -70,7 +70,7 @@ async function checkCode() {
   $('#next').disabled = true;
   $('#next').textContent = 'Проверяем…';
   try {
-    const r = await api('/api/exam/check-code', { method: 'POST', body: { code: c } });
+    const r = await api('/api/exam/check-code', { method: 'POST', body: { code: c, device: deviceId() } });
     if (!r.open) throw new Error('Вход в это тестирование закрыт преподавателем.');
     code = c;
     $('#sessTitle').textContent = r.title;
@@ -81,11 +81,11 @@ async function checkCode() {
     showStep(2);
     $('#step1').classList.add('hidden');
     $('#step2').classList.remove('hidden');
-    // тестирование группы — ученик выбирает себя из списка (ФИО уже записано), иначе вводит ФИО
-    roster = r.group?.students || [];
-    picked = '';
-    showRoster(roster.length > 0);
-    if (!roster.length) $('#lastName').focus();
+    // тестирование группы — ученик подтверждает себя кодом ученика (или устройство уже знакомо), иначе вводит ФИО
+    needCode = !!r.group?.needCode;
+    known = r.me?.name || '';
+    showCode(needCode);
+    if (!needCode) $('#lastName').focus();
   } catch (e) {
     otp.classList.add('invalid', 'shake');
     setTimeout(() => otp.classList.remove('shake'), 400);
@@ -96,32 +96,40 @@ async function checkCode() {
   }
 }
 
-function showRoster(on) {
+function showCode(on) {
   $('#rosterBox').classList.toggle('hidden', !on);
   $('#manualBox').classList.toggle('hidden', on);
-  $('#step2Label').textContent = on ? '02 · Выбор себя' : '02 · ФИО';
+  $('#step2Label').textContent = on ? '02 · Код ученика' : '02 · ФИО';
+  $('#step2 .tiny span:last-child').textContent = on ? 'КОД УЧЕНИКА' : 'КАК В ПАСПОРТЕ';
   if (!on) return;
-  const saved = store.get('mlp_me') || '';
-  if (roster.some((x) => x.id === saved)) picked = saved;
-  const paint = () => {
-    $('#roster').innerHTML = roster.map((x) => `<button type="button" role="radio" aria-checked="${x.id === picked}" class="jn-lesson jn-person${x.id === picked ? ' on' : ''}" data-s="${escH(x.id)}"><span>${escH(x.name)}</span></button>`).join('');
-  };
-  $('#roster').onclick = (e) => { const b = e.target.closest('[data-s]'); if (b) { picked = b.dataset.s; showError('#errR', ''); paint(); } };
-  paint();
+  if (known) {
+    $('#rosterBox .jn-who').textContent = 'Это вы';
+    $('#roster').innerHTML = `<div class="session-chip"><span>●</span><span><b>${escH(known)}</b></span><button type="button" id="notMe">Не вы?</button></div>`;
+    $('#notMe').onclick = () => { known = ''; showCode(true); };
+  } else {
+    $('#rosterBox .jn-who').textContent = 'Ваш код ученика — 6 цифр от преподавателя';
+    $('#roster').innerHTML = '<input class="input jn-pin" id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Код ученика из 6 цифр">';
+    $('#pin').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); showError('#errR', ''); });
+    $('#pin').focus();
+  }
 }
-$('#manual').onclick = () => { showRoster(false); $('#lastName').focus(); };
+$('#manual').onclick = () => { needCode = false; showCode(false); $('#lastName').focus(); };
 
 async function joinPicked() {
-  if (!picked) { showError('#errR', 'Нажмите на свою фамилию в списке.'); return; }
+  const pin = $('#pin')?.value || '';
+  if (!known && pin.length !== 6) { showError('#errR', 'Введите код ученика — 6 цифр.'); return; }
   const btn = $('#goR');
   btn.disabled = true; btn.textContent = 'Входим…';
   try {
-    const r = await api('/api/exam/join', { method: 'POST', body: { code, studentId: picked, device: deviceId() } });
-    store.set('mlp_me', picked);
+    const r = await api('/api/exam/join', { method: 'POST', body: { code, device: deviceId(), ...(known ? {} : { pin }) } });
     store.set('mlp_token', r.token);
     showStep(3);
     location.href = '/exam/test';
-  } catch (e) { showError('#errR', e.message); btn.disabled = false; btn.textContent = 'Войти в тест ↗'; }
+  } catch (e) {
+    if (e.field === 'pin' && known) { known = ''; showCode(true); }
+    showError('#errR', e.status === 401 ? 'Введите код ученика — 6 цифр.' : e.message);
+    btn.disabled = false; btn.textContent = 'Войти в тест ↗';
+  }
 }
 
 $('#back').onclick = () => {
@@ -195,7 +203,7 @@ async function join() {
   try {
     const r = await api('/api/exam/join', {
       method: 'POST',
-      body: { code, lastName: $('#lastName').value, firstName: $('#firstName').value, middleName: $('#middleName').value, confirm: $('#confirm').checked, device: deviceId() },
+      body: { code, lastName: $('#lastName').value, firstName: $('#firstName').value, middleName: $('#middleName').value, confirm: $('#confirm').checked, device: deviceId(), manual: true },
     });
     store.set('mlp_token', r.token);
     showStep(3);
@@ -210,7 +218,7 @@ async function join() {
 
 $('#join').addEventListener('submit', (e) => {
   e.preventDefault();
-  if (step === 1) checkCode(); else if (roster.length && !$('#rosterBox').classList.contains('hidden')) joinPicked(); else join();
+  if (step === 1) checkCode(); else if (needCode && !$('#rosterBox').classList.contains('hidden')) joinPicked(); else join();
 });
 
 const preset = new URLSearchParams(location.search).get('code');

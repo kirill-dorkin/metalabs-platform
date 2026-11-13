@@ -77,13 +77,14 @@ async function renderGroup(id) {
     [{ group: g, journal: j, attendance: att }, full] = await Promise.all([api('/api/teacher/groups/' + id), api('/api/teacher/groups/' + id + '/students')]);
   } catch (e) { return fail(e); }
   const per = att?.perStudent || {};
+  const devs = Object.fromEntries((full.students || []).map((x) => [x.id, x.devices || 0]));
   const tests = Object.fromEntries(j.rows.map((r) => [r.key, r]));
   const online = g.students.filter((s) => s.mode === 'online').length;
 
   const studentRow = (s) => {
     const p = per['s:' + s.id], t = tests['s:' + s.id];
     if (editing === s.id) {
-      return `<tr class="gp-edit" data-id="${s.id}"><td colspan="5"><form class="gp-edit-form" data-form="${s.id}">
+      return `<tr class="gp-edit" data-id="${s.id}"><td colspan="6"><form class="gp-edit-form" data-form="${s.id}">
         <input class="input" name="lastName" value="${esc(s.lastName)}" placeholder="Фамилия" aria-label="Фамилия">
         <input class="input" name="firstName" value="${esc(s.firstName)}" placeholder="Имя" aria-label="Имя">
         <input class="input" name="middleName" value="${esc(s.middleName)}" placeholder="Отчество" aria-label="Отчество">
@@ -91,18 +92,25 @@ async function renderGroup(id) {
     }
     return `<tr data-name="${esc(s.fullName.toLowerCase())}">
       <td><b>${esc(s.fullName)}</b></td>
+      <td><span class="gp-pin" title="Код ученика: вводится один раз на телефоне или ноутбуке">${esc(s.pin || '')}</span><span class="muted small gp-sub">${devs[s.id] ? `код введён на ${devs[s.id]} ${plural(devs[s.id], 'устройстве', 'устройствах', 'устройствах')}` : 'код ещё не вводил'}</span></td>
       <td><div class="gp-mode" role="radiogroup" aria-label="Формат обучения">${Object.entries(MODE).map(([k, v]) => `<button type="button" role="radio" aria-checked="${s.mode === k}" class="${s.mode === k ? 'on' : ''}" data-mode="${k}" data-id="${s.id}">${v}</button>`).join('')}</div></td>
       <td>${p && p.percent !== null ? `<span class="pc ${pctClass(p.percent)}">${p.percent}%</span>` : '<span class="muted">нет занятий</span>'}${p && p.streak >= 2 ? ` <span class="pill red">пропустил ${p.streak} ${plural(p.streak, 'занятие', 'занятия', 'занятий')} подряд</span>` : ''}</td>
       <td>${t && t.avg !== null ? `<span class="pc ${pctClass(t.avg)}">${t.avg}%</span>` : '<span class="muted">тестов нет</span>'}</td>
-      <td class="gp-act"><button type="button" class="text-btn" data-edit="${s.id}">Изменить ФИО</button><button type="button" class="text-btn" data-out="${s.id}">Убрать из группы</button></td></tr>`;
+      <td class="gp-act"><details class="gp-menu"><summary class="text-btn">Ещё</summary><div class="gp-menu-list">
+        <button type="button" data-edit="${s.id}">Изменить ФИО</button>
+        <button type="button" data-code="${s.id}">Выдать новый код</button>
+        ${devs[s.id] ? `<button type="button" data-reset="${s.id}">Сбросить устройства</button>` : ''}
+        <button type="button" data-out="${s.id}">Убрать из группы</button></div></details></td></tr>`;
   };
 
   const studentsCard = `<section class="card" id="studentsCard">
     <div class="gp-card-head"><h3>Ученики <span class="muted small" style="font-weight:400">— ${g.count ? `${students(g.count)}: очно ${g.count - online}, онлайн ${online}` : 'пока никого'}</span></h3>
-      ${g.count ? '<input class="input" id="find" placeholder="Поиск по фамилии" style="max-width:260px">' : ''}</div>
-    ${g.count ? `<div class="table-wrap"><table class="t gp-students"><thead><tr><th>Фамилия, имя, отчество</th><th>Формат обучения</th><th>Посещаемость</th><th>Тесты, в среднем</th><th></th></tr></thead>
+</div>
+    ${g.count ? `<div class="gp-toolbar"><input class="input" id="find" placeholder="Поиск по фамилии"><span class="gp-sp"></span><button type="button" class="action ghost" id="showPins" aria-pressed="false">Показать коды</button><a class="action secondary" href="/api/teacher/groups/${g.id}/codes.csv">Скачать коды учеников (CSV)</a></div>` : ''}
+    ${g.count ? `<div class="table-wrap"><table class="t gp-students"><thead><tr><th>Фамилия, имя, отчество</th><th>Код ученика</th><th>Формат обучения</th><th>Посещаемость</th><th>Тесты, в среднем</th><th></th></tr></thead>
       <tbody>${g.students.map(studentRow).join('')}</tbody></table></div>
-      <p class="note" style="margin-top:10px">Формат обучения: «Очно» — ходит в класс, «Онлайн» — учится удалённо (например, живёт в другой стране). Если очный ученик подключился онлайн, в посещаемости будет «онлайн вместо очного».</p>` : ''}
+      <p class="note" style="margin-top:10px"><b>Код ученика</b> — раздайте каждому лично (например, через CRM). Ученик вводит его один раз на своём телефоне или ноутбуке — дальше платформа узнаёт его сама: на уроке, в тесте, в итоговом. Список ФИО группы ученикам не показывается. Если код узнал кто-то другой — «Ещё → Выдать новый код».</p>
+      <p class="note" style="margin-top:6px">Формат обучения: «Очно» — ходит в класс, «Онлайн» — учится удалённо (например, живёт в другой стране). Если очный ученик подключился онлайн, в посещаемости будет «онлайн вместо очного».</p>` : ''}
     <form class="gp-add" id="addForm" novalidate>
       <label class="field"><span>${g.count ? 'Добавить учеников' : 'Добавьте учеников группы'}</span><textarea class="input" name="students" rows="${g.count ? 3 : 6}" placeholder="Асанова Алина Бакытовна&#10;Иванов Пётр Сергеевич"></textarea><small>${listHint}</small></label>
       <div class="gp-add-row"><label class="field" style="margin:0"><span>Формат обучения</span><select class="input" name="mode"><option value="class">Очно</option><option value="online">Онлайн</option></select></label>
@@ -139,6 +147,27 @@ async function renderGroup(id) {
     const m = e.target.closest('[data-mode]');
     if (m && !m.classList.contains('on')) {
       try { await api('/api/teacher/students/' + m.dataset.id, { method: 'PATCH', body: { mode: m.dataset.mode } }); toast(`Формат обучения: ${MODE[m.dataset.mode].toLowerCase()}`); again(); } catch (err) { toast(err.message); }
+      return;
+    }
+    if (e.target.closest('#showPins')) {
+      const t = $('.gp-students'), on = !t.classList.contains('show-pins');
+      t.classList.toggle('show-pins', on);
+      e.target.closest('#showPins').textContent = on ? 'Скрыть коды' : 'Показать коды';
+      e.target.closest('#showPins').setAttribute('aria-pressed', on);
+      return;
+    }
+    const nc = e.target.closest('[data-code]');
+    if (nc) {
+      const s = g.students.find((x) => x.id === nc.dataset.code);
+      if (!(await confirmDialog({ title: `Новый код для ${s.fullName}?`, text: '<p class="note">Старый код перестанет работать, устройства ученика снова спросят код. Сообщите ученику новый код.</p>', ok: 'Выдать новый код' }))) return;
+      const st = await api('/api/teacher/students/' + s.id, { method: 'PATCH', body: { newCode: true } });
+      toast(`Новый код ${s.fullName}: ${st.pin}`, 8000); again();
+      return;
+    }
+    const rs = e.target.closest('[data-reset]');
+    if (rs) {
+      await api('/api/teacher/students/' + rs.dataset.reset, { method: 'PATCH', body: { resetDevices: true } });
+      toast('Устройства сброшены — ученик введёт код заново'); again();
       return;
     }
     const ed = e.target.closest('[data-edit]');
@@ -193,7 +222,7 @@ const CELL = {
 
 function attendanceCard(g, att) {
   if (!att || !att.meetings.length) {
-    return `<section class="card"><h3>Посещаемость</h3><p class="note">Ведётся сама, ничего отмечать не нужно. На странице урока выберите эту группу и нажмите «Вести урок» — занятие запишется. Ученики по ссылке группы один раз выбирают себя из списка; дальше платформа видит, кто в классе (подключён к той же сети, что ваш компьютер), кто онлайн и сколько минут, кто опоздал. Кто не может прийти — заранее нажимает «Не смогу быть» по той же ссылке и пишет причину.</p></section>`;
+    return `<section class="card"><h3>Посещаемость</h3><p class="note">Ведётся сама, ничего отмечать не нужно. На странице урока выберите эту группу и нажмите «Вести урок» — занятие запишется. Ученик по ссылке группы один раз вводит свой код ученика; дальше платформа видит, кто в классе (подключён к той же сети, что ваш компьютер), кто онлайн и сколько минут, кто опоздал. Кто не может прийти — заранее нажимает «Не смогу быть» по той же ссылке и пишет причину.</p></section>`;
   }
   const ms = att.meetings.slice(-12); // последние 12 занятий
   const cell = (c, live) => {
@@ -210,7 +239,7 @@ function attendanceCard(g, att) {
     ${signals.length ? `<div class="att-signals">${signals.map(({ s, p }) => `<span class="pill red">${esc(s.fullName)} — ${p.streak >= 2 ? `пропустил ${p.streak} ${plural(p.streak, 'занятие', 'занятия', 'занятий')} подряд` : `посещаемость ${p.percent}%`}</span>`).join('')}</div>` : ''}
     <div class="table-wrap"><table class="t att-journal"><thead><tr><th>Ученик</th>${ms.map((m) => { const l = lessonName(m.lessonId); return `<th><a href="#/l/${m.lessonId}?g=${g.id}" title="${esc(l.full)}">${esc(dateLong(m.startedAt))}<br><span class="muted">${esc(l.head)}</span>${m.live ? '<br><span class="accent">● идёт сейчас</span>' : ''}</a></th>`; }).join('')}<th>За всё время</th></tr></thead>
       <tbody>${g.students.map((s) => { const p = att.perStudent['s:' + s.id]; return `<tr data-name="${esc(s.fullName.toLowerCase())}"><td><b>${esc(s.fullName)}</b><span class="muted small gp-sub">${MODE[s.mode].toLowerCase()}</span></td>${ms.map((m) => cell(m.cells['s:' + s.id], m.live)).join('')}<td>${p && p.percent !== null ? `<span class="pc ${pctClass(p.percent)}">${p.percent}%</span>` : '<span class="muted">—</span>'}${p && p.excused ? `<span class="muted small gp-sub">отпрашивался ${p.excused} ${plural(p.excused, 'раз', 'раза', 'раз')}</span>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
-    <p class="note" style="margin-top:12px">«Частично» — онлайн меньше 75% занятия. «Отпросился» в процент посещаемости не идёт. Нажмите на дату — откроется урок для этой группы.</p>
+    <p class="note" style="margin-top:12px">Минуты онлайн — сколько урок был открыт у ученика: это показывает, что страница была открыта, а не что ученик слушал. «Частично» — урок был открыт меньше порога (настройка в «Базе»). «Отпросился» в процент посещаемости не идёт. Нажмите на дату — откроется урок для этой группы.</p>
   </section>`;
 }
 

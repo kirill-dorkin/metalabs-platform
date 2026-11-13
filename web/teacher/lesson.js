@@ -156,7 +156,7 @@ function resultsHtml(d) {
       <div class="kpi"><span>Лучший, в среднем</span><b>${d.avgBest ?? '—'}${d.avgBest !== null ? '%' : ''}</b></div>
       <div class="kpi"><span>Проходят сейчас</span><b>${active}</b></div>
     </div>
-    ${S.id.startsWith('review/') ? '' : `<div class="lp-link" style="margin-top:14px"><div class="lp-link-l"><span class="small muted">Ссылка на тест${room() ? ' для ' + esc(group().title) + ' — ученики выбирают себя из списка' : ''}</span><span class="mono lp-url">${esc(link)}</span></div>
+    ${S.id.startsWith('review/') ? '' : `<div class="lp-link" style="margin-top:14px"><div class="lp-link-l"><span class="small muted">Ссылка на тест${room() ? ' для ' + esc(group().title) + ' — ученики подтверждают себя кодом ученика' : ''}</span><span class="mono lp-url">${esc(link)}</span></div>
       <div class="actions"><button class="action secondary" data-copy="${esc(link)}">Копировать</button><button class="action ghost" id="pj">На экран</button></div></div>
       <p class="note">${room() ? 'Ученики, которые открыли урок по ссылке группы, попадают на тест кнопкой в конце презентации.' : 'Без ссылки группы ученики сами выбирают урок и пишут фамилию и имя.'}</p>`}
     ${d.students.length ? `<div class="table-wrap" style="margin-top:14px"><table class="t tq-table tq-students"><thead><tr><th>Ученик${missing ? ` <span class="muted small" style="font-weight:400">· не проходили: ${missing}</span>` : ''}</th><th class="lp-hm">Попыток</th><th>Первая</th><th>Лучшая</th><th class="lp-hm">Ошибки в последней</th><th class="lp-hm">Когда</th></tr></thead><tbody>${rows}</tbody></table></div>`
@@ -202,7 +202,7 @@ function render() {
   timer = setInterval(() => { if (!document.hidden && !document.querySelector('.overlay, .tq-projector, .rv-screen')) { loadResults(); loadAttendance(); } }, 8000);
 }
 
-// ───────── Посещаемость: сама, по ссылке группы (ученики один раз выбирают себя, дальше «я здесь» раз в 30 с)
+// ───────── Посещаемость: сама, по ссылке группы (ученик один раз вводит код ученика, дальше «я здесь» раз в 30 с)
 const ATT = {
   present: (s) => (s.place === 'class' ? ['в классе', 'lime'] : [`${s.instead ? 'онлайн вместо очного' : 'онлайн'} · ${s.minutes} мин`, s.instead ? 'orange' : 'lime']),
   partial: (s) => [`${s.instead ? 'онлайн вместо очного' : 'онлайн'}, частично · ${s.minutes} мин`, 'orange'],
@@ -217,7 +217,7 @@ function attendanceHtml(list) {
   const m = list[S.attPick ?? 0] || list[0];
   if (!m) {
     return `<b>Посещаемость</b> <span class="muted small">— отметится сама</span>
-      <p class="note" style="margin-top:8px">Когда вы начнёте «Вести урок для ${esc(g.title)}», занятие запишется само. Ученики, открывшие ссылку группы, один раз нажимают на себя в списке — дальше платформа сама видит, кто в классе (та же сеть, что ваш компьютер), кто онлайн и сколько минут, кто опоздал. Кто не может прийти — заранее нажимает «Не смогу быть» по той же ссылке.</p>`;
+      <p class="note" style="margin-top:8px">Когда вы начнёте «Вести урок для ${esc(g.title)}», занятие запишется само. Ученики, открывшие ссылку группы, один раз вводят свой код ученика — дальше платформа сама видит, кто в классе (та же сеть, что ваш компьютер), кто онлайн и сколько минут, кто опоздал. Кто не может прийти — заранее нажимает «Не смогу быть» по той же ссылке.</p>`;
   }
   const t = m.totals;
   const pill = (s) => {
@@ -227,7 +227,7 @@ function attendanceHtml(list) {
   const extra = (s) => [
     s.late ? `опоздал на ${s.lateMin} мин` : '',
     s.left ? 'ушёл раньше' : '',
-    s.place === 'online' && s.watched !== null && s.watched < 70 ? `урок на экране ${s.watched}% времени` : '',
+    s.place === 'online' && s.watched !== null && s.watched < 70 ? `урок был на экране ${s.watched}% времени` : '',
     s.gaps > 1 ? `связь прерывалась ${s.gaps} ${plural(s.gaps, 'раз', 'раза', 'раз')}` : '',
     s.status === 'excused' && s.reason ? 'причина: «' + esc(s.reason) + '»' : '',
     s.qr ? 'отметился по QR' : '',
@@ -244,6 +244,7 @@ function attendanceHtml(list) {
       <span class="${t.absent ? 'att-bad' : ''}">${m.live ? 'ещё нет' : 'не были'} <b>${t.absent}</b></span>
     </div>
     <div class="att-grid">${m.students.map((s) => `<div class="att-st att-${s.status}"><b>${esc(s.name)}</b>${pill(s)}${extra(s) ? `<span class="muted small">${extra(s)}</span>` : ''}</div>`).join('')}</div>
+    <p class="note" style="margin-top:8px">Минуты онлайн — сколько урок был открыт у ученика (это не подтверждает, что он слушал). В классе — отметился по QR или подключён к той же сети, что ваш компьютер.</p>
     ${t.roster ? '' : `<p class="note" style="margin-top:8px">Список группы пуст — добавьте учеников в <a href="#/groups/${g.id}">группу</a>, чтобы видеть, кого нет.</p>`}`;
 }
 

@@ -375,3 +375,18 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 }
 .link-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .att-journal th a, .tq-journal th a { text-decoration: none; } .att-journal th a:hover, .tq-journal th a:hover { color: var(--lime); }
+.jn-pin { font: 700 26px/1 var(--mono); letter-spacing: .45em; text-align: center; padding: 14px 12px; }
+/* коды учеников: скрыты точками, пока не нажали «Показать коды» (кабинет может быть на проекторе) */
+.gp-pin { font: 700 15px var(--mono); letter-spacing: .15em; color: transparent; text-shadow: 0 0 0 transparent; position: relative; }
+.gp-pin::after { content: '••••••'; position: absolute; left: 0; color: var(--muted); letter-spacing: .15em; }
+.gp-students.show-pins .gp-pin { color: var(--lime); }
+.gp-students.show-pins .gp-pin::after { content: none; }
+.gp-menu { position: relative; display: inline-block; }
+.gp-menu > summary { list-style: none; cursor: pointer; }
+.gp-menu > summary::-webkit-details-marker { display: none; }
+.gp-menu-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; display: grid; min-width: 210px; padding: 6px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-2); box-shadow: 0 12px 30px #0006; }
+.gp-menu-list button { text-align: left; padding: 8px 10px; border-radius: 8px; color: var(--text); font-size: 14px; }
+.gp-menu-list button:hover { background: var(--surface); color: var(--lime); }
+.gp-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0 14px; }
+.gp-toolbar .input { flex: 1 1 220px; max-width: 320px; }
+.gp-toolbar .gp-sp { flex: 1; }

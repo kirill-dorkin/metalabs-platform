@@ -1,5 +1,6 @@
 // Вход ученика: урок → фамилия и имя → тест. Ссылка ?lesson=js/14 сразу выбирает урок.
-// ?g=<код ссылки урока группы> (кнопка «Тест урока» в конце презентации) — ученик выбирает себя из списка группы.
+// ?g=<код ссылки урока группы> (кнопка «Тест урока» в конце презентации) — ученик группы: устройство уже знакомо («Вы — ФИО»)
+// или один раз вводит код ученика (6 цифр от преподавателя). Список ФИО группы не показывается.
 import { $, $$, api, esc, credit, store, deviceId } from '/app/core.js';
 
 $('#credit').innerHTML = credit();
@@ -9,8 +10,7 @@ let lessons = [];
 let track = store.get('mlq_track') || 'js';
 let chosen = null;
 const G = new URLSearchParams(location.search).get('g') || '';
-let roster = []; // ученики группы [{ id, name }] — если пришли по ссылке группы
-let studentId = '';
+let needCode = false, known = ''; // ссылка группы: нужен код ученика / устройство уже привязано (ФИО ученика)
 
 $('#fullName').value = store.get('mlq_name') || '';
 
@@ -44,7 +44,7 @@ function pick(lesson, collapse) {
   } else {
     renderList();
   }
-  if (!roster.length && !$('#fullName').value) $('#fullName').focus();
+  if (!needCode && !$('#fullName').value) $('#fullName').focus();
 }
 
 $('#change').onclick = () => {
@@ -54,26 +54,30 @@ $('#change').onclick = () => {
   renderList();
 };
 
-// Список группы вместо поля имени: нажал на себя (ФИО полностью) — выбран ученик группы (браузер запоминает выбор)
-function renderRoster(group) {
-  roster = group.students;
+// Ученик группы: знакомое устройство — «Вы — ФИО», иначе поле для кода ученика
+function renderMe(group, me) {
+  needCode = group.needCode;
+  if (!needCode) return;
   $('#groupName').textContent = '· ' + group.title;
-  const lead = $('.join-hero .lead');
-  if (lead) lead.textContent = 'Нажмите на свою фамилию — и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на нужные слайды. Проходить можно сколько угодно раз.';
   $('#rosterBox').classList.remove('hidden');
   $('#nameField').classList.add('hidden');
-  const saved = store.get('ml_me:' + group.title) || '';
-  const me = roster.find((x) => x.id === saved);
-  studentId = me ? me.id : '';
-  $('#fullName').value = me ? me.name : '';
-  const paint = () => {
-    $('#roster').innerHTML = roster.map((x) => `<button type="button" role="radio" aria-checked="${x.id === studentId}" class="jn-lesson jn-person${x.id === studentId ? ' on' : ''}" data-s="${esc(x.id)}"><span>${esc(x.name)}</span></button>`).join('');
-    $$('#roster [data-s]').forEach((b) => b.addEventListener('click', () => {
-      const x = roster.find((y) => y.id === b.dataset.s);
-      studentId = x.id; $('#fullName').value = x.name; store.set('ml_me:' + group.title, x.id); showError(''); paint();
-    }));
-  };
-  paint();
+  const lead = $('.join-hero .lead');
+  if (me) {
+    known = me.name;
+    $('.jn-who').firstChild.textContent = 'Это вы ';
+    $('#roster').innerHTML = `<div class="session-chip"><span>●</span><span><b>${esc(me.name)}</b></span><button type="button" id="notMe">Не вы?</button></div>`;
+    $('#notMe').onclick = async () => {
+      try { await api('/api/live/' + G + '/forget', { method: 'POST', body: { device: deviceId() } }); } catch { /* всё равно спросим код */ }
+      known = ''; renderMe(group, null);
+    };
+    if (lead) lead.textContent = 'Нажмите «Начать тест» — и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на нужные слайды.';
+  } else {
+    known = '';
+    $('.jn-who').firstChild.textContent = 'Ваш код ученика ';
+    $('#roster').innerHTML = '<input class="input jn-pin" id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Код ученика из 6 цифр"><small class="field-hint" style="display:block;margin-top:6px">6 цифр — его выдаёт преподаватель. Спросим один раз на этом устройстве.</small>';
+    $('#pin').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.classList.remove('invalid'); });
+    if (lead) lead.textContent = 'Введите свой код ученика — и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на нужные слайды.';
+  }
 }
 
 async function load() {
@@ -84,10 +88,10 @@ async function load() {
   let fromLink = lessons.find((l) => l.id === wanted);
   // набор «возврата» (review/…) в общем списке не показывается — берём его по ссылке; со ссылкой группы — ещё и список группы
   if (wanted && (!fromLink || G)) {
-    try { fromLink = await api('/api/lesson/info?id=' + encodeURIComponent(wanted) + (G ? '&g=' + encodeURIComponent(G) : '')); } catch { /* остаётся урок из списка */ }
+    try { fromLink = await api('/api/lesson/info?id=' + encodeURIComponent(wanted) + (G ? '&g=' + encodeURIComponent(G) + '&device=' + encodeURIComponent(deviceId()) : '')); } catch { /* остаётся урок из списка */ }
   }
   if (fromLink) { track = fromLink.track; pick(fromLink, true); }
-  if (fromLink?.group?.students?.length) renderRoster(fromLink.group);
+  if (fromLink?.group?.needCode) renderMe(fromLink.group, fromLink.me);
   renderTracks();
   renderList();
 }
@@ -96,15 +100,16 @@ $('#join').addEventListener('submit', async (e) => {
   e.preventDefault();
   showError('');
   if (!chosen) return showError('Выберите урок.');
-  if (roster.length && !studentId) return showError('Нажмите на свою фамилию в списке.');
+  if (needCode && !known && ($('#pin')?.value || '').length !== 6) { $('#pin')?.classList.add('invalid'); return showError('Введите код ученика — 6 цифр.'); }
   $('#go').disabled = true;
   try {
-    const r = await api('/api/lesson/start', { method: 'POST', body: { lessonId: chosen.id, fullName: $('#fullName').value, device: deviceId(), ...(G ? { g: G } : {}), ...(studentId ? { studentId } : {}) } });
-    store.set('mlq_name', $('#fullName').value.trim());
+    const r = await api('/api/lesson/start', { method: 'POST', body: { lessonId: chosen.id, fullName: $('#fullName').value, device: deviceId(), ...(G ? { g: G } : {}), ...(needCode && !known ? { pin: $('#pin').value } : {}) } });
+    if (!needCode) store.set('mlq_name', $('#fullName').value.trim());
     store.set('mlq_token', r.token);
     location.href = '/quiz/test';
   } catch (err) {
-    if (err.field) $('#fullName').classList.add('invalid');
+    if (err.field === 'pin') { $('#pin')?.classList.add('invalid'); if (!$('#pin')) renderMe({ needCode: true, title: $('#groupName').textContent.replace('· ', '') }, null); }
+    else if (err.field) $('#fullName').classList.add('invalid');
     showError(err.message);
   } finally {
     $('#go').disabled = false;

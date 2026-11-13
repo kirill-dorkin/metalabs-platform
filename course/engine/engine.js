@@ -1192,6 +1192,10 @@ async function ablyConnect(code, teacher) {
   } catch (e) { /* без Ably — опрос раз в 1–2 с */ }
 }
 document.getElementById('liveBtn').addEventListener('click', (e) => { e.currentTarget.blur(); liveStart(); });
+// Пульт открыт — раз в минуту сообщаем серверу (иначе занятие группы закроется само через 5 минут тишины)
+setInterval(() => {
+  if (TEACHER && liveRoom && (liveMode === 'live' || liveMode === 'free') && /^[a-z0-9]{8}$/.test(liveRoom)) liveFetch('/api/live/' + liveRoom + '/alive', 'POST', {}).catch(() => { /* нет сети — следующий раз */ });
+}, 60_000);
 // Экран «Отметьтесь в классе» с QR: рисуется только на этом компьютере, в трансляцию не уходит (web/app/checkin-qr.js)
 function qrToggle() {
   if (document.getElementById('qrBtn').hidden) return;

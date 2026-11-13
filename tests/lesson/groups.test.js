@@ -148,3 +148,20 @@ test('однофамильцы в разных группах: старые по
     }
   } finally { server.close(); }
 });
+
+test('журнал группы: итоговый из тестирования без группы (ФИО с отчеством) — у своего ученика, чужие не попадают', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Журнал-тест', students: 'Орлова Мария' })).data;
+    const s = (await call('POST', '/api/teacher/sessions', { title: 'Старое тестирование', block: 'b1' })).data;
+    for (const [last, first, middle] of [['Орлова', 'Мария', 'Ивановна'], ['Чужой', 'Человек', '']]) {
+      const j = (await call('POST', '/api/exam/join', { code: s.code, lastName: last, firstName: first, middleName: middle, confirm: true, device: 'e-' + last })).data;
+      await call('POST', '/api/exam/start', undefined, tok(j.token));
+      await call('POST', '/api/exam/finish', {}, tok(j.token));
+    }
+    const j = (await call('GET', `/api/teacher/groups/${g.id}`)).data.journal;
+    assert.deepEqual(j.columns.map((c) => c.id), ['exam:b1']);
+    assert.deepEqual(j.rows.map((r) => [r.name, !!r.cells['exam:b1']]), [['Орлова Мария', true]]);
+  } finally { server.close(); }
+});
