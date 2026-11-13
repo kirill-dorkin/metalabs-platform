@@ -68,13 +68,13 @@ export function lessons() {
 // ───────── Ученик
 // g — код ссылки урока группы (ученик пришёл к тесту из урока): попытка относится к этой группе,
 // а если в группе есть ученики — ученик выбирает себя из списка (studentId): попытка привязана к его записи и ФИО
-export async function start({ lessonId, fullName, device, g, studentId }) {
+// В группе с учениками ученик подтверждает себя: устройство уже привязано — или код ученика (pin) при первом входе
+export async function start({ lessonId, fullName, device, g, pin }, ip) {
   const lesson = await lessonOf(String(lessonId ?? ''));
   const group = g ? await groupOfCode(g) : null;
   let name = capitalize(fullName), student = null;
   if (group && group.students.length) {
-    student = groups.studentFor(group, studentId ? String(studentId) : null, studentId ? null : name);
-    if (!student) throw new HttpError(400, 'Выберите себя из списка группы', { field: 'fullName' });
+    student = await groups.identify(group, { device, pin }, ip);
     name = student.fullName;
   }
   if (name.split(' ').length < 2 || name.length < 5) throw new HttpError(400, 'Введите фамилию и имя полностью', { field: 'fullName' });
@@ -450,8 +450,11 @@ export async function reviewsList() {
 
 // Для страницы входа ученика: название теста по id (урок или набор возврата)
 // g — код ссылки группы: название группы и список, чтобы ученик выбрал себя
-export async function testInfo(id, g) {
+// g — код ссылки группы: название группы, нужен ли код ученика и — если устройство уже привязано — кто это (без списка ФИО)
+export async function testInfo(id, g, device) {
   const l = await lessonOf(String(id ?? ''));
   const group = g ? await groupOfCode(g) : null;
-  return { id: l.id, track: l.track, n: l.n, title: l.title, count: l.questions.length, review: !!l.review, group: group ? { title: group.title, students: groups.pickList(group) } : null };
+  let me = null;
+  if (group && group.students.length && device) { try { me = { name: (await groups.identify(group, { device }, null)).fullName }; } catch { me = null; } }
+  return { id: l.id, track: l.track, n: l.n, title: l.title, count: l.questions.length, review: !!l.review, group: groups.publicInfo(group), me };
 }

@@ -107,6 +107,7 @@ export async function createSession({ title, durationMin, roster, block = DEFAUL
   const group = groupId ? await groups.get(groupId) : null;
   const bank = bankById(block);
   if (group && !String(title || '').trim()) title = `${group.title} · блок ${bank.block} · ${DATE(now())}`;
+  const explicit = roster !== undefined && roster !== null && !!String(roster).trim(); // список вручную у тестирования группы — закреплён
   if (group && (roster === undefined || roster === null || !String(roster).trim())) roster = group.roster.join('\n');
   if (durationMin === undefined || durationMin === null || durationMin === '') durationMin = defaultDuration(bank);
   roster ??= '';
@@ -115,21 +116,30 @@ export async function createSession({ title, durationMin, roster, block = DEFAUL
   const d = Number(durationMin);
   const v = variants === true || variants === 'on' || variants === '1' || variants === 1 ? 1 : 0;
   const row = { id: id(9), title: t, code: await uniqueCode(db), status: 'open', duration_min: d, roster: JSON.stringify(parseRoster(roster)), created_at: now(), block: bank.id, variants: v, group_id: group?.id ?? null };
-  await db.run('INSERT INTO exam_sessions (id, title, code, status, duration_min, roster, created_at, block, variants, group_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [row.id, row.title, row.code, row.status, row.duration_min, row.roster, row.created_at, row.block, row.variants, row.group_id]);
+  await db.run('INSERT INTO exam_sessions (id, title, code, status, duration_min, roster, created_at, block, variants, group_id, roster_frozen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [row.id, row.title, row.code, row.status, row.duration_min, row.roster, row.created_at, row.block, row.variants, row.group_id, group && explicit ? 1 : 0]);
   return sessionView(row);
+}
+
+// Список учеников тестирования группы — один источник: пока тестирование не закрыто, он берётся из группы;
+// при закрытии закрепляется (roster_frozen), чтобы отчёт не менялся от правок группы задним числом
+async function liveRoster(s) {
+  if (!s || !s.group_id || Number(s.roster_frozen)) return s;
+  const g = await groups.find(s.group_id, { cached: true });
+  return g ? { ...s, roster: JSON.stringify(g.roster) } : s;
 }
 
 export async function getSession(sessionId) {
   const db = await getDb();
   const s = await db.get('SELECT * FROM exam_sessions WHERE id = ?', [sessionId]);
   if (!s) throw new HttpError(404, 'Тестирование не найдено');
-  return s;
+  return liveRoster(s);
 }
 
 export async function listSessions() {
   const db = await getDb();
-  const rows = await db.all('SELECT * FROM exam_sessions ORDER BY created_at DESC');
+  const rows = [];
+  for (const s of await db.all('SELECT * FROM exam_sessions ORDER BY created_at DESC')) rows.push(await liveRoster(s));
   const counts = await db.all("SELECT session_id, COUNT(*) AS n, SUM(CASE WHEN status IN ('submitted') THEN 1 ELSE 0 END) AS done, SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS active FROM exam_attempts GROUP BY session_id");
   const by = Object.fromEntries(counts.map((c) => [c.session_id, c]));
   return rows.map((s) => ({ ...sessionView(s), attempts: Number(by[s.id]?.n || 0), finished: Number(by[s.id]?.done || 0), active: Number(by[s.id]?.active || 0) }));
@@ -145,7 +155,10 @@ export async function updateSession(sessionId, patch) {
   if (patch.status === 'closed' && s.status !== 'closed') { status = 'closed'; closedAt = now(); }
   if (patch.status === 'open') { status = 'open'; closedAt = null; }
   const duration = patch.durationMin !== undefined ? Number(patch.durationMin) : s.duration_min;
-  await db.run('UPDATE exam_sessions SET title = ?, roster = ?, status = ?, closed_at = ?, duration_min = ? WHERE id = ?', [title, roster, status, closedAt, duration, sessionId]);
+  // тестирование группы: закрыто — список закреплён (как был на момент закрытия); открыто — снова живой из группы;
+  // список вручную у тестирования группы — тоже закрепляет его
+  const frozen = s.group_id ? (patch.roster !== undefined || status === 'closed' ? 1 : 0) : 0;
+  await db.run('UPDATE exam_sessions SET title = ?, roster = ?, status = ?, closed_at = ?, duration_min = ?, roster_frozen = ? WHERE id = ?', [title, roster, status, closedAt, duration, frozen, sessionId]);
   // Разбор ошибок для учеников: только флаги показа, результаты не меняются
   if (patch.reviewOpen !== undefined) await db.run('UPDATE exam_sessions SET review_open = ? WHERE id = ?', [patch.reviewOpen ? 1 : 0, sessionId]);
   if (patch.reviewAnswers !== undefined) await db.run('UPDATE exam_sessions SET review_answers = ? WHERE id = ?', [patch.reviewAnswers ? 1 : 0, sessionId]);
@@ -196,27 +209,31 @@ function pushEvent(a, ev) {
   return JSON.stringify(events.slice(-MAX_EVENTS));
 }
 
-export async function checkCode(code) {
+export async function checkCode(code, device) {
   const db = await getDb();
   const clean = String(code || '').replace(/\D/g, '');
   if (clean.length !== 6) throw new HttpError(400, 'Код состоит из 6 цифр.', { field: 'code' });
   const s = await db.get('SELECT title, status, duration_min, group_id FROM exam_sessions WHERE code = ?', [clean]);
   if (!s) throw new HttpError(404, 'Такого кода нет. Проверьте цифры на экране преподавателя.', { field: 'code' });
-  // тестирование группы — ученик выбирает себя из списка (ФИО уже записано в группе)
-  const g = s.group_id ? await groups.find(s.group_id) : null;
-  return { title: s.title, open: s.status === 'open', durationMin: s.duration_min, group: g && g.students.length ? { title: g.title, students: groups.pickList(g) } : null };
+  // тестирование группы — ученик подтверждает себя кодом ученика (или устройство уже привязано); список ФИО не показываем
+  const g = s.group_id ? await groups.find(s.group_id, { cached: true }) : null;
+  let me = null;
+  if (g && g.students.length && device) { try { me = { name: (await groups.identify(g, { device }, null)).fullName }; } catch { me = null; } }
+  return { title: s.title, open: s.status === 'open', durationMin: s.duration_min, group: g && g.students.length ? groups.publicInfo(g) : null, me };
 }
 
-// studentId — тестирование группы: ученик выбрал себя из списка, ФИО берётся из его записи
-export async function join({ code, lastName, firstName, middleName, device, confirm, studentId, ip, ua }) {
+// Тестирование группы: ученик подтверждает себя (устройство привязано или pin — код ученика), ФИО берётся из его записи.
+// manual — ученик сам ввёл ФИО (его нет в группе): так можно, но в отчёте он будет «не из списка».
+export async function join({ code, lastName, firstName, middleName, device, confirm, pin, manual, ip, ua }) {
   const db = await getDb();
   const cleanCode = String(code || '').replace(/\D/g, '');
   if (cleanCode.length !== 6) throw new HttpError(400, 'Код состоит из 6 цифр.', { field: 'code' });
   const s = await db.get('SELECT * FROM exam_sessions WHERE code = ?', [cleanCode]);
   if (!s) throw new HttpError(404, 'Неверный код. Проверьте цифры на экране преподавателя.', { field: 'code' });
-  const g = s.group_id ? await groups.find(s.group_id) : null;
-  const student = g && studentId ? g.students.find((x) => x.id === String(studentId)) : null;
-  if (studentId && !student) throw new HttpError(400, 'Выберите себя из списка группы.', { field: 'student' });
+  const sess = await liveRoster(s);
+  s.roster = sess.roster;
+  const g = s.group_id ? await groups.find(s.group_id, { cached: true }) : null;
+  const student = g && g.students.length && !manual ? await groups.identify(g, { device, pin }, ip) : null;
   if (student) ({ lastName, firstName, middleName } = student);
   const name = validateName({ lastName, firstName, middleName });
   if (!confirm && !student) throw new HttpError(400, 'Подтвердите, что ФИО введено как в паспорте.', { field: 'confirm' });
@@ -601,12 +618,11 @@ export function bankView(blockId) {
 export { parse };
 
 // Список группы изменился — открытые тестирования этой группы получают новый список (кто сдавал — пересопоставляется)
+// Список группы изменился — у её незакреплённых тестирований заново сопоставить «кто из списка сдавал»
+// (сам список они берут из группы — копий нет)
 export async function syncGroupRoster(group) {
   const db = await getDb();
-  const rows = await db.all("SELECT id FROM exam_sessions WHERE group_id = ? AND status = 'open'", [group.id]);
-  for (const r of rows) {
-    await db.run('UPDATE exam_sessions SET roster = ? WHERE id = ?', [JSON.stringify(parseRoster(group.roster.join('\n'))), r.id]);
-    await relinkRoster(r.id);
-  }
+  const rows = await db.all('SELECT id FROM exam_sessions WHERE group_id = ? AND roster_frozen = 0', [group.id]);
+  for (const r of rows) await relinkRoster(r.id);
   return rows.length;
 }

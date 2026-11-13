@@ -1,17 +1,23 @@
-// Группы и ученики. Ученик — запись: фамилия, имя, отчество, формат обучения (очно / онлайн), группа.
+// Группы и ученики. Ученик — запись: фамилия, имя, отчество, формат обучения (очно / онлайн), группа, личный код.
 // К ученику привязаны его попытки тестов уроков (quiz_attempts.student_id), итоговых (exam_attempts.student_id)
 // и посещаемость (attendance.student_id). К группе — ссылки уроков, занятия и итоговые тестирования.
-// Удаления нет — только архив: результаты учеников не теряются.
-// Старые записи без student_id относятся к ученику по совпадению фамилии и имени.
-// study_groups.roster — ФИО действующих учеников (для итоговых тестов и совместимости), пишется отсюда же.
+//
+// Кто есть кто: ученик один раз на новом устройстве вводит свой код (6 цифр, выдаёт преподаватель) — устройство
+// привязывается к нему (student_devices), дальше код не спрашивается. Список ФИО группы ученикам не показывается.
+// Подбор кода ограничен (rate_limits): с одного адреса и с одного устройства.
+//
+// Удаления учеников нет — только архив: результаты не теряются. Старые записи без student_id относятся к ученику
+// по фамилии и имени — если такие фамилия и имя есть только в одной группе (однофамильцы в разных группах не смешиваются).
 import crypto from 'node:crypto';
 import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
+import { limit, clear, exhausted } from '../limits.js';
 import { capitalize, nameKey } from './lesson.js';
 
 const MAX_STUDENTS = 80;
 export const MODES = { class: 'очно', online: 'онлайн' };
 const uid = () => crypto.randomBytes(6).toString('base64url');
+const newPin = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
 
 // «иванова айпери бакытовна» → { lastName: 'Иванова', firstName: 'Айпери', middleName: 'Бакытовна' }
 export function parseName(raw) {
@@ -38,7 +44,7 @@ export function parseList(input) {
   if (bad.length) throw new HttpError(400, 'Проверьте список: ' + bad.slice(0, 3).join('; '), { field: 'students' });
   return out;
 }
-// для совместимости (итоговые тесты, старые вызовы): список ФИО строками
+// для итоговых тестов: список ФИО строками
 export const parseRoster = (input) => parseList(input).map(fullOf);
 
 const cleanTitle = (t) => {
@@ -47,57 +53,82 @@ const cleanTitle = (t) => {
   return s;
 };
 
-const studentView = (r) => ({
+const studentView = (r, devices = 0) => ({
   id: r.id, groupId: r.group_id, lastName: r.last_name, firstName: r.first_name, middleName: r.middle_name || '',
   fullName: r.full_name, key: r.name_key, mode: r.study_mode === 'online' ? 'online' : 'class', archived: !!Number(r.archived),
+  pin: r.pin, devices,
 });
 const byName = (a, b) => a.fullName.localeCompare(b.fullName, 'ru');
 
-// Группа, созданная до учеников-записей: её список строками становится учениками (один раз)
-async function ensureStudents(db, row) {
-  const roster = JSON.parse(row.roster || '[]');
-  if (!roster.length) return;
-  const any = await db.get('SELECT id FROM students WHERE group_id = ?', [row.id]);
-  if (any) return;
-  for (const name of roster) { const p = parseName(name); if (p) await insertStudent(db, row.id, p, 'class'); }
-}
-
-async function insertStudent(db, groupId, p, mode) {
+async function insertStudent(db, groupId, p, mode, taken = new Set()) {
   const full = fullOf(p);
-  await db.run(`INSERT INTO students (id, group_id, last_name, first_name, middle_name, full_name, name_key, study_mode, archived, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`, [uid(), groupId, p.lastName, p.firstName, p.middleName || null, full, nameKey(full), mode === 'online' ? 'online' : 'class', Date.now()]);
+  let pin; do pin = newPin(); while (taken.has(pin));
+  taken.add(pin);
+  await db.run(`INSERT INTO students (id, group_id, last_name, first_name, middle_name, full_name, name_key, study_mode, archived, created_at, pin)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`, [uid(), groupId, p.lastName, p.firstName, p.middleName || null, full, nameKey(full), mode === 'online' ? 'online' : 'class', Date.now(), pin]);
 }
 
-// ФИО действующих учеников — в study_groups.roster (итоговые тесты сверяют по нему «кто не сдавал»)
-async function syncRosterColumn(db, groupId) {
-  const rows = await db.all('SELECT full_name FROM students WHERE group_id = ? AND archived = 0 ORDER BY full_name', [groupId]);
-  await db.run('UPDATE study_groups SET roster = ? WHERE id = ?', [JSON.stringify(rows.map((r) => r.full_name)), groupId]);
-}
-
-async function view(db, row, { withArchived = false } = {}) {
-  await ensureStudents(db, row);
-  const all = (await db.all('SELECT * FROM students WHERE group_id = ?', [row.id])).map(studentView).sort(byName);
-  const students = all.filter((s) => !s.archived);
-  return {
-    id: row.id, title: row.title, createdAt: Number(row.created_at), archived: !!Number(row.archived),
-    students, count: students.length, roster: students.map((s) => s.fullName),
-    ...(withArchived ? { archivedStudents: all.filter((s) => s.archived) } : {}),
-  };
+// Группы с учениками — одним набором запросов (а не по запросу на группу).
+// Заодно: группа со списком строками (до учеников-записей) становится учениками, ученикам без кода выдаётся код.
+async function load(db, rows, { withArchived = false, withDevices = false } = {}) {
+  if (!rows.length) return [];
+  const ids = rows.map((r) => r.id), q = ids.map(() => '?').join(', ');
+  let students = await db.all(`SELECT * FROM students WHERE group_id IN (${q})`, ids);
+  let changed = false;
+  for (const r of rows) {
+    const roster = JSON.parse(r.roster || '[]');
+    if (roster.length && !students.some((s) => s.group_id === r.id)) {
+      for (const name of roster) { const p = parseName(name); if (p) await insertStudent(db, r.id, p, 'class'); }
+      changed = true;
+    }
+  }
+  for (const s of students) {
+    if (s.pin) continue;
+    const taken = new Set(students.filter((x) => x.group_id === s.group_id && x.pin).map((x) => x.pin));
+    let pin; do pin = newPin(); while (taken.has(pin));
+    await db.run('UPDATE students SET pin = ? WHERE id = ?', [pin, s.id]);
+    s.pin = pin;
+  }
+  if (changed) students = await db.all(`SELECT * FROM students WHERE group_id IN (${q})`, ids);
+  const devices = withDevices
+    ? Object.fromEntries((await db.all(`SELECT student_id, COUNT(*) AS n FROM student_devices WHERE group_id IN (${q}) GROUP BY student_id`, ids)).map((x) => [x.student_id, Number(x.n)]))
+    : {};
+  // фамилия и имя, которые есть у действующих учеников в нескольких группах: старые записи по ним не относим ни к одной
+  const shared = new Set((await db.all('SELECT name_key FROM students WHERE archived = 0 GROUP BY name_key HAVING COUNT(DISTINCT group_id) > 1')).map((x) => x.name_key));
+  return rows.map((r) => {
+    const all = students.filter((s) => s.group_id === r.id).map((s) => studentView(s, devices[s.id] || 0)).sort(byName);
+    const active = all.filter((s) => !s.archived);
+    const g = {
+      id: r.id, title: r.title, createdAt: Number(r.created_at), archived: !!Number(r.archived),
+      students: active, count: active.length, roster: active.map((s) => s.fullName),
+      ...(withArchived ? { archivedStudents: all.filter((s) => s.archived) } : {}),
+    };
+    Object.defineProperty(g, 'sharedKeys', { value: shared, enumerable: false }); // служебное, в ответы не уходит
+    return g;
+  });
 }
 
 export async function list({ archived = false } = {}) {
   const db = await getDb();
   const rows = (await db.all('SELECT * FROM study_groups')).filter((r) => archived || !Number(r.archived));
-  const out = [];
-  for (const r of rows) out.push(await view(db, r));
-  return out.sort((a, b) => a.title.localeCompare(b.title, 'ru', { numeric: true }));
+  return (await load(db, rows)).sort((a, b) => a.title.localeCompare(b.title, 'ru', { numeric: true }));
 }
 
-export async function find(id, opts) {
+// Для учеников (сигналы раз в 30 секунд и т. п.) — та же группа из памяти этой копии сервера, не старше 30 секунд
+const cache = new Map();
+const CACHE_MS = 30_000;
+const idCache = new Map(); // «группа:устройство» → ученик, на 60 секунд (сигнал «я здесь» не ходит в базу каждый раз)
+const forget = (id) => cache.delete(String(id));
+
+export async function find(id, opts = {}) {
   if (!id) return null;
+  const key = String(id);
+  if (opts.cached) { const c = cache.get(key); if (c && Date.now() - c.at < CACHE_MS) return c.group; }
   const db = await getDb();
-  const r = await db.get('SELECT * FROM study_groups WHERE id = ?', [String(id)]);
-  return r ? view(db, r, opts) : null;
+  const r = await db.get('SELECT * FROM study_groups WHERE id = ?', [key]);
+  const g = r ? (await load(db, [r], opts))[0] : null;
+  if (!opts.withArchived && !opts.withDevices) cache.set(key, { group: g, at: Date.now() });
+  return g;
 }
 
 export async function get(id, opts) {
@@ -106,16 +137,17 @@ export async function get(id, opts) {
   return g;
 }
 
-// students (или roster — по-старому) — список строками «Фамилия Имя Отчество»; mode — формат для всех добавленных
+// students — список строками «Фамилия Имя Отчество»; mode — формат для всех добавленных
 export async function create({ title, students, roster, mode = 'class' }) {
   const db = await getDb();
   const t = cleanTitle(title);
   const list = parseList(students ?? roster);
+  if (list.length > MAX_STUDENTS) throw new HttpError(400, `В группе не больше ${MAX_STUDENTS} учеников`, { field: 'students' });
   if (await db.get('SELECT id FROM study_groups WHERE LOWER(title) = LOWER(?) AND archived = 0', [t])) throw new HttpError(409, 'Группа с таким названием уже есть', { field: 'title' });
   const id = uid();
   await db.run('INSERT INTO study_groups (id, title, roster, created_at, archived) VALUES (?, ?, ?, ?, 0)', [id, t, '[]', Date.now()]);
-  for (const p of list) await insertStudent(db, id, p, mode);
-  await syncRosterColumn(db, id);
+  const taken = new Set();
+  for (const p of list) await insertStudent(db, id, p, mode, taken);
   return get(id);
 }
 
@@ -132,31 +164,32 @@ export async function update(id, { title, roster, archived }) {
     const keep = new Set(list.map((p) => nameKey(fullOf(p))));
     const all = await db.all('SELECT * FROM students WHERE group_id = ?', [g.id]);
     for (const s of all) await db.run('UPDATE students SET archived = ? WHERE id = ?', [keep.has(s.name_key) ? 0 : 1, s.id]);
-    const have = new Set(all.map((s) => s.name_key));
-    for (const p of list) if (!have.has(nameKey(fullOf(p)))) await insertStudent(db, g.id, p, 'class');
-    await syncRosterColumn(db, g.id);
+    const have = new Set(all.map((s) => s.name_key)), taken = new Set(all.map((s) => s.pin).filter(Boolean));
+    for (const p of list) if (!have.has(nameKey(fullOf(p)))) await insertStudent(db, g.id, p, 'class', taken);
   }
+  forget(g.id);
   return get(g.id);
 }
 
 // Добавить учеников (вставкой списка); уже есть в группе (в т. ч. в архиве) — вернуть из архива
 export async function addStudents(groupId, { students, mode = 'class' }) {
-  const g = await get(groupId);
+  const g = await get(groupId, { withArchived: true });
   const db = await getDb();
   const list = parseList(students);
   if (!list.length) throw new HttpError(400, 'Впишите хотя бы одного ученика: Фамилия Имя Отчество', { field: 'students' });
   if (g.count + list.length > MAX_STUDENTS) throw new HttpError(400, `В группе не больше ${MAX_STUDENTS} учеников`, { field: 'students' });
+  const taken = new Set([...g.students, ...g.archivedStudents].map((s) => s.pin).filter(Boolean));
   for (const p of list) {
     const had = await db.get('SELECT id FROM students WHERE group_id = ? AND name_key = ?', [g.id, nameKey(fullOf(p))]);
     if (had) await db.run('UPDATE students SET archived = 0 WHERE id = ?', [had.id]);
-    else await insertStudent(db, g.id, p, mode);
+    else await insertStudent(db, g.id, p, mode, taken);
   }
-  await syncRosterColumn(db, g.id);
+  forget(g.id);
   return get(g.id);
 }
 
-// Ученик: ФИО, формат обучения, архив (убрать из группы — результаты остаются)
-export async function updateStudent(studentId, { lastName, firstName, middleName, mode, archived }) {
+// Ученик: ФИО, формат обучения, архив (убрать из группы — результаты остаются), новый код, сброс устройств
+export async function updateStudent(studentId, { lastName, firstName, middleName, mode, archived, newCode, resetDevices }) {
   const db = await getDb();
   const r = await db.get('SELECT * FROM students WHERE id = ?', [String(studentId)]);
   if (!r) throw new HttpError(404, 'Ученик не найден');
@@ -171,17 +204,80 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
   if (clash) throw new HttpError(409, 'В группе уже есть ученик с такими фамилией и именем', { field: 'lastName' });
   const m = mode === undefined ? r.study_mode : mode === 'online' ? 'online' : 'class';
   const a = archived === undefined ? Number(r.archived) : archived ? 1 : 0;
-  await db.run('UPDATE students SET last_name = ?, first_name = ?, middle_name = ?, full_name = ?, name_key = ?, study_mode = ?, archived = ? WHERE id = ?',
-    [p.lastName, p.firstName, p.middleName || null, full, nameKey(full), m, a, r.id]);
-  await syncRosterColumn(db, r.group_id);
+  let pin = r.pin;
+  if (newCode) {
+    const taken = new Set((await db.all('SELECT pin FROM students WHERE group_id = ?', [r.group_id])).map((x) => x.pin));
+    do pin = newPin(); while (taken.has(pin));
+  }
+  await db.run('UPDATE students SET last_name = ?, first_name = ?, middle_name = ?, full_name = ?, name_key = ?, study_mode = ?, archived = ?, pin = ? WHERE id = ?',
+    [p.lastName, p.firstName, p.middleName || null, full, nameKey(full), m, a, pin, r.id]);
+  // новый код или «сбросить устройства» — привязанные телефоны снова спросят код; убранный из группы — тоже отвязывается
+  if (newCode || resetDevices || a) {
+    await db.run('DELETE FROM student_devices WHERE student_id = ?', [r.id]);
+    for (const [k, v] of idCache) if (v.id === r.id) idCache.delete(k); // и в памяти этой копии сервера
+  }
+  forget(r.group_id);
   return studentView(await db.get('SELECT * FROM students WHERE id = ?', [r.id]));
 }
 
-// Ученик группы по id (из выбора «кто вы?») или по фамилии и имени (старые записи)
+// ───────── Кто этот ученик (для страниц учеников). device — номер браузера, pin — код ученика (только при первом входе).
+// Возвращает ученика группы; у группы без списка — null (там ученик пишет фамилию и имя сам).
+const PIN_TRIES = 8, PIN_TRIES_IP = 30, PIN_WINDOW = 15 * 60_000;
+
+export async function identify(group, { device, pin }, ip, now = Date.now()) {
+  if (!group || !group.students.length) return null;
+  const dev = String(device || '').trim().slice(0, 80);
+  if (!dev) throw new HttpError(400, 'Нет номера устройства — обновите страницу', { field: 'device' });
+  const ck = group.id + ':' + dev;
+  const hit = idCache.get(ck);
+  if (hit && now - hit.at < 60_000 && group.students.some((s) => s.id === hit.id) && !pin) return group.students.find((s) => s.id === hit.id);
+  const db = await getDb();
+  if (!pin) {
+    const b = await db.get('SELECT student_id FROM student_devices WHERE device = ? AND group_id = ?', [dev, group.id]);
+    const st = b && group.students.find((s) => s.id === b.student_id);
+    if (st) {
+      idCache.set(ck, { id: st.id, at: now });
+      await db.run('UPDATE student_devices SET last_seen = ? WHERE student_id = ? AND device = ?', [now, st.id, dev]);
+      return st;
+    }
+    throw new HttpError(401, 'Введите свой код ученика — его выдаёт преподаватель', { field: 'pin', needCode: true });
+  }
+  const code = String(pin).replace(/\D/g, '');
+  // подбор: считаются только неверные коды — 8 с устройства и 30 с адреса за 15 минут, дальше вход по коду закрыт
+  const kDev = `pin:${group.id}:${dev}`, kIp = `pin:${group.id}:ip:${ip || 'x'}`;
+  const tooMany = () => new HttpError(429, 'Слишком много неверных кодов. Подождите 15 минут или спросите код у преподавателя.', { field: 'pin' });
+  if ((await exhausted(kDev, PIN_TRIES, PIN_WINDOW, now)) || (await exhausted(kIp, PIN_TRIES_IP, PIN_WINDOW, now))) throw tooMany();
+  const st = code.length === 6 && group.students.find((s) => s.pin === code);
+  if (!st) {
+    await limit(kDev, PIN_TRIES, PIN_WINDOW, now);
+    await limit(kIp, PIN_TRIES_IP, PIN_WINDOW, now);
+    throw new HttpError(400, 'Неверный код. Проверьте его у преподавателя.', { field: 'pin', needCode: true });
+  }
+  await clear(`pin:${group.id}:${dev}`);
+  // устройство — одному ученику группы: прежняя привязка этого устройства в группе заменяется
+  await db.run('DELETE FROM student_devices WHERE device = ? AND group_id = ?', [dev, group.id]);
+  await db.run('INSERT INTO student_devices (student_id, device, group_id, created_at, last_seen) VALUES (?, ?, ?, ?, ?)', [st.id, dev, group.id, now, now]);
+  idCache.set(ck, { id: st.id, at: now });
+  return st;
+}
+
+// «Не вы?» — отвязать это устройство (следующий вход — снова по коду)
+export async function unbind(group, device) {
+  if (!group) return;
+  const dev = String(device || '').trim().slice(0, 80);
+  idCache.delete(group.id + ':' + dev);
+  await (await getDb()).run('DELETE FROM student_devices WHERE device = ? AND group_id = ?', [dev, group.id]);
+}
+
+// Ученик группы по id или по фамилии и имени (старые записи)
 export function studentFor(group, studentId, key) {
   if (!group) return null;
   if (studentId) { const s = group.students.find((x) => x.id === studentId); if (s) return s; }
-  if (key) { const k = nameKey(key); return group.students.find((x) => x.key === k) || null; }
+  if (key) {
+    const k = nameKey(key);
+    if (group.sharedKeys?.has(k)) return null; // однофамильцы в разных группах — по имени не относим
+    return group.students.find((x) => x.key === k) || null;
+  }
   return null;
 }
 
@@ -189,9 +285,16 @@ export function studentFor(group, studentId, key) {
 export function matcher(group) {
   if (!group) return () => true;
   const ids = new Set(group.students.map((s) => s.id));
-  const keys = new Set(group.students.map((s) => s.key));
-  return (groupId, key, studentId) => (studentId && ids.has(studentId)) || groupId === group.id || (!groupId && keys.has(nameKey(key)));
+  const keys = new Set(group.students.map((s) => s.key).filter((k) => !group.sharedKeys?.has(k)));
+  return (groupId, key, studentId) => (studentId ? ids.has(studentId) : groupId === group.id || (!groupId && keys.has(nameKey(key))));
 }
 
-// Для ученика (выбрать себя): ФИО полностью
-export const pickList = (group) => group.students.map((s) => ({ id: s.id, name: s.fullName }));
+// Что можно показать ученику о группе: только название и есть ли список (ФИО одноклассников — нет)
+export const publicInfo = (group) => (group ? { title: group.title, needCode: group.students.length > 0 } : null);
+
+// Коды учеников группы — для преподавателя (раздать ученикам)
+export async function codesCsv(groupId) {
+  const g = await get(groupId);
+  const row = (cells) => cells.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(';');
+  return '﻿' + [row(['Фамилия, имя, отчество', 'Код ученика', 'Формат обучения']), ...g.students.map((s) => row([s.fullName, s.pin, MODES[s.mode]]))].join('\r\n');
+}

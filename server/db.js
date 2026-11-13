@@ -10,6 +10,7 @@
 //   login_attempts             — неудачные входы преподавателя по адресу (защита от подбора пароля)
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
 // (из login_attempts строка удаляется после верного пароля — это служебный счётчик, не данные учеников).
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -151,6 +152,31 @@ const SCHEMA = (big) => [
     created_at ${big} NOT NULL,
     PRIMARY KEY (room_code, name_key)
   )`,
+  // устройства ученика: телефон или ноутбук, на котором ученик один раз ввёл свой код (дальше код не спрашивается)
+  `CREATE TABLE IF NOT EXISTS student_devices (
+    student_id TEXT NOT NULL,
+    device TEXT NOT NULL,
+    group_id TEXT NOT NULL,
+    created_at ${big} NOT NULL,
+    last_seen ${big} NOT NULL,
+    PRIMARY KEY (student_id, device)
+  )`,
+  `CREATE INDEX IF NOT EXISTS student_devices_device ON student_devices(device, group_id)`,
+  // счётчики для ограничения частоты (подбор кода ученика, кода итогового теста) — общие для всех копий сервера
+  `CREATE TABLE IF NOT EXISTS rate_limits (
+    key TEXT PRIMARY KEY,
+    hits INTEGER NOT NULL,
+    window_start ${big} NOT NULL
+  )`,
+  // настройки платформы (пороги посещаемости и т. п.): ключ → значение (JSON)
+  `CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  )`,
+  // индексы для журнала группы: выборка попыток по ученику и группе, а не всех подряд
+  `CREATE INDEX IF NOT EXISTS quiz_attempts_student ON quiz_attempts(student_id)`,
+  `CREATE INDEX IF NOT EXISTS quiz_attempts_group ON quiz_attempts(group_id)`,
+  `CREATE INDEX IF NOT EXISTS exam_attempts_student ON exam_attempts(student_id)`,
   // неудачные входы преподавателя по адресу — защита от подбора пароля (общая для всех копий сервера)
   `CREATE TABLE IF NOT EXISTS login_attempts (
     ip TEXT PRIMARY KEY,
@@ -181,9 +207,20 @@ const MIGRATIONS = [
   // отметка в классе по QR с экрана преподавателя: когда и с какого телефона
   ['attendance', 'checkin_at', 'BIGINT'],
   ['attendance', 'checkin_device', 'TEXT'],
+  // личный код ученика (6 цифр): им ученик один раз подтверждает себя на новом устройстве
+  ['students', 'pin', 'TEXT'],
+  // «отпросился» — к записи ученика (раньше только по фамилии и имени)
+  ['attendance_excuses', 'student_id', 'TEXT'],
+  // занятие: сети пульта преподавателя (до 5 адресов), почему закончилось (stop / idle), сколько стояло на паузе
+  ['class_meetings', 'teacher_ips', 'TEXT'],
+  ['class_meetings', 'end_reason', 'TEXT'],
+  ['class_meetings', 'paused_ms', 'BIGINT NOT NULL DEFAULT 0'],
+  // итоговое тестирование группы: список учеников закрепляется при закрытии (пока открыто — берётся из группы)
+  ['exam_sessions', 'roster_frozen', 'INTEGER NOT NULL DEFAULT 0'],
 ];
 
-const SEED_GROUPS = [['grp15', '15 группа'], ['grp16', '16 группа'], ['grp17', '17 группа']];
+// Версия схемы: если в базе та же — при запуске сервера ничего не создаём и не проверяем (один запрос вместо десятков)
+const VERSION = crypto.createHash('sha1').update(JSON.stringify([SCHEMA('X'), MIGRATIONS])).digest('hex').slice(0, 16);
 
 let dbPromise = null;
 
@@ -206,10 +243,17 @@ async function openSqlite() {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   if (file !== ':memory:') db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
-  for (const sql of SCHEMA('INTEGER')) db.exec(sql);
-  for (const [table, col, type] of MIGRATIONS) {
-    const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
-    if (!cols.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`);
+  db.exec('CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+  if (db.prepare("SELECT value FROM schema_meta WHERE key = 'version'").get()?.value !== VERSION) {
+    for (const sql of SCHEMA('INTEGER')) {
+      try { db.exec(sql); } catch (e) { if (!/no such column/.test(e.message)) throw e; } // индекс на колонку из миграции — после неё
+    }
+    for (const [table, col, type] of MIGRATIONS) {
+      const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+      if (!cols.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type.replace('BIGINT', 'INTEGER')}`);
+    }
+    for (const sql of SCHEMA('INTEGER')) db.exec(sql);
+    db.prepare("INSERT INTO schema_meta (key, value) VALUES ('version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(VERSION);
   }
   const clean = (params) => params.map((p) => (p === undefined ? null : typeof p === 'boolean' ? Number(p) : p));
   return {
@@ -230,13 +274,14 @@ async function openPostgres(url) {
     max: Number(process.env.PG_POOL_MAX || 3),
     ssl: /sslmode=disable|localhost|127\.0\.0\.1/.test(url) ? false : { rejectUnauthorized: false },
   });
-  for (const sql of SCHEMA('BIGINT')) await pool.query(sql);
-  for (const [table, col, type] of MIGRATIONS) await pool.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col} ${type}`);
-  // Группы пользователя (13.11.2026: «создай 15, 16 и 17 группы, учеников добавлю позже»). Только на сайте (Vercel + Postgres),
-  // один раз: если группы с таким id или названием уже есть (переименовали, в архиве) — не трогаем. Дальше ими управляет кабинет.
-  if (process.env.VERCEL) for (const [gid, title] of SEED_GROUPS) {
-    await pool.query(`INSERT INTO study_groups (id, title, roster, created_at, archived) SELECT $1::text, $2::text, '[]', $3::bigint, 0
-      WHERE NOT EXISTS (SELECT 1 FROM study_groups WHERE id = $1::text OR LOWER(title) = LOWER($2::text)) ON CONFLICT (id) DO NOTHING`, [gid, title, Date.now()]);
+  await pool.query('CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+  const ver = (await pool.query("SELECT value FROM schema_meta WHERE key = 'version'")).rows[0]?.value;
+  if (ver !== VERSION) {
+    // порядок: таблицы → новые колонки → индексы (индекс может ссылаться на колонку из миграции)
+    for (const sql of SCHEMA('BIGINT')) if (!/^CREATE INDEX/.test(sql)) await pool.query(sql);
+    for (const [table, col, type] of MIGRATIONS) await pool.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col} ${type}`);
+    for (const sql of SCHEMA('BIGINT')) if (/^CREATE INDEX/.test(sql)) await pool.query(sql);
+    await pool.query("INSERT INTO schema_meta (key, value) VALUES ('version', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [VERSION]);
   }
   const conv = (sql) => { let i = 0; return sql.replace(/\?/g, () => `$${++i}`); };
   return {

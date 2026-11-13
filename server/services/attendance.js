@@ -1,29 +1,32 @@
-// Посещаемость — полностью автоматически, без отметок преподавателя.
+// Посещаемость — автоматически, без отметок преподавателя.
 //
 // Занятие (class_meetings) начинается, когда преподаватель запускает трансляцию по ссылке группы («Вести урок»),
-// и заканчивается кнопкой «Завершить» (или через 6 часов без действий). Адрес сети, из которой ведётся урок, —
-// адрес пульта преподавателя (обновляется при каждом слайде).
+// и заканчивается кнопкой «Завершить». Пульт преподавателя сообщает о себе при каждом слайде и раз в минуту.
+// Если пульт молчит дольше 5 минут (закрыли вкладку, ноутбук уснул), занятие считается законченным в момент
+// последнего действия преподавателя; вернулся в течение часа — занятие продолжается, пауза в длительность не идёт.
 //
-// Ученик открывает ту же ссылку группы (из CRM), один раз выбирает себя из списка — и страница урока раз в 30 секунд
+// Ученик открывает ссылку группы, один раз на этом устройстве вводит свой код ученика — и страница урока раз в 30 секунд
 // сообщает «я здесь» (+ видна ли вкладка). Из этих сигналов:
-//   • где он: из той же сети, что пульт, — в классе; иначе — онлайн. У ученика есть формат обучения (очно / онлайн):
-//     онлайн у онлайн-ученика — обычное занятие, у очного — «онлайн вместо очного» (по обстоятельствам);
-//   • сколько минут был на уроке и сколько из них смотрел (вкладка на экране), сколько раз выпадал;
+//   • где он: отметился по QR с экрана в классе — или сигналы из той же сети, что пульт (IPv4 — тот же адрес,
+//     IPv6 — та же сеть /64, до 5 адресов пульта за занятие), — «в классе»; иначе — «онлайн»;
+//     у ученика с форматом «очно» онлайн — «онлайн вместо очного»;
+//   • сколько минут урок был открыт у ученика и сколько из них был на экране, сколько раз прерывалась связь
+//     (это показывает, что страница была открыта, — не то, что ученик слушал);
 //   • когда пришёл и ушёл → «опоздал», «ушёл раньше».
-// «Отпросился» — ученик сам нажимает «Не смогу быть» на странице ожидания урока и пишет причину.
-// Кто из списка группы не появился и не отпросился — «не был».
+// «Отпросился» — ученик сам по ссылке группы до урока. Кто из группы не появился и не отпросился — «не был».
+// Пороги («был» — не меньше N% занятия, опоздание — позже M минут) — в настройках (кабинет → База).
 import crypto from 'node:crypto';
 import qrcode from 'qrcode-generator';
 import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 import * as groups from './groups.js';
+import * as settings from './settings.js';
 import { nameKey, capitalize } from './lesson.js';
 
 export const BEAT_MS = 30_000;          // как часто страница ученика сообщает «я здесь»
-const GAP_MS = 2.5 * BEAT_MS;           // сигнал позже этого — был разрыв (минуты не засчитываются)
-const MEETING_TTL = 6 * 3600_000;       // занятие без действий преподавателя закрывается само
-export const LATE_MS = 10 * 60_000;     // пришёл позже — «опоздал»; ушёл раньше конца на столько — «ушёл раньше»
-export const PRESENT_SHARE = 0.75;      // онлайн: был не меньше 75% занятия — «был», меньше — «частично»
+const GAP_MS = 2.5 * BEAT_MS;           // сигнал позже этого — связь прерывалась (эти минуты не засчитываются)
+export const IDLE_MS = 5 * 60_000;      // пульт молчит дольше — занятие закончилось (в момент последнего действия)
+const REOPEN_MS = 60 * 60_000;          // преподаватель вернулся в течение часа — то же занятие продолжается
 const CODE_RE = /^[a-z0-9]{8}$/;
 
 // ───────── QR «в классе»: код меняется каждые 30 секунд — получить его можно, только глядя на экран преподавателя
@@ -35,8 +38,18 @@ const qrValid = (code, t, now) => {
   return [step, step - 1].some((s) => { const a = Buffer.from(qrToken(code, s)), b = Buffer.from(String(t || '')); return a.length === b.length && crypto.timingSafeEqual(a, b); });
 };
 
-const ipKey = (ip) => String(ip || '').trim().slice(0, 64);
+// ───────── Сеть класса: адрес IPv4 целиком, IPv6 — первые 4 группы (/64: у одной сети меняются последние)
+export function netOf(ip) {
+  const s = String(ip || '').trim().replace(/^::ffff:/, '');
+  if (!s) return '';
+  if (s.includes(':')) return s.split(':').slice(0, 4).join(':').toLowerCase();
+  return s;
+}
+// сети пульта за занятие (у занятий до этой версии — один адрес teacher_ip)
+const nets = (m) => { try { const l = JSON.parse(m.teacher_ips || '[]'); return l.length ? l : m.teacher_ip ? [netOf(m.teacher_ip)] : []; } catch { return []; } };
+const withNet = (list, ip) => { const n = netOf(ip); return !n || list.includes(n) ? list : [...list, n].slice(-5); };
 
+// ───────── Ссылка и её занятие — одним запросом
 async function roomOf(code) {
   if (!CODE_RE.test(String(code || ''))) throw new HttpError(404, 'Ссылка не найдена');
   const db = await getDb();
@@ -44,122 +57,149 @@ async function roomOf(code) {
   if (!room) throw new HttpError(404, 'Ссылка не найдена');
   return { db, room };
 }
+const lastMeeting = (db, code) => db.get('SELECT * FROM class_meetings WHERE room_code = ? ORDER BY started_at DESC LIMIT 1', [code]);
 
-// Идущее занятие ссылки: не закрыто и преподаватель был активен в последние 6 часов
+// Идущее занятие: не закончено и пульт был активен в последние 5 минут
 async function openMeeting(db, code, now) {
-  const m = await db.get('SELECT * FROM class_meetings WHERE room_code = ? AND ended_at IS NULL ORDER BY started_at DESC', [code]);
-  if (!m) return null;
-  if (now - Number(m.last_teacher_at) > MEETING_TTL) {
-    await db.run('UPDATE class_meetings SET ended_at = ? WHERE id = ?', [Number(m.last_teacher_at), m.id]);
+  const m = await lastMeeting(db, code);
+  if (!m || m.ended_at) return null;
+  if (now - Number(m.last_teacher_at) > IDLE_MS) {
+    await db.run("UPDATE class_meetings SET ended_at = ?, end_reason = 'idle' WHERE id = ? AND ended_at IS NULL", [Number(m.last_teacher_at), m.id]);
     return null;
   }
   return m;
 }
 
-// ───────── Преподаватель (вызывается из трансляции)
-// Начал трансляцию — занятие начинается (или продолжается, если уже идёт)
-export async function teacherStart(code, ip, now = Date.now()) {
-  const { db, room } = await roomOf(code);
-  if (!room.group_id) return null; // ссылка без группы — посещаемость не ведём
-  const m = await openMeeting(db, room.code, now);
-  if (m) { await db.run('UPDATE class_meetings SET last_teacher_at = ?, teacher_ip = ? WHERE id = ?', [now, ipKey(ip), m.id]); return m.id; }
-  const id = crypto.randomBytes(8).toString('base64url');
-  await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at, teacher_ip) VALUES (?, ?, ?, ?, ?, NULL, ?, ?)',
-    [id, room.code, room.group_id, room.lesson_id, now, now, ipKey(ip)]);
-  return id;
+// Занятие для показа: когда закончилось (или «сейчас», если идёт) и идёт ли
+function effective(m, now) {
+  const last = Number(m.last_teacher_at);
+  const idle = !m.ended_at && now - last > IDLE_MS;
+  const end = m.ended_at ? Number(m.ended_at) : idle ? last : now;
+  return { ...m, end, live: !m.ended_at && !idle, active: Math.max(60_000, end - Number(m.started_at) - Number(m.paused_ms || 0)) };
 }
 
-// Слайд переключили — преподаватель здесь, адрес сети класса обновился
-export async function teacherSeen(code, ip, now = Date.now()) {
+// ───────── Преподаватель (пульт трансляции)
+// start — «Вести урок»: если занятия нет — начать. Иначе (слайд, сигнал раз в минуту) — только продлить идущее.
+async function teacherActive(code, ip, now, start) {
   const { db, room } = await roomOf(code);
-  const m = await openMeeting(db, room.code, now);
-  if (m) await db.run('UPDATE class_meetings SET last_teacher_at = ?, teacher_ip = ? WHERE id = ?', [now, ipKey(ip), m.id]);
+  if (!room.group_id) return null; // ссылка без группы — посещаемость не ведём
+  const m = await lastMeeting(db, room.code);
+  const last = m ? Number(m.last_teacher_at) : 0;
+  if (m && !m.ended_at && now - last <= IDLE_MS) {
+    await db.run('UPDATE class_meetings SET last_teacher_at = ?, teacher_ips = ? WHERE id = ?', [now, JSON.stringify(withNet(nets(m), ip)), m.id]);
+    return m.id;
+  }
+  // пульт молчал (вкладку закрыли, ноутбук уснул) и вернулся в течение часа — продолжаем то же занятие, пауза не в счёт
+  const pausedSince = m && (m.ended_at ? (m.end_reason === 'idle' ? Number(m.ended_at) : null) : last);
+  if (m && pausedSince !== null && now - pausedSince <= REOPEN_MS) {
+    await db.run('UPDATE class_meetings SET ended_at = NULL, end_reason = NULL, paused_ms = paused_ms + ?, last_teacher_at = ?, teacher_ips = ? WHERE id = ?',
+      [Math.max(0, now - pausedSince), now, JSON.stringify(withNet(nets(m), ip)), m.id]);
+    return m.id;
+  }
+  if (!start) return null;
+  if (m && !m.ended_at) await db.run("UPDATE class_meetings SET ended_at = ?, end_reason = 'idle' WHERE id = ?", [last, m.id]);
+  const id = crypto.randomBytes(8).toString('base64url');
+  await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at, teacher_ip, teacher_ips, paused_ms) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, 0)',
+    [id, room.code, room.group_id, room.lesson_id, now, now, netOf(ip), JSON.stringify(withNet([], ip))]);
+  return id;
 }
+export const teacherStart = (code, ip, now = Date.now()) => teacherActive(code, ip, now, true);
+export const teacherSeen = (code, ip, now = Date.now()) => teacherActive(code, ip, now, false);
 
 export async function teacherStop(code, now = Date.now()) {
   const { db, room } = await roomOf(code);
   const m = await openMeeting(db, room.code, now);
-  if (m) await db.run('UPDATE class_meetings SET ended_at = ? WHERE id = ?', [now, m.id]);
+  if (m) await db.run("UPDATE class_meetings SET ended_at = ?, end_reason = 'stop' WHERE id = ?", [now, m.id]);
 }
 
 // ───────── Ученик
-// Кто в группе (чтобы ученик выбрал себя) и идёт ли занятие
-export async function who(code) {
+// Что показать ученику о ссылке: название группы, нужен ли код; если это устройство уже привязано — кто он
+export async function who(code, device) {
   const { room } = await roomOf(code);
-  const g = room.group_id ? await groups.find(room.group_id) : null;
+  const g = room.group_id ? await groups.find(room.group_id, { cached: true }) : null;
   if (!g) return { group: null };
-  return { group: { id: g.id, title: g.title, students: groups.pickList(g) } };
+  let me = null;
+  if (device && g.students.length) { try { const st = await groups.identify(g, { device }, null); me = { name: st.fullName }; } catch { me = null; } }
+  return { group: groups.publicInfo(g), me };
 }
 
-// Кто прислал: ученик группы (studentId из «кто вы?») — или, если список группы пуст, фамилия и имя вводом
-async function studentOf(room, { studentId, name }) {
-  const g = await groups.find(room.group_id);
+// Кто прислал: ученик группы (по устройству или коду) — или, если список группы пуст, фамилия и имя вводом
+async function studentOf(room, { name, pin, device }, ip) {
+  const g = await groups.find(room.group_id, { cached: true });
   if (g && g.students.length) {
-    const st = groups.studentFor(g, studentId ? String(studentId) : null, studentId ? null : capitalize(name));
-    if (!st) throw new HttpError(400, 'Выберите себя из списка группы', { field: 'name' });
-    return { name: st.fullName, key: st.key, studentId: st.id };
+    const st = await groups.identify(g, { device, pin }, ip);
+    return { name: st.fullName, key: st.key, studentId: st.id, mode: st.mode };
   }
   const n = capitalize(name);
   if (n.split(' ').length < 2) throw new HttpError(400, 'Напишите фамилию и имя', { field: 'name' });
-  return { name: n, key: nameKey(n), studentId: null };
+  return { name: n, key: nameKey(n), studentId: null, mode: 'class' };
 }
 
+// Строка ученика на занятии — по записи ученика (если ФИО исправили, строка та же), иначе по фамилии и имени
+const rowOf = (db, meetingId, who) => (who.studentId
+  ? db.get('SELECT * FROM attendance WHERE meeting_id = ? AND (student_id = ? OR (student_id IS NULL AND name_key = ?))', [meetingId, who.studentId, who.key])
+  : db.get('SELECT * FROM attendance WHERE meeting_id = ? AND name_key = ?', [meetingId, who.key]));
+
 // «Я здесь»: раз в 30 секунд, пока страница урока открыта. visible — вкладка на экране.
-export async function beat(code, { name, studentId, device, visible }, ip, now = Date.now()) {
+export async function beat(code, body, ip, now = Date.now()) {
   const { db, room } = await roomOf(code);
   if (!room.group_id) return { tracking: false };
-  const who = await studentOf(room, { studentId, name });
+  const who = await studentOf(room, body, ip);
   const m = await openMeeting(db, room.code, now);
-  if (!m) return { tracking: false, next: BEAT_MS }; // урок ещё не начался — ждём
-  const key = who.key, n = who.name;
-  const inClass = !!m.teacher_ip && ipKey(ip) === m.teacher_ip;
-  const vis = visible === false ? 0 : 1;
-  const row = await db.get('SELECT * FROM attendance WHERE meeting_id = ? AND name_key = ?', [m.id, key]);
+  if (!m) return { tracking: false, next: BEAT_MS, name: who.name }; // урок ещё не начался (или закончился)
+  const inClass = nets(m).includes(netOf(ip));
+  const vis = body.visible === false ? 0 : 1;
+  const row = await rowOf(db, m.id, who);
   if (!row) {
     await db.run(`INSERT INTO attendance (meeting_id, name_key, full_name, device, first_seen, last_seen, online_ms, visible_ms, gaps, class_beats, online_beats, student_id)
-      VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?)`, [m.id, key, n, String(device || '').slice(0, 80), now, now, inClass ? 1 : 0, inClass ? 0 : 1, who.studentId]);
+      VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?)`, [m.id, who.key, who.name, String(body.device || '').slice(0, 80), now, now, inClass ? 1 : 0, inClass ? 0 : 1, who.studentId]);
   } else {
     const d = now - Number(row.last_seen);
     const add = d > 0 && d <= GAP_MS ? d : 0;
     await db.run(`UPDATE attendance SET last_seen = ?, online_ms = online_ms + ?, visible_ms = visible_ms + ?, gaps = gaps + ?,
-      class_beats = class_beats + ?, online_beats = online_beats + ? WHERE meeting_id = ? AND name_key = ?`,
-    [now, add, vis ? add : 0, d > GAP_MS ? 1 : 0, inClass ? 1 : 0, inClass ? 0 : 1, m.id, key]);
+      class_beats = class_beats + ?, online_beats = online_beats + ?, student_id = COALESCE(student_id, ?) WHERE meeting_id = ? AND name_key = ?`,
+    [Math.max(now, Number(row.last_seen)), add, vis ? add : 0, d > GAP_MS ? 1 : 0, inClass ? 1 : 0, inClass ? 0 : 1, who.studentId, m.id, row.name_key]);
   }
-  return { tracking: true, next: BEAT_MS, place: inClass ? 'class' : 'online' };
+  return { tracking: true, next: BEAT_MS, place: inClass ? 'class' : 'online', name: who.name };
 }
 
 // «Не смогу быть на уроке» — заранее, по ссылке группы; причина — одной строкой
-export async function excuse(code, { name, studentId, reason }, now = Date.now()) {
+export async function excuse(code, body, ip, now = Date.now()) {
   const { db, room } = await roomOf(code);
   if (!room.group_id) throw new HttpError(400, 'Эта ссылка без группы');
-  const who = await studentOf(room, { studentId, name });
-  const n = who.name;
-  const r = String(reason || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  const who = await studentOf(room, body, ip);
+  const r = String(body.reason || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (r.length < 3) throw new HttpError(400, 'Напишите причину', { field: 'reason' });
-  const key = who.key;
   // повторно — новая причина вместо старой (строки не удаляются)
-  const had = await db.get('SELECT name_key FROM attendance_excuses WHERE room_code = ? AND name_key = ?', [room.code, key]);
-  if (had) await db.run('UPDATE attendance_excuses SET full_name = ?, reason = ?, created_at = ? WHERE room_code = ? AND name_key = ?', [n, r, now, room.code, key]);
-  else await db.run('INSERT INTO attendance_excuses (room_code, name_key, full_name, reason, created_at) VALUES (?, ?, ?, ?, ?)', [room.code, key, n, r, now]);
-  return { ok: true, name: n };
+  const had = await db.get('SELECT name_key FROM attendance_excuses WHERE room_code = ? AND (name_key = ? OR (student_id IS NOT NULL AND student_id = ?))', [room.code, who.key, who.studentId]);
+  if (had) await db.run('UPDATE attendance_excuses SET full_name = ?, reason = ?, created_at = ?, student_id = ? WHERE room_code = ? AND name_key = ?', [who.name, r, now, who.studentId, room.code, had.name_key]);
+  else await db.run('INSERT INTO attendance_excuses (room_code, name_key, full_name, reason, created_at, student_id) VALUES (?, ?, ?, ?, ?, ?)', [room.code, who.key, who.name, r, now, who.studentId]);
+  return { ok: true, name: who.name };
+}
+
+// «Не вы?» — отвязать это устройство от ученика (следующий вход — снова по коду)
+export async function forgetDevice(code, device) {
+  const { room } = await roomOf(code);
+  if (room.group_id) await groups.unbind(await groups.find(room.group_id, { cached: true }), device);
+  return { ok: true };
 }
 
 // ───────── Итоги
-// Статус ученика на занятии (считается при показе — пороги можно менять без пересчёта базы)
-// mode — формат обучения ученика (class / online): онлайн у очного — «онлайн вместо очного»
-export function statusOf(row, meeting, excuseRow, now = Date.now(), mode = 'class') {
-  const start = Number(meeting.started_at);
-  const end = meeting.ended_at ? Number(meeting.ended_at) : now;
-  const dur = Math.max(60_000, end - start);
+// Статус ученика на занятии (считается при показе — пороги из настроек можно менять без пересчёта базы).
+// mode — формат обучения ученика (class / online): онлайн у очного — «онлайн вместо очного».
+export function statusOf(row, meeting, excuseRow, now = Date.now(), mode = 'class', cfg = settings.DEFAULTS) {
+  const m = meeting.active ? meeting : effective(meeting, now);
+  const start = Number(m.started_at);
+  const lateMs = cfg.lateMin * 60_000;
   if (!row) return { status: excuseRow ? 'excused' : 'absent', reason: excuseRow?.reason || null };
   // в классе: отметился по QR с экрана — или «я здесь» шли из той же сети, что пульт преподавателя
   const place = row.checkin_at || Number(row.class_beats) >= Number(row.online_beats) ? 'class' : 'online';
   const minutes = Math.round(Number(row.online_ms) / 60_000);
-  const late = Number(row.first_seen) - start > LATE_MS;
-  const left = !!meeting.ended_at && end - Number(row.last_seen) > LATE_MS;
-  // в классе: был — и всё (сколько смотрел в телефон, не важно); онлайн — по доле времени
-  const share = Number(row.online_ms) / dur;
-  const status = place === 'class' || share >= PRESENT_SHARE ? 'present' : 'partial';
+  const late = Number(row.first_seen) - start > lateMs;
+  const left = !m.live && m.end - Number(row.last_seen) > lateMs;
+  // в классе: был — и всё; онлайн — по доле занятия, когда урок был открыт у ученика
+  const share = Number(row.online_ms) / m.active;
+  const status = place === 'class' || share * 100 >= cfg.presentPercent ? 'present' : 'partial';
   return {
     status, place, minutes, instead: place === 'online' && mode === 'class', watched: Number(row.online_ms) ? Math.round((Number(row.visible_ms) / Number(row.online_ms)) * 100) : null,
     late, lateMin: late ? Math.round((Number(row.first_seen) - start) / 60_000) : 0, left, gaps: Number(row.gaps),
@@ -167,32 +207,39 @@ export function statusOf(row, meeting, excuseRow, now = Date.now(), mode = 'clas
   };
 }
 
-async function meetingView(db, m, group, now) {
-  const rows = await db.all('SELECT * FROM attendance WHERE meeting_id = ?', [m.id]);
-  const excuses = await db.all('SELECT * FROM attendance_excuses WHERE room_code = ?', [m.room_code]);
-  const byKey = new Map(rows.map((r) => [r.name_key, r]));
-  const exKey = new Map(excuses.map((e) => [e.name_key, e]));
-  const list = group ? group.students : [];
-  const ids = new Set(list.map((s) => s.id)), keys = new Set(list.map((s) => s.key));
-  const byId = new Map(rows.filter((r) => r.student_id).map((r) => [r.student_id, r]));
-  const people = [
-    ...list.map((s) => ({ name: s.fullName, key: s.key, studentId: s.id, mode: s.mode, inRoster: true })),
-    ...rows.filter((r) => !(r.student_id && ids.has(r.student_id)) && !keys.has(r.name_key)).map((r) => ({ name: r.full_name, key: r.name_key, studentId: null, mode: 'class', inRoster: false })),
-  ];
-  const students = people.map((p) => ({ ...p, ...statusOf((p.studentId && byId.get(p.studentId)) || byKey.get(p.key), m, exKey.get(p.key), now, p.mode) }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-  const count = (f) => students.filter(f).length;
-  const end = m.ended_at ? Number(m.ended_at) : now;
-  return {
-    id: m.id, lessonId: m.lesson_id, groupId: m.group_id, startedAt: Number(m.started_at), endedAt: m.ended_at ? Number(m.ended_at) : null,
-    live: !m.ended_at, minutes: Math.round((end - Number(m.started_at)) / 60_000),
-    totals: {
-      roster: list.length, here: count((s) => s.status === 'present' || s.status === 'partial'),
-      inClass: count((s) => s.place === 'class'), online: count((s) => s.place === 'online'), instead: count((s) => s.instead),
-      excused: count((s) => s.status === 'excused'), absent: count((s) => s.status === 'absent' && s.inRoster), late: count((s) => s.late),
-    },
-    students,
-  };
+// Несколько занятий — двумя запросами (все строки посещаемости и все «отпросился» сразу)
+async function meetingsView(db, meetings, groupOf, now) {
+  if (!meetings.length) return [];
+  const cfg = await settings.attendance();
+  const ids = meetings.map((m) => m.id), rooms = [...new Set(meetings.map((m) => m.room_code))];
+  const rows = await db.all(`SELECT * FROM attendance WHERE meeting_id IN (${ids.map(() => '?').join(', ')})`, ids);
+  const excuses = await db.all(`SELECT * FROM attendance_excuses WHERE room_code IN (${rooms.map(() => '?').join(', ')})`, rooms);
+  return meetings.map((raw) => {
+    const m = effective(raw, now);
+    const group = groupOf(m.group_id);
+    const list = group ? group.students : [];
+    const mine = rows.filter((r) => r.meeting_id === m.id);
+    const ex = excuses.filter((e) => e.room_code === m.room_code);
+    const ids2 = new Set(list.map((s) => s.id)), keys = new Set(list.map((s) => s.key));
+    const pick = (arr, s) => arr.find((r) => r.student_id === s.id) || arr.find((r) => !r.student_id && r.name_key === s.key);
+    const people = [
+      ...list.map((s) => ({ name: s.fullName, key: s.key, studentId: s.id, mode: s.mode, inRoster: true, row: pick(mine, s), ex: pick(ex, s) })),
+      ...mine.filter((r) => !(r.student_id && ids2.has(r.student_id)) && !(!r.student_id && keys.has(r.name_key)))
+        .map((r) => ({ name: r.full_name, key: r.name_key, studentId: null, mode: 'class', inRoster: false, row: r, ex: null })),
+    ];
+    const students = people.map(({ row, ex: e, ...p }) => ({ ...p, ...statusOf(row, m, e, now, p.mode, cfg) })).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    const count = (f) => students.filter(f).length;
+    return {
+      id: m.id, lessonId: m.lesson_id, groupId: m.group_id, startedAt: Number(m.started_at), endedAt: m.live ? null : m.end,
+      live: m.live, minutes: Math.round(m.active / 60_000),
+      totals: {
+        roster: list.length, here: count((s) => s.status === 'present' || s.status === 'partial'),
+        inClass: count((s) => s.place === 'class'), online: count((s) => s.place === 'online'), instead: count((s) => s.instead),
+        excused: count((s) => s.status === 'excused'), absent: count((s) => s.status === 'absent' && s.inRoster), late: count((s) => s.late),
+      },
+      students,
+    };
+  });
 }
 
 // Занятия урока для группы (свежие сверху) — для страницы урока
@@ -202,23 +249,16 @@ export async function lessonMeetings(lessonId, groupId, now = Date.now()) {
   const ids = [lessonId, ...(lessonId.startsWith('git/') ? ['html/' + (13 + Number(lessonId.slice(4)))] : [])];
   const ms = await db.all(`SELECT * FROM class_meetings WHERE lesson_id IN (${ids.map(() => '?').join(', ')})${groupId ? ' AND group_id = ?' : ''} ORDER BY started_at DESC LIMIT 10`,
     groupId ? [...ids, groupId] : ids);
-  const out = [];
-  for (const m of ms) {
-    if (!m.ended_at && now - Number(m.last_teacher_at) > MEETING_TTL) m.ended_at = Number(m.last_teacher_at);
-    out.push(await meetingView(db, m, group || await groups.find(m.group_id), now));
-  }
-  return out;
+  const others = new Map();
+  for (const gid of new Set(ms.map((m) => m.group_id))) if (!group || gid !== group.id) others.set(gid, await groups.find(gid));
+  return meetingsView(db, ms, (gid) => (group && gid === group.id ? group : others.get(gid)), now);
 }
 
 // Журнал группы: занятия по датам и посещаемость каждого
 export async function groupAttendance(group, now = Date.now()) {
   const db = await getDb();
   const ms = await db.all('SELECT * FROM class_meetings WHERE group_id = ? ORDER BY started_at', [group.id]);
-  const meetings = [];
-  for (const m of ms) {
-    if (!m.ended_at && now - Number(m.last_teacher_at) > MEETING_TTL) m.ended_at = Number(m.last_teacher_at);
-    meetings.push(await meetingView(db, m, group, now));
-  }
+  const meetings = await meetingsView(db, ms, () => group, now);
   // по ученику: сколько занятий был / частично / отпросился / не был
   const per = new Map();
   const keyOf = (s) => (s.studentId ? 's:' + s.studentId : 'n:' + s.key);
@@ -249,33 +289,34 @@ export async function checkinQr(code, base, now = Date.now()) {
   const q = qrcode(0, 'M');
   q.addData(url);
   q.make();
-  const g = await groups.find(room.group_id);
+  const g = await groups.find(room.group_id, { cached: true });
   const checked = Number((await db.get('SELECT COUNT(*) AS n FROM attendance WHERE meeting_id = ? AND checkin_at IS NOT NULL', [m.id])).n);
   const expected = g ? g.students.filter((s) => s.mode === 'class').length : 0;
-  return { url, svg: q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }), refreshIn: (step + 1) * QR_STEP_MS - now, checked, expected, group: g?.title || '' };
+  return { url, svg: q.createSvgTag({ cellSize: 8, margin: 4, scalable: true }), refreshIn: (step + 1) * QR_STEP_MS - now, checked, expected, group: g?.title || '' };
 }
 
 // Ученик отсканировал QR в классе: отмечен «в классе» на идущем занятии (независимо от сети телефона)
-export async function checkin(code, { studentId, name, t, device }, now = Date.now()) {
+export async function checkin(code, body, ip, now = Date.now()) {
   const { db, room } = await roomOf(code);
   if (!room.group_id) throw new HttpError(400, 'Эта ссылка без группы');
-  if (!qrValid(room.code, t, now)) throw new HttpError(410, 'QR-код устарел — отсканируйте его ещё раз с экрана', { field: 'qr' });
+  if (!qrValid(room.code, body.t, now)) throw new HttpError(410, 'QR-код устарел — отсканируйте его ещё раз с экрана', { field: 'qr' });
   const m = await openMeeting(db, room.code, now);
   if (!m) throw new HttpError(409, 'Занятие сейчас не идёт');
-  const who = await studentOf(room, { studentId, name });
-  const dev = String(device || '').slice(0, 80);
+  const who = await studentOf(room, body, ip);
+  const dev = String(body.device || '').slice(0, 80);
   // с одного телефона — один ученик за занятие (нельзя отметить друга)
   if (dev) {
-    const other = await db.get('SELECT full_name FROM attendance WHERE meeting_id = ? AND checkin_device = ? AND name_key <> ?', [m.id, dev, who.key]);
+    const other = await db.get('SELECT full_name FROM attendance WHERE meeting_id = ? AND checkin_device = ? AND NOT (name_key = ? OR (student_id IS NOT NULL AND student_id = ?))', [m.id, dev, who.key, who.studentId]);
     if (other) throw new HttpError(409, `С этого телефона уже отметился другой ученик: ${other.full_name}`, { field: 'device' });
   }
-  const row = await db.get('SELECT * FROM attendance WHERE meeting_id = ? AND name_key = ?', [m.id, who.key]);
+  const row = await rowOf(db, m.id, who);
   if (!row) {
     await db.run(`INSERT INTO attendance (meeting_id, name_key, full_name, device, first_seen, last_seen, online_ms, visible_ms, gaps, class_beats, online_beats, student_id, checkin_at, checkin_device)
       VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, 1, 0, ?, ?, ?)`, [m.id, who.key, who.name, dev, now, now, who.studentId, now, dev]);
   } else if (!row.checkin_at) {
-    await db.run('UPDATE attendance SET checkin_at = ?, checkin_device = ? WHERE meeting_id = ? AND name_key = ?', [now, dev, m.id, who.key]);
+    await db.run('UPDATE attendance SET checkin_at = ?, checkin_device = ?, student_id = COALESCE(student_id, ?) WHERE meeting_id = ? AND name_key = ?', [now, dev, who.studentId, m.id, row.name_key]);
   }
-  const late = now - Number(m.started_at) > LATE_MS;
+  const cfg = await settings.attendance();
+  const late = now - Number(m.started_at) - Number(m.paused_ms || 0) > cfg.lateMin * 60_000;
   return { ok: true, name: who.name, lessonId: m.lesson_id, lessonUrl: `/${m.lesson_id}/?live=${room.code}`, late, lateMin: late ? Math.round((now - Number(m.started_at)) / 60_000) : 0 };
 }

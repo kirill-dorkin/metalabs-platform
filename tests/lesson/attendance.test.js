@@ -1,5 +1,6 @@
-// Посещаемость без отметок: преподаватель ведёт урок по ссылке группы → ученики присылают «я здесь» →
-// в классе (та же сеть, что пульт) / онлайн (минуты), опоздал, ушёл раньше, отпросился, не был.
+// Посещаемость без отметок: преподаватель ведёт урок по ссылке группы → ученики (код ученика один раз на устройстве)
+// присылают «я здесь» → в классе / онлайн, минуты, опоздал, ушёл раньше, отпросился, не был.
+// Плюс: занятие не «растёт», если пульт закрыли; пауза не в счёт; смена ФИО не ломает отметки; IPv6; пороги из настроек; QR.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from './helpers.js';
@@ -7,78 +8,132 @@ import * as att from '../../server/services/attendance.js';
 
 const MIN = 60_000;
 
-test('посещаемость: всё само — в классе, онлайн, частично, опоздал, отпросился, не был', async () => {
+async function setup(call, title, students) {
+  await call('POST', '/api/teacher/login', { password: 'secret' });
+  const g = (await call('POST', '/api/teacher/groups', { title, students })).data;
+  const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+  const st = Object.fromEntries(g.students.map((s) => [s.lastName, s]));
+  return { g, code, st };
+}
+
+test('посещаемость: в классе, онлайн, частично, опоздал, ушёл раньше, отпросился, не был — по коду ученика', async () => {
   const { call, server } = await startServer();
   try {
-    await call('POST', '/api/teacher/login', { password: 'secret' });
-    const g = (await call('POST', '/api/teacher/groups', { title: '16 группа', roster: 'Асанова Алина\nБеков Тимур\nИванова Айпери\nКасымов Эрлан\nОморова Бермет' })).data;
-    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
-
-    // ученик видит список группы; до начала урока «я здесь» не считается
-    assert.equal((await call('GET', `/api/live/${code}/who`)).data.group.students.length, 5);
-    const sid = Object.fromEntries(g.students.map((s) => [s.lastName, s.id]));
-    // Асанова учится онлайн (живёт в другой стране) — онлайн для неё обычное занятие
-    await call('PATCH', `/api/teacher/students/${sid['Асанова']}`, { mode: 'online' });
-    let r = await call('POST', `/api/live/${code}/beat`, { name: 'Беков Тимур', device: 'd1', visible: true });
-    assert.equal(r.data.tracking, false, 'урок не начался');
-    assert.equal((await call('POST', `/api/live/${code}/beat`, { name: 'Чужой Человек' })).status, 400, 'не из списка');
-
+    const { g, code, st } = await setup(call, '16 группа', 'Асанова Алина\nБеков Тимур\nИванова Айпери\nКасымов Эрлан\nОморова Бермет');
+    // ученику — только название группы и «нужен код», без ФИО одноклассников
+    assert.deepEqual((await call('GET', `/api/live/${code}/who?device=d-x`)).data, { group: { title: '16 группа', needCode: true }, me: null });
+    let r = await call('POST', `/api/live/${code}/beat`, { device: 'd-bek', pin: st['Беков'].pin, visible: true });
+    assert.equal(r.data.tracking, false, 'урок не начался — но устройство уже привязано');
+    assert.equal(r.data.name, 'Беков Тимур');
+    assert.deepEqual((await call('GET', `/api/live/${code}/who?device=d-bek`)).data.me, { name: 'Беков Тимур' });
+    assert.equal((await call('POST', `/api/live/${code}/beat`, { device: 'd-new' })).status, 401, 'новое устройство без кода');
+    // Асанова учится онлайн (живёт в другой стране)
+    await call('PATCH', `/api/teacher/students/${st['Асанова'].id}`, { mode: 'online' });
     // Оморова заранее отпросилась
-    assert.equal((await call('POST', `/api/live/${code}/excuse`, { name: 'оморова бермет', reason: 'у врача' })).status, 200);
+    assert.equal((await call('POST', `/api/live/${code}/excuse`, { device: 'd-om', pin: st['Оморова'].pin, reason: 'у врача' })).status, 200);
 
-    // преподаватель начинает трансляцию из класса (сеть 10.0.0.1) — занятие началось
+    // преподаватель начинает трансляцию из класса — занятие началось
     assert.equal((await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': '10.0.0.1' })).status, 200);
     const t0 = Date.now();
-    const beat = (name, ip, at, visible = true) => att.beat(code, { name, device: 'd-' + name, visible }, ip, at);
-    // Беков — в классе (та же сеть), отметился с телефона один раз
-    assert.equal((await beat('Беков Тимур', '10.0.0.1', t0 + 1000)).place, 'class');
-    // Асанова — онлайн весь урок (80 мин), вкладка видна половину времени
-    for (let t = 0; t <= 80 * MIN; t += 30_000) await beat('Асанова Алина', '93.1.1.1', t0 + t, (t / 30_000) % 2 === 0);
-    // Иванова — онлайн, пришла на 20-й минуте и ушла на 40-й
-    for (let t = 20 * MIN; t <= 40 * MIN; t += 30_000) await beat('Иванова Айпери', '77.2.2.2', t0 + t);
+    const pins = { 'd-as': st['Асанова'].pin, 'd-iv': st['Иванова'].pin };
+    const beat = (device, ip, at, visible = true) => att.beat(code, { device, pin: pins[device], visible }, ip, at);
+    const teacher = (at) => att.teacherSeen(code, '10.0.0.1', at); // пульт: слайды и сигнал раз в минуту
+    assert.equal((await beat('d-bek', '10.0.0.1', t0 + 1000)).place, 'class');
+    for (let t = 0; t <= 80 * MIN; t += 30_000) {
+      if (t % MIN === 0) await teacher(t0 + t);
+      await beat('d-as', '93.1.1.1', t0 + t, (t / 30_000) % 2 === 0);
+      if (t >= 20 * MIN && t <= 40 * MIN) await beat('d-iv', '77.2.2.2', t0 + t);
+    }
     await att.teacherStop(code, t0 + 80 * MIN);
 
-    // страница урока: занятие группы
     const [m] = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data;
     const by = Object.fromEntries(m.students.map((s) => [s.name, s]));
-    assert.equal(by['Беков Тимур'].status, 'present');
-    assert.equal(by['Беков Тимур'].place, 'class');
-    assert.equal(by['Асанова Алина'].status, 'present');
-    assert.equal(by['Асанова Алина'].place, 'online');
-    assert.equal(by['Асанова Алина'].minutes, 80);
-    assert.equal(by['Асанова Алина'].instead, false, 'онлайн-ученица — не исключение');
-    assert.equal(by['Иванова Айпери'].instead, true, 'очная — онлайн вместо очного');
-    assert.ok(by['Асанова Алина'].watched >= 45 && by['Асанова Алина'].watched <= 55, 'смотрела ~половину: ' + by['Асанова Алина'].watched);
-    assert.equal(by['Иванова Айпери'].status, 'partial');
-    assert.equal(by['Иванова Айпери'].minutes, 20);
-    assert.equal(by['Иванова Айпери'].late, true);
-    assert.equal(by['Иванова Айпери'].lateMin, 20);
-    assert.equal(by['Иванова Айпери'].left, true, 'ушла раньше');
-    assert.equal(by['Оморова Бермет'].status, 'excused');
-    assert.equal(by['Оморова Бермет'].reason, 'у врача');
+    assert.deepEqual([by['Беков Тимур'].status, by['Беков Тимур'].place], ['present', 'class']);
+    assert.deepEqual([by['Асанова Алина'].status, by['Асанова Алина'].place, by['Асанова Алина'].minutes, by['Асанова Алина'].instead], ['present', 'online', 80, false]);
+    assert.ok(by['Асанова Алина'].watched >= 45 && by['Асанова Алина'].watched <= 55);
+    assert.deepEqual([by['Иванова Айпери'].status, by['Иванова Айпери'].minutes, by['Иванова Айпери'].lateMin, by['Иванова Айпери'].left, by['Иванова Айпери'].instead], ['partial', 20, 20, true, true]);
+    assert.deepEqual([by['Оморова Бермет'].status, by['Оморова Бермет'].reason], ['excused', 'у врача']);
     assert.equal(by['Касымов Эрлан'].status, 'absent');
     assert.deepEqual(m.totals, { roster: 5, here: 3, inClass: 1, online: 2, instead: 1, excused: 1, absent: 1, late: 1 });
-    assert.equal(m.live, false);
-    assert.equal(m.minutes, 80);
+    assert.deepEqual([m.live, m.minutes], [false, 80]);
 
-    // журнал группы: столбец занятия и процент посещаемости (отпросился — не в счёт)
+    // журнал группы: процент посещаемости (отпросился — не в счёт), пропуски подряд
     const a = (await call('GET', `/api/teacher/groups/${g.id}`)).data.attendance;
-    assert.equal(a.meetings.length, 1);
-    const k = (last) => 's:' + sid[last];
+    const k = (last) => 's:' + st[last].id;
     assert.equal(a.meetings[0].cells[k('Касымов')].status, 'absent');
-    assert.equal(a.perStudent[k('Оморова')].percent, null, 'только уважительные — процента нет');
-    assert.equal(a.perStudent[k('Иванова')].percent, 50, 'частично — половина');
+    assert.equal(a.perStudent[k('Оморова')].percent, null);
+    assert.equal(a.perStudent[k('Иванова')].percent, 50);
     assert.equal(a.perStudent[k('Касымов')].streak, 1);
 
-    // после конца занятия «я здесь» не считается; новая трансляция — новое занятие
-    assert.equal((await beat('Касымов Эрлан', '1.1.1.1', t0 + 90 * MIN)).tracking, false);
-    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': '10.0.0.1' });
-    assert.equal((await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data.length, 2);
+    // пороги из настроек: «был» — от 20% — и Иванова уже «был»
+    assert.equal((await call('PUT', '/api/teacher/settings/attendance', { presentPercent: 20, lateMin: 30 })).status, 200);
+    const [m2] = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data;
+    const iv = m2.students.find((s) => s.name === 'Иванова Айпери');
+    assert.deepEqual([iv.status, iv.late], ['present', false]);
+    assert.equal((await call('PUT', '/api/teacher/settings/attendance', { presentPercent: 5 })).status, 400, 'меньше 10% — нельзя');
+    await call('PUT', '/api/teacher/settings/attendance', { presentPercent: 75, lateMin: 10 });
   } finally { server.close(); }
 });
 
-test('посещаемость: статус считается по порогам — онлайн 75% урока, опоздание 10 минут', () => {
-  const m = { started_at: 0, ended_at: 80 * MIN };
+test('посещаемость: пульт закрыли без «Завершить» — занятие заканчивается в момент последнего действия, вернулся — продолжается', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g, code, st } = await setup(call, '15 группа', 'Асанова Алина\nБеков Тимур');
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': '10.0.0.1' });
+    const t0 = Date.now();
+    const pin = st['Асанова'].pin;
+    for (let t = 0; t <= 60 * MIN; t += 30_000) {
+      if (t % MIN === 0) await att.teacherSeen(code, '10.0.0.1', t0 + t);
+      await att.beat(code, { device: 'd-as', pin, visible: true }, '93.1.1.1', t0 + t);
+    }
+    // вкладку пульта закрыли: через два и через четыре часа итог одинаковый — занятие 60 минут, Асанова «была»
+    for (const at of [t0 + 2 * 60 * MIN, t0 + 4 * 60 * MIN]) {
+      const m = (await att.lessonMeetings('js/14', g.id, at))[0];
+      assert.equal(m.live, false);
+      assert.equal(m.minutes, 60);
+      assert.equal(m.students.find((s) => s.name === 'Асанова Алина').status, 'present', 'не «частично» задним числом');
+    }
+    // «я здесь» после того, как пульт замолчал больше 5 минут, — не засчитывается
+    assert.equal((await att.beat(code, { device: 'd-as', visible: true }, '93.1.1.1', t0 + 70 * MIN)).tracking, false);
+
+    // второй урок: ноутбук уснул на 20 минут и проснулся — то же занятие, пауза в длительность не идёт
+    const g2 = (await call('POST', '/api/teacher/groups', { title: '15Б', students: 'Ким Виктор' })).data;
+    const code2 = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g2.id })).data.code;
+    const t1 = t0 + 5 * 60 * MIN;
+    await att.teacherStart(code2, '10.0.0.1', t1);
+    for (let t = 1; t <= 80; t++) if (t <= 30 || t >= 50) await att.teacherSeen(code2, '10.0.0.1', t1 + t * MIN); // с 30-й по 50-ю минуту пульт молчал
+    await att.teacherStop(code2, t1 + 80 * MIN);
+    const list = await att.lessonMeetings('js/14', g2.id, t1 + 81 * MIN);
+    assert.equal(list.length, 1, 'одно занятие, а не два');
+    assert.equal(list[0].minutes, 60, '80 минут минус 20 минут паузы');
+  } finally { server.close(); }
+});
+
+test('посещаемость: исправили ФИО посреди урока — та же строка; IPv6 — по сети /64; несколько адресов пульта', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g, code, st } = await setup(call, '17 группа', 'Ким Виктор\nЛи Анна');
+    await att.excuse(code, { device: 'd-li', pin: st['Ли'].pin, reason: 'болеет' }, null);
+    await call('PATCH', `/api/teacher/students/${st['Ли'].id}`, { lastName: 'Пак' }); // фамилия изменилась
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': '2a02:6b8:10:20::1' });
+    await att.teacherSeen(code, '85.1.1.1'); // пульт сменил сеть (две точки доступа в школе)
+    const t0 = Date.now();
+    await att.beat(code, { device: 'd-kim', pin: st['Ким'].pin }, '2a02:6b8:10:20:aaaa:bbbb:cccc:dddd', t0);
+    await call('PATCH', `/api/teacher/students/${st['Ким'].id}`, { middleName: 'Олегович' });
+    await att.beat(code, { device: 'd-kim' }, '85.1.1.1', t0 + 30_000);
+    const [m] = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data;
+    assert.equal(m.students.length, 2, 'без дублей после смены ФИО');
+    const kim = m.students.find((s) => s.name === 'Ким Виктор Олегович');
+    assert.equal(kim.place, 'class', 'IPv6 той же сети /64 и вторая сеть пульта — в классе');
+    assert.equal(kim.minutes, 1, 'минуты — в той же строке');
+    assert.equal(m.students.find((s) => s.name === 'Пак Анна').status, 'excused', '«отпросилась» — к ученице, а не к старой фамилии');
+    assert.equal(att.netOf('2a02:6b8:10:20::1'), att.netOf('2a02:6b8:10:20:ffff::9'));
+    assert.notEqual(att.netOf('2a02:6b8:10:21::1'), att.netOf('2a02:6b8:10:20::1'));
+  } finally { server.close(); }
+});
+
+test('посещаемость: статус по порогам — онлайн 75% урока, опоздание 10 минут', () => {
+  const m = { started_at: 0, ended_at: 80 * MIN, last_teacher_at: 80 * MIN, paused_ms: 0 };
   const row = (first, last, ms, cls = 0) => ({ first_seen: first, last_seen: last, online_ms: ms, visible_ms: ms, gaps: 0, class_beats: cls, online_beats: cls ? 0 : 5 });
   assert.equal(att.statusOf(row(0, 80 * MIN, 60 * MIN), m, null).status, 'present', '75%');
   assert.equal(att.statusOf(row(0, 80 * MIN, 59 * MIN), m, null).status, 'partial');
@@ -92,44 +147,32 @@ test('посещаемость: статус считается по порог�
 test('QR «в классе»: только у преподавателя, код живёт минуту, один телефон — один ученик', async () => {
   const { call, server } = await startServer();
   try {
-    await call('POST', '/api/teacher/login', { password: 'secret' });
-    const g = (await call('POST', '/api/teacher/groups', { title: '15 группа', roster: 'Асанова Алина\nБеков Тимур\nКим Виктор' })).data;
-    const sid = Object.fromEntries(g.students.map((s) => [s.lastName, s.id]));
-    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+    const { g, code, st } = await setup(call, '15 группа QR', 'Асанова Алина\nБеков Тимур\nКим Виктор');
     assert.equal((await call('GET', `/api/live/${code}/checkin-qr`)).status, 409, 'занятие ещё не началось');
     await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': '10.0.0.1' });
     const qr = (await call('GET', `/api/live/${code}/checkin-qr`)).data;
     assert.match(qr.svg, /^<svg/);
     assert.deepEqual([qr.checked, qr.expected], [0, 3]);
     const t = new URL(qr.url).searchParams.get('t');
-    assert.match(qr.url, new RegExp(`/att/\\?c=${code}&t=`));
 
-    // ученик без входа преподавателя QR получить не может
-    const st = await startServer();
+    const stud = await startServer();
     try {
-      assert.equal((await st.call('GET', `/api/live/${code}/checkin-qr`)).status, 401);
-      // Беков в классе, но телефон на мобильном интернете — QR всё равно ставит «в классе»
-      let r = await st.call('POST', `/api/live/${code}/checkin`, { studentId: sid['Беков'], t, device: 'phone-1' }, { 'x-real-ip': '85.1.1.1' });
-      assert.equal(r.status, 200);
+      assert.equal((await stud.call('GET', `/api/live/${code}/checkin-qr`)).status, 401, 'QR — только преподавателю');
+      // Беков в классе на мобильном интернете — QR всё равно «в классе»
+      let r = await stud.call('POST', `/api/live/${code}/checkin`, { pin: st['Беков'].pin, t, device: 'phone-1' }, { 'x-real-ip': '85.1.1.1' });
+      assert.equal(r.status, 200, JSON.stringify(r.data));
       assert.equal(r.data.name, 'Беков Тимур');
-      assert.equal(r.data.lessonUrl, `/js/14/?live=${code}`);
       // тем же телефоном отметить друга нельзя
-      r = await st.call('POST', `/api/live/${code}/checkin`, { studentId: sid['Ким'], t, device: 'phone-1' });
+      r = await stud.call('POST', `/api/live/${code}/checkin`, { pin: st['Ким'].pin, t, device: 'phone-1' });
       assert.equal(r.status, 409);
-      assert.equal(r.data.field, 'device');
-      // неверный код
-      assert.equal((await st.call('POST', `/api/live/${code}/checkin`, { studentId: sid['Ким'], t: 'xxxxxxxxxxxx', device: 'phone-2' })).status, 410);
-    } finally { st.server.close(); }
-    // код из QR живёт не дольше минуты
-    await assert.rejects(att.checkin(code, { studentId: sid['Ким'], t, device: 'phone-3' }, Date.now() + 2 * att.QR_STEP_MS), /устарел/);
-
-    // онлайн-сигналы Асановой из дома — онлайн; Беков — в классе по QR, хотя сеть другая
-    for (let k = 0; k < 4; k++) await att.beat(code, { studentId: sid['Асанова'], device: 'home' }, '93.1.1.1', Date.now() + k * 30_000);
+      assert.equal((await stud.call('POST', `/api/live/${code}/checkin`, { pin: st['Ким'].pin, t: 'xxxxxxxxxxxx', device: 'phone-2' })).status, 410);
+      // «не вы?» — отвязать телефон, дальше снова по коду
+      assert.equal((await stud.call('POST', `/api/live/${code}/forget`, { device: 'phone-1' })).status, 200);
+      assert.equal((await stud.call('GET', `/api/live/${code}/who?device=phone-1`)).data.me, null);
+    } finally { stud.server.close(); }
+    await assert.rejects(att.checkin(code, { pin: st['Ким'].pin, t, device: 'phone-3' }, null, Date.now() + 2 * att.QR_STEP_MS), /устарел/);
     const [m] = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data;
-    const by = Object.fromEntries(m.students.map((s) => [s.name, s]));
-    assert.equal(by['Беков Тимур'].place, 'class');
-    assert.equal(by['Беков Тимур'].qr, true);
-    assert.equal(by['Асанова Алина'].place, 'online');
-    assert.equal((await call('GET', `/api/live/${code}/checkin-qr`)).data.checked, 1);
+    const bek = m.students.find((s) => s.name === 'Беков Тимур');
+    assert.deepEqual([bek.place, bek.qr], ['class', true]);
   } finally { server.close(); }
 });

@@ -10,6 +10,8 @@ import * as admin from './services/admin.js';
 import * as live from './services/live.js';
 import * as groups from './services/groups.js';
 import * as attendance from './services/attendance.js';
+import * as settings from './services/settings.js';
+import { rateLimit as dbLimit } from './limits.js';
 import { studentsTable } from './services/students.js';
 import { buildStats } from './reports/stats.js';
 import { renderPdf } from './reports/pdf.js';
@@ -32,10 +34,11 @@ export function createApi() {
 
   // ───────── Ученик: тест после урока
   const L = express.Router();
-  const startLimit = rateLimit(30);
+  // ограничения частоты — в базе (общие для всех копий сервера); «я здесь» раз в 30 с — в памяти (часто и безвредно)
+  const startLimit = dbLimit('lesson-start', 30);
   L.get('/lessons', (req, res) => res.json(lesson.lessons()));
-  L.get('/info', wrap(async (req, res) => res.json(await lesson.testInfo(req.query.id, req.query.g))));
-  L.post('/start', startLimit, wrap(async (req, res) => res.json(await lesson.start(req.body || {}))));
+  L.get('/info', wrap(async (req, res) => res.json(await lesson.testInfo(req.query.id, req.query.g, req.query.device))));
+  L.post('/start', startLimit, wrap(async (req, res) => res.json(await lesson.start(req.body || {}, clientIp(req)))));
   L.post('/retake', startLimit, wrap(async (req, res) => res.json(await lesson.retake(token(req)))));
   L.get('/state', wrap(async (req, res) => res.json(await lesson.studentState(token(req)))));
   L.put('/answer', wrap(async (req, res) => res.json(await lesson.saveAnswer(token(req), req.body || {}))));
@@ -44,8 +47,8 @@ export function createApi() {
 
   // ───────── Ученик: итоговый тест блока
   const E = express.Router();
-  E.post('/check-code', rateLimit(25), wrap(async (req, res) => res.json(await exam.checkCode(req.body?.code))));
-  E.post('/join', rateLimit(30), wrap(async (req, res) => res.json(await exam.join({ ...(req.body || {}), ip: clientIp(req), ua: req.headers['user-agent'] }))));
+  E.post('/check-code', dbLimit('exam-code', 25), wrap(async (req, res) => res.json(await exam.checkCode(req.body?.code, req.body?.device))));
+  E.post('/join', dbLimit('exam-join', 30), wrap(async (req, res) => res.json(await exam.join({ ...(req.body || {}), ip: clientIp(req), ua: req.headers['user-agent'] }))));
   E.get('/state', wrap(async (req, res) => res.json(await exam.studentState(token(req)))));
   E.post('/start', wrap(async (req, res) => res.json(await exam.startAttempt(token(req)))));
   E.put('/answers', wrap(async (req, res) => res.json(await exam.saveAnswers(token(req), req.body || {}))));
@@ -63,12 +66,15 @@ export function createApi() {
   const LV = express.Router();
   LV.post('/start', requireTeacher, wrap(async (req, res) => res.json(await live.start(req.body?.lesson, req.body?.state))));
   // посещаемость: ученик по ссылке группы — кто в группе, «я здесь» раз в 30 с, «не смогу быть»
-  LV.get('/:code/who', wrap(async (req, res) => res.json(await attendance.who(req.params.code))));
+  LV.get('/:code/who', wrap(async (req, res) => res.json(await attendance.who(req.params.code, req.query.device))));
   LV.post('/:code/beat', rateLimit(40), wrap(async (req, res) => res.json(await attendance.beat(req.params.code, req.body || {}, clientIp(req)))));
-  LV.post('/:code/excuse', rateLimit(10), wrap(async (req, res) => res.json(await attendance.excuse(req.params.code, req.body || {}))));
+  LV.post('/:code/excuse', dbLimit('excuse', 10), wrap(async (req, res) => res.json(await attendance.excuse(req.params.code, req.body || {}, clientIp(req)))));
+  LV.post('/:code/forget', dbLimit('forget', 10), wrap(async (req, res) => res.json(await attendance.forgetDevice(req.params.code, req.body?.device))));
+  // пульт преподавателя раз в минуту: «я здесь» (занятие не закроется, пока пульт открыт, даже если слайды не листают)
+  LV.post('/:code/alive', requireTeacher, wrap(async (req, res) => { await attendance.teacherSeen(req.params.code, clientIp(req)); res.json({ ok: true }); }));
   // QR «в классе»: экран преподавателя (код меняется каждые 30 с) и отметка ученика по нему
   LV.get('/:code/checkin-qr', requireTeacher, wrap(async (req, res) => res.json(await attendance.checkinQr(req.params.code, `${req.protocol}://${req.get('host')}`))));
-  LV.post('/:code/checkin', rateLimit(20), wrap(async (req, res) => res.json(await attendance.checkin(req.params.code, req.body || {}))));
+  LV.post('/:code/checkin', dbLimit('checkin', 20), wrap(async (req, res) => res.json(await attendance.checkin(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/create', requireTeacher, wrap(async (req, res) => res.json(await live.create(req.body?.lesson, undefined, 'ready', req.body?.group || null))));
   LV.get('/rooms', requireTeacher, wrap(async (req, res) => res.json(await live.rooms(req.query.lesson))));
   LV.post('/:code/go', requireTeacher, wrap(async (req, res) => {
@@ -162,7 +168,12 @@ export function createApi() {
     sendCsv(res, 'Журнал ' + g.title, lesson.studentsCsv(await studentsTable(req.query.since, g)));
   }));
   // ученики группы: добавить списком, изменить ФИО и формат обучения, убрать в архив (результаты остаются)
-  T.get('/groups/:id/students', wrap(async (req, res) => res.json(await groups.get(req.params.id, { withArchived: true }))));
+  T.get('/groups/:id/students', wrap(async (req, res) => res.json(await groups.get(req.params.id, { withArchived: true, withDevices: true }))));
+  // коды учеников — раздать ученикам (например, в CRM)
+  T.get('/groups/:id/codes.csv', wrap(async (req, res) => { const g = await groups.get(req.params.id); sendCsv(res, 'Коды учеников ' + g.title, await groups.codesCsv(g.id)); }));
+  // настройки посещаемости: «был» — не меньше N% занятия онлайн, опоздание — позже M минут
+  T.get('/settings/attendance', wrap(async (req, res) => res.json({ ...(await settings.attendance()), defaults: settings.DEFAULTS })));
+  T.put('/settings/attendance', wrap(async (req, res) => res.json(await settings.setAttendance(req.body || {}))));
   T.post('/groups/:id/students', wrap(async (req, res) => {
     const g = await groups.addStudents(req.params.id, req.body || {});
     await exam.syncGroupRoster(g);
