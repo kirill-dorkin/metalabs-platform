@@ -18,7 +18,7 @@
   --orange: #ffcb8d;
   --orange-soft: #ffcb8d17;
   --blue: #8fcdff;
-  --paper: #f4f2ed;
+  --sheet: #f4f2ed; /* светлая «бумага» форм входа; не --paper — его перекрывает общая палитра shell.css */
   --paper-ink: #20231d;
   --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
@@ -200,7 +200,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .hero-kicker.steps span.active { color: var(--lime); }
 .hero-kicker.steps span.done { color: #6f7480; text-decoration: line-through; text-decoration-color: #4b505c; }
 .paper {
-  background: var(--paper); color: var(--paper-ink);
+  background: var(--sheet); color: var(--paper-ink);
   padding: 34px; border-radius: 24px; box-shadow: 14px 14px 0 #292c24;
   width: 100%; max-width: 480px; justify-self: center; transform: rotate(1.2deg);
 }
@@ -308,7 +308,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .req-list > div { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: baseline; font-size: 14px; line-height: 1.55; color: #cfd2d9; }
 .req-list > div:first-child { border-top: 1px solid var(--line); }
 .req-list code { color: var(--lime); font: .93em var(--mono); }
-.preview { margin-top: 14px; border: 1px solid #c6cbbc; background: var(--paper); border-radius: 16px; overflow: hidden; }
+.preview { margin-top: 14px; border: 1px solid #c6cbbc; background: var(--sheet); border-radius: 16px; overflow: hidden; }
 .preview-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; color: #5e6658; font: 10px var(--mono); letter-spacing: 1px; border-bottom: 1px solid #d6dacd; }
 .switches { display: inline-flex; gap: 6px; }
 .switch { border: 1px solid #a9b19c; color: #3a4730; padding: 5px 10px; border-radius: 8px; font: 11px var(--mono); }
