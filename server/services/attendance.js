@@ -22,7 +22,7 @@ import { limit, exhausted } from '../limits.js';
 import { HttpError } from '../http.js';
 import * as groups from './groups.js';
 import * as settings from './settings.js';
-import { nameKey, capitalize } from './lesson.js';
+import { nameKey, capitalize, lessons as quizLessons } from './lesson.js';
 
 export const BEAT_MS = 30_000;          // как часто страница ученика сообщает «я здесь»
 const GAP_MS = 2.5 * BEAT_MS;           // сигнал позже этого — связь прерывалась (эти минуты не засчитываются)
@@ -52,6 +52,33 @@ export function netOf(ip) {
   if (s.includes(':')) return s.split(':').slice(0, 4).join(':').toLowerCase();
   return s;
 }
+// ───────── Сеть класса (Wi-Fi): пульт преподавателя в классе — его адрес и есть сеть класса. Запоминаем:
+// сеть, в которой пульт был на 2+ занятиях, — доверенная (у школы может быть несколько адресов; преподаватель зашёл из дома — 1 раз, не в счёт)
+let trustedCache = { at: 0, set: new Set() };
+export async function classNets(db, now = Date.now()) {
+  if (now - trustedCache.at < 60_000) return trustedCache.set;
+  const rows = await db.all("SELECT net FROM class_networks WHERE status = 'yes' OR (status = 'auto' AND meetings >= 2)");
+  trustedCache = { at: now, set: new Set(rows.map((r) => r.net)) };
+  return trustedCache.set;
+}
+async function learnNet(db, net, now) {
+  if (!net) return;
+  await db.run(`INSERT INTO class_networks (net, meetings, first_seen, last_seen, status) VALUES (?, 1, ?, ?, 'auto')
+    ON CONFLICT (net) DO UPDATE SET meetings = class_networks.meetings + 1, last_seen = excluded.last_seen`, [net, now, now]);
+  trustedCache.at = 0;
+}
+export async function networks() {
+  const db = await getDb();
+  return (await db.all('SELECT * FROM class_networks ORDER BY last_seen DESC')).map((r) => ({ net: r.net, meetings: Number(r.meetings), firstSeen: Number(r.first_seen), lastSeen: Number(r.last_seen), status: r.status, trusted: r.status === 'yes' || (r.status === 'auto' && Number(r.meetings) >= 2) }));
+}
+export async function setNetwork(net, status) {
+  if (!['yes', 'no', 'auto'].includes(status)) throw new HttpError(400, 'Неизвестное значение');
+  const db = await getDb();
+  await db.run('UPDATE class_networks SET status = ? WHERE net = ?', [status, String(net)]);
+  trustedCache.at = 0;
+  return networks();
+}
+
 // сети пульта за занятие (у занятий до этой версии — один адрес teacher_ip)
 const nets = (m) => { try { const l = JSON.parse(m.teacher_ips || '[]'); return l.length ? l : m.teacher_ip ? [netOf(m.teacher_ip)] : []; } catch { return []; } };
 const withNet = (list, ip) => { const n = netOf(ip); return !n || list.includes(n) ? list : [...list, n].slice(-5); };
@@ -131,6 +158,7 @@ async function teacherActive(code, ip, now, start) {
   const m = await lastMeeting(db, room.code);
   const last = m ? Number(m.last_teacher_at) : 0;
   if (m && !m.ended_at && now - last <= IDLE_MS) {
+    if (!nets(m).includes(netOf(ip))) await learnNet(db, netOf(ip), now); // новая сеть пульта на этом занятии
     await db.run('UPDATE class_meetings SET last_teacher_at = ?, teacher_ips = ? WHERE id = ?', [now, JSON.stringify(withNet(nets(m), ip)), m.id]);
     return m.id;
   }
@@ -148,6 +176,7 @@ async function teacherActive(code, ip, now, start) {
   const id = crypto.randomBytes(8).toString('base64url');
   await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at, teacher_ip, teacher_ips, paused_ms) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, 0)',
     [id, room.code, room.group_id, room.lesson_id, now, now, netOf(ip), JSON.stringify(withNet([], ip))]);
+  await learnNet(db, netOf(ip), now);
   return id;
 }
 export const teacherStart = (code, ip, now = Date.now()) => teacherActive(code, ip, now, true);
@@ -166,7 +195,10 @@ export async function who(code, device) {
   const g = room.group_id ? await groups.find(room.group_id, { cached: true }) : null;
   if (!g) return { group: null };
   let me = null;
-  if (device && g.students.length) { try { const st = await groups.identify(g, { device }, null); me = { name: st.fullName }; } catch { me = null; } }
+  if (device && g.students.length) {
+    try { const st = await groups.identify(g, { device }, null); me = { name: st.fullName }; }
+    catch { const gs = await guestOf(g.id, device); me = gs ? { name: gs.name, guest: true } : null; }
+  }
   return { group: groups.publicInfo(g), me };
 }
 
@@ -174,12 +206,38 @@ export async function who(code, device) {
 async function studentOf(room, { name, pin, device }, ip) {
   const g = await groups.find(room.group_id, { cached: true });
   if (g && g.students.length) {
-    const st = await groups.identify(g, { device, pin }, ip);
-    return { name: st.fullName, key: st.key, studentId: st.id, mode: st.mode };
+    try {
+      const st = await groups.identify(g, { device, pin }, ip);
+      return { name: st.fullName, key: st.key, studentId: st.id, mode: st.mode };
+    } catch (e) {
+      // устройство гостя этой группы (пришёл посмотреть) — не ученик, но урок смотрит
+      const guest = !pin && device ? await guestOf(g.id, device) : null;
+      if (guest) return { name: guest.name, key: 'guest:' + guest.id, studentId: null, guestId: guest.id, mode: 'class' };
+      throw e;
+    }
   }
   const n = capitalize(name);
   if (n.split(' ').length < 2) throw new HttpError(400, 'Напишите фамилию и имя', { field: 'name' });
   return { name: n, key: nameKey(n), studentId: null, mode: 'class' };
+}
+
+// ───────── Гости урока: «Я гость, пришёл посмотреть» — имя и, по желанию, контакт; устройство запоминается
+async function guestOf(groupId, device) {
+  const db = await getDb();
+  return db.get('SELECT * FROM lesson_guests WHERE group_id = ? AND device = ? AND student_id IS NULL ORDER BY created_at DESC LIMIT 1', [groupId, String(device).slice(0, 80)]);
+}
+export async function guest(code, { device, name, contact }, now = Date.now()) {
+  const { db, room } = await roomOf(code);
+  if (!room.group_id) throw new HttpError(400, 'Эта ссылка без группы');
+  const dev = String(device || '').trim().slice(0, 80);
+  if (!dev) throw new HttpError(400, 'Нет номера устройства — обновите страницу', { field: 'device' });
+  const n = capitalize(name).slice(0, 80);
+  if (n.length < 2) throw new HttpError(400, 'Напишите, как вас зовут', { field: 'name' });
+  const c = String(contact || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null;
+  const had = await guestOf(room.group_id, dev);
+  if (had) await db.run('UPDATE lesson_guests SET name = ?, contact = COALESCE(?, contact) WHERE id = ?', [n, c, had.id]);
+  else await db.run('INSERT INTO lesson_guests (id, group_id, device, name, contact, created_at) VALUES (?, ?, ?, ?, ?, ?)', [crypto.randomBytes(8).toString('base64url'), room.group_id, dev, n, c, now]);
+  return { ok: true, name: n, guest: true };
 }
 
 // Строка ученика на занятии — по записи ученика (если ФИО исправили, строка та же), иначе по фамилии и имени
@@ -194,12 +252,12 @@ export async function beat(code, body, ip, now = Date.now()) {
   const who = await studentOf(room, body, ip);
   const m = await openMeeting(db, room.code, now);
   if (!m) return { tracking: false, next: BEAT_MS, name: who.name }; // урок ещё не начался (или закончился)
-  const inClass = nets(m).includes(netOf(ip));
+  const inClass = nets(m).includes(netOf(ip)) || (await classNets(db, now)).has(netOf(ip)); // Wi-Fi класса — «в классе»
   const vis = body.visible === false ? 0 : 1;
   const row = await rowOf(db, m.id, who);
   if (!row) {
-    await db.run(`INSERT INTO attendance (meeting_id, name_key, full_name, device, first_seen, last_seen, online_ms, visible_ms, gaps, class_beats, online_beats, student_id)
-      VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?)`, [m.id, who.key, who.name, String(body.device || '').slice(0, 80), now, now, inClass ? 1 : 0, inClass ? 0 : 1, who.studentId]);
+    await db.run(`INSERT INTO attendance (meeting_id, name_key, full_name, device, first_seen, last_seen, online_ms, visible_ms, gaps, class_beats, online_beats, student_id, guest_id)
+      VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?, ?)`, [m.id, who.key, who.name, String(body.device || '').slice(0, 80), now, now, inClass ? 1 : 0, inClass ? 0 : 1, who.studentId, who.guestId || null]);
   } else {
     const d = now - Number(row.last_seen);
     const add = d > 0 && d <= GAP_MS ? d : 0;
@@ -209,7 +267,7 @@ export async function beat(code, body, ip, now = Date.now()) {
   }
   // ученику: отметился ли «в классе» и не идёт ли вторая отметка (тогда страница попросит код с экрана ещё раз)
   const checkedIn = !!row?.checkin_at, check2 = Number(m.check2_at || 0) > 0;
-  return { tracking: true, next: BEAT_MS, place: inClass || checkedIn ? 'class' : 'online', name: who.name, checkedIn, needCheck2: check2 && checkedIn && !row?.check2_at };
+  return { tracking: true, next: BEAT_MS, place: inClass || checkedIn ? 'class' : 'online', name: who.name, guest: !!who.guestId, checkedIn, needCheck2: check2 && checkedIn && !row?.check2_at };
 }
 
 // «Не смогу быть на уроке» — заранее, по ссылке группы; причина — одной строкой
@@ -217,6 +275,7 @@ export async function excuse(code, body, ip, now = Date.now()) {
   const { db, room } = await roomOf(code);
   if (!room.group_id) throw new HttpError(400, 'Эта ссылка без группы');
   const who = await studentOf(room, body, ip);
+  if (who.guestId) throw new HttpError(400, 'Отпроситься может только ученик группы');
   const r = String(body.reason || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (r.length < 3) throw new HttpError(400, 'Напишите причину', { field: 'reason' });
   // повторно — новая причина вместо старой (строки не удаляются)
@@ -267,10 +326,15 @@ export function statusOf(row, meeting, excuseRow, now = Date.now(), mode = 'clas
   const late = arrived - start > lateMs;
   // «ушёл раньше»: онлайн — страница закрыта задолго до конца; в классе — не отметился во второй раз
   const check2 = Number(ctx.check2 || 0);
-  const leftClass = place === 'class' && check2 > 0 && !row.check2_at && arrived < check2;
+  // в классе ушёл раньше: не отметился во второй раз — или (у урока есть тест) не начал тест урока на занятии
+  // и последний раз был на связи больше чем за 20 минут до конца
+  const byTest = place === 'class' && !check2 && ctx.hasTest && !m.live && !ctx.tookTest && m.end - Number(row.last_seen) > 20 * 60_000;
+  const leftClass = (place === 'class' && check2 > 0 && !row.check2_at && arrived < check2) || byTest;
   const left = leftClass || (place === 'online' && !m.live && m.end - Number(row.last_seen) > lateMs);
   if (row.check2_at) evidence.push('вторая отметка ' + hhmm(Number(row.check2_at)));
-  else if (leftClass) evidence.push('во второй раз не отметился (' + hhmm(check2) + ')');
+  else if (leftClass && check2) evidence.push('во второй раз не отметился (' + hhmm(check2) + ')');
+  else if (byTest) evidence.push('тест урока на занятии не начал, на связи до ' + hhmm(Number(row.last_seen)));
+  if (ctx.tookTest && place === 'class') evidence.push('тест урока на занятии ' + hhmm(ctx.tookTest));
   const share = Number(row.online_ms) / m.active;
   const watched = Number(row.online_ms) ? Math.round((Number(row.visible_ms) / Number(row.online_ms)) * 100) : null;
   if (minutes) evidence.push(`страница урока открыта ${minutes} мин` + (watched !== null ? `, на экране ${watched}% времени` : ''));
@@ -291,11 +355,19 @@ async function meetingsView(db, meetings, groupOf, now) {
   const rows = await db.all(`SELECT * FROM attendance WHERE meeting_id IN (${ids.map(() => '?').join(', ')})`, ids);
   const excuses = await db.all(`SELECT * FROM attendance_excuses WHERE room_code IN (${rooms.map(() => '?').join(', ')})`, rooms);
   const marks = await db.all(`SELECT * FROM attendance_marks WHERE meeting_id IN (${ids.map(() => '?').join(', ')}) ORDER BY at`, ids);
+  const trusted = [...(await classNets(db, now))];
+  // тест урока, начатый на занятии (до конца + 15 минут), — ученик был до конца
+  const withTest = new Set(quizLessons().map((l) => l.id));
+  const lessonIds = [...new Set(meetings.map((x) => x.lesson_id))];
+  const tries = await db.all(`SELECT student_id, lesson_id, created_at FROM quiz_attempts WHERE student_id IS NOT NULL AND lesson_id IN (${lessonIds.map(() => '?').join(', ')}) AND created_at >= ?`,
+    [...lessonIds, Math.min(...meetings.map((x) => Number(x.started_at)))]);
   return meetings.map((raw) => {
     const m = effective(raw, now);
     const group = groupOf(m.group_id);
     const list = group ? group.students : [];
-    const mine = rows.filter((r) => r.meeting_id === m.id);
+    const all = rows.filter((r) => r.meeting_id === m.id);
+    const mine = all.filter((r) => !r.guest_id);
+    const guests = all.filter((r) => r.guest_id).map((r) => ({ name: r.full_name, guestId: r.guest_id, minutes: Math.round(Number(r.online_ms) / 60_000), place: Number(r.class_beats) >= Number(r.online_beats) ? 'class' : 'online', firstSeen: Number(r.first_seen) }));
     const ex = excuses.filter((e) => e.room_code === m.room_code);
     const ids2 = new Set(list.map((s) => s.id)), keys = new Set(list.map((s) => s.key));
     const pick = (arr, s) => arr.find((r) => r.student_id === s.id) || arr.find((r) => !r.student_id && r.name_key === s.key);
@@ -305,13 +377,17 @@ async function meetingsView(db, meetings, groupOf, now) {
         .map((r) => ({ name: r.full_name, key: r.name_key, studentId: null, mode: 'class', inRoster: false, row: r, ex: null })),
     ];
     const ref = scheduledStart(group ? group.schedule : null, Number(m.started_at));
-    const ctx0 = { nets: nets(m), ref: ref ?? undefined, check2: Number(m.check2_at || 0) };
+    const ctx0 = { nets: [...new Set([...nets(m), ...trusted])], ref: ref ?? undefined, check2: Number(m.check2_at || 0), hasTest: withTest.has(m.lesson_id) };
+    const testAt = (sid) => { const t = tries.find((x) => x.student_id === sid && x.lesson_id === m.lesson_id && Number(x.created_at) >= Number(m.started_at) && Number(x.created_at) <= m.end + 15 * 60_000); return t ? Number(t.created_at) : 0; };
     const markOf = (sid) => (sid ? marks.filter((x) => x.meeting_id === m.id && x.student_id === sid).pop() || null : null);
-    const students = people.map(({ row, ex: e, ...p }) => ({ ...p, ...statusOf(row, m, e, now, p.mode, cfg, { ...ctx0, mark: markOf(p.studentId) }) })).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    // тест на занятии проводили, если его начала хотя бы треть учеников, бывших в классе; иначе по тесту «ушёл раньше» не судим
+    const inClassIds = people.filter((p) => p.row && (p.row.checkin_at || Number(p.row.class_beats) >= Number(p.row.online_beats))).map((p) => p.studentId).filter(Boolean);
+    const testRun = inClassIds.length > 0 && inClassIds.filter((sid) => testAt(sid)).length / inClassIds.length >= 0.3;
+    const students = people.map(({ row, ex: e, ...p }) => ({ ...p, ...statusOf(row, m, e, now, p.mode, cfg, { ...ctx0, hasTest: ctx0.hasTest && testRun, mark: markOf(p.studentId), tookTest: testAt(p.studentId) }) })).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
     const count = (f) => students.filter(f).length;
     return {
       id: m.id, lessonId: m.lesson_id, groupId: m.group_id, startedAt: Number(m.started_at), endedAt: m.live ? null : m.end,
-      scheduledAt: ref, check2At: Number(m.check2_at || 0) || null, disputed: students.filter((x) => x.flags?.length && !x.manual).length,
+      scheduledAt: ref, check2At: Number(m.check2_at || 0) || null, disputed: students.filter((x) => x.flags?.length && !x.manual).length, guests,
       live: m.live, minutes: Math.round(m.active / 60_000),
       totals: {
         roster: list.length, here: count((s) => s.status === 'present' || s.status === 'partial'),
@@ -449,4 +525,31 @@ export async function mark(meetingId, { studentId, status, reason }, now = Date.
   if (status !== 'auto' && why.length < 3) throw new HttpError(400, 'Напишите причину — например: «был в классе, сел телефон»', { field: 'reason' });
   await db.run('INSERT INTO attendance_marks (meeting_id, student_id, status, reason, at) VALUES (?, ?, ?, ?, ?)', [m.id, studentId, status, why || null, now]);
   return { ok: true };
+}
+
+// ───────── Гости группы: кто приходил посмотреть, когда; «записать в группу» — гость становится учеником (его устройство — тоже)
+export async function groupGuests(groupId) {
+  const db = await getDb();
+  const list = await db.all('SELECT * FROM lesson_guests WHERE group_id = ? ORDER BY created_at DESC', [String(groupId)]);
+  if (!list.length) return [];
+  const visits = await db.all(`SELECT a.guest_id, a.online_ms, a.class_beats, a.online_beats, m.started_at, m.lesson_id FROM attendance a JOIN class_meetings m ON m.id = a.meeting_id
+    WHERE a.guest_id IN (${list.map(() => '?').join(', ')}) ORDER BY m.started_at`, list.map((g) => g.id));
+  return list.map((g) => ({
+    id: g.id, name: g.name, contact: g.contact, createdAt: Number(g.created_at), studentId: g.student_id || null,
+    visits: visits.filter((v) => v.guest_id === g.id).map((v) => ({ at: Number(v.started_at), lessonId: v.lesson_id, minutes: Math.round(Number(v.online_ms) / 60_000), place: Number(v.class_beats) >= Number(v.online_beats) ? 'class' : 'online' })),
+  }));
+}
+export async function enrollGuest(guestId, { fullName, mode = 'class' } = {}, now = Date.now()) {
+  const db = await getDb();
+  const g = await db.get('SELECT * FROM lesson_guests WHERE id = ?', [String(guestId)]);
+  if (!g) throw new HttpError(404, 'Гость не найден');
+  if (g.student_id) throw new HttpError(409, 'Гость уже записан в группу');
+  const name = String(fullName || g.name).trim();
+  if (name.split(/\s+/).length < 2) throw new HttpError(400, 'Нужны фамилия и имя — впишите полностью', { field: 'fullName' });
+  const group = await groups.addStudents(g.group_id, { students: name, mode });
+  const st = group.students.find((x) => x.key === nameKey(name));
+  if (!st) throw new HttpError(500, 'Не удалось записать');
+  await db.run('INSERT INTO student_devices (student_id, device, group_id, created_at, last_seen) VALUES (?, ?, ?, ?, ?) ON CONFLICT (student_id, device) DO NOTHING', [st.id, g.device, g.group_id, now, now]);
+  await db.run('UPDATE lesson_guests SET student_id = ? WHERE id = ?', [st.id, g.id]);
+  return { ok: true, student: st };
 }

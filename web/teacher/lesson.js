@@ -283,6 +283,7 @@ function attendanceHtml(list) {
   return `<div class="att-head"><b>Присутствие на занятии</b>
       ${m.live ? '<span class="pill lime"><span class="dot"></span>идёт занятие</span>' : `<span class="muted small">занятие ${esc(dayTime(m.startedAt))} · ${m.minutes} мин</span>`}
       ${list.length > 1 ? `<span class="att-dates">${list.map((x, i) => `<button type="button" class="text-btn${x === m ? ' on' : ''}" data-att="${i}">${esc(new Date(x.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }))}</button>`).join('')}</span>` : ''}</div>
+    <div class="att-big"><span><b>${t.inClass}</b> в классе</span><span><b>${t.online}</b> онлайн</span>${m.guests?.length ? `<span><b>${m.guests.length}</b> ${plural(m.guests.length, 'гость', 'гостя', 'гостей')}</span>` : ''}<small>сверьте «в классе» с числом людей в классе</small></div>
     <div class="att-sum">
       <span><b>${t.here}</b> из ${t.roster || m.students.length} на уроке</span>
       <span>в классе <b>${t.inClass}</b></span><span>онлайн <b>${t.online}</b></span>${t.instead ? `<span>из них онлайн вместо очного <b>${t.instead}</b></span>` : ''}
@@ -290,11 +291,12 @@ function attendanceHtml(list) {
       <span class="${t.absent ? 'att-bad' : ''}">${m.live ? 'ещё нет' : 'не были'} <b>${t.absent}</b></span>
     </div>
     ${m.disputed ? `<div class="callout orange att-disp"><b>Проверьте ${m.disputed} ${plural(m.disputed, 'отметку', 'отметки', 'отметок')}</b> — отмечены «в классе», но не из сети класса: возможно, код переслали. У ученика — «верно» или «на самом деле онлайн / не был».</div>` : ''}
+    ${m.guests?.length ? `<p class="att-guests"><b>Гости урока:</b> ${m.guests.map((x) => `${esc(x.name)} <span class="muted">(${x.place === 'class' ? 'в классе' : 'онлайн'}${x.minutes ? ', ' + x.minutes + ' мин' : ''})</span>`).join(', ')} · <a href="#/groups/${g.id}">записать в группу →</a></p>` : ''}
     <div class="att-grid">${m.students.map((s) => `<div class="att-st att-${s.status}${s.flags?.length && !s.manual ? ' att-flag' : ''}"><b>${s.studentId ? `<a href="#/students/${s.studentId}">${esc(s.name)}</a>` : esc(s.name)}</b>${pill(s)}${s.manual ? '<span class="pill purple">вручную</span>' : ''}${s.flags?.includes('net') && !s.manual ? '<span class="pill orange">спорно: не из сети класса</span>' : ''}
       ${extra(s) ? `<span class="muted small">${extra(s)}</span>` : ''}
       ${s.evidence?.length ? `<span class="att-why">${s.evidence.map(esc).join(' · ')}</span>` : ''}
       ${s.studentId && !m.live ? markButtons(s, m) : s.studentId && m.live && s.status === 'absent' ? `<span class="att-acts"><button type="button" class="text-btn" data-mark="class" data-st="${s.studentId}" data-m="${m.id}">в классе без устройства</button></span>` : ''}</div>`).join('')}</div>
-    <p class="note" style="margin-top:8px">В классе — отметился QR (телефон) или кодом класса с экрана (ноутбук); без кода — если подключён к той же сети, что ваш компьютер. Онлайн — страница урока открыта (минуты и доля времени на экране). Ручная отметка — только исключения, с причиной.</p>
+    <p class="note" style="margin-top:8px">В классе — устройство ученика в Wi-Fi класса (платформа запоминает сеть класса по вашему ноутбуку). Онлайн — страница урока открыта не из сети класса (минуты и доля времени на экране). «Ушёл раньше» в классе — не начал тест урока на занятии, хотя класс его проходил. Ручная отметка — только исключения, с причиной.</p>
     ${t.roster ? '' : `<p class="note" style="margin-top:8px">Список группы пуст — добавьте учеников в <a href="#/groups/${g.id}">группу</a>, чтобы видеть, кого нет.</p>`}`;
 }
 

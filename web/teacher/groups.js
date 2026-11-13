@@ -130,6 +130,7 @@ async function renderGroup(id) {
       <div class="actions"><a class="action secondary" href="#/exams" id="toExam">Итоговый тест группы</a><a class="action ghost" href="/api/teacher/groups/${g.id}/journal.csv">Скачать результаты тестов (CSV)</a></div></section>
     ${an.program.set ? analyticsCard(an) : programSetup(g)}
     ${studentsCard}
+    <div id="guestsBox"></div>
     ${scheduleCard(g)}
     ${attendanceCard(g, att, j)}
     ${testsCard(g, j)}
@@ -148,6 +149,7 @@ async function renderGroup(id) {
   $('#toExam').addEventListener('click', () => store.set('mle_group', g.id));
   const again = () => renderGroup(g.id);
   bindProgram(app, g.id, { api, toast, confirmDialog, after: again });
+  loadGuests(g, again);
 
   app.onclick = async (e) => {
     const m = e.target.closest('[data-mode]');
@@ -221,6 +223,28 @@ async function renderGroup(id) {
     await api('/api/teacher/groups/' + g.id, { method: 'PATCH', body: { archived: !g.archived } });
     location.hash = '#/groups';
   });
+}
+
+// ───────── Гости урока: кто приходил посмотреть; «Записать в группу» — гость становится учеником (его устройство — тоже)
+async function loadGuests(g, again) {
+  const box = $('#guestsBox');
+  let list = [];
+  try { list = await api('/api/teacher/groups/' + g.id + '/guests'); } catch { return; }
+  const open = list.filter((x) => !x.studentId);
+  if (!box || !open.length) return;
+  box.innerHTML = `<section class="card"><h3>Гости уроков <span class="muted small" style="font-weight:400">— пришли посмотреть; в статистику группы не входят</span></h3>
+    <div class="table-wrap"><table class="t"><thead><tr><th>Имя</th><th>Контакт</th><th>Был на уроках</th><th></th></tr></thead><tbody>
+    ${open.map((x) => `<tr><td><b>${esc(x.name)}</b></td><td>${x.contact ? esc(x.contact) : '<span class="muted">—</span>'}</td><td class="small">${x.visits.length ? x.visits.map((v) => `${esc(dateLong(v.at))} · ${esc(lessonName(v.lessonId).head)} (${v.place === 'class' ? 'в классе' : 'онлайн'})`).join('<br>') : '<span class="muted">ещё не смотрел</span>'}</td>
+      <td><button type="button" class="action secondary" data-enroll="${x.id}" data-name="${esc(x.name)}">Записать в группу</button></td></tr>`).join('')}
+    </tbody></table></div></section>`;
+  box.onclick = async (e) => {
+    const b = e.target.closest('[data-enroll]');
+    if (!b) return;
+    const ok = await confirmDialog({ title: 'Записать в группу?', text: '<p class="note">Гость станет учеником группы: получит код ученика, его устройство уже привязано. Впишите фамилию и имя полностью.</p><input class="input" id="enName" style="width:100%" value="' + esc(b.dataset.name) + '" placeholder="Фамилия Имя Отчество">', ok: 'Записать' });
+    if (!ok) return;
+    try { await api('/api/teacher/guests/' + b.dataset.enroll + '/enroll', { method: 'POST', body: { fullName: document.getElementById('enName').value } }); toast('Записан в группу'); again(); }
+    catch (err) { toast(err.message); }
+  };
 }
 
 // ───────── Расписание пар: по нему опоздание (от начала пары) и «нет данных» (пара без трансляции)

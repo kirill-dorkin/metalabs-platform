@@ -205,6 +205,26 @@ const SCHEMA = (big) => [
     at ${big} NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS attendance_marks_meeting ON attendance_marks(meeting_id, student_id, at)`,
+  // сеть класса (Wi-Fi): адреса, с которых пульт преподавателя вёл занятия. Доверенная — пульт был в ней на 2+ занятиях
+  // (или преподаватель подтвердил: status = 'yes'; 'no' — не сеть класса, например раздача с телефона)
+  `CREATE TABLE IF NOT EXISTS class_networks (
+    net TEXT PRIMARY KEY,
+    meetings INTEGER NOT NULL DEFAULT 0,
+    first_seen ${big} NOT NULL,
+    last_seen ${big} NOT NULL,
+    status TEXT NOT NULL DEFAULT 'auto'
+  )`,
+  // гости урока (пришли посмотреть): имя и, по желанию, контакт; в статистику группы не входят; student_id — если записали в группу
+  `CREATE TABLE IF NOT EXISTS lesson_guests (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL,
+    device TEXT NOT NULL,
+    name TEXT NOT NULL,
+    contact TEXT,
+    created_at ${big} NOT NULL,
+    student_id TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS lesson_guests_device ON lesson_guests(group_id, device)`,
   // неудачные входы преподавателя по адресу — защита от подбора пароля (общая для всех копий сервера)
   `CREATE TABLE IF NOT EXISTS login_attempts (
     ip TEXT PRIMARY KEY,
@@ -253,6 +273,8 @@ const MIGRATIONS = [
   ['attendance', 'check2_at', 'BIGINT'],
   ['class_meetings', 'check2_at', 'BIGINT'],
   ['study_groups', 'schedule', 'TEXT'],
+  // гость на занятии (строка посещаемости гостя — отдельно от учеников)
+  ['attendance', 'guest_id', 'TEXT'],
 ];
 
 // Версия схемы: если в базе та же — при запуске сервера ничего не создаём и не проверяем (один запрос вместо десятков)

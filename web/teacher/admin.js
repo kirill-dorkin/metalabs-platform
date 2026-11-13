@@ -29,9 +29,15 @@ export async function render() {
       </div>
       <p class="note" id="attNote"></p>
     </form>
+    <section class="card stack" id="netCard">
+      <span class="eyebrow" style="margin:0">Wi-Fi класса</span>
+      <p class="note">«В классе» — устройство ученика в той же сети, что ваш ноутбук на уроке. Платформа запоминает сеть сама: адрес, с которого вы вели 2 и больше занятий, — Wi-Fi класса. Если вы вели урок с раздачи телефона или из дома — отметьте этот адрес «не класс».</p>
+      <div id="netList"><p class="note">Загружаю…</p></div>
+    </section>
   </main>`;
   await loadStatus();
   loadAttendance();
+  loadNetworks();
   $('#attForm').onsubmit = async (e) => {
     e.preventDefault();
     const f = e.target;
@@ -62,6 +68,25 @@ async function loadStatus() {
     $('#bSource').classList.toggle('hidden', !s.sourceConfigured);
     $('#sync').classList.toggle('hidden', !s.sourceConfigured);
   } catch (e) { $('#mStatus').textContent = esc(e.message); }
+}
+
+// Wi-Fi класса: адреса пульта на занятиях; «да» / «нет» / «как решит платформа» (2+ занятия)
+async function loadNetworks() {
+  const box = $('#netList');
+  const day = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  const paint = (list) => {
+    if (!list.length) { box.innerHTML = '<p class="note">Пока нет: сеть запомнится после первых занятий с «Вести урок».</p>'; return; }
+    box.innerHTML = `<div class="table-wrap"><table class="t"><thead><tr><th>Адрес сети</th><th>Занятий</th><th>Последний раз</th><th>Сейчас</th><th></th></tr></thead><tbody>${list.map((n) => `<tr>
+      <td class="mono small">${esc(n.net)}</td><td>${n.meetings}</td><td class="small">${esc(day(n.lastSeen))}</td>
+      <td>${n.trusted ? '<span class="pill lime">Wi-Fi класса</span>' : '<span class="pill">не класс</span>'}${n.status !== 'auto' ? ' <span class="muted small">вручную</span>' : ''}</td>
+      <td class="small"><button type="button" class="text-btn" data-net="${esc(n.net)}" data-st="yes">класс</button> · <button type="button" class="text-btn" data-net="${esc(n.net)}" data-st="no">не класс</button>${n.status !== 'auto' ? ` · <button type="button" class="text-btn" data-net="${esc(n.net)}" data-st="auto">как решит платформа</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+  };
+  try { paint(await api('/api/teacher/settings/networks')); } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  box.onclick = async (e) => {
+    const b = e.target.closest('[data-net]');
+    if (!b) return;
+    try { paint(await api('/api/teacher/settings/networks', { method: 'PUT', body: { net: b.dataset.net, status: b.dataset.st } })); } catch (err) { box.insertAdjacentHTML('afterbegin', `<p class="error">${esc(err.message)}</p>`); }
+  };
 }
 
 async function loadAttendance() {

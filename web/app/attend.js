@@ -1,9 +1,9 @@
 // Посещаемость на странице урока у ученика (ссылка группы). Подключает движок презентаций: <script src="/app/attend.js" data-code data-mode>.
 // 1) Один раз на устройстве: код ученика (6 цифр, выдаёт преподаватель) — сервер привязывает устройство к ученику.
 // 2) Пока урок открыт — раз в 30 секунд «я здесь» (+ видна ли вкладка). Сервер сам считает: в классе / онлайн, минуты, опоздание.
-// 2а) Урок начался — «Где вы?»: в классе — код с экрана (4 цифры; телефон может отсканировать QR), онлайн — ничего не нужно.
-//     Код видно только в классе: онлайн-ученикам по трансляции экран отметки не показывается.
-// 2б) Вторая отметка в середине пары (преподаватель включает) — тем, кто отметился в классе, снова код с экрана.
+// 2а) В классе или онлайн — само: устройство в Wi-Fi класса — «в классе», иначе — «онлайн» (решение преподавателя 13.11:
+//     экран показывается в Google Meet, поэтому код с экрана увидели бы и дома). Ничего вводить не нужно.
+// 2б) Вторая отметка (если преподаватель включил) — код с экрана. Гость («пришёл посмотреть») — имя, в статистику не входит.
 // 3) До начала урока — «Не смогу быть на уроке» с причиной.
 // Ученик ничего не отмечает, преподаватель — тоже.
 (function () {
@@ -58,7 +58,8 @@
       const ov = overlay('<h2>Ваш код ученика</h2><p>' + esc(group.title) + ' · введите код из 6 цифр, который дал преподаватель. Спросим один раз на этом устройстве — дальше урок будет засчитываться вам сам.</p>'
         + '<input id="attPin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="font:700 26px/1 \'JetBrains Mono\',monospace;letter-spacing:.4em;text-align:center">'
         + '<div class="att-err" id="attErr"></div><button class="att-go" type="button" id="attOk">Готово</button>'
-        + '<button type="button" class="att-skip" id="attSkip">Я не из этой группы</button>');
+        + '<button type="button" class="att-skip" id="attGuest">Я гость — пришёл посмотреть урок</button>'
+        + '<button type="button" class="att-skip" id="attSkip" style="margin-top:6px">Я не из этой группы</button>');
       const input = ov.querySelector('#attPin');
       input.focus();
       input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 6); });
@@ -74,6 +75,24 @@
       ov.addEventListener('click', (e) => {
         if (e.target.id === 'attOk') send();
         if (e.target.id === 'attSkip') { ls.set(KEY_SKIP, '1'); ov.remove(); resolve(null); }
+        if (e.target.id === 'attGuest') { ov.remove(); askGuest().then(resolve); }
+      });
+    });
+  }
+
+  // Гость урока (подсадили посмотреть): имя и, по желанию, контакт — устройство запомнится, в статистику группы не входит
+  function askGuest() {
+    return new Promise((resolve) => {
+      const ov = overlay('<h2>Вы гость урока</h2><p>' + esc(group.title) + ' · напишите, как вас зовут. Телефон или Telegram — по желанию, если хотите, чтобы с вами связались.</p>'
+        + '<input id="gName" placeholder="Имя и фамилия" autocomplete="name" style="margin-bottom:8px"><input id="gContact" placeholder="Телефон или Telegram — по желанию" autocomplete="tel">'
+        + '<div class="att-err" id="attErr"></div><button class="att-go" type="button" id="gOk">Смотреть урок</button>');
+      ov.querySelector('#gName').focus();
+      ov.addEventListener('click', async (e) => {
+        if (e.target.id !== 'gOk') return;
+        try {
+          const r = await post('/guest', { device: device(), name: ov.querySelector('#gName').value, contact: ov.querySelector('#gContact').value });
+          ov.remove(); resolve({ name: r.name, guest: true });
+        } catch (err) { ov.querySelector('#attErr').textContent = err.message; }
       });
     });
   }
@@ -135,8 +154,9 @@
     if (!chip) { chip = document.createElement('div'); chip.className = 'att-chip'; document.body.append(chip); }
     chip.classList.toggle('on', state === 'on');
     const who = '<span>' + esc(me.name) + '</span>';
+    if (me.guest) { chip.innerHTML = '<i></i><span>Вы гость урока</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>'; chip.classList.toggle('on', state === 'on'); return; }
     if (state === 'on') chip.innerHTML = '<i></i><span>Вы на уроке' + (place === 'class' ? ' · в классе' : place === 'online' ? ' · онлайн' : '') + '</span><span class="att-note"></span> · ' + who
-      + (place === 'online' ? ' <button type="button" data-a="cc">в классе?</button>' : '') + ' <button type="button" data-a="me">не вы?</button>';
+      + ' <button type="button" data-a="me">не вы?</button>';
     else if (state === 'excused') chip.innerHTML = '<i></i><span>Вы отпросились</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>';
     else chip.innerHTML = '<i></i><span>Урок скоро начнётся</span> · ' + who + ' <button type="button" data-a="ex">Не смогу быть</button>';
     chip.onclick = async (e) => {
@@ -169,7 +189,6 @@
       const r = await post('/beat', { device: device(), name: me.free ? me.name : undefined, visible: document.visibilityState !== 'hidden' });
       if (!chip || !chip.textContent.includes('отпросились') || r.tracking) paintChip(r.tracking ? 'on' : 'wait', r.tracking ? (r.checkedIn ? 'class' : r.place) : null);
       // урок идёт: в группе со списком — «Где вы?» (один раз за день, если ответил «онлайн»); вторая отметка — по запросу
-      if (r.tracking && !me.free && !r.checkedIn && ls.get(KEY_PLACE()) !== 'online') askClassCode(false); // спрашиваем всех: сеть — только второй признак
       if (r.tracking && r.needCheck2) askClassCode(true);
     } catch (err) {
       // устройство отвязали (новый код, ученика убрали из группы) — спросим код снова
@@ -184,7 +203,7 @@
     try { info = await (await fetch('/api/live/' + code + '/who?device=' + encodeURIComponent(device()), { cache: 'no-store' })).json(); } catch (e) { return; }
     group = info.group;
     if (!group) return; // ссылка без группы — посещаемость не ведётся
-    if (info.me) me = { name: info.me.name };
+    if (info.me) me = { name: info.me.name, guest: !!info.me.guest };
     else if (group.needCode) me = await askCode();
     else {
       const saved = ls.get('ml_me:' + group.title) || '';

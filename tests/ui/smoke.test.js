@@ -148,24 +148,23 @@ ui('ученик: тест урока по ссылке группы и отме
   assert.deepEqual(errors(), []);
 });
 
-ui('ученик с ноутбука: «Где вы на уроке?» → код класса с экрана → «в классе»', async () => {
-  // новое устройство (ноутбук): код ученика один раз, затем вопрос «Где вы?» — урок уже идёт
+ui('ученик в Wi-Fi класса: код ученика один раз — дальше «в классе» сам, без вопросов; гость — «Я гость»', async () => {
+  // новое устройство (ноутбук) в той же сети, что пульт: только код ученика, «в классе» — само
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
-  await evaluate("localStorage.removeItem('mlp_device'); Object.keys(localStorage).filter((k) => k.startsWith('ml_place:')).forEach((k) => localStorage.removeItem(k))");
+  await evaluate("localStorage.removeItem('mlp_device')");
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
   assert.ok(await waitFor("document.querySelector('#attPin')"), 'код ученика на новом устройстве');
   await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.g.students[1].pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
-  assert.ok(await waitFor("document.querySelector('#attCc')"), 'вопрос «Где вы на уроке?» с полем для кода класса');
-  // неверный код — понятная ошибка
-  await evaluate("(() => { const i = document.querySelector('#attCc'); i.value = '0000'; i.dispatchEvent(new Event('input')); })()");
-  const qr = await call('GET', `/api/live/${seed.code}/checkin-qr`);
-  if (qr.classCode !== '0000') {
-    await evaluate("document.querySelector('#attCcOk').click()");
-    assert.ok(await waitFor("/Неверный код/.test(document.querySelector('#attErr').textContent)"), 'неверный код');
-  }
-  const fresh = await call('GET', `/api/live/${seed.code}/checkin-qr`);
-  await evaluate(`(() => { const i = document.querySelector('#attCc'); i.value = '${fresh.classCode}'; i.dispatchEvent(new Event('input')); document.querySelector('#attCcOk').click(); })()`);
-  assert.ok(await waitFor("!document.querySelector('#attCc') && /в классе/.test(document.querySelector('.att-chip').innerText)"), 'отмечен «в классе»');
+  assert.ok(await waitFor("/в классе/.test(document.querySelector('.att-chip')?.innerText || '')"), '«в классе» по сети класса');
+  assert.equal(await evaluate("!!document.querySelector('#attCc')"), false, 'кода с экрана не спрашивают');
   assert.match(await evaluate("document.querySelector('.att-chip').innerText"), /Беков Тимур/);
+  // гость: ещё одно новое устройство — «Я гость» и имя
+  await evaluate("localStorage.removeItem('mlp_device')");
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  assert.ok(await waitFor("document.querySelector('#attGuest')"), 'кнопка «Я гость»');
+  await evaluate("document.querySelector('#attGuest').click()");
+  assert.ok(await waitFor("document.querySelector('#gName')"));
+  await evaluate("document.querySelector('#gName').value = 'Данияр Усенов'; document.querySelector('#gOk').click()");
+  assert.ok(await waitFor("/Вы гость урока/.test(document.querySelector('.att-chip')?.innerText || '')"), 'плашка гостя');
   assert.deepEqual(errors(), []);
 });

@@ -521,3 +521,9 @@ a.pg-next:hover { background: #2a2e38; }
 .att-cell.att-flag { box-shadow: inset 0 0 0 1px #6b5539; }
 .kpi > small { display: block; margin-top: 4px; font-size: 12px; }
 .att-st { align-content: start; }
+/* посещаемость: крупно «в классе / онлайн / гости» — сверить с числом людей в классе; гости урока */
+.att-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; margin: 6px 0 10px; }
+.att-big span { font-size: 15px; color: #c9ccd5; }
+.att-big b { font-size: 30px; font-weight: 800; color: var(--text); margin-right: 4px; }
+.att-big small { color: var(--muted); font-size: 12px; }
+.att-guests { margin: 0 0 10px; font-size: 14px; color: #c9ccd5; }
