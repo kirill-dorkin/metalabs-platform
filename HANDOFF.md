@@ -117,6 +117,7 @@ course/scripts/projects/shot.mjs           снимки страниц в Chrome
 2. `./scripts/preview.sh` — `npm test` → push ветки → ждёт preview-выкладку Vercel → проверяет её (health: база, песочница, `slides: ok`; курс; утечки ответов; слайды без ссылки).
    Preview закрыт входом Vercel. Чтобы скрипт мог его проверить, **пользователь** один раз создаёт секрет: Vercel → Settings → Deployment Protection → Protection Bypass for Automation — и кладёт его в `.env.preview.local` строкой `VERCEL_AUTOMATION_BYPASS_SECRET=…`. Без секрета скрипт останавливается и говорит об этом.
 3. Всё хорошо → `git checkout main && git merge --ff-only <ветка> && git push` → проверить https://metalabs-platform.vercel.app/api/health.
+   Ловушка: после слияния у коммита уже стоит статус success от preview (коммит тот же) — выкладку сайта ждать по самому сайту (новый файл или поле в `/api/health`), а не по статусу в GitHub.
 
 Preview работает с той же базой, что и сайт (если `DATABASE_URL` задан для Preview), — схема там только растёт, но данные учеников настоящие: в preview ничего не удалять.
 
