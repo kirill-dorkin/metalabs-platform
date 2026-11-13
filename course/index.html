@@ -68,18 +68,48 @@
     .credit{display:inline-block;color:var(--muted);font-size:13px;text-decoration:none;opacity:.8;margin-bottom:6px}.credit b{font-weight:700}.credit:hover{opacity:1;color:var(--ink)}
     @media (max-width:640px){.row{grid-template-columns:40px minmax(0,1fr)}.row .acts{grid-column:2}.search{flex-basis:100%}.cont{padding-right:16px}}
     /* сегодня: тесты, которые проходили сегодня — переход на страницу урока */
-    .gnext{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:26px}
-    .gnext .cont{margin:0}
-    .gnext .cont .g{color:var(--ink);font-weight:800}
-    .gnext .acts{display:flex;flex-wrap:wrap;gap:8px}
-    .gnext .warn{padding:16px 18px;border-radius:18px;border:1px solid var(--line);background:var(--paper);font-size:14px}
-    .gnext .warn a{font-weight:700}
-    .today{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-10px 0 26px}
-    .today b{font:700 12px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:4px}
-    .today a{display:inline-flex;gap:8px;align-items:center;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);text-decoration:none;font-size:13px;font-weight:600}
-    .today a:hover{border-color:var(--lime)}
-    .today a span{color:var(--muted);font-weight:500}
-    .today a i{font-style:normal;font:700 12px "JetBrains Mono",monospace;color:var(--lime)}
+    /* сегодня по группам: строка на группу — группа и прогресс · следующий урок · кнопки; под уроком — тест прошлого урока */
+    .sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px}
+    .sec-h h2{margin:0;font-size:20px;letter-spacing:-.02em}
+    .sec-h a{color:var(--muted);font-size:14px;text-decoration:none}
+    .sec-h a:hover{color:var(--ink)}
+    .cat-h{align-items:center}
+    .cat-h .search{margin-left:auto;max-width:320px}
+    .cat-h{flex-wrap:wrap}
+    .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}
+    .tabs::-webkit-scrollbar{display:none}
+    .tab{padding:8px 9px;flex:none}
+    .tabs{gap:5px}
+    @media (max-width:640px){.cat-h .search{max-width:none;flex-basis:100%}}
+    .page-h{margin-bottom:22px}
+    .groups{border:1px solid var(--line);border-radius:16px;background:var(--paper);overflow:hidden;margin-bottom:34px}
+    .grow{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px 24px;padding:18px 20px;border-top:1px solid var(--line)}
+    .grow:first-child{border-top:0}
+    .gname{display:flex;flex-direction:column;gap:6px;text-decoration:none;min-width:0}
+    .gname b{font-size:17px;letter-spacing:-.01em}
+    .gname span{font-size:13px;color:var(--muted)}
+    .gname:hover b{color:var(--lime)}
+    .gbar{display:flex;gap:2px;height:5px;margin-top:2px;max-width:160px}
+    .gbar i{flex:var(--w);border-radius:2px;background:var(--surface-2);position:relative;overflow:hidden}
+    .gbar i b{position:absolute;inset:0 auto 0 0;width:var(--p);background:var(--c)}
+    .glessons{display:flex;flex-direction:column;gap:12px;min-width:0}
+    .gl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
+    .gl-t{min-width:0}
+    .gl-t small{display:flex;align-items:center;gap:8px;font:700 12px "JetBrains Mono",monospace;letter-spacing:.04em;color:var(--muted)}
+    .gl-t small i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+    .gl-t h3{margin:3px 0 0;font-size:18px;line-height:1.3;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .gl .acts{flex-wrap:nowrap}
+    .gtest{grid-column:1/-1;font-size:13px;color:var(--muted)}
+    .gtest a{color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
+    .gtest a:hover{color:var(--ink);border-color:currentColor}
+    .gtest b{color:var(--ink);font-weight:600}
+    .gwarn{font-size:14px;color:var(--muted)}
+    .gwarn a{color:var(--lime);font-weight:700;text-decoration:none}
+    .others{border-top:1px solid var(--line);padding:12px 20px;font-size:13px;color:var(--muted)}
+    .others summary{cursor:pointer}
+    .others a{color:inherit}
+    .others ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+    @media (max-width:760px){.grow{grid-template-columns:1fr}.gl{grid-template-columns:1fr}.gl-t h3{white-space:normal}}
     .gate{max-width:720px;margin:0 auto;padding:12vh 16px 40px}
     .gate-acts{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 40px}
     .gate-acts a{padding:12px 18px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-weight:700;text-decoration:none}
@@ -99,8 +129,9 @@
 
   <h1 class="page-h">Уроки</h1>
   <section id="cont"></section>
-  <section class="today" id="today" hidden></section>
-  <div class="bar"><div class="tabs" id="tabs" role="tablist"></div><input class="search" id="q" type="search" placeholder="Поиск: номер или тема урока" autocomplete="off"></div>
+  <section id="groupsToday" hidden></section>
+  <div class="sec-h cat-h"><h2>Все уроки курса</h2><input class="search" id="q" type="search" placeholder="Поиск: номер или тема урока" autocomplete="off"></div>
+  <div class="bar"><div class="tabs" id="tabs" role="tablist"></div></div>
   <p class="about" id="about"></p>
   <div id="list"></div>
   <footer><a class="credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a><br>
@@ -115,41 +146,40 @@
     catch (e) { teacher = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }
     document.getElementById(teacher ? 'course' : 'gate').hidden = false;
     if (teacher) { document.getElementById('hdr').hidden = false; import('/app/shell.js').then((m) => m.mountShell(document.getElementById('hdr'), 'home')).catch(() => { /* локально без /app — без шапки */ }); }
-    // следующий урок каждой группы — по её программе (а не «последний открытый урок»: с несколькими группами это путает)
+    // Сегодня по группам: следующий урок каждой группы (по её программе) и сегодняшний тест её прошлого урока
     if (teacher) {
       try {
-        const r = await fetch('/api/teacher/groups-overview', { cache: 'no-store' });
-        const list = r.ok ? await r.json() : [];
+        const since = new Date(new Date().setHours(0, 0, 0, 0)).getTime();
+        const [r1, r2] = await Promise.all([fetch('/api/teacher/groups-overview', { cache: 'no-store' }), fetch('/api/teacher/lessons/overview?since=' + since, { cache: 'no-store' })]);
+        const list = r1.ok ? await r1.json() : [];
+        const tests = r2.ok ? await r2.json() : [];
         const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const pl = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
+        const short = (x) => x.title.replace(/\..*$/, '');
+        const testLine = (x) => '<a href="/teacher/#/l/' + e(x.lessonId) + '">' + e(short(x)) + '</a>: прошли <b>' + x.students + '</b>' + (x.avgBest !== null ? ', в среднем <b>' + x.avgBest + '%</b>' : '') + (x.active ? ' · проходят сейчас: ' + x.active : '');
         if (list.length) {
-          const cards = [];
-          for (const g of list) {
-            if (!g.set) { cards.push('<div class="warn"><b>' + e(g.title) + '</b>: место в программе не задано — уроки этой группе пока не вести. <a href="/teacher/#/groups/' + e(g.id) + '">Указать →</a></div>'); continue; }
-            for (const c of g.current) {
-              cards.push('<div class="cont" style="--c:' + e(c.color) + '"><span class="bar-c"></span><div><small>Следующий урок · <span class="g">' + e(g.title) + '</span></small><h2>' + e(c.name) + '. ' + e(c.title) + '</h2>'
-                + '<div class="acts"><a class="btn main sm" href="/teacher/#/l/' + e(c.id) + '?g=' + e(g.id) + '">Страница урока</a><a class="btn sm" href="/' + e(c.id) + '/">Презентация</a></div></div></div>');
-            }
-          }
-          const box = document.getElementById('cont');
-          box.className = 'gnext';
-          box.innerHTML = cards.join('');
-          window.ML_GROUPS_NEXT = true; // «Продолжить» по последнему уроку больше не рисуем
+          const used = new Set();
+          const rows = list.map((g) => {
+            const block = (g.blocks || []).find((b) => !b.complete);
+            const bar = '<span class="gbar">' + g.tracks.map((t) => '<i style="--w:' + t.total + ';--c:' + e(t.color) + ';--p:' + Math.round((t.done / t.total) * 100) + '%"><b></b></i>').join('') + '</span>';
+            const name = '<a class="gname" href="/teacher/#/groups/' + e(g.id) + '"><b>' + e(g.title) + '</b><span>' + g.count + ' ' + pl(g.count, 'ученик', 'ученика', 'учеников') + (block ? ' · блок ' + block.n + ': ' + block.done + ' из ' + block.total : '') + '</span>' + bar + '</a>';
+            if (!g.set) return '<div class="grow">' + name + '<div class="gwarn">Место в программе не задано — уроки этой группе пока не вести. <a href="/teacher/#/groups/' + e(g.id) + '">Указать →</a></div></div>';
+            const mine = tests.filter((x) => (g.last || []).includes(x.lessonId) && !used.has(x.lessonId));
+            mine.forEach((x) => used.add(x.lessonId));
+            const lessons = g.current.map((c) => '<div class="gl" style="--c:' + e(c.color) + '"><div class="gl-t"><small><i></i>' + e(c.name) + '</small><h3 title="' + e(c.title) + '">' + e(c.title) + '</h3></div>'
+              + '<div class="acts"><a class="btn main sm" href="/teacher/#/l/' + e(c.id) + '?g=' + e(g.id) + '">Открыть урок</a><a class="btn sm" href="/' + e(c.id) + '/">Презентация</a></div></div>').join('')
+              || '<div class="gwarn">Все уроки курса пройдены.</div>';
+            return '<div class="grow">' + name + '<div class="glessons">' + lessons + (mine.length ? '<div class="gtest">Тест сегодня — ' + mine.map(testLine).join(' · ') + '</div>' : '') + '</div></div>';
+          });
+          const rest = tests.filter((x) => !used.has(x.lessonId));
+          const box = document.getElementById('groupsToday');
+          box.innerHTML = '<div class="sec-h"><h2>Сегодня по группам</h2><a href="/teacher/#/groups">Аналитика групп →</a></div><div class="groups">' + rows.join('')
+            + (rest.length ? '<details class="others"><summary>Ещё тесты сегодня: ' + rest.length + '</summary><ul>' + rest.map((x) => '<li>' + testLine(x) + '</li>').join('') + '</ul></details>' : '') + '</div>';
+          box.hidden = false;
+          document.getElementById('cont').hidden = true; // «Продолжить» по последнему уроку не нужен: следующий урок — у каждой группы
+          window.ML_GROUPS_NEXT = true;
         }
       } catch (err) { /* без сервера — «Продолжить» как раньше */ }
-    }
-    // сегодня: какие тесты уроков проходили — сразу на страницу урока
-    if (teacher) {
-      try {
-        const r = await fetch('/api/teacher/lessons/overview?since=' + new Date(new Date().setHours(0, 0, 0, 0)).getTime(), { cache: 'no-store' });
-        const rows = r.ok ? await r.json() : [];
-        const box = document.getElementById('today');
-        const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-        if (rows.length) {
-          const pl = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
-          box.innerHTML = '<b>Тесты сегодня</b>' + rows.slice(0, 8).map((x) => '<a href="/teacher/#/l/' + e(x.lessonId) + '" title="' + e(x.title) + '">' + e(x.title.replace(/\..*$/, '')) + ' <span>прошли ' + x.students + ' ' + pl(x.students, 'ученик', 'ученика', 'учеников') + '</span>' + (x.avgBest !== null ? '<i>в среднем ' + x.avgBest + '%</i>' : '') + (x.active ? '<span>· проходят сейчас: ' + x.active + '</span>' : '') + '</a>').join('');
-          box.hidden = false;
-        }
-      } catch (err) { /* без сервера — без полосы */ }
     }
   })();
 </script>
@@ -169,7 +199,7 @@
     const id = lid(t, l), path = '/' + id + '/';
     if (l.exam) return '<div class="acts"><a class="btn main' + (big ? '' : ' sm') + '" href="/teacher/#/exams">Итоговый тест</a></div>';
     if (!l.ready) return '<span class="tag">готовится</span>';
-    return '<div class="acts"><a class="btn main' + (big ? '' : ' sm') + '" href="' + path + '" data-go="' + id + '">Презентация</a><a class="btn' + (big ? '' : ' sm') + '" href="/teacher/#/l/' + id + '" data-go="' + id + '">Страница урока</a></div>';
+    return '<div class="acts"><a class="btn' + (big ? ' main' : ' sm') + '" href="/teacher/#/l/' + id + '" data-go="' + id + '">Открыть урок</a><a class="btn' + (big ? '' : ' sm') + '" href="' + path + '" data-go="' + id + '">Презентация</a></div>';
   };
   const extra = (t, l) => (!l.ready || l.exam ? '' : '<div class="more"><a href="/view/?l=' + lid(t, l) + '&p=homework" target="_blank" rel="noopener">ТЗ домашки</a>' + (l.self ? '<a href="/' + lid(t, l) + '/?self#1" target="_blank" rel="noopener">Как видит ученик</a>' : '') + '</div>');
   const row = (t, l, withTrack) => '<div class="row' + (l.ready || l.exam ? '' : ' soon') + (mem('ml-home-last') === lid(t, l) ? ' last' : '') + '"><span class="n">#' + l.n + '</span><div><h3>' + (withTrack ? '<em>' + esc(t.short || t.name) + '</em>' : '') + esc(l.title) + '</h3><div class="hw">' + (l.exam ? esc(l.hw) : 'ДЗ: ' + esc(l.hw)) + '</div>' + extra(t, l) + '</div>' + actions(t, l) + '</div>';

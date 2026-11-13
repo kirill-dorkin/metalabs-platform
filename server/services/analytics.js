@@ -84,6 +84,8 @@ export async function overview(now = Date.now()) {
     out.push({
       id: g.id, title: g.title, count: a.group.count, online: a.group.online,
       set: a.program.set, current: a.program.current, done: a.program.done, total: a.program.total,
+      // последний пройденный урок по каждому направлению — к нему относятся сегодняшние тесты группы
+      last: a.program.tracks.filter((t) => t.last && t.status !== 'locked').map((t) => t.last.id),
       tracks: a.program.tracks.map((t) => ({ id: t.id, short: t.short, name: t.name, color: t.color, done: t.done, total: t.total, status: t.status })),
       blocks: a.program.blocks, pace: a.pace, forecast: a.forecast,
       presence: a.attendance.presence, passRate: a.tests.passRate, attention: a.attention.length, lastMeeting: a.attendance.lastMeeting,
