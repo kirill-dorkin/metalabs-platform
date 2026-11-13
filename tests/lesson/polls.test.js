@@ -72,3 +72,28 @@ test('голосование: 80% присутствующих, таймер, «
     assert.deepEqual(mine['1'], { choice: 0, correct: true });
   } finally { server.close(); }
 });
+
+test('второй экран: распределение до закрытия и ответ за ученика без устройства', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Второй экран 15', students: 'Асанова Алина\nБеков Тимур', position: 'js/14' })).data;
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
+    await att.beat(code, { device: 'd0', pin: g.students[0].pin, visible: true }, SCHOOL);
+    await call('POST', `/api/live/${code}/poll/start`, { slide: 2, correct: 1, seconds: 60 });
+    await call('POST', `/api/live/${code}/poll/answer`, { device: 'd0', slide: 2, choice: 0 });
+    let v = (await call('GET', `/api/live/${code}/poll?slide=2`)).data;
+    assert.equal(v.liveDist, undefined, 'на общем экране распределения нет');
+    v = (await call('GET', `/api/live/${code}/poll?slide=2&peek=1`)).data;
+    assert.deepEqual(v.liveDist, { 0: 1 }); assert.equal(v.correct, 1);
+    const bekov = v.students.find((s) => s.name.startsWith('Беков'));
+    assert.equal(bekov.choice, null); assert.equal(bekov.present, false);
+    // Беков без устройства показал «правильный» — отмечает преподаватель
+    assert.equal((await call('POST', `/api/live/${code}/poll/answer-for`, { studentId: bekov.id, slide: 2, choice: 1 })).status, 200);
+    v = (await call('GET', `/api/live/${code}/poll?slide=2&peek=1`)).data;
+    assert.deepEqual(v.liveDist, { 0: 1, 1: 1 });
+    assert.equal(v.students.find((s) => s.id === bekov.id).byTeacher, true);
+    assert.equal(v.answered, 2);
+  } finally { server.close(); }
+});

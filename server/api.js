@@ -94,6 +94,7 @@ export function createApi() {
   LV.get('/:code/poll', requireTeacher, wrap(async (req, res) => res.json(await polls.status(req.params.code, req.query.slide, Date.now(), { peek: req.query.peek === '1' }))));
   LV.post('/:code/poll/extend', requireTeacher, wrap(async (req, res) => res.json(await polls.extend(req.params.code, req.body?.slide))));
   LV.post('/:code/poll/close', requireTeacher, wrap(async (req, res) => res.json(await polls.close(req.params.code, req.body || {}))));
+  LV.post('/:code/poll/answer-for', requireTeacher, wrap(async (req, res) => res.json(await polls.answerFor(req.params.code, req.body || {}))));
   LV.post('/:code/poll/answer', rateLimit(60), wrap(async (req, res) => res.json(await polls.answer(req.params.code, req.body || {}))));
   LV.get('/:code/poll/mine', wrap(async (req, res) => res.json(await polls.mine(req.params.code, { device: req.query.device, slide: req.query.slide }))));
   LV.post('/:code/check2', requireTeacher, wrap(async (req, res) => res.json(await attendance.startCheck2(req.params.code))));

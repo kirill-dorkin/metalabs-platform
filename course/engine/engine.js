@@ -1192,7 +1192,7 @@ stage.addEventListener('click', (e) => {
     'next-slide': () => go(current + 1),
     answer: () => {
       if (following) { if (!exploring && e.isTrusted) pollVote(st, Number(v)); return; } // ученик на трансляции: голос — только своим нажатием (не замер места)
-      if (TEACHER && st.poll && st.poll.open) { notify('Сначала закройте голосование — ответ откроется сам'); return; }
+      if (TEACHER && st.poll && st.poll.open) { if (!exploring) notify('Сначала закройте голосование — ответ откроется сам'); return; }
       st.answer = Number(v); render(false);
     },
     pcheck: () => pcheckOpen(v),

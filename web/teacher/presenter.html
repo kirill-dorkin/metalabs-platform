@@ -28,6 +28,9 @@
   td, th { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
   th { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
   .full { color: var(--good); font-weight: 600; }
+  .nb-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+  .nb-row button { font: 700 14px "JetBrains Mono", monospace; width: 34px; height: 30px; margin-left: 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); cursor: pointer; }
+  .nb-row button:hover { border-color: var(--lime); }
   .stuck { color: var(--mid); }
 </style>
 </head>
@@ -51,6 +54,16 @@
       ${S.notes ? `<section class="card"><span class="eyebrow">Заметки</span><div class="notes">${esc(S.notes)}</div></section>` : ''}
       <div id="live">${extra}</div>`;
   }
+  app.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-for]');
+    if (!b || !S) return;
+    b.disabled = true;
+    try {
+      const r = await fetch('/api/live/' + S.code + '/poll/answer-for', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: b.dataset.for, slide: S.i, choice: Number(b.dataset.k) }) });
+      if (!r.ok) { const d = await r.json().catch(() => ({})); alert(d.error || 'Не получилось'); }
+    } catch (err) { alert('Нет связи'); }
+    tick();
+  });
   async function get(url) { const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); }
   async function tick() {
     clearTimeout(timer);
@@ -67,6 +80,12 @@
           html = `<section class="card"><span class="eyebrow">Голосование${p.round === 2 ? ' · повторное' : ''} · ${p.closed ? 'закрыто' : 'идёт'}</span>
             <p style="margin:6px 0 0">Ответили <b>${p.answered}</b> из ${p.expected}${p.closed && p.noAnswer ? ` · без ответа ${p.noAnswer}` : ''}${p.closed ? ` · верно ${p.rate}%` : ''}</p>
             <div class="opts">${(S.order || (S.options || []).map((_, k) => k)).map((k, pos) => `<div class="opt ${k === (p.correct ?? S.correct) ? 'right' : ''}"><b>${String.fromCharCode(65 + pos)}</b><div><div class="small">${esc((S.options || [])[k])}</div><div class="bar"><i style="width:${Math.round(((dist[k] || 0) / total) * 100)}%"></i></div></div><span>${dist[k] || 0}</span></div>`).join('')}</div></section>`;
+          // ученики без ответа: кто без устройства — отметьте ответ сами (показал пальцами)
+          const order = S.order || (S.options || []).map((_, k) => k);
+          const none = (p.students || []).filter((x) => x.choice === null);
+          if (!p.closed && none.length) html = html.replace(/<\/section>$/, `<div class="nobody"><p class="small muted" style="margin:14px 0 6px">Без ответа — ученику без устройства отметьте ответ сами (он показал пальцами):</p>${none.map((x) => `<div class="nb-row"><span>${esc(x.name)}${x.present ? '' : ' <span class="muted small">· страница урока не открыта</span>'}</span><span>${order.map((k, pos) => `<button type="button" data-for="${esc(x.id)}" data-k="${k}">${String.fromCharCode(65 + pos)}</button>`).join('')}</span></div>`).join('')}</div></section>`);
+          const byT = (p.students || []).filter((x) => x.byTeacher);
+          if (byT.length) html = html.replace(/<\/section>$/, `<p class="small muted" style="margin:10px 0 0">Отмечено вами: ${byT.map((x) => esc(x.name)).join(', ')}</p></section>`);
           wait = p.closed ? 5000 : 2000;
         } else wait = 3000; // голосование ещё не начали
       } else if (S.kind === 'practice' && S.practice) {
