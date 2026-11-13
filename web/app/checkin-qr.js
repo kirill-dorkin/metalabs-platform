@@ -1,5 +1,7 @@
 // Экран «Отметьтесь в классе» — только у преподавателя (пульт трансляции), в трансляцию не попадает:
-// онлайн-ученики его не видят. QR ведёт на /att/ с кодом, который меняется каждые 30 секунд.
+// онлайн-ученики его не видят. QR (телефон) ведёт на /att/ с кодом, который меняется каждые 30 секунд;
+// для ноутбука — код класса из 4 цифр (меняется вместе с QR), его вписывают на странице урока.
+// «Вторая отметка» в середине пары: кто отметился в начале, но не во второй раз, — «ушёл раньше».
 // Подключает движок презентаций по кнопке «QR для отметки в классе» или клавише Q: window.MLQR.toggle(код ссылки группы).
 (function () {
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -20,6 +22,10 @@
   .mlqr .bar i{display:block;height:100%;background:#253018;transition:width 1s linear}
   .mlqr .x{position:absolute;top:18px;right:22px;background:none;border:1px solid #353841;color:#a9adb9;border-radius:10px;padding:8px 14px;font:600 14px Inter,sans-serif;cursor:pointer}
   .mlqr .err{color:#ffa1aa;font-size:clamp(16px,1.6vw,24px);margin-top:3vh;max-width:40ch}
+  .mlqr .cc{margin-top:3vh;display:flex;align-items:baseline;gap:.5em;font-size:clamp(18px,1.6vw,26px);color:#c9ccd5}
+  .mlqr .cc b{font:800 clamp(56px,7vw,120px)/1 'JetBrains Mono',monospace;letter-spacing:.12em;color:#f1f2f4}
+  .mlqr .two{margin-top:2.4vh;background:none;border:1px solid #474b56;color:#f1f2f4;border-radius:12px;padding:10px 16px;font:600 15px Inter,sans-serif;cursor:pointer}
+  .mlqr .two:hover{border-color:#d7ff6a;color:#d7ff6a}
   @media (max-width:900px),(orientation:portrait){.mlqr{grid-template-columns:1fr;justify-items:center;text-align:center;gap:3vh}.mlqr .box{width:min(80vw,52vh)}.mlqr ol{justify-items:center}}`;
   document.head.append(css);
 
@@ -30,9 +36,12 @@
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'Не удалось получить QR');
       el.querySelector('.box').innerHTML = d.svg + '<div class="bar"><i></i></div>';
-      el.querySelector('.cnt').innerHTML = d.expected
-        ? `Отметились <i>${d.checked}</i> из ${d.expected} ${plural(d.expected, 'очного ученика', 'очных учеников', 'очных учеников')}`
-        : `Отметились <i>${d.checked}</i>`;
+      el.querySelector('.cc b').textContent = d.classCode;
+      el.querySelector('h2').innerHTML = d.second ? 'Вторая<br><span>отметка.</span>' : 'Вы в&nbsp;классе?<br><span>Отметьтесь.</span>';
+      el.querySelector('.two').hidden = d.second;
+      el.querySelector('.cnt').innerHTML = d.second
+        ? `Отметились во второй раз <i>${d.checked}</i> из ${d.expected}`
+        : d.expected ? `Отметились <i>${d.checked}</i> из ${d.expected} ${plural(d.expected, 'очного ученика', 'очных учеников', 'очных учеников')}` : `Отметились <i>${d.checked}</i>`;
       el.querySelector('.err').textContent = '';
       left = d.refreshIn;
       const bar = el.querySelector('.bar i');
@@ -52,13 +61,23 @@
     el.setAttribute('role', 'dialog');
     el.innerHTML = `<button class="x" type="button">Закрыть (Esc)</button>
       <div><h2>Вы в&nbsp;классе?<br><span>Отметьтесь.</span></h2>
-        <ol><li><b>1</b>Наведите камеру телефона на код</li><li><b>2</b>Нажмите на свои фамилию, имя и отчество</li></ol>
+        <ol><li><b>1</b>Телефон — наведите камеру на QR</li><li><b>2</b>Ноутбук — впишите код на странице урока</li></ol>
+        <div class="cc">Код класса <b>····</b></div>
         <div class="cnt"></div>
-        <p class="note">Код меняется каждые 30 секунд. Этот экран видите только вы и класс — онлайн-ученикам по трансляции он не показывается.</p>
+        <p class="note">QR и код меняются каждые 30 секунд. Этот экран видите только вы и класс — онлайн-ученикам по трансляции он не показывается.</p>
+        <button class="two" type="button" title="В середине пары: кто отметился в начале, но не сейчас, — «ушёл раньше»">Начать вторую отметку</button>
         <p class="err"></p></div>
       <div class="box"></div>`;
     document.body.append(el);
     el.querySelector('.x').onclick = close;
+    el.querySelector('.two').onclick = async () => {
+      try {
+        const r = await fetch('/api/live/' + code + '/check2', { method: 'POST', credentials: 'same-origin' });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Не удалось начать вторую отметку');
+        load();
+      } catch (e) { el.querySelector('.err').textContent = e.message; }
+    };
     load();
   }
   function close() { clearTimeout(timer); clearInterval(tick); el?.remove(); el = null; document.dispatchEvent(new CustomEvent('mlqr:close')); }

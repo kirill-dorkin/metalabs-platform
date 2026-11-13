@@ -48,7 +48,7 @@ function renderLogin(me) {
 }
 
 // какой раздел шапки подсвечивать
-const NAV = { l: 'home', lessons: 'home', groups: 'groups', exams: 'exams', bank: 'exams', admin: 'admin' };
+const NAV = { l: 'home', lessons: 'home', groups: 'groups', students: 'groups', exams: 'exams', bank: 'exams', admin: 'admin' };
 const toHome = () => location.replace('/');
 
 async function route() {
@@ -60,13 +60,14 @@ async function route() {
   const query = new URLSearchParams(qs);
   // старые адреса
   if (!section) return toHome();
-  if (section === 'students') return location.replace('#/groups');
+  if (section === 'students' && !rest[0]) return location.replace('#/groups');
   if (section === 'bank' && rest[0] !== 'exam') return rest[1] && rest[2] ? location.replace('#/l/' + rest[1] + '/' + rest[2]) : toHome();
   $$('[data-nav]').forEach((a) => (a.dataset.nav === NAV[section] ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   try {
     if (section === 'l') await lessonPage.route(rest, query);
     else if (section === 'lessons') await lessons.route(rest);
     else if (section === 'groups') await groups.route(rest);
+    else if (section === 'students') await groups.renderStudent(rest[0]); // страница ученика
     else if (section === 'exams') await exams.route(rest);
     else if (section === 'bank') await exams.renderBank(rest[1]);
     else if (section === 'admin') await admin.render();

@@ -77,6 +77,8 @@ export function createApi() {
   LV.post('/:code/alive', requireTeacher, wrap(async (req, res) => { await attendance.teacherSeen(req.params.code, clientIp(req)); res.json({ ok: true }); }));
   // QR «в классе»: экран преподавателя (код меняется каждые 30 с) и отметка ученика по нему
   LV.get('/:code/checkin-qr', requireTeacher, wrap(async (req, res) => res.json(await attendance.checkinQr(req.params.code, `${req.protocol}://${req.get('host')}`))));
+  // «Вторая отметка» в середине пары — по кнопке на экране QR у преподавателя
+  LV.post('/:code/check2', requireTeacher, wrap(async (req, res) => res.json(await attendance.startCheck2(req.params.code))));
   LV.post('/:code/checkin', dbLimit('checkin', 20), wrap(async (req, res) => res.json(await attendance.checkin(req.params.code, req.body || {}, clientIp(req)))));
   // ссылка урока для группы — только по программе группы (следующий урок и один после него; пройденные — для теста)
   LV.post('/create', requireTeacher, wrap(async (req, res) => {
@@ -176,6 +178,10 @@ export function createApi() {
     res.json(g);
   }));
   // Программа группы: линия прогресса, правка (стартовая точка, направление, «провели без трансляции»)
+  // посещаемость: расписание группы, ручная отметка-исключение, страница ученика
+  T.put('/groups/:id/schedule', wrap(async (req, res) => res.json(await groups.setSchedule(req.params.id, req.body?.schedule))));
+  T.post('/meetings/:id/mark', wrap(async (req, res) => res.json(await attendance.mark(req.params.id, req.body || {}))));
+  T.get('/students/:id/report', wrap(async (req, res) => res.json(await analytics.studentReport(req.params.id))));
   T.get('/groups-overview', wrap(async (req, res) => res.json(await analytics.overview())));
   T.get('/groups/:id/analytics', wrap(async (req, res) => res.json(await analytics.groupAnalytics(await groups.get(req.params.id)))));
   T.get('/groups/:id/program', wrap(async (req, res) => res.json(await program.program((await groups.get(req.params.id)).id))));

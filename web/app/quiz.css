@@ -503,3 +503,21 @@ a.pg-next:hover { background: #2a2e38; }
 .rl-list a { color: inherit; }
 .lp-rules .lp-more { margin: 0; }
 .lp-rules .note { margin-top: 12px; }
+/* посещаемость v2: объяснение статуса, спорное, ручная отметка */
+.att-why { display: block; margin-top: 4px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.att-acts { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; }
+.att-acts .text-btn { font-size: 12px; padding: 0; border: 0; }
+.att-st.att-flag { box-shadow: inset 0 0 0 1px #6b5539; }
+.att-st b a { color: inherit; text-decoration: none; }
+.att-st b a:hover { text-decoration: underline; }
+.att-disp { margin: 10px 0; }
+/* группа: расписание пар, ссылки на учеников, спорные клетки журнала */
+.gp-sched { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-top: 14px; }
+.gp-days { display: flex; flex-wrap: wrap; gap: 6px; }
+.gp-days label { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 14px; }
+.gp-days input { accent-color: var(--lime); }
+.gp-st-link { color: inherit; text-decoration: none; }
+.gp-st-link:hover { text-decoration: underline; }
+.att-cell.att-flag { box-shadow: inset 0 0 0 1px #6b5539; }
+.kpi > small { display: block; margin-top: 4px; font-size: 12px; }
+.att-st { align-content: start; }

@@ -277,7 +277,6 @@ function attendanceHtml(list) {
     s.gaps > 1 ? `связь прерывалась ${s.gaps} ${plural(s.gaps, 'раз', 'раза', 'раз')}` : '',
     s.status === 'excused' && s.reason ? 'причина: «' + esc(s.reason) + '»' : '',
     !m.live && (s.status === 'absent' || s.status === 'excused') && S.results?.students.find((x) => x.studentId && x.studentId === s.studentId)?.passed ? 'прошёл урок сам' : '',
-    s.qr ? 'отметился по QR' : '',
     s.mode === 'online' ? 'учится онлайн' : '',
     s.inRoster ? '' : 'нет в списке группы',
   ].filter(Boolean).join(' · ');
@@ -290,10 +289,24 @@ function attendanceHtml(list) {
       ${t.late ? `<span>опоздали <b>${t.late}</b></span>` : ''}${t.excused ? `<span>отпросились <b>${t.excused}</b></span>` : ''}
       <span class="${t.absent ? 'att-bad' : ''}">${m.live ? 'ещё нет' : 'не были'} <b>${t.absent}</b></span>
     </div>
-    <div class="att-grid">${m.students.map((s) => `<div class="att-st att-${s.status}"><b>${esc(s.name)}</b>${pill(s)}${extra(s) ? `<span class="muted small">${extra(s)}</span>` : ''}</div>`).join('')}</div>
-    <p class="note" style="margin-top:8px">Минуты онлайн — сколько урок был открыт у ученика (это не подтверждает, что он слушал). В классе — отметился по QR или подключён к той же сети, что ваш компьютер.</p>
+    ${m.disputed ? `<div class="callout orange att-disp"><b>Проверьте ${m.disputed} ${plural(m.disputed, 'отметку', 'отметки', 'отметок')}</b> — отмечены «в классе», но не из сети класса: возможно, код переслали. У ученика — «верно» или «на самом деле онлайн / не был».</div>` : ''}
+    <div class="att-grid">${m.students.map((s) => `<div class="att-st att-${s.status}${s.flags?.length && !s.manual ? ' att-flag' : ''}"><b>${s.studentId ? `<a href="#/students/${s.studentId}">${esc(s.name)}</a>` : esc(s.name)}</b>${pill(s)}${s.manual ? '<span class="pill purple">вручную</span>' : ''}${s.flags?.includes('net') && !s.manual ? '<span class="pill orange">спорно: не из сети класса</span>' : ''}
+      ${extra(s) ? `<span class="muted small">${extra(s)}</span>` : ''}
+      ${s.evidence?.length ? `<span class="att-why">${s.evidence.map(esc).join(' · ')}</span>` : ''}
+      ${s.studentId && !m.live ? markButtons(s, m) : s.studentId && m.live && s.status === 'absent' ? `<span class="att-acts"><button type="button" class="text-btn" data-mark="class" data-st="${s.studentId}" data-m="${m.id}">в классе без устройства</button></span>` : ''}</div>`).join('')}</div>
+    <p class="note" style="margin-top:8px">В классе — отметился QR (телефон) или кодом класса с экрана (ноутбук); без кода — если подключён к той же сети, что ваш компьютер. Онлайн — страница урока открыта (минуты и доля времени на экране). Ручная отметка — только исключения, с причиной.</p>
     ${t.roster ? '' : `<p class="note" style="margin-top:8px">Список группы пуст — добавьте учеников в <a href="#/groups/${g.id}">группу</a>, чтобы видеть, кого нет.</p>`}`;
 }
+
+// Ручная отметка — исключения: «в классе без устройства», разбор спорного (с причиной; «авто» — вернуть автоматическую)
+function markButtons(s, m) {
+  const b = (st, t) => `<button type="button" class="text-btn" data-mark="${st}" data-st="${s.studentId}" data-m="${m.id}">${t}</button>`;
+  if (s.manual) return `<span class="att-acts">${b('auto', 'вернуть автоматическую')}</span>`;
+  if (s.flags?.includes('net')) return `<span class="att-acts">${b('class', 'верно, был в классе')}${b('online', 'был онлайн')}${b('absent', 'не был')}</span>`;
+  if (s.status === 'absent') return `<span class="att-acts">${b('class', 'был в классе без устройства')}${b('excused', 'уважительная причина')}</span>`;
+  return '';
+}
+const MARK_TEXT = { class: 'в классе', online: 'онлайн', absent: 'не был', excused: 'уважительная причина', auto: 'автоматическая отметка' };
 
 async function loadAttendance() {
   const box = $('#lpAtt');
@@ -303,7 +316,21 @@ async function loadAttendance() {
   if (gid) { try { list = await api('/api/teacher/lessons/' + id + '/attendance?group=' + gid); } catch { return; } }
   if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
   box.innerHTML = attendanceHtml(list);
-  box.onclick = (e) => { const b = e.target.closest('[data-att]'); if (b) { S.attPick = Number(b.dataset.att); box.innerHTML = attendanceHtml(list); } };
+  box.onclick = async (e) => {
+    const b = e.target.closest('[data-att]');
+    if (b) { S.attPick = Number(b.dataset.att); box.innerHTML = attendanceHtml(list); return; }
+    const mk = e.target.closest('[data-mark]');
+    if (!mk) return;
+    const st = mk.dataset.mark;
+    let reason = '';
+    if (st !== 'auto') {
+      const ok = await confirmDialog({ title: 'Отметить: ' + MARK_TEXT[st] + '?', text: '<p class="note">Ручная отметка — только для исключений. Напишите причину — она сохранится в истории.</p><input class="input" id="markWhy" placeholder="Например: был в классе, сел телефон" maxlength="200" style="width:100%">', ok: 'Отметить' });
+      if (!ok) return;
+      reason = (document.getElementById('markWhy')?.value || '').trim();
+    }
+    try { await api('/api/teacher/meetings/' + mk.dataset.m + '/mark', { method: 'POST', body: { studentId: mk.dataset.st, status: st, reason } }); toast('Отмечено'); loadAttendance(); }
+    catch (err) { toast(err.message); }
+  };
 }
 
 // ───────── «Как прошёл урок»: план автора (минуты слайдов) и факт по пульту — само, по занятиям группы (SPEC.md, модуль 5)

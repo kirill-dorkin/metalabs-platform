@@ -107,3 +107,26 @@ export async function lessonForGroups(lessonId, now = Date.now()) {
   return out;
 }
 
+// Страница ученика: присутствие по каждому занятию (с объяснением), уроки и тесты, итоговые, на что обратить внимание
+export async function studentReport(studentId, now = Date.now()) {
+  const db = await (await import('../db.js')).getDb();
+  const r = await db.get('SELECT id, group_id FROM students WHERE id = ?', [String(studentId)]);
+  if (!r) throw Object.assign(new Error('Ученик не найден'), { status: 404 });
+  const group = await groups.get(r.group_id, { withArchived: true, withDevices: true });
+  const st = [...group.students, ...(group.archivedStudents || [])].find((x) => x.id === r.id);
+  const [att, journal, a] = await Promise.all([groupAttendance(group, now), studentsTable(0, group), groupAnalytics(group, now)]);
+  const key = 's:' + st.id;
+  const meetings = att.meetings.map((m) => ({ id: m.id, lessonId: m.lessonId, name: program.lessonName(m.lessonId), startedAt: m.startedAt, scheduledAt: m.scheduledAt, live: m.live, minutes: m.minutes, cell: m.cells[key] || null }))
+    .concat((att.nodata || []).map((x) => ({ id: x.id, nodata: true, startedAt: x.startedAt })))
+    .sort((x, y) => y.startedAt - x.startedAt);
+  const row = journal.rows.find((x) => x.key === key) || { cells: {}, passed: 0, lessons: 0, avg: null };
+  const lessons = journal.columns.map((c) => ({ id: c.id, title: c.exam ? c.title : program.lessonName(c.id), exam: !!c.exam, cell: row.cells[c.id] || null }));
+  const per = att.perStudent[key] || null;
+  return {
+    student: { id: st.id, fullName: st.fullName, mode: st.mode, archived: st.archived, devices: st.devices || 0 },
+    group: { id: group.id, title: group.title },
+    attendance: { summary: per, meetings },
+    lessons, passed: row.passed, lessonsTotal: row.lessons, avg: row.avg, passPercent: journal.passPercent,
+    attention: (a.attention.find((x) => x.studentId === st.id) || { reasons: [] }).reasons,
+  };
+}

@@ -18,6 +18,7 @@
 import crypto from 'node:crypto';
 import qrcode from 'qrcode-generator';
 import { getDb } from '../db.js';
+import { limit, exhausted } from '../limits.js';
 import { HttpError } from '../http.js';
 import * as groups from './groups.js';
 import * as settings from './settings.js';
@@ -33,6 +34,12 @@ const CODE_RE = /^[a-z0-9]{8}$/;
 export const QR_STEP_MS = 30_000;
 const qrSecret = () => crypto.createHash('sha256').update('qr:' + (process.env.SESSION_SECRET || process.env.TEACHER_PASSWORD || 'teacher')).digest();
 const qrToken = (code, step) => crypto.createHmac('sha256', qrSecret()).update(code + ':' + step).digest('base64url').slice(0, 12);
+// Код класса для ноутбука (QR с ноутбука не отсканировать): 4 цифры, видны только на экране в классе, меняются вместе с QR
+export const classCode = (code, step) => String(crypto.createHmac('sha256', qrSecret()).update('cc:' + code + ':' + step).digest().readUInt32BE(0) % 10000).padStart(4, '0');
+const ccValid = (code, cc, now) => {
+  const step = Math.floor(now / QR_STEP_MS);
+  return /^\d{4}$/.test(String(cc || '')) && [step, step - 1].some((s2) => classCode(code, s2) === String(cc));
+};
 const qrValid = (code, t, now) => {
   const step = Math.floor(now / QR_STEP_MS);
   return [step, step - 1].some((s) => { const a = Buffer.from(qrToken(code, s)), b = Buffer.from(String(t || '')); return a.length === b.length && crypto.timingSafeEqual(a, b); });
@@ -48,6 +55,44 @@ export function netOf(ip) {
 // сети пульта за занятие (у занятий до этой версии — один адрес teacher_ip)
 const nets = (m) => { try { const l = JSON.parse(m.teacher_ips || '[]'); return l.length ? l : m.teacher_ip ? [netOf(m.teacher_ip)] : []; } catch { return []; } };
 const withNet = (list, ip) => { const n = netOf(ip); return !n || list.includes(n) ? list : [...list, n].slice(-5); };
+
+// ───────── Время по местному часовому поясу (объяснения статуса, расписание группы)
+const TZ = () => process.env.APP_TZ || 'Asia/Bishkek';
+export const hhmm = (ms) => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: TZ() });
+function tzParts(ms) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ(), year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return { y: +p.year, mo: +p.month, d: +p.day, h: +p.hour, mi: +p.minute, wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday) + 1 };
+}
+// момент «день dayMs (местный), время hh:mm» в UTC
+function localAt(dayMs, t) {
+  const p = tzParts(dayMs), [h, mi] = String(t).split(':').map(Number);
+  const guess = Date.UTC(p.y, p.mo - 1, p.d, h, mi);
+  const q = tzParts(guess);
+  return guess - (Date.UTC(q.y, q.mo - 1, q.d, q.h, q.mi) - guess);
+}
+// Расписание группы: [{ d: 1…7 (пн…вс), t: 'ЧЧ:ММ' }] — начало пары ближе всего к началу трансляции (± 90 мин)
+export function scheduledStart(schedule, at) {
+  if (!Array.isArray(schedule) || !schedule.length) return null;
+  const wd = tzParts(at).wd;
+  let best = null;
+  for (const x of schedule) {
+    if (Number(x.d) !== wd) continue;
+    const t = localAt(at, x.t);
+    if (Math.abs(t - at) <= 90 * 60_000 && (best === null || Math.abs(t - at) < Math.abs(best - at))) best = t;
+  }
+  return best;
+}
+// Пары по расписанию за период [from, to) — для «нет данных: трансляции не было»
+export function scheduledSlots(schedule, from, to) {
+  if (!Array.isArray(schedule) || !schedule.length) return [];
+  const out = [];
+  for (let day = from - 24 * 3600_000; day < to + 24 * 3600_000; day += 24 * 3600_000) {
+    const wd = tzParts(day).wd;
+    for (const x of schedule) if (Number(x.d) === wd) { const t = localAt(day, x.t); if (t >= from && t < to && !out.includes(t)) out.push(t); }
+  }
+  return out.sort((a, b) => a - b);
+}
+const parseSchedule = (v) => { try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
 
 // ───────── Ссылка и её занятие — одним запросом
 async function roomOf(code) {
@@ -162,7 +207,9 @@ export async function beat(code, body, ip, now = Date.now()) {
       class_beats = class_beats + ?, online_beats = online_beats + ?, student_id = COALESCE(student_id, ?) WHERE meeting_id = ? AND name_key = ?`,
     [Math.max(now, Number(row.last_seen)), add, vis ? add : 0, d > GAP_MS ? 1 : 0, inClass ? 1 : 0, inClass ? 0 : 1, who.studentId, m.id, row.name_key]);
   }
-  return { tracking: true, next: BEAT_MS, place: inClass ? 'class' : 'online', name: who.name };
+  // ученику: отметился ли «в классе» и не идёт ли вторая отметка (тогда страница попросит код с экрана ещё раз)
+  const checkedIn = !!row?.checkin_at, check2 = Number(m.check2_at || 0) > 0;
+  return { tracking: true, next: BEAT_MS, place: inClass || checkedIn ? 'class' : 'online', name: who.name, checkedIn, needCheck2: check2 && checkedIn && !row?.check2_at };
 }
 
 // «Не смогу быть на уроке» — заранее, по ссылке группы; причина — одной строкой
@@ -189,24 +236,50 @@ export async function forgetDevice(code, device) {
 // ───────── Итоги
 // Статус ученика на занятии (считается при показе — пороги из настроек можно менять без пересчёта базы).
 // mode — формат обучения ученика (class / online): онлайн у очного — «онлайн вместо очного».
-export function statusOf(row, meeting, excuseRow, now = Date.now(), mode = 'class', cfg = settings.DEFAULTS) {
+export function statusOf(row, meeting, excuseRow, now = Date.now(), mode = 'class', cfg = settings.DEFAULTS, ctx = {}) {
   const m = meeting.active ? meeting : effective(meeting, now);
-  const start = Number(m.started_at);
+  const start = ctx.ref ?? Number(m.started_at); // начало пары: по расписанию, иначе — начало трансляции
   const lateMs = cfg.lateMin * 60_000;
-  if (!row) return { status: excuseRow ? 'excused' : 'absent', reason: excuseRow?.reason || null };
-  // в классе: отметился по QR с экрана — или «я здесь» шли из той же сети, что пульт преподавателя
-  const place = row.checkin_at || Number(row.class_beats) >= Number(row.online_beats) ? 'class' : 'online';
+  const evidence = [], flags = [];
+  // ручная отметка (исключения: «в классе без устройства», разбор спорного) — сильнее автоматической
+  if (ctx.mark && ctx.mark.status !== 'auto') {
+    const st = ctx.mark.status;
+    evidence.push('отмечено вручную ' + hhmm(Number(ctx.mark.at)) + (ctx.mark.reason ? ': «' + ctx.mark.reason + '»' : ''));
+    if (st === 'absent' || st === 'excused') return { status: st, reason: ctx.mark.reason || null, manual: true, evidence, flags };
+    const place = st === 'online' ? 'online' : 'class';
+    return { status: 'present', place, manual: true, minutes: row ? Math.round(Number(row.online_ms) / 60_000) : 0, instead: place === 'online' && mode === 'class', watched: null, late: false, lateMin: 0, left: false, gaps: 0, qr: !!row?.checkin_at, evidence, flags, reason: ctx.mark.reason || null };
+  }
+  if (!row) {
+    if (excuseRow) evidence.push('отпросился заранее: «' + excuseRow.reason + '»');
+    return { status: excuseRow ? 'excused' : 'absent', reason: excuseRow?.reason || null, evidence, flags };
+  }
+  // в классе: отметился QR или кодом класса — или «я здесь» шли из той же сети, что пульт преподавателя
+  const checked = !!row.checkin_at;
+  const place = checked || Number(row.class_beats) >= Number(row.online_beats) ? 'class' : 'online';
+  if (checked) {
+    const net = row.checkin_net || '', teacherNets = ctx.nets || [];
+    const sameNet = net && teacherNets.includes(net);
+    evidence.push((row.checkin_way === 'code' ? 'код класса ' : 'QR ') + hhmm(Number(row.checkin_at)) + (sameNet ? ', сеть класса' : net && teacherNets.length ? ', другая сеть' : ''));
+    if (net && teacherNets.length && !sameNet) flags.push('net'); // отметился «в классе», но не из сети класса — возможно, код переслали
+  } else if (place === 'class') evidence.push('сеть класса, без кода');
   const minutes = Math.round(Number(row.online_ms) / 60_000);
-  const late = Number(row.first_seen) - start > lateMs;
-  // «ушёл раньше» — только онлайн: время в классе не измеряем (телефон после QR-отметки молчит — это не уход)
-  const left = place === 'online' && !m.live && m.end - Number(row.last_seen) > lateMs;
-  // в классе: был — и всё; онлайн — по доле занятия, когда урок был открыт у ученика
+  const arrived = checked ? Math.min(Number(row.checkin_at), Number(row.first_seen)) : Number(row.first_seen);
+  const late = arrived - start > lateMs;
+  // «ушёл раньше»: онлайн — страница закрыта задолго до конца; в классе — не отметился во второй раз
+  const check2 = Number(ctx.check2 || 0);
+  const leftClass = place === 'class' && check2 > 0 && !row.check2_at && arrived < check2;
+  const left = leftClass || (place === 'online' && !m.live && m.end - Number(row.last_seen) > lateMs);
+  if (row.check2_at) evidence.push('вторая отметка ' + hhmm(Number(row.check2_at)));
+  else if (leftClass) evidence.push('во второй раз не отметился (' + hhmm(check2) + ')');
   const share = Number(row.online_ms) / m.active;
+  const watched = Number(row.online_ms) ? Math.round((Number(row.visible_ms) / Number(row.online_ms)) * 100) : null;
+  if (minutes) evidence.push(`страница урока открыта ${minutes} мин` + (watched !== null ? `, на экране ${watched}% времени` : ''));
+  if (late) evidence.push(`пришёл ${hhmm(arrived)}, пара с ${hhmm(start)}`);
   const status = place === 'class' || share * 100 >= cfg.presentPercent ? 'present' : 'partial';
   return {
-    status, place, minutes, instead: place === 'online' && mode === 'class', watched: Number(row.online_ms) ? Math.round((Number(row.visible_ms) / Number(row.online_ms)) * 100) : null,
-    late, lateMin: late ? Math.round((Number(row.first_seen) - start) / 60_000) : 0, left, gaps: Number(row.gaps),
-    firstSeen: Number(row.first_seen), lastSeen: Number(row.last_seen), qr: !!row.checkin_at,
+    status, place, minutes, instead: place === 'online' && mode === 'class', watched,
+    late, lateMin: late ? Math.round((arrived - start) / 60_000) : 0, left, leftClass, gaps: Number(row.gaps),
+    firstSeen: Number(row.first_seen), lastSeen: Number(row.last_seen), qr: checked, way: row.checkin_way || (checked ? 'qr' : null), evidence, flags,
   };
 }
 
@@ -217,6 +290,7 @@ async function meetingsView(db, meetings, groupOf, now) {
   const ids = meetings.map((m) => m.id), rooms = [...new Set(meetings.map((m) => m.room_code))];
   const rows = await db.all(`SELECT * FROM attendance WHERE meeting_id IN (${ids.map(() => '?').join(', ')})`, ids);
   const excuses = await db.all(`SELECT * FROM attendance_excuses WHERE room_code IN (${rooms.map(() => '?').join(', ')})`, rooms);
+  const marks = await db.all(`SELECT * FROM attendance_marks WHERE meeting_id IN (${ids.map(() => '?').join(', ')}) ORDER BY at`, ids);
   return meetings.map((raw) => {
     const m = effective(raw, now);
     const group = groupOf(m.group_id);
@@ -230,10 +304,14 @@ async function meetingsView(db, meetings, groupOf, now) {
       ...mine.filter((r) => !(r.student_id && ids2.has(r.student_id)) && !(!r.student_id && keys.has(r.name_key)))
         .map((r) => ({ name: r.full_name, key: r.name_key, studentId: null, mode: 'class', inRoster: false, row: r, ex: null })),
     ];
-    const students = people.map(({ row, ex: e, ...p }) => ({ ...p, ...statusOf(row, m, e, now, p.mode, cfg) })).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    const ref = scheduledStart(group ? group.schedule : null, Number(m.started_at));
+    const ctx0 = { nets: nets(m), ref: ref ?? undefined, check2: Number(m.check2_at || 0) };
+    const markOf = (sid) => (sid ? marks.filter((x) => x.meeting_id === m.id && x.student_id === sid).pop() || null : null);
+    const students = people.map(({ row, ex: e, ...p }) => ({ ...p, ...statusOf(row, m, e, now, p.mode, cfg, { ...ctx0, mark: markOf(p.studentId) }) })).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
     const count = (f) => students.filter(f).length;
     return {
       id: m.id, lessonId: m.lesson_id, groupId: m.group_id, startedAt: Number(m.started_at), endedAt: m.live ? null : m.end,
+      scheduledAt: ref, check2At: Number(m.check2_at || 0) || null, disputed: students.filter((x) => x.flags?.length && !x.manual).length,
       live: m.live, minutes: Math.round(m.active / 60_000),
       totals: {
         roster: list.length, here: count((s) => s.status === 'present' || s.status === 'partial'),
@@ -271,8 +349,14 @@ export async function groupAttendance(group, now = Date.now()) {
     p.streak = s.status === 'absent' ? p.streak + 1 : 0; // пропуски подряд (по последним занятиям)
     per.set(keyOf(s), p);
   }
+  // пары по расписанию без трансляции за 4 недели (не раньше, чем группа появилась): «нет данных», а не «не был»
+  const from = Math.max(now - 28 * 24 * 3600_000, Number(group.createdAt || 0));
+  const nodata = scheduledSlots(group.schedule, from, now - 90 * 60_000)
+    .filter((t) => !meetings.some((m) => Math.abs(m.startedAt - t) <= 90 * 60_000 || (m.scheduledAt && m.scheduledAt === t)))
+    .map((t) => ({ id: 'nodata:' + t, nodata: true, startedAt: t }));
   return {
-    meetings: meetings.map((m) => ({ id: m.id, lessonId: m.lessonId, startedAt: m.startedAt, live: m.live, minutes: m.minutes, cells: Object.fromEntries(m.students.map((s) => [keyOf(s), { status: s.status, place: s.place || null, minutes: s.minutes ?? null, late: !!s.late, lateMin: s.lateMin || 0, instead: !!s.instead, reason: s.reason || null }])) })),
+    nodata,
+    meetings: meetings.map((m) => ({ id: m.id, lessonId: m.lessonId, startedAt: m.startedAt, scheduledAt: m.scheduledAt, live: m.live, minutes: m.minutes, disputed: m.disputed, cells: Object.fromEntries(m.students.map((s) => [keyOf(s), { status: s.status, place: s.place || null, minutes: s.minutes ?? null, late: !!s.late, lateMin: s.lateMin || 0, instead: !!s.instead, reason: s.reason || null, left: !!s.left, manual: !!s.manual, flags: s.flags || [], evidence: s.evidence || [], way: s.way || null }])) })),
     perStudent: Object.fromEntries([...per.entries()].map(([k, p]) => {
       const counted = p.present + p.partial + p.absent; // «отпросился» не портит посещаемость
       return [k, { ...p, percent: counted ? Math.round(((p.present + p.partial * 0.5) / counted) * 100) : null }];
@@ -293,33 +377,76 @@ export async function checkinQr(code, base, now = Date.now()) {
   q.addData(url);
   q.make();
   const g = await groups.find(room.group_id, { cached: true });
-  const checked = Number((await db.get('SELECT COUNT(*) AS n FROM attendance WHERE meeting_id = ? AND checkin_at IS NOT NULL', [m.id])).n);
-  const expected = g ? g.students.filter((s) => s.mode === 'class').length : 0;
-  return { url, svg: q.createSvgTag({ cellSize: 8, margin: 4, scalable: true }), refreshIn: (step + 1) * QR_STEP_MS - now, checked, expected, group: g?.title || '' };
+  const second = Number(m.check2_at || 0) > 0;
+  const checked = Number((await db.get(`SELECT COUNT(*) AS n FROM attendance WHERE meeting_id = ? AND ${second ? 'check2_at' : 'checkin_at'} IS NOT NULL`, [m.id])).n);
+  const expected = second
+    ? Number((await db.get('SELECT COUNT(*) AS n FROM attendance WHERE meeting_id = ? AND checkin_at IS NOT NULL', [m.id])).n)
+    : g ? g.students.filter((s) => s.mode === 'class').length : 0;
+  return { url, svg: q.createSvgTag({ cellSize: 8, margin: 4, scalable: true }), classCode: classCode(room.code, step), refreshIn: (step + 1) * QR_STEP_MS - now, checked, expected, second, group: g?.title || '' };
+}
+
+// «Вторая отметка» (середина пары): кто отметился в начале, но не во второй раз — «ушёл раньше»
+export async function startCheck2(code, now = Date.now()) {
+  const { db, room } = await roomOf(code);
+  const m = await openMeeting(db, room.code, now);
+  if (!m) throw new HttpError(409, 'Сначала начните трансляцию урока для группы — «Вести урок»');
+  if (now - Number(m.started_at) < 10 * 60_000) throw new HttpError(409, 'Вторая отметка — в середине пары, не раньше чем через 10 минут после начала');
+  if (!m.check2_at) await db.run('UPDATE class_meetings SET check2_at = ? WHERE id = ?', [now, m.id]);
+  return { ok: true, check2At: Number(m.check2_at || now) };
 }
 
 // Ученик отсканировал QR в классе: отмечен «в классе» на идущем занятии (независимо от сети телефона)
 export async function checkin(code, body, ip, now = Date.now()) {
   const { db, room } = await roomOf(code);
   if (!room.group_id) throw new HttpError(400, 'Эта ссылка без группы');
-  if (!qrValid(room.code, body.t, now)) throw new HttpError(410, 'QR-код устарел — отсканируйте его ещё раз с экрана', { field: 'qr' });
+  const dev = String(body.device || '').slice(0, 80);
+  const way = body.cc !== undefined ? 'code' : 'qr';
+  if (way === 'code') {
+    // код класса вводят руками: неверные попытки ограничены (подобрать 4 цифры нельзя)
+    const kDev = `cc:${room.code}:${dev || ip}`, kIp = `ccip:${netOf(ip)}`;
+    if (await exhausted(kDev, 5, 10 * 60_000, now) || await exhausted(kIp, 30, 10 * 60_000, now)) throw new HttpError(429, 'Слишком много неверных кодов. Подождите несколько минут или отсканируйте QR телефоном.', { field: 'cc' });
+    if (!ccValid(room.code, String(body.cc).trim(), now)) {
+      await limit(kDev, 5, 10 * 60_000, now); await limit(kIp, 30, 10 * 60_000, now);
+      throw new HttpError(400, 'Неверный код. Посмотрите на экран в классе — код меняется каждые 30 секунд.', { field: 'cc' });
+    }
+  } else if (!qrValid(room.code, body.t, now)) throw new HttpError(410, 'QR-код устарел — отсканируйте его ещё раз с экрана', { field: 'qr' });
   const m = await openMeeting(db, room.code, now);
   if (!m) throw new HttpError(409, 'Занятие сейчас не идёт');
   const who = await studentOf(room, body, ip);
-  const dev = String(body.device || '').slice(0, 80);
   // с одного телефона — один ученик за занятие (нельзя отметить друга)
   if (dev) {
     const other = await db.get('SELECT full_name FROM attendance WHERE meeting_id = ? AND checkin_device = ? AND NOT (name_key = ? OR (student_id IS NOT NULL AND student_id = ?))', [m.id, dev, who.key, who.studentId]);
     if (other) throw new HttpError(409, `С этого телефона уже отметился другой ученик: ${other.full_name}`, { field: 'device' });
   }
   const row = await rowOf(db, m.id, who);
+  const second = Number(m.check2_at || 0) > 0 && now >= Number(m.check2_at); // идёт вторая отметка
+  const net = netOf(ip);
   if (!row) {
-    await db.run(`INSERT INTO attendance (meeting_id, name_key, full_name, device, first_seen, last_seen, online_ms, visible_ms, gaps, class_beats, online_beats, student_id, checkin_at, checkin_device)
-      VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, 1, 0, ?, ?, ?)`, [m.id, who.key, who.name, dev, now, now, who.studentId, now, dev]);
+    await db.run(`INSERT INTO attendance (meeting_id, name_key, full_name, device, first_seen, last_seen, online_ms, visible_ms, gaps, class_beats, online_beats, student_id, checkin_at, checkin_device, checkin_way, checkin_net, check2_at)
+      VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, 1, 0, ?, ?, ?, ?, ?, ?)`, [m.id, who.key, who.name, dev, now, now, who.studentId, now, dev, way, net, second ? now : null]);
   } else if (!row.checkin_at) {
-    await db.run('UPDATE attendance SET checkin_at = ?, checkin_device = ?, student_id = COALESCE(student_id, ?) WHERE meeting_id = ? AND name_key = ?', [now, dev, who.studentId, m.id, row.name_key]);
+    await db.run('UPDATE attendance SET checkin_at = ?, checkin_device = ?, checkin_way = ?, checkin_net = ?, check2_at = COALESCE(check2_at, ?), student_id = COALESCE(student_id, ?) WHERE meeting_id = ? AND name_key = ?',
+      [now, dev, way, net, second ? now : null, who.studentId, m.id, row.name_key]);
+  } else if (second && !row.check2_at) {
+    await db.run('UPDATE attendance SET check2_at = ? WHERE meeting_id = ? AND name_key = ?', [now, m.id, row.name_key]);
   }
   const cfg = await settings.attendance();
-  const late = now - Number(m.started_at) - Number(m.paused_ms || 0) > cfg.lateMin * 60_000;
-  return { ok: true, name: who.name, lessonId: m.lesson_id, lessonUrl: `/${m.lesson_id}/?live=${room.code}`, late, lateMin: late ? Math.round((now - Number(m.started_at)) / 60_000) : 0 };
+  const g = await groups.find(room.group_id, { cached: true });
+  const start = scheduledStart(g?.schedule, Number(m.started_at)) ?? Number(m.started_at);
+  const late = !second && now - start > cfg.lateMin * 60_000;
+  return { ok: true, name: who.name, second, lessonId: m.lesson_id, lessonUrl: `/${m.lesson_id}/?live=${room.code}`, late, lateMin: late ? Math.round((now - start) / 60_000) : 0 };
+}
+
+// Ручная отметка — только исключения: ученик в классе без устройства, разбор спорного. status: class | online | absent | excused | auto
+export async function mark(meetingId, { studentId, status, reason }, now = Date.now()) {
+  const db = await getDb();
+  const m = await db.get('SELECT id, group_id FROM class_meetings WHERE id = ?', [String(meetingId)]);
+  if (!m) throw new HttpError(404, 'Занятие не найдено');
+  const g = await groups.find(m.group_id);
+  if (!g || !g.students.some((x) => x.id === studentId)) throw new HttpError(404, 'Ученика нет в группе');
+  if (!['class', 'online', 'absent', 'excused', 'auto'].includes(status)) throw new HttpError(400, 'Неизвестная отметка');
+  const why = String(reason || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (status !== 'auto' && why.length < 3) throw new HttpError(400, 'Напишите причину — например: «был в классе, сел телефон»', { field: 'reason' });
+  await db.run('INSERT INTO attendance_marks (meeting_id, student_id, status, reason, at) VALUES (?, ?, ?, ?, ?)', [m.id, studentId, status, why || null, now]);
+  return { ok: true };
 }

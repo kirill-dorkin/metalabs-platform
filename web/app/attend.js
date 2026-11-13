@@ -1,6 +1,9 @@
 // Посещаемость на странице урока у ученика (ссылка группы). Подключает движок презентаций: <script src="/app/attend.js" data-code data-mode>.
 // 1) Один раз на устройстве: код ученика (6 цифр, выдаёт преподаватель) — сервер привязывает устройство к ученику.
 // 2) Пока урок открыт — раз в 30 секунд «я здесь» (+ видна ли вкладка). Сервер сам считает: в классе / онлайн, минуты, опоздание.
+// 2а) Урок начался — «Где вы?»: в классе — код с экрана (4 цифры; телефон может отсканировать QR), онлайн — ничего не нужно.
+//     Код видно только в классе: онлайн-ученикам по трансляции экран отметки не показывается.
+// 2б) Вторая отметка в середине пары (преподаватель включает) — тем, кто отметился в классе, снова код с экрана.
 // 3) До начала урока — «Не смогу быть на уроке» с причиной.
 // Ученик ничего не отмечает, преподаватель — тоже.
 (function () {
@@ -31,6 +34,9 @@
   .att-card .att-go{background:#253018;color:#edffc4;border-color:#253018;text-align:center;width:100%;margin-top:10px}
   .att-card .att-skip{display:block;margin:14px auto 0;background:none;border:0;color:#5d6455;font:13px Inter,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
   .att-err{color:#b4233a;font-size:13px;margin-top:8px;min-height:1em}
+  .att-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+  .att-two .att-go{margin-top:0}
+  .att-card .att-alt{background:#fff;color:#20231d;border-color:#b9bfae}
   @media (max-width:420px){.att-list{grid-template-columns:1fr}}
   @media (max-width:760px){.att-chip{top:auto;bottom:14px}}`;
   document.head.append(css);
@@ -89,11 +95,48 @@
     });
   }
 
-  function paintChip(state) {
+  const day = () => new Date().toISOString().slice(0, 10);
+  const KEY_PLACE = () => 'ml_place:' + code + ':' + day(); // ответил «онлайн» сегодня — больше не спрашиваем
+  let asking = false;
+  // Код класса с экрана (ноутбук) — «в классе». second — вторая отметка в середине пары
+  function askClassCode(second) {
+    if (asking) return;
+    asking = true;
+    const ov = overlay('<h2>' + (second ? 'Вторая отметка' : 'Где вы на уроке?') + '</h2>'
+      + '<p>' + (second ? 'Преподаватель включил вторую отметку. Впишите код с экрана в классе — 4 цифры.' : esc(me.name) + ' · в классе — впишите код с экрана (4 цифры; телефоном можно отсканировать QR). Онлайн — ничего не нужно.') + '</p>'
+      + '<input id="attCc" inputmode="numeric" maxlength="4" placeholder="····" style="font:700 30px/1 \'JetBrains Mono\',monospace;letter-spacing:.5em;text-align:center">'
+      + '<div class="att-err" id="attErr"></div>'
+      + '<div class="att-two"><button class="att-go" type="button" id="attCcOk">Я в классе</button>'
+      + (second ? '<button class="att-go att-alt" type="button" id="attLater">Позже</button>' : '<button class="att-go att-alt" type="button" id="attOnline">Я онлайн</button>') + '</div>');
+    const input = ov.querySelector('#attCc');
+    input.focus();
+    input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 4); });
+    const close = () => { ov.remove(); asking = false; };
+    const send = async () => {
+      if (input.value.length !== 4) { ov.querySelector('#attErr').textContent = 'В коде 4 цифры — он на экране в классе.'; return; }
+      ov.querySelector('#attCcOk').disabled = true;
+      try {
+        const r = await post('/checkin', { cc: input.value, device: device() });
+        close();
+        paintChip('on', 'class');
+        if (r.late && !second) chipNote('опоздание ' + r.lateMin + ' мин');
+      } catch (err) { ov.querySelector('#attErr').textContent = err.message; ov.querySelector('#attCcOk').disabled = false; }
+    };
+    ov.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+    ov.addEventListener('click', (e) => {
+      if (e.target.id === 'attCcOk') send();
+      if (e.target.id === 'attOnline') { ls.set(KEY_PLACE(), 'online'); close(); }
+      if (e.target.id === 'attLater') close();
+    });
+  }
+  function chipNote(t) { const n = chip && chip.querySelector('.att-note'); if (n) n.textContent = ' · ' + t; }
+
+  function paintChip(state, place) {
     if (!chip) { chip = document.createElement('div'); chip.className = 'att-chip'; document.body.append(chip); }
     chip.classList.toggle('on', state === 'on');
     const who = '<span>' + esc(me.name) + '</span>';
-    if (state === 'on') chip.innerHTML = '<i></i><span>Вы на уроке</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>';
+    if (state === 'on') chip.innerHTML = '<i></i><span>Вы на уроке' + (place === 'class' ? ' · в классе' : place === 'online' ? ' · онлайн' : '') + '</span><span class="att-note"></span> · ' + who
+      + (place === 'online' ? ' <button type="button" data-a="cc">в классе?</button>' : '') + ' <button type="button" data-a="me">не вы?</button>';
     else if (state === 'excused') chip.innerHTML = '<i></i><span>Вы отпросились</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>';
     else chip.innerHTML = '<i></i><span>Урок скоро начнётся</span> · ' + who + ' <button type="button" data-a="ex">Не смогу быть</button>';
     chip.onclick = async (e) => {
@@ -104,6 +147,7 @@
         ls.set('ml_me:' + group.title, ''); me = null; start();
       }
       if (a.dataset.a === 'ex') askExcuse();
+      if (a.dataset.a === 'cc') askClassCode(false);
     };
   }
 
@@ -123,7 +167,10 @@
     if (!me) return;
     try {
       const r = await post('/beat', { device: device(), name: me.free ? me.name : undefined, visible: document.visibilityState !== 'hidden' });
-      if (!chip || !chip.textContent.includes('отпросились') || r.tracking) paintChip(r.tracking ? 'on' : 'wait');
+      if (!chip || !chip.textContent.includes('отпросились') || r.tracking) paintChip(r.tracking ? 'on' : 'wait', r.tracking ? (r.checkedIn ? 'class' : r.place) : null);
+      // урок идёт: в группе со списком — «Где вы?» (один раз за день, если ответил «онлайн»); вторая отметка — по запросу
+      if (r.tracking && !me.free && !r.checkedIn && ls.get(KEY_PLACE()) !== 'online') askClassCode(false); // спрашиваем всех: сеть — только второй признак
+      if (r.tracking && r.needCheck2) askClassCode(true);
     } catch (err) {
       // устройство отвязали (новый код, ученика убрали из группы) — спросим код снова
       if (err.field === 'pin' || err.field === 'name') { me = null; chip?.remove(); chip = null; start(); }

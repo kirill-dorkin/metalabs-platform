@@ -147,3 +147,25 @@ ui('ученик: тест урока по ссылке группы и отме
   assert.ok(await waitFor("document.body.innerText.includes('Готово')"), 'QR: отмечен в классе');
   assert.deepEqual(errors(), []);
 });
+
+ui('ученик с ноутбука: «Где вы на уроке?» → код класса с экрана → «в классе»', async () => {
+  // новое устройство (ноутбук): код ученика один раз, затем вопрос «Где вы?» — урок уже идёт
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  await evaluate("localStorage.removeItem('mlp_device'); Object.keys(localStorage).filter((k) => k.startsWith('ml_place:')).forEach((k) => localStorage.removeItem(k))");
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  assert.ok(await waitFor("document.querySelector('#attPin')"), 'код ученика на новом устройстве');
+  await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.g.students[1].pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  assert.ok(await waitFor("document.querySelector('#attCc')"), 'вопрос «Где вы на уроке?» с полем для кода класса');
+  // неверный код — понятная ошибка
+  await evaluate("(() => { const i = document.querySelector('#attCc'); i.value = '0000'; i.dispatchEvent(new Event('input')); })()");
+  const qr = await call('GET', `/api/live/${seed.code}/checkin-qr`);
+  if (qr.classCode !== '0000') {
+    await evaluate("document.querySelector('#attCcOk').click()");
+    assert.ok(await waitFor("/Неверный код/.test(document.querySelector('#attErr').textContent)"), 'неверный код');
+  }
+  const fresh = await call('GET', `/api/live/${seed.code}/checkin-qr`);
+  await evaluate(`(() => { const i = document.querySelector('#attCc'); i.value = '${fresh.classCode}'; i.dispatchEvent(new Event('input')); document.querySelector('#attCcOk').click(); })()`);
+  assert.ok(await waitFor("!document.querySelector('#attCc') && /в классе/.test(document.querySelector('.att-chip').innerText)"), 'отмечен «в классе»');
+  assert.match(await evaluate("document.querySelector('.att-chip').innerText"), /Беков Тимур/);
+  assert.deepEqual(errors(), []);
+});

@@ -99,7 +99,7 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
     const all = students.filter((s) => s.group_id === r.id).map((s) => studentView(s, devices[s.id] || 0)).sort(byName);
     const active = all.filter((s) => !s.archived);
     const g = {
-      id: r.id, title: r.title, createdAt: Number(r.created_at), archived: !!Number(r.archived),
+      id: r.id, title: r.title, createdAt: Number(r.created_at), archived: !!Number(r.archived), schedule: scheduleOf(r.schedule),
       students: active, count: active.length, roster: active.map((s) => s.fullName),
       ...(withArchived ? { archivedStudents: all.filter((s) => s.archived) } : {}),
     };
@@ -152,6 +152,26 @@ export async function create({ title, students, roster, mode = 'class' }) {
 }
 
 // title, archived — группа; roster — весь список строками (кого нет в нём — в архив, новых — добавить, формат сохраняется)
+// Расписание группы: [{ d: 1…7 (пн…вс), t: 'ЧЧ:ММ' }] — по нему опоздание и «пары без трансляции» (посещаемость v2)
+const scheduleOf = (v) => { try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+export async function setSchedule(id, schedule) {
+  const g = await get(id);
+  if (!Array.isArray(schedule)) throw new HttpError(400, 'Расписание — список дней и времени', { field: 'schedule' });
+  const clean = [];
+  for (const x of schedule) {
+    const d = Number(x?.d), t = String(x?.t || '');
+    if (!Number.isInteger(d) || d < 1 || d > 7) throw new HttpError(400, 'День недели — от понедельника до воскресенья', { field: 'schedule' });
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) throw new HttpError(400, 'Время начала пары — ЧЧ:ММ, например 18:00', { field: 'schedule' });
+    if (!clean.some((y) => y.d === d && y.t === t)) clean.push({ d, t });
+  }
+  if (clean.length > 14) throw new HttpError(400, 'Слишком много пар в неделю', { field: 'schedule' });
+  clean.sort((a, b) => a.d - b.d || a.t.localeCompare(b.t));
+  const db = await getDb();
+  await db.run('UPDATE study_groups SET schedule = ? WHERE id = ?', [JSON.stringify(clean), g.id]);
+  forget(g.id);
+  return get(g.id);
+}
+
 export async function update(id, { title, roster, archived }) {
   const g = await get(id);
   const db = await getDb();

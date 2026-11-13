@@ -195,6 +195,16 @@ const SCHEMA = (big) => [
     step INTEGER NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS slide_log_meeting ON slide_log(meeting_id, at)`,
+  // ручные отметки посещаемости — только исключения: «в классе без устройства», разбор спорных. Только добавление строк:
+  // действует последняя по времени отметка ученика на занятии (status = 'auto' — вернуть автоматическую)
+  `CREATE TABLE IF NOT EXISTS attendance_marks (
+    meeting_id TEXT NOT NULL,
+    student_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    reason TEXT,
+    at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS attendance_marks_meeting ON attendance_marks(meeting_id, student_id, at)`,
   // неудачные входы преподавателя по адресу — защита от подбора пароля (общая для всех копий сервера)
   `CREATE TABLE IF NOT EXISTS login_attempts (
     ip TEXT PRIMARY KEY,
@@ -237,6 +247,12 @@ const MIGRATIONS = [
   ['exam_sessions', 'roster_frozen', 'INTEGER NOT NULL DEFAULT 0'],
   // когда задано место группы в программе (пока не задано — уроки группе вести нельзя: сначала указать, где группа)
   ['study_groups', 'program_at', 'BIGINT'],
+  // посещаемость v2 (SPEC.md, модуль 14): как отметился «в классе» (qr / code), из какой сети; вторая отметка; расписание группы
+  ['attendance', 'checkin_way', 'TEXT'],
+  ['attendance', 'checkin_net', 'TEXT'],
+  ['attendance', 'check2_at', 'BIGINT'],
+  ['class_meetings', 'check2_at', 'BIGINT'],
+  ['study_groups', 'schedule', 'TEXT'],
 ];
 
 // Версия схемы: если в базе та же — при запуске сервера ничего не создаём и не проверяем (один запрос вместо десятков)
