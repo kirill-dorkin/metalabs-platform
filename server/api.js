@@ -15,7 +15,7 @@ import { studentsTable } from './services/students.js';
 import { buildStats } from './reports/stats.js';
 import { renderPdf } from './reports/pdf.js';
 import { renderCsv } from './reports/csv.js';
-import { checkPassword, issueCookie, clearCookie, isTeacher, requireTeacher, usingDefaultPassword } from './auth.js';
+import { checkPassword, issueCookie, clearCookie, isTeacher, requireTeacher, usingDefaultPassword, usingDerivedSecret } from './auth.js';
 import { getDb } from './db.js';
 import { runSandboxAsync } from '../engine/sandbox/index.js';
 import { wrap, clientIp, attemptToken as token, isDeployed, rateLimit, sendCsv, errorHandler } from './http.js';
@@ -102,15 +102,21 @@ export function createApi() {
   }));
 
   // ───────── Преподаватель: вход
-  api.get('/teacher/me', (req, res) => res.json({ teacher: isTeacher(req), defaultPassword: usingDefaultPassword(), deployed: isDeployed() }));
-  api.post('/teacher/login', (req, res) => {
+  api.get('/teacher/me', (req, res) => {
+    const teacher = isTeacher(req);
+    res.json({ teacher, defaultPassword: usingDefaultPassword(), deployed: isDeployed(), ...(teacher ? { derivedSecret: usingDerivedSecret() } : {}) });
+  });
+  api.post('/teacher/login', wrap(async (req, res) => {
     if (usingDefaultPassword() && isDeployed()) return res.status(503).json({ error: 'На сервере не задан пароль. Добавьте переменную окружения TEACHER_PASSWORD и перезапустите.' });
-    const r = checkPassword(req.body?.password, clientIp(req));
-    if (r.locked) return res.status(429).json({ error: 'Слишком много попыток. Подождите минуту.' });
+    const r = await checkPassword(req.body?.password, clientIp(req));
+    if (r.locked) {
+      res.setHeader('Retry-After', String(r.retryAfter));
+      return res.status(429).json({ error: `Слишком много неверных паролей. Вход с этого устройства закрыт на ${Math.ceil(r.retryAfter / 60)} мин.` });
+    }
     if (!r.ok) return res.status(401).json({ error: 'Неверный пароль' });
     issueCookie(res, req.secure);
     res.json({ ok: true });
-  });
+  }));
   api.post('/teacher/logout', (req, res) => { clearCookie(res); res.json({ ok: true }); });
 
   const T = express.Router();

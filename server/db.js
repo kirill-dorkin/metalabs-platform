@@ -4,7 +4,9 @@
 //   quiz_reviews               — наборы «возврата» к прошлым темам
 //   exam_sessions, exam_attempts — итоговые тесты блоков (сессия по коду и попытки в ней)
 //   live_rooms                 — трансляция урока: что сейчас на экране у преподавателя (ученики следуют)
-// Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные не удаляются и не переписываются.
+//   login_attempts             — неудачные входы преподавателя по адресу (защита от подбора пароля)
+// Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
+// (из login_attempts строка удаляется после верного пароля — это служебный счётчик, не данные учеников).
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -87,6 +89,13 @@ const SCHEMA = (big) => [
     version ${big} NOT NULL,
     created_at ${big} NOT NULL,
     updated_at ${big} NOT NULL
+  )`,
+  // неудачные входы преподавателя по адресу — защита от подбора пароля (общая для всех копий сервера)
+  `CREATE TABLE IF NOT EXISTS login_attempts (
+    ip TEXT PRIMARY KEY,
+    fails INTEGER NOT NULL,
+    window_start ${big} NOT NULL,
+    locked_until ${big} NOT NULL
   )`,
 ];
 

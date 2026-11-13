@@ -9,7 +9,8 @@ export class HttpError extends Error {
 
 export const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-export const clientIp = (req) => String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+// Адрес ученика или преподавателя. На Vercel x-real-ip ставит сам Vercel (подделать нельзя); x-forwarded-for — запасной вариант.
+export const clientIp = (req) => String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
 
 // Токен попытки ученика: заголовок X-Attempt-Token
 export const attemptToken = (req) => String(req.headers['x-attempt-token'] || '').trim();

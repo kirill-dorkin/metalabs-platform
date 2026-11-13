@@ -10,6 +10,7 @@ import { mountShell } from '/app/shell.js';
 
 const app = $('#app');
 let ready = false;
+let warn = ''; // предупреждение о настройке сервера — над каждым разделом кабинета
 
 function renderLogin(me) {
   $('#hdr').classList.add('hidden');
@@ -58,6 +59,7 @@ async function route() {
     else if (section === 'bank') await renderBank(rest);
     else if (section === 'admin') await admin.render();
     else location.replace('#/lessons');
+    if (warn) app.querySelector('main')?.insertAdjacentHTML('afterbegin', warn);
     if (!rest.length) window.scrollTo(0, 0);
   } catch (e) {
     if (e.status === 401) return start();
@@ -76,6 +78,9 @@ async function renderBank([kind, a, b]) {
 async function start() {
   const me = await api('/api/teacher/me');
   if (!me.teacher) return renderLogin(me);
+  warn = me.derivedSecret && me.deployed
+    ? '<div class="callout orange" style="margin-bottom:16px">На сервере не задан <b>SESSION_SECRET</b> — вход работает, но ключ входа выводится из пароля. Добавьте в Vercel переменную <code>SESSION_SECRET</code> (случайная строка от 32 символов) и сделайте новую выкладку.</div>'
+    : '';
   $('#hdr').classList.remove('hidden');
   if (!ready) {
     // общая шапка сайта; справа от разделов — период для результатов

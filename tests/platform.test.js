@@ -213,3 +213,16 @@ test('возврат: худшие вопросы прошлых уроков, �
   const r2 = (await call('POST', '/api/teacher/reviews', { lessonId: 'html/12' })).data;
   assert.ok(!r2.questions.some((q) => r.questions.some((x) => x.id === q.id)));
 });
+
+test('подбор пароля: 5 ошибок с одного адреса закрывают вход с него (счётчик в базе), другие адреса входят', async () => {
+  const login = (password, ip) => fetch(base + '/api/teacher/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-real-ip': ip }, body: JSON.stringify({ password }) });
+  for (let i = 0; i < 4; i++) assert.equal((await login('wrong', '203.0.113.7')).status, 401);
+  const locked = await login('wrong', '203.0.113.7');
+  assert.equal(locked.status, 429);
+  assert.ok(Number(locked.headers.get('retry-after')) > 0);
+  assert.equal((await login('test-pass', '203.0.113.7')).status, 429, 'даже верный пароль не принимается, пока адрес закрыт');
+  assert.equal((await login('test-pass', '203.0.113.8')).status, 200, 'другой адрес входит');
+  const { getDb } = await import('../server/db.js');
+  const row = await (await getDb()).get('SELECT fails, locked_until FROM login_attempts WHERE ip = ?', ['203.0.113.7']);
+  assert.ok(Number(row.locked_until) > Date.now(), 'блокировка записана в базу — общая для всех копий сервера');
+});
