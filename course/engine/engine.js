@@ -59,12 +59,14 @@ function menuRow(id, icon, title, about, key, hidden) {
 document.title = FULL + ' · MetaLabs';
 // Верхняя панель (15.11, просьба преподавателя): урок · состояние трансляции · ученик, тема, меню — в стиле платформы.
 // Не лежит на слайде: слайд уменьшается под неё (.viewport ниже панели). Во весь экран (проектор) — панели нет.
-document.body.innerHTML = '<header class="tb" id="topbar"><a class="tb-brand" href="/" title="Все уроки курса"><span class="tb-mark" aria-hidden="true">{ }</span><span class="tb-l"><b>' + esc(TR.name) + ' #' + L.n + '</b><small>' + esc(L.title) + '</small></span></a>'
+document.body.innerHTML = '<header class="tb" id="topbar"><a class="tb-brand" href="/" title="Все уроки курса"><span class="tb-mark" aria-hidden="true">{ }</span><span class="tb-l"><b>' + esc(TR.name) + ' #' + L.n + ' · ' + esc(L.title) + '</b><small id="tbSection"></small></span></a>'
   + '<div class="tb-mid" id="tbMid"></div><span class="tb-me" id="tbMe"></span><div class="tb-right" id="tbRight"></div></header>'
   + '<div class="viewport"><div class="deck" id="deck"><main class="stage" id="stage" aria-label="Слайды урока" aria-live="polite"></main>'
-  + '<footer class="bar"><div class="bar-left"><a class="brand" href="/" title="Все уроки курса"><span class="brand-mark" aria-hidden="true">{ }</span><span>' + TR.brand + '</span><small>' + TR.name + ' · урок ' + L.n + '</small></a>'
-  + '<button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div><div class="bar-mid"><nav class="segments" id="segments" aria-label="Слайды урока"></nav><a class=\"ms-credit\" href=\"https://www.instagram.com/microstudio_official/\" target=\"_blank\" rel=\"noopener\">Разработано <b>MicroStudio</b></a></div>'
-  + '<div class="bar-right"><span class="live-chip" id="liveChip" hidden></span><span class="bar-section" id="sectionTitle"></span><span class="bar-count" id="slideCounter"></span><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд">←</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд">→</button></div></footer>'
+  // низ (15.11, редизайн): только навигация — ← →, номер и раздел, прогресс по всей ширине; урок и действия — в верхней панели
+  + '<footer class="bar nb"><div class="nb-nav"><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд">←</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд">→</button>'
+  + '<span class="bar-count" id="slideCounter"></span><span class="bar-section" id="sectionTitle"></span></div>'
+  + '<nav class="segments" id="segments" aria-label="Слайды урока"></nav>'
+  + '<div class="nb-end"><span class="live-chip" id="liveChip" hidden></span><a class="ms-credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">MicroStudio</a><button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div></footer>'
   // вверху — одна кнопка «Меню» (появляется при движении мыши); все действия — в меню справа, с пояснениями (15.11, просьба преподавателя:
   // ряд из 9 кнопок закрывала плашка «Начать трансляцию», и было непонятно, что делает каждая)
   + '<nav class="hud" id="hud" aria-label="Меню презентации"><button class="hud-btn hud-menu" id="menuBtn" type="button" aria-haspopup="dialog" aria-controls="menuOverlay" title="Меню (M)">' + ICON.menu + '<span>Меню</span></button></nav></div></div>'
@@ -877,6 +879,7 @@ function render(isNavigation) {
   fitCode();
   if (!exploring) { if (MOBILE) mobileFlow(); /* в столбик место не резервируем и код не ужимаем — страница листается */ else if (isNavigation && !KEEP[current]) explore(isNavigation); else { keepPlace(); fitCode(); } }
   document.getElementById('sectionTitle').textContent = s.section || '';
+  const tbs = document.getElementById('tbSection'); if (tbs) tbs.textContent = (s.section || '') + (s.section ? ' · ' : '') + 'слайд ' + (current + 1) + ' из ' + slides.length;
   document.getElementById('currentTitle').textContent = removeTags(s.title || L.title);
   document.getElementById('slideCounter').textContent = pad(current + 1) + ' / ' + pad(slides.length);
   // полоска прогресса — переходы: ячейка = слайд (подсказка — номер и название)

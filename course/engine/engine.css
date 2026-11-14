@@ -2993,3 +2993,43 @@ body.is-full .viewport{top:0}
 .m-flow.has-tb .viewport{top:auto}
 /* плашка трансляции теперь в панели — старый отступ под неё не нужен */
 .m-flow.has-tb.live-follow .viewport,.m-flow.has-tb:has(#liveBadge:not([hidden])) .viewport{padding-top:0}
+
+/* ══ 15.11 — редизайн верха и низа презентации (Кирилл: «бессмыслица, нужно современно, удобно, понятно»)
+   Верх — одна панель: урок и раздел · состояние урока · действия. Цвет — как у слайда (светлая / тёмная тема).
+   Низ — только навигация. Ничего не повторяется. */
+.tb{background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line);color:var(--ink);min-height:60px;padding:10px 20px}
+.tb-mark{background:var(--accent);color:var(--on-accent);border-radius:10px;width:34px;height:34px}
+.tb-l b{color:var(--ink);font-size:15px}
+.tb-l small{color:var(--muted);font-size:12.5px}
+.tb .hud-menu,.tb .theme-toggle{background:var(--surface);border:1px solid var(--line-2);color:var(--ink)}
+.tb .hud-menu:hover,.tb .theme-toggle:hover{border-color:var(--accent-ink)}
+.tb .live-badge,.tb .live-ready,.tb .att-chip{background:var(--surface);border:1px solid var(--line-2);color:var(--ink)}
+.tb .att-chip button{color:var(--accent-ink)}
+.tb .live-ready{border-color:var(--accent)}
+.tb .live-ready button{background:var(--accent);color:var(--on-accent)}
+.tb-live{border-color:var(--accent);background:var(--accent-soft)}
+.tb-live b{color:var(--accent-ink)}
+.tb-live span{color:var(--muted)}
+.tb-live button{background:var(--surface);border-color:var(--line-2);color:var(--ink)}
+.tb-live button:hover{border-color:var(--accent-ink)}
+.tb kbd{border-color:var(--line-2);color:var(--muted)}
+/* низ */
+.deck .bar.nb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:40px;padding:0 64px;align-items:center;border-top:1px solid var(--line);position:relative}
+.nb-nav{display:flex;align-items:center;gap:12px}
+.nb .nav-btn{width:56px;height:56px;font-size:24px;background:var(--surface);border-color:var(--line-2)}
+.nb .bar-count{min-width:0;margin-left:10px;font:700 22px var(--mono);text-align:left}
+.nb .bar-section{font:600 19px var(--sans);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px}
+.deck .nb .segments{position:static;transform:none;display:flex;gap:6px;justify-content:stretch;width:100%}
+.deck .nb .segments{justify-content:center}
+.deck .nb .segments .seg{flex:1 1 0;min-width:10px;max-width:80px;padding:18px 0}
+.deck .nb .segments .seg:has(i.now){flex-grow:2;max-width:140px}
+.deck .nb .segments i,.deck .nb .segments i.now{width:100%;height:8px;border-radius:4px}
+.nb-end{display:flex;align-items:center;gap:16px}
+.nb .ms-credit{font:500 15px var(--sans);color:var(--muted);text-decoration:none;opacity:.7;position:static;transform:none}
+.nb .ms-credit:hover{opacity:1;color:var(--ink)}
+.nb .live-chip{display:none!important}
+.bar.nb .theme-toggle{display:none}
+/* ученик следует за преподавателем: стрелок нет — номер слайда слева без пустоты; телефон — подпись разработчика одна */
+.live-follow .nb .nav-btn{display:none}
+.live-follow .nb .bar-count{margin-left:0}
+.m-flow .nb .ms-credit{display:none}
