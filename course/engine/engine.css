@@ -2838,3 +2838,4 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 .proj-hint .proj-x{background:none;color:var(--muted);padding:4px 8px;font-size:18px}
 .poll-bar .poll-go{display:inline-flex;align-items:center;font:700 17px var(--sans);padding:11px 20px;border-radius:14px;border:0;background:var(--accent);color:var(--on-accent);cursor:pointer}
 .poll-bar .poll-go:hover{filter:brightness(1.06)}
+.live-groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:12px 0}

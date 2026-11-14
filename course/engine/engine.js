@@ -983,7 +983,8 @@ function stepBy(delta) { const st = state(); st.step = Math.max(0, Math.min(maxS
 // и ответили ≥ 80% присутствующих (иначе +15 с, до 2 минут), «Закрыть без 80%» — вручную. После — распределение, ответ, совет.
 // Ученик: варианты нажимаются, ответ можно поменять до конца; после закрытия — «вы ответили B — верно».
 const POLL = { status: {}, mine: {}, timer: null, tick: null, auto: new Set(), autoTimer: null };
-const pollable = (s) => s && s.type === 'quiz' && TEACHER && !SELF && liveRoom && liveMode === 'live' && /^[a-z0-9]{8}$/.test(liveRoom);
+let LIVE_NOGROUP = false; // трансляция без группы: голосований и посещаемости нет (сервер так ответил)
+const pollable = (s) => s && s.type === 'quiz' && TEACHER && !SELF && liveRoom && liveMode === 'live' && !LIVE_NOGROUP && /^[a-z0-9]{8}$/.test(liveRoom);
 const deviceId = () => { try { return localStorage.getItem('mlp_device') || ''; } catch (e) { return ''; } };
 const secLeft = (endsAt) => Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
 const ADVICE = { next: 'Верно больше 70% — коротко объясните и дальше.', discuss: 'Верно 30–70% — обсудите с соседом 1 минуту и проголосуйте ещё раз.', reteach: 'Верно меньше 30% — объясните заново на примере.', done: 'Повторное голосование — для сравнения, в оценку не идёт.' };
@@ -1009,7 +1010,7 @@ function pollBar(s, st) {
     const mine = POLL.mine[current + ':' + p.round];
     return mine === undefined ? '' : '<div class="poll-bar done"><span>Вы ответили <b>' + String.fromCharCode(65 + quizOrder(s).indexOf(mine)) + '</b>' + (Number.isInteger(s.correct) ? (mine === s.correct ? ' — верно' : ' — неверно') : '') + '</span></div>';
   }
-  if (!pollable(s)) return '';
+  if (!pollable(s)) return s.type === 'quiz' && TEACHER && liveRoom && LIVE_NOGROUP && liveMode === 'live' ? '<div class="poll-bar idle"><span>Голосование — только по ссылке группы. Эта трансляция без группы: «Эфир» → «Вести для группы».</span></div>' : '';
   if (!p) return '<div class="poll-bar idle"><button class="poll-go" data-action="poll-start" data-value="1">Голосование с устройств · ' + (s.code ? 90 : 60) + ' с</button><span>ученики отвечают на своих устройствах, ответ откроется после</span></div>';
   if (p.open) {
     const v = POLL.status[current] || {};
@@ -1481,6 +1482,7 @@ function liveShow(mode) {
       + (free ? 'Презентация у них работает как обычно, с пояснениями к каждому слайду. Обязательная часть урока закончилась: онлайн-ученики могут отключиться — присутствие считается по объяснению.' : 'Листаете вы — листается у всех. Ответы у учеников открываются, когда их открываете вы. «Отпустить на практику» — конец обязательной части: дальше онлайн может отключиться.') + '</span></div>'
       + '<button type="button" class="live-act" id="liveMode">' + (free ? 'Вернуть учеников к моему экрану' : 'Отпустить на практику') + ' <kbd>L</kbd></button>'
       + '<div class="live-code">' + liveRoom + '</div><div class="live-url">' + esc(liveUrl()) + '</div>'
+      + (LIVE_NOGROUP ? '<button type="button" class="live-act" id="liveForGroup">Вести для группы — с голосованием и посещаемостью</button>' : '')
       + '<button type="button" class="live-act sec" id="liveCopy">Копировать ссылку для учеников</button><button type="button" class="live-act sec" id="liveStop">Завершить трансляцию</button>'
       + '<p class="live-muted">Режим у учеников меняется сам, обновлять страницу не нужно. Код виден внизу слайда.</p>';
   }
@@ -1489,6 +1491,7 @@ function liveShow(mode) {
   on('liveCopy', async () => { try { await navigator.clipboard.writeText(liveUrl()); notify('Ссылка скопирована'); } catch (e) { notify('Скопируйте ссылку вручную'); } });
   on('liveStop', liveStopAll);
   on('liveGo', liveGo);
+  on('liveForGroup', () => liveStart('pick'));
   on('liveMode', () => liveSetMode(liveMode === 'free' ? 'live' : 'free'));
 }
 async function liveGo() {
@@ -1504,11 +1507,37 @@ async function liveGo() {
     liveMode = 'live';
     liveSave(); liveLabel(); liveShow('on'); liveBindUrl();
     ablyConnect(liveRoom, true);
+    render(false); // урок пошёл: на слайде-вопросе — голосование
     livePush();
   } catch (e) { notify('Нет связи с сервером'); }
 }
-async function liveStart() {
-  if (liveRoom) { liveShow('on'); return; }
+// Трансляция из презентации: для какой группы? Ссылка группы — голосования, посещаемость, практика; без группы — только показ слайдов
+async function liveStart(noGroup) {
+  if (liveRoom && !(noGroup === 'pick')) { liveShow('on'); return; }
+  if (noGroup !== true) {
+    let list = [];
+    try { const r = await liveFetch('/api/teacher/groups', 'GET'); if (r.status === 401) { liveShow('login'); return; } list = await r.json(); } catch (e) { list = []; }
+    if (Array.isArray(list) && list.length) {
+      const box = document.getElementById('liveContent');
+      box.innerHTML = '<div class="live-state on"><b>Для какой группы урок?</b><span>По ссылке группы — голосование с устройств, посещаемость, автопроверка практики. Ссылку группы потом можно вставить в CRM.</span></div>'
+        + '<div class="live-groups">' + list.map((g) => '<button type="button" class="live-act" data-group="' + esc(g.id) + '">' + esc(g.title) + '</button>').join('') + '</div>'
+        + '<button type="button" class="live-act sec" id="liveNoGroup">Без группы — только показать слайды</button>';
+      document.getElementById('liveOverlay').hidden = false;
+      box.onclick = async (e) => {
+        const b = e.target.closest('[data-group]');
+        if (e.target.id === 'liveNoGroup') { box.onclick = null; liveRoom = null; liveStart(true); return; }
+        if (!b) return;
+        try {
+          const r = await liveFetch('/api/live/create', 'POST', { lesson: LID, group: b.dataset.group });
+          const d = await r.json();
+          if (!r.ok) { if (d.reason === 'program') liveBlocked(d.error); else notify(d.error || 'Не получилось'); return; }
+          try { sessionStorage.removeItem(LIVE_KEY); } catch (err) { /* */ }
+          location.href = location.pathname + '?live=' + d.code + location.hash; // ссылка группы: пульт этой группы, «Начать трансляцию»
+        } catch (err) { notify('Нет связи с сервером'); }
+      };
+      return;
+    }
+  }
   try {
     const r = await liveFetch('/api/live/start', 'POST', { lesson: LID, state: liveSnapshot() });
     if (r.status === 401) { liveShow('login'); return; }
@@ -1650,6 +1679,7 @@ async function liveCheck() {
     const r = await liveFetch('/api/live/' + liveRoom + '/alive', 'POST', {});
     if (!r.ok) return;
     const d = await r.json();
+    if (d.group === false) { if (!LIVE_NOGROUP) { LIVE_NOGROUP = true; render(false); } return; }
     if (d.meeting === null) { liveMode = 'ready'; liveSave(); liveLabel(); render(false); liveShow(); }
   } catch (e) { /* нет сети — следующий раз */ }
 }
@@ -1703,7 +1733,7 @@ async function checkTeacher() {
     if ((liveMode === 'live' || liveMode === 'free')) { livePush(); ablyConnect(liveRoom, true); liveCheck(); }
     return;
   }
-  try { const saved = JSON.parse(sessionStorage.getItem(LIVE_KEY) || 'null'); if (saved && saved.code) { liveRoom = saved.code; liveMode = ['free', 'ready', 'closed'].includes(saved.mode) ? saved.mode : 'live'; liveLabel(); if ((liveMode === 'live' || liveMode === 'free')) { livePush(); ablyConnect(liveRoom, true); } } } catch (e) { /* */ }
+  try { const saved = JSON.parse(sessionStorage.getItem(LIVE_KEY) || 'null'); if (saved && saved.code) { liveRoom = saved.code; liveMode = ['free', 'ready', 'closed'].includes(saved.mode) ? saved.mode : 'live'; liveLabel(); if ((liveMode === 'live' || liveMode === 'free')) { livePush(); ablyConnect(liveRoom, true); liveCheck(); } } } catch (e) { /* */ }
 }
 
 // ───────── Самопроверка: ?contrast — контраст текста с фоном (WCAG: 4.5 обычный, 3 крупный) на всех слайдах и шагах в обеих темах.

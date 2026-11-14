@@ -284,3 +284,22 @@ ui('ссылку открыли, а урок закончился сам бол�
   assert.equal(await evaluate("!!document.querySelector('[data-action=\"poll-start\"]')"), false, 'кнопки голосования нет');
   assert.deepEqual(errors(), []);
 });
+
+ui('преподаватель: презентация → «Трансляция» → группа → «Начать трансляцию» → слайд-вопрос — голосование идёт', async () => {
+  await open('/js/14/#2');
+  await evaluate("sessionStorage.clear(), location.reload()"); // вкладка без запомненной трансляции
+  await sleep(1500);
+  assert.ok(await waitFor("/^Трансляция$/.test(document.querySelector('#liveBtn').textContent)", 8000), 'трансляции нет');
+  await evaluate("document.querySelector('#liveBtn').click()"); // меню вверху появляется при наведении — кнопку нажимаем напрямую
+  const pick = await waitFor("document.querySelector('[data-group]')", 8000);
+  assert.ok(pick, 'выбор группы');
+  await tap(`[data-group="${seed.g.id}"]`);
+  assert.ok(await waitFor(`location.search.includes('live=${seed.code}')`, 8000), 'перешли на ссылку группы');
+  // урок на сервере не идёт (прошлый тест закрыл его) — «Начать трансляцию»
+  assert.ok(await waitFor("document.querySelector('#liveGo')", 10000), '«Начать трансляцию»');
+  await tap('#liveGo');
+  let on = { open: false };
+  for (let i = 0; i < 40 && !on.open; i++) { await sleep(250); on = await call('GET', `/api/live/${seed.code}/poll?slide=1&peek=1`).catch(() => ({ open: false })); }
+  assert.equal(on.open, true, 'голосование на слайде-вопросе началось');
+  assert.deepEqual(errors(), []);
+});

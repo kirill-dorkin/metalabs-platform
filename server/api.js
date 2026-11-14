@@ -82,7 +82,11 @@ export function createApi() {
   LV.post('/:code/forget', dbLimit('forget', 10), wrap(async (req, res) => res.json(await attendance.forgetDevice(req.params.code, req.body?.device))));
   // пульт преподавателя раз в минуту: «я здесь» (занятие не закроется, пока пульт открыт, даже если слайды не листают)
   // ответ: идёт ли занятие (meeting — id или null: урок закончился сам, пока пульт молчал больше часа — пульт предложит начать заново)
-  LV.post('/:code/alive', requireTeacher, wrap(async (req, res) => { const meeting = await attendance.teacherSeen(req.params.code, clientIp(req)); res.json({ ok: true, meeting: meeting || null }); }));
+  LV.post('/:code/alive', requireTeacher, wrap(async (req, res) => {
+    if (!(await live.roomInfo(req.params.code)).group) return res.json({ ok: true, group: false }); // трансляция без группы: уроков, голосований и посещаемости нет
+    const meeting = await attendance.teacherSeen(req.params.code, clientIp(req));
+    res.json({ ok: true, group: true, meeting: meeting || null });
+  }));
   // QR «в классе»: экран преподавателя (код меняется каждые 30 с) и отметка ученика по нему
   LV.get('/:code/checkin-qr', requireTeacher, wrap(async (req, res) => res.json(await attendance.checkinQr(req.params.code, `${req.protocol}://${req.get('host')}`))));
   // «Вторая отметка» в середине пары — по кнопке на экране QR у преподавателя
