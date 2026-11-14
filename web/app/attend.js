@@ -43,7 +43,7 @@
   document.head.append(css);
 
   // me — { name, free }: ученик, которого узнал сервер (по устройству или коду); free — группа без списка, имя вводом
-  let group = null, me = null, timer = null, chip = null, prep = null; // prep — подготовка к уроку (модуль 9)
+  let group = null, me = null, timer = null, chip = null, prep = null, nameAgain = false; // prep — подготовка к уроку (модуль 9)
 
   function overlay(html) {
     const ov = document.createElement('div');
@@ -98,20 +98,24 @@
     });
   }
 
-  // Группа без списка учеников — фамилия и имя вводом (как раньше)
-  function askName() {
+  // Группа без списка учеников — фамилия и имя вводом, обязательно (решение преподавателя 14.11): без них урок не засчитать.
+  // Спрашиваем сразу по ссылке, даже до начала трансляции; имя запоминается на устройстве.
+  function askName(again) {
     return new Promise((resolve) => {
-      const ov = overlay('<h2>Кто вы?</h2><p>' + esc(group.title) + ' · напишите фамилию и имя — так урок засчитается вам.</p>'
-        + '<input id="attName" placeholder="Фамилия Имя" autocomplete="name"><div class="att-err" id="attErr"></div><button class="att-go" type="button" id="attOk">Это я</button>'
-        + '<button type="button" class="att-skip" id="attSkip">Я не из этой группы</button>');
-      ov.addEventListener('click', (e) => {
-        if (e.target.id === 'attOk') {
-          const v = ov.querySelector('#attName').value.trim();
-          if (v.split(/\s+/).length < 2) { ov.querySelector('#attErr').textContent = 'Напишите фамилию и имя.'; return; }
-          ls.set('ml_me:' + group.title, v); ov.remove(); resolve({ name: v, free: true });
-        }
-        if (e.target.id === 'attSkip') { ls.set(KEY_SKIP, '1'); ov.remove(); resolve(null); }
-      });
+      const ov = overlay('<h2>Ваши фамилия и имя</h2><p>' + esc(group.title) + ' · напишите полностью, как в списке группы, — так урок засчитается вам.' + (again ? ' <b>Проверьте: нужны фамилия и имя буквами.</b>' : '') + '</p>'
+        + '<input id="attName" placeholder="Фамилия Имя Отчество" autocomplete="name" autocapitalize="words" enterkeyhint="done" maxlength="60"><div class="att-err" id="attErr"></div><button class="att-go" type="button" id="attOk">Готово</button>');
+      const input = ov.querySelector('#attName');
+      input.value = ls.get('ml_me:' + group.title) || '';
+      setTimeout(() => input.focus(), 50);
+      const send = () => {
+        const v = input.value.replace(/\s+/g, ' ').trim();
+        const parts = v.split(' ');
+        if (!/^[\p{L}\s-]+$/u.test(v) || parts.length < 2 || parts.some((x) => x.replace(/-/g, '').length < 2)) { ov.querySelector('#attErr').textContent = 'Напишите фамилию и имя буквами, например: Асанова Алина.'; input.focus(); return; }
+        const name = v.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, sep, ch) => sep + ch.toUpperCase()); // «ахмедова айжан» → «Ахмедова Айжан»
+        ls.set('ml_me:' + group.title, name); ov.remove(); resolve({ name, free: true });
+      };
+      ov.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+      ov.addEventListener('click', (e) => { if (e.target.id === 'attOk') send(); });
     });
   }
 
@@ -213,22 +217,24 @@
       if (r.tracking && r.needCheck2) askClassCode(true);
     } catch (err) {
       // устройство отвязали (новый код, ученика убрали из группы) — спросим код снова
-      if (err.field === 'pin' || err.field === 'name') { me = null; chip?.remove(); chip = null; start(); }
+      // имя не принято (группа без списка) — забыть сохранённое и спросить заново
+      if (err.field === 'pin' || err.field === 'name') { if (me && me.free && group) ls.set('ml_me:' + group.title, ''); nameAgain = err.field === 'name'; me = null; chip?.remove(); chip = null; start(); }
     }
   }
 
   async function start() {
     clearInterval(timer);
-    if (ls.get(KEY_SKIP)) return;
     let info;
     try { info = await (await fetch('/api/live/' + code + '/who?device=' + encodeURIComponent(device()), { cache: 'no-store' })).json(); } catch (e) { return; }
     group = info.group;
     if (!group) return; // ссылка без группы — посещаемость не ведётся
+    if (group.needCode && !info.me && ls.get(KEY_SKIP)) return; // «я не из этой группы» — только в группе с кодами; без списка имя обязательно
     if (info.me) me = { name: info.me.name, guest: !!info.me.guest };
     else if (group.needCode) me = await askCode();
     else {
       const saved = ls.get('ml_me:' + group.title) || '';
-      me = saved.includes(' ') ? { name: saved, free: true } : await askName();
+      me = saved.includes(' ') && !nameAgain ? { name: saved, free: true } : await askName(nameAgain);
+      nameAgain = false;
     }
     if (!me) { chip?.remove(); chip = null; return; }
     if (!me.guest) {
