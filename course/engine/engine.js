@@ -712,7 +712,7 @@ function presInit() {
   b.hidden = false;
   b.addEventListener('click', () => { b.blur(); window.open('/teacher/presenter.html', 'ml-presenter', 'popup=yes,width=980,height=760'); notify('Второй экран — отдельное окно: держите его на ноутбуке, не на проекторе'); setTimeout(presSend, 800); });
   const pj = document.getElementById('projBtn');
-  pj.hidden = !('getScreenDetails' in window);
+  pj.hidden = false;
   pj.addEventListener('click', () => { pj.blur(); projectorGo(); });
   projectorWatch();
 }
@@ -721,17 +721,42 @@ function presInit() {
 // Браузер разрешает показать на другом экране только по нажатию — поэтому одна кнопка; при подключении проектора — подсказка с ней.
 // Нужен Chrome / Edge и разрешение «Управление окнами» (спрашивается один раз). В Meet показывают ВКЛАДКУ с презентацией.
 async function projectorGo() {
-  if (!('getScreenDetails' in window)) { notify('Выбрать экран можно в Chrome или Edge'); return; }
+  if (!('getScreenDetails' in window)) { projHelp('browser'); return; }
   let sd;
-  try { sd = await window.getScreenDetails(); } catch (e) { notify('Разрешите сайту «Управление окнами» (значок в адресной строке) — иначе проектор не выбрать'); return; }
+  try { sd = await window.getScreenDetails(); } catch (e) { projHelp('permission'); return; }
   const here = sd.currentScreen, other = sd.screens.find((x) => x !== here && !(x.left === here.left && x.top === here.top));
-  if (!other) { notify('Проектор не найден. Подключите его и выберите «Расширить экран» (не «Повторить»)'); return; }
+  if (!other) { projHelp('one', sd.screens.length); return; }
   document.getElementById('projHint')?.remove();
-  try { await document.documentElement.requestFullscreen({ screen: other }); } catch (e) { notify('Не получилось открыть на проекторе — нажмите ещё раз'); return; }
+  try { await document.documentElement.requestFullscreen({ screen: other }); } catch (e) { projHelp('fullscreen'); return; }
   // второй экран — на ноутбуке, во весь его экран
   window.open('/teacher/presenter.html', 'ml-presenter', `popup=yes,left=${here.availLeft},top=${here.availTop},width=${here.availWidth},height=${here.availHeight}`);
   setTimeout(presSend, 800);
   notify('На проекторе. В Meet: «Показать экран» → «Вкладка» → эта вкладка');
+}
+// Помощник показа: по шагам, на русском, без терминов. reason — что помешало кнопке сделать всё самой
+function projHelp(reason, screens) {
+  document.querySelector('.proj-help')?.remove();
+  const why = {
+    browser: 'Этот браузер не умеет сам выбирать экран — сделаем руками, это минута.',
+    permission: 'Chrome не дал выбрать экран: слева в адресной строке нажмите значок настроек сайта → «Управление окнами» → «Разрешить», и снова «На проектор». Или сделайте руками:',
+    one: (screens === 1 ? 'Браузер видит один экран: проектор сейчас повторяет ноутбук или не подключён.' : 'Проектор не найден.') + ' Нужен режим «Расширенный рабочий стол»:',
+    fullscreen: 'Не получилось развернуть на проекторе — сделайте руками:',
+  }[reason] || '';
+  const ov = document.createElement('div');
+  ov.className = 'try-modal proj-help';
+  ov.innerHTML = '<div class="try-modal-card proj-card" role="dialog" aria-modal="true"><h3>Презентация — на проектор, остальное — у вас</h3><p>' + esc(why) + '</p>'
+    + '<ol class="proj-steps">'
+    + '<li><b>Экраны.</b> Системные настройки → Дисплеи → у проектора «Use as»: <b>Extended display</b> (не «Mirror»). Там же «Arrange…»: проектор — справа от ноутбука.</li>'
+    + '<li><b>Презентация на проектор.</b> Перетащите это окно за верхнюю полосу вправо, на проектор. Кликните в него и нажмите <kbd>F</kbd> — во весь экран.</li>'
+    + '<li><b>У себя.</b> Откройте второй экран и держите его на ноутбуке: отсюда листаете (← →), видите заметки, голосование, кто на уроке. <button type="button" class="proj-open">Открыть второй экран</button></li>'
+    + '<li><b>Показать код.</b> В презентации <kbd>Esc</kbd> → перетащите окно VS Code на проектор. Назад: VS Code обратно, клик в презентацию → <kbd>F</kbd>.</li>'
+    + '<li><b>Google Meet.</b> «Показать экран» → «Весь экран» → второй экран (проектор): онлайн видят то же, что класс — и слайды, и код.</li>'
+    + '</ol><div class="try-modal-acts"><button type="button" class="secondary" data-x>Понятно</button></div></div>';
+  document.body.append(ov);
+  ov.addEventListener('click', (e) => {
+    if (e.target.closest('[data-x]') || e.target === ov) ov.remove();
+    if (e.target.closest('.proj-open')) { window.open('/teacher/presenter.html', 'ml-presenter', 'popup=yes,width=980,height=760'); setTimeout(presSend, 800); }
+  });
 }
 // Разрешение уже дано — следим за экранами: подключили проектор → подсказка «Показать на проекторе»
 async function projectorWatch() {

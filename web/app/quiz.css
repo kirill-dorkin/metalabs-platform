@@ -579,3 +579,6 @@ td.pr-full { color: var(--good); font-weight: 600; }
 .pp-list span { display: block; }
 .gpf-chip:empty { display: none; }
 .pg-ov-head .gpf-chip { float: right; font-size: 12px; padding: 3px 10px; }
+.howto { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--soft, #c9ccd5); }
+.howto b { color: var(--text); }
+.howto kbd { font: 600 12px "JetBrains Mono", monospace; padding: 0 5px; border: 1px solid var(--line); border-radius: 5px; }

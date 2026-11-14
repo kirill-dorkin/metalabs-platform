@@ -2876,3 +2876,10 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 .poll-dist em{position:absolute;right:20px;top:50%;bottom:auto;transform:translateY(-50%);font:700 18px var(--mono);font-style:normal;color:var(--ink)}
 .poll-dist.zero em{color:var(--muted);font-weight:500}
 .answer-option.has-dist > *:not(.poll-dist){position:relative;z-index:1}
+/* помощник показа на проекторе */
+.proj-card{width:min(720px,100%)}
+.proj-steps{margin:6px 0 4px;padding-left:22px;display:flex;flex-direction:column;gap:12px;font-size:16px;line-height:1.5}
+.proj-steps b{color:var(--ink)}
+.proj-steps kbd{font:600 13px var(--mono);padding:1px 6px;border-radius:6px;border:1px solid var(--line-2)}
+.proj-open{margin-left:6px;font:700 14px var(--sans);padding:6px 12px;border-radius:10px;border:0;background:var(--accent);color:var(--on-accent);cursor:pointer}
+.proj-card .try-modal-acts button{font-size:15px;padding:10px 20px;min-height:0}
