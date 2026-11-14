@@ -37,12 +37,31 @@ const FULL = TR.name + ' #' + L.n + '. ' + L.title;
 const slides = L.slides;
 
 // ───────── Рамка презентации
+// строка меню: кнопка и пояснение под ней (кнопка спрятана — строка тоже, см. engine.css .menu-row)
+function menuRow(button, about) { return '<div class="menu-row">' + button + '<p>' + about + '</p></div>'; }
 document.title = FULL + ' · MetaLabs';
 document.body.innerHTML = '<div class="viewport"><div class="deck" id="deck"><main class="stage" id="stage" aria-label="Слайды урока" aria-live="polite"></main>'
   + '<footer class="bar"><div class="bar-left"><a class="brand" href="/" title="Все уроки курса"><span class="brand-mark" aria-hidden="true">{ }</span><span>' + TR.brand + '</span><small>' + TR.name + ' · урок ' + L.n + '</small></a>'
   + '<button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div><div class="bar-mid"><nav class="segments" id="segments" aria-label="Слайды урока"></nav><a class=\"ms-credit\" href=\"https://www.instagram.com/microstudio_official/\" target=\"_blank\" rel=\"noopener\">Разработано <b>MicroStudio</b></a></div>'
   + '<div class="bar-right"><span class="live-chip" id="liveChip" hidden></span><span class="bar-section" id="sectionTitle"></span><span class="bar-count" id="slideCounter"></span><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд">←</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд">→</button></div></footer>'
-  + '<nav class="hud" id="hud" aria-label="Настройки презентации"><strong class="hud-title" id="currentTitle"></strong><button class="hud-btn" id="outlineBtn" type="button">Слайды <kbd>G</kbd></button><button class="hud-btn" id="notesBtn" type="button">Заметки <kbd>N</kbd></button><button class="hud-btn" id="themeBtn" type="button">Тема <kbd>T</kbd></button><button class="hud-btn" id="fullscreenBtn" type="button">Экран <kbd>F</kbd></button><button class="hud-btn" id="safeBtn" type="button">Проектор <kbd>P</kbd></button><button class="hud-btn" id="qrBtn" type="button" hidden title="Только на вашем экране — онлайн-ученики не видят (клавиша Q)">QR для отметки в классе</button><button class="hud-btn" id="liveBtn" type="button">Трансляция</button><button class="hud-btn" id="projBtn" type="button" hidden title="Презентация — на весь проектор, второй экран — на ноутбуке. В Meet покажите вкладку с презентацией">На проектор</button><button class="hud-btn" id="presBtn" type="button" hidden title="Отдельное окно только для вас: заметки, ответы голосования до закрытия, практика по именам">Второй экран</button></nav></div></div>'
+  // вверху — одна кнопка «Меню» (появляется при движении мыши); все действия — в меню справа, с пояснениями (15.11, просьба преподавателя:
+  // ряд из 9 кнопок закрывала плашка «Начать трансляцию», и было непонятно, что делает каждая)
+  + '<nav class="hud" id="hud" aria-label="Меню презентации"><button class="hud-btn hud-menu" id="menuBtn" type="button" aria-haspopup="dialog" aria-controls="menuOverlay">☰ Меню <kbd>M</kbd></button></nav></div></div>'
+  + '<div class="overlay" id="menuOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel menu-panel" role="dialog" aria-modal="true" aria-label="Меню презентации">'
+  + '<div class="side-head"><div><small>МЕНЮ ПРЕЗЕНТАЦИИ</small><h2 id="currentTitle"></h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div>'
+  + '<section class="menu-sec"><h3>Урок для группы</h3>'
+  + menuRow('<button class="hud-btn" id="liveBtn" type="button">Трансляция</button>', 'Ссылка группы, начать и завершить урок. Во время урока: <kbd>L</kbd> — отпустить на практику и вернуть.')
+  + menuRow('<button class="hud-btn" id="qrBtn" type="button" hidden>QR для отметки в классе <kbd>Q</kbd></button>', 'Если Wi-Fi класса не работает: ученики в классе сканируют QR. Видно только у вас — через Meet не показывайте, иначе отметятся из дома.')
+  + '</section><section class="menu-sec"><h3>Проектор и экраны</h3>'
+  + menuRow('<button class="hud-btn" id="projBtn" type="button" hidden>На проектор</button>', 'Презентация уходит на проектор во весь экран, а у вас открывается второй экран. В Meet покажите вкладку с презентацией.')
+  + menuRow('<button class="hud-btn" id="presBtn" type="button" hidden>Второй экран</button>', 'Окно только для вас: заметки, кто на уроке, ответы голосования до закрытия, вопросы учеников, практика по именам.')
+  + menuRow('<button class="hud-btn" id="safeBtn" type="button">Поля для проектора <kbd>P</kbd></button>', 'Проектор обрезает края слайда — уменьшите слайд. Каждое нажатие — сильнее, потом обратно.')
+  + menuRow('<button class="hud-btn" id="fullscreenBtn" type="button">Во весь экран <kbd>F</kbd></button>', 'Убрать вкладки и адресную строку браузера. Выйти — Esc.')
+  + '</section><section class="menu-sec"><h3>Слайды</h3>'
+  + menuRow('<button class="hud-btn" id="outlineBtn" type="button">Все слайды <kbd>G</kbd></button>', 'Список слайдов урока — перейти к любому.')
+  + menuRow('<button class="hud-btn" id="notesBtn" type="button">Заметки к слайду <kbd>N</kbd></button>', 'Подсказки только для вас: что сказать, что спросить у класса.')
+  + menuRow('<button class="hud-btn" id="themeBtn" type="button">Светлая / тёмная тема <kbd>T</kbd></button>', 'Светлая лучше видна на проекторе в светлом классе.')
+  + '</section></aside></div>'
   + '<div class="overlay" id="outlineOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Содержание"><div class="side-head"><div><small>' + esc(FULL) + '</small><h2>Все слайды</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="outline-list" id="outlineList"></div></aside></div>'
   + '<div class="overlay" id="notesOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Заметки преподавателя"><div class="side-head"><div><small>ТОЛЬКО ДЛЯ ПРЕПОДАВАТЕЛЯ</small><h2>Подсказки к слайду</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="notes-content" id="notesContent"></div><div class="teacher-shortcuts"><b>Клавиши</b><p>← → — слайды · Пробел / ↓ — шаг демо · G — оглавление · N — заметки · T — тема · F — экран · Esc — закрыть</p></div></aside></div>'
   + '<div class="overlay" id="liveOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Трансляция урока"><div class="side-head"><div><small>ТРАНСЛЯЦИЯ УРОКА</small><h2>Ученики по ссылке</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="live-content" id="liveContent"></div></aside></div>'
@@ -1024,7 +1043,7 @@ if (document.fonts) document.fonts.ready.then(fitCode);
 
 function fromHash() { const h = Number(location.hash.replace('#', '')); return Number.isInteger(h) && h >= 1 && h <= slides.length ? h - 1 : 0; }
 function go(i, push = true) { const prev = current; current = Math.max(0, Math.min(slides.length - 1, i)); if (prev !== current) pollLeave(prev); if (push && location.hash !== '#' + (current + 1)) history.replaceState(null, '', '#' + (current + 1)); render(true); if (MOBILE) window.scrollTo(0, 0); if (SELF && !following && !TEACHER) { try { localStorage.setItem(POS_KEY, String(current)); } catch (e) { /* */ } } }
-function closeOverlays() { ['outlineOverlay', 'notesOverlay', 'liveOverlay'].forEach((id) => { document.getElementById(id).hidden = true; }); }
+function closeOverlays() { ['outlineOverlay', 'notesOverlay', 'liveOverlay', 'menuOverlay'].forEach((id) => { document.getElementById(id).hidden = true; }); }
 function toggleOverlay(id) { const el = document.getElementById(id), open = el.hidden; closeOverlays(); el.hidden = !open; }
 function notify(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('visible'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => el.classList.remove('visible'), 1900); }
 function stepBy(delta) { const st = state(); st.step = Math.max(0, Math.min(maxStep(slides[current]), (st.step || 0) + delta)); render(false); }
@@ -1391,6 +1410,9 @@ stage.addEventListener('click', (e) => {
 });
 document.getElementById('prevBtn').addEventListener('click', () => go(current - 1));
 document.getElementById('nextBtn').addEventListener('click', () => go(current + 1));
+document.getElementById('menuBtn').addEventListener('click', (e) => { e.currentTarget.blur(); toggleOverlay('menuOverlay'); });
+// нажали действие в меню — меню закрывается (кроме «Поля» и «Тема»: их нажимают несколько раз подряд, глядя на слайд)
+document.querySelector('.menu-panel').addEventListener('click', (e) => { const b = e.target.closest('.hud-btn'); if (b && !['safeBtn', 'themeBtn'].includes(b.id)) document.getElementById('menuOverlay').hidden = true; });
 document.getElementById('outlineBtn').addEventListener('click', () => toggleOverlay('outlineOverlay'));
 document.getElementById('notesBtn').addEventListener('click', () => toggleOverlay('notesOverlay'));
 const THEME_KEY = 'metalabs-theme';
@@ -1410,7 +1432,8 @@ window.addEventListener('keydown', (e) => {
   if (ed && ((ed.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|file|color)$/.test(ed.type)) || ed.tagName === 'TEXTAREA' || ed.tagName === 'SELECT' || ed.isContentEditable)) return;
   if (following && !/^[ftpз]$/i.test(e.key)) { e.preventDefault(); e.stopPropagation(); liveNag(); return; } // ученик следует: листает только преподаватель
   if (liveRoom && (liveMode === 'live' || liveMode === 'free') && /^[lд]$/i.test(e.key)) { liveSetMode(liveMode === 'live' ? 'free' : 'live'); return; } // преподаватель: L — отпустить на практику / вернуть
-  if (['outlineOverlay', 'notesOverlay', 'liveOverlay'].some((id) => !document.getElementById(id).hidden)) return;
+  if (/^[mь]$/i.test(e.key) && !following) { toggleOverlay('menuOverlay'); return; } // M — меню
+  if (['outlineOverlay', 'notesOverlay', 'liveOverlay', 'menuOverlay'].some((id) => !document.getElementById(id).hidden)) return;
   const tgt = e.target;
   if (tgt && (tgt.tagName === 'TEXTAREA' || tgt.isContentEditable || (tgt.tagName === 'INPUT' && /^(text|search|email|number)$/.test(tgt.type)))) return;
   const stepped = maxStep(slides[current]) > 0;
@@ -1475,7 +1498,7 @@ function scaleDeck() {
   deck.style.setProperty('--s', Math.min(vw / W, vh / H) * safe); setSafeLabel();
   if (changed) { clearTimeout(scaleDeck.t); scaleDeck.t = setTimeout(remeasure, 60); } // новая площадь — заново считаем место под состояния
 }
-function setSafeLabel() { const b = document.getElementById('safeBtn'); if (b) b.innerHTML = 'Проектор' + (safe < 1 ? ' · поля ' + Math.round((1 - safe) * 100) + '%' : '') + ' <kbd>P</kbd>'; }
+function setSafeLabel() { const b = document.getElementById('safeBtn'); if (b) b.innerHTML = 'Поля для проектора' + (safe < 1 ? ' · ' + Math.round((1 - safe) * 100) + '%' : '') + ' <kbd>P</kbd>'; }
 function cycleSafe() { safe = safe >= 1 ? 0.92 : safe > 0.88 ? 0.86 : 1; try { localStorage.setItem(SAFE_KEY, String(safe)); } catch (e) { /* без памяти — просто на этот раз */ } scaleDeck(); notify(safe < 1 ? 'Проектор: поля ' + Math.round((1 - safe) * 100) + '% — края не обрежутся' : 'Проектор: без полей'); }
 document.getElementById('safeBtn').addEventListener('click', (e) => { e.currentTarget.blur(); cycleSafe(); });
 // ───────── Трансляция: функции

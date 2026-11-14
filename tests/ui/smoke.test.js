@@ -540,3 +540,21 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
   assert.ok(await waitFor('/Расписание пар/.test(document.querySelector("[data-gpane=settings]").innerText)'), '«Расписание и настройки»');
   assert.deepEqual(errors(), []);
 });
+
+// 15.11 (просьба преподавателя): вверху презентации — только «Начать трансляцию» и «☰ Меню»; действия — в меню справа с пояснениями
+ui('презентация: вверху «Начать трансляцию» и «Меню»; меню справа — кнопки с пояснениями, M открывает и закрывает', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI меню', students: '', position: 'js/21' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/21', group: g.id });
+  await open(`/js/21/?live=${room.code}`);
+  assert.ok(await waitFor('document.querySelector("#liveReadyGo") && document.querySelector("#menuBtn")'), 'вверху «Начать трансляцию» и «Меню»');
+  assert.equal(await evaluate('document.querySelectorAll("#hud .hud-btn").length'), 1, 'вверху одна кнопка — «Меню»');
+  await evaluate('document.getElementById("menuBtn").click()');
+  assert.ok(await waitFor('!document.getElementById("menuOverlay").hidden'), 'меню открылось');
+  const text = await evaluate('document.querySelector(".menu-panel").innerText');
+  for (const t of ['Трансляция', 'На проектор', 'Второй экран', 'Поля для проектора', 'Все слайды', 'Заметки к слайду']) assert.match(text, new RegExp(t), t);
+  assert.match(text, /Окно только для вас/, 'у кнопок пояснения');
+  assert.equal(await evaluate('getComputedStyle(document.getElementById("liveReady")).display'), 'none', 'плашка не лежит поверх меню');
+  for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'm', code: 'KeyM', windowsVirtualKeyCode: 77 });
+  assert.ok(await waitFor('document.getElementById("menuOverlay").hidden'), 'M закрывает меню');
+  assert.deepEqual(errors(), []);
+});

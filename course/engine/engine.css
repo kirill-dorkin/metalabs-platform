@@ -2906,3 +2906,17 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 .live-ready button{flex:none;font:800 14px Inter,system-ui,sans-serif;padding:10px 16px;border-radius:999px;border:0;background:#d7ff6a;color:#1b2310;cursor:pointer}
 .live-ready button:hover{filter:brightness(1.05)}
 @media (max-width:640px){.live-ready{flex-direction:column;border-radius:18px;padding:12px;gap:8px;text-align:center}.live-ready span{white-space:normal}}
+
+/* 15.11: меню презентации справа — вверху одна кнопка «Меню», действия с пояснениями */
+.hud-menu{font:700 16px var(--sans)}
+.menu-panel{gap:22px}
+.menu-panel .side-head h2{font-size:22px;line-height:1.25}
+.menu-sec h3{font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.menu-row{display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--line)}
+.menu-row .hud-btn{width:100%;justify-content:space-between;text-align:left;cursor:pointer}
+.menu-row p{margin:0;color:var(--muted);font:14px/1.45 var(--sans)}
+.menu-row p kbd,.menu-row .hud-btn kbd{font:600 12px var(--mono);padding:2px 6px;border-radius:6px;border:1px solid var(--line-2)}
+.menu-row:has(> .hud-btn[hidden]){display:none}
+.menu-sec:not(:has(.hud-btn:not([hidden]))){display:none}
+/* открыто меню или другая панель — плашка «Начать трансляцию» не лежит поверх */
+body:has(.overlay:not([hidden])) .live-ready{display:none}
