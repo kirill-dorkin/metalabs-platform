@@ -22,7 +22,7 @@ async function studentOf(code, device, name) {
   const g = await groups.find(room.group_id, { cached: true });
   let st = null;
   try { st = g && device ? await groups.identify(g, { device }, null) : null; } catch { st = null; }
-  if (!st && g && !g.students.length) {
+  if (!st && groups.namesAllowed(g)) {
     const n = capitalize(name || '');
     if (n.split(' ').length >= 2) st = { id: 'n:' + nameKey(n), fullName: n };
   }
@@ -62,5 +62,10 @@ export async function forGroup(lessonId, groupId) {
     const named = await db.all("SELECT student_id, full_name, at FROM lesson_prep WHERE group_id = ? AND lesson_id = ? AND student_id LIKE 'n:%' ORDER BY at", [g.id, canon(lessonId)]);
     return { items, noRoster: true, students: named.map((r) => ({ id: r.student_id, name: r.full_name || r.student_id.slice(2), ready: true, at: Number(r.at) })) };
   }
-  return { items, students: g.students.map((s) => ({ id: s.id, name: [s.lastName, s.firstName].filter(Boolean).join(' '), ready: at.has(s.id), at: at.get(s.id) || null })) };
+  const listed = g.students.map((s) => ({ id: s.id, name: [s.lastName, s.firstName].filter(Boolean).join(' '), ready: at.has(s.id), at: at.get(s.id) || null }));
+  if (groups.namesAllowed(g)) { // переходный режим (анкета ещё не у всех): и вписавшие фамилию и имя
+    const named = await db.all("SELECT student_id, full_name, at FROM lesson_prep WHERE group_id = ? AND lesson_id = ? AND student_id LIKE 'n:%' ORDER BY at", [g.id, canon(lessonId)]);
+    listed.push(...named.map((r) => ({ id: r.student_id, name: r.full_name || r.student_id.slice(2), ready: true, at: Number(r.at) })));
+  }
+  return { items, students: listed };
 }

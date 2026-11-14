@@ -22,7 +22,7 @@ export async function api(path, { method = 'GET', body, token, keepalive } = {})
   try { data = await res.json(); } catch { data = null; }
   if (!res.ok) {
     const err = new Error(data?.error || `Ошибка ${res.status}`);
-    Object.assign(err, { status: res.status, field: data?.field, finished: data?.finished });
+    Object.assign(err, { status: res.status, field: data?.field, finished: data?.finished, errors: data?.errors, warnings: data?.warnings, needConfirm: data?.needConfirm });
     throw err;
   }
   return data;

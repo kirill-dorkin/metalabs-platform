@@ -20,7 +20,7 @@ async function presentIds(db, meetingId, now) {
   return [...new Set(rows.map(voterKey))];
 }
 async function voterOf(db, m, g, device) {
-  if (g && g.students.length) { try { const st = await groups.identify(g, { device }, null); return { id: st.id, name: st.fullName }; } catch { return null; } }
+  if (g && g.students.length) { try { const st = await groups.identify(g, { device }, null); return { id: st.id, name: st.fullName }; } catch { if (!groups.namesAllowed(g)) return null; } }
   const dev = String(device || '').slice(0, 80);
   if (!dev) return null;
   const r = await db.get('SELECT name_key, full_name FROM attendance WHERE meeting_id = ? AND device = ? AND student_id IS NULL AND guest_id IS NULL ORDER BY last_seen DESC LIMIT 1', [m.id, dev]);
@@ -65,9 +65,8 @@ export async function status(code, slide, now = Date.now(), { peek = false } = {
     const g = await groups.find(room.group_id, { cached: true });
     const mine = new Map((await db.all('SELECT student_id, choice, device FROM poll_answers WHERE meeting_id = ? AND slide = ? AND round = ?', [m.id, p.slide, p.round])).map((r) => [r.student_id, r]));
     const present = new Set(await presentIds(db, m.id, now));
-    const people = g && g.students.length
-      ? g.students.map((s) => ({ id: s.id, name: [s.lastName, s.firstName].filter(Boolean).join(' ') }))
-      : (await db.all('SELECT name_key, full_name FROM attendance WHERE meeting_id = ? AND student_id IS NULL AND guest_id IS NULL', [m.id])).map((r) => ({ id: 'n:' + r.name_key, name: r.full_name }));
+    const named = groups.namesAllowed(g) ? (await db.all('SELECT name_key, full_name FROM attendance WHERE meeting_id = ? AND student_id IS NULL AND guest_id IS NULL', [m.id])).map((r) => ({ id: 'n:' + r.name_key, name: r.full_name })) : [];
+    const people = [...(g ? g.students.map((s) => ({ id: s.id, name: [s.lastName, s.firstName].filter(Boolean).join(' ') })) : []), ...named]; // переходный режим — и те, и другие
     v.students = people.map((s) => ({ id: s.id, name: s.name, present: present.has(s.id), choice: mine.has(s.id) ? Number(mine.get(s.id).choice) : null, byTeacher: mine.get(s.id)?.device === 'teacher' }));
   }
   return v;

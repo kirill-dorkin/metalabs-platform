@@ -75,8 +75,8 @@ export async function start({ lessonId, fullName, device, g, pin }, ip) {
   const group = g ? await groupOfCode(g) : null;
   let name = capitalize(fullName), student = null;
   if (group && group.students.length) {
-    student = await groups.identify(group, { device, pin }, ip);
-    name = student.fullName;
+    try { student = await groups.identify(group, { device, pin }, ip); name = student.fullName; }
+    catch (e) { if (pin || !groups.namesAllowed(group)) throw e; } // переходный режим: без кода — по фамилии и имени
   }
   if (name.split(' ').length < 2 || name.length < 5) throw new HttpError(400, 'Введите фамилию и имя полностью', { field: 'fullName' });
   const key = nameKey(name);

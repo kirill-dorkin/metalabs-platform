@@ -21,6 +21,7 @@ import * as practice from './services/practice.js';
 import * as profile from './services/profile.js';
 import * as prep from './services/prep.js';
 import * as share from './services/share.js';
+import * as enroll from './services/enroll.js';
 import * as questions from './services/questions.js';
 import * as merges from './services/merge.js';
 import { readZip } from './zip.js';
@@ -184,6 +185,9 @@ export function createApi() {
   api.use('/live', LV);
   // ссылка для саппорта: список посещаемости занятия по секретному коду (живёт час)
   api.get('/share/:token', rateLimit(120), wrap(async (req, res) => res.json(await share.view(req.params.token))));
+  // анкета ученика по личной ссылке из WhatsApp: открыть (его данные и код, если уже заполнил) и отправить
+  api.get('/anketa/:token', rateLimit(60), wrap(async (req, res) => res.json(await enroll.open(req.params.token))));
+  api.post('/anketa/:token', dbLimit('anketa', 120), wrap(async (req, res) => res.json(await enroll.submit(req.params.token, req.body || {}, { device: req.body?.device }))));
 
   // ───────── Автопроверка практики (SPEC.md, модуль 12): архив ZIP или файлы → шаги ✓/✗ и подсказка к первому несделанному.
   // ?code= — ссылка группы (попытка сохраняется за учеником по устройству), без неё — проверка без сохранения.
@@ -284,6 +288,12 @@ export function createApi() {
   T.put('/settings/networks', wrap(async (req, res) => res.json(await attendance.setNetwork(req.body?.net, req.body?.status))));
   T.post('/meetings/:id/class-net', wrap(async (req, res) => res.json(await attendance.confirmClassNet(req.params.id, req.body?.net))));
   T.post('/meetings/:id/share', wrap(async (req, res) => res.json(await share.create(req.params.id, req.body?.hours))));
+  // анкета ученика: ссылки по номерам WhatsApp, отметка «отправил / напомнил», убрать ссылку, всё из анкет — CSV
+  T.get('/groups/:id/invites', wrap(async (req, res) => res.json(await enroll.list(req.params.id))));
+  T.post('/groups/:id/invites', wrap(async (req, res) => res.json(await enroll.create(req.params.id, req.body?.list))));
+  T.post('/invites/:token/sent', wrap(async (req, res) => res.json(await enroll.mark(req.params.token, req.body?.what))));
+  T.delete('/invites/:token', wrap(async (req, res) => res.json(await enroll.revoke(req.params.token))));
+  T.get('/groups/:id/anketa.csv', wrap(async (req, res) => { const g = await groups.get(req.params.id); sendCsv(res, 'Анкеты ' + g.title, await enroll.csv(g.id)); }));
   T.put('/support-phone', wrap(async (req, res) => res.json({ phone: await share.setSupportPhone(req.body?.phone) })));
   T.post('/meetings/:id/mark', wrap(async (req, res) => res.json(await attendance.mark(req.params.id, req.body || {}))));
   T.get('/students/:id/report', wrap(async (req, res) => res.json(await analytics.studentReport(req.params.id))));

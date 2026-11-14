@@ -182,7 +182,7 @@ export async function check({ lessonId, part, files, code, device, ip }, now = D
       group = await groups.find(room.group_id, { cached: true });
       try { st = group && device ? await groups.identify(group, { device }, null) : null; } catch { st = null; }
       // 15.11: группа без списка — ученик, который вписал фамилию и имя на этом занятии (по устройству); раньше попытка ни за кем не записывалась
-      if (!st && group && !group.students.length && meeting && device) {
+      if (!st && groups.namesAllowed(group) && meeting && device) {
         const r = await db.get('SELECT name_key, full_name FROM attendance WHERE meeting_id = ? AND device = ? AND student_id IS NULL AND guest_id IS NULL ORDER BY last_seen DESC LIMIT 1', [meeting.id, String(device).slice(0, 80)]);
         if (r) named = { key: r.name_key, name: r.full_name };
       }

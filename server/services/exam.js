@@ -219,7 +219,7 @@ export async function checkCode(code, device) {
   const g = s.group_id ? await groups.find(s.group_id, { cached: true }) : null;
   let me = null;
   if (g && g.students.length && device) { try { me = { name: (await groups.identify(g, { device }, null)).fullName }; } catch { me = null; } }
-  return { title: s.title, open: s.status === 'open', durationMin: s.duration_min, group: g && g.students.length ? groups.publicInfo(g) : null, me };
+  return { title: s.title, open: s.status === 'open', durationMin: s.duration_min, group: g && !groups.namesAllowed(g) ? groups.publicInfo(g) : null, me };
 }
 
 // Тестирование группы: ученик подтверждает себя (устройство привязано или pin — код ученика), ФИО берётся из его записи.
@@ -233,7 +233,11 @@ export async function join({ code, lastName, firstName, middleName, device, conf
   const sess = await liveRoster(s);
   s.roster = sess.roster;
   const g = s.group_id ? await groups.find(s.group_id, { cached: true }) : null;
-  const student = g && g.students.length && !manual ? await groups.identify(g, { device, pin }, ip) : null;
+  let student = null;
+  if (g && g.students.length && !manual) {
+    try { student = await groups.identify(g, { device, pin }, ip); }
+    catch (e) { if (pin || !groups.namesAllowed(g)) throw e; } // переходный режим (анкета ещё не у всех): по ФИО, как «не из списка»
+  }
   if (student) ({ lastName, firstName, middleName } = student);
   const name = validateName({ lastName, firstName, middleName });
   if (!confirm && !student) throw new HttpError(400, 'Подтвердите, что ФИО введено как в паспорте.', { field: 'confirm' });

@@ -3,6 +3,7 @@
 //   #/groups/<id>  — ученики (ФИО, формат обучения: очно / онлайн), посещаемость по занятиям, результаты тестов, настройки группы
 // Ученик — запись: к ней привязаны его тесты уроков, итоговые и посещаемость. Убрать из группы — в архив, результаты остаются.
 import { $, $$, api, esc, toast, confirmDialog, pctClass, store } from '/app/core.js';
+import { formatPhone } from '/app/validate.js';
 import { analyticsCard, programSetup, overviewCard, bindProgram, lessonOptions } from './program.js';
 
 const app = $('#app');
@@ -82,6 +83,102 @@ async function renderList() {
   $$('#newGroup .input').forEach((i) => i.addEventListener('input', () => i.classList.remove('invalid')));
 }
 
+// WhatsApp, возраст и родитель из анкеты — строкой под ФИО
+const ageOf = (iso) => { if (!iso) return null; const [y, m, d] = iso.split('-').map(Number), n = new Date(); return n.getFullYear() - y - (n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < d) ? 1 : 0); };
+function contactLine(s) {
+  if (!s.phone && !s.parentPhone && !s.birthDate) return '';
+  const a = ageOf(s.birthDate);
+  const parts = [s.phone ? `<a href="https://wa.me/${esc(s.phone)}" target="_blank" rel="noopener">${esc(formatPhone(s.phone))}</a>` : 'своего WhatsApp нет',
+    a !== null ? `${a} ${plural(a, 'год', 'года', 'лет')}` : '',
+    s.parentPhone ? `родитель ${esc(s.parentName)}: <a href="https://wa.me/${esc(s.parentPhone)}" target="_blank" rel="noopener">${esc(formatPhone(s.parentPhone))}</a>` : ''];
+  return `<span class="muted small gp-sub">${parts.filter(Boolean).join(' · ')}</span>`;
+}
+
+// ───────── Анкета учеников по WhatsApp (server/services/enroll.js): личная ссылка каждому → ученик сам вписывает данные
+// и сразу попадает в группу с кодом. Отправляет преподаватель: кнопка открывает WhatsApp с готовым сообщением.
+const firstWord = (n) => String(n || '').split(' ')[0];
+const anketaUrl = (i) => location.origin + '/anketa/?k=' + i.token;
+const inviteText = (g, i) => `Здравствуйте, ${firstWord(i.name)}! Это анкета ученика MetaLabs (${g.title}), заполнить — 2 минуты:\n${anketaUrl(i)}\n\nПосле анкеты сразу получите личный код ученика — по нему платформа узнаёт вас на уроках и в тестах. Ссылка личная, не пересылайте её.`;
+const remindText = (g, i) => `${firstWord(i.name)}, напоминаю про анкету ученика MetaLabs — пока она не заполнена, платформа вас не знает (посещаемость и тесты не засчитываются):\n${anketaUrl(i)}`;
+const dm = (ms) => new Date(ms).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const stateOf = (i) => (i.student ? 'done' : i.openedAt ? 'opened' : i.sentAt ? 'sent' : 'new');
+
+async function loadAnketa(g, again) {
+  const box = $('#anketaBox');
+  if (!box) return;
+  let list = [];
+  try { list = await api('/api/teacher/groups/' + g.id + '/invites'); } catch { return; }
+  const n = { done: 0, opened: 0, sent: 0, new: 0 };
+  for (const i of list) n[stateOf(i)]++;
+  const next = list.find((i) => stateOf(i) === 'new');
+  const addForm = (open) => `<form class="gp-add" id="invForm" novalidate>
+      <label class="field"><span>${open ? 'Имя и номер WhatsApp — по одному в строке' : 'Добавить номера'}</span><textarea class="input" name="list" rows="${open ? 6 : 3}" placeholder="Даулет +996 704 932 742&#10;Билал 0509 208 079&#10;Марат +7 925 799-61-80"></textarea>
+      <small>Имя — как у вас в контактах: им начнётся сообщение. Номер — любой записью: +996 …, 0555 …, +7 …. Можно вставить из контактов или таблицы. Кому ссылка уже создана — повторно не добавится.</small></label>
+      <div class="gp-add-row"><button class="action">Создать ссылки</button></div>
+      <div class="error hidden" id="invErr"></div></form>`;
+  const status = (i) => {
+    const st = stateOf(i);
+    if (st === 'done') return `<span class="pill lime">заполнил</span> <b>${esc(i.student.fullName)}</b>${i.student.archived ? ' <span class="muted small">(убран из группы)</span>' : ''}<span class="muted small gp-sub">${dm(i.doneAt)}${i.updatedAt > i.doneAt + 60_000 ? ' · исправлял ' + dm(i.updatedAt) : ''}</span>`;
+    if (st === 'opened') return `<span class="pill orange">открыл, не заполнил</span><span class="muted small gp-sub">открыл ${dm(i.openedAt)}${i.remindedAt ? ' · напомнили ' + dm(i.remindedAt) : ''}</span>`;
+    if (st === 'sent') return `<span class="pill blue">отправлено</span><span class="muted small gp-sub">${dm(i.sentAt)}${i.remindedAt ? ' · напомнили ' + dm(i.remindedAt) : ''} · ещё не открывал</span>`;
+    return '<span class="pill">не отправлено</span>';
+  };
+  const row = (i) => {
+    const st = stateOf(i);
+    return `<tr data-inv="${esc(i.token)}"><td><b>${esc(i.name)}</b><span class="muted small gp-sub">${esc(i.phoneText)}</span></td><td>${status(i)}</td>
+      <td class="gp-act">${st === 'new' ? `<button type="button" class="action sm" data-wa="send">Отправить</button>` : st !== 'done' ? `<button type="button" class="action ghost sm" data-wa="remind">Напомнить</button>` : ''}
+        <details class="gp-menu"><summary class="text-btn">Ещё</summary><div class="gp-menu-list">
+          ${st !== 'new' && st !== 'done' ? '<button type="button" data-wa="send">Отправить ещё раз</button>' : ''}
+          <button type="button" data-copy-inv>Скопировать ссылку</button>
+          <button type="button" data-revoke>Убрать ссылку</button></div></details></td></tr>`;
+  };
+  box.innerHTML = `<section class="card" id="anketaCard">
+    <div class="gp-card-head"><h3>Анкета учеников по WhatsApp <span class="muted small" style="font-weight:400">— ${list.length ? `заполнили ${n.done} из ${list.length}` : 'ученики сами вписывают свои данные'}</span></h3>
+      ${list.length ? `<a class="action ghost sm" href="/api/teacher/groups/${g.id}/anketa.csv">Всё из анкет (CSV)</a>` : ''}</div>
+    ${list.length ? `<div class="gp-toolbar">
+        ${next ? `<button type="button" class="action" id="sendNext">Отправить следующему: ${esc(next.name)} →</button>` : '<span class="muted">Ссылки отправлены всем.</span>'}
+        <span class="gp-sp"></span>
+        <span class="muted small">не отправлено ${n.new} · отправлено ${n.sent} · открыли ${n.opened} · заполнили ${n.done}</span></div>
+      <div class="table-wrap"><table class="t"><thead><tr><th>Кому</th><th>Анкета</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>
+      <p class="note" style="margin-top:10px">«Отправить» открывает WhatsApp с готовым сообщением и личной ссылкой — останется нажать «Отправить» в WhatsApp. Ученик вписывает фамилию, имя, отчество, очно или онлайн, дату рождения, свой WhatsApp, а если ему нет 18 — имя и WhatsApp родителя. Всё проверяется, и ученик <b>сразу попадает в группу</b>, получает код, а его телефон уже узнаётся на уроке.</p>
+      <details class="lp-more"><summary>Добавить номера</summary>${addForm(false)}</details>`
+    : `<p class="note" style="margin:8px 0 14px">Вставьте имена и номера из контактов — у каждого будет личная ссылка на анкету. Отправляете вы сами из своего WhatsApp, по кнопке (сообщение уже готово). Ученик заполняет анкету — и сразу в группе, с кодом.</p>${addForm(true)}`}
+  </section>`;
+
+  $('#invForm', box).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#invErr', box);
+    err.classList.add('hidden');
+    try {
+      const r = await api('/api/teacher/groups/' + g.id + '/invites', { method: 'POST', body: { list: e.target.list.value } });
+      toast(`Ссылок создано: ${r.added}${r.skipped ? ` · уже были: ${r.skipped}` : ''}`);
+      loadAnketa(g, again);
+    } catch (x) { err.textContent = x.message; err.classList.remove('hidden'); e.target.list.classList.add('invalid'); }
+  });
+  const wa = async (i, what) => {
+    window.open('https://wa.me/' + i.phone + '?text=' + encodeURIComponent(what === 'remind' ? remindText(g, i) : inviteText(g, i)), '_blank', 'noopener');
+    try { await api('/api/teacher/invites/' + encodeURIComponent(i.token) + '/sent', { method: 'POST', body: { what } }); } catch (x) { toast(x.message); }
+    loadAnketa(g, again);
+  };
+  $('#sendNext', box)?.addEventListener('click', () => wa(next, 'send'));
+  box.onclick = async (e) => {
+    const tr = e.target.closest('[data-inv]');
+    const i = tr && list.find((x) => x.token === tr.dataset.inv);
+    if (!i) return;
+    const b = e.target.closest('[data-wa]');
+    if (b) return wa(i, b.dataset.wa);
+    if (e.target.closest('[data-copy-inv]')) {
+      try { await navigator.clipboard.writeText(anketaUrl(i)); toast('Ссылка для ' + i.name + ' скопирована'); } catch { prompt('Ссылка:', anketaUrl(i)); }
+      return;
+    }
+    if (e.target.closest('[data-revoke]')) {
+      const ok = await confirmDialog({ title: 'Убрать ссылку?', text: `<p class="note">Ссылка для ${esc(i.name)} перестанет открываться.${i.student ? ' Ученик останется в группе — убрать его можно в списке учеников.' : ''}</p>`, ok: 'Убрать' });
+      if (!ok) return;
+      try { await api('/api/teacher/invites/' + encodeURIComponent(i.token), { method: 'DELETE' }); loadAnketa(g, again); } catch (x) { toast(x.message); }
+    }
+  };
+}
+
 // ───────── Группа
 let editing = null; // id ученика, у которого открыта правка ФИО
 
@@ -105,7 +202,7 @@ async function renderGroup(id) {
         <button class="action">Сохранить</button><button type="button" class="action ghost" data-cancel>Отмена</button></form></td></tr>`;
     }
     return `<tr data-name="${esc(s.fullName.toLowerCase())}">
-      <td><b><a class="gp-st-link" href="#/students/${s.id}">${esc(s.fullName)}</a></b></td>
+      <td><b><a class="gp-st-link" href="#/students/${s.id}">${esc(s.fullName)}</a></b>${contactLine(s)}</td>
       <td><span class="gp-pin" title="Код ученика: вводится один раз на телефоне или ноутбуке">${esc(s.pin || '')}</span><button type="button" class="text-btn gp-msg" data-msg="${esc(s.id)}" title="Скопировать личное сообщение с кодом — для WhatsApp или Telegram">сообщение</button><span class="muted small gp-sub">${devs[s.id] ? `код введён на ${devs[s.id]} ${plural(devs[s.id], 'устройстве', 'устройствах', 'устройствах')}` : 'код ещё не вводил'}</span></td>
       <td><div class="gp-mode" role="radiogroup" aria-label="Формат обучения">${Object.entries(MODE).map(([k, v]) => `<button type="button" role="radio" aria-checked="${s.mode === k}" class="${s.mode === k ? 'on' : ''}" data-mode="${k}" data-id="${s.id}">${v}</button>`).join('')}</div></td>
       <td>${p && p.percent !== null ? `<span class="pc ${pctClass(p.percent)}">${p.percent}%</span>` : `<span class="muted">${p && p.excused ? `отпрашивался ${p.excused} ${plural(p.excused, 'раз', 'раза', 'раз')}` : 'занятий ещё не было'}</span>`}${p && p.streak >= 2 ? ` <span class="pill red">пропустил ${p.streak} ${plural(p.streak, 'занятие', 'занятия', 'занятий')} подряд</span>` : ''}</td>
@@ -142,6 +239,7 @@ async function renderGroup(id) {
     ${mergeBanner(g, mg)}
     ${mg && mg.into ? '' : an.program.set ? analyticsCard(an) : programSetup(g)}
     <div id="profileBox"></div>
+    ${g.archived ? '' : '<div id="anketaBox"></div>'}
     ${studentsCard}
     <div id="skillsBox"></div>
     <div id="guestsBox"></div>
@@ -165,6 +263,7 @@ async function renderGroup(id) {
   const again = () => renderGroup(g.id);
   bindProgram(app, g.id, { api, toast, confirmDialog, after: again });
   loadGuests(g, again);
+  loadAnketa(g, again);
   loadSkills(g);
   loadProfile(g);
   $('#mergeCard')?.addEventListener('toggle', (e) => { if (e.target.open) loadMerge(g); });

@@ -221,7 +221,7 @@ export async function who(code, device) {
   const g = room.group_id ? await groups.find(room.group_id, { cached: true }) : null;
   if (!g) return { group: null };
   let me = null;
-  if (device && g.students.length) {
+  if (device && g.students.length) { // и в переходном режиме: телефон, привязанный анкетой, узнаётся
     try { const st = await groups.identify(g, { device }, null); me = { name: st.fullName }; }
     catch { const gs = await guestOf(g.id, device); me = gs ? { name: gs.name, guest: true } : null; }
   }
@@ -239,7 +239,8 @@ async function studentOf(room, { name, pin, device }, ip) {
       // устройство гостя этой группы (пришёл посмотреть) — не ученик, но урок смотрит
       const guest = !pin && device ? await guestOf(g.id, device) : null;
       if (guest) return { name: guest.name, key: 'guest:' + guest.id, studentId: null, guestId: guest.id, mode: 'class' };
-      throw e;
+      if (pin || !groups.namesAllowed(g)) throw e;
+      // переходный режим (анкета ещё не у всех): ученик без кода — по вписанным фамилии и имени, как в группе без списка
     }
   }
   const n = capitalize(name);

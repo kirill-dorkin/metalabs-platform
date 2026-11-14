@@ -3,7 +3,8 @@
 //   quiz_attempts              — тесты после уроков (каждая попытка — строка)
 //   quiz_reviews               — наборы «возврата» к прошлым темам
 //   exam_sessions, exam_attempts — итоговые тесты блоков (сессия по коду и попытки в ней)
-//   study_groups, students     — группы и ученики (ФИО, формат обучения: очно / онлайн)
+//   study_groups, students     — группы и ученики (ФИО, формат обучения: очно / онлайн; из анкеты — WhatsApp, дата рождения, родитель)
+//   enroll_invites             — анкета ученика: личные ссылки, разосланные по WhatsApp, и кто заполнил
 //   class_meetings, attendance — занятия групп и посещаемость (автоматически, по ссылке урока группы)
 //   attendance_excuses         — «не смогу быть на уроке» (ученик сам, заранее)
 //   live_rooms                 — трансляция урока: что сейчас на экране у преподавателя (ученики следуют)
@@ -304,6 +305,23 @@ const SCHEMA = (big) => [
     created_at ${big} NOT NULL,
     expires_at ${big} NOT NULL
   )`,
+  // анкета ученика (рассылка по WhatsApp, 15.11): личная ссылка на номер из контактов преподавателя → ученик сам заполняет
+  // ФИО, формат, дату рождения, WhatsApp (свой и родителя) — и сразу становится учеником группы с кодом
+  `CREATE TABLE IF NOT EXISTS enroll_invites (
+    token TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL,
+    hint_name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    created_at ${big} NOT NULL,
+    sent_at ${big},
+    reminded_at ${big},
+    opened_at ${big},
+    done_at ${big},
+    updated_at ${big},
+    student_id TEXT,
+    revoked INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE INDEX IF NOT EXISTS enroll_invites_group ON enroll_invites(group_id)`,
   // объединение групп: группа from влита в into (её ученики, устройства и ссылки уроков — в into; from — в архиве). Можно отменить
   `CREATE TABLE IF NOT EXISTS group_merges (
     id TEXT PRIMARY KEY,
@@ -426,6 +444,12 @@ const MIGRATIONS = [
   ['class_meetings', 'place', 'TEXT'],
   // голосование: первоначальный конец таймера (продлевать — не больше чем на 2 минуты сверх него)
   ['polls', 'base_ends', 'BIGINT'],
+  // анкета ученика (рассылка по WhatsApp, 15.11): номера — цифрами с кодом страны; дата рождения — ГГГГ-ММ-ДД
+  ['students', 'phone', 'TEXT'],
+  ['students', 'birth_date', 'TEXT'],
+  ['students', 'parent_name', 'TEXT'],
+  ['students', 'parent_phone', 'TEXT'],
+  ['students', 'enrolled_at', 'BIGINT'],
 ];
 
 // Версия схемы: если в базе та же — при запуске сервера ничего не создаём и не проверяем (один запрос вместо десятков)

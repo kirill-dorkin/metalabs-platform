@@ -468,3 +468,46 @@ ui('урок группы: видимая «Начать трансляцию» 
   assert.ok(await waitFor(`location.hash !== ${JSON.stringify(before)}`), 'стрелка листает');
   assert.deepEqual(errors(), []);
 });
+
+// 15.11: анкета ученика по WhatsApp — с телефона: ошибки у полей, младше 18 → родитель, отправил → код и «телефон узнаёт вас»;
+// урок по ссылке группы на этом же телефоне — без кода. В кабинете — карточка рассылки без ошибок JavaScript.
+ui('анкета ученика с телефона: проверка полей → код → урок без кода; карточка рассылки в кабинете', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI анкета', students: '', position: 'js/21' });
+  const inv = (await call('POST', `/api/teacher/groups/${g.id}/invites`, { list: 'Зулайка ML 14 группа +996 995 016 116\nБилал 0509 208 079' })).invites;
+  const room = await call('POST', '/api/live/create', { lesson: 'js/21', group: g.id });
+  // кабинет: карточка, «Отправить следующему»
+  await open(`/teacher/#/groups/${g.id}`);
+  assert.ok(await waitFor('/Отправить следующему: Зулайка/.test(document.querySelector("#anketaCard")?.textContent || "")'), 'карточка рассылки: ' + JSON.stringify(errors()) + (await evaluate('(document.querySelector("#anketaBox")?.outerHTML || "нет #anketaBox").slice(0, 300) + " / " + document.querySelector("#app")?.innerText.slice(0, 300)')));
+  assert.deepEqual(errors(), [], 'кабинет без ошибок');
+
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  try {
+    await open(`/anketa/?k=${inv[0].token}`, { teacher: false });
+    await evaluate('localStorage.clear()');
+    await open(`/anketa/?k=${inv[0].token}`, { teacher: false });
+    assert.ok(await waitFor('document.querySelector("#f [name=firstName]")?.value === "Зулайка"'), 'имя из контактов подставлено');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'без горизонтальной прокрутки на телефоне');
+    // пустая отправка — ошибки у полей
+    await tap('#send');
+    assert.ok(await waitFor('document.querySelectorAll(".field-error.show").length >= 3'), 'ошибки у полей');
+    const fill = (name, v) => evaluate(`(() => { const e = document.querySelector('#f [name=${name}]'); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await fill('lastName', 'асанова'); await fill('birth', '10.10.2010');
+    assert.ok(await waitFor('!document.querySelector("#parent").classList.contains("hidden")'), 'младше 18 — блок родителя');
+    await tap('#f [name=mode][value=online]');
+    await tap('#f [name=noPhone]');
+    await fill('parentName', 'Мээрим'); await fill('parentPhone', '+996 995 016 116');
+    await tap('#f [name=consent]');
+    await tap('#send');
+    assert.ok(await waitFor('/^\\d{3} \\d{3}$/.test(document.querySelector("#pin")?.textContent || "")', 8000), 'код ученика на экране');
+    assert.match(await evaluate('document.querySelector(".ak-done").innerText'), /Асанова Зулайка[\s\S]*Онлайн[\s\S]*Мээрим/);
+    // тот же телефон на уроке группы: узнаёт без кода и без имени
+    await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
+    await open(`/js/21/?live=${room.code}`, { teacher: false });
+    assert.ok(await waitFor('/Асанова Зулайка|Вы на уроке/.test(document.querySelector(".att-chip")?.textContent || "")', 10000), 'урок узнал ученицу');
+    assert.ok(!(await evaluate('!!document.querySelector("#attPin") || !!document.querySelector("#attName")')), 'ни кода, ни имени не спросили');
+    assert.deepEqual(errors(), []);
+    await call('POST', `/api/live/${room.code}/stop`, {});
+  } finally {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  }
+});

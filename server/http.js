@@ -48,6 +48,7 @@ export function errorHandler(err, req, res, next) {
   res.status(status).json({
     error: status >= 500 && status !== 503 ? 'Ошибка сервера. Попробуйте ещё раз.' : err.message,
     field: err.field, finished: err.finished, lines: err.lines, reason: err.reason, state: err.state,
+    errors: err.errors, warnings: err.warnings, needConfirm: err.needConfirm,
   });
 }
 

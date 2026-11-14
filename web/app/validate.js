@@ -80,3 +80,120 @@ export function pointsError(v, max) {
   if (n < 0 || n > max) return `От 0 до ${max}.`;
   return '';
 }
+
+// ───────── Анкета ученика (рассылка по WhatsApp): телефон, дата рождения, вся анкета.
+// Ошибка (errors) — отправить нельзя; предупреждение (warnings) — можно, если ученик подтвердил («Да, всё верно»).
+
+// Номер WhatsApp → только цифры с кодом страны (как в wa.me) или ошибка.
+// Местные записи: 0555 12 34 56 и 555 123 456 — Кыргызстан; 8 9xx … — Россия.
+export function normalizePhone(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s) return { error: 'Введите номер WhatsApp.' };
+  if (/[^\d\s()+\-.]/.test(s)) return { error: 'В номере только цифры, пробелы и «+».' };
+  let d = s.replace(/\D/g, '');
+  const plus = s.startsWith('+') || s.startsWith('00');
+  if (s.startsWith('00')) d = d.slice(2);
+  if (!plus) {
+    if (d.length === 10 && d[0] === '0') d = '996' + d.slice(1); // 0555 123 456
+    else if (d.length === 9) d = '996' + d; // 555 123 456
+    else if (d.length === 11 && d[0] === '8') d = '7' + d.slice(1); // 8 9xx … (Россия, Казахстан)
+  }
+  if (d.startsWith('9960')) d = '996' + d.slice(4); // +996 0555 …
+  if (d.startsWith('996')) {
+    if (d.length !== 12) return { error: 'Кыргызский номер: +996 и ещё 9 цифр, например +996 555 123 456.' };
+    if (!/^996[2-9]/.test(d)) return { error: 'Такого кыргызского номера нет — проверьте цифры после +996.' };
+  } else if (d.startsWith('7')) {
+    if (d.length !== 11) return { error: 'Номер России или Казахстана: +7 и ещё 10 цифр.' };
+  } else if (d.length < 8 || d.length > 15 || d[0] === '0') {
+    return { error: 'Номер — с кодом страны, например +996 555 123 456.' };
+  }
+  // 555 000 000, 555 555 555, 123 456 789 — не настоящие (а «…123 456» в конце бывает и у настоящих)
+  const sub = d.slice(-9);
+  if (/(\d)\1{5}$/.test(d) || ['123456789', '987654321', '012345678'].includes(sub)) return { error: 'Похоже, это не настоящий номер — проверьте цифры.' };
+  return { digits: d };
+}
+// +996 555 123 456 — для показа
+export function formatPhone(digits) {
+  const d = String(digits || '');
+  if (d.startsWith('996') && d.length === 12) return `+996 ${d.slice(3, 6)} ${d.slice(6, 9)} ${d.slice(9)}`;
+  if (d.startsWith('7') && d.length === 11) return `+7 ${d.slice(1, 4)} ${d.slice(4, 7)}-${d.slice(7, 9)}-${d.slice(9)}`;
+  return d ? '+' + d : '';
+}
+
+// «05.03.2009» (также 5.3.2009, 05/03/2009, 2009-03-05) → { iso: '2009-03-05', age } или ошибка
+export function parseBirth(raw, now = new Date()) {
+  const s = String(raw ?? '').trim();
+  if (!s) return { error: 'Введите дату рождения.' };
+  let m = s.match(/^(\d{1,2})[./\-\s](\d{1,2})[./\-\s](\d{4})$/), d, mo, y;
+  if (m) [, d, mo, y] = m.map(Number);
+  else if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/))) [, y, mo, d] = m.map(Number);
+  else return { error: 'Дата — день.месяц.год, например 05.03.2009.' };
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (mo < 1 || mo > 12 || dt.getUTCDate() !== d) return { error: 'Такой даты нет — проверьте день и месяц.' };
+  const today = { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
+  let age = today.y - y - (today.m < mo || (today.m === mo && today.d < d) ? 1 : 0);
+  if (age < 0) return { error: 'Дата рождения в будущем — проверьте год.' };
+  if (age < 7 || age > 90) return { error: 'Проверьте год рождения.' };
+  return { iso: `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`, age };
+}
+
+const sameName = (a, b) => String(a || '').toLowerCase().replace(/ё/g, 'е').trim() === String(b || '').toLowerCase().replace(/ё/g, 'е').trim() && !!String(a || '').trim();
+// окончания фамилий (русские, кыргызские, казахские) и «уулу», «кызы»
+const SURNAME = /(ов|ова|ев|ева|ёв|ёва|ский|ская|цкий|цкая|енко|бекова?|баева?)$/i; // не «-ин(а)»: Алина, Медина, Карина — имена
+const looksSurname = (s) => SURNAME.test(String(s || '').trim().split(/\s+/)[0]) || /\s(уулу|кызы|улы)$/i.test(String(s || '').trim());
+const JUNK = new Set(['фамилия', 'имя', 'отчество', 'нет', 'test', 'тест', 'ученик', 'студент', 'мама', 'папа', 'родитель', 'аноним', 'неизвестно']);
+// латинские буквы-двойники в русском слове (A, o, e, c, p, x …) → русские: частая ошибка раскладки
+const TWINS = { A: 'А', a: 'а', B: 'В', C: 'С', c: 'с', E: 'Е', e: 'е', H: 'Н', K: 'К', k: 'к', M: 'М', O: 'О', o: 'о', P: 'Р', p: 'р', T: 'Т', X: 'Х', x: 'х', y: 'у' };
+export function fixTwins(v) {
+  const s = String(v || '');
+  if (!CYR.test(s) || !LAT.test(s)) return s;
+  const fixed = s.replace(/[A-Za-z]/g, (ch) => TWINS[ch] || ch);
+  return LAT.test(fixed) ? s : fixed;
+}
+// «курманбек уулу» → «Курманбек уулу»: уулу, кызы, улы — со строчной
+const cleanPart = (v) => capitalizeName(fixTwins(String(v ?? '').replace(/\s+/g, ' ').trim())).replace(/(\s)(Уулу|Кызы|Улы|Кизи)(?=\s|$)/g, (m, sp, w) => sp + w.toLowerCase());
+
+// Вся анкета. input: { lastName, firstName, middleName, mode, birth, phone, noPhone, parentName, parentPhone, consent }
+// hint — имя из контактов преподавателя (как ученик записан в приглашении)
+export function checkEnroll(input = {}, { hint = '', now = new Date() } = {}) {
+  const errors = {}, warnings = {};
+  const v = {
+    lastName: cleanPart(input.lastName), firstName: cleanPart(input.firstName), middleName: cleanPart(input.middleName),
+    mode: input.mode === 'online' ? 'online' : input.mode === 'class' ? 'class' : '',
+  };
+  const part = (k, label, required = true) => {
+    const e = nameError(v[k], { label, required });
+    if (e) errors[k] = e;
+    else if (v[k] && JUNK.has(v[k].toLowerCase())) errors[k] = `Впишите настоящ${k === 'lastName' ? 'ую фамилию' : k === 'firstName' ? 'ее имя' : 'ее отчество'}.`;
+  };
+  part('lastName', 'фамилию'); part('firstName', 'имя'); part('middleName', 'отчество', false);
+  if (!errors.firstName && /\s/.test(v.firstName) && v.firstName.split(' ').length > 2) errors.firstName = 'Имя — одно-два слова. Фамилию впишите в своё поле.';
+  if (!errors.lastName && v.lastName.split(' ').length > 3) errors.lastName = 'Слишком много слов в фамилии.';
+  if (!errors.lastName && !errors.firstName && sameName(v.lastName, v.firstName)) errors.lastName = 'Фамилия и имя совпадают — впишите фамилию.';
+  if (!errors.lastName && !errors.firstName) {
+    if (hint && sameName(v.lastName, hint) && !sameName(v.firstName, hint)) warnings.lastName = `Похоже, фамилия и имя перепутаны: «${v.lastName}» — это имя?`;
+    else if (looksSurname(v.firstName) && !looksSurname(v.lastName)) warnings.lastName = `Похоже, фамилия и имя перепутаны: «${v.firstName}» похоже на фамилию.`;
+  }
+  if (!v.mode) errors.mode = 'Выберите, как учитесь: в классе или онлайн.';
+
+  const b = parseBirth(input.birth, now);
+  if (b.error) errors.birth = b.error;
+  else { v.birth = b.iso; v.age = b.age; if (b.age < 11 || b.age > 60) warnings.birth = `Вам ${b.age} — проверьте год рождения.`; }
+  const minor = !b.error && b.age < 18;
+
+  v.noPhone = !!input.noPhone && minor;
+  if (input.noPhone && !minor && !b.error) errors.phone = 'Своего WhatsApp нет только у учеников младше 18 — впишите свой номер.';
+  if (!v.noPhone) { const p = normalizePhone(input.phone); if (p.error) errors.phone = p.error; else v.phone = p.digits; }
+
+  if (minor) {
+    const pn = cleanPart(input.parentName);
+    const e = nameError(pn, { label: 'имя родителя' });
+    if (e) errors.parentName = e; else v.parentName = pn;
+    const pp = normalizePhone(input.parentPhone);
+    if (pp.error) errors.parentPhone = pp.error.replace('Введите номер WhatsApp.', 'Введите WhatsApp родителя.');
+    else if (v.phone && pp.digits === v.phone) errors.parentPhone = 'Номер родителя совпадает с вашим. Если своего WhatsApp у вас нет — отметьте «У меня нет своего WhatsApp».';
+    else v.parentPhone = pp.digits;
+  }
+  if (!input.consent) errors.consent = 'Нужно согласие — без него анкету не сохранить.';
+  return { value: v, errors, warnings, minor };
+}

@@ -16,8 +16,8 @@ import { capitalize, nameKey } from './lesson.js';
 
 const MAX_STUDENTS = 80;
 export const MODES = { class: 'очно', online: 'онлайн' };
-const uid = () => crypto.randomBytes(6).toString('base64url');
-const newPin = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+export const uid = () => crypto.randomBytes(6).toString('base64url');
+export const newPin = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
 
 // «иванова айпери бакытовна» → { lastName: 'Иванова', firstName: 'Айпери', middleName: 'Бакытовна' }
 export function parseName(raw) {
@@ -26,7 +26,7 @@ export function parseName(raw) {
   const [lastName, firstName, ...rest] = words;
   return { lastName, firstName, middleName: rest.join(' ') || '' };
 }
-const fullOf = (p) => [p.lastName, p.firstName, p.middleName].filter(Boolean).join(' ');
+export const fullOf = (p) => [p.lastName, p.firstName, p.middleName].filter(Boolean).join(' ');
 
 // Строки списка → ученики; ошибки — с номерами строк
 export function parseList(input) {
@@ -57,6 +57,8 @@ const studentView = (r, devices = 0) => ({
   id: r.id, groupId: r.group_id, lastName: r.last_name, firstName: r.first_name, middleName: r.middle_name || '',
   fullName: r.full_name, key: r.name_key, mode: r.study_mode === 'online' ? 'online' : 'class', archived: !!Number(r.archived),
   pin: r.pin, devices, createdAt: Number(r.created_at) || 0, joinedAt: Number(r.joined_at) || 0,
+  // из анкеты ученика (только для преподавателя): WhatsApp, дата рождения, родитель
+  phone: r.phone || '', birthDate: r.birth_date || '', parentName: r.parent_name || '', parentPhone: r.parent_phone || '', enrolledAt: Number(r.enrolled_at) || 0,
 });
 const byName = (a, b) => a.fullName.localeCompare(b.fullName, 'ru');
 
@@ -90,6 +92,9 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
     s.pin = pin;
   }
   if (changed) students = await db.all(`SELECT * FROM students WHERE group_id IN (${q})`, ids);
+  // анкета ученика: сколько ссылок группы ещё не заполнено (переходный режим — см. namesAllowed)
+  let pending = {};
+  try { pending = Object.fromEntries((await db.all(`SELECT group_id, COUNT(*) AS n FROM enroll_invites WHERE group_id IN (${q}) AND revoked = 0 AND student_id IS NULL GROUP BY group_id`, ids)).map((x) => [x.group_id, Number(x.n)])); } catch { pending = {}; } // таблицы ещё нет
   const devices = withDevices
     ? Object.fromEntries((await db.all(`SELECT student_id, COUNT(*) AS n FROM student_devices WHERE group_id IN (${q}) GROUP BY student_id`, ids)).map((x) => [x.student_id, Number(x.n)]))
     : {};
@@ -109,7 +114,7 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
     const active = all.filter((s) => !s.archived);
     const g = {
       id: r.id, title: r.title, createdAt: Number(r.created_at), archived: !!Number(r.archived), schedule: scheduleOf(r.schedule),
-      students: active, count: active.length, roster: active.map((s) => s.fullName),
+      students: active, count: active.length, roster: active.map((s) => s.fullName), pendingInvites: pending[r.id] || 0,
       ...(withArchived ? { archivedStudents: all.filter((s) => s.archived) } : {}),
     };
     Object.defineProperty(g, 'sharedKeys', { value: shared, enumerable: false }); // служебное, в ответы не уходит
@@ -322,8 +327,13 @@ export function matcher(group) {
   return (groupId, key, studentId) => (studentId ? ids.has(studentId) : groupId === group.id || (!groupId && keys.has(nameKey(key))));
 }
 
-// Что можно показать ученику о группе: только название и есть ли список (ФИО одноклассников — нет)
-export const publicInfo = (group) => (group ? { title: group.title, needCode: group.students.length > 0 } : null);
+// Переходный режим (анкета по WhatsApp, 15.11): пока у группы есть незаполненные анкеты, ученик без кода может вписать
+// фамилию и имя — как в группе без списка (иначе после первой анкеты всех остальных на уроке остановило бы «введите код»).
+// Устройство, привязанное к ученику, узнаётся как обычно. Все заполнили или лишние ссылки убраны — только по коду.
+export const namesAllowed = (group) => !!group && (!group.students.length || group.pendingInvites > 0);
+
+// Что можно показать ученику о группе: только название и нужен ли код (ФИО одноклассников — нет)
+export const publicInfo = (group) => (group ? { title: group.title, needCode: !namesAllowed(group) } : null);
 
 // Коды учеников группы — для преподавателя (раздать ученикам)
 export async function codesCsv(groupId) {
