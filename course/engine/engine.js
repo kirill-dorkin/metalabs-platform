@@ -1693,7 +1693,7 @@ function liveApply(x) {
 // ученик: одно состояние от преподавателя (из Ably или из опроса) — применяем, только если оно новее
 function liveHandle(snap, serverMode) {
   if (!snap || typeof snap !== 'object') return;
-  // разминка под группу у преподавателя другая, чем загружена у ученика (набор закрепили при «Вести урок») — перезагрузить урок
+  // разминка под группу у преподавателя другая, чем загружена у ученика (набор закрепили при начале трансляции) — перезагрузить урок
   if (typeof snap.wk === 'string' && snap.wk !== (L.warmupKey || '')) {
     let k = ''; try { k = sessionStorage.getItem('ml-wk-reload') || ''; } catch (e) { /* */ }
     if (k !== snap.wk) { try { sessionStorage.setItem('ml-wk-reload', snap.wk); } catch (e) { /* */ } location.reload(); return; }

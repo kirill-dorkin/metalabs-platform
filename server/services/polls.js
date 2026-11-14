@@ -24,7 +24,7 @@ const slideOf = (v) => { const n = Number(v); if (!Number.isInteger(n) || n < 0 
 // Преподаватель: «Начать голосование» (round 2 — повторное после обсуждения)
 export async function start(code, { slide, correct, skill, seconds = 60, round = 1 }, now = Date.now()) {
   const { db, meeting: m } = await meetingOf(code, now);
-  if (!m) throw new HttpError(409, 'Голосование — во время урока: «Вести урок» по ссылке группы');
+  if (!m) throw new HttpError(409, 'Голосование — во время урока: начните трансляцию для группы');
   const s = slideOf(slide), r = round === 2 ? 2 : 1;
   const sec = Math.max(15, Math.min(300, Number(seconds) || 60));
   const had = await current(db, m.id, s);

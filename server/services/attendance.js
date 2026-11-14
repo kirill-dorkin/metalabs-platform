@@ -1,6 +1,6 @@
 // Посещаемость — автоматически, без отметок преподавателя.
 //
-// Занятие (class_meetings) начинается, когда преподаватель запускает трансляцию по ссылке группы («Вести урок»),
+// Занятие (class_meetings) начинается, когда преподаватель запускает трансляцию по ссылке группы («Начать трансляцию»),
 // и заканчивается кнопкой «Завершить». Пульт преподавателя сообщает о себе при каждом слайде и раз в минуту.
 // Если пульт молчит дольше 5 минут (закрыли вкладку, ноутбук уснул), занятие считается законченным в момент
 // последнего действия преподавателя; вернулся в течение часа — занятие продолжается, пауза в длительность не идёт.
@@ -154,7 +154,7 @@ function effective(m, now) {
 }
 
 // ───────── Преподаватель (пульт трансляции)
-// start — «Вести урок»: если занятия нет — начать. Иначе (слайд, сигнал раз в минуту) — только продлить идущее.
+// start — «Начать трансляцию»: если занятия нет — начать. Иначе (слайд, сигнал раз в минуту) — только продлить идущее.
 async function teacherActive(code, ip, now, start) {
   const { db, room } = await roomOf(code);
   if (!room.group_id) return null; // ссылка без группы — посещаемость не ведём
@@ -482,12 +482,12 @@ export async function groupAttendance(group, now = Date.now()) {
 }
 
 // Для экрана преподавателя: QR со ссылкой отметки (код на 30 секунд) и сколько уже отметились.
-// base — адрес сайта (https://…). Занятие должно идти: «Вести урок» по ссылке группы.
+// base — адрес сайта (https://…). Занятие должно идти: трансляция по ссылке группы.
 export async function checkinQr(code, base, now = Date.now()) {
   const { db, room } = await roomOf(code);
   if (!room.group_id) throw new HttpError(400, 'Отметка по QR — для ссылки группы');
   const m = await openMeeting(db, room.code, now);
-  if (!m) throw new HttpError(409, 'Сначала начните трансляцию урока для группы — «Вести урок»');
+  if (!m) throw new HttpError(409, 'Сначала начните трансляцию урока для группы — «Начать трансляцию» в презентации');
   const step = Math.floor(now / QR_STEP_MS);
   const url = `${base}/att/?c=${room.code}&t=${qrToken(room.code, step)}`;
   const q = qrcode(0, 'M');
@@ -513,7 +513,7 @@ export async function practiceStart(code, now = Date.now()) {
 export async function startCheck2(code, now = Date.now()) {
   const { db, room } = await roomOf(code);
   const m = await openMeeting(db, room.code, now);
-  if (!m) throw new HttpError(409, 'Сначала начните трансляцию урока для группы — «Вести урок»');
+  if (!m) throw new HttpError(409, 'Сначала начните трансляцию урока для группы — «Начать трансляцию» в презентации');
   if (now - Number(m.started_at) < 10 * 60_000) throw new HttpError(409, 'Вторая отметка — в середине пары, не раньше чем через 10 минут после начала');
   if (!m.check2_at) await db.run('UPDATE class_meetings SET check2_at = ? WHERE id = ?', [now, m.id]);
   return { ok: true, check2At: Number(m.check2_at || now) };

@@ -124,16 +124,16 @@ function duringHtml() {
     ${st && !teach && (r || st.canLink) ? progGate(st, g.id, { teach: true }) : ''}
     ${st && st.state === 'continue' ? `<p class="note" style="margin:0 0 10px">${esc(st.message)}</p>` : ''}
     <div class="actions">
-      ${r && teach ? `<a class="action" href="${esc(roomUrl(r.code))}" target="_blank" rel="noopener">▶ Вести урок для ${esc(g.title)}</a><a class="action secondary" href="/${S.id}/" target="_blank" rel="noopener">Презентация без трансляции</a>`
+      ${r && teach ? `<a class="action" href="${esc(roomUrl(r.code))}" target="_blank" rel="noopener">▶ Открыть урок для ${esc(g.title)}</a><a class="action secondary" href="/${S.id}/" target="_blank" rel="noopener">Презентация без трансляции</a>`
         : `<a class="action${r || (st && !teach) ? ' secondary' : ''}" href="/${S.id}/" target="_blank" rel="noopener">${st && !teach ? 'Презентация без трансляции' : '▶ Презентация'}</a>`}
       ${st && st.state === 'next' ? `<button type="button" class="action ghost" id="noBroadcast">Провели без трансляции — отметить</button>` : ''}
       ${S.course?.l.self ? `<a class="action ghost" href="/${S.id}/?self#1" target="_blank" rel="noopener">Как видит ученик</a>` : ''}
     </div>
-    ${r && teach ? `<p class="note">«Вести урок» — пульт трансляции этой группы: ученики по ссылке следуют за вашими слайдами. Урок — от «Вести урок» до «Завершить трансляцию»: начало и конец фиксируются, опоздание считается от начала. Ученики отмечаются сами: в Wi-Fi класса — «в классе», остальные — «онлайн». После «Завершить» онлайн может отключиться.</p>
+    ${r && teach ? `<p class="note">Откроется презентация этой группы. Урок начинается, когда вы нажмёте в ней «Начать трансляцию», и заканчивается на «Завершить трансляцию»: начало и конец фиксируются, опоздание считается от начала. До этого ученики по ссылке видят «Урок скоро начнётся». Ученики отмечаются сами: в Wi-Fi класса — «в классе», остальные — «онлайн». После «Завершить» онлайн может отключиться.</p>
       <details class="lp-more" style="margin-top:8px"><summary class="small">Если Wi-Fi в классе не работает</summary><p class="note">Покажите экран отметки: ученики в классе сканируют QR или вписывают код. Не показывайте его через демонстрацию экрана в Meet — код увидят дома.</p><div class="actions" style="margin-top:6px"><button type="button" class="action secondary" id="qrShow">Экран отметки (QR и код)</button></div></details>
       <details class="lp-more" style="margin-top:8px"><summary class="small">Как провести урок: проектор, второй экран, голосование</summary>
         <ol class="howto">
-          <li><b>Начать.</b> «Вести урок» → в презентации «Начать трансляцию». С этого момента считаются присутствие и опоздания.</li>
+          <li><b>Начать.</b> «Открыть урок» → в презентации «Начать трансляцию». С этого момента считаются присутствие и опоздания.</li>
           <li><b>Проектор.</b> Mac: Дисплеи → у проектора «Extended display». В презентации вверху «На проектор» — она уйдёт на проектор во весь экран, у вас откроется второй экран. Не вышло — там же откроется помощник по шагам.</li>
           <li><b>Второй экран — только у вас.</b> Листаете отсюда (← →), видите заметки, кто на уроке, ответы голосования до закрытия. В Meet показывайте «Весь экран» → проектор.</li>
           <li><b>Вопросы.</b> На слайде-вопросе голосование начинается само (3 минуты), ученики отвечают с телефонов и ноутбуков. Ответ и разбор откроются, когда ответят 80% или вы нажмёте «Показать ответ».</li>
@@ -279,7 +279,7 @@ function attendanceHtml(list) {
   const m = list[S.attPick ?? 0] || list[0];
   if (!m) {
     return `<b>Присутствие на занятии</b> <span class="muted small">— отметится сама</span>
-      <p class="note" style="margin-top:8px">Когда вы начнёте «Вести урок для ${esc(g.title)}», занятие запишется само. Ученики, открывшие ссылку группы, один раз вводят свой код ученика — дальше платформа сама видит, кто в классе (та же сеть, что ваш компьютер), кто онлайн и сколько минут, кто опоздал. Кто не может прийти — заранее нажимает «Не смогу быть» по той же ссылке.</p>`;
+      <p class="note" style="margin-top:8px">Когда вы откроете урок для ${esc(g.title)} и нажмёте «Начать трансляцию», занятие запишется само. Ученики, открывшие ссылку группы, один раз вводят свой код ученика — дальше платформа сама видит, кто в классе (та же сеть, что ваш компьютер), кто онлайн и сколько минут, кто опоздал. Кто не может прийти — заранее нажимает «Не смогу быть» по той же ссылке.</p>`;
   }
   const t = m.totals;
   const pill = (s) => {
@@ -397,7 +397,7 @@ async function loadWarm(action, qid) {
   box.innerHTML = `<b>Разминка для ${esc(g.title)}</b> <span class="muted small">— после вашего вопроса разминки ${d.picks.length ? `${d.picks.length} ${plural(d.picks.length, 'вопрос', 'вопроса', 'вопросов')} по ошибкам группы` : 'вопросов по ошибкам группы нет'}${d.locked ? ' · закреплено: урок идёт' : ''}</span>
     ${d.picks.length ? `<ol class="wu-list">${d.picks.map((x) => `<li><div><b>${esc(x.skillTitle)}</b> <span class="muted small">· ${esc(x.lessonName)}</span><span class="wu-why">${esc(x.reason)}</span></div>${d.locked ? '' : `<span class="wu-acts"><button type="button" class="text-btn" data-wu="replace" data-q="${esc(x.lesson + ':' + x.qid)}">другой вопрос</button><button type="button" class="text-btn" data-wu="remove" data-q="${esc(x.lesson + ':' + x.qid)}">убрать</button></span>`}</li>`).join('')}</ol>`
       : '<p class="note" style="margin-top:6px">Появятся, когда группа пройдёт тесты уроков: платформа берёт навыки, которые группа не освоила или которые пора повторить.</p>'}
-    ${d.locked ? '' : '<p class="note" style="margin-top:6px">Вопросы встанут в презентацию сами — после вашего вопроса разминки, с голосованием с устройств. При «Вести урок» набор закрепляется. <button type="button" class="text-btn" data-wu="refresh">подобрать заново</button></p>'}`;
+    ${d.locked ? '' : '<p class="note" style="margin-top:6px">Вопросы встанут в презентацию сами — после вашего вопроса разминки, с голосованием с устройств. При начале трансляции набор закрепляется. <button type="button" class="text-btn" data-wu="refresh">подобрать заново</button></p>'}`;
   box.onclick = (e) => { const b = e.target.closest('[data-wu]'); if (b) loadWarm(b.dataset.wu, b.dataset.q); };
   // профиль группы (модуль 13): почему столько вопросов и совет по практике
   try {
