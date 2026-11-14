@@ -254,6 +254,10 @@ ui('автопроверка практики на трансляции: уче�
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
   await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now() + 5, mode: 'live', slide, st: {} } });
   assert.ok(await waitFor("document.querySelector('[data-action=pcheck]')", 10000), 'кнопка «Проверить работу» на слайде практики');
+  // «↓ ZIP» на слайде практики нажимается (скачивание не начинаем — только проверяем, что нажатие дошло до ссылки)
+  await evaluate("window.__zip = '', document.addEventListener('click', (e) => { const a = e.target.closest('a[download]'); if (a) { window.__zip = a.getAttribute('href'); e.preventDefault(); } }, true)");
+  await tap('.download a[download]');
+  assert.match(await evaluate('window.__zip'), /materials\/joint\.zip/, 'ссылка ZIP нажимается у ученика на трансляции');
   await tap('[data-action=pcheck]'); // настоящее нажатие: слайд на трансляции закрыт для нажатий, кнопка — нет
   assert.ok(await waitFor("document.querySelector('.pc-files')"), 'окно проверки открылось');
   const file = path.join(TMP, 'script.js');

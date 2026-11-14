@@ -1669,7 +1669,7 @@ async function liveStopAll() {
 function liveBadge(text, kind) { const b = document.getElementById('liveBadge'); if (!b) return; b.className = 'live-badge ' + kind; b.querySelector('span').textContent = text; }
 // ученик пробует листать или нажимать во время объяснения — коротко говорим почему не выходит
 function liveNag() { if (Date.now() - lastNag < 1500) return; lastNag = Date.now(); const b = document.getElementById('liveBadge'); if (b) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); } }
-document.addEventListener('click', (e) => { if (following && e.isTrusted && !exploring && !e.target.closest('.hud, .overlay, [data-action="answer"], [data-action="pcheck"], .try-modal')) liveNag(); }); // только настоящие нажатия ученика, не служебные клики движка
+document.addEventListener('click', (e) => { if (following && e.isTrusted && !exploring && !e.target.closest('.hud, .overlay, [data-action="answer"], [data-action="pcheck"], .try-modal, a[href]')) liveNag(); }); // только настоящие нажатия ученика, не служебные клики движка
 // ученик: следовать за преподавателем или работать самому — без перезагрузки страницы
 function setFollowing(on) {
   if (on === following) return;
