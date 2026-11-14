@@ -28,6 +28,7 @@
   td, th { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
   th { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
   .full { color: var(--good); font-weight: 600; }
+  .help { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
   .nav { display: flex; gap: 8px; margin-top: 12px; }
   .nav button { font: 700 15px Inter, system-ui, sans-serif; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); cursor: pointer; }
   .nav button.main { margin-left: auto; background: var(--lime); color: #1b2310; border-color: var(--lime); }
@@ -62,6 +63,7 @@
   function draw(extra = '') {
     if (!S) return;
     app.innerHTML = `<section class="card"><span class="eyebrow">${esc(S.lesson)} · слайд ${S.i + 1} из ${S.n}${S.steps ? ` · шаг ${S.step + 1} из ${S.steps + 1}` : ''}${S.code ? '' : ' · без трансляции'}</span><h1>${esc(S.title)}</h1>${S.next ? `<p class="muted small" style="margin:6px 0 0">Дальше: ${esc(S.next)}</p>` : ''}
+      <p class="help">Это окно — только для вас: держите его на ноутбуке. Листайте отсюда кнопками или стрелками ← → (пробел — следующий шаг). Презентация на проекторе — во весь экран: кликните в неё и нажмите F.</p>
       <div class="nav"><button type="button" data-key="ArrowLeft">◀ Слайд</button>${S.steps ? '<button type="button" data-key="ArrowUp">▲ Шаг</button><button type="button" data-key="ArrowDown">Шаг ▼</button>' : ''}<button type="button" data-key="ArrowRight" class="main">Слайд ▶</button></div></section>
       ${S.notes ? `<section class="card"><span class="eyebrow">Заметки</span><div class="notes">${esc(S.notes)}</div></section>` : ''}
       <div id="att"></div><div id="live">${extra}</div>`;

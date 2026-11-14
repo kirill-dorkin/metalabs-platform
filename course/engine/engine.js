@@ -710,7 +710,7 @@ function presInit() {
   };
   const b = document.getElementById('presBtn');
   b.hidden = false;
-  b.addEventListener('click', () => { b.blur(); window.open('/teacher/presenter.html', 'ml-presenter', 'width=980,height=760'); setTimeout(presSend, 800); });
+  b.addEventListener('click', () => { b.blur(); window.open('/teacher/presenter.html', 'ml-presenter', 'popup=yes,width=980,height=760'); notify('Второй экран — отдельное окно: держите его на ноутбуке, не на проекторе'); setTimeout(presSend, 800); });
   const pj = document.getElementById('projBtn');
   pj.hidden = !('getScreenDetails' in window);
   pj.addEventListener('click', () => { pj.blur(); projectorGo(); });
@@ -729,7 +729,7 @@ async function projectorGo() {
   document.getElementById('projHint')?.remove();
   try { await document.documentElement.requestFullscreen({ screen: other }); } catch (e) { notify('Не получилось открыть на проекторе — нажмите ещё раз'); return; }
   // второй экран — на ноутбуке, во весь его экран
-  window.open('/teacher/presenter.html', 'ml-presenter', `left=${here.availLeft},top=${here.availTop},width=${here.availWidth},height=${here.availHeight}`);
+  window.open('/teacher/presenter.html', 'ml-presenter', `popup=yes,left=${here.availLeft},top=${here.availTop},width=${here.availWidth},height=${here.availHeight}`);
   setTimeout(presSend, 800);
   notify('На проекторе. В Meet: «Показать экран» → «Вкладка» → эта вкладка');
 }
