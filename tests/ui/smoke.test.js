@@ -581,3 +581,33 @@ ui('ученик на трансляции: слайд на весь экран,
   await tap('[data-pin]');
   assert.ok(await waitFor('document.querySelector("tr.pin-open .gp-pin") && getComputedStyle(document.querySelector("tr.pin-open .gp-pin")).color !== "rgba(0, 0, 0, 0)"'), 'код виден');
 });
+
+// 15.11 (Кирилл: «плашка двигается как ненормальная от смены темы», «при переключении смещаются элементы»):
+// «таблетка» одной ширины на разных слайдах; смена темы у ученика не дёргает «слайды идут за преподавателем»
+ui('«таблетка» не меняет ширину при листании; смена темы не дёргает плашку трансляции', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI таблетка', students: '', position: 'js/21' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/21', group: g.id });
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
+  await open(`/js/21/?live=${room.code}#1`);
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 400, y: 300 });
+  assert.ok(await waitFor('document.getElementById("topbar").getBoundingClientRect().width > 100'));
+  const widths = [];
+  for (let i = 0; i < 4; i++) {
+    widths.push(Math.round(await evaluate('document.getElementById("topbar").getBoundingClientRect().width')));
+    for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  assert.equal(new Set(widths).size, 1, 'ширина «таблетки» одна: ' + widths.join(', '));
+  // ученик: нажал «тема» — плашка трансляции не вздрагивает
+  await open(`/js/21/?live=${room.code}`, { teacher: false });
+  if (await waitFor('document.querySelector("#attName")', 4000)) { await evaluate('document.querySelector("#attName").value = "Тестов Тест"'); await tap('#attOk'); }
+  assert.ok(await waitFor('document.getElementById("liveBadge")', 8000));
+  await evaluate('document.getElementById("liveBadge").classList.remove("nudge")');
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 500, y: 500 });
+  await new Promise((r) => setTimeout(r, 1700)); // «подсказка» после входа уже не мигает
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 520, y: 500 });
+  await tap('#themeToggle'); // настоящее нажатие мышью
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal(await evaluate('document.getElementById("liveBadge").classList.contains("nudge")'), false, 'тема не дёргает плашку');
+  assert.deepEqual(errors(), []);
+});
