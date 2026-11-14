@@ -2836,3 +2836,5 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 .proj-hint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9800;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 18px;border-radius:999px;background:var(--surface);color:var(--ink);box-shadow:0 12px 40px #0006;font:600 15px var(--sans)}
 .proj-hint button{font:700 14px var(--sans);border:0;border-radius:999px;padding:8px 14px;background:var(--accent);color:var(--on-accent);cursor:pointer}
 .proj-hint .proj-x{background:none;color:var(--muted);padding:4px 8px;font-size:18px}
+.poll-bar .poll-go{display:inline-flex;align-items:center;font:700 17px var(--sans);padding:11px 20px;border-radius:14px;border:0;background:var(--accent);color:var(--on-accent);cursor:pointer}
+.poll-bar .poll-go:hover{filter:brightness(1.06)}

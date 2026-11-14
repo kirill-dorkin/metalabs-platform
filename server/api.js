@@ -81,7 +81,8 @@ export function createApi() {
   LV.post('/:code/excuse', dbLimit('excuse', 10), wrap(async (req, res) => res.json(await attendance.excuse(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/forget', dbLimit('forget', 10), wrap(async (req, res) => res.json(await attendance.forgetDevice(req.params.code, req.body?.device))));
   // пульт преподавателя раз в минуту: «я здесь» (занятие не закроется, пока пульт открыт, даже если слайды не листают)
-  LV.post('/:code/alive', requireTeacher, wrap(async (req, res) => { await attendance.teacherSeen(req.params.code, clientIp(req)); res.json({ ok: true }); }));
+  // ответ: идёт ли занятие (meeting — id или null: урок закончился сам, пока пульт молчал больше часа — пульт предложит начать заново)
+  LV.post('/:code/alive', requireTeacher, wrap(async (req, res) => { const meeting = await attendance.teacherSeen(req.params.code, clientIp(req)); res.json({ ok: true, meeting: meeting || null }); }));
   // QR «в классе»: экран преподавателя (код меняется каждые 30 с) и отметка ученика по нему
   LV.get('/:code/checkin-qr', requireTeacher, wrap(async (req, res) => res.json(await attendance.checkinQr(req.params.code, `${req.protocol}://${req.get('host')}`))));
   // «Вторая отметка» в середине пары — по кнопке на экране QR у преподавателя
@@ -94,7 +95,6 @@ export function createApi() {
   LV.get('/:code/poll', requireTeacher, wrap(async (req, res) => res.json(await polls.status(req.params.code, req.query.slide, Date.now(), { peek: req.query.peek === '1' }))));
   LV.post('/:code/poll/extend', requireTeacher, wrap(async (req, res) => res.json(await polls.extend(req.params.code, req.body?.slide))));
   LV.post('/:code/poll/close', requireTeacher, wrap(async (req, res) => res.json(await polls.close(req.params.code, req.body || {}))));
-  LV.post('/:code/poll/answer-for', requireTeacher, wrap(async (req, res) => res.json(await polls.answerFor(req.params.code, req.body || {}))));
   LV.post('/:code/poll/answer', rateLimit(60), wrap(async (req, res) => res.json(await polls.answer(req.params.code, req.body || {}))));
   LV.get('/:code/poll/mine', wrap(async (req, res) => res.json(await polls.mine(req.params.code, { device: req.query.device, slide: req.query.slide }))));
   LV.post('/:code/check2', requireTeacher, wrap(async (req, res) => res.json(await attendance.startCheck2(req.params.code))));

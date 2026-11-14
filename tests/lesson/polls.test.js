@@ -73,7 +73,7 @@ test('голосование: 80% присутствующих, таймер, «
   } finally { server.close(); }
 });
 
-test('второй экран: распределение до закрытия и ответ за ученика без устройства', async () => {
+test('второй экран: распределение до закрытия, кто не ответил; ответ только с устройства', async () => {
   const { call, server } = await startServer();
   try {
     await call('POST', '/api/teacher/login', { password: 'secret' });
@@ -89,12 +89,7 @@ test('второй экран: распределение до закрытия 
     assert.deepEqual(v.liveDist, { 0: 1 }); assert.equal(v.correct, 1);
     const bekov = v.students.find((s) => s.name.startsWith('Беков'));
     assert.equal(bekov.choice, null); assert.equal(bekov.present, false);
-    // Беков без устройства показал «правильный» — отмечает преподаватель
-    assert.equal((await call('POST', `/api/live/${code}/poll/answer-for`, { studentId: bekov.id, slide: 2, choice: 1 })).status, 200);
-    v = (await call('GET', `/api/live/${code}/poll?slide=2&peek=1`)).data;
-    assert.deepEqual(v.liveDist, { 0: 1, 1: 1 });
-    assert.equal(v.students.find((s) => s.id === bekov.id).byTeacher, true);
-    assert.equal(v.answered, 2);
+    assert.equal((await call('POST', `/api/live/${code}/poll/answer-for`, { studentId: bekov.id, slide: 2, choice: 1 })).status, 404, 'ответ за ученика не ставится — только с устройства');
   } finally { server.close(); }
 });
 

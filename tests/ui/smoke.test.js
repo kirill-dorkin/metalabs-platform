@@ -269,3 +269,18 @@ ui('автопроверка практики на трансляции: уче�
   assert.equal(v.parts.joint.complete, 1, 'преподаватель видит: все шаги — 1');
   assert.deepEqual(errors(), []);
 });
+
+ui('ссылку открыли, а урок закончился сам больше часа назад — не «Эфир», а «Начать трансляцию»; голосования нет', async () => {
+  // последний тест: та же ссылка группы, занятие «закончилось само» два часа назад
+  const room = { code: seed.code };
+  const { getDb } = await import('../../server/db.js');
+  const db = await getDb();
+  const old = Date.now() - 2 * 3600_000;
+  await db.run("UPDATE class_meetings SET started_at = ?, last_teacher_at = ?, ended_at = ?, end_reason = 'idle' WHERE room_code = ?", [old - 3600_000, old, old, room.code]);
+  await open(`/js/14/?live=${room.code}#2`);
+  // пульт сверился с сервером: урок не идёт — «Трансляция» (начать), а не «Эфир»
+  assert.ok(await waitFor("/^Трансляция/.test(document.querySelector('#liveBtn').textContent)", 10000), 'не «Эфир» — урок не идёт');
+  assert.ok(!/Эфир/.test(await evaluate("document.querySelector('#liveBtn').textContent")), 'не «Эфир»');
+  assert.equal(await evaluate("!!document.querySelector('[data-action=\"poll-start\"]')"), false, 'кнопки голосования нет');
+  assert.deepEqual(errors(), []);
+});

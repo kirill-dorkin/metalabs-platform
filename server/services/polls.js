@@ -48,7 +48,7 @@ export async function status(code, slide, now = Date.now(), { peek = false } = {
     const rows = await db.all('SELECT choice FROM poll_answers WHERE meeting_id = ? AND slide = ? AND round = ? AND choice >= 0', [m.id, p.slide, p.round]);
     v.liveDist = rows.reduce((d, r) => ((d[r.choice] = (d[r.choice] || 0) + 1), d), {});
     v.correct = p.correct === null || p.correct === undefined ? null : Number(p.correct);
-    // кто ответил, кто нет — по именам (ученик без устройства: преподаватель отмечает его ответ сам)
+    // кто ответил, кто нет — по именам (второй экран)
     const room = (await meetingOf(code, now)).room;
     const g = await groups.find(room.group_id, { cached: true });
     const mine = new Map((await db.all('SELECT student_id, choice, device FROM poll_answers WHERE meeting_id = ? AND slide = ? AND round = ?', [m.id, p.slide, p.round])).map((r) => [r.student_id, r]));
@@ -56,24 +56,6 @@ export async function status(code, slide, now = Date.now(), { peek = false } = {
     v.students = (g ? g.students : []).map((s) => ({ id: s.id, name: [s.lastName, s.firstName].filter(Boolean).join(' '), present: present.has(s.id), choice: mine.has(s.id) ? Number(mine.get(s.id).choice) : null, byTeacher: mine.get(s.id)?.device === 'teacher' }));
   }
   return v;
-}
-
-// Преподаватель (второй экран): ответ за ученика без устройства — он показал пальцами
-export async function answerFor(code, { studentId, slide, choice }, now = Date.now()) {
-  const { db, meeting: m, room } = await meetingOf(code, now);
-  if (!m) throw new HttpError(409, 'Урок не идёт');
-  const g = await groups.find(room.group_id, { cached: true });
-  const st = g && g.students.find((s) => s.id === String(studentId || ''));
-  if (!st) throw new HttpError(404, 'Ученик не найден в группе');
-  const p = await current(db, m.id, slideOf(slide));
-  if (!p || p.closed_at) throw new HttpError(409, 'Голосование уже закрыто', { reason: 'closed' });
-  const c = Number(choice);
-  if (!Number.isInteger(c) || c < 0 || c > 9) throw new HttpError(400, 'Неверный вариант');
-  const correct = p.correct === null || p.correct === undefined ? null : c === Number(p.correct) ? 1 : 0;
-  await db.run(`INSERT INTO poll_answers (meeting_id, slide, round, student_id, choice, correct, skill, device, at) VALUES (?, ?, ?, ?, ?, ?, ?, 'teacher', ?)
-    ON CONFLICT (meeting_id, slide, round, student_id) DO UPDATE SET choice = excluded.choice, correct = excluded.correct, device = excluded.device, at = excluded.at`,
-  [m.id, p.slide, p.round, st.id, c, correct, p.skill, now]);
-  return { ok: true };
 }
 
 async function view(db, m, p, now) {

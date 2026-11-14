@@ -302,7 +302,7 @@ function quiz(s, st) {
   const after = '<div class="quiz-after">' + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + '">' + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + '</div><button class="small-btn" data-action="reset-answer">Ответить ещё раз ↺</button>' : '<p class="action-hint">' + (following ? 'Ответ покажет преподаватель.' : 'Выберите вариант — появится разбор.') + '</p>') + '</div>';
   const bar = pollBar(s, st);
   const my = pollMine(st);
-  return '<div class="quiz-grid"><div class="quiz-left"><div class="quiz-question">' + esc(s.question) + '</div>' + (bar || (s.vote && !SELF ? '<div class="vote-hint">Голосуем все сразу — пальцами: <b>A</b> 1 · <b>B</b> 2 · <b>C</b> 3 · <b>D</b> 4</div>' : '')) + '<div class="quiz-options">' + quizOrder(s).map((i, pos) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + (my !== null && my === i ? ' mine' : '') + (st.poll && st.poll.closed && st.poll.dist ? ' has-dist' : '')
+  return '<div class="quiz-grid"><div class="quiz-left"><div class="quiz-question">' + esc(s.question) + '</div>' + (bar || '') + '<div class="quiz-options">' + quizOrder(s).map((i, pos) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + (my !== null && my === i ? ' mine' : '') + (st.poll && st.poll.closed && st.poll.dist ? ' has-dist' : '')
 + '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + pos) + '</b>' + esc(s.choices[i]) + pollDist(st, i) + '</button>').join('') + '</div></div>'
     + '<div class="quiz-right">' + (s.code ? codeBlock(s.code, { lang: s.lang, caption: s.file }) : '') + after + '</div></div>';
 }
@@ -1009,7 +1009,7 @@ function pollBar(s, st) {
     return mine === undefined ? '' : '<div class="poll-bar done"><span>Вы ответили <b>' + String.fromCharCode(65 + quizOrder(s).indexOf(mine)) + '</b>' + (Number.isInteger(s.correct) ? (mine === s.correct ? ' — верно' : ' — неверно') : '') + '</span></div>';
   }
   if (!pollable(s)) return '';
-  if (!p) return '<div class="poll-bar idle"><button class="primary small-btn" data-action="poll-start" data-value="1">Голосование с устройств · ' + (s.code ? 90 : 60) + ' с</button><span>или пальцами: <b>A</b> 1 · <b>B</b> 2 · <b>C</b> 3 · <b>D</b> 4</span></div>';
+  if (!p) return '<div class="poll-bar idle"><button class="poll-go" data-action="poll-start" data-value="1">Голосование с устройств · ' + (s.code ? 90 : 60) + ' с</button><span>ученики отвечают на своих устройствах, ответ откроется после</span></div>';
   if (p.open) {
     const v = POLL.status[current] || {};
     const left = secLeft(p.endsAt);
@@ -1034,7 +1034,7 @@ async function pollStart(st, s, round) {
     st.poll = { round: d.round, open: true, endsAt: d.endsAt };
     POLL.status[current] = d;
     render(false); livePush(); pollWatch();
-  } catch (e) { notify(e.message); }
+  } catch (e) { notify(e.message); liveCheck(); }
 }
 async function pollExtend(st) {
   try { const d = await pollApi('/poll/extend', { slide: current }); st.poll.endsAt = d.endsAt; POLL.status[current] = d; render(false); livePush(); }
@@ -1625,10 +1625,19 @@ document.getElementById('segments').addEventListener('click', (e) => {
   if (following) { liveNag(); return; }
   go(Number(b.dataset.seg));
 });
-// Пульт открыт — раз в минуту сообщаем серверу (иначе занятие группы закроется само через 5 минут тишины)
-setInterval(() => {
-  if (TEACHER && liveRoom && (liveMode === 'live' || liveMode === 'free') && /^[a-z0-9]{8}$/.test(liveRoom)) liveFetch('/api/live/' + liveRoom + '/alive', 'POST', {}).catch(() => { /* нет сети — следующий раз */ });
-}, 60_000);
+// Пульт открыт — раз в минуту сообщаем серверу (иначе занятие группы закроется само через 5 минут тишины).
+// Сервер отвечает, идёт ли занятие: если урок закончился сам (пульт молчал больше часа, ссылку открыли на другой день),
+// «Эфир» не показываем — предлагаем «Начать трансляцию» (опоздание считается от неё; голосования и посещаемость — только на идущем уроке).
+async function liveCheck() {
+  if (!(TEACHER && liveRoom && (liveMode === 'live' || liveMode === 'free') && /^[a-z0-9]{8}$/.test(liveRoom))) return;
+  try {
+    const r = await liveFetch('/api/live/' + liveRoom + '/alive', 'POST', {});
+    if (!r.ok) return;
+    const d = await r.json();
+    if (d.meeting === null) { liveMode = 'ready'; liveSave(); liveLabel(); render(false); liveShow(); }
+  } catch (e) { /* нет сети — следующий раз */ }
+}
+setInterval(liveCheck, 60_000);
 // Экран «Отметьтесь в классе» с QR: рисуется только на этом компьютере, в трансляцию не уходит (web/app/checkin-qr.js)
 function qrToggle() {
   if (document.getElementById('qrBtn').hidden) return;
@@ -1675,7 +1684,7 @@ async function checkTeacher() {
   if (ACCESS && ACCESS.code) { // открыли ссылку группы: пульт этой группы; если трансляция идёт — продолжаем её
     liveRoom = ACCESS.code; liveMode = ACCESS.mode || 'ready';
     liveSave(); liveLabel();
-    if ((liveMode === 'live' || liveMode === 'free')) { livePush(); ablyConnect(liveRoom, true); }
+    if ((liveMode === 'live' || liveMode === 'free')) { livePush(); ablyConnect(liveRoom, true); liveCheck(); }
     return;
   }
   try { const saved = JSON.parse(sessionStorage.getItem(LIVE_KEY) || 'null'); if (saved && saved.code) { liveRoom = saved.code; liveMode = ['free', 'ready', 'closed'].includes(saved.mode) ? saved.mode : 'live'; liveLabel(); if ((liveMode === 'live' || liveMode === 'free')) { livePush(); ablyConnect(liveRoom, true); } } } catch (e) { /* */ }
