@@ -284,6 +284,13 @@ const SCHEMA = (big) => [
     at ${big} NOT NULL,
     PRIMARY KEY (group_id, lesson_id, student_id)
   )`,
+  // ссылка для саппорта: список посещаемости занятия по секретному коду, живёт ограниченное время (обычно час)
+  `CREATE TABLE IF NOT EXISTS share_links (
+    token TEXT PRIMARY KEY,
+    meeting_id TEXT NOT NULL,
+    created_at ${big} NOT NULL,
+    expires_at ${big} NOT NULL
+  )`,
   // объединение групп: группа from влита в into (её ученики, устройства и ссылки уроков — в into; from — в архиве). Можно отменить
   `CREATE TABLE IF NOT EXISTS group_merges (
     id TEXT PRIMARY KEY,

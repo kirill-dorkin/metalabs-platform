@@ -20,6 +20,7 @@ import * as warmup from './services/warmup.js';
 import * as practice from './services/practice.js';
 import * as profile from './services/profile.js';
 import * as prep from './services/prep.js';
+import * as share from './services/share.js';
 import * as merges from './services/merge.js';
 import { readZip } from './zip.js';
 import { rateLimit as dbLimit, limit as dbHit, exhausted as dbExhausted } from './limits.js';
@@ -169,6 +170,8 @@ export function createApi() {
     res.json(await practice.groupView(room.group_id, room.lesson_id, { meetingId: meeting ? meeting.id : null, since: meeting ? 0 : Date.now() - 12 * 3600_000 }));
   }));
   api.use('/live', LV);
+  // ссылка для саппорта: список посещаемости занятия по секретному коду (живёт час)
+  api.get('/share/:token', rateLimit(120), wrap(async (req, res) => res.json(await share.view(req.params.token))));
 
   // ───────── Автопроверка практики (SPEC.md, модуль 12): архив ZIP или файлы → шаги ✓/✗ и подсказка к первому несделанному.
   // ?code= — ссылка группы (попытка сохраняется за учеником по устройству), без неё — проверка без сохранения.
@@ -267,6 +270,8 @@ export function createApi() {
   // сеть класса (Wi-Fi): какие адреса платформа считает классом; поправить — «да / нет / как решит платформа»
   T.get('/settings/networks', wrap(async (req, res) => res.json(await attendance.networks())));
   T.put('/settings/networks', wrap(async (req, res) => res.json(await attendance.setNetwork(req.body?.net, req.body?.status))));
+  T.post('/meetings/:id/share', wrap(async (req, res) => res.json(await share.create(req.params.id, req.body?.hours))));
+  T.put('/support-phone', wrap(async (req, res) => res.json({ phone: await share.setSupportPhone(req.body?.phone) })));
   T.post('/meetings/:id/mark', wrap(async (req, res) => res.json(await attendance.mark(req.params.id, req.body || {}))));
   T.get('/students/:id/report', wrap(async (req, res) => res.json(await analytics.studentReport(req.params.id))));
   T.get('/groups-overview', wrap(async (req, res) => res.json(await analytics.overview())));

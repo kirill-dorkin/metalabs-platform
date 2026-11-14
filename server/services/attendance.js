@@ -440,6 +440,15 @@ async function meetingsView(db, meetings, groupOf, now) {
   });
 }
 
+// Одно занятие (ссылка для саппорта — share.js)
+export async function meetingById(id, now = Date.now()) {
+  const db = await getDb();
+  const m = await db.get('SELECT * FROM class_meetings WHERE id = ?', [String(id || '')]);
+  if (!m) return null;
+  const g = m.group_id ? await groups.find(m.group_id, { withArchived: true }) : null;
+  return { group: g, view: (await meetingsView(db, [m], () => g, now))[0] };
+}
+
 // Занятия урока для группы (свежие сверху) — для страницы урока
 export async function lessonMeetings(lessonId, groupId, now = Date.now()) {
   const db = await getDb();

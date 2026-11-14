@@ -301,7 +301,7 @@ function attendanceHtml(list) {
       ${m.scheduledAt && m.startedAt - m.scheduledAt > 3 * 60_000 ? `<span class="muted small">пара по расписанию — ${esc(hm(m.scheduledAt))}, трансляцию начали в ${esc(hm(m.startedAt))}: опоздание — от начала трансляции</span>` : ''}
       ${list.length > 1 ? `<span class="att-dates">${list.map((x, i) => `<button type="button" class="text-btn${x === m ? ' on' : ''}" data-att="${i}">${esc(new Date(x.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }))}</button>`).join('')}</span>` : ''}</div>
     ${m.practiceAt ? `<p class="att-phase">Объяснение — до ${esc(new Date(m.practiceAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }))}, дальше самостоятельная практика: онлайн-ученики могли отключиться — присутствие онлайн считается по объяснению.</p>` : ''}
-    <p class="att-copy"><button type="button" class="action secondary" data-copy-att>Скопировать список для саппорта</button> <span class="muted small">— текстом: кто был в классе, кто онлайн и сколько минут, кто опоздал, кого не было</span></p>
+    <p class="att-copy"><button type="button" class="action" data-share-att>Отправить саппорту в WhatsApp</button><button type="button" class="action ghost" data-copy-att>Скопировать текстом</button> <span class="muted small">— ссылка на список (в классе / онлайн / не были) живёт 1 час · <button type="button" class="text-btn" data-support-phone>другой номер саппорта</button></span></p>
     <div class="att-big"><span><b>${t.inClass}</b> в классе</span><span><b>${t.online}</b> онлайн</span>${m.guests?.length ? `<span><b>${m.guests.length}</b> ${plural(m.guests.length, 'гость', 'гостя', 'гостей')}</span>` : ''}<small>сверьте «в классе» с числом людей в классе</small></div>
     <div class="att-sum">
       <span><b>${t.here}</b> из ${t.roster || m.students.length} на уроке</span>
@@ -362,6 +362,28 @@ async function loadAttendance() {
   box.onclick = async (e) => {
     const b = e.target.closest('[data-att]');
     if (b) { S.attPick = Number(b.dataset.att); box.innerHTML = attendanceHtml(list); return; }
+    if (e.target.closest('[data-share-att]')) {
+      const m = list[S.attPick ?? 0] || list[0];
+      if (!m) return;
+      const w = window.open('', '_blank'); // окно — сразу по нажатию (иначе браузер заблокирует), адрес — после ответа сервера
+      try {
+        const r = await api('/api/teacher/meetings/' + m.id + '/share', { method: 'POST', body: { hours: 1 } });
+        const url = location.origin + r.path;
+        const day = new Date(m.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+        const lesson = (document.querySelector('.lp-title')?.textContent || S.id).trim();
+        const msg = `Посещаемость: ${group()?.title || ''} · ${lesson}, ${day}${m.live ? '' : ' ' + hm(m.startedAt) + '–' + hm(m.endedAt)}\nКто был в классе, кто онлайн, кого не было:\n${url}\n(ссылка действует до ${hm(r.expiresAt)})`;
+        const wa = 'https://wa.me/' + r.phone + '?text=' + encodeURIComponent(msg);
+        if (w) w.location.href = wa; else location.href = wa;
+        toast('Ссылка создана — отправьте сообщение в WhatsApp');
+      } catch (err) { if (w) w.close(); toast(err.message); }
+      return;
+    }
+    if (e.target.closest('[data-support-phone]')) {
+      const v = prompt('WhatsApp саппорта (с кодом страны):', '+996 ');
+      if (!v) return;
+      try { const r = await api('/api/teacher/support-phone', { method: 'PUT', body: { phone: v } }); toast('Номер саппорта: +' + r.phone); } catch (err) { toast(err.message); }
+      return;
+    }
     if (e.target.closest('[data-copy-att]')) {
       const m = list[S.attPick ?? 0] || list[0];
       if (!m) return;
