@@ -270,6 +270,7 @@ export function createApi() {
   // сеть класса (Wi-Fi): какие адреса платформа считает классом; поправить — «да / нет / как решит платформа»
   T.get('/settings/networks', wrap(async (req, res) => res.json(await attendance.networks())));
   T.put('/settings/networks', wrap(async (req, res) => res.json(await attendance.setNetwork(req.body?.net, req.body?.status))));
+  T.post('/meetings/:id/class-net', wrap(async (req, res) => res.json(await attendance.confirmClassNet(req.params.id, req.body?.net))));
   T.post('/meetings/:id/share', wrap(async (req, res) => res.json(await share.create(req.params.id, req.body?.hours))));
   T.put('/support-phone', wrap(async (req, res) => res.json({ phone: await share.setSupportPhone(req.body?.phone) })));
   T.post('/meetings/:id/mark', wrap(async (req, res) => res.json(await attendance.mark(req.params.id, req.body || {}))));

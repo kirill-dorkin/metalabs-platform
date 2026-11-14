@@ -309,6 +309,8 @@ ${t.instead ? `<span>онлайн вместо очного <b>${t.instead}</b><
       ${t.late ? `<span>опоздали <b>${t.late}</b></span>` : ''}${t.excused ? `<span>отпросились <b>${t.excused}</b></span>` : ''}
       <span class="${t.absent ? 'att-bad' : ''}">${m.live ? 'ещё нет' : 'не были'} <b>${t.absent}</b></span>
     </div>
+    ${m.wifiHint ? `<div class="callout orange att-disp"><b>${m.wifiHint.count} ${plural(m.wifiHint.count, 'ученик', 'ученика', 'учеников')} «онлайн» из одной и той же сети</b> — скорее всего, это Wi-Fi класса, а ваш ноутбук вышел в интернет по-другому (VPN или мобильный интернет). Если они сидят в классе — подтвердите: отметки занятия пересчитаются.
+      <div class="actions" style="margin-top:10px"><button type="button" class="action" data-class-net="${esc(m.wifiHint.net)}" data-m="${esc(m.id)}">Да, это Wi-Fi класса</button></div></div>` : ''}
     ${m.disputed ? `<div class="callout orange att-disp"><b>Проверьте ${m.disputed} ${plural(m.disputed, 'отметку', 'отметки', 'отметок')}</b> — отмечены «в классе», но не из сети класса: возможно, код переслали. У ученика — «верно» или «на самом деле онлайн / не был».</div>` : ''}
     ${m.guests?.length ? `<p class="att-guests"><b>Гости урока:</b> ${m.guests.map((x) => `${esc(x.name)} <span class="muted">(${x.place === 'class' ? 'в классе' : 'онлайн'}${x.minutes ? ', ' + x.minutes + ' мин' : ''})</span>`).join(', ')} · <a href="#/groups/${g.id}">записать в группу →</a></p>` : ''}
     <div class="att-grid">${m.students.map((s) => `<div class="att-st att-${s.status}${s.flags?.length && !s.manual ? ' att-flag' : ''}"><b>${s.studentId ? `<a href="#/students/${s.studentId}">${esc(s.name)}</a>` : esc(s.name)}</b>${pill(s)}${s.manual ? '<span class="pill purple">вручную</span>' : ''}${s.flags?.includes('net') && !s.manual ? '<span class="pill orange">спорно: не из сети класса</span>' : ''}
@@ -362,6 +364,11 @@ async function loadAttendance() {
   box.onclick = async (e) => {
     const b = e.target.closest('[data-att]');
     if (b) { S.attPick = Number(b.dataset.att); box.innerHTML = attendanceHtml(list); return; }
+    const cn = e.target.closest('[data-class-net]');
+    if (cn) {
+      try { const r = await api('/api/teacher/meetings/' + cn.dataset.m + '/class-net', { method: 'POST', body: { net: cn.dataset.classNet } }); toast(`Сеть класса подтверждена — в классе: ${r.moved}`); loadAttendance(); } catch (err) { toast(err.message); }
+      return;
+    }
     if (e.target.closest('[data-share-att]')) {
       const m = list[S.attPick ?? 0] || list[0];
       if (!m) return;

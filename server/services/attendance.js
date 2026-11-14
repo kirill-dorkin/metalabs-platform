@@ -425,8 +425,14 @@ async function meetingsView(db, meetings, groupOf, now) {
     const testRun = inClassIds.length > 0 && inClassIds.filter((sid) => testAt(sid)).length / inClassIds.length >= 0.3;
     const students = people.map(({ row, ex: e, ...p }) => ({ ...p, ...statusOf(row, m, e, now, p.mode, cfg, { ...ctx0, hasTest: ctx0.hasTest && testRun, mark: markOf(p.studentId), tookTest: testAt(p.studentId) }) })).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
     const count = (f) => students.filter(f).length;
+    // 14.11: ноутбук преподавателя вышел в интернет не через Wi-Fi класса (VPN, мобильный интернет) — и весь класс «онлайн».
+    // Трое и больше «онлайн» из одной сети, которой нет у пульта, — почти наверняка Wi-Fi класса: предложить признать его
+    const odd = new Map();
+    for (const r of mine) if (r.last_net && !r.checkin_at && Number(r.online_beats) > Number(r.class_beats) && !ctx0.nets.includes(r.last_net)) odd.set(r.last_net, (odd.get(r.last_net) || 0) + 1);
+    const [hintNet, hintN] = [...odd].sort((a, b) => b[1] - a[1])[0] || [];
+    const wifiHint = hintN >= 3 ? { net: hintNet, count: hintN } : null;
     return {
-      id: m.id, lessonId: m.lesson_id, groupId: m.group_id, startedAt: Number(m.started_at), endedAt: m.live ? null : m.end,
+      id: m.id, lessonId: m.lesson_id, wifiHint, groupId: m.group_id, startedAt: Number(m.started_at), endedAt: m.live ? null : m.end,
       endReason: m.live ? null : m.end_reason === 'stop' ? 'stop' : 'idle', // «Завершить трансляцию» — или пульт замолчал
       scheduledAt: ref, check2At: Number(m.check2_at || 0) || null, practiceAt: Number(m.practice_at || 0) || null, disputed: students.filter((x) => x.flags?.length && !x.manual).length, guests,
       live: m.live, minutes: Math.round(m.active / 60_000),
@@ -438,6 +444,24 @@ async function meetingsView(db, meetings, groupOf, now) {
       students,
     };
   });
+}
+
+// Преподаватель: «Да, это Wi-Fi класса» — сеть учеников занятия признать сетью класса: их сигналы из неё — «в классе»
+// (задним числом на этом занятии и дальше), сеть — в «Wi-Fi класса» как подтверждённая
+export async function confirmClassNet(meetingId, net, now = Date.now()) {
+  const db = await getDb();
+  const m = await db.get('SELECT * FROM class_meetings WHERE id = ?', [String(meetingId || '')]);
+  if (!m) throw new HttpError(404, 'Занятие не найдено');
+  const n = String(net || '');
+  const used = n && await db.get('SELECT COUNT(*) AS c FROM attendance WHERE meeting_id = ? AND last_net = ?', [m.id, n]);
+  if (!used || !Number(used.c)) throw new HttpError(400, 'С этой сети на занятии никто не отмечался');
+  await db.run('UPDATE attendance SET class_beats = class_beats + online_beats, online_beats = 0 WHERE meeting_id = ? AND last_net = ? AND checkin_at IS NULL', [m.id, n]);
+  const list = nets(m);
+  if (!list.includes(n)) await db.run('UPDATE class_meetings SET teacher_ips = ? WHERE id = ?', [JSON.stringify([...list, n].slice(-6)), m.id]);
+  await learnNet(db, n, now);
+  await db.run("UPDATE class_networks SET status = 'yes' WHERE net = ?", [n]);
+  trustedCache.at = 0;
+  return { ok: true, moved: Number(used.c) };
 }
 
 // Одно занятие (ссылка для саппорта — share.js)
