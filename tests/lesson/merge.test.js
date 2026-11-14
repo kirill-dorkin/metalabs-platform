@@ -104,6 +104,7 @@ test('объединение: у обеих групп была ссылка н�
   const { call, server } = await startServer();
   try {
     await call('POST', '/api/teacher/login', { password: 'secret' });
+    const db = await getDb();
     const g14 = (await call('POST', '/api/teacher/groups', { title: 'Группа 14 (вечер)', students: 'Асанова Алина\nБеков Тимур', position: 'js/21' })).data;
     const g15 = (await call('POST', '/api/teacher/groups', { title: 'Группа 15 (вечер)', students: 'Иванова Айпери\nКасымов Эрлан', position: 'js/21' })).data;
     // ссылки на урок 21 созданы заранее и уже в CRM у обеих групп; у 14 — ещё и на урок 22
@@ -111,6 +112,7 @@ test('объединение: у обеих групп была ссылка н�
     const link15 = (await call('POST', '/api/live/create', { lesson: 'js/21', group: g15.id })).data.code;
     const next14 = (await call('POST', '/api/live/create', { lesson: 'js/22', group: g14.id })).data.code;
     assert.notEqual(link14, link15);
+    await db.run('INSERT INTO lesson_prep (group_id, lesson_id, student_id, at) VALUES (?, ?, ?, ?)', [g14.id, 'js/21', g14.students[1].id, Date.now()]);
     const m = (await call('POST', `/api/teacher/groups/${g15.id}/merge`, { from: g14.id })).data;
     assert.ok(m.id, JSON.stringify(m));
     // преподаватель берёт ссылку урока 21 у объединённой группы — это ссылка 15, и ведёт по ней
@@ -119,6 +121,8 @@ test('объединение: у обеих групп была ссылка н�
     assert.equal((await call('POST', '/api/live/create', { lesson: 'js/22', group: g15.id })).data.code, next14, 'ссылка 14 на урок 22 — теперь ссылка объединённой');
     await call('POST', `/api/live/${link15}/go`, { state: { slide: 3 } }, { 'x-real-ip': SCHOOL });
     // ученик 14 открывает старую ссылку из CRM — он в той же трансляции
+    const pr = (await call('GET', `/api/teacher/lessons/js/21/prep?group=${g15.id}`)).data;
+    assert.equal(pr.students.find((x) => x.id === g14.students[1].id).ready, true, 'подготовка до объединения сохранилась');
     const v = (await call('GET', `/api/live/${link14}`)).data;
     assert.equal(v.code, link15); assert.equal(v.mode, 'live'); assert.equal(v.state.slide, 3);
     const b = await att.beat(link14, { device: 'dev-a', pin: g14.students[0].pin, visible: true }, SCHOOL);

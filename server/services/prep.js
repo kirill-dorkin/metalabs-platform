@@ -27,7 +27,8 @@ export async function mine(code, device) {
   const { db, room, st } = await studentOf(code, device);
   const items = itemsFor(room.lesson_id);
   if (!items.length) return { items: [] };
-  const r = st ? await db.get('SELECT at FROM lesson_prep WHERE group_id = ? AND lesson_id = ? AND student_id = ?', [room.group_id, canon(room.lesson_id), st.id]) : null;
+  // по ученику, а не по группе: подтвердил до объединения групп — подтверждение остаётся
+  const r = st ? await db.get('SELECT at FROM lesson_prep WHERE lesson_id = ? AND student_id = ? ORDER BY at LIMIT 1', [canon(room.lesson_id), st.id]) : null;
   return { items, ready: !!r, at: r ? Number(r.at) : null, known: !!st };
 }
 
@@ -47,7 +48,8 @@ export async function forGroup(lessonId, groupId) {
   const g = await groups.find(groupId);
   if (!g) throw new HttpError(404, 'Группа не найдена');
   const db = await getDb();
-  const rows = await db.all('SELECT student_id, at FROM lesson_prep WHERE group_id = ? AND lesson_id = ?', [g.id, canon(lessonId)]);
-  const at = new Map(rows.map((r) => [r.student_id, Number(r.at)]));
+  const ids = g.students.map((s) => s.id);
+  const rows = ids.length ? await db.all(`SELECT student_id, at FROM lesson_prep WHERE lesson_id = ? AND student_id IN (${ids.map(() => '?').join(', ')}) ORDER BY at DESC`, [canon(lessonId), ...ids]) : [];
+  const at = new Map(rows.map((r) => [r.student_id, Number(r.at)])); // по ученику: и подтверждения до объединения групп
   return { items, students: g.students.map((s) => ({ id: s.id, name: [s.lastName, s.firstName].filter(Boolean).join(' '), ready: at.has(s.id), at: at.get(s.id) || null })) };
 }
