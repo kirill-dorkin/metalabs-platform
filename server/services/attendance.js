@@ -21,6 +21,7 @@ import { getDb } from '../db.js';
 import { limit, exhausted } from '../limits.js';
 import { HttpError } from '../http.js';
 import * as groups from './groups.js';
+import { followAlias } from './live.js';
 import * as settings from './settings.js';
 import { nameKey, capitalize, lessons as quizLessons } from './lesson.js';
 
@@ -126,8 +127,9 @@ const parseSchedule = (v) => { try { const a = JSON.parse(v || '[]'); return Arr
 async function roomOf(code) {
   if (!CODE_RE.test(String(code || ''))) throw new HttpError(404, 'Ссылка не найдена');
   const db = await getDb();
-  const room = await db.get('SELECT code, lesson_id, group_id, status FROM live_rooms WHERE code = ?', [String(code)]);
+  let room = await db.get('SELECT code, lesson_id, group_id, status, alias_of FROM live_rooms WHERE code = ?', [String(code)]);
   if (!room) throw new HttpError(404, 'Ссылка не найдена');
+  room = await followAlias(db, room, 'code, lesson_id, group_id, status, alias_of'); // ссылка влитой группы на тот же урок — занятие объединённой
   return { db, room };
 }
 const lastMeeting = (db, code) => db.get('SELECT * FROM class_meetings WHERE room_code = ? ORDER BY started_at DESC LIMIT 1', [code]);

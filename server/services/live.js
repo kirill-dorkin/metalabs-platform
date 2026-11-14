@@ -28,11 +28,21 @@ function packState(state) {
   if (text.length > MAX_STATE) throw new HttpError(413, 'Слишком большое состояние');
   return text;
 }
+// Ссылка влитой группы на тот же урок (объединение групп) указывает на ссылку объединённой — идём по цепочке (группу могли объединять дважды)
+export async function followAlias(db, row, cols = '*') {
+  for (let i = 0; row?.alias_of && i < 5; i++) {
+    const to = await db.get(`SELECT ${cols} FROM live_rooms WHERE code = ?`, [row.alias_of]);
+    if (!to) break;
+    row = to;
+  }
+  return row;
+}
 async function getRoom(code) {
   const c = checkCode(code), db = await getDb();
-  const row = await db.get('SELECT * FROM live_rooms WHERE code = ?', [c]);
+  let row = await db.get('SELECT * FROM live_rooms WHERE code = ?', [c]);
   if (!row) throw new HttpError(404, 'Ссылка не найдена');
-  return { c, db, row };
+  row = await followAlias(db, row); // ссылка влитой группы на тот же урок — ссылка объединённой: одна трансляция для всех
+  return { c: row.code, db, row };
 }
 
 // Ссылка для группы: создаётся заранее (до урока), коды никогда не повторяются.
@@ -43,7 +53,7 @@ export async function create(lessonId, state, status = 'ready', groupId = null) 
   const group = groupId ? await groups.get(groupId) : null;
   if (group) {
     const ids = [id, ...Object.keys(LEGACY).filter((k) => LEGACY[k] === id)];
-    const had = await db.get(`SELECT code, status FROM live_rooms WHERE group_id = ? AND lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY created_at DESC`, [group.id, ...ids]);
+    const had = await db.get(`SELECT code, status FROM live_rooms WHERE group_id = ? AND alias_of IS NULL AND lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY created_at DESC`, [group.id, ...ids]);
     if (had) return { code: had.code, lesson: id, mode: had.status, group: group.id, existed: true };
   }
   const now = Date.now(), text = packState(state);
@@ -98,7 +108,7 @@ export async function view(code) {
 export async function rooms(lessonId) {
   const id = checkLesson(lessonId), db = await getDb();
   const ids = [id, ...Object.keys(LEGACY).filter((k) => LEGACY[k] === id)];
-  const rows = await db.all(`SELECT * FROM live_rooms WHERE lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY created_at DESC LIMIT 60`, ids);
+  const rows = await db.all(`SELECT * FROM live_rooms WHERE alias_of IS NULL AND lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY created_at DESC LIMIT 60`, ids);
   return rows.map((r) => ({ code: r.code, mode: phase(r), created: Number(r.created_at), updated: Number(r.updated_at), group: r.group_id || null }));
 }
 
@@ -149,6 +159,6 @@ export async function roomInfo(code) {
 export async function groupOfCode(code) {
   if (!CODE_RE.test(String(code || ''))) return null;
   const db = await getDb();
-  const row = await db.get('SELECT group_id FROM live_rooms WHERE code = ?', [String(code)]);
+  const row = await followAlias(db, await db.get('SELECT group_id, alias_of FROM live_rooms WHERE code = ?', [String(code)]), 'group_id, alias_of');
   return row?.group_id ? groups.find(row.group_id) : null;
 }

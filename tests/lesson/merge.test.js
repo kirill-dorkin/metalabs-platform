@@ -99,3 +99,40 @@ test('объединение: один и тот же ученик в обеих
     assert.equal((await call('POST', `/api/teacher/groups/${a.id}/merge`, { from: b.id })).status, 409);
   } finally { server.close(); }
 });
+
+test('объединение: у обеих групп была ссылка на один урок — одна трансляция для всех, отмена разводит обратно', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g14 = (await call('POST', '/api/teacher/groups', { title: 'Группа 14 (вечер)', students: 'Асанова Алина\nБеков Тимур', position: 'js/21' })).data;
+    const g15 = (await call('POST', '/api/teacher/groups', { title: 'Группа 15 (вечер)', students: 'Иванова Айпери\nКасымов Эрлан', position: 'js/21' })).data;
+    // ссылки на урок 21 созданы заранее и уже в CRM у обеих групп; у 14 — ещё и на урок 22
+    const link14 = (await call('POST', '/api/live/create', { lesson: 'js/21', group: g14.id })).data.code;
+    const link15 = (await call('POST', '/api/live/create', { lesson: 'js/21', group: g15.id })).data.code;
+    const next14 = (await call('POST', '/api/live/create', { lesson: 'js/22', group: g14.id })).data.code;
+    assert.notEqual(link14, link15);
+    const m = (await call('POST', `/api/teacher/groups/${g15.id}/merge`, { from: g14.id })).data;
+    assert.ok(m.id, JSON.stringify(m));
+    // преподаватель берёт ссылку урока 21 у объединённой группы — это ссылка 15, и ведёт по ней
+    const again = (await call('POST', '/api/live/create', { lesson: 'js/21', group: g15.id })).data;
+    assert.equal(again.code, link15, 'у объединённой группы одна ссылка на урок');
+    assert.equal((await call('POST', '/api/live/create', { lesson: 'js/22', group: g15.id })).data.code, next14, 'ссылка 14 на урок 22 — теперь ссылка объединённой');
+    await call('POST', `/api/live/${link15}/go`, { state: { slide: 3 } }, { 'x-real-ip': SCHOOL });
+    // ученик 14 открывает старую ссылку из CRM — он в той же трансляции
+    const v = (await call('GET', `/api/live/${link14}`)).data;
+    assert.equal(v.code, link15); assert.equal(v.mode, 'live'); assert.equal(v.state.slide, 3);
+    const b = await att.beat(link14, { device: 'dev-a', pin: g14.students[0].pin, visible: true }, SCHOOL);
+    assert.equal(b.name, 'Асанова Алина');
+    await att.beat(link15, { device: 'dev-i', pin: g15.students[0].pin, visible: true }, SCHOOL);
+    const now = (await call('GET', `/api/live/${link15}/attendance`)).data;
+    const names = JSON.stringify(now);
+    assert.ok(names.includes('Асанова') && names.includes('Иванова'), 'обе группы — на одном занятии');
+    // список ссылок урока для CRM — без склеенной
+    const crm = (await call('GET', '/api/live/rooms/js/21')).data;
+    if (Array.isArray(crm)) assert.ok(!crm.some((r) => r.code === link14), 'склеенная ссылка не предлагается');
+    // отмена: у 14 снова своя ссылка
+    await call('POST', `/api/teacher/merges/${m.id}/undo`);
+    assert.equal((await call('GET', `/api/live/${link14}`)).data.code, link14);
+    assert.equal((await call('POST', '/api/live/create', { lesson: 'js/21', group: g14.id })).data.code, link14);
+  } finally { server.close(); }
+});

@@ -9,6 +9,7 @@ import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 import * as groups from './groups.js';
 import * as program from './program.js';
+import { canon } from '../../engine/lessons.js';
 
 const MAX_STUDENTS = 80;
 const newPin = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
@@ -28,6 +29,23 @@ async function pair(intoId, fromId) {
 // Открытые итоговые тестирования группы: заново сопоставить «кто из списка сдавал» (список учеников изменился)
 async function relinkExams(groupId) {
   try { const exam = await import('./exam.js'); await exam.syncGroupRoster(await groups.get(groupId, { withArchived: true })); } catch { /* итоговых нет */ }
+}
+
+// У обеих групп уже есть ссылка на один и тот же урок (ссылки создают заранее и вставляют в CRM) — после объединения
+// урок один: ссылки склеиваются. Главная — та, по которой идёт трансляция, иначе ссылка продолжающей группы;
+// остальные ведут в неё (ученики обеих групп попадают в одну трансляцию). Возвращает [[ссылка, куда ведёт], …].
+async function sameLessonLinks(db, intoId, fromId, now) {
+  const rows = await db.all('SELECT code, lesson_id, status, updated_at, created_at, group_id FROM live_rooms WHERE group_id IN (?, ?) AND alias_of IS NULL ORDER BY created_at DESC', [intoId, fromId]);
+  const live = (r) => (r.status === 'live' || r.status === 'free') && now - Number(r.updated_at) < 6 * 3600_000;
+  const byLesson = new Map();
+  for (const r of rows) { const k = canon(r.lesson_id); if (!byLesson.has(k)) byLesson.set(k, []); byLesson.get(k).push(r); }
+  const out = [];
+  for (const list of byLesson.values()) {
+    if (list.length < 2) continue;
+    const main = list.find((r) => live(r) && r.group_id === intoId) || list.find(live) || list.find((r) => r.group_id === intoId) || list[0];
+    for (const r of list) if (r !== main) out.push([r.code, main.code]);
+  }
+  return out;
 }
 
 // Что будет: сколько учеников перейдёт, у кого сменится код, что мешает
@@ -58,7 +76,9 @@ export async function merge(intoId, fromId, { title, position, schedule } = {}, 
   }
   // ссылки уроков старой группы (могли уже уйти в CRM) — в объединённую группу
   const rooms = (await db.all('SELECT code FROM live_rooms WHERE group_id = ?', [from.id])).map((r) => r.code);
+  const aliases = await sameLessonLinks(db, into.id, from.id, now);
   if (rooms.length) await db.run(`UPDATE live_rooms SET group_id = ? WHERE code IN (${rooms.map(() => '?').join(', ')})`, [into.id, ...rooms]);
+  for (const [code, to] of aliases) await db.run('UPDATE live_rooms SET alias_of = ? WHERE code = ?', [to, code]);
   // итоговые тестирования влитой группы, которые ещё не закреплены (не закрыты), — тоже в объединённую: иначе в них нет учеников
   const sessions = (await db.all('SELECT id FROM exam_sessions WHERE group_id = ? AND roster_frozen = 0', [from.id])).map((r) => r.id);
   if (sessions.length) await db.run(`UPDATE exam_sessions SET group_id = ? WHERE id IN (${sessions.map(() => '?').join(', ')})`, [into.id, ...sessions]);
@@ -66,8 +86,8 @@ export async function merge(intoId, fromId, { title, position, schedule } = {}, 
   const t = String(title || '').trim();
   if (t && t !== into.title) await groups.update(into.id, { title: t });
   const id = crypto.randomBytes(6).toString('base64url');
-  await db.run('INSERT INTO group_merges (id, from_group, into_group, at, students, rooms, undone_at, sessions) VALUES (?, ?, ?, ?, ?, ?, NULL, ?)',
-    [id, from.id, into.id, now, JSON.stringify(moving.map((s) => s.id)), JSON.stringify(rooms), JSON.stringify(sessions)]);
+  await db.run('INSERT INTO group_merges (id, from_group, into_group, at, students, rooms, undone_at, sessions, aliases) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)',
+    [id, from.id, into.id, now, JSON.stringify(moving.map((s) => s.id)), JSON.stringify(rooms), JSON.stringify(sessions), JSON.stringify(aliases.map(([code]) => code))]);
   groups.forgetGroup(into.id); groups.forgetGroup(from.id);
   await relinkExams(into.id);
   if (position) await program.setPosition(into.id, position, now);
@@ -90,6 +110,8 @@ export async function undo(mergeId, now = Date.now()) {
     await db.run('UPDATE student_devices SET group_id = ? WHERE student_id = ?', [m.from_group, s.id]);
   }
   const rooms = JSON.parse(m.rooms || '[]');
+  const aliases = JSON.parse(m.aliases || '[]');
+  if (aliases.length) await db.run(`UPDATE live_rooms SET alias_of = NULL WHERE code IN (${aliases.map(() => '?').join(', ')})`, aliases);
   if (rooms.length) await db.run(`UPDATE live_rooms SET group_id = ? WHERE group_id = ? AND code IN (${rooms.map(() => '?').join(', ')})`, [m.from_group, m.into_group, ...rooms]);
   const sessions = JSON.parse(m.sessions || '[]');
   if (sessions.length) await db.run(`UPDATE exam_sessions SET group_id = ? WHERE group_id = ? AND roster_frozen = 0 AND id IN (${sessions.map(() => '?').join(', ')})`, [m.from_group, m.into_group, ...sessions]);
