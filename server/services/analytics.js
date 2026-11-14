@@ -34,10 +34,12 @@ export async function groupAnalytics(group, now = Date.now()) {
     const cells = roster.map((s) => m.cells['s:' + s.id]).filter(Boolean);
     const here = cells.filter((c) => c.status === 'present' || c.status === 'partial').length;
     const excused = cells.filter((c) => c.status === 'excused').length;
-    const expected = Math.max(0, roster.length - excused);
+    const expected = Math.max(0, cells.length - excused); // кто был в списке группы на момент занятия
     return { id: m.id, date: m.startedAt, lesson: m.lessonId, name: program.lessonName(m.lessonId), here, expected, percent: pct(here, expected), minutes: m.minutes };
   });
-  const presence = meetings.length ? Math.round(meetings.reduce((s, m) => s + (m.percent ?? 0), 0) / meetings.length) : null;
+  // занятия, где никого не ждали (список группы ещё пустой, пробная трансляция), — в среднее не входят
+  const counted = meetings.filter((m) => m.expected > 0);
+  const presence = counted.length ? Math.round(counted.reduce((s, m) => s + (m.percent ?? 0), 0) / counted.length) : null;
 
   // тесты уроков, проведённых на платформе: кто прошёл урок (лучший результат не ниже порога)
   const rows = new Map(journal.rows.filter((r) => r.studentId).map((r) => [r.studentId, r]));

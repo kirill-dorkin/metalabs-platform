@@ -1023,7 +1023,7 @@ window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = set
 if (document.fonts) document.fonts.ready.then(fitCode);
 
 function fromHash() { const h = Number(location.hash.replace('#', '')); return Number.isInteger(h) && h >= 1 && h <= slides.length ? h - 1 : 0; }
-function go(i, push = true) { current = Math.max(0, Math.min(slides.length - 1, i)); if (push && location.hash !== '#' + (current + 1)) history.replaceState(null, '', '#' + (current + 1)); render(true); if (MOBILE) window.scrollTo(0, 0); if (SELF && !following && !TEACHER) { try { localStorage.setItem(POS_KEY, String(current)); } catch (e) { /* */ } } }
+function go(i, push = true) { const prev = current; current = Math.max(0, Math.min(slides.length - 1, i)); if (prev !== current) pollLeave(prev); if (push && location.hash !== '#' + (current + 1)) history.replaceState(null, '', '#' + (current + 1)); render(true); if (MOBILE) window.scrollTo(0, 0); if (SELF && !following && !TEACHER) { try { localStorage.setItem(POS_KEY, String(current)); } catch (e) { /* */ } } }
 function closeOverlays() { ['outlineOverlay', 'notesOverlay', 'liveOverlay'].forEach((id) => { document.getElementById(id).hidden = true; }); }
 function toggleOverlay(id) { const el = document.getElementById(id), open = el.hidden; closeOverlays(); el.hidden = !open; }
 function notify(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('visible'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => el.classList.remove('visible'), 1900); }
@@ -1110,6 +1110,18 @@ async function pollStart(st, s, round) {
     POLL.status[current] = d;
     render(false); livePush(); if (st.poll.open) pollWatch();
   } catch (e) { notify(e.message); liveCheck(); }
+}
+// Преподаватель ушёл со слайда, а голосование идёт: кто-то ответил — закрываем (итог и «нет ответа» у присутствующих),
+// никто не ответил — оставляем (не ставим всем «неверно» из-за случайного нажатия стрелки)
+async function pollLeave(i) {
+  const s = slides[i], st = store[i];
+  if (!TEACHER || PASSIVE || exploring || !st || !st.poll || !st.poll.open || !s || s.type !== 'quiz' || !liveRoom) return;
+  if (!((POLL.status[i] || {}).answered > 0)) return;
+  try {
+    const d = await pollApi('/poll/close', { slide: i, force: true });
+    st.poll = { round: d.round, open: false, closed: true, dist: d.dist, total: d.total, right: d.right, noAnswer: d.noAnswer, rate: d.rate, advice: d.advice };
+    if (Number.isInteger(s.correct)) st.answer = s.correct;
+  } catch (e) { /* закроется при возврате на слайд */ }
 }
 function pollAuto() {
   clearTimeout(POLL.autoTimer);

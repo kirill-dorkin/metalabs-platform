@@ -21,7 +21,7 @@ import * as practice from './services/practice.js';
 import * as profile from './services/profile.js';
 import * as prep from './services/prep.js';
 import { readZip } from './zip.js';
-import { rateLimit as dbLimit } from './limits.js';
+import { rateLimit as dbLimit, limit as dbHit, exhausted as dbExhausted } from './limits.js';
 import { studentsTable } from './services/students.js';
 import { buildStats } from './reports/stats.js';
 import { renderPdf } from './reports/pdf.js';
@@ -45,7 +45,7 @@ export function createApi() {
   // ───────── Ученик: тест после урока
   const L = express.Router();
   // ограничения частоты — в базе (общие для всех копий сервера); «я здесь» раз в 30 с — в памяти (часто и безвредно)
-  const startLimit = dbLimit('lesson-start', 30);
+  const startLimit = dbLimit('lesson-start', 200); // класс до 40 человек за одним адресом Wi-Fi школы
   L.get('/lessons', (req, res) => res.json(lesson.lessons()));
   L.get('/info', wrap(async (req, res) => res.json(await lesson.testInfo(req.query.id, req.query.g, req.query.device))));
   L.post('/start', startLimit, wrap(async (req, res) => res.json(await lesson.start(req.body || {}, clientIp(req)))));
@@ -57,8 +57,14 @@ export function createApi() {
 
   // ───────── Ученик: итоговый тест блока
   const E = express.Router();
-  E.post('/check-code', dbLimit('exam-code', 25), wrap(async (req, res) => res.json(await exam.checkCode(req.body?.code, req.body?.device))));
-  E.post('/join', dbLimit('exam-join', 30), wrap(async (req, res) => res.json(await exam.join({ ...(req.body || {}), ip: clientIp(req), ua: req.headers['user-agent'] }))));
+  // код итогового: считаем только НЕВЕРНЫЕ коды с адреса (подбор), верный код весь класс вводит без ограничений
+  E.post('/check-code', wrap(async (req, res) => {
+    const k = 'rl:exam-code-bad:' + clientIp(req);
+    if (await dbExhausted(k, 25, 60_000)) throw new HttpError(429, 'Слишком много неверных кодов. Подождите минуту.');
+    try { res.json(await exam.checkCode(req.body?.code, req.body?.device)); }
+    catch (e) { if (e.status === 404 || e.status === 400) await dbHit(k, 25, 60_000); throw e; }
+  }));
+  E.post('/join', dbLimit('exam-join', 200), wrap(async (req, res) => res.json(await exam.join({ ...(req.body || {}), ip: clientIp(req), ua: req.headers['user-agent'] }))));
   E.get('/state', wrap(async (req, res) => res.json(await exam.studentState(token(req)))));
   E.post('/start', wrap(async (req, res) => res.json(await exam.startAttempt(token(req)))));
   E.put('/answers', wrap(async (req, res) => res.json(await exam.saveAnswers(token(req), req.body || {}))));

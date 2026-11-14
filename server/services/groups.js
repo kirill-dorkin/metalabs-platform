@@ -56,7 +56,7 @@ const cleanTitle = (t) => {
 const studentView = (r, devices = 0) => ({
   id: r.id, groupId: r.group_id, lastName: r.last_name, firstName: r.first_name, middleName: r.middle_name || '',
   fullName: r.full_name, key: r.name_key, mode: r.study_mode === 'online' ? 'online' : 'class', archived: !!Number(r.archived),
-  pin: r.pin, devices,
+  pin: r.pin, devices, createdAt: Number(r.created_at) || 0,
 });
 const byName = (a, b) => a.fullName.localeCompare(b.fullName, 'ru');
 

@@ -25,6 +25,7 @@ import * as settings from './settings.js';
 import { nameKey, capitalize, lessons as quizLessons } from './lesson.js';
 
 export const BEAT_MS = 30_000;          // как часто страница ученика сообщает «я здесь»
+const HIDDEN_MS = 20 * 60_000;         // страница в фоне (ученик в приложении Meet) — до стольких минут паузы засчитываются
 const GAP_MS = 2.5 * BEAT_MS;           // сигнал позже этого — связь прерывалась (эти минуты не засчитываются)
 export const IDLE_MS = 5 * 60_000;      // пульт молчит дольше — занятие закончилось (в момент последнего действия)
 const REOPEN_MS = 60 * 60_000;          // преподаватель вернулся в течение часа — то же занятие продолжается
@@ -258,15 +259,20 @@ export async function beat(code, body, ip, now = Date.now()) {
   if (!row) {
     await db.run(`INSERT INTO attendance (meeting_id, name_key, full_name, device, first_seen, last_seen, online_ms, visible_ms, gaps, class_beats, online_beats, student_id, guest_id)
       VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?, ?)`, [m.id, who.key, who.name, String(body.device || '').slice(0, 80), now, now, inClass ? 1 : 0, inClass ? 0 : 1, who.studentId, who.guestId || null]);
+    if (!vis) await db.run('UPDATE attendance SET last_hidden = 1 WHERE meeting_id = ? AND name_key = ?', [m.id, who.key]);
   } else {
     const d = now - Number(row.last_seen);
-    const add = d > 0 && d <= GAP_MS ? d : 0;
+    // пауза после ухода страницы в фон (на телефоне ученик переключился в приложение Meet — браузер засыпает)
+    // и возвращение в течение 20 минут — смотрел урок в Meet: засчитываем. Закрыл и не вернулся — нет
+    const away = d > GAP_MS && Number(row.last_hidden) === 1 && d <= HIDDEN_MS;
+    const add = d > 0 && (d <= GAP_MS || away) ? d : 0;
     // в обязательной части (до практики) — отдельно: онлайн-присутствие считается по ней
     const pAt = Number(m.practice_at || 0);
     const main = !pAt ? add : Math.max(0, Math.min(add, pAt - Number(row.last_seen)));
+    await db.run('UPDATE attendance SET last_hidden = ? WHERE meeting_id = ? AND name_key = ?', [vis ? 0 : 1, m.id, row.name_key]);
     await db.run(`UPDATE attendance SET last_seen = ?, online_ms = online_ms + ?, main_ms = main_ms + ?, visible_ms = visible_ms + ?, gaps = gaps + ?,
       class_beats = class_beats + ?, online_beats = online_beats + ?, student_id = COALESCE(student_id, ?) WHERE meeting_id = ? AND name_key = ?`,
-    [Math.max(now, Number(row.last_seen)), add, main, vis ? add : 0, d > GAP_MS ? 1 : 0, inClass ? 1 : 0, inClass ? 0 : 1, who.studentId, m.id, row.name_key]);
+    [Math.max(now, Number(row.last_seen)), add, main, vis && !away ? add : 0, d > GAP_MS && !away ? 1 : 0, inClass ? 1 : 0, inClass ? 0 : 1, who.studentId, m.id, row.name_key]);
   }
   // ученику: отметился ли «в классе» и не идёт ли вторая отметка (тогда страница попросит код с экрана ещё раз)
   const checkedIn = !!row?.checkin_at, check2 = Number(m.check2_at || 0) > 0;
@@ -375,7 +381,9 @@ async function meetingsView(db, meetings, groupOf, now) {
   return meetings.map((raw) => {
     const m = effective(raw, now);
     const group = groupOf(m.group_id);
-    const list = group ? group.students : [];
+    // ученик, которого вписали в группу после занятия, на нём не «не был» — его тогда ещё не было в списке
+    const end0 = m.live ? now : Number(m.end || m.ended_at || m.last_teacher_at || m.started_at);
+    const list = (group ? group.students : []).filter((s) => !s.createdAt || s.createdAt <= end0);
     const all = rows.filter((r) => r.meeting_id === m.id);
     const mine = all.filter((r) => !r.guest_id);
     const guests = all.filter((r) => r.guest_id).map((r) => ({ name: r.full_name, guestId: r.guest_id, minutes: Math.round(Number(r.online_ms) / 60_000), place: Number(r.class_beats) >= Number(r.online_beats) ? 'class' : 'online', firstSeen: Number(r.first_seen) }));

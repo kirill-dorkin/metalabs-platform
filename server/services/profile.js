@@ -113,7 +113,7 @@ async function computeProfile(groupId, now = Date.now()) {
       const pc = meet.map((m) => {
         const cells = roster.map((sid) => m.cells['s:' + sid]).filter(Boolean);
         const here = cells.filter((c) => c.status === 'present' || c.status === 'partial').length;
-        const expected = roster.length - cells.filter((c) => c.status === 'excused').length;
+        const expected = cells.length - cells.filter((c) => c.status === 'excused').length; // кто был в списке на момент занятия
         return expected > 0 ? here / expected : null;
       });
       presence = avg(pc);

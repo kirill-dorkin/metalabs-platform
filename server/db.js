@@ -366,6 +366,7 @@ const MIGRATIONS = [
   // онлайн-присутствие считается по ней (main_ms — минуты онлайн в обязательной части), практика — необязательна
   ['class_meetings', 'practice_at', 'BIGINT'],
   ['attendance', 'main_ms', 'BIGINT NOT NULL DEFAULT 0'],
+  ['attendance', 'last_hidden', 'INTEGER'], // последний сигнал — страница в фоне (ученик ушёл в приложение Meet)
   // голосование: первоначальный конец таймера (продлевать — не больше чем на 2 минуты сверх него)
   ['polls', 'base_ends', 'BIGINT'],
 ];

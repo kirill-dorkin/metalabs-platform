@@ -320,3 +320,21 @@ ui('трансляция открыта во второй вкладке — п�
   assert.notEqual((await call('GET', `/api/live/${seed.code}`)).state.slide, before, 'снова ведёт — слайд ушёл ученикам');
   assert.deepEqual(errors(), []);
 });
+
+ui('ушли со слайда-вопроса — голосование с ответами закрывается само', async () => {
+  const { lessonPlan } = await import('../../server/services/pace.js');
+  const q = lessonPlan('js/14').slides.filter((s) => s.type === 'quiz').map((s) => s.i).find((i) => i > 1);
+  if (q === undefined) return;
+  await open(`/js/14/?live=${seed.code}#${q + 1}`);
+  let on = { open: false };
+  for (let i = 0; i < 40 && !on.open; i++) { await sleep(250); on = await call('GET', `/api/live/${seed.code}/poll?slide=${q}&peek=1`).catch(() => ({ open: false })); }
+  assert.equal(on.open, true, 'голосование началось');
+  await call('POST', `/api/live/${seed.code}/beat`, { device: 'leave-d', pin: seed.pin, visible: true });
+  assert.equal((await call('POST', `/api/live/${seed.code}/poll/answer`, { device: 'leave-d', slide: q, choice: 0 })).ok, true);
+  await sleep(2000); // пульт узнал, что ответ есть (статус раз в 1,5 с)
+  await evaluate("closeOverlays(), window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))");
+  let closed = false;
+  for (let i = 0; i < 30 && !closed; i++) { await sleep(250); closed = (await call('GET', `/api/live/${seed.code}/poll?slide=${q}`)).closed === true; }
+  assert.ok(closed, 'голосование закрыто, когда преподаватель ушёл со слайда');
+  assert.deepEqual(errors(), []);
+});
