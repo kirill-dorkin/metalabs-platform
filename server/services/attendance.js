@@ -428,7 +428,8 @@ async function meetingsView(db, meetings, groupOf, now) {
     // 14.11: ноутбук преподавателя вышел в интернет не через Wi-Fi класса (VPN, мобильный интернет) — и весь класс «онлайн».
     // Трое и больше «онлайн» из одной сети, которой нет у пульта, — почти наверняка Wi-Fi класса: предложить признать его
     const odd = new Map();
-    for (const r of mine) if (r.last_net && !r.checkin_at && Number(r.online_beats) > Number(r.class_beats) && !ctx0.nets.includes(r.last_net)) odd.set(r.last_net, (odd.get(r.last_net) || 0) + 1);
+    // (и когда VPN выключили посреди урока: сеть уже у пульта, но ранние отметки учеников остались «онлайн»)
+    for (const r of mine) if (r.last_net && !r.checkin_at && Number(r.online_beats) > Number(r.class_beats)) odd.set(r.last_net, (odd.get(r.last_net) || 0) + 1);
     const [hintNet, hintN] = [...odd].sort((a, b) => b[1] - a[1])[0] || [];
     const wifiHint = hintN >= 3 ? { net: hintNet, count: hintN } : null;
     return {
