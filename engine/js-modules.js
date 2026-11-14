@@ -16,20 +16,25 @@ function transform(src, file) {
   let def = null, body = String(src);
   const spec = (s) => JSON.stringify(P.normalize(P.join(P.dirname(file), s)).replace(/^\.\//, ''));
   // import … from "…" (в т. ч. в несколько строк)
+  let n = 0;
   body = body.replace(/^[ \t]*import\s+([\s\S]+?)\s+from\s+(["'])(.+?)\2\s*;?/gm, (m, clause, q, from) => {
-    const req = `(await __req(${spec(from)}, ${JSON.stringify(file)}))`;
-    const parts = [];
+    // как в браузере: импорт того, что файл не отдаёт (забыли export, опечатка), — ошибка с понятным текстом, а не undefined дальше по коду
+    const v = '__i' + (n++);
+    const parts = [`const ${v} = await __req(${spec(from)}, ${JSON.stringify(file)});`];
+    const need = [];
     let rest = clause.trim();
     const d = rest.match(new RegExp('^(' + ID + ')\\s*(,|$)'));
-    if (d) { parts.push(`const ${d[1]} = ${req}.default;`); rest = rest.slice(d[0].length).trim(); }
+    if (d) { need.push('default'); parts.push(`const ${d[1]} = ${v}.default;`); rest = rest.slice(d[0].length).trim(); }
     const ns = rest.match(new RegExp('^\\*\\s*as\\s+(' + ID + ')'));
-    if (ns) parts.push(`const ${ns[1]} = ${req};`);
+    if (ns) parts.push(`const ${ns[1]} = ${v};`);
     const named = rest.match(/^\{([\s\S]*)\}$/);
     if (named) {
-      const list = named[1].split(',').map((x) => x.trim()).filter(Boolean).map((x) => { const a = x.split(/\s+as\s+/); return a.length > 1 ? `${a[0].trim()}: ${a[1].trim()}` : a[0]; });
-      parts.push(`const { ${list.join(', ')} } = ${req};`);
+      const items = named[1].split(',').map((x) => x.trim()).filter(Boolean).map((x) => x.split(/\s+as\s+/).map((y) => y.trim()));
+      items.forEach(([orig]) => need.push(orig));
+      parts.push(`const { ${items.map(([a, b]) => (b ? `${a}: ${b}` : a)).join(', ')} } = ${v};`);
     }
-    imports.push(parts.join(' ') || `${req};`);
+    if (need.length) parts.splice(1, 0, `globalThis.__need(${v}, ${JSON.stringify(need)}, ${spec(from)});`);
+    imports.push(parts.join(' '));
     return '';
   });
   // import "./style.css" — стили сборщика (Vite): в проверке не нужны
@@ -77,6 +82,7 @@ export function bundle(files, entry = 'main.js') {
   const __src = ${JSON.stringify(mods)};
   const __cache = {};
   const __has = (n) => Object.prototype.hasOwnProperty.call(__src, n);
+  globalThis.__need = (m, names, file) => { for (const k of names) if (!(k in m)) throw new SyntaxError(k === 'default' ? 'В файле ' + file + ' нет export default — добавьте export default перед функцией' : 'В файле ' + file + ' нет export «' + k + '» — добавьте export перед объявлением или проверьте имя в import'); };
   // модули — async (в них бывает await верхнего уровня: загрузка JSON); главный модуль — globalThis.__main
   const __req = async (asked, from) => {
     const name = [asked, asked + '.ts', asked + '.js', asked.replace(/\.js$/, '.ts'), asked + '/index.ts', asked + '/index.js'].find(__has);

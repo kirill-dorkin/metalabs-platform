@@ -88,7 +88,7 @@ async function gradeJs(t, rawFiles) {
     first = { n: st.n, title: st.title, what: st.what, file: main, labels: [], expected: a.missing.slice(0, 4), mine: a.got.slice(0, 4), more: { how: st.how, hint: st.hint, see: '' } };
   }
   const err = run.error && /timed out|слишком долго/i.test(run.error) ? 'Код выполнялся слишком долго — похоже на бесконечный цикл (проверьте условие while / for).' : run.error;
-  const notes = err ? [/бесконечный/.test(err) ? err : 'Ошибка в коде: ' + err + ' — дальше этой строки код не выполнился'] : [];
+  const notes = err ? [/бесконечный/.test(err) ? err : explainError(err)] : [];
   if (/^ts\//.test(t.id)) notes.push('Типы здесь не проверяются — только вывод. Запустите у себя «npm run check»: должно быть 0 ошибок.');
   return { steps, done, total, first, notes };
 }
@@ -119,6 +119,21 @@ function gradeGit(t, rawFiles) {
     first = { n: st.n, title: st.title, what: st.what, file: 'TASK.md', labels: [], expected: miss.get(fb.n).slice(0, 4), mine: facts.filter((f) => kinds.has(f.slice(0, f.indexOf(':')))).slice(0, 4), more: { how: st.how, hint: st.hint, see: st.see } };
   }
   return { steps, done, total, first, notes: [] };
+}
+
+// Ошибка из песочницы → что это значит и что проверить (по-русски); исходный текст браузера — в скобках, как в консоли
+export function explainError(err) {
+  const e = String(err || '');
+  const msg = e.replace(/^(Error|TypeError|ReferenceError|SyntaxError|RangeError):\s*/, '');
+  let m, why = null;
+  if (/нет export|Не найден файл/.test(msg)) return 'Ошибка в коде: ' + msg.replace(/^[\w.\/-]+:\s*SyntaxError:\s*/, '') + '. Дальше этого места код не выполнился.';
+  else if ((m = msg.match(/^(\S+) is not defined/))) why = `«${m[1]}» не объявлено: проверьте имя (большие и маленькие буквы) и import`;
+  else if ((m = msg.match(/Cannot read propert(?:y|ies) of (undefined|null)(?: \(reading '(.+?)'\))?/))) why = `Код берёт ${m[2] ? '«.' + m[2] + '»' : 'свойство'} у ${m[1]}: значение не задано — проверьте, что переменная объявлена, получила значение${m[1] === 'null' ? ' и элемент нашёлся на странице (селектор)' : ' (и пришла через import)'}`;
+  else if ((m = msg.match(/^(\S+) is not a function/))) why = `«${m[1]}» — не функция: проверьте имя, что функция объявлена и импортирована`;
+  else if (/Assignment to constant variable/.test(msg)) why = 'Значение const нельзя заменить — объявите через let';
+  else if ((m = msg.match(/Identifier '(.+?)' has already been declared/))) why = `«${m[1]}» объявлено дважды — оставьте одно объявление`;
+  else if (/SyntaxError|Unexpected token|Unexpected end of input|missing \) after/.test(e)) why = 'Синтаксическая ошибка: пропущена или лишняя скобка, кавычка или запятая' + ((m = msg.match(/^([\w.\/-]+\.(?:m?js|ts)):/)) ? ` — в файле ${m[1]}` : '');
+  return 'Ошибка в коде: ' + (why ? why + ' (браузер: ' + msg.replace(/^[\w.\/-]+:\s*/, '') + ')' : e) + '. Дальше этого места код не выполнился.';
 }
 
 // Проверка без сохранения → { steps, done, total, first, notes }

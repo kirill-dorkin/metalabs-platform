@@ -191,16 +191,16 @@ test('практика JavaScript с модулями (JS #21): import / export 
     const st = await practice.grade('js/21', part, dir(L + 'materials/' + part));
     assert.ok(st.done < st.total, part);
   }
-  // забыли export у formatPrice — шаг 2 не сделан, ошибка понятная; шаг 1 сделан
+  // забыли export у formatPrice — как в браузере: модуль не загрузился, ни один шаг не выполнен, причина названа
   const files = dir(L + 'teacher/joint-solution');
   files['utils.js'] = files['utils.js'].replace('export function formatPrice', 'function formatPrice');
   const r = await practice.grade('js/21', 'joint', files);
-  assert.equal(r.steps.find((s) => s.n === 1).state, 'ok');
-  assert.ok(r.first && r.first.n >= 2, JSON.stringify(r));
+  assert.equal(r.done, 0);
+  assert.match(r.notes[0], /В файле utils\.js нет export «formatPrice»/);
   // синтаксическая ошибка — с именем файла
   files['utils.js'] = 'export function total(items) { return items.reduce((s, i) => s + i.price, 0) ';
   const e = await practice.grade('js/21', 'joint', files);
-  assert.match(e.notes[0], /utils\.js: SyntaxError/);
+  assert.match(e.notes[0], /Синтаксическая ошибка.*в файле utils\.js/);
 });
 
 test('практика TypeScript (TS 1–5): типы убираются, проект src/*.ts, импорт без расширения', async () => {
@@ -247,4 +247,15 @@ test('практика Git: история из папки .git — коммит
     r = await practice.grade('git/01', 'joint', readZip(zipDir(work, '')));
     assert.equal(r.done, r.total, 'после gc: ' + JSON.stringify(r.first));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('JS #21: забыли export / опечатка в import — понятная ошибка, как в браузере', async () => {
+  const L = new URL('../../course/js/21/teacher/joint-solution/', import.meta.url).pathname;
+  const base = Object.fromEntries(fs.readdirSync(L).map((f) => [f, fs.readFileSync(L + f, 'utf8')]));
+  let r = await practice.grade('js/21', 'joint', { ...base, 'data.js': base['data.js'].replace('export const menu', 'const menu') });
+  assert.match(r.notes[0], /В файле data\.js нет export «menu»/);
+  r = await practice.grade('js/21', 'joint', { ...base, 'greet.js': base['greet.js'].replace('export default function', 'function') });
+  assert.match(r.notes[0], /В файле greet\.js нет export default/);
+  r = await practice.grade('js/21', 'joint', { ...base, 'main.js': 'import { menu } from "./data.js";\nconsole.log(menu.lenght.x);' });
+  assert.match(r.notes[0], /Код берёт «\.x» у undefined/);
 });
