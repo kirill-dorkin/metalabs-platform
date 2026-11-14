@@ -6,6 +6,7 @@ import { startServer } from './helpers.js';
 import * as att from '../../server/services/attendance.js';
 import * as polls from '../../server/services/polls.js';
 import { getDb } from '../../server/db.js';
+const uniqName = (i) => { const L = 'абвгдежзиклмнопрстуфхцчшэюя'; return 'Тест' + L[i % L.length] + L[Math.floor(i / L.length) % L.length] + 'ов Ученик'; }; // ФИО без цифр — цифры из имён отбрасываются
 
 const SCHOOL = '77.88.1.10';
 
@@ -116,9 +117,10 @@ test('класс за одним адресом: 50 сигналов «я зде
   const { call, server } = await startServer();
   try {
     await call('POST', '/api/teacher/login', { password: 'secret' });
-    const g = (await call('POST', '/api/teacher/groups', { title: 'Класс 25', students: Array.from({ length: 25 }, (_, i) => 'Ученик' + i + ' Тест').join('\n'), position: 'js/14' })).data;
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Класс 25', students: Array.from({ length: 25 }, (_, i) => uniqName(i)).join('\n'), position: 'js/14' })).data;
     const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
     await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
+    assert.equal(g.students.length, 25);
     let refused = 0;
     for (let round = 0; round < 2; round++) for (const [k, s] of g.students.entries()) {
       const r = await call('POST', `/api/live/${code}/beat`, { device: 'c' + k, pin: round ? undefined : s.pin, visible: true }, { 'x-real-ip': SCHOOL });

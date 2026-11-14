@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { startServer } from './helpers.js';
 import * as att from '../../server/services/attendance.js';
 import { getDb } from '../../server/db.js';
+const uniqName = (i) => { const L = 'абвгдежзиклмнопрстуфхцчшэюя'; return 'Тест' + L[i % L.length] + L[Math.floor(i / L.length) % L.length] + 'ов Ученик'; }; // ФИО без цифр — цифры из имён отбрасываются
 
 test('новый ученик не портит прошлые занятия', async () => {
   const { call, server } = await startServer();
@@ -71,5 +72,43 @@ test('онлайн с телефона: ушёл в приложение Meet и
     const rows = Object.fromEntries((await db.all('SELECT student_id, online_ms FROM attendance WHERE meeting_id = ?', [m.id])).map((r) => [r.student_id, Number(r.online_ms)]));
     assert.ok(rows[g.students[0].id] >= 10 * 60_000, 'Асанова: 10 минут в Meet засчитаны — ' + rows[g.students[0].id]);
     assert.ok(rows[g.students[1].id] < 60_000, 'Беков: 30 минут тишины не засчитаны — ' + rows[g.students[1].id]);
+  } finally { server.close(); }
+});
+
+test('класс из 40 человек вводит коды с опечатками — никто не заблокирован', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Класс 40', students: Array.from({ length: 40 }, (_, i) => uniqName(i)).join('\n'), position: 'js/14' })).data;
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': '77.88.1.10' });
+    assert.equal(g.students.length, 40);
+    let blocked = 0;
+    for (const [k, s] of g.students.entries()) {
+      const wrong = String((Number(s.pin) + 1) % 1e6).padStart(6, '0');
+      await att.beat(code, { device: 'k' + k, pin: wrong, visible: true }, '77.88.1.10').catch(() => {});
+      try { await att.beat(code, { device: 'k' + k, pin: s.pin, visible: true }, '77.88.1.10'); } catch (e) { if (e.status === 429) blocked++; }
+    }
+    assert.equal(blocked, 0, 'ни один ученик не получил «подождите 15 минут»');
+  } finally { server.close(); }
+});
+
+test('у Wi-Fi школы второй адрес: трое учеников с соседнего адреса — «в классе»; с чужого адреса — онлайн', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Два адреса', students: Array.from({ length: 6 }, (_, i) => uniqName(i)).join('\n'), position: 'js/14' })).data;
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': '77.88.1.10' }); // пульт
+    const st = g.students;
+    assert.equal(st.length, 6);
+    const beat = (k, ip, pin) => att.beat(code, { device: 'n' + k, pin, visible: true }, ip);
+    for (const k of [0, 1, 2]) await beat(k, '77.88.1.11', st[k].pin); // школа, второй адрес
+    for (const k of [3, 4, 5]) await beat(k, '5.6.7.8', st[k].pin);    // общий адрес оператора, не рядом со школой
+    for (let r = 0; r < 3; r++) for (const k of [0, 1, 2, 3, 4, 5]) await beat(k, k < 3 ? '77.88.1.11' : '5.6.7.8');
+    const list = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data[0].students;
+    const place = Object.fromEntries(list.map((s) => [s.name, s.place]));
+    for (const k of [0, 1, 2]) assert.equal(place[st[k].fullName], 'class', st[k].fullName + ' — в классе');
+    for (const k of [3, 4, 5]) assert.equal(place[st[k].fullName], 'online', st[k].fullName + ' — онлайн');
   } finally { server.close(); }
 });

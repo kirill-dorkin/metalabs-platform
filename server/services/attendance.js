@@ -253,13 +253,27 @@ export async function beat(code, body, ip, now = Date.now()) {
   const who = await studentOf(room, body, ip);
   const m = await openMeeting(db, room.code, now);
   if (!m) return { tracking: false, next: BEAT_MS, name: who.name }; // урок ещё не начался (или закончился)
-  const inClass = nets(m).includes(netOf(ip)) || (await classNets(db, now)).has(netOf(ip)); // Wi-Fi класса — «в классе»
+  const net = netOf(ip);
+  let inClass = nets(m).includes(net) || (await classNets(db, now)).has(net); // Wi-Fi класса — «в классе»
+  // у Wi-Fi школы бывает несколько внешних адресов: трое учеников занятия с одного адреса из того же блока, что адрес пульта
+  // (первые три числа), — это сеть класса, а не дома (у операторов связи общий адрес бывает, но не рядом с адресом школы)
+  if (!inClass && net && who.studentId && !net.includes(':')) {
+    const block = (x) => String(x).split('.').slice(0, 3).join('.');
+    if (nets(m).some((t) => block(t) === block(net))) {
+      const r = await db.get('SELECT COUNT(*) AS n FROM attendance WHERE meeting_id = ? AND last_net = ? AND student_id IS NOT NULL AND student_id <> ?', [m.id, net, who.studentId]);
+      if (Number(r.n) >= 2) {
+        await db.run('UPDATE class_meetings SET teacher_ips = ? WHERE id = ?', [JSON.stringify(withNet(nets(m), ip)), m.id]);
+        await learnNet(db, net, now);
+        inClass = true;
+      }
+    }
+  }
   const vis = body.visible === false ? 0 : 1;
   const row = await rowOf(db, m.id, who);
   if (!row) {
     await db.run(`INSERT INTO attendance (meeting_id, name_key, full_name, device, first_seen, last_seen, online_ms, visible_ms, gaps, class_beats, online_beats, student_id, guest_id)
       VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?, ?)`, [m.id, who.key, who.name, String(body.device || '').slice(0, 80), now, now, inClass ? 1 : 0, inClass ? 0 : 1, who.studentId, who.guestId || null]);
-    if (!vis) await db.run('UPDATE attendance SET last_hidden = 1 WHERE meeting_id = ? AND name_key = ?', [m.id, who.key]);
+    await db.run('UPDATE attendance SET last_hidden = ?, last_net = ? WHERE meeting_id = ? AND name_key = ?', [vis ? 0 : 1, net, m.id, who.key]);
   } else {
     const d = now - Number(row.last_seen);
     // пауза после ухода страницы в фон (на телефоне ученик переключился в приложение Meet — браузер засыпает)
@@ -269,7 +283,7 @@ export async function beat(code, body, ip, now = Date.now()) {
     // в обязательной части (до практики) — отдельно: онлайн-присутствие считается по ней
     const pAt = Number(m.practice_at || 0);
     const main = !pAt ? add : Math.max(0, Math.min(add, pAt - Number(row.last_seen)));
-    await db.run('UPDATE attendance SET last_hidden = ? WHERE meeting_id = ? AND name_key = ?', [vis ? 0 : 1, m.id, row.name_key]);
+    await db.run('UPDATE attendance SET last_hidden = ?, last_net = ? WHERE meeting_id = ? AND name_key = ?', [vis ? 0 : 1, net, m.id, row.name_key]);
     await db.run(`UPDATE attendance SET last_seen = ?, online_ms = online_ms + ?, main_ms = main_ms + ?, visible_ms = visible_ms + ?, gaps = gaps + ?,
       class_beats = class_beats + ?, online_beats = online_beats + ?, student_id = COALESCE(student_id, ?) WHERE meeting_id = ? AND name_key = ?`,
     [Math.max(now, Number(row.last_seen)), add, main, vis && !away ? add : 0, d > GAP_MS && !away ? 1 : 0, inClass ? 1 : 0, inClass ? 0 : 1, who.studentId, m.id, row.name_key]);

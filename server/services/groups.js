@@ -242,7 +242,8 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
 
 // ───────── Кто этот ученик (для страниц учеников). device — номер браузера, pin — код ученика (только при первом входе).
 // Возвращает ученика группы; у группы без списка — null (там ученик пишет фамилию и имя сам).
-const PIN_TRIES = 8, PIN_TRIES_IP = 30, PIN_WINDOW = 15 * 60_000;
+// с одного адреса — весь класс в Wi-Fi школы (до 40 человек вводят код впервые, с опечатками); подбор всё равно — сотни часов
+const PIN_TRIES = 8, PIN_TRIES_IP = 120, PIN_WINDOW = 15 * 60_000;
 
 export async function identify(group, { device, pin }, ip, now = Date.now()) {
   if (!group || !group.students.length) return null;
