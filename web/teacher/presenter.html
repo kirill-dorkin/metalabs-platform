@@ -28,6 +28,9 @@
   td, th { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
   th { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
   .full { color: var(--good); font-weight: 600; }
+  .nav { display: flex; gap: 8px; margin-top: 12px; }
+  .nav button { font: 700 15px Inter, system-ui, sans-serif; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); cursor: pointer; }
+  .nav button.main { margin-left: auto; background: var(--lime); color: #1b2310; border-color: var(--lime); }
   .nb-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
   .nb-row button { font: 700 14px "JetBrains Mono", monospace; width: 34px; height: 30px; margin-left: 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); cursor: pointer; }
   .nb-row button:hover { border-color: var(--lime); }
@@ -44,13 +47,22 @@
   const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const ch = new BroadcastChannel('ml-presenter');
   let S = null, timer = null;
-  ch.onmessage = (e) => { if (e.data && e.data.type === 'slide') { const changed = !S || S.i !== e.data.i || S.code !== e.data.code; S = e.data; if (changed) { draw(); tick(); } } };
+  ch.onmessage = (e) => { if (e.data && e.data.type === 'slide') { const changed = !S || S.i !== e.data.i || S.code !== e.data.code; const stepOnly = S && !changed && S.step !== e.data.step; S = e.data; if (changed) { draw(); tick(); } else if (stepOnly) { const eb = app.querySelector('.eyebrow'); if (eb) eb.textContent = `${S.lesson} · слайд ${S.i + 1} из ${S.n}${S.steps ? ` · шаг ${S.step + 1} из ${S.steps + 1}` : ''}${S.code ? '' : ' · без трансляции'}`; } } };
+  // листать отсюда: презентация на проекторе, клавиатура и пульт-кликер — у этого окна
+  const send = (key) => ch.postMessage({ type: 'key', key });
+  document.addEventListener('keydown', (e) => {
+    if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (/^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown|PageUp|PageDown|Home|End| |Enter)$/.test(e.key)) { e.preventDefault(); send(e.key); }
+    else if (/^[lд]$/i.test(e.key)) send('l');
+  });
+  app.addEventListener('click', (e) => { const b = e.target.closest('[data-key]'); if (b) send(b.dataset.key); });
   ch.postMessage({ type: 'hello' });
   setInterval(() => { if (!S) ch.postMessage({ type: 'hello' }); }, 2000);
 
   function draw(extra = '') {
     if (!S) return;
-    app.innerHTML = `<section class="card"><span class="eyebrow">${esc(S.lesson)} · слайд ${S.i + 1} из ${S.n}${S.code ? '' : ' · без трансляции'}</span><h1>${esc(S.title)}</h1>${S.next ? `<p class="muted small" style="margin:6px 0 0">Дальше: ${esc(S.next)}</p>` : ''}</section>
+    app.innerHTML = `<section class="card"><span class="eyebrow">${esc(S.lesson)} · слайд ${S.i + 1} из ${S.n}${S.steps ? ` · шаг ${S.step + 1} из ${S.steps + 1}` : ''}${S.code ? '' : ' · без трансляции'}</span><h1>${esc(S.title)}</h1>${S.next ? `<p class="muted small" style="margin:6px 0 0">Дальше: ${esc(S.next)}</p>` : ''}
+      <div class="nav"><button type="button" data-key="ArrowLeft">◀ Слайд</button>${S.steps ? '<button type="button" data-key="ArrowUp">▲ Шаг</button><button type="button" data-key="ArrowDown">Шаг ▼</button>' : ''}<button type="button" data-key="ArrowRight" class="main">Слайд ▶</button></div></section>
       ${S.notes ? `<section class="card"><span class="eyebrow">Заметки</span><div class="notes">${esc(S.notes)}</div></section>` : ''}
       <div id="att"></div><div id="live">${extra}</div>`;
     attTick();

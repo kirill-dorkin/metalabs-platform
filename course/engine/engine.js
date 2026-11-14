@@ -42,7 +42,7 @@ document.body.innerHTML = '<div class="viewport"><div class="deck" id="deck"><ma
   + '<footer class="bar"><div class="bar-left"><a class="brand" href="/" title="Все уроки курса"><span class="brand-mark" aria-hidden="true">{ }</span><span>' + TR.brand + '</span><small>' + TR.name + ' · урок ' + L.n + '</small></a>'
   + '<button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div><div class="bar-mid"><nav class="segments" id="segments" aria-label="Слайды урока"></nav><a class=\"ms-credit\" href=\"https://www.instagram.com/microstudio_official/\" target=\"_blank\" rel=\"noopener\">Разработано <b>MicroStudio</b></a></div>'
   + '<div class="bar-right"><span class="live-chip" id="liveChip" hidden></span><span class="bar-section" id="sectionTitle"></span><span class="bar-count" id="slideCounter"></span><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд">←</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд">→</button></div></footer>'
-  + '<nav class="hud" id="hud" aria-label="Настройки презентации"><strong class="hud-title" id="currentTitle"></strong><button class="hud-btn" id="outlineBtn" type="button">Слайды <kbd>G</kbd></button><button class="hud-btn" id="notesBtn" type="button">Заметки <kbd>N</kbd></button><button class="hud-btn" id="themeBtn" type="button">Тема <kbd>T</kbd></button><button class="hud-btn" id="fullscreenBtn" type="button">Экран <kbd>F</kbd></button><button class="hud-btn" id="safeBtn" type="button">Проектор <kbd>P</kbd></button><button class="hud-btn" id="qrBtn" type="button" hidden title="Только на вашем экране — онлайн-ученики не видят (клавиша Q)">QR для отметки в классе</button><button class="hud-btn" id="liveBtn" type="button">Трансляция</button><button class="hud-btn" id="presBtn" type="button" hidden title="Отдельное окно только для вас: заметки, ответы голосования до закрытия, практика по именам">Второй экран</button></nav></div></div>'
+  + '<nav class="hud" id="hud" aria-label="Настройки презентации"><strong class="hud-title" id="currentTitle"></strong><button class="hud-btn" id="outlineBtn" type="button">Слайды <kbd>G</kbd></button><button class="hud-btn" id="notesBtn" type="button">Заметки <kbd>N</kbd></button><button class="hud-btn" id="themeBtn" type="button">Тема <kbd>T</kbd></button><button class="hud-btn" id="fullscreenBtn" type="button">Экран <kbd>F</kbd></button><button class="hud-btn" id="safeBtn" type="button">Проектор <kbd>P</kbd></button><button class="hud-btn" id="qrBtn" type="button" hidden title="Только на вашем экране — онлайн-ученики не видят (клавиша Q)">QR для отметки в классе</button><button class="hud-btn" id="liveBtn" type="button">Трансляция</button><button class="hud-btn" id="projBtn" type="button" hidden title="Презентация — на весь проектор, второй экран — на ноутбуке. В Meet покажите вкладку с презентацией">На проектор</button><button class="hud-btn" id="presBtn" type="button" hidden title="Отдельное окно только для вас: заметки, ответы голосования до закрытия, практика по именам">Второй экран</button></nav></div></div>'
   + '<div class="overlay" id="outlineOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Содержание"><div class="side-head"><div><small>' + esc(FULL) + '</small><h2>Все слайды</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="outline-list" id="outlineList"></div></aside></div>'
   + '<div class="overlay" id="notesOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Заметки преподавателя"><div class="side-head"><div><small>ТОЛЬКО ДЛЯ ПРЕПОДАВАТЕЛЯ</small><h2>Подсказки к слайду</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="notes-content" id="notesContent"></div><div class="teacher-shortcuts"><b>Клавиши</b><p>← → — слайды · Пробел / ↓ — шаг демо · G — оглавление · N — заметки · T — тема · F — экран · Esc — закрыть</p></div></aside></div>'
   + '<div class="overlay" id="liveOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Трансляция урока"><div class="side-head"><div><small>ТРАНСЛЯЦИЯ УРОКА</small><h2>Ученики по ссылке</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="live-content" id="liveContent"></div></aside></div>'
@@ -696,16 +696,63 @@ function presSend() {
   const s = slides[current], n = slides[current + 1];
   try {
     PRES.postMessage({ type: 'slide', code: liveRoom || '', lesson: TR.name + ' #' + L.n, i: current, n: slides.length, title: presText(s.title) || s.type, notes: presText(s.notes), kind: s.type,
-      practice: s.practice || null, options: s.type === 'quiz' && s.choices ? s.choices.map(presText) : null, order: s.type === 'quiz' && s.choices ? quizOrder(s) : null, correct: Number.isInteger(s.correct) ? s.correct : null, next: n ? presText(n.title) || n.type : '' });
+      step: state().step || 0, steps: maxStep(s), practice: s.practice || null, options: s.type === 'quiz' && s.choices ? s.choices.map(presText) : null, order: s.type === 'quiz' && s.choices ? quizOrder(s) : null, correct: Number.isInteger(s.correct) ? s.correct : null, next: n ? presText(n.title) || n.type : '' });
   } catch (e) { /* окно закрыто */ }
 }
 function presInit() {
   if (PRES || typeof BroadcastChannel === 'undefined') return;
   PRES = new BroadcastChannel('ml-presenter');
-  PRES.onmessage = (e) => { if (e.data && e.data.type === 'hello') presSend(); };
+  PRES.onmessage = (e) => {
+    if (!e.data) return;
+    if (e.data.type === 'hello') presSend();
+    // листать со второго экрана (фокус клавиатуры — на ноутбуке, презентация — на проекторе). Q (QR) — нельзя: он показался бы на проекторе
+    if (e.data.type === 'key' && /^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown| |Enter|PageUp|PageDown|Home|End|l|д)$/.test(e.data.key)) window.dispatchEvent(new KeyboardEvent('keydown', { key: e.data.key, bubbles: true }));
+  };
   const b = document.getElementById('presBtn');
   b.hidden = false;
   b.addEventListener('click', () => { b.blur(); window.open('/teacher/presenter.html', 'ml-presenter', 'width=980,height=760'); setTimeout(presSend, 800); });
+  const pj = document.getElementById('projBtn');
+  pj.hidden = !('getScreenDetails' in window);
+  pj.addEventListener('click', () => { pj.blur(); projectorGo(); });
+  projectorWatch();
+}
+
+// ───────── Проектор: эта вкладка — на весь второй экран (проектор), второй экран преподавателя — на ноутбуке.
+// Браузер разрешает показать на другом экране только по нажатию — поэтому одна кнопка; при подключении проектора — подсказка с ней.
+// Нужен Chrome / Edge и разрешение «Управление окнами» (спрашивается один раз). В Meet показывают ВКЛАДКУ с презентацией.
+async function projectorGo() {
+  if (!('getScreenDetails' in window)) { notify('Выбрать экран можно в Chrome или Edge'); return; }
+  let sd;
+  try { sd = await window.getScreenDetails(); } catch (e) { notify('Разрешите сайту «Управление окнами» (значок в адресной строке) — иначе проектор не выбрать'); return; }
+  const here = sd.currentScreen, other = sd.screens.find((x) => x !== here && !(x.left === here.left && x.top === here.top));
+  if (!other) { notify('Проектор не найден. Подключите его и выберите «Расширить экран» (не «Повторить»)'); return; }
+  document.getElementById('projHint')?.remove();
+  try { await document.documentElement.requestFullscreen({ screen: other }); } catch (e) { notify('Не получилось открыть на проекторе — нажмите ещё раз'); return; }
+  // второй экран — на ноутбуке, во весь его экран
+  window.open('/teacher/presenter.html', 'ml-presenter', `left=${here.availLeft},top=${here.availTop},width=${here.availWidth},height=${here.availHeight}`);
+  setTimeout(presSend, 800);
+  notify('На проекторе. В Meet: «Показать экран» → «Вкладка» → эта вкладка');
+}
+// Разрешение уже дано — следим за экранами: подключили проектор → подсказка «Показать на проекторе»
+async function projectorWatch() {
+  if (!('getScreenDetails' in window) || !navigator.permissions) return;
+  try {
+    const p = await navigator.permissions.query({ name: 'window-management' });
+    if (p.state !== 'granted') return;
+    const sd = await window.getScreenDetails();
+    const check = () => {
+      const hint = document.getElementById('projHint');
+      if (sd.screens.length < 2 || document.fullscreenElement) { hint?.remove(); return; }
+      if (hint) return;
+      const el = document.createElement('div');
+      el.id = 'projHint'; el.className = 'proj-hint';
+      el.innerHTML = '<span>Подключён второй экран</span><button type="button">Показать на проекторе</button><button type="button" class="proj-x" aria-label="Закрыть">×</button>';
+      el.addEventListener('click', (e) => { if (e.target.closest('.proj-x')) el.remove(); else if (e.target.closest('button')) projectorGo(); });
+      document.body.append(el);
+    };
+    sd.addEventListener('screenschange', check);
+    check();
+  } catch (e) { /* браузер не умеет — только кнопка */ }
 }
 
 function render(isNavigation) {
