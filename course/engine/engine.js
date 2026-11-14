@@ -757,6 +757,7 @@ async function projectorWatch() {
 
 function render(isNavigation) {
   presSend();
+  if (TEACHER && !exploring) setTimeout(pollAuto, 0);
   const s = slides[current], st = state();
   const V = {
     quiz: () => quiz(s, st), theory: () => theoryView(s, st), cards: () => cardsView(s), run: () => runView(s, st), memory: () => memoryView(s, st),
@@ -981,7 +982,7 @@ function stepBy(delta) { const st = state(); st.step = Math.max(0, Math.min(maxS
 // распределение до закрытия не показываем: увидев популярный вариант, ученики к нему переходят). Закрывается само, когда истёк таймер
 // и ответили ≥ 80% присутствующих (иначе +15 с, до 2 минут), «Закрыть без 80%» — вручную. После — распределение, ответ, совет.
 // Ученик: варианты нажимаются, ответ можно поменять до конца; после закрытия — «вы ответили B — верно».
-const POLL = { status: {}, mine: {}, timer: null, tick: null };
+const POLL = { status: {}, mine: {}, timer: null, tick: null, auto: new Set(), autoTimer: null };
 const pollable = (s) => s && s.type === 'quiz' && TEACHER && !SELF && liveRoom && liveMode === 'live' && /^[a-z0-9]{8}$/.test(liveRoom);
 const deviceId = () => { try { return localStorage.getItem('mlp_device') || ''; } catch (e) { return ''; } };
 const secLeft = (endsAt) => Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
@@ -1031,10 +1032,25 @@ async function pollStart(st, s, round) {
   try {
     const d = await pollApi('/poll/start', { slide: current, correct: s.correct, skill: s.skill || null, seconds: s.code ? 90 : 60, round });
     delete st.answer; // ответ откроется после закрытия
-    st.poll = { round: d.round, open: true, endsAt: d.endsAt };
+    if (d.closed) { // уже было на этом слайде — показываем итог, не открываем заново
+      st.poll = { round: d.round, open: false, closed: true, dist: d.dist, total: d.total, right: d.right, noAnswer: d.noAnswer, rate: d.rate, advice: d.advice };
+      if (Number.isInteger(s.correct)) st.answer = s.correct;
+    } else st.poll = { round: d.round, open: true, endsAt: d.endsAt };
     POLL.status[current] = d;
-    render(false); livePush(); pollWatch();
+    render(false); livePush(); if (st.poll.open) pollWatch();
   } catch (e) { notify(e.message); liveCheck(); }
+}
+function pollAuto() {
+  clearTimeout(POLL.autoTimer);
+  const s = slides[current];
+  if (exploring || !pollable(s) || (store[current] && store[current].poll) || POLL.auto.has(current)) return;
+  const at = current;
+  POLL.autoTimer = setTimeout(() => {
+    const st = state();
+    if (current !== at || exploring || !pollable(slides[at]) || st.poll || POLL.auto.has(at)) return;
+    POLL.auto.add(at);
+    pollStart(st, slides[at], 1);
+  }, 1500);
 }
 async function pollExtend(st) {
   try { const d = await pollApi('/poll/extend', { slide: current }); st.poll.endsAt = d.endsAt; POLL.status[current] = d; render(false); livePush(); }
@@ -1069,7 +1085,7 @@ function pollWatch() {
 }
 // ученик: голос (последний до закрытия), свой ответ — после перезагрузки тоже
 async function pollVote(st, choice) {
-  if (!st.poll || !st.poll.open) { notify(st.poll ? 'Голосование закрыто' : 'Ответ покажет преподаватель'); return; }
+  if (!st.poll || !st.poll.open) { notify(st.poll ? 'Голосование закрыто' : 'Голосование ещё не началось — сейчас начнётся'); return; }
   try {
     const r = await fetch('/api/live/' + LIVE + '/poll/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: deviceId(), slide: current, choice }) });
     const d = await r.json().catch(() => ({}));

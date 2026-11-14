@@ -61,6 +61,9 @@ test('голосование: 80% присутствующих, таймер, «
     await polls.start(code, { slide: 5, correct: 1, seconds: 60 }, t0 + 130_000);
     v = await polls.close(code, { slide: 5, force: true }, t0 + 131_000);
     assert.equal(v.closeReason, 'force'); assert.equal(v.noAnswer, 5);
+    // вернулись на слайд / перезагрузили пульт — закрытое не открывается заново
+    v = await polls.start(code, { slide: 5, correct: 1, seconds: 60 }, t0 + 140_000);
+    assert.equal(v.closed, true); assert.equal(v.open, false);
     // освоение навыка: первый круг — сильное подтверждение (Асанова верно, Иванова неверно, Ли — нет ответа = неверно)
     const sk = (await call('GET', `/api/teacher/groups/${g.id}/skills`)).data.skills.find((s) => s.id === 'js/14:find');
     const st = Object.fromEntries(g.students.map((s) => [s.lastName, s.id]));

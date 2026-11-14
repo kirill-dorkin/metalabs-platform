@@ -29,6 +29,8 @@ export async function start(code, { slide, correct, skill, seconds = 60, round =
   const sec = Math.max(15, Math.min(300, Number(seconds) || 60));
   const had = await current(db, m.id, s);
   if (had && had.round === r && !had.closed_at) return view(db, m, had, now);
+  // закрытое не открываем заново (вернулись на слайд, перезагрузили пульт): показываем итог; ещё раз — «повторное голосование» (круг 2)
+  if (had && had.closed_at && r <= had.round) return view(db, m, had, now);
   if (r === 2 && (!had || !had.closed_at)) throw new HttpError(409, 'Повторное голосование — после первого');
   await db.run(`INSERT INTO polls (meeting_id, slide, round, started_at, ends_at, base_ends, closed_at, close_reason, correct, skill) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)
     ON CONFLICT (meeting_id, slide, round) DO UPDATE SET started_at = excluded.started_at, ends_at = excluded.ends_at, base_ends = excluded.base_ends, closed_at = NULL, close_reason = NULL`,

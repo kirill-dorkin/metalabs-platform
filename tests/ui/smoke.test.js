@@ -199,21 +199,21 @@ ui('режим «сам»: ответ — только после своего �
   assert.deepEqual(errors(), []);
 });
 
-ui('преподаватель открыл слайд-вопрос на трансляции — голосование само не начинается', async () => {
+ui('преподаватель открыл слайд-вопрос на трансляции — голосование начинается само, один раз', async () => {
   await open(`/js/14/?live=${seed.code}#2`);
-  assert.ok(await waitFor("document.querySelector('[data-action=\"poll-start\"]')", 10000), 'кнопка «Голосование с устройств» на слайде');
-  await sleep(1500);
-  const st = await call('GET', `/api/live/${seed.code}/poll?slide=1`);
-  assert.equal(st.open, false, 'голосование не начато, пока преподаватель не нажал');
-  // настоящее нажатие преподавателя — начинается одно голосование, с ответом слайда и таймером
-  await tap('[data-action="poll-start"]');
-  assert.ok(await waitFor("document.querySelector('.poll-bar.on, .poll-bar .poll-time')", 8000), 'полоса голосования у преподавателя');
-  const on = await call('GET', `/api/live/${seed.code}/poll?slide=1&peek=1`);
-  assert.equal(on.open, true); assert.equal(on.round, 1);
+  // через 1,5 с на слайде — голосование с ответом слайда и таймером (замер места его не запускает — ждём именно паузу)
+  let on = { open: false };
+  for (let i = 0; i < 40 && !on.open; i++) { await sleep(250); on = await call('GET', `/api/live/${seed.code}/poll?slide=1&peek=1`); }
+  assert.equal(on.open, true, 'голосование началось само');
+  assert.equal(on.round, 1);
   assert.ok(on.endsAt - on.startedAt >= 59_000, 'таймер не меньше минуты');
   assert.ok(Number.isInteger(on.correct), 'правильный ответ слайда передан');
-  // закрыть без 80% (никто не ответил) — чтобы следующий тест начал с чистого
-  await call('POST', `/api/live/${seed.code}/poll/close`, { slide: 1, force: true });
+  assert.ok(await waitFor("document.querySelector('.poll-bar .poll-time')", 8000), 'таймер у преподавателя');
+  // перезагрузка пульта — то же голосование, не новое
+  await open(`/js/14/?live=${seed.code}#2`);
+  await sleep(2500);
+  const again = await call('GET', `/api/live/${seed.code}/poll?slide=1&peek=1`);
+  assert.equal(again.startedAt, on.startedAt, 'не началось заново');
   assert.deepEqual(errors(), []);
 });
 
