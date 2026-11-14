@@ -2907,16 +2907,34 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 .live-ready button:hover{filter:brightness(1.05)}
 @media (max-width:640px){.live-ready{flex-direction:column;border-radius:18px;padding:12px;gap:8px;text-align:center}.live-ready span{white-space:normal}}
 
-/* 15.11: меню презентации справа — вверху одна кнопка «Меню», действия с пояснениями */
-.hud-menu{font:700 16px var(--sans)}
-.menu-panel{gap:22px}
-.menu-panel .side-head h2{font-size:22px;line-height:1.25}
-.menu-sec h3{font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
-.menu-row{display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--line)}
-.menu-row .hud-btn{width:100%;justify-content:space-between;text-align:left;cursor:pointer}
-.menu-row p{margin:0;color:var(--muted);font:14px/1.45 var(--sans)}
-.menu-row p kbd,.menu-row .hud-btn kbd{font:600 12px var(--mono);padding:2px 6px;border-radius:6px;border:1px solid var(--line-2)}
-.menu-row:has(> .hud-btn[hidden]){display:none}
+/* 15.11: меню презентации справа — в стиле курса: карточки со значком, лаймовый акцент, моно-подписи */
+.hud-menu{gap:10px;height:44px;padding:0 16px 0 13px;border-radius:999px;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(10px);font:700 15px var(--sans);color:var(--ink);box-shadow:0 6px 24px #0003}
+.hud-menu svg{width:20px;height:20px}
+.hud-menu:hover{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.menu-panel{width:min(420px,100%);padding:26px 22px 22px;gap:18px;background:var(--bg);box-shadow:-30px 0 60px #0005}
+.mn-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.mn-head small{font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink)}
+.mn-head h2{font:800 22px/1.2 var(--sans);letter-spacing:-.02em;margin:6px 0 0;color:var(--ink)}
+.mn-live{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--line-2)}
+.mn-live.on{border-color:var(--accent);background:var(--accent-soft)}
+.mn-live .live-dot{flex:none}
+.mn-live span{display:grid;gap:2px;flex:1;min-width:0}
+.mn-live b{font:700 15px/1.3 var(--sans);color:var(--ink)}
+.mn-live small{font:500 12px var(--mono);color:var(--muted)}
+.mn-go{flex:none;border:0;border-radius:999px;padding:10px 16px;background:var(--accent);color:var(--on-accent);font:800 14px var(--sans);cursor:pointer}
+.mn-go:hover{filter:brightness(1.06)}
+.menu-sec{display:grid;gap:8px}
+.menu-sec h3{font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:4px 0 2px}
+.mi.hud-btn{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;height:auto;padding:12px 14px 12px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface);text-align:left;cursor:pointer;transition:border-color .15s,background .15s,transform .08s}
+.mi.hud-btn:hover{border-color:var(--accent);background:var(--surface-2)}
+.mi.hud-btn:active{transform:scale(.99)}
+.mi-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--accent-soft);color:var(--accent-ink)}
+.mi-ic svg{width:21px;height:21px}
+.mi-tx{display:grid;gap:3px;min-width:0}
+.mi-t{font:700 15px/1.25 var(--sans);color:var(--ink)}
+.mi-tx small{font:400 13px/1.4 var(--sans);color:var(--muted)}
+.mi kbd,.mn-foot kbd{font:600 11px var(--mono);min-width:24px;text-align:center;padding:4px 6px;border-radius:7px;border:1px solid var(--line-2);color:var(--muted);background:var(--bg)}
+.mn-foot{margin:auto 0 0;padding-top:6px;font:12px var(--sans);color:var(--muted)}
 .menu-sec:not(:has(.hud-btn:not([hidden]))){display:none}
 /* открыто меню или другая панель — плашка «Начать трансляцию» не лежит поверх */
 body:has(.overlay:not([hidden])) .live-ready{display:none}

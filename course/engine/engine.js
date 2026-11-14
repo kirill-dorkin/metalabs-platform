@@ -37,8 +37,25 @@ const FULL = TR.name + ' #' + L.n + '. ' + L.title;
 const slides = L.slides;
 
 // ───────── Рамка презентации
-// строка меню: кнопка и пояснение под ней (кнопка спрятана — строка тоже, см. engine.css .menu-row)
-function menuRow(button, about) { return '<div class="menu-row">' + button + '<p>' + about + '</p></div>'; }
+// Меню презентации (15.11): пункт — карточка целиком кнопка: значок, название, пояснение, клавиша.
+// Название — в .mi-t (его меняет код: «Эфир · код», «Поля · 10%»), кнопка спрятана (hidden) — пункта нет.
+const SV = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+const ICON = {
+  menu: SV('<path d="M4 7h16M4 12h16M4 17h10"/>'),
+  live: SV('<circle cx="12" cy="12" r="2"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>'),
+  qr: SV('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/>'),
+  proj: SV('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M10 9l2-2 2 2M12 7v6"/>'),
+  pres: SV('<rect x="2" y="5" width="13" height="10" rx="2"/><rect x="11" y="10" width="11" height="9" rx="2"/>'),
+  safe: SV('<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="7" y="8" width="10" height="8" rx="1" stroke-dasharray="2 2"/>'),
+  full: SV('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+  grid: SV('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'),
+  notes: SV('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>'),
+  theme: SV('<path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/>'),
+};
+function menuRow(id, icon, title, about, key, hidden) {
+  return '<button class="hud-btn mi" id="' + id + '" type="button"' + (hidden ? ' hidden' : '') + '><span class="mi-ic">' + ICON[icon] + '</span>'
+    + '<span class="mi-tx"><b class="mi-t">' + title + '</b><small>' + about + '</small></span>' + (key ? '<kbd>' + key + '</kbd>' : '') + '</button>';
+}
 document.title = FULL + ' · MetaLabs';
 document.body.innerHTML = '<div class="viewport"><div class="deck" id="deck"><main class="stage" id="stage" aria-label="Слайды урока" aria-live="polite"></main>'
   + '<footer class="bar"><div class="bar-left"><a class="brand" href="/" title="Все уроки курса"><span class="brand-mark" aria-hidden="true">{ }</span><span>' + TR.brand + '</span><small>' + TR.name + ' · урок ' + L.n + '</small></a>'
@@ -46,22 +63,23 @@ document.body.innerHTML = '<div class="viewport"><div class="deck" id="deck"><ma
   + '<div class="bar-right"><span class="live-chip" id="liveChip" hidden></span><span class="bar-section" id="sectionTitle"></span><span class="bar-count" id="slideCounter"></span><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд">←</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд">→</button></div></footer>'
   // вверху — одна кнопка «Меню» (появляется при движении мыши); все действия — в меню справа, с пояснениями (15.11, просьба преподавателя:
   // ряд из 9 кнопок закрывала плашка «Начать трансляцию», и было непонятно, что делает каждая)
-  + '<nav class="hud" id="hud" aria-label="Меню презентации"><button class="hud-btn hud-menu" id="menuBtn" type="button" aria-haspopup="dialog" aria-controls="menuOverlay">☰ Меню <kbd>M</kbd></button></nav></div></div>'
+  + '<nav class="hud" id="hud" aria-label="Меню презентации"><button class="hud-btn hud-menu" id="menuBtn" type="button" aria-haspopup="dialog" aria-controls="menuOverlay" title="Меню (M)">' + ICON.menu + '<span>Меню</span></button></nav></div></div>'
   + '<div class="overlay" id="menuOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel menu-panel" role="dialog" aria-modal="true" aria-label="Меню презентации">'
-  + '<div class="side-head"><div><small>МЕНЮ ПРЕЗЕНТАЦИИ</small><h2 id="currentTitle"></h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div>'
+  + '<div class="mn-head"><div><small>Меню · ' + esc(TR.name) + ' #' + L.n + '</small><h2 id="currentTitle"></h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div>'
+  + '<div class="mn-live" id="menuLive" hidden></div>'
   + '<section class="menu-sec"><h3>Урок для группы</h3>'
-  + menuRow('<button class="hud-btn" id="liveBtn" type="button">Трансляция</button>', 'Ссылка группы, начать и завершить урок. Во время урока: <kbd>L</kbd> — отпустить на практику и вернуть.')
-  + menuRow('<button class="hud-btn" id="qrBtn" type="button" hidden>QR для отметки в классе <kbd>Q</kbd></button>', 'Если Wi-Fi класса не работает: ученики в классе сканируют QR. Видно только у вас — через Meet не показывайте, иначе отметятся из дома.')
+  + menuRow('liveBtn', 'live', 'Трансляция', 'Ссылка группы, начать и завершить урок. L — отпустить на практику', '')
+  + menuRow('qrBtn', 'qr', 'QR для отметки в классе', 'Если Wi-Fi класса не работает. Видно только вам — не показывайте в Meet', 'Q', true)
   + '</section><section class="menu-sec"><h3>Проектор и экраны</h3>'
-  + menuRow('<button class="hud-btn" id="projBtn" type="button" hidden>На проектор</button>', 'Презентация уходит на проектор во весь экран, а у вас открывается второй экран. В Meet покажите вкладку с презентацией.')
-  + menuRow('<button class="hud-btn" id="presBtn" type="button" hidden>Второй экран</button>', 'Окно только для вас: заметки, кто на уроке, ответы голосования до закрытия, вопросы учеников, практика по именам.')
-  + menuRow('<button class="hud-btn" id="safeBtn" type="button">Поля для проектора <kbd>P</kbd></button>', 'Проектор обрезает края слайда — уменьшите слайд. Каждое нажатие — сильнее, потом обратно.')
-  + menuRow('<button class="hud-btn" id="fullscreenBtn" type="button">Во весь экран <kbd>F</kbd></button>', 'Убрать вкладки и адресную строку браузера. Выйти — Esc.')
+  + menuRow('projBtn', 'proj', 'На проектор', 'Слайды — на проектор во весь экран, у вас — второй экран', '', true)
+  + menuRow('presBtn', 'pres', 'Второй экран', 'Только для вас: заметки, кто на уроке, ответы, вопросы', '', true)
+  + menuRow('safeBtn', 'safe', 'Поля для проектора', 'Проектор обрезает края — уменьшите слайд', 'P')
+  + menuRow('fullscreenBtn', 'full', 'Во весь экран', 'Без вкладок и адресной строки', 'F')
   + '</section><section class="menu-sec"><h3>Слайды</h3>'
-  + menuRow('<button class="hud-btn" id="outlineBtn" type="button">Все слайды <kbd>G</kbd></button>', 'Список слайдов урока — перейти к любому.')
-  + menuRow('<button class="hud-btn" id="notesBtn" type="button">Заметки к слайду <kbd>N</kbd></button>', 'Подсказки только для вас: что сказать, что спросить у класса.')
-  + menuRow('<button class="hud-btn" id="themeBtn" type="button">Светлая / тёмная тема <kbd>T</kbd></button>', 'Светлая лучше видна на проекторе в светлом классе.')
-  + '</section></aside></div>'
+  + menuRow('outlineBtn', 'grid', 'Все слайды', 'Перейти к любому слайду урока', 'G')
+  + menuRow('notesBtn', 'notes', 'Заметки к слайду', 'Что сказать и что спросить у класса', 'N')
+  + menuRow('themeBtn', 'theme', 'Светлая / тёмная тема', 'Светлая лучше видна в светлом классе', 'T')
+  + '</section><p class="mn-foot"><kbd>M</kbd> — меню · <kbd>Esc</kbd> — закрыть · <kbd>←</kbd> <kbd>→</kbd> — слайды</p></aside></div>'
   + '<div class="overlay" id="outlineOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Содержание"><div class="side-head"><div><small>' + esc(FULL) + '</small><h2>Все слайды</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="outline-list" id="outlineList"></div></aside></div>'
   + '<div class="overlay" id="notesOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Заметки преподавателя"><div class="side-head"><div><small>ТОЛЬКО ДЛЯ ПРЕПОДАВАТЕЛЯ</small><h2>Подсказки к слайду</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="notes-content" id="notesContent"></div><div class="teacher-shortcuts"><b>Клавиши</b><p>← → — слайды · Пробел / ↓ — шаг демо · G — оглавление · N — заметки · T — тема · F — экран · Esc — закрыть</p></div></aside></div>'
   + '<div class="overlay" id="liveOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Трансляция урока"><div class="side-head"><div><small>ТРАНСЛЯЦИЯ УРОКА</small><h2>Ученики по ссылке</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="live-content" id="liveContent"></div></aside></div>'
@@ -1498,7 +1516,7 @@ function scaleDeck() {
   deck.style.setProperty('--s', Math.min(vw / W, vh / H) * safe); setSafeLabel();
   if (changed) { clearTimeout(scaleDeck.t); scaleDeck.t = setTimeout(remeasure, 60); } // новая площадь — заново считаем место под состояния
 }
-function setSafeLabel() { const b = document.getElementById('safeBtn'); if (b) b.innerHTML = 'Поля для проектора' + (safe < 1 ? ' · ' + Math.round((1 - safe) * 100) + '%' : '') + ' <kbd>P</kbd>'; }
+function setSafeLabel() { const b = document.querySelector('#safeBtn .mi-t'); if (b) b.textContent = 'Поля для проектора' + (safe < 1 ? ' · ' + Math.round((1 - safe) * 100) + '%' : ''); }
 function cycleSafe() { safe = safe >= 1 ? 0.92 : safe > 0.88 ? 0.86 : 1; try { localStorage.setItem(SAFE_KEY, String(safe)); } catch (e) { /* без памяти — просто на этот раз */ } scaleDeck(); notify(safe < 1 ? 'Проектор: поля ' + Math.round((1 - safe) * 100) + '% — края не обрежутся' : 'Проектор: без полей'); }
 document.getElementById('safeBtn').addEventListener('click', (e) => { e.currentTarget.blur(); cycleSafe(); });
 // ───────── Трансляция: функции
@@ -1563,7 +1581,16 @@ function liveLabel() {
   const free = liveMode === 'free', on = (liveMode === 'live' || liveMode === 'free');
   // QR «в классе» — только у преподавателя и только во время трансляции по ссылке группы (код из 8 знаков)
   document.getElementById('qrBtn').hidden = !(TEACHER && liveRoom && on && /^[a-z0-9]{8}$/.test(liveRoom));
-  document.getElementById('liveBtn').innerHTML = liveRoom && on ? '<i class="live-dot' + (free ? ' free' : '') + '"></i>' + (free ? 'Практика' : 'Эфир') + ' · ' + liveRoom : liveRoom ? 'Трансляция · ' + liveRoom : 'Трансляция';
+  document.querySelector('#liveBtn .mi-t').innerHTML = liveRoom && on ? (free ? 'Практика' : 'Эфир') + ' · ' + liveRoom : liveRoom ? 'Трансляция · ' + liveRoom : 'Трансляция';
+  const ml = document.getElementById('menuLive');
+  if (ml) {
+    ml.hidden = !(TEACHER && liveRoom);
+    ml.className = 'mn-live' + (on ? (free ? ' free' : ' on') : '');
+    ml.innerHTML = '<i class="live-dot' + (free ? ' free' : '') + '"></i><span><b>' + (on ? (free ? 'Практика — ученики листают сами' : 'Идёт урок — ученики следуют за вами') : liveMode === 'closed' ? 'Трансляция завершена' : 'Урок группы ещё не начат') + '</b><small>ссылка группы · ' + esc(liveRoom || '') + '</small></span>'
+      + (on || PASSIVE ? '' : '<button type="button" class="mn-go" id="menuGo">▶ ' + (liveMode === 'closed' ? 'Продолжить' : 'Начать') + '</button>');
+    const go = document.getElementById('menuGo');
+    if (go) go.onclick = () => { document.getElementById('menuOverlay').hidden = true; liveGo(); };
+  }
   const chip = document.getElementById('liveChip');
   chip.hidden = !(liveRoom && on);
   chip.innerHTML = liveRoom ? '<i class="live-dot' + (free ? ' free' : '') + '"></i>' + (free ? 'Практика' : 'Трансляция') + ' · код ' + liveRoom : '';

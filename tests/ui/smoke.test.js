@@ -293,7 +293,7 @@ ui('преподаватель: презентация → «Трансляци�
   await open('/js/14/#2');
   await evaluate("sessionStorage.clear(), location.reload()"); // вкладка без запомненной трансляции
   await sleep(1500);
-  assert.ok(await waitFor("/^Трансляция$/.test(document.querySelector('#liveBtn').textContent)", 8000), 'трансляции нет');
+  assert.ok(await waitFor("/^Трансляция$/.test(document.querySelector('#liveBtn .mi-t').textContent)", 8000), 'трансляции нет');
   await evaluate("document.querySelector('#liveBtn').click()"); // меню вверху появляется при наведении — кнопку нажимаем напрямую
   const pick = await waitFor("document.querySelector('[data-group]')", 8000);
   assert.ok(pick, 'выбор группы');
@@ -552,7 +552,8 @@ ui('презентация: вверху «Начать трансляцию» �
   assert.ok(await waitFor('!document.getElementById("menuOverlay").hidden'), 'меню открылось');
   const text = await evaluate('document.querySelector(".menu-panel").innerText');
   for (const t of ['Трансляция', 'На проектор', 'Второй экран', 'Поля для проектора', 'Все слайды', 'Заметки к слайду']) assert.match(text, new RegExp(t), t);
-  assert.match(text, /Окно только для вас/, 'у кнопок пояснения');
+  assert.match(text, /Только для вас: заметки/, 'у кнопок пояснения');
+  assert.match(await evaluate('document.getElementById("menuLive").innerText'), /Урок группы ещё не начат/, 'сверху меню — состояние урока');
   assert.equal(await evaluate('getComputedStyle(document.getElementById("liveReady")).display'), 'none', 'плашка не лежит поверх меню');
   for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'm', code: 'KeyM', windowsVirtualKeyCode: 77 });
   assert.ok(await waitFor('document.getElementById("menuOverlay").hidden'), 'M закрывает меню');
