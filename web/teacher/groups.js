@@ -106,7 +106,7 @@ async function renderGroup(id) {
     }
     return `<tr data-name="${esc(s.fullName.toLowerCase())}">
       <td><b><a class="gp-st-link" href="#/students/${s.id}">${esc(s.fullName)}</a></b></td>
-      <td><span class="gp-pin" title="Код ученика: вводится один раз на телефоне или ноутбуке">${esc(s.pin || '')}</span><span class="muted small gp-sub">${devs[s.id] ? `код введён на ${devs[s.id]} ${plural(devs[s.id], 'устройстве', 'устройствах', 'устройствах')}` : 'код ещё не вводил'}</span></td>
+      <td><span class="gp-pin" title="Код ученика: вводится один раз на телефоне или ноутбуке">${esc(s.pin || '')}</span><button type="button" class="text-btn gp-msg" data-msg="${esc(s.id)}" title="Скопировать личное сообщение с кодом — для WhatsApp или Telegram">сообщение</button><span class="muted small gp-sub">${devs[s.id] ? `код введён на ${devs[s.id]} ${plural(devs[s.id], 'устройстве', 'устройствах', 'устройствах')}` : 'код ещё не вводил'}</span></td>
       <td><div class="gp-mode" role="radiogroup" aria-label="Формат обучения">${Object.entries(MODE).map(([k, v]) => `<button type="button" role="radio" aria-checked="${s.mode === k}" class="${s.mode === k ? 'on' : ''}" data-mode="${k}" data-id="${s.id}">${v}</button>`).join('')}</div></td>
       <td>${p && p.percent !== null ? `<span class="pc ${pctClass(p.percent)}">${p.percent}%</span>` : `<span class="muted">${p && p.excused ? `отпрашивался ${p.excused} ${plural(p.excused, 'раз', 'раза', 'раз')}` : 'занятий ещё не было'}</span>`}${p && p.streak >= 2 ? ` <span class="pill red">пропустил ${p.streak} ${plural(p.streak, 'занятие', 'занятия', 'занятий')} подряд</span>` : ''}</td>
       <td>${t && t.lessons ? `<span class="pc ${pctClass(Math.round((t.passed / t.lessons) * 100))}">${t.passed} из ${t.lessons}</span><span class="muted small gp-sub">${t.avg !== null ? `тест в среднем ${t.avg}%` : 'тестов не проходил'}</span>` : '<span class="muted">уроков с тестом нет</span>'}</td>
@@ -120,7 +120,7 @@ async function renderGroup(id) {
   const studentsCard = `<section class="card" id="studentsCard">
     <div class="gp-card-head"><h3>Ученики <span class="muted small" style="font-weight:400">— ${g.count ? `${students(g.count)}: очно ${g.count - online}, онлайн ${online}` : 'пока никого'}</span></h3>
 </div>
-    ${g.count ? `<div class="gp-toolbar"><input class="input" id="find" placeholder="Поиск по фамилии"><span class="gp-sp"></span><button type="button" class="action ghost" id="showPins" aria-pressed="false">Показать коды</button><a class="action secondary" href="/api/teacher/groups/${g.id}/codes.csv">Скачать коды учеников (CSV)</a></div>` : ''}
+    ${g.count ? `<div class="gp-toolbar"><input class="input" id="find" placeholder="Поиск по фамилии"><span class="gp-sp"></span><button type="button" class="action ghost" id="showPins" aria-pressed="false">Показать коды</button><button type="button" class="action secondary" id="printCodes">Карточки с кодами (печать)</button><a class="action ghost" href="/api/teacher/groups/${g.id}/codes.csv">Коды в CSV</a></div>` : ''}
     ${g.count ? `<div class="table-wrap"><table class="t gp-students"><thead><tr><th>Фамилия, имя, отчество</th><th>Код ученика</th><th>Формат обучения</th><th>Присутствие</th><th>Уроков пройдено</th><th></th></tr></thead>
       <tbody>${g.students.map(studentRow).join('')}</tbody></table></div>
       <p class="note" style="margin-top:10px"><b>Код ученика</b> — раздайте каждому лично (например, через CRM). Ученик вводит его один раз на своём телефоне или ноутбуке — дальше платформа узнаёт его сама: на уроке, в тесте, в итоговом. Список ФИО группы ученикам не показывается. Если код узнал кто-то другой — «Ещё → Выдать новый код».</p>
@@ -172,6 +172,16 @@ async function renderGroup(id) {
       try { await api('/api/teacher/students/' + m.dataset.id, { method: 'PATCH', body: { mode: m.dataset.mode } }); toast(`Формат обучения: ${MODE[m.dataset.mode].toLowerCase()}`); again(); } catch (err) { toast(err.message); }
       return;
     }
+    // личное сообщение с кодом — копируем; коды не рассылать в общий чат: по чужому коду можно отметиться за другого
+    const mb = e.target.closest('[data-msg]');
+    if (mb) {
+      const st = g.students.find((x) => x.id === mb.dataset.msg);
+      if (!st) return;
+      const text = `${st.firstName}, ваш код ученика MetaLabs: ${st.pin}\nВведите его один раз на странице урока (ссылка от преподавателя) на своём телефоне или ноутбуке — дальше урок засчитывается вам сам. Код личный, никому не передавайте.`;
+      try { await navigator.clipboard.writeText(text); toast('Сообщение для ' + st.firstName + ' скопировано — вставьте в личный чат'); } catch { prompt('Скопируйте сообщение:', text); }
+      return;
+    }
+    if (e.target.closest('#printCodes')) { printCodes(g); return; }
     if (e.target.closest('#showPins')) {
       const t = $('.gp-students'), on = !t.classList.contains('show-pins');
       t.classList.toggle('show-pins', on);
@@ -289,6 +299,24 @@ async function loadSkills(g) {
     <div class="sk-list">${weak.slice(0, 12).map((s) => `<div class="sk-row"><div class="sk-name"><b>${esc(s.title)}</b><a class="muted small" href="#/l/${s.lesson}?g=${g.id}">${esc(s.lessonName)}</a></div>${skillBar(s.counts)}<span class="sk-num">${s.counts.weak ? `<b class="pg-low">${s.counts.weak}</b> не освоили` : `${s.counts.mastered + s.counts.consolidating} из ${s.tested} закрепили`}</span></div>`).join('')}</div>
     ${weak.length > 12 ? `<details class="lp-more"><summary>Все навыки: ${weak.length}</summary><div class="sk-list">${weak.slice(12).map((s) => `<div class="sk-row"><div class="sk-name"><b>${esc(s.title)}</b><a class="muted small" href="#/l/${s.lesson}?g=${g.id}">${esc(s.lessonName)}</a></div>${skillBar(s.counts)}<span class="sk-num">${s.counts.weak ? `${s.counts.weak} не освоили` : `${s.counts.mastered + s.counts.consolidating} из ${s.tested} закрепили`}</span></div>`).join('')}</div></details>` : ''}
     <p class="note">«Знакомство» — ответил верно один раз; «закрепляется» — верно в двух разных днях; «освоен» — верно в трёх, последний раз не раньше чем через 3 недели (знание удержалось). Один верный ответ можно угадать — поэтому нужны ответы через время: их даёт разминка.</p></section>`;
+}
+
+// ───────── Карточки с кодами учеников: печать, разрезать, раздать лично (код — личный, в общий чат не отправлять)
+function printCodes(g) {
+  const w = window.open('', '_blank');
+  if (!w) { toast('Разрешите всплывающие окна для печати карточек'); return; }
+  const card = (s) => `<div class="c"><b>${esc(s.fullName)}</b><span class="k">${esc(s.pin || '')}</span><small>Код ученика MetaLabs · ${esc(g.title)}. Введите один раз на странице урока на своём телефоне или ноутбуке — дальше урок засчитывается вам сам. Код личный.</small></div>`;
+  w.document.write(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Коды учеников · ${esc(g.title)}</title><style>
+    body{margin:0;font:14px/1.4 Inter,-apple-system,Segoe UI,sans-serif;color:#111}
+    .top{padding:12px 16px;display:flex;gap:12px;align-items:center;border-bottom:1px solid #ddd}.top button{font:600 14px inherit;padding:8px 14px;border-radius:8px;border:1px solid #111;background:#d7ff6a;cursor:pointer}
+    .g{display:grid;grid-template-columns:repeat(3,1fr)}
+    .c{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border:1px dashed #999;break-inside:avoid;min-height:120px}
+    .k{font:700 30px/1.1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.12em}
+    small{color:#555;font-size:11px}
+    @media print{.top{display:none}@page{margin:10mm}}
+  </style></head><body><div class="top"><button onclick="print()">Печать</button><span>${esc(g.title)} · ${g.students.length} учеников · разрежьте по пунктиру и раздайте лично</span></div>
+  <div class="g">${g.students.map(card).join('')}</div></body></html>`);
+  w.document.close();
 }
 
 // ───────── Гости урока: кто приходил посмотреть; «Записать в группу» — гость становится учеником (его устройство — тоже)
