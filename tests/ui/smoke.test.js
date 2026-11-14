@@ -208,7 +208,7 @@ ui('преподаватель открыл слайд-вопрос на тра�
   assert.equal(on.round, 1);
   assert.ok(on.endsAt - on.startedAt >= 59_000, 'таймер не меньше минуты');
   assert.ok(Number.isInteger(on.correct), 'правильный ответ слайда передан');
-  assert.ok(await waitFor("document.querySelector('.poll-bar .poll-time')", 8000), 'таймер у преподавателя');
+  assert.ok(await waitFor("document.querySelector('.poll-card .poll-time')", 8000), 'таймер у преподавателя');
   // перезагрузка пульта — то же голосование, не новое
   await open(`/js/14/?live=${seed.code}#2`);
   await sleep(2500);
@@ -228,7 +228,7 @@ ui('голосование с устройства: таймер у ученик
   // преподаватель: слайд 2 (вопрос разминки), «Голосование с устройств»
   const p = await call('POST', `/api/live/${seed.code}/poll/start`, { slide: 1, correct: 0, seconds: 60 });
   await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now(), mode: 'live', slide: 1, st: { poll: { round: 1, open: true, endsAt: p.endsAt } } } });
-  assert.ok(await waitFor("document.querySelector('.poll-bar.on .poll-time')", 10000), 'у ученика — таймер голосования');
+  assert.ok(await waitFor("document.querySelector('.poll-card.on .poll-time')", 10000), 'у ученика — таймер голосования');
   // замер места на слайде не голосует сам (раньше прощёлкивал все варианты — засчитывался последний)
   await sleep(800);
   assert.equal((await call('GET', `/api/live/${seed.code}/poll?slide=1`)).answered, 0, 'до нажатия ученика голосов нет');
@@ -237,13 +237,13 @@ ui('голосование с устройства: таймер у ученик
   await tap('.answer-option:nth-child(2)'); // как палец ученика
   assert.match(await evaluate('window.__clk.join(" ")'), /answer-option/, 'нажатие дошло до варианта ответа');
   assert.ok(await waitFor("document.querySelector('.answer-option.mine')"), 'свой ответ выделен');
-  assert.ok(await waitFor("/Ваш ответ принят/.test(document.querySelector('.poll-bar').innerText)"));
+  assert.ok(await waitFor("/Ответ принят/.test(document.querySelector('.poll-card').innerText)"));
   const st = await call('GET', `/api/live/${seed.code}/poll?slide=1`);
   assert.equal(st.answered, 1, 'сервер засчитал ответ');
   // закрыть и показать всем
   const c = await call('POST', `/api/live/${seed.code}/poll/close`, { slide: 1, force: true });
   await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now() + 1, mode: 'live', slide: 1, st: { answer: 0, poll: { round: 1, open: false, closed: true, dist: c.dist, total: c.total, right: c.right, noAnswer: c.noAnswer, rate: c.rate, advice: c.advice } } } });
-  assert.ok(await waitFor("/Вы ответили/.test(document.querySelector('.poll-bar')?.innerText || '')", 10000), '«Вы ответили …» после закрытия');
+  assert.ok(await waitFor("/Ваш ответ/i.test(document.querySelector('.poll-card')?.innerText || '')", 10000), '«Вы ответили …» после закрытия');
   assert.deepEqual(errors(), []);
 });
 

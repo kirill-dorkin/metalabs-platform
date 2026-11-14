@@ -2839,3 +2839,40 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 .poll-bar .poll-go{display:inline-flex;align-items:center;font:700 17px var(--sans);padding:11px 20px;border-radius:14px;border:0;background:var(--accent);color:var(--on-accent);cursor:pointer}
 .poll-bar .poll-go:hover{filter:brightness(1.06)}
 .live-groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:12px 0}
+/* голосование — карточка в стиле слайда */
+.poll-card{position:relative;display:flex;align-items:center;gap:22px;margin:14px 0 18px;padding:16px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);overflow:hidden;font-family:var(--sans)}
+.poll-card .poll-main{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.poll-cap{font:600 13px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink)}
+.poll-text{font:600 20px/1.35 var(--sans);color:var(--soft)}
+.poll-text b{color:var(--ink);font-weight:800}
+.poll-card .poll-time{font:700 30px/1 var(--mono);color:var(--ink);letter-spacing:-.02em;min-width:auto}
+.poll-line{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--line)}
+.poll-line i{display:block;height:100%;background:var(--accent);transition:width .5s linear}
+.poll-acts{display:flex;gap:8px}
+.poll-btn{font:700 15px var(--sans);padding:10px 16px;border-radius:12px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer;white-space:nowrap}
+.poll-btn.ghost{background:transparent;border-color:var(--line-2);color:var(--soft)}
+.poll-btn:hover{filter:brightness(1.05)}
+.poll-card.idle{background:transparent;border-style:dashed}
+.poll-card.done.good .poll-rate,.poll-card.done.good .poll-text b{color:var(--good)}
+.poll-card.done.mid .poll-rate{color:var(--warn)}
+.poll-card.done.bad .poll-rate{color:var(--bad)}
+.poll-rate{font:800 40px/1 var(--sans);letter-spacing:-.03em;color:var(--ink)}
+.poll-card.done.good{border-color:color-mix(in srgb,var(--good) 40%,var(--line))}
+.poll-card.done.bad:not(:has(.poll-rate)){border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+.m-flow .poll-card{flex-wrap:wrap;gap:12px}
+.poll-dist em{font-size:15px;color:var(--muted)}
+/* замер места (explore) задаёт min-width текстам слайда — в карточке голосования он не нужен: текст и время не налезают */
+.poll-card *{min-width:0!important;min-height:0!important}
+.poll-cap{font-size:15px}
+.poll-text{font-size:22px}
+.poll-card .poll-time{font-size:36px;flex:none}
+.poll-btn{font-size:17px;padding:12px 18px}
+.poll-card{padding:18px 22px}
+/* распределение ответов — мягкая заливка за вариантом и число с долей справа */
+.answer-option.has-dist{position:relative;overflow:hidden}
+.poll-dist{position:absolute;inset:0;height:auto;display:block;pointer-events:none;z-index:0}
+.poll-dist i{display:block;height:100%;background:var(--accent);opacity:.14;border-radius:0}
+.answer-option.correct .poll-dist i{background:var(--good);opacity:.18}
+.poll-dist em{position:absolute;right:20px;top:50%;bottom:auto;transform:translateY(-50%);font:700 18px var(--mono);font-style:normal;color:var(--ink)}
+.poll-dist.zero em{color:var(--muted);font-weight:500}
+.answer-option.has-dist > *:not(.poll-dist){position:relative;z-index:1}

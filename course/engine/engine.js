@@ -299,7 +299,7 @@ function quizOrder(s) {
 }
 function quiz(s, st) {
   const answered = Number.isInteger(st.answer);
-  const after = '<div class="quiz-after">' + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + '">' + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + '</div><button class="small-btn" data-action="reset-answer">Ответить ещё раз ↺</button>' : '<p class="action-hint">' + (following ? 'Ответ покажет преподаватель.' : 'Выберите вариант — появится разбор.') + '</p>') + '</div>';
+  const after = '<div class="quiz-after">' + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + '">' + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + '</div>' + (st.poll ? '' : '<button class="small-btn" data-action="reset-answer">Ответить ещё раз ↺</button>') : '<p class="action-hint">' + (following ? 'Ответ покажет преподаватель.' : 'Выберите вариант — появится разбор.') + '</p>') + '</div>';
   const bar = pollBar(s, st);
   const my = pollMine(st);
   return '<div class="quiz-grid"><div class="quiz-left"><div class="quiz-question">' + esc(s.question) + '</div>' + (bar || '') + '<div class="quiz-options">' + quizOrder(s).map((i, pos) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + (my !== null && my === i ? ' mine' : '') + (st.poll && st.poll.closed && st.poll.dist ? ' has-dist' : '')
@@ -995,9 +995,18 @@ function pollMine(st) {
 }
 function pollDist(st, i) {
   const p = st.poll;
-  if (!p || !p.closed || !p.dist) return '';
+  if (!p || !p.closed || !p.dist || !((p.total || 0) - (p.noAnswer || 0))) return '';
   const n = p.dist[i] || 0, t = p.total || 1;
-  return '<span class="poll-dist"><i style="width:' + Math.round((n / t) * 100) + '%"></i><em>' + n + '</em></span>';
+  const share = Math.round((n / t) * 100);
+  return '<span class="poll-dist' + (n ? '' : ' zero') + '"><i style="width:' + share + '%"></i><em>' + n + ' · ' + share + '%</em></span>';
+}
+// Полоса голосования — карточка в стиле слайда: подпись моноширинным шрифтом (как «02 / РАЗМИНКА»), время «2:59», тонкая линия таймера
+const POLL_SEC = 180; // 3 минуты с момента, как преподаватель перешёл на слайд-вопрос
+const mmss = (sec) => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+function pollTimer(p) {
+  const total = Math.max(1, (p.endsAt - (p.startedAt || p.endsAt - POLL_SEC * 1000)) / 1000), left = secLeft(p.endsAt);
+  return '<b class="poll-time" data-ends="' + p.endsAt + '" data-total="' + Math.round(total) + '">' + mmss(left) + '</b>'
+    + '<i class="poll-line"><i style="width:' + Math.round((left / total) * 100) + '%"></i></i>';
 }
 function pollBar(s, st) {
   const p = st.poll;
@@ -1005,23 +1014,32 @@ function pollBar(s, st) {
     if (!p) return '';
     if (p.open) {
       const mine = pollMine(st);
-      return '<div class="poll-bar on"><b class="poll-time" data-ends="' + p.endsAt + '">' + secLeft(p.endsAt) + ' с</b><span>' + (mine === null ? 'Голосование: выберите вариант на своём экране' : 'Ваш ответ принят — можно поменять до конца') + '</span></div>';
+      return '<div class="poll-card on"><div class="poll-main"><span class="poll-cap">Голосование' + (p.round === 2 ? ' · ещё раз' : '') + '</span><span class="poll-text">'
+        + (mine === null ? 'Выберите вариант' : 'Ответ принят — можно поменять до конца') + '</span></div>' + pollTimer(p) + '</div>';
     }
     const mine = POLL.mine[current + ':' + p.round];
-    return mine === undefined ? '' : '<div class="poll-bar done"><span>Вы ответили <b>' + String.fromCharCode(65 + quizOrder(s).indexOf(mine)) + '</b>' + (Number.isInteger(s.correct) ? (mine === s.correct ? ' — верно' : ' — неверно') : '') + '</span></div>';
+    if (mine === undefined) return '';
+    const ok = Number.isInteger(s.correct) ? mine === s.correct : null;
+    return '<div class="poll-card done ' + (ok === true ? 'good' : ok === false ? 'bad' : '') + '"><div class="poll-main"><span class="poll-cap">Ваш ответ</span><span class="poll-text"><b>' + String.fromCharCode(65 + quizOrder(s).indexOf(mine)) + '</b>' + (ok === null ? '' : ok ? ' — верно' : ' — неверно') + '</span></div></div>';
   }
-  if (!pollable(s)) return s.type === 'quiz' && TEACHER && liveRoom && LIVE_NOGROUP && liveMode === 'live' ? '<div class="poll-bar idle"><span>Голосование — только по ссылке группы. Эта трансляция без группы: «Эфир» → «Вести для группы».</span></div>' : '';
-  if (!p) return '<div class="poll-bar idle"><button class="poll-go" data-action="poll-start" data-value="1">Голосование с устройств · ' + (s.code ? 90 : 60) + ' с</button><span>ученики отвечают на своих устройствах, ответ откроется после</span></div>';
+  if (!pollable(s)) return s.type === 'quiz' && TEACHER && liveRoom && LIVE_NOGROUP && liveMode === 'live' ? '<div class="poll-card idle"><div class="poll-main"><span class="poll-cap">Голосование</span><span class="poll-text">Только по ссылке группы. Эта трансляция без группы: «Эфир» → «Вести для группы».</span></div></div>' : '';
+  if (!p) return '<div class="poll-card idle"><div class="poll-main"><span class="poll-cap">Голосование</span><span class="poll-text">Начнётся само через секунду</span></div><button class="poll-btn" data-action="poll-start" data-value="1">Начать сейчас</button></div>';
   if (p.open) {
     const v = POLL.status[current] || {};
-    const left = secLeft(p.endsAt);
+    const left = secLeft(p.endsAt), n = v.answered ?? 0, of = v.expected ?? 0;
     const waitMore = left === 0 && !v.canClose;
-    return '<div class="poll-bar on"><b class="poll-time" data-ends="' + p.endsAt + '">' + left + ' с</b><span>ответили <b>' + (v.answered ?? 0) + '</b> из ' + (v.expected ?? '…') + (waitMore ? ' — ждём ещё ' + Math.max(1, Math.ceil((v.expected || 0) * 0.8) - (v.answered || 0)) : '') + '</span>'
-      + '<button class="secondary small-btn" data-action="poll-extend">+15 с</button>'
-      + (v.canClose ? '<button class="primary small-btn" data-action="poll-close">Закрыть</button>' : '<button class="secondary small-btn" data-action="poll-force">Закрыть без 80%</button>') + '</div>';
+    return '<div class="poll-card on"><div class="poll-main"><span class="poll-cap">Голосование' + (p.round === 2 ? ' · ещё раз' : '') + '</span>'
+      + '<span class="poll-text">Ответили <b>' + n + '</b> из ' + of + (of ? '' : ' — ждём учеников на уроке') + (waitMore ? ' · нужно ещё ' + Math.max(1, Math.ceil(of * 0.8) - n) : '') + '</span></div>'
+      + pollTimer(p)
+      + '<span class="poll-acts"><button class="poll-btn ghost" data-action="poll-extend">+15 с</button>'
+      + (v.canClose ? '<button class="poll-btn" data-action="poll-close">Показать ответ</button>' : '<button class="poll-btn ghost" data-action="poll-force">Закрыть раньше</button>') + '</span></div>';
   }
-  return '<div class="poll-bar done"><span>Верно <b>' + p.rate + '%</b> · ответили ' + (p.total - p.noAnswer) + ' из ' + p.total + (p.noAnswer ? ', без ответа ' + p.noAnswer : '') + '</span><span class="poll-advice">' + ADVICE[p.advice] + '</span>'
-    + (p.advice === 'discuss' && p.round === 1 ? '<button class="primary small-btn" data-action="poll-start" data-value="2">Повторное голосование</button>' : '') + '</div>';
+  const answered = (p.total || 0) - (p.noAnswer || 0);
+  if (!answered) return '<div class="poll-card done"><div class="poll-main"><span class="poll-cap">Итог голосования</span><span class="poll-text">Ответов не было' + (p.noAnswer ? ' · на уроке без ответа ' + p.noAnswer : '') + '</span></div></div>';
+  const tone = p.advice === 'next' || p.advice === 'done' ? 'good' : p.advice === 'discuss' ? 'mid' : 'bad';
+  return '<div class="poll-card done ' + tone + '"><b class="poll-rate">' + p.rate + '%</b><div class="poll-main"><span class="poll-cap">Верно · ' + p.right + ' из ' + p.total + (p.noAnswer ? ' · без ответа ' + p.noAnswer : '') + '</span>'
+    + '<span class="poll-text">' + ADVICE[p.advice] + '</span></div>'
+    + (p.advice === 'discuss' && p.round === 1 ? '<button class="poll-btn" data-action="poll-start" data-value="2">Голосовать ещё раз</button>' : '') + '</div>';
 }
 async function pollApi(path, body) {
   const r = await liveFetch('/api/live/' + liveRoom + path, body ? 'POST' : 'GET', body);
@@ -1031,12 +1049,12 @@ async function pollApi(path, body) {
 }
 async function pollStart(st, s, round) {
   try {
-    const d = await pollApi('/poll/start', { slide: current, correct: s.correct, skill: s.skill || null, seconds: s.code ? 90 : 60, round });
+    const d = await pollApi('/poll/start', { slide: current, correct: s.correct, skill: s.skill || null, seconds: POLL_SEC, round });
     delete st.answer; // ответ откроется после закрытия
     if (d.closed) { // уже было на этом слайде — показываем итог, не открываем заново
       st.poll = { round: d.round, open: false, closed: true, dist: d.dist, total: d.total, right: d.right, noAnswer: d.noAnswer, rate: d.rate, advice: d.advice };
       if (Number.isInteger(s.correct)) st.answer = s.correct;
-    } else st.poll = { round: d.round, open: true, endsAt: d.endsAt };
+    } else st.poll = { round: d.round, open: true, endsAt: d.endsAt, startedAt: d.startedAt };
     POLL.status[current] = d;
     render(false); livePush(); if (st.poll.open) pollWatch();
   } catch (e) { notify(e.message); liveCheck(); }
@@ -1105,7 +1123,7 @@ async function pollLoadMine() {
   } catch (e) { /* не важно */ }
 }
 // таймер на экране — раз в секунду, без перерисовки слайда
-setInterval(() => { document.querySelectorAll('.poll-time[data-ends]').forEach((el) => { el.textContent = secLeft(Number(el.dataset.ends)) + ' с'; }); }, 500);
+setInterval(() => { document.querySelectorAll('.poll-time[data-ends]').forEach((el) => { const left = secLeft(Number(el.dataset.ends)); el.textContent = mmss(left); const line = el.nextElementSibling && el.nextElementSibling.firstElementChild; if (line) line.style.width = Math.round((left / Number(el.dataset.total || 180)) * 100) + '%'; }); }, 500);
 
 // ───────── Режим «сам»: ответ — только после попытки (SPEC.md, модуль 7). «Как думаете», «Заполните пропуски», «Почему не так»:
 // сначала свой вариант (окно), потом — ответ рядом с ним. Попытка уходит на сервер (если урок открыт по ссылке группы) — для аналитики.
