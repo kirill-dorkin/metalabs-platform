@@ -611,3 +611,20 @@ ui('«таблетка» не меняет ширину при листании;
   assert.equal(await evaluate('document.getElementById("liveBadge").classList.contains("nudge")'), false, 'тема не дёргает плашку');
   assert.deepEqual(errors(), []);
 });
+
+// 15.11 (Кирилл: «таблетка перекрывает уведомление и подсказку, кнопка плохо выглядит»): уведомления — сверху;
+// у кнопок «таблетки» нет системных подсказок (title) — свои, над ней; режим урока — переключатель «Объяснение | Практика»
+ui('«таблетка»: уведомления сверху, свои подсказки, переключатель «Объяснение | Практика»', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI режим', students: '', position: 'js/21' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/21', group: g.id });
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
+  await open(`/js/21/?live=${room.code}`);
+  assert.ok(await waitFor('document.querySelector(".seg2 [data-m=live][aria-checked=true]")', 10000), 'включено «Объяснение»');
+  assert.equal(await evaluate('document.querySelectorAll("#topbar [title]").length'), 0, 'системных подсказок нет');
+  await evaluate('document.getElementById("toast").classList.add("visible")');
+  const r = await evaluate('(() => { const t = document.getElementById("toast").getBoundingClientRect(), d = document.getElementById("topbar").getBoundingClientRect(); return { toast: t.bottom, dock: d.top }; })()');
+  assert.ok(r.toast < r.dock, 'уведомление выше «таблетки»: ' + JSON.stringify(r));
+  await evaluate('document.querySelector(".seg2 [data-m=free]").click()');
+  assert.ok(await waitFor('document.querySelector(".seg2 [data-m=free][aria-checked=true]")', 8000), 'переключилось на «Практику»');
+  assert.deepEqual(errors(), []);
+});

@@ -67,13 +67,13 @@ document.body.innerHTML = '<div class="dock" id="topbar" role="toolbar" aria-lab
   + '<div class="prog" id="progBar"></div><div class="me-corner" id="tbMe"></div>'
   + '<div class="viewport"><div class="deck" id="deck"><main class="stage" id="stage" aria-label="Слайды урока" aria-live="polite"></main>'
   // низ (15.11, редизайн): только навигация — ← →, номер и раздел, прогресс по всей ширине; урок и действия — в верхней панели
-  + '<footer class="bar nb"><div class="nb-nav"><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд">' + SV('<path d="M15 18l-6-6 6-6"/>') + '</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд">' + SV('<path d="M9 18l6-6-6-6"/>') + '</button>'
+  + '<footer class="bar nb"><div class="nb-nav"><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд" data-tip="Назад · ←">' + SV('<path d="M15 18l-6-6 6-6"/>') + '</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд" data-tip="Дальше · →">' + SV('<path d="M9 18l6-6-6-6"/>') + '</button>'
   + '<span class="bar-count" id="slideCounter"></span><span class="bar-section" id="sectionTitle"></span></div>'
   + '<nav class="segments" id="segments" aria-label="Слайды урока"></nav>'
   + '<div class="nb-end"><span class="live-chip" id="liveChip" hidden></span><a class="ms-credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">MicroStudio</a><button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div></footer>'
   // вверху — одна кнопка «Меню» (появляется при движении мыши); все действия — в меню справа, с пояснениями (15.11, просьба преподавателя:
   // ряд из 9 кнопок закрывала плашка «Начать трансляцию», и было непонятно, что делает каждая)
-  + '<nav class="hud" id="hud" aria-label="Меню презентации"><button class="hud-btn hud-menu" id="menuBtn" type="button" aria-haspopup="dialog" aria-controls="menuOverlay" title="Меню (M)" aria-label="Меню">' + ICON.menu + '</button></nav></div></div>'
+  + '<nav class="hud" id="hud" aria-label="Меню презентации"><button class="hud-btn hud-menu" id="menuBtn" type="button" aria-haspopup="dialog" aria-controls="menuOverlay" data-tip="Меню · M" aria-label="Меню">' + ICON.menu + '</button></nav></div></div>'
   + '<div class="overlay" id="menuOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel menu-panel" role="dialog" aria-modal="true" aria-label="Меню презентации">'
   + '<div class="mn-head"><div><small>Меню · ' + esc(TR.name) + ' #' + L.n + '</small><h2 id="currentTitle"></h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div>'
   + '<div class="mn-live" id="menuLive" hidden></div>'
@@ -1465,7 +1465,7 @@ const THEME_KEY = 'metalabs-theme';
 function setThemeLabel() {
   const light = document.body.classList.contains('light'), b = document.getElementById('themeToggle');
   b.innerHTML = light ? ICON.theme : SV('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>');
-  b.title = light ? 'Тёмная тема (T)' : 'Светлая тема (T)'; b.setAttribute('aria-label', b.title);
+  const tip = light ? 'Тёмная тема · T' : 'Светлая тема · T'; b.removeAttribute('title'); b.dataset.tip = tip; b.setAttribute('aria-label', tip);
 }
 function toggleTheme() { document.body.classList.toggle('light'); try { localStorage.setItem(THEME_KEY, document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* */ } setThemeLabel(); if (stage.querySelector('iframe.pv')) render(false); /* страницы в окнах браузера тоже меняют тему */ }
 document.getElementById('themeBtn').addEventListener('click', toggleTheme);
@@ -1619,8 +1619,11 @@ function liveLabel() {
   if (TEACHER && liveRoom && on && !PASSIVE) {
     if (!tl) { tl = document.createElement('div'); tl.id = 'tbLive'; tl.className = 'tb-live'; document.getElementById('tbMid')?.append(tl); }
     tl.className = 'tb-live' + (free ? ' free' : '');
-    tl.innerHTML = '<i class="live-dot' + (free ? ' free' : '') + '"></i><b>' + (free ? 'Практика' : 'Эфир') + '</b><button type="button" id="tbMode" title="' + (free ? 'Ученики снова следуют за вами' : 'Ученики листают сами') + ' (L)">' + (free ? 'Вернуть всех' : 'На практику') + '</button>';
-    document.getElementById('tbMode').onclick = (e) => { e.currentTarget.blur(); liveSetMode(free ? 'live' : 'free'); };
+    // режим урока — переключатель из двух частей: видно, какой включён, и как сменить (L)
+    tl.innerHTML = '<i class="live-dot' + (free ? ' free' : '') + '"></i><div class="seg2" role="radiogroup" aria-label="Режим урока">'
+      + '<button type="button" role="radio" aria-checked="' + !free + '" data-m="live" data-tip="Ученики следуют за вашими слайдами · L">Объяснение</button>'
+      + '<button type="button" role="radio" aria-checked="' + free + '" data-m="free" data-tip="Ученики листают и делают сами · L">Практика</button></div>';
+    tl.querySelectorAll('[data-m]').forEach((b) => { b.onclick = (e) => { e.currentTarget.blur(); if ((b.dataset.m === 'free') !== free) liveSetMode(b.dataset.m); }; });
   } else if (tl) tl.remove();
   const ml = document.getElementById('menuLive');
   if (ml) {
