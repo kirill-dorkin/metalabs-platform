@@ -216,9 +216,10 @@ export async function groupView(groupId, lessonId, { meetingId = null, since = 0
   if (!g) throw new HttpError(404, 'Группа не найдена');
   const id = canon(lessonId);
   const avail = available(id);
-  const rows = await db.all(`SELECT student_id, part, done, total, ok_steps, first_bad, at FROM practice_attempts
-    WHERE group_id = ? AND lesson_id = ? AND student_id IS NOT NULL ${meetingId ? 'AND meeting_id = ?' : ''} AND at >= ? ORDER BY at`,
-  meetingId ? [groupId, id, meetingId, since] : [groupId, id, since]);
+  const sids = g.students.map((s) => s.id);
+  const rows = !sids.length ? [] : await db.all(`SELECT student_id, part, done, total, ok_steps, first_bad, at FROM practice_attempts
+    WHERE student_id IN (${sids.map(() => '?').join(', ')}) AND lesson_id = ? ${meetingId ? 'AND meeting_id = ?' : ''} AND at >= ? ORDER BY at`,
+  meetingId ? [...sids, id, meetingId, since] : [...sids, id, since]); // по ученикам: после объединения групп попытки влитых — на прежней группе
   const parts = {};
   for (const part of Object.keys(avail)) {
     const by = {};

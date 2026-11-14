@@ -25,6 +25,11 @@ async function pair(intoId, fromId) {
   return { into, from, dupes, newCodes, total: into.count + from.count };
 }
 
+// Открытые итоговые тестирования группы: заново сопоставить «кто из списка сдавал» (список учеников изменился)
+async function relinkExams(groupId) {
+  try { const exam = await import('./exam.js'); await exam.syncGroupRoster(await groups.get(groupId, { withArchived: true })); } catch { /* итоговых нет */ }
+}
+
 // Что будет: сколько учеников перейдёт, у кого сменится код, что мешает
 export async function preview(intoId, fromId) {
   const { into, from, dupes, newCodes, total } = await pair(intoId, fromId);
@@ -54,13 +59,17 @@ export async function merge(intoId, fromId, { title, position, schedule } = {}, 
   // ссылки уроков старой группы (могли уже уйти в CRM) — в объединённую группу
   const rooms = (await db.all('SELECT code FROM live_rooms WHERE group_id = ?', [from.id])).map((r) => r.code);
   if (rooms.length) await db.run(`UPDATE live_rooms SET group_id = ? WHERE code IN (${rooms.map(() => '?').join(', ')})`, [into.id, ...rooms]);
+  // итоговые тестирования влитой группы, которые ещё не закреплены (не закрыты), — тоже в объединённую: иначе в них нет учеников
+  const sessions = (await db.all('SELECT id FROM exam_sessions WHERE group_id = ? AND roster_frozen = 0', [from.id])).map((r) => r.id);
+  if (sessions.length) await db.run(`UPDATE exam_sessions SET group_id = ? WHERE id IN (${sessions.map(() => '?').join(', ')})`, [into.id, ...sessions]);
   await db.run('UPDATE study_groups SET archived = 1 WHERE id = ?', [from.id]);
   const t = String(title || '').trim();
   if (t && t !== into.title) await groups.update(into.id, { title: t });
   const id = crypto.randomBytes(6).toString('base64url');
-  await db.run('INSERT INTO group_merges (id, from_group, into_group, at, students, rooms, undone_at) VALUES (?, ?, ?, ?, ?, ?, NULL)',
-    [id, from.id, into.id, now, JSON.stringify(moving.map((s) => s.id)), JSON.stringify(rooms)]);
+  await db.run('INSERT INTO group_merges (id, from_group, into_group, at, students, rooms, undone_at, sessions) VALUES (?, ?, ?, ?, ?, ?, NULL, ?)',
+    [id, from.id, into.id, now, JSON.stringify(moving.map((s) => s.id)), JSON.stringify(rooms), JSON.stringify(sessions)]);
   groups.forgetGroup(into.id); groups.forgetGroup(from.id);
+  await relinkExams(into.id);
   if (position) await program.setPosition(into.id, position, now);
   if (Array.isArray(schedule) && schedule.length) await groups.setSchedule(into.id, schedule); // вместе — новое время (например, 19:00)
   return { id, group: await groups.get(into.id), moved: moving.length, newCodes };
@@ -82,9 +91,12 @@ export async function undo(mergeId, now = Date.now()) {
   }
   const rooms = JSON.parse(m.rooms || '[]');
   if (rooms.length) await db.run(`UPDATE live_rooms SET group_id = ? WHERE group_id = ? AND code IN (${rooms.map(() => '?').join(', ')})`, [m.from_group, m.into_group, ...rooms]);
+  const sessions = JSON.parse(m.sessions || '[]');
+  if (sessions.length) await db.run(`UPDATE exam_sessions SET group_id = ? WHERE group_id = ? AND roster_frozen = 0 AND id IN (${sessions.map(() => '?').join(', ')})`, [m.from_group, m.into_group, ...sessions]);
   await db.run('UPDATE study_groups SET archived = 0 WHERE id = ?', [m.from_group]);
   await db.run('UPDATE group_merges SET undone_at = ? WHERE id = ?', [now, m.id]);
   groups.forgetGroup(m.into_group); groups.forgetGroup(m.from_group);
+  await relinkExams(m.into_group); await relinkExams(m.from_group);
   return { ok: true, back: back.length, from: m.from_group, into: m.into_group };
 }
 

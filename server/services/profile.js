@@ -98,7 +98,7 @@ async function computeProfile(groupId, now = Date.now()) {
     const meet = att.meetings.filter((m) => ids.includes(m.lessonId) && !m.live);
     if (mids.length) {
       const end = dayEnd(Math.max(...ms.filter((m) => mids.includes(m.id)).map((m) => Number(m.started_at))));
-      const pr = await db.all(`SELECT student_id, done, total FROM practice_attempts WHERE group_id = ? AND lesson_id = ? AND part = 'solo' AND student_id IS NOT NULL AND at <= ?`, [g.id, id, end]);
+      const pr = !roster.length ? [] : await db.all(`SELECT student_id, done, total FROM practice_attempts WHERE student_id IN (${roster.map(() => '?').join(', ')}) AND lesson_id = ? AND part = 'solo' AND at <= ?`, [...roster, id, end]);
       if (pr.length) {
         const best = new Map();
         for (const r of pr) if (Number(r.total)) best.set(r.student_id, Math.max(best.get(r.student_id) || 0, Number(r.done) / Number(r.total)));

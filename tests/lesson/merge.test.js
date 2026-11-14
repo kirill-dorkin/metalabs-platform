@@ -32,6 +32,9 @@ test('объединение групп: 14 → 15, история, коды, у
     // код Бекова совпадает с кодом Ивановой — после объединения у Бекова новый код
     await db.run('UPDATE students SET pin = ? WHERE id = ?', [g15.students[0].pin, g14.students[1].id]);
 
+    // до объединения: попытка практики ученика 14 и открытое итоговое тестирование 14
+    await db.run("INSERT INTO practice_attempts (id, who, group_id, meeting_id, student_id, lesson_id, part, done, total, ok_steps, first_bad, notes, files_hash, at) VALUES ('pa1', ?, ?, NULL, ?, 'js/14', 'joint', 3, 5, '[]', 4, 0, 'h', ?)", ['s:' + g14.students[0].id, g14.id, g14.students[0].id, Date.now() - DAY]);
+    const sess = (await call('POST', '/api/teacher/sessions', { block: 'b1', groupId: g14.id })).data;
     let pv = (await call('GET', `/api/teacher/groups/${g15.id}/merge-preview?from=${g14.id}`)).data;
     assert.equal(pv.ok, true); assert.equal(pv.total, 4);
     assert.deepEqual(pv.newCodes, ['Беков Тимур']);
@@ -45,6 +48,10 @@ test('объединение групп: 14 → 15, история, коды, у
     assert.ok(JSON.stringify(prog).includes('js/14'), 'следующий урок объединённой группы задан');
     assert.deepEqual(r.group.schedule.map((x) => x.t), ['19:00', '19:00', '19:00'], 'расписание объединённой группы — 19:00');
 
+    // практика влитого ученика видна в объединённой группе; итоговое тестирование 14 — теперь у объединённой
+    const pr = (await call('GET', `/api/teacher/groups/${g15.id}/practice?lesson=js/14`)).data;
+    assert.equal(pr.parts.joint.students.find((s) => s.id === g14.students[0].id).tries, 1, 'практика влитого ученика — в объединённой группе');
+    assert.equal((await db.get('SELECT group_id FROM exam_sessions WHERE id = ?', [sess.id])).group_id, g15.id, 'открытое итоговое — в объединённой группе');
     // прошлые занятия: у 15 — без учеников 14 (их тогда не было); у 14 — по-прежнему с ними
     const l15 = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g15.id}`)).data;
     assert.deepEqual(l15[0].students.map((s) => s.name).sort(), ['Иванова Айпери', 'Касымов Эрлан']);
@@ -72,6 +79,7 @@ test('объединение групп: 14 → 15, история, коды, у
     assert.equal((await call('POST', `/api/teacher/merges/${info.from[0].id}/undo`)).status, 200);
     const back14 = (await call('GET', `/api/teacher/groups/${g14.id}`)).data.group;
     assert.equal(back14.archived, false); assert.equal(back14.count, 2);
+    assert.equal((await db.get('SELECT group_id FROM exam_sessions WHERE id = ?', [sess.id])).group_id, g14.id, 'итоговое вернулось к 14');
     const back15 = (await call('GET', `/api/teacher/groups/${g15.id}`)).data.group;
     assert.equal(back15.count, 2);
     // занятие, которое прошло вместе (сегодня по старой ссылке 14 — уже в 15), осталось в 15 с Асановой
