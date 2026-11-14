@@ -31,7 +31,10 @@ async function candidates(group, lessonId, now) {
 }
 
 async function recentQuestions(db, groupId, now) {
-  const rows = await db.all('SELECT picks FROM warmup_picks WHERE group_id = ? AND created_at >= ?', [groupId, now - 14 * DAY]);
+  // и группы, влитые в эту (объединение групп): их ученики эти вопросы недавно уже видели
+  let ids = [groupId];
+  try { ids = ids.concat((await db.all('SELECT from_group FROM group_merges WHERE into_group = ? AND undone_at IS NULL', [groupId])).map((r) => r.from_group)); } catch { /* объединений нет */ }
+  const rows = await db.all(`SELECT picks FROM warmup_picks WHERE group_id IN (${ids.map(() => '?').join(', ')}) AND created_at >= ?`, [...ids, now - 14 * DAY]);
   return new Set(rows.flatMap((r) => { try { return JSON.parse(r.picks).map((x) => x.lesson + ':' + x.qid); } catch { return []; } }));
 }
 
