@@ -393,3 +393,50 @@ ui('ученик не в сети класса: «Я в классе» подт�
   assert.equal(st.place, 'class'); assert.equal(st.way, 'geo');
   await cdp('Emulation.clearGeolocationOverride');
 });
+
+// 14.11: со второго экрана пропала функция присутствия (attTick) — экран падал на каждом слайде, голосование и практика не обновлялись
+ui('второй экран: слайд из презентации — без ошибок JavaScript, присутствие и вопросы учеников', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI второй экран', students: '', position: 'js/14' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } }, { 'x-real-ip': '77.88.1.10' });
+  await call('POST', `/api/live/${room.code}/beat`, { device: 'p1', name: 'Асанова Алина', visible: true }, { 'x-real-ip': '77.88.1.10' });
+  await call('POST', `/api/live/${room.code}/question`, { device: 'p1', name: 'Асанова Алина', text: 'Можно ещё раз про export?' }, { 'x-real-ip': '77.88.1.10' });
+  await open('/teacher/presenter.html');
+  await evaluate(`new BroadcastChannel('ml-presenter').postMessage({ type: 'slide', i: 2, n: 30, step: 0, steps: 0, code: ${JSON.stringify(room.code)}, lesson: 'JavaScript #14', title: 'Слайд', kind: 'text', notes: 'заметка' })`);
+  assert.ok(await waitFor('/Присутствие/.test(document.getElementById("att")?.textContent || "")'), 'присутствие на втором экране');
+  assert.ok(await waitFor('/Асанова Алина/.test(document.getElementById("qs")?.textContent || "")'), 'вопрос ученика на втором экране');
+  assert.deepEqual(errors(), [], 'второй экран без ошибок JavaScript');
+  await tap('[data-qs="now"]');
+  const mine = await call('POST', `/api/live/${room.code}/question/mine`, { device: 'p1', name: 'Асанова Алина' }, { 'x-real-ip': '77.88.1.10' });
+  assert.equal(mine.status, 'now', '«Слушаю» со второго экрана дошло до ученика');
+});
+
+ui('вопрос ученика: «✋ Вопрос» → очередь на презентации → «Слушаю» → у ученика «говорите»', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI вопросы', students: '', position: 'js/14' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
+  // ученик
+  await open(`/js/14/?live=${room.code}`, { teacher: false });
+  await evaluate('localStorage.clear()');
+  await open(`/js/14/?live=${room.code}`, { teacher: false });
+  assert.ok(await waitFor('document.querySelector("#attName")'));
+  await evaluate('document.querySelector("#attName").value = "Беков Тимур"');
+  await tap('#attOk');
+  assert.ok(await waitFor('document.querySelector(".att-chip [data-a=q]")', 10000), 'кнопка «✋ Вопрос» на плашке');
+  await tap('.att-chip [data-a=q]');
+  assert.ok(await waitFor('document.querySelector("#attQText")'));
+  await evaluate('document.querySelector("#attQText").value = "Не понял default"');
+  await tap('#attQOk');
+  assert.ok(await waitFor('/в очереди: 1-й/.test(document.querySelector(".att-chip")?.textContent || "")'), 'ученик видит: в очереди 1-й');
+  // преподаватель на презентации: «✋ Вопросы: 1» → раскрыть → «Слушаю»
+  await open(`/js/14/?live=${room.code}`);
+  assert.ok(await waitFor('/Вопросы: 1/.test(document.querySelector("#qBox")?.textContent || "")', 12000), 'очередь на презентации');
+  await tap('#qBox .q-head');
+  assert.ok(await waitFor('/Не понял default/.test(document.querySelector("#qBox")?.textContent || "")'), 'текст вопроса виден');
+  await tap('#qBox [data-q="now"]');
+  assert.ok(await waitFor('/Слушаете: Беков Тимур/.test(document.querySelector("#qBox")?.textContent || "")'));
+  assert.deepEqual(errors(), [], 'презентация без ошибок JavaScript');
+  // ученик снова на странице — видит «говорите»
+  await open(`/js/14/?live=${room.code}`, { teacher: false });
+  assert.ok(await waitFor('/Преподаватель слушает вас/.test(document.querySelector(".att-chip")?.textContent || "")', 12000), 'у ученика: говорите в Meet');
+});

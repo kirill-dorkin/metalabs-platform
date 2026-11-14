@@ -21,6 +21,7 @@ import * as practice from './services/practice.js';
 import * as profile from './services/profile.js';
 import * as prep from './services/prep.js';
 import * as share from './services/share.js';
+import * as questions from './services/questions.js';
 import * as merges from './services/merge.js';
 import { readZip } from './zip.js';
 import { rateLimit as dbLimit, limit as dbHit, exhausted as dbExhausted } from './limits.js';
@@ -91,6 +92,12 @@ export function createApi() {
   LV.post('/:code/beat', rateLimit(600), wrap(async (req, res) => res.json(await attendance.beat(req.params.code, req.body || {}, clientIp(req), Date.now(), geoOf(req)))));
   // «в классе» местоположением (если ученик не в Wi-Fi класса, например с VPN): точка класса — по ноутбуку преподавателя
   LV.post('/:code/place', requireTeacher, wrap(async (req, res) => res.json(await attendance.setClassPlace(req.params.code, req.body || {}))));
+  // вопросы учеников: «У меня вопрос» → очередь у преподавателя; «Слушаю» / «Ответил»
+  LV.post('/:code/question', dbLimit('question', 120), wrap(async (req, res) => res.json(await questions.ask(req.params.code, req.body || {}, clientIp(req)))));
+  LV.post('/:code/question/mine', rateLimit(900), wrap(async (req, res) => res.json(await questions.mine(req.params.code, req.body || {}, clientIp(req)))));
+  LV.post('/:code/question/cancel', rateLimit(120), wrap(async (req, res) => res.json(await questions.cancel(req.params.code, req.body || {}, clientIp(req)))));
+  LV.get('/:code/questions', requireTeacher, wrap(async (req, res) => res.json(await questions.list(req.params.code))));
+  LV.post('/:code/questions/:id', requireTeacher, wrap(async (req, res) => res.json(await questions.setStatus(req.params.code, req.params.id, req.body?.status))));
   LV.post('/:code/locate', dbLimit('locate', 120), wrap(async (req, res) => res.json(await attendance.locate(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/excuse', dbLimit('excuse', 10), wrap(async (req, res) => res.json(await attendance.excuse(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/forget', dbLimit('forget', 10), wrap(async (req, res) => res.json(await attendance.forgetDevice(req.params.code, req.body?.device))));

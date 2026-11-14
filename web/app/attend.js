@@ -38,12 +38,14 @@
   .att-two .att-go{margin-top:0}
   .att-prep{margin:0 0 6px;padding-left:20px;display:flex;flex-direction:column;gap:10px}.att-prep b{display:block}.att-prep span{display:block;color:#5d6455;font-size:13px}.att-prep a{color:#253018;font-weight:600}
   .att-card .att-alt{background:#fff;color:#20231d;border-color:#b9bfae}
+  .att-chip.q-wait{border-color:#d7ff6a}.att-chip.q-now{background:#d7ff6a;color:#1b2310;border-color:#d7ff6a}.att-chip.q-now button{color:#1b2310}.att-chip.q-now i{background:#1b2310;box-shadow:none}
   @media (max-width:420px){.att-list{grid-template-columns:1fr}}
   @media (max-width:760px){.att-chip{top:auto;bottom:14px}}`;
   document.head.append(css);
 
   // me — { name, free }: ученик, которого узнал сервер (по устройству или коду); free — группа без списка, имя вводом
-  let group = null, me = null, timer = null, chip = null, prep = null, nameAgain = false; // prep — подготовка к уроку (модуль 9)
+  let group = null, me = null, timer = null, chip = null, prep = null, nameAgain = false;
+  let q = { status: 'none' }, qTimer = null; // вопрос ученика: none | wait (place — номер в очереди) | now (преподаватель слушает) // prep — подготовка к уроку (модуль 9)
 
   function overlay(html) {
     const ov = document.createElement('div');
@@ -201,8 +203,13 @@
     chip.classList.toggle('on', state === 'on');
     const who = '<span>' + esc(me.name) + '</span>';
     if (me.guest) { chip.innerHTML = '<i></i><span>Вы гость урока</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>'; chip.classList.toggle('on', state === 'on'); return; }
-    if (state === 'on') chip.innerHTML = '<i></i><span>Вы на уроке' + (place === 'class' ? ' · в классе' : place === 'online' ? ' · онлайн' : '') + '</span><span class="att-note"></span> · ' + who
-      + ' <button type="button" data-a="me">не вы?</button>';
+    lastPaint = [state, place];
+    chip.classList.toggle('q-wait', state === 'on' && q.status === 'wait');
+    chip.classList.toggle('q-now', state === 'on' && q.status === 'now');
+    if (state === 'on' && q.status === 'now') chip.innerHTML = '<i></i><span>Преподаватель слушает вас — включите микрофон в Meet и говорите</span> <button type="button" data-a="qx">готово</button>';
+    else if (state === 'on' && q.status === 'wait') chip.innerHTML = '<i></i><span>✋ Ваш вопрос в очереди' + (q.place ? ': ' + q.place + '-й' : '') + ' — преподаватель позовёт</span> <button type="button" data-a="qx">снять</button>';
+    else if (state === 'on') chip.innerHTML = '<i></i><span>Вы на уроке' + (place === 'class' ? ' · в классе' : place === 'online' ? ' · онлайн' : '') + '</span><span class="att-note"></span> · ' + who
+      + ' <button type="button" data-a="q">✋ Вопрос</button> <button type="button" data-a="me">не вы?</button>';
     else if (state === 'excused') chip.innerHTML = '<i></i><span>Вы отпросились</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>';
     else chip.innerHTML = '<i></i><span>Урок скоро начнётся</span> · ' + who + (prep && prep.items.length && !prep.ready ? ' <button type="button" data-a="prep">Подготовка</button>' : prep && prep.ready ? ' <span>· готовы ✓</span>' : '') + ' <button type="button" data-a="ex">Не смогу быть</button>';
     chip.onclick = async (e) => {
@@ -215,7 +222,37 @@
       if (a.dataset.a === 'ex') askExcuse();
       if (a.dataset.a === 'prep') askPrep();
       if (a.dataset.a === 'cc') askClassCode(false);
+      if (a.dataset.a === 'q') askQuestion();
+      if (a.dataset.a === 'qx') { try { q = await post('/question/cancel', { device: device(), name: me.free ? me.name : undefined }); } catch (err) { /* */ } repaint(); }
     };
+  }
+
+  // ───────── «У меня вопрос» (14.11): очередь у преподавателя на презентации; «Слушаю» — ученик говорит в Meet
+  let lastPaint = ['wait', null], qChecked = false;
+  const repaint = () => { if (chip) paintChip(lastPaint[0], lastPaint[1]); };
+  function askQuestion() {
+    const ov = overlay('<h2>У вас вопрос?</h2><p>Преподаватель увидит его на экране и позовёт вас, когда закончит мысль. Тогда включите микрофон в Meet и спросите. Можно коротко написать, о чём вопрос, — по желанию.</p>'
+      + '<textarea id="attQText" rows="2" maxlength="200" placeholder="Например: не понял, зачем export default"></textarea><div class="att-err" id="attErr"></div>'
+      + '<button class="att-go" type="button" id="attQOk">✋ Поднять руку</button><button type="button" class="att-skip" id="attQCancel">Отмена</button>');
+    ov.addEventListener('click', async (e) => {
+      if (e.target.id === 'attQCancel' || e.target === ov) return ov.remove();
+      if (e.target.id !== 'attQOk') return;
+      e.target.disabled = true;
+      try { q = await post('/question', { device: device(), name: me.free ? me.name : undefined, text: ov.querySelector('#attQText').value }); ov.remove(); repaint(); qWatch(); }
+      catch (err) { ov.querySelector('#attErr').textContent = err.message; e.target.disabled = false; }
+    });
+  }
+  // пока вопрос открыт — раз в 4 секунды: какой я в очереди, не зовёт ли преподаватель
+  async function qWatch() {
+    clearTimeout(qTimer);
+    if (!me || q.status === 'none') return;
+    try {
+      const prev = q.status;
+      q = await post('/question/mine', { device: device(), name: me.free ? me.name : undefined });
+      if (prev !== 'now' && q.status === 'now' && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      repaint();
+    } catch (err) { /* нет связи — в следующий раз */ }
+    if (q.status !== 'none') qTimer = setTimeout(qWatch, 4000);
   }
 
   // Подготовка к уроку: что сделать до урока и как проверить; «Всё готово» видит преподаватель
@@ -254,6 +291,7 @@
     try {
       const r = await post('/beat', { device: device(), name: me.free ? me.name : undefined, visible: document.visibilityState !== 'hidden', tz: tz() });
       if (!chip || !chip.textContent.includes('отпросились') || r.tracking) paintChip(r.tracking ? 'on' : 'wait', r.tracking ? (r.checkedIn ? 'class' : r.place) : null);
+      if (r.tracking && q.status === 'none' && !qChecked) { qChecked = true; try { q = await post('/question/mine', { device: device(), name: me.free ? me.name : undefined }); if (q.status !== 'none') { repaint(); qWatch(); } } catch (err) { /* */ } } // перезагрузил страницу с открытым вопросом
       // урок идёт: в группе со списком — «Где вы?» (один раз за день, если ответил «онлайн»); вторая отметка — по запросу
       if (r.tracking && r.needCheck2) askClassCode(true);
       // не в Wi-Fi класса: включён VPN — попросить выключить; иначе — «Где вы?» с подтверждением местоположением (один раз за урок)

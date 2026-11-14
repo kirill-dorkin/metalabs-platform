@@ -1598,6 +1598,43 @@ async function liveGo() {
     classPlace(true);
   } catch (e) { notify('Нет связи с сервером'); }
 }
+// ───────── Вопросы учеников (14.11): «✋ У меня вопрос» на странице урока → очередь здесь, у преподавателя, поверх слайда.
+// «Слушаю» — у ученика «говорите в Meet»; «Ответил» — вопрос закрыт. Раз в 4 секунды, только на идущем уроке группы
+let qOpen = false, qItems = [], qAnswered = 0;
+const qEsc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function qTick() {
+  const on = TEACHER && liveRoom && !PASSIVE && !LIVE_NOGROUP && (liveMode === 'live' || liveMode === 'free') && /^[a-z0-9]{8}$/.test(liveRoom);
+  if (on) {
+    try { const r = await liveFetch('/api/live/' + liveRoom + '/questions', 'GET'); if (r.ok) { const d = await r.json(); qItems = d.items || []; qAnswered = d.answered || 0; } } catch (e) { /* нет сети */ }
+  } else qItems = [];
+  qDraw();
+  setTimeout(qTick, document.hidden ? 8000 : 4000);
+}
+function qDraw() {
+  let box = document.getElementById('qBox');
+  if (!qItems.length) { if (box) box.remove(); qOpen = false; return; }
+  if (!box) { box = document.createElement('div'); box.id = 'qBox'; box.className = 'q-box'; document.body.append(box); box.addEventListener('click', qClick); }
+  const now = qItems.find((x) => x.status === 'now'), wait = qItems.filter((x) => x.status === 'wait');
+  const ago = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m ? m + ' мин' : 'только что'; };
+  const head = '<button type="button" class="q-head" data-q="toggle">✋ ' + (now ? 'Слушаете: ' + qEsc(now.name) + (wait.length ? ' · ещё ' + wait.length : '') : 'Вопросы: ' + wait.length) + '</button>';
+  box.classList.toggle('open', qOpen);
+  box.innerHTML = head + (qOpen ? '<div class="q-list">' + qItems.map((x) => '<div class="q-item' + (x.status === 'now' ? ' now' : '') + '"><b>' + qEsc(x.name) + '</b><small>' + ago(x.at) + '</small>'
+    + (x.text ? '<p>' + qEsc(x.text) + '</p>' : '')
+    + '<span>' + (x.status === 'now' ? '' : '<button type="button" data-q="now" data-id="' + qEsc(x.id) + '">Слушаю</button>') + '<button type="button" data-q="done" data-id="' + qEsc(x.id) + '">Ответил</button></span></div>').join('') + '</div>' : '');
+}
+async function qClick(e) {
+  const b = e.target.closest('[data-q]');
+  if (!b) return;
+  e.stopPropagation();
+  if (b.dataset.q === 'toggle') { qOpen = !qOpen; qDraw(); return; }
+  try {
+    const r = await liveFetch('/api/live/' + liveRoom + '/questions/' + b.dataset.id, 'POST', { status: b.dataset.q });
+    if (r.ok) { const d = await r.json(); qItems = d.items || []; qAnswered = d.answered || 0; }
+  } catch (err) { /* нет сети */ }
+  qDraw();
+}
+setTimeout(qTick, 3000); // кто открыл (преподаватель или ученик) становится известно после загрузки — проверка внутри qTick
+
 // Где класс: местоположение ноутбука на идущем уроке (раз в 10 минут). По нему ученик с VPN подтверждает «в классе»
 // (server: attendance.locate — расстояние до ноутбука). Браузер один раз спросит разрешение; отказ — без местоположения, остальное работает
 let placeAt = 0;

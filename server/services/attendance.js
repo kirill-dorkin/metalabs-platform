@@ -496,6 +496,20 @@ export async function confirmClassNet(meetingId, net, now = Date.now()) {
   return { ok: true, moved: Number(used.c) };
 }
 
+// Ученик на идущем занятии (для вопросов — questions.js): кто он и какое занятие
+export async function studentOn(code, body, ip, now = Date.now()) {
+  const { db, room } = await roomOf(code);
+  if (!room.group_id) throw new HttpError(400, 'Эта ссылка без группы');
+  const m = await openMeeting(db, room.code, now);
+  if (!m) throw new HttpError(409, 'Урок сейчас не идёт');
+  return { db, room, m, who: await studentOf(room, body, ip) };
+}
+// Идущее занятие по ссылке (для преподавателя)
+export async function openMeetingOf(code, now = Date.now()) {
+  const { db, room } = await roomOf(code);
+  return { db, room, m: await openMeeting(db, room.code, now) };
+}
+
 // Одно занятие (ссылка для саппорта — share.js)
 export async function meetingById(id, now = Date.now()) {
   const db = await getDb();

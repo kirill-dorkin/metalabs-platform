@@ -284,6 +284,19 @@ const SCHEMA = (big) => [
     at ${big} NOT NULL,
     PRIMARY KEY (group_id, lesson_id, student_id)
   )`,
+  // вопросы учеников на уроке (14.11, решение Кирилла): «У меня вопрос» → очередь у преподавателя; wait → now («Слушаю») → done
+  `CREATE TABLE IF NOT EXISTS lesson_questions (
+    id TEXT PRIMARY KEY,
+    meeting_id TEXT NOT NULL,
+    name_key TEXT NOT NULL,
+    full_name TEXT NOT NULL,
+    student_id TEXT,
+    text TEXT,
+    status TEXT NOT NULL,
+    created_at ${big} NOT NULL,
+    called_at ${big},
+    done_at ${big}
+  )`,
   // ссылка для саппорта: список посещаемости занятия по секретному коду, живёт ограниченное время (обычно час)
   `CREATE TABLE IF NOT EXISTS share_links (
     token TEXT PRIMARY KEY,
