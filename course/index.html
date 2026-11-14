@@ -114,7 +114,8 @@
     .gate-acts{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 40px}
     .gate-acts a{padding:12px 18px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-weight:700;text-decoration:none}
     .gate-acts a.main{background:var(--accent);border-color:var(--accent);color:#101114}
-  </style>
+    .glive { color: #d7ff6a; font-weight: 700; margin-left: 6px; }
+</style>
 </head>
 <body>
 <section class="gate" id="gate" hidden>
@@ -135,7 +136,7 @@
   <p class="about" id="about"></p>
   <div id="list"></div>
   <footer><a class="credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a><br>
-    «Презентация» — урок для проектора. «Страница урока» — всё остальное: ссылка для группы и поля для CRM, трансляция, возврат к прошлым темам, результаты теста и его вопросы.<br>
+    «Страница урока» — ссылка для группы, поля для CRM, присутствие и результаты теста. «Презентация» — урок без трансляции.<br>
     Клавиши в презентации: <kbd>←</kbd> <kbd>→</kbd> слайды · <kbd>Пробел</kbd> шаг · <kbd>G</kbd> все слайды · <kbd>N</kbd> заметки · <kbd>L</kbd> практика на трансляции · <kbd>F</kbd> полный экран.</footer>
 </main>
 <script>
@@ -157,6 +158,11 @@
         const pl = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
         const short = (x) => x.title.replace(/\..*$/, '');
         const testLine = (x) => '<a href="/teacher/#/l/' + e(x.lessonId) + '">' + e(short(x)) + '</a>: прошли <b>' + x.students + '</b>' + (x.avgBest !== null ? ', в среднем <b>' + x.avgBest + '%</b>' : '') + (x.active ? ' · проходят сейчас: ' + x.active : '');
+        // ссылки групп на их следующие уроки: идёт ли урок, есть ли ссылка
+        const rooms = {};
+        await Promise.all([...new Set(list.flatMap((g) => (g.current || []).map((c) => c.id)))].map(async (id) => {
+          try { const r = await fetch('/api/live/rooms?lesson=' + encodeURIComponent(id), { cache: 'no-store' }); rooms[id] = r.ok ? await r.json() : []; } catch (err) { rooms[id] = []; }
+        }));
         if (list.length) {
           const used = new Set();
           const rows = list.map((g) => {
@@ -166,8 +172,16 @@
             if (!g.set) return '<div class="grow">' + name + '<div class="gwarn">Место в программе не задано — уроки этой группе пока не вести. <a href="/teacher/#/groups/' + e(g.id) + '">Указать →</a></div></div>';
             const mine = tests.filter((x) => (g.last || []).includes(x.lessonId) && !used.has(x.lessonId));
             mine.forEach((x) => used.add(x.lessonId));
-            const lessons = g.current.map((c) => '<div class="gl" style="--c:' + e(c.color) + '"><div class="gl-t"><small><i></i>' + e(c.name) + '</small><h3 title="' + e(c.title) + '">' + e(c.title) + '</h3></div>'
-              + '<div class="acts"><a class="btn main sm" href="/teacher/#/l/' + e(c.id) + '?g=' + e(g.id) + '">Открыть урок</a><a class="btn sm" href="/' + e(c.id) + '/">Презентация</a></div></div>').join('')
+            // главная кнопка — по состоянию: урок идёт → «Вернуться к уроку»; ссылка группы есть → «▶ Провести урок»; нет — «Страница урока» (там её создать)
+            const lessons = g.current.map((c) => {
+              const r = (rooms[c.id] || []).find((x) => x.group === g.id), page = '/teacher/#/l/' + e(c.id) + '?g=' + e(g.id);
+              const on = r && (r.mode === 'live' || r.mode === 'free'), url = r ? '/' + e(c.id) + '/?live=' + e(r.code) : '';
+              const main = on ? '<a class="btn main sm" href="' + url + '" target="_blank" rel="noopener">Вернуться к уроку</a>'
+                : r ? '<a class="btn main sm" href="' + url + '" target="_blank" rel="noopener">▶ Провести урок</a>'
+                : '<a class="btn main sm" href="' + page + '">Страница урока</a>';
+              return '<div class="gl" style="--c:' + e(c.color) + '"><div class="gl-t"><small><i></i>' + e(c.name) + (on ? ' <span class="glive">● идёт урок</span>' : '') + '</small><h3 title="' + e(c.title) + '">' + e(c.title) + '</h3></div>'
+                + '<div class="acts">' + main + (r ? '<a class="btn sm" href="' + page + '">Страница урока</a>' : '') + '</div></div>';
+            }).join('')
               || '<div class="gwarn">Все уроки курса пройдены.</div>';
             return '<div class="grow">' + name + '<div class="glessons">' + lessons + (mine.length ? '<div class="gtest">Тест сегодня — ' + mine.map(testLine).join(' · ') + '</div>' : '') + '</div></div>';
           });
@@ -199,7 +213,7 @@
     const id = lid(t, l), path = '/' + id + '/';
     if (l.exam) return '<div class="acts"><a class="btn main' + (big ? '' : ' sm') + '" href="/teacher/#/exams">Итоговый тест</a></div>';
     if (!l.ready) return '<span class="tag">готовится</span>';
-    return '<div class="acts"><a class="btn' + (big ? ' main' : ' sm') + '" href="/teacher/#/l/' + id + '" data-go="' + id + '">Открыть урок</a><a class="btn' + (big ? '' : ' sm') + '" href="' + path + '" data-go="' + id + '">Презентация</a></div>';
+    return '<div class="acts"><a class="btn' + (big ? ' main' : ' sm') + '" href="/teacher/#/l/' + id + '" data-go="' + id + '">Страница урока</a><a class="btn' + (big ? '' : ' sm') + '" href="' + path + '" data-go="' + id + '">Презентация</a></div>';
   };
   const extra = (t, l) => (!l.ready || l.exam ? '' : '<div class="more"><a href="/view/?l=' + lid(t, l) + '&p=homework" target="_blank" rel="noopener">ТЗ домашки</a>' + (l.self ? '<a href="/' + lid(t, l) + '/?self#1" target="_blank" rel="noopener">Как видит ученик</a>' : '') + '</div>');
   const row = (t, l, withTrack) => '<div class="row' + (l.ready || l.exam ? '' : ' soon') + (mem('ml-home-last') === lid(t, l) ? ' last' : '') + '"><span class="n">#' + l.n + '</span><div><h3>' + (withTrack ? '<em>' + esc(t.short || t.name) + '</em>' : '') + esc(l.title) + '</h3><div class="hw">' + (l.exam ? esc(l.hw) : 'ДЗ: ' + esc(l.hw)) + '</div>' + extra(t, l) + '</div>' + actions(t, l) + '</div>';

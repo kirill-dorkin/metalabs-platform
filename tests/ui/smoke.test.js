@@ -525,3 +525,18 @@ ui('страница урока: вкладки «Подготовка / Уро�
   assert.ok(await waitFor('document.querySelector("#bankBody .tq-q")'), 'ответы теста загрузились');
   assert.deepEqual(errors(), []);
 });
+
+// 15.11 (Кирилл: «не всё сразу понятно»): главная — у группы с идущим уроком «● идёт урок» и «Вернуться к уроку»;
+// страница группы — вкладки «Ученики / Посещаемость / Успеваемость / Расписание и настройки»
+ui('главная: идёт урок → «Вернуться к уроку»; группа — вкладки, по умолчанию «Ученики»', async () => {
+  await open('/');
+  assert.ok(await waitFor('/идёт урок/.test(document.querySelector("#groupsToday")?.innerText || "") && /Вернуться к уроку/.test(document.querySelector("#groupsToday").innerText)', 10000), 'главная: урок идёт');
+  assert.ok(!/Открыть урок/.test(await evaluate('document.body.innerText')), 'нет двусмысленной «Открыть урок»');
+  await open(`/teacher/#/groups/${seed.g.id}`);
+  assert.ok(await waitFor('document.querySelector("[data-gtab=students].on") && !document.querySelector("[data-gpane=students]").hidden'), 'вкладка «Ученики»');
+  await tap('[data-gtab=att]');
+  assert.ok(await waitFor('!document.querySelector("[data-gpane=att]").hidden && document.querySelector("[data-gpane=students]").hidden'), '«Посещаемость»');
+  await tap('[data-gtab=settings]');
+  assert.ok(await waitFor('/Расписание пар/.test(document.querySelector("[data-gpane=settings]").innerText)'), '«Расписание и настройки»');
+  assert.deepEqual(errors(), []);
+});

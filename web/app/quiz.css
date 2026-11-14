@@ -599,3 +599,7 @@ td.pr-full { color: var(--good); font-weight: 600; }
 .howto kbd { font: 600 12px "JetBrains Mono", monospace; padding: 0 5px; border: 1px solid var(--line); border-radius: 5px; }
 .gp-msg { margin-left: 8px; font-size: 12px; display: none; }
 .gp-students.show-pins .gp-msg { display: inline; }
+
+/* 15.11: метки в карточках присутствия переносятся, а не обрезаются; строка «саппорту» — кнопками в ряд */
+.att-st .pill { white-space: normal; text-align: left; line-height: 1.35; max-width: 100%; }
+.att-copy { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }

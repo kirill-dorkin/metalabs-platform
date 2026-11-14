@@ -140,7 +140,7 @@ async function loadAnketa(g, again) {
         <span class="gp-sp"></span>
         <span class="muted small">не отправлено ${n.new} · отправлено ${n.sent} · открыли ${n.opened} · заполнили ${n.done}</span></div>
       <div class="table-wrap"><table class="t"><thead><tr><th>Кому</th><th>Анкета</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>
-      <p class="note" style="margin-top:10px">«Отправить» открывает WhatsApp с готовым сообщением и личной ссылкой — останется нажать «Отправить» в WhatsApp. Ученик вписывает фамилию, имя, отчество, очно или онлайн, дату рождения, свой WhatsApp, а если ему нет 18 — имя и WhatsApp родителя. Всё проверяется, и ученик <b>сразу попадает в группу</b>, получает код, а его телефон уже узнаётся на уроке.</p>
+      <details class="lp-more"><summary>Как это работает</summary><p class="note">«Отправить» открывает WhatsApp с готовым сообщением и личной ссылкой — останется нажать «Отправить» в WhatsApp. Ученик вписывает фамилию, имя, отчество, очно или онлайн, дату рождения, свой WhatsApp, а если ему нет 18 — имя и WhatsApp родителя. Всё проверяется, и ученик <b>сразу попадает в группу</b>, получает код, а его телефон уже узнаётся на уроке. Пока анкету заполнили не все, ученики без кода на уроке вписывают фамилию и имя, как раньше.</p></details>
       <details class="lp-more"><summary>Добавить номера</summary>${addForm(false)}</details>`
     : `<p class="note" style="margin:8px 0 14px">Вставьте имена и номера из контактов — у каждого будет личная ссылка на анкету. Отправляете вы сами из своего WhatsApp, по кнопке (сообщение уже готово). Ученик заполняет анкету — и сразу в группе, с кодом.</p>${addForm(true)}`}
   </section>`;
@@ -177,6 +177,14 @@ async function loadAnketa(g, again) {
       try { await api('/api/teacher/invites/' + encodeURIComponent(i.token), { method: 'DELETE' }); loadAnketa(g, again); } catch (x) { toast(x.message); }
     }
   };
+}
+
+// ───────── Группа: вкладки (15.11 — была одна длинная страница из 10 блоков)
+const GTABS = [['students', 'Ученики'], ['att', 'Посещаемость'], ['progress', 'Успеваемость'], ['settings', 'Расписание и настройки']];
+const gTabs = {}; // выбранная вкладка группы — пока страница открыта
+function showGTab(k) {
+  $$('[data-gpane]').forEach((p) => { p.hidden = p.dataset.gpane !== k; });
+  $$('[data-gtab]').forEach((b) => { const on = b.dataset.gtab === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
 }
 
 // ───────── Группа
@@ -220,14 +228,14 @@ async function renderGroup(id) {
     ${g.count ? `<div class="gp-toolbar"><input class="input" id="find" placeholder="Поиск по фамилии"><span class="gp-sp"></span><button type="button" class="action ghost" id="showPins" aria-pressed="false">Показать коды</button><button type="button" class="action secondary" id="printCodes">Карточки с кодами (печать)</button><a class="action ghost" href="/api/teacher/groups/${g.id}/codes.csv">Коды в CSV</a></div>` : ''}
     ${g.count ? `<div class="table-wrap"><table class="t gp-students"><thead><tr><th>Фамилия, имя, отчество</th><th>Код ученика</th><th>Формат обучения</th><th>Присутствие</th><th>Уроков пройдено</th><th></th></tr></thead>
       <tbody>${g.students.map(studentRow).join('')}</tbody></table></div>
-      <p class="note" style="margin-top:10px"><b>Код ученика</b> — раздайте каждому лично (например, через CRM). Ученик вводит его один раз на своём телефоне или ноутбуке — дальше платформа узнаёт его сама: на уроке, в тесте, в итоговом. Список ФИО группы ученикам не показывается. Если код узнал кто-то другой — «Ещё → Выдать новый код».</p>
-      <p class="note" style="margin-top:6px">Формат обучения: «Очно» — ходит в класс, «Онлайн» — учится удалённо (например, живёт в другой стране). Если очный ученик подключился онлайн, в посещаемости будет «онлайн вместо очного».</p>` : ''}
-    <form class="gp-add" id="addForm" novalidate>
+      <details class="lp-more"><summary class="small">Что такое код ученика и формат обучения</summary><p class="note"><b>Код ученика</b> — у каждого свой. Ученик вводит его один раз на своём телефоне или ноутбуке — дальше платформа узнаёт его сама: на уроке, в тесте, в итоговом. Заполнил анкету — код уже введён. Если код узнал кто-то другой — «Ещё → Выдать новый код».</p>
+      <p class="note" style="margin-top:6px"><b>Очно</b> — ходит в класс, <b>онлайн</b> — учится удалённо. Если очный ученик подключился онлайн, в посещаемости будет «онлайн вместо очного».</p></details>` : ''}
+    ${g.count ? '<details class="lp-more"><summary>Добавить учеников вручную</summary>' : ''}<form class="gp-add" id="addForm" novalidate>
       <label class="field"><span>${g.count ? 'Добавить учеников' : 'Добавьте учеников группы'}</span><textarea class="input" name="students" rows="${g.count ? 3 : 6}" placeholder="Асанова Алина Бакытовна&#10;Иванов Пётр Сергеевич"></textarea><small>${listHint}</small></label>
       <div class="gp-add-row"><label class="field" style="margin:0"><span>Формат обучения</span><select class="input" name="mode"><option value="class">Очно</option><option value="online">Онлайн</option></select></label>
         <button class="action">Добавить</button></div>
       <div class="error hidden" id="addErr"></div>
-    </form>
+    </form>${g.count ? '</details>' : ''}
     ${full.archivedStudents?.length ? `<details class="lp-more"><summary>Убраны из группы: ${full.archivedStudents.length}</summary><div class="gp-out">${full.archivedStudents.map((s) => `<span>${esc(s.fullName)} <button type="button" class="text-btn" data-back="${s.id}">Вернуть в группу</button></span>`).join('')}</div></details>` : ''}
   </section>`;
 
@@ -237,23 +245,29 @@ async function renderGroup(id) {
       <h1 class="title" style="font-size:40px">${esc(g.title)}</h1></div>
       <div class="actions"><a class="action secondary" href="#/exams" id="toExam">Итоговый тест группы</a><a class="action ghost" href="/api/teacher/groups/${g.id}/journal.csv">Скачать результаты тестов (CSV)</a></div></section>
     ${mergeBanner(g, mg)}
-    ${mg && mg.into ? '' : an.program.set ? analyticsCard(an) : programSetup(g)}
-    <div id="profileBox"></div>
+    ${mg && mg.into || an.program.set ? '' : programSetup(g)}
+    <nav class="lp-tabs" role="tablist">${GTABS.map(([k, t]) => `<button type="button" role="tab" class="lp-tab" data-gtab="${k}">${t}</button>`).join('')}</nav>
+    <div class="lp-pane" data-gpane="students">
     ${g.archived ? '' : '<div id="anketaBox"></div>'}
     ${studentsCard}
+    <div id="guestsBox"></div></div>
+    <div class="lp-pane" data-gpane="att">${attendanceCard(g, att, j)}</div>
+    <div class="lp-pane" data-gpane="progress">
+    ${mg && mg.into || !an.program.set ? '' : analyticsCard(an)}
+    <div id="profileBox"></div>
     <div id="skillsBox"></div>
-    <div id="guestsBox"></div>
+    ${testsCard(g, j)}</div>
+    <div class="lp-pane" data-gpane="settings">
     ${scheduleCard(g)}
     ${g.archived ? '' : `<details class="card lp-more" id="mergeCard"><summary><b>Объединить с другой группой</b> <span class="muted small">— две группы стали учиться вместе (в CRM компании такого нет)</span></summary><div id="mergeBody"><p class="note">Загружаю…</p></div></details>`}
-    ${attendanceCard(g, att, j)}
-    ${testsCard(g, j)}
     <details class="card lp-more" id="settings"><summary><b>Название группы и архив</b></summary>
       <form class="row" id="titleForm" novalidate style="margin-top:14px;align-items:flex-end">
         <label class="field" style="flex:1;min-width:220px;margin:0"><span>Название</span><input class="input" name="title" maxlength="60" value="${esc(g.title)}"></label>
         <button class="action secondary">Сохранить</button>
         <button type="button" class="action ghost" id="arch">${g.archived ? 'Вернуть группу из архива' : 'Убрать группу в архив'}</button>
-      </form><div class="error hidden" id="tErr"></div></details>
+      </form><div class="error hidden" id="tErr"></div></details></div>
   </main>`;
+  showGTab(gTabs[g.id] || 'students');
 
   $('#find')?.addEventListener('input', (e) => {
     const v = e.target.value.trim().toLowerCase();
@@ -274,6 +288,8 @@ async function renderGroup(id) {
   }));
 
   app.onclick = async (e) => {
+    const gt = e.target.closest('[data-gtab]');
+    if (gt) { gTabs[g.id] = gt.dataset.gtab; showGTab(gt.dataset.gtab); return; }
     const m = e.target.closest('[data-mode]');
     if (m && !m.classList.contains('on')) {
       try { await api('/api/teacher/students/' + m.dataset.id, { method: 'PATCH', body: { mode: m.dataset.mode } }); toast(`Формат обучения: ${MODE[m.dataset.mode].toLowerCase()}`); again(); } catch (err) { toast(err.message); }

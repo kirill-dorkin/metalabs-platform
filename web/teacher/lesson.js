@@ -129,7 +129,7 @@ function duringHtml() {
     ${st && !teach && (r || st.canLink) ? progGate(st, g.id, { teach: true }) : ''}
     ${st && st.state === 'continue' ? `<p class="note" style="margin:0 0 10px">${esc(st.message)}</p>` : ''}
     <div class="actions">
-      ${r && teach ? `<a class="action" href="${esc(roomUrl(r.code))}" target="_blank" rel="noopener">▶ Открыть урок для ${esc(ofGroup(g.title))}</a><a class="action secondary" href="/${S.id}/" target="_blank" rel="noopener">Презентация без трансляции</a>`
+      ${r && teach ? `<a class="action" href="${esc(roomUrl(r.code))}" target="_blank" rel="noopener">${r.mode === 'live' || r.mode === 'free' ? 'Вернуться к уроку — трансляция идёт' : `▶ Провести урок для ${esc(ofGroup(g.title))}`}</a><a class="action secondary" href="/${S.id}/" target="_blank" rel="noopener">Презентация без трансляции</a>`
         : `<a class="action${r || (st && !teach) ? ' secondary' : ''}" href="/${S.id}/" target="_blank" rel="noopener">${st && !teach ? 'Презентация без трансляции' : '▶ Презентация'}</a>`}
       ${st && st.state === 'next' ? `<button type="button" class="action ghost" id="noBroadcast">Провели без трансляции — отметить</button>` : ''}
       ${S.course?.l.self ? `<a class="action ghost" href="/${S.id}/?self#1" target="_blank" rel="noopener">Как видит ученик</a>` : ''}
@@ -147,13 +147,10 @@ function duringHtml() {
           <li><b>Закончить.</b> «Эфир» → «Завершить трансляцию»: урок проведён, время начала и конца записано. Урок отмечается проведённым и сам — после 25 минут трансляции.</li>
         </ol></details>` : ''}
 
-    ${S.gid && st && (st.state === 'next' || st.state === 'continue') ? '<div class="lp-sub" id="lpWarm"></div>' : ''}
     ${S.id.startsWith('review/') ? '' : '<div class="lp-sub" id="lpAtt"></div>'}
-    ${S.id.startsWith('review/') || !S.gid ? '' : '<div class="lp-sub" id="lpPace"></div>'}
     ${S.gid && /^(html|js|ts|git)\//.test(S.id) ? '<div class="lp-sub" id="lpPrac"></div>' : ''}
-    <div class="lp-sub"><b>Возврат к прошлым темам</b> <span class="muted small">— 5 вопросов из уроков 1–6 недель назад, где ученики ошибались чаще всего; 10 минут в начале урока</span>
-      <div class="actions" style="margin-top:10px"><button class="action secondary" id="rmake">Собрать возврат перед этим уроком</button>
-      ${S.reviews.slice(0, 4).map((x) => `<a class="tq-rv-chip" href="#/lessons/r/${x.rid}">${esc(when(x.createdAt))} →</a>`).join('')}</div></div>
+    ${S.gid && st && (st.state === 'next' || st.state === 'continue') ? '<div class="lp-sub" id="lpWarm"></div>' : ''}
+    ${S.reviews.length ? `<p class="muted small lp-sub">Собранные раньше наборы «возврата»: ${S.reviews.slice(0, 4).map((x) => `<a class="text-btn" href="#/lessons/r/${x.rid}">${esc(when(x.createdAt))}</a>`).join(' · ')}</p>` : ''}
   </div></section>`;
 }
 
@@ -277,7 +274,7 @@ function render() {
     </section>
     ${tabsHtml(review)}
     ${review ? '' : `<div class="lp-pane" data-pane="prep">${beforeHtml()}${rulesShell()}</div><div class="lp-pane" data-pane="lesson">${duringHtml()}</div>`}
-    <div class="lp-pane" data-pane="after">${afterShell()}</div>
+    <div class="lp-pane" data-pane="after">${afterShell()}${review || !S.gid ? '' : '<section class="card lp-step" id="lpPaceCard" hidden><div class="lp-body"><div id="lpPace"></div></div></section>'}</div>
     ${bankShell() ? `<div class="lp-pane" data-pane="bank">${bankShell()}</div>` : ''}
   </main>`;
   showTab(S.tab || autoTab());
@@ -331,7 +328,7 @@ function attendanceHtml(list) {
       ${m.scheduledAt && m.startedAt - m.scheduledAt > 3 * 60_000 ? `<span class="muted small">пара по расписанию — ${esc(hm(m.scheduledAt))}, трансляцию начали в ${esc(hm(m.startedAt))}: опоздание — от начала трансляции</span>` : ''}
       ${list.length > 1 ? `<span class="att-dates">${list.map((x, i) => `<button type="button" class="text-btn${x === m ? ' on' : ''}" data-att="${i}">${esc(new Date(x.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }))}</button>`).join('')}</span>` : ''}</div>
     ${m.practiceAt ? `<p class="att-phase">Объяснение — до ${esc(new Date(m.practiceAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }))}, дальше самостоятельная практика: онлайн-ученики могли отключиться — присутствие онлайн считается по объяснению.</p>` : ''}
-    <p class="att-copy"><button type="button" class="action" data-share-att>Отправить саппорту в WhatsApp</button><button type="button" class="action ghost" data-copy-att>Скопировать текстом</button> <span class="muted small">— ссылка на список (в классе / онлайн / не были) живёт 1 час · <button type="button" class="text-btn" data-support-phone>другой номер саппорта</button></span></p>
+    <div class="att-copy"><button type="button" class="action secondary sm" data-share-att>Список саппорту в WhatsApp</button><button type="button" class="action ghost sm" data-copy-att>Скопировать список</button><button type="button" class="text-btn small" data-support-phone>другой номер саппорта</button></div>
     <div class="att-big"><span><b>${t.inClass}</b> в классе</span><span><b>${t.online}</b> онлайн</span>${m.guests?.length ? `<span><b>${m.guests.length}</b> ${plural(m.guests.length, 'гость', 'гостя', 'гостей')}</span>` : ''}<small>сверьте «в классе» с числом людей в классе</small></div>
     <div class="att-sum">
       <span><b>${t.here}</b> из ${t.roster || m.students.length} на уроке</span>
@@ -348,7 +345,7 @@ ${t.instead ? `<span>онлайн вместо очного <b>${t.instead}</b><
       ${extra(s) ? `<span class="muted small">${extra(s)}</span>` : ''}
       ${s.evidence?.length ? `<span class="att-why">${s.evidence.map(esc).join(' · ')}</span>` : ''}
       ${s.studentId && !m.live ? markButtons(s, m) : s.studentId && m.live && s.status === 'absent' ? `<span class="att-acts"><button type="button" class="text-btn" data-mark="class" data-st="${s.studentId}" data-m="${m.id}">в классе без устройства</button></span>` : ''}</div>`).join('')}</div>
-    <p class="note" style="margin-top:8px">В классе — устройство ученика в Wi-Fi класса (платформа запоминает сеть класса по вашему ноутбуку). Онлайн — страница урока открыта не из сети класса (минуты и доля времени на экране). «Ушёл раньше» в классе — не начал тест урока на занятии, хотя класс его проходил. Ручная отметка — только исключения, с причиной.</p>
+    <details class="lp-more"><summary class="small">Как считается присутствие</summary><p class="note">В классе — устройство ученика в Wi-Fi класса (платформа запоминает сеть класса по вашему ноутбуку). Онлайн — страница урока открыта не из сети класса (минуты и доля времени на экране). «Ушёл раньше» в классе — не начал тест урока на занятии, хотя класс его проходил. Ручная отметка — только исключения, с причиной. Список саппорту — ссылка на «в классе / онлайн / не были», живёт 1 час.</p></details>
     ${t.roster ? '' : `<p class="note" style="margin-top:8px">Список группы пуст — добавьте учеников в <a href="#/groups/${g.id}">группу</a>, чтобы видеть, кого нет.</p>`}`;
 }
 
@@ -492,7 +489,8 @@ async function loadPace() {
   try { d = await api('/api/teacher/lessons/' + id + '/pace?group=' + gid); } catch { return; }
   if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
   box.innerHTML = paceHtml(d);
-  box.hidden = !box.innerHTML;
+  const card = $('#lpPaceCard');
+  if (card) card.hidden = !box.innerHTML;
 }
 
 // ───────── Подготовка к уроку (SPEC.md, модуль 9): что ученикам сделать до урока и кто подтвердил
