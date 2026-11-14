@@ -59,17 +59,21 @@ function menuRow(id, icon, title, about, key, hidden) {
 document.title = FULL + ' · MetaLabs';
 // Верхняя панель (15.11, просьба преподавателя): урок · состояние трансляции · ученик, тема, меню — в стиле платформы.
 // Не лежит на слайде: слайд уменьшается под неё (.viewport ниже панели). Во весь экран (проектор) — панели нет.
-document.body.innerHTML = '<header class="tb" id="topbar"><a class="tb-brand" href="/" title="Все уроки курса"><span class="tb-mark" aria-hidden="true">{ }</span><span class="tb-l"><b>' + esc(TR.name) + ' #' + L.n + ' · ' + esc(L.title) + '</b><small id="tbSection"></small></span></a>'
-  + '<div class="tb-mid" id="tbMid"></div><span class="tb-me" id="tbMe"></span><div class="tb-right" id="tbRight"></div></header>'
+// 15.11, выбор преподавателя — «чистый слайд»: слайд на весь экран, полос нет. Управление — одна «таблетка» снизу по центру:
+// появляется при движении мыши, прячется через 2 с (пока урок группы не начат — видна всегда: там «▶ Начать трансляцию»).
+// Прогресс — тонкая линия по нижнему краю. Ученик — маленькая плашка в правом нижнем углу.
+document.body.innerHTML = '<div class="dock" id="topbar" role="toolbar" aria-label="Управление презентацией"><div class="dk-nav" id="dkNav"></div>'
+  + '<div class="dk-mid" id="tbMid"></div><div class="dk-act" id="tbRight"></div></div>'
+  + '<div class="prog" id="progBar"></div><div class="me-corner" id="tbMe"></div>'
   + '<div class="viewport"><div class="deck" id="deck"><main class="stage" id="stage" aria-label="Слайды урока" aria-live="polite"></main>'
   // низ (15.11, редизайн): только навигация — ← →, номер и раздел, прогресс по всей ширине; урок и действия — в верхней панели
-  + '<footer class="bar nb"><div class="nb-nav"><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд">←</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд">→</button>'
+  + '<footer class="bar nb"><div class="nb-nav"><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд">' + SV('<path d="M15 18l-6-6 6-6"/>') + '</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд">' + SV('<path d="M9 18l6-6-6-6"/>') + '</button>'
   + '<span class="bar-count" id="slideCounter"></span><span class="bar-section" id="sectionTitle"></span></div>'
   + '<nav class="segments" id="segments" aria-label="Слайды урока"></nav>'
   + '<div class="nb-end"><span class="live-chip" id="liveChip" hidden></span><a class="ms-credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">MicroStudio</a><button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div></footer>'
   // вверху — одна кнопка «Меню» (появляется при движении мыши); все действия — в меню справа, с пояснениями (15.11, просьба преподавателя:
   // ряд из 9 кнопок закрывала плашка «Начать трансляцию», и было непонятно, что делает каждая)
-  + '<nav class="hud" id="hud" aria-label="Меню презентации"><button class="hud-btn hud-menu" id="menuBtn" type="button" aria-haspopup="dialog" aria-controls="menuOverlay" title="Меню (M)">' + ICON.menu + '<span>Меню</span></button></nav></div></div>'
+  + '<nav class="hud" id="hud" aria-label="Меню презентации"><button class="hud-btn hud-menu" id="menuBtn" type="button" aria-haspopup="dialog" aria-controls="menuOverlay" title="Меню (M)" aria-label="Меню">' + ICON.menu + '</button></nav></div></div>'
   + '<div class="overlay" id="menuOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel menu-panel" role="dialog" aria-modal="true" aria-label="Меню презентации">'
   + '<div class="mn-head"><div><small>Меню · ' + esc(TR.name) + ' #' + L.n + '</small><h2 id="currentTitle"></h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div>'
   + '<div class="mn-live" id="menuLive" hidden></div>'
@@ -92,14 +96,22 @@ document.body.innerHTML = '<header class="tb" id="topbar"><a class="tb-brand" hr
   + '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
 
 document.body.classList.add('track-' + L.track);
-document.body.classList.add('has-tb');
-document.getElementById('tbRight').append(document.getElementById('themeToggle'), document.getElementById('hud'));
+document.body.classList.add('clean');
 (() => {
-  const tb = document.getElementById('topbar');
-  const fit = () => { document.body.style.setProperty('--tb', (getComputedStyle(tb).display === 'none' ? 0 : tb.offsetHeight) + 'px'); if (typeof scaleDeck === 'function' && window.__deckReady) scaleDeck(); };
-  if (window.ResizeObserver) new ResizeObserver(fit).observe(tb);
-  document.addEventListener('fullscreenchange', () => { document.body.classList.toggle('is-full', !!document.fullscreenElement); fit(); });
-  fit();
+  const $ = (id) => document.getElementById(id);
+  $('dkNav').append($('prevBtn'), $('slideCounter'), $('nextBtn'), $('sectionTitle'));
+  $('tbRight').append($('themeToggle'), $('hud'));
+  $('progBar').append($('segments'));
+  // таблетка: видна при движении мыши / клавишах, прячется через 2 с; не прячется, пока на ней курсор или урок не начат
+  const dock = $('topbar');
+  let t = 0;
+  const show = () => { dock.classList.add('show'); clearTimeout(t); t = setTimeout(() => { if (!dock.matches(':hover')) dock.classList.remove('show'); }, 2000); };
+  window.__dockShow = show;
+  window.addEventListener('mousemove', show, { passive: true });
+  window.addEventListener('touchstart', show, { passive: true });
+  dock.addEventListener('mouseleave', show);
+  document.addEventListener('fullscreenchange', () => document.body.classList.toggle('is-full', !!document.fullscreenElement));
+  show();
 })();
 // подпись разработчика в мобильной версии (там нижней панели нет)
 document.querySelector('.viewport').insertAdjacentHTML('beforeend', '<div class="m-credit"><a class="ms-credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a></div>');
@@ -879,7 +891,7 @@ function render(isNavigation) {
   fitCode();
   if (!exploring) { if (MOBILE) mobileFlow(); /* в столбик место не резервируем и код не ужимаем — страница листается */ else if (isNavigation && !KEEP[current]) explore(isNavigation); else { keepPlace(); fitCode(); } }
   document.getElementById('sectionTitle').textContent = s.section || '';
-  const tbs = document.getElementById('tbSection'); if (tbs) tbs.textContent = (s.section || '') + (s.section ? ' · ' : '') + 'слайд ' + (current + 1) + ' из ' + slides.length;
+
   document.getElementById('currentTitle').textContent = removeTags(s.title || L.title);
   document.getElementById('slideCounter').textContent = pad(current + 1) + ' / ' + pad(slides.length);
   // полоска прогресса — переходы: ячейка = слайд (подсказка — номер и название)
@@ -1607,7 +1619,7 @@ function liveLabel() {
   if (TEACHER && liveRoom && on && !PASSIVE) {
     if (!tl) { tl = document.createElement('div'); tl.id = 'tbLive'; tl.className = 'tb-live'; document.getElementById('tbMid')?.append(tl); }
     tl.className = 'tb-live' + (free ? ' free' : '');
-    tl.innerHTML = '<i class="live-dot' + (free ? ' free' : '') + '"></i><b>' + (free ? 'Практика' : 'Эфир') + '</b><span>' + (free ? 'ученики листают сами' : 'ученики следуют за вами') + '</span><button type="button" id="tbMode">' + (free ? 'Вернуть всех' : 'Отпустить на практику') + ' <kbd>L</kbd></button>';
+    tl.innerHTML = '<i class="live-dot' + (free ? ' free' : '') + '"></i><b>' + (free ? 'Практика' : 'Эфир') + '</b><button type="button" id="tbMode" title="' + (free ? 'Ученики снова следуют за вами' : 'Ученики листают сами') + ' (L)">' + (free ? 'Вернуть всех' : 'На практику') + '</button>';
     document.getElementById('tbMode').onclick = (e) => { e.currentTarget.blur(); liveSetMode(free ? 'live' : 'free'); };
   } else if (tl) tl.remove();
   const ml = document.getElementById('menuLive');
@@ -1629,10 +1641,11 @@ function liveLabel() {
 function liveReadyBar() {
   let bar = document.getElementById('liveReady');
   const show = TEACHER && !PASSIVE && liveRoom && /^[a-z0-9]{8}$/.test(liveRoom) && (liveMode === 'ready' || liveMode === 'closed');
+  document.getElementById('topbar')?.classList.toggle('pin', !!show);
   if (!show) { if (bar) bar.remove(); return; }
   if (!bar) { bar = document.createElement('div'); bar.id = 'liveReady'; bar.className = 'live-ready'; bar.setAttribute('role', 'status'); (document.getElementById('tbMid') || document.body).append(bar); }
   const done = liveMode === 'closed';
-  bar.innerHTML = '<span>' + (done ? 'Трансляция завершена — ученики проходят урок сами' : 'Урок группы ещё не начат — ученики по ссылке ждут') + '</span>'
+  bar.innerHTML = '<span>' + (done ? 'Трансляция завершена' : 'Урок не начат') + '</span>'
     + '<button type="button" id="liveReadyGo">▶ ' + (done ? 'Продолжить трансляцию' : 'Начать трансляцию') + '</button>';
   bar.querySelector('#liveReadyGo').onclick = () => liveGo();
 }
@@ -1812,7 +1825,7 @@ async function liveStopAll() {
 }
 function liveBadge(text, kind) { const b = document.getElementById('liveBadge'); if (!b) return; b.className = 'live-badge ' + kind; b.querySelector('span').textContent = text; }
 // ученик пробует листать или нажимать во время объяснения — коротко говорим почему не выходит
-function liveNag() { if (Date.now() - lastNag < 1500) return; lastNag = Date.now(); const b = document.getElementById('liveBadge'); if (b) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); } }
+function liveNag() { if (Date.now() - lastNag < 1500) return; lastNag = Date.now(); if (window.__dockShow) window.__dockShow(); const b = document.getElementById('liveBadge'); if (b) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); } }
 document.addEventListener('click', (e) => { if (following && e.isTrusted && !exploring && !e.target.closest('.hud, .overlay, [data-action="answer"], [data-action="pcheck"], .try-modal, a[href], .code-pre, .rs-box, .console-box')) liveNag(); }); // только настоящие нажатия ученика, не служебные клики движка
 // ученик: следовать за преподавателем или работать самому — без перезагрузки страницы
 function setFollowing(on) {

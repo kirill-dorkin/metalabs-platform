@@ -562,7 +562,7 @@ ui('презентация: вверху «Начать трансляцию» �
 
 // 15.11 (Кирилл: «во время трансляции всё мешает»): у ученика плашки — в верхней панели, слайд под панелью (не перекрыт);
 // тема — в панели, внизу её нет; код ученика в группе — нажатием на точки
-ui('ученик на трансляции: плашки в верхней панели, слайд не перекрыт; код ученика — нажатием', async () => {
+ui('ученик на трансляции: слайд на весь экран, плашка в углу; код ученика — нажатием', async () => {
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
   await evaluate(`localStorage.setItem('mlp_device', 'ui-panel'); localStorage.removeItem('ml_skip')`);
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
@@ -570,10 +570,11 @@ ui('ученик на трансляции: плашки в верхней па�
     await evaluate(`document.querySelector('#attPin').value = ${JSON.stringify(seed.g.students[1].pin)}`);
     await tap('#attOk');
   }
-  assert.ok(await waitFor('document.querySelector("#tbMe .att-chip") && document.querySelector("#tbMid #liveBadge")', 10000), 'плашки ученика и трансляции — в панели');
-  const r = await evaluate(`(() => { const tb = document.getElementById('topbar').getBoundingClientRect(), vp = document.querySelector('.viewport').getBoundingClientRect(); return { tb: tb.bottom, vp: vp.top }; })()`);
-  assert.ok(r.vp >= r.tb - 1, 'слайд начинается под панелью: ' + JSON.stringify(r));
-  assert.ok(await evaluate('!!document.querySelector("#topbar #themeToggle") && getComputedStyle(document.getElementById("themeToggle")).display !== "none"'), 'тема — в панели');
+  // «чистый слайд» (выбор преподавателя 15.11): слайд на весь экран, плашка ученика — в углу, «таблетка» управления — снизу
+  assert.ok(await waitFor('document.querySelector("#tbMe .att-chip") && document.querySelector("#topbar #liveBadge")', 10000), 'плашка ученика в углу, состояние урока — в «таблетке»');
+  assert.equal(await evaluate('document.querySelector(".viewport").getBoundingClientRect().top'), 0, 'слайд на весь экран — полос нет');
+  assert.equal(await evaluate('getComputedStyle(document.querySelector(".deck > .bar")).display'), 'none', 'нижней полосы нет');
+  assert.ok(await evaluate('!!document.querySelector("#topbar #themeToggle")'), 'тема — в «таблетке»');
   assert.deepEqual(errors(), []);
   await open(`/teacher/#/groups/${seed.g.id}`);
   assert.ok(await waitFor('document.querySelector("[data-pin]")'));

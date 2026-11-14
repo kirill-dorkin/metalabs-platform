@@ -3033,3 +3033,64 @@ body.is-full .viewport{top:0}
 .live-follow .nb .nav-btn{display:none}
 .live-follow .nb .bar-count{margin-left:0}
 .m-flow .nb .ms-credit{display:none}
+
+/* ══ 15.11 «Чистый слайд» (выбор преподавателя): слайд на весь экран; управление — «таблетка» снизу; прогресс — линия у края.
+   Нейтральное матовое стекло в цвет темы, один шрифт, тонкие значки; лайм — только главная кнопка и прогресс. */
+body.clean .viewport{top:0}
+body.clean .deck{grid-template-rows:minmax(0,1fr)}
+body.clean .deck>.bar{display:none}
+.dock{--dk-bg:color-mix(in srgb,var(--surface) 78%,transparent);position:fixed;left:50%;bottom:22px;z-index:40;display:flex;align-items:center;gap:4px;height:52px;padding:6px;border-radius:16px;background:var(--dk-bg);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:0 1px 0 color-mix(in srgb,#fff 6%,transparent) inset,0 18px 50px -12px #0006;font:500 14px/1 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);opacity:0;transform:translate(-50%,10px);pointer-events:none;transition:opacity .22s ease,transform .22s ease}
+.dock.show,.dock.pin,.dock:focus-within{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.dock>div{display:flex;align-items:center;gap:2px;height:100%}
+.dock>div+div:not(:empty){padding-left:6px;margin-left:4px;border-left:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.dk-mid:empty{display:none}
+/* кнопки-значки */
+.dock .nav-btn,.dock .theme-toggle,.dock .hud-menu{display:grid;place-items:center;width:40px;height:40px;padding:0;margin:0;border:0;border-radius:10px;background:transparent;color:var(--ink);box-shadow:none;font-size:0;cursor:pointer;transition:background .15s}
+.dock .nav-btn:hover:not(:disabled),.dock .theme-toggle:hover,.dock .hud-menu:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);border:0}
+.dock .nav-btn:disabled{opacity:.3}
+.dock svg{width:20px;height:20px}
+.dock .hud{position:static;opacity:1;transform:none;pointer-events:auto;display:flex}
+.dock .bar-count{min-width:0;margin:0 4px;font:600 13px/1 "JetBrains Mono",monospace;font-variant-numeric:tabular-nums;color:var(--ink);text-align:center}
+.dock .bar-section{margin:0 8px 0 6px;font:500 13px/1 Inter,system-ui,sans-serif;color:var(--muted);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.dock .bar-section:empty{display:none}
+/* состояние урока */
+.dock .live-ready,.dock .tb-live,.dock .live-badge{position:static;transform:none;display:flex;align-items:center;gap:10px;height:40px;max-width:none;margin:0;padding:0 4px 0 10px;border:0;border-radius:10px;background:transparent;box-shadow:none;color:var(--ink);font:500 13px/1 Inter,system-ui,sans-serif;pointer-events:auto}
+.dock .live-ready span{color:var(--muted);white-space:nowrap}
+.dock .live-ready button{height:36px;padding:0 14px;border:0;border-radius:9px;background:var(--accent);color:var(--on-accent);font:600 13px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.dock .live-ready button:hover{filter:brightness(1.05)}
+.dock .tb-live b{font-weight:600;color:var(--ink)}
+.dock .tb-live button{height:32px;padding:0 12px;border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);border-radius:8px;background:transparent;color:var(--ink);font:500 13px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.dock .tb-live button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.dock .live-dot{width:8px;height:8px;margin:0}
+.dock .live-badge i{width:8px;height:8px}
+.dock .live-badge span{white-space:nowrap}
+.dock kbd{display:none}
+/* прогресс — линия у нижнего края */
+.prog{position:fixed;left:0;right:0;bottom:0;z-index:35;height:10px;display:flex;align-items:flex-end}
+.prog .segments{position:static!important;transform:none!important;display:flex;gap:2px;width:100%;height:10px;align-items:flex-end;justify-content:stretch}
+.prog .segments .seg{flex:1 1 0;max-width:none;min-width:0;height:10px;padding:0!important;display:flex;align-items:flex-end}
+.prog .segments i,.prog .segments i.now{width:100%;height:3px;border-radius:0;background:color-mix(in srgb,var(--ink) 10%,transparent);opacity:1;transition:height .15s,background .2s}
+.prog .segments i.done{background:color-mix(in srgb,var(--accent) 55%,transparent)}
+.prog .segments i.now{background:var(--accent)}
+.prog .segments .seg:hover i{height:6px}
+body.light .prog .segments i.now{background:#86a91a}
+body.light .prog .segments i.done{background:#9cbf2e99}
+.prog .segments .seg[data-tip]:hover::after{bottom:calc(100% + 8px)}
+/* ученик — маленькая плашка в правом нижнем углу */
+.me-corner{position:fixed;right:18px;bottom:18px;z-index:41;max-width:min(520px,calc(100vw - 36px))}
+.me-corner:empty{display:none}
+.me-corner .att-chip{position:static;box-shadow:0 12px 36px -10px #0006;max-width:100%;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:var(--ink);border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);font:500 13px/1.3 Inter,system-ui,sans-serif}
+.me-corner .att-chip button{color:var(--accent-ink);font-weight:600}
+body:not(.light) .me-corner .att-chip button{color:var(--accent)}
+/* ученик следует: стрелок и меню нет; в таблетке — только «слайды идут за преподавателем» */
+.live-follow .dock .nav-btn,.live-follow .dock .hud{display:none}
+/* у ученика таблетка не мешает плашке в углу */
+.live-follow .dock{bottom:22px}
+/* телефон: прокрутка страницы — таблетки нет, плашка ученика — снизу во всю ширину */
+.m-flow .dock{display:none}
+.m-flow .me-corner{left:12px;right:12px;bottom:12px;max-width:none}
+.m-flow .me-corner .att-chip{width:100%}
+.m-flow .prog{display:none}
+/* старые правила верхней панели больше не участвуют */
+.tb{display:none}
+.m-flow.clean .viewport,.m-flow.clean.live-follow .viewport{padding-top:0;padding-bottom:84px}
