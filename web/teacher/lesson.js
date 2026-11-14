@@ -301,6 +301,12 @@ const ATT = {
 const hm = (ms) => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 const dayTime = (ms) => new Date(ms).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
+// WhatsApp ученика (из анкеты) — написать тому, кого нет; нет своего — родителю
+function waOf(s) {
+  const st = s.studentId && (group()?.students || []).find((x) => x.id === s.studentId);
+  if (!st) return null;
+  return st.phone ? { phone: st.phone } : st.parentPhone ? { phone: st.parentPhone, parent: true } : null;
+}
 function attendanceHtml(list) {
   const g = group();
   if (!g) return '<b>Присутствие на занятии</b> <span class="muted small">— выберите группу вверху: посещаемость ведётся по ссылке группы</span>';
@@ -343,6 +349,7 @@ ${t.instead ? `<span>онлайн вместо очного <b>${t.instead}</b><
     ${m.guests?.length ? `<p class="att-guests"><b>Гости урока:</b> ${m.guests.map((x) => `${esc(x.name)} <span class="muted">(${x.place === 'class' ? 'в классе' : 'онлайн'}${x.minutes ? ', ' + x.minutes + ' мин' : ''})</span>`).join(', ')} · <a href="#/groups/${g.id}">записать в группу →</a></p>` : ''}
     <div class="att-grid">${m.students.map((s) => `<div class="att-st att-${s.status}${s.flags?.length && !s.manual ? ' att-flag' : ''}"><b>${s.studentId ? `<a href="#/students/${s.studentId}">${esc(s.name)}</a>` : esc(s.name)}</b>${pill(s)}${s.manual ? '<span class="pill purple">вручную</span>' : ''}${s.flags?.includes('net') && !s.manual ? '<span class="pill orange">спорно: не из сети класса</span>' : ''}${s.vpn && s.place !== 'class' ? '<span class="pill orange">через VPN</span>' : ''}
       ${extra(s) ? `<span class="muted small">${extra(s)}</span>` : ''}
+      ${(s.status === 'absent' || s.status === 'partial') && waOf(s) ? `<a class="text-btn small" href="https://wa.me/${esc(waOf(s).phone)}" target="_blank" rel="noopener">написать в WhatsApp${waOf(s).parent ? ' родителю' : ''}</a>` : ''}
       ${s.evidence?.length ? `<span class="att-why">${s.evidence.map(esc).join(' · ')}</span>` : ''}
       ${s.studentId && !m.live ? markButtons(s, m) : s.studentId && m.live && s.status === 'absent' ? `<span class="att-acts"><button type="button" class="text-btn" data-mark="class" data-st="${s.studentId}" data-m="${m.id}">в классе без устройства</button></span>` : ''}</div>`).join('')}</div>
     <details class="lp-more"><summary class="small">Как считается присутствие</summary><p class="note">В классе — устройство ученика в Wi-Fi класса (платформа запоминает сеть класса по вашему ноутбуку). Онлайн — страница урока открыта не из сети класса (минуты и доля времени на экране). «Ушёл раньше» в классе — не начал тест урока на занятии, хотя класс его проходил. Ручная отметка — только исключения, с причиной. Список саппорту — ссылка на «в классе / онлайн / не были», живёт 1 час.</p></details>

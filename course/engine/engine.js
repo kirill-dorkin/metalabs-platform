@@ -57,7 +57,11 @@ function menuRow(id, icon, title, about, key, hidden) {
     + '<span class="mi-tx"><b class="mi-t">' + title + '</b><small>' + about + '</small></span>' + (key ? '<kbd>' + key + '</kbd>' : '') + '</button>';
 }
 document.title = FULL + ' · MetaLabs';
-document.body.innerHTML = '<div class="viewport"><div class="deck" id="deck"><main class="stage" id="stage" aria-label="Слайды урока" aria-live="polite"></main>'
+// Верхняя панель (15.11, просьба преподавателя): урок · состояние трансляции · ученик, тема, меню — в стиле платформы.
+// Не лежит на слайде: слайд уменьшается под неё (.viewport ниже панели). Во весь экран (проектор) — панели нет.
+document.body.innerHTML = '<header class="tb" id="topbar"><a class="tb-brand" href="/" title="Все уроки курса"><span class="tb-mark" aria-hidden="true">{ }</span><span class="tb-l"><b>' + esc(TR.name) + ' #' + L.n + '</b><small>' + esc(L.title) + '</small></span></a>'
+  + '<div class="tb-mid" id="tbMid"></div><span class="tb-me" id="tbMe"></span><div class="tb-right" id="tbRight"></div></header>'
+  + '<div class="viewport"><div class="deck" id="deck"><main class="stage" id="stage" aria-label="Слайды урока" aria-live="polite"></main>'
   + '<footer class="bar"><div class="bar-left"><a class="brand" href="/" title="Все уроки курса"><span class="brand-mark" aria-hidden="true">{ }</span><span>' + TR.brand + '</span><small>' + TR.name + ' · урок ' + L.n + '</small></a>'
   + '<button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div><div class="bar-mid"><nav class="segments" id="segments" aria-label="Слайды урока"></nav><a class=\"ms-credit\" href=\"https://www.instagram.com/microstudio_official/\" target=\"_blank\" rel=\"noopener\">Разработано <b>MicroStudio</b></a></div>'
   + '<div class="bar-right"><span class="live-chip" id="liveChip" hidden></span><span class="bar-section" id="sectionTitle"></span><span class="bar-count" id="slideCounter"></span><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд">←</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд">→</button></div></footer>'
@@ -86,6 +90,15 @@ document.body.innerHTML = '<div class="viewport"><div class="deck" id="deck"><ma
   + '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
 
 document.body.classList.add('track-' + L.track);
+document.body.classList.add('has-tb');
+document.getElementById('tbRight').append(document.getElementById('themeToggle'), document.getElementById('hud'));
+(() => {
+  const tb = document.getElementById('topbar');
+  const fit = () => { document.body.style.setProperty('--tb', (getComputedStyle(tb).display === 'none' ? 0 : tb.offsetHeight) + 'px'); if (typeof scaleDeck === 'function' && window.__deckReady) scaleDeck(); };
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(tb);
+  document.addEventListener('fullscreenchange', () => { document.body.classList.toggle('is-full', !!document.fullscreenElement); fit(); });
+  fit();
+})();
 // подпись разработчика в мобильной версии (там нижней панели нет)
 document.querySelector('.viewport').insertAdjacentHTML('beforeend', '<div class="m-credit"><a class="ms-credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a></div>');
 // ───────── Режим «Пройти урок самому» (?self): пояснение к каждому слайду рядом со слайдом
@@ -130,7 +143,7 @@ let liveRoom = null, liveMode = 'live', livePushTimer = null, liveLast = null, l
 let ablyCh = null, ablyTried = false; // канал Ably: мгновенная доставка, если на сервере настроен ключ
 if (STUDENT_LINK) {
   if (FOLLOW) document.body.classList.add('live-follow');
-  document.body.insertAdjacentHTML('beforeend', '<div class="live-badge ' + (FOLLOW ? 'wait' : 'off') + '" id="liveBadge" role="status"><i></i><span>' + (FOLLOW ? 'Подключаемся к трансляции…' : 'Урок — листайте сами') + '</span></div>'
+  (document.getElementById('tbMid') || document.body).insertAdjacentHTML('beforeend', '<div class="live-badge ' + (FOLLOW ? 'wait' : 'off') + '" id="liveBadge" role="status"><i></i><span>' + (FOLLOW ? 'Подключаемся к трансляции…' : 'Урок — листайте сами') + '</span></div>'
     + '<div class="live-rotate"><b>↻</b><p>Поверните телефон горизонтально — слайд станет крупнее.</p></div>');
 }
 // ───────── Роли. Без входа преподавателя ссылка на урок открывает только режим «сам» (для учеников).
@@ -1434,7 +1447,11 @@ document.querySelector('.menu-panel').addEventListener('click', (e) => { const b
 document.getElementById('outlineBtn').addEventListener('click', () => toggleOverlay('outlineOverlay'));
 document.getElementById('notesBtn').addEventListener('click', () => toggleOverlay('notesOverlay'));
 const THEME_KEY = 'metalabs-theme';
-function setThemeLabel() { document.getElementById('themeToggle').innerHTML = document.body.classList.contains('light') ? '<span>☾</span>Тёмная' : '<span>☀</span>Светлая'; }
+function setThemeLabel() {
+  const light = document.body.classList.contains('light'), b = document.getElementById('themeToggle');
+  b.innerHTML = light ? ICON.theme : SV('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>');
+  b.title = light ? 'Тёмная тема (T)' : 'Светлая тема (T)'; b.setAttribute('aria-label', b.title);
+}
 function toggleTheme() { document.body.classList.toggle('light'); try { localStorage.setItem(THEME_KEY, document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* */ } setThemeLabel(); if (stage.querySelector('iframe.pv')) render(false); /* страницы в окнах браузера тоже меняют тему */ }
 document.getElementById('themeBtn').addEventListener('click', toggleTheme);
 document.getElementById('themeToggle').addEventListener('click', (e) => { e.currentTarget.blur(); toggleTheme(); });
@@ -1502,6 +1519,7 @@ function mobileFlow() {
   });
 }
 function scaleDeck() {
+  window.__deckReady = true;
   const m = isMobileScreen();
   if (m !== MOBILE) { MOBILE = m; document.body.classList.toggle('m-flow', m); Object.keys(KEEP).forEach((k) => delete KEEP[k]); render(false); }
   if (MOBILE) { deck.style.width = ''; deck.style.height = ''; deck.classList.remove('deck-tall', 'deck-wide'); deck.style.setProperty('--s', document.documentElement.clientWidth / M_WIDTH); setSafeLabel(); return; }
@@ -1582,6 +1600,13 @@ function liveLabel() {
   // QR «в классе» — только у преподавателя и только во время трансляции по ссылке группы (код из 8 знаков)
   document.getElementById('qrBtn').hidden = !(TEACHER && liveRoom && on && /^[a-z0-9]{8}$/.test(liveRoom));
   document.querySelector('#liveBtn .mi-t').innerHTML = liveRoom && on ? (free ? 'Практика' : 'Эфир') + ' · ' + liveRoom : liveRoom ? 'Трансляция · ' + liveRoom : 'Трансляция';
+  let tl = document.getElementById('tbLive');
+  if (TEACHER && liveRoom && on && !PASSIVE) {
+    if (!tl) { tl = document.createElement('div'); tl.id = 'tbLive'; tl.className = 'tb-live'; document.getElementById('tbMid')?.append(tl); }
+    tl.className = 'tb-live' + (free ? ' free' : '');
+    tl.innerHTML = '<i class="live-dot' + (free ? ' free' : '') + '"></i><b>' + (free ? 'Практика' : 'Эфир') + '</b><span>' + (free ? 'ученики листают сами' : 'ученики следуют за вами') + '</span><button type="button" id="tbMode">' + (free ? 'Вернуть всех' : 'Отпустить на практику') + ' <kbd>L</kbd></button>';
+    document.getElementById('tbMode').onclick = (e) => { e.currentTarget.blur(); liveSetMode(free ? 'live' : 'free'); };
+  } else if (tl) tl.remove();
   const ml = document.getElementById('menuLive');
   if (ml) {
     ml.hidden = !(TEACHER && liveRoom);
@@ -1602,7 +1627,7 @@ function liveReadyBar() {
   let bar = document.getElementById('liveReady');
   const show = TEACHER && !PASSIVE && liveRoom && /^[a-z0-9]{8}$/.test(liveRoom) && (liveMode === 'ready' || liveMode === 'closed');
   if (!show) { if (bar) bar.remove(); return; }
-  if (!bar) { bar = document.createElement('div'); bar.id = 'liveReady'; bar.className = 'live-ready'; bar.setAttribute('role', 'status'); document.body.append(bar); }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'liveReady'; bar.className = 'live-ready'; bar.setAttribute('role', 'status'); (document.getElementById('tbMid') || document.body).append(bar); }
   const done = liveMode === 'closed';
   bar.innerHTML = '<span>' + (done ? 'Трансляция завершена — ученики проходят урок сами' : 'Урок группы ещё не начат — ученики по ссылке ждут') + '</span>'
     + '<button type="button" id="liveReadyGo">▶ ' + (done ? 'Продолжить трансляцию' : 'Начать трансляцию') + '</button>';

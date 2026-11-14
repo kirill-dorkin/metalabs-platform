@@ -559,3 +559,24 @@ ui('презентация: вверху «Начать трансляцию» �
   assert.ok(await waitFor('document.getElementById("menuOverlay").hidden'), 'M закрывает меню');
   assert.deepEqual(errors(), []);
 });
+
+// 15.11 (Кирилл: «во время трансляции всё мешает»): у ученика плашки — в верхней панели, слайд под панелью (не перекрыт);
+// тема — в панели, внизу её нет; код ученика в группе — нажатием на точки
+ui('ученик на трансляции: плашки в верхней панели, слайд не перекрыт; код ученика — нажатием', async () => {
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  await evaluate(`localStorage.setItem('mlp_device', 'ui-panel'); localStorage.removeItem('ml_skip')`);
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  if (await waitFor('document.querySelector("#attPin")', 4000)) {
+    await evaluate(`document.querySelector('#attPin').value = ${JSON.stringify(seed.g.students[1].pin)}`);
+    await tap('#attOk');
+  }
+  assert.ok(await waitFor('document.querySelector("#tbMe .att-chip") && document.querySelector("#tbMid #liveBadge")', 10000), 'плашки ученика и трансляции — в панели');
+  const r = await evaluate(`(() => { const tb = document.getElementById('topbar').getBoundingClientRect(), vp = document.querySelector('.viewport').getBoundingClientRect(); return { tb: tb.bottom, vp: vp.top }; })()`);
+  assert.ok(r.vp >= r.tb - 1, 'слайд начинается под панелью: ' + JSON.stringify(r));
+  assert.ok(await evaluate('!!document.querySelector("#topbar #themeToggle") && getComputedStyle(document.getElementById("themeToggle")).display !== "none"'), 'тема — в панели');
+  assert.deepEqual(errors(), []);
+  await open(`/teacher/#/groups/${seed.g.id}`);
+  assert.ok(await waitFor('document.querySelector("[data-pin]")'));
+  await tap('[data-pin]');
+  assert.ok(await waitFor('document.querySelector("tr.pin-open .gp-pin") && getComputedStyle(document.querySelector("tr.pin-open .gp-pin")).color !== "rgba(0, 0, 0, 0)"'), 'код виден');
+});

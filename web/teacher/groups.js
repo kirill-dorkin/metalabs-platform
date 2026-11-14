@@ -211,7 +211,7 @@ async function renderGroup(id) {
     }
     return `<tr data-name="${esc(s.fullName.toLowerCase())}">
       <td><b><a class="gp-st-link" href="#/students/${s.id}">${esc(s.fullName)}</a></b>${contactLine(s)}</td>
-      <td><span class="gp-pin" title="Код ученика: вводится один раз на телефоне или ноутбуке">${esc(s.pin || '')}</span><button type="button" class="text-btn gp-msg" data-msg="${esc(s.id)}" title="Скопировать личное сообщение с кодом — для WhatsApp или Telegram">сообщение</button><span class="muted small gp-sub">${devs[s.id] ? `код введён на ${devs[s.id]} ${plural(devs[s.id], 'устройстве', 'устройствах', 'устройствах')}` : 'код ещё не вводил'}</span></td>
+      <td><button type="button" class="gp-pin" data-pin="${esc(s.id)}" title="Нажмите — показать код ученика">${esc(s.pin || '')}</button><button type="button" class="text-btn gp-msg" data-msg="${esc(s.id)}" title="Скопировать личное сообщение с кодом — для WhatsApp или Telegram">сообщение</button><span class="muted small gp-sub">${devs[s.id] ? `код введён на ${devs[s.id]} ${plural(devs[s.id], 'устройстве', 'устройствах', 'устройствах')}` : 'код ещё не вводил'}</span></td>
       <td><div class="gp-mode" role="radiogroup" aria-label="Формат обучения">${Object.entries(MODE).map(([k, v]) => `<button type="button" role="radio" aria-checked="${s.mode === k}" class="${s.mode === k ? 'on' : ''}" data-mode="${k}" data-id="${s.id}">${v}</button>`).join('')}</div></td>
       <td>${p && p.percent !== null ? `<span class="pc ${pctClass(p.percent)}">${p.percent}%</span>` : `<span class="muted">${p && p.excused ? `отпрашивался ${p.excused} ${plural(p.excused, 'раз', 'раза', 'раз')}` : 'занятий ещё не было'}</span>`}${p && p.streak >= 2 ? ` <span class="pill red">пропустил ${p.streak} ${plural(p.streak, 'занятие', 'занятия', 'занятий')} подряд</span>` : ''}</td>
       <td>${t && t.lessons ? `<span class="pc ${pctClass(Math.round((t.passed / t.lessons) * 100))}">${t.passed} из ${t.lessons}</span><span class="muted small gp-sub">${t.avg !== null ? `тест в среднем ${t.avg}%` : 'тестов не проходил'}</span>` : '<span class="muted">уроков с тестом нет</span>'}</td>
@@ -225,7 +225,7 @@ async function renderGroup(id) {
   const studentsCard = `<section class="card" id="studentsCard">
     <div class="gp-card-head"><h3>Ученики <span class="muted small" style="font-weight:400">— ${g.count ? `${students(g.count)}: очно ${g.count - online}, онлайн ${online}` : 'пока никого'}</span></h3>
 </div>
-    ${g.count ? `<div class="gp-toolbar"><input class="input" id="find" placeholder="Поиск по фамилии"><span class="gp-sp"></span><button type="button" class="action ghost" id="showPins" aria-pressed="false">Показать коды</button><button type="button" class="action secondary" id="printCodes">Карточки с кодами (печать)</button><a class="action ghost" href="/api/teacher/groups/${g.id}/codes.csv">Коды в CSV</a></div>` : ''}
+    ${g.count ? `<div class="gp-toolbar"><input class="input" id="find" placeholder="Поиск по фамилии"><span class="gp-sp"></span><button type="button" class="action secondary" id="showPins" aria-pressed="false">Показать все коды</button><button type="button" class="action secondary" id="printCodes">Карточки с кодами (печать)</button><a class="action ghost" href="/api/teacher/groups/${g.id}/codes.csv">Коды в CSV</a></div>` : ''}
     ${g.count ? `<div class="table-wrap"><table class="t gp-students"><thead><tr><th>Фамилия, имя, отчество</th><th>Код ученика</th><th>Формат обучения</th><th>Присутствие</th><th>Уроков пройдено</th><th></th></tr></thead>
       <tbody>${g.students.map(studentRow).join('')}</tbody></table></div>
       <details class="lp-more"><summary class="small">Что такое код ученика и формат обучения</summary><p class="note"><b>Код ученика</b> — у каждого свой. Ученик вводит его один раз на своём телефоне или ноутбуке — дальше платформа узнаёт его сама: на уроке, в тесте, в итоговом. Заполнил анкету — код уже введён. Если код узнал кто-то другой — «Ещё → Выдать новый код».</p>
@@ -304,11 +304,14 @@ async function renderGroup(id) {
       try { await navigator.clipboard.writeText(text); toast('Сообщение для ' + st.firstName + ' скопировано — вставьте в личный чат'); } catch { prompt('Скопируйте сообщение:', text); }
       return;
     }
+    // код ученика: нажатие на точки — показать код этого ученика (15.11: «не могу посмотреть номер ученика»)
+    const pinB = e.target.closest('[data-pin]');
+    if (pinB) { pinB.closest('tr').classList.toggle('pin-open'); return; }
     if (e.target.closest('#printCodes')) { printCodes(g); return; }
     if (e.target.closest('#showPins')) {
       const t = $('.gp-students'), on = !t.classList.contains('show-pins');
       t.classList.toggle('show-pins', on);
-      e.target.closest('#showPins').textContent = on ? 'Скрыть коды' : 'Показать коды';
+      e.target.closest('#showPins').textContent = on ? 'Скрыть коды' : 'Показать все коды';
       e.target.closest('#showPins').setAttribute('aria-pressed', on);
       return;
     }

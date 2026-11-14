@@ -199,7 +199,7 @@
   function chipNote(t) { const n = chip && chip.querySelector('.att-note'); if (n) n.textContent = ' · ' + t; }
 
   function paintChip(state, place) {
-    if (!chip) { chip = document.createElement('div'); chip.className = 'att-chip'; document.body.append(chip); }
+    if (!chip) { chip = document.createElement('div'); chip.className = 'att-chip'; (document.getElementById('tbMe') || document.body).append(chip); } // 15.11: в верхней панели презентации, не на слайде
     chip.classList.toggle('on', state === 'on');
     const who = '<span>' + esc(me.name) + '</span>';
     if (me.guest) { chip.innerHTML = '<i></i><span>Вы гость урока</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>'; chip.classList.toggle('on', state === 'on'); return; }

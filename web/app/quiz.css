@@ -603,3 +603,11 @@ td.pr-full { color: var(--good); font-weight: 600; }
 /* 15.11: метки в карточках присутствия переносятся, а не обрезаются; строка «саппорту» — кнопками в ряд */
 .att-st .pill { white-space: normal; text-align: left; line-height: 1.35; max-width: 100%; }
 .att-copy { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+
+/* код ученика: точки — кнопка; нажал — код этого ученика виден (и «сообщение» с кодом) */
+button.gp-pin { background: none; border: 1px dashed var(--line-2); border-radius: 8px; padding: 4px 8px; cursor: pointer; min-width: 92px; text-align: left; }
+button.gp-pin::after { left: 8px; top: 4px; }
+button.gp-pin:hover { border-color: var(--lime); }
+.gp-students tr.pin-open .gp-pin { color: var(--lime); border-style: solid; }
+.gp-students tr.pin-open .gp-pin::after { content: none; }
+.gp-students tr.pin-open .gp-msg { display: inline; }
