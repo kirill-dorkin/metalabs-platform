@@ -413,7 +413,8 @@ async function meetingsView(db, meetings, groupOf, now) {
     const people = [
       ...list.map((s) => ({ name: s.fullName, key: s.key, studentId: s.id, mode: s.mode, inRoster: true, row: pick(mine, s), ex: pick(ex, s) })),
       ...mine.filter((r) => !(r.student_id && ids2.has(r.student_id)) && !(!r.student_id && keys.has(r.name_key)))
-        .map((r) => ({ name: r.full_name, key: r.name_key, studentId: null, mode: 'class', inRoster: false, row: r, ex: null })),
+        // не из списка группы (список пуст или ученик написал имя сам): очно он учится или онлайн — неизвестно, «онлайн вместо очного» не пишем
+        .map((r) => ({ name: r.full_name, key: r.name_key, studentId: null, mode: null, inRoster: false, row: r, ex: null })),
     ];
     const ref = scheduledStart(group ? group.schedule : null, Number(m.started_at));
     const ctx0 = { nets: [...new Set([...nets(m), ...trusted])], ref: ref ?? undefined, check2: Number(m.check2_at || 0), hasTest: withTest.has(m.lesson_id) };

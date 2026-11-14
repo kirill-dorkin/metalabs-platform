@@ -301,6 +301,7 @@ function attendanceHtml(list) {
       ${m.scheduledAt && m.startedAt - m.scheduledAt > 3 * 60_000 ? `<span class="muted small">пара по расписанию — ${esc(hm(m.scheduledAt))}, трансляцию начали в ${esc(hm(m.startedAt))}: опоздание — от начала трансляции</span>` : ''}
       ${list.length > 1 ? `<span class="att-dates">${list.map((x, i) => `<button type="button" class="text-btn${x === m ? ' on' : ''}" data-att="${i}">${esc(new Date(x.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }))}</button>`).join('')}</span>` : ''}</div>
     ${m.practiceAt ? `<p class="att-phase">Объяснение — до ${esc(new Date(m.practiceAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }))}, дальше самостоятельная практика: онлайн-ученики могли отключиться — присутствие онлайн считается по объяснению.</p>` : ''}
+    <p class="att-copy"><button type="button" class="action secondary" data-copy-att>Скопировать список для саппорта</button> <span class="muted small">— текстом: кто был в классе, кто онлайн и сколько минут, кто опоздал, кого не было</span></p>
     <div class="att-big"><span><b>${t.inClass}</b> в классе</span><span><b>${t.online}</b> онлайн</span>${m.guests?.length ? `<span><b>${m.guests.length}</b> ${plural(m.guests.length, 'гость', 'гостя', 'гостей')}</span>` : ''}<small>сверьте «в классе» с числом людей в классе</small></div>
     <div class="att-sum">
       <span><b>${t.here}</b> из ${t.roster || m.students.length} на уроке</span>
@@ -316,6 +317,28 @@ ${t.instead ? `<span>онлайн вместо очного <b>${t.instead}</b><
       ${s.studentId && !m.live ? markButtons(s, m) : s.studentId && m.live && s.status === 'absent' ? `<span class="att-acts"><button type="button" class="text-btn" data-mark="class" data-st="${s.studentId}" data-m="${m.id}">в классе без устройства</button></span>` : ''}</div>`).join('')}</div>
     <p class="note" style="margin-top:8px">В классе — устройство ученика в Wi-Fi класса (платформа запоминает сеть класса по вашему ноутбуку). Онлайн — страница урока открыта не из сети класса (минуты и доля времени на экране). «Ушёл раньше» в классе — не начал тест урока на занятии, хотя класс его проходил. Ручная отметка — только исключения, с причиной.</p>
     ${t.roster ? '' : `<p class="note" style="margin-top:8px">Список группы пуст — добавьте учеников в <a href="#/groups/${g.id}">группу</a>, чтобы видеть, кого нет.</p>`}`;
+}
+
+// Список для саппорта (WhatsApp / Telegram): простой текст, по группам «в классе / онлайн / не были»
+function attendanceText(m) {
+  const g = group(), t = m.totals;
+  const day = new Date(m.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  const when = m.live ? `${day}, с ${hm(m.startedAt)} (урок идёт)` : `${day}, ${hm(m.startedAt)}–${hm(m.endedAt)}`;
+  const lesson = (document.querySelector('.lp-title')?.textContent || S.id).trim();
+  const note = (s) => [s.late ? `опоздал на ${s.lateMin} мин` : '', s.left ? 'ушёл раньше' : '', s.manual ? 'отмечен вручную' : ''].filter(Boolean);
+  const line = (s, more = []) => { const x = [...more, ...note(s)]; return `• ${s.name}${x.length ? ' — ' + x.join(', ') : ''}`; };
+  const here = m.students.filter((s) => s.status === 'present' || s.status === 'partial');
+  const inClass = here.filter((s) => s.place === 'class');
+  const online = here.filter((s) => s.place !== 'class');
+  const out = [`${g ? g.title + ' · ' : ''}${lesson}`, when, `На уроке: ${t.here}${t.roster ? ' из ' + t.roster : ''} (в классе ${t.inClass}, онлайн ${t.online})`];
+  if (inClass.length) out.push('', 'В классе:', ...inClass.map((s) => line(s)));
+  if (online.length) out.push('', 'Онлайн:', ...online.map((s) => line(s, [`${s.minutes} мин${s.status === 'partial' ? ', частично' : ''}`, s.instead ? 'вместо очного' : ''].filter(Boolean))));
+  const exc = m.students.filter((s) => s.status === 'excused');
+  if (exc.length) out.push('', 'Отпросились:', ...exc.map((s) => line(s, s.reason ? ['«' + s.reason + '»'] : [])));
+  const abs = m.students.filter((s) => s.status === 'absent');
+  if (abs.length) out.push('', m.live ? 'Ещё нет:' : 'Не были:', ...abs.map((s) => line(s)));
+  if (m.guests?.length) out.push('', 'Гости:', ...m.guests.map((x) => `• ${x.name} (${x.place === 'class' ? 'в классе' : 'онлайн'})`));
+  return out.join('\n');
 }
 
 // Ручная отметка — исключения: «в классе без устройства», разбор спорного (с причиной; «авто» — вернуть автоматическую)
@@ -339,6 +362,13 @@ async function loadAttendance() {
   box.onclick = async (e) => {
     const b = e.target.closest('[data-att]');
     if (b) { S.attPick = Number(b.dataset.att); box.innerHTML = attendanceHtml(list); return; }
+    if (e.target.closest('[data-copy-att]')) {
+      const m = list[S.attPick ?? 0] || list[0];
+      if (!m) return;
+      const text = attendanceText(m);
+      try { await navigator.clipboard.writeText(text); toast('Список скопирован — вставьте в чат с саппортом'); } catch { prompt('Скопируйте список:', text); }
+      return;
+    }
     const mk = e.target.closest('[data-mark]');
     if (!mk) return;
     const st = mk.dataset.mark;
