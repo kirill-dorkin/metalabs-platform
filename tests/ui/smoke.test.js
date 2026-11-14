@@ -205,6 +205,15 @@ ui('преподаватель открыл слайд-вопрос на тра�
   await sleep(1500);
   const st = await call('GET', `/api/live/${seed.code}/poll?slide=1`);
   assert.equal(st.open, false, 'голосование не начато, пока преподаватель не нажал');
+  // настоящее нажатие преподавателя — начинается одно голосование, с ответом слайда и таймером
+  await tap('[data-action="poll-start"]');
+  assert.ok(await waitFor("document.querySelector('.poll-bar.on, .poll-bar .poll-time')", 8000), 'полоса голосования у преподавателя');
+  const on = await call('GET', `/api/live/${seed.code}/poll?slide=1&peek=1`);
+  assert.equal(on.open, true); assert.equal(on.round, 1);
+  assert.ok(on.endsAt - on.startedAt >= 59_000, 'таймер не меньше минуты');
+  assert.ok(Number.isInteger(on.correct), 'правильный ответ слайда передан');
+  // закрыть без 80% (никто не ответил) — чтобы следующий тест начал с чистого
+  await call('POST', `/api/live/${seed.code}/poll/close`, { slide: 1, force: true });
   assert.deepEqual(errors(), []);
 });
 
