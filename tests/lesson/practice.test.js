@@ -259,3 +259,24 @@ test('JS #21: забыли export / опечатка в import — понятн�
   r = await practice.grade('js/21', 'joint', { ...base, 'main.js': 'import { menu } from "./data.js";\nconsole.log(menu.lenght.x);' });
   assert.match(r.notes[0], /Код берёт «\.x» у undefined/);
 });
+
+// 15.11 (проход урока): в группе без списка попытка ученика ни за кем не записывалась — у преподавателя пустая таблица
+test('автопроверка в группе без списка: попытка — за учеником, вписавшим фамилию и имя; таблица группы по именам', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Практика без списка', students: '', position: 'html/13' })).data;
+    const code = (await call('POST', '/api/live/create', { lesson: 'html/13', group: g.id })).data.code;
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
+    await att.beat(code, { device: 'a', name: 'Асанова Алина', visible: true }, SCHOOL);
+    await att.beat(code, { device: 'b', name: 'Беков Тимур', visible: true }, SCHOOL);
+    const start = Object.fromEntries(Object.entries(dirFiles(C + 'materials/joint')).map(([k, v]) => [k, v.toString('utf8')]));
+    const x = await practice.check({ lessonId: 'html/13', part: 'joint', files: start, code, device: 'a' });
+    assert.equal(x.saved, true, 'записано за ученицей'); assert.equal(x.student, 'Алина');
+    const v = (await call('GET', `/api/teacher/groups/${g.id}/practice?lesson=html/13`)).data;
+    const rows = v.parts.joint.students.map((s) => [s.name, s.tries]);
+    assert.deepEqual(rows, [['Асанова Алина', 1], ['Беков Тимур', 0]]);
+    const live = (await call('GET', `/api/live/${code}/practice`)).data;
+    assert.equal(live.parts.joint.tried, 1, 'живая таблица на уроке — тоже');
+  } finally { server.close(); }
+});

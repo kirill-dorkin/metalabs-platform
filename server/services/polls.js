@@ -12,9 +12,19 @@ export const THRESHOLD = 0.8;
 const PRESENT_MS = 90_000;
 const MAX_EXTRA_MS = 120_000;
 
+// Голосующий: ученик из списка группы — по записи ученика; группа без списка (15.11: так у всех групп, пока списки не внесены) —
+// по фамилии и имени, которые он написал сам на этом занятии («n:фамилия имя»). Раньше такой ученик считался гостем: ответ не принимался
+const voterKey = (r) => r.student_id || 'n:' + r.name_key;
 async function presentIds(db, meetingId, now) {
-  const rows = await db.all('SELECT student_id FROM attendance WHERE meeting_id = ? AND guest_id IS NULL AND student_id IS NOT NULL AND last_seen >= ?', [meetingId, now - PRESENT_MS]);
-  return [...new Set(rows.map((r) => r.student_id))];
+  const rows = await db.all('SELECT student_id, name_key FROM attendance WHERE meeting_id = ? AND guest_id IS NULL AND last_seen >= ?', [meetingId, now - PRESENT_MS]);
+  return [...new Set(rows.map(voterKey))];
+}
+async function voterOf(db, m, g, device) {
+  if (g && g.students.length) { try { const st = await groups.identify(g, { device }, null); return { id: st.id, name: st.fullName }; } catch { return null; } }
+  const dev = String(device || '').slice(0, 80);
+  if (!dev) return null;
+  const r = await db.get('SELECT name_key, full_name FROM attendance WHERE meeting_id = ? AND device = ? AND student_id IS NULL AND guest_id IS NULL ORDER BY last_seen DESC LIMIT 1', [m.id, dev]);
+  return r ? { id: 'n:' + r.name_key, name: r.full_name } : null;
 }
 async function current(db, meetingId, slide) {
   return db.get('SELECT * FROM polls WHERE meeting_id = ? AND slide = ? ORDER BY round DESC LIMIT 1', [meetingId, slide]);
@@ -55,7 +65,10 @@ export async function status(code, slide, now = Date.now(), { peek = false } = {
     const g = await groups.find(room.group_id, { cached: true });
     const mine = new Map((await db.all('SELECT student_id, choice, device FROM poll_answers WHERE meeting_id = ? AND slide = ? AND round = ?', [m.id, p.slide, p.round])).map((r) => [r.student_id, r]));
     const present = new Set(await presentIds(db, m.id, now));
-    v.students = (g ? g.students : []).map((s) => ({ id: s.id, name: [s.lastName, s.firstName].filter(Boolean).join(' '), present: present.has(s.id), choice: mine.has(s.id) ? Number(mine.get(s.id).choice) : null, byTeacher: mine.get(s.id)?.device === 'teacher' }));
+    const people = g && g.students.length
+      ? g.students.map((s) => ({ id: s.id, name: [s.lastName, s.firstName].filter(Boolean).join(' ') }))
+      : (await db.all('SELECT name_key, full_name FROM attendance WHERE meeting_id = ? AND student_id IS NULL AND guest_id IS NULL', [m.id])).map((r) => ({ id: 'n:' + r.name_key, name: r.full_name }));
+    v.students = people.map((s) => ({ id: s.id, name: s.name, present: present.has(s.id), choice: mine.has(s.id) ? Number(mine.get(s.id).choice) : null, byTeacher: mine.get(s.id)?.device === 'teacher' }));
   }
   return v;
 }
@@ -127,8 +140,7 @@ export async function answer(code, { device, slide, choice }, now = Date.now()) 
   const { db, meeting: m, room } = await meetingOf(code, now);
   if (!m) throw new HttpError(409, 'Урок не идёт');
   const g = await groups.find(room.group_id, { cached: true });
-  let st = null;
-  try { st = await groups.identify(g, { device }, null); } catch { st = null; }
+  const st = await voterOf(db, m, g, device);
   if (!st) throw new HttpError(403, 'Голосуют ученики группы — гости смотрят', { reason: 'guest' });
   const p = await current(db, m.id, slideOf(slide));
   if (!p || p.closed_at) throw new HttpError(409, 'Голосование уже закрыто', { reason: 'closed' });
@@ -146,8 +158,8 @@ export async function mine(code, { device, slide }, now = Date.now()) {
   const { db, meeting: m, room } = await meetingOf(code, now);
   if (!m) return {};
   const g = await groups.find(room.group_id, { cached: true });
-  let st = null;
-  try { st = await groups.identify(g, { device }, null); } catch { return {}; }
+  const st = await voterOf(db, m, g, device);
+  if (!st) return {};
   const rows = await db.all('SELECT round, choice, correct FROM poll_answers WHERE meeting_id = ? AND slide = ? AND student_id = ? ORDER BY round', [m.id, slideOf(slide), st.id]);
   return Object.fromEntries(rows.map((r) => [r.round, { choice: Number(r.choice), correct: r.correct === null ? null : !!Number(r.correct) }]));
 }

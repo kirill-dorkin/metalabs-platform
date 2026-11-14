@@ -440,3 +440,31 @@ ui('вопрос ученика: «✋ Вопрос» → очередь на п
   await open(`/js/14/?live=${room.code}`, { teacher: false });
   assert.ok(await waitFor('/Преподаватель слушает вас/.test(document.querySelector(".att-chip")?.textContent || "")', 12000), 'у ученика: говорите в Meet');
 });
+
+// 15.11 (проход урока): «Начать трансляцию» было спрятано (панель по наведению мыши), после старта панель закрывала слайд,
+// у ученика окно «До урока нужно» оставалось поверх урока
+ui('урок группы: видимая «Начать трансляцию» → слайд виден и листается; у ученика окно подготовки закрывается само', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI старт урока', students: '', position: 'js/21' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/21', group: g.id });
+  // ученик открыл ссылку до начала: имя → окно «До урока нужно» (у js/21 есть подготовка)
+  await open(`/js/21/?live=${room.code}`, { teacher: false });
+  await evaluate('localStorage.clear()');
+  await open(`/js/21/?live=${room.code}`, { teacher: false });
+  assert.ok(await waitFor('document.querySelector("#attName")'));
+  await evaluate('document.querySelector("#attName").value = "Асанова Алина"');
+  await tap('#attOk');
+  assert.ok(await waitFor('document.querySelector(".att-prep")', 8000), 'окно «До урока нужно»');
+  // начало урока доходит до ученика — окно подготовки закрывается само (на сервере начинаем, как это сделал бы преподаватель)
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
+  assert.ok(await waitFor('!document.querySelector(".att-prep") && /Вы на уроке/.test(document.querySelector(".att-chip")?.textContent || "")', 12000), 'окно подготовки закрылось, плашка — «Вы на уроке»');
+  await call('POST', `/api/live/${room.code}/stop`, {});
+  // преподаватель: урок группы не идёт — видимая кнопка; после старта панель не закрывает слайд, стрелка листает
+  await open(`/js/21/?live=${room.code}`);
+  assert.ok(await waitFor('document.querySelector("#liveReadyGo")', 8000), 'видимая «Продолжить / Начать трансляцию»');
+  await tap('#liveReadyGo');
+  assert.ok(await waitFor('!document.querySelector("#liveReady") && document.getElementById("liveOverlay").hidden'), 'после старта — ни плашки, ни панели');
+  const before = await evaluate('location.hash');
+  for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+  assert.ok(await waitFor(`location.hash !== ${JSON.stringify(before)}`), 'стрелка листает');
+  assert.deepEqual(errors(), []);
+});

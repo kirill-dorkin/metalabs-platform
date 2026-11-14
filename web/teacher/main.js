@@ -28,7 +28,7 @@ function renderLogin(me) {
       <form class="paper" id="loginForm">
         <div class="tiny"><span>ВХОД</span><span>ТОЛЬКО ДЛЯ ПРЕПОДАВАТЕЛЯ</span></div>
         <h2>Введите пароль</h2>
-        <p class="sub">Пароль задаётся на сервере в переменной TEACHER_PASSWORD.</p>
+        <p class="sub">Пароль преподавателя MetaLabs. Вход действует 12 часов на этом устройстве.</p>
         ${me.defaultPassword && !me.deployed ? '<div class="error" style="background:#fdf1d8;color:#6d4a10;margin-bottom:12px">Локальный режим: пароль по умолчанию <b>teacher</b>.</div>' : ''}
         <label class="field"><span>Пароль</span><input class="input" type="password" id="pw" autocomplete="current-password" required></label>
         <div class="error hidden" id="err" style="margin-top:12px"></div>

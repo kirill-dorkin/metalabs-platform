@@ -26,3 +26,22 @@ test('подготовка: TS #1 — Node.js и npm install; ученик по�
     assert.deepEqual(t.students.map((s) => s.ready), [true, false]);
   } finally { server.close(); }
 });
+
+// 15.11 (проход урока): в группе без списка «Всё готово» отвечало «войдите своим кодом ученика»
+test('подготовка в группе без списка: ученик по фамилии и имени; преподаватель видит, кто подтвердил', async () => {
+  const { call, server } = await (await import('./helpers.js')).startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Подготовка без списка', students: '', position: 'js/21' })).data;
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/21', group: g.id })).data.code;
+    let me = (await call('GET', `/api/live/${code}/prep?device=a&name=${encodeURIComponent('асанова алина')}`)).data;
+    assert.equal(me.known, true); assert.equal(me.ready, false);
+    assert.equal((await call('POST', `/api/live/${code}/prep`, { device: 'a', name: 'асанова алина' })).status, 200);
+    me = (await call('GET', `/api/live/${code}/prep?device=a&name=${encodeURIComponent('Асанова Алина')}`)).data;
+    assert.equal(me.ready, true);
+    const t = (await call('GET', `/api/teacher/lessons/js/21/prep?group=${g.id}`)).data;
+    assert.equal(t.noRoster, true);
+    assert.deepEqual(t.students.map((s) => s.name), ['Асанова Алина']);
+    assert.equal((await call('POST', `/api/live/${code}/prep`, { device: 'b' })).status, 403, 'без имени — нельзя');
+  } finally { server.close(); }
+});

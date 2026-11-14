@@ -11,7 +11,7 @@ import { HttpError } from '../http.js';
 import { runMarkup, compareSteps } from '../../engine/markup-check.js';
 import { runJs, alignSteps } from '../../engine/js-check.js';
 import { gitFacts, norm } from '../../engine/git-facts.js';
-import { canon } from '../../engine/lessons.js';
+import { canon, idsOf } from '../../engine/lessons.js';
 import { projectRoot, TEXT_EXT, safePath, LIMITS } from '../zip.js';
 import * as groups from './groups.js';
 import { meetingOf } from './attendance.js';
@@ -175,16 +175,21 @@ export async function check({ lessonId, part, files, code, device, ip }, now = D
   const id = canon(lessonId);
   taskOf(id, part);
   const db = await getDb();
-  let room = null, meeting = null, st = null, group = null;
+  let room = null, meeting = null, st = null, group = null, named = null;
   if (code) {
     try { ({ room, meeting } = await meetingOf(code, now)); } catch { room = null; }
     if (room && room.group_id && canon(room.lesson_id) === id) {
       group = await groups.find(room.group_id, { cached: true });
       try { st = group && device ? await groups.identify(group, { device }, null) : null; } catch { st = null; }
+      // 15.11: группа без списка — ученик, который вписал фамилию и имя на этом занятии (по устройству); раньше попытка ни за кем не записывалась
+      if (!st && group && !group.students.length && meeting && device) {
+        const r = await db.get('SELECT name_key, full_name FROM attendance WHERE meeting_id = ? AND device = ? AND student_id IS NULL AND guest_id IS NULL ORDER BY last_seen DESC LIMIT 1', [meeting.id, String(device).slice(0, 80)]);
+        if (r) named = { key: r.name_key, name: r.full_name };
+      }
     }
   }
   // не чаще раза в 30 секунд: ученик — по себе, иначе — по устройству и адресу
-  const who = st ? 's:' + st.id : 'd:' + String(device || '').slice(0, 80) + ':' + (ip || '');
+  const who = st ? 's:' + st.id : named ? 'n:' + named.key : 'd:' + String(device || '').slice(0, 80) + ':' + (ip || '');
   const last = await db.get('SELECT at FROM practice_attempts WHERE who = ? ORDER BY at DESC LIMIT 1', [who]);
   if (last && now - Number(last.at) < EVERY_MS) {
     const wait = Math.ceil((EVERY_MS - (now - Number(last.at))) / 1000);
@@ -192,7 +197,7 @@ export async function check({ lessonId, part, files, code, device, ip }, now = D
   }
   const r = await grade(id, part, files);
   // не тот архив (нет index.html / script.js) — не попытка: не записываем и не заставляем ждать 30 секунд
-  if (r.empty) return { ...r, attempt: 0, saved: false, student: st ? st.firstName || null : null, next: now };
+  if (r.empty) return { ...r, attempt: 0, saved: false, student: st ? st.firstName || null : named ? named.name.split(' ')[1] || named.name : null, next: now };
   // подсказка подробнее — после трёх попыток подряд, застрявших на том же шаге
   let streak = 0;
   if (r.first) {
@@ -205,7 +210,7 @@ export async function check({ lessonId, part, files, code, device, ip }, now = D
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   [crypto.randomBytes(8).toString('base64url'), who, group ? group.id : null, meeting ? meeting.id : null, st ? st.id : null, id, part, r.done, r.total,
     JSON.stringify(r.steps.filter((s) => s.state === 'ok').map((s) => s.n)), r.first ? r.first.n : null, r.notes.length, hashOf(files), now]);
-  return { ...r, attempt: streak + 1, saved: !!st, student: st ? st.firstName || st.name || null : null, next: now + EVERY_MS };
+  return { ...r, attempt: streak + 1, saved: !!(st || named), student: st ? st.firstName || st.name || null : named ? named.name.split(' ')[1] || named.name : null, next: now + EVERY_MS };
 }
 
 // Преподаватель: практика группы по уроку — у каждого ученика последняя попытка по каждой части, число попыток,
@@ -217,9 +222,22 @@ export async function groupView(groupId, lessonId, { meetingId = null, since = 0
   const id = canon(lessonId);
   const avail = available(id);
   const sids = g.students.map((s) => s.id);
-  const rows = !sids.length ? [] : await db.all(`SELECT student_id, part, done, total, ok_steps, first_bad, at FROM practice_attempts
-    WHERE student_id IN (${sids.map(() => '?').join(', ')}) AND lesson_id = ? ${meetingId ? 'AND meeting_id = ?' : ''} AND at >= ? ORDER BY at`,
-  meetingId ? [...sids, id, meetingId, since] : [...sids, id, since]); // по ученикам: после объединения групп попытки влитых — на прежней группе
+  let rows, people;
+  if (sids.length) {
+    rows = await db.all(`SELECT student_id, part, done, total, ok_steps, first_bad, at FROM practice_attempts
+      WHERE student_id IN (${sids.map(() => '?').join(', ')}) AND lesson_id = ? ${meetingId ? 'AND meeting_id = ?' : ''} AND at >= ? ORDER BY at`,
+    meetingId ? [...sids, id, meetingId, since] : [...sids, id, since]); // по ученикам: после объединения групп попытки влитых — на прежней группе
+    people = g.students.map((s) => ({ id: s.id, name: [s.lastName, s.firstName].filter(Boolean).join(' ') || s.name }));
+  } else {
+    // группа без списка: ученики — кто вписал фамилию и имя на занятиях этого урока; попытки — по ним («n:фамилия имя»)
+    const ids = idsOf(id);
+    const att = await db.all(`SELECT a.name_key, a.full_name FROM attendance a JOIN class_meetings m ON m.id = a.meeting_id
+      WHERE m.group_id = ? AND m.lesson_id IN (${ids.map(() => '?').join(', ')}) ${meetingId ? 'AND m.id = ?' : ''} AND a.student_id IS NULL AND a.guest_id IS NULL`, meetingId ? [g.id, ...ids, meetingId] : [g.id, ...ids]);
+    const names = new Map(att.map((r) => ['n:' + r.name_key, r.full_name]));
+    rows = (await db.all(`SELECT who AS student_id, part, done, total, ok_steps, first_bad, at FROM practice_attempts
+      WHERE group_id = ? AND who LIKE 'n:%' AND lesson_id = ? ${meetingId ? 'AND meeting_id = ?' : ''} AND at >= ? ORDER BY at`, meetingId ? [g.id, id, meetingId, since] : [g.id, id, since]));
+    people = [...names].map(([k, name]) => ({ id: k, name })).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+  }
   const parts = {};
   for (const part of Object.keys(avail)) {
     const by = {};
@@ -228,7 +246,7 @@ export async function groupView(groupId, lessonId, { meetingId = null, since = 0
       Object.assign(cur, { tries: cur.tries + 1, done: Number(r.done), total: Number(r.total), firstBad: r.first_bad === null ? null : Number(r.first_bad), at: Number(r.at), okSteps: JSON.parse(r.ok_steps || '[]'), best: Math.max(cur.best, Number(r.done)) });
       by[r.student_id] = cur;
     }
-    const students = g.students.map((s) => ({ id: s.id, name: [s.lastName, s.firstName].filter(Boolean).join(' ') || s.name, ...(by[s.id] || { tries: 0 }) }));
+    const students = people.map((s) => ({ id: s.id, name: s.name, ...(by[s.id] || { tries: 0 }) }));
     const tried = students.filter((s) => s.tries);
     const stuck = {};
     for (const s of tried) if (s.firstBad !== null && s.firstBad !== undefined) stuck[s.firstBad] = (stuck[s.firstBad] || 0) + 1;

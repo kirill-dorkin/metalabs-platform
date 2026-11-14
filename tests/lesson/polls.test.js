@@ -129,3 +129,28 @@ test('класс за одним адресом: 50 сигналов «я зде
     assert.equal(refused, 0, 'сигналы класса не отбрасываются');
   } finally { server.close(); }
 });
+
+// 15.11 (проход урока): в группе без списка ученик голосовал «как гость» — ответ не принимался, «ответили 0 из 0»
+test('голосование в группе без списка: ученики, вписавшие фамилию и имя, голосуют и считаются', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Голос без списка', students: '', position: 'js/14' })).data;
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
+    const now = Date.now();
+    await att.beat(code, { device: 'a', name: 'Асанова Алина', visible: true }, SCHOOL, now);
+    await att.beat(code, { device: 'b', name: 'Беков Тимур', visible: true }, '95.1.2.3', now); // онлайн тоже голосует
+    let v = await polls.start(code, { slide: 2, correct: 1, seconds: 60 }, now + 1000);
+    assert.equal(v.expected, 2, 'оба на уроке — в счёт');
+    assert.equal((await polls.answer(code, { device: 'a', slide: 2, choice: 1 }, now + 2000)).choice, 1);
+    await polls.answer(code, { device: 'b', slide: 2, choice: 0 }, now + 3000);
+    await assert.rejects(polls.answer(code, { device: 'чужое', slide: 2, choice: 0 }, now + 3000), /гости смотрят/, 'не отметившееся устройство — не голосует');
+    v = await polls.status(code, 2, now + 4000, { peek: true });
+    assert.equal(v.answered, 2); assert.equal(v.canClose, true);
+    assert.deepEqual(v.students.map((s) => [s.name, s.choice]).sort(), [['Асанова Алина', 1], ['Беков Тимур', 0]], 'второй экран — по именам');
+    assert.deepEqual(await polls.mine(code, { device: 'a', slide: 2 }, now + 4000), { 1: { choice: 1, correct: true } }, 'после перезагрузки ученик видит свой ответ');
+    v = await polls.close(code, { slide: 2 }, now + 5000);
+    assert.equal(v.right, 1); assert.equal(v.rate, 50);
+  } finally { server.close(); }
+});

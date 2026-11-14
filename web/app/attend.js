@@ -20,10 +20,10 @@
 
   const css = document.createElement('style');
   css.textContent = `
-  .att-chip{position:fixed;left:14px;top:14px;z-index:9000;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 28px);padding:8px 12px;border-radius:999px;background:#17191ef2;color:#f1f2f4;border:1px solid #353841;font:600 13px/1.3 Inter,system-ui,sans-serif;box-shadow:0 8px 24px #0005}
+  .att-chip{position:fixed;left:14px;top:14px;z-index:9000;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;max-width:calc(100vw - 28px);padding:8px 12px;border-radius:18px;background:#17191ef2;color:#f1f2f4;border:1px solid #353841;font:600 13px/1.3 Inter,system-ui,sans-serif;box-shadow:0 8px 24px #0005}
   .att-chip i{width:8px;height:8px;border-radius:50%;background:#8a8fa0;flex:none}.att-chip.on i{background:#8fe39a;box-shadow:0 0 0 4px #8fe39a33}
   .att-chip button{font:600 12px Inter,system-ui,sans-serif;color:#d7ff6a;background:none;border:0;padding:0 0 0 4px;cursor:pointer;white-space:nowrap}
-  .att-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .att-chip span{overflow-wrap:anywhere}
   .att-ov{position:fixed;inset:0;z-index:9500;background:#0b0c10cc;display:grid;place-items:center;padding:16px}
   .att-card{width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:#f4f2ed;color:#20231d;border-radius:20px;padding:24px;font:15px/1.5 Inter,system-ui,sans-serif;box-shadow:0 30px 80px #0007}
   .att-card h2{margin:0 0 4px;font-size:24px;letter-spacing:-.02em}.att-card p{margin:0 0 14px;color:#5d6455;font-size:14px}
@@ -104,7 +104,7 @@
   // Спрашиваем сразу по ссылке, даже до начала трансляции; имя запоминается на устройстве.
   function askName(again) {
     return new Promise((resolve) => {
-      const ov = overlay('<h2>Ваши фамилия и имя</h2><p>' + esc(group.title) + ' · напишите полностью, как в списке группы, — так урок засчитается вам.' + (again ? ' <b>Проверьте: нужны фамилия и имя буквами.</b>' : '') + '</p>'
+      const ov = overlay('<h2>Ваши фамилия и имя</h2><p>' + esc(group.title) + ' · напишите фамилию и имя полностью — так урок засчитается вам.' + (again ? ' <b>Проверьте: нужны фамилия и имя буквами.</b>' : '') + '</p>'
         + '<input id="attName" placeholder="Фамилия Имя Отчество" autocomplete="name" autocapitalize="words" enterkeyhint="done" maxlength="60"><div class="att-err" id="attErr"></div><button class="att-go" type="button" id="attOk">Готово</button>');
       const input = ov.querySelector('#attName');
       input.value = ls.get('ml_me:' + group.title) || '';
@@ -269,7 +269,7 @@
     ov.addEventListener('click', async (e) => {
       if (e.target.id === 'attPrepLater' || e.target.id === 'attPrepClose' || e.target === ov) return ov.remove();
       if (e.target.id !== 'attPrepOk') return;
-      try { await post('/prep', { device: device() }); prep.ready = true; ov.remove(); paintChip('wait'); }
+      try { await post('/prep', { device: device(), name: me.free ? me.name : undefined }); prep.ready = true; ov.remove(); paintChip('wait'); }
       catch (err) { ov.querySelector('#attErr').textContent = err.message; }
     });
   }
@@ -320,13 +320,19 @@
     }
     if (!me) { chip?.remove(); chip = null; return; }
     if (!me.guest) {
-      try { prep = await (await fetch('/api/live/' + code + '/prep?device=' + encodeURIComponent(device()), { cache: 'no-store' })).json(); } catch (e) { prep = null; }
+      try { prep = await (await fetch('/api/live/' + code + '/prep?device=' + encodeURIComponent(device()) + (me.free ? '&name=' + encodeURIComponent(me.name) : ''), { cache: 'no-store' })).json(); } catch (e) { prep = null; }
       // до начала урока — один раз показать, что подготовить
       if (mode === 'ready' && prep && prep.items && prep.items.length && !prep.ready && !ls.get('ml_prep_seen:' + code)) setTimeout(askPrep, 600);
     }
     beat();
     timer = setInterval(beat, 30000);
   }
+  // урок начался или закончился (сообщает презентация, engine.js) — сразу «я здесь»: плашка не отстаёт от надписи вверху;
+  // окно «До урока нужно» больше не к месту — закрываем
+  document.addEventListener('ml-live-mode', (e) => {
+    if (e.detail === 'live' || e.detail === 'free') document.querySelectorAll('.att-ov').forEach((ov) => { if (ov.querySelector('.att-prep')) ov.remove(); });
+    if (me) beat();
+  });
   // вкладку свернули или вернули — сразу сообщаем (так точнее «урок на экране»)
   document.addEventListener('visibilitychange', () => { if (me) beat(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

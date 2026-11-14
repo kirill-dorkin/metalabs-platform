@@ -2889,7 +2889,7 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 /* ученик на трансляции с телефона: длинный код и демо адаптивности прокручиваются вбок пальцем (нажать там нечего) */
 .live-follow .stage .code-pre,.live-follow .stage .rs-box,.live-follow .stage .console-box{pointer-events:auto}
 /* Вопросы учеников (14.11): очередь у преподавателя поверх слайда — слева внизу, раскрывается по нажатию */
-.q-box{position:fixed;left:16px;bottom:16px;z-index:60;max-width:min(420px,calc(100vw - 32px));font:600 14px/1.4 Inter,system-ui,sans-serif}
+.q-box{position:fixed;left:16px;bottom:76px;z-index:60;max-width:min(420px,calc(100vw - 32px));font:600 14px/1.4 Inter,system-ui,sans-serif}
 .q-box .q-head{display:block;padding:10px 14px;border-radius:999px;border:1px solid #d7ff6a;background:#17191ef2;color:#f1f2f4;font:inherit;cursor:pointer;box-shadow:0 8px 24px #0005;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .q-box.open .q-head{border-radius:14px 14px 0 0}
 .q-box .q-list{background:#17191ef7;border:1px solid #353841;border-top:0;border-radius:0 0 14px 14px;max-height:50vh;overflow:auto;box-shadow:0 12px 30px #0006}
@@ -2900,3 +2900,9 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 .q-box .q-item span{grid-column:1/-1;display:flex;gap:8px;margin-top:6px}
 .q-box .q-item button{font:700 13px Inter,system-ui,sans-serif;padding:6px 12px;border-radius:10px;border:1px solid #474b56;background:#22252e;color:#f1f2f4;cursor:pointer}
 .q-box .q-item button[data-q="now"]{background:#d7ff6a;color:#1b2310;border-color:#d7ff6a}
+/* 15.11: урок группы не начат — видимая плашка «Начать трансляцию» (раньше кнопка пряталась в панели «Трансляция») */
+.live-ready{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);padding:8px 8px 8px 18px;border-radius:999px;background:#17191ef2;color:#f1f2f4;border:1px solid #d7ff6a;box-shadow:0 10px 30px #0006;font:600 14px/1.3 Inter,system-ui,sans-serif}
+.live-ready span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live-ready button{flex:none;font:800 14px Inter,system-ui,sans-serif;padding:10px 16px;border-radius:999px;border:0;background:#d7ff6a;color:#1b2310;cursor:pointer}
+.live-ready button:hover{filter:brightness(1.05)}
+@media (max-width:640px){.live-ready{flex-direction:column;border-radius:18px;padding:12px;gap:8px;text-align:center}.live-ready span{white-space:normal}}

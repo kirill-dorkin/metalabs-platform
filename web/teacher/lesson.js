@@ -66,6 +66,13 @@ export async function route(parts, query) {
 }
 
 const group = () => S.groups.find((g) => g.id === S.gid) || null;
+// «для 15 группы», «у 15 группы»: название группы — в родительном падеже. Есть слово «группа» — склоняем его;
+// нет («Fullstack-15») — «группы «Fullstack-15»»
+const ofGroup = (title) => {
+  const t = String(title || '');
+  return /(^|\s)[Гг]руппа(?=$|[\s),.])/.test(t) ? t.replace(/(^|\s)[Гг]руппа(?=$|[\s),.])/, '$1группы') : `группы «${t}»`;
+};
+
 // урок для группы по её программе: следующий / пройден / рано (сервер всё равно не даст сделать не то)
 const progOf = (gid) => (S.prog || []).find((x) => x.id === gid) || null;
 const STATE = { next: 'следующий урок', continue: 'проведён · можно продолжить', done: 'пройден', soon: 'через один урок', later: 'рано', locked: 'рано', unset: 'место не задано' };
@@ -93,15 +100,15 @@ function beforeHtml() {
   const g = group(), r = room();
   let link;
   if (g && r) {
-    link = `<div class="lp-link"><div class="lp-link-l"><span class="small muted">Ссылка урока для <b>${esc(g.title)}</b> · ${esc(MODE[r.mode] || r.mode)}</span>
+    link = `<div class="lp-link"><div class="lp-link-l"><span class="small muted">Ссылка урока для <b>${esc(ofGroup(g.title))}</b> · ${esc(MODE[r.mode] || r.mode)}</span>
         <span class="mono lp-url">${esc(roomUrl(r.code))}</span></div>
       <div class="actions"><button class="action" data-copy="${esc(roomUrl(r.code))}">Копировать</button></div></div>
       <p class="note">Вставьте в CRM. До урока ученики ждут, на уроке следуют за вашими слайдами, после — проходят урок сами и в конце попадают на тест.</p>`;
   } else if (g && progOf(g.id) && !progOf(g.id).canLink) {
     link = progGate(progOf(g.id), g.id);
   } else if (g) {
-    link = `<div class="lp-link"><div class="lp-link-l"><span class="small muted">У <b>${esc(g.title)}</b> ещё нет ссылки на этот урок</span></div>
-      <div class="actions"><button class="action" data-new>Создать ссылку для ${esc(g.title)}</button></div></div>
+    link = `<div class="lp-link"><div class="lp-link-l"><span class="small muted">У <b>${esc(ofGroup(g.title))}</b> ещё нет ссылки на этот урок</span></div>
+      <div class="actions"><button class="action" data-new>Создать ссылку для ${esc(ofGroup(g.title))}</button></div></div>
       <p class="note">Одна ссылка на группу: её вставляют в CRM, по ней же ученики потом попадают на тест урока.</p>`;
   } else {
     const list = S.rooms.map((x) => {
@@ -124,7 +131,7 @@ function duringHtml() {
     ${st && !teach && (r || st.canLink) ? progGate(st, g.id, { teach: true }) : ''}
     ${st && st.state === 'continue' ? `<p class="note" style="margin:0 0 10px">${esc(st.message)}</p>` : ''}
     <div class="actions">
-      ${r && teach ? `<a class="action" href="${esc(roomUrl(r.code))}" target="_blank" rel="noopener">▶ Открыть урок для ${esc(g.title)}</a><a class="action secondary" href="/${S.id}/" target="_blank" rel="noopener">Презентация без трансляции</a>`
+      ${r && teach ? `<a class="action" href="${esc(roomUrl(r.code))}" target="_blank" rel="noopener">▶ Открыть урок для ${esc(ofGroup(g.title))}</a><a class="action secondary" href="/${S.id}/" target="_blank" rel="noopener">Презентация без трансляции</a>`
         : `<a class="action${r || (st && !teach) ? ' secondary' : ''}" href="/${S.id}/" target="_blank" rel="noopener">${st && !teach ? 'Презентация без трансляции' : '▶ Презентация'}</a>`}
       ${st && st.state === 'next' ? `<button type="button" class="action ghost" id="noBroadcast">Провели без трансляции — отметить</button>` : ''}
       ${S.course?.l.self ? `<a class="action ghost" href="/${S.id}/?self#1" target="_blank" rel="noopener">Как видит ученик</a>` : ''}
@@ -142,7 +149,7 @@ function duringHtml() {
           <li><b>Практика.</b> Ученики жмут «Проверить работу» на слайде практики. Кто где застрял — на втором экране и здесь, в «Практика: автопроверка». «Отпустить на практику» (<kbd>L</kbd>) — онлайн после этого могут отключиться.</li>
           <li><b>Закончить.</b> «Эфир» → «Завершить трансляцию»: урок проведён, время начала и конца записано.</li>
         </ol></details>` : ''}
-    ${st && st.state === 'next' ? `<p class="note" style="margin-top:8px">Урок отметится проведённым сам — после ${25} минут трансляции для ${esc(g.title)}; следующим станет урок после него.</p>` : ''}
+    ${st && st.state === 'next' ? `<p class="note" style="margin-top:8px">Урок отметится проведённым сам — после ${25} минут трансляции для ${esc(ofGroup(g.title))}; следующим станет урок после него.</p>` : ''}
     ${S.gid && st && (st.state === 'next' || st.state === 'continue') ? '<div class="lp-sub" id="lpWarm"></div>' : ''}
     ${S.id.startsWith('review/') ? '' : '<div class="lp-sub" id="lpAtt"></div>'}
     ${S.id.startsWith('review/') || !S.gid ? '' : '<div class="lp-sub" id="lpPace"></div>'}
@@ -281,7 +288,7 @@ function attendanceHtml(list) {
   const m = list[S.attPick ?? 0] || list[0];
   if (!m) {
     return `<b>Присутствие на занятии</b> <span class="muted small">— отметится сама</span>
-      <p class="note" style="margin-top:8px">Когда вы откроете урок для ${esc(g.title)} и нажмёте «Начать трансляцию», занятие запишется само. Ученики, открывшие ссылку группы, один раз вводят свой код ученика — дальше платформа сама видит, кто в классе (та же сеть, что ваш компьютер), кто онлайн и сколько минут, кто опоздал. Кто не может прийти — заранее нажимает «Не смогу быть» по той же ссылке.</p>`;
+      <p class="note" style="margin-top:8px">Когда вы откроете урок для ${esc(ofGroup(g.title))} и нажмёте «Начать трансляцию», занятие запишется само. Ученики, открывшие ссылку группы, один раз вводят свой код ученика (если список группы пуст — фамилию и имя) — дальше платформа сама видит, кто в классе (та же сеть, что ваш компьютер), кто онлайн и сколько минут, кто опоздал. Кто не может прийти — заранее нажимает «Не смогу быть» по той же ссылке.</p>`;
   }
   const t = m.totals;
   const pill = (s) => {
@@ -424,9 +431,9 @@ async function loadWarm(action, qid) {
   try {
     d = action ? await api('/api/teacher/lessons/' + id + '/warmup', { method: 'POST', body: { group: gid, action, qid } })
       : await api('/api/teacher/lessons/' + id + '/warmup?group=' + gid);
-  } catch (e) { box.innerHTML = `<b>Разминка для ${esc(g.title)}</b> <span class="muted small">— ${esc(e.message)}</span>`; return; }
+  } catch (e) { box.innerHTML = `<b>Разминка для ${esc(ofGroup(g.title))}</b> <span class="muted small">— ${esc(e.message)}</span>`; return; }
   if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
-  box.innerHTML = `<b>Разминка для ${esc(g.title)}</b> <span class="muted small">— после вашего вопроса разминки ${d.picks.length ? `${d.picks.length} ${plural(d.picks.length, 'вопрос', 'вопроса', 'вопросов')} по ошибкам группы` : 'вопросов по ошибкам группы нет'}${d.locked ? ' · закреплено: урок идёт' : ''}</span>
+  box.innerHTML = `<b>Разминка для ${esc(ofGroup(g.title))}</b> <span class="muted small">— после вашего вопроса разминки ${d.picks.length ? `${d.picks.length} ${plural(d.picks.length, 'вопрос', 'вопроса', 'вопросов')} по ошибкам группы` : 'вопросов по ошибкам группы нет'}${d.locked ? ' · закреплено: урок идёт' : ''}</span>
     ${d.picks.length ? `<ol class="wu-list">${d.picks.map((x) => `<li><div><b>${esc(x.skillTitle)}</b> <span class="muted small">· ${esc(x.lessonName)}</span><span class="wu-why">${esc(x.reason)}</span></div>${d.locked ? '' : `<span class="wu-acts"><button type="button" class="text-btn" data-wu="replace" data-q="${esc(x.lesson + ':' + x.qid)}">другой вопрос</button><button type="button" class="text-btn" data-wu="remove" data-q="${esc(x.lesson + ':' + x.qid)}">убрать</button></span>`}</li>`).join('')}</ol>`
       : '<p class="note" style="margin-top:6px">Появятся, когда группа пройдёт тесты уроков: платформа берёт навыки, которые группа не освоила или которые пора повторить.</p>'}
     ${d.locked ? '' : '<p class="note" style="margin-top:6px">Вопросы встанут в презентацию сами — после вашего вопроса разминки, с голосованием с устройств. При начале трансляции набор закрепляется. <button type="button" class="text-btn" data-wu="refresh">подобрать заново</button></p>'}`;
@@ -444,7 +451,7 @@ async function loadWarm(action, qid) {
 const mins = (v) => (v >= 10 ? Math.round(v) : String(Math.round(v * 10) / 10).replace('.', ',')) + ' мин';
 function paceHtml(d) {
   const g = group();
-  if (!d.meetings.length) return `<b>Как прошёл урок</b> <span class="muted small">— появится после занятия: время по слайдам записывается само, пока вы ведёте урок для ${esc(g.title)}</span>`;
+  if (!d.meetings.length) return `<b>Как прошёл урок</b> <span class="muted small">— появится после занятия: время по слайдам записывается само, пока вы ведёте урок для ${esc(ofGroup(g.title))}</span>`;
   if (!d.recorded) return '<b>Как прошёл урок</b> <span class="muted small">— у этого занятия записи нет: время по слайдам пишется с 13 ноября 2026</span>';
   const max = Math.max(...d.parts.map((p) => Math.max(p.plan, p.fact)), 1);
   const w = (v) => Math.round((v / max) * 100);
@@ -478,7 +485,7 @@ async function loadPrep() {
   box.hidden = false;
   box.innerHTML = `<b>Подготовка к уроку</b> <span class="muted small">— ученики видят этот список по ссылке группы до начала урока и отмечают «Всё готово»</span>
     <ol class="pp-list">${d.items.map((x) => `<li><b>${esc(x.title)}</b><span class="muted small">Проверка: ${esc(x.check)}</span></li>`).join('')}</ol>
-    ${d.students.length ? `<p class="note" style="margin-top:6px">Подтвердили: <b>${ready.length} из ${d.students.length}</b>${not.length && ready.length ? ` · ещё нет: ${not.map((s) => esc(s.name)).join(', ')}` : ''}${!ready.length ? ' · напомните в чате группы: ссылка урока → «Подготовка»' : ''}</p>` : ''}`;
+    ${d.noRoster ? `<p class="note" style="margin-top:6px">${ready.length ? `Подтвердили: ${ready.map((s) => esc(s.name)).join(', ')}` : 'Пока никто не подтвердил'} · список группы пуст — сколько всего учеников, неизвестно</p>` : d.students.length ? `<p class="note" style="margin-top:6px">Подтвердили: <b>${ready.length} из ${d.students.length}</b>${not.length && ready.length ? ` · ещё нет: ${not.map((s) => esc(s.name)).join(', ')}` : ''}${!ready.length ? ' · напомните в чате группы: ссылка урока → «Подготовка»' : ''}</p>` : ''}`;
 }
 
 // ───────── Автопроверка практики (SPEC.md, модуль 12): кто прислал, сколько шагов сделано, где застряли

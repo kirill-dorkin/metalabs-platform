@@ -1544,6 +1544,19 @@ function liveLabel() {
   const chip = document.getElementById('liveChip');
   chip.hidden = !(liveRoom && on);
   chip.innerHTML = liveRoom ? '<i class="live-dot' + (free ? ' free' : '') + '"></i>' + (free ? 'Практика' : 'Трансляция') + ' · код ' + liveRoom : '';
+  liveReadyBar();
+}
+// 15.11: преподаватель открыл урок группы — а «Начать трансляцию» было спрятано в панели (появлялась при наведении мыши),
+// и крупная «Начать урок →» на титуле лишь листала слайд. Пока урок группы не идёт — видимая плашка с кнопкой
+function liveReadyBar() {
+  let bar = document.getElementById('liveReady');
+  const show = TEACHER && !PASSIVE && liveRoom && /^[a-z0-9]{8}$/.test(liveRoom) && (liveMode === 'ready' || liveMode === 'closed');
+  if (!show) { if (bar) bar.remove(); return; }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'liveReady'; bar.className = 'live-ready'; bar.setAttribute('role', 'status'); document.body.append(bar); }
+  const done = liveMode === 'closed';
+  bar.innerHTML = '<span>' + (done ? 'Трансляция завершена — ученики проходят урок сами' : 'Урок группы ещё не начат — ученики по ссылке ждут') + '</span>'
+    + '<button type="button" id="liveReadyGo">▶ ' + (done ? 'Продолжить трансляцию' : 'Начать трансляцию') + '</button>';
+  bar.querySelector('#liveReadyGo').onclick = () => liveGo();
 }
 function liveSave() { try { sessionStorage.setItem(LIVE_KEY, JSON.stringify({ code: liveRoom, mode: liveMode })); } catch (e) { /* без памяти — до перезагрузки */ } }
 function liveUrl() { return location.origin + location.pathname + '?live=' + liveRoom; }
@@ -1590,7 +1603,8 @@ async function liveGo() {
       notify(d.error || 'Не удалось начать трансляцию'); return;
     }
     liveMode = 'live';
-    liveSave(); liveLabel(); liveShow('on'); liveBindUrl();
+    // 15.11: панель «Трансляция» после старта закрывала слайд и не давала листать стрелками — закрываем, слайд виден сразу
+    liveSave(); liveLabel(); document.getElementById('liveOverlay').hidden = true; notify('Трансляция идёт — ученики следуют за вами'); liveBindUrl();
     ablyConnect(liveRoom, true);
     liveClaim();
     render(false); // урок пошёл: на слайде-вопросе — голосование
@@ -1743,6 +1757,7 @@ function liveApply(x) {
   if (i !== current) go(i); else render(false);
 }
 // ученик: одно состояние от преподавателя (из Ably или из опроса) — применяем, только если оно новее
+let liveModeSeen = '';
 function liveHandle(snap, serverMode) {
   if (!snap || typeof snap !== 'object') return;
   // разминка под группу у преподавателя другая, чем загружена у ученика (набор закрепили при начале трансляции) — перезагрузить урок
@@ -1754,6 +1769,8 @@ function liveHandle(snap, serverMode) {
   if (seq && seq <= liveSeq) return;
   if (seq) liveSeq = seq;
   const mode = serverMode === 'closed' || serverMode === 'ready' ? serverMode : snap.mode || serverMode || 'live';
+  // отметка ученика (web/app/attend.js) узнаёт о начале/конце урока сразу, а не через 30 секунд
+  if (mode !== liveModeSeen) { liveModeSeen = mode; document.dispatchEvent(new CustomEvent('ml-live-mode', { detail: mode })); }
   if (mode === 'free' || mode === 'closed') {
     loadFull().then(() => { if (following && mode === 'free') liveApply(snap); setFollowing(false); });
     liveBadge(mode === 'free' ? 'Практика — листайте и нажимайте сами' : 'Трансляция закончилась — урок открыт, листайте сами', mode === 'free' ? 'free' : 'off');

@@ -165,8 +165,8 @@ export function createApi() {
     res.json(room);
   }));
   // подготовка к уроку: ученик — список и «Всё готово»
-  LV.get('/:code/prep', wrap(async (req, res) => res.json(await prep.mine(req.params.code, String(req.query.device || '')))));
-  LV.post('/:code/prep', rateLimit(120), wrap(async (req, res) => res.json(await prep.confirm(req.params.code, req.body?.device))));
+  LV.get('/:code/prep', wrap(async (req, res) => res.json(await prep.mine(req.params.code, String(req.query.device || ''), String(req.query.name || '')))));
+  LV.post('/:code/prep', rateLimit(120), wrap(async (req, res) => res.json(await prep.confirm(req.params.code, req.body?.device, Date.now(), req.body?.name))));
   // второй экран преподавателя: присутствие на идущем занятии этой ссылки (кто в классе, онлайн, не пришёл, опоздал)
   LV.get('/:code/attendance', requireTeacher, wrap(async (req, res) => {
     const { room, meeting } = await attendance.meetingOf(req.params.code);
