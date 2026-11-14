@@ -511,3 +511,17 @@ ui('анкета ученика с телефона: проверка полей
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   }
 });
+
+// 15.11 (Кирилл: «страница урока не интуитивная»): вкладки по этапам; трансляция идёт — сама открыта «Урок»; переключение работает
+ui('страница урока: вкладки «Подготовка / Урок / После урока / Ответы теста», нужная открыта сама', async () => {
+  await open(`/teacher/#/l/js/14?g=${seed.g.id}`);
+  assert.ok(await waitFor('document.querySelector("[data-tab=lesson].on")'), 'трансляция идёт — открыта вкладка «Урок»');
+  assert.ok(await evaluate('!document.querySelector("[data-pane=lesson]").hidden && document.querySelector("[data-pane=prep]").hidden'));
+  await tap('[data-tab=after]');
+  assert.ok(await waitFor('!document.querySelector("[data-pane=after]").hidden && document.querySelector("[data-pane=lesson]").hidden'), '«После урока»');
+  await tap('[data-tab=prep]');
+  assert.ok(await waitFor('/Название урока/.test(document.querySelector("[data-pane=prep]").innerText) && /Копировать название/.test(document.querySelector("[data-pane=prep]").innerText)'), 'поля для CRM видны сразу');
+  await tap('[data-tab=bank]');
+  assert.ok(await waitFor('document.querySelector("#bankBody .tq-q")'), 'ответы теста загрузились');
+  assert.deepEqual(errors(), []);
+});
