@@ -1405,6 +1405,9 @@ document.getElementById('outlineList').addEventListener('click', (e) => { const 
 window.addEventListener('hashchange', () => { if (following && liveLast) { liveApply(liveLast); return; } const next = fromHash(); if (next !== current) go(next, false); });
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { closeOverlays(); return; }
+  // ученик печатает в поле (фамилия и имя, код ученика, причина «не смогу быть»…) — клавиши не трогаем, даже во время трансляции
+  const ed = e.target;
+  if (ed && ((ed.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|file|color)$/.test(ed.type)) || ed.tagName === 'TEXTAREA' || ed.tagName === 'SELECT' || ed.isContentEditable)) return;
   if (following && !/^[ftpз]$/i.test(e.key)) { e.preventDefault(); e.stopPropagation(); liveNag(); return; } // ученик следует: листает только преподаватель
   if (liveRoom && (liveMode === 'live' || liveMode === 'free') && /^[lд]$/i.test(e.key)) { liveSetMode(liveMode === 'live' ? 'free' : 'live'); return; } // преподаватель: L — отпустить на практику / вернуть
   if (['outlineOverlay', 'notesOverlay', 'liveOverlay'].some((id) => !document.getElementById(id).hidden)) return;

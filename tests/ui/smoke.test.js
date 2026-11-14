@@ -342,3 +342,27 @@ ui('ушли со слайда-вопроса — голосование с от
   assert.ok(closed, 'голосование закрыто, когда преподаватель ушёл со слайда');
   assert.deepEqual(errors(), []);
 });
+
+// 14.11: во время трансляции (ученик следует за слайдами) нельзя было напечатать фамилию и имя — презентация глотала клавиши
+ui('ученик во время трансляции печатает фамилию и имя (группа без списка) — клавиши доходят до поля', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI без списка', students: '', position: 'js/14' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
+  await open(`/js/14/?live=${room.code}`, { teacher: false });
+  await evaluate('localStorage.clear()');
+  await open(`/js/14/?live=${room.code}`, { teacher: false });
+  assert.ok(await waitFor('document.querySelector("#attName") && document.body.classList.contains("live-follow")'), 'окно «фамилия и имя» на идущей трансляции');
+  await tap('#attName');
+  for (const ch of 'Ахмедова Айжан') {
+    await cdp('Input.dispatchKeyEvent', { type: 'keyDown', text: ch, key: ch, unmodifiedText: ch });
+    await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: ch });
+  }
+  assert.equal(await evaluate('document.querySelector("#attName").value'), 'Ахмедова Айжан', 'буквы напечатались');
+  await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  assert.ok(await waitFor('!document.querySelector("#attName")'), 'Enter отправил имя');
+  const att = await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`);
+  assert.ok(await waitFor('document.querySelector(".att-chip")'), 'плашка ученика');
+  const list = JSON.stringify(await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)) + JSON.stringify(att);
+  assert.ok(list.includes('Ахмедова Айжан'), 'ученик отметился на занятии');
+});
