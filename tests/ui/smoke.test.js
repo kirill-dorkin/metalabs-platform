@@ -366,3 +366,30 @@ ui('ученик во время трансляции печатает фами�
   const list = JSON.stringify(await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)) + JSON.stringify(att);
   assert.ok(list.includes('Ахмедова Айжан'), 'ученик отметился на занятии');
 });
+
+// 14.11: ученик в классе с VPN (адрес «не из класса») — «Где вы на уроке?» → «Я в классе» → местоположение телефона → «в классе»
+ui('ученик не в сети класса: «Я в классе» подтверждает местоположением — и он «в классе»', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI местоположение', students: '', position: 'js/14' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } }, { 'x-real-ip': '77.88.1.10' }); // ноутбук — в другой сети, чем браузер теста
+  const CLASS = { lat: 42.8746, lon: 74.5698 };
+  await call('POST', `/api/live/${room.code}/place`, { ...CLASS, acc: 25 });
+  // браузер теста ходит с 127.0.0.1 — прошлые тесты научили платформу считать его сетью класса; здесь он «чужая сеть» (как VPN)
+  for (const n of (await call('GET', '/api/teacher/settings/networks')).filter((x) => x.net !== '77.88.1.10')) await call('PUT', '/api/teacher/settings/networks', { net: n.net, status: 'no' });
+  await cdp('Browser.grantPermissions', { permissions: ['geolocation'], origin: base });
+  await cdp('Emulation.setGeolocationOverride', { latitude: CLASS.lat + 50 / 111_000, longitude: CLASS.lon, accuracy: 30 });
+  await open(`/js/14/?live=${room.code}`, { teacher: false });
+  await evaluate('localStorage.clear()');
+  await open(`/js/14/?live=${room.code}`, { teacher: false });
+  assert.ok(await waitFor('document.querySelector("#attName")'), 'фамилия и имя');
+  await evaluate('document.querySelector("#attName").value = "Касымова Айпери"');
+  await tap('#attOk');
+  assert.ok(await waitFor('document.querySelector("#attGeo")', 10000), 'окно «Где вы на уроке?»: ' + await evaluate('(document.querySelector(".att-chip")?.textContent || "нет плашки") + " | " + (document.querySelector(".att-card")?.textContent || "нет окна")'));
+  await tap('#attGeo');
+  assert.ok(await waitFor('!document.querySelector("#attGeo") && /в классе/.test(document.querySelector(".att-chip")?.textContent || "")', 10000),
+    'после подтверждения — «Вы на уроке · в классе»: ' + await evaluate('(document.querySelector("#attErr")?.textContent || "") + " | " + (document.querySelector(".att-chip")?.textContent || "")'));
+  const list = await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`);
+  const st = list[0].students.find((s) => s.name === 'Касымова Айпери');
+  assert.equal(st.place, 'class'); assert.equal(st.way, 'geo');
+  await cdp('Emulation.clearGeolocationOverride');
+});

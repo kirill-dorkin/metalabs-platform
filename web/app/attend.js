@@ -119,7 +119,48 @@
     });
   }
 
+  const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } };
   const day = () => new Date().toISOString().slice(0, 10);
+  const KEY_VPN = () => 'ml_vpn:' + code + ':' + day();
+
+  // VPN подменяет адрес — ученика в классе видно как «онлайн». Просим выключить на время урока (один раз за урок)
+  function askVpn() {
+    if (asking) return;
+    asking = true;
+    ls.set(KEY_VPN(), '1');
+    const ov = overlay('<h2>Похоже, включён VPN</h2><p>' + esc(me.name) + ' · из-за VPN платформа не видит, что вы в классе, и отмечает вас «онлайн». Выключите VPN на время урока — отметка поправится сама через минуту.</p>'
+      + '<p>Вы дома и подключаетесь онлайн — ничего делать не нужно.</p>'
+      + '<button class="att-go" type="button" id="attVpnOk">Понятно</button>');
+    ov.addEventListener('click', (e) => { if (e.target.id === 'attVpnOk') { ov.remove(); asking = false; } });
+  }
+
+  // «Где вы на уроке?» — ученик не в Wi-Fi класса. В классе — подтвердить местоположением телефона (VPN не мешает);
+  // на сервер уходят координаты, хранится только расстояние до ноутбука преподавателя
+  function askPlace() {
+    if (asking) return;
+    asking = true;
+    const ov = overlay('<h2>Где вы на уроке?</h2><p>' + esc(me.name) + ' · если вы в классе — подтвердите местоположением (один раз за урок). Онлайн — ничего не нужно.</p>'
+      + '<div class="att-err" id="attErr"></div>'
+      + '<div class="att-two"><button class="att-go" type="button" id="attGeo">Я в классе</button><button class="att-go att-alt" type="button" id="attOnline">Я онлайн</button></div>');
+    const close = () => { ov.remove(); asking = false; };
+    const err = (t) => { ov.querySelector('#attErr').innerHTML = t; ov.querySelector('#attGeo').disabled = false; };
+    ov.addEventListener('click', (e) => {
+      if (e.target.id === 'attOnline') { ls.set(KEY_PLACE(), 'online'); close(); return; }
+      if (e.target.id !== 'attGeo') return;
+      if (!navigator.geolocation) { err('Этот браузер не умеет определять местоположение. Отсканируйте QR с экрана в классе.'); return; }
+      e.target.disabled = true;
+      ov.querySelector('#attErr').textContent = 'Определяю местоположение…';
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        try {
+          const r = await post('/locate', { device: device(), name: me.free ? me.name : undefined, lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy });
+          if (r.inClass) { ls.set(KEY_PLACE(), 'class'); close(); paintChip('on', 'class'); return; }
+          err('Вы примерно в ' + r.distance + ' м от класса — так не засчитать «в классе». Если вы всё же в классе — включите на телефоне точное местоположение и попробуйте ещё раз или отсканируйте QR с экрана.');
+        } catch (x) { err(esc(x.message)); }
+      }, (x) => {
+        err(x.code === 1 ? 'Нет доступа к местоположению. Разрешите его для этого сайта в настройках браузера и нажмите ещё раз — или отсканируйте QR с экрана в классе.' : 'Не удалось определить местоположение. Попробуйте ещё раз у окна или отсканируйте QR с экрана.');
+      }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+    });
+  }
   const KEY_PLACE = () => 'ml_place:' + code + ':' + day(); // ответил «онлайн» сегодня — больше не спрашиваем
   let asking = false;
   // Код класса с экрана (ноутбук) — «в классе». second — вторая отметка в середине пары
@@ -211,10 +252,13 @@
   async function beat() {
     if (!me) return;
     try {
-      const r = await post('/beat', { device: device(), name: me.free ? me.name : undefined, visible: document.visibilityState !== 'hidden' });
+      const r = await post('/beat', { device: device(), name: me.free ? me.name : undefined, visible: document.visibilityState !== 'hidden', tz: tz() });
       if (!chip || !chip.textContent.includes('отпросились') || r.tracking) paintChip(r.tracking ? 'on' : 'wait', r.tracking ? (r.checkedIn ? 'class' : r.place) : null);
       // урок идёт: в группе со списком — «Где вы?» (один раз за день, если ответил «онлайн»); вторая отметка — по запросу
       if (r.tracking && r.needCheck2) askClassCode(true);
+      // не в Wi-Fi класса: включён VPN — попросить выключить; иначе — «Где вы?» с подтверждением местоположением (один раз за урок)
+      else if (r.tracking && r.vpn && !ls.get(KEY_VPN())) askVpn();
+      else if (r.tracking && r.askPlace && !ls.get(KEY_PLACE())) askPlace();
     } catch (err) {
       // устройство отвязали (новый код, ученика убрали из группы) — спросим код снова
       // имя не принято (группа без списка) — забыть сохранённое и спросить заново

@@ -82,11 +82,16 @@ export function createApi() {
   // ───────── Трансляция урока. Ученики забирают состояние раз в секунду; CDN кеширует ответ на 2 с (меньше Vercel не кеширует),
   // поэтому сервер получает примерно один запрос в секунду на класс, сколько бы учеников ни смотрело.
   const LV = express.Router();
+  // страна запроса — заголовок Vercel (на сайте); локально и в тестах его нет — VPN не распознаётся
+  const geoOf = (req) => ({ country: String(req.headers['x-vercel-ip-country'] || '').toUpperCase().slice(0, 2) });
   LV.post('/start', requireTeacher, wrap(async (req, res) => res.json(await live.start(req.body?.lesson, req.body?.state))));
   // посещаемость: ученик по ссылке группы — кто в группе, «я здесь» раз в 30 с, «не смогу быть».
   // Лимиты «на адрес» — с запасом на класс: в Wi-Fi школы все ученики выходят с одного адреса (подбор кода ученика ограничен отдельно)
   LV.get('/:code/who', wrap(async (req, res) => res.json(await attendance.who(req.params.code, req.query.device))));
-  LV.post('/:code/beat', rateLimit(600), wrap(async (req, res) => res.json(await attendance.beat(req.params.code, req.body || {}, clientIp(req)))));
+  LV.post('/:code/beat', rateLimit(600), wrap(async (req, res) => res.json(await attendance.beat(req.params.code, req.body || {}, clientIp(req), Date.now(), geoOf(req)))));
+  // «в классе» местоположением (если ученик не в Wi-Fi класса, например с VPN): точка класса — по ноутбуку преподавателя
+  LV.post('/:code/place', requireTeacher, wrap(async (req, res) => res.json(await attendance.setClassPlace(req.params.code, req.body || {}))));
+  LV.post('/:code/locate', dbLimit('locate', 120), wrap(async (req, res) => res.json(await attendance.locate(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/excuse', dbLimit('excuse', 10), wrap(async (req, res) => res.json(await attendance.excuse(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/forget', dbLimit('forget', 10), wrap(async (req, res) => res.json(await attendance.forgetDevice(req.params.code, req.body?.device))));
   // пульт преподавателя раз в минуту: «я здесь» (занятие не закроется, пока пульт открыт, даже если слайды не листают)
@@ -399,7 +404,7 @@ export function createApi() {
     const info = { node: process.version, sandbox: probe.r?.ok === true ? 'ok' : probe.error || 'нет', slides: slidesProbe(), lessons: lesson.lessons().length, exams: exam.examList().map((b) => b.id) };
     let db;
     try { db = await getDb(); } catch (e) { return res.status(503).json({ ok: false, error: e.message, ...info }); }
-    res.json({ ok: true, db: db.kind, ...info });
+    res.json({ ok: true, db: db.kind, geo: !!req.headers['x-vercel-ip-country'], ...info }); // geo — Vercel сообщает страну запроса (распознавание VPN)
   }));
 
   api.use((req, res) => res.status(404).json({ error: 'Не найдено' }));

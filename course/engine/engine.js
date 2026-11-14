@@ -1595,7 +1595,19 @@ async function liveGo() {
     liveClaim();
     render(false); // урок пошёл: на слайде-вопросе — голосование
     livePush();
+    classPlace(true);
   } catch (e) { notify('Нет связи с сервером'); }
+}
+// Где класс: местоположение ноутбука на идущем уроке (раз в 10 минут). По нему ученик с VPN подтверждает «в классе»
+// (server: attendance.locate — расстояние до ноутбука). Браузер один раз спросит разрешение; отказ — без местоположения, остальное работает
+let placeAt = 0;
+function classPlace(force) {
+  if (!(TEACHER && liveRoom && !PASSIVE && !LIVE_NOGROUP && (liveMode === 'live' || liveMode === 'free')) || !navigator.geolocation) return;
+  if (!force && Date.now() - placeAt < 10 * 60_000) return;
+  placeAt = Date.now();
+  navigator.geolocation.getCurrentPosition((p) => {
+    liveFetch('/api/live/' + liveRoom + '/place', 'POST', { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }).catch(() => {});
+  }, () => { /* нет разрешения или не определилось — ученики отметятся по Wi-Fi или QR */ }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 120000 });
 }
 // Трансляция из презентации: для какой группы? Ссылка группы — голосования, посещаемость, практика; без группы — только показ слайдов
 async function liveStart(noGroup) {
@@ -1766,7 +1778,8 @@ async function liveCheck() {
     if (!r.ok) return;
     const d = await r.json();
     if (d.group === false) { if (!LIVE_NOGROUP) { LIVE_NOGROUP = true; render(false); } return; }
-    if (d.meeting === null) { liveMode = 'ready'; liveSave(); liveLabel(); render(false); liveShow(); }
+    if (d.meeting === null) { liveMode = 'ready'; liveSave(); liveLabel(); render(false); liveShow(); return; }
+    classPlace(false);
   } catch (e) { /* нет сети — следующий раз */ }
 }
 setInterval(liveCheck, 60_000);
