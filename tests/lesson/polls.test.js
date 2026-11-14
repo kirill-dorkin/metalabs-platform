@@ -111,3 +111,19 @@ test('второй экран: присутствие на идущем заня
     assert.ok(a.students.some((s) => s.name.startsWith('Асанова') && s.status !== 'absent'), JSON.stringify(a.students));
   } finally { server.close(); }
 });
+
+test('класс за одним адресом: 50 сигналов «я здесь» и голосов за минуту — без отказа «слишком много попыток»', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Класс 25', students: Array.from({ length: 25 }, (_, i) => 'Ученик' + i + ' Тест').join('\n'), position: 'js/14' })).data;
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
+    let refused = 0;
+    for (let round = 0; round < 2; round++) for (const [k, s] of g.students.entries()) {
+      const r = await call('POST', `/api/live/${code}/beat`, { device: 'c' + k, pin: round ? undefined : s.pin, visible: true }, { 'x-real-ip': SCHOOL });
+      if (r.status === 429) refused++;
+    }
+    assert.equal(refused, 0, 'сигналы класса не отбрасываются');
+  } finally { server.close(); }
+});

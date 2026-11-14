@@ -75,9 +75,10 @@ export function createApi() {
   // поэтому сервер получает примерно один запрос в секунду на класс, сколько бы учеников ни смотрело.
   const LV = express.Router();
   LV.post('/start', requireTeacher, wrap(async (req, res) => res.json(await live.start(req.body?.lesson, req.body?.state))));
-  // посещаемость: ученик по ссылке группы — кто в группе, «я здесь» раз в 30 с, «не смогу быть»
+  // посещаемость: ученик по ссылке группы — кто в группе, «я здесь» раз в 30 с, «не смогу быть».
+  // Лимиты «на адрес» — с запасом на класс: в Wi-Fi школы все ученики выходят с одного адреса (подбор кода ученика ограничен отдельно)
   LV.get('/:code/who', wrap(async (req, res) => res.json(await attendance.who(req.params.code, req.query.device))));
-  LV.post('/:code/beat', rateLimit(40), wrap(async (req, res) => res.json(await attendance.beat(req.params.code, req.body || {}, clientIp(req)))));
+  LV.post('/:code/beat', rateLimit(600), wrap(async (req, res) => res.json(await attendance.beat(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/excuse', dbLimit('excuse', 10), wrap(async (req, res) => res.json(await attendance.excuse(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/forget', dbLimit('forget', 10), wrap(async (req, res) => res.json(await attendance.forgetDevice(req.params.code, req.body?.device))));
   // пульт преподавателя раз в минуту: «я здесь» (занятие не закроется, пока пульт открыт, даже если слайды не листают)
@@ -93,16 +94,16 @@ export function createApi() {
   // «Я гость, пришёл посмотреть» — имя и, по желанию, контакт (в статистику группы не входит)
   LV.post('/:code/guest', dbLimit('guest', 10), wrap(async (req, res) => res.json(await attendance.guest(req.params.code, req.body || {}))));
   // попытка в режиме «сам» — свой вариант до ответа (для аналитики навыков)
-  LV.post('/:code/self-answer', rateLimit(60), wrap(async (req, res) => res.json(await attendance.selfAnswer(req.params.code, req.body || {}))));
+  LV.post('/:code/self-answer', rateLimit(300), wrap(async (req, res) => res.json(await attendance.selfAnswer(req.params.code, req.body || {}))));
   // голосование с устройств на слайде-вопросе: преподаватель — начать / статус / +15 с / закрыть; ученик — ответ / мой ответ
   LV.post('/:code/poll/start', requireTeacher, wrap(async (req, res) => res.json(await polls.start(req.params.code, req.body || {}))));
   LV.get('/:code/poll', requireTeacher, wrap(async (req, res) => res.json(await polls.status(req.params.code, req.query.slide, Date.now(), { peek: req.query.peek === '1' }))));
   LV.post('/:code/poll/extend', requireTeacher, wrap(async (req, res) => res.json(await polls.extend(req.params.code, req.body?.slide))));
   LV.post('/:code/poll/close', requireTeacher, wrap(async (req, res) => res.json(await polls.close(req.params.code, req.body || {}))));
-  LV.post('/:code/poll/answer', rateLimit(60), wrap(async (req, res) => res.json(await polls.answer(req.params.code, req.body || {}))));
+  LV.post('/:code/poll/answer', rateLimit(300), wrap(async (req, res) => res.json(await polls.answer(req.params.code, req.body || {}))));
   LV.get('/:code/poll/mine', wrap(async (req, res) => res.json(await polls.mine(req.params.code, { device: req.query.device, slide: req.query.slide }))));
   LV.post('/:code/check2', requireTeacher, wrap(async (req, res) => res.json(await attendance.startCheck2(req.params.code))));
-  LV.post('/:code/checkin', dbLimit('checkin', 20), wrap(async (req, res) => res.json(await attendance.checkin(req.params.code, req.body || {}, clientIp(req)))));
+  LV.post('/:code/checkin', dbLimit('checkin', 120), wrap(async (req, res) => res.json(await attendance.checkin(req.params.code, req.body || {}, clientIp(req)))));
   // ссылка урока для группы — только по программе группы (следующий урок и один после него; пройденные — для теста)
   LV.post('/create', requireTeacher, wrap(async (req, res) => {
     if (req.body?.group) await program.assertLink(req.body.group, req.body.lesson);
@@ -145,7 +146,7 @@ export function createApi() {
   }));
   // подготовка к уроку: ученик — список и «Всё готово»
   LV.get('/:code/prep', wrap(async (req, res) => res.json(await prep.mine(req.params.code, String(req.query.device || '')))));
-  LV.post('/:code/prep', rateLimit(20), wrap(async (req, res) => res.json(await prep.confirm(req.params.code, req.body?.device))));
+  LV.post('/:code/prep', rateLimit(120), wrap(async (req, res) => res.json(await prep.confirm(req.params.code, req.body?.device))));
   // второй экран преподавателя: присутствие на идущем занятии этой ссылки (кто в классе, онлайн, не пришёл, опоздал)
   LV.get('/:code/attendance', requireTeacher, wrap(async (req, res) => {
     const { room, meeting } = await attendance.meetingOf(req.params.code);

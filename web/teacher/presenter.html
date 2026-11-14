@@ -50,7 +50,7 @@
   let S = null, timer = null;
   ch.onmessage = (e) => { if (e.data && e.data.type === 'slide') { const changed = !S || S.i !== e.data.i || S.code !== e.data.code; const stepOnly = S && !changed && S.step !== e.data.step; S = e.data; if (changed) { draw(); tick(); } else if (stepOnly) { const eb = app.querySelector('.eyebrow'); if (eb) eb.textContent = `${S.lesson} · слайд ${S.i + 1} из ${S.n}${S.steps ? ` · шаг ${S.step + 1} из ${S.steps + 1}` : ''}${S.code ? '' : ' · без трансляции'}`; } } };
   // листать отсюда: презентация на проекторе, клавиатура и пульт-кликер — у этого окна
-  const send = (key) => ch.postMessage({ type: 'key', key });
+  const send = (key) => ch.postMessage({ type: 'key', key, code: S ? S.code : '' }); // листает только свою трансляцию
   document.addEventListener('keydown', (e) => {
     if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
     if (/^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown|PageUp|PageDown|Home|End| |Enter)$/.test(e.key)) { e.preventDefault(); send(e.key); }

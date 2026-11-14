@@ -303,3 +303,20 @@ ui('преподаватель: презентация → «Трансляци�
   assert.equal(on.open, true, 'голосование на слайде-вопросе началось');
   assert.deepEqual(errors(), []);
 });
+
+ui('трансляция открыта во второй вкладке — первая перестаёт вести («Вести отсюда» возвращает)', async () => {
+  await open(`/js/14/?live=${seed.code}#1`);
+  assert.ok(await waitFor("/^Эфир/.test(document.querySelector('#liveBtn').textContent)", 10000), 'вкладка ведёт трансляцию');
+  // другая вкладка той же трансляции объявила себя ведущей
+  await evaluate(`new BroadcastChannel('ml-live-owner').postMessage({ type: 'own', room: '${seed.code}', tab: 'other-tab' })`);
+  assert.ok(await waitFor("document.querySelector('#liveTaken')", 5000), 'плашка «ведётся в другой вкладке»');
+  const before = (await call('GET', `/api/live/${seed.code}`)).state.slide;
+  await evaluate("closeOverlays(), window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))"); // открытое окно трансляции перехватывает клавиши
+  await sleep(2500);
+  assert.equal((await call('GET', `/api/live/${seed.code}`)).state.slide, before, 'неведущая вкладка ученикам слайды не шлёт');
+  await tap('#liveTaken button');
+  assert.ok(await waitFor("!document.querySelector('#liveTaken')", 5000), '«Вести отсюда» — плашка ушла');
+  await sleep(2500);
+  assert.notEqual((await call('GET', `/api/live/${seed.code}`)).state.slide, before, 'снова ведёт — слайд ушёл ученикам');
+  assert.deepEqual(errors(), []);
+});

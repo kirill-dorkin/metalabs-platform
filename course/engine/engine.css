@@ -2883,3 +2883,6 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 .proj-steps kbd{font:600 13px var(--mono);padding:1px 6px;border-radius:6px;border:1px solid var(--line-2)}
 .proj-open{margin-left:6px;font:700 14px var(--sans);padding:6px 12px;border-radius:10px;border:0;background:var(--accent);color:var(--on-accent);cursor:pointer}
 .proj-card .try-modal-acts button{font-size:15px;padding:10px 20px;min-height:0}
+/* трансляция ведётся в другой вкладке */
+.live-taken{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:9850;display:flex;align-items:center;gap:14px;padding:10px 12px 10px 18px;border-radius:14px;background:var(--surface);color:var(--ink);border:1px solid var(--warn);box-shadow:0 12px 40px #0006;font:600 15px var(--sans)}
+.live-taken button{font:700 14px var(--sans);border:0;border-radius:10px;padding:8px 14px;background:var(--accent);color:var(--on-accent);cursor:pointer}

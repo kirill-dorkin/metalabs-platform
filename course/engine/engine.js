@@ -690,9 +690,36 @@ function fadeFrames(root) {
 // ───────── Второй экран преподавателя (/teacher/presenter.html): слайд — через BroadcastChannel, данные окно берёт с сервера само.
 // В Meet показывают только вкладку с презентацией — второй экран ученики не видят.
 let PRES = null;
+// Одна трансляция — одна ведущая вкладка: последняя открытая ведёт, в старой — «ведётся в другой вкладке» (иначе обе шлют ученикам свои слайды)
+let PASSIVE = false;
+const TAB_ID = Math.random().toString(36).slice(2, 10);
+let OWNER = null;
+function liveClaim() {
+  if (!TEACHER || !liveRoom || typeof BroadcastChannel === 'undefined') return;
+  if (!OWNER) {
+    OWNER = new BroadcastChannel('ml-live-owner');
+    OWNER.onmessage = (e) => {
+      const d = e.data || {};
+      if (d.type === 'own' && d.room === liveRoom && d.tab !== TAB_ID && !PASSIVE) liveYield();
+    };
+  }
+  PASSIVE = false;
+  document.getElementById('liveTaken')?.remove();
+  OWNER.postMessage({ type: 'own', room: liveRoom, tab: TAB_ID });
+}
+function liveYield() {
+  PASSIVE = true;
+  clearTimeout(livePushTimer); clearTimeout(POLL.autoTimer); clearInterval(POLL.timer);
+  if (document.getElementById('liveTaken')) return;
+  const el = document.createElement('div');
+  el.id = 'liveTaken'; el.className = 'live-taken';
+  el.innerHTML = '<span>Эта трансляция ведётся в другой вкладке — отсюда ученикам ничего не уходит.</span><button type="button">Вести отсюда</button>';
+  el.querySelector('button').addEventListener('click', () => { liveClaim(); render(false); livePush(); });
+  document.body.append(el);
+}
 const presText = (t) => String(t || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 function presSend() {
-  if (!PRES) return;
+  if (!PRES || PASSIVE) return;
   const s = slides[current], n = slides[current + 1];
   try {
     PRES.postMessage({ type: 'slide', code: liveRoom || '', lesson: TR.name + ' #' + L.n, i: current, n: slides.length, title: presText(s.title) || s.type, notes: presText(s.notes), kind: s.type,
@@ -706,7 +733,7 @@ function presInit() {
     if (!e.data) return;
     if (e.data.type === 'hello') presSend();
     // листать со второго экрана (фокус клавиатуры — на ноутбуке, презентация — на проекторе). Q (QR) — нельзя: он показался бы на проекторе
-    if (e.data.type === 'key' && /^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown| |Enter|PageUp|PageDown|Home|End|l|д)$/.test(e.data.key)) window.dispatchEvent(new KeyboardEvent('keydown', { key: e.data.key, bubbles: true }));
+    if (e.data.type === 'key' && !PASSIVE && (!e.data.code || e.data.code === (liveRoom || '')) && /^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown| |Enter|PageUp|PageDown|Home|End|l|д)$/.test(e.data.key)) window.dispatchEvent(new KeyboardEvent('keydown', { key: e.data.key, bubbles: true }));
   };
   const b = document.getElementById('presBtn');
   b.hidden = false;
@@ -1087,7 +1114,7 @@ async function pollStart(st, s, round) {
 function pollAuto() {
   clearTimeout(POLL.autoTimer);
   const s = slides[current];
-  if (exploring || !pollable(s) || (store[current] && store[current].poll) || POLL.auto.has(current)) return;
+  if (PASSIVE || exploring || !pollable(s) || (store[current] && store[current].poll) || POLL.auto.has(current)) return;
   const at = current;
   POLL.autoTimer = setTimeout(() => {
     const st = state();
@@ -1229,7 +1256,7 @@ async function pcheckSend(part, list, out, drop) {
   const zip = files.find((f) => /\.zip$/i.test(f.name));
   let body, type;
   if (zip) {
-    if (zip.size > 4 * 1024 * 1024) { out.innerHTML = '<p class="pc-err">Архив больше 4 МБ. Сожмите только папку практики — без node_modules и больших картинок.</p>'; return; }
+    if (zip.size > 4 * 1024 * 1024) { out.innerHTML = '<p class="pc-err">Архив больше 4 МБ. Нажмите «Выбрать папку целиком» и выберите папку практики: картинки не загружаются — проверяется только, что они на месте. Картинки из папки не удаляйте.</p>'; return; }
     body = zip; type = 'application/zip';
   } else if (L.track === 'git') {
     out.innerHTML = '<p class="pc-err">Для практики Git нужен ZIP всей папки — вместе со скрытой папкой .git (в ней история). На Mac: правый клик по папке → «Сжать». На Windows: «Отправить» → «Сжатая ZIP-папка».</p>'; return;
@@ -1484,7 +1511,7 @@ const liveFetch = (url, method, body) => fetch(url, { method, credentials: 'same
 function livePush() {
   clearTimeout(livePushTimer);
   livePushTimer = setTimeout(async () => {
-    if (!liveRoom || !(liveMode === 'live' || liveMode === 'free')) return;
+    if (PASSIVE || !liveRoom || !(liveMode === 'live' || liveMode === 'free')) return;
     const snap = liveSnapshot();
     if (ablyCh) ablyCh.publish('state', snap).catch(() => { /* ученики получат опросом */ });
     try {
@@ -1550,6 +1577,7 @@ async function liveGo() {
     liveMode = 'live';
     liveSave(); liveLabel(); liveShow('on'); liveBindUrl();
     ablyConnect(liveRoom, true);
+    liveClaim();
     render(false); // урок пошёл: на слайде-вопросе — голосование
     livePush();
   } catch (e) { notify('Нет связи с сервером'); }
@@ -1773,7 +1801,7 @@ async function checkTeacher() {
   if (ACCESS && ACCESS.code) { // открыли ссылку группы: пульт этой группы; если трансляция идёт — продолжаем её
     liveRoom = ACCESS.code; liveMode = ACCESS.mode || 'ready';
     liveSave(); liveLabel();
-    if ((liveMode === 'live' || liveMode === 'free')) { livePush(); ablyConnect(liveRoom, true); liveCheck(); }
+    if ((liveMode === 'live' || liveMode === 'free')) { liveClaim(); livePush(); ablyConnect(liveRoom, true); liveCheck(); }
     return;
   }
   try { const saved = JSON.parse(sessionStorage.getItem(LIVE_KEY) || 'null'); if (saved && saved.code) { liveRoom = saved.code; liveMode = ['free', 'ready', 'closed'].includes(saved.mode) ? saved.mode : 'live'; liveLabel(); if ((liveMode === 'live' || liveMode === 'free')) { livePush(); ablyConnect(liveRoom, true); liveCheck(); } } } catch (e) { /* */ }
