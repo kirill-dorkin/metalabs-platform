@@ -118,7 +118,20 @@ export async function studentReport(studentId, now = Date.now()) {
   const st = [...group.students, ...(group.archivedStudents || [])].find((x) => x.id === r.id);
   const [att, journal, a] = await Promise.all([groupAttendance(group, now), studentsTable(0, group), groupAnalytics(group, now)]);
   const key = 's:' + st.id;
+  // занятия прежних групп ученика (объединение групп): тогда он был в другой группе
+  let before = [];
+  try {
+    const moves = await db.all('SELECT * FROM student_moves WHERE student_id = ? ORDER BY at', [st.id]);
+    for (const mv of moves) {
+      const g0 = await groups.get(mv.from_group, { withArchived: true }).catch(() => null);
+      if (!g0) continue;
+      const a0 = await groupAttendance(g0, now);
+      before = before.concat(a0.meetings.filter((m) => m.startedAt >= Number(mv.from_since) - 60_000 && m.startedAt < Number(mv.at) && m.cells[key])
+        .map((m) => ({ id: m.id, lessonId: m.lessonId, name: program.lessonName(m.lessonId), startedAt: m.startedAt, endedAt: m.endedAt, endReason: m.endReason, scheduledAt: m.scheduledAt, live: m.live, minutes: m.minutes, cell: m.cells[key], groupTitle: g0.title })));
+    }
+  } catch { before = []; }
   const meetings = att.meetings.map((m) => ({ id: m.id, lessonId: m.lessonId, name: program.lessonName(m.lessonId), startedAt: m.startedAt, endedAt: m.endedAt, endReason: m.endReason, scheduledAt: m.scheduledAt, live: m.live, minutes: m.minutes, cell: m.cells[key] || null }))
+    .concat(before)
     .concat((att.nodata || []).map((x) => ({ id: x.id, nodata: true, startedAt: x.startedAt })))
     .sort((x, y) => y.startedAt - x.startedAt);
   const row = journal.rows.find((x) => x.key === key) || { cells: {}, passed: 0, lessons: 0, avg: null };

@@ -284,6 +284,27 @@ const SCHEMA = (big) => [
     at ${big} NOT NULL,
     PRIMARY KEY (group_id, lesson_id, student_id)
   )`,
+  // объединение групп: группа from влита в into (её ученики, устройства и ссылки уроков — в into; from — в архиве). Можно отменить
+  `CREATE TABLE IF NOT EXISTS group_merges (
+    id TEXT PRIMARY KEY,
+    from_group TEXT NOT NULL,
+    into_group TEXT NOT NULL,
+    at ${big} NOT NULL,
+    students TEXT NOT NULL,
+    rooms TEXT NOT NULL,
+    undone_at ${big}
+  )`,
+  `CREATE INDEX IF NOT EXISTS group_merges_groups ON group_merges(from_group, into_group)`,
+  // переход ученика между группами: в from_group он был с from_since до at (для истории занятий старой группы)
+  `CREATE TABLE IF NOT EXISTS student_moves (
+    student_id TEXT NOT NULL,
+    from_group TEXT NOT NULL,
+    to_group TEXT NOT NULL,
+    from_since ${big} NOT NULL,
+    at ${big} NOT NULL,
+    PRIMARY KEY (student_id, at)
+  )`,
+  `CREATE INDEX IF NOT EXISTS student_moves_from ON student_moves(from_group)`,
   // наблюдения преподавателя о группе (SPEC.md, модуль 13) — с датой, профиль не меняют
   `CREATE TABLE IF NOT EXISTS group_notes (
     id TEXT PRIMARY KEY,
@@ -367,7 +388,8 @@ const MIGRATIONS = [
   ['class_meetings', 'practice_at', 'BIGINT'],
   ['attendance', 'main_ms', 'BIGINT NOT NULL DEFAULT 0'],
   ['attendance', 'last_hidden', 'INTEGER'],
-  ['attendance', 'last_net', 'TEXT'], // сеть последнего сигнала — у Wi-Fi школы бывает несколько адресов // последний сигнал — страница в фоне (ученик ушёл в приложение Meet)
+  ['attendance', 'last_net', 'TEXT'],
+  ['students', 'joined_at', 'BIGINT'], // с какого момента ученик в текущей группе (объединение групп); пусто — с created_at // сеть последнего сигнала — у Wi-Fi школы бывает несколько адресов // последний сигнал — страница в фоне (ученик ушёл в приложение Meet)
   // голосование: первоначальный конец таймера (продлевать — не больше чем на 2 минуты сверх него)
   ['polls', 'base_ends', 'BIGINT'],
 ];

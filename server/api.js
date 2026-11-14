@@ -20,6 +20,7 @@ import * as warmup from './services/warmup.js';
 import * as practice from './services/practice.js';
 import * as profile from './services/profile.js';
 import * as prep from './services/prep.js';
+import * as merges from './services/merge.js';
 import { readZip } from './zip.js';
 import { rateLimit as dbLimit, limit as dbHit, exhausted as dbExhausted } from './limits.js';
 import { studentsTable } from './services/students.js';
@@ -289,8 +290,12 @@ export function createApi() {
   T.get('/lessons/:track/:n/program', wrap(async (req, res) => res.json(await analytics.lessonForGroups(lessonId(req)))));
   T.get('/groups/:id', wrap(async (req, res) => {
     const g = await groups.get(req.params.id);
-    res.json({ group: g, journal: await studentsTable(req.query.since, g), attendance: await attendance.groupAttendance(g) });
+    res.json({ group: g, journal: await studentsTable(req.query.since, g), attendance: await attendance.groupAttendance(g), merges: await merges.mergesOf(g.id) });
   }));
+  // объединение групп: что будет → объединить (группа :id продолжает, from — вливается) → отменить
+  T.get('/groups/:id/merge-preview', wrap(async (req, res) => res.json(await merges.preview(req.params.id, String(req.query.from || '')))));
+  T.post('/groups/:id/merge', wrap(async (req, res) => res.json(await merges.merge(req.params.id, String(req.body?.from || ''), { title: req.body?.title, position: req.body?.position, schedule: req.body?.schedule }))));
+  T.post('/merges/:mid/undo', wrap(async (req, res) => res.json(await merges.undo(req.params.mid))));
   // посещаемость урока: занятия группы (идущее — первым)
   T.get('/lessons/:track/:n/attendance', wrap(async (req, res) => res.json(await attendance.lessonMeetings(lessonId(req), req.query.group || null))));
   T.get('/groups/:id/journal.csv', wrap(async (req, res) => {

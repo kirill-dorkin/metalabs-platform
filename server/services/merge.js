@@ -1,0 +1,102 @@
+// Объединение групп (решение преподавателя 14.11.2026: в CRM компании этого нет — делаем у себя).
+// Была 14 группа, через месяц стартовала 15, потом их объединили: ученики одной группы переходят в другую целиком.
+//   • ученики — со всей историей (тесты, навыки, практика по ученику), устройствами и кодами (совпал код — новый, преподавателю — список);
+//   • прошлые занятия не переписываются: занятия старой группы — с её учениками, в новой группе ученики считаются с момента объединения;
+//   • продолжает выбранная группа: её программа и расписание (следующий урок можно задать сразу); ссылки уроков старой группы
+//     (уже вставленные в CRM) ведут в объединённую; старая группа — в архиве с пометкой; объединение можно отменить.
+import crypto from 'node:crypto';
+import { getDb } from '../db.js';
+import { HttpError } from '../http.js';
+import * as groups from './groups.js';
+import * as program from './program.js';
+
+const MAX_STUDENTS = 80;
+const newPin = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+
+async function pair(intoId, fromId) {
+  if (!intoId || !fromId || intoId === fromId) throw new HttpError(400, 'Выберите другую группу');
+  const into = await groups.get(intoId, { withArchived: true });
+  const from = await groups.get(fromId, { withArchived: true });
+  if (into.archived || from.archived) throw new HttpError(409, 'Группа в архиве — сначала верните её из архива');
+  const names = new Set(into.students.map((s) => s.key));
+  const dupes = from.students.filter((s) => names.has(s.key)).map((s) => s.fullName);
+  const taken = new Set([...into.students, ...(into.archivedStudents || [])].map((s) => s.pin));
+  const newCodes = [...from.students, ...(from.archivedStudents || [])].filter((s) => taken.has(s.pin)).map((s) => s.fullName);
+  return { into, from, dupes, newCodes, total: into.count + from.count };
+}
+
+// Что будет: сколько учеников перейдёт, у кого сменится код, что мешает
+export async function preview(intoId, fromId) {
+  const { into, from, dupes, newCodes, total } = await pair(intoId, fromId);
+  const problems = [];
+  if (dupes.length) problems.push(`Есть в обеих группах: ${dupes.join(', ')}. Уберите лишнего из одной группы («Ещё» → «Убрать из группы») и объедините снова.`);
+  if (total > MAX_STUDENTS) problems.push(`Вместе ${total} учеников — больше ${MAX_STUDENTS}.`);
+  return { into: { id: into.id, title: into.title, count: into.count }, from: { id: from.id, title: from.title, count: from.count }, total, newCodes, problems, ok: !problems.length };
+}
+
+// Объединить: from влить в into
+export async function merge(intoId, fromId, { title, position, schedule } = {}, now = Date.now()) {
+  const { into, from, dupes, total } = await pair(intoId, fromId);
+  if (dupes.length) throw new HttpError(409, `Есть в обеих группах: ${dupes.join(', ')}. Уберите лишнего из одной группы и объедините снова.`);
+  if (total > MAX_STUDENTS) throw new HttpError(409, `Вместе ${total} учеников — больше ${MAX_STUDENTS}.`);
+  const db = await getDb();
+  const taken = new Set([...into.students, ...(into.archivedStudents || [])].map((s) => s.pin));
+  const moving = [...from.students, ...(from.archivedStudents || [])];
+  const newCodes = [];
+  for (const s of moving) {
+    let pin = s.pin;
+    if (taken.has(pin)) { do pin = newPin(); while (taken.has(pin)); newCodes.push({ id: s.id, name: s.fullName, pin }); }
+    taken.add(pin);
+    await db.run('INSERT INTO student_moves (student_id, from_group, to_group, from_since, at) VALUES (?, ?, ?, ?, ?)', [s.id, from.id, into.id, s.joinedAt || s.createdAt || 0, now]);
+    await db.run('UPDATE students SET group_id = ?, joined_at = ?, pin = ? WHERE id = ?', [into.id, now, pin, s.id]);
+    await db.run('UPDATE student_devices SET group_id = ? WHERE student_id = ?', [into.id, s.id]);
+  }
+  // ссылки уроков старой группы (могли уже уйти в CRM) — в объединённую группу
+  const rooms = (await db.all('SELECT code FROM live_rooms WHERE group_id = ?', [from.id])).map((r) => r.code);
+  if (rooms.length) await db.run(`UPDATE live_rooms SET group_id = ? WHERE code IN (${rooms.map(() => '?').join(', ')})`, [into.id, ...rooms]);
+  await db.run('UPDATE study_groups SET archived = 1 WHERE id = ?', [from.id]);
+  const t = String(title || '').trim();
+  if (t && t !== into.title) await groups.update(into.id, { title: t });
+  const id = crypto.randomBytes(6).toString('base64url');
+  await db.run('INSERT INTO group_merges (id, from_group, into_group, at, students, rooms, undone_at) VALUES (?, ?, ?, ?, ?, ?, NULL)',
+    [id, from.id, into.id, now, JSON.stringify(moving.map((s) => s.id)), JSON.stringify(rooms)]);
+  groups.forgetGroup(into.id); groups.forgetGroup(from.id);
+  if (position) await program.setPosition(into.id, position, now);
+  if (Array.isArray(schedule) && schedule.length) await groups.setSchedule(into.id, schedule); // вместе — новое время (например, 19:00)
+  return { id, group: await groups.get(into.id), moved: moving.length, newCodes };
+}
+
+// Отменить: ученики (кто ещё в объединённой группе) — обратно, ссылки — обратно, старая группа — из архива.
+// Занятия, которые прошли вместе, остаются в истории объединённой группы — с этими учениками.
+export async function undo(mergeId, now = Date.now()) {
+  const db = await getDb();
+  const m = await db.get('SELECT * FROM group_merges WHERE id = ?', [String(mergeId || '')]);
+  if (!m) throw new HttpError(404, 'Объединение не найдено');
+  if (m.undone_at) throw new HttpError(409, 'Объединение уже отменено');
+  const ids = JSON.parse(m.students || '[]');
+  const back = ids.length ? await db.all(`SELECT * FROM students WHERE group_id = ? AND id IN (${ids.map(() => '?').join(', ')})`, [m.into_group, ...ids]) : [];
+  for (const s of back) {
+    await db.run('INSERT INTO student_moves (student_id, from_group, to_group, from_since, at) VALUES (?, ?, ?, ?, ?)', [s.id, m.into_group, m.from_group, Number(s.joined_at) || Number(m.at), now]);
+    await db.run('UPDATE students SET group_id = ?, joined_at = ? WHERE id = ?', [m.from_group, now, s.id]);
+    await db.run('UPDATE student_devices SET group_id = ? WHERE student_id = ?', [m.from_group, s.id]);
+  }
+  const rooms = JSON.parse(m.rooms || '[]');
+  if (rooms.length) await db.run(`UPDATE live_rooms SET group_id = ? WHERE group_id = ? AND code IN (${rooms.map(() => '?').join(', ')})`, [m.from_group, m.into_group, ...rooms]);
+  await db.run('UPDATE study_groups SET archived = 0 WHERE id = ?', [m.from_group]);
+  await db.run('UPDATE group_merges SET undone_at = ? WHERE id = ?', [now, m.id]);
+  groups.forgetGroup(m.into_group); groups.forgetGroup(m.from_group);
+  return { ok: true, back: back.length, from: m.from_group, into: m.into_group };
+}
+
+// Для страницы группы: во что влита (архивная) и что в неё влито
+export async function mergesOf(groupId) {
+  const db = await getDb();
+  let rows = [];
+  try { rows = await db.all('SELECT * FROM group_merges WHERE (from_group = ? OR into_group = ?) AND undone_at IS NULL ORDER BY at DESC', [groupId, groupId]); } catch { return { into: null, from: [] }; }
+  const title = async (id) => { const g = await groups.find(id, { withArchived: true }); return g ? g.title : 'группа'; };
+  const intoRow = rows.find((r) => r.from_group === groupId);
+  return {
+    into: intoRow ? { id: intoRow.id, group: intoRow.into_group, title: await title(intoRow.into_group), at: Number(intoRow.at) } : null,
+    from: await Promise.all(rows.filter((r) => r.into_group === groupId).map(async (r) => ({ id: r.id, group: r.from_group, title: await title(r.from_group), at: Number(r.at), students: JSON.parse(r.students || '[]').length }))),
+  };
+}

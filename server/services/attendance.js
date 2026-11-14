@@ -397,7 +397,11 @@ async function meetingsView(db, meetings, groupOf, now) {
     const group = groupOf(m.group_id);
     // ученик, которого вписали в группу после занятия, на нём не «не был» — его тогда ещё не было в списке
     const end0 = m.live ? now : Number(m.end || m.ended_at || m.last_teacher_at || m.started_at);
-    const list = (group ? group.students : []).filter((s) => !s.createdAt || s.createdAt <= end0);
+    const start0 = Number(m.started_at);
+    const cur = (group ? group.students : []).filter((s) => !(s.joinedAt || s.createdAt) || (s.joinedAt || s.createdAt) <= end0);
+    // ученики, которые были в группе на этом занятии, а потом перешли (объединение групп)
+    const gone = (group && group.movedOut ? group.movedOut : []).filter((s) => s.since <= end0 && s.movedAt > start0 && !cur.some((c) => c.id === s.id));
+    const list = [...cur, ...gone.filter((s, i, a) => a.findIndex((x) => x.id === s.id) === i)];
     const all = rows.filter((r) => r.meeting_id === m.id);
     const mine = all.filter((r) => !r.guest_id);
     const guests = all.filter((r) => r.guest_id).map((r) => ({ name: r.full_name, guestId: r.guest_id, minutes: Math.round(Number(r.online_ms) / 60_000), place: Number(r.class_beats) >= Number(r.online_beats) ? 'class' : 'online', firstSeen: Number(r.first_seen) }));

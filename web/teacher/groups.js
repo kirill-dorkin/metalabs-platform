@@ -86,9 +86,9 @@ async function renderList() {
 let editing = null; // id ученика, у которого открыта правка ФИО
 
 async function renderGroup(id) {
-  let g, j, att, full, an;
+  let g, j, att, full, an, mg;
   try {
-    [{ group: g, journal: j, attendance: att }, full, an] = await Promise.all([api('/api/teacher/groups/' + id), api('/api/teacher/groups/' + id + '/students'), api('/api/teacher/groups/' + id + '/analytics')]);
+    [{ group: g, journal: j, attendance: att, merges: mg }, full, an] = await Promise.all([api('/api/teacher/groups/' + id), api('/api/teacher/groups/' + id + '/students'), api('/api/teacher/groups/' + id + '/analytics')]);
   } catch (e) { return fail(e); }
   const per = att?.perStudent || {};
   const devs = Object.fromEntries((full.students || []).map((x) => [x.id, x.devices || 0]));
@@ -139,12 +139,14 @@ async function renderGroup(id) {
       <span class="eyebrow" style="margin:16px 0 6px">${g.archived ? 'Группа в архиве · ' : ''}${g.count ? students(g.count) : 'учеников пока нет'}</span>
       <h1 class="title" style="font-size:40px">${esc(g.title)}</h1></div>
       <div class="actions"><a class="action secondary" href="#/exams" id="toExam">Итоговый тест группы</a><a class="action ghost" href="/api/teacher/groups/${g.id}/journal.csv">Скачать результаты тестов (CSV)</a></div></section>
-    ${an.program.set ? analyticsCard(an) : programSetup(g)}
+    ${mergeBanner(g, mg)}
+    ${mg && mg.into ? '' : an.program.set ? analyticsCard(an) : programSetup(g)}
     <div id="profileBox"></div>
     ${studentsCard}
     <div id="skillsBox"></div>
     <div id="guestsBox"></div>
     ${scheduleCard(g)}
+    ${g.archived ? '' : `<details class="card lp-more" id="mergeCard"><summary><b>Объединить с другой группой</b> <span class="muted small">— две группы стали учиться вместе (в CRM компании такого нет)</span></summary><div id="mergeBody"><p class="note">Загружаю…</p></div></details>`}
     ${attendanceCard(g, att, j)}
     ${testsCard(g, j)}
     <details class="card lp-more" id="settings"><summary><b>Название группы и архив</b></summary>
@@ -165,6 +167,12 @@ async function renderGroup(id) {
   loadGuests(g, again);
   loadSkills(g);
   loadProfile(g);
+  $('#mergeCard')?.addEventListener('toggle', (e) => { if (e.target.open) loadMerge(g); });
+  $$('[data-undo-merge]').forEach((b) => b.addEventListener('click', async () => {
+    const ok = await confirmDialog({ title: 'Отменить объединение?', text: '<p class="note">Ученики вернутся в свою группу (со своими устройствами и кодами), ссылки уроков — тоже. Занятия, которые уже прошли вместе, останутся в истории объединённой группы.</p>', ok: 'Отменить объединение' });
+    if (!ok) return;
+    try { const r = await api('/api/teacher/merges/' + b.dataset.undoMerge + '/undo', { method: 'POST' }); toast('Объединение отменено: вернулось учеников — ' + r.back); renderGroup(g.id); } catch (err) { toast(err.message); }
+  }));
 
   app.onclick = async (e) => {
     const m = e.target.closest('[data-mode]');
@@ -317,6 +325,76 @@ function printCodes(g) {
   </style></head><body><div class="top"><button onclick="print()">Печать</button><span>${esc(g.title)} · ${g.students.length} учеников · разрежьте по пунктиру и раздайте лично</span></div>
   <div class="g">${g.students.map(card).join('')}</div></body></html>`);
   w.document.close();
+}
+
+// ───────── Объединение групп
+function mergeBanner(g, mg) {
+  if (!mg) return '';
+  const day = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  if (mg.into) return `<div class="callout orange" style="margin-bottom:16px"><b>Группа объединена в «${esc(mg.into.title)}» ${esc(day(mg.into.at))}.</b> Ученики, их коды и ссылки уроков теперь там; прошлые занятия этой группы — ниже, как были.
+    <div class="actions" style="margin-top:10px"><a class="action secondary" href="#/groups/${esc(mg.into.group)}">Открыть «${esc(mg.into.title)}»</a><button type="button" class="action ghost" data-undo-merge="${esc(mg.into.id)}">Отменить объединение</button></div></div>`;
+  if (mg.from && mg.from.length) return `<p class="note" style="margin:-6px 0 16px">Влиты: ${mg.from.map((x) => `«${esc(x.title)}» (${esc(day(x.at))}, учеников: ${x.students}) <button type="button" class="text-btn" data-undo-merge="${esc(x.id)}">отменить</button>`).join(' · ')}</p>`;
+  return '';
+}
+
+async function loadMerge(g) {
+  const box = $('#mergeBody');
+  if (!box || box.dataset.ready) return;
+  let all = [];
+  try { all = (await api('/api/teacher/groups')).filter((x) => x.id !== g.id && !x.archived); } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  box.dataset.ready = '1';
+  if (!all.length) { box.innerHTML = '<p class="note">Других групп нет — объединять не с чем.</p>'; return; }
+  box.innerHTML = `<form class="stack mg-form" id="mergeForm" style="margin-top:12px">
+    <label class="field"><span>С какой группой</span><select class="input" name="other">${all.map((x) => `<option value="${esc(x.id)}">${esc(x.title)} · ${students(x.count)}</option>`).join('')}</select></label>
+    <div class="field"><span>Какая группа продолжает — её программа, ссылки и история; другая вливается в неё и уходит в архив</span>
+      <div class="gp-mode mg-keep" role="radiogroup"><button type="button" class="on" data-keep="this">${esc(g.title)}</button><button type="button" data-keep="other"></button></div></div>
+    <label class="field"><span>Название объединённой группы</span><input class="input" name="gname" maxlength="60"></label>
+    <label class="field"><span>Следующий урок объединённой группы</span><select class="input" name="position"><option value="">— как сейчас у продолжающей группы —</option>${lessonOptions('')}</select></label>
+    <div class="field"><span>Расписание объединённой группы (вместе — например, в 19:00)</span>
+      <div class="gp-days mg-days">${DAYS.map((d, i) => `<label><input type="checkbox" name="d" value="${i + 1}"> ${d}</label>`).join('')}</div>
+      <input class="input" type="time" name="t" style="max-width:160px;margin-top:6px"></div>
+    <div class="mg-preview note"></div>
+    <div class="actions"><button class="action">Объединить</button></div></form>`;
+  const f = $('#mergeForm', box);
+  let keep = 'this';
+  const other = () => all.find((x) => x.id === f.other.value);
+  const cont = () => (keep === 'this' ? g : other());
+  const fill = async () => {
+    const o = other(), c = cont();
+    $('[data-keep="other"]', f).textContent = o.title;
+    $$('[data-keep]', f).forEach((b) => b.classList.toggle('on', b.dataset.keep === keep));
+    f.gname.value = c.title;
+    const sch = c.schedule || [];
+    $$('input[name="d"]', f).forEach((x) => { x.checked = sch.some((y) => y.d === Number(x.value)); });
+    f.t.value = sch[0]?.t || '';
+    const into = keep === 'this' ? g.id : o.id, from = keep === 'this' ? o.id : g.id;
+    const pv = $('.mg-preview', f);
+    pv.textContent = 'Проверяю…';
+    try {
+      const d = await api(`/api/teacher/groups/${into}/merge-preview?from=${from}`);
+      pv.innerHTML = `«${esc(d.from.title)}» (${students(d.from.count)}) вольётся в «${esc(d.into.title)}» — вместе ${students(d.total)}. Коды учеников и их устройства сохранятся${d.newCodes.length ? `; новый код (совпал с кодом в другой группе): ${esc(d.newCodes.join(', '))}` : ''}. Прошлые занятия обеих групп останутся как были; ссылки уроков «${esc(d.from.title)}» будут вести в объединённую группу.`
+        + (d.problems.length ? `<br><b class="pg-low">${d.problems.map(esc).join('<br>')}</b>` : '');
+      f.querySelector('button.action').disabled = !d.ok;
+    } catch (e) { pv.textContent = e.message; }
+  };
+  f.other.addEventListener('change', fill);
+  $$('[data-keep]', f).forEach((b) => b.addEventListener('click', () => { keep = b.dataset.keep; fill(); }));
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const o = other(), into = keep === 'this' ? g.id : o.id, from = keep === 'this' ? o.id : g.id;
+    const days = $$('input[name="d"]:checked', f).map((x) => Number(x.value));
+    const schedule = days.length && f.t.value ? days.map((d) => ({ d, t: f.t.value })) : null;
+    const fromTitle = keep === 'this' ? o.title : g.title;
+    const ok = await confirmDialog({ title: `Объединить: «${fromTitle}» → «${f.gname.value || cont().title}»?`, text: `<p class="note">«${esc(fromTitle)}» уйдёт в архив, её ученики перейдут со всей историей. Объединение можно отменить на странице группы.</p>`, ok: 'Объединить' });
+    if (!ok) return;
+    try {
+      const r = await api(`/api/teacher/groups/${into}/merge`, { method: 'POST', body: { from, title: f.gname.value, position: f.position.value || null, schedule } });
+      if (r.newCodes.length) await confirmDialog({ title: 'У этих учеников новый код', text: `<p class="note">Их код совпал с кодом в другой группе. Отправьте им новый код лично (устройства, где код уже введён, по-прежнему узнаются):</p><ul>${r.newCodes.map((x) => `<li>${esc(x.name)} — <b>${esc(x.pin)}</b></li>`).join('')}</ul>`, ok: 'Понятно' });
+      toast(`Объединено: перешло учеников — ${r.moved}`);
+      if (into === g.id) renderGroup(g.id); else location.hash = '#/groups/' + into;
+    } catch (err) { toast(err.message); }
+  });
+  fill();
 }
 
 // ───────── Гости урока: кто приходил посмотреть; «Записать в группу» — гость становится учеником (его устройство — тоже)

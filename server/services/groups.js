@@ -56,7 +56,7 @@ const cleanTitle = (t) => {
 const studentView = (r, devices = 0) => ({
   id: r.id, groupId: r.group_id, lastName: r.last_name, firstName: r.first_name, middleName: r.middle_name || '',
   fullName: r.full_name, key: r.name_key, mode: r.study_mode === 'online' ? 'online' : 'class', archived: !!Number(r.archived),
-  pin: r.pin, devices, createdAt: Number(r.created_at) || 0,
+  pin: r.pin, devices, createdAt: Number(r.created_at) || 0, joinedAt: Number(r.joined_at) || 0,
 });
 const byName = (a, b) => a.fullName.localeCompare(b.fullName, 'ru');
 
@@ -93,6 +93,15 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
   const devices = withDevices
     ? Object.fromEntries((await db.all(`SELECT student_id, COUNT(*) AS n FROM student_devices WHERE group_id IN (${q}) GROUP BY student_id`, ids)).map((x) => [x.student_id, Number(x.n)]))
     : {};
+  let movedOut = [];
+  try {
+    const mv = await db.all(`SELECT * FROM student_moves WHERE from_group IN (${q})`, ids);
+    if (mv.length) {
+      const st = await db.all(`SELECT * FROM students WHERE id IN (${mv.map(() => '?').join(', ')})`, mv.map((x) => x.student_id));
+      const byId = Object.fromEntries(st.map((x) => [x.id, x]));
+      movedOut = mv.filter((x) => byId[x.student_id]).map((x) => ({ ...studentView(byId[x.student_id]), fromGroup: x.from_group, since: Number(x.from_since), movedAt: Number(x.at) }));
+    }
+  } catch { movedOut = []; } // таблицы ещё нет
   // фамилия и имя, которые есть у действующих учеников в нескольких группах: старые записи по ним не относим ни к одной
   const shared = new Set((await db.all('SELECT name_key FROM students WHERE archived = 0 GROUP BY name_key HAVING COUNT(DISTINCT group_id) > 1')).map((x) => x.name_key));
   return rows.map((r) => {
@@ -104,6 +113,8 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
       ...(withArchived ? { archivedStudents: all.filter((s) => s.archived) } : {}),
     };
     Object.defineProperty(g, 'sharedKeys', { value: shared, enumerable: false }); // служебное, в ответы не уходит
+    // ушедшие из группы (объединение): для прошлых занятий этой группы — они тогда были в ней
+    Object.defineProperty(g, 'movedOut', { value: movedOut.filter((x) => x.fromGroup === r.id), enumerable: false });
     return g;
   });
 }
@@ -119,6 +130,7 @@ const cache = new Map();
 const CACHE_MS = 30_000;
 const idCache = new Map(); // «группа:устройство» → ученик, на 60 секунд (сигнал «я здесь» не ходит в базу каждый раз)
 const forget = (id) => cache.delete(String(id));
+export const forgetGroup = (id) => { forget(id); idCache.clear(); };
 
 export async function find(id, opts = {}) {
   if (!id) return null;
