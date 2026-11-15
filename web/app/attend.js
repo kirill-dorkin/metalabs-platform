@@ -40,11 +40,15 @@
   .att-card .att-alt{background:#fff;color:#20231d;border-color:#b9bfae}
   .att-chip.q-wait{border-color:#d7ff6a}.att-chip.q-now{background:#d7ff6a;color:#1b2310;border-color:#d7ff6a}.att-chip.q-now button{color:#1b2310}.att-chip.q-now i{background:#1b2310;box-shadow:none}
   @media (max-width:420px){.att-list{grid-template-columns:1fr}}
-  @media (max-width:760px){.att-chip{top:auto;bottom:14px}}`;
+  @media (max-width:760px){.att-chip{top:auto;bottom:14px}}
+  .att-my{display:flex;flex-direction:column;gap:10px;max-height:56vh;overflow:auto;margin:6px 0 14px;text-align:left}
+  .att-my-q{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid #e2e2da;border-radius:12px;font:500 14px/1.4 Inter,system-ui,sans-serif;color:#20231d}
+  .att-my-q b{font-weight:650}.att-my-q small{color:#5b6070;font-size:13px;line-height:1.45}`;
   document.head.append(css);
 
   // me — { name, free }: ученик, которого узнал сервер (по устройству или коду); free — группа без списка, имя вводом
   let group = null, me = null, timer = null, chip = null, prep = null, nameAgain = false;
+  let my = { items: [] }, myTimer = null; // «Мои ответы» (15.11): свои ответы в закрытых голосованиях занятия
   let q = { status: 'none' }, qTimer = null; // вопрос ученика: none | wait (place — номер в очереди) | now (преподаватель слушает) // prep — подготовка к уроку (модуль 9)
 
   function overlay(html) {
@@ -209,7 +213,7 @@
     if (state === 'on' && q.status === 'now') chip.innerHTML = '<i></i><span>Преподаватель слушает вас — включите микрофон в Meet и говорите</span> <button type="button" data-a="qx">готово</button>';
     else if (state === 'on' && q.status === 'wait') chip.innerHTML = '<i></i><span>✋ Ваш вопрос в очереди' + (q.place ? ': ' + q.place + '-й' : '') + ' — преподаватель позовёт</span> <button type="button" data-a="qx">снять</button>';
     else if (state === 'on') chip.innerHTML = '<i></i><span>Вы на уроке' + (place === 'class' ? ' · в классе' : place === 'online' ? ' · онлайн' : '') + '</span><span class="att-note"></span> · ' + who
-      + ' <button type="button" data-a="q">✋ Вопрос</button> <button type="button" data-a="me">не вы?</button>';
+      + ' <button type="button" data-a="q">✋ Вопрос</button>' + (my.items.length ? ' <button type="button" data-a="my">Мои ответы ' + my.right + '/' + my.total + '</button>' : '') + ' <button type="button" data-a="me">не вы?</button>';
     else if (state === 'excused') chip.innerHTML = '<i></i><span>Вы отпросились</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>';
     else chip.innerHTML = '<i></i><span>Урок скоро начнётся</span> · ' + who + (prep && prep.items.length && !prep.ready ? ' <button type="button" data-a="prep">Подготовка</button>' : prep && prep.ready ? ' <span>· готовы ✓</span>' : '') + ' <button type="button" data-a="ex">Не смогу быть</button>';
     chip.onclick = async (e) => {
@@ -223,8 +227,31 @@
       if (a.dataset.a === 'prep') askPrep();
       if (a.dataset.a === 'cc') askClassCode(false);
       if (a.dataset.a === 'q') askQuestion();
+      if (a.dataset.a === 'my') showMy();
       if (a.dataset.a === 'qx') { try { q = await post('/question/cancel', { device: device(), name: me.free ? me.name : undefined }); } catch (err) { /* */ } repaint(); }
     };
+  }
+
+  // ───────── «Мои ответы» (15.11): в каждом закрытом голосовании — что нажимал, итог, верный ответ и объяснение. Только свои.
+  const L8 = (i) => (i >= 0 ? String.fromCharCode(65 + i) : '—');
+  async function loadMy() {
+    if (!me || me.guest) return;
+    try {
+      const d = await (await fetch('/api/live/' + code + '/poll/my?device=' + encodeURIComponent(device()), { cache: 'no-store' })).json();
+      const had = my.items.length;
+      my = d && d.items ? d : { items: [] };
+      if (my.items.length !== had && lastPaint) paintChip(lastPaint[0], lastPaint[1]);
+    } catch (e) { /* нет сети — в следующий раз */ }
+  }
+  function showMy() {
+    const tone = { sure: '#2e7d32', changed: '#2e7d32', fixed: '#5b7a12', broke: '#b26a00', wrong: '#b4233a', none: '#6b6f7b' };
+    const ov = overlay('<h2>Мои ответы на уроке</h2><p>Верно ' + my.right + ' из ' + my.total + '. Нажатия — по порядку: видно, где передумали.</p>'
+      + '<div class="att-my">' + my.items.map((x) => '<div class="att-my-q"><b>' + esc(x.question || x.title) + '</b>'
+        + '<span style="color:' + (tone[x.status] || '#6b6f7b') + '">' + (x.status === 'none' ? 'Вы не ответили' : 'Вы: ' + x.path.map(L8).join(' → ')) + (x.verdict ? ' · ' + esc(x.verdict) : '') + (x.sec !== null && x.status !== 'none' ? ' · ' + x.sec + ' с' : '') + '</span>'
+        + (x.correct !== null && x.correct >= 0 ? '<span>Верно: <b>' + L8(x.correct) + '</b> «' + esc(x.choices[x.correct] || '') + '»' + (x.classAnswered ? ' · у класса верно ' + x.classRight + ' из ' + x.classAnswered : '') + '</span>' : '')
+        + (x.explain ? '<small>' + esc(x.explain) + '</small>' : '') + '</div>').join('') + '</div>'
+      + '<button class="att-go" type="button" id="myOk">Понятно</button>');
+    ov.addEventListener('click', (e) => { if (e.target.id === 'myOk' || e.target === ov) ov.remove(); });
   }
 
   // ───────── «У меня вопрос» (14.11): очередь у преподавателя на презентации; «Слушаю» — ученик говорит в Meet
@@ -319,6 +346,7 @@
       nameAgain = false;
     }
     if (!me) { chip?.remove(); chip = null; return; }
+    clearInterval(myTimer); loadMy(); myTimer = setInterval(loadMy, 40_000);
     if (!me.guest) {
       try { prep = await (await fetch('/api/live/' + code + '/prep?device=' + encodeURIComponent(device()) + (me.free ? '&name=' + encodeURIComponent(me.name) : ''), { cache: 'no-store' })).json(); } catch (e) { prep = null; }
       // до начала урока — один раз показать, что подготовить

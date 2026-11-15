@@ -22,6 +22,7 @@ import * as profile from './services/profile.js';
 import * as prep from './services/prep.js';
 import * as share from './services/share.js';
 import * as enroll from './services/enroll.js';
+import * as pollstats from './services/pollstats.js';
 import * as questions from './services/questions.js';
 import * as merges from './services/merge.js';
 import { readZip } from './zip.js';
@@ -122,6 +123,8 @@ export function createApi() {
   LV.post('/:code/poll/extend', requireTeacher, wrap(async (req, res) => res.json(await polls.extend(req.params.code, req.body?.slide))));
   LV.post('/:code/poll/close', requireTeacher, wrap(async (req, res) => res.json(await polls.close(req.params.code, req.body || {}))));
   LV.post('/:code/poll/answer', rateLimit(300), wrap(async (req, res) => res.json(await polls.answer(req.params.code, req.body || {}))));
+  // ученик: «Мои ответы» — свои ответы в закрытых голосованиях занятия (путь, верный ответ, объяснение)
+  LV.get('/:code/poll/my', wrap(async (req, res) => res.json(await pollstats.myPolls(req.params.code, String(req.query.device || '')))));
   LV.get('/:code/poll/mine', wrap(async (req, res) => res.json(await polls.mine(req.params.code, { device: req.query.device, slide: req.query.slide }))));
   LV.post('/:code/check2', requireTeacher, wrap(async (req, res) => res.json(await attendance.startCheck2(req.params.code))));
   LV.post('/:code/checkin', dbLimit('checkin', 120), wrap(async (req, res) => res.json(await attendance.checkin(req.params.code, req.body || {}, clientIp(req)))));
@@ -325,6 +328,8 @@ export function createApi() {
   T.post('/groups/:id/merge', wrap(async (req, res) => res.json(await merges.merge(req.params.id, String(req.body?.from || ''), { title: req.body?.title, position: req.body?.position, schedule: req.body?.schedule }))));
   T.post('/merges/:mid/undo', wrap(async (req, res) => res.json(await merges.undo(req.params.mid))));
   // посещаемость урока: занятия группы (идущее — первым)
+  // разбор голосований урока для группы: ученики × вопросы (первый / итоговый ответ, путь, время)
+  T.get('/lessons/:track/:n/polls', wrap(async (req, res) => res.json(await pollstats.lessonPolls(lessonId(req), req.query.group || null))));
   T.get('/lessons/:track/:n/attendance', wrap(async (req, res) => res.json(await attendance.lessonMeetings(lessonId(req), req.query.group || null))));
   T.get('/groups/:id/journal.csv', wrap(async (req, res) => {
     const g = await groups.get(req.params.id);

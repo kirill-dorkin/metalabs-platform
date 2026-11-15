@@ -43,6 +43,32 @@ export function lessonPlan(lessonId) {
   plans.set(id, plan);
   return plan;
 }
+// Слайды-вопросы занятия с текстом, вариантами и ответом (для разбора голосований; наружу — только преподавателю
+// и ученику после закрытия голосования). Номера — как в презентации занятия (с разминкой под группу)
+const raws = new Map();
+function rawSlides(id) {
+  if (raws.has(id)) return raws.get(id);
+  let L = null;
+  try { const ctx = { window: {} }; vm.runInNewContext(fs.readFileSync(lessonFile(id), 'utf8'), ctx, { timeout: 1000 }); L = ctx.window.LESSON; } catch { L = null; }
+  const out = (L?.slides || []).map((s) => (s.type === 'quiz' ? { question: tagless(s.question || s.title), title: tagless(s.title), choices: (s.choices || []).map((c) => tagless(String(c))), correct: Number.isInteger(s.correct) ? s.correct : null, explain: tagless(s.explain || ''), skill: s.skill || null, code: s.code || '' } : null));
+  raws.set(id, out);
+  return out;
+}
+export async function quizSlides(lessonId, meetingId) {
+  const id = canon(lessonId);
+  let list = rawSlides(id).slice();
+  if (meetingId) {
+    const w = await import('./warmup.js');
+    let cur = null;
+    try { cur = await w.current(null, id, meetingId); } catch { cur = null; }
+    if (cur && cur.locked && cur.picks.length) {
+      const add = w.slidesOf(cur.picks, { withAnswers: true }).map((s) => ({ question: tagless(s.question), title: tagless(s.title), choices: (s.choices || []).map((c) => tagless(String(c))), correct: Number.isInteger(s.correct) ? s.correct : null, explain: tagless(s.explain || ''), skill: s.skill || null, code: s.code || '', warmup: true }));
+      const at = w.insertAt(lessonPlan(id).slides);
+      list = [...list.slice(0, at), ...add, ...list.slice(at)];
+    }
+  }
+  return list;
+}
 const TITLE = { cover: 'Обложка', end: 'Проверьте себя и тест', summary: 'Шпаргалка', glossary: 'Словарь' };
 // Часть урока: разминка / новая тема (по разделу автора) / практика «вместе» / «сам» / итог
 function partOf(s) {

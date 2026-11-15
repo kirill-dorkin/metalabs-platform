@@ -674,3 +674,30 @@ ui('фон вокруг слайда — того же цвета, что сла
     assert.equal(c[0], c[1], theme + ': фон страницы = фон слайда');
   }
 });
+
+// 15.11 (запрос преподавателя: «полная информация, кто понимает, куда тыкал»): «После урока» — ученики × вопросы;
+// ученик — «Мои ответы»: что нажимал, верный ответ, объяснение
+ui('голосования: у преподавателя — разбор «ученики × вопросы», у ученика — «Мои ответы»', async () => {
+  const { lessonPlan } = await import('../../server/services/pace.js');
+  const q = lessonPlan('js/14').slides.filter((s) => s.type === 'quiz').map((s) => s.i).slice(-1)[0];
+  const st = seed.g.students[0];
+  await call('POST', `/api/live/${seed.code}/go`, { state: { slide: q } });
+  await call('POST', `/api/live/${seed.code}/beat`, { device: 'pv-dev', pin: st.pin, visible: true });
+  await call('POST', `/api/live/${seed.code}/poll/start`, { slide: q, correct: 0, seconds: 60, round: 1 });
+  await call('POST', `/api/live/${seed.code}/poll/answer`, { device: 'pv-dev', slide: q, choice: 1 });
+  await call('POST', `/api/live/${seed.code}/poll/answer`, { device: 'pv-dev', slide: q, choice: 0 });
+  await call('POST', `/api/live/${seed.code}/poll/close`, { slide: q, force: true });
+  await open(`/teacher/#/l/js/14?g=${seed.g.id}`);
+  await tap('[data-tab=after]');
+  assert.ok(await waitFor('document.querySelector("#lpPollsCard:not([hidden]) .pv-table .pv-fixed")', 10000), 'разбор: «исправился»');
+  assert.match(await evaluate('document.querySelector(".pv-fixed").title'), /нажимал: B → A/);
+  // ученик на том же уроке
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  await evaluate("localStorage.setItem('mlp_device', 'pv-dev')");
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  assert.ok(await waitFor('document.querySelector(".att-chip [data-a=my]")', 12000), 'кнопка «Мои ответы»');
+  await tap('.att-chip [data-a=my]');
+  assert.ok(await waitFor('/Вы: B → A/.test(document.querySelector(".att-my")?.innerText || "")'), 'путь ответа');
+  assert.match(await evaluate('document.querySelector(".att-my").innerText'), /исправился/);
+  assert.deepEqual(errors(), []);
+});

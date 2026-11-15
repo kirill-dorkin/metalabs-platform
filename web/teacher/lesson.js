@@ -274,13 +274,14 @@ function render() {
     </section>
     ${tabsHtml(review)}
     ${review ? '' : `<div class="lp-pane" data-pane="prep">${beforeHtml()}${rulesShell()}</div><div class="lp-pane" data-pane="lesson">${duringHtml()}</div>`}
-    <div class="lp-pane" data-pane="after">${afterShell()}${review || !S.gid ? '' : '<section class="card lp-step" id="lpPaceCard" hidden><div class="lp-body"><div id="lpPace"></div></div></section>'}</div>
+    <div class="lp-pane" data-pane="after">${review || !S.gid ? '' : '<section class="card lp-step" id="lpPollsCard" hidden><div class="lp-body" id="lpPolls"></div></section>'}${afterShell()}${review || !S.gid ? '' : '<section class="card lp-step" id="lpPaceCard" hidden><div class="lp-body"><div id="lpPace"></div></div></section>'}</div>
     ${bankShell() ? `<div class="lp-pane" data-pane="bank">${bankShell()}</div>` : ''}
   </main>`;
   showTab(S.tab || autoTab());
   bind();
   loadCrm();
   loadResults();
+  loadPolls();
   loadAttendance();
   loadPace();
   loadRules();
@@ -288,7 +289,7 @@ function render() {
   loadPrac();
   loadPrep();
   stop();
-  timer = setInterval(() => { if (!document.hidden && !document.querySelector('.overlay, .tq-projector, .rv-screen')) { loadResults(); loadAttendance(); loadPace(); } }, 8000);
+  timer = setInterval(() => { if (!document.hidden && !document.querySelector('.overlay, .tq-projector, .rv-screen')) { loadResults(); loadAttendance(); loadPace(); loadPolls(); } }, 8000);
 }
 
 // ───────── Посещаемость: сама, по ссылке группы (ученик один раз вводит код ученика, дальше «я здесь» раз в 30 с)
@@ -586,6 +587,50 @@ function showProjector(d) {
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
   $('#pjClose').onclick = close;
+}
+
+// ───────── Голосования на уроке (15.11): ученики × вопросы — первый и итоговый ответ, путь, время; по вопросам — типичная ошибка
+const PV = { sure: ['понял сразу', 'pv-sure'], changed: ['верно, сомневался', 'pv-changed'], fixed: ['исправился', 'pv-fixed'], broke: ['сбился', 'pv-broke'], wrong: ['ошибся', 'pv-wrong'], none: ['не ответил', 'pv-none'] };
+const LT = (i) => (Number.isInteger(i) && i >= 0 ? String.fromCharCode(65 + i) : '—');
+function pollsHtml(list, pick) {
+  const r = list[pick] || list[0];
+  const qs = r.questions;
+  const qName = (q, n) => 'В' + (n + 1) + (q.round === 2 ? '·2' : '');
+  const cell = (q, c) => {
+    if (!c) return '<td class="pv-cell pv-absent" title="не был на уроке во время вопроса">·</td>';
+    const [label, cls] = PV[c.status] || ['', 'pv-open'];
+    const path = c.path.map(LT).join(' → ');
+    const txt = c.status === 'none' ? '—' : c.status === 'fixed' || c.status === 'broke' ? LT(c.first) + '→' + LT(c.final) : LT(c.final);
+    return `<td class="pv-cell ${cls}" title="${esc(`${label}${path ? ' · нажимал: ' + path : ''}${c.sec !== null ? ' · первый ответ через ' + c.sec + ' с' : ''}`)}">${txt}${c.changes && c.status !== 'fixed' && c.status !== 'broke' ? '<i>↻</i>' : ''}</td>`;
+  };
+  const sum = (s) => {
+    const flags = [s.fixed ? `исправился ${s.fixed}` : '', s.broke ? `сбился ${s.broke}` : '', s.none ? `не ответил ${s.none}` : '', s.guess ? `похоже, угадывал ${s.guess}` : '', s.speed === 'fast' ? 'отвечает быстро' : s.speed === 'slow' ? 'отвечает медленно' : ''].filter(Boolean);
+    return `<td class="pv-sum">${s.scored ? `<b class="pc ${pctClass(Math.round((s.right / s.scored) * 100))}">${s.right} из ${s.scored}</b> <span class="muted small">с первого раза ${s.rightFirst}</span>` : '<span class="muted">—</span>'}${flags.length ? `<span class="muted small gp-sub">${flags.join(' · ')}</span>` : ''}</td>`;
+  };
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : null);
+  return `<div class="att-head"><b>Голосования на уроке</b> <span class="muted small">— ${qs.length} ${plural(qs.length, 'вопрос', 'вопроса', 'вопросов')} · ${esc(new Date(r.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }))}</span>
+      ${list.length > 1 ? `<span class="att-dates">${list.map((x, i) => `<button type="button" class="text-btn${x === r ? ' on' : ''}" data-pv="${i}">${esc(new Date(x.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }))}</button>`).join('')}</span>` : ''}</div>
+    <div class="table-wrap" style="margin-top:12px"><table class="t pv-table"><thead><tr><th>Ученик</th>${qs.map((q, n) => `<th class="pv-q" title="${esc(q.title + (q.question ? ' — ' + q.question : ''))}">${qName(q, n)}</th>`).join('')}<th>Итог</th></tr></thead>
+      <tbody>${r.students.map((s) => `<tr><td>${s.id.startsWith('n:') ? esc(s.name) : `<a href="#/students/${esc(s.id)}">${esc(s.name)}</a>`}</td>${qs.map((q) => cell(q, q.cells[s.id])).join('')}${sum(s)}</tr>`).join('')}</tbody></table></div>
+    <p class="pv-legend">${Object.values(PV).map(([t, c]) => `<span><i class="${c}"></i>${t}</span>`).join('')}<span>A→C — первый и итоговый ответ · ↻ — менял ответ · наведите на клетку: что нажимал и через сколько секунд</span></p>
+    <details class="lp-more"${S.pvOpen ? ' open' : ''} id="pvQs"><summary>По вопросам: что поняли, типичные ошибки</summary>
+      ${qs.map((q, n) => { const st = q.stats, a = st.answered; return `<article class="pv-qa"><div class="pv-qh"><b>${qName(q, n)} · ${esc(q.title)}</b>${q.question && q.question !== q.title ? ' — ' + esc(q.question) : ''}${q.warmup ? ' <span class="pill">разминка</span>' : ''}</div>
+        <div class="pv-nums">${q.correct !== null ? `<span>верно с первого раза <b>${pct(st.rightFirst, a) ?? '—'}%</b></span><span>в итоге <b>${pct(st.rightFinal, a) ?? '—'}%</b></span>` : ''}<span>ответили <b>${a}</b>${st.none ? `, не ответили ${st.none}` : ''}</span>${st.changed ? `<span>меняли ответ <b>${st.changed}</b></span>` : ''}${st.medianSec !== null ? `<span>обычно отвечали за <b>${Math.round(st.medianSec)} с</b></span>` : ''}</div>
+        ${st.topWrong ? `<p class="pv-topwrong">Частая ошибка: <b>${st.topWrong.letter}</b> «${esc(st.topWrong.text)}» — ${st.topWrong.count} ${plural(st.topWrong.count, 'ученик', 'ученика', 'учеников')}. Верно: <b>${LT(q.correct)}</b> «${esc(q.choices[q.correct] || '')}».</p>` : ''}</article>`; }).join('')}
+    </details>`;
+}
+async function loadPolls() {
+  const box = $('#lpPolls'), card = $('#lpPollsCard');
+  if (!box || !S.gid) return;
+  const id = S.id, gid = S.gid;
+  let list = [];
+  try { list = await api('/api/teacher/lessons/' + id + '/polls?group=' + gid); } catch { return; }
+  if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
+  card.hidden = !list.length;
+  if (!list.length) return;
+  box.innerHTML = pollsHtml(list, S.pvPick || 0);
+  box.onclick = (e) => { const b = e.target.closest('[data-pv]'); if (b) { S.pvPick = Number(b.dataset.pv); box.innerHTML = pollsHtml(list, S.pvPick); } };
+  $('#pvQs', box)?.addEventListener('toggle', (e) => { S.pvOpen = e.target.open; });
 }
 
 // «Для CRM»: поля в том же порядке, что в форме урока в CRM

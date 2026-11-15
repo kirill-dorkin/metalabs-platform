@@ -266,6 +266,19 @@ const SCHEMA = (big) => [
     PRIMARY KEY (meeting_id, slide, round, student_id)
   )`,
   `CREATE INDEX IF NOT EXISTS poll_answers_student ON poll_answers(student_id, at)`,
+  // каждое нажатие ученика на вариант во время голосования (15.11): путь «B → A → C», время от начала, сколько раз менял.
+  // Итог — в poll_answers; здесь — история (только добавляется)
+  `CREATE TABLE IF NOT EXISTS poll_events (
+    meeting_id TEXT NOT NULL,
+    slide INTEGER NOT NULL,
+    round INTEGER NOT NULL,
+    student_id TEXT NOT NULL,
+    choice INTEGER NOT NULL,
+    ms INTEGER NOT NULL,
+    at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS poll_events_meeting ON poll_events(meeting_id, slide, round)`,
+  `CREATE INDEX IF NOT EXISTS poll_events_student ON poll_events(student_id, at)`,
   // разминка под группу (SPEC.md, модуль 3): черновик на группу и урок (meeting_id NULL) и набор, закреплённый за занятием
   `CREATE TABLE IF NOT EXISTS warmup_picks (
     group_id TEXT NOT NULL,

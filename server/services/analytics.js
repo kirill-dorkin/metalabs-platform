@@ -145,6 +145,7 @@ export async function studentReport(studentId, now = Date.now()) {
     attention: (a.attention.find((x) => x.studentId === st.id) || { reasons: [] }).reasons,
     skills: await (await import('./skills.js')).studentSkills(st.id, now),
     practice: await practiceOf(db, st.id),
+    polls: await (await import('./pollstats.js')).studentPolls(st.id).catch(() => []),
   };
 }
 

@@ -657,6 +657,13 @@ export async function renderStudent(id) {
       ${d.skills.filter((x) => x.level === 'weak').length ? `<div class="sk-chips">${d.skills.filter((x) => x.level === 'weak').map((x) => `<a class="pill orange" href="#/l/${x.lesson}?g=${d.group.id}">${esc(x.title)} · ${esc(x.lessonName)}</a>`).join('')}</div>` : '<p class="note">Не освоенных навыков нет.</p>'}
       <details class="lp-more"><summary>Все навыки: ${d.skills.length}</summary><div class="table-wrap"><table class="t"><thead><tr><th>Навык</th><th>Урок</th><th>Уровень</th><th>Ответов</th></tr></thead><tbody>${d.skills.map((x) => `<tr><td>${esc(x.title)}</td><td><a href="#/l/${x.lesson}?g=${d.group.id}">${esc(x.lessonName)}</a></td><td><span class="sk-dot sk-${x.level}"></span>${esc(LV.find(([k]) => k === x.level)?.[1] || x.level)}${x.due ? ' <span class="muted small">· пора повторить</span>' : ''}</td><td>${x.answers}</td></tr>`).join('')}</tbody></table></div></details>
     </section>` : ''}
+    ${d.polls && d.polls.length ? `<section class="card"><h3>Голосования на уроках <span class="muted small" style="font-weight:400">— как отвечал на вопросы во время объяснения</span></h3>
+      <div class="table-wrap"><table class="t"><thead><tr><th>Урок</th><th>Верно</th><th>С первого раза</th><th>Как отвечал</th></tr></thead><tbody>
+      ${d.polls.map((l) => { const s = l.summary; return `<tr><td><a href="#/l/${esc(l.lessonId)}?g=${d.group.id}"><b>${esc(l.name)}</b></a><span class="muted small gp-sub">${esc(dateLong(l.startedAt))}</span></td>
+        <td>${s.scored ? `<span class="pc ${pctClass(Math.round((s.right / s.scored) * 100))}">${s.right} из ${s.scored}</span>` : '<span class="muted">—</span>'}</td>
+        <td>${s.scored ? `${s.rightFirst} из ${s.scored}` : '—'}</td>
+        <td class="small">${l.items.map((x) => `<span class="pv-chip pv-${x.status}" title="${esc((x.question || x.title) + ' · нажимал: ' + (x.pathText || '—') + (x.sec !== null ? ' · через ' + x.sec + ' с' : ''))}">${esc(x.pathText || '—')}</span>`).join(' ')}${s.none ? ` <span class="muted">· не ответил ${s.none}</span>` : ''}${s.guess ? ' <span class="muted">· похоже, угадывал</span>' : ''}</td></tr>`; }).join('')}
+      </tbody></table></div><p class="note">Цвет: зелёный — понял сразу, светло-зелёный — исправился, оранжевый — сбился, красный — ошибся, серый — не ответил. Наведите — вопрос, что нажимал и через сколько секунд.</p></section>` : ''}
     <section class="card"><h3>Уроки и тесты</h3>
       ${d.lessons.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Урок</th><th>Результат</th><th>Попыток</th></tr></thead><tbody>${d.lessons.map(lesson).join('')}</tbody></table></div>` : '<p class="note">Тесты по урокам группы ещё не проходили.</p>'}
     </section>

@@ -149,6 +149,8 @@ export async function answer(code, { device, slide, choice }, now = Date.now()) 
   await db.run(`INSERT INTO poll_answers (meeting_id, slide, round, student_id, choice, correct, skill, device, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (meeting_id, slide, round, student_id) DO UPDATE SET choice = excluded.choice, correct = excluded.correct, device = excluded.device, at = excluded.at`,
   [m.id, p.slide, p.round, st.id, c, correct, p.skill, String(device || '').slice(0, 80), now]);
+  // история нажатий (15.11): путь ответа и время — для разбора урока преподавателем и для самого ученика
+  try { await db.run('INSERT INTO poll_events (meeting_id, slide, round, student_id, choice, ms, at) VALUES (?, ?, ?, ?, ?, ?, ?)', [m.id, p.slide, p.round, st.id, c, Math.max(0, now - Number(p.started_at)), now]); } catch { /* таблицы ещё нет — итог всё равно сохранён */ }
   return { ok: true, choice: c, round: p.round, endsAt: Number(p.ends_at) };
 }
 

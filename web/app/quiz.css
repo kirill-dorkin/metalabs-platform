@@ -611,3 +611,28 @@ button.gp-pin:hover { border-color: var(--lime); }
 .gp-students tr.pin-open .gp-pin { color: var(--lime); border-style: solid; }
 .gp-students tr.pin-open .gp-pin::after { content: none; }
 .gp-students tr.pin-open .gp-msg { display: inline; }
+
+/* 15.11: голосования на уроке — ученики × вопросы */
+.pv-table th.pv-q { text-align: center; cursor: help; }
+.pv-cell { text-align: center; font: 600 13px var(--mono); white-space: nowrap; }
+.pv-cell i { font-style: normal; font-size: 11px; margin-left: 2px; opacity: .8; }
+.pv-sure, .pv-legend i.pv-sure { background: #2f6b3a33; color: #8fe39a; }
+.pv-changed, .pv-legend i.pv-changed { background: #2f6b3a22; color: #b6e8a8; }
+.pv-fixed, .pv-legend i.pv-fixed { background: #d7ff6a1f; color: var(--lime); }
+.pv-broke, .pv-legend i.pv-broke { background: #ffcb8d22; color: var(--orange); }
+.pv-wrong, .pv-legend i.pv-wrong { background: #ffa1aa22; color: var(--red); }
+.pv-none, .pv-legend i.pv-none { background: #ffffff0d; color: var(--muted); }
+.pv-absent { color: #4b505c; }
+.pv-sum { min-width: 170px; }
+.pv-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+.pv-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.pv-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
+.pv-qa { padding: 12px 0; border-top: 1px solid var(--line); }
+.pv-qh { font-size: 14px; line-height: 1.45; }
+.pv-nums { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; color: var(--muted); font-size: 13px; }
+.pv-nums b { color: var(--text); }
+.pv-topwrong { margin: 6px 0 0; font-size: 13px; color: var(--orange); }
+.pv-chip { display: inline-block; padding: 3px 7px; border-radius: 6px; font: 600 12px var(--mono); margin: 2px 0; cursor: help; }
+.pv-chip.pv-sure { background: #2f6b3a33; color: #8fe39a; } .pv-chip.pv-changed { background: #2f6b3a22; color: #b6e8a8; }
+.pv-chip.pv-fixed { background: #d7ff6a1f; color: var(--lime); } .pv-chip.pv-broke { background: #ffcb8d22; color: var(--orange); }
+.pv-chip.pv-wrong { background: #ffa1aa22; color: var(--red); } .pv-chip.pv-none { background: #ffffff0d; color: var(--muted); }
