@@ -72,7 +72,7 @@ test('рассылка «в одно нажатие»: пароль → груп
     assert.equal(byKey.code, 0, byKey.out);
     assert.match(byKey.out, /Всего 5/);
     assert.equal(r1.code, 0, r1.out);
-    assert.match(r1.out, /15 группа: ссылок 2 · отправлено 2/); assert.match(r1.out, /Fullstack 17: ссылок 2 · отправлено 2/);
+    assert.match(r1.out, /15 группа: отправлено 2 из 2/); assert.match(r1.out, /Fullstack 17: отправлено 2 из 2/);
     const groups = (await call('GET', '/api/teacher/groups')).data;
     const g17 = groups.find((g) => g.title === 'Fullstack 17');
     const inv = (await call('GET', `/api/teacher/groups/${g17.id}/invites`)).data;
@@ -83,7 +83,7 @@ test('рассылка «в одно нажатие»: пароль → груп
     const r2 = await auto(env);
     assert.equal(r2.code, 0, r2.out);
     assert.match(r2.out, /Напомнить тем, кто не заполнил \(4\)/); assert.match(r2.out, /Напоминание: .*Всего 4/);
-    assert.match(r2.out, /Fullstack 17: ссылок 2 · отправлено 2 · открыли \d · заполнили 1/);
+    assert.match(r2.out, /Fullstack 17: отправлено 2 из 2 · заполнили 1 · открыли, но не заполнили 0 · ещё не открывали 1/);
     assert.equal((await call('GET', `/api/teacher/groups/${g17.id}/invites`)).data.length, 2, 'ссылки не задвоились');
   } finally { server.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
