@@ -59,7 +59,7 @@ function form(prev) {
       <fieldset><legend>Вы</legend>
         <label class="field"><span>Фамилия</span><input class="input" name="lastName" autocomplete="family-name" autocapitalize="words" value="${val('lastName')}" placeholder="Например: Асанова или Курманбек уулу"><small class="field-error" data-err="lastName"></small><small>Как в паспорте</small></label>
         <label class="field"><span>Имя</span><input class="input" name="firstName" autocomplete="given-name" autocapitalize="words" value="${val('firstName')}"><small class="field-error" data-err="firstName"></small></label>
-        <label class="field"><span>Отчество <i>— если есть</i></span><input class="input" name="middleName" autocomplete="additional-name" autocapitalize="words" value="${val('middleName')}"><small class="field-error" data-err="middleName"></small></label>
+        <label class="field"><span>Отчество <i>(необязательно)</i></span><input class="input" name="middleName" autocomplete="additional-name" autocapitalize="words" value="${val('middleName')}"><small class="field-error" data-err="middleName"></small></label>
         <label class="field"><span>Дата рождения</span><input class="input" name="birth" inputmode="numeric" autocomplete="bday" placeholder="ДД.ММ.ГГГГ" maxlength="10" value="${val('birth')}"><small class="field-error" data-err="birth"></small><div class="ak-age" id="age"></div></label>
       </fieldset>
       <fieldset><legend>Как учитесь</legend>

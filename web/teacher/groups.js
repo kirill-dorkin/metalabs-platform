@@ -13,7 +13,7 @@ const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n 
 const students = (n) => `${n} ${plural(n, 'ученик', 'ученика', 'учеников')}`;
 const fail = (e) => { app.innerHTML = `<main class="tq-page"><div class="callout red">${esc(e.message)}</div></main>`; };
 const MODE = { class: 'Очно', online: 'Онлайн' };
-const listHint = 'По одному в строке: Фамилия Имя Отчество (отчество — если есть). Можно вставить список из таблицы или CRM.';
+const listHint = 'По одному в строке: Фамилия Имя Отчество (отчество необязательно). Можно вставить список из таблицы или CRM.';
 
 // Урок по id: «JavaScript #14» и полное название (из карты курса)
 function lessonName(id) {
