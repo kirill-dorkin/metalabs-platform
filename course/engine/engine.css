@@ -3154,3 +3154,11 @@ body.clean .prog.tip-high .segments .seg[data-tip]:hover::after{bottom:92px}
 .seg2 button:hover{color:var(--ink)}
 .seg2 button[aria-checked="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px #0003}
 body:not(.light) .seg2 button[aria-checked="true"]{background:color-mix(in srgb,var(--ink) 14%,transparent)}
+/* 15.11: внизу — небольшая полоса под «таблетку» и плашку ученика: слайд встаёт выше и ничего важного не перекрыто.
+   Во весь экран (проектор) — слайд на весь экран, «таблетка» — только при движении мыши */
+body.clean{--dock-space:76px}
+body.clean .viewport{bottom:var(--dock-space)}
+body.clean .dock{bottom:12px}
+body.clean .me-corner{bottom:16px}
+body.clean.is-full{--dock-space:0px}
+.m-flow.clean .viewport{bottom:auto}

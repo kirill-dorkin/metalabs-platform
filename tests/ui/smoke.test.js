@@ -646,3 +646,12 @@ ui('подсказка прогресса: у края — над отрезко
   assert.equal(await hoverSeg('mid'), true, 'под «таблеткой» — выше неё');
   assert.deepEqual(errors(), []);
 });
+
+// 15.11 (Кирилл: «таблетка перекрывает важное»): слайд — выше «таблетки», они не пересекаются
+ui('слайд выше «таблетки»: кнопки слайда не перекрыты', async () => {
+  await open('/js/21/#1');
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 600, y: 300 });
+  const r = await evaluate("(() => { const d = document.querySelector('.deck').getBoundingClientRect(), k = document.getElementById('topbar').getBoundingClientRect(); return { deck: d.bottom, dock: k.top }; })()");
+  assert.ok(r.deck <= r.dock + 1, 'низ слайда выше «таблетки»: ' + JSON.stringify(r));
+  assert.deepEqual(errors(), []);
+});
