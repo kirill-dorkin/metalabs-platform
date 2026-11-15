@@ -628,3 +628,21 @@ ui('«таблетка»: уведомления сверху, свои подс
   assert.ok(await waitFor('document.querySelector(".seg2 [data-m=free][aria-checked=true]")', 8000), 'переключилось на «Практику»');
   assert.deepEqual(errors(), []);
 });
+
+// 15.11: подсказка отрезка прогресса — как обычно над отрезком; выше только если под ней видна «таблетка»
+ui('подсказка прогресса: у края — над отрезком, под «таблеткой» — выше неё', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI прогресс', students: '', position: 'js/21' });
+  await call('POST', '/api/live/create', { lesson: 'js/21', group: g.id });
+  await open('/js/21/#1');
+  const hoverSeg = async (which) => {
+    const p = await evaluate(`(() => { const s = [...document.querySelectorAll('#progBar .seg')]; const e = ${which === 'edge' ? 's[s.length - 1]' : "s.find((x) => { const a = x.getBoundingClientRect(), b = document.getElementById('topbar').getBoundingClientRect(); return a.left > b.left && a.right < b.right; })"}; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom - 2 }; })()`);
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y });
+    await new Promise((r) => setTimeout(r, 200));
+    return evaluate("document.getElementById('progBar').classList.contains('tip-high')");
+  };
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 700, y: 400 });
+  assert.equal(await hoverSeg('edge'), false, 'у края — подсказка как обычно');
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 700, y: 400 });
+  assert.equal(await hoverSeg('mid'), true, 'под «таблеткой» — выше неё');
+  assert.deepEqual(errors(), []);
+});

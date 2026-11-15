@@ -3145,7 +3145,8 @@ body.clean .toast.visible{transform:translate(-50%,0)}
 .dock [data-tip]{position:relative}
 .dock [data-tip]:hover::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 14px);transform:translateX(-50%);padding:7px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font:500 12px/1 Inter,system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 8px 24px -6px #0006;z-index:50}
 /* подсказки над линией прогресса — выше «таблетки» */
-body.clean .prog .segments .seg[data-tip]:hover::after{bottom:92px;font-size:12px;padding:7px 10px;border-radius:8px}
+body.clean .prog .segments .seg[data-tip]:hover::after{bottom:calc(100% + 8px);font-size:12px;padding:7px 10px;border-radius:8px}
+body.clean .prog.tip-high .segments .seg[data-tip]:hover::after{bottom:92px}
 /* режим урока: переключатель «Объяснение | Практика» */
 .dock .tb-live{gap:10px;padding:0 4px 0 10px}
 .seg2{display:flex;padding:3px;gap:2px;border-radius:10px;background:color-mix(in srgb,var(--ink) 7%,transparent)}

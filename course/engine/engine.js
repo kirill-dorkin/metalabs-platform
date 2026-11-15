@@ -102,6 +102,13 @@ document.body.classList.add('clean');
   $('dkNav').append($('prevBtn'), $('slideCounter'), $('nextBtn'), $('sectionTitle'));
   $('tbRight').append($('themeToggle'), $('hud'));
   $('progBar').append($('segments'));
+  // подсказка отрезка прогресса: под «таблеткой» (и она видна) — над ней, иначе — как обычно, прямо над отрезком
+  $('progBar').addEventListener('mouseover', (e) => {
+    const seg = e.target.closest('.seg'); if (!seg) return;
+    const a = seg.getBoundingClientRect(), d = $('topbar'), b = d.getBoundingClientRect();
+    const visible = getComputedStyle(d).opacity > 0.1 && getComputedStyle(d).display !== 'none';
+    $('progBar').classList.toggle('tip-high', visible && a.right > b.left - 40 && a.left < b.right + 40);
+  });
   // таблетка: видна при движении мыши / клавишах, прячется через 2 с; не прячется, пока на ней курсор или урок не начат
   const dock = $('topbar');
   let t = 0;
