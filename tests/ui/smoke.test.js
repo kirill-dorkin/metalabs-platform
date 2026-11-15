@@ -199,14 +199,18 @@ ui('режим «сам»: ответ — только после своего �
   assert.deepEqual(errors(), []);
 });
 
-ui('преподаватель открыл слайд-вопрос на трансляции — голосование начинается само, один раз', async () => {
+// 15.11 (решение преподавателя): голосование не начинается само — по кнопке «Начать», 1 минута
+ui('преподаватель открыл слайд-вопрос на трансляции — голосование само не начинается; «Начать» — 1 минута', async () => {
   await open(`/js/14/?live=${seed.code}#2`);
-  // через 1,5 с на слайде — голосование с ответом слайда и таймером (замер места его не запускает — ждём именно паузу)
+  assert.ok(await waitFor("document.querySelector('[data-action=\"poll-start\"]')", 8000), 'кнопка «Начать»');
+  await sleep(2500);
+  assert.equal((await call('GET', `/api/live/${seed.code}/poll?slide=1&peek=1`)).open, false, 'само не началось');
+  await tap('[data-action="poll-start"]');
   let on = { open: false };
   for (let i = 0; i < 40 && !on.open; i++) { await sleep(250); on = await call('GET', `/api/live/${seed.code}/poll?slide=1&peek=1`); }
-  assert.equal(on.open, true, 'голосование началось само');
+  assert.equal(on.open, true, 'началось по кнопке');
   assert.equal(on.round, 1);
-  assert.ok(on.endsAt - on.startedAt >= 59_000, 'таймер не меньше минуты');
+  assert.ok(Math.abs(on.endsAt - on.startedAt - 60_000) < 2000, 'таймер — 1 минута');
   assert.ok(Number.isInteger(on.correct), 'правильный ответ слайда передан');
   assert.ok(await waitFor("document.querySelector('.poll-card .poll-time')", 8000), 'таймер у преподавателя');
   // перезагрузка пульта — то же голосование, не новое
@@ -302,9 +306,11 @@ ui('преподаватель: презентация → «Трансляци�
   // урок на сервере не идёт (прошлый тест закрыл его) — «Начать трансляцию»
   assert.ok(await waitFor("document.querySelector('#liveGo')", 10000), '«Начать трансляцию»');
   await tap('#liveGo');
+  assert.ok(await waitFor("document.querySelector('[data-action=\"poll-start\"]')", 8000), 'на слайде-вопросе — «Начать»');
+  await tap('[data-action="poll-start"]');
   let on = { open: false };
   for (let i = 0; i < 40 && !on.open; i++) { await sleep(250); on = await call('GET', `/api/live/${seed.code}/poll?slide=1&peek=1`).catch(() => ({ open: false })); }
-  assert.equal(on.open, true, 'голосование на слайде-вопросе началось');
+  assert.equal(on.open, true, 'голосование на слайде-вопросе началось по кнопке');
   assert.deepEqual(errors(), []);
 });
 
@@ -330,6 +336,8 @@ ui('ушли со слайда-вопроса — голосование с от
   const q = lessonPlan('js/14').slides.filter((s) => s.type === 'quiz').map((s) => s.i).find((i) => i > 1);
   if (q === undefined) return;
   await open(`/js/14/?live=${seed.code}#${q + 1}`);
+  assert.ok(await waitFor("document.querySelector('[data-action=\"poll-start\"]')", 8000));
+  await tap('[data-action="poll-start"]');
   let on = { open: false };
   for (let i = 0; i < 40 && !on.open; i++) { await sleep(250); on = await call('GET', `/api/live/${seed.code}/poll?slide=${q}&peek=1`).catch(() => ({ open: false })); }
   assert.equal(on.open, true, 'голосование началось');

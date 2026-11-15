@@ -880,7 +880,7 @@ async function projectorWatch() {
 
 function render(isNavigation) {
   presSend();
-  if (TEACHER && !exploring) setTimeout(pollAuto, 0);
+  // 15.11 (решение преподавателя): голосование не начинается само при переходе на слайд — только по кнопке «Начать голосование»
   const s = slides[current], st = state();
   const V = {
     quiz: () => quiz(s, st), theory: () => theoryView(s, st), cards: () => cardsView(s), run: () => runView(s, st), memory: () => memoryView(s, st),
@@ -1125,7 +1125,7 @@ function pollDist(st, i) {
   return '<span class="poll-dist' + (n ? '' : ' zero') + '"><i style="width:' + share + '%"></i><em>' + n + ' · ' + share + '%</em></span>';
 }
 // Полоса голосования — карточка в стиле слайда: подпись моноширинным шрифтом (как «02 / РАЗМИНКА»), время «2:59», тонкая линия таймера
-const POLL_SEC = 180; // 3 минуты с момента, как преподаватель перешёл на слайд-вопрос
+const POLL_SEC = 60; // 1 минута с нажатия «Начать голосование» (решение преподавателя 15.11; было 3 минуты и само)
 const mmss = (sec) => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
 function pollTimer(p) {
   const total = Math.max(1, (p.endsAt - (p.startedAt || p.endsAt - POLL_SEC * 1000)) / 1000), left = secLeft(p.endsAt);
@@ -1147,7 +1147,7 @@ function pollBar(s, st) {
     return '<div class="poll-card done ' + (ok === true ? 'good' : ok === false ? 'bad' : '') + '"><div class="poll-main"><span class="poll-cap">Ваш ответ</span><span class="poll-text"><b>' + String.fromCharCode(65 + quizOrder(s).indexOf(mine)) + '</b>' + (ok === null ? '' : ok ? ' — верно' : ' — неверно') + '</span></div></div>';
   }
   if (!pollable(s)) return s.type === 'quiz' && TEACHER && liveRoom && LIVE_NOGROUP && liveMode === 'live' ? '<div class="poll-card idle"><div class="poll-main"><span class="poll-cap">Голосование</span><span class="poll-text">Только по ссылке группы. Эта трансляция без группы: «Эфир» → «Вести для группы».</span></div></div>' : '';
-  if (!p) return '<div class="poll-card idle"><div class="poll-main"><span class="poll-cap">Голосование</span><span class="poll-text">Начнётся само через секунду</span></div><button class="poll-btn" data-action="poll-start" data-value="1">Начать сейчас</button></div>';
+  if (!p) return '<div class="poll-card idle"><div class="poll-main"><span class="poll-cap">Голосование с устройств</span><span class="poll-text">Задайте вопрос классу и начните, когда все готовы</span></div><button class="poll-btn" data-action="poll-start" data-value="1">▶ Начать · 1 мин</button></div>';
   if (p.open) {
     const v = POLL.status[current] || {};
     const left = secLeft(p.endsAt), n = v.answered ?? 0, of = v.expected ?? 0;
@@ -1240,7 +1240,7 @@ function pollWatch() {
 }
 // ученик: голос (последний до закрытия), свой ответ — после перезагрузки тоже
 async function pollVote(st, choice) {
-  if (!st.poll || !st.poll.open) { notify(st.poll ? 'Голосование закрыто' : 'Голосование ещё не началось — сейчас начнётся'); return; }
+  if (!st.poll || !st.poll.open) { notify(st.poll ? 'Голосование закрыто' : 'Голосование начнёт преподаватель — тогда отвечайте'); return; }
   try {
     const r = await fetch('/api/live/' + LIVE + '/poll/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: deviceId(), slide: current, choice }) });
     const d = await r.json().catch(() => ({}));
@@ -1259,7 +1259,7 @@ async function pollLoadMine() {
   } catch (e) { /* не важно */ }
 }
 // таймер на экране — раз в секунду, без перерисовки слайда
-setInterval(() => { document.querySelectorAll('.poll-time[data-ends]').forEach((el) => { const left = secLeft(Number(el.dataset.ends)); el.textContent = mmss(left); const line = el.nextElementSibling && el.nextElementSibling.firstElementChild; if (line) line.style.width = Math.round((left / Number(el.dataset.total || 180)) * 100) + '%'; }); }, 500);
+setInterval(() => { document.querySelectorAll('.poll-time[data-ends]').forEach((el) => { const left = secLeft(Number(el.dataset.ends)); el.textContent = mmss(left); const line = el.nextElementSibling && el.nextElementSibling.firstElementChild; if (line) line.style.width = Math.round((left / Number(el.dataset.total || 60)) * 100) + '%'; }); }, 500);
 
 // ───────── Режим «сам»: ответ — только после попытки (SPEC.md, модуль 7). «Как думаете», «Заполните пропуски», «Почему не так»:
 // сначала свой вариант (окно), потом — ответ рядом с ним. Попытка уходит на сервер (если урок открыт по ссылке группы) — для аналитики.
