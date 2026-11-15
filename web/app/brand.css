@@ -129,3 +129,7 @@ a.gh-kpi:hover { background: var(--surface-2); }
 
 /* ── главная «Уроки»: у какой группы урок следующий */
 .gnext { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: #d7ff6a1f; color: var(--lime); font: 600 11px var(--mono); vertical-align: 2px; white-space: nowrap; }
+
+/* ── «?» — подсказки по странице */
+.shell-help { width: 34px; padding: 0; display: inline-grid; place-items: center; font: 700 15px var(--display); color: var(--lime); border-color: #d7ff6a55; }
+.shell-help:hover { background: #d7ff6a1f; }

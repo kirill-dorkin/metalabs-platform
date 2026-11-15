@@ -1979,6 +1979,8 @@ async function checkTeacher() {
   if (!yes || WANT_SELF) return; // ?self — преподаватель смотрит ровно как ученик: без своих кнопок и трансляции
   TEACHER = true;
   document.body.classList.add('is-teacher');
+  // подсказки «что здесь и зачем» — один раз; не во время идущего урока (экран может быть на проекторе)
+  setTimeout(() => { if (!liveRoom || !(liveMode === 'live' || liveMode === 'free')) import('/app/tours.js').then((m) => m.tourFor('deck')).catch(() => { /* локально без /app */ }); }, 1500);
   presInit();
   if (!WANT_SELF) { selfOff(); scaleDeck(); Object.keys(KEEP).forEach((k) => delete KEEP[k]); render(false); }
   if (ACCESS && ACCESS.code) { // открыли ссылку группы: пульт этой группы; если трансляция идёт — продолжаем её

@@ -10,6 +10,7 @@ import * as groups from './groups.js';
 import * as exams from './exams.js';
 import * as admin from './admin.js';
 import { mountShell } from '/app/shell.js';
+import { pageTour } from '/app/tours.js';
 
 const app = $('#app');
 let ready = false;
@@ -73,6 +74,7 @@ async function route() {
     else if (section === 'admin') await admin.render();
     else return toHome();
     if (warn) app.querySelector('main')?.insertAdjacentHTML('afterbegin', warn);
+    pageTour(section, rest); // «что здесь и зачем»: при первом открытии страницы — сами, потом — кнопкой «?»
     if (!rest.length) window.scrollTo(0, 0);
   } catch (e) {
     if (e.status === 401) return start();

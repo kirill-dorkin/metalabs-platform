@@ -521,9 +521,18 @@
 - **Ученику и родителю — те же данные о самом ученике**, без сравнения с другими (кроме «у класса верно N» в ответах — как ориентир). Регулярная понятная связь со семьёй о посещаемости и успехах связана с лучшими результатами (обзоры по вовлечению родителей: EEF, «Working with Parents to Support Children's Learning»).
 - **Секретная ссылка, а не вход по паролю** — родителю не нужен аккаунт; ссылку можно заменить («новая — старая перестаёт работать»).
 
+### 7.9. Подсказки «что здесь и зачем» (15.11)
+
+- **Короткие подсказки у самого элемента, а не длинная обучалка.** Длинные вводные туры пропускают и забывают; понятнее подсказка в момент, когда человек смотрит на этот экран, и одна мысль на шаг (Nielsen Norman Group: «Onboarding Tutorials vs. Contextual Help», «Instructional Overlays and Coach Marks»). Поэтому на странице 2–5 шагов: подсвечено место, рядом «что это → что будет, если нажать».
+- **Один раз сами, потом — по кнопке.** Повторный показ раздражает; при этом к подсказкам нужно вернуться, когда забыл. Отсюда: помним в браузере «уже видел», постоянная кнопка «?» в шапке.
+- **Всегда можно закрыть** (Esc, «Закрыть», клик мимо) — подсказка не должна мешать работе. В презентации сами не всплывают во время идущего урока: экран может быть на проекторе.
+- **Пустые блоки не показываем** («появится, когда…») — одна строка вместо четырёх пустых карточек: меньше шума — быстрее понятно главное.
+
 ---
 
 ## 8. Источники
+
+- Подсказки в интерфейсе: [NN/g — Onboarding Tutorials vs. Contextual Help](https://www.nngroup.com/articles/onboarding-tutorials/), [NN/g — Instructional Overlays and Coach Marks](https://www.nngroup.com/articles/mobile-instructional-overlay/)
 
 - Rawson & Dunlosky — последовательное переучивание: [обзор для учителей (UNH)](https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-successive-relearning-dunlosky-greve-badali-wissman-rawson.pdf), [Current Directions in Psychological Science, 2022](https://journals.sagepub.com/doi/full/10.1177/09637214221100484), [глава «Bang for the Buck»](https://openscholarship.wustl.edu/circle_book/8)
 - Cepeda, Vul, Rohrer, Wixted, Pashler (2008) — интервалы повторения: [PDF](https://www.evullab.org/pdf/CepedaVulRohrerWixtedPashler-PS-2008.pdf)

@@ -1,0 +1,103 @@
+// MetaLabs · подсказки «что здесь и зачем» (15.11, просьба Кирилла: «открыл — и сразу понял, что для чего»).
+// На каждой странице — 3–5 коротких шагов: подсвечено место, рядом одна-две фразы «зачем это». Показываются один раз
+// (помним в браузере), снова — кнопкой «?» в шапке. Почему так: длинные обучалки пропускают, а короткие подсказки
+// у самого элемента и повтор по запросу понимают лучше (SPEC.md §7.9).
+//
+// setTour(ключ, шаги)  — страница говорит, какие у неё подсказки; при первом открытии они покажутся сами.
+// showTour()           — показать подсказки текущей страницы (кнопка «?»).
+// Шаг: { el: 'css-селектор' | null, title, text }. Шаги, чьих элементов на странице нет или их не видно, пропускаются.
+
+const CSS = `.tour{position:fixed;inset:0;z-index:2147483000;font:14px/1.5 Inter,system-ui,sans-serif}
+.tour-hole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(6,7,9,.72),0 0 0 2px #d7ff6a;transition:all .2s ease;pointer-events:none}
+.tour.center .tour-hole{top:50%;left:50%;width:0;height:0;box-shadow:0 0 0 9999px rgba(6,7,9,.72)}
+.tour-tip{position:fixed;display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-radius:16px;background:#17191e;color:#f2f3f5;box-shadow:0 18px 50px rgba(0,0,0,.55);border:1px solid #2b2e36;transition:top .2s ease,left .2s ease}
+.tour.center .tour-tip{top:50%;left:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 24px))}
+.tour-n{font:600 11px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#d7ff6a}
+.tour-tip b{font:700 17px 'Space Grotesk',Inter,sans-serif;letter-spacing:-.01em}
+.tour-tip p{margin:0;color:#c9ccd4}
+.tour-tip p em{font-style:normal;color:#f2f3f5;font-weight:600}
+.tour-acts{display:flex;align-items:center;gap:8px;margin-top:8px}
+.tour-acts span{flex:1}
+.tour-acts button{font:600 13px Inter,system-ui,sans-serif;border-radius:10px;padding:8px 14px;cursor:pointer;border:1px solid #2b2e36;background:#1f2229;color:#f2f3f5}
+.tour-acts .tour-next{background:#d7ff6a;border-color:#d7ff6a;color:#0e0f12}
+.tour-acts .tour-skip{background:none;border-color:transparent;color:#a3a7b3;padding-left:0}
+.tour-acts button:focus-visible{outline:2px solid #d7ff6a;outline-offset:2px}`;
+(() => { if (document.getElementById('tourCss')) return; const st = document.createElement('style'); st.id = 'tourCss'; st.textContent = CSS; document.head.append(st); })();
+
+const SEEN = 'ml_tour_seen';
+let current = null, autoTimer = 0, box = null;
+
+const seen = () => { try { return JSON.parse(localStorage.getItem(SEEN) || '{}'); } catch { return {}; } };
+const markSeen = (k) => { try { const s = seen(); s[k] = Date.now(); localStorage.setItem(SEEN, JSON.stringify(s)); } catch { /* без памяти — покажется ещё раз */ } };
+const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+export function setTour(key, steps, { auto = true, delay = 700 } = {}) {
+  current = { key, steps };
+  clearTimeout(autoTimer);
+  document.querySelectorAll('[data-help]').forEach((b) => { b.hidden = false; });
+  if (!auto || window.ML_TOUR_OFF || seen()[key]) return;
+  autoTimer = setTimeout(() => { if (current && current.key === key && !box) showTour(); }, delay);
+}
+
+export function showTour() {
+  if (!current) return false;
+  const steps = current.steps.filter((s) => !s.el || visible(document.querySelector(s.el)));
+  if (!steps.length) return false;
+  close();
+  const key = current.key;
+  let i = 0;
+  box = document.createElement('div');
+  box.className = 'tour';
+  box.innerHTML = '<div class="tour-hole"></div><div class="tour-tip" role="dialog" aria-modal="true" aria-labelledby="tourT"><small class="tour-n"></small><b id="tourT"></b><p></p><div class="tour-acts"><button type="button" class="tour-skip">Закрыть</button><span></span><button type="button" class="tour-back">Назад</button><button type="button" class="tour-next">Дальше</button></div></div>';
+  document.body.append(box);
+  document.body.classList.add('tour-on'); // страница может держать на это время видимым то, что обычно прячется (панель презентации)
+  const hole = box.querySelector('.tour-hole'), tip = box.querySelector('.tour-tip');
+  const finish = () => { markSeen(key); close(); };
+  const place = () => {
+    const s = steps[i], el = s.el && document.querySelector(s.el);
+    tip.querySelector('.tour-n').textContent = steps.length > 1 ? `Подсказка ${i + 1} из ${steps.length}` : 'Подсказка';
+    tip.querySelector('b').textContent = s.title;
+    tip.querySelector('p').innerHTML = esc(s.text).replace(/«([^»]+)»/g, '«<em>$1</em>»');
+    tip.querySelector('.tour-back').hidden = i === 0;
+    tip.querySelector('.tour-next').textContent = i === steps.length - 1 ? 'Понятно' : 'Дальше';
+    if (!el) { box.classList.add('center'); hole.style.cssText = ''; tip.style.cssText = ''; return; }
+    box.classList.remove('center');
+    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const r = el.getBoundingClientRect(), pad = 6;
+    hole.style.cssText = `top:${r.top - pad}px;left:${r.left - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px`;
+    const tw = Math.min(360, innerWidth - 24);
+    tip.style.cssText = `top:0;left:0;width:${tw}px;visibility:hidden`; // сначала ширина — потом настоящая высота пузыря
+    const th = tip.offsetHeight || 170;
+    const below = r.bottom + 14 + th < innerHeight;
+    const top = below ? r.bottom + 14 : Math.max(12, r.top - 14 - th);
+    const left = Math.max(12, Math.min(innerWidth - tw - 12, r.left + r.width / 2 - tw / 2));
+    tip.style.cssText = `top:${top}px;left:${left}px;width:${tw}px`;
+  };
+  const go = (d) => { i += d; if (i >= steps.length) return finish(); i = Math.max(0, i); place(); };
+  tip.querySelector('.tour-next').onclick = () => go(1);
+  tip.querySelector('.tour-back').onclick = () => go(-1);
+  tip.querySelector('.tour-skip').onclick = finish;
+  box.addEventListener('click', (e) => { if (e.target === box || e.target === hole) finish(); });
+  box._key = (e) => { if (e.key === 'Escape') finish(); else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); go(1); } else if (e.key === 'ArrowLeft') go(-1); };
+  box._re = () => place();
+  document.addEventListener('keydown', box._key, true);
+  addEventListener('resize', box._re);
+  place();
+  requestAnimationFrame(place); // высота пузыря известна после первой отрисовки
+  tip.querySelector('.tour-next').focus();
+  return true;
+}
+
+export function closeTour() { close(); }
+function close() {
+  if (!box) return;
+  document.removeEventListener('keydown', box._key, true);
+  removeEventListener('resize', box._re);
+  box.remove(); box = null;
+  document.body.classList.remove('tour-on');
+}
+// уходим со страницы (другой раздел кабинета) — подсказки прошлой страницы не нужны
+addEventListener('hashchange', () => { clearTimeout(autoTimer); close(); current = null; document.querySelectorAll('[data-help]').forEach((b) => { b.hidden = true; }); });
+
+window.mlTour = { set: setTour, show: showTour, close: closeTour };

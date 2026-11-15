@@ -79,6 +79,8 @@ before(async () => {
   await new Promise((r) => ws.addEventListener('open', r, { once: true }));
   ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.id && waiters.has(m.id)) { waiters.get(m.id)(m); waiters.delete(m.id); } else if (m.method) events.push(m); });
   await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Network.enable');
+  // подсказки «что здесь и зачем» сами всплывают при первом открытии страницы — в остальных проверках они не нужны (свой тест ниже)
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'if (!/tours=on/.test(location.search + location.hash)) window.ML_TOUR_OFF = true' });
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
 });
 after(async () => {
@@ -546,6 +548,30 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
   assert.ok(await waitFor('!document.querySelector("[data-gpane=att]").hidden && document.querySelector("[data-gpane=students]").hidden'), '«Посещаемость»');
   await tap('[data-gtab=settings]');
   assert.ok(await waitFor('/Расписание пар/.test(document.querySelector("[data-gpane=settings]").innerText)'), '«Расписание и настройки»');
+  assert.deepEqual(errors(), []);
+});
+
+// 15.11 (Кирилл: «чтобы открыл и сразу понял, что для чего»): подсказки при первом открытии страницы — сами, шаг за шагом;
+// закрыли — больше сами не всплывают; «?» в шапке — показать снова
+ui('подсказки: при первом открытии группы — сами, «Дальше», «Понятно», потом не всплывают; «?» — снова', async () => {
+  await open(`/teacher/#/groups/${seed.g.id}?tours=on`);
+  await evaluate("localStorage.removeItem('ml_tour_seen')");
+  await cdp('Page.reload'); // переход по # внутри кабинета страницу не перезагружает — нужен новый документ
+  assert.ok(await waitFor('document.querySelector(".tour .tour-tip")', 6000), 'подсказка появилась сама');
+  assert.match(await evaluate('document.querySelector(".tour-n").textContent'), /Подсказка 1 из \d/);
+  const first = await evaluate('document.querySelector(".tour-tip b").textContent');
+  await evaluate('document.querySelector(".tour-next").click()');
+  assert.notEqual(await evaluate('document.querySelector(".tour-tip b").textContent'), first, '«Дальше» — следующая подсказка');
+  for (let i = 0; i < 8 && await evaluate('!!document.querySelector(".tour")'); i++) await evaluate('document.querySelector(".tour-next").click()');
+  assert.equal(await evaluate('!!document.querySelector(".tour")'), false, '«Понятно» закрывает');
+  await cdp('Page.reload');
+  await new Promise((r) => setTimeout(r, 2200));
+  assert.equal(await evaluate('!!document.querySelector(".tour")'), false, 'второй раз сами не всплывают');
+  assert.ok(await waitFor('document.querySelector("[data-help]") && !document.querySelector("[data-help]").hidden'), 'кнопка «?» в шапке');
+  await evaluate('document.querySelector("[data-help]").click()');
+  assert.ok(await waitFor('document.querySelector(".tour .tour-tip")'), '«?» показывает подсказки снова');
+  for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  assert.ok(await waitFor('!document.querySelector(".tour")'), 'Esc закрывает');
   assert.deepEqual(errors(), []);
 });
 

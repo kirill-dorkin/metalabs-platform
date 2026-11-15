@@ -3040,7 +3040,7 @@ body.clean .viewport{top:0}
 body.clean .deck{grid-template-rows:minmax(0,1fr)}
 body.clean .deck>.bar{display:none}
 .dock{--dk-bg:color-mix(in srgb,var(--surface) 78%,transparent);position:fixed;left:50%;bottom:22px;z-index:40;display:flex;align-items:center;gap:4px;height:52px;padding:6px;border-radius:16px;background:var(--dk-bg);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:0 1px 0 color-mix(in srgb,#fff 6%,transparent) inset,0 18px 50px -12px #0006;font:500 14px/1 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);opacity:0;transform:translate(-50%,10px);pointer-events:none;transition:opacity .22s ease,transform .22s ease}
-.dock.show,.dock.pin,.dock:focus-within{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.dock.show,.dock.pin,.dock:focus-within,body.tour-on .dock{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .dock>div{display:flex;align-items:center;gap:2px;height:100%}
 .dock>div+div:not(:empty){padding-left:6px;margin-left:4px;border-left:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
 .dk-mid:empty{display:none}

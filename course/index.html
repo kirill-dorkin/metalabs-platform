@@ -197,6 +197,7 @@
           window.ML_NEXT = {};
           list.forEach((g) => (g.current || []).forEach((c) => { (window.ML_NEXT[c.id] = window.ML_NEXT[c.id] || []).push(g.title); }));
           window.dispatchEvent(new Event('ml-groups'));
+          import('/app/tours.js').then((m) => m.tourFor('home')).catch(() => { /* без подсказок */ });
         }
       } catch (err) { /* без сервера — «Продолжить» как раньше */ }
     }
