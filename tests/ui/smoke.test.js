@@ -485,7 +485,7 @@ ui('анкета ученика с телефона: проверка полей
   const room = await call('POST', '/api/live/create', { lesson: 'js/21', group: g.id });
   // кабинет: карточка, «Отправить следующему»
   await open(`/teacher/#/groups/${g.id}`);
-  assert.ok(await waitFor('/Отправить следующему: Зулайка/.test(document.querySelector("#anketaCard")?.textContent || "")'), 'карточка рассылки: ' + JSON.stringify(errors()) + (await evaluate('(document.querySelector("#anketaBox")?.outerHTML || "нет #anketaBox").slice(0, 300) + " / " + document.querySelector("#app")?.innerText.slice(0, 300)')));
+  assert.ok(await waitFor('/Отправить: Зулайка/.test(document.querySelector("#anketaCard")?.textContent || "")'), 'карточка рассылки: ' + JSON.stringify(errors()) + (await evaluate('(document.querySelector("#anketaBox")?.outerHTML || "нет #anketaBox").slice(0, 300) + " / " + document.querySelector("#app")?.innerText.slice(0, 300)')));
   assert.deepEqual(errors(), [], 'кабинет без ошибок');
 
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });

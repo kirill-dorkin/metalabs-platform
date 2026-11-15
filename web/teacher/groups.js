@@ -105,6 +105,7 @@ const remindText = (g, i) => `${firstWord(i.name)}, напоминаю про а
 const dm = (ms) => new Date(ms).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const stateOf = (i) => (i.student ? 'done' : i.openedAt ? 'opened' : i.sentAt ? 'sent' : 'new');
 
+const S_AK = { open: false };
 async function loadAnketa(g, again) {
   const box = $('#anketaBox');
   if (!box) return;
@@ -113,6 +114,8 @@ async function loadAnketa(g, again) {
   const n = { done: 0, opened: 0, sent: 0, new: 0 };
   for (const i of list) n[stateOf(i)]++;
   const next = list.find((i) => stateOf(i) === 'new');
+  const kpi = document.getElementById('ghAnketa');
+  if (kpi) kpi.innerHTML = list.length ? `<span>Анкету заполнили</span><b>${n.done} <small>из ${list.length}</small></b><i><em style="width:${Math.round((n.done / list.length) * 100)}%"></em></i>` : '<span>Анкета</span><b>—</b><span>ссылки ещё не созданы</span>';
   const addForm = (open) => `<form class="gp-add" id="invForm" novalidate>
       <label class="field"><span>${open ? 'Имя и номер WhatsApp — по одному в строке' : 'Добавить номера'}</span><textarea class="input" name="list" rows="${open ? 6 : 3}" placeholder="Даулет +996 704 932 742&#10;Билал 0509 208 079&#10;Марат +7 925 799-61-80"></textarea>
       <small>Имя — как у вас в контактах: им начнётся сообщение. Номер — любой записью: +996 …, 0555 …, +7 …. Можно вставить из контактов или таблицы. Кому ссылка уже создана — повторно не добавится.</small></label>
@@ -134,26 +137,28 @@ async function loadAnketa(g, again) {
           <button type="button" data-copy-inv>Скопировать ссылку</button>
           <button type="button" data-revoke>Убрать ссылку</button></div></details></td></tr>`;
   };
-  box.innerHTML = `<section class="card" id="anketaCard">
-    <div class="gp-card-head"><h3>Анкета учеников по WhatsApp <span class="muted small" style="font-weight:400">— ${list.length ? `заполнили ${n.done} из ${list.length}` : 'ученики сами вписывают свои данные'}</span></h3>
-      ${list.length ? `<a class="action ghost sm" href="/api/teacher/groups/${g.id}/anketa.csv">Всё из анкет (CSV)</a>` : ''}</div>
-    ${list.length ? `<div class="gp-toolbar">
-        ${next ? `<button type="button" class="action" id="sendNext">Отправить следующему: ${esc(next.name)} →</button>` : '<span class="muted">Ссылки отправлены всем.</span>'}
-        <span class="gp-sp"></span>
-        <span class="muted small">не отправлено ${n.new} · отправлено ${n.sent} · открыли ${n.opened} · заполнили ${n.done}</span></div>
-      <div class="table-wrap"><table class="t"><thead><tr><th>Кому</th><th>Анкета</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>
-      <div class="gp-helper"><b>Помощник на ноутбуке</b> <span class="muted small">— отправит всем сам из вашего WhatsApp, по одному, с паузой 20–40 с</span>
-        <div class="actions" style="margin-top:8px;flex-wrap:wrap">${n.new ? `<a class="action secondary sm" href="/api/teacher/groups/${g.id}/invites/queue?what=send" download>Скачать очередь: не отправлено (${n.new})</a>` : ''}${n.sent + n.opened ? `<a class="action ghost sm" href="/api/teacher/groups/${g.id}/invites/queue?what=remind" download>Скачать очередь: напомнить (${n.sent + n.opened})</a>` : ''}</div>
-        <details class="lp-more" style="margin-top:6px"><summary class="small">Как запустить помощника</summary><ol class="howto">
-          <li>Скачайте очередь кнопкой выше — файл появится в «Загрузках».</li>
-          <li>Откройте приложение <b>Терминал</b> и вставьте: <code>cd ~/metalabs-platform && node scripts/wa-send.mjs ~/Downloads/рассылка*.json</code></li>
-          <li>Первый раз macOS попросит разрешить Терминалу управлять компьютером: «Системные настройки → Конфиденциальность → Универсальный доступ» → включить «Терминал».</li>
-          <li>Помощник откроет первый чат и спросит, всё ли верно, — дальше отправляет сам. Остановить — Ctrl+C; при следующем запуске продолжит, где остановился. Только посмотреть, кому и что уйдёт (WhatsApp не трогает): добавьте <code>--dry</code>.</li>
-        </ol></details></div>
-      <details class="lp-more"><summary>Как это работает</summary><p class="note">«Отправить» открывает WhatsApp с готовым сообщением и личной ссылкой — останется нажать «Отправить» в WhatsApp. Ученик вписывает фамилию, имя, отчество, очно или онлайн, дату рождения, свой WhatsApp, а если ему нет 18 — имя и WhatsApp родителя. Всё проверяется, и ученик <b>сразу попадает в группу</b>, получает код, а его телефон уже узнаётся на уроке. Пока анкету заполнили не все, ученики без кода на уроке вписывают фамилию и имя, как раньше.</p></details>
-      <details class="lp-more"><summary>Добавить номера</summary>${addForm(false)}</details>`
-    : `<p class="note" style="margin:8px 0 14px">Вставьте имена и номера из контактов — у каждого будет личная ссылка на анкету. Отправляете вы сами из своего WhatsApp, по кнопке (сообщение уже готово). Ученик заполняет анкету — и сразу в группе, с кодом.</p>${addForm(true)}`}
-    <p class="gp-helper small"><b>Рассылка всем группам сразу</b> — файл «MetaLabs — рассылка анкеты» на рабочем столе. Вместо пароля вставьте в него ключ: <button type="button" class="action secondary sm" id="helperKey">Скопировать ключ для помощника</button></p>
+  // 15.11 (стиль «Фирменный»): сверху — одна строка: прогресс и главное действие; список ссылок и рассылка — по раскрытию
+  const pct = list.length ? Math.round((n.done / list.length) * 100) : 0;
+  const wait = n.sent + n.opened;
+  box.innerHTML = `<section class="card ak-card" id="anketaCard">
+    ${list.length ? `<div class="ak-row">
+        <div class="ak-main"><div class="ak-top"><h3>Анкета учеников</h3><span>заполнили <b>${n.done}</b> из ${list.length}</span></div>
+          <i class="ak-bar"><em style="width:${pct}%"></em></i>
+          <div class="ak-counts">${n.opened ? `<span>открыли, не заполнили — ${n.opened}</span>` : ''}${n.sent ? `<span>ещё не открывали — ${n.sent}</span>` : ''}${n.new ? `<span>не отправлено — ${n.new}</span>` : ''}${!n.new && !wait ? '<span>все заполнили</span>' : ''}</div></div>
+        <div class="ak-act">${next ? `<button type="button" class="action" id="sendNext">Отправить: ${esc(next.name)} →</button>` : wait ? `<button type="button" class="action secondary" id="remindAll">Напомнить ${wait}</button>` : ''}</div>
+      </div>
+      <details class="lp-more" id="akList"${S_AK.open ? ' open' : ''}><summary>Список: ${list.length} ${plural(list.length, 'ссылка', 'ссылки', 'ссылок')} · кто открыл, кто заполнил</summary>
+        <div class="table-wrap" style="margin-top:10px"><table class="t"><thead><tr><th>Кому</th><th>Анкета</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>
+        <div class="actions" style="margin-top:10px;flex-wrap:wrap"><a class="action ghost sm" href="/api/teacher/groups/${g.id}/anketa.csv">Всё из анкет (CSV)</a></div>
+        <details class="lp-more"><summary>Добавить номера</summary>${addForm(false)}</details>
+      </details>`
+    : `<div class="gp-card-head"><h3>Анкета учеников</h3></div><p class="note" style="margin:8px 0 14px">Вставьте имена и номера из контактов — у каждого будет личная ссылка на анкету. Ученик заполняет анкету — и сразу в группе, с кодом.</p>${addForm(true)}`}
+    <details class="lp-more" id="akHelp"><summary>Разослать или напомнить всем сразу — помощник на ноутбуке</summary>
+      <ol class="howto">
+        <li>В кабинете нажмите <button type="button" class="action secondary sm" id="helperKey">Скопировать ключ для помощника</button></li>
+        <li>Дважды щёлкните на рабочем столе <b>«MetaLabs — рассылка анкеты»</b>, вставьте ключ (Cmd+V) и нажмите Enter.</li>
+        <li>Помощник сам разошлёт тем, кому ещё не отправлено, а если всем отправлено — предложит напомнить тем, кто не заполнил. Первое сообщение проверьте вы, дальше — сам.</li>
+      </ol></details>
   </section>`;
 
   $('#invForm', box).addEventListener('submit', async (e) => {
@@ -172,6 +177,8 @@ async function loadAnketa(g, again) {
     loadAnketa(g, again);
   };
   $('#sendNext', box)?.addEventListener('click', () => wa(next, 'send'));
+  $('#akList', box)?.addEventListener('toggle', (e) => { S_AK.open = e.target.open; });
+  $('#remindAll', box)?.addEventListener('click', () => { const d = $('#akHelp', box); d.open = true; d.scrollIntoView({ block: 'center', behavior: 'smooth' }); toast('Напомнить всем — помощником на ноутбуке: шаги ниже'); });
   $('#helperKey', box)?.addEventListener('click', async () => {
     try { const r = await api('/api/teacher/helper-key', { method: 'POST' }); await navigator.clipboard.writeText(r.key); toast('Ключ скопирован — в окне помощника нажмите Cmd+V и Enter (действует 6 часов)'); }
     catch (x) { toast(x.message || 'Не получилось скопировать'); }
@@ -223,6 +230,14 @@ document.addEventListener('click', async (e) => {
   try { await navigator.clipboard.writeText(c.dataset.copyLink); toast('Ссылка скопирована'); } catch { prompt('Ссылка:', c.dataset.copyLink); }
 });
 
+const DAY_SHORT = ['', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+// «Вт, Чт, Сб 19:00» (одно время) или «Вт 19:00, Сб 13:00»
+function schedText(sch) {
+  if (!sch || !sch.length) return '';
+  const times = [...new Set(sch.map((x) => x.t))];
+  return times.length === 1 ? sch.map((x) => DAY_SHORT[x.d]).join(', ') + ' ' + times[0] : sch.map((x) => DAY_SHORT[x.d] + ' ' + x.t).join(', ');
+}
+
 // ───────── Группа: вкладки (15.11 — была одна длинная страница из 10 блоков)
 const GTABS = [['students', 'Ученики'], ['att', 'Посещаемость'], ['progress', 'Успеваемость'], ['settings', 'Расписание и настройки']];
 const gTabs = {}; // выбранная вкладка группы — пока страница открыта
@@ -244,6 +259,7 @@ async function renderGroup(id) {
   const tests = Object.fromEntries(j.rows.map((r) => [r.key, r]));
   const online = g.students.filter((s) => s.mode === 'online').length;
 
+  const nextL = an.program && an.program.current && an.program.current[0] ? an.program.current[0] : null;
   const studentRow = (s) => {
     const p = per['s:' + s.id], t = tests['s:' + s.id];
     if (editing === s.id) {
@@ -286,9 +302,16 @@ async function renderGroup(id) {
 
   app.innerHTML = `<main class="tq-page">
     <section class="tq-head"><div><a class="text-btn" href="#/groups">← Все группы</a>
-      <span class="eyebrow" style="margin:16px 0 6px">${g.archived ? 'Группа в архиве · ' : ''}${g.count ? students(g.count) : 'учеников пока нет'}</span>
-      <h1 class="title" style="font-size:40px">${esc(g.title)}</h1></div>
-      <div class="actions"><a class="action secondary" href="#/exams" id="toExam">Итоговый тест группы</a><a class="action ghost" href="/api/teacher/groups/${g.id}/journal.csv">Скачать результаты тестов (CSV)</a></div></section>
+      <span class="eyebrow" style="margin:16px 0 6px">${g.archived ? 'Группа в архиве · ' : 'Группа · '}${g.count ? students(g.count) : 'учеников пока нет'}</span>
+      <h1 class="title" style="font-size:40px">${esc(g.title)}</h1>
+      <p class="note" style="margin-top:6px">${esc([schedText(g.schedule), nextL ? 'следующий урок — ' + nextL.name + (nextL.title ? '. ' + nextL.title : '') : ''].filter(Boolean).join(' · ') || 'Расписание и место в программе — во вкладке «Расписание и настройки»')}</p></div>
+      <div class="actions">${nextL ? `<a class="action" href="#/l/${esc(nextL.id)}?g=${g.id}">▶ ${esc(nextL.name)}</a>` : ''}<a class="action secondary" href="#/exams" id="toExam">Итоговый тест</a><a class="action ghost" href="/api/teacher/groups/${g.id}/journal.csv">Результаты (CSV)</a></div></section>
+    <section class="gh-kpis">
+      <div class="gh-kpi" id="ghAnketa"><span>Анкету заполнили</span><b>—</b><i><em style="width:0"></em></i></div>
+      <div class="gh-kpi"><span>Присутствие</span><b>${an.attendance.presence !== null && an.attendance.presence !== undefined ? an.attendance.presence + '%' : '—'}</b><span>${an.attendance.meetings.length ? `за ${an.attendance.meetings.length} ${plural(an.attendance.meetings.length, 'занятие', 'занятия', 'занятий')}` : 'занятий ещё не было'}</span></div>
+      <div class="gh-kpi"><span>Уроки пройдены</span><b>${an.tests.passRate !== null && an.tests.passRate !== undefined ? an.tests.passRate + '%' : '—'}</b><span>тест от ${an.tests.passPercent}%</span></div>
+      <a class="gh-kpi${an.attention.length ? ' alert' : ''}" href="#" data-gtab-link="progress"><span>Нужно внимание</span><b>${an.attention.length}</b><span>${an.attention.length ? 'пропуски, тесты — подробно' : 'у всех всё в порядке'}</span></a>
+    </section>
     ${mergeBanner(g, mg)}
     ${mg && mg.into || an.program.set ? '' : programSetup(g)}
     <nav class="lp-tabs" role="tablist">${GTABS.map(([k, t]) => `<button type="button" role="tab" class="lp-tab" data-gtab="${k}">${t}</button>`).join('')}</nav>
@@ -333,6 +356,8 @@ async function renderGroup(id) {
   }));
 
   app.onclick = async (e) => {
+    const gl = e.target.closest('[data-gtab-link]');
+    if (gl) { e.preventDefault(); gTabs[g.id] = gl.dataset.gtabLink; showGTab(gl.dataset.gtabLink); return; }
     const gt = e.target.closest('[data-gtab]');
     if (gt) { gTabs[g.id] = gt.dataset.gtab; showGTab(gt.dataset.gtab); return; }
     const m = e.target.closest('[data-mode]');

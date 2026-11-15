@@ -1,0 +1,102 @@
+/* MetaLabs · стиль «Фирменный» (выбор преподавателя 15.11): тёмный, лаймовый акцент, крупные заголовки Space Grotesk,
+   моно-подписи, мягкие скруглённые карточки без рамок, плашки-«пилюли». Подключается ПОСЛЕ app.css, quiz.css, shell.css —
+   один слой поверх всех страниц кабинета (и анкеты, личной страницы, главной), чтобы стиль был один везде. */
+:root {
+  --bg: #0e0f12;
+  --surface: #17191e;
+  --surface-2: #1f2229;
+  --line: #22252c;
+  --line-2: #2b2e36;
+  --text: #f2f3f5;
+  --muted: #a3a7b3;
+  --soft: #c9ccd4;
+  --display: "Space Grotesk", Inter, system-ui, sans-serif;
+  --radius: 16px;
+}
+html, body { background: var(--bg); }
+
+/* ── шапка: пилюли разделов, активный — лаймовый */
+.shell { background: var(--bg); border-bottom: 1px solid var(--line); min-height: 64px; }
+.shell-brand { font: 700 17px var(--display); letter-spacing: -.01em; }
+.shell nav { padding: 4px; border-radius: 999px; background: var(--surface); gap: 2px; }
+.shell nav a { border: 0; border-radius: 999px; padding: 7px 14px; color: var(--muted); }
+.shell nav a:hover { background: var(--surface-2); color: var(--text); }
+.shell nav a[aria-current="page"] { background: var(--lime); color: #0e0f12; border: 0; font-weight: 700; }
+.shell-btn { border-radius: 999px; border-color: var(--line-2); }
+@media (max-width: 760px) { .shell nav { border-radius: 14px; } }
+
+/* ── заголовки и подписи */
+.title, .tq-head h1, .lp-head .title.lp-title { font-family: var(--display); font-weight: 700; letter-spacing: -.03em; }
+.card h3, .card > h2, .lp-body > h2, .att-head > b, section.card h3 { font-family: var(--display); font-weight: 700; letter-spacing: -.01em; }
+.eyebrow { color: var(--lime); letter-spacing: .12em; }
+.note { color: var(--muted); }
+
+/* ── карточки: без рамки, мягкие */
+.card { background: var(--surface); border: 0; border-radius: var(--radius); }
+.kpi { background: var(--surface); border: 0; border-radius: var(--radius); }
+.kpi span { color: var(--muted); }
+.kpi b { font-family: var(--display); letter-spacing: -.02em; }
+.callout { border-radius: 0 12px 12px 0; }
+
+/* ── кнопки */
+.action { min-height: 42px; border-radius: 12px; font-weight: 700; }
+.action.secondary { background: var(--surface-2); border-color: var(--line-2); color: var(--text); }
+.action.secondary:hover { border-color: var(--lime); }
+.action.ghost { border-color: transparent; }
+.action.sm { min-height: 34px; border-radius: 10px; padding: 7px 14px; }
+.text-btn { border-radius: 10px; }
+
+/* ── поля */
+.input { background: #0b0c0f; border-color: var(--line-2); border-radius: 12px; }
+.input:focus { border-color: var(--lime); }
+
+/* ── таблицы: внутри карточки — без второй рамки, строки разделены тонкой линией */
+.table-wrap { border: 0; border-radius: 14px; background: var(--surface); }
+.card .table-wrap { background: transparent; border: 1px solid var(--line); }
+table.t th { background: transparent; color: var(--muted); border-bottom: 1px solid var(--line); letter-spacing: .1em; }
+table.t td { border-bottom: 1px solid var(--line); }
+table.t tbody tr:hover td { background: #1b1d23; }
+
+/* ── плашки — «пилюли» с мягкой подложкой */
+.pill { border-radius: 999px; border: 0; padding: 4px 10px; background: #ffffff0d; color: var(--muted); font: 600 11px var(--mono); }
+.pill.lime { background: #d7ff6a1f; color: var(--lime); }
+.pill.red { background: #ffa1aa1f; color: #ffa1aa; }
+.pill.orange { background: #ffcb8d1f; color: #ffcb8d; }
+.pill.purple { background: #b7a6ff1f; color: #b7a6ff; }
+.pill.blue { background: #8fcdff1f; color: #8fcdff; }
+
+/* ── вкладки страниц урока и группы: подчёркивание лаймом */
+.lp-tabs { border-bottom-color: var(--line); gap: 22px; }
+.lp-tab { padding: 12px 0; font-size: 15px; }
+.lp-tab.on { border-bottom-color: var(--lime); }
+.lp-tab small { color: var(--lime); }
+
+/* ── раскрывашки */
+.lp-more > summary { color: var(--muted); }
+.lp-more[open] > summary { color: var(--lime); }
+
+/* ── страница группы: главные цифры сверху (как в макете «Фирменный») */
+.gh-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.gh-kpi { border-radius: var(--radius); background: var(--surface); padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; min-width: 0; text-decoration: none; color: var(--text); }
+.gh-kpi span { color: var(--muted); font-size: 12px; }
+.gh-kpi b { font: 700 28px var(--display); letter-spacing: -.02em; }
+.gh-kpi b small { font-size: 16px; color: var(--muted); font-weight: 600; }
+.gh-kpi i { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.gh-kpi i em { display: block; height: 4px; background: var(--lime); }
+.gh-kpi.alert { background: #2a1c1f; }
+.gh-kpi.alert span, .gh-kpi.alert b { color: #ffa1aa; }
+a.gh-kpi:hover { background: var(--surface-2); }
+@media (max-width: 760px) { .gh-kpis { grid-template-columns: 1fr 1fr; } }
+
+/* ── карточка анкеты: одна строка — прогресс и главное действие */
+.ak-row { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.ak-main { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.ak-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.ak-top h3 { margin: 0; }
+.ak-top span { color: var(--muted); }
+.ak-top b { color: var(--text); font: 700 18px var(--display); }
+.ak-bar { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.ak-bar em { display: block; height: 6px; background: var(--lime); }
+.ak-counts { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--muted); font-size: 13px; }
+.ak-act { display: flex; gap: 8px; }
+.ak-card .howto li { margin: 6px 0; }
