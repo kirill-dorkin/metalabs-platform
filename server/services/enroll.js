@@ -88,6 +88,24 @@ export async function mark(token, what, now = Date.now()) {
   await (await getDb()).run(`UPDATE enroll_invites SET ${col} = ? WHERE token = ?`, [now, r.token]);
   return view({ ...r, [col]: now });
 }
+// Очередь для помощника на ноутбуке (scripts/wa-send.mjs, решение преподавателя 15.11): кому и что отправить из его WhatsApp.
+// what: send — ещё не отправленным; remind — отправленным, но не заполнившим. Тексты — те же, что у кнопок в кабинете.
+const firstWord = (n) => String(n || '').split(' ')[0];
+export const inviteText = (title, name, url) => `Здравствуйте, ${firstWord(name)}! Это анкета ученика MetaLabs (${title}), заполнить — 2 минуты:\n${url}\n\nПосле анкеты сразу получите личный код ученика — по нему платформа узнаёт вас на уроках и в тестах. Ссылка личная, не пересылайте её.`;
+export const remindText = (name, url) => `${firstWord(name)}, напоминаю про анкету ученика MetaLabs — пока она не заполнена, платформа вас не знает (посещаемость и тесты не засчитываются):\n${url}`;
+export async function queue(groupId, what, origin) {
+  const g = await groups.get(groupId, { withArchived: true });
+  const all = await list_(g.id);
+  const pick = all.filter((i) => !i.student && (what === 'remind' ? i.sentAt : !i.sentAt));
+  return {
+    group: g.title, what: what === 'remind' ? 'remind' : 'send', createdAt: Date.now(), origin,
+    items: pick.map((i) => {
+      const url = origin + '/anketa/?k=' + i.token;
+      return { name: i.name, phone: i.phone, token: i.token, text: what === 'remind' ? remindText(i.name, url) : inviteText(g.title, i.name, url) };
+    }),
+  };
+}
+
 export async function revoke(token) {
   const r = await invite(token);
   await (await getDb()).run('UPDATE enroll_invites SET revoked = 1 WHERE token = ?', [r.token]);

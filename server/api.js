@@ -193,6 +193,8 @@ export function createApi() {
   api.get('/me/:token', rateLimit(60), wrap(async (req, res) => res.json(await summary.personalReport(req.params.token))));
   // анкета ученика по личной ссылке из WhatsApp: открыть (его данные и код, если уже заполнил) и отправить
   api.get('/anketa/:token', rateLimit(60), wrap(async (req, res) => res.json(await enroll.open(req.params.token))));
+  // помощник на ноутбуке отметил «отправлено» (код ссылки — секретный; отметка ничего не раскрывает)
+  api.post('/anketa/:token/sent', rateLimit(120), wrap(async (req, res) => { await enroll.mark(req.params.token, req.body?.what === 'remind' ? 'remind' : 'send'); res.json({ ok: true }); }));
   api.post('/anketa/:token', dbLimit('anketa', 120), wrap(async (req, res) => res.json(await enroll.submit(req.params.token, req.body || {}, { device: req.body?.device }))));
 
   // ───────── Автопроверка практики (SPEC.md, модуль 12): архив ZIP или файлы → шаги ✓/✗ и подсказка к первому несделанному.
@@ -297,6 +299,13 @@ export function createApi() {
   // анкета ученика: ссылки по номерам WhatsApp, отметка «отправил / напомнил», убрать ссылку, всё из анкет — CSV
   T.get('/groups/:id/invites', wrap(async (req, res) => res.json(await enroll.list(req.params.id))));
   T.post('/groups/:id/invites', wrap(async (req, res) => res.json(await enroll.create(req.params.id, req.body?.list))));
+  // очередь для помощника на ноутбуке: файл с сообщениями (кому ещё не отправлено / кому напомнить)
+  T.get('/groups/:id/invites/queue', wrap(async (req, res) => {
+    const origin = (req.get('x-forwarded-proto') || req.protocol) + '://' + req.get('host');
+    const q = await enroll.queue(req.params.id, req.query.what === 'remind' ? 'remind' : 'send', origin);
+    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent('рассылка ' + q.group + (q.what === 'remind' ? ' напоминание' : '') + '.json')}`);
+    res.json(q);
+  }));
   T.post('/invites/:token/sent', wrap(async (req, res) => res.json(await enroll.mark(req.params.token, req.body?.what))));
   T.delete('/invites/:token', wrap(async (req, res) => res.json(await enroll.revoke(req.params.token))));
   T.get('/groups/:id/anketa.csv', wrap(async (req, res) => { const g = await groups.get(req.params.id); sendCsv(res, 'Анкеты ' + g.title, await enroll.csv(g.id)); }));

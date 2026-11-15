@@ -142,6 +142,14 @@ async function loadAnketa(g, again) {
         <span class="gp-sp"></span>
         <span class="muted small">не отправлено ${n.new} · отправлено ${n.sent} · открыли ${n.opened} · заполнили ${n.done}</span></div>
       <div class="table-wrap"><table class="t"><thead><tr><th>Кому</th><th>Анкета</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>
+      <div class="gp-helper"><b>Помощник на ноутбуке</b> <span class="muted small">— отправит всем сам из вашего WhatsApp, по одному, с паузой 20–40 с</span>
+        <div class="actions" style="margin-top:8px;flex-wrap:wrap">${n.new ? `<a class="action secondary sm" href="/api/teacher/groups/${g.id}/invites/queue?what=send" download>Скачать очередь: не отправлено (${n.new})</a>` : ''}${n.sent + n.opened ? `<a class="action ghost sm" href="/api/teacher/groups/${g.id}/invites/queue?what=remind" download>Скачать очередь: напомнить (${n.sent + n.opened})</a>` : ''}</div>
+        <details class="lp-more" style="margin-top:6px"><summary class="small">Как запустить помощника</summary><ol class="howto">
+          <li>Скачайте очередь кнопкой выше — файл появится в «Загрузках».</li>
+          <li>Откройте приложение <b>Терминал</b> и вставьте: <code>cd ~/metalabs-platform && node scripts/wa-send.mjs ~/Downloads/рассылка*.json</code></li>
+          <li>Первый раз macOS попросит разрешить Терминалу управлять компьютером: «Системные настройки → Конфиденциальность → Универсальный доступ» → включить «Терминал».</li>
+          <li>Помощник откроет первый чат и спросит, всё ли верно, — дальше отправляет сам. Остановить — Ctrl+C; при следующем запуске продолжит, где остановился. Только посмотреть, кому и что уйдёт (WhatsApp не трогает): добавьте <code>--dry</code>.</li>
+        </ol></details></div>
       <details class="lp-more"><summary>Как это работает</summary><p class="note">«Отправить» открывает WhatsApp с готовым сообщением и личной ссылкой — останется нажать «Отправить» в WhatsApp. Ученик вписывает фамилию, имя, отчество, очно или онлайн, дату рождения, свой WhatsApp, а если ему нет 18 — имя и WhatsApp родителя. Всё проверяется, и ученик <b>сразу попадает в группу</b>, получает код, а его телефон уже узнаётся на уроке. Пока анкету заполнили не все, ученики без кода на уроке вписывают фамилию и имя, как раньше.</p></details>
       <details class="lp-more"><summary>Добавить номера</summary>${addForm(false)}</details>`
     : `<p class="note" style="margin:8px 0 14px">Вставьте имена и номера из контактов — у каждого будет личная ссылка на анкету. Отправляете вы сами из своего WhatsApp, по кнопке (сообщение уже готово). Ученик заполняет анкету — и сразу в группе, с кодом.</p>${addForm(true)}`}

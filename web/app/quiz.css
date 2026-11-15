@@ -636,3 +636,7 @@ button.gp-pin:hover { border-color: var(--lime); }
 .pv-chip.pv-sure { background: #2f6b3a33; color: #8fe39a; } .pv-chip.pv-changed { background: #2f6b3a22; color: #b6e8a8; }
 .pv-chip.pv-fixed { background: #d7ff6a1f; color: var(--lime); } .pv-chip.pv-broke { background: #ffcb8d22; color: var(--orange); }
 .pv-chip.pv-wrong { background: #ffa1aa22; color: var(--red); } .pv-chip.pv-none { background: #ffffff0d; color: var(--muted); }
+
+/* помощник рассылки на ноутбуке */
+.gp-helper { margin-top: 14px; padding: 12px 14px; border: 1px dashed var(--line-2); border-radius: 12px; }
+.gp-helper code { font: 12px var(--mono); background: #0f1014; padding: 2px 6px; border-radius: 6px; }
