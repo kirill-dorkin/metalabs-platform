@@ -281,6 +281,9 @@ function hlCSS(line) {
 }
 // страница в окне прокручивается на глазах: сначала верх, потом плавно вниз — видно, что уезжает, а что остаётся
 // по кругу: верх (пауза) → плавно вниз (пауза) → плавно вверх
+// «Наведение само» (CSS-уроки, 16.11): правила :hover страницы копируются в класс .ml-hover, и он включается и выключается
+// на элементах sel — на проекторе видно, что делает :hover и как работает transition, без мыши
+const hoverDemo = (sel) => '<script>(()=>{const sel=' + JSON.stringify(String(sel)) + ';addEventListener("load",()=>{for(const sh of document.styleSheets){const add=[];for(const r of sh.cssRules){if(r.selectorText&&r.selectorText.includes(":hover"))add.push(r.cssText.replace(/:hover/g,".ml-hover"))}add.forEach((t)=>sh.insertRule(t,sh.cssRules.length))}let on=false;const tick=()=>{on=!on;document.querySelectorAll(sel).forEach((e)=>e.classList.toggle("ml-hover",on));setTimeout(tick,on?1700:1300)};setTimeout(tick,700)})})()<\/script>';
 const scrollDemo = (y) => '<script>(()=>{const y=' + Number(y) + ',go=(t)=>scrollTo({top:t,behavior:"smooth"});let d=0;const tick=()=>{d=!d;go(d?y:0);setTimeout(tick,d?3200:1800)};addEventListener("load",()=>setTimeout(tick,900))})()<\/script>';
 const hl = (line, lang) => (lang === 'html' ? hlHTML(line) : lang === 'css' ? hlCSS(line) : hlJS(line));
 function inlineCode(t) { t = String(t); return '<code class="ic">' + (/^<[a-zA-Z/!]/.test(t) ? hlHTML(t) : hlJS(t)) + '</code>'; }
@@ -409,8 +412,13 @@ function tryView(s, st) {
   const cap = TR.file, file = s.file || cap, lang = s.lang;
   const btn = st.open ? '<button class="secondary try-btn" data-action="try-close">Скрыть решение</button>' : '<button class="primary try-btn" data-action="try-open">Показать решение</button>';
   const dark = !document.body.classList.contains('light');
-  const doc = s.page ? '<!doctype html><html><head><meta charset="utf-8"><style>html{zoom:' + (s.zoom || 1.5) + '}' + (s.base || '') + (dark ? s.baseDark || '' : '') + (st.open ? s.answer : '') + '</style></head><body>' + s.page + (s.scroll ? scrollDemo(s.scroll) : '') + '</body></html>' : '';
-  const preview = s.page ? '<div class="try-page"><div class="pane-heading"><span>СТРАНИЦА — ' + (st.open ? 'С РЕШЕНИЕМ' : 'СЕЙЧАС') + '</span>' + (s.scroll ? '<span>прокручивается ↕</span>' : '') + '</div><div class="browser"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">index.html</span></div><iframe class="pv" tabindex="-1" title="Страница" srcdoc="' + esc(doc) + '"></iframe></div></div>' : '';
+  // widths (адаптив, 16.11): одна страница в окнах разной ширины рядом — [[ширина, подпись, масштаб]]; @media срабатывают по-настоящему
+  const docOf = (zoom) => '<!doctype html><html><head><meta charset="utf-8"><style>' + (zoom ? 'html{zoom:' + zoom + '}' : '') + (s.base || '') + (dark ? s.baseDark || '' : '') + (st.open ? s.answer : '') + '</style></head><body>' + s.page + (s.scroll ? scrollDemo(s.scroll) : '') + (s.hover ? hoverDemo(s.hover) : '') + '</body></html>';
+  const doc = s.page ? docOf(s.widths ? 0 : s.zoom || 1.5) : '';
+  const fh = s.frameH || 300;
+  const devs = s.widths ? '<div class="try-devs">' + s.widths.map(([w, label, z]) => '<div class="try-dev"><div class="try-dev-cap"><b>' + esc(label) + '</b><span>' + w + ' px</span></div><div class="browser" style="width:' + Math.round(w * z) + 'px;height:' + fh + 'px"><iframe class="pv" tabindex="-1" title="' + esc(label) + '" style="width:' + w + 'px;height:' + Math.round(fh / z) + 'px;zoom:' + z + ';flex:none" srcdoc="' + esc(doc) + '"></iframe></div></div>').join('') + '</div>' : '';
+  const preview = s.page && s.widths ? '<div class="try-page"><div class="pane-heading"><span>СТРАНИЦА — ' + (st.open ? 'С РЕШЕНИЕМ' : 'СЕЙЧАС') + '</span><span>' + (s.hover ? 'наведение — само' : 'одна страница, разная ширина') + '</span></div>' + devs + '</div>'
+    : s.page ? '<div class="try-page"><div class="pane-heading"><span>СТРАНИЦА — ' + (st.open ? 'С РЕШЕНИЕМ' : 'СЕЙЧАС') + '</span>' + (s.scroll ? '<span>прокручивается ↕</span>' : s.hover ? '<span>наведение — само</span>' : '') + '</div><div class="browser"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">index.html</span></div><iframe class="pv" tabindex="-1" title="Страница" srcdoc="' + esc(doc) + '"></iframe></div></div>' : '';
   // что делает каждая строка решения: lines = [[кусок кода, объяснение]]
   // где тесно (страница или несколько файлов слева) — объясняем комментариями в самом решении: answerNotes
   const linesRight = !!s.page || (Array.isArray(s.code) && s.code.length > 1);
@@ -1094,7 +1102,14 @@ let fitTimer;
 window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(() => { fitCode(); remeasure(); }, 80); });
 if (document.fonts) document.fonts.ready.then(fitCode);
 
-function fromHash() { const h = Number(location.hash.replace('#', '')); return Number.isInteger(h) && h >= 1 && h <= slides.length ? h - 1 : 0; }
+// #7 — номер слайда; #media — слайд по id, метке или разделу (так ссылается тест урока: «к слайду» по теме вопроса; 16.11 вело на обложку)
+function fromHash() {
+  const raw = decodeURIComponent(location.hash.replace('#', '')).trim(), h = Number(raw);
+  if (Number.isInteger(h) && h >= 1 && h <= slides.length) return h - 1;
+  const k = raw.toLowerCase();
+  if (k) for (const f of ['id', 'tag', 'section']) { const i = slides.findIndex((x) => String(x[f] || '').toLowerCase() === k); if (i >= 0) return i; }
+  return 0;
+}
 function go(i, push = true) { const prev = current; current = Math.max(0, Math.min(slides.length - 1, i)); if (prev !== current) pollLeave(prev); if (push && location.hash !== '#' + (current + 1)) history.replaceState(null, '', '#' + (current + 1)); render(true); if (MOBILE) window.scrollTo(0, 0); if (SELF && !following && !TEACHER) { try { localStorage.setItem(POS_KEY, String(current)); } catch (e) { /* */ } } }
 function closeOverlays() { ['outlineOverlay', 'notesOverlay', 'liveOverlay', 'menuOverlay'].forEach((id) => { document.getElementById(id).hidden = true; }); }
 function toggleOverlay(id) { const el = document.getElementById(id), open = el.hidden; closeOverlays(); el.hidden = !open; }
@@ -1963,6 +1978,7 @@ if (!FOLLOW && (!location.hash || location.hash === '#1')) { try { const pos = N
 if (!location.hash) history.replaceState(null, '', '#1');
 current = fromHash();
 if (QS.has('step')) state().step = Math.max(0, Math.min(maxStep(slides[current]), Number(QS.get('step')) || 0));
+if (QS.has('open')) { state().open = true; render(false); } // снимки слайдов: «Заполните пропуски» с решением
 render(true);
 // трансляция: ученик сразу подключается; преподаватель после перезагрузки продолжает свой эфир
 if (STUDENT_LINK) { livePoll(); if (FOLLOW) { ablyTried = true; ablyConnect(LIVE, false); } }

@@ -1,6 +1,6 @@
 {
  "slidesUrl": "",
- "generated": "2026-11-13",
+ "generated": "2026-11-15",
  "lessons": [
   {
    "id": "html/01",
@@ -1535,7 +1535,7 @@
     {
      "id": "syntax",
      "skill": "media",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Как записать правило «от 768px и шире — меню в ряд»?",
      "options": [
@@ -1565,7 +1565,7 @@
     {
      "id": "order",
      "skill": "media",
-     "slide": 11,
+     "slide": 17,
      "type": "single",
      "text": "Медиазапрос написан ВЫШЕ базового правила с тем же селектором. Что будет?",
      "options": [
@@ -1580,7 +1580,7 @@
     {
      "id": "mobile-first",
      "skill": "mobile",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Что значит mobile-first?",
      "options": [
@@ -1595,7 +1595,7 @@
     {
      "id": "viewport",
      "skill": "mobile",
-     "slide": 4,
+     "slide": 5,
      "type": "single",
      "text": "На телефоне медиа для узких экранов не срабатывают, всё мелко. Самая вероятная причина?",
      "options": [
@@ -1610,7 +1610,7 @@
     {
      "id": "transition-place",
      "skill": "motion",
-     "slide": 6,
+     "slide": 14,
      "type": "single",
      "text": "Куда писать transition, чтобы карточка плавно всплывала И плавно возвращалась?",
      "options": [
@@ -1625,7 +1625,7 @@
     {
      "id": "transform",
      "skill": "motion",
-     "slide": 7,
+     "slide": 15,
      "type": "multi",
      "text": "Что верно про transform: translateY(-4px)? Выберите все.",
      "options": [
@@ -1644,7 +1644,7 @@
     {
      "id": "shadow",
      "skill": "motion",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12). Что значит 24px?",
      "options": [

@@ -3171,3 +3171,11 @@ body.clean .deck{box-shadow:none}
 .dock .tb-live .seg2 button{height:40px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:500 14px/1 Inter,system-ui,sans-serif;box-shadow:none}
 .dock .tb-live .seg2 button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
 .dock .tb-live .seg2 button[aria-checked="true"]{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink);font-weight:600;box-shadow:none}
+
+/* «Заполните пропуски» — одна страница в окнах разной ширины рядом (адаптив, 16.11) */
+.try-page:has(.try-devs){flex:none}
+.try-devs{flex:none;display:flex;align-items:flex-start;justify-content:center;gap:22px}
+.try-dev{display:flex;flex-direction:column;gap:8px;flex:none}
+.try-dev-cap{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font:600 15px var(--mono);color:var(--muted)}
+.try-dev-cap b{font:700 17px var(--sans);color:var(--ink)}
+.try-dev .browser{flex:none;min-height:0;border-radius:16px;overflow:hidden}
