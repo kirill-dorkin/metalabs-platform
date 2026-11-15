@@ -592,6 +592,20 @@ ui('группа: широкая таблица не выводит страни
   assert.deepEqual(errors(), []);
 });
 
+// 16.11 (Кирилл: «при открытии меню очень лагает»): под меню размывалась вся презентация (backdrop-filter на весь экран
+// и на панели) — замер: первый кадр открытия 183 мс вместо 17. Под меню и у боковых панелей — без размытия
+ui('презентация: меню открывается без размытия всего экрана (иначе рывок)', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI меню быстро', students: '', position: 'js/21' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/21', group: g.id });
+  await open(`/js/21/?live=${room.code}`);
+  assert.ok(await waitFor('document.querySelector("#menuBtn")'));
+  await evaluate('document.getElementById("menuBtn").click()');
+  assert.ok(await waitFor('!document.getElementById("menuOverlay").hidden'));
+  const f = await evaluate(`['.overlay-shade', '.menu-panel'].map((q) => { const c = getComputedStyle(document.querySelector('#menuOverlay ' + q)); return q + ':' + (c.backdropFilter || c.webkitBackdropFilter); }).join(' ')`);
+  assert.equal(f, '.overlay-shade:none .menu-panel:none', f);
+  assert.deepEqual(errors(), []);
+});
+
 // 15.11 (просьба преподавателя): вверху презентации — только «Начать трансляцию» и «☰ Меню»; действия — в меню справа с пояснениями
 ui('презентация: вверху «Начать трансляцию» и «Меню»; меню справа — кнопки с пояснениями, M открывает и закрывает', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI меню', students: '', position: 'js/21' });
