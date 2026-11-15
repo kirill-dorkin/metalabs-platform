@@ -149,5 +149,7 @@ export async function myPolls(code, device) {
     return { slide: q.slide, round: q.round, title: q.title, question: q.question, choices: q.choices, correct: q.correct, explain: q.explain, path: c.path, final: c.final, first: c.first, changes: c.changes, sec: c.sec, status: c.status, verdict: VERDICT[c.status] || null, classRight: q.stats.rightFinal, classAnswered: q.stats.answered };
   });
   const scored = items.filter((x) => x.correct !== null && x.final >= 0);
-  return { items, right: scored.filter((x) => x.final === x.correct).length, total: items.filter((x) => x.correct !== null).length };
+  let reportPath = null;
+  if (!sid.startsWith('n:')) { try { reportPath = (await (await import('./summary.js')).reportLink(sid)).path; } catch { reportPath = null; } }
+  return { items, reportPath, right: scored.filter((x) => x.final === x.correct).length, total: items.filter((x) => x.correct !== null).length };
 }

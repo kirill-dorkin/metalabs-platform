@@ -701,3 +701,31 @@ ui('голосования: у преподавателя — разбор «у�
   assert.match(await evaluate('document.querySelector(".att-my").innerText'), /исправился/);
   assert.deepEqual(errors(), []);
 });
+
+// 15.11: сводка «ученик на уроке» — на странице урока и ученика; личная страница ученика и родителя (/me/) с телефона;
+// у ученика в «Моих ответах» — «Все мои уроки»
+ui('сводка «ученик на уроке» и личная страница ученика и родителя', async () => {
+  const st = seed.g.students[0];
+  await open(`/teacher/#/l/js/14?g=${seed.g.id}`);
+  await tap('[data-tab=after]');
+  assert.ok(await waitFor('document.querySelector("#lpSumCard:not([hidden]) .sm-table tbody tr")', 10000), 'сводка на странице урока');
+  await open(`/teacher/#/students/${st.id}`);
+  assert.ok(await waitFor('/Уроки — всё вместе/.test(document.body.innerText)', 10000), 'сводка на странице ученика');
+  const link = await call('POST', `/api/teacher/students/${st.id}/report-link`, {});
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  try {
+    await open(link.path, { teacher: false });
+    assert.ok(await waitFor('/Уроки/.test(document.body.innerText) && document.querySelector(".me-l")', 10000), 'личная страница');
+    assert.match(await evaluate('document.querySelector("h1").textContent'), new RegExp(st.lastName));
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'без горизонтальной прокрутки');
+    assert.deepEqual(errors(), []);
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  // ученик: «Мои ответы» → «Все мои уроки» (устройство pv-dev привязано в тесте голосований)
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  await evaluate("localStorage.setItem('mlp_device', 'pv-dev')");
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  if (await waitFor('document.querySelector(".att-chip [data-a=my]")', 12000)) {
+    await tap('.att-chip [data-a=my]');
+    assert.ok(await waitFor('[...document.querySelectorAll(".att-card a")].some((a) => /Все мои уроки/.test(a.textContent) && /\\/me\\/\\?k=/.test(a.getAttribute("href")))'), 'ссылка на все уроки');
+  }
+});

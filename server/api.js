@@ -23,6 +23,7 @@ import * as prep from './services/prep.js';
 import * as share from './services/share.js';
 import * as enroll from './services/enroll.js';
 import * as pollstats from './services/pollstats.js';
+import * as summary from './services/summary.js';
 import * as questions from './services/questions.js';
 import * as merges from './services/merge.js';
 import { readZip } from './zip.js';
@@ -188,6 +189,8 @@ export function createApi() {
   api.use('/live', LV);
   // ссылка для саппорта: список посещаемости занятия по секретному коду (живёт час)
   api.get('/share/:token', rateLimit(120), wrap(async (req, res) => res.json(await share.view(req.params.token))));
+  // личная страница ученика и родителя по секретной ссылке: все уроки, только этот ученик
+  api.get('/me/:token', rateLimit(60), wrap(async (req, res) => res.json(await summary.personalReport(req.params.token))));
   // анкета ученика по личной ссылке из WhatsApp: открыть (его данные и код, если уже заполнил) и отправить
   api.get('/anketa/:token', rateLimit(60), wrap(async (req, res) => res.json(await enroll.open(req.params.token))));
   api.post('/anketa/:token', dbLimit('anketa', 120), wrap(async (req, res) => res.json(await enroll.submit(req.params.token, req.body || {}, { device: req.body?.device }))));
@@ -329,6 +332,10 @@ export function createApi() {
   T.post('/merges/:mid/undo', wrap(async (req, res) => res.json(await merges.undo(req.params.mid))));
   // посещаемость урока: занятия группы (идущее — первым)
   // разбор голосований урока для группы: ученики × вопросы (первый / итоговый ответ, путь, время)
+  // сводка «ученик на уроке»: присутствие, голосования, «сам», практика, тест — строка на ученика
+  T.get('/lessons/:track/:n/summary', wrap(async (req, res) => res.json(await summary.lessonSummary(lessonId(req), req.query.group || null))));
+  // личная ссылка ученика и родителя (renew — новая, старая перестаёт работать)
+  T.post('/students/:id/report-link', wrap(async (req, res) => res.json(await summary.reportLink(req.params.id, { renew: !!req.body?.renew }))));
   T.get('/lessons/:track/:n/polls', wrap(async (req, res) => res.json(await pollstats.lessonPolls(lessonId(req), req.query.group || null))));
   T.get('/lessons/:track/:n/attendance', wrap(async (req, res) => res.json(await attendance.lessonMeetings(lessonId(req), req.query.group || null))));
   T.get('/groups/:id/journal.csv', wrap(async (req, res) => {

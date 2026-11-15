@@ -7,6 +7,8 @@
 // Адрес: #/l/<трек>/<NN>[?g=<группа>]; набор «возврата» — #/l/review/<id> (только результаты).
 // Группа выбирается вверху и запоминается: ссылка, результаты и «не проходил» — по ней.
 import { $, $$, api, esc, rich, codeBlock, toast, confirmDialog, pctClass, store } from '/app/core.js';
+import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
+if (!document.getElementById('smCss')) { const st = document.createElement('style'); st.id = 'smCss'; st.textContent = SM_CSS; document.head.append(st); }
 
 const app = $('#app');
 let timer = null;
@@ -274,13 +276,14 @@ function render() {
     </section>
     ${tabsHtml(review)}
     ${review ? '' : `<div class="lp-pane" data-pane="prep">${beforeHtml()}${rulesShell()}</div><div class="lp-pane" data-pane="lesson">${duringHtml()}</div>`}
-    <div class="lp-pane" data-pane="after">${review || !S.gid ? '' : '<section class="card lp-step" id="lpPollsCard" hidden><div class="lp-body" id="lpPolls"></div></section>'}${afterShell()}${review || !S.gid ? '' : '<section class="card lp-step" id="lpPaceCard" hidden><div class="lp-body"><div id="lpPace"></div></div></section>'}</div>
+    <div class="lp-pane" data-pane="after">${review || !S.gid ? '' : '<section class="card lp-step" id="lpSumCard" hidden><div class="lp-body" id="lpSum"></div></section><section class="card lp-step" id="lpPollsCard" hidden><div class="lp-body" id="lpPolls"></div></section>'}${afterShell()}${review || !S.gid ? '' : '<section class="card lp-step" id="lpPaceCard" hidden><div class="lp-body"><div id="lpPace"></div></div></section>'}</div>
     ${bankShell() ? `<div class="lp-pane" data-pane="bank">${bankShell()}</div>` : ''}
   </main>`;
   showTab(S.tab || autoTab());
   bind();
   loadCrm();
   loadResults();
+  loadSummary();
   loadPolls();
   loadAttendance();
   loadPace();
@@ -289,7 +292,7 @@ function render() {
   loadPrac();
   loadPrep();
   stop();
-  timer = setInterval(() => { if (!document.hidden && !document.querySelector('.overlay, .tq-projector, .rv-screen')) { loadResults(); loadAttendance(); loadPace(); loadPolls(); } }, 8000);
+  timer = setInterval(() => { if (!document.hidden && !document.querySelector('.overlay, .tq-projector, .rv-screen')) { loadResults(); loadAttendance(); loadPace(); loadPolls(); loadSummary(); } }, 8000);
 }
 
 // ───────── Посещаемость: сама, по ссылке группы (ученик один раз вводит код ученика, дальше «я здесь» раз в 30 с)
@@ -587,6 +590,24 @@ function showProjector(d) {
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
   $('#pjClose').onclick = close;
+}
+
+// ───────── Сводка «ученик на уроке» (15.11): присутствие, вопросы, «сам», практика, тест и вывод — одной строкой; сначала те, кому нужно внимание
+async function loadSummary() {
+  const box = $('#lpSum'), card = $('#lpSumCard');
+  if (!box || !S.gid) return;
+  const id = S.id, gid = S.gid;
+  let d;
+  try { d = await api('/api/teacher/lessons/' + id + '/summary?group=' + gid); } catch { return; }
+  if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
+  const any = d.meeting || d.rows.some((r) => r.test || r.practice);
+  card.hidden = !any || !d.rows.length;
+  if (card.hidden) return;
+  const bad = d.rows.filter((r) => r.signals.some((x) => x.tone === 'bad')).length;
+  box.innerHTML = `<div class="att-head"><b>Ученики на уроке</b> <span class="muted small">— ${d.meeting ? esc(new Date(d.meeting.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })) + (d.meeting.live ? ' · идёт сейчас' : '') : 'занятия по ссылке группы не было'}${bad ? ` · нужно внимание: ${bad}` : ''}</span></div>
+    <div class="table-wrap" style="margin-top:12px"><table class="t sm-table"><thead><tr><th>Ученик</th>${SM_COLS.map((c) => `<th>${c}</th>`).join('')}</tr></thead>
+    <tbody>${d.rows.map((r) => `<tr><td><a href="#/students/${esc(r.id)}"><b>${esc(r.name)}</b></a></td>${rowCells(r).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="note" style="margin-top:8px">Сначала те, кому нужно внимание. «Вопросы на уроке» — голосования (подробно — ниже), «Сам» — свои варианты до ответа, тест — лучший результат (порог ${d.passPercent}%).</p>`;
 }
 
 // ───────── Голосования на уроке (15.11): ученики × вопросы — первый и итоговый ответ, путь, время; по вопросам — типичная ошибка

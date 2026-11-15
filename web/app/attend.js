@@ -250,6 +250,7 @@
         + '<span style="color:' + (tone[x.status] || '#6b6f7b') + '">' + (x.status === 'none' ? 'Вы не ответили' : 'Вы: ' + x.path.map(L8).join(' → ')) + (x.verdict ? ' · ' + esc(x.verdict) : '') + (x.sec !== null && x.status !== 'none' ? ' · ' + x.sec + ' с' : '') + '</span>'
         + (x.correct !== null && x.correct >= 0 ? '<span>Верно: <b>' + L8(x.correct) + '</b> «' + esc(x.choices[x.correct] || '') + '»' + (x.classAnswered ? ' · у класса верно ' + x.classRight + ' из ' + x.classAnswered : '') + '</span>' : '')
         + (x.explain ? '<small>' + esc(x.explain) + '</small>' : '') + '</div>').join('') + '</div>'
+      + (my.reportPath ? '<a class="att-alt" style="display:block;text-align:center;margin-bottom:8px;padding:10px;border:1px solid #b9bfae;border-radius:12px;color:#20231d;text-decoration:none;font:600 14px Inter,system-ui,sans-serif" href="' + esc(my.reportPath) + '" target="_blank" rel="noopener">Все мои уроки →</a>' : '')
       + '<button class="att-go" type="button" id="myOk">Понятно</button>');
     ov.addEventListener('click', (e) => { if (e.target.id === 'myOk' || e.target === ov) ov.remove(); });
   }

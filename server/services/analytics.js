@@ -137,8 +137,8 @@ export async function studentReport(studentId, now = Date.now()) {
   const row = journal.rows.find((x) => x.key === key) || { cells: {}, passed: 0, lessons: 0, avg: null };
   const lessons = journal.columns.map((c) => ({ id: c.id, title: c.exam ? c.title : program.lessonName(c.id), exam: !!c.exam, cell: row.cells[c.id] || null }));
   const per = att.perStudent[key] || null;
-  return {
-    student: { id: st.id, fullName: st.fullName, mode: st.mode, archived: st.archived, devices: st.devices || 0 },
+  const out = {
+    student: { id: st.id, fullName: st.fullName, mode: st.mode, archived: st.archived, devices: st.devices || 0, phone: st.phone || '', parentPhone: st.parentPhone || '' },
     group: { id: group.id, title: group.title },
     attendance: { summary: per, meetings },
     lessons, passed: row.passed, lessonsTotal: row.lessons, avg: row.avg, passPercent: journal.passPercent,
@@ -147,6 +147,8 @@ export async function studentReport(studentId, now = Date.now()) {
     practice: await practiceOf(db, st.id),
     polls: await (await import('./pollstats.js')).studentPolls(st.id).catch(() => []),
   };
+  out.byLesson = await (await import('./summary.js')).studentLessons(out); // сводка «ученик на уроке» по всем урокам
+  return out;
 }
 
 // Автопроверка практики (модуль 12): по уроку и части — последняя попытка, лучший результат, число попыток

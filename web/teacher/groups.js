@@ -4,6 +4,8 @@
 // Ученик — запись: к ней привязаны его тесты уроков, итоговые и посещаемость. Убрать из группы — в архив, результаты остаются.
 import { $, $$, api, esc, toast, confirmDialog, pctClass, store } from '/app/core.js';
 import { formatPhone } from '/app/validate.js';
+import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
+if (!document.getElementById('smCss')) { const st = document.createElement('style'); st.id = 'smCss'; st.textContent = SM_CSS; document.head.append(st); }
 import { analyticsCard, programSetup, overviewCard, bindProgram, lessonOptions } from './program.js';
 
 const app = $('#app');
@@ -179,6 +181,35 @@ async function loadAnketa(g, again) {
   };
 }
 
+// ───────── Личная ссылка ученика и родителя (15.11): все уроки ученика — присутствие, вопросы, практика, тест; без входа
+export async function shareReport(st, { renew = false } = {}) {
+  let r;
+  try { r = await api('/api/teacher/students/' + st.id + '/report-link', { method: 'POST', body: { renew } }); } catch (e) { toast(e.message); return; }
+  const url = location.origin + r.path;
+  const first = st.firstName || String(st.fullName || '').split(' ')[1] || '';
+  const toSt = `${first}, ваши результаты в MetaLabs — посещаемость, ответы на уроках, практика и тесты по всем урокам:\n${url}\nСсылка личная.`;
+  const toPar = `Здравствуйте! Это результаты ${st.fullName || first} в MetaLabs — посещаемость, ответы на уроках, практика и тесты по всем урокам:\n${url}\nСсылка личная, обновляется сама.`;
+  const wa = (phone, text) => 'https://wa.me/' + phone + '?text=' + encodeURIComponent(text);
+  const ok = await confirmDialog({
+    title: 'Ссылка ученику и родителю',
+    text: `<p class="note">Личная страница: ${esc(st.fullName || '')} — все уроки, без входа. Видно только этого ученика.</p>
+      <p class="mono small" style="word-break:break-all;margin:10px 0">${esc(url)}</p>
+      <div class="actions" style="flex-wrap:wrap;gap:8px">
+        ${st.phone ? `<a class="action sm" target="_blank" rel="noopener" href="${esc(wa(st.phone, toSt))}">Ученику в WhatsApp</a>` : ''}
+        ${st.parentPhone ? `<a class="action sm" target="_blank" rel="noopener" href="${esc(wa(st.parentPhone, toPar))}">Родителю в WhatsApp</a>` : ''}
+        <a class="action ghost sm" target="_blank" rel="noopener" href="${esc(url)}">Открыть</a>
+        <button type="button" class="action ghost sm" data-copy-link="${esc(url)}">Скопировать</button></div>
+      ${!st.phone && !st.parentPhone ? '<p class="note" style="margin-top:8px">Номеров нет — они появятся, когда ученик заполнит анкету.</p>' : ''}`,
+    ok: 'Новая ссылка (старая перестанет работать)',
+  });
+  if (ok) shareReport(st, { renew: true }).then(() => toast('Новая ссылка готова — старая больше не открывается'));
+}
+document.addEventListener('click', async (e) => {
+  const c = e.target.closest('[data-copy-link]');
+  if (!c) return;
+  try { await navigator.clipboard.writeText(c.dataset.copyLink); toast('Ссылка скопирована'); } catch { prompt('Ссылка:', c.dataset.copyLink); }
+});
+
 // ───────── Группа: вкладки (15.11 — была одна длинная страница из 10 блоков)
 const GTABS = [['students', 'Ученики'], ['att', 'Посещаемость'], ['progress', 'Успеваемость'], ['settings', 'Расписание и настройки']];
 const gTabs = {}; // выбранная вкладка группы — пока страница открыта
@@ -216,6 +247,7 @@ async function renderGroup(id) {
       <td>${p && p.percent !== null ? `<span class="pc ${pctClass(p.percent)}">${p.percent}%</span>` : `<span class="muted">${p && p.excused ? `отпрашивался ${p.excused} ${plural(p.excused, 'раз', 'раза', 'раз')}` : 'занятий ещё не было'}</span>`}${p && p.streak >= 2 ? ` <span class="pill red">пропустил ${p.streak} ${plural(p.streak, 'занятие', 'занятия', 'занятий')} подряд</span>` : ''}</td>
       <td>${t && t.lessons ? `<span class="pc ${pctClass(Math.round((t.passed / t.lessons) * 100))}">${t.passed} из ${t.lessons}</span><span class="muted small gp-sub">${t.avg !== null ? `тест в среднем ${t.avg}%` : 'тестов не проходил'}</span>` : '<span class="muted">уроков с тестом нет</span>'}</td>
       <td class="gp-act"><details class="gp-menu"><summary class="text-btn">Ещё</summary><div class="gp-menu-list">
+        <button type="button" data-share="${s.id}">Ссылка ученику и родителю</button>
         <button type="button" data-edit="${s.id}">Изменить ФИО</button>
         <button type="button" data-code="${s.id}">Выдать новый код</button>
         ${devs[s.id] ? `<button type="button" data-reset="${s.id}">Сбросить устройства</button>` : ''}
@@ -305,6 +337,8 @@ async function renderGroup(id) {
       return;
     }
     // код ученика: нажатие на точки — показать код этого ученика (15.11: «не могу посмотреть номер ученика»)
+    const shB = e.target.closest('[data-share]');
+    if (shB) { const st = g.students.find((x) => x.id === shB.dataset.share); if (st) shareReport(st); return; }
     const pinB = e.target.closest('[data-pin]');
     if (pinB) { pinB.closest('tr').classList.toggle('pin-open'); return; }
     if (e.target.closest('#printCodes')) { printCodes(g); return; }
@@ -633,10 +667,12 @@ export async function renderStudent(id) {
     if (l.exam) return `<tr><td><b>${esc(l.title)}</b></td><td>${c ? `<span class="pc ${pctClass(c.best)}">${c.best}%</span>` : '<span class="muted">не сдавал</span>'}</td><td>${c ? c.tries : ''}</td></tr>`;
     return `<tr><td><a href="#/l/${l.id}?g=${d.group.id}"><b>${esc(l.title)}</b></a></td><td>${c ? `<span class="pill ${c.passed ? 'lime' : 'orange'}">${c.passed ? 'урок пройден' : 'не пройден'}</span> <span class="muted small">лучший тест ${c.best}%</span>` : '<span class="pill red">тест не проходил</span>'}</td><td>${c ? c.tries : ''}</td></tr>`;
   };
+  setTimeout(() => { const b = document.getElementById('shareMe'); if (b) b.onclick = () => shareReport({ id: s.id, fullName: s.fullName, firstName: s.fullName.split(' ')[1], phone: s.phone, parentPhone: s.parentPhone }); }, 0);
   app.innerHTML = `<main class="tq-page">
     <section class="tq-head"><div><a class="text-btn" href="#/groups/${d.group.id}">← ${esc(d.group.title)}</a>
       <span class="eyebrow" style="margin:16px 0 6px">${esc(d.group.title)} · ${MODE[s.mode].toLowerCase()}${s.archived ? ' · убран из группы' : ''} · код введён на ${s.devices} ${plural(s.devices, 'устройстве', 'устройствах', 'устройствах')}</span>
-      <h1 class="title" style="font-size:40px">${esc(s.fullName)}</h1></div></section>
+      <h1 class="title" style="font-size:40px">${esc(s.fullName)}</h1></div>
+      <div class="actions"><button type="button" class="action secondary" id="shareMe">Ссылка ученику и родителю</button></div></section>
     ${d.attention.length ? `<div class="callout orange"><b>На что обратить внимание:</b> ${d.attention.map(esc).join(' · ')}</div>` : ''}
     <section class="kpis">
       <div class="kpi"><span>Присутствие</span><b class="${sum && sum.percent !== null && sum.percent < 75 ? 'pg-low' : 'lime'}">${sum && sum.percent !== null ? sum.percent + '%' : '—'}</b><small class="muted">${real.length} ${plural(real.length, 'занятие', 'занятия', 'занятий')}: в классе ${classN}, онлайн ${onlineN}</small></div>
@@ -644,6 +680,9 @@ export async function renderStudent(id) {
       <div class="kpi"><span>Опоздания</span><b>${lateN}</b><small class="muted">ушёл раньше: ${leftN}</small></div>
       <div class="kpi"><span>Уроки пройдены</span><b>${d.lessonsTotal ? `${d.passed} <small>из ${d.lessonsTotal}</small>` : '—'}</b><small class="muted">${d.avg !== null ? `тест в среднем ${d.avg}%` : 'тестов нет'} · порог ${d.passPercent}%</small></div>
     </section>
+    ${d.byLesson && d.byLesson.length ? `<section class="card"><h3>Уроки — всё вместе <span class="muted small" style="font-weight:400">— присутствие, вопросы на уроке, «сам», практика, тест и вывод</span></h3>
+      <div class="table-wrap"><table class="t sm-table"><thead><tr><th>Урок</th>${SM_COLS.map((c) => `<th>${c}</th>`).join('')}</tr></thead>
+      <tbody>${d.byLesson.map((r) => `<tr><td><a href="#/l/${esc(r.lessonId)}?g=${d.group.id}"><b>${esc(r.name)}</b></a>${r.date ? `<small class="muted" style="display:block">${esc(dateLong(r.date))}</small>` : ''}</td>${rowCells(r).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>` : ''}
     <section class="card"><h3>Занятия</h3>
       ${rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Дата</th><th>Урок</th><th>Отметка</th><th>Почему</th></tr></thead><tbody>
         ${rows.map((m) => `<tr><td class="small">${esc(dateLong(m.startedAt))}${m.nodata ? '' : `<br><span class="muted">${esc(hm(m.startedAt))}–${m.live ? 'идёт' : esc(hm(m.endedAt))}</span>`}</td><td>${m.nodata ? '<span class="muted">—</span>' : `<a href="#/l/${m.lessonId}?g=${d.group.id}">${esc(m.name)}</a>`}</td><td>${statusCell(m)}</td><td class="small muted">${m.cell ? esc([...(m.cell.evidence || []), m.cell.reason && !m.cell.manual ? 'причина: «' + m.cell.reason + '»' : ''].filter(Boolean).join(' · ')) : ''}</td></tr>`).join('')}
