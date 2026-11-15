@@ -56,8 +56,10 @@ export async function route(parts, query) {
   if (!/^([a-z]+\/\d{2}|review\/[\w-]+)$/.test(id)) { location.replace('/'); return; }
   let groups, rooms = [], quizzes, reviews = [], prog = [];
   try {
-    [groups, quizzes] = await Promise.all([api('/api/teacher/groups'), api('/api/teacher/lessons')]);
-    if (!id.startsWith('review/')) [rooms, reviews, prog] = await Promise.all([api('/api/live/rooms?lesson=' + id), api('/api/teacher/reviews'), api('/api/teacher/lessons/' + id + '/program')]);
+    // всё — одним заходом (15.11: было двумя подряд; каждый заход — дорога до сервера и обратно)
+    const lessonOnly = !id.startsWith('review/');
+    [groups, quizzes, rooms, reviews, prog] = await Promise.all([api('/api/teacher/groups'), api('/api/teacher/lessons'),
+      lessonOnly ? api('/api/live/rooms?lesson=' + id) : [], lessonOnly ? api('/api/teacher/reviews') : [], lessonOnly ? api('/api/teacher/lessons/' + id + '/program') : []]);
   } catch (e) { app.innerHTML = `<main class="tq-page"><div class="callout red">${esc(e.message)}</div></main>`; return; }
   // без ?g= — группа, у которой этот урок следующий (так не перепутать группу)
   const nextFor = prog.filter((x) => x.state === 'next' || x.state === 'continue').map((x) => x.id);

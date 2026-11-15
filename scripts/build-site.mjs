@@ -6,6 +6,7 @@
 //   3. банк тестов уроков: course/*/quiz.json → engine/banks/lessons.json (слайды — на этом же сайте);
 //   4. карта курса для сервера: course/course.js → engine/course.json (порядок уроков, линия программы групп);
 //   5. проверки практик HTML&CSS для сервера → engine/practice-checks.json (эталон — только на сервере).
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -45,6 +46,31 @@ if (leaks.length) { console.error('✗ В dist/ попало лишнее:\n  ' 
 for (const dir of fs.readdirSync(WEB)) {
   if (fs.existsSync(path.join(OUT, dir))) { console.error(`✗ web/${dir} совпадает с папкой курса`); process.exit(1); }
   fs.cpSync(path.join(WEB, dir), path.join(OUT, dir), { recursive: true });
+}
+
+// Версия файлов (15.11, «проект лагает»): ко всем ссылкам на скрипты и стили платформы — ?v=<версия сборки>.
+// Такие адреса браузер хранит у себя (vercel.json: immutable при ?v) и не перепроверяет при каждом открытии (было ~0,1 с на файл).
+// Новая сборка — новая версия: браузер сразу берёт новые файлы. Страницы (html) — как раньше, проверяются каждый раз.
+{
+  const ASSET_DIRS = [...fs.readdirSync(WEB), 'engine'];
+  const hash = crypto.createHash('sha1');
+  const walkFiles = (d, out = []) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walkFiles(p, out); else out.push(p); } return out; };
+  const targets = [...ASSET_DIRS.flatMap((d) => (fs.existsSync(path.join(OUT, d)) ? walkFiles(path.join(OUT, d)) : [])), path.join(OUT, 'index.html'), path.join(OUT, 'course.js')]
+    .filter((f) => /\.(html|js|css)$/.test(f) && fs.existsSync(f));
+  for (const f of targets.sort()) hash.update(fs.readFileSync(f));
+  const V = hash.digest('hex').slice(0, 10);
+  const dirs = ASSET_DIRS.join('|');
+  // абсолютные /<папка>/…(.js|.css) и /course.js — без уже стоящей версии; относительные './x.js' в модулях платформы
+  const abs = new RegExp(`(["'\`(])(/(?:${dirs})/[\\w./-]+\\.(?:js|css)|/course\\.js)(?![\\w?./-])`, 'g');
+  const rel = /(\bfrom\s+|\bimport\s*\(\s*)(["'])(\.\.?\/[\w./-]+\.js)\2/g;
+  let n = 0;
+  for (const f of targets) {
+    const src = fs.readFileSync(f, 'utf8');
+    let out = src.replace(abs, (m, q, u) => { n++; return `${q}${u}?v=${V}`; });
+    if (f.endsWith('.js')) out = out.replace(rel, (m, a, q, u) => { n++; return `${a}${q}${u}?v=${V}${q}`; });
+    if (out !== src) fs.writeFileSync(f, out);
+  }
+  console.log(`✓ версия файлов ${V}: ссылок ${n}`);
 }
 
 // страница «не найдено»: Vercel отдаёт её со статусом 404 для отсутствующих файлов
