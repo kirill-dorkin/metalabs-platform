@@ -15,12 +15,12 @@ test('помощник рассылки: очередь, отправка с о�
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-'));
   try {
     await call('POST', '/api/teacher/login', { password: 'secret' });
-    const g = (await call('POST', '/api/teacher/groups', { title: 'Помощник 17', students: '', position: 'js/14' })).data;
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Помощник рассылки', students: '', position: 'js/14' })).data;
     await call('POST', `/api/teacher/groups/${g.id}/invites`, { list: 'Нагима +996703861438\nСергей +996999098293\nАлия +79645036303' });
 
     const q = (await call('GET', `/api/teacher/groups/${g.id}/invites/queue?what=send`)).data;
     assert.equal(q.items.length, 3); assert.equal(q.what, 'send');
-    assert.match(q.items[0].text, /^Здравствуйте, Нагима! Это анкета ученика MetaLabs \(Помощник 17\)/);
+    assert.match(q.items[0].text, /^Здравствуйте, Нагима! Это анкета ученика MetaLabs \(Помощник рассылки\)/);
     assert.match(q.items[0].text, /\/anketa\/\?k=[A-Za-z0-9_-]{22}/);
     const file = path.join(dir, 'рассылка.json');
     fs.writeFileSync(file, JSON.stringify(q));
@@ -40,5 +40,40 @@ test('помощник рассылки: очередь, отправка с о�
     assert.equal(r.items.length, 2, 'заполнившей не напоминаем'); assert.match(r.items[0].text, /напоминаю про анкету/);
     // очередь — только с входом
     assert.equal((await fetch(`http://localhost:${server.address().port}/api/teacher/groups/${g.id}/invites/queue`)).status, 401);
+  } finally { server.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+const auto = (env) => new Promise((ok) => execFile('node', ['scripts/wa-auto.mjs'], { env: { ...process.env, WA_FAKE: '1', WA_YES: '1', ...env } }, (e, out) => ok({ code: e ? e.code : 0, out })));
+
+test('рассылка «в одно нажатие»: пароль → группы по номеру → ссылки из списков → отправка → итог; второй запуск — напоминание', async () => {
+  const { call, server } = await startServer();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-auto-'));
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    for (const t of ['15 группа', '16 группа (вечер)', 'Fullstack 17']) await call('POST', '/api/teacher/groups', { title: t, students: '', position: 'js/14' });
+    fs.writeFileSync(path.join(dir, 'invites-15.txt'), 'Даулет +996704932742\nЗулайка +996995016116\n');
+    fs.writeFileSync(path.join(dir, 'invites-16.txt'), 'Гордей +996550134093\n');
+    fs.writeFileSync(path.join(dir, 'invites-17.txt'), 'Нагима +996703861438\nАлия +79645036303\n');
+    const env = { METALABS_URL: `http://localhost:${server.address().port}`, WA_PASSWORD: 'secret', WA_DATA: dir };
+    // неверный пароль — выход, ничего не создано
+    const bad = await auto({ ...env, WA_PASSWORD: 'wrong' });
+    assert.equal(bad.code, 1); assert.match(bad.out, /Пароль не подошёл/);
+
+    const r1 = await auto(env);
+    assert.equal(r1.code, 0, r1.out);
+    assert.match(r1.out, /Всего 5/);
+    assert.match(r1.out, /15 группа: ссылок 2 · отправлено 2/); assert.match(r1.out, /Fullstack 17: ссылок 2 · отправлено 2/);
+    const groups = (await call('GET', '/api/teacher/groups')).data;
+    const g17 = groups.find((g) => g.title === 'Fullstack 17');
+    const inv = (await call('GET', `/api/teacher/groups/${g17.id}/invites`)).data;
+    assert.ok(inv.every((i) => i.sentAt), 'отмечены отправленными');
+    // ученица заполнила анкету — в итоге «заполнили 1»
+    await call('POST', `/api/anketa/${inv[0].token}`, { lastName: 'Табалдиева', firstName: 'Нагима', mode: 'online', birth: '01.02.2004', phone: '+996703861438', consent: true, device: 'x' });
+    // второй запуск: новых нет — напоминание только не заполнившим (4 из 5), ссылки не дублируются
+    const r2 = await auto(env);
+    assert.equal(r2.code, 0, r2.out);
+    assert.match(r2.out, /Напомнить тем, кто не заполнил \(4\)/); assert.match(r2.out, /Напоминание: .*Всего 4/);
+    assert.match(r2.out, /Fullstack 17: ссылок 2 · отправлено 2 · открыли \d · заполнили 1/);
+    assert.equal((await call('GET', `/api/teacher/groups/${g17.id}/invites`)).data.length, 2, 'ссылки не задвоились');
   } finally { server.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });

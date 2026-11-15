@@ -43,8 +43,20 @@ async function markSent(origin, token, what) {
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 let confirmed = DRY || FAKE;
+let sentChecked = false; // после первой отправки — спросить, ушло ли (если Enter не сработал, не рассылать вхолостую)
 let stop = false;
 process.on('SIGINT', () => { stop = true; console.log('\nОстанавливаюсь — при следующем запуске продолжу с этого места.'); rl.close(); process.exit(0); });
+
+// до первой отправки: разрешено ли Терминалу нажимать кнопки (Универсальный доступ) — иначе сразу настройки, ничего не отправляя
+if (!FAKE && !DRY) {
+  let ok = false;
+  try { ok = /true/.test(await run('osascript', ['-e', 'tell application "System Events" to UI elements enabled'])); } catch { ok = false; }
+  if (!ok) {
+    console.log('\n  Нужно один раз разрешить Терминалу нажимать «Отправить» в WhatsApp.\n  Сейчас откроются настройки: «Универсальный доступ» → включите «Терминал» (если его нет — «+» и выберите Программы → Утилиты → Терминал).\n  Потом закройте это окно и запустите рассылку ещё раз. Ничего не отправлено.');
+    try { await run('open', ['x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility']); } catch { /* откроют сами */ }
+    rl.close(); process.exit(1);
+  }
+}
 
 for (const file of files) {
   const q = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -64,8 +76,15 @@ for (const file of files) {
       confirmed = true;
     }
     try { await pressSend(); } catch (e) {
-      console.log('\n  Не получилось нажать «Отправить»: ' + e.message + '\n  Разрешите Терминалу «Универсальный доступ» (Системные настройки → Конфиденциальность и безопасность) и запустите снова.');
+      console.log('\n  macOS не разрешил нажать «Отправить» (' + e.message + ').\n  Сейчас откроются настройки: «Универсальный доступ» → включите «Терминал». Потом запустите рассылку ещё раз — продолжит с этого ученика.');
+      try { await run('open', ['x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility']); } catch { /* откроют сами */ }
       rl.close(); process.exit(1);
+    }
+    if (!sentChecked && !FAKE) {
+      await sleep(1500);
+      const a = await rl.question('\n  Сообщение ушло в WhatsApp (видно в чате)? Enter — да, дальше отправляю сам; «нет» — стоп: ');
+      if (/^н/i.test(a.trim())) { console.log('Стоп. Это сообщение не засчитано — пришлите снимок экрана WhatsApp, разберёмся.'); rl.close(); process.exit(1); }
+      sentChecked = true;
     }
     fs.appendFileSync(doneFile, x.token + '\n');
     const marked = await markSent(q.origin, x.token, q.what);
