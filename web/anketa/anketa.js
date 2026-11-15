@@ -59,7 +59,7 @@ function form(prev) {
       <fieldset><legend>Вы</legend>
         <label class="field"><span>Фамилия</span><input class="input" name="lastName" autocomplete="family-name" autocapitalize="words" value="${val('lastName')}" placeholder="Например: Асанова или Курманбек уулу"><small class="field-error" data-err="lastName"></small><small>Как в паспорте</small></label>
         <label class="field"><span>Имя</span><input class="input" name="firstName" autocomplete="given-name" autocapitalize="words" value="${val('firstName')}"><small class="field-error" data-err="firstName"></small></label>
-        <label class="field"><span>Отчество <i>(необязательно)</i></span><input class="input" name="middleName" autocomplete="additional-name" autocapitalize="words" value="${val('middleName')}"><small class="field-error" data-err="middleName"></small></label>
+        <label class="field"><span>Отчество</span><input class="input" name="middleName" autocomplete="additional-name" autocapitalize="words" value="${val('middleName')}" placeholder="Например: Бакытовна"><small class="field-error" data-err="middleName"></small><small>Как в паспорте. Если фамилия вида «Курманбек уулу» — отчество не нужно.</small></label>
         <label class="field"><span>Дата рождения</span><input class="input" name="birth" inputmode="numeric" autocomplete="bday" placeholder="ДД.ММ.ГГГГ" maxlength="10" value="${val('birth')}"><small class="field-error" data-err="birth"></small><div class="ak-age" id="age"></div></label>
       </fieldset>
       <fieldset><legend>Как учитесь</legend>
@@ -77,7 +77,7 @@ function form(prev) {
           <label class="field"><span>WhatsApp родителя</span><input class="input" name="parentPhone" type="tel" inputmode="tel" value="${val('parentPhone')}" placeholder="+996 555 123 456"><small class="field-error" data-err="parentPhone"></small></label>
         </div>
       </fieldset>
-      <label class="check-row ak-block" id="consentRow"><input type="checkbox" name="consent" ${prev ? 'checked' : ''}><span>Согласен(на): данные видят только преподаватель и учебная часть MetaLabs — для журнала и связи со мной и родителями.</span></label>
+      <label class="check-row ak-block" id="consentRow"><input type="checkbox" name="consent" ${prev ? 'checked' : ''}><span>Согласен(на) на обработку моих данных в MetaLabs — для учёта посещаемости и успеваемости, аналитики обучения и связи со мной и родителями.</span></label>
       <small class="field-error" data-err="consent"></small>
       <div id="msg"></div>
       <button class="action ak-send" id="send">${prev ? 'Сохранить' : 'Отправить анкету'}</button>

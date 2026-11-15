@@ -7,7 +7,7 @@ import { normalizePhone, parseBirth, checkEnroll } from '../../web/app/validate.
 import { parseInvites } from '../../server/services/enroll.js';
 
 const NOW = new Date('2026-11-15T12:00:00Z');
-const OK = { lastName: 'Курманов', firstName: 'Дөөлөтбек', mode: 'class', birth: '01.02.2005', phone: '+996 704 932 742', consent: true };
+const OK = { lastName: 'Курманов', firstName: 'Дөөлөтбек', middleName: 'Асанович', mode: 'class', birth: '01.02.2005', phone: '+996 704 932 742', consent: true };
 const tokenOf = (list, name) => list.find((i) => i.name === name).token;
 
 test('правила анкеты: номера, даты, ФИО, родитель — ошибки и предупреждения', () => {
@@ -27,6 +27,9 @@ test('правила анкеты: номера, даты, ФИО, родите�
   assert.ok(checkEnroll({ ...OK, lastName: 'Курманов1' }, { now: NOW }).errors.lastName);
   assert.ok(checkEnroll({ ...OK, lastName: 'Дөөлөтбек' }, { now: NOW }).errors.lastName, 'фамилия = имя');
   assert.ok(checkEnroll({ ...OK, mode: '' }, { now: NOW }).errors.mode);
+  // отчество обязательно (15.11), кроме фамилии вида «… уулу» / «… кызы»
+  assert.ok(checkEnroll({ ...OK, middleName: '' }, { now: NOW }).errors.middleName, 'без отчества — нельзя');
+  assert.equal(checkEnroll({ ...OK, lastName: 'Курманбек уулу', middleName: '' }, { now: NOW }).errors.middleName, undefined, '«уулу» — отчество уже в фамилии');
   assert.ok(checkEnroll({ ...OK, consent: false }, { now: NOW }).errors.consent);
   // перепутал фамилию и имя: фамилия — это имя из контактов преподавателя → предупреждение, не ошибка
   const sw = checkEnroll({ ...OK, lastName: 'Даулет', firstName: 'Курманов' }, { hint: 'Даулет', now: NOW });
@@ -88,7 +91,7 @@ test('сценарий: урок группы без списка идёт, од
     assert.equal(w.status, 409); assert.equal(w.data.needConfirm, true); assert.ok(w.data.warnings.lastName);
     const d = await pub('POST', `/api/anketa/${tD}`, { ...OK, lastName: ' курманов ', device: 'phone-d' });
     assert.equal(d.status, 200);
-    assert.equal(d.data.done, true); assert.equal(d.data.fullName, 'Курманов Дөөлөтбек'); assert.match(d.data.pin, /^\d{6}$/);
+    assert.equal(d.data.done, true); assert.equal(d.data.fullName, 'Курманов Дөөлөтбек Асанович'); assert.match(d.data.pin, /^\d{6}$/);
 
     // ученик в группе — с номером и датой рождения; в кабинете анкета «заполнил»
     const full = (await call('GET', `/api/teacher/groups/${g.id}/students`)).data;
@@ -96,12 +99,12 @@ test('сценарий: урок группы без списка идёт, од
     const st = full.students[0];
     assert.equal(st.phone, '996704932742'); assert.equal(st.birthDate, '2005-02-01'); assert.equal(st.pin, d.data.pin); assert.equal(st.devices, 1, 'телефон привязан');
     const inv = (await call('GET', `/api/teacher/groups/${g.id}/invites`)).data;
-    assert.equal(inv.find((i) => i.token === tD).student.fullName, 'Курманов Дөөлөтбек');
+    assert.equal(inv.find((i) => i.token === tD).student.fullName, 'Курманов Дөөлөтбек Асанович');
     assert.ok(inv.find((i) => i.token === tD).openedAt && inv.find((i) => i.token === tD).sentAt);
 
     // урок идёт дальше: его телефон узнаётся без кода; у остальных (анкету ещё не заполнили) — фамилия и имя, как раньше
     const who = (await pub('GET', `/api/live/${code}/who?device=phone-d`)).data;
-    assert.equal(who.me.name, 'Курманов Дөөлөтбек');
+    assert.equal(who.me.name, 'Курманов Дөөлөтбек Асанович');
     assert.equal(who.group.needCode, false, 'пока анкета не у всех — код не обязателен');
     assert.equal((await pub('POST', `/api/live/${code}/beat`, { device: 'phone-d', visible: true })).status, 200);
     const z = await pub('POST', `/api/live/${code}/beat`, { device: 'phone-z', name: 'Асанова Зулайка', visible: true });
@@ -114,7 +117,7 @@ test('сценарий: урок группы без списка идёт, од
 
     // правка по той же ссылке: код тот же, фамилия новая
     const fix = await pub('POST', `/api/anketa/${tD}`, { ...OK, lastName: 'Курманбек уулу', device: 'phone-d' });
-    assert.equal(fix.status, 200); assert.equal(fix.data.pin, d.data.pin); assert.equal(fix.data.fullName, 'Курманбек уулу Дөөлөтбек');
+    assert.equal(fix.status, 200); assert.equal(fix.data.pin, d.data.pin); assert.equal(fix.data.fullName, 'Курманбек уулу Дөөлөтбек Асанович');
     assert.equal((await call('GET', `/api/teacher/groups/${g.id}/students`)).data.count, 1, 'не создан второй ученик');
 
     // вторая анкета с теми же фамилией и именем — нельзя
@@ -123,7 +126,7 @@ test('сценарий: урок группы без списка идёт, од
     assert.equal(clash.status, 409); assert.match(clash.data.error, /уже есть ученик/);
 
     // Зулайке нет 18: нужен родитель; своего WhatsApp нет — номер, на который пришло, был мамин
-    const z1 = await pub('POST', `/api/anketa/${tZ}`, { lastName: 'Асанова', firstName: 'Зулайка', mode: 'online', birth: '10.10.2010', noPhone: true, parentName: 'Мээрим', parentPhone: '+996 995 016 116', consent: true, device: 'phone-z' });
+    const z1 = await pub('POST', `/api/anketa/${tZ}`, { lastName: 'Асанова', firstName: 'Зулайка', middleName: 'Бакытовна', mode: 'online', birth: '10.10.2010', noPhone: true, parentName: 'Мээрим', parentPhone: '+996 995 016 116', consent: true, device: 'phone-z' });
     assert.equal(z1.status, 200, JSON.stringify(z1.data));
     const zst = (await call('GET', `/api/teacher/groups/${g.id}/students`)).data.students.find((s) => s.firstName === 'Зулайка');
     assert.equal(zst.phone, ''); assert.equal(zst.parentPhone, '996995016116'); assert.equal(zst.mode, 'online');
@@ -170,7 +173,7 @@ test('анкета: ученик уже был в списке — та же з�
     assert.equal((await pub('GET', `/api/anketa/${inv14.token}`)).data.group, 'Группа 15 (объединение)');
     const a = await pub('POST', `/api/anketa/${inv14.token}`, { ...OK, lastName: 'Асанова', firstName: 'Асель', phone: '+996 550 655 850', device: 'dev-a' });
     assert.equal(a.status, 200);
-    assert.ok((await call('GET', `/api/teacher/groups/${g15.id}/students`)).data.students.some((s) => s.fullName === 'Асанова Асель'));
+    assert.ok((await call('GET', `/api/teacher/groups/${g15.id}/students`)).data.students.some((s) => s.fullName === 'Асанова Асель Асанович'));
 
     // чужие и подобранные ссылки; кабинет — только с входом
     assert.equal((await pub('GET', '/api/anketa/AAAAAAAAAAAAAAAAAAAAAA')).status, 404);

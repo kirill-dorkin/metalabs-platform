@@ -166,7 +166,9 @@ export function checkEnroll(input = {}, { hint = '', now = new Date() } = {}) {
     if (e) errors[k] = e;
     else if (v[k] && JUNK.has(v[k].toLowerCase())) errors[k] = `Впишите настоящ${k === 'lastName' ? 'ую фамилию' : k === 'firstName' ? 'ее имя' : 'ее отчество'}.`;
   };
-  part('lastName', 'фамилию'); part('firstName', 'имя'); part('middleName', 'отчество', false);
+  // отчество — обязательно (решение преподавателя 15.11); фамилия вида «Курманбек уулу» / «Талайбек кызы» уже содержит отчество
+  const patroInLast = /\s(уулу|кызы|улы|кызы)$/i.test(v.lastName);
+  part('lastName', 'фамилию'); part('firstName', 'имя'); part('middleName', 'отчество — как в паспорте', !patroInLast);
   if (!errors.firstName && /\s/.test(v.firstName) && v.firstName.split(' ').length > 2) errors.firstName = 'Имя — одно-два слова. Фамилию впишите в своё поле.';
   if (!errors.lastName && v.lastName.split(' ').length > 3) errors.lastName = 'Слишком много слов в фамилии.';
   if (!errors.lastName && !errors.firstName && sameName(v.lastName, v.firstName)) errors.lastName = 'Фамилия и имя совпадают — впишите фамилию.';

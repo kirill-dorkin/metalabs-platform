@@ -499,7 +499,7 @@ ui('анкета ученика с телефона: проверка полей
     await tap('#send');
     assert.ok(await waitFor('document.querySelectorAll(".field-error.show").length >= 3'), 'ошибки у полей');
     const fill = (name, v) => evaluate(`(() => { const e = document.querySelector('#f [name=${name}]'); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-    await fill('lastName', 'асанова'); await fill('birth', '10.10.2010');
+    await fill('lastName', 'асанова'); await fill('middleName', 'бакытовна'); await fill('birth', '10.10.2010');
     assert.ok(await waitFor('!document.querySelector("#parent").classList.contains("hidden")'), 'младше 18 — блок родителя');
     await tap('#f [name=mode][value=online]');
     await tap('#f [name=noPhone]');
