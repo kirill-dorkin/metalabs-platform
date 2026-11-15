@@ -47,13 +47,27 @@ async function api(method, p, body) {
 const line = (s = '') => console.log(s);
 
 line('\n  MetaLabs — рассылка анкеты учеников\n  ─────────────────────────────────────');
-// 1. вход
+// 1. вход: ключ из кабинета («Скопировать ключ для помощника» → Cmd+V) или пароль
+const RU = /[А-Яа-яЁё]/;
+line('  Вставьте ключ из кабинета (группа → «Ученики» → «Скопировать ключ для помощника»): Cmd+V и Enter.');
+line('  Или введите пароль кабинета — на английской раскладке.');
 for (let i = 0; ; i++) {
-  const pw = process.env.WA_PASSWORD || (await ask('  Пароль кабинета преподавателя: ', { hidden: true }));
-  try { await api('POST', '/api/teacher/login', { password: pw }); break; } catch (e) {
-    line('  ' + (e.status === 401 || e.status === 400 ? 'Пароль не подошёл.' : e.message));
-    if (process.env.WA_PASSWORD || i >= 2) process.exit(1);
+  const v = (process.env.WA_KEY || process.env.WA_PASSWORD || (await ask('  Ключ или пароль: ', { hidden: true }))).trim();
+  if (/^\d{13}\.[A-Za-z0-9_-]{20,}$/.test(v)) { // ключ помощника
+    cookie = 'ml_teacher=' + v;
+    const me = await api('GET', '/api/teacher/me').catch(() => ({}));
+    if (me.teacher) { line('  Вход по ключу — готово.'); break; }
+    cookie = ''; line('  Ключ не подошёл (истёк — он действует 6 часов). Скопируйте новый в кабинете.');
+  } else if (RU.test(v) && !process.env.WA_PASSWORD) {
+    line('  В пароле русские буквы — похоже, включена русская раскладка. Переключите на английскую (Ctrl+Пробел) и введите снова. Попытка не потрачена.');
+    i--; continue;
+  } else {
+    try { await api('POST', '/api/teacher/login', { password: v }); line('  Вход — готово.'); break; } catch (e) {
+      line('  ' + (e.status === 401 ? 'Пароль не подошёл (сайт ответил: «Неверный пароль»). Проще — вставьте ключ из кабинета.' : 'Сайт ответил: ' + e.message));
+      if (e.status === 429) process.exit(1);
+    }
   }
+  if (process.env.WA_KEY || process.env.WA_PASSWORD || i >= 2) process.exit(1);
 }
 // 2. группы и ссылки
 const files = fs.readdirSync(DATA).filter((f) => /^invites-\d+\.txt$/.test(f)).sort();

@@ -32,7 +32,7 @@ import { studentsTable } from './services/students.js';
 import { buildStats } from './reports/stats.js';
 import { renderPdf } from './reports/pdf.js';
 import { renderCsv } from './reports/csv.js';
-import { checkPassword, issueCookie, clearCookie, isTeacher, requireTeacher, usingDefaultPassword, usingDerivedSecret } from './auth.js';
+import { checkPassword, issueCookie, clearCookie, isTeacher, requireTeacher, usingDefaultPassword, usingDerivedSecret, helperKey } from './auth.js';
 import { getDb } from './db.js';
 import { lessonSource } from './slides/index.js';
 import { runSandboxAsync } from '../engine/sandbox/index.js';
@@ -300,6 +300,8 @@ export function createApi() {
   T.get('/groups/:id/invites', wrap(async (req, res) => res.json(await enroll.list(req.params.id))));
   T.post('/groups/:id/invites', wrap(async (req, res) => res.json(await enroll.create(req.params.id, req.body?.list))));
   // очередь для помощника на ноутбуке: файл с сообщениями (кому ещё не отправлено / кому напомнить)
+  // ключ для помощника рассылки (вместо пароля в Терминале), на 6 часов
+  T.post('/helper-key', (req, res) => res.json({ key: helperKey(), hours: 6 }));
   T.get('/groups/:id/invites/queue', wrap(async (req, res) => {
     const origin = (req.get('x-forwarded-proto') || req.protocol) + '://' + req.get('host');
     const q = await enroll.queue(req.params.id, req.query.what === 'remind' ? 'remind' : 'send', origin);

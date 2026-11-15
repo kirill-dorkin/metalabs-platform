@@ -59,9 +59,19 @@ test('рассылка «в одно нажатие»: пароль → груп
     const bad = await auto({ ...env, WA_PASSWORD: 'wrong' });
     assert.equal(bad.code, 1); assert.match(bad.out, /Пароль не подошёл/);
 
+    // вход по ключу из кабинета (вместо пароля): верный — пускает, поддельный — нет
+    const key = (await call('POST', '/api/teacher/helper-key', {})).data.key;
+    assert.match(key, /^\d{13}\.[A-Za-z0-9_-]{20,}$/);
+    const fake = await auto({ ...env, WA_PASSWORD: '', WA_KEY: '1700000000000.' + 'x'.repeat(43) });
+    assert.equal(fake.code, 1); assert.match(fake.out, /Ключ не подошёл/);
+    const byKey = await auto({ ...env, WA_PASSWORD: '', WA_KEY: key });
+    assert.match(byKey.out, /Вход по ключу — готово/);
+    assert.equal((await fetch(`http://localhost:${server.address().port}/api/teacher/helper-key`, { method: 'POST' })).status, 401, 'ключ — только из кабинета');
+
     const r1 = await auto(env);
+    assert.equal(byKey.code, 0, byKey.out);
+    assert.match(byKey.out, /Всего 5/);
     assert.equal(r1.code, 0, r1.out);
-    assert.match(r1.out, /Всего 5/);
     assert.match(r1.out, /15 группа: ссылок 2 · отправлено 2/); assert.match(r1.out, /Fullstack 17: ссылок 2 · отправлено 2/);
     const groups = (await call('GET', '/api/teacher/groups')).data;
     const g17 = groups.find((g) => g.title === 'Fullstack 17');

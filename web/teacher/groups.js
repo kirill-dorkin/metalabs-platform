@@ -144,6 +144,7 @@ async function loadAnketa(g, again) {
       <div class="table-wrap"><table class="t"><thead><tr><th>Кому</th><th>Анкета</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>
       <div class="gp-helper"><b>Помощник на ноутбуке</b> <span class="muted small">— отправит всем сам из вашего WhatsApp, по одному, с паузой 20–40 с</span>
         <div class="actions" style="margin-top:8px;flex-wrap:wrap">${n.new ? `<a class="action secondary sm" href="/api/teacher/groups/${g.id}/invites/queue?what=send" download>Скачать очередь: не отправлено (${n.new})</a>` : ''}${n.sent + n.opened ? `<a class="action ghost sm" href="/api/teacher/groups/${g.id}/invites/queue?what=remind" download>Скачать очередь: напомнить (${n.sent + n.opened})</a>` : ''}</div>
+        <p class="small" style="margin:10px 0 0">Рассылка всем группам сразу — файл <b>«MetaLabs — рассылка анкеты»</b> на рабочем столе. Вместо пароля вставьте в него ключ: <button type="button" class="action secondary sm" id="helperKey">Скопировать ключ для помощника</button></p>
         <details class="lp-more" style="margin-top:6px"><summary class="small">Как запустить помощника</summary><ol class="howto">
           <li>Скачайте очередь кнопкой выше — файл появится в «Загрузках».</li>
           <li>Откройте приложение <b>Терминал</b> и вставьте: <code>cd ~/metalabs-platform && node scripts/wa-send.mjs ~/Downloads/рассылка*.json</code></li>
@@ -171,6 +172,10 @@ async function loadAnketa(g, again) {
     loadAnketa(g, again);
   };
   $('#sendNext', box)?.addEventListener('click', () => wa(next, 'send'));
+  $('#helperKey', box)?.addEventListener('click', async () => {
+    try { const r = await api('/api/teacher/helper-key', { method: 'POST' }); await navigator.clipboard.writeText(r.key); toast('Ключ скопирован — в окне помощника нажмите Cmd+V и Enter (действует 6 часов)'); }
+    catch (x) { toast(x.message || 'Не получилось скопировать'); }
+  });
   box.onclick = async (e) => {
     const tr = e.target.closest('[data-inv]');
     const i = tr && list.find((x) => x.token === tr.dataset.inv);

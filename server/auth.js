@@ -70,6 +70,11 @@ export function issueCookie(res, secure) {
   res.setHeader('Set-Cookie', `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${TTL_MS / 1000}${secure ? '; Secure' : ''}`);
 }
 
+// Ключ для помощника рассылки на ноутбуке (15.11): та же подпись, что у входа в кабинет, на 6 часов — вставляется в окно помощника
+// вместо пароля (в браузере пароль подставляет Chrome; в Терминале его набирают с русской раскладкой)
+export const HELPER_TTL_MS = 6 * 3600_000;
+export function helperKey(now = Date.now()) { const exp = String(now + HELPER_TTL_MS); return `${exp}.${sign(exp)}`; }
+
 export function clearCookie(res) {
   res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
 }
