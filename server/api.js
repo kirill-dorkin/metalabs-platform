@@ -33,7 +33,7 @@ import { buildStats } from './reports/stats.js';
 import { renderPdf } from './reports/pdf.js';
 import { renderCsv } from './reports/csv.js';
 import { checkPassword, issueCookie, clearCookie, isTeacher, requireTeacher, usingDefaultPassword, usingDerivedSecret, helperKey } from './auth.js';
-import { getDb } from './db.js';
+import { getDb, dbStats, dbRegion } from './db.js';
 import { lessonSource } from './slides/index.js';
 import { runSandboxAsync } from '../engine/sandbox/index.js';
 import { wrap, clientIp, attemptToken as token, isDeployed, rateLimit, sendCsv, errorHandler, HttpError } from './http.js';
@@ -45,6 +45,13 @@ const slidesProbe = () => { try { return /correct: -1/.test(lessonSource('js/20'
 
 export function createApi() {
   const api = express.Router();
+  // счёт запросов к базе: Server-Timing «db;desc="N запросов";dur=мс» — в каждом ответе API
+  api.use((req, res, next) => {
+    const st = { n: 0, ms: 0 }, t0 = performance.now();
+    const json = res.json.bind(res);
+    res.json = (body) => { if (!res.headersSent) res.setHeader('Server-Timing', `db;desc="${st.n} q";dur=${st.ms.toFixed(0)}, app;dur=${(performance.now() - t0).toFixed(0)}`); return json(body); };
+    dbStats.run(st, next);
+  });
   api.use(express.json({ limit: '400kb' }));
   api.use((req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 
@@ -444,7 +451,10 @@ export function createApi() {
     const info = { node: process.version, sandbox: probe.r?.ok === true ? 'ok' : probe.error || 'нет', slides: slidesProbe(), lessons: lesson.lessons().length, exams: exam.examList().map((b) => b.id) };
     let db;
     try { db = await getDb(); } catch (e) { return res.status(503).json({ ok: false, error: e.message, ...info }); }
-    res.json({ ok: true, db: db.kind, geo: !!req.headers['x-vercel-ip-country'], ...info }); // geo — Vercel сообщает страну запроса (распознавание VPN)
+    // где сервер и база и сколько стоит один запрос к базе (15.11: «лагает») — без адресов и паролей
+    let dbMs = null;
+    try { const t = []; for (let k = 0; k < 3; k++) { const a = performance.now(); await db.get('SELECT 1 AS x'); t.push(performance.now() - a); } dbMs = Math.round(Math.min(...t)); } catch { dbMs = null; }
+    res.json({ ok: true, db: db.kind, geo: !!req.headers['x-vercel-ip-country'], fnRegion: process.env.VERCEL_REGION || null, dbRegion: dbRegion(), dbMs, ...info }); // geo — Vercel сообщает страну запроса (распознавание VPN)
   }));
 
   api.use((req, res) => res.status(404).json({ error: 'Не найдено' }));

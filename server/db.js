@@ -12,6 +12,7 @@
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
 // (из login_attempts строка удаляется после верного пароля — это служебный счётчик, не данные учеников).
 import crypto from 'node:crypto';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -504,14 +505,24 @@ async function openSqlite() {
     db.prepare("INSERT INTO schema_meta (key, value) VALUES ('version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(VERSION);
   }
   const clean = (params) => params.map((p) => (p === undefined ? null : typeof p === 'boolean' ? Number(p) : p));
-  return {
+  return counted({
     kind: 'sqlite',
     file,
     async all(sql, params = []) { return db.prepare(sql).all(...clean(params)).map((r) => ({ ...r })); },
     async get(sql, params = []) { const r = db.prepare(sql).get(...clean(params)); return r ? { ...r } : undefined; },
     async run(sql, params = []) { const r = db.prepare(sql).run(...clean(params)); return { changes: Number(r.changes) }; },
-  };
+  });
 }
+
+// Счёт запросов к базе на один запрос к серверу (15.11, «проект лагает»): заголовок Server-Timing — видно, какая страница
+// делает много запросов (каждый запрос к базе — сетевая задержка до Neon)
+export const dbStats = new AsyncLocalStorage();
+function counted(api) {
+  const wrap = (fn) => async (...a) => { const st = dbStats.getStore(); const t = st ? performance.now() : 0; try { return await fn(...a); } finally { if (st) { st.n++; st.ms += performance.now() - t; } } };
+  return { ...api, all: wrap(api.all), get: wrap(api.get), run: wrap(api.run) };
+}
+// регион базы — из адреса (ep-….eu-central-1.aws.neon.tech → eu-central-1); сам адрес и пароль не раскрываются
+export function dbRegion() { try { const h = new URL(process.env.DATABASE_URL || '').hostname; return (h.match(/\.([a-z]{2}-[a-z]+-\d)\./) || [])[1] || null; } catch { return null; } }
 
 async function openPostgres(url) {
   const pg = (await import('pg')).default;
@@ -532,10 +543,10 @@ async function openPostgres(url) {
     await pool.query("INSERT INTO schema_meta (key, value) VALUES ('version', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [VERSION]);
   }
   const conv = (sql) => { let i = 0; return sql.replace(/\?/g, () => `$${++i}`); };
-  return {
+  return counted({
     kind: 'postgres',
     async all(sql, params = []) { return (await pool.query(conv(sql), params)).rows; },
     async get(sql, params = []) { return (await pool.query(conv(sql), params)).rows[0]; },
     async run(sql, params = []) { const r = await pool.query(conv(sql), params); return { changes: r.rowCount }; },
-  };
+  });
 }
