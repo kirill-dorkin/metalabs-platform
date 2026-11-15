@@ -3162,3 +3162,6 @@ body.clean .dock{bottom:12px}
 body.clean .me-corner{bottom:16px}
 body.clean.is-full{--dock-space:0px}
 .m-flow.clean .viewport{bottom:auto}
+/* 15.11: фон вокруг слайда и полоса под «таблеткой» — того же цвета, что слайд (одно полотно), без рамки-шва */
+html:has(body.clean),body.clean{background:var(--bg)}
+body.clean .deck{box-shadow:none}

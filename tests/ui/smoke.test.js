@@ -655,3 +655,14 @@ ui('слайд выше «таблетки»: кнопки слайда не п�
   assert.ok(r.deck <= r.dock + 1, 'низ слайда выше «таблетки»: ' + JSON.stringify(r));
   assert.deepEqual(errors(), []);
 });
+
+// 15.11: фон под «таблеткой» и вокруг слайда — цвета слайда (светлая и тёмная тема)
+ui('фон вокруг слайда — того же цвета, что слайд', async () => {
+  for (const theme of ['light', 'dark']) {
+    await open('/js/21/#1');
+    await evaluate(`localStorage.setItem('metalabs-theme', '${theme}')`);
+    await open('/js/21/#1');
+    const c = await evaluate("[getComputedStyle(document.body).backgroundColor, getComputedStyle(document.querySelector('.deck')).backgroundColor]");
+    assert.equal(c[0], c[1], theme + ': фон страницы = фон слайда');
+  }
+});
