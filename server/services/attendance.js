@@ -432,12 +432,14 @@ async function meetingsView(db, meetings, groupOf, now) {
     // ученик, которого вписали в группу после занятия, на нём не «не был» — его тогда ещё не было в списке
     const end0 = m.live ? now : Number(m.end || m.ended_at || m.last_teacher_at || m.started_at);
     const start0 = Number(m.started_at);
-    const cur = (group ? group.students : []).filter((s) => !(s.joinedAt || s.createdAt) || (s.joinedAt || s.createdAt) <= end0);
+    const all = rows.filter((r) => r.meeting_id === m.id);
+    const mine = all.filter((r) => !r.guest_id);
+    // …но если он на занятии был (вписал фамилию и имя до анкеты — переходный режим), занятие — его (15.11: «присутствие —»)
+    const was = (s) => mine.some((r) => r.student_id === s.id || (!r.student_id && r.name_key === s.key));
+    const cur = (group ? group.students : []).filter((s) => !(s.joinedAt || s.createdAt) || (s.joinedAt || s.createdAt) <= end0 || was(s));
     // ученики, которые были в группе на этом занятии, а потом перешли (объединение групп)
     const gone = (group && group.movedOut ? group.movedOut : []).filter((s) => s.since <= end0 && s.movedAt > start0 && !cur.some((c) => c.id === s.id));
     const list = [...cur, ...gone.filter((s, i, a) => a.findIndex((x) => x.id === s.id) === i)];
-    const all = rows.filter((r) => r.meeting_id === m.id);
-    const mine = all.filter((r) => !r.guest_id);
     const guests = all.filter((r) => r.guest_id).map((r) => ({ name: r.full_name, guestId: r.guest_id, minutes: Math.round(Number(r.online_ms) / 60_000), place: Number(r.class_beats) >= Number(r.online_beats) ? 'class' : 'online', firstSeen: Number(r.first_seen) }));
     const ex = excuses.filter((e) => e.room_code === m.room_code);
     const ids2 = new Set(list.map((s) => s.id)), keys = new Set(list.map((s) => s.key));

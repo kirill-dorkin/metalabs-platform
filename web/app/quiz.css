@@ -81,7 +81,8 @@
 .qz-end { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 
 /* ── Кабинет */
-.tq-page { max-width: 1240px; margin: 0 auto; padding: 28px clamp(14px, 3vw, 32px) 60px; display: grid; gap: 22px; }
+/* minmax(0, 1fr): без этого широкая таблица (журнал на 40 учеников) раздвигала всю страницу за край экрана (15.11) */
+.tq-page { max-width: 1240px; margin: 0 auto; padding: 28px clamp(14px, 3vw, 32px) 60px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
 .tq-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
 .tq-create { display: grid; grid-template-columns: 1fr 1.6fr 100px auto; gap: 14px; align-items: end; }
 .tq-table tbody tr[data-href] { cursor: pointer; }

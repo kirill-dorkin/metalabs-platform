@@ -49,14 +49,14 @@ async function renderList() {
       ${archived.length ? `<a class="text-btn" href="${showArch ? '#/groups' : '#/groups?archived'}">${showArch ? '← Действующие группы' : `Архив групп: ${archived.length}`}</a>` : ''}</section>
     <div class="gp-grid">
       ${list.map((g) => (ovById[g.id] ? overviewCard(ovById[g.id]) : `<a class="card gp-card" href="#/groups/${g.id}"><span class="eyebrow" style="margin:0">${modes(g)}</span><h2>${esc(g.title)}</h2><span class="muted small">Ученики, посещаемость, тесты →</span></a>`)).join('')}
-      ${showArch ? '' : `<form class="card gp-new stack" id="newGroup" novalidate>
-        <span class="eyebrow" style="margin:0">Новая группа</span>
+      ${showArch ? '' : `${list.length ? '<details class="card gp-new-wrap" id="newGroupBox"><summary class="gp-new-btn"><b>+</b><span>Новая группа</span><small>название, следующий урок, список</small></summary>' : ''}<form class="${list.length ? '' : 'card '}gp-new stack" id="newGroup" novalidate>
+        ${list.length ? '' : '<span class="eyebrow" style="margin:0">Новая группа</span>'}
         <label class="field"><span>Название</span><input class="input" name="title" maxlength="60" placeholder="18 группа" required></label>
         <label class="field"><span>Следующий урок группы</span><select class="input" name="position" required>${lessonOptions('html/01')}</select><small>Новая группа — «HTML&CSS #1». Если группа уже учится — урок, который у неё следующий.</small></label>
         <label class="field"><span>Ученики</span><textarea class="input" name="students" rows="5" placeholder="Асанова Алина Бакытовна&#10;Иванов Пётр Сергеевич"></textarea><small>${listHint} Можно добавить позже.</small></label>
         <div class="error hidden" id="ngErr"></div>
         <div><button class="action">Создать группу</button></div>
-      </form>`}
+      </form>${list.length ? '</details>' : ''}`}
     </div>
     ${!list.length && showArch ? '<p class="note">Архив пуст.</p>' : ''}
   </main>`;
@@ -309,8 +309,8 @@ async function renderGroup(id) {
     <section class="gh-kpis">
       <div class="gh-kpi" id="ghAnketa"><span>Анкету заполнили</span><b>—</b><i><em style="width:0"></em></i></div>
       <div class="gh-kpi"><span>Присутствие</span><b>${an.attendance.presence !== null && an.attendance.presence !== undefined ? an.attendance.presence + '%' : '—'}</b><span>${an.attendance.meetings.length ? `за ${an.attendance.meetings.length} ${plural(an.attendance.meetings.length, 'занятие', 'занятия', 'занятий')}` : 'занятий ещё не было'}</span></div>
-      <div class="gh-kpi"><span>Уроки пройдены</span><b>${an.tests.passRate !== null && an.tests.passRate !== undefined ? an.tests.passRate + '%' : '—'}</b><span>тест от ${an.tests.passPercent}%</span></div>
-      <a class="gh-kpi${an.attention.length ? ' alert' : ''}" href="#" data-gtab-link="progress"><span>Нужно внимание</span><b>${an.attention.length}</b><span>${an.attention.length ? 'пропуски, тесты — подробно' : 'у всех всё в порядке'}</span></a>
+      <div class="gh-kpi"><span>Уроки пройдены</span><b>${an.tests.passRate !== null && an.tests.passRate !== undefined ? an.tests.passRate + '%' : '—'}</b><span>${an.tests.lessons.length ? `тест урока от ${an.tests.passPercent}% · ${an.tests.lessons.length} ${plural(an.tests.lessons.length, 'урок', 'урока', 'уроков')} с тестом` : 'тестов на платформе ещё не было'}</span></div>
+      <a class="gh-kpi${an.attention.length ? ' alert' : ''}" href="#" data-gtab-link="progress"><span>Нужно внимание</span><b>${an.attention.length}</b><span>${an.attention.length ? esc(an.attention.slice(0, 2).map((x) => x.name.split(' ').slice(0, 2).join(' ')).join(', ') + (an.attention.length > 2 ? ` и ещё ${an.attention.length - 2}` : '')) + ' →' : 'у всех всё в порядке'}</span></a>
     </section>
     ${mergeBanner(g, mg)}
     ${mg && mg.into || an.program.set ? '' : programSetup(g)}

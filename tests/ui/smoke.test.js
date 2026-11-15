@@ -549,6 +549,23 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
   assert.deepEqual(errors(), []);
 });
 
+// 15.11 (снимок «Успеваемость» группы 15): страница уходила за правый край — широкая таблица раздвигала сетку страницы;
+// цифры сверху и в «Программе и аналитике» повторялись
+ui('группа: широкая таблица не выводит страницу за край; «Успеваемость» не повторяет цифры сверху', async () => {
+  await open(`/teacher/#/groups/${seed.g.id}`);
+  assert.ok(await waitFor('document.querySelector(".gh-kpis") && document.querySelector("[data-gpane=progress]")'));
+  await tap('[data-gtab=progress]');
+  assert.ok(await waitFor('!document.querySelector("[data-gpane=progress]").hidden && document.querySelector("#pgCard")'), '«Успеваемость»');
+  // как журнал тестов на 40 учеников и 30 уроков
+  await evaluate(`(() => { const d = document.createElement('section'); d.className = 'card'; d.innerHTML = '<div class="table-wrap"><table class="t"><tr>' + '<td style="min-width:120px">урок</td>'.repeat(30) + '</tr></table></div>'; document.querySelector('[data-gpane=progress]').append(d); })()`);
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'страница по ширине экрана, таблица листается внутри');
+  const kpis = await evaluate('[...document.querySelectorAll("#pgCard .pg-kpi > span")].map((x) => x.textContent).join(" | ")');
+  assert.ok(!/Присутствие|Уроки пройдены|Нужно внимание/.test(kpis), 'без повторов: ' + kpis);
+  assert.match(kpis, /Темп/);
+  assert.deepEqual(errors(), []);
+});
+
 // 15.11 (просьба преподавателя): вверху презентации — только «Начать трансляцию» и «☰ Меню»; действия — в меню справа с пояснениями
 ui('презентация: вверху «Начать трансляцию» и «Меню»; меню справа — кнопки с пояснениями, M открывает и закрывает', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI меню', students: '', position: 'js/21' });

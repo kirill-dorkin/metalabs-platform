@@ -3,7 +3,7 @@
 import * as groups from './groups.js';
 import * as program from './program.js';
 import * as settings from './settings.js';
-import { groupAttendance } from './attendance.js';
+import { groupAttendance, scheduledSlots } from './attendance.js';
 import { studentsTable } from './students.js';
 import { lessons as quizLessons } from './lesson.js';
 
@@ -22,12 +22,23 @@ export async function groupAnalytics(group, now = Date.now()) {
   const withTest = new Set(quizLessons().map((l) => l.id));
   const all = p.tracks.flatMap((t) => t.lessons);
 
-  // темп: уроки, проведённые за последние 4 недели → уроков в неделю; прогноз окончания текущего блока
-  const recent = all.filter((l) => onPlatform(l) && l.date && now - l.date <= 28 * DAY).length;
-  const perWeek = Math.round((recent / 4) * 10) / 10;
+  // темп: уроки, проведённые на платформе за последние 4 недели → уроков в неделю. 15.11 («Темп 0,5, закончим к 21 марта»):
+  // делили на 4 недели, хотя платформой пользуются несколько дней. Теперь — за то время, что есть данные; данных меньше
+  // 2 недель — темп по расписанию группы (пар в неделю), прогноз — по ближайшим парам расписания
+  const dates = all.filter((l) => onPlatform(l) && l.date).map((l) => l.date);
+  const recent = dates.filter((d) => now - d <= 28 * DAY).length;
+  const planned = (group.schedule || []).length || null;
+  const since = Math.max(now - 28 * DAY, dates.length ? Math.min(...dates) : now);
+  const weeks = (now - since) / (7 * DAY);
+  const round1 = (x) => Math.round(x * 10) / 10;
+  const basis = weeks >= 2 || !planned ? 'fact' : 'schedule';
+  const perWeek = basis === 'schedule' ? planned : recent ? round1(recent / Math.min(4, Math.max(1, weeks))) : 0;
   const block = p.blocks.find((b) => !b.complete) || null;
   const left = block ? block.total - block.done : 0;
-  const forecast = block && perWeek > 0 ? { block: block.n, title: block.title, left, weeks: Math.ceil(left / perWeek), date: now + Math.ceil((left / perWeek) * 7) * DAY } : block ? { block: block.n, title: block.title, left, weeks: null, date: null } : null;
+  let date = null;
+  if (block && basis === 'schedule') date = scheduledSlots(group.schedule, now, now + 366 * DAY)[left - 1] || null;
+  else if (block && perWeek > 0) date = now + Math.ceil((left / perWeek) * 7) * DAY;
+  const forecast = block ? { block: block.n, title: block.title, left, weeks: date ? Math.ceil((date - now) / (7 * DAY)) : null, date } : null;
 
   // присутствие по занятиям (последние 12): пришли из ожидаемых (отпросившиеся не ожидаются)
   const meetings = att.meetings.filter((m) => !m.live).slice(-12).map((m) => {
@@ -44,13 +55,17 @@ export async function groupAnalytics(group, now = Date.now()) {
   // тесты уроков, проведённых на платформе: кто прошёл урок (лучший результат не ниже порога)
   const rows = new Map(journal.rows.filter((r) => r.studentId).map((r) => [r.studentId, r]));
   const testLessons = all.filter((l) => onPlatform(l) && withTest.has(l.id)).sort((a, b) => (a.date || 0) - (b.date || 0));
+  // урок — «его», если ученик тогда уже был в группе или тест урока проходил. 15.11: ученикам, вписанным по анкете сегодня,
+  // засчитывались долги за уроки до них («нужно внимание — 26», «уроки пройдены — 0%»)
+  const owes = (st, l) => !!rows.get(st.id)?.cells[l.id] || !(st.joinedAt || st.createdAt) || !l.date || (st.joinedAt || st.createdAt) <= l.date + DAY;
   const lessonsStat = testLessons.slice(-12).map((l) => {
-    const cells = roster.map((s) => rows.get(s.id)?.cells[l.id]).filter(Boolean);
+    const who = roster.filter((s) => owes(s, l));
+    const cells = who.map((s) => rows.get(s.id)?.cells[l.id]).filter(Boolean);
     const passed = cells.filter((c) => c.passed).length;
-    return { id: l.id, name: program.lessonName(l.id), title: l.title, tried: cells.length, passed, total: roster.length, percent: pct(passed, roster.length), avg: cells.length ? Math.round(cells.reduce((s, c) => s + c.best, 0) / cells.length) : null };
+    return { id: l.id, name: program.lessonName(l.id), title: l.title, tried: cells.length, passed, total: who.length, percent: pct(passed, who.length), avg: cells.length ? Math.round(cells.reduce((s, c) => s + c.best, 0) / cells.length) : null };
   });
-  const passRate = roster.length && testLessons.length
-    ? pct(testLessons.reduce((s, l) => s + roster.filter((st) => rows.get(st.id)?.cells[l.id]?.passed).length, 0), roster.length * testLessons.length) : null;
+  const due = testLessons.reduce((n, l) => n + roster.filter((st) => owes(st, l)).length, 0);
+  const passRate = due ? pct(testLessons.reduce((n, l) => n + roster.filter((st) => owes(st, l) && rows.get(st.id)?.cells[l.id]?.passed).length, 0), due) : null;
   const weak = lessonsStat.filter((l) => l.total).sort((a, b) => a.percent - b.percent).slice(0, 3).filter((l) => l.percent < 80);
 
   // кому нужно внимание: пропуски подряд, низкое присутствие, непройденные уроки
@@ -61,7 +76,7 @@ export async function groupAnalytics(group, now = Date.now()) {
     let level = 0;
     if (a?.streak >= 2) { reasons.push(`пропустил ${a.streak} ${plural(a.streak, 'занятие', 'занятия', 'занятий')} подряд`); level += a.streak; }
     if (a && a.percent !== null && a.percent < cfg.presentPercent) { reasons.push(`присутствие ${a.percent}%`); level += 2; }
-    const debt = testLessons.filter((l) => !rows.get(s.id)?.cells[l.id]?.passed);
+    const debt = testLessons.filter((l) => owes(s, l) && !rows.get(s.id)?.cells[l.id]?.passed);
     if (debt.length >= 2) { reasons.push(`не прошёл ${debt.length} ${plural(debt.length, 'урок', 'урока', 'уроков')}: ${debt.slice(-3).map((l) => program.lessonName(l.id)).join(', ')}${debt.length > 3 ? '…' : ''}`); level += debt.length; }
     if (reasons.length) attention.push({ studentId: s.id, name: s.fullName, mode: s.mode, reasons, level, debt: debt.map((l) => l.id) });
   }
@@ -70,7 +85,7 @@ export async function groupAnalytics(group, now = Date.now()) {
   const lastMeeting = att.meetings.length ? att.meetings[att.meetings.length - 1].startedAt : null;
   return {
     group: { id: group.id, title: group.title, count: roster.length, online: roster.filter((s) => s.mode === 'online').length },
-    program: p, pace: { perWeek, recent }, forecast,
+    program: p, pace: { perWeek, recent, basis, planned, weeks: round1(weeks) }, forecast,
     attendance: { presence, meetings, lastMeeting, threshold: cfg.presentPercent },
     tests: { passRate, lessons: lessonsStat, weak, passPercent: cfg.passPercent },
     attention,

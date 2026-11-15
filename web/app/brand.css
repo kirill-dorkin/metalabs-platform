@@ -100,3 +100,32 @@ a.gh-kpi:hover { background: var(--surface-2); }
 .ak-counts { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--muted); font-size: 13px; }
 .ak-act { display: flex; gap: 8px; }
 .ak-card .howto li { margin: 6px 0; }
+
+/* ── программа группы: клетки в одном цвете стиля (было — цвет направления, смешанный с фоном: бурый, оливковый) */
+.pg-cell.done { background: var(--lime); }
+.pg-cell.done.before { background: #d7ff6a38; }
+.pg-cell.next { background: transparent; color: var(--lime); box-shadow: inset 0 0 0 2px var(--lime); }
+.pg-legend .pg-cell { --tc: var(--lime); }
+.pg-next { border-left-color: var(--lime); }
+.pg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+.pg-ov-track i b { background: var(--lime); }
+.pg-ov-next { border-bottom-color: var(--lime); }
+.pg-att li a b { color: var(--text); }
+.pg-att li a:hover b { color: var(--lime); }
+
+/* ── список групп: «Новая группа» — карточка-кнопка, форма по нажатию (нужна редко) */
+.gp-new-wrap { padding: 0; }
+.gp-new-wrap[open] { grid-column: 1 / -1; padding: 22px; }
+.gp-new-wrap[open] .gp-new-btn { display: none; }
+.gp-new-btn { list-style: none; cursor: pointer; height: 100%; min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: var(--radius); border: 1px dashed var(--line-2); color: var(--muted); transition: border-color .15s, color .15s; }
+.gp-new-btn::-webkit-details-marker { display: none; }
+.gp-new-btn b { font: 700 28px var(--display); color: var(--lime); }
+.gp-new-btn span { font-weight: 700; color: var(--text); }
+.gp-new-btn small { font-size: 12px; }
+.gp-new-btn:hover { border-color: var(--lime); }
+.gp-new-wrap .gp-new { grid-column: auto; }
+.pg-ov > a.muted.small { text-decoration: none; color: var(--muted); }
+.pg-ov > a.muted.small:hover { color: var(--lime); }
+
+/* ── главная «Уроки»: у какой группы урок следующий */
+.gnext { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: #d7ff6a1f; color: var(--lime); font: 600 11px var(--mono); vertical-align: 2px; white-space: nowrap; }

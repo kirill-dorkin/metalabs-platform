@@ -55,7 +55,15 @@ function bars(items, { threshold = null, empty }) {
   </div>`;
 }
 
-// Карточка аналитики группы
+// Темп словами: по факту (за сколько недель) или по расписанию, пока данных платформы мало
+function paceText(p) {
+  if (p.basis === 'schedule') return `уроков в неделю — по расписанию: на платформе данных пока меньше 2 недель`;
+  if (!p.perWeek) return 'уроков на платформе за 4 недели не было';
+  const w = Math.min(4, Math.max(1, Math.round(p.weeks || 4)));
+  return `уроков в неделю — по факту за ${w} ${plural(w, 'неделю', 'недели', 'недель')}${p.planned && p.perWeek < p.planned * 0.75 ? ` · по расписанию ${p.planned}` : ''}`;
+}
+
+// Карточка аналитики группы (присутствие, «уроки пройдены» и «нужно внимание» — цифрами сверху страницы группы)
 export function analyticsCard(a) {
   const g = a.group, p = a.program, f = a.forecast;
   const next = p.current;
@@ -76,23 +84,20 @@ export function analyticsCard(a) {
     <div class="pg-top">
       <div class="pg-nexts">${nextHtml}</div>
       <div class="kpis pg-kpis">
-        ${kpi('Темп', a.pace.perWeek ? `${String(a.pace.perWeek).replace('.', ',')}` : '—', a.pace.perWeek ? `уроков в неделю (за 4 недели)` : 'уроков за 4 недели ещё не было')}
-        ${kpi('Блок ' + (f ? f.block : ''), f ? `${f.left}` : '✓', f ? `${plural(f.left, 'урок остался', 'урока осталось', 'уроков осталось')}${f.date ? ` · закончим ≈ ${dateLong(f.date)}` : ''}` : 'все блоки пройдены')}
-        ${kpi('Присутствие', a.attendance.presence !== null ? a.attendance.presence + '%' : '—', a.attendance.meetings.length ? `в среднем за ${a.attendance.meetings.length} ${plural(a.attendance.meetings.length, 'занятие', 'занятия', 'занятий')}` : 'занятий на платформе ещё не было', a.attendance.presence !== null && a.attendance.presence < a.attendance.threshold ? 'pg-low' : '')}
-        ${kpi('Уроки пройдены', a.tests.passRate !== null ? a.tests.passRate + '%' : '—', a.tests.lessons.length ? `тест не ниже ${a.tests.passPercent}% · уроков с тестом: ${a.tests.lessons.length}` : 'тестов по проведённым урокам ещё нет')}
-        ${kpi('Нужно внимание', a.attention.length, a.attention.length ? plural(a.attention.length, 'ученику', 'ученикам', 'ученикам') : 'у всех всё в порядке', a.attention.length ? 'pg-low' : 'lime')}
+        ${kpi('Темп', a.pace.perWeek ? `${String(a.pace.perWeek).replace('.', ',')}` : '—', paceText(a.pace))}
+        ${kpi(f ? 'Блок ' + f.block + (f.title ? ' · ' + esc(f.title) : '') : 'Программа', f ? `${f.left}` : '✓', f ? `${plural(f.left, 'урок остался', 'урока осталось', 'уроков осталось')}${f.date ? ` · закончим ≈ ${dateLong(f.date)}` : ''}` : 'все блоки пройдены')}
       </div>
     </div>
     ${programLine(p, g.id)}
-    <p class="note pg-legend"><i class="pg-cell done"></i> пройден <i class="pg-cell done before"></i> до платформы <i class="pg-cell next"></i> следующий <i class="pg-cell"></i> впереди · клетка открывает страницу урока для этой группы</p>
-    <div class="pg-charts">
+    <p class="note pg-legend"><i class="pg-cell done"></i> проведён на платформе <i class="pg-cell done before"></i> пройден до платформы <i class="pg-cell next"></i> следующий <i class="pg-cell"></i> впереди · клетка открывает страницу урока для этой группы</p>
+    ${meet.length || tests.length ? `<div class="pg-charts">
       <div><h4>Присутствие по занятиям, %</h4>${bars(meet, { threshold: a.attendance.threshold, empty: 'Появится после первых занятий по ссылкам уроков группы.' })}</div>
       <div><h4>Урок прошли, % группы</h4>${bars(tests, { empty: 'Появится, когда группа пройдёт тесты уроков, проведённых на платформе.' })}</div>
-    </div>
-    <div class="pg-lists">
-      <div><h4>Кому нужно внимание</h4>${a.attention.length ? `<ul class="pg-att">${a.attention.slice(0, 8).map((x) => `<li><b>${esc(x.name)}</b><span>${x.reasons.map(esc).join(' · ')}</span></li>`).join('')}</ul>${a.attention.length > 8 ? `<p class="note">и ещё ${a.attention.length - 8}</p>` : ''}` : '<p class="note">Никто: пропусков подряд, низкого присутствия и непройденных уроков нет.</p>'}</div>
+    </div>` : '<p class="note">Графики присутствия и тестов появятся после первых занятий группы на платформе.</p>'}
+    ${a.attention.length || a.tests.weak.length ? `<div class="pg-lists">
+      <div><h4>Кому нужно внимание</h4>${a.attention.length ? `<ul class="pg-att">${a.attention.slice(0, 8).map((x) => `<li><a href="#/students/${esc(x.studentId)}"><b>${esc(x.name)}</b></a><span>${x.reasons.map(esc).join(' · ')}</span></li>`).join('')}</ul>${a.attention.length > 8 ? `<p class="note">и ещё ${a.attention.length - 8}</p>` : ''}` : '<p class="note">Никто: пропусков подряд, низкого присутствия и непройденных уроков нет.</p>'}</div>
       <div><h4>Слабые темы</h4>${a.tests.weak.length ? `<ul class="pg-att">${a.tests.weak.map((l) => `<li><a href="#/l/${l.id}?g=${g.id}"><b>${esc(l.name)}</b></a><span>${esc(l.title)} — урок прошли ${l.passed} из ${l.total}${l.avg !== null ? `, тест в среднем ${l.avg}%` : ''}</span></li>`).join('')}</ul><p class="note">Вопросы из этих уроков попадут в «Возврат к прошлым темам» на странице следующего урока.</p>` : '<p class="note">Пока нет: по всем проведённым урокам больше 80% группы прошли тест.</p>'}</div>
-    </div>
+    </div>` : ''}
     ${editHtml(g, p)}
   </section>`;
 }
