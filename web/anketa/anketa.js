@@ -72,12 +72,12 @@ function form(prev) {
         <label class="field" id="phoneField"><span>Ваш WhatsApp</span><input class="input" name="phone" type="tel" inputmode="tel" autocomplete="tel" value="${val('phone')}" placeholder="+996 555 123 456"><small class="field-error" data-err="phone"></small><small>Сообщение пришло на ${esc(info.phoneText)}. Если это номер родителя — впишите свой.</small></label>
         <label class="check-row hidden" id="noPhoneRow" style="margin-top:12px"><input type="checkbox" name="noPhone" ${d.noPhone ? 'checked' : ''}><span>У меня нет своего WhatsApp</span></label>
         <div class="ak-parent ak-block hidden" id="parent">
-          <p class="ak-note" style="margin:0 0 14px">Вам нет 18 — нужен родитель: ему придёт посещаемость и успехи.</p>
+          <p class="ak-note" style="margin:0 0 14px">Вам нет 18 — укажите контакт родителя.</p>
           <label class="field"><span>Имя родителя</span><input class="input" name="parentName" autocapitalize="words" value="${val('parentName')}" placeholder="Например: Мээрим"><small class="field-error" data-err="parentName"></small></label>
           <label class="field"><span>WhatsApp родителя</span><input class="input" name="parentPhone" type="tel" inputmode="tel" value="${val('parentPhone')}" placeholder="+996 555 123 456"><small class="field-error" data-err="parentPhone"></small></label>
         </div>
       </fieldset>
-      <label class="check-row ak-block" id="consentRow"><input type="checkbox" name="consent" ${prev ? 'checked' : ''}><span>Согласен(на) на обработку моих данных в MetaLabs — для учёта посещаемости и успеваемости, аналитики обучения и связи со мной и родителями.</span></label>
+      <label class="check-row ak-block" id="consentRow"><input type="checkbox" name="consent" ${prev ? 'checked' : ''}><span>Согласен(на) на обработку моих данных в MetaLabs — для учёта посещаемости и успеваемости, аналитики обучения и связи со мной.</span></label>
       <small class="field-error" data-err="consent"></small>
       <div id="msg"></div>
       <button class="action ak-send" id="send">${prev ? 'Сохранить' : 'Отправить анкету'}</button>
