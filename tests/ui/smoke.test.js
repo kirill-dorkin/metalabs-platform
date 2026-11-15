@@ -729,3 +729,11 @@ ui('сводка «ученик на уроке» и личная страниц
     assert.ok(await waitFor('[...document.querySelectorAll(".att-card a")].some((a) => /Все мои уроки/.test(a.textContent) && /\\/me\\/\\?k=/.test(a.getAttribute("href")))'), 'ссылка на все уроки');
   }
 });
+
+// 15.11: «Скопировать ключ для помощника» — видна и у группы без ссылок анкеты (иначе помощнику нечем войти)
+ui('кнопка ключа помощника — у любой группы', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI ключ', students: '', position: 'js/14' });
+  await open(`/teacher/#/groups/${g.id}`);
+  assert.ok(await waitFor('document.querySelector("#anketaCard #helperKey")', 8000), 'кнопка ключа');
+  assert.deepEqual(errors(), []);
+});
