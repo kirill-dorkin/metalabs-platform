@@ -1547,7 +1547,7 @@ function mobileFlow() {
   if (!root) return;
   const big = (el) => el.matches('.guess-card') || el.querySelector('.code-window, .answer-option, .concept, pre, table, iframe, .mem-step, ul, ol') || el.offsetWidth > 330;
   root.querySelectorAll('*').forEach((el) => {
-    if (el.closest('pre, .code-pre, .code-line, code, .art-card')) return; // внутренности кода не трогаем
+    if (el.closest('pre, .code-pre, .code-line, code, .art-card, .m-keep')) return; // внутренности кода и блоки .m-keep (ось времени) не трогаем
     const cs = getComputedStyle(el);
     const kids = [...el.children].filter((c) => getComputedStyle(c).display !== 'none');
     if (kids.length < 2) return;
