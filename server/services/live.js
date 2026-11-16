@@ -98,7 +98,8 @@ export async function stop(code) {
 }
 
 export async function view(code) {
-  const { c, row } = await getRoom(code);
+  const { c, db, row: raw } = await getRoom(code);
+  const row = raw.status === 'ready' ? await closeIfPassed(db, raw) : raw;
   let state = {};
   try { state = JSON.parse(row.state); } catch { /* пустое состояние */ }
   return { code: c, lesson: canon(row.lesson_id), mode: phase(row), version: Number(row.version), state };
@@ -112,13 +113,37 @@ export async function rooms(lessonId) {
   return rows.map((r) => ({ code: r.code, mode: phase(r), created: Number(r.created_at), updated: Number(r.updated_at), group: r.group_id || null }));
 }
 
+// Пройденный урок группы (16.11): ссылка на него не ждёт трансляцию — урок открыт «сам». Проверку даёт program.js
+// (здесь — без обратного импорта); ссылка, созданная, пока урок был следующим, закрывается при первом открытии.
+let passedCheck = null;
+export const setPassedCheck = (fn) => { passedCheck = fn; };
+async function closeIfPassed(db, row) {
+  if (!row || row.status !== 'ready' || !row.group_id || !passedCheck) return row;
+  if (!(await passedCheck(row.group_id, canon(row.lesson_id)))) return row;
+  await db.run("UPDATE live_rooms SET status = 'closed', version = version + 1, updated_at = ? WHERE code = ? AND status = 'ready'", [Date.now(), row.code]);
+  return { ...row, status: 'closed' };
+}
+// Ссылки группы на пройденные уроки: есть — та же (ждущая трансляцию — открыть «сам»), нет — новая сразу «сам»
+export async function passedRooms(groupId, lessonIds) {
+  const db = await getDb();
+  const out = new Map();
+  if (!lessonIds.length) return out;
+  const ids = [...lessonIds, ...Object.keys(LEGACY).filter((k) => lessonIds.includes(LEGACY[k]))];
+  const rows = await db.all(`SELECT code, lesson_id, status, created_at FROM live_rooms WHERE group_id = ? AND alias_of IS NULL AND lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY created_at DESC`, [groupId, ...ids]);
+  for (const r of rows) if (!out.has(canon(r.lesson_id))) out.set(canon(r.lesson_id), r);
+  const ready = [...out.values()].filter((r) => r.status === 'ready').map((r) => r.code);
+  if (ready.length) await db.run(`UPDATE live_rooms SET status = 'closed', version = version + 1, updated_at = ? WHERE code IN (${ready.map(() => '?').join(', ')}) AND status = 'ready'`, [Date.now(), ...ready]);
+  for (const id of lessonIds) if (!out.has(id)) { const c = await create(id, undefined, 'closed', groupId); out.set(id, { code: c.code, lesson_id: id, status: 'closed' }); }
+  return out;
+}
+
 // Кому какой урок отдать: преподавателю — полный; ученику — только по ссылке этого урока.
 // Пока урок не начался или идёт объяснение — версия без ответов (ответ придёт вместе с нажатием преподавателя).
 export async function slidesAccess(lessonId, code, teacher) {
   const id = checkLesson(lessonId);
   let room = null;
   if (code) {
-    try { const { row } = await getRoom(code); if (canon(row.lesson_id) === id) room = row; } catch { /* неверная ссылка */ }
+    try { const { db, row } = await getRoom(code); if (canon(row.lesson_id) === id) room = await closeIfPassed(db, row); } catch { /* неверная ссылка */ }
   }
   const mode = room ? phase(room) : null;
   if (teacher) return { variant: 'full', access: { role: 'teacher', code: room ? room.code : null, mode } };

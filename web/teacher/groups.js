@@ -318,6 +318,7 @@ async function renderGroup(id) {
     <div class="lp-pane" data-gpane="students">
     ${g.archived ? '' : '<div id="anketaBox"></div>'}
     ${studentsCard}
+    <div id="linksBox"></div>
     <div id="latinBox"></div>
     <div id="guestsBox"></div></div>
     <div class="lp-pane" data-gpane="att">${attendanceCard(g, att, j)}</div>
@@ -347,6 +348,7 @@ async function renderGroup(id) {
   bindProgram(app, g.id, { api, toast, confirmDialog, after: again });
   loadGuests(g, again);
   loadLatin(g, again);
+  loadLinks(g);
   loadAnketa(g, again);
   loadSkills(g);
   loadProfile(g);
@@ -587,6 +589,37 @@ async function loadMerge(g) {
     } catch (err) { toast(err.message); }
   });
   fill();
+}
+
+// ───────── Ссылки на пройденные уроки (16.11, Кирилл: «ученица попросила уроки с 1 по 8, а скинуть нельзя — трансляцию не запустить»).
+// Ссылка на пройденный урок открывает его «сам» — без трансляции и отметки. Ссылки создаются при первом открытии списка.
+async function loadLinks(g) {
+  const box = $('#linksBox');
+  if (!box || g.archived) return;
+  box.innerHTML = `<section class="card"><details id="plDet"><summary style="cursor:pointer"><b>Ссылки на пройденные уроки</b> <span class="muted small">— для повторения: урок открывается сам, без трансляции и без отметки</span></summary><div id="plBody" class="muted small" style="margin-top:12px">Загрузка…</div></details></section>`;
+  let list = null;
+  const textOf = (rows) => g.title + ' — уроки для повторения:\n\n' + rows.map((x) => `${x.name}. ${x.title}\n${location.origin}${x.path}`).join('\n\n');
+  const copy = (t, what) => navigator.clipboard.writeText(t).then(() => toast(what), () => prompt('Скопируйте:', t));
+  const picked = () => list.filter((x, i) => box.querySelector(`[data-pl="${i}"]`)?.checked);
+  $('#plDet').addEventListener('toggle', async (e) => {
+    if (!e.target.open || list) return;
+    try { list = await api('/api/teacher/groups/' + g.id + '/links'); } catch (err) { $('#plBody').textContent = err.message; return; }
+    if (!list.length) { $('#plBody').textContent = 'Пройденных уроков пока нет — или место группы в программе не задано.'; return; }
+    $('#plBody').className = '';
+    $('#plBody').innerHTML = `<p class="note" style="margin:0 0 10px">Отметьте нужные уроки и нажмите «Скопировать» — вставьте в WhatsApp группы или ученику. Ссылка у каждого урока одна и та же, её можно отправлять сколько угодно раз.</p>
+      <div class="actions" style="margin-bottom:10px;flex-wrap:wrap"><button type="button" class="action" id="plCopy">Скопировать выбранные</button><a class="action secondary" id="plWa" target="_blank" rel="noopener">Отправить в WhatsApp</a><button type="button" class="text-btn" id="plAll">Снять все</button></div>
+      <div class="table-wrap"><table class="t"><tbody>${list.map((x, i) => `<tr><td style="width:28px"><input type="checkbox" data-pl="${i}" checked aria-label="${esc(x.name)}"></td><td><b>${esc(x.name)}</b> ${esc(x.title)}</td><td style="white-space:nowrap"><a href="${esc(x.path)}" target="_blank" rel="noopener" class="small">открыть</a> · <button type="button" class="text-btn" data-pl1="${i}">копировать</button></td></tr>`).join('')}</tbody></table></div>`;
+    const sync = () => { const n = picked().length; $('#plCopy').textContent = n === list.length ? 'Скопировать все (' + n + ')' : 'Скопировать выбранные (' + n + ')'; $('#plAll').textContent = n === list.length ? 'Снять все' : 'Отметить все'; $('#plWa').href = 'https://wa.me/?text=' + encodeURIComponent(textOf(picked())); };
+    sync();
+    $('#plBody').onchange = sync;
+    $('#plBody').onclick = (ev) => {
+      if (ev.target.id === 'plAll') { const on = picked().length !== list.length; box.querySelectorAll('[data-pl]').forEach((c) => { c.checked = on; }); sync(); }
+      if (ev.target.id === 'plCopy') { const rows = picked(); if (!rows.length) return toast('Отметьте хотя бы один урок'); copy(textOf(rows), 'Скопировано: ' + rows.length + ' ' + plural(rows.length, 'урок', 'урока', 'уроков')); }
+      if (ev.target.id === 'plWa' && !picked().length) { ev.preventDefault(); toast('Отметьте хотя бы один урок'); }
+      const one = ev.target.closest('[data-pl1]');
+      if (one) { const x = list[Number(one.dataset.pl1)]; copy(`${x.name}. ${x.title}\n${location.origin}${x.path}`, 'Ссылка скопирована'); }
+    };
+  });
 }
 
 // ───────── Имена латиницей (записаны до 16.11, когда ещё можно было по-английски): русское написание — предложение,

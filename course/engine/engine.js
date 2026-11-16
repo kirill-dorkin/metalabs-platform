@@ -1897,7 +1897,7 @@ function liveHandle(snap, serverMode) {
   if (mode !== liveModeSeen) { liveModeSeen = mode; document.dispatchEvent(new CustomEvent('ml-live-mode', { detail: mode })); }
   if (mode === 'free' || mode === 'closed') {
     loadFull().then(() => { if (following && mode === 'free') liveApply(snap); setFollowing(false); });
-    liveBadge(mode === 'free' ? 'Практика — листайте и нажимайте сами' : 'Трансляция закончилась — урок открыт, листайте сами', mode === 'free' ? 'free' : 'off');
+    liveBadge(mode === 'free' ? 'Практика — листайте и нажимайте сами' : 'Урок открыт — листайте сами', mode === 'free' ? 'free' : 'off');
     return;
   }
   if (mode === 'ready') { setFollowing(true); liveBadge('Урок скоро начнётся — ждём преподавателя', 'wait'); liveApply({ slide: 0, st: {} }); return; } // практику начинают с того слайда, где остановился преподаватель

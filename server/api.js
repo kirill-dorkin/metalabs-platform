@@ -140,7 +140,9 @@ export function createApi() {
   // ссылка урока для группы — только по программе группы (следующий урок и один после него; пройденные — для теста)
   LV.post('/create', requireTeacher, wrap(async (req, res) => {
     if (req.body?.group) await program.assertLink(req.body.group, req.body.lesson);
-    res.json(await live.create(req.body?.lesson, undefined, 'ready', req.body?.group || null));
+    // пройденный урок группы — ссылка сразу «сам» (16.11: трансляцию пройденного урока не запустить, ссылка ждала бы вечно)
+    const passed = req.body?.group ? await program.isPassed(req.body.group, req.body.lesson) : false;
+    res.json(await live.create(req.body?.lesson, undefined, passed ? 'closed' : 'ready', req.body?.group || null));
   }));
   LV.get('/rooms', requireTeacher, wrap(async (req, res) => res.json(await live.rooms(req.query.lesson))));
   LV.post('/:code/go', requireTeacher, wrap(async (req, res) => {
@@ -328,6 +330,8 @@ export function createApi() {
   T.get('/students/:id/report', wrap(async (req, res) => res.json(await analytics.studentReport(req.params.id))));
   T.get('/groups-overview', wrap(async (req, res) => res.json(await analytics.overview())));
   T.get('/groups/:id/analytics', wrap(async (req, res) => res.json(await analytics.groupAnalytics(await groups.get(req.params.id)))));
+  // ссылки на пройденные уроки группы (для повторения): создаются сами, открывают урок «сам»
+  T.get('/groups/:id/links', wrap(async (req, res) => res.json(await program.passedLinks(req.params.id))));
   T.get('/groups/:id/program', wrap(async (req, res) => res.json(await program.program((await groups.get(req.params.id)).id))));
   T.post('/groups/:id/program', wrap(async (req, res) => {
     const b = req.body || {};

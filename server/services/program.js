@@ -20,6 +20,7 @@ import { HttpError } from '../http.js';
 import { canon } from '../../engine/lessons.js';
 import { IDLE_MS } from './attendance.js';
 import * as groups from './groups.js';
+import * as live from './live.js';
 
 const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'engine', 'course.json');
 export const COURSE = JSON.parse(fs.readFileSync(FILE, 'utf8'));
@@ -143,7 +144,7 @@ export function lessonStatus(p, group, lessonId, now = Date.now()) {
   if (me.done) {
     const recent = t.last && t.last.id === id && me.source === 'meeting' && me.lastMeeting && now - me.lastMeeting <= CONTINUE_MS;
     if (recent) return { state: 'continue', canLink: true, canTeach: true, message: `${group.title}: урок проведён ${DATE(me.date)}. Можно продолжить его, если не успели. Следующий урок группы — ${where}.` };
-    return { state: 'done', canLink: true, canTeach: false, message: `${group.title}: этот урок уже пройден${me.date ? ' ' + DATE(me.date) : ''}. Трансляцию для группы повторно не ведём — следующий урок группы: ${where}. Для повторения откройте презентацию без трансляции.` };
+    return { state: 'done', canLink: true, canTeach: false, message: `${group.title}: этот урок уже пройден${me.date ? ' ' + DATE(me.date) : ''}. Трансляцию для группы повторно не ведём — следующий урок группы: ${where}. Ссылка на пройденный урок открывает его ученикам «сам», для повторения; все такие ссылки — на странице группы: «Ссылки на пройденные уроки».` };
   }
   if (t.after && t.after.id === id) return { state: 'soon', canLink: true, canTeach: false, message: `${group.title}: ссылку можно подготовить заранее, но вести урок — после ${t.next.name}: он у группы следующий.` };
   const gap = t.lessons.filter((x) => !x.done && x.n < me.n).length;
@@ -156,6 +157,32 @@ async function statusFor(groupId, lessonId) {
   const p = await program(group.id);
   return { group, p, s: lessonStatus(p, group, lessonId) };
 }
+// Пройден ли урок группой (для ссылок: пройденный — открыт «сам», без трансляции). Кэш на минуту: ученики до урока
+// опрашивают ссылку раз в секунду, а программа — несколько запросов к базе
+const passedCache = new Map();
+export async function isPassed(groupId, lessonId, now = Date.now()) {
+  const k = groupId + ':' + canon(lessonId), hit = passedCache.get(k);
+  if (hit && now - hit.at < 60_000) return hit.v;
+  let v = false;
+  try { const group = await groups.get(groupId); const p = await program(group.id, now); v = lessonStatus(p, group, lessonId, now).state === 'done'; } catch { v = false; }
+  passedCache.set(k, { at: now, v });
+  return v;
+}
+live.setPassedCheck((g, l) => isPassed(g, l));
+const forgetPassed = (groupId) => { for (const k of passedCache.keys()) if (k.startsWith(groupId + ':')) passedCache.delete(k); };
+
+// Ссылки на все пройденные уроки группы — по порядку курса (страница группы: «скопировать для учеников»)
+export async function passedLinks(groupId, now = Date.now()) {
+  const group = await groups.get(groupId);
+  const p = await program(group.id, now);
+  const done = ORDER.filter((l) => lessonStatus(p, group, l.id, now).state === 'done');
+  const rooms = await live.passedRooms(group.id, done.map((l) => l.id));
+  return done.map((l) => {
+    const r = rooms.get(l.id);
+    return { lesson: l.id, name: lessonName(l.id), title: l.title, code: r.code, path: `/${l.id}/?live=${r.code}` };
+  });
+}
+
 // ссылка урока для группы (вставить в CRM) — следующий урок и один после него; пройденные — для теста
 export async function assertLink(groupId, lessonId) {
   const { s } = await statusFor(groupId, lessonId);
@@ -201,6 +228,7 @@ export async function setPosition(groupId, lessonId, now = Date.now()) {
   const pos = INDEX[id];
   await upsertMany(db, group.id, ORDER.map((l) => [l.id, INDEX[l.id] < pos ? 'done' : 'undone']), 'start', now);
   await markSet(db, group.id, now);
+  forgetPassed(group.id);
   return program(group.id, now);
 }
 
@@ -214,6 +242,7 @@ export async function setTrack(groupId, trackId, count, now = Date.now()) {
   const db = await getDb();
   await upsertMany(db, group.id, t.lessons.map((l) => [l.id, l.n <= n ? 'done' : 'undone']), 'manual', now);
   await markSet(db, group.id, now);
+  forgetPassed(group.id);
   return program(group.id, now);
 }
 
@@ -223,5 +252,6 @@ export async function markDone(groupId, lessonId, now = Date.now()) {
   if (s.state !== 'next') throw new HttpError(409, s.state === 'done' || s.state === 'continue' ? 'Урок уже отмечен пройденным' : 'Отметить проведённым можно только следующий урок группы: ' + (p.current.map((c) => c.name).join(' и ') || '—'), { reason: 'program' });
   const db = await getDb();
   await upsert(db, group.id, canon(lessonId), 'done', 'nobroadcast', now);
+  forgetPassed(group.id);
   return program(group.id, now);
 }
