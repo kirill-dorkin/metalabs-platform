@@ -33,7 +33,7 @@ for (let i = 1; i <= 9; i++) {
 }
 console.log(odd);
 
-for (let i = 1; ; i++) {
+for (let i = 1; i <= 50; i++) {
   if (i * i > 50) {
     console.log(i);
     break;
