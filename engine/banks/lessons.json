@@ -5151,7 +5151,7 @@
     {
      "id": "order",
      "skill": "timeout",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "В каком порядке выведутся буквы?",
      "code": "console.log(\"A\");\nsetTimeout(() => console.log(\"B\"), 0);\nconsole.log(\"C\");",
@@ -5167,7 +5167,7 @@
     {
      "id": "clear",
      "skill": "interval",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Как остановить `const id = setInterval(tick, 1000)`?",
      "options": [
@@ -5182,7 +5182,7 @@
     {
      "id": "noawait",
      "skill": "await",
-     "slide": 9,
+     "slide": 17,
      "type": "single",
      "text": "Что выведет код?",
      "code": "async function getName() {\n  return \"Айдай\";\n}\nconst name = getName();\nconsole.log(name);",
@@ -5198,7 +5198,7 @@
     {
      "id": "outside",
      "skill": "await",
-     "slide": 9,
+     "slide": 17,
      "type": "single",
      "text": "Где можно писать `await` в обычном script.js?",
      "options": [
@@ -5213,7 +5213,7 @@
     {
      "id": "states",
      "skill": "promise",
-     "slide": 7,
+     "slide": 13,
      "type": "single",
      "text": "Что делает `reject` внутри Promise?",
      "options": [
@@ -5228,7 +5228,7 @@
     {
      "id": "catch",
      "skill": "errors",
-     "slide": 10,
+     "slide": 21,
      "type": "single",
      "text": "Что выведет `checkout()`?",
      "code": "async function pay(sum) {\n  if (sum < 250) throw new Error(\"Не хватает денег\");\n  return \"Оплачено\";\n}\nasync function checkout() {\n  try {\n    console.log(await pay(100));\n  } catch (e) {\n    console.log(\"Ошибка: \" + e.message);\n  }\n}",
@@ -5244,7 +5244,7 @@
     {
      "id": "all",
      "skill": "all",
-     "slide": 11,
+     "slide": 22,
      "type": "single",
      "text": "Плов готовится 3 с, чай — 1 с. Через сколько закончится `await Promise.all([плов, чай])`?",
      "options": [
