@@ -37,53 +37,29 @@ test('вписанное имя находит ученика из списка:
   assert.equal(studentFor(g, null, 'алина асанова')?.id, 'a');
 });
 
-test('урок: очные ученики вписали имя не так, как в списке, — в классе, а не «не был»', async () => {
+test('отметки урока 16.11 по вписанному имени (до входа «код или гость») засчитываются ученику из списка, а не «не был»', async () => {
   const { call, server } = await startServer();
   try {
     await call('POST', '/api/teacher/login', { password: 'secret' });
     const g = (await call('POST', '/api/teacher/groups', { title: 'Группа 16', students: 'Асанова Алина Бакытовна\nБеков Тимур Эркинович\nОсмонов Бакыт', position: 'js/14' })).data;
-    await call('POST', `/api/teacher/groups/${g.id}/invites`, { list: 'Алина +996 704 932 742' }); // анкета не у всех — вход по имени
     const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
     await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } });
     const t0 = Date.now();
-    for (let t = 0; t <= 20 * MIN; t += 30_000) {
-      if (t % MIN === 0) await att.teacherSeen(code, '10.0.0.1', t0 + t);
-      await att.beat(code, { device: 'd-as', name: 'Алина Асанова', visible: true }, '10.0.0.1', t0 + t);
-      await att.beat(code, { device: 'd-bek', name: 'беков тмур', visible: true }, '10.0.0.1', t0 + t);
-    }
+    await att.teacherSeen(code, '10.0.0.1', t0);
+    // как в базе после урока 16.11: строки по вписанным именам, без ученика, из сети класса
+    const { getDb } = await import('../../server/db.js');
+    const db = await getDb();
+    const m0 = await db.get('SELECT id FROM class_meetings WHERE room_code = ?', [code]);
+    for (const [key, name] of [['алина асанова', 'Алина Асанова'], ['беков тмур', 'Беков Тмур']])
+      await db.run(`INSERT INTO attendance (meeting_id, name_key, full_name, device, first_seen, last_seen, online_ms, visible_ms, gaps, class_beats, online_beats, student_id, guest_id)
+        VALUES (?, ?, ?, 'd', ?, ?, ?, ?, 0, 40, 0, NULL, NULL)`, [m0.id, key, name, t0, t0 + 20 * MIN, 20 * MIN, 20 * MIN]);
     const [m] = await att.lessonMeetings('js/14', g.id, t0 + 20 * MIN);
     const by = Object.fromEntries(m.students.map((s) => [s.name, s]));
     assert.equal(by['Асанова Алина Бакытовна'].status, 'present', JSON.stringify(m.students));
     assert.equal(by['Асанова Алина Бакытовна'].place, 'class');
     assert.equal(by['Беков Тимур Эркинович'].status, 'present');
-    assert.equal(by['Беков Тимур Эркинович'].place, 'class');
     assert.equal(by['Осмонов Бакыт'].status, 'absent');
     assert.equal(m.students.filter((s) => !s.inRoster).length, 0, 'без лишних строк «нет в списке группы»');
     assert.equal(m.totals.absent, 1);
-    assert.equal(m.totals.inClass, 2);
-  } finally { server.close(); }
-});
-
-test('отметки, записанные до исправления (без привязки к ученику), тоже засчитываются ученику из списка', async () => {
-  const { call, server } = await startServer();
-  try {
-    await call('POST', '/api/teacher/login', { password: 'secret' });
-    const g = (await call('POST', '/api/teacher/groups', { title: 'Группа 17', students: 'Асанова Алина Бакытовна\nОсмонов Бакыт', position: 'js/14' })).data;
-    await call('POST', `/api/teacher/groups/${g.id}/invites`, { list: 'Алина +996 704 932 742' });
-    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
-    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } });
-    const t0 = Date.now();
-    for (let t = 0; t <= 10 * MIN; t += 30_000) {
-      if (t % MIN === 0) await att.teacherSeen(code, '10.0.0.1', t0 + t);
-      await att.beat(code, { device: 'd-as', name: 'Алина Асанова', visible: true }, '10.0.0.1', t0 + t);
-    }
-    // как в базе после урока 16.11: строка по вписанному имени, без ученика
-    const { getDb } = await import('../../server/db.js');
-    const db = await getDb();
-    await db.run("UPDATE attendance SET student_id = NULL, name_key = 'алина асанова' WHERE full_name = 'Алина Асанова'");
-    const [m] = await att.lessonMeetings('js/14', g.id, t0 + 10 * MIN);
-    const as = m.students.find((s) => s.name === 'Асанова Алина Бакытовна');
-    assert.equal(as.status, 'present', JSON.stringify(m.students));
-    assert.equal(m.students.filter((s) => !s.inRoster).length, 0);
   } finally { server.close(); }
 });

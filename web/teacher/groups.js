@@ -594,17 +594,31 @@ async function loadGuests(g, again) {
   try { list = await api('/api/teacher/groups/' + g.id + '/guests'); } catch { return; }
   const open = list.filter((x) => !x.studentId);
   if (!box || !open.length) return;
-  box.innerHTML = `<section class="card"><h3>Гости уроков <span class="muted small" style="font-weight:400">— пришли посмотреть; в статистику группы не входят</span></h3>
+  box.innerHTML = `<section class="card"><h3>Гости уроков <span class="muted small" style="font-weight:400">— вошли без кода; в статистику группы не входят. Ученик без кода — «Это ученик…»: его уроки гостем засчитаются ему</span></h3>
     <div class="table-wrap"><table class="t"><thead><tr><th>Имя</th><th>Контакт</th><th>Был на уроках</th><th></th></tr></thead><tbody>
     ${open.map((x) => `<tr><td><b>${esc(x.name)}</b></td><td>${x.contact ? esc(x.contact) : '<span class="muted">—</span>'}</td><td class="small">${x.visits.length ? x.visits.map((v) => `${esc(dateLong(v.at))} · ${esc(lessonName(v.lessonId).head)} (${v.place === 'class' ? 'в классе' : 'онлайн'})`).join('<br>') : '<span class="muted">ещё не смотрел</span>'}</td>
-      <td><button type="button" class="action secondary" data-enroll="${x.id}" data-name="${esc(x.name)}">Записать в группу</button></td></tr>`).join('')}
+      <td style="white-space:nowrap">${g.students.length ? `<button type="button" class="action" data-link="${x.id}" data-name="${esc(x.name)}">Это ученик…</button> ` : ''}<button type="button" class="action secondary" data-enroll="${x.id}" data-name="${esc(x.name)}">Записать в группу</button></td></tr>`).join('')}
     </tbody></table></div></section>`;
   box.onclick = async (e) => {
+    const l = e.target.closest('[data-link]');
+    if (l) {
+      const opts = g.students.map((s) => `<option value="${esc(s.id)}">${esc(s.fullName)}</option>`).join('');
+      const dlg = confirmDialog({ title: 'Это ученик группы?', text: '<p class="note">Гость «' + esc(l.dataset.name) + '» — на самом деле ученик из списка. Уроки, где он был гостем, засчитаются ученику, его телефон дальше будет узнаваться без кода.</p><select class="input" id="lnSt" style="width:100%"><option value="">— выберите ученика —</option>' + opts + '</select>', ok: 'Да, это он' });
+      let sid = ''; // окно убирается до ответа — выбор запоминаем сразу
+      document.getElementById('lnSt').onchange = (ev) => { sid = ev.target.value; };
+      if (!(await dlg)) return;
+      if (!sid) return toast('Выберите ученика');
+      try { await api('/api/teacher/guests/' + l.dataset.link + '/link', { method: 'POST', body: { studentId: sid } }); toast('Уроки засчитаны ученику'); again(); }
+      catch (err) { toast(err.message); }
+      return;
+    }
     const b = e.target.closest('[data-enroll]');
     if (!b) return;
-    const ok = await confirmDialog({ title: 'Записать в группу?', text: '<p class="note">Гость станет учеником группы: получит код ученика, его устройство уже привязано. Впишите фамилию и имя полностью.</p><input class="input" id="enName" style="width:100%" value="' + esc(b.dataset.name) + '" placeholder="Фамилия Имя Отчество">', ok: 'Записать' });
-    if (!ok) return;
-    try { await api('/api/teacher/guests/' + b.dataset.enroll + '/enroll', { method: 'POST', body: { fullName: document.getElementById('enName').value } }); toast('Записан в группу'); again(); }
+    const dlg = confirmDialog({ title: 'Записать в группу?', text: '<p class="note">Гость станет учеником группы: получит код ученика, его устройство уже привязано. Впишите фамилию и имя полностью.</p><input class="input" id="enName" style="width:100%" value="' + esc(b.dataset.name) + '" placeholder="Фамилия Имя Отчество">', ok: 'Записать' });
+    let fullName = b.dataset.name; // окно убирается до ответа — вписанное запоминаем сразу
+    document.getElementById('enName').oninput = (ev) => { fullName = ev.target.value; };
+    if (!(await dlg)) return;
+    try { await api('/api/teacher/guests/' + b.dataset.enroll + '/enroll', { method: 'POST', body: { fullName } }); toast('Записан в группу'); again(); }
     catch (err) { toast(err.message); }
   };
 }

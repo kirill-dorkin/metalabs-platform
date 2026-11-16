@@ -184,6 +184,8 @@ export async function submit(token, body = {}, { device = '' } = {}, now = Date.
     await db.run('INSERT INTO student_devices (student_id, device, group_id, created_at, last_seen) VALUES (?, ?, ?, ?, ?)', [st.id, dev, st.group_id, now, now]);
   }
   groups.forgetGroup(st.group_id);
+  // был на уроках гостем (без кода) с этого телефона или под этими фамилией и именем — уроки теперь его (16.11)
+  try { const att = await import('./attendance.js'); await att.guestsToStudent(st.group_id, st.id, dev, now); } catch (e) { console.error('гости → ученик', e.message); }
   try { const exam = await import('./exam.js'); await exam.syncGroupRoster(await groups.get(st.group_id)); } catch { /* итоговых нет */ }
   return open(r.token, now);
 }

@@ -14,6 +14,35 @@ const uid = () => crypto.randomUUID();
 // ───────── Имена: «иванова  айпери» → «Иванова Айпери»; ключ — первые два слова без регистра
 export const cleanName = (s) => String(s ?? '').replace(/[^\p{L}\s-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 60);
 export const capitalize = (s) => cleanName(s).toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, sep, ch) => sep + ch.toUpperCase());
+// Фамилия и имя, которые вписывает человек (гость урока, группа без списка, тест урока): что с ними не так — или null.
+// 16.11, Кирилл: «ученики пишут всякую фигню — „типо“, „побыстрее“». Только буквы одного алфавита, 2–4 слова от 2 букв,
+// в каждом слове гласная, без «ааа», без слов-заглушек, мата и наборов подряд по клавиатуре.
+const JUNK = new Set(('тип типо тест тестовый тестовая test гость гостья guest ученик ученица студент студентка student user юзер админ admin '
+  + 'аноним anon anonymous никто ктото кто неважно нет да ок ok хз имя фамилия отчество name surname привет hello hi побыстрее быстрее быстро '
+  + 'просто так лол lol кек kek qwerty йцукен фыва asdf урок класс группа бля блять нах').split(' '));
+const RUDE = /х[уy][йеёяию]|пизд|еба[лнт]|ёба|ебл[ао]|бляд|блят|мудак|залуп|пидор|fuck|shit/;
+const MASH = /йцук|цуке|фыва|ывап|ячсм|qwer|asdf|zxcv|jkl/;
+const VOWEL = /[аеёиоуыэюяөүәіұaeiouy]/;
+export function nameProblem(raw) {
+  const s = String(raw ?? '').replace(/\s+/g, ' ').trim();
+  const real = 'Напишите настоящие фамилию и имя, например: Асанова Алина';
+  if (!s) return 'Напишите фамилию и имя';
+  if (!/^[\p{L}\s-]+$/u.test(s)) return 'Фамилия и имя — только буквами, без цифр и значков';
+  const low = s.toLowerCase().replace(/ё/g, 'е');
+  const w = low.split(' ');
+  if (w.length < 2) return 'Нужны и фамилия, и имя — например: Асанова Алина';
+  if (w.length > 4) return 'Только фамилия, имя и, если хотите, отчество';
+  const cyr = /\p{Script=Cyrillic}/u.test(s), lat = /\p{Script=Latin}/u.test(s);
+  if (cyr === lat) return 'Пишите одним алфавитом — например: Асанова Алина';
+  if (RUDE.test(low) || MASH.test(low)) return real;
+  for (const x of w) {
+    const parts = x.split('-').filter(Boolean);
+    if (!parts.length || parts.some((p) => p.length < 2 || p.length > 25)) return 'В фамилии и имени — хотя бы по 2 буквы';
+    if (parts.some((p) => JUNK.has(p) || !VOWEL.test(p) || /(\p{L})\1\1/u.test(p) || new Set(p).size === 1)) return real;
+  }
+  if (new Set(w).size < w.length) return real;
+  return null;
+}
 export const nameKey = (s) => cleanName(s).toLowerCase().replace(/ё/g, 'е').split(' ').slice(0, 2).join(' ');
 
 function shuffle(arr) {
@@ -78,7 +107,7 @@ export async function start({ lessonId, fullName, device, g, pin }, ip) {
     try { student = await groups.identify(group, { device, pin }, ip); name = student.fullName; }
     catch (e) { if (pin || !groups.namesAllowed(group)) throw e; } // переходный режим: без кода — по фамилии и имени
   }
-  if (name.split(' ').length < 2 || name.length < 5) throw new HttpError(400, 'Введите фамилию и имя полностью', { field: 'fullName' });
+  if (!student) { const problem = nameProblem(fullName); if (problem) throw new HttpError(400, problem, { field: 'fullName' }); } // 16.11: без «типо» и «побыстрее»
   const key = nameKey(name);
   const dev = String(device || '').slice(0, 80) || null;
   const db = await getDb();

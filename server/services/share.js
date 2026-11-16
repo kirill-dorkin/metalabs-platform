@@ -58,6 +58,7 @@ export async function view(token, now = Date.now()) {
       late: !!s.late, lateMin: s.lateMin || 0, left: !!s.left, manual: !!s.manual,
       reason: s.status === 'excused' ? s.reason || null : null, inRoster: !!s.inRoster,
     })),
-    guests: (m.guests || []).map((x) => ({ name: x.name, place: x.place })),
+    // гости: не ученики группы — или ученики без кода (анкета не заполнена): саппорт сверяет с CRM
+    guests: (m.guests || []).map((x) => ({ name: x.name, place: x.place, minutes: x.minutes ?? null, contact: x.contact || null })),
   };
 }

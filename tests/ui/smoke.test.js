@@ -172,6 +172,16 @@ ui('ученик в Wi-Fi класса: код ученика один раз �
   assert.ok(await waitFor("document.querySelector('#attGuest')"), 'кнопка «Я гость»');
   await evaluate("document.querySelector('#attGuest').click()");
   assert.ok(await waitFor("document.querySelector('#gName')"));
+  // 16.11: ученик из списка гостем не заходит — «войдите по коду» и кнопка обратно к коду; мусор вместо имени — нет
+  const who1 = seed.g.students[1].fullName.split(' ').slice(0, 2).reverse().join(' ');
+  await evaluate(`document.querySelector('#gName').value = ${JSON.stringify(who1)}; document.querySelector('#gOk').click()`);
+  assert.ok(await waitFor("/коду ученика/.test(document.querySelector('#attErr')?.innerText || '') && !!document.querySelector('#gCode')"), 'ученик из списка — к коду');
+  await evaluate("document.querySelector('#gName').value = 'типо побыстрее'; document.querySelector('#gOk').click()");
+  assert.ok(await waitFor("/настоящие/.test(document.querySelector('#attErr')?.innerText || '')"), 'мусор вместо имени не принят');
+  await evaluate("document.querySelector('#gCode, #gBack').click()");
+  assert.ok(await waitFor("document.querySelector('#attPin') && document.querySelector('#attGuest')"), 'снова экран кода');
+  await evaluate("document.querySelector('#attGuest').click()");
+  assert.ok(await waitFor("document.querySelector('#gName')"));
   await evaluate("document.querySelector('#gName').value = 'Данияр Усенов'; document.querySelector('#gOk').click()");
   assert.ok(await waitFor("/Вы гость урока/.test(document.querySelector('.att-chip')?.innerText || '')"), 'плашка гостя');
   assert.deepEqual(errors(), []);

@@ -23,7 +23,7 @@ test('голосование: 80% присутствующих, таймер, «
     const t0 = Number(m.started_at);
     // все 5 на уроке (страница открыта); гость тоже
     for (const [k, s] of g.students.entries()) await att.beat(code, { device: 'd' + k, pin: s.pin, visible: true }, SCHOOL, t0 + 1000);
-    await call('POST', `/api/live/${code}/guest`, { device: 'guest', name: 'Гость Тест' });
+    await call('POST', `/api/live/${code}/guest`, { device: 'guest', name: 'Усенов Данияр' });
     await att.beat(code, { device: 'guest', visible: true }, SCHOOL, t0 + 1000);
 
     // слайд 2: правильный — 0, навык js/14:find

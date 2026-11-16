@@ -352,7 +352,7 @@ ${t.instead ? `<span>онлайн вместо очного <b>${t.instead}</b><
     ${m.wifiHint ? `<div class="callout orange att-disp"><b>${m.wifiHint.count} ${plural(m.wifiHint.count, 'ученик', 'ученика', 'учеников')} «онлайн» из одной и той же сети</b> — скорее всего, это Wi-Fi класса, а ваш ноутбук вышел в интернет по-другому (VPN или мобильный интернет). Если они сидят в классе — подтвердите: отметки занятия пересчитаются.
       <div class="actions" style="margin-top:10px"><button type="button" class="action" data-class-net="${esc(m.wifiHint.net)}" data-m="${esc(m.id)}">Да, это Wi-Fi класса</button></div></div>` : ''}
     ${m.disputed ? `<div class="callout orange att-disp"><b>Проверьте ${m.disputed} ${plural(m.disputed, 'отметку', 'отметки', 'отметок')}</b> — отмечены «в классе», но не из сети класса: возможно, код переслали. У ученика — «верно» или «на самом деле онлайн / не был».</div>` : ''}
-    ${m.guests?.length ? `<p class="att-guests"><b>Гости урока:</b> ${m.guests.map((x) => `${esc(x.name)} <span class="muted">(${x.place === 'class' ? 'в классе' : 'онлайн'}${x.minutes ? ', ' + x.minutes + ' мин' : ''})</span>`).join(', ')} · <a href="#/groups/${g.id}">записать в группу →</a></p>` : ''}
+    ${m.guests?.length ? `<p class="att-guests"><b>Гости урока:</b> ${m.guests.map((x) => `${esc(x.name)} <span class="muted">(${x.place === 'class' ? 'в классе' : 'онлайн'}${x.minutes ? ', ' + x.minutes + ' мин' : ''})</span>`).join(', ')} · <a href="#/groups/${g.id}">гость — ученик без кода? «Это ученик…» →</a></p>` : ''}
     <div class="att-grid">${m.students.map((s) => `<div class="att-st att-${s.status}${s.flags?.length && !s.manual ? ' att-flag' : ''}"><b>${s.studentId ? `<a href="#/students/${s.studentId}">${esc(s.name)}</a>` : esc(s.name)}</b>${pill(s)}${s.manual ? '<span class="pill purple">вручную</span>' : ''}${s.flags?.includes('net') && !s.manual ? '<span class="pill orange">спорно: не из сети класса</span>' : ''}${s.vpn && s.place !== 'class' ? '<span class="pill orange">через VPN</span>' : ''}
       ${extra(s) ? `<span class="muted small">${extra(s)}</span>` : ''}
       ${(s.status === 'absent' || s.status === 'partial') && waOf(s) ? `<a class="text-btn small" href="https://wa.me/${esc(waOf(s).phone)}" target="_blank" rel="noopener">написать в WhatsApp${waOf(s).parent ? ' родителю' : ''}</a>` : ''}
@@ -380,7 +380,7 @@ function attendanceText(m) {
   if (exc.length) out.push('', 'Отпросились:', ...exc.map((s) => line(s, s.reason ? ['«' + s.reason + '»'] : [])));
   const abs = m.students.filter((s) => s.status === 'absent');
   if (abs.length) out.push('', m.live ? 'Ещё нет:' : 'Не были:', ...abs.map((s) => line(s)));
-  if (m.guests?.length) out.push('', 'Гости:', ...m.guests.map((x) => `• ${x.name} (${x.place === 'class' ? 'в классе' : 'онлайн'})`));
+  if (m.guests?.length) out.push('', 'Гости (вошли без кода):', ...m.guests.map((x) => `• ${x.name} (${x.place === 'class' ? 'в классе' : 'онлайн'}${x.minutes ? ', ' + x.minutes + ' мин' : ''}${x.contact ? ', ' + x.contact : ''})`));
   return out.join('\n');
 }
 

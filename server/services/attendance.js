@@ -23,7 +23,7 @@ import { HttpError } from '../http.js';
 import * as groups from './groups.js';
 import { followAlias } from './live.js';
 import * as settings from './settings.js';
-import { nameKey, capitalize, lessons as quizLessons } from './lesson.js';
+import { nameKey, capitalize, nameProblem, lessons as quizLessons } from './lesson.js';
 
 export const BEAT_MS = 30_000;          // как часто страница ученика сообщает «я здесь»
 const HIDDEN_MS = 20 * 60_000;         // страница в фоне (ученик в приложении Meet) — до стольких минут паузы засчитываются
@@ -225,29 +225,29 @@ export async function who(code, device) {
     try { const st = await groups.identify(g, { device }, null); me = { name: st.fullName }; }
     catch { const gs = await guestOf(g.id, device); me = gs ? { name: gs.name, guest: true } : null; }
   }
-  return { group: groups.publicInfo(g), me };
+  // на уроке у группы со списком — только код ученика или «Я гость» (16.11): вписать имя вместо кода нельзя, даже пока анкета не у всех
+  return { group: { ...groups.publicInfo(g), needCode: g.students.length > 0 }, me };
 }
 
-// Кто прислал: ученик группы (по устройству или коду) — или, если список группы пуст, фамилия и имя вводом
+// Кто прислал: ученик группы (по устройству или коду), гость — или, если список группы пуст, фамилия и имя вводом
 async function studentOf(room, { name, pin, device }, ip) {
   const g = await groups.find(room.group_id, { cached: true });
   if (g && g.students.length) {
     try {
       const st = await groups.identify(g, { device, pin }, ip);
+      // ввёл код на телефоне, где был гостем, — уроки, где был гостем, теперь его
+      if (pin && device) { const gs = await guestOf(g.id, device); if (gs) await linkGuest(gs, st, Date.now()); }
       return { name: st.fullName, key: st.key, studentId: st.id, mode: st.mode };
     } catch (e) {
-      // устройство гостя этой группы (пришёл посмотреть) — не ученик, но урок смотрит
+      // устройство гостя этой группы (пришёл посмотреть или ещё без анкеты) — не ученик, но урок смотрит
       const guest = !pin && device ? await guestOf(g.id, device) : null;
       if (guest) return { name: guest.name, key: 'guest:' + guest.id, studentId: null, guestId: guest.id, mode: 'class' };
-      if (pin || !groups.namesAllowed(g)) throw e;
-      // переходный режим (анкета ещё не у всех): ученик без кода — по вписанным фамилии и имени;
-      // нашёлся в списке (в любом порядке слов, с опечаткой в букву) — это он, иначе — как в группе без списка
+      throw e; // 16.11: в группе со списком — код ученика или «Я гость», имени вместо кода нет
     }
   }
+  const problem = nameProblem(name);
+  if (problem) throw new HttpError(400, problem, { field: 'name' });
   const n = capitalize(name);
-  if (n.split(' ').length < 2) throw new HttpError(400, 'Напишите фамилию и имя', { field: 'name' });
-  const st = g && g.students.length ? groups.matchName(g.students, n) : null;
-  if (st) return { name: st.fullName, key: st.key, studentId: st.id, mode: st.mode };
   return { name: n, key: nameKey(n), studentId: null, mode: 'class' };
 }
 
@@ -261,13 +261,56 @@ export async function guest(code, { device, name, contact }, now = Date.now()) {
   if (!room.group_id) throw new HttpError(400, 'Эта ссылка без группы');
   const dev = String(device || '').trim().slice(0, 80);
   if (!dev) throw new HttpError(400, 'Нет номера устройства — обновите страницу', { field: 'device' });
+  const problem = nameProblem(name); // 16.11: гость — тоже фамилия и имя, без «типо» и «побыстрее»
+  if (problem) throw new HttpError(400, problem, { field: 'name' });
   const n = capitalize(name).slice(0, 80);
-  if (n.length < 2) throw new HttpError(400, 'Напишите, как вас зовут', { field: 'name' });
+  // ученик из списка гостем не заходит: у него есть код (16.11, Кирилл: «те, кто добавлен и есть код, — гостем не ходили»);
+  // ФИО из списка в ответе не показываем — список группы посторонним не виден
+  const g = await groups.find(room.group_id, { cached: true });
+  const st = g && g.students.length ? groups.matchName(g.students, n) : null;
+  if (st) throw new HttpError(409, `Вы есть в списке группы — войдите по коду ученика (6 цифр). Код приходит в WhatsApp после анкеты; нет кода — спросите у преподавателя.`, { field: 'name', needCode: true });
   const c = String(contact || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null;
   const had = await guestOf(room.group_id, dev);
   if (had) await db.run('UPDATE lesson_guests SET name = ?, contact = COALESCE(?, contact) WHERE id = ?', [n, c, had.id]);
   else await db.run('INSERT INTO lesson_guests (id, group_id, device, name, contact, created_at) VALUES (?, ?, ?, ?, ?, ?)', [crypto.randomBytes(8).toString('base64url'), room.group_id, dev, n, c, now]);
-  return { ok: true, name: n, guest: true };
+  // анкета у группы не у всех — гостю подсказать: заполните анкету на этом телефоне, и уроки гостем засчитаются вам
+  return { ok: true, name: n, guest: true, anketa: !!(g && g.pendingInvites > 0) };
+}
+
+// Гость оказался учеником группы: его телефон — ученика, занятия, где он был гостем, — ученика (кроме тех, где у ученика уже есть строка)
+async function linkGuest(guest, st, now) {
+  const db = await getDb();
+  await db.run('UPDATE lesson_guests SET student_id = ? WHERE id = ?', [st.id, guest.id]);
+  await db.run(`UPDATE attendance SET student_id = ?, guest_id = NULL WHERE guest_id = ? AND meeting_id NOT IN (SELECT meeting_id FROM attendance WHERE student_id = ?)`, [st.id, guest.id, st.id]);
+  if (guest.device) {
+    await db.run('DELETE FROM student_devices WHERE device = ? AND group_id = ?', [guest.device, guest.group_id]);
+    await db.run('INSERT INTO student_devices (student_id, device, group_id, created_at, last_seen) VALUES (?, ?, ?, ?, ?) ON CONFLICT (student_id, device) DO NOTHING', [st.id, guest.device, guest.group_id, now, now]);
+  }
+  groups.forgetGroup(guest.group_id);
+}
+// Ученик заполнил анкету: гость этой группы с того же телефона или с теми же фамилией и именем — это он
+export async function guestsToStudent(groupId, studentId, device, now = Date.now()) {
+  const db = await getDb();
+  const g = await groups.find(groupId);
+  const st = g && g.students.find((x) => x.id === studentId);
+  if (!st) return 0;
+  const open = await db.all('SELECT * FROM lesson_guests WHERE group_id = ? AND student_id IS NULL', [groupId]);
+  const dev = String(device || '').trim().slice(0, 80);
+  const mine = open.filter((x) => (dev && x.device === dev) || groups.matchName([st], x.name)?.id === st.id);
+  for (const x of mine) await linkGuest(x, st, now);
+  return mine.length;
+}
+// Преподаватель: «Это ученик…» — гость на самом деле ученик из списка
+export async function linkGuestTo(guestId, studentId, now = Date.now()) {
+  const db = await getDb();
+  const gs = await db.get('SELECT * FROM lesson_guests WHERE id = ?', [String(guestId || '')]);
+  if (!gs) throw new HttpError(404, 'Гость не найден');
+  if (gs.student_id) throw new HttpError(409, 'Этот гость уже записан учеником');
+  const g = await groups.find(gs.group_id);
+  const st = g && g.students.find((x) => x.id === studentId);
+  if (!st) throw new HttpError(404, 'Ученика нет в группе');
+  await linkGuest(gs, st, now);
+  return { ok: true, student: { id: st.id, fullName: st.fullName } };
 }
 
 // Строка ученика на занятии — по записи ученика (если ФИО исправили, строка та же), иначе по фамилии и имени
@@ -423,6 +466,9 @@ async function meetingsView(db, meetings, groupOf, now) {
   const rows = await db.all(`SELECT * FROM attendance WHERE meeting_id IN (${ids.map(() => '?').join(', ')})`, ids);
   const excuses = await db.all(`SELECT * FROM attendance_excuses WHERE room_code IN (${rooms.map(() => '?').join(', ')})`, rooms);
   const marks = await db.all(`SELECT * FROM attendance_marks WHERE meeting_id IN (${ids.map(() => '?').join(', ')}) ORDER BY at`, ids);
+  // гости: контакт (по желанию гостя) — для саппорта и преподавателя
+  const gIds = [...new Set(rows.filter((r) => r.guest_id).map((r) => r.guest_id))];
+  const gInfo = new Map(gIds.length ? (await db.all(`SELECT id, contact FROM lesson_guests WHERE id IN (${gIds.map(() => '?').join(', ')})`, gIds)).map((x) => [x.id, x]) : []);
   const trusted = [...(await classNets(db, now))];
   // тест урока, начатый на занятии (до конца + 15 минут), — ученик был до конца
   const withTest = new Set(quizLessons().map((l) => l.id));
@@ -446,7 +492,7 @@ async function meetingsView(db, meetings, groupOf, now) {
     // ученики, которые были в группе на этом занятии, а потом перешли (объединение групп)
     const gone = (group && group.movedOut ? group.movedOut : []).filter((s) => s.since <= end0 && s.movedAt > start0 && !cur.some((c) => c.id === s.id));
     const list = [...cur, ...gone.filter((s, i, a) => a.findIndex((x) => x.id === s.id) === i)];
-    const guests = all.filter((r) => r.guest_id).map((r) => ({ name: r.full_name, guestId: r.guest_id, minutes: Math.round(Number(r.online_ms) / 60_000), place: Number(r.class_beats) >= Number(r.online_beats) ? 'class' : 'online', firstSeen: Number(r.first_seen) }));
+    const guests = all.filter((r) => r.guest_id).map((r) => ({ name: r.full_name, guestId: r.guest_id, contact: gInfo.get(r.guest_id)?.contact || null, minutes: Math.round(Number(r.online_ms) / 60_000), place: Number(r.class_beats) >= Number(r.online_beats) ? 'class' : 'online', firstSeen: Number(r.first_seen) }));
     const ex = excuses.filter((e) => e.room_code === m.room_code);
     const ids2 = new Set(list.map((s) => s.id));
     const pick = (arr, s) => arr.find((r) => r.student_id === s.id) || arr.find((r) => !r.student_id && sidOf(r) === s.id);
@@ -728,8 +774,7 @@ export async function enrollGuest(guestId, { fullName, mode = 'class' } = {}, no
   const group = await groups.addStudents(g.group_id, { students: name, mode });
   const st = group.students.find((x) => x.key === nameKey(name));
   if (!st) throw new HttpError(500, 'Не удалось записать');
-  await db.run('INSERT INTO student_devices (student_id, device, group_id, created_at, last_seen) VALUES (?, ?, ?, ?, ?) ON CONFLICT (student_id, device) DO NOTHING', [st.id, g.device, g.group_id, now, now]);
-  await db.run('UPDATE lesson_guests SET student_id = ? WHERE id = ?', [st.id, g.id]);
+  await linkGuest(g, st, now); // устройство и уроки, где был гостем, — теперь ученика
   return { ok: true, student: st };
 }
 

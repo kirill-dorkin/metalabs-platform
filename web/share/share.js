@@ -15,6 +15,8 @@ function groupsOf(d) {
     abs: d.students.filter((s) => s.status === 'absent'),
   };
 }
+// гость: где был, сколько минут, контакт (если оставил)
+const guestNote = (x) => [x.place === 'class' ? 'в классе' : 'онлайн', x.minutes ? x.minutes + ' мин' : '', x.contact ? 'контакт: ' + x.contact : ''].filter(Boolean);
 const notes = (s) => [s.late ? `опоздал на ${s.lateMin} мин` : '', s.left ? 'ушёл раньше' : '', s.manual ? 'отмечен преподавателем' : ''].filter(Boolean);
 
 function text(d) {
@@ -26,7 +28,7 @@ function text(d) {
   if (g.onl.length) out.push('', 'Онлайн:', ...g.onl.map((s) => line(s, [`${s.minutes} мин${s.status === 'partial' ? ', частично' : ''}`])));
   if (g.exc.length) out.push('', 'Отпросились:', ...g.exc.map((s) => line(s, s.reason ? ['«' + s.reason + '»'] : [])));
   if (g.abs.length) out.push('', d.live ? 'Ещё нет:' : 'Не были:', ...g.abs.map((s) => line(s)));
-  if (d.guests.length) out.push('', 'Гости:', ...d.guests.map((x) => `• ${x.name} (${x.place === 'class' ? 'в классе' : 'онлайн'})`));
+  if (d.guests.length) out.push('', 'Гости (вошли без кода — проверить в CRM):', ...d.guests.map((x) => `• ${x.name} — ${guestNote(x).join(', ')}`));
   return out.join('\n');
 }
 
@@ -55,9 +57,9 @@ function render(d) {
     ${section('Онлайн', '#8ec5ff', g.onl, (s) => [`${s.minutes} мин${s.status === 'partial' ? ', частично' : ''}`])}
     ${section('Отпросились', 'var(--purple)', g.exc, (s) => (s.reason ? ['«' + s.reason + '»'] : []))}
     ${section(d.live ? 'Ещё нет' : 'Не были', 'var(--red)', g.abs)}
-    ${d.guests.length ? section('Гости урока', 'var(--muted)', d.guests.map((x) => ({ name: x.name })), (x) => []) : ''}
+    ${d.guests.length ? section('Гости урока — вошли без кода', 'var(--muted)', d.guests, guestNote) : ''}
     ${!d.students.length ? '<p class="muted" style="margin-top:24px">На занятии пока никто не отметился.</p>' : ''}
-    <p class="sh-note">В классе — устройство ученика было в Wi-Fi класса. Онлайн — подключался из дома; рядом — сколько минут был на уроке. ${t.roster ? '' : 'Список группы на платформе ещё не заполнен — ученики вписали фамилию и имя сами, поэтому «не были» не показано. '}Ссылка действует до ${esc(hm(d.expiresAt))}.</p>`;
+    <p class="sh-note">В классе — устройство ученика было в Wi-Fi класса. Онлайн — подключался из дома; рядом — сколько минут был на уроке. ${t.roster ? '' : 'Список группы на платформе ещё не заполнен — ученики вписали фамилию и имя сами, поэтому «не были» не показано. '}${d.guests.length ? 'Гости — вошли без кода ученика: не из группы или ученик ещё без анкеты; проверьте по CRM. ' : ''}Ссылка действует до ${esc(hm(d.expiresAt))}.</p>`;
   document.getElementById('copy').onclick = async () => {
     const tx = text(d);
     try { await navigator.clipboard.writeText(tx); document.getElementById('copied').textContent = 'Скопировано'; } catch { prompt('Скопируйте:', tx); }

@@ -102,14 +102,16 @@ test('сценарий: урок группы без списка идёт, од
     assert.equal(inv.find((i) => i.token === tD).student.fullName, 'Курманов Дөөлөтбек Асанович');
     assert.ok(inv.find((i) => i.token === tD).openedAt && inv.find((i) => i.token === tD).sentAt);
 
-    // урок идёт дальше: его телефон узнаётся без кода; у остальных (анкету ещё не заполнили) — фамилия и имя, как раньше
+    // урок идёт дальше: его телефон узнаётся без кода; остальные (анкету ещё не заполнили) — код ученика или «Я гость»
+    // (16.11, Кирилл: имени вместо кода больше нет — вписывали что попало, и ученики из списка оставались «не был»)
     const who = (await pub('GET', `/api/live/${code}/who?device=phone-d`)).data;
     assert.equal(who.me.name, 'Курманов Дөөлөтбек Асанович');
-    assert.equal(who.group.needCode, false, 'пока анкета не у всех — код не обязателен');
+    assert.equal(who.group.needCode, true, 'в группе со списком — код или гость');
     assert.equal((await pub('POST', `/api/live/${code}/beat`, { device: 'phone-d', visible: true })).status, 200);
-    const z = await pub('POST', `/api/live/${code}/beat`, { device: 'phone-z', name: 'Асанова Зулайка', visible: true });
-    assert.equal(z.status, 200, 'не заполнившая анкету не застряла: ' + JSON.stringify(z.data));
-    assert.equal((await pub('POST', `/api/live/${code}/beat`, { device: 'phone-new', name: 'Новый Ученик', visible: true })).status, 200);
+    assert.equal((await pub('POST', `/api/live/${code}/beat`, { device: 'phone-z', name: 'Асанова Зулайка', visible: true })).status, 401, 'имени вместо кода нет');
+    const zg = await pub('POST', `/api/live/${code}/guest`, { device: 'phone-z', name: 'Асанова Зулайка' });
+    assert.equal(zg.status, 200, 'без анкеты — гостем: ' + JSON.stringify(zg.data)); assert.equal(zg.data.anketa, true);
+    assert.equal((await pub('POST', `/api/live/${code}/beat`, { device: 'phone-z', visible: true })).data.guest, true);
     // посещаемость: Курманов — одна строка, за учеником (утренняя по имени и новая по телефону не раздвоились)
     const att = (await call('GET', `/api/live/${code}/attendance`)).data;
     const rows = att.students.filter((s) => /Курманов/.test(s.name));
@@ -130,6 +132,10 @@ test('сценарий: урок группы без списка идёт, од
     assert.equal(z1.status, 200, JSON.stringify(z1.data));
     const zst = (await call('GET', `/api/teacher/groups/${g.id}/students`)).data.students.find((s) => s.firstName === 'Зулайка');
     assert.equal(zst.phone, ''); assert.equal(zst.parentPhone, '996995016116'); assert.equal(zst.mode, 'online');
+    // анкета заполнена на том же телефоне — урок, где она была гостем, теперь её
+    const att2 = (await call('GET', `/api/live/${code}/attendance`)).data;
+    assert.ok(att2.students.some((s) => /Асанова Зулайка/.test(s.name) && s.status === 'present'), JSON.stringify(att2.students));
+    assert.equal(att2.guests, 0);
 
     // CSV для преподавателя — с номерами; Билал ещё не заполнил
     const csv = (await call('GET', `/api/teacher/groups/${g.id}/anketa.csv`)).data;

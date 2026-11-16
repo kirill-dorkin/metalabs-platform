@@ -59,14 +59,16 @@
     return ov;
   }
 
-  // Первый раз на этом устройстве: код ученика (6 цифр, выдаёт преподаватель). Список ФИО группы не показываем.
+  // Первый раз на этом устройстве (16.11): ученик группы — код ученика (6 цифр), один раз; нет кода — «Я гость» с фамилией и именем.
+  // Вписать имя вместо кода нельзя. Список ФИО группы не показываем.
   function askCode() {
     return new Promise((resolve) => {
-      const ov = overlay('<h2>Ваш код ученика</h2><p>' + esc(group.title) + ' · введите код из 6 цифр, который дал преподаватель. Спросим один раз на этом устройстве — дальше урок будет засчитываться вам сам.</p>'
+      const ov = overlay('<h2>Вход на урок</h2><p>' + esc(group.title) + ' · <b>Ученик группы</b> — введите код ученика из 6 цифр. Он приходит в WhatsApp после анкеты, его знает преподаватель. Спросим один раз на этом телефоне — дальше урок будет засчитываться вам сам.</p>'
         + '<input id="attPin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="font:700 26px/1 \'JetBrains Mono\',monospace;letter-spacing:.4em;text-align:center">'
-        + '<div class="att-err" id="attErr"></div><button class="att-go" type="button" id="attOk">Готово</button>'
-        + '<button type="button" class="att-skip" id="attGuest">Я гость — пришёл посмотреть урок</button>'
-        + '<button type="button" class="att-skip" id="attSkip" style="margin-top:6px">Я не из этой группы</button>');
+        + '<div class="att-err" id="attErr"></div><button class="att-go" type="button" id="attOk">Войти по коду</button>'
+        + '<p style="margin:16px 0 0">Кода нет — войдите гостем: урок будет виден, но засчитается вам, только когда преподаватель подтвердит или вы заполните анкету.</p>'
+        + '<button class="att-go att-alt" type="button" id="attGuest">Я гость</button>'
+        + '<button type="button" class="att-skip" id="attSkip" style="margin-top:10px">Я не из этой группы</button>');
       const input = ov.querySelector('#attPin');
       input.focus();
       input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 6); });
@@ -90,25 +92,38 @@
   // Гость урока (подсадили посмотреть): имя и, по желанию, контакт — устройство запомнится, в статистику группы не входит
   function askGuest() {
     return new Promise((resolve) => {
-      const ov = overlay('<h2>Вы гость урока</h2><p>' + esc(group.title) + ' · напишите, как вас зовут. Телефон или Telegram — по желанию, если хотите, чтобы с вами связались.</p>'
-        + '<input id="gName" placeholder="Имя и фамилия" autocomplete="name" style="margin-bottom:8px"><input id="gContact" placeholder="Телефон или Telegram — по желанию" autocomplete="tel">'
-        + '<div class="att-err" id="attErr"></div><button class="att-go" type="button" id="gOk">Смотреть урок</button>');
+      const ov = overlay('<h2>Вы гость урока</h2><p>' + esc(group.title) + ' · напишите настоящие фамилию и имя — их увидят преподаватель и администратор. Телефон или Telegram — по желанию, если хотите, чтобы с вами связались.</p>'
+        + '<input id="gName" placeholder="Фамилия Имя" autocomplete="name" autocapitalize="words" maxlength="60" style="margin-bottom:8px"><input id="gContact" placeholder="Телефон или Telegram — по желанию" autocomplete="tel" maxlength="80">'
+        + '<div class="att-err" id="attErr"></div><button class="att-go" type="button" id="gOk">Смотреть урок</button>'
+        + '<button type="button" class="att-skip" id="gBack">У меня есть код ученика</button>');
       ov.querySelector('#gName').focus();
+      const err = (t, code) => { ov.querySelector('#attErr').innerHTML = esc(t) + (code ? ' <button type="button" class="att-skip" id="gCode" style="display:inline;margin:0">Ввести код</button>' : ''); };
       ov.addEventListener('click', async (e) => {
+        if (e.target.id === 'gBack' || e.target.id === 'gCode') { ov.remove(); askCode().then(resolve); return; }
         if (e.target.id !== 'gOk') return;
+        e.target.disabled = true;
         try {
           const r = await post('/guest', { device: device(), name: ov.querySelector('#gName').value, contact: ov.querySelector('#gContact').value });
-          ov.remove(); resolve({ name: r.name, guest: true });
-        } catch (err) { ov.querySelector('#attErr').textContent = err.message; }
+          ov.remove();
+          if (r.anketa) guestNote(r.name);
+          resolve({ name: r.name, guest: true });
+        } catch (x) { err(x.message, x.needCode); e.target.disabled = false; }
       });
     });
+  }
+
+  // Гость, пока анкета у группы не у всех: возможно, это ученик без кода — подсказать, как урок станет его
+  function guestNote(name) {
+    const ov = overlay('<h2>Вы на уроке гостем</h2><p>' + esc(name) + ' · если вы ученик этой группы, заполните анкету по ссылке, которая пришла вам в WhatsApp, <b>на этом телефоне</b>. Тогда уроки, на которых вы были гостем, засчитаются вам, а код придёт сразу.</p>'
+      + '<button class="att-go" type="button" id="gnOk">Понятно</button>');
+    ov.addEventListener('click', (e) => { if (e.target.id === 'gnOk') ov.remove(); });
   }
 
   // Группа без списка учеников — фамилия и имя вводом, обязательно (решение преподавателя 14.11): без них урок не засчитать.
   // Спрашиваем сразу по ссылке, даже до начала трансляции; имя запоминается на устройстве.
   function askName(again) {
     return new Promise((resolve) => {
-      const ov = overlay('<h2>Ваши фамилия и имя</h2><p>' + esc(group.title) + ' · напишите фамилию и имя полностью — так урок засчитается вам.' + (again ? ' <b>Проверьте: нужны фамилия и имя буквами.</b>' : '') + '</p>'
+      const ov = overlay('<h2>Ваши фамилия и имя</h2><p>' + esc(group.title) + ' · напишите фамилию и имя полностью — так урок засчитается вам.' + (again ? ' <b>' + esc(typeof again === 'string' ? again : 'Проверьте: нужны фамилия и имя буквами.') + '</b>' : '') + '</p>'
         + '<input id="attName" placeholder="Фамилия Имя Отчество" autocomplete="name" autocapitalize="words" enterkeyhint="done" maxlength="60"><div class="att-err" id="attErr"></div><button class="att-go" type="button" id="attOk">Готово</button>');
       const input = ov.querySelector('#attName');
       input.value = ls.get('ml_me:' + group.title) || '';
@@ -328,7 +343,7 @@
     } catch (err) {
       // устройство отвязали (новый код, ученика убрали из группы) — спросим код снова
       // имя не принято (группа без списка) — забыть сохранённое и спросить заново
-      if (err.field === 'pin' || err.field === 'name') { if (me && me.free && group) ls.set('ml_me:' + group.title, ''); nameAgain = err.field === 'name'; me = null; chip?.remove(); chip = null; start(); }
+      if (err.field === 'pin' || err.field === 'name') { if (me && me.free && group) ls.set('ml_me:' + group.title, ''); nameAgain = err.field === 'name' ? err.message || true : false; me = null; chip?.remove(); chip = null; start(); }
     }
   }
 
