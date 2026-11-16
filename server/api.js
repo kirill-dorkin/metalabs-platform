@@ -21,6 +21,7 @@ import * as practice from './services/practice.js';
 import * as profile from './services/profile.js';
 import * as prep from './services/prep.js';
 import * as share from './services/share.js';
+import * as latin from './services/latin.js';
 import * as enroll from './services/enroll.js';
 import * as pollstats from './services/pollstats.js';
 import * as summary from './services/summary.js';
@@ -298,6 +299,9 @@ export function createApi() {
   T.get('/groups/:id/skills', wrap(async (req, res) => res.json(await skills.groupSkills(await groups.get(req.params.id)))));
   T.get('/groups/:id/guests', wrap(async (req, res) => res.json(await attendance.groupGuests((await groups.get(req.params.id)).id))));
   T.post('/guests/:id/enroll', wrap(async (req, res) => res.json(await attendance.enrollGuest(req.params.id, req.body || {}))));
+  // имена латиницей (записаны до 16.11): список с русским предложением и «Исправить»
+  T.get('/groups/:id/latin', wrap(async (req, res) => res.json(await latin.list(req.params.id))));
+  T.post('/groups/:id/latin', wrap(async (req, res) => res.json(await latin.fix(req.params.id, req.body || {}))));
   T.post('/guests/:id/link', wrap(async (req, res) => res.json(await attendance.linkGuestTo(req.params.id, req.body?.studentId))));
   // сеть класса (Wi-Fi): какие адреса платформа считает классом; поправить — «да / нет / как решит платформа»
   T.get('/settings/networks', wrap(async (req, res) => res.json(await attendance.networks())));

@@ -318,6 +318,7 @@ async function renderGroup(id) {
     <div class="lp-pane" data-gpane="students">
     ${g.archived ? '' : '<div id="anketaBox"></div>'}
     ${studentsCard}
+    <div id="latinBox"></div>
     <div id="guestsBox"></div></div>
     <div class="lp-pane" data-gpane="att">${attendanceCard(g, att, j)}</div>
     <div class="lp-pane" data-gpane="progress">
@@ -345,6 +346,7 @@ async function renderGroup(id) {
   const again = () => renderGroup(g.id);
   bindProgram(app, g.id, { api, toast, confirmDialog, after: again });
   loadGuests(g, again);
+  loadLatin(g, again);
   loadAnketa(g, again);
   loadSkills(g);
   loadProfile(g);
@@ -585,6 +587,37 @@ async function loadMerge(g) {
     } catch (err) { toast(err.message); }
   });
   fill();
+}
+
+// ───────── Имена латиницей (записаны до 16.11, когда ещё можно было по-английски): русское написание — предложение,
+// преподаватель проверяет, правит и нажимает «Исправить»; исправляется везде (список, посещаемость, тесты урока)
+async function loadLatin(g, again) {
+  const box = $('#latinBox');
+  let list = [];
+  try { list = await api('/api/teacher/groups/' + g.id + '/latin'); } catch { return; }
+  if (!box || !list.length) return;
+  box.innerHTML = `<section class="card"><h3>Имена латиницей — ${list.length} <span class="muted small" style="font-weight:400">— записаны до того, как имена стали только по-русски. Проверьте русское написание и нажмите «Исправить»</span></h3>
+    <div class="table-wrap"><table class="t"><thead><tr><th>Сейчас</th><th>Где</th><th>По-русски</th><th></th></tr></thead><tbody>
+    ${list.map((x, i) => `<tr><td>${esc(x.name)}</td><td class="small muted">${esc(x.where)}</td>
+      <td><input class="input" data-ru="${i}" value="${esc(x.suggest)}" style="width:100%;min-width:180px" aria-label="Как писать по-русски"></td>
+      <td><button type="button" class="action" data-fix="${i}">Исправить</button></td></tr>`).join('')}
+    </tbody></table></div>
+    ${list.length > 1 ? '<div class="actions" style="margin-top:10px"><button type="button" class="action secondary" id="latinAll">Исправить все</button></div>' : ''}</section>`;
+  const one = async (i) => {
+    const x = list[i], name = box.querySelector(`[data-ru="${i}"]`).value;
+    await api('/api/teacher/groups/' + g.id + '/latin', { method: 'POST', body: { kind: x.kind, id: x.id, name } });
+  };
+  box.onclick = async (e) => {
+    const b = e.target.closest('[data-fix]');
+    if (b) { b.disabled = true; try { await one(Number(b.dataset.fix)); toast('Исправлено'); again(); } catch (err) { toast(err.message); b.disabled = false; } return; }
+    if (e.target.id === 'latinAll') {
+      e.target.disabled = true;
+      let done = 0, fail = '';
+      for (let i = 0; i < list.length; i++) { try { await one(i); done++; } catch (err) { fail = fail || list[i].name + ': ' + err.message; } }
+      toast(fail ? `Исправлено ${done} из ${list.length}. ${fail}` : 'Исправлено: ' + done);
+      again();
+    }
+  };
 }
 
 // ───────── Гости урока: кто приходил посмотреть; «Записать в группу» — гость становится учеником (его устройство — тоже)
