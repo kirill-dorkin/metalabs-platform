@@ -21,6 +21,8 @@ async function load() {
   const first = state.questions.findIndex((q) => !q.choice.length);
   index = first === -1 ? state.questions.length : first;
   render();
+  // подсказки ученику (16.11): один раз при первом тесте; «?» в шапке — снова
+  import('/app/tours.js').then((m) => m.tourFor('quiz-test', { delay: 900, ready: () => !!document.querySelector('.qz-options') })).catch(() => { /* */ });
 }
 
 const answered = () => state.questions.filter((q) => q.choice.length).length;
@@ -29,6 +31,7 @@ function header() {
   const tiles = state.questions.map((q, i) => `<button class="qz-dot${q.choice.length ? ' done' : ''}${i === index ? ' now' : ''}" data-go="${i}" aria-label="Вопрос ${i + 1}">${i + 1}</button>`).join('');
   return `<header class="qz-top">
     <div class="qz-title"><span class="eyebrow" style="margin:0">${esc(state.title)}</span><b>${esc(state.name)}</b></div>
+    <button type="button" class="qz-help" id="qzHelp" aria-label="Подсказки: что здесь и зачем">?</button>
     <div class="qz-dots">${tiles}<button class="qz-dot fin${index === state.questions.length ? ' now' : ''}" data-go="${state.questions.length}" aria-label="Завершение">✓</button></div>
   </header>`;
 }
@@ -183,4 +186,5 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && draft.length && !e.target.closest('button')) $('#answer')?.click();
 });
 
+document.addEventListener('click', (e) => { if (e.target.closest('#qzHelp') && window.mlTour) window.mlTour.show(); });
 load();

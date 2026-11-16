@@ -585,6 +585,35 @@ ui('подсказки: при первом открытии группы — с
   assert.deepEqual(errors(), []);
 });
 
+// 16.11 (Кирилл: «и для учеников тоже мини-обучение, когда открывают, чтобы объяснялось всё»): ученик открыл урок по ссылке
+// группы — после входа по коду (не поверх окна входа) подсказки по шагам; второй раз сами не всплывают; «?» у имени — снова
+ui('ученик: подсказки при первом открытии урока — после входа, по шагам; потом не всплывают; «?» у имени — снова', async () => {
+  await open(`/js/14/?live=${seed.code}&tours=on`, { teacher: false });
+  await evaluate("localStorage.removeItem('mlp_device'); localStorage.removeItem('ml_tour_seen')");
+  await open(`/js/14/?live=${seed.code}&tours=on`, { teacher: false });
+  assert.ok(await waitFor("document.querySelector('#attPin')"), 'сначала вход');
+  await new Promise((r) => setTimeout(r, 1800));
+  assert.equal(await evaluate('!!document.querySelector(".tour")'), false, 'поверх окна входа подсказок нет');
+  await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  assert.ok(await waitFor('/Это урок вашей группы/.test(document.querySelector(".tour-tip b")?.textContent || "")', 8000), 'подсказки после входа');
+  const titles = [];
+  for (let i = 0; i < 10 && await evaluate('!!document.querySelector(".tour")'); i++) {
+    titles.push(await evaluate('document.querySelector(".tour-tip b").textContent'));
+    await evaluate('document.querySelector(".tour-next").click()');
+  }
+  assert.ok(titles.includes('Ваша отметка'), titles.join(' | '));
+  assert.ok(titles.includes('Голосования и «Как думаете»'), titles.join(' | '));
+  assert.equal(await evaluate('!!document.querySelector(".tour")'), false, '«Понятно» закрывает');
+  await open(`/js/14/?live=${seed.code}&tours=on`, { teacher: false });
+  assert.ok(await waitFor("document.querySelector('.att-chip [data-a=help]')"), '«?» у имени');
+  await new Promise((r) => setTimeout(r, 2500));
+  assert.equal(await evaluate('!!document.querySelector(".tour")'), false, 'второй раз сами не всплывают');
+  await evaluate("document.querySelector('.att-chip [data-a=help]').click()");
+  assert.ok(await waitFor('document.querySelector(".tour .tour-tip")'), '«?» показывает снова');
+  await evaluate('document.querySelector(".tour-skip").click()');
+  assert.deepEqual(errors(), []);
+});
+
 // 15.11 (снимок «Успеваемость» группы 15): страница уходила за правый край — широкая таблица раздвигала сетку страницы;
 // цифры сверху и в «Программе и аналитике» повторялись
 ui('группа: широкая таблица не выводит страницу за край; «Успеваемость» не повторяет цифры сверху', async () => {

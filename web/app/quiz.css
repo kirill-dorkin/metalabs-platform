@@ -7,6 +7,7 @@
 .tk-sel { color: #82aaff; } .tk-attr { color: #ffd479; } .tk-tag { color: #f07178; } .tk-dir { color: #d7ff6a; }
 
 /* ── Шапка теста */
+.qz-help { order: 1; flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: none; color: inherit; font: 600 14px Inter, system-ui, sans-serif; cursor: pointer; }
 .qz-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 16px; padding: 12px clamp(14px, 3vw, 32px); background: #101115ee; backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .qz-title { display: flex; flex-direction: column; min-width: 0; }
 .qz-title b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -120,6 +121,7 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 @media (max-width: 760px) {
   .qz-top { flex-wrap: wrap; }
   .qz-dots { order: 3; flex-basis: 100%; justify-content: flex-start; }
+  .qz-title { flex: 1 1 0; }
   .qz-conf-row { grid-template-columns: 1fr; }
   .qz-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .qz-nav .muted { display: none; }

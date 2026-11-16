@@ -135,11 +135,19 @@ function selfOn() {
     // верхней панели у ученика нет — её кнопки здесь
     document.getElementById('selfOutline').addEventListener('click', (e) => { e.currentTarget.blur(); toggleOverlay('outlineOverlay'); });
     document.getElementById('selfFull').addEventListener('click', (e) => { e.currentTarget.blur(); document.getElementById('fullscreenBtn').click(); });
+    document.getElementById('selfText').addEventListener('click', (e) => { const b = e.target.closest('.self-help'); if (b) { b.blur(); selfTour(true); } }); // «?» — подсказки снова
     // «Дальше» сначала проходит шаги слайда (части теории, шаги демо), потом — следующий слайд
     document.getElementById('selfPrev').addEventListener('click', (e) => { e.currentTarget.blur(); if ((state().step || 0) > 0) stepBy(-1); else go(current - 1); });
     document.getElementById('selfNext').addEventListener('click', (e) => { e.currentTarget.blur(); if ((state().step || 0) < maxStep(slides[current])) stepBy(1); else go(current + 1); });
   }
   document.body.classList.add('self-mode');
+}
+// подсказки ученику в режиме «сам» (16.11): один раз — не поверх окна входа; «?» под пояснением — снова
+function selfTour(now) {
+  import('/app/tours.js').then((m) => {
+    m.tourFor('student-self', { delay: 1200, ready: () => !document.querySelector('.att-ov, .overlay.open') });
+    if (now) window.mlTour.show();
+  }).catch(() => { /* локально без /app */ });
 }
 function selfOff() { SELF = false; document.body.classList.remove('self-mode'); }
 // ───────── Мобильная версия: узкий вертикальный экран — слайд в столбик во всю ширину, листается пальцем
@@ -212,7 +220,7 @@ function selfPanel(s) {
   const hint = text || (steps > 0
     ? 'Этот слайд показывается по шагам. Нажимайте «Дальше» — код меняется по одной строке, а рядом сразу видно, что получилось. До нажатия попробуйте угадать результат.'
     : 'Рассмотрите слайд и нажмите «Дальше».');
-  el.innerHTML = '<small class="self-kicker">Слайд ' + (current + 1) + ' из ' + slides.length + (s.section ? ' · ' + esc(s.section) : '') + (steps > 0 ? ' · шаг ' + (step + 1) + ' из ' + (steps + 1) : '') + '</small>'
+  el.innerHTML = '<button type="button" class="self-help" aria-label="Подсказки: что здесь и зачем">?</button><small class="self-kicker">Слайд ' + (current + 1) + ' из ' + slides.length + (s.section ? ' · ' + esc(s.section) : '') + (steps > 0 ? ' · шаг ' + (step + 1) + ' из ' + (steps + 1) : '') + '</small>'
     + (hint ? '<div class="self-text">' + String(hint).split('\n\n').map((x) => '<p>' + rich(x) + '</p>').join('') + '</div>' : '')
     + (s.type === 'theory' && s.focus ? '<p class="self-do"><b>Что сделать:</b> слайд разбирается по частям — нажимайте «Дальше»: подсвечивается часть кода и её пояснение.</p>' : SELF_DO[s.type] ? '<p class="self-do"><b>Что сделать:</b> ' + SELF_DO[s.type] + '</p>' : '')
     + (links.length ? '<div class="self-links">' + links.map(([t, h]) => '<a href="' + h + '" target="_blank" rel="noopener">' + t + '</a>').join('') + '</div>' : '');
@@ -1857,7 +1865,7 @@ function setFollowing(on) {
   if (on === following) return;
   following = on;
   document.body.classList.toggle('live-follow', on);
-  if (on) selfOff(); else selfOn();
+  if (on) selfOff(); else { selfOn(); if (!TEACHER) selfTour(false); } // отпустили на практику / урок закончился — подсказки «сам»
   scaleDeck();
   Object.keys(KEEP).forEach((k) => delete KEEP[k]); // подписи на слайдах сменились — место под состояния считаем заново
   render(true);
@@ -1986,13 +1994,13 @@ else checkTeacher();
 // Преподаватель? (cookie кабинета) — открываем полную презентацию и продолжаем его трансляцию после перезагрузки
 async function checkTeacher() {
   let yes = false;
-  if (ACCESS) { if (ACCESS.role !== 'teacher' || WANT_SELF) return; yes = true; }
+  if (ACCESS) { if (ACCESS.role !== 'teacher' || WANT_SELF) { if (SELF) selfTour(false); return; } yes = true; }
   else try {
     const r = await fetch('/api/teacher/me', { credentials: 'same-origin', cache: 'no-store' });
     if (r.ok) yes = !!(await r.json()).teacher;
     else yes = LOCAL_DEV && r.status === 404; // локальный сервер без API
   } catch (e) { yes = LOCAL_DEV; }
-  if (!yes || WANT_SELF) return; // ?self — преподаватель смотрит ровно как ученик: без своих кнопок и трансляции
+  if (!yes || WANT_SELF) { if (SELF) selfTour(false); return; } // ?self — преподаватель смотрит ровно как ученик: без своих кнопок и трансляции
   TEACHER = true;
   document.body.classList.add('is-teacher');
   // подсказки «что здесь и зачем» — один раз; не во время идущего урока (экран может быть на проекторе)

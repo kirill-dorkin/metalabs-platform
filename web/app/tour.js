@@ -32,13 +32,21 @@ const markSeen = (k) => { try { const s = seen(); s[k] = Date.now(); localStorag
 const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function setTour(key, steps, { auto = true, delay = 700 } = {}) {
+// ready() — можно ли показывать сейчас (у ученика: окно входа закрыто); нет — ждём, проверяя раз в секунду, до 2 минут
+export function setTour(key, steps, { auto = true, delay = 700, ready = null } = {}) {
   current = { key, steps };
   clearTimeout(autoTimer);
   document.querySelectorAll('[data-help]').forEach((b) => { b.hidden = false; });
   if (!auto || window.ML_TOUR_OFF || seen()[key]) return;
-  autoTimer = setTimeout(() => { if (current && current.key === key && !box) showTour(); }, delay);
+  let tries = 0;
+  const tick = () => {
+    if (!current || current.key !== key || box) return;
+    if (ready && !ready()) { if (++tries < 120) autoTimer = setTimeout(tick, 1000); return; }
+    showTour();
+  };
+  autoTimer = setTimeout(tick, delay);
 }
+export const tourSeen = (key) => !!seen()[key];
 
 export function showTour() {
   if (!current) return false;

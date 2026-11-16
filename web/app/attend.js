@@ -221,16 +221,17 @@
     if (!chip) { chip = document.createElement('div'); chip.className = 'att-chip'; (document.getElementById('tbMe') || document.body).append(chip); } // 15.11: в верхней панели презентации, не на слайде
     chip.classList.toggle('on', state === 'on');
     const who = '<span>' + esc(me.name) + '</span>';
-    if (me.guest) { chip.innerHTML = '<i></i><span>Вы гость урока</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>'; chip.classList.toggle('on', state === 'on'); return; }
+    const help = ' <button type="button" data-a="help" aria-label="Подсказки: что здесь и зачем">?</button>';
+    if (me.guest) { chip.innerHTML = '<i></i><span>Вы гость урока</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>' + help; chip.classList.toggle('on', state === 'on'); return; }
     lastPaint = [state, place];
     chip.classList.toggle('q-wait', state === 'on' && q.status === 'wait');
     chip.classList.toggle('q-now', state === 'on' && q.status === 'now');
-    if (state === 'on' && q.status === 'now') chip.innerHTML = '<i></i><span>Преподаватель слушает вас — включите микрофон в Meet и говорите</span> <button type="button" data-a="qx">готово</button>';
-    else if (state === 'on' && q.status === 'wait') chip.innerHTML = '<i></i><span>✋ Ваш вопрос в очереди' + (q.place ? ': ' + q.place + '-й' : '') + ' — преподаватель позовёт</span> <button type="button" data-a="qx">снять</button>';
+    if (state === 'on' && q.status === 'now') chip.innerHTML = '<i></i><span>Преподаватель слушает вас — включите микрофон в Meet и говорите</span> <button type="button" data-a="qx">готово</button>' + help;
+    else if (state === 'on' && q.status === 'wait') chip.innerHTML = '<i></i><span>✋ Ваш вопрос в очереди' + (q.place ? ': ' + q.place + '-й' : '') + ' — преподаватель позовёт</span> <button type="button" data-a="qx">снять</button>' + help;
     else if (state === 'on') chip.innerHTML = '<i></i><span>Вы на уроке' + (place === 'class' ? ' · в классе' : place === 'online' ? ' · онлайн' : '') + '</span><span class="att-note"></span> · ' + who
-      + ' <button type="button" data-a="q">✋ Вопрос</button>' + (my.items.length ? ' <button type="button" data-a="my">Мои ответы ' + my.right + '/' + my.total + '</button>' : '') + ' <button type="button" data-a="me">не вы?</button>';
-    else if (state === 'excused') chip.innerHTML = '<i></i><span>Вы отпросились</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>';
-    else chip.innerHTML = '<i></i><span>Урок скоро начнётся</span> · ' + who + (prep && prep.items.length && !prep.ready ? ' <button type="button" data-a="prep">Подготовка</button>' : prep && prep.ready ? ' <span>· готовы ✓</span>' : '') + ' <button type="button" data-a="ex">Не смогу быть</button>';
+      + ' <button type="button" data-a="q">✋ Вопрос</button>' + (my.items.length ? ' <button type="button" data-a="my">Мои ответы ' + my.right + '/' + my.total + '</button>' : '') + ' <button type="button" data-a="me">не вы?</button>' + help;
+    else if (state === 'excused') chip.innerHTML = '<i></i><span>Вы отпросились</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>' + help;
+    else chip.innerHTML = '<i></i><span>Урок скоро начнётся</span> · ' + who + (prep && prep.items.length && !prep.ready ? ' <button type="button" data-a="prep">Подготовка</button>' : prep && prep.ready ? ' <span>· готовы ✓</span>' : '') + ' <button type="button" data-a="ex">Не смогу быть</button>' + help;
     chip.onclick = async (e) => {
       const a = e.target.closest('[data-a]');
       if (!a) return;
@@ -239,6 +240,7 @@
         ls.set('ml_me:' + group.title, ''); me = null; start();
       }
       if (a.dataset.a === 'ex') askExcuse();
+      if (a.dataset.a === 'help') { if (window.mlTour) window.mlTour.show(); else tour(true); }
       if (a.dataset.a === 'prep') askPrep();
       if (a.dataset.a === 'cc') askClassCode(false);
       if (a.dataset.a === 'q') askQuestion();
@@ -370,6 +372,15 @@
     }
     beat();
     timer = setInterval(beat, 30000);
+    tour(false);
+  }
+  // Подсказки ученику (16.11): один раз, после входа — не поверх окна входа и других вопросов; в режиме «сам» — свои (engine.js)
+  function tour(now) {
+    if (!me || document.body.classList.contains('self-mode')) return;
+    import('/app/tours.js').then((m) => {
+      m.tourFor(me.guest ? 'student-guest' : 'student-live', { delay: 1200, ready: () => !document.querySelector('.att-ov') && !!document.querySelector('.att-chip') });
+      if (now) window.mlTour.show();
+    }).catch(() => { /* без /app — без подсказок */ });
   }
   // урок начался или закончился (сообщает презентация, engine.js) — сразу «я здесь»: плашка не отстаёт от надписи вверху;
   // окно «До урока нужно» больше не к месту — закрываем

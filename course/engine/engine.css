@@ -2713,6 +2713,8 @@ body:not(.m-flow) .pair.try .pane.right .try-how{flex:1 1 0!important;min-height
 /* Самостоятельный режим (ученик): верхней панели нет — «Все слайды» и «Во весь экран» внизу правой панели, над «Назад / Дальше»;
    тема — в нижней строке слайда */
 .self-mode .hud{display:none!important}
+.self-help{float:right;width:28px;height:28px;margin:-4px 0 0 8px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 13px var(--sans,Inter,system-ui,sans-serif);cursor:pointer}
+.self-help:hover{border-color:var(--accent)}
 .self-tools{flex:none;display:flex;gap:10px;padding:14px 24px 0;border-top:1px solid var(--line)}
 .self-tools button{flex:1;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 14px var(--sans,Inter,system-ui,sans-serif);cursor:pointer}
 .self-tools button:hover{border-color:var(--accent)}
