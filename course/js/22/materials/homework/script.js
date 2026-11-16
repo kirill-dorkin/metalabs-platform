@@ -37,10 +37,10 @@
 // Что: полоска загрузки. Каждые 300 мс прибавлять 25% и выводить
 //      «Загружено 25%» … «Загружено 100%». На 100% — остановить повторы.
 // Как: let percent = 0;
-//      const id = setInterval(() => {
+//      const timer = setInterval(() => {
 //        percent += ___;
 //        console.log("Загружено " + percent + "%");
-//        if (percent === ___) clearInterval(id);
+//        if (percent === ___) clearInterval(timer);
 //      }, 300);
 // Проверка через 0.3 с: Загружено 25%
 // Проверка через 0.6 с: Загружено 50%
@@ -71,7 +71,7 @@
 //          setTimeout(() => ___(new Error("Сервер недоступен")), ms);
 //        });
 //      }
-//      loadPosts(1700).___((e) => console.log("Ошибка: " + e.message));
+//      loadPosts(1700).___((error) => console.log("Ошибка: " + error.message));
 // Проверка через 1.7 с: Ошибка: Сервер недоступен
 
 

@@ -35,13 +35,13 @@
 
 
 // ── ШАГ 3 · ОТСЧЁТ (новое: setInterval, clearInterval) ─────────
-// Что: обратный отсчёт. let n = 3. Каждые 400 мс выводить «Осталось n»
-//      и уменьшать n. Когда n станет 0 — остановить повторы.
-// Как: let n = 3;
-//      const id = setInterval(() => {
-//        console.log("Осталось " + n);
-//        n--;
-//        if (n === 0) ___(id);
+// Что: обратный отсчёт. let count = 3. Каждые 400 мс выводить
+//      «Осталось 3», «Осталось 2»… и уменьшать count. На нуле — остановить повторы.
+// Как: let count = 3;
+//      const timer = setInterval(() => {
+//        console.log("Осталось " + count);
+//        count--;
+//        if (count === 0) ___(timer);
 //      }, ___);
 // Проверка через 0.4 с: Осталось 3
 // Проверка через 0.8 с: Осталось 2
@@ -76,14 +76,14 @@
 //          }, 2000);
 //        });
 //      }
-//      pay(200).___((err) => console.log("Ошибка: " + err.message));
+//      pay(200).___((error) => console.log("Ошибка: " + error.message));
 // Проверка через 2 с: Ошибка: Не хватает денег
 
 
 
 // ── ШАГ 6 · ПОДАЧА (новое: async, await) ───────────────────────
 // Что: сначала напишите помощник wait — «пауза на ms миллисекунд»:
-//        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+//        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 //      Функция serve(): вывести «Готовим…», подождать 2,5 секунды,
 //      вывести «Подано!». Вызвать serve().
 // Как: ___ function serve() {
@@ -105,8 +105,8 @@
 //        await wait(1000);
 //        ___ {
 //          console.log(await pay(100));
-//        } ___ (err) {
-//          console.log("Не оплачено: " + err.message);
+//        } ___ (error) {
+//          console.log("Не оплачено: " + error.message);
 //        }
 //      }
 //      checkout();

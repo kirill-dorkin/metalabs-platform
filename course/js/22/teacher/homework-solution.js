@@ -7,10 +7,10 @@ setTimeout(() => console.log("B"), 0);
 console.log("C");
 
 let percent = 0;
-const id = setInterval(() => {
+const timer = setInterval(() => {
   percent += 25;
   console.log("Загружено " + percent + "%");
-  if (percent === 100) clearInterval(id);
+  if (percent === 100) clearInterval(timer);
 }, 300);
 
 function loadUser() {
@@ -21,9 +21,9 @@ loadUser().then((user) => console.log("Пользователь: " + user.name))
 function loadPosts(ms) {
   return new Promise((resolve, reject) => setTimeout(() => reject(new Error("Сервер недоступен")), ms));
 }
-loadPosts(1700).catch((e) => console.log("Ошибка: " + e.message));
+loadPosts(1700).catch((error) => console.log("Ошибка: " + error.message));
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function showProfile() {
   await wait(500);
   const user = await loadUser();
@@ -34,8 +34,8 @@ showProfile();
 async function loadFeed() {
   try {
     await loadPosts(2200);
-  } catch (e) {
-    console.log("Лента: " + e.message);
+  } catch (error) {
+    console.log("Лента: " + error.message);
   } finally {
     console.log("Спиннер скрыт");
   }

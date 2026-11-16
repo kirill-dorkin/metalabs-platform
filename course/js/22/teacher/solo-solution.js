@@ -3,23 +3,23 @@ console.log("Подготовка");
 setTimeout(() => console.log("Старт!"), 2000);
 
 let count = 3;
-const id = setInterval(() => {
+const timer = setInterval(() => {
   console.log(count);
   count--;
-  if (count === 0) clearInterval(id);
+  if (count === 0) clearInterval(timer);
 }, 500);
 
 function checkFuel() {
   return new Promise((resolve) => setTimeout(() => resolve("Топливо: 100%"), 300));
 }
-checkFuel().then((r) => console.log(r));
+checkFuel().then((result) => console.log(result));
 
 function checkWeather() {
   return new Promise((resolve, reject) => setTimeout(() => reject(new Error("Ветер")), 700));
 }
-checkWeather().catch((e) => console.log("Отмена: " + e.message));
+checkWeather().catch((error) => console.log("Отмена: " + error.message));
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function launch() {
   console.log("Системы проверяются");
   await wait(2500);
@@ -31,8 +31,8 @@ async function safeLaunch() {
   await wait(2800);
   try {
     await checkWeather();
-  } catch (e) {
-    console.log("Перенос: " + e.message);
+  } catch (error) {
+    console.log("Перенос: " + error.message);
   }
 }
 safeLaunch();

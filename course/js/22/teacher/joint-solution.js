@@ -6,11 +6,11 @@ console.log("Ждём кофе…");
 setTimeout(() => console.log("Чек напечатан"), 0);
 console.log("Касса свободна");
 
-let n = 3;
-const id = setInterval(() => {
-  console.log("Осталось " + n);
-  n--;
-  if (n === 0) clearInterval(id);
+let count = 3;
+const timer = setInterval(() => {
+  console.log("Осталось " + count);
+  count--;
+  if (count === 0) clearInterval(timer);
 }, 400);
 
 function makeCoffee() {
@@ -28,9 +28,9 @@ function pay(sum) {
     }, 2000);
   });
 }
-pay(200).catch((err) => console.log("Ошибка: " + err.message));
+pay(200).catch((error) => console.log("Ошибка: " + error.message));
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function serve() {
   console.log("Готовим…");
   await wait(2500);
@@ -43,8 +43,8 @@ async function checkout() {
   try {
     const res = await pay(100);
     console.log(res);
-  } catch (err) {
-    console.log("Не оплачено: " + err.message);
+  } catch (error) {
+    console.log("Не оплачено: " + error.message);
   }
 }
 checkout();

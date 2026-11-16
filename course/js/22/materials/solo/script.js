@@ -25,7 +25,7 @@
 // Что: обратный отсчёт. let count = 3. Каждые полсекунды (500 мс)
 //      выводить count и уменьшать его. На нуле — остановить повторы.
 // Как: let count = 3;
-//      const id = setInterval(() => {
+//      const timer = setInterval(() => {
 //        console.log(count);
 //        count___;
 //        if (count === 0) clearInterval(___);
@@ -44,7 +44,7 @@
 //          setTimeout(() => ___("Топливо: 100%"), 300);
 //        });
 //      }
-//      checkFuel().then((r) => console.log(___));
+//      checkFuel().then((result) => console.log(___));
 // Проверка через 0.3 с: Топливо: 100%
 
 
@@ -57,7 +57,7 @@
 //          setTimeout(() => ___(new Error("Ветер")), 700);
 //        });
 //      }
-//      checkWeather().___((e) => console.log("Отмена: " + e.___));
+//      checkWeather().___((error) => console.log("Отмена: " + error.___));
 // Проверка через 0.7 с: Отмена: Ветер
 
 

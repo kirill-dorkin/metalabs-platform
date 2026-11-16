@@ -3,12 +3,12 @@
 ## setTimeout (сделать позже)
 - `setTimeout(() => …, 1000)` — через 1 секунду.
 - Строка ниже выполнится сразу, не дожидаясь.
-- `clearTimeout(id)` — отменить.
+- `clearTimeout(timer)` — отменить.
 
 ## setInterval (повторять)
-- `const id = setInterval(() => …, 1000)` — каждую секунду.
+- `const timer = setInterval(() => …, 1000)` — каждую секунду.
 - Сам не остановится.
-- `clearInterval(id)` — стоп.
+- `clearInterval(timer)` — стоп.
 
 ## Порядок (кто раньше)
 - Сначала весь обычный код.
@@ -17,7 +17,7 @@
 
 ## Promise (обещание)
 - Результат будет потом — или ошибка.
-- `resolve(x)` — готово, `reject(err)` — не получилось.
+- `resolve(значение)` — готово, `reject(ошибка)` — не получилось.
 - `.then(…)` — результат, `.catch(…)` — ошибка.
 
 ## async / await (дождаться)
@@ -26,7 +26,7 @@
 - Ждёт только функция, обычный код — нет.
 
 ## Ошибки и «все сразу» (try · Promise.all)
-- `try { await … } catch (err) { err.message }`.
+- `try { await … } catch (error) { error.message }`.
 - `finally` — выполнится в любом случае.
 - `Promise.all([…])` — вместе: столько, сколько самое долгое.
 
@@ -46,9 +46,9 @@
 | Термин | English | Как говорят | Пример |
 |---|---|---|---|
 | Асинхронный — «потом» | asynchronous | «асинхронный» | `setTimeout` |
-| Задержка | delay | «задержка», «таймаут» | `setTimeout(fn, 1000)` |
-| Повтор | interval | «интервал» | `setInterval(fn, 1000)` |
-| Номер таймера | timer id | «айди таймера» | `clearInterval(id)` |
+| Задержка | delay | «задержка», «таймаут» | `setTimeout(…, 1000)` |
+| Повтор | interval | «интервал» | `setInterval(…, 1000)` |
+| Таймер | timer | «таймер» | `clearInterval(timer)` |
 | Очередь | queue | «очередь» | `ждут, когда освободится` |
 | Цикл событий | event loop | «ивент луп» | `берёт из очереди` |
 | Обещание | Promise | «промис» | `new Promise(…)` |
@@ -57,6 +57,6 @@
 | Отклонить | reject | «реджект» | `reject(new Error(…))` |
 | Асинхронная функция | async function | «асинк-функция» | `async function f()` |
 | Дождаться | await | «эвейт» | `await wait(1000)` |
-| Поймать ошибку | try / catch | «трай-кэтч» | `catch (err)` |
+| Поймать ошибку | try / catch | «трай-кэтч» | `catch (error)` |
 | Бросить ошибку | throw | «троу» | `throw new Error("…")` |
 | Все сразу | Promise.all | «промис-ол» | `Promise.all([…])` |

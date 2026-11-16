@@ -1,6 +1,6 @@
 // Собирает тесты уроков (track/NN/quiz.json) в один банк для приложения ml-quiz.
 //   node scripts/export-quizzes.mjs [путь к bank/quizzes.json]
-// Слайд в вопросе — номер или тег слайда (s.tag): тег надёжнее, если слайды переставят.
+// Слайд в вопросе — номер, id, метка (s.tag) или раздел слайда: id надёжнее всего, если слайды переставят.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -31,8 +31,11 @@ for (const track of Object.keys(TRACKS)) {
     const slideOf = (ref) => {
       if (ref === undefined || ref === null) return null;
       if (typeof ref === 'number') return ref;
-      const i = L.slides.findIndex((s) => s.tag === ref);
-      if (i === -1) problems.push(id + ': нет слайда с тегом «' + ref + '»');
+      // как в презентации (engine.js fromHash): id слайда → метка → раздел
+      const k = String(ref).trim().toLowerCase();
+      let i = -1;
+      for (const f of ['id', 'tag', 'section']) { i = L.slides.findIndex((s) => String(s[f] || '').toLowerCase() === k); if (i >= 0) break; }
+      if (i === -1) problems.push(id + ': нет слайда с id, меткой или разделом «' + ref + '»');
       return i === -1 ? null : i + 1;
     };
     const seen = new Set();

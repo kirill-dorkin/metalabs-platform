@@ -5169,11 +5169,11 @@
      "skill": "interval",
      "slide": 11,
      "type": "single",
-     "text": "Как остановить `const id = setInterval(tick, 1000)`?",
+     "text": "Как остановить `const timer = setInterval(tick, 1000)`?",
      "options": [
-      "clearInterval(id)",
+      "clearInterval(timer)",
       "clearInterval(tick)",
-      "id = null",
+      "timer = null",
       "Он остановится сам"
      ],
      "correct": 0,
