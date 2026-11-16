@@ -1217,6 +1217,22 @@ body.light .tk-card{background:color-mix(in srgb,var(--c) 10%,#fff)}
 .tk-h span{font:600 18px var(--sans);color:var(--muted)}
 .tk-h.on{border:2px solid var(--good);background:var(--good-soft)}.tk-h.on span{color:var(--good)}
 .tk-h.off{opacity:.45}
+.lf-wrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:18px}
+.lf-cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.lf-col{display:flex;flex-direction:column;gap:10px;border-radius:22px;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--surface));padding:18px 22px}
+body.light .lf-col{background:color-mix(in srgb,var(--c) 6%,#fff)}
+.lf-col.sync{--c:var(--warn)}.lf-col.async{--c:var(--good)}
+.lf-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:4px}
+.lf-head b{font:800 34px var(--sans);color:var(--ink)}
+.lf-head span{font:600 18px var(--mono);color:var(--c)}
+.lf-row{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:baseline;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);opacity:.12;transition:opacity .35s}
+body.light .lf-row{background:#fff}
+.lf-row.on{opacity:1}
+.lf-row i{font:700 19px var(--mono);font-style:normal;color:var(--c)}
+.lf-row p{margin:0;font:600 25px/1.35 var(--sans);color:var(--ink)}
+.lf-total{margin-top:auto;padding:12px 16px;border-radius:14px;background:color-mix(in srgb,var(--c) 18%,transparent);font:700 23px/1.35 var(--sans);color:var(--ink);opacity:0;transition:opacity .35s}
+.lf-total.on{opacity:1}
+.m-flow .lf-row{grid-template-columns:1fr}.m-flow .lf-row p{font-size:21px}.m-flow .lf-head b{font-size:26px}
 .m-flow .tl-chart{padding:10px 14px 12px 12px;gap:0 10px}.m-flow .tl-name{font-size:19px}.m-flow .tl-bar b{font-size:18px;padding:0 6px}.m-flow .tl-axis span{font-size:15px}
 
 /* ═════════ Запрос и ответ ═════════ */
