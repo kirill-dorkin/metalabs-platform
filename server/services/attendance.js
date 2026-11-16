@@ -240,11 +240,14 @@ async function studentOf(room, { name, pin, device }, ip) {
       const guest = !pin && device ? await guestOf(g.id, device) : null;
       if (guest) return { name: guest.name, key: 'guest:' + guest.id, studentId: null, guestId: guest.id, mode: 'class' };
       if (pin || !groups.namesAllowed(g)) throw e;
-      // переходный режим (анкета ещё не у всех): ученик без кода — по вписанным фамилии и имени, как в группе без списка
+      // переходный режим (анкета ещё не у всех): ученик без кода — по вписанным фамилии и имени;
+      // нашёлся в списке (в любом порядке слов, с опечаткой в букву) — это он, иначе — как в группе без списка
     }
   }
   const n = capitalize(name);
   if (n.split(' ').length < 2) throw new HttpError(400, 'Напишите фамилию и имя', { field: 'name' });
+  const st = g && g.students.length ? groups.matchName(g.students, n) : null;
+  if (st) return { name: st.fullName, key: st.key, studentId: st.id, mode: st.mode };
   return { name: n, key: nameKey(n), studentId: null, mode: 'class' };
 }
 
@@ -434,19 +437,22 @@ async function meetingsView(db, meetings, groupOf, now) {
     const start0 = Number(m.started_at);
     const all = rows.filter((r) => r.meeting_id === m.id);
     const mine = all.filter((r) => !r.guest_id);
+    // строка без ученика (вписал фамилию и имя) → ученик из списка: те же два слова, другой порядок, опечатка в букву (16.11)
+    const pool = group ? [...group.students, ...(group.movedOut || [])] : [];
+    const sidOf = (r) => r.student_id || groups.matchName(pool, r.full_name)?.id || null;
     // …но если он на занятии был (вписал фамилию и имя до анкеты — переходный режим), занятие — его (15.11: «присутствие —»)
-    const was = (s) => mine.some((r) => r.student_id === s.id || (!r.student_id && r.name_key === s.key));
+    const was = (s) => mine.some((r) => sidOf(r) === s.id);
     const cur = (group ? group.students : []).filter((s) => !(s.joinedAt || s.createdAt) || (s.joinedAt || s.createdAt) <= end0 || was(s));
     // ученики, которые были в группе на этом занятии, а потом перешли (объединение групп)
     const gone = (group && group.movedOut ? group.movedOut : []).filter((s) => s.since <= end0 && s.movedAt > start0 && !cur.some((c) => c.id === s.id));
     const list = [...cur, ...gone.filter((s, i, a) => a.findIndex((x) => x.id === s.id) === i)];
     const guests = all.filter((r) => r.guest_id).map((r) => ({ name: r.full_name, guestId: r.guest_id, minutes: Math.round(Number(r.online_ms) / 60_000), place: Number(r.class_beats) >= Number(r.online_beats) ? 'class' : 'online', firstSeen: Number(r.first_seen) }));
     const ex = excuses.filter((e) => e.room_code === m.room_code);
-    const ids2 = new Set(list.map((s) => s.id)), keys = new Set(list.map((s) => s.key));
-    const pick = (arr, s) => arr.find((r) => r.student_id === s.id) || arr.find((r) => !r.student_id && r.name_key === s.key);
+    const ids2 = new Set(list.map((s) => s.id));
+    const pick = (arr, s) => arr.find((r) => r.student_id === s.id) || arr.find((r) => !r.student_id && sidOf(r) === s.id);
     const people = [
       ...list.map((s) => ({ name: s.fullName, key: s.key, studentId: s.id, mode: s.mode, inRoster: true, row: pick(mine, s), ex: pick(ex, s) })),
-      ...mine.filter((r) => !(r.student_id && ids2.has(r.student_id)) && !(!r.student_id && keys.has(r.name_key)))
+      ...mine.filter((r) => !ids2.has(sidOf(r)))
         // не из списка группы (список пуст или ученик написал имя сам): очно он учится или онлайн — неизвестно, «онлайн вместо очного» не пишем
         .map((r) => ({ name: r.full_name, key: r.name_key, studentId: null, mode: null, inRoster: false, row: r, ex: null })),
     ];

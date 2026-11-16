@@ -314,7 +314,7 @@ export function studentFor(group, studentId, key) {
   if (key) {
     const k = nameKey(key);
     if (group.sharedKeys?.has(k)) return null; // однофамильцы в разных группах — по имени не относим
-    return group.students.find((x) => x.key === k) || null;
+    return group.students.find((x) => x.key === k) || matchName(group.students, k); // другой порядок слов, опечатка в букву
   }
   return null;
 }
@@ -325,6 +325,43 @@ export function matcher(group) {
   const ids = new Set(group.students.map((s) => s.id));
   const keys = new Set(group.students.map((s) => s.key).filter((k) => !group.sharedKeys?.has(k)));
   return (groupId, key, studentId) => (studentId ? ids.has(studentId) : groupId === group.id || (!groupId && keys.has(nameKey(key))));
+}
+
+// Вписанные фамилия и имя → ученик из списка (16.11: двое очных вписали «Имя Фамилия», в списке «Фамилия Имя Отчество» —
+// и у них «не был»). По очереди, пока не найдётся ровно один: (1) первые два слова те же; (2) оба вписанных слова есть
+// у ученика, в любом порядке (имя и фамилия наоборот, с отчеством); (3) то же, но в каждом слове допустима одна буква
+// (пропущена, лишняя, другая) — в словах от 4 букв. Подошли двое и больше — не угадываем (null).
+const nameWords = (s) => String(s ?? '').replace(/[^\p{L}\s-]/gu, ' ').toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean);
+function oneEdit(a, b) {
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, diff = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++diff > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return diff + (a.length - i) + (b.length - j) <= 1;
+}
+const covers = (typed, words, same) => {
+  const used = new Set();
+  return typed.every((t) => { const k = words.findIndex((w, n) => !used.has(n) && same(t, w)); if (k < 0) return false; used.add(k); return true; });
+};
+export function matchName(students, name) {
+  const typed = nameWords(name).slice(0, 2);
+  if (typed.length < 2 || !Array.isArray(students)) return null;
+  const list = students.map((s) => ({ s, w: nameWords(s.fullName) }));
+  const tiers = [
+    ({ w }) => w[0] === typed[0] && w[1] === typed[1],
+    ({ w }) => covers(typed, w, (a, b) => a === b),
+    ({ w }) => covers(typed, w, oneEdit),
+  ];
+  for (const ok of tiers) {
+    const hit = list.filter(ok);
+    if (hit.length === 1) return hit[0].s;
+    if (hit.length > 1) return null;
+  }
+  return null;
 }
 
 // Переходный режим (анкета по WhatsApp, 15.11): пока у группы есть незаполненные анкеты, ученик без кода может вписать
