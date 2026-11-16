@@ -7,13 +7,14 @@ import { loadBank, gradeQuestion, correctSet, slideUrl, canon, idsOf } from '../
 import * as groups from './groups.js';
 import { groupOfCode } from './live.js';
 import * as settings from './settings.js';
+import { fixTwins } from '../../web/app/validate.js';
 
 const now = () => Date.now();
 const uid = () => crypto.randomUUID();
 
 // ───────── Имена: «иванова  айпери» → «Иванова Айпери»; ключ — первые два слова без регистра
 export const cleanName = (s) => String(s ?? '').replace(/[^\p{L}\s-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 60);
-export const capitalize = (s) => cleanName(s).toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, sep, ch) => sep + ch.toUpperCase());
+export const capitalize = (s) => cleanName(fixTwins(s)).toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, sep, ch) => sep + ch.toUpperCase());
 // Фамилия и имя, которые вписывает человек (гость урока, группа без списка, тест урока): что с ними не так — или null.
 // 16.11, Кирилл: «ученики пишут всякую фигню — „типо“, „побыстрее“». Только буквы одного алфавита, 2–4 слова от 2 букв,
 // в каждом слове гласная, без «ааа», без слов-заглушек, мата и наборов подряд по клавиатуре.
@@ -24,7 +25,7 @@ const RUDE = /х[уy][йеёяию]|пизд|еба[лнт]|ёба|ебл[ао]|
 const MASH = /йцук|цуке|фыва|ывап|ячсм|qwer|asdf|zxcv|jkl/;
 const VOWEL = /[аеёиоуыэюяөүәіұaeiouy]/;
 export function nameProblem(raw) {
-  const s = String(raw ?? '').replace(/\s+/g, ' ').trim();
+  const s = fixTwins(String(raw ?? '')).replace(/\s+/g, ' ').trim(); // «Acaнова» с латинской «A» — опечатка раскладки, не ошибка
   const real = 'Напишите настоящие фамилию и имя, например: Асанова Алина';
   if (!s) return 'Напишите фамилию и имя';
   if (!/^[\p{L}\s-]+$/u.test(s)) return 'Фамилия и имя — только буквами, без цифр и значков';
@@ -32,8 +33,8 @@ export function nameProblem(raw) {
   const w = low.split(' ');
   if (w.length < 2) return 'Нужны и фамилия, и имя — например: Асанова Алина';
   if (w.length > 4) return 'Только фамилия, имя и, если хотите, отчество';
-  const cyr = /\p{Script=Cyrillic}/u.test(s), lat = /\p{Script=Latin}/u.test(s);
-  if (cyr === lat) return 'Пишите одним алфавитом — например: Асанова Алина';
+  // только русские буквы (и кыргызские ө, ү, ң) — 16.11, Кирилл: «зачем кто-то на английском, кто-то на русском»
+  if (/\p{Script=Latin}/u.test(s) || !/\p{Script=Cyrillic}/u.test(s)) return 'Пишите по-русски — русскими буквами, например: Асанова Алина';
   if (RUDE.test(low) || MASH.test(low)) return real;
   for (const x of w) {
     const parts = x.split('-').filter(Boolean);

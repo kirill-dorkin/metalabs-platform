@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { nameError, cleanNameInput, rosterErrors, titleError, durationError, pointsError } from '../../web/app/validate.js';
 
 test('ФИО: нормальные имена проходят', () => {
-  for (const n of ['Асанова', 'Ли', 'Ким', 'Мамытов', 'Тынчтыкбек', 'Римский-Корсаков', 'Жанызак уулу', 'Үмүт', 'Өмүрбеков', "Д'Артаньян", 'Nguyen', 'Мкртчян', 'Ё']) {
+  for (const n of ['Асанова', 'Ли', 'Ким', 'Мамытов', 'Тынчтыкбек', 'Римский-Корсаков', 'Жанызак уулу', 'Үмүт', 'Өмүрбеков', "Д'Артаньян", 'Нгуен', 'Мкртчян', 'Ё']) {
     if (n === 'Ё') continue;
     assert.equal(nameError(n, { label: 'имя' }), '', n);
   }
+  assert.match(nameError('Nguyen', { label: 'имя' }), /русск/, '16.11: только по-русски');
 });
 
 test('ФИО: мусор отсекается', () => {

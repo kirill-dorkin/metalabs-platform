@@ -35,7 +35,7 @@ async function send(extra = {}) {
 
 function askCode(err = '') {
   if (!group.needCode) { // группа без списка — фамилия и имя вводом
-    body.innerHTML = `<h2>Кто вы?</h2><label class="field" style="margin-top:14px"><span>Фамилия и имя</span><input class="input" id="nm" autocomplete="name" placeholder="Иванова Айпери"></label>
+    body.innerHTML = `<h2>Кто вы?</h2><label class="field" style="margin-top:14px"><span>Фамилия и имя — по-русски</span><input class="input" id="nm" autocomplete="name" placeholder="Иванова Айпери"></label>
       <button class="action big" type="button" id="go" style="margin-top:14px">Отметиться ↗</button>`;
     $('#go').addEventListener('click', () => { const v = $('#nm').value.trim(); if (v.split(/\s+/).length >= 2) send({ name: v }); });
     return;

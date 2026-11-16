@@ -92,7 +92,7 @@
   // Гость урока (подсадили посмотреть): имя и, по желанию, контакт — устройство запомнится, в статистику группы не входит
   function askGuest() {
     return new Promise((resolve) => {
-      const ov = overlay('<h2>Вы гость урока</h2><p>' + esc(group.title) + ' · напишите настоящие фамилию и имя — их увидят преподаватель и администратор. Телефон или Telegram — по желанию, если хотите, чтобы с вами связались.</p>'
+      const ov = overlay('<h2>Вы гость урока</h2><p>' + esc(group.title) + ' · напишите настоящие фамилию и имя по-русски — их увидят преподаватель и администратор. Телефон или Telegram — по желанию, если хотите, чтобы с вами связались.</p>'
         + '<input id="gName" placeholder="Фамилия Имя" autocomplete="name" autocapitalize="words" maxlength="60" style="margin-bottom:8px"><input id="gContact" placeholder="Телефон или Telegram — по желанию" autocomplete="tel" maxlength="80">'
         + '<div class="att-err" id="attErr"></div><button class="att-go" type="button" id="gOk">Смотреть урок</button>'
         + '<button type="button" class="att-skip" id="gBack">У меня есть код ученика</button>');
@@ -123,7 +123,7 @@
   // Спрашиваем сразу по ссылке, даже до начала трансляции; имя запоминается на устройстве.
   function askName(again) {
     return new Promise((resolve) => {
-      const ov = overlay('<h2>Ваши фамилия и имя</h2><p>' + esc(group.title) + ' · напишите фамилию и имя полностью — так урок засчитается вам.' + (again ? ' <b>' + esc(typeof again === 'string' ? again : 'Проверьте: нужны фамилия и имя буквами.') + '</b>' : '') + '</p>'
+      const ov = overlay('<h2>Ваши фамилия и имя</h2><p>' + esc(group.title) + ' · напишите фамилию и имя полностью, по-русски — так урок засчитается вам.' + (again ? ' <b>' + esc(typeof again === 'string' ? again : 'Проверьте: нужны фамилия и имя буквами.') + '</b>' : '') + '</p>'
         + '<input id="attName" placeholder="Фамилия Имя Отчество" autocomplete="name" autocapitalize="words" enterkeyhint="done" maxlength="60"><div class="att-err" id="attErr"></div><button class="att-go" type="button" id="attOk">Готово</button>');
       const input = ov.querySelector('#attName');
       input.value = ls.get('ml_me:' + group.title) || '';
@@ -131,7 +131,7 @@
       const send = () => {
         const v = input.value.replace(/\s+/g, ' ').trim();
         const parts = v.split(' ');
-        if (!/^[\p{L}\s-]+$/u.test(v) || parts.length < 2 || parts.some((x) => x.replace(/-/g, '').length < 2)) { ov.querySelector('#attErr').textContent = 'Напишите фамилию и имя буквами, например: Асанова Алина.'; input.focus(); return; }
+        if (!/^[\p{Script=Cyrillic}\s-]+$/u.test(v) || parts.length < 2 || parts.some((x) => x.replace(/-/g, '').length < 2)) { ov.querySelector('#attErr').textContent = 'Напишите фамилию и имя русскими буквами, например: Асанова Алина.'; input.focus(); return; }
         const name = v.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, sep, ch) => sep + ch.toUpperCase()); // «ахмедова айжан» → «Ахмедова Айжан»
         ls.set('ml_me:' + group.title, name); ov.remove(); resolve({ name, free: true });
       };

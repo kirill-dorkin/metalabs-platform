@@ -4,6 +4,7 @@ const LETTERS = 'A-Za-zА-Яа-яЁёӨөҮүҢңІіЇїЄєҒғҚқҺһ';
 const VOWELS = /[аеёиоуыэюяөүіїєaeiouy]/i;
 const CYR = /[А-Яа-яЁёӨөҮүҢңІіЇїЄєҒғҚқҺһ]/;
 const LAT = /[A-Za-z]/;
+export const RUS_ONLY = 'Пишите по-русски — русскими буквами, как в паспорте.';
 
 // Что можно вводить в поле ФИО: буквы, дефис, пробел, апостроф
 export const NAME_ALLOWED = new RegExp(`[^${LETTERS}\\- ']`, 'g');
@@ -31,6 +32,7 @@ export function nameError(value, { label, required = true } = {}) {
   if (letters.length < 2) return 'Слишком коротко — минимум 2 буквы.';
   if (v.length > 40) return 'Слишком длинно — максимум 40 символов.';
   if (CYR.test(v) && LAT.test(v)) return 'Смешаны русские и латинские буквы — проверьте раскладку.';
+  if (LAT.test(v)) return RUS_ONLY; // 16.11, Кирилл: «только на русском» — одни пишут по-английски, другие по-русски
   if (!VOWELS.test(v)) return 'Похоже на опечатку — проверьте, как написано в паспорте.';
   if (/(.)\1\1/i.test(letters)) return 'Похоже на опечатку — три одинаковые буквы подряд.';
   if (/^[-']|[-']$/.test(v)) return 'Дефис или апостроф не может стоять в начале или в конце.';
