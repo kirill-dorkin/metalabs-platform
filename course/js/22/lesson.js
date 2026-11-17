@@ -99,7 +99,7 @@
   };
 
   window.LESSON = {
-    track: 'js', n: 22, title: 'Асинхронность: setTimeout, Promise, async/await', standard: 2, look: 'pill',
+    track: 'js', n: 22, title: 'Асинхронность: setTimeout, Promise, async/await', standard: 2,
     timeline: TL, ticket: TICKET, // данные лент времени и номерка — для views и теста tests/lesson/async-timeline.test.js
     methods: ['setTimeout', 'setInterval', 'Promise', 'then', 'catch', 'async', 'await'],
     materials: {

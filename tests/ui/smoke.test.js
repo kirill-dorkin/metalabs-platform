@@ -904,17 +904,12 @@ test('презентация: переключили вариант на сла�
   assert.deepEqual(errors(), []);
 });
 
-// 17.11 (Кирилл: «стиль презентации под таблетку, пока только в 22 уроке»): look: 'pill' в уроке — класс look-pill и
-// надпись над заголовком «5 · Как думаете»; другие уроки не меняются («02 / РАЗМИНКА»)
-ui('стиль «таблетка»: только в уроке с look: pill, другие уроки как были', async () => {
+// 17.11: стиль «таблетка» (look: 'pill') Кириллу не подошёл — урок 22 вернули в прежний вид. Урок без look — без класса look-*,
+// надпись над заголовком прежняя («05 / КАК ДУМАЕТЕ»)
+ui('урок без look — прежний стиль (урок 22 после отката «таблетки»)', async () => {
   await open('/js/22/#5');
   assert.ok(await waitFor("document.querySelector('.intro .tag')"), 'слайд урока 22');
-  assert.equal(await evaluate("document.body.classList.contains('look-pill')"), true, 'урок 22 — в стиле «таблетка»');
-  assert.equal(await evaluate("document.querySelector('.intro .tag b').textContent + ' · ' + document.querySelector('.intro .tag').lastChild.textContent"), '5 · Как думаете');
-  assert.equal(await evaluate("getComputedStyle(document.querySelector('.intro .tag')).textTransform"), 'none', 'надпись — обычными буквами');
-  await open('/js/14/#2');
-  assert.ok(await waitFor("document.querySelector('.intro .tag')"), 'слайд урока 14');
-  assert.equal(await evaluate("document.body.classList.contains('look-pill')"), false, 'урок 14 — прежний стиль');
-  assert.equal(await evaluate("document.querySelector('.intro .tag').textContent"), '02 / РАЗМИНКА');
+  assert.equal(await evaluate("[...document.body.classList].some((c) => c.startsWith('look-'))"), false, 'нет класса стиля');
+  assert.equal(await evaluate("document.querySelector('.intro .tag').textContent"), '05 / КАК ДУМАЕТЕ');
   assert.deepEqual(errors(), []);
 });
