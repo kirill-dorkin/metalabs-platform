@@ -937,7 +937,7 @@ const KEEP = {};
 let exploring = false;
 const STATE_CLASS = /^(on|open|active|lit|dim|hit|correct|wrong|done|now|sel|cur|ok|no|new|changed|warn|fail|pass|instant|empty|off|err|error|good|bad|yes|skip|wait|drop|fresh|go|stop|idle|past|future|here|live|ready|busy)$|^ty-|active|picked|shown/;
 // замер места (explore) не нажимает то, что меняет что-то на сервере: голосование (начать / продлить / закрыть), голос, автопроверку
-const SKIP_ACTIONS = new Set(['next-slide', 'print', 'timer', 'timer-reset', 'goto', 'pcheck', 'poll-start', 'poll-extend', 'poll-close', 'poll-force']);
+const SKIP_ACTIONS = new Set(['next-slide', 'print', 'timer', 'timer-reset', 'goto', 'pcheck', 'poll-start', 'poll-extend', 'poll-close', 'poll-force', 'poll-min']); // poll-min: выбор времени запоминается — перебор при замере не должен его менять
 function eachBox(fn) {
   // Ключ элемента — путь от слайда (тег.класс[номер] > …): так элемент узнаётся в любом состоянии слайда
   const walk = (parent, path) => {
@@ -1148,7 +1148,18 @@ function pollDist(st, i) {
   return '<span class="poll-dist' + (n ? '' : ' zero') + '"><i style="width:' + share + '%"></i><em>' + n + ' · ' + share + '%</em></span>';
 }
 // Полоса голосования — карточка в стиле слайда: подпись моноширинным шрифтом (как «02 / РАЗМИНКА»), время «2:59», тонкая линия таймера
-const POLL_SEC = 60; // 1 минута с нажатия «Начать голосование» (решение преподавателя 15.11; было 3 минуты и само)
+const POLL_SEC = 60; // по умолчанию 1 минута с нажатия «Начать голосование» (решение преподавателя 15.11; было 3 минуты и само)
+// 17.11: время на выбор 1–5 минут перед «Начать» (сервер принимает 15–300 с). Запоминается для слайда урока
+// (следующий урок, другая группа); слайд без выбора — последнее выбранное время; впервые — 1 минута.
+const POLL_MIN_KEY = (i) => 'ml-poll-min:' + LID + ':' + i;
+function pollMinutes(i = current) {
+  const ok = (v) => (Number.isInteger(v) && v >= 1 && v <= 5 ? v : null);
+  try { return ok(Number(localStorage.getItem(POLL_MIN_KEY(i)))) || ok(Number(localStorage.getItem('ml-poll-min'))) || POLL_SEC / 60; } catch (e) { return POLL_SEC / 60; }
+}
+function pollSetMinutes(m, i = current) {
+  try { localStorage.setItem(POLL_MIN_KEY(i), String(m)); localStorage.setItem('ml-poll-min', String(m)); } catch (e) { /* без памяти — выбор действует до перезагрузки */ }
+  POLL.min = POLL.min || {}; POLL.min[i] = m;
+}
 const mmss = (sec) => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
 function pollTimer(p) {
   const total = Math.max(1, (p.endsAt - (p.startedAt || p.endsAt - POLL_SEC * 1000)) / 1000), left = secLeft(p.endsAt);
@@ -1170,7 +1181,9 @@ function pollBar(s, st) {
     return '<div class="poll-card done ' + (ok === true ? 'good' : ok === false ? 'bad' : '') + '"><div class="poll-main"><span class="poll-cap">Ваш ответ</span><span class="poll-text"><b>' + String.fromCharCode(65 + quizOrder(s).indexOf(mine)) + '</b>' + (ok === null ? '' : ok ? ' — верно' : ' — неверно') + '</span></div></div>';
   }
   if (!pollable(s)) return s.type === 'quiz' && TEACHER && liveRoom && LIVE_NOGROUP && liveMode === 'live' ? '<div class="poll-card idle"><div class="poll-main"><span class="poll-cap">Голосование</span><span class="poll-text">Только по ссылке группы. Эта трансляция без группы: «Эфир» → «Вести для группы».</span></div></div>' : '';
-  if (!p) return '<div class="poll-card idle"><div class="poll-main"><span class="poll-cap">Голосование с устройств</span><span class="poll-text">Задайте вопрос классу и начните, когда все готовы</span></div><button class="poll-btn" data-action="poll-start" data-value="1">▶ Начать · 1 мин</button></div>';
+  if (!p) { const m = (POLL.min || {})[current] || pollMinutes(); return '<div class="poll-card idle"><div class="poll-main"><span class="poll-cap">Голосование с устройств</span><span class="poll-text">Задайте вопрос классу и начните, когда все готовы</span></div>'
+    + '<span class="poll-mins" role="group" aria-label="Время на ответ, минут">' + [1, 2, 3, 4, 5].map((k) => '<button class="poll-min' + (k === m ? ' on' : '') + '" data-action="poll-min" data-value="' + k + '" aria-pressed="' + (k === m) + '">' + k + '</button>').join('') + '<span>мин</span></span>'
+    + '<button class="poll-btn" data-action="poll-start" data-value="1">▶ Начать · ' + m + ' мин</button></div>'; }
   if (p.open) {
     const v = POLL.status[current] || {};
     const left = secLeft(p.endsAt), n = v.answered ?? 0, of = v.expected ?? 0;
@@ -1196,7 +1209,7 @@ async function pollApi(path, body) {
 }
 async function pollStart(st, s, round) {
   try {
-    const d = await pollApi('/poll/start', { slide: current, correct: s.correct, skill: s.skill || null, seconds: POLL_SEC, round });
+    const d = await pollApi('/poll/start', { slide: current, correct: s.correct, skill: s.skill || null, seconds: ((POLL.min || {})[current] || pollMinutes()) * 60, round });
     delete st.answer; // ответ откроется после закрытия
     if (d.closed) { // уже было на этом слайде — показываем итог, не открываем заново
       st.poll = { round: d.round, open: false, closed: true, dist: d.dist, total: d.total, right: d.right, noAnswer: d.noAnswer, rate: d.rate, advice: d.advice };
@@ -1437,7 +1450,7 @@ stage.addEventListener('click', (e) => {
       st.answer = Number(v); render(false);
     },
     pcheck: () => pcheckOpen(v),
-    'poll-start': () => pollStart(st, s, Number(v) || 1), 'poll-extend': () => pollExtend(st), 'poll-close': () => pollClose(st, s, false), 'poll-force': () => pollClose(st, s, true), 'reset-answer': () => { delete st.answer; render(false); },
+    'poll-start': () => pollStart(st, s, Number(v) || 1), 'poll-min': () => { if (exploring) return; pollSetMinutes(Math.max(1, Math.min(5, Number(v) || 1))); render(false); }, 'poll-extend': () => pollExtend(st), 'poll-close': () => pollClose(st, s, false), 'poll-force': () => pollClose(st, s, true), 'reset-answer': () => { delete st.answer; render(false); },
     timer: toggleTimer, 'timer-reset': () => { st.remaining = s.minutes * 60; st.running = false; render(false); },
     'reset-step': () => { st.step = 0; render(false); }, 'prev-step': () => stepBy(-1), 'next-step': () => stepBy(1), 'set-step': () => { st.step = Number(v); render(false); },
     guess: () => {

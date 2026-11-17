@@ -2926,6 +2926,11 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 .poll-btn.ghost{background:transparent;border-color:var(--line-2);color:var(--soft)}
 .poll-btn:hover{filter:brightness(1.05)}
 .poll-card.idle{background:transparent;border-style:dashed}
+.poll-mins{flex:none;display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface)}
+.poll-mins span{font:600 13px var(--mono);color:var(--muted);padding:0 6px 0 4px}
+.poll-mins .poll-min{min-width:36px;height:34px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--soft);font:700 16px var(--mono);cursor:pointer;flex:none}
+.poll-mins .poll-min:hover{background:var(--surface-2)}
+.poll-mins .poll-min.on{background:var(--accent);color:var(--on-accent)}
 .poll-card.done.good .poll-rate,.poll-card.done.good .poll-text b{color:var(--good)}
 .poll-card.done.mid .poll-rate{color:var(--warn)}
 .poll-card.done.bad .poll-rate{color:var(--bad)}

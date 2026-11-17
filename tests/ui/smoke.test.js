@@ -222,7 +222,7 @@ ui('преподаватель открыл слайд-вопрос на тра�
   for (let i = 0; i < 40 && !on.open; i++) { await sleep(250); on = await call('GET', `/api/live/${seed.code}/poll?slide=1&peek=1`); }
   assert.equal(on.open, true, 'началось по кнопке');
   assert.equal(on.round, 1);
-  assert.ok(Math.abs(on.endsAt - on.startedAt - 60_000) < 2000, 'таймер — 1 минута');
+  assert.ok(Math.abs(on.endsAt - on.startedAt - 60_000) < 2000, 'таймер — 1 минута, а было ' + (on.endsAt - on.startedAt));
   assert.ok(Number.isInteger(on.correct), 'правильный ответ слайда передан');
   assert.ok(await waitFor("document.querySelector('.poll-card .poll-time')", 8000), 'таймер у преподавателя');
   // перезагрузка пульта — то же голосование, не новое
@@ -230,6 +230,28 @@ ui('преподаватель открыл слайд-вопрос на тра�
   await sleep(2500);
   const again = await call('GET', `/api/live/${seed.code}/poll?slide=1&peek=1`);
   assert.equal(again.startedAt, on.startedAt, 'не началось заново');
+  assert.deepEqual(errors(), []);
+});
+
+// 17.11 (Кирилл: «где-то мало 1 минуты — сделай от 1 до 5, чтобы я мог выбрать»): выбор времени перед «Начать»,
+// запоминается для слайда; на другом слайде — последнее выбранное
+ui('голосование: время 1–5 минут на выбор, запоминается для слайда', async () => {
+  await open(`/js/14/?live=${seed.code}#8`);
+  assert.ok(await waitFor("document.querySelectorAll('[data-action=\"poll-min\"]').length === 5", 8000), 'пять кнопок: 1–5 минут');
+  await tap('[data-action="poll-min"][data-value="3"]');
+  assert.ok(await waitFor("/3 мин/.test(document.querySelector('[data-action=\"poll-start\"]').textContent)"), 'на кнопке — 3 мин');
+  await tap('[data-action="poll-start"]');
+  let on = { open: false };
+  for (let i = 0; i < 40 && !on.open; i++) { await sleep(250); on = await call('GET', `/api/live/${seed.code}/poll?slide=7&peek=1`); }
+  assert.equal(on.open, true, 'началось');
+  assert.ok(Math.abs(on.endsAt - on.startedAt - 180_000) < 2000, 'таймер — 3 минуты');
+  // другой слайд-вопрос: время не выбирали — предлагается последнее выбранное
+  await open(`/js/14/?live=${seed.code}#13`);
+  assert.ok(await waitFor("/3 мин/.test((document.querySelector('[data-action=\"poll-start\"]') || {}).textContent)", 8000), 'на новом слайде — последнее выбранное');
+  await tap('[data-action="poll-min"][data-value="5"]');
+  // вернулись к первому слайду в новой вкладке: для него запомнены 3 минуты (а не 5)
+  assert.equal(await evaluate("(() => { try { return localStorage.getItem('ml-poll-min:js/14:7'); } catch (e) { return null; } })()"), '3');
+  assert.equal(await evaluate("(() => { try { return localStorage.getItem('ml-poll-min:js/14:12'); } catch (e) { return null; } })()"), '5');
   assert.deepEqual(errors(), []);
 });
 
