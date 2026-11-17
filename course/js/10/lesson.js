@@ -91,7 +91,7 @@ window.LESSON = {
       prompt: 'что получится?', cols: 2,
       items: [
         ['for (let row = 1; row <= 2; row++) {\n  for (let col = 1; col <= 3; col++) { … }\n}', '6', 'number', 'Сколько раз выполнится «…»?', 'Внутренний цикл (3 прохода) идёт целиком на каждом из 2 проходов внешнего: 2 × 3 = 6.'],
-        ['for (let row = 1; row <= 2; row++) {\n  for (let col = 1; col <= 3; col++) { console.log(row, col); }\n}', '1 1, затем 1 2', 'number', 'Какие две строки первыми?', 'Пока `row` = 1, внутренний `col` проходит 1, 2, 3. Только потом `row` станет 2.'],
+        ['for (let row = 1; row <= 2; row++) {\n  for (let col = 1; col <= 3; col++) { … }\n}\n// в «…» — console.log(row, col)', '1 1, затем 1 2', 'number', 'Какие две строки первыми?', 'Пока `row` = 1, внутренний `col` проходит 1, 2, 3. Только потом `row` станет 2.'],
         ['let count = 0;\nfor (let row = 0; row < 4; row++) {\n  for (let col = 0; col < 5; col++) { count++; }\n}', '20', 'number', 'Чему равно `count`?', '4 прохода внешнего × 5 проходов внутреннего = 20.'],
         ['for (let row = 1; row <= 3; row++) {\n  for (let col = 1; col <= row; col++) { … }\n}', '6', 'number', 'Сколько раз выполнится «…»?', 'Внутренний цикл идёт до `row`: 1 + 2 + 3 = 6.'],
       ],

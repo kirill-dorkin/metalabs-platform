@@ -913,3 +913,21 @@ ui('урок без look — прежний стиль (урок 22 после �
   assert.equal(await evaluate("document.querySelector('.intro .tag').textContent"), '05 / КАК ДУМАЕТЕ');
   assert.deepEqual(errors(), []);
 });
+
+// 17.11 (Кирилл, снимок «Что внутри обещания?»: «код тяжело читать»): в карточках «Как думаете» с «почему» код был 20 px
+// (в масштабе слайда 1920) — место съедали поля и промежутки. Теперь код не мельче 23 px, а «почему» после открытия не обрезано.
+ui('«Как думаете»: код в карточках читается (не мельче 23 px), «почему» не обрезано', async () => {
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  // слайд 10 — четыре карточки (код короткий), 14 — две во всю ширину (код по 4 строки — в четыре карточки не влезал крупно)
+  for (const [n, cards, min] of [[10, 4, 23], [14, 2, 30]]) {
+    await open(`/js/22/#${n}`);
+    assert.ok(await waitFor(`document.querySelectorAll('.guess-card > code').length === ${cards}`), `слайд ${n}: карточки`);
+    await sleep(800);
+    await evaluate("document.querySelector('[data-action=\"guess-all\"]').click()");
+    await sleep(800);
+    const font = await evaluate("Math.min(...[...document.querySelectorAll('.guess-card > code')].map((c) => parseFloat(getComputedStyle(c).fontSize)))");
+    assert.ok(font >= min, `слайд ${n}: код ${font} px, нужно не меньше ${min}`);
+    assert.equal(await evaluate("[...document.querySelectorAll('.guess-why')].filter((w) => w.scrollHeight > w.clientHeight + 2).length"), 0, `слайд ${n}: «почему» не обрезано`);
+  }
+  assert.deepEqual(errors(), []);
+});

@@ -224,34 +224,49 @@
         prompt: 'что получится?', cols: 2,
         items: [
           ['setInterval(() => console.log("тик"), 1000);', 'без конца', 'error', 'Сколько раз выведется «тик»?', 'Интервал повторяет функцию каждую секунду, пока его не остановят.'],
-          ['const timer = setInterval(() => console.log("тик"), 1000);\nclearInterval(timer);', '0', 'number', 'Сколько раз выведется «тик»?', '`clearInterval(timer)` остановил повторы сразу — ни одной секунды не прошло.'],
-          ['const timer = setInterval(() => console.log("тик"), 1000);\nsetTimeout(() => clearInterval(timer), 3500);', '3 раза', 'number', 'Сколько раз выведется «тик»?', 'Повторы на 1, 2 и 3 секунде. На 3,5 секунды интервал остановили — четвёртого не будет.'],
+          ['const timer = setInterval(() => {\n  console.log("тик");\n}, 1000);\nclearInterval(timer);', '0', 'number', 'Сколько раз выведется «тик»?', '`clearInterval(timer)` остановил повторы сразу — ни одной секунды не прошло.'],
+          ['const timer = setInterval(() => {\n  console.log("тик");\n}, 1000);\nsetTimeout(() => clearInterval(timer), 3500);', '3 раза', 'number', 'Сколько раз выведется «тик»?', 'Повторы на 1, 2 и 3 секунде. На 3,5 секунды интервал остановили — четвёртого не будет.'],
           ['setTimeout(() => console.log("тик"), 1000);', '1 раз', 'number', 'А так сколько раз?', '`setTimeout` срабатывает один раз. Повторять снова и снова умеет только `setInterval`.'],
         ],
       },
       promise: {
-        prompt: 'что получится?', cols: 2,
+        prompt: 'что получится?', cols: 1,
         items: [
           ['const order = new Promise((resolve) => {\n  resolve("Латте");\n});\norder.then((drink) => console.log(drink));', 'Латте', 'string', 'Что выведется?', '`resolve("Латте")` выполнил обещание, `then` получил «Латте» в `drink`.'],
           ['const order = new Promise((resolve) => {\n  setTimeout(() => resolve("Латте"), 1000);\n});\nconsole.log(order);', 'Promise {<pending>}', 'object', 'Что выведется сразу?', 'Через секунду там будет «Латте», а сейчас — обещание, которое ещё ждёт. Так его показывает консоль.'],
+        ],
+      },
+      promise2: {
+        prompt: 'что получится?', cols: 1,
+        items: [
           ['const order = new Promise((resolve, reject) => {\n  reject(new Error("Нет молока"));\n});\norder.catch((error) => console.log(error.message));', 'Нет молока', 'string', 'Что выведется?', '`reject` — «не получилось». Это ловит `catch`; `error.message` — текст ошибки.'],
           ['const order = new Promise((resolve, reject) => {\n  reject(new Error("Нет молока"));\n});\norder.then((drink) => console.log(drink));', 'красная ошибка', 'error', 'Что будет?', 'Обещание отклонено, а `catch` нет — ошибку никто не поймал. Консоль пишет красным: Uncaught (in promise).'],
         ],
       },
       await: {
-        prompt: 'что получится?', cols: 2,
+        prompt: 'что получится?', cols: 1,
         items: [
           ['// serve() ждёт 1 секунду (await),\n// потом выводит «Подано»\nserve();\nconsole.log("Можно сесть");', 'Можно сесть', 'string', 'Что появится первым?', '`await` ставит на паузу только `serve`. Обычный код идёт дальше — «Подано» появится через секунду.'],
           ['async function getPrice() {\n  return 250;\n}\nconsole.log(getPrice());', 'Promise', 'object', 'Что выведется?', 'Функция с `async` всегда отдаёт обещание — даже если внутри `return 250`. Достать 250 можно через `await`.'],
+        ],
+      },
+      await2: {
+        prompt: 'что получится?', cols: 1,
+        items: [
           ['async function showPrice() {\n  const price = await getPrice();\n  console.log(price);\n}', '250', 'number', 'Что выведет showPrice()?', '`await` дождался обещания из `getPrice()` и достал из него 250.'],
           ['function load() {\n  await wait(1000);\n}', 'SyntaxError', 'error', 'Что будет?', '`await` работает только внутри функции с `async`.'],
         ],
       },
       errors: {
-        prompt: 'что получится?', cols: 2,
+        prompt: 'что получится?', cols: 1,
         items: [
           ['try {\n  throw new Error("Сломалось");\n  console.log("Дальше");\n} catch (error) { console.log(error.message); }', 'Сломалось', 'string', 'Что выведется?', '`throw` — «бросить» ошибку. После него код в `try` дальше не идёт — сразу в `catch`. «Дальше» не выводится.'],
           ['try { console.log("Оплачено"); }\ncatch (error) { console.log("Ошибка"); }\nfinally { console.log("Чек"); }', 'Оплачено Чек', 'string', 'Что выведется?', 'Ошибки не было — `catch` пропущен. `finally` выполняется всегда.'],
+        ],
+      },
+      errors2: {
+        prompt: 'что получится?', cols: 1,
+        items: [
           ['async function pay() {\n  throw new Error("Мало денег");\n}\npay().catch((error) => console.log(error.message));', 'Мало денег', 'string', 'Что выведется?', '`throw` внутри функции с `async` отклоняет её обещание — как `reject`. Это ловит `catch`.'],
           ['Promise.all([wait(1000), wait(3000)])\n  .then(() => console.log("готово"));', '≈ 3 с', 'number', 'Через сколько «готово»?', '`wait(ms)` — пауза из темы про `await`. `Promise.all` ждёт всех сразу: столько, сколько самое долгое, а не сумма.'],
         ],
@@ -296,7 +311,8 @@
         how: 'const timer = setInterval(() => {\n  console.log(count);\n  count--;\n  if (count === 0) ___(___);\n}, ___);', answer: 'const timer = setInterval(() => {\n  console.log(count);\n  count--;\n  if (count === 0) clearInterval(timer);\n}, 1000);', expect: ['3', '2', '1'], lines: [['const timer = setInterval(…)', 'запоминаем интервал, чтобы потом остановить.'], ['count--', 'каждую секунду: 3, 2, 1.'], ['clearInterval(timer)', 'на нуле — стоп, «0» уже не выводится.']], notes: 'Спросите: «что будет без clearInterval?» → 0, -1, -2… без конца.' },
 
       // ── Promise
-      { self: "Новое: обещание (`Promise`) — результат, который будет потом. Запись ещё не объясняли: подумайте, что получится, и только потом откройте карточку.", type: 'guess', demo: 'promise', tag: 'как думаете', section: 'Promise', title: 'Что внутри <em>обещания</em>?', lead: 'Новое: Promise. resolve — «готово», reject — «не получилось».', minutes: 2, notes: 'Аналогия перед открытием: номерок в кафе — кофе ещё нет, но его обещали.' },
+      { self: "Новое: обещание (`Promise`) — результат, который будет потом. Запись ещё не объясняли: подумайте, что получится, и только потом откройте карточку.", type: 'guess', demo: 'promise', tag: 'как думаете', section: 'Promise', title: 'Что внутри <em>обещания</em>?', lead: 'Новое: Promise. resolve — «готово», reject — «не получилось».', minutes: 1, notes: 'Аналогия перед открытием: номерок в кафе — кофе ещё нет, но его обещали.' },
+      { self: "Теперь обещание отклонено (`reject`). Подумайте, какой обработчик сработает, и только потом откройте карточку.", type: 'guess', demo: 'promise2', tag: 'как думаете', section: 'Promise', title: 'А если <em>не получилось</em>?', lead: 'reject — отказ. Кто поймает отказ: then или catch?', minutes: 1, notes: 'Главный вопрос: «then или catch?» Во второй карточке catch нет — ошибку никто не поймал.' },
       { self: "Обещание (`Promise`) — как номерок в кафе: кофе ещё нет, но вам его обещали. Потом будет одно из двух: принесут кофе или скажут, что не получилось.\n\nВнутри обещания: `resolve(значение)` — «готово, вот результат», `reject(ошибка)` — «не получилось».\n\nСнаружи: `.then(…)` — что делать с результатом, `.catch(…)` — что делать с ошибкой. Пока ответа нет, обещание «ждёт» (pending).", focus: [[1, 7], [3, 6], [9, 11]], id: 'promise', type: 'theory', tag: 'тема 3 из 5', section: 'Promise', title: 'Promise — <em>обещание</em>', lead: 'Номерок в кафе: кофе ещё нет, но вам его дадут. Принесут — или скажут «не получилось».', minutes: 3,
         code: 'const order = new Promise((resolve, reject) => {\n  const ok = true;\n  setTimeout(() => {\n    if (ok) resolve("Латте");\n    else reject(new Error("Молоко кончилось"));\n  }, 1000);\n});\n\norder\n  .then((drink) => console.log("Получили: " + drink))\n  .catch((error) => console.log("Ошибка: " + error.message));',
         items: [['Три состояния', 'Пока ответа нет — ждёт. Потом: выполнено или отклонено.', 'pending · fulfilled · rejected'], ['resolve / reject', 'Внутри: «готово, вот кофе» или «не получилось».', 'resolve · reject'], ['then / catch', 'Снаружи: что делать с кофе и что — с отказом.', 'then · catch']],
@@ -307,7 +323,8 @@
         how: 'makeTea().___((drink) => {\n  console.log("Получили: " + ___);\n});', answer: 'makeTea().then((drink) => {\n  console.log("Получили: " + drink);\n});', expect: ['Получили: Чай'], lines: [['makeTea()', 'возвращает обещание — чая ещё нет.'], ['.then((drink) => …)', 'когда `resolve("Чай")` сработает, `drink` = «Чай».'], ['console.log(…)', 'через секунду: «Получили: Чай».']], notes: 'Спросите: «а если написать `console.log(makeTea())`?» → Promise {<pending>}.' },
 
       // ── async / await
-      { self: "Новое: `async` и `await` — дождаться обещания прямо внутри функции, как будто это обычный код сверху вниз. Подумайте, что получится, и только потом откройте карточку.", type: 'guess', demo: 'await', tag: 'как думаете', section: 'async / await', title: 'Кто <em>ждёт</em>?', lead: 'Новое слово: await — «дождись». Вся программа или только одна функция?', minutes: 2, notes: 'Первая карточка — главная: ждёт только функция, код снаружи идёт дальше.' },
+      { self: "Новое: `async` и `await` — дождаться обещания прямо внутри функции, как будто это обычный код сверху вниз. Подумайте, что получится, и только потом откройте карточку.", type: 'guess', demo: 'await', tag: 'как думаете', section: 'async / await', title: 'Кто <em>ждёт</em>?', lead: 'Новое слово: await — «дождись». Вся программа или только одна функция?', minutes: 1, notes: 'Первая карточка — главная: ждёт только функция, код снаружи идёт дальше.' },
+      { self: "Функция с `async` отдаёт обещание. Подумайте, как достать из него значение и где можно писать `await`, и только потом откройте карточку.", type: 'guess', demo: 'await2', tag: 'как думаете', section: 'async / await', title: 'Как достать <em>значение</em>?', lead: 'async-функция отдаёт обещание. Что вернёт await — и где его можно писать?', minutes: 1, notes: 'getPrice — с прошлого слайда: она отдаёт обещание с 250.' },
       { self: "`await` — «дождись обещания и дай результат». Его можно писать только в функции, у которой впереди слово `async`.\n\n`wait(ms)` — маленький помощник: обещание, которое выполнится через `ms` миллисекунд. Его пишут в начале файла.\n\nНа паузе только сама функция. Обычный код не ждёт — поэтому «Можно занять столик» появляется раньше, чем «Подано!».", focus: [[4, 8], [6, 6], [10, 15]], id: 'await', type: 'theory', tag: 'тема 4 из 5', section: 'async / await', title: 'async / await — <em>подождать в функции</em>', lead: 'Вы с номерком за столиком — а кафе тем временем работает дальше.', minutes: 3,
         code: WAIT + '\n\nasync function serve() {\n  console.log("Готовим…");\n  await wait(2000);           // пауза ВНУТРИ функции\n  console.log("Подано!");\n}\n\nserve();\nconsole.log("Можно занять столик");\n\n// Готовим…\n// Можно занять столик\n// (через 2 с) Подано!',
         items: [['async', 'Слово перед функцией. Разрешает внутри писать `await`.', 'async function — асинхронная функция'], ['await', 'Пауза, пока обещание не выполнится, — и сразу его результат.', 'await — дождаться'], ['Ждёт только функция', 'Обычный код идёт дальше — «Можно занять столик» сразу.', 'non-blocking — не замирает']],
@@ -321,7 +338,8 @@
         explain: 'A — обычная строка. `serve()` сразу выводит B и на `await` встаёт на паузу. Обычный код идёт дальше — C. После паузы — D.', notes: 'Голосование с устройств. Если разброс — проговорите: до `await` функция идёт как обычно.' },
 
       // ── ошибки и Promise.all
-      { self: "Последнее: что делать, если что-то пошло не так, и как ждать несколько дел сразу. Подумайте, что получится, и только потом откройте карточку.", type: 'guess', demo: 'errors', tag: 'как думаете', section: 'Ошибки и all', title: 'Что будет <em>после ошибки</em>?', lead: 'Новые слова: try — «попробуй», catch — «поймай», throw — «брось».', minutes: 2, notes: 'Подсказка: «после ошибки код в try продолжается?» — нет.' },
+      { self: "Последнее: что делать, если что-то пошло не так, и как ждать несколько дел сразу. Подумайте, что получится, и только потом откройте карточку.", type: 'guess', demo: 'errors', tag: 'как думаете', section: 'Ошибки и all', title: 'Что будет <em>после ошибки</em>?', lead: 'Новые слова: try — «попробуй», catch — «поймай», throw — «брось».', minutes: 1, notes: 'Подсказка: «после ошибки код в try продолжается?» — нет.' },
+      { self: "Ещё два случая: ошибка внутри функции с `async` и ожидание нескольких дел сразу. Подумайте и только потом откройте карточку.", type: 'guess', demo: 'errors2', tag: 'как думаете', section: 'Ошибки и all', title: 'Ошибка в async и <em>Promise.all</em>', lead: 'Ещё два случая: throw внутри асинхронной функции и ожидание нескольких дел.', minutes: 1, notes: 'wait(ms) — пауза из темы про await.' },
       { self: "Если что-то пошло не так — сервер не ответил, денег не хватило, — ошибку нужно поймать и показать понятное сообщение, а не красную ошибку в консоли.\n\n`try { … }` — «попробуй». Если внутри ошибка или обещание отклонено, код сразу прыгает в `catch (error) { … }`; в `error.message` — текст ошибки. `throw new Error(\"…\")` — так ошибку создают сами.\n\n`finally { … }` — выполнится в любом случае: например, убрать значок загрузки.", focus: [[4, 12], [13, 14], [15, 17]], id: 'errors', type: 'theory', tag: 'тема 5 из 5', section: 'Ошибки и all', title: 'try / catch — <em>поймать ошибку</em>', lead: 'Карта не прошла — продавец говорит понятно, что случилось, а не молча уходит.', minutes: 3,
         code: WAIT + '\n\nasync function pay(sum) {\n  await wait(500);\n  if (sum < 250) throw new Error("Не хватает денег");\n  return "Оплачено";\n}\n\nasync function checkout() {\n  try {\n    console.log(await pay(100));\n  } catch (error) {\n    console.log("Ошибка: " + error.message);\n  } finally {\n    console.log("Касса свободна");\n  }\n}\ncheckout();',
         rules: { allow: ['code'], why: 'try, catch и finally — одна конструкция, делить нельзя' },

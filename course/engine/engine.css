@@ -3462,3 +3462,12 @@ body.look-pill .pane-heading:not(:has(>*)){display:block}
 body.look-pill .download a{height:48px;display:inline-flex;align-items:center;padding:0 18px;border:0;border-radius:14px;background:var(--pl-fill-2);color:var(--ink);font:600 18px/1 var(--pl-font)}
 body.look-pill .download a:hover{background:color-mix(in srgb,var(--ink) 14%,transparent)}
 body.look-pill .download a:last-child{background:var(--accent);color:var(--on-accent)}
+
+/* 17.11 (Кирилл, снимок «Что внутри обещания?»: «код тяжело читать»): в карточке «Как думаете» с вопросом и «почему»
+   код был 20 px — место съедали три пустые строки под «почему» (до открытия) и поля. Место под «почему» прежнее (две строки с плашками кода
+   не влезали), а поля, промежутки и межстрочное расстояние кода — тоньше; тест: код не мельче 22 px, «почему» не обрезано. */
+.guess-card.has-q.has-why{row-gap:8px;padding:14px 22px}
+.guess-card.has-q.has-why>code.gc-multi{padding:8px 16px;line-height:1.3}
+.guess-grid.cols-1 .guess-card code{font-size:36px!important} /* две карточки во всю ширину — код крупнее (17.11, длинный код в «Как думаете») */
+.guess-grid.cols-1 .guess-card.has-q.has-why .guess-why{height:2.1em} /* во всю ширину «почему» — одна строка: место отдаём коду */
+.m-flow .guess-grid.cols-1 .guess-card.has-q.has-why .guess-why{height:auto;min-height:0;overflow:visible} /* телефон: «почему» — сколько строк нужно */
