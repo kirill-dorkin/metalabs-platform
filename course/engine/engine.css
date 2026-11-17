@@ -3471,3 +3471,53 @@ body.look-pill .download a:last-child{background:var(--accent);color:var(--on-ac
 .guess-grid.cols-1 .guess-card code{font-size:36px!important} /* две карточки во всю ширину — код крупнее (17.11, длинный код в «Как думаете») */
 .guess-grid.cols-1 .guess-card.has-q.has-why .guess-why{height:2.1em} /* во всю ширину «почему» — одна строка: место отдаём коду */
 .m-flow .guess-grid.cols-1 .guess-card.has-q.has-why .guess-why{height:auto;min-height:0;overflow:visible} /* телефон: «почему» — сколько строк нужно */
+
+/* ══ 17.11 «Как думаете» — карточка как файл с кодом (идея Кирилла): шапка с точками и именем файла, номера строк,
+   вопрос — последней строкой-комментарием, ответ дописывается в эту строку, «почему» — полоской внизу файла */
+.guess-card.gfile,.guess-card.gfile.open,.guess-card.gfile.open[class*="ty-"],body.light .guess-card.gfile{display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0!important;text-align:left;border-radius:22px;overflow:hidden;background:var(--code)!important;border:1px solid #ffffff12!important;box-shadow:none;transform:none}
+body.light .guess-card.gfile,body.light .guess-card.gfile.open{border:1px solid var(--line)!important;box-shadow:0 14px 36px -24px #14161c40}
+.guess-card.gfile:hover{transform:none;border-color:var(--line-2)!important}
+.guess-card.gfile.open{box-shadow:0 0 0 2px color-mix(in srgb,var(--gf-c,var(--good)) 55%,transparent)!important}
+.guess-card.gfile.ty-string{--gf-c:var(--t-string)}.guess-card.gfile.ty-number{--gf-c:var(--t-number)}.guess-card.gfile.ty-boolean{--gf-c:var(--t-boolean)}.guess-card.gfile.ty-undefined{--gf-c:var(--t-undefined)}.guess-card.gfile.ty-object,.guess-card.gfile.ty-null{--gf-c:var(--t-null)}.guess-card.gfile.ty-error{--gf-c:var(--bad)}.guess-card.gfile.ty-array{--gf-c:var(--t-number)}
+.gf-head{flex:none;display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid #ffffff0d;font:500 16px var(--mono);color:#7c8194}
+body.light .gf-head{background:#fafaf6;border-bottom-color:var(--line);color:#6b6f7b}
+.gf-head .dots i{width:11px;height:11px}
+.gf-name{flex:1}
+.gf-state{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#ffffff12;font:700 15px var(--sans);color:var(--muted)}
+body.light .gf-state{background:var(--surface-2)}
+.guess-card.gfile.open .gf-state{background:var(--gf-c,var(--good));color:#0b0c10}
+.guess-card.gfile>code.gf-code,body.light .guess-card.gfile>code.gf-code{flex:1 1 auto;display:block;margin:0;padding:14px 18px 14px 0;border:0!important;border-radius:0;background:transparent!important;white-space:pre!important;text-overflow:clip!important;overflow:hidden;line-height:1.42!important;text-align:left;font-weight:500}
+.guess-grid .guess-card.gfile>code.gf-code{font-size:30px!important}
+.guess-grid.cols-1 .guess-card.gfile>code.gf-code{font-size:36px!important}
+.gf-line{display:flex;align-items:baseline}
+.gf-line>i{flex:0 0 2.4em;padding-right:.9em;text-align:right;font-style:normal;color:#454b5c;user-select:none}
+body.light .gf-line>i{color:#b7b9c0}
+.gf-q{color:var(--soft);font-weight:600;white-space:pre-wrap}
+body:not(.light) .gf-q{color:#a9aec0}
+.gf-q .gq-var{color:inherit;font-weight:700}
+.gf-ans{font-weight:700;color:var(--gf-c,var(--good));background:color-mix(in srgb,var(--gf-c,var(--good)) 14%,transparent);border-radius:.3em;padding:0 .3em}
+.guess-card.gfile .guess-why,.guess-card.gfile.has-q.has-why .guess-why{flex:none;display:block;height:auto;min-height:2.9em;margin:0;padding:10px 18px 12px;border-top:1px solid #ffffff0d;font:500 19px/1.45 var(--sans);color:var(--soft);text-align:left;overflow:hidden}
+body.light .guess-card.gfile .guess-why{border-top-color:var(--line);background:#fafaf6}
+.guess-card.gfile .guess-why:empty::before{content:"почему — после ответа";color:var(--muted);opacity:.6}
+.guess-grid.cols-1 .guess-card.gfile .guess-why{min-height:2.2em}
+.guess-card.gfile .gc-mine{margin:0 18px 8px;font:500 16px var(--sans);color:var(--muted)}
+.m-flow .guess-card.gfile>code.gf-code{font-size:22px!important;white-space:pre!important;overflow-x:auto}
+.guess-card.gfile>code.gf-code,body.light .guess-card.gfile>code.gf-code{flex:none!important;width:100%!important;max-width:none!important;margin:0!important;align-self:stretch!important;justify-self:stretch!important;text-align:left!important;overflow:visible!important}
+.guess-card.gfile .gf-line{justify-content:flex-start}
+.guess-card.gfile .guess-why{margin-top:auto!important}
+.guess-grid .guess-card.gfile.has-q.has-why .guess-why,.guess-grid.cols-1 .guess-card.gfile.has-q.has-why .guess-why{height:auto!important;overflow:visible}
+/* «почему» — место постоянное (код не прыгает при открытии): 3 строки в карточках по четыре, 2 — во всю ширину */
+.guess-grid .guess-card.gfile.has-q.has-why .guess-why{height:calc(3 * 1.42em + 22px)!important;min-height:0!important;overflow:hidden;font-size:18px;line-height:1.42}
+.guess-grid.cols-1 .guess-card.gfile.has-q.has-why .guess-why{height:calc(2 * 1.42em + 22px)!important}
+.m-flow .guess-grid .guess-card.gfile.has-q.has-why .guess-why{height:auto!important;overflow:visible}
+.gf-head{padding:7px 16px;font-size:14px;gap:12px}
+.gf-head .dots i{width:10px;height:10px}
+.gf-state{width:22px;height:22px;font-size:12px}
+.guess-card.gfile>code.gf-code,body.light .guess-card.gfile>code.gf-code{padding:8px 16px 8px 0!important;line-height:1.36!important}
+.guess-grid .guess-card.gfile.has-q.has-why .guess-why{padding:8px 16px 9px}
+.guess-grid.cols-1 .guess-card.gfile.has-q.has-why .guess-why{height:calc(1.6em + 17px)!important}
+.gf-ans.gf-hide{visibility:hidden} /* место под ответ занято заранее — код не уменьшается при открытии */
+.m-flow .guess-card.gfile{overflow:visible!important}
+.m-flow .guess-card.gfile>code.gf-code{overflow-x:auto!important;overflow-y:hidden!important;max-width:100%!important;font-size:19px!important} /* телефон: длинная строка — прокрутка вбок, как в окнах кода */
+.m-flow .guess-card.gfile .gf-line{width:max-content;min-width:100%}
+body.m-flow .guess-card.gfile>code.gf-code,body.light.m-flow .guess-card.gfile>code.gf-code{overflow-x:auto!important;overflow-y:hidden!important}

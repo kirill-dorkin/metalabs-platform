@@ -685,12 +685,27 @@ function guessView(s, st) {
   const g = L.guess[s.demo || 'main'];
   st.open = st.open || {};
   const opened = Object.values(st.open).filter(Boolean).length;
-  return '<div class="guess-grid cols-' + (g.cols || 6) + '" style="grid-template-columns:repeat(' + (g.cols || 6) + ',minmax(0,1fr));grid-template-rows:repeat(' + Math.ceil(g.items.length / (g.cols || 6)) + ',minmax(0,1fr))">' + g.items.map(([val, ans, cls, q, why], i) => '<button class="guess-card ' + (q ? 'has-q ' : '') + (why ? 'has-why ' : '') + (st.open[i] ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '"><code' + (val.includes('\n') ? ' class="gc-multi"' : '') + '>' + (g.lang === 'css' ? String(val).split('\n').map(hlCSS).join('\n') : /^<[a-zA-Z/!]/.test(val) ? hlHTML(val) : hlJS(val)) + '</code>'
+  // 17.11 (Кирилл): карточка со своим вопросом — как файл с кодом: шапка с именем файла, номера строк, вопрос — последней
+  // строкой-комментарием («// Что выведется?»), при открытии в ту же строку дописывается ответ, «почему» — полоской внизу
+  const lang = (v) => (g.lang === 'css' ? 'css' : /^<[a-zA-Z/!]/.test(v) ? 'html' : 'js');
+  const paintLine = (l, v) => (lang(v) === 'css' ? hlCSS(l) : lang(v) === 'html' ? hlHTML(l) : hlJS(l));
+  const cmt = (v, t) => (lang(v) === 'css' ? ['/* ', ' */'] : lang(v) === 'html' ? ['&lt;!-- ', ' --&gt;'] : ['// ', '']).join(t);
+  const fileCard = ([val, ans, cls, q, why], i) => {
+    const lines = String(val).split('\n'), on = !!st.open[i];
+    const qHtml = esc(q).replace(/`([^`]+)`/g, '<b class="gq-var">$1</b>') + ' <b class="gf-ans ty-' + (cls || 'number') + (on ? '' : ' gf-hide') + '"' + (on ? '' : ' aria-hidden="true"') + '>→ ' + esc(ans) + '</b>';
+    return '<button class="guess-card gfile has-q ' + (why ? 'has-why ' : '') + (on ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '">'
+      + '<span class="gf-head"><span class="dots"><i></i><i></i><i></i></span><span class="gf-name">' + esc(g.file || { css: 'style.css', html: 'index.html', js: 'script.js' }[lang(val)]) + '</span><span class="gf-state">' + (on ? '✓' : '?') + '</span></span>'
+      + '<code class="gc-multi gf-code">' + lines.map((l, k) => '<span class="gf-line"><i>' + (k + 1) + '</i><span>' + (l ? paintLine(l, val) : ' ') + '</span></span>').join('')
+      + '<span class="gf-line gf-qline"><i>' + (lines.length + 1) + '</i><span class="gf-q">' + cmt(val, qHtml) + '</span></span></code>'
+      + (on && st.tries && st.tries[i] !== undefined ? '<span class="gc-mine">ваш ответ: «' + esc(st.tries[i]) + '»</span>' : '')
+      + (why ? '<span class="guess-why">' + (on ? rich(why).replace(/<code\b[^>]*>/g, '<b class="gw">').replace(/<\/code>/g, '</b>') : '') + '</span>' : '') + '</button>';
+  };
+  return '<div class="guess-grid cols-' + (g.cols || 6) + '" style="grid-template-columns:repeat(' + (g.cols || 6) + ',minmax(0,1fr));grid-template-rows:repeat(' + Math.ceil(g.items.length / (g.cols || 6)) + ',minmax(0,1fr))">' + g.items.map((it, i) => (it[3] ? fileCard(it, i) : null)).map((h, i) => h || (([val, ans, cls, q, why]) => '<button class="guess-card ' + (q ? 'has-q ' : '') + (why ? 'has-why ' : '') + (st.open[i] ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '"><code' + (val.includes('\n') ? ' class="gc-multi"' : '') + '>' + (g.lang === 'css' ? String(val).split('\n').map(hlCSS).join('\n') : /^<[a-zA-Z/!]/.test(val) ? hlHTML(val) : hlJS(val)) + '</code>'
       // у карточки может быть свой вопрос (4-й элемент): «Чему равно `city`?» — он виден всегда, ответ появляется под ним
       + (q ? '<span class="guess-q">' + esc(q).replace(/`([^`]+)`/g, '<b class="gq-var">$1</b>') + '</span>' : '') + '<span class="guess-ans">' + (st.open[i] ? esc(ans) : q ? '?' : esc(g.prompt || '?')) + '</span>'
       + (st.open[i] && st.tries && st.tries[i] !== undefined ? '<span class="gc-mine">ваш ответ: «' + esc(st.tries[i]) + '»</span>' : '')
       // 5-й элемент — почему так (одной фразой); место под него занято всегда, чтобы карточка не прыгала
-      + (why ? '<span class="guess-why">' + (st.open[i] ? rich(why).replace(/<code\b[^>]*>/g, '<b class="gw">').replace(/<\/code>/g, '</b>') : '') + '</span>' : '') + '</button>').join('') + '</div>'
+      + (why ? '<span class="guess-why">' + (st.open[i] ? rich(why).replace(/<code\b[^>]*>/g, '<b class="gw">').replace(/<\/code>/g, '</b>') : '') + '</span>' : '') + '</button>')(g.items[i])).join('') + '</div>'
     + '<div class="buttons guess-bar">' + (attemptGate() ? '<span class="key-hint">Нажмите на карточку, напишите свой вариант — откроется ответ</span>' : '<button class="secondary" data-action="guess-all">Открыть все</button><button class="secondary" data-action="guess-reset">Закрыть все</button>') + '<span class="key-hint">Открыто: ' + opened + ' / ' + g.items.length + '</span></div>';
 }
 // lab: picks — значения x, rows — [подпись выражения с x, функция(x) → [результат как в коде, тип, пояснение]]
@@ -951,7 +966,7 @@ function eachBox(fn) {
     for (const el of parent.children) {
       // окно кода подстраивает шрифт под свободное место само (fitCode) — его не резервируем, резервируем соседей
       // [data-scan-skip] — размер задан самим видом по шагу (например, «экран 360px» в уроке про адаптив): не резервируем
-      if (el.tagName === 'svg' || el.tagName === 'SCRIPT' || el.tagName === 'IFRAME' || el.classList.contains('code-window') || el.hasAttribute('data-scan-skip')) continue;
+      if (el.tagName === 'svg' || el.tagName === 'SCRIPT' || el.tagName === 'IFRAME' || el.classList.contains('code-window') || el.classList.contains('gf-code') || el.hasAttribute('data-scan-skip')) continue; // gf-code — код в карточке-файле «Как думаете»: шрифт подбирается сам
       const d = getComputedStyle(el).display;
       if (d === 'none') continue;
       // имя — тег и первый «постоянный» класс; классы состояния (on, wiped, …) меняются от шага к шагу и в имя не входят
