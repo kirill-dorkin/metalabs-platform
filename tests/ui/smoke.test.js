@@ -888,7 +888,7 @@ ui('кнопка ключа помощника — у любой группы', 
 // 17.11 (Кирилл, урок 22 «Один номерок — два исхода»): прошли «кофе есть» до конца, переключили на «молока нет» —
 // а там сразу последний шаг, история уже рассказана. Другой вариант — с первого шага (так же лента «по очереди / Promise.all»).
 test('презентация: переключили вариант на слайде с шагами — снова шаг 1', { skip: !CHROME && 'нет Chrome' }, async () => {
-  const stepLabel = "[...document.querySelectorAll('.pane-heading span')].map((x) => x.textContent).find((t) => /^ШАГ/.test(t))";
+  const stepLabel = "([...document.querySelectorAll('.pane-heading span')].map((x) => x.textContent).find((t) => /^шаг/i.test(t)) || '').toUpperCase()";
   for (const [hash, last] of [['ticket', 3], ['all', 4]]) {
     await open(`/js/22/#${hash}`);
     assert.ok(await waitFor(`(${stepLabel}) === 'ШАГ 1 / ${last}'`), hash + ': открылся на шаге 1');
@@ -901,5 +901,20 @@ test('презентация: переключили вариант на сла�
     await tap('[data-action="conv"][data-value="1"]');
     assert.equal(await evaluate(stepLabel), `ШАГ 2 / ${last}`, hash + ': нажали уже выбранный вариант — шаг не сбрасывается');
   }
+  assert.deepEqual(errors(), []);
+});
+
+// 17.11 (Кирилл: «стиль презентации под таблетку, пока только в 22 уроке»): look: 'pill' в уроке — класс look-pill и
+// надпись над заголовком «5 · Как думаете»; другие уроки не меняются («02 / РАЗМИНКА»)
+ui('стиль «таблетка»: только в уроке с look: pill, другие уроки как были', async () => {
+  await open('/js/22/#5');
+  assert.ok(await waitFor("document.querySelector('.intro .tag')"), 'слайд урока 22');
+  assert.equal(await evaluate("document.body.classList.contains('look-pill')"), true, 'урок 22 — в стиле «таблетка»');
+  assert.equal(await evaluate("document.querySelector('.intro .tag b').textContent + ' · ' + document.querySelector('.intro .tag').lastChild.textContent"), '5 · Как думаете');
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.intro .tag')).textTransform"), 'none', 'надпись — обычными буквами');
+  await open('/js/14/#2');
+  assert.ok(await waitFor("document.querySelector('.intro .tag')"), 'слайд урока 14');
+  assert.equal(await evaluate("document.body.classList.contains('look-pill')"), false, 'урок 14 — прежний стиль');
+  assert.equal(await evaluate("document.querySelector('.intro .tag').textContent"), '02 / РАЗМИНКА');
   assert.deepEqual(errors(), []);
 });

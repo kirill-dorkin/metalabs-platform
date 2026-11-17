@@ -96,6 +96,7 @@ document.body.innerHTML = '<div class="dock" id="topbar" role="toolbar" aria-lab
   + '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
 
 document.body.classList.add('track-' + L.track);
+if (L.look) document.body.classList.add('look-' + L.look); // 17.11: стиль урока целиком (look: 'pill' — в духе «таблетки»: стекло, тонкие линии, Inter), engine.css «look-pill»
 document.body.classList.add('clean');
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -236,7 +237,12 @@ const state = () => store[current] || (store[current] = { step: 0 });
 const removeTags = (s) => String(s).replace(/<[^>]*>/g, '');
 const tok = (t, cls) => (t ? '<span class="token ' + cls + '">' + esc(t) + '</span>' : '');
 const pad = (n) => String(n).padStart(2, '0');
-const labelOf = (s, i) => pad(i + 1) + ' / ' + (s.tag || s.section || '').toUpperCase();
+const labelOf = (s, i) => {
+  const t = s.tag || s.section || '';
+  // стиль «таблетка» (look: 'pill'): «5 · Как думаете» — номер отдельно, текст обычными буквами
+  if (L.look === 'pill') return '<b>' + (i + 1) + '</b>' + esc(t.charAt(0).toUpperCase() + t.slice(1));
+  return pad(i + 1) + ' / ' + t.toUpperCase();
+};
 
 // ───────── Подсветка JavaScript / TypeScript
 const KW = 'const|let|var|function|return|if|else|true|false|null|undefined|typeof|new|for|of|in|while|do|break|continue|switch|case|default|class|this|async|await|import|export|from|try|catch|finally|throw|instanceof|type|interface|extends|implements|readonly|private|public|protected|enum|as|keyof|satisfies|unknown|any|never|void|string|number|boolean|abstract|static|get|set';
@@ -342,7 +348,7 @@ function head(s) { const lead = leadOf(s); return '<div class="intro"><span clas
 const goalText = (g) => (Array.isArray(g) ? g[0] : g);
 function cover() {
   const c = L.cover;
-  if (c.goals) return '<div class="cover-plain"><div class="overline"><i></i> ' + esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + L.n + '</div><h1>' + (c.h1 || esc(L.title)) + '</h1>' + (c.sub ? '<p class="cover-why">' + rich(c.sub) + '</p>' : '')
+  if (c.goals) return '<div class="cover-plain"><div class="overline"><i></i> ' + (L.look === 'pill' ? esc(TR.name) + ' <b></b> урок ' + L.n : esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + L.n) + '</div><h1>' + (c.h1 || esc(L.title)) + '</h1>' + (c.sub ? '<p class="cover-why">' + rich(c.sub) + '</p>' : '')
     + '<div class="cover-goals"><div class="caps">После урока вы сможете</div><ol>' + c.goals.map((g) => '<li><span>' + rich(goalText(g)) + '</span></li>').join('') + '</ol></div><button class="primary cover-start" data-action="next-slide">Начать урок →</button></div>';
   let art = '';
   if (c.console) {
@@ -356,7 +362,7 @@ function finish() {
   // Финал-эталон: те же цели, что на обложке, — «Проверьте себя». Не уверены — кнопка ведёт к слайду темы (goal[1] = id слайда).
   if (L.cover.goals) {
     const at = (id) => slides.findIndex((x) => x.id === id);
-    return '<div class="closing check"><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ИТОГ</span><h1>' + (e.h1 || 'Проверьте себя') + '</h1><p>' + rich(e.p || 'Прочитайте каждый пункт и ответьте себе честно: получится сделать это без подсказки? Не уверены — вернитесь к слайду.') + '</p>'
+    return '<div class="closing check"><span class="tag">' + (L.look === 'pill' ? esc(TR.name) + ' #' + L.n + ' · итог' : esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ИТОГ') + '</span><h1>' + (e.h1 || 'Проверьте себя') + '</h1><p>' + rich(e.p || 'Прочитайте каждый пункт и ответьте себе честно: получится сделать это без подсказки? Не уверены — вернитесь к слайду.') + '</p>'
       + '<ol class="check-list">' + L.cover.goals.map((g, i) => { const k = Array.isArray(g) ? at(g[1]) : -1; return '<li><span>' + (i + 1) + '</span><div>' + rich(goalText(g)) + '</div>' + (k >= 0 ? '<button class="secondary" data-action="goto" data-value="' + k + '">К слайду ' + (k + 1) + '</button>' : '') + '</li>'; }).join('') + '</ol>'
       + '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a><a class="secondary" href="./materials/homework.zip" download>↓ Домашнее задание</a>' + pcheckBtn('homework') + '<a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="./materials/SUMMARY.md" download>↓ Шпаргалка</a></div>'
       + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
@@ -394,7 +400,7 @@ function theoryView(s, st = {}) {
   const F = s.focus, k = F ? Math.min(st.step || 0, F.length - 1) : -1, range = F ? F[k] : null;
   const links = s.links ? '<div class="buttons site-links">' + s.links.map((l, i) => '<a class="' + (i ? 'secondary' : 'primary') + '" href="' + l[1] + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>').join('') + '</div>' : '';
   const hint = F ? '<div class="focus-hint"><b>' + (k + 1) + ' / ' + F.length + '</b> ' + (k < F.length - 1 ? 'Пробел — следующая часть' : 'все части разобраны') + '</div>' : '';
-  return '<div class="pair' + (F ? ' focusing' : '') + '"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || 'КОД') + '</div>' + codeBlock(s.code, { lang: s.lang, caption: s.file, focus: range }) + links + hint + '</div><div class="pane right theory-pane"><div class="pane-heading">ГЛАВНОЕ</div>'
+  return '<div class="pair' + (F ? ' focusing' : '') + '"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || 'КОД') + '</div>' + codeBlock(s.code, { lang: s.lang, caption: s.file, focus: range }) + links + hint + '</div><div class="pane right theory-pane"><div class="pane-heading">Главное</div>'
     + s.items.map((x, i) => '<div class="concept' + (F ? (i === k ? ' focus' : ' dim') : '') + '"><span>' + pad(i + 1) + '</span><div><h3>' + esc(x[0]) + '</h3><p>' + rich(x[1]) + '</p>' + term(x[2]) + '</div></div>').join('') + '</div></div>';
 }
 // «Попробуйте сами» (try): короткое задание на 2–3 минуты сразу после объяснения.
@@ -433,9 +439,9 @@ function tryView(s, st) {
   const linesBox = s.lines ? '<div class="try-say try-lines"><b>Что делает каждая строка</b><ul>' + s.lines.map(([c, t]) => '<li><code>' + hl(c, lang) + '</code><span>' + rich(t) + '</span></li>').join('') + '</ul></div>' : '';
   const check = s.expect && s.expect.length ? '<div class="try-check"><div class="caps">Проверка — в консоли должно быть</div>' + s.expect.map((l) => '<code>' + esc(l) + '</code>').join('') + '</div>'
     : ''; // для страниц проверка видна глазами в окне «Страница» — отдельный блок не нужен
-  return '<div class="pair try' + (s.page ? ' with-page' : '') + '"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || (SELF && !Array.isArray(s.code) && !s.page ? 'ДАННЫЕ — ПЕРЕПИШИТЕ В ' + esc(cap.toUpperCase()) : 'ДАННЫЕ')) + '</div>' + codeBlock(s.code, { caption: cap, lang })
+  return '<div class="pair try' + (s.page ? ' with-page' : '') + '"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || (SELF && !Array.isArray(s.code) && !s.page ? 'Данные — перепишите в ' + esc(cap) : 'Данные')) + '</div>' + codeBlock(s.code, { caption: cap, lang })
     + preview + check + (st.open && s.lines && !linesRight ? linesBox : '') + '</div>'
-    + '<div class="pane right"><div class="pane-heading">' + (SELF ? 'ЗАДАНИЕ' : 'ЧТО ВПИСАТЬ ВМЕСТО ___ — ОТВЕЧАЕМ ВСЛУХ') + '</div><div class="try-what"><b>Что</b><p>' + rich(s.task) + '</p></div>'
+    + '<div class="pane right"><div class="pane-heading">' + (SELF ? 'Задание' : 'Что вписать вместо ___ — отвечаем вслух') + '</div><div class="try-what"><b>Что</b><p>' + rich(s.task) + '</p></div>'
     + '<div class="try-how' + (st.open ? ' try-answer' : '') + '"><div class="try-head"><b>' + (st.open ? '✓ Решение' : s.how ? 'Как — вместо ___ своё' : 'Решение') + '</b>' + (following ? '' : btn) + '</div>'
     + (st.open && st.mine !== undefined ? '<div class="try-mine"><b>Ваш вариант</b><pre>' + esc(st.mine) + '</pre></div>' : '')
     + (st.open ? codeWindow(s.answerNotes || s.answer, { caption: file, lang }) : s.how ? codeWindow(s.how, { caption: file, lang }) : '<div class="try-wait">' + (following ? 'Решение покажет преподаватель.' : SELF ? 'Сначала напишите сами в VS Code.' : 'Сначала ответы вслух.') + '</div>') + '</div>'
@@ -457,7 +463,7 @@ function runView(s, st) {
   const vars = t.vars.length ? t.vars.map(([name, val, type, mark]) => '<div class="vt-row ' + (mark || '') + '"><code class="vt-name">' + esc(name) + '</code><span class="vt-val">' + hlJS(val) + '</span>' + badge(type, type) + '</div>').join('') : '<div class="vt-empty">Переменных пока нет</div>';
   const prev = d.steps[idx - 1];
   const logs = t.logs.length ? t.logs.map(([text, type], i) => '<div class="log ' + (i === t.logs.length - 1 && prev && prev.logs.length < t.logs.length ? 'new' : '') + '"><span class="log-' + type + '">' + esc(text) + '</span>' + (type ? badge(type, type) : '') + '</div>').join('') : '<div class="log-empty">Пока пусто</div>';
-  return '<div class="pair run-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(d.file || TR.file) + '</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(d.code, { active: [].concat(t.line) }) + stepButtons(idx, total) + '</div>'
+  return '<div class="pair run-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(d.file || TR.file) + '</span><span>Шаг ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(d.code, { active: [].concat(t.line) }) + stepButtons(idx, total) + '</div>'
     + '<div class="pane right"><div class="pane-heading"><span>ПАМЯТЬ И КОНСОЛЬ</span><span>что происходит</span></div><div class="mem-step">' + rich(t.label) + term(t.term) + '</div>'
     + '<div class="vt"><div class="caps">Переменные</div><div class="vt-grid' + (Math.max(...d.steps.map((x) => x.vars.length)) > 3 ? ' two' : '') + '">' + vars + '</div></div>'
     + '<div class="console-box"><div class="console-head"><span>Console</span><i>F12</i></div>' + logs + '</div></div></div>';
@@ -477,7 +483,7 @@ function memoryView(s, st) {
   const heap = (t.heap || []).map((o) => '<div class="m-obj ' + (o.fresh ? 'fresh' : '') + '" style="--c:' + refColor(o.id) + '"><div class="m-obj-head"><b>#' + esc(o.id) + '</b><span>' + (o.kind === 'array' ? 'массив [ ]' : o.kind && o.kind !== 'object' ? esc(o.kind) : 'объект { }') + '</span></div>'
     + (o.props.length ? o.props.map(([k, v, mark]) => '<div class="m-prop ' + (mark || '') + '"><span class="k">' + esc(k) + '</span>' + memVal(v) + '</div>').join('') : '<div class="m-prop empty">пусто</div>') + '</div>').join('') || '<div class="m-heap-empty">Объектов пока нет</div>';
   const logs = t.logs && t.logs.length ? t.logs.map((l) => '<div class="log"><span class="log-string">' + esc(l) + '</span></div>').join('') : '<div class="log-empty">Пока пусто</div>';
-  return '<div class="pair run-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(d.file || TR.file) + '</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(d.code, { active: [].concat(t.line) }) + stepButtons(idx, total) + '</div>'
+  return '<div class="pair run-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(d.file || TR.file) + '</span><span>Шаг ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(d.code, { active: [].concat(t.line) }) + stepButtons(idx, total) + '</div>'
     + '<div class="pane right"><div class="pane-heading"><span>ПАМЯТЬ</span><span>ярлыки → объекты</span></div><div class="mem-step">' + rich(t.label) + term(t.term) + '</div>'
     + '<div class="m-grid"><div class="m-col"><div class="caps">Переменные</div>' + vars + '</div><div class="m-col"><div class="caps">Объекты в памяти</div><div class="m-heap">' + heap + '</div></div></div>'
     + '<div class="console-box small"><div class="console-head"><span>Console</span><i>F12</i></div>' + logs + '</div></div></div>';
@@ -520,7 +526,7 @@ function domView(s, st) {
   const applied = d.steps.slice(0, idx + 1).map((x) => x.apply || '').filter(Boolean).join(';');
   const prev = d.steps[idx - 1];
   const logs = t.logs && t.logs.length ? t.logs.map(([text, type], i) => '<div class="log ' + (i === t.logs.length - 1 && prev && (prev.logs || []).length < t.logs.length ? 'new' : '') + '"><span class="log-' + (type || 'string') + '">' + esc(text) + '</span>' + (type ? badge(type, type) : '') + '</div>').join('') : '<div class="log-empty">Пока пусто</div>';
-  return '<div class="pair dom-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(d.file || 'script.js') + '</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(d.code, { active: [].concat(t.line || []) }) + stepButtons(idx, total) + '</div>'
+  return '<div class="pair dom-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(d.file || 'script.js') + '</span><span>Шаг ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(d.code, { active: [].concat(t.line || []) }) + stepButtons(idx, total) + '</div>'
     + '<div class="pane right"><div class="pane-heading"><span>СТРАНИЦА И КОНСОЛЬ</span><span>' + esc(d.page || 'index.html') + '</span></div><div class="mem-step">' + rich(t.label) + term(t.term) + '</div>'
     + '<div class="browser"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">' + esc(d.page || 'index.html') + '</span></div><iframe class="pv" tabindex="-1" title="Страница" srcdoc="' + esc(pageDoc(d.html, d.css, Object.assign({}, t, { apply: applied }))) + '"></iframe></div>'
     + '<div class="console-box small"><div class="console-head"><span>Console</span><i>F12</i></div>' + logs + '</div></div></div>';
@@ -535,7 +541,7 @@ function pageView(s, st) {
   const html = cur.html ?? (cur.lang === 'html' ? cur.code : '');
   // подпись шага — под кодом или (sayRight: длинный код, короткая страница) справа над браузером
   const say = '<div class="mem-step">' + rich(t.label) + term(t.term) + '</div>';
-  return '<div class="pair page-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(cur.file || (cur.lang === 'css' ? 'style.css' : 'index.html')) + '</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(cur.code, { lang: cur.lang, caption: cur.file, active: [].concat(t.line || []) }) + (d.sayRight ? '' : say) + stepButtons(idx, total) + '</div>'
+  return '<div class="pair page-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(cur.file || (cur.lang === 'css' ? 'style.css' : 'index.html')) + '</span><span>Шаг ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(cur.code, { lang: cur.lang, caption: cur.file, active: [].concat(t.line || []) }) + (d.sayRight ? '' : say) + stepButtons(idx, total) + '</div>'
     + '<div class="pane right"><div class="pane-heading"><span>' + esc(d.heading || 'ЧТО ПОКАЖЕТ БРАУЗЕР') + '</span><span>' + esc(cur.addr || 'index.html') + '</span></div>' + (d.sayRight ? say : '')
     + '<div class="browser"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">' + esc(cur.tab || cur.addr || 'index.html') + '</span></div><iframe class="pv" tabindex="-1" title="Страница" srcdoc="' + esc(pageDoc(html, cur.css, { sel: t.sel, all: t.all, zoom: d.zoom || 1.3 })) + '"></iframe></div></div></div>';
 }
@@ -606,7 +612,7 @@ function traceView(s, st) {
   const idx = Math.max(0, Math.min(st.step || 0, total - 1)), row = t.rows[idx];
   const rows = t.rows.slice(0, idx + 1).map((r, k) => '<tr class="' + (k === idx ? 'now' : '') + (r.ok === false ? ' stop' : '') + '">' + r.cells.map((c) => '<td>' + hlJS(String(c)) + '</td>').join('') + '</tr>').join('');
   const logs = t.rows.slice(0, idx + 1).filter((r) => r.log !== undefined).map((r) => '<div class="log"><span class="log-' + (r.logType || 'string') + '">' + esc(r.log) + '</span></div>').join('') || '<div class="log-empty">Пока пусто</div>';
-  return '<div class="pair tr-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(t.file || TR.file) + '</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(t.code, { active: [].concat(row.line) }) + stepButtons(idx, total) + '</div>'
+  return '<div class="pair tr-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(t.file || TR.file) + '</span><span>Шаг ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(t.code, { active: [].concat(row.line) }) + stepButtons(idx, total) + '</div>'
     + '<div class="pane right"><div class="pane-heading"><span>ТРАССИРОВКА</span><span>каждый проход — строка</span></div><div class="mem-step">' + rich(row.note) + term(row.term) + '</div>'
     + '<div class="tr-table"><table><tr>' + t.cols.map((c) => '<th>' + hlJS(c) + '</th>').join('') + '</tr>' + rows + '</table></div>'
     + '<div class="console-box small"><div class="console-head"><span>Console</span><i>F12</i></div>' + logs + '</div></div></div>';
@@ -667,7 +673,7 @@ function beltView(s, st) {
     }
   }
   const logs = (b.logs || []).filter((l) => l[0] <= idx).map((l) => '<div class="log"><span class="log-' + (l[2] || 'string') + '">' + esc(l[1]) + '</span></div>').join('');
-  return '<div class="pair bl-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(b.file || TR.file) + '</span><span>ШАГ ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(b.code, { active: [].concat(line || []) }) + stepButtons(idx, total) + '</div>'
+  return '<div class="pair bl-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(b.file || TR.file) + '</span><span>Шаг ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(b.code, { active: [].concat(line || []) }) + stepButtons(idx, total) + '</div>'
     + '<div class="pane right"><div class="pane-heading"><span>' + esc(m.toUpperCase()) + '</span><span>' + esc(what) + '</span></div><div class="mem-step">' + rich(label) + '</div>'
     + '<div class="bl-stage"><div class="bl-caps caps">массив</div><div class="bl-row">' + chips + '</div>' + fn
     + '<div class="bl-caps caps">' + (m === 'reduce' ? 'накопитель' : m === 'map' || m === 'filter' ? 'новый массив' : 'результат') + (final ? ' · <b>' + esc(b.result) + '</b>' : '') + '</div><div class="bl-row out">' + out + '</div></div>'
@@ -707,20 +713,20 @@ function bugsView(s, st) {
   const cap = B[i].file || (B[i].lang === 'html' ? 'index.html' : TR.file);
   // язык подсветки — из имени файла, если не задан (иначе CSS раскрашивался как JavaScript — бесцветно)
   const b = { ...B[i], lang: B[i].lang || (/\.css$/.test(cap) ? 'css' : /\.html?$/.test(cap) ? 'html' : undefined) };
-  const fixCol = '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>' + codeBlock(b.good, { lang: b.lang, caption: cap }) + '<p class="bug-why">' + rich(b.why) + '</p><button class="secondary small-btn bug-hide" data-action="bug-hide" data-value="' + i + '">Скрыть исправление</button></div>';
+  const fixCol = '<div class="bug-col"><div class="caps good-cap">✓ Исправлено</div>' + codeBlock(b.good, { lang: b.lang, caption: cap }) + '<p class="bug-why">' + rich(b.why) + '</p><button class="secondary small-btn bug-hide" data-action="bug-hide" data-value="' + i + '">Скрыть исправление</button></div>';
   // Новый вид: сверху «Задача 1, 2…» без названий, карточка с конкретной проблемой и вопросом, ниже код
   if (B.every((x) => x.problem && x.ask)) {
     return '<div class="bugs3"><div class="bug-nums">' + B.map((x, k) => '<button class="bug-num ' + (k === i ? 'active' : '') + ' ' + (st.open[k] ? 'done' : '') + '" data-action="bug-pick" data-value="' + k + '">Задача ' + (k + 1) + '</button>').join('') + '</div>'
       // карточка: проблема → вопрос → (после «Показать исправление») ответ; код обеим колонкам — во всю высоту
       + '<div class="bug-card' + (open ? ' solved' : '') + '"><p class="bug-problem">' + rich(b.problem) + '</p><p class="bug-ask">' + rich(b.ask) + '</p>' + (open ? '<div class="bug-answer-row"><p class="bug-answer">' + (st.why && st.why[i] !== undefined ? '<span class="bug-mine">Ваш ответ: «' + esc(st.why[i]) + '»</span>' : '') + rich(b.why) + '</p><button class="secondary small-btn bug-hide" data-action="bug-hide" data-value="' + i + '">Скрыть</button></div>' : '') + '</div>'
-      + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeBlock(b.bad, { lang: b.lang, caption: cap }) + '</div>'
-      + '<div class="bug-col"><div class="caps good-cap">✓ ИСПРАВЛЕНО</div>'
+      + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ошибкой</div>' + codeBlock(b.bad, { lang: b.lang, caption: cap }) + '</div>'
+      + '<div class="bug-col"><div class="caps good-cap">✓ Исправлено</div>'
       + (open ? codeBlock(b.good, { lang: b.lang, caption: cap, active: changed(b.bad, b.good) })
         : '<div class="bug-hidden"><p>' + (following ? 'Подумайте: в чём ошибка? Исправление покажет преподаватель.' : SELF ? 'Сначала ответьте сами.' : 'Сначала обсудите вслух.') + '</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>')
       + '</div></div></div>';
   }
   return '<div class="bugs2"><div class="bug-list">' + B.map((x, k) => '<button class="bug-tab ' + (k === i ? 'active' : '') + ' ' + (st.open[k] ? 'done' : '') + '" data-action="bug-pick" data-value="' + k + '"><span>' + pad(k + 1) + '</span>' + esc(x.title) + '</button>').join('') + '</div>'
-    + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ОШИБКОЙ</div>' + codeBlock(b.bad, { lang: b.lang, caption: cap }) + '</div>'
+    + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ошибкой</div>' + codeBlock(b.bad, { lang: b.lang, caption: cap }) + '</div>'
     + (open ? fixCol : '<div class="bug-hidden"><p>' + (following ? 'Почему не работает? Исправление покажет преподаватель.' : SELF ? 'Почему не работает? Ответьте сами.' : 'Почему не работает? Ответьте вслух.') + '</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>') + '</div></div>';
 }
 function practice(s, st) {
@@ -728,7 +734,7 @@ function practice(s, st) {
   pcheckLoad();
   if (TEACHER && liveRoom && PCHECK && PCHECK[s.practice]) setTimeout(pcLiveStart, 0);
   const remaining = st.remaining ?? s.minutes * 60;
-  return '<div class="practice-layout"><div class="task-list"><div class="pane-heading">ШАГ → ЧТО ПИШЕМ → ' + (joint ? 'ПОВТОРЯЕМ / НОВОЕ' : 'ПОДСКАЗКА') + '<span>' + esc(p.files) + '</span></div>'
+  return '<div class="practice-layout"><div class="task-list"><div class="pane-heading">Шаг → что пишем → ' + (joint ? 'повторяем / новое' : 'подсказка') + '<span>' + esc(p.files) + '</span></div>'
     + p.tasks.map((x, i) => '<div class="task-step pr-row"><i>' + pad(i + 1) + '</i><div class="pr-btn">' + esc(x[0]) + '</div>' + inlineCode(x[1]) + '<div class="pr-ret">→ ' + esc(x[2]) + '</div></div>').join('')
     + '<div class="tip">' + (p.tip || (joint && !SELF ? '<b>Пишет преподаватель на экране.</b> Перед каждым шагом группа подсказывает: что писать и что выведет консоль.' : null) || 'В файлах — только <b>ТЗ в комментариях</b>: что сделать, зачем и ' + ((L.track === 'html' || L.track === 'git') ? '«Проверьте:» — что увидеть на странице' : '«Проверка»') + '. Код пишем сами под каждым пунктом.') + '</div></div>'
     + '<div class="task-side"><div class="goal"><span class="caps">materials/' + s.practice + ' · ' + s.minutes + ' минут</span><h3>' + esc(p.title) + '</h3>'

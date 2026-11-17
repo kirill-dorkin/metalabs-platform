@@ -8,7 +8,7 @@
     { line: [], stack: [], api: ['⏱ 2000 мс прошло'], queue: ['() => кофе'], logs: ['1. Заказ принят', '2. Ждём…'], say: 'Прошло 2 секунды. Функция встаёт в очередь: выполнится, когда обычный код закончится.', term: 'queue — очередь' },
     { line: 4, stack: ['() => кофе'], api: [], queue: [], logs: ['1. Заказ принят', '2. Ждём…', '3. Кофе готов'], say: 'Обычный код закончился — функция из очереди выполняется: «3. Кофе готов».', term: 'event loop — цикл событий: берёт из очереди, когда свободно' },
   ];
-  const WAIT = 'const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));';
+  const WAIT = 'const wait = (ms) =>\n  new Promise((resolve) => setTimeout(resolve, ms));'; // две строки: одной длинной код в окне мельчал
 
   // Лента времени: полоса — ожидание (таймер, await), точка — мгновенное действие; logs — [мс, строка], n — сколько строк уже в консоли
   const TL = {
@@ -38,11 +38,11 @@
       ],
       logs: [[0, 'Готовим…'], [0, 'Можно занять столик'], [2000, 'Подано!']],
       steps: [
-        { t: 0, line: [9, 4], n: 1, say: '0 мс. Вызвали `serve()` — она начинает работать: «Готовим…».' },
-        { t: 0, line: 5, n: 1, say: '`await wait(2000)` — пауза на 2 секунды. Но на паузе только `serve`, остальной код не ждёт.', term: 'await — дождаться' },
-        { t: 0, line: 10, n: 2, say: 'Всё ещё 0 мс: строка после `serve()` выполняется сразу — «Можно занять столик».', term: 'non-blocking — не замирает' },
-        { t: 1000, line: 5, n: 2, say: '1 секунда. `serve` на паузе, а весь обычный код уже закончился.' },
-        { t: 2000, line: 6, n: 3, say: '2 секунды. Пауза закончилась — `serve` продолжает со следующей строки: «Подано!».' },
+        { t: 0, line: [10, 5], n: 1, say: '0 мс. Вызвали `serve()` — она начинает работать: «Готовим…».' },
+        { t: 0, line: 6, n: 1, say: '`await wait(2000)` — пауза на 2 секунды. Но на паузе только `serve`, остальной код не ждёт.', term: 'await — дождаться' },
+        { t: 0, line: 11, n: 2, say: 'Всё ещё 0 мс: строка после `serve()` выполняется сразу — «Можно занять столик».', term: 'non-blocking — не замирает' },
+        { t: 1000, line: 6, n: 2, say: '1 секунда. `serve` на паузе, а весь обычный код уже закончился.' },
+        { t: 2000, line: 7, n: 3, say: '2 секунды. Пауза закончилась — `serve` продолжает со следующей строки: «Подано!».' },
       ],
     },
     all: {
@@ -99,7 +99,7 @@
   };
 
   window.LESSON = {
-    track: 'js', n: 22, title: 'Асинхронность: setTimeout, Promise, async/await', standard: 2,
+    track: 'js', n: 22, title: 'Асинхронность: setTimeout, Promise, async/await', standard: 2, look: 'pill',
     timeline: TL, ticket: TICKET, // данные лент времени и номерка — для views и теста tests/lesson/async-timeline.test.js
     methods: ['setTimeout', 'setInterval', 'Promise', 'then', 'catch', 'async', 'await'],
     materials: {
@@ -153,7 +153,7 @@
       loop(s, st, h) {
         const i = Math.max(0, Math.min(st.step || 0, LOOP.length - 1)), t = LOOP[i];
         const box = (title, sub, items, cls) => '<div class="el-box ' + cls + '"><div class="el-head"><b>' + title + '</b><span>' + sub + '</span></div><div class="el-items">' + (items.length ? items.map((x) => '<div class="el-item">' + h.hlJS(x) + '</div>').join('') : '<div class="el-empty">пусто</div>') + '</div></div>';
-        return '<div class="pair el-pair"><div class="pane left"><div class="pane-heading"><span>script.js</span><span>ШАГ ' + (i + 1) + ' / ' + LOOP.length + '</span></div>' + h.codeWindow(LOOP_CODE, { active: [].concat(t.line) }) + '<div class="mem-step">' + h.rich(t.say) + h.term(t.term) + '</div>' + h.stepButtons(i, LOOP.length) + '</div>'
+        return '<div class="pair el-pair"><div class="pane left"><div class="pane-heading"><span>script.js</span><span>Шаг ' + (i + 1) + ' / ' + LOOP.length + '</span></div>' + h.codeWindow(LOOP_CODE, { active: [].concat(t.line) }) + '<div class="mem-step">' + h.rich(t.say) + h.term(t.term) + '</div>' + h.stepButtons(i, LOOP.length) + '</div>'
           + '<div class="pane right"><div class="el-grid">' + box('Сейчас', 'выполняется', t.stack, 'stack') + box('Браузер', 'считает время', t.api, 'api') + box('Очередь', 'ждут, когда освободится', t.queue, 'queue')
           + '<div class="el-box con"><div class="el-head"><b>Console</b><span>F12</span></div><div class="el-items">' + t.logs.map((l) => '<div class="log"><span class="log-string">' + h.esc(l) + '</span></div>').join('') + '</div></div></div></div></div>';
       },
@@ -173,7 +173,7 @@
         const lanes = V.tracks.map((tr) => '<div class="tl-lane">' + tr.bars.map(bar).join('') + '</div>').join('');
         const logs = V.logs.slice(0, t.n).map(([ms, text]) => '<div class="tl-log"><span>' + ms + ' мс</span><code>' + h.esc(text) + '</code></div>').join('') || '<div class="tl-log empty">пока пусто</div>';
         const picks = vs.length > 1 ? '<div class="tl-picks">' + vs.map((v, k) => '<button class="conv-pick ' + (k === vi ? 'on' : '') + '" data-action="conv" data-value="' + k + '">' + h.esc(v.label) + '</button>').join('') + '</div>' : '';
-        return '<div class="pair tl-pair"><div class="pane left"><div class="pane-heading"><span>script.js</span><span>ШАГ ' + (i + 1) + ' / ' + V.steps.length + '</span></div>' + picks + h.codeWindow(V.code, { active: [].concat(t.line || []) }) + h.stepButtons(i, V.steps.length) + '</div>'
+        return '<div class="pair tl-pair"><div class="pane left"><div class="pane-heading"><span>script.js</span><span>Шаг ' + (i + 1) + ' / ' + V.steps.length + '</span></div>' + picks + h.codeWindow(V.code, { active: [].concat(t.line || []) }) + h.stepButtons(i, V.steps.length) + '</div>'
           + '<div class="pane right"><div class="tl-clock"><span>прошло</span><b>' + now.toLocaleString('ru-RU') + ' мс</b></div>'
           + '<div class="tl-chart m-keep"><div class="tl-names"><div class="tl-axis-pad"></div>' + names + '</div><div class="tl-plot"><div class="tl-axis">' + ticks.join('') + '</div>' + lanes + '<div class="tl-now" style="left:' + pct(now) + '%"></div></div></div>'
           + '<div class="tl-console"><div class="caps">Console</div>' + logs + '</div>'
@@ -199,7 +199,7 @@
         const state = i === 0 ? ['pending', 'ожидание', '⏳', 'кофе пока нет'] : ok ? ['fulfilled', 'выполнено', '✓', '"Латте"'] : ['rejected', 'отклонено', '✗', 'Error: Молоко кончилось'];
         const cls = i === 0 ? 'wait' : ok ? 'good' : 'bad';
         const handler = (name, on) => '<div class="tk-h ' + (i < 2 ? '' : on ? 'on' : 'off') + '"><code>.' + name + '(…)</code><span>' + (i < 2 ? 'ждёт' : on ? 'сработал' : 'пропущен') + '</span></div>';
-        return '<div class="pair tk-pair"><div class="pane left"><div class="pane-heading"><span>script.js</span><span>ШАГ ' + (i + 1) + ' / ' + TICKET.steps + '</span></div>'
+        return '<div class="pair tk-pair"><div class="pane left"><div class="pane-heading"><span>script.js</span><span>Шаг ' + (i + 1) + ' / ' + TICKET.steps + '</span></div>'
           + '<div class="tl-picks"><button class="conv-pick ' + (ok ? 'on' : '') + '" data-action="conv" data-value="0">☕ кофе есть</button><button class="conv-pick ' + (ok ? '' : 'on') + '" data-action="conv" data-value="1">🥛 молока нет</button></div>'
           + h.codeWindow(V.code, { active: [].concat(V.lines[i]) }) + h.stepButtons(i, TICKET.steps) + '</div>'
           + '<div class="pane right"><div class="tk-card ' + cls + '"><div class="caps">обещание · номерок</div><div class="tk-state"><i>' + state[2] + '</i><div><b>' + state[1] + '</b><span>' + state[0] + '</span></div></div><div class="tk-value">' + h.esc(state[3]) + '</div></div>'
@@ -308,7 +308,7 @@
 
       // ── async / await
       { self: "Новое: `async` и `await` — дождаться обещания прямо внутри функции, как будто это обычный код сверху вниз. Подумайте, что получится, и только потом откройте карточку.", type: 'guess', demo: 'await', tag: 'как думаете', section: 'async / await', title: 'Кто <em>ждёт</em>?', lead: 'Новое слово: await — «дождись». Вся программа или только одна функция?', minutes: 2, notes: 'Первая карточка — главная: ждёт только функция, код снаружи идёт дальше.' },
-      { self: "`await` — «дождись обещания и дай результат». Его можно писать только в функции, у которой впереди слово `async`.\n\n`wait(ms)` — маленький помощник: обещание, которое выполнится через `ms` миллисекунд. Его пишут в начале файла.\n\nНа паузе только сама функция. Обычный код не ждёт — поэтому «Можно занять столик» появляется раньше, чем «Подано!».", focus: [[3, 7], [5, 5], [9, 14]], id: 'await', type: 'theory', tag: 'тема 4 из 5', section: 'async / await', title: 'async / await — <em>подождать в функции</em>', lead: 'Вы с номерком за столиком — а кафе тем временем работает дальше.', minutes: 3,
+      { self: "`await` — «дождись обещания и дай результат». Его можно писать только в функции, у которой впереди слово `async`.\n\n`wait(ms)` — маленький помощник: обещание, которое выполнится через `ms` миллисекунд. Его пишут в начале файла.\n\nНа паузе только сама функция. Обычный код не ждёт — поэтому «Можно занять столик» появляется раньше, чем «Подано!».", focus: [[4, 8], [6, 6], [10, 15]], id: 'await', type: 'theory', tag: 'тема 4 из 5', section: 'async / await', title: 'async / await — <em>подождать в функции</em>', lead: 'Вы с номерком за столиком — а кафе тем временем работает дальше.', minutes: 3,
         code: WAIT + '\n\nasync function serve() {\n  console.log("Готовим…");\n  await wait(2000);           // пауза ВНУТРИ функции\n  console.log("Подано!");\n}\n\nserve();\nconsole.log("Можно занять столик");\n\n// Готовим…\n// Можно занять столик\n// (через 2 с) Подано!',
         items: [['async', 'Слово перед функцией. Разрешает внутри писать `await`.', 'async function — асинхронная функция'], ['await', 'Пауза, пока обещание не выполнится, — и сразу его результат.', 'await — дождаться'], ['Ждёт только функция', 'Обычный код идёт дальше — «Можно занять столик» сразу.', 'non-blocking — не замирает']],
         notes: 'await — то же, что .then, только читается сверху вниз. Функцию wait пусть перепишут себе — она будет во всей практике.' },
@@ -322,7 +322,7 @@
 
       // ── ошибки и Promise.all
       { self: "Последнее: что делать, если что-то пошло не так, и как ждать несколько дел сразу. Подумайте, что получится, и только потом откройте карточку.", type: 'guess', demo: 'errors', tag: 'как думаете', section: 'Ошибки и all', title: 'Что будет <em>после ошибки</em>?', lead: 'Новые слова: try — «попробуй», catch — «поймай», throw — «брось».', minutes: 2, notes: 'Подсказка: «после ошибки код в try продолжается?» — нет.' },
-      { self: "Если что-то пошло не так — сервер не ответил, денег не хватило, — ошибку нужно поймать и показать понятное сообщение, а не красную ошибку в консоли.\n\n`try { … }` — «попробуй». Если внутри ошибка или обещание отклонено, код сразу прыгает в `catch (error) { … }`; в `error.message` — текст ошибки. `throw new Error(\"…\")` — так ошибку создают сами.\n\n`finally { … }` — выполнится в любом случае: например, убрать значок загрузки.", focus: [[3, 11], [12, 13], [14, 16]], id: 'errors', type: 'theory', tag: 'тема 5 из 5', section: 'Ошибки и all', title: 'try / catch — <em>поймать ошибку</em>', lead: 'Карта не прошла — продавец говорит понятно, что случилось, а не молча уходит.', minutes: 3,
+      { self: "Если что-то пошло не так — сервер не ответил, денег не хватило, — ошибку нужно поймать и показать понятное сообщение, а не красную ошибку в консоли.\n\n`try { … }` — «попробуй». Если внутри ошибка или обещание отклонено, код сразу прыгает в `catch (error) { … }`; в `error.message` — текст ошибки. `throw new Error(\"…\")` — так ошибку создают сами.\n\n`finally { … }` — выполнится в любом случае: например, убрать значок загрузки.", focus: [[4, 12], [13, 14], [15, 17]], id: 'errors', type: 'theory', tag: 'тема 5 из 5', section: 'Ошибки и all', title: 'try / catch — <em>поймать ошибку</em>', lead: 'Карта не прошла — продавец говорит понятно, что случилось, а не молча уходит.', minutes: 3,
         code: WAIT + '\n\nasync function pay(sum) {\n  await wait(500);\n  if (sum < 250) throw new Error("Не хватает денег");\n  return "Оплачено";\n}\n\nasync function checkout() {\n  try {\n    console.log(await pay(100));\n  } catch (error) {\n    console.log("Ошибка: " + error.message);\n  } finally {\n    console.log("Касса свободна");\n  }\n}\ncheckout();',
         rules: { allow: ['code'], why: 'try, catch и finally — одна конструкция, делить нельзя' },
         items: [['try', 'Пробуем. `pay` бросила ошибку (`throw`) — сразу прыгаем в `catch`.', 'try — попытка'], ['catch', 'Ловит ошибку. `error.message` — её текст.', 'catch — поймать'], ['finally', 'В любом случае: и при успехе, и при ошибке.', 'finally — в конце']],
@@ -352,13 +352,13 @@
       joint: {
         title: 'Заказ в кафе с ожиданием', files: 'index.html · script.js',
         tasks: [
-          ['Кофе позже', 'setTimeout', 'НОВОЕ'],
+          ['Кофе позже', 'setTimeout', 'новое'],
           ['Ноль секунд', 'setTimeout(…, 0)', 'порядок'],
-          ['Отсчёт', 'setInterval + clear', 'НОВОЕ'],
-          ['Обещание', 'new Promise + then', 'НОВОЕ'],
-          ['Отказ', 'reject + catch', 'НОВОЕ'],
-          ['Подача', 'async / await', 'НОВОЕ'],
-          ['Оплата', 'try / catch', 'НОВОЕ'],
+          ['Отсчёт', 'setInterval + clear', 'новое'],
+          ['Обещание', 'new Promise + then', 'новое'],
+          ['Отказ', 'reject + catch', 'новое'],
+          ['Подача', 'async / await', 'новое'],
+          ['Оплата', 'try / catch', 'новое'],
           ['Обед', 'Promise.all', 'параллельно'],
         ],
       },
