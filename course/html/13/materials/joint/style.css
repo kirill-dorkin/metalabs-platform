@@ -9,7 +9,7 @@ body { margin: 0; font-family: Arial, sans-serif; background: #f6f3ee; }
 .page { max-width: 460px; margin: 0 auto; padding: 24px 16px; }
 
 /*
-  ── ШАГ 6 · ФОРМА В СТОЛБИК (урок 10: grid) ──
+  ── ШАГ 6 · ФОРМА В СТОЛБИК ──
   Что: .form — grid, gap 10px.
        Поля input, select, textarea — ширина 100%,
        padding 10px 12px, рамка 1px solid #cfcac0,
@@ -35,7 +35,7 @@ body { margin: 0; font-family: Arial, sans-serif; background: #f6f3ee; }
 
 
 /*
-  ── ШАГ 7 · ФОКУС И КНОПКА (новое: :focus) ──
+  ── ШАГ 7 · ФОКУС И КНОПКА ──
   Что: input:focus, select:focus, textarea:focus —
        рамка border-color #1d3557, outline: none.
        button — padding 14px, фон #1d3557, белый текст,
