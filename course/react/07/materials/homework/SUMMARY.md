@@ -1,18 +1,18 @@
 # React #7. React Router: страницы и параметры — шпаргалка
 
 ## Маршруты (routes)
-- `` + ``.
+- `<Routes>` + `<Route path element>`.
 - BrowserRouter — в main.tsx.
 - `path="*"` — 404, если ничего не подошло.
 
 ## Ссылки (links)
-- `` — без перезагрузки.
-- `` — класс active.
+- `<Link to="/menu">` — без перезагрузки.
+- `<NavLink>` — класс active.
 - `end` — для «/».
 
 ## Каркас (layout)
 - Route внутри Route.
-- Дочерний — в ``.
+- Дочерний — в `<Outlet />`.
 - `index` — страница по умолчанию.
 
 ## Параметры (:id)

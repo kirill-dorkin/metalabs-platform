@@ -26,7 +26,7 @@
 - `m.total(…)`.
 
 ## Запуск (type="module")
-- ``.
+- `<script type="module" src="main.js">`.
 - Только через сервер — Live Server.
 - Путь: `./` и `.js` обязательно.
 

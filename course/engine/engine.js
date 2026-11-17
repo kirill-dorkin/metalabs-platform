@@ -427,7 +427,8 @@ function tryView(s, st) {
   const btn = st.open ? '<button class="secondary try-btn" data-action="try-close">Скрыть решение</button>' : '<button class="primary try-btn" data-action="try-open">Показать решение</button>';
   const dark = !document.body.classList.contains('light');
   // widths (адаптив, 16.11): одна страница в окнах разной ширины рядом — [[ширина, подпись, масштаб]]; @media срабатывают по-настоящему
-  const docOf = (zoom) => '<!doctype html><html><head><meta charset="utf-8"><style>' + (zoom ? 'html{zoom:' + zoom + '}' : '') + (s.base || '') + (dark ? s.baseDark || '' : '') + (st.open ? s.answer : '') + '</style></head><body>' + s.page + (s.scroll ? scrollDemo(s.scroll) : '') + (s.hover ? hoverDemo(s.hover) : '') + '</body></html>';
+  // pageOpen (HTML-уроки, 18.11): решение — разметка, поэтому после «Показать решение» страница заменяется целиком
+  const docOf = (zoom) => '<!doctype html><html><head><meta charset="utf-8"><style>' + (zoom ? 'html{zoom:' + zoom + '}' : '') + (s.base || '') + (dark ? s.baseDark || '' : '') + (st.open && !s.pageOpen ? s.answer : '') + '</style></head><body>' + (st.open && s.pageOpen ? s.pageOpen : s.page) + (s.scroll ? scrollDemo(s.scroll) : '') + (s.hover ? hoverDemo(s.hover) : '') + '</body></html>';
   const doc = s.page ? docOf(s.widths ? 0 : s.zoom || 1.5) : '';
   const fh = s.frameH || 300;
   const devs = s.widths ? '<div class="try-devs">' + s.widths.map(([w, label, z]) => '<div class="try-dev"><div class="try-dev-cap"><b>' + esc(label) + '</b><span>' + w + ' px</span></div><div class="browser" style="width:' + Math.round(w * z) + 'px;height:' + fh + 'px"><iframe class="pv" tabindex="-1" title="' + esc(label) + '" style="width:' + w + 'px;height:' + Math.round(fh / z) + 'px;zoom:' + z + ';flex:none" srcdoc="' + esc(doc) + '"></iframe></div></div>').join('') + '</div>' : '';

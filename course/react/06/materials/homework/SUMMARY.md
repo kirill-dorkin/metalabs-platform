@@ -11,12 +11,12 @@
 - select, textarea — как input.
 
 ## Отправка (submit)
-- ``.
+- `<form onSubmit={handleSubmit}>`.
 - `e.preventDefault()` первой строкой.
 - Кнопка-не-отправка: `type="button"`.
 
 ## Объект формы (form state)
-- `useState(emptyForm)`.
+- `useState<FormState>(emptyForm)`.
 - `setForm({ ...form, title })`.
 - Сброс — `setForm(emptyForm)`.
 

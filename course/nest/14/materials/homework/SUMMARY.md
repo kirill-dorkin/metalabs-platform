@@ -11,7 +11,7 @@
 - POST с JSON → сначала OPTIONS.
 
 ## Клиент (api.ts)
-- Один `request(method, path, body)`.
+- Один `request<T>(method, path, body)`.
 - Адрес — `import.meta.env.VITE_API_URL`.
 - `Content-Type: application/json`.
 

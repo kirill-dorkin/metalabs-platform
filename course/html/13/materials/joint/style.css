@@ -9,12 +9,25 @@ body { margin: 0; font-family: Arial, sans-serif; background: #f6f3ee; }
 .page { max-width: 460px; margin: 0 auto; padding: 24px 16px; }
 
 /*
-  ── ШАГ 6 · ФОРМА В СТОЛБИК ──
-  Что: .form — grid, gap 10px (урок 10).
+  ── ШАГ 6 · ФОРМА В СТОЛБИК (урок 10: grid) ──
+  Что: .form — grid, gap 10px.
        Поля input, select, textarea — ширина 100%,
        padding 10px 12px, рамка 1px solid #cfcac0,
        скругление 10px, шрифт как у страницы:
        font: inherit.
+  Зачем: поля сами не берут шрифт страницы и разной ширины —
+         одно правило делает их одинаковыми.
+  Как: .form {
+         display: ___;
+         gap: 10px;
+       }
+       input, select, textarea {
+         width: ___;
+         padding: 10px 12px;
+         border: 1px solid #cfcac0;
+         border-radius: 10px;
+         font: ___;
+       }
   Проверьте: поля во всю ширину формы, стоят столбиком с
              промежутком 10px, шрифт в полях такой же, как
              на странице.
@@ -22,11 +35,21 @@ body { margin: 0; font-family: Arial, sans-serif; background: #f6f3ee; }
 
 
 /*
-  ── ШАГ 7 · ФОКУС И КНОПКА ──
+  ── ШАГ 7 · ФОКУС И КНОПКА (новое: :focus) ──
   Что: input:focus, select:focus, textarea:focus —
        рамка border-color #1d3557, outline: none.
        button — padding 14px, фон #1d3557, белый текст,
        без рамки, скругление 10px; при наведении — #0f2540.
+  Зачем: видно, в каком поле курсор, — даже если заполнять
+         клавиатурой. Свою рамку даём вместо обводки браузера.
+  Как: input:___, select:___, textarea:___ {
+         border-color: #1d3557;
+         outline: ___;
+       }
+       button { padding: 14px; background: #1d3557;
+                color: #ffffff; border: none;
+                border-radius: 10px; }
+       button:___ { background: #0f2540; }
   Проверьте: кликните в поле — рамка тёмно-синяя #1d3557,
              синей обводки браузера нет. Кнопка
              тёмно-синяя, при наведении темнеет.

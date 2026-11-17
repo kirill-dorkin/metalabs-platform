@@ -8,7 +8,7 @@
 ## Возврат (return)
 - `[value, set] as const` — кортеж.
 - Или объект `{ data, status, reload }`.
-- Generic `` — типы снаружи.
+- Generic `<T>` — типы снаружи.
 
 ## Готовые (examples)
 - useToggle, useCounter.

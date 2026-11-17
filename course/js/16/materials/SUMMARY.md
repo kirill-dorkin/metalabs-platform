@@ -37,7 +37,7 @@
 4. `let count = 0` внутри обработчика — сбрасывается при каждом клике.
 5. `input.value` — строка: `"5" + 10` → `"510"`.
 6. `"change"` срабатывает, когда поле потеряло фокус, `"input"` — на каждую букву.
-7. Если в кнопке есть ``, `event.target` может быть span → `event.target.closest("button")`.
+7. Если в кнопке есть `<span>`, `event.target` может быть span → `event.target.closest("button")`.
 8. Без `defer` кнопка ещё не найдена → `Cannot read properties of null (reading 'addEventListener')`.
 9. Код после `addEventListener` выполняется сразу, обработчик — потом.
 10. Повесили слушатель дважды — функция сработает два раза на один клик.

@@ -1,7 +1,7 @@
 # HTML&CSS #5. Знакомство с CSS — шпаргалка
 
 ## Подключение (link)
-- `` в head.
+- `<link rel="stylesheet" href="style.css">` в head.
 - href — относительный путь.
 - Не в атрибуте `style`.
 

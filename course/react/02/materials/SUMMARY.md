@@ -1,7 +1,7 @@
 # React #2. Компоненты, props и CSS Modules — шпаргалка
 
 ## Props (параметры)
-- ``.
+- `<Card title="Латте" price={250} />`.
 - Принимаем: `({ title, price }: Props)`.
 - Строки — в кавычках, остальное — в `{}`.
 
@@ -13,7 +13,7 @@
 ## По умолчанию (defaults)
 - `isHit?: boolean` в типе.
 - `isHit = false` в деструктуризации.
-- `` = `isHit={true}`.
+- `<Card isHit />` = `isHit={true}`.
 
 ## children (содержимое)
 - `children: React.ReactNode`.

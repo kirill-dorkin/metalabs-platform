@@ -2,7 +2,7 @@
 
 ## Подключить (setup)
 - `new QueryClient()`.
-- ``.
+- `<QueryClientProvider client={…}>`.
 - retry: false — для учёбы.
 
 ## Запрос (useQuery)

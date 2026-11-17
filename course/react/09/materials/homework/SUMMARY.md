@@ -7,12 +7,12 @@
 
 ## Создать (create)
 - Свой файл: `XContext.tsx`.
-- `createContext(null)`.
+- `createContext<Value | null>(null)`.
 - Тип Value — данные + функции.
 
 ## Провайдер (provider)
 - Компонент с useState внутри.
-- `{children}`.
+- `<Ctx.Provider value={{ … }}>{children}`.
 - Вычисления — тоже там.
 
 ## Хук (useX)

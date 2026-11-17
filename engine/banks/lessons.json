@@ -1673,7 +1673,7 @@
     {
      "id": "no-name",
      "skill": "send",
-     "slide": 4,
+     "slide": 6,
      "type": "single",
      "text": "<input type=\"text\" id=\"city\" value=\"Бишкек\"> — что получит сервер от этого поля?",
      "options": [
@@ -1688,7 +1688,7 @@
     {
      "id": "select-value",
      "skill": "send",
-     "slide": 6,
+     "slide": 18,
      "type": "single",
      "text": "Выбран <option value=\"laptop\">Ноутбук</option> в <select name=\"device\">. Что отправится?",
      "options": [
@@ -1703,7 +1703,7 @@
     {
      "id": "radio-group",
      "skill": "send",
-     "slide": 6,
+     "slide": 18,
      "type": "single",
      "text": "Нужно выбрать ОДИН способ оплаты из трёх. Как оформить radio?",
      "options": [
@@ -1718,7 +1718,7 @@
     {
      "id": "label-for",
      "skill": "label",
-     "slide": 3,
+     "slide": 11,
      "type": "single",
      "text": "Как связать подпись «Телефон» с полем?",
      "options": [
@@ -1748,7 +1748,7 @@
     {
      "id": "types",
      "skill": "types",
-     "slide": 5,
+     "slide": 14,
      "type": "multi",
      "text": "Что даёт type=\"email\"? Выберите все.",
      "options": [
@@ -1766,7 +1766,7 @@
     {
      "id": "required",
      "skill": "types",
-     "slide": 4,
+     "slide": 14,
      "type": "single",
      "text": "Как сделать, чтобы форма не отправилась с пустым телефоном?",
      "options": [
@@ -1781,7 +1781,7 @@
     {
      "id": "focus",
      "skill": "style",
-     "slide": 7,
+     "slide": 23,
      "type": "single",
      "text": "Что сделать, если убрали outline у поля в :focus?",
      "options": [

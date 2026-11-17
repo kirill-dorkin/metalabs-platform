@@ -1,7 +1,7 @@
 # TypeScript #6. TypeScript в браузере: DOM и fetch — шпаргалка
 
 ## Элементы (DOM)
-- `querySelector("#q")`.
+- `querySelector<HTMLInputElement>("#q")`.
 - По тегу тип выводится сам.
 - Результат — `T | null`.
 
@@ -16,7 +16,7 @@
 - `e.target` — уточнять через `as`.
 
 ## fetch (Promise<T>)
-- `async function load(): Promise`.
+- `async function load(): Promise<Product[]>`.
 - `res.ok` → иначе throw.
 - `res.json()` — any: указываем тип.
 

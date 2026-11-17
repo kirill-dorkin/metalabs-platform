@@ -1,9 +1,9 @@
 # React #12. Redux в компонентах — шпаргалка
 
 ## Подключить (setup)
-- `` в main.tsx.
-- hooks.ts: `useSelector.withTypes()`.
-- `useDispatch.withTypes()`.
+- `<Provider store={store}>` в main.tsx.
+- hooks.ts: `useSelector.withTypes<RootState>()`.
+- `useDispatch.withTypes<AppDispatch>()`.
 
 ## Читать (select)
 - `const x = useAppSelector(selectX)`.

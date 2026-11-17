@@ -26,12 +26,12 @@
 - Текст со страницы — строка → `Number()`.
 
 ## Подключение (defer)
-- `` — ждать HTML.
+- `<script src="script.js" defer>` — ждать HTML.
 - Без defer в head — `null`.
 - Или скрипт в конце body.
 
 ## Исключения и ловушки
-1. `querySelector("card")` — ищет тег ``. Класс — с точкой: `".card"`.
+1. `querySelector("card")` — ищет тег `<card>`. Класс — с точкой: `".card"`.
 2. `#` — для id, `.` — для класса. Перепутали — `null`.
 3. `null` — не ошибка. Ошибка — когда читаем свойство у `null`.
 4. Текст ошибки «Cannot read properties of null» → проверьте селектор и `defer`.

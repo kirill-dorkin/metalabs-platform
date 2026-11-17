@@ -682,6 +682,19 @@ ui('презентация: #media — открывается слайд с эт
   assert.deepEqual(errors(), []);
 });
 
+// 18.11: «Заполните пропуски» в HTML-уроке — решение-разметка заменяет страницу (pageOpen); раньше движок вставлял ответ
+// только как CSS, и форма не менялась. Под формой браузер сам пишет, что уйдёт на сервер и почему не отправится
+ui('презентация: пропуски с живой формой — до решения и после', async () => {
+  const sent = 'document.querySelector(".try-page iframe")?.contentDocument?.querySelector(".sent")?.innerText || ""';
+  await open('/html/13/#16');
+  assert.ok(await waitFor(`/УЙДЁТ НА СЕРВЕР|Уйдёт на сервер/.test(${sent})`), 'до решения: ' + await evaluate(sent));
+  assert.match(await evaluate(sent), /email=aigul@/);
+  await open('/html/13/?open#16');
+  assert.ok(await waitFor(`/не отправится/i.test(${sent})`), 'после решения: ' + await evaluate(sent));
+  assert.match(await evaluate(sent), /неполный адрес[\s\S]*пустое обязательное поле/);
+  assert.deepEqual(errors(), []);
+});
+
 // 16.11 (Кирилл: «при открытии меню очень лагает»): под меню размывалась вся презентация (backdrop-filter на весь экран
 // и на панели) — замер: первый кадр открытия 183 мс вместо 17. Под меню и у боковых панелей — без размытия
 ui('презентация: меню открывается без размытия всего экрана (иначе рывок)', async () => {

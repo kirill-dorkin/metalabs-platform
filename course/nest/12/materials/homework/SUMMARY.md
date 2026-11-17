@@ -11,7 +11,7 @@
 - Секрет — из .env.
 
 ## Проверить (JwtGuard)
-- `Authorization: Bearer `.
+- `Authorization: Bearer <токен>`.
 - `verifyAsync` — подпись и срок.
 - Ошибка → 401.
 

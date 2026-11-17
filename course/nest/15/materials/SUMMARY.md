@@ -11,7 +11,7 @@
 - `useMe()` с `staleTime: Infinity`.
 
 ## Охрана (RequireAuth)
-- Нет токена → ``.
+- Нет токена → `<Navigate to="/login" />`.
 - `state.from` — вернуть после входа.
 - Сначала `/me` — жив ли токен.
 

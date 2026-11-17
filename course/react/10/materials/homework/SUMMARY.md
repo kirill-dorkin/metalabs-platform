@@ -1,7 +1,7 @@
 # React #10. Оптимизация и useRef — шпаргалка
 
 ## useRef (ref)
-- `useRef(null)` + `ref={…}`.
+- `useRef<HTMLInputElement>(null)` + `ref={…}`.
 - `.current` — элемент после показа.
 - Значение без рендера: id, счётчик.
 

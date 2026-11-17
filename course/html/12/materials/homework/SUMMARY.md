@@ -11,7 +11,7 @@
 - Медиа — ниже базовых стилей.
 
 ## viewport (meta)
-- ``.
+- `<meta name="viewport" content="width=device-width…">`.
 - Без него телефон рисует как 980px.
 - Проверка — F12 → режим устройства.
 
