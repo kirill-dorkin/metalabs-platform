@@ -840,3 +840,22 @@ ui('кнопка ключа помощника — у любой группы', 
   assert.ok(await waitFor('document.querySelector("#anketaCard #helperKey")', 8000), 'кнопка ключа');
   assert.deepEqual(errors(), []);
 });
+
+// 17.11 (Кирилл, урок 22 «Один номерок — два исхода»): прошли «кофе есть» до конца, переключили на «молока нет» —
+// а там сразу последний шаг, история уже рассказана. Другой вариант — с первого шага (так же лента «по очереди / Promise.all»).
+test('презентация: переключили вариант на слайде с шагами — снова шаг 1', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const stepLabel = "[...document.querySelectorAll('.pane-heading span')].map((x) => x.textContent).find((t) => /^ШАГ/.test(t))";
+  for (const [hash, last] of [['ticket', 3], ['all', 4]]) {
+    await open(`/js/22/#${hash}`);
+    assert.ok(await waitFor(`(${stepLabel}) === 'ШАГ 1 / ${last}'`), hash + ': открылся на шаге 1');
+    for (let k = 1; k < last; k++) await tap('[data-action="next-step"]');
+    assert.ok(await waitFor(`(${stepLabel}) === 'ШАГ ${last} / ${last}'`), hash + ': дошли до последнего шага');
+    await tap('[data-action="conv"][data-value="1"]');
+    assert.ok(await waitFor(`document.querySelector('[data-action="conv"][data-value="1"]').classList.contains('on')`), hash + ': второй вариант выбран');
+    assert.equal(await evaluate(stepLabel), `ШАГ 1 / ${last}`, hash + ': другой вариант начинается с шага 1');
+    await tap('[data-action="next-step"]');
+    await tap('[data-action="conv"][data-value="1"]');
+    assert.equal(await evaluate(stepLabel), `ШАГ 2 / ${last}`, hash + ': нажали уже выбранный вариант — шаг не сбрасывается');
+  }
+  assert.deepEqual(errors(), []);
+});

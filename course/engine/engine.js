@@ -1453,7 +1453,7 @@ stage.addEventListener('click', (e) => {
       st.open[v] = !st.open[v]; render(false);
     },
     'guess-all': () => { st.open = Object.fromEntries(L.guess[s.demo || 'main'].items.map((_, i) => [i, true])); render(false); }, 'guess-reset': () => { st.open = {}; render(false); },
-    conv: () => { st.pick = Number(v); render(false); },
+    conv: () => { if ((st.pick ?? 0) !== Number(v)) st.step = 0; st.pick = Number(v); render(false); }, // другой вариант — с первого шага
     bug: () => {
       st.open = st.open || {}; st.why = st.why || {};
       const i = Number(v);
