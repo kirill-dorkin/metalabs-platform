@@ -1,39 +1,14 @@
 /* JavaScript #11. Объекты. Стандарт 2 (как js/22): цели, пример из жизни, «Как думаете», пропуски с проверкой. */
 (() => {
-  // Без кода: одни и те же данные в шкафчиках с номерами (массив) и в подписанной карточке (объект).
-  // Шаг 1 — спросить возраст, 2 — добавить хобби, 3 — вставить фамилию в начало.
-  const LIFE = {
-    arr: [['"Айдай"', '15', '"Ош"'], ['"Айдай"', '15', '"Ош"'], ['"Айдай"', '15', '"Ош"', '"футбол"'], ['"Асанова"', '"Айдай"', '15', '"Ош"', '"футбол"']],
-    arrHl: [-1, 1, 3, 1], arrNew: [-1, -1, 3, 0],
-    obj: [[['name', '"Айдай"'], ['age', '15'], ['city', '"Ош"']], [['name', '"Айдай"'], ['age', '15'], ['city', '"Ош"']],
-      [['name', '"Айдай"'], ['age', '15'], ['city', '"Ош"'], ['hobby', '"футбол"']], [['surname', '"Асанова"'], ['name', '"Айдай"'], ['age', '15'], ['city', '"Ош"'], ['hobby', '"футбол"']]],
-    objHl: ['', 'age', 'hobby', 'age'], objNew: ['', '', 'hobby', 'surname'],
-    chip: [
-      [['user[0]', '"Айдай"', 'первое — имя', ''], ['user.name', '"Айдай"', 'имя', '']],
-      [['user[1]', '15', 'а что это: возраст? класс?', 'warn'], ['user.age', '15', 'сразу видно — возраст', 'ok']],
-      [['user[3]', '"футбол"', 'надо помнить: 3 — хобби', 'warn'], ['user.hobby', '"футбол"', 'подпись говорит сама', 'ok']],
-      [['user[1]', '"Айдай"', 'ждали 15 — всё съехало', 'bad'], ['user.age', '15', 'по-прежнему возраст', 'ok']],
-    ],
-    say: ['Массив — значения в шкафчиках с номерами 0, 1, 2. Объект — те же значения, но у каждого подпись. Нажимайте «Дальше» и сравнивайте.', 'Спросим возраст. `user[1]` — 15, но что это: возраст, класс, этаж? По коду не понять. `user.age` — сразу видно.', 'Добавили увлечение. В массиве теперь надо помнить: шкафчик № 3 — хобби. В объекте подпись `hobby` говорит сама за себя.'],
-  };
+  // Без кода, один экран: одни и те же данные по номерам (массив) и по именам (объект)
   const LIFE_CSS = '<style>'
-    + '.ob-wrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:16px}.ob-cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:22px}'
-    + '.ob-col{--c:var(--warn);display:flex;flex-direction:column;gap:12px;min-height:0;border-radius:22px;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--surface));padding:14px 22px 12px}.ob-col.obj{--c:var(--good)}'
-    + '.ob-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.ob-head b{font-size:30px}.ob-head span{font:600 17px var(--mono,monospace);color:var(--c)}'
-    + '.ob-stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}.ob-cap{margin:0;min-height:58px;font-size:21px;line-height:1.35}'
-    // шкафчики
-    + '.lk-row{display:flex;gap:10px;justify-content:center}.lk{position:relative;width:108px;height:150px;border-radius:10px;background:linear-gradient(#cfd6dc,#b7c0c8);border:2px solid #8e99a3;box-shadow:inset 0 0 0 5px #c5cdd4,0 8px 16px rgba(0,0,0,.15);display:flex;flex-direction:column;align-items:center;padding-top:10px;transition:transform .35s,box-shadow .35s}'
-    + '.lk::before{content:"";width:56px;height:16px;border-radius:3px;background:repeating-linear-gradient(#8e99a3 0 3px,transparent 3px 6px)}'
-    + '.lk i{font:800 26px var(--mono,monospace);font-style:normal;color:#2f3a44;margin:8px 0 6px;background:#fff;border-radius:6px;padding:0 8px}.lk b{font:700 16px var(--mono,monospace);color:#1d1f24;background:#fffdf5;border-radius:6px;padding:4px 5px;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
-    + '.lk.hl{transform:translateY(-8px);box-shadow:inset 0 0 0 5px #c5cdd4,0 0 0 5px #f2b13a,0 14px 22px rgba(0,0,0,.2)}.lk.fresh{animation:ob-in .5s}.lk.hl.bad{box-shadow:inset 0 0 0 5px #c5cdd4,0 0 0 5px #d64553,0 14px 22px rgba(0,0,0,.2)}'
-    // карточка
-    + '.ob-card{width:380px;max-width:100%;padding:12px 20px 14px;border-radius:14px;background:#fffdf5;color:#1d1f24;border:1px solid #e1dccd;box-shadow:0 14px 26px rgba(0,0,0,.14);transform:rotate(-1deg)}'
-    + '.ob-card h4{margin:0 0 6px;font:700 15px var(--mono,monospace);letter-spacing:.1em;color:#6b6e78}.ob-row{display:flex;align-items:center;gap:12px;padding:3px 8px;border-radius:8px;transition:background .3s}'
-    + '.ob-row i{font:700 19px var(--mono,monospace);font-style:normal;color:#1b6b4a;background:#dff3e8;border-radius:6px;padding:2px 10px;min-width:104px;text-align:center}.ob-row b{font:700 20px var(--mono,monospace)}.ob-row.hl{background:#d9f99d}.ob-row.fresh{animation:ob-in .5s}'
-    + '@media (min-width:1001px){.ob-col.arr .ob-stage>.m-keep{zoom:1.2}}@keyframes ob-in{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}'
-    // строка кода с ответом
-    + '.ob-chip{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;padding:10px 16px;border-radius:12px;background:#1d1f24;color:#e8e6df;font:600 19px var(--mono,monospace)}.ob-chip em{font-style:normal;color:#d9f99d}.ob-chip span{font:600 17px Inter,sans-serif;padding:3px 10px;border-radius:999px;background:#3a3d45}'
-    + '.ob-chip.warn span{background:#f2b13a;color:#1d1f24}.ob-chip.ok span{background:#86d39b;color:#10331e}.ob-chip.bad span{background:#d64553;color:#fff}'
+    + '.ob-cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:24px}'
+    + '.ob-col{--c:var(--warn);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:26px;border-radius:22px;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--surface));padding:20px 24px}.ob-col.obj{--c:var(--good)}'
+    + '.ob-col h3{margin:0;font-size:34px}.ob-col h3 span{color:var(--c)}'
+    + '.ob-cells{display:flex;gap:12px}.ob-cell{display:flex;flex-direction:column;align-items:center;gap:8px}.ob-cell b{font:700 34px var(--mono,monospace);padding:14px 18px;border-radius:14px;background:var(--surface);border:2px solid var(--line)}.ob-cell i{font:700 24px var(--mono,monospace);font-style:normal;color:var(--muted)}'
+    + '.ob-rows{display:grid;grid-template-columns:auto auto;gap:10px 16px;align-items:center}.ob-rows i{font:700 30px var(--mono,monospace);font-style:normal;color:var(--c);text-align:right}.ob-rows b{font:700 34px var(--mono,monospace);padding:8px 16px;border-radius:12px;background:var(--surface);border:2px solid var(--line)}'
+    + '.ob-col .on{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,var(--surface))}'
+    + '.ob-ask{text-align:center}.ob-ask code{font:700 34px var(--mono,monospace)}.ob-ask p{margin:8px 0 0;font-size:26px;font-weight:700;color:var(--c)}'
     + '</style>';
 
   window.LESSON = {
@@ -87,17 +62,14 @@
     },
 
     views: {
-      // Без кода: шкафчики с номерами / подписанная карточка; под каждым — строка кода и что она даёт
+      // Без кода: слева массив (что такое 15?), справа объект (age — 15); внизу — зачем это
       life(s, st, h) {
-        const n = LIFE.chip.length - 1, i = Math.max(0, Math.min(st.step || 0, n));
-        const lockers = '<div class="lk-row">' + LIFE.arr[i].map((v, k) => '<div class="lk' + (k === LIFE.arrHl[i] ? ' hl' + (i === 3 ? ' bad' : '') : '') + (k === LIFE.arrNew[i] ? ' fresh' : '') + '"><i>' + k + '</i><b>' + h.esc(v) + '</b></div>').join('') + '</div>';
-        const card = '<div class="ob-card"><h4>УЧЕНИЦА</h4>' + LIFE.obj[i].map(([k, v]) => '<div class="ob-row' + (k === LIFE.objHl[i] ? ' hl' : '') + (k === LIFE.objNew[i] ? ' fresh' : '') + '"><i>' + k + '</i><b>' + h.esc(v) + '</b></div>').join('') + '</div>';
-        const chip = ([code, val, note, cls]) => '<div class="ob-chip ' + cls + '"><code>' + h.esc(code) + '</code>→<em>' + h.esc(val) + '</em><span>' + h.esc(note) + '</span></div>';
-        const col = (k, cls, name, sub, art) => '<div class="ob-col ' + cls + '"><div class="ob-head"><b>' + name + '</b><span>' + sub + '</span></div><div class="ob-stage">' + art + chip(LIFE.chip[i][k]) + '</div></div>';
-        const out = i >= n
-          ? '<div class="mem-step">' + h.rich('Фамилию вставили в начало — в массиве всё съехало: `user[1]` теперь «Айдай». В объекте `user.age` по-прежнему 15: значение ищут по имени, а не по месту. Поэтому товар, пользователя, заказ в программах хранят объектами.') + h.term('object — объект') + '</div>'
-          : '<div class="mem-step">' + h.rich(LIFE.say[i]) + '</div>';
-        return LIFE_CSS + '<div class="ob-wrap"><div class="ob-cols">' + col(0, 'arr', 'Массив', 'по номерам', '<div class="m-keep">' + lockers + '</div>') + col(1, 'obj', 'Объект', 'по именам', '<div class="m-keep">' + card + '</div>') + '</div>' + out + h.stepButtons(i, n + 1) + '</div>';
+        const cells = ['"Айдай"', '15', '"Ош"'].map((v, k) => '<div class="ob-cell"><b' + (k === 1 ? ' class="on"' : '') + '>' + h.esc(v) + '</b><i>' + k + '</i></div>').join('');
+        const rows = [['name', '"Айдай"'], ['age', '15'], ['city', '"Ош"']].map(([k, v]) => '<i>' + k + '</i><b' + (k === 'age' ? ' class="on"' : '') + '>' + h.esc(v) + '</b>').join('');
+        return LIFE_CSS + '<div class="ob-cols">'
+          + '<div class="ob-col arr"><h3>Массив — <span>по номерам</span></h3><div class="ob-cells">' + cells + '</div><div class="ob-ask"><code>user[1] → 15</code><p>а что это: возраст? класс? этаж?</p></div></div>'
+          + '<div class="ob-col obj"><h3>Объект — <span>по именам</span></h3><div class="ob-rows">' + rows + '</div><div class="ob-ask"><code>user.age → 15</code><p>возраст — видно по подписи</p></div></div>'
+          + '</div><div class="mem-step">' + h.rich('Вставят в начало фамилию — `user[1]` станет «Айдай», а `user.age` так и останется 15. Объект — данные с подписями: значение ищут по имени, а не по номеру.') + h.term('object — объект') + '</div>';
       },
     },
 
@@ -197,7 +169,7 @@
         explain: 'Счёт с нуля: `[1]` — второй элемент, 15. Но что такое 15 — по коду не понять. Сегодня — данные с подписями.', notes: 'Голосование с устройств. После ответа спросите: «а что такое 15?» — мостик к следующему слайду.' },
 
       // ── без кода: номер или имя
-      { self: "Прежде чем писать код — зачем нужны объекты. Одни и те же данные об ученице лежат в шкафчиках с номерами (массив) и в карточке с подписями (объект).\n\nНажимайте «Дальше»: спросим возраст, добавим увлечение и вставим фамилию в начало. Следите, где данные остаются понятными.", type: 'life', steps: 4, id: 'life', tag: 'без кода', section: 'Зачем', title: 'Номер или <em>имя</em>?', lead: 'Одни и те же данные: в пронумерованных шкафчиках и в подписанной карточке.', minutes: 3, notes: 'Без кода, 3 минуты. Перед шагом 3 спросите: «что станет с user[1], если фамилию вставить в начало?» Главная мысль: по номеру надо помнить, что где лежит; по имени — не надо.' },
+      { self: "Прежде чем писать код — зачем нужны объекты. Одни и те же данные об ученице: слева по номерам (массив), справа по именам (объект).\n\nСлева `user[1]` — 15, но по коду не понять, что это. Справа `user.age` — сразу видно: возраст.", type: 'life', id: 'life', tag: 'без кода', section: 'Зачем', title: 'Номер или <em>имя</em>?', lead: 'Одни и те же данные об ученице — двумя способами.', minutes: 3, notes: 'Без кода. Спросите: «что такое 15 слева?» — пусть гадают. Потом: «что станет с user[1], если фамилию вставить в начало?» Главная мысль: по номеру надо помнить, что где лежит; по имени — не надо.' },
 
       // ── тема 1: объект
       { self: "Это новая запись — её ещё не объясняли. Подумайте, что выведется, и только потом откройте карточку — под ответом будет объяснение. Ошибиться не страшно: когда сначала думаешь сам, объяснение запоминается лучше.", type: 'guess', demo: 'object', tag: 'как думаете', section: 'Объект', title: 'Что выведет <em>объект</em>?', lead: 'Новое: { ключ: значение } и чтение через точку.', minutes: 2, notes: 'Пусть 2–3 человека скажут версии до открытия. Вторая карточка — нет свойства, а ошибки нет; третья — const, а меняется.' },
