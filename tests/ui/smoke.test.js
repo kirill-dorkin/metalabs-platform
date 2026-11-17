@@ -687,11 +687,10 @@ ui('презентация: #media — открывается слайд с эт
 ui('презентация: пропуски с живой формой — до решения и после', async () => {
   const sent = 'document.querySelector(".try-page iframe")?.contentDocument?.querySelector(".sent")?.innerText || ""';
   await open('/html/13/#16');
-  assert.ok(await waitFor(`/УЙДЁТ НА СЕРВЕР|Уйдёт на сервер/.test(${sent})`), 'до решения: ' + await evaluate(sent));
-  assert.match(await evaluate(sent), /email=aigul@/);
+  // одно ожидание на всё условие: слайд может перерисоваться между двумя чтениями
+  assert.ok(await waitFor(`/уйдёт на сервер[\\s\\S]*email=aigul@/i.test(${sent})`), 'до решения: ' + await evaluate(sent));
   await open('/html/13/?open#16');
-  assert.ok(await waitFor(`/не отправится/i.test(${sent})`), 'после решения: ' + await evaluate(sent));
-  assert.match(await evaluate(sent), /неполный адрес[\s\S]*пустое обязательное поле/);
+  assert.ok(await waitFor(`/не отправится[\\s\\S]*неполный адрес[\\s\\S]*пустое обязательное поле/i.test(${sent})`), 'после решения: ' + await evaluate(sent));
   assert.deepEqual(errors(), []);
 });
 
