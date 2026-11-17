@@ -97,19 +97,6 @@
       },
     },
 
-    lab: {
-      main: {
-        var: 'key',
-        picks: [['"name"', 'name'], ['"age"', 'age'], ['"isVip"', 'isVip'], ['"city"', 'city'], ['"hobby"', 'hobby']],
-        rows: [
-          ['user[key]', (k) => { const u = { name: 'Айдай', age: 15, isVip: false }; const v = u[k]; return [v === undefined ? 'undefined' : typeof v === 'string' ? '"' + v + '"' : String(v), v === undefined ? 'undefined' : typeof v, 'значение по ключу из переменной']; }],
-          ['typeof user[key]', (k) => { const u = { name: 'Айдай', age: 15, isVip: false }; return ['"' + typeof u[k] + '"', 'string', 'тип значения']; }],
-          ['key in user', (k) => { const u = { name: 'Айдай', age: 15, isVip: false }; return [String(k in u), 'boolean', 'есть ли такой ключ']; }],
-          ['user.key', () => ['undefined', 'undefined', 'ищет ключ «key» буквально!']],
-        ],
-      },
-    },
-
     guess: {
       // угадываем ДО объяснения: у каждой карточки свой вопрос и «почему»; код — не длиннее 4 строк
       object: {
@@ -192,11 +179,14 @@
         code: 'const user = { name: "Айдай", "favorite color": "синий" };\nconst key = "name";\n\nconsole.log(user[key]);       // Айдай\nconsole.log(user.key);        // undefined\nconsole.log("name" in user);  // true\n\nconsole.log(user["favorite color"]);  // синий',
         items: [['Как читать', '`user[key]` — «возьми у `user` свойство, имя которого лежит в `key`».', 'bracket notation — скобочная запись'], ['Ловушка', '`user.key` ищет ключ «key» буквально — значение переменной не подставляется.', 'dot notation — точечная запись'], ['in и пробелы', '`"name" in user` — есть ли ключ. Ключ с пробелом — только в скобках.', 'in — есть ли ключ']],
         notes: 'Частая ошибка: user.key вместо user[key]. Точка всегда ищет буквально написанное имя.' },
-      { self: "Лаборатория: объект `user = { name: \"Айдай\", age: 15, isVip: false }`, а ключ лежит в переменной `key`. Выбирайте разные ключи.\n\nСмотрите на `\"city\"`: ключа нет — значение `undefined`, а `key in user` — `false`. Теперь `\"isVip\"`: значение `false`, но ключ ЕСТЬ, поэтому `in` даёт `true`.\n\nПоследняя строка `user.key` всегда `undefined` — это та самая ловушка с точкой.", type: 'lab', tag: 'лаборатория', section: 'Точка и скобки', title: 'Выберите <em>ключ</em>', lead: 'user = { name: "Айдай", age: 15, isVip: false }', minutes: 2, notes: 'Нажмите "city" — undefined, ключа нет. "isVip" — false, но ключ ЕСТЬ: in → true. Последняя строка — ловушка с точкой.' },
       { self: "Откройте VS Code и напишите сами: перепишите данные, заполните заготовку и сверьте консоль с «Проверкой». Потом откройте решение.", type: 'try', tag: 'заполните пропуски', section: 'Точка и скобки', title: 'Цена <em>по выбору</em>', lead: 'Что вписать вместо ___, чтобы ключ взялся из переменной?', minutes: 2,
         code: 'const coffee = { name: "Латте", price: 250, size: "M" };\nconst field = "size";', task: 'Выведите значение свойства, имя которого лежит в `field`. Потом — есть ли у `coffee` ключ "sugar".',
         how: 'console.log(coffee___);\nconsole.log("sugar" ___ coffee);', answer: 'console.log(coffee[field]);\nconsole.log("sugar" in coffee);', expect: ['M', 'false'],
         lines: [['coffee[field]', 'в `field` — «size», значит это `coffee.size`: M.'], ['"sugar" in coffee', 'ключа нет — `false`.']], notes: 'Спросите: «а что выведет coffee.field?» → undefined, ловушка с точкой.' },
+
+      { self: "Проверьте себя: один ключ — два способа записи. Где точка ищет буквально, а где берёт значение переменной?", type: 'quiz', vote: true, tag: 'проверка', section: 'Точка и скобки', title: 'Точка против <em>скобок</em>', lead: 'Один ключ — два способа.', minutes: 2,
+        code: 'const coffee = { name: "Латте", size: "M" };\nconst field = "size";\nconsole.log(coffee.field, coffee[field]);', question: 'Что выведется?', choices: ['undefined M', 'M M', 'size M', 'ошибка'], correct: 0,
+        explain: '`coffee.field` ищет ключ «field» буквально — его нет, `undefined`. `coffee[field]` берёт «size» из переменной — M.', notes: 'Голосование с устройств. Если разброс — вернитесь к теории «Квадратные скобки».' },
 
       // ── тема 3: вложенные
       { self: "Новое: объект внутри объекта и знак `?.`. Подумайте, что выведется, и только потом откройте карточку.", type: 'guess', demo: 'nested', tag: 'как думаете', section: 'Вложенные', title: 'Как дойти <em>до города</em>?', lead: 'Новое: объект внутри объекта и знак ?. — вопрос и точка.', minutes: 2, notes: 'Третья и четвёртая карточки — пара: без ?. ошибка, с ?. — undefined.' },
