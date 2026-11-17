@@ -285,6 +285,28 @@ ui('голосование с устройства: таймер у ученик
   assert.deepEqual(errors(), []);
 });
 
+// 17.11 (Кирилл: «таймер в 1 минуту у некоторых учеников стоял 1:07 — по-разному»): таймер считался по часам устройства,
+// а часы телефонов расходятся с сервером на секунды. Телефон с часами на 7 с позади должен показывать то же, что у всех.
+ui('голосование: часы телефона отстают на 7 секунд — таймер у ученика как у всех (по часам сервера)', async () => {
+  const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'const __now = Date.now.bind(Date); Date.now = () => __now() - 7000;' });
+  try {
+    await open(`/js/14/?live=${seed.code}`, { teacher: false });
+    assert.ok(await evaluate('Math.abs(Date.now() - ' + Date.now() + ' + 7000) < 3000'), 'часы страницы отстают на 7 с');
+    const p = await call('POST', `/api/live/${seed.code}/poll/start`, { slide: 12, correct: 0, seconds: 60 });
+    await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now() + 20, mode: 'live', slide: 12, st: { poll: { round: 1, open: true, endsAt: p.endsAt, startedAt: p.startedAt } } } });
+    assert.ok(await waitFor("document.querySelector('.poll-card.on .poll-time')", 10000), 'у ученика — таймер');
+    await sleep(1500); // поправка часов успевает прийти
+    const shown = await evaluate("document.querySelector('.poll-card.on .poll-time').textContent");
+    const [m, sec] = shown.split(':').map(Number), left = m * 60 + sec;
+    const expected = Math.ceil((p.endsAt - Date.now()) / 1000); // часы теста = часы сервера (одна машина)
+    assert.ok(Math.abs(left - expected) <= 1, `у ученика ${shown}, по серверу осталось ${expected} с`);
+    await call('POST', `/api/live/${seed.code}/poll/close`, { slide: 12, force: true });
+  } finally {
+    await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  }
+  assert.deepEqual(errors(), []);
+});
+
 ui('автопроверка практики на трансляции: ученик нажимает «Проверить работу», выбирает файл — шаги ✓ и попытка записана', async () => {
   // ученик уже вошёл в прошлом тесте (то же устройство); преподаватель переключил на слайд практики «вместе»
   const { lessonPlan } = await import('../../server/services/pace.js');

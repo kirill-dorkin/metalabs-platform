@@ -1133,7 +1133,26 @@ const POLL = { status: {}, mine: {}, timer: null, tick: null, auto: new Set(), a
 let LIVE_NOGROUP = false; // трансляция без группы: голосований и посещаемости нет (сервер так ответил)
 const pollable = (s) => s && s.type === 'quiz' && TEACHER && !SELF && liveRoom && liveMode === 'live' && !LIVE_NOGROUP && /^[a-z0-9]{8}$/.test(liveRoom);
 const deviceId = () => { try { return localStorage.getItem('mlp_device') || ''; } catch (e) { return ''; } };
-const secLeft = (endsAt) => Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+// 17.11: часы устройств расходятся с сервером на секунды (у учеников таймер в 1 минуту показывал 1:07) — таймеры
+// голосования считаем по часам сервера: CLOCK — поправка «сервер минус это устройство», по трём замерам /api/time
+// (берём замер с самой короткой дорогой туда-обратно, время сервера — на середине пути). Ошибка — доли секунды.
+let CLOCK = 0, clockAt = 0;
+const srvNow = () => Date.now() + CLOCK;
+async function syncClock(force) {
+  if (!force && clockAt && Date.now() - clockAt < 5 * 60_000) return;
+  clockAt = Date.now();
+  let best = null;
+  for (let k = 0; k < 3; k++) {
+    try {
+      const t0 = Date.now(), r = await fetch('/api/time', { cache: 'no-store' }), t1 = Date.now();
+      if (!r.ok) continue;
+      const { now } = await r.json();
+      if (Number.isFinite(now) && (!best || t1 - t0 < best.rtt)) best = { rtt: t1 - t0, off: now - (t0 + t1) / 2 };
+    } catch (e) { /* нет сети — остаётся прошлая поправка */ }
+  }
+  if (best) CLOCK = Math.round(best.off);
+}
+const secLeft = (endsAt) => Math.max(0, Math.ceil((endsAt - srvNow()) / 1000));
 const ADVICE = { next: 'Верно больше 70% — коротко объясните и дальше.', discuss: 'Верно 30–70% — обсудите с соседом 1 минуту и проголосуйте ещё раз.', reteach: 'Верно меньше 30% — объясните заново на примере.', done: 'Повторное голосование — для сравнения, в оценку не идёт.' };
 function pollMine(st) {
   if (!following || !st.poll) return null;
@@ -1162,6 +1181,7 @@ function pollSetMinutes(m, i = current) {
 }
 const mmss = (sec) => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
 function pollTimer(p) {
+  syncClock(); // поправка часов — раз в 5 минут, таймер ниже пересчитывается каждую секунду
   const total = Math.max(1, (p.endsAt - (p.startedAt || p.endsAt - POLL_SEC * 1000)) / 1000), left = secLeft(p.endsAt);
   return '<b class="poll-time" data-ends="' + p.endsAt + '" data-total="' + Math.round(total) + '">' + mmss(left) + '</b>'
     + '<i class="poll-line"><i style="width:' + Math.round((left / total) * 100) + '%"></i></i>';
@@ -1266,7 +1286,7 @@ function pollWatch() {
     try {
       const d = await pollApi('/poll?slide=' + current);
       POLL.status[current] = d;
-      if (Date.now() >= st.poll.endsAt) {
+      if (srvNow() >= st.poll.endsAt) {
         if (d.canClose) { await pollClose(st, s, false); return; }
         if (d.canExtend && !POLL['ext' + current + ':' + st.poll.endsAt]) { POLL['ext' + current + ':' + st.poll.endsAt] = 1; await pollExtend(st); return; }
       }

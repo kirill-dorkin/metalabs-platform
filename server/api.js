@@ -454,6 +454,9 @@ export function createApi() {
   T.post('/admin/sync', wrap(async (req, res) => res.json(await admin.syncFromSource())));
   api.use('/teacher', T);
 
+  // точное время сервера (без кеша): таймеры голосования на всех устройствах идут по часам сервера, а не по часам телефона
+  api.get('/time', (req, res) => res.json({ now: Date.now() }));
+
   api.get('/health', wrap(async (req, res) => {
     // песочница для кода учеников (практика JS / TS): работает ли запуск на этом сервере
     const probe = await runSandboxAsync({ key: 'health', lang: 'ts', code: 'const n: number = 2 + 2;', checks: [{ id: 'ok', expr: 'n === 4' }] });
