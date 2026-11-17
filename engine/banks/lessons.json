@@ -3748,7 +3748,7 @@
     {
      "id": "syntax",
      "skill": "object",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Какая запись объекта правильная?",
      "options": [
@@ -3763,7 +3763,7 @@
     {
      "id": "missing",
      "skill": "object",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const user = { name: \"Айдай\" };\nconsole.log(user.phone);",
@@ -3779,7 +3779,7 @@
     {
      "id": "keyvar",
      "skill": "brackets",
-     "slide": 5,
+     "slide": 11,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const user = { name: \"Айдай\", age: 15 };\nconst key = \"age\";\nconsole.log(user.key, user[key]);",
@@ -3795,7 +3795,7 @@
     {
      "id": "nested",
      "skill": "nested",
-     "slide": 8,
+     "slide": 15,
      "type": "single",
      "text": "Как получить город?",
      "code": "const user = {\n  name: \"Бекзат\",\n  address: { city: \"Бишкек\", house: 12 },\n};",
@@ -3811,7 +3811,7 @@
     {
      "id": "list",
      "skill": "list",
-     "slide": 9,
+     "slide": 19,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const menu = [\n  { name: \"Чай\", price: 180 },\n  { name: \"Кофе\", price: 250 },\n];\nconsole.log(menu[1].price);",
@@ -3827,7 +3827,7 @@
     {
      "id": "constobj",
      "skill": "object",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Что произойдёт?",
      "code": "const user = { age: 15 };\nuser.age = 16;\nconsole.log(user.age);",
@@ -3843,7 +3843,7 @@
     {
      "id": "in",
      "skill": "keys",
-     "slide": 11,
+     "slide": 23,
      "type": "multi",
      "text": "`const coffee = { name: \"Латте\", price: 0 };` Что верно? Выберите все верные.",
      "options": [
