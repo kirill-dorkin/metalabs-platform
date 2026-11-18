@@ -8,14 +8,14 @@ import { execFileSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const SRC = path.join(ROOT, 'vscode');
-const FILES = ['package.json', 'extension.js', 'hints.js', 'README.md', 'LICENSE.md'];
+const FILES = ['package.json', 'extension.js', 'hints.js', 'README.md', 'LICENSE.md', 'icon.png', 'media/activity.svg'];
 const pkg = JSON.parse(fs.readFileSync(path.join(SRC, 'package.json'), 'utf8'));
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vsix-'));
 fs.mkdirSync(path.join(tmp, 'extension'));
-for (const f of FILES) fs.copyFileSync(path.join(SRC, f), path.join(tmp, 'extension', f));
-fs.writeFileSync(path.join(tmp, '[Content_Types].xml'), '<?xml version="1.0" encoding="utf-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension=".json" ContentType="application/json"/><Default Extension=".js" ContentType="application/javascript"/><Default Extension=".md" ContentType="text/markdown"/><Default Extension=".vsixmanifest" ContentType="text/xml"/></Types>');
+for (const f of FILES) { fs.mkdirSync(path.dirname(path.join(tmp, 'extension', f)), { recursive: true }); fs.copyFileSync(path.join(SRC, f), path.join(tmp, 'extension', f)); }
+fs.writeFileSync(path.join(tmp, '[Content_Types].xml'), '<?xml version="1.0" encoding="utf-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension=".json" ContentType="application/json"/><Default Extension=".js" ContentType="application/javascript"/><Default Extension=".md" ContentType="text/markdown"/><Default Extension=".png" ContentType="image/png"/><Default Extension=".svg" ContentType="image/svg+xml"/><Default Extension=".vsixmanifest" ContentType="text/xml"/></Types>');
 fs.writeFileSync(path.join(tmp, 'extension.vsixmanifest'), `<?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
@@ -37,6 +37,7 @@ fs.writeFileSync(path.join(tmp, 'extension.vsixmanifest'), `<?xml version="1.0" 
     <Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true" />
     <Asset Type="Microsoft.VisualStudio.Services.Content.Details" Path="extension/README.md" Addressable="true" />
     <Asset Type="Microsoft.VisualStudio.Services.Content.License" Path="extension/LICENSE.md" Addressable="true" />
+    <Asset Type="Microsoft.VisualStudio.Services.Icons.Default" Path="extension/icon.png" Addressable="true" />
   </Assets>
 </PackageManifest>
 `);

@@ -2,7 +2,7 @@
   "name": "metalabs",
   "displayName": "MetaLabs — задания и подсказки",
   "description": "Задания курса MetaLabs по ключу со слайда, подсказки по-русски прямо в коде и проверка по шагам.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "metalabs",
   "license": "SEE LICENSE IN LICENSE.md",
   "homepage": "https://metalabs-platform.vercel.app/vscode/",
@@ -10,7 +10,14 @@
   "categories": ["Education"],
   "activationEvents": ["onStartupFinished"],
   "main": "./extension.js",
+  "icon": "icon.png",
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [{ "id": "metalabs", "title": "MetaLabs", "icon": "media/activity.svg" }]
+    },
+    "views": {
+      "metalabs": [{ "type": "webview", "id": "metalabs.home", "name": "Задание" }]
+    },
     "commands": [
       { "command": "metalabs.open", "title": "MetaLabs: Открыть задание" },
       { "command": "metalabs.check", "title": "MetaLabs: Проверить задание" }

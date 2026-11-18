@@ -49,33 +49,41 @@ function taskHere() {
   return null;
 }
 
-async function openTask(ctx) {
-  const key = await vscode.window.showInputBox({ title: 'MetaLabs: открыть задание', prompt: 'Ключ со слайда практики', placeHolder: 'например: html13 вместе или js11', ignoreFocusOut: true });
-  if (!key) return;
+// given — из боковой панели: { key, part, fresh }; без него — команда: ключ спрашиваем окошком.
+// Ошибку показываем там, откуда пришли: в панели — строкой под полем, иначе — уведомлением.
+async function openTask(ctx, given) {
+  const fail = (msg) => (given ? view.post({ type: 'error', msg }) : vscode.window.showErrorMessage(msg));
+  const key = given ? given.key : await vscode.window.showInputBox({ title: 'MetaLabs: открыть задание', prompt: 'Ключ со слайда практики', placeHolder: 'например: html13 вместе или js11', ignoreFocusOut: true });
+  if (!key) return given && fail('Введите ключ со слайда практики — например html13.');
   const k = parseKey(key);
-  if (!k) return vscode.window.showErrorMessage('Не понял ключ «' + key + '». Он на слайде практики, например: html13 вместе или js11.');
+  if (!k) return fail('Не понял ключ «' + key + '». Он на слайде практики, например: html13 или js11.');
   const base = server() + '/' + k.track + '/' + pad(k.n);
   let meta;
   try {
     const r = await request(base + '/meta.js');
     if (r.status !== 200) throw new Error('урок ' + k.track + ' ' + k.n + ' не найден');
     meta = JSON.parse(r.text.replace(/^[^{]*/, '').replace(/;\s*$/, ''));
-  } catch (e) { return vscode.window.showErrorMessage('Не получилось загрузить задание: ' + e.message + '. Проверьте интернет и ключ.'); }
+  } catch (e) { return fail('Не получилось загрузить задание: ' + e.message + '. Проверьте интернет и ключ.'); }
   const parts = Object.keys(meta.materials || {});
-  let part = k.part && parts.includes(k.part) ? k.part : null;
+  let part = (given && given.part) || k.part;
+  if (!parts.includes(part)) part = null;
   if (!part) {
     const pick = await vscode.window.showQuickPick(parts.map((p) => ({ label: PART_NAMES[p] || p, description: meta.materials[p].title, p })), { title: meta.title, placeHolder: 'Какое задание открыть?' });
     if (!pick) return;
     part = pick.p;
   }
-  if (!PART_NAMES[part]) return vscode.window.showErrorMessage('Неизвестное задание: ' + part);
+  if (!PART_NAMES[part]) return fail('Неизвестное задание: ' + part);
   const files = meta.materials[part].files || [];
   const dir = path.join(os.homedir(), 'MetaLabs', k.track + '-' + pad(k.n) + '-' + part);
-  if (fs.existsSync(path.join(dir, '.metalabs.json'))) {
-    const a = await vscode.window.showWarningMessage('Это задание уже скачано — в папке ваш код.', { modal: true }, 'Открыть мой код', 'Скачать заново (мой код удалится)');
-    if (!a) return;
-    if (a.startsWith('Открыть')) return vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(dir), false);
+  if (fs.existsSync(path.join(dir, '.metalabs.json')) && !(given && given.fresh)) {
+    // уже скачано: из панели — сразу открываем свой код; «начать заново» — отдельной кнопкой
+    if (!given) {
+      const a = await vscode.window.showWarningMessage('Это задание уже скачано — в папке ваш код.', { modal: true }, 'Открыть мой код', 'Скачать заново (мой код удалится)');
+      if (!a) return;
+      if (a.startsWith('Открыть')) return vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(dir), false);
+    } else return vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(dir), false);
   }
+  if (given) view.post({ type: 'busy', msg: 'Скачиваем «' + meta.materials[part].title + '»…' });
   try {
     await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Скачиваем задание…' }, async () => {
       for (const f of files) {
@@ -88,10 +96,60 @@ async function openTask(ctx) {
         fs.writeFileSync(path.join(dir, f), r.buf); // как есть: картинки не портим
       }
     });
-  } catch (e) { return vscode.window.showErrorMessage('Не получилось скачать: ' + e.message); }
+  } catch (e) { return fail('Не получилось скачать: ' + e.message); }
   fs.writeFileSync(path.join(dir, '.metalabs.json'), JSON.stringify({ track: k.track, n: k.n, part, title: meta.materials[part].title }, null, 1));
   await ctx.globalState.update('metalabs.welcome', dir);
   await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(dir), false);
+}
+
+// скачанные раньше задания — папки ~/MetaLabs/* с .metalabs.json, новые сверху
+function recentTasks() {
+  const root = path.join(os.homedir(), 'MetaLabs');
+  if (!fs.existsSync(root)) return [];
+  return fs.readdirSync(root).map((d) => path.join(root, d)).filter((d) => fs.existsSync(path.join(d, '.metalabs.json')))
+    .map((dir) => { try { return { ...JSON.parse(fs.readFileSync(path.join(dir, '.metalabs.json'), 'utf8')), dir, at: fs.statSync(dir).mtimeMs }; } catch { return null; } })
+    .filter(Boolean).sort((a, b) => b.at - a.at).slice(0, 8);
+}
+
+// ── боковая панель «Задание» (значок MetaLabs слева)
+const view = {
+  wv: null,
+  post(m) { if (this.wv) this.wv.webview.postMessage(m); },
+  render() { if (this.wv) this.wv.webview.html = homeHtml(this.wv.webview); },
+};
+function homeHtml(webview) {
+  const nonce = crypto.randomBytes(12).toString('hex');
+  const t = taskHere();
+  const recent = recentTasks().filter((r) => !t || r.dir !== t.dir);
+  const page = t && fs.existsSync(path.join(t.dir, 'index.html'));
+  return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'nonce-' + nonce + '\';"><style>'
+    + 'body{padding:4px 14px 18px;font-family:var(--vscode-font-family);font-size:13px;color:var(--vscode-foreground)}'
+    + '.brand{display:flex;align-items:center;gap:10px;margin:10px 0 16px}.brand i{width:30px;height:30px;border-radius:9px;background:#d7ff6a;color:#101115;display:grid;place-items:center;font:800 17px var(--vscode-editor-font-family);font-style:normal}.brand b{font-size:15px}.brand small{display:block;opacity:.7;font-size:12px}'
+    + 'h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin:18px 0 8px}'
+    + '.card{border:1px solid var(--vscode-widget-border,rgba(127,127,127,.3));border-radius:10px;padding:12px;background:var(--vscode-editorWidget-background)}.card p{margin:0 0 10px;line-height:1.4}'
+    + 'label{display:block;margin:0 0 6px;font-weight:600}input{box-sizing:border-box;width:100%;padding:9px 10px;font:600 15px var(--vscode-editor-font-family);color:var(--vscode-input-foreground);background:var(--vscode-input-background);border:1px solid var(--vscode-input-border,transparent);border-radius:7px;outline:none}input:focus{border-color:var(--vscode-focusBorder)}'
+    + '.hint{opacity:.7;font-size:12px;margin:6px 0 12px}.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:12px}.seg button{padding:7px 0;border-radius:7px;border:1px solid var(--vscode-widget-border,rgba(127,127,127,.35));background:transparent;color:inherit;cursor:pointer;font:inherit}.seg button.on{background:var(--vscode-button-secondaryBackground);border-color:var(--vscode-focusBorder);font-weight:700}'
+    + '.go{width:100%;padding:9px;border:0;border-radius:7px;background:var(--vscode-button-background);color:var(--vscode-button-foreground);font:600 13px var(--vscode-font-family);cursor:pointer}.go:hover{background:var(--vscode-button-hoverBackground)}.go.alt{background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground);margin-top:6px}'
+    + '.msg{min-height:18px;margin-top:8px;font-size:12px}.msg.err{color:var(--vscode-errorForeground)}a{color:var(--vscode-textLink-foreground);cursor:pointer;text-decoration:none;font-size:12px}'
+    + 'ul{list-style:none;padding:0;margin:0}li button{width:100%;text-align:left;padding:7px 8px;border:0;border-radius:7px;background:transparent;color:inherit;font:inherit;cursor:pointer}li button:hover{background:var(--vscode-list-hoverBackground)}li small{display:block;opacity:.65}'
+    + '.tips{opacity:.75;font-size:12px;line-height:1.45;margin-top:18px}</style></head><body>'
+    + '<div class="brand"><i>M</i><div><b>MetaLabs</b><small>задания курса и подсказки</small></div></div>'
+    + (t ? '<h3>Сейчас открыто</h3><div class="card"><p><b>' + esc(t.title) + '</b></p><button class="go" data-a="check">✓ Проверить задание</button>'
+      + (page ? '<button class="go alt" data-a="browser">Открыть страницу в браузере</button>' : '') + '<div style="margin-top:10px"><a data-a="reset">Начать заново — скачать чистые файлы</a></div></div>' : '')
+    + '<h3>Открыть задание</h3><div class="card"><label for="key">Ключ со слайда практики</label><input id="key" placeholder="html13" autocomplete="off" spellcheck="false" aria-describedby="h">'
+    + '<div class="hint" id="h">Например <b>html13</b> или <b>js11</b> — он на слайде «Практика».</div>'
+    + '<div class="seg" role="radiogroup" aria-label="Какое задание">' + Object.entries(PART_NAMES).map(([p, n], i) => '<button role="radio" aria-checked="' + (i === 0) + '" data-p="' + p + '" class="' + (i === 0 ? 'on' : '') + '">' + n + '</button>').join('') + '</div>'
+    + '<button class="go" id="open">Открыть задание</button><div class="msg" id="msg" role="status" aria-live="polite"></div></div>'
+    + (recent.length ? '<h3>Мои задания</h3><ul>' + recent.map((r) => '<li><button data-a="recent" data-dir="' + esc(r.dir) + '">' + esc(r.title) + '<small>' + esc(r.track + r.n + ' · ' + (PART_NAMES[r.part] || r.part)) + '</small></button></li>').join('') + '</ul>' : '')
+    + '<div class="tips">Ошибки в коде подчёркиваются — наведите мышь, и MetaLabs объяснит, что не так и почему.</div>'
+    + '<script nonce="' + nonce + '">(function(){const vs=acquireVsCodeApi(),$=(q)=>document.querySelector(q),key=$("#key"),msg=$("#msg");let part="joint";'
+    + 'const pick=(p)=>{part=p;document.querySelectorAll(".seg button").forEach((b)=>{const on=b.dataset.p===p;b.classList.toggle("on",on);b.setAttribute("aria-checked",on)});};'
+    + 'document.querySelectorAll(".seg button").forEach((b)=>b.onclick=()=>pick(b.dataset.p));'
+    + 'key.oninput=()=>{const v=key.value.toLowerCase();if(/вмест/.test(v))pick("joint");else if(/сам/.test(v))pick("solo");else if(/дз|дом/.test(v))pick("homework");msg.textContent="";msg.className="msg";};'
+    + 'const open=()=>{msg.className="msg";msg.textContent="Ищем задание…";vs.postMessage({type:"open",key:key.value,part});};$("#open").onclick=open;key.onkeydown=(e)=>{if(e.key==="Enter")open();};'
+    + 'document.querySelectorAll("[data-a]").forEach((b)=>b.onclick=()=>vs.postMessage({type:b.dataset.a,dir:b.dataset.dir}));'
+    + 'window.addEventListener("message",(e)=>{const m=e.data;msg.textContent=m.msg||"";msg.className="msg"+(m.type==="error"?" err":"");});'
+    + (t ? '' : 'key.focus();') + '})();</script></body></html>';
 }
 
 // после открытия папки: первый файл с ТЗ и что делать дальше
@@ -170,7 +228,26 @@ function activate(ctx) {
     vscode.workspace.onDidChangeTextDocument((e) => later(e.document)),
     vscode.workspace.onDidCloseTextDocument((doc) => coll.delete(doc.uri)),
     vscode.commands.registerCommand('metalabs.open', () => openTask(ctx)),
-    vscode.commands.registerCommand('metalabs.check', () => checkTask(ctx)));
+    vscode.commands.registerCommand('metalabs.check', () => checkTask(ctx)),
+    vscode.window.registerWebviewViewProvider('metalabs.home', {
+      resolveWebviewView(wv) {
+        view.wv = wv;
+        wv.webview.options = { enableScripts: true };
+        view.render();
+        wv.onDidDispose(() => { view.wv = null; });
+        wv.webview.onDidReceiveMessage(async (m) => {
+          const t = taskHere();
+          if (m.type === 'open') return openTask(ctx, { key: String(m.key || ''), part: String(m.part || '') });
+          if (m.type === 'check') return checkTask(ctx);
+          if (m.type === 'browser' && t) return vscode.env.openExternal(vscode.Uri.file(path.join(t.dir, 'index.html')));
+          if (m.type === 'recent' && m.dir && recentTasks().some((r) => r.dir === m.dir)) return vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(m.dir), false);
+          if (m.type === 'reset' && t) {
+            const a = await vscode.window.showWarningMessage('Скачать чистые файлы задания? Ваш код в этой папке удалится.', { modal: true }, 'Да, начать заново');
+            if (a) return openTask(ctx, { key: t.track + t.n, part: t.part, fresh: true });
+          }
+        });
+      },
+    }));
   vscode.workspace.textDocuments.forEach((doc) => lintDoc(doc, coll));
 
   const bar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);

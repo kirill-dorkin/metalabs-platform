@@ -32,7 +32,7 @@ test('расширение: ключ → задание в папке → про
 
   // манекен VS Code: только то, чем пользуется расширение
   const state = {}, commands = {}, opened = [], diag = new Map(), messages = [];
-  let folder = null, html = '';
+  let folder = null, html = '', provider = null;
   const vscode = {
     DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2 },
     ProgressLocation: { Notification: 15, Window: 10 }, ViewColumn: { Beside: -2 }, StatusBarAlignment: { Left: 1 },
@@ -50,6 +50,7 @@ test('расширение: ключ → задание в папке → про
       showWarningMessage: async (m) => { messages.push(m); }, showErrorMessage: async (m) => { messages.push(m); }, showInformationMessage: async (m) => { messages.push(m); },
       withProgress: async (o, fn) => fn(), showTextDocument: async (u) => opened.push(u.fsPath),
       createStatusBarItem: () => ({ show() {}, dispose() {} }),
+      registerWebviewViewProvider: (id, p) => { provider = p; return {}; },
       createWebviewPanel: () => ({ webview: { set html(h) { html = h; } }, reveal() {}, onDidDispose() {} }),
     },
     commands: { registerCommand: (id, fn) => { commands[id] = fn; return {}; }, executeCommand: async (id, uri) => { if (id === 'vscode.openFolder') folder = uri.fsPath; } },
@@ -80,6 +81,20 @@ test('расширение: ключ → задание в папке → про
     assert.match(html, /✗ Шаг 2/);
     assert.match(html, /index\.html,script\.js/, 'на проверку ушли файлы папки без .metalabs.json');
     assert.ok(got.includes('POST /api/practice/js/11/joint/check'));
+
+    // 18.11: левая панель «Задание» — ключ без части + «Сами» → папка js-11-solo открылась сразу, без окон
+    folder = null;
+    const posted = []; let onMsg = null;
+    const wv = { webview: { options: {}, html: '', postMessage: (m) => posted.push(m), onDidReceiveMessage: (fn) => { onMsg = fn; } }, onDidDispose() {} };
+    provider.resolveWebviewView(wv);
+    assert.match(wv.webview.html, /Ключ со слайда практики/);
+    assert.match(wv.webview.html, /Вместе: напиток/, 'прошлое задание — в «Мои задания»');
+    await onMsg({ type: 'open', key: 'нет такого', part: 'joint' });
+    assert.match(posted.at(-1).msg, /Не понял ключ/, 'ошибка — строкой в панели');
+    await onMsg({ type: 'open', key: 'js11', part: 'joint' });
+    assert.equal(folder, dir, 'уже скачанное — открывается сразу, без вопроса');
+    provider.resolveWebviewView(wv);
+    assert.match(wv.webview.html, /Сейчас открыто[\s\S]*Проверить задание/);
   } finally {
     process.env.HOME = oldHome; Module._resolveFilename = resolve; delete require.cache.vscode; srv.close();
     fs.rmSync(home, { recursive: true, force: true });
