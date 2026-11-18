@@ -53,10 +53,10 @@ function taskHere() {
 // Ошибку показываем там, откуда пришли: в панели — строкой под полем, иначе — уведомлением.
 async function openTask(ctx, given) {
   const fail = (msg) => (given ? view.post({ type: 'error', msg }) : vscode.window.showErrorMessage(msg));
-  const key = given ? given.key : await vscode.window.showInputBox({ title: 'MetaLabs: открыть задание', prompt: 'Ключ со слайда практики', placeHolder: 'например: html13 вместе или js11', ignoreFocusOut: true });
-  if (!key) return given && fail('Введите ключ со слайда практики — например html13.');
+  const key = given ? given.key : await vscode.window.showInputBox({ title: 'MetaLabs: открыть задание', prompt: 'Код задания со слайда практики', placeHolder: 'например: html13-1', ignoreFocusOut: true });
+  if (!key) return given && fail('Введите код задания со слайда практики — например html13-1.');
   const k = parseKey(key);
-  if (!k) return fail('Не понял ключ «' + key + '». Он на слайде практики, например: html13 или js11.');
+  if (!k) return fail('Не понял код «' + key + '». Он на слайде практики, например: html13-1.');
   const base = server() + '/' + k.track + '/' + pad(k.n);
   let meta;
   try {
@@ -136,8 +136,8 @@ function homeHtml(webview) {
     + '<div class="brand"><i>M</i><div><b>MetaLabs</b><small>задания курса и подсказки</small></div></div>'
     + (t ? '<h3>Сейчас открыто</h3><div class="card"><p><b>' + esc(t.title) + '</b></p><button class="go" data-a="check">✓ Проверить задание</button>'
       + (page ? '<button class="go alt" data-a="browser">Открыть страницу в браузере</button>' : '') + '<div style="margin-top:10px"><a data-a="reset">Начать заново — скачать чистые файлы</a></div></div>' : '')
-    + '<h3>Открыть задание</h3><div class="card"><label for="key">Ключ со слайда практики</label><input id="key" placeholder="html13" autocomplete="off" spellcheck="false" aria-describedby="h">'
-    + '<div class="hint" id="h">Например <b>html13</b> или <b>js11</b> — он на слайде «Практика».</div>'
+    + '<h3>Открыть задание</h3><div class="card"><label for="key">Код задания со слайда</label><input id="key" placeholder="html13-1" autocomplete="off" spellcheck="false" aria-describedby="h">'
+    + '<div class="hint" id="h">Например <b>html13-1</b> — он на слайде «Практика». Цифра в конце сама выберет задание ниже.</div>'
     + '<div class="seg" role="radiogroup" aria-label="Какое задание">' + Object.entries(PART_NAMES).map(([p, n], i) => '<button role="radio" aria-checked="' + (i === 0) + '" data-p="' + p + '" class="' + (i === 0 ? 'on' : '') + '">' + n + '</button>').join('') + '</div>'
     + '<button class="go" id="open">Открыть задание</button><div class="msg" id="msg" role="status" aria-live="polite"></div></div>'
     + (recent.length ? '<h3>Мои задания</h3><ul>' + recent.map((r) => '<li><button data-a="recent" data-dir="' + esc(r.dir) + '">' + esc(r.title) + '<small>' + esc(r.track + r.n + ' · ' + (PART_NAMES[r.part] || r.part)) + '</small></button></li>').join('') + '</ul>' : '')
@@ -145,7 +145,7 @@ function homeHtml(webview) {
     + '<script nonce="' + nonce + '">(function(){const vs=acquireVsCodeApi(),$=(q)=>document.querySelector(q),key=$("#key"),msg=$("#msg");let part="joint";'
     + 'const pick=(p)=>{part=p;document.querySelectorAll(".seg button").forEach((b)=>{const on=b.dataset.p===p;b.classList.toggle("on",on);b.setAttribute("aria-checked",on)});};'
     + 'document.querySelectorAll(".seg button").forEach((b)=>b.onclick=()=>pick(b.dataset.p));'
-    + 'key.oninput=()=>{const v=key.value.toLowerCase();if(/вмест/.test(v))pick("joint");else if(/сам/.test(v))pick("solo");else if(/дз|дом/.test(v))pick("homework");msg.textContent="";msg.className="msg";};'
+    + 'key.oninput=()=>{const v=key.value.toLowerCase(),n=/\\d\\s*[-–—_ ]\\s*([123])\\s*$/.exec(v);if(n)pick(["joint","solo","homework"][n[1]-1]);else if(/вмест/.test(v))pick("joint");else if(/сам/.test(v))pick("solo");else if(/дз|дом/.test(v))pick("homework");msg.textContent="";msg.className="msg";};'
     + 'const open=()=>{msg.className="msg";msg.textContent="Ищем задание…";vs.postMessage({type:"open",key:key.value,part});};$("#open").onclick=open;key.onkeydown=(e)=>{if(e.key==="Enter")open();};'
     + 'document.querySelectorAll("[data-a]").forEach((b)=>b.onclick=()=>vs.postMessage({type:b.dataset.a,dir:b.dataset.dir}));'
     + 'window.addEventListener("message",(e)=>{const m=e.data;msg.textContent=m.msg||"";msg.className="msg"+(m.type==="error"?" err":"");});'
@@ -168,7 +168,7 @@ async function welcome(ctx) {
 let panel = null;
 async function checkTask(ctx) {
   const t = taskHere();
-  if (!t) return vscode.window.showWarningMessage('Сначала откройте задание: MetaLabs: Открыть задание (ключ со слайда).');
+  if (!t) return vscode.window.showWarningMessage('Сначала откройте задание: значок M слева → код задания со слайда, например html13-1.');
   await vscode.workspace.saveAll(false);
   const files = {};
   const walk = (d, rel) => {
@@ -253,7 +253,7 @@ function activate(ctx) {
   const bar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
   const t = taskHere();
   bar.text = t ? '$(check) Проверить задание' : '$(mortar-board) MetaLabs: открыть задание';
-  bar.tooltip = t ? 'Проверить «' + t.title + '» по шагам ТЗ' : 'Ввести ключ со слайда практики';
+  bar.tooltip = t ? 'Проверить «' + t.title + '» по шагам ТЗ' : 'Ввести код задания со слайда практики';
   bar.command = t ? 'metalabs.check' : 'metalabs.open';
   bar.backgroundColor = t ? new vscode.ThemeColor('statusBarItem.warningBackground') : undefined;
   bar.show();

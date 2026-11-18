@@ -657,6 +657,9 @@ async function loadPolls() {
 }
 
 // «Для CRM»: поля в том же порядке, что в форме урока в CRM
+// код задания для расширения VS Code: html/13 + joint → html13-1 (как на слайде практики)
+const taskCode = (id, part) => id.split('/')[0] + Number(id.split('/')[1]) + '-' + ({ joint: 1, solo: 2, homework: 3 }[part] || 1);
+
 async function loadCrm() {
   const box = $('#crmBody');
   if (!box || box.dataset.done) return;
@@ -676,6 +679,7 @@ async function loadCrm() {
   box.innerHTML = `<div class="lp-crm">
     ${row('Название урока', esc(S.course?.title || id), btn(S.course?.title || id))}
     ${row('Материалы (ZIP)', zips.map(([f, what]) => `<a href="/${id}/materials/${f}" download>↓ ${esc(f)}</a> <span class="muted small">— ${esc(what)}</span>`).join('<br>'), '<button type="button" class="action secondary sm" data-zips>Скачать все</button>')}
+    ${zips.some(([f]) => /^(joint|solo|homework)\.zip$/.test(f)) ? row('Коды заданий<br><b>для VS Code</b>', zips.filter(([f]) => /^(joint|solo|homework)\.zip$/.test(f)).map(([f, what]) => { const c = taskCode(id, f.replace('.zip', '')); return `<span class="mono"><b>${esc(c)}</b></span> <span class="muted small">— ${esc(what)}</span> <button type="button" class="text-btn" data-copy="${esc(c)}">Копировать</button>`; }).join('<br>'), '<a class="action secondary sm" href="/vscode/" target="_blank" rel="noopener">Как поставить</a>') : ''}
     ${r ? row('Ссылка урока', `<span class="mono">${esc(roomUrl(r.code))}</span>`, btn(roomUrl(r.code), 'Копировать', true)) : row('Ссылка урока', `<span class="muted">${S.gid ? 'ещё нет — кнопка «Создать ссылку» выше' : 'выберите группу вверху'}</span>`, '')}
     ${links.map(([n, u]) => row(`Доп. ссылка<br><b>${esc(n)}</b>`, `<span class="mono small">${esc(u)}</span>`, btn(u, 'Копировать ссылку') + btn(n, 'Копировать название'))).join('')}
     ${text ? row('Описание ДЗ', `<pre class="lp-crm-pre">${esc(text)}</pre>`, btn(text)) : ''}

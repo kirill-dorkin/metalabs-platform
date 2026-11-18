@@ -66,6 +66,11 @@ test('ключ со слайда', () => {
   assert.deepEqual(parseKey('js/11 дз'), { track: 'js', n: 11, part: 'homework' });
   assert.deepEqual(parseKey('css 12 сами'), { track: 'html', n: 12, part: 'solo' });
   assert.equal(parseKey('привет'), null);
+  // 18.11: код одним словом — 1 вместе, 2 сами, 3 домашка
+  assert.deepEqual(parseKey('html13-1'), { track: 'html', n: 13, part: 'joint' });
+  assert.deepEqual(parseKey('JS11-2'), { track: 'js', n: 11, part: 'solo' });
+  assert.deepEqual(parseKey(' js11-3 '), { track: 'js', n: 11, part: 'homework' });
+  assert.deepEqual(parseKey('html12'), { track: 'html', n: 12, part: null });
 });
 
 // файл для скачивания собран из текущих исходников (иначе ученики скачают старое расширение)

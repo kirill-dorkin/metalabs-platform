@@ -87,11 +87,11 @@ test('расширение: ключ → задание в папке → про
     const posted = []; let onMsg = null;
     const wv = { webview: { options: {}, html: '', postMessage: (m) => posted.push(m), onDidReceiveMessage: (fn) => { onMsg = fn; } }, onDidDispose() {} };
     provider.resolveWebviewView(wv);
-    assert.match(wv.webview.html, /Ключ со слайда практики/);
+    assert.match(wv.webview.html, /Код задания со слайда/);
     assert.match(wv.webview.html, /Вместе: напиток/, 'прошлое задание — в «Мои задания»');
-    await onMsg({ type: 'open', key: 'нет такого', part: 'joint' });
-    assert.match(posted.at(-1).msg, /Не понял ключ/, 'ошибка — строкой в панели');
-    await onMsg({ type: 'open', key: 'js11', part: 'joint' });
+    await onMsg({ type: "open", key: "нет такого", part: "joint" });
+    assert.match(posted.at(-1).msg, /Не понял код/, 'ошибка — строкой в панели');
+    await onMsg({ type: "open", key: "js11-1", part: "" });
     assert.equal(folder, dir, 'уже скачанное — открывается сразу, без вопроса');
     provider.resolveWebviewView(wv);
     assert.match(wv.webview.html, /Сейчас открыто[\s\S]*Проверить задание/);

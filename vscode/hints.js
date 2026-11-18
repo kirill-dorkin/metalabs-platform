@@ -164,14 +164,15 @@ function hintsFor(file, text) {
   return list.sort((a, b) => a.line - b.line || a.col - b.col);
 }
 
-// «html13 вместе», «JS 11», «js/11 дз» → { track, n, part|null }
+// код задания «html13-1» (1 — вместе, 2 — сами, 3 — домашка); понимаем и старые «html13 вместе», «js11» → { track, n, part|null }
 function parseKey(s) {
   const t = String(s || '').toLowerCase();
   const m = /(html|css|js|javascript|git|ts|typescript|react|node|nest)\s*[#/\-_ ]?\s*0?(\d{1,2})/.exec(t);
   if (!m) return null;
   const track = { css: 'html', javascript: 'js', typescript: 'ts' }[m[1]] || m[1];
   const rest = t.slice(m.index + m[0].length);
-  const part = /вмест|joint/.test(rest) ? 'joint' : /сам|solo/.test(rest) ? 'solo' : /дз|дом|home/.test(rest) ? 'homework' : null;
+  const num = /^\s*[-–—_ ]?\s*([123])(?!\d)/.exec(rest);
+  const part = num ? ['joint', 'solo', 'homework'][num[1] - 1] : /вмест|joint/.test(rest) ? 'joint' : /сам|solo/.test(rest) ? 'solo' : /дз|дом|home/.test(rest) ? 'homework' : null;
   return { track, n: Number(m[2]), part };
 }
 
