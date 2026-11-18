@@ -43,7 +43,9 @@ walk(OUT);
 if (leaks.length) { console.error('✗ В dist/ попало лишнее:\n  ' + leaks.join('\n  ')); process.exit(1); }
 
 // страницы платформы: их папки не должны совпадать с папками курса
-for (const dir of fs.readdirSync(WEB)) {
+// только папки: служебные файлы Finder (.DS_Store) — не страницы (18.11 сборка падала, когда папку web открыли в Finder)
+const WEB_DIRS = fs.readdirSync(WEB, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+for (const dir of WEB_DIRS) {
   if (fs.existsSync(path.join(OUT, dir))) { console.error(`✗ web/${dir} совпадает с папкой курса`); process.exit(1); }
   fs.cpSync(path.join(WEB, dir), path.join(OUT, dir), { recursive: true });
 }
@@ -52,7 +54,7 @@ for (const dir of fs.readdirSync(WEB)) {
 // Такие адреса браузер хранит у себя (vercel.json: immutable при ?v) и не перепроверяет при каждом открытии (было ~0,1 с на файл).
 // Новая сборка — новая версия: браузер сразу берёт новые файлы. Страницы (html) — как раньше, проверяются каждый раз.
 {
-  const ASSET_DIRS = [...fs.readdirSync(WEB), 'engine'];
+  const ASSET_DIRS = [...WEB_DIRS, 'engine'];
   const hash = crypto.createHash('sha1');
   const walkFiles = (d, out = []) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walkFiles(p, out); else out.push(p); } return out; };
   const targets = [...ASSET_DIRS.flatMap((d) => (fs.existsSync(path.join(OUT, d)) ? walkFiles(path.join(OUT, d)) : [])), path.join(OUT, 'index.html'), path.join(OUT, 'course.js')]
