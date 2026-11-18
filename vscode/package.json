@@ -4,7 +4,7 @@
   "description": "Задания курса MetaLabs по ключу со слайда, подсказки по-русски прямо в коде и проверка по шагам.",
   "version": "0.1.1",
   "publisher": "metalabs",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE.md",
   "homepage": "https://metalabs-platform.vercel.app/vscode/",
   "engines": { "vscode": "^1.75.0" },
   "categories": ["Education"],

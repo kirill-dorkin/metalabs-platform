@@ -71,7 +71,7 @@ test('ключ со слайда', () => {
 // файл для скачивания собран из текущих исходников (иначе ученики скачают старое расширение)
 test('web/vscode/metalabs.vsix — из текущих файлов vscode/', async () => {
   const { execFileSync } = await import('node:child_process');
-  for (const f of ['package.json', 'extension.js', 'hints.js', 'README.md']) {
+  for (const f of ['package.json', 'extension.js', 'hints.js', 'README.md', 'LICENSE.md']) {
     const inZip = execFileSync('unzip', ['-p', path.join(ROOT, 'web/vscode/metalabs.vsix'), 'extension/' + f]).toString('utf8');
     assert.equal(inZip, fs.readFileSync(path.join(ROOT, 'vscode', f), 'utf8'), f + ' в .vsix устарел — запустите node scripts/build-vscode.mjs');
   }

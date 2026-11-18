@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const SRC = path.join(ROOT, 'vscode');
-const FILES = ['package.json', 'extension.js', 'hints.js', 'README.md'];
+const FILES = ['package.json', 'extension.js', 'hints.js', 'README.md', 'LICENSE.md'];
 const pkg = JSON.parse(fs.readFileSync(path.join(SRC, 'package.json'), 'utf8'));
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
@@ -36,6 +36,7 @@ fs.writeFileSync(path.join(tmp, 'extension.vsixmanifest'), `<?xml version="1.0" 
   <Assets>
     <Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true" />
     <Asset Type="Microsoft.VisualStudio.Services.Content.Details" Path="extension/README.md" Addressable="true" />
+    <Asset Type="Microsoft.VisualStudio.Services.Content.License" Path="extension/LICENSE.md" Addressable="true" />
   </Assets>
 </PackageManifest>
 `);
