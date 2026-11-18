@@ -85,3 +85,14 @@ test('расширение: ключ → задание в папке → про
     fs.rmSync(home, { recursive: true, force: true });
   }
 });
+
+// проверка безопасности 18.11: имена файлов приходят с сервера — нельзя писать за пределы папки задания
+test('расширение: имя файла с ../ с сервера — ничего не записано вне папки', async () => {
+  const src = fs.readFileSync(path.join(ROOT, 'vscode/extension.js'), 'utf8');
+  assert.match(src, /странное имя файла/);
+  const re = /\^\[\\w\\-\.\/\]\+\\\.\(html\|css\|js\|json\|svg\|png\|jpe\?g\|gif\|webp\|md\|txt\)\$\/i/;
+  assert.match(src, re, 'список разрешённых имён на месте');
+  const ok = (f) => /^[\w\-./]+\.(html|css|js|json|svg|png|jpe?g|gif|webp|md|txt)$/i.test(f) && !f.split('/').some((x) => !x || x.startsWith('.'));
+  assert.equal(ok('script.js'), true); assert.equal(ok('pages/contacts.html'), true);
+  assert.equal(ok('../.ssh/authorized_keys'), false); assert.equal(ok('../evil.js'), false); assert.equal(ok('.vscode/settings.json'), false); assert.equal(ok('/etc/x.js'), false);
+});

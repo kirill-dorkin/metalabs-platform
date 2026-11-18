@@ -19,7 +19,7 @@ function request(url, { method = 'GET', body = null } = {}) {
     const lib = url.startsWith('https:') ? https : http;
     const req = lib.request(url, { method, headers: body ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } : {}, timeout: 20000 }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) { res.resume(); return resolve(request(new URL(res.headers.location, url).href, { method, body })); }
-      const chunks = []; res.on('data', (c) => chunks.push(c)); res.on('end', () => resolve({ status: res.statusCode, text: Buffer.concat(chunks).toString('utf8') }));
+      const chunks = []; res.on('data', (c) => chunks.push(c)); res.on('end', () => { const buf = Buffer.concat(chunks); resolve({ status: res.statusCode, buf, text: buf.toString('utf8') }); });
     });
     req.on('timeout', () => req.destroy(new Error('сервер не ответил за 20 секунд')));
     req.on('error', reject);
@@ -68,6 +68,7 @@ async function openTask(ctx) {
     if (!pick) return;
     part = pick.p;
   }
+  if (!PART_NAMES[part]) return vscode.window.showErrorMessage('Неизвестное задание: ' + part);
   const files = meta.materials[part].files || [];
   const dir = path.join(os.homedir(), 'MetaLabs', k.track + '-' + pad(k.n) + '-' + part);
   if (fs.existsSync(path.join(dir, '.metalabs.json'))) {
@@ -78,10 +79,13 @@ async function openTask(ctx) {
   try {
     await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Скачиваем задание…' }, async () => {
       for (const f of files) {
+        // имена файлов приходят с сервера: только обычные файлы внутри папки задания (не ../, не скрытые, не абсолютные пути)
+        const target = path.resolve(dir, f);
+        if (!/^[\w\-./]+\.(html|css|js|json|svg|png|jpe?g|gif|webp|md|txt)$/i.test(f) || f.split('/').some((x) => !x || x.startsWith('.')) || !target.startsWith(path.resolve(dir) + path.sep)) throw new Error('странное имя файла ' + f);
         const r = await request(base + '/materials/' + part + '/' + f.split('/').map(encodeURIComponent).join('/'));
         if (r.status !== 200) throw new Error('нет файла ' + f);
         fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
-        fs.writeFileSync(path.join(dir, f), r.text);
+        fs.writeFileSync(path.join(dir, f), r.buf); // как есть: картинки не портим
       }
     });
   } catch (e) { return vscode.window.showErrorMessage('Не получилось скачать: ' + e.message); }
