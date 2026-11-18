@@ -14,7 +14,7 @@
     .vs { max-width: 760px; margin: 0 auto; padding: 32px 16px 60px; }
     .vs h1 { font-size: 30px; line-height: 1.15; margin: 0 0 8px; }
     .vs > p { color: var(--muted); font-size: 17px; margin: 0 0 22px; }
-    .vs-dl { display: inline-block; padding: 14px 22px; border-radius: 12px; background: #d7ff6a; color: #101115; font-weight: 800; font-size: 18px; text-decoration: none; }
+    .vs-dl { display: inline-block; margin-top: 10px; padding: 12px 20px; border-radius: 12px; background: #d7ff6a; color: #101115; font-weight: 800; font-size: 18px; text-decoration: none; }
     .vs ol { padding: 0; list-style: none; counter-reset: s; margin: 26px 0; display: grid; gap: 14px; }
     .vs li { counter-increment: s; position: relative; padding: 16px 18px 16px 58px; border: 1px solid var(--line); border-radius: 14px; font-size: 16px; line-height: 1.5; }
     .vs li::before { content: counter(s); position: absolute; left: 16px; top: 14px; width: 28px; height: 28px; border-radius: 50%; background: #d7ff6a; color: #101115; font-weight: 800; display: grid; place-items: center; }
@@ -27,10 +27,9 @@
   <main class="vs">
     <h1>MetaLabs для VS Code</h1>
     <p>Задание урока открывается в VS Code по ключу со слайда. Ошибки подчёркиваются, а MetaLabs по-русски объясняет, что не так и почему. Готово — кнопка «Проверить» внизу.</p>
-    <a class="vs-dl" href="/vscode/metalabs.vsix" download>↓ Скачать расширение (Mac и Windows)</a>
     <ol>
-      <li><b>Скачайте файл</b>Кнопка выше — файл <code>metalabs.vsix</code> попадёт в «Загрузки».</li>
-      <li><b>Установите в VS Code</b>Откройте VS Code → слева значок «Расширения» (<kbd>Ctrl+Shift+X</kbd>, на Mac <kbd>⌘⇧X</kbd>) → вверху «…» → <b style="display:inline">Install from VSIX…</b> → выберите скачанный файл.</li>
+      <li><b>Найдите в поиске расширений</b>Откройте редактор → слева значок «Расширения» (<kbd>Ctrl+Shift+X</kbd>, на Mac <kbd>⌘⇧X</kbd>) → в поиске наберите <code>MetaLabs</code> → <b style="display:inline">Install</b>. Так в Antigravity, Cursor и VSCodium.</li>
+      <li><b>Обычный VS Code — файлом</b>В его магазине расширения пока нет. Скачайте файл: <a class="vs-dl" href="/vscode/metalabs.vsix" download>↓ metalabs.vsix</a><br>Потом «Расширения» → вверху «…» → <b style="display:inline">Install from VSIX…</b> → выберите скачанный файл.</li>
       <li><b>Откройте задание</b>Внизу слева появится «MetaLabs: открыть задание». Нажмите и введите ключ со слайда практики, например <code>html13 вместе</code> или <code>js11</code>.</li>
     </ol>
     <div class="vs-ex">Что подскажет: «Пропущен = : const name = значение», «Внутри if одно = — это присваивание», «Вокруг = в атрибуте пробелы не нужны», «У поля нет name — значение не уйдёт на сервер», «Число и px пишутся слитно», «Лишний пробел в конце строки», «Две пустые строки подряд»… Наведите мышь на подчёркнутое — там объяснение.</div>
