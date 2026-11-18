@@ -1,0 +1,25 @@
+{
+  "name": "metalabs",
+  "displayName": "MetaLabs — задания и подсказки",
+  "description": "Задания курса MetaLabs по ключу со слайда, подсказки по-русски прямо в коде и проверка по шагам.",
+  "version": "0.1.0",
+  "publisher": "metalabs",
+  "license": "UNLICENSED",
+  "engines": { "vscode": "^1.75.0" },
+  "categories": ["Education"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "metalabs.open", "title": "MetaLabs: Открыть задание" },
+      { "command": "metalabs.check", "title": "MetaLabs: Проверить задание" }
+    ],
+    "configuration": {
+      "title": "MetaLabs",
+      "properties": {
+        "metalabs.server": { "type": "string", "default": "https://metalabs-platform.vercel.app", "description": "Адрес платформы курса." },
+        "metalabs.style": { "type": "boolean", "default": true, "description": "Подсказки по оформлению (лишние пробелы, пустые строки)." }
+      }
+    }
+  }
+}

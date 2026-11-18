@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101115">
+  <title>MetaLabs для VS Code</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/app/app.css">
+  <link rel="stylesheet" href="/app/brand.css">
+  <style>
+    .vs { max-width: 760px; margin: 0 auto; padding: 32px 16px 60px; }
+    .vs h1 { font-size: 30px; line-height: 1.15; margin: 0 0 8px; }
+    .vs > p { color: var(--muted); font-size: 17px; margin: 0 0 22px; }
+    .vs-dl { display: inline-block; padding: 14px 22px; border-radius: 12px; background: #d7ff6a; color: #101115; font-weight: 800; font-size: 18px; text-decoration: none; }
+    .vs ol { padding: 0; list-style: none; counter-reset: s; margin: 26px 0; display: grid; gap: 14px; }
+    .vs li { counter-increment: s; position: relative; padding: 16px 18px 16px 58px; border: 1px solid var(--line); border-radius: 14px; font-size: 16px; line-height: 1.5; }
+    .vs li::before { content: counter(s); position: absolute; left: 16px; top: 14px; width: 28px; height: 28px; border-radius: 50%; background: #d7ff6a; color: #101115; font-weight: 800; display: grid; place-items: center; }
+    .vs li b { display: block; font-size: 17px; margin-bottom: 4px; }
+    .vs kbd, .vs code { font-family: 'JetBrains Mono', monospace; font-size: 14px; padding: 1px 6px; border-radius: 6px; background: rgba(127, 127, 127, .16); }
+    .vs-ex { margin-top: 26px; padding: 14px 18px; border-radius: 14px; background: rgba(127, 127, 127, .1); font-size: 15px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <main class="vs">
+    <h1>MetaLabs для VS Code</h1>
+    <p>Задание урока открывается в VS Code по ключу со слайда. Ошибки подчёркиваются, а MetaLabs по-русски объясняет, что не так и почему. Готово — кнопка «Проверить» внизу.</p>
+    <a class="vs-dl" href="/vscode/metalabs.vsix" download>↓ Скачать расширение (Mac и Windows)</a>
+    <ol>
+      <li><b>Скачайте файл</b>Кнопка выше — файл <code>metalabs.vsix</code> попадёт в «Загрузки».</li>
+      <li><b>Установите в VS Code</b>Откройте VS Code → слева значок «Расширения» (<kbd>Ctrl+Shift+X</kbd>, на Mac <kbd>⌘⇧X</kbd>) → вверху «…» → <b style="display:inline">Install from VSIX…</b> → выберите скачанный файл.</li>
+      <li><b>Откройте задание</b>Внизу слева появится «MetaLabs: открыть задание». Нажмите и введите ключ со слайда практики, например <code>html13 вместе</code> или <code>js11</code>.</li>
+    </ol>
+    <div class="vs-ex">Что подскажет: «Пропущен = : const name = значение», «Внутри if одно = — это присваивание», «Вокруг = в атрибуте пробелы не нужны», «У поля нет name — значение не уйдёт на сервер», «Число и px пишутся слитно», «Лишний пробел в конце строки», «Две пустые строки подряд»… Наведите мышь на подчёркнутое — там объяснение.</div>
+  </main>
+</body>
+</html>
