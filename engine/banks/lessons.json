@@ -3223,7 +3223,7 @@
     {
      "id": "braces",
      "skill": "arrow",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Что вернёт `double(4)`?",
      "code": "const double = (n) => { n * 2 };",
@@ -3239,7 +3239,7 @@
     {
      "id": "forms",
      "skill": "arrow",
-     "slide": 3,
+     "slide": 6,
      "type": "multi",
      "text": "Какие записи работают как `function sum(a, b) { return a + b; }`? Выберите все верные.",
      "options": [
@@ -3257,7 +3257,7 @@
     {
      "id": "pass",
      "skill": "value",
-     "slide": 7,
+     "slide": 11,
      "type": "single",
      "text": "Что вернёт `calc(10, 5, mul)`?",
      "code": "const mul = (a, b) => a * b;\nconst calc = (a, b, operation) => operation(a, b);",
@@ -3273,7 +3273,7 @@
     {
      "id": "block",
      "skill": "scope",
-     "slide": 9,
+     "slide": 15,
      "type": "single",
      "text": "Что выведет код?",
      "code": "if (true) {\n  const price = 180;\n}\nconsole.log(price);",
@@ -3289,7 +3289,7 @@
     {
      "id": "func",
      "skill": "scope",
-     "slide": 9,
+     "slide": 15,
      "type": "multi",
      "text": "Какие переменные видны в строке `// здесь`? Выберите все верные.",
      "code": "const city = \"Бишкек\";\nfunction order() {\n  const product = \"Чай\";\n  if (true) {\n    const price = 180;\n  }\n  // здесь\n}",
@@ -3307,7 +3307,7 @@
     {
      "id": "shadow",
      "skill": "outer",
-     "slide": 14,
+     "slide": 21,
      "type": "single",
      "text": "Что выведет последняя строка?",
      "code": "let total = 0;\nconst add = () => {\n  let total = 100;\n};\nadd();\nconsole.log(total);",
@@ -3323,7 +3323,7 @@
     {
      "id": "counter",
      "skill": "outer",
-     "slide": 14,
+     "slide": 21,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const click = () => {\n  let clicks = 0;\n  clicks++;\n  return clicks;\n};\nclick();\nclick();\nconsole.log(click());",
