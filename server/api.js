@@ -123,7 +123,8 @@ export function createApi() {
   LV.get('/:code/checkin-qr', requireTeacher, wrap(async (req, res) => res.json(await attendance.checkinQr(req.params.code, `${req.protocol}://${req.get('host')}`))));
   // «Вторая отметка» в середине пары — по кнопке на экране QR у преподавателя
   // «Я гость, пришёл посмотреть» — имя и, по желанию, контакт (в статистику группы не входит)
-  LV.post('/:code/guest', dbLimit('guest', 10), wrap(async (req, res) => res.json(await attendance.guest(req.params.code, req.body || {}))));
+  // весь класс выходит через один Wi-Fi (один адрес), а «Нет, это не я» — вторая попытка (19.11)
+  LV.post('/:code/guest', dbLimit('guest', 40), wrap(async (req, res) => res.json(await attendance.guest(req.params.code, req.body || {}))));
   // попытка в режиме «сам» — свой вариант до ответа (для аналитики навыков)
   LV.post('/:code/self-answer', rateLimit(300), wrap(async (req, res) => res.json(await attendance.selfAnswer(req.params.code, req.body || {}))));
   // голосование с устройств на слайде-вопросе: преподаватель — начать / статус / +15 с / закрыть; ученик — ответ / мой ответ

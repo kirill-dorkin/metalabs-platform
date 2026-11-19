@@ -37,12 +37,12 @@ test('урок группы со списком (анкета не у всех):
     assert.equal(byName.status, 401, 'ученик группы — по коду: ' + JSON.stringify(byName.data));
     assert.equal(byName.data.needCode, true);
 
-    // ученик из списка пробует гостем — «вы в списке, войдите по коду»
+    // ученик из списка пробует гостем — «Возможно, это вы: Асанова Алина?» (19.11), дальше — код; отчество и код не показываем
     const asGuest = await pub('POST', `/api/live/${code}/guest`, { device: 'd-as', name: 'Алина Асанова' });
     assert.equal(asGuest.status, 409, JSON.stringify(asGuest.data));
     assert.equal(asGuest.data.needCode, true);
-    assert.match(asGuest.data.error, /код/);
-    assert.ok(!/Асанова|Бакытовна/.test(asGuest.data.error), 'ФИО из списка группы посторонним не показываем');
+    assert.equal(asGuest.data.maybe, 'Асанова Алина');
+    assert.ok(!/Бакытовна/.test(JSON.stringify(asGuest.data)), 'отчество не показываем');
     // мусор вместо имени — нет
     for (const junk of ['типо побыстрее', 'Данияр', 'аааа бббб']) assert.equal((await pub('POST', `/api/live/${code}/guest`, { device: 'd-x', name: junk })).status, 400, junk);
 
@@ -93,5 +93,47 @@ test('преподаватель: гость — «Это ученик…» → 
     assert.equal(again.data.guest, false); assert.equal(again.data.name, 'Беков Тимур Эркинович');
     const m2 = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data[0];
     assert.equal(m2.students.filter((s) => s.studentId === bek.id).length, 1, 'одна строка у ученика');
+  } finally { server.close(); }
+});
+
+// 19.11, Кирилл: гость вписал ФИО, похожее на ученика из списка, — пусть сам поймёт, что он ученик, и введёт код.
+// «Возможно, это вы: Фамилия Имя?» — «Да» → код ученика (уточнить у преподавателя), «Нет» → гостем. Код не раскрываем,
+// по одному имени урок ученику не засчитываем.
+test('гость с похожим ФИО: «Возможно, это вы…» → код засчитывает урок ученику; «Нет» — гостем, урок ученику не засчитан', async () => {
+  const { call, server } = await startServer();
+  const base = `http://localhost:${server.address().port}`;
+  const pub = async (method, path, body) => { const r = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', 'x-real-ip': SCHOOL }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, data: await r.json() }; };
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Группа 15', students: 'Асанова Алина Бакытовна\nBekov Timur\nОсмонов Бакыт', position: 'js/14' })).data;
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
+    const asan = g.students.find((s) => s.fullName.startsWith('Асанова'));
+
+    // опечатка, порядок слов, без отчества, латиница — подсказка с фамилией и именем из списка
+    for (const [typed, maybe] of [['Асонова Алина', 'Асанова Алина'], ['алина асанова', 'Асанова Алина'], ['Asanova Alina', 'Асанова Алина'], ['Беков Тимур', 'Bekov Timur']]) {
+      const r = await pub('POST', `/api/live/${code}/guest`, { device: 'd-1', name: typed });
+      assert.equal(r.status, 409, typed + ': ' + JSON.stringify(r.data));
+      assert.equal(r.data.maybe, maybe, typed);
+      assert.ok(!JSON.stringify(r.data).includes(asan.pin), 'код ученика не раскрываем');
+    }
+    // непохожее имя — сразу гость, без подсказки
+    const other = await pub('POST', `/api/live/${code}/guest`, { device: 'd-2', name: 'Усенов Данияр' });
+    assert.equal(other.status, 200); assert.equal(other.data.maybe, undefined);
+
+    // «Нет, это не я» — гостем; урок Асановой по одному имени не засчитан
+    const no = await pub('POST', `/api/live/${code}/guest`, { device: 'd-3', name: 'Асонова Алина', notMe: true });
+    assert.equal(no.status, 200, JSON.stringify(no.data)); assert.equal(no.data.guest, true);
+    for (let i = 0; i < 2; i++) await pub('POST', `/api/live/${code}/beat`, { device: 'd-3', visible: true });
+    let m = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data[0];
+    assert.notEqual(m.students.find((s) => s.studentId === asan.id)?.status, 'present', 'по имени не засчитываем');
+    assert.equal(m.guests.length, 1);
+
+    // «Да» → код ученика: неверный — нет, верный — урок её
+    assert.equal((await pub('POST', `/api/live/${code}/beat`, { device: 'd-1', pin: '000000', visible: true })).status >= 400, true);
+    const yes = await pub('POST', `/api/live/${code}/beat`, { device: 'd-1', pin: asan.pin, visible: true });
+    assert.equal(yes.status, 200, JSON.stringify(yes.data)); assert.equal(yes.data.name, 'Асанова Алина Бакытовна');
+    m = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data[0];
+    assert.equal(m.students.find((s) => s.studentId === asan.id).status, 'present');
   } finally { server.close(); }
 });

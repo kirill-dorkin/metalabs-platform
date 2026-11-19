@@ -24,6 +24,7 @@ import * as groups from './groups.js';
 import { followAlias } from './live.js';
 import * as settings from './settings.js';
 import { nameKey, capitalize, nameProblem, lessons as quizLessons } from './lesson.js';
+import { toRussian } from './latin.js';
 
 export const BEAT_MS = 30_000;          // как часто страница ученика сообщает «я здесь»
 const HIDDEN_MS = 20 * 60_000;         // страница в фоне (ученик в приложении Meet) — до стольких минут паузы засчитываются
@@ -256,19 +257,26 @@ async function guestOf(groupId, device) {
   const db = await getDb();
   return db.get('SELECT * FROM lesson_guests WHERE group_id = ? AND device = ? AND student_id IS NULL ORDER BY created_at DESC LIMIT 1', [groupId, String(device).slice(0, 80)]);
 }
-export async function guest(code, { device, name, contact }, now = Date.now()) {
+// Похожий ученик из списка: опечатка, порядок слов, без отчества (matchName) — и латиница с обеих сторон (toRussian)
+const ru = (s) => (/[A-Za-z]/.test(s) ? toRussian(s) : s);
+const similarStudent = (students, name) => {
+  const hit = groups.matchName(students.map((s) => ({ id: s.id, fullName: ru(s.fullName) })), ru(name));
+  return hit && students.find((s) => s.id === hit.id);
+};
+export async function guest(code, { device, name, contact, notMe }, now = Date.now()) {
   const { db, room } = await roomOf(code);
   if (!room.group_id) throw new HttpError(400, 'Эта ссылка без группы');
   const dev = String(device || '').trim().slice(0, 80);
   if (!dev) throw new HttpError(400, 'Нет номера устройства — обновите страницу', { field: 'device' });
+  const g = await groups.find(room.group_id, { cached: true });
+  // 19.11, Кирилл: гость с ФИО, похожим на ученика из списка, — «Возможно, это вы: Фамилия Имя?»; «Да» — код ученика,
+  // «Нет» (notMe) — гостем. Показываем только фамилию и имя (без отчества и кода); по имени урок ученику не засчитывается
+  const st = !notMe && g && g.students.length ? similarStudent(g.students, String(name ?? '')) : null;
+  if (st) throw new HttpError(409, 'Похоже, вы ученик этой группы — войдите по коду ученика (6 цифр). Код можно уточнить у преподавателя.',
+    { field: 'name', needCode: true, maybe: st.fullName.split(' ').slice(0, 2).join(' ') });
   const problem = nameProblem(name); // 16.11: гость — тоже фамилия и имя, без «типо» и «побыстрее»
   if (problem) throw new HttpError(400, problem, { field: 'name' });
   const n = capitalize(name).slice(0, 80);
-  // ученик из списка гостем не заходит: у него есть код (16.11, Кирилл: «те, кто добавлен и есть код, — гостем не ходили»);
-  // ФИО из списка в ответе не показываем — список группы посторонним не виден
-  const g = await groups.find(room.group_id, { cached: true });
-  const st = g && g.students.length ? groups.matchName(g.students, n) : null;
-  if (st) throw new HttpError(409, `Вы есть в списке группы — войдите по коду ученика (6 цифр). Код приходит в WhatsApp после анкеты; нет кода — спросите у преподавателя.`, { field: 'name', needCode: true });
   const c = String(contact || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null;
   const had = await guestOf(room.group_id, dev);
   if (had) await db.run('UPDATE lesson_guests SET name = ?, contact = COALESCE(?, contact) WHERE id = ?', [n, c, had.id]);

@@ -172,18 +172,34 @@ ui('ученик в Wi-Fi класса: код ученика один раз �
   assert.ok(await waitFor("document.querySelector('#attGuest')"), 'кнопка «Я гость»');
   await evaluate("document.querySelector('#attGuest').click()");
   assert.ok(await waitFor("document.querySelector('#gName')"));
-  // 16.11: ученик из списка гостем не заходит — «войдите по коду» и кнопка обратно к коду; мусор вместо имени — нет
-  const who1 = seed.g.students[1].fullName.split(' ').slice(0, 2).reverse().join(' ');
-  await evaluate(`document.querySelector('#gName').value = ${JSON.stringify(who1)}; document.querySelector('#gOk').click()`);
-  assert.ok(await waitFor("/коду ученика/.test(document.querySelector('#attErr')?.innerText || '') && !!document.querySelector('#gCode')"), 'ученик из списка — к коду');
+  // мусор вместо имени — нет
   await evaluate("document.querySelector('#gName').value = 'типо побыстрее'; document.querySelector('#gOk').click()");
   assert.ok(await waitFor("/настоящие/.test(document.querySelector('#attErr')?.innerText || '')"), 'мусор вместо имени не принят');
-  await evaluate("document.querySelector('#gCode, #gBack').click()");
-  assert.ok(await waitFor("document.querySelector('#attPin') && document.querySelector('#attGuest')"), 'снова экран кода');
+  // 19.11: ФИО похоже на ученика из списка (имя и фамилия наоборот, опечатка) — «Возможно, это вы: Беков Тимур?»
+  const [last, first] = seed.g.students[1].fullName.split(' ');
+  const typo = first + ' ' + last.slice(0, -1) + (last.endsWith('а') ? 'о' : 'а');
+  const askMaybe = async () => {
+    await evaluate(`document.querySelector('#gName').value = ${JSON.stringify(typo)}; document.querySelector('#gOk').click()`);
+    assert.ok(await waitFor("document.querySelector('#gYes') && document.querySelector('#gNo')"), '«Возможно, это вы…»');
+    assert.match(await evaluate("[...document.querySelectorAll('.att-ov h2')].map((h) => h.innerText).join(' ')"), new RegExp('Возможно, это вы: ' + last + ' ' + first));
+  };
+  await askMaybe();
+  assert.ok(!(await evaluate("[...document.querySelectorAll('.att-ov')].map((o) => o.innerText).join(' ')")).includes(seed.g.students[1].pin), 'код ученика не показан');
+  // «Да» → код ученика с подсказкой «уточнить у преподавателя» → урок его
+  await evaluate("document.querySelector('#gYes').click()");
+  assert.ok(await waitFor("document.querySelector('#attPin') && /уточнить у преподавателя/.test(document.querySelector('.att-card').innerText)"), 'код + подсказка');
+  await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.g.students[1].pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  assert.ok(await waitFor("/Беков Тимур/.test(document.querySelector('.att-chip')?.innerText || '') && !/гость/.test(document.querySelector('.att-chip').innerText)"), 'урок засчитан ученику');
+  // другой телефон: «Нет, я гость» — гостем
+  await evaluate("localStorage.removeItem('mlp_device')");
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  assert.ok(await waitFor("document.querySelector('#attGuest')"));
   await evaluate("document.querySelector('#attGuest').click()");
   assert.ok(await waitFor("document.querySelector('#gName')"));
-  await evaluate("document.querySelector('#gName').value = 'Данияр Усенов'; document.querySelector('#gOk').click()");
+  await askMaybe();
+  await evaluate("document.querySelector('#gNo').click()");
   assert.ok(await waitFor("/Вы гость урока/.test(document.querySelector('.att-chip')?.innerText || '')"), 'плашка гостя');
+  assert.equal(await evaluate("!!document.querySelector('#gYes')"), false, 'окно закрылось');
   assert.deepEqual(errors(), []);
 });
 

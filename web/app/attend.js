@@ -61,9 +61,10 @@
 
   // Первый раз на этом устройстве (16.11): ученик группы — код ученика (6 цифр), один раз; нет кода — «Я гость» с фамилией и именем.
   // Вписать имя вместо кода нельзя. Список ФИО группы не показываем.
-  function askCode() {
+  // hint — своё пояснение вместо обычного (гость сказал «Да, это я» — 19.11)
+  function askCode(hint) {
     return new Promise((resolve) => {
-      const ov = overlay('<h2>Вход на урок</h2><p>' + esc(group.title) + ' · <b>Ученик группы</b> — введите код ученика из 6 цифр. Он приходит в WhatsApp после анкеты, его знает преподаватель. Спросим один раз на этом телефоне — дальше урок будет засчитываться вам сам.</p>'
+      const ov = overlay('<h2>Вход на урок</h2><p>' + esc(group.title) + ' · ' + (hint || '<b>Ученик группы</b> — введите код ученика из 6 цифр. Он приходит в WhatsApp после анкеты, его знает преподаватель. Спросим один раз на этом телефоне — дальше урок будет засчитываться вам сам.') + '</p>'
         + '<input id="attPin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="font:700 26px/1 \'JetBrains Mono\',monospace;letter-spacing:.4em;text-align:center">'
         + '<div class="att-err" id="attErr"></div><button class="att-go" type="button" id="attOk">Войти по коду</button>'
         + '<p style="margin:16px 0 0">Кода нет — войдите гостем: урок будет виден, но засчитается вам, только когда преподаватель подтвердит или вы заполните анкету.</p>'
@@ -98,16 +99,33 @@
         + '<button type="button" class="att-skip" id="gBack">У меня есть код ученика</button>');
       ov.querySelector('#gName').focus();
       const err = (t, code) => { ov.querySelector('#attErr').innerHTML = esc(t) + (code ? ' <button type="button" class="att-skip" id="gCode" style="display:inline;margin:0">Ввести код</button>' : ''); };
+      const send = async (notMe) => {
+        const r = await post('/guest', { device: device(), name: ov.querySelector('#gName').value, contact: ov.querySelector('#gContact').value, notMe });
+        ov.remove();
+        if (r.anketa) guestNote(r.name);
+        resolve({ name: r.name, guest: true });
+      };
       ov.addEventListener('click', async (e) => {
         if (e.target.id === 'gBack' || e.target.id === 'gCode') { ov.remove(); askCode().then(resolve); return; }
         if (e.target.id !== 'gOk') return;
         e.target.disabled = true;
-        try {
-          const r = await post('/guest', { device: device(), name: ov.querySelector('#gName').value, contact: ov.querySelector('#gContact').value });
-          ov.remove();
-          if (r.anketa) guestNote(r.name);
-          resolve({ name: r.name, guest: true });
-        } catch (x) { err(x.message, x.needCode); e.target.disabled = false; }
+        try { await send(false); } catch (x) {
+          e.target.disabled = false;
+          if (!x.maybe) { err(x.message, x.needCode); return; }
+          // 19.11: ФИО похоже на ученика из списка — пусть сам решит: «Да» — код ученика, «Нет» — гостем
+          const q = overlay('<h2>Возможно, это вы: ' + esc(x.maybe) + '?</h2><p>Такой ученик есть в списке группы. Если это вы — войдите по коду ученика, тогда урок засчитается вам.</p>'
+            + '<div class="att-two"><button class="att-go" type="button" id="gYes">Да, это я</button><button class="att-go att-alt" type="button" id="gNo">Нет, я гость</button></div><div class="att-err" id="gqErr"></div>');
+          q.addEventListener('click', async (ev) => {
+            if (ev.target.id === 'gYes') {
+              q.remove(); ov.remove();
+              askCode('<b>' + esc(x.maybe) + '</b> — введите код ученика из 6 цифр. Не помните код — его можно уточнить у преподавателя.').then(resolve);
+            }
+            if (ev.target.id === 'gNo') {
+              ev.target.disabled = true;
+              try { await send(true); q.remove(); } catch (y) { q.querySelector('#gqErr').textContent = y.message; ev.target.disabled = false; }
+            }
+          });
+        }
       });
     });
   }
