@@ -2948,7 +2948,7 @@
     {
      "id": "assign",
      "skill": "if",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Почему условие срабатывает всегда?",
      "code": "let count = 0;\nif (count = 5) {\n  console.log(\"Пять!\");\n}",
@@ -2964,7 +2964,7 @@
     {
      "id": "order",
      "skill": "elseif",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Что выведет код при `age = 70`?",
      "code": "if (age < 18) {\n  console.log(\"детский\");\n} else if (age >= 18) {\n  console.log(\"взрослый\");\n} else if (age >= 65) {\n  console.log(\"пенсионный\");\n}",
@@ -2980,7 +2980,7 @@
     {
      "id": "separate",
      "skill": "elseif",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Сколько строк выведет код при `score = 95`?",
      "code": "if (score > 50) console.log(\"зачёт\");\nif (score > 80) console.log(\"хорошо\");\nif (score > 90) console.log(\"отлично\");",
@@ -2996,7 +2996,7 @@
     {
      "id": "truthy",
      "skill": "truthy",
-     "slide": 8,
+     "slide": 15,
      "type": "multi",
      "text": "При каких значениях `name` выполнится `if (name) { … }`? Выберите все верные.",
      "options": [
@@ -3016,7 +3016,7 @@
     {
      "id": "ternary",
      "skill": "ternary",
-     "slide": 10,
+     "slide": 18,
      "type": "single",
      "text": "Что окажется в `status`?",
      "code": "const age = 15;\nconst status = age >= 18 ? \"взрослый\" : \"ребёнок\";",
@@ -3032,7 +3032,7 @@
     {
      "id": "break",
      "skill": "switch",
-     "slide": 11,
+     "slide": 21,
      "type": "single",
      "text": "Что выведет код при `day = \"пт\"`?",
      "code": "switch (day) {\n  case \"пт\":\n    console.log(\"короткий день\");\n  case \"сб\":\n    console.log(\"выходной\");\n    break;\n}",
@@ -3048,7 +3048,7 @@
     {
      "id": "strict",
      "skill": "switch",
-     "slide": 11,
+     "slide": 21,
      "type": "single",
      "text": "Пользователь ввёл в поле «3». Что выведет код?",
      "code": "const choice = \"3\";\nswitch (choice) {\n  case 3: console.log(\"три\"); break;\n  default: console.log(\"не знаю\");\n}",
