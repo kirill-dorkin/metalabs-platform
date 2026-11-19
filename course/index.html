@@ -127,6 +127,12 @@
     #groupsToday .btn.main:hover{background:var(--hover);filter:none}
     .prog-links{margin:-6px 0 22px;color:var(--muted);font-size:15px}
     .prog-links a{color:var(--lime);font-weight:700;text-decoration:none;white-space:nowrap}
+    .todo{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--paper);margin:0 0 28px}
+    .todo-row{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
+    .todo-row:first-child{border-top:0}
+    .todo-g{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .todo-t{font-size:14px}
+    @media (max-width:760px){.todo-row{grid-template-columns:minmax(0,1fr) auto}.todo-g{grid-column:1/-1}}
     .gside{display:flex;flex-direction:column;gap:8px;min-width:0}
     .gcare{font-size:13px;font-weight:700;color:#ffb86b;text-decoration:none}
     .gcare:hover{text-decoration:underline}
@@ -154,6 +160,7 @@
   <h1 class="page-h">Сегодня</h1>
   <section id="now" class="now" hidden></section>
   <section id="cont"></section>
+  <section id="todo" hidden></section>
   <section id="groupsToday" hidden></section>
   <div id="catalog">
   <p class="prog-links" id="progLinks" hidden>Уроки для подготовки: слайды, материалы, ответы и тесты. Урок конкретной группы — в «Группы» → группа → «Уроки». <a href="/teacher/#/exams">Итоговые тесты блоков →</a></p>
@@ -179,7 +186,7 @@
       document.querySelector('.page-h').textContent = program ? 'Программа курса' : 'Сегодня';
       document.getElementById('catalog').hidden = !program;
       document.getElementById('progLinks').hidden = !program;
-      if (program) { document.title = 'Программа курса · MetaLabs'; ['now', 'cont', 'groupsToday'].forEach((id) => { document.getElementById(id).style.display = 'none'; }); }
+      if (program) { document.title = 'Программа курса · MetaLabs'; ['now', 'cont', 'todo', 'groupsToday'].forEach((id) => { document.getElementById(id).style.display = 'none'; }); }
     }
     if (teacher) { document.getElementById('hdr').hidden = false; import('/app/shell.js').then((m) => m.mountShell(document.getElementById('hdr'), program ? 'program' : 'home')).catch(() => { /* локально без /app — без шапки */ }); }
     // Сегодня по группам: следующий урок каждой группы (по её программе) и сегодняшний тест её прошлого урока
@@ -244,6 +251,15 @@
                 : n.href ? '<a class="btn main" href="' + e(n.href) + '"' + (n.blank ? ' target="_blank" rel="noopener"' : '') + '>' + e(n.label) + '</a>' : '');
             nb.classList.toggle('now-done', n.kind === 'none');
             nb.hidden = false;
+            // «Дела»: всё остальное по всем группам — у каждого дела одна кнопка; то, что уже в «Сейчас», не повторяем
+            const todo = await fetch('/api/teacher/todo', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+            const rest = todo.filter((x) => !(x.kind === n.kind && (x.support ? n.support === x.group : x.href && n.href && n.href.startsWith(x.href.split('&box=')[0]))));
+            const tb = document.getElementById('todo');
+            if (rest.length) {
+              tb.innerHTML = '<div class="sec-h"><h2>Дела · ' + rest.length + '</h2></div><div class="todo">' + rest.map((x) => '<div class="todo-row"><span class="todo-g">' + e(x.groupTitle) + '</span><span class="todo-t">' + e(x.text) + '</span>'
+                + (x.support ? '<button type="button" class="btn sm" data-support="' + e(x.group) + '">' + e(x.label) + '</button>' : '<a class="btn sm" href="' + e(x.href) + '">' + e(x.label) + '</a>') + '</div>').join('') + '</div>';
+              tb.hidden = false;
+            }
           } catch (err) { /* без «Сейчас» — группы ниже как раньше */ }
           document.getElementById('course').addEventListener('click', async (ev) => {
             const b = ev.target.closest('[data-support]');

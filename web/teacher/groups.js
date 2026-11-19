@@ -30,7 +30,13 @@ const dateLong = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeri
 export async function route([id], query) {
   const t = query?.get('tab'); // #/groups/<id>?tab=att — открыть нужную вкладку (ссылки с главной)
   if (id && GTABS.some(([k]) => k === t)) gTabs[id] = t;
-  if (id) return renderGroup(id);
+  if (id) {
+    await renderGroup(id);
+    // ?box=guestsBox — из «Дел»: прокрутить к нужному блоку (гости, латиница, анкета грузятся отдельно — ждём до 4 с)
+    const box = query?.get('box');
+    if (box && /^\w+$/.test(box)) for (let i = 0; i < 20; i++) { const el = document.getElementById(box); if (el && el.offsetHeight) { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); break; } await new Promise((r) => setTimeout(r, 200)); }
+    return;
+  }
   return renderList();
 }
 

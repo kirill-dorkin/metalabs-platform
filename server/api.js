@@ -13,6 +13,7 @@ import * as attendance from './services/attendance.js';
 import * as settings from './services/settings.js';
 import * as program from './services/program.js';
 import * as analytics from './services/analytics.js';
+import * as todo from './services/todo.js';
 import * as pace from './services/pace.js';
 import * as skills from './services/skills.js';
 import * as polls from './services/polls.js';
@@ -330,6 +331,7 @@ export function createApi() {
   T.post('/meetings/:id/mark', wrap(async (req, res) => res.json(await attendance.mark(req.params.id, req.body || {}))));
   T.get('/students/:id/report', wrap(async (req, res) => res.json(await analytics.studentReport(req.params.id))));
   T.get('/groups-overview', wrap(async (req, res) => res.json(await analytics.overview())));
+  T.get('/todo', wrap(async (req, res) => res.json(await todo.list()))); // «Дела» на «Сегодня» — по всем группам
   T.get('/groups/:id/analytics', wrap(async (req, res) => res.json(await analytics.groupAnalytics(await groups.get(req.params.id)))));
   // ссылки на пройденные уроки группы (для повторения): создаются сами, открывают урок «сам»
   T.get('/groups/:id/links', wrap(async (req, res) => res.json(await program.passedLinks(req.params.id))));
