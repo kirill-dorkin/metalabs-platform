@@ -4019,7 +4019,7 @@
     {
      "id": "find",
      "skill": "find",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Что вернёт `find`, если ничего не нашлось?",
      "code": "const tasks = [{ id: 1 }, { id: 2 }];\ntasks.find((t) => t.id === 9);",
@@ -4035,7 +4035,7 @@
     {
      "id": "findfilter",
      "skill": "find",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Чем отличаются `find` и `filter`?",
      "options": [
@@ -4050,7 +4050,7 @@
     {
      "id": "some",
      "skill": "someevery",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const ages = [12, 17, 21, 15];\nconsole.log(ages.some((a) => a >= 18), ages.every((a) => a >= 18));",
@@ -4066,7 +4066,7 @@
     {
      "id": "empty",
      "skill": "someevery",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Что вернёт `[].every((x) => x > 0)`?",
      "options": [
@@ -4081,7 +4081,7 @@
     {
      "id": "ref",
      "skill": "refs",
-     "slide": 9,
+     "slide": 15,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const a = [\"чай\"];\nconst b = a;\nb.push(\"кофе\");\nconsole.log(a);",
@@ -4097,7 +4097,7 @@
     {
      "id": "order",
      "skill": "spread",
-     "slide": 12,
+     "slide": 19,
      "type": "single",
      "text": "Чему равен `age` в `updated`?",
      "code": "const user = { name: \"Айдай\", age: 15 };\nconst updated = { age: 16, ...user };",
@@ -4113,7 +4113,7 @@
     {
      "id": "immut",
      "skill": "immut",
-     "slide": 14,
+     "slide": 23,
      "type": "multi",
      "text": "Какие записи НЕ меняют исходный массив `tasks`? Выберите все верные.",
      "options": [
@@ -4132,7 +4132,7 @@
     {
      "id": "arrowobj",
      "skill": "immut",
-     "slide": 14,
+     "slide": 23,
      "type": "single",
      "text": "Почему эта строка не работает?",
      "code": "tasks.map((t) => { ...t, done: true });",
