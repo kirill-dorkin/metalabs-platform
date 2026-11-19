@@ -4546,7 +4546,7 @@
     {
      "id": "reload",
      "skill": "submit",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "После отправки формы страница перезагружается, и всё пропадает. Что забыли?",
      "options": [
@@ -4561,7 +4561,7 @@
     {
      "id": "where",
      "skill": "submit",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "На что правильно вешать обработчик отправки?",
      "options": [
@@ -4607,7 +4607,7 @@
     {
      "id": "spaces",
      "skill": "validate",
-     "slide": 8,
+     "slide": 10,
      "type": "single",
      "text": "Пользователь ввёл в имя три пробела. Какая проверка поймает это?",
      "options": [
@@ -4622,7 +4622,7 @@
     {
      "id": "return",
      "skill": "validate",
-     "slide": 8,
+     "slide": 10,
      "type": "single",
      "text": "Ошибка показалась, но заявка всё равно «отправилась». Что забыли?",
      "code": "if (name === \"\") {\n  nameErr.textContent = \"Введите имя\";\n}\nsend(name);",
@@ -4638,7 +4638,7 @@
     {
      "id": "live",
      "skill": "live",
-     "slide": 9,
+     "slide": 14,
      "type": "multi",
      "text": "Что верно? Выберите все верные.",
      "options": [

@@ -9,7 +9,7 @@ import { parseHTML } from 'linkedom';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 
-// act (урок 16, события): [['click', селектор] | ['input', селектор, текст] | ['keydown', селектор, клавиша]] — «нажимаем за ученика» после запуска решения
+// act (урок 16–17, события и формы): [['click' | 'submit', селектор] | ['input', селектор, текст] | ['keydown', селектор, клавиша] | ['check', селектор]] — «нажимаем за ученика» после запуска решения
 function runOnPage(page, answer, act = []) {
   const w = parseHTML('<!doctype html><html><body>' + page + '</body></html>');
   const { document } = w;
@@ -19,7 +19,8 @@ function runOnPage(page, answer, act = []) {
     const el = document.querySelector(sel);
     assert.ok(el, 'на странице нет ' + sel);
     if (type === 'input') el.value = arg;
-    const e = new w.Event(type, { bubbles: true });
+    if (type === 'check') el.checked = true;
+    const e = new w.Event(type === 'check' ? 'change' : type, { bubbles: true, cancelable: true });
     if (type === 'keydown') e.key = arg;
     el.dispatchEvent(e);
   }
