@@ -4671,7 +4671,7 @@
     {
      "id": "noappend",
      "skill": "create",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Почему пункт не появился на странице?",
      "code": "const li = document.createElement(\"li\");\nli.textContent = \"Молоко\";",
@@ -4687,7 +4687,7 @@
     {
      "id": "tag",
      "skill": "create",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Как правильно создать абзац?",
      "options": [
@@ -4702,7 +4702,7 @@
     {
      "id": "move",
      "skill": "where",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Что окажется на странице?",
      "code": "const li = document.createElement(\"li\");\nli.textContent = \"Чай\";\nlistA.append(li);\nlistB.append(li);",
@@ -4718,7 +4718,7 @@
     {
      "id": "prepend",
      "skill": "where",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Как вставить новую задачу в НАЧАЛО списка?",
      "options": [
@@ -4733,7 +4733,7 @@
     {
      "id": "remove",
      "skill": "where",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Задачу удалили через `li.remove()`. Что с массивом `tasks`?",
      "options": [
@@ -4748,7 +4748,7 @@
     {
      "id": "inner",
      "skill": "inner",
-     "slide": 10,
+     "slide": 18,
      "type": "single",
      "text": "После `catalog.innerHTML += …` в цикле старые кнопки «Купить» перестали работать. Почему?",
      "options": [
@@ -4763,7 +4763,7 @@
     {
      "id": "listener",
      "skill": "render",
-     "slide": 7,
+     "slide": 18,
      "type": "single",
      "text": "Когда вешать обработчик на кнопку «Удалить» у новой задачи?",
      "options": [
