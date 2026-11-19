@@ -81,7 +81,7 @@ export async function groupAnalytics(group, now = Date.now()) {
     for (const r of rows2) tried.add(r.student_id + '|' + r.lesson_id);
   }
   const anketaUsed = roster.some((x) => x.enrolledAt);
-  const attention = [], snoozed = [];
+  const attention = [], snoozed = [], watch = [];
   for (const s of roster) {
     const a = att.perStudent['s:' + s.id];
     const reasons = [];
@@ -97,6 +97,11 @@ export async function groupAnalytics(group, now = Date.now()) {
     const noPrac = pracLessons.filter((l) => owes(s, l) && !tried.has(s.id + '|' + l.id));
     if (noPrac.length >= 2) { reasons.push(`не сдана практика ${noPrac.length} ${plural(noPrac.length, 'урока', 'уроков', 'уроков')}: ${noPrac.slice(-3).map((l) => program.lessonName(l.id)).join(', ')}`); level += 1; }
     if (!reasons.length) continue;
+    // 20.11 (Кирилл: «Нужно внимание: 34 из 35» — сигнал перестал что-то значить; «усталость от тревог»): в список — только
+    // серьёзное: пропуски подряд, присутствие ниже 60% или две разные проблемы сразу (ранние сигналы отсева — посещаемость
+    // и неуспеваемость вместе: Balfanz и др., 2007). Одна слабая причина — только в карточке ученика («на заметке»)
+    const kinds = [a && a.percent !== null && a.percent < cfg.presentPercent, debt.length >= 2, noPrac.length >= 2].filter(Boolean).length;
+    const serious = a?.streak >= 2 || (a && a.percent !== null && a.percent < 60) || kinds >= 2;
     // анкета — только дополнением (сама по себе не повод): без неё нет номеров для WhatsApp
     if (anketaUsed && !s.enrolledAt) reasons.push('анкета не заполнена — номеров WhatsApp нет');
     const item = {
@@ -105,6 +110,7 @@ export async function groupAnalytics(group, now = Date.now()) {
       note: s.careNote || '', until: s.careUntil || 0, noteAt: s.careAt || 0,
     };
     item.texts = careTexts(s, reasons.filter((x) => !x.startsWith('анкета')));
+    if (!serious) { watch.push(item); continue; }
     (item.until > now ? snoozed : attention).push(item);
   }
   attention.sort((a, b) => b.level - a.level || a.name.localeCompare(b.name, 'ru'));
@@ -119,7 +125,7 @@ export async function groupAnalytics(group, now = Date.now()) {
     program: p, pace: { perWeek, recent, basis, planned, weeks: round1(weeks) }, forecast,
     attendance: { presence, meetings, lastMeeting, last, threshold: cfg.presentPercent },
     tests: { passRate, lessons: lessonsStat, weak, passPercent: cfg.passPercent },
-    attention, snoozed,
+    attention, snoozed, watch,
   };
 }
 
@@ -202,7 +208,7 @@ export async function studentReport(studentId, now = Date.now()) {
     group: { id: group.id, title: group.title },
     attendance: { summary: per, meetings },
     lessons, passed: row.passed, lessonsTotal: row.lessons, avg: row.avg, passPercent: journal.passPercent,
-    attention: ([...a.attention, ...a.snoozed].find((x) => x.studentId === st.id) || { reasons: [] }).reasons,
+    attention: ([...a.attention, ...a.snoozed, ...a.watch].find((x) => x.studentId === st.id) || { reasons: [] }).reasons,
     skills: await (await import('./skills.js')).studentSkills(st.id, now),
     practice: await practiceOf(db, st.id),
     polls: await (await import('./pollstats.js')).studentPolls(st.id).catch(() => []),

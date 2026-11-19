@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from './helpers.js';
 import * as att from '../../server/services/attendance.js';
+import * as live from '../../server/services/live.js';
 import { getDb } from '../../server/db.js';
 
 const MIN = 60_000, DAY = 864e5;
@@ -62,5 +63,39 @@ test('нужно внимание: причина словами, тексты �
     a = (await call('GET', `/api/teacher/groups/${g.id}/analytics`)).data;
     assert.equal(a.attention.length, 1);
     assert.equal(a.attention[0].note, 'Улетела в Россию, пока не может');
+  } finally { server.close(); }
+});
+
+// 20.11 (Кирилл: «Нужно внимание: 34» из 35 — сигнал ничего не значит): одна слабая причина — не в списке, а в карточке ученика;
+// пропуски подряд — в списке
+test('нужно внимание — только серьёзное: присутствие 67% одно — «на заметке», 2 пропуска подряд — в списке', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Порог 15', students: 'Слабова Сауле\nПропускова Пери\nХорошева Хадича', position: 'js/14' })).data;
+    const st = Object.fromEntries(g.students.map((s) => [s.lastName, s]));
+    const t0 = Date.now() - 3 * DAY;
+    // ученики в группе с начала — иначе прошлые занятия им не засчитываются (вписан позже — без долгов)
+    await (await getDb()).run('UPDATE students SET created_at = ? WHERE group_id = ?', [t0 - DAY, g.id]);
+    await (await getDb()).run('UPDATE study_groups SET created_at = ? WHERE id = ?', [t0 - DAY, g.id]);
+    for (let k = 0; k < 3; k++) {
+      const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+      const t1 = t0 + k * DAY;
+      await live.go(code, { slide: 0 });
+      await att.teacherStart(code, '10.0.0.1', t1); // занятие — в прошлом, по дню на каждое
+      const here = ['Хорошева', ...(k > 0 ? ['Слабова'] : []), ...(k === 0 ? ['Пропускова'] : [])]; // Слабова пропустила первое, Пропускова — два последних
+      for (let t = 0; t <= 40 * MIN; t += 30_000) {
+        if (t % MIN === 0) await att.teacherSeen(code, '10.0.0.1', t1 + t);
+        for (const n of here) await att.beat(code, { device: 'd-' + n, pin: st[n].pin, visible: true }, '10.0.0.1', t1 + t);
+      }
+      await att.teacherStop(code, t1 + 40 * MIN);
+    }
+    const a = (await call('GET', `/api/teacher/groups/${g.id}/analytics`)).data;
+    const names = a.attention.map((x) => x.name);
+    assert.ok(names.includes('Пропускова Пери'), 'два пропуска подряд — в списке: ' + names);
+    assert.ok(!names.includes('Слабова Сауле'), 'присутствие 67% одно — не в списке');
+    assert.ok(!names.includes('Хорошева Хадича'));
+    const rep = (await call('GET', `/api/teacher/students/${st['Слабова'].id}/report`)).data;
+    assert.ok(rep.attention.some((r) => /присутствие 67%/.test(r)), 'в карточке ученика причина видна: ' + rep.attention);
   } finally { server.close(); }
 });
