@@ -23,8 +23,12 @@ test('ссылка для саппорта: список занятия по с�
     const m = await db.get('SELECT id FROM class_meetings WHERE room_code = ?', [code]);
     await call('POST', `/api/live/${code}/stop`, {});
 
+    // «Сегодня» (20.11): пока ссылку не создавали — занятие «саппорту не отправлено», после — отправлено
+    const shared = async () => (await call('GET', '/api/teacher/groups-overview')).data.find((x) => x.id === g.id).meeting.shared;
+    assert.equal(await shared(), false, 'до ссылки — не отправлено');
     const r = await call('POST', `/api/teacher/meetings/${m.id}/share`, { hours: 1 });
     assert.equal(r.status, 200);
+    assert.equal(await shared(), true, 'ссылку создали — отправлено');
     assert.match(r.data.path, /^\/share\/\?k=[A-Za-z0-9_-]{22}$/);
     assert.equal(r.data.phone, '996502004759', 'номер саппорта по умолчанию');
     const k = r.data.path.split('k=')[1];

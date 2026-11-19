@@ -618,6 +618,11 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
   await open('/');
   assert.ok(await waitFor('/идёт урок/.test(document.querySelector("#groupsToday")?.innerText || "") && /Вернуться к уроку/.test(document.querySelector("#groupsToday").innerText)', 10000), 'главная: урок идёт');
   assert.ok(!/Открыть урок/.test(await evaluate('document.body.innerText')), 'нет двусмысленной «Открыть урок»');
+  // 20.11 «Сегодня»: сверху одно главное действие — урок идёт → «Вернуться к уроку» в трансляцию; яркая кнопка на странице одна
+  assert.ok(await waitFor('!document.querySelector("#now")?.hidden'), 'карточка «Сейчас»');
+  assert.match(await evaluate('document.querySelector("#now").innerText'), /Идёт урок[\s\S]*Вернуться к уроку/i);
+  assert.match(await evaluate('document.querySelector("#now a.btn.main").getAttribute("href")'), /\?live=/);
+  assert.equal(await evaluate(`[...document.querySelectorAll('.btn.main')].filter((b) => b.offsetParent && getComputedStyle(b).backgroundColor === getComputedStyle(document.querySelector('#now .btn.main')).backgroundColor).length`), 1, 'яркая кнопка одна');
   await open(`/teacher/#/groups/${seed.g.id}`);
   assert.ok(await waitFor('document.querySelector("[data-gtab=students].on") && !document.querySelector("[data-gpane=students]").hidden'), 'вкладка «Ученики»');
   await tap('[data-gtab=att]');

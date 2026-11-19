@@ -136,9 +136,13 @@ export function careTexts(s, reasons) {
 // Все группы на одном экране: где каждая, как идёт, сколько требуют внимания
 export async function overview(now = Date.now()) {
   const list = await groups.list();
+  const db = await getDb();
   const out = [];
   for (const g of list) {
     const a = await groupAnalytics(g, now);
+    const m = a.attendance.last;
+    // ссылку на это занятие саппорту уже создавали — «Сегодня» не просит отправить ещё раз
+    const meeting = m ? { ...m, shared: !!(await db.get('SELECT token FROM share_links WHERE meeting_id = ? LIMIT 1', [m.id])) } : m;
     out.push({
       id: g.id, title: g.title, count: a.group.count, online: a.group.online,
       set: a.program.set, current: a.program.current, done: a.program.done, total: a.program.total,
@@ -146,7 +150,7 @@ export async function overview(now = Date.now()) {
       last: a.program.tracks.filter((t) => t.last && t.status !== 'locked').map((t) => t.last.id),
       tracks: a.program.tracks.map((t) => ({ id: t.id, short: t.short, name: t.name, color: t.color, done: t.done, total: t.total, status: t.status })),
       blocks: a.program.blocks, pace: a.pace, forecast: a.forecast,
-      presence: a.attendance.presence, passRate: a.tests.passRate, attention: a.attention.length, lastMeeting: a.attendance.lastMeeting, meeting: a.attendance.last,
+      presence: a.attendance.presence, passRate: a.tests.passRate, attention: a.attention.length, lastMeeting: a.attendance.lastMeeting, meeting, schedule: g.schedule,
     });
   }
   return out;

@@ -116,6 +116,15 @@
     .gate-acts a.main{background:var(--accent);border-color:var(--accent);color:#101114}
     .glive { color: #d7ff6a; font-weight: 700; margin-left: 6px; }
     /* последнее занятие группы: ссылка саппорту и посещаемость; «нужно внимание»; пустая главная */
+    /* «Сейчас»: одно главное действие на странице — остальные кнопки ниже тише (одна яркая кнопка) */
+    .now{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 24px;padding:24px 26px;margin:0 0 28px;border-radius:18px;background:var(--paper);border:1px solid var(--line-2)}
+    .now small{font:700 12px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--lime)}
+    .now h2{margin:6px 0 4px;font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;line-height:1.15}
+    .now p{margin:0;color:var(--muted);font-size:15px}
+    .now .btn.main{padding:14px 22px;font-size:16px}
+    .now-done small{color:var(--muted)}
+    #groupsToday .btn.main{background:var(--paper);border-color:var(--line);color:var(--ink)}
+    #groupsToday .btn.main:hover{background:var(--hover);filter:none}
     .gside{display:flex;flex-direction:column;gap:8px;min-width:0}
     .gcare{font-size:13px;font-weight:700;color:#ffb86b;text-decoration:none}
     .gcare:hover{text-decoration:underline}
@@ -140,7 +149,8 @@
 <header id="hdr" hidden></header>
 <main id="course" hidden>
 
-  <h1 class="page-h">Уроки</h1>
+  <h1 class="page-h">Сегодня</h1>
+  <section id="now" class="now" hidden></section>
   <section id="cont"></section>
   <section id="groupsToday" hidden></section>
   <div class="sec-h cat-h"><h2>Все уроки курса</h2><input class="search" id="q" type="search" placeholder="Поиск: номер или тема урока" autocomplete="off"></div>
@@ -211,7 +221,18 @@
             + (rest.length ? '<details class="others"><summary>Ещё тесты сегодня: ' + rest.length + '</summary><ul>' + rest.map((x) => '<li>' + testLine(x) + '</li>').join('') + '</ul></details>' : '') + '</div>';
           box.hidden = false;
           const sup = import('/app/support.js'); // заранее: окно WhatsApp должно открыться сразу по нажатию
-          box.addEventListener('click', async (ev) => {
+          // «Сейчас»: одно главное действие — урок идёт / скоро / саппорту / написать / подготовиться (web/app/today.js)
+          try {
+            const { pickNow } = await import('/app/today.js');
+            const n = pickNow(list, rooms), nb = document.getElementById('now');
+            const KIND = { live: '● Идёт урок', soon: 'Сейчас', support: 'После урока', care: 'Сегодня', prep: 'Дальше', setup: 'Настройка', none: 'Сегодня' };
+            nb.innerHTML = '<div><small>' + KIND[n.kind] + '</small><h2>' + e(n.title) + '</h2><p>' + e(n.sub) + '</p></div>'
+              + (n.support ? '<button type="button" class="btn main" data-support="' + e(n.support) + '">' + e(n.label) + '</button>'
+                : n.href ? '<a class="btn main" href="' + e(n.href) + '"' + (n.blank ? ' target="_blank" rel="noopener"' : '') + '>' + e(n.label) + '</a>' : '');
+            nb.classList.toggle('now-done', n.kind === 'none');
+            nb.hidden = false;
+          } catch (err) { /* без «Сейчас» — группы ниже как раньше */ }
+          document.getElementById('course').addEventListener('click', async (ev) => {
             const b = ev.target.closest('[data-support]');
             if (!b) return;
             const g = list.find((x) => x.id === b.dataset.support);
