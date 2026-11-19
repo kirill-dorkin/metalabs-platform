@@ -56,7 +56,7 @@ test('переделанные уроки: код в карточке «Как �
 test('вычитанные уроки: надпись, заголовок и подпись слайда не повторяют одно и то же', () => {
   const stems = (t) => new Set((String(t || '').replace(/<[^>]+>/g, ' ').toLowerCase().match(/[a-zа-яё]{5,}/g) || []).map((w) => w.slice(0, 5)));
   const bad = [];
-  for (const id of ['js/22', 'html/13', 'js/11', 'js/23', 'js/12', 'js/13', 'js/14', 'js/15', 'js/16', 'js/17', 'js/18', 'js/19', 'js/24', 'js/01', 'js/02', 'js/03', 'js/04', 'js/05', 'js/06', 'js/07', 'js/08', 'js/09', 'js/20', 'js/21']) {
+  for (const id of ['js/22', 'html/13', 'js/11', 'js/23', 'js/12', 'js/13', 'js/14', 'js/15', 'js/16', 'js/17', 'js/18', 'js/19', 'js/24', 'js/01', 'js/02', 'js/03', 'js/04', 'js/05', 'js/06', 'js/07', 'js/08', 'js/09', 'js/20', 'js/21', 'js/10']) {
     const ctx = { window: {} };
     vm.runInNewContext(fs.readFileSync(path.join(COURSE, id, 'lesson.js'), 'utf8'), ctx);
     ctx.window.LESSON.slides.forEach((s, i) => {
