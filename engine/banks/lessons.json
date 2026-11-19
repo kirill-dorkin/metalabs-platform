@@ -4164,7 +4164,7 @@
     {
      "id": "dom",
      "skill": "dom-tree",
-     "slide": 3,
+     "slide": 4,
      "type": "single",
      "text": "Что такое DOM?",
      "options": [
@@ -4179,7 +4179,7 @@
     {
      "id": "first",
      "skill": "qs",
-     "slide": 5,
+     "slide": 7,
      "type": "single",
      "text": "Что выведется?",
      "code": "<p class=\"price\">250</p>\n<p class=\"price\">280</p>\n\nconst el = document.querySelector(\".price\");\nconsole.log(el.textContent);",
@@ -4210,7 +4210,7 @@
     {
      "id": "nulled",
      "skill": "null",
-     "slide": 9,
+     "slide": 12,
      "type": "single",
      "text": "Что произойдёт, если на странице нет элемента `.total`?",
      "code": "const total = document.querySelector(\".total\");\ntotal.textContent = \"0 сом\";",
@@ -4226,7 +4226,7 @@
     {
      "id": "all",
      "skill": "qsa",
-     "slide": 11,
+     "slide": 16,
      "type": "multi",
      "text": "Что можно сделать с результатом `document.querySelectorAll(\"li\")`? Выберите все верные.",
      "options": [
@@ -4245,7 +4245,7 @@
     {
      "id": "sum",
      "skill": "read",
-     "slide": 14,
+     "slide": 7,
      "type": "single",
      "text": "Что выведется?",
      "code": "<span class=\"p\">100</span><span class=\"p\">50</span>\n\nlet sum = 0;\ndocument.querySelectorAll(\".p\").forEach((el) => {\n  sum += el.textContent;\n});\nconsole.log(sum);",
@@ -4261,7 +4261,7 @@
     {
      "id": "defer",
      "skill": "defer",
-     "slide": 15,
+     "slide": 21,
      "type": "single",
      "text": "Скрипт подключён в `<head>` без `defer` и ищет кнопку. Что вернёт `querySelector(\"button\")`?",
      "options": [

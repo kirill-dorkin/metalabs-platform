@@ -1,0 +1,36 @@
+// DOM-уроки JS (19.11): решения «Заполните пропуски» с живой страницей (page) автопроверка слайдов не запускает — нужен document.
+// Здесь: страница слайда в linkedom (та же библиотека, что у автопроверки практик), решение выполняется на ней, вывод консоли = «Проверка» (expect). Новые уроки 15–19 подхватываются сами.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { parseHTML } from 'linkedom';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+
+function runOnPage(page, answer) {
+  const { document } = parseHTML('<!doctype html><html><body>' + page + '</body></html>');
+  const logs = [];
+  vm.runInNewContext(answer, { document, Number, console: { log: (...a) => logs.push(a.map(String).join(' ')) } });
+  return logs;
+}
+
+test('DOM-уроки JS: решения пропусков на живой странице выводят ровно «Проверку»', () => {
+  let checked = 0;
+  for (const n of fs.readdirSync(path.join(ROOT, 'course/js')).filter((d) => /^\d\d$/.test(d))) {
+    const c = { window: {} };
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'course/js', n, 'lesson.js'), 'utf8'), c);
+    for (const s of c.window.LESSON.slides.filter((x) => x.type === 'try' && x.page && Array.isArray(x.expect))) {
+      assert.deepEqual(runOnPage(s.page, s.answer), [...s.expect], `js/${n} «${s.title.replace(/<[^>]+>/g, '')}»`);
+      checked++;
+    }
+  }
+  assert.ok(checked >= 3, 'нашли пропуски с живой страницей');
+});
+
+test('DOM-уроки JS: проверка честная — неверное решение не совпадает', () => {
+  const page = '<span class="price">180</span><span class="price">250</span>';
+  assert.deepEqual(runOnPage(page, 'let s = 0;\ndocument.querySelectorAll(".price").forEach((p) => { s += Number(p.textContent); });\nconsole.log(s);'), ['430']);
+  assert.notDeepEqual(runOnPage(page, 'let s = 0;\ndocument.querySelectorAll(".price").forEach((p) => { s += p.textContent; });\nconsole.log(s);'), ['430']);
+});

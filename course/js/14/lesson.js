@@ -1,5 +1,15 @@
-/* JavaScript #14. DOM: поиск элементов — первый урок, где JS работает со страницей. */
+/* JavaScript #14. DOM: поиск элементов — первый урок, где JS работает со страницей. Стандарт 2 (как js/22). */
 (() => {
+  // Без кода, один экран: чертёж (HTML-файл) и построенный дом (DOM), по которому ходит JS
+  const LIFE = [
+    ['📐', 'Чертёж — HTML-файл', 'Просто текст: «здесь заголовок, здесь три карточки». Сам по себе он ничего не умеет.', '<h1>Витрина</h1>', 'plan'],
+    ['🏠', 'Дом — DOM', 'Браузер строит по чертежу страницу из объектов. JavaScript ходит по этому дому: находит комнату и смотрит, что внутри.', 'document.querySelector("h1")', 'house'],
+  ];
+  const LIFE_CSS = '<style>.rf-cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:24px}'
+    + '.rf{--c:var(--warn);display:flex;flex-direction:column;justify-content:center;gap:16px;padding:26px 30px;border-radius:22px;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--surface))}.rf.house{--c:var(--good)}'
+    + '.rf i{font-style:normal;font-size:64px}.rf b{font-size:34px}.rf p{margin:0;font-size:25px;line-height:1.4}.rf code{align-self:flex-start;font:700 28px var(--mono,monospace);padding:6px 16px;border-radius:12px;background:var(--surface);border:2px solid var(--c)}</style>';
+  // «Заполните пропуски»: та же витрина живой страницей рядом с заготовкой
+  const TRY_CSS = 'body{margin:0;padding:16px 18px;font:16px/1.4 Inter,Arial,sans-serif;color:#1d1f24;background:#fff}';
   // Одна страница на весь урок: витрина кофейни
   const SHOP = '<h1>Витрина «Утро»</h1>\n<p>В корзине: <span id="count">0</span></p>\n<main class="catalog">\n  <article class="card">\n    <h2>Чай</h2>\n    <span class="price">180</span>\n    <button>Купить</button>\n  </article>\n  <article class="card">\n    <h2>Кофе</h2>\n    <span class="price">250</span>\n    <button>Купить</button>\n  </article>\n  <article class="card sale">\n    <h2>Какао</h2>\n    <span class="price">220</span>\n    <button>Купить</button>\n  </article>\n</main>';
   const SHOP_CSS = 'h1{margin:0 0 4px;font-size:30px;letter-spacing:-.02em}p{margin:0 0 16px;color:#555}#count{display:inline-block;min-width:22px;padding:0 6px;border-radius:6px;background:#f1efe8;text-align:center;font-weight:700}'
@@ -8,7 +18,7 @@
     + '.sale{background:#fff4e6;border-color:#f3c99a}.sale h2::after{content:" −10%";color:#c2531d;font-size:14px}';
 
   window.LESSON = {
-    track: 'js', n: 14, title: 'DOM: поиск элементов',
+    track: 'js', n: 14, title: 'DOM: поиск элементов', standard: 2,
     methods: ['getElementsByClassName', 'NodeList', 'HTMLElement'],
     materials: {
       joint: { title: 'Вместе: ревизия витрины', files: ['script.js', 'index.html', 'style.css'] },
@@ -23,7 +33,11 @@
 Как делать:
 1. Скачайте homework.zip и распакуйте.
 2. Откройте папку в VS Code, а index.html — в браузере. Консоль: F12 → Console.
-3. HTML и CSS не трогаем. Весь код — в script.js, под каждым шагом ТЗ.
+3. HTML и CSS не трогаем. Весь код — в script.js, 9 шагов. В каждом шаге:
+   «Что:» — что сделать;
+   «Проверка:» — что должно появиться в консоли.
+   В шагах 1–2 есть «Как:» — заготовка, вместо ___ впишите своё.
+   В шагах 3–9 заготовки нет — пишете сами.
 4. После каждого шага: Ctrl+S → F5 → сверьте вывод с «Проверкой».
 
 Что нужно сделать (9 шагов):
@@ -35,22 +49,30 @@
 • найти самое дешёвое блюдо;
 • безопасно обработать элемент, которого на странице нет (null).
 
-В конце файла письменно ответьте на 3 вопроса.
+В конце файла письменно ответьте на 3 вопроса и сделайте «Своё задание».
 Если что-то забыли — презентация урока или шпаргалка SUMMARY.md в архиве.`,
     },
 
     cover: {
       h1: 'JS видит<br><span>страницу</span>',
-      sub: 'DOM: как HTML превращается в дерево объектов и как найти на странице любой элемент — один или все сразу.',
-      pills: ['DOM', 'document', 'querySelector', 'querySelectorAll', 'null', 'NodeList', 'textContent', 'defer'],
-      console: [['querySelector("h1")', '<h1>', 'element'], ['querySelector("#count")', '<span>', 'element'], ['querySelectorAll(".card").length', '3', 'number'], ['querySelector(".nope")', 'null', 'null']],
-      input: 'document.querySelector("h1").textContent',
+      sub: 'До сих пор JavaScript жил только в консоли. Сегодня он впервые находит элементы на странице — один или все сразу — и читает, что в них написано.',
+      goals: [
+        ['Найти элемент на странице и прочитать его текст — `querySelector`', 'qs'],
+        ['Понять, почему пришёл `null`, и не упасть с ошибкой', 'null'],
+        ['Найти все элементы и посчитать по ним — `querySelectorAll`', 'all'],
+        ['Подключить скрипт так, чтобы он видел страницу — `defer`', 'defer'],
+      ],
     },
     end: {
-      h1: 'Сначала найти.<br><em>Потом менять.</em>',
-      p: 'DOM — дерево объектов из HTML. querySelector находит первый элемент или null, querySelectorAll — все, в виде NodeList. Тексты со страницы — всегда строки.',
-      tags: ['document.querySelector(".card")', 'querySelectorAll(".price")', 'el.textContent', 'null → проверить', '<script defer>'],
       next: 'DOM: изменение страницы — textContent, classList, style и атрибуты. Найденное начнём менять.',
+    },
+
+    views: {
+      // Без кода: чертёж и построенный дом
+      life(s, st, h) {
+        return LIFE_CSS + '<div class="rf-cols">' + LIFE.map(([i, b, p, code, cls]) => '<div class="rf ' + cls + '"><i>' + i + '</i><b>' + h.esc(b) + '</b><p>' + h.esc(p) + '</p><code>' + h.esc(code) + '</code></div>').join('') + '</div>'
+          + '<div class="mem-step">' + h.rich('JavaScript не читает HTML-файл как текст — он работает с построенной страницей: `document` — вход в неё, `querySelector` — найти комнату по селектору, как в CSS.') + h.term('DOM — Document Object Model, модель документа') + '</div>';
+      },
     },
 
     tree: {
@@ -111,72 +133,127 @@
     },
 
     guess: {
-      main: {
-        prompt: 'что вернёт?', cols: 4,
-        items: [['qs("h1")', '<h1> — элемент', 'element'], ['qsa(".card").length', '3', 'number'], ['qs("card")', 'null — нет тега <card>', 'null'], ['qs("#count").textContent', '"0" — строка', 'string'],
-          ['qs(".nope")', 'null', 'null'], ['qsa(".nope")', 'пустой NodeList', 'nodelist'], ['qsa(".nope").length', '0', 'number'], ['qs(".price").textContent', '"180" — строка', 'string']],
+      // угадываем ДО объяснения: у каждой карточки свой вопрос и «почему»; код — не длиннее 4 строк
+      qs: {
+        prompt: 'что вернёт?', cols: 2,
+        items: [
+          ['document.querySelector(".price").textContent', '"180"', 'string', 'Цены на витрине: 180, 250, 220. Что вернёт?', '`querySelector` берёт только ПЕРВЫЙ подходящий. И текст со страницы — строка.'],
+          ['document.querySelector("card")', 'null', 'null', 'Что вернёт?', 'Без точки ищется ТЕГ `<card>` — такого нет. Класс — с точкой, как в CSS.'],
+          ['document.querySelector("#count").textContent', '"0"', 'string', 'В корзине 0. Что вернёт?', 'С решёткой — поиск по id. Со страницы приходит строка, даже если там цифра.'],
+          ['typeof document.querySelector("h1")', '"object"', 'string', 'Какой тип?', 'Найденный элемент — объект со свойствами: `textContent`, `id`, `className`.'],
+        ],
+      },
+      null: {
+        prompt: 'что будет?', cols: 2,
+        items: [
+          ['const box = document.querySelector(".nope");\nconsole.log(box);', 'null', 'null', 'Что выведется?', 'Ничего не нашлось — `null`. Сам по себе он не ошибка.'],
+          ['const box = document.querySelector(".nope");\nconsole.log(box.textContent);', 'TypeError', 'error', 'Что будет?', 'У `null` нет свойств. Ошибка — на строке, где читаем свойство, а не где искали.'],
+          ['const box = document.querySelector(".nope");\nconsole.log(box?.textContent);', 'undefined', 'undefined', 'А так?', '`?.` (урок 11) останавливается на `null` без ошибки.'],
+          ['document.querySelector(".prise")', 'null', 'null', 'На странице класс price. Что вернёт?', 'Одна буква в селекторе — и элемент не найден.'],
+        ],
+      },
+      all: {
+        prompt: 'что вернёт?', cols: 2,
+        items: [
+          ['document.querySelectorAll(".card").length', '3', 'number', 'Что вернёт?', '`querySelectorAll` находит ВСЕ — три карточки.'],
+          ['document.querySelectorAll(".nope").length', '0', 'number', 'Что вернёт?', 'Ничего не нашлось — пустой список, а не `null`. Длина 0.'],
+          ['const titles = document.querySelectorAll("h2");\ntitles.map((t) => t.textContent);', 'TypeError', 'error', 'Что будет?', 'Список элементов — не массив: у него нет `map`. Нужен `[...titles]`.'],
+          ['const prices = document.querySelectorAll(".price");\nconsole.log(prices.textContent);', 'undefined', 'undefined', 'Что выведется?', 'У СПИСКА нет `textContent` — он у каждого элемента. Перебираем `forEach`.'],
+        ],
+      },
+      defer: {
+        prompt: 'найдёт h1?', cols: 2, lang: 'html',
+        items: [
+          ['<head>\n  <script src="script.js"></script>\n</head>', 'null', 'null', 'Скрипт в head. Найдёт ли он h1?', 'Скрипт выполнился раньше, чем браузер прочитал body: заголовка ещё нет.'],
+          ['<head>\n  <script src="script.js" defer></script>\n</head>', 'найдёт', 'element', 'А так?', '`defer` — «подожди, пока HTML загрузится». Теперь всё на месте.'],
+          ['<body>\n  <h1>Витрина</h1>\n  <script src="script.js"></script>\n</body>', 'найдёт', 'element', 'Скрипт в конце body. Найдёт?', 'Перед скриптом браузер уже прочитал заголовок.'],
+          ['<script src="script.js"></script>\n<h1>Витрина</h1>', 'null', 'null', 'Скрипт выше заголовка. Найдёт?', 'Браузер читает сверху вниз: в момент запуска заголовка ещё нет.'],
+        ],
       },
     },
 
     slides: [
-      { type: 'cover', section: 'Начало', minutes: 1, notes: 'Урок 14 — переломный: 13 уроков JS работал только в консоли, сегодня он впервые «видит» страницу. Сегодня только ищем элементы и читаем их текст; менять страницу — на следующем уроке. План: 5 — разминка, 40 — теория с демо, 25 — вместе, 15 — сами, 5 — шпаргалка.' },
-      { type: 'quiz', tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>find</em>', lead: 'Прошлые уроки: массивы и поиск.', minutes: 2,
+      { self: "Тема урока — JavaScript впервые работает со страницей: находит на ней элементы и читает их текст. Менять страницу будем на следующем уроке.\n\nНа обложке — что вы сможете после урока. В конце вернётесь к этому списку и проверите себя.", type: 'cover', section: 'Начало', minutes: 1, notes: 'Урок 14 — переломный: 13 уроков JS работал только в консоли, сегодня он впервые «видит» страницу. Прочитайте 4 пункта «вы сможете».' },
+      { self: "Разминка по уроку 13: `find` возвращает первый подходящий элемент массива.\n\nСегодня будем так же искать — только не в массиве, а на странице.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>find</em>', lead: 'Урок 13: первый подходящий.', minutes: 2,
         code: 'const cards = [\n  { title: "Чай", price: 180 },\n  { title: "Кофе", price: 250 },\n];\nconst found = cards.find((c) => c.price > 200);\nconsole.log(found.title);', question: 'Что выведется?', choices: ['Чай', 'Кофе', 'undefined', 'Ошибка'], correct: 1,
-        explain: '`find` возвращает первый подходящий элемент — «Кофе». Сегодня будем так же искать, только не в массиве, а на странице.', notes: 'Подводка: find — первый найденный или undefined. querySelector — первый найденный или null. Очень похожая логика.' },
-      { type: 'theory', tag: 'dom', section: 'Что такое DOM', title: 'HTML → <em>дерево объектов</em>', lead: 'Браузер не хранит HTML как текст. Он строит дерево, и каждый тег становится объектом.', minutes: 3, lang: 'html', file: 'index.html', codeTitle: 'HTML',
-        code: '<h1>Витрина «Утро»</h1>\n<main class="catalog">\n  <article class="card">\n    <h2>Чай</h2>\n    <span class="price">180</span>\n  </article>\n</main>\n\n<!-- браузер превращает это в дерево:\n     document → body → main → article → h2 -->',
-        items: [['DOM', 'Модель документа: дерево объектов, которое браузер строит из HTML. JS работает именно с ним.', 'DOM — Document Object Model'], ['Элемент — объект', 'У каждого элемента есть свойства: `textContent`, `id`, `className` — как у объектов из урока 10.', 'element — элемент'], ['document', 'Вход в дерево. Отсюда начинаем любой поиск.', 'document — объект страницы']],
-        notes: 'Аналогия: HTML — чертёж дома, DOM — построенный дом, в котором можно открывать двери. JS не читает чертёж — он ходит по дому.' },
-      { type: 'tree', demo: 'shop', tag: 'дерево', section: 'Что такое DOM', title: 'Как браузер видит <em>страницу</em>', lead: 'Слева HTML, справа — дерево. Жмите «Следующий шаг»: подсветятся найденные узлы.', minutes: 4, notes: 'Сначала пусть ученики сами покажут на дереве родителя и детей. Затем пройдите селекторы — это повторение CSS, но теперь они нужны в JS.' },
-      { type: 'theory', tag: 'querySelector', section: 'querySelector', title: '<em>querySelector</em> — найти один', lead: 'Селектор — как в CSS. Возвращает первый подходящий элемент.', minutes: 3,
-        code: 'document.querySelector("h1");          // по тегу\ndocument.querySelector(".card");       // по классу\ndocument.querySelector("#count");      // по id\ndocument.querySelector(".card .price");// внутри\ndocument.querySelector(".card.sale");  // два класса\n\n// результат кладём в переменную\nconst title = document.querySelector("h1");',
-        items: [['Строка-селектор', 'В кавычках, как в CSS: точка — класс, решётка — id, пробел — «внутри».', 'CSS selector — CSS-селектор'], ['Только первый', 'Подходит несколько — вернётся первый сверху.', 'first match — первое совпадение'], ['В переменную', 'Найденный элемент сохраняем в `const` и дальше работаем с ним.', 'reference — ссылка на элемент']],
-        notes: 'Подчеркните: элемент в переменной — это ссылка на объект на странице (урок 13!). Изменим через переменную — изменится страница. Это на следующем уроке.' },
-      { type: 'dom', demo: 'one', tag: 'по шагам', section: 'querySelector', title: 'Находим и <em>читаем</em>', lead: 'Слева код. Справа — что нашлось на странице и что в консоли.', minutes: 4, notes: 'На каждом шаге спрашивайте до клика: «что подсветится?». На последнем — главный вывод: со страницы всегда приходят строки.' },
-      { type: 'cards', tag: 'селекторы', section: 'querySelector', title: 'Пять <em>селекторов</em> на каждый день', lead: 'Всё как в CSS — те же правила.', minutes: 2,
-        cards: [['h1', 'по тегу', '"h1" · "button"', 'Все такие теги. Первый — `querySelector`.', '`qs("h1")`', '#7b45d6'], ['.card', 'по классу', '".card" · ".price"', 'Точка перед именем класса.', '`qs(".card")`', '#3f8a12'], ['#count', 'по id', '"#count" · "#total"', 'Решётка. id на странице один.', '`qs("#count")`', '#c2531d'], ['.a .b', 'внутри', '".card .price"', 'Пробел — «где-то внутри».', '`qs(".card h2")`', '#1d7fb8'], ['.a.b', 'два класса', '".card.sale"', 'Без пробела — у одного элемента.', '`qs(".card.sale")`', '#c8364a']],
-        notes: 'В карточках `qs` — сокращение для `document.querySelector`, только на слайде. В коде пишем полностью.' },
-      { type: 'quiz', tag: 'проверка', section: 'querySelector', title: 'Какая <em>цена</em>?', lead: 'На странице три карточки: 180, 250, 220.', minutes: 1,
+        explain: '`find` вернул первый подходящий — «Кофе». Сегодня `querySelector` будет искать так же, только на странице.', notes: 'Голосование с устройств (кнопка на слайде). Подводка: find — первый или undefined, querySelector — первый или null.' },
+      { self: "Разминка по уроку 2: `Number(\"180\")` превращает текст в число. А без него `+` склеивает строки.\n\nСегодня пригодится: всё, что берём со страницы, — строки.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>Number</em>', lead: 'Урок 2 — текст со страницы надо превращать в число.', minutes: 2,
+        code: 'const a = "180";\nconst b = "250";\nconsole.log(a + b, Number(a) + Number(b));', question: 'Что выведется?', choices: ['180250 430', '430 430', '180250 180250', 'NaN 430'], correct: 0,
+        explain: 'Строки `+` склеивает: «180250». После `Number` — числа и сумма 430.', notes: 'Если много ошибок — напомните урок 2: строка + строка = склейка.' },
+
+      // ── без кода: чертёж и дом
+      { self: "Прежде чем писать код — что такое DOM. HTML-файл — это чертёж: просто текст. По нему браузер строит страницу из объектов, как дом по чертежу.\n\nJavaScript ходит по построенному дому: находит нужную комнату и смотрит, что внутри.", type: 'life', id: 'life', tag: 'без кода', section: 'Что такое DOM', title: 'Чертёж <em>или дом</em>?', lead: 'HTML — план, а браузер по нему строит то, с чем работает JS.', minutes: 2, notes: 'Без кода. Спросите: «можно ли открыть дверь на чертеже?» — нет, только в доме. Так и JS: работает не с текстом HTML, а с построенной страницей.' },
+      { self: "Слева — HTML витрины, справа — дерево, которое строит браузер. Нажимайте «Следующий шаг»: подсветятся узлы, которые найдёт каждый селектор. Это те же селекторы, что в CSS.", type: 'tree', demo: 'shop', tag: 'по шагам', section: 'Что такое DOM', title: 'Как браузер видит <em>страницу</em>', lead: 'Слева HTML, справа — дерево узлов.', minutes: 3, notes: 'Сначала пусть ученики сами покажут на дереве родителя и детей. Затем пройдите селекторы — это повторение CSS, но теперь они нужны в JS.' },
+
+      // ── тема 1: querySelector
+      { self: "Это новая запись — её ещё не объясняли. Страница — витрина из трёх карточек: Чай 180, Кофе 250, Какао 220. Подумайте, что вернёт, и только потом откройте карточку.", type: 'guess', demo: 'qs', tag: 'как думаете', section: 'querySelector', title: 'Что найдёт <em>браузер</em>?', lead: 'Новое: document.querySelector — поиск по селектору.', minutes: 2, notes: 'Главное: только первый, и текст — строка.' },
+      { id: 'qs', focus: [[1, 5], [2, 2], [7, 8]], self: "`document` — вся страница, вход в дерево. `document.querySelector(\"селектор\")` ищет по CSS-селектору и возвращает ПЕРВЫЙ подходящий элемент: точка — класс, решётка — id, пробел — «внутри».\n\nНайденный элемент — объект. Его кладут в переменную и читают свойства: `textContent` — текст внутри.\n\nВсё, что берём со страницы, — строки. Для расчётов — `Number()`.", type: 'theory', tag: 'тема 1 из 4', section: 'querySelector', title: 'querySelector — <em>найти один</em>', lead: 'Как отыскать в доме комнату по табличке на двери.', minutes: 3,
+        code: 'document.querySelector("h1");           // по тегу\ndocument.querySelector(".card");        // по классу\ndocument.querySelector("#count");       // по id\ndocument.querySelector(".card .price"); // цена внутри карточки\ndocument.querySelector(".card.sale");   // два класса сразу\n\nconst title = document.querySelector("h1");\nconsole.log(title.textContent);         // Витрина «Утро»',
+        items: [['Как читать', '`document.querySelector(".card")` — «на странице найди первый элемент с классом card».', 'CSS selector — CSS-селектор'], ['Только первый', 'Подходит несколько — вернётся первый сверху.', 'first match — первое совпадение'], ['Текст — строка', '`el.textContent` — текст внутри. Для расчётов — `Number()`.', 'textContent — текстовое содержимое']],
+        notes: 'Элемент в переменной — ссылка на объект на странице (урок 13!). Изменим через переменную — изменится страница. Это на следующем уроке.' },
+      { self: "Слева код, справа — витрина. Нажимайте «Дальше» и до нажатия угадывайте: что подсветится на странице и что появится в консоли?", type: 'dom', demo: 'one', tag: 'по шагам', section: 'querySelector', title: 'Находим <em>и читаем</em>', lead: 'Слева код. Справа — что нашлось на странице и что в консоли.', minutes: 3, notes: 'На последнем шаге главный вывод: со страницы всегда приходят строки.' },
+      { self: "Откройте VS Code и напишите сами. Слева — начало HTML витрины, ниже — сама страница. Справа: что сделать и заготовка, где вместо ___ впишите своё. Сверьте консоль с «Проверкой», только потом откройте решение.", type: 'try', tag: 'заполните пропуски', section: 'querySelector', title: 'Заголовок <em>и корзина</em>', lead: 'Какой метод, какое свойство и какой селектор?', minutes: 2, lang: 'js', file: 'script.js', zoom: 0.9,
+        code: [['index.html', '<h1>Витрина «Утро»</h1>\n<p>В корзине: <span id="count">0</span></p>\n<!-- три карточки .card: h2 и .price -->']], task: 'Выведите текст заголовка и сколько товаров в корзине — это элемент с id `count`.',
+        how: 'const title = document.___("h1");\nconsole.log(title.___);\nconst count = document.querySelector("___");\nconsole.log(count.textContent);', answer: 'const title = document.querySelector("h1");\nconsole.log(title.textContent);\nconst count = document.querySelector("#count");\nconsole.log(count.textContent);', expect: ['Витрина «Утро»', '0'],
+        page: SHOP, base: TRY_CSS + SHOP_CSS,
+        lines: [['document.querySelector("h1")', 'первый h1 на странице.'], ['title.textContent', 'текст внутри — «Витрина «Утро»».'], ['"#count"', 'по id — с решёткой.']], notes: 'Спросите: «а если написать "count" без решётки?» → null.' },
+      { self: "Проверьте себя: на странице три цены. Что вернёт `querySelector`?", type: 'quiz', vote: true, tag: 'проверка', section: 'querySelector', title: 'Какая <em>цена</em>?', lead: 'На странице три карточки: 180, 250, 220.', minutes: 2,
         code: 'const price = document.querySelector(".price");\nconsole.log(price.textContent);', question: 'Что выведется?', choices: ['180', '650', '220', '["180", "250", "220"]'], correct: 0,
-        explain: '`querySelector` возвращает только ПЕРВЫЙ подходящий элемент — цену «Чая», `"180"`. Чтобы получить все — `querySelectorAll`.', notes: '' },
-      { type: 'theory', tag: 'null', section: 'null', title: 'Не нашлось — <em>null</em>', lead: 'Самая частая ошибка новичков в DOM. Разберём, откуда она.', minutes: 3,
-        code: 'const box = document.querySelector(".nope");\nconsole.log(box);           // null\n\nbox.textContent;\n// TypeError: Cannot read properties\n// of null (reading \'textContent\')\n\nif (box === null) {\n  console.log("Элемент не найден");\n}',
-        items: [['null — пусто', '`querySelector` ничего не нашёл → `null`. Сам по себе он не ошибка.', 'null — ничего не найдено'], ['Ошибка — потом', 'Ошибка возникает, когда у `null` просим свойство: `null.textContent`.', 'TypeError — ошибка типа'], ['Причины', 'Опечатка в селекторе, забыли точку или решётку, скрипт запустился раньше HTML.', 'debugging — отладка']],
+        explain: '`querySelector` возвращает только ПЕРВЫЙ подходящий элемент — цену чая, «180». Чтобы получить все — `querySelectorAll`.', notes: 'Голосование с устройств. Если разброс — вернитесь к «Находим и читаем».' },
+
+      // ── тема 2: null
+      { self: "Новое: что, если элемента на странице нет? Подумайте, что будет, и только потом откройте карточку.", type: 'guess', demo: 'null', tag: 'как думаете', section: 'null', title: 'Нашлось <em>ли что-то</em>?', lead: 'Новое: null — «ничего не найдено».', minutes: 2, notes: 'Вторая карточка — самая частая ошибка с DOM. Пусть запомнят её текст.' },
+      { id: 'null', focus: [[1, 2], [4, 6], [8, 11]], self: "Если `querySelector` ничего не нашёл, он возвращает `null` — «пусто». Сам по себе `null` не ошибка.\n\nОшибка появляется на следующей строке, когда у `null` просят свойство: «Cannot read properties of null». Увидели такую — ищите опечатку в селекторе или проверьте, что HTML уже загружен.\n\nЗащита: проверить `if (box === null)` или читать через `?.`.", type: 'theory', tag: 'тема 2 из 4', section: 'null', title: 'Не нашлось — <em>null</em>', lead: 'Как прийти по адресу, а там пустой участок: дом не построен.', minutes: 3,
+        code: 'const box = document.querySelector(".nope");\nconsole.log(box);           // null\n\nbox.textContent;\n// TypeError: Cannot read properties\n// of null (reading \'textContent\')\n\nif (box === null) {\n  console.log("Элемент не найден");\n}\nconsole.log(box?.textContent);   // undefined',
+        items: [['Как читать', '`querySelector` ничего не нашёл → `null`. Ошибка будет, только когда попросим у `null` свойство.', 'null — ничего не найдено'], ['Причины', 'Опечатка, забыли точку или решётку, скрипт запустился раньше HTML.', 'debugging — отладка'], ['Защита', '`if (box === null)` или `box?.textContent`.', 'guard — проверка']],
         notes: 'Пусть запишут фразу «Cannot read properties of null» в тетрадь: увидел — проверяй селектор и место подключения скрипта.' },
-      { type: 'dom', demo: 'none', tag: 'ошибка', section: 'null', title: 'Ошибка <em>по шагам</em>', lead: 'Одна буква в селекторе — и скрипт падает.', minutes: 3, notes: 'Обратите внимание: ошибка возникает не на строке поиска, а на строке, где читаем свойство. Это сбивает с толку — поэтому смотрим, ЧТО было null.' },
-      { type: 'theory', tag: 'querySelectorAll', section: 'querySelectorAll', title: '<em>querySelectorAll</em> — найти все', lead: 'Возвращает список всех совпадений — NodeList. Он похож на массив, но не совсем.', minutes: 3,
-        code: 'const cards = document.querySelectorAll(".card");\n\ncards.length;            // 3\ncards[0];                // первая карточка\ncards.forEach((card) => console.log(card));\n\ncards.map(...)           // ✗ у NodeList нет map\n[...cards].map(...)      // ✓ превратили в массив\nArray.from(cards).filter(...) // ✓ тоже можно',
-        items: [['NodeList', 'Список элементов. Есть `length`, индексы `[0]` и `forEach`.', 'NodeList — список узлов'], ['Не массив', 'Нет `map`, `filter`, `find`. Нужны — превращаем: `[...cards]` или `Array.from(cards)`.', 'array-like — похож на массив'], ['Ничего не нашлось', 'Вернётся ПУСТОЙ список с `length` 0, а не `null`.', 'empty NodeList — пустой список']],
-        notes: 'Связь с уроком 13: [...cards] — тот самый spread. Здесь он делает настоящий массив из списка.' },
-      { type: 'dom', demo: 'all', tag: 'по шагам', section: 'querySelectorAll', title: 'Все цены — <em>в одну сумму</em>', lead: 'Находим все элементы и проходим по ним forEach.', minutes: 4, notes: 'Спросите перед последним шагом: «что будет без Number?» — склейка строк, как в уроке 2.' },
-      { type: 'quiz', tag: 'проверка', section: 'querySelectorAll', title: 'Почему <em>ошибка</em>?', lead: 'Хотели получить массив названий.', minutes: 1,
-        code: 'const titles = document.querySelectorAll(".card h2");\nconst names = titles.map((t) => t.textContent);', question: 'Почему этот код упадёт с ошибкой?', choices: ['Селектор неверный', 'У NodeList нет метода map', 'textContent не существует', 'Нужно querySelector'], correct: 1,
-        explain: 'У NodeList нет `map`. Решение: `[...titles].map(...)`.', notes: 'Ошибка в консоли: titles.map is not a function.' },
-      { type: 'theory', tag: 'свойства', section: 'Свойства', title: 'Что можно <em>прочитать</em>', lead: 'Найденный элемент — объект. У него много свойств.', minutes: 2,
-        code: 'const card = document.querySelector(".card.sale");\n\ncard.textContent    // "Какао 220 Купить"\ncard.className      // "card sale"\ncard.tagName        // "ARTICLE"\ncard.children.length // 3 — дочерних элемента\n\nconst count = document.querySelector("#count");\ncount.id            // "count"\nNumber(count.textContent) // 0 — уже число',
-        items: [['textContent', 'Весь текст внутри элемента и его детей.', 'textContent — текст'], ['className, id, tagName', 'Класс, id и имя тега — строками. Тег — заглавными буквами.', 'properties — свойства'], ['children', 'Дочерние элементы — тоже список.', 'children — дети']],
-        notes: 'console.log(элемент) в Chrome показывает HTML, а console.dir(элемент) — объект со всеми свойствами. Покажите вживую в F12.' },
-      { type: 'theory', tag: 'defer', section: 'Подключение', title: 'Скрипт <em>ждёт HTML</em>', lead: 'Если скрипт запустится раньше, чем браузер прочитал HTML, — найдёт только null.', minutes: 3, lang: 'html', file: 'index.html',
+      { self: "Одна буква в селекторе — и скрипт падает. Нажимайте «Дальше» и следите: на какой строке появится ошибка — где искали или где читали?", type: 'dom', demo: 'none', tag: 'по шагам', section: 'null', title: 'Где <em>падает</em>?', lead: 'Одна буква в селекторе — и скрипт ломается.', minutes: 3, notes: 'Ошибка возникает не на строке поиска, а там, где читаем свойство. Это сбивает с толку — поэтому смотрим, ЧТО было null.' },
+      { self: "Откройте VS Code и напишите сами: на витрине нет элемента со скидкой `.discount`. Сверьте консоль с «Проверкой», потом откройте решение.", type: 'try', tag: 'заполните пропуски', section: 'null', title: 'Скидки <em>нет — не падаем</em>', lead: 'Что вписать, чтобы код не упал на пустом поиске?', minutes: 2, lang: 'js', file: 'script.js', zoom: 0.9,
+        code: [['index.html', '<!-- на витрине нет элемента .discount -->\n<main class="catalog">…</main>']], task: 'Найдите `.discount`. Если его нет — выведите «Скидок нет», иначе — его текст.',
+        how: 'const discount = document.querySelector(".discount");\nif (discount === ___) {\n  console.log("Скидок нет");\n} else {\n  console.log(discount.___);\n}', answer: 'const discount = document.querySelector(".discount");\nif (discount === null) {\n  console.log("Скидок нет");\n} else {\n  console.log(discount.textContent);\n}', expect: ['Скидок нет'],
+        page: SHOP, base: TRY_CSS + SHOP_CSS,
+        lines: [['querySelector(".discount")', 'ничего не нашёл — null.'], ['discount === null', 'проверили, прежде чем читать свойство.'], ['«Скидок нет»', 'вместо красной ошибки — понятный текст.']], notes: 'Спросите: «а если убрать if и сразу discount.textContent?» → TypeError.' },
+
+      // ── тема 3: querySelectorAll
+      { self: "Новое: найти не один элемент, а все сразу. Подумайте, что вернёт, и только потом откройте карточку.", type: 'guess', demo: 'all', tag: 'как думаете', section: 'querySelectorAll', title: 'Один <em>или все</em>?', lead: 'Новое: querySelectorAll — найти все сразу.', minutes: 2, notes: 'Главная пара: querySelector(".nope") → null, а querySelectorAll(".nope") → пустой список с length 0.' },
+      { id: 'all', focus: [[1, 1], [5, 5], [7, 8]], self: "`querySelectorAll` находит ВСЕ подходящие элементы и возвращает список. У списка есть `length`, номера `[0]` и `forEach`.\n\nНо это не массив: `map` и `filter` у него нет. Нужны — превращаем в массив тремя точками: `[...cards]` (урок 13).\n\nНичего не нашлось — пустой список с `length` 0, а не `null`.", type: 'theory', tag: 'тема 3 из 4', section: 'querySelectorAll', title: 'querySelectorAll — <em>найти все</em>', lead: 'Как собрать ключи от всех комнат одного вида.', minutes: 3,
+        code: 'const cards = document.querySelectorAll(".card");\n\nconsole.log(cards.length);      // 3\nconsole.log(cards[0]);          // первая карточка\ncards.forEach((card) => console.log(card.textContent));\n\n// cards.map(…) — у списка нет map\nconst names = [...cards].map((card) => card.textContent);',
+        items: [['Как читать', '`document.querySelectorAll(".card")` — «найди все элементы с классом card». Результат — список.', 'NodeList — список элементов'], ['Перебор', '`forEach` есть — перебираем и читаем каждый.', 'forEach — перебор'], ['Не массив', 'Нет `map`, `filter`. Нужны — `[...cards]`.', 'array-like — похож на массив']],
+        notes: 'Связь с уроком 13: [...cards] — те самые три точки. Здесь они делают настоящий массив из списка.' },
+      { self: "Находим все цены и складываем. Нажимайте «Дальше» и до последнего шага спросите себя: что будет без `Number`?", type: 'dom', demo: 'all', tag: 'по шагам', section: 'querySelectorAll', title: 'Все цены — <em>в одну сумму</em>', lead: 'Находим все элементы и проходим по ним forEach.', minutes: 3, notes: 'Спросите перед последним шагом: «что будет без Number?» — склейка строк, как в уроке 2.' },
+      { self: "Откройте VS Code и напишите сами: посчитайте сумму всех цен на витрине. Сверьте консоль с «Проверкой», потом откройте решение.", type: 'try', tag: 'заполните пропуски', section: 'querySelectorAll', title: 'Сумма <em>всех цен</em>', lead: 'Какой метод и что сделать с текстом цены?', minutes: 2, lang: 'js', file: 'script.js', zoom: 0.9,
+        code: [['index.html', '<!-- цены на витрине: -->\n<span class="price">180</span>\n<span class="price">250</span>\n<span class="price">220</span>']], task: 'Найдите все цены, сложите их и выведите сумму.',
+        how: 'const prices = document.___(".price");\nlet sum = 0;\nprices.forEach((p) => {\n  sum += ___(p.textContent);\n});\nconsole.log(sum);', answer: 'const prices = document.querySelectorAll(".price");\nlet sum = 0;\nprices.forEach((p) => {\n  sum += Number(p.textContent);\n});\nconsole.log(sum);', expect: ['650'],
+        page: SHOP, base: TRY_CSS + SHOP_CSS,
+        lines: [['querySelectorAll(".price")', 'все три цены.'], ['Number(p.textContent)', 'текст → число.'], ['sum', '180 + 250 + 220 = 650.']], notes: 'Спросите: «а без Number?» → 0180250220.' },
+      { self: "Проверьте себя: хотели массив названий из списка элементов. Почему код упадёт?", type: 'quiz', vote: true, tag: 'проверка', section: 'querySelectorAll', title: 'Почему <em>ошибка</em>?', lead: 'Хотели получить массив названий.', minutes: 2,
+        code: 'const titles = document.querySelectorAll(".card h2");\nconst names = titles.map((t) => t.textContent);', question: 'Почему этот код упадёт с ошибкой?', choices: ['Селектор неверный', 'У списка элементов нет map', 'textContent не существует', 'Нужно querySelector'], correct: 1,
+        explain: 'У списка элементов нет `map`. Решение: `[...titles].map(...)`.', notes: 'Голосование с устройств. Ошибка в консоли: titles.map is not a function.' },
+
+      // ── тема 4: defer
+      { self: "Новое: важно, где в HTML подключён скрипт. Подумайте, найдёт ли он заголовок, и только потом откройте карточку.", type: 'guess', demo: 'defer', tag: 'как думаете', section: 'Подключение', title: 'Найдёт <em>или опоздает</em>?', lead: 'Новое: где подключить скрипт.', minutes: 2, notes: 'Браузер читает HTML сверху вниз — это ключ ко всем четырём карточкам.' },
+      { id: 'defer', self: "Браузер читает HTML сверху вниз. Скрипт в `head` выполняется сразу — когда `body` ещё не прочитан, поэтому все поиски дают `null`.\n\nАтрибут `defer` — «отложить»: скрипт выполнится, когда весь HTML готов. Так подключаем всегда.\n\nСтарый способ — тег `<script>` в самом конце `body`.", type: 'theory', tag: 'тема 4 из 4', section: 'Подключение', title: 'Скрипт <em>ждёт HTML</em>', lead: 'Как прийти на новоселье, когда дом уже достроен, а не на стройку.', minutes: 2, lang: 'html', file: 'index.html',
         code: '<head>\n  <!-- ✗ скрипт выполнится до body → null -->\n  <script src="script.js"></script>\n\n  <!-- ✓ defer: подождать, пока HTML загрузится -->\n  <script src="script.js" defer></script>\n</head>\n<body>\n  <h1>Витрина «Утро»</h1>\n  <!-- или ✓ подключить в самом конце body -->\n</body>',
-        items: [['Порядок чтения', 'Браузер читает HTML сверху вниз. Скрипт в `head` выполняется, когда `body` ещё нет.', 'parsing — разбор HTML'], ['defer', 'Атрибут «отложить»: скрипт выполнится, когда весь HTML готов. Так делаем всегда.', 'defer — отложенная загрузка'], ['Или в конце body', 'Старый способ: тег `<script>` перед `</body>`.', 'script placement — место скрипта']],
+        items: [['Как читать', '`<script src="script.js" defer>` — «загрузи скрипт, но выполни, когда HTML готов».', 'defer — отложенный запуск'], ['Порядок чтения', 'Браузер читает сверху вниз. Скрипт в `head` без `defer` не видит `body`.', 'parsing — разбор HTML'], ['Или в конце body', 'Старый способ: `<script>` перед `</body>`.', 'script placement — место скрипта']],
         notes: 'Покажите вживую: уберите defer — в консоли null и TypeError. Верните — работает.' },
-      { type: 'guess', tag: 'игра', section: 'Закрепление', title: 'Что <em>вернёт</em>?', lead: 'qs — querySelector, qsa — querySelectorAll. Страница — витрина из демо.', minutes: 4, notes: 'Главная пара: qs(".nope") → null, а qsa(".nope") → пустой список с length 0. Пусть объяснят разницу.' },
-      { type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>не находит</em>?', lead: 'Сначала группа объясняет причину. Потом откройте исправление.', minutes: 4, notes: 'Требуйте называть причину словами: «забыли точку», «у списка нет textContent».' },
-      { type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Вместе: <em>ревизия витрины</em>', lead: 'Страница уже свёрстана. По ТЗ находим элементы и собираем отчёт в консоли.', minutes: 25, notes: 'Сценарий — teacher/JOINT-GUIDE.md. VS Code слева, браузер с консолью справа. После каждого шага: Ctrl+S → F5 → сверить с «Проверкой».' },
-      { type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: 'Самостоятельно: <em>плейлист</em>', lead: 'Те же приёмы на другой странице. Подглядывать в витрину можно.', minutes: 15, notes: 'Не подсказывайте код — спрашивайте: «один элемент или все?», «какой селектор?», «строка или число?».' },
-      { type: 'glossary', tag: 'словарь', section: 'Итог', title: 'Словарь <em>разработчика</em>', lead: 'Как это называют в документации, на собеседованиях и в команде.', minutes: 3, notes: 'Вы говорите русский термин — группа хором английский.' },
-      { type: 'summary', part: 'concepts', tag: 'шпаргалка 1/2', section: 'Итог', title: 'Шпаргалка: <em>главное</em>', lead: 'Весь урок на одном экране.', minutes: 3, notes: 'Пусть сфотографируют или скачают.' },
-      { type: 'summary', part: 'exceptions', tag: 'шпаргалка 2/2', section: 'Итог', title: 'Шпаргалка: <em>ловушки</em>', lead: 'Именно эти случаи дают ошибки в домашке.', minutes: 2, notes: 'Спросите 2–3 пункта: «почему так?»' },
-      { type: 'end', section: 'Итог', minutes: 1, notes: 'Домашнее задание: отчёт по меню кафе. Страница готова, ТЗ в комментариях script.js.' },
+      { self: "Проверьте себя: скрипт подключён в `head` без `defer`. Что он выведет?", type: 'quiz', vote: true, tag: 'проверка', section: 'Подключение', title: 'Где <em>заголовок</em>?', lead: 'В script.js: console.log(document.querySelector("h1"))', minutes: 2, lang: 'html', file: 'index.html',
+        code: '<head>\n  <script src="script.js"></script>\n</head>\n<body>\n  <h1>Витрина «Утро»</h1>\n</body>', question: 'Что выведет скрипт?', choices: ['null', 'заголовок h1', 'undefined', 'ошибка загрузки'], correct: 0,
+        explain: 'Скрипт выполнился раньше, чем браузер прочитал `body`. Добавьте `defer` — и заголовок найдётся.', notes: 'Голосование с устройств.' },
+
+      { id: 'debug', self: "Шесть типичных ошибок поиска на странице. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.", type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>не находит</em>?', lead: 'Сначала причина — словами. Потом исправление.', minutes: 3, notes: 'Требуйте называть причину словами: «забыли точку», «у списка нет textContent».' },
+      { self: "В классе этот код пишет преподаватель на экране, а группа подсказывает. Сделайте его сами.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code, а `index.html` — в браузере. Консоль: F12 → Console. HTML и CSS не трогаем — весь код в `script.js`. «Как:» — заготовка: вместо ___ впишите своё.\n\nПосле каждого шага: Ctrl+S → F5 → сравните вывод в консоли со строкой «Проверка».", type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Ревизия <em>витрины</em>', lead: 'Пишет преподаватель, вы подсказываете: один элемент или все, какой селектор.', minutes: 19, notes: 'Пишете вы, группа подсказывает. Перед каждым шагом: «один или все?», «какой селектор?», «строка или число?». Сценарий — teacher/JOINT-GUIDE.md.' },
+      { self: "Проверьте себя: это те же пункты, что были на обложке. Получится сделать каждый без подсказки? Если не уверены — нажмите «К слайду» и вернитесь к теме.\n\nПотом пройдите тест урока — так преподаватель увидит, что тема закрыта. Дальше — самостоятельная работа и домашнее задание.", type: 'end', section: 'Итог', minutes: 3, notes: 'Пусть каждый про себя ответит на 4 пункта. Потом тест урока. Домашка: отчёт по меню кафе.' },
+      { self: "Весь урок на одном экране. Если какая-то строка непонятна — вернитесь к слайду с этой темой (кнопка «Слайды» внизу справа или клавиша G).", type: 'summary', part: 'concepts', tag: 'шпаргалка', section: 'Итог', title: 'Весь урок <em>на одном экране</em>', lead: 'Сфотографируйте или скачайте — она есть в архиве.', minutes: 1, notes: 'Не читайте — покажите и скажите, что она есть в архиве (SUMMARY.md).' },
+      { self: "Самостоятельная практика: плейлист. Те же приёмы на другой странице — подглядывать в витрину можно. Перед каждым шагом спросите себя: один элемент или все? какой селектор? строка или число?\n\nПодсказка «Как:» есть только в первом шаге — дальше пишите сами.", type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: 'Плейлист', lead: 'Те же приёмы на другой странице.', minutes: 14, notes: 'Не подсказывайте код — спрашивайте: «один элемент или все?», «какой селектор?», «строка или число?».' },
     ],
 
     bugs: [
       { title: 'Карточка не нашлась', problem: 'Хотели найти карточку на странице, а querySelector вернул null.', ask: 'Чего не хватает в селекторе?', task: 'Найти карточку на странице.', got: 'null.', bad: 'const card = document.querySelector("card");\nconsole.log(card);\n// null', good: 'const card = document.querySelector(".card");\nconsole.log(card);\n// <article class="card">', why: 'Без точки ищется ТЕГ `<card>`, а его нет. Класс — с точкой, как в CSS.' },
       { title: 'Цена не нашлась', problem: 'Хотели найти элемент с ценой, а querySelector вернул null.', ask: 'Это класс или id?', task: 'Найти элемент с ценой.', got: 'null.', bad: 'document.querySelector("#price");\n// null', good: 'document.querySelector(".price");', why: '`#` — это id. У цены класс `price`, а не id. Смотрите в HTML: `class=` → точка, `id=` → решётка.' },
-      { title: 'Ничего не нашлось', problem: 'Все поиски элементов из script.js возвращают null, хотя элементы на странице есть.', ask: 'Когда выполнился скрипт?', task: 'Найти элементы страницы из script.js.', got: 'Все поиски вернули null.', bad: '<head>\n  <script src="script.js"></script>\n</head>\n<!-- в консоли: null -->', good: '<head>\n  <script src="script.js" defer></script>\n</head>', why: 'Скрипт в head выполнился раньше, чем браузер прочитал body. `defer` — ждать HTML.', lang: 'html' },
+      { title: 'Ничего не нашлось', problem: 'Все поиски элементов из script.js возвращают null, хотя элементы на странице есть.', ask: 'Когда выполнился скрипт?', task: 'Найти элементы страницы из script.js.', got: 'Все поиски вернули null.', bad: '<head>\n  <script src="script.js"></script>\n</head>\n<!-- в консоли: null -->', good: '<head>\n  <script src="script.js" defer></script>\n</head>', why: 'Скрипт в head выполнился раньше, чем браузер прочитал body. `defer` — ждать HTML.', lang: 'html', lint: { parse: false } },
       { title: 'Текст — undefined', problem: 'Хотели вывести текст всех цен, а вывелось undefined.', ask: 'Что лежит в prices — один элемент или список?', task: 'Вывести текст всех цен.', got: 'undefined.', bad: 'const prices = document.querySelectorAll(".price");\nconsole.log(prices.textContent);\n// undefined', good: 'const prices = document.querySelectorAll(".price");\nprices.forEach((p) => console.log(p.textContent));', why: 'У СПИСКА нет `textContent` — он есть у каждого элемента. Перебираем через `forEach`.' },
       { title: 'map — ошибка', problem: 'Хотели массив текстов всех заголовков, а получили TypeError: items.map is not a function.', ask: 'Почему у списка нет map?', task: 'Массив текстов всех заголовков.', got: 'TypeError: items.map is not a function.', bad: 'const items = document.querySelectorAll("h2");\nitems.map((h) => h.textContent);\n// TypeError: items.map is not a function', good: 'const items = document.querySelectorAll("h2");\n[...items].map((h) => h.textContent);', why: 'NodeList — не массив. Для `map` / `filter` превращаем: `[...items]` или `Array.from(items)`.' },
-      { title: 'Сумма склеилась', problem: 'Хотели сумму цен со страницы — 650. А получилось «0180250220».', ask: 'Что приходит со страницы — числа или строки?', task: 'Сумма цен со страницы: 650.', got: '«0180250220».', bad: 'let sum = 0;\nprices.forEach((p) => {\n  sum += p.textContent;\n});\n// "0180250220"', good: 'let sum = 0;\nprices.forEach((p) => {\n  sum += Number(p.textContent);\n});\n// 650', why: 'Со страницы приходят строки. `+=` со строкой склеивает. Сначала `Number()`.' },
+      { title: 'Сумма склеилась', problem: 'Хотели сумму цен со страницы — 650. А получилось «0180250220».', ask: 'Что приходит со страницы — числа или строки?', task: 'Сумма цен со страницы: 650.', got: '«0180250220».', bad: 'const prices = document.querySelectorAll(".price");\nlet sum = 0;\nprices.forEach((p) => {\n  sum += p.textContent;\n});\n// "0180250220"', good: 'const prices = document.querySelectorAll(".price");\nlet sum = 0;\nprices.forEach((p) => {\n  sum += Number(p.textContent);\n});\n// 650', why: 'Со страницы приходят строки. `+=` со строкой склеивает. Сначала `Number()`.' },
     ],
 
     practice: {

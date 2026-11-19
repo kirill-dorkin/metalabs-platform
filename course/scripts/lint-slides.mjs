@@ -183,7 +183,8 @@ export function lintLesson(id) {
       }
       if (s.type === 'try') {
         // «Попробуйте сами»: данные + решение запускаются, вывод должен совпасть с «Проверкой»
-        const code = (Array.isArray(s.code) ? s.code.map((f) => f[1]).join('\n') : s.code || '') + '\n' + (s.answer || '');
+        // HTML и CSS в окне «Данные» (страница DOM-урока) — не JavaScript: запускаем только js-файлы
+        const code = (Array.isArray(s.code) ? s.code.filter((f) => !/\.(html|css)$/.test(f[0])).map((f) => f[1]).join('\n') : s.code || '') + '\n' + (s.answer || '');
         if (!s.answer || (canRun(code) && !Array.isArray(s.expect))) errors.push(`${where}: нужны answer и expect`);
         else {
           checkCode(where + ' (решение)', code, lint);
