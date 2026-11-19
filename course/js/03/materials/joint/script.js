@@ -1,7 +1,8 @@
 // ═══════════════════════════════════════════════════════════════
 //  JavaScript #3 · Практика вместе · ТЗ: калькулятор заказа
 //
-//  Код пишем сами — под каждым шагом. Здесь только задание.
+//  В классе пишет преподаватель, вы подсказываете. Проходите сами —
+//  код под каждым шагом. «Как:» — заготовка: вместо ___ впишите своё.
 //  Проверка: Ctrl+S → F5 → консоль (F12 → Console).
 //  Значения в «Проверке» должны совпасть точь-в-точь.
 // ═══════════════════════════════════════════════════════════════
@@ -13,6 +14,10 @@
 //        countText = "3", weightText = "2.4 кг", orderId = 1047.
 //      Вывести productName и price одной командой console.log.
 // Зачем: данные заказа храним в понятных именах.
+// Как: const productName = "Наушники";
+//      const price = 1250;
+//      … так же countText, weightText, orderId
+//      console.log(productName, ___);
 // Проверка: Наушники 1250
 
 
@@ -24,6 +29,10 @@
 //      Отдельной строкой вывести Number(weightText).
 // Зачем: из форм приходят строки. Number строгий,
 //        parseFloat берёт число из начала строки.
+// Как: const count = Number(countText);
+//      const weight = ___(weightText);
+//      console.log(typeof count, typeof weight);
+//      console.log(Number(weightText));
 // Проверка: number number
 //           NaN
 
@@ -31,6 +40,9 @@
 
 // ── ШАГ 3 · СУММА (новое: *) ───────────────────────────────────
 // Что: subtotal — цена, умноженная на количество.
+// Зачем: умножение — звёздочка.
+// Как: const subtotal = price ___ count;
+//      console.log(subtotal);
 // Проверка: 3750
 
 
@@ -40,6 +52,9 @@
 //      afterDiscount — subtotal минус discount.
 //      Вывести discount и afterDiscount.
 // Нельзя: subtotal % 10 — это остаток от деления, а не процент.
+// Как: const discount = subtotal * 10 / ___;
+//      const afterDiscount = subtotal - discount;
+//      console.log(discount, afterDiscount);
 // Проверка: 375 3375
 
 
@@ -49,6 +64,10 @@
 //      2.4 кг считаем как 3 кг. Округление вверх — Math.ceil.
 //      delivery — стоимость доставки, total — afterDiscount + delivery.
 //      Вывести delivery и total.
+// Зачем: начатый килограмм — целый: округляем вверх.
+// Как: const delivery = Math.___(weight) * 150;
+//      const total = afterDiscount + delivery;
+//      console.log(delivery, total);
 // Проверка: 450 3825
 
 
@@ -59,6 +78,12 @@
 //      +1 бонус за отзыв: bonus++.
 //      Акция — бонусы удваиваются: bonus *= 2.
 //      Вывести bonus.
+// Зачем: короткая запись меняет переменную на основе её же значения.
+// Как: let bonus = 0;
+//      bonus += Math.floor(total / ___);
+//      bonus++;
+//      bonus *= 2;
+//      console.log(bonus);
 // Проверка: 78
 
 
@@ -67,6 +92,9 @@
 // Что: perFriend — total, делённый на 4.
 //      Вывести три значения: perFriend, perFriend округлённое ВВЕРХ
 //      (чтобы точно хватило), perFriend.toFixed(1).
+// Зачем: ceil — чтобы точно хватило, toFixed — красиво показать.
+// Как: const perFriend = total / 4;
+//      console.log(perFriend, Math.___(perFriend), perFriend.toFixed(1));
 // Проверка: 956.25 957 956.3
 
 
@@ -75,6 +103,9 @@
 // Что: вывести orderId % 2 (1 — нечётный: везёт курьер Б)
 //      и orderId % 10 (последняя цифра — номер полки).
 //      Последней строкой — итог склейкой.
+// Зачем: остаток от 2 — чётность, от 10 — последняя цифра.
+// Как: console.log(orderId ___ 2, orderId % 10);
+//      console.log("Заказ #" + orderId + ": " + total + " сом");
 // Проверка: 1 7
 //           Заказ #1047: 3825 сом
 

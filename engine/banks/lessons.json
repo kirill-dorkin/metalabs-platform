@@ -2656,7 +2656,7 @@
     {
      "id": "mod",
      "skill": "mod",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Что выведет код?",
      "code": "console.log(17 % 5);",
@@ -2672,7 +2672,7 @@
     {
      "id": "even",
      "skill": "mod",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Как проверить, что число `n` чётное?",
      "options": [
@@ -2687,7 +2687,7 @@
     {
      "id": "order",
      "skill": "order",
-     "slide": 8,
+     "slide": 14,
      "type": "single",
      "text": "Что выведет код?",
      "code": "console.log(2 + 3 * 4);",
@@ -2703,7 +2703,7 @@
     {
      "id": "short",
      "skill": "short",
-     "slide": 11,
+     "slide": 19,
      "type": "single",
      "text": "Чему равен `score` в конце?",
      "code": "let score = 10;\nscore += 5;\nscore *= 2;\nscore -= 4;",
@@ -2719,7 +2719,7 @@
     {
      "id": "ceil",
      "skill": "math",
-     "slide": 13,
+     "slide": 23,
      "type": "single",
      "text": "В автобус помещается 40 человек. Едут 130. Сколько автобусов нужно?",
      "options": [
@@ -2734,7 +2734,7 @@
     {
      "id": "round",
      "skill": "math",
-     "slide": 13,
+     "slide": 23,
      "type": "multi",
      "text": "Какие выражения дают 4? Выберите все верные.",
      "options": [
@@ -2754,7 +2754,7 @@
     {
      "id": "tofixed",
      "skill": "money",
-     "slide": 15,
+     "slide": 23,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const price = (9.5).toFixed(2);\nconsole.log(price + 1);",
@@ -2770,7 +2770,7 @@
     {
      "id": "parse",
      "skill": "parse",
-     "slide": 16,
+     "slide": 23,
      "type": "single",
      "text": "Что выведет код?",
      "code": "console.log(parseInt(\"250 сом\"), Number(\"250 сом\"));",
