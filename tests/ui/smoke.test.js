@@ -978,6 +978,26 @@ ui('нужно внимание: причина, «Написать» с пра�
 });
 
 // 15.11: «Скопировать ключ для помощника» — видна и у группы без ссылок анкеты (иначе помощнику нечем войти)
+// 20.11 (Кирилл: «чтобы всё было легко»): найти ученика по всем группам — поле в шапке, «/» к нему, Enter — карточка ученика
+ui('поиск ученика в шапке: имя → группа и карточка; номер родителя → кнопка «Родителю»', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI поиск', students: 'Жумабаева Нурайым', position: 'js/14' });
+  const { getDb } = await import('../../server/db.js');
+  await (await getDb()).run('UPDATE students SET parent_phone = ? WHERE id = ?', ['996700987654', g.students[0].id]);
+  await open('/teacher/#/groups');
+  assert.ok(await waitFor('document.querySelector(".shell-find-in")'), 'поле поиска в шапке');
+  await evaluate("document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }))");
+  assert.equal(await evaluate('document.activeElement.className'), 'shell-find-in', '«/» — к полю поиска');
+  const type = (q) => evaluate(`(() => { const i = document.querySelector('.shell-find-in'); i.value = ${JSON.stringify(q)}; i.dispatchEvent(new Event('input')); })()`);
+  await type('нурай жума');
+  assert.ok(await waitFor("document.querySelector('.shell-find-list:not([hidden])')?.innerText.includes('UI поиск')"), 'имя в любом порядке → ученик и его группа');
+  await type('987 654');
+  const parent = await waitFor("document.querySelector('.shell-find-wa[href=\"https://wa.me/996700987654\"]')").then(() => evaluate("document.querySelector('.shell-find-wa')?.textContent"));
+  assert.equal(parent, 'Родителю', 'номер родителя → WhatsApp родителю');
+  await evaluate("document.querySelector('.shell-find-in').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))");
+  assert.ok(await waitFor(`location.hash === '#/students/${g.students[0].id}'`), 'Enter → карточка ученика');
+  assert.deepEqual(errors(), []);
+});
+
 ui('кнопка ключа помощника — у любой группы', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI ключ', students: '', position: 'js/14' });
   await open(`/teacher/#/groups/${g.id}`);

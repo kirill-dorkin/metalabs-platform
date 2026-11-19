@@ -32,11 +32,24 @@ html, body { background: var(--bg); color: var(--text); }
 .shell nav a:hover { color: var(--text); background: var(--surface); }
 .shell nav a[aria-current="page"] { color: var(--text); background: var(--surface); border-color: var(--line); }
 .shell-sp { flex: 1; }
+/* Поиск ученика по всем группам */
+.shell-find { position: relative; flex: 1 1 140px; max-width: 300px; } /* шапка переносится по исходной ширине — поэтому основа маленькая, а поле растёт */
+.shell-find-in { width: 100%; box-sizing: border-box; padding: 8px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 500 14px Inter, sans-serif; }
+.shell-find-in:focus { outline: none; border-color: var(--lime); }
+.shell-find-list { position: absolute; top: calc(100% + 6px); left: 0; width: max(100%, 380px); max-width: calc(100vw - 28px); background: var(--surface); border: 1px solid var(--line-2); border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px rgba(0,0,0,.45); z-index: 50; }
+.shell-find-row { display: flex; align-items: center; gap: 6px; border-radius: 8px; }
+.shell-find-row:hover { background: var(--surface-2); }
+.shell-find-who { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 8px 10px; color: var(--text); text-decoration: none; font-size: 14px; }
+.shell-find-who span { color: var(--muted); font-size: 12px; }
+.shell-find-wa { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line-2); color: var(--text); font: 600 12px Inter, sans-serif; text-decoration: none; white-space: nowrap; }
+.shell-find-wa:hover { border-color: var(--lime); color: var(--lime); }
+.shell-find-none { padding: 10px; color: var(--muted); font-size: 13px; }
 .shell-btn { padding: 7px 12px; border-radius: 9px; border: 1px solid var(--line); background: none; color: var(--muted); font: 600 13px Inter, sans-serif; cursor: pointer; text-decoration: none; white-space: nowrap; }
 .shell-btn:hover { color: var(--lime); border-color: var(--lime); }
 @media (max-width: 760px) {
   .shell { position: static; }
   .shell nav { order: 3; flex-basis: 100%; overflow-x: auto; flex-wrap: nowrap; }
+  .shell-find { order: 5; flex-basis: 100%; }
   .shell > :not(.shell-brand):not(nav):not(.shell-sp):not(.shell-btn) { order: 4; } /* своё справа (период в кабинете) — отдельной строкой под разделами */
 }
 .shell-btn[aria-current="page"] { color: var(--lime); border-color: var(--lime); }
