@@ -2508,7 +2508,7 @@
     {
      "id": "typeof-str",
      "skill": "typeof",
-     "slide": 5,
+     "slide": 6,
      "type": "single",
      "text": "Что выведет код?",
      "code": "console.log(typeof \"42\");",
@@ -2524,7 +2524,7 @@
     {
      "id": "typeof-null",
      "skill": "typeof",
-     "slide": 8,
+     "slide": 6,
      "type": "single",
      "text": "Что выведет код?",
      "code": "let city = null;\nconsole.log(typeof city);",
@@ -2540,7 +2540,7 @@
     {
      "id": "undef",
      "skill": "types",
-     "slide": 8,
+     "slide": 6,
      "type": "single",
      "text": "Что выведется?",
      "code": "let phone;\nconsole.log(phone);",
@@ -2556,7 +2556,7 @@
     {
      "id": "concat",
      "skill": "coerce",
-     "slide": 13,
+     "slide": 11,
      "type": "single",
      "text": "Покупатель ввёл в поле «10». Что выведет код?",
      "code": "const fromForm = \"10\";\nconsole.log(fromForm + 5);",
@@ -2572,7 +2572,7 @@
     {
      "id": "minus",
      "skill": "coerce",
-     "slide": 13,
+     "slide": 11,
      "type": "single",
      "text": "Что получится?",
      "code": "console.log(\"5\" - 2);",
@@ -2588,7 +2588,7 @@
     {
      "id": "nan",
      "skill": "convert",
-     "slide": 15,
+     "slide": 16,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const price = Number(\"250 сом\");\nconsole.log(price);",
@@ -2604,7 +2604,7 @@
     {
      "id": "falsy",
      "skill": "convert",
-     "slide": 15,
+     "slide": 16,
      "type": "multi",
      "text": "Что из этого даст `false` в `Boolean(…)`? Выберите все верные.",
      "options": [
@@ -2624,7 +2624,7 @@
     {
      "id": "space",
      "skill": "string",
-     "slide": 5,
+     "slide": 6,
      "type": "single",
      "text": "Что выведется?",
      "code": "const name = \"Айдай\";\nconsole.log(\"Привет,\" + name);",
