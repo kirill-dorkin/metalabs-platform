@@ -23,17 +23,41 @@
 }
 html, body { background: var(--bg); color: var(--text); }
 
-/* Шапка: одна на все разделы преподавателя — уроки, тесты, ученики, итоговые, вопросы, база, марафон */
-.shell { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; min-height: 60px; padding: 10px clamp(14px, 2.4vw, 32px); background: #101115; border-bottom: 1px solid var(--line); font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-.shell-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; letter-spacing: -.02em; text-decoration: none; color: var(--text); white-space: nowrap; }
+/* Меню слева (20.11): одно на все разделы преподавателя — значок и подпись, всегда видно (NN/g: вертикальное меню,
+   спрятанное меню хуже находится). Сверху — поиск ученика, снизу — редкое (подсказки, марафон, база, выйти).
+   На телефоне: разделы — панелью снизу (до них достаёт большой палец), сверху — логотип и поиск. */
+:root { --shell-w: 232px; }
+body.has-shell { padding-left: var(--shell-w); }
+.shell { position: fixed; top: 0; left: 0; bottom: 0; width: var(--shell-w); z-index: 40; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 18px 12px; background: #101115; border-right: 1px solid var(--line); font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.shell-brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 6px; font-weight: 800; font-size: 17px; letter-spacing: -.02em; text-decoration: none; color: var(--text); white-space: nowrap; }
 .shell-brand i { width: 30px; height: 30px; border-radius: 9px; background: var(--lime); color: var(--lime-ink); display: grid; place-items: center; font: 800 13px "JetBrains Mono", monospace; font-style: normal; }
-.shell nav { display: flex; flex-wrap: wrap; gap: 4px; }
-.shell nav a { padding: 7px 12px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: none; border: 1px solid transparent; white-space: nowrap; }
+.shell nav { display: flex; flex-direction: column; gap: 2px; }
+.shell nav a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; font-size: 14.5px; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.shell nav a svg { flex: none; }
 .shell nav a:hover { color: var(--text); background: var(--surface); }
-.shell nav a[aria-current="page"] { color: var(--text); background: var(--surface); border-color: var(--line); }
+.shell nav a[aria-current="page"] { color: var(--text); background: var(--surface-2); box-shadow: inset 3px 0 0 var(--lime); }
+.shell nav a[aria-current="page"] svg { color: var(--lime); }
 .shell-sp { flex: 1; }
+.shell-foot { display: flex; flex-direction: column; gap: 2px; padding-top: 10px; border-top: 1px solid var(--line); }
+.shell-btn { display: block; text-align: left; padding: 8px 12px; border-radius: 9px; border: 0; background: none; color: var(--muted); font: 600 13px Inter, sans-serif; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.shell-btn:hover { color: var(--text); background: var(--surface); }
+.shell-btn[aria-current="page"] { color: var(--lime); }
+.shell-help:not([hidden]) { color: var(--lime); }
+@media (max-width: 760px) {
+  body.has-shell { padding-left: 0; padding-bottom: 68px; }
+  .shell { position: static; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+  .shell-brand { padding: 0; }
+  .shell-find { flex: 1 1 140px; }
+  .shell-sp { display: none; }
+  .shell-foot { flex-basis: 100%; flex-direction: row; flex-wrap: wrap; border-top: 0; padding-top: 0; }
+  .shell-btn { padding: 4px 8px; font-size: 12px; }
+  .shell nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; flex-direction: row; justify-content: space-around; gap: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: #101115; border-top: 1px solid var(--line); }
+  .shell nav a { flex: 1; flex-direction: column; gap: 3px; padding: 6px 2px; font-size: 10.5px; text-align: center; white-space: normal; line-height: 1.15; }
+  .shell nav a[aria-current="page"] { box-shadow: inset 0 3px 0 var(--lime); }
+}
+
 /* Поиск ученика по всем группам */
-.shell-find { position: relative; flex: 1 1 140px; max-width: 300px; } /* шапка переносится по исходной ширине — поэтому основа маленькая, а поле растёт */
+.shell-find { position: relative; }
 .shell-find-in { width: 100%; box-sizing: border-box; padding: 8px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 500 14px Inter, sans-serif; }
 .shell-find-in:focus { outline: none; border-color: var(--lime); }
 .shell-find-list { position: absolute; top: calc(100% + 6px); left: 0; width: max(100%, 380px); max-width: calc(100vw - 28px); background: var(--surface); border: 1px solid var(--line-2); border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px rgba(0,0,0,.45); z-index: 50; }
@@ -44,12 +68,3 @@ html, body { background: var(--bg); color: var(--text); }
 .shell-find-wa { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line-2); color: var(--text); font: 600 12px Inter, sans-serif; text-decoration: none; white-space: nowrap; }
 .shell-find-wa:hover { border-color: var(--lime); color: var(--lime); }
 .shell-find-none { padding: 10px; color: var(--muted); font-size: 13px; }
-.shell-btn { padding: 7px 12px; border-radius: 9px; border: 1px solid var(--line); background: none; color: var(--muted); font: 600 13px Inter, sans-serif; cursor: pointer; text-decoration: none; white-space: nowrap; }
-.shell-btn:hover { color: var(--lime); border-color: var(--lime); }
-@media (max-width: 760px) {
-  .shell { position: static; }
-  .shell nav { order: 3; flex-basis: 100%; overflow-x: auto; flex-wrap: nowrap; }
-  .shell-find { order: 5; flex-basis: 100%; }
-  .shell > :not(.shell-brand):not(nav):not(.shell-sp):not(.shell-btn) { order: 4; } /* своё справа (период в кабинете) — отдельной строкой под разделами */
-}
-.shell-btn[aria-current="page"] { color: var(--lime); border-color: var(--lime); }

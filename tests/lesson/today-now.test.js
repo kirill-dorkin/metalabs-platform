@@ -54,3 +54,17 @@ test('у группы нет расписания — «Задать распи�
   const r = pickNow([g({ schedule: [] })], {}, now);
   assert.equal(r.kind, 'setup'); assert.equal(r.href, '/teacher/#/groups/g15?tab=settings');
 });
+
+test('неделя группы: прошедшее занятие, пропущенная пара, будущие пары — уроки по порядку', async () => {
+  const { weekOf } = await import('../../web/app/today.js');
+  const mon = new Date(2026, 10, 16).getTime(); // пн 16.11
+  const sched = [{ d: 2, t: '19:00' }, { d: 4, t: '19:00' }, { d: 6, t: '19:00' }]; // вт, чт, сб
+  const met = [{ lessonId: 'js/13', startedAt: new Date(2026, 10, 17, 19, 2).getTime() }]; // вт — провели
+  const up = [{ id: 'js/14' }, { id: 'js/15' }, { id: 'js/16' }];
+  // сейчас: пт 20.11, 12:00 — чт пропущен, сб — следующий урок js/14
+  const w = weekOf(sched, met, up, mon, new Date(2026, 10, 20, 12).getTime());
+  assert.deepEqual(w.map((x) => [new Date(x.at).getDay(), x.meeting ? 'было' : x.missed ? 'не было' : x.lesson.id]), [[2, 'было'], [4, 'не было'], [6, 'js/14']]);
+  // следующая неделя: уроки продолжаются по порядку
+  const w2 = weekOf(sched, met, up, mon + 7 * 864e5, new Date(2026, 10, 20, 12).getTime());
+  assert.deepEqual(w2.map((x) => x.lesson.id), ['js/15', 'js/16']);
+});

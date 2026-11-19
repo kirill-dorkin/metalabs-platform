@@ -1022,6 +1022,24 @@ ui('поиск ученика в шапке: имя → группа и карт
   assert.deepEqual(errors(), []);
 });
 
+// 20.11 меню слева (Кирилл: «навигация и меню — по исследованиям»): разделы ментора со значком и подписью, выбранный подсвечен;
+// «Расписание» — неделя занятий всех групп; «Ученики» — все ученики, фильтры, имя → карточка
+ui('меню слева: Сегодня · Расписание · Группы · Ученики · Программа курса; расписание недели; все ученики', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI неделя', students: 'Токтогулов Эрлан', position: 'js/14' });
+  await call('PUT', '/api/teacher/groups/' + g.id + '/schedule', { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: '23:59' })) });
+  await open('/teacher/#/schedule');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a")].map((a) => a.innerText.trim())'), ['Сегодня', 'Расписание', 'Группы', 'Ученики', 'Программа курса']);
+  assert.ok(await waitFor('document.querySelector("[data-nav=schedule][aria-current=page]")'), 'выбран «Расписание»');
+  assert.ok(await evaluate('getComputedStyle(document.querySelector(".shell")).position === "fixed" && document.querySelector(".shell").getBoundingClientRect().left === 0'), 'меню слева');
+  assert.ok(await waitFor(`[...document.querySelectorAll('.sc-item')].some((a) => /UI неделя/.test(a.innerText) && /JavaScript #14/.test(a.innerText) && a.getAttribute('href') === '#/l/js/14?g=${g.id}&tab=prep')`), 'ближайшая пара группы — её следующий урок');
+  await open('/teacher/#/students');
+  assert.ok(await waitFor('document.querySelector("[data-nav=students][aria-current=page]")'));
+  assert.ok(await waitFor(`document.querySelector('a[href="#/students/${g.students[0].id}"]')`), 'ученик в общем списке');
+  await tap(`a[href="#/students/${g.students[0].id}"]`);
+  assert.ok(await waitFor('/Токтогулов Эрлан/.test(document.querySelector("h1")?.innerText || "")'), 'карточка ученика');
+  assert.deepEqual(errors(), []);
+});
+
 ui('кнопка ключа помощника — у любой группы', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI ключ', students: '', position: 'js/14' });
   await open(`/teacher/#/groups/${g.id}`);

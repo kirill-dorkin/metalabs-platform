@@ -674,3 +674,18 @@ button.gp-pin:hover { border-color: var(--lime); }
 .gl-head { color: var(--muted); font-size: 12px; border-bottom: 0; padding-top: 0; padding-bottom: 0; }
 .gl-head:hover { background: none; }
 @media (max-width: 760px) { .gl-row { grid-template-columns: 36px minmax(0, 1fr) auto; } .gl-row .p, .gl-row .q { display: none; } .gl-row .t { white-space: normal; } }
+
+/* Расписание: строка на день недели, занятия групп по времени */
+.sc-week { padding: 6px 0; }
+.sc-day { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 12px 18px; border-top: 1px solid var(--line); }
+.sc-day:first-child { border-top: 0; }
+.sc-day.today { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--lime); }
+.sc-d { display: flex; flex-direction: column; color: var(--muted); font-size: 13px; }
+.sc-d b { color: var(--text); font-size: 15px; }
+.sc-list { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+.sc-item { display: grid; grid-template-columns: 52px 110px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 10px; border-radius: 10px; color: var(--text); text-decoration: none; font-size: 14px; }
+a.sc-item:hover { background: var(--surface); }
+.sc-item .sc-t { font: 600 13px "JetBrains Mono", monospace; color: var(--muted); }
+.sc-item > span:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-item.missed { opacity: .6; }
+@media (max-width: 760px) { .sc-day { grid-template-columns: 44px minmax(0, 1fr); padding: 10px 12px; } .sc-item { grid-template-columns: 46px minmax(0, 1fr); } .sc-item > span:nth-child(3) { grid-column: 2; white-space: normal; } .sc-item > span:last-child { grid-column: 2; } }

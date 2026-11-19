@@ -2,13 +2,15 @@
 //   #/l/<трек>/<NN>  страница урока: ссылка группы, CRM, «возврат», результаты теста, вопросы
 //   #/groups         группы: список учеников и журнал          #/exams   итоговые тесты блоков
 //   #/bank/exam/<b>  вопросы итогового теста                     #/admin   база: копии и перенос
-// Карта курса — главная сайта (/). Старые адреса (#/lessons, #/students, #/bank/lessons) ведут на новые.
+//   #/schedule       неделя занятий всех групп                    #/students  все ученики (#/students/<id> — карточка)
+// «Сегодня» и «Программа курса» — главная сайта (/ и /?view=program). Старые адреса (#/lessons, #/bank/lessons) ведут на новые.
 import { $, $$, api, esc, credit } from '/app/core.js';
 import * as lessons from './lessons.js';
 import * as lessonPage from './lesson.js';
 import * as groups from './groups.js';
 import * as exams from './exams.js';
 import * as admin from './admin.js';
+import * as people from './people.js';
 import { mountShell } from '/app/shell.js';
 import { pageTour } from '/app/tours.js';
 
@@ -49,7 +51,7 @@ function renderLogin(me) {
 }
 
 // какой раздел шапки подсвечивать
-const NAV = { l: 'program', lessons: 'program', groups: 'groups', students: 'groups', exams: 'program', bank: 'program', admin: 'admin' };
+const NAV = { l: 'program', lessons: 'program', groups: 'groups', students: 'students', schedule: 'schedule', exams: 'program', bank: 'program', admin: 'admin' };
 const toHome = () => location.replace('/');
 
 async function route() {
@@ -61,7 +63,6 @@ async function route() {
   const query = new URLSearchParams(qs);
   // старые адреса
   if (!section) return toHome();
-  if (section === 'students' && !rest[0]) return location.replace('#/groups');
   if (section === 'bank' && rest[0] !== 'exam') return rest[1] && rest[2] ? location.replace('#/l/' + rest[1] + '/' + rest[2]) : toHome();
   const nav = section === 'l' && query.get('g') ? 'groups' : NAV[section]; // урок группы — раздел «Группы»
   $$('[data-nav]').forEach((a) => (a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
@@ -69,7 +70,8 @@ async function route() {
     if (section === 'l') await lessonPage.route(rest, query);
     else if (section === 'lessons') await lessons.route(rest);
     else if (section === 'groups') await groups.route(rest, query);
-    else if (section === 'students') await groups.renderStudent(rest[0]); // страница ученика
+    else if (section === 'students') await (rest[0] ? groups.renderStudent(rest[0]) : people.renderStudents(query)); // все ученики / карточка
+    else if (section === 'schedule') await people.renderSchedule(query);
     else if (section === 'exams') await exams.route(rest);
     else if (section === 'bank') await exams.renderBank(rest[1]);
     else if (section === 'admin') await admin.render();

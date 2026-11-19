@@ -15,15 +15,10 @@
 }
 html, body { background: var(--bg); }
 
-/* ── шапка: пилюли разделов, активный — лаймовый */
-.shell { background: var(--bg); border-bottom: 1px solid var(--line); min-height: 64px; }
+/* ── меню слева: фон страницы, логотип шрифтом заголовков (раскладка — shell.css) */
+.shell { background: var(--bg); }
 .shell-brand { font: 700 17px var(--display); letter-spacing: -.01em; }
-.shell nav { padding: 4px; border-radius: 999px; background: var(--surface); gap: 2px; }
-.shell nav a { border: 0; border-radius: 999px; padding: 7px 14px; color: var(--muted); }
-.shell nav a:hover { background: var(--surface-2); color: var(--text); }
-.shell nav a[aria-current="page"] { background: var(--lime); color: #0e0f12; border: 0; font-weight: 700; }
-.shell-btn { border-radius: 999px; border-color: var(--line-2); }
-@media (max-width: 760px) { .shell nav { border-radius: 14px; } }
+@media (max-width: 760px) { .shell nav { background: var(--bg); } }
 
 /* ── заголовки и подписи */
 .title, .tq-head h1, .lp-head .title.lp-title { font-family: var(--display); font-weight: 700; letter-spacing: -.03em; }
@@ -131,5 +126,5 @@ a.gh-kpi:hover { background: var(--surface-2); }
 .gnext { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: #d7ff6a1f; color: var(--lime); font: 600 11px var(--mono); vertical-align: 2px; white-space: nowrap; }
 
 /* ── «?» — подсказки по странице */
-.shell-help { width: 34px; padding: 0; display: inline-grid; place-items: center; font: 700 15px var(--display); color: var(--lime); border-color: #d7ff6a55; }
+.shell-help { color: var(--lime); }
 .shell-help:hover { background: #d7ff6a1f; }

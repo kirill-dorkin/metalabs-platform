@@ -25,6 +25,31 @@ export function slots(schedule, now) {
   return out.sort((a, b) => a - b);
 }
 
+// Неделя одной группы для «Расписания»: прошедшие занятия (трансляции) + будущие пары с уроком по порядку программы.
+// meetings — [{ lessonId, startedAt, ... }]; upcoming — уроки группы по порядку, начиная со следующего.
+// → [{ at, past: true, meeting } | { at, past: true, missed: true } | { at, past: false, lesson }]
+export function weekOf(schedule, meetings, upcoming, weekStart, now = Date.now()) {
+  const end = weekStart + 7 * 24 * 3600_000;
+  const out = meetings.filter((m) => m.startedAt >= weekStart && m.startedAt < end).map((m) => ({ at: m.startedAt, past: true, meeting: m }));
+  const heldOn = new Set(meetings.map((m) => new Date(m.startedAt).toDateString()));
+  // будущие пары: от сейчас до конца недели; k-я будущая пара — k-й урок по программе
+  let k = 0;
+  for (let day = new Date(Math.min(weekStart, now)); day.getTime() < end; day.setDate(day.getDate() + 1)) {
+    day.setHours(0, 0, 0, 0);
+    const wd = day.getDay() || 7;
+    for (const x of (schedule || []).filter((y) => y.d === wd).sort((a, b) => a.t.localeCompare(b.t))) {
+      const [h, m] = x.t.split(':').map(Number);
+      const at = new Date(day).setHours(h, m, 0, 0);
+      const held = heldOn.has(new Date(at).toDateString());
+      if (at + 90 * 60_000 > now && !held) { // пара ещё не закончилась и занятия в этот день не было
+        if (at >= weekStart && upcoming[k]) out.push({ at, past: false, lesson: upcoming[k] });
+        k++;
+      } else if (!held && at >= weekStart) out.push({ at, past: true, missed: true });
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
 const lessonPage = (g, id, tab) => '/teacher/#/l/' + id + '?g=' + g.id + (tab ? '&tab=' + tab : '');
 const roomOf = (rooms, g, id) => (rooms[id] || []).find((r) => r.group === g.id);
 
