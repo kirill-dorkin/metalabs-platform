@@ -2801,7 +2801,7 @@
     {
      "id": "ge",
      "skill": "compare",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const age = 16;\nconsole.log(age >= 16);",
@@ -2817,7 +2817,7 @@
     {
      "id": "strict",
      "skill": "strict",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Что выведет код?",
      "code": "console.log(\"5\" === 5, \"5\" == 5);",
@@ -2833,7 +2833,7 @@
     {
      "id": "range",
      "skill": "logic",
-     "slide": 8,
+     "slide": 13,
      "type": "single",
      "text": "Как проверить, что возраст от 7 до 17 включительно?",
      "options": [
@@ -2848,7 +2848,7 @@
     {
      "id": "or",
      "skill": "logic",
-     "slide": 8,
+     "slide": 13,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const hasTicket = true;\nconst isAdult = false;\nconsole.log(hasTicket && isAdult, hasTicket || isAdult);",
@@ -2864,7 +2864,7 @@
     {
      "id": "zero",
      "skill": "falsy",
-     "slide": 11,
+     "slide": 19,
      "type": "single",
      "text": "У ученика 0 бонусов. Что выведет код?",
      "code": "const bonus = 0;\nconsole.log(bonus || 100, bonus ?? 100);",
@@ -2880,7 +2880,7 @@
     {
      "id": "truthy",
      "skill": "falsy",
-     "slide": 11,
+     "slide": 19,
      "type": "multi",
      "text": "Какие значения JS считает ложными (falsy)? Выберите все верные.",
      "options": [
@@ -2902,7 +2902,7 @@
     {
      "id": "str",
      "skill": "strings",
-     "slide": 13,
+     "slide": 9,
      "type": "single",
      "text": "Что выведет код?",
      "code": "console.log(\"10\" < \"9\");",
@@ -2918,7 +2918,7 @@
     {
      "id": "nan",
      "skill": "strings",
-     "slide": 13,
+     "slide": 9,
      "type": "single",
      "text": "Как правильно проверить, что `x` — это NaN?",
      "options": [
