@@ -4,6 +4,8 @@
 //  Мини-проект: всё, что знаем, в одном приложении.
 //  Порядок в файле: данные → состояние → элементы → функции →
 //  события → первый запуск.
+//  В классе пишет преподаватель, вы подсказываете: что поменять
+//  в данных и что перерисовать. «Как:» — заготовка: вместо ___ своё.
 //  Шаги 1–3 — без кликов. С шага 4 — «Действия» по порядку.
 // ═══════════════════════════════════════════════════════════════
 
@@ -16,6 +18,16 @@
 //      { id: 4, name: "Сэндвич", price: 290, cat: "food" }
 //      Состояние: let cart = [] и let filter = "all".
 //      Найти #catalog, #cart, #total, #count. Вывести длину products.
+// Зачем: данные — const (не меняются), состояние — let (меняется от кликов).
+// Как: const products = [
+//        { id: 1, name: "Чай", price: 180, cat: "drinks" },
+//        … ещё три товара
+//      ];
+//      let cart = [];
+//      let filter = "___";
+//      const catalog = document.querySelector("#catalog");
+//      … так же cartList (#cart), totalEl (#total), countEl (#count)
+//      console.log(products.length);
 // Проверка: 4
 
 
@@ -25,6 +37,21 @@
 //      под filter ("all" — все, иначе p.cat === filter), для каждого —
 //      карточка article.card: h3 с названием, p с ценой и кнопка
 //      "В корзину". Вызвать renderCatalog() и вывести, сколько .card.
+// Зачем: render стирает и рисует заново — сколько ни вызывай, без дублей.
+// Как: const renderCatalog = () => {
+//        catalog.innerHTML = ___;
+//        products
+//          .filter((p) => filter === "all" || p.cat === filter)
+//          .forEach((p) => {
+//            const card = document.createElement("article");
+//            card.className = "card";
+//            … h3 с названием, p с ценой, кнопка «В корзину»
+//            card.append(title, price, btn);
+//            catalog.___(card);
+//          });
+//      };
+//      renderCatalog();
+//      console.log(document.querySelectorAll(".card").length);
 // Проверка: 4
 
 
@@ -34,6 +61,20 @@
 //      renderCart(): очистить #cart, для каждого товара — li с
 //      названием и ценой; в #total — "Итого: … сом", в #count — длина
 //      cart. Вызвать renderCart() и вывести текст #total.
+// Зачем: итог считаем из данных — копилка с нуля (урок 10).
+// Как: const getTotal = () => {
+//        let sum = ___;
+//        cart.forEach((p) => { sum += p.price; });
+//        return sum;
+//      };
+//      const renderCart = () => {
+//        cartList.innerHTML = "";
+//        cart.forEach((p) => { … li с названием и ценой … });
+//        totalEl.textContent = "Итого: " + getTotal() + " сом";
+//        countEl.textContent = cart.___;
+//      };
+//      renderCart();
+//      console.log(totalEl.textContent);
 // Проверка: Итого: 0 сом
 
 
@@ -43,6 +84,16 @@
 //      у нажатой кнопки класс on (у остальных убрать), renderCatalog(),
 //      вывести filter + ": " + количество .card.
 // Действие: нажмите «Еда».
+// Зачем: клик меняет состояние (filter) и зовёт отрисовку.
+// Как: const filterButtons = document.querySelectorAll(".filters button");
+//      filterButtons.forEach((b) => {
+//        b.addEventListener("click", (event) => {
+//          filter = event.target.dataset.___;
+//          filterButtons.forEach((x) => x.classList.toggle("on", x === event.target));
+//          ___();
+//          console.log(filter + ": " + document.querySelectorAll(".card").length);
+//        });
+//      });
 // Проверка: food: 2
 
 
@@ -52,6 +103,13 @@
 //      вывести: название → cart.length шт., getTotal() сом.
 //      В renderCatalog кнопке «В корзину» по клику — addToCart(p).
 // Действие: нажмите «В корзину» у «Круассан», потом у «Сэндвич».
+// Зачем: круг приложения — поменяли данные, перерисовали страницу.
+// Как: const addToCart = (p) => {
+//        cart.___(p);
+//        ___();
+//        console.log(p.name + " → " + cart.length + " шт., " + getTotal() + " сом");
+//      };
+//      в renderCatalog: btn.addEventListener("click", () => addToCart(p));
 // Проверка: Круассан → 1 шт., 120 сом
 //           Сэндвич → 2 шт., 410 сом
 
@@ -62,6 +120,14 @@
 //      из cart по номеру (cart = cart.filter(…)), renderCart(),
 //      вывести "Удалено: " + название + ", итого " + getTotal().
 // Действие: нажмите ✕ у «Круассан» в корзине.
+// Зачем: удаляем из данных (а не только со страницы) — иначе товар вернётся.
+// Как: в renderCart: cart.forEach((p, index) => { … кнопка del …
+//        del.addEventListener("click", () => {
+//          cart = cart.___((item, i) => i !== index);
+//          renderCart();
+//          console.log("Удалено: " + p.name + ", итого " + getTotal());
+//        });
+//      });
 // Проверка: Удалено: Круассан, итого 290
 
 
@@ -70,6 +136,12 @@
 // Что: по клику на #clear: cart = [], renderCart(),
 //      вывести "Корзина пуста: " + (длина cart равна 0).
 // Действие: нажмите «Очистить».
+// Зачем: новая пустая корзина — и перерисовать.
+// Как: document.querySelector("#clear").addEventListener("click", () => {
+//        cart = ___;
+//        renderCart();
+//        console.log("Корзина пуста: " + (cart.length === 0));
+//      });
 // Проверка: Корзина пуста: true
 
 

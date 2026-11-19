@@ -1,11 +1,24 @@
-/* JavaScript #19. Мини-проект: каталог и корзина */
+/* JavaScript #19. Мини-проект: каталог и корзина. Стандарт 2 (как js/22): цели, пример из жизни, «Как думаете», пропуски — корзина на слайде рисуется из кода, «В корзину» нажимается. */
 (() => {
   const SHOP_CSS = 'h1{margin:0 0 10px;font-size:24px}.filters{display:flex;gap:6px;margin-bottom:10px}.filters button{border:1px solid #d9d7cf;background:#fff;color:#1d1f24;border-radius:9px;padding:6px 12px;font:600 13px Inter;cursor:pointer}.filters button.on{background:#1d1f24;color:#fff}'
     + '.wrap{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}#catalog{display:grid;grid-template-columns:1fr 1fr;gap:8px}.card{border:1px solid #e4e2da;border-radius:12px;padding:10px;background:#fffdf8}.card b{display:block;font:700 15px Inter}.card span{font:800 14px Inter;color:#555}.card button{margin-top:6px;border:0;border-radius:8px;padding:5px 10px;background:#86a91a;color:#fff;font:700 12px Inter;cursor:pointer}'
     + '.cart{border:1px solid #e4e2da;border-radius:12px;padding:10px;background:#fff}.cart h2{margin:0 0 6px;font-size:16px}.cart ul{list-style:none;padding:0;margin:0}.cart li{display:flex;justify-content:space-between;font:600 13px Inter;padding:4px 0;border-bottom:1px dashed #eee}.cart li button{border:0;background:none;color:#c8364a;cursor:pointer}#total{font:800 16px Inter;margin-top:8px}';
+  // витрина и корзина — как в практике «Вместе», без фильтров
+  const SHOP = '<h1>Кофейня «Утро»</h1>\n<div class="wrap">\n  <div id="catalog">\n    <div class="card"><b>Чай</b><span>180 сом</span><br><button class="add" data-id="1">В корзину</button></div>\n    <div class="card"><b>Кофе</b><span>250 сом</span><br><button class="add" data-id="2">В корзину</button></div>\n  </div>\n  <div class="cart"><h2>Корзина</h2><ul id="cart"></ul><div id="total">Итого: 0 сом</div></div>\n</div>';
+  const TRY_CSS = 'body{margin:0;padding:12px 16px;font:15px/1.4 Inter,Arial,sans-serif;color:#1d1f24;background:#f6f6f1}' + SHOP_CSS;
+  const run = (answer) => SHOP + '<script>' + answer + '<\/script>';
+  // Без кода, один экран: блокнот официанта и табло
+  const LIFE = [
+    ['📝', 'Блокнот официанта', 'Заказ записывают в блокнот, а не рисуют сразу на табло. Блокнот — главный.', 'cart.push(p)', 'note'],
+    ['🔁', 'Табло — по блокноту', 'Табло стирают и переписывают целиком по блокноту. Поэтому оно всегда совпадает с заказами.', 'renderCart()', 'board'],
+  ];
+  const LIFE_CSS = '<style>.rf-cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:24px}'
+    + '.rf{--c:var(--warn);display:flex;flex-direction:column;justify-content:center;gap:16px;padding:26px 30px;border-radius:22px;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--surface))}.rf.board{--c:var(--good)}'
+    + '.rf i{font-style:normal;font-size:64px}.rf b{font-size:34px}.rf p{margin:0;font-size:25px;line-height:1.4}.rf code{align-self:flex-start;font:700 26px var(--mono,monospace);padding:6px 16px;border-radius:12px;background:var(--surface);border:2px solid var(--c)}</style>';
+
   window.LESSON = {
-    track: 'js', n: 19, title: 'Мини-проект: каталог и корзина',
-    methods: ['find', 'filter', 'push', 'createElement', 'append', 'render', 'renderCatalog', 'renderCart'],
+    track: 'js', n: 19, title: 'Мини-проект: каталог и корзина', standard: 2,
+    methods: ['find', 'filter', 'push', 'createElement', 'append', 'innerHTML'],
     materials: {
       joint: { title: 'Вместе: кофейня — каталог и корзина', files: ['script.js', 'index.html', 'style.css'] },
       solo: { title: 'Самостоятельно: список «Посмотреть позже»', files: ['script.js', 'index.html', 'style.css'] },
@@ -35,19 +48,23 @@
 
     cover: {
       h1: 'Собираем<br><span>магазин</span>',
-      sub: 'Мини-проект: всё, что знаем, в одном приложении. Данные → состояние → отрисовка → события → снова отрисовка.',
-      pills: ['данные', 'состояние', 'render()', 'события', 'find · filter', 'корзина'],
-      console: [['products.length', '4', 'number'], ['cart.push(item)', 'состояние ↑', 'element'], ['renderCart()', 'страница ↻', 'element'], ['getTotal()', '410', 'number']],
-      input: 'cart.push(p); renderCart();',
+      sub: 'Мини-проект: всё, что знаем, в одном приложении — каталог и корзина. Данные, отрисовка, события.',
+      goals: [
+        ['Разложить приложение на части: данные, состояние, отрисовка, события', 'parts'],
+        ['Перерисовать корзину из данных без дублей — `render`', 'render'],
+        ['Найти товар, убрать из корзины и посчитать итог — `find`, `filter`', 'logic'],
+      ],
     },
     end: {
-      h1: 'Меняем данные —<br><em>перерисовываем страницу.</em>',
-      p: 'Приложение — это данные, состояние, функции отрисовки и обработчики событий. Событие меняет состояние, после этого вызываем render — и страница всегда совпадает с данными.',
-      tags: ['const products = […]', 'let cart = []', 'renderCart()', 'cart.push(p) → render', 'products.filter(…)'],
       next: 'деструктуризация, spread и rest — пишем то же самое короче и современнее.',
     },
 
     views: {
+      // Без кода: блокнот и табло
+      life(s, st, h) {
+        return LIFE_CSS + '<div class="rf-cols">' + LIFE.map(([i, b, p, code, cls]) => '<div class="rf ' + cls + '"><i>' + i + '</i><b>' + h.esc(b) + '</b><p>' + h.esc(p) + '</p><code>' + h.esc(code) + '</code></div>').join('') + '</div>'
+          + '<div class="mem-step">' + h.rich('Клик меняет данные — блокнот. Страницу — табло — не правим руками, а перерисовываем из данных. Тогда страница и данные всегда совпадают.') + h.term('single source of truth — единый источник правды') + '</div>';
+      },
       // Цикл приложения: состояние → render → страница → событие → изменить состояние
       cycle(s, st, h) {
         const P = s.parts, idx = Math.max(0, Math.min(st.step || 0, P.length - 1)), t = P[idx];
@@ -58,38 +75,56 @@
       },
     },
 
-    play: {
-      shop: {
-        html: '<h1>Кофейня «Утро»</h1>\n<div class="filters"><button data-cat="all" class="on">Все</button><button data-cat="drinks">Напитки</button><button data-cat="food">Еда</button></div>\n<div class="wrap"><div id="catalog"></div><div class="cart"><h2>Корзина</h2><ul id="cart"></ul><div id="total">0 сом</div></div></div>',
-        css: SHOP_CSS,
-        code: 'let cart = [];\nlet filter = "all";\nconst renderCatalog = () => {\n  catalog.innerHTML = "";\n  products\n    .filter((p) => filter === "all" || p.cat === filter)\n    .forEach((p) => catalog.append(makeCard(p)));\n};\nconst renderCart = () => {\n  cartList.innerHTML = "";\n  cart.forEach((p, i) => cartList.append(makeRow(p, i)));\n  total.textContent = getTotal() + " сом";\n};\nconst addToCart = (p) => {\n  cart.push(p);\n  renderCart();\n  console.log("+", p.name, "=", getTotal());\n};',
-        realCode: 'var products=[{id:1,name:"Чай",price:180,cat:"drinks"},{id:2,name:"Кофе",price:250,cat:"drinks"},{id:3,name:"Круассан",price:120,cat:"food"},{id:4,name:"Сэндвич",price:290,cat:"food"}];var cart=[];var filter="all";var catalog=document.querySelector("#catalog"),cartList=document.querySelector("#cart"),total=document.querySelector("#total");'
-          + 'function getTotal(){var s=0;cart.forEach(function(p){s+=p.price});return s}function makeCard(p){var c=document.createElement("div");c.className="card";c.innerHTML="<b>"+p.name+"</b><span>"+p.price+" сом</span><br>";var b=document.createElement("button");b.textContent="В корзину";b.onclick=function(){addToCart(p)};c.append(b);return c}'
-          + 'function makeRow(p,i){var li=document.createElement("li");li.textContent=p.name+" — "+p.price;var x=document.createElement("button");x.textContent="✕";x.onclick=function(){cart=cart.filter(function(_,k){return k!==i});renderCart();console.log("−",p.name,"=",getTotal())};li.append(x);return li}'
-          + 'function renderCatalog(){catalog.innerHTML="";products.filter(function(p){return filter==="all"||p.cat===filter}).forEach(function(p){catalog.append(makeCard(p))})}function renderCart(){cartList.innerHTML="";cart.forEach(function(p,i){cartList.append(makeRow(p,i))});total.textContent=getTotal()+" сом"}'
-          + 'function addToCart(p){cart.push(p);renderCart();console.log("+",p.name,"=",getTotal())}document.querySelectorAll(".filters button").forEach(function(b){b.onclick=function(){filter=b.dataset.cat;document.querySelectorAll(".filters button").forEach(function(x){x.classList.toggle("on",x===b)});renderCatalog();console.log("фильтр:",filter)}});renderCatalog();renderCart();',
-        flash: { '+': [14, 18], '−': [9, 13], 'фильтр': [3, 8] }, hint: 'Добавляйте товары, удаляйте ✕, меняйте фильтр', zoom: 1.05,
-      },
-    },
-
     guess: {
-      main: {
-        prompt: 'что будет?', cols: 4,
-        items: [['cart.push(p) без render', 'данные есть, страница старая', 'error'], ['renderCart() дважды', 'то же самое — без дублей', 'boolean'], ['products.find(p => p.id === 9)', 'undefined', 'undefined'], ['filter(p => p.cat === "food")', 'массив из 2', 'array'],
-          ['cart = []', 'корзина пуста (после render)', 'array'], ['innerHTML = "" в начале render', 'старые карточки стёрты', 'string'], ['let cart внутри функции', 'теряется каждый раз', 'error'], ['getTotal() пустой корзины', '0', 'number']],
+      // угадываем ДО объяснения: у каждой карточки свой вопрос и «почему»; код — не длиннее 4 строк
+      parts: {
+        prompt: 'что будет?', cols: 2,
+        items: [
+          ['cart.push(product);\n// renderCart не вызвали', 'данные есть, страница старая', 'error', 'Что увидит человек?', 'Данные поменяли, а страницу никто не перерисовал.'],
+          ['let cart = [];\nconst products = [ /* каталог */ ];', 'cart', 'string', 'Что из этого меняется от кликов?', 'Корзина — состояние, меняется от действий человека. Каталог — данные, не меняется.'],
+          ['btn.addEventListener("click", () => {\n  let cart = [];\n  cart.push(product);\n});', 'всегда 1 товар', 'error', 'Сколько товаров после 3 кликов?', 'Состояние объявляем снаружи обработчика (урок 16).'],
+          ['const cart = [];\ncart = [];', 'ошибка', 'error', 'Что будет?', '`const` нельзя перезаписать. Состояние, которое перезаписываем, — `let`.'],
+        ],
+      },
+      render: {
+        prompt: 'что в списке?', cols: 2,
+        items: [
+          ['const renderCart = () => {\n  cart.forEach((p) => list.append(makeRow(p)));\n};\n// вызвали дважды', 'всё задвоилось', 'error', 'Что в списке?', 'render без очистки дорисовывает к старому.'],
+          ['list.innerHTML = "";\ncart.forEach((p) => list.append(makeRow(p)));\n// вызвали дважды', 'то же — без дублей', 'boolean', 'Что в списке?', 'Стёрли и нарисовали заново: сколько ни вызывай — результат один.'],
+          ['// cart пустой\nrenderCart();', 'пустой список', 'array', 'Что нарисует?', 'render рисует из данных: нет товаров — нет строчек.'],
+          ['const makeRow = (p) => {\n  const li = document.createElement("li");\n  li.textContent = p.name;\n};', 'undefined', 'undefined', 'Что вернёт makeRow?', 'Забыли `return li` — append получит `undefined`.'],
+        ],
+      },
+      logic: {
+        prompt: 'что вернёт?', cols: 2,
+        items: [
+          ['products.find((p) => p.id === 3);', 'товар с id 3', 'string', 'Что вернёт?', '`find` — первый подходящий элемент (урок 13).'],
+          ['products.find((p) => p.id === 9);', 'undefined', 'undefined', 'Что вернёт?', 'Не нашёл — `undefined`. У него нет `.name`.'],
+          ['// в корзине Чай, Кофе, Какао\ncart = cart.filter((p, i) => i !== 1);', 'Чай и Какао', 'array', 'Что останется?', 'Удаление — «оставить всех, кроме номера 1» (урок 12).'],
+          ['// <button data-id="3">\nproducts.find((p) => p.id === btn.dataset.id);', 'undefined', 'undefined', 'Что вернёт?', '`dataset` — строка "3", а id — число 3. Нужно `Number()`.'],
+        ],
       },
     },
 
     slides: [
-      { type: 'cover', section: 'Начало', minutes: 1, notes: 'Урок 19 — мини-проект. Новых команд почти нет: собираем изученное в одно приложение. Главная идея — архитектура: данные, состояние, отрисовка, события. План: 5 — разминка, 25 — архитектура и демо, 40 — проект вместе, 15 — сами, 5 — итоги.' },
-      { type: 'quiz', tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>createElement</em>', lead: 'Прошлый урок.', minutes: 2,
-        code: 'const li = document.createElement("li");\nli.textContent = "Чай";\nconsole.log(list.children.length);\n// в списке было 2 пункта', question: 'Что выведется?', choices: ['3', '2', '1', '0'], correct: 1,
-        explain: 'Элемент создан, но не вставлен (`append` нет) — в списке по-прежнему 2 пункта.', notes: '' },
-      { type: 'theory', tag: 'архитектура', section: 'Архитектура', title: 'Из чего состоит <em>приложение</em>', lead: 'Любой интернет-магазин — это четыре части.', minutes: 3,
-        code: '// 1. ДАННЫЕ — что продаём\nconst products = [ { id: 1, name: "Чай", price: 180 }, … ];\n\n// 2. СОСТОЯНИЕ — что меняется\nlet cart = [];\nlet filter = "all";\n\n// 3. ОТРИСОВКА — данные → страница\nconst renderCart = () => { … };\n\n// 4. СОБЫТИЯ — меняют состояние → render\nbtn.addEventListener("click", () => {\n  cart.push(product);\n  renderCart();\n});',
-        items: [['Данные', 'Не меняются во время работы: каталог, цены.', 'data — данные'], ['Состояние', 'Меняется от действий пользователя: корзина, фильтр.', 'state — состояние'], ['Отрисовка и события', 'render рисует ИЗ состояния. Событие меняет состояние и зовёт render.', 'render · event']],
+      { self: "Урок 19 — мини-проект. Новых команд почти нет: собираем всё, что знаем, в одно приложение — каталог и корзину.\n\nНа обложке — что вы сможете после урока. В конце вернётесь к этому списку и проверите себя.", type: 'cover', section: 'Начало', minutes: 1, notes: 'Мини-проект: новых команд почти нет. Главное — порядок: данные, состояние, отрисовка, события. На проект вместе — 38 минут. Прочитайте 3 пункта «вы сможете».' },
+      { self: "Разминка по уроку 18: элемент создан, но не вставлен — в списке по-прежнему 2 пункта.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>createElement</em>', lead: 'Урок 18: создали, но…', minutes: 2,
+        code: 'const list = document.querySelector("#cart");\n// в списке было 2 пункта\nconst li = document.createElement("li");\nli.textContent = "Чай";\nconsole.log(list.children.length);', question: 'Что выведется?', choices: ['3', '2', '1', '0'], correct: 1,
+        explain: 'Элемент создан, но не вставлен (`append` нет) — в списке по-прежнему 2 пункта.', notes: 'Голосование с устройств (кнопка на слайде).' },
+      { self: "Разминка по уроку 13: `find` вернул первый товар, у которого `id` равен 3.\n\nСегодня так будем находить товар, по которому кликнули «В корзину».", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>find</em>', lead: 'Урок 13 — сегодня так ищем товар для корзины.', minutes: 2,
+        code: 'const products = [\n  { id: 1, name: "Чай" },\n  { id: 3, name: "Какао" },\n];\nconst p = products.find((x) => x.id === 3);\nconsole.log(p.name);', question: 'Что выведется?', choices: ['Какао', 'Чай', 'undefined', '3'], correct: 0,
+        explain: '`find` вернул объект с `id: 3`, у него `name` — «Какао».', notes: 'Если много «undefined» — вернитесь к уроку 13: find возвращает сам элемент, а не true / false.' },
+
+      // ── без кода
+      { self: "Прежде чем писать код — как в кафе ведут заказы. Официант записывает заказ в блокнот, а не рисует сразу на табло. Табло переписывают по блокноту — целиком: стёрли и написали заново.\n\nВ приложении так же: клик меняет данные (блокнот), а страницу (табло) перерисовываем из данных.", type: 'life', id: 'life', tag: 'без кода', section: 'Идея', title: 'Блокнот <em>и табло</em>', lead: 'Сначала записать заказ — потом переписать экран.', minutes: 2, notes: 'Без кода. Спросите: «если официант стёр заказ на табло, но не в блокноте — что будет при следующем переписывании?» Заказ вернётся.' },
+
+      // ── тема 1: из чего приложение
+      { self: "Подумайте, что будет, и только потом откройте карточку — под ответом будет объяснение. Ошибиться не страшно: когда сначала думаешь сам, объяснение запоминается лучше.", type: 'guess', demo: 'parts', tag: 'как думаете', section: 'Архитектура', title: 'Данные <em>или страница</em>?', lead: 'Новое: состояние и перерисовка.', minutes: 2, notes: 'Главное — первая карточка: поменяли данные без render — страница старая.' },
+      { id: 'parts', focus: [[16, 17], [2, 5], [9, 11]], self: "Любой магазин в интернете — четыре части. Данные — каталог, не меняется: `const`. Состояние — корзина, меняется от кликов: `let`. Отрисовка — функция, которая рисует страницу ИЗ состояния. События — меняют состояние и зовут отрисовку.\n\nГлавное правило: страницу руками не правим. Поменяли данные → вызвали render.\n\nПорядок в файле такой же: данные → состояние → элементы → функции → события → первый запуск.", type: 'theory', tag: 'тема 1 из 3', section: 'Архитектура', title: 'Из чего <em>приложение</em>', lead: 'Как блокнот официанта и табло заказов.', minutes: 3,
+        code: '// 1. ДАННЫЕ — не меняются\nconst products = [{ id: 1, name: "Чай", price: 180 }];\n\n// 2. СОСТОЯНИЕ — меняется от действий\nlet cart = [];\n\n// 3. ОТРИСОВКА — из состояния на страницу\nconst count = document.querySelector("#count");\nconst renderCart = () => {\n  count.textContent = cart.length;\n};\n\n// 4. СОБЫТИЕ — меняет состояние и зовёт render\nconst btn = document.querySelector(".add");\nbtn.addEventListener("click", () => {\n  cart.push(products[0]);\n  renderCart();\n});',
+        items: [['Как читать', '`cart.push(…)` и сразу `renderCart()` — «поменяй данные и перерисуй».', 'event → state → render'], ['Данные и состояние', 'Каталог не меняется — `const`. Корзина меняется — `let`.', 'state — состояние'], ['Отрисовка', 'render рисует ИЗ состояния. Страницу руками не правим.', 'render — отрисовка']],
         notes: 'Это та же схема, что в React. Сегодня строим её руками — потом React будет делать отрисовку за нас.' },
-      { type: 'cycle', tag: 'цикл', section: 'Архитектура', title: 'Цикл <em>приложения</em>', lead: 'Нажимайте «Следующий шаг» — пройдём один круг: от клика до новой страницы.', minutes: 4, steps: 5,
+      { self: "Пройдём один круг приложения: от пустой корзины до клика и новой страницы. Нажимайте «Дальше» и до нажатия угадывайте, что дальше по кругу.", type: 'cycle', tag: 'цикл', section: 'Архитектура', title: 'Круг <em>приложения</em>', lead: 'От клика до новой страницы — один круг.', minutes: 3, steps: 5,
         parts: [
           { node: 'data', say: 'В состоянии пустая корзина. Это «правда» о приложении.', term: 'single source of truth — единый источник правды', code: 'let cart = [];' },
           { node: 'render', say: '`renderCart()` стирает список и рисует его заново из `cart`.', term: 'render — отрисовка', code: 'const renderCart = () => {\n  cartList.innerHTML = "";\n  cart.forEach((p) => cartList.append(makeRow(p)));\n};', active: [2, 3] },
@@ -98,40 +133,50 @@
           { node: 'update', say: 'Меняем ДАННЫЕ, а не страницу. Потом зовём render — и круг замкнулся: страница снова совпадает с данными.', term: 'state update — изменение состояния', code: 'const addToCart = (p) => {\n  cart.push(p);   // данные\n  renderCart();   // страница\n};', active: [2, 3] },
         ],
         notes: 'Пусть ученики хором назовут круг: состояние → render → страница → событие → изменить состояние.' },
-      { type: 'theory', tag: 'render', section: 'Отрисовка', title: 'render: <em>стереть и нарисовать</em>', lead: 'Функция отрисовки всегда начинает с чистого листа.', minutes: 3,
-        code: 'const renderCatalog = () => {\n  catalog.innerHTML = "";                 // стереть\n  const visible = products.filter(\n    (p) => filter === "all" || p.cat === filter\n  );\n  visible.forEach((p) => {\n    catalog.append(makeCard(p));          // нарисовать\n  });\n};',
-        items: [['Сначала очистить', 'Иначе при повторном вызове всё задвоится.', 'clear — очистить'], ['Рисуем из данных', 'Функция не помнит, что было на странице, — только состояние.', 'idempotent — повтор даёт тот же результат'], ['Маленькие помощники', '`makeCard(p)` создаёт одну карточку — render только собирает.', 'helper — вспомогательная функция']],
-        notes: 'filter + forEach — уроки 11–12. find по id — урок 12.' },
-      { type: 'play', demo: 'shop', tag: 'живой магазин', section: 'Отрисовка', title: 'Магазин — <em>попробуйте!</em>', lead: 'Это рабочее приложение. Добавляйте, удаляйте, меняйте фильтр.', minutes: 5, say: 'Каждое действие: изменить `cart` или `filter` → вызвать render. Подсветка показывает, какая часть кода сработала.', term: 'event → state → render',
-        notes: 'Пусть 2–3 ученика выйдут и «купят» что-нибудь. Обратите внимание на консоль: каждая операция пишет итог.' },
-      { type: 'theory', tag: 'логика', section: 'Логика', title: 'Найти, отфильтровать, <em>посчитать</em>', lead: 'Методы массивов делают всю работу с данными.', minutes: 3,
-        code: '// найти товар по id\nconst p = products.find((p) => p.id === 3);\n\n// только еда\nconst food = products.filter((p) => p.cat === "food");\n\n// убрать из корзины по номеру\ncart = cart.filter((item, i) => i !== index);\n\n// сумма\nlet total = 0;\ncart.forEach((p) => { total += p.price; });',
-        items: [['find', 'Один элемент или `undefined`.', 'find — найти первый'], ['filter', 'Новый массив подходящих. Удаление — «оставить всех, кроме».', 'filter — отфильтровать'], ['Сумма', '`forEach` и копилка — урок 10.', 'accumulator — накопитель']],
-        notes: 'Если группа знает reduce — покажите cart.reduce((s, p) => s + p.price, 0). Иначе forEach.' },
-      { type: 'quiz', tag: 'проверка', section: 'Логика', title: 'Почему корзина <em>не обновилась</em>?', lead: 'Товар добавлен в массив.', minutes: 1,
-        code: 'button.addEventListener("click", () => {\n  cart.push(product);\n  console.log(cart.length);   // 1, 2, 3…\n});\n// а на странице корзина пустая', question: 'В чём причина?', choices: ['push не работает с объектами', 'Не вызвали renderCart() после изменения', 'cart должен быть const', 'Нужно перезагрузить страницу'], correct: 1,
+      { self: "Проверьте себя: товар в массив добавили, а на странице корзина пустая.", type: 'quiz', vote: true, tag: 'проверка', section: 'Архитектура', title: 'Почему корзина <em>пустая</em>?', lead: 'Товар в массиве есть.', minutes: 1,
+        code: 'const button = document.querySelector(".add");\nlet cart = [];\nbutton.addEventListener("click", () => {\n  cart.push("Чай");\n  console.log(cart.length);\n});\n// консоль растёт, а корзина на странице пустая', question: 'В чём причина?', choices: ['push не работает', 'Не вызвали renderCart() после изменения', 'cart должен быть const', 'Нужно перезагрузить страницу'], correct: 1,
         explain: 'Данные изменились, а страницу никто не перерисовал. После каждого изменения состояния — `renderCart()`.', notes: '' },
-      { type: 'theory', tag: 'структура', section: 'Структура', title: 'Порядок в <em>script.js</em>', lead: 'Одна и та же структура для любого проекта — легко читать и искать.', minutes: 2,
-        code: '// 1. данные\nconst products = [ … ];\n// 2. состояние\nlet cart = [];\n// 3. элементы страницы\nconst catalog = document.querySelector("#catalog");\n// 4. помощники и подсчёты\nconst getTotal = () => { … };\n// 5. отрисовка\nconst renderCart = () => { … };\n// 6. действия и события\nconst addToCart = (p) => { … };\n// 7. первый запуск\nrenderCatalog();\nrenderCart();',
-        items: [['Сверху вниз', 'Данные → состояние → элементы → функции → события → запуск.', 'code structure — структура кода'], ['Первый render', 'В конце файла — нарисовать начальное состояние.', 'initial render — первая отрисовка'], ['Имена-глаголы', '`renderCart`, `addToCart`, `getTotal` — по имени ясно, что делает.', 'naming — именование']],
-        notes: 'Эту схему они будут использовать в финальном проекте курса JS и в React.' },
-      { type: 'guess', tag: 'игра', section: 'Закрепление', title: 'Что <em>будет</em>?', lead: 'Ученик отвечает — кликните по карточке.', minutes: 3, notes: 'Главное: изменение данных без render ничего не меняет на странице.' },
-      { type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Сначала группа объясняет причину. Потом откройте исправление.', minutes: 4, notes: 'Требуйте называть причину словами.' },
-      { type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Вместе: <em>каталог и корзина</em>', lead: 'Собираем приложение по ТЗ: данные, отрисовка, фильтры, корзина.', minutes: 40, notes: 'Сценарий — teacher/JOINT-GUIDE.md. Шаги 1–3 без кликов, дальше «Действия» по порядку. На проект — 40 минут.' },
-      { type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: 'Самостоятельно: <em>«Посмотреть позже»</em>', lead: 'Та же архитектура: фильмы, жанры и свой список без повторов.', minutes: 15, notes: 'Спрашивайте: «где состояние?», «что вызвать после изменения?».' },
-      { type: 'glossary', tag: 'словарь', section: 'Итог', title: 'Словарь <em>разработчика</em>', lead: 'Как это называют в документации, на собеседованиях и в команде.', minutes: 3, notes: 'Вы говорите русский термин — группа хором английский.' },
-      { type: 'summary', part: 'concepts', tag: 'шпаргалка 1/2', section: 'Итог', title: 'Шпаргалка: <em>главное</em>', lead: 'Весь урок на одном экране.', minutes: 3, notes: 'Пусть сфотографируют или скачают.' },
-      { type: 'summary', part: 'exceptions', tag: 'шпаргалка 2/2', section: 'Итог', title: 'Шпаргалка: <em>ловушки</em>', lead: 'Именно эти случаи дают ошибки в домашке.', minutes: 2, notes: 'Спросите 2–3 пункта: «почему так?»' },
-      { type: 'end', section: 'Итог', minutes: 1, notes: 'Домашнее задание: магазин с количеством и промокодом. Действия — по порядку.' },
+
+      // ── тема 2: render
+      { self: "Новое: функция, которая рисует всё заново. Подумайте, что будет в списке, и только потом откройте карточку.", type: 'guess', demo: 'render', tag: 'как думаете', section: 'Отрисовка', title: 'Задвоится <em>или нет</em>?', lead: 'Новое: стереть и нарисовать заново.', minutes: 2, notes: 'Первые две карточки — главное: без очистки всё задваивается.' },
+      { id: 'render', focus: [[11, 12], [11, 11], [4, 8]], self: "render не помнит, что было на странице. Он каждый раз начинает с чистого листа: стёр список и нарисовал его заново из `cart`. Поэтому сколько раз ни вызови — страница совпадёт с данными, без дублей.\n\nЧтобы render был коротким, одну строчку рисует помощник `makeRow(p)` — он создаёт `li` и ВОЗВРАЩАЕТ его (урок 18).", type: 'theory', tag: 'тема 2 из 3', section: 'Отрисовка', title: 'render: <em>стереть и нарисовать</em>', lead: 'Как табло: стёрли и переписали по блокноту.', minutes: 3,
+        code: 'let cart = [{ name: "Чай", price: 180 }];\nconst list = document.querySelector("#cart");\n\nconst makeRow = (p) => {\n  const li = document.createElement("li");\n  li.textContent = p.name + " — " + p.price + " сом";\n  return li;\n};\n\nconst renderCart = () => {\n  list.innerHTML = "";                           // стереть\n  cart.forEach((p) => list.append(makeRow(p)));  // нарисовать\n};',
+        items: [['Как читать', '`renderCart()` — «стереть корзину и нарисовать заново из `cart`».', 'render function — функция отрисовки'], ['Сначала очистить', 'Без `innerHTML = ""` при повторном вызове всё задвоится.', 'clear — очистить'], ['Помощник', '`makeRow(p)` создаёт одну строчку и возвращает её.', 'helper — вспомогательная функция']],
+        notes: 'filter + forEach — уроки 12–13. Если спросят про «медленно» — для сотни строк перерисовка мгновенна.' },
+      { self: "Откройте VS Code и напишите сами. Корзина на слайде пустая — нажмите «Показать решение», и она нарисуется из массива. Функцию вызвали дважды — дублей нет.", type: 'try', tag: 'заполните пропуски', section: 'Отрисовка', title: 'Корзина <em>без дублей</em>', lead: 'Чем очистить, как перебрать и куда вставить?', minutes: 2, lang: 'js', file: 'script.js', zoom: 1.1,
+        code: [['index.html', '<ul id="cart"></ul>']], task: 'Нарисуйте корзину из массива `cart`: очистить список, для каждого товара — строчка «название — цена сом». Вызовите отрисовку дважды и выведите, сколько строчек.',
+        how: 'let cart = [\n  { name: "Чай", price: 180 },\n  { name: "Кофе", price: 250 },\n];\nconst list = document.querySelector("#cart");\nconst renderCart = () => {\n  list.innerHTML = ___;\n  cart.___((p) => {\n    const li = document.createElement("li");\n    li.textContent = p.name + " — " + p.price + " сом";\n    list.___(li);\n  });\n};\nrenderCart();\nrenderCart();\nconsole.log(list.children.length);',
+        answer: 'let cart = [\n  { name: "Чай", price: 180 },\n  { name: "Кофе", price: 250 },\n];\nconst list = document.querySelector("#cart");\nconst renderCart = () => {\n  list.innerHTML = "";\n  cart.forEach((p) => {\n    const li = document.createElement("li");\n    li.textContent = p.name + " — " + p.price + " сом";\n    list.append(li);\n  });\n};\nrenderCart();\nrenderCart();\nconsole.log(list.children.length);', expect: ['2'],
+        page: SHOP, pageOpen: run('const list = document.querySelector("#cart");\n[{ name: "Чай", price: 180 }, { name: "Кофе", price: 250 }].forEach((p) => {\n  const li = document.createElement("li");\n  li.textContent = p.name + " — " + p.price + " сом";\n  list.append(li);\n});'), base: TRY_CSS,
+        lines: [['list.innerHTML = ""', 'стёрли старое.'], ['cart.forEach', 'строчка на каждый товар.'], ['два вызова', 'строчек 2, а не 4 — дублей нет.']], notes: 'Спросите: «сколько будет без innerHTML = ""?» → 4.' },
+
+      // ── тема 3: логика
+      { self: "Новое в сборке: найти товар, убрать из корзины, посчитать. Подумайте, что вернёт, и только потом откройте карточку.", type: 'guess', demo: 'logic', tag: 'как думаете', section: 'Логика', title: 'Найдёт <em>или нет</em>?', lead: 'Повторяем find и filter — на корзине.', minutes: 2, notes: 'Последняя карточка — частая ошибка: dataset — строка.' },
+      { id: 'logic', focus: [[7, 7], [8, 9], [11, 12]], self: "Работу с данными делают методы массивов. `find` — найти один товар по `id` (урок 13). `filter` — оставить подходящие: только еду или всех, кроме удалённого (урок 12). Сумма — `forEach` и копилка (урок 10).\n\nИз кнопки `id` приходит строкой: `btn.dataset.id` → `\"3\"`. Для сравнения с числом — `Number()`.", type: 'theory', tag: 'тема 3 из 3', section: 'Логика', title: 'Найти, убрать, <em>посчитать</em>', lead: 'Как официант: нашёл блюдо в меню, вычеркнул, сложил.', minutes: 3,
+        code: 'const products = [\n  { id: 1, name: "Чай", price: 180, cat: "drinks" },\n  { id: 3, name: "Круассан", price: 120, cat: "food" },\n];\nlet cart = [products[0], products[1]];\n\nconst p = products.find((x) => x.id === 3);           // один товар\nconst food = products.filter((x) => x.cat === "food"); // только еда\ncart = cart.filter((x, i) => i !== 0);                 // убрали первый\n\nlet total = 0;\ncart.forEach((x) => { total += x.price; });\nconsole.log(p.name, food.length, total);',
+        items: [['find', '`products.find((x) => x.id === 3)` — «найди товар с id 3». Нет — `undefined`.', 'find — найти первый'], ['filter', 'Новый массив подходящих. Удаление — «оставить всех, кроме».', 'filter — отфильтровать'], ['Сумма', '`forEach` и копилка с нуля (урок 10).', 'accumulator — накопитель']],
+        notes: 'Если группа знает reduce — покажите cart.reduce((s, x) => s + x.price, 0). Иначе forEach.' },
+      { self: "Откройте VS Code и напишите сами. Нажмите «Показать решение» и нажимайте «В корзину» на слайде — итог растёт.", type: 'try', tag: 'заполните пропуски', section: 'Логика', title: 'В корзину — <em>по клику</em>', lead: 'Как найти товар, куда положить и что сложить?', minutes: 3, lang: 'js', file: 'script.js', zoom: 1.1,
+        code: [['index.html', '<button class="add" data-id="1">Чай · В корзину</button>\n<button class="add" data-id="2">Кофе · В корзину</button>\n<p id="total">Итого: 0 сом</p>']], task: 'По клику «В корзину» найдите товар по `data-id`, положите в `cart`, обновите итог. Выведите название и сумму. Проверка — после клика по чаю, потом по кофе.',
+        how: 'const products = [\n  { id: 1, name: "Чай", price: 180 },\n  { id: 2, name: "Кофе", price: 250 },\n];\nlet cart = [];\ndocument.querySelectorAll(".add").forEach((btn) => {\n  btn.addEventListener("click", () => {\n    const product = products.___((p) => p.id === Number(btn.dataset.id));\n    cart.___(product);\n    let sum = 0;\n    cart.forEach((p) => { sum += p.___; });\n    document.querySelector("#total").textContent = "Итого: " + sum + " сом";\n    console.log(product.name, sum);\n  });\n});',
+        answer: 'const products = [\n  { id: 1, name: "Чай", price: 180 },\n  { id: 2, name: "Кофе", price: 250 },\n];\nlet cart = [];\ndocument.querySelectorAll(".add").forEach((btn) => {\n  btn.addEventListener("click", () => {\n    const product = products.find((p) => p.id === Number(btn.dataset.id));\n    cart.push(product);\n    let sum = 0;\n    cart.forEach((p) => { sum += p.price; });\n    document.querySelector("#total").textContent = "Итого: " + sum + " сом";\n    console.log(product.name, sum);\n  });\n});', expect: ['Чай 180', 'Кофе 430'], act: [['click', '.add[data-id="1"]'], ['click', '.add[data-id="2"]']],
+        page: SHOP, pageOpen: run('const products = [{ id: 1, name: "Чай", price: 180 }, { id: 2, name: "Кофе", price: 250 }];\nlet cart = [];\nconst list = document.querySelector("#cart");\ndocument.querySelectorAll(".add").forEach((btn) => {\n  btn.addEventListener("click", () => {\n    cart.push(products.find((p) => p.id === Number(btn.dataset.id)));\n    list.innerHTML = "";\n    let sum = 0;\n    cart.forEach((p) => {\n      const li = document.createElement("li");\n      li.textContent = p.name + " — " + p.price + " сом";\n      list.append(li);\n      sum += p.price;\n    });\n    document.querySelector("#total").textContent = "Итого: " + sum + " сом";\n  });\n});'), base: TRY_CSS,
+        lines: [['products.find(…)', 'товар с id из кнопки.'], ['Number(btn.dataset.id)', 'id из кнопки — строка, превращаем в число.'], ['cart.push + копилка', 'положили и пересчитали: 180, потом 430.']], notes: 'На слайде после решения корзина ещё и рисуется списком — это будет в практике (renderCart). Чтобы листать дальше, щёлкните мимо страницы.' },
+
+      { id: 'debug', self: "Шесть типичных ошибок мини-проекта. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.", type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Сначала причина — словами. Потом исправление.', minutes: 3, notes: 'Требуйте называть причину словами.' },
+      { self: "В классе этот код пишет преподаватель на экране, а группа подсказывает. Сделайте его сами.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code, а `index.html` — в браузере. Консоль: F12 → Console. HTML и CSS не трогаем — весь код в `script.js`. «Как:» — заготовка: вместо ___ впишите своё.\n\nШаги 1–3 — без кликов. С шага 4 — «Действия» по порядку, не обновляя страницу.", type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Каталог <em>и корзина</em>', lead: 'Пишет преподаватель, вы подсказываете: что поменять в данных и что перерисовать.', minutes: 38, notes: 'Пишете вы, группа подсказывает. Сценарий — teacher/JOINT-GUIDE.md. Шаги 1–3 без кликов, дальше «Действия» по порядку.' },
+      { self: "Проверьте себя: это те же пункты, что были на обложке. Получится сделать каждый без подсказки? Если не уверены — нажмите «К слайду» и вернитесь к теме.\n\nПотом пройдите тест урока — так преподаватель увидит, что тема закрыта. Дальше — самостоятельная работа и домашнее задание.", type: 'end', section: 'Итог', minutes: 2, notes: 'Пусть каждый про себя ответит на 3 пункта. Потом тест урока. Домашка: магазин с количеством и промокодом.' },
+      { self: "Весь урок на одном экране. Если какая-то строка непонятна — вернитесь к слайду с этой темой (кнопка «Слайды» внизу справа или клавиша G).", type: 'summary', part: 'concepts', tag: 'шпаргалка', section: 'Итог', title: 'Весь урок <em>на одном экране</em>', lead: 'Сфотографируйте или скачайте — она есть в архиве.', minutes: 1, notes: 'Не читайте — покажите и скажите, что она есть в архиве (SUMMARY.md).' },
+      { self: "Самостоятельная практика: список «Посмотреть позже». Та же схема на фильмах. Перед каждым шагом спросите себя: где состояние? что вызвать после изменения?\n\nПодсказка «Как:» есть только в первых шагах — дальше пишите сами.", type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: '«Посмотреть <em>позже</em>»', lead: 'Та же схема: фильмы, жанры и свой список без повторов.', minutes: 15, notes: 'Спрашивайте: «где состояние?», «что вызвать после изменения?».' },
     ],
 
     bugs: [
-      { title: 'Корзина пустая', problem: 'Добавили товар, а корзина на странице пустая.', ask: 'Какой шаг забыли после изменения данных?', task: 'Товар появляется в корзине на странице.', got: 'В корзине на странице пусто.', bad: 'const addToCart = (p) => {\n  cart.push(p);\n};\n// корзина на странице пустая', good: 'const addToCart = (p) => {\n  cart.push(p);\n  renderCart();\n};', why: 'Меняем данные → обязательно перерисовываем. Страница сама не узнает.' },
-      { title: 'Всё задвоилось', problem: 'Хотели, чтобы каждый товар был в корзине один раз, а с каждым кликом появляются дубли.', ask: 'Что render забыл сделать в начале?', task: 'В корзине каждый товар — по одному разу.', got: 'С каждым кликом — дубли.', bad: 'const renderCart = () => {\n  cart.forEach((p) => list.append(makeRow(p)));\n};\n// каждый клик — дубли', good: 'const renderCart = () => {\n  list.innerHTML = "";\n  cart.forEach((p) => list.append(makeRow(p)));\n};', why: 'render рисует ВСЁ заново — сначала очищаем.' },
-      { title: 'Товар вернулся', problem: 'Удалили товар из корзины, а после фильтра он снова на месте.', ask: 'Где источник правды — на странице или в данных?', task: 'Удалить товар из корзины насовсем.', got: 'После фильтра товар снова на месте.', bad: 'removeBtn.addEventListener("click", () => {\n  li.remove();\n});\n// после фильтра товар вернулся', good: 'removeBtn.addEventListener("click", () => {\n  cart = cart.filter((_, i) => i !== index);\n  renderCart();\n});', why: 'Источник правды — массив. Удаляем из данных, страница перерисуется.' },
-      { title: 'Корзина не меняется', problem: 'Хотели убрать товар из корзины, а получили TypeError: Assignment to constant.', ask: 'Почему состояние нельзя перезаписать?', task: 'Убрать товар из корзины.', got: 'TypeError: Assignment to constant.', bad: 'const cart = [];\ncart = cart.filter(…);\n// TypeError: Assignment to constant', good: 'let cart = [];\ncart = cart.filter(…);', why: 'Состояние перезаписываем — нужен `let`.' },
-      { title: 'Товар не нашёлся', problem: 'Хотели найти товар по кнопке, а find вернул undefined.', ask: 'Какого типа id из dataset и id в данных?', task: 'Найти товар по кнопке.', got: 'undefined.', bad: '// <button data-id="3">\nproducts.find((p) => p.id === btn.dataset.id);\n// undefined', good: 'products.find((p) => p.id === Number(btn.dataset.id));', why: '`dataset` — строка, а `id` в данных — число. `===` их не сравнит.' },
-      { title: 'Сумма склеилась', problem: 'Хотели сумму корзины 430, а получилось «0180250».', ask: 'С чего начинается копилка?', task: 'Сумма корзины: 430.', got: '«0180250».', bad: 'let total = "0";\ncart.forEach((p) => { total += p.price; });\n// "0180250"', good: 'let total = 0;\ncart.forEach((p) => { total += p.price; });', why: 'Копилка должна начинаться с числа 0, а не со строки.' },
+      { title: 'Корзина пустая', problem: 'Добавили товар, а корзина на странице пустая.', ask: 'Какой шаг забыли после изменения данных?', task: 'Товар появляется в корзине на странице.', got: 'В корзине на странице пусто.', bad: 'let cart = [];\nconst renderCart = () => console.log("В корзине:", cart.length);\nconst addToCart = (p) => {\n  cart.push(p);\n};', good: 'let cart = [];\nconst renderCart = () => console.log("В корзине:", cart.length);\nconst addToCart = (p) => {\n  cart.push(p);\n  renderCart();\n};', why: 'Меняем данные → обязательно перерисовываем. Страница сама не узнает.' },
+      { title: 'Всё задвоилось', problem: 'Хотели, чтобы каждый товар был в корзине один раз, а с каждым кликом появляются дубли.', ask: 'Что render забыл сделать в начале?', task: 'В корзине каждый товар — по одному разу.', got: 'С каждым кликом — дубли.', bad: 'let cart = ["Чай"];\nconst list = document.querySelector("#cart");\nconst renderCart = () => {\n  cart.forEach((name) => {\n    const li = document.createElement("li");\n    li.textContent = name;\n    list.append(li);\n  });\n};', good: 'let cart = ["Чай"];\nconst list = document.querySelector("#cart");\nconst renderCart = () => {\n  list.innerHTML = "";\n  cart.forEach((name) => {\n    const li = document.createElement("li");\n    li.textContent = name;\n    list.append(li);\n  });\n};', why: 'render рисует ВСЁ заново — сначала очищаем.' },
+      { title: 'Товар вернулся', problem: 'Удалили товар из корзины на странице, а после перерисовки он снова на месте.', ask: 'Где источник правды — на странице или в данных?', task: 'Удалить товар из корзины насовсем.', got: 'После перерисовки товар снова на месте.', bad: 'let cart = ["Чай", "Кофе"];\nconst renderCart = () => console.log(cart.join(", "));\ndocument.querySelector("#cart li").remove();\nrenderCart();', good: 'let cart = ["Чай", "Кофе"];\nconst renderCart = () => console.log(cart.join(", "));\ncart = cart.filter((name) => name !== "Чай");\nrenderCart();', why: 'Источник правды — массив. Удаляем из данных, страница перерисуется.' },
+      { title: 'Корзина не меняется', problem: 'Хотели убрать товар из корзины, а получили TypeError: Assignment to constant variable.', ask: 'Почему состояние нельзя перезаписать?', task: 'Убрать товар из корзины.', got: 'TypeError: Assignment to constant variable.', bad: 'const cart = [{ price: 180 }, { price: 0 }];\ncart = cart.filter((p) => p.price > 0);', good: 'let cart = [{ price: 180 }, { price: 0 }];\ncart = cart.filter((p) => p.price > 0);', why: 'Состояние перезаписываем — нужен `let`.' },
+      { title: 'Товар не нашёлся', problem: 'Хотели найти товар по кнопке, а find вернул undefined.', ask: 'Какого типа id из dataset и id в данных?', task: 'Найти товар по кнопке.', got: 'undefined.', bad: 'const products = [{ id: 3, name: "Круассан" }];\nconst btn = document.querySelector("[data-id]");\nconsole.log(products.find((p) => p.id === btn.dataset.id));', good: 'const products = [{ id: 3, name: "Круассан" }];\nconst btn = document.querySelector("[data-id]");\nconsole.log(products.find((p) => p.id === Number(btn.dataset.id)));', why: '`dataset` — строка, а `id` в данных — число. `===` их не сравнит.' },
+      { title: 'Сумма склеилась', problem: 'Хотели сумму корзины 430, а получилось «0180250».', ask: 'С чего начинается копилка?', task: 'Сумма корзины: 430.', got: '«0180250».', bad: 'const cart = [{ price: 180 }, { price: 250 }];\nlet total = "0";\ncart.forEach((p) => { total += p.price; });\nconsole.log(total);', good: 'const cart = [{ price: 180 }, { price: 250 }];\nlet total = 0;\ncart.forEach((p) => { total += p.price; });\nconsole.log(total);', why: 'Копилка должна начинаться с числа 0, а не со строки.' },
     ],
 
     practice: {

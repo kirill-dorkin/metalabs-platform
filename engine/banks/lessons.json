@@ -4792,7 +4792,7 @@
     {
      "id": "norender",
      "skill": "arch",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Товар добавили в массив `cart`, но корзина на странице не изменилась. Почему?",
      "options": [
@@ -4807,7 +4807,7 @@
     {
      "id": "double",
      "skill": "render",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "После каждого клика товары в каталоге задваиваются. Что забыли в render?",
      "options": [
@@ -4822,7 +4822,7 @@
     {
      "id": "remove",
      "skill": "render",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Товар убрали через `li.remove()`, но после следующего render он вернулся. Почему?",
      "options": [
@@ -4837,7 +4837,7 @@
     {
      "id": "constcart",
      "skill": "logic",
-     "slide": 7,
+     "slide": 13,
      "type": "single",
      "text": "Почему ошибка `Assignment to constant variable`?",
      "code": "const cart = [];\n// …\ncart = cart.filter((item, i) => i !== index);",
@@ -4853,7 +4853,7 @@
     {
      "id": "id",
      "skill": "types",
-     "slide": 7,
+     "slide": 13,
      "type": "single",
      "text": "Почему `find` возвращает `undefined`?",
      "code": "const id = btn.dataset.id;          // \"3\"\nproducts.find((p) => p.id === id);  // id в данных — число 3",
@@ -4869,7 +4869,7 @@
     {
      "id": "total",
      "skill": "logic",
-     "slide": 7,
+     "slide": 13,
      "type": "single",
      "text": "Как посчитать сумму корзины `cart` (массив товаров с полем `price`)?",
      "options": [
@@ -4884,7 +4884,7 @@
     {
      "id": "order",
      "skill": "arch",
-     "slide": 9,
+     "slide": 6,
      "type": "single",
      "text": "Где вызывать первый `render()` в script.js?",
      "options": [
