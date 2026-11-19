@@ -3078,7 +3078,7 @@
     {
      "id": "noreturn",
      "skill": "return",
-     "slide": 8,
+     "slide": 15,
      "type": "single",
      "text": "Что выведет код?",
      "code": "function double(n) {\n  console.log(n * 2);\n}\nconst x = double(5);\nconsole.log(x);",
@@ -3094,7 +3094,7 @@
     {
      "id": "after",
      "skill": "return",
-     "slide": 8,
+     "slide": 15,
      "type": "single",
      "text": "Что выведет код?",
      "code": "function check(n) {\n  return n > 0;\n  console.log(\"проверено\");\n}\nconsole.log(check(3));",
@@ -3110,7 +3110,7 @@
     {
      "id": "use",
      "skill": "return",
-     "slide": 8,
+     "slide": 15,
      "type": "single",
      "text": "Чему равен `total`?",
      "code": "function getPrice(price, count) {\n  return price * count;\n}\nconst total = getPrice(250, 2) + 50;",
@@ -3126,7 +3126,7 @@
     {
      "id": "order",
      "skill": "params",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Что вернёт вызов?",
      "code": "function getPrice(price, discount) {\n  return price - price * discount / 100;\n}\ngetPrice(10, 1000);",
@@ -3142,7 +3142,7 @@
     {
      "id": "missing",
      "skill": "params",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Что вернёт `sum(5)`?",
      "code": "function sum(a, b) {\n  return a + b;\n}",
@@ -3158,7 +3158,7 @@
     {
      "id": "noparens",
      "skill": "call",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Чем отличаются `hello` и `hello()`?",
      "options": [
@@ -3173,7 +3173,7 @@
     {
      "id": "default",
      "skill": "defaults",
-     "slide": 11,
+     "slide": 20,
      "type": "multi",
      "text": "Что вернут вызовы? Выберите все верные утверждения.",
      "code": "function greet(name = \"гость\") {\n  return \"Привет, \" + name;\n}",
@@ -3193,7 +3193,7 @@
     {
      "id": "early",
      "skill": "defaults",
-     "slide": 11,
+     "slide": 20,
      "type": "single",
      "text": "Что вернёт `canBuy(15)`?",
      "code": "function canBuy(age) {\n  if (age < 18) return \"нельзя\";\n  return \"можно\";\n}",
