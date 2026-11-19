@@ -67,7 +67,7 @@ async function route() {
   try {
     if (section === 'l') await lessonPage.route(rest, query);
     else if (section === 'lessons') await lessons.route(rest);
-    else if (section === 'groups') await groups.route(rest);
+    else if (section === 'groups') await groups.route(rest, query);
     else if (section === 'students') await groups.renderStudent(rest[0]); // страница ученика
     else if (section === 'exams') await exams.route(rest);
     else if (section === 'bank') await exams.renderBank(rest[1]);

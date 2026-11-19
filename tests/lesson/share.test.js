@@ -48,3 +48,26 @@ test('ссылка для саппорта: список занятия по с�
     assert.equal((await call('PUT', '/api/teacher/support-phone', { phone: '12' })).status, 400);
   } finally { server.close(); }
 });
+
+// 19.11 (Кирилл: «ссылку саппорту — в один клик с главной»): список групп отдаёт последнее занятие группы —
+// идёт или уже закончилось (после урока «следующий урок» на главной уже другой, а ссылка нужна за прошедший)
+test('главная: у группы — последнее занятие для «Ссылка саппорту», и во время урока, и после', async () => {
+  const { call, server } = await startServer();
+  try {
+  await call('POST', '/api/teacher/login', { password: 'secret' });
+  const g = (await call('POST', '/api/teacher/groups', { title: 'Группа главной', students: 'Асанова Алина', position: 'js/21' })).data;
+  const other = (await call('POST', '/api/teacher/groups', { title: 'Без занятий', students: '', position: 'js/21' })).data;
+  const ov = async () => Object.fromEntries((await call('GET', '/api/teacher/groups-overview')).data.map((x) => [x.id, x]));
+  assert.equal((await ov())[g.id].meeting, null, 'занятий не было — пусто');
+  const code = (await call('POST', '/api/live/create', { lesson: 'js/21', group: g.id })).data.code;
+  await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
+  const live = (await ov())[g.id].meeting;
+  assert.equal(live.lessonId, 'js/21'); assert.equal(live.live, true);
+  assert.match(live.title, /^JavaScript #21\. /);
+  await call('POST', `/api/live/${code}/stop`, {});
+  const done = (await ov())[g.id].meeting;
+  assert.equal(done.id, live.id); assert.equal(done.live, false); assert.ok(done.endedAt >= done.startedAt);
+  assert.equal((await ov())[other.id].meeting, null, 'чужое занятие другой группе не показывается');
+  assert.equal((await call('POST', `/api/teacher/meetings/${done.id}/share`, { hours: 1 })).status, 200, 'по нему создаётся ссылка саппорту');
+  } finally { server.close(); }
+});

@@ -8,6 +8,7 @@
 // Группа выбирается вверху и запоминается: ссылка, результаты и «не проходил» — по ней.
 import { $, $$, api, esc, rich, codeBlock, toast, confirmDialog, pctClass, store } from '/app/core.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
+import { sendToSupport } from '/app/support.js';
 if (!document.getElementById('smCss')) { const st = document.createElement('style'); st.id = 'smCss'; st.textContent = SM_CSS; document.head.append(st); }
 
 const app = $('#app');
@@ -66,7 +67,7 @@ export async function route(parts, query) {
   let gid = pickGroup(groups, query.get('g') ?? undefined);
   if (query.get('g') === null && nextFor.length && !nextFor.includes(gid)) gid = nextFor[0];
   store.set('ml_group', gid);
-  S = { tab: null, id, groups, gid, rooms, prog, reviews: reviews.filter((r) => r.anchor === id), hasQuiz: id.startsWith('review/') || quizzes.some((q) => q.id === id), course: courseLesson(id), openRows: new Set(), hw: null };
+  S = { tab: query.get('tab'), id, groups, gid, rooms, prog, reviews: reviews.filter((r) => r.anchor === id), hasQuiz: id.startsWith('review/') || quizzes.some((q) => q.id === id), course: courseLesson(id), openRows: new Set(), hw: null };
   render();
 }
 
@@ -413,17 +414,8 @@ async function loadAttendance() {
     if (e.target.closest('[data-share-att]')) {
       const m = list[S.attPick ?? 0] || list[0];
       if (!m) return;
-      const w = window.open('', '_blank'); // окно — сразу по нажатию (иначе браузер заблокирует), адрес — после ответа сервера
-      try {
-        const r = await api('/api/teacher/meetings/' + m.id + '/share', { method: 'POST', body: { hours: 1 } });
-        const url = location.origin + r.path;
-        const day = new Date(m.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-        const lesson = (document.querySelector('.lp-title')?.textContent || S.id).trim();
-        const msg = `Посещаемость: ${group()?.title || ''} · ${lesson}, ${day}${m.live ? '' : ' ' + hm(m.startedAt) + '–' + hm(m.endedAt)}\nКто был в классе, кто онлайн, кого не было:\n${url}\n(ссылка действует до ${hm(r.expiresAt)})`;
-        const wa = 'https://wa.me/' + r.phone + '?text=' + encodeURIComponent(msg);
-        if (w) w.location.href = wa; else location.href = wa;
-        toast('Ссылка создана — отправьте сообщение в WhatsApp');
-      } catch (err) { if (w) w.close(); toast(err.message); }
+      const lesson = (document.querySelector('.lp-title')?.textContent || S.id).trim();
+      try { await sendToSupport(m, { group: group()?.title || '', lesson }); toast('Ссылка создана — отправьте сообщение в WhatsApp'); } catch (err) { toast(err.message); }
       return;
     }
     if (e.target.closest('[data-support-phone]')) {

@@ -627,6 +627,32 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
   assert.deepEqual(errors(), []);
 });
 
+// 19.11 (Кирилл: «ссылку саппорту — в один клик»; было: урок → группа → вкладка «Урок» → кнопка): на главной у группы —
+// «Ссылка саппорту» (WhatsApp со ссылкой, саппорт открывает без входа) и «Посещаемость» (страница урока, вкладка «Урок»);
+// страница группы — «Ссылка саппорту» в шапке и вкладка по адресу ?tab=att
+ui('главная: «Ссылка саппорту» в один клик → WhatsApp со ссылкой, саппорт видит список; «Посещаемость» → вкладка «Урок»', async () => {
+  await open('/');
+  assert.ok(await waitFor(`document.querySelector("#groupsToday [data-support='${seed.g.id}']")`, 10000), 'кнопка на главной');
+  assert.match(await evaluate(`document.querySelector("#groupsToday [data-support='${seed.g.id}']").closest('.gmeet').innerText`), /(Идёт|Последнее) занятие · JavaScript #\d+/); // другие тесты до этого могли провести у группы своё занятие
+  await evaluate('window.__wa = ""; window.open = () => ({ location: { set href(v) { window.__wa = v; } }, close() {} })');
+  await tap(`#groupsToday [data-support='${seed.g.id}']`);
+  assert.ok(await waitFor('window.__wa'), 'открылся WhatsApp');
+  const wa = await evaluate('window.__wa');
+  assert.match(wa, /^https:\/\/wa\.me\/\d+\?text=/);
+  const msg = decodeURIComponent(wa.split('text=')[1]);
+  assert.match(msg, /Посещаемость: UI группа · JavaScript #\d+/);
+  const share = msg.match(/\/share\/\?k=[\w-]{22}/)[0];
+  await open(share, { teacher: false });
+  assert.ok(await waitFor('/Асанова Алина/.test(document.body.innerText)'), 'саппорт открыл ссылку без входа и видит учеников');
+  await open('/');
+  assert.ok(await waitFor(`document.querySelector("#groupsToday a[href*='g=${seed.g.id}&tab=lesson']")`, 10000));
+  await tap(`#groupsToday a[href*="g=${seed.g.id}&tab=lesson"]`);
+  assert.ok(await waitFor('document.querySelector("[data-tab=lesson].on") && document.querySelector("#lpAtt [data-share-att]")'), 'открыта вкладка «Урок» с присутствием');
+  await open(`/teacher/#/groups/${seed.g.id}?tab=att`);
+  assert.ok(await waitFor('!document.querySelector("[data-gpane=att]")?.hidden && document.querySelector("#toSupport")'), 'группа: вкладка «Посещаемость» по адресу и «Ссылка саппорту»');
+  assert.deepEqual(errors(), []);
+});
+
 // 15.11 (Кирилл: «чтобы открыл и сразу понял, что для чего»): подсказки при первом открытии страницы — сами, шаг за шагом;
 // закрыли — больше сами не всплывают; «?» в шапке — показать снова
 ui('подсказки: при первом открытии группы — сами, «Дальше», «Понятно», потом не всплывают; «?» — снова', async () => {

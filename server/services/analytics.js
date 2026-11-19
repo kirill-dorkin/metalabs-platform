@@ -110,11 +110,14 @@ export async function groupAnalytics(group, now = Date.now()) {
   attention.sort((a, b) => b.level - a.level || a.name.localeCompare(b.name, 'ru'));
   snoozed.sort((a, b) => a.until - b.until);
 
-  const lastMeeting = att.meetings.length ? att.meetings[att.meetings.length - 1].startedAt : null;
+  const lm = att.meetings[att.meetings.length - 1] || null;
+  const lastMeeting = lm ? lm.startedAt : null;
+  // последнее занятие (идёт или прошло) — для «Ссылка саппорту» и «Посещаемость» в один клик с главной и страницы группы
+  const last = lm ? { id: lm.id, lessonId: lm.lessonId, name: program.lessonName(lm.lessonId), title: program.lessonTitle(lm.lessonId), startedAt: lm.startedAt, endedAt: lm.endedAt, live: lm.live } : null;
   return {
     group: { id: group.id, title: group.title, count: roster.length, online: roster.filter((s) => s.mode === 'online').length },
     program: p, pace: { perWeek, recent, basis, planned, weeks: round1(weeks) }, forecast,
-    attendance: { presence, meetings, lastMeeting, threshold: cfg.presentPercent },
+    attendance: { presence, meetings, lastMeeting, last, threshold: cfg.presentPercent },
     tests: { passRate, lessons: lessonsStat, weak, passPercent: cfg.passPercent },
     attention, snoozed,
   };
@@ -143,7 +146,7 @@ export async function overview(now = Date.now()) {
       last: a.program.tracks.filter((t) => t.last && t.status !== 'locked').map((t) => t.last.id),
       tracks: a.program.tracks.map((t) => ({ id: t.id, short: t.short, name: t.name, color: t.color, done: t.done, total: t.total, status: t.status })),
       blocks: a.program.blocks, pace: a.pace, forecast: a.forecast,
-      presence: a.attendance.presence, passRate: a.tests.passRate, attention: a.attention.length, lastMeeting: a.attendance.lastMeeting,
+      presence: a.attendance.presence, passRate: a.tests.passRate, attention: a.attention.length, lastMeeting: a.attendance.lastMeeting, meeting: a.attendance.last,
     });
   }
   return out;

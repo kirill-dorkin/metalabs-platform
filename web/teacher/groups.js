@@ -4,6 +4,7 @@
 // Ученик — запись: к ней привязаны его тесты уроков, итоговые и посещаемость. Убрать из группы — в архив, результаты остаются.
 import { $, $$, api, esc, toast, confirmDialog, pctClass, store } from '/app/core.js';
 import { formatPhone } from '/app/validate.js';
+import { sendToSupport, meetingWhen } from '/app/support.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
 if (!document.getElementById('smCss')) { const st = document.createElement('style'); st.id = 'smCss'; st.textContent = SM_CSS; document.head.append(st); }
 import { analyticsCard, programSetup, overviewCard, bindProgram, lessonOptions } from './program.js';
@@ -26,7 +27,9 @@ function lessonName(id) {
 const hm = (ms) => (ms ? new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '');
 const dateLong = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 
-export async function route([id]) {
+export async function route([id], query) {
+  const t = query?.get('tab'); // #/groups/<id>?tab=att — открыть нужную вкладку (ссылки с главной)
+  if (id && GTABS.some(([k]) => k === t)) gTabs[id] = t;
   if (id) return renderGroup(id);
   return renderList();
 }
@@ -381,7 +384,7 @@ async function renderGroup(id) {
       <span class="eyebrow" style="margin:16px 0 6px">${g.archived ? 'Группа в архиве · ' : 'Группа · '}${g.count ? students(g.count) : 'учеников пока нет'}</span>
       <h1 class="title" style="font-size:40px">${esc(g.title)}</h1>
       <p class="note" style="margin-top:6px">${esc([schedText(g.schedule), nextL ? 'следующий урок — ' + nextL.name + (nextL.title ? '. ' + nextL.title : '') : ''].filter(Boolean).join(' · ') || 'Расписание и место в программе — во вкладке «Расписание и настройки»')}</p></div>
-      <div class="actions">${nextL ? `<a class="action" href="#/l/${esc(nextL.id)}?g=${g.id}">▶ ${esc(nextL.name)}</a>` : ''}<a class="action secondary" href="#/exams" id="toExam">Итоговый тест</a><a class="action ghost" href="/api/teacher/groups/${g.id}/journal.csv">Результаты (CSV)</a></div></section>
+      <div class="actions">${nextL ? `<a class="action" href="#/l/${esc(nextL.id)}?g=${g.id}">▶ ${esc(nextL.name)}</a>` : ''}${an.attendance.last ? `<button type="button" class="action secondary" id="toSupport" title="${esc(an.attendance.last.title + ' · ' + meetingWhen(an.attendance.last))}">Ссылка саппорту</button>` : ''}<a class="action secondary" href="#/exams" id="toExam">Итоговый тест</a><a class="action ghost" href="/api/teacher/groups/${g.id}/journal.csv">Результаты (CSV)</a></div></section>
     <section class="gh-kpis">
       <div class="gh-kpi" id="ghAnketa"><span>Анкету заполнили</span><b>—</b><i><em style="width:0"></em></i></div>
       <div class="gh-kpi"><span>Присутствие</span><b>${an.attendance.presence !== null && an.attendance.presence !== undefined ? an.attendance.presence + '%' : '—'}</b><span>${an.attendance.meetings.length ? `за ${an.attendance.meetings.length} ${plural(an.attendance.meetings.length, 'занятие', 'занятия', 'занятий')}` : 'занятий ещё не было'}</span></div>
@@ -415,6 +418,7 @@ async function renderGroup(id) {
       </form><div class="error hidden" id="tErr"></div></details></div>
   </main>`;
   showGTab(gTabs[g.id] || 'students');
+  $('#toSupport')?.addEventListener('click', () => sendToSupport(an.attendance.last, { group: g.title, lesson: an.attendance.last.title }).then(() => toast('Ссылка создана — отправьте сообщение в WhatsApp'), (e) => toast(e.message)));
 
   $('#find')?.addEventListener('input', (e) => {
     const v = e.target.value.trim().toLowerCase();
