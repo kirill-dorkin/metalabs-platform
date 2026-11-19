@@ -614,7 +614,7 @@ ui('страница урока: вкладки «Подготовка / Уро�
 
 // 15.11 (Кирилл: «не всё сразу понятно»): главная — у группы с идущим уроком «● идёт урок» и «Вернуться к уроку»;
 // страница группы — вкладки «Ученики / Посещаемость / Успеваемость / Расписание и настройки»
-ui('главная: идёт урок → «Вернуться к уроку»; группа — вкладки, по умолчанию «Ученики»', async () => {
+ui('главная: идёт урок → «Вернуться к уроку»; группа — вкладки, по умолчанию «Уроки»', async () => {
   await open('/');
   assert.ok(await waitFor('/идёт урок/.test(document.querySelector("#groupsToday")?.innerText || "") && /Вернуться к уроку/.test(document.querySelector("#groupsToday").innerText)', 10000), 'главная: урок идёт');
   assert.ok(!/Открыть урок/.test(await evaluate('document.body.innerText')), 'нет двусмысленной «Открыть урок»');
@@ -624,7 +624,17 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
   assert.match(await evaluate('document.querySelector("#now a.btn.main").getAttribute("href")'), /\?live=/);
   assert.equal(await evaluate(`[...document.querySelectorAll('.btn.main')].filter((b) => b.offsetParent && getComputedStyle(b).backgroundColor === getComputedStyle(document.querySelector('#now .btn.main')).backgroundColor).length`), 1, 'яркая кнопка одна');
   await open(`/teacher/#/groups/${seed.g.id}`);
-  assert.ok(await waitFor('document.querySelector("[data-gtab=students].on") && !document.querySelector("[data-gpane=students]").hidden'), 'вкладка «Ученики»');
+  // 20.11: первая вкладка группы — «Уроки»: все уроки программы, строка → этот урок у этой группы, путь «Группы › группа › урок»
+  assert.ok(await waitFor('document.querySelector("[data-gtab=lessons].on") && !document.querySelector("[data-gpane=lessons]").hidden'), 'вкладка «Уроки»');
+  assert.ok(await evaluate('document.querySelectorAll("[data-gpane=lessons] a.gl-row").length >= 20'), 'уроки программы списком');
+  const nextRow = await evaluate('document.querySelector("[data-gpane=lessons] a.gl-row.next")?.getAttribute("href")');
+  assert.match(nextRow, new RegExp('^#/l/js/\\d{2}\\?g=' + seed.g.id + '$'), 'следующий урок выделен и ведёт к уроку этой группы');
+  await tap('[data-gpane=lessons] a.gl-row.next');
+  assert.ok(await waitFor('/Группы\\s*›\\s*UI группа\\s*›\\s*JavaScript #\\d+/.test(document.querySelector(".lp-crumbs")?.innerText || "")'), 'путь на странице урока');
+  await evaluate('history.back()');
+  assert.ok(await waitFor('document.querySelector("[data-gtab=students]")'));
+  await tap('[data-gtab=students]');
+  assert.ok(await waitFor('!document.querySelector("[data-gpane=students]").hidden'), 'вкладка «Ученики»');
   await tap('[data-gtab=att]');
   assert.ok(await waitFor('!document.querySelector("[data-gpane=att]").hidden && document.querySelector("[data-gpane=students]").hidden'), '«Посещаемость»');
   await tap('[data-gtab=settings]');
@@ -796,7 +806,7 @@ ui('ученик на трансляции: слайд на весь экран,
   assert.equal(await evaluate('getComputedStyle(document.querySelector(".deck > .bar")).display'), 'none', 'нижней полосы нет');
   assert.ok(await evaluate('!!document.querySelector("#topbar #themeToggle")'), 'тема — в «таблетке»');
   assert.deepEqual(errors(), []);
-  await open(`/teacher/#/groups/${seed.g.id}`);
+  await open(`/teacher/#/groups/${seed.g.id}?tab=students`);
   assert.ok(await waitFor('document.querySelector("[data-pin]")'));
   await tap('[data-pin]');
   assert.ok(await waitFor('document.querySelector("tr.pin-open .gp-pin") && getComputedStyle(document.querySelector("tr.pin-open .gp-pin")).color !== "rgba(0, 0, 0, 0)"'), 'код виден');

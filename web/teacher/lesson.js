@@ -265,13 +265,23 @@ function showTab(k) {
   if (k === 'bank') loadBank();
 }
 
+// «Где я»: Группы › Группа 15 › JavaScript #14 и соседние уроки этой группы (← →); без группы — к программе курса
+function crumbs() {
+  const g = group(), c = S.course;
+  if (!g || !c) return '<a class="text-btn" href="/">← Все уроки</a>';
+  const list = c.t.lessons.filter((l) => !l.exam), i = list.findIndex((l) => l.n === c.l.n);
+  const to = (l, txt) => (l ? `<a class="text-btn" href="#/l/${c.t.id}/${String(l.n).padStart(2, '0')}?g=${g.id}" title="${esc(c.t.prefix || c.t.name)} #${l.n}. ${esc(l.title)}">${txt}</a>` : '');
+  return `<nav class="lp-crumbs" aria-label="Где вы"><a href="#/groups">Группы</a><span>›</span><a href="#/groups/${g.id}?tab=lessons">${esc(g.title)}</a><span>›</span><b>${esc(c.t.prefix || c.t.name)} #${c.l.n}</b>
+    <span class="lp-crumbs-sp"></span>${to(list[i - 1], '← #' + (list[i - 1]?.n ?? ''))}${to(list[i + 1], '#' + (list[i + 1]?.n ?? '') + ' →')}</nav>`;
+}
+
 function render() {
   const c = S.course;
   const review = S.id.startsWith('review/');
   const title = review ? 'Возврат к прошлым темам' : c ? c.title : S.id;
   app.innerHTML = `<main class="tq-page lp">
     <section class="lp-head">
-      <a class="text-btn" href="${review ? '#/lessons/r/' + S.id.slice(7) : '/'}">← ${review ? 'Вопросы возврата' : 'Все уроки'}</a>
+      ${review ? `<a class="text-btn" href="#/lessons/r/${S.id.slice(7)}">← Вопросы возврата</a>` : crumbs()}
       ${c ? `<span class="eyebrow" style="margin:16px 0 6px;color:${esc(c.t.color)}">${esc(c.t.name)} · урок ${c.l.n}</span>` : '<span class="eyebrow" style="margin:16px 0 6px"> </span>'}
       <h1 class="title lp-title">${esc(title)}</h1>
       ${c && c.l.hw ? `<p class="note" style="margin-top:8px">ДЗ: ${esc(c.l.hw)} · <a href="/view/?l=${S.id}&p=homework" target="_blank" rel="noopener">ТЗ онлайн</a></p>` : ''}

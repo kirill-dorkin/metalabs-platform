@@ -651,3 +651,26 @@ button.gp-pin:hover { border-color: var(--lime); }
 /* помощник рассылки на ноутбуке */
 .gp-helper { margin-top: 14px; padding: 12px 14px; border: 1px dashed var(--line-2); border-radius: 12px; }
 .gp-helper code { font: 12px var(--mono); background: #0f1014; padding: 2px 6px; border-radius: 6px; }
+
+/* Страница урока: «где вы» — Группы › Группа › урок, соседние уроки группы */
+.lp-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 14px; color: var(--muted); }
+.lp-crumbs a { color: var(--muted); text-decoration: none; }
+.lp-crumbs a:hover { color: var(--text); }
+.lp-crumbs b { color: var(--text); font-weight: 600; }
+.lp-crumbs-sp { flex: 1; }
+.lp-crumbs .text-btn { font-size: 13px; }
+
+/* Группа: вкладка «Уроки» — все уроки программы строками, строка открывает урок у этой группы */
+.gl-list { display: flex; flex-direction: column; }
+.gl-track { margin: 18px 0 6px; font: 700 12px "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.gl-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 150px 110px 110px; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 10px; text-decoration: none; color: var(--text); border-bottom: 1px solid var(--line); }
+.gl-row:hover { background: var(--surface-2); }
+.gl-row .n { font: 600 13px "JetBrains Mono", monospace; color: var(--muted); }
+.gl-row .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-row .s, .gl-row .p, .gl-row .q { font-size: 13px; color: var(--muted); }
+.gl-row.next { background: var(--surface-2); border: 1px solid var(--lime); }
+.gl-row.next .s { color: var(--lime); font-weight: 700; }
+.gl-row.later { opacity: .6; }
+.gl-head { color: var(--muted); font-size: 12px; border-bottom: 0; padding-top: 0; padding-bottom: 0; }
+.gl-head:hover { background: none; }
+@media (max-width: 760px) { .gl-row { grid-template-columns: 36px minmax(0, 1fr) auto; } .gl-row .p, .gl-row .q { display: none; } .gl-row .t { white-space: normal; } }

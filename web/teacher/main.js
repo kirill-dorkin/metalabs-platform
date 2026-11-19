@@ -63,7 +63,8 @@ async function route() {
   if (!section) return toHome();
   if (section === 'students' && !rest[0]) return location.replace('#/groups');
   if (section === 'bank' && rest[0] !== 'exam') return rest[1] && rest[2] ? location.replace('#/l/' + rest[1] + '/' + rest[2]) : toHome();
-  $$('[data-nav]').forEach((a) => (a.dataset.nav === NAV[section] ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  const nav = section === 'l' && query.get('g') ? 'groups' : NAV[section]; // урок группы — раздел «Группы»
+  $$('[data-nav]').forEach((a) => (a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   try {
     if (section === 'l') await lessonPage.route(rest, query);
     else if (section === 'lessons') await lessons.route(rest);
