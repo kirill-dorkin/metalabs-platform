@@ -2361,7 +2361,7 @@
     {
      "id": "log",
      "skill": "console",
-     "slide": 4,
+     "slide": 7,
      "type": "single",
      "text": "Что выведет консоль?",
      "code": "console.log(\"Мне\", 15, \"лет\");",
@@ -2377,7 +2377,7 @@
     {
      "id": "quotes",
      "skill": "quotes",
-     "slide": 4,
+     "slide": 7,
      "type": "single",
      "text": "Что выведет консоль?",
      "code": "const city = \"Бишкек\";\nconsole.log(\"city\");",
@@ -2393,7 +2393,7 @@
     {
      "id": "noquotes",
      "skill": "quotes",
-     "slide": 4,
+     "slide": 7,
      "type": "single",
      "text": "Почему здесь ошибка `ReferenceError: Привет is not defined`?",
      "code": "console.log(Привет);",
@@ -2409,7 +2409,7 @@
     {
      "id": "const",
      "skill": "constlet",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Что произойдёт?",
      "code": "const price = 100;\nprice = 120;\nconsole.log(price);",
@@ -2425,7 +2425,7 @@
     {
      "id": "let",
      "skill": "constlet",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Как правильно поменять возраст на 16?",
      "code": "let age = 15;\n// ???",
@@ -2441,7 +2441,7 @@
     {
      "id": "names",
      "skill": "names",
-     "slide": 9,
+     "slide": 16,
      "type": "multi",
      "text": "Какие имена переменных допустимы? Выберите все верные.",
      "options": [
@@ -2461,7 +2461,7 @@
     {
      "id": "case",
      "skill": "names",
-     "slide": 9,
+     "slide": 16,
      "type": "single",
      "text": "Что произойдёт?",
      "code": "const userName = \"Айдай\";\nconsole.log(username);",
@@ -2477,7 +2477,7 @@
     {
      "id": "comment",
      "skill": "comments",
-     "slide": 11,
+     "slide": 7,
      "type": "single",
      "text": "Что выведет этот код?",
      "code": "// console.log(\"Один\");\nconsole.log(\"Два\");",
