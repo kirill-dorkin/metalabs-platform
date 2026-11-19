@@ -3877,7 +3877,7 @@
     {
      "id": "foreach",
      "skill": "foreach",
-     "slide": 4,
+     "slide": 6,
      "type": "single",
      "text": "Что окажется в `result`?",
      "code": "const result = [1, 2, 3].forEach((n) => n * 2);",
@@ -3893,7 +3893,7 @@
     {
      "id": "map",
      "skill": "map",
-     "slide": 6,
+     "slide": 10,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const prices = [180, 250, 220];\nconsole.log(prices.map((p) => p + 20));",
@@ -3909,7 +3909,7 @@
     {
      "id": "mapbraces",
      "skill": "map",
-     "slide": 6,
+     "slide": 10,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const names = [\"чай\", \"кофе\"].map((s) => {\n  s.toUpperCase();\n});\nconsole.log(names);",
@@ -3925,7 +3925,7 @@
     {
      "id": "filter",
      "skill": "filter",
-     "slide": 9,
+     "slide": 15,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const scores = [92, 67, 85, 48];\nconsole.log(scores.filter((s) => s >= 70));",
@@ -3941,7 +3941,7 @@
     {
      "id": "reduce",
      "skill": "reduce",
-     "slide": 11,
+     "slide": 19,
      "type": "single",
      "text": "Чему равен `total`?",
      "code": "const prices = [180, 250, 220];\nconst total = prices.reduce((sum, p) => sum + p, 0);",
@@ -3957,7 +3957,7 @@
     {
      "id": "reduceobj",
      "skill": "reduce",
-     "slide": 11,
+     "slide": 19,
      "type": "single",
      "text": "Почему сумма получилась странной?",
      "code": "const menu = [{ price: 180 }, { price: 250 }];\nconst total = menu.reduce((sum, item) => sum + item.price);\n// \"[object Object]250\"",
@@ -3973,7 +3973,7 @@
     {
      "id": "choose",
      "skill": "choose",
-     "slide": 13,
+     "slide": 4,
      "type": "single",
      "text": "Нужно получить список только названий блюд из массива объектов `menu`. Какой метод?",
      "options": [
@@ -3988,7 +3988,7 @@
     {
      "id": "chain",
      "skill": "choose",
-     "slide": 14,
+     "slide": 24,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const orders = [\n  { price: 350, paid: true },\n  { price: 300, paid: false },\n  { price: 60, paid: true },\n];\nconst sum = orders\n  .filter((o) => o.paid)\n  .reduce((s, o) => s + o.price, 0);\nconsole.log(sum);",
