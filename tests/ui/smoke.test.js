@@ -236,22 +236,25 @@ ui('преподаватель открыл слайд-вопрос на тра�
 // 17.11 (Кирилл: «где-то мало 1 минуты — сделай от 1 до 5, чтобы я мог выбрать»): выбор времени перед «Начать»,
 // запоминается для слайда; на другом слайде — последнее выбранное
 ui('голосование: время 1–5 минут на выбор, запоминается для слайда', async () => {
-  await open(`/js/14/?live=${seed.code}#8`);
+  // слайды-вопросы — из плана урока, не по номеру: урок переделывают, номера меняются (19.11)
+  const { lessonPlan } = await import('../../server/services/pace.js');
+  const [q1, q2] = lessonPlan('js/14').slides.filter((s) => s.type === 'quiz').map((s) => s.i).filter((i) => i > 1);
+  await open(`/js/14/?live=${seed.code}#${q1 + 1}`);
   assert.ok(await waitFor("document.querySelectorAll('[data-action=\"poll-min\"]').length === 5", 8000), 'пять кнопок: 1–5 минут');
   await tap('[data-action="poll-min"][data-value="3"]');
   assert.ok(await waitFor("/3 мин/.test(document.querySelector('[data-action=\"poll-start\"]').textContent)"), 'на кнопке — 3 мин');
   await tap('[data-action="poll-start"]');
   let on = { open: false };
-  for (let i = 0; i < 40 && !on.open; i++) { await sleep(250); on = await call('GET', `/api/live/${seed.code}/poll?slide=7&peek=1`); }
+  for (let i = 0; i < 40 && !on.open; i++) { await sleep(250); on = await call('GET', `/api/live/${seed.code}/poll?slide=${q1}&peek=1`); }
   assert.equal(on.open, true, 'началось');
   assert.ok(Math.abs(on.endsAt - on.startedAt - 180_000) < 2000, 'таймер — 3 минуты');
   // другой слайд-вопрос: время не выбирали — предлагается последнее выбранное
-  await open(`/js/14/?live=${seed.code}#13`);
+  await open(`/js/14/?live=${seed.code}#${q2 + 1}`);
   assert.ok(await waitFor("/3 мин/.test((document.querySelector('[data-action=\"poll-start\"]') || {}).textContent)", 8000), 'на новом слайде — последнее выбранное');
   await tap('[data-action="poll-min"][data-value="5"]');
   // вернулись к первому слайду в новой вкладке: для него запомнены 3 минуты (а не 5)
-  assert.equal(await evaluate("(() => { try { return localStorage.getItem('ml-poll-min:js/14:7'); } catch (e) { return null; } })()"), '3');
-  assert.equal(await evaluate("(() => { try { return localStorage.getItem('ml-poll-min:js/14:12'); } catch (e) { return null; } })()"), '5');
+  assert.equal(await evaluate("(() => { try { return localStorage.getItem('ml-poll-min:js/14:" + q1 + "'); } catch (e) { return null; } })()"), '3');
+  assert.equal(await evaluate("(() => { try { return localStorage.getItem('ml-poll-min:js/14:" + q2 + "'); } catch (e) { return null; } })()"), '5');
   assert.deepEqual(errors(), []);
 });
 
@@ -289,18 +292,21 @@ ui('голосование с устройства: таймер у ученик
 // а часы телефонов расходятся с сервером на секунды. Телефон с часами на 7 с позади должен показывать то же, что у всех.
 ui('голосование: часы телефона отстают на 7 секунд — таймер у ученика как у всех (по часам сервера)', async () => {
   const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'const __now = Date.now.bind(Date); Date.now = () => __now() - 7000;' });
+  // слайд-вопрос — из плана урока (номера меняются при переделке урока)
+  const { lessonPlan } = await import('../../server/services/pace.js');
+  const qs = lessonPlan('js/14').slides.filter((s) => s.type === 'quiz').map((s) => s.i).slice(-1)[0];
   try {
     await open(`/js/14/?live=${seed.code}`, { teacher: false });
     assert.ok(await evaluate('Math.abs(Date.now() - ' + Date.now() + ' + 7000) < 3000'), 'часы страницы отстают на 7 с');
-    const p = await call('POST', `/api/live/${seed.code}/poll/start`, { slide: 12, correct: 0, seconds: 60 });
-    await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now() + 20, mode: 'live', slide: 12, st: { poll: { round: 1, open: true, endsAt: p.endsAt, startedAt: p.startedAt } } } });
+    const p = await call('POST', `/api/live/${seed.code}/poll/start`, { slide: qs, correct: 0, seconds: 60 });
+    await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now() + 20, mode: 'live', slide: qs, st: { poll: { round: 1, open: true, endsAt: p.endsAt, startedAt: p.startedAt } } } });
     assert.ok(await waitFor("document.querySelector('.poll-card.on .poll-time')", 10000), 'у ученика — таймер');
     await sleep(1500); // поправка часов успевает прийти
     const shown = await evaluate("document.querySelector('.poll-card.on .poll-time').textContent");
     const [m, sec] = shown.split(':').map(Number), left = m * 60 + sec;
     const expected = Math.ceil((p.endsAt - Date.now()) / 1000); // часы теста = часы сервера (одна машина)
     assert.ok(Math.abs(left - expected) <= 1, `у ученика ${shown}, по серверу осталось ${expected} с`);
-    await call('POST', `/api/live/${seed.code}/poll/close`, { slide: 12, force: true });
+    await call('POST', `/api/live/${seed.code}/poll/close`, { slide: qs, force: true });
   } finally {
     await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
   }

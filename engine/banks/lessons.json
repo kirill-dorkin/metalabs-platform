@@ -4418,7 +4418,7 @@
     {
      "id": "parens",
      "skill": "pass",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Почему «Привет!» появилось сразу при загрузке, а по клику — ничего?",
      "code": "btn.addEventListener(\"click\", sayHi());",
@@ -4434,7 +4434,7 @@
     {
      "id": "name",
      "skill": "listen",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Что произойдёт при клике?",
      "code": "btn.addEventListener(\"onclick\", () => {\n  console.log(\"клик\");\n});",
@@ -4450,7 +4450,7 @@
     {
      "id": "order",
      "skill": "when",
-     "slide": 4,
+     "slide": 6,
      "type": "single",
      "text": "В каком порядке выведутся строки, если пользователь кликнет через 5 секунд?",
      "code": "console.log(\"A\");\nbtn.addEventListener(\"click\", () => console.log(\"B\"));\nconsole.log(\"C\");",
@@ -4466,7 +4466,7 @@
     {
      "id": "counter",
      "skill": "when",
-     "slide": 4,
+     "slide": 14,
      "type": "single",
      "text": "Почему счётчик всегда показывает 1?",
      "code": "btn.addEventListener(\"click\", () => {\n  let count = 0;\n  count++;\n  out.textContent = count;\n});",
@@ -4482,7 +4482,7 @@
     {
      "id": "nodelist",
      "skill": "listen",
-     "slide": 8,
+     "slide": 14,
      "type": "single",
      "text": "Почему ошибка `addEventListener is not a function`?",
      "code": "const buttons = document.querySelectorAll(\".like\");\nbuttons.addEventListener(\"click\", like);",
@@ -4498,7 +4498,7 @@
     {
      "id": "target",
      "skill": "event",
-     "slide": 8,
+     "slide": 14,
      "type": "single",
      "text": "Что лежит в `event.target`?",
      "options": [
@@ -4513,7 +4513,7 @@
     {
      "id": "input",
      "skill": "input",
-     "slide": 10,
+     "slide": 18,
      "type": "multi",
      "text": "Что верно про поле ввода? Выберите все верные.",
      "options": [

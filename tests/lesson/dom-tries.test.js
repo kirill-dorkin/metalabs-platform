@@ -9,10 +9,20 @@ import { parseHTML } from 'linkedom';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 
-function runOnPage(page, answer) {
-  const { document } = parseHTML('<!doctype html><html><body>' + page + '</body></html>');
+// act (урок 16, события): [['click', селектор] | ['input', селектор, текст] | ['keydown', селектор, клавиша]] — «нажимаем за ученика» после запуска решения
+function runOnPage(page, answer, act = []) {
+  const w = parseHTML('<!doctype html><html><body>' + page + '</body></html>');
+  const { document } = w;
   const logs = [];
   vm.runInNewContext(answer, { document, Number, console: { log: (...a) => logs.push(a.map(String).join(' ')) } });
+  for (const [type, sel, arg] of act) {
+    const el = document.querySelector(sel);
+    assert.ok(el, 'на странице нет ' + sel);
+    if (type === 'input') el.value = arg;
+    const e = new w.Event(type, { bubbles: true });
+    if (type === 'keydown') e.key = arg;
+    el.dispatchEvent(e);
+  }
   return logs;
 }
 
@@ -22,11 +32,19 @@ test('DOM-уроки JS: решения пропусков на живой ст�
     const c = { window: {} };
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'course/js', n, 'lesson.js'), 'utf8'), c);
     for (const s of c.window.LESSON.slides.filter((x) => x.type === 'try' && x.page && Array.isArray(x.expect))) {
-      assert.deepEqual(runOnPage(s.page, s.answer), [...s.expect], `js/${n} «${s.title.replace(/<[^>]+>/g, '')}»`);
+      assert.deepEqual(runOnPage(s.page, s.answer, s.act), [...s.expect], `js/${n} «${s.title.replace(/<[^>]+>/g, '')}»`);
       checked++;
     }
   }
   assert.ok(checked >= 3, 'нашли пропуски с живой страницей');
+});
+
+test('События: обработчик срабатывает по нажатию, а со скобками — сразу и мимо', () => {
+  const page = '<button class="buy" data-price="180">Купить</button>';
+  const ok = 'const b = document.querySelector(".buy");\nfunction add() { console.log(b.dataset.price); }\nb.addEventListener("click", add);';
+  assert.deepEqual(runOnPage(page, ok), []);
+  assert.deepEqual(runOnPage(page, ok, [['click', '.buy'], ['click', '.buy']]), ['180', '180']);
+  assert.deepEqual(runOnPage(page, ok.replace('add);', 'add());')), ['180'], 'add() выполнилась при загрузке, без нажатия');
 });
 
 test('DOM-уроки JS: проверка честная — неверное решение не совпадает', () => {

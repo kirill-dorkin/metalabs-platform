@@ -952,6 +952,7 @@ body.light .fl-cond{background:#fff}
 .play-pair .mem-step{padding:14px 22px;font-size:23px}
 .play-browser{flex:1 1 0;min-height:0}
 .play-browser .pv{pointer-events:auto}
+.try-page .browser.live .pv{pointer-events:auto}
 .play-pair .pane-heading .small-btn{font-size:16px;padding:6px 12px}
 .code-line.flash-line{animation:flashline 1s ease}
 @keyframes flashline{0%{background:#c8f25a}100%{background:transparent}}

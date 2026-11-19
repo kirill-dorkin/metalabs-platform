@@ -1,9 +1,27 @@
-/* JavaScript #16. События: клики и реакции */
+/* JavaScript #16. События: клики и реакции. Стандарт 2 (как js/22): цели, пример из жизни, «Как думаете», пропуски — после решения витрину на слайде можно нажимать. */
 (() => {
   const BTN_CSS = 'h1{margin:0 0 14px;font-size:30px}button{border:0;border-radius:12px;padding:12px 20px;background:#1d1f24;color:#fff;font:700 18px Inter,sans-serif;cursor:pointer}button.pressed{background:#86a91a}';
+  // витрина кофейни — та же, что в практике «Вместе»
+  const PAGE = '<header><h1>Кофейня «Утро»</h1><button id="theme">Тема</button></header>\n<p>В корзине: <b id="count">0</b> шт. · Сумма: <b id="total">0</b> сом</p>\n<main class="catalog">\n  <article class="card"><h2>Чай</h2><button class="buy" data-name="Чай" data-price="180">Купить</button></article>\n  <article class="card"><h2>Кофе</h2><button class="buy" data-name="Кофе" data-price="250">Купить</button></article>\n  <article class="card"><h2>Какао</h2><button class="buy" data-name="Какао" data-price="220">Купить</button></article>\n</main>\n<p><input id="promo" placeholder="Промокод"> <button id="clear">Очистить</button></p>';
+  const TRY_CSS = 'body{margin:0;padding:16px 18px;font:16px/1.4 Inter,Arial,sans-serif;color:#1d1f24;background:#f8f6f1;transition:background .3s,color .3s}body.dark{background:#16151c;color:#f2f0fa}'
+    + 'header{display:flex;align-items:center;gap:14px}h1{margin:0;font-size:28px;letter-spacing:-.02em}p{margin:10px 0}.catalog{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}'
+    + '.card{background:#fff;color:#1d1f24;border:1px solid #e4e0d5;border-radius:14px;padding:14px;transition:transform .2s}.card.hover{transform:translateY(-4px);box-shadow:0 10px 24px #0002}.card h2{margin:0 0 10px;font-size:20px}'
+    + 'button{border:0;border-radius:10px;padding:8px 13px;background:#1d1f24;color:#fff;font:700 14px Inter,sans-serif;cursor:pointer}button:disabled{background:#86a91a}body.dark button{background:#f2f0fa;color:#16151c}'
+    + 'input{padding:8px 12px;border-radius:10px;border:2px solid #ccc;font:16px Inter,sans-serif}input.ok{border-color:#86a91a;background:#f1f8e0}';
+  const PROMO = '<h1>Кофейня «Утро»</h1>\n<p>Введите промокод и нажмите Enter:</p>\n<p><input id="promo" placeholder="Промокод"></p>';
+  const run = (answer, page = PAGE) => page + '<script>' + answer + '<\/script>';
+  // Без кода, один экран: звонок в дверь и кто звонит
+  const LIFE = [
+    ['🔔', 'Дверной звонок', 'Хозяин не стоит у двери весь день. Позвонили — идёт открывать. Сколько звонков — столько раз.', 'addEventListener("click", open)', 'bell'],
+    ['📱', 'Кто звонит', 'Телефон сам показывает, кто звонит. Один телефон на все номера — гадать не нужно.', 'event.target', 'phone'],
+  ];
+  const LIFE_CSS = '<style>.rf-cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:24px}'
+    + '.rf{--c:var(--warn);display:flex;flex-direction:column;justify-content:center;gap:16px;padding:26px 30px;border-radius:22px;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--surface))}.rf.phone{--c:var(--good)}'
+    + '.rf i{font-style:normal;font-size:64px}.rf b{font-size:34px}.rf p{margin:0;font-size:25px;line-height:1.4}.rf code{align-self:flex-start;font:700 26px var(--mono,monospace);padding:6px 16px;border-radius:12px;background:var(--surface);border:2px solid var(--c)}</style>';
+
   window.LESSON = {
-    track: 'js', n: 16, title: 'События: клики и реакции',
-    methods: ['addEventListener', 'target', 'key', 'value', 'preventDefault', 'removeEventListener', 'click', 'event', 'closest'],
+    track: 'js', n: 16, title: 'События: клики и реакции', standard: 2,
+    methods: ['addEventListener', 'target', 'key', 'value', 'click', 'event', 'type', 'mouseenter', 'mouseleave', 'keydown', 'input', 'dblclick'],
     materials: {
       joint: { title: 'Вместе: корзина кофейни', files: ['script.js', 'index.html', 'style.css'] },
       solo: { title: 'Самостоятельно: лампа и приветствие', files: ['script.js', 'index.html', 'style.css'] },
@@ -33,16 +51,16 @@
 
     cover: {
       h1: 'Клик —<br><span>и реакция</span>',
-      sub: 'События: страница отвечает на действия пользователя. Клики, ввод текста, клавиши и наведение — через addEventListener.',
-      pills: ['addEventListener', 'click', 'input', 'keydown', 'event', 'event.target', 'обработчик'],
-      console: [['btn.addEventListener("click", fn)', 'ждёт клика', 'element'], ['event.type', '"click"', 'string'], ['event.target', '<button>', 'element'], ['event.key', '"Enter"', 'string']],
-      input: 'btn.addEventListener("click", () => console.log("Клик!"));',
+      sub: 'До сих пор код выполнялся сразу при загрузке. Сегодня — по действию человека: клик, ввод текста, клавиша, наведение мыши.',
+      goals: [
+        ['Подписаться на клик и понять, когда выполнится функция — `addEventListener`', 'listen'],
+        ['Отдать слушателю саму функцию, а не её результат — `fn`, а не `fn()`', 'call'],
+        ['Обслужить много кнопок одним обработчиком — `event.target`', 'target'],
+        ['Реагировать на ввод, клавиши и мышь — `input`, `keydown`, `mouseenter`', 'input'],
+      ],
     },
     end: {
-      h1: 'Пользователь действует —<br><em>код отвечает.</em>',
-      p: 'addEventListener вешает обработчик: функция ждёт события и выполняется каждый раз, когда оно происходит. event.target — кто вызвал событие.',
-      tags: ['el.addEventListener("click", fn)', 'fn — без ()', 'event.target', 'input.value', 'event.key === "Enter"'],
-      next: 'формы — отправка без перезагрузки, preventDefault и проверка ввода.',
+      next: 'формы — отправка без перезагрузки и проверка того, что ввёл человек.',
     },
 
     dom: {
@@ -53,95 +71,143 @@
           { line: 1, sel: 'button', logs: [], label: 'Нашли кнопку — как на уроке 14.' },
           { line: 3, sel: 'button', logs: [], label: '`addEventListener` вешает «слушателя»: функция запомнена, но НЕ выполняется сейчас. Она ждёт клика.', term: 'event listener — слушатель события' },
           { line: 7, sel: 'button', logs: [['Скрипт закончился', 'string']], label: 'Скрипт пошёл дальше и закончился. «Клика!» ещё нет — никто не нажимал.' },
-          { line: 4, sel: 'button', apply: 'document.querySelector("button").classList.add("pressed")', logs: [['Скрипт закончился', 'string'], ['Клик!', 'string']], label: 'Пользователь нажал — браузер САМ вызвал нашу функцию.', term: 'event handler — обработчик события' },
+          { line: 4, sel: 'button', apply: 'document.querySelector("button").classList.add("pressed")', logs: [['Скрипт закончился', 'string'], ['Клик!', 'string']], label: 'Человек нажал — браузер САМ вызвал нашу функцию.', term: 'event handler — обработчик события' },
           { line: 4, sel: 'button', apply: 'document.querySelector("button").classList.add("pressed")', logs: [['Скрипт закончился', 'string'], ['Клик!', 'string'], ['Клик!', 'string']], label: 'Ещё клик — функция выполняется снова. Сколько кликов, столько вызовов.' },
         ],
       },
     },
 
-    play: {
-      counter: {
-        html: '<h1>Счётчик</h1>\n<div class="ctr">\n  <button id="minus">−</button>\n  <span id="value">0</span>\n  <button id="plus">+</button>\n</div>',
-        css: 'h1{margin:0 0 16px;font-size:28px}.ctr{display:flex;align-items:center;gap:22px}#value{font:800 64px Inter;min-width:80px;text-align:center}button{width:70px;height:70px;border:0;border-radius:18px;background:#1d1f24;color:#fff;font:800 36px Inter;cursor:pointer}button:active{transform:scale(.94);background:#86a91a}',
-        code: 'const value = document.querySelector("#value");\nconst plus = document.querySelector("#plus");\nconst minus = document.querySelector("#minus");\nlet count = 0;\n\nplus.addEventListener("click", () => {\n  count++;\n  value.textContent = count;\n  console.log("плюс:", count);\n});\n\nminus.addEventListener("click", () => {\n  count--;\n  value.textContent = count;\n  console.log("минус:", count);\n});',
-        flash: { 'плюс': [6, 10], 'минус': [12, 16] }, hint: 'Нажмите + или −',
-      },
-      likes: {
-        html: '<h1>Избранное: <span id="total">0</span></h1>\n<div class="grid">\n  <div class="card">Чай <button class="heart" data-name="Чай">♥</button></div>\n  <div class="card">Кофе <button class="heart" data-name="Кофе">♥</button></div>\n  <div class="card">Какао <button class="heart" data-name="Какао">♥</button></div>\n</div>',
-        css: 'h1{margin:0 0 16px;font-size:28px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card{display:flex;justify-content:space-between;align-items:center;padding:16px;border:1px solid #e4e2da;border-radius:14px;font:700 20px Inter}.heart{border:0;background:#f1efe8;color:#bbb;width:46px;height:46px;border-radius:50%;font-size:22px;cursor:pointer}.heart.liked{background:#ffe1e6;color:#e0405a}',
-        code: 'const hearts = document.querySelectorAll(".heart");\nconst total = document.querySelector("#total");\n\nhearts.forEach((heart) => {\n  heart.addEventListener("click", (event) => {\n    event.target.classList.toggle("liked");\n    const count = document.querySelectorAll(".liked").length;\n    total.textContent = count;\n    console.log(event.target.dataset.name, count);\n  });\n});',
-        flash: [5, 10], hint: 'Нажмите на сердечки',
-      },
-      typing: {
-        html: '<h1 id="hello">Привет, !</h1>\n<input id="name" placeholder="Ваше имя">\n<p>Нажмите Enter, чтобы отправить</p>',
-        css: 'h1{margin:0 0 16px;font-size:34px}input{font:600 22px Inter;padding:12px 16px;border:2px solid #d1d1c8;border-radius:12px;width:320px}input:focus{outline:none;border-color:#86a91a}p{color:#888}',
-        code: 'const input = document.querySelector("#name");\nconst hello = document.querySelector("#hello");\n\ninput.addEventListener("input", () => {\n  hello.textContent = "Привет, " + input.value + "!";\n});\n\ninput.addEventListener("keydown", (event) => {\n  if (event.key === "Enter") {\n    console.log("Отправлено:", input.value);\n  }\n});',
-        flash: [9, 11], hint: 'Введите имя и нажмите Enter',
+    views: {
+      // Без кода: звонок в дверь и кто звонит
+      life(s, st, h) {
+        return LIFE_CSS + '<div class="rf-cols">' + LIFE.map(([i, b, p, code, cls]) => '<div class="rf ' + cls + '"><i>' + i + '</i><b>' + h.esc(b) + '</b><p>' + h.esc(p) + '</p><code>' + h.esc(code) + '</code></div>').join('') + '</div>'
+          + '<div class="mem-step">' + h.rich('Страница не проверяет кнопку каждую секунду. Мы подписываемся: «когда кликнут — выполни функцию». Браузер сам вызовет её и скажет, где кликнули.') + h.term('event — событие') + '</div>';
       },
     },
 
     guess: {
-      main: {
-        prompt: 'когда сработает?', cols: 4,
-        items: [['addEventListener("click", fn)', 'при каждом клике', 'boolean'], ['addEventListener("click", fn())', 'сразу, один раз ⚠', 'error'], ['"input"', 'при каждой букве', 'string'], ['"change"', 'когда поле потеряет фокус', 'string'],
-          ['"keydown"', 'при нажатии клавиши', 'string'], ['"mouseenter"', 'мышь зашла на элемент', 'string'], ['"dblclick"', 'двойной клик', 'string'], ['list.addEventListener', 'ошибка: у NodeList нет', 'error']],
+      // угадываем ДО объяснения: у каждой карточки свой вопрос и «почему»; код — не длиннее 4 строк
+      listen: {
+        prompt: 'когда выведется?', cols: 2,
+        items: [
+          ['btn.addEventListener("click", () => {\n  console.log("Клик!");\n});', 'ничего — пока не нажали', 'string', 'Что выведется сразу после загрузки?', 'Функция запомнена и ждёт клика. Сама по себе она не выполняется.'],
+          ['btn.addEventListener("click", () => {\n  console.log("Клик!");\n});\n// нажали кнопку 3 раза', 'Клик! — три раза', 'string', 'Сколько раз выведется?', 'Каждый клик — новый вызов функции.'],
+          ['btn.addEventListener("click", () => {\n  console.log("Клик!");\n});\nconsole.log("Готово");', 'Готово', 'string', 'Что выведется первым?', 'Скрипт идёт дальше, не дожидаясь клика. «Клик!» — только когда нажмут.'],
+          ['btn.addEventListener("onclick", () => {\n  console.log("Клик!");\n});', 'ничего, даже по клику', 'error', 'Что будет по клику?', 'Имя события — без «on»: "click". Ошибки нет — просто тишина.'],
+        ],
+      },
+      call: {
+        prompt: 'когда выполнится?', cols: 2,
+        items: [
+          ['btn.addEventListener("click", hello);', 'при каждом клике', 'boolean', 'Когда выполнится hello?', 'Имя без скобок — сама функция. Браузер вызовет её, когда кликнут.'],
+          ['btn.addEventListener("click", hello());', 'сразу, один раз', 'error', 'Когда выполнится hello?', 'Скобки — «выполни сейчас». Функция сработала при загрузке, а слушателю достался её результат.'],
+          ['[1, 2].forEach(show);', '2 раза', 'number', 'Сколько раз вызовется show?', 'Урок 12: forEach тоже получает функцию без скобок и вызывает её сам.'],
+          ['btn.addEventListener("click", () => hello());', 'при каждом клике', 'boolean', 'А так когда?', 'Стрелочная — новая функция. Её вызовут по клику, и уже внутри выполнится hello().'],
+        ],
+      },
+      target: {
+        prompt: 'что выведется?', cols: 2,
+        items: [
+          ['btn.addEventListener("click", (event) => {\n  console.log(event.type);\n});', '"click"', 'string', 'Что выведется по клику?', '`event.type` — какое событие случилось.'],
+          ['// нажали кнопку «Кофе»\nconsole.log(event.target.textContent);', 'Кофе', 'string', 'Что выведется?', '`event.target` — та кнопка, по которой кликнули.'],
+          ['const buttons = document.querySelectorAll("button");\nbuttons.addEventListener("click", buy);', 'TypeError', 'error', 'Что будет?', 'У списка нет addEventListener — вешаем на каждую кнопку через forEach.'],
+          ['btn.addEventListener("click", () => {\n  let n = 0; n++; console.log(n);\n});\n// нажали 3 раза', '1, 1, 1', 'number', 'Что после трёх кликов?', 'Переменная внутри создаётся заново при каждом клике. Счётчик держим снаружи.'],
+        ],
+      },
+      input: {
+        prompt: 'что выведется?', cols: 2,
+        items: [
+          ['input.addEventListener("input", () => {\n  console.log(input.value);\n});\n// напечатали: Чай', 'Ч, Ча, Чай', 'string', 'Что выведется?', '"input" срабатывает на каждую букву, `value` — текст в поле сейчас.'],
+          ['// в поле напечатали 5\nconsole.log(input.value + 10);', '"510"', 'string', 'Что выведется?', '`value` — всегда строка. Для расчётов — `Number()`.'],
+          ['input.addEventListener("keydown", (event) => {\n  console.log(event.key);\n});\n// нажали Enter', 'Enter', 'string', 'Что выведется?', '`event.key` — какая клавиша нажата.'],
+          ['card.addEventListener("mouseenter", () => {\n  card.classList.add("hover");\n});', 'когда мышь зайдёт на карточку', 'element', 'Когда сработает?', '"mouseenter" — мышь зашла на элемент, "mouseleave" — ушла.'],
+        ],
       },
     },
 
     slides: [
-      { type: 'cover', section: 'Начало', minutes: 1, notes: 'Урок 16. До сих пор код выполнялся сразу при загрузке. Сегодня — по действию пользователя. Это сердце любого интерфейса. План: 5 — разминка, 40 — теория с живыми демо, 25 — вместе, 15 — сами, 5 — шпаргалка.' },
-      { type: 'quiz', tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>toggle</em>', lead: 'Прошлый урок: что возвращает toggle?', minutes: 2,
+      { self: "Тема урока — события. До сих пор код выполнялся сразу при загрузке страницы. Сегодня — по действию человека: клик, ввод текста, клавиша, наведение мыши.\n\nНа обложке — что вы сможете после урока. В конце вернётесь к этому списку и проверите себя.", type: 'cover', section: 'Начало', minutes: 1, notes: 'До сих пор код выполнялся при загрузке. Сегодня — по действию человека: это сердце любого сайта. Прочитайте 4 пункта «вы сможете».' },
+      { self: "Разминка по уроку 15: `toggle` добавляет класс, если его нет, и возвращает `true` — «класс теперь есть». Сегодня будем вызывать `toggle` по клику.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>toggle</em>', lead: 'Урок 15: что вернёт переключатель?', minutes: 2,
         code: 'const card = document.querySelector(".card");\n// у карточки нет класса liked\nconsole.log(card.classList.toggle("liked"));', question: 'Что выведется?', choices: ['true', 'false', '"liked"', 'undefined'], correct: 0,
-        explain: '`toggle` добавил класс и вернул `true` — «класс теперь есть». Сегодня будем вызывать `toggle` по клику.', notes: '' },
-      { type: 'theory', tag: 'событие', section: 'Идея', title: 'Событие — это <em>сигнал</em>', lead: 'Браузер сообщает о действиях пользователя. Мы подписываемся на нужные.', minutes: 3,
-        code: 'element.addEventListener("click", () => {\n  // что делать при клике\n});\n\n// популярные события:\n// "click"      — клик\n// "input"      — ввод в поле\n// "keydown"    — нажатие клавиши\n// "mouseenter" — мышь зашла на элемент\n// "submit"     — отправка формы (урок 17)',
-        items: [['Событие', 'Что-то случилось: клик, ввод, нажатие клавиши. Браузер создаёт сигнал.', 'event — событие'], ['Слушатель', '`addEventListener(тип, функция)` — «когда случится — вызови функцию».', 'event listener — слушатель'], ['Обработчик', 'Функция, которая выполняется при событии. Может сработать много раз.', 'event handler — обработчик']],
-        notes: 'Аналогия: дверной звонок. Мы не стоим у двери — мы подписались на звонок. Позвонят — пойдём открывать.' },
-      { type: 'dom', demo: 'listen', tag: 'по шагам', section: 'Идея', title: 'Когда выполняется <em>функция</em>', lead: 'Главный момент урока: регистрация — сейчас, выполнение — потом.', minutes: 4, notes: 'Спросите перед шагом 3: «что выведется первым — Клик! или Скрипт закончился?». Многие ответят неправильно.' },
-      { type: 'theory', tag: 'без скобок', section: 'Функция', title: 'Передаём функцию — <em>не вызываем</em>', lead: 'Скобки () означают «выполни сейчас». Слушателю нужна сама функция.', minutes: 3,
-        code: 'function sayHi() {\n  console.log("Привет!");\n}\n\nbtn.addEventListener("click", sayHi);    // ✓ передали\nbtn.addEventListener("click", sayHi());  // ✗ вызвали сразу\n\n// стрелочная — прямо на месте:\nbtn.addEventListener("click", () => {\n  console.log("Привет!");\n});',
-        items: [['sayHi — функция', 'Имя без скобок — ссылка на функцию. Браузер вызовет её сам, когда нужно.', 'callback — функция обратного вызова'], ['sayHi() — результат', 'Со скобками функция выполнится сразу, а слушателю достанется `undefined`.', 'invocation — вызов'], ['Стрелочная на месте', 'Чаще всего пишут так — короче и видно, что делаем.', 'arrow function — стрелочная функция']],
-        notes: 'Связь с forEach (урок 11): туда мы тоже передавали функцию без вызова.' },
-      { type: 'quiz', tag: 'проверка', section: 'Функция', title: 'Когда <em>привет</em>?', lead: 'Посмотрите на скобки.', minutes: 1,
-        code: 'function hello() {\n  console.log("Привет!");\n}\nbtn.addEventListener("click", hello());', question: 'Когда выведется «Привет!»?', choices: ['При каждом клике', 'Сразу, один раз при загрузке', 'Никогда', 'При двойном клике'], correct: 1,
-        explain: '`hello()` выполнилась сразу при загрузке — и вернула `undefined`. По клику ничего не будет. Нужно `hello` без скобок.', notes: '' },
-      { type: 'play', demo: 'counter', tag: 'живая страница', section: 'Счётчик', title: 'Счётчик — <em>кликайте!</em>', lead: 'Это настоящий код. Нажимайте кнопки — смотрите консоль и подсветку в коде.', minutes: 4, say: 'Переменная `count` живёт снаружи — поэтому помнит значение между кликами.', term: 'state — состояние',
-        notes: 'Попросите ученика выйти и пощёлкать. Обратите внимание на подсветку: при клике мигает именно тот обработчик, который сработал.' },
-      { type: 'theory', tag: 'event', section: 'Объект события', title: '<em>event</em> — что случилось', lead: 'Браузер передаёт в обработчик объект с подробностями.', minutes: 3,
-        code: 'btn.addEventListener("click", (event) => {\n  console.log(event.type);    // "click"\n  console.log(event.target);  // <button> — кто нажат\n});\n\n// один обработчик на много кнопок\nbuttons.forEach((b) => {\n  b.addEventListener("click", (event) => {\n    event.target.classList.toggle("liked");\n  });\n});',
-        items: [['event', 'Первый параметр обработчика. Имя любое: `event`, `e`, `evt`.', 'event object — объект события'], ['event.target', 'Элемент, на котором случилось событие. Не нужно искать его заново.', 'target — цель события'], ['Много кнопок', '`forEach` по списку + `addEventListener` каждой. У NodeList нет своего слушателя.', 'NodeList — список элементов']],
-        notes: 'Если внутри кнопки есть <span>, target может оказаться span. Тогда event.target.closest("button") — вверх к кнопке.' },
-      { type: 'play', demo: 'likes', tag: 'живая страница', section: 'Объект события', title: 'Сердечки — <em>для всех кнопок</em>', lead: 'Один обработчик повешен на каждую кнопку через forEach.', minutes: 4, say: '`event.target` — та кнопка, по которой кликнули. `toggle` переключает класс.', term: 'event.target — цель события',
-        notes: 'Спросите: «как код узнаёт, какое сердечко нажали?» → event.target.' },
-      { type: 'theory', tag: 'ввод', section: 'Ввод и клавиши', title: '<em>input</em> и <em>keydown</em>', lead: 'Реагируем на ввод текста и нажатия клавиш.', minutes: 3,
-        code: 'input.addEventListener("input", () => {\n  console.log(input.value);  // текст в поле\n});\n\ninput.addEventListener("keydown", (event) => {\n  if (event.key === "Enter") {\n    console.log("Enter!");\n  }\n});\n\n// input.value — всегда строка',
-        items: [['input', 'Срабатывает на КАЖДУЮ букву. Живой поиск, счётчик символов.', 'input event — событие ввода'], ['input.value', 'Текст в поле. Всегда строка — для чисел `Number()`.', 'value — значение поля'], ['keydown + key', '`event.key` — какая клавиша: `"Enter"`, `"Escape"`, `"a"`.', 'keyboard event — событие клавиатуры']],
-        notes: 'change срабатывает реже — когда поле потеряло фокус. Для живого обновления — input.' },
-      { type: 'play', demo: 'typing', tag: 'живая страница', section: 'Ввод и клавиши', title: 'Привет — <em>на лету</em>', lead: 'Печатайте имя в поле — заголовок обновляется с каждой буквой. Enter — отправка.', minutes: 3, say: 'Два слушателя на одном поле: `input` — на каждую букву, `keydown` — ловим Enter.', term: 'multiple listeners — несколько слушателей',
-        notes: 'Пусть ученик напечатает своё имя. Покажите, что в консоль пишется только по Enter.' },
-      { type: 'cards', tag: 'события', section: 'Ввод и клавиши', title: 'Шпаргалка <em>событий</em>', lead: 'Самые частые в реальных проектах.', minutes: 2,
-        cards: [['click', 'клик', '"click" · "dblclick"', 'Кнопки, карточки, меню.', '`btn.addEventListener("click", fn)`', '#7b45d6'], ['input', 'ввод', '"input" · "change"', 'Поиск на лету, счётчик символов.', '`input.value`', '#3f8a12'], ['keydown', 'клавиши', '"keydown" · "keyup"', 'Enter, Escape, горячие клавиши.', '`event.key`', '#c2531d'], ['mouseenter', 'мышь', '"mouseenter" · "mouseleave"', 'Подсказки, подсветка при наведении.', '`el.classList.add("hover")`', '#1d7fb8'], ['submit', 'форма', '"submit"', 'Отправка формы — на следующем уроке.', '`event.preventDefault()`', '#c8364a']],
-        notes: 'В названиях событий нет «on»: "click", а не "onclick".' },
-      { type: 'guess', tag: 'игра', section: 'Закрепление', title: 'Когда <em>сработает</em>?', lead: 'Ученик отвечает — кликните по карточке, чтобы проверить.', minutes: 3, notes: 'Главное: fn() со скобками — сразу. У NodeList нет addEventListener.' },
-      { type: 'quiz', tag: 'проверка', section: 'Закрепление', title: 'Кто <em>target</em>?', lead: 'Три кнопки, один обработчик на каждую.', minutes: 1,
-        code: 'buttons.forEach((b) => {\n  b.addEventListener("click", (e) => {\n    console.log(e.target.textContent);\n  });\n});\n// нажали кнопку «Кофе»', question: 'Что выведется?', choices: ['Тексты всех кнопок', 'Кофе', 'undefined', 'button'], correct: 1,
+        explain: '`toggle` добавил класс и вернул `true` — «класс теперь есть». Сегодня будем вызывать `toggle` по клику.', notes: 'Голосование с устройств (кнопка на слайде).' },
+      { self: "Разминка по уроку 12: `forEach` получил функцию без скобок и сам вызвал её для каждого элемента.\n\nСегодня так же: слушателю отдаём функцию, а вызывает её браузер — когда кликнут.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>forEach</em>', lead: 'Урок 12 — сегодня так отдаём функцию браузеру.', minutes: 2,
+        code: 'function show(x) {\n  console.log(x * 10);\n}\n[1, 2].forEach(show);', question: 'Что выведется?', choices: ['10 и 20', 'Ничего', 'Ошибка: show без скобок', 'undefined'], correct: 0,
+        explain: '`forEach` получил функцию `show` и сам вызвал её дважды. Сегодня так же: функцию вызывает не мы, а браузер — по клику.', notes: 'Если много «Ошибка» — вернитесь к уроку 12: функция без скобок — это сама функция.' },
+
+      // ── без кода
+      { self: "Прежде чем писать код — как вообще страница узнаёт о клике. Хозяин не стоит у двери весь день — он ждёт звонка. Телефон сам показывает, кто звонит.\n\nСо страницей так же: подписываемся на событие, а браузер сам вызовет функцию и скажет, где кликнули.", type: 'life', id: 'life', tag: 'без кода', section: 'Идея', title: 'Звонок <em>в дверь</em>', lead: 'Не ждём у двери — подписываемся на сигнал.', minutes: 2, notes: 'Без кода. Спросите: «как сайт узнаёт, что вы нажали кнопку? Проверяет каждую секунду?» Нет — подписывается на событие.' },
+
+      // ── тема 1: addEventListener
+      { self: "Это новая запись — её ещё не объясняли. Подумайте, когда выведется, и только потом откройте карточку — под ответом будет объяснение. Ошибиться не страшно: когда сначала думаешь сам, объяснение запоминается лучше.", type: 'guess', demo: 'listen', tag: 'как думаете', section: 'Слушатель', title: 'Когда <em>выведется</em>?', lead: 'Новое: addEventListener — подписка на клик.', minutes: 2, notes: 'Главное — третья карточка: «Готово» выведется раньше «Клик!».' },
+      { id: 'listen', focus: [[3, 3], [3, 5], [7, 10]], self: "`addEventListener` — «подпишись на событие». Первое — какое событие ждём, второе — функция, которую выполнить.\n\nФункция при этом НЕ выполняется сейчас. Она запомнена и ждёт: кликнули — браузер вызвал её. Кликнули ещё раз — вызвал снова.\n\nИмя события пишется без «on»: `\"click\"`, а не `\"onclick\"`.", type: 'theory', tag: 'тема 1 из 4', section: 'Слушатель', title: 'addEventListener — <em>подписка</em>', lead: 'Как дверной звонок: позвонили — идём открывать.', minutes: 3,
+        code: 'const btn = document.querySelector("#theme");\n\nbtn.addEventListener("click", () => {\n  document.body.classList.toggle("dark");\n});\n\n// "click"      — клик\n// "input"      — ввод в поле\n// "keydown"    — нажатие клавиши\n// "mouseenter" — мышь зашла на элемент',
+        items: [['Как читать', '`btn.addEventListener("click", …)` — «когда по кнопке кликнут — выполни функцию».', 'event listener — слушатель события'], ['Обработчик', 'Функция внутри — обработчик. Сейчас не выполняется: ждёт события и срабатывает при каждом.', 'event handler — обработчик'], ['Имя события', 'Без «on»: `"click"`, `"input"`, `"keydown"`, `"mouseenter"`.', 'event type — тип события']],
+        notes: 'Аналогия: дверной звонок. Мы не стоим у двери — подписались на звонок.' },
+      { self: "Слева код, справа — живая страница. Нажимайте «Дальше» и до нажатия угадывайте: что выведется первым — «Клик!» или «Скрипт закончился»?", type: 'dom', demo: 'listen', tag: 'по шагам', section: 'Слушатель', title: 'Когда выполняется <em>функция</em>', lead: 'Подписка — сейчас, запуск — потом.', minutes: 3, notes: 'Спросите перед шагом 3: «что выведется первым — Клик! или Скрипт закончился?». Многие ответят неправильно.' },
+      { self: "Откройте VS Code и напишите сами. Под данными — витрина. Справа: что сделать и заготовка, где вместо ___ впишите своё. Нажмите «Показать решение» — и нажимайте «Тема» прямо на слайде.", type: 'try', tag: 'заполните пропуски', section: 'Слушатель', title: 'Тёмная <em>тема</em>', lead: 'Какое событие и какой метод классов вписать?', minutes: 2, lang: 'js', file: 'script.js', zoom: 0.9,
+        code: [['index.html', '<header>\n  <h1>Кофейня «Утро»</h1>\n  <button id="theme">Тема</button>\n</header>']], task: 'По клику на «Тема» переключайте у `body` класс `dark` и выводите, есть ли он теперь.',
+        how: 'const theme = document.querySelector("#theme");\ntheme.addEventListener("___", () => {\n  document.body.classList.___("dark");\n  console.log(document.body.classList.contains("dark"));\n});', answer: 'const theme = document.querySelector("#theme");\ntheme.addEventListener("click", () => {\n  document.body.classList.toggle("dark");\n  console.log(document.body.classList.contains("dark"));\n});', expect: ['true'], act: [['click', '#theme']],
+        page: PAGE, pageOpen: run('document.querySelector("#theme").addEventListener("click", () => {\n  document.body.classList.toggle("dark");\n});'), base: TRY_CSS,
+        lines: [['"click"', 'ждём клика по кнопке.'], ['classList.toggle("dark")', 'нет класса — добавит, есть — уберёт.'], ['contains("dark")', 'после первого клика — true.']], notes: 'Покажите: после решения нажмите «Тема» на слайде два раза — тема переключается туда и обратно. Чтобы листать дальше, щёлкните мимо страницы.' },
+
+      // ── тема 2: функция без скобок
+      { self: "Новое: функцию можно отдать слушателю по имени. Посмотрите на скобки и подумайте, когда она выполнится.", type: 'guess', demo: 'call', tag: 'как думаете', section: 'Без скобок', title: 'Со скобками <em>или без</em>?', lead: 'Новое: слушателю — имя функции.', minutes: 2, notes: 'Главное: hello() со скобками выполняется сразу при загрузке.' },
+      { id: 'call', focus: [[6, 6], [7, 7], [9, 11]], self: "Имя функции без скобок — это сама функция, как на уроке 12 в `forEach`. Её отдают браузеру: «вызови, когда кликнут».\n\nСо скобками — `clearCart()` — функция выполнится прямо сейчас, при загрузке, а слушателю достанется её результат (`undefined`). По клику ничего не будет.\n\nМожно и обернуть в стрелочную: её вызовут по клику, а внутри уже со скобками.", type: 'theory', tag: 'тема 2 из 4', section: 'Без скобок', title: 'Отдаём функцию — <em>не вызываем</em>', lead: 'Как отдать ключ соседу, а не открыть дверь самому.', minutes: 3,
+        code: 'const btn = document.querySelector("#clear");\nfunction clearCart() {\n  console.log("Корзина пуста");\n}\n\nbtn.addEventListener("click", clearCart);   // ✓ по клику\nbtn.addEventListener("click", clearCart()); // ✗ сразу\n\nbtn.addEventListener("click", () => {\n  clearCart();\n});',
+        items: [['Как читать', '`clearCart` без скобок — «вот функция, вызови её сам, когда кликнут».', 'callback — функция обратного вызова'], ['Со скобками — сразу', '`clearCart()` выполнится при загрузке, а слушателю достанется `undefined`.', 'invocation — вызов'], ['Стрелочная на месте', 'Обёртка `() => { clearCart(); }` — тоже функция: её вызовут по клику.', 'arrow function — стрелочная функция']],
+        notes: 'Связь с forEach (урок 12): туда мы тоже передавали функцию без вызова.' },
+      { self: "Проверьте себя: посмотрите на скобки после `hello`.", type: 'quiz', vote: true, tag: 'проверка', section: 'Без скобок', title: 'Когда <em>привет</em>?', lead: 'Посмотрите на скобки.', minutes: 1,
+        code: 'const btn = document.querySelector("button");\nfunction hello() {\n  console.log("Привет!");\n}\nbtn.addEventListener("click", hello());', question: 'Когда выведется «Привет!»?', choices: ['При каждом клике', 'Сразу, один раз при загрузке', 'Никогда', 'При двойном клике'], correct: 1,
+        explain: '`hello()` выполнилась сразу при загрузке и вернула `undefined`. По клику ничего не будет. Нужно `hello` без скобок.', notes: '' },
+      { self: "Откройте VS Code и напишите сами: функция `addTea` уже готова — отдайте её кнопке «Купить» у чая. Нажмите «Показать решение» и кликайте «Купить» у чая на слайде — сумма растёт.", type: 'try', tag: 'заполните пропуски', section: 'Без скобок', title: 'Чай <em>в корзину</em>', lead: 'Что отдать слушателю — со скобками или без?', minutes: 2, lang: 'js', file: 'script.js', zoom: 0.9,
+        code: [['index.html', '<p>Сумма: <b id="total">0</b> сом</p>\n<button class="buy" data-price="180">Купить</button>']], task: 'Функция `addTea` прибавляет 180 к сумме. Пусть она выполняется по клику на первую кнопку «Купить». Нажмите два раза.',
+        how: 'const total = document.querySelector("#total");\nfunction addTea() {\n  total.textContent = Number(total.textContent) + 180;\n  console.log("Сумма:", total.textContent);\n}\ndocument.querySelector(".buy").addEventListener("click", ___);', answer: 'const total = document.querySelector("#total");\nfunction addTea() {\n  total.textContent = Number(total.textContent) + 180;\n  console.log("Сумма:", total.textContent);\n}\ndocument.querySelector(".buy").addEventListener("click", addTea);', expect: ['Сумма: 180', 'Сумма: 360'], act: [['click', '.buy'], ['click', '.buy']],
+        page: PAGE, pageOpen: run('const total = document.querySelector("#total");\nfunction addTea() {\n  total.textContent = Number(total.textContent) + 180;\n}\ndocument.querySelector(".buy").addEventListener("click", addTea);'), base: TRY_CSS,
+        lines: [['addTea', 'без скобок — браузер вызовет по клику.'], ['Number(total.textContent)', 'на странице текст — превращаем в число.'], ['два клика', 'два вызова: 180, потом 360.']], notes: 'Спросите: «что будет, если написать addTea()?» → «Сумма: 180» сразу при загрузке, а клики ничего не делают.' },
+
+      // ── тема 3: event и event.target
+      { self: "Новое: обработчик получает объект с подробностями — что случилось и где. Подумайте, что выведется, и только потом откройте карточку.", type: 'guess', demo: 'target', tag: 'как думаете', section: 'Объект события', title: 'Кого <em>нажали</em>?', lead: 'Новое: event и event.target.', minutes: 2, notes: 'Последняя карточка — про счётчик внутри обработчика. Пусть объяснят, почему всегда 1.' },
+      { id: 'target', focus: [[5, 5], [7, 7], [2, 2]], self: "Браузер передаёт в обработчик объект события — первый параметр, обычно его называют `event`. В нём: `event.type` — что случилось, `event.target` — на каком элементе.\n\nУ списка из `querySelectorAll` нет `addEventListener`. Поэтому вешаем обработчик на каждую кнопку через `forEach`, а внутри по `event.target` узнаём, какую нажали.\n\nЧисло, которое должно помнить клики, объявляем СНАРУЖИ обработчика — иначе оно обнуляется при каждом клике.", type: 'theory', tag: 'тема 3 из 4', section: 'Объект события', title: '<em>event.target</em> — кого нажали', lead: 'Как экран телефона: видно, кто звонит.', minutes: 3,
+        code: 'const buttons = document.querySelectorAll(".buy");\nlet count = 0;\n\nbuttons.forEach((button) => {\n  button.addEventListener("click", (event) => {\n    count++;\n    console.log(event.target.dataset.name, count);\n  });\n});',
+        items: [['Как читать', '`(event) => …` — браузер передаёт в обработчик объект: что случилось и где.', 'event object — объект события'], ['event.target', 'Элемент, по которому кликнули. Одна функция на все кнопки — каждая знает свою.', 'target — цель события'], ['Счётчик снаружи', '`let count` объявлен вне обработчика — помнит число между кликами.', 'state — состояние']],
+        notes: 'Если внутри кнопки есть <span>, event.target может оказаться span — тогда на кнопку текст не вешайте.' },
+      { self: "Проверьте себя: три кнопки, у каждой свой обработчик.", type: 'quiz', vote: true, tag: 'проверка', section: 'Объект события', title: 'Кто <em>target</em>?', lead: 'Три кнопки, обработчик на каждой.', minutes: 1,
+        code: 'const buttons = document.querySelectorAll("button");\nbuttons.forEach((b) => {\n  b.addEventListener("click", (e) => {\n    console.log(e.target.textContent);\n  });\n});\n// нажали кнопку «Кофе»', question: 'Что выведется?', choices: ['Тексты всех кнопок', 'Кофе', 'undefined', 'button'], correct: 1,
         explain: '`e.target` — кнопка, по которой кликнули. Её текст — «Кофе».', notes: '' },
-      { type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>не реагирует</em>?', lead: 'Сначала группа объясняет причину. Потом откройте исправление.', minutes: 4, notes: 'Требуйте называть причину словами.' },
-      { type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Вместе: <em>корзина кофейни</em>', lead: 'Страница готова. Оживляем кнопки, тему, промокод. В ТЗ есть «Действие» — что нажать для проверки.', minutes: 25, notes: 'Сценарий — teacher/JOINT-GUIDE.md. После каждого шага: Ctrl+S → F5 → выполнить «Действие» → сверить консоль.' },
-      { type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: 'Самостоятельно: <em>лампа</em>', lead: 'Выключатель, цвета, приветствие и двойной клик.', minutes: 15, notes: 'Спрашивайте: «какое событие?», «на каком элементе?», «что в event.target?».' },
-      { type: 'glossary', tag: 'словарь', section: 'Итог', title: 'Словарь <em>разработчика</em>', lead: 'Как это называют в документации, на собеседованиях и в команде.', minutes: 3, notes: 'Вы говорите русский термин — группа хором английский.' },
-      { type: 'summary', part: 'concepts', tag: 'шпаргалка 1/2', section: 'Итог', title: 'Шпаргалка: <em>главное</em>', lead: 'Весь урок на одном экране.', minutes: 3, notes: 'Пусть сфотографируют или скачают.' },
-      { type: 'summary', part: 'exceptions', tag: 'шпаргалка 2/2', section: 'Итог', title: 'Шпаргалка: <em>ловушки</em>', lead: 'Именно эти случаи дают ошибки в домашке.', minutes: 2, notes: 'Спросите 2–3 пункта: «почему так?»' },
-      { type: 'end', section: 'Итог', minutes: 1, notes: 'Домашнее задание: счётчик и избранное. В ТЗ есть «Действие» для каждой проверки.' },
+      { self: "Откройте VS Code и напишите сами: у каждой кнопки «Купить» цена в `data-price`. Нажмите «Показать решение» и покупайте прямо на слайде — счётчик и сумма меняются.", type: 'try', tag: 'заполните пропуски', section: 'Объект события', title: 'Покупки <em>в корзину</em>', lead: 'Через что узнать, какую кнопку нажали?', minutes: 3, lang: 'js', file: 'script.js', zoom: 0.9,
+        code: [['index.html', '<b id="count">0</b> шт. · <b id="total">0</b> сом\n<button class="buy" data-name="Чай" data-price="180">\n<button class="buy" data-name="Кофе" data-price="250">\n<button class="buy" data-name="Какао" data-price="220">']], task: 'Каждой кнопке «Купить» — обработчик: +1 к количеству, + цена к сумме, обновить `#count` и `#total`. Купите чай, потом кофе.',
+        how: 'let count = 0;\nlet total = 0;\ndocument.querySelectorAll(".buy").___((button) => {\n  button.addEventListener("click", (___) => {\n    count++;\n    total += Number(event.___.dataset.price);\n    document.querySelector("#count").textContent = count;\n    document.querySelector("#total").textContent = total;\n    console.log(event.target.dataset.name, count, total);\n  });\n});',
+        answer: 'let count = 0;\nlet total = 0;\ndocument.querySelectorAll(".buy").forEach((button) => {\n  button.addEventListener("click", (event) => {\n    count++;\n    total += Number(event.target.dataset.price);\n    document.querySelector("#count").textContent = count;\n    document.querySelector("#total").textContent = total;\n    console.log(event.target.dataset.name, count, total);\n  });\n});', expect: ['Чай 1 180', 'Кофе 2 430'], act: [['click', '.buy[data-name="Чай"]'], ['click', '.buy[data-name="Кофе"]']],
+        page: PAGE, pageOpen: run('let count = 0;\nlet total = 0;\ndocument.querySelectorAll(".buy").forEach((button) => {\n  button.addEventListener("click", (event) => {\n    count++;\n    total += Number(event.target.dataset.price);\n    document.querySelector("#count").textContent = count;\n    document.querySelector("#total").textContent = total;\n  });\n});'), base: TRY_CSS,
+        lines: [['forEach', 'у списка нет addEventListener — вешаем на каждую.'], ['(event)', 'браузер передаёт подробности клика.'], ['event.target.dataset.price', 'цена именно нажатой кнопки.']], notes: 'Спросите: «что будет, если let count = 0 перенести внутрь?» → всегда «1 шт.».' },
+
+      // ── тема 4: ввод, клавиши, мышь
+      { self: "Новое: события поля ввода, клавиатуры и мыши. Подумайте, что выведется, и только потом откройте карточку.", type: 'guess', demo: 'input', tag: 'как думаете', section: 'Ввод и клавиши', title: 'Что <em>напечатали</em>?', lead: 'Новое: input, keydown и mouseenter.', minutes: 2, notes: 'Вторая карточка — повторение: value — строка, «510».' },
+      { id: 'input', focus: [[3, 4], [7, 8], [13, 14]], self: "`\"input\"` срабатывает на каждую букву в поле. Текст в поле — `promo.value`, всегда строка.\n\n`\"keydown\"` — нажали клавишу. Какую — в `event.key`: `\"Enter\"`, `\"Escape\"`, `\"a\"`.\n\n`\"mouseenter\"` — мышь зашла на элемент, `\"mouseleave\"` — ушла. Так делают подсветку карточки под мышкой.", type: 'theory', tag: 'тема 4 из 4', section: 'Ввод и клавиши', title: '<em>input</em>, <em>keydown</em> и мышь', lead: 'Как продавец, который слышит каждое слово, а не только «пробейте».', minutes: 3,
+        code: 'const promo = document.querySelector("#promo");\n\npromo.addEventListener("input", () => {\n  console.log(promo.value);\n});\n\npromo.addEventListener("keydown", (event) => {\n  if (event.key === "Enter") {\n    console.log("Применяем: " + promo.value);\n  }\n});\n\nconst card = document.querySelector(".card");\ncard.addEventListener("mouseenter", () => card.classList.add("hover"));',
+        items: [['Как читать', '`"input"` — «на каждую букву в поле выполни функцию». `promo.value` — текст в поле, строка.', 'value — значение поля'], ['keydown и key', '`event.key` — какая клавиша: `"Enter"`, `"Escape"`, `"a"`.', 'keyboard event — событие клавиатуры'], ['Мышь', '`"mouseenter"` — мышь зашла, `"mouseleave"` — ушла.', 'hover — наведение']],
+        notes: '"change" срабатывает реже — когда ушли из поля. Для живого обновления — "input".' },
+      { self: "Откройте VS Code и напишите сами. Нажмите «Показать решение», впишите на слайде COFFEE в поле промокода — рамка станет зелёной — и нажмите Enter.", type: 'try', tag: 'заполните пропуски', section: 'Ввод и клавиши', title: 'Промокод <em>COFFEE</em>', lead: 'Какие события и какое свойство вписать?', minutes: 3, lang: 'js', file: 'script.js', zoom: 1.3,
+        code: [['index.html', '<input id="promo" placeholder="Промокод">']], task: 'Когда в поле ровно COFFEE — подсветить поле классом `ok` и вывести «Промокод принят». По Enter — вывести слово «Применяем:» и текст поля.',
+        how: 'const promo = document.querySelector("#promo");\npromo.addEventListener("___", () => {\n  if (promo.value === "COFFEE") {\n    promo.classList.add("ok");\n    console.log("Промокод принят");\n  }\n});\npromo.addEventListener("___", (event) => {\n  if (event.___ === "Enter") {\n    console.log("Применяем: " + promo.value);\n  }\n});',
+        answer: 'const promo = document.querySelector("#promo");\npromo.addEventListener("input", () => {\n  if (promo.value === "COFFEE") {\n    promo.classList.add("ok");\n    console.log("Промокод принят");\n  }\n});\npromo.addEventListener("keydown", (event) => {\n  if (event.key === "Enter") {\n    console.log("Применяем: " + promo.value);\n  }\n});', expect: ['Промокод принят', 'Применяем: COFFEE'], act: [['input', '#promo', 'COFFEE'], ['keydown', '#promo', 'Enter']],
+        page: PROMO, pageOpen: run('const promo = document.querySelector("#promo");\npromo.addEventListener("input", () => {\n  if (promo.value === "COFFEE") {\n    promo.classList.add("ok");\n  }\n});', PROMO), base: TRY_CSS,
+        lines: [['"input"', 'на каждую букву — проверяем поле.'], ['promo.value === "COFFEE"', 'текст в поле совпал.'], ['event.key === "Enter"', 'нажали именно Enter.']], notes: 'После решения щёлкните в поле на слайде и напечатайте COFFEE: рамка станет зелёной на последней букве.' },
+
+      { id: 'debug', self: "Шесть типичных ошибок с событиями. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.", type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>не реагирует</em>?', lead: 'Сначала причина — словами. Потом исправление.', minutes: 4, notes: 'Требуйте называть причину словами.' },
+      { self: "В классе этот код пишет преподаватель на экране, а группа подсказывает. Сделайте его сами.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code, а `index.html` — в браузере. Консоль: F12 → Console. HTML и CSS не трогаем — весь код в `script.js`. «Как:» — заготовка: вместо ___ впишите своё.\n\nПосле каждого шага: Ctrl+S → F5 → выполните «Действие» из ТЗ и сверьте консоль.", type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Корзина <em>кофейни</em>', lead: 'Пишет преподаватель, вы подсказываете: какое событие, на каком элементе.', minutes: 24, notes: 'Пишете вы, группа подсказывает. После каждого шага: Ctrl+S → F5 → «Действие» → сверить консоль. Сценарий — teacher/JOINT-GUIDE.md.' },
+      { self: "Проверьте себя: это те же пункты, что были на обложке. Получится сделать каждый без подсказки? Если не уверены — нажмите «К слайду» и вернитесь к теме.\n\nПотом пройдите тест урока — так преподаватель увидит, что тема закрыта. Дальше — самостоятельная работа и домашнее задание.", type: 'end', section: 'Итог', minutes: 3, notes: 'Пусть каждый про себя ответит на 4 пункта. Потом тест урока. Домашка: счётчик и избранное.' },
+      { self: "Весь урок на одном экране. Если какая-то строка непонятна — вернитесь к слайду с этой темой (кнопка «Слайды» внизу справа или клавиша G).", type: 'summary', part: 'concepts', tag: 'шпаргалка', section: 'Итог', title: 'Весь урок <em>на одном экране</em>', lead: 'Сфотографируйте или скачайте — она есть в архиве.', minutes: 1, notes: 'Не читайте — покажите и скажите, что она есть в архиве (SUMMARY.md).' },
+      { self: "Самостоятельная практика: лампа и приветствие. Те же приёмы на другой странице. Перед каждым шагом спросите себя: какое событие? на каком элементе? что в event.target?\n\nПодсказка «Как:» есть только в первом шаге — дальше пишите сами.", type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: 'Лампа <em>и приветствие</em>', lead: 'Те же приёмы на другой странице.', minutes: 16, notes: 'Спрашивайте: «какое событие?», «на каком элементе?», «что в event.target?».' },
     ],
 
     bugs: [
-      { title: 'Меню открылось само', problem: 'Хотели открывать меню по клику, а оно открылось сразу при загрузке, и клик не работает.', ask: 'Что передали слушателю?', task: 'Меню открывается по клику.', got: 'Открылось сразу при загрузке, клик не работает.', bad: 'btn.addEventListener("click", showMenu());\n// меню открылось сразу, клик не работает', good: 'btn.addEventListener("click", showMenu);', why: 'Со скобками функция выполнилась при загрузке. Слушателю передаём саму функцию — без `()`.' },
-      { title: 'Кнопки не слушают', problem: 'Хотели, чтобы каждая кнопка «Купить» реагировала на клик, а получили TypeError.', ask: 'Почему у списка кнопок нет addEventListener?', task: 'Каждая кнопка «Купить» реагирует на клик.', got: 'TypeError.', bad: 'const btns = document.querySelectorAll(".buy");\nbtns.addEventListener("click", buy);\n// TypeError', good: 'const btns = document.querySelectorAll(".buy");\nbtns.forEach((b) => b.addEventListener("click", buy));', why: 'У NodeList нет `addEventListener`. Вешаем на каждую кнопку через `forEach`.' },
-      { title: 'Клик не работает', problem: 'Хотели запускать функцию по клику, а ничего не происходит, ошибок нет.', ask: 'Как правильно называется событие?', task: 'Клик по кнопке запускает функцию.', got: 'Ничего не происходит, ошибок нет.', bad: 'btn.addEventListener("onclick", fn);\n// ничего', good: 'btn.addEventListener("click", fn);', why: 'Имя события без «on»: `"click"`, `"input"`, `"keydown"`. Ошибки не будет — просто не сработает.' },
-      { title: 'Счётчик застыл', problem: 'Хотели, чтобы каждый клик увеличивал счётчик, а всегда 1.', ask: 'Где должен жить счётчик?', task: 'Каждый клик — счётчик +1.', got: 'Всегда 1.', bad: 'btn.addEventListener("click", () => {\n  let count = 0;\n  count++;\n  console.log(count);\n});\n// всегда 1', good: 'let count = 0;\nbtn.addEventListener("click", () => {\n  count++;\n  console.log(count);\n});', why: 'Переменная внутри функции создаётся заново при каждом клике. Состояние храним снаружи.' },
-      { title: 'Число склеилось', problem: 'Ввели в поле 5 — хотели вывести 15, а вывелось «510».', ask: 'Что лежит в input.value?', task: 'Ввели 5 — вывести 15.', got: 'Вывелось «510».', bad: 'input.addEventListener("input", () => {\n  console.log(input.value + 10);\n});\n// "510"', good: 'input.addEventListener("input", () => {\n  console.log(Number(input.value) + 10);\n});', why: '`input.value` — всегда строка. Для расчётов — `Number()`.' },
-      { title: 'Кнопка не найдена', problem: 'Хотели, чтобы кнопка реагировала на клик, а получили «Cannot read properties of null».', ask: 'Почему кнопка не нашлась?', task: 'Кнопка реагирует на клик.', got: 'Cannot read properties of null.', bad: '<script src="script.js"></script>\n<!-- Cannot read properties of null\n     (reading \'addEventListener\') -->', good: '<script src="script.js" defer></script>', why: 'Скрипт выполнился до HTML — кнопка не найдена, `null.addEventListener` → ошибка.', lang: 'html' },
+      { title: 'Меню открылось само', problem: 'Хотели открывать меню по клику, а оно открылось сразу при загрузке, и клик не работает.', ask: 'Что передали слушателю?', task: 'Меню открывается по клику.', got: 'Открылось сразу при загрузке, клик не работает.', bad: 'const btn = document.querySelector("#open");\nconst menu = document.querySelector("#menu");\nconst showMenu = () => { menu.hidden = false; };\nbtn.addEventListener("click", showMenu());', good: 'const btn = document.querySelector("#open");\nconst menu = document.querySelector("#menu");\nconst showMenu = () => { menu.hidden = false; };\nbtn.addEventListener("click", showMenu);', why: 'Со скобками функция выполнилась при загрузке. Слушателю передаём саму функцию — без `()`.' },
+      { title: 'Кнопки не слушают', problem: 'Хотели, чтобы каждая кнопка «Купить» реагировала на клик, а получили TypeError.', ask: 'Почему у списка кнопок нет addEventListener?', task: 'Каждая кнопка «Купить» реагирует на клик.', got: 'TypeError: btns.addEventListener is not a function.', bad: 'const btns = document.querySelectorAll(".buy");\nconst buy = () => console.log("Куплено");\nbtns.addEventListener("click", buy);', good: 'const btns = document.querySelectorAll(".buy");\nconst buy = () => console.log("Куплено");\nbtns.forEach((b) => b.addEventListener("click", buy));', why: 'У списка из `querySelectorAll` нет `addEventListener`. Вешаем на каждую кнопку через `forEach`.' },
+      { title: 'Клик не работает', problem: 'Хотели запускать функцию по клику, а ничего не происходит, ошибок нет.', ask: 'Как правильно называется событие?', task: 'Клик по кнопке выводит «Клик!».', got: 'Ничего не происходит, ошибок нет.', bad: 'const btn = document.querySelector("button");\nbtn.addEventListener("onclick", () => console.log("Клик!"));', good: 'const btn = document.querySelector("button");\nbtn.addEventListener("click", () => console.log("Клик!"));', why: 'Имя события без «on»: `"click"`, `"input"`, `"keydown"`. Ошибки не будет — просто не сработает.' },
+      { title: 'Счётчик застыл', problem: 'Хотели, чтобы каждый клик увеличивал счётчик, а всегда 1.', ask: 'Где должен жить счётчик?', task: 'Каждый клик — счётчик +1.', got: 'Всегда 1.', bad: 'const btn = document.querySelector("button");\nbtn.addEventListener("click", () => {\n  let count = 0;\n  count++;\n  console.log(count);\n});', good: 'const btn = document.querySelector("button");\nlet count = 0;\nbtn.addEventListener("click", () => {\n  count++;\n  console.log(count);\n});', why: 'Переменная внутри функции создаётся заново при каждом клике. Состояние храним снаружи.' },
+      { title: 'Число склеилось', problem: 'Ввели в поле 5 — хотели вывести 15, а вывелось «510».', ask: 'Что лежит в input.value?', task: 'Ввели 5 — вывести 15.', got: 'Вывелось «510».', bad: 'const input = document.querySelector("input");\ninput.addEventListener("input", () => {\n  console.log(input.value + 10);\n});', good: 'const input = document.querySelector("input");\ninput.addEventListener("input", () => {\n  console.log(Number(input.value) + 10);\n});', why: '`input.value` — всегда строка. Для расчётов — `Number()`.' },
+      { title: 'Кнопка не найдена', problem: 'Хотели, чтобы кнопка реагировала на клик, а получили «Cannot read properties of null».', ask: 'Почему кнопка не нашлась?', task: 'Кнопка реагирует на клик.', got: 'Cannot read properties of null (reading \'addEventListener\').', bad: '<head>\n  <script src="script.js"></script>\n</head>', good: '<head>\n  <script src="script.js" defer></script>\n</head>', why: 'Без `defer` скрипт выполнился до HTML — кнопки ещё нет, `null.addEventListener` → ошибка.', lang: 'html', lint: { parse: false } },
     ],
 
     practice: {
@@ -187,25 +253,23 @@
       ['Нажатие клавиши', 'keydown', '«кейдаун»', '"keydown"'],
       ['Наведение', 'mouseenter · hover', '«ховер»', '"mouseenter"'],
       ['Состояние', 'state', '«стейт»', 'let count = 0'],
-      ['Интерактивность', 'interactivity', '«интерактив»', 'click → toggle'],
     ],
 
     summary: [
       ['Слушатель', 'addEventListener', ['`el.addEventListener("click", fn)`.', 'Функция выполняется при КАЖДОМ событии.', 'Имя события без «on».']],
       ['Функция', 'callback', ['Передаём без скобок: `fn`, не `fn()`.', 'Или стрелочную прямо на месте.', 'Код после слушателя выполнится раньше клика.']],
       ['Объект события', 'event', ['`(event) => …` — первый параметр.', '`event.target` — на ком случилось.', '`event.type` — тип, `event.key` — клавиша.']],
-      ['Много элементов', 'forEach', ['`list.forEach((b) => b.addEventListener(…))`.', 'У NodeList нет `addEventListener`.', 'В обработчике — `event.target`.']],
-      ['Ввод', 'input · keydown', ['`"input"` — на каждую букву.', '`input.value` — строка.', '`event.key === "Enter"` — отправка.']],
+      ['Много элементов', 'forEach', ['`list.forEach((b) => b.addEventListener(…))`.', 'У списка нет `addEventListener`.', 'В обработчике — `event.target`.']],
+      ['Ввод и мышь', 'input · keydown · mouseenter', ['`"input"` — на каждую букву, `value` — строка.', '`event.key === "Enter"` — нажали Enter.', '`"mouseenter"` / `"mouseleave"` — мышь зашла / ушла.']],
       ['Состояние', 'state', ['Переменная СНАРУЖИ обработчика помнит значение.', 'Внутри — создаётся заново каждый раз.', 'Изменили состояние → обновили страницу.']],
     ],
     exceptions: [
       '`addEventListener("click", fn())` — функция выполнится сразу, а не по клику.',
       '`"onclick"` — неверное имя. Правильно `"click"`. Ошибки не будет — просто тишина.',
-      'У NodeList нет `addEventListener` — только через `forEach`.',
+      'У списка из `querySelectorAll` нет `addEventListener` — только через `forEach`.',
       '`let count = 0` внутри обработчика — сбрасывается при каждом клике.',
       '`input.value` — строка: `"5" + 10` → `"510"`.',
-      '`"change"` срабатывает, когда поле потеряло фокус, `"input"` — на каждую букву.',
-      'Если в кнопке есть `<span>`, `event.target` может быть span → `event.target.closest("button")`.',
+      '`"change"` срабатывает, когда ушли из поля, `"input"` — на каждую букву.',
       'Без `defer` кнопка ещё не найдена → `Cannot read properties of null (reading \'addEventListener\')`.',
       'Код после `addEventListener` выполняется сразу, обработчик — потом.',
       'Повесили слушатель дважды — функция сработает два раза на один клик.',
