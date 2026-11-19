@@ -4291,7 +4291,7 @@
     {
      "id": "inner",
      "skill": "text",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Что увидит пользователь на странице?",
      "code": "el.textContent = \"<b>Чай</b>\";",
@@ -4307,7 +4307,7 @@
     {
      "id": "xss",
      "skill": "text",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Как безопасно показать имя, которое ввёл пользователь?",
      "options": [
@@ -4322,7 +4322,7 @@
     {
      "id": "classname",
      "skill": "classes",
-     "slide": 8,
+     "slide": 15,
      "type": "single",
      "text": "У карточки классы `card sale`. Что останется после этой строки?",
      "code": "card.className = \"hit\";",
@@ -4338,7 +4338,7 @@
     {
      "id": "toggle",
      "skill": "classes",
-     "slide": 8,
+     "slide": 15,
      "type": "single",
      "text": "Что делает `card.classList.toggle(\"sold\")`?",
      "options": [
@@ -4353,7 +4353,7 @@
     {
      "id": "style",
      "skill": "style",
-     "slide": 11,
+     "slide": 19,
      "type": "multi",
      "text": "Какие строки сработают? Выберите все верные.",
      "options": [
@@ -4371,7 +4371,7 @@
     {
      "id": "dataset",
      "skill": "attrs",
-     "slide": 13,
+     "slide": 23,
      "type": "single",
      "text": "Что выведет код?",
      "code": "<article data-price=\"180\">…</article>\n\nconsole.log(card.dataset.price + 20);",
@@ -4387,7 +4387,7 @@
     {
      "id": "nodelist",
      "skill": "many",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Почему цены не поменялись?",
      "code": "const prices = document.querySelectorAll(\".price\");\nprices.textContent = \"0 сом\";",

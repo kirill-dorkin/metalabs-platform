@@ -1,4 +1,4 @@
-/* JavaScript #15. DOM: изменение страницы */
+/* JavaScript #15. DOM: изменение страницы. Стандарт 2 (как js/22): цели, пример из жизни, «Как думаете», пропуски — страница меняется на слайде. */
 (() => {
   const SHOP = '<h1>Витрина «Утро»</h1>\n<p>В корзине: <span id="count">0</span></p>\n<main class="catalog">\n  <article class="card" data-price="180">\n    <h2>Чай</h2>\n    <span class="price">180</span>\n    <button>Купить</button>\n  </article>\n  <article class="card" data-price="250">\n    <h2>Кофе</h2>\n    <span class="price">250</span>\n    <button>Купить</button>\n  </article>\n  <article class="card sale" data-price="220">\n    <h2>Какао</h2>\n    <span class="price">220</span>\n    <button>Купить</button>\n  </article>\n</main>';
   const CSS = 'h1{margin:0 0 4px;font-size:30px;letter-spacing:-.02em}p{margin:0 0 16px;color:#555}#count{display:inline-block;min-width:22px;padding:0 6px;border-radius:6px;background:#f1efe8;text-align:center;font-weight:700}'
@@ -6,9 +6,21 @@
     + '.price{display:block;font-weight:800;font-size:18px;margin-bottom:10px}.card button{border:0;border-radius:9px;padding:7px 12px;background:#1d1f24;color:#fff;font:600 13px Inter,sans-serif}.card button:disabled{background:#c9c6bd;color:#666}'
     + '.sale{background:#fff4e6;border-color:#f3c99a}.sale h2::after{content:" −10%";color:#c2531d;font-size:14px}'
     + '.hit{box-shadow:0 0 0 3px #7b45d6}.hit::before{content:"ХИТ";position:absolute;top:-10px;right:10px;background:#7b45d6;color:#fff;font:700 11px/20px Inter;padding:0 8px;border-radius:10px}.sold{opacity:.45}';
+  // «Заполните пропуски»: витрина живой страницей; после «Показать решение» решение выполняется на ней
+  const TRY_CSS = 'body{margin:0;padding:16px 18px;font:16px/1.4 Inter,Arial,sans-serif;color:#1d1f24;background:#fff}#menu{margin:12px 0 0;padding-left:22px}';
+  const PAGE = SHOP + '\n<ul id="menu"></ul>';
+  const run = (answer) => PAGE + '<script>' + answer + '<\/script>';
+  // Без кода, один экран: табло обновляют, а не печатают заново
+  const LIFE = [
+    ['🛫', 'Табло в аэропорту', 'Рейс задержали — диспетчер меняет одну строчку, и табло обновляется сразу. Новое табло никто не печатает.', 'title.textContent = "…"', 'board'],
+    ['🔁', 'Табличка «Открыто / Закрыто»', 'Кафе закрылось — табличку переворачивают. Её не рисуют заново: у неё уже есть две стороны.', 'card.classList.toggle("closed")', 'sign'],
+  ];
+  const LIFE_CSS = '<style>.rf-cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:24px}'
+    + '.rf{--c:var(--warn);display:flex;flex-direction:column;justify-content:center;gap:16px;padding:26px 30px;border-radius:22px;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--surface))}.rf.sign{--c:var(--good)}'
+    + '.rf i{font-style:normal;font-size:64px}.rf b{font-size:34px}.rf p{margin:0;font-size:25px;line-height:1.4}.rf code{align-self:flex-start;font:700 26px var(--mono,monospace);padding:6px 16px;border-radius:12px;background:var(--surface);border:2px solid var(--c)}</style>';
 
   window.LESSON = {
-    track: 'js', n: 15, title: 'DOM: изменение страницы',
+    track: 'js', n: 15, title: 'DOM: изменение страницы', standard: 2,
     methods: ['setAttribute', 'getAttribute', 'disabled', 'hidden', 'src', 'alt', 'href', 'backgroundColor', 'fontSize', 'color'],
     materials: {
       joint: { title: 'Вместе: распродажа на витрине', files: ['script.js', 'index.html', 'style.css'] },
@@ -23,7 +35,11 @@
 Как делать:
 1. Скачайте homework.zip и распакуйте.
 2. Откройте папку в VS Code, а index.html — в браузере. Консоль: F12 → Console.
-3. HTML и CSS не трогаем. Весь код — в script.js, под каждым шагом ТЗ.
+3. HTML и CSS не трогаем. Весь код — в script.js, 9 шагов. В каждом шаге:
+   «Что:» — что сделать;
+   «Проверка:» — что увидеть на странице и в консоли.
+   В шагах 1–2 есть «Как:» — заготовка, вместо ___ впишите своё.
+   В шагах 3–9 заготовки нет — пишете сами.
 4. После каждого шага: Ctrl+S → F5 → смотрите и на страницу, и в консоль.
 
 Что нужно сделать (9 шагов):
@@ -34,21 +50,22 @@
 • прочитать цену из data-атрибутов (dataset) и посчитать скидку;
 • выключить кнопку, если товара нет на складе.
 
-В конце файла письменно ответьте на 3 вопроса.
+В конце файла письменно ответьте на 3 вопроса и сделайте «Своё задание».
 Если что-то забыли — презентация урока или шпаргалка SUMMARY.md в архиве.`,
     },
 
     cover: {
       h1: 'Страница<br><span>оживает</span>',
       sub: 'Меняем текст, классы, стили и атрибуты найденных элементов — и страница меняется сразу, без перезагрузки.',
-      pills: ['textContent =', 'innerHTML', 'classList', 'add · remove · toggle', 'style', 'src · href · alt', 'dataset'],
-      console: [['h1.textContent = "Вечер"', '"Вечер"', 'string'], ['card.classList.toggle("hit")', 'true', 'boolean'], ['card.dataset.price', '"180"', 'string'], ['btn.disabled = true', 'true', 'boolean']],
-      input: 'document.querySelector("h1").textContent = "Новый заголовок";',
+      goals: [
+        ['Поменять текст на странице — `textContent =`', 'text'],
+        ['Вставить разметку и понять, чем это опасно — `innerHTML`', 'html'],
+        ['Включать и выключать оформление классами — `classList`', 'class'],
+        ['Задать стиль из JavaScript — `style`', 'style'],
+        ['Поменять картинку, ссылку, кнопку и прочитать `data-` атрибут', 'attr'],
+      ],
     },
     end: {
-      h1: 'Нашли элемент —<br><em>можем менять всё.</em>',
-      p: 'textContent меняет текст, classList — внешний вид через классы, атрибуты — картинки, ссылки и кнопки. data-атрибуты хранят данные прямо в HTML.',
-      tags: ['el.textContent = "…"', 'el.classList.toggle("hit")', 'el.style.color', 'img.src = "…"', 'card.dataset.price', 'btn.disabled = true'],
       next: 'события — страница будет меняться не сразу, а по клику, вводу и наведению.',
     },
 
@@ -93,6 +110,11 @@
     },
 
     views: {
+      // Без кода: табло и табличка
+      life(s, st, h) {
+        return LIFE_CSS + '<div class="rf-cols">' + LIFE.map(([i, b, p, code, cls]) => '<div class="rf ' + cls + '"><i>' + i + '</i><b>' + h.esc(b) + '</b><p>' + h.esc(p) + '</p><code>' + h.esc(code) + '</code></div>').join('') + '</div>'
+          + '<div class="mem-step">' + h.rich('Страницу не собирают заново — меняют одно место. В переменной лежит ссылка на элемент (урок 13): записали в неё — элемент на странице поменялся сразу.') + h.term('DOM manipulation — изменение страницы') + '</div>';
+      },
       // textContent или innerHTML: одна строка — два результата
       html(s, st, h) {
         const picks = s.picks, i = st.pick ?? 1, v = picks[i];
@@ -100,92 +122,154 @@
           + '<div class="hv-grid"><div class="hv-col"><div class="hv-code">' + h.inlineCode('el.textContent = ' + JSON.stringify(v)) + '</div><div class="hv-box text">' + h.esc(v) + '</div><p>Теги показаны как обычный текст. Безопасно всегда.</p></div>'
           + '<div class="hv-col"><div class="hv-code">' + h.inlineCode('el.innerHTML = ' + JSON.stringify(v)) + '</div><div class="hv-box">' + v + '</div><p>Строка разобрана как HTML — теги работают. Только для своего, проверенного текста.</p></div></div></div>';
       },
-      // Пульт классов
-      classes(s, st, h) {
-        const cls = st.cls || ['card'];
-        const btn = (act, name) => '<button class="cl-btn" data-action="cl" data-value="' + act + ':' + name + '">' + h.hlJS('classList.' + act + '("' + name + '")') + '</button>';
-        const last = st.last ? '<div class="cl-last">' + h.inlineCode(st.last[0]) + ' <b>→</b> ' + h.inlineCode(String(st.last[1])) + '</div>' : '<div class="cl-last empty">Нажмите кнопку слева</div>';
-        return '<div class="cl-wrap"><div class="cl-buttons"><div class="caps">Методы classList</div>' + btn('add', 'sale') + btn('remove', 'sale') + btn('toggle', 'hit') + btn('toggle', 'sold') + btn('contains', 'hit') + '<button class="secondary" data-action="cl-reset">↺ Сначала</button></div>'
-          + '<div class="cl-stage"><div class="cl-card ' + cls.join(' ') + '"><b>Какао</b><span>220 сом</span><i>Купить</i></div>'
-          + '<div class="cl-name"><span class="caps">card.className</span>' + h.inlineCode('"' + cls.join(' ') + '"') + '</div>' + last + '</div></div>';
-      },
-    },
-    actions: {
-      cl: (st, v) => {
-        const [act, name] = v.split(':');
-        st.cls = st.cls || ['card'];
-        let res;
-        if (act === 'add') { if (!st.cls.includes(name)) st.cls.push(name); res = 'undefined'; }
-        if (act === 'remove') { st.cls = st.cls.filter((c) => c !== name); res = 'undefined'; }
-        if (act === 'toggle') { if (st.cls.includes(name)) { st.cls = st.cls.filter((c) => c !== name); res = false; } else { st.cls.push(name); res = true; } }
-        if (act === 'contains') res = st.cls.includes(name);
-        st.last = ['card.classList.' + act + '("' + name + '")', res];
-      },
-      'cl-reset': (st) => { st.cls = ['card']; st.last = null; },
     },
 
     guess: {
-      main: {
-        prompt: 'что будет?', cols: 4,
-        items: [['el.textContent = 5 + 5', 'текст «10»', 'string'], ['el.textContent = "<b>Hi</b>"', 'видно <b>Hi</b> с тегами', 'string'], ['el.innerHTML = "<b>Hi</b>"', 'жирное Hi', 'element'], ['toggle("hit") — класс был', 'false: класс убран', 'boolean'],
-          ['el.style.fontSize = 20', 'ничего: нужно "20px"', 'error'], ['el.className = "new"', 'ВСЕ классы заменены', 'string'], ['card.dataset.price', '"180" — строка', 'string'], ['btn.disabled = true', 'кнопка выключена', 'boolean']],
+      // угадываем ДО объяснения: у каждой карточки свой вопрос и «почему»; код — не длиннее 4 строк
+      text: {
+        prompt: 'что станет?', cols: 2,
+        items: [
+          ['const h = document.querySelector("h1");\nh.textContent = "Вечер";', 'заголовок «Вечер»', 'string', 'Что станет на странице?', 'Записали новый текст — страница поменялась сразу, без перезагрузки.'],
+          ['document.querySelector("#count").textContent = 2 + 1;', '«3»', 'string', 'Что покажет счётчик?', 'Сначала посчиталось 3, потом стало текстом на странице.'],
+          ['const h = document.querySelector("h1");\nh.textContent = "Вечер";\nconsole.log(h.textContent);', 'Вечер', 'string', 'Что выведется?', 'Читаем то, что только что записали.'],
+          ['const btn = document.querySelector("button");\nbtn.disabled = true;', 'кнопка выключена', 'boolean', 'Что станет с кнопкой?', '`disabled = true` — кнопку нельзя нажать, она серая.'],
+        ],
+      },
+      html: {
+        prompt: 'что увидит человек?', cols: 2,
+        items: [
+          ['box.textContent = "<b>Чай</b>";', '<b>Чай</b> — с тегами', 'string', 'Что увидит человек?', '`textContent` ничего не разбирает — теги покажутся как текст.'],
+          ['box.innerHTML = "<b>Чай</b>";', 'жирное «Чай»', 'element', 'Что увидит человек?', '`innerHTML` разбирает строку как HTML — тег сработал.'],
+          ['menu.innerHTML = "<li>Чай</li><li>Кофе</li>";', 'два пункта списка', 'element', 'Что появится в списке?', 'Через `innerHTML` можно вставить сразу несколько элементов.'],
+          ['// message — текст, который человек написал в чат\nbox.innerHTML = message;', 'опасно', 'error', 'Можно ли так?', 'Человек может вписать в сообщение свой код. Чужой текст — только `textContent`.'],
+        ],
+      },
+      class: {
+        prompt: 'какие классы?', cols: 2,
+        items: [
+          ['card.classList.add("hit");', '"card hit"', 'string', 'У карточки класс "card". Что станет?', 'Остальные классы не трогаются — добавился ещё один.'],
+          ['card.classList.toggle("hit");\ncard.classList.toggle("hit");\nconsole.log(card.classList.contains("hit"));', 'false', 'boolean', 'Сначала класса hit нет. Что выведется?', 'Первый `toggle` добавил, второй убрал.'],
+          ['card.className = "hit";', '"hit" — card пропал', 'error', 'Было "card sale". Что станет?', '`className =` заменяет ВСЕ классы. Для одного — `classList`.'],
+          ['card.classList.remove("sale");', '"card"', 'string', 'Было "card sale". Что станет?', 'Убрали только `sale`, остальные на месте.'],
+        ],
+      },
+      style: {
+        prompt: 'сработает?', cols: 2,
+        items: [
+          ['title.style.color = "tomato";', 'заголовок красный', 'string', 'Что станет?', 'Как CSS-свойство `color`, только записано из JavaScript.'],
+          ['title.style.fontSize = 40;', 'ничего', 'error', 'Что станет?', 'Нужна строка с единицами, как в CSS: `"40px"`.'],
+          ['title.style.background-color = "red";', 'SyntaxError', 'error', 'Что будет?', 'Дефис в JavaScript — это минус. Свойство пишется слитно: `backgroundColor`.'],
+          ['title.style.backgroundColor = "#fff4e6";', 'светлый фон', 'string', 'Что станет?', '`background-color` в JavaScript — `backgroundColor`.'],
+        ],
+      },
+      attr: {
+        prompt: 'что вернёт?', cols: 2,
+        items: [
+          ['img.src = "tea.png";', 'другая картинка', 'string', 'Что станет?', 'У `img` свойство `src` — путь к картинке. Поменяли — картинка новая.'],
+          ['// <article data-price="180">\ncard.dataset.price', '"180"', 'string', 'Что вернёт?', '`data-price` читается через `dataset.price`. Как всё со страницы — строка.'],
+          ['// <div data-old-price="200">\ncard.dataset.oldPrice', '"200"', 'string', 'Что вернёт?', 'Дефис в имени становится заглавной буквой: `oldPrice`.'],
+          ['block.hidden = true;', 'блок спрятан', 'boolean', 'Что станет?', '`hidden` — спрятать элемент, как будто его нет.'],
+        ],
       },
     },
 
     slides: [
-      { type: 'cover', section: 'Начало', minutes: 1, notes: 'Урок 15. На прошлом уроке нашли элементы — сегодня меняем их. Всё происходит при загрузке страницы; по клику — на следующем уроке (события). План: 5 — разминка, 40 — теория с демо, 25 — вместе, 15 — сами, 5 — шпаргалка.' },
-      { type: 'quiz', tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>поиск</em>', lead: 'Прошлый урок: что вернёт поиск, если ничего нет?', minutes: 2,
+      { self: "Тема урока — меняем найденные элементы: текст, классы, стили и атрибуты. Страница меняется сразу, без перезагрузки. По клику — на следующем уроке.\n\nНа обложке — что вы сможете после урока. В конце вернётесь к этому списку и проверите себя.", type: 'cover', section: 'Начало', minutes: 1, notes: 'На прошлом уроке нашли элементы — сегодня меняем их. Всё происходит при загрузке страницы; по клику — на уроке про события. Прочитайте 5 пунктов «вы сможете».' },
+      { self: "Разминка по уроку 14: `querySelector` без совпадений отдаёт `null`, а `querySelectorAll` — пустой список с длиной 0.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>поиск</em>', lead: 'Урок 14: что вернёт, если ничего нет?', minutes: 2,
         code: 'const a = document.querySelector(".nope");\nconst b = document.querySelectorAll(".nope");\nconsole.log(a, b.length);', question: 'Что выведется?', choices: ['null 0', 'null null', 'undefined 0', 'Ошибка'], correct: 0,
-        explain: '`querySelector` без совпадений → `null`, `querySelectorAll` → пустой список с `length` 0.', notes: '' },
-      { type: 'theory', tag: 'идея', section: 'Идея', title: 'Элемент — это <em>ссылка</em>', lead: 'В переменной не копия, а ссылка на объект на странице. Меняем свойство — меняется страница.', minutes: 3,
+        explain: '`querySelector` без совпадений → `null`, `querySelectorAll` → пустой список с `length` 0.', notes: 'Голосование с устройств (кнопка на слайде).' },
+      { self: "Разминка по уроку 13: `b = a` — не копия, а вторая ссылка на тот же объект. Меняем через `b` — видно через `a`.\n\nСегодня так же: элемент в переменной — ссылка на элемент на странице.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>ссылки</em>', lead: 'Урок 13 — сегодня так меняем страницу.', minutes: 2,
+        code: 'const a = { title: "Чай" };\nconst b = a;\nb.title = "Кофе";\nconsole.log(a.title);', question: 'Что выведется?', choices: ['Кофе', 'Чай', 'undefined', 'Ошибка'], correct: 0,
+        explain: '`a` и `b` — ссылки на один объект. Сегодня в переменной будет ссылка на элемент страницы: поменяли через неё — поменялась страница.', notes: 'Если много «Чай» — вернитесь к уроку 13, слайд «Ссылка или ксерокопия».' },
+
+      // ── без кода
+      { self: "Прежде чем писать код — как вообще меняют страницу. Табло в аэропорту не печатают заново — меняют одну строчку. Табличку «Открыто / Закрыто» не рисуют — переворачивают.\n\nСо страницей так же: находим элемент и меняем у него одно — текст или класс.", type: 'life', id: 'life', tag: 'без кода', section: 'Идея', title: 'Табло <em>и табличка</em>', lead: 'Страницу не собирают заново — меняют одно место.', minutes: 2, notes: 'Без кода. Спросите: «как сайт показывает новое сообщение — перезагружает страницу?» Нет — меняет одно место.' },
+
+      // ── тема 1: textContent
+      { self: "Это новая запись — её ещё не объясняли. Подумайте, что станет на странице, и только потом откройте карточку — под ответом будет объяснение. Ошибиться не страшно: когда сначала думаешь сам, объяснение запоминается лучше.", type: 'guess', demo: 'text', tag: 'как думаете', section: 'Текст', title: 'Что станет <em>на странице</em>?', lead: 'Новое: запись — элемент.textContent = "…".', minutes: 2, notes: 'Главное: то же свойство, что читали на уроке 14, теперь слева от =.' },
+      { id: 'text', focus: [[7, 7], [4, 4], [7, 10]], self: "В переменной лежит не копия, а ссылка на элемент на странице (урок 13). Поэтому, записав в свойство, мы меняем сам элемент — и браузер сразу перерисовывает страницу.\n\nСправа от `=` — читаем (урок 14), слева — записываем: `title.textContent = \"Витрина «Вечер»\"`.\n\nТак же работают `disabled` у кнопки и другие свойства: `btn.disabled = true` — кнопку нельзя нажать.", type: 'theory', tag: 'тема 1 из 5', section: 'Текст', title: 'textContent — <em>записать текст</em>', lead: 'Как табло: поменяли строчку — табло обновилось.', minutes: 3,
         code: 'const title = document.querySelector("h1");\n\n// читаем (урок 14)\nconsole.log(title.textContent);\n\n// записываем (сегодня)\ntitle.textContent = "Витрина «Вечер»";\n\n// страница поменялась сразу —\n// перезагрузка не нужна',
-        items: [['Ссылка на элемент', 'Как в уроке 13: две «стрелки» на один объект. Меняем через переменную — меняется сам элемент.', 'reference — ссылка'], ['Чтение и запись', 'Слева от `=` — записываем, справа — читаем.', 'getter / setter — чтение / запись'], ['Без перезагрузки', 'Браузер сразу перерисовывает страницу. Так работают все современные сайты.', 'DOM manipulation — изменение DOM']],
-        notes: 'Свяжите с уроком 13 (ссылки и копии): элемент в переменной — ссылка, как объект в памяти.' },
-      { type: 'dom', demo: 'change', tag: 'по шагам', section: 'textContent и classList', title: 'Меняем <em>витрину</em>', lead: 'Слева код, справа — живая страница. Каждый шаг — изменение.', minutes: 5, notes: 'Перед каждым шагом спрашивайте: «что изменится на странице?». Особенно — шаг с remove("sale"): у карточки остались классы card и hit.' },
-      { type: 'theory', tag: 'innerHTML', section: 'textContent и innerHTML', title: '<em>textContent</em> или <em>innerHTML</em>', lead: 'Оба меняют содержимое. Разница — что делать с тегами внутри строки.', minutes: 3,
-        code: 'el.textContent = "<b>Чай</b>";\n// на странице: <b>Чай</b> — теги видны\n\nel.innerHTML = "<b>Чай</b>";\n// на странице: жирное Чай\n\n// ⚠ текст от пользователя — только textContent\nel.textContent = userInput;',
-        items: [['textContent', 'Всё — просто текст. Безопасно для любых данных.', 'textContent — текст'], ['innerHTML', 'Строка разбирается как HTML: теги становятся элементами.', 'innerHTML — HTML внутри'], ['Безопасность', 'В innerHTML нельзя вставлять ввод пользователя: туда могут подсунуть вредный код.', 'XSS — межсайтовый скриптинг']],
+        items: [['Как читать', '`title.textContent = "…"` — «запиши в заголовок новый текст».', 'textContent — текст элемента'], ['Чтение и запись', 'Справа от `=` — читаем, слева — записываем.', 'getter / setter — чтение / запись'], ['Без перезагрузки', 'Браузер сразу перерисовывает страницу. Так работают все современные сайты.', 'DOM manipulation — изменение страницы']],
+        notes: 'Свяжите с уроком 13: элемент в переменной — ссылка, как объект в памяти.' },
+      { self: "Слева код, справа — живая витрина. Каждый шаг — изменение. Нажимайте «Дальше» и до нажатия угадывайте: что изменится на странице?", type: 'dom', demo: 'change', tag: 'по шагам', section: 'Текст', title: 'Меняем <em>витрину</em>', lead: 'Слева код, справа — живая страница.', minutes: 3, notes: 'Перед каждым шагом спрашивайте: «что изменится на странице?». Особенно — шаг с remove("sale"): у карточки остались классы card и hit.' },
+      { self: "Откройте VS Code и напишите сами. Под данными — витрина. Справа: что сделать и заготовка, где вместо ___ впишите своё. Нажмите «Показать решение» — витрина на слайде поменяется.", type: 'try', tag: 'заполните пропуски', section: 'Текст', title: 'Вечерняя <em>витрина</em>', lead: 'Какое свойство и какой селектор вписать?', minutes: 2, lang: 'js', file: 'script.js', zoom: 0.9,
+        code: [['index.html', '<h1>Витрина «Утро»</h1>\n<p>В корзине: <span id="count">0</span></p>']], task: 'Поменяйте заголовок на «Витрина «Вечер»» и поставьте в корзину 3. Выведите новый заголовок в консоль.',
+        how: 'const title = document.querySelector("h1");\ntitle.___ = "Витрина «Вечер»";\ndocument.querySelector("___").textContent = 3;\nconsole.log(title.textContent);', answer: 'const title = document.querySelector("h1");\ntitle.textContent = "Витрина «Вечер»";\ndocument.querySelector("#count").textContent = 3;\nconsole.log(title.textContent);', expect: ['Витрина «Вечер»'],
+        page: PAGE, pageOpen: run('const title = document.querySelector("h1");\ntitle.textContent = "Витрина «Вечер»";\ndocument.querySelector("#count").textContent = 3;'), base: TRY_CSS + CSS,
+        lines: [['title.textContent = …', 'новый текст заголовка.'], ['"#count"', 'счётчик корзины по id.'], ['= 3', 'число станет текстом «3».']], notes: 'Покажите: решение поменяло витрину прямо на слайде.' },
+
+      // ── тема 2: innerHTML
+      { self: "Новое: `innerHTML` — вставить не текст, а разметку. Подумайте, что увидит человек, и только потом откройте карточку.", type: 'guess', demo: 'html', tag: 'как думаете', section: 'innerHTML', title: 'Тег <em>или текст</em>?', lead: 'Новое: innerHTML — вставить разметку.', minutes: 2, notes: 'Последняя карточка — про безопасность. Пусть объяснят, почему опасно.' },
+      { id: 'html', focus: [[3, 4], [6, 7], [9, 11]], self: "`textContent` и `innerHTML` оба меняют содержимое элемента. Разница — что делать с тегами внутри строки.\n\n`textContent` показывает всё как текст — теги видны. `innerHTML` разбирает строку как HTML — теги становятся элементами: так можно вставить сразу список.\n\nВажно: текст, который ввёл человек, — только через `textContent`. Иначе он может вписать свой код, и тот выполнится на странице.", type: 'theory', tag: 'тема 2 из 5', section: 'innerHTML', title: 'innerHTML — <em>разметка</em>', lead: 'Как вставить в рамку готовую картинку, а не надпись о ней.', minutes: 2,
+        code: 'const box = document.querySelector("#box");\n\nbox.textContent = "<b>Чай</b>";\n// на странице: <b>Чай</b> — теги видны\n\nbox.innerHTML = "<b>Чай</b>";\n// на странице: жирное Чай\n\n// текст от человека — только textContent\nconst message = "<img src=x onerror=alert(1)>";\nbox.textContent = message;',
+        items: [['Как читать', '`box.innerHTML = "<b>Чай</b>"` — «вставь внутрь эту разметку».', 'innerHTML — HTML внутри'], ['textContent', 'Всё — просто текст. Безопасно для любых данных.', 'textContent — текст'], ['Безопасность', 'Чужой текст в `innerHTML` — дыра: туда подсунут код.', 'XSS — межсайтовый скриптинг']],
         notes: 'XSS — главная уязвимость фронтенда. Правило простое: чужой текст — только через textContent.' },
-      { type: 'html', tag: 'сравнение', section: 'textContent и innerHTML', title: 'Одна строка — <em>два результата</em>', lead: 'Выберите строку и сравните, что покажет страница.', minutes: 3, picks: ['Чай', '<b>Чай</b>', '<i>скидка</i> 10%', '<ul><li>Чай</li><li>Кофе</li></ul>', '5 < 10'],
-        notes: 'Последний пример «5 < 10» — знак < в innerHTML может «съесть» текст в некоторых случаях. textContent показывает как есть.' },
-      { type: 'quiz', tag: 'проверка', section: 'textContent и innerHTML', title: 'Что увидит <em>пользователь</em>?', lead: 'Вставили строку с тегами.', minutes: 1,
+      { self: "Выберите строку сверху и сравните, что покажет страница через `textContent` и через `innerHTML`.", type: 'html', tag: 'сравнение', section: 'innerHTML', title: 'Одна строка — <em>два результата</em>', lead: 'Выберите вариант сверху — слева и справа разная картина.', minutes: 2, picks: ['Чай', '<b>Чай</b>', '<i>скидка</i> 10%', '<ul><li>Чай</li><li>Кофе</li></ul>', '5 < 10'],
+        notes: 'Последний пример «5 < 10» — знак < в innerHTML может «съесть» текст. textContent показывает как есть.' },
+      { self: "Откройте VS Code и напишите сами: на витрине есть пустой список `#menu`. Нажмите «Показать решение» — в нём появятся пункты.", type: 'try', tag: 'заполните пропуски', section: 'innerHTML', title: 'Меню <em>одной строкой</em>', lead: 'Какое свойство вставит теги как элементы?', minutes: 2, lang: 'js', file: 'script.js', zoom: 0.9,
+        code: [['index.html', '<!-- под витриной пустой список -->\n<ul id="menu"></ul>']], task: 'Вставьте в `#menu` два пункта: Чай и Кофе. Выведите, сколько элементов стало внутри.',
+        how: 'const menu = document.querySelector("#menu");\nmenu.___ = "<li>Чай</li><li>Кофе</li>";\nconsole.log(menu.children.___);', answer: 'const menu = document.querySelector("#menu");\nmenu.innerHTML = "<li>Чай</li><li>Кофе</li>";\nconsole.log(menu.children.length);', expect: ['2'],
+        page: PAGE, pageOpen: run('document.querySelector("#menu").innerHTML = "<li>Чай</li><li>Кофе</li>";'), base: TRY_CSS + CSS,
+        lines: [['menu.innerHTML = …', 'строка разобрана как HTML.'], ['<li>…</li><li>…</li>', 'два новых пункта списка.'], ['children.length', 'внутри — 2 элемента.']], notes: 'Спросите: «а через textContent?» → один пункт с видимыми тегами.' },
+      { self: "Проверьте себя: строку с тегами записали через `textContent`. Что будет на странице?", type: 'quiz', vote: true, tag: 'проверка', section: 'innerHTML', title: 'Что увидит <em>человек</em>?', lead: 'Вставили строку с тегами.', minutes: 2,
         code: 'const box = document.querySelector("#box");\nbox.textContent = "<b>Скидка</b>";', question: 'Что будет на странице?', choices: ['жирное «Скидка»', 'текст <b>Скидка</b> вместе с тегами', 'пусто', 'ошибка'], correct: 1,
-        explain: '`textContent` ничего не разбирает — теги покажутся как текст. Жирным было бы через `innerHTML`.', notes: '' },
-      { type: 'theory', tag: 'classList', section: 'Классы', title: '<em>classList</em> — пульт классов', lead: 'Внешний вид описан в CSS. JS только включает и выключает классы.', minutes: 3,
-        code: 'card.classList.add("hit");        // добавить\ncard.classList.remove("sale");    // убрать\ncard.classList.toggle("sold");    // есть → убрать,\n                                  // нет → добавить\ncard.classList.contains("hit");   // true / false\n\ncard.className = "card";  // ⚠ заменит ВСЕ классы',
-        items: [['add и remove', 'Добавить или убрать один класс. Остальные классы не трогаются.', 'classList — список классов'], ['toggle', 'Переключатель: был — убрать, не было — добавить. Вернёт `true`, если класс теперь есть.', 'toggle — переключить'], ['contains', 'Проверка: есть ли класс. Удобно в условиях `if`.', 'contains — содержит']],
-        notes: 'toggle — основа всех «избранное», «тёмная тема», «открыть меню». Это будет на уроке про события.' },
-      { type: 'classes', tag: 'пульт', section: 'Классы', title: 'Пульт <em>классов</em>', lead: 'Нажимайте методы — смотрите на карточку и её className.', minutes: 3, notes: 'Нажмите toggle("hit") два раза — покажите, что второй раз он вернул false. contains — ничего не меняет, только отвечает.' },
-      { type: 'quiz', tag: 'проверка', section: 'Классы', title: 'Дважды <em>toggle</em>', lead: 'У карточки сначала нет класса hit.', minutes: 1,
-        code: 'card.classList.toggle("hit");\ncard.classList.toggle("hit");\nconsole.log(card.classList.contains("hit"));', question: 'Что выведется?', choices: ['true', 'false', '"hit"', 'Ошибка'], correct: 1,
-        explain: 'Первый `toggle` добавил класс, второй — убрал. `contains` → `false`.', notes: '' },
-      { type: 'theory', tag: 'style', section: 'Стили', title: 'Свойство <em>style</em>', lead: 'Можно задать CSS прямо из JS. Но лучше — классом.', minutes: 2,
-        code: 'title.style.color = "tomato";\ntitle.style.backgroundColor = "#fff4e6"; // не background-color\ntitle.style.fontSize = "40px";            // с единицами!\n\ntitle.style.fontSize = 40;   // ✗ ничего не будет\n\n// правило: стиль — в CSS-класс,\n// JS — classList.add("big")',
-        items: [['camelCase', '`background-color` → `backgroundColor`, `font-size` → `fontSize`.', 'camelCase — верблюжий регистр'], ['Строка с единицами', 'Значение — как в CSS: `"40px"`, `"2rem"`, `"#fff"`.', 'CSS units — единицы'], ['Лучше классом', 'Стили в CSS легче менять и переиспользовать. `style` — для значений, которые считает JS.', 'inline style — встроенный стиль']],
+        explain: '`textContent` ничего не разбирает — теги покажутся как текст. Жирным было бы через `innerHTML`.', notes: 'Голосование с устройств.' },
+
+      // ── тема 3: classList
+      { self: "Новое: менять оформление классами. Подумайте, какие классы останутся, и только потом откройте карточку.", type: 'guess', demo: 'class', tag: 'как думаете', section: 'Классы', title: 'Какие <em>классы</em> останутся?', lead: 'Новое: classList — добавить, убрать, переключить.', minutes: 2, notes: 'Третья карточка — ловушка: className заменяет все классы.' },
+      { id: 'class', focus: [[3, 3], [5, 6], [9, 9]], self: "Внешний вид описан в CSS-классах, а JavaScript только включает и выключает классы. Это пульт.\n\n`add` — добавить класс, `remove` — убрать, `toggle` — переключить (был — убрать, не было — добавить), `contains` — проверить, есть ли. Остальные классы не трогаются.\n\n`className = \"…\"` заменяет ВСЕ классы сразу — для одного класса не годится.", type: 'theory', tag: 'тема 3 из 5', section: 'Классы', title: 'classList — <em>пульт классов</em>', lead: 'Как выключатели в комнате: свет и музыку включают по отдельности.', minutes: 2,
+        code: 'const card = document.querySelector(".card");\n\ncard.classList.add("hit");        // добавить\ncard.classList.remove("sale");    // убрать\ncard.classList.toggle("sold");    // есть → убрать,\n                                  // нет → добавить\ncard.classList.contains("hit");   // true / false\n\ncard.className = "card";  // заменит ВСЕ классы',
+        items: [['Как читать', '`card.classList.add("hit")` — «добавь карточке класс hit». Остальные на месте.', 'classList — список классов'], ['toggle', 'Переключатель: был — убрать, не было — добавить. Основа «избранного» и тёмной темы.', 'toggle — переключить'], ['className', '`className =` заменяет все классы. Для одного — `classList`.', 'className — все классы строкой']],
+        notes: 'toggle — основа «избранное», «тёмная тема», «открыть меню». Это будет на уроке про события.' },
+      { self: "Откройте VS Code и напишите сами: отметьте «Какао» как хит. Нажмите «Показать решение» — на витрине появится значок «ХИТ».", type: 'try', tag: 'заполните пропуски', section: 'Классы', title: 'Какао — <em>хит</em>', lead: 'Какие два метода classList вписать?', minutes: 2, lang: 'js', file: 'script.js', zoom: 0.9,
+        code: [['index.html', '<article class="card sale" data-price="220">\n  <h2>Какао</h2> …\n</article>']], task: 'У карточки `.card.sale` добавьте класс `hit` и уберите `sale`. Выведите классы карточки.',
+        how: 'const cocoa = document.querySelector(".card.sale");\ncocoa.classList.___("hit");\ncocoa.classList.___("sale");\nconsole.log(cocoa.className);', answer: 'const cocoa = document.querySelector(".card.sale");\ncocoa.classList.add("hit");\ncocoa.classList.remove("sale");\nconsole.log(cocoa.className);', expect: ['card hit'],
+        page: PAGE, pageOpen: run('const cocoa = document.querySelector(".card.sale");\ncocoa.classList.add("hit");\ncocoa.classList.remove("sale");'), base: TRY_CSS + CSS,
+        lines: [['classList.add("hit")', 'появилась рамка и «ХИТ» — так описано в CSS.'], ['classList.remove("sale")', 'скидка пропала.'], ['className', 'осталось «card hit».']], notes: 'Спросите: «а className = "hit"?» → карточка потеряет оформление card.' },
+      { self: "Проверьте себя: два `toggle` подряд. Есть ли класс в конце?", type: 'quiz', vote: true, tag: 'проверка', section: 'Классы', title: 'Дважды <em>toggle</em>', lead: 'У карточки сначала нет класса hit.', minutes: 2,
+        code: 'const card = document.querySelector(".card");\ncard.classList.toggle("hit");\ncard.classList.toggle("hit");\nconsole.log(card.classList.contains("hit"));', question: 'Что выведется?', choices: ['true', 'false', '"hit"', 'Ошибка'], correct: 1,
+        explain: 'Первый `toggle` добавил класс, второй — убрал. `contains` → `false`.', notes: 'Голосование с устройств.' },
+
+      // ── тема 4: style
+      { self: "Новое: задать стиль прямо из JavaScript. Подумайте, сработает ли, и только потом откройте карточку.", type: 'guess', demo: 'style', tag: 'как думаете', section: 'Стили', title: 'Сработает <em>ли стиль</em>?', lead: 'Новое: style — CSS прямо из JavaScript.', minutes: 2, notes: 'Две ловушки: без "px" и с дефисом.' },
+      { id: 'style', focus: [[3, 3], [4, 5], [7, 7]], self: "`элемент.style.свойство = \"значение\"` — задать CSS прямо из JavaScript.\n\nСвойства с дефисом пишутся слитно, с заглавной буквой: `background-color` → `backgroundColor`, `font-size` → `fontSize` — дефис в JS означал бы минус. Значение — строка, как в CSS: `\"40px\"`.\n\nПравило команды: постоянное оформление — в CSS-классах, а `style` — для значений, которые считает JavaScript.", type: 'theory', tag: 'тема 4 из 5', section: 'Стили', title: 'style — <em>CSS из кода</em>', lead: 'Как поправить одну деталь на месте, не перекрашивая всю комнату.', minutes: 2,
+        code: 'const title = document.querySelector("h1");\n\ntitle.style.color = "tomato";\ntitle.style.backgroundColor = "#fff4e6"; // не background-color\ntitle.style.fontSize = "40px";            // с единицами!\n\ntitle.style.fontSize = 40;   // ничего не будет\n\n// правило: стиль — в CSS-класс,\n// JavaScript — classList.add("big")',
+        items: [['Как читать', '`title.style.color = "tomato"` — «у заголовка свойство CSS color сделай tomato».', 'inline style — стиль в атрибуте'], ['Слитно', '`background-color` → `backgroundColor`, `font-size` → `fontSize`.', 'camelCase — верблюжий регистр'], ['С единицами', 'Значение — как в CSS: `"40px"`. Число без единиц не сработает.', 'CSS units — единицы']],
         notes: 'Когда style оправдан: ширина полоски прогресса в процентах, позиция при перетаскивании — значения, которые вычисляются.' },
-      { type: 'dom', demo: 'style', tag: 'по шагам', section: 'Стили', title: 'Стиль из <em>JavaScript</em>', lead: 'Меняем цвет, фон и размер заголовка.', minutes: 3, notes: 'Покажите, что fontSize = 40 без "px" не работает — в демо это ловушка на слайде теории.' },
-      { type: 'theory', tag: 'атрибуты', section: 'Атрибуты', title: 'Картинки, ссылки, <em>data-</em>', lead: 'У многих атрибутов есть одноимённое свойство.', minutes: 3, lang: 'js',
-        code: 'img.src = "img/tea.png";\nimg.alt = "Чашка чая";\nlink.href = "https://instagram.com/utro";\nbtn.disabled = true;\nblock.hidden = true;     // спрятать\n\n// <article data-price="180" data-old-price="200">\ncard.dataset.price       // "180"\ncard.dataset.oldPrice    // "200" — camelCase',
-        items: [['Свойства-атрибуты', '`src`, `alt`, `href`, `disabled`, `hidden` — меняем напрямую.', 'attribute — атрибут'], ['data-атрибуты', 'Свои данные в HTML: `data-price="180"`. Читаем через `dataset`.', 'dataset — data-атрибуты'], ['Имя через дефис', '`data-old-price` → `dataset.oldPrice`. Значение — всегда строка.', 'camelCase — верблюжий регистр']],
+      { self: "Меняем цвет, фон и размер заголовка. Нажимайте «Дальше» и следите за витриной справа.", type: 'dom', demo: 'style', tag: 'по шагам', section: 'Стили', title: 'Стиль из <em>JavaScript</em>', lead: 'Меняем цвет, фон и размер заголовка.', minutes: 2, notes: 'В конце — правило команды: внешний вид в классах.' },
+      { self: "Откройте VS Code и напишите сами: нажмите «Показать решение» — заголовок витрины станет крупным и красным.", type: 'try', tag: 'заполните пропуски', section: 'Стили', title: 'Крупный <em>красный заголовок</em>', lead: 'Какое свойство и какое значение вписать?', minutes: 2, lang: 'js', file: 'script.js', zoom: 0.9,
+        code: [['index.html', '<h1>Витрина «Утро»</h1>']], task: 'Сделайте заголовок цветом `tomato` и размером 40 пикселей. Выведите размер в консоль.',
+        how: 'const title = document.querySelector("h1");\ntitle.style.___ = "tomato";\ntitle.style.fontSize = "___";\nconsole.log(title.style.fontSize);', answer: 'const title = document.querySelector("h1");\ntitle.style.color = "tomato";\ntitle.style.fontSize = "40px";\nconsole.log(title.style.fontSize);', expect: ['40px'],
+        page: PAGE, pageOpen: run('const title = document.querySelector("h1");\ntitle.style.color = "tomato";\ntitle.style.fontSize = "40px";'), base: TRY_CSS + CSS,
+        lines: [['style.color', 'цвет текста.'], ['"40px"', 'строка с единицами, как в CSS.'], ['style.fontSize', 'читаем то, что записали.']], notes: 'Спросите: «а fontSize = 40?» → ничего не поменяется.' },
+
+      // ── тема 5: атрибуты
+      { self: "Новое: картинки, ссылки и свои данные в HTML. Подумайте, что вернёт, и только потом откройте карточку.", type: 'guess', demo: 'attr', tag: 'как думаете', section: 'Атрибуты', title: 'Что внутри <em>атрибута</em>?', lead: 'Новое: src, href, hidden и свои data-поля.', minutes: 2, notes: 'Третья карточка: дефис в имени data-атрибута превращается в заглавную букву.' },
+      { id: 'attr', focus: [[6, 7], [11, 12], [12, 12]], self: "У многих атрибутов есть свойство с тем же именем: `img.src` — картинка, `img.alt` — подпись, `link.href` — адрес ссылки, `btn.disabled` — выключить кнопку, `block.hidden` — спрятать.\n\nСвои данные можно хранить прямо в HTML: `data-price=\"180\"`. Читают их через `dataset`: `card.dataset.price`. Имя через дефис становится слитным: `data-old-price` → `dataset.oldPrice`. Значение — строка.", type: 'theory', tag: 'тема 5 из 5', section: 'Атрибуты', title: 'Картинки, ссылки, <em>data-</em>', lead: 'Как бирка на товаре: цена записана прямо на нём.', minutes: 2,
+        code: 'const img = document.querySelector("img");\nconst link = document.querySelector("a");\nconst btn = document.querySelector("button");\nconst card = document.querySelector(".card");\n\nimg.src = "img/tea.png";\nimg.alt = "Чашка чая";\nlink.href = "https://instagram.com/utro";\nbtn.disabled = true;\n\n// <article data-price="180" data-old-price="200">\nconsole.log(card.dataset.price);      // "180"\nconsole.log(card.dataset.oldPrice);   // "200"',
+        items: [['Как читать', '`img.src = "…"` — «поменяй картинке путь». Как атрибут в HTML, только из JS.', 'attribute — атрибут'], ['dataset', '`data-price` → `dataset.price`. Свои данные прямо в HTML.', 'dataset — data-атрибуты'], ['Слитно и строкой', '`data-old-price` → `dataset.oldPrice`. Значение — всегда строка.', 'camelCase — верблюжий регистр']],
         notes: 'getAttribute / setAttribute тоже есть — для редких атрибутов. Для основных удобнее свойства.' },
-      { type: 'dom', demo: 'data', tag: 'по шагам', section: 'Атрибуты', title: 'Скидка из <em>data-price</em>', lead: 'Цены лежат в атрибутах — пересчитываем все карточки сразу.', minutes: 4, notes: 'Свяжите с уроками 11–12: forEach по списку. card.querySelector — поиск внутри элемента, а не во всём документе.' },
-      { type: 'guess', tag: 'игра', section: 'Закрепление', title: 'Что <em>будет</em>?', lead: 'Ученик отвечает — кликните по карточке, чтобы проверить.', minutes: 4, notes: 'Самые важные: style без px, className заменяет всё, dataset — строка.' },
-      { type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>не меняется</em>?', lead: 'Сначала группа объясняет причину. Потом откройте исправление.', minutes: 4, notes: 'Требуйте называть причину словами.' },
-      { type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Вместе: <em>распродажа</em>', lead: 'Страница готова. По ТЗ меняем витрину и проверяем результат на странице и в консоли.', minutes: 25, notes: 'Сценарий — teacher/JOINT-GUIDE.md. После каждого шага смотрим И на страницу, И в консоль.' },
-      { type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: 'Самостоятельно: <em>профиль игрока</em>', lead: 'Те же приёмы на другой странице.', minutes: 15, notes: 'Спрашивайте: «текст или классом?», «где лежит число?».' },
-      { type: 'glossary', tag: 'словарь', section: 'Итог', title: 'Словарь <em>разработчика</em>', lead: 'Как это называют в документации, на собеседованиях и в команде.', minutes: 3, notes: 'Вы говорите русский термин — группа хором английский.' },
-      { type: 'summary', part: 'concepts', tag: 'шпаргалка 1/2', section: 'Итог', title: 'Шпаргалка: <em>главное</em>', lead: 'Весь урок на одном экране.', minutes: 3, notes: 'Пусть сфотографируют или скачают.' },
-      { type: 'summary', part: 'exceptions', tag: 'шпаргалка 2/2', section: 'Итог', title: 'Шпаргалка: <em>ловушки</em>', lead: 'Именно эти случаи дают ошибки в домашке.', minutes: 2, notes: 'Спросите 2–3 пункта: «почему так?»' },
-      { type: 'end', section: 'Итог', minutes: 1, notes: 'Домашнее задание: карточка товара оживает. Страница готова, ТЗ в script.js.' },
+      { self: "Цены лежат в атрибутах `data-price` — пересчитываем все карточки сразу. Нажимайте «Дальше» и следите за ценами справа.", type: 'dom', demo: 'data', tag: 'по шагам', section: 'Атрибуты', title: 'Скидка из <em>data-price</em>', lead: 'Цены лежат в атрибутах — пересчитываем все карточки сразу.', minutes: 3, notes: 'card.querySelector — поиск внутри элемента, а не во всём документе.' },
+      { self: "Откройте VS Code и напишите сами: нажмите «Показать решение» — у первой карточки цена станет со скидкой.", type: 'try', tag: 'заполните пропуски', section: 'Атрибуты', title: 'Скидка <em>на чай</em>', lead: 'Какой ключ dataset и какой множитель вписать?', minutes: 2, lang: 'js', file: 'script.js', zoom: 0.9,
+        code: [['index.html', '<article class="card" data-price="180">\n  <h2>Чай</h2>\n  <span class="price">180</span>\n</article>']], task: 'Прочитайте цену первой карточки из `data-price`, посчитайте цену со скидкой 10% и запишите в её `.price`. Выведите новую цену.',
+        how: 'const card = document.querySelector(".card");\nconst price = Number(card.dataset.___);\ncard.querySelector(".price").textContent = price * ___;\nconsole.log(card.querySelector(".price").textContent);', answer: 'const card = document.querySelector(".card");\nconst price = Number(card.dataset.price);\ncard.querySelector(".price").textContent = price * 0.9;\nconsole.log(card.querySelector(".price").textContent);', expect: ['162'],
+        page: PAGE, pageOpen: run('const card = document.querySelector(".card");\ncard.querySelector(".price").textContent = Number(card.dataset.price) * 0.9;'), base: TRY_CSS + CSS,
+        lines: [['card.dataset.price', '«180» — строка из атрибута.'], ['Number(…) * 0.9', '162 — скидка 10%.'], ['card.querySelector(".price")', 'цена именно этой карточки.']], notes: 'Спросите: «а что в data-price после этого?» → по-прежнему 180: данные целы.' },
+
+      { id: 'debug', self: "Шесть типичных ошибок при изменении страницы. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.", type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>не меняется</em>?', lead: 'Сначала причина — словами. Потом исправление.', minutes: 3, notes: 'Требуйте называть причину словами.' },
+      { self: "В классе этот код пишет преподаватель на экране, а группа подсказывает. Сделайте его сами.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code, а `index.html` — в браузере. Консоль: F12 → Console. HTML и CSS не трогаем — весь код в `script.js`. «Как:» — заготовка: вместо ___ впишите своё.\n\nПосле каждого шага: Ctrl+S → F5 → смотрите и на страницу, и в консоль.", type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Распродажа <em>на витрине</em>', lead: 'Пишет преподаватель, вы подсказываете: текстом, классом или атрибутом.', minutes: 18, notes: 'Пишете вы, группа подсказывает. После каждого шага смотрим И на страницу, И в консоль. Сценарий — teacher/JOINT-GUIDE.md.' },
+      { self: "Проверьте себя: это те же пункты, что были на обложке. Получится сделать каждый без подсказки? Если не уверены — нажмите «К слайду» и вернитесь к теме.\n\nПотом пройдите тест урока — так преподаватель увидит, что тема закрыта. Дальше — самостоятельная работа и домашнее задание.", type: 'end', section: 'Итог', minutes: 3, notes: 'Пусть каждый про себя ответит на 5 пунктов. Потом тест урока. Домашка: карточка товара оживает.' },
+      { self: "Весь урок на одном экране. Если какая-то строка непонятна — вернитесь к слайду с этой темой (кнопка «Слайды» внизу справа или клавиша G).", type: 'summary', part: 'concepts', tag: 'шпаргалка', section: 'Итог', title: 'Весь урок <em>на одном экране</em>', lead: 'Сфотографируйте или скачайте — она есть в архиве.', minutes: 1, notes: 'Не читайте — покажите и скажите, что она есть в архиве (SUMMARY.md).' },
+      { self: "Самостоятельная практика: профиль игрока. Те же приёмы на другой странице. Перед каждым шагом спросите себя: менять текстом, классом или атрибутом? где лежит число?\n\nПодсказка «Как:» есть только в первом шаге — дальше пишите сами.", type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: 'Профиль <em>игрока</em>', lead: 'Те же приёмы на другой странице.', minutes: 13, notes: 'Спрашивайте: «текст или классом?», «где лежит число?».' },
     ],
 
     bugs: [
-      { title: 'Размер не изменился', problem: 'Хотели заголовок размером 40px, а размер не изменился.', ask: 'Как CSS-значение пишется в JS?', task: 'Заголовок 40px.', got: 'Размер прежний.', bad: 'title.style.fontSize = 40;\n// размер не изменился', good: 'title.style.fontSize = "40px";', why: 'Значения CSS пишутся как в CSS — строкой с единицами.' },
-      { title: 'Код не запускается', problem: 'Хотели красный фон заголовка, а код не запустился: SyntaxError.', ask: 'Как в JS пишутся CSS-свойства с дефисом?', task: 'Красный фон заголовка.', got: 'SyntaxError.', bad: 'title.style.background-color = "red";\n// SyntaxError', good: 'title.style.backgroundColor = "red";', why: 'Дефис в JS — это минус. Свойства CSS в JS — camelCase.' },
-      { title: 'Пропали классы', problem: 'Хотели добавить карточке класс hit, а классы card и sale пропали.', ask: 'Что сделал className =?', task: 'Добавить карточке класс hit.', got: 'Классы card и sale пропали.', bad: 'card.className = "hit";\n// было "card sale" → стало "hit"', good: 'card.classList.add("hit");\n// "card sale hit"', why: '`className =` заменяет ВСЕ классы. Для одного класса — `classList`.' },
+      { title: 'Размер не изменился', problem: 'Хотели заголовок размером 40px, а размер не изменился.', ask: 'Как CSS-значение пишется в JS?', task: 'Заголовок 40px.', got: 'Размер прежний.', bad: 'const title = document.querySelector("h1");\ntitle.style.fontSize = 40;\n// размер не изменился', good: 'const title = document.querySelector("h1");\ntitle.style.fontSize = "40px";', why: 'Значения CSS пишутся как в CSS — строкой с единицами.' },
+      { title: 'Код не запускается', problem: 'Хотели красный фон заголовка, а код не запустился: SyntaxError.', ask: 'Как в JS пишутся CSS-свойства с дефисом?', task: 'Красный фон заголовка.', got: 'SyntaxError.', bad: 'const title = document.querySelector("h1");\ntitle.style.background-color = "red";\n// SyntaxError', good: 'const title = document.querySelector("h1");\ntitle.style.backgroundColor = "red";', lint: { allow: ['color'] }, why: 'Дефис в JS — это минус. Свойства CSS в JS — camelCase.' },
+      { title: 'Пропали классы', problem: 'Хотели добавить карточке класс hit, а классы card и sale пропали.', ask: 'Что сделал className =?', task: 'Добавить карточке класс hit.', got: 'Классы card и sale пропали.', bad: 'const card = document.querySelector(".card.sale");\ncard.className = "hit";\n// было "card sale" → стало "hit"', good: 'const card = document.querySelector(".card.sale");\ncard.classList.add("hit");\n// "card sale hit"', why: '`className =` заменяет ВСЕ классы. Для одного класса — `classList`.' },
       { title: 'Цены не поменялись', problem: 'Хотели поставить 0 во всех ценах, а ничего не изменилось.', ask: 'У кого есть textContent — у списка или у элемента?', task: 'Все цены — 0.', got: 'Ничего не изменилось.', bad: 'const prices = document.querySelectorAll(".price");\nprices.textContent = "0";\n// ничего не поменялось', good: 'const prices = document.querySelectorAll(".price");\nprices.forEach((p) => {\n  p.textContent = "0";\n});', why: 'У NodeList нет `textContent`. Меняем каждый элемент через `forEach`.' },
-      { title: 'Старая цена — undefined', problem: 'Хотели прочитать старую цену из data-old-price, а получили undefined.', ask: 'Как dataset называет ключ с дефисом?', task: 'Прочитать старую цену из data-атрибута.', got: 'undefined.', bad: '// <div data-old-price="200">\ncard.dataset["old-price"];\n// undefined', good: 'card.dataset.oldPrice;\n// "200"', why: '`data-old-price` в `dataset` превращается в camelCase: `oldPrice`.' },
-      { title: 'Опасный комментарий', problem: 'Комментарий пользователя показывается, но пользователь может вставить на страницу свой код.', ask: 'Чем безопасно выводить текст пользователя?', task: 'Показать комментарий пользователя.', got: 'Пользователь может вставить свой код на страницу.', bad: 'comment.innerHTML = userText;\n// пользователь может вставить код', good: 'comment.textContent = userText;', why: 'Текст от пользователя — только `textContent`. innerHTML разбирает теги — это дыра в безопасности (XSS).' },
+      { title: 'Старая цена — undefined', problem: 'Хотели прочитать старую цену из data-old-price, а получили undefined.', ask: 'Как dataset называет ключ с дефисом?', task: 'Прочитать старую цену из data-атрибута.', got: 'undefined.', bad: '// <article class="card" data-old-price="200">\nconst card = document.querySelector(".card");\ncard.dataset["old-price"];\n// undefined', good: 'const card = document.querySelector(".card");\ncard.dataset.oldPrice;\n// "200"', why: '`data-old-price` в `dataset` превращается в camelCase: `oldPrice`.' },
+      { title: 'Опасный комментарий', problem: 'Комментарий пользователя показывается, но пользователь может вставить на страницу свой код.', ask: 'Чем безопасно выводить текст пользователя?', task: 'Показать комментарий пользователя.', got: 'Пользователь может вставить свой код на страницу.', bad: 'const comment = document.querySelector("#comment");\nconst userText = "<img src=x onerror=alert(1)>";\ncomment.innerHTML = userText;\n// код пользователя выполнится', good: 'const comment = document.querySelector("#comment");\nconst userText = "<img src=x onerror=alert(1)>";\ncomment.textContent = userText;', why: 'Текст от пользователя — только `textContent`. innerHTML разбирает теги — это дыра в безопасности (XSS).' },
     ],
 
     practice: {
