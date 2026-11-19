@@ -6,6 +6,8 @@ import * as settings from './settings.js';
 import { groupAttendance, scheduledSlots } from './attendance.js';
 import { studentsTable } from './students.js';
 import { lessons as quizLessons } from './lesson.js';
+import { available as practiceOf_ } from './practice.js';
+import { getDb } from '../db.js';
 
 const DAY = 24 * 3600_000;
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : null);
@@ -68,19 +70,45 @@ export async function groupAnalytics(group, now = Date.now()) {
   const passRate = due ? pct(testLessons.reduce((n, l) => n + roster.filter((st) => owes(st, l) && rows.get(st.id)?.cells[l.id]?.passed).length, 0), due) : null;
   const weak = lessonsStat.filter((l) => l.total).sort((a, b) => a.percent - b.percent).slice(0, 3).filter((l) => l.percent < 80);
 
-  // кому нужно внимание: пропуски подряд, низкое присутствие, непройденные уроки
-  const attention = [];
+  // кому нужно внимание (19.11, Кирилл: «не объясняет, в чём проблема у каждого»): пропуски подряд, низкое присутствие,
+  // тесты уроков (не начат / низкий балл), практика без единой попытки, анкета. Слова — без рода («пропущено», «не пройден»):
+  // в группах и девочки, и мальчики. Заметка преподавателя и «не беспокоить до» — из students (care_*): отложенные — отдельно
+  const pracLessons = all.filter((l) => onPlatform(l) && Object.keys(practiceOf_(l.id)).length).sort((a, b) => (a.date || 0) - (b.date || 0)).slice(-6);
+  const tried = new Set();
+  if (pracLessons.length && roster.length) {
+    const db = await getDb();
+    const rows2 = await db.all(`SELECT DISTINCT student_id, lesson_id FROM practice_attempts WHERE student_id IN (${roster.map(() => '?').join(', ')})`, roster.map((x) => x.id)).catch(() => []);
+    for (const r of rows2) tried.add(r.student_id + '|' + r.lesson_id);
+  }
+  const anketaUsed = roster.some((x) => x.enrolledAt);
+  const attention = [], snoozed = [];
   for (const s of roster) {
     const a = att.perStudent['s:' + s.id];
     const reasons = [];
     let level = 0;
-    if (a?.streak >= 2) { reasons.push(`пропустил ${a.streak} ${plural(a.streak, 'занятие', 'занятия', 'занятий')} подряд`); level += a.streak; }
+    if (a?.streak >= 2) { reasons.push(`пропущено ${a.streak} ${plural(a.streak, 'занятие', 'занятия', 'занятий')} подряд`); level += a.streak; }
     if (a && a.percent !== null && a.percent < cfg.presentPercent) { reasons.push(`присутствие ${a.percent}%`); level += 2; }
     const debt = testLessons.filter((l) => owes(s, l) && !rows.get(s.id)?.cells[l.id]?.passed);
-    if (debt.length >= 2) { reasons.push(`не прошёл ${debt.length} ${plural(debt.length, 'урок', 'урока', 'уроков')}: ${debt.slice(-3).map((l) => program.lessonName(l.id)).join(', ')}${debt.length > 3 ? '…' : ''}`); level += debt.length; }
-    if (reasons.length) attention.push({ studentId: s.id, name: s.fullName, mode: s.mode, reasons, level, debt: debt.map((l) => l.id) });
+    if (debt.length >= 2) {
+      const one = (l) => { const c = rows.get(s.id)?.cells[l.id]; return program.lessonName(l.id) + (c ? ` — ${c.best}%` : ' — не начат'); };
+      reasons.push(`не пройдены тесты ${debt.length} ${plural(debt.length, 'урока', 'уроков', 'уроков')}: ${debt.slice(-3).map(one).join(', ')}${debt.length > 3 ? '…' : ''} (нужно от ${cfg.passPercent}%)`);
+      level += debt.length;
+    }
+    const noPrac = pracLessons.filter((l) => owes(s, l) && !tried.has(s.id + '|' + l.id));
+    if (noPrac.length >= 2) { reasons.push(`не сдана практика ${noPrac.length} ${plural(noPrac.length, 'урока', 'уроков', 'уроков')}: ${noPrac.slice(-3).map((l) => program.lessonName(l.id)).join(', ')}`); level += 1; }
+    if (!reasons.length) continue;
+    // анкета — только дополнением (сама по себе не повод): без неё нет номеров для WhatsApp
+    if (anketaUsed && !s.enrolledAt) reasons.push('анкета не заполнена — номеров WhatsApp нет');
+    const item = {
+      studentId: s.id, name: s.fullName, mode: s.mode, reasons, level, debt: debt.map((l) => l.id),
+      phone: s.phone || '', parentPhone: s.parentPhone || '', parentName: s.parentName || '',
+      note: s.careNote || '', until: s.careUntil || 0, noteAt: s.careAt || 0,
+    };
+    item.texts = careTexts(s, reasons.filter((x) => !x.startsWith('анкета')));
+    (item.until > now ? snoozed : attention).push(item);
   }
   attention.sort((a, b) => b.level - a.level || a.name.localeCompare(b.name, 'ru'));
+  snoozed.sort((a, b) => a.until - b.until);
 
   const lastMeeting = att.meetings.length ? att.meetings[att.meetings.length - 1].startedAt : null;
   return {
@@ -88,7 +116,17 @@ export async function groupAnalytics(group, now = Date.now()) {
     program: p, pace: { perWeek, recent, basis, planned, weeks: round1(weeks) }, forecast,
     attendance: { presence, meetings, lastMeeting, threshold: cfg.presentPercent },
     tests: { passRate, lessons: lessonsStat, weak, passPercent: cfg.passPercent },
-    attention,
+    attention, snoozed,
+  };
+}
+
+// Готовые сообщения в WhatsApp под причины ученика (преподаватель правит перед отправкой): ученику — на «вы», по имени;
+// родителю — с фамилией и именем. Без рода и без оценок «плохо учится»: что видно по платформе и вопрос «всё ли в порядке»
+export function careTexts(s, reasons) {
+  const list = reasons.join('; ');
+  return {
+    student: `${s.firstName}, здравствуйте! Это MetaLabs. По платформе вижу: ${list}. Всё в порядке? Если что-то мешает — напишите, вместе решим, как догнать.`,
+    parent: `Здравствуйте${s.parentName ? ', ' + s.parentName : ''}! Это MetaLabs, пишу про учёбу: ${s.lastName} ${s.firstName}. По платформе: ${list}. Подскажите, всё ли в порядке? Если что-то мешает — напишите, вместе решим, как догнать.`,
   };
 }
 
@@ -157,7 +195,7 @@ export async function studentReport(studentId, now = Date.now()) {
     group: { id: group.id, title: group.title },
     attendance: { summary: per, meetings },
     lessons, passed: row.passed, lessonsTotal: row.lessons, avg: row.avg, passPercent: journal.passPercent,
-    attention: (a.attention.find((x) => x.studentId === st.id) || { reasons: [] }).reasons,
+    attention: ([...a.attention, ...a.snoozed].find((x) => x.studentId === st.id) || { reasons: [] }).reasons,
     skills: await (await import('./skills.js')).studentSkills(st.id, now),
     practice: await practiceOf(db, st.id),
     polls: await (await import('./pollstats.js')).studentPolls(st.id).catch(() => []),

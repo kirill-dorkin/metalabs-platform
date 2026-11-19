@@ -59,6 +59,8 @@ const studentView = (r, devices = 0) => ({
   pin: r.pin, devices, createdAt: Number(r.created_at) || 0, joinedAt: Number(r.joined_at) || 0,
   // из анкеты ученика (только для преподавателя): WhatsApp, дата рождения, родитель
   phone: r.phone || '', birthDate: r.birth_date || '', parentName: r.parent_name || '', parentPhone: r.parent_phone || '', enrolledAt: Number(r.enrolled_at) || 0,
+  // «Нужно внимание»: заметка преподавателя и «не беспокоить до»
+  careNote: r.care_note || '', careUntil: Number(r.care_until) || 0, careAt: Number(r.care_at) || 0,
 });
 const byName = (a, b) => a.fullName.localeCompare(b.fullName, 'ru');
 
@@ -226,6 +228,21 @@ export async function addStudents(groupId, { students, mode = 'class' }) {
 }
 
 // Ученик: ФИО, формат обучения, архив (убрать из группы — результаты остаются), новый код, сброс устройств
+// «Нужно внимание» (19.11): заметка об ученике и «не беспокоить до» (until — мс, 0 — вернуть в список, FOREVER — убрать из списка)
+export const FOREVER = 32503680000000; // 01.01.3000
+export async function setCare(studentId, { note, until } = {}) {
+  const db = await getDb();
+  const r = await db.get('SELECT * FROM students WHERE id = ?', [String(studentId)]);
+  if (!r) throw new HttpError(404, 'Ученик не найден');
+  const n = note === undefined ? r.care_note || '' : String(note ?? '').replace(/\s+/g, ' ').trim();
+  if (n.length > 500) throw new HttpError(400, 'Заметка — не длиннее 500 знаков', { field: 'note' });
+  const u = until === undefined ? Number(r.care_until) || 0 : Number(until) || 0;
+  if (u < 0 || (u && u !== FOREVER && u > Date.now() + 400 * 864e5)) throw new HttpError(400, 'Отложить можно не больше чем на год', { field: 'until' });
+  await db.run('UPDATE students SET care_note = ?, care_until = ?, care_at = ? WHERE id = ?', [n || null, u || null, Date.now(), r.id]);
+  forget(r.group_id);
+  return studentView(await db.get('SELECT * FROM students WHERE id = ?', [r.id]));
+}
+
 export async function updateStudent(studentId, { lastName, firstName, middleName, mode, archived, newCode, resetDevices }) {
   const db = await getDb();
   const r = await db.get('SELECT * FROM students WHERE id = ?', [String(studentId)]);

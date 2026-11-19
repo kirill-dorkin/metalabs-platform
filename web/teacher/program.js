@@ -94,9 +94,8 @@ export function analyticsCard(a) {
       <div><h4>Присутствие по занятиям, %</h4>${bars(meet, { threshold: a.attendance.threshold, empty: 'Появится после первых занятий по ссылкам уроков группы.' })}</div>
       <div><h4>Урок прошли, % группы</h4>${bars(tests, { empty: 'Появится, когда группа пройдёт тесты уроков, проведённых на платформе.' })}</div>
     </div>` : '<p class="note">Графики присутствия и тестов появятся после первых занятий группы на платформе.</p>'}
-    ${a.attention.length || a.tests.weak.length ? `<div class="pg-lists">
-      <div><h4>Кому нужно внимание</h4>${a.attention.length ? `<ul class="pg-att">${a.attention.slice(0, 8).map((x) => `<li><a href="#/students/${esc(x.studentId)}"><b>${esc(x.name)}</b></a><span>${x.reasons.map(esc).join(' · ')}</span></li>`).join('')}</ul>${a.attention.length > 8 ? `<p class="note">и ещё ${a.attention.length - 8}</p>` : ''}` : '<p class="note">Никто: пропусков подряд, низкого присутствия и непройденных уроков нет.</p>'}</div>
-      <div><h4>Слабые темы</h4>${a.tests.weak.length ? `<ul class="pg-att">${a.tests.weak.map((l) => `<li><a href="#/l/${l.id}?g=${g.id}"><b>${esc(l.name)}</b></a><span>${esc(l.title)} — урок прошли ${l.passed} из ${l.total}${l.avg !== null ? `, тест в среднем ${l.avg}%` : ''}</span></li>`).join('')}</ul><p class="note">Вопросы из этих уроков попадут в «Возврат к прошлым темам» на странице следующего урока.</p>` : '<p class="note">Пока нет: по всем проведённым урокам больше 80% группы прошли тест.</p>'}</div>
+    ${a.tests.weak.length ? `<div class="pg-lists">
+      <div><h4>Слабые темы</h4><ul class="pg-att">${a.tests.weak.map((l) => `<li><a href="#/l/${l.id}?g=${g.id}"><b>${esc(l.name)}</b></a><span>${esc(l.title)} — урок прошли ${l.passed} из ${l.total}${l.avg !== null ? `, тест в среднем ${l.avg}%` : ''}</span></li>`).join('')}</ul><p class="note">Вопросы из этих уроков попадут в «Возврат к прошлым темам» на странице следующего урока.</p></div>
     </div>` : ''}
     ${editHtml(g, p)}
   </section>`;

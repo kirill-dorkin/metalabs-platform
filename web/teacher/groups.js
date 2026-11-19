@@ -230,6 +230,82 @@ document.addEventListener('click', async (e) => {
   try { await navigator.clipboard.writeText(c.dataset.copyLink); toast('Ссылка скопирована'); } catch { prompt('Ссылка:', c.dataset.copyLink); }
 });
 
+// ───────── «Нужно внимание» (19.11, Кирилл: «не объясняет, в чём проблема у каждого»): у каждого — причины, заметка,
+// «Написать» (готовое сообщение ученику или родителю в WhatsApp, текст можно поправить) и «Заметка / отложить»
+const FOREVER = 32503680000000; // как в server/services/groups.js — «убран из списка»
+const dayMonth = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+function careCard(an) {
+  const row = (x, off) => `<li class="care-row" data-care-row="${esc(x.studentId)}">
+      <div class="care-who"><a href="#/students/${esc(x.studentId)}"><b>${esc(x.name)}</b></a>${x.mode === 'online' ? ' <span class="muted small">онлайн</span>' : ''}
+        ${off ? `<span class="muted small">${x.until >= FOREVER ? '· убран из списка' : '· отложен до ' + esc(dayMonth(x.until))}</span>` : ''}</div>
+      <ul class="care-why">${x.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+      ${x.note ? `<p class="care-note">📝 ${esc(x.note)}</p>` : ''}
+      <div class="actions care-acts">${off ? `<button type="button" class="action ghost sm" data-care-back="${esc(x.studentId)}">Вернуть в список</button>` : `<button type="button" class="action sm" data-care-write="${esc(x.studentId)}">Написать</button>`}
+        <button type="button" class="action ghost sm" data-care-note="${esc(x.studentId)}">${x.note ? 'Заметка / отложить' : 'Добавить заметку / отложить'}</button></div></li>`;
+  return `<section class="card" id="careCard">
+    <div class="gp-card-head"><h3>Нужно внимание${an.attention.length ? ' — ' + an.attention.length : ''}</h3>${an.attention.length ? '<button type="button" class="action sm" data-care-write="' + esc(an.attention[0].studentId) + '">Написать всем по очереди</button>' : ''}</div>
+    ${an.attention.length ? `<p class="note" style="margin:0 0 10px">Причины — по платформе: посещаемость, тесты уроков, практика, анкета. «Написать» — готовое сообщение в WhatsApp, текст можно поправить. Знаете причину («уехал», «болеет») — добавьте заметку и отложите.</p>
+      <ul class="care-list">${an.attention.map((x) => row(x, false)).join('')}</ul>`
+      : '<p class="note">Никого: пропусков подряд, низкого присутствия, непройденных тестов и несданной практики нет.</p>'}
+    ${an.snoozed?.length ? `<details class="lp-more"><summary>Отложены: ${an.snoozed.length}</summary><ul class="care-list">${an.snoozed.map((x) => row(x, true)).join('')}</ul></details>` : ''}
+  </section>`;
+}
+
+// «Написать»: ученику или родителю, текст правится; «Следующий →» — следующий в списке (рассылка по очереди)
+async function careWrite(list, i) {
+  const x = list[i];
+  if (!x) return;
+  const to = x.phone ? 'student' : x.parentPhone ? 'parent' : 'student';
+  const wa = (phone, text) => 'https://wa.me/' + phone + '?text=' + encodeURIComponent(text);
+  const shown = confirmDialog({
+    title: `${x.name}${list.length > 1 ? ` · ${i + 1} из ${list.length}` : ''}`,
+    text: `<ul class="care-why">${x.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+      ${x.note ? `<p class="care-note">📝 Ваша заметка: ${esc(x.note)}</p>` : ''}
+      <div class="row care-to" role="radiogroup" style="gap:14px;margin:10px 0 6px">
+        <label><input type="radio" name="careTo" value="student"${to === 'student' ? ' checked' : ''}> Ученику${x.phone ? ' · ' + esc(formatPhone(x.phone)) : ' · номера нет'}</label>
+        <label><input type="radio" name="careTo" value="parent"${to === 'parent' ? ' checked' : ''}> Родителю${x.parentPhone ? ' · ' + esc(formatPhone(x.parentPhone)) : ' · номера нет'}</label></div>
+      <textarea class="input" id="careText" rows="6" style="width:100%">${esc(x.texts[to])}</textarea>
+      <div class="actions" style="margin-top:10px;flex-wrap:wrap;gap:8px"><a class="action sm" id="careWa" target="_blank" rel="noopener">Открыть WhatsApp</a><button type="button" class="action ghost sm" id="careCopy">Скопировать текст</button></div>
+      <p class="note hidden" id="careNoPhone" style="margin-top:6px">Номера нет — анкета не заполнена. Скопируйте текст и отправьте, где удобно.</p>`,
+    ok: i + 1 < list.length ? 'Следующий →' : 'Готово', cancel: 'Закрыть',
+  });
+  const dlg = document.querySelector('.overlay:last-of-type');
+  const ta = dlg.querySelector('#careText');
+  const edited = { student: x.texts.student, parent: x.texts.parent };
+  let cur = to;
+  const sync = () => {
+    const phone = cur === 'parent' ? x.parentPhone : x.phone;
+    const a = dlg.querySelector('#careWa');
+    a.classList.toggle('hidden', !phone);
+    dlg.querySelector('#careNoPhone').classList.toggle('hidden', !!phone);
+    if (phone) a.href = wa(phone, ta.value);
+  };
+  ta.addEventListener('input', () => { edited[cur] = ta.value; sync(); });
+  dlg.querySelectorAll('[name=careTo]').forEach((r) => r.addEventListener('change', () => { cur = r.value; ta.value = edited[cur]; sync(); }));
+  dlg.querySelector('#careCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(ta.value); toast('Текст скопирован'); } catch { prompt('Скопируйте:', ta.value); } });
+  sync();
+  if (await shown) careWrite(list, i + 1);
+}
+
+// «Заметка / отложить»: заметка видна в списке; отложенный уходит вниз «Отложены» до даты (или пока не вернут)
+async function careNote(x) {
+  const opts = [['0', 'не откладывать'], ['7', 'на неделю'], ['14', 'на 2 недели'], ['30', 'на месяц'], ['forever', 'убрать из списка, пока не верну']];
+  const shown = confirmDialog({
+    title: x.name,
+    text: `<label class="field"><span>Заметка — для вас, ученик её не видит</span><textarea class="input" id="careNoteText" rows="3" maxlength="500" placeholder="Например: улетел в Россию, пока не может; если получится — будет ходить">${esc(x.note)}</textarea></label>
+      <label class="field"><span>Не беспокоить</span><select class="input" id="careUntil">${opts.map(([v, t]) => `<option value="${v}"${v === '0' && !(x.until > Date.now()) ? ' selected' : ''}>${t}</option>`).join('')}${x.until > Date.now() ? `<option value="keep" selected>${x.until >= FOREVER ? 'убран из списка' : 'до ' + esc(dayMonth(x.until))} — оставить</option>` : ''}</select></label>`,
+    ok: 'Сохранить',
+  });
+  const dlg = document.querySelector('.overlay:last-of-type');
+  const note = dlg.querySelector('#careNoteText'), sel = dlg.querySelector('#careUntil');
+  note.focus();
+  if (!(await shown)) return false;
+  const v = sel.value;
+  const body = { note: note.value };
+  if (v !== 'keep') body.until = v === 'forever' ? FOREVER : v === '0' ? 0 : Date.now() + Number(v) * 864e5;
+  try { await api('/api/teacher/students/' + x.studentId + '/care', { method: 'PUT', body }); toast(body.until ? 'Сохранено — ученик в «Отложены»' : 'Заметка сохранена'); return true; } catch (e) { toast(e.message); return false; }
+}
+
 const DAY_SHORT = ['', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 // «Вт, Чт, Сб 19:00» (одно время) или «Вт 19:00, Сб 13:00»
 function schedText(sch) {
@@ -310,7 +386,7 @@ async function renderGroup(id) {
       <div class="gh-kpi" id="ghAnketa"><span>Анкету заполнили</span><b>—</b><i><em style="width:0"></em></i></div>
       <div class="gh-kpi"><span>Присутствие</span><b>${an.attendance.presence !== null && an.attendance.presence !== undefined ? an.attendance.presence + '%' : '—'}</b><span>${an.attendance.meetings.length ? `за ${an.attendance.meetings.length} ${plural(an.attendance.meetings.length, 'занятие', 'занятия', 'занятий')}` : 'занятий ещё не было'}</span></div>
       <div class="gh-kpi"><span>Уроки пройдены</span><b>${an.tests.passRate !== null && an.tests.passRate !== undefined ? an.tests.passRate + '%' : '—'}</b><span>${an.tests.lessons.length ? `тест урока от ${an.tests.passPercent}% · ${an.tests.lessons.length} ${plural(an.tests.lessons.length, 'урок', 'урока', 'уроков')} с тестом` : 'тестов на платформе ещё не было'}</span></div>
-      <a class="gh-kpi${an.attention.length ? ' alert' : ''}" href="#" data-gtab-link="progress"><span>Нужно внимание</span><b>${an.attention.length}</b><span>${an.attention.length ? esc(an.attention.slice(0, 2).map((x) => x.name.split(' ').slice(0, 2).join(' ')).join(', ') + (an.attention.length > 2 ? ` и ещё ${an.attention.length - 2}` : '')) + ' →' : 'у всех всё в порядке'}</span></a>
+      <a class="gh-kpi${an.attention.length ? ' alert' : ''}" href="#" data-gtab-link="progress" data-scroll="careCard"><span>Нужно внимание</span><b>${an.attention.length}</b><span>${an.attention.length ? esc(an.attention[0].name.split(' ').slice(0, 2).join(' ') + ' — ' + an.attention[0].reasons[0] + (an.attention.length > 1 ? ` · и ещё ${an.attention.length - 1}` : '')) + ' →' : 'у всех всё в порядке'}</span></a>
     </section>
     ${mergeBanner(g, mg)}
     ${mg && mg.into || an.program.set ? '' : programSetup(g)}
@@ -323,6 +399,7 @@ async function renderGroup(id) {
     <div id="guestsBox"></div></div>
     <div class="lp-pane" data-gpane="att">${attendanceCard(g, att, j)}</div>
     <div class="lp-pane" data-gpane="progress">
+    ${mg && mg.into ? '' : careCard(an)}
     ${mg && mg.into || !an.program.set ? '' : analyticsCard(an)}
     <div id="profileBox"></div>
     <div id="skillsBox"></div>
@@ -361,7 +438,14 @@ async function renderGroup(id) {
 
   app.onclick = async (e) => {
     const gl = e.target.closest('[data-gtab-link]');
-    if (gl) { e.preventDefault(); gTabs[g.id] = gl.dataset.gtabLink; showGTab(gl.dataset.gtabLink); return; }
+    if (gl) { e.preventDefault(); gTabs[g.id] = gl.dataset.gtabLink; showGTab(gl.dataset.gtabLink); if (gl.dataset.scroll) document.getElementById(gl.dataset.scroll)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    // «Нужно внимание»: написать / заметка и отложить / вернуть в список
+    const cw = e.target.closest('[data-care-write]');
+    if (cw) { careWrite(an.attention, an.attention.findIndex((x) => x.studentId === cw.dataset.careWrite)); return; }
+    const cn = e.target.closest('[data-care-note]');
+    if (cn) { const x = [...an.attention, ...an.snoozed].find((y) => y.studentId === cn.dataset.careNote); if (x && await careNote(x)) again(); return; }
+    const cb = e.target.closest('[data-care-back]');
+    if (cb) { try { await api('/api/teacher/students/' + cb.dataset.careBack + '/care', { method: 'PUT', body: { until: 0 } }); toast('Ученик снова в списке «Нужно внимание»'); again(); } catch (err) { toast(err.message); } return; }
     const gt = e.target.closest('[data-gtab]');
     if (gt) { gTabs[g.id] = gt.dataset.gtab; showGTab(gt.dataset.gtab); return; }
     const m = e.target.closest('[data-mode]');

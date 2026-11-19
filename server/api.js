@@ -386,6 +386,8 @@ export function createApi() {
     await exam.syncGroupRoster(await groups.get(st.groupId));
     res.json(st);
   }));
+  // «Нужно внимание»: заметка об ученике и «не беспокоить до»
+  T.put('/students/:id/care', wrap(async (req, res) => res.json(await groups.setCare(req.params.id, req.body || {}))));
   T.patch('/groups/:id', wrap(async (req, res) => {
     const g = await groups.update(req.params.id, req.body || {});
     if (req.body?.roster !== undefined) await exam.syncGroupRoster(g);

@@ -895,6 +895,46 @@ ui('сводка «ученик на уроке» и личная страниц
   }
 });
 
+// 19.11 (Кирилл: «Нужно внимание 20 — Айтимбеков Адилет, Байдалиева Алия и ещё 18» — не понятно, в чём проблема):
+// сценарий docs/SCENARIOS.md «Нужно внимание»: карточка → причина у каждого; «Написать» — текст правится, ссылка WhatsApp
+// родителю с этим текстом; «Заметка / отложить» → ученик уходит в «Отложены» с заметкой
+ui('нужно внимание: причина, «Написать» с правкой текста, заметка и «отложить»', async () => {
+  const att = await import('../../server/services/attendance.js');
+  const { getDb } = await import('../../server/db.js');
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI внимание', students: 'Асанова Алина\nБекова Айпери', position: 'js/14' });
+  const st = Object.fromEntries(g.students.map((x) => [x.lastName, x]));
+  await (await getDb()).run('UPDATE students SET parent_phone = ?, enrolled_at = ? WHERE id = ?', ['996700111222', Date.now(), st['Бекова'].id]);
+  const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
+  const t0 = Date.now();
+  for (let t = 0; t <= 40 * 60_000; t += 30_000) {
+    if (t % 60_000 === 0) await att.teacherSeen(room.code, '10.0.0.1', t0 + t);
+    await att.beat(room.code, { device: 'ui-care', pin: st['Асанова'].pin, visible: true }, '10.0.0.1', t0 + t);
+  }
+  await att.teacherStop(room.code, t0 + 40 * 60_000);
+
+  await open(`/teacher/#/groups/${g.id}`);
+  assert.ok(await waitFor('/Бекова Айпери — присутствие 0%/.test(document.querySelector(".gh-kpi.alert")?.innerText || "")'), 'на карточке — кто и почему');
+  await tap('.gh-kpi.alert');
+  assert.ok(await waitFor('!document.querySelector("[data-gpane=progress]").hidden && /присутствие 0%/.test(document.querySelector("#careCard").innerText)'), 'список с причинами');
+  await tap(`#careCard [data-care-write="${st['Бекова'].id}"]`);
+  assert.ok(await waitFor('/Бекова Айпери.*присутствие 0%/.test(document.querySelector("#careText")?.value || "")'), 'готовый текст родителю');
+  assert.ok(await evaluate('!!document.querySelector("[name=careTo][value=parent]:checked")'), 'у ученицы номера нет — сразу родителю');
+  await tap('[name=careTo][value=student]');
+  assert.ok(await waitFor('/^Айпери, здравствуйте/.test(document.querySelector("#careText").value) && document.querySelector("#careWa").classList.contains("hidden")'), 'ученице: свой текст, ссылки нет — номера нет');
+  await tap('[name=careTo][value=parent]');
+  await evaluate('(() => { const t = document.querySelector("#careText"); t.value = "Здравствуйте! Айпери не было на уроке."; t.dispatchEvent(new Event("input")); })()');
+  assert.equal(await evaluate('document.querySelector("#careWa").href'), 'https://wa.me/996700111222?text=' + encodeURIComponent('Здравствуйте! Айпери не было на уроке.'));
+  await tap('.overlay [data-r="0"]');
+  await tap(`#careCard [data-care-note="${st['Бекова'].id}"]`);
+  assert.ok(await waitFor('document.querySelector("#careNoteText")'));
+  await evaluate('document.querySelector("#careNoteText").value = "Улетела в Россию"; document.querySelector("#careUntil").value = "7"');
+  await tap('.overlay [data-r="1"]');
+  assert.ok(await waitFor('/Отложены: 1/.test(document.querySelector("#careCard")?.innerText || "") && /Никого/.test(document.querySelector("#careCard").innerText)'), 'ушла в «Отложены»');
+  assert.match(await evaluate('document.querySelector("#careCard details").textContent'), /Улетела в Россию/);
+  assert.deepEqual(errors(), []);
+});
+
 // 15.11: «Скопировать ключ для помощника» — видна и у группы без ссылок анкеты (иначе помощнику нечем войти)
 ui('кнопка ключа помощника — у любой группы', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI ключ', students: '', position: 'js/14' });

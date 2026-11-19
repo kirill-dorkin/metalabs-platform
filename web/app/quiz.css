@@ -459,6 +459,14 @@ a.pg-next:hover { background: #2a2e38; }
 .pg-att li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); }
 .pg-att li a { color: var(--text); }
 .pg-att li span { color: var(--muted); font-size: 13px; line-height: 1.4; }
+/* «Нужно внимание»: кто, почему, заметка, что сделать */
+.care-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.care-row { padding: 12px 14px; border-radius: 10px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
+.care-who a { color: var(--text); text-decoration: none; }
+.care-why { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.care-note { margin: 0; font-size: 14px; color: var(--text); }
+.care-acts { gap: 8px; flex-wrap: wrap; }
+.care-to label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 .pg-edit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px; }
 .pg-setup { border-color: var(--lime-line); }
 
