@@ -1,6 +1,7 @@
 // Кабинет · программа группы и аналитика: линия прогресса по направлениям, место в программе, темп и прогноз,
 // присутствие и тесты по занятиям, кому нужно внимание. Данные — /api/teacher/groups/<id>/analytics и /groups-overview.
 import { esc } from '/app/core.js';
+import { slots } from '/app/today.js';
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const dateShort = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
@@ -121,17 +122,26 @@ function editHtml(g, p) {
 }
 
 // Карточка группы в списке групп: где группа, темп, присутствие, тесты, внимание
-export function overviewCard(x) {
-  const cur = x.current.length ? x.current.map((c) => `<a class="pg-ov-next" href="#/l/${c.id}?g=${x.id}" style="--tc:${c.color}">${esc(c.name)}</a>`).join('') : '<span class="muted">курс пройден</span>';
-  const block = x.blocks.find((b) => !b.complete);
-  return `<article class="card gp-card pg-ov">
-    <a class="pg-ov-head" href="#/groups/${x.id}"><span class="gpf-chip" data-profile="${x.id}"></span><span class="eyebrow" style="margin:0">${x.count} ${plural(x.count, 'ученик', 'ученика', 'учеников')}${x.online ? ` · онлайн ${x.online}` : ''}</span><h2>${esc(x.title)}</h2></a>
-    ${x.set ? `<div class="pg-ov-row"><small>Следующий урок</small>${cur}</div>
-      <div class="pg-ov-track" aria-label="Программа: ${x.done} из ${x.total} уроков">${x.tracks.map((t) => `<i style="--tc:${t.color};flex:${t.total}" class="${t.status}" title="${esc(t.name)}: ${t.done} из ${t.total}"><b style="width:${bar(t.done, t.total)}%"></b></i>`).join('')}</div>
-      <div class="pg-ov-meta">${block ? `Блок ${block.n}: ${block.done} из ${block.total}` : 'Все блоки пройдены'}${x.forecast?.date ? ` · закончим ≈ ${dateLong(x.forecast.date)}` : ''}</div>
-      <div class="pg-ov-kpis"><span><b class="${x.presence !== null && x.presence < 75 ? 'pg-low' : ''}">${x.presence !== null ? x.presence + '%' : '—'}</b>присутствие</span><span><b>${x.passRate !== null ? x.passRate + '%' : '—'}</b>уроки пройдены</span><span><b class="${x.attention ? 'pg-low' : ''}">${x.attention}</b>нужно внимание</span></div>`
-    : `<div class="callout orange" style="margin-top:6px">Место в программе не задано — уроки этой группе пока не вести. <a class="text-btn" href="#/groups/${x.id}">Указать →</a></div>`}
-    <a class="muted small" href="#/groups/${x.id}">${x.lastMeeting ? `Последнее занятие ${dateLong(x.lastMeeting)} · ` : ''}ученики, посещаемость, тесты →</a>
+// Карточка группы в «Группах» (20.11, по исследованиям: одинаковые поля на одних местах — группы сравниваются взглядом;
+// каждая строка отвечает на вопрос — когда и что, где в программе, как идёт, есть ли проблема; вся карточка нажимается;
+// кнопка — только «▶ Начать урок», когда пара скоро; без цвета группы — цвет занят направлениями и состояниями)
+const WD = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+export function overviewCard(x, now = Date.now()) {
+  const c = x.current[0];
+  const slot = slots(x.schedule, now).find((t) => t + 30 * 60_000 > now && !(x.meeting && new Date(x.meeting.startedAt).toDateString() === new Date(t).toDateString()));
+  const when = slot ? (new Date(slot).toDateString() === new Date(now).toDateString() ? 'сегодня' : WD[new Date(slot).getDay()]) + ' ' + new Date(slot).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
+  const soon = slot && slot - now <= 60 * 60_000;
+  const open = x.tracks.find((t) => t.status === 'open');
+  const pct = (v) => (v !== null && v !== undefined ? v + '%' : '—');
+  return `<article class="card gp-card gc">
+    <a class="gc-link" href="#/groups/${x.id}" aria-label="Открыть ${esc(x.title)}"></a>
+    <div class="gc-head"><h2>${esc(x.title)}</h2><span class="muted small">${x.count} ${plural(x.count, 'ученик', 'ученика', 'учеников')}${x.online ? ` · онлайн ${x.online}` : ''}</span></div>
+    ${!x.set ? `<div class="callout orange">Место в программе не задано — уроки этой группе пока не вести. <a class="gc-act text-btn" href="#/groups/${x.id}?tab=settings">Указать →</a></div>` : `
+    <div class="gc-row"><small>Следующий урок</small>${c ? `<b>${when ? esc(when) + ' · ' : ''}${esc(c.name)}. ${esc(c.title)}</b>${when ? '' : '<span class="muted small">расписание пар не задано</span>'}` : '<b>Курс пройден</b>'}</div>
+    <div class="gc-row"><small>Программа</small><div class="pg-ov-track" aria-label="Программа: ${x.done} из ${x.total} уроков">${x.tracks.map((t) => `<i style="--tc:${t.color};flex:${t.total}" class="${t.status}" title="${esc(t.name)}: ${t.done} из ${t.total}"><b style="width:${bar(t.done, t.total)}%"></b></i>`).join('')}</div><span class="muted small">${open ? `${esc(open.name)}: ${open.done} из ${open.total}` : `${x.done} из ${x.total} уроков`}</span></div>
+    <div class="gc-kpis"><span><b class="${x.presence !== null && x.presence < 75 ? 'pg-low' : ''}">${pct(x.presence)}</b>присутствие</span><span><b class="${x.passRate !== null && x.passRate < 60 ? 'pg-low' : ''}">${pct(x.passRate)}</b>уроки пройдены</span></div>
+    ${x.attention ? `<a class="gc-act gc-care" href="#/groups/${x.id}?tab=progress&box=careCard">Нужно внимание: ${x.attention} →</a>` : ''}
+    ${soon && c ? `<a class="gc-act action" href="#/l/${c.id}?g=${x.id}">▶ Начать урок</a>` : ''}`}
   </article>`;
 }
 
