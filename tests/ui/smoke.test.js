@@ -95,7 +95,7 @@ const ui = (name, fn) => test(name, { skip: !CHROME && 'нет Chrome (CHROME_PA
 ui('кабинет: главная, группы, группа, урок, итоговые, база — без ошибок JavaScript', async () => {
   const pages = [
     ['/', '#list .row'],
-    ['/teacher/#/groups', '.gp-card'],
+    ['/teacher/#/groups', '.groups .grow .grow-link'],
     [`/teacher/#/groups/${seed.g.id}`, '.gp-students .gp-pin'],
     [`/teacher/#/l/js/14?g=${seed.g.id}`, '#lpAtt .att-grid'],
     ['/teacher/#/exams', '#createForm .ex-block'],

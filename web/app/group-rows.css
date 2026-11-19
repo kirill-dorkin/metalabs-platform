@@ -1,0 +1,49 @@
+/* Строки групп — «Сегодня» и «Группы» (web/app/group-rows.js). Вся строка — ссылка на группу (поверх),
+   кнопки и ссылки внутри — над ней. */
+.groups .acts{display:flex;flex-wrap:wrap;gap:8px}
+.groups .btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:11px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-weight:700;font-size:13px;text-decoration:none;cursor:pointer;white-space:nowrap;font-family:inherit}
+.groups .btn:hover{background:var(--hover)}
+.grow{position:relative}
+.grow-link{position:absolute;inset:0;z-index:1}
+.grow:hover{background:var(--hover)}
+.grow :is(a,button,details,summary):not(.grow-link){position:relative;z-index:2}
+.gerr{display:block;color:#ff8a8a;font-size:12px;margin-top:4px}
+.groups{border:1px solid var(--line);border-radius:16px;background:var(--paper);overflow:hidden;margin-bottom:34px}
+.grow{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px 24px;padding:18px 20px;border-top:1px solid var(--line)}
+.grow:first-child{border-top:0}
+.gname{display:flex;flex-direction:column;gap:6px;text-decoration:none;min-width:0}
+.gname b{font-size:17px;letter-spacing:-.01em}
+.gname span{font-size:13px;color:var(--muted)}
+.gname:hover b{color:var(--lime)}
+.gbar{display:flex;gap:2px;height:5px;margin-top:2px;max-width:160px}
+.gbar i{flex:var(--w);border-radius:2px;background:var(--surface-2);position:relative;overflow:hidden}
+.gbar i b{position:absolute;inset:0 auto 0 0;width:var(--p);background:var(--c)}
+.glessons{display:flex;flex-direction:column;gap:12px;min-width:0}
+.gl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
+.gl-t{min-width:0}
+.gl-t small{display:flex;align-items:center;gap:8px;font:700 12px "JetBrains Mono",monospace;letter-spacing:.04em;color:var(--muted)}
+.gl-t small i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.gl-t h3{margin:3px 0 0;font-size:18px;line-height:1.3;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl .acts{flex-wrap:nowrap}
+.gtest{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.gtest a{color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
+.gtest a:hover{color:var(--ink);border-color:currentColor}
+.gtest b{color:var(--ink);font-weight:600}
+.gwarn{font-size:14px;color:var(--muted)}
+.gwarn a{color:var(--lime);font-weight:700;text-decoration:none}
+.others{border-top:1px solid var(--line);padding:12px 20px;font-size:13px;color:var(--muted)}
+.others summary{cursor:pointer}
+.others a{color:inherit}
+.others ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+@media (max-width:760px){.grow{grid-template-columns:1fr}.gl{grid-template-columns:1fr}.gl-t h3{white-space:normal}}
+.glive { color: #d7ff6a; font-weight: 700; margin-left: 6px; }
+.gside{display:flex;flex-direction:column;gap:8px;min-width:0}
+.gcare{font-size:13px;font-weight:700;color:#ffb86b;text-decoration:none}
+.gcare:hover{text-decoration:underline}
+.gmeet{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px;color:var(--muted)}
+.gmeet b{color:var(--ink);font-weight:700}
+.gmeet-none{display:block}
+.gempty{padding:22px 20px}
+.gempty b{font-size:17px}
+.gempty p{margin:6px 0 14px;color:var(--muted);font-size:14px;line-height:1.5;max-width:640px}
+.grow:hover .gname b{color:var(--lime)}

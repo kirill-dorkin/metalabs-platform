@@ -7,7 +7,8 @@ import { formatPhone } from '/app/validate.js';
 import { sendToSupport, meetingWhen } from '/app/support.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
 if (!document.getElementById('smCss')) { const st = document.createElement('style'); st.id = 'smCss'; st.textContent = SM_CSS; document.head.append(st); }
-import { analyticsCard, programSetup, overviewCard, bindProgram, lessonOptions } from './program.js';
+import { analyticsCard, programSetup, bindProgram, lessonOptions } from './program.js';
+import * as GR from '/app/group-rows.js';
 
 const app = $('#app');
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -42,9 +43,8 @@ export async function route([id], query) {
 
 // ───────── Все группы
 async function renderList() {
-  let groups, all, ov;
-  try { [groups, all, ov] = await Promise.all([api('/api/teacher/groups'), api('/api/teacher/groups?archived=1'), api('/api/teacher/groups-overview')]); } catch (e) { return fail(e); }
-  const ovById = Object.fromEntries(ov.map((x) => [x.id, x]));
+  let groups, all, rowsData;
+  try { [groups, all, rowsData] = await Promise.all([api('/api/teacher/groups'), api('/api/teacher/groups?archived=1'), GR.loadGroups()]); } catch (e) { return fail(e); }
   const archived = all.filter((g) => g.archived);
   const showArch = location.hash.includes('archived');
   const list = showArch ? archived : groups;
@@ -54,10 +54,11 @@ async function renderList() {
   };
   app.innerHTML = `<main class="tq-page">
     <section class="tq-head"><div><span class="eyebrow">Группы</span><h1 class="title" style="font-size:40px">${showArch ? 'Архив групп' : 'Группы'}</h1>
-      <p class="note" style="margin-top:8px;max-width:680px">У каждой группы своя линия программы: следующий урок, темп, присутствие и тесты. Урок группы отмечается проведённым сам — по трансляции; не тот урок группе начать нельзя.</p></div>
+      <p class="note" style="margin-top:8px;max-width:680px">Нажмите на группу — откроются её уроки, ученики, посещаемость и успеваемость.</p></div>
       ${archived.length ? `<a class="text-btn" href="${showArch ? '#/groups' : '#/groups?archived'}">${showArch ? '← Действующие группы' : `Архив групп: ${archived.length}`}</a>` : ''}</section>
+    ${showArch ? `<div class="gp-grid">${list.map((g) => `<a class="card gp-card" href="#/groups/${g.id}"><span class="eyebrow" style="margin:0">${modes(g)}</span><h2>${esc(g.title)}</h2><span class="muted small">Ученики, посещаемость, тесты →</span></a>`).join('')}</div>`
+      : rowsData.list.length ? `<div class="groups">${GR.groupRows(rowsData.list, rowsData.rooms, rowsData.tests).html}</div>` : ''}
     <div class="gp-grid">
-      ${list.map((g) => (ovById[g.id] ? overviewCard(ovById[g.id]) : `<a class="card gp-card" href="#/groups/${g.id}"><span class="eyebrow" style="margin:0">${modes(g)}</span><h2>${esc(g.title)}</h2><span class="muted small">Ученики, посещаемость, тесты →</span></a>`)).join('')}
       ${showArch ? '' : `${list.length ? '<details class="card gp-new-wrap" id="newGroupBox"><summary class="gp-new-btn"><b>+</b><span>Новая группа</span><small>название, следующий урок, список</small></summary>' : ''}<form class="${list.length ? '' : 'card '}gp-new stack" id="newGroup" novalidate>
         ${list.length ? '' : '<span class="eyebrow" style="margin:0">Новая группа</span>'}
         <label class="field"><span>Название</span><input class="input" name="title" maxlength="60" placeholder="18 группа" required></label>
@@ -69,6 +70,7 @@ async function renderList() {
     </div>
     ${!list.length && showArch ? '<p class="note">Архив пуст.</p>' : ''}
   </main>`;
+  const gb = app.querySelector('.groups'); if (gb) GR.bindSupport(gb, rowsData.list); // к блоку строк, не к #app: он живёт между страницами
   // профиль группы на карточке — после отрисовки (считается по данным, не задерживает страницу)
   $$('[data-profile]').forEach(async (el) => {
     try {

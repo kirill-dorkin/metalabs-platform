@@ -7,6 +7,7 @@
   <meta name="description" content="Презентации, практика и домашние задания курса MetaLabs: HTML&CSS и Git, JavaScript, TypeScript, React, Node.js и NestJS.">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/app/shell.css">
+  <link rel="stylesheet" href="/app/group-rows.css">
   <style>
     /* цвета и шапка — общие для всего сайта: /app/shell.css */
     *{box-sizing:border-box}
@@ -82,39 +83,10 @@
     .tabs{gap:5px}
     @media (max-width:640px){.cat-h .search{max-width:none;flex-basis:100%}}
     .page-h{margin-bottom:22px}
-    .groups{border:1px solid var(--line);border-radius:16px;background:var(--paper);overflow:hidden;margin-bottom:34px}
-    .grow{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px 24px;padding:18px 20px;border-top:1px solid var(--line)}
-    .grow:first-child{border-top:0}
-    .gname{display:flex;flex-direction:column;gap:6px;text-decoration:none;min-width:0}
-    .gname b{font-size:17px;letter-spacing:-.01em}
-    .gname span{font-size:13px;color:var(--muted)}
-    .gname:hover b{color:var(--lime)}
-    .gbar{display:flex;gap:2px;height:5px;margin-top:2px;max-width:160px}
-    .gbar i{flex:var(--w);border-radius:2px;background:var(--surface-2);position:relative;overflow:hidden}
-    .gbar i b{position:absolute;inset:0 auto 0 0;width:var(--p);background:var(--c)}
-    .glessons{display:flex;flex-direction:column;gap:12px;min-width:0}
-    .gl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
-    .gl-t{min-width:0}
-    .gl-t small{display:flex;align-items:center;gap:8px;font:700 12px "JetBrains Mono",monospace;letter-spacing:.04em;color:var(--muted)}
-    .gl-t small i{width:8px;height:8px;border-radius:2px;background:var(--c)}
-    .gl-t h3{margin:3px 0 0;font-size:18px;line-height:1.3;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .gl .acts{flex-wrap:nowrap}
-    .gtest{grid-column:1/-1;font-size:13px;color:var(--muted)}
-    .gtest a{color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
-    .gtest a:hover{color:var(--ink);border-color:currentColor}
-    .gtest b{color:var(--ink);font-weight:600}
-    .gwarn{font-size:14px;color:var(--muted)}
-    .gwarn a{color:var(--lime);font-weight:700;text-decoration:none}
-    .others{border-top:1px solid var(--line);padding:12px 20px;font-size:13px;color:var(--muted)}
-    .others summary{cursor:pointer}
-    .others a{color:inherit}
-    .others ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
-    @media (max-width:760px){.grow{grid-template-columns:1fr}.gl{grid-template-columns:1fr}.gl-t h3{white-space:normal}}
     .gate{max-width:720px;margin:0 auto;padding:12vh 16px 40px}
     .gate-acts{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 40px}
     .gate-acts a{padding:12px 18px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-weight:700;text-decoration:none}
     .gate-acts a.main{background:var(--accent);border-color:var(--accent);color:#101114}
-    .glive { color: #d7ff6a; font-weight: 700; margin-left: 6px; }
     /* последнее занятие группы: ссылка саппорту и посещаемость; «нужно внимание»; пустая главная */
     /* «Сейчас»: одно главное действие на странице — остальные кнопки ниже тише (одна яркая кнопка) */
     .now{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 24px;padding:24px 26px;margin:0 0 28px;border-radius:18px;background:var(--paper);border:1px solid var(--line-2)}
@@ -133,16 +105,7 @@
     .todo-g{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .todo-t{font-size:14px}
     @media (max-width:760px){.todo-row{grid-template-columns:minmax(0,1fr) auto}.todo-g{grid-column:1/-1}}
-    .gside{display:flex;flex-direction:column;gap:8px;min-width:0}
-    .gcare{font-size:13px;font-weight:700;color:#ffb86b;text-decoration:none}
-    .gcare:hover{text-decoration:underline}
-    .gmeet{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px;color:var(--muted)}
-    .gmeet b{color:var(--ink);font-weight:700}
-    .gmeet-none{display:block}
     .gerr{color:#ff7b7b;font-size:13px;flex-basis:100%;text-align:right}
-    .gempty{padding:22px 20px}
-    .gempty b{font-size:17px}
-    .gempty p{margin:6px 0 14px;color:var(--muted);font-size:14px;line-height:1.5;max-width:640px}
 </style>
   <link rel="stylesheet" href="/app/brand.css">
 </head>
@@ -192,55 +155,16 @@
     // Сегодня по группам: следующий урок каждой группы (по её программе) и сегодняшний тест её прошлого урока
     if (teacher) {
       try {
-        const since = new Date(new Date().setHours(0, 0, 0, 0)).getTime();
-        const [r1, r2] = await Promise.all([fetch('/api/teacher/groups-overview', { cache: 'no-store' }), fetch('/api/teacher/lessons/overview?since=' + since, { cache: 'no-store' })]);
-        const list = r1.ok ? await r1.json() : [];
-        const tests = r2.ok ? await r2.json() : [];
+        // строки групп — общие с «Группами» (web/app/group-rows.js)
+        const GR = await import('/app/group-rows.js');
+        const { list, tests, rooms } = await GR.loadGroups();
         const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-        const pl = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
-        const short = (x) => x.title.replace(/\..*$/, '');
-        const hm = (ms) => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-        const day = (ms) => (new Date().toDateString() === new Date(ms).toDateString() ? 'сегодня' : new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }));
-        const when = (m) => (m.live ? 'с ' + hm(m.startedAt) : day(m.startedAt) + ', ' + hm(m.startedAt) + '–' + hm(m.endedAt));
-        const testLine = (x) => '<a href="/teacher/#/l/' + e(x.lessonId) + '">' + e(short(x)) + '</a>: прошли <b>' + x.students + '</b>' + (x.avgBest !== null ? ', в среднем <b>' + x.avgBest + '%</b>' : '') + (x.active ? ' · проходят сейчас: ' + x.active : '');
-        // ссылки групп на их следующие уроки: идёт ли урок, есть ли ссылка
-        const rooms = {};
-        await Promise.all([...new Set(list.flatMap((g) => (g.current || []).map((c) => c.id)))].map(async (id) => {
-          try { const r = await fetch('/api/live/rooms?lesson=' + encodeURIComponent(id), { cache: 'no-store' }); rooms[id] = r.ok ? await r.json() : []; } catch (err) { rooms[id] = []; }
-        }));
         if (list.length) {
-          const used = new Set();
-          const rows = list.map((g) => {
-            const block = (g.blocks || []).find((b) => !b.complete);
-            const bar = '<span class="gbar">' + g.tracks.map((t) => '<i style="--w:' + t.total + ';--c:' + e(t.color) + ';--p:' + Math.round((t.done / t.total) * 100) + '%"><b></b></i>').join('') + '</span>';
-            const name = '<div class="gside"><a class="gname" href="/teacher/#/groups/' + e(g.id) + '"><b>' + e(g.title) + '</b><span>' + g.count + ' ' + pl(g.count, 'ученик', 'ученика', 'учеников') + (block ? ' · блок ' + block.n + ': ' + block.done + ' из ' + block.total : '') + '</span>' + bar + '</a>'
-              + (g.attention ? '<a class="gcare" href="/teacher/#/groups/' + e(g.id) + '?tab=progress">Нужно внимание: ' + g.attention + ' →</a>' : '') + '</div>';
-            if (!g.set) return '<div class="grow">' + name + '<div class="gwarn">Место в программе не задано — уроки этой группе пока не вести. <a href="/teacher/#/groups/' + e(g.id) + '">Указать →</a></div></div>';
-            const mine = tests.filter((x) => (g.last || []).includes(x.lessonId) && !used.has(x.lessonId));
-            mine.forEach((x) => used.add(x.lessonId));
-            // главная кнопка — по состоянию: урок идёт → «Вернуться к уроку»; ссылка группы есть → «▶ Провести урок»; нет — «Страница урока» (там её создать)
-            const lessons = g.current.map((c) => {
-              const r = (rooms[c.id] || []).find((x) => x.group === g.id), page = '/teacher/#/l/' + e(c.id) + '?g=' + e(g.id);
-              const on = r && (r.mode === 'live' || r.mode === 'free'), url = r ? '/' + e(c.id) + '/?live=' + e(r.code) : '';
-              const main = on ? '<a class="btn main sm" href="' + url + '" target="_blank" rel="noopener">Вернуться к уроку</a>'
-                : r ? '<a class="btn main sm" href="' + url + '" target="_blank" rel="noopener">▶ Провести урок</a>'
-                : '<a class="btn main sm" href="' + page + '">Страница урока</a>';
-              return '<div class="gl" style="--c:' + e(c.color) + '"><div class="gl-t"><small><i></i>' + e(c.name) + (on ? ' <span class="glive">● идёт урок</span>' : '') + '</small><h3 title="' + e(c.title) + '">' + e(c.title) + '</h3></div>'
-                + '<div class="acts">' + main + (r ? '<a class="btn sm" href="' + page + '">Страница урока</a>' : '') + '</div></div>';
-            }).join('')
-              || '<div class="gwarn">Все уроки курса пройдены.</div>';
-            // последнее занятие — «Ссылка саппорту» и «Посещаемость» в один клик (19.11: было урок → группа → вкладка → кнопка)
-            const m = g.meeting;
-            const meet = m ? '<div class="gmeet"><span><b>' + (m.live ? '● Идёт занятие' : 'Последнее занятие') + '</b> · ' + e(m.name) + ', ' + e(when(m)) + '</span><span class="acts"><button type="button" class="btn sm" data-support="' + e(g.id) + '">Ссылка саппорту</button><a class="btn sm" href="/teacher/#/l/' + e(m.lessonId) + '?g=' + e(g.id) + '&tab=lesson">Посещаемость</a></span></div>'
-              : '<div class="gmeet gmeet-none">Занятий на платформе ещё не было — посещаемость и ссылка саппорту появятся после «Начать трансляцию» в презентации урока.</div>';
-            return '<div class="grow">' + name + '<div class="glessons">' + lessons + (mine.length ? '<div class="gtest">Тест сегодня — ' + mine.map(testLine).join(' · ') + '</div>' : '') + meet + '</div></div>';
-          });
-          const rest = tests.filter((x) => !used.has(x.lessonId));
+          const { html, rest } = GR.groupRows(list, rooms, tests);
           const box = document.getElementById('groupsToday');
-          box.innerHTML = '<div class="sec-h"><h2>Сегодня по группам</h2><a href="/teacher/#/groups">Все группы и аналитика →</a></div><div class="groups">' + rows.join('')
-            + (rest.length ? '<details class="others"><summary>Ещё тесты сегодня: ' + rest.length + '</summary><ul>' + rest.map((x) => '<li>' + testLine(x) + '</li>').join('') + '</ul></details>' : '') + '</div>';
+          box.innerHTML = '<div class="sec-h"><h2>Сегодня по группам</h2><a href="/teacher/#/groups">Все группы →</a></div><div class="groups">' + html
+            + (rest.length ? '<details class="others"><summary>Ещё тесты сегодня: ' + rest.length + '</summary><ul>' + rest.map((x) => '<li>' + GR.testLine(x) + '</li>').join('') + '</ul></details>' : '') + '</div>';
           box.hidden = false;
-          const sup = import('/app/support.js'); // заранее: окно WhatsApp должно открыться сразу по нажатию
           // «Сейчас»: одно главное действие — урок идёт / скоро / саппорту / написать / подготовиться (web/app/today.js)
           try {
             const { pickNow } = await import('/app/today.js');
@@ -261,17 +185,7 @@
               tb.hidden = false;
             }
           } catch (err) { /* без «Сейчас» — группы ниже как раньше */ }
-          document.getElementById('course').addEventListener('click', async (ev) => {
-            const b = ev.target.closest('[data-support]');
-            if (!b) return;
-            const g = list.find((x) => x.id === b.dataset.support);
-            const old = b.parentNode.querySelector('.gerr'); if (old) old.remove();
-            try {
-              const { sendToSupport } = await sup;
-              await sendToSupport(g.meeting, { group: g.title, lesson: g.meeting.title });
-              b.textContent = 'Открыт WhatsApp ✓';
-            } catch (err) { b.insertAdjacentHTML('afterend', '<small class="gerr">' + e(err.message) + '</small>'); }
-          });
+          GR.bindSupport(document.getElementById('course'), list);
           document.getElementById('cont').hidden = true; // «Продолжить» по последнему уроку не нужен: следующий урок — у каждой группы
           window.ML_GROUPS_NEXT = true;
           // в списке уроков — у какой группы этот урок следующий (15.11: «система тупая» — список не знал о группах)
