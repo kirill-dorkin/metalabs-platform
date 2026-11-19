@@ -3492,7 +3492,7 @@
     {
      "id": "out",
      "skill": "index",
-     "slide": 5,
+     "slide": 6,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const drinks = [\"Кофе\", \"Латте\", \"Какао\"];\nconsole.log(drinks[3]);",
@@ -3508,7 +3508,7 @@
     {
      "id": "pushret",
      "skill": "mutate",
-     "slide": 9,
+     "slide": 10,
      "type": "single",
      "text": "Что окажется в `list`?",
      "code": "let list = [\"хлеб\"];\nlist = list.push(\"молоко\");",
@@ -3524,7 +3524,7 @@
     {
      "id": "queue",
      "skill": "mutate",
-     "slide": 9,
+     "slide": 10,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const queue = [\"Айдай\", \"Бекзат\"];\nqueue.push(\"Чынара\");\nqueue.shift();\nconsole.log(queue);",
@@ -3540,7 +3540,7 @@
     {
      "id": "includes",
      "skill": "search",
-     "slide": 14,
+     "slide": 15,
      "type": "single",
      "text": "Что выведет код?",
      "code": "console.log([1, 2, 3].includes(\"2\"));",
@@ -3556,7 +3556,7 @@
     {
      "id": "join",
      "skill": "search",
-     "slide": 14,
+     "slide": 15,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const menu = [\"Кофе\", \"Чай\"];\nconsole.log(menu.join(\", \"));",
@@ -3572,7 +3572,7 @@
     {
      "id": "split",
      "skill": "search",
-     "slide": 14,
+     "slide": 15,
      "type": "single",
      "text": "Что вернёт `\"Рок, Поп, Джаз\".split(\", \")`?",
      "options": [
@@ -4913,7 +4913,7 @@
     {
      "id": "name",
      "skill": "obj",
-     "slide": 5,
+     "slide": 6,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const user = { name: \"Айдай\", age: 15 };\nconst { name, city } = user;\nconsole.log(name, city);",
@@ -4929,7 +4929,7 @@
     {
      "id": "default",
      "skill": "obj",
-     "slide": 5,
+     "slide": 6,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const { count = 1 } = { count: 0 };\nconsole.log(count);",
@@ -4945,7 +4945,7 @@
     {
      "id": "arr",
      "skill": "arr",
-     "slide": 8,
+     "slide": 9,
      "type": "single",
      "text": "Что окажется в `third`?",
      "code": "const colors = [\"красный\", \"зелёный\", \"синий\"];\nconst [, , third] = colors;",
@@ -4961,7 +4961,7 @@
     {
      "id": "rest",
      "skill": "dots",
-     "slide": 14,
+     "slide": 15,
      "type": "single",
      "text": "Что окажется в `tail`?",
      "code": "const [head, ...tail] = [1, 2, 3];",
@@ -4977,7 +4977,7 @@
     {
      "id": "max",
      "skill": "dots",
-     "slide": 14,
+     "slide": 15,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const prices = [180, 250, 220];\nconsole.log(Math.max(prices), Math.max(...prices));",
@@ -4993,7 +4993,7 @@
     {
      "id": "params",
      "skill": "params",
-     "slide": 11,
+     "slide": 12,
      "type": "single",
      "text": "Какая запись верная?",
      "options": [
@@ -5008,7 +5008,7 @@
     {
      "id": "roles",
      "skill": "dots",
-     "slide": 14,
+     "slide": 15,
      "type": "multi",
      "text": "Где три точки СОБИРАЮТ (rest)? Выберите все верные.",
      "options": [
@@ -5040,7 +5040,7 @@
     {
      "id": "noexport",
      "skill": "export",
-     "slide": 6,
+     "slide": 7,
      "type": "single",
      "text": "В `utils.js` есть `function secret() {}` без export. Что будет при `import { secret } from \"./utils.js\"`?",
      "options": [
@@ -5055,7 +5055,7 @@
     {
      "id": "named",
      "skill": "default",
-     "slide": 9,
+     "slide": 10,
      "type": "single",
      "text": "В `greet.js` написано `export default function greet() {}`. Как импортировать?",
      "options": [
@@ -5070,7 +5070,7 @@
     {
      "id": "path",
      "skill": "import",
-     "slide": 9,
+     "slide": 10,
      "type": "single",
      "text": "Что не так в строке?",
      "code": "import { formatPrice } from \"utils.js\";",
@@ -5086,7 +5086,7 @@
     {
      "id": "module",
      "skill": "run",
-     "slide": 13,
+     "slide": 14,
      "type": "single",
      "text": "В консоли `SyntaxError: Cannot use import statement outside a module`. Что исправить?",
      "options": [
@@ -5101,7 +5101,7 @@
     {
      "id": "cors",
      "skill": "run",
-     "slide": 13,
+     "slide": 14,
      "type": "single",
      "text": "Открыли index.html двойным кликом — ошибка CORS. Что делать?",
      "options": [
@@ -5116,7 +5116,7 @@
     {
      "id": "rules",
      "skill": "default",
-     "slide": 6,
+     "slide": 7,
      "type": "multi",
      "text": "Что верно про модули? Выберите все верные.",
      "options": [
