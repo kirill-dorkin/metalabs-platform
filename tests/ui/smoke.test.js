@@ -623,6 +623,13 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
   assert.match(await evaluate('document.querySelector("#now").innerText'), /Идёт урок[\s\S]*Вернуться к уроку/i);
   assert.match(await evaluate('document.querySelector("#now a.btn.main").getAttribute("href")'), /\?live=/);
   assert.equal(await evaluate(`[...document.querySelectorAll('.btn.main')].filter((b) => b.offsetParent && getComputedStyle(b).backgroundColor === getComputedStyle(document.querySelector('#now .btn.main')).backgroundColor).length`), 1, 'яркая кнопка одна');
+  // «Сегодня» — без каталога уроков; каталог — в «Программе курса» (/?view=program), там нет «Сейчас»
+  assert.ok(await evaluate('document.getElementById("catalog").hidden'), 'на «Сегодня» каталога нет');
+  await open('/?view=program');
+  assert.ok(await waitFor('document.querySelector("[data-nav=program][aria-current=page]")'), 'в шапке — «Программа курса»');
+  assert.ok(await waitFor('!document.getElementById("catalog").hidden && document.querySelectorAll("#list .row").length > 5'), 'все уроки курса');
+  assert.equal(await evaluate('document.querySelector(".page-h").textContent'), 'Программа курса');
+  assert.equal(await evaluate('getComputedStyle(document.getElementById("now")).display'), 'none', '«Сейчас» только на «Сегодня»');
   await open(`/teacher/#/groups/${seed.g.id}`);
   // 20.11: первая вкладка группы — «Уроки»: все уроки программы, строка → этот урок у этой группы, путь «Группы › группа › урок»
   assert.ok(await waitFor('document.querySelector("[data-gtab=lessons].on") && !document.querySelector("[data-gpane=lessons]").hidden'), 'вкладка «Уроки»');

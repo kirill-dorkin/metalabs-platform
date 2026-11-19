@@ -1,11 +1,10 @@
-// MetaLabs · одна шапка на все разделы преподавателя: уроки (всё про урок — на странице урока), группы, итоговые, марафон.
-// «База» (копии и перенос) нужна редко — маленькой кнопкой справа.
+// MetaLabs · одна шапка на все разделы преподавателя (20.11): Сегодня (что делать сейчас) · Группы (урок каждой группы) ·
+// Программа курса (все уроки для подготовки, итоговые тесты) · поиск ученика. «Марафон» и «База» нужны редко — маленькими кнопками справа.
 // mountShell(место, активный раздел, { extra }) — extra: свой HTML справа (например, «Сегодня / Всё время» в кабинете).
 export const SECTIONS = [
   ['home', '/', 'Сегодня'],
   ['groups', '/teacher/#/groups', 'Группы'],
-  ['exams', '/teacher/#/exams', 'Итоговые'],
-  ['projects', '/projects/', 'Марафон'],
+  ['program', '/?view=program', 'Программа курса'],
 ];
 
 import { showTour } from '/app/tour.js';
@@ -48,7 +47,7 @@ export function mountShell(el, active, { extra = '' } = {}) {
   el.classList.add('shell');
   el.innerHTML = '<a class="shell-brand" href="/"><i>{ }</i>MetaLabs</a>'
     + '<nav aria-label="Разделы">' + SECTIONS.map(([id, href, name]) => '<a href="' + href + '" data-nav="' + id + '"' + (id === active ? ' aria-current="page"' : '') + '>' + name + '</a>').join('') + '</nav>'
-    + extra + '<div class="shell-find"><input type="search" class="shell-find-in" placeholder="Найти ученика — имя или номер" aria-label="Найти ученика по имени или номеру WhatsApp" autocomplete="off"><div class="shell-find-list" role="listbox" hidden></div></div><span class="shell-sp"></span><button type="button" class="shell-btn shell-help" data-help hidden title="Что здесь и зачем — подсказки по этой странице" aria-label="Подсказки по этой странице">?</button><a class="shell-btn" href="/teacher/#/admin" data-nav="admin" title="Резервные копии и перенос данных"' + (active === 'admin' ? ' aria-current="page"' : '') + '>База</a><button type="button" class="shell-btn" data-logout>Выйти</button>';
+    + extra + '<div class="shell-find"><input type="search" class="shell-find-in" placeholder="Найти ученика — имя или номер" aria-label="Найти ученика по имени или номеру WhatsApp" autocomplete="off"><div class="shell-find-list" role="listbox" hidden></div></div><span class="shell-sp"></span><button type="button" class="shell-btn shell-help" data-help hidden title="Что здесь и зачем — подсказки по этой странице" aria-label="Подсказки по этой странице">?</button><a class="shell-btn" href="/projects/" data-nav="projects"' + (active === 'projects' ? ' aria-current="page"' : '') + '>Марафон</a><a class="shell-btn" href="/teacher/#/admin" data-nav="admin" title="Резервные копии и перенос данных"' + (active === 'admin' ? ' aria-current="page"' : '') + '>База</a><button type="button" class="shell-btn" data-logout>Выйти</button>';
   el.querySelector('[data-help]').addEventListener('click', () => showTour());
   mountFind(el.querySelector('.shell-find'));
   el.querySelector('[data-logout]').addEventListener('click', async () => {

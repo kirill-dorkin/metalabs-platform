@@ -49,7 +49,7 @@ function renderLogin(me) {
 }
 
 // какой раздел шапки подсвечивать
-const NAV = { l: 'home', lessons: 'home', groups: 'groups', students: 'groups', exams: 'exams', bank: 'exams', admin: 'admin' };
+const NAV = { l: 'program', lessons: 'program', groups: 'groups', students: 'groups', exams: 'program', bank: 'program', admin: 'admin' };
 const toHome = () => location.replace('/');
 
 async function route() {

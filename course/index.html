@@ -125,6 +125,8 @@
     .now-done small{color:var(--muted)}
     #groupsToday .btn.main{background:var(--paper);border-color:var(--line);color:var(--ink)}
     #groupsToday .btn.main:hover{background:var(--hover);filter:none}
+    .prog-links{margin:-6px 0 22px;color:var(--muted);font-size:15px}
+    .prog-links a{color:var(--lime);font-weight:700;text-decoration:none;white-space:nowrap}
     .gside{display:flex;flex-direction:column;gap:8px;min-width:0}
     .gcare{font-size:13px;font-weight:700;color:#ffb86b;text-decoration:none}
     .gcare:hover{text-decoration:underline}
@@ -153,10 +155,13 @@
   <section id="now" class="now" hidden></section>
   <section id="cont"></section>
   <section id="groupsToday" hidden></section>
+  <div id="catalog">
+  <p class="prog-links" id="progLinks" hidden>Уроки для подготовки: слайды, материалы, ответы и тесты. Урок конкретной группы — в «Группы» → группа → «Уроки». <a href="/teacher/#/exams">Итоговые тесты блоков →</a></p>
   <div class="sec-h cat-h"><h2>Все уроки курса</h2><input class="search" id="q" type="search" placeholder="Поиск: номер или тема урока" autocomplete="off"></div>
   <div class="bar"><div class="tabs" id="tabs" role="tablist"></div></div>
   <p class="about" id="about"></p>
   <div id="list"></div>
+  </div>
   <footer><a class="credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a><br>
     «Страница урока» — ссылка для группы, поля для CRM, присутствие и результаты теста. «Презентация» — урок без трансляции.<br>
     Клавиши в презентации: <kbd>←</kbd> <kbd>→</kbd> слайды · <kbd>Пробел</kbd> шаг · <kbd>G</kbd> все слайды · <kbd>N</kbd> заметки · <kbd>L</kbd> практика на трансляции · <kbd>F</kbd> полный экран.</footer>
@@ -168,7 +173,15 @@
     try { const r = await fetch('/api/teacher/me', { cache: 'no-store' }); teacher = r.ok ? !!(await r.json()).teacher : (r.status === 404 && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); }
     catch (e) { teacher = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }
     document.getElementById(teacher ? 'course' : 'gate').hidden = false;
-    if (teacher) { document.getElementById('hdr').hidden = false; import('/app/shell.js').then((m) => m.mountShell(document.getElementById('hdr'), 'home')).catch(() => { /* локально без /app — без шапки */ }); }
+    // два раздела на одной странице: «Сегодня» (главная — что делать сейчас) и «Программа курса» (/?view=program — все уроки для подготовки)
+    const program = new URLSearchParams(location.search).get('view') === 'program';
+    if (teacher) {
+      document.querySelector('.page-h').textContent = program ? 'Программа курса' : 'Сегодня';
+      document.getElementById('catalog').hidden = !program;
+      document.getElementById('progLinks').hidden = !program;
+      if (program) { document.title = 'Программа курса · MetaLabs'; ['now', 'cont', 'groupsToday'].forEach((id) => { document.getElementById(id).style.display = 'none'; }); }
+    }
+    if (teacher) { document.getElementById('hdr').hidden = false; import('/app/shell.js').then((m) => m.mountShell(document.getElementById('hdr'), program ? 'program' : 'home')).catch(() => { /* локально без /app — без шапки */ }); }
     // Сегодня по группам: следующий урок каждой группы (по её программе) и сегодняшний тест её прошлого урока
     if (teacher) {
       try {
@@ -249,7 +262,7 @@
           window.ML_NEXT = {};
           list.forEach((g) => (g.current || []).forEach((c) => { (window.ML_NEXT[c.id] = window.ML_NEXT[c.id] || []).push(g.title); }));
           window.dispatchEvent(new Event('ml-groups'));
-          import('/app/tours.js').then((m) => m.tourFor('home')).catch(() => { /* без подсказок */ });
+          import('/app/tours.js').then((m) => m.tourFor(new URLSearchParams(location.search).get('view') === 'program' ? 'program' : 'home')).catch(() => { /* без подсказок */ });
         }
         else {
           // новый преподаватель: групп нет — сказать, с чего начать
@@ -258,7 +271,7 @@
           box.hidden = false;
           document.getElementById('cont').hidden = true; // без группы «Начать урок 1» сбивает: сначала группа
         }
-      } catch (err) { /* без сервера — «Продолжить» как раньше */ }
+      } catch (err) { document.getElementById("catalog").hidden = false; /* без сервера — «Продолжить» и все уроки, как раньше */ }
     }
   })();
 </script>
