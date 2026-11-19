@@ -3353,7 +3353,7 @@
     {
      "id": "last",
      "skill": "index",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Как взять последний символ строки `word`?",
      "options": [
@@ -3368,7 +3368,7 @@
     {
      "id": "length",
      "skill": "index",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Что выведет код?",
      "code": "console.log(\"Чай с мёдом\".length);",
@@ -3384,7 +3384,7 @@
     {
      "id": "immutable",
      "skill": "methods",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Что выведет код?",
      "code": "let name = \"  Айдай  \";\nname.trim();\nconsole.log(\"[\" + name + \"]\");",
@@ -3400,7 +3400,7 @@
     {
      "id": "case",
      "skill": "methods",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Поиск по меню должен находить «Чай» по запросу «чай». Что написать?",
      "options": [
@@ -3415,7 +3415,7 @@
     {
      "id": "slice",
      "skill": "slice",
-     "slide": 6,
+     "slide": 15,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const email = \"aidai@mail.kg\";\nconsole.log(email.slice(0, email.indexOf(\"@\")));",
@@ -3431,7 +3431,7 @@
     {
      "id": "notfound",
      "skill": "slice",
-     "slide": 6,
+     "slide": 15,
      "type": "single",
      "text": "Что вернёт `\"Кофе\".indexOf(\"чай\")`?",
      "options": [
@@ -3446,7 +3446,7 @@
     {
      "id": "replace",
      "skill": "slice",
-     "slide": 6,
+     "slide": 15,
      "type": "single",
      "text": "Что выведет код?",
      "code": "console.log(\"8-555-12-34\".replace(\"-\", \"\"));",
@@ -3462,7 +3462,7 @@
     {
      "id": "template",
      "skill": "template",
-     "slide": 10,
+     "slide": 19,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const name = \"Айдай\";\nconsole.log(\"Привет, ${name}!\");",
