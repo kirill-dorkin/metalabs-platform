@@ -1,6 +1,6 @@
 {
  "slidesUrl": "",
- "generated": "2026-11-18",
+ "generated": "2026-11-19",
  "lessons": [
   {
    "id": "html/01",
@@ -5274,7 +5274,7 @@
     {
      "id": "two",
      "skill": "fetch",
-     "slide": 6,
+     "slide": 9,
      "type": "single",
      "text": "Что окажется в `data`?",
      "code": "const res = await fetch(\"menu.json\");\nconst data = res.json();",
@@ -5290,7 +5290,7 @@
     {
      "id": "404",
      "skill": "errors",
-     "slide": 8,
+     "slide": 14,
      "type": "single",
      "text": "Сервер ответил 404. Что сделает `await fetch(url)`?",
      "options": [
@@ -5305,7 +5305,7 @@
     {
      "id": "token",
      "skill": "errors",
-     "slide": 8,
+     "slide": 14,
      "type": "single",
      "text": "Ошибка `Unexpected token '<'` при `res.json()`. Что скорее всего случилось?",
      "options": [
@@ -5320,7 +5320,7 @@
     {
      "id": "valid",
      "skill": "json",
-     "slide": 4,
+     "slide": 6,
      "type": "multi",
      "text": "Какие строки — правильный JSON? Выберите все верные.",
      "options": [
@@ -5339,7 +5339,7 @@
     {
      "id": "stringify",
      "skill": "json",
-     "slide": 4,
+     "slide": 6,
      "type": "single",
      "text": "Что вернёт `JSON.stringify({ name: \"Чай\" })`?",
      "options": [
@@ -5354,7 +5354,7 @@
     {
      "id": "file",
      "skill": "api",
-     "slide": 3,
+     "slide": 4,
      "type": "single",
      "text": "fetch(\"menu.json\") не работает при открытии страницы двойным кликом. Почему?",
      "options": [
@@ -5369,7 +5369,7 @@
     {
      "id": "codes",
      "skill": "codes",
-     "slide": 9,
+     "slide": 14,
      "type": "single",
      "text": "Что значит ответ с кодом 500?",
      "options": [
