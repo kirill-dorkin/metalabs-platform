@@ -14,7 +14,10 @@ function runOnPage(page, answer, act = []) {
   const w = parseHTML('<!doctype html><html><body>' + page + '</body></html>');
   const { document } = w;
   const logs = [];
-  vm.runInNewContext(answer, { document, Number, console: { log: (...a) => logs.push(a.map(String).join(' ')) } });
+  // localStorage (урок 24): своё пустое хранилище на каждый запуск — как новый браузер
+  const store = new Map();
+  const localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k), clear: () => store.clear() };
+  vm.runInNewContext(answer, { document, Number, JSON, localStorage, console: { log: (...a) => logs.push(a.map(String).join(' ')) } });
   for (const [type, sel, arg] of act) {
     const el = document.querySelector(sel);
     assert.ok(el, 'на странице нет ' + sel);

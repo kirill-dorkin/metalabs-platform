@@ -5,6 +5,8 @@
 //  Порядок в файле: функции load/save → состояние → элементы →
 //  render → события → первый запуск render().
 //  Перед стартом очистите хранилище: в консоли localStorage.clear()
+//  В классе пишет преподаватель, вы подсказываете: что изменить,
+//  сохранить и перерисовать. «Как:» — заготовка: вместо ___ своё.
 // ═══════════════════════════════════════════════════════════════
 
 
@@ -12,6 +14,12 @@
 // Что: function load() — прочитать ключ "tasks", JSON.parse,
 //      если ничего нет — пустой массив. let tasks = load().
 //      Вывести количество задач.
+// Зачем: при запуске читаем задачи из памяти браузера; первый раз — пусто.
+// Как: function load() {
+//        return JSON.___(localStorage.getItem("tasks")) || ___;
+//      }
+//      let tasks = load();
+//      console.log(tasks.length);
 // Проверка: 0
 
 
@@ -22,6 +30,18 @@
 //      done, если выполнена) со span.title (название) и
 //      button.del (✕); в #counter — «Осталось: N» (не выполненные).
 //      Вызвать render() и вывести текст #counter.
+// Зачем: страница рисуется ИЗ состояния — как в уроках 18–19.
+// Как: function render() {
+//        list.innerHTML = "";
+//        tasks.forEach((t) => {
+//          const li = document.createElement("li");
+//          if (t.done) li.classList.add("done");
+//          … span.title с названием и button.del «✕»
+//          li.append(title, del);
+//          list.___(li);
+//        });
+//        counter.textContent = "Осталось: " + tasks.filter((t) => !t.done).___;
+//      }
 // Проверка: Осталось: 0
 
 
@@ -33,6 +53,21 @@
 //      (или 1), tasks = [...tasks, новая задача с done: false],
 //      очистить поле, save(), render(), вывести «+ название».
 // Действие: добавьте «Купить хлеб», затем «Сделать ДЗ».
+// Зачем: изменить → сохранить → перерисовать: тогда задачи переживут F5.
+// Как: function save() {
+//        localStorage.___("tasks", JSON.stringify(tasks));
+//      }
+//      form.addEventListener("submit", (e) => {
+//        e.preventDefault();
+//        const title = input.value.trim();
+//        if (!title) return;
+//        const id = tasks.length ? tasks[tasks.length - 1].id + 1 : 1;
+//        tasks = [...tasks, { id: id, title: title, done: false }];
+//        input.value = "";
+//        ___();
+//        render();
+//        console.log("+ " + title);
+//      });
 // Проверка: + Купить хлеб
 //           + Сделать ДЗ
 
@@ -43,6 +78,15 @@
 //      противоположное (map + { ...t }), save(), render(),
 //      вывести «название: готово» или «название: в работе».
 // Действие: кликните по «Купить хлеб».
+// Зачем: map + копия { ...t } — старые объекты не трогаем (урок 13).
+// Как: function toggle(id) {
+//        tasks = tasks.map((t) => (t.id === id ? { ...t, done: ___t.done } : t));
+//        save();
+//        render();
+//        const t = tasks.find((t) => t.id === id);
+//        console.log(t.title + ": " + (t.done ? "готово" : "в работе"));
+//      }
+//      в render: title.addEventListener("click", () => toggle(t.id));
 // Проверка: Купить хлеб: готово
 
 
@@ -60,6 +104,14 @@
 // Что: клик по ✕ — убрать задачу (filter по id), save(), render(),
 //      вывести «− название».
 // Действие: удалите «Сделать ДЗ».
+// Зачем: удаление — «оставить всех, кроме» (урок 12), потом save и render.
+// Как: function remove(id) {
+//        const t = tasks.find((t) => t.id === id);
+//        tasks = tasks.___((x) => x.id !== id);
+//        save();
+//        render();
+//        console.log("− " + t.title);
+//      }
 // Проверка: − Сделать ДЗ
 
 
@@ -68,6 +120,14 @@
 // Что: кнопка #clear — оставить только невыполненные, save(),
 //      render(), вывести «Удалено выполненных: N».
 // Действие: нажмите «Очистить выполненные».
+// Зачем: сколько удалили = было − стало.
+// Как: clearBtn.addEventListener("click", () => {
+//        const before = tasks.length;
+//        tasks = tasks.filter((t) => ___t.done);
+//        save();
+//        render();
+//        console.log("Удалено выполненных: " + (before - tasks.length));
+//      });
 // Проверка: Удалено выполненных: 1
 
 
