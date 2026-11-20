@@ -207,8 +207,11 @@
             const rest = todo.filter((x) => !(x.kind === n.kind && (x.support ? n.support === x.group : x.href && n.href && n.href.startsWith(x.href.split('&box=')[0]))));
             const tb = document.getElementById('todo');
             if (rest.length) {
-              tb.innerHTML = '<div class="sec-h"><h2>Дела · ' + rest.length + '</h2></div><div class="todo">' + rest.map((x) => '<div class="todo-row"><span class="todo-g">' + e(x.groupTitle) + '</span><span class="todo-t">' + e(x.text) + '</span>'
-                + (x.support ? '<button type="button" class="btn sm" data-support="' + e(x.group) + '">' + e(x.label) + '</button>' : '<a class="btn sm" href="' + e(x.href) + '">' + e(x.label) + '</a>') + '</div>').join('') + '</div>';
+              const rows = rest.map((x) => '<div class="todo-row"><span class="todo-g">' + e(x.groupTitle) + '</span><span class="todo-t">' + e(x.text) + '</span>'
+                + (x.support ? '<button type="button" class="btn sm" data-support="' + e(x.group) + '">' + e(x.label) + '</button>' : '<a class="btn sm" href="' + e(x.href) + '">' + e(x.label) + '</a>') + '</div>');
+              // первые 5 видны, остальное — «Ещё N»: длинный список одинаковых строк не читают (docs/UX.md, постепенное раскрытие)
+              tb.innerHTML = '<div class="sec-h"><h2>Дела · ' + rest.length + '</h2></div><div class="todo">' + rows.slice(0, 5).join('')
+                + (rows.length > 5 ? '<details class="todo-more"><summary>Ещё ' + (rows.length - 5) + '</summary>' + rows.slice(5).join('') + '</details>' : '') + '</div>';
               tb.hidden = false;
             }
           } catch (err) { /* без «Сейчас» — группы ниже как раньше */ }

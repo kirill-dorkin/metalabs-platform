@@ -624,7 +624,9 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
   assert.match(await evaluate('document.querySelector("#now a.btn.main").getAttribute("href")'), /\?live=/);
   assert.equal(await evaluate(`[...document.querySelectorAll('.btn.main')].filter((b) => b.offsetParent && getComputedStyle(b).backgroundColor === getComputedStyle(document.querySelector('#now .btn.main')).backgroundColor).length`), 1, 'яркая кнопка одна');
   // «Дела» (20.11): по всем группам, у каждого дела кнопка; у группы без расписания — «Задать расписание» в её настройках
-  assert.ok(await waitFor(`[...document.querySelectorAll('#todo .todo-row')].some((r) => /расписания/.test(r.innerText) && r.querySelector('a[href*="${seed.g.id}?tab=settings"]'))`), '«Дела»: нет расписания');
+  assert.ok(await waitFor(`[...document.querySelectorAll('#todo .todo-row')].some((r) => /расписания/.test(r.textContent) && r.querySelector('a[href*="${seed.g.id}?tab=settings"]'))`), '«Дела»: нет расписания');
+  // видно не больше 5 дел, остальные — под «Ещё N»
+  assert.ok(await evaluate(`[...document.querySelectorAll('#todo .todo-row')].filter((r) => r.checkVisibility()).length <= 5`), '«Дела»: видно не больше 5');
   // «Сегодня» — без каталога уроков; каталог — в «Программе курса» (/?view=program), там нет «Сейчас»
   assert.ok(await evaluate('document.getElementById("catalog").hidden'), 'на «Сегодня» каталога нет');
   await open('/?view=program');
