@@ -206,3 +206,6 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .tour-acts .tour-skip { background: none !important; border-color: transparent !important; color: var(--muted) !important; }
 .tour:not(.center) .tour-hole { box-shadow: 0 0 0 9999px rgb(10 10 14 / .55), 0 0 0 2px var(--brand) !important; }
 .shell-brand img { display: block; flex: none; }
+.gh-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gp-tail { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 4px 0 16px; }
+@media (max-width: 760px) { .gh-kpis { grid-template-columns: 1fr; } }

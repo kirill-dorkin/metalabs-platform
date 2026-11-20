@@ -45,7 +45,7 @@ test('урок уже был сегодня — «Начать урок» бол
 test('нечего срочного — кому написать, потом «Подготовиться к уроку»', () => {
   const day = at(12);
   const r = pickNow([g({ attention: 2 }), g({ id: 'g16', title: 'Группа 16', attention: 3 })], {}, day);
-  assert.equal(r.kind, 'care'); assert.match(r.title, /5 учеников/); assert.equal(r.href, '/teacher/#/groups/g16?tab=progress');
+  assert.equal(r.kind, 'care'); assert.match(r.title, /5 учеников/); assert.equal(r.href, '/teacher/#/groups/g16?tab=care');
   const p = pickNow([g()], {}, day);
   assert.equal(p.kind, 'prep'); assert.match(p.sub, /сегодня в 19:00/); assert.equal(p.href, '/teacher/#/l/js/14?g=g15&tab=prep');
 });

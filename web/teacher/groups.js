@@ -29,7 +29,7 @@ const hm = (ms) => (ms ? new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-dig
 const dateLong = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 
 export async function route([id], query) {
-  const t = query?.get('tab'); // #/groups/<id>?tab=att — открыть нужную вкладку (ссылки с главной)
+  const t0 = query?.get('tab'), t = t0 === 'progress' ? 'care' : t0; // #/groups/<id>?tab=att — открыть нужную вкладку; старое «progress» → «Внимание»
   if (id && GTABS.some(([k]) => k === t)) gTabs[id] = t;
   if (id) {
     await renderGroup(id);
@@ -251,7 +251,7 @@ function careCard(an) {
         ${off ? `<span class="muted small">${x.until >= FOREVER ? '· убран из списка' : '· отложен до ' + esc(dayMonth(x.until))}</span>` : ''}</div>
       <ul class="care-why">${x.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
       ${x.note ? `<p class="care-note">📝 ${esc(x.note)}</p>` : ''}
-      <div class="actions care-acts">${off ? `<button type="button" class="action ghost sm" data-care-back="${esc(x.studentId)}">Вернуть в список</button>` : `<button type="button" class="action sm" data-care-write="${esc(x.studentId)}">Написать</button>`}
+      <div class="actions care-acts">${off ? `<button type="button" class="action ghost sm" data-care-back="${esc(x.studentId)}">Вернуть в список</button>` : `<button type="button" class="action secondary sm" data-care-write="${esc(x.studentId)}">Написать</button>`}
         <button type="button" class="action ghost sm" data-care-note="${esc(x.studentId)}">${x.note ? 'Заметка / отложить' : 'Добавить заметку / отложить'}</button></div></li>`;
   return `<section class="card" id="careCard">
     <div class="gp-card-head"><h3>Нужно внимание${an.attention.length ? ' — ' + an.attention.length : ''}</h3>${an.attention.length ? '<button type="button" class="action sm" data-care-write="' + esc(an.attention[0].studentId) + '">Написать всем по очереди</button>' : ''}</div>
@@ -350,7 +350,7 @@ function lessonsCard(g, an, j) {
   </div></section>`;
 }
 
-const GTABS = [['lessons', 'Уроки'], ['students', 'Ученики'], ['att', 'Посещаемость'], ['progress', 'Успеваемость'], ['settings', 'Расписание и настройки']];
+const GTABS = [['lessons', 'Уроки'], ['students', 'Ученики'], ['care', 'Внимание'], ['att', 'Посещаемость'], ['settings', 'Настройки']];
 const gTabs = {}; // выбранная вкладка группы — пока страница открыта
 function showGTab(k) {
   $$('[data-gpane]').forEach((p) => { p.hidden = p.dataset.gpane !== k; });
@@ -412,21 +412,25 @@ async function renderGroup(id) {
   </section>`;
 
   app.innerHTML = `<main class="tq-page">
-    <section class="tq-head"><div><a class="text-btn" href="#/groups">← Все группы</a>
+    <section class="tq-head"><div><nav class="lp-crumbs" aria-label="Где вы"><a href="#/groups">Группы</a><span>›</span><b>${esc(g.title)}</b></nav>
       <span class="eyebrow" style="margin:16px 0 6px">${g.archived ? 'Группа в архиве · ' : 'Группа · '}${g.count ? students(g.count) : 'учеников пока нет'}</span>
       <h1 class="title" style="font-size:40px">${esc(g.title)}</h1>
       <p class="note" style="margin-top:6px">${esc([schedText(g.schedule), nextL ? 'следующий урок — ' + nextL.name + (nextL.title ? '. ' + nextL.title : '') : ''].filter(Boolean).join(' · ') || 'Расписание и место в программе — во вкладке «Расписание и настройки»')}</p></div>
-      <div class="actions">${nextL ? `<a class="action" href="#/l/${esc(nextL.id)}?g=${g.id}">▶ Начать урок ${esc(nextL.name)}</a>` : ''}${an.attendance.last ? `<button type="button" class="action secondary" id="toSupport" title="${esc(an.attendance.last.title + ' · ' + meetingWhen(an.attendance.last))}">Отправить саппорту</button>` : ''}<a class="action secondary" href="#/exams" id="toExam">Итоговый тест</a><a class="action ghost" href="/api/teacher/groups/${g.id}/journal.csv">↓ Скачать результаты (CSV)</a></div></section>
+      <div class="actions">${nextL ? `<a class="action" href="#/l/${esc(nextL.id)}?g=${g.id}">▶ Начать урок ${esc(nextL.name)}</a>` : ''}${an.attendance.last ? `<button type="button" class="action secondary" id="toSupport" title="${esc(an.attendance.last.title + ' · ' + meetingWhen(an.attendance.last))}">Отправить саппорту</button>` : ''}</div></section>
     <section class="gh-kpis">
-      <div class="gh-kpi" id="ghAnketa"><span>Анкету заполнили</span><b>—</b><i><em style="width:0"></em></i></div>
       <div class="gh-kpi"><span>Присутствие</span><b>${an.attendance.presence !== null && an.attendance.presence !== undefined ? an.attendance.presence + '%' : '—'}</b><span>${an.attendance.meetings.length ? `за ${an.attendance.meetings.length} ${plural(an.attendance.meetings.length, 'занятие', 'занятия', 'занятий')}` : 'занятий ещё не было'}</span></div>
       <div class="gh-kpi"><span>Уроки пройдены</span><b>${an.tests.passRate !== null && an.tests.passRate !== undefined ? an.tests.passRate + '%' : '—'}</b><span>${an.tests.lessons.length ? `тест урока от ${an.tests.passPercent}% · ${an.tests.lessons.length} ${plural(an.tests.lessons.length, 'урок', 'урока', 'уроков')} с тестом` : 'тестов на платформе ещё не было'}</span></div>
-      <a class="gh-kpi${an.attention.length ? ' alert' : ''}" href="#" data-gtab-link="progress" data-scroll="careCard"><span>Нужно внимание</span><b>${an.attention.length}</b><span>${an.attention.length ? esc(an.attention[0].name.split(' ').slice(0, 2).join(' ') + ' — ' + an.attention[0].reasons[0] + (an.attention.length > 1 ? ` · и ещё ${an.attention.length - 1}` : '')) + ' →' : 'у всех всё в порядке'}</span></a>
+      <a class="gh-kpi${an.attention.length ? ' alert' : ''}" href="#" data-gtab-link="care"><span>Нужно внимание</span><b>${an.attention.length}</b><span>${an.attention.length ? esc(an.attention[0].name.split(' ').slice(0, 2).join(' ') + ' — ' + an.attention[0].reasons[0] + (an.attention.length > 1 ? ` · и ещё ${an.attention.length - 1}` : '')) + ' →' : 'у всех всё в порядке'}</span></a>
     </section>
     ${mergeBanner(g, mg)}
     ${mg && mg.into || an.program.set ? '' : programSetup(g)}
     <nav class="lp-tabs" role="tablist">${GTABS.map(([k, t]) => `<button type="button" role="tab" class="lp-tab" data-gtab="${k}">${t}</button>`).join('')}</nav>
-    <div class="lp-pane" data-gpane="lessons">${lessonsCard(g, an, j)}</div>
+    <div class="lp-pane" data-gpane="lessons">${lessonsCard(g, an, j)}
+    ${mg && mg.into || !an.program.set ? '' : analyticsCard(an)}
+    ${testsCard(g, j)}
+    <p class="gp-tail"><a class="glink" href="#/exams" id="toExam">Провести итоговый тест блока →</a><a class="glink" href="/api/teacher/groups/${g.id}/journal.csv">↓ Скачать результаты (CSV)</a></p>
+    <details class="card lp-more"><summary><b>Профиль группы и слабые темы</b> <span class="muted small">— по последним урокам</span></summary><div id="profileBox"></div><div id="skillsBox"></div></details></div>
+    <div class="lp-pane" data-gpane="care">${mg && mg.into ? '' : careCard(an)}</div>
     <div class="lp-pane" data-gpane="students">
     ${g.archived ? '' : '<div id="anketaBox"></div>'}
     ${studentsCard}
@@ -434,19 +438,13 @@ async function renderGroup(id) {
     <div id="latinBox"></div>
     <div id="guestsBox"></div></div>
     <div class="lp-pane" data-gpane="att">${attendanceCard(g, att, j)}</div>
-    <div class="lp-pane" data-gpane="progress">
-    ${mg && mg.into ? '' : careCard(an)}
-    ${mg && mg.into || !an.program.set ? '' : analyticsCard(an)}
-    <div id="profileBox"></div>
-    <div id="skillsBox"></div>
-    ${testsCard(g, j)}</div>
     <div class="lp-pane" data-gpane="settings">
     ${scheduleCard(g)}
     ${g.archived ? '' : `<details class="card lp-more" id="mergeCard"><summary><b>Объединить с другой группой</b> <span class="muted small">— две группы стали учиться вместе (в CRM компании такого нет)</span></summary><div id="mergeBody"><p class="note">Загружаю…</p></div></details>`}
     <details class="card lp-more" id="settings"><summary><b>Название группы и архив</b></summary>
       <form class="row" id="titleForm" novalidate style="margin-top:14px;align-items:flex-end">
         <label class="field" style="flex:1;min-width:220px;margin:0"><span>Название</span><input class="input" name="title" maxlength="60" value="${esc(g.title)}"></label>
-        <button class="action secondary">Сохранить</button>
+        <button class="action secondary">Сохранить название</button>
         <button type="button" class="action ghost" id="arch">${g.archived ? 'Вернуть группу из архива' : 'Убрать группу в архив'}</button>
       </form><div class="error hidden" id="tErr"></div></details></div>
   </main>`;
@@ -457,7 +455,7 @@ async function renderGroup(id) {
     const v = e.target.value.trim().toLowerCase();
     $$('tr[data-name]').forEach((tr) => tr.classList.toggle('hidden', !!v && !tr.dataset.name.includes(v)));
   });
-  $('#toExam').addEventListener('click', () => store.set('mle_group', g.id));
+  $('#toExam')?.addEventListener('click', () => store.set('mle_group', g.id));
   const again = () => renderGroup(g.id);
   bindProgram(app, g.id, { api, toast, confirmDialog, after: again });
   loadGuests(g, again);

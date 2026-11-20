@@ -732,11 +732,14 @@ ui('ученик: подсказки при первом открытии уро
 
 // 15.11 (снимок «Успеваемость» группы 15): страница уходила за правый край — широкая таблица раздвигала сетку страницы;
 // цифры сверху и в «Программе и аналитике» повторялись
-ui('группа: широкая таблица не выводит страницу за край; «Успеваемость» не повторяет цифры сверху', async () => {
+// 20.11 (docs/UX.md 3.5): «Успеваемость» разобрана — программа и тесты во вкладке «Уроки», «Нужно внимание» — своя вкладка «Внимание»
+ui('группа: широкая таблица не выводит страницу за край; программа во вкладке «Уроки» не повторяет цифры сверху', async () => {
   await open(`/teacher/#/groups/${seed.g.id}`);
-  assert.ok(await waitFor('document.querySelector(".gh-kpis") && document.querySelector("[data-gpane=progress]")'));
-  await tap('[data-gtab=progress]');
-  assert.ok(await waitFor('!document.querySelector("[data-gpane=progress]").hidden && document.querySelector("#pgCard")'), '«Успеваемость»');
+  assert.ok(await waitFor('document.querySelector(".gh-kpis") && document.querySelector("[data-gpane=lessons] #pgCard")'));
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("[data-gtab]")].map((b) => b.textContent)'), ['Уроки', 'Ученики', 'Внимание', 'Посещаемость', 'Настройки']);
+  assert.equal(await evaluate('document.querySelectorAll(".gh-kpi").length'), 3, 'три плитки: присутствие, уроки пройдены, нужно внимание');
+  assert.match(await evaluate('document.querySelector(".lp-crumbs").innerText'), /Группы\s*›\s*UI группа/);
+  assert.ok(await waitFor('!document.querySelector("[data-gpane=lessons]").hidden'), '«Уроки» с программой');
   // как журнал тестов на 40 учеников и 30 уроков
   await evaluate(`(() => { const d = document.createElement('section'); d.className = 'card'; d.innerHTML = '<div class="table-wrap"><table class="t"><tr>' + '<td style="min-width:120px">урок</td>'.repeat(30) + '</tr></table></div>'; document.querySelector('[data-gpane=progress]').append(d); })()`);
   await new Promise((r) => setTimeout(r, 200));
@@ -982,7 +985,7 @@ ui('нужно внимание: причина, «Написать» с пра�
   await open(`/teacher/#/groups/${g.id}`);
   assert.ok(await waitFor('/Бекова Айпери — присутствие 0%/.test(document.querySelector(".gh-kpi.alert")?.innerText || "")'), 'на карточке — кто и почему');
   await tap('.gh-kpi.alert');
-  assert.ok(await waitFor('!document.querySelector("[data-gpane=progress]").hidden && /присутствие 0%/.test(document.querySelector("#careCard").innerText)'), 'список с причинами');
+  assert.ok(await waitFor('!document.querySelector("[data-gpane=care]").hidden && /присутствие 0%/.test(document.querySelector("#careCard").innerText)'), 'вкладка «Внимание» — список с причинами');
   await tap(`#careCard [data-care-write="${st['Бекова'].id}"]`);
   assert.ok(await waitFor('/Бекова Айпери.*присутствие 0%/.test(document.querySelector("#careText")?.value || "")'), 'готовый текст родителю');
   assert.ok(await evaluate('!!document.querySelector("[name=careTo][value=parent]:checked")'), 'у ученицы номера нет — сразу родителю');

@@ -28,7 +28,7 @@ export function groupRows(list, rooms, tests) {
     const bar = '<span class="gbar">' + g.tracks.map((t) => '<i style="--w:' + t.total + ';--c:' + e(t.color) + ';--p:' + Math.round((t.done / t.total) * 100) + '%"><b></b></i>').join('') + '</span>';
     const facts = [g.count + ' ' + pl(g.count, 'ученик', 'ученика', 'учеников'), block ? 'блок ' + block.n + ': ' + block.done + ' из ' + block.total : '', g.presence !== null && g.presence !== undefined ? 'присутствие ' + g.presence + '%' : ''].filter(Boolean).join(' · ');
     const name = '<div class="gside"><div class="gname"><b>' + e(g.title) + '</b><span>' + e(facts) + '</span>' + bar + '</div>'
-      + (g.attention ? '<a class="gcare" href="/teacher/#/groups/' + e(g.id) + '?tab=progress&box=careCard">Нужно внимание: ' + g.attention + ' →</a>' : '') + '</div>';
+      + (g.attention ? '<a class="gcare" href="/teacher/#/groups/' + e(g.id) + '?tab=care&box=careCard">Нужно внимание: ' + g.attention + ' →</a>' : '') + '</div>';
     if (!g.set) return '<div class="grow">' + open + name + '<div class="gwarn">Место в программе не задано — уроки этой группе пока не вести. <a href="/teacher/#/groups/' + e(g.id) + '?tab=settings">Указать →</a></div></div>';
     const mine = tests.filter((x) => (g.last || []).includes(x.lessonId) && !used.has(x.lessonId));
     mine.forEach((x) => used.add(x.lessonId));
