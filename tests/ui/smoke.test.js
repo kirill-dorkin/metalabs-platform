@@ -94,7 +94,7 @@ const ui = (name, fn) => test(name, { skip: !CHROME && 'нет Chrome (CHROME_PA
 
 ui('кабинет: главная, группы, группа, урок, итоговые, база — без ошибок JavaScript', async () => {
   const pages = [
-    ['/', '#groupsToday .grow'], // преподаватель с «/» — сразу в кабинет, «Сегодня»
+    ['/', '#pairs'], // преподаватель с «/» — сразу в кабинет, «Сегодня»
     ['/teacher/#/program', '#list .row'],
     ['/teacher/#/groups', '.groups .grow .grow-link'],
     [`/teacher/#/groups/${seed.g.id}`, '.gp-students .gp-pin'],
@@ -109,6 +109,14 @@ ui('кабинет: главная, группы, группа, урок, ито
     assert.ok(await waitFor(`document.querySelector(${JSON.stringify(sel)})`), `${url}: нет ${sel}`);
     assert.deepEqual(errors(), [], `${url}: ошибки JavaScript`);
   }
+  // 21.11: файлы стилей кабинета браузер читает целиком — синтаксическая ошибка тихо отключала всё ниже неё
+  // (сколько правил верхнего уровня в файле — столько разобрано)
+  const css = await evaluate(`Promise.all([...document.styleSheets].filter((s) => s.href && s.href.includes('/app/')).map(async (s) => {
+    const t = (await fetch(s.href).then((r) => r.text())).replace(/\\/\\*[\\s\\S]*?\\*\\//g, '');
+    let d = 0, n = 0; for (const ch of t) { if (ch === '{') d++; if (ch === '}') { d--; if (!d) n++; } }
+    return [s.href.split('/').pop().split('?')[0], n, s.cssRules.length];
+  }))`);
+  assert.deepEqual(css.filter(([, n, got]) => n !== got), [], 'стили: разобрано не всё (файл, правил в файле, разобрано)');
   // пульт преподавателя во время трансляции: кнопка QR видна
   await open(`/js/14/?live=${seed.code}`);
   assert.ok(await waitFor("getComputedStyle(document.getElementById('qrBtn')).display !== 'none'"), 'у преподавателя кнопка QR видна');
@@ -617,7 +625,8 @@ ui('страница урока: вкладки «Подготовка / Уро�
 // страница группы — вкладки «Ученики / Посещаемость / Успеваемость / Расписание и настройки»
 ui('главная: идёт урок → «Вернуться к уроку»; группа — вкладки, по умолчанию «Уроки»', async () => {
   await open('/');
-  assert.ok(await waitFor('/идёт урок/.test(document.querySelector("#groupsToday")?.innerText || "") && /Вернуться к уроку/.test(document.querySelector("#groupsToday").innerText)', 10000), 'главная: урок идёт');
+  // 21.11: «Пары сегодня» — у группы с идущим уроком «● идёт», строка ведёт в урок этой группы
+  assert.ok(await waitFor(`[...document.querySelectorAll('#pairs .pair.is-live')].some((a) => /идёт/.test(a.innerText) && a.getAttribute('href').includes('g=${seed.g.id}&tab=lesson'))`, 10000), 'главная: урок идёт');
   assert.ok(!/Открыть урок/.test(await evaluate('document.body.innerText')), 'нет двусмысленной «Открыть урок»');
   // 20.11 «Сегодня»: сверху одно главное действие — урок идёт → «Вернуться к уроку» в трансляцию; яркая кнопка на странице одна
   assert.ok(await waitFor('!document.querySelector("#now")?.hidden'), 'карточка «Сейчас»');
@@ -677,11 +686,11 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
 // «Ссылка саппорту» (WhatsApp со ссылкой, саппорт открывает без входа) и «Посещаемость» (страница урока, вкладка «Урок»);
 // страница группы — «Ссылка саппорту» в шапке и вкладка по адресу ?tab=att
 ui('главная: «Ссылка саппорту» в один клик → WhatsApp со ссылкой, саппорт видит список; «Посещаемость» → вкладка «Урок»', async () => {
-  await open('/');
-  assert.ok(await waitFor(`document.querySelector("#groupsToday [data-support='${seed.g.id}']")`, 10000), 'кнопка на главной');
-  assert.match(await evaluate(`document.querySelector("#groupsToday [data-support='${seed.g.id}']").closest('.gmeet').innerText`), /(Идёт|Последнее) занятие · JavaScript #\d+/); // другие тесты до этого могли провести у группы своё занятие
+  // 21.11: на «Сегодня» «Отправить саппорту» — в «Сейчас» после урока; во время урока и всегда — в шапке группы
+  await open(`/teacher/#/groups/${seed.g.id}`);
+  assert.ok(await waitFor('document.querySelector("#toSupport")', 10000), 'кнопка в шапке группы');
   await evaluate('window.__wa = ""; window.open = () => ({ location: { set href(v) { window.__wa = v; } }, close() {} })');
-  await tap(`#groupsToday [data-support='${seed.g.id}']`);
+  await tap('#toSupport');
   assert.ok(await waitFor('window.__wa'), 'открылся WhatsApp');
   const wa = await evaluate('window.__wa');
   assert.match(wa, /^https:\/\/wa\.me\/\d+\?text=/);
@@ -691,8 +700,8 @@ ui('главная: «Ссылка саппорту» в один клик → W
   await open(share, { teacher: false });
   assert.ok(await waitFor('/Асанова Алина/.test(document.body.innerText)'), 'саппорт открыл ссылку без входа и видит учеников');
   await open('/');
-  assert.ok(await waitFor(`document.querySelector("#groupsToday a[href*='g=${seed.g.id}&tab=lesson']")`, 10000));
-  await tap(`#groupsToday a[href*="g=${seed.g.id}&tab=lesson"]`);
+  assert.ok(await waitFor(`document.querySelector("#pairs a[href*='g=${seed.g.id}&tab=lesson']")`, 10000), '«Пары сегодня»: строка занятия');
+  await tap(`#pairs a[href*="g=${seed.g.id}&tab=lesson"]`);
   assert.ok(await waitFor('document.querySelector("[data-tab=lesson].on") && document.querySelector("#lpAtt [data-share-att]")'), 'открыта вкладка «Урок» с присутствием');
   await open(`/teacher/#/groups/${seed.g.id}?tab=att`);
   assert.ok(await waitFor('!document.querySelector("[data-gpane=att]")?.hidden && document.querySelector("#toSupport")'), 'группа: вкладка «Посещаемость» по адресу и «Ссылка саппорту»');
@@ -975,6 +984,11 @@ ui('сводка «ученик на уроке» и личная страниц
     assert.match(await evaluate('document.querySelector("h1").textContent'), new RegExp(st.lastName));
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'без горизонтальной прокрутки');
     assert.deepEqual(errors(), []);
+    // 21.11: кабинет на телефоне — нижняя панель: все 5 разделов в экране (единая шкала шрифтов раздвинула её — «Программа курса» уехала за край)
+    await open('/teacher/#/');
+    assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 5 && document.querySelector("#pairs, #now")'), 'кабинет на телефоне');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a")].filter((a) => a.getBoundingClientRect().right > innerWidth + 1 || a.getBoundingClientRect().left < 0).map((a) => a.innerText)'), [], 'нижняя панель: все разделы в экране');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'кабинет: без горизонтальной прокрутки');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   // ученик: «Мои ответы» → «Все мои уроки» (устройство pv-dev привязано в тесте голосований)
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
@@ -1057,7 +1071,7 @@ ui('меню слева: Сегодня · Расписание · Группы 
   const g = await call('POST', '/api/teacher/groups', { title: 'UI неделя', students: 'Токтогулов Эрлан', position: 'js/14' });
   await call('PUT', '/api/teacher/groups/' + g.id + '/schedule', { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: '23:59' })) });
   await open('/teacher/#/schedule');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a")].map((a) => a.innerText.trim())'), ['Сегодня', 'Расписание', 'Группы', 'Ученики', 'Программа курса']);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Расписание', 'Группы', 'Ученики', 'Программа курса']);
   assert.ok(await waitFor('document.querySelector("[data-nav=schedule][aria-current=page]")'), 'выбран «Расписание»');
   assert.ok(await evaluate('getComputedStyle(document.querySelector(".shell")).position === "fixed" && document.querySelector(".shell").getBoundingClientRect().left <= 24'), 'меню слева (поле окна — 24)');
   assert.ok(await waitFor(`[...document.querySelectorAll('.sc-item')].some((a) => /UI неделя/.test(a.innerText) && /JavaScript #14/.test(a.innerText) && a.getAttribute('href') === '#/l/js/14?g=${g.id}&tab=prep')`), 'ближайшая пара группы — её следующий урок');

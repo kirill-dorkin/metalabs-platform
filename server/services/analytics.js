@@ -121,7 +121,9 @@ export async function groupAnalytics(group, now = Date.now()) {
   const lm = att.meetings[att.meetings.length - 1] || null;
   const lastMeeting = lm ? lm.startedAt : null;
   // последнее занятие (идёт или прошло) — для «Ссылка саппорту» и «Посещаемость» в один клик с главной и страницы группы
-  const last = lm ? { id: lm.id, lessonId: lm.lessonId, name: program.lessonName(lm.lessonId), title: program.lessonTitle(lm.lessonId), startedAt: lm.startedAt, endedAt: lm.endedAt, live: lm.live } : null;
+  // minutes — короткая трансляция (проверка) не урок; here / expected — «были 21 из 24» в «Парах сегодня» (21.11)
+  const lmStat = lm ? meetings.find((x) => x.id === lm.id) : null;
+  const last = lm ? { id: lm.id, lessonId: lm.lessonId, name: program.lessonName(lm.lessonId), title: program.lessonTitle(lm.lessonId), startedAt: lm.startedAt, endedAt: lm.endedAt, live: lm.live, minutes: lm.minutes, here: lmStat ? lmStat.here : null, expected: lmStat ? lmStat.expected : null } : null;
   return {
     group: { id: group.id, title: group.title, count: roster.length, online: roster.filter((s) => s.mode === 'online').length },
     program: p, pace: { perWeek, recent, basis, planned, weeks: round1(weeks) }, forecast,

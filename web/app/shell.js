@@ -50,47 +50,43 @@ function mountFind(box) {
 // подписи групп разделов в меню (как в образце Кирилла 20.11)
 const GROUP = { home: 'Работа', groups: 'Люди', program: 'Курс' };
 
-const BELL = I('<path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/>');
 const USER = I('<circle cx="12" cy="8" r="3.8"/><path d="M4.5 21c0-4.1 3.4-7.5 7.5-7.5s7.5 3.4 7.5 7.5"/>');
-const DATE = () => { const d = new Date(); const w = d.toLocaleDateString('ru-RU', { weekday: 'long' }); return w[0].toUpperCase() + w.slice(1) + ', ' + d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + ' · ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); };
 
-// Верхняя панель (21.11, docs/UX.md §5в): поиск ученика — широкий, сверху (там его ищут); дата — пары считаются от дня и часа;
-// «?» — подсказки страницы (только где они есть); колокольчик — «Дела» по всем группам с любой страницы, число на значке;
-// профиль — служебное (тема, Марафон, База, Выйти) справа вверху, в меню слева — только разделы.
+// Верхняя панель (21.11, docs/UX.md §5в, §5е): поиск ученика — широкий, сверху (там его ищут); «?» — подсказки страницы (только где
+// они есть); профиль — служебное (тема, Марафон, База, Выйти). Колокольчика и даты нет: колокольчик понимают как «пришло новое»,
+// а у нас это были дела — они на «Сегодня», их число — у пункта «Сегодня» в меню; дата — в заголовке «Сегодня».
 function topBar() {
   const top = document.createElement('div');
   top.className = 'shell-top';
   top.innerHTML = '<div class="shell-find"><input type="search" class="shell-find-in" placeholder="Найти ученика — фамилия, имя или номер" aria-label="Найти ученика по имени или номеру WhatsApp" autocomplete="off"><kbd class="shell-kbd">/</kbd><div class="shell-find-list" role="listbox" hidden></div></div>'
-    + '<span class="shell-date" data-date>' + DATE() + '</span>'
     + '<button type="button" class="shell-ico shell-help" data-help hidden title="Что здесь и зачем — подсказки по этой странице" aria-label="Подсказки по этой странице">?</button>'
-    + '<div class="shell-pop"><button type="button" class="shell-ico" data-pop aria-haspopup="true" aria-expanded="false" aria-label="Дела по всем группам">' + BELL + '<i class="shell-badge" hidden></i></button><div class="shell-menu shell-todo" data-todo hidden></div></div>'
     + '<div class="shell-pop"><button type="button" class="shell-ico shell-me" data-pop aria-haspopup="true" aria-expanded="false" aria-label="Профиль и настройки">' + USER + '</button><div class="shell-menu" hidden>'
     + '<div class="shell-menu-h">Преподаватель MetaLabs</div>'
     + '<button type="button" class="shell-theme" data-theme-toggle role="switch" aria-label="Тёмная тема" aria-checked="' + document.documentElement.classList.contains('dark') + '"><span>Тёмная тема</span><i aria-hidden="true"><b></b></i></button>'
     + '<a class="shell-menu-i" href="/projects/">Марафон</a><a class="shell-menu-i" href="/teacher/#/admin" title="Резервные копии и перенос данных">База</a><button type="button" class="shell-menu-i" data-logout>Выйти</button></div></div>';
-  setInterval(() => { top.querySelector('[data-date]').textContent = DATE(); }, 30_000);
-  // всплывающие меню: одно открыто; клик мимо или Esc — закрыть
-  const pops = [...top.querySelectorAll('.shell-pop')];
-  const close = () => pops.forEach((p) => { p.querySelector('.shell-menu').hidden = true; p.querySelector('[data-pop]').setAttribute('aria-expanded', 'false'); });
-  for (const p of pops) p.querySelector('[data-pop]').addEventListener('click', () => {
-    const m = p.querySelector('.shell-menu'), open = m.hidden;
-    close(); m.hidden = !open; p.querySelector('[data-pop]').setAttribute('aria-expanded', String(open));
-  });
+  // меню профиля: клик мимо или Esc — закрыть
+  const pop = top.querySelector('.shell-pop'), btn = pop.querySelector('[data-pop]'), menu = pop.querySelector('.shell-menu');
+  const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  btn.addEventListener('click', () => { menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); });
   document.addEventListener('click', (e) => { if (!e.target.closest('.shell-pop')) close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-  // «Дела»: число на колокольчике, список с одной кнопкой у каждого — те же, что на «Сегодня»
-  const todo = async () => {
-    const list = await fetch('/api/teacher/todo', { credentials: 'same-origin', cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-    const badge = top.querySelector('.shell-badge'), box = top.querySelector('[data-todo]');
-    badge.hidden = !list.length; badge.textContent = list.length > 99 ? '99+' : list.length;
-    top.querySelector('[data-pop]').setAttribute('aria-label', 'Дела по всем группам: ' + list.length);
-    box.innerHTML = '<div class="shell-menu-h">Дела · ' + list.length + '</div>' + (list.length
-      ? list.map((x) => '<a class="shell-todo-row" href="' + escHtml(x.href || '/teacher/#/groups/' + encodeURIComponent(x.group || '')) + '"><span>' + escHtml(x.groupTitle) + '</span><b>' + escHtml(x.text) + '</b><em>' + escHtml(x.label) + ' →</em></a>').join('')
-      : '<p class="shell-menu-none">Всё сделано</p>');
-  };
-  todo();
-  addEventListener('hashchange', todo);
   return top;
+}
+
+// число дел у пункта «Сегодня» (как «Входящие 8» в образце): видно с любой страницы, без отдельного значка; обновляется при переходах
+function todoCount(el) {
+  const a = el.querySelector('[data-nav=home]');
+  if (!a) return;
+  a.insertAdjacentHTML('beforeend', '<i class="shell-count" hidden></i>');
+  const badge = a.querySelector('.shell-count');
+  const load = async () => {
+    const list = await fetch('/api/teacher/todo', { credentials: 'same-origin', cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => null);
+    if (!list) return;
+    badge.hidden = !list.length; badge.textContent = list.length > 99 ? '99+' : list.length;
+    a.setAttribute('aria-label', list.length ? 'Сегодня, дел: ' + list.length : 'Сегодня');
+  };
+  load();
+  addEventListener('hashchange', load);
 }
 
 export function mountShell(el, active, { extra = '' } = {}) {
@@ -101,6 +97,7 @@ export function mountShell(el, active, { extra = '' } = {}) {
     + extra;
   const top = topBar();
   el.after(top);
+  todoCount(el);
   top.querySelector('[data-help]').addEventListener('click', () => showTour());
   top.querySelector('[data-theme-toggle]').addEventListener('click', (e) => {
     const h = document.documentElement, next = h.classList.contains('dark') ? 'light' : 'dark';

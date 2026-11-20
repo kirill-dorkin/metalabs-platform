@@ -4,10 +4,9 @@
 // Разметка и классы — прежние; стили — /app/home.css (только внутри #course).
 import { esc } from '/app/core.js';
 import * as GR from '/app/group-rows.js';
-import { pickNow } from '/app/today.js';
+import { pickNow, todayPairs, nextPair, inNow } from '/app/today.js';
 
 const pad = (n) => String(n).padStart(2, '0');
-const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 // запомненное: последний урок, с которым работали, и открытое направление
 const mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 
@@ -16,48 +15,51 @@ const script = (src) => new Promise((ok, fail) => { const s = document.createEle
 let courseReady = null;
 const loadCourse = () => courseReady || (courseReady = Promise.all([window.COURSE ? null : script('/course.js'), window.PROJECTS ? null : script('/projects/projects.js').catch(() => null)]));
 
-const greet = () => { const h = new Date().getHours(); return h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер'; };
 const head = (crumb, title) => `<div class="topbar"><div>${crumb ? `<small class="topbar-crumb">${crumb}</small>` : ''}<h1 class="page-h">${title}</h1></div></div>`;
 const credit = '<a class="credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a>';
 
-// ───────── «Сегодня»: «Сейчас» (одно главное действие), кольцо присутствия, «Дела», «Мои группы»
+// ───────── «Сегодня» (21.11, docs/UX.md §5е): три вопроса учителя при входе — что делать сейчас, какие пары сегодня, что ещё ждёт.
+// Каждое — один раз: «Нужно внимание» — только в «Делах» (или в «Сейчас», если это главное); статистика (сколько учеников,
+// среднее присутствие) и строки групп — в «Группах», не здесь.
+const hm = (ms) => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+const PAIR = { live: '● идёт', done: 'прошла', missed: 'трансляции не было', due: 'началась — урок не начат', next: 'следующая', later: '' };
+
 export async function renderToday(app) {
-  const { list, tests, rooms } = await GR.loadGroups();
+  const { list, rooms } = await GR.loadGroups();
   document.title = 'Сегодня · MetaLabs';
+  const date = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+  const top = `<div class="topbar"><div><h1 class="page-h">Сегодня</h1><p class="page-date">${esc(date)}</p></div></div>`;
   if (!list.length) {
-    // новый преподаватель: групп нет — сказать, с чего начать
-    app.innerHTML = `<main id="course" class="t-main">${head('Сегодня', greet())}<section id="groupsToday"><div class="sec-h"><h2>Мои группы</h2></div><div class="groups"><div class="gempty"><b>Групп пока нет</b><p>Создайте группу и вставьте список учеников (фамилия и имя, по одному в строке). Тогда здесь у каждой группы появятся её следующий урок и кнопки «▶ Провести урок», «Ссылка саппорту» и «Посещаемость».</p><a class="btn main" href="#/groups">Создать группу</a></div></div></section></main>`;
+    // новый преподаватель: групп нет — одно действие
+    app.innerHTML = `<main id="course" class="t-main">${top}<section id="now" class="now"><div class="now-text"><small>С чего начать</small><h2>Создайте первую группу</h2><p>Название, урок, с которого она начинает, и список учеников. Тогда здесь появятся пары дня и дела по группам.</p><a class="btn main" href="#/groups">Создать группу</a></div></section></main>`;
     return;
   }
-  const sum = (f) => list.reduce((n, g) => n + (f(g) || 0), 0);
-  // кольцо присутствия: одна доля от целого; ссылка — к расписанию с присутствием
-  const pres = list.filter((g) => g.presence !== null && g.presence !== undefined);
-  const avg = pres.length ? Math.round(pres.reduce((n, g) => n + g.presence * g.count, 0) / Math.max(1, pres.reduce((n, g) => n + g.count, 0))) : null;
-  const R = 52, C = 2 * Math.PI * R, pct = avg || 0;
-  const ring = '<section id="stats" class="ring-card"><small class="ring-h">Присутствие</small><svg class="ring" viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="' + R + '" class="ring-track"/><circle cx="66" cy="66" r="' + R + '" class="ring-val' + (pct ? '' : ' zero') + '" stroke-dasharray="' + (C * pct / 100).toFixed(1) + ' ' + C.toFixed(1) + '"/><text x="66" y="74" text-anchor="middle">' + (avg === null ? '—' : avg + '%') + '</text></svg>'
-    + '<p>' + (avg === null ? 'Занятий на платформе ещё не было' : 'по занятиям на платформе · ' + list.length + ' ' + plural(list.length, 'группа', 'группы', 'групп')) + '</p><a class="ring-btn" href="#/schedule">Расписание и занятия →</a></section>';
-  // «Сейчас»: урок идёт / скоро / саппорту / написать / подготовиться (web/app/today.js)
+  // 1. «Сейчас»: одно главное действие (web/app/today.js)
   const n = pickNow(list, rooms);
   const KIND = { live: '● Идёт урок', soon: 'Сейчас', support: 'После урока', care: 'Сегодня', prep: 'Дальше', setup: 'Настройка', none: 'Сегодня' };
-  const care = sum((g) => g.attention), kids = sum((g) => g.count);
-  const glass = (href, label, num, note, bad) => '<a class="glass' + (bad ? ' glass-bad' : '') + '" href="' + href + '"><small>' + label + '</small><b>' + num + '</b><span>' + note + '</span></a>';
   const now = '<section id="now" class="now' + (n.kind === 'none' ? ' now-done' : '') + '"><div class="now-text"><small>' + KIND[n.kind] + '</small><h2>' + esc(n.title) + '</h2><p>' + esc(n.sub) + '</p>'
     + (n.support ? '<button type="button" class="btn main" data-support="' + esc(n.support) + '">' + esc(n.label) + '</button>'
-      : n.href ? '<a class="btn main" href="' + esc(n.href) + '"' + (n.blank ? ' target="_blank" rel="noopener"' : '') + '>' + esc(n.label) + '</a>' : '') + '</div>'
-    + '<div class="now-tiles">' + glass('#/students', 'Ученики', kids, 'в ' + list.length + ' ' + plural(list.length, 'группе', 'группах', 'группах'))
-    + glass('#/students?f=care', 'Нужно внимание', care, care ? 'кто и почему →' : 'у всех всё в порядке', care > 0) + '</div></section>';
-  // «Дела»: всё остальное по всем группам; то, что уже в «Сейчас», не повторяем; первые 5 — видны, остальное — «Ещё N»
+      : n.href ? '<a class="btn main" href="' + esc(n.href) + '"' + (n.blank ? ' target="_blank" rel="noopener"' : '') + '>' + esc(n.label) + '</a>' : '') + '</div></section>';
+  // 2. «Пары сегодня»: по времени; строка ведёт туда, где с этой парой работают
+  const pairs = todayPairs(list);
+  const status = (p) => p.state === 'done' && p.expected ? 'прошла · были ' + p.here + ' из ' + p.expected : PAIR[p.state];
+  let body;
+  if (pairs.length) body = '<ol class="pairs">' + pairs.map((p) => '<li><a class="pair is-' + p.state + '" href="' + esc(p.href) + '"><time>' + hm(p.at) + '</time><span class="pair-main"><b>' + esc(p.group) + '</b><span>' + esc(p.lesson || (p.state === 'missed' ? 'урок не начинали' : 'урок не задан')) + '</span></span>' + (status(p) ? '<span class="pair-st">' + esc(status(p)) + '</span>' : '') + '</a></li>').join('') + '</ol>';
+  else {
+    const np = nextPair(list);
+    body = np ? '<p class="pairs-none"><b>Сегодня пар нет</b><span>Следующая — ' + np.day + ' в ' + np.time + ', ' + esc(np.group) + '</span></p>'
+      : '<p class="pairs-none"><b>Расписание групп не задано</b><span>Задайте его у групп — тогда здесь будут пары дня</span></p>';
+  }
+  const pairsBox = '<section id="pairs" class="pairs-card"><div class="sec-h"><h2>Пары сегодня</h2><a href="#/schedule">Неделя →</a></div>' + body + '</section>';
+  // 3. «Дела»: всё остальное по всем группам; то, что уже в «Сейчас», не повторяем; первые 5 — видны, остальное — «Ещё N»
   const todo = await fetch('/api/teacher/todo', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-  const rest = todo.filter((x) => !(x.kind === n.kind && (x.support ? n.support === x.group : x.href && n.href && n.href.startsWith(x.href.split('&box=')[0]))));
+  const rest = todo.filter((x) => !inNow(n, x)); // что уже в «Сейчас», в «Дела» не повторяем
   const rows = rest.map((x) => '<div class="todo-row"><span class="todo-g">' + esc(x.groupTitle) + '</span><span class="todo-t">' + esc(x.text) + '</span>'
     + (x.support ? '<button type="button" class="btn sm" data-support="' + esc(x.group) + '">' + esc(x.label) + '</button>' : '<a class="btn sm" href="' + esc(x.href) + '">' + esc(x.label) + '</a>') + '</div>');
-  const todoBox = rows.length ? '<section id="todo"><div class="sec-h"><h2>Дела · ' + rows.length + '</h2></div><div class="todo">' + rows.slice(0, 5).join('')
-    + (rows.length > 5 ? '<details class="todo-more"><summary>Ещё ' + (rows.length - 5) + '</summary>' + rows.slice(5).join('') + '</details>' : '') + '</div></section>' : '';
-  // «Мои группы» — те же строки, что в «Группах» (web/app/group-rows.js)
-  const { html, rest: more } = GR.groupRows(list, rooms, tests);
-  const groups = '<section id="groupsToday"><div class="sec-h"><h2>Мои группы</h2><a href="#/groups">Все группы →</a></div><div class="groups">' + html
-    + (more.length ? '<details class="others"><summary>Ещё тесты сегодня: ' + more.length + '</summary><ul>' + more.map((x) => '<li>' + GR.testLine(x) + '</li>').join('') + '</ul></details>' : '') + '</div></section>';
-  app.innerHTML = `<main id="course" class="t-main">${head('Сегодня', greet())}<div class="hero" id="hero">${now}${ring}</div>${todoBox}${groups}</main>`;
+  const todoBox = '<section id="todo"><div class="sec-h"><h2>Дела' + (rows.length ? ' · ' + rows.length : '') + '</h2></div><div class="todo">'
+    + (rows.length ? rows.slice(0, 5).join('') + (rows.length > 5 ? '<details class="todo-more"><summary>Ещё ' + (rows.length - 5) + '</summary>' + rows.slice(5).join('') + '</details>' : '')
+      : '<p class="todo-none">Других дел нет</p>') + '</div></section>';
+  app.innerHTML = `<main id="course" class="t-main">${top}<div class="hero" id="hero">${now}${pairsBox}</div>${todoBox}</main>`;
   GR.bindSupport(app.querySelector('#course'), list);
 }
 

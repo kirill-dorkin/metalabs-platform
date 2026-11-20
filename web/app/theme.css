@@ -182,8 +182,6 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .exam a { background: var(--brand); color: #fff; }
 .gerr { color: var(--bad); }
 /* «Кратко» — плитки цифр: заголовок со значком, число в серой подложке */
-#stats:not(.ring-card) { background: var(--well); border: 1px solid var(--line); border-radius: var(--r-panel); padding: var(--well-pad); margin-bottom: 22px; }
-#stats .sec-h { padding: 8px 12px 10px; margin: 0; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .stat { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); text-decoration: none; color: var(--text); }
 .stat:hover { border-color: var(--line-2); }
@@ -230,12 +228,10 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .topbar .page-h { margin: 0; font-size: 30px; }
 .topbar .page-h::before { content: none; }
 .topbar-crumb { display: block; margin-bottom: 4px; font: 500 13px var(--font); color: var(--muted); }
-.date-pill { padding: 9px 16px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font: 600 13px var(--font); color: var(--text); white-space: nowrap; }
-.date-pill::first-letter { text-transform: uppercase; }
 :root { --hero: #15121f; --hero-2: #1d1830; --on-hero: #ffffff; --on-hero-muted: rgb(255 255 255 / .66); }
 .dark { --hero: #1a1626; --hero-2: #241e36; }
 .hero { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(240px, 1fr); gap: 16px; margin-bottom: 22px; }
-.hero[hidden], .hero:has(> #now[hidden]):has(> #stats[hidden]) { display: none; }
+.hero[hidden] { display: none; }
 .hero .now { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 22px; align-items: stretch; margin: 0; padding: 24px; border: 0; border-radius: var(--r-panel); color: var(--on-hero);
   background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--brand) 55%, transparent) 0%, transparent 46%), linear-gradient(160deg, var(--hero-2), var(--hero)); box-shadow: 0 12px 34px rgb(20 12 40 / .22); }
 .hero .now > * { position: relative; z-index: 1; }
@@ -244,26 +240,8 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .hero .now h2 { color: var(--on-hero); font-size: 26px; }
 .hero .now p { color: var(--on-hero-muted); margin-bottom: 16px; }
 .hero .now .btn.main { box-shadow: 0 6px 20px color-mix(in srgb, var(--brand) 45%, transparent); }
-.now-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.glass { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: var(--r-card); text-decoration: none; color: var(--on-hero); background: rgb(255 255 255 / .07); border: 1px solid rgb(255 255 255 / .1); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-.glass:hover { background: rgb(255 255 255 / .11); }
-.glass small { font: 600 12px var(--font); color: var(--on-hero-muted); background: none !important; padding: 0 !important; }
-.glass b { font: 700 28px var(--font); letter-spacing: -.02em; }
-.glass span { font: 500 12.5px var(--font); color: var(--on-hero-muted); }
-.glass-bad b { color: #ff9b9b; }
 .hero .now-done small { background: rgb(255 255 255 / .14); color: var(--on-hero); }
-.ring-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; border-radius: var(--r-panel); color: var(--on-hero); text-align: center; background: linear-gradient(160deg, var(--hero-2), var(--hero)); box-shadow: 0 12px 34px rgb(20 12 40 / .22); margin: 0; border: 0 !important; }
-.ring-h { font: 600 15px var(--font); }
-.ring { width: 148px; height: 148px; }
-.ring-track { fill: none; stroke: rgb(255 255 255 / .12); stroke-width: 14; }
-.ring-val { fill: none; stroke: var(--brand); stroke-width: 14; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 66px 66px; }
-.ring text { fill: var(--on-hero); font: 700 28px var(--font); }
-.ring-card p { margin: 0; font: 500 12.5px var(--font); color: var(--on-hero-muted); }
-.ring-btn { margin-top: 6px; padding: 9px 16px; border-radius: var(--r-ctl); background: #fff; color: #17171c; font: 600 13px var(--font); text-decoration: none; }
-.ring-btn:hover { background: #f1eeff; }
 @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
-@media (max-width: 520px) { .now-tiles { grid-template-columns: 1fr 1fr; } .glass b { font-size: 22px; } }
-@media (prefers-reduced-transparency: reduce) { .glass { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgb(255 255 255 / .12); } }
 /* переключатель темы ☀ ◯ ☾ — как в образце: видно, какая тема включена */
 .shell-theme { display: flex; align-items: center; gap: 8px; margin: 4px 10px 6px; padding: 0; background: none; border: 0; color: var(--muted); font: 600 14px var(--font); cursor: pointer; }
 .shell-theme i { position: relative; width: 36px; height: 20px; border-radius: 999px; background: var(--line-2); transition: background .2s; }
@@ -271,8 +249,6 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .shell-theme[aria-checked="true"] i { background: var(--brand); }
 .shell-theme[aria-checked="true"] i b { transform: translateX(16px); }
 .shell-theme:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
-.hero .now .glass small { color: var(--on-hero-muted) !important; background: none !important; padding: 0 !important; }
-.ring-val.zero { stroke-linecap: butt; }
 /* Одна шкала закруглений и в старых стилях (app.css, brand.css, quiz.css, group-rows.css, shell.css — общие с учеником, поэтому здесь):
    нажимаемое — 12, карточки и блоки — 16, мелкие метки и ячейки — 8 */
 .icon-button, .nav-button, .action.sm, .text-btn, .tabs button, .groups .btn, .shell nav a, .session-chip, .timer, .paper .error, .ov-tile { border-radius: var(--r-ctl); }
@@ -305,10 +281,10 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
   main#course { max-width: 1360px; padding-top: 30px; }
   .t-main { max-width: 1360px; }
 }
-:root:not(.dark) .card, :root:not(.dark) .kpi, :root:not(.dark) .date-pill, :root:not(.dark) .table-wrap { border-color: transparent; box-shadow: var(--shadow-card); }
+:root:not(.dark) .card, :root:not(.dark) .kpi, :root:not(.dark) .table-wrap { border-color: transparent; box-shadow: var(--shadow-card); }
 
 /* подложки блоков — сами белые карточки; список внутри — без своей рамки, углы = 24 − 8 */
-#todo, #groupsToday, #stats:not(.ring-card) { border-color: transparent; box-shadow: var(--shadow-card); }
+#todo, #groupsToday { border-color: transparent; box-shadow: var(--shadow-card); }
 .dark #todo, .dark #groupsToday { border-color: var(--line); }
 #todo .todo, #groupsToday .groups { background: transparent; border: 0; box-shadow: none; overflow: hidden; border-radius: calc(var(--r-panel) - var(--well-pad)); }
 .sec-h h2 { font: 700 18px var(--font); letter-spacing: -.015em; }
@@ -331,13 +307,6 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .hero .now::before { content: none; }
 .hero .now::after { content: ""; position: absolute; pointer-events: none; top: 26px; right: 36px; height: 150px; aspect-ratio: 300 / 320; /* только над текстом — не под плитками: подписи плиток должны читаться */
   background: url(/app/logo.svg) center / contain no-repeat; opacity: .95; filter: drop-shadow(0 0 28px rgb(255 216 77 / .35)) drop-shadow(0 18px 30px rgb(0 0 0 / .45)); }
-.glass { padding: 16px 18px; background: rgb(255 255 255 / .06); }
-.glass small { text-transform: uppercase; letter-spacing: .08em; font-size: 11px !important; }
-.glass b { font: 700 clamp(30px, 3vw, 42px)/1.1 var(--font); letter-spacing: -.03em; margin: 6px 0 2px; }
-.ring-card { border: 1px solid rgb(255 255 255 / .06) !important; background: linear-gradient(160deg, var(--hero-2), var(--hero)); box-shadow: 0 18px 40px rgb(10 10 14 / .22); }
-.ring-h { font: 700 17px var(--font); }
-.ring { width: 170px; height: 170px; }
-.ring text { font: 700 32px var(--font); letter-spacing: -.02em; }
 @media (max-width: 1100px) { .hero .now::after { height: 110px; right: 24px; } }
 @media (max-width: 700px) { .hero .now::before, .hero .now::after { display: none; } .now-text { max-width: none; } .hero .now { min-height: 0; } }
 
@@ -347,16 +316,13 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .shell-top { padding-top: 24px; gap: 12px; font-family: var(--font); }
 main#course { padding-top: 32px; }
 .t-main { padding-top: 32px; }
-.shell-find-in, .shell-date, .shell-ico { border-radius: var(--r-card); font-family: var(--font); }
-.shell-date { font: 600 13.5px var(--font); }
-.shell-badge { background: var(--brand); color: #fff; font-family: var(--font); }
+.shell-find-in, .shell-ico { border-radius: var(--r-card); font-family: var(--font); }
 .shell-menu { border-radius: var(--r-card); background: var(--surface); border-color: var(--line); font-family: var(--font); }
-.shell-menu-i, .shell-todo-row { border-radius: calc(var(--r-card) - 8px); font-family: var(--font); }
-.shell-menu-i:hover, .shell-todo-row:hover { background: var(--hover); }
-.shell-todo-row em { color: var(--brand-text); }
+.shell-menu-i { border-radius: calc(var(--r-card) - 8px); font-family: var(--font); }
+.shell-menu-i:hover { background: var(--hover); }
 .shell-menu .shell-theme { justify-content: space-between; width: 100%; margin: 0; padding: 10px; border-radius: calc(var(--r-card) - 8px); color: var(--text); font: 500 14px var(--font); }
 .shell-menu .shell-theme:hover { background: var(--hover); }
-:root:not(.dark) .shell-find-in, :root:not(.dark) .shell-date, :root:not(.dark) .shell-ico { border-color: transparent; box-shadow: var(--shadow-card); }
+:root:not(.dark) .shell-find-in, :root:not(.dark) .shell-ico { border-color: transparent; box-shadow: var(--shadow-card); }
 :root:not(.dark) .shell-menu { border-color: transparent; box-shadow: 0 16px 40px rgb(16 24 40 / .12); }
 .shell-ico { color: var(--muted); } .shell-ico:hover, .shell-ico[aria-expanded="true"] { color: var(--text); }
 .shell-help { color: var(--brand-text); }
@@ -369,8 +335,7 @@ main#course { padding-top: 32px; }
 .topbar { margin-bottom: 32px; }
 .hero { gap: 24px; margin-bottom: 32px; }
 .hero .now { padding: 32px; }
-.ring-card { padding: 32px; }
-#todo, #groupsToday, #stats:not(.ring-card) { margin-bottom: 32px; }
+#todo, #groupsToday { margin-bottom: 32px; }
 #todo .sec-h, #groupsToday .sec-h { padding: 14px 16px 12px; }
 .todo-row { padding: 16px; }
 .todo-more > summary { padding: 14px 16px; }
@@ -378,7 +343,7 @@ main#course { padding-top: 32px; }
   .shell-top, main#course, .t-main { padding-left: 16px; padding-right: 16px; }
   .shell-top { padding-top: 10px; }
   main#course, .t-main { padding-top: 20px; }
-  .hero .now, .ring-card { padding: 22px; }
+  .hero .now { padding: 22px; }
 }
 
 /* ── 21.11, полный разбор (docs/UX.md §5г). Шкала шрифтов — 7 размеров, у каждого своя роль:
@@ -388,7 +353,6 @@ main#course { padding-top: 32px; }
 .lead, p.lead { font-size: 16px; line-height: 1.55; }
 main th, .t-main th { font-size: 12px; }
 .kpi span, .pg-th span, .pg-bar em, .pg-next small, .pc-num small, .pg-cell { font-size: 12px; }
-.shell-date { font-size: 13px; }
 .shell nav a { font-size: 14px; }
 .lp-tab, .gp-pin, .gl-row .t, .ex-k, .att-head b, .sc-d b { font-size: 14px; }
 .gl-t h3 { font-size: 16px; }
@@ -418,9 +382,9 @@ main th, .t-main th { font-size: 12px; }
 .dark { --lime: #a08cff; --lime-ink: #17171c; }
 main summary, .t-main summary { min-height: 24px; }
 :is(main, .t-main) table th { font-size: 12px !important; }
-.shell-group, .shell-kbd, .shell-badge { font-size: 12px; }
+.shell-group, .shell-kbd { font-size: 12px; }
 .kpi b { font-size: 28px; }
-:is(main, .t-main) a:not(.glass) > b { font-size: 16px; } /* имя ученика или название в строке-ссылке — «название в строке» */
+:is(main, .t-main) a > b { font-size: 16px; } /* имя ученика или название в строке-ссылке — «название в строке» */
 
 /* ── 21.11: смена раздела без перезагрузки (web/teacher/main.js). Полоска — только если ждать дольше 0,3 с (иначе мигает зря) */
 body.routing #app::before { content: ""; position: fixed; z-index: 100; top: 0; left: 0; height: 2px; width: 40%; background: var(--brand); animation: route-bar 1s .3s ease-in-out infinite both; }
@@ -457,3 +421,44 @@ main.page-in { animation: page-in .18s ease-out; }
 .gh-kpi b, :is(main, .t-main) a.gh-kpi > b { font-size: 28px; }
 /* заголовок «Сейчас» — строки равной длины, без одинокого слова на второй строке */
 .hero .now h2, .title, .page-h { text-wrap: balance; }
+
+/* ── «Сегодня», 21.11 (docs/UX.md §5е): заголовок «Сегодня» + дата; «Сейчас» (тёмный) и «Пары сегодня» рядом; ниже «Дела» */
+.page-date { margin: 6px 0 0; font: 500 16px var(--font); color: var(--muted); }
+.page-date::first-letter { text-transform: uppercase; }
+.hero { grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); align-items: stretch; }
+.hero .now { min-height: 0; justify-content: center; }
+.hero .now .btn.main { align-self: flex-start; }
+.pairs-card { display: flex; flex-direction: column; padding: 8px; border-radius: var(--r-panel); background: var(--surface); box-shadow: var(--shadow-card); border: 1px solid transparent; }
+.dark .pairs-card { border-color: var(--line); }
+.pairs-card .sec-h { padding: 14px 16px 10px; margin: 0; }
+.pairs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pair { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 16px; border-radius: calc(var(--r-panel) - 8px); color: var(--text); text-decoration: none; }
+.pair:hover { background: var(--hover); }
+.pair time { font: 600 14px var(--font); font-variant-numeric: tabular-nums; color: var(--text); }
+.pair-main { display: flex; flex-direction: column; min-width: 0; }
+.pair-main b { font: 600 14px var(--font); }
+.pair-main span { font: 500 13px var(--font); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pair-st { font: 600 12px var(--font); color: var(--muted); white-space: nowrap; }
+.pair.is-live .pair-st, .pair.is-live time { color: var(--brand-text); }
+.pair.is-due .pair-st { color: var(--warn); }
+.pair.is-next { background: var(--brand-soft); }
+.pair.is-next .pair-st { color: var(--brand-text); }
+.pair.is-done time, .pair.is-missed time { color: var(--muted); } /* прошедшие — тише, но без прозрачности: текст не теряет контраст */
+.pairs-none { margin: 0; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 4px; }
+.pairs-none b { font: 600 16px var(--font); }
+.pairs-none span { font: 500 14px var(--font); color: var(--muted); }
+.todo-none { margin: 0; padding: 16px; color: var(--muted); font: 500 14px var(--font); }
+@media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
+/* поиск слева, «?» и профиль — у правого края (после удаления даты и колокольчика; ловит тест сетки) */
+.shell-top .shell-find { margin-right: auto; }
+/* число дел у «Сегодня»: на компьютере — справа в строке меню; на телефоне — кружок у значка (не раздвигает нижнюю панель) */
+.shell-count { margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 11px; background: var(--brand); color: #fff; font: 700 12px/22px var(--font); font-style: normal; text-align: center; }
+.shell-count[hidden] { display: none; }
+.shell nav a[aria-current="page"] .shell-count { background: var(--bg); color: var(--text); }
+@media (max-width: 760px) {
+  .shell nav a { position: relative; }
+  .shell-count { position: absolute; top: 2px; left: calc(50% + 4px); min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; margin: 0; }
+  .shell nav a[aria-current="page"] .shell-count { background: var(--brand); color: #fff; }
+}
+/* нижняя панель телефона: 5 разделов в 375 px — подписи 12 (самый мелкий размер шкалы), узкие поля; общие «14 и 11/12» — для меню слева */
+@media (max-width: 760px) { .shell nav a { font-size: 12px; padding: 6px 2px; height: auto; } }

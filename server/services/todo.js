@@ -18,8 +18,9 @@ export async function list(now = Date.now()) {
     if (!g.set) { add('program', 'Не задано место в программе — уроки группе не вести', 'Указать', page('settings')); continue; }
     if (!(g.schedule || []).length) add('schedule', 'Нет расписания пар — «▶ Начать урок» не появится вовремя', 'Задать расписание', page('settings'));
     const m = g.meeting;
-    if (m && !m.live && !m.shared && now - m.endedAt < 2 * DAY) add('support', `Ссылка саппорту не отправлена: ${m.name}`, 'Отправить саппорту', null, { support: true });
-    if (g.attention) add('care', `Нужно внимание: ${g.attention} ${plural(g.attention, 'ученик', 'ученика', 'учеников')}`, 'Написать', page('progress', 'careCard'));
+    // короткая трансляция (проверка, не тот урок) — не урок: саппорту отправлять нечего (21.11)
+    if (m && !m.live && !m.shared && (m.minutes ?? 99) >= 15 && now - m.endedAt < 2 * DAY) add('support', `Ссылка саппорту не отправлена: ${m.name}`, 'Отправить саппорту', null, { support: true });
+    if (g.attention) add('care', `Нужно внимание: ${g.attention} ${plural(g.attention, 'ученик', 'ученика', 'учеников')}`, 'Написать', page('care', 'careCard'));
     const [guests, lat, inv] = await Promise.all([groupGuests(g.id).catch(() => []), latin.list(g.id).catch(() => []), enroll.list(g.id).catch(() => [])]);
     const open = guests.filter((x) => !x.studentId).length;
     if (open) add('guests', `Гости без привязки: ${open} — может, это ученики без кода`, 'Разобрать', page('students', 'guestsBox'));

@@ -6,6 +6,8 @@ const MIN = 60_000;
 const DAYS = ['', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 const hm = (ms) => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+// занятие состоялось: идёт или шло от 15 минут (короче — проверка или не тот урок; как LESSON_MIN на сервере). minutes нет — старые данные: считаем
+const held = (m) => !!m && (m.live || m.minutes === undefined || m.minutes === null || m.minutes >= 15);
 
 // ближайшие пары группы: начало каждой пары на этой и следующей неделе (время — по часам этого компьютера)
 // shortcut: расписание задано по времени Бишкека, а считается по часам ноутбука; если ноутбук в другом поясе — сдвиг
@@ -65,7 +67,7 @@ export function pickNow(groups, rooms = {}, now = Date.now()) {
   }
   // 2. урок скоро: пара начинается в ближайший час (или началась до 30 минут назад), а занятия сегодня ещё не было
   const soon = gs.flatMap((g) => slots(g.schedule, now).filter((t) => t - now <= 60 * MIN && now - t <= 30 * MIN).map((t) => ({ g, t })))
-    .filter(({ g }) => !(g.meeting && sameDay(g.meeting.startedAt, now)) && g.current?.length)
+    .filter(({ g }) => !(held(g.meeting) && sameDay(g.meeting.startedAt, now)) && g.current?.length)
     .sort((a, b) => a.t - b.t)[0];
   if (soon) {
     const { g, t } = soon, c = g.current[0], r = roomOf(rooms, g, c.id);
@@ -74,7 +76,7 @@ export function pickNow(groups, rooms = {}, now = Date.now()) {
       label: '▶ Начать урок', href: r ? '/' + c.id + '/?live=' + r.code : lessonPage(g, c.id), blank: !!r };
   }
   // 3. занятие сегодня закончилось, а ссылку саппорту ещё не создавали
-  const unsent = gs.filter((g) => g.meeting && !g.meeting.live && !g.meeting.shared && sameDay(g.meeting.startedAt, now))
+  const unsent = gs.filter((g) => held(g.meeting) && !g.meeting.live && !g.meeting.shared && sameDay(g.meeting.startedAt, now))
     .sort((a, b) => b.meeting.endedAt - a.meeting.endedAt)[0];
   if (unsent) {
     const m = unsent.meeting;
@@ -97,6 +99,47 @@ export function pickNow(groups, rooms = {}, now = Date.now()) {
   const noSched = gs.find((g) => !(g.schedule || []).length) || groups.find((g) => !g.set);
   if (noSched) return { kind: 'setup', title: 'Укажите расписание группы «' + noSched.title + '»', sub: 'Тогда здесь в нужный момент появится «▶ Начать урок»', label: 'Задать расписание', href: '/teacher/#/groups/' + noSched.id + '?tab=settings' };
   return { kind: 'none', title: 'Всё сделано', sub: 'Групп с уроками впереди нет', label: '' };
+}
+
+// дело из «Дел» уже показано в «Сейчас»? (21.11: «Нужно внимание» повторялось) «Нужно внимание» в «Сейчас» — сводка по всем
+// группам, значит, все такие дела; «Отправить саппорту» и «Задать расписание» — дело той же группы
+export const inNow = (n, x) => (n.kind === 'care' && x.kind === 'care') || (n.kind === 'support' && x.kind === 'support' && x.group === n.support)
+  || (n.kind === 'setup' && x.kind === 'schedule' && (n.href || '').includes('/groups/' + x.group + '?'));
+
+// «Пары сегодня» (21.11): пары по расписанию на сегодня + занятие сегодня не по расписанию — по времени.
+// У каждой — что с ней и куда ведёт строка:
+//   live — урок идёт → в трансляцию (страница урока, вкладка «Урок»);  done — прошла → посещаемость этого урока;
+//   missed — пара прошла, трансляции не было → уроки группы;  due — пара началась, трансляции нет → урок (начать);
+//   next — ближайшая → подготовка;  later — дальше сегодня → подготовка.
+// → [{ at, gid, group, lesson, state, href, here?, expected? }]
+export function todayPairs(groups, now = Date.now()) {
+  const out = [];
+  for (const g of groups.filter((x) => x.set)) {
+    const m = held(g.meeting) && sameDay(g.meeting.startedAt, now) ? g.meeting : null;
+    const c = (g.current || [])[0];
+    let used = false;
+    for (const t of slots(g.schedule, now).filter((x) => sameDay(x, now))) {
+      // занятие — этой пары, если началось не раньше чем за час до неё и до её конца (пара — 90 минут)
+      if (m && !used && m.startedAt >= t - 60 * MIN && m.startedAt <= t + 90 * MIN) { used = true; out.push(pairOf(g, t, m)); continue; }
+      if (t + 90 * MIN <= now) out.push({ at: t, gid: g.id, group: g.title, lesson: '', state: 'missed', href: '/teacher/#/groups/' + g.id });
+      else out.push({ at: t, gid: g.id, group: g.title, lesson: c ? c.name + '. ' + c.title : '', state: now >= t ? 'due' : 'later',
+        href: c ? lessonPage(g, c.id, now >= t ? 'lesson' : 'prep') : '/teacher/#/groups/' + g.id + '?tab=settings' });
+    }
+    if (m && !used) out.push(pairOf(g, m.startedAt, m));
+  }
+  out.sort((a, b) => a.at - b.at);
+  const nx = out.find((p) => p.state === 'later');
+  if (nx) nx.state = 'next';
+  return out;
+}
+const pairOf = (g, at, m) => ({ at, gid: g.id, group: g.title, lesson: m.name + (m.title ? '. ' + m.title.replace(/^[^.]*\.\s*/, '') : ''), state: m.live ? 'live' : 'done',
+  href: lessonPage(g, m.lessonId, 'lesson'), here: m.here ?? null, expected: m.expected ?? null });
+
+// следующая пара после сегодняшнего дня (для «Сегодня пар нет — следующая …»); нет расписания ни у одной группы — null
+export function nextPair(groups, now = Date.now()) {
+  const end = new Date(now); end.setHours(23, 59, 59, 999);
+  const n = groups.filter((g) => g.set).flatMap((g) => slots(g.schedule, now).filter((t) => t > end.getTime()).map((t) => ({ at: t, gid: g.id, group: g.title }))).sort((a, b) => a.at - b.at)[0];
+  return n ? { ...n, day: DAYS[new Date(n.at).getDay() || 7], time: hm(n.at) } : null;
 }
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
