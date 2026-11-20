@@ -595,6 +595,8 @@ export async function lessonMeetings(lessonId, groupId, now = Date.now()) {
 }
 
 // Журнал группы: занятия по датам и посещаемость каждого
+// трансляция короче — не урок (как STOP_MIN в program.js: урок проведён — от 15 минут): в посещаемость не идёт
+export const LESSON_MIN = 15;
 export async function groupAttendance(group, now = Date.now()) {
   const db = await getDb();
   const ms = await db.all('SELECT * FROM class_meetings WHERE group_id = ? ORDER BY started_at', [group.id]);
@@ -602,7 +604,9 @@ export async function groupAttendance(group, now = Date.now()) {
   // по ученику: сколько занятий был / частично / отпросился / не был
   const per = new Map();
   const keyOf = (s) => (s.studentId ? 's:' + s.studentId : 'n:' + s.key);
-  for (const m of meetings) for (const s of m.live ? [] : m.students) { // идущее занятие в итоги не идёт — ещё не все пришли
+  // 21.11 («Нужно внимание: 73 из 94»): трансляция короче LESSON_MIN (проверка дома, сначала открыли не тот урок) — не занятие:
+  // пропуск всей группе не ставим. Идущее занятие в итоги не идёт — ещё не все пришли
+  for (const m of meetings) for (const s of m.live || m.minutes < LESSON_MIN ? [] : m.students) {
     const p = per.get(keyOf(s)) || { present: 0, partial: 0, excused: 0, absent: 0, streak: 0 };
     p[s.status]++;
     p.streak = s.status === 'absent' ? p.streak + 1 : 0; // пропуски подряд (по последним занятиям)

@@ -18,7 +18,7 @@ test('новый ученик не портит прошлые занятия', 
     for (const [k, s] of g.students.entries()) await att.beat(code, { device: 'd' + k, pin: s.pin, visible: true }, '77.88.1.10', Number(m.started_at) + 1000);
     // занятие закончилось два дня назад (сдвигаем во времени), потом вписали третьего ученика
     const shift = 2 * 864e5;
-    await db.run("UPDATE class_meetings SET started_at = started_at - ?, last_teacher_at = last_teacher_at - ?, ended_at = last_teacher_at - ?, end_reason = 'stop' WHERE id = ?", [shift, shift, shift, m.id]);
+    await db.run("UPDATE class_meetings SET started_at = started_at - ?, last_teacher_at = last_teacher_at - ?, ended_at = started_at - ? + 2400000, end_reason = 'stop' WHERE id = ?", [shift, shift, shift, m.id]);
     await db.run('UPDATE attendance SET first_seen = first_seen - ?, last_seen = last_seen - ? WHERE meeting_id = ?', [shift, shift, m.id]);
     await db.run('UPDATE students SET created_at = created_at - ? WHERE group_id = ?', [shift + 864e5, g.id]); // первые двое — в группе с начала
     const add = await call('POST', `/api/teacher/groups/${g.id}/students`, { students: 'Иванова Айпери' });

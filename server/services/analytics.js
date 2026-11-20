@@ -3,7 +3,7 @@
 import * as groups from './groups.js';
 import * as program from './program.js';
 import * as settings from './settings.js';
-import { groupAttendance, scheduledSlots } from './attendance.js';
+import { groupAttendance, scheduledSlots, LESSON_MIN } from './attendance.js';
 import { studentsTable } from './students.js';
 import { lessons as quizLessons } from './lesson.js';
 import { available as practiceOf_ } from './practice.js';
@@ -43,7 +43,7 @@ export async function groupAnalytics(group, now = Date.now()) {
   const forecast = block ? { block: block.n, title: block.title, left, weeks: date ? Math.ceil((date - now) / (7 * DAY)) : null, date } : null;
 
   // присутствие по занятиям (последние 12): пришли из ожидаемых (отпросившиеся не ожидаются)
-  const meetings = att.meetings.filter((m) => !m.live).slice(-12).map((m) => {
+  const meetings = att.meetings.filter((m) => !m.live && m.minutes >= LESSON_MIN).slice(-12).map((m) => { // короткие трансляции — не занятия
     const cells = roster.map((s) => m.cells['s:' + s.id]).filter(Boolean);
     const here = cells.filter((c) => c.status === 'present' || c.status === 'partial').length;
     const excused = cells.filter((c) => c.status === 'excused').length;
@@ -100,8 +100,10 @@ export async function groupAnalytics(group, now = Date.now()) {
     // 20.11 (Кирилл: «Нужно внимание: 34 из 35» — сигнал перестал что-то значить; «усталость от тревог»): в список — только
     // серьёзное: пропуски подряд, присутствие ниже 60% или две разные проблемы сразу (ранние сигналы отсева — посещаемость
     // и неуспеваемость вместе: Balfanz и др., 2007). Одна слабая причина — только в карточке ученика («на заметке»)
-    const kinds = [a && a.percent !== null && a.percent < cfg.presentPercent, debt.length >= 2, noPrac.length >= 2].filter(Boolean).length;
-    const serious = a?.streak >= 2 || (a && a.percent !== null && a.percent < 60) || kinds >= 2;
+    // 21.11: «две проблемы» — посещаемость и учёба вместе; тесты и практика — обе учёба (было: тесты + практика = «серьёзно» у всех без ДЗ)
+    const attendProblem = !!(a && a.percent !== null && a.percent < cfg.presentPercent);
+    const studyProblem = debt.length >= 2 || noPrac.length >= 2;
+    const serious = a?.streak >= 2 || (a && a.percent !== null && a.percent < 60) || (attendProblem && studyProblem);
     // анкета — только дополнением (сама по себе не повод): без неё нет номеров для WhatsApp
     if (anketaUsed && !s.enrolledAt) reasons.push('анкета не заполнена — номеров WhatsApp нет');
     const item = {

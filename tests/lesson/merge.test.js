@@ -23,7 +23,7 @@ test('объединение групп: 14 → 15, история, коды, у
       await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
       const m = await db.get('SELECT * FROM class_meetings WHERE room_code = ? ORDER BY started_at DESC', [code]);
       for (const [k, s] of g.students.entries()) await att.beat(code, { device: g.title + k, pin: s.pin, visible: true }, SCHOOL, Number(m.started_at) + 1000);
-      await db.run("UPDATE class_meetings SET started_at = started_at - ?, last_teacher_at = last_teacher_at - ?, ended_at = last_teacher_at - ?, end_reason = 'stop' WHERE id = ?", [shift, shift, shift, m.id]);
+      await db.run("UPDATE class_meetings SET started_at = started_at - ?, last_teacher_at = last_teacher_at - ?, ended_at = started_at - ? + 2400000, end_reason = 'stop' WHERE id = ?", [shift, shift, shift, m.id]);
       await db.run('UPDATE attendance SET first_seen = first_seen - ?, last_seen = last_seen - ? WHERE meeting_id = ?', [shift, shift, m.id]);
       return code;
     };

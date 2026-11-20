@@ -99,3 +99,43 @@ test('нужно внимание — только серьёзное: прис�
     assert.ok(rep.attention.some((r) => /присутствие 67%/.test(r)), 'в карточке ученика причина видна: ' + rep.attention);
   } finally { server.close(); }
 });
+
+// 21.11 (Кирилл: «Нужно внимание: 73 из 94»): 1) короткие трансляции (проверка дома, сначала открыли не тот урок на 4 минуты) ставили
+// всей группе «не был» — два таких подряд = «пропущено 2 занятия подряд» почти у всех; уроком они не считаются и в программе
+// (урок проведён — от 15 минут), значит и в посещаемости не считаются. 2) «две проблемы сразу» — это посещаемость И учёба
+// (Balfanz и др., 2007), а не тесты и практика: обе — учёба. Ходит на все уроки, но не сделал ДЗ на платформе — «на заметке».
+test('нужно внимание: короткие проверочные трансляции — не пропуски; тесты и практика без пропусков — не в списке', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Ходят 16', students: 'Ходит Хадича\nДомашкина Динара', position: 'js/13' })).data;
+    const st = Object.fromEntries(g.students.map((s) => [s.lastName, s]));
+    const t0 = Date.now() - 5 * DAY;
+    await (await getDb()).run('UPDATE students SET created_at = ? WHERE group_id = ?', [t0 - DAY, g.id]);
+    await (await getDb()).run('UPDATE study_groups SET created_at = ? WHERE id = ?', [t0 - DAY, g.id]);
+    await (await getDb()).run('UPDATE group_lessons SET at = ? WHERE group_id = ?', [t0 - DAY, g.id]); // позиция «с js/13» — до занятий
+    const lesson = async (id, t1, mins, here) => {
+      const code = (await call('POST', '/api/live/create', { lesson: id, group: g.id })).data.code;
+      await live.go(code, { slide: 0 });
+      await att.teacherStart(code, '10.0.0.1', t1);
+      for (let t = 0; t <= mins * MIN; t += 30_000) {
+        if (t % MIN === 0) await att.teacherSeen(code, '10.0.0.1', t1 + t);
+        for (const n of here) await att.beat(code, { device: 'd-' + n, pin: st[n].pin, visible: true }, '10.0.0.1', t1 + t);
+      }
+      await att.teacherStop(code, t1 + mins * MIN);
+    };
+    // два настоящих урока — обе были (тестов и практики на платформе не делали); в первый день сначала открыли не тот урок на 4 минуты
+    await lesson('js/12', t0 - 10 * MIN, 4, []);
+    await lesson('js/13', t0, 40, ['Ходит', 'Домашкина']);
+    await lesson('js/14', t0 + 2 * DAY, 40, ['Ходит', 'Домашкина']);
+    // потом две проверки дома по 3 минуты — никого
+    await lesson('js/14', t0 + 3 * DAY, 3, []);
+    await lesson('js/14', t0 + 4 * DAY, 3, []);
+    const a = (await call('GET', `/api/teacher/groups/${g.id}/analytics`)).data;
+    assert.deepEqual(a.attention.map((x) => x.name), [], 'никто не пропускал настоящих уроков: ' + a.attention.map((x) => x.name + ': ' + x.reasons.join('; ')).join(' | '));
+    assert.equal(a.attendance.presence, 100, 'короткие трансляции — не занятия и в присутствии группы');
+    // долги по учёбе видны в карточке ученика («на заметке»)
+    const rep = (await call('GET', `/api/teacher/students/${st['Домашкина'].id}/report`)).data;
+    assert.ok(rep.attention.some((r) => /не пройдены тесты|не сдана практика/.test(r)), 'причина в карточке: ' + rep.attention);
+  } finally { server.close(); }
+});
