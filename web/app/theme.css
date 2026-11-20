@@ -1,0 +1,118 @@
+/* MetaLabs · темы кабинета (20.11, Кирилл: «фиолетовый с жёлтым и белым, светлая и тёмная, прозрачность — не нагружая»).
+   Цвета — Radix Colors (vendor/radix-colors.css): у каждой ступени шкалы своё место —
+   1–2 фон страницы, 3–5 фон элементов, 6–8 рамки, 9–10 заливка кнопок, 11–12 текст (контраст текста проверен библиотекой).
+   Одно значение у цвета: фиолетовый — бренд и главная кнопка; жёлтый — «сейчас / важное» (только заливкой, текстом на белом не читается);
+   красный — «нужно внимание»; зелёный — «хорошо». Тёмная тема — тёмно-серая, не чёрная (NN/g). Прозрачность — только у «плавающих»
+   слоёв (панель на телефоне, выпадающий поиск), и выключается настройкой «Уменьшить прозрачность».
+   Подключается ПОСЛЕДНИМ на страницах преподавателя: переопределяет общие переменные shell.css / app.css / brand.css.
+   Тема: класс dark / light у <html> (theme-init.js), по умолчанию — как в системе. */
+:root {
+  color-scheme: light;
+  --bg: var(--mauve-2);
+  --surface: #ffffff;
+  --surface-2: var(--mauve-3);
+  --line: var(--mauve-5);
+  --line-2: var(--mauve-7);
+  --text: var(--mauve-12);
+  --muted: var(--mauve-11);
+  --soft: var(--mauve-11);
+  --lime: var(--violet-9);            /* главная заливка (имя переменной — историческое) */
+  --lime-ink: #ffffff;
+  --accent-text: var(--violet-11);
+  --accent-soft: var(--violet-3);
+  --accent-line: var(--violet-7);
+  --hi: var(--amber-9);              /* «сейчас», «важное» — заливкой */
+  --hi-ink: var(--amber-12);
+  --hi-soft: var(--amber-3);
+  --hi-text: var(--amber-11);
+  --warn: var(--tomato-11);
+  --warn-soft: var(--tomato-3);
+  --good-text: var(--grass-11);
+  --paper: var(--surface);
+  --ink: var(--text);
+  --hover: var(--mauve-3);
+  --code: var(--mauve-2);
+  --shadow: 0 1px 2px rgb(30 20 60 / .06), 0 4px 14px rgb(30 20 60 / .05);
+  --glass: rgb(255 255 255 / .82);
+}
+.dark {
+  color-scheme: dark;
+  --bg: var(--mauve-1);
+  --surface: var(--mauve-2);
+  --surface-2: var(--mauve-3);
+  --line: var(--mauve-5);
+  --line-2: var(--mauve-7);
+  --lime-ink: #ffffff;
+  --hover: var(--mauve-4);
+  --code: var(--mauve-1);
+  --shadow: none;
+  --glass: rgb(22 18 30 / .82);
+}
+
+html, body { background: var(--bg); color: var(--text); }
+::selection { background: var(--violet-5); }
+:focus-visible { outline-color: var(--violet-8); }
+
+/* ── меню слева: белая (тёмная) панель, выбранный пункт — мягкий фиолетовый */
+.shell { background: var(--surface); border-color: var(--line); }
+.shell-brand { color: var(--text); }
+.shell-brand i { background: var(--violet-9); color: var(--amber-9); }
+.shell nav a { color: var(--muted); }
+.shell nav a:hover { background: var(--hover); color: var(--text); }
+.shell nav a[aria-current="page"] { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 3px 0 0 var(--violet-9); }
+.shell nav a[aria-current="page"] svg { color: var(--violet-9); }
+.shell-btn { color: var(--muted); }
+.shell-btn:hover { background: var(--hover); color: var(--text); }
+.shell-btn[aria-current="page"], .shell-help, .shell-help:not([hidden]) { color: var(--accent-text); }
+.shell-find-in { background: var(--bg); border-color: var(--line); color: var(--text); }
+.shell-find-in:focus { border-color: var(--violet-8); }
+.shell-find-list { background: var(--glass); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); border-color: var(--line); box-shadow: var(--shadow); }
+.shell-find-row:hover { background: var(--hover); }
+.shell-find-wa { border-color: var(--line-2); color: var(--text); }
+.shell-find-wa:hover { border-color: var(--violet-8); color: var(--accent-text); }
+.shell-theme { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 760px) {
+  .shell { background: var(--surface); }
+  .shell nav { background: var(--glass); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); border-color: var(--line); }
+  .shell nav a[aria-current="page"] { box-shadow: inset 0 3px 0 var(--violet-9); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .shell-find-list, .shell nav { background: var(--surface) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+}
+
+/* ── общие элементы кабинета */
+.eyebrow { color: var(--accent-text); }
+.card, .kpi, .table-wrap { background: var(--surface); box-shadow: var(--shadow); }
+.dark .card, .dark .kpi { border: 1px solid var(--line); }
+.input { background: var(--surface); border-color: var(--line-2); color: var(--text); }
+.input:focus { border-color: var(--violet-8); }
+table.t tbody tr:hover td { background: var(--hover); }
+.pill { background: var(--mauve-3); color: var(--muted); }
+.pill.lime { background: var(--accent-soft); color: var(--accent-text); }
+.pill.red { background: var(--warn-soft); color: var(--warn); }
+.pill.orange { background: var(--hi-soft); color: var(--hi-text); }
+.pill.purple { background: var(--accent-soft); color: var(--accent-text); }
+.pill.blue { background: var(--mauve-3); color: var(--muted); }
+
+/* ── «Сегодня»: карточка «Сейчас» — мягкий фиолетовый фон, метка жёлтая, одна яркая кнопка */
+.now { background: var(--accent-soft); border: 1px solid var(--accent-line); box-shadow: none; }
+.now small { display: inline-block; padding: 3px 9px; border-radius: 999px; background: var(--hi); color: var(--hi-ink); }
+.now-done small { background: var(--mauve-4); color: var(--muted); }
+.now p { color: var(--muted); }
+.btn { background: var(--surface); border-color: var(--line-2); color: var(--text); }
+.btn:hover { background: var(--hover); }
+.btn.main { background: var(--violet-9); border-color: var(--violet-9); color: #fff; }
+.btn.main:hover { background: var(--violet-10); filter: none; }
+.todo, .groups, .cont { background: var(--surface); border-color: var(--line); box-shadow: var(--shadow); }
+.todo-row, .grow, .others { border-color: var(--line); }
+.grow:hover { background: var(--hover); }
+.grow:hover .gname b { color: var(--accent-text); }
+.gbar i { background: var(--mauve-4); }
+.gcare, .gc-care { color: var(--warn); }
+.glive { color: var(--hi-text); }
+.gmeet { border-color: var(--line); }
+.gwarn a, .prog-links a, .sec-h a:hover { color: var(--accent-text); }
+.tab.on { border-color: var(--violet-8); }
+.row.last { box-shadow: inset 4px 0 var(--violet-9); }
+.exam a { background: var(--violet-9); color: #fff; }
+.gerr { color: var(--warn); }
