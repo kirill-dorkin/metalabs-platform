@@ -54,7 +54,7 @@ let S = null; // состояние открытой страницы урока
 export async function route(parts, query) {
   stop();
   const id = parts.join('/');
-  if (!/^([a-z]+\/\d{2}|review\/[\w-]+)$/.test(id)) { location.replace('/'); return; }
+  if (!/^([a-z]+\/\d{2}|review\/[\w-]+)$/.test(id)) { location.replace('#/program'); return; }
   let groups, rooms = [], quizzes, reviews = [], prog = [];
   try {
     // всё — одним заходом (15.11: было двумя подряд; каждый заход — дорога до сервера и обратно)
@@ -268,7 +268,7 @@ function showTab(k) {
 // «Где я»: Группы › Группа 15 › JavaScript #14 и соседние уроки этой группы (← →); без группы — к программе курса
 function crumbs() {
   const g = group(), c = S.course;
-  if (!S.byGroup || !g || !c) return `<nav class="lp-crumbs" aria-label="Где вы"><a href="/?view=program">Программа курса</a><span>›</span><b>${c ? esc(c.t.prefix || c.t.name) + ' #' + c.l.n : ''}</b></nav>`; // урок курса: путь из «Программы», группы — переключателем ниже
+  if (!S.byGroup || !g || !c) return `<nav class="lp-crumbs" aria-label="Где вы"><a href="#/program">Программа курса</a><span>›</span><b>${c ? esc(c.t.prefix || c.t.name) + ' #' + c.l.n : ''}</b></nav>`; // урок курса: путь из «Программы», группы — переключателем ниже
   const list = c.t.lessons.filter((l) => !l.exam), i = list.findIndex((l) => l.n === c.l.n);
   const to = (l, txt) => (l ? `<a class="text-btn" href="#/l/${c.t.id}/${String(l.n).padStart(2, '0')}?g=${g.id}" title="${esc(c.t.prefix || c.t.name)} #${l.n}. ${esc(l.title)}">${txt}</a>` : '');
   return `<nav class="lp-crumbs" aria-label="Где вы"><a href="#/groups">Группы</a><span>›</span><a href="#/groups/${g.id}?tab=lessons">${esc(g.title)}</a><span>›</span><b>${esc(c.t.prefix || c.t.name)} #${c.l.n}</b>

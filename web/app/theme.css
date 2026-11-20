@@ -420,4 +420,16 @@ main summary, .t-main summary { min-height: 24px; }
 :is(main, .t-main) table th { font-size: 12px !important; }
 .shell-group, .shell-kbd, .shell-badge { font-size: 12px; }
 .kpi b { font-size: 28px; }
-:is(main, .t-main) a > b { font-size: 16px; } /* имя ученика или название в строке-ссылке — «название в строке» */
+:is(main, .t-main) a:not(.glass) > b { font-size: 16px; } /* имя ученика или название в строке-ссылке — «название в строке» */
+
+/* ── 21.11: смена раздела без перезагрузки (web/teacher/main.js). Полоска — только если ждать дольше 0,3 с (иначе мигает зря) */
+body.routing #app::before { content: ""; position: fixed; z-index: 100; top: 0; left: 0; height: 2px; width: 40%; background: var(--brand); animation: route-bar 1s .3s ease-in-out infinite both; }
+@keyframes route-bar { 0% { transform: translateX(-100%); opacity: 1; } 100% { transform: translateX(260%); opacity: 1; } }
+main.page-in { animation: page-in .18s ease-out; }
+@keyframes page-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { main.page-in, body.routing #app::before { animation: none; } body.routing #app::before { opacity: 0; } }
+/* в кабинете у .topbar старый смысл (липкая шапка app.css) — на «Сегодня» это строка заголовка */
+#course .topbar { position: static; z-index: auto; height: auto; padding: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; align-items: flex-end; }
+/* «Тесты и марафон» в «Программе курса»: кнопки карточек — обычные (яркая на экране одна) */
+#course .pexam > a { background: var(--surface); color: var(--text); border: 1px solid var(--line-2); font-weight: 600; border-radius: var(--r-ctl); }
+#course .pexam > a:hover { background: var(--hover); }

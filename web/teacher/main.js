@@ -3,7 +3,8 @@
 //   #/groups         группы: список учеников и журнал          #/exams   итоговые тесты блоков
 //   #/bank/exam/<b>  вопросы итогового теста                     #/admin   база: копии и перенос
 //   #/schedule       неделя занятий всех групп                    #/students  все ученики (#/students/<id> — карточка)
-// «Сегодня» и «Программа курса» — главная сайта (/ и /?view=program). Старые адреса (#/lessons, #/bank/lessons) ведут на новые.
+//   #/  «Сегодня»       #/program  «Программа курса» (home.js; с 21.11 — разделы кабинета: меню и верхняя панель не перезагружаются)
+// Старые адреса (/ и /?view=program у преподавателя, #/lessons, #/bank/lessons) ведут на новые.
 import { $, $$, api, esc, credit } from '/app/core.js';
 import * as lessons from './lessons.js';
 import * as lessonPage from './lesson.js';
@@ -11,6 +12,7 @@ import * as groups from './groups.js';
 import * as exams from './exams.js';
 import * as admin from './admin.js';
 import * as people from './people.js';
+import * as home from './home.js';
 import { mountShell } from '/app/shell.js';
 import { pageTour } from '/app/tours.js';
 
@@ -51,10 +53,26 @@ function renderLogin(me) {
 }
 
 // какой раздел шапки подсвечивать
-const NAV = { l: 'program', lessons: 'program', groups: 'groups', students: 'students', schedule: 'schedule', exams: 'program', bank: 'program', admin: 'admin' };
-const toHome = () => location.replace('/');
+const NAV = { '': 'home', program: 'program', l: 'program', lessons: 'program', groups: 'groups', students: 'students', schedule: 'schedule', exams: 'program', bank: 'program', admin: 'admin' };
+const toHome = () => location.replace('#/');
 
+// смена раздела (21.11): меню и верхняя панель остаются; старое содержимое — пока новое не готово (без «Загрузка…»),
+// дольше 0,3 с — тонкая полоска сверху; новое содержимое проявляется (без анимации — при «Уменьшить движение»)
+let seq = 0, shown = '';
 async function route() {
+  const my = ++seq;
+  document.body.classList.add('routing');
+  try { await routeInner(); } finally {
+    if (my === seq) {
+      document.body.classList.remove('routing');
+      // проявление — только при смене страницы (раздел и объект), не при смене вкладки внутри неё
+      const key = (location.hash || '#/').split('?')[0];
+      if (key !== shown) { app.querySelector('main')?.classList.add('page-in'); shown = key; }
+    }
+  }
+}
+
+async function routeInner() {
   exams.stop();
   lessonPage.stop();
   app.onclick = null; app.onsubmit = null; // обработчики прошлой страницы не должны срабатывать на новой
@@ -62,12 +80,15 @@ async function route() {
   const [section, ...rest] = path.split('/').filter(Boolean);
   const query = new URLSearchParams(qs);
   // старые адреса
-  if (!section) return toHome();
   if (section === 'bank' && rest[0] !== 'exam') return rest[1] && rest[2] ? location.replace('#/l/' + rest[1] + '/' + rest[2]) : toHome();
-  const nav = section === 'l' && query.get('g') ? 'groups' : NAV[section]; // урок группы — раздел «Группы»
+  const nav = section === 'l' && query.get('g') ? 'groups' : NAV[section || '']; // урок группы — раздел «Группы»
   $$('[data-nav]').forEach((a) => (a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  // название вкладки браузера — раздел (страница может уточнить: «Сегодня», «Программа курса»)
+  document.title = (({ home: 'Сегодня', schedule: 'Расписание', groups: 'Группы', students: 'Ученики', program: 'Программа курса', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
   try {
-    if (section === 'l') await lessonPage.route(rest, query);
+    if (!section) await home.renderToday(app);
+    else if (section === 'program') await home.renderProgram(app);
+    else if (section === 'l') await lessonPage.route(rest, query);
     else if (section === 'lessons') await lessons.route(rest);
     else if (section === 'groups') await groups.route(rest, query);
     else if (section === 'students') await (rest[0] ? groups.renderStudent(rest[0]) : people.renderStudents(query)); // все ученики / карточка
@@ -81,7 +102,7 @@ async function route() {
     if (!rest.length) window.scrollTo(0, 0);
   } catch (e) {
     if (e.status === 401) return start();
-    app.innerHTML = `<main class="t-main"><div class="callout red">${esc(e.message)}</div><p style="margin-top:14px"><a class="action secondary" href="/">К урокам</a></p></main>`;
+    app.innerHTML = `<main class="t-main"><div class="callout red">${esc(e.message)}</div><p style="margin-top:14px"><a class="action secondary" href="#/program">К урокам</a></p></main>`;
   }
 }
 
@@ -91,8 +112,6 @@ async function start() {
   warn = me.derivedSecret && me.deployed
     ? '<div class="callout orange" style="margin-bottom:16px">На сервере не задан <b>SESSION_SECRET</b> — вход работает, но ключ входа выводится из пароля. Добавьте в Vercel переменную <code>SESSION_SECRET</code> (случайная строка от 32 символов) и сделайте новую выкладку.</div>'
     : '';
-  // вошли без адреса раздела — на карту курса
-  if (!location.hash || location.hash === '#' || location.hash === '#/') return toHome();
   $('#hdr').classList.remove('hidden');
   if (!ready) {
     mountShell($('#hdr'), '');

@@ -94,7 +94,8 @@ const ui = (name, fn) => test(name, { skip: !CHROME && 'нет Chrome (CHROME_PA
 
 ui('кабинет: главная, группы, группа, урок, итоговые, база — без ошибок JavaScript', async () => {
   const pages = [
-    ['/', '#list .row'],
+    ['/', '#groupsToday .grow'], // преподаватель с «/» — сразу в кабинет, «Сегодня»
+    ['/teacher/#/program', '#list .row'],
     ['/teacher/#/groups', '.groups .grow .grow-link'],
     [`/teacher/#/groups/${seed.g.id}`, '.gp-students .gp-pin'],
     [`/teacher/#/l/js/14?g=${seed.g.id}`, '#lpAtt .att-grid'],
@@ -627,13 +628,21 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
   assert.ok(await waitFor(`[...document.querySelectorAll('#todo .todo-row')].some((r) => /расписания/.test(r.textContent) && r.querySelector('a[href*="${seed.g.id}?tab=settings"]'))`), '«Дела»: нет расписания');
   // видно не больше 5 дел, остальные — под «Ещё N»
   assert.ok(await evaluate(`[...document.querySelectorAll('#todo .todo-row')].filter((r) => r.checkVisibility()).length <= 5`), '«Дела»: видно не больше 5');
-  // «Сегодня» — без каталога уроков; каталог — в «Программе курса» (/?view=program), там нет «Сейчас»
-  assert.ok(await evaluate('document.getElementById("catalog").hidden'), 'на «Сегодня» каталога нет');
-  await open('/?view=program');
-  assert.ok(await waitFor('document.querySelector("[data-nav=program][aria-current=page]")'), 'в шапке — «Программа курса»');
-  assert.ok(await waitFor('!document.getElementById("catalog").hidden && document.querySelectorAll("#list .row").length > 5'), 'все уроки курса');
+  // «Сегодня» — без каталога уроков; каталог — в «Программе курса» (#/program), там нет «Сейчас»
+  assert.ok(await evaluate('!document.querySelector("#list")'), 'на «Сегодня» каталога нет');
+  // 21.11 (Кирилл: «левая панель и верхние элементы при переходе не перезагружаются — меняется только содержимое»):
+  // «Сегодня» → «Программа курса» → «Группы» по меню — то же окно, те же меню и верхняя панель
+  await evaluate('window.__same = 1; document.querySelector("#hdr").dataset.same = 1; document.querySelector(".shell-top").dataset.same = 1');
+  await tap('[data-nav=program]');
+  assert.ok(await waitFor('document.querySelector("[data-nav=program][aria-current=page]")'), 'в меню — «Программа курса»');
+  assert.ok(await waitFor('document.querySelectorAll("#list .row").length > 5'), 'все уроки курса');
   assert.equal(await evaluate('document.querySelector(".page-h").textContent'), 'Программа курса');
-  assert.equal(await evaluate('getComputedStyle(document.getElementById("hero")).display'), 'none', '«Сейчас» только на «Сегодня»');
+  assert.ok(await evaluate('!document.getElementById("hero")'), '«Сейчас» только на «Сегодня»');
+  await tap('[data-nav=groups]');
+  assert.ok(await waitFor('document.querySelector("[data-nav=groups][aria-current=page]") && document.querySelector(".groups .grow")'), '«Группы»');
+  assert.deepEqual(await evaluate('[window.__same, document.querySelector("#hdr").dataset.same, document.querySelector(".shell-top").dataset.same]'), [1, '1', '1'], 'без перезагрузки: меню и панель — те же');
+  await open('/?view=program');
+  assert.ok(await waitFor('location.hash === "#/program" && document.querySelectorAll("#list .row").length > 5'), 'старый адрес «/?view=program» — в «Программу курса»');
   await open(`/teacher/#/groups/${seed.g.id}`);
   // 20.11: первая вкладка группы — «Уроки»: все уроки программы, строка → этот урок у этой группы, путь «Группы › группа › урок»
   assert.ok(await waitFor('document.querySelector("[data-gtab=lessons].on") && !document.querySelector("[data-gpane=lessons]").hidden'), 'вкладка «Уроки»');

@@ -9,105 +9,15 @@
   <link rel="icon" href="/app/logo.svg" type="image/svg+xml">
   <script src="/app/theme-init.js"></script>
   <link rel="stylesheet" href="/app/shell.css">
-  <link rel="stylesheet" href="/app/group-rows.css">
   <style>
-    /* цвета и шапка — общие для всего сайта: /app/shell.css */
+    /* цвета — общие для всего сайта: /app/shell.css. Преподаватель отсюда сразу уходит в кабинет (/teacher/#/), ученик видит эту страницу */
     *{box-sizing:border-box}
     body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-    a{color:inherit}
-    button{font:inherit;color:inherit}
-    main{max-width:1080px;margin:0 auto;padding:26px 16px 60px}
-    .page-h{margin:0 0 16px;font-size:30px;letter-spacing:-.03em;font-weight:800}
-    /* продолжить */
-    .cont{display:grid;grid-template-columns:6px minmax(0,1fr);gap:0 18px;padding:20px 22px 20px 0;border-radius:18px;background:var(--paper);border:1px solid var(--line);margin-bottom:26px;overflow:hidden}
-    .cont .bar-c{background:var(--c);grid-row:1/4}
-    .cont small{font:700 12px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-    .cont h2{margin:6px 0 4px;font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;line-height:1.15}
-    .cont .hw{margin:0 0 14px}
-    .acts{display:flex;flex-wrap:wrap;gap:8px}
-    .btn{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:11px;border:1px solid var(--line);background:var(--paper);font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;white-space:nowrap}
-    .btn:hover{background:var(--hover)}
-    .btn.main{background:var(--lime);border-color:var(--lime);color:var(--lime-ink)}
-    .btn.main:hover{filter:brightness(.96)}
-    .btn.sm{padding:7px 12px;font-size:13px}
-    /* курсы и поиск */
-    .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
-    .tabs{display:flex;flex-wrap:wrap;gap:6px;flex:0 1 auto}
-    .tab{display:flex;align-items:center;gap:7px;padding:8px 11px;border-radius:11px;border:1px solid var(--line);background:var(--paper);font-weight:700;font-size:14px;cursor:pointer}
-    .tab b{width:10px;height:10px;border-radius:3px;background:var(--c)}
-    .tab small{font:600 12px "JetBrains Mono",monospace;color:var(--muted)}
-    .tab.on{background:var(--surface-2);color:var(--text);border-color:var(--lime)}
-    .tab.on small{color:inherit;opacity:.7}
-    .search{flex:1 1 200px;min-width:180px;max-width:300px;margin-left:auto;padding:10px 14px;border-radius:11px;border:1px solid var(--line);background:var(--paper);font:500 15px Inter,sans-serif;color:var(--ink)}
-    .search:focus{outline:2px solid var(--accent);outline-offset:1px}
-    .about{margin:0 0 12px;color:var(--muted);font-size:15px}
-    /* список уроков */
-    .list{border:1px solid var(--line);border-radius:16px;background:var(--paper);overflow:hidden}
-    .row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
-    .row:first-child{border-top:0}
-    .row:hover{background:var(--hover)}
-    .row.last{box-shadow:inset 4px 0 var(--lime)}
-    .row .n{font:700 15px "JetBrains Mono",monospace;color:var(--muted)}
-    .row h3{margin:0;font-size:16px;line-height:1.3;letter-spacing:-.01em}
-    .row h3 em{font-style:normal;font:600 12px "JetBrains Mono",monospace;color:var(--muted);margin-right:6px}
-    .hw{color:var(--muted);font-size:13px;margin-top:2px}
-    .more{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:13px}
-    .more a{color:var(--muted);text-decoration:none;border-bottom:1px solid transparent}
-    .more a:hover{color:var(--ink);border-color:currentColor}
-    .row.soon{opacity:.55}
-    .tag{font:600 12px "JetBrains Mono",monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-    .empty{padding:26px;text-align:center;color:var(--muted)}
-    /* тесты блоков и марафон */
-    .exams{display:grid;gap:12px}
-    .exam{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:18px 20px;border-radius:16px;background:var(--paper);border:1px solid var(--line)}
-    .exam div{flex:1 1 260px}
-    .exam h3{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}
-    .exam p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
-    .exam a{font-weight:800;text-decoration:none;padding:10px 16px;border-radius:11px;background:var(--lime);color:var(--lime-ink)}
-    .exam p a.inline{padding:0;background:none;color:inherit;font-weight:700;text-decoration:underline}
-    .soon{font:600 12px "JetBrains Mono",monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-    footer{margin-top:34px;color:var(--muted);font-size:13px;line-height:1.6}
-    kbd{font:600 12px "JetBrains Mono",monospace;padding:1px 6px;border-radius:5px;border:1px solid var(--line);background:var(--paper)}
-    .credit{display:inline-block;color:var(--muted);font-size:13px;text-decoration:none;opacity:.8;margin-bottom:6px}.credit b{font-weight:700}.credit:hover{opacity:1;color:var(--ink)}
-    @media (max-width:640px){.row{grid-template-columns:40px minmax(0,1fr)}.row .acts{grid-column:2}.search{flex-basis:100%}.cont{padding-right:16px}}
-    /* сегодня: тесты, которые проходили сегодня — переход на страницу урока */
-    /* сегодня по группам: строка на группу — группа и прогресс · следующий урок · кнопки; под уроком — тест прошлого урока */
-    .sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px}
-    .sec-h h2{margin:0;font-size:20px;letter-spacing:-.02em}
-    .sec-h a{color:var(--muted);font-size:14px;text-decoration:none}
-    .sec-h a:hover{color:var(--ink)}
-    .cat-h{align-items:center}
-    .cat-h .search{margin-left:auto;max-width:320px}
-    .cat-h{flex-wrap:wrap}
-    .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}
-    .tabs::-webkit-scrollbar{display:none}
-    .tab{padding:8px 9px;flex:none}
-    .tabs{gap:5px}
-    @media (max-width:640px){.cat-h .search{max-width:none;flex-basis:100%}}
-    .page-h{margin-bottom:22px}
     .gate{max-width:720px;margin:0 auto;padding:12vh 16px 40px}
     .gate-acts{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 40px}
     .gate-acts a{padding:12px 18px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-weight:700;text-decoration:none}
     .gate-acts a.main{background:var(--accent);border-color:var(--accent);color:#101114}
-    /* последнее занятие группы: ссылка саппорту и посещаемость; «нужно внимание»; пустая главная */
-    /* «Сейчас»: одно главное действие на странице — остальные кнопки ниже тише (одна яркая кнопка) */
-    .now{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 24px;padding:24px 26px;margin:0 0 28px;border-radius:18px;background:var(--paper);border:1px solid var(--line-2)}
-    .now small{font:700 12px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--lime)}
-    .now h2{margin:6px 0 4px;font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;line-height:1.15}
-    .now p{margin:0;color:var(--muted);font-size:15px}
-    .now .btn.main{padding:14px 22px;font-size:16px}
-    .now-done small{color:var(--muted)}
-    #groupsToday .btn.main{background:var(--paper);border-color:var(--line);color:var(--ink)}
-    #groupsToday .btn.main:hover{background:var(--hover);filter:none}
-    .prog-links{margin:-6px 0 22px;color:var(--muted);font-size:15px}
-    .prog-links a{color:var(--lime);font-weight:700;text-decoration:none;white-space:nowrap}
-    .todo{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--paper);margin:0 0 28px}
-    .todo-row{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
-    .todo-row:first-child{border-top:0}
-    .todo-g{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .todo-t{font-size:14px}
-    @media (max-width:760px){.todo-row{grid-template-columns:minmax(0,1fr) auto}.todo-g{grid-column:1/-1}}
-    .gerr{color:#ff7b7b;font-size:13px;flex-basis:100%;text-align:right}
+    .credit{display:inline-block;color:var(--muted);font-size:13px;text-decoration:none;opacity:.8;margin-bottom:6px}.credit b{font-weight:700}.credit:hover{opacity:1;color:var(--ink)}
 </style>
   <link rel="stylesheet" href="/app/brand.css">
   <link rel="stylesheet" href="/app/vendor/radix-colors.css">
@@ -121,198 +31,15 @@
   <div class="gate-acts"><a class="main" href="/quiz/">Тест после урока</a><a href="/exam/">Итоговый тест</a><a href="/teacher/">Вход для преподавателя</a></div>
   <a class="credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a>
 </section>
-<header id="hdr" hidden></header>
-<main id="course" hidden>
-
-  <div class="topbar"><div><small class="topbar-crumb" id="crumb">Кабинет ментора</small><h1 class="page-h">Сегодня</h1></div></div>
-  <div class="hero" id="hero">
-    <section id="now" class="now" hidden></section>
-    <section id="stats" class="ring-card" hidden></section>
-  </div>
-  <section id="cont"></section>
-  <section id="todo" hidden></section>
-  <section id="groupsToday" hidden></section>
-  <div id="catalog">
-  <p class="prog-links" id="progLinks" hidden>Уроки для подготовки: слайды, материалы, ответы и тесты. Урок конкретной группы — в «Группы» → группа → «Уроки». <a href="/teacher/#/exams">Итоговые тесты блоков →</a><br>
-    Отправить программу (только темы, без входа): <a href="/program/" target="_blank" rel="noopener">открыть</a> · <button type="button" class="btn" id="copyProg" onclick="navigator.clipboard.writeText(location.origin + '/program/').then(() => { this.textContent = 'Скопировано ✓'; }, () => prompt('Скопируйте:', location.origin + '/program/'))">Скопировать ссылку</button></p>
-  <div class="sec-h cat-h"><h2>Все уроки курса</h2><input class="search" id="q" type="search" placeholder="Поиск: номер или тема урока" autocomplete="off"></div>
-  <div class="bar"><div class="tabs" id="tabs" role="tablist"></div></div>
-  <p class="about" id="about"></p>
-  <div id="list"></div>
-  </div>
-  <footer><a class="credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a><br>
-    <span id="keys" hidden>Название урока — его страница: ссылка для группы, поля для CRM, присутствие и результаты теста. «Презентация» — урок без трансляции.<br>
-    Клавиши в презентации: <kbd>←</kbd> <kbd>→</kbd> слайды · <kbd>Пробел</kbd> шаг · <kbd>G</kbd> все слайды · <kbd>N</kbd> заметки · <kbd>L</kbd> практика на трансляции · <kbd>F</kbd> полный экран.</span></footer>
-</main>
 <script>
-  // Программа курса и презентации — для преподавателя (вход в кабинет). Ученикам — короткая страница.
+  // преподаватель — сразу в кабинет: «Сегодня» и «Программа курса» с 21.11 — его разделы (меню и верхняя панель не перезагружаются)
   (async () => {
     let teacher = false;
     try { const r = await fetch('/api/teacher/me', { cache: 'no-store' }); teacher = r.ok ? !!(await r.json()).teacher : (r.status === 404 && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); }
     catch (e) { teacher = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }
-    document.getElementById(teacher ? 'course' : 'gate').hidden = false;
-    // два раздела на одной странице: «Сегодня» (главная — что делать сейчас) и «Программа курса» (/?view=program — все уроки для подготовки)
-    const program = new URLSearchParams(location.search).get('view') === 'program';
-    if (teacher) {
-      // приветствие по времени суток и дата — «где я и когда» (образец Кирилла 20.11, «Hello Stevens»)
-      const h = new Date().getHours();
-      document.querySelector('.page-h').textContent = program ? 'Программа курса' : (h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер');
-      document.getElementById('crumb').style.display = program ? 'none' : ''; // «Сегодня» — над приветствием (это раздел); в «Программе курса» заголовок и есть раздел
-      document.getElementById('catalog').hidden = !program;
-      document.getElementById('progLinks').hidden = !program;
-      document.getElementById('keys').hidden = !program; // подсказка по презентации — в «Программе курса», не на «Сегодня» (docs/UX.md 3.2)
-      if (program) { document.title = 'Программа курса · MetaLabs'; ['hero', 'cont', 'todo', 'groupsToday'].forEach((id) => { document.getElementById(id).style.display = 'none'; }); }
-    }
-    if (teacher) { document.getElementById('hdr').hidden = false; import('/app/shell.js').then((m) => m.mountShell(document.getElementById('hdr'), program ? 'program' : 'home')).catch(() => { /* локально без /app — без шапки */ }); }
-    // Сегодня по группам: следующий урок каждой группы (по её программе) и сегодняшний тест её прошлого урока
-    if (teacher) {
-      try {
-        // строки групп — общие с «Группами» (web/app/group-rows.js)
-        const GR = await import('/app/group-rows.js');
-        const { list, tests, rooms } = await GR.loadGroups();
-        const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-        if (list.length) {
-          const { html, rest } = GR.groupRows(list, rooms, tests);
-          const box = document.getElementById('groupsToday');
-          // «Кратко»: 4 цифры, каждая — ссылка туда, где подробно (как «Quick Stats» в образце Кирилла 20.11)
-          const sum = (f) => list.reduce((n, g) => n + (f(g) || 0), 0);
-          const pres = list.filter((g) => g.presence !== null && g.presence !== undefined);
-          const avgPres = pres.length ? Math.round(pres.reduce((n, g) => n + g.presence * g.count, 0) / Math.max(1, pres.reduce((n, g) => n + g.count, 0))) : null;
-          // справа — кольцо присутствия: одна доля от целого (образец «Marketing Goal»); ссылка — к расписанию с присутствием
-          const R = 52, C = 2 * Math.PI * R, pct = avgPres || 0;
-          const st = document.getElementById('stats');
-          st.innerHTML = '<small class="ring-h">Присутствие</small><svg class="ring" viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="' + R + '" class="ring-track"/><circle cx="66" cy="66" r="' + R + '" class="ring-val' + (pct ? '' : ' zero') + '" stroke-dasharray="' + (C * pct / 100).toFixed(1) + ' ' + C.toFixed(1) + '"/><text x="66" y="74" text-anchor="middle">' + (avgPres === null ? '—' : avgPres + '%') + '</text></svg>'
-            + '<p>' + (avgPres === null ? 'Занятий на платформе ещё не было' : 'по занятиям на платформе · ' + list.length + ' ' + (list.length === 1 ? 'группа' : list.length < 5 ? 'группы' : 'групп')) + '</p><a class="ring-btn" href="/teacher/#/schedule">Расписание и занятия →</a>';
-          st.hidden = false;
-          box.innerHTML = '<div class="sec-h"><h2>Мои группы</h2><a href="/teacher/#/groups">Все группы →</a></div><div class="groups">' + html
-            + (rest.length ? '<details class="others"><summary>Ещё тесты сегодня: ' + rest.length + '</summary><ul>' + rest.map((x) => '<li>' + GR.testLine(x) + '</li>').join('') + '</ul></details>' : '') + '</div>';
-          box.hidden = false;
-          // «Сейчас»: одно главное действие — урок идёт / скоро / саппорту / написать / подготовиться (web/app/today.js)
-          try {
-            const { pickNow } = await import('/app/today.js');
-            const n = pickNow(list, rooms), nb = document.getElementById('now');
-            const KIND = { live: '● Идёт урок', soon: 'Сейчас', support: 'После урока', care: 'Сегодня', prep: 'Дальше', setup: 'Настройка', none: 'Сегодня' };
-            const care = sum((g) => g.attention), kids = sum((g) => g.count);
-            const glass = (href, label, num, note, bad) => '<a class="glass' + (bad ? ' glass-bad' : '') + '" href="' + href + '"><small>' + label + '</small><b>' + num + '</b><span>' + note + '</span></a>';
-            nb.innerHTML = '<div class="now-text"><small>' + KIND[n.kind] + '</small><h2>' + e(n.title) + '</h2><p>' + e(n.sub) + '</p>'
-              + (n.support ? '<button type="button" class="btn main" data-support="' + e(n.support) + '">' + e(n.label) + '</button>'
-                : n.href ? '<a class="btn main" href="' + e(n.href) + '"' + (n.blank ? ' target="_blank" rel="noopener"' : '') + '>' + e(n.label) + '</a>' : '') + '</div>'
-              + '<div class="now-tiles">' + glass('/teacher/#/students', 'Ученики', kids, 'в ' + list.length + ' ' + (list.length === 1 ? 'группе' : 'группах'))
-              + glass('/teacher/#/students?f=care', 'Нужно внимание', care, care ? 'кто и почему →' : 'у всех всё в порядке', care > 0) + '</div>';
-            nb.classList.toggle('now-done', n.kind === 'none');
-            nb.hidden = false;
-            // «Дела»: всё остальное по всем группам — у каждого дела одна кнопка; то, что уже в «Сейчас», не повторяем
-            const todo = await fetch('/api/teacher/todo', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-            const rest = todo.filter((x) => !(x.kind === n.kind && (x.support ? n.support === x.group : x.href && n.href && n.href.startsWith(x.href.split('&box=')[0]))));
-            const tb = document.getElementById('todo');
-            if (rest.length) {
-              const rows = rest.map((x) => '<div class="todo-row"><span class="todo-g">' + e(x.groupTitle) + '</span><span class="todo-t">' + e(x.text) + '</span>'
-                + (x.support ? '<button type="button" class="btn sm" data-support="' + e(x.group) + '">' + e(x.label) + '</button>' : '<a class="btn sm" href="' + e(x.href) + '">' + e(x.label) + '</a>') + '</div>');
-              // первые 5 видны, остальное — «Ещё N»: длинный список одинаковых строк не читают (docs/UX.md, постепенное раскрытие)
-              tb.innerHTML = '<div class="sec-h"><h2>Дела · ' + rest.length + '</h2></div><div class="todo">' + rows.slice(0, 5).join('')
-                + (rows.length > 5 ? '<details class="todo-more"><summary>Ещё ' + (rows.length - 5) + '</summary>' + rows.slice(5).join('') + '</details>' : '') + '</div>';
-              tb.hidden = false;
-            }
-          } catch (err) { /* без «Сейчас» — группы ниже как раньше */ }
-          GR.bindSupport(document.getElementById('course'), list);
-          document.getElementById('cont').hidden = true; // «Продолжить» по последнему уроку не нужен: следующий урок — у каждой группы
-          window.ML_GROUPS_NEXT = true;
-          // в списке уроков — у какой группы этот урок следующий (15.11: «система тупая» — список не знал о группах)
-          window.ML_NEXT = {};
-          list.forEach((g) => (g.current || []).forEach((c) => { (window.ML_NEXT[c.id] = window.ML_NEXT[c.id] || []).push(g.title); }));
-          window.dispatchEvent(new Event('ml-groups'));
-          import('/app/tours.js').then((m) => m.tourFor(new URLSearchParams(location.search).get('view') === 'program' ? 'program' : 'home')).catch(() => { /* без подсказок */ });
-        }
-        else {
-          // новый преподаватель: групп нет — сказать, с чего начать
-          const box = document.getElementById('groupsToday');
-          box.innerHTML = '<div class="sec-h"><h2>Мои группы</h2></div><div class="groups"><div class="gempty"><b>Групп пока нет</b><p>Создайте группу и вставьте список учеников (фамилия и имя, по одному в строке). Тогда здесь у каждой группы появятся её следующий урок и кнопки «▶ Провести урок», «Ссылка саппорту» и «Посещаемость».</p><a class="btn main" href="/teacher/#/groups">Создать группу</a></div></div>';
-          box.hidden = false;
-          document.getElementById('cont').hidden = true; // без группы «Начать урок 1» сбивает: сначала группа
-        }
-      } catch (err) { document.getElementById("catalog").hidden = false; /* без сервера — «Продолжить» и все уроки, как раньше */ }
-    }
+    if (teacher) return location.replace('/teacher/#/' + (new URLSearchParams(location.search).get('view') === 'program' ? 'program' : ''));
+    document.getElementById('gate').hidden = false;
   })();
-</script>
-<script src="/course.js"></script>
-<script src="/projects/projects.js"></script>
-<script>
-  const C = window.COURSE, pad = (n) => String(n).padStart(2, '0');
-  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const byId = Object.fromEntries(C.tracks.map((t) => [t.id, t]));
-  const blocks = C.blocks || [];
-  // что запомнили: последний урок, с которым работали, и открытый курс
-  const mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
-  const lid = (t, l) => t.id + '/' + pad(l.n);
-  const findLesson = (id) => { const [tid, nn] = String(id || '').split('/'); const t = byId[tid]; const l = t && t.lessons.find((x) => x.n === Number(nn)); return l ? { t, l } : null; };
-  // урок: «Презентация» и «Страница урока» (ссылка группы, CRM, тест и результаты) — главное; ТЗ и вид ученика — мелкими ссылками
-  const actions = (t, l, big) => {
-    const id = lid(t, l), path = '/' + id + '/';
-    if (l.exam) return '<div class="acts"><a class="btn main' + (big ? '' : ' sm') + '" href="/teacher/#/exams">Итоговый тест</a></div>';
-    if (!l.ready) return '<span class="tag">готовится</span>';
-    // в списке (21.11): строка сама ведёт на страницу урока (как строки групп) — в кнопках только «Презентация»; 24 пары одинаковых кнопок — шум
-    if (!big) return '<div class="acts"><a class="btn sm" href="' + path + '" data-go="' + id + '">Презентация</a></div>';
-    return '<div class="acts"><a class="btn main" href="/teacher/#/l/' + id + '" data-go="' + id + '">Страница урока</a><a class="btn" href="' + path + '" data-go="' + id + '">Презентация</a></div>';
-  };
-  const extra = (t, l) => (!l.ready || l.exam ? '' : '<div class="more"><a href="/view/?l=' + lid(t, l) + '&p=homework" target="_blank" rel="noopener">ТЗ домашки</a>' + (l.self ? '<a href="/' + lid(t, l) + '/?self#1" target="_blank" rel="noopener">Как видит ученик</a>' : '') + '</div>');
-  const row = (t, l, withTrack) => '<div class="row' + (l.ready || l.exam ? '' : ' soon') + (mem('ml-home-last') === lid(t, l) ? ' last' : '') + '"><span class="n">#' + l.n + '</span><div><h3>' + (withTrack ? '<em>' + esc(t.short || t.name) + '</em>' : '') + (l.ready && !l.exam ? '<a class="row-link" href="/teacher/#/l/' + lid(t, l) + '" data-go="' + lid(t, l) + '">' + esc(l.title) + '</a>' : esc(l.title)) + ((window.ML_NEXT || {})[lid(t, l)] || []).map((x) => ' <span class="gnext">следующий · ' + esc(x) + '</span>').join('') + '</h3><div class="hw">' + (l.exam ? esc(l.hw) : 'ДЗ: ' + esc(l.hw)) + '</div>' + extra(t, l) + '</div>' + actions(t, l) + '</div>';
-  const examHtml = (b) => {
-    const names = b.tracks.map((id) => byId[id].name).join(' + ');
-    // блок 1 с 20.11: у HTML&CSS и Git — свои итоговые тесты (уроки-тесты в конце разделов)
-    const own = b.tracks.flatMap((id) => byId[id].lessons.filter((l) => l.exam));
-    return '<div class="exam ' + (b.exam ? 'ready' : '') + '"><div><h3>' + (own.length > 1 ? esc(own.map((l) => l.title).join(' и ')) : 'Итоговый тест блока ' + b.n) + '</h3><p>' + esc(names) + ': база, чтение кода, анализ ошибок и практика. Выберите группу — список учеников подставится, ученики входят по коду.</p></div>'
-      + (b.exam ? '<a href="/teacher/#/exams">Провести тест</a>' : '<span class="soon">готовится</span>') + '</div>';
-  };
-  // проект блока: марафон Zerno — один продукт кофейни растёт через весь курс (projects/projects.js)
-  const projectHtml = (b) => {
-    const p = (window.PROJECTS || {})[b.n];
-    if (!p) return '';
-    return '<div class="exam project"><div><h3>Марафон «Zerno», серия ' + b.n + ': ' + esc(p.title) + '</h3><p>' + esc(p.lead) + ' <a class="inline" href="/projects/">Все серии →</a></p></div>'
-      + (p.soon ? '<span class="soon">готовится</span>' : '<a href="/projects/?b=' + b.n + '">Открыть марафон</a>') + '</div>';
-  };
-
-  // вкладки: курсы и «Тесты и марафон»
-  const TABS = C.tracks.map((t) => ({ id: t.id, name: t.name, c: t.color, count: t.lessons.length })).concat([{ id: 'exams', name: 'Тесты и марафон', c: '#8a8fa0', count: blocks.length }]);
-  let tab = mem('ml-home-tab') || (findLesson(mem('ml-home-last')) || {}).t?.id || 'js';
-  if (!TABS.some((x) => x.id === tab)) tab = 'js';
-  const renderCont = () => {
-    if (window.ML_GROUPS_NEXT) return;
-    const f = findLesson(mem('ml-home-last')) || findLesson('js/01');
-    const box = document.getElementById('cont');
-    if (!f) { box.innerHTML = ''; return; }
-    const { t, l } = f;
-    box.innerHTML = '<div class="cont" style="--c:' + t.color + '"><span class="bar-c"></span><div><small>' + (mem('ml-home-last') ? 'Продолжить' : 'Начать') + ' · ' + esc(t.name) + '</small><h2>#' + l.n + '. ' + esc(l.title) + '</h2><div class="hw">ДЗ: ' + esc(l.hw) + '</div>' + actions(t, l, true) + extra(t, l) + '</div></div>';
-  };
-  const renderTabs = () => { document.getElementById('tabs').innerHTML = TABS.map((x) => '<button type="button" role="tab" class="tab' + (x.id === tab ? ' on' : '') + '" data-tab="' + x.id + '" style="--c:' + x.c + '"><b></b>' + esc(x.name) + ' <small>' + x.count + '</small></button>').join(''); };
-  const renderList = () => {
-    const q = document.getElementById('q').value.trim().toLowerCase();
-    const list = document.getElementById('list'), about = document.getElementById('about');
-    if (q) {
-      const hits = [];
-      C.tracks.forEach((t) => t.lessons.forEach((l) => { const hay = (t.name + ' #' + l.n + ' ' + l.n + ' ' + l.title + ' ' + l.hw).toLowerCase(); if (q.split(/\s+/).every((w) => hay.includes(w))) hits.push(row(t, l, true)); }));
-      about.textContent = 'Найдено уроков: ' + hits.length;
-      list.innerHTML = hits.length ? '<div class="list">' + hits.join('') + '</div>' : '<div class="list"><div class="empty">Ничего не нашлось — попробуйте номер урока или одно слово из темы.</div></div>';
-      return;
-    }
-    if (tab === 'exams') {
-      about.textContent = 'Итоговые тесты блоков создаются в кабинете, ученики входят по коду группы. Марафон «Zerno» — проект в конце блока.';
-      list.innerHTML = '<div class="exams">' + blocks.map((b) => projectHtml(b) + examHtml(b)).join('') + '</div>';
-      return;
-    }
-    const t = byId[tab];
-    about.textContent = t.about;
-    list.innerHTML = '<div class="list">' + t.lessons.map((l) => row(t, l)).join('') + '</div>';
-  };
-  const render = () => { renderCont(); renderTabs(); renderList(); };
-  render();
-  document.getElementById('q').addEventListener('input', renderList);
-  document.addEventListener('click', (e) => {
-    const tb = e.target.closest('[data-tab]');
-    if (tb) { tab = tb.dataset.tab; mem('ml-home-tab', tab); document.getElementById('q').value = ''; renderTabs(); renderList(); return; }
-    const go = e.target.closest('[data-go]');
-    if (go) { mem('ml-home-last', go.dataset.go); return; } // переход по ссылке — запомнили урок
-  });
-  window.addEventListener('ml-groups', () => { try { renderList(); } catch (e) { /* список ещё не готов */ } });
 </script>
 </body>
 </html>

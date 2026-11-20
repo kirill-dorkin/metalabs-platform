@@ -18,7 +18,7 @@ export function route(parts) {
   if (page === 'l' && parts[2]) return location.replace('#/l/' + parts[1] + '/' + parts[2]);
   if (page === 'a' && parts[1]) return renderAttempt(parts[1]);
   if (page === 'r' && parts[1]) return renderReviewSet(parts[1]);
-  location.replace('/');
+  location.replace('#/');
 }
 
 async function copy(text) {

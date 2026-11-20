@@ -4,11 +4,11 @@
 // разделы ментора (20.11): у каждого значок и подпись; меню слева, на телефоне — панель снизу
 const I = (d) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 export const SECTIONS = [
-  ['home', '/', 'Сегодня', I('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>')],
+  ['home', '/teacher/#/', 'Сегодня', I('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>')],
   ['schedule', '/teacher/#/schedule', 'Расписание', I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')],
   ['groups', '/teacher/#/groups', 'Группы', I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.4 5 2.8 5 5.8"/>')],
   ['students', '/teacher/#/students', 'Ученики', I('<circle cx="12" cy="8" r="3.6"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/>')],
-  ['program', '/?view=program', 'Программа курса', I('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>')],
+  ['program', '/teacher/#/program', 'Программа курса', I('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>')],
 ];
 
 import { showTour } from '/app/tour.js';
@@ -96,7 +96,7 @@ function topBar() {
 export function mountShell(el, active, { extra = '' } = {}) {
   el.classList.add('shell');
   document.body.classList.add('has-shell');
-  el.innerHTML = '<a class="shell-brand" href="/"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
+  el.innerHTML = '<a class="shell-brand" href="/teacher/#/"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
     + '<nav aria-label="Разделы">' + SECTIONS.map(([id, href, name, icon]) => (GROUP[id] ? '<small class="shell-group">' + GROUP[id] + '</small>' : '') + '<a href="' + href + '" data-nav="' + id + '"' + (id === active ? ' aria-current="page"' : '') + '>' + icon + '<span>' + name + '</span></a>').join('') + '</nav>'
     + extra;
   const top = topBar();

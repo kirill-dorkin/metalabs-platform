@@ -12,7 +12,7 @@ export const TOURS = {
   ],
   program: [
     { el: '#tabs', title: 'Все уроки курса', text: 'Уроки по направлениям. Пометка «следующий · группа» у урока — его вести этой группе.' },
-    { el: '#list .row .acts', title: 'Две кнопки у каждого урока', text: '«Страница урока» — ссылка для группы, поля для CRM, кто пришёл, результаты теста. «Презентация» — просто показать слайды, без учёта учеников.' },
+    { el: '#list .row .acts', title: 'Строка урока и «Презентация»', text: 'Название урока — его страница: ссылка для группы, поля для CRM, кто пришёл, результаты теста. «Презентация» — урок без трансляции, для подготовки.' },
   ],
   groups: [
     { el: '.groups .grow', title: 'Строка группы', text: 'Те же строки, что на «Сегодня»: следующий урок, последнее занятие, присутствие, «Нужно внимание». Нажмите на строку — откроется группа.' },
@@ -71,7 +71,7 @@ export const TOURS = {
 
 // подсказки страницы кабинета по адресу (#/groups, #/groups/<id>, #/l/…, #/exams)
 export function pageTour(section, rest = []) {
-  const key = section === 'groups' ? (rest[0] ? 'group' : 'groups') : section === 'l' ? 'lesson' : section === 'exams' && !rest.length ? 'exams' : null;
+  const key = !section ? 'home' : section === 'program' ? 'program' : section === 'groups' ? (rest[0] ? 'group' : 'groups') : section === 'l' ? 'lesson' : section === 'exams' && !rest.length ? 'exams' : null;
   if (key) setTour(key, TOURS[key]);
 }
 export const tourFor = (key, opts) => setTour(key, TOURS[key], opts);
