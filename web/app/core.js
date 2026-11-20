@@ -291,11 +291,18 @@ export function createEditor(host, { value = '', lang = 'html', placeholder = ''
 }
 
 // ───────────── Интерфейс
-export function toast(text, ms = 3500) {
+// action — { label, run }: кнопка в сообщении (например «Вернуть»): обратимое действие — без вопроса «вы уверены?», но с отменой (NN/g)
+export function toast(text, ms = 3500, action) {
   const el = document.createElement('div');
   el.className = 'toast';
   el.setAttribute('role', 'status');
   el.textContent = text;
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'toast-act'; b.textContent = action.label;
+    b.onclick = () => { el.remove(); action.run(); };
+    el.append(' ', b);
+  }
   document.body.append(el);
   setTimeout(() => el.remove(), ms);
 }

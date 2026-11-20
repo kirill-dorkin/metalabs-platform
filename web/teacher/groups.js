@@ -530,8 +530,9 @@ async function renderGroup(id) {
     const out = e.target.closest('[data-out]');
     if (out) {
       const s = g.students.find((x) => x.id === out.dataset.out);
-      if (!(await confirmDialog({ title: `Убрать ${s.fullName} из группы?`, text: '<p class="note">Ученик пропадёт из списка группы и из выбора «кто вы?». Его тесты и посещаемость сохранятся, вернуть можно в любой момент.</p>', ok: 'Убрать из группы' }))) return;
       await api('/api/teacher/students/' + s.id, { method: 'PATCH', body: { archived: true } });
+      // обратимо — без вопроса, но с «Вернуть» (docs/UX.md, К5); тесты и посещаемость ученика сохраняются
+      toast(s.fullName + ' убран(а) из группы', 9000, { label: 'Вернуть', run: async () => { await api('/api/teacher/students/' + s.id, { method: 'PATCH', body: { archived: false } }); again(); } });
       again();
       return;
     }
@@ -565,8 +566,8 @@ async function renderGroup(id) {
     }
   };
   $('#arch').addEventListener('click', async () => {
-    if (!g.archived && !(await confirmDialog({ title: 'Убрать группу в архив?', text: '<p class="note">Группа пропадёт из выбора на страницах уроков и в итоговых тестах. Ученики, результаты и посещаемость сохранятся, группу можно вернуть.</p>', ok: 'Убрать в архив' }))) return;
     await api('/api/teacher/groups/' + g.id, { method: 'PATCH', body: { archived: !g.archived } });
+    if (!g.archived) toast('«' + g.title + '» — в архиве', 9000, { label: 'Вернуть', run: async () => { await api('/api/teacher/groups/' + g.id, { method: 'PATCH', body: { archived: false } }); location.hash = '#/groups/' + g.id; } });
     location.hash = '#/groups';
   });
 }

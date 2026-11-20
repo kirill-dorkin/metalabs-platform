@@ -1043,6 +1043,22 @@ ui('меню слева: Сегодня · Расписание · Группы 
   assert.deepEqual(errors(), []);
 });
 
+// 20.11 (docs/UX.md, К5): обратимое — без вопроса «вы уверены?», но с «Вернуть» во всплывающем сообщении
+ui('убрать ученика из группы — сразу, с «Вернуть»; «Вернуть» — снова в списке', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI вернуть', students: 'Возвратов Влад\nОстаев Олег', position: 'js/14' });
+  const st = g.students.find((x) => x.lastName === 'Возвратов');
+  await open(`/teacher/#/groups/${g.id}?tab=students`);
+  assert.ok(await waitFor(`document.querySelector('[data-out="${st.id}"]')`));
+  await evaluate(`document.querySelector('[data-out="${st.id}"]').closest('details').open = true`);
+  await tap(`[data-out="${st.id}"]`);
+  assert.ok(await waitFor('/убран\\(а\\) из группы/.test(document.querySelector(".toast")?.innerText || "") && document.querySelector(".toast .toast-act")'), 'сообщение с «Вернуть», без окна-вопроса');
+  assert.equal(await evaluate('!!document.querySelector(".overlay")'), false, 'окна «вы уверены?» нет');
+  assert.ok(await waitFor(`!document.querySelector('.gp-students [data-out="${st.id}"]')`), 'убран из списка');
+  await tap('.toast .toast-act');
+  assert.ok(await waitFor(`document.querySelector('.gp-students [data-out="${st.id}"]')`), '«Вернуть» — снова в списке');
+  assert.deepEqual(errors(), []);
+});
+
 ui('кнопка ключа помощника — у любой группы', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI ключ', students: '', position: 'js/14' });
   await open(`/teacher/#/groups/${g.id}`);

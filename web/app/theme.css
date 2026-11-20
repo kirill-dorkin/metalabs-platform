@@ -218,3 +218,4 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .lp-crumbs + .eyebrow a, .eyebrow a { color: inherit; }
 /* белая панель (body::before, z-index:-1) рисуется под фоном body — фон рамки только у html, body прозрачный */
 @media (min-width: 761px) { body.has-shell { background: transparent; } }
+.toast-act { margin-left: 10px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface); color: var(--brand-text); font: 600 13px var(--font); cursor: pointer; }
