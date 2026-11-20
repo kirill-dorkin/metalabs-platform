@@ -288,7 +288,7 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
    1) белые карточки лежат прямо на сером фоне — без общей белой панели: слои различимы, каждая карточка — отдельный блок (общая область, гештальт);
    2) содержимое на всю ширину — без пустых полос по бокам;
    3) сильная разница размеров: крупное приветствие и цифры, мелкие подписи заглавными — главное видно первым (визуальная иерархия);
-   4) главный блок и кольцо — тёмная графитовая «сцена» с объёмным шаром (фиолетовый с жёлтым кольцом — цвета MetaLabs); тёмное — только здесь, поэтому выделяется;
+   4) главный блок и кольцо — тёмная графитовая «сцена» со знаком MetaLabs { }; тёмное — только здесь, поэтому выделяется;
    5) выбранный пункт меню залит — «вы здесь» видно сразу. */
 :root:not(.dark) { --frame: #eef0f4; --side: #ffffff; --well: #ffffff; --shadow-card: 0 1px 2px rgb(16 24 40 / .04), 0 10px 30px rgb(16 24 40 / .05); }
 .dark { --well: #17171c; --shadow-card: none; }
@@ -327,13 +327,10 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .now-text { max-width: min(560px, 62%); }
 .hero .now h2 { font: 700 clamp(24px, 2.6vw, 36px)/1.15 var(--font); letter-spacing: -.025em; margin: 12px 0 8px; }
 .hero .now p { font-size: 15px; }
-/* шар: свет сверху слева, тень снизу справа — объём без картинок; кольцо — жёлтое, за шаром */
-.hero .now::before, .hero .now::after { content: ""; position: absolute; pointer-events: none; top: 42%; }
-.hero .now::after { right: 7%; width: 230px; aspect-ratio: 1; border-radius: 50%; transform: translateY(-50%);
-  background: radial-gradient(circle at 32% 28%, #ffffff 0 1.5%, #e3dbff 4%, #9a80ff 18%, #6141e8 40%, #2a1a72 66%, #0d0920 100%);
-  box-shadow: inset -24px -32px 60px rgb(0 0 0 / .55), inset 10px 14px 30px rgb(255 255 255 / .14), 0 30px 70px rgb(113 82 247 / .35); }
-.hero .now::before { right: calc(7% - 62px); width: 354px; height: 112px; border-radius: 50%; transform: translateY(-50%) rotate(-16deg);
-  border: 9px solid rgb(255 197 61 / .9); border-top-color: rgb(255 197 61 / .35); box-shadow: 0 0 30px rgb(255 197 61 / .18); }
+/* знак MetaLabs — скобки кода { } (логотип): единственное украшение блока, и оно со смыслом — бренд и программирование; шар из образца убран (Кирилл: «никак не связан с программированием») */
+.hero .now::before { content: none; }
+.hero .now::after { content: ""; position: absolute; pointer-events: none; top: 26px; right: 36px; height: 150px; aspect-ratio: 300 / 320; /* только над текстом — не под плитками: подписи плиток должны читаться */
+  background: url(/app/logo.svg) center / contain no-repeat; opacity: .95; filter: drop-shadow(0 0 28px rgb(255 216 77 / .35)) drop-shadow(0 18px 30px rgb(0 0 0 / .45)); }
 .glass { padding: 16px 18px; background: rgb(255 255 255 / .06); }
 .glass small { text-transform: uppercase; letter-spacing: .08em; font-size: 11px !important; }
 .glass b { font: 700 clamp(30px, 3vw, 42px)/1.1 var(--font); letter-spacing: -.03em; margin: 6px 0 2px; }
@@ -341,5 +338,5 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .ring-h { font: 700 17px var(--font); }
 .ring { width: 170px; height: 170px; }
 .ring text { font: 700 32px var(--font); letter-spacing: -.02em; }
-@media (max-width: 1100px) { .hero .now::after { width: 170px; right: 4%; } .hero .now::before { width: 262px; height: 84px; right: calc(4% - 46px); border-width: 7px; } }
+@media (max-width: 1100px) { .hero .now::after { height: 110px; right: 24px; } }
 @media (max-width: 700px) { .hero .now::before, .hero .now::after { display: none; } .now-text { max-width: none; } .hero .now { min-height: 0; } }
