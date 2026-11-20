@@ -209,3 +209,12 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .gh-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .gp-tail { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 4px 0 16px; }
 @media (max-width: 760px) { .gh-kpis { grid-template-columns: 1fr; } }
+/* «+ Новая группа» — кнопкой, а не карточкой размером с группу (редкое действие, docs/UX.md 3.4) */
+.gp-new-wrap:not([open]) { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0; }
+.gp-new-btn { min-height: 0 !important; height: auto !important; display: inline-flex !important; flex-direction: row !important; gap: 8px !important; padding: 9px 16px; border: 1px solid var(--line-2) !important; border-radius: 12px !important; background: var(--surface); color: var(--text) !important; font: 600 14px var(--font); box-shadow: var(--shadow); width: auto; }
+.gp-new-btn:hover { background: var(--hover); }
+.gp-new-btn small { display: none; }
+.gp-new-btn b { color: var(--brand-text); }
+.lp-crumbs + .eyebrow a, .eyebrow a { color: inherit; }
+/* белая панель (body::before, z-index:-1) рисуется под фоном body — фон рамки только у html, body прозрачный */
+@media (min-width: 761px) { body.has-shell { background: transparent; } }

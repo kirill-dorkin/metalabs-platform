@@ -906,10 +906,10 @@ export async function renderStudent(id) {
   };
   setTimeout(() => { const b = document.getElementById('shareMe'); if (b) b.onclick = () => shareReport({ id: s.id, fullName: s.fullName, firstName: s.fullName.split(' ')[1], phone: s.phone, parentPhone: s.parentPhone }); }, 0);
   app.innerHTML = `<main class="tq-page">
-    <section class="tq-head"><div><a class="text-btn" href="#/groups/${d.group.id}">← ${esc(d.group.title)}</a>
-      <span class="eyebrow" style="margin:16px 0 6px">${esc(d.group.title)} · ${MODE[s.mode].toLowerCase()}${s.archived ? ' · убран из группы' : ''} · код введён на ${s.devices} ${plural(s.devices, 'устройстве', 'устройствах', 'устройствах')}</span>
+    <section class="tq-head"><div><nav class="lp-crumbs" aria-label="Где вы"><a href="#/students">Ученики</a><span>›</span><b>${esc(s.fullName.split(' ').slice(0, 2).join(' '))}</b></nav>
+      <span class="eyebrow" style="margin:16px 0 6px"><a href="#/groups/${d.group.id}?tab=students">${esc(d.group.title)}</a> · ${MODE[s.mode].toLowerCase()}${s.archived ? ' · убран из группы' : ''} · код введён на ${s.devices} ${plural(s.devices, 'устройстве', 'устройствах', 'устройствах')}</span>
       <h1 class="title" style="font-size:40px">${esc(s.fullName)}</h1></div>
-      <div class="actions"><button type="button" class="action secondary" id="shareMe">Ссылка ученику и родителю</button></div></section>
+      <div class="actions">${s.phone ? `<a class="action" href="https://wa.me/${esc(s.phone)}" target="_blank" rel="noopener">Написать ученику</a>` : ''}${s.parentPhone ? `<a class="action${s.phone ? ' secondary' : ''}" href="https://wa.me/${esc(s.parentPhone)}" target="_blank" rel="noopener">Написать родителю</a>` : ''}<button type="button" class="action secondary" id="shareMe">Ссылка на успехи — ученику и родителю</button></div></section>
     ${d.attention.length ? `<div class="callout orange"><b>На что обратить внимание:</b> ${d.attention.map(esc).join(' · ')}</div>` : ''}
     <section class="kpis">
       <div class="kpi"><span>Присутствие</span><b class="${sum && sum.percent !== null && sum.percent < 75 ? 'pg-low' : 'lime'}">${sum && sum.percent !== null ? sum.percent + '%' : '—'}</b><small class="muted">${real.length} ${plural(real.length, 'занятие', 'занятия', 'занятий')}: в классе ${classN}, онлайн ${onlineN}</small></div>
@@ -917,31 +917,31 @@ export async function renderStudent(id) {
       <div class="kpi"><span>Опоздания</span><b>${lateN}</b><small class="muted">ушёл раньше: ${leftN}</small></div>
       <div class="kpi"><span>Уроки пройдены</span><b>${d.lessonsTotal ? `${d.passed} <small>из ${d.lessonsTotal}</small>` : '—'}</b><small class="muted">${d.avg !== null ? `тест в среднем ${d.avg}%` : 'тестов нет'} · порог ${d.passPercent}%</small></div>
     </section>
-    ${d.byLesson && d.byLesson.length ? `<section class="card"><h3>Уроки — всё вместе <span class="muted small" style="font-weight:400">— присутствие, вопросы на уроке, «сам», практика, тест и вывод</span></h3>
+    ${d.byLesson && d.byLesson.length ? `<section class="card"><h3>Уроки <span class="muted small" style="font-weight:400">— по каждому: был ли, вопросы на уроке, «сам», практика, тест и вывод</span></h3>
       <div class="table-wrap"><table class="t sm-table"><thead><tr><th>Урок</th>${SM_COLS.map((c) => `<th>${c}</th>`).join('')}</tr></thead>
       <tbody>${d.byLesson.map((r) => `<tr><td><a href="#/l/${esc(r.lessonId)}?g=${d.group.id}"><b>${esc(r.name)}</b></a>${r.date ? `<small class="muted" style="display:block">${esc(dateLong(r.date))}</small>` : ''}</td>${rowCells(r).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>` : ''}
-    <section class="card"><h3>Занятия</h3>
+    <details class="card lp-more"><summary><b>Занятия подробно</b> <span class="muted small">— отметка, время и почему так</span></summary>
       ${rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Дата</th><th>Урок</th><th>Отметка</th><th>Почему</th></tr></thead><tbody>
         ${rows.map((m) => `<tr><td class="small">${esc(dateLong(m.startedAt))}${m.nodata ? '' : `<br><span class="muted">${esc(hm(m.startedAt))}–${m.live ? 'идёт' : esc(hm(m.endedAt))}</span>`}</td><td>${m.nodata ? '<span class="muted">—</span>' : `<a href="#/l/${m.lessonId}?g=${d.group.id}">${esc(m.name)}</a>`}</td><td>${statusCell(m)}</td><td class="small muted">${m.cell ? esc([...(m.cell.evidence || []), m.cell.reason && !m.cell.manual ? 'причина: «' + m.cell.reason + '»' : ''].filter(Boolean).join(' · ')) : ''}</td></tr>`).join('')}
       </tbody></table></div>` : '<p class="note">Занятий по ссылкам уроков группы ещё не было.</p>'}
-    </section>
-    ${d.practice && d.practice.length ? `<section class="card"><h3>Практика <span class="muted small" style="font-weight:400">— автопроверка: что прислал(а) и сколько шагов сделано</span></h3>
+    </details>
+    ${d.practice && d.practice.length ? `<details class="card lp-more"><summary><b>Практика подробно</b> <span class="muted small">— сколько шагов сделано и попыток</span></summary>
       <div class="table-wrap"><table class="t"><thead><tr><th>Урок</th><th>Вместе</th><th>Сами</th><th>Домашка</th></tr></thead><tbody>
       ${d.practice.map((l) => `<tr><td><a href="#/l/${esc(l.lesson)}?g=${d.group.id}">${esc(l.name)}</a></td>${['joint', 'solo', 'homework'].map((k) => { const p = l.parts[k]; if (!p) return '<td class="muted">—</td>'; const full = p.total && p.done === p.total; return `<td class="${full ? 'pr-full' : ''}">${p.done} из ${p.total}${!full && p.firstBad ? ` <span class="muted">· шаг ${p.firstBad}</span>` : ''}<span class="pr-tries">${p.tries}×</span></td>`; }).join('')}</tr>`).join('')}
-      </tbody></table></div><p class="note">Последняя попытка: сделано шагов из проверяемых; «шаг N» — первый несделанный; N× — сколько раз присылал(а).</p></section>` : ''}
+      </tbody></table></div><p class="note">Последняя попытка: сделано шагов из проверяемых; «шаг N» — первый несделанный; N× — сколько раз присылал(а).</p></details>` : ''}
     ${d.skills && d.skills.length ? `<section class="card"><h3>Навыки <span class="muted small" style="font-weight:400">— ${LV.map(([k, t]) => `${t}: ${d.skills.filter((x) => x.level === k).length}`).join(' · ')}</span></h3>
       ${d.skills.filter((x) => x.level === 'weak').length ? `<div class="sk-chips">${d.skills.filter((x) => x.level === 'weak').map((x) => `<a class="pill orange" href="#/l/${x.lesson}?g=${d.group.id}">${esc(x.title)} · ${esc(x.lessonName)}</a>`).join('')}</div>` : '<p class="note">Не освоенных навыков нет.</p>'}
       <details class="lp-more"><summary>Все навыки: ${d.skills.length}</summary><div class="table-wrap"><table class="t"><thead><tr><th>Навык</th><th>Урок</th><th>Уровень</th><th>Ответов</th></tr></thead><tbody>${d.skills.map((x) => `<tr><td>${esc(x.title)}</td><td><a href="#/l/${x.lesson}?g=${d.group.id}">${esc(x.lessonName)}</a></td><td><span class="sk-dot sk-${x.level}"></span>${esc(LV.find(([k]) => k === x.level)?.[1] || x.level)}${x.due ? ' <span class="muted small">· пора повторить</span>' : ''}</td><td>${x.answers}</td></tr>`).join('')}</tbody></table></div></details>
     </section>` : ''}
-    ${d.polls && d.polls.length ? `<section class="card"><h3>Голосования на уроках <span class="muted small" style="font-weight:400">— как отвечал на вопросы во время объяснения</span></h3>
+    ${d.polls && d.polls.length ? `<details class="card lp-more"><summary><b>Вопросы на уроках подробно</b> <span class="muted small">— как отвечал во время объяснения</span></summary>
       <div class="table-wrap"><table class="t"><thead><tr><th>Урок</th><th>Верно</th><th>С первого раза</th><th>Как отвечал</th></tr></thead><tbody>
       ${d.polls.map((l) => { const s = l.summary; return `<tr><td><a href="#/l/${esc(l.lessonId)}?g=${d.group.id}"><b>${esc(l.name)}</b></a><span class="muted small gp-sub">${esc(dateLong(l.startedAt))}</span></td>
         <td>${s.scored ? `<span class="pc ${pctClass(Math.round((s.right / s.scored) * 100))}">${s.right} из ${s.scored}</span>` : '<span class="muted">—</span>'}</td>
         <td>${s.scored ? `${s.rightFirst} из ${s.scored}` : '—'}</td>
         <td class="small">${l.items.map((x) => `<span class="pv-chip pv-${x.status}" title="${esc((x.question || x.title) + ' · нажимал: ' + (x.pathText || '—') + (x.sec !== null ? ' · через ' + x.sec + ' с' : ''))}">${esc(x.pathText || '—')}</span>`).join(' ')}${s.none ? ` <span class="muted">· не ответил ${s.none}</span>` : ''}${s.guess ? ' <span class="muted">· похоже, угадывал</span>' : ''}</td></tr>`; }).join('')}
-      </tbody></table></div><p class="note">Цвет: зелёный — понял сразу, светло-зелёный — исправился, оранжевый — сбился, красный — ошибся, серый — не ответил. Наведите — вопрос, что нажимал и через сколько секунд.</p></section>` : ''}
-    <section class="card"><h3>Уроки и тесты</h3>
+      </tbody></table></div><p class="note">Цвет: зелёный — понял сразу, светло-зелёный — исправился, оранжевый — сбился, красный — ошибся, серый — не ответил. Наведите — вопрос, что нажимал и через сколько секунд.</p></details>` : ''}
+    <details class="card lp-more"><summary><b>Все тесты</b> <span class="muted small">— тесты уроков и итоговые, с попытками</span></summary>
       ${d.lessons.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Урок</th><th>Результат</th><th>Попыток</th></tr></thead><tbody>${d.lessons.map(lesson).join('')}</tbody></table></div>` : '<p class="note">Тесты по урокам группы ещё не проходили.</p>'}
-    </section>
+    </details>
   </main>`;
 }

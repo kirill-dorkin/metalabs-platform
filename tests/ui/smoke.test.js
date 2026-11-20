@@ -944,7 +944,7 @@ ui('сводка «ученик на уроке» и личная страниц
   await tap('[data-tab=after]');
   assert.ok(await waitFor('document.querySelector("#lpSumCard:not([hidden]) .sm-table tbody tr")', 10000), 'сводка на странице урока');
   await open(`/teacher/#/students/${st.id}`);
-  assert.ok(await waitFor('/Уроки — всё вместе/.test(document.body.innerText)', 10000), 'сводка на странице ученика');
+  assert.ok(await waitFor('/по каждому: был ли/.test(document.body.innerText)', 10000), 'сводка на странице ученика');
   const link = await call('POST', `/api/teacher/students/${st.id}/report-link`, {});
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   try {
