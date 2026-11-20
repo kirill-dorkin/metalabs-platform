@@ -631,7 +631,7 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
   assert.ok(await waitFor('document.querySelector("[data-nav=program][aria-current=page]")'), 'в шапке — «Программа курса»');
   assert.ok(await waitFor('!document.getElementById("catalog").hidden && document.querySelectorAll("#list .row").length > 5'), 'все уроки курса');
   assert.equal(await evaluate('document.querySelector(".page-h").textContent'), 'Программа курса');
-  assert.equal(await evaluate('getComputedStyle(document.getElementById("now")).display'), 'none', '«Сейчас» только на «Сегодня»');
+  assert.equal(await evaluate('getComputedStyle(document.getElementById("hero")).display'), 'none', '«Сейчас» только на «Сегодня»');
   await open(`/teacher/#/groups/${seed.g.id}`);
   // 20.11: первая вкладка группы — «Уроки»: все уроки программы, строка → этот урок у этой группы, путь «Группы › группа › урок»
   assert.ok(await waitFor('document.querySelector("[data-gtab=lessons].on") && !document.querySelector("[data-gpane=lessons]").hidden'), 'вкладка «Уроки»');

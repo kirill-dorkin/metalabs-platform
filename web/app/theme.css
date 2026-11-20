@@ -179,7 +179,7 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .exam a { background: var(--brand); color: #fff; }
 .gerr { color: var(--bad); }
 /* «Кратко» — плитки цифр: заголовок со значком, число в серой подложке */
-#stats { background: var(--well); border: 1px solid var(--line); border-radius: 20px; padding: 14px; margin-bottom: 22px; }
+#stats:not(.ring-card) { background: var(--well); border: 1px solid var(--line); border-radius: 20px; padding: 14px; margin-bottom: 22px; }
 #stats .sec-h { padding: 4px 6px 10px; margin: 0; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .stat { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); text-decoration: none; color: var(--text); }
@@ -219,3 +219,55 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 /* белая панель (body::before, z-index:-1) рисуется под фоном body — фон рамки только у html, body прозрачный */
 @media (min-width: 761px) { body.has-shell { background: transparent; } }
 .toast-act { margin-left: 10px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface); color: var(--brand-text); font: 600 13px var(--font); cursor: pointer; }
+
+/* ── «Сегодня», второй вид (20.11, образцы Кирилла «Vision dashboard»): приветствие и дата сверху; тёмный главный блок
+   на светлой странице — одно выделенное место (эффект изоляции фон Ресторффа), в нём «Сейчас», главная кнопка и 2 плитки;
+   справа — кольцо присутствия (одна доля от целого). Цвета — те же: фиолетовый, жёлтый, белый. */
+.topbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin: 0 0 20px; }
+.topbar .page-h { margin: 0; font-size: 30px; }
+.topbar .page-h::before { content: none; }
+.topbar-crumb { display: block; margin-bottom: 4px; font: 500 13px var(--font); color: var(--muted); }
+.date-pill { padding: 9px 16px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font: 600 13px var(--font); color: var(--text); white-space: nowrap; }
+.date-pill::first-letter { text-transform: uppercase; }
+:root { --hero: #15121f; --hero-2: #1d1830; --on-hero: #ffffff; --on-hero-muted: rgb(255 255 255 / .66); }
+.dark { --hero: #1a1626; --hero-2: #241e36; }
+.hero { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(240px, 1fr); gap: 16px; margin-bottom: 22px; }
+.hero[hidden], .hero:has(> #now[hidden]):has(> #stats[hidden]) { display: none; }
+.hero .now { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 22px; align-items: stretch; margin: 0; padding: 26px 28px; border: 0; border-radius: 22px; color: var(--on-hero);
+  background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--brand) 55%, transparent) 0%, transparent 46%), linear-gradient(160deg, var(--hero-2), var(--hero)); box-shadow: 0 12px 34px rgb(20 12 40 / .22); }
+.hero .now::after { content: ""; position: absolute; right: -70px; top: -70px; width: 260px; height: 260px; border-radius: 50%; border: 38px solid rgb(255 255 255 / .05); box-shadow: 0 0 0 46px rgb(255 255 255 / .025); pointer-events: none; }
+.hero .now > * { position: relative; z-index: 1; }
+.now-text { display: flex; flex-direction: column; align-items: flex-start; }
+.hero .now small { background: #ffc53d; color: #3a2700; }
+.hero .now h2 { color: var(--on-hero); font-size: 26px; }
+.hero .now p { color: var(--on-hero-muted); margin-bottom: 16px; }
+.hero .now .btn.main { box-shadow: 0 6px 20px color-mix(in srgb, var(--brand) 45%, transparent); }
+.now-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.glass { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 16px; text-decoration: none; color: var(--on-hero); background: rgb(255 255 255 / .07); border: 1px solid rgb(255 255 255 / .1); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.glass:hover { background: rgb(255 255 255 / .11); }
+.glass small { font: 600 12px var(--font); color: var(--on-hero-muted); background: none !important; padding: 0 !important; }
+.glass b { font: 700 28px var(--font); letter-spacing: -.02em; }
+.glass span { font: 500 12.5px var(--font); color: var(--on-hero-muted); }
+.glass-bad b { color: #ff9b9b; }
+.hero .now-done small { background: rgb(255 255 255 / .14); color: var(--on-hero); }
+.ring-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 22px; border-radius: 22px; color: var(--on-hero); text-align: center; background: linear-gradient(160deg, var(--hero-2), var(--hero)); box-shadow: 0 12px 34px rgb(20 12 40 / .22); margin: 0; border: 0 !important; }
+.ring-h { font: 600 15px var(--font); }
+.ring { width: 148px; height: 148px; }
+.ring-track { fill: none; stroke: rgb(255 255 255 / .12); stroke-width: 14; }
+.ring-val { fill: none; stroke: var(--brand); stroke-width: 14; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 66px 66px; }
+.ring text { fill: var(--on-hero); font: 700 28px var(--font); }
+.ring-card p { margin: 0; font: 500 12.5px var(--font); color: var(--on-hero-muted); }
+.ring-btn { margin-top: 6px; padding: 9px 16px; border-radius: 12px; background: #fff; color: #17171c; font: 600 13px var(--font); text-decoration: none; }
+.ring-btn:hover { background: #f1eeff; }
+@media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .now-tiles { grid-template-columns: 1fr 1fr; } .glass b { font-size: 22px; } }
+@media (prefers-reduced-transparency: reduce) { .glass { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgb(255 255 255 / .12); } }
+/* переключатель темы ☀ ◯ ☾ — как в образце: видно, какая тема включена */
+.shell-theme { display: flex; align-items: center; gap: 8px; margin: 4px 10px 6px; padding: 0; background: none; border: 0; color: var(--muted); font: 600 14px var(--font); cursor: pointer; }
+.shell-theme i { position: relative; width: 36px; height: 20px; border-radius: 999px; background: var(--line-2); transition: background .2s; }
+.shell-theme i b { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .25); transition: transform .2s; }
+.shell-theme[aria-checked="true"] i { background: var(--brand); }
+.shell-theme[aria-checked="true"] i b { transform: translateX(16px); }
+.shell-theme:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
+.hero .now .glass small { color: var(--on-hero-muted) !important; background: none !important; padding: 0 !important; }
+.ring-val.zero { stroke-linecap: butt; }

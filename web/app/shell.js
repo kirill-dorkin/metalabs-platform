@@ -47,10 +47,8 @@ function mountFind(box) {
   });
 }
 
-// подпись — что будет по нажатию
 // подписи групп разделов в меню (как в образце Кирилла 20.11)
 const GROUP = { home: 'Работа', groups: 'Люди', program: 'Курс' };
-const themeLabel = () => (document.documentElement.classList.contains('dark') ? '☀ Светлая тема' : '☾ Тёмная тема');
 
 export function mountShell(el, active, { extra = '' } = {}) {
   el.classList.add('shell');
@@ -58,13 +56,13 @@ export function mountShell(el, active, { extra = '' } = {}) {
   el.innerHTML = '<a class="shell-brand" href="/"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
     + '<div class="shell-find"><kbd class="shell-kbd">/</kbd><input type="search" class="shell-find-in" placeholder="Найти ученика" aria-label="Найти ученика по имени или номеру WhatsApp" autocomplete="off"><div class="shell-find-list" role="listbox" hidden></div></div>'
     + '<nav aria-label="Разделы">' + SECTIONS.map(([id, href, name, icon]) => (GROUP[id] ? '<small class="shell-group">' + GROUP[id] + '</small>' : '') + '<a href="' + href + '" data-nav="' + id + '"' + (id === active ? ' aria-current="page"' : '') + '>' + icon + '<span>' + name + '</span></a>').join('') + '</nav>'
-    + extra + '<span class="shell-sp"></span><div class="shell-foot"><button type="button" class="shell-btn shell-help" data-help hidden title="Что здесь и зачем — подсказки по этой странице" aria-label="Подсказки по этой странице">? Подсказки</button><button type="button" class="shell-btn" data-theme-toggle>' + themeLabel() + '</button><a class="shell-btn" href="/projects/" data-nav="projects"' + (active === 'projects' ? ' aria-current="page"' : '') + '>Марафон</a><a class="shell-btn" href="/teacher/#/admin" data-nav="admin" title="Резервные копии и перенос данных"' + (active === 'admin' ? ' aria-current="page"' : '') + '>База</a><button type="button" class="shell-btn" data-logout>Выйти</button></div>';
+    + extra + '<span class="shell-sp"></span><div class="shell-foot"><button type="button" class="shell-btn shell-help" data-help hidden title="Что здесь и зачем — подсказки по этой странице" aria-label="Подсказки по этой странице">? Подсказки</button><button type="button" class="shell-theme" data-theme-toggle role="switch" aria-label="Тёмная тема" aria-checked="' + document.documentElement.classList.contains('dark') + '"><span aria-hidden="true">☀</span><i aria-hidden="true"><b></b></i><span aria-hidden="true">☾</span></button><a class="shell-btn" href="/projects/" data-nav="projects"' + (active === 'projects' ? ' aria-current="page"' : '') + '>Марафон</a><a class="shell-btn" href="/teacher/#/admin" data-nav="admin" title="Резервные копии и перенос данных"' + (active === 'admin' ? ' aria-current="page"' : '') + '>База</a><button type="button" class="shell-btn" data-logout>Выйти</button></div>';
   el.querySelector('[data-help]').addEventListener('click', () => showTour());
   el.querySelector('[data-theme-toggle]').addEventListener('click', (e) => {
     const h = document.documentElement, next = h.classList.contains('dark') ? 'light' : 'dark';
     h.classList.remove('dark', 'light'); h.classList.add(next);
     try { localStorage.setItem('ml_theme', next); } catch (err) { /* без хранилища — до перезагрузки */ }
-    e.currentTarget.textContent = themeLabel();
+    e.currentTarget.setAttribute('aria-checked', next === 'dark');
   });
   mountFind(el.querySelector('.shell-find'));
   el.querySelector('[data-logout]').addEventListener('click', async () => {
