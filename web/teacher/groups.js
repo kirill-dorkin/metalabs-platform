@@ -341,11 +341,11 @@ function lessonsCard(g, an, j) {
   };
   // сверху — направление, которое идёт сейчас; пройденные и будущие — свёрнуты
   const open = an.program.tracks.filter((t) => t.status === 'open'), done = an.program.tracks.filter((t) => t.status === 'done'), locked = an.program.tracks.filter((t) => t.status === 'locked');
-  const fold = (list, label) => (list.length ? `<details class="lp-more"><summary>${label}: ${esc(list.map((t) => t.short).join(', '))}</summary>${list.map((t) => `<div class="gl-track" style="color:${esc(t.color)}">${esc(t.name)} · ${t.done} из ${t.total}</div>${t.lessons.map((l) => row(t, l)).join('')}`).join('')}</details>` : '');
+  const fold = (list, label) => (list.length ? `<details class="lp-more"><summary>${label}: ${esc(list.map((t) => t.short).join(', '))}</summary>${list.map((t) => `<div class="gl-track" style="--c:${esc(t.color)}">${esc(t.name)} · ${t.done} из ${t.total}</div>${t.lessons.map((l) => row(t, l)).join('')}`).join('')}</details>` : '');
   return `<section class="card"><div class="gl-list">
     <div class="gl-row gl-head"><span></span><span>Урок</span><span>Статус</span><span class="p">Присутствие</span><span class="q">Тест сдали</span></div>
     ${open.map((t) => { const i = Math.max(0, t.lessons.findIndex((l) => t.next && l.id === t.next.id) - 2), early = t.lessons.slice(0, i); // видно: 2 прошлых, следующий и дальше
-      return `<div class="gl-track" style="color:${esc(t.color)}">${esc(t.name)} · ${t.done} из ${t.total}</div>${early.length ? `<details class="lp-more"><summary>Уроки #${early[0].n}–#${early[early.length - 1].n}</summary>${early.map((l) => row(t, l)).join('')}</details>` : ''}${t.lessons.slice(i).map((l) => row(t, l)).join('')}`; }).join('')}
+      return `<div class="gl-track" style="--c:${esc(t.color)}">${esc(t.name)} · ${t.done} из ${t.total}</div>${early.length ? `<details class="lp-more"><summary>Уроки #${early[0].n}–#${early[early.length - 1].n}</summary>${early.map((l) => row(t, l)).join('')}</details>` : ''}${t.lessons.slice(i).map((l) => row(t, l)).join('')}`; }).join('')}
     ${fold(done, 'Пройдено')}${fold(locked, 'Впереди')}
   </div></section>`;
 }

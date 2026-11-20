@@ -34,6 +34,19 @@
   --shadow: 0 1px 2px rgb(23 23 28 / .04), 0 2px 8px rgb(23 23 28 / .04);
   --glass: rgb(255 255 255 / .86);
   --r: 14px;
+  /* роли цветов старых стилей (app.css, quiz.css, brand.css): var(--t-…, прежний цвет) — без темы остаётся прежний */
+  --t-bg: var(--bg); --t-surface: var(--surface); --t-surface-2: var(--surface-2); --t-hover: var(--hover);
+  --t-line: var(--line); --t-line-2: var(--line-2); --t-text: var(--text); --t-muted: var(--muted);
+  --t-brand: var(--brand); --t-brand-bg: var(--brand-soft); --t-brand-text: var(--brand-text); --t-brand-line: color-mix(in srgb, var(--brand) 35%, var(--line));
+  --t-ok: var(--ok); --t-ok-bg: var(--ok-bg); --t-ok-text: var(--ok); --t-ok-line: color-mix(in srgb, var(--ok) 35%, var(--line));
+  --t-warn: var(--warn); --t-warn-bg: var(--warn-bg); --t-warn-text: var(--warn); --t-warn-line: color-mix(in srgb, var(--warn) 35%, var(--line));
+  --t-bad: var(--bad); --t-bad-bg: var(--bad-bg); --t-bad-text: var(--bad); --t-bad-line: color-mix(in srgb, var(--bad) 35%, var(--line));
+  /* старые синонимы цветов статусов */
+  --good: var(--ok); --mid: var(--warn); --gap: var(--brand-text);
+  --purple: var(--brand-text); --purple-soft: var(--brand-soft);
+  --red: var(--bad); --red-soft: var(--bad-bg); --orange: var(--warn); --orange-soft: var(--warn-bg); --blue: var(--brand-text);
+  --lime-line: color-mix(in srgb, var(--brand) 40%, var(--line));
+  --sans: var(--font);
 }
 .dark {
   color-scheme: dark;
@@ -106,7 +119,7 @@ body.has-shell::before { content: ""; position: fixed; z-index: -1; top: 12px; r
 }
 
 /* ── общие элементы */
-.eyebrow { color: var(--muted); font-family: var(--font); letter-spacing: .04em; }
+.eyebrow { color: var(--muted); font: 600 12px/1.6 var(--font); letter-spacing: .04em; text-transform: none; }
 .title, .tq-head h1 { font-family: var(--font); font-weight: 700; letter-spacing: -.02em; }
 .card, .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
 .table-wrap { background: var(--surface); }
@@ -179,3 +192,16 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .stat-bad .stat-h i { background: var(--bad-bg); color: var(--bad); }
 .stat-bad .stat-b b { color: var(--bad); }
 @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* цвет направления (HTML, JS…) — точкой рядом с подписью, сама подпись читаемым цветом (жёлтый текст на белом не читается) */
+.gl-track, .lp-track { display: flex; align-items: center; gap: 8px; color: var(--muted) !important; }
+.gl-track::before, .lp-track::before { content: ""; width: 8px; height: 8px; border-radius: 3px; background: var(--c, var(--brand)); flex: none; }
+/* подсказки «что здесь» (стили — в tour.js) */
+.tour-tip { background: var(--surface) !important; color: var(--text) !important; border-color: var(--line) !important; box-shadow: 0 18px 50px rgb(23 23 28 / .18) !important; }
+.tour-n { color: var(--brand-text) !important; font-family: var(--font) !important; }
+.tour-tip b { font-family: var(--font) !important; }
+.tour-tip p { color: var(--muted) !important; }
+.tour-tip p em { color: var(--text) !important; }
+.tour-acts .tour-next { background: var(--brand) !important; border-color: var(--brand) !important; color: #fff !important; }
+.tour-acts button { background: var(--surface) !important; border-color: var(--line-2) !important; color: var(--text) !important; font-family: var(--font) !important; }
+.tour-acts .tour-skip { background: none !important; border-color: transparent !important; color: var(--muted) !important; }
+.tour:not(.center) .tour-hole { box-shadow: 0 0 0 9999px rgb(10 10 14 / .55), 0 0 0 2px var(--brand) !important; }

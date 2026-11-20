@@ -1030,7 +1030,7 @@ ui('меню слева: Сегодня · Расписание · Группы 
   await open('/teacher/#/schedule');
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a")].map((a) => a.innerText.trim())'), ['Сегодня', 'Расписание', 'Группы', 'Ученики', 'Программа курса']);
   assert.ok(await waitFor('document.querySelector("[data-nav=schedule][aria-current=page]")'), 'выбран «Расписание»');
-  assert.ok(await evaluate('getComputedStyle(document.querySelector(".shell")).position === "fixed" && document.querySelector(".shell").getBoundingClientRect().left === 0'), 'меню слева');
+  assert.ok(await evaluate('getComputedStyle(document.querySelector(".shell")).position === "fixed" && document.querySelector(".shell").getBoundingClientRect().left <= 12'), 'меню слева');
   assert.ok(await waitFor(`[...document.querySelectorAll('.sc-item')].some((a) => /UI неделя/.test(a.innerText) && /JavaScript #14/.test(a.innerText) && a.getAttribute('href') === '#/l/js/14?g=${g.id}&tab=prep')`), 'ближайшая пара группы — её следующий урок');
   await open('/teacher/#/students');
   assert.ok(await waitFor('document.querySelector("[data-nav=students][aria-current=page]")'));

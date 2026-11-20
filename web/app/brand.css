@@ -42,7 +42,7 @@ html, body { background: var(--bg); }
 .text-btn { border-radius: 10px; }
 
 /* ── поля */
-.input { background: #0b0c0f; border-color: var(--line-2); border-radius: 12px; }
+.input { background: var(--t-bg, #0b0c0f); border-color: var(--line-2); border-radius: 12px; }
 .input:focus { border-color: var(--lime); }
 
 /* ── таблицы: внутри карточки — без второй рамки, строки разделены тонкой линией */
@@ -50,15 +50,15 @@ html, body { background: var(--bg); }
 .card .table-wrap { background: transparent; border: 1px solid var(--line); }
 table.t th { background: transparent; color: var(--muted); border-bottom: 1px solid var(--line); letter-spacing: .1em; }
 table.t td { border-bottom: 1px solid var(--line); }
-table.t tbody tr:hover td { background: #1b1d23; }
+table.t tbody tr:hover td { background: var(--t-surface-2, #1b1d23); }
 
 /* ── плашки — «пилюли» с мягкой подложкой */
-.pill { border-radius: 999px; border: 0; padding: 4px 10px; background: #ffffff0d; color: var(--muted); font: 600 11px var(--mono); }
-.pill.lime { background: #d7ff6a1f; color: var(--lime); }
-.pill.red { background: #ffa1aa1f; color: #ffa1aa; }
-.pill.orange { background: #ffcb8d1f; color: #ffcb8d; }
-.pill.purple { background: #b7a6ff1f; color: #b7a6ff; }
-.pill.blue { background: #8fcdff1f; color: #8fcdff; }
+.pill { border-radius: 999px; border: 0; padding: 4px 10px; background: var(--t-hover, #ffffff0d); color: var(--muted); font: 600 11px var(--mono); }
+.pill.lime { background: var(--t-brand-bg, #d7ff6a1f); color: var(--lime); }
+.pill.red { background: var(--t-bad-bg, #ffa1aa1f); color: var(--t-bad-text, #ffa1aa); }
+.pill.orange { background: var(--t-warn-bg, #ffcb8d1f); color: var(--t-warn-text, #ffcb8d); }
+.pill.purple { background: var(--t-brand-bg, #b7a6ff1f); color: var(--t-brand-text, #b7a6ff); }
+.pill.blue { background: var(--t-brand-bg, #8fcdff1f); color: var(--t-brand-text, #8fcdff); }
 
 /* ── вкладки страниц урока и группы: подчёркивание лаймом */
 .lp-tabs { border-bottom-color: var(--line); gap: 22px; }
@@ -78,8 +78,8 @@ table.t tbody tr:hover td { background: #1b1d23; }
 .gh-kpi b small { font-size: 16px; color: var(--muted); font-weight: 600; }
 .gh-kpi i { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
 .gh-kpi i em { display: block; height: 4px; background: var(--lime); }
-.gh-kpi.alert { background: #2a1c1f; }
-.gh-kpi.alert span, .gh-kpi.alert b { color: #ffa1aa; }
+.gh-kpi.alert { background: var(--t-bad-bg, #2a1c1f); }
+.gh-kpi.alert span, .gh-kpi.alert b { color: var(--t-bad-text, #ffa1aa); }
 a.gh-kpi:hover { background: var(--surface-2); }
 @media (max-width: 760px) { .gh-kpis { grid-template-columns: 1fr 1fr; } }
 
@@ -98,7 +98,7 @@ a.gh-kpi:hover { background: var(--surface-2); }
 
 /* ── программа группы: клетки в одном цвете стиля (было — цвет направления, смешанный с фоном: бурый, оливковый) */
 .pg-cell.done { background: var(--lime); }
-.pg-cell.done.before { background: #d7ff6a38; }
+.pg-cell.done.before { background: var(--t-brand-bg, #d7ff6a38); }
 .pg-cell.next { background: transparent; color: var(--lime); box-shadow: inset 0 0 0 2px var(--lime); }
 .pg-legend .pg-cell { --tc: var(--lime); }
 .pg-next { border-left-color: var(--lime); }
@@ -123,8 +123,8 @@ a.gh-kpi:hover { background: var(--surface-2); }
 .pg-ov > a.muted.small:hover { color: var(--lime); }
 
 /* ── главная «Уроки»: у какой группы урок следующий */
-.gnext { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: #d7ff6a1f; color: var(--lime); font: 600 11px var(--mono); vertical-align: 2px; white-space: nowrap; }
+.gnext { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: var(--t-brand-bg, #d7ff6a1f); color: var(--lime); font: 600 11px var(--mono); vertical-align: 2px; white-space: nowrap; }
 
 /* ── «?» — подсказки по странице */
 .shell-help { color: var(--lime); }
-.shell-help:hover { background: #d7ff6a1f; }
+.shell-help:hover { background: var(--t-brand-bg, #d7ff6a1f); }

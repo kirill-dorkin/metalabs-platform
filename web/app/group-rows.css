@@ -7,7 +7,7 @@
 .grow-link{position:absolute;inset:0;z-index:1}
 .grow:hover{background:var(--hover)}
 .grow :is(a,button,details,summary):not(.grow-link){position:relative;z-index:2}
-.gerr{display:block;color:#ff8a8a;font-size:12px;margin-top:4px}
+.gerr{display:block;color:var(--t-bad-text, #ff8a8a);font-size:12px;margin-top:4px}
 .groups{border:1px solid var(--line);border-radius:16px;background:var(--paper);overflow:hidden;margin-bottom:34px}
 .grow{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px 24px;padding:18px 20px;border-top:1px solid var(--line)}
 .grow:first-child{border-top:0}
@@ -36,9 +36,9 @@
 .others a{color:inherit}
 .others ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
 @media (max-width:760px){.grow{grid-template-columns:1fr}.gl{grid-template-columns:1fr}.gl-t h3{white-space:normal}}
-.glive { color: #d7ff6a; font-weight: 700; margin-left: 6px; }
+.glive { color: var(--t-brand-text, #d7ff6a); font-weight: 700; margin-left: 6px; }
 .gside{display:flex;flex-direction:column;gap:8px;min-width:0}
-.gcare{font-size:13px;font-weight:700;color:#ffb86b;text-decoration:none}
+.gcare{font-size:13px;font-weight:700;color:var(--t-warn-text, #ffb86b);text-decoration:none}
 .gcare:hover{text-decoration:underline}
 .gmeet{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px;color:var(--muted)}
 .gmeet b{color:var(--ink);font-weight:700}

@@ -81,7 +81,7 @@ export async function renderStudents(query) {
       <p class="note">Все группы вместе. Нажмите на имя — карточка ученика: уроки, тесты, присутствие, заметка.</p></div></section>
     <nav class="lp-tabs" role="tablist">${F.map(([k, t]) => `<a role="tab" class="lp-tab${k === f ? ' on' : ''}" href="#/students${k === 'all' ? '' : '?f=' + k}">${t} <span class="muted small">${n(k)}</span></a>`).join('')}</nav>
     <section class="card">${list.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Ученик</th><th>Группа</th><th>Присутствие</th><th>Тесты сдал</th><th>Связь</th></tr></thead><tbody>
-      ${list.map((r) => `<tr><td><a href="#/students/${esc(r.s.id)}"><b>${esc(r.s.fullName)}</b></a>${r.care ? `<span class="muted small gp-sub" style="color:#ffb86b">${esc(r.care.reasons.join(' · '))}</span>` : ''}${r.s.mode === 'online' ? '<span class="muted small gp-sub">онлайн</span>' : ''}</td>
+      ${list.map((r) => `<tr><td><a href="#/students/${esc(r.s.id)}"><b>${esc(r.s.fullName)}</b></a>${r.care ? `<span class="muted small gp-sub" style="color:var(--t-bad-text, #ffb86b)">${esc(r.care.reasons.join(' · '))}</span>` : ''}${r.s.mode === 'online' ? '<span class="muted small gp-sub">онлайн</span>' : ''}</td>
         <td style="white-space:nowrap"><a href="#/groups/${esc(r.g.id)}?tab=students">${esc(r.g.title)}</a></td>
         <td>${r.presence === null ? '<span class="muted">—</span>' : `<span class="pc ${pctClass(r.presence)}">${r.presence}%</span>`}</td>
         <td>${r.tests || '<span class="muted">—</span>'}</td>

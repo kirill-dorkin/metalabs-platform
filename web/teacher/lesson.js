@@ -282,7 +282,7 @@ function render() {
   app.innerHTML = `<main class="tq-page lp">
     <section class="lp-head">
       ${review ? `<a class="text-btn" href="#/lessons/r/${S.id.slice(7)}">← Вопросы возврата</a>` : crumbs()}
-      ${c ? `<span class="eyebrow" style="margin:16px 0 6px;color:${esc(c.t.color)}">${esc(c.t.name)} · урок ${c.l.n}</span>` : '<span class="eyebrow" style="margin:16px 0 6px"> </span>'}
+      ${c ? `<span class="eyebrow lp-track" style="margin:16px 0 6px;--c:${esc(c.t.color)}">${esc(c.t.name)} · урок ${c.l.n}</span>` : '<span class="eyebrow" style="margin:16px 0 6px"> </span>'}
       <h1 class="title lp-title">${esc(title)}</h1>
       ${c && c.l.hw ? `<p class="note" style="margin-top:8px">ДЗ: ${esc(c.l.hw)} · <a href="/view/?l=${S.id}&p=homework" target="_blank" rel="noopener">ТЗ онлайн</a></p>` : ''}
       ${groupBar()}
