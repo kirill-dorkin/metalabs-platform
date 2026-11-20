@@ -18,7 +18,7 @@ export async function list(now = Date.now()) {
     if (!g.set) { add('program', 'Не задано место в программе — уроки группе не вести', 'Указать', page('settings')); continue; }
     if (!(g.schedule || []).length) add('schedule', 'Нет расписания пар — «▶ Начать урок» не появится вовремя', 'Задать расписание', page('settings'));
     const m = g.meeting;
-    if (m && !m.live && !m.shared && now - m.endedAt < 2 * DAY) add('support', `Ссылка саппорту не отправлена: ${m.name}`, 'Отправить', null, { support: true });
+    if (m && !m.live && !m.shared && now - m.endedAt < 2 * DAY) add('support', `Ссылка саппорту не отправлена: ${m.name}`, 'Отправить саппорту', null, { support: true });
     if (g.attention) add('care', `Нужно внимание: ${g.attention} ${plural(g.attention, 'ученик', 'ученика', 'учеников')}`, 'Написать', page('progress', 'careCard'));
     const [guests, lat, inv] = await Promise.all([groupGuests(g.id).catch(() => []), latin.list(g.id).catch(() => []), enroll.list(g.id).catch(() => [])]);
     const open = guests.filter((x) => !x.studentId).length;

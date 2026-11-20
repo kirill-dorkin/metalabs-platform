@@ -100,7 +100,7 @@ function showReviewScreen(r) {
         <button class="action ghost" data-go="-1" ${i === 0 ? 'disabled' : ''}>← Назад</button>
         <button class="action" data-open>${open ? 'Скрыть ответ' : 'Показать ответ'}</button>
         <button class="action ghost" data-go="1" ${i === r.questions.length - 1 ? 'disabled' : ''}>Дальше →</button>
-        <button class="action secondary" data-close>Закрыть (Esc)</button>
+        <button class="action secondary" data-close>Закрыть</button>
       </div></div>`;
   };
   const go = (d) => { const j = i + d; if (j >= 0 && j < r.questions.length) { i = j; open = false; paint(); } };

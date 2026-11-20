@@ -78,7 +78,7 @@ export function pickNow(groups, rooms = {}, now = Date.now()) {
     .sort((a, b) => b.meeting.endedAt - a.meeting.endedAt)[0];
   if (unsent) {
     const m = unsent.meeting;
-    return { kind: 'support', title: m.name + ' · ' + unsent.title, sub: 'Урок закончился в ' + hm(m.endedAt) + ' — саппорту ещё не отправлено', label: 'Отправить ссылку саппорту', support: unsent.id };
+    return { kind: 'support', title: m.name + ' · ' + unsent.title, sub: 'Урок закончился в ' + hm(m.endedAt) + ' — саппорту ещё не отправлено', label: 'Отправить саппорту', support: unsent.id };
   }
   // 4. кому написать: группа, где больше всего учеников с «Нужно внимание»
   const care = gs.filter((g) => g.attention > 0).sort((a, b) => b.attention - a.attention);

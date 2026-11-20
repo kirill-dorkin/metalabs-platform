@@ -59,7 +59,7 @@
     el = document.createElement('div');
     el.className = 'mlqr';
     el.setAttribute('role', 'dialog');
-    el.innerHTML = `<button class="x" type="button">Закрыть (Esc)</button>
+    el.innerHTML = `<button class="x" type="button">Закрыть</button>
       <div><h2>Вы в&nbsp;классе?<br><span>Отметьтесь.</span></h2>
         <ol><li><b>1</b>Телефон — наведите камеру на QR</li><li><b>2</b>Ноутбук — впишите код на странице урока</li></ol>
         <div class="cc">Код класса <b>····</b></div>

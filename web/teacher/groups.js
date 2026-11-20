@@ -143,9 +143,9 @@ async function loadAnketa(g, again) {
     const st = stateOf(i);
     return `<tr data-inv="${esc(i.token)}"><td><b>${esc(i.name)}</b><span class="muted small gp-sub">${esc(i.phoneText)}</span></td><td>${status(i)}</td>
       <td class="gp-act">${st === 'new' ? `<button type="button" class="action sm" data-wa="send">Отправить</button>` : st !== 'done' ? `<button type="button" class="action ghost sm" data-wa="remind">Напомнить</button>` : ''}
-        <details class="gp-menu"><summary class="text-btn">Ещё</summary><div class="gp-menu-list">
+        <details class="gp-menu"><summary class="text-btn">Действия ▾</summary><div class="gp-menu-list">
           ${st !== 'new' && st !== 'done' ? '<button type="button" data-wa="send">Отправить ещё раз</button>' : ''}
-          <button type="button" data-copy-inv>Скопировать ссылку</button>
+          <button type="button" data-copy-inv>Копировать ссылку</button>
           <button type="button" data-revoke>Убрать ссылку</button></div></details></td></tr>`;
   };
   // 15.11 (стиль «Фирменный»): сверху — одна строка: прогресс и главное действие; список ссылок и рассылка — по раскрытию
@@ -156,11 +156,11 @@ async function loadAnketa(g, again) {
         <div class="ak-main"><div class="ak-top"><h3>Анкета учеников</h3><span>заполнили <b>${n.done}</b> из ${list.length}</span></div>
           <i class="ak-bar"><em style="width:${pct}%"></em></i>
           <div class="ak-counts">${n.opened ? `<span>открыли, не заполнили — ${n.opened}</span>` : ''}${n.sent ? `<span>ещё не открывали — ${n.sent}</span>` : ''}${n.new ? `<span>не отправлено — ${n.new}</span>` : ''}${!n.new && !wait ? '<span>все заполнили</span>' : ''}</div></div>
-        <div class="ak-act">${next ? `<button type="button" class="action" id="sendNext">Отправить: ${esc(next.name)} →</button>` : wait ? `<button type="button" class="action secondary" id="remindAll">Напомнить ${wait}</button>` : ''}</div>
+        <div class="ak-act">${next ? `<button type="button" class="action" id="sendNext">Отправить анкету: ${esc(next.name)}</button>` : wait ? `<button type="button" class="action secondary" id="remindAll">Напомнить ${wait}</button>` : ''}</div>
       </div>
       <details class="lp-more" id="akList"${S_AK.open ? ' open' : ''}><summary>Список: ${list.length} ${plural(list.length, 'ссылка', 'ссылки', 'ссылок')} · кто открыл, кто заполнил</summary>
         <div class="table-wrap" style="margin-top:10px"><table class="t"><thead><tr><th>Кому</th><th>Анкета</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>
-        <div class="actions" style="margin-top:10px;flex-wrap:wrap"><a class="action ghost sm" href="/api/teacher/groups/${g.id}/anketa.csv">Всё из анкет (CSV)</a></div>
+        <div class="actions" style="margin-top:10px;flex-wrap:wrap"><a class="action ghost sm" href="/api/teacher/groups/${g.id}/anketa.csv">↓ Скачать анкеты (CSV)</a></div>
         <details class="lp-more"><summary>Добавить номера</summary>${addForm(false)}</details>
       </details>`
     : `<div class="gp-card-head"><h3>Анкета учеников</h3></div><p class="note" style="margin:8px 0 14px">Вставьте имена и номера из контактов — у каждого будет личная ссылка на анкету. Ученик заполняет анкету — и сразу в группе, с кодом.</p>${addForm(true)}`}
@@ -205,7 +205,7 @@ async function loadAnketa(g, again) {
       return;
     }
     if (e.target.closest('[data-revoke]')) {
-      const ok = await confirmDialog({ title: 'Убрать ссылку?', text: `<p class="note">Ссылка для ${esc(i.name)} перестанет открываться.${i.student ? ' Ученик останется в группе — убрать его можно в списке учеников.' : ''}</p>`, ok: 'Убрать' });
+      const ok = await confirmDialog({ title: 'Убрать ссылку?', text: `<p class="note">Ссылка для ${esc(i.name)} перестанет открываться.${i.student ? ' Ученик останется в группе — убрать его можно в списке учеников.' : ''}</p>`, ok: 'Убрать из группы' });
       if (!ok) return;
       try { await api('/api/teacher/invites/' + encodeURIComponent(i.token), { method: 'DELETE' }); loadAnketa(g, again); } catch (x) { toast(x.message); }
     }
@@ -226,10 +226,10 @@ export async function shareReport(st, { renew = false } = {}) {
     text: `<p class="note">Личная страница: ${esc(st.fullName || '')} — все уроки, без входа. Видно только этого ученика.</p>
       <p class="mono small" style="word-break:break-all;margin:10px 0">${esc(url)}</p>
       <div class="actions" style="flex-wrap:wrap;gap:8px">
-        ${st.phone ? `<a class="action sm" target="_blank" rel="noopener" href="${esc(wa(st.phone, toSt))}">Ученику в WhatsApp</a>` : ''}
-        ${st.parentPhone ? `<a class="action sm" target="_blank" rel="noopener" href="${esc(wa(st.parentPhone, toPar))}">Родителю в WhatsApp</a>` : ''}
-        <a class="action ghost sm" target="_blank" rel="noopener" href="${esc(url)}">Открыть</a>
-        <button type="button" class="action ghost sm" data-copy-link="${esc(url)}">Скопировать</button></div>
+        ${st.phone ? `<a class="action sm" target="_blank" rel="noopener" href="${esc(wa(st.phone, toSt))}">Написать ученику</a>` : ''}
+        ${st.parentPhone ? `<a class="action sm" target="_blank" rel="noopener" href="${esc(wa(st.parentPhone, toPar))}">Написать родителю</a>` : ''}
+        <a class="action ghost sm" target="_blank" rel="noopener" href="${esc(url)}">Открыть страницу ученика</a>
+        <button type="button" class="action ghost sm" data-copy-link="${esc(url)}">Копировать ссылку</button></div>
       ${!st.phone && !st.parentPhone ? '<p class="note" style="margin-top:8px">Номеров нет — они появятся, когда ученик заполнит анкету.</p>' : ''}`,
     ok: 'Новая ссылка (старая перестанет работать)',
   });
@@ -276,7 +276,7 @@ async function careWrite(list, i) {
         <label><input type="radio" name="careTo" value="student"${to === 'student' ? ' checked' : ''}> Ученику${x.phone ? ' · ' + esc(formatPhone(x.phone)) : ' · номера нет'}</label>
         <label><input type="radio" name="careTo" value="parent"${to === 'parent' ? ' checked' : ''}> Родителю${x.parentPhone ? ' · ' + esc(formatPhone(x.parentPhone)) : ' · номера нет'}</label></div>
       <textarea class="input" id="careText" rows="6" style="width:100%">${esc(x.texts[to])}</textarea>
-      <div class="actions" style="margin-top:10px;flex-wrap:wrap;gap:8px"><a class="action sm" id="careWa" target="_blank" rel="noopener">Открыть WhatsApp</a><button type="button" class="action ghost sm" id="careCopy">Скопировать текст</button></div>
+      <div class="actions" style="margin-top:10px;flex-wrap:wrap;gap:8px"><a class="action sm" id="careWa" target="_blank" rel="noopener">Отправить в WhatsApp</a><button type="button" class="action ghost sm" id="careCopy">Копировать текст</button></div>
       <p class="note hidden" id="careNoPhone" style="margin-top:6px">Номера нет — анкета не заполнена. Скопируйте текст и отправьте, где удобно.</p>`,
     ok: i + 1 < list.length ? 'Следующий →' : 'Готово', cancel: 'Закрыть',
   });
@@ -382,11 +382,11 @@ async function renderGroup(id) {
     }
     return `<tr data-name="${esc(s.fullName.toLowerCase())}">
       <td><b><a class="gp-st-link" href="#/students/${s.id}">${esc(s.fullName)}</a></b>${contactLine(s)}</td>
-      <td><button type="button" class="gp-pin" data-pin="${esc(s.id)}" title="Нажмите — показать код ученика">${esc(s.pin || '')}</button><button type="button" class="text-btn gp-msg" data-msg="${esc(s.id)}" title="Скопировать личное сообщение с кодом — для WhatsApp или Telegram">сообщение</button><span class="muted small gp-sub">${devs[s.id] ? `код введён на ${devs[s.id]} ${plural(devs[s.id], 'устройстве', 'устройствах', 'устройствах')}` : 'код ещё не вводил'}</span></td>
+      <td><button type="button" class="gp-pin" data-pin="${esc(s.id)}" title="Нажмите — показать код ученика">${esc(s.pin || '')}</button><button type="button" class="text-btn gp-msg" data-msg="${esc(s.id)}" title="Скопировать личное сообщение с кодом — для WhatsApp или Telegram">Копировать сообщение</button><span class="muted small gp-sub">${devs[s.id] ? `код введён на ${devs[s.id]} ${plural(devs[s.id], 'устройстве', 'устройствах', 'устройствах')}` : 'код ещё не вводил'}</span></td>
       <td><div class="gp-mode" role="radiogroup" aria-label="Формат обучения">${Object.entries(MODE).map(([k, v]) => `<button type="button" role="radio" aria-checked="${s.mode === k}" class="${s.mode === k ? 'on' : ''}" data-mode="${k}" data-id="${s.id}">${v}</button>`).join('')}</div></td>
       <td>${p && p.percent !== null ? `<span class="pc ${pctClass(p.percent)}">${p.percent}%</span>` : `<span class="muted">${p && p.excused ? `отпрашивался ${p.excused} ${plural(p.excused, 'раз', 'раза', 'раз')}` : 'занятий ещё не было'}</span>`}${p && p.streak >= 2 ? ` <span class="pill red">пропустил ${p.streak} ${plural(p.streak, 'занятие', 'занятия', 'занятий')} подряд</span>` : ''}</td>
       <td>${t && t.lessons ? `<span class="pc ${pctClass(Math.round((t.passed / t.lessons) * 100))}">${t.passed} из ${t.lessons}</span><span class="muted small gp-sub">${t.avg !== null ? `тест в среднем ${t.avg}%` : 'тестов не проходил'}</span>` : '<span class="muted">уроков с тестом нет</span>'}</td>
-      <td class="gp-act"><details class="gp-menu"><summary class="text-btn">Ещё</summary><div class="gp-menu-list">
+      <td class="gp-act"><details class="gp-menu"><summary class="text-btn">Действия ▾</summary><div class="gp-menu-list">
         <button type="button" data-share="${s.id}">Ссылка ученику и родителю</button>
         <button type="button" data-edit="${s.id}">Изменить ФИО</button>
         <button type="button" data-code="${s.id}">Выдать новый код</button>
@@ -397,7 +397,7 @@ async function renderGroup(id) {
   const studentsCard = `<section class="card" id="studentsCard">
     <div class="gp-card-head"><h3>Ученики <span class="muted small" style="font-weight:400">— ${g.count ? `${students(g.count)}: очно ${g.count - online}, онлайн ${online}` : 'пока никого'}</span></h3>
 </div>
-    ${g.count ? `<div class="gp-toolbar"><input class="input" id="find" placeholder="Поиск по фамилии"><span class="gp-sp"></span><button type="button" class="action secondary" id="showPins" aria-pressed="false">Показать все коды</button><button type="button" class="action secondary" id="printCodes">Карточки с кодами (печать)</button><a class="action ghost" href="/api/teacher/groups/${g.id}/codes.csv">Коды в CSV</a></div>` : ''}
+    ${g.count ? `<div class="gp-toolbar"><input class="input" id="find" placeholder="Поиск по фамилии"><span class="gp-sp"></span><button type="button" class="action secondary" id="showPins" aria-pressed="false">Показать все коды</button><button type="button" class="action secondary" id="printCodes">Печать карточек с кодами</button><a class="action ghost" href="/api/teacher/groups/${g.id}/codes.csv">↓ Скачать коды (CSV)</a></div>` : ''}
     ${g.count ? `<div class="table-wrap"><table class="t gp-students"><thead><tr><th>Фамилия, имя, отчество</th><th>Код ученика</th><th>Формат обучения</th><th>Присутствие</th><th>Уроков пройдено</th><th></th></tr></thead>
       <tbody>${g.students.map(studentRow).join('')}</tbody></table></div>
       <details class="lp-more"><summary class="small">Что такое код ученика и формат обучения</summary><p class="note"><b>Код ученика</b> — у каждого свой. Ученик вводит его один раз на своём телефоне или ноутбуке — дальше платформа узнаёт его сама: на уроке, в тесте, в итоговом. Заполнил анкету — код уже введён. Если код узнал кто-то другой — «Ещё → Выдать новый код».</p>
@@ -416,7 +416,7 @@ async function renderGroup(id) {
       <span class="eyebrow" style="margin:16px 0 6px">${g.archived ? 'Группа в архиве · ' : 'Группа · '}${g.count ? students(g.count) : 'учеников пока нет'}</span>
       <h1 class="title" style="font-size:40px">${esc(g.title)}</h1>
       <p class="note" style="margin-top:6px">${esc([schedText(g.schedule), nextL ? 'следующий урок — ' + nextL.name + (nextL.title ? '. ' + nextL.title : '') : ''].filter(Boolean).join(' · ') || 'Расписание и место в программе — во вкладке «Расписание и настройки»')}</p></div>
-      <div class="actions">${nextL ? `<a class="action" href="#/l/${esc(nextL.id)}?g=${g.id}">▶ ${esc(nextL.name)}</a>` : ''}${an.attendance.last ? `<button type="button" class="action secondary" id="toSupport" title="${esc(an.attendance.last.title + ' · ' + meetingWhen(an.attendance.last))}">Ссылка саппорту</button>` : ''}<a class="action secondary" href="#/exams" id="toExam">Итоговый тест</a><a class="action ghost" href="/api/teacher/groups/${g.id}/journal.csv">Результаты (CSV)</a></div></section>
+      <div class="actions">${nextL ? `<a class="action" href="#/l/${esc(nextL.id)}?g=${g.id}">▶ Начать урок ${esc(nextL.name)}</a>` : ''}${an.attendance.last ? `<button type="button" class="action secondary" id="toSupport" title="${esc(an.attendance.last.title + ' · ' + meetingWhen(an.attendance.last))}">Отправить саппорту</button>` : ''}<a class="action secondary" href="#/exams" id="toExam">Итоговый тест</a><a class="action ghost" href="/api/teacher/groups/${g.id}/journal.csv">↓ Скачать результаты (CSV)</a></div></section>
     <section class="gh-kpis">
       <div class="gh-kpi" id="ghAnketa"><span>Анкету заполнили</span><b>—</b><i><em style="width:0"></em></i></div>
       <div class="gh-kpi"><span>Присутствие</span><b>${an.attendance.presence !== null && an.attendance.presence !== undefined ? an.attendance.presence + '%' : '—'}</b><span>${an.attendance.meetings.length ? `за ${an.attendance.meetings.length} ${plural(an.attendance.meetings.length, 'занятие', 'занятия', 'занятий')}` : 'занятий ещё не было'}</span></div>
@@ -532,7 +532,7 @@ async function renderGroup(id) {
     const out = e.target.closest('[data-out]');
     if (out) {
       const s = g.students.find((x) => x.id === out.dataset.out);
-      if (!(await confirmDialog({ title: `Убрать ${s.fullName} из группы?`, text: '<p class="note">Ученик пропадёт из списка группы и из выбора «кто вы?». Его тесты и посещаемость сохранятся, вернуть можно в любой момент.</p>', ok: 'Убрать' }))) return;
+      if (!(await confirmDialog({ title: `Убрать ${s.fullName} из группы?`, text: '<p class="note">Ученик пропадёт из списка группы и из выбора «кто вы?». Его тесты и посещаемость сохранятся, вернуть можно в любой момент.</p>', ok: 'Убрать из группы' }))) return;
       await api('/api/teacher/students/' + s.id, { method: 'PATCH', body: { archived: true } });
       again();
       return;
@@ -599,7 +599,7 @@ async function loadProfile(g) {
       <p class="note">Понимание — верные ответы в первой попытке теста урока. Практика «сам» — доля шагов, сделанных к концу дня урока (автопроверка). Удержание — верные ответы на вопросы прошлых уроков в разминке, «нет ответа» = неверно. Темп — время урока по слайдам ÷ план автора. Профиль меняет только подсказки (число вопросов разминки, совет по практике): деление на «сильных» и «слабых» с урезанной программой в исследованиях почти не помогает, а работа в парах внутри класса — помогает.</p></details>` : ''}
     <div class="gpf-notes"><b>Наблюдения</b> <span class="muted small">— с датой; профиль не меняют</span>
       ${d.notes.length ? `<ul>${d.notes.map((n) => `<li><span class="muted small">${esc(dateLong(n.at))}</span> ${esc(n.text)}</li>`).join('')}</ul>` : ''}
-      <form class="row" id="gpfNote" style="margin-top:8px"><input class="input" name="text" maxlength="500" placeholder="Например: группа устала после каникул" style="flex:1;min-width:220px"><button class="action secondary">Записать</button></form></div>
+      <form class="row" id="gpfNote" style="margin-top:8px"><input class="input" name="text" maxlength="500" placeholder="Например: группа устала после каникул" style="flex:1;min-width:220px"><button class="action secondary">Сохранить наблюдение</button></form></div>
   </section>`;
   $('#gpfNote', box).addEventListener('submit', async (e) => {
     e.preventDefault();

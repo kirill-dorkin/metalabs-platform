@@ -134,9 +134,9 @@ function duringHtml() {
     ${st && !teach && (r || st.canLink) ? progGate(st, g.id, { teach: true }) : ''}
     ${st && st.state === 'continue' ? `<p class="note" style="margin:0 0 10px">${esc(st.message)}</p>` : ''}
     <div class="actions">
-      ${r && teach ? `<a class="action" href="${esc(roomUrl(r.code))}" target="_blank" rel="noopener">${r.mode === 'live' || r.mode === 'free' ? 'Вернуться к уроку — трансляция идёт' : `▶ Провести урок для ${esc(ofGroup(g.title))}`}</a><a class="action secondary" href="/${S.id}/" target="_blank" rel="noopener">Презентация без трансляции</a>`
-        : `<a class="action${r || (st && !teach) ? ' secondary' : ''}" href="/${S.id}/" target="_blank" rel="noopener">${st && !teach ? 'Презентация без трансляции' : '▶ Презентация'}</a>`}
-      ${st && st.state === 'next' ? `<button type="button" class="action ghost" id="noBroadcast">Провели без трансляции — отметить</button>` : ''}
+      ${r && teach ? `<a class="action" href="${esc(roomUrl(r.code))}" target="_blank" rel="noopener">${r.mode === 'live' || r.mode === 'free' ? 'Вернуться к уроку — трансляция идёт' : '▶ Начать урок'}</a><a class="action secondary" href="/${S.id}/" target="_blank" rel="noopener">Показать без учёта учеников</a>`
+        : `<a class="action${r || (st && !teach) ? ' secondary' : ''}" href="/${S.id}/" target="_blank" rel="noopener">${st && !teach ? 'Показать без учёта учеников' : '▶ Показать презентацию'}</a>`}
+      ${st && st.state === 'next' ? `<button type="button" class="action ghost" id="noBroadcast">Отметить: провели без платформы</button>` : ''}
       ${S.course?.l.self ? `<a class="action ghost" href="/${S.id}/?self#1" target="_blank" rel="noopener">Как видит ученик</a>` : ''}
     </div>
     ${r && teach ? `<details class="lp-more" style="margin-top:8px"><summary class="small">Если Wi-Fi в классе не работает</summary><p class="note">Покажите экран отметки: ученики в классе сканируют QR или вписывают код. Не показывайте его через демонстрацию экрана в Meet — код увидят дома.</p><div class="actions" style="margin-top:6px"><button type="button" class="action secondary" id="qrShow">Экран отметки (QR и код)</button></div></details>
@@ -351,7 +351,7 @@ function attendanceHtml(list) {
       ${m.scheduledAt && m.startedAt - m.scheduledAt > 3 * 60_000 ? `<span class="muted small">пара по расписанию — ${esc(hm(m.scheduledAt))}, трансляцию начали в ${esc(hm(m.startedAt))}: опоздание — от начала трансляции</span>` : ''}
       ${list.length > 1 ? `<span class="att-dates">${list.map((x, i) => `<button type="button" class="text-btn${x === m ? ' on' : ''}" data-att="${i}">${esc(new Date(x.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }))}</button>`).join('')}</span>` : ''}</div>
     ${m.practiceAt ? `<p class="att-phase">Объяснение — до ${esc(new Date(m.practiceAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }))}, дальше самостоятельная практика: онлайн-ученики могли отключиться — присутствие онлайн считается по объяснению.</p>` : ''}
-    <div class="att-copy"><button type="button" class="action secondary sm" data-share-att>Список саппорту в WhatsApp</button><button type="button" class="action ghost sm" data-copy-att>Скопировать список</button><button type="button" class="text-btn small" data-support-phone>другой номер саппорта</button></div>
+    <div class="att-copy"><button type="button" class="action secondary sm" data-share-att>Отправить саппорту</button><button type="button" class="action ghost sm" data-copy-att>Копировать список</button><button type="button" class="text-btn small" data-support-phone>Сменить номер саппорта</button></div>
     <div class="att-big"><span><b>${t.inClass}</b> в классе</span><span><b>${t.online}</b> онлайн</span>${m.guests?.length ? `<span><b>${m.guests.length}</b> ${plural(m.guests.length, 'гость', 'гостя', 'гостей')}</span>` : ''}<small>сверьте «в классе» с числом людей в классе</small></div>
     <div class="att-sum">
       <span><b>${t.here}</b> из ${t.roster || m.students.length} на уроке</span>
@@ -366,7 +366,7 @@ ${t.instead ? `<span>онлайн вместо очного <b>${t.instead}</b><
     ${m.guests?.length ? `<p class="att-guests"><b>Гости урока:</b> ${m.guests.map((x) => `${esc(x.name)} <span class="muted">(${x.place === 'class' ? 'в классе' : 'онлайн'}${x.minutes ? ', ' + x.minutes + ' мин' : ''})</span>`).join(', ')} · <a href="#/groups/${g.id}">гость — ученик без кода? «Это ученик…» →</a></p>` : ''}
     <div class="att-grid">${m.students.map((s) => `<div class="att-st att-${s.status}${s.flags?.length && !s.manual ? ' att-flag' : ''}"><b>${s.studentId ? `<a href="#/students/${s.studentId}">${esc(s.name)}</a>` : esc(s.name)}</b>${pill(s)}${s.manual ? '<span class="pill purple">вручную</span>' : ''}${s.flags?.includes('net') && !s.manual ? '<span class="pill orange">спорно: не из сети класса</span>' : ''}${s.vpn && s.place !== 'class' ? '<span class="pill orange">через VPN</span>' : ''}
       ${extra(s) ? `<span class="muted small">${extra(s)}</span>` : ''}
-      ${(s.status === 'absent' || s.status === 'partial') && waOf(s) ? `<a class="text-btn small" href="https://wa.me/${esc(waOf(s).phone)}" target="_blank" rel="noopener">написать в WhatsApp${waOf(s).parent ? ' родителю' : ''}</a>` : ''}
+      ${(s.status === 'absent' || s.status === 'partial') && waOf(s) ? `<a class="text-btn small" href="https://wa.me/${esc(waOf(s).phone)}" target="_blank" rel="noopener">${waOf(s).parent ? 'Написать родителю' : 'Написать ученику'}</a>` : ''}
       ${s.evidence?.length ? `<span class="att-why">${s.evidence.map(esc).join(' · ')}</span>` : ''}
       ${s.studentId && !m.live ? markButtons(s, m) : s.studentId && m.live && s.status === 'absent' ? `<span class="att-acts"><button type="button" class="text-btn" data-mark="class" data-st="${s.studentId}" data-m="${m.id}">в классе без устройства</button></span>` : ''}</div>`).join('')}</div>
     <details class="lp-more"><summary class="small">Как считается присутствие</summary><p class="note">В классе — устройство ученика в Wi-Fi класса (платформа запоминает сеть класса по вашему ноутбуку). Онлайн — страница урока открыта не из сети класса (минуты и доля времени на экране). «Ушёл раньше» в классе — не начал тест урока на занятии, хотя класс его проходил. Ручная отметка — только исключения, с причиной. Список саппорту — ссылка на «в классе / онлайн / не были», живёт 1 час.</p></details>
@@ -588,7 +588,7 @@ function showProjector(d) {
       : '<p class="tq-site">Откройте в телефоне или ноутбуке:</p>'}
     <div class="tq-url" style="font-size:clamp(28px,4.4vw,64px)">${esc(quizUrl().replace(/^https?:\/\//, ''))}</div>
     <p class="tq-site">${r ? 'и выберите себя из списка группы' : 'и напишите фамилию и имя'}</p>
-    <button class="action secondary" id="pjClose" style="margin-top:28px">Закрыть (Esc)</button></div>`;
+    <button class="action secondary" id="pjClose" style="margin-top:28px">Закрыть</button></div>`;
   document.body.append(wrap);
   const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = (e) => { if (e.key === 'Escape') close(); };

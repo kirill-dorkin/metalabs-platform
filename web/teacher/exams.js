@@ -65,7 +65,7 @@ async function renderSession(id) {
     <div class="card ex-after">
       <div class="ex-after-row">
         <div><span class="eyebrow" style="margin-bottom:6px">После теста · отчёты</span><p class="note">PDF — итог для руководства: оценки, темы, навыки, кто не сдавал. CSV — все ответы для Excel.</p></div>
-        <div class="actions"><a class="action ${done ? '' : 'secondary'}" href="/api/teacher/sessions/${s.id}/report.pdf">⬇ Отчёт · PDF</a><a class="action ghost" href="/api/teacher/sessions/${s.id}/export.csv">⬇ Данные · CSV</a></div>
+        <div class="actions"><a class="action ${done ? '' : 'secondary'}" href="/api/teacher/sessions/${s.id}/report.pdf">↓ Скачать отчёт (PDF)</a><a class="action ghost" href="/api/teacher/sessions/${s.id}/export.csv">↓ Скачать данные (CSV)</a></div>
       </div>
       <div class="ex-after-row">
         <div><span class="eyebrow" style="margin-bottom:6px">Разбор ошибок для учеников · ${s.reviewOpen ? '<span class="accent">открыт</span>' : '<span class="dim">закрыт</span>'}</span>
@@ -326,7 +326,7 @@ function renderSettings(host, s) {
 function showProjector(s) {
   const el = document.createElement('div');
   el.className = 'projector';
-  el.innerHTML = `<div class="p-top"><span class="eyebrow" style="margin:0">Итоговый тест · HTML, CSS, Git</span><button class="text-btn" data-close>Закрыть · Esc</button></div>
+  el.innerHTML = `<div class="p-top"><span class="eyebrow" style="margin:0">Итоговый тест · HTML, CSS, Git</span><button class="text-btn" data-close>Закрыть</button></div>
     <div class="p-body">
       <span class="eyebrow" style="font-size:clamp(12px,1.1vw,16px);color:var(--muted)">${esc(s.title)}</span>
       <div class="p-url"><span class="muted">открой</span> ${esc(location.host + '/exam')}</div>

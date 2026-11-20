@@ -563,7 +563,7 @@ ui('анкета ученика с телефона: проверка полей
   const room = await call('POST', '/api/live/create', { lesson: 'js/21', group: g.id });
   // кабинет: карточка, «Отправить следующему»
   await open(`/teacher/#/groups/${g.id}`);
-  assert.ok(await waitFor('/Отправить: Зулайка/.test(document.querySelector("#anketaCard")?.textContent || "")'), 'карточка рассылки: ' + JSON.stringify(errors()) + (await evaluate('(document.querySelector("#anketaBox")?.outerHTML || "нет #anketaBox").slice(0, 300) + " / " + document.querySelector("#app")?.innerText.slice(0, 300)')));
+  assert.ok(await waitFor('/Отправить анкету: Зулайка/.test(document.querySelector("#anketaCard")?.textContent || "")'), 'карточка рассылки: ' + JSON.stringify(errors()) + (await evaluate('(document.querySelector("#anketaBox")?.outerHTML || "нет #anketaBox").slice(0, 300) + " / " + document.querySelector("#app")?.innerText.slice(0, 300)')));
   assert.deepEqual(errors(), [], 'кабинет без ошибок');
 
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
@@ -1016,7 +1016,7 @@ ui('поиск ученика в шапке: имя → группа и карт
   assert.ok(await waitFor("document.querySelector('.shell-find-list:not([hidden])')?.innerText.includes('UI поиск')"), 'имя в любом порядке → ученик и его группа');
   await type('987 654');
   const parent = await waitFor("document.querySelector('.shell-find-wa[href=\"https://wa.me/996700987654\"]')").then(() => evaluate("document.querySelector('.shell-find-wa')?.textContent"));
-  assert.equal(parent, 'Родителю', 'номер родителя → WhatsApp родителю');
+  assert.equal(parent, 'Написать родителю', 'номер родителя → WhatsApp родителю');
   await evaluate("document.querySelector('.shell-find-in').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))");
   assert.ok(await waitFor(`location.hash === '#/students/${g.students[0].id}'`), 'Enter → карточка ученика');
   assert.deepEqual(errors(), []);

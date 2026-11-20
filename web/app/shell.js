@@ -30,7 +30,7 @@ function mountFind(box) {
     if (q !== input.value) return; // пока грузили — набрали дальше
     list.innerHTML = found.length
       ? found.map(({ student: s, group: g }) => '<div class="shell-find-row" role="option"><a class="shell-find-who" href="' + card(s.id) + '"><b>' + escHtml(s.fullName) + '</b><span>' + escHtml(g.title) + '</span></a>'
-        + wa(s.phone, 'WhatsApp') + wa(s.parentPhone, 'Родителю') + '</div>').join('')
+        + wa(s.phone, 'Написать ученику') + wa(s.parentPhone, 'Написать родителю') + '</div>').join('')
       : '<div class="shell-find-none">Никого не нашли. Ищите по фамилии, имени или цифрам номера.</div>';
     list.hidden = false;
   };

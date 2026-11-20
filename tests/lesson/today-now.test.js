@@ -30,7 +30,7 @@ test('пара началась 10 минут назад, а трансляци�
   assert.match(pickNow([g()], {}, at(19, 10)).sub, /пара началась в 19:00/);
 });
 
-test('урок закончился, саппорту не отправлено — «Отправить ссылку саппорту»; отправлено — дальше', () => {
+test('урок закончился, саппорту не отправлено — «Отправить саппорту»; отправлено — дальше', () => {
   const m = { live: false, lessonId: 'js/14', name: 'JavaScript #14', startedAt: at(19), endedAt: at(20, 30) };
   const r = pickNow([g({ meeting: m })], {}, at(20, 40));
   assert.equal(r.kind, 'support'); assert.equal(r.support, 'g15');

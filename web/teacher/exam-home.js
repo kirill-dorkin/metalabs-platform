@@ -41,7 +41,7 @@ export async function renderHome() {
           <span class="ex-meta">${b.stats.questions} ${plural(b.stats.questions, 'вопрос', 'вопроса', 'вопросов')} · ${b.stats.practice} с кодом · ${b.duration} мин</span><span class="ex-st"></span></button>`).join('')}</div>
       </div></div>
       <div class="ex-go">
-        <button class="action big" id="createBtn">Создать и получить код ↗</button>
+        <button class="action big" id="createBtn">Создать тест и получить код</button>
         <p class="note" id="summary"></p>
       </div>
       <details class="lp-more" id="extra"><summary>Дополнительно: название, время, разные вопросы, список вручную</summary>

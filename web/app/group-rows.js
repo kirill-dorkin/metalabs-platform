@@ -32,19 +32,19 @@ export function groupRows(list, rooms, tests) {
     if (!g.set) return '<div class="grow">' + open + name + '<div class="gwarn">Место в программе не задано — уроки этой группе пока не вести. <a href="/teacher/#/groups/' + e(g.id) + '?tab=settings">Указать →</a></div></div>';
     const mine = tests.filter((x) => (g.last || []).includes(x.lessonId) && !used.has(x.lessonId));
     mine.forEach((x) => used.add(x.lessonId));
-    // кнопка урока — по состоянию: урок идёт → «Вернуться к уроку»; ссылка группы есть → «▶ Провести урок»; нет — «Страница урока»
+    // кнопка урока — по состоянию: урок идёт → «Вернуться к уроку», иначе «▶ Начать урок» (ссылка группы есть — сразу презентация, нет — страница урока, там её создать); переходы — ссылками «→» (docs/UX.md, К3)
     const lessons = (g.current || []).map((c) => {
       const r = (rooms[c.id] || []).find((x) => x.group === g.id), page = '/teacher/#/l/' + e(c.id) + '?g=' + e(g.id);
       const on = r && (r.mode === 'live' || r.mode === 'free'), url = r ? '/' + e(c.id) + '/?live=' + e(r.code) : '';
       const main = on ? '<a class="btn sm" href="' + url + '" target="_blank" rel="noopener">Вернуться к уроку</a>'
-        : r ? '<a class="btn sm" href="' + url + '" target="_blank" rel="noopener">▶ Провести урок</a>'
-        : '<a class="btn sm" href="' + page + '">Страница урока</a>';
+        : r ? '<a class="btn sm" href="' + url + '" target="_blank" rel="noopener">▶ Начать урок</a>'
+        : '<a class="btn sm" href="' + page + '&tab=lesson">▶ Начать урок</a>'; // ссылки группы ещё нет — на странице урока её создать
       return '<div class="gl" style="--c:' + e(c.color) + '"><div class="gl-t"><small><i></i>Следующий · ' + e(c.name) + (on ? ' <span class="glive">● идёт урок</span>' : '') + '</small><h3 title="' + e(c.title) + '">' + e(c.title) + '</h3></div>'
-        + '<div class="acts">' + main + (r ? '<a class="btn sm" href="' + page + '">Страница урока</a>' : '') + '</div></div>';
+        + '<div class="acts">' + main + '<a class="glink" href="' + page + '&tab=prep">Подготовка →</a></div></div>';
     }).join('') || '<div class="gwarn">Все уроки курса пройдены.</div>';
     // последнее занятие — «Ссылка саппорту» и «Посещаемость» в один клик
     const m = g.meeting;
-    const meet = m ? '<div class="gmeet"><span><b>' + (m.live ? '● Идёт занятие' : 'Последнее занятие') + '</b> · ' + e(m.name) + ', ' + e(when(m)) + '</span><span class="acts"><button type="button" class="btn sm" data-support="' + e(g.id) + '">Ссылка саппорту</button><a class="btn sm" href="/teacher/#/l/' + e(m.lessonId) + '?g=' + e(g.id) + '&tab=lesson">Посещаемость</a></span></div>'
+    const meet = m ? '<div class="gmeet"><span><b>' + (m.live ? '● Идёт занятие' : 'Последнее занятие') + '</b> · ' + e(m.name) + ', ' + e(when(m)) + '</span><span class="acts"><button type="button" class="btn sm" data-support="' + e(g.id) + '">Отправить саппорту</button><a class="glink" href="/teacher/#/l/' + e(m.lessonId) + '?g=' + e(g.id) + '&tab=lesson">Посещаемость →</a></span></div>'
       : '<div class="gmeet gmeet-none">Занятий на платформе ещё не было — посещаемость и ссылка саппорту появятся после «Начать трансляцию» в презентации урока.</div>';
     return '<div class="grow">' + open + name + '<div class="glessons">' + lessons + (mine.length ? '<div class="gtest">Тест сегодня — ' + mine.map(testLine).join(' · ') + '</div>' : '') + meet + '</div></div>';
   });
