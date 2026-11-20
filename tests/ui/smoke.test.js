@@ -988,6 +988,10 @@ ui('нужно внимание: причина, «Написать» с пра�
   assert.ok(await waitFor('/Бекова Айпери — присутствие 0%/.test(document.querySelector(".gh-kpi.alert")?.innerText || "")'), 'на карточке — кто и почему');
   await tap('.gh-kpi.alert');
   assert.ok(await waitFor('!document.querySelector("[data-gpane=care]").hidden && /присутствие 0%/.test(document.querySelector("#careCard").innerText)'), 'вкладка «Внимание» — список с причинами');
+  // 21.11 (docs/UX.md §5г): яркая кнопка на экране одна (шапка группы — «Начать урок»); шрифты — только из шкалы
+  assert.equal(await evaluate(`[...document.querySelectorAll('a, button')].filter((b) => b.checkVisibility() && getComputedStyle(b).backgroundColor === getComputedStyle(document.documentElement).getPropertyValue('--brand').trim().replace(/^#(..)(..)(..)$/, (m, r, g, b) => 'rgb(' + [r, g, b].map((x) => parseInt(x, 16)).join(', ') + ')')).length`), 1, 'одна яркая кнопка на вкладке «Внимание»');
+  const sizes = await evaluate(`[...new Set([...document.querySelectorAll('main *')].filter((e) => e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((e) => parseFloat(getComputedStyle(e).fontSize)))].sort((a, b) => a - b)`);
+  assert.deepEqual(sizes.filter((x) => ![12, 13, 14, 16, 18, 28, 40].includes(x)), [], 'размеры шрифта вне шкалы: ' + sizes);
   await tap(`#careCard [data-care-write="${st['Бекова'].id}"]`);
   assert.ok(await waitFor('/Бекова Айпери.*присутствие 0%/.test(document.querySelector("#careText")?.value || "")'), 'готовый текст родителю');
   assert.ok(await evaluate('!!document.querySelector("[name=careTo][value=parent]:checked")'), 'у ученицы номера нет — сразу родителю');

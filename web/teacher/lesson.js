@@ -106,7 +106,7 @@ function beforeHtml() {
   const g = group(), r = room();
   let link;
   if (g && r) {
-    link = `<p class="lp-status"><span class="pill lime">ссылка готова</span> для ${esc(ofGroup(g.title))} · ${esc(MODE[r.mode] || r.mode)}. Вставьте поля ниже в CRM. <button type="button" class="action sm" data-tab="lesson">Перейти к уроку →</button></p>`;
+    link = `<p class="lp-status"><span class="pill lime">ссылка готова</span> для ${esc(ofGroup(g.title))} · ${esc(MODE[r.mode] || r.mode)}. Вставьте поля ниже в CRM. <button type="button" class="action secondary sm" data-tab="lesson">Перейти к уроку →</button></p>`;
   } else if (g && progOf(g.id) && !progOf(g.id).canLink) {
     link = progGate(progOf(g.id), g.id);
   } else if (g) {
@@ -676,13 +676,13 @@ async function loadCrm() {
   if (!zips.length) zips = [['joint.zip', 'практика вместе'], ['solo.zip', 'самостоятельная'], ['homework.zip', 'домашнее задание']];
   const links = [['Тест после урока', quizUrl()], ['ТЗ домашки онлайн', base + '/view/?l=' + id + '&p=homework'], ['Шпаргалка', base + '/' + id + '/materials/SUMMARY.md']];
   const r = room();
-  const btn = (v, t = 'Копировать', main = false) => `<button type="button" class="action ${main ? '' : 'secondary '}sm" data-copy="${esc(v)}">${t}</button>`;
+  const btn = (v, t = 'Копировать') => `<button type="button" class="action secondary sm" data-copy="${esc(v)}">${t}</button>`;
   const row = (label, value, buttons) => `<div class="lp-crm-row"><span class="lp-crm-l">${label}</span><div class="lp-crm-v">${value}</div><div class="lp-crm-b">${buttons}</div></div>`;
   box.innerHTML = `<div class="lp-crm">
     ${row('Название урока', esc(S.course?.title || id), btn(S.course?.title || id))}
     ${row('Материалы (ZIP)', zips.map(([f, what]) => `<a href="/${id}/materials/${f}" download>↓ ${esc(f)}</a> <span class="muted small">— ${esc(what)}</span>`).join('<br>'), '<button type="button" class="action secondary sm" data-zips>Скачать все</button>')}
     ${zips.some(([f]) => /^(joint|solo|homework)\.zip$/.test(f)) ? row('Коды заданий<br><b>для VS Code</b>', zips.filter(([f]) => /^(joint|solo|homework)\.zip$/.test(f)).map(([f, what]) => { const c = taskCode(id, f.replace('.zip', '')); return `<span class="mono"><b>${esc(c)}</b></span> <span class="muted small">— ${esc(what)}</span> <button type="button" class="text-btn" data-copy="${esc(c)}">Копировать</button>`; }).join('<br>'), '<a class="action secondary sm" href="/vscode/" target="_blank" rel="noopener">Как поставить</a>') : ''}
-    ${r ? row('Ссылка урока', `<span class="mono">${esc(roomUrl(r.code))}</span>`, btn(roomUrl(r.code), 'Копировать', true)) : row('Ссылка урока', `<span class="muted">${S.gid ? 'ещё нет — кнопка «Создать ссылку» выше' : 'выберите группу вверху'}</span>`, '')}
+    ${r ? row('Ссылка урока', `<span class="mono">${esc(roomUrl(r.code))}</span>`, btn(roomUrl(r.code), 'Копировать')) : row('Ссылка урока', `<span class="muted">${S.gid ? 'ещё нет — кнопка «Создать ссылку» выше' : 'выберите группу вверху'}</span>`, '')}
     ${links.map(([n, u]) => row(`Доп. ссылка<br><b>${esc(n)}</b>`, `<span class="mono small">${esc(u)}</span>`, btn(u, 'Копировать ссылку') + btn(n, 'Копировать название'))).join('')}
     ${text ? row('Описание ДЗ', `<details class="lp-more"><summary>Показать описание</summary><pre class="lp-crm-pre">${esc(text)}</pre></details>`, btn(text)) : ''}
   </div>`;

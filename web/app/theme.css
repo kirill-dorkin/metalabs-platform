@@ -380,3 +380,44 @@ main#course { padding-top: 32px; }
   main#course, .t-main { padding-top: 20px; }
   .hero .now, .ring-card { padding: 22px; }
 }
+
+/* ── 21.11, полный разбор (docs/UX.md §5г). Шкала шрифтов — 7 размеров, у каждого своя роль:
+   12 подписи и заголовки столбцов · 13 второстепенное · 14 основной текст, вкладки, строки · 16 названия в строках, вводный текст ·
+   18 заголовки карточек и блоков · 28 числа в плитках · 40 заголовок страницы. Было 12–14 размеров на странице (10…52) — «неровно» */
+.title, .tq-head h1, .lp-head .title, .topbar .page-h { font-size: 40px !important; line-height: 1.1; letter-spacing: -.03em; }
+.lead, p.lead { font-size: 16px; line-height: 1.55; }
+main th, .t-main th { font-size: 12px; }
+.kpi span, .pg-th span, .pg-bar em, .pg-next small, .pc-num small, .pg-cell { font-size: 12px; }
+.shell-date { font-size: 13px; }
+.shell nav a { font-size: 14px; }
+.lp-tab, .gp-pin, .gl-row .t, .ex-k, .att-head b, .sc-d b { font-size: 14px; }
+.gl-t h3 { font-size: 16px; }
+.card h3, .gp-card-head h3, .ex-body h2, .section-head h2, .lp-body h2, .sec-h h2 { font-size: 18px; }
+.pg-next b { font-size: 28px; }
+.tour-tip b { font-size: 16px; }
+@media (max-width: 760px) { .title, .tq-head h1, .lp-head .title, .topbar .page-h { font-size: 28px !important; } }
+
+/* цели нажатия — не меньше 24 px (WCAG 2.2, 2.5.8): путь «Группы ›», клетки прогресса, «Нужно внимание: N →» */
+.lp-crumbs a { display: inline-block; padding: 3px 0; }
+.pg-cell { min-width: 24px; min-height: 24px; }
+.gcare { padding: 4px 10px; }
+.shell-kbd { color: var(--muted); }
+
+/* «Программа курса»: строка — ссылка на страницу урока (как строки групп), кнопка — только «Презентация» */
+#list .row { position: relative; }
+.row-link { color: inherit; text-decoration: none; }
+.row-link::after { content: ""; position: absolute; inset: 0; }
+#list .row .acts, #list .row .more a { position: relative; z-index: 1; }
+#list .row:hover { background: var(--hover); }
+#list .row:hover .row-link { color: var(--brand-text); }
+.row-link:focus-visible { outline: none; }
+.row-link:focus-visible::after { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--r-ctl); }
+/* «лаймовый» цвет старых стилей = фиолетовый; текстом он стоит в 99 местах. Светлая тема — чуть темнее бренда (≥ 4,5:1 и на сером),
+   тёмная — светлый фиолетовый (5,2–6,5:1), а где он фоном — текст на нём тёмный (6,5:1). Главные кнопки — по-прежнему --brand */
+:root:not(.dark) { --lime: #6a4aef; }
+.dark { --lime: #a08cff; --lime-ink: #17171c; }
+main summary, .t-main summary { min-height: 24px; }
+:is(main, .t-main) table th { font-size: 12px !important; }
+.shell-group, .shell-kbd, .shell-badge { font-size: 12px; }
+.kpi b { font-size: 28px; }
+:is(main, .t-main) a > b { font-size: 16px; } /* имя ученика или название в строке-ссылке — «название в строке» */

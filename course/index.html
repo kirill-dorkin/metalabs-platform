@@ -141,7 +141,7 @@
   <div id="list"></div>
   </div>
   <footer><a class="credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a><br>
-    <span id="keys" hidden>«Страница урока» — ссылка для группы, поля для CRM, присутствие и результаты теста. «Презентация» — урок без трансляции.<br>
+    <span id="keys" hidden>Название урока — его страница: ссылка для группы, поля для CRM, присутствие и результаты теста. «Презентация» — урок без трансляции.<br>
     Клавиши в презентации: <kbd>←</kbd> <kbd>→</kbd> слайды · <kbd>Пробел</kbd> шаг · <kbd>G</kbd> все слайды · <kbd>N</kbd> заметки · <kbd>L</kbd> практика на трансляции · <kbd>F</kbd> полный экран.</span></footer>
 </main>
 <script>
@@ -157,7 +157,7 @@
       // приветствие по времени суток и дата — «где я и когда» (образец Кирилла 20.11, «Hello Stevens»)
       const h = new Date().getHours();
       document.querySelector('.page-h').textContent = program ? 'Программа курса' : (h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер');
-      document.getElementById('crumb').textContent = program ? 'Кабинет ментора' : 'Сегодня';
+      document.getElementById('crumb').style.display = program ? 'none' : ''; // «Сегодня» — над приветствием (это раздел); в «Программе курса» заголовок и есть раздел
       document.getElementById('catalog').hidden = !program;
       document.getElementById('progLinks').hidden = !program;
       document.getElementById('keys').hidden = !program; // подсказка по презентации — в «Программе курса», не на «Сегодня» (docs/UX.md 3.2)
@@ -250,10 +250,12 @@
     const id = lid(t, l), path = '/' + id + '/';
     if (l.exam) return '<div class="acts"><a class="btn main' + (big ? '' : ' sm') + '" href="/teacher/#/exams">Итоговый тест</a></div>';
     if (!l.ready) return '<span class="tag">готовится</span>';
-    return '<div class="acts"><a class="btn' + (big ? ' main' : ' sm') + '" href="/teacher/#/l/' + id + '" data-go="' + id + '">Страница урока</a><a class="btn' + (big ? '' : ' sm') + '" href="' + path + '" data-go="' + id + '">Презентация</a></div>';
+    // в списке (21.11): строка сама ведёт на страницу урока (как строки групп) — в кнопках только «Презентация»; 24 пары одинаковых кнопок — шум
+    if (!big) return '<div class="acts"><a class="btn sm" href="' + path + '" data-go="' + id + '">Презентация</a></div>';
+    return '<div class="acts"><a class="btn main" href="/teacher/#/l/' + id + '" data-go="' + id + '">Страница урока</a><a class="btn" href="' + path + '" data-go="' + id + '">Презентация</a></div>';
   };
   const extra = (t, l) => (!l.ready || l.exam ? '' : '<div class="more"><a href="/view/?l=' + lid(t, l) + '&p=homework" target="_blank" rel="noopener">ТЗ домашки</a>' + (l.self ? '<a href="/' + lid(t, l) + '/?self#1" target="_blank" rel="noopener">Как видит ученик</a>' : '') + '</div>');
-  const row = (t, l, withTrack) => '<div class="row' + (l.ready || l.exam ? '' : ' soon') + (mem('ml-home-last') === lid(t, l) ? ' last' : '') + '"><span class="n">#' + l.n + '</span><div><h3>' + (withTrack ? '<em>' + esc(t.short || t.name) + '</em>' : '') + esc(l.title) + ((window.ML_NEXT || {})[lid(t, l)] || []).map((x) => ' <span class="gnext">следующий · ' + esc(x) + '</span>').join('') + '</h3><div class="hw">' + (l.exam ? esc(l.hw) : 'ДЗ: ' + esc(l.hw)) + '</div>' + extra(t, l) + '</div>' + actions(t, l) + '</div>';
+  const row = (t, l, withTrack) => '<div class="row' + (l.ready || l.exam ? '' : ' soon') + (mem('ml-home-last') === lid(t, l) ? ' last' : '') + '"><span class="n">#' + l.n + '</span><div><h3>' + (withTrack ? '<em>' + esc(t.short || t.name) + '</em>' : '') + (l.ready && !l.exam ? '<a class="row-link" href="/teacher/#/l/' + lid(t, l) + '" data-go="' + lid(t, l) + '">' + esc(l.title) + '</a>' : esc(l.title)) + ((window.ML_NEXT || {})[lid(t, l)] || []).map((x) => ' <span class="gnext">следующий · ' + esc(x) + '</span>').join('') + '</h3><div class="hw">' + (l.exam ? esc(l.hw) : 'ДЗ: ' + esc(l.hw)) + '</div>' + extra(t, l) + '</div>' + actions(t, l) + '</div>';
   const examHtml = (b) => {
     const names = b.tracks.map((id) => byId[id].name).join(' + ');
     // блок 1 с 20.11: у HTML&CSS и Git — свои итоговые тесты (уроки-тесты в конце разделов)

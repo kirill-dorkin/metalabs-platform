@@ -53,7 +53,7 @@ async function renderList() {
     return g.count ? `${students(g.count)}${online ? ` · онлайн ${online}` : ''}` : 'учеников пока нет';
   };
   app.innerHTML = `<main class="tq-page">
-    <section class="tq-head"><div><span class="eyebrow">Группы</span><h1 class="title" style="font-size:40px">${showArch ? 'Архив групп' : 'Группы'}</h1>
+    <section class="tq-head"><div><h1 class="title" style="font-size:40px">${showArch ? 'Архив групп' : 'Группы'}</h1>
       <p class="note" style="margin-top:8px;max-width:680px">Нажмите на группу — откроются её уроки, ученики, посещаемость и успеваемость.</p></div>
       ${archived.length ? `<a class="text-btn" href="${showArch ? '#/groups' : '#/groups?archived'}">${showArch ? '← Действующие группы' : `Архив групп: ${archived.length}`}</a>` : ''}</section>
     ${showArch ? `<div class="gp-grid">${list.map((g) => `<a class="card gp-card" href="#/groups/${g.id}"><span class="eyebrow" style="margin:0">${modes(g)}</span><h2>${esc(g.title)}</h2><span class="muted small">Ученики, посещаемость, тесты →</span></a>`).join('')}</div>`
@@ -130,7 +130,7 @@ async function loadAnketa(g, again) {
   const addForm = (open) => `<form class="gp-add" id="invForm" novalidate>
       <label class="field"><span>${open ? 'Имя и номер WhatsApp — по одному в строке' : 'Добавить номера'}</span><textarea class="input" name="list" rows="${open ? 6 : 3}" placeholder="Даулет +996 704 932 742&#10;Билал 0509 208 079&#10;Марат +7 925 799-61-80"></textarea>
       <small>Имя — как у вас в контактах: им начнётся сообщение. Номер — любой записью: +996 …, 0555 …, +7 …. Можно вставить из контактов или таблицы. Кому ссылка уже создана — повторно не добавится.</small></label>
-      <div class="gp-add-row"><button class="action">Создать ссылки</button></div>
+      <div class="gp-add-row"><button class="action secondary">Создать ссылки</button></div>
       <div class="error hidden" id="invErr"></div></form>`;
   const status = (i) => {
     const st = stateOf(i);
@@ -254,7 +254,7 @@ function careCard(an) {
       <div class="actions care-acts">${off ? `<button type="button" class="action ghost sm" data-care-back="${esc(x.studentId)}">Вернуть в список</button>` : `<button type="button" class="action secondary sm" data-care-write="${esc(x.studentId)}">Написать</button>`}
         <button type="button" class="action ghost sm" data-care-note="${esc(x.studentId)}">${x.note ? 'Заметка / отложить' : 'Добавить заметку / отложить'}</button></div></li>`;
   return `<section class="card" id="careCard">
-    <div class="gp-card-head"><h3>Нужно внимание${an.attention.length ? ' — ' + an.attention.length : ''}</h3>${an.attention.length ? '<button type="button" class="action sm" data-care-write="' + esc(an.attention[0].studentId) + '">Написать всем по очереди</button>' : ''}</div>
+    <div class="gp-card-head"><h3>Нужно внимание${an.attention.length ? ' — ' + an.attention.length : ''}</h3>${an.attention.length ? '<button type="button" class="action secondary sm" data-care-write="' + esc(an.attention[0].studentId) + '">Написать всем по очереди</button>' : ''}</div>
     ${an.attention.length ? `<p class="note" style="margin:0 0 10px">Причины — по платформе: посещаемость, тесты уроков, практика, анкета. «Написать» — готовое сообщение в WhatsApp, текст можно поправить. Знаете причину («уехал», «болеет») — добавьте заметку и отложите.</p>
       <ul class="care-list">${an.attention.map((x) => row(x, false)).join('')}</ul>`
       : '<p class="note">Никого: пропусков подряд, низкого присутствия, непройденных тестов и несданной практики нет.</p>'}
@@ -413,9 +413,8 @@ async function renderGroup(id) {
 
   app.innerHTML = `<main class="tq-page">
     <section class="tq-head"><div><nav class="lp-crumbs" aria-label="Где вы"><a href="#/groups">Группы</a><span>›</span><b>${esc(g.title)}</b></nav>
-      <span class="eyebrow" style="margin:16px 0 6px">${g.archived ? 'Группа в архиве · ' : 'Группа · '}${g.count ? students(g.count) : 'учеников пока нет'}</span>
-      <h1 class="title" style="font-size:40px">${esc(g.title)}</h1>
-      <p class="note" style="margin-top:6px">${esc([schedText(g.schedule), nextL ? 'следующий урок — ' + nextL.name + (nextL.title ? '. ' + nextL.title : '') : ''].filter(Boolean).join(' · ') || 'Расписание и место в программе — во вкладке «Расписание и настройки»')}</p></div>
+      <h1 class="title" style="font-size:40px;margin-top:16px">${esc(g.title)}</h1>
+      <p class="note" style="margin-top:6px">${esc([(g.archived ? 'в архиве · ' : '') + (g.count ? students(g.count) : 'учеников пока нет'), schedText(g.schedule), nextL ? 'следующий урок — ' + nextL.name + (nextL.title ? '. ' + nextL.title : '') : ''].filter(Boolean).join(' · ') || 'Расписание и место в программе — во вкладке «Расписание и настройки»')}</p></div>
       <div class="actions">${nextL ? `<a class="action" href="#/l/${esc(nextL.id)}?g=${g.id}">▶ Начать урок ${esc(nextL.name)}</a>` : ''}${an.attendance.last ? `<button type="button" class="action secondary" id="toSupport" title="${esc(an.attendance.last.title + ' · ' + meetingWhen(an.attendance.last))}">Отправить саппорту</button>` : ''}</div></section>
     <section class="gh-kpis">
       <div class="gh-kpi"><span>Присутствие</span><b>${an.attendance.presence !== null && an.attendance.presence !== undefined ? an.attendance.presence + '%' : '—'}</b><span>${an.attendance.meetings.length ? `за ${an.attendance.meetings.length} ${plural(an.attendance.meetings.length, 'занятие', 'занятия', 'занятий')}` : 'занятий ещё не было'}</span></div>
@@ -432,8 +431,8 @@ async function renderGroup(id) {
     <details class="card lp-more"><summary><b>Профиль группы и слабые темы</b> <span class="muted small">— по последним урокам</span></summary><div id="profileBox"></div><div id="skillsBox"></div></details></div>
     <div class="lp-pane" data-gpane="care">${mg && mg.into ? '' : careCard(an)}</div>
     <div class="lp-pane" data-gpane="students">
-    ${g.archived ? '' : '<div id="anketaBox"></div>'}
     ${studentsCard}
+    ${g.archived ? '' : '<div id="anketaBox"></div>'}
     <div id="linksBox"></div>
     <div id="latinBox"></div>
     <div id="guestsBox"></div></div>
