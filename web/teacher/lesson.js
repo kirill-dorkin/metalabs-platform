@@ -67,7 +67,7 @@ export async function route(parts, query) {
   let gid = pickGroup(groups, query.get('g') ?? undefined);
   if (query.get('g') === null && nextFor.length && !nextFor.includes(gid)) gid = nextFor[0];
   store.set('ml_group', gid);
-  S = { tab: query.get('tab'), id, groups, gid, rooms, prog, reviews: reviews.filter((r) => r.anchor === id), hasQuiz: id.startsWith('review/') || quizzes.some((q) => q.id === id), course: courseLesson(id), openRows: new Set(), hw: null };
+  S = { tab: query.get('tab'), byGroup: query.get('g') !== null, id, groups, gid, rooms, prog, reviews: reviews.filter((r) => r.anchor === id), hasQuiz: id.startsWith('review/') || quizzes.some((q) => q.id === id), course: courseLesson(id), openRows: new Set(), hw: null };
   render();
 }
 
@@ -221,7 +221,7 @@ function resultsHtml(d) {
 
 // Проверка урока по правилам презентации (SPEC.md, модуль 6): для автора — что сократить, где добавить действие
 function rulesShell() {
-  if (S.id.startsWith('review/')) return '';
+  if (S.id.startsWith('review/') || S.byGroup) return ''; // проверка урока — для автора, в «Программе курса» (docs/UX.md 3.6)
   return '<section class="card lp-rules" id="lpRules" hidden></section>';
 }
 async function loadRules() {
@@ -268,7 +268,7 @@ function showTab(k) {
 // «Где я»: Группы › Группа 15 › JavaScript #14 и соседние уроки этой группы (← →); без группы — к программе курса
 function crumbs() {
   const g = group(), c = S.course;
-  if (!g || !c) return '<a class="text-btn" href="/?view=program">← Программа курса</a>';
+  if (!S.byGroup || !g || !c) return `<nav class="lp-crumbs" aria-label="Где вы"><a href="/?view=program">Программа курса</a><span>›</span><b>${c ? esc(c.t.prefix || c.t.name) + ' #' + c.l.n : ''}</b></nav>`; // урок курса: путь из «Программы», группы — переключателем ниже
   const list = c.t.lessons.filter((l) => !l.exam), i = list.findIndex((l) => l.n === c.l.n);
   const to = (l, txt) => (l ? `<a class="text-btn" href="#/l/${c.t.id}/${String(l.n).padStart(2, '0')}?g=${g.id}" title="${esc(c.t.prefix || c.t.name)} #${l.n}. ${esc(l.title)}">${txt}</a>` : '');
   return `<nav class="lp-crumbs" aria-label="Где вы"><a href="#/groups">Группы</a><span>›</span><a href="#/groups/${g.id}?tab=lessons">${esc(g.title)}</a><span>›</span><b>${esc(c.t.prefix || c.t.name)} #${c.l.n}</b>
@@ -285,7 +285,7 @@ function render() {
       ${c ? `<span class="eyebrow lp-track" style="margin:16px 0 6px;--c:${esc(c.t.color)}">${esc(c.t.name)} · урок ${c.l.n}</span>` : '<span class="eyebrow" style="margin:16px 0 6px"> </span>'}
       <h1 class="title lp-title">${esc(title)}</h1>
       ${c && c.l.hw ? `<p class="note" style="margin-top:8px">ДЗ: ${esc(c.l.hw)} · <a href="/view/?l=${S.id}&p=homework" target="_blank" rel="noopener">ТЗ онлайн</a></p>` : ''}
-      ${groupBar()}
+      ${S.byGroup ? '' : groupBar()}
     </section>
     ${tabsHtml(review)}
     ${review ? '' : `<div class="lp-pane" data-pane="prep">${beforeHtml()}${rulesShell()}</div><div class="lp-pane" data-pane="lesson">${duringHtml()}</div>`}
@@ -684,7 +684,7 @@ async function loadCrm() {
     ${zips.some(([f]) => /^(joint|solo|homework)\.zip$/.test(f)) ? row('Коды заданий<br><b>для VS Code</b>', zips.filter(([f]) => /^(joint|solo|homework)\.zip$/.test(f)).map(([f, what]) => { const c = taskCode(id, f.replace('.zip', '')); return `<span class="mono"><b>${esc(c)}</b></span> <span class="muted small">— ${esc(what)}</span> <button type="button" class="text-btn" data-copy="${esc(c)}">Копировать</button>`; }).join('<br>'), '<a class="action secondary sm" href="/vscode/" target="_blank" rel="noopener">Как поставить</a>') : ''}
     ${r ? row('Ссылка урока', `<span class="mono">${esc(roomUrl(r.code))}</span>`, btn(roomUrl(r.code), 'Копировать', true)) : row('Ссылка урока', `<span class="muted">${S.gid ? 'ещё нет — кнопка «Создать ссылку» выше' : 'выберите группу вверху'}</span>`, '')}
     ${links.map(([n, u]) => row(`Доп. ссылка<br><b>${esc(n)}</b>`, `<span class="mono small">${esc(u)}</span>`, btn(u, 'Копировать ссылку') + btn(n, 'Копировать название'))).join('')}
-    ${text ? row('Описание ДЗ', `<pre class="lp-crm-pre">${esc(text)}</pre>`, btn(text)) : ''}
+    ${text ? row('Описание ДЗ', `<details class="lp-more"><summary>Показать описание</summary><pre class="lp-crm-pre">${esc(text)}</pre></details>`, btn(text)) : ''}
   </div>`;
   $('[data-zips]', box).onclick = () => zips.forEach(([f], i) => setTimeout(() => { const a = document.createElement('a'); a.href = '/' + id + '/materials/' + f; a.download = f; document.body.append(a); a.click(); a.remove(); }, i * 600));
 }
