@@ -156,7 +156,7 @@
     if (teacher) {
       // приветствие по времени суток и дата — «где я и когда» (образец Кирилла 20.11, «Hello Stevens»)
       const h = new Date().getHours();
-      document.querySelector('.page-h').textContent = program ? 'Программа курса' : (h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер') + ' 👋';
+      document.querySelector('.page-h').textContent = program ? 'Программа курса' : (h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер');
       document.getElementById('crumb').textContent = program ? 'Кабинет ментора' : 'Сегодня';
       document.getElementById('datePill').textContent = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
       document.getElementById('catalog').hidden = !program;
