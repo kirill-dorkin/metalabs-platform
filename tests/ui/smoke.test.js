@@ -1093,3 +1093,13 @@ ui('«Как думаете»: код в карточках читается (н
   }
   assert.deepEqual(errors(), []);
 });
+
+ui('программа курса по ссылке: без входа, все темы из карты курса, без домашних и ссылок на уроки', async () => {
+  await open('/program/', { teacher: false });
+  assert.ok(await waitFor("document.querySelectorAll('.trk li').length > 50"), 'список тем');
+  const text = await evaluate('document.body.textContent');
+  for (const t of ['Блок 1. Вёрстка и Git', 'Принципы HTML', 'Первая команда и переменные', 'Финальный хакатон: безопасный FullStack']) assert.ok(text.includes(t), t);
+  assert.ok(!text.includes('Визитка в консоли'), 'домашних заданий нет');
+  assert.equal(await evaluate("document.querySelectorAll('main a').length"), 0, 'ссылок на уроки нет');
+  assert.deepEqual(errors(), []);
+});

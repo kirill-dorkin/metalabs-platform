@@ -126,7 +126,8 @@
   <section id="todo" hidden></section>
   <section id="groupsToday" hidden></section>
   <div id="catalog">
-  <p class="prog-links" id="progLinks" hidden>Уроки для подготовки: слайды, материалы, ответы и тесты. Урок конкретной группы — в «Группы» → группа → «Уроки». <a href="/teacher/#/exams">Итоговые тесты блоков →</a></p>
+  <p class="prog-links" id="progLinks" hidden>Уроки для подготовки: слайды, материалы, ответы и тесты. Урок конкретной группы — в «Группы» → группа → «Уроки». <a href="/teacher/#/exams">Итоговые тесты блоков →</a><br>
+    Отправить программу (только темы, без входа): <a href="/program/" target="_blank" rel="noopener">открыть</a> · <button type="button" class="btn" id="copyProg" onclick="navigator.clipboard.writeText(location.origin + '/program/').then(() => { this.textContent = 'Скопировано ✓'; }, () => prompt('Скопируйте:', location.origin + '/program/'))">Скопировать ссылку</button></p>
   <div class="sec-h cat-h"><h2>Все уроки курса</h2><input class="search" id="q" type="search" placeholder="Поиск: номер или тема урока" autocomplete="off"></div>
   <div class="bar"><div class="tabs" id="tabs" role="tablist"></div></div>
   <p class="about" id="about"></p>
