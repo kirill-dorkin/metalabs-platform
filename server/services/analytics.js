@@ -154,7 +154,7 @@ export async function overview(now = Date.now()) {
     // ссылку на это занятие саппорту уже создавали — «Сегодня» не просит отправить ещё раз
     const meeting = m ? { ...m, shared: !!(await db.get('SELECT token FROM share_links WHERE meeting_id = ? LIMIT 1', [m.id])) } : m;
     out.push({
-      id: g.id, title: g.title, count: a.group.count, online: a.group.online,
+      id: g.id, title: g.title, count: a.group.count, online: a.group.online, createdAt: Number(g.createdAt || 0) || null, // пары до появления группы — не «не было»
       set: a.program.set, current: a.program.current, done: a.program.done, total: a.program.total,
       // последний пройденный урок по каждому направлению — к нему относятся сегодняшние тесты группы
       last: a.program.tracks.filter((t) => t.last && t.status !== 'locked').map((t) => t.last.id),

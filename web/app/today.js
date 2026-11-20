@@ -101,6 +101,30 @@ export function pickNow(groups, rooms = {}, now = Date.now()) {
   return { kind: 'none', title: 'Всё сделано', sub: 'Групп с уроками впереди нет', label: '' };
 }
 
+// «Расписание» (21.11): неделя по дням — пары каждой группы с состоянием, как в «Парах сегодня».
+// rows: [{ g (из groups-overview), upcoming (уроки группы по порядку, со следующего), meetings (прошедшие занятия: lessonId, name,
+// startedAt, here, expected) }] → 7 дней [{ date, today, past, items: [{ at, gid, group, lesson, state, href, here?, expected? }] }]
+export function weekView(rows, weekStart, now = Date.now()) {
+  const items = [];
+  for (const { g, upcoming, meetings } of rows) {
+    for (const x of weekOf(g.schedule, meetings, upcoming, weekStart, now)) {
+      const base = { at: x.at, gid: g.id, group: g.title };
+      if (x.meeting) { items.push({ ...base, state: 'done', lesson: x.meeting.name, href: lessonPage(g, x.meeting.lessonId, 'lesson'), here: x.meeting.here ?? null, expected: x.meeting.expected ?? null }); continue; }
+      if (x.missed) { if (!(g.createdAt && x.at < g.createdAt)) items.push({ ...base, state: 'missed', lesson: '', href: '/teacher/#/groups/' + g.id }); continue; } // до появления группы в платформе — не «не было»
+      // идущее занятие в прошедшие не входит — это пара сегодня, у которой трансляция идёт
+      const live = !!(g.meeting && g.meeting.live && sameDay(x.at, now) && Math.abs(g.meeting.startedAt - x.at) <= 90 * MIN);
+      const started = now >= x.at;
+      items.push({ ...base, state: live ? 'live' : started ? 'due' : 'later', lesson: x.lesson.name + '. ' + x.lesson.title, href: lessonPage(g, x.lesson.id, live || started ? 'lesson' : 'prep') });
+    }
+  }
+  items.sort((a, b) => a.at - b.at);
+  // «следующая» — только на неделе, где сейчас (на других неделях первая пара — не обязательно ближайшая)
+  if (now >= weekStart && now < weekStart + 7 * 24 * 3600_000) { const nx = items.find((p) => p.state === 'later'); if (nx) nx.state = 'next'; }
+  const d0 = new Date(now); d0.setHours(0, 0, 0, 0);
+  return Array.from({ length: 7 }, (_, k) => { const d = new Date(weekStart); d.setDate(d.getDate() + k); return d.getTime(); })
+    .map((date) => ({ date, today: sameDay(date, now), past: date < d0.getTime(), items: items.filter((i) => sameDay(i.at, date)) }));
+}
+
 // дело из «Дел» уже показано в «Сейчас»? (21.11: «Нужно внимание» повторялось) «Нужно внимание» в «Сейчас» — сводка по всем
 // группам, значит, все такие дела; «Отправить саппорту» и «Задать расписание» — дело той же группы
 export const inNow = (n, x) => (n.kind === 'care' && x.kind === 'care') || (n.kind === 'support' && x.kind === 'support' && x.group === n.support)

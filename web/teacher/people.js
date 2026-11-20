@@ -1,7 +1,7 @@
 // Кабинет · «Расписание» (#/schedule) — неделя занятий всех групп; «Ученики» (#/students) — все ученики всех групп.
 // Данные — те же, что у страниц групп: /api/teacher/groups-overview, /groups, /groups/<id>, /groups/<id>/analytics.
 import { $, api, esc, pctClass } from '/app/core.js';
-import { weekOf } from '/app/today.js';
+import { weekView } from '/app/today.js';
 
 const app = $('#app');
 const DAY = 86_400_000;
@@ -11,7 +11,11 @@ const dm = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', mo
 const monday = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() || 7) - 1)); return d.getTime(); };
 const fail = (e) => { app.innerHTML = `<main class="tq-page"><div class="callout red">${esc(e.message)}</div></main>`; };
 
-// ───────── Расписание: строка на день, в ней занятия групп по времени
+// ───────── Расписание (21.11, docs/UX.md §5ж): неделя колонками по дням, как в календаре; пара — карточка: время, группа, урок,
+// состояние — теми же словами, что «Пары сегодня»; нажатие — туда, где с этой парой работают (урок, кто был, подготовка).
+// Зачем страница: увидеть неделю целиком и к чему готовиться; оглянуться — что прошло и кто был; найти группы без расписания.
+const STATE = { live: '● идёт', done: 'прошла', missed: 'трансляции не было', due: 'началась — урок не начат', next: 'следующая', later: '' };
+const WDL = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
 export async function renderSchedule(query) {
   const shift = Number(query?.get('w')) || 0; // ?w=1 — следующая неделя, ?w=-1 — прошлая
   const start = monday(Date.now()) + shift * 7 * DAY;
@@ -20,7 +24,7 @@ export async function renderSchedule(query) {
     ov = await api('/api/teacher/groups-overview');
     an = await Promise.all(ov.map((g) => api('/api/teacher/groups/' + g.id + '/analytics').catch(() => null)));
   } catch (e) { return fail(e); }
-  const items = [];
+  const rows = [];
   ov.forEach((g, i) => {
     const a = an[i];
     if (!a || !g.set) return;
@@ -28,32 +32,23 @@ export async function renderSchedule(query) {
     const t = a.program.tracks.find((x) => x.status === 'open');
     const from = t ? t.lessons.findIndex((l) => t.next && l.id === t.next.id) : -1;
     const upcoming = from >= 0 ? t.lessons.slice(from).map((l) => ({ id: l.id, name: t.prefix + ' #' + l.n, title: l.title })) : [];
-    const meetings = a.attendance.meetings.map((m) => ({ ...m, lessonId: m.lesson, startedAt: m.date }));
-    for (const x of weekOf(g.schedule, meetings, upcoming, start)) items.push({ ...x, g });
+    rows.push({ g, upcoming, meetings: a.attendance.meetings.map((m) => ({ ...m, lessonId: m.lesson, startedAt: m.date })) });
   });
+  const days = weekView(rows, start);
+  // воскресенье — только если в нём есть пары (у групп MetaLabs пар в воскресенье нет: пустая колонка — шум)
+  const shown = days.filter((d, k) => k < 6 || d.items.length);
+  const status = (x) => (x.state === 'done' && x.expected ? (x.here === x.expected ? 'прошла · были все' : 'прошла · были ' + x.here + ' из ' + x.expected) : STATE[x.state]);
+  const card = (x) => `<a class="wk-c is-${x.state}" href="${esc(x.href)}"><time>${hm(x.at)}</time><b>${esc(x.group)}</b>${x.lesson ? `<span>${esc(x.lesson)}</span>` : ''}${status(x) ? `<em>${esc(status(x))}</em>` : ''}</a>`;
   const noSched = ov.filter((g) => g.set && !(g.schedule || []).length);
-  const days = Array.from({ length: 7 }, (_, k) => start + k * DAY);
-  const today = new Date().toDateString();
-  const row = (x) => {
-    const g = x.g;
-    if (x.meeting) {
-      const m = x.meeting;
-      return `<a class="sc-item done" href="#/l/${esc(m.lessonId)}?g=${esc(g.id)}&tab=lesson"><span class="sc-t">${hm(m.startedAt)}</span><b>${esc(g.title)}</b><span>${esc(m.name)}</span><span class="pc ${pctClass(m.percent)}">был${m.percent === 100 ? 'и все' : 'о ' + m.percent + '%'}</span></a>`;
-    }
-    if (x.missed) return `<div class="sc-item missed"><span class="sc-t">${hm(x.at)}</span><b>${esc(g.title)}</b><span class="muted">трансляции не было</span></div>`;
-    return `<a class="sc-item" href="#/l/${esc(x.lesson.id)}?g=${esc(g.id)}&tab=prep"><span class="sc-t">${hm(x.at)}</span><b>${esc(g.title)}</b><span>${esc(x.lesson.name)}. ${esc(x.lesson.title)}</span><span class="muted">подготовиться →</span></a>`;
-  };
-  app.innerHTML = `<main class="tq-page">
-    <section class="tq-head"><div><span class="eyebrow">Расписание</span>
-      <h1 class="title" style="font-size:40px">${dm(start)} — ${dm(start + 6 * DAY)}</h1>
-      <p class="note">Прошедшие занятия — с присутствием, будущие — урок по программе группы. Нажмите — откроется урок этой группы.</p></div>
-      <div class="actions"><a class="action secondary" href="#/schedule?w=${shift - 1}">← Неделя назад</a>${shift ? '<a class="action secondary" href="#/schedule">Эта неделя</a>' : ''}<a class="action secondary" href="#/schedule?w=${shift + 1}">Неделя вперёд →</a></div></section>
-    ${noSched.length ? `<div class="callout orange" style="margin-bottom:16px">Нет расписания пар: ${noSched.map((g) => `<a href="#/groups/${esc(g.id)}?tab=settings">${esc(g.title)}</a>`).join(', ')} — их занятия здесь не видны.</div>` : ''}
-    <section class="card sc-week">${days.map((d) => {
-      const list = items.filter((x) => new Date(x.at).toDateString() === new Date(d).toDateString());
-      return `<div class="sc-day${new Date(d).toDateString() === today ? ' today' : ''}"><div class="sc-d"><b>${WD[new Date(d).getDay()]}</b><span>${new Date(d).getDate()}</span></div>
-        <div class="sc-list">${list.length ? list.map(row).join('') : '<span class="muted small">—</span>'}</div></div>`;
-    }).join('')}</section>
+  const total = days.reduce((n, d) => n + d.items.length, 0);
+  app.innerHTML = `<main class="tq-page wk-page">
+    <section class="tq-head wk-head"><div><h1 class="title">Расписание</h1><p class="page-date">${dm(start)} — ${dm(start + 6 * DAY)}${shift === 0 ? ' · эта неделя' : ''}</p></div>
+      <nav class="wk-nav" aria-label="Недели"><a class="wk-arrow" href="#/schedule?w=${shift - 1}" aria-label="Прошлая неделя">‹</a><a class="wk-now${shift === 0 ? ' on' : ''}" href="#/schedule"${shift === 0 ? ' aria-current="true"' : ''}>Эта неделя</a><a class="wk-arrow" href="#/schedule?w=${shift + 1}" aria-label="Следующая неделя">›</a></nav></section>
+    ${noSched.length ? `<div class="wk-warn"><span>Нет расписания пар — на этой странице их не видно:</span>${noSched.map((g) => `<a class="action secondary sm" href="#/groups/${esc(g.id)}?tab=settings">${esc(g.title)}: задать</a>`).join('')}</div>` : ''}
+    <section class="wk" style="--days:${shown.length}">${shown.map((d) => `<div class="wk-day${d.today ? ' is-today' : ''}${d.past ? ' is-past' : ''}${d.items.length ? '' : ' is-empty'}">
+      <div class="wk-dh"><b>${WD[new Date(d.date).getDay()]}</b><span>${new Date(d.date).getDate()}</span><i class="wk-full">${WDL[new Date(d.date).getDay()]}, ${dm(d.date)}${d.today ? ' · сегодня' : ''}</i></div>
+      <div class="wk-list">${d.items.length ? d.items.map(card).join('') : d.today ? '<span class="wk-none">Сегодня пар нет</span>' : ''}</div></div>`).join('')}</section>
+    ${total ? '' : `<p class="wk-empty">${noSched.length === ov.filter((g) => g.set).length ? 'Пары появятся, когда у групп будет расписание.' : 'На этой неделе пар нет.'}</p>`}
   </main>`;
 }
 
