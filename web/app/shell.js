@@ -55,7 +55,7 @@ const themeLabel = () => (document.documentElement.classList.contains('dark') ? 
 export function mountShell(el, active, { extra = '' } = {}) {
   el.classList.add('shell');
   document.body.classList.add('has-shell');
-  el.innerHTML = '<a class="shell-brand" href="/"><i>{ }</i>MetaLabs</a>'
+  el.innerHTML = '<a class="shell-brand" href="/"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
     + '<div class="shell-find"><kbd class="shell-kbd">/</kbd><input type="search" class="shell-find-in" placeholder="Найти ученика" aria-label="Найти ученика по имени или номеру WhatsApp" autocomplete="off"><div class="shell-find-list" role="listbox" hidden></div></div>'
     + '<nav aria-label="Разделы">' + SECTIONS.map(([id, href, name, icon]) => (GROUP[id] ? '<small class="shell-group">' + GROUP[id] + '</small>' : '') + '<a href="' + href + '" data-nav="' + id + '"' + (id === active ? ' aria-current="page"' : '') + '>' + icon + '<span>' + name + '</span></a>').join('') + '</nav>'
     + extra + '<span class="shell-sp"></span><div class="shell-foot"><button type="button" class="shell-btn shell-help" data-help hidden title="Что здесь и зачем — подсказки по этой странице" aria-label="Подсказки по этой странице">? Подсказки</button><button type="button" class="shell-btn" data-theme-toggle>' + themeLabel() + '</button><a class="shell-btn" href="/projects/" data-nav="projects"' + (active === 'projects' ? ' aria-current="page"' : '') + '>Марафон</a><a class="shell-btn" href="/teacher/#/admin" data-nav="admin" title="Резервные копии и перенос данных"' + (active === 'admin' ? ' aria-current="page"' : '') + '>База</a><button type="button" class="shell-btn" data-logout>Выйти</button></div>';
