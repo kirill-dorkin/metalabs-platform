@@ -71,9 +71,11 @@ async function checkCode() {
   $('#next').textContent = 'Проверяем…';
   try {
     const r = await api('/api/exam/check-code', { method: 'POST', body: { code: c, device: deviceId() } });
-    if (!r.open) throw new Error('Вход в это тестирование закрыт преподавателем.');
+    if (!r.open) throw new Error(r.timeUp ? 'Время на этот тест вышло. Напишите преподавателю.' : 'Вход в это тестирование закрыт преподавателем.');
     code = c;
-    $('#sessTitle').textContent = r.title;
+    // можно пройти и позже, из дома — до конца срока (обычно 2 дня после урока)
+    const until = r.openUntil ? new Date(r.openUntil).toLocaleString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+    $('#sessTitle').textContent = r.title + (until ? ' · пройти до ' + until : '');
     $('#heroEyebrow').textContent = r.title;
     const h = Math.floor(r.durationMin / 60), m = r.durationMin % 60;
     $('#step3Label').textContent = '03 · ' + (h ? `${h} ${plural(h, 'час', 'часа', 'часов')}` : '') + (m ? ` ${m} мин` : '') + ' на тест';

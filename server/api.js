@@ -415,7 +415,7 @@ export function createApi() {
     const s = await exam.getSession(req.params.id);
     const attempts = await exam.attemptsOfSession(s.id);
     const view = exam.sessionView(await exam.getSession(s.id));
-    res.json({ session: view, attempts: attempts.map(exam.attemptSummary), serverNow: Date.now(), bank: exam.examList().find((b) => b.id === view.block)?.stats });
+    res.json({ session: view, attempts: attempts.map((a) => exam.attemptSummary(a, view)), serverNow: Date.now(), bank: exam.examList().find((b) => b.id === view.block)?.stats });
   }));
   T.patch('/sessions/:id', wrap(async (req, res) => res.json(await exam.updateSession(req.params.id, req.body || {}))));
   T.delete('/sessions/:id', wrap(async (req, res) => { await exam.deleteSession(req.params.id); res.json({ ok: true }); }));

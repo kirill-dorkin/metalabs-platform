@@ -871,7 +871,7 @@ function testsCard(g, j) {
   const cell = (r, c) => {
     const v = r.cells[c.id];
     if (!v) return `<td class="att-cell ${r.inRoster ? 'gp-gap' : 'none'}">${r.inRoster ? '<b>Не проходил</b>' : '—'}</td>`;
-    if (c.exam) return `<td class="tq-cell ${pctClass(v.best)}">${v.best}%${tries(v)}</td>`;
+    if (c.exam) return `<td class="tq-cell ${pctClass(v.best)}">${v.best}%${tries(v)}${v.late ? `<span class="gp-tries">позже · ${new Date(v.late).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</span>` : ''}</td>`;
     return `<td class="att-cell ${v.passed ? 'good' : 'bad'}"><b>${v.passed ? 'Пройден' : 'Не пройден'}</b><span>тест ${v.best}%</span>${tries(v)}</td>`;
   };
   return `<section class="card">
@@ -903,7 +903,7 @@ export async function renderStudent(id) {
   };
   const lesson = (l) => {
     const c = l.cell;
-    if (l.exam) return `<tr><td><b>${esc(l.title)}</b></td><td>${c ? `<span class="pc ${pctClass(c.best)}">${c.best}%</span>` : '<span class="muted">не сдавал</span>'}</td><td>${c ? c.tries : ''}</td></tr>`;
+    if (l.exam) return `<tr><td><b>${esc(l.title)}</b></td><td>${c ? `<span class="pc ${pctClass(c.best)}">${c.best}%</span>${c.late ? ` <span class="muted small">позже · ${new Date(c.late).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</span>` : ''}` : '<span class="muted">не сдавал</span>'}</td><td>${c ? c.tries : ''}</td></tr>`;
     return `<tr><td><a href="#/l/${l.id}?g=${d.group.id}"><b>${esc(l.title)}</b></a></td><td>${c ? `<span class="pill ${c.passed ? 'lime' : 'orange'}">${c.passed ? 'урок пройден' : 'не пройден'}</span> <span class="muted small">лучший тест ${c.best}%</span>` : '<span class="pill red">тест не проходил</span>'}</td><td>${c ? c.tries : ''}</td></tr>`;
   };
   setTimeout(() => { const b = document.getElementById('shareMe'); if (b) b.onclick = () => shareReport({ id: s.id, fullName: s.fullName, firstName: s.fullName.split(' ')[1], phone: s.phone, parentPhone: s.parentPhone }); }, 0);

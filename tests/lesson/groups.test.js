@@ -200,3 +200,56 @@ test('«прошёл урок» отдельно от «присутствова
     await call('PUT', '/api/teacher/settings/attendance', { passPercent: 70 });
   } finally { server.close(); }
 });
+
+// 20.11, Кирилл: «и онлайн можно пройти, и после — если на уроке нет времени; фиксировать, кто проходил после и когда; 2 дня хватит»
+test('итоговый позже: 2 дня на тест онлайн, «позже · дата» в мониторе и журнале, вход закрывается сам, «+1 день» открывает', async () => {
+  const { call, server } = await startServer();
+  const { getDb } = await import('../../server/db.js');
+  const { openUntilFrom } = await import('../../server/services/exam.js');
+  const DAY = 86_400_000;
+  const local = (ms) => new Date(ms).toLocaleString('sv-SE', { timeZone: 'Asia/Bishkek' });
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    // срок: до конца дня через 2 дня по Бишкеку (пятница 18:00 → воскресенье 23:59:59)
+    const fri = Date.parse('2026-11-20T18:00:00+06:00');
+    assert.equal(local(openUntilFrom(fri)), '2026-11-22 23:59:59');
+    assert.equal(local(openUntilFrom(Date.parse('2026-11-20T23:30:00+06:00'))), '2026-11-22 23:59:59', 'поздно вечером — тот же день');
+
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Позже-тест', students: 'Орлова Мария\nСеитов Бек' })).data;
+    const s = (await call('POST', '/api/teacher/sessions', { title: 'HTML · урок', block: 'html' })).data;
+    assert.ok(s.openUntil > Date.now() + DAY, 'вход открыт ещё минимум сутки');
+    const pass = async (last, first, dev) => {
+      const j = (await call('POST', '/api/exam/join', { code: s.code, lastName: last, firstName: first, middleName: '', confirm: true, device: dev })).data;
+      assert.ok(j.token, JSON.stringify(j));
+      await call('POST', '/api/exam/start', undefined, tok(j.token));
+      await call('POST', '/api/exam/finish', {}, tok(j.token));
+    };
+    await pass('Орлова', 'Мария', 'd-o'); // на уроке
+    const onLesson = (await call('GET', `/api/teacher/sessions/${s.id}`)).data.attempts[0];
+    assert.equal(onLesson.late, null, 'сдала в день теста — без отметки');
+    // урок был вчера: Сеитов сдаёт сегодня из дома
+    const db = await getDb();
+    await db.run('UPDATE exam_sessions SET created_at = created_at - ? WHERE id = ?', [DAY, s.id]);
+    await pass('Сеитов', 'Бек', 'd-s');
+
+    const att = (await call('GET', `/api/teacher/sessions/${s.id}`)).data.attempts;
+    assert.equal(att.find((a) => a.fullName.startsWith('Сеитов')).late > 0, true, 'Сеитов — позже, с датой');
+    const j = (await call('GET', `/api/teacher/groups/${g.id}`)).data.journal;
+    const cellOf = (name) => j.rows.find((r) => r.name === name).cells['exam:html'];
+    assert.ok(cellOf('Сеитов Бек').late, 'в журнале группы — «позже · дата»');
+
+    // срок вышел: вход закрывается сам, новый ученик не войдёт — понятная причина
+    await db.run('UPDATE exam_sessions SET open_until = ? WHERE id = ?', [Date.now() - 1000, s.id]);
+    const r = await call('POST', '/api/exam/join', { code: s.code, lastName: 'Новый', firstName: 'Ученик', middleName: '', confirm: true, device: 'd-n' });
+    assert.equal(r.status, 403);
+    assert.match(r.data.error, /Время на этот тест вышло/);
+    assert.equal((await call('POST', '/api/exam/check-code', { code: s.code })).data.timeUp, true);
+    assert.equal((await call('GET', `/api/teacher/sessions/${s.id}`)).data.session.status, 'closed');
+
+    // «+1 день» — снова можно
+    const ext = (await call('PATCH', `/api/teacher/sessions/${s.id}`, { extendDay: true })).data;
+    assert.equal(ext.status, 'open');
+    assert.ok(ext.openUntil > Date.now() + 12 * 3600_000);
+    assert.equal((await call('POST', '/api/exam/join', { code: s.code, lastName: 'Новый', firstName: 'Ученик', middleName: '', confirm: true, device: 'd-n' })).status, 200);
+  } finally { server.close(); }
+});
