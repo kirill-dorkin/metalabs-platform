@@ -228,7 +228,9 @@
   const row = (t, l, withTrack) => '<div class="row' + (l.ready || l.exam ? '' : ' soon') + (mem('ml-home-last') === lid(t, l) ? ' last' : '') + '"><span class="n">#' + l.n + '</span><div><h3>' + (withTrack ? '<em>' + esc(t.short || t.name) + '</em>' : '') + esc(l.title) + ((window.ML_NEXT || {})[lid(t, l)] || []).map((x) => ' <span class="gnext">следующий · ' + esc(x) + '</span>').join('') + '</h3><div class="hw">' + (l.exam ? esc(l.hw) : 'ДЗ: ' + esc(l.hw)) + '</div>' + extra(t, l) + '</div>' + actions(t, l) + '</div>';
   const examHtml = (b) => {
     const names = b.tracks.map((id) => byId[id].name).join(' + ');
-    return '<div class="exam ' + (b.exam ? 'ready' : '') + '"><div><h3>Итоговый тест блока ' + b.n + '</h3><p>' + esc(names) + ': база, чтение кода, анализ ошибок и практика. Выберите группу — список учеников подставится, ученики входят по коду.</p></div>'
+    // блок 1 с 20.11: у HTML&CSS и Git — свои итоговые тесты (уроки-тесты в конце разделов)
+    const own = b.tracks.flatMap((id) => byId[id].lessons.filter((l) => l.exam));
+    return '<div class="exam ' + (b.exam ? 'ready' : '') + '"><div><h3>' + (own.length > 1 ? esc(own.map((l) => l.title).join(' и ')) : 'Итоговый тест блока ' + b.n) + '</h3><p>' + esc(names) + ': база, чтение кода, анализ ошибок и практика. Выберите группу — список учеников подставится, ученики входят по коду.</p></div>'
       + (b.exam ? '<a href="/teacher/#/exams">Провести тест</a>' : '<span class="soon">готовится</span>') + '</div>';
   };
   // проект блока: марафон Zerno — один продукт кофейни растёт через весь курс (projects/projects.js)

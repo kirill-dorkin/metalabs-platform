@@ -10,7 +10,7 @@ import { correctAnswer } from './helpers.js';
 for (const bank of EXAMS) {
   const { questions: QUESTIONS, practice: PRACTICE, solutions: SOLUTIONS, topics: TOPICS } = bank;
 
-  test(`${bank.id}: уникальные id, темы покрыты, ответы корректны, время 105–135 мин`, () => {
+  test(`${bank.id}: уникальные id, темы покрыты, ответы корректны, время по банку (блок 105–135 мин)`, () => {
     const ids = new Set();
     for (const q of [...QUESTIONS, ...PRACTICE]) {
       assert.ok(!ids.has(q.id), `дубликат ${q.id}`);
@@ -28,7 +28,8 @@ for (const bank of EXAMS) {
       assert.ok(n >= 4, `мало вопросов по теме ${t.id}: ${n}`);
     }
     const st = bankStats(bank);
-    assert.ok(st.minutes >= 105 && st.minutes <= 135, `оценка времени ${st.minutes}`);
+    const [lo, hi] = bank.timeRange || [105, 135];
+    assert.ok(st.minutes >= lo && st.minutes <= hi, `оценка времени ${st.minutes}`);
   });
 
   test(`${bank.id}: эталоны практики проходят все критерии, пустой ответ — 0`, () => {

@@ -22,7 +22,7 @@ function bankById(blockId) {
   if (!bank) throw new HttpError(400, 'Нет такого итогового теста', { field: 'block' });
   return bank;
 }
-export const examList = () => EXAMS.map((b) => ({ id: b.id, block: b.block, title: b.title, lessons: b.lessons, stats: bankStats(b), duration: defaultDuration(b) }));
+export const examList = () => EXAMS.map((b) => ({ id: b.id, block: b.block, title: b.title, lessons: b.lessons, tracks: b.tracks, legacy: !!b.legacy, stats: bankStats(b), duration: defaultDuration(b) }));
 
 // ─────────────── ФИО
 export function cleanNamePart(s) {
@@ -102,11 +102,13 @@ const DATE = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', 
 
 // groupId — тестирование группы: название, список учеников и время подставляются сами (достаточно группы и блока);
 // результат попадёт в журнал группы, список учеников обновляется вместе с группой, пока тестирование открыто
-export async function createSession({ title, durationMin, roster, block = DEFAULT_EXAM, variants = false, groupId = '' }) {
+export async function createSession({ title, durationMin, roster, block = 'html', variants = false, groupId = '' }) {
   const db = await getDb();
   const group = groupId ? await groups.get(groupId) : null;
   const bank = bankById(block);
-  if (group && !String(title || '').trim()) title = `${group.title} · блок ${bank.block} · ${DATE(now())}`;
+  // старый общий тест (b1 «Вёрстка и Git») — только для уже сданных попыток; новые — html и git
+  if (bank.legacy) throw new HttpError(400, `Тест «${bank.title}» заменён отдельными тестами — выберите другой`, { field: 'block' });
+  if (group && !String(title || '').trim()) title = `${group.title} · ${bank.title} · ${DATE(now())}`;
   const explicit = roster !== undefined && roster !== null && !!String(roster).trim(); // список вручную у тестирования группы — закреплён
   if (group && (roster === undefined || roster === null || !String(roster).trim())) roster = group.roster.join('\n');
   if (durationMin === undefined || durationMin === null || durationMin === '') durationMin = defaultDuration(bank);

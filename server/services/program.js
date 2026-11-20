@@ -21,6 +21,7 @@ import { canon } from '../../engine/lessons.js';
 import { IDLE_MS } from './attendance.js';
 import * as groups from './groups.js';
 import * as live from './live.js';
+import { examBank } from '../../engine/banks/index.js';
 
 const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'engine', 'course.json');
 export const COURSE = JSON.parse(fs.readFileSync(FILE, 'utf8'));
@@ -193,20 +194,18 @@ export async function assertTeach(groupId, lessonId) {
   const { s } = await statusFor(groupId, lessonId);
   if (!s.canTeach) throw new HttpError(409, s.message, { reason: 'program', state: s.state });
 }
-// итоговый тест блока для группы: блок пройден целиком, открытого тестирования этого блока у группы нет
-export async function assertExam(groupId, blockId) {
+// итоговый тест для группы: пройдены все уроки его разделов (bank.tracks: HTML&CSS, Git, JS+TS…), открытого тестирования этого теста у группы нет
+export async function assertExam(groupId, examId) {
   const group = await groups.get(groupId);
   const p = await program(group.id);
   if (!p.set) throw new HttpError(409, `${group.title}: место в программе ещё не задано — укажите его на странице группы.`, { reason: 'program', field: 'group' });
-  const b = p.blocks.find((x) => x.id === blockId);
-  if (!b) throw new HttpError(400, 'Неизвестный блок', { field: 'block' });
-  if (!b.complete) {
-    const left = b.tracks.map((id) => p.tracks.find((t) => t.id === id)).filter((t) => t.done < t.total);
-    throw new HttpError(409, `${group.title}: блок ${b.n} ещё не пройден — ${left.map((t) => `${t.name} ${t.done} из ${t.total}`).join(', ')}. Итоговый тест блока — после всех его уроков.`, { reason: 'program', field: 'block' });
-  }
+  const bank = examBank(examId);
+  if (!bank) throw new HttpError(400, 'Нет такого итогового теста', { field: 'block' });
+  const left = bank.tracks.map((id) => p.tracks.find((t) => t.id === id)).filter((t) => t.done < t.total);
+  if (left.length) throw new HttpError(409, `${group.title}: «${bank.title}» ещё не пройден — ${left.map((t) => `${t.name} ${t.done} из ${t.total}`).join(', ')}. Итоговый тест — после всех уроков.`, { reason: 'program', field: 'block' });
   const db = await getDb();
-  const open = await db.get("SELECT title FROM exam_sessions WHERE group_id = ? AND block = ? AND status = 'open'", [group.id, blockId]);
-  if (open) throw new HttpError(409, `${group.title}: итоговое тестирование блока ${b.n} уже открыто — «${open.title}». Продолжайте в нём или закройте его.`, { reason: 'program', field: 'block' });
+  const open = await db.get("SELECT title FROM exam_sessions WHERE group_id = ? AND block = ? AND status = 'open'", [group.id, examId]);
+  if (open) throw new HttpError(409, `${group.title}: итоговое тестирование «${bank.title}» уже открыто — «${open.title}». Продолжайте в нём или закройте его.`, { reason: 'program', field: 'block' });
 }
 
 // ───────── Правка программы (только осознанно: в кабинете — с подтверждением)

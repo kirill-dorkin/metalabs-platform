@@ -15,8 +15,10 @@ export async function renderHome() {
   // выбор запоминается: группа и раздел — как в прошлый раз
   let gid = store.get('mle_group');
   if (gid === null || (gid && !groups.some((g) => g.id === gid))) gid = groups[0]?.id || '';
+  // старый общий тест (legacy) — только в списке прошлых тестирований, новый по нему не создаётся
+  const fresh = exams.filter((b) => !b.legacy);
   let bid = store.get('mle_block');
-  if (!exams.some((b) => b.id === bid)) bid = exams[exams.length - 1]?.id;
+  if (!fresh.some((b) => b.id === bid)) bid = fresh[fresh.length - 1]?.id;
 
   const open = sessions.filter((s) => s.status === 'open');
   const row = (s) => `<tr class="clickable" data-id="${s.id}">
@@ -36,7 +38,7 @@ export async function renderHome() {
         : '<p class="note">Групп пока нет. <a href="#/groups">Создайте группу</a> — список учеников подставится сам, результат попадёт в журнал группы. Можно и без группы.</p>'}
       </div></div>
       <div class="ex-step"><span class="ex-k">2</span><div class="ex-body"><h2>Раздел</h2>
-        <div class="ex-blocks" role="radiogroup" aria-label="Раздел курса">${exams.map((b) => `<button type="button" role="radio" class="ex-block${b.id === bid ? ' on' : ''}" aria-checked="${b.id === bid}" data-b="${b.id}">
+        <div class="ex-blocks" role="radiogroup" aria-label="Раздел курса">${fresh.map((b) => `<button type="button" role="radio" class="ex-block${b.id === bid ? ' on' : ''}" aria-checked="${b.id === bid}" data-b="${b.id}">
           <span class="ex-bn">Блок ${b.block}</span><b>${esc(b.title)}</b><span class="muted small">${esc(b.lessons)}</span>
           <span class="ex-meta">${b.stats.questions} ${plural(b.stats.questions, 'вопрос', 'вопроса', 'вопросов')} · ${b.stats.practice} с кодом · ${b.duration} мин</span><span class="ex-st"></span></button>`).join('')}</div>
       </div></div>
@@ -77,16 +79,18 @@ export async function renderHome() {
     const p = progOf(g.id);
     if (!p) return { ok: true, text: '' };
     if (!p.set) return { ok: false, text: 'место группы в программе не задано' };
-    const x = p.blocks.find((y) => y.id === b.id);
+    // тест открывается после всех уроков своих разделов (HTML&CSS, Git, JS+TS…)
+    const ts = b.tracks.map((id) => p.tracks.find((t) => t.id === id)).filter(Boolean);
+    const done = ts.reduce((s, t) => s + t.done, 0), total = ts.reduce((s, t) => s + t.total, 0);
     const openS = open.find((s) => s.groupId === g.id && s.block === b.id);
-    if (!x.complete) return { ok: false, text: `группа прошла ${x.done} из ${x.total} уроков блока` };
+    if (done < total) return { ok: false, text: `группа прошла ${done} из ${total} уроков` };
     if (openS) return { ok: false, text: 'уже открыт — код ' + openS.code, open: openS };
     return { ok: true, text: '✓ блок пройден' };
   };
   const pickBlock = () => {
     const g = groups.find((x) => x.id === gid);
     if (blockState(g, exams.find((x) => x.id === bid)).ok) return;
-    const good = exams.filter((b) => blockState(g, b).ok);
+    const good = fresh.filter((b) => blockState(g, b).ok);
     if (good.length) bid = good[good.length - 1].id;
   };
   pickBlock();
@@ -114,7 +118,7 @@ export async function renderHome() {
     if (!v.dataset.touched) v.checked = !!b.stats.reserve;
     $('#reserveNote').textContent = b.stats.reserve ? `Запасных вопросов: ${b.stats.reserve}.` : 'В этом блоке запасных вопросов нет.';
     $('#summary').innerHTML = !cur.ok
-      ? (cur.open ? `${esc(g.title)}: тест блока ${b.block} уже идёт. <a href="#/exams/s/${cur.open.id}">Открыть его →</a>` : `${esc(g.title)}: блок ${b.block} ещё нельзя — ${esc(cur.text)}. Итоговый тест — после всех уроков блока. <a href="#/groups/${g.id}">Программа группы →</a>`)
+      ? (cur.open ? `${esc(g.title)}: тест «${esc(b.title)}» уже идёт. <a href="#/exams/s/${cur.open.id}">Открыть его →</a>` : `${esc(g.title)}: «${esc(b.title)}» ещё нельзя — ${esc(cur.text)}. Итоговый тест — после всех уроков раздела. <a href="#/groups/${g.id}">Программа группы →</a>`)
       : `${g ? `<b>${esc(g.title)}</b>` : 'Без группы'} · блок ${b.block} «${esc(b.title)}» · ${f.durationMin.value || b.duration} мин${v.checked ? ' · разные вопросы у соседей' : ''}. <a href="#/bank/exam/${b.id}">Вопросы и ответы →</a>`;
   };
   f.addEventListener('click', (e) => {
@@ -130,7 +134,7 @@ export async function renderHome() {
     if (!checkSessionForm(f)) return;
     const body = { block: bid, groupId: gid || '', variants: $('#variants').checked };
     if (f.title.value.trim()) body.title = f.title.value.trim();
-    else if (!gid) body.title = `Итоговый тест блока ${exams.find((x) => x.id === bid).block} · ${new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}`;
+    else if (!gid) body.title = `Итоговый тест «${exams.find((x) => x.id === bid).title}» · ${new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}`;
     if (f.durationMin.value) body.durationMin = f.durationMin.value;
     if (!gid) body.roster = f.roster.value;
     $('#createBtn').disabled = true;

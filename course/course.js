@@ -29,6 +29,7 @@ window.COURSE = {
         { n: 11, title: 'Позиционирование', hw: 'Плашки и липкое меню', ready: true, self: true },
         { n: 12, title: 'Адаптив: @media, mobile-first, анимации', hw: 'Сайт для телефона', ready: true, self: true },
         { n: 13, title: 'Формы и финал HTML&CSS', hw: 'Форма записи', ready: true, self: true },
+        { n: 14, title: 'Итоговый тест HTML&CSS', hw: 'Тест: HTML и CSS', exam: '/exam/' },
       ],
     },
     {
@@ -39,7 +40,7 @@ window.COURSE = {
         { n: 2, title: 'GitHub и Pages', hw: 'Сайт в интернете', ready: true },
         { n: 3, title: 'Работа в команде', hw: 'Ветка и Pull Request', ready: true },
         { n: 4, title: 'Проект в паре', hw: 'Сайт команды', ready: true },
-        { n: 5, title: 'Итоговый тест блока', hw: 'Тест: HTML, CSS, Git', exam: '/exam/' },
+        { n: 5, title: 'Итоговый тест Git', hw: 'Тест: Git и GitHub', exam: '/exam/' },
       ],
     },
     {

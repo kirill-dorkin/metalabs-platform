@@ -7,7 +7,7 @@ import { SKILLS, QUESTION_SKILLS, CHECK_SKILLS } from './skills.js';
 import { SOLUTIONS } from './solutions.js';
 
 export default defineExam({
-  id: 'b4', block: 4, title: 'Node.js и NestJS', lessons: 'Node 1–5, Nest 1–16', about: 'Express, NestJS, Prisma, аутентификация и права',
+  id: 'b4', block: 4, title: 'Node.js и NestJS', lessons: 'Node 1–5, Nest 1–16', tracks: ['node', 'nest'], about: 'Express, NestJS, Prisma, аутентификация и права',
   codeLang: 'ts',
   // меняйте при правке банка: версия пишется в каждую попытку
   version: '2026.11-b4',

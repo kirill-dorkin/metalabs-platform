@@ -11,7 +11,7 @@ import * as settings from './settings.js';
 const personKey = (nameKey) => String(nameKey || '').split(' ').slice(0, 2).join(' ');
 const sinceOf = (since) => Math.max(0, Number(since) || 0);
 const avg = (xs) => (xs.length ? Math.round(xs.reduce((s, x) => s + x, 0) / xs.length) : null);
-const examTitle = (b) => `Итоговый тест блока ${b.block}`;
+const examTitle = (b) => `Итоговый тест «${b.title}»`;
 
 export async function studentsTable(since, group = null) {
   if (group) return groupJournal(group, since);

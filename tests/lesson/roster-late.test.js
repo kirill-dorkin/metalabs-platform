@@ -37,7 +37,7 @@ test('итоговый в классе на 40 человек: верный ко
   try {
     await call('POST', '/api/teacher/login', { password: 'secret' });
     const g = (await call('POST', '/api/teacher/groups', { title: 'Итоговый 40', students: 'Асанова Алина', position: 'js/14' })).data;
-    const s = (await call('POST', '/api/teacher/sessions', { block: 'b1', groupId: g.id })).data;
+    const s = (await call('POST', '/api/teacher/sessions', { block: 'html', groupId: g.id })).data;
     const ip = { 'x-real-ip': '77.88.1.20' };
     for (let k = 0; k < 40; k++) assert.notEqual((await call('POST', '/api/exam/check-code', { code: s.code, device: 'd' + k }, ip)).status, 429, 'верный код #' + (k + 1));
     let blocked = false;

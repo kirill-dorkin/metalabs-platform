@@ -408,7 +408,7 @@ export function createApi() {
   // итоговое тестирование группы — только по пройденному блоку и не больше одного открытого на группу и блок
   T.post('/sessions', wrap(async (req, res) => {
     const b = req.body || {};
-    if (b.groupId) await program.assertExam(b.groupId, b.block || 'b1');
+    if (b.groupId) await program.assertExam(b.groupId, b.block || 'html');
     res.json(await exam.createSession(b));
   }));
   T.get('/sessions/:id', wrap(async (req, res) => {

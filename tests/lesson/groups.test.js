@@ -70,7 +70,7 @@ test('группы: код ученика вместо списка ФИО, те
 
     // итоговое тестирование группы: достаточно группы и блока; список — из группы, пока не закрыто
     const s2 = (await call('POST', '/api/teacher/sessions', { block: 'b3', groupId: g.id })).data;
-    assert.match(s2.title, /^FS-16 · блок 3 · \d+ \S+$/);
+    assert.match(s2.title, /^FS-16 · React · \d+ \S+$/);
     assert.equal(s2.roster.length, 3);
     assert.ok(s2.durationMin >= 105 && s2.durationMin <= 135);
     const s1 = (await call('POST', '/api/teacher/sessions', { block: 'b2', groupId: g.id })).data;
@@ -102,7 +102,7 @@ test('ученики: формат обучения, правка ФИО, арх
     assert.equal((await call('PATCH', `/api/teacher/students/${kim.id}`, { lastName: 'Ли', firstName: 'Анна' })).status, 409, 'такой ученик уже есть');
 
     // итоговый тест группы: по коду тестирования — без списка ФИО; ученик подтверждает себя своим кодом
-    const s = (await call('POST', '/api/teacher/sessions', { block: 'b1', groupId: g.id })).data;
+    const s = (await call('POST', '/api/teacher/sessions', { block: 'html', groupId: g.id })).data;
     let info = (await call('POST', '/api/exam/check-code', { code: s.code, device: 'dx' })).data;
     assert.deepEqual(info.group, { title: '17 группа', needCode: true });
     assert.ok(!JSON.stringify(info).includes('Ким'));
@@ -154,15 +154,15 @@ test('журнал группы: итоговый из тестирования 
   try {
     await call('POST', '/api/teacher/login', { password: 'secret' });
     const g = (await call('POST', '/api/teacher/groups', { title: 'Журнал-тест', students: 'Орлова Мария' })).data;
-    const s = (await call('POST', '/api/teacher/sessions', { title: 'Старое тестирование', block: 'b1' })).data;
+    const s = (await call('POST', '/api/teacher/sessions', { title: 'Старое тестирование', block: 'html' })).data;
     for (const [last, first, middle] of [['Орлова', 'Мария', 'Ивановна'], ['Чужой', 'Человек', '']]) {
       const j = (await call('POST', '/api/exam/join', { code: s.code, lastName: last, firstName: first, middleName: middle, confirm: true, device: 'e-' + last })).data;
       await call('POST', '/api/exam/start', undefined, tok(j.token));
       await call('POST', '/api/exam/finish', {}, tok(j.token));
     }
     const j = (await call('GET', `/api/teacher/groups/${g.id}`)).data.journal;
-    assert.deepEqual(j.columns.map((c) => c.id), ['exam:b1']);
-    assert.deepEqual(j.rows.map((r) => [r.name, !!r.cells['exam:b1']]), [['Орлова Мария', true]]);
+    assert.deepEqual(j.columns.map((c) => c.id), ['exam:html']);
+    assert.deepEqual(j.rows.map((r) => [r.name, !!r.cells['exam:html']]), [['Орлова Мария', true]]);
   } finally { server.close(); }
 });
 

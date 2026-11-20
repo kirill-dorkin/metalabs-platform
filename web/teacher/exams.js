@@ -35,7 +35,7 @@ const MODE_FILE = { html: 'index.html', css: 'styles.css', js: 'script.js', ts: 
 const READ_FILE = { jsx: 'Component.jsx', ts: 'service.ts', js: 'server.js' };
 
 // Блоки курса для экрана «Вопросы» (выпадающий список)
-const examOptions = (selected) => examState.exams.map((b) => `<option value="${b.id}" ${b.id === selected ? 'selected' : ''}>Блок ${b.block} · ${esc(b.title)} (${esc(b.lessons)})</option>`).join('');
+const examOptions = (selected) => examState.exams.map((b) => `<option value="${b.id}" ${b.id === selected ? 'selected' : ''}>Блок ${b.block} · ${esc(b.title)} (${esc(b.lessons)})${b.legacy ? ' — старый общий, только история' : ''}</option>`).join('');
 
 // ───────────────────────── Тестирование
 let sessionTab = 'monitor';
@@ -475,7 +475,7 @@ export async function renderBank(block) {
       ${q.code ? `<div style="margin-top:12px">${codeWindow(q.code)}</div>` : ''}${ans}${q.explain ? `<p class="note" style="margin-top:10px">💡 ${esc(q.explain)}</p>` : ''}</div>`;
   };
   app.innerHTML = `<main class="t-main stack">
-    <div class="row" style="justify-content:space-between;align-items:flex-end"><div><span class="eyebrow">Банк вопросов · ${b.stats.questions} вопросов + ${b.stats.practice} практики · ${b.stats.points} баллов</span><h1 class="title">Итоговый тест блока ${b.block}</h1></div>
+    <div class="row" style="justify-content:space-between;align-items:flex-end"><div><span class="eyebrow">Банк вопросов · ${b.stats.questions} вопросов + ${b.stats.practice} практики · ${b.stats.points} баллов</span><h1 class="title">Итоговый тест «${esc(b.title)}»</h1></div>
       <select class="input" id="bankBlock" style="min-width:320px;max-width:460px">${examOptions(b.id)}</select></div>
       <p class="lead" style="margin-top:12px">Ученики видят их в порядке «база → чтение кода → анализ → практика», внутри частей вопросы и варианты перемешаны. Полупрозрачные — запасные: попадают в тест, только если включены «разные вопросы у соседей».</p></div>
     ${b.topics.map((t) => `<section style="margin-top:22px"><span class="eyebrow">Урок ${t.lesson} <span class="dim">/ ${esc(t.hint)}</span></span><h2 class="title" style="font-size:30px;margin-bottom:14px">${esc(t.title)}</h2>
