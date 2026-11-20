@@ -271,3 +271,15 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .shell-theme:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
 .hero .now .glass small { color: var(--on-hero-muted) !important; background: none !important; padding: 0 !important; }
 .ring-val.zero { stroke-linecap: butt; }
+/* светлая тема: главный блок светлый — мягкий фиолетовый к белому, тёмный текст (Кирилл: «тёмная карточка на светлой теме плохо выглядит») */
+:root:not(.dark) { --hero: #ffffff; --hero-2: #f1ecff; --on-hero: var(--text); --on-hero-muted: var(--muted); }
+:root:not(.dark) .hero .now { background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--brand) 22%, transparent) 0%, transparent 50%), linear-gradient(160deg, var(--hero-2), var(--hero)); border: 1px solid var(--line); box-shadow: var(--shadow); }
+:root:not(.dark) .hero .now::after { border-color: color-mix(in srgb, var(--brand) 7%, transparent); box-shadow: 0 0 0 46px color-mix(in srgb, var(--brand) 4%, transparent); }
+:root:not(.dark) .glass { background: rgb(255 255 255 / .72); border-color: var(--line); box-shadow: var(--shadow); }
+:root:not(.dark) .glass:hover { background: #fff; }
+:root:not(.dark) .glass-bad b { color: var(--bad); }
+:root:not(.dark) .ring-card { background: var(--surface); border: 1px solid var(--line) !important; box-shadow: var(--shadow); }
+:root:not(.dark) .ring-track { stroke: var(--surface-2); }
+:root:not(.dark) .ring-btn { background: var(--surface); border: 1px solid var(--line-2); box-shadow: var(--shadow); }
+:root:not(.dark) .ring-btn:hover { background: var(--hover); }
+:root:not(.dark) .hero .now-done small { background: var(--ok-bg); color: var(--ok); }
