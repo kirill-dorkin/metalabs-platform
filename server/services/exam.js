@@ -22,7 +22,7 @@ function bankById(blockId) {
   if (!bank) throw new HttpError(400, 'Нет такого итогового теста', { field: 'block' });
   return bank;
 }
-export const examList = () => EXAMS.map((b) => ({ id: b.id, block: b.block, title: b.title, lessons: b.lessons, stats: bankStats(b), duration: defaultDuration(b) }));
+export const examList = () => EXAMS.map((b) => ({ id: b.id, block: b.block, title: b.title, lessons: b.lessons, tracks: b.tracks, legacy: !!b.legacy, stats: bankStats(b), duration: defaultDuration(b) }));
 
 // ─────────────── ФИО
 export function cleanNamePart(s) {
@@ -81,7 +81,7 @@ async function uniqueCode(db) {
 export function sessionView(s) {
   return {
     id: s.id, title: s.title, code: s.code, status: s.status, durationMin: s.duration_min,
-    roster: parse(s.roster, []), createdAt: s.created_at, closedAt: s.closed_at,
+    roster: parse(s.roster, []), createdAt: s.created_at, closedAt: s.closed_at, openUntil: s.open_until ? Number(s.open_until) : null,
     reviewOpen: !!s.review_open, reviewAnswers: s.review_answers === undefined || s.review_answers === null ? true : !!s.review_answers,
     block: s.block || DEFAULT_EXAM, blockTitle: examBank(s.block || DEFAULT_EXAM)?.title || '', variants: !!s.variants, groupId: s.group_id || null,
   };
@@ -98,15 +98,34 @@ function checkSessionFields({ title, durationMin, roster }) {
 
 // Время теста по умолчанию — сколько занимает банк блока (кратно 5 минутам)
 export const defaultDuration = (bank) => Math.min(240, Math.max(10, Math.ceil(bankStats(bank).minutes / 5) * 5));
-const DATE = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: process.env.APP_TZ || 'Asia/Bishkek' });
+const TZ = () => process.env.APP_TZ || 'Asia/Bishkek';
+const DATE = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: TZ() });
+const DAY = 86_400_000;
+const dayOf = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: TZ() }); // 2026-11-20 по местному времени
+const tzOffset = (ms) => Date.parse(new Date(ms).toLocaleString('sv-SE', { timeZone: TZ() }).replace(' ', 'T') + 'Z') - Math.floor(ms / 1000) * 1000;
+// Сколько дней на тест после урока (20.11, Кирилл: «2 дня хватит»): вход открыт до конца дня через 2 дня — создан в пт, до вс 23:59
+export const OPEN_DAYS = 2;
+export function openUntilFrom(ms, days = OPEN_DAYS) {
+  const off = tzOffset(ms);
+  return Math.floor((ms + off) / DAY) * DAY + (days + 1) * DAY - 1000 - off; // 23:59:59 местного дня
+}
+// «Сдал позже»: начал не в день, когда тест открыли на уроке
+export const lateOf = (startedAt, sessionCreated) => (startedAt && sessionCreated && dayOf(startedAt) !== dayOf(sessionCreated) ? startedAt : null);
+// Вход сам закрывается, когда вышло время (ленивый «будильник», как expireDue). Начатые попытки идут до конца своего таймера.
+export async function closeDue() {
+  const db = await getDb();
+  await db.run("UPDATE exam_sessions SET status = 'closed', closed_at = open_until, roster_frozen = CASE WHEN group_id IS NULL THEN roster_frozen ELSE 1 END WHERE status = 'open' AND open_until IS NOT NULL AND open_until < ?", [now()]);
+}
 
 // groupId — тестирование группы: название, список учеников и время подставляются сами (достаточно группы и блока);
 // результат попадёт в журнал группы, список учеников обновляется вместе с группой, пока тестирование открыто
-export async function createSession({ title, durationMin, roster, block = DEFAULT_EXAM, variants = false, groupId = '' }) {
+export async function createSession({ title, durationMin, roster, block = 'html', variants = false, groupId = '' }) {
   const db = await getDb();
   const group = groupId ? await groups.get(groupId) : null;
   const bank = bankById(block);
-  if (group && !String(title || '').trim()) title = `${group.title} · блок ${bank.block} · ${DATE(now())}`;
+  // старый общий тест (b1 «Вёрстка и Git») — только для уже сданных попыток; новые — html и git
+  if (bank.legacy) throw new HttpError(400, `Тест «${bank.title}» заменён отдельными тестами — выберите другой`, { field: 'block' });
+  if (group && !String(title || '').trim()) title = `${group.title} · ${bank.title} · ${DATE(now())}`;
   const explicit = roster !== undefined && roster !== null && !!String(roster).trim(); // список вручную у тестирования группы — закреплён
   if (group && (roster === undefined || roster === null || !String(roster).trim())) roster = group.roster.join('\n');
   if (durationMin === undefined || durationMin === null || durationMin === '') durationMin = defaultDuration(bank);
@@ -115,9 +134,9 @@ export async function createSession({ title, durationMin, roster, block = DEFAUL
   checkSessionFields({ title: t, durationMin, roster });
   const d = Number(durationMin);
   const v = variants === true || variants === 'on' || variants === '1' || variants === 1 ? 1 : 0;
-  const row = { id: id(9), title: t, code: await uniqueCode(db), status: 'open', duration_min: d, roster: JSON.stringify(parseRoster(roster)), created_at: now(), block: bank.id, variants: v, group_id: group?.id ?? null };
-  await db.run('INSERT INTO exam_sessions (id, title, code, status, duration_min, roster, created_at, block, variants, group_id, roster_frozen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [row.id, row.title, row.code, row.status, row.duration_min, row.roster, row.created_at, row.block, row.variants, row.group_id, group && explicit ? 1 : 0]);
+  const row = { id: id(9), title: t, code: await uniqueCode(db), status: 'open', duration_min: d, roster: JSON.stringify(parseRoster(roster)), created_at: now(), block: bank.id, variants: v, group_id: group?.id ?? null, open_until: openUntilFrom(now()) };
+  await db.run('INSERT INTO exam_sessions (id, title, code, status, duration_min, roster, created_at, block, variants, group_id, roster_frozen, open_until) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [row.id, row.title, row.code, row.status, row.duration_min, row.roster, row.created_at, row.block, row.variants, row.group_id, group && explicit ? 1 : 0, row.open_until]);
   return sessionView(row);
 }
 
@@ -137,6 +156,7 @@ export async function getSession(sessionId) {
 }
 
 export async function listSessions() {
+  await closeDue();
   const db = await getDb();
   const rows = [];
   for (const s of await db.all('SELECT * FROM exam_sessions ORDER BY created_at DESC')) rows.push(await liveRoster(s));
@@ -153,12 +173,15 @@ export async function updateSession(sessionId, patch) {
   const roster = patch.roster !== undefined ? JSON.stringify(parseRoster(patch.roster)) : s.roster;
   let status = s.status, closedAt = s.closed_at;
   if (patch.status === 'closed' && s.status !== 'closed') { status = 'closed'; closedAt = now(); }
-  if (patch.status === 'open') { status = 'open'; closedAt = null; }
+  let openUntil = s.open_until;
+  if (patch.status === 'open') { status = 'open'; closedAt = null; if (openUntil) openUntil = Math.max(Number(openUntil), openUntilFrom(now())); }
+  // «+1 день»: ещё день на тест тем, кто не успел (и снова открыть, если время вышло)
+  if (patch.extendDay) { status = 'open'; closedAt = null; openUntil = Math.max(Number(openUntil) || 0, openUntilFrom(now(), 0)) + DAY; }
   const duration = patch.durationMin !== undefined ? Number(patch.durationMin) : s.duration_min;
   // тестирование группы: закрыто — список закреплён (как был на момент закрытия); открыто — снова живой из группы;
   // список вручную у тестирования группы — тоже закрепляет его
   const frozen = s.group_id ? (patch.roster !== undefined || status === 'closed' ? 1 : 0) : 0;
-  await db.run('UPDATE exam_sessions SET title = ?, roster = ?, status = ?, closed_at = ?, duration_min = ?, roster_frozen = ? WHERE id = ?', [title, roster, status, closedAt, duration, frozen, sessionId]);
+  await db.run('UPDATE exam_sessions SET title = ?, roster = ?, status = ?, closed_at = ?, duration_min = ?, roster_frozen = ?, open_until = ? WHERE id = ?', [title, roster, status, closedAt, duration, frozen, openUntil, sessionId]);
   // Разбор ошибок для учеников: только флаги показа, результаты не меняются
   if (patch.reviewOpen !== undefined) await db.run('UPDATE exam_sessions SET review_open = ? WHERE id = ?', [patch.reviewOpen ? 1 : 0, sessionId]);
   if (patch.reviewAnswers !== undefined) await db.run('UPDATE exam_sessions SET review_answers = ? WHERE id = ?', [patch.reviewAnswers ? 1 : 0, sessionId]);
@@ -213,13 +236,14 @@ export async function checkCode(code, device) {
   const db = await getDb();
   const clean = String(code || '').replace(/\D/g, '');
   if (clean.length !== 6) throw new HttpError(400, 'Код состоит из 6 цифр.', { field: 'code' });
-  const s = await db.get('SELECT title, status, duration_min, group_id FROM exam_sessions WHERE code = ?', [clean]);
+  await closeDue();
+  const s = await db.get('SELECT title, status, duration_min, group_id, open_until, closed_at FROM exam_sessions WHERE code = ?', [clean]);
   if (!s) throw new HttpError(404, 'Такого кода нет. Проверьте цифры на экране преподавателя.', { field: 'code' });
   // тестирование группы — ученик подтверждает себя кодом ученика (или устройство уже привязано); список ФИО не показываем
   const g = s.group_id ? await groups.find(s.group_id, { cached: true }) : null;
   let me = null;
   if (g && g.students.length && device) { try { me = { name: (await groups.identify(g, { device }, null)).fullName }; } catch { me = null; } }
-  return { title: s.title, open: s.status === 'open', durationMin: s.duration_min, group: g && !groups.namesAllowed(g) ? groups.publicInfo(g) : null, me };
+  return { title: s.title, open: s.status === 'open', openUntil: s.status === 'open' && s.open_until ? Number(s.open_until) : null, timeUp: s.status !== 'open' && !!s.open_until && Number(s.closed_at) === Number(s.open_until), durationMin: s.duration_min, group: g && !groups.namesAllowed(g) ? groups.publicInfo(g) : null, me };
 }
 
 // Тестирование группы: ученик подтверждает себя (устройство привязано или pin — код ученика), ФИО берётся из его записи.
@@ -228,6 +252,7 @@ export async function join({ code, lastName, firstName, middleName, device, conf
   const db = await getDb();
   const cleanCode = String(code || '').replace(/\D/g, '');
   if (cleanCode.length !== 6) throw new HttpError(400, 'Код состоит из 6 цифр.', { field: 'code' });
+  await closeDue();
   const s = await db.get('SELECT * FROM exam_sessions WHERE code = ?', [cleanCode]);
   if (!s) throw new HttpError(404, 'Неверный код. Проверьте цифры на экране преподавателя.', { field: 'code' });
   const sess = await liveRoster(s);
@@ -261,7 +286,7 @@ export async function join({ code, lastName, firstName, middleName, device, conf
     }
     throw new HttpError(409, 'Тест на это ФИО уже открыт на другом устройстве. Попросите преподавателя разрешить повторный вход.');
   }
-  if (s.status !== 'open') throw new HttpError(403, 'Вход в это тестирование закрыт преподавателем.');
+  if (s.status !== 'open') throw new HttpError(403, s.open_until && Number(s.closed_at) === Number(s.open_until) ? `Время на этот тест вышло (до ${DATE(Number(s.open_until))}, 23:59). Напишите преподавателю.` : 'Вход в это тестирование закрыт преподавателем.');
 
   const attemptId = id(9);
   const row = {
@@ -282,6 +307,7 @@ export async function startAttempt(token) {
   const a = await getAttemptByToken(token);
   if (a.status !== 'ready') return studentState(token);
   const s = await getSession(a.session_id);
+  if (s.open_until && now() > Number(s.open_until)) throw new HttpError(403, `Время на этот тест вышло (до ${DATE(Number(s.open_until))}, 23:59). Напишите преподавателю.`);
   const started = now();
   const deadline = started + s.duration_min * 60_000;
   await db.run("UPDATE exam_attempts SET status = 'in_progress', started_at = ?, deadline_at = ?, events = ?, last_seen = ? WHERE id = ? AND status = 'ready'",
@@ -502,12 +528,13 @@ export async function finishByStudent(token) {
 
 // ─────────────── Учитель: управление попытками
 export async function attemptsOfSession(sessionId) {
+  await closeDue();
   await expireDue(sessionId);
   const db = await getDb();
   return db.all('SELECT * FROM exam_attempts WHERE session_id = ? ORDER BY created_at ASC', [sessionId]);
 }
 
-export function attemptSummary(a) {
+export function attemptSummary(a, s) {
   const answers = parse(a.answers, {});
   const layout = parse(a.layout, { items: [] });
   const result = parse(a.result, null);
@@ -518,6 +545,7 @@ export function attemptSummary(a) {
     percent: result ? result.percent : null, points: result ? result.total : null, maxPoints: result ? result.max : null,
     blurCount: a.blur_count, blurMs: a.blur_ms, pasteCount: a.paste_count, allowRelogin: !!a.allow_relogin,
     overrides: Object.keys(parse(a.overrides, {})).length,
+    late: s ? lateOf(a.started_at, s.createdAt ?? s.created_at) : null,
   };
 }
 
@@ -600,7 +628,7 @@ export async function attemptDetail(attemptId) {
     id: k, title: bank.skills[k].title, advice: bank.skills[k].advice, topic: bank.skills[k].topic,
     percent: v.percent ?? 0, theory: v.theory, practice: v.practice, lost: Math.round((v.max - v.earned) * 10) / 10,
   }));
-  return { attempt: attemptSummary(fresh), block: bank.id, live, result: { ...result, items: undefined, bySkill: undefined }, skills, items, events: parse(fresh.events, []).slice(-150) };
+  return { attempt: attemptSummary(fresh, await getSession(fresh.session_id)), block: bank.id, live, result: { ...result, items: undefined, bySkill: undefined }, skills, items, events: parse(fresh.events, []).slice(-150) };
 }
 
 // Весь банк блока с ответами — чтобы учитель мог проверить тест заранее

@@ -80,12 +80,17 @@ test('программа группы: место задаётся один ра
     assert.equal(r.data.tracks.find((t) => t.id === 'git').done, 2);
     assert.equal((await call('POST', `/api/teacher/groups/${g2.id}/program`, { track: 'git', count: 9 })).status, 400);
 
-    // итоговый тест блока: 17 группа блок 1 не прошла — нельзя; 16 — можно, но одно открытое на блок
-    r = await call('POST', '/api/teacher/sessions', { groupId: g2.id, block: 'b1' });
-    assert.equal(r.status, 409); assert.match(r.data.error, /блок 1 ещё не пройден — HTML&CSS 12 из 13, Git & GitHub 2 из 4/);
-    assert.equal((await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 'b1' })).status, 200);
+    // итоговые тесты HTML&CSS и Git — отдельно (20.11): каждый после своих уроков; 16 — можно, но одно открытое на тест
+    r = await call('POST', '/api/teacher/sessions', { groupId: g2.id, block: 'html' });
+    assert.equal(r.status, 409); assert.match(r.data.error, /«HTML&CSS» ещё не пройден — HTML&CSS 12 из 13\./);
+    r = await call('POST', '/api/teacher/sessions', { groupId: g2.id, block: 'git' });
+    assert.equal(r.status, 409); assert.match(r.data.error, /«Git & GitHub» ещё не пройден — Git & GitHub 2 из 4\./);
+    assert.equal((await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 'html' })).status, 200);
+    assert.equal((await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 'git' })).status, 200);
+    r = await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 'html' });
+    assert.equal(r.status, 409); assert.match(r.data.error, /итоговое тестирование «HTML&CSS» уже открыто/);
     r = await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 'b1' });
-    assert.equal(r.status, 409); assert.match(r.data.error, /итоговое тестирование блока 1 уже открыто/);
+    assert.equal(r.status, 400, 'старый общий тест «Вёрстка и Git» — только для истории');
     r = await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 'b2' });
     assert.equal(r.status, 409, 'блок 2 у 16 группы ещё идёт');
 

@@ -35,7 +35,7 @@ const MODE_FILE = { html: 'index.html', css: 'styles.css', js: 'script.js', ts: 
 const READ_FILE = { jsx: 'Component.jsx', ts: 'service.ts', js: 'server.js' };
 
 // Блоки курса для экрана «Вопросы» (выпадающий список)
-const examOptions = (selected) => examState.exams.map((b) => `<option value="${b.id}" ${b.id === selected ? 'selected' : ''}>Блок ${b.block} · ${esc(b.title)} (${esc(b.lessons)})</option>`).join('');
+const examOptions = (selected) => examState.exams.map((b) => `<option value="${b.id}" ${b.id === selected ? 'selected' : ''}>Блок ${b.block} · ${esc(b.title)} (${esc(b.lessons)})${b.legacy ? ' — старый общий, только история' : ''}</option>`).join('');
 
 // ───────────────────────── Тестирование
 let sessionTab = 'monitor';
@@ -45,6 +45,9 @@ async function renderSession(id) {
   serverOffset = data.serverNow - Date.now();
   const s = data.session;
   const link = `${location.origin}/exam/?code=${s.code}`;
+  const until = s.openUntil ? new Date(s.openUntil).toLocaleString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+  // текст для группы в WhatsApp: тем, кто не успел на уроке или онлайн
+  const invite = `Итоговый тест «${s.blockTitle}»: ${link}` + (until ? `\nПройти можно до ${until} — с телефона или компьютера, из дома тоже.` : '');
   // тест закончился (вход закрыт, никто не проходит) — наверху отчёты и разбор; пока идёт — код и вход
   const done = s.status !== 'open' && data.attempts.length > 0 && data.attempts.every((a) => a.status === 'submitted');
   const entryHtml = `
@@ -52,10 +55,12 @@ async function renderSession(id) {
       <div><span class="eyebrow" style="color:var(--muted)">Код для учеников</span>${digits(s.code)}</div>
       <div class="ex-entry-info">
         <p class="note">Ученики открывают <b class="mono">${esc(location.host + '/exam')}</b>, вводят код и ФИО. Прямая ссылка:<br><span class="mono accent" style="overflow-wrap:anywhere">${esc(link)}</span></p>
-        <div class="actions"><button class="action" id="projector">⛶ Показать код на экран</button><button class="action secondary" id="copyLink">Скопировать ссылку</button></div>
+        <div class="actions"><button class="action" id="projector">⛶ Показать код на экран</button><button class="action secondary" id="copyLink">${until ? 'Скопировать для группы' : 'Скопировать ссылку'}</button></div>
+        ${until && s.status === 'open' ? `<p class="note">Можно пройти и позже — онлайн, до <b>${esc(until)}</b>. Кто начал не в день теста — в результатах «позже · дата».</p>` : ''}
       </div>
       <div class="ex-entry-side">
-        ${s.status === 'open' ? '<span class="pill lime"><span class="dot"></span>вход открыт</span>' : '<span class="pill">вход закрыт</span>'}
+        ${s.status === 'open' ? `<span class="pill lime"><span class="dot"></span>вход открыт${until ? ' до ' + esc(until) : ''}</span>` : '<span class="pill">вход закрыт</span>'}
+        ${s.openUntil ? '<button class="action ghost" id="extendDay">+1 день на тест</button>' : ''}
         ${s.status === 'open' ? '<button class="action ghost" id="closeEntry">Закрыть вход</button>' : '<button class="action ghost" id="openEntry">Открыть вход</button>'}
         <button class="action danger" id="finishAll">Завершить у всех</button>
       </div>
@@ -104,7 +109,8 @@ ${bottom}
     s.reviewAnswers = e.target.checked;
     toast(e.target.checked ? 'Правильные ответы будут видны' : 'Правильные ответы скрыты');
   };
-  $('#copyLink').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Ссылка скопирована'); } catch { toast(link, 8000); } };
+  $('#copyLink').onclick = async () => { try { await navigator.clipboard.writeText(invite); toast(until ? 'Скопировано: ссылка и срок — отправьте в группу' : 'Ссылка скопирована'); } catch { toast(invite, 8000); } };
+  $('#extendDay')?.addEventListener('click', async () => { await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { extendDay: true } }); toast('Ещё день на тест'); renderSession(id); });
   $('#closeEntry')?.addEventListener('click', async () => { await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { status: 'closed' } }); toast('Новые ученики больше не войдут. Начатые попытки идут до конца таймера.'); renderSession(id); });
   $('#openEntry')?.addEventListener('click', async () => { await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { status: 'open' } }); renderSession(id); });
   $('#finishAll').onclick = async () => {
@@ -152,7 +158,7 @@ function renderMonitor(host, s, data) {
         const online = a.lastSeen && now - a.lastSeen < 90_000;
         const pct = Math.round((a.answered / a.total) * 100);
         return `<tr class="clickable" data-id="${a.id}">
-          <td><b>${esc(a.fullName)}</b>${s.roster.length && !a.rosterName ? ' <span class="pill red" title="ФИО не найдено в списке группы">нет в списке</span>' : ''}${a.allowRelogin ? ' <span class="pill orange">повторный вход</span>' : ''}</td>
+          <td><b>${esc(a.fullName)}</b>${s.roster.length && !a.rosterName ? ' <span class="pill red" title="ФИО не найдено в списке группы">нет в списке</span>' : ''}${a.allowRelogin ? ' <span class="pill orange">повторный вход</span>' : ''}${a.late ? ` <span class="pill purple" title="Начал не в день теста">позже · ${new Date(a.late).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</span>` : ''}</td>
           <td><span class="pill ${cls}">${a.status === 'in_progress' ? `<span class="dot" style="color:${online ? 'var(--lime)' : 'var(--faint, #6f7480)'}"></span>` : ''}${st}</span>${a.status === 'submitted' ? ` <span class="small muted">${REASON[a.finishReason] || ''}</span>` : ''}</td>
           <td style="min-width:140px"><div class="row" style="gap:8px;flex-wrap:nowrap"><span class="num">${a.answered}/${a.total}</span><div class="bar" style="flex:1;min-width:50px"><div class="bg-accent" style="width:${pct}%"></div></div></div></td>
           <td class="num ${left !== null && left < 600000 ? 'c-bad' : ''}">${left !== null ? fmtLeft(left) : '—'}</td>
@@ -475,7 +481,7 @@ export async function renderBank(block) {
       ${q.code ? `<div style="margin-top:12px">${codeWindow(q.code)}</div>` : ''}${ans}${q.explain ? `<p class="note" style="margin-top:10px">💡 ${esc(q.explain)}</p>` : ''}</div>`;
   };
   app.innerHTML = `<main class="t-main stack">
-    <div class="row" style="justify-content:space-between;align-items:flex-end"><div><span class="eyebrow">Банк вопросов · ${b.stats.questions} вопросов + ${b.stats.practice} практики · ${b.stats.points} баллов</span><h1 class="title">Итоговый тест блока ${b.block}</h1></div>
+    <div class="row" style="justify-content:space-between;align-items:flex-end"><div><span class="eyebrow">Банк вопросов · ${b.stats.questions} вопросов + ${b.stats.practice} практики · ${b.stats.points} баллов</span><h1 class="title">Итоговый тест «${esc(b.title)}»</h1></div>
       <select class="input" id="bankBlock" style="min-width:320px;max-width:460px">${examOptions(b.id)}</select></div>
       <p class="lead" style="margin-top:12px">Ученики видят их в порядке «база → чтение кода → анализ → практика», внутри частей вопросы и варианты перемешаны. Полупрозрачные — запасные: попадают в тест, только если включены «разные вопросы у соседей».</p></div>
     ${b.topics.map((t) => `<section style="margin-top:22px"><span class="eyebrow">Урок ${t.lesson} <span class="dim">/ ${esc(t.hint)}</span></span><h2 class="title" style="font-size:30px;margin-bottom:14px">${esc(t.title)}</h2>

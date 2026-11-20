@@ -34,7 +34,7 @@ test('объединение групп: 14 → 15, история, коды, у
 
     // до объединения: попытка практики ученика 14 и открытое итоговое тестирование 14
     await db.run("INSERT INTO practice_attempts (id, who, group_id, meeting_id, student_id, lesson_id, part, done, total, ok_steps, first_bad, notes, files_hash, at) VALUES ('pa1', ?, ?, NULL, ?, 'js/14', 'joint', 3, 5, '[]', 4, 0, 'h', ?)", ['s:' + g14.students[0].id, g14.id, g14.students[0].id, Date.now() - DAY]);
-    const sess = (await call('POST', '/api/teacher/sessions', { block: 'b1', groupId: g14.id })).data;
+    const sess = (await call('POST', '/api/teacher/sessions', { block: 'html', groupId: g14.id })).data;
     let pv = (await call('GET', `/api/teacher/groups/${g15.id}/merge-preview?from=${g14.id}`)).data;
     assert.equal(pv.ok, true); assert.equal(pv.total, 4);
     assert.deepEqual(pv.newCodes, ['Беков Тимур']);

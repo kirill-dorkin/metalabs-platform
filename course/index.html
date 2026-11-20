@@ -131,7 +131,8 @@
   <section id="todo" hidden></section>
   <section id="groupsToday" hidden></section>
   <div id="catalog">
-  <p class="prog-links" id="progLinks" hidden>Уроки для подготовки: слайды, материалы, ответы и тесты. Урок конкретной группы — в «Группы» → группа → «Уроки». <a href="/teacher/#/exams">Итоговые тесты блоков →</a></p>
+  <p class="prog-links" id="progLinks" hidden>Уроки для подготовки: слайды, материалы, ответы и тесты. Урок конкретной группы — в «Группы» → группа → «Уроки». <a href="/teacher/#/exams">Итоговые тесты блоков →</a><br>
+    Отправить программу (только темы, без входа): <a href="/program/" target="_blank" rel="noopener">открыть</a> · <button type="button" class="btn" id="copyProg" onclick="navigator.clipboard.writeText(location.origin + '/program/').then(() => { this.textContent = 'Скопировано ✓'; }, () => prompt('Скопируйте:', location.origin + '/program/'))">Скопировать ссылку</button></p>
   <div class="sec-h cat-h"><h2>Все уроки курса</h2><input class="search" id="q" type="search" placeholder="Поиск: номер или тема урока" autocomplete="off"></div>
   <div class="bar"><div class="tabs" id="tabs" role="tablist"></div></div>
   <p class="about" id="about"></p>
@@ -247,7 +248,9 @@
   const row = (t, l, withTrack) => '<div class="row' + (l.ready || l.exam ? '' : ' soon') + (mem('ml-home-last') === lid(t, l) ? ' last' : '') + '"><span class="n">#' + l.n + '</span><div><h3>' + (withTrack ? '<em>' + esc(t.short || t.name) + '</em>' : '') + esc(l.title) + ((window.ML_NEXT || {})[lid(t, l)] || []).map((x) => ' <span class="gnext">следующий · ' + esc(x) + '</span>').join('') + '</h3><div class="hw">' + (l.exam ? esc(l.hw) : 'ДЗ: ' + esc(l.hw)) + '</div>' + extra(t, l) + '</div>' + actions(t, l) + '</div>';
   const examHtml = (b) => {
     const names = b.tracks.map((id) => byId[id].name).join(' + ');
-    return '<div class="exam ' + (b.exam ? 'ready' : '') + '"><div><h3>Итоговый тест блока ' + b.n + '</h3><p>' + esc(names) + ': база, чтение кода, анализ ошибок и практика. Выберите группу — список учеников подставится, ученики входят по коду.</p></div>'
+    // блок 1 с 20.11: у HTML&CSS и Git — свои итоговые тесты (уроки-тесты в конце разделов)
+    const own = b.tracks.flatMap((id) => byId[id].lessons.filter((l) => l.exam));
+    return '<div class="exam ' + (b.exam ? 'ready' : '') + '"><div><h3>' + (own.length > 1 ? esc(own.map((l) => l.title).join(' и ')) : 'Итоговый тест блока ' + b.n) + '</h3><p>' + esc(names) + ': база, чтение кода, анализ ошибок и практика. Выберите группу — список учеников подставится, ученики входят по коду.</p></div>'
       + (b.exam ? '<a href="/teacher/#/exams">Провести тест</a>' : '<span class="soon">готовится</span>') + '</div>';
   };
   // проект блока: марафон Zerno — один продукт кофейни растёт через весь курс (projects/projects.js)

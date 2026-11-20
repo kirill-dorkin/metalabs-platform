@@ -66,7 +66,7 @@ before(async () => {
   const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
   await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
   const qr = await call('GET', `/api/live/${room.code}/checkin-qr`);
-  const session = await call('POST', '/api/teacher/sessions', { block: 'b1', groupId: g.id });
+  const session = await call('POST', '/api/teacher/sessions', { block: 'html', groupId: g.id });
   seed = { g, code: room.code, pin: g.students[0].pin, session: session.id, qrPath: new URL(qr.url).pathname + new URL(qr.url).search };
 
   const port = 9400 + Math.floor(Math.random() * 400);
@@ -1110,5 +1110,24 @@ ui('«Как думаете»: код в карточках читается (н
     assert.ok(font >= min, `слайд ${n}: код ${font} px, нужно не меньше ${min}`);
     assert.equal(await evaluate("[...document.querySelectorAll('.guess-why')].filter((w) => w.scrollHeight > w.clientHeight + 2).length"), 0, `слайд ${n}: «почему» не обрезано`);
   }
+  assert.deepEqual(errors(), []);
+});
+
+ui('программа курса по ссылке: без входа, все темы из карты курса, без домашних и ссылок на уроки', async () => {
+  await open('/program/', { teacher: false });
+  assert.ok(await waitFor("document.querySelectorAll('.trk li').length > 50"), 'список тем');
+  const text = await evaluate('document.body.textContent');
+  for (const t of ['Блок 1. Вёрстка и Git', 'Принципы HTML', 'Итоговый тест HTML&CSS', 'Итоговый тест Git', 'Первая команда и переменные', 'Финальный хакатон: безопасный FullStack']) assert.ok(text.includes(t), t);
+  assert.ok(!text.includes('Визитка в консоли'), 'домашних заданий нет');
+  assert.equal(await evaluate("document.querySelectorAll('main a').length"), 0, 'ссылок на уроки нет');
+  assert.deepEqual(errors(), []);
+});
+
+ui('итоговое тестирование: HTML&CSS и Git — отдельные тесты, старого общего «Вёрстка и Git» в выборе нет', async () => {
+  await open('/teacher/#/exams');
+  assert.ok(await waitFor("document.querySelectorAll('#createForm .ex-block').length"), 'выбор теста');
+  const names = await evaluate("[...document.querySelectorAll('#createForm .ex-block b')].map((b) => b.textContent)");
+  assert.deepEqual(names.slice(0, 2), ['HTML&CSS', 'Git & GitHub']);
+  assert.ok(!names.includes('Вёрстка и Git'), 'старый общий тест не предлагается');
   assert.deepEqual(errors(), []);
 });

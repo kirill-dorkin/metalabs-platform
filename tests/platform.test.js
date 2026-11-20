@@ -60,7 +60,7 @@ test('курс, страницы тестов и API — по своим адр�
   assert.equal((await call('GET', '/zzz')).status, 404);
   assert.equal((await call('GET', '/api/zzz')).status, 404);
   const health = await call('GET', '/api/health');
-  assert.deepEqual(health.data.exams, ['b1', 'b2', 'b3', 'b4']);
+  assert.deepEqual(health.data.exams, ['html', 'git', 'b1', 'b2', 'b3', 'b4']);
 });
 
 test('один вход учителя на весь кабинет', async () => {
@@ -76,11 +76,13 @@ test('один вход учителя на весь кабинет', async () =
 
 test('итоговый тест: сессия знает свой блок, неизвестный блок — ошибка', async () => {
   const exams = (await call('GET', '/api/teacher/exams')).data;
-  assert.equal(exams[0].id, 'b1');
+  assert.equal(exams[0].id, 'html');
+  assert.equal(exams.find((b) => b.id === 'b1').legacy, true);
   assert.ok(exams[0].stats.minutes >= 105 && exams[0].stats.minutes <= 135);
   assert.equal((await call('POST', '/api/teacher/sessions', { title: 'Тест блока', block: 'b9' })).status, 400);
-  const s = (await call('POST', '/api/teacher/sessions', { title: 'FS-20 · итоговый', block: 'b1' })).data;
-  assert.equal(s.block, 'b1');
+  const s = (await call('POST', '/api/teacher/sessions', { title: 'FS-20 · итоговый', block: 'html' })).data;
+  assert.equal(s.block, 'html');
+  assert.equal((await call('POST', '/api/teacher/sessions', { title: 'Старый общий', block: 'b1' })).status, 400);
   assert.equal(s.variants, false);
   // «разные вопросы у соседей»: раскладка ученика строится с вариантами
   const sv = (await call('POST', '/api/teacher/sessions', { title: 'FS-20 · варианты', block: 'b3', variants: 'on' })).data;
@@ -105,8 +107,8 @@ test('ученики: тесты уроков и итоговые — в одн�
   const t = (await call('GET', '/api/teacher/students')).data;
   const row = t.rows.find((r) => r.name === 'Бекова Айжан');
   assert.ok(row.cells['html/01'], 'тест урока');
-  assert.ok(row.cells['exam:b1'], 'итоговый тест того же ученика');
-  assert.ok(t.columns.some((c) => c.id === 'exam:b1' && c.exam));
+  assert.ok(row.cells['exam:html'], 'итоговый тест того же ученика');
+  assert.ok(t.columns.some((c) => c.id === 'exam:html' && c.exam));
 });
 
 test('перенос из старой базы: копия, «вставить или обновить», повтор без дублей', async () => {
