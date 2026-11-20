@@ -641,6 +641,17 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
   await tap('[data-nav=groups]');
   assert.ok(await waitFor('document.querySelector("[data-nav=groups][aria-current=page]") && document.querySelector(".groups .grow")'), '«Группы»');
   assert.deepEqual(await evaluate('[window.__same, document.querySelector("#hdr").dataset.same, document.querySelector(".shell-top").dataset.same]'), [1, '1', '1'], 'без перезагрузки: меню и панель — те же');
+  // 21.11 (Кирилл: «все элементы должны стоять правильно и быть выровнены»): сетка — поля окна 24, верх меню = верх поиска,
+  // содержимое страницы — ровно по краям верхней панели (от поиска до профиля); на «Группах» и «Программе курса»
+  const grid = `(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); const sh = r('.shell'), f = r('.shell-find'), p = r('.shell-top .shell-pop:last-child'), m = document.querySelector('#app main');
+    const kids = [...m.children].filter((c) => c.checkVisibility() && c.getBoundingClientRect().height > 0).map((c) => c.getBoundingClientRect());
+    return [sh.left, sh.top, Math.round(f.top - sh.top), Math.round(f.left - sh.right), Math.round(innerWidth - p.right), Math.round(Math.min(...kids.map((k) => k.left)) - f.left), Math.round(p.right - Math.max(...kids.map((k) => k.right)))]; })()`;
+  if (await evaluate('innerWidth') > 760) {
+    assert.deepEqual(await evaluate(grid), [24, 24, 0, 24, 24, 0, 0], '«Группы»: поля, верх, края');
+    await tap('[data-nav=program]');
+    assert.ok(await waitFor('document.querySelectorAll("#list .row").length > 5'));
+    assert.deepEqual(await evaluate(grid), [24, 24, 0, 24, 24, 0, 0], '«Программа курса»: поля, верх, края');
+  }
   await open('/?view=program');
   assert.ok(await waitFor('location.hash === "#/program" && document.querySelectorAll("#list .row").length > 5'), 'старый адрес «/?view=program» — в «Программу курса»');
   await open(`/teacher/#/groups/${seed.g.id}`);
@@ -1048,7 +1059,7 @@ ui('меню слева: Сегодня · Расписание · Группы 
   await open('/teacher/#/schedule');
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a")].map((a) => a.innerText.trim())'), ['Сегодня', 'Расписание', 'Группы', 'Ученики', 'Программа курса']);
   assert.ok(await waitFor('document.querySelector("[data-nav=schedule][aria-current=page]")'), 'выбран «Расписание»');
-  assert.ok(await evaluate('getComputedStyle(document.querySelector(".shell")).position === "fixed" && document.querySelector(".shell").getBoundingClientRect().left <= 12'), 'меню слева');
+  assert.ok(await evaluate('getComputedStyle(document.querySelector(".shell")).position === "fixed" && document.querySelector(".shell").getBoundingClientRect().left <= 24'), 'меню слева (поле окна — 24)');
   assert.ok(await waitFor(`[...document.querySelectorAll('.sc-item')].some((a) => /UI неделя/.test(a.innerText) && /JavaScript #14/.test(a.innerText) && a.getAttribute('href') === '#/l/js/14?g=${g.id}&tab=prep')`), 'ближайшая пара группы — её следующий урок');
   await open('/teacher/#/students');
   assert.ok(await waitFor('document.querySelector("[data-nav=students][aria-current=page]")'));
