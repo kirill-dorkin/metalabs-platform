@@ -29,6 +29,6 @@ export const signalsCell = (s) => (s || []).map((x) => `<span class="sm-sig ${x.
 export const rowCells = (r) => [attCell(r.att, r.live), pollCell(r.polls), selfCell(r.self), practiceCell(r.practice), testCell(r.test), signalsCell(r.signals)];
 
 export const CSS = `.sm-table td{vertical-align:top}.sm-table td small{display:block;margin-top:4px;color:var(--muted,#8a8fa0);font-size:12px;line-height:1.35}
-.sm-pill{display:inline-block;padding:3px 8px;border-radius:7px;font:600 12px/1.35 Inter,system-ui,sans-serif;margin:1px 0;white-space:nowrap}
-.sm-pill.good{background:#2f6b3a33;color:#8fe39a}.sm-pill.mid{background:#ffcb8d22;color:#ffcb8d}.sm-pill.bad{background:#ffa1aa22;color:#ffa1aa}
-.sm-sig{display:block;font:500 13px/1.4 Inter,system-ui,sans-serif;margin:1px 0}.sm-sig.good{color:#8fe39a}.sm-sig.mid{color:#ffcb8d}.sm-sig.bad{color:#ffa1aa}`;
+.sm-pill{display:inline-block;padding:3px 8px;border-radius:var(--r-sm,7px);font:600 12px/1.35 Inter,system-ui,sans-serif;margin:1px 0;white-space:nowrap}
+.sm-pill.good{background:var(--t-ok-bg,#2f6b3a33);color:var(--t-ok-text,#8fe39a)}.sm-pill.mid{background:var(--t-warn-bg,#ffcb8d22);color:var(--t-warn-text,#ffcb8d)}.sm-pill.bad{background:var(--t-bad-bg,#ffa1aa22);color:var(--t-bad-text,#ffa1aa)}
+.sm-sig{display:block;font:500 13px/1.4 Inter,system-ui,sans-serif;margin:1px 0}.sm-sig.good{color:var(--t-ok-text,#8fe39a)}.sm-sig.mid{color:var(--t-warn-text,#ffcb8d)}.sm-sig.bad{color:var(--t-bad-text,#ffa1aa)}`;
