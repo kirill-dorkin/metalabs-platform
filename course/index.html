@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>MetaLabs · FullStack-курс</title>
   <meta name="description" content="Презентации, практика и домашние задания курса MetaLabs: HTML&CSS и Git, JavaScript, TypeScript, React, Node.js и NestJS.">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <script src="/app/theme-init.js"></script>
   <link rel="stylesheet" href="/app/shell.css">
   <link rel="stylesheet" href="/app/group-rows.css">
@@ -125,6 +125,7 @@
 
   <h1 class="page-h">Сегодня</h1>
   <section id="now" class="now" hidden></section>
+  <section id="stats" hidden></section>
   <section id="cont"></section>
   <section id="todo" hidden></section>
   <section id="groupsToday" hidden></section>
@@ -152,7 +153,7 @@
       document.querySelector('.page-h').textContent = program ? 'Программа курса' : 'Сегодня';
       document.getElementById('catalog').hidden = !program;
       document.getElementById('progLinks').hidden = !program;
-      if (program) { document.title = 'Программа курса · MetaLabs'; ['now', 'cont', 'todo', 'groupsToday'].forEach((id) => { document.getElementById(id).style.display = 'none'; }); }
+      if (program) { document.title = 'Программа курса · MetaLabs'; ['now', 'stats', 'cont', 'todo', 'groupsToday'].forEach((id) => { document.getElementById(id).style.display = 'none'; }); }
     }
     if (teacher) { document.getElementById('hdr').hidden = false; import('/app/shell.js').then((m) => m.mountShell(document.getElementById('hdr'), program ? 'program' : 'home')).catch(() => { /* локально без /app — без шапки */ }); }
     // Сегодня по группам: следующий урок каждой группы (по её программе) и сегодняшний тест её прошлого урока
@@ -165,6 +166,20 @@
         if (list.length) {
           const { html, rest } = GR.groupRows(list, rooms, tests);
           const box = document.getElementById('groupsToday');
+          // «Кратко»: 4 цифры, каждая — ссылка туда, где подробно (как «Quick Stats» в образце Кирилла 20.11)
+          const sum = (f) => list.reduce((n, g) => n + (f(g) || 0), 0);
+          const pres = list.filter((g) => g.presence !== null && g.presence !== undefined);
+          const avgPres = pres.length ? Math.round(pres.reduce((n, g) => n + g.presence * g.count, 0) / Math.max(1, pres.reduce((n, g) => n + g.count, 0))) : null;
+          const ic = (d) => '<i><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg></i>';
+          const tile = (href, icon, label, num, note, bad) => '<a class="stat' + (bad ? ' stat-bad' : '') + '" href="' + href + '"><span class="stat-h">' + ic(icon) + label + '</span><span class="stat-b"><b>' + num + '</b><small>' + note + '</small></span></a>';
+          const st = document.getElementById('stats');
+          st.innerHTML = '<div class="sec-h"><h2>Кратко</h2></div><div class="stats">'
+            + tile('/teacher/#/groups', '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.4 5 2.8 5 5.8"/>', 'Группы', list.length, 'ведёте сейчас')
+            + tile('/teacher/#/students', '<circle cx="12" cy="8" r="3.6"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/>', 'Ученики', sum((g) => g.count), 'во всех группах')
+            + tile('/teacher/#/schedule', '<path d="M4 12l5 5L20 6"/>', 'Присутствие', avgPres === null ? '—' : avgPres + '%', avgPres === null ? 'занятий ещё не было' : 'по занятиям на платформе', avgPres !== null && avgPres < 75)
+            + tile('/teacher/#/students?f=care', '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', 'Нужно внимание', sum((g) => g.attention), sum((g) => g.attention) ? 'нажмите — кто и почему' : 'у всех всё в порядке', sum((g) => g.attention) > 0)
+            + '</div>';
+          st.hidden = false;
           box.innerHTML = '<div class="sec-h"><h2>Сегодня по группам</h2><a href="/teacher/#/groups">Все группы →</a></div><div class="groups">' + html
             + (rest.length ? '<details class="others"><summary>Ещё тесты сегодня: ' + rest.length + '</summary><ul>' + rest.map((x) => '<li>' + GR.testLine(x) + '</li>').join('') + '</ul></details>' : '') + '</div>';
           box.hidden = false;
