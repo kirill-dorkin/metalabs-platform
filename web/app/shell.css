@@ -68,3 +68,32 @@ body.has-shell { padding-left: var(--shell-w); }
 .shell-find-wa { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line-2); color: var(--text); font: 600 12px Inter, sans-serif; text-decoration: none; white-space: nowrap; }
 .shell-find-wa:hover { border-color: var(--lime); color: var(--lime); }
 .shell-find-none { padding: 10px; color: var(--muted); font-size: 13px; }
+
+/* Верхняя панель (21.11): поиск ученика, дата, «?», «Дела» (колокольчик), профиль. Основа — здесь (её видит и марафон без темы кабинета) */
+.shell-top { display: flex; align-items: center; gap: 12px; padding: 20px 32px 0; box-sizing: border-box; }
+.shell-top .shell-find { flex: 1; max-width: 640px; }
+.shell-top .shell-find-in { height: 44px; padding: 0 44px 0 16px; }
+.shell-kbd { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); padding: 1px 7px; border: 1px solid var(--line-2); border-radius: 6px; font: 600 11px Inter, sans-serif; color: var(--muted); pointer-events: none; }
+.shell-date { margin-left: auto; height: 44px; padding: 0 16px; display: inline-flex; align-items: center; box-sizing: border-box; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font: 600 13px Inter, sans-serif; color: var(--text); white-space: nowrap; }
+.shell-ico { position: relative; width: 44px; height: 44px; display: grid; place-items: center; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 700 16px Inter, sans-serif; cursor: pointer; }
+.shell-ico[hidden] { display: none; }
+.shell-ico:hover { border-color: var(--line-2); }
+.shell-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: var(--lime); color: var(--lime-ink); font: 700 11px/20px Inter, sans-serif; font-style: normal; text-align: center; }
+.shell-pop { position: relative; }
+.shell-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 280px; box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.2); }
+.shell-menu[hidden] { display: none; }
+.shell-todo { width: 380px; max-height: 70vh; overflow: auto; }
+.shell-menu-h { padding: 8px 10px 6px; font: 700 13px Inter, sans-serif; color: var(--muted); }
+.shell-menu-i { display: block; text-align: left; padding: 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: 500 14px Inter, sans-serif; text-decoration: none; cursor: pointer; }
+.shell-menu-i:hover, .shell-todo-row:hover { background: var(--surface-2); }
+.shell-todo-row { display: grid; gap: 2px; padding: 10px; border-radius: 8px; color: var(--text); text-decoration: none; }
+.shell-todo-row span { font-size: 12px; color: var(--muted); }
+.shell-todo-row b { font: 500 14px Inter, sans-serif; }
+.shell-todo-row em { font: 600 13px Inter, sans-serif; font-style: normal; color: var(--lime); }
+.shell-menu-none { margin: 0; padding: 10px; color: var(--muted); font-size: 14px; }
+@media (max-width: 760px) {
+  .shell-top { padding: 10px 14px; gap: 8px; }
+  .shell-date, .shell-kbd { display: none; }
+  .shell-top .shell-find-in { padding-right: 16px; }
+  .shell-menu, .shell-todo { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; }
+}

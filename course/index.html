@@ -124,7 +124,7 @@
 <header id="hdr" hidden></header>
 <main id="course" hidden>
 
-  <div class="topbar"><div><small class="topbar-crumb" id="crumb">Кабинет ментора</small><h1 class="page-h">Сегодня</h1></div><span class="date-pill" id="datePill"></span></div>
+  <div class="topbar"><div><small class="topbar-crumb" id="crumb">Кабинет ментора</small><h1 class="page-h">Сегодня</h1></div></div>
   <div class="hero" id="hero">
     <section id="now" class="now" hidden></section>
     <section id="stats" class="ring-card" hidden></section>
@@ -158,7 +158,6 @@
       const h = new Date().getHours();
       document.querySelector('.page-h').textContent = program ? 'Программа курса' : (h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер');
       document.getElementById('crumb').textContent = program ? 'Кабинет ментора' : 'Сегодня';
-      document.getElementById('datePill').textContent = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
       document.getElementById('catalog').hidden = !program;
       document.getElementById('progLinks').hidden = !program;
       document.getElementById('keys').hidden = !program; // подсказка по презентации — в «Программе курса», не на «Сегодня» (docs/UX.md 3.2)

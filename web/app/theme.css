@@ -34,8 +34,8 @@
   --shadow: 0 1px 2px rgb(23 23 28 / .04), 0 2px 8px rgb(23 23 28 / .04);
   --glass: rgb(255 255 255 / .86);
   /* закругления (docs/UX.md «Закругления»): внутренний = внешний − отступ между краями (концентрические углы);
-     панель 24 → подложка с отступом 8 → карточка 16; кнопки и поля — 12; мелкое — 8; метки — капсула */
-  --r-panel: 24px; --r-card: 16px; --r-ctl: 12px; --r-sm: 8px; --well-pad: 8px;
+     панель 16 → внутри с отступом 8 — 8; карточка 12; кнопки и поля — 8; мелкое — 6; метки статусов — капсула */
+  --r-panel: 16px; --r-card: 12px; --r-ctl: 8px; --r-sm: 6px; --well-pad: 8px; /* 21.11, Кирилл: «сильные закругления дешевят» — шкала вдвое спокойнее */
   --r: var(--r-card);
   /* роли цветов старых стилей (app.css, quiz.css, brand.css): var(--t-…, прежний цвет) — без темы остаётся прежний */
   --t-bg: var(--bg); --t-surface: var(--surface); --t-surface-2: var(--surface-2); --t-hover: var(--hover);
@@ -156,7 +156,7 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .now h2 { font: 700 24px var(--font); letter-spacing: -.02em; margin: 10px 0 4px; }
 .now p { color: var(--muted); font-size: 14.5px; }
 /* блоки «Дела» и «Сегодня по группам» — серая подложка, внутри белый список */
-#todo, #groupsToday { background: var(--well); border: 1px solid var(--line); border-radius: calc(var(--r-card) + var(--well-pad)); padding: var(--well-pad); margin-bottom: 22px; }
+#todo, #groupsToday { background: var(--well); border: 1px solid var(--line); border-radius: var(--r-panel); padding: var(--well-pad); margin-bottom: 22px; }
 #todo .sec-h, #groupsToday .sec-h { padding: 8px 12px 10px; margin: 0; }
 .sec-h h2 { font: 600 17px var(--font); letter-spacing: -.01em; }
 .sec-h a { color: var(--muted); font: 500 13.5px var(--font); }
@@ -182,7 +182,7 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .exam a { background: var(--brand); color: #fff; }
 .gerr { color: var(--bad); }
 /* «Кратко» — плитки цифр: заголовок со значком, число в серой подложке */
-#stats:not(.ring-card) { background: var(--well); border: 1px solid var(--line); border-radius: calc(var(--r-card) + var(--well-pad)); padding: var(--well-pad); margin-bottom: 22px; }
+#stats:not(.ring-card) { background: var(--well); border: 1px solid var(--line); border-radius: var(--r-panel); padding: var(--well-pad); margin-bottom: 22px; }
 #stats .sec-h { padding: 8px 12px 10px; margin: 0; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .stat { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); text-decoration: none; color: var(--text); }
@@ -310,7 +310,7 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 /* подложки блоков — сами белые карточки; список внутри — без своей рамки, углы = 24 − 8 */
 #todo, #groupsToday, #stats:not(.ring-card) { border-color: transparent; box-shadow: var(--shadow-card); }
 .dark #todo, .dark #groupsToday { border-color: var(--line); }
-#todo .todo, #groupsToday .groups { background: transparent; border: 0; box-shadow: none; overflow: hidden; }
+#todo .todo, #groupsToday .groups { background: transparent; border: 0; box-shadow: none; overflow: hidden; border-radius: calc(var(--r-panel) - var(--well-pad)); }
 .sec-h h2 { font: 700 18px var(--font); letter-spacing: -.015em; }
 .todo-more > summary { list-style: none; cursor: pointer; padding: 12px 16px; border-top: 1px solid var(--line); font: 600 14px var(--font); color: var(--brand-text); }
 .todo-more > summary::-webkit-details-marker { display: none; }
@@ -340,3 +340,43 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .ring text { font: 700 32px var(--font); letter-spacing: -.02em; }
 @media (max-width: 1100px) { .hero .now::after { height: 110px; right: 24px; } }
 @media (max-width: 700px) { .hero .now::before, .hero .now::after { display: none; } .now-text { max-width: none; } .hero .now { min-height: 0; } }
+
+/* ── 21.11: верхняя панель и воздух (docs/UX.md §5в). Кирилл: «больше воздуха», «сильные закругления дешевят»
+   Панель и содержимое — одна колонка (одинаковые края слева и справа). Отступы — шаг 8: между блоками 32, внутри строк 16 */
+.shell-top, main#course, .t-main { max-width: 1360px; margin-left: auto; margin-right: auto; padding-left: 32px; padding-right: 32px; box-sizing: border-box; }
+.shell-top { padding-top: 24px; gap: 12px; font-family: var(--font); }
+main#course { padding-top: 32px; }
+.t-main { padding-top: 32px; }
+.shell-find-in, .shell-date, .shell-ico { border-radius: var(--r-card); font-family: var(--font); }
+.shell-date { font: 600 13.5px var(--font); }
+.shell-badge { background: var(--brand); color: #fff; font-family: var(--font); }
+.shell-menu { border-radius: var(--r-card); background: var(--surface); border-color: var(--line); font-family: var(--font); }
+.shell-menu-i, .shell-todo-row { border-radius: calc(var(--r-card) - 8px); font-family: var(--font); }
+.shell-menu-i:hover, .shell-todo-row:hover { background: var(--hover); }
+.shell-todo-row em { color: var(--brand-text); }
+.shell-menu .shell-theme { justify-content: space-between; width: 100%; margin: 0; padding: 10px; border-radius: calc(var(--r-card) - 8px); color: var(--text); font: 500 14px var(--font); }
+.shell-menu .shell-theme:hover { background: var(--hover); }
+:root:not(.dark) .shell-find-in, :root:not(.dark) .shell-date, :root:not(.dark) .shell-ico { border-color: transparent; box-shadow: var(--shadow-card); }
+:root:not(.dark) .shell-menu { border-color: transparent; box-shadow: 0 16px 40px rgb(16 24 40 / .12); }
+.shell-ico { color: var(--muted); } .shell-ico:hover, .shell-ico[aria-expanded="true"] { color: var(--text); }
+.shell-help { color: var(--brand-text); }
+/* меню слева — только разделы: больше места между пунктами */
+.shell { gap: 18px; padding: 22px 14px; }
+.shell nav { gap: 4px; }
+.shell nav a { padding: 11px 12px; }
+.shell-group { margin: 18px 12px 6px; }
+/* воздух между блоками и внутри строк */
+.topbar { margin-bottom: 32px; }
+.hero { gap: 24px; margin-bottom: 32px; }
+.hero .now { padding: 32px; }
+.ring-card { padding: 32px; }
+#todo, #groupsToday, #stats:not(.ring-card) { margin-bottom: 32px; }
+#todo .sec-h, #groupsToday .sec-h { padding: 14px 16px 12px; }
+.todo-row { padding: 16px; }
+.todo-more > summary { padding: 14px 16px; }
+@media (max-width: 760px) {
+  .shell-top, main#course, .t-main { padding-left: 16px; padding-right: 16px; }
+  .shell-top { padding-top: 10px; }
+  main#course, .t-main { padding-top: 20px; }
+  .hero .now, .ring-card { padding: 22px; }
+}
