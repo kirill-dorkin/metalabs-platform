@@ -130,11 +130,12 @@
   }
 </script>
 <script type="module">
-  // преподаватель — общая шапка сайта (разделы кабинета); ученику — страница как есть
+  // преподаватель — ссылка назад в кабинет; ученику — страница как есть.
+  // 22.11: меню кабинета здесь не ставим — его стили (theme.css) рассчитаны на кабинет, на этой странице оно разваливалось
   try {
     const r = await fetch('/api/teacher/me', { cache: 'no-store', credentials: 'same-origin' });
-    if (r.ok && (await r.json()).teacher) { const { mountShell } = await import('/app/shell.js'); const h = document.createElement('header'); document.body.prepend(h); mountShell(h, 'projects'); }
-  } catch (e) { /* без сервера — без шапки */ }
+    if (r.ok && (await r.json()).teacher) document.body.insertAdjacentHTML('afterbegin', '<nav style="max-width:980px;margin:0 auto;padding:20px 16px 0"><a href="/teacher/#/program" style="color:var(--muted);font-weight:600;text-decoration:none">← Программа курса</a></nav>');
+  } catch (e) { /* без сервера — без ссылки */ }
 </script>
 </body>
 </html>

@@ -1291,3 +1291,17 @@ test('меню: «Тесты» с отметкой «идёт»; марафон 
   assert.equal(await evaluate('[...document.querySelectorAll(".shell-menu-i")].filter((a) => /Марафон/.test(a.innerText)).length'), 0, 'в профиле марафона нет');
   assert.deepEqual(errors(), []);
 });
+
+// 22.11 (снимок Кирилла: «что это за хрень?»): марафон из «Программы курса» открывался с меню кабинета без его стилей —
+// меню и верхняя панель разваливались. Марафон — своя страница: без меню кабинета, у преподавателя — «← Программа курса»
+test('марафон у преподавателя: без развалившегося меню кабинета, ссылка назад в «Программу курса»', { skip: !CHROME && 'нет Chrome' }, async () => {
+  await open('/projects/');
+  assert.ok(await waitFor('document.querySelector(".card, .series")'), 'марафон открылся');
+  assert.ok(await waitFor('document.querySelector("a[href=\'/teacher/#/program\']")'), 'у преподавателя — назад в «Программу курса»');
+  assert.equal(await evaluate('document.querySelectorAll(".shell, .shell-top, .shell-find").length'), 0, 'меню кабинета нет');
+  assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'без горизонтальной прокрутки');
+  await open('/projects/', { teacher: false });
+  assert.ok(await waitFor('document.querySelector(".card, .series")'));
+  assert.equal(await evaluate('document.querySelectorAll("a[href=\'/teacher/#/program\']").length'), 0, 'у ученика ссылки в кабинет нет');
+  assert.deepEqual(errors(), []);
+});
