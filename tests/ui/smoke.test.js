@@ -1084,6 +1084,12 @@ ui('верхняя панель: дата и колокольчик уведом
     assert.ok(await waitFor('document.querySelector("#app main") && !document.body.classList.contains("routing") && document.querySelector("#app main").children.length'), page);
     assert.equal(await evaluate('document.querySelectorAll("#app main h1").length'), 0, 'без заголовка: ' + page);
   }
+  // панель остаётся при прокрутке; полоса тумана под ней нажатия не перехватывает (21.11, Кирилл: «как в тумане плавное исчезновение»)
+  if (await evaluate('innerWidth') > 760) {
+    await evaluate('document.querySelector("main")?.classList.remove("page-in"); window.scrollTo(0, 400)');
+    assert.ok(await waitFor('scrollY > 100 && Math.round(document.querySelector(".shell-top").getBoundingClientRect().top) === 0'), 'панель на месте после прокрутки');
+    assert.ok(await evaluate('(() => { const t = document.querySelector(".shell-top").getBoundingClientRect(), f = document.querySelector(".shell-find").getBoundingClientRect(); const e = document.elementFromPoint(f.left + 40, t.bottom - 8); return !!e && !e.closest(".shell-top"); })()'), 'туман пропускает нажатия к содержимому');
+  }
   await open(`/teacher/#/groups/${g.id}`);
   assert.ok(await waitFor('/UI колокольчик/.test(document.querySelector("#app main h1")?.innerText || "")'), 'у группы — её название');
   assert.deepEqual(errors(), []);

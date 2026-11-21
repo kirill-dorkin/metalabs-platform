@@ -478,6 +478,19 @@ a.shell-note:hover { background: var(--hover); }
 .shell-note-none { margin: 0; padding: 10px; font: 400 14px var(--font); color: var(--muted); }
 @media (max-width: 760px) { .shell-date { display: none; } .shell-note-list { width: auto; } } /* на телефоне места нет — дата есть в телефоне */
 
+/* ── 21.11 верхняя панель остаётся при прокрутке (Кирилл: «верхняя часть при скролле остаётся, и как в тумане плавное исчезновение
+   элементов у панели»; docs/UX.md §5и). Зачем: поиск, колокольчик и профиль всегда под рукой. Почему туман: резкий срез карточки
+   о край панели выглядит как поломка; плавный уход (размытие и цвет фона нарастают к панели) показывает «содержимое продолжается
+   под панелью». Полоса тумана 32 px — под панелью, на месте отступа страницы: в покое ничего не закрывает */
+@media (min-width: 761px) {
+  html { scroll-padding-top: 112px; } /* переход к блоку на странице — не под панель */
+  .shell-top { position: sticky; top: 0; z-index: 30; padding-bottom: 32px; margin-bottom: -32px; pointer-events: none; }
+  .shell-top > * { pointer-events: auto; } /* полоса тумана нажатия не перехватывает */
+  .shell-top::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(-1 * var(--gut)); right: calc(-1 * var(--gut)); pointer-events: none;
+    background: var(--frame); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), rgb(0 0 0 / .8) calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), rgb(0 0 0 / .8) calc(100% - 18px), transparent); }
+}
+
 /* ── 21.11 шрифты кабинета (Кирилл: «каждую букву обосновать»; таблица ролей — docs/UX.md §5з).
    Замер 15 страниц: было 3 семейства (Manrope, JetBrains Mono, Inter), 6 толщин (400–700 и 550, 650), размеры вне шкалы (11, 13,5, 15, 17, 26,6).
    Стало: одно семейство для текста — Manrope; моноширинный — только то, что читают по знаку (код ученика, адрес, клавиша, адрес IP);
