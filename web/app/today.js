@@ -62,7 +62,8 @@ export function pickNow(groups, rooms = {}, now = Date.now()) {
   if (care.length) {
     const n = care.reduce((s, g) => s + g.attention, 0);
     return { kind: 'care', title: 'Нужно внимание: ' + n + ' ' + plural(n, 'ученик', 'ученика', 'учеников'),
-      sub: care.map((g) => g.title + ' — ' + g.attention).join(' · '), label: 'Написать ученикам', href: '/teacher/#/groups/' + care[0].id + '?tab=care' };
+      sub: care.map((g) => g.title + ' — ' + g.attention).join(' · '), label: 'Написать ученикам', href: '/teacher/#/groups/' + care[0].id + '?tab=care',
+      groups: care.map((g) => ({ title: g.title, n: g.attention, href: '/teacher/#/groups/' + g.id + '?tab=care' })) }; // 22.11: каждая группа — ссылкой
   }
   // 5. следующий урок по расписанию — подготовиться
   const next = gs.flatMap((g) => slots(g.schedule, now).filter((t) => t > now).map((t) => ({ g, t }))).filter(({ g }) => g.current?.length).sort((a, b) => a.t - b.t)[0];

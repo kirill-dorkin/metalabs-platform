@@ -34,7 +34,11 @@ export async function renderToday(app) {
   // 1. «Сейчас»: одно главное действие (web/app/today.js)
   const n = pickNow(list, rooms);
   const KIND = { live: '● Идёт урок', soon: 'Сейчас', support: 'После урока', care: 'Сегодня', prep: 'Дальше', setup: 'Настройка', none: 'Сегодня' };
-  const now = '<section id="now" class="now' + (n.kind === 'none' ? ' now-done' : '') + '"><div class="now-text"><small>' + KIND[n.kind] + '</small><h2>' + esc(n.title) + '</h2><p>' + esc(n.sub) + '</p>'
+  // 22.11 (Кирилл: «доработай карточку»): метка «Сегодня» на странице «Сегодня» — повтор, не показываем (метка — только когда говорит, что
+  // происходит: идёт урок, скоро, после урока…); «Нужно внимание» — у каждой группы своя ссылка с числом, а не строка «15 группа — 20 · …»
+  const tag = n.kind === 'care' || n.kind === 'none' ? '' : '<small>' + KIND[n.kind] + '</small>';
+  const sub = n.groups ? '<p class="now-groups">' + n.groups.map((g) => '<a href="' + esc(g.href) + '">' + esc(g.title) + ' <b>' + g.n + '</b></a>').join('') + '</p>' : '<p>' + esc(n.sub) + '</p>';
+  const now = '<section id="now" class="now' + (n.kind === 'none' ? ' now-done' : '') + '"><div class="now-text">' + tag + '<h2>' + esc(n.title) + '</h2>' + sub
     + (n.support ? '<button type="button" class="btn main" data-support="' + esc(n.support) + '">' + esc(n.label) + '</button>'
       : n.href ? '<a class="btn main" href="' + esc(n.href) + '"' + (n.blank ? ' target="_blank" rel="noopener"' : '') + '>' + esc(n.label) + '</a>' : '') + '</div></section>';
   // 2. «Пары сегодня»: по времени; строка ведёт туда, где с этой парой работают

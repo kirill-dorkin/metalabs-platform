@@ -414,7 +414,7 @@ main.page-in { animation: page-in .18s ease-out; }
      меню (отступ 20), панель опущена к нему: верх строки = поле 24 + рамка меню 1 + отступ 20 = 45, высота строки 44 у обоих */
   .shell-top { padding-top: calc(var(--gut) + 21px); }
   main#course, .t-main, .tq-page { padding-top: 40px; padding-bottom: 48px; }
-  .shell-brand { height: 44px; padding: 0 12px; gap: 6px; margin-bottom: 8px; font-size: 18px; justify-content: center; } /* 21.11 (Кирилл, образец «Vision»): знак по центру меню — шапка панели меню, а не ещё один пункт */
+  .shell-brand { height: 44px; padding: 0 12px; gap: 6px; margin-bottom: 8px; font-size: 18px; } /* 22.11 (Кирилл): знак — слева, по одной линии со значками пунктов (П18); 21.11 был по центру */
   .shell-brand img { width: 24px; height: auto; }
   .shell nav { gap: 4px; }
   .shell nav a { height: 40px; padding: 0 12px; box-sizing: border-box; gap: 12px; }
@@ -517,7 +517,7 @@ a.shell-note:hover { background: var(--hover); }
 .st-page .seg a.on { background: var(--surface-2); color: var(--text); font-weight: 600; }
 .st-page .seg a span { font: 500 13px var(--font); color: var(--muted); font-variant-numeric: tabular-nums; }
 .st-card { padding: 8px 16px 16px; }
-table.t.st-table th { position: sticky; top: 121px; z-index: 2; background: var(--surface); padding: 12px; box-shadow: 0 1px 0 var(--line); } /* 121 = низ верхней панели 89 + полоса тумана 32 */
+table.t.st-table th { position: sticky; top: 121px; z-index: 2; background: var(--surface); padding: 12px; box-shadow: 0 1px 0 var(--line), 0 -32px 0 var(--surface); } /* 121 = низ верхней панели 89 + полоса тумана 32; тень вверх на 32 закрывает просвет под панелью — строки не выглядывают над заголовком (22.11) */
 .st-table th .sort { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; }
 .st-table th .sort i { font-style: normal; opacity: .45; }
 .st-table th .sort.on { color: var(--text); } .st-table th .sort.on i { opacity: 1; }
@@ -530,8 +530,8 @@ table.t.st-table th { position: sticky; top: 121px; z-index: 2; background: var(
 .st-why, .st-sub { display: block; margin-top: 2px; font: 400 13px var(--font); color: var(--muted); }
 .st-why { color: var(--warn); }
 .st-group { white-space: nowrap; color: var(--muted); }
-.st-act { white-space: nowrap; text-align: right; width: 1%; }
-.wa-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; margin-left: 4px; border-radius: var(--r-ctl); border: 1px solid var(--line); color: var(--text); text-decoration: none; font: 500 13px var(--font); }
+.st-act { white-space: nowrap; text-align: left; width: 1%; } /* 22.11: «Ученику» всегда в одном месте, есть номер родителя или нет */
+.wa-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; margin-right: 4px; border-radius: var(--r-ctl); border: 1px solid var(--line); color: var(--text); text-decoration: none; font: 500 13px var(--font); }
 .wa-btn:hover { background: var(--surface); border-color: var(--line-2); }
 @media (max-width: 760px) { table.t.st-table th { position: static; } .st-card { padding: 4px 8px 8px; overflow-x: auto; } .wa-btn span { display: none; } }
 
@@ -566,3 +566,8 @@ body.has-shell :is(.tour-n, .ex-bn, .lp-chip small, .pg-name span, .pg-state, .g
 body.has-shell .tour-tip b { font-size: 16px; }
 body.has-shell #course .row .n { font-size: 14px; font-weight: 600; } /* номер урока «#1» — подпись к названию, не заголовок */
 body.has-shell #course .row h3 { font-weight: 600; } /* название урока в списке — строка списка, 600 как имена */
+/* 22.11 «Сейчас» · «Нужно внимание»: группы — ссылками с числом (было «15 группа — 20 · 16 группа — 17» одной строкой); нажал — «Внимание» этой группы */
+.now-groups { display: flex; flex-wrap: wrap; gap: 8px; }
+.now-groups a { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: var(--r-ctl); background: rgb(255 255 255 / .08); color: var(--on-hero); text-decoration: none; font: 500 14px var(--font); }
+.now-groups a:hover { background: rgb(255 255 255 / .16); }
+.now-groups b { font-weight: 700; font-variant-numeric: tabular-nums; }

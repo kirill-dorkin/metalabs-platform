@@ -1135,7 +1135,7 @@ ui('меню слева: Сегодня · Тесты · Группы · Уче�
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Тесты', 'Группы', 'Ученики', 'Программа курса']); // 22.11 «Тесты» — своим пунктом
   // 21.11 (Кирилл, образец «Vision»): подписи «Работа / Люди / Курс» — обычными буквами и тише пунктов; знак MetaLabs — по центру меню
   assert.ok(await evaluate('(() => { const g = getComputedStyle(document.querySelector(".shell-group")), a = getComputedStyle(document.querySelector(".shell nav a span")); return g.textTransform === "none" && parseFloat(g.fontSize) < parseFloat(a.fontSize) && +g.fontWeight < +a.fontWeight; })()'), 'подписи групп тише пунктов');
-  if (await evaluate('innerWidth') > 760) assert.ok(await evaluate('(() => { const sh = document.querySelector(".shell").getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(document.querySelector(".shell-brand")); const b = r.getBoundingClientRect(); return Math.abs((b.left - sh.left) - (sh.right - b.right)) <= 1; })()'), 'знак — по центру меню');
+  if (await evaluate('innerWidth') > 760) assert.ok(await evaluate('(() => { const sh = document.querySelector(".shell").getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(document.querySelector(".shell-brand")); const b = r.getBoundingClientRect(); const ic = document.querySelector(".shell nav a svg").getBoundingClientRect(); return Math.abs(b.left - ic.left) <= 1; })()'), 'знак — слева, по одной линии со значками пунктов (22.11)');
   assert.ok(await evaluate('getComputedStyle(document.querySelector(".shell")).position === "fixed" && document.querySelector(".shell").getBoundingClientRect().left <= 24'), 'меню слева (поле окна — 24)');
   assert.ok(await waitFor('document.querySelector("#pairs")'), '«Пары сегодня»');
   assert.equal(await evaluate('document.querySelectorAll(\'a[href*="schedule"]\').length'), 0, 'ссылок на убранную вкладку нет');
@@ -1304,4 +1304,18 @@ test('марафон у преподавателя: без разваливше�
   assert.ok(await waitFor('document.querySelector(".card, .series")'));
   assert.equal(await evaluate('document.querySelectorAll("a[href=\'/teacher/#/program\']").length'), 0, 'у ученика ссылки в кабинет нет');
   assert.deepEqual(errors(), []);
+});
+
+// 22.11 (снимок Кирилла: «ученики криво отображаются»): над закреплённым заголовком таблицы выглядывали строки; «Ученику» — то справа, то
+// левее, смотря есть ли номер родителя. «Сейчас» · «Нужно внимание» — каждая группа ссылкой с числом, без метки «Сегодня»
+test('«Ученики»: над заголовком таблицы строки не видны; «Ученику» — в одном месте; «Сейчас» — группы ссылками', { skip: !CHROME && 'нет Chrome' }, async () => {
+  await open('/teacher/#/students');
+  assert.ok(await waitFor('document.querySelector(".st-table tbody tr")'));
+  assert.ok(await evaluate('getComputedStyle(document.querySelector(".st-table th")).boxShadow.includes("-32px")'), 'просвет под панелью закрыт');
+  assert.equal(await evaluate('getComputedStyle(document.querySelector(".st-act")).textAlign'), 'left', 'кнопки WhatsApp — от левого края колонки');
+  // «Сейчас» с «Нужно внимание»: подставляем ответ pickNow через данные страницы нельзя — проверяем вёрстку на самой функции
+  const { pickNow } = await import('../../web/app/today.js');
+  const g = (id, a) => ({ id, title: id, set: true, schedule: [], current: [], meeting: null, attention: a });
+  const r = pickNow([g('g1', 2), g('g2', 5)], {}, Date.now());
+  assert.deepEqual(r.groups.map((x) => [x.title, x.n, x.href]), [['g2', 5, '/teacher/#/groups/g2?tab=care'], ['g1', 2, '/teacher/#/groups/g1?tab=care']]);
 });
