@@ -414,11 +414,14 @@ main.page-in { animation: page-in .18s ease-out; }
      меню (отступ 20), панель опущена к нему: верх строки = поле 24 + рамка меню 1 + отступ 20 = 45, высота строки 44 у обоих */
   .shell-top { padding-top: calc(var(--gut) + 21px); }
   main#course, .t-main, .tq-page { padding-top: 40px; padding-bottom: 48px; }
-  .shell-brand { height: 44px; padding: 0 12px; gap: 6px; margin-bottom: 8px; font-size: 18px; } /* знак 24 + 6 = значок 18 + 12: «MetaLabs» по одной линии с названиями разделов */
+  .shell-brand { height: 44px; padding: 0 12px; gap: 6px; margin-bottom: 8px; font-size: 18px; justify-content: center; } /* 21.11 (Кирилл, образец «Vision»): знак по центру меню — шапка панели меню, а не ещё один пункт */
   .shell-brand img { width: 24px; height: auto; }
   .shell nav { gap: 4px; }
   .shell nav a { height: 40px; padding: 0 12px; box-sizing: border-box; gap: 12px; }
   .shell-group { margin: 24px 12px 8px; line-height: 16px; }
+  /* 21.11 (Кирилл: «Работа, Люди, Курс спорят с основными кнопками — меньше и не в верхнем регистре», как в «Vision»): заглавные с разрядкой
+     визуально крупнее и тяжелее строчных; подпись группы — тише пункта (пункт 14/500, подпись 12/400, приглушённая) */
+  .shell-group { font: 400 12px/16px var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
 }
 /* таблица внутри карточки — без своей рамки и тени: рамка в рамке — лишняя линия, «карточка в карточке» (замер 21.11: 6 страниц) */
 .card .table-wrap, :root:not(.dark) .card .table-wrap { border: 0; box-shadow: none; background: transparent; border-radius: 0; }
