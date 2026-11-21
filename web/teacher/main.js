@@ -53,7 +53,7 @@ function renderLogin(me) {
 }
 
 // какой раздел шапки подсвечивать
-const NAV = { '': 'home', program: 'program', l: 'program', lessons: 'program', groups: 'groups', students: 'students', exams: 'program', bank: 'program', admin: 'admin' };
+const NAV = { '': 'home', program: 'program', l: 'program', lessons: 'program', groups: 'groups', students: 'students', exams: 'exams', bank: 'program', admin: 'admin' };
 const toHome = () => location.replace('#/');
 
 // смена раздела (21.11): меню и верхняя панель остаются; старое содержимое — пока новое не готово (без «Загрузка…»),
@@ -84,7 +84,7 @@ async function routeInner() {
   const nav = section === 'l' && query.get('g') ? 'groups' : NAV[section || '']; // урок группы — раздел «Группы»
   $$('[data-nav]').forEach((a) => (a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   // название вкладки браузера — раздел (страница может уточнить: «Сегодня», «Программа курса»)
-  document.title = (({ home: 'Сегодня', groups: 'Группы', students: 'Ученики', program: 'Программа курса', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
+  document.title = (({ home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', program: 'Программа курса', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
   try {
     if (!section) await home.renderToday(app);
     else if (section === 'program') await home.renderProgram(app);

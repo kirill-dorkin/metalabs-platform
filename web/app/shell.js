@@ -1,10 +1,12 @@
 // MetaLabs · одна шапка на все разделы преподавателя (20.11): Сегодня (что делать сейчас) · Группы (урок каждой группы) ·
-// Программа курса (все уроки для подготовки, итоговые тесты) · поиск ученика. «Марафон» и «База» нужны редко — маленькими кнопками справа.
+// Программа курса (все уроки для подготовки) · поиск ученика. Марафон — в «Программе курса» (по желанию учителя), «База» — в профиле.
 // mountShell(место, активный раздел, { extra }) — extra: свой HTML справа (например, «Сегодня / Всё время» в кабинете).
 // разделы ментора (20.11): у каждого значок и подпись; меню слева, на телефоне — панель снизу
 const I = (d) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 export const SECTIONS = [
   ['home', '/teacher/#/', 'Сегодня', I('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>')],
+  // 22.11 итоговые тесты — своим пунктом (docs/UX.md §5о): провести тест — работа с группой, а не подготовка; раньше — только ссылкой из «Программы»
+  ['exams', '/teacher/#/exams', 'Тесты', I('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>')],
   ['groups', '/teacher/#/groups', 'Группы', I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.4 5 2.8 5 5.8"/>')],
   ['students', '/teacher/#/students', 'Ученики', I('<circle cx="12" cy="8" r="3.6"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/>')],
   ['program', '/teacher/#/program', 'Программа курса', I('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>')],
@@ -54,7 +56,7 @@ const USER = I('<circle cx="12" cy="8" r="3.8"/><path d="M4.5 21c0-4.1 3.4-7.5 7
 // Верхняя панель (21.11, docs/UX.md §5в, §5и, §5к): справа одна панель — дата · «?» · уведомления · профиль (профиль — в углу, как везде;
 // рядом — то, что приходит ко мне; дальше — подсказки); поиск ученика — широкий, сверху (там его ищут); дата — заголовков разделов больше нет
 // (Кирилл: «дату обратно вверх»); колокольчик — уведомления, как почта: то, что пришло само (опоздания, обновления), а не дела —
-// дела на «Сегодня», их число у пункта «Сегодня» в меню; «?» — подсказки страницы; профиль — служебное (тема, Марафон, База, Выйти).
+// дела на «Сегодня», их число у пункта «Сегодня» в меню; «?» — подсказки страницы; профиль — служебное (тема, База, Выйти).
 const BELL = I('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>');
 const today = () => { const d = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }); return d[0].toUpperCase() + d.slice(1); };
 const when = (ms) => new Date(ms).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -68,7 +70,7 @@ function topBar() {
     + '<div class="shell-pop"><button type="button" class="shell-ico shell-me" data-pop aria-haspopup="true" aria-expanded="false" aria-label="Профиль и настройки">' + USER + '</button><div class="shell-menu" hidden>'
     + '<div class="shell-menu-h">Преподаватель MetaLabs</div>'
     + '<button type="button" class="shell-theme" data-theme-toggle role="switch" aria-label="Тёмная тема" aria-checked="' + document.documentElement.classList.contains('dark') + '"><span>Тёмная тема</span><i aria-hidden="true"><b></b></i></button>'
-    + '<a class="shell-menu-i" href="/projects/">Марафон</a><a class="shell-menu-i" href="/teacher/#/admin" title="Резервные копии и перенос данных">База</a><button type="button" class="shell-menu-i" data-logout>Выйти</button></div></div></div>'; // </div> — конец .shell-tools
+    + '<a class="shell-menu-i" href="/teacher/#/admin" title="Резервные копии и перенос данных">База</a><button type="button" class="shell-menu-i" data-logout>Выйти</button></div></div></div>'; // </div> — конец .shell-tools
   // всплывающие окна (уведомления, профиль): открыто одно; клик мимо или Esc — закрыть
   const pops = [...top.querySelectorAll('.shell-pop')];
   const close = (except) => pops.forEach((p) => { if (p === except) return; p.querySelector('.shell-menu').hidden = true; p.querySelector('[data-pop]').setAttribute('aria-expanded', 'false'); });
@@ -126,6 +128,23 @@ function todoCount(el) {
   addEventListener('hashchange', load);
 }
 
+// «Тесты · идёт» (22.11, эффект Зейгарник, docs/UX.md §5о): пока итоговый тест открыт — отметка у пункта, видна с любой страницы
+function examLive(el) {
+  const a = el.querySelector('[data-nav=exams]');
+  if (!a) return;
+  a.insertAdjacentHTML('beforeend', '<i class="shell-count" hidden>идёт</i>');
+  const badge = a.querySelector('.shell-count');
+  const load = async () => {
+    const r = await fetch('/api/teacher/sessions', { credentials: 'same-origin', cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    if (!r) return;
+    const n = r.sessions.filter((s) => s.status === 'open').length;
+    badge.hidden = !n;
+    a.setAttribute('aria-label', n ? 'Тесты, идут: ' + n : 'Тесты');
+  };
+  load();
+  addEventListener('hashchange', load);
+}
+
 export function mountShell(el, active, { extra = '' } = {}) {
   el.classList.add('shell');
   document.body.classList.add('has-shell');
@@ -136,6 +155,7 @@ export function mountShell(el, active, { extra = '' } = {}) {
   el.after(top);
   notices(top);
   todoCount(el);
+  examLive(el);
   top.querySelector('[data-help]').addEventListener('click', () => showTour());
   top.querySelector('[data-theme-toggle]').addEventListener('click', (e) => {
     const h = document.documentElement, next = h.classList.contains('dark') ? 'light' : 'dark';

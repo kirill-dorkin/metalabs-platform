@@ -993,7 +993,7 @@ ui('сводка «ученик на уроке» и личная страниц
     assert.deepEqual(errors(), []);
     // 21.11: кабинет на телефоне — нижняя панель: все разделы в экране (единая шкала шрифтов раздвинула её — «Программа курса» уехала за край)
     await open('/teacher/#/');
-    assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 4 && document.querySelector("#pairs, #now")'), 'кабинет на телефоне');
+    assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 5 && document.querySelector("#pairs, #now")'), 'кабинет на телефоне');
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a")].filter((a) => a.getBoundingClientRect().right > innerWidth + 1 || a.getBoundingClientRect().left < 0).map((a) => a.innerText)'), [], 'нижняя панель: все разделы в экране');
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'кабинет: без горизонтальной прокрутки');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
@@ -1088,7 +1088,7 @@ ui('верхняя панель: дата и колокольчик уведом
   assert.ok(await waitFor('(async () => (await (await fetch("/api/teacher/notices")).json()).unread === 0)()'), 'на сервере — прочитано');
   await evaluate('document.body.click()');
   assert.ok(await evaluate('document.querySelector(".shell-note-list").hidden'), 'клик мимо — закрыто');
-  for (const page of ['#/', '#/groups', '#/students', '#/program']) {
+  for (const page of ['#/', '#/exams', '#/groups', '#/students', '#/program']) {
     await open('/teacher/' + page);
     assert.ok(await waitFor('document.querySelector("#app main") && !document.body.classList.contains("routing") && document.querySelector("#app main").children.length'), page);
     assert.equal(await evaluate('document.querySelectorAll("#app main h1").length'), 0, 'без заголовка: ' + page);
@@ -1128,11 +1128,11 @@ ui('шрифты кабинета: одно семейство, моношири
 // 20.11 меню слева (Кирилл: «навигация и меню — по исследованиям»): разделы ментора со значком и подписью, выбранный подсвечен;
 // «Ученики» — все ученики, фильтры, имя → карточка. 21.11 вкладка «Расписание» убрана (Кирилл: «нужна ли?» — пары дня, следующий урок,
 // «кто был» и «задать расписание» уже есть на «Сегодня» и в группе): старая ссылка ведёт на «Сегодня»
-ui('меню слева: Сегодня · Группы · Ученики · Программа курса; старая ссылка «Расписания» — на «Сегодня»; все ученики', async () => {
+ui('меню слева: Сегодня · Тесты · Группы · Ученики · Программа курса; старая ссылка «Расписания» — на «Сегодня»; все ученики', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI ученики', students: 'Токтогулов Эрлан', position: 'js/14' });
   await open('/teacher/#/schedule');
   assert.ok(await waitFor('location.hash === "#/" && document.querySelector("[data-nav=home][aria-current=page]")'), '#/schedule → «Сегодня»');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Группы', 'Ученики', 'Программа курса']);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Тесты', 'Группы', 'Ученики', 'Программа курса']); // 22.11 «Тесты» — своим пунктом
   // 21.11 (Кирилл, образец «Vision»): подписи «Работа / Люди / Курс» — обычными буквами и тише пунктов; знак MetaLabs — по центру меню
   assert.ok(await evaluate('(() => { const g = getComputedStyle(document.querySelector(".shell-group")), a = getComputedStyle(document.querySelector(".shell nav a span")); return g.textTransform === "none" && parseFloat(g.fontSize) < parseFloat(a.fontSize) && +g.fontWeight < +a.fontWeight; })()'), 'подписи групп тише пунктов');
   if (await evaluate('innerWidth') > 760) assert.ok(await evaluate('(() => { const sh = document.querySelector(".shell").getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(document.querySelector(".shell-brand")); const b = r.getBoundingClientRect(); return Math.abs((b.left - sh.left) - (sh.right - b.right)) <= 1; })()'), 'знак — по центру меню');
@@ -1268,4 +1268,26 @@ test('вход истёк на открытом кабинете — экран 
   assert.ok(await waitFor(`document.querySelector('#loginForm')`));
   await evaluate(`document.querySelector('#pw').value = 'ui-pass'; document.querySelector('#loginForm').requestSubmit()`);
   assert.ok(await waitFor(`document.querySelector('.st-page')`), 'после входа — «Ученики»');
+});
+
+// 22.11 (Кирилл: «тесты и марафоны отдельно от программы»; docs/UX.md §5о): «Тесты» — пункт меню в «Работа», пока итоговый тест идёт —
+// отметка «идёт» (эффект Зейгарник: незаконченное — видно с любой страницы); марафон — по желанию учителя: не пункт меню и не в профиле,
+// а в «Программе курса» (ссылка «Марафон →» и карточки серий у блоков)
+test('меню: «Тесты» с отметкой «идёт»; марафон — в «Программе курса», не в профиле', { skip: !CHROME && 'нет Chrome' }, async () => {
+  await open('/teacher/#/exams');
+  assert.ok(await waitFor('document.querySelector("[data-nav=exams][aria-current=page]")'), '«Тесты» выбраны на странице тестов');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Тесты', 'Группы', 'Ученики', 'Программа курса']);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell-group")].map((g) => g.innerText.trim())'), ['Работа', 'Люди', 'Курс']);
+  const badge = 'document.querySelector("[data-nav=exams] .shell-count")';
+  assert.ok(await waitFor(`${badge} && !${badge}.hidden && ${badge}.innerText.trim() === "идёт"`), 'тест идёт — «идёт» у пункта');
+  // закрыли все — отметки нет (потом открываем обратно: остальные тесты на них рассчитывают)
+  const open_ = (await call('GET', '/api/teacher/sessions')).sessions.filter((s) => s.status === 'open');
+  for (const s of open_) await call('PATCH', '/api/teacher/sessions/' + s.id, { status: 'closed' });
+  await evaluate('location.hash = "#/program"');
+  assert.ok(await waitFor(`${badge}.hidden`), 'тестов нет — отметки нет');
+  for (const s of open_) await call('PATCH', '/api/teacher/sessions/' + s.id, { status: 'open' });
+  // марафон: в «Программе курса» ссылка, в профиле — нет
+  assert.ok(await waitFor('document.querySelector(".prog-links a[href=\'/projects/\']")'), '«Марафон →» в «Программе курса»');
+  assert.equal(await evaluate('[...document.querySelectorAll(".shell-menu-i")].filter((a) => /Марафон/.test(a.innerText)).length'), 0, 'в профиле марафона нет');
+  assert.deepEqual(errors(), []);
 });

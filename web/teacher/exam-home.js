@@ -30,7 +30,6 @@ export async function renderHome() {
       <td class="num">${fmtTime(s.createdAt)}</td></tr>`;
 
   app.innerHTML = `<main class="t-main stack ex-home">
-    <div><span class="eyebrow">Итоговые тесты блоков</span><h1 class="title">Итоговое тестирование</h1></div>
     <form class="card ex-new" id="createForm" novalidate>
       <div class="ex-step"><span class="ex-k">1</span><div class="ex-body"><h2>Группа</h2>
         ${groups.length ? `<div class="ex-chips" role="radiogroup" aria-label="Группа">${groups.map((g) => `<button type="button" role="radio" class="lp-chip${g.id === gid ? ' on' : ''}" aria-checked="${g.id === gid}" data-g="${g.id}">${esc(g.title)} <small>· ${g.count} ${plural(g.count, 'ученик', 'ученика', 'учеников')}</small></button>`).join('')}<button type="button" role="radio" class="lp-chip${!gid ? ' on' : ''}" aria-checked="${!gid}" data-g="">Без группы</button></div>
