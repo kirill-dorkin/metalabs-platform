@@ -653,7 +653,7 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
   assert.deepEqual(await evaluate('[window.__same, document.querySelector("#hdr").dataset.same, document.querySelector(".shell-top").dataset.same]'), [1, '1', '1'], 'без перезагрузки: меню и панель — те же');
   // 21.11 (Кирилл: «все элементы должны стоять правильно и быть выровнены»): сетка — поля окна 24, верх меню = верх поиска,
   // содержимое страницы — ровно по краям верхней панели (от поиска до профиля); на «Группах» и «Программе курса»
-  const grid = `(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); const sh = r('.shell'), f = r('.shell-find'), p = r('.shell-top .shell-pop:last-child'), m = document.querySelector('#app main');
+  const grid = `(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); const sh = r('.shell'), f = r('.shell-find'), p = r('.shell-tools'), m = document.querySelector('#app main');
     const kids = [...m.children].filter((c) => c.checkVisibility() && c.getBoundingClientRect().height > 0).map((c) => c.getBoundingClientRect());
     return [sh.left, sh.top, Math.round(f.top - sh.top), Math.round(f.left - sh.right), Math.round(innerWidth - p.right), Math.round(Math.min(...kids.map((k) => k.left)) - f.left), Math.round(p.right - Math.max(...kids.map((k) => k.right)))]; })()`;
   if (await evaluate('innerWidth') > 760) {
@@ -1073,6 +1073,9 @@ ui('верхняя панель: дата и колокольчик уведом
   const day = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
   assert.ok(await waitFor(`document.querySelector(".shell-date")?.textContent.toLowerCase() === ${JSON.stringify(day)}`), 'дата — в верхней панели');
   assert.ok(await waitFor('!document.querySelector(".shell-bell .shell-count").hidden'), 'есть новое — число у колокольчика');
+  // 21.11 (Кирилл: «подсказки, уведомления, профиль — по исследованиям»; docs/UX.md §5к): справа одна панель — дата · «?» · уведомления · профиль в углу
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell-tools > *")].map((e) => e.matches(".shell-date") ? "дата" : e.matches(".shell-help") ? "?" : e.matches(".shell-notes") ? "уведомления" : e.querySelector(".shell-me") ? "профиль" : e.className)'), ['дата', '?', 'уведомления', 'профиль']);
+  assert.ok(await evaluate('(() => { const t = document.querySelector(".shell-tools").getBoundingClientRect(), f = document.querySelector(".shell-find-in").getBoundingClientRect(); return t.top === f.top && t.height === f.height; })()'), 'панель справа — вровень с поиском');
   await tap('.shell-bell');
   assert.ok(await waitFor('!document.querySelector(".shell-note-list").hidden && /Обновление кабинета/.test(document.querySelector(".shell-note-list").innerText)'), 'список уведомлений');
   assert.ok(await evaluate('document.querySelector(".shell-bell .shell-count").hidden'), 'открыл — число ушло');

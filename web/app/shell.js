@@ -51,7 +51,8 @@ const GROUP = { home: 'Работа', groups: 'Люди', program: 'Курс' };
 
 const USER = I('<circle cx="12" cy="8" r="3.8"/><path d="M4.5 21c0-4.1 3.4-7.5 7.5-7.5s7.5 3.4 7.5 7.5"/>');
 
-// Верхняя панель (21.11, docs/UX.md §5в, §5и): поиск ученика — широкий, сверху (там его ищут); дата — заголовков разделов больше нет
+// Верхняя панель (21.11, docs/UX.md §5в, §5и, §5к): справа одна панель — дата · «?» · уведомления · профиль (профиль — в углу, как везде;
+// рядом — то, что приходит ко мне; дальше — подсказки); поиск ученика — широкий, сверху (там его ищут); дата — заголовков разделов больше нет
 // (Кирилл: «дату обратно вверх»); колокольчик — уведомления, как почта: то, что пришло само (опоздания, обновления), а не дела —
 // дела на «Сегодня», их число у пункта «Сегодня» в меню; «?» — подсказки страницы; профиль — служебное (тема, Марафон, База, Выйти).
 const BELL = I('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>');
@@ -61,13 +62,13 @@ function topBar() {
   const top = document.createElement('div');
   top.className = 'shell-top';
   top.innerHTML = '<div class="shell-find"><input type="search" class="shell-find-in" placeholder="Найти ученика — фамилия, имя или номер" aria-label="Найти ученика по имени или номеру WhatsApp" autocomplete="off"><kbd class="shell-kbd">/</kbd><div class="shell-find-list" role="listbox" hidden></div></div>'
-    + '<span class="shell-date"></span>'
-    + '<div class="shell-pop shell-notes"><button type="button" class="shell-ico shell-bell" data-pop aria-haspopup="true" aria-expanded="false" aria-label="Уведомления">' + BELL + '<i class="shell-count" hidden></i></button><div class="shell-menu shell-note-list" hidden></div></div>'
+    + '<div class="shell-tools">' + '<span class="shell-date"></span>'
     + '<button type="button" class="shell-ico shell-help" data-help hidden title="Что здесь и зачем — подсказки по этой странице" aria-label="Подсказки по этой странице">?</button>'
+    + '<div class="shell-pop shell-notes"><button type="button" class="shell-ico shell-bell" data-pop aria-haspopup="true" aria-expanded="false" aria-label="Уведомления">' + BELL + '<i class="shell-count" hidden></i></button><div class="shell-menu shell-note-list" hidden></div></div>'
     + '<div class="shell-pop"><button type="button" class="shell-ico shell-me" data-pop aria-haspopup="true" aria-expanded="false" aria-label="Профиль и настройки">' + USER + '</button><div class="shell-menu" hidden>'
     + '<div class="shell-menu-h">Преподаватель MetaLabs</div>'
     + '<button type="button" class="shell-theme" data-theme-toggle role="switch" aria-label="Тёмная тема" aria-checked="' + document.documentElement.classList.contains('dark') + '"><span>Тёмная тема</span><i aria-hidden="true"><b></b></i></button>'
-    + '<a class="shell-menu-i" href="/projects/">Марафон</a><a class="shell-menu-i" href="/teacher/#/admin" title="Резервные копии и перенос данных">База</a><button type="button" class="shell-menu-i" data-logout>Выйти</button></div></div>';
+    + '<a class="shell-menu-i" href="/projects/">Марафон</a><a class="shell-menu-i" href="/teacher/#/admin" title="Резервные копии и перенос данных">База</a><button type="button" class="shell-menu-i" data-logout>Выйти</button></div></div></div>'; // </div> — конец .shell-tools
   // всплывающие окна (уведомления, профиль): открыто одно; клик мимо или Esc — закрыть
   const pops = [...top.querySelectorAll('.shell-pop')];
   const close = (except) => pops.forEach((p) => { if (p === except) return; p.querySelector('.shell-menu').hidden = true; p.querySelector('[data-pop]').setAttribute('aria-expanded', 'false'); });

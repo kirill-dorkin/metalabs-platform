@@ -463,11 +463,18 @@ main.page-in { animation: page-in .18s ease-out; }
 /* нижняя панель телефона: 5 разделов в 375 px — подписи 12 (самый мелкий размер шкалы), узкие поля; общие «14 и 11/12» — для меню слева */
 @media (max-width: 760px) { .shell nav a { font-size: 12px; padding: 6px 2px; height: auto; } }
 
-/* ── 21.11 дата и уведомления в верхней панели (docs/UX.md §5и). Дата — текст пояснения (16/400, приглушённый), по центру высоты панели;
-   колокольчик — как значки «?» и профиль; число новых — тот же кружок, что у «Сегодня» в меню, в углу значка (как в почте) */
-.shell-date { font: 400 16px var(--font); color: var(--muted); white-space: nowrap; margin-right: 4px; }
+/* ── 21.11 правая часть верхней панели (docs/UX.md §5и, §5к; Кирилл: «дата — по стилю такая же; подсказки, уведомления, профиль —
+   по исследованиям»). Одна белая панель, как поиск слева (высота 44, тот же фон и тень): дата · «?» · уведомления · профиль.
+   Дата — не отдельная плашка: на неё не нажимают, плашка-кнопка обманывала бы; она — подпись внутри панели, отделена чертой.
+   Профиль — в правом углу (место «моего» на сайтах), рядом — уведомления (что пришло мне), дальше — подсказки (нужны реже).
+   Значки внутри — 36, без своих теней; угол значка 8 = угол панели 12 − отступ 4 */
+.shell-tools { display: flex; align-items: center; gap: 4px; height: 44px; padding: 4px; box-sizing: border-box; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--line); }
+:root:not(.dark) .shell-tools { border-color: transparent; box-shadow: var(--shadow-card); }
+:root .shell-top .shell-tools .shell-ico { width: 36px; height: 36px; border: 0; box-shadow: none; background: transparent; border-radius: calc(var(--r-card) - 4px); }
+:root .shell-top .shell-tools .shell-ico:hover, :root .shell-top .shell-tools .shell-ico[aria-expanded="true"] { background: var(--hover); }
+.shell-date { padding: 0 12px 0 10px; margin-right: 4px; border-right: 1px solid var(--line); font: 500 14px/20px var(--font); color: var(--text); white-space: nowrap; }
 .shell-bell { position: relative; }
-.shell-bell .shell-count { position: absolute; top: -6px; right: -6px; margin: 0; min-width: 20px; height: 20px; padding: 0 6px; line-height: 20px; }
+.shell-bell .shell-count { position: absolute; top: -2px; right: -2px; margin: 0; min-width: 18px; height: 18px; padding: 0 5px; line-height: 18px; font-size: 12px; box-shadow: 0 0 0 2px var(--surface); }
 .shell-note-list { width: 380px; max-height: min(70vh, 560px); overflow: auto; }
 .shell-note { display: grid; gap: 4px; padding: 10px 10px 10px 22px; position: relative; border-radius: calc(var(--r-card) - 8px); color: var(--text); text-decoration: none; }
 a.shell-note:hover { background: var(--hover); }
@@ -476,7 +483,7 @@ a.shell-note:hover { background: var(--hover); }
 .shell-note time { font: 400 12px var(--font); color: var(--muted); }
 .shell-note.is-new::before { content: ""; position: absolute; left: 8px; top: 16px; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); } /* новое — точка, как непрочитанное письмо */
 .shell-note-none { margin: 0; padding: 10px; font: 400 14px var(--font); color: var(--muted); }
-@media (max-width: 760px) { .shell-date { display: none; } .shell-note-list { width: auto; } } /* на телефоне места нет — дата есть в телефоне */
+@media (max-width: 760px) { .shell-date { display: none; } .shell-note-list { width: auto; } .shell-tools { margin-left: auto; } } /* на телефоне места нет — дата есть в телефоне */
 
 /* ── 21.11 верхняя панель остаётся при прокрутке (Кирилл: «верхняя часть при скролле остаётся, и как в тумане плавное исчезновение
    элементов у панели»; docs/UX.md §5и). Зачем: поиск, колокольчик и профиль всегда под рукой. Почему туман: резкий срез карточки
