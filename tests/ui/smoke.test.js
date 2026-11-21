@@ -1250,3 +1250,22 @@ ui('итоговое тестирование: HTML&CSS и Git — отдель�
   assert.ok(!names.includes('Вёрстка и Git'), 'старый общий тест не предлагается');
   assert.deepEqual(errors(), []);
 });
+
+// 22.11 (снимок Кирилла): кабинет открыт, вход истёк (12 часов) → «Ученики» показывали красное «Требуется вход преподавателя»
+// с меню вокруг. Страницы сами ловят ошибки запросов, поэтому общий переход на вход не срабатывал. Нужно: сразу экран входа,
+// после входа — та же страница.
+test('вход истёк на открытом кабинете — экран входа, а не ошибка; после входа — та же страница', { skip: !CHROME && 'нет Chrome' }, async () => {
+  for (const hash of ['#/students', '#/groups', `#/students/${seed.g.students[0].id}`]) {
+    await open('/teacher/#/');
+    assert.ok(await waitFor(`document.querySelector('[data-nav="home"]')`), 'кабинет открыт');
+    await cdp('Network.clearBrowserCookies'); // вход истёк
+    await evaluate(`location.hash = ${JSON.stringify(hash)}`);
+    assert.ok(await waitFor(`document.querySelector('#loginForm')`), hash + ': экран входа');
+    assert.ok(!(await evaluate(`document.body.innerText.includes('Требуется вход')`)), hash + ': без красной ошибки');
+  }
+  // вошли — открылась та же страница
+  await evaluate(`location.hash = '#/students'`);
+  assert.ok(await waitFor(`document.querySelector('#loginForm')`));
+  await evaluate(`document.querySelector('#pw').value = 'ui-pass'; document.querySelector('#loginForm').requestSubmit()`);
+  assert.ok(await waitFor(`document.querySelector('.st-page')`), 'после входа — «Ученики»');
+});

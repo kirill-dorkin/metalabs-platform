@@ -120,4 +120,8 @@ async function start() {
   route();
 }
 
+// вход истёк (запрос кабинета → 401, web/app/core.js): один раз заново спросить сервер → экран входа; после входа — та же страница
+let relogin = null;
+addEventListener('teacher-auth-lost', () => { relogin ||= start().finally(() => { relogin = null; }); });
+
 start();

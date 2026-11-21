@@ -21,6 +21,8 @@ export async function api(path, { method = 'GET', body, token, keepalive } = {})
   let data = null;
   try { data = await res.json(); } catch { data = null; }
   if (!res.ok) {
+    // вход в кабинет истёк: экран входа (web/teacher/main.js), а не ошибка той страницы, что сама ловит ошибки (22.11)
+    if (res.status === 401 && path.startsWith('/api/teacher/') && !path.startsWith('/api/teacher/login')) dispatchEvent(new Event('teacher-auth-lost'));
     const err = new Error(data?.error || `Ошибка ${res.status}`);
     Object.assign(err, { status: res.status, field: data?.field, finished: data?.finished, errors: data?.errors, warnings: data?.warnings, needConfirm: data?.needConfirm });
     throw err;
