@@ -984,9 +984,9 @@ ui('сводка «ученик на уроке» и личная страниц
     assert.match(await evaluate('document.querySelector("h1").textContent'), new RegExp(st.lastName));
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'без горизонтальной прокрутки');
     assert.deepEqual(errors(), []);
-    // 21.11: кабинет на телефоне — нижняя панель: все 5 разделов в экране (единая шкала шрифтов раздвинула её — «Программа курса» уехала за край)
+    // 21.11: кабинет на телефоне — нижняя панель: все разделы в экране (единая шкала шрифтов раздвинула её — «Программа курса» уехала за край)
     await open('/teacher/#/');
-    assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 5 && document.querySelector("#pairs, #now")'), 'кабинет на телефоне');
+    assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 4 && document.querySelector("#pairs, #now")'), 'кабинет на телефоне');
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a")].filter((a) => a.getBoundingClientRect().right > innerWidth + 1 || a.getBoundingClientRect().left < 0).map((a) => a.innerText)'), [], 'нижняя панель: все разделы в экране');
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'кабинет: без горизонтальной прокрутки');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
@@ -1066,25 +1066,16 @@ ui('поиск ученика в шапке: имя → группа и карт
 });
 
 // 20.11 меню слева (Кирилл: «навигация и меню — по исследованиям»): разделы ментора со значком и подписью, выбранный подсвечен;
-// «Расписание» — неделя занятий всех групп; «Ученики» — все ученики, фильтры, имя → карточка
-ui('меню слева: Сегодня · Расписание · Группы · Ученики · Программа курса; расписание недели; все ученики', async () => {
-  const g = await call('POST', '/api/teacher/groups', { title: 'UI неделя', students: 'Токтогулов Эрлан', position: 'js/14' });
-  await call('PUT', '/api/teacher/groups/' + g.id + '/schedule', { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: '23:59' })) });
+// «Ученики» — все ученики, фильтры, имя → карточка. 21.11 вкладка «Расписание» убрана (Кирилл: «нужна ли?» — пары дня, следующий урок,
+// «кто был» и «задать расписание» уже есть на «Сегодня» и в группе): старая ссылка ведёт на «Сегодня»
+ui('меню слева: Сегодня · Группы · Ученики · Программа курса; старая ссылка «Расписания» — на «Сегодня»; все ученики', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI ученики', students: 'Токтогулов Эрлан', position: 'js/14' });
   await open('/teacher/#/schedule');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Расписание', 'Группы', 'Ученики', 'Программа курса']);
-  assert.ok(await waitFor('document.querySelector("[data-nav=schedule][aria-current=page]")'), 'выбран «Расписание»');
+  assert.ok(await waitFor('location.hash === "#/" && document.querySelector("[data-nav=home][aria-current=page]")'), '#/schedule → «Сегодня»');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Группы', 'Ученики', 'Программа курса']);
   assert.ok(await evaluate('getComputedStyle(document.querySelector(".shell")).position === "fixed" && document.querySelector(".shell").getBoundingClientRect().left <= 24'), 'меню слева (поле окна — 24)');
-  assert.ok(await waitFor(`[...document.querySelectorAll('.wk-c')].some((a) => /UI неделя/.test(a.innerText) && /JavaScript #14/.test(a.innerText) && a.getAttribute('href') === '/teacher/#/l/js/14?g=${g.id}&tab=prep')`), 'ближайшая пара группы — её следующий урок');
-  // 21.11 строки недели — время пар: пары в 23:59 во все дни на одной высоте, время подписано слева
-  assert.ok(await evaluate(`[...document.querySelectorAll('.wk-times span')].some((s) => s.innerText === '23:59')`), 'время пары — подписью строки');
-  assert.equal(await evaluate(`new Set([...document.querySelectorAll('.wk-c')].filter((a) => /UI неделя/.test(a.innerText)).map((a) => Math.round(a.getBoundingClientRect().top))).size`), 1, 'пары одного времени — на одной высоте');
-  // 21.11 Кирилл: «в высоту десктопа укладывалось… легко и понятно взаимодействовать» — неделя до низа окна (поле 24), у карточки подписано, куда ведёт
-  if (await evaluate('innerWidth') > 900) {
-    await evaluate('document.querySelector("main")?.classList.remove("page-in")'); // без проявления (сдвиг на время анимации)
-    const fit = await evaluate('JSON.stringify([innerHeight, document.querySelector(".wk").getBoundingClientRect().bottom, document.querySelectorAll(".wk-times span").length, window.scrollY])');
-    assert.ok((([h, b]) => b >= h - 25)(JSON.parse(fit)), 'неделя — не короче окна (пар больше — страница прокручивается): ' + fit);
-  }
-  assert.ok(await evaluate(`[...document.querySelectorAll('.wk-c')].every((a) => /→/.test(a.querySelector('.wk-go')?.innerText || ''))`), 'у каждой пары — куда ведёт нажатие');
+  assert.ok(await waitFor('document.querySelector("#pairs")'), '«Пары сегодня»');
+  assert.equal(await evaluate('document.querySelectorAll(\'a[href*="schedule"]\').length'), 0, 'ссылок на убранную вкладку нет');
   await open('/teacher/#/students');
   assert.ok(await waitFor('document.querySelector("[data-nav=students][aria-current=page]")'));
   assert.ok(await waitFor(`document.querySelector('a[href="#/students/${g.students[0].id}"]')`), 'ученик в общем списке');

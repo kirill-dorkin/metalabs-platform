@@ -55,20 +55,6 @@ test('у группы нет расписания — «Задать распи�
   assert.equal(r.kind, 'setup'); assert.equal(r.href, '/teacher/#/groups/g15?tab=settings');
 });
 
-test('неделя группы: прошедшее занятие, пропущенная пара, будущие пары — уроки по порядку', async () => {
-  const { weekOf } = await import('../../web/app/today.js');
-  const mon = new Date(2026, 10, 16).getTime(); // пн 16.11
-  const sched = [{ d: 2, t: '19:00' }, { d: 4, t: '19:00' }, { d: 6, t: '19:00' }]; // вт, чт, сб
-  const met = [{ lessonId: 'js/13', startedAt: new Date(2026, 10, 17, 19, 2).getTime() }]; // вт — провели
-  const up = [{ id: 'js/14' }, { id: 'js/15' }, { id: 'js/16' }];
-  // сейчас: пт 20.11, 12:00 — чт пропущен, сб — следующий урок js/14
-  const w = weekOf(sched, met, up, mon, new Date(2026, 10, 20, 12).getTime());
-  assert.deepEqual(w.map((x) => [new Date(x.at).getDay(), x.meeting ? 'было' : x.missed ? 'не было' : x.lesson.id]), [[2, 'было'], [4, 'не было'], [6, 'js/14']]);
-  // следующая неделя: уроки продолжаются по порядку
-  const w2 = weekOf(sched, met, up, mon + 7 * 864e5, new Date(2026, 10, 20, 12).getTime());
-  assert.deepEqual(w2.map((x) => x.lesson.id), ['js/15', 'js/16']);
-});
-
 // 21.11 «Пары сегодня» (docs/UX.md §5е): пары по расписанию и занятия сегодня — по времени, у каждой состояние и куда ведёт
 test('пары сегодня: прошла (были N из M), идёт, началась без трансляции, следующая, дальше; пара без трансляции', async () => {
   const { todayPairs } = await import('../../web/app/today.js');
@@ -119,32 +105,4 @@ test('«Дела» не повторяют «Сейчас»: «Нужно вни
   assert.ok(inNow(sup, { kind: 'support', group: 'g15' })); assert.ok(!inNow(sup, { kind: 'support', group: 'g16' }));
   const setup = pickNow([g({ schedule: [] })], {}, now);
   assert.ok(inNow(setup, { kind: 'schedule', group: 'g15' })); assert.ok(!inNow(setup, { kind: 'schedule', group: 'g16' }));
-});
-
-// 21.11 «Расписание»: неделя по дням — те же состояния, что в «Парах сегодня»; ссылки — туда, где с парой работают
-test('расписание недели: прошла (были N из M), не было, идёт, следующая, впереди; «следующая» — только на текущей неделе', async () => {
-  const { weekView } = await import('../../web/app/today.js');
-  const mon = new Date(2026, 10, 16).getTime(); // пн 16.11
-  const sched = [{ d: 2, t: '19:00' }, { d: 4, t: '19:00' }, { d: 6, t: '19:00' }]; // вт, чт, сб
-  const up = [{ id: 'js/14', name: 'JavaScript #14', title: 'DOM: поиск элементов' }, { id: 'js/15', name: 'JavaScript #15', title: 'DOM: изменение страницы' }];
-  const met = [{ lessonId: 'js/13', name: 'JavaScript #13', startedAt: new Date(2026, 10, 17, 19, 2).getTime(), here: 21, expected: 24 }];
-  const nowThu = new Date(2026, 10, 19, 19, 30).getTime(); // чт 19:30 — урок идёт
-  const row = { g: g({ schedule: sched, meeting: { live: true, lessonId: 'js/14', name: 'JavaScript #14', startedAt: new Date(2026, 10, 19, 19, 1).getTime() } }), upcoming: up, meetings: met };
-  const w = weekView([row], mon, nowThu);
-  assert.equal(w.length, 7);
-  const st = w.flatMap((d) => d.items.map((i) => [new Date(i.at).getDay(), i.state]));
-  assert.deepEqual(st, [[2, 'done'], [4, 'live'], [6, 'next']]);
-  const done = w[1].items[0];
-  assert.equal(done.here, 21); assert.equal(done.href, '/teacher/#/l/js/13?g=g15&tab=lesson');
-  assert.equal(w[3].items[0].href, '/teacher/#/l/js/14?g=g15&tab=lesson', 'идёт — в урок');
-  assert.equal(w[5].items[0].href, '/teacher/#/l/js/15?g=g15&tab=prep', 'следующая — подготовка следующего урока по программе');
-  assert.ok(w[3].today && w[0].past && !w[4].past);
-  // пятница 12:00: четверг без трансляции — «не было»
-  const noLive = { ...row, g: g({ schedule: sched }) };
-  assert.deepEqual(weekView([noLive], mon, new Date(2026, 10, 20, 12).getTime()).flatMap((d) => d.items.map((i) => i.state)), ['done', 'missed', 'next']);
-  // группа появилась в платформе в среду: вторник до этого — не «трансляции не было», его просто нет
-  const late = { ...noLive, g: g({ schedule: sched, createdAt: new Date(2026, 10, 18).getTime() }), meetings: [] };
-  assert.deepEqual(weekView([late], mon, new Date(2026, 10, 20, 12).getTime()).flatMap((d) => d.items.map((i) => [new Date(i.at).getDay(), i.state])), [[4, 'missed'], [6, 'next']]);
-  // следующая неделя: «следующая» не ставится
-  assert.ok(!weekView([noLive], mon + 7 * 864e5, new Date(2026, 10, 20, 12).getTime()).some((d) => d.items.some((i) => i.state === 'next')));
 });

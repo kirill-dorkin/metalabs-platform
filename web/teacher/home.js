@@ -1,4 +1,4 @@
-// «Сегодня» (#/) и «Программа курса» (#/program) — разделы кабинета, как «Группы» и «Расписание».
+// «Сегодня» (#/) и «Программа курса» (#/program) — разделы кабинета, как «Группы» и «Ученики».
 // 21.11 (Кирилл: «левая панель и верхние элементы при переходе не должны перезагружаться — меняется только содержимое»):
 // раньше это была отдельная страница сайта (/ и /?view=program), и переход туда или оттуда грузил всё заново.
 // Разметка и классы — прежние; стили — /app/home.css (только внутри #course).
@@ -50,7 +50,7 @@ export async function renderToday(app) {
     body = np ? '<p class="pairs-none"><b>Сегодня пар нет</b><span>Следующая — ' + np.day + ' в ' + np.time + ', ' + esc(np.group) + '</span></p>'
       : '<p class="pairs-none"><b>Расписание групп не задано</b><span>Задайте его у групп — тогда здесь будут пары дня</span></p>';
   }
-  const pairsBox = '<section id="pairs" class="pairs-card"><div class="sec-h"><h2>Пары сегодня</h2><a href="#/schedule">Неделя →</a></div>' + body + '</section>';
+  const pairsBox = '<section id="pairs" class="pairs-card"><div class="sec-h"><h2>Пары сегодня</h2></div>' + body + '</section>';
   // 3. «Дела»: всё остальное по всем группам; то, что уже в «Сейчас», не повторяем; первые 5 — видны, остальное — «Ещё N»
   const todo = await fetch('/api/teacher/todo', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
   const rest = todo.filter((x) => !inNow(n, x)); // что уже в «Сейчас», в «Дела» не повторяем

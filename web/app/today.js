@@ -27,31 +27,6 @@ export function slots(schedule, now) {
   return out.sort((a, b) => a - b);
 }
 
-// Неделя одной группы для «Расписания»: прошедшие занятия (трансляции) + будущие пары с уроком по порядку программы.
-// meetings — [{ lessonId, startedAt, ... }]; upcoming — уроки группы по порядку, начиная со следующего.
-// → [{ at, past: true, meeting } | { at, past: true, missed: true } | { at, past: false, lesson }]
-export function weekOf(schedule, meetings, upcoming, weekStart, now = Date.now()) {
-  const end = weekStart + 7 * 24 * 3600_000;
-  const out = meetings.filter((m) => m.startedAt >= weekStart && m.startedAt < end).map((m) => ({ at: m.startedAt, past: true, meeting: m }));
-  const heldOn = new Set(meetings.map((m) => new Date(m.startedAt).toDateString()));
-  // будущие пары: от сейчас до конца недели; k-я будущая пара — k-й урок по программе
-  let k = 0;
-  for (let day = new Date(Math.min(weekStart, now)); day.getTime() < end; day.setDate(day.getDate() + 1)) {
-    day.setHours(0, 0, 0, 0);
-    const wd = day.getDay() || 7;
-    for (const x of (schedule || []).filter((y) => y.d === wd).sort((a, b) => a.t.localeCompare(b.t))) {
-      const [h, m] = x.t.split(':').map(Number);
-      const at = new Date(day).setHours(h, m, 0, 0);
-      const held = heldOn.has(new Date(at).toDateString());
-      if (at + 90 * 60_000 > now && !held) { // пара ещё не закончилась и занятия в этот день не было
-        if (at >= weekStart && upcoming[k]) out.push({ at, past: false, lesson: upcoming[k] });
-        k++;
-      } else if (!held && at >= weekStart) out.push({ at, past: true, missed: true });
-    }
-  }
-  return out.sort((a, b) => a.at - b.at);
-}
-
 const lessonPage = (g, id, tab) => '/teacher/#/l/' + id + '?g=' + g.id + (tab ? '&tab=' + tab : '');
 const roomOf = (rooms, g, id) => (rooms[id] || []).find((r) => r.group === g.id);
 
@@ -99,30 +74,6 @@ export function pickNow(groups, rooms = {}, now = Date.now()) {
   const noSched = gs.find((g) => !(g.schedule || []).length) || groups.find((g) => !g.set);
   if (noSched) return { kind: 'setup', title: 'Укажите расписание группы «' + noSched.title + '»', sub: 'Тогда здесь в нужный момент появится «▶ Начать урок»', label: 'Задать расписание', href: '/teacher/#/groups/' + noSched.id + '?tab=settings' };
   return { kind: 'none', title: 'Всё сделано', sub: 'Групп с уроками впереди нет', label: '' };
-}
-
-// «Расписание» (21.11): неделя по дням — пары каждой группы с состоянием, как в «Парах сегодня».
-// rows: [{ g (из groups-overview), upcoming (уроки группы по порядку, со следующего), meetings (прошедшие занятия: lessonId, name,
-// startedAt, here, expected) }] → 7 дней [{ date, today, past, items: [{ at, gid, group, lesson, state, href, here?, expected? }] }]
-export function weekView(rows, weekStart, now = Date.now()) {
-  const items = [];
-  for (const { g, upcoming, meetings } of rows) {
-    for (const x of weekOf(g.schedule, meetings, upcoming, weekStart, now)) {
-      const base = { at: x.at, gid: g.id, group: g.title };
-      if (x.meeting) { items.push({ ...base, state: 'done', lesson: x.meeting.name, href: lessonPage(g, x.meeting.lessonId, 'lesson'), here: x.meeting.here ?? null, expected: x.meeting.expected ?? null }); continue; }
-      if (x.missed) { if (!(g.createdAt && x.at < g.createdAt)) items.push({ ...base, state: 'missed', lesson: '', href: '/teacher/#/groups/' + g.id }); continue; } // до появления группы в платформе — не «не было»
-      // идущее занятие в прошедшие не входит — это пара сегодня, у которой трансляция идёт
-      const live = !!(g.meeting && g.meeting.live && sameDay(x.at, now) && Math.abs(g.meeting.startedAt - x.at) <= 90 * MIN);
-      const started = now >= x.at;
-      items.push({ ...base, state: live ? 'live' : started ? 'due' : 'later', lesson: x.lesson.name + '. ' + x.lesson.title, href: lessonPage(g, x.lesson.id, live || started ? 'lesson' : 'prep') });
-    }
-  }
-  items.sort((a, b) => a.at - b.at);
-  // «следующая» — только на неделе, где сейчас (на других неделях первая пара — не обязательно ближайшая)
-  if (now >= weekStart && now < weekStart + 7 * 24 * 3600_000) { const nx = items.find((p) => p.state === 'later'); if (nx) nx.state = 'next'; }
-  const d0 = new Date(now); d0.setHours(0, 0, 0, 0);
-  return Array.from({ length: 7 }, (_, k) => { const d = new Date(weekStart); d.setDate(d.getDate() + k); return d.getTime(); })
-    .map((date) => ({ date, today: sameDay(date, now), past: date < d0.getTime(), items: items.filter((i) => sameDay(i.at, date)) }));
 }
 
 // дело из «Дел» уже показано в «Сейчас»? (21.11: «Нужно внимание» повторялось) «Нужно внимание» в «Сейчас» — сводка по всем

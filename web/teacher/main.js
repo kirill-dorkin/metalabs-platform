@@ -2,9 +2,9 @@
 //   #/l/<трек>/<NN>  страница урока: ссылка группы, CRM, «возврат», результаты теста, вопросы
 //   #/groups         группы: список учеников и журнал          #/exams   итоговые тесты блоков
 //   #/bank/exam/<b>  вопросы итогового теста                     #/admin   база: копии и перенос
-//   #/schedule       неделя занятий всех групп                    #/students  все ученики (#/students/<id> — карточка)
+//   #/students  все ученики (#/students/<id> — карточка)
 //   #/  «Сегодня»       #/program  «Программа курса» (home.js; с 21.11 — разделы кабинета: меню и верхняя панель не перезагружаются)
-// Старые адреса (/ и /?view=program у преподавателя, #/lessons, #/bank/lessons) ведут на новые.
+// Старые адреса (/ и /?view=program у преподавателя, #/lessons, #/bank/lessons) ведут на новые; #/schedule (вкладка «Расписание» убрана 21.11) — на «Сегодня».
 import { $, $$, api, esc, credit } from '/app/core.js';
 import * as lessons from './lessons.js';
 import * as lessonPage from './lesson.js';
@@ -53,7 +53,7 @@ function renderLogin(me) {
 }
 
 // какой раздел шапки подсвечивать
-const NAV = { '': 'home', program: 'program', l: 'program', lessons: 'program', groups: 'groups', students: 'students', schedule: 'schedule', exams: 'program', bank: 'program', admin: 'admin' };
+const NAV = { '': 'home', program: 'program', l: 'program', lessons: 'program', groups: 'groups', students: 'students', exams: 'program', bank: 'program', admin: 'admin' };
 const toHome = () => location.replace('#/');
 
 // смена раздела (21.11): меню и верхняя панель остаются; старое содержимое — пока новое не готово (без «Загрузка…»),
@@ -84,7 +84,7 @@ async function routeInner() {
   const nav = section === 'l' && query.get('g') ? 'groups' : NAV[section || '']; // урок группы — раздел «Группы»
   $$('[data-nav]').forEach((a) => (a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   // название вкладки браузера — раздел (страница может уточнить: «Сегодня», «Программа курса»)
-  document.title = (({ home: 'Сегодня', schedule: 'Расписание', groups: 'Группы', students: 'Ученики', program: 'Программа курса', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
+  document.title = (({ home: 'Сегодня', groups: 'Группы', students: 'Ученики', program: 'Программа курса', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
   try {
     if (!section) await home.renderToday(app);
     else if (section === 'program') await home.renderProgram(app);
@@ -92,7 +92,6 @@ async function routeInner() {
     else if (section === 'lessons') await lessons.route(rest);
     else if (section === 'groups') await groups.route(rest, query);
     else if (section === 'students') await (rest[0] ? groups.renderStudent(rest[0]) : people.renderStudents(query)); // все ученики / карточка
-    else if (section === 'schedule') await people.renderSchedule(query);
     else if (section === 'exams') await exams.route(rest);
     else if (section === 'bank') await exams.renderBank(rest[1]);
     else if (section === 'admin') await admin.render();
