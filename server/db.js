@@ -9,6 +9,7 @@
 //   attendance_excuses         — «не смогу быть на уроке» (ученик сам, заранее)
 //   live_rooms                 — трансляция урока: что сейчас на экране у преподавателя (ученики следуют)
 //   login_attempts             — неудачные входы преподавателя по адресу (защита от подбора пароля)
+//   notices                    — уведомления преподавателя (колокольчик): опоздания, обновления платформы
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
 // (из login_attempts строка удаляется после верного пароля — это служебный счётчик, не данные учеников).
 import crypto from 'node:crypto';
@@ -392,6 +393,17 @@ const SCHEMA = (big) => [
     window_start ${big} NOT NULL,
     locked_until ${big} NOT NULL
   )`,
+  // уведомления преподавателя (21.11, колокольчик): id — ключ события (одно событие — одно уведомление); read_at — открыл колокольчик
+  `CREATE TABLE IF NOT EXISTS notices (
+    id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    text TEXT NOT NULL,
+    href TEXT,
+    at ${big} NOT NULL,
+    read_at ${big}
+  )`,
+  `CREATE INDEX IF NOT EXISTS notices_at ON notices(at)`,
 ];
 
 // Безопасные миграции: только добавляют колонки, существующие данные не трогают

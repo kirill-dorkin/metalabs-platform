@@ -51,25 +51,62 @@ const GROUP = { home: 'Работа', groups: 'Люди', program: 'Курс' };
 
 const USER = I('<circle cx="12" cy="8" r="3.8"/><path d="M4.5 21c0-4.1 3.4-7.5 7.5-7.5s7.5 3.4 7.5 7.5"/>');
 
-// Верхняя панель (21.11, docs/UX.md §5в, §5е): поиск ученика — широкий, сверху (там его ищут); «?» — подсказки страницы (только где
-// они есть); профиль — служебное (тема, Марафон, База, Выйти). Колокольчика и даты нет: колокольчик понимают как «пришло новое»,
-// а у нас это были дела — они на «Сегодня», их число — у пункта «Сегодня» в меню; дата — в заголовке «Сегодня».
+// Верхняя панель (21.11, docs/UX.md §5в, §5и): поиск ученика — широкий, сверху (там его ищут); дата — заголовков разделов больше нет
+// (Кирилл: «дату обратно вверх»); колокольчик — уведомления, как почта: то, что пришло само (опоздания, обновления), а не дела —
+// дела на «Сегодня», их число у пункта «Сегодня» в меню; «?» — подсказки страницы; профиль — служебное (тема, Марафон, База, Выйти).
+const BELL = I('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>');
+const today = () => { const d = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }); return d[0].toUpperCase() + d.slice(1); };
+const when = (ms) => new Date(ms).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 function topBar() {
   const top = document.createElement('div');
   top.className = 'shell-top';
   top.innerHTML = '<div class="shell-find"><input type="search" class="shell-find-in" placeholder="Найти ученика — фамилия, имя или номер" aria-label="Найти ученика по имени или номеру WhatsApp" autocomplete="off"><kbd class="shell-kbd">/</kbd><div class="shell-find-list" role="listbox" hidden></div></div>'
+    + '<span class="shell-date"></span>'
+    + '<div class="shell-pop shell-notes"><button type="button" class="shell-ico shell-bell" data-pop aria-haspopup="true" aria-expanded="false" aria-label="Уведомления">' + BELL + '<i class="shell-count" hidden></i></button><div class="shell-menu shell-note-list" hidden></div></div>'
     + '<button type="button" class="shell-ico shell-help" data-help hidden title="Что здесь и зачем — подсказки по этой странице" aria-label="Подсказки по этой странице">?</button>'
     + '<div class="shell-pop"><button type="button" class="shell-ico shell-me" data-pop aria-haspopup="true" aria-expanded="false" aria-label="Профиль и настройки">' + USER + '</button><div class="shell-menu" hidden>'
     + '<div class="shell-menu-h">Преподаватель MetaLabs</div>'
     + '<button type="button" class="shell-theme" data-theme-toggle role="switch" aria-label="Тёмная тема" aria-checked="' + document.documentElement.classList.contains('dark') + '"><span>Тёмная тема</span><i aria-hidden="true"><b></b></i></button>'
     + '<a class="shell-menu-i" href="/projects/">Марафон</a><a class="shell-menu-i" href="/teacher/#/admin" title="Резервные копии и перенос данных">База</a><button type="button" class="shell-menu-i" data-logout>Выйти</button></div></div>';
-  // меню профиля: клик мимо или Esc — закрыть
-  const pop = top.querySelector('.shell-pop'), btn = pop.querySelector('[data-pop]'), menu = pop.querySelector('.shell-menu');
-  const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
-  btn.addEventListener('click', () => { menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); });
-  document.addEventListener('click', (e) => { if (!e.target.closest('.shell-pop')) close(); });
+  // всплывающие окна (уведомления, профиль): открыто одно; клик мимо или Esc — закрыть
+  const pops = [...top.querySelectorAll('.shell-pop')];
+  const close = (except) => pops.forEach((p) => { if (p === except) return; p.querySelector('.shell-menu').hidden = true; p.querySelector('[data-pop]').setAttribute('aria-expanded', 'false'); });
+  pops.forEach((p) => p.querySelector('[data-pop]').addEventListener('click', () => {
+    const menu = p.querySelector('.shell-menu');
+    close(p); menu.hidden = !menu.hidden; p.querySelector('[data-pop]').setAttribute('aria-expanded', String(!menu.hidden));
+    if (!menu.hidden) p.dispatchEvent(new Event('open'));
+  }));
+  document.addEventListener('click', (e) => { const p = e.target.closest('.shell-pop'); close(p && top.contains(p) ? p : null); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   return top;
+}
+
+// дата и уведомления: при входе и при каждом переходе (дата сменится после полуночи, новое уведомление — без перезагрузки)
+function notices(top) {
+  const box = top.querySelector('.shell-notes'), badge = box.querySelector('.shell-count'), list = box.querySelector('.shell-note-list'), date = top.querySelector('.shell-date');
+  let items = [];
+  const draw = () => {
+    list.innerHTML = '<div class="shell-menu-h">Уведомления</div>' + (items.length
+      ? items.map((x) => (x.href ? '<a class="shell-note' : '<div class="shell-note') + (x.read ? '' : ' is-new') + '"' + (x.href ? ' href="' + escHtml(x.href) + '"' : '') + '><b>' + escHtml(x.title) + '</b><span>' + escHtml(x.text) + '</span><time>' + escHtml(when(x.at)) + '</time>' + (x.href ? '</a>' : '</div>')).join('')
+      : '<p class="shell-note-none">Уведомлений нет</p>');
+  };
+  const load = async () => {
+    date.textContent = today();
+    const r = await fetch('/api/teacher/notices', { credentials: 'same-origin', cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    if (!r) return;
+    items = r.items; draw();
+    badge.hidden = !r.unread; badge.textContent = r.unread > 99 ? '99+' : r.unread;
+    box.querySelector('[data-pop]').setAttribute('aria-label', r.unread ? 'Уведомления, новых: ' + r.unread : 'Уведомления');
+  };
+  // открыл — прочитано (как в почте): точка «новое» видна, пока список открыт; число у колокольчика уходит сразу
+  box.addEventListener('open', () => {
+    if (badge.hidden) return;
+    badge.hidden = true; box.querySelector('[data-pop]').setAttribute('aria-label', 'Уведомления');
+    fetch('/api/teacher/notices/read', { method: 'POST', credentials: 'same-origin' }).then(() => { items = items.map((x) => ({ ...x, read: true })); }).catch(() => {});
+  });
+  list.addEventListener('click', (e) => { if (e.target.closest('a.shell-note')) list.hidden = true; });
+  load();
+  addEventListener('hashchange', load);
 }
 
 // число дел у пункта «Сегодня» (как «Входящие 8» в образце): видно с любой страницы, без отдельного значка; обновляется при переходах
@@ -96,6 +133,7 @@ export function mountShell(el, active, { extra = '' } = {}) {
     + extra;
   const top = topBar();
   el.after(top);
+  notices(top);
   todoCount(el);
   top.querySelector('[data-help]').addEventListener('click', () => showTour());
   top.querySelector('[data-theme-toggle]').addEventListener('click', (e) => {

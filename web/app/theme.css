@@ -463,6 +463,21 @@ main.page-in { animation: page-in .18s ease-out; }
 /* нижняя панель телефона: 5 разделов в 375 px — подписи 12 (самый мелкий размер шкалы), узкие поля; общие «14 и 11/12» — для меню слева */
 @media (max-width: 760px) { .shell nav a { font-size: 12px; padding: 6px 2px; height: auto; } }
 
+/* ── 21.11 дата и уведомления в верхней панели (docs/UX.md §5и). Дата — текст пояснения (16/400, приглушённый), по центру высоты панели;
+   колокольчик — как значки «?» и профиль; число новых — тот же кружок, что у «Сегодня» в меню, в углу значка (как в почте) */
+.shell-date { font: 400 16px var(--font); color: var(--muted); white-space: nowrap; margin-right: 4px; }
+.shell-bell { position: relative; }
+.shell-bell .shell-count { position: absolute; top: -6px; right: -6px; margin: 0; min-width: 20px; height: 20px; padding: 0 6px; line-height: 20px; }
+.shell-note-list { width: 380px; max-height: min(70vh, 560px); overflow: auto; }
+.shell-note { display: grid; gap: 4px; padding: 10px 10px 10px 22px; position: relative; border-radius: calc(var(--r-card) - 8px); color: var(--text); text-decoration: none; }
+a.shell-note:hover { background: var(--hover); }
+.shell-note b { font: 600 14px var(--font); }
+.shell-note span { font: 400 13px var(--font); color: var(--muted); }
+.shell-note time { font: 400 12px var(--font); color: var(--muted); }
+.shell-note.is-new::before { content: ""; position: absolute; left: 8px; top: 16px; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); } /* новое — точка, как непрочитанное письмо */
+.shell-note-none { margin: 0; padding: 10px; font: 400 14px var(--font); color: var(--muted); }
+@media (max-width: 760px) { .shell-date { display: none; } .shell-note-list { width: auto; } } /* на телефоне места нет — дата есть в телефоне */
+
 /* ── 21.11 шрифты кабинета (Кирилл: «каждую букву обосновать»; таблица ролей — docs/UX.md §5з).
    Замер 15 страниц: было 3 семейства (Manrope, JetBrains Mono, Inter), 6 толщин (400–700 и 550, 650), размеры вне шкалы (11, 13,5, 15, 17, 26,6).
    Стало: одно семейство для текста — Manrope; моноширинный — только то, что читают по знаку (код ученика, адрес, клавиша, адрес IP);
@@ -481,7 +496,8 @@ body.has-shell :is(.lp-tab, .lp-tab .small, .credit b) { font-weight: 600; }
    рядом с заголовком 18/700 спорил с ним за внимание; выделение в строке — 600, его хватает (замер 21.11: 26 видов таких мест) */
 body.has-shell :is(b, strong, .btn, .tab, .shell-ico, .gp-new-btn span, .gp-st-link, .prog-links a, a.inline, .ex-k, .ex-bn, .gp-pin) { font-weight: 600; }
 body.has-shell :is(.gh-kpi, .kpi, .gp-new-btn) b { font-weight: 700; } /* крупные числа плиток (28) — 700, как заголовки */
-body.has-shell :is(.gl-track, .shell-count, .gl-row.next .s, .pg-cell.next, .pc) { font-weight: 600; }
+body.has-shell :is(.gl-track, .shell-count, .gl-row.next .s, .pg-cell.next, .pc, .shell-menu-h) { font-weight: 600; }
+body.has-shell #course .about:empty { display: none; } /* «Найдено уроков: N» — только при поиске */
 body.has-shell .page-date { font-weight: 400; } /* дата под заголовком — пояснение, как подзаголовок: обычный текст */
 /* размеры вне шкалы → ближайший размер шкалы той же роли */
 body.has-shell :is(.lp-tab, .prog-links, .about, .empty-state, .pexam a, .pg-edit-row span, .gpf-notes b, .lp-body, .gp-pin) { font-size: 14px; }

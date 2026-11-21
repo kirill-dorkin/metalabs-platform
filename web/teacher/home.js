@@ -15,7 +15,6 @@ const script = (src) => new Promise((ok, fail) => { const s = document.createEle
 let courseReady = null;
 const loadCourse = () => courseReady || (courseReady = Promise.all([window.COURSE ? null : script('/course.js'), window.PROJECTS ? null : script('/projects/projects.js').catch(() => null)]));
 
-const head = (crumb, title) => `<div class="topbar"><div>${crumb ? `<small class="topbar-crumb">${crumb}</small>` : ''}<h1 class="page-h">${title}</h1></div></div>`;
 const credit = '<a class="credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a>';
 
 // ───────── «Сегодня» (21.11, docs/UX.md §5е): три вопроса учителя при входе — что делать сейчас, какие пары сегодня, что ещё ждёт.
@@ -27,11 +26,9 @@ const PAIR = { live: '● идёт', done: 'прошла', missed: 'трансл
 export async function renderToday(app) {
   const { list, rooms } = await GR.loadGroups();
   document.title = 'Сегодня · MetaLabs';
-  const date = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
-  const top = `<div class="topbar"><div><h1 class="page-h">Сегодня</h1><p class="page-date">${esc(date)}</p></div></div>`;
   if (!list.length) {
     // новый преподаватель: групп нет — одно действие
-    app.innerHTML = `<main id="course" class="t-main">${top}<section id="now" class="now"><div class="now-text"><small>С чего начать</small><h2>Создайте первую группу</h2><p>Название, урок, с которого она начинает, и список учеников. Тогда здесь появятся пары дня и дела по группам.</p><a class="btn main" href="#/groups">Создать группу</a></div></section></main>`;
+    app.innerHTML = `<main id="course" class="t-main"><section id="now" class="now"><div class="now-text"><small>С чего начать</small><h2>Создайте первую группу</h2><p>Название, урок, с которого она начинает, и список учеников. Тогда здесь появятся пары дня и дела по группам.</p><a class="btn main" href="#/groups">Создать группу</a></div></section></main>`;
     return;
   }
   // 1. «Сейчас»: одно главное действие (web/app/today.js)
@@ -59,7 +56,7 @@ export async function renderToday(app) {
   const todoBox = '<section id="todo"><div class="sec-h"><h2>Дела' + (rows.length ? ' · ' + rows.length : '') + '</h2></div><div class="todo">'
     + (rows.length ? rows.slice(0, 5).join('') + (rows.length > 5 ? '<details class="todo-more"><summary>Ещё ' + (rows.length - 5) + '</summary>' + rows.slice(5).join('') + '</details>' : '')
       : '<p class="todo-none">Других дел нет</p>') + '</div></section>';
-  app.innerHTML = `<main id="course" class="t-main">${top}<div class="hero" id="hero">${now}${pairsBox}</div>${todoBox}</main>`;
+  app.innerHTML = `<main id="course" class="t-main"><div class="hero" id="hero">${now}${pairsBox}</div>${todoBox}</main>`;
   GR.bindSupport(app.querySelector('#course'), list);
 }
 
@@ -95,15 +92,15 @@ export async function renderProgram(app) {
   let tab = mem('ml-home-tab') || (findLesson(mem('ml-home-last')) || {}).t?.id || 'js';
   if (!TABS.some((x) => x.id === tab)) tab = 'js';
 
-  app.innerHTML = `<main id="course" class="t-main">${head('', 'Программа курса')}
-    <p class="prog-links">Уроки для подготовки: слайды, материалы, ответы и тесты. Урок конкретной группы — в «Группы» → группа → «Уроки». <a href="#/exams">Итоговые тесты блоков →</a><br>
-      Отправить программу (только темы, без входа): <a href="/program/" target="_blank" rel="noopener">открыть</a> · <button type="button" class="btn" id="copyProg">Скопировать ссылку</button></p>
-    <div class="sec-h cat-h"><h2>Все уроки курса</h2><input class="search" id="q" type="search" placeholder="Поиск: номер или тема урока" autocomplete="off"></div>
+  // 21.11 (Кирилл: «заголовки с подзаголовками не нужны — и так ясно, куда зашёл; как пользоваться — подсказки»): раздел виден в меню,
+  // наверху — только действия: итоговые тесты и программа без входа (отправить родителям)
+  app.innerHTML = `<main id="course" class="t-main">
+    <p class="prog-links"><a href="#/exams">Итоговые тесты блоков →</a> · <a href="/program/" target="_blank" rel="noopener">Программа без входа</a> <button type="button" class="btn" id="copyProg">Скопировать ссылку</button></p>
+    <div class="sec-h cat-h"><input class="search" id="q" type="search" placeholder="Поиск: номер или тема урока" autocomplete="off"></div>
     <div class="pbar"><div class="tabs" id="tabs" role="tablist"></div></div>
     <p class="about" id="about"></p>
     <div id="list"></div>
-    <footer>${credit}<br>Название урока — его страница: ссылка для группы, поля для CRM, присутствие и результаты теста. «Презентация» — урок без трансляции.<br>
-      Клавиши в презентации: <kbd>←</kbd> <kbd>→</kbd> слайды · <kbd>Пробел</kbd> шаг · <kbd>G</kbd> все слайды · <kbd>N</kbd> заметки · <kbd>L</kbd> практика на трансляции · <kbd>F</kbd> полный экран.</footer></main>`;
+    <footer>${credit}</footer></main>`;
   const $q = app.querySelector('#q'), $list = app.querySelector('#list'), $about = app.querySelector('#about'), $tabs = app.querySelector('#tabs');
   const renderTabs = () => { $tabs.innerHTML = TABS.map((x) => '<button type="button" role="tab" class="tab' + (x.id === tab ? ' on' : '') + '" data-ptab="' + x.id + '" style="--c:' + x.c + '"><b></b>' + esc(x.name) + ' <small>' + x.count + '</small></button>').join(''); };
   const renderList = () => {
@@ -116,11 +113,11 @@ export async function renderProgram(app) {
       return;
     }
     if (tab === 'exams') {
-      $about.textContent = 'Итоговые тесты блоков создаются в кабинете, ученики входят по коду группы. Марафон «Zerno» — проект в конце блока.';
+      $about.textContent = '';
       $list.innerHTML = '<div class="pexams">' + blocks.map((b) => projectHtml(b) + examHtml(b)).join('') + '</div>';
       return;
     }
-    $about.textContent = byId[tab].about;
+    $about.textContent = ''; // описание направления — лишний текст (21.11); «Найдено уроков» — только при поиске
     $list.innerHTML = '<div class="list">' + byId[tab].lessons.map((l) => row(byId[tab], l)).join('') + '</div>';
   };
   renderTabs(); renderList();

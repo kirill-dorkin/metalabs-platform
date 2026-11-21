@@ -25,8 +25,6 @@ export async function renderStudents(query) {
   const n = (k) => rows.filter({ all: () => true, care: (r) => r.care, online: (r) => r.s.mode === 'online', noform: (r) => !r.s.enrolledAt }[k]).length;
   const wa = (p, t) => (p ? `<a class="text-btn" href="https://wa.me/${esc(p)}" target="_blank" rel="noopener">${t}</a>` : '');
   app.innerHTML = `<main class="tq-page">
-    <section class="tq-head"><div><h1 class="title" style="font-size:40px">Все ученики · ${rows.length}</h1>
-      <p class="note">Все группы вместе. Нажмите на имя — карточка ученика: уроки, тесты, присутствие, заметка.</p></div></section>
     <nav class="lp-tabs" role="tablist">${F.map(([k, t]) => `<a role="tab" class="lp-tab${k === f ? ' on' : ''}" href="#/students${k === 'all' ? '' : '?f=' + k}">${t} <span class="muted small">${n(k)}</span></a>`).join('')}</nav>
     <section class="card">${list.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Ученик</th><th>Группа</th><th>Присутствие</th><th>Тесты сдал</th><th>Связь</th></tr></thead><tbody>
       ${list.map((r) => `<tr><td><a href="#/students/${esc(r.s.id)}"><b>${esc(r.s.fullName)}</b></a>${r.care ? `<span class="muted small gp-sub" style="color:var(--t-bad-text, #ffb86b)">${esc(r.care.reasons.join(' · '))}</span>` : ''}${r.s.mode === 'online' ? '<span class="muted small gp-sub">онлайн</span>' : ''}</td>

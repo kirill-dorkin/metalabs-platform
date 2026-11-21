@@ -53,9 +53,7 @@ async function renderList() {
     return g.count ? `${students(g.count)}${online ? ` · онлайн ${online}` : ''}` : 'учеников пока нет';
   };
   app.innerHTML = `<main class="tq-page">
-    <section class="tq-head"><div><h1 class="title" style="font-size:40px">${showArch ? 'Архив групп' : 'Группы'}</h1>
-      <p class="note" style="margin-top:8px;max-width:680px">Нажмите на группу — откроются её уроки, ученики, посещаемость и успеваемость.</p></div>
-      ${archived.length ? `<a class="text-btn" href="${showArch ? '#/groups' : '#/groups?archived'}">${showArch ? '← Действующие группы' : `Архив групп: ${archived.length}`}</a>` : ''}</section>
+    ${showArch ? `<section class="tq-head"><div><h1 class="title">Архив групп</h1></div><a class="text-btn" href="#/groups">← Действующие группы</a></section>` : ''}
     ${showArch ? `<div class="gp-grid">${list.map((g) => `<a class="card gp-card" href="#/groups/${g.id}"><span class="eyebrow" style="margin:0">${modes(g)}</span><h2>${esc(g.title)}</h2><span class="muted small">Ученики, посещаемость, тесты →</span></a>`).join('')}</div>`
       : rowsData.list.length ? `<div class="groups">${GR.groupRows(rowsData.list, rowsData.rooms, rowsData.tests).html}</div>` : ''}
     <div class="gp-grid">
@@ -69,6 +67,7 @@ async function renderList() {
       </form>${list.length ? '</details>' : ''}`}
     </div>
     ${!list.length && showArch ? '<p class="note">Архив пуст.</p>' : ''}
+    ${!showArch && archived.length ? `<p><a class="text-btn" href="#/groups?archived">Архив групп: ${archived.length}</a></p>` : ''}
   </main>`;
   const gb = app.querySelector('.groups'); if (gb) GR.bindSupport(gb, rowsData.list); // к блоку строк, не к #app: он живёт между страницами
   // профиль группы на карточке — после отрисовки (считается по данным, не задерживает страницу)

@@ -645,7 +645,8 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
   await tap('[data-nav=program]');
   assert.ok(await waitFor('document.querySelector("[data-nav=program][aria-current=page]")'), 'в меню — «Программа курса»');
   assert.ok(await waitFor('document.querySelectorAll("#list .row").length > 5'), 'все уроки курса');
-  assert.equal(await evaluate('document.querySelector(".page-h").textContent'), 'Программа курса');
+  // 21.11 (Кирилл: «заголовки с подзаголовками не нужны»): у разделов меню нет заголовка — раздел виден в меню
+  assert.ok(await evaluate('!document.querySelector("#app main h1")'), 'у «Программы курса» нет заголовка');
   assert.ok(await evaluate('!document.getElementById("hero")'), '«Сейчас» только на «Сегодня»');
   await tap('[data-nav=groups]');
   assert.ok(await waitFor('document.querySelector("[data-nav=groups][aria-current=page]") && document.querySelector(".groups .grow")'), '«Группы»');
@@ -1065,6 +1066,29 @@ ui('поиск ученика в шапке: имя → группа и карт
   assert.deepEqual(errors(), []);
 });
 
+// 21.11 (Кирилл: «дату обратно вверх; уведомления нужны — как почта; заголовки с подзаголовками на страницах не нужны»; docs/UX.md §5и)
+ui('верхняя панель: дата и колокольчик уведомлений; открыл — прочитано; у разделов меню нет заголовков, у группы — её название', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI колокольчик', students: 'Звонков Захар', position: 'js/14' });
+  await open('/teacher/#/');
+  const day = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+  assert.ok(await waitFor(`document.querySelector(".shell-date")?.textContent.toLowerCase() === ${JSON.stringify(day)}`), 'дата — в верхней панели');
+  assert.ok(await waitFor('!document.querySelector(".shell-bell .shell-count").hidden'), 'есть новое — число у колокольчика');
+  await tap('.shell-bell');
+  assert.ok(await waitFor('!document.querySelector(".shell-note-list").hidden && /Обновление кабинета/.test(document.querySelector(".shell-note-list").innerText)'), 'список уведомлений');
+  assert.ok(await evaluate('document.querySelector(".shell-bell .shell-count").hidden'), 'открыл — число ушло');
+  assert.ok(await waitFor('(async () => (await (await fetch("/api/teacher/notices")).json()).unread === 0)()'), 'на сервере — прочитано');
+  await evaluate('document.body.click()');
+  assert.ok(await evaluate('document.querySelector(".shell-note-list").hidden'), 'клик мимо — закрыто');
+  for (const page of ['#/', '#/groups', '#/students', '#/program']) {
+    await open('/teacher/' + page);
+    assert.ok(await waitFor('document.querySelector("#app main") && !document.body.classList.contains("routing") && document.querySelector("#app main").children.length'), page);
+    assert.equal(await evaluate('document.querySelectorAll("#app main h1").length'), 0, 'без заголовка: ' + page);
+  }
+  await open(`/teacher/#/groups/${g.id}`);
+  assert.ok(await waitFor('/UI колокольчик/.test(document.querySelector("#app main h1")?.innerText || "")'), 'у группы — её название');
+  assert.deepEqual(errors(), []);
+});
+
 // 21.11 шрифты кабинета (Кирилл: «каждую букву обосновать»; docs/UX.md §5з): по каждому видимому тексту на страницах кабинета —
 // шрифт Manrope, моноширинный только у кода ученика, адреса, клавиш; размер из шкалы; толщина 400/500/600/700, 700 — только от 18
 ui('шрифты кабинета: одно семейство, моноширинный — только код и клавиши, размеры из шкалы, 700 — только заголовки', async () => {
@@ -1079,7 +1103,7 @@ ui('шрифты кабинета: одно семейство, моношири
     return [...new Set(bad)]; })()`;
   for (const page of ['#/', '#/groups', `#/groups/${g.id}`, `#/groups/${g.id}?tab=students`, '#/students', `#/students/${g.students[0].id}`, '#/program', `#/l/js/14?g=${g.id}`, '#/exams']) {
     await open('/teacher/' + page);
-    assert.ok(await waitFor('document.querySelector("main h1")'), page);
+    assert.ok(await waitFor('document.querySelector("#app main") && !document.body.classList.contains("routing")'), page);
     await evaluate('document.querySelector("main")?.classList.remove("page-in")');
     assert.deepEqual(await evaluate(scan), [], 'шрифты на ' + page);
   }
