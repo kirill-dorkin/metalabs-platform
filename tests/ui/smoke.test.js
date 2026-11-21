@@ -1065,6 +1065,27 @@ ui('поиск ученика в шапке: имя → группа и карт
   assert.deepEqual(errors(), []);
 });
 
+// 21.11 шрифты кабинета (Кирилл: «каждую букву обосновать»; docs/UX.md §5з): по каждому видимому тексту на страницах кабинета —
+// шрифт Manrope, моноширинный только у кода ученика, адреса, клавиш; размер из шкалы; толщина 400/500/600/700, 700 — только от 18
+ui('шрифты кабинета: одно семейство, моноширинный — только код и клавиши, размеры из шкалы, 700 — только заголовки', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI шрифты', students: 'Шрифтов Семён', position: 'js/14' });
+  const scan = `(() => { const bad = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) { const t = n.textContent.trim(), e = n.parentElement; if (!t || !e || !e.checkVisibility()) continue;
+      const cs = getComputedStyle(e), fam = cs.fontFamily.split(',')[0].replace(/"/g, '').trim(), sz = parseFloat(cs.fontSize), wt = cs.fontWeight;
+      const code = !!e.closest('.gp-pin, .lp-url, .mono, kbd, code, pre, .ex-code');
+      if (fam !== (code ? 'JetBrains Mono' : 'Manrope')) bad.push(fam + ' «' + t.slice(0, 20) + '»');
+      if (![12, 13, 14, 16, 18, 28, 40].includes(sz)) bad.push(sz + 'px «' + t.slice(0, 20) + '»');
+      if (!['400', '500', '600', '700'].includes(wt) || (wt === '700') !== (sz >= 18)) bad.push(sz + '/' + wt + ' «' + t.slice(0, 20) + '»'); }
+    return [...new Set(bad)]; })()`;
+  for (const page of ['#/', '#/groups', `#/groups/${g.id}`, `#/groups/${g.id}?tab=students`, '#/students', `#/students/${g.students[0].id}`, '#/program', `#/l/js/14?g=${g.id}`, '#/exams']) {
+    await open('/teacher/' + page);
+    assert.ok(await waitFor('document.querySelector("main h1")'), page);
+    await evaluate('document.querySelector("main")?.classList.remove("page-in")');
+    assert.deepEqual(await evaluate(scan), [], 'шрифты на ' + page);
+  }
+  assert.deepEqual(errors(), []);
+});
+
 // 20.11 меню слева (Кирилл: «навигация и меню — по исследованиям»): разделы ментора со значком и подписью, выбранный подсвечен;
 // «Ученики» — все ученики, фильтры, имя → карточка. 21.11 вкладка «Расписание» убрана (Кирилл: «нужна ли?» — пары дня, следующий урок,
 // «кто был» и «задать расписание» уже есть на «Сегодня» и в группе): старая ссылка ведёт на «Сегодня»

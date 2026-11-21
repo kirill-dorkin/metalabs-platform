@@ -463,4 +463,33 @@ main.page-in { animation: page-in .18s ease-out; }
 /* нижняя панель телефона: 5 разделов в 375 px — подписи 12 (самый мелкий размер шкалы), узкие поля; общие «14 и 11/12» — для меню слева */
 @media (max-width: 760px) { .shell nav a { font-size: 12px; padding: 6px 2px; height: auto; } }
 
-}
+/* ── 21.11 шрифты кабинета (Кирилл: «каждую букву обосновать»; таблица ролей — docs/UX.md §5з).
+   Замер 15 страниц: было 3 семейства (Manrope, JetBrains Mono, Inter), 6 толщин (400–700 и 550, 650), размеры вне шкалы (11, 13,5, 15, 17, 26,6).
+   Стало: одно семейство для текста — Manrope; моноширинный — только то, что читают по знаку (код ученика, адрес, клавиша, адрес IP);
+   4 толщины, у каждой роль; размеры — только шкала 12/13/14/16/18/28/40. */
+body.has-shell { font-size: 14px; --code-font: "JetBrains Mono", ui-monospace, monospace; }
+/* весь текст — Manrope: старые правила задавали Inter и «JetBrains Mono» прямо (подписи «Блок 1», «Темп», номера уроков, «13 из 24») —
+   у обычных слов причины для моноширинного нет. Исключения — где важен каждый знак: в коде ученика xr2UJ5a, адресе, коде урока
+   l/I/1 и 0/O в Manrope похожи, в JetBrains Mono — нет; клавиши (kbd) — как на клавиатуре */
+body.has-shell *:not(:is(.gp-pin, .lp-url, .mono, kbd, code, pre, .ex-code) *, :is(.gp-pin, .lp-url, .mono, kbd, code, pre, .ex-code)) { font-family: var(--font); }
+body.has-shell :is(.gp-pin, .lp-url, .mono, kbd, code, pre, .ex-code) { font-family: var(--code-font); }
+/* толщины: 400 — текст; 500 — тихие подписи (меню, поля формы, заголовки таблиц); 600 — то, на что нажимают или что выделено
+   (кнопки, вкладки, имена, названия карточек); 700 — заголовки страниц и крупные числа. 550 и 650 на глаз не отличить от соседних — лишние */
+body.has-shell :is(.field > span, .note b) { font-weight: 500; }
+body.has-shell :is(.lp-tab, .lp-tab .small, .credit b) { font-weight: 600; }
+/* 700 — только заголовки и крупные числа (18 и больше). Мелкий текст 700 (кнопки 13, «Блок 1» 12, имена 14–16, выделенные слова)
+   рядом с заголовком 18/700 спорил с ним за внимание; выделение в строке — 600, его хватает (замер 21.11: 26 видов таких мест) */
+body.has-shell :is(b, strong, .btn, .tab, .shell-ico, .gp-new-btn span, .gp-st-link, .prog-links a, a.inline, .ex-k, .ex-bn, .gp-pin) { font-weight: 600; }
+body.has-shell :is(.gh-kpi, .kpi, .gp-new-btn) b { font-weight: 700; } /* крупные числа плиток (28) — 700, как заголовки */
+body.has-shell :is(.gl-track, .shell-count, .gl-row.next .s, .pg-cell.next, .pc) { font-weight: 600; }
+body.has-shell .page-date { font-weight: 400; } /* дата под заголовком — пояснение, как подзаголовок: обычный текст */
+/* размеры вне шкалы → ближайший размер шкалы той же роли */
+body.has-shell :is(.lp-tab, .prog-links, .about, .empty-state, .pexam a, .pg-edit-row span, .gpf-notes b, .lp-body, .gp-pin) { font-size: 14px; }
+body.has-shell .now-text h2 { font-size: 28px; }
+body.has-shell .ex-code { font-size: 40px; font-weight: 700; } /* код теста — ученики набирают его с экрана: крупно, моноширинным, верхняя ступень шкалы */
+body.has-shell :is(.now-text p, .hero .now p) { font-size: 16px; }
+body.has-shell .sec-h a { font-size: 13px; }
+body.has-shell :is(.tour-n, .ex-bn, .lp-chip small, .pg-name span, .pg-state, .gnext, .lp-tab small) { font-size: 12px; }
+body.has-shell .tour-tip b { font-size: 16px; }
+body.has-shell #course .row .n { font-size: 14px; font-weight: 600; } /* номер урока «#1» — подпись к названию, не заголовок */
+body.has-shell #course .row h3 { font-weight: 600; } /* название урока в списке — строка списка, 600 как имена */

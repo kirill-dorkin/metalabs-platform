@@ -24,7 +24,7 @@ export async function renderHome() {
   const row = (s) => `<tr class="clickable" data-id="${s.id}">
       <td><b>${esc(s.groupId && groupTitle[s.groupId] ? groupTitle[s.groupId] : s.title)}</b>${s.groupId && groupTitle[s.groupId] ? '' : ' <span class="muted small">без группы</span>'}</td>
       <td>Блок ${esc(String(exams.find((b) => b.id === s.block)?.block ?? ''))} <span class="muted small lp-hm">· ${esc(s.blockTitle)}</span></td>
-      <td class="num accent" style="font-size:15px;letter-spacing:2px">${s.code}</td>
+      <td class="num accent mono" style="letter-spacing:2px">${s.code}</td>
       <td>${s.status === 'open' ? (s.active ? `<span class="pill purple">● проходят: ${s.active}</span>` : '<span class="pill lime"><span class="dot"></span>вход открыт</span>') : '<span class="pill">закрыт</span>'}</td>
       <td class="num">${s.finished}${s.roster.length ? ` <span class="muted">из ${s.roster.length}</span>` : ''}</td>
       <td class="num">${fmtTime(s.createdAt)}</td></tr>`;
