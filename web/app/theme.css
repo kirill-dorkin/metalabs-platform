@@ -404,12 +404,17 @@ main.page-in { animation: page-in .18s ease-out; }
 @media (min-width: 761px) {
   :root { --gut: 24px; }
   body.has-shell { padding: 0 var(--gut) 0 calc(var(--shell-w) + var(--gut) * 2); }
-  .shell { top: var(--gut); left: var(--gut); bottom: var(--gut); padding: 24px 16px; gap: 0; }
+  .shell { top: var(--gut); left: var(--gut); bottom: var(--gut); padding: 20px 16px 24px; gap: 0; }
   /* все страницы — одна колонка с верхней панелью: страницы кабинета (.tq-page, урок .lp) были уже и с отступом 32 — края не совпадали */
-  .shell-top, main#course, .t-main, .tq-page, .tq-page.lp { max-width: 1360px; padding-left: 0; padding-right: 0; }
-  .shell-top { padding-top: var(--gut); }
+  /* 21.11 (Кирилл, экран 1920: «тяжело читать — не по одной линии»): колонка была 1360 по центру — на широком экране поиск и значки
+     уезжали от меню на 152 вместо 24 и висели отдельно; теперь на всю ширину, поля 24 — как у меню, на любом экране */
+  .shell-top, main#course, .t-main, .tq-page, .tq-page.lp { max-width: none; padding-left: 0; padding-right: 0; }
+  /* 21.11 (Кирилл: «поиск и кнопки опустить ниже»; docs/UX.md §5д): одна линия — «MetaLabs», поиск и значки по общему центру.
+     Как в шапке меню во всю высоту (Material Design): логотип — в шапке меню, верхняя панель — в той же полосе. Логотип не прижат к краю
+     меню (отступ 20), панель опущена к нему: верх строки = поле 24 + рамка меню 1 + отступ 20 = 45, высота строки 44 у обоих */
+  .shell-top { padding-top: calc(var(--gut) + 21px); }
   main#course, .t-main, .tq-page { padding-top: 40px; padding-bottom: 48px; }
-  .shell-brand { height: 40px; padding: 0 12px; gap: 6px; margin-bottom: 8px; font-size: 18px; } /* знак 24 + 6 = значок 18 + 12: «MetaLabs» по одной линии с названиями разделов */
+  .shell-brand { height: 44px; padding: 0 12px; gap: 6px; margin-bottom: 8px; font-size: 18px; } /* знак 24 + 6 = значок 18 + 12: «MetaLabs» по одной линии с названиями разделов */
   .shell-brand img { width: 24px; height: auto; }
   .shell nav { gap: 4px; }
   .shell nav a { height: 40px; padding: 0 12px; box-sizing: border-box; gap: 12px; }
@@ -490,7 +495,7 @@ a.shell-note:hover { background: var(--hover); }
    о край панели выглядит как поломка; плавный уход (размытие и цвет фона нарастают к панели) показывает «содержимое продолжается
    под панелью». Полоса тумана 32 px — под панелью, на месте отступа страницы: в покое ничего не закрывает */
 @media (min-width: 761px) {
-  html { scroll-padding-top: 112px; } /* переход к блоку на странице — не под панель */
+  html { scroll-padding-top: 136px; } /* переход к блоку на странице — не под панель */
   .shell-top { position: sticky; top: 0; z-index: 30; padding-bottom: 32px; margin-bottom: -32px; pointer-events: none; }
   .shell-top > * { pointer-events: auto; } /* полоса тумана нажатия не перехватывает */
   .shell-top::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(-1 * var(--gut)); right: calc(-1 * var(--gut)); pointer-events: none;

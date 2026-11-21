@@ -657,10 +657,16 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
     const kids = [...m.children].filter((c) => c.checkVisibility() && c.getBoundingClientRect().height > 0).map((c) => c.getBoundingClientRect());
     return [sh.left, sh.top, Math.round(f.top - sh.top), Math.round(f.left - sh.right), Math.round(innerWidth - p.right), Math.round(Math.min(...kids.map((k) => k.left)) - f.left), Math.round(p.right - Math.max(...kids.map((k) => k.right)))]; })()`;
   if (await evaluate('innerWidth') > 760) {
-    assert.deepEqual(await evaluate(grid), [24, 24, 0, 24, 24, 0, 0], '«Группы»: поля, верх, края');
+    assert.deepEqual(await evaluate(grid), [24, 24, 21, 24, 24, 0, 0], '«Группы»: поля, верх, края');
     await tap('[data-nav=program]');
     assert.ok(await waitFor('document.querySelectorAll("#list .row").length > 5'));
-    assert.deepEqual(await evaluate(grid), [24, 24, 0, 24, 24, 0, 0], '«Программа курса»: поля, верх, края');
+    assert.deepEqual(await evaluate(grid), [24, 24, 21, 24, 24, 0, 0], '«Программа курса»: поля, верх, края');
+    // 21.11 (Кирилл, экран 1920: «не по одной линии»; «поиск и кнопки опустить»): поля 24 на любом экране (колонка была 1360 по центру); поиск — на 21 ниже верха меню, на линии «MetaLabs»
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+    try {
+      assert.deepEqual(await evaluate(grid), [24, 24, 21, 24, 24, 0, 0], 'экран 1920: поля, верх, края');
+      assert.ok(await evaluate('(() => { const b = document.querySelector(".shell-brand").getBoundingClientRect(), f = document.querySelector(".shell-find-in").getBoundingClientRect(); return Math.abs((b.top + b.bottom) / 2 - (f.top + f.bottom) / 2) <= 0.5; })()'), '«MetaLabs» — на одной линии с поиском (центры строк совпадают)');
+    } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   }
   await open('/?view=program');
   assert.ok(await waitFor('location.hash === "#/program" && document.querySelectorAll("#list .row").length > 5'), 'старый адрес «/?view=program» — в «Программу курса»');
