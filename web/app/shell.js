@@ -108,8 +108,19 @@ function notices(top) {
     fetch('/api/teacher/notices/read', { method: 'POST', credentials: 'same-origin' }).then(() => { items = items.map((x) => ({ ...x, read: true })); }).catch(() => {});
   });
   list.addEventListener('click', (e) => { if (e.target.closest('a.shell-note')) list.hidden = true; });
-  load();
-  addEventListener('hashchange', load);
+  refresh(load);
+}
+
+// 22.11 скорость («начинает лагать»): число дел, уведомления и «Тесты · идёт» раньше спрашивались у сервера при КАЖДОМ переходе —
+// три лишних запроса за океан на нажатие. Теперь — при открытии кабинета, при возврате на вкладку и при переходе, если прошло ≥ 60 с;
+// force(e) — когда обновить надо сразу (например, ушли со страницы тестов: тест могли закрыть)
+const STALE = 60_000;
+function refresh(load, force = () => false) {
+  let at = Date.now();
+  const run = () => { at = Date.now(); load(); };
+  run();
+  addEventListener('hashchange', (e) => { if (force(e) || Date.now() - at >= STALE) run(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - at >= STALE) run(); });
 }
 
 // число дел у пункта «Сегодня» (как «Входящие 8» в образце): видно с любой страницы, без отдельного значка; обновляется при переходах
@@ -124,8 +135,9 @@ function todoCount(el) {
     badge.hidden = !list.length; badge.textContent = list.length > 99 ? '99+' : list.length;
     a.setAttribute('aria-label', list.length ? 'Сегодня, дел: ' + list.length : 'Сегодня');
   };
-  load();
-  addEventListener('hashchange', load);
+  refresh(load);
+  // «Сегодня» само загрузило дела — число берём оттуда, без второго запроса (web/teacher/home.js)
+  addEventListener('todo-count', (e) => { const n = e.detail; badge.hidden = !n; badge.textContent = n > 99 ? '99+' : n; a.setAttribute('aria-label', n ? 'Сегодня, дел: ' + n : 'Сегодня'); });
 }
 
 // «Тесты · идёт» (22.11, эффект Зейгарник, docs/UX.md §5о): пока итоговый тест открыт — отметка у пункта, видна с любой страницы
@@ -141,8 +153,7 @@ function examLive(el) {
     badge.hidden = !n;
     a.setAttribute('aria-label', n ? 'Тесты, идут: ' + n : 'Тесты');
   };
-  load();
-  addEventListener('hashchange', load);
+  refresh(load, (e) => /#\/exams/.test(e.oldURL + ' ' + e.newURL)); // на страницах тестов тест открывают и закрывают — сразу
 }
 
 export function mountShell(el, active, { extra = '' } = {}) {

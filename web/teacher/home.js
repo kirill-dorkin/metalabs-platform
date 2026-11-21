@@ -24,6 +24,8 @@ const hm = (ms) => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', m
 const PAIR = { live: '● идёт', done: 'прошла', missed: 'трансляции не было', due: 'началась — урок не начат', next: 'следующая', later: '' };
 
 export async function renderToday(app) {
+  // «Дела» — сразу, вместе с группами, а не после них (22.11, скорость: на один круг до сервера меньше)
+  const todoP = fetch('/api/teacher/todo', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
   const { list, rooms } = await GR.loadGroups();
   document.title = 'Сегодня · MetaLabs';
   if (!list.length) {
@@ -53,7 +55,8 @@ export async function renderToday(app) {
   }
   const pairsBox = '<section id="pairs" class="pairs-card"><div class="sec-h"><h2>Пары сегодня</h2></div>' + body + '</section>';
   // 3. «Дела»: всё остальное по всем группам; то, что уже в «Сейчас», не повторяем; первые 5 — видны, остальное — «Ещё N»
-  const todo = await fetch('/api/teacher/todo', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  const todo = await todoP;
+  dispatchEvent(new CustomEvent('todo-count', { detail: todo.length })); // число у «Сегодня» в меню — из этого же ответа
   const rest = todo.filter((x) => !inNow(n, x)); // что уже в «Сейчас», в «Дела» не повторяем
   const rows = rest.map((x) => '<div class="todo-row"><span class="todo-g">' + esc(x.groupTitle) + '</span><span class="todo-t">' + esc(x.text) + '</span>'
     + (x.support ? '<button type="button" class="btn sm" data-support="' + esc(x.group) + '">' + esc(x.label) + '</button>' : '<a class="btn sm" href="' + esc(x.href) + '">' + esc(x.label) + '</a>') + '</div>');

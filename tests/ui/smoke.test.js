@@ -1319,3 +1319,23 @@ test('«Ученики»: над заголовком таблицы строк�
   const r = pickNow([g('g1', 2), g('g2', 5)], {}, Date.now());
   assert.deepEqual(r.groups.map((x) => [x.title, x.n, x.href]), [['g2', 5, '/teacher/#/groups/g2?tab=care'], ['g1', 2, '/teacher/#/groups/g1?tab=care']]);
 });
+
+// 22.11 скорость (Кирилл: «начинает лагать, надо чтобы всё летало»): каждый переход раньше спрашивал у сервера дела, уведомления и тесты
+// (+3 запроса за океан), «Ученики» — 1 + 2 × групп запросов, «Сегодня» — группы, потом ссылки по каждому уроку, потом дела
+test('скорость: переходы по меню не спрашивают заново дела и уведомления; «Ученики» и «Сегодня» — по одному запросу', { skip: !CHROME && 'нет Chrome' }, async () => {
+  await open('/teacher/#/');
+  assert.ok(await waitFor('document.querySelector("#now")'));
+  const api = () => evaluate('performance.getEntriesByType("resource").map((x) => new URL(x.name).pathname).filter((p) => p.startsWith("/api/"))');
+  const first = await api();
+  assert.equal(first.filter((p) => p === '/api/teacher/groups-board').length, 1, '«Сегодня»: группы одним запросом');
+  assert.equal(first.filter((p) => p.startsWith('/api/teacher/groups-overview') || p.startsWith('/api/live/rooms')).length, 0, 'без отдельных запросов обзора и ссылок');
+  await evaluate('performance.clearResourceTimings()');
+  for (const h of ['#/students', '#/groups', '#/program', '#/students']) {
+    await evaluate(`location.hash = "${h}"`);
+    assert.ok(await waitFor('!document.body.classList.contains("routing") && document.querySelector("#app main")'), h);
+  }
+  const after = await api();
+  for (const p of ['/api/teacher/notices', '/api/teacher/todo', '/api/teacher/sessions']) assert.equal(after.filter((x) => x === p).length, 0, 'переходы без ' + p);
+  assert.equal(after.filter((p) => p.startsWith('/api/teacher/groups/')).length, 0, '«Ученики» — без запросов по каждой группе');
+  assert.equal(after.filter((p) => p === '/api/teacher/students-all').length, 2, '«Ученики» — один запрос на открытие');
+});

@@ -111,9 +111,13 @@ const withNet = (list, ip) => { const n = netOf(ip); return !n || list.includes(
 
 // ───────── Время по местному часовому поясу (объяснения статуса, расписание группы)
 export const TZ = () => process.env.APP_TZ || 'Asia/Bishkek';
-export const hhmm = (ms) => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: TZ() });
+// 22.11 скорость: создать Intl.DateTimeFormat — дорого (~десятки мкс), а tzParts зовётся тысячи раз на запрос («Дела», «Группы»):
+// 1,8 из 2 с замера уходили сюда. Один форматтер на пояс и вид
+const FMT = new Map();
+const fmtOf = (loc, opts) => { const k = loc + TZ() + JSON.stringify(opts); let f = FMT.get(k); if (!f) FMT.set(k, (f = new Intl.DateTimeFormat(loc, { ...opts, timeZone: TZ() }))); return f; };
+export const hhmm = (ms) => fmtOf('ru-RU', { hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
 function tzParts(ms) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ(), year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  const p = Object.fromEntries(fmtOf('en-GB', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
   return { y: +p.year, mo: +p.month, d: +p.day, h: +p.hour, mi: +p.minute, wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday) + 1 };
 }
 // момент «день dayMs (местный), время hh:mm» в UTC

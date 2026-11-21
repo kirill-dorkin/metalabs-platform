@@ -1,5 +1,5 @@
 // Кабинет · «Ученики» (#/students) — все ученики всех групп.
-// Данные — те же, что у страниц групп: /api/teacher/groups, /groups/<id>, /groups/<id>/analytics.
+// Данные — одним запросом /api/teacher/students-all (то же, что страницы групп: журнал, посещаемость, «Нужно внимание»).
 import { $, api, esc, pctClass } from '/app/core.js';
 
 const app = $('#app');
@@ -28,17 +28,16 @@ const WA = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="
 
 export async function renderStudents(query) {
   const f = PICK[query?.get('f')] ? query.get('f') : 'all';
-  let groups, full, an;
-  try {
-    groups = await api('/api/teacher/groups');
-    [full, an] = await Promise.all([Promise.all(groups.map((g) => api('/api/teacher/groups/' + g.id).catch(() => null))), Promise.all(groups.map((g) => api('/api/teacher/groups/' + g.id + '/analytics').catch(() => null)))]);
-  } catch (e) { return fail(e); }
+  // 22.11 скорость: один запрос (было 1 + 2 × групп) — server/api.js /students-all
+  let all;
+  try { all = await api('/api/teacher/students-all'); } catch (e) { return fail(e); }
+  const groups = all.map((x) => x.group);
   const gid = groups.some((g) => g.id === query?.get('g')) ? query.get('g') : '';
   const by = KEY[query?.get('s')] ? query.get('s') : 'name', dir = query?.get('d') === 'desc' ? 'desc' : 'asc';
-  const rows = groups.flatMap((g, i) => g.students.filter((s) => !s.archived).map((s) => {
-    const per = full[i]?.attendance?.perStudent?.['s:' + s.id];
-    const j = full[i]?.journal?.rows.find((r) => r.studentId === s.id);
-    const care = an[i]?.attention.find((x) => x.studentId === s.id);
+  const rows = all.flatMap(({ group: g, perStudent, journal, attention }) => g.students.filter((s) => !s.archived).map((s) => {
+    const per = perStudent?.['s:' + s.id];
+    const j = journal.find((r) => r.studentId === s.id);
+    const care = attention.find((x) => x.studentId === s.id);
     return { s, g, presence: per?.percent ?? null, passed: j?.passed ?? 0, lessons: j?.lessons ?? 0, care };
   }));
   const inGroup = rows.filter((r) => !gid || r.g.id === gid);

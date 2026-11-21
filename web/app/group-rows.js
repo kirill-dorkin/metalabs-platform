@@ -13,10 +13,9 @@ const get = (url) => fetch(url, { cache: 'no-store', credentials: 'same-origin' 
 // группы, сегодняшние тесты и ссылки групп на их следующие уроки (идёт ли урок, есть ли ссылка)
 export async function loadGroups() {
   const since = new Date(new Date().setHours(0, 0, 0, 0)).getTime();
-  const [list, tests] = await Promise.all([get('/api/teacher/groups-overview'), get('/api/teacher/lessons/overview?since=' + since)]);
-  const rooms = {};
-  await Promise.all([...new Set(list.flatMap((g) => (g.current || []).map((c) => c.id)))].map(async (id) => { rooms[id] = await get('/api/live/rooms?lesson=' + encodeURIComponent(id)); }));
-  return { list, tests, rooms };
+  // 22.11 скорость: один запрос (было 2, потом по одному на урок) — server/api.js /groups-board
+  const b = await get('/api/teacher/groups-board?since=' + since);
+  return Array.isArray(b) ? { list: [], tests: [], rooms: {} } : b; // ошибка — пусто, как раньше
 }
 
 // → { html: строки, rest: тесты сегодня, не привязанные к группе }

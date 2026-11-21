@@ -269,6 +269,13 @@ export function createApi() {
 
   // Тесты уроков
   T.get('/lessons', (req, res) => res.json(lesson.lessons()));
+  // «Сегодня» и «Группы» одним запросом (22.11, скорость): было groups-overview + lessons/overview, потом по запросу ссылок на каждый урок
+  T.get('/groups-board', wrap(async (req, res) => {
+    const [list, tests] = await Promise.all([analytics.overview(), lesson.overview(req.query.since)]);
+    const ids = [...new Set(list.flatMap((g) => (g.current || []).map((c) => c.id)))];
+    const rooms = await Promise.all(ids.map((id) => live.rooms(id)));
+    res.json({ list, tests, rooms: Object.fromEntries(ids.map((id, i) => [id, rooms[i]])) });
+  }));
   T.get('/lessons/overview', wrap(async (req, res) => res.json(await lesson.overview(req.query.since))));
   T.get('/lessons/:track/:n/bank', wrap(async (req, res) => res.json(await lesson.lessonBank(lessonId(req)))));
   // «Возврат» к прошлым темам: набор из 5 вопросов, где группа ошибалась
@@ -332,6 +339,12 @@ export function createApi() {
   T.post('/meetings/:id/mark', wrap(async (req, res) => res.json(await attendance.mark(req.params.id, req.body || {}))));
   T.get('/students/:id/report', wrap(async (req, res) => res.json(await analytics.studentReport(req.params.id))));
   T.get('/groups-overview', wrap(async (req, res) => res.json(await analytics.overview())));
+  // «Ученики» одним запросом (22.11, скорость): было 1 + 2 × групп запросов; только то, что страница берёт (web/teacher/people.js)
+  T.get('/students-all', wrap(async (req, res) => res.json(await Promise.all((await groups.list()).map(async (g) => {
+    const [att, journal, an] = await Promise.all([attendance.groupAttendance(g), studentsTable(undefined, g), analytics.groupAnalytics(g)]);
+    return { group: g, perStudent: att.perStudent, journal: journal.rows.map((r) => ({ studentId: r.studentId, passed: r.passed, lessons: r.lessons })),
+      attention: an.attention.map((x) => ({ studentId: x.studentId, reasons: x.reasons })) };
+  })))));
   T.get('/todo', wrap(async (req, res) => res.json(await todo.list()))); // «Дела» на «Сегодня» — по всем группам
   T.get('/notices', wrap(async (req, res) => res.json(await notices.list()))); // колокольчик: уведомления (опоздания, обновления)
   T.post('/notices/read', wrap(async (req, res) => res.json(await notices.readAll())));

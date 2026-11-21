@@ -147,13 +147,13 @@ export function careTexts(s, reasons) {
 export async function overview(now = Date.now()) {
   const list = await groups.list();
   const db = await getDb();
-  const out = [];
-  for (const g of list) {
+  // 22.11 скорость: группы — параллельно (на Postgres каждый запрос — круг до базы; по очереди они складывались)
+  return Promise.all(list.map(async (g) => {
     const a = await groupAnalytics(g, now);
     const m = a.attendance.last;
     // ссылку на это занятие саппорту уже создавали — «Сегодня» не просит отправить ещё раз
     const meeting = m ? { ...m, shared: !!(await db.get('SELECT token FROM share_links WHERE meeting_id = ? LIMIT 1', [m.id])) } : m;
-    out.push({
+    return {
       id: g.id, title: g.title, count: a.group.count, online: a.group.online,
       set: a.program.set, current: a.program.current, done: a.program.done, total: a.program.total,
       // последний пройденный урок по каждому направлению — к нему относятся сегодняшние тесты группы
@@ -161,9 +161,8 @@ export async function overview(now = Date.now()) {
       tracks: a.program.tracks.map((t) => ({ id: t.id, short: t.short, name: t.name, color: t.color, done: t.done, total: t.total, status: t.status })),
       blocks: a.program.blocks, pace: a.pace, forecast: a.forecast,
       presence: a.attendance.presence, passRate: a.tests.passRate, attention: a.attention.length, lastMeeting: a.attendance.lastMeeting, meeting, schedule: g.schedule,
-    });
-  }
-  return out;
+    };
+  }));
 }
 
 // Урок глазами каждой группы — для страницы урока: кому он следующий, у кого пройден, кому рано
