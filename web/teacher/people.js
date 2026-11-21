@@ -39,15 +39,17 @@ export async function renderSchedule(query) {
   const shown = days.filter((d, k) => k < 6 || d.items.length);
   const status = (x) => (x.state === 'done' && x.expected ? (x.here === x.expected ? 'прошла · были все' : 'прошла · были ' + x.here + ' из ' + x.expected) : STATE[x.state]);
   const card = (x) => `<a class="wk-c is-${x.state}" href="${esc(x.href)}"><time>${hm(x.at)}</time><b>${esc(x.group)}</b>${x.lesson ? `<span>${esc(x.lesson)}</span>` : ''}${status(x) ? `<em>${esc(status(x))}</em>` : ''}</a>`;
+  // строки недели — время пар (17:00, 19:00…): одна и та же пара стоит на одной высоте во все дни, как в школьном расписании
+  const times = [...new Set(shown.flatMap((d) => d.items.map((x) => hm(x.at))))].sort();
   const noSched = ov.filter((g) => g.set && !(g.schedule || []).length);
   const total = days.reduce((n, d) => n + d.items.length, 0);
   app.innerHTML = `<main class="tq-page wk-page">
     <section class="tq-head wk-head"><div><h1 class="title">Расписание</h1><p class="page-date">${dm(start)} — ${dm(start + 6 * DAY)}${shift === 0 ? ' · эта неделя' : ''}</p></div>
       <nav class="wk-nav" aria-label="Недели"><a class="wk-arrow" href="#/schedule?w=${shift - 1}" aria-label="Прошлая неделя">‹</a><a class="wk-now${shift === 0 ? ' on' : ''}" href="#/schedule"${shift === 0 ? ' aria-current="true"' : ''}>Эта неделя</a><a class="wk-arrow" href="#/schedule?w=${shift + 1}" aria-label="Следующая неделя">›</a></nav></section>
     ${noSched.length ? `<div class="wk-warn"><span>Нет расписания пар — на этой странице их не видно:</span>${noSched.map((g) => `<a class="action secondary sm" href="#/groups/${esc(g.id)}?tab=settings">${esc(g.title)}: задать</a>`).join('')}</div>` : ''}
-    <section class="wk" style="--days:${shown.length}">${shown.map((d) => `<div class="wk-day${d.today ? ' is-today' : ''}${d.past ? ' is-past' : ''}${d.items.length ? '' : ' is-empty'}">
-      <div class="wk-dh"><b>${WD[new Date(d.date).getDay()]}</b><span>${new Date(d.date).getDate()}</span><i class="wk-full">${WDL[new Date(d.date).getDay()]}, ${dm(d.date)}${d.today ? ' · сегодня' : ''}</i></div>
-      <div class="wk-list">${d.items.length ? d.items.map(card).join('') : d.today ? '<span class="wk-none">Сегодня пар нет</span>' : ''}</div></div>`).join('')}</section>
+    <section class="wk" style="--days:${shown.length};--slots:${times.length}"><div class="wk-times" aria-hidden="true"><span></span>${times.map((t) => `<span>${t}</span>`).join('')}</div>${shown.map((d) => `<div class="wk-day${d.today ? ' is-today' : ''}${d.past ? ' is-past' : ''}${d.items.length ? '' : ' is-empty'}">
+      <div class="wk-dh"><b>${WD[new Date(d.date).getDay()]}</b><span>${new Date(d.date).getDate()}</span><i class="wk-full">${WDL[new Date(d.date).getDay()]}, ${dm(d.date)}${d.today ? ' · сегодня' : ''}</i>${d.today && !d.items.length ? '<i class="wk-none">пар нет</i>' : ''}</div>
+      ${times.map((t) => `<div class="wk-slot">${d.items.filter((x) => hm(x.at) === t).map(card).join('')}</div>`).join('')}</div>`).join('')}</section>
     ${total ? '' : `<p class="wk-empty">${noSched.length === ov.filter((g) => g.set).length ? 'Пары появятся, когда у групп будет расписание.' : 'На этой неделе пар нет.'}</p>`}
   </main>`;
 }

@@ -1075,6 +1075,9 @@ ui('меню слева: Сегодня · Расписание · Группы 
   assert.ok(await waitFor('document.querySelector("[data-nav=schedule][aria-current=page]")'), 'выбран «Расписание»');
   assert.ok(await evaluate('getComputedStyle(document.querySelector(".shell")).position === "fixed" && document.querySelector(".shell").getBoundingClientRect().left <= 24'), 'меню слева (поле окна — 24)');
   assert.ok(await waitFor(`[...document.querySelectorAll('.wk-c')].some((a) => /UI неделя/.test(a.innerText) && /JavaScript #14/.test(a.innerText) && a.getAttribute('href') === '/teacher/#/l/js/14?g=${g.id}&tab=prep')`), 'ближайшая пара группы — её следующий урок');
+  // 21.11 строки недели — время пар: пары в 23:59 во все дни на одной высоте, время подписано слева
+  assert.ok(await evaluate(`[...document.querySelectorAll('.wk-times span')].some((s) => s.innerText === '23:59')`), 'время пары — подписью строки');
+  assert.equal(await evaluate(`new Set([...document.querySelectorAll('.wk-c')].filter((a) => /UI неделя/.test(a.innerText)).map((a) => Math.round(a.getBoundingClientRect().top))).size`), 1, 'пары одного времени — на одной высоте');
   await open('/teacher/#/students');
   assert.ok(await waitFor('document.querySelector("[data-nav=students][aria-current=page]")'));
   assert.ok(await waitFor(`document.querySelector('a[href="#/students/${g.students[0].id}"]')`), 'ученик в общем списке');
