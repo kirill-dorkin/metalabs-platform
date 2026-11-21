@@ -474,7 +474,14 @@ main.page-in { animation: page-in .18s ease-out; }
 .wk-warn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; border-radius: var(--r-card); background: var(--warn-bg); color: var(--warn); font: 500 14px var(--font); }
 /* неделя (21.11, Кирилл: «не нравится дизайн»): одна панель, как таблица школьного расписания — строки = время пар, колонки = дни;
    время подписано один раз слева, пара в 19:00 стоит на одной высоте во все дни; сегодня — кружок на числе (единственный яркий акцент) */
-.wk { display: grid; grid-template-columns: 64px repeat(var(--days), minmax(0, 1fr)); grid-template-rows: auto repeat(var(--slots), auto); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow-card); overflow: hidden; }
+/* компьютер: неделя — до низа окна (поле 24, как у меню слева), строки времени делят высоту поровну, пара — вся клетка (крупная цель нажатия);
+   68 = верхняя панель: отступ 24 + поиск 44. Пар много — страница просто прокручивается */
+@media (min-width: 901px) {
+  .wk-page { display: flex; flex-direction: column; gap: 22px; min-height: calc(100dvh - 68px); padding-bottom: var(--gut, 24px); box-sizing: border-box; }
+  .wk-page .wk { flex: 1; }
+  .wk-slot > .wk-c { flex: 1; }
+}
+.wk { display: grid; grid-template-columns: 64px repeat(var(--days), minmax(0, 1fr)); grid-template-rows: auto repeat(var(--slots), minmax(96px, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow-card); overflow: hidden; }
 .wk-times, .wk-day { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; min-width: 0; }
 .wk-day { border-left: 1px solid var(--line); }
 .wk-day.is-today { background: color-mix(in srgb, var(--brand) 4%, transparent); }
@@ -490,10 +497,13 @@ main.page-in { animation: page-in .18s ease-out; }
 .wk-slot { display: flex; flex-direction: column; gap: 8px; padding: 8px; min-width: 0; }
 .wk-slot:empty { padding: 0; }
 .wk-c { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-card); background: var(--surface-2); border: 1px solid transparent; color: var(--text); text-decoration: none; }
-.wk-c:hover { border-color: var(--line-2); }
+.wk-c:hover { border-color: var(--brand); background: var(--surface); }
+.wk-go { margin-top: auto; padding-top: 8px; font: 600 13px var(--font); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-c:hover .wk-go, .wk-c.is-next .wk-go, .wk-c.is-live .wk-go { color: var(--brand-text); }
+.wk-c:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .wk-c time { display: none; font: 600 14px var(--font); font-variant-numeric: tabular-nums; }
 .wk-c b { font: 600 14px var(--font); }
-.wk-c span { font: 500 13px var(--font); color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wk-c span { font: 500 13px var(--font); color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .wk-c em { margin-top: 4px; font: 600 12px var(--font); font-style: normal; color: var(--muted); }
 .wk-c.is-live { background: var(--surface); border-color: var(--brand); }
 .wk-c.is-live em, .wk-c.is-next em { color: var(--brand-text); }

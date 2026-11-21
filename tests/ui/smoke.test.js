@@ -1078,6 +1078,13 @@ ui('меню слева: Сегодня · Расписание · Группы 
   // 21.11 строки недели — время пар: пары в 23:59 во все дни на одной высоте, время подписано слева
   assert.ok(await evaluate(`[...document.querySelectorAll('.wk-times span')].some((s) => s.innerText === '23:59')`), 'время пары — подписью строки');
   assert.equal(await evaluate(`new Set([...document.querySelectorAll('.wk-c')].filter((a) => /UI неделя/.test(a.innerText)).map((a) => Math.round(a.getBoundingClientRect().top))).size`), 1, 'пары одного времени — на одной высоте');
+  // 21.11 Кирилл: «в высоту десктопа укладывалось… легко и понятно взаимодействовать» — неделя до низа окна (поле 24), у карточки подписано, куда ведёт
+  if (await evaluate('innerWidth') > 900) {
+    await evaluate('document.querySelector("main")?.classList.remove("page-in")'); // без проявления (сдвиг на время анимации)
+    const fit = await evaluate('JSON.stringify([innerHeight, document.querySelector(".wk").getBoundingClientRect().bottom, document.querySelectorAll(".wk-times span").length, window.scrollY])');
+    assert.ok((([h, b]) => b >= h - 25)(JSON.parse(fit)), 'неделя — не короче окна (пар больше — страница прокручивается): ' + fit);
+  }
+  assert.ok(await evaluate(`[...document.querySelectorAll('.wk-c')].every((a) => /→/.test(a.querySelector('.wk-go')?.innerText || ''))`), 'у каждой пары — куда ведёт нажатие');
   await open('/teacher/#/students');
   assert.ok(await waitFor('document.querySelector("[data-nav=students][aria-current=page]")'));
   assert.ok(await waitFor(`document.querySelector('a[href="#/students/${g.students[0].id}"]')`), 'ученик в общем списке');

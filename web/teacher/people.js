@@ -15,6 +15,8 @@ const fail = (e) => { app.innerHTML = `<main class="tq-page"><div class="callout
 // состояние — теми же словами, что «Пары сегодня»; нажатие — туда, где с этой парой работают (урок, кто был, подготовка).
 // Зачем страница: увидеть неделю целиком и к чему готовиться; оглянуться — что прошло и кто был; найти группы без расписания.
 const STATE = { live: '● идёт', done: 'прошла', missed: 'трансляции не было', due: 'началась — урок не начат', next: 'следующая', later: '' };
+// куда ведёт карточка пары (адреса — weekView в web/app/today.js)
+const GO = { later: 'Подготовиться', next: 'Подготовиться', live: 'К уроку', due: 'К уроку', done: 'Кто был', missed: 'К группе' };
 const WDL = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
 export async function renderSchedule(query) {
   const shift = Number(query?.get('w')) || 0; // ?w=1 — следующая неделя, ?w=-1 — прошлая
@@ -38,7 +40,7 @@ export async function renderSchedule(query) {
   // воскресенье — только если в нём есть пары (у групп MetaLabs пар в воскресенье нет: пустая колонка — шум)
   const shown = days.filter((d, k) => k < 6 || d.items.length);
   const status = (x) => (x.state === 'done' && x.expected ? (x.here === x.expected ? 'прошла · были все' : 'прошла · были ' + x.here + ' из ' + x.expected) : STATE[x.state]);
-  const card = (x) => `<a class="wk-c is-${x.state}" href="${esc(x.href)}"><time>${hm(x.at)}</time><b>${esc(x.group)}</b>${x.lesson ? `<span>${esc(x.lesson)}</span>` : ''}${status(x) ? `<em>${esc(status(x))}</em>` : ''}</a>`;
+  const card = (x) => `<a class="wk-c is-${x.state}" href="${esc(x.href)}"><time>${hm(x.at)}</time><b>${esc(x.group)}</b>${x.lesson ? `<span>${esc(x.lesson)}</span>` : ''}${status(x) ? `<em>${esc(status(x))}</em>` : ''}<small class="wk-go">${GO[x.state]} →</small></a>`; // внизу — куда ведёт нажатие (21.11, Кирилл: «легко и понятно взаимодействовать»)
   // строки недели — время пар (17:00, 19:00…): одна и та же пара стоит на одной высоте во все дни, как в школьном расписании
   const times = [...new Set(shown.flatMap((d) => d.items.map((x) => hm(x.at))))].sort();
   const noSched = ov.filter((g) => g.set && !(g.schedule || []).length);
