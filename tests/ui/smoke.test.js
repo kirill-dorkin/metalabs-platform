@@ -1142,6 +1142,21 @@ ui('меню слева: Сегодня · Группы · Ученики · П�
   await open('/teacher/#/students');
   assert.ok(await waitFor('document.querySelector("[data-nav=students][aria-current=page]")'));
   assert.ok(await waitFor(`document.querySelector('a[href="#/students/${g.students[0].id}"]')`), 'ученик в общем списке');
+  // 21.11 «Ученики» по исследованиям (docs/UX.md §5н): сортировка по колонке («—» всегда внизу), фильтр по группе, вся строка — в карточку
+  await open('/teacher/#/students?s=presence&d=asc');
+  assert.ok(await waitFor('document.querySelector(".st-table th[aria-sort=ascending]")?.innerText.includes("Присутствие")'), 'видно, по чему отсортировано');
+  const pres = await evaluate('[...document.querySelectorAll(".st-table tbody tr")].map((tr) => { const t = tr.children[2].innerText.trim(); return t === "—" ? null : parseFloat(t); })');
+  const nums = pres.filter((x) => x !== null), firstNull = pres.indexOf(null);
+  assert.deepEqual(nums, [...nums].sort((a, b) => a - b), 'присутствие — по возрастанию');
+  assert.ok(firstNull === -1 || pres.slice(firstNull).every((x) => x === null), '«—» внизу');
+  await open(`/teacher/#/students?g=${g.id}`);
+  assert.ok(await waitFor('document.querySelector(".st-table tbody tr")'));
+  assert.deepEqual([...new Set(await evaluate('[...document.querySelectorAll(".st-table .st-group")].map((td) => td.innerText.trim())'))], ['UI ученики'], 'только эта группа');
+  assert.ok(await evaluate(`document.querySelector('.seg a.on[href*="g=${g.id}"]')`), 'выбранная группа видна');
+  await tap(`tr[data-href="#/students/${g.students[0].id}"] .st-group`);
+  assert.ok(await waitFor(`location.hash === "#/students/${g.students[0].id}"`), 'нажатие на строку — карточка');
+  await open('/teacher/#/students');
+  assert.ok(await waitFor(`document.querySelector('a[href="#/students/${g.students[0].id}"]')`));
   await tap(`a[href="#/students/${g.students[0].id}"]`);
   assert.ok(await waitFor('/Токтогулов Эрлан/.test(document.querySelector("h1")?.innerText || "")'), 'карточка ученика');
   assert.deepEqual(errors(), []);
