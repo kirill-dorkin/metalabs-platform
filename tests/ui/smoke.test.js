@@ -1339,3 +1339,19 @@ test('скорость: переходы по меню не спрашивают
   assert.equal(after.filter((p) => p.startsWith('/api/teacher/groups/')).length, 0, '«Ученики» — без запросов по каждой группе');
   assert.equal(after.filter((p) => p === '/api/teacher/students-all').length, 2, '«Ученики» — один запрос на открытие');
 });
+
+// 22.11 (docs/TZ.md 3.2 п. 4): урок не уложился — «Не закончили, продолжим на следующем» на вкладке «После урока»
+test('«После урока»: «Продолжим на следующем» у только что прошедшего урока; нажали — кнопка ушла', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI продолжим', students: 'Токтогулов Эрлан', position: 'js/14' });
+  const { getDb } = await import('../../server/db.js');
+  const db = await getDb();
+  await db.run('UPDATE group_lessons SET at = ? WHERE group_id = ?', [Date.now() - 10 * 864e5, g.id]);
+  const st = Date.now() - 3 * 3600_000;
+  await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at) VALUES (?, ?, ?, ?, ?, ?, ?)', ['ui-cont', 'UICONT', g.id, 'js/14', st, st + 80 * 60_000, st + 80 * 60_000]);
+  await open(`/teacher/#/l/js/14?g=${g.id}&tab=after`);
+  assert.ok(await waitFor('document.querySelector("#contNext")'), 'кнопка есть');
+  await tap('#contNext');
+  assert.ok(await waitFor('!document.querySelector("#contNext")'), 'после нажатия — нет');
+  assert.equal((await call('GET', `/api/teacher/groups/${g.id}/sessions`)).length !== undefined, true);
+  assert.deepEqual(errors(), []);
+});

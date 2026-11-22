@@ -358,6 +358,8 @@ export function createApi() {
   T.post('/notices/read', wrap(async (req, res) => res.json(await notices.readAll())));
   T.get('/groups/:id/analytics', wrap(async (req, res) => res.json(await analytics.groupAnalytics(await groups.get(req.params.id)))));
   // ссылки на пройденные уроки группы (для повторения): создаются сами, открывают урок «сам»
+  // «Не закончили, продолжим на следующем» (docs/TZ.md 3.2 п. 4)
+  T.post('/groups/:id/lessons/:track/:n/continue', wrap(async (req, res) => res.json(await program.markContinue(req.params.id, lessonId(req)))));
   T.get('/groups/:id/links', wrap(async (req, res) => res.json(await program.passedLinks(req.params.id))));
   T.get('/groups/:id/program', wrap(async (req, res) => res.json(await program.program((await groups.get(req.params.id)).id))));
   T.post('/groups/:id/program', wrap(async (req, res) => {

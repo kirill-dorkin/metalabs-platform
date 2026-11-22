@@ -112,3 +112,31 @@ test('группа без места в программе — ссылок не
     assert.equal((await call('GET', '/api/live/rooms?lesson=html/01')).data.filter((r) => r.group === g.id).length, 0);
   } finally { server.close(); }
 });
+
+// Task 4 (docs/TZ.md 3.2 п. 4): урок не уложился в занятие — «Продолжим на следующем»
+test('урок прошёл трансляцией 80 мин, «Продолжим» — следующее занятие с тем же уроком, дальше всё сдвинуто; через 3 дня — 409', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const id = await setup(call);
+    const { getDb } = await import('../../server/db.js');
+    const db = await getDb();
+    const start = Date.now() - 3 * 3600_000;
+    const back = (g) => db.run('UPDATE group_lessons SET at = ? WHERE group_id = ?', [Date.now() - 10 * 86_400_000, g]); // место в программе задано давно
+    await back(id);
+    await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at) VALUES (?, ?, ?, ?, ?, ?, ?)', ['mc1', 'RC1', id, 'js/14', start, start + 80 * 60_000, start + 80 * 60_000]);
+    const before = await planOf(id, Date.now());
+    assert.equal(before[0].lessonId, 'js/15', 'урок проведён — дальше следующий');
+    const r = await call('POST', `/api/teacher/groups/${id}/lessons/js/14/continue`);
+    assert.equal(r.status, 200);
+    const after = await planOf(id, Date.now());
+    assert.deepEqual(after.slice(0, 2).map((x) => x.lessonId), ['js/14', 'js/15'], 'тот же урок, потом следующий');
+    // старый урок (занятие 3 дня назад) — нельзя
+    const id2 = await setup(call);
+    const old = Date.now() - 3 * 86_400_000;
+    await back(id2);
+    await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at) VALUES (?, ?, ?, ?, ?, ?, ?)', ['mc2', 'RC2', id2, 'js/14', old, old + 80 * 60_000, old + 80 * 60_000]);
+    const r2 = await call('POST', `/api/teacher/groups/${id2}/lessons/js/14/continue`);
+    assert.equal(r2.status, 409); assert.match(r2.data.error, /2 дн/);
+  } finally { server.close(); }
+});

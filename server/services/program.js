@@ -245,6 +245,22 @@ export async function setTrack(groupId, trackId, count, now = Date.now()) {
   return program(group.id, now);
 }
 
+// «Не закончили, продолжим на следующем» (22.11, docs/TZ.md 3.2 п. 4): урок прошёл трансляцией, но не уложился в занятие —
+// отметка «не пройден» с этого момента: прошлые занятия урока не в счёт, следующее занятие группы получает тот же урок.
+// Только сразу после урока (последнее занятие урока — не старше 2 дней): позже это уже правка программы, а не продолжение
+export const CONTINUE_DAYS = 2;
+export async function markContinue(groupId, lessonId, now = Date.now()) {
+  const { group, s } = await statusFor(groupId, lessonId);
+  const db = await getDb();
+  const id = canon(lessonId);
+  const last = await db.get('SELECT MAX(started_at) AS at FROM class_meetings WHERE group_id = ? AND lesson_id = ?', [group.id, id]);
+  if (!(s.state === 'done' || s.state === 'continue') || !last?.at) throw new HttpError(409, 'Продолжить можно только урок, который группа уже начала на занятии');
+  if (now - Number(last.at) > CONTINUE_DAYS * 86_400_000) throw new HttpError(409, `«Продолжим на следующем» — только в течение ${CONTINUE_DAYS} дней после занятия. Позже поменяйте место группы в программе`);
+  await upsert(db, group.id, id, 'undone', 'continue', now);
+  forgetPassed(group.id);
+  return program(group.id, now);
+}
+
 // «Провели без трансляции»: только следующий урок группы
 export async function markDone(groupId, lessonId, now = Date.now()) {
   const { group, p, s } = await statusFor(groupId, lessonId);

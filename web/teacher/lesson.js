@@ -126,6 +126,15 @@ function beforeHtml() {
     <div class="lp-sub" id="lpPrep" hidden></div></div></section>`;
 }
 
+// «Не закончили, продолжим на следующем» (22.11, docs/TZ.md 3.2 п. 4): только что прошедший урок группы (до 2 дней) —
+// следующее занятие получит тот же урок; проверку повторяет сервер (program.markContinue)
+function contHtml() {
+  const p = progOf(S.gid);
+  if (!p || !(p.state === 'continue' || (p.state === 'done' && p.date && Date.now() - p.date < 2 * 86_400_000))) return '';
+  return `<section class="card lp-step" id="lpCont"><div class="lp-body lp-cont"><p>Урок не уложился в занятие? Следующее занятие ${esc(ofGroup(group()?.title || ''))} начнётся с этого же урока, дальнейшие сдвинутся.</p>
+    <button type="button" class="btn" id="contNext">Не закончили, продолжим на следующем</button></div></section>`;
+}
+
 // 2. На уроке
 function duringHtml() {
   const r = room(), g = group(), st = g ? progOf(g.id) : null;
@@ -289,7 +298,7 @@ function render() {
     </section>
     ${tabsHtml(review)}
     ${review ? '' : `<div class="lp-pane" data-pane="prep">${beforeHtml()}${rulesShell()}</div><div class="lp-pane" data-pane="lesson">${duringHtml()}</div>`}
-    <div class="lp-pane" data-pane="after">${review || !S.gid ? '' : '<section class="card lp-step" id="lpSumCard" hidden><div class="lp-body" id="lpSum"></div></section><section class="card lp-step" id="lpPollsCard" hidden><div class="lp-body" id="lpPolls"></div></section>'}${afterShell()}${review || !S.gid ? '' : '<section class="card lp-step" id="lpPaceCard" hidden><div class="lp-body"><div id="lpPace"></div></div></section>'}</div>
+    <div class="lp-pane" data-pane="after">${review || !S.gid ? '' : contHtml()}${review || !S.gid ? '' : '<section class="card lp-step" id="lpSumCard" hidden><div class="lp-body" id="lpSum"></div></section><section class="card lp-step" id="lpPollsCard" hidden><div class="lp-body" id="lpPolls"></div></section>'}${afterShell()}${review || !S.gid ? '' : '<section class="card lp-step" id="lpPaceCard" hidden><div class="lp-body"><div id="lpPace"></div></div></section>'}</div>
     ${bankShell() ? `<div class="lp-pane" data-pane="bank">${bankShell()}</div>` : ''}
   </main>`;
   showTab(S.tab || autoTab());
@@ -720,6 +729,10 @@ function bind() {
         const r = room();
         if (r) copy(roomUrl(r.code));
       } catch (err) { toast(err.message); nb.disabled = false; }
+      return;
+    }
+    if (e.target.closest('#contNext')) {
+      try { await api('/api/teacher/groups/' + S.gid + '/lessons/' + S.id + '/continue', { method: 'POST' }); toast('Следующее занятие начнётся с этого урока'); S.prog = await api('/api/teacher/lessons/' + S.id + '/program'); render(); } catch (err) { toast(err.message); }
       return;
     }
     if (e.target.closest('#noBroadcast')) {
