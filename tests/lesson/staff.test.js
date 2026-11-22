@@ -59,3 +59,26 @@ test('подбор пароля сотрудника: после 5 ошибок 
     assert.equal(last.status, 429);
   } finally { server.close(); }
 });
+
+// ───────── Task 3: учитель видит только свои группы (сервер, а не только экран)
+test('учитель видит только свои группы: списки, «Сегодня», дела, ученики; чужая группа и её ученик — 404; назначать — нельзя', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' }); // владелец
+    const t = await staff.create({ name: 'Учитель Свой', login: 'own-t', role: 'teacher' });
+    const mine = (await call('POST', '/api/teacher/groups', { title: 'Моя группа', position: 'js/14', students: 'Асанова Алина' })).data;
+    const other = (await call('POST', '/api/teacher/groups', { title: 'Чужая группа', position: 'js/14', students: 'Беков Тимур' })).data;
+    assert.equal((await call('PUT', `/api/teacher/groups/${mine.id}/teacher`, { teacherId: t.id })).status, 200, 'владелец назначает');
+    await call('POST', '/api/teacher/logout');
+    await call('POST', '/api/teacher/login', { login: 'own-t', password: t.password });
+    const ids = (await call('GET', '/api/teacher/groups')).data.map((g) => g.id);
+    assert.ok(ids.includes(mine.id) && !ids.includes(other.id), 'список групп — только свои');
+    assert.ok(!(await call('GET', '/api/teacher/groups-board')).data.list.some((g) => g.id === other.id), '«Сегодня» — только свои');
+    assert.ok(!(await call('GET', '/api/teacher/todo')).data.some((x) => x.group === other.id), 'дела — только свои');
+    assert.ok(!(await call('GET', '/api/teacher/students-all')).data.some((x) => x.group.id === other.id), 'ученики — только свои');
+    assert.equal((await call('GET', `/api/teacher/groups/${other.id}`)).status, 404, 'чужая группа — как будто её нет');
+    assert.equal((await call('GET', `/api/teacher/students/${other.students[0].id}/report`)).status, 404, 'чужой ученик — 404');
+    assert.equal((await call('GET', `/api/teacher/groups/${mine.id}`)).status, 200, 'своя — открывается');
+    assert.equal((await call('PUT', `/api/teacher/groups/${mine.id}/teacher`, { teacherId: null })).status, 403, 'учитель не назначает');
+  } finally { server.close(); }
+});

@@ -10,6 +10,7 @@
 // по фамилии и имени — если такие фамилия и имя есть только в одной группе (однофамильцы в разных группах не смешиваются).
 import crypto from 'node:crypto';
 import { getDb } from '../db.js';
+import * as scope from '../scope.js';
 import { HttpError } from '../http.js';
 import { limit, clear, exhausted } from '../limits.js';
 import { capitalize, nameKey } from './lesson.js';
@@ -115,7 +116,7 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
     const all = students.filter((s) => s.group_id === r.id).map((s) => studentView(s, devices[s.id] || 0)).sort(byName);
     const active = all.filter((s) => !s.archived);
     const g = {
-      id: r.id, title: r.title, createdAt: Number(r.created_at), archived: !!Number(r.archived), schedule: scheduleOf(r.schedule),
+      id: r.id, title: r.title, createdAt: Number(r.created_at), archived: !!Number(r.archived), schedule: scheduleOf(r.schedule), teacherId: r.teacher_id || null,
       students: active, count: active.length, roster: active.map((s) => s.fullName), pendingInvites: pending[r.id] || 0,
       ...(withArchived ? { archivedStudents: all.filter((s) => s.archived) } : {}),
     };
@@ -128,7 +129,7 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
 
 export async function list({ archived = false } = {}) {
   const db = await getDb();
-  const rows = (await db.all('SELECT * FROM study_groups')).filter((r) => archived || !Number(r.archived));
+  const rows = (await db.all('SELECT * FROM study_groups')).filter((r) => (archived || !Number(r.archived)) && scope.allowed(r.id)); // учитель — только свои (server/scope.js)
   return (await load(db, rows)).sort((a, b) => a.title.localeCompare(b.title, 'ru', { numeric: true }));
 }
 
@@ -142,6 +143,7 @@ export const forgetGroup = (id) => { forget(id); idCache.clear(); };
 export async function find(id, opts = {}) {
   if (!id) return null;
   const key = String(id);
+  if (!scope.allowed(key)) return null; // чужая группа для учителя — как будто её нет (server/scope.js)
   if (opts.cached) { const c = cache.get(key); if (c && Date.now() - c.at < CACHE_MS) return c.group; }
   const db = await getDb();
   const r = await db.get('SELECT * FROM study_groups WHERE id = ?', [key]);
@@ -394,4 +396,20 @@ export async function codesCsv(groupId) {
   const g = await get(groupId);
   const row = (cells) => cells.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(';');
   return '﻿' + [row(['Фамилия, имя, отчество', 'Код ученика', 'Формат обучения']), ...g.students.map((s) => row([s.fullName, s.pin, MODES[s.mode]]))].join('\r\n');
+}
+
+// учитель группы (23.11, docs/TZ.md §1): id сотрудника-учителя или null
+export async function setTeacher(id, teacherId) {
+  const g = await get(id);
+  const db = await getDb();
+  if (teacherId) {
+    const t = await db.get('SELECT id, role, active FROM staff WHERE id = ?', [String(teacherId)]);
+    if (!t || !Number(t.active)) throw new HttpError(400, 'Нет такого сотрудника', { field: 'teacherId' });
+  }
+  await db.run('UPDATE study_groups SET teacher_id = ? WHERE id = ?', [teacherId ? String(teacherId) : null, g.id]);
+  forgetGroup(g.id);
+  return get(g.id);
+}
+export async function idsOfTeacher(staffId) {
+  return (await (await getDb()).all('SELECT id FROM study_groups WHERE teacher_id = ?', [String(staffId)])).map((r) => r.id);
 }

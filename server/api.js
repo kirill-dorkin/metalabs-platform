@@ -16,6 +16,7 @@ import * as analytics from './services/analytics.js';
 import * as todo from './services/todo.js';
 import * as notices from './services/notices.js';
 import * as sessions from './services/sessions.js';
+import * as scope from './scope.js';
 import * as recordings from './services/recordings.js';
 import * as pace from './services/pace.js';
 import * as skills from './services/skills.js';
@@ -270,6 +271,12 @@ export function createApi() {
 
   const T = express.Router();
   T.use(requireTeacher);
+  // учитель — только свои группы (23.11, docs/TZ.md §1): область на весь запрос, группы её соблюдают (server/scope.js)
+  T.use(wrap(async (req, res, next) => {
+    if (req.user.role !== 'teacher') return next();
+    const ids = new Set(await groups.idsOfTeacher(req.user.id));
+    scope.run({ groupIds: ids }, next);
+  }));
 
   // Тесты уроков
   T.get('/lessons', (req, res) => res.json(lesson.lessons()));
@@ -301,7 +308,8 @@ export function createApi() {
   T.post('/groups', wrap(async (req, res) => {
     const b = req.body || {};
     if (b.position !== undefined && !program.isLesson(b.position)) throw new HttpError(400, 'Выберите урок, с которого группа продолжает', { field: 'position' });
-    const g = await groups.create(b);
+    let g = await groups.create(b);
+    if (req.user.role === 'teacher') { await scope.run({ groupIds: null }, () => groups.setTeacher(g.id, req.user.id)); g = await scope.run({ groupIds: null }, () => groups.get(g.id)); } // учитель создал — его группа
     if (b.position) await program.setPosition(g.id, b.position);
     res.json(g);
   }));
@@ -312,6 +320,8 @@ export function createApi() {
   T.post('/groups/:id/sessions/:slot/cancel', wrap(async (req, res) => res.json(await sessions.cancel(req.params.id, req.params.slot))));
   T.post('/groups/:id/sessions/:slot/move', wrap(async (req, res) => res.json(await sessions.move(req.params.id, req.params.slot, req.body?.to))));
   T.post('/groups/:id/sessions/:slot/restore', wrap(async (req, res) => res.json(await sessions.restore(req.params.id, req.params.slot))));
+  // учитель группы — назначает руководитель или владелец
+  T.put('/groups/:id/teacher', requireRole('head', 'owner'), wrap(async (req, res) => res.json(await groups.setTeacher(req.params.id, req.body?.teacherId || null))));
   T.put('/groups/:id/schedule', wrap(async (req, res) => res.json(await groups.setSchedule(req.params.id, req.body?.schedule))));
   // навыки группы: уровень освоения по каждому навыку (из ответов в тестах и разминке)
   T.get('/lessons/:track/:n/prep', wrap(async (req, res) => res.json(await prep.forGroup(lessonId(req), String(req.query.group || '')))));
