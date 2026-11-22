@@ -92,6 +92,7 @@ test('сценарий: урок группы без списка идёт, од
     const d = await pub('POST', `/api/anketa/${tD}`, { ...OK, lastName: ' курманов ', device: 'phone-d' });
     assert.equal(d.status, 200);
     assert.equal(d.data.done, true); assert.equal(d.data.fullName, 'Курманов Дөөлөтбек Асанович'); assert.match(d.data.pin, /^\d{6}$/);
+    assert.match(d.data.cabinet, /^\/me\/\?k=[A-Za-z0-9_-]{16,}$/, '23.11: после анкеты — ссылка на кабинет ученика');
 
     // ученик в группе — с номером и датой рождения; в кабинете анкета «заполнил»
     const full = (await call('GET', `/api/teacher/groups/${g.id}/students`)).data;

@@ -29,6 +29,7 @@ function done() {
     <h1>Готово, ${esc(d.firstName)}! Вы в группе.</h1>
     <p class="ak-lead" style="margin-bottom:6px">Ваш личный код ученика:</p>
     <div class="ak-pin" id="pin">${esc(pin.slice(0, 3) + ' ' + pin.slice(3))}</div>
+    ${info.cabinet ? `<a class="action" href="${esc(info.cabinet)}" style="margin:8px 0 4px">Мой кабинет: уроки, записи, ДЗ</a><p class="ak-note">Кабинет запомнится на этом телефоне. Родителям — та же ссылка.</p>` : ''}
     <p class="ak-note">Сделайте скриншот или сохраните код. <b>Этот телефон уже узнаёт вас</b> — на уроке код вводить не нужно. На другом телефоне или ноутбуке введите код один раз. Код личный — никому не передавайте.</p>
     <div class="ak-sum">
       <div><span>Фамилия, имя</span><b>${esc(info.fullName)}</b></div>

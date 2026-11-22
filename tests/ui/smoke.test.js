@@ -985,7 +985,7 @@ ui('сводка «ученик на уроке» и личная страниц
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   try {
     await open(link.path, { teacher: false });
-    assert.ok(await waitFor('/Уроки/.test(document.body.innerText) && document.querySelector(".me-l")', 10000), 'личная страница');
+    assert.ok(await waitFor('/Мои уроки/.test(document.body.innerText) && document.querySelector(".me-l")', 10000), 'личная страница');
     assert.match(await evaluate('document.querySelector("h1").textContent'), new RegExp(st.lastName));
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'без горизонтальной прокрутки');
     assert.deepEqual(errors(), []);
@@ -1549,4 +1549,37 @@ test('кабинет учителя: свой логин, 3 пункта мен�
     assert.ok(await waitFor('/назначит руководитель/.test(document.querySelector("#app").innerText)'), 'без групп — «назначит руководитель»');
     assert.deepEqual(errors(), []);
   } finally { cookie = saved; }
+});
+
+// 23.11 (docs/TZ.md часть 2): кабинет ученика по личной ссылке — «Сейчас», мои уроки с действиями, сдать ДЗ, «Не смогу быть»;
+// устройство запоминает ссылку — дальше просто /me/; с телефона без прокрутки вбок
+test('кабинет ученика: Сейчас, мои уроки (повторить, запись, тест, ДЗ), сдать ДЗ, «Не смогу быть», запоминает ссылку', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI кабинет ученика', students: 'Асанова Алина', position: 'js/14' });
+  const { hhmm } = await import('../../server/services/attendance.js');
+  await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: hhmm(Date.now() + 3 * 3600_000) })) });
+  const { getDb } = await import('../../server/db.js');
+  const db = await getDb();
+  await db.run('UPDATE group_lessons SET at = ? WHERE group_id = ?', [Date.now() - 10 * 864e5, g.id]);
+  const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  const t0 = Date.now() - 26 * 3600_000;
+  await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at) VALUES (?, ?, ?, ?, ?, ?, ?)', ['ui-cab', room.code, g.id, 'js/14', t0, t0 + 80 * 60_000, t0 + 80 * 60_000]);
+  await call('POST', `/api/teacher/groups/${g.id}/lessons/js/14/recording`, { part: 1, url: 'https://youtu.be/AAAAAAAAAAA' });
+  const link = await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {});
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  try {
+    await open(link.path, { teacher: false });
+    assert.ok(await waitFor('document.querySelector(".me-now") && /Мои уроки/.test(document.body.innerText)'), '«Сейчас» и «Мои уроки»');
+    assert.ok(await evaluate('document.querySelector(".me-now").getBoundingClientRect().top < innerHeight'), '«Сейчас» — на первом экране');
+    const card = '[...document.querySelectorAll(".me-l")].find((x) => /JavaScript #14/.test(x.textContent))';
+    assert.ok(await waitFor(`${card} && /Повторить урок/.test(${card}.textContent) && ${card}.querySelector("a[href*='youtube.com/watch?v=AAAAAAAAAAA']") && /Тест/.test(${card}.textContent) && ${card}.querySelector("[data-hw]")`), 'у урока: повторить, запись, тест, ДЗ');
+    await evaluate(`${card}.querySelector("[data-hw]").click()`);
+    assert.ok(await waitFor(`!${card}.querySelector(".me-hw").hidden && ${card}.querySelector(".me-hw input[type=file]")`), 'сдать ДЗ — выбор архива');
+    await evaluate('(() => { const f = document.querySelector("#exForm"); f.reason.value = "Заболел"; f.requestSubmit(); })()');
+    assert.ok(await waitFor('/Отправлено/.test(document.querySelector("#exMsg").textContent)'), '«Не смогу быть» — отправлено');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'с телефона — без прокрутки вбок');
+    // устройство запомнило ссылку
+    await cdp('Page.navigate', { url: base + '/me/' });
+    assert.ok(await waitFor('document.querySelector(".me-now") && /Асанова/.test(document.querySelector("h1").textContent)'), '/me/ без ссылки — тот же кабинет');
+    assert.deepEqual(errors(), []);
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
 });

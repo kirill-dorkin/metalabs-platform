@@ -8,6 +8,7 @@
 // Исправить можно по той же ссылке — код не меняется. Ученику видны только его данные: ни список группы, ни чужие номера.
 import crypto from 'node:crypto';
 import { getDb } from '../db.js';
+import { reportLink } from './summary.js';
 import { HttpError } from '../http.js';
 import { checkEnroll, normalizePhone, formatPhone } from '../../web/app/validate.js';
 import * as groups from './groups.js';
@@ -139,7 +140,8 @@ export async function open(token, now = Date.now()) {
   const st = r.student_id ? await db.get('SELECT * FROM students WHERE id = ?', [r.student_id]) : null;
   return {
     group: g.title, hint: r.hint_name, phone: r.phone, phoneText: formatPhone(r.phone),
-    done: !!st, ...(st ? { data: filled(st), pin: st.pin, fullName: st.full_name } : {}),
+    // 23.11 (docs/TZ.md часть 2): сразу после анкеты — ссылка на кабинет ученика (личная, без пароля)
+    done: !!st, ...(st ? { data: filled(st), pin: st.pin, fullName: st.full_name, cabinet: (await reportLink(st.id)).path } : {}),
   };
 }
 

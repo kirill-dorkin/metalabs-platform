@@ -7,6 +7,9 @@ import * as live from './live.js';
 import * as sessions from './sessions.js';
 import * as practice from './practice.js';
 import { program, passedLinks, lessonName, lessonTitle } from './program.js';
+
+// тема урока без «JavaScript #14.» (название показывается отдельно)
+const topic = (id) => lessonTitle(id).replace(/^[^.]*\.\s*/, '');
 import { personalReport } from './summary.js';
 import { excuse as excuseFor } from './attendance.js';
 
@@ -34,7 +37,7 @@ export async function cabinet(token, now = Date.now()) {
   let next = null;
   if (plan[0] && plan[0].lessonId) {
     const room = await roomOf(group.id, plan[0].lessonId);
-    next = { at: plan[0].at, lessonId: plan[0].lessonId, name: lessonName(plan[0].lessonId), title: lessonTitle(plan[0].lessonId), path: `/${plan[0].lessonId}/?live=${room.code}`, live: room.mode === 'live' || room.mode === 'free' };
+    next = { at: plan[0].at, lessonId: plan[0].lessonId, name: lessonName(plan[0].lessonId), title: topic(plan[0].lessonId), path: `/${plan[0].lessonId}/?live=${room.code}`, live: room.mode === 'live' || room.mode === 'free' };
   }
   const passed = Object.fromEntries((await passedLinks(group.id, now)).map((x) => [x.lesson, x]));
   const lessons = await Promise.all(rep.lessons.filter((l) => l.lessonId).map(async (l) => {
@@ -43,7 +46,7 @@ export async function cabinet(token, now = Date.now()) {
     const hw = practice.available(l.lessonId).homework;
     const tries = hw ? (await practice.studentAttempts(st.id, l.lessonId)).filter((x) => x.part === 'homework') : [];
     return {
-      lessonId: l.lessonId, name: l.name, title: lessonTitle(l.lessonId), date: l.date, live: l.live, att: l.att, test: link ? `/quiz/?lesson=${l.lessonId}&g=${link.code}` : null,
+      lessonId: l.lessonId, name: l.name, title: topic(l.lessonId), date: l.date, live: l.live, att: l.att, test: link ? `/quiz/?lesson=${l.lessonId}&g=${link.code}` : null,
       testResult: l.test, repeat: link ? link.path : null, recording: l.recording || [],
       homework: hw ? { total: hw.steps.length, done: tries.reduce((m, x) => Math.max(m, x.done), 0), task: `/view/?l=${l.lessonId}&p=homework` } : null,
       cheat: `/${l.lessonId}/materials/SUMMARY.md`,
