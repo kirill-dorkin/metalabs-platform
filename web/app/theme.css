@@ -584,3 +584,25 @@ body.has-shell #course .row h3 { font-weight: 600; } /* название уро�
 .ss-a { display: flex; gap: 12px; }
 .ss-move { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0 12px; }
 @media (max-width: 760px) { .ss-row { grid-template-columns: 1fr; gap: 4px; } }
+/* 22.11 страница группы одной лентой (docs/UX.md §5с) */
+.g-sec { margin-top: 32px; display: grid; gap: 12px; }
+.g-h { font: 700 18px/24px var(--font); margin: 0; }
+.g-now { margin-top: 16px; display: grid; gap: 12px; }
+.g-now-main { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.g-now-main p { margin: 4px 0 0; }
+.g-now-list { display: grid; border-top: 1px solid var(--line); }
+.g-now-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.g-now-row:last-child { border-bottom: 0; }
+.ss-h { font: 600 14px/20px var(--font); color: var(--muted); margin: 0 0 4px; }
+.ss-card .ss-list + .ss-h, .ss-card #gSess { margin-top: 16px; }
+a.ss-row.done { color: inherit; text-decoration: none; }
+a.ss-row.done:hover { background: var(--hover); }
+.g-settings { margin-top: 32px; }
+.ss-tail { margin: 8px 0 0; }
+/* редкое в «Занятиях» — одна карточка со строками-раскрывашками (22.11) */
+.g-more { padding: 4px 24px; }
+.g-more > details { border-top: 1px solid var(--line); padding: 14px 0; margin: 0; }
+.g-more > details:first-child { border-top: 0; }
+.g-more > details > summary { cursor: pointer; }
+.g-more > details[open] > summary { margin-bottom: 12px; }
+.g-sec > * { min-width: 0; } /* элементы сетки не раздвигают ленту шире окна */
