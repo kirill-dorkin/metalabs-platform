@@ -15,6 +15,7 @@ import * as program from './services/program.js';
 import * as analytics from './services/analytics.js';
 import * as todo from './services/todo.js';
 import * as notices from './services/notices.js';
+import * as sessions from './services/sessions.js';
 import * as pace from './services/pace.js';
 import * as skills from './services/skills.js';
 import * as polls from './services/polls.js';
@@ -301,6 +302,11 @@ export function createApi() {
   }));
   // Программа группы: линия прогресса, правка (стартовая точка, направление, «провели без трансляции»)
   // посещаемость: расписание группы, ручная отметка-исключение, страница ученика
+  // занятия группы на 2 недели (22.11, docs/TZ.md 3.2): урок каждому — по программе; отменить, перенести, вернуть
+  T.get('/groups/:id/sessions', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json(await sessions.plan(g, await program.program(g.id))); }));
+  T.post('/groups/:id/sessions/:slot/cancel', wrap(async (req, res) => res.json(await sessions.cancel(req.params.id, req.params.slot))));
+  T.post('/groups/:id/sessions/:slot/move', wrap(async (req, res) => res.json(await sessions.move(req.params.id, req.params.slot, req.body?.to))));
+  T.post('/groups/:id/sessions/:slot/restore', wrap(async (req, res) => res.json(await sessions.restore(req.params.id, req.params.slot))));
   T.put('/groups/:id/schedule', wrap(async (req, res) => res.json(await groups.setSchedule(req.params.id, req.body?.schedule))));
   // навыки группы: уровень освоения по каждому навыку (из ответов в тестах и разминке)
   T.get('/lessons/:track/:n/prep', wrap(async (req, res) => res.json(await prep.forGroup(lessonId(req), String(req.query.group || '')))));

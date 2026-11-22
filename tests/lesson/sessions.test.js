@@ -1,0 +1,87 @@
+// Занятия группы на 2 недели (22.11, docs/TZ.md 3.2): из расписания группы, урок каждому — по программе; отмена и перенос
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from './helpers.js';
+import * as groups from '../../server/services/groups.js';
+import { program } from '../../server/services/program.js';
+import * as sessions from '../../server/services/sessions.js';
+import { scheduledSlots } from '../../server/services/attendance.js';
+
+const DAY = 86_400_000;
+// понедельник 23.11.2026, 12:00 по Бишкеку (UTC+6) → 06:00 UTC
+const NOW = Date.UTC(2026, 10, 23, 6, 0);
+
+async function setup(call, { position = 'js/14', schedule = [{ d: 1, t: '19:00' }, { d: 3, t: '19:00' }] } = {}) {
+  const g = (await call('POST', '/api/teacher/groups', { title: 'Занятия-' + Math.random().toString(36).slice(2, 6), position, students: 'Асанова Алина' })).data;
+  if (schedule) await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule });
+  return g.id;
+}
+const planOf = async (id, now = NOW) => sessions.plan(await groups.get(id), await program(id, now), now);
+
+test('по расписанию пн/ср 19:00 — занятия на 14 дней, уроки по порядку программы', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const id = await setup(call);
+    const p = await planOf(id);
+    assert.equal(p.length, 4, 'пн 23, ср 25, пн 30, ср 2');
+    assert.deepEqual(p.map((x) => x.lessonId), ['js/14', 'js/15', 'js/16', 'js/17']);
+    assert.ok(p.every((x, i) => i === 0 || x.at > p[i - 1].at), 'по времени');
+    assert.equal(p[0].at, scheduledSlots([{ d: 1, t: '19:00' }], NOW, NOW + DAY)[0], 'пн 19:00 по Бишкеку');
+    assert.equal((await call('GET', `/api/teacher/groups/${id}/sessions`)).status, 200);
+  } finally { server.close(); }
+});
+
+test('отменили занятие — уроки сдвигаются, ни один не пропущен; «вернуть» — снова в плане', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const id = await setup(call);
+    const [first] = await planOf(id);
+    await sessions.cancel(id, first.slot, NOW);
+    const p = await planOf(id);
+    assert.equal(p.length, 3);
+    assert.equal(p[0].lessonId, 'js/14', 'урок отменённого занятия переходит на следующее');
+    await sessions.restore(id, first.slot);
+    assert.equal((await planOf(id)).length, 4);
+  } finally { server.close(); }
+});
+
+test('перенесли на четверг 18:00 — занятие в четверг с тем же уроком', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const id = await setup(call);
+    const p0 = await planOf(id);
+    const thu = scheduledSlots([{ d: 4, t: '18:00' }], NOW, NOW + 7 * DAY)[0];
+    await sessions.move(id, p0[1].slot, thu, NOW); // среда → четверг
+    const p = await planOf(id);
+    const moved = p.find((x) => x.moved);
+    assert.equal(moved.at, thu); assert.equal(moved.slot, p0[1].slot); assert.equal(moved.lessonId, 'js/15');
+    assert.equal(p.length, 4);
+  } finally { server.close(); }
+});
+
+test('перенос в прошлое или на время другого занятия группы — 400 с текстом', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const id = await setup(call);
+    const p = await planOf(id);
+    await assert.rejects(sessions.move(id, p[0].slot, NOW - DAY, NOW), (e) => e.status === 400 && /прошл/.test(e.message));
+    await assert.rejects(sessions.move(id, p[0].slot, p[1].at + 30 * 60_000, NOW), (e) => e.status === 400 && /занятие/.test(e.message));
+    await assert.rejects(sessions.cancel(id, NOW + 3 * 3600_000, NOW), (e) => e.status === 404, 'не пара по расписанию');
+  } finally { server.close(); }
+});
+
+test('нет расписания или места в программе — пустой план, без ошибки', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    assert.deepEqual(await planOf(await setup(call, { schedule: null })), []);
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Без места', students: 'Беков Тимур' })).data;
+    await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [{ d: 1, t: '19:00' }] });
+    const p = await planOf(g.id);
+    assert.ok(p.every((x) => x.lessonId === null), 'занятия есть, урока нет — место в программе не задано');
+  } finally { server.close(); }
+});

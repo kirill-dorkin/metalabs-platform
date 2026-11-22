@@ -8,6 +8,7 @@ import { studentsTable } from './students.js';
 import { lessons as quizLessons } from './lesson.js';
 import { available as practiceOf_ } from './practice.js';
 import { getDb } from '../db.js';
+import * as sessions from './sessions.js';
 
 const DAY = 24 * 3600_000;
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : null);
@@ -153,8 +154,10 @@ export async function overview(now = Date.now()) {
     const m = a.attendance.last;
     // ссылку на это занятие саппорту уже создавали — «Сегодня» не просит отправить ещё раз
     const meeting = m ? { ...m, shared: !!(await db.get('SELECT token FROM share_links WHERE meeting_id = ? LIMIT 1', [m.id])) } : m;
+    // занятия на 2 недели и поправки расписания (docs/TZ.md 3.2): «Сегодня» убирает отменённые пары, переносит перенесённые
+    const [sess, changes] = await Promise.all([sessions.plan(g, a.program, now), sessions.changes(g.id)]);
     return {
-      id: g.id, title: g.title, count: a.group.count, online: a.group.online,
+      id: g.id, title: g.title, count: a.group.count, online: a.group.online, sessions: sess, changes,
       set: a.program.set, current: a.program.current, done: a.program.done, total: a.program.total,
       // последний пройденный урок по каждому направлению — к нему относятся сегодняшние тесты группы
       last: a.program.tracks.filter((t) => t.last && t.status !== 'locked').map((t) => t.last.id),
