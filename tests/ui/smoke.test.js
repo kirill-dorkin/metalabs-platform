@@ -1517,3 +1517,36 @@ test('«Сотрудники»: добавить учителя — пароль
   assert.ok(await waitFor(`[...document.querySelectorAll(".staff-row")].some((r) => /nurlan/.test(r.textContent) && /отключён/.test(r.textContent))`), 'отключён');
   assert.deepEqual(errors(), []);
 });
+
+// 23.11 (docs/TZ.md §3.0, Кирилл: «пришёл, открыл и готово»; «связь с учениками лежит на учителе»): учитель входит своим логином —
+// меню из 3 пунктов; группа: «Сейчас», «Кому написать», уроки, ученики; без панели контроля, переключателей и настроек; чужая — «не найдена»
+test('кабинет учителя: свой логин, 3 пункта меню, у группы «Кому написать» сверху, без контроля и настроек', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const staff = await import('../../server/services/staff.js');
+  const t = await staff.create({ name: 'Учитель Тестов', login: 'ui-teacher', role: 'teacher' });
+  const mine = await call('POST', '/api/teacher/groups', { title: 'UI моя группа', students: 'Асанова Алина\nБеков Тимур', position: 'js/14' });
+  const other = await call('POST', '/api/teacher/groups', { title: 'UI чужая группа', students: 'Омуров Бакыт', position: 'js/14' });
+  await call('PUT', `/api/teacher/groups/${mine.id}/teacher`, { teacherId: t.id });
+  const saved = cookie;
+  try {
+    // вход через форму: логин и пароль
+    await cdp('Network.clearBrowserCookies');
+    await cdp('Page.navigate', { url: base + '/teacher/' });
+    assert.ok(await waitFor('document.querySelector("#loginForm #login")'), 'в форме входа есть логин');
+    await evaluate(`(() => { document.querySelector('#login').value = 'ui-teacher'; document.querySelector('#pw').value = ${JSON.stringify(t.password)}; document.querySelector('#loginForm').requestSubmit(); })()`);
+    assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 3'), 'меню учителя — 3 пункта');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Мои группы', 'Уроки курса']);
+    await evaluate(`location.hash = '#/groups/${mine.id}'`);
+    assert.ok(await waitFor('document.querySelector("#gNow") && document.querySelector("#gCare") && document.querySelector("#gLessons")'), 'Сейчас, Кому написать, Уроки');
+    assert.equal(await evaluate('document.querySelectorAll("#gNow .gb-row").length'), 1, 'из панели — только «Сейчас»');
+    assert.equal(await evaluate('document.querySelectorAll("#gSettings, #gStudents [data-seg], [data-gpane=att], [data-gpane=tests]").length'), 0, 'без настроек, переключателей, посещаемости и тестов');
+    assert.ok(await evaluate('document.querySelector("#gCare").getBoundingClientRect().top < document.querySelector("#gLessons").getBoundingClientRect().top'), '«Кому написать» — выше уроков');
+    await evaluate(`location.hash = '#/groups/${other.id}'`);
+    assert.ok(await waitFor('/не найдена/.test(document.querySelector("#app").innerText)'), 'чужая группа — «не найдена»');
+    // учитель без групп — понятный текст, а не «создайте группу»
+    const t2 = await staff.create({ name: 'Новый Учитель', login: 'ui-teacher-2', role: 'teacher' });
+    await call('POST', '/api/teacher/login', { login: 'ui-teacher-2', password: t2.password });
+    await open('/teacher/#/');
+    assert.ok(await waitFor('/назначит руководитель/.test(document.querySelector("#app").innerText)'), 'без групп — «назначит руководитель»');
+    assert.deepEqual(errors(), []);
+  } finally { cookie = saved; }
+});

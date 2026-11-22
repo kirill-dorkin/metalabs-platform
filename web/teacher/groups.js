@@ -422,6 +422,9 @@ function boardHtml(g, an) {
   const row = (k, label, st, value, extra, link) => `<${link ? 'a href="#" data-gtab-link="' + link + '"' : 'div'} class="gb-row" data-k="${k}" data-state="${st.state}"><i class="gb-dot" aria-hidden="true"></i><span class="gb-k">${label}</span><span class="gb-v">${value}</span><span class="gb-x">${extra}</span><span class="gb-s">${esc(st.word)}</span></${link ? 'a' : 'div'}>`;
   const bar = track ? `<span class="gb-bar" style="--p:${Math.round((track.done / track.total) * 100)}%;--c:${esc(track.color)}"><b></b></span>` : '';
   const care = an.attention.slice(0, 3).map((x) => esc(x.name.split(' ').slice(0, 2).join(' ')) + (x.reasons?.[0] ? ' <span class="muted">(' + esc(x.reasons[0]) + ')</span>' : '')).join(', ') + (an.attention.length > 3 ? ` и ещё ${an.attention.length - 3}` : '');
+  const nowRow = `<div class="gb-row" data-k="now" data-state="none"><i class="gb-dot" aria-hidden="true"></i><span class="gb-k">Сейчас</span><span class="gb-v" id="gNowBody">…</span><span class="gb-x" id="gNowBtn"></span><span class="gb-s" id="gNowWord">…</span></div>`;
+  // учителю — только «Сейчас»: контроль (ходят, учатся, темп) — у руководителя обучения (docs/TZ.md §3.0)
+  if (window.MLU?.role === 'teacher') return `<section class="card g-board" id="gNow">${nowRow}<div class="g-now-list" id="gNowList" hidden></div></section>`;
   return `<section class="card g-board" id="gNow">
     <div class="gb-row" data-k="now" data-state="none"><i class="gb-dot" aria-hidden="true"></i><span class="gb-k">Сейчас</span><span class="gb-v" id="gNowBody">…</span><span class="gb-x" id="gNowBtn"></span><span class="gb-s" id="gNowWord">…</span></div>
     ${row('program', 'По программе', p.set ? paceState(an.pace) : { state: 'none', word: 'место не задано' }, track ? `${esc(track.name)} #${cur.n} из ${track.total}` + (f && f.date ? ` <span class="muted">· блок ${f.block} к ${esc(dateLong(f.date))}</span>` : '') : (p.set ? 'все уроки пройдены' : 'укажите в «Настройках»'), bar, 'lessons')}
@@ -430,6 +433,21 @@ function boardHtml(g, an) {
     ${row('care', 'Внимание', careState(an.attention.length), care, '', 'care')}
     <div class="g-now-list" id="gNowList" hidden></div>
   </section>`;
+}
+
+// Страница группы у учителя (23.11, docs/TZ.md §3.0: «пришёл, открыл и готово»; «связь с учениками — на учителе»):
+// «Сейчас», «Кому написать», «Уроки», «Ученики». Контроль и настройки — у руководителя обучения
+function teacherView() {
+  const care = $('[data-gpane=care]');
+  if (care) {
+    const sec = document.createElement('section');
+    sec.className = 'g-sec'; sec.id = 'gCare';
+    sec.innerHTML = '<h2 class="g-h">Кому написать</h2>';
+    care.hidden = false; care.removeAttribute('data-gpane');
+    sec.append(care);
+    $('#gLessons').before(sec);
+  }
+  for (const el of document.querySelectorAll('#gSettings, #gStudents .seg, [data-gpane=att], [data-gpane=tests]')) el.remove();
 }
 
 // «Сейчас» группы: одна главная кнопка по ситуации (как «Сейчас» на «Сегодня», web/app/today.js) и дела этой группы
@@ -677,6 +695,7 @@ async function renderGroup(id) {
     if (!g.archived) toast('«' + g.title + '» — в архиве', 9000, { label: 'Вернуть', run: async () => { await api('/api/teacher/groups/' + g.id, { method: 'PATCH', body: { archived: false } }); location.hash = '#/groups/' + g.id; } });
     location.hash = '#/groups';
   });
+  if (window.MLU?.role === 'teacher') teacherView(); // в конце: обработчики настроек уже привязаны, лишнее убираем
 }
 
 // ───────── Навыки группы: уровень освоения по каждому навыку (из ответов в тестах уроков и разминке), самые слабые — первыми

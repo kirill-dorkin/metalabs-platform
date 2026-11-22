@@ -30,6 +30,8 @@ export async function renderToday(app) {
   document.title = 'Сегодня · MetaLabs';
   if (!list.length) {
     // новый преподаватель: групп нет — одно действие
+    // учителю группы назначает руководитель обучения (docs/TZ.md §1) — создавать ему нечего
+    if (window.MLU?.role === 'teacher') { app.innerHTML = '<main id="course" class="t-main"><section id="now" class="now"><div class="now-text"><h2>Групп пока нет</h2><p>Их назначит руководитель обучения. Пока можно посмотреть уроки курса.</p><a class="btn main" href="#/program">Уроки курса</a></div></section></main>'; return; }
     app.innerHTML = `<main id="course" class="t-main"><section id="now" class="now"><div class="now-text"><small>С чего начать</small><h2>Создайте первую группу</h2><p>Название, урок, с которого она начинает, и список учеников. Тогда здесь появятся пары дня и дела по группам.</p><a class="btn main" href="#/groups">Создать группу</a></div></section></main>`;
     return;
   }

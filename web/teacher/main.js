@@ -36,18 +36,19 @@ function renderLogin(me) {
         <h2>Введите пароль</h2>
         <p class="sub">Пароль преподавателя MetaLabs. Вход действует 12 часов на этом устройстве.</p>
         ${me.defaultPassword && !me.deployed ? '<div class="error" style="background:#fdf1d8;color:#6d4a10;margin-bottom:12px">Локальный режим: пароль по умолчанию <b>teacher</b>.</div>' : ''}
+        <label class="field"><span>Логин</span><input class="input" id="login" autocomplete="username" autocapitalize="none" placeholder="владелец — пусто"></label>
         <label class="field"><span>Пароль</span><input class="input" type="password" id="pw" autocomplete="current-password" required></label>
         <div class="error hidden" id="err" style="margin-top:12px"></div>
         <button class="action big" style="margin-top:18px">Войти</button>
         <p style="margin-top:14px;text-align:center;font-size:13px"><a href="/" style="color:#4e5c3d">Курс</a> · <a href="/quiz/" style="color:#4e5c3d">тесты уроков</a> · <a href="/exam/" style="color:#4e5c3d">итоговый тест</a></p>
       </form>
     </main><footer class="site-footer">${credit()}</footer></div>`;
-  $('#pw').focus();
+  $('#login').focus();
   $('#loginForm').onsubmit = async (e) => {
     e.preventDefault();
     if (!$('#pw').value.trim()) { $('#err').textContent = 'Введите пароль.'; $('#err').classList.remove('hidden'); $('#pw').focus(); return; }
     try {
-      await api('/api/teacher/login', { method: 'POST', body: { password: $('#pw').value } });
+      await api('/api/teacher/login', { method: 'POST', body: { login: $('#login').value.trim(), password: $('#pw').value } });
       start();
     } catch (ex) { $('#err').textContent = ex.message; $('#err').classList.remove('hidden'); }
   };
