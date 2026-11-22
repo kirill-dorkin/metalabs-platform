@@ -12,6 +12,7 @@
 //   notices                    — уведомления преподавателя (колокольчик): опоздания, обновления платформы
 //   session_changes            — поправки расписания группы: занятие отменено или перенесено (docs/TZ.md 3.2)
 //   lesson_recordings          — запись урока группы на YouTube: части, «записи нет», запись другой группы (docs/TZ.md 3.5)
+//   staff                      — сотрудники со своим входом: владелец, руководитель обучения, учитель (docs/TZ.md §1); пароль — только отпечаток scrypt
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
 // (из login_attempts строка удаляется после верного пароля — это служебный счётчик, не данные учеников).
 import crypto from 'node:crypto';
@@ -396,6 +397,17 @@ const SCHEMA = (big) => [
     locked_until ${big} NOT NULL
   )`,
   // уведомления преподавателя (21.11, колокольчик): id — ключ события (одно событие — одно уведомление); read_at — открыл колокольчик
+  // сотрудники (23.11): свой логин и роль; pass_hash — 'scrypt$соль$отпечаток', самого пароля нет нигде
+  `CREATE TABLE IF NOT EXISTS staff (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    login TEXT NOT NULL UNIQUE,
+    role TEXT NOT NULL,
+    pass_hash TEXT NOT NULL,
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at ${big} NOT NULL,
+    last_login_at ${big}
+  )`,
   // поправки расписания группы (22.11): slot_at — начало пары по расписанию; kind: cancel | move (to_at — новое начало)
   `CREATE TABLE IF NOT EXISTS session_changes (
     group_id TEXT NOT NULL,
@@ -432,6 +444,8 @@ const SCHEMA = (big) => [
 
 // Безопасные миграции: только добавляют колонки, существующие данные не трогают
 const MIGRATIONS = [
+  // учитель группы (23.11, docs/TZ.md §1): id сотрудника; пусто — группа без учителя (видит руководитель)
+  ['study_groups', 'teacher_id', 'TEXT'],
   ['exam_sessions', 'review_open', 'INTEGER NOT NULL DEFAULT 0'],
   ['exam_sessions', 'review_answers', 'INTEGER NOT NULL DEFAULT 1'],
   // какой блок курса проверяет тест; старые сессии ml-program — блок 1
