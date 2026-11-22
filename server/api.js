@@ -329,7 +329,7 @@ export function createApi() {
   T.post('/staff/:id/password', HEAD, wrap(async (req, res) => res.json(await staff.resetPassword(req.params.id))));
   // учитель группы — назначает руководитель или владелец
   T.put('/groups/:id/teacher', requireRole('head', 'owner'), wrap(async (req, res) => res.json(await groups.setTeacher(req.params.id, req.body?.teacherId || null))));
-  T.put('/groups/:id/schedule', wrap(async (req, res) => res.json(await groups.setSchedule(req.params.id, req.body?.schedule))));
+  T.put('/groups/:id/schedule', HEAD, wrap(async (req, res) => res.json(await groups.setSchedule(req.params.id, req.body?.schedule))));
   // навыки группы: уровень освоения по каждому навыку (из ответов в тестах и разминке)
   T.get('/lessons/:track/:n/prep', wrap(async (req, res) => res.json(await prep.forGroup(lessonId(req), String(req.query.group || '')))));
   T.get('/groups/:id/profile', wrap(async (req, res) => res.json(await profile.groupProfile(req.params.id))));
@@ -412,8 +412,8 @@ export function createApi() {
   }));
   // объединение групп: что будет → объединить (группа :id продолжает, from — вливается) → отменить
   T.get('/groups/:id/merge-preview', wrap(async (req, res) => res.json(await merges.preview(req.params.id, String(req.query.from || '')))));
-  T.post('/groups/:id/merge', wrap(async (req, res) => res.json(await merges.merge(req.params.id, String(req.body?.from || ''), { title: req.body?.title, position: req.body?.position, schedule: req.body?.schedule }))));
-  T.post('/merges/:mid/undo', wrap(async (req, res) => res.json(await merges.undo(req.params.mid))));
+  T.post('/groups/:id/merge', HEAD, wrap(async (req, res) => res.json(await merges.merge(req.params.id, String(req.body?.from || ''), { title: req.body?.title, position: req.body?.position, schedule: req.body?.schedule }))));
+  T.post('/merges/:mid/undo', HEAD, wrap(async (req, res) => res.json(await merges.undo(req.params.mid))));
   // посещаемость урока: занятия группы (идущее — первым)
   // разбор голосований урока для группы: ученики × вопросы (первый / итоговый ответ, путь, время)
   // сводка «ученик на уроке»: присутствие, голосования, «сам», практика, тест — строка на ученика
@@ -445,7 +445,7 @@ export function createApi() {
   }));
   // «Нужно внимание»: заметка об ученике и «не беспокоить до»
   T.put('/students/:id/care', wrap(async (req, res) => res.json(await groups.setCare(req.params.id, req.body || {}))));
-  T.patch('/groups/:id', wrap(async (req, res) => {
+  T.patch('/groups/:id', HEAD, wrap(async (req, res) => {
     const g = await groups.update(req.params.id, req.body || {});
     if (req.body?.roster !== undefined) await exam.syncGroupRoster(g);
     res.json(g);

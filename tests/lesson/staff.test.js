@@ -80,5 +80,10 @@ test('учитель видит только свои группы: списки
     assert.equal((await call('GET', `/api/teacher/students/${other.students[0].id}/report`)).status, 404, 'чужой ученик — 404');
     assert.equal((await call('GET', `/api/teacher/groups/${mine.id}`)).status, 200, 'своя — открывается');
     assert.equal((await call('PUT', `/api/teacher/groups/${mine.id}/teacher`, { teacherId: null })).status, 403, 'учитель не назначает');
+    // настройки группы — у руководителя: учитель не переименовывает, не архивирует, не меняет расписание, не объединяет (сервер, не только экран)
+    assert.equal((await call('PATCH', `/api/teacher/groups/${mine.id}`, { title: 'Взлом' })).status, 403);
+    assert.equal((await call('PUT', `/api/teacher/groups/${mine.id}/schedule`, { schedule: [] })).status, 403);
+    assert.equal((await call('POST', `/api/teacher/groups/${mine.id}/merge`, { from: other.id })).status, 403);
+    assert.equal((await call('GET', '/api/teacher/staff')).status, 403, 'сотрудников учитель не видит');
   } finally { server.close(); }
 });
