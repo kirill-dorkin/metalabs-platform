@@ -131,7 +131,7 @@ export async function personalReport(token) {
     name: rep.student.fullName, group: rep.group.title, mode: rep.student.mode,
     kpi: { attendance: sum && sum.percent !== null ? sum.percent : null, passed: rep.passed, lessons: rep.lessonsTotal, passPercent: rep.passPercent, pollRight: right, pollScored: scored },
     lessons: rows.map((x) => ({
-      name: x.name, date: x.date, live: x.live,
+      lessonId: x.lessonId, name: x.name, date: x.date, live: x.live,
       att: x.att ? { status: x.att.status, place: x.att.place, minutes: x.att.minutes, late: x.att.late, lateMin: x.att.lateMin } : null,
       polls: x.polls, self: x.self, practice: x.practice, test: x.test, signals: x.signals, recording: x.recording || [],
       answers: (x.pollItems || []).map((i) => ({ title: i.title, question: i.question, path: i.pathText, status: i.status, correct: i.letterCorrect })),

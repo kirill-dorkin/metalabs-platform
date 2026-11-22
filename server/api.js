@@ -18,6 +18,7 @@ import * as notices from './services/notices.js';
 import * as sessions from './services/sessions.js';
 import * as scope from './scope.js';
 import * as staff from './services/staff.js';
+import * as cabinet from './services/cabinet.js';
 import * as recordings from './services/recordings.js';
 import * as pace from './services/pace.js';
 import * as skills from './services/skills.js';
@@ -209,6 +210,12 @@ export function createApi() {
   // ссылка для саппорта: список посещаемости занятия по секретному коду (живёт час)
   api.get('/share/:token', rateLimit(120), wrap(async (req, res) => res.json(await share.view(req.params.token))));
   // личная страница ученика и родителя по секретной ссылке: все уроки, только этот ученик
+  // кабинет ученика (23.11, docs/TZ.md часть 2): по личной ссылке, без входа
+  api.get('/me/:token/cabinet', rateLimit(60), wrap(async (req, res) => res.json(await cabinet.cabinet(req.params.token))));
+  api.post('/me/:token/excuse', dbLimit('excuse', 10), wrap(async (req, res) => res.json(await cabinet.excuse(req.params.token, req.body?.reason, clientIp(req), req.body?.device))));
+  api.post('/me/:token/practice/:track/:n/:part', dbLimit('practice', 120),
+    express.raw({ type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], limit: '4mb' }),
+    wrap(async (req, res) => res.json(await cabinet.check(req.params.token, lessonId(req), req.params.part, Buffer.isBuffer(req.body) ? readZip(req.body) : practice.fromList(req.body?.files), clientIp(req)))));
   api.get('/me/:token', rateLimit(60), wrap(async (req, res) => res.json(await summary.personalReport(req.params.token))));
   // анкета ученика по личной ссылке из WhatsApp: открыть (его данные и код, если уже заполнил) и отправить
   api.get('/anketa/:token', rateLimit(60), wrap(async (req, res) => res.json(await enroll.open(req.params.token))));

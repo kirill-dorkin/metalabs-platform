@@ -170,13 +170,15 @@ export async function grade(lessonId, part, rawFiles) {
 const hashOf = (files) => crypto.createHash('sha1').update(JSON.stringify(Object.entries(files).sort())).digest('hex').slice(0, 16);
 
 // Ученик: проверить (и сохранить попытку, если это ссылка группы)
-export async function check({ lessonId, part, files, code, device, ip }, now = Date.now()) {
+export async function check({ lessonId, part, files, code, device, ip, student = null }, now = Date.now()) {
   if (!PARTS.includes(part)) throw new HttpError(400, 'Неизвестная практика');
   const id = canon(lessonId);
   taskOf(id, part);
   const db = await getDb();
   let room = null, meeting = null, st = null, group = null, named = null;
-  if (code) {
+  // из кабинета ученика (23.11): ученик известен по личной ссылке (server/services/cabinet.js)
+  if (student) { group = await groups.find(student.groupId, { cached: true }); st = group?.students.find((x) => x.id === student.id) || null; }
+  if (code && !st) {
     try { ({ room, meeting } = await meetingOf(code, now)); } catch { room = null; }
     if (room && room.group_id && canon(room.lesson_id) === id) {
       group = await groups.find(room.group_id, { cached: true });
