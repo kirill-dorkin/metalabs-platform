@@ -272,6 +272,8 @@ export function createApi() {
   T.get('/lessons', (req, res) => res.json(lesson.lessons()));
   // «Сегодня» и «Группы» одним запросом (22.11, скорость): было groups-overview + lessons/overview, потом по запросу ссылок на каждый урок
   T.get('/groups-board', wrap(async (req, res) => {
+    // ссылки уроков групп — сами, до ответа: «▶ Начать урок» сразу ведёт в трансляцию (docs/TZ.md 3.2)
+    await Promise.all((await groups.list()).map(async (g) => sessions.prepareRooms(g, await program.program(g.id))));
     const [list, tests] = await Promise.all([analytics.overview(), lesson.overview(req.query.since)]);
     const ids = [...new Set(list.flatMap((g) => (g.current || []).map((c) => c.id)))];
     const rooms = await Promise.all(ids.map((id) => live.rooms(id)));

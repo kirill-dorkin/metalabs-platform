@@ -6,7 +6,8 @@
 import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 import { scheduledSlots } from './attendance.js';
-import { ORDER } from './program.js';
+import { ORDER, lessonStatus } from './program.js';
+import * as live from './live.js';
 
 const MIN = 60_000, DAY = 86_400_000, PAIR = 90 * MIN;
 export const DAYS = 14;
@@ -65,4 +66,17 @@ export async function move(groupId, slotAt, toAt, now = Date.now()) {
 export async function restore(groupId, slotAt) {
   await (await getDb()).run('DELETE FROM session_changes WHERE group_id = ? AND slot_at = ?', [String(groupId), Number(slotAt)]);
   return { ok: true };
+}
+
+// Ссылки уроков создаются сами (docs/TZ.md 3.2 п. 3): следующий урок и один после — по каждому открытому направлению,
+// только если программа разрешает (те же правила, что у кнопки «Создать ссылку»). Повторный вызов ссылку не дублирует.
+export async function prepareRooms(group, p) {
+  if (!p?.set) return [];
+  const out = [];
+  for (const t of p.tracks) for (const l of [t.next, t.after]) {
+    if (!l || !lessonStatus(p, group, l.id).canLink) continue;
+    const r = await live.create(l.id, undefined, 'ready', group.id);
+    out.push({ lessonId: l.id, code: r.code, created: !r.existed });
+  }
+  return out;
 }

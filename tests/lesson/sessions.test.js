@@ -85,3 +85,30 @@ test('нет расписания или места в программе — п
     assert.ok(p.every((x) => x.lessonId === null), 'занятия есть, урока нет — место в программе не задано');
   } finally { server.close(); }
 });
+
+// Task 3 (docs/TZ.md 3.2 п. 3): ссылки уроков создаются сами — при открытии «Сегодня» / «Группы»
+test('открыли «Сегодня» — у группы есть ссылки на следующий урок и на один после; второй раз новые не создаются', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const id = await setup(call);
+    await call('GET', '/api/teacher/groups-board');
+    const mine = async (lesson) => (await call('GET', '/api/live/rooms?lesson=' + lesson)).data.filter((r) => r.group === id);
+    assert.equal((await mine('js/14')).length, 1, 'следующий урок');
+    assert.equal((await mine('js/15')).length, 1, 'один после');
+    assert.equal((await mine('js/16')).length, 0, 'дальше — нет');
+    const code = (await mine('js/14'))[0].code;
+    await call('GET', '/api/teacher/groups-board');
+    assert.deepEqual((await mine('js/14')).map((r) => r.code), [code], 'та же ссылка');
+  } finally { server.close(); }
+});
+
+test('группа без места в программе — ссылок нет и ошибки нет', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Без места-2', students: 'Беков Тимур' })).data;
+    assert.equal((await call('GET', '/api/teacher/groups-board')).status, 200);
+    assert.equal((await call('GET', '/api/live/rooms?lesson=html/01')).data.filter((r) => r.group === g.id).length, 0);
+  } finally { server.close(); }
+});
