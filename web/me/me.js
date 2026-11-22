@@ -29,7 +29,7 @@ async function load() {
     </div>
     ${d.repeat.length ? `<div class="me-rep"><h2>Что повторить</h2>${d.repeat.map((x) => `<span>${esc(x.title)} · ${esc(x.lesson)}</span>`).join('')}</div>` : ''}
     <h2 class="me-sec">Уроки</h2>
-    ${d.lessons.length ? d.lessons.map((l) => `<article class="me-l"><h3>${esc(l.name)}</h3><p class="d">${esc(day(l.date))}${l.live ? ' · идёт сейчас' : ''}</p>
+    ${d.lessons.length ? d.lessons.map((l) => `<article class="me-l"><h3>${esc(l.name)}</h3><p class="d">${esc(day(l.date))}${l.live ? ' · идёт сейчас' : ''}</p>${l.recording && l.recording.length ? `<p class="me-rec">Запись урока: ${l.recording.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">${l.recording.length > 1 ? 'часть ' + (i + 1) : 'смотреть'}</a>`).join(' · ')}</p>` : ''}
       <div class="me-grid">
         <span>Был на уроке</span><div>${attCell(l.att, l.live)}</div>
         <span>Вопросы на уроке</span><div>${pollCell(l.polls)}</div>

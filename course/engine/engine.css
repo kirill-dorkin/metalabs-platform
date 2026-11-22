@@ -3524,3 +3524,8 @@ body.light .guess-card.gfile .guess-why{border-top-color:var(--line);background:
 body.m-flow .guess-card.gfile>code.gf-code,body.light.m-flow .guess-card.gfile>code.gf-code{overflow-x:auto!important;overflow-y:hidden!important}
 /* ключ для расширения VS Code на слайде практики (18.11) */
 .vsc-key{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;font-size:22px;color:var(--muted)}.vsc-key span{font:700 16px var(--mono,monospace);letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--line)}.vsc-key code{font:700 30px var(--mono,monospace);color:var(--text);padding:2px 10px;border-radius:8px;background:color-mix(in srgb,var(--accent,#d7ff6a) 35%,transparent)}.vsc-key a{color:inherit}
+/* 22.11 «Запись включена?» при начале трансляции (docs/TZ.md 3.5): карточка внизу по центру, слайд не закрывает */
+#recAsk { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: 12px; background: #1f2028; color: #fff; font: 500 15px/1.4 system-ui, sans-serif; box-shadow: 0 8px 28px rgb(0 0 0 / .3); }
+#recAsk[hidden] { display: none; }
+#recAsk span { opacity: .75; }
+#recAsk button { padding: 8px 14px; border: 0; border-radius: 8px; background: #6e56cf; color: #fff; font: 600 14px system-ui, sans-serif; cursor: pointer; }

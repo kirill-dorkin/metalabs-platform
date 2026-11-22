@@ -10,6 +10,17 @@
   const script = document.currentScript;
   const code = script && script.dataset.code;
   const mode = script && script.dataset.mode; // ready | live | free | closed — на момент открытия
+  // урок прошёл — запись урока, если преподаватель её добавил (22.11, docs/TZ.md 3.5): ссылки на части внизу слева
+  if (code && mode === 'closed') {
+    fetch('/api/live/' + encodeURIComponent(code) + '/recording', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d || !d.parts || !d.parts.length) return;
+      const el = document.createElement('div');
+      el.className = 'att-rec';
+      el.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:50;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 32px);padding:10px 14px;border-radius:12px;background:#1f2028;color:#fff;font:500 14px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgb(0 0 0 / .25)';
+      el.innerHTML = '<b>Запись урока</b>' + d.parts.map((p) => '<a style="color:#c9c2ff" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + encodeURIComponent(p.videoId) + '">' + (d.parts.length > 1 ? 'часть ' + Number(p.part) : 'смотреть') + '</a>').join('');
+      document.body.append(el);
+    }).catch(() => {});
+  }
   if (!code || mode === 'closed') return;
   const KEY_SKIP = 'ml_att_skip:' + code;
   const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* приватный режим */ } } };

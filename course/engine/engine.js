@@ -1774,6 +1774,23 @@ function liveShow(mode) {
   on('liveForGroup', () => liveStart('pick'));
   on('liveMode', () => liveSetMode(liveMode === 'free' ? 'live' : 'free'));
 }
+// «Запись включена?» (22.11, docs/TZ.md 3.5): в самый важный момент — один вопрос о том, что чаще всего забывают.
+// Не мешает уроку (слайд листается), один раз за урок группы в этот день
+function recAsk() {
+  const k = 'mlp_recask_' + liveRoom, d = new Date().toDateString();
+  try { if (localStorage.getItem(k) === d) return; localStorage.setItem(k, d); } catch (e) { /* без хранилища — спросим каждый раз */ }
+  let el = document.getElementById('recAsk');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'recAsk';
+    el.setAttribute('role', 'alertdialog');
+    el.innerHTML = '<b>Запись включена?</b><span>Без записи урок не увидят те, кого нет.</span><button type="button" id="recAskYes">Да, включена</button>';
+    document.body.append(el);
+    el.querySelector('#recAskYes').onclick = () => { el.hidden = true; };
+  }
+  el.hidden = false;
+}
+
 async function liveGo() {
   try {
     const r = await liveFetch('/api/live/' + liveRoom + '/go', 'POST', { state: liveSnapshot() });
@@ -1787,6 +1804,7 @@ async function liveGo() {
     liveMode = 'live';
     // 15.11: панель «Трансляция» после старта закрывала слайд и не давала листать стрелками — закрываем, слайд виден сразу
     liveSave(); liveLabel(); document.getElementById('liveOverlay').hidden = true; notify('Трансляция идёт — ученики следуют за вами'); liveBindUrl();
+    recAsk();
     ablyConnect(liveRoom, true);
     liveClaim();
     render(false); // урок пошёл: на слайде-вопросе — голосование

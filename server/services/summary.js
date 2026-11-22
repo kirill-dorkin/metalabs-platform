@@ -5,6 +5,7 @@
 // Личная страница — по секретной ссылке (students.report_token): только этот ученик, без кодов, телефонов, адресов и чужих имён.
 import crypto from 'node:crypto';
 import { getDb } from '../db.js';
+import * as recordings from './recordings.js';
 import { HttpError } from '../http.js';
 import * as groups from './groups.js';
 import { lessonMeetings } from './attendance.js';
@@ -122,6 +123,8 @@ export async function personalReport(token) {
   const { studentReport } = await import('./analytics.js');
   const rep = await studentReport(r.id);
   const rows = await studentLessons(rep);
+  // запись урока группы (22.11, docs/TZ.md 3.5): ссылки частей у каждого урока
+  if (rep.group?.id) for (const x of rows) x.recording = (await recordings.list(rep.group.id, x.lessonId)).parts.map((p) => p.url);
   const sum = rep.attendance.summary;
   const scored = rows.reduce((n, x) => n + (x.polls?.scored || 0), 0), right = rows.reduce((n, x) => n + (x.polls?.right || 0), 0);
   return {
@@ -130,7 +133,7 @@ export async function personalReport(token) {
     lessons: rows.map((x) => ({
       name: x.name, date: x.date, live: x.live,
       att: x.att ? { status: x.att.status, place: x.att.place, minutes: x.att.minutes, late: x.att.late, lateMin: x.att.lateMin } : null,
-      polls: x.polls, self: x.self, practice: x.practice, test: x.test, signals: x.signals,
+      polls: x.polls, self: x.self, practice: x.practice, test: x.test, signals: x.signals, recording: x.recording || [],
       answers: (x.pollItems || []).map((i) => ({ title: i.title, question: i.question, path: i.pathText, status: i.status, correct: i.letterCorrect })),
     })),
     repeat: (rep.skills || []).filter((x) => x.level === 'weak').slice(0, 12).map((x) => ({ title: x.title, lesson: x.lessonName })),

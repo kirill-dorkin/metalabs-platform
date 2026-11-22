@@ -1390,3 +1390,39 @@ test('«После урока»: запись — неверная ссылка 
   assert.ok(await waitFor('/Записи нет/.test(document.querySelector("#lpRec").innerText) && !document.querySelector("#recNone")'), 'отмечено «записи нет»');
   assert.deepEqual(errors(), []);
 });
+
+// 22.11 (docs/TZ.md 3.5): запись у ученика — по ссылке прошедшего урока и на личной странице; преподавателю при начале трансляции —
+// «Запись включена?» (не мешает листать, один раз за урок в этот день)
+test('запись урока у ученика: по ссылке урока и на личной странице; «Запись включена?» при начале трансляции', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI запись ученику', students: 'Асанова Алина', position: 'js/14' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  // преподаватель начинает трансляцию — вопрос «Запись включена?»
+  await open(`/js/14/?live=${room.code}`);
+  assert.ok(await waitFor('document.querySelector("#liveReadyGo")', 8000));
+  await tap('#liveReadyGo');
+  assert.ok(await waitFor('document.querySelector("#recAsk") && !document.querySelector("#recAsk").hidden && /Запись включена\\?/.test(document.querySelector("#recAsk").textContent)'), 'вопрос появился');
+  assert.ok(await evaluate('document.getElementById("liveOverlay").hidden'), 'панель не закрывает слайд');
+  await tap('#recAskYes');
+  assert.ok(await waitFor('!document.querySelector("#recAsk") || document.querySelector("#recAsk").hidden'), '«Да» — вопрос ушёл');
+  await call('POST', `/api/live/${room.code}/stop`, {});
+  await open(`/js/14/?live=${room.code}`);
+  if (await waitFor('document.querySelector("#liveReadyGo")', 4000)) await tap('#liveReadyGo');
+  await sleep(800);
+  assert.ok(await evaluate('!document.querySelector("#recAsk") || document.querySelector("#recAsk").hidden'), 'второй раз за урок не спрашивает');
+  await call('POST', `/api/live/${room.code}/stop`, {});
+  // запись добавлена — ученик видит её по ссылке прошедшего урока
+  await call('POST', `/api/teacher/groups/${g.id}/lessons/js/14/recording`, { part: 1, url: 'https://youtu.be/AAAAAAAAAAA' });
+  await call('POST', `/api/teacher/groups/${g.id}/lessons/js/14/recording`, { part: 2, url: 'https://youtu.be/BBBBBBBBBBB' });
+  await open(`/js/14/?live=${room.code}`, { teacher: false });
+  assert.ok(await waitFor('document.querySelector(".att-rec") && /Запись урока/.test(document.querySelector(".att-rec").textContent) && document.querySelectorAll(".att-rec a").length === 2'), 'ссылки на 2 части');
+  assert.equal(await evaluate('document.querySelector(".att-rec a").href'), 'https://www.youtube.com/watch?v=AAAAAAAAAAA');
+  // личная страница ученика (урок проведён: занятие 80 минут)
+  const { getDb } = await import('../../server/db.js');
+  const st = Date.now() - 5 * 3600_000;
+  await (await getDb()).run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at) VALUES (?, ?, ?, ?, ?, ?, ?)', ['ui-me-rec', room.code, g.id, 'js/14', st, st + 80 * 60_000, st + 80 * 60_000]);
+  const sid = g.students[0].id;
+  const link = await call('POST', `/api/teacher/students/${sid}/report-link`, {});
+  await open(link.path, { teacher: false });
+  assert.ok(await waitFor('[...document.querySelectorAll(".me-l")].some((x) => /Запись урока/.test(x.textContent) && x.querySelector("a[href*=\'youtube.com/watch?v=AAAAAAAAAAA\']"))'), 'личная страница: запись у урока');
+  assert.deepEqual(errors(), []);
+});
