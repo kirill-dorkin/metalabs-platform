@@ -351,6 +351,41 @@ function lessonsCard(g, an, j) {
   </div></section>`;
 }
 
+// «Ближайшие занятия» (22.11, docs/TZ.md 3.2): занятия группы на 2 недели — урок каждому по программе; отменить, перенести, вернуть.
+// Время — по часам этого компьютера (как «Пары сегодня»: расписание задано по Бишкеку)
+async function loadSess(gid, moving = null) {
+  const box = $('#gSess');
+  if (!box) return;
+  let d;
+  try { d = await api('/api/teacher/groups/' + gid + '/sessions'); } catch { return; }
+  const now = Date.now();
+  const list = [...d.sessions, ...d.changes.filter((c) => c.kind === 'cancel' && c.slot > now).map((c) => ({ at: c.slot, slot: c.slot, off: true }))].sort((a, b) => a.at - b.at);
+  if (!list.length) { box.hidden = true; return; }
+  const when = (t) => new Date(t).toLocaleString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const form = (slot) => `<div class="ss-move"><input class="input" type="date" id="ssDate"><input class="input" type="time" id="ssTime" step="300"><button type="button" class="btn" id="ssSave" data-slot="${slot}">Перенести</button><button type="button" class="text-btn" id="ssCancelMove">Не переносить</button><p class="error" id="ssErr" hidden></p></div>`;
+  box.innerHTML = '<h2>Ближайшие занятия</h2><div class="ss-list">' + list.map((x) => `<div class="ss-row${x.off ? ' off' : ''}"><time>${esc(when(x.at))}</time>
+    <span class="ss-l">${x.off ? 'отменено' : esc(x.lessonId ? lessonName(x.lessonId).full : 'урок не задан')}${x.moved ? ' <span class="muted small">перенесено</span>' : ''}</span>
+    <span class="ss-a">${x.off || x.moved ? `<button type="button" class="text-btn" data-ss-restore="${x.slot}">Вернуть</button>` : `<button type="button" class="text-btn" data-ss-move="${x.slot}">Перенести</button><button type="button" class="text-btn" data-ss-cancel="${x.slot}">Отменить</button>`}</span></div>${moving === x.slot ? form(x.slot) : ''}`).join('') + '</div>';
+  box.hidden = false;
+}
+async function sessAct(gid, e) {
+  const b = e.target.closest('[data-ss-cancel], [data-ss-restore], [data-ss-move], #ssSave, #ssCancelMove');
+  if (!b) return false;
+  const base = '/api/teacher/groups/' + gid + '/sessions/';
+  try {
+    if (b.dataset.ssCancel) await api(base + b.dataset.ssCancel + '/cancel', { method: 'POST' });
+    else if (b.dataset.ssRestore) await api(base + b.dataset.ssRestore + '/restore', { method: 'POST' });
+    else if (b.dataset.ssMove) { await loadSess(gid, Number(b.dataset.ssMove)); return true; }
+    else if (b.id === 'ssSave') {
+      const dv = $('#ssDate').value, tv = $('#ssTime').value;
+      if (!dv || !tv) { const er = $('#ssErr'); er.textContent = 'Выберите день и время'; er.hidden = false; return true; }
+      await api(base + b.dataset.slot + '/move', { method: 'POST', body: { to: new Date(dv + 'T' + tv).getTime() } });
+    }
+  } catch (err) { const er = $('#ssErr'); if (er) { er.textContent = err.message; er.hidden = false; } else toast(err.message); return true; }
+  await loadSess(gid);
+  return true;
+}
+
 const GTABS = [['lessons', 'Уроки'], ['students', 'Ученики'], ['care', 'Внимание'], ['att', 'Посещаемость'], ['settings', 'Настройки']];
 const gTabs = {}; // выбранная вкладка группы — пока страница открыта
 function showGTab(k) {
@@ -425,7 +460,7 @@ async function renderGroup(id) {
     ${mergeBanner(g, mg)}
     ${mg && mg.into || an.program.set ? '' : programSetup(g)}
     <nav class="lp-tabs" role="tablist">${GTABS.map(([k, t]) => `<button type="button" role="tab" class="lp-tab" data-gtab="${k}">${t}</button>`).join('')}</nav>
-    <div class="lp-pane" data-gpane="lessons">${lessonsCard(g, an, j)}
+    <div class="lp-pane" data-gpane="lessons"><section class="card ss-card" id="gSess" hidden></section>${lessonsCard(g, an, j)}
     ${mg && mg.into || !an.program.set ? '' : analyticsCard(an)}
     ${testsCard(g, j)}
     <p class="gp-tail"><a class="glink" href="#/exams" id="toExam">Провести итоговый тест блока →</a><a class="glink" href="/api/teacher/groups/${g.id}/journal.csv">↓ Скачать результаты (CSV)</a></p>
@@ -461,6 +496,7 @@ async function renderGroup(id) {
   loadGuests(g, again);
   loadLatin(g, again);
   loadLinks(g);
+  loadSess(g.id);
   loadAnketa(g, again);
   loadSkills(g);
   loadProfile(g);
@@ -472,6 +508,7 @@ async function renderGroup(id) {
   }));
 
   app.onclick = async (e) => {
+    if (await sessAct(g.id, e)) return;
     const gl = e.target.closest('[data-gtab-link]');
     if (gl) { e.preventDefault(); gTabs[g.id] = gl.dataset.gtabLink; showGTab(gl.dataset.gtabLink); if (gl.dataset.scroll) document.getElementById(gl.dataset.scroll)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     // «Нужно внимание»: написать / заметка и отложить / вернуть в список

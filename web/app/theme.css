@@ -576,3 +576,11 @@ body.has-shell #course .row h3 { font-weight: 600; } /* название уро�
 .rec-parts a { color: var(--brand-text); word-break: break-all; }
 .rec-form { display: grid; gap: 8px; max-width: 560px; margin-bottom: 12px; }
 .rec-alt { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 22.11 «Ближайшие занятия» группы (docs/TZ.md 3.2) */
+.ss-list { display: grid; margin-top: 8px; }
+.ss-row { display: grid; grid-template-columns: 220px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.ss-row time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.ss-row.off .ss-l { color: var(--muted); } .ss-row.off time { color: var(--muted); text-decoration: line-through; }
+.ss-a { display: flex; gap: 12px; }
+.ss-move { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0 12px; }
+@media (max-width: 760px) { .ss-row { grid-template-columns: 1fr; gap: 4px; } }

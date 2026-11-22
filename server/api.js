@@ -308,7 +308,7 @@ export function createApi() {
   // Программа группы: линия прогресса, правка (стартовая точка, направление, «провели без трансляции»)
   // посещаемость: расписание группы, ручная отметка-исключение, страница ученика
   // занятия группы на 2 недели (22.11, docs/TZ.md 3.2): урок каждому — по программе; отменить, перенести, вернуть
-  T.get('/groups/:id/sessions', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json(await sessions.plan(g, await program.program(g.id))); }));
+  T.get('/groups/:id/sessions', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ sessions: await sessions.plan(g, await program.program(g.id)), changes: await sessions.changes(g.id) }); }));
   T.post('/groups/:id/sessions/:slot/cancel', wrap(async (req, res) => res.json(await sessions.cancel(req.params.id, req.params.slot))));
   T.post('/groups/:id/sessions/:slot/move', wrap(async (req, res) => res.json(await sessions.move(req.params.id, req.params.slot, req.body?.to))));
   T.post('/groups/:id/sessions/:slot/restore', wrap(async (req, res) => res.json(await sessions.restore(req.params.id, req.params.slot))));

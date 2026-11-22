@@ -1352,7 +1352,6 @@ test('«После урока»: «Продолжим на следующем» 
   assert.ok(await waitFor('document.querySelector("#contNext")'), 'кнопка есть');
   await tap('#contNext');
   assert.ok(await waitFor('!document.querySelector("#contNext")'), 'после нажатия — нет');
-  assert.equal((await call('GET', `/api/teacher/groups/${g.id}/sessions`)).length !== undefined, true);
   assert.deepEqual(errors(), []);
 });
 
@@ -1424,5 +1423,29 @@ test('запись урока у ученика: по ссылке урока и
   const link = await call('POST', `/api/teacher/students/${sid}/report-link`, {});
   await open(link.path, { teacher: false });
   assert.ok(await waitFor('[...document.querySelectorAll(".me-l")].some((x) => /Запись урока/.test(x.textContent) && x.querySelector("a[href*=\'youtube.com/watch?v=AAAAAAAAAAA\']"))'), 'личная страница: запись у урока');
+  assert.deepEqual(errors(), []);
+});
+
+// 22.11 (docs/TZ.md 3.2): страница группы — «Ближайшие занятия» на 2 недели; «Отменить» — занятие серое с «Вернуть», уроки
+// сдвинулись; «Перенести» — день и время
+test('группа: «Ближайшие занятия» — отменить (уроки сдвинулись), вернуть, перенести', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI занятия', students: 'Токтогулов Эрлан', position: 'js/14' });
+  await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: '23:50' })) });
+  await open(`/teacher/#/groups/${g.id}`);
+  const rows = 'document.querySelectorAll("#gSess .ss-row")';
+  assert.ok(await waitFor(`${rows}.length >= 13`), 'занятия на 2 недели');
+  const lessonOf = (i) => evaluate(`document.querySelectorAll("#gSess .ss-row")[${i}].querySelector(".ss-l").textContent`);
+  assert.match(await lessonOf(0), /#14/); assert.match(await lessonOf(1), /#15/);
+  await tap('#gSess .ss-row [data-ss-cancel]');
+  assert.ok(await waitFor('document.querySelector("#gSess .ss-row.off [data-ss-restore]")'), 'отменённое — серое, «Вернуть»');
+  assert.match(await evaluate('document.querySelector("#gSess .ss-row:not(.off) .ss-l").textContent'), /#14/, 'урок перешёл на следующее занятие');
+  await tap('#gSess [data-ss-restore]');
+  assert.ok(await waitFor('!document.querySelector("#gSess .ss-row.off")'), 'вернули');
+  // перенести первое занятие на послезавтра 10:00
+  await tap('#gSess .ss-row [data-ss-move]');
+  assert.ok(await waitFor('document.querySelector("#ssDate") && document.querySelector("#ssTime")'));
+  await evaluate(`(() => { const d = new Date(Date.now() + 2 * 864e5); document.querySelector('#ssDate').value = d.toISOString().slice(0, 10); document.querySelector('#ssTime').value = '10:00'; })()`);
+  await tap('#ssSave');
+  assert.ok(await waitFor('[...document.querySelectorAll("#gSess .ss-row")].some((r) => /перенесено/.test(r.textContent) && /10:00/.test(r.textContent))'), 'перенесённое — в новое время');
   assert.deepEqual(errors(), []);
 });
