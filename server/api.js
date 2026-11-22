@@ -16,6 +16,7 @@ import * as analytics from './services/analytics.js';
 import * as todo from './services/todo.js';
 import * as notices from './services/notices.js';
 import * as sessions from './services/sessions.js';
+import * as recordings from './services/recordings.js';
 import * as pace from './services/pace.js';
 import * as skills from './services/skills.js';
 import * as polls from './services/polls.js';
@@ -148,6 +149,8 @@ export function createApi() {
     const passed = req.body?.group ? await program.isPassed(req.body.group, req.body.lesson) : false;
     res.json(await live.create(req.body?.lesson, undefined, passed ? 'closed' : 'ready', req.body?.group || null));
   }));
+  // ученик по ссылке урока группы: запись урока, когда преподаватель её добавил (без входа — как сам урок)
+  LV.get('/:code/recording', wrap(async (req, res) => res.json(await recordings.forRoom(req.params.code))));
   LV.get('/rooms', requireTeacher, wrap(async (req, res) => res.json(await live.rooms(req.query.lesson))));
   LV.post('/:code/go', requireTeacher, wrap(async (req, res) => {
     // трансляция для группы — только её следующий урок (или продолжение последнего): не тот урок не начнётся
@@ -360,6 +363,14 @@ export function createApi() {
   // ссылки на пройденные уроки группы (для повторения): создаются сами, открывают урок «сам»
   // «Не закончили, продолжим на следующем» (docs/TZ.md 3.2 п. 4)
   T.post('/groups/:id/lessons/:track/:n/continue', wrap(async (req, res) => res.json(await program.markContinue(req.params.id, lessonId(req)))));
+  // запись урока группы (docs/TZ.md 3.5): часть, «записи нет», запись другой группы; others — у кого ещё есть запись этого урока
+  T.get('/groups/:id/lessons/:track/:n/recording', wrap(async (req, res) => res.json({ ...(await recordings.list((await groups.get(req.params.id)).id, lessonId(req))), others: await recordings.others(lessonId(req), req.params.id) })));
+  T.post('/groups/:id/lessons/:track/:n/recording', wrap(async (req, res) => {
+    const b = req.body || {};
+    if (b.none) return res.json(await recordings.markNone(req.params.id, lessonId(req)));
+    if (b.from) return res.json(await recordings.borrow(req.params.id, lessonId(req), b.from));
+    res.json(await recordings.setPart(req.params.id, lessonId(req), b.part ?? 1, b.url));
+  }));
   T.get('/groups/:id/links', wrap(async (req, res) => res.json(await program.passedLinks(req.params.id))));
   T.get('/groups/:id/program', wrap(async (req, res) => res.json(await program.program((await groups.get(req.params.id)).id))));
   T.post('/groups/:id/program', wrap(async (req, res) => {
