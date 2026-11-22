@@ -33,6 +33,8 @@ import * as enroll from './services/enroll.js';
 import * as pollstats from './services/pollstats.js';
 import * as summary from './services/summary.js';
 import * as questions from './services/questions.js';
+import * as crm from './services/crm.js';
+import crypto from 'node:crypto';
 import * as merges from './services/merge.js';
 import { readZip } from './zip.js';
 import { rateLimit as dbLimit, limit as dbHit, exhausted as dbExhausted } from './limits.js';
@@ -207,6 +209,20 @@ export function createApi() {
     res.json(await practice.groupView(room.group_id, room.lesson_id, { meetingId: meeting ? meeting.id : null, since: meeting ? 0 : Date.now() - 12 * 3600_000 }));
   }));
   api.use('/live', LV);
+  // Обмен с CRM компании (docs/CRM-API.md): только чтение, по секретному ключу CRM_API_KEY (Vercel). Нет ключа на сервере — закрыто
+  const C = express.Router();
+  C.use(rateLimit(120), (req, res, next) => {
+    const key = process.env.CRM_API_KEY || '';
+    if (key.length < 24) return res.status(503).json({ error: 'Обмен с CRM не настроен' });
+    const got = Buffer.from(String(req.headers.authorization || '').replace(/^Bearer\s+/i, '')), want = Buffer.from(key);
+    if (got.length !== want.length || !crypto.timingSafeEqual(got, want)) return res.status(401).json({ error: 'Неверный ключ' });
+    next();
+  });
+  C.get('/groups', wrap(async (req, res) => res.json(await crm.groupsList())));
+  C.get('/attendance', wrap(async (req, res) => res.json(await crm.attendance(req.query.since))));
+  C.get('/lessons', wrap(async (req, res) => res.json(crm.lessons())));
+  C.get('/lessons/:track/:n', wrap(async (req, res) => res.json(await crm.lesson(`${req.params.track}/${req.params.n}`, `${req.protocol}://${req.get('host')}`))));
+  api.use('/crm/v1', C);
   // ссылка для саппорта: список посещаемости занятия по секретному коду (живёт час)
   api.get('/share/:token', rateLimit(120), wrap(async (req, res) => res.json(await share.view(req.params.token))));
   // личная страница ученика и родителя по секретной ссылке: все уроки, только этот ученик

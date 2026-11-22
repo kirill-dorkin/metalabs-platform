@@ -471,6 +471,15 @@ export function statusOf(row, meeting, excuseRow, now = Date.now(), mode = 'clas
 }
 
 // Несколько занятий — двумя запросами (все строки посещаемости и все «отпросился» сразу)
+// Обмен с CRM (crm.js): занятия, закончившиеся после since, — тот же расчёт, что на странице урока; идущие не отдаём
+export async function meetingsEndedSince(since, now = Date.now()) {
+  const db = await getDb();
+  const ms = await db.all('SELECT * FROM class_meetings WHERE COALESCE(ended_at, last_teacher_at) > ? ORDER BY started_at', [since]);
+  const byGroup = new Map();
+  for (const gid of new Set(ms.map((m) => m.group_id).filter(Boolean))) byGroup.set(gid, await groups.find(gid, { withArchived: true }));
+  return (await meetingsView(db, ms, (gid) => byGroup.get(gid) || null, now)).filter((m) => !m.live && m.endedAt > since);
+}
+
 async function meetingsView(db, meetings, groupOf, now) {
   if (!meetings.length) return [];
   const cfg = await settings.attendance();
