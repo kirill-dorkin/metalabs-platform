@@ -10,6 +10,8 @@
 //   live_rooms                 — трансляция урока: что сейчас на экране у преподавателя (ученики следуют)
 //   login_attempts             — неудачные входы преподавателя по адресу (защита от подбора пароля)
 //   notices                    — уведомления преподавателя (колокольчик): опоздания, обновления платформы
+//   session_changes            — поправки расписания группы: занятие отменено или перенесено (docs/TZ.md 3.2)
+//   lesson_recordings          — запись урока группы на YouTube: части, «записи нет», запись другой группы (docs/TZ.md 3.5)
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
 // (из login_attempts строка удаляется после верного пароля — это служебный счётчик, не данные учеников).
 import crypto from 'node:crypto';
@@ -394,6 +396,28 @@ const SCHEMA = (big) => [
     locked_until ${big} NOT NULL
   )`,
   // уведомления преподавателя (21.11, колокольчик): id — ключ события (одно событие — одно уведомление); read_at — открыл колокольчик
+  // поправки расписания группы (22.11): slot_at — начало пары по расписанию; kind: cancel | move (to_at — новое начало)
+  `CREATE TABLE IF NOT EXISTS session_changes (
+    group_id TEXT NOT NULL,
+    slot_at ${big} NOT NULL,
+    kind TEXT NOT NULL,
+    to_at ${big},
+    created_at ${big} NOT NULL,
+    PRIMARY KEY (group_id, slot_at)
+  )`,
+  // запись урока группы (22.11): часть 1, 2… — id видео YouTube; kind none — «записи нет»; from_group — взята у другой группы (копия)
+  `CREATE TABLE IF NOT EXISTS lesson_recordings (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL,
+    lesson_id TEXT NOT NULL,
+    part INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    video_id TEXT,
+    from_group TEXT,
+    created_at ${big} NOT NULL,
+    UNIQUE (group_id, lesson_id, part)
+  )`,
+  `CREATE INDEX IF NOT EXISTS lesson_recordings_lesson ON lesson_recordings(lesson_id)`,
   `CREATE TABLE IF NOT EXISTS notices (
     id TEXT PRIMARY KEY,
     kind TEXT NOT NULL,
