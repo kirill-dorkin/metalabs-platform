@@ -606,3 +606,7 @@ a.ss-row.done:hover { background: var(--hover); }
 .g-more > details > summary { cursor: pointer; }
 .g-more > details[open] > summary { margin-bottom: 12px; }
 .g-sec > * { min-width: 0; } /* элементы сетки не раздвигают ленту шире окна */
+/* 22.11 «Уроки» группы: название урока не обрезается (обрезанное — потерянное), «Когда» вмещает «следующий · вт, 24.11, 19:00» */
+.gl-row { grid-template-columns: 48px minmax(0, 1fr) 190px 100px 100px; }
+.gl-row .t { white-space: normal; }
+@media (max-width: 760px) { .gl-row { grid-template-columns: 36px minmax(0, 1fr) auto; } }

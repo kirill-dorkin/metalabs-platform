@@ -102,7 +102,7 @@ export function analyticsCard(a) {
 }
 
 // Правка программы — только осознанно (свёрнуто, с подтверждением)
-function editHtml(g, p) {
+export function editHtml(g, p) {
   const first = p.current[0]?.id || '';
   return `<details class="lp-more pg-edit"><summary>Поправить место в программе</summary>
     <p class="note" style="margin-top:10px">Нужно, только если группа шла не по порядку или урок провели без платформы. Обычные уроки отмечаются сами — по трансляции для группы.</p>

@@ -7,7 +7,7 @@ import { formatPhone } from '/app/validate.js';
 import { sendToSupport, meetingWhen } from '/app/support.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
 if (!document.getElementById('smCss')) { const st = document.createElement('style'); st.id = 'smCss'; st.textContent = SM_CSS; document.head.append(st); }
-import { analyticsCard, programSetup, bindProgram, lessonOptions } from './program.js';
+import { programSetup, bindProgram, lessonOptions, editHtml } from './program.js';
 import * as GR from '/app/group-rows.js';
 import { pickNow, inNow } from '/app/today.js';
 
@@ -330,38 +330,31 @@ function schedText(sch) {
 // Статус — из линии программы; присутствие — последнее занятие по уроку; тест — сдали из учеников списка.
 const SRC = { meeting: 'пройден', nobroadcast: 'пройден без трансляции', start: 'до платформы', manual: 'отмечен вручную' };
 function lessonsCard(g, an, j) {
-  if (!an.program.set) return '<section class="card"><p class="note">Укажите место группы в программе — во вкладке «Расписание и настройки». Тогда здесь будут все её уроки.</p></section>';
+  if (!an.program.set) return '<section class="card"><p class="note">Укажите место группы в программе — в «Настройках» внизу. Тогда здесь будут все её уроки.</p></section>';
   const roster = j.rows.filter((r) => r.inRoster);
-  const presence = (id) => { const m = an.attendance.meetings.filter((x) => x.lesson === id).pop(); return m ? m.percent + '%' : '—'; };
-  const test = (id) => { const c = roster.map((r) => r.cells[id]).filter(Boolean); return c.length ? c.filter((x) => x.passed).length + ' из ' + roster.length : '—'; };
+  const presence = (id) => { const m = an.attendance.meetings.filter((x) => x.lesson === id).pop(); return m ? m.percent + '%' : ''; };
+  const test = (id) => { const c = roster.map((r) => r.cells[id]).filter(Boolean); return c.length ? c.filter((x) => x.passed).length + ' из ' + roster.length : ''; };
+  // когда: прошёл — дата и запись; впереди — дата по плану занятий (docs/TZ.md 3.2)
+  const planned = {};
+  for (const x of an.sessions || []) if (x.lessonId && !planned[x.lessonId]) planned[x.lessonId] = x.at;
+  const day = (t) => new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'numeric' });
+  const slot = (t) => new Date(t).toLocaleString('ru-RU', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const rec = (l) => (an.recordings?.[l.id] === 'video' ? ' · запись ✓' : an.recordings?.[l.id] === 'none' ? ' · записи нет' : l.source === 'meeting' ? ' · без записи' : '');
   const row = (t, l) => {
-    const next = t.next && t.next.id === l.id;
-    // запись урока (22.11, docs/TZ.md 3.5): у проведённого трансляцией — есть ли запись
-    const rec = an.recordings?.[l.id] === 'video' ? ' · запись ✓' : an.recordings?.[l.id] === 'none' ? ' · записи нет' : l.done && l.source === 'meeting' ? ' · без записи' : '';
-    const st = l.done ? (SRC[l.source] || 'пройден') + (l.date && l.source !== 'start' ? ' ' + new Date(l.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'numeric' }) : '') + rec : next ? (l.lastMeeting ? 'идёт, продолжить' : 'следующий') : 'впереди';
-    return `<a class="gl-row${next ? ' next' : ''}${!l.done && !next ? ' later' : ''}" href="#/l/${esc(l.id)}?g=${esc(g.id)}"><span class="n">#${l.n}</span><span class="t">${esc(l.title)}</span><span class="s">${esc(st)}</span><span class="p">${l.done || l.lastMeeting ? presence(l.id) : ''}</span><span class="q">${l.done || l.lastMeeting ? test(l.id) : ''}</span></a>`;
+    const next = t.status === 'open' && t.next && t.next.id === l.id;
+    const when = l.done ? (l.source === 'start' ? 'до платформы' : (l.date ? day(l.date) : SRC[l.source] || 'пройден') + rec(l))
+      : (next ? (l.lastMeeting ? 'идёт, продолжить' : 'следующий') + (planned[l.id] ? ' · ' : '') : '') + (planned[l.id] ? slot(planned[l.id]) : '');
+    return `<a class="gl-row${next ? ' next' : ''}${!l.done && !next ? ' later' : ''}" href="#/l/${esc(l.id)}?g=${esc(g.id)}"><span class="n">#${l.n}</span><span class="t">${esc(l.title)}</span><span class="s">${esc(when)}</span><span class="p">${l.done || l.lastMeeting ? presence(l.id) : ''}</span><span class="q">${l.done || l.lastMeeting ? test(l.id) : ''}</span></a>`;
   };
-  // сверху — направление, которое идёт сейчас; пройденные и будущие — свёрнуты
+  // идущее направление — 2 прошлых, следующий и дальше; ранние, пройденные и будущие направления — свёрнуты
   const open = an.program.tracks.filter((t) => t.status === 'open'), done = an.program.tracks.filter((t) => t.status === 'done'), locked = an.program.tracks.filter((t) => t.status === 'locked');
   const fold = (list, label) => (list.length ? `<details class="lp-more"><summary>${label}: ${esc(list.map((t) => t.short).join(', '))}</summary>${list.map((t) => `<div class="gl-track" style="--c:${esc(t.color)}">${esc(t.name)} · ${t.done} из ${t.total}</div>${t.lessons.map((l) => row(t, l)).join('')}`).join('')}</details>` : '');
-  return `<section class="card"><div class="gl-list">
-    <div class="gl-row gl-head"><span></span><span>Урок</span><span>Статус</span><span class="p">Присутствие</span><span class="q">Тест сдали</span></div>
-    ${open.map((t) => { const i = Math.max(0, t.lessons.findIndex((l) => t.next && l.id === t.next.id) - 2), early = t.lessons.slice(0, i); // видно: 2 прошлых, следующий и дальше
+  return `<section class="card" id="pgList"><div class="gl-list">
+    <div class="gl-row gl-head"><span></span><span>Урок</span><span>Когда</span><span class="p">Присутствие</span><span class="q">Тест сдали</span></div>
+    ${open.map((t) => { const i = Math.max(0, t.lessons.findIndex((l) => t.next && l.id === t.next.id) - 2), early = t.lessons.slice(0, i);
       return `<div class="gl-track" style="--c:${esc(t.color)}">${esc(t.name)} · ${t.done} из ${t.total}</div>${early.length ? `<details class="lp-more"><summary>Уроки #${early[0].n}–#${early[early.length - 1].n}</summary>${early.map((l) => row(t, l)).join('')}</details>` : ''}${t.lessons.slice(i).map((l) => row(t, l)).join('')}`; }).join('')}
     ${fold(done, 'Пройдено')}${fold(locked, 'Впереди')}
   </div></section>`;
-}
-
-// «Занятия» (22.11, docs/UX.md §5с): последние 3 прошедших — дата, урок, «были N из M», запись — над ближайшими
-function pastHtml(g, an) {
-  const ms = (an.attendance.meetings || []).slice(-3).reverse();
-  if (!ms.length) return '';
-  const rec = (id) => (an.recordings?.[id] === 'video' ? 'запись ✓' : an.recordings?.[id] === 'none' ? 'записи нет' : 'без записи');
-  const when = (t) => new Date(t).toLocaleString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-  return '<h3 class="ss-h">Прошли</h3><div class="ss-list">' + ms.map((m) => `<a class="ss-row done" href="#/l/${esc(m.lesson)}?g=${esc(g.id)}&tab=after"><time>${esc(when(m.date))}</time>
-    <span class="ss-l">${esc(lessonName(m.lesson).full)}</span><span class="ss-a muted">${m.expected ? `были ${m.here} из ${m.expected}` : ''} · ${rec(m.lesson)}</span></a>`).join('') + '</div>'
-    // список последнего занятия саппорту — и повторно (главной кнопкой в «Сейчас» он становится, только пока не отправлен)
-    + (an.attendance.last ? '<p class="ss-tail"><button type="button" class="text-btn" data-to-support>Отправить саппорту список последнего занятия</button></p>' : '');
 }
 
 // «Ближайшие занятия» (22.11, docs/TZ.md 3.2): занятия группы на 2 недели — урок каждому по программе; отменить, перенести, вернуть.
@@ -376,7 +369,7 @@ async function loadSess(gid, moving = null) {
   if (!list.length) { box.hidden = true; return; }
   const when = (t) => new Date(t).toLocaleString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   const form = (slot) => `<div class="ss-move"><input class="input" type="date" id="ssDate"><input class="input" type="time" id="ssTime" step="300"><button type="button" class="btn" id="ssSave" data-slot="${slot}">Перенести</button><button type="button" class="text-btn" id="ssCancelMove">Не переносить</button><p class="error" id="ssErr" hidden></p></div>`;
-  box.innerHTML = '<h3 class="ss-h">Дальше</h3><div class="ss-list">' + list.map((x) => `<div class="ss-row${x.off ? ' off' : ''}"><time>${esc(when(x.at))}</time>
+  box.innerHTML = '<h3 class="ss-h">Ближайшие занятия: перенести или отменить</h3><div class="ss-list">' + list.map((x) => `<div class="ss-row${x.off ? ' off' : ''}"><time>${esc(when(x.at))}</time>
     <span class="ss-l">${x.off ? 'отменено' : esc(x.lessonId ? lessonName(x.lessonId).full : 'урок не задан')}${x.moved ? ' <span class="muted small">перенесено</span>' : ''}</span>
     <span class="ss-a">${x.off || x.moved ? `<button type="button" class="text-btn" data-ss-restore="${x.slot}">Вернуть</button>` : `<button type="button" class="text-btn" data-ss-move="${x.slot}">Перенести</button><button type="button" class="text-btn" data-ss-cancel="${x.slot}">Отменить</button>`}</span></div>${moving === x.slot ? form(x.slot) : ''}`).join('') + '</div>';
   box.hidden = false;
@@ -400,20 +393,18 @@ async function sessAct(gid, e) {
 }
 
 // Страница группы одной лентой (22.11, docs/UX.md §5с): разделов не прячем; старые ссылки ?tab=… и кнопки data-gtab-link ведут к разделу
-const GTABS = [['lessons', 'Занятия'], ['students', 'Ученики'], ['care', 'Нужно внимание'], ['att', 'Посещаемость'], ['settings', 'Настройки']];
+const GTABS = [['lessons', 'Уроки'], ['students', 'Ученики'], ['care', 'Нужно внимание'], ['att', 'Посещаемость'], ['tests', 'Тесты'], ['settings', 'Настройки']];
 const gTabs = {}; // куда вести при открытии (из адреса ?tab=)
+const SEGS = ['students', 'care', 'att', 'tests'];
 function seg(k) {
-  const care = k === 'care';
-  const c = $('[data-gpane=care]'), st = $('[data-gpane=students]');
-  if (c) c.hidden = !care;
-  if (st) st.hidden = care;
-  $$('#gStudents [data-seg]').forEach((b) => { const on = b.dataset.seg === (care ? 'care' : 'all'); b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'true' : 'false'); });
+  const on = SEGS.includes(k) ? k : 'students';
+  for (const x of SEGS) { const el = $(`[data-gpane=${x}]`); if (el) el.hidden = x !== on; }
+  $$('#gStudents [data-seg]').forEach((b) => { const v = b.dataset.seg === on; b.classList.toggle('on', v); b.setAttribute('aria-current', v ? 'true' : 'false'); });
 }
 function showGTab(k, scroll = false) {
-  if (k === 'care' || k === 'students') seg(k);
-  const det = { settings: '#gSettings', att: '#gAtt' }[k];
-  if (det && $(det)) $(det).open = true;
-  const to = { lessons: '#gLessons', students: '#gStudents', care: '#gStudents', att: '#gAtt', settings: '#gSettings' }[k];
+  if (SEGS.includes(k)) seg(k);
+  if (k === 'settings' && $('#gSettings')) $('#gSettings').open = true;
+  const to = { lessons: '#gLessons', students: '#gStudents', care: '#gStudents', att: '#gStudents', tests: '#gStudents', settings: '#gSettings' }[k];
   if (scroll && to && $(to)) $(to).scrollIntoView({ block: 'start' });
 }
 
@@ -434,7 +425,8 @@ async function loadNow(g) {
     return `<a class="${c}" href="${esc(x.href)}"${x.blank ? ' target="_blank" rel="noopener"' : ''}>${esc(x.label)}</a>`;
   };
   let main;
-  if (n && n.kind !== 'none') main = `<div class="g-now-main"><div><b>${esc(n.title)}</b><p class="muted">${esc(n.sub)}</p></div>${btn({ ...n, support: !!n.support }, true)}</div>`;
+  const own = (t) => String(t || '').split(' · ' + g.title).join('').split(g.title + ' · ').join('').split(g.title + ', ').join('').split(' · ' + g.title).join('').split(g.title).join('').replace(/:\s*,\s*/, ': ').replace(/^[\s·,]+|[\s·,]+$/g, '');
+  if (n && n.kind !== 'none') main = `<div class="g-now-main"><div><b>${esc(own(n.title))}</b><p class="muted">${esc(own(n.sub))}</p></div>${btn({ ...n, support: !!n.support }, true)}</div>`;
   else if (mine.length) { const x = mine.shift(); main = `<div class="g-now-main"><div><b>${esc(x.text)}</b></div>${btn(x, true)}</div>`; }
   else main = '<div class="g-now-main"><div><b>Всё сделано</b><p class="muted">Дел по группе нет</p></div></div>';
   box.innerHTML = main + (mine.length ? `<div class="g-now-list">${mine.map((x) => `<div class="g-now-row"><span>${esc(x.text)}</span>${btn(x, false)}</div>`).join('')}</div>` : '');
@@ -494,24 +486,21 @@ async function renderGroup(id) {
   </section>`;
 
   app.innerHTML = `<main class="tq-page">
-    <section class="tq-head"><div><nav class="lp-crumbs" aria-label="Где вы"><a href="#/groups">Группы</a><span>›</span><b>${esc(g.title)}</b></nav>
+    <section class="tq-head"><div><nav class="lp-crumbs" aria-label="Где вы"><a href="#/groups">← Группы</a></nav>
       <h1 class="title" style="font-size:40px;margin-top:16px">${esc(g.title)}</h1>
-      <p class="note" style="margin-top:6px">${esc([(g.archived ? 'в архиве · ' : '') + (g.count ? students(g.count) : 'учеников пока нет'), schedText(g.schedule)].filter(Boolean).join(' · ') || 'Расписание и место в программе — во вкладке «Расписание и настройки»')}</p></div>
+      <p class="note" style="margin-top:6px">${esc([(g.archived ? 'в архиве · ' : '') + (g.count ? students(g.count) : 'учеников пока нет'), schedText(g.schedule), an.forecast && an.forecast.date ? `блок ${an.forecast.block} закончим ≈ ${dateLong(an.forecast.date)}` : ''].filter(Boolean).join(' · ') || 'Расписание и место в программе — в «Настройках» внизу')}</p></div>
     </div></section>
     <section class="card g-now" id="gNow"><div id="gNowBody"><p class="note">Загружаю…</p></div>    </section>
     ${mergeBanner(g, mg)}
     ${mg && mg.into || an.program.set ? '' : programSetup(g)}
-    <section class="g-sec" id="gLessons" data-gpane="lessons"><h2 class="g-h">Занятия</h2>
-    <section class="card ss-card" id="gSessCard">${pastHtml(g, an)}<div id="gSess" hidden></div></section>
-    <div class="card g-more"><details class="lp-more" id="gProgram"><summary><b>Вся программа</b> <span class="muted small">— уроки группы по направлениям</span></summary>${lessonsCard(g, an, j)}</details>
-    <details class="lp-more" id="gAtt" data-gpane="att"><summary><b>Посещаемость по занятиям</b></summary>${attendanceCard(g, att, j)}</details>
-    <details class="lp-more" id="gTests"><summary><b>Результаты тестов</b></summary>${mg && mg.into || !an.program.set ? '' : analyticsCard(an)}
-    ${testsCard(g, j)}
-    <p class="gp-tail"><a class="glink" href="#/exams" id="toExam">Провести итоговый тест блока →</a><a class="glink" href="/api/teacher/groups/${g.id}/journal.csv">↓ Скачать результаты (CSV)</a></p></details>
-    <details class="lp-more"><summary><b>Профиль группы и слабые темы</b> <span class="muted small">— по последним урокам</span></summary><div id="profileBox"></div><div id="skillsBox"></div></details></div></section>
+    <section class="g-sec" id="gLessons" data-gpane="lessons"><h2 class="g-h">Уроки</h2>${lessonsCard(g, an, j)}</section>
     <section class="g-sec" id="gStudents"><h2 class="g-h">Ученики</h2>
-    <div class="seg" role="group"><button type="button" class="seg-i on" data-seg="all" aria-current="true">Все <span>${g.count}</span></button><button type="button" class="seg-i" data-seg="care" aria-current="false">Нужно внимание <span>${an.attention.length}</span></button></div>
+    <div class="seg" role="group"><button type="button" class="seg-i on" data-seg="students" aria-current="true">Все <span>${g.count}</span></button><button type="button" class="seg-i" data-seg="care" aria-current="false">Нужно внимание <span>${an.attention.length}</span></button><button type="button" class="seg-i" data-seg="att" aria-current="false">Посещаемость</button><button type="button" class="seg-i" data-seg="tests" aria-current="false">Тесты</button></div>
     <div data-gpane="care" hidden>${mg && mg.into ? '' : careCard(an)}</div>
+    <div data-gpane="att" id="gAtt" hidden>${an.attendance.last ? '<p class="ss-tail"><button type="button" class="text-btn" data-to-support>Отправить саппорту список последнего занятия</button></p>' : ''}${attendanceCard(g, att, j)}</div>
+    <div data-gpane="tests" id="gTests" hidden>${testsCard(g, j)}${an.tests.weak.length ? `<section class="card"><h3>Слабые темы</h3><ul class="pg-att">${an.tests.weak.map((l) => `<li><a href="#/l/${esc(l.id)}?g=${esc(g.id)}"><b>${esc(l.name)}</b></a> <span class="muted">${esc(l.title)}: урок прошли ${l.passed} из ${l.total}</span></li>`).join('')}</ul></section>` : ''}
+      <details class="card lp-more"><summary><b>Профиль группы и темы по навыкам</b></summary><div id="profileBox"></div><div id="skillsBox"></div></details>
+      <p class="gp-tail"><a class="glink" href="#/exams" id="toExam">Провести итоговый тест блока →</a><a class="glink" href="/api/teacher/groups/${g.id}/journal.csv">↓ Скачать результаты (CSV)</a></p></div>
     <div data-gpane="students">
     ${studentsCard}
     ${g.archived ? '' : '<div id="anketaBox"></div>'}
@@ -520,6 +509,8 @@ async function renderGroup(id) {
     <div id="guestsBox"></div></div></section>
     <details class="card lp-more g-settings" id="gSettings" data-gpane="settings"><summary><b>Настройки группы</b> <span class="muted small">— расписание, место в программе, объединение, название и архив</span></summary>
     ${scheduleCard(g)}
+    <section class="card ss-card"><div id="gSess" hidden></div></section>
+    ${mg && mg.into || !an.program.set ? '' : `<section class="card">${editHtml(an.group, an.program)}</section>`}
     ${g.archived ? '' : `<details class="card lp-more" id="mergeCard"><summary><b>Объединить с другой группой</b> <span class="muted small">— две группы стали учиться вместе (в CRM компании такого нет)</span></summary><div id="mergeBody"><p class="note">Загружаю…</p></div></details>`}
     <details class="card lp-more" id="settings"><summary><b>Название группы и архив</b></summary>
       <form class="row" id="titleForm" novalidate style="margin-top:14px;align-items:flex-end">
@@ -557,7 +548,7 @@ async function renderGroup(id) {
     if (await sessAct(g.id, e)) return;
     if (e.target.closest('[data-to-support]') && an.attendance.last) { sendToSupport(an.attendance.last, { group: g.title, lesson: an.attendance.last.title }).then(() => toast('Ссылка создана — отправьте сообщение в WhatsApp'), (er) => toast(er.message)); return; }
     const sg = e.target.closest('#gStudents [data-seg]');
-    if (sg) { seg(sg.dataset.seg); return; }
+    if (sg) { seg(sg.dataset.seg === 'all' ? 'students' : sg.dataset.seg); return; }
     const gl = e.target.closest('[data-gtab-link]');
     if (gl) { e.preventDefault(); showGTab(gl.dataset.gtabLink, !gl.dataset.scroll); if (gl.dataset.scroll) document.getElementById(gl.dataset.scroll)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     // «Нужно внимание»: написать / заметка и отложить / вернуть в список

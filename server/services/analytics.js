@@ -128,7 +128,7 @@ export async function groupAnalytics(group, now = Date.now()) {
   const last = lm ? { id: lm.id, lessonId: lm.lessonId, name: program.lessonName(lm.lessonId), title: program.lessonTitle(lm.lessonId), startedAt: lm.startedAt, endedAt: lm.endedAt, live: lm.live, minutes: lm.minutes, here: lmStat ? lmStat.here : null, expected: lmStat ? lmStat.expected : null } : null;
   return {
     group: { id: group.id, title: group.title, count: roster.length, online: roster.filter((s) => s.mode === 'online').length },
-    program: p, recordings: recs, pace: { perWeek, recent, basis, planned, weeks: round1(weeks) }, forecast,
+    program: p, recordings: recs, sessions: await sessions.plan(group, p, now), pace: { perWeek, recent, basis, planned, weeks: round1(weeks) }, forecast,
     attendance: { presence, meetings, lastMeeting, last, threshold: cfg.presentPercent },
     tests: { passRate, lessons: lessonsStat, weak, passPercent: cfg.passPercent },
     attention, snoozed, watch,
