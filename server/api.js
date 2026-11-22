@@ -17,6 +17,7 @@ import * as todo from './services/todo.js';
 import * as notices from './services/notices.js';
 import * as sessions from './services/sessions.js';
 import * as scope from './scope.js';
+import * as staff from './services/staff.js';
 import * as recordings from './services/recordings.js';
 import * as pace from './services/pace.js';
 import * as skills from './services/skills.js';
@@ -320,6 +321,12 @@ export function createApi() {
   T.post('/groups/:id/sessions/:slot/cancel', wrap(async (req, res) => res.json(await sessions.cancel(req.params.id, req.params.slot))));
   T.post('/groups/:id/sessions/:slot/move', wrap(async (req, res) => res.json(await sessions.move(req.params.id, req.params.slot, req.body?.to))));
   T.post('/groups/:id/sessions/:slot/restore', wrap(async (req, res) => res.json(await sessions.restore(req.params.id, req.params.slot))));
+  // сотрудники (23.11, docs/TZ.md §1) — только руководитель и владелец; пароль в ответе — только при создании и сбросе
+  const HEAD = requireRole('head', 'owner');
+  T.get('/staff', HEAD, wrap(async (req, res) => res.json(await staff.list())));
+  T.post('/staff', HEAD, wrap(async (req, res) => res.json(await staff.create(req.body || {}))));
+  T.post('/staff/:id/active', HEAD, wrap(async (req, res) => res.json(await staff.setActive(req.params.id, !!req.body?.on))));
+  T.post('/staff/:id/password', HEAD, wrap(async (req, res) => res.json(await staff.resetPassword(req.params.id))));
   // учитель группы — назначает руководитель или владелец
   T.put('/groups/:id/teacher', requireRole('head', 'owner'), wrap(async (req, res) => res.json(await groups.setTeacher(req.params.id, req.body?.teacherId || null))));
   T.put('/groups/:id/schedule', wrap(async (req, res) => res.json(await groups.setSchedule(req.params.id, req.body?.schedule))));

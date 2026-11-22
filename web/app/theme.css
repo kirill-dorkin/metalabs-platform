@@ -629,3 +629,13 @@ a.gb-row:hover { background: var(--hover); margin: 0 -12px; padding-left: 12px; 
 .gb-bar b { display: block; height: 100%; width: var(--p); background: var(--c, var(--brand)); }
 @media (max-width: 760px) { .gb-row { grid-template-columns: 10px minmax(0, 1fr) auto; } .gb-k { grid-column: 2; } .gb-v { grid-column: 2 / -1; } .gb-x { display: none; } .gb-s { grid-row: 1; grid-column: 3; } }
 .gb-sub { display: block; font-weight: 400; font-size: 13px; color: var(--muted); margin-top: 2px; }
+/* 23.11 «Сотрудники» (docs/TZ.md §1) */
+.staff-list { display: grid; }
+.staff-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.staff-row:first-child { border-top: 0; }
+.staff-row.off { opacity: .6; }
+.staff-act { display: flex; gap: 12px; }
+.staff-form { display: grid; grid-template-columns: 1fr 1fr 220px auto; gap: 12px; align-items: end; margin-top: 16px; }
+.staff-form .error { grid-column: 1 / -1; }
+.staff-pass { border: 1px solid var(--brand); display: grid; gap: 8px; }
+@media (max-width: 760px) { .staff-row, .staff-form { grid-template-columns: 1fr; } }

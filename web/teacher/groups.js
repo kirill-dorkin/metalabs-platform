@@ -538,6 +538,7 @@ async function renderGroup(id) {
     <div id="latinBox"></div>
     <div id="guestsBox"></div></div></section>
     <details class="card lp-more g-settings" id="gSettings" data-gpane="settings"><summary><b>Настройки группы</b> <span class="muted small">— расписание, место в программе, объединение, название и архив</span></summary>
+    <section class="card" id="gTeacherBox"></section>
     ${scheduleCard(g)}
     <section class="card ss-card"><div id="gSess" hidden></div></section>
     ${mg && mg.into || !an.program.set ? '' : `<section class="card">${editHtml(an.group, an.program)}</section>`}
@@ -564,6 +565,7 @@ async function renderGroup(id) {
   loadLatin(g, again);
   loadLinks(g);
   loadSess(g.id);
+  loadTeacher(g);
   loadAnketa(g, again);
   loadSkills(g);
   loadProfile(g);
@@ -916,6 +918,17 @@ async function loadGuests(g, again) {
 
 // ───────── Расписание пар: по нему опоздание (от начала пары) и «нет данных» (пара без трансляции)
 const DAYS = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
+// «Преподаватель группы» (23.11, docs/TZ.md §1): назначает руководитель или владелец
+async function loadTeacher(g) {
+  const box = $('#gTeacherBox');
+  if (!box || !['head', 'owner'].includes(window.MLU?.role || 'owner')) return;
+  let list;
+  try { list = (await api('/api/teacher/staff')).filter((x) => x.active && x.role === 'teacher'); } catch { return; }
+  box.innerHTML = `<label class="field"><span>Преподаватель группы</span><select class="input" id="gTeacher"><option value="">не назначен</option>${list.map((t) => `<option value="${esc(t.id)}"${t.id === g.teacherId ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
+    ${list.length ? '' : '<p class="note">Учителей пока нет — <a href="#/staff">добавьте в «Сотрудниках»</a>.</p>'}`;
+  $('#gTeacher').onchange = async (e) => { try { await api('/api/teacher/groups/' + g.id + '/teacher', { method: 'PUT', body: { teacherId: e.target.value || null } }); toast('Преподаватель группы сохранён'); } catch (err) { toast(err.message); } };
+}
+
 function scheduleCard(g) {
   const sch = g.schedule || [];
   const t = sch[0]?.t || '18:00';

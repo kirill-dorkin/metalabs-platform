@@ -12,6 +12,7 @@ import * as groups from './groups.js';
 import * as exams from './exams.js';
 import * as admin from './admin.js';
 import * as people from './people.js';
+import * as staffPage from './staff.js';
 import * as home from './home.js';
 import { mountShell } from '/app/shell.js';
 import { pageTour } from '/app/tours.js';
@@ -53,7 +54,7 @@ function renderLogin(me) {
 }
 
 // какой раздел шапки подсвечивать
-const NAV = { '': 'home', program: 'program', l: 'program', lessons: 'program', groups: 'groups', students: 'students', exams: 'exams', bank: 'program', admin: 'admin' };
+const NAV = { '': 'home', program: 'program', l: 'program', lessons: 'program', groups: 'groups', students: 'students', exams: 'exams', bank: 'program', admin: 'admin', staff: 'staff' };
 const toHome = () => location.replace('#/');
 
 // смена раздела (21.11): меню и верхняя панель остаются; старое содержимое — пока новое не готово (без «Загрузка…»),
@@ -84,7 +85,7 @@ async function routeInner() {
   const nav = section === 'l' && query.get('g') ? 'groups' : NAV[section || '']; // урок группы — раздел «Группы»
   $$('[data-nav]').forEach((a) => (a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   // название вкладки браузера — раздел (страница может уточнить: «Сегодня», «Программа курса»)
-  document.title = (({ home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', program: 'Программа курса', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
+  document.title = (({ home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', program: 'Программа курса', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
   try {
     if (!section) await home.renderToday(app);
     else if (section === 'program') await home.renderProgram(app);
@@ -95,6 +96,7 @@ async function routeInner() {
     else if (section === 'exams') await exams.route(rest);
     else if (section === 'bank') await exams.renderBank(rest[1]);
     else if (section === 'admin') await admin.render();
+    else if (section === 'staff') await staffPage.render();
     else return toHome();
     if (warn) app.querySelector('main')?.insertAdjacentHTML('afterbegin', warn);
     pageTour(section, rest); // «что здесь и зачем»: при первом открытии страницы — сами, потом — кнопкой «?»
@@ -113,7 +115,8 @@ async function start() {
     : '';
   $('#hdr').classList.remove('hidden');
   if (!ready) {
-    mountShell($('#hdr'), '');
+    window.MLU = me.user; // кто вошёл: роль решает, что видно (docs/TZ.md §1)
+    mountShell($('#hdr'), '', { role: me.user?.role });
     window.addEventListener('hashchange', route);
     ready = true;
   }
