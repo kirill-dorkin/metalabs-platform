@@ -44,3 +44,25 @@ test('дела: нет места в программе, нет расписан
     assert.equal((await call('GET', '/api/teacher/todo', undefined, { cookie: '' })).status, 401, 'без входа — нельзя');
   } finally { server.close(); }
 });
+
+// 22.11 (docs/TZ.md 3.5): урок прошёл без записи — дело «Добавьте запись урока»; запись или «записи нет» — дело уходит
+test('дела: «Добавьте запись урока» после урока без записи; добавили или «записи нет» — дела нет', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Запись-дело', position: 'js/14', students: 'Асанова Алина' })).data;
+    await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [{ d: 2, t: '19:00' }] });
+    const db = await getDb();
+    const st = Date.now() - 3 * 3600_000;
+    await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at) VALUES (?, ?, ?, ?, ?, ?, ?)', ['td-rec', 'TDREC', g.id, 'js/14', st, st + 80 * 60_000, st + 80 * 60_000]);
+    const mine = async () => (await call('GET', '/api/teacher/todo')).data.filter((x) => x.group === g.id);
+    const rec = (await mine()).find((x) => x.kind === 'record');
+    assert.ok(rec, 'дело есть');
+    assert.match(rec.text, /^Добавьте запись урока: JavaScript #14/);
+    assert.equal(rec.href, `/teacher/#/l/js/14?g=${g.id}&tab=after`);
+    const order = (await mine()).map((x) => x.kind);
+    assert.ok(order.indexOf('record') < order.indexOf('care') || !order.includes('care'), 'после «саппорту», перед «вниманием»');
+    await call('POST', `/api/teacher/groups/${g.id}/lessons/js/14/recording`, { none: true });
+    assert.ok(!(await mine()).some((x) => x.kind === 'record'), '«записи нет» — дело ушло');
+  } finally { server.close(); }
+});

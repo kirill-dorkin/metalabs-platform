@@ -106,3 +106,14 @@ test('«Дела» не повторяют «Сейчас»: «Нужно вни
   const setup = pickNow([g({ schedule: [] })], {}, now);
   assert.ok(inNow(setup, { kind: 'schedule', group: 'g15' })); assert.ok(!inNow(setup, { kind: 'schedule', group: 'g16' }));
 });
+
+// 22.11 (docs/TZ.md 3.2 п. 5): отменённая пара не показывается и не даёт «▶ Начать урок»; перенесённая — в новое время
+test('отменённая пара — нет в «Парах сегодня» и в «Сейчас»; перенесённая — в новое время', async () => {
+  const { todayPairs } = await import('../../web/app/today.js');
+  const cancelled = g({ changes: [{ slot: at(19), kind: 'cancel', to: null }] });
+  assert.deepEqual(todayPairs([cancelled], at(18, 40)), [], 'пары нет');
+  assert.notEqual(pickNow([cancelled], {}, now).kind, 'soon', 'не «Начать урок»');
+  const moved = g({ changes: [{ slot: at(19), kind: 'move', to: at(20, 30) }] });
+  assert.deepEqual(todayPairs([moved], at(18, 40)).map((p) => p.at), [at(20, 30)]);
+  assert.match(pickNow([moved], {}, at(20)).sub, /20:30/);
+});

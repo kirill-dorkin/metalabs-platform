@@ -5,6 +5,8 @@ import * as analytics from './analytics.js';
 import { groupGuests } from './attendance.js';
 import * as latin from './latin.js';
 import * as enroll from './enroll.js';
+import * as recordings from './recordings.js';
+import { lessonName } from './program.js';
 
 const DAY = 86_400_000;
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -20,6 +22,8 @@ export async function list(now = Date.now()) {
     const m = g.meeting;
     // короткая трансляция (проверка, не тот урок) — не урок: саппорту отправлять нечего (21.11)
     if (m && !m.live && !m.shared && (m.minutes ?? 99) >= 15 && now - m.endedAt < 2 * DAY) add('support', `Ссылка саппорту не отправлена: ${m.name}`, 'Отправить саппорту', null, { support: true });
+    // урок прошёл без записи (22.11, docs/TZ.md 3.5): дело держится, пока нет записи или «записи нет»
+    for (const id of await recordings.missing(g.id, now)) add('record', `Добавьте запись урока: ${lessonName(id)}`, 'Добавить', '/teacher/#/l/' + id + '?g=' + g.id + '&tab=after');
     if (g.attention) add('care', `Нужно внимание: ${g.attention} ${plural(g.attention, 'ученик', 'ученика', 'учеников')}`, 'Написать', page('care', 'careCard'));
     const [guests, lat, inv] = await Promise.all([groupGuests(g.id).catch(() => []), latin.list(g.id).catch(() => []), enroll.list(g.id).catch(() => [])]);
     const open = guests.filter((x) => !x.studentId).length;
@@ -29,6 +33,6 @@ export async function list(now = Date.now()) {
     if (waiting) add('anketa', `Анкету не заполнили: ${waiting} из ${inv.length}`, 'Напомнить', page('students', 'anketaBox'));
   }
   // сначала то, что срочнее: после урока → ученики → настройка
-  const ORDER = ['support', 'care', 'guests', 'anketa', 'latin', 'schedule', 'program'];
+  const ORDER = ['support', 'record', 'care', 'guests', 'anketa', 'latin', 'schedule', 'program'];
   return out.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 }

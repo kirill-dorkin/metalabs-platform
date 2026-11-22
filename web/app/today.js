@@ -11,7 +11,9 @@ const held = (m) => !!m && (m.live || m.minutes === undefined || m.minutes === n
 
 // ближайшие пары группы: начало каждой пары на этой и следующей неделе (время — по часам этого компьютера)
 // shortcut: расписание задано по времени Бишкека, а считается по часам ноутбука; если ноутбук в другом поясе — сдвиг
-export function slots(schedule, now) {
+// changes (22.11, docs/TZ.md 3.2 п. 5): поправки группы — отменённые пары убираются, перенесённые встают в новое время
+export function slots(schedule, now, changes = []) {
+  const off = new Set((changes || []).map((c) => c.slot));
   const out = [];
   const d0 = new Date(now); d0.setHours(0, 0, 0, 0);
   for (let k = -1; k < 8; k++) {
@@ -21,9 +23,11 @@ export function slots(schedule, now) {
       if (x.d !== wd) continue;
       const [h, m] = x.t.split(':').map(Number);
       const at = new Date(day); at.setHours(h, m, 0, 0);
-      out.push(at.getTime());
+      if (!off.has(at.getTime())) out.push(at.getTime());
     }
   }
+  const lo = d0.getTime() - 86_400_000, hi = d0.getTime() + 8 * 86_400_000;
+  for (const c of changes || []) if (c.kind === 'move' && c.to >= lo && c.to < hi) out.push(c.to);
   return out.sort((a, b) => a - b);
 }
 
@@ -41,7 +45,7 @@ export function pickNow(groups, rooms = {}, now = Date.now()) {
       label: 'Вернуться к уроку', href: r ? '/' + m.lessonId + '/?live=' + r.code : lessonPage(g, m.lessonId, 'lesson'), blank: !!r };
   }
   // 2. урок скоро: пара начинается в ближайший час (или началась до 30 минут назад), а занятия сегодня ещё не было
-  const soon = gs.flatMap((g) => slots(g.schedule, now).filter((t) => t - now <= 60 * MIN && now - t <= 30 * MIN).map((t) => ({ g, t })))
+  const soon = gs.flatMap((g) => slots(g.schedule, now, g.changes).filter((t) => t - now <= 60 * MIN && now - t <= 30 * MIN).map((t) => ({ g, t })))
     .filter(({ g }) => !(held(g.meeting) && sameDay(g.meeting.startedAt, now)) && g.current?.length)
     .sort((a, b) => a.t - b.t)[0];
   if (soon) {
@@ -66,7 +70,7 @@ export function pickNow(groups, rooms = {}, now = Date.now()) {
       groups: care.map((g) => ({ title: g.title, n: g.attention, href: '/teacher/#/groups/' + g.id + '?tab=care' })) }; // 22.11: каждая группа — ссылкой
   }
   // 5. следующий урок по расписанию — подготовиться
-  const next = gs.flatMap((g) => slots(g.schedule, now).filter((t) => t > now).map((t) => ({ g, t }))).filter(({ g }) => g.current?.length).sort((a, b) => a.t - b.t)[0];
+  const next = gs.flatMap((g) => slots(g.schedule, now, g.changes).filter((t) => t > now).map((t) => ({ g, t }))).filter(({ g }) => g.current?.length).sort((a, b) => a.t - b.t)[0];
   if (next) {
     const { g, t } = next, c = g.current[0], wd = new Date(t).getDay() || 7;
     return { kind: 'prep', title: c.name + '. ' + c.title, sub: 'Следующий урок: ' + g.title + ', ' + (sameDay(t, now) ? 'сегодня' : DAYS[wd]) + ' в ' + hm(t), label: 'Подготовиться к уроку', href: lessonPage(g, c.id, 'prep') };
@@ -94,7 +98,7 @@ export function todayPairs(groups, now = Date.now()) {
     const m = held(g.meeting) && sameDay(g.meeting.startedAt, now) ? g.meeting : null;
     const c = (g.current || [])[0];
     let used = false;
-    for (const t of slots(g.schedule, now).filter((x) => sameDay(x, now))) {
+    for (const t of slots(g.schedule, now, g.changes).filter((x) => sameDay(x, now))) {
       // занятие — этой пары, если началось не раньше чем за час до неё и до её конца (пара — 90 минут)
       if (m && !used && m.startedAt >= t - 60 * MIN && m.startedAt <= t + 90 * MIN) { used = true; out.push(pairOf(g, t, m)); continue; }
       if (t + 90 * MIN <= now) out.push({ at: t, gid: g.id, group: g.title, lesson: '', state: 'missed', href: '/teacher/#/groups/' + g.id });
@@ -114,7 +118,7 @@ const pairOf = (g, at, m) => ({ at, gid: g.id, group: g.title, lesson: m.name + 
 // следующая пара после сегодняшнего дня (для «Сегодня пар нет — следующая …»); нет расписания ни у одной группы — null
 export function nextPair(groups, now = Date.now()) {
   const end = new Date(now); end.setHours(23, 59, 59, 999);
-  const n = groups.filter((g) => g.set).flatMap((g) => slots(g.schedule, now).filter((t) => t > end.getTime()).map((t) => ({ at: t, gid: g.id, group: g.title }))).sort((a, b) => a.at - b.at)[0];
+  const n = groups.filter((g) => g.set).flatMap((g) => slots(g.schedule, now, g.changes).filter((t) => t > end.getTime()).map((t) => ({ at: t, gid: g.id, group: g.title }))).sort((a, b) => a.at - b.at)[0];
   return n ? { ...n, day: DAYS[new Date(n.at).getDay() || 7], time: hm(n.at) } : null;
 }
 
