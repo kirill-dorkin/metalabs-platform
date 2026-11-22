@@ -1,6 +1,7 @@
 // Один вход учителя на всю платформу: cookie ml_teacher действует и в /quiz, и в /exam.
 import crypto from 'node:crypto';
 import { getDb } from './db.js';
+import * as staff from './services/staff.js';
 
 const COOKIE = 'ml_teacher';
 const TTL_MS = 12 * 3600_000;
@@ -50,13 +51,16 @@ async function saveRec(db, ip, rec, exists) {
   else await db.run('INSERT INTO login_attempts (ip, fails, window_start, locked_until) VALUES (?, ?, ?, ?)', [ip, rec.fails, rec.windowStart, rec.lockedUntil]);
 }
 
-// → { ok } или { ok: false, locked: true, retryAfter: секунд }
-export async function checkPassword(password, ip, now = Date.now()) {
+// → { ok, uid } или { ok: false, locked: true, retryAfter: секунд }. Без логина — общий пароль (владелец, uid 'root');
+// с логином — сотрудник (docs/TZ.md §1). Ошибки считаются по адресу одинаково для обоих способов
+export async function checkPassword(password, ip, now = Date.now(), login = '') {
   const key = String(ip || 'x').slice(0, 64);
   const { db, rec } = await loadRec(key);
   if (rec && rec.lockedUntil > now) return { ok: false, locked: true, retryAfter: Math.ceil((rec.lockedUntil - now) / 1000) };
-  const ok = safeEqual(password || '', teacherPassword());
-  if (ok) { if (rec) await saveRec(db, key, null, true); return { ok: true }; }
+  let uid = null;
+  if (String(login || '').trim()) { const u = await staff.check(login, password); uid = u ? u.id : null; }
+  else if (safeEqual(password || '', teacherPassword())) uid = 'root';
+  if (uid) { if (rec) await saveRec(db, key, null, true); return { ok: true, uid }; }
   const fresh = !rec || now - rec.windowStart > LOGIN_WINDOW_MS;
   const next = { fails: fresh ? 1 : rec.fails + 1, windowStart: fresh ? now : rec.windowStart, lockedUntil: 0 };
   if (next.fails >= LOGIN_MAX_FAILS) next.lockedUntil = now + LOGIN_LOCK_MS;
@@ -64,9 +68,10 @@ export async function checkPassword(password, ip, now = Date.now()) {
   return next.lockedUntil ? { ok: false, locked: true, retryAfter: Math.ceil(LOGIN_LOCK_MS / 1000) } : { ok: false };
 }
 
-export function issueCookie(res, secure) {
+// метка входа: «срок.кто.подпись» (кто — id сотрудника или root); старая «срок.подпись» — вход владельца
+export function issueCookie(res, secure, uid = 'root') {
   const exp = String(Date.now() + TTL_MS);
-  const value = `${exp}.${sign(exp)}`;
+  const value = `${exp}.${uid}.${sign(exp + '.' + uid)}`;
   res.setHeader('Set-Cookie', `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${TTL_MS / 1000}${secure ? '; Secure' : ''}`);
 }
 
@@ -79,15 +84,30 @@ export function clearCookie(res) {
   res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
 }
 
-export function isTeacher(req) {
+function readCookie(req) {
   const v = parseCookies(req.headers.cookie || '')[COOKIE];
-  if (!v) return false;
-  const [exp, sig] = v.split('.');
-  if (!exp || !sig || Number(exp) < Date.now()) return false;
-  return safeEqual(sig, sign(exp));
+  if (!v) return null;
+  const parts = v.split('.');
+  if (parts.length === 2) { const [exp, sig] = parts; return exp && sig && Number(exp) >= Date.now() && safeEqual(sig, sign(exp)) ? 'root' : null; }
+  if (parts.length === 3) { const [exp, uid, sig] = parts; return exp && uid && sig && Number(exp) >= Date.now() && safeEqual(sig, sign(exp + '.' + uid)) ? uid : null; }
+  return null;
+}
+// подпись метки верна (без похода в базу): для страниц, где важно лишь «это кто-то из сотрудников»
+export const isTeacher = (req) => !!readCookie(req);
+
+// кто вошёл: { id, role, name } или null; сотрудника отключили — null (staff.active)
+export async function currentUser(req) {
+  const uid = readCookie(req);
+  if (!uid) return null;
+  if (uid === 'root') return { id: 'root', role: 'owner', name: 'Владелец' };
+  return staff.active(uid);
 }
 
-export function requireTeacher(req, res, next) {
-  if (isTeacher(req)) return next();
+export async function requireTeacher(req, res, next) {
+  const u = await currentUser(req).catch(() => null);
+  if (u) { req.user = u; return next(); }
   res.status(401).json({ error: 'Требуется вход преподавателя' });
 }
+
+// только для ролей: requireRole('head', 'owner')
+export const requireRole = (...roles) => (req, res, next) => (req.user && roles.includes(req.user.role) ? next() : res.status(403).json({ error: 'Нет доступа' }));

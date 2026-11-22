@@ -37,7 +37,7 @@ import { studentsTable } from './services/students.js';
 import { buildStats } from './reports/stats.js';
 import { renderPdf } from './reports/pdf.js';
 import { renderCsv } from './reports/csv.js';
-import { checkPassword, issueCookie, clearCookie, isTeacher, requireTeacher, usingDefaultPassword, usingDerivedSecret, helperKey } from './auth.js';
+import { checkPassword, issueCookie, clearCookie, isTeacher, currentUser, requireTeacher, requireRole, usingDefaultPassword, usingDerivedSecret, helperKey } from './auth.js';
 import { getDb, dbStats, dbRegion } from './db.js';
 import { lessonSource } from './slides/index.js';
 import { runSandboxAsync } from '../engine/sandbox/index.js';
@@ -251,19 +251,19 @@ export function createApi() {
   }));
 
   // ───────── Преподаватель: вход
-  api.get('/teacher/me', (req, res) => {
-    const teacher = isTeacher(req);
-    res.json({ teacher, defaultPassword: usingDefaultPassword(), deployed: isDeployed(), ...(teacher ? { derivedSecret: usingDerivedSecret() } : {}) });
-  });
+  api.get('/teacher/me', wrap(async (req, res) => {
+    const user = await currentUser(req).catch(() => null), teacher = !!user;
+    res.json({ teacher, user, defaultPassword: usingDefaultPassword(), deployed: isDeployed(), ...(teacher ? { derivedSecret: usingDerivedSecret() } : {}) });
+  }));
   api.post('/teacher/login', wrap(async (req, res) => {
     if (usingDefaultPassword() && isDeployed()) return res.status(503).json({ error: 'На сервере не задан пароль. Добавьте переменную окружения TEACHER_PASSWORD и перезапустите.' });
-    const r = await checkPassword(req.body?.password, clientIp(req));
+    const r = await checkPassword(req.body?.password, clientIp(req), Date.now(), req.body?.login);
     if (r.locked) {
       res.setHeader('Retry-After', String(r.retryAfter));
       return res.status(429).json({ error: `Слишком много неверных паролей. Вход с этого устройства закрыт на ${Math.ceil(r.retryAfter / 60)} мин.` });
     }
-    if (!r.ok) return res.status(401).json({ error: 'Неверный пароль' });
-    issueCookie(res, req.secure);
+    if (!r.ok) return res.status(401).json({ error: req.body?.login ? 'Неверный логин или пароль' : 'Неверный пароль' });
+    issueCookie(res, req.secure, r.uid);
     res.json({ ok: true });
   }));
   api.post('/teacher/logout', (req, res) => { clearCookie(res); res.json({ ok: true }); });
