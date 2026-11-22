@@ -87,3 +87,26 @@ test('учитель видит только свои группы: списки
     assert.equal((await call('GET', '/api/teacher/staff')).status, 403, 'сотрудников учитель не видит');
   } finally { server.close(); }
 });
+
+// найдено проверкой безопасности (23.11): новый пароль закрывает старые входы; отключённый не видит заметки преподавателя к слайдам
+test('новый пароль — старый вход закрыт; отключённый сотрудник — как ученик и для слайдов', async () => {
+  const { call, server } = await startServer();
+  try {
+    const t = await staff.create({ name: 'Сброс', login: 'reset-me', role: 'teacher' });
+    await call('POST', '/api/teacher/login', { login: 'reset-me', password: t.password });
+    assert.equal((await call('GET', '/api/teacher/me')).data.teacher, true);
+    await staff.resetPassword(t.id);
+    staff.forget(t.id);
+    assert.equal((await call('GET', '/api/teacher/me')).data.teacher, false, 'после нового пароля старый вход не действует');
+    // отключённый: метка входа подписана верно, но isTeacher спрашивает базу
+    const { isTeacher, issueCookie } = await import('../../server/auth.js');
+    const t2 = await staff.create({ name: 'Отключат', login: 'off-me', role: 'teacher' });
+    const u2 = await staff.check('off-me', t2.password);
+    let header = '';
+    issueCookie({ setHeader: (k, v) => { header = v; } }, false, u2.uid ?? u2.id);
+    const req = { headers: { cookie: header.split(';')[0] } };
+    assert.equal(await isTeacher(req), true, 'включён — сотрудник');
+    await staff.setActive(t2.id, false);
+    assert.equal(await isTeacher(req), false, 'отключён — уже не сотрудник (заметки к слайдам не видит)');
+  } finally { server.close(); }
+});

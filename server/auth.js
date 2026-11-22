@@ -58,7 +58,7 @@ export async function checkPassword(password, ip, now = Date.now(), login = '') 
   const { db, rec } = await loadRec(key);
   if (rec && rec.lockedUntil > now) return { ok: false, locked: true, retryAfter: Math.ceil((rec.lockedUntil - now) / 1000) };
   let uid = null;
-  if (String(login || '').trim()) { const u = await staff.check(login, password); uid = u ? u.id : null; }
+  if (String(login || '').trim()) { const u = await staff.check(login, password); uid = u ? u.uid : null; }
   else if (safeEqual(password || '', teacherPassword())) uid = 'root';
   if (uid) { if (rec) await saveRec(db, key, null, true); return { ok: true, uid }; }
   const fresh = !rec || now - rec.windowStart > LOGIN_WINDOW_MS;
@@ -68,7 +68,7 @@ export async function checkPassword(password, ip, now = Date.now(), login = '') 
   return next.lockedUntil ? { ok: false, locked: true, retryAfter: Math.ceil(LOGIN_LOCK_MS / 1000) } : { ok: false };
 }
 
-// метка входа: «срок.кто.подпись» (кто — id сотрудника или root); старая «срок.подпись» — вход владельца
+// метка входа: «срок.кто.подпись» (кто — «id~версия пароля» сотрудника или root); старая «срок.подпись» — вход владельца
 export function issueCookie(res, secure, uid = 'root') {
   const exp = String(Date.now() + TTL_MS);
   const value = `${exp}.${uid}.${sign(exp + '.' + uid)}`;
@@ -92,8 +92,8 @@ function readCookie(req) {
   if (parts.length === 3) { const [exp, uid, sig] = parts; return exp && uid && sig && Number(exp) >= Date.now() && safeEqual(sig, sign(exp + '.' + uid)) ? uid : null; }
   return null;
 }
-// подпись метки верна (без похода в базу): для страниц, где важно лишь «это кто-то из сотрудников»
-export const isTeacher = (req) => !!readCookie(req);
+// вошёл ли сотрудник — с проверкой по базе (отключённый или сменивший пароль — нет)
+export const isTeacher = async (req) => !!(await currentUser(req).catch(() => null));
 
 // кто вошёл: { id, role, name } или null; сотрудника отключили — null (staff.active)
 export async function currentUser(req) {

@@ -30,6 +30,8 @@ const DUMMY = hash('dummy-password-for-timing');
 
 const newPassword = () => Array.from(crypto.randomBytes(10), (b) => ABC[b % ABC.length]).join('');
 const row2 = (r) => ({ id: r.id, name: r.name, login: r.login, role: r.role, active: !!Number(r.active), createdAt: Number(r.created_at), lastLoginAt: r.last_login_at ? Number(r.last_login_at) : null });
+// версия пароля в метке входа: новый пароль — другая версия — старые входы закрываются сами (не сам отпечаток, а его хэш)
+const ver = (passHash) => crypto.createHash('sha256').update(String(passHash)).digest('base64url').slice(0, 10);
 
 export async function create({ name, login, role }) {
   const n = String(name || '').trim(), l = normLogin(login), r = String(role || 'teacher');
@@ -59,7 +61,7 @@ export async function check(login, password) {
   const ok = await verify(password, r ? r.pass_hash : await DUMMY);
   if (!r || !ok || !Number(r.active)) return null;
   await db.run('UPDATE staff SET last_login_at = ? WHERE id = ?', [Date.now(), r.id]);
-  return row2(r);
+  return { ...row2(r), uid: r.id + '~' + ver(r.pass_hash) };
 }
 
 export async function setActive(id, on) {
@@ -74,6 +76,7 @@ export async function resetPassword(id) {
   const password = newPassword();
   const r = await (await getDb()).run('UPDATE staff SET pass_hash = ? WHERE id = ?', [await hash(password), String(id)]);
   if (!r.changes) throw new HttpError(404, 'Сотрудник не найден');
+  forget(String(id));
   return { password };
 }
 
@@ -81,11 +84,14 @@ export async function resetPassword(id) {
 const CACHE = new Map();
 const TTL = 15_000;
 export function forget(id) { CACHE.delete(id); }
-export async function active(id) {
-  const c = CACHE.get(id);
-  if (c && Date.now() - c.at < TTL) return c.user;
-  const u = await byId(id);
-  const user = u && u.active ? { id: u.id, role: u.role, name: u.name } : null;
-  CACHE.set(id, { at: Date.now(), user });
-  return user;
+// uid из метки входа — «id~версия пароля»; не та версия (пароль сменили) или отключён — null
+export async function active(uid) {
+  const [id, v] = String(uid).split('~');
+  let c = CACHE.get(id);
+  if (!c || Date.now() - c.at >= TTL) {
+    const r = await (await getDb()).get('SELECT * FROM staff WHERE id = ?', [id]);
+    c = { at: Date.now(), user: r && Number(r.active) ? { id: r.id, role: r.role, name: r.name } : null, ver: r ? ver(r.pass_hash) : null };
+    CACHE.set(id, c);
+  }
+  return c.user && v === c.ver ? c.user : null;
 }

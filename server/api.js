@@ -245,7 +245,7 @@ export function createApi() {
     const id = req.params.track + '/' + (m ? m[1] : 'xx');
     res.type('application/javascript');
     let a;
-    try { a = await live.slidesAccess(id, String(req.query.k || ''), isTeacher(req)); }
+    try { a = await live.slidesAccess(id, String(req.query.k || ''), await isTeacher(req)); }
     catch (e) { if (e.status === 403 || e.status === 400) return res.status(200).send('window.LESSON_ACCESS = { denied: true };'); throw e; }
     const file = lessonSource(id, a.variant);
     if (!file) return res.status(200).send('window.LESSON_ACCESS = { denied: true, missing: true };');
