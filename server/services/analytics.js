@@ -9,6 +9,7 @@ import { lessons as quizLessons } from './lesson.js';
 import { available as practiceOf_ } from './practice.js';
 import { getDb } from '../db.js';
 import * as sessions from './sessions.js';
+import * as recordings from './recordings.js';
 
 const DAY = 24 * 3600_000;
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : null);
@@ -20,7 +21,7 @@ const DATE = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', 
 const onPlatform = (l) => l.done && (l.source === 'meeting' || l.source === 'nobroadcast');
 
 export async function groupAnalytics(group, now = Date.now()) {
-  const [p, att, journal, cfg] = await Promise.all([program.program(group.id, now), groupAttendance(group, now), studentsTable(0, group), settings.attendance()]);
+  const [p, att, journal, cfg, recs] = await Promise.all([program.program(group.id, now), groupAttendance(group, now), studentsTable(0, group), settings.attendance(), recordings.byGroup(group.id)]);
   const roster = group.students;
   const withTest = new Set(quizLessons().map((l) => l.id));
   const all = p.tracks.flatMap((t) => t.lessons);
@@ -127,7 +128,7 @@ export async function groupAnalytics(group, now = Date.now()) {
   const last = lm ? { id: lm.id, lessonId: lm.lessonId, name: program.lessonName(lm.lessonId), title: program.lessonTitle(lm.lessonId), startedAt: lm.startedAt, endedAt: lm.endedAt, live: lm.live, minutes: lm.minutes, here: lmStat ? lmStat.here : null, expected: lmStat ? lmStat.expected : null } : null;
   return {
     group: { id: group.id, title: group.title, count: roster.length, online: roster.filter((s) => s.mode === 'online').length },
-    program: p, pace: { perWeek, recent, basis, planned, weeks: round1(weeks) }, forecast,
+    program: p, recordings: recs, pace: { perWeek, recent, basis, planned, weeks: round1(weeks) }, forecast,
     attendance: { presence, meetings, lastMeeting, last, threshold: cfg.presentPercent },
     tests: { passRate, lessons: lessonsStat, weak, passPercent: cfg.passPercent },
     attention, snoozed, watch,

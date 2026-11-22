@@ -105,3 +105,11 @@ export async function forRoom(code) {
   const r = await list(row.group_id, row.lesson_id);
   return { kind: r.kind, parts: r.parts.map(({ part, url, videoId }) => ({ part, url, videoId })) };
 }
+
+// записи всех уроков группы одним запросом: { урок: 'video' | 'none' } — для «Уроков» группы
+export async function byGroup(groupId) {
+  const rows = await (await getDb()).all('SELECT lesson_id, kind FROM lesson_recordings WHERE group_id = ?', [String(groupId)]);
+  const out = {};
+  for (const r of rows) if (r.kind === 'video' || !out[r.lesson_id]) out[r.lesson_id] = r.kind;
+  return out;
+}

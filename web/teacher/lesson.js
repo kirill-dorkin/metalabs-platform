@@ -135,6 +135,33 @@ function contHtml() {
     <button type="button" class="btn" id="contNext">Не закончили, продолжим на следующем</button></div></section>`;
 }
 
+// Запись урока (22.11, docs/TZ.md 3.5): после урока — единственное поле преподавателя. Части («+ Продолжение»), «Записи нет»,
+// запись этого же урока у другой группы. Карточка — первой на «После урока», пока урок группы не начинался — не видна
+const recApi = () => '/api/teacher/groups/' + S.gid + '/lessons/' + S.id + '/recording';
+async function loadRec(editPart) {
+  const card = $('#lpRec'), p = progOf(S.gid), r = room();
+  if (!card || !p || !(p.state === 'done' || p.state === 'continue' || (r && r.mode !== 'ready'))) return;
+  let d;
+  try { d = await api(recApi()); } catch { return; }
+  const form = (n) => `<div class="rec-form"><label class="field"><span>${n === 1 ? 'Ссылка на запись YouTube' : 'Продолжение записи: часть ' + n}</span>
+    <input class="input" id="recUrl" data-part="${n}" placeholder="https://youtu.be/…" autocomplete="off" inputmode="url"></label>
+    <p class="error" id="recErr" hidden></p><button type="button" class="btn main" id="recSave">Сохранить</button></div>`;
+  const parts = d.parts.map((x) => `<li><b>Часть ${x.part}</b> ✓ <a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url)}</a>${x.fromGroup ? ' <span class="muted small">запись другой группы</span>' : ''}</li>`).join('');
+  let html = '<h2>Запись урока</h2>';
+  if (d.kind === 'video') html += `<ol class="rec-parts">${parts}</ol>` + (editPart ? form(editPart) : '<button type="button" class="btn" id="recMore" data-next="' + (d.parts.length + 1) + '">+ Продолжение</button>');
+  else if (d.kind === 'none' && !editPart) html += '<p>Записи нет. По ссылке урока ученикам доступны презентация в режиме «сам», шпаргалка и ДЗ.</p><button type="button" class="btn" id="recAdd">Добавить запись</button>';
+  else html += form(editPart || 1) + '<div class="rec-alt">' + d.others.map((o) => `<button type="button" class="btn" data-rec-from="${esc(o.groupId)}">Взять запись: ${esc(o.title)}</button>`).join('') + '<button type="button" class="btn" id="recNone">Записи нет</button></div>';
+  $('#lpRecBody').innerHTML = html;
+  card.hidden = false;
+}
+async function recPost(body) {
+  try { await api(recApi(), { method: 'POST', body }); await loadRec(); return true; } catch (err) {
+    const e = $('#recErr');
+    if (e && err.field === 'url') { e.textContent = err.message; e.hidden = false; } else toast(err.message);
+    return false;
+  }
+}
+
 // 2. На уроке
 function duringHtml() {
   const r = room(), g = group(), st = g ? progOf(g.id) : null;
@@ -298,12 +325,13 @@ function render() {
     </section>
     ${tabsHtml(review)}
     ${review ? '' : `<div class="lp-pane" data-pane="prep">${beforeHtml()}${rulesShell()}</div><div class="lp-pane" data-pane="lesson">${duringHtml()}</div>`}
-    <div class="lp-pane" data-pane="after">${review || !S.gid ? '' : contHtml()}${review || !S.gid ? '' : '<section class="card lp-step" id="lpSumCard" hidden><div class="lp-body" id="lpSum"></div></section><section class="card lp-step" id="lpPollsCard" hidden><div class="lp-body" id="lpPolls"></div></section>'}${afterShell()}${review || !S.gid ? '' : '<section class="card lp-step" id="lpPaceCard" hidden><div class="lp-body"><div id="lpPace"></div></div></section>'}</div>
+    <div class="lp-pane" data-pane="after">${review || !S.gid ? '' : '<section class="card lp-step" id="lpRec" hidden><div class="lp-body" id="lpRecBody"></div></section>' + contHtml()}${review || !S.gid ? '' : '<section class="card lp-step" id="lpSumCard" hidden><div class="lp-body" id="lpSum"></div></section><section class="card lp-step" id="lpPollsCard" hidden><div class="lp-body" id="lpPolls"></div></section>'}${afterShell()}${review || !S.gid ? '' : '<section class="card lp-step" id="lpPaceCard" hidden><div class="lp-body"><div id="lpPace"></div></div></section>'}</div>
     ${bankShell() ? `<div class="lp-pane" data-pane="bank">${bankShell()}</div>` : ''}
   </main>`;
   showTab(S.tab || autoTab());
   bind();
   loadCrm();
+  loadRec();
   loadResults();
   loadSummary();
   loadPolls();
@@ -731,6 +759,11 @@ function bind() {
       } catch (err) { toast(err.message); nb.disabled = false; }
       return;
     }
+    if (e.target.closest('#recSave')) { const i = $('#recUrl'); await recPost({ part: Number(i.dataset.part), url: i.value }); return; }
+    if (e.target.closest('#recMore')) { await loadRec(Number(e.target.closest('#recMore').dataset.next)); $('#recUrl')?.focus(); return; }
+    if (e.target.closest('#recAdd')) { await loadRec(1); $('#recUrl')?.focus(); return; }
+    if (e.target.closest('#recNone')) { await recPost({ none: true }); return; }
+    if (e.target.closest('[data-rec-from]')) { await recPost({ from: e.target.closest('[data-rec-from]').dataset.recFrom }); return; }
     if (e.target.closest('#contNext')) {
       try { await api('/api/teacher/groups/' + S.gid + '/lessons/' + S.id + '/continue', { method: 'POST' }); toast('Следующее занятие начнётся с этого урока'); S.prog = await api('/api/teacher/lessons/' + S.id + '/program'); render(); } catch (err) { toast(err.message); }
       return;

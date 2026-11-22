@@ -335,7 +335,9 @@ function lessonsCard(g, an, j) {
   const test = (id) => { const c = roster.map((r) => r.cells[id]).filter(Boolean); return c.length ? c.filter((x) => x.passed).length + ' из ' + roster.length : '—'; };
   const row = (t, l) => {
     const next = t.next && t.next.id === l.id;
-    const st = l.done ? (SRC[l.source] || 'пройден') + (l.date && l.source !== 'start' ? ' ' + new Date(l.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'numeric' }) : '') : next ? (l.lastMeeting ? 'идёт, продолжить' : 'следующий') : 'впереди';
+    // запись урока (22.11, docs/TZ.md 3.5): у проведённого трансляцией — есть ли запись
+    const rec = an.recordings?.[l.id] === 'video' ? ' · запись ✓' : an.recordings?.[l.id] === 'none' ? ' · записи нет' : l.done && l.source === 'meeting' ? ' · без записи' : '';
+    const st = l.done ? (SRC[l.source] || 'пройден') + (l.date && l.source !== 'start' ? ' ' + new Date(l.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'numeric' }) : '') + rec : next ? (l.lastMeeting ? 'идёт, продолжить' : 'следующий') : 'впереди';
     return `<a class="gl-row${next ? ' next' : ''}${!l.done && !next ? ' later' : ''}" href="#/l/${esc(l.id)}?g=${esc(g.id)}"><span class="n">#${l.n}</span><span class="t">${esc(l.title)}</span><span class="s">${esc(st)}</span><span class="p">${l.done || l.lastMeeting ? presence(l.id) : ''}</span><span class="q">${l.done || l.lastMeeting ? test(l.id) : ''}</span></a>`;
   };
   // сверху — направление, которое идёт сейчас; пройденные и будущие — свёрнуты

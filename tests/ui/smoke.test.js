@@ -1355,3 +1355,38 @@ test('«После урока»: «Продолжим на следующем» 
   assert.equal((await call('GET', `/api/teacher/groups/${g.id}/sessions`)).length !== undefined, true);
   assert.deepEqual(errors(), []);
 });
+
+// 22.11 (docs/TZ.md 3.5): после урока — одна ссылка, запись YouTube; части, «записи нет»
+test('«После урока»: запись — неверная ссылка с текстом, часть 1, «+ Продолжение» — часть 2; «Записи нет»', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const { getDb } = await import('../../server/db.js');
+  const db = await getDb();
+  const held = async (title, mid) => {
+    const g = await call('POST', '/api/teacher/groups', { title, students: 'Токтогулов Эрлан', position: 'js/14' });
+    await db.run('UPDATE group_lessons SET at = ? WHERE group_id = ?', [Date.now() - 10 * 864e5, g.id]);
+    const st = Date.now() - 3 * 3600_000;
+    await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [mid, mid.toUpperCase(), g.id, 'js/14', st, st + 80 * 60_000, st + 80 * 60_000]);
+    return g;
+  };
+  const g = await held('UI запись', 'ui-rec1');
+  await open(`/teacher/#/l/js/14?g=${g.id}&tab=after`);
+  assert.ok(await waitFor('document.querySelector("#lpRec #recUrl")'), 'поле для записи');
+  const save = async (url) => { await evaluate(`(() => { const i = document.querySelector('#recUrl'); i.value = ${JSON.stringify(url)}; })()`); await tap('#recSave'); };
+  await save('https://vimeo.com/123');
+  assert.ok(await waitFor('/YouTube/.test(document.querySelector("#recErr")?.textContent || "") && !document.querySelector("#recErr").hidden'), 'текст ошибки под полем');
+  await save('https://youtu.be/AAAAAAAAAAA');
+  assert.ok(await waitFor('/Часть 1/.test(document.querySelector("#lpRec").innerText) && document.querySelector("#recMore")'), 'часть 1 и «+ Продолжение»');
+  await tap('#recMore');
+  assert.ok(await waitFor('document.querySelector("#recUrl")'));
+  await save('https://youtu.be/BBBBBBBBBBB');
+  assert.ok(await waitFor('/Часть 2/.test(document.querySelector("#lpRec").innerText)'), 'часть 2');
+  // в «Уроках» группы у урока видно, что запись есть
+  await open(`/teacher/#/groups/${g.id}`);
+  assert.ok(await waitFor(`[...document.querySelectorAll('.gl-row')].some((r) => /#14/.test(r.innerText) && /запись ✓/.test(r.innerText))`), '«Уроки» группы: запись ✓');
+  const g2 = await held('UI без записи', 'ui-rec2');
+  await open(`/teacher/#/l/js/14?g=${g2.id}&tab=after`);
+  assert.ok(await waitFor('document.querySelector("#recNone")'));
+  assert.ok(await waitFor('document.querySelector("[data-rec-from]")'), 'предлагается запись другой группы');
+  await tap('#recNone');
+  assert.ok(await waitFor('/Записи нет/.test(document.querySelector("#lpRec").innerText) && !document.querySelector("#recNone")'), 'отмечено «записи нет»');
+  assert.deepEqual(errors(), []);
+});
