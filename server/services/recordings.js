@@ -6,6 +6,7 @@ import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 import { canon } from '../../engine/lessons.js';
 import { followAlias } from './live.js';
+import { IDLE_MS } from './attendance.js';
 import * as groups from './groups.js';
 
 const ID_RE = /^[A-Za-z0-9_-]{11}$/;
@@ -89,7 +90,9 @@ export async function others(lessonId, exceptGroupId) {
 export async function missing(groupId, now = Date.now()) {
   const db = await getDb();
   const ms = await db.all('SELECT lesson_id, started_at, ended_at, last_teacher_at FROM class_meetings WHERE group_id = ? AND started_at >= ?', [String(groupId), now - 2 * 86_400_000]);
-  const held = [...new Set(ms.filter((m) => Number(m.ended_at || m.last_teacher_at) - Number(m.started_at) >= 15 * 60_000).map((m) => canon(m.lesson_id)))];
+  // занятие закончилось: «Завершить» нажали или пульт молчит дольше IDLE_MS; идущий урок — ещё рано просить запись
+  const over = (m) => m.ended_at || now - Number(m.last_teacher_at) > IDLE_MS;
+  const held = [...new Set(ms.filter((m) => over(m) && Number(m.ended_at || m.last_teacher_at) - Number(m.started_at) >= 15 * 60_000).map((m) => canon(m.lesson_id)))];
   const out = [];
   for (const id of held) if ((await list(groupId, id)).kind === null) out.push(id);
   return out;

@@ -116,3 +116,19 @@ test('объединённые группы: по старой ссылке вл
     assert.deepEqual(pub.data.parts.map((x) => x.videoId), ['AAAAAAAAAAA']);
   } finally { server.close(); }
 });
+
+// найдено при проверке ветки (22.11): урок ещё идёт (трансляция 40 минут, не закончена) — «Добавьте запись» рано
+test('урок ещё идёт — дела «Добавьте запись» нет; закончился — есть', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = await lessonGroup(call, 'Идёт');
+    const db = await getDb();
+    const st = Date.now() - 40 * 60_000;
+    await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at) VALUES (?, ?, ?, ?, ?, ?, ?)', ['live1', 'LIVE1', g.id, 'js/14', st, null, Date.now() - 5_000]);
+    const { missing } = await import('../../server/services/recordings.js');
+    assert.deepEqual(await missing(g.id), [], 'идёт — рано');
+    await db.run('UPDATE class_meetings SET ended_at = ? WHERE id = ?', [Date.now(), 'live1']);
+    assert.deepEqual(await missing(g.id), ['js/14'], 'закончился — пора');
+  } finally { server.close(); }
+});
