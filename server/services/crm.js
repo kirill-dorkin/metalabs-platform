@@ -3,12 +3,15 @@
 // (то, что Кирилл копировал руками из «Для CRM»). Только чтение; CRM остаётся главным учётом людей и денег.
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { HttpError } from '../http.js';
 import * as groups from './groups.js';
 import * as live from './live.js';
 import { meetingsEndedSince } from './attendance.js';
-import { ORDER, isLesson, lessonTitle } from './program.js';
+import { ORDER, isLesson, lessonTitle, program } from './program.js';
+import * as sessions from './sessions.js';
+import { lessonFile } from '../slides/index.js';
 
 const COURSE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'course');
 const MIN_LESSON_MIN = 15; // короткая трансляция (проверка, не тот урок) — не занятие; так же в кабинете (todo.js)
@@ -36,6 +39,24 @@ export async function attendance(since) {
   };
 }
 
+// Обложка урока: подзаголовок и «после урока вы сможете» — описание урока для CRM (текст без разметки)
+const plain = (t) => String(t || '').replace(/<[^>]+>/g, ' ').replace(/`/g, '').replace(/\s+/g, ' ').trim();
+const covers = new Map();
+function coverOf(id) {
+  if (!covers.has(id)) {
+    let c = {};
+    try { const ctx = { window: {} }; vm.runInNewContext(fs.readFileSync(lessonFile(id), 'utf8'), ctx, { timeout: 1000 }); c = ctx.window.LESSON?.cover || {}; } catch { c = {}; }
+    covers.set(id, { description: plain(c.sub), goals: (c.goals || []).map((g) => plain(Array.isArray(g) ? g[0] : g)).filter(Boolean) });
+  }
+  return covers.get(id);
+}
+// ссылки урока для группы: презентация (ученики заходят по ней на урок) и тест после урока — записывается за группой
+const groupLinksOf = async (id, base) => {
+  const seen = new Set();
+  return (await live.rooms(id)).filter((r) => r.group && !seen.has(r.group) && seen.add(r.group))
+    .map((r) => ({ groupId: r.group, url: `${base}/${id}/?live=${r.code}`, test: `${base}/quiz/?lesson=${id}&g=${r.code}` }));
+};
+
 export const lessons = () => ({ lessons: ORDER.map((l) => ({ id: l.id, title: lessonTitle(l.id) })) });
 
 // Материалы урока — те же поля, что «Для CRM» в кабинете (web/teacher/lesson.js, loadCrm)
@@ -46,17 +67,31 @@ export async function lesson(id, base) {
   const homework = (md.match(/## Домашнее задание — описание\s*\n```\n([\s\S]*?)\n```/) || [])[1]?.trim() || '';
   let zips = [...md.matchAll(/^- `materials\/([\w-]+\.zip)` — (.+)$/gm)].map((x) => [x[1], x[2]]);
   if (!zips.length) zips = [['joint.zip', 'практика вместе'], ['solo.zip', 'самостоятельная'], ['homework.zip', 'домашнее задание']];
-  const rooms = (await live.rooms(id)).filter((r) => r.group);
-  const seen = new Set();
   return {
-    id, title: lessonTitle(id), homework,
+    id, title: lessonTitle(id), ...coverOf(id), presentation: `${base}/${id}/`, homework,
     materials: zips.map(([f, what]) => ({ name: f, what, url: `${base}/${id}/materials/${f}` })),
     links: [
       { name: 'Тест после урока', url: `${base}/quiz/?lesson=${id}` },
       { name: 'ТЗ домашки онлайн', url: `${base}/view/?l=${id}&p=homework` },
       { name: 'Шпаргалка', url: `${base}/${id}/materials/SUMMARY.md` },
     ],
-    // ссылка урока для каждой группы (последняя созданная) — её ученики открывают на уроке
-    groupLinks: rooms.filter((r) => !seen.has(r.group) && seen.add(r.group)).map((r) => ({ groupId: r.group, url: `${base}/${id}/?live=${r.code}` })),
+    groupLinks: await groupLinksOf(id, base),
   };
+}
+
+// Занятия группы на 14 дней вперёд: дата → урок и его ссылки для этой группы (CRM привязывает к своим занятиям по группе и дате).
+// Ссылка урока есть у ближайших уроков (их можно вести по программе) — у дальних null, пока урок не подойдёт
+export async function groupSessions(groupId, base, now = Date.now()) {
+  const g = await groups.find(groupId);
+  if (!g) throw new HttpError(404, 'Группа не найдена');
+  const p = await program(g.id, now);
+  await sessions.prepareRooms(g, p); // ссылки ближайших уроков — сами, как при открытии кабинета (server/api.js, groups-board)
+  const list = await sessions.plan(g, p, now);
+  const out = [];
+  for (const s of list) {
+    const link = s.lessonId ? (await groupLinksOf(s.lessonId, base)).find((x) => x.groupId === g.id) : null;
+    out.push({ at: s.at, moved: s.moved, lessonId: s.lessonId, title: s.lessonId ? lessonTitle(s.lessonId) : null,
+      url: link?.url || null, test: link?.test || null, materials: s.lessonId ? `${base}/api/crm/v1/lessons/${s.lessonId}` : null });
+  }
+  return { groupId: g.id, sessions: out };
 }

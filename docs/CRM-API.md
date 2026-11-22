@@ -1,7 +1,15 @@
 # Обмен данными: платформа MetaLabs → CRM
 
 Платформа уроков MetaLabs (https://metalabs-platform.vercel.app) отдаёт CRM данные по запросу: группы с учениками,
-посещаемость прошедших занятий и материалы уроков. Обмен только на чтение: CRM спрашивает, платформа отвечает.
+занятия групп на две недели вперёд (какой урок в какой день), материалы и описание каждого урока со ссылками на презентацию
+и тест, посещаемость прошедших занятий. Обмен только на чтение: CRM спрашивает, платформа отвечает.
+
+## Как всё привязывается само (коротко)
+
+1. Один раз: сопоставить группы и учеников (`GET /groups`, раздел 1).
+2. Раз в час: `GET /groups/{id}/sessions` — у каждого будущего занятия группы есть урок, ссылка на презентацию для группы,
+   ссылка на тест и адрес материалов. Привязывайте к своему занятию по группе и дате (`at`).
+3. Раз в 10–15 минут: `GET /attendance` — посещаемость прошедших занятий (раздел 2).
 
 ## Доступ
 
@@ -76,7 +84,33 @@ curl -H "Authorization: Bearer $KEY" https://metalabs-platform.vercel.app/api/cr
 - `lateMin` — на сколько минут опоздал (0 — вовремя); `leftEarly` — ушёл раньше.
 - `studentId: null` — ученик без кода вписал фамилию и имя сам (анкета ещё не заполнена): сопоставляйте по ФИО в группе.
 
-## 3. Уроки и материалы
+## 3. Занятия группы — `GET /groups/{id}/sessions`
+
+Будущие занятия группы на 14 дней по её расписанию (с отменами и переносами). Урок каждому занятию — следующий по программе группы.
+
+```json
+{
+  "groupId": "8hqOKp1s",
+  "sessions": [
+    { "at": 1794762000000, "moved": false, "lessonId": "js/22", "title": "JavaScript #22. Асинхронность",
+      "url": "https://metalabs-platform.vercel.app/js/22/?live=ab3k9xyz",
+      "test": "https://metalabs-platform.vercel.app/quiz/?lesson=js/22&g=ab3k9xyz",
+      "materials": "https://metalabs-platform.vercel.app/api/crm/v1/lessons/js/22" },
+    { "at": 1794934800000, "moved": false, "lessonId": "js/23", "title": "JavaScript #23. fetch, API и JSON",
+      "url": null, "test": null, "materials": "https://metalabs-platform.vercel.app/api/crm/v1/lessons/js/23" }
+  ]
+}
+```
+
+- `at` — начало пары; `moved: true` — пару перенесли.
+- `url` — презентация урока для этой группы: по ней ученики заходят на урок (трансляция, отметка, задания).
+- `test` — тест после урока; результат записывается за группой.
+- `url` и `test` равны `null`, пока урок нельзя вести (он ещё не ближайший по программе). Платформа создаёт ссылку сама,
+  когда урок подходит, — спрашивайте снова и обновляйте занятие.
+- Урок у занятия может смениться, если группа прошла урок не по плану — поэтому опрашивайте регулярно и перезаписывайте.
+- `materials` — адрес материалов урока (раздел 4, тот же ключ).
+
+## 4. Уроки и материалы
 
 `GET /lessons` — все уроки курса по порядку: `{ "lessons": [{ "id": "js/21", "title": "JavaScript #21. Модули: import и export" }, …] }`
 
@@ -86,6 +120,9 @@ curl -H "Authorization: Bearer $KEY" https://metalabs-platform.vercel.app/api/cr
 {
   "id": "js/21",
   "title": "JavaScript #21. Модули: import и export",
+  "description": "Большой script.js делим на файлы: каждый файл отвечает за своё. Так устроен любой проект на React и Node.",
+  "goals": ["Отдать функцию или переменную из файла через export", "Взять её в другом файле через import — в фигурных скобках и без них"],
+  "presentation": "https://metalabs-platform.vercel.app/js/21/",
   "homework": "Каталог по файлам: …",
   "materials": [{ "name": "joint.zip", "what": "практика вместе", "url": "https://metalabs-platform.vercel.app/js/21/materials/joint.zip" }],
   "links": [
@@ -93,13 +130,15 @@ curl -H "Authorization: Bearer $KEY" https://metalabs-platform.vercel.app/api/cr
     { "name": "ТЗ домашки онлайн", "url": "https://metalabs-platform.vercel.app/view/?l=js/21&p=homework" },
     { "name": "Шпаргалка", "url": "https://metalabs-platform.vercel.app/js/21/materials/SUMMARY.md" }
   ],
-  "groupLinks": [{ "groupId": "8hqOKp1s", "url": "https://metalabs-platform.vercel.app/js/21/?live=gcgbwnze" }]
+  "groupLinks": [{ "groupId": "8hqOKp1s", "url": "https://metalabs-platform.vercel.app/js/21/?live=gcgbwnze", "test": "https://metalabs-platform.vercel.app/quiz/?lesson=js/21&g=gcgbwnze" }]
 }
 ```
 
+- `description` — о чём урок; `goals` — «после урока вы сможете» (у части старых уроков пусто).
+- `presentation` — презентация для преподавателя (открывается после входа преподавателя). Ученикам давайте ссылку группы (`groupLinks.url`).
 - `homework` — описание ДЗ текстом (может быть пустым).
-- `groupLinks` — ссылка урока для группы: по ней ученики заходят на урок (трансляция, отметка, задания). У группы, для которой
-  ссылку ещё не создали, её нет: она появится, когда урок подготовят на платформе.
+- `groupLinks` — для каждой группы: `url` — презентация для учеников (урок, трансляция, отметка, задания), `test` — тест после урока.
+  У группы, для которой ссылку ещё не создали, её нет: она появится, когда урок подойдёт по программе.
 
 ## Вопросы
 

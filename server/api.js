@@ -219,6 +219,7 @@ export function createApi() {
     next();
   });
   C.get('/groups', wrap(async (req, res) => res.json(await crm.groupsList())));
+  C.get('/groups/:id/sessions', wrap(async (req, res) => res.json(await crm.groupSessions(req.params.id, `${req.protocol}://${req.get('host')}`))));
   C.get('/attendance', wrap(async (req, res) => res.json(await crm.attendance(req.query.since))));
   C.get('/lessons', wrap(async (req, res) => res.json(crm.lessons())));
   C.get('/lessons/:track/:n', wrap(async (req, res) => res.json(await crm.lesson(`${req.params.track}/${req.params.n}`, `${req.protocol}://${req.get('host')}`))));

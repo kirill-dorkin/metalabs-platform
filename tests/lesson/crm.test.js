@@ -66,7 +66,28 @@ test('CRM: ключ, группы с учениками, посещаемост�
     assert.ok(mat.materials.some((z) => z.url.endsWith('/js/21/materials/joint.zip')));
     assert.ok(mat.homework.length > 20, 'описание ДЗ');
     assert.ok(mat.links.some((l) => l.url.includes('/quiz/?lesson=js/21')));
-    assert.deepEqual(mat.groupLinks.map((x) => [x.groupId, x.url.endsWith('?live=' + code)]), [[g.id, true]]);
+    assert.deepEqual(mat.groupLinks.map((x) => [x.groupId, x.url.endsWith('?live=' + code), x.test.endsWith(`/quiz/?lesson=js/21&g=${code}`)]), [[g.id, true, true]], 'презентация и тест — за группой');
+    assert.match(mat.description, /script\.js делим на файлы/, 'описание урока — с обложки');
+    assert.equal(mat.goals.length, 4); assert.ok(!mat.goals.join(' ').includes('`'), 'цели без разметки');
+    assert.ok(mat.presentation.endsWith('/js/21/'));
     assert.equal((await crm('/lessons/js/99')).status, 404);
+
+    // занятия группы на 2 недели: дата → урок и его ссылки (CRM привязывает к своим занятиям по группе и дате)
+    await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: '19:00' })) });
+    const ses = (await crm(`/groups/${g.id}/sessions`)).data.sessions;
+    assert.ok(ses.length >= 13, 'каждый день две недели');
+    assert.ok(ses.every((x, i) => i === 0 || x.at > ses[i - 1].at), 'по времени');
+    assert.ok(ses[0].lessonId && ses[0].title && ses[0].materials.endsWith('/api/crm/v1/lessons/' + ses[0].lessonId));
+    assert.ok(ses[0].url && ses[0].test, 'ближайший урок — со ссылкой и тестом, даже если кабинет никто не открывал');
+    const first = ses.find((x) => x.lessonId === 'js/21');
+    if (first) assert.ok(first.url.endsWith('?live=' + code), 'существующая ссылка группы, не новая');
+    assert.ok(ses.some((x) => x.url === null), 'дальние уроки — без ссылки, пока её нельзя создать');
+    assert.equal((await crm('/groups/nope/sessions')).status, 404);
+    // группа, для которой ссылки никто не создавал (кабинет не открывали): ближайший урок всё равно со ссылкой
+    const g2 = (await call('POST', '/api/teacher/groups', { title: 'CRM 16', students: 'Ли Анна', position: 'js/10' })).data;
+    await call('PUT', `/api/teacher/groups/${g2.id}/schedule`, { schedule: [{ d: 1, t: '19:00' }, { d: 3, t: '19:00' }, { d: 5, t: '19:00' }] });
+    const s2 = (await crm(`/groups/${g2.id}/sessions`)).data.sessions;
+    assert.equal(s2[0].lessonId, 'js/10');
+    assert.ok(s2[0].url && s2[0].url.includes('/js/10/?live='), 'ссылка ближайшего урока создана сама');
   } finally { process.env.CRM_API_KEY = saved ?? ''; if (saved === undefined) delete process.env.CRM_API_KEY; server.close(); }
 });
