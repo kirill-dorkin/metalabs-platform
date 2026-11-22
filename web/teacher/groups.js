@@ -10,6 +10,7 @@ if (!document.getElementById('smCss')) { const st = document.createElement('styl
 import { programSetup, bindProgram, lessonOptions, editHtml } from './program.js';
 import * as GR from '/app/group-rows.js';
 import { pickNow, inNow } from '/app/today.js';
+import { presenceState, testsState, paceState, careState } from '/app/group-state.js';
 
 const app = $('#app');
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -408,6 +409,29 @@ function showGTab(k, scroll = false) {
   if (scroll && to && $(to)) $(to).scrollIntoView({ block: 'start' });
 }
 
+// Состояние группы с одного взгляда (22.11, docs/UX.md §5у): пять строк — сейчас, по программе, ходят, учатся, внимание.
+// У каждой — точка цветом и слово (web/app/group-state.js); строка ведёт к подробностям ниже; панель — в первом экране
+function spark(vals) {
+  const v = vals.filter((x) => x !== null && x !== undefined).slice(-5);
+  if (!v.length) return '';
+  const h = (x) => Math.max(2, Math.round(x / 5));
+  return `<svg class="gb-spark" viewBox="0 0 ${v.length * 8} 20" width="${v.length * 8}" height="20" aria-hidden="true">${v.map((x, i) => `<rect x="${i * 8}" y="${20 - h(x)}" width="6" height="${h(x)}" rx="1"/>`).join('')}</svg>`;
+}
+function boardHtml(g, an) {
+  const p = an.program, cur = p.current?.[0], track = cur ? p.tracks.find((t) => t.id === cur.track) : null, f = an.forecast;
+  const row = (k, label, st, value, extra, link) => `<${link ? 'a href="#" data-gtab-link="' + link + '"' : 'div'} class="gb-row" data-k="${k}" data-state="${st.state}"><i class="gb-dot" aria-hidden="true"></i><span class="gb-k">${label}</span><span class="gb-v">${value}</span><span class="gb-x">${extra}</span><span class="gb-s">${esc(st.word)}</span></${link ? 'a' : 'div'}>`;
+  const bar = track ? `<span class="gb-bar" style="--p:${Math.round((track.done / track.total) * 100)}%;--c:${esc(track.color)}"><b></b></span>` : '';
+  const care = an.attention.slice(0, 3).map((x) => esc(x.name.split(' ').slice(0, 2).join(' ')) + (x.reasons?.[0] ? ' <span class="muted">(' + esc(x.reasons[0]) + ')</span>' : '')).join(', ') + (an.attention.length > 3 ? ` и ещё ${an.attention.length - 3}` : '');
+  return `<section class="card g-board" id="gNow">
+    <div class="gb-row" data-k="now" data-state="none"><i class="gb-dot" aria-hidden="true"></i><span class="gb-k">Сейчас</span><span class="gb-v" id="gNowBody">…</span><span class="gb-x" id="gNowBtn"></span><span class="gb-s" id="gNowWord">…</span></div>
+    ${row('program', 'По программе', p.set ? paceState(an.pace) : { state: 'none', word: 'место не задано' }, track ? `${esc(track.name)} #${cur.n} из ${track.total}` + (f && f.date ? ` <span class="muted">· блок ${f.block} к ${esc(dateLong(f.date))}</span>` : '') : (p.set ? 'все уроки пройдены' : 'укажите в «Настройках»'), bar, 'lessons')}
+    ${row('presence', 'Ходят', presenceState(an.attendance.presence, an.attendance.threshold), an.attendance.presence !== null && an.attendance.presence !== undefined ? an.attendance.presence + '%' : '—', spark(an.attendance.meetings.map((m) => m.percent)), 'att')}
+    ${row('tests', 'Учатся', testsState(an.tests.passRate), an.tests.passRate !== null && an.tests.passRate !== undefined ? `тест сдают ${an.tests.passRate}%` : '—', spark(an.tests.lessons.map((l) => l.percent)), 'tests')}
+    ${row('care', 'Внимание', careState(an.attention.length), care, '', 'care')}
+    <div class="g-now-list" id="gNowList" hidden></div>
+  </section>`;
+}
+
 // «Сейчас» группы: одна главная кнопка по ситуации (как «Сейчас» на «Сегодня», web/app/today.js) и дела этой группы
 async function loadNow(g) {
   const box = $('#gNowBody');
@@ -424,12 +448,18 @@ async function loadNow(g) {
     if (inPage[x.kind]) return `<a class="${c}" href="#" data-gtab-link="${inPage[x.kind]}">${esc(x.label)}</a>`;
     return `<a class="${c}" href="${esc(x.href)}"${x.blank ? ' target="_blank" rel="noopener"' : ''}>${esc(x.label)}</a>`;
   };
-  let main;
   const own = (t) => String(t || '').split(' · ' + g.title).join('').split(g.title + ' · ').join('').split(g.title + ', ').join('').split(' · ' + g.title).join('').split(g.title).join('').replace(/:\s*,\s*/, ': ').replace(/^[\s·,]+|[\s·,]+$/g, '');
-  if (n && n.kind !== 'none') main = `<div class="g-now-main"><div><b>${esc(own(n.title))}</b><p class="muted">${esc(own(n.sub))}</p></div>${btn({ ...n, support: !!n.support }, true)}</div>`;
-  else if (mine.length) { const x = mine.shift(); main = `<div class="g-now-main"><div><b>${esc(x.text)}</b></div>${btn(x, true)}</div>`; }
-  else main = '<div class="g-now-main"><div><b>Всё сделано</b><p class="muted">Дел по группе нет</p></div></div>';
-  box.innerHTML = main + (mine.length ? `<div class="g-now-list">${mine.map((x) => `<div class="g-now-row"><span>${esc(x.text)}</span>${btn(x, false)}</div>`).join('')}</div>` : '');
+  const row = $('#gNow .gb-row[data-k=now]');
+  let x = null;
+  if (n && n.kind !== 'none') x = { text: own(n.title), sub: own(n.sub), btn: btn({ ...n, support: !!n.support }, true), calm: n.kind === 'prep' };
+  else if (mine.length) { const t = mine.shift(); x = { text: t.text, btn: btn(t, true), calm: false }; }
+  $('#gNowBody').innerHTML = x ? esc(x.text) + (x.sub ? `<small class="gb-sub">${esc(x.sub)}</small>` : '') : 'Дел по группе нет';
+  $('#gNowBtn').innerHTML = x ? x.btn : '';
+  row.dataset.state = !x || x.calm ? 'ok' : 'warn';
+  $('#gNowWord').textContent = !x ? 'всё сделано' : x.calm ? 'готовиться' : 'сделать';
+  const more = $('#gNowList');
+  more.hidden = !mine.length;
+  more.innerHTML = mine.map((t) => `<div class="g-now-row"><span>${esc(t.text)}</span>${btn(t, false)}</div>`).join('');
 }
 
 // ───────── Группа
@@ -488,9 +518,9 @@ async function renderGroup(id) {
   app.innerHTML = `<main class="tq-page">
     <section class="tq-head"><div><nav class="lp-crumbs" aria-label="Где вы"><a href="#/groups">← Группы</a></nav>
       <h1 class="title" style="font-size:40px;margin-top:16px">${esc(g.title)}</h1>
-      <p class="note" style="margin-top:6px">${esc([(g.archived ? 'в архиве · ' : '') + (g.count ? students(g.count) : 'учеников пока нет'), schedText(g.schedule), an.forecast && an.forecast.date ? `блок ${an.forecast.block} закончим ≈ ${dateLong(an.forecast.date)}` : ''].filter(Boolean).join(' · ') || 'Расписание и место в программе — в «Настройках» внизу')}</p></div>
+      <p class="note" style="margin-top:6px">${esc([(g.archived ? 'в архиве · ' : '') + (g.count ? students(g.count) : 'учеников пока нет'), schedText(g.schedule)].filter(Boolean).join(' · ') || 'Расписание и место в программе — в «Настройках» внизу')}</p></div>
     </div></section>
-    <section class="card g-now" id="gNow"><div id="gNowBody"><p class="note">Загружаю…</p></div>    </section>
+    ${boardHtml(g, an)}
     ${mergeBanner(g, mg)}
     ${mg && mg.into || an.program.set ? '' : programSetup(g)}
     <section class="g-sec" id="gLessons" data-gpane="lessons"><h2 class="g-h">Уроки</h2>${lessonsCard(g, an, j)}</section>

@@ -1457,6 +1457,17 @@ test('страница группы одной лентой без повтор�
   assert.deepEqual(await evaluate('["#gNow", "#gLessons", "#gStudents", "#gSettings"].map((s) => document.querySelector(s).getBoundingClientRect().top).every((t, i, a) => i === 0 || t > a[i - 1])'), true, 'порядок сверху вниз');
   assert.ok(await waitFor('document.querySelectorAll("#gNow .btn.main").length <= 1'), 'не больше одной главной кнопки');
   assert.equal(await evaluate('document.querySelector("#gSettings").open'), false, 'настройки свёрнуты');
+  // с одного взгляда (22.11, docs/UX.md §5у): пять строк — сейчас, по программе, ходят, учатся, внимание; у каждой цвет и слово; в первом экране
+  assert.ok(await waitFor('document.querySelectorAll("#gNow .gb-row").length === 5'), 'пять строк состояния');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#gNow .gb-row")].map((r) => r.dataset.k)'), ['now', 'program', 'presence', 'tests', 'care']);
+  assert.ok(await evaluate('[...document.querySelectorAll("#gNow .gb-row")].every((r) => ["ok", "warn", "bad", "none"].includes(r.dataset.state) && r.querySelector(".gb-s").textContent.trim())'), 'цвет и слово');
+  assert.ok(await evaluate('document.querySelector("#gNow").getBoundingClientRect().bottom <= innerHeight'), 'вся панель — в первом экране');
+  await tap('#gNow .gb-row[data-k=presence]');
+  assert.ok(await waitFor('!document.querySelector("[data-gpane=att]").hidden'), '«Ходят» → посещаемость');
+  await tap('#gNow .gb-row[data-k=care]');
+  assert.ok(await waitFor('!document.querySelector("[data-gpane=care]").hidden'), '«Внимание» → список');
+  await tap('#gStudents [data-seg=students]');
+  await evaluate('scrollTo(0, 0)');
   // без повторов (22.11, docs/UX.md §5т): название группы — один раз; «следующий» — у одного урока
   assert.ok(await waitFor('!/Загружаю/.test(document.querySelector("#gNow").innerText)'));
   assert.equal(await evaluate(`document.querySelector('main').innerText.split(${JSON.stringify(seed.g.title)}).length - 1`), 1, 'название группы на странице — один раз');

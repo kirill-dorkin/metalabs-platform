@@ -610,3 +610,22 @@ a.ss-row.done:hover { background: var(--hover); }
 .gl-row { grid-template-columns: 48px minmax(0, 1fr) 190px 100px 100px; }
 .gl-row .t { white-space: normal; }
 @media (max-width: 760px) { .gl-row { grid-template-columns: 36px minmax(0, 1fr) auto; } }
+/* 22.11 состояние группы с одного взгляда (docs/UX.md §5у): точка цветом + слово; строка ведёт к подробностям */
+.g-board { margin-top: 16px; padding: 8px 24px; display: grid; }
+.gb-row { display: grid; grid-template-columns: 10px 120px minmax(0, 1fr) auto 120px; gap: 14px; align-items: center; min-height: 48px; padding: 8px 0; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.gb-row:first-child { border-top: 0; }
+a.gb-row:hover { background: var(--hover); margin: 0 -12px; padding-left: 12px; padding-right: 12px; border-radius: var(--r-ctl); }
+.gb-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line-2); }
+.gb-row[data-state=ok] .gb-dot { background: var(--ok); }
+.gb-row[data-state=warn] .gb-dot { background: var(--warn); }
+.gb-row[data-state=bad] .gb-dot { background: var(--bad, #e5484d); }
+.gb-k { color: var(--muted); font-size: 14px; }
+.gb-v { font-weight: 600; font-size: 16px; }
+.gb-s { text-align: right; font-size: 13px; color: var(--muted); }
+.gb-row[data-state=bad] .gb-s { color: var(--bad, #e5484d); }
+.gb-row[data-state=warn] .gb-s { color: var(--warn); }
+.gb-spark rect { fill: var(--muted); opacity: .55; }
+.gb-bar { display: block; width: 120px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.gb-bar b { display: block; height: 100%; width: var(--p); background: var(--c, var(--brand)); }
+@media (max-width: 760px) { .gb-row { grid-template-columns: 10px minmax(0, 1fr) auto; } .gb-k { grid-column: 2; } .gb-v { grid-column: 2 / -1; } .gb-x { display: none; } .gb-s { grid-row: 1; grid-column: 3; } }
+.gb-sub { display: block; font-weight: 400; font-size: 13px; color: var(--muted); margin-top: 2px; }
