@@ -3,7 +3,7 @@
 //   #/groups         группы: список учеников и журнал          #/exams   итоговые тесты блоков
 //   #/bank/exam/<b>  вопросы итогового теста                     #/admin   база: копии и перенос
 //   #/students  все ученики (#/students/<id> — карточка)
-//   #/trials  «Пробные» (менеджер, руководитель, владелец; у менеджера кабинет — только «Пробные» и «Ученики», web/teacher/manager.js)
+//   #/trials  «Пробные» (менеджер, руководитель, владелец; у менеджера кабинет — «Сегодня», «Пробные» и «Ученики», web/teacher/manager.js)
 //   #/  «Сегодня»       #/program  «Программа курса» (home.js; с 21.11 — разделы кабинета: меню и верхняя панель не перезагружаются)
 // Старые адреса (/ и /?view=program у преподавателя, #/lessons, #/bank/lessons) ведут на новые; #/schedule (вкладка «Расписание» убрана 21.11) — на «Сегодня».
 import { $, $$, api, esc, credit } from '/app/core.js';
@@ -90,11 +90,12 @@ async function routeInner() {
   // название вкладки браузера — раздел (страница может уточнить: «Сегодня», «Программа курса»)
   document.title = (({ trials: 'Пробные', home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', program: 'Программа курса', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
   try {
-    // менеджер (23.11): только «Пробные» и «Ученики» (поиск и карточка без журнала); главная — «Пробные»
+    // менеджер (23.11, 24.11): «Сегодня» (главная), «Пробные» и «Ученики» (поиск и карточка без журнала)
     if (window.MLU?.role === 'manager') {
-      if (section === 'students') await (rest[0] ? mgr.renderCard(rest[0]) : mgr.renderPeople(query));
+      if (!section) await mgr.renderToday();
+      else if (section === 'students') await (rest[0] ? mgr.renderCard(rest[0]) : mgr.renderPeople(query));
       else if (section === 'trials') await mgr.renderTrials();
-      else return location.replace('#/trials');
+      else return toHome();
     }
     else if (!section) await home.renderToday(app);
     else if (section === 'trials') await mgr.renderTrials();

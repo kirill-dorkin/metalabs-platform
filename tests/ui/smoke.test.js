@@ -1597,6 +1597,11 @@ test('менеджер: записать на пробный, найти уче�
   assert.ok(await waitFor("getComputedStyle(document.getElementById('guestQrBtn')).display !== 'none'"), 'кнопка «QR для гостей» у преподавателя');
   await evaluate("document.getElementById('guestQrBtn').click()");
   assert.ok(await waitFor("document.querySelector('.mlqr .box svg') && /Подключились гости/.test(document.querySelector('.mlqr').innerText)"), 'экран QR для гостей');
+  // 24.11: со второго экрана преподавателя — «QR для гостей на проекторе» (сообщение презентации): убрать и показать снова
+  await evaluate(`new BroadcastChannel('ml-presenter').postMessage({ type: 'guestqr', code: ${JSON.stringify(seed.code)} })`);
+  assert.ok(await waitFor("!document.querySelector('.mlqr')"), 'второй экран убрал QR гостей');
+  await evaluate(`new BroadcastChannel('ml-presenter').postMessage({ type: 'guestqr', code: ${JSON.stringify(seed.code)} })`);
+  assert.ok(await waitFor("document.querySelector('.mlqr .box svg')"), 'второй экран показал QR гостей на проекторе');
   // гость по этому QR: сразу имя и телефон; без телефона — нельзя
   await evaluate("localStorage.removeItem('mlp_device')");
   await open(`/js/14/?live=${seed.code}&guest=1`, { teacher: false });
@@ -1615,9 +1620,11 @@ test('менеджер: записать на пробный, найти уче�
     await cdp('Page.navigate', { url: base + '/teacher/' });
     assert.ok(await waitFor('document.querySelector("#loginForm #login")'));
     await evaluate(`(() => { document.querySelector('#login').value = 'ui-manager'; document.querySelector('#pw').value = ${JSON.stringify(m.password)}; document.querySelector('#loginForm').requestSubmit(); })()`);
-    assert.ok(await waitFor('document.querySelector("#trialForm")'), 'главная менеджера — «Пробные»');
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Пробные', 'Ученики']);
+    assert.ok(await waitFor('document.querySelector("#mgToday")'), 'главная менеджера — «Сегодня»');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Пробные', 'Ученики']);
     assert.equal(await evaluate('!!document.querySelector(".shell-bell")'), false, 'без уведомлений преподавателя');
+    await evaluate("location.hash = '#/trials'");
+    assert.ok(await waitFor('document.querySelector("#trialForm [data-copy-link]")'), '«Пробные»: форма и ссылка для записи');
     // записать: без занятия — подсказка; имя, телефон, нажать занятие — «Записан»
     await evaluate("(() => { const f = document.querySelector('#trialForm'); f.fullName.value = 'Сыдыков Айбек'; f.phone.value = '0700 123 456'; })()");
     await tap('#trialForm button[type=submit]');
@@ -1643,9 +1650,64 @@ test('менеджер: записать на пробный, найти уче�
     assert.ok(await waitFor("document.querySelector('.mg-head h1')?.innerText === 'Сапарова Айым'"), 'карточка ученика');
     assert.match(await evaluate("document.querySelector('#app').innerText"), /UI пробная[\s\S]*Посещаемость[\s\S]*Учёба[\s\S]*Следующее занятие[\s\S]*Контакты[\s\S]*Данные на/);
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'карточка с телефона — без прокрутки вбок');
-    // кабинет преподавателя менеджеру закрыт: «Сегодня» ведёт на «Пробные»
+    // кабинет преподавателя менеджеру закрыт: чужой раздел ведёт на «Сегодня» менеджера
     await evaluate("location.hash = '#/groups'");
-    assert.ok(await waitFor("location.hash === '#/trials' && document.querySelector('#trialForm')"), 'чужой раздел — на «Пробные»');
+    assert.ok(await waitFor("location.hash === '#/' && document.querySelector('#mgToday')"), 'чужой раздел — на «Сегодня»');
+    assert.deepEqual(errors(), []);
+  } finally {
+    cookie = saved;
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  }
+});
+
+// 24.11 запись по ссылке и «Сегодня» менеджера (docs/SCENARIOS.md «Пробный урок», docs/UX.md §5ц): человек с телефона открывает
+// /trial/ → выбирает время (без названия группы) → фамилия и имя, телефон → «Вы записаны»; у менеджера на «Сегодня» — дело
+// «Записался сам по ссылке» с кнопкой «Подтвердить» (WhatsApp с готовым текстом) → «Готово» убирает дело, «Вернуть» — возвращает
+test('запись на пробный по ссылке с телефона → у менеджера на «Сегодня» дело «Подтвердить» → «Готово» и «Вернуть»', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const staff = await import('../../server/services/staff.js');
+  const m = await staff.create({ name: 'Нурай Менеджер', login: 'ui-manager2', role: 'manager' });
+  const saved = cookie;
+  try {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await open('/trial/', { teacher: false });
+    assert.ok(await waitFor("document.querySelectorAll('.tr-day-btn').length >= 6 && document.querySelectorAll('.tr-slot').length >= 1"), 'сначала дни, под ними — время выбранного дня');
+    await tap('.tr-day-btn:nth-child(2)');
+    assert.equal(await evaluate("document.querySelector('.tr-day-btn:nth-child(2)').getAttribute('aria-pressed')"), 'true', 'выбранный день отмечен');
+    assert.equal(await evaluate("/UI пробная/.test(document.body.innerText)"), false, 'внутреннее название группы не видно');
+    await tap('.tr-send');
+    assert.ok(await waitFor("/Выберите время/.test(document.querySelector('#err-slot').innerText)"), 'без времени — подсказка у времени');
+    await tap('.tr-slot');
+    assert.equal(await evaluate("document.querySelectorAll('.tr-slot[aria-pressed=true]').length"), 1, 'выбранное время отмечено');
+    await evaluate("document.querySelector('[name=fullName]').value = 'Типо'; document.querySelector('[name=phone]').value = '0700 444 555'");
+    await tap('.tr-send');
+    assert.ok(await waitFor("!document.querySelector('#err-fullName').hidden"), 'плохое имя — ошибка у поля имени');
+    await evaluate("document.querySelector('[name=fullName]').value = 'Касымова Дана'");
+    await tap('.tr-send');
+    assert.ok(await waitFor("/Вы записаны, Дана/.test(document.querySelector('h1')?.innerText || '')"), '«Вы записаны»');
+    assert.match(await evaluate("document.querySelector('#app').innerText"), /Менеджер напишет вам в WhatsApp[\s\S]*QR «Для гостей»/);
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'запись с телефона — без прокрутки вбок');
+    assert.deepEqual(errors(), []);
+
+    // менеджер: «Сегодня» → дело «Записался сам по ссылке»
+    await cdp('Network.clearBrowserCookies');
+    await cdp('Page.navigate', { url: base + '/teacher/' });
+    assert.ok(await waitFor('document.querySelector("#loginForm #login")'));
+    await evaluate(`(() => { document.querySelector('#login').value = 'ui-manager2'; document.querySelector('#pw').value = ${JSON.stringify(m.password)}; document.querySelector('#loginForm').requestSubmit(); })()`);
+    assert.ok(await waitFor('document.querySelector("#mgToday [data-copy-link]")'), '«Сегодня»: ссылка для записи');
+    assert.match(await evaluate("document.querySelector('.mg-share-row a.wa-btn').href"), /wa\.me\/\?text=.*%2Ftrial%2F/, '«Отправить в WhatsApp» — со ссылкой');
+    assert.ok(await waitFor("[...document.querySelectorAll('.mg-todo')].some((r) => /Записался сам по ссылке[\\s\\S]*Касымова Дана/.test(r.innerText))"), 'дело «Подтвердить»');
+    const row = "[...document.querySelectorAll('.mg-todo')].find((r) => /Касымова Дана/.test(r.innerText))";
+    assert.match(await evaluate(`${row}.querySelector('a.wa-btn').href`), /wa\.me\/996700444555\?text=/, '«Подтвердить» — WhatsApp с готовым текстом');
+    await evaluate(`${row}.querySelector('button[data-done]').setAttribute('id', 'doneBtn')`);
+    await tap('#doneBtn');
+    assert.ok(await waitFor(`!${row}`), '«Готово» — дело ушло');
+    await evaluate("[...document.querySelectorAll('.toast button')].find((b) => b.innerText === 'Вернуть').click()");
+    assert.ok(await waitFor(`!!${row}`), '«Вернуть» — дело снова в списке');
+    assert.ok(await evaluate("/Пробные сегодня/.test(document.querySelector('#mgToday').innerText)"));
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, '«Сегодня» с телефона — без прокрутки вбок');
+    // «Пробные»: запись видна с пометкой «записался сам»
+    await evaluate("location.hash = '#/trials'");
+    assert.ok(await waitFor("/Касымова Дана[\\s\\S]*записался сам по ссылке/.test(document.querySelector('#app').innerText)"));
     assert.deepEqual(errors(), []);
   } finally {
     cookie = saved;

@@ -1,5 +1,7 @@
 // Кабинет менеджера (23.11, Кирилл: «менеджер легко записывает человека буквально на завтра, находит любого ученика
-// и даёт по нему надёжные данные; ничего лишнего»). Два раздела:
+// и даёт по нему надёжные данные; ничего лишнего»). Три раздела (24.11, docs/UX.md §5ц):
+//   #/              «Сегодня»: ссылка для записи (человек записывается сам), дела с готовым сообщением в WhatsApp и «Готово»,
+//                   пробные и гости сегодня — ждём / на уроке / был с … до … / не пришёл. Обновляется сама раз в минуту.
 //   #/trials        «Пробные»: записать (имя, телефон, занятие — кнопкой), кто записан и пришёл ли (сам — по QR «Для гостей»),
 //                   кто пришёл посмотреть без записи. Руководитель и владелец видят то же.
 //   #/students      «Ученики»: поиск по фамилии, имени или телефону; #/students/<id> — карточка: контакты, посещаемость,
@@ -22,9 +24,18 @@ function dayName(t, now = Date.now()) {
 }
 const firstName = (full) => String(full).split(' ')[1] || String(full).split(' ')[0];
 const WA_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.5z"/></svg>';
-const wa = (phone, label, text) => (phone ? `<a class="wa-btn" href="https://wa.me/${esc(phone)}${text ? '?text=' + encodeURIComponent(text) : ''}" target="_blank" rel="noopener">${WA_ICON}<span>${esc(label)}</span></a>` : '');
-const invite = (t) => `Здравствуйте, ${firstName(t.fullName)}! Вы записаны на пробный урок MetaLabs: ${date(t.at)}, в ${time(t.at)}. `
-  + 'На уроке отсканируйте телефоном QR «Для гостей» на экране — урок откроется у вас на телефоне.';
+const wa = (phone, label, text, attrs = '') => (phone ? `<a class="wa-btn"${attrs} href="https://wa.me/${esc(phone)}${text ? '?text=' + encodeURIComponent(text) : ''}" target="_blank" rel="noopener">${WA_ICON}<span>${esc(label)}</span></a>` : '');
+const QR_HINT = 'На уроке отсканируйте телефоном QR «Для гостей» на экране — урок откроется у вас на телефоне.';
+const invite = (t) => `Здравствуйте, ${firstName(t.fullName)}! Вы записаны на пробный урок MetaLabs: ${date(t.at)}, в ${time(t.at)}. ` + QR_HINT;
+const trialLink = () => location.origin + '/trial/';
+const linkText = () => 'Запишитесь на пробный урок MetaLabs: выберите удобное время по ссылке ' + trialLink();
+// был на уроке: «на уроке с 18:58 · 25 мин» (идёт) или «был 18:58–20:10 · 72 мин»; онлайн — с пометкой
+const visitText = (v) => (v.live ? `На уроке с ${time(v.from)} · ${v.minutes} мин` : `Был ${time(v.from)}–${time(v.to)} · ${v.minutes} мин`) + (v.place === 'online' ? ', онлайн' : '');
+const linkBox = (lead) => `<div class="mg-share"><p class="note">${lead}</p><div class="mg-share-row"><code>${esc(trialLink().replace(/^https?:\/\//, ''))}</code>
+  <button type="button" class="btn${lead.startsWith('Отправьте') ? ' main' : ''}" data-copy-link>Скопировать</button><a class="wa-btn" href="https://wa.me/?text=${encodeURIComponent(linkText())}" target="_blank" rel="noopener">${WA_ICON}<span>Отправить в WhatsApp</span></a></div></div>`;
+async function copyLink() {
+  try { await navigator.clipboard.writeText(linkText()); toast('Ссылка скопирована вместе с текстом — вставьте в сообщение'); } catch { toast('Не удалось скопировать: ' + trialLink()); }
+}
 
 // ───────── Пробные
 const STATE = {
@@ -47,15 +58,15 @@ function slotPicker(slots, chosen, now) {
   }).join('')}</div></div>`).join('') + '</div>';
 }
 
-function trialRow(t) {
-  const [label, cls] = STATE[t.state];
-  const state = t.state === 'came' ? `${label} · ${t.visit.minutes} мин${t.visit.place === 'online' ? ', онлайн' : ''}` : label;
+function trialRow(t, now) {
+  const [label, cls] = t.state === 'wait' && now >= t.at ? ['Ещё не пришёл', 'mid'] : STATE[t.state]; // урок начался, а его нет
+  const state = t.state === 'came' ? visitText(t.visit) : label;
   const acts = t.state === 'cancelled'
     ? `<button type="button" class="text-btn" data-restore="${esc(t.id)}">Вернуть</button>`
     : t.state === 'came' ? '' : `<button type="button" class="text-btn" data-move="${esc(t.id)}">Перенести</button><button type="button" class="text-btn" data-cancel="${esc(t.id)}">Отменить</button>`;
   return `<div class="mg-row${t.state === 'cancelled' ? ' off' : ''}" id="t-${esc(t.id)}">
     <span class="mg-time">${time(t.at)}</span>
-    <span class="mg-who"><b>${esc(t.fullName)}</b><small>${esc(formatPhone(t.phone))} · ${esc(t.group)}${t.title ? ' · ' + esc(t.title) : ''}</small>${t.note ? `<small class="mg-note">${esc(t.note)}</small>` : ''}</span>
+    <span class="mg-who"><b>${esc(t.fullName)}</b><small>${esc(formatPhone(t.phone))} · ${esc(t.group)}${t.title ? ' · ' + esc(t.title) : ''}${t.self ? ' · записался сам по ссылке' : ''}</small>${t.note ? `<small class="mg-note">${esc(t.note)}</small>` : ''}</span>
     <span class="mg-state ${cls}">${esc(state)}</span>
     <span class="mg-act">${t.state === 'wait' ? wa(t.phone, 'Напомнить', invite(t)) : wa(t.phone, 'Написать')}${acts}</span>
   </div>`;
@@ -64,7 +75,7 @@ function trialRow(t) {
 function groupByDay(list, now) {
   const out = new Map();
   for (const t of list) { const k = dayKey(t.at); if (!out.has(k)) out.set(k, []); out.get(k).push(t); }
-  return [...out.values()].map((l) => `<div class="mg-day"><b>${esc(dayName(l[0].at, now))}</b>${l.map(trialRow).join('')}</div>`).join('');
+  return [...out.values()].map((l) => `<div class="mg-day"><b>${esc(dayName(l[0].at, now))}</b>${l.map((t) => trialRow(t, now)).join('')}</div>`).join('');
 }
 
 export async function renderTrials(flash = null) {
@@ -72,13 +83,14 @@ export async function renderTrials(flash = null) {
   try { [slots, data] = await Promise.all([api('/api/manager/slots'), api('/api/manager/trials')]); } catch (e) { return fail(e); }
   const now = data.now;
   let chosen = '';
-  const ahead = data.trials.filter((t) => t.state === 'wait' || (t.state === 'cancelled' && t.at > now));
+  const ahead = data.trials.filter((t) => t.state === 'wait' || (t.state === 'cancelled' && t.at > now) || t.visit?.live); // сидит на уроке — ещё не «прошли»
   const past = data.trials.filter((t) => !ahead.includes(t)).reverse();
   app.innerHTML = `<main class="tq-page mg-page">
     ${flash ? `<section class="card mg-done" role="status"><div><b>Записан: ${esc(flash.fullName)}</b><span>${esc(dayName(flash.at, now))}, ${time(flash.at)} · ${esc(flash.group)}</span></div>
       ${wa(flash.phone, 'Отправить приглашение', invite(flash))}</section>` : ''}
     <form class="card mg-form" id="trialForm" novalidate>
       <h2>Записать на пробный урок</h2>
+      ${linkBox('Или отправьте ссылку: человек выберет время сам, запись появится здесь и на «Сегодня».')}
       <div class="mg-fields">
         <label class="field"><span>Фамилия и имя</span><input class="input" name="fullName" autocomplete="off" autocapitalize="words" placeholder="Сыдыков Айбек" required></label>
         <label class="field"><span>Телефон (WhatsApp)</span><input class="input" name="phone" type="tel" inputmode="tel" autocomplete="off" placeholder="0700 123 456" required></label>
@@ -93,7 +105,7 @@ export async function renderTrials(flash = null) {
     ${past.length ? `<section class="card"><h2>Прошли</h2>${groupByDay(past, now)}</section>` : ''}
     ${data.walkIns.length ? `<section class="card"><h2>Пришли посмотреть без записи</h2><p class="note">Подключились к уроку по QR «Для гостей» за 2 недели. Свяжитесь с ними.</p>
       ${data.walkIns.map((w) => `<div class="mg-row"><span class="mg-time">${short(w.at)}</span><span class="mg-who"><b>${esc(w.name)}</b><small>${esc(w.phone ? formatPhone(w.phone) : w.contact || 'без телефона')} · ${esc(w.group)}${w.title ? ' · ' + esc(w.title) : ''}</small></span>
-        <span class="mg-state ok">${w.minutes} мин${w.place === 'online' ? ', онлайн' : ''}</span><span class="mg-act">${wa(w.phone, 'Написать')}</span></div>`).join('')}</section>` : ''}
+        <span class="mg-state ok">${esc(visitText(w))}</span><span class="mg-act">${wa(w.phone, 'Написать')}</span></div>`).join('')}</section>` : ''}
   </main>`;
 
   const form = $('#trialForm'), err = $('#trialErr');
@@ -117,6 +129,7 @@ export async function renderTrials(flash = null) {
 
   let moving = null; // запись, которую переносим: выбор занятия — в той же строке
   app.onclick = async (e) => {
+    if (e.target.closest('[data-copy-link]')) return copyLink();
     const slot = e.target.closest('[data-slot]');
     if (slot && moving) {
       const [groupId, at] = slot.dataset.slot.split('|');
@@ -146,6 +159,72 @@ export async function renderTrials(flash = null) {
       renderTrials();
     } catch (x) { toast(x.message); }
   };
+}
+
+// ───────── Сегодня
+// дело → почему оно, кнопка WhatsApp с готовым текстом; нажал кнопку или «Готово» — дело уходит (с «Вернуть»)
+const hello = (t) => `Здравствуйте, ${firstName(t.fullName)}! Это MetaLabs. `;
+const TODO = {
+  confirm: { why: 'Записался сам по ссылке', btn: 'Подтвердить', text: (t) => hello(t) + `Вы записались на пробный урок: ${date(t.at)}, в ${time(t.at)}. ` + QR_HINT },
+  walkin: { why: 'Пришёл посмотреть без записи', btn: 'Написать', text: (t) => hello(t) + `Вы были у нас на уроке ${short(t.at)}. Как вам урок? Остались вопросы?` },
+  after: { why: 'Был на пробном', btn: 'Спросить, как прошло', text: (t) => hello(t) + `Спасибо, что пришли на пробный урок ${short(t.at)}. Как вам урок? Остались вопросы?` },
+  missed: { why: 'Не пришёл на пробный', btn: 'Предложить другое время', text: (t) => hello(t) + `Не получилось прийти на пробный урок ${short(t.at)}? Можем записать на другое время — когда вам удобно?` },
+  remind: { why: 'Напомнить о пробном', btn: 'Напомнить', text: (t, now) => hello(t) + `Напоминаем: ${dayKey(t.at) === dayKey(now) ? 'сегодня' : 'завтра'}, ${short(t.at)}, в ${time(t.at)} пробный урок. ` + QR_HINT },
+};
+const MARK = { confirm: 'confirm', remind: 'remind', after: 'follow', missed: 'follow' };
+const markUrl = (x) => (x.kind === 'walkin' ? `/api/manager/guests/${encodeURIComponent(x.id)}/mark` : `/api/manager/trials/${encodeURIComponent(x.id)}/mark`);
+
+function todoRow(x, i, now) {
+  const k = TODO[x.kind];
+  const ctx = x.kind === 'walkin' || x.kind === 'after' ? `${short(x.at)} · ${visitText(x.kind === 'after' ? x.visit : x)}` : `${dayName(x.at, now)}, ${time(x.at)}`;
+  const phone = x.phone ? formatPhone(x.phone) : (x.contact || 'без телефона');
+  return `<div class="mg-row mg-todo" data-i="${i}">
+    <span class="mg-who"><span class="mg-why">${esc(k.why)}</span><b>${esc(x.fullName)}</b><small>${esc(ctx)} · ${esc(x.group)}${x.title ? ' · ' + esc(x.title) : ''} · ${esc(phone)}</small></span>
+    <span class="mg-act">${wa(x.phone, k.btn, k.text(x, now), ` data-done="${i}"`)}<button type="button" class="text-btn" data-done="${i}">Готово</button></span>
+  </div>`;
+}
+function todayState(x, now) {
+  if (x.type === 'walkin') return [visitText(x), 'ok'];
+  if (x.state === 'came') return [visitText(x.visit), 'ok'];
+  if (x.state === 'missed') return ['Не пришёл', 'bad'];
+  return now < x.at ? ['Ждём', ''] : ['Ещё не пришёл', 'mid'];
+}
+function todayRow(x, now) {
+  const [st, cls] = todayState(x, now);
+  return `<div class="mg-row">
+    <span class="mg-time">${time(x.at)}</span>
+    <span class="mg-who"><b>${esc(x.fullName)}</b><small>${x.type === 'walkin' ? 'без записи · ' : ''}${esc(x.group)}${x.title ? ' · ' + esc(x.title) : ''}</small></span>
+    <span class="mg-state ${cls}">${esc(st)}</span>
+  </div>`;
+}
+
+let todayTimer = null;
+export async function renderToday() {
+  let d;
+  try { d = await api('/api/manager/today'); } catch (e) { return fail(e); }
+  const now = d.now;
+  app.innerHTML = `<main class="tq-page mg-page" id="mgToday">
+    <section class="card"><h2>Ссылка для записи на пробный</h2>${linkBox('Отправьте человеку: он сам выберет время, запись появится в делах ниже.')}</section>
+    <section class="card"><h2>Дела${d.todo.length ? ` <span class="muted">${d.todo.length}</span>` : ''}</h2>
+      ${d.todo.length ? d.todo.map((x, i) => todoRow(x, i, now)).join('') : '<p class="note">Дел нет. Новые записи по ссылке, гости с урока и кому напомнить появятся здесь сами.</p>'}</section>
+    <section class="card"><h2>Пробные сегодня${d.today.length ? ` <span class="muted">${d.today.length}</span>` : ''}</h2>
+      ${d.today.length ? d.today.map((x) => todayRow(x, now)).join('') : '<p class="note">Сегодня никто не записан и гостей не было. Когда гость на уроке отсканирует QR «Для гостей», он появится здесь: когда пришёл, сколько был, когда ушёл.</p>'}</section>
+  </main>`;
+  app.onclick = async (e) => {
+    if (e.target.closest('[data-copy-link]')) return copyLink();
+    const b = e.target.closest('[data-done]');
+    if (!b) return;
+    const x = d.todo[Number(b.dataset.done)];
+    const body = (on) => (x.kind === 'walkin' ? { on } : { kind: MARK[x.kind], on });
+    try {
+      await api(markUrl(x), { method: 'POST', body: body(true) });
+      toast('Готово: ' + x.fullName, 6000, { label: 'Вернуть', run: async () => { await api(markUrl(x), { method: 'POST', body: body(false) }); if (document.getElementById('mgToday')) renderToday(); } });
+      renderToday();
+    } catch (x2) { toast(x2.message); }
+  };
+  // идёт урок — минуты гостей растут: обновить раз в минуту, пока «Сегодня» открыто и вкладка на виду
+  clearInterval(todayTimer);
+  todayTimer = setInterval(() => { if (!document.getElementById('mgToday')) clearInterval(todayTimer); else if (!document.hidden) renderToday(); }, 60_000);
 }
 
 // ───────── Ученики: поиск

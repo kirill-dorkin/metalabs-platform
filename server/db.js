@@ -537,6 +537,13 @@ const MIGRATIONS = [
   ['students', 'care_note', 'TEXT'],
   ['students', 'care_until', 'BIGINT'],
   ['students', 'care_at', 'BIGINT'],
+  // кабинет менеджера (24.11, docs/UX.md §5ц): откуда запись ('self' — сам по ссылке /trial/, иначе менеджер) и дела менеджера:
+  // подтвердил запись, напомнил накануне, написал после урока; гостю без записи — написал после урока
+  ['trials', 'source', 'TEXT'],
+  ['trials', 'confirmed_at', 'BIGINT'],
+  ['trials', 'reminded_at', 'BIGINT'],
+  ['trials', 'followed_at', 'BIGINT'],
+  ['lesson_guests', 'followed_at', 'BIGINT'],
 ];
 
 // Версия схемы: если в базе та же — при запуске сервера ничего не создаём и не проверяем (один запрос вместо десятков)

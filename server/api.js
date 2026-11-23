@@ -237,9 +237,15 @@ export function createApi() {
   M.post('/trials', wrap(async (req, res) => res.json(await trials.create(req.body || {}, req.user.id))));
   M.post('/trials/:id/move', wrap(async (req, res) => res.json(await trials.move(req.params.id, req.body || {}))));
   M.post('/trials/:id/cancel', wrap(async (req, res) => res.json(await trials.cancel(req.params.id, req.body?.on !== false))));
+  M.post('/trials/:id/mark', wrap(async (req, res) => res.json(await trials.mark(req.params.id, req.body?.kind, req.body?.on !== false))));
+  M.post('/guests/:id/mark', wrap(async (req, res) => res.json(await trials.markGuest(req.params.id, req.body?.on !== false))));
+  M.get('/today', wrap(async (req, res) => res.json(await trials.today())));
   M.get('/people', wrap(async (req, res) => res.json(await manager.people())));
   M.get('/students/:id', wrap(async (req, res) => res.json(await manager.card(req.params.id))));
   api.use('/manager', M);
+  // запись на пробный по ссылке /trial/ (24.11, docs/UX.md §5ц): без входа; занятия — без внутренних данных; запись — с лимитом частоты
+  api.get('/trial/slots', rateLimit(60), wrap(async (req, res) => res.json(await trials.publicSlots())));
+  api.post('/trial', dbLimit('trial', 10), wrap(async (req, res) => res.json(await trials.selfBook(req.body || {}))));
   // ссылка для саппорта: список посещаемости занятия по секретному коду (живёт час)
   api.get('/share/:token', rateLimit(120), wrap(async (req, res) => res.json(await share.view(req.params.token))));
   // личная страница ученика и родителя по секретной ссылке: все уроки, только этот ученик

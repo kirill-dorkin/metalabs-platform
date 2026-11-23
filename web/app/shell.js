@@ -160,7 +160,7 @@ function examLive(el) {
 }
 
 // что видно в меню по роли (23.11, docs/TZ.md §3.0): учитель — Сегодня, Мои группы, Уроки курса; руководитель и владелец — всё и «Сотрудники»
-const ROLE_NAV = { teacher: ['home', 'groups', 'program'], manager: ['trials', 'students'] };
+const ROLE_NAV = { teacher: ['home', 'groups', 'program'], manager: ['home', 'trials', 'students'] };
 export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS).map((x) => (role === 'teacher' && x[0] === 'groups' ? [x[0], x[1], 'Мои группы', x[3]] : role === 'teacher' && x[0] === 'program' ? [x[0], x[1], 'Уроки курса', x[3]] : x));
   el.classList.add('shell');

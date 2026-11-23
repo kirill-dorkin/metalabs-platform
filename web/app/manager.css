@@ -84,3 +84,19 @@
   .mg-link { grid-template-columns: minmax(0, 1fr) auto; }
 }
 .mg-page .wa-btn span { display: inline !important; }
+
+/* «Сегодня» менеджера (24.11, docs/UX.md §5ц): ссылка для записи, дела, пробные сегодня */
+.mg-share .note { margin: 0 0 10px; }
+.mg-share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mg-share-row code { font: 500 14px var(--mono); padding: 8px 10px; border-radius: var(--r-ctl, 8px); background: var(--surface-2, var(--hover)); overflow-wrap: anywhere; }
+.mg-share-row .btn { height: 36px; padding: 0 16px; }
+.mg-share-row .wa-btn { height: 36px; }
+.mg-form .mg-share { padding: 12px 14px; border-radius: var(--r-ctl, 10px); border: 1px dashed var(--line-2); }
+.mg-todo { grid-template-columns: minmax(0, 1fr) auto; }
+.card > h2 + .mg-row { border-top: 0; padding-top: 0; }
+.mg-why { font-size: 12px; font-weight: 600; color: var(--mid); }
+@media (max-width: 640px) {
+  .mg-todo { grid-template-columns: minmax(0, 1fr); }
+  .mg-todo .mg-act { grid-column: 1; }
+  .mg-share-row code { flex: 1 1 100%; }
+}
