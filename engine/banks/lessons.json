@@ -1,6 +1,6 @@
 {
  "slidesUrl": "",
- "generated": "2026-11-19",
+ "generated": "2026-11-23",
  "lessons": [
   {
    "id": "html/01",
@@ -1810,7 +1810,7 @@
     {
      "id": "git-github",
      "skill": "idea",
-     "slide": 3,
+     "slide": 4,
      "type": "single",
      "text": "Чем Git отличается от GitHub?",
      "options": [
@@ -1825,7 +1825,7 @@
     {
      "id": "not-repo",
      "skill": "idea",
-     "slide": 4,
+     "slide": 6,
      "type": "single",
      "text": "git status отвечает «fatal: not a git repository». Что проверить первым?",
      "options": [
@@ -1855,7 +1855,7 @@
     {
      "id": "status-codes",
      "skill": "cycle",
-     "slide": 7,
+     "slide": 6,
      "type": "single",
      "text": "git status --short показывает «?? notes.txt». Что это значит?",
      "options": [
@@ -1870,7 +1870,7 @@
     {
      "id": "order",
      "skill": "cycle",
-     "slide": 6,
+     "slide": 10,
      "type": "single",
      "text": "В каком порядке сохранить изменения в историю?",
      "options": [
@@ -1883,9 +1883,24 @@
      "explain": "Сначала выбираем, что войдёт (add), потом делаем снимок (commit)."
     },
     {
+     "id": "log-order",
+     "skill": "history",
+     "slide": 15,
+     "type": "single",
+     "text": "git log --format=%s печатает две строки: «Новый цвет заголовка», ниже — «Первая версия сайта». Какой коммит сделан последним?",
+     "options": [
+      "«Новый цвет заголовка» — новые коммиты сверху",
+      "«Первая версия сайта» — последний внизу",
+      "Оба сразу",
+      "По log этого не узнать"
+     ],
+     "correct": 0,
+     "explain": "В git log новые коммиты стоят сверху. Полный git log показывает ещё автора и дату."
+    },
+    {
      "id": "restore",
      "skill": "history",
-     "slide": 8,
+     "slide": 18,
      "type": "single",
      "text": "Испортили index.html и ещё не коммитили. Как вернуть его из последнего коммита?",
      "options": [
@@ -1900,7 +1915,7 @@
     {
      "id": "ignore",
      "skill": "hygiene",
-     "slide": 9,
+     "slide": 18,
      "type": "multi",
      "text": "Что стоит добавить в .gitignore? Выберите все.",
      "options": [
@@ -1919,7 +1934,7 @@
     {
      "id": "message",
      "skill": "hygiene",
-     "slide": 9,
+     "slide": 18,
      "type": "single",
      "text": "Какое сообщение коммита лучше?",
      "options": [

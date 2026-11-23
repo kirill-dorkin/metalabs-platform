@@ -299,8 +299,27 @@ function hlCSS(line) {
 // на элементах sel — на проекторе видно, что делает :hover и как работает transition, без мыши
 const hoverDemo = (sel) => '<script>(()=>{const sel=' + JSON.stringify(String(sel)) + ';addEventListener("load",()=>{for(const sh of document.styleSheets){const add=[];for(const r of sh.cssRules){if(r.selectorText&&r.selectorText.includes(":hover"))add.push(r.cssText.replace(/:hover/g,".ml-hover"))}add.forEach((t)=>sh.insertRule(t,sh.cssRules.length))}let on=false;const tick=()=>{on=!on;document.querySelectorAll(sel).forEach((e)=>e.classList.toggle("ml-hover",on));setTimeout(tick,on?1700:1300)};setTimeout(tick,700)})})()<\/script>';
 const scrollDemo = (y) => '<script>(()=>{const y=' + Number(y) + ',go=(t)=>scrollTo({top:t,behavior:"smooth"});let d=0;const tick=()=>{d=!d;go(d?y:0);setTimeout(tick,d?3200:1800)};addEventListener("load",()=>setTimeout(tick,900))})()<\/script>';
-const hl = (line, lang) => (lang === 'html' ? hlHTML(line) : lang === 'css' ? hlCSS(line) : hlJS(line));
-function inlineCode(t) { t = String(t); return '<code class="ic">' + (/^<[a-zA-Z/!]/.test(t) ? hlHTML(t) : hlJS(t)) + '</code>'; }
+// Терминал (уроки Git, 23.11): «$» — приглашение, первое слово — команда, у git второе — что сделать, -флаги, "строки",
+// «# …» — комментарий; строка без «$» — вывод команды, как есть
+function hlSH(line) {
+  if (String(line).includes('\n')) return String(line).split('\n').map(hlSH).join('\n');
+  const s = String(line), m = /(^|\s)#/.exec(s);
+  const head = m ? s.slice(0, m.index + m[1].length) : s, note = m ? tok(s.slice(m.index + m[1].length), 'comment') : '';
+  if (!/^\$\s/.test(head)) return esc(head) + note;
+  let n = 0, first = '';
+  return tok('$', 'operator') + head.slice(1).split(/("[^"]*"|\s+)/).map((t) => {
+    if (!t || /^\s+$/.test(t)) return t || '';
+    if (/^"/.test(t)) return tok(t, 'string');
+    if (/^-/.test(t)) return tok(t, 'number');
+    n++;
+    if (n === 1) { first = t; return tok(t, 'keyword'); }
+    return n === 2 && first === 'git' ? tok(t, 'method') : esc(t);
+  }).join('') + note;
+}
+const hl = (line, lang) => (lang === 'sh' ? hlSH(line) : lang === 'html' ? hlHTML(line) : lang === 'css' ? hlCSS(line) : hlJS(line));
+// команда терминала в тексте («git add», «cd ..») — как в окне терминала, без «$»
+const SH_RE = /^(git|cd|pwd|ls|echo|mkdir|grep)( |$)/;
+function inlineCode(t) { t = String(t); return '<code class="ic">' + (/^<[a-zA-Z/!]/.test(t) ? hlHTML(t) : SH_RE.test(t) ? hlSH('$ ' + t).replace(/^<span class="token operator">\$<\/span> /, '') : hlJS(t)) + '</code>'; }
 // текст с `кодом` в обратных кавычках
 function rich(text) {
   const parts = String(text).split('`');
@@ -423,7 +442,7 @@ function codeBlock(code, opts = {}) {
 function tryView(s, st) {
   // file — файл, в котором пишем ответ (подпись окна «Как» и «Решение»); данные могут быть в нескольких файлах.
   // page + base (CSS-уроки): живая мини-страница — до ответа без него, после «Показать решение» — с ним; see — что проверить глазами.
-  const cap = TR.file, file = s.file || cap, lang = s.lang;
+  const lang = s.lang, cap = lang === 'sh' ? 'Terminal' : TR.file, file = s.file || cap; // sh — команды и ответ терминала (Git)
   const btn = st.open ? '<button class="secondary try-btn" data-action="try-close">Скрыть решение</button>' : '<button class="primary try-btn" data-action="try-open">Показать решение</button>';
   const dark = !document.body.classList.contains('light');
   // widths (адаптив, 16.11): одна страница в окнах разной ширины рядом — [[ширина, подпись, масштаб]]; @media срабатывают по-настоящему
@@ -439,7 +458,7 @@ function tryView(s, st) {
   // где тесно (страница или несколько файлов слева) — объясняем комментариями в самом решении: answerNotes
   const linesRight = !!s.page || (Array.isArray(s.code) && s.code.length > 1);
   const linesBox = s.lines ? '<div class="try-say try-lines"><b>Что делает каждая строка</b><ul>' + s.lines.map(([c, t]) => '<li><code>' + hl(c, lang) + '</code><span>' + rich(t) + '</span></li>').join('') + '</ul></div>' : '';
-  const check = s.expect && s.expect.length ? '<div class="try-check"><div class="caps">Проверка — в консоли должно быть</div>' + s.expect.map((l) => '<code>' + esc(l) + '</code>').join('') + '</div>'
+  const check = s.expect && s.expect.length ? '<div class="try-check"><div class="caps">Проверка — в ' + (lang === 'sh' ? 'терминале' : 'консоли') + ' должно быть</div>' + s.expect.map((l) => '<code>' + esc(l) + '</code>').join('') + '</div>'
     : ''; // для страниц проверка видна глазами в окне «Страница» — отдельный блок не нужен
   return '<div class="pair try' + (s.page ? ' with-page' : '') + '"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || (SELF && !Array.isArray(s.code) && !s.page ? 'Данные — перепишите в ' + esc(cap) : 'Данные')) + '</div>' + codeBlock(s.code, { caption: cap, lang })
     + preview + check + (st.open && s.lines && !linesRight ? linesBox : '') + '</div>'
@@ -689,14 +708,14 @@ function guessView(s, st) {
   const opened = Object.values(st.open).filter(Boolean).length;
   // 17.11 (Кирилл): карточка со своим вопросом — как файл с кодом: шапка с именем файла, номера строк, вопрос — последней
   // строкой-комментарием («// Что выведется?»), при открытии в ту же строку дописывается ответ, «почему» — полоской внизу
-  const lang = (v) => (g.lang === 'css' ? 'css' : /^<[a-zA-Z/!]/.test(v) ? 'html' : 'js');
-  const paintLine = (l, v) => (lang(v) === 'css' ? hlCSS(l) : lang(v) === 'html' ? hlHTML(l) : hlJS(l));
-  const cmt = (v, t) => (lang(v) === 'css' ? ['/* ', ' */'] : lang(v) === 'html' ? ['&lt;!-- ', ' --&gt;'] : ['// ', '']).join(t);
+  const lang = (v) => (g.lang === 'css' || g.lang === 'sh' ? g.lang : /^<[a-zA-Z/!]/.test(v) ? 'html' : 'js'); // sh — терминал (уроки Git)
+  const paintLine = (l, v) => (lang(v) === 'sh' ? hlSH(l) : lang(v) === 'css' ? hlCSS(l) : lang(v) === 'html' ? hlHTML(l) : hlJS(l));
+  const cmt = (v, t) => (lang(v) === 'sh' ? ['# ', ''] : lang(v) === 'css' ? ['/* ', ' */'] : lang(v) === 'html' ? ['&lt;!-- ', ' --&gt;'] : ['// ', '']).join(t);
   const fileCard = ([val, ans, cls, q, why], i) => {
     const lines = String(val).split('\n'), on = !!st.open[i];
     const qHtml = esc(q).replace(/`([^`]+)`/g, '<b class="gq-var">$1</b>') + ' <b class="gf-ans ty-' + (cls || 'number') + (on ? '' : ' gf-hide') + '"' + (on ? '' : ' aria-hidden="true"') + '>→ ' + esc(ans) + '</b>';
     return '<button class="guess-card gfile has-q ' + (why ? 'has-why ' : '') + (on ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '">'
-      + '<span class="gf-head"><span class="dots"><i></i><i></i><i></i></span><span class="gf-name">' + esc(g.file || { css: 'style.css', html: 'index.html', js: 'script.js' }[lang(val)]) + '</span><span class="gf-state">' + (on ? '✓' : '?') + '</span></span>'
+      + '<span class="gf-head"><span class="dots"><i></i><i></i><i></i></span><span class="gf-name">' + esc(g.file || { css: 'style.css', html: 'index.html', js: 'script.js', sh: 'Terminal' }[lang(val)]) + '</span><span class="gf-state">' + (on ? '✓' : '?') + '</span></span>'
       + '<code class="gc-multi gf-code">' + lines.map((l, k) => '<span class="gf-line"><i>' + (k + 1) + '</i><span>' + (l ? paintLine(l, val) : ' ') + '</span></span>').join('')
       + '<span class="gf-line gf-qline"><i>' + (lines.length + 1) + '</i><span class="gf-q">' + cmt(val, qHtml) + '</span></span></code>'
       + (on && st.tries && st.tries[i] !== undefined ? '<span class="gc-mine">ваш ответ: «' + esc(st.tries[i]) + '»</span>' : '')

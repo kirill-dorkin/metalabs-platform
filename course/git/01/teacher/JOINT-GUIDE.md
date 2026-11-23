@@ -1,4 +1,4 @@
-# Git #1 · Git локально · Сценарий «История сайта кофейни» (35 мин)
+# Git #1 · Git локально · Сценарий «История сайта кофейни» (22 мин)
 
 **До урока:** у всех должен быть установлен Git (`git --version` в терминале). На Windows — Git for Windows, в VS Code терминал Git Bash или PowerShell. Распакуйте joint.zip, откройте папку в VS Code, терминал — Terminal → New Terminal.
 Шаги — в TASK.md, решение — `teacher/joint-solution.sh` (те же команды подряд).
