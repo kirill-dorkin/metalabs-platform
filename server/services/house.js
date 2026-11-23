@@ -1,0 +1,60 @@
+// Дом ученика (24.11, docs/UX.md §5ч, SPEC.md 7.11): по шагам ученика — этап стройки (из 200) и ступень дохода.
+// Шаг — то, что ученик сделал сам: был на уроке (или догнал тестом), сдал тест урока, сдал ДЗ. Рисунок — web/app/house.js.
+import * as practice from './practice.js';
+
+export const STAGES = 200;
+const START = 2;   // участок и табличка есть сразу: путь, начатый «не с нуля», доводят до конца чаще (Nunes, Drèze, 2006)
+const NEED = 0.91; // дому хватает 9 шагов из 10: пара несданных ДЗ не делает цель недостижимой; сейчас это почти «шаг = этап»
+
+const here = (a) => a.status === 'present' || a.status === 'partial';
+
+// Шаги одного урока. l — урок из программы группы, row — строка «ученик на уроке» (или её нет), hwTotal — шагов в ДЗ (0 — автопроверки нет).
+// hw: доля сданных шагов ДЗ; null — у урока нет автопроверки, шаг не считается
+export function lessonSteps(l, row, hwTotal) {
+  if (l.done && l.source === 'start') return { lesson: 1, test: 1, hw: hwTotal ? 1 : null }; // пройдено до платформы — засчитано целиком
+  const test = row?.test?.passed ? 1 : 0;
+  // был на уроке; не был — догнал тестом; записи о присутствии нет (вели без трансляции, пришёл в группу позже) — урок засчитан
+  const lesson = row?.att ? (here(row.att) ? 1 : test) : l.done ? 1 : 0;
+  return { lesson, test, hw: hwTotal ? Math.min(1, (row?.practice?.homework?.best || 0) / hwTotal) : null };
+}
+
+// Этап дома: доля сделанных шагов всего курса. p — программа группы, rows — уроки ученика (summary.studentLessons)
+export function houseOf(p, rows, hwTotalOf = (id) => practice.available(id).homework?.steps.length || 0) {
+  const by = new Map(rows.map((r) => [r.lessonId, r]));
+  const steps = {};
+  let earned = 0, max = 0;
+  for (const t of p.tracks) for (const l of t.lessons) {
+    const s = steps[l.id] = lessonSteps(l, by.get(l.id), hwTotalOf(l.id));
+    earned += s.lesson + s.test + (s.hw || 0);
+    max += s.hw === null ? 2 : 3;
+  }
+  return { stage: Math.min(STAGES, START + Math.floor((STAGES - START) * earned / (NEED * max))), of: STAGES, steps };
+}
+
+// Сколько зарабатывают с такими навыками: ориентир по открытым вакансиям Бишкека (docs/UX.md §5ч, источники [66]–[69]), не обещание.
+// after — блок курса, после которого ступень достигнута; exp — ступени после курса, с опытом работы.
+// pay: null — надёжных цифр нет (разовые заказы). Цифры утверждает Кирилл: это слова школы ученикам.
+// В числах — неразрывные пробелы: «35 000 сом» не рвётся между строк.
+export const INCOME = {
+  asOf: 'ноябрь 2026',
+  source: 'открытые вакансии dev.kg и hh.kg, Бишкек',
+  rungs: [
+    { after: 'b1', title: 'Вёрстка страниц на заказ', pay: null, note: 'первые разовые заказы' },
+    { after: 'b2', title: 'Стажёр во frontend', pay: '15 000–25 000 сом в месяц' },
+    { after: 'b3', title: 'Junior Frontend-разработчик', pay: 'от 35 000 сом в месяц' },
+    { after: 'b4', title: 'Junior Fullstack-разработчик', pay: 'от 35 000 сом в месяц' },
+    { exp: '1–3 года работы', title: 'Разработчик с опытом', pay: '50 000–80 000 сом в месяц' },
+    { exp: '3–5 лет работы', title: 'Опытный разработчик', pay: 'от 100 000 сом в месяц' },
+  ],
+};
+
+// Ступень ученика — по блокам, которые его группа прошла целиком; у следующих — сколько уроков осталось
+export function incomeOf(p) {
+  let left = 0, now = -1;
+  const rungs = INCOME.rungs.map((r, i) => {
+    const b = r.after ? p.blocks.find((x) => x.id === r.after) : null;
+    if (b) { left += b.total - b.done; if (!left) now = i; }
+    return { title: r.title, pay: r.pay, note: r.note || '', when: b ? `после блока «${b.title}»` : 'после курса, ' + r.exp, left: b ? left : null };
+  });
+  return { now, rungs, asOf: INCOME.asOf, source: INCOME.source };
+}

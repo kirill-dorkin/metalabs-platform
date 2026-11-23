@@ -12,12 +12,13 @@ import { program, passedLinks, lessonName, lessonTitle } from './program.js';
 const topic = (id) => lessonTitle(id).replace(/^[^.]*\.\s*/, '');
 import { personalReport } from './summary.js';
 import { excuse as excuseFor } from './attendance.js';
+import { houseOf, incomeOf } from './house.js';
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
 async function studentOf(token) {
   if (!TOKEN_RE.test(String(token || ''))) throw new HttpError(404, 'Ссылка не найдена');
-  const r = await (await getDb()).get('SELECT id, group_id, first_name, pin FROM students WHERE report_token = ?', [String(token)]);
+  const r = await (await getDb()).get('SELECT id, group_id, first_name, pin, goal, house_stage FROM students WHERE report_token = ?', [String(token)]);
   if (!r) throw new HttpError(404, 'Ссылка не найдена — попросите у преподавателя новую');
   return r;
 }
@@ -40,6 +41,10 @@ export async function cabinet(token, now = Date.now()) {
     next = { at: plan[0].at, lessonId: plan[0].lessonId, name: lessonName(plan[0].lessonId), title: topic(plan[0].lessonId), path: `/${plan[0].lessonId}/?live=${room.code}`, live: room.mode === 'live' || room.mode === 'free' };
   }
   const passed = Object.fromEntries((await passedLinks(group.id, now)).map((x) => [x.lesson, x]));
+  // дом (docs/UX.md §5ч): этап — по шагам ученика; не уменьшается, даже если расчёт стал меньше (поменяли место группы, добавили проверки ДЗ)
+  const house = houseOf(p, rep.lessons);
+  const stage = Math.max(house.stage, Number(st.house_stage) || 0);
+  if (stage > (Number(st.house_stage) || 0)) await (await getDb()).run('UPDATE students SET house_stage = ? WHERE id = ?', [stage, st.id]);
   const lessons = await Promise.all(rep.lessons.filter((l) => l.lessonId).map(async (l) => {
     // пройденный — ссылка «сам»; только что прошедший (программа ещё считает «можно продолжить») — ссылка урока группы
     const link = passed[l.lessonId] || await roomOf(group.id, l.lessonId).then((r) => ({ code: r.code, path: `/${l.lessonId}/?live=${r.code}` })).catch(() => null);
@@ -49,11 +54,12 @@ export async function cabinet(token, now = Date.now()) {
       lessonId: l.lessonId, name: l.name, title: topic(l.lessonId), date: l.date, live: l.live, att: l.att, test: link ? `/quiz/?lesson=${l.lessonId}&g=${link.code}` : null,
       testResult: l.test, repeat: link ? link.path : null, recording: l.recording || [],
       homework: hw ? { total: hw.steps.length, done: tries.reduce((m, x) => Math.max(m, x.done), 0), task: `/view/?l=${l.lessonId}&p=homework` } : null,
-      cheat: `/${l.lessonId}/materials/SUMMARY.md`,
+      cheat: `/${l.lessonId}/materials/SUMMARY.md`, steps: house.steps[l.lessonId] || null,
     };
   }));
   return {
-    student: { name: rep.name, firstName: st.first_name, group: rep.group, mode: rep.mode, schedule: group.schedule },
+    student: { name: rep.name, firstName: st.first_name, group: rep.group, mode: rep.mode, schedule: group.schedule, goal: st.goal || '' },
+    house: { stage, of: house.of, lessonsDone: p.done, lessonsTotal: p.total }, income: incomeOf(p),
     next, lessons, progress: { attendance: rep.kpi.attendance, passed: rep.kpi.passed, lessons: rep.kpi.lessons, passPercent: rep.kpi.passPercent, repeat: rep.repeat },
   };
 }
@@ -67,6 +73,14 @@ export async function excuse(token, reason, ip, device, now = Date.now()) {
   const room = await roomOf(group.id, s.lessonId);
   // устройство — то же, что запоминает страница урока (mlp_device): заодно ученик на нём узнаётся на уроке
   return excuseFor(room.code, { pin: st.pin, device, reason }, ip, now);
+}
+
+// «Моя цель» — своими словами, до 80 знаков; пустая строка стирает
+export async function setGoal(token, goal) {
+  const st = await studentOf(token);
+  const text = String(goal ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  await (await getDb()).run('UPDATE students SET goal = ? WHERE id = ?', [text || null, st.id]);
+  return { goal: text };
 }
 
 // сдать ДЗ или практику из кабинета: та же автопроверка, ученик — по ссылке

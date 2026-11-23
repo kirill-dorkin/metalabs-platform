@@ -544,6 +544,9 @@ const MIGRATIONS = [
   ['trials', 'reminded_at', 'BIGINT'],
   ['trials', 'followed_at', 'BIGINT'],
   ['lesson_guests', 'followed_at', 'BIGINT'],
+  // дом ученика (24.11, docs/UX.md §5ч): своя цель словами ученика; наибольший этап дома, который он уже видел (дом не уменьшается)
+  ['students', 'goal', 'TEXT'],
+  ['students', 'house_stage', 'INTEGER'],
 ];
 
 // Версия схемы: если в базе та же — при запуске сервера ничего не создаём и не проверяем (один запрос вместо десятков)

@@ -94,7 +94,7 @@ export async function studentLessons(report) {
     if (mt.startedAt > r.date) { r.date = mt.startedAt; r.name = mt.name; r.att = attOf(mt.cell); r.live = !!mt.live; }
   }
   for (const l of report.lessons) if (!l.exam && l.cell) { const r = at(l.id); r.name = r.name || l.title; r.test = { best: l.cell.best, tries: l.cell.tries, passed: !!l.cell.passed }; }
-  for (const p of report.practice || []) { const r = at(p.lesson); r.name = r.name || p.name; r.practice = Object.fromEntries(PARTS.filter((k) => p.parts[k]).map((k) => [k, { done: p.parts[k].done, total: p.parts[k].total, tries: p.parts[k].tries }])); r.date = r.date || p.last; }
+  for (const p of report.practice || []) { const r = at(p.lesson); r.name = r.name || p.name; r.practice = Object.fromEntries(PARTS.filter((k) => p.parts[k]).map((k) => [k, { done: p.parts[k].done, total: p.parts[k].total, tries: p.parts[k].tries, best: p.parts[k].best }])); r.date = r.date || p.last; }
   for (const p of polls) { const r = at(p.lessonId); r.name = r.name || p.name; if (!r.polls || p.startedAt >= (r.pollsAt || 0)) { r.polls = pollOf(p.summary); r.pollsAt = p.startedAt; r.pollItems = p.items; } r.date = r.date || p.startedAt; }
   for (const x of self) { const r = at(x.lesson_id); r.self = { count: Number(x.n) }; }
   const rows = [...by.values()].filter((r) => r.name).map((r) => ({ ...r, signals: signals(r) })).sort((a, b) => b.date - a.date);

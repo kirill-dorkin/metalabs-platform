@@ -251,6 +251,7 @@ export function createApi() {
   // личная страница ученика и родителя по секретной ссылке: все уроки, только этот ученик
   // кабинет ученика (23.11, docs/TZ.md часть 2): по личной ссылке, без входа
   api.get('/me/:token/cabinet', rateLimit(60), wrap(async (req, res) => res.json(await cabinet.cabinet(req.params.token))));
+  api.post('/me/:token/goal', dbLimit('goal', 30), wrap(async (req, res) => res.json(await cabinet.setGoal(req.params.token, req.body?.goal))));
   api.post('/me/:token/excuse', dbLimit('excuse', 10), wrap(async (req, res) => res.json(await cabinet.excuse(req.params.token, req.body?.reason, clientIp(req), req.body?.device))));
   api.post('/me/:token/practice/:track/:n/:part', dbLimit('practice', 120),
     express.raw({ type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], limit: '4mb' }),
