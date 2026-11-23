@@ -36,6 +36,7 @@ import * as questions from './services/questions.js';
 import * as crm from './services/crm.js';
 import * as trials from './services/trials.js';
 import * as manager from './services/manager.js';
+import * as access from './services/access.js';
 import crypto from 'node:crypto';
 import * as merges from './services/merge.js';
 import { readZip } from './zip.js';
@@ -44,11 +45,11 @@ import { studentsTable } from './services/students.js';
 import { buildStats } from './reports/stats.js';
 import { renderPdf } from './reports/pdf.js';
 import { renderCsv } from './reports/csv.js';
-import { checkPassword, issueCookie, clearCookie, isTeacher, currentUser, requireTeacher, requireStaff, requireRole, usingDefaultPassword, usingDerivedSecret, helperKey } from './auth.js';
+import { checkPassword, issueCookie, clearCookie, isTeacher, currentUser, requireTeacher, requireStaff, requireRole, usingDefaultPassword, usingDerivedSecret, helperKey, userOf, ownerUid } from './auth.js';
 import { getDb, dbStats, dbRegion } from './db.js';
 import { lessonSource } from './slides/index.js';
 import { runSandboxAsync } from '../engine/sandbox/index.js';
-import { wrap, clientIp, attemptToken as token, isDeployed, rateLimit, sendCsv, errorHandler, HttpError } from './http.js';
+import { wrap, clientIp, attemptToken as token, isDeployed, rateLimit, sendCsv, errorHandler, HttpError, errorCode, olderVersion } from './http.js';
 
 const safeFileName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '_').slice(0, 80) || 'report';
 const lessonId = (req) => req.params.track + '/' + req.params.n;
@@ -61,8 +62,35 @@ export function createApi() {
   api.use((req, res, next) => {
     const st = { n: 0, ms: 0 }, t0 = performance.now();
     const json = res.json.bind(res);
-    res.json = (body) => { if (!res.headersSent) res.setHeader('Server-Timing', `db;desc="${st.n} q";dur=${st.ms.toFixed(0)}, app;dur=${(performance.now() - t0).toFixed(0)}`); return json(body); };
+    res.json = (body) => {
+      if (!res.headersSent) res.setHeader('Server-Timing', `db;desc="${st.n} q";dur=${st.ms.toFixed(0)}, app;dur=${(performance.now() - t0).toFixed(0)}`);
+      // каждый отказ сервера — с кодом для приложений (docs/APP-API.md): одно место на все маршруты
+      if (res.statusCode >= 400 && body && typeof body.error === 'string' && !body.code) body = { ...body, code: errorCode(res.statusCode) };
+      return json(body);
+    };
     dbStats.run(st, next);
+  });
+  // Доступ с других адресов (LMS на своём домене, приложение-оболочка: capacitor://localhost) — только адресам из CORS_ORIGINS (через запятую).
+  // Cookie с других адресов не принимаются (Allow-Credentials не ставим): там вход — только ключ устройства
+  api.use((req, res, next) => {
+    const list = String(process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
+    if (!list.length) return next();
+    res.vary('Origin'); // кеш (трансляция урока кешируется на 2 с) не отдаст ответ для одного адреса другому
+    if (!list.includes(req.headers.origin)) return next();
+    res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+    res.setHeader('Access-Control-Expose-Headers', 'Retry-After');
+    if (req.method !== 'OPTIONS') return next();
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE');
+    res.setHeader('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] || 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Max-Age', '600');
+    res.status(204).end();
+  });
+  // Сборку приложения из магазина исправить нельзя: слишком старой сервер отвечает «обновитесь» (APP_MIN_IOS / APP_MIN_ANDROID, например 1.4.0)
+  api.use((req, res, next) => {
+    const platform = String(req.headers['x-app-platform'] || '').toLowerCase();
+    const min = platform === 'ios' ? process.env.APP_MIN_IOS : platform === 'android' ? process.env.APP_MIN_ANDROID : '';
+    if (min && olderVersion(req.headers['x-app-version'], min)) return res.status(426).json({ error: 'Обновите приложение: эта версия больше не поддерживается', minVersion: min });
+    next();
   });
   api.use(express.json({ limit: '400kb' }));
   api.use((req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
@@ -229,6 +257,26 @@ export function createApi() {
   C.get('/lessons/:track/:n', wrap(async (req, res) => res.json(await crm.lesson(`${req.params.track}/${req.params.n}`, `${req.protocol}://${req.get('host')}`))));
   api.use('/crm/v1', C);
 
+  // ───────── Приложения (App Store, Google Play) и LMS на другом адресе — docs/APP-API.md.
+  // Вход один раз → ключ устройства в «Authorization: Bearer …»; сотрудник тем же ключом ходит в /api/teacher и /api/manager (server/auth.js).
+  // Договор /api/app/v1: поля ответов только добавляются (tests/lesson/app-api.test.js); ломающее изменение — новый адрес /api/app/v2.
+  // Кабинет ученика для приложения: /api/app/v1/me/… — те же маршруты, что /api/me/<личная ссылка>/… ниже, но секрета в адресе нет
+  api.use(wrap(async (req, res, next) => {
+    const m = /^\/app\/v1\/me(?=[/?]|$)/.exec(req.url);
+    if (m) req.url = '/me/' + (await access.student(req)).token + req.url.slice(m[0].length);
+    next();
+  }));
+  const A = express.Router();
+  // лимит «на адрес» — с запасом на класс: 40 учеников ставят приложение в одном Wi-Fi школы (ссылку подобрать нельзя: 128 случайных бит)
+  A.post('/auth/student', dbLimit('app-auth', 200), wrap(async (req, res) => res.json(await access.studentSignIn(req.body?.link, req.body || {}))));
+  A.post('/auth/staff', wrap(async (req, res) => {
+    const r = await passwordLogin(req, res);
+    const uid = r.uid === 'root' ? ownerUid() : r.uid;
+    res.json({ ...(await access.issue('staff', uid, req.body || {})), user: await userOf(uid) });
+  }));
+  A.delete('/auth/session', wrap(async (req, res) => { await access.revoke(access.bearer(req)); res.json({ ok: true }); }));
+  api.use('/app/v1', A);
+
   // ───────── Менеджер (23.11): запись на пробный урок, кто пришёл посмотреть, поиск ученика и его карточка
   const M = express.Router();
   M.use(requireStaff, requireRole('manager', 'head', 'owner'));
@@ -249,14 +297,15 @@ export function createApi() {
   // ссылка для саппорта: список посещаемости занятия по секретному коду (живёт час)
   api.get('/share/:token', rateLimit(120), wrap(async (req, res) => res.json(await share.view(req.params.token))));
   // личная страница ученика и родителя по секретной ссылке: все уроки, только этот ученик
-  // кабинет ученика (23.11, docs/TZ.md часть 2): по личной ссылке, без входа
-  api.get('/me/:token/cabinet', rateLimit(60), wrap(async (req, res) => res.json(await cabinet.cabinet(req.params.token))));
+  // кабинет ученика (23.11, docs/TZ.md часть 2): по личной ссылке, без входа. Лимит открытий «на адрес» — с запасом на класс:
+  // 40 учеников за одним Wi-Fi школы открывают и обновляют кабинет (24.11: при 60 в минуту часть класса получала «слишком много попыток»)
+  api.get('/me/:token/cabinet', rateLimit(600), wrap(async (req, res) => res.json(await cabinet.cabinet(req.params.token))));
   api.post('/me/:token/goal', dbLimit('goal', 30), wrap(async (req, res) => res.json(await cabinet.setGoal(req.params.token, req.body?.goal))));
   api.post('/me/:token/excuse', dbLimit('excuse', 10), wrap(async (req, res) => res.json(await cabinet.excuse(req.params.token, req.body?.reason, clientIp(req), req.body?.device))));
   api.post('/me/:token/practice/:track/:n/:part', dbLimit('practice', 120),
     express.raw({ type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], limit: '4mb' }),
     wrap(async (req, res) => res.json(await cabinet.check(req.params.token, lessonId(req), req.params.part, Buffer.isBuffer(req.body) ? readZip(req.body) : practice.fromList(req.body?.files), clientIp(req)))));
-  api.get('/me/:token', rateLimit(60), wrap(async (req, res) => res.json(await summary.personalReport(req.params.token))));
+  api.get('/me/:token', rateLimit(600), wrap(async (req, res) => res.json(await summary.personalReport(req.params.token))));
   // анкета ученика по личной ссылке из WhatsApp: открыть (его данные и код, если уже заполнил) и отправить
   api.get('/anketa/:token', rateLimit(60), wrap(async (req, res) => res.json(await enroll.open(req.params.token))));
   // помощник на ноутбуке отметил «отправлено» (код ссылки — секретный; отметка ничего не раскрывает)
@@ -304,14 +353,19 @@ export function createApi() {
     const user = await currentUser(req).catch(() => null), teacher = !!user;
     res.json({ teacher, user, defaultPassword: usingDefaultPassword(), deployed: isDeployed(), ...(teacher ? { derivedSecret: usingDerivedSecret() } : {}) });
   }));
-  api.post('/teacher/login', wrap(async (req, res) => {
-    if (usingDefaultPassword() && isDeployed()) return res.status(503).json({ error: 'На сервере не задан пароль. Добавьте переменную окружения TEACHER_PASSWORD и перезапустите.' });
+  // вход по паролю — один на кабинет (cookie) и приложение (ключ устройства): те же отказы и та же защита от подбора
+  async function passwordLogin(req, res) {
+    if (usingDefaultPassword() && isDeployed()) throw new HttpError(503, 'На сервере не задан пароль. Добавьте переменную окружения TEACHER_PASSWORD и перезапустите.');
     const r = await checkPassword(req.body?.password, clientIp(req), Date.now(), req.body?.login);
     if (r.locked) {
       res.setHeader('Retry-After', String(r.retryAfter));
-      return res.status(429).json({ error: `Слишком много неверных паролей. Вход с этого устройства закрыт на ${Math.ceil(r.retryAfter / 60)} мин.` });
+      throw new HttpError(429, `Слишком много неверных паролей. Вход с этого устройства закрыт на ${Math.ceil(r.retryAfter / 60)} мин.`);
     }
-    if (!r.ok) return res.status(401).json({ error: req.body?.login ? 'Неверный логин или пароль' : 'Неверный пароль' });
+    if (!r.ok) throw new HttpError(401, req.body?.login ? 'Неверный логин или пароль' : 'Неверный пароль');
+    return r;
+  }
+  api.post('/teacher/login', wrap(async (req, res) => {
+    const r = await passwordLogin(req, res);
     issueCookie(res, req.secure, r.uid);
     res.json({ ok: true });
   }));
@@ -323,6 +377,8 @@ export function createApi() {
   T.use(wrap(async (req, res, next) => {
     if (req.user.role !== 'teacher') return next();
     const ids = new Set(await groups.idsOfTeacher(req.user.id));
+    // группа названа в запросе (?group=…, в теле group или groupId) — только своя (24.11: посещаемость урока чужой группы открывалась по её номеру)
+    for (const g of [req.query.group, req.body?.group, req.body?.groupId]) if (g && !ids.has(String(g))) throw new HttpError(404, 'Группа не найдена');
     scope.run({ groupIds: ids }, next);
   }));
 
@@ -400,7 +456,7 @@ export function createApi() {
   T.post('/groups/:id/invites', wrap(async (req, res) => res.json(await enroll.create(req.params.id, req.body?.list))));
   // очередь для помощника на ноутбуке: файл с сообщениями (кому ещё не отправлено / кому напомнить)
   // ключ для помощника рассылки (вместо пароля в Терминале), на 6 часов
-  T.post('/helper-key', (req, res) => res.json({ key: helperKey(), hours: 6 }));
+  T.post('/helper-key', (req, res) => res.json({ key: helperKey(req.authUid), hours: 6 }));
   T.get('/groups/:id/invites/queue', wrap(async (req, res) => {
     const origin = (req.get('x-forwarded-proto') || req.protocol) + '://' + req.get('host');
     const q = await enroll.queue(req.params.id, req.query.what === 'remind' ? 'remind' : 'send', origin);
@@ -548,16 +604,16 @@ export function createApi() {
   T.get('/exam-attempts/:id', wrap(async (req, res) => res.json(await exam.attemptDetail(req.params.id))));
   T.post('/exam-attempts/:id/:action', wrap(async (req, res) => res.json(await exam.teacherAction(req.params.id, req.params.action, req.body || {}))));
 
-  // База: резервные копии и перенос итоговых тестов из ml-program
-  T.get('/admin/status', wrap(async (req, res) => res.json(await admin.status())));
-  T.get('/admin/backup/:which', wrap(async (req, res) => {
+  // База: резервные копии и перенос итоговых тестов из ml-program — только руководителю и владельцу (24.11): в копии ученики и результаты всех групп
+  T.get('/admin/status', HEAD, wrap(async (req, res) => res.json(await admin.status())));
+  T.get('/admin/backup/:which', HEAD, wrap(async (req, res) => {
     const which = req.params.which === 'source' ? 'source' : 'target';
     const dump = await admin.backup(which);
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="backup-${which}-${dump.createdAt.slice(0, 19).replace(/[:T]/g, '-')}.json"`);
     res.send(JSON.stringify(dump));
   }));
-  T.post('/admin/sync', wrap(async (req, res) => res.json(await admin.syncFromSource())));
+  T.post('/admin/sync', HEAD, wrap(async (req, res) => res.json(await admin.syncFromSource())));
   api.use('/teacher', T);
 
   // точное время сервера (без кеша): таймеры голосования на всех устройствах идут по часам сервера, а не по часам телефона

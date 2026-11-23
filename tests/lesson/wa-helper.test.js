@@ -61,8 +61,8 @@ test('рассылка «в одно нажатие»: пароль → груп
 
     // вход по ключу из кабинета (вместо пароля): верный — пускает, поддельный — нет
     const key = (await call('POST', '/api/teacher/helper-key', {})).data.key;
-    assert.match(key, /^\d{13}\.[A-Za-z0-9_-]{20,}$/);
-    const fake = await auto({ ...env, WA_PASSWORD: '', WA_KEY: '1700000000000.' + 'x'.repeat(43) });
+    assert.match(key, /^\d{13}\.[A-Za-z0-9_~-]+\.[A-Za-z0-9_-]{20,}$/, 'ключ — «срок.кто.подпись»');
+    const fake = await auto({ ...env, WA_PASSWORD: '', WA_KEY: '1700000000000.root.' + 'x'.repeat(43) });
     assert.equal(fake.code, 1); assert.match(fake.out, /Ключ не подошёл/);
     const byKey = await auto({ ...env, WA_PASSWORD: '', WA_KEY: key });
     assert.match(byKey.out, /Вход по ключу — готово/);

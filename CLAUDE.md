@@ -47,6 +47,7 @@ push ветки → статус коммита на GitHub `success` → `git m
 | Устройство кода | `README.md`, `docs/ARCHITECTURE.md` |
 | Процедуры (урок курса, preview, банки тестов) | `docs/HANDBOOK.md` |
 | Сервер | `server/api.js` (маршруты), `server/services/*` (логика), `server/db.js` (схема) |
+| Сервер для приложений и LMS (вход с устройства, договор о полях) | `docs/APP-API.md`, `server/services/access.js` |
 | Презентация (преподаватель и ученик) | `course/engine/engine.js`, `engine.css` |
 | Отметка ученика на уроке | `web/app/attend.js` |
 | Кабинет преподавателя | `web/teacher/*` |

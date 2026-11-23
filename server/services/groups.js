@@ -311,11 +311,19 @@ export async function identify(group, { device, pin }, ip, now = Date.now()) {
     throw new HttpError(400, 'Неверный код. Проверьте его у преподавателя.', { field: 'pin', needCode: true });
   }
   await clear(`pin:${group.id}:${dev}`);
-  // устройство — одному ученику группы: прежняя привязка этого устройства в группе заменяется
-  await db.run('DELETE FROM student_devices WHERE device = ? AND group_id = ?', [dev, group.id]);
-  await db.run('INSERT INTO student_devices (student_id, device, group_id, created_at, last_seen) VALUES (?, ?, ?, ?, ?)', [st.id, dev, group.id, now, now]);
-  idCache.set(ck, { id: st.id, at: now });
+  await bindDevice(st.id, group.id, dev, now);
   return st;
+}
+
+// Запомнить устройство за учеником (ввёл код на уроке; вошёл в приложение по личной ссылке — server/services/access.js).
+// Устройство — одному ученику группы: прежняя привязка этого устройства в группе заменяется
+export async function bindDevice(studentId, groupId, device, now = Date.now()) {
+  const dev = String(device || '').trim().slice(0, 80);
+  if (!dev) return;
+  const db = await getDb();
+  await db.run('DELETE FROM student_devices WHERE device = ? AND group_id = ?', [dev, groupId]);
+  await db.run('INSERT INTO student_devices (student_id, device, group_id, created_at, last_seen) VALUES (?, ?, ?, ?, ?)', [studentId, dev, groupId, now, now]);
+  idCache.set(groupId + ':' + dev, { id: studentId, at: now });
 }
 
 // «Не вы?» — отвязать это устройство (следующий вход — снова по коду)

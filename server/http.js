@@ -17,6 +17,17 @@ export const attemptToken = (req) => String(req.headers['x-attempt-token'] || ''
 
 export const isDeployed = () => !!(process.env.VERCEL || process.env.NODE_ENV === 'production');
 
+// Код ошибки для приложений (docs/APP-API.md): по нему, а не по русскому тексту, приложение решает, что показать
+const CODES = { 401: 'unauthorized', 403: 'forbidden', 404: 'not_found', 409: 'conflict', 410: 'gone', 413: 'too_large', 426: 'app_update_required', 429: 'rate_limited', 503: 'unavailable' };
+export const errorCode = (status) => CODES[status] || (status >= 500 ? 'server_error' : 'bad_request');
+
+// «1.3.9» старее «1.4.0»: сравнение числами по частям («1.10» новее «1.4»)
+export function olderVersion(version, min) {
+  const [a, b] = [version, min].map((s) => String(s || '').split('.').map((n) => parseInt(n, 10) || 0));
+  for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0);
+  return false;
+}
+
 // Защита от спама: не больше perMinute запросов в минуту с одного адреса
 export function rateLimit(perMinute) {
   const hits = new Map();

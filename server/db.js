@@ -14,8 +14,9 @@
 //   session_changes            — поправки расписания группы: занятие отменено или перенесено (docs/TZ.md 3.2)
 //   lesson_recordings          — запись урока группы на YouTube: части, «записи нет», запись другой группы (docs/TZ.md 3.5)
 //   staff                      — сотрудники со своим входом: владелец, руководитель обучения, учитель (docs/TZ.md §1); пароль — только отпечаток scrypt
+//   app_sessions               — входы приложений и устройств: отпечаток ключа устройства, кто вошёл, срок (docs/APP-API.md)
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
-// (из login_attempts строка удаляется после верного пароля — это служебный счётчик, не данные учеников).
+// (из login_attempts строка удаляется после верного пароля, из app_sessions — после «Выйти» и по сроку: это служебные записи, не данные учеников).
 import crypto from 'node:crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import fs from 'node:fs';
@@ -455,6 +456,18 @@ const SCHEMA = (big) => [
     cancelled_at ${big}
   )`,
   `CREATE INDEX IF NOT EXISTS trials_at ON trials(at)`,
+  // входы приложений и устройств (24.11, docs/APP-API.md): ключ устройства — только отпечатком; kind: staff | student;
+  // subject — «id~версия» пароля сотрудника или личной ссылки ученика (сменили — вход закрывается сам). Истёкшие строки удаляются
+  `CREATE TABLE IF NOT EXISTS app_sessions (
+    token_hash TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    device TEXT,
+    label TEXT,
+    created_at ${big} NOT NULL,
+    last_seen ${big} NOT NULL,
+    expires_at ${big} NOT NULL
+  )`,
 ];
 
 // Безопасные миграции: только добавляют колонки, существующие данные не трогают
