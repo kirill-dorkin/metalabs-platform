@@ -138,6 +138,7 @@ table.t tbody tr:hover td { background: var(--hover); }
 .pill.red { background: var(--bad-bg); color: var(--bad); }
 .pill.orange { background: var(--warn-bg); color: var(--warn); }
 .pill.blue { background: var(--surface-2); color: var(--muted); }
+.pill.green { border-color: var(--t-ok-line); background: var(--ok-bg); color: var(--ok); } /* 24.11 «был», «на уроке» — зелёный, как остальные статусы */
 .action { background: var(--brand); color: #fff; border-color: var(--brand); border-radius: var(--r-ctl); font-family: var(--font); font-weight: 600; }
 .action:hover { background: var(--brand-hover); }
 .action.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--line-2); box-shadow: var(--shadow); }
@@ -461,6 +462,7 @@ main.page-in { animation: page-in .18s ease-out; }
 @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
 /* поиск слева, «?» и профиль — у правого края (после удаления даты и колокольчика; ловит тест сетки) */
 .shell-top .shell-find { margin-right: auto; }
+.shell-top .shell-tools { margin-left: auto; } /* у менеджера поиска сверху нет — дата и профиль всё равно в правом углу, где их ищут */
 /* число дел у «Сегодня»: на компьютере — справа в строке меню; на телефоне — кружок у значка (не раздвигает нижнюю панель) */
 .shell-count { margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 11px; background: var(--brand); color: #fff; font: 700 12px/22px var(--font); font-style: normal; text-align: center; }
 .shell-count[hidden] { display: none; }
@@ -494,6 +496,9 @@ a.shell-note:hover { background: var(--hover); }
 .shell-note.is-new::before { content: ""; position: absolute; left: 8px; top: 16px; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); } /* новое — точка, как непрочитанное письмо */
 .shell-note-none { margin: 0; padding: 10px; font: 400 14px var(--font); color: var(--muted); }
 @media (max-width: 760px) { .shell-date { display: none; } .shell-note-list { width: auto; } .shell-tools { margin-left: auto; } } /* на телефоне места нет — дата есть в телефоне */
+/* 24.11 у менеджера поиска сверху нет: на телефоне «?» и профиль — в строке с «MetaLabs», а не отдельной пустой полосой над содержимым */
+@media (max-width: 760px) { .shell-top:not(:has(.shell-find)) { position: absolute; top: 8px; right: 16px; padding: 0; } }
+@media (max-width: 760px) { .shell-brand { font-size: 18px; } } /* на телефоне «MetaLabs» был 17 — вне шкалы шрифтов (§5з); тест шрифтов теперь идёт и с телефона */
 
 /* ── 21.11 верхняя панель остаётся при прокрутке (Кирилл: «верхняя часть при скролле остаётся, и как в тумане плавное исчезновение
    элементов у панели»; docs/UX.md §5и). Зачем: поиск, колокольчик и профиль всегда под рукой. Почему туман: резкий срез карточки

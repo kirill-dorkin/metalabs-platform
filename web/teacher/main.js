@@ -94,11 +94,11 @@ async function routeInner() {
     if (window.MLU?.role === 'manager') {
       if (!section) await mgr.renderToday();
       else if (section === 'students') await (rest[0] ? mgr.renderCard(rest[0]) : mgr.renderPeople(query));
-      else if (section === 'trials') await mgr.renderTrials();
+      else if (section === 'trials') await mgr.renderTrials(query);
       else return toHome();
     }
     else if (!section) await home.renderToday(app);
-    else if (section === 'trials') await mgr.renderTrials();
+    else if (section === 'trials') await mgr.renderTrials(query);
     else if (section === 'program') await home.renderProgram(app);
     else if (section === 'l') await lessonPage.route(rest, query);
     else if (section === 'lessons') await lessons.route(rest);
