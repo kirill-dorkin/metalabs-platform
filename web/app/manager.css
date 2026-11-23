@@ -39,7 +39,9 @@
 .mg-lesson + .mg-lesson, .mg-group + .mg-group { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .mg-lesson-h { display: flex; align-items: baseline; gap: 10px; padding: 10px 16px 4px; font: 500 13px var(--font); color: var(--muted); }
 .mg-lesson-h time, .mg-lesson-h b { flex: none; font: 600 14px var(--font); color: var(--text); font-variant-numeric: tabular-nums; }
-.mg-lesson-h span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* урок и преподаватель — справка: не помещается — обрезается, состояние урока остаётся в строке */
+.mg-lesson-h b { max-width: 60%; } /* название группы бывает длинным (до 60 знаков): обрезается на 60% строки, а не распирает страницу на телефоне; короткое не сжимается совсем — иначе и «Группа 21» теряла бы цифры */
+.mg-lesson-h span, .mg-lesson-h b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mg-lesson-h span { min-width: 0; } /* урок и преподаватель — справка: не помещается — обрезается первой, состояние урока остаётся в строке */
 .mg-lesson-h i { flex: none; margin-left: auto; font: 600 12px var(--font); font-style: normal; white-space: nowrap; }
 .mg-lesson-h i.live { color: var(--brand-text); }
 .mg-none { margin: 0; padding: 8px 16px 16px; font: 500 14px var(--font); color: var(--muted); text-wrap: pretty; }
@@ -55,6 +57,7 @@
 #mgFound .mg-name:focus-visible::after { outline: 2px solid var(--brand); outline-offset: -2px; }
 #mgFound :is(a.mg-tel, .wa-btn) { position: relative; z-index: 1; }
 #mgList .mg-act, #mgFound .mg-act { justify-content: flex-start; } /* кнопки WhatsApp — в одну колонку, с одного края */
+#mgFound .mg-lesson { content-visibility: auto; contain-intrinsic-size: auto 320px; } /* учеников сотни: группы за краем экрана браузер не рисует, пока до них не долистали */
 #mgDay .mg-tel { grid-column: 1; grid-row: 2; }
 #mgDay .pill { grid-column: 2; grid-row: 1 / span 2; }
 #mgDay .here .mg-tel { display: none; } /* пришёл — звонить незачем: под именем уже время прихода */
@@ -65,7 +68,7 @@
 .mg-who .mg-note { color: var(--text); }
 .mg-row.off .mg-who b { color: var(--muted); text-decoration: line-through; }
 .mg-tel { font: 500 13px var(--font); color: var(--text); text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; justify-self: start; }
-span.mg-tel { color: var(--muted); font-weight: 400; }
+span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overflow-wrap: anywhere; min-width: 0; } /* гость без телефона мог оставить длинный текст: переносится в своей колонке, а не наезжает на плашку */
 .mg-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; }
 .mg-page .pill { justify-self: start; font-variant-numeric: tabular-nums; }
 .mg-page .pill.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }

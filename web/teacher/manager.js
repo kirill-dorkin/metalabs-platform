@@ -35,6 +35,7 @@ const wa = (phone, label, text, attrs = '') => (phone ? `<a class="wa-btn"${attr
 // телефон — ссылкой: с телефона звонок в одно касание; номера нет — что оставил гость (место в строке остаётся, колонки не съезжают)
 const tel = (phone, none = '') => (phone ? `<a class="mg-tel" href="tel:+${esc(phone)}">${esc(formatPhone(phone))}</a>` : `<span class="mg-tel">${esc(none)}</span>`);
 const pill = (text, cls) => `<span class="pill${cls ? ' ' + cls : ''}">${esc(text)}</span>`;
+const NB = ' '; // неразрывный пробел: «86 мин», «в 20:30» не рвутся между строками
 
 // ───────── тексты сообщений (уходят людям в WhatsApp)
 const QR_HINT = 'На уроке отсканируйте телефоном QR «Для гостей» на экране: урок откроется у вас на телефоне.';
@@ -54,7 +55,7 @@ const markUrl = (x) => (x.kind === 'walkin' ? `/api/manager/guests/${encodeURICo
 // ───────── ссылка для записи: человек записывается сам
 const trialLink = () => location.origin + '/trial/';
 const linkText = () => 'Запишитесь на пробный урок MetaLabs: выберите удобное время по ссылке ' + trialLink();
-const share = (lead) => `<div class="mg-share"><span class="mg-share-t">${lead}</span><div class="mg-share-row"><code>${esc(trialLink().replace(/^https?:\/\//, ''))}</code>
+const share = (lead) => `<div class="mg-share"><span class="mg-share-t">${lead}</span><div class="mg-share-row"><code translate="no">${esc(trialLink().replace(/^https?:\/\//, ''))}</code>
   <button type="button" class="btn" data-copy-link>Скопировать</button><a class="wa-btn" href="https://wa.me/?text=${encodeURIComponent(linkText())}" target="_blank" rel="noopener">${WA_ICON}<span>Отправить в WhatsApp</span></a></div></div>`;
 async function copyLink() {
   try { await navigator.clipboard.writeText(linkText()); toast('Ссылка скопирована вместе с текстом: вставьте в сообщение'); } catch { toast('Не удалось скопировать: ' + trialLink()); }
@@ -67,7 +68,7 @@ function stateOf(x, now) {
   const v = isWalk(x) ? x : x.visit;
   const where = v && v.place === 'online' ? ', онлайн' : '';
   if (x.state === 'cancelled') return ['Отменён', '', ''];
-  if (v) return v.live ? ['На уроке' + (v.minutes ? ` · ${v.minutes} мин` : ''), 'green live', 'с ' + time(v.from) + where] : [`Был · ${v.minutes} мин`, 'green', `${time(v.from)}–${time(v.to)}${where}`];
+  if (v) return v.live ? ['На уроке' + (v.minutes ? ` · ${v.minutes}${NB}мин` : ''), 'green live', 'с' + NB + time(v.from) + where] : [`Был · ${v.minutes}${NB}мин`, 'green', `${time(v.from)}–${time(v.to)}${where}`];
   if (x.state === 'missed') return ['Не пришёл', 'red', ''];
   return now >= x.at ? ['Ещё не пришёл', 'orange', ''] : ['Ждём', '', ''];
 }
@@ -93,7 +94,7 @@ function byLesson(list) {
   return out;
 }
 function lessonBlock(b, now, { day = false, past = false, row }) {
-  const st = now >= b.at && now < b.at + PAIR ? `идёт до ${time(b.at + PAIR)}` : past && now >= b.at ? 'прошёл' : '';
+  const st = now >= b.at && now < b.at + PAIR ? `идёт до${NB}${time(b.at + PAIR)}` : past && now >= b.at ? 'прошёл' : '';
   return `<div class="mg-lesson"><div class="mg-lesson-h"><time>${day ? esc(dayLabel(b.at, now)) + ', ' : ''}${time(b.at)}</time><b>${esc(b.group)}</b><span>${esc([lessonShort(b.title), b.teacher].filter(Boolean).join(' · '))}</span>${st ? `<i${st === 'прошёл' ? '' : ' class="live"'}>${st}</i>` : ''}</div>
     ${b.people.map(row).join('')}</div>`;
 }
@@ -148,8 +149,8 @@ export async function renderTrials(query) {
     <form class="card mg-form" id="trialForm" novalidate>
       <div class="mg-h"><h2>Записать на пробный урок</h2></div>
       <div class="mg-fields">
-        <label class="field"><span>Фамилия и имя</span><input class="input" name="fullName" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Сыдыков Айбек" required></label>
-        <label class="field"><span>Телефон (WhatsApp)</span><input class="input" name="phone" type="tel" inputmode="tel" autocomplete="off" enterkeyhint="next" placeholder="0700 123 456" required></label>
+        <label class="field"><span>Фамилия и имя</span><input class="input" name="fullName" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Сыдыков Айбек" required></label>
+        <label class="field"><span>Телефон (WhatsApp)</span><input class="input" name="phone" type="tel" inputmode="tel" autocomplete="off" spellcheck="false" enterkeyhint="next" placeholder="0700 123 456" required></label>
       </div>
       <div class="field"><span id="whenLbl">Когда</span><div id="slotPick" data-picker role="group" aria-labelledby="whenLbl">${picker(slots, data.now)}</div></div>
       <div class="mg-fields mg-send">
@@ -170,7 +171,7 @@ export async function renderTrials(query) {
     err.textContent = text; err.hidden = false;
     form.querySelectorAll('.input').forEach((i) => i.classList.toggle('invalid', i.name === field));
     (field === 'slot' ? pick : form[field]?.closest('.field') || form.querySelector('.mg-send')).after(err);
-    if (field && form[field]) form[field].focus();
+    (field === 'slot' ? pick.querySelector('.mg-daybtn.on') : form[field])?.focus(); // с клавиатуры — сразу туда, где исправлять
   };
   form.onsubmit = async (e) => {
     e.preventDefault();
@@ -194,6 +195,7 @@ export async function renderTrials(query) {
     if (seg) { // переключатель — без перезагрузки страницы: набранное в форме остаётся; выбор виден в адресе
       e.preventDefault();
       f = seg.dataset.f; history.replaceState(null, '', seg.getAttribute('href')); redraw();
+      body.querySelector('.seg-i.on')?.focus(); // список перерисован — фокус остаётся на выбранном, с клавиатуры можно идти дальше
       return;
     }
     const day = e.target.closest('[data-day]');
@@ -208,7 +210,14 @@ export async function renderTrials(query) {
     if (slot) {
       const p = slot.closest('[data-picker]'), [groupId, at] = slot.dataset.slot.split('|');
       if (p.dataset.move) { // перенос: занятие выбирается тем же способом, что при записи
-        try { await api(`/api/manager/trials/${p.dataset.move}/move`, { method: 'POST', body: { groupId, at: Number(at) } }); toast('Перенесено'); await reload(); } catch (x) { toast(x.message); }
+        const id = p.dataset.move, old = data.trials.find((t) => t.id === id);
+        const move = (g, a) => api(`/api/manager/trials/${id}/move`, { method: 'POST', body: { groupId: g, at: a } });
+        try {
+          await move(groupId, Number(at));
+          // куда перенесли — словами; «Вернуть» — на случай нажатия не туда, пока прежнее занятие ещё впереди (на прошедшее записать нельзя)
+          toast('Перенесено: ' + whenText(Number(at), data.now), 6000, old && old.at > data.now ? { label: 'Вернуть', run: () => move(old.groupId, old.at).then(reload, (x) => toast(x.message)) } : undefined);
+          await reload();
+        } catch (x) { toast(x.message); }
         return;
       }
       chosen = slot.dataset.slot; err.hidden = true;
@@ -241,7 +250,7 @@ export async function renderTrials(query) {
 // ───────── Сегодня
 function todoRow(x, i, now) {
   const k = TODO[x.kind], v = x.kind === 'walkin' ? x : x.kind === 'after' ? x.visit : null;
-  const ctx = [whenText(x.at, now) + (v ? ` · был ${v.minutes} мин` : ''), x.group, lessonShort(x.title)].filter(Boolean).join(' · ');
+  const ctx = [whenText(x.at, now) + (v ? ` · был ${v.minutes}${NB}мин` : ''), x.group, lessonShort(x.title)].filter(Boolean).join(' · ');
   return `<div class="mg-row mg-todo" data-i="${i}">
     <span class="mg-who"><b>${esc(x.fullName)}</b><small>${esc(ctx)}</small>${tel(x.phone, x.contact || 'без телефона')}</span>
     <span class="mg-act">${wa(x.phone, k.btn, k.text(x, now), ` data-done="${i}"`)}<button type="button" class="text-btn" data-done="${i}">Готово</button></span>
@@ -252,9 +261,9 @@ function nowLine(today, now) {
   const live = today.filter((x) => (isWalk(x) ? x : x.visit || {}).live);
   const late = today.filter((x) => x.state === 'wait' && now >= x.at), next = today.filter((x) => x.state === 'wait' && now < x.at);
   if (live.length) return ['● Идёт урок', `Сейчас на уроке ${live.length} ${plural(live.length, 'гость', 'гостя', 'гостей')}`,
-    byLesson(live).map((b) => `${b.group}, урок до ${time(b.at + PAIR)}`).join(' · ') + (late.length ? ` · ещё ждём: ${late.length}` : '')];
+    byLesson(live).map((b) => `${b.group}, урок до${NB}${time(b.at + PAIR)}`).join(' · ') + (late.length ? ` · ещё ждём: ${late.length}` : '')];
   if (next.length) { const same = next.filter((x) => x.at === next[0].at);
-    return ['', `Следующий пробный в ${time(next[0].at)}`, `${same[0].fullName}${same.length > 1 ? ' и ещё ' + (same.length - 1) : ''} · ${same[0].group}`]; }
+    return ['', `Следующий пробный в${NB}${time(next[0].at)}`, `${same[0].fullName}${same.length > 1 ? ' и ещё ' + (same.length - 1) : ''} · ${same[0].group}`]; }
   if (today.length) { const came = today.filter((x) => isWalk(x) || x.visit).length, missed = today.length - came;
     return ['', 'Пробные на сегодня прошли', `Были на уроке: ${came}` + (missed ? ` · не пришли: ${missed}` : '')]; }
   return ['', 'Сегодня пробных нет', 'Запишите человека сами или отправьте ему ссылку: он выберет время.'];
@@ -309,7 +318,7 @@ export async function renderPeople(query) {
   const row = (s, sub) => `<div class="mg-row"><span class="mg-who"><a class="mg-name" href="#/students/${esc(s.id)}">${esc(s.fullName)}</a>${sub ? `<small>${esc(sub)}</small>` : ''}</span>
     ${tel(s.phone, 'нет телефона')}<span class="mg-act">${wa(s.phone, 'Ученику')}${wa(s.parentPhone, 'Родителю')}</span></div>`;
   app.innerHTML = `<main class="tq-page mg-page" id="mgPeople">
-    <label class="mg-search"><input class="input" type="search" id="mgQ" value="${esc(query?.get('q') || '')}" placeholder="Фамилия, имя, телефон или группа" aria-label="Найти ученика: фамилия, имя, цифры телефона или группа" autocomplete="off">
+    <label class="mg-search"><input class="input" type="search" id="mgQ" value="${esc(query?.get('q') || '')}" placeholder="Фамилия, имя, телефон или группа" aria-label="Найти ученика: фамилия, имя, цифры телефона или группа" autocomplete="off" spellcheck="false">
       <small>Ищутся и ушедшие ученики, и записанные на пробный.</small></label>
     <section class="pairs-card" id="mgFound"></section>
   </main>`;
@@ -380,7 +389,7 @@ export async function renderCard(id) {
       <section class="card"><h2>Контакты</h2>
         <dl class="mg-dl">
           <dt>Телефон</dt><dd>${s.phone ? tel(s.phone) : '<span class="muted">нет: анкета не заполнена</span>'}</dd>
-          ${s.birthDate ? `<dt>Дата рождения</dt><dd>${esc(s.birthDate.split('-').reverse().join('.'))} · ${age(s.birthDate)} ${plural(age(s.birthDate), 'год', 'года', 'лет')}</dd>` : ''}
+          ${s.birthDate ? `<dt>Дата рождения</dt><dd>${esc(new Date(s.birthDate).toLocaleDateString('ru-RU', { timeZone: 'UTC' }))} · ${age(s.birthDate)} ${plural(age(s.birthDate), 'год', 'года', 'лет')}</dd>` : ''}
           <dt>Родитель</dt><dd>${s.parentName || s.parentPhone ? `${esc(s.parentName || '')} ${s.parentPhone ? tel(s.parentPhone) : ''}` : '<span class="muted">нет</span>'}</dd>
           ${s.since ? `<dt>В группе с</dt><dd>${esc(short(s.since))}</dd>` : ''}
           ${c.trials.length ? `<dt>Пробный</dt><dd>${c.trials.map((x) => `${esc(short(x.at))} · ${TRIAL[x.state]}`).join('<br>')}</dd>` : ''}

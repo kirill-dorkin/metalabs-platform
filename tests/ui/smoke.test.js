@@ -1667,6 +1667,17 @@ test('менеджер: записать на пробный, найти уче�
     assert.equal(await evaluate("document.querySelector('#mgList .mg-lesson-h b').innerText"), 'UI пробная', 'человек — под своим уроком: группа и время один раз');
     assert.equal(await evaluate("document.querySelector('#mgList a.mg-tel').getAttribute('href')"), 'tel:+996700123456', 'телефон — ссылкой: звонок в одно касание');
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, '«Пробные» с телефона — без прокрутки вбок');
+    // перенос: «Изменить» → день → занятие → «Перенесено: …» с «Вернуть» (нажали не туда — запись возвращается на прежнее занятие)
+    const lessonOf = "document.querySelector('#mgList .mg-lesson-h time').innerText";
+    const was = await evaluate(lessonOf);
+    await tap('#mgList [data-edit]');
+    assert.ok(await waitFor("document.querySelector('.mg-edit [data-picker] .mg-daybtn')"), '«Изменить»: выбор дня для переноса');
+    await tap('.mg-edit .mg-daybtn:nth-child(3)');
+    await evaluate(`[...document.querySelectorAll('.mg-edit .mg-slot')].find((b) => /UI пробная/.test(b.innerText)).id = 'uiMove'`);
+    await tap('#uiMove');
+    assert.ok(await waitFor(`/Перенесено: /.test(document.querySelector('.toast')?.innerText || '') && ${lessonOf} !== ${JSON.stringify(was)}`), 'перенесено: запись под другим уроком, в подсказке — куда');
+    await evaluate("[...document.querySelectorAll('.toast button')].find((b) => b.innerText === 'Вернуть').click()");
+    assert.ok(await waitFor(`${lessonOf} === ${JSON.stringify(was)}`), '«Вернуть» после переноса — запись снова на прежнем занятии');
     // «Изменить» — под строкой: перенести или отменить; отменённая — в «Отменены» (выбор виден в адресе), «Вернуть» — снова ждём
     await tap('#mgList [data-edit]');
     assert.ok(await waitFor("document.querySelector('.mg-edit [data-picker] .mg-daybtn') && document.querySelector('#mgList [data-edit]').getAttribute('aria-expanded') === 'true'"), '«Изменить»: выбор занятия для переноса');
