@@ -25,6 +25,7 @@ import { followAlias } from './live.js';
 import * as settings from './settings.js';
 import { nameKey, capitalize, nameProblem, lessons as quizLessons } from './lesson.js';
 import { toRussian } from './latin.js';
+import { normalizePhone } from '../../web/app/validate.js';
 
 export const BEAT_MS = 30_000;          // как часто страница ученика сообщает «я здесь»
 const HIDDEN_MS = 20 * 60_000;         // страница в фоне (ученик в приложении Meet) — до стольких минут паузы засчитываются
@@ -267,7 +268,7 @@ const similarStudent = (students, name) => {
   const hit = groups.matchName(students.map((s) => ({ id: s.id, fullName: ru(s.fullName) })), ru(name));
   return hit && students.find((s) => s.id === hit.id);
 };
-export async function guest(code, { device, name, contact, notMe }, now = Date.now()) {
+export async function guest(code, { device, name, contact, notMe, qr }, now = Date.now()) {
   const { db, room } = await roomOf(code);
   if (!room.group_id) throw new HttpError(400, 'Эта ссылка без группы');
   const dev = String(device || '').trim().slice(0, 80);
@@ -281,12 +282,29 @@ export async function guest(code, { device, name, contact, notMe }, now = Date.n
   const problem = nameProblem(name); // 16.11: гость — тоже фамилия и имя, без «типо» и «побыстрее»
   if (problem) throw new HttpError(400, problem, { field: 'name' });
   const n = capitalize(name).slice(0, 80);
-  const c = String(contact || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null;
+  // по QR «Для гостей» (23.11) телефон обязателен: по нему менеджер узнаёт, что пришёл записанный на пробный
+  const ph = qr ? normalizePhone(contact) : null;
+  if (ph?.error) throw new HttpError(400, ph.error, { field: 'contact' });
+  const c = ph ? ph.digits : String(contact || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null;
   const had = await guestOf(room.group_id, dev);
   if (had) await db.run('UPDATE lesson_guests SET name = ?, contact = COALESCE(?, contact) WHERE id = ?', [n, c, had.id]);
   else await db.run('INSERT INTO lesson_guests (id, group_id, device, name, contact, created_at) VALUES (?, ?, ?, ?, ?, ?)', [crypto.randomBytes(8).toString('base64url'), room.group_id, dev, n, c, now]);
   // анкета у группы не у всех — гостю подсказать: заполните анкету на этом телефоне, и уроки гостем засчитаются вам
   return { ok: true, name: n, guest: true, anketa: !!(g && g.pendingInvites > 0) };
+}
+
+// QR «Для гостей» (23.11): ссылка урока группы с guest=1 — телефон открывает урок и сразу спрашивает имя и телефон гостя.
+// Код не меняется (это не отметка «в классе»), показывать можно на проекторе. Сколько гостей уже на занятии — для преподавателя
+export async function guestQr(code, base, now = Date.now()) {
+  const { db, room } = await roomOf(code);
+  if (!room.group_id) throw new HttpError(400, 'QR для гостей — для ссылки группы');
+  const url = `${base}/${room.lesson_id}/?live=${room.code}&guest=1`;
+  const q = qrcode(0, 'M');
+  q.addData(url);
+  q.make();
+  const m = await openMeeting(db, room.code, now);
+  const guests = m ? Number((await db.get('SELECT COUNT(*) AS n FROM attendance WHERE meeting_id = ? AND guest_id IS NOT NULL', [m.id])).n) : 0;
+  return { url, svg: q.createSvgTag({ cellSize: 8, margin: 4, scalable: true }), guests, live: !!m };
 }
 
 // Гость оказался учеником группы: его телефон — ученика, занятия, где он был гостем, — ученика (кроме тех, где у ученика уже есть строка)

@@ -92,8 +92,8 @@ function readCookie(req) {
   if (parts.length === 3) { const [exp, uid, sig] = parts; return exp && uid && sig && Number(exp) >= Date.now() && safeEqual(sig, sign(exp + '.' + uid)) ? uid : null; }
   return null;
 }
-// вошёл ли сотрудник — с проверкой по базе (отключённый или сменивший пароль — нет)
-export const isTeacher = async (req) => !!(await currentUser(req).catch(() => null));
+// вошёл ли сотрудник, который ведёт уроки (видит ответы в презентации) — с проверкой по базе; менеджер — нет (23.11: только пробные и ученики)
+export const isTeacher = async (req) => { const u = await currentUser(req).catch(() => null); return !!u && u.role !== 'manager'; };
 
 // кто вошёл: { id, role, name } или null; сотрудника отключили — null (staff.active)
 export async function currentUser(req) {
@@ -105,8 +105,15 @@ export async function currentUser(req) {
 
 export async function requireTeacher(req, res, next) {
   const u = await currentUser(req).catch(() => null);
+  if (u && u.role === 'manager') return res.status(403).json({ error: 'Нет доступа' }); // менеджер — только /api/manager
   if (u) { req.user = u; return next(); }
   res.status(401).json({ error: 'Требуется вход преподавателя' });
+}
+// любой вошедший сотрудник (кабинет менеджера: менеджер, руководитель, владелец — requireRole дальше)
+export async function requireStaff(req, res, next) {
+  const u = await currentUser(req).catch(() => null);
+  if (u) { req.user = u; return next(); }
+  res.status(401).json({ error: 'Требуется вход' });
 }
 
 // только для ролей: requireRole('head', 'owner')

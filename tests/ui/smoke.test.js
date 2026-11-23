@@ -991,7 +991,7 @@ ui('сводка «ученик на уроке» и личная страниц
     assert.deepEqual(errors(), []);
     // 21.11: кабинет на телефоне — нижняя панель: все разделы в экране (единая шкала шрифтов раздвинула её — «Программа курса» уехала за край)
     await open('/teacher/#/');
-    assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 6 && document.querySelector("#pairs, #now")'), 'кабинет на телефоне');
+    assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 7 && document.querySelector("#pairs, #now")'), 'кабинет на телефоне');
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a")].filter((a) => a.getBoundingClientRect().right > innerWidth + 1 || a.getBoundingClientRect().left < 0).map((a) => a.innerText)'), [], 'нижняя панель: все разделы в экране');
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'кабинет: без горизонтальной прокрутки');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
@@ -1130,7 +1130,7 @@ ui('меню слева: Сегодня · Тесты · Группы · Уче�
   const g = await call('POST', '/api/teacher/groups', { title: 'UI ученики', students: 'Токтогулов Эрлан', position: 'js/14' });
   await open('/teacher/#/schedule');
   assert.ok(await waitFor('location.hash === "#/" && document.querySelector("[data-nav=home][aria-current=page]")'), '#/schedule → «Сегодня»');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Тесты', 'Группы', 'Ученики', 'Сотрудники', 'Программа курса']); // 22.11 «Тесты» — своим пунктом
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Тесты', 'Группы', 'Ученики', 'Пробные', 'Сотрудники', 'Программа курса']); // 22.11 «Тесты» — своим пунктом
   // 21.11 (Кирилл, образец «Vision»): подписи «Работа / Люди / Курс» — обычными буквами и тише пунктов; знак MetaLabs — по центру меню
   assert.ok(await evaluate('(() => { const g = getComputedStyle(document.querySelector(".shell-group")), a = getComputedStyle(document.querySelector(".shell nav a span")); return g.textTransform === "none" && parseFloat(g.fontSize) < parseFloat(a.fontSize) && +g.fontWeight < +a.fontWeight; })()'), 'подписи групп тише пунктов');
   if (await evaluate('innerWidth') > 760) assert.ok(await evaluate('(() => { const sh = document.querySelector(".shell").getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(document.querySelector(".shell-brand")); const b = r.getBoundingClientRect(); const ic = document.querySelector(".shell nav a svg").getBoundingClientRect(); return Math.abs(b.left - ic.left) <= 1; })()'), 'знак — слева, по одной линии со значками пунктов (22.11)');
@@ -1274,7 +1274,7 @@ test('вход истёк на открытом кабинете — экран 
 test('меню: «Тесты» с отметкой «идёт»; марафон — в «Программе курса», не в профиле', { skip: !CHROME && 'нет Chrome' }, async () => {
   await open('/teacher/#/exams');
   assert.ok(await waitFor('document.querySelector("[data-nav=exams][aria-current=page]")'), '«Тесты» выбраны на странице тестов');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Тесты', 'Группы', 'Ученики', 'Сотрудники', 'Программа курса']);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Тесты', 'Группы', 'Ученики', 'Пробные', 'Сотрудники', 'Программа курса']);
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell-group")].map((g) => g.innerText.trim())'), ['Работа', 'Люди', 'Курс']);
   const badge = 'document.querySelector("[data-nav=exams] .shell-count")';
   assert.ok(await waitFor(`${badge} && !${badge}.hidden && ${badge}.innerText.trim() === "идёт"`), 'тест идёт — «идёт» у пункта');
@@ -1582,4 +1582,73 @@ test('кабинет ученика: Сейчас, мои уроки (повто
     assert.ok(await waitFor('document.querySelector(".me-now") && /Асанова/.test(document.querySelector("h1").textContent)'), '/me/ без ссылки — тот же кабинет');
     assert.deepEqual(errors(), []);
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+});
+
+// 23.11 кабинет менеджера (docs/SCENARIOS.md «Пробный урок»): свой логин → «Пробные» и «Ученики»; записать за 3 действия
+// (имя, телефон, нажать занятие) → «Записан» и приглашение в WhatsApp; найти ученика → карточка; с телефона без прокрутки вбок.
+// Гость по QR «Для гостей» — сразу имя и телефон (без вопроса про код); у преподавателя в презентации — кнопка «QR для гостей»
+test('менеджер: записать на пробный, найти ученика и карточка; гость по QR — имя и телефон; «QR для гостей» в презентации', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const staff = await import('../../server/services/staff.js');
+  const m = await staff.create({ name: 'Айгерим Менеджер', login: 'ui-manager', role: 'manager' });
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI пробная', students: 'Сапарова Айым\nТокторов Нурс', position: 'js/14' });
+  await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: '19:00' })) });
+  // у преподавателя в презентации — «QR для гостей»: экран с QR
+  await open(`/js/14/?live=${seed.code}`);
+  assert.ok(await waitFor("getComputedStyle(document.getElementById('guestQrBtn')).display !== 'none'"), 'кнопка «QR для гостей» у преподавателя');
+  await evaluate("document.getElementById('guestQrBtn').click()");
+  assert.ok(await waitFor("document.querySelector('.mlqr .box svg') && /Подключились гости/.test(document.querySelector('.mlqr').innerText)"), 'экран QR для гостей');
+  // гость по этому QR: сразу имя и телефон; без телефона — нельзя
+  await evaluate("localStorage.removeItem('mlp_device')");
+  await open(`/js/14/?live=${seed.code}&guest=1`, { teacher: false });
+  assert.equal(await evaluate("getComputedStyle(document.getElementById('guestQrBtn')).display"), 'none', 'ученику кнопки нет');
+  assert.ok(await waitFor("document.querySelector('#gName') && document.querySelector('#gContact[type=tel]')"), 'сразу имя и телефон');
+  assert.equal(await evaluate("!!document.querySelector('#attPin')"), false, 'без вопроса про код ученика');
+  await evaluate("document.querySelector('#gName').value = 'Орлова Мира'; document.querySelector('#gOk').click()");
+  assert.ok(await waitFor("/номер/i.test(document.querySelector('#attErr')?.innerText || '')"), 'без телефона — просьба ввести номер');
+  await evaluate("document.querySelector('#gContact').value = '0555 987 654'; document.querySelector('#gOk').click()");
+  assert.ok(await waitFor("/гость урока/.test(document.querySelector('.att-chip')?.innerText || '')"), 'гость смотрит урок');
+
+  const saved = cookie;
+  try {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await cdp('Network.clearBrowserCookies');
+    await cdp('Page.navigate', { url: base + '/teacher/' });
+    assert.ok(await waitFor('document.querySelector("#loginForm #login")'));
+    await evaluate(`(() => { document.querySelector('#login').value = 'ui-manager'; document.querySelector('#pw').value = ${JSON.stringify(m.password)}; document.querySelector('#loginForm').requestSubmit(); })()`);
+    assert.ok(await waitFor('document.querySelector("#trialForm")'), 'главная менеджера — «Пробные»');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Пробные', 'Ученики']);
+    assert.equal(await evaluate('!!document.querySelector(".shell-bell")'), false, 'без уведомлений преподавателя');
+    // записать: без занятия — подсказка; имя, телефон, нажать занятие — «Записан»
+    await evaluate("(() => { const f = document.querySelector('#trialForm'); f.fullName.value = 'Сыдыков Айбек'; f.phone.value = '0700 123 456'; })()");
+    await tap('#trialForm button[type=submit]');
+    assert.ok(await waitFor("/Выберите занятие/.test(document.querySelector('#trialErr').innerText)"), 'без занятия — подсказка');
+    assert.ok(await evaluate(`[...document.querySelectorAll('.mg-slot')].some((b) => /UI пробная/.test(b.innerText))`), 'занятия группы — кнопками');
+    await tap('.mg-slot');
+    assert.equal(await evaluate("document.querySelectorAll('.mg-slot.on').length"), 1, 'выбранное занятие подсвечено');
+    await tap('#trialForm button[type=submit]');
+    assert.ok(await waitFor("/Записан: Сыдыков Айбек/.test(document.querySelector('.mg-done')?.innerText || '')"), '«Записан»');
+    assert.match(await evaluate("document.querySelector('.mg-done a.wa-btn').href"), /wa\.me\/996700123456\?text=.*%D0%BF%D1%80%D0%BE%D0%B1%D0%BD/, 'приглашение в WhatsApp с текстом');
+    assert.ok(await evaluate("/Сыдыков Айбек[\\s\\S]*Ждём/.test(document.querySelector('#app').innerText)"), 'в «Записаны» — «Ждём»');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, '«Пробные» с телефона — без прокрутки вбок');
+    // найти ученика → карточка
+    await evaluate("location.hash = '#/students'");
+    assert.ok(await waitFor('document.querySelector("#mgQ")'));
+    await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'сапар'; i.dispatchEvent(new Event('input')); })()");
+    assert.ok(await waitFor("/Сапарова Айым/.test(document.querySelector('#mgFound').innerText)"), 'нашёл по началу фамилии');
+    await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'сыдык'; i.dispatchEvent(new Event('input')); })()");
+    assert.ok(await waitFor("/пробный/.test(document.querySelector('#mgFound').innerText)"), 'записанный на пробный тоже находится');
+    await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'сапар'; i.dispatchEvent(new Event('input')); })()");
+    await waitFor("document.querySelector('#mgFound a[href^=\"#/students/\"]')");
+    await tap('#mgFound a[href^="#/students/"]');
+    assert.ok(await waitFor("document.querySelector('.mg-head h1')?.innerText === 'Сапарова Айым'"), 'карточка ученика');
+    assert.match(await evaluate("document.querySelector('#app').innerText"), /UI пробная[\s\S]*Посещаемость[\s\S]*Учёба[\s\S]*Следующее занятие[\s\S]*Контакты[\s\S]*Данные на/);
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'карточка с телефона — без прокрутки вбок');
+    // кабинет преподавателя менеджеру закрыт: «Сегодня» ведёт на «Пробные»
+    await evaluate("location.hash = '#/groups'");
+    assert.ok(await waitFor("location.hash === '#/trials' && document.querySelector('#trialForm')"), 'чужой раздел — на «Пробные»');
+    assert.deepEqual(errors(), []);
+  } finally {
+    cookie = saved;
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  }
 });

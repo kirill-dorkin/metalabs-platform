@@ -3,6 +3,7 @@
 //   #/groups         группы: список учеников и журнал          #/exams   итоговые тесты блоков
 //   #/bank/exam/<b>  вопросы итогового теста                     #/admin   база: копии и перенос
 //   #/students  все ученики (#/students/<id> — карточка)
+//   #/trials  «Пробные» (менеджер, руководитель, владелец; у менеджера кабинет — только «Пробные» и «Ученики», web/teacher/manager.js)
 //   #/  «Сегодня»       #/program  «Программа курса» (home.js; с 21.11 — разделы кабинета: меню и верхняя панель не перезагружаются)
 // Старые адреса (/ и /?view=program у преподавателя, #/lessons, #/bank/lessons) ведут на новые; #/schedule (вкладка «Расписание» убрана 21.11) — на «Сегодня».
 import { $, $$, api, esc, credit } from '/app/core.js';
@@ -14,6 +15,7 @@ import * as admin from './admin.js';
 import * as people from './people.js';
 import * as staffPage from './staff.js';
 import * as home from './home.js';
+import * as mgr from './manager.js';
 import { mountShell } from '/app/shell.js';
 import { pageTour } from '/app/tours.js';
 
@@ -55,7 +57,7 @@ function renderLogin(me) {
 }
 
 // какой раздел шапки подсвечивать
-const NAV = { '': 'home', program: 'program', l: 'program', lessons: 'program', groups: 'groups', students: 'students', exams: 'exams', bank: 'program', admin: 'admin', staff: 'staff' };
+const NAV = { '': 'home', trials: 'trials', program: 'program', l: 'program', lessons: 'program', groups: 'groups', students: 'students', exams: 'exams', bank: 'program', admin: 'admin', staff: 'staff' };
 const toHome = () => location.replace('#/');
 
 // смена раздела (21.11): меню и верхняя панель остаются; старое содержимое — пока новое не готово (без «Загрузка…»),
@@ -86,9 +88,16 @@ async function routeInner() {
   const nav = section === 'l' && query.get('g') ? 'groups' : NAV[section || '']; // урок группы — раздел «Группы»
   $$('[data-nav]').forEach((a) => (a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   // название вкладки браузера — раздел (страница может уточнить: «Сегодня», «Программа курса»)
-  document.title = (({ home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', program: 'Программа курса', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
+  document.title = (({ trials: 'Пробные', home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', program: 'Программа курса', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
   try {
-    if (!section) await home.renderToday(app);
+    // менеджер (23.11): только «Пробные» и «Ученики» (поиск и карточка без журнала); главная — «Пробные»
+    if (window.MLU?.role === 'manager') {
+      if (section === 'students') await (rest[0] ? mgr.renderCard(rest[0]) : mgr.renderPeople(query));
+      else if (section === 'trials') await mgr.renderTrials();
+      else return location.replace('#/trials');
+    }
+    else if (!section) await home.renderToday(app);
+    else if (section === 'trials') await mgr.renderTrials();
     else if (section === 'program') await home.renderProgram(app);
     else if (section === 'l') await lessonPage.route(rest, query);
     else if (section === 'lessons') await lessons.route(rest);

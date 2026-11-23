@@ -23,6 +23,7 @@
   }
   if (!code || mode === 'closed') return;
   const KEY_SKIP = 'ml_att_skip:' + code;
+  const GUEST_QR = new URLSearchParams(location.search).get('guest') === '1'; // пришёл по QR «Для гостей» (23.11)
   const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* приватный режим */ } } };
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const device = () => { let d = ls.get('mlp_device'); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); ls.set('mlp_device', d); } return d; };
@@ -102,16 +103,20 @@
   }
 
   // Гость урока (подсадили посмотреть): имя и, по желанию, контакт — устройство запомнится, в статистику группы не входит
-  function askGuest() {
+  // qr — пришёл по QR «Для гостей» (23.11): телефон обязателен — по нему менеджер видит, что записанный на пробный пришёл
+  function askGuest(qr) {
     return new Promise((resolve) => {
-      const ov = overlay('<h2>Вы гость урока</h2><p>' + esc(group.title) + ' · напишите настоящие фамилию и имя по-русски — их увидят преподаватель и администратор. Телефон или Telegram — по желанию, если хотите, чтобы с вами связались.</p>'
-        + '<input id="gName" placeholder="Фамилия Имя" autocomplete="name" autocapitalize="words" maxlength="60" style="margin-bottom:8px"><input id="gContact" placeholder="Телефон или Telegram — по желанию" autocomplete="tel" maxlength="80">'
+      const ov = overlay('<h2>' + (qr ? 'Добро пожаловать на урок' : 'Вы гость урока') + '</h2><p>' + esc(group.title) + ' · ' + (qr
+        ? 'напишите фамилию, имя и телефон — и урок откроется у вас на телефоне: слайды, задания и голосования.'
+        : 'напишите настоящие фамилию и имя по-русски — их увидят преподаватель и администратор. Телефон или Telegram — по желанию, если хотите, чтобы с вами связались.') + '</p>'
+        + '<input id="gName" placeholder="Фамилия Имя" autocomplete="name" autocapitalize="words" maxlength="60" style="margin-bottom:8px">'
+        + (qr ? '<input id="gContact" type="tel" inputmode="tel" placeholder="Телефон, например 0700 123 456" autocomplete="tel" maxlength="20">' : '<input id="gContact" placeholder="Телефон или Telegram — по желанию" autocomplete="tel" maxlength="80">')
         + '<div class="att-err" id="attErr"></div><button class="att-go" type="button" id="gOk">Смотреть урок</button>'
         + '<button type="button" class="att-skip" id="gBack">У меня есть код ученика</button>');
       ov.querySelector('#gName').focus();
       const err = (t, code) => { ov.querySelector('#attErr').innerHTML = esc(t) + (code ? ' <button type="button" class="att-skip" id="gCode" style="display:inline;margin:0">Ввести код</button>' : ''); };
       const send = async (notMe) => {
-        const r = await post('/guest', { device: device(), name: ov.querySelector('#gName').value, contact: ov.querySelector('#gContact').value, notMe });
+        const r = await post('/guest', { device: device(), name: ov.querySelector('#gName').value, contact: ov.querySelector('#gContact').value, notMe, qr: !!qr });
         ov.remove();
         if (r.anketa) guestNote(r.name);
         resolve({ name: r.name, guest: true });
@@ -384,8 +389,9 @@
     try { info = await (await fetch('/api/live/' + code + '/who?device=' + encodeURIComponent(device()), { cache: 'no-store' })).json(); } catch (e) { return; }
     group = info.group;
     if (!group) return; // ссылка без группы — посещаемость не ведётся
-    if (group.needCode && !info.me && ls.get(KEY_SKIP)) return; // «я не из этой группы» — только в группе с кодами; без списка имя обязательно
+    if (group.needCode && !info.me && ls.get(KEY_SKIP) && !GUEST_QR) return; // «я не из этой группы» — только в группе с кодами; без списка имя обязательно
     if (info.me) me = { name: info.me.name, guest: !!info.me.guest };
+    else if (GUEST_QR) me = await askGuest(true); // QR «Для гостей» — сразу имя и телефон, без вопроса про код ученика
     else if (group.needCode) me = await askCode();
     else {
       const saved = ls.get('ml_me:' + group.title) || '';

@@ -9,6 +9,8 @@ export const SECTIONS = [
   ['exams', '/teacher/#/exams', 'Тесты', I('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>')],
   ['groups', '/teacher/#/groups', 'Группы', I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.4 5 2.8 5 5.8"/>')],
   ['students', '/teacher/#/students', 'Ученики', I('<circle cx="12" cy="8" r="3.6"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/>')],
+  // 23.11 пробные уроки: менеджер записывает, кто пришёл — сам по QR «Для гостей» (web/teacher/manager.js)
+  ['trials', '/teacher/#/trials', 'Пробные', I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/>')],
   ['staff', '/teacher/#/staff', 'Сотрудники', I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11h5M18.5 8.5v5"/>')],
   ['program', '/teacher/#/program', 'Программа курса', I('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>')],
 ];
@@ -158,17 +160,18 @@ function examLive(el) {
 }
 
 // что видно в меню по роли (23.11, docs/TZ.md §3.0): учитель — Сегодня, Мои группы, Уроки курса; руководитель и владелец — всё и «Сотрудники»
-const ROLE_NAV = { teacher: ['home', 'groups', 'program'] };
+const ROLE_NAV = { teacher: ['home', 'groups', 'program'], manager: ['trials', 'students'] };
 export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
-  const sections = SECTIONS.filter(([id]) => (ROLE_NAV[role] ? ROLE_NAV[role].includes(id) : true)).map((x) => (role === 'teacher' && x[0] === 'groups' ? [x[0], x[1], 'Мои группы', x[3]] : role === 'teacher' && x[0] === 'program' ? [x[0], x[1], 'Уроки курса', x[3]] : x));
+  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS).map((x) => (role === 'teacher' && x[0] === 'groups' ? [x[0], x[1], 'Мои группы', x[3]] : role === 'teacher' && x[0] === 'program' ? [x[0], x[1], 'Уроки курса', x[3]] : x));
   el.classList.add('shell');
   document.body.classList.add('has-shell');
   el.innerHTML = '<a class="shell-brand" href="/teacher/#/"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
-    + '<nav aria-label="Разделы">' + sections.map(([id, href, name, icon]) => (GROUP[id] ? '<small class="shell-group">' + GROUP[id] + '</small>' : '') + '<a href="' + href + '" data-nav="' + id + '"' + (id === active ? ' aria-current="page"' : '') + '>' + icon + '<span>' + name + '</span></a>').join('') + '</nav>'
+    + '<nav aria-label="Разделы">' + sections.map(([id, href, name, icon]) => (GROUP[id] && role !== 'manager' ? '<small class="shell-group">' + GROUP[id] + '</small>' : '') + '<a href="' + href + '" data-nav="' + id + '"' + (id === active ? ' aria-current="page"' : '') + '>' + icon + '<span>' + name + '</span></a>').join('') + '</nav>'
     + extra;
   const top = topBar();
   el.after(top);
-  notices(top);
+  if (role === 'manager') { top.querySelector('.shell-notes').remove(); top.querySelector('.shell-date').textContent = today(); } // уведомления — об уроках преподавателя; менеджеру не нужны
+  else notices(top);
   todoCount(el);
   examLive(el);
   top.querySelector('[data-help]').addEventListener('click', () => showTour());
@@ -178,7 +181,9 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
     try { localStorage.setItem('ml_theme', next); } catch (err) { /* без хранилища — до перезагрузки */ }
     e.currentTarget.setAttribute('aria-checked', next === 'dark');
   });
-  mountFind(top.querySelector('.shell-find'));
+  // менеджер: поиск — раздел «Ученики» (одно поле на странице, без повтора сверху)
+  if (role === 'manager') top.querySelector('.shell-find').remove();
+  else mountFind(top.querySelector('.shell-find'));
   top.querySelector('[data-logout]').addEventListener('click', async () => {
     try { await fetch('/api/teacher/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* без сети — просто перезагрузим */ }
     location.href = '/teacher/';

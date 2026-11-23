@@ -2,7 +2,8 @@
 // онлайн-ученики его не видят. QR (телефон) ведёт на /att/ с кодом, который меняется каждые 30 секунд;
 // для ноутбука — код класса из 4 цифр (меняется вместе с QR), его вписывают на странице урока.
 // «Вторая отметка» в середине пары: кто отметился в начале, но не во второй раз, — «ушёл раньше».
-// Подключает движок презентаций по кнопке «QR для отметки в классе» или клавише Q: window.MLQR.toggle(код ссылки группы).
+// Подключает движок презентаций по кнопке «QR для отметки в классе» или клавише Q: window.MLQR.toggle(код ссылки группы);
+// «QR для гостей» — window.MLQR.guest(код).
 (function () {
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const plural = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
@@ -81,6 +82,37 @@
     load();
   }
   function close() { clearTimeout(timer); clearInterval(tick); el?.remove(); el = null; document.dispatchEvent(new CustomEvent('mlqr:close')); }
+
+  // QR «Для гостей» (23.11): пришли посмотреть (пробный урок, родители) — подключаются с телефона, вписывают имя и телефон.
+  // Код постоянный: экран можно показать на проекторе. Сколько гостей подключилось — раз в 10 секунд
+  async function loadGuest() {
+    try {
+      const r = await fetch('/api/live/' + code + '/guest-qr', { credentials: 'same-origin', cache: 'no-store' });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Не удалось получить QR');
+      const box = el.querySelector('.box');
+      if (!box.firstChild) box.innerHTML = d.svg;
+      el.querySelector('.cnt').innerHTML = d.live ? `Подключились гости: <i>${d.guests}</i>` : 'Гости подключатся сейчас, а на уроке будут отмечены, когда вы начнёте трансляцию';
+      el.querySelector('.err').textContent = '';
+    } catch (e) { el.querySelector('.err').textContent = e.message; }
+    clearTimeout(timer); timer = setTimeout(loadGuest, 10000);
+  }
+  function openGuest(c) {
+    code = c;
+    el = document.createElement('div');
+    el.className = 'mlqr';
+    el.setAttribute('role', 'dialog');
+    el.innerHTML = `<button class="x" type="button">Закрыть</button>
+      <div><h2>Пришли посмотреть?<br><span>Подключитесь.</span></h2>
+        <ol><li><b>1</b>Наведите камеру телефона на QR</li><li><b>2</b>Напишите фамилию, имя и телефон</li><li><b>3</b>Урок — у вас на телефоне</li></ol>
+        <div class="cnt"></div>
+        <p class="note">Это QR для гостей. Ученики группы входят как обычно, по своему коду.</p>
+        <p class="err"></p></div>
+      <div class="box"></div>`;
+    document.body.append(el);
+    el.querySelector('.x').onclick = close;
+    loadGuest();
+  }
   document.addEventListener('keydown', (e) => { if (el && e.key === 'Escape') close(); });
-  window.MLQR = { toggle(c) { if (el) close(); else open(c); }, isOpen: () => !!el };
+  window.MLQR = { toggle(c) { if (el) close(); else open(c); }, guest(c) { if (el) close(); else openGuest(c); }, isOpen: () => !!el };
 })();

@@ -3,7 +3,7 @@
 import { $, api, esc, toast } from '/app/core.js';
 
 const app = $('#app');
-const ROLE = { teacher: 'Преподаватель', head: 'Руководитель обучения' };
+const ROLE = { teacher: 'Преподаватель', head: 'Руководитель обучения', manager: 'Менеджер' };
 const when = (t) => (t ? new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : 'ещё не входил');
 
 export async function render(shown = null) {
@@ -19,7 +19,7 @@ export async function render(shown = null) {
     <form class="card staff-form" id="staffForm" novalidate>
       <label class="field"><span>Имя</span><input class="input" name="name" autocomplete="off"></label>
       <label class="field"><span>Логин (латиницей)</span><input class="input" name="login" autocomplete="off" autocapitalize="none"></label>
-      <label class="field"><span>Роль</span><select class="input" name="role"><option value="teacher">Преподаватель</option><option value="head">Руководитель обучения</option></select></label>
+      <label class="field"><span>Роль</span><select class="input" name="role"><option value="teacher">Преподаватель</option><option value="head">Руководитель обучения</option><option value="manager">Менеджер</option></select></label>
       <button type="submit" class="btn main">Добавить</button>
       <p class="error" id="staffErr" hidden></p>
     </form>

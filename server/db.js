@@ -10,6 +10,7 @@
 //   live_rooms                 — трансляция урока: что сейчас на экране у преподавателя (ученики следуют)
 //   login_attempts             — неудачные входы преподавателя по адресу (защита от подбора пароля)
 //   notices                    — уведомления преподавателя (колокольчик): опоздания, обновления платформы
+//   trials                     — запись на пробный урок (менеджер): кто, телефон, на какое занятие группы; отмена
 //   session_changes            — поправки расписания группы: занятие отменено или перенесено (docs/TZ.md 3.2)
 //   lesson_recordings          — запись урока группы на YouTube: части, «записи нет», запись другой группы (docs/TZ.md 3.5)
 //   staff                      — сотрудники со своим входом: владелец, руководитель обучения, учитель (docs/TZ.md §1); пароль — только отпечаток scrypt
@@ -440,6 +441,20 @@ const SCHEMA = (big) => [
     read_at ${big}
   )`,
   `CREATE INDEX IF NOT EXISTS notices_at ON notices(at)`,
+  // пробный урок (23.11, менеджер): человек записан на занятие группы (группа + начало пары); пришёл — гость урока с тем же телефоном
+  `CREATE TABLE IF NOT EXISTS trials (
+    id TEXT PRIMARY KEY,
+    full_name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    group_id TEXT NOT NULL,
+    at ${big} NOT NULL,
+    lesson_id TEXT,
+    note TEXT,
+    created_by TEXT,
+    created_at ${big} NOT NULL,
+    cancelled_at ${big}
+  )`,
+  `CREATE INDEX IF NOT EXISTS trials_at ON trials(at)`,
 ];
 
 // Безопасные миграции: только добавляют колонки, существующие данные не трогают

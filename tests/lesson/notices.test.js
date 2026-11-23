@@ -25,7 +25,8 @@ test('колокольчик: опоздания и обновление при�
   try {
     await call('POST', '/api/teacher/login', { password: 'secret' });
     const g = (await call('POST', '/api/teacher/groups', { title: 'Опоздания-15', position: 'js/14', students: 'Асанова Алина' })).data;
-    const now = Date.now(), base = Math.floor((now - 3 * DAY) / M) * M;
+    // пара — в полдень по Бишкеку 3 дня назад: «опоздал на 25 минут» не переходит через полночь (раньше тест падал после ~23:35)
+    const now = Date.now(), H6 = 6 * 3600_000, base = Math.floor((now - 3 * DAY + H6) / DAY) * DAY - H6 + 12 * 3600_000;
     await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: hhmm(base) })) });
     const db = await getDb();
     const meet = (id, start, min) => db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [id, 'r-' + id, g.id, 'js/13', start, start + min * M, start + min * M]);

@@ -80,6 +80,7 @@ document.body.innerHTML = '<div class="dock" id="topbar" role="toolbar" aria-lab
   + '<section class="menu-sec"><h3>Урок для группы</h3>'
   + menuRow('liveBtn', 'live', 'Трансляция', 'Ссылка группы, начать и завершить урок. L — отпустить на практику', '')
   + menuRow('qrBtn', 'qr', 'QR для отметки в классе', 'Если Wi-Fi класса не работает. Видно только вам — не показывайте в Meet', 'Q', true)
+  + menuRow('guestQrBtn', 'qr', 'QR для гостей', 'Пришли посмотреть или на пробный: подключаются с телефона, менеджер видит, кто пришёл', '', true)
   + '</section><section class="menu-sec"><h3>Проектор и экраны</h3>'
   + menuRow('projBtn', 'proj', 'На проектор', 'Слайды — на проектор во весь экран, у вас — второй экран', '', true)
   + menuRow('presBtn', 'pres', 'Второй экран', 'Только для вас: заметки, кто на уроке, ответы, вопросы', '', true)
@@ -1721,6 +1722,8 @@ function liveLabel() {
   const free = liveMode === 'free', on = (liveMode === 'live' || liveMode === 'free');
   // QR «в классе» — только у преподавателя и только во время трансляции по ссылке группы (код из 8 знаков)
   document.getElementById('qrBtn').hidden = !(TEACHER && liveRoom && on && /^[a-z0-9]{8}$/.test(liveRoom));
+  // QR для гостей — по ссылке группы и до начала урока (гости приходят заранее)
+  document.getElementById('guestQrBtn').hidden = !(TEACHER && liveRoom && /^[a-z0-9]{8}$/.test(liveRoom));
   document.querySelector('#liveBtn .mi-t').innerHTML = liveRoom && on ? (free ? 'Практика' : 'Эфир') + ' · ' + liveRoom : liveRoom ? 'Трансляция · ' + liveRoom : 'Трансляция';
   let tl = document.getElementById('tbLive');
   if (TEACHER && liveRoom && on && !PASSIVE) {
@@ -2066,6 +2069,16 @@ function qrToggle() {
   document.head.append(sc);
 }
 document.getElementById('qrBtn').addEventListener('click', (e) => { e.currentTarget.blur(); qrToggle(); });
+// QR «Для гостей» (23.11): тот же экран QR, код постоянный — можно на проектор (web/app/checkin-qr.js, MLQR.guest)
+function guestQr() {
+  if (document.getElementById('guestQrBtn').hidden) return;
+  if (window.MLQR) { window.MLQR.guest(liveRoom); return; }
+  const sc = document.createElement('script');
+  sc.src = '/app/checkin-qr.js';
+  sc.onload = () => window.MLQR && window.MLQR.guest(liveRoom);
+  document.head.append(sc);
+}
+document.getElementById('guestQrBtn').addEventListener('click', (e) => { e.currentTarget.blur(); guestQr(); });
 
 scaleDeck();
 window.addEventListener('resize', scaleDeck);

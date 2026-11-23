@@ -34,6 +34,8 @@ import * as pollstats from './services/pollstats.js';
 import * as summary from './services/summary.js';
 import * as questions from './services/questions.js';
 import * as crm from './services/crm.js';
+import * as trials from './services/trials.js';
+import * as manager from './services/manager.js';
 import crypto from 'node:crypto';
 import * as merges from './services/merge.js';
 import { readZip } from './zip.js';
@@ -42,7 +44,7 @@ import { studentsTable } from './services/students.js';
 import { buildStats } from './reports/stats.js';
 import { renderPdf } from './reports/pdf.js';
 import { renderCsv } from './reports/csv.js';
-import { checkPassword, issueCookie, clearCookie, isTeacher, currentUser, requireTeacher, requireRole, usingDefaultPassword, usingDerivedSecret, helperKey } from './auth.js';
+import { checkPassword, issueCookie, clearCookie, isTeacher, currentUser, requireTeacher, requireStaff, requireRole, usingDefaultPassword, usingDerivedSecret, helperKey } from './auth.js';
 import { getDb, dbStats, dbRegion } from './db.js';
 import { lessonSource } from './slides/index.js';
 import { runSandboxAsync } from '../engine/sandbox/index.js';
@@ -133,6 +135,8 @@ export function createApi() {
   // «Вторая отметка» в середине пары — по кнопке на экране QR у преподавателя
   // «Я гость, пришёл посмотреть» — имя и, по желанию, контакт (в статистику группы не входит)
   // весь класс выходит через один Wi-Fi (один адрес), а «Нет, это не я» — вторая попытка (19.11)
+  // QR «Для гостей» (23.11): пришли посмотреть — с телефона, имя и телефон обязательно; менеджер видит, кто пришёл на пробный
+  LV.get('/:code/guest-qr', requireTeacher, wrap(async (req, res) => res.json(await attendance.guestQr(req.params.code, `${req.protocol}://${req.get('host')}`))));
   LV.post('/:code/guest', dbLimit('guest', 40), wrap(async (req, res) => res.json(await attendance.guest(req.params.code, req.body || {}))));
   // попытка в режиме «сам» — свой вариант до ответа (для аналитики навыков)
   LV.post('/:code/self-answer', rateLimit(300), wrap(async (req, res) => res.json(await attendance.selfAnswer(req.params.code, req.body || {}))));
@@ -224,6 +228,18 @@ export function createApi() {
   C.get('/lessons', wrap(async (req, res) => res.json(crm.lessons())));
   C.get('/lessons/:track/:n', wrap(async (req, res) => res.json(await crm.lesson(`${req.params.track}/${req.params.n}`, `${req.protocol}://${req.get('host')}`))));
   api.use('/crm/v1', C);
+
+  // ───────── Менеджер (23.11): запись на пробный урок, кто пришёл посмотреть, поиск ученика и его карточка
+  const M = express.Router();
+  M.use(requireStaff, requireRole('manager', 'head', 'owner'));
+  M.get('/slots', wrap(async (req, res) => res.json(await trials.slots())));
+  M.get('/trials', wrap(async (req, res) => res.json(await trials.list())));
+  M.post('/trials', wrap(async (req, res) => res.json(await trials.create(req.body || {}, req.user.id))));
+  M.post('/trials/:id/move', wrap(async (req, res) => res.json(await trials.move(req.params.id, req.body || {}))));
+  M.post('/trials/:id/cancel', wrap(async (req, res) => res.json(await trials.cancel(req.params.id, req.body?.on !== false))));
+  M.get('/people', wrap(async (req, res) => res.json(await manager.people())));
+  M.get('/students/:id', wrap(async (req, res) => res.json(await manager.card(req.params.id))));
+  api.use('/manager', M);
   // ссылка для саппорта: список посещаемости занятия по секретному коду (живёт час)
   api.get('/share/:token', rateLimit(120), wrap(async (req, res) => res.json(await share.view(req.params.token))));
   // личная страница ученика и родителя по секретной ссылке: все уроки, только этот ученик
