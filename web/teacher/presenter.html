@@ -75,7 +75,7 @@
     app.innerHTML = `<section class="card"><span class="eyebrow">${esc(S.lesson)} · слайд ${S.i + 1} из ${S.n}${S.steps ? ` · шаг ${S.step + 1} из ${S.steps + 1}` : ''}${S.code ? '' : ' · без трансляции'}</span><h1>${esc(S.title)}</h1>${S.next ? `<p class="muted small" style="margin:6px 0 0">Дальше: ${esc(S.next)}</p>` : ''}
       <p class="help">Это окно — только для вас: держите его на ноутбуке. Листайте отсюда кнопками или стрелками ← → (пробел — следующий шаг). Презентация на проекторе — во весь экран: кликните в неё и нажмите F.</p>
       <div class="nav"><button type="button" data-key="ArrowLeft">◀ Слайд</button>${S.steps ? '<button type="button" data-key="ArrowUp">▲ Шаг</button><button type="button" data-key="ArrowDown">Шаг ▼</button>' : ''}<button type="button" data-key="ArrowRight" class="main">Слайд ▶</button></div>
-      ${S.code ? '<p class="help" style="margin-top:12px"><button type="button" data-guestqr>QR для гостей на проекторе</button> пришли посмотреть или на пробный: сканируют с телефона, менеджер видит, кто пришёл и сколько был. Нажмите ещё раз, чтобы убрать</p>' : ''}</section>
+      ${S.code ? '<p class="help" style="margin-top:12px"><button type="button" data-guestqr>QR для гостей на проекторе</button> Для тех, кто пришёл посмотреть или на пробный: сканируют с телефона. Менеджер сам видит, кто пришёл и сколько был. Нажмите ещё раз, чтобы убрать.</p>' : ''}</section>
       ${S.notes ? `<section class="card"><span class="eyebrow">Заметки</span><div class="notes">${esc(S.notes)}</div></section>` : ''}
       <div id="qs"></div><div id="att"></div><div id="live">${extra}</div>`;
     attTick();

@@ -1696,6 +1696,7 @@ test('запись на пробный по ссылке с телефона →
     assert.ok(await waitFor('document.querySelector("#mgToday [data-copy-link]")'), '«Сегодня»: ссылка для записи');
     assert.match(await evaluate("document.querySelector('.mg-share-row a.wa-btn').href"), /wa\.me\/\?text=.*%2Ftrial%2F/, '«Отправить в WhatsApp» — со ссылкой');
     assert.ok(await waitFor("[...document.querySelectorAll('.mg-todo')].some((r) => /Записался сам по ссылке[\\s\\S]*Касымова Дана/.test(r.innerText))"), 'дело «Подтвердить»');
+    assert.ok(await waitFor("Number(document.querySelector('[data-nav=home] .shell-count')?.innerText) >= 1"), 'число дел — у «Сегодня» в меню');
     const row = "[...document.querySelectorAll('.mg-todo')].find((r) => /Касымова Дана/.test(r.innerText))";
     assert.match(await evaluate(`${row}.querySelector('a.wa-btn').href`), /wa\.me\/996700444555\?text=/, '«Подтвердить» — WhatsApp с готовым текстом');
     await evaluate(`${row}.querySelector('button[data-done]').setAttribute('id', 'doneBtn')`);
@@ -1705,6 +1706,11 @@ test('запись на пробный по ссылке с телефона →
     assert.ok(await waitFor(`!!${row}`), '«Вернуть» — дело снова в списке');
     assert.ok(await evaluate("/Пробные сегодня/.test(document.querySelector('#mgToday').innerText)"));
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, '«Сегодня» с телефона — без прокрутки вбок');
+    // подсказка при первом входе — словами менеджера, без «пар дня» и «Групп» учителя
+    await cdp('Page.navigate', { url: base + '/teacher/?tours=on#/' });
+    assert.ok(await waitFor("/Ссылка для записи, дела/.test(document.body.innerText)"), 'подсказка менеджера');
+    assert.equal(await evaluate("/пары дня|Статистика групп/.test(document.body.innerText)"), false, 'без подсказки учителя');
+    await evaluate("[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Закрыть')?.click()");
     // «Пробные»: запись видна с пометкой «записался сам»
     await evaluate("location.hash = '#/trials'");
     assert.ok(await waitFor("/Касымова Дана[\\s\\S]*записался сам по ссылке/.test(document.querySelector('#app').innerText)"));

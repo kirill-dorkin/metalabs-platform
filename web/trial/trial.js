@@ -37,9 +37,9 @@ async function load() {
         <p class="tr-ferr" id="err-slot" hidden></p>
       </fieldset>
       <fieldset><legend>Вы</legend>
-        <div class="tr-f"><label class="field"><span>Фамилия и имя</span><input class="input" name="fullName" autocomplete="name" autocapitalize="words" placeholder="Сыдыков Айбек" aria-describedby="err-fullName"></label>
+        <div class="tr-f"><label class="field"><span>Фамилия и имя</span><input class="input" name="fullName" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="Сыдыков Айбек" aria-describedby="err-fullName"></label>
         <p class="tr-ferr" id="err-fullName" hidden></p></div>
-        <div class="tr-f"><label class="field"><span>Телефон (WhatsApp)</span><input class="input" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0700 123 456" aria-describedby="err-phone"></label>
+        <div class="tr-f"><label class="field"><span>Телефон (WhatsApp)</span><input class="input" name="phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="done" placeholder="0700 123 456" aria-describedby="err-phone"></label>
         <p class="tr-ferr" id="err-phone" hidden></p></div>
       </fieldset>
       <button type="submit" class="action tr-send">Записаться</button>
@@ -47,16 +47,16 @@ async function load() {
     </form>`;
 
   const f = document.getElementById('f');
-  let chosen = '', day = [...days.keys()][0];
+  let chosen = '', picked = [...days.keys()][0]; // выбранные время и день
   const drawSlots = () => {
-    document.getElementById('slots').innerHTML = `<p class="tr-dayname">${esc(dayName(days.get(day)[0].at))}</p><div class="tr-slots">${days.get(day).map((s) => `
+    document.getElementById('slots').innerHTML = `<p class="tr-dayname">${esc(dayName(days.get(picked)[0].at))}</p><div class="tr-slots">${days.get(picked).map((s) => `
       <button type="button" class="tr-slot" data-key="${esc(s.key)}" aria-pressed="${s.key === chosen}"><b>${time(s.at)}</b>${s.title ? `<span>${esc(s.title)}</span>` : ''}</button>`).join('')}</div>`;
   };
   drawSlots();
   document.getElementById('days').onclick = (e) => {
     const b = e.target.closest('.tr-day-btn');
     if (!b) return;
-    day = b.dataset.day;
+    picked = b.dataset.day;
     f.querySelectorAll('.tr-day-btn').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     drawSlots();
   };

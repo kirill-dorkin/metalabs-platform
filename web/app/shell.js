@@ -127,13 +127,14 @@ function refresh(load, force = () => false) {
 }
 
 // число дел у пункта «Сегодня» (как «Входящие 8» в образце): видно с любой страницы, без отдельного значка; обновляется при переходах
-function todoCount(el) {
+function todoCount(el, role) {
   const a = el.querySelector('[data-nav=home]');
   if (!a) return;
   a.insertAdjacentHTML('beforeend', '<i class="shell-count" hidden></i>');
   const badge = a.querySelector('.shell-count');
   const load = async () => {
-    const list = await fetch('/api/teacher/todo', { credentials: 'same-origin', cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => null);
+    // у менеджера дела свои (web/teacher/manager.js «Сегодня»): подтвердить, напомнить, написать после урока
+    const list = await fetch(role === 'manager' ? '/api/manager/today' : '/api/teacher/todo', { credentials: 'same-origin', cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).then((r) => r.todo || r).catch(() => null);
     if (!list) return;
     badge.hidden = !list.length; badge.textContent = list.length > 99 ? '99+' : list.length;
     a.setAttribute('aria-label', list.length ? 'Сегодня, дел: ' + list.length : 'Сегодня');
@@ -172,7 +173,7 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   el.after(top);
   if (role === 'manager') { top.querySelector('.shell-notes').remove(); top.querySelector('.shell-date').textContent = today(); } // уведомления — об уроках преподавателя; менеджеру не нужны
   else notices(top);
-  todoCount(el);
+  todoCount(el, role);
   examLive(el);
   top.querySelector('[data-help]').addEventListener('click', () => showTour());
   top.querySelector('[data-theme-toggle]').addEventListener('click', (e) => {

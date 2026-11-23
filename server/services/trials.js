@@ -75,13 +75,16 @@ export async function create(body = {}, by = null, now = Date.now(), { self = fa
 }
 
 // Ссылка для записи /trial/ (без входа): те же занятия, что у менеджера, но без внутренних данных — без названия группы,
-// преподавателя и числа записанных. key — «группа|время», им человек выбирает занятие
+// преподавателя и числа записанных. key — отпечаток «группа и время»: им человек выбирает занятие, а номер группы наружу не уходит
+// shortcut: от мусорных записей — только лимит 10 в минуту с адреса (server/api.js) и проверка имени; пойдёт мусор — добавить проверку «не робот»
+const slotKey = (s) => crypto.createHash('sha256').update(s.groupId + '|' + s.at).digest('base64url').slice(0, 16);
 export async function publicSlots(now = Date.now()) {
-  return (await slots(now)).map((s) => ({ key: s.groupId + '|' + s.at, at: s.at, title: s.title }));
+  return (await slots(now)).map((s) => ({ key: slotKey(s), at: s.at, title: s.title }));
 }
 export async function selfBook(body = {}, now = Date.now()) {
-  const [groupId, at] = String(body.slot || '').split('|');
-  const t = await create({ fullName: body.fullName, phone: body.phone, groupId, at: Number(at) }, null, now, { self: true });
+  const s = (await slots(now)).find((x) => slotKey(x) === String(body.slot || ''));
+  if (!s) throw new HttpError(400, 'Это время уже недоступно — выберите другое', { field: 'slot' });
+  const t = await create({ fullName: body.fullName, phone: body.phone, groupId: s.groupId, at: s.at }, null, now, { self: true });
   return { ok: true, fullName: t.fullName, at: t.at, title: t.title };
 }
 
@@ -167,13 +170,14 @@ const stamps = (r) => ({ confirmedAt: num(r.confirmed_at), remindedAt: num(r.rem
 
 // «Сегодня» менеджера (docs/UX.md §5ц): дела по порядку срочности и пробные сегодня с живым состоянием.
 // Дела: записался сам — подтвердить; пришёл без записи или был на пробном — написать после урока (свежая заявка — первой);
-// не пришёл — предложить другое время; пробный завтра (или сегодня, записан раньше) — напомнить. Сделанное уходит из списка
+// не пришёл — предложить другое время; пробный завтра (или сегодня, записан раньше) — напомнить. Сделанное уходит из списка.
+// Гость без телефона в дела не попадает (написать некуда) — он виден в «Пробные сегодня» и в «Пришли посмотреть без записи»
 export async function today(now = Date.now()) {
   const { trials, walkIns } = await list(now);
   const d0 = dayKey(now), d1 = dayKey(now + DAY), fresh = (at) => at > now - FOLLOW_BACK;
   const todo = [
     ...trials.filter((t) => t.self && !t.confirmedAt && t.state === 'wait').map((t) => ({ kind: 'confirm', ...t })),
-    ...walkIns.filter((w) => !(w.followedAt > w.at) && !w.live && fresh(w.at)).map((w) => ({ kind: 'walkin', ...w, fullName: w.name })),
+    ...walkIns.filter((w) => w.phone && !(w.followedAt > w.at) && !w.live && fresh(w.at)).map((w) => ({ kind: 'walkin', ...w, fullName: w.name })),
     ...trials.filter((t) => t.state === 'came' && !t.followedAt && !t.visit.live && fresh(t.at)).map((t) => ({ kind: 'after', ...t })),
     ...trials.filter((t) => t.state === 'missed' && !t.followedAt && fresh(t.at)).map((t) => ({ kind: 'missed', ...t })),
     ...trials.filter((t) => t.state === 'wait' && t.at > now && !t.remindedAt && (t.self ? t.confirmedAt : true) && dayKey(t.at) <= d1 && dayKey(t.createdAt) < d0).map((t) => ({ kind: 'remind', ...t })),

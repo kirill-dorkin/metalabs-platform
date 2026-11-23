@@ -23,7 +23,7 @@ test('Сегодня менеджера: запись по ссылке → по
     const pub = (await owner('GET', '/api/trial/slots')).data;
     assert.ok(pub.length >= 6);
     assert.deepEqual(Object.keys(pub[0]).sort(), ['at', 'key', 'title']);
-    assert.ok(!JSON.stringify(pub).includes('Пробная 16'), 'внутреннее название группы не показываем');
+    assert.ok(!JSON.stringify(pub).includes('Пробная 16') && !JSON.stringify(pub).includes(g.id), 'название и номер группы наружу не отдаём');
     assert.match(pub[0].title, /JavaScript/);
     // ошибки — у поля
     assert.equal((await owner('POST', '/api/trial', { slot: pub[2].key, fullName: 'аааа', phone: '0700 555 111' })).data.field, 'fullName');
@@ -61,16 +61,17 @@ test('Сегодня менеджера: запись по ссылке → по
     const m = await db.get('SELECT * FROM class_meetings WHERE room_code = ?', [code]);
     await att.guest(code, { device: 'g1', name: 'Сыдыков Айбек', contact: '+996 700 123 456', qr: true });
     await att.guest(code, { device: 'g2', name: 'Орлова Мира', contact: '0555 987 654', qr: true });
+    await att.guest(code, { device: 'g3', name: 'Садыков Улан', contact: '', notMe: true }); // вошёл «Я гость» без телефона
     const t0 = s.at - 5 * 60_000;
     await db.run('UPDATE class_meetings SET started_at = ?, last_teacher_at = ? WHERE id = ?', [t0, t0, m.id]);
-    for (const d of ['g1', 'g2']) await att.beat(code, { device: d, visible: true }, '10.0.0.5', Date.now());
+    for (const d of ['g1', 'g2', 'g3']) await att.beat(code, { device: d, visible: true }, '10.0.0.5', Date.now());
     await db.run('UPDATE attendance SET first_seen = ?, last_seen = ?, online_ms = ? WHERE meeting_id = ?', [s.at - 2 * 60_000, s.at + 30 * 60_000, 32 * 60_000, m.id]);
     r = await trials.today(s.at + 31 * 60_000);
     const live = r.today.find((x) => x.type === 'walkin');
     assert.deepEqual([live.fullName, live.live, live.minutes, live.from], ['Орлова Мира', true, 32, s.at - 2 * 60_000], 'гость без записи — на уроке, с временем прихода');
     const mine = r.today.find((x) => x.id === came.id);
     assert.deepEqual([mine.state, mine.visit.live], ['came', true], 'записанный — пришёл, сейчас на уроке');
-    assert.deepEqual(r.today.map((x) => x.fullName).sort(), ['Беков Тимур', 'Орлова Мира', 'Сыдыков Айбек']);
+    assert.deepEqual(r.today.map((x) => x.fullName).sort(), ['Беков Тимур', 'Орлова Мира', 'Садыков Улан', 'Сыдыков Айбек'], 'гость без телефона тоже виден — кто был');
     assert.ok(!kinds(r).some((k) => /^(walkin|after)/.test(k)), 'пока на уроке — писать рано');
 
     // урок кончился: «был с … до …», дела — написать гостю и пришедшему, предложить время не пришедшему
@@ -79,7 +80,7 @@ test('Сегодня менеджера: запись по ссылке → по
     r = await trials.today(s.at + 2 * H);
     const was = r.today.find((x) => x.id === came.id);
     assert.deepEqual([was.visit.live, was.visit.from, was.visit.to, was.visit.minutes], [false, s.at - 2 * 60_000, s.at + 70 * 60_000, 72]);
-    assert.deepEqual(kinds(r), ['confirm:Иванова Дана', 'walkin:Орлова Мира', 'after:Сыдыков Айбек', 'missed:Беков Тимур']);
+    assert.deepEqual(kinds(r), ['confirm:Иванова Дана', 'walkin:Орлова Мира', 'after:Сыдыков Айбек', 'missed:Беков Тимур'], 'гостю без телефона написать некуда — дела нет');
     const guestId = r.todo.find((x) => x.kind === 'walkin').id;
     await trials.markGuest(guestId, true, s.at + 2 * H);
     await trials.mark(came.id, 'follow');

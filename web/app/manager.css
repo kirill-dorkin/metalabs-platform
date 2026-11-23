@@ -21,7 +21,6 @@
 .mg-days .mg-day { margin-top: 0; }
 .mg-slots { display: grid; gap: 8px; }
 .mg-slot { display: flex; align-items: flex-start; gap: 10px; text-align: left; padding: 10px 12px; border-radius: var(--r-ctl, 10px); border: 1px solid var(--line-2); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; min-height: 44px; }
-.mg-slot:hover { border-color: var(--brand); }
 .mg-slot.on { border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 0 0 2px var(--brand) inset; }
 .mg-slot .mg-what { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .mg-slot .mg-what b { font-size: 14px; }
@@ -52,7 +51,6 @@
 .mg-find .field > span { font-size: 13px; color: var(--muted); }
 .mg-list { display: grid; }
 .mg-link { grid-template-columns: minmax(0, 1fr) auto; color: var(--text); text-decoration: none; padding: 12px 6px; border-radius: 8px; }
-.mg-link:hover { background: var(--hover); }
 .mg-go { color: var(--muted); font-size: 22px; line-height: 1; }
 
 .mg-back { color: var(--muted); text-decoration: none; font-size: 14px; }
@@ -100,3 +98,14 @@
   .mg-todo .mg-act { grid-column: 1; }
   .mg-share-row code { flex: 1 1 100%; }
 }
+/* 24.11 мелочи по навыку Э. Ковальски (emil-design-eng): цифры времени не прыгают при обновлении раз в минуту;
+   кнопка отвечает на нажатие; сделанное дело уходит плавно (прозрачность и высота), без движения — при «Уменьшить движение» */
+.mg-state, .mg-who small { font-variant-numeric: tabular-nums; }
+.mg-page .wa-btn, .mg-page .text-btn, .mg-page .btn, .mg-slot { transition: transform .12s ease-out; }
+.mg-page .wa-btn:active, .mg-page .text-btn:active, .mg-page .btn:active, .mg-slot:active { transform: scale(.97); }
+.mg-todo { transition: opacity .2s ease-out, transform .2s ease-out; }
+.mg-todo.leaving { opacity: 0; transform: translateX(12px); }
+@media (prefers-reduced-motion: reduce) { .mg-todo, .mg-page .wa-btn, .mg-page .text-btn, .mg-page .btn, .mg-slot { transition: none; } .mg-page :active { transform: none !important; } }
+/* телефон (навык mobile-native): наведение — только с мышью (на телефоне «залипает»), нажатие без задержки и без выделения текста */
+@media (hover: hover) and (pointer: fine) { .mg-slot:hover { border-color: var(--brand); } .mg-link:hover { background: var(--hover); } }
+.mg-page button, .mg-page .wa-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }

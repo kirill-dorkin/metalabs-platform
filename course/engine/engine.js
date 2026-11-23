@@ -866,7 +866,7 @@ function presInit() {
     if (e.data.type === 'hello') presSend();
     // листать со второго экрана (фокус клавиатуры — на ноутбуке, презентация — на проекторе). Q (QR) — нельзя: он показался бы на проекторе
     // QR «Для гостей» — можно: код постоянный, это не отметка «в классе» (24.11: учитель ведёт урок со второго экрана, QR нужен на проекторе)
-    if (e.data.type === 'guestqr' && (!e.data.code || e.data.code === (liveRoom || ''))) guestQr();
+    if (e.data.type === 'guestqr' && !PASSIVE && (!e.data.code || e.data.code === (liveRoom || ''))) guestQr();
     if (e.data.type === 'key' && !PASSIVE && (!e.data.code || e.data.code === (liveRoom || '')) && /^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown| |Enter|PageUp|PageDown|Home|End|l|д)$/.test(e.data.key)) window.dispatchEvent(new KeyboardEvent('keydown', { key: e.data.key, bubbles: true }));
   };
   const b = document.getElementById('presBtn');

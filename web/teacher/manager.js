@@ -30,7 +30,7 @@ const invite = (t) => `Здравствуйте, ${firstName(t.fullName)}! Вы 
 const trialLink = () => location.origin + '/trial/';
 const linkText = () => 'Запишитесь на пробный урок MetaLabs: выберите удобное время по ссылке ' + trialLink();
 // был на уроке: «на уроке с 18:58 · 25 мин» (идёт) или «был 18:58–20:10 · 72 мин»; онлайн — с пометкой
-const visitText = (v) => (v.live ? `На уроке с ${time(v.from)} · ${v.minutes} мин` : `Был ${time(v.from)}–${time(v.to)} · ${v.minutes} мин`) + (v.place === 'online' ? ', онлайн' : '');
+const visitText = (v) => (v.live ? `На уроке с ${time(v.from)}${v.minutes ? ` · ${v.minutes} мин` : ''}` : `Был ${time(v.from)}–${time(v.to)} · ${v.minutes} мин`) + (v.place === 'online' ? ', онлайн' : ''); // только вошёл — без «0 мин»
 const linkBox = (lead) => `<div class="mg-share"><p class="note">${lead}</p><div class="mg-share-row"><code>${esc(trialLink().replace(/^https?:\/\//, ''))}</code>
   <button type="button" class="btn${lead.startsWith('Отправьте') ? ' main' : ''}" data-copy-link>Скопировать</button><a class="wa-btn" href="https://wa.me/?text=${encodeURIComponent(linkText())}" target="_blank" rel="noopener">${WA_ICON}<span>Отправить в WhatsApp</span></a></div></div>`;
 async function copyLink() {
@@ -203,6 +203,7 @@ export async function renderToday() {
   let d;
   try { d = await api('/api/manager/today'); } catch (e) { return fail(e); }
   const now = d.now;
+  dispatchEvent(new CustomEvent('todo-count', { detail: d.todo.length })); // число дел у «Сегодня» в меню — без второго запроса
   app.innerHTML = `<main class="tq-page mg-page" id="mgToday">
     <section class="card"><h2>Ссылка для записи на пробный</h2>${linkBox('Отправьте человеку: он сам выберет время, запись появится в делах ниже.')}</section>
     <section class="card"><h2>Дела${d.todo.length ? ` <span class="muted">${d.todo.length}</span>` : ''}</h2>
@@ -219,6 +220,9 @@ export async function renderToday() {
     try {
       await api(markUrl(x), { method: 'POST', body: body(true) });
       toast('Готово: ' + x.fullName, 6000, { label: 'Вернуть', run: async () => { await api(markUrl(x), { method: 'POST', body: body(false) }); if (document.getElementById('mgToday')) renderToday(); } });
+      // дело уходит плавно, потом список обновляется (без движения — сразу)
+      b.closest('.mg-todo')?.classList.add('leaving');
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) await new Promise((r) => setTimeout(r, 200));
       renderToday();
     } catch (x2) { toast(x2.message); }
   };
