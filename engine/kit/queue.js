@@ -8,9 +8,11 @@ import { NEW } from './memory.js';
 export const PER_DAY = 3; // один навык не больше трёх раз в день: столько ступеней у лестницы «узнал → собрал → написал»
 
 // Упражнение для навыка: нужная ступень лестницы (или ближайшая, что есть), из них то, что ученик видел давнее всего
-export function pickItem(pack, skillId, rung, { seen = {}, rand = Math.random } = {}) {
-  const items = (pack.lessons[pack.skills[skillId].lesson]?.items || []).map((id) => pack.items[id]).filter((it) => it.skill === skillId);
-  if (!items.length) return null;
+// avoid: упражнения, на которые ученик сегодня уже отвечал: пока есть другие, их не повторяем (даже если другое на соседней ступени)
+export function pickItem(pack, skillId, rung, { seen = {}, rand = Math.random, avoid = [] } = {}) {
+  const all = (pack.lessons[pack.skills[skillId].lesson]?.items || []).map((id) => pack.items[id]).filter((it) => it.skill === skillId);
+  if (!all.length) return null;
+  const rest = all.filter((it) => !avoid.includes(it.id)), items = rest.length ? rest : all;
   const want = strength(rung);
   const dist = (it) => { const d = strength(it.how) - want; return d === 0 ? 0 : d < 0 ? -d : d + 0.5; }; // нет нужной ступени: лучше проще, чем сложнее
   const best = Math.min(...items.map(dist));
@@ -18,9 +20,9 @@ export function pickItem(pack, skillId, rung, { seen = {}, rand = Math.random } 
 }
 
 // opts: states: состояния навыков · taught: пройденные уроки по порядку · next: следующий урок · focus: уроки ближайшего тестирования ·
-//       seen: { упражнение: когда видел } · answered: { навык: сколько ответов сегодня } · spent: минут тренировки сегодня ·
+//       seen: { упражнение: когда видел } · answered: { навык: сколько ответов сегодня } · avoid: упражнения, отвеченные сегодня · spent: минут тренировки сегодня ·
 //       extra: «ещё» сверх дневной порции · seed: ключ порядка (ученик и день)
-export function today(pack, { states = {}, taught = [], next = null, focus = [], seen = {}, answered = {}, spent = 0, extra = false, seed = '' } = {}) {
+export function today(pack, { states = {}, taught = [], next = null, focus = [], seen = {}, answered = {}, avoid = [], spent = 0, extra = false, seed = '' } = {}) {
   const rand = rng('today|' + seed);
   const st = (id) => states[id] || NEW;
   const recency = new Map(taught.map((l, i) => [l, i]));
@@ -34,7 +36,7 @@ export function today(pack, { states = {}, taught = [], next = null, focus = [],
   const items = [];
   let minutes = 0, more = 0;
   for (const id of order) {
-    const it = pickItem(pack, id, st(id).rung || HOW[0], { seen, rand });
+    const it = pickItem(pack, id, st(id).rung || HOW[0], { seen, rand, avoid });
     if (!it) continue;
     if (minutes + it.minutes > left) { more++; continue; }
     items.push({ item: it.id, skill: id, why: ['', 'не получается', forExam.has(id) ? 'к тестированию' : 'нужно к следующему уроку', 'пора подтвердить', 'новое'][cls(id)] });

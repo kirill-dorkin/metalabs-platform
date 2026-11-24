@@ -160,6 +160,10 @@ test('тренировка: один навык не больше трёх ра�
   assert.deepEqual(t.items.map((i) => i.skill), ['tea.pot']);
   assert.equal(pickItem(pack, 'tea.water', 'pick', { seen: { 'tea/01#w1': 5 } }).id, 'tea/01#w2');
   assert.equal(pickItem(pack, 'tea.water', 'pick', { seen: { 'tea/01#w1': 5, 'tea/01#w2': 9 } }).id, 'tea/01#w1');
+  // сегодня на упражнение уже отвечали: даётся другое, даже с соседней ступени; других нет: тогда повтор
+  assert.equal(pickItem(pack, 'tea.brew', 'build', { avoid: ['tea/02#b1'] }).id, 'tea/02#b2');
+  assert.equal(pickItem(pack, 'tea.brew', 'build', { avoid: ['tea/02#b1', 'tea/02#b2'] }).id, 'tea/02#b1');
+  assert.equal(today(pack, { taught: ['tea/01'], avoid: ['tea/01#w1'], seed: 'u1' }).items.find((i) => i.skill === 'tea.water').item, 'tea/01#w2');
 });
 
 test('тренировка: лестница: нужной ступени нет → ближайшая; после «собрал» даётся «написал»', () => {

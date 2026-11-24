@@ -69,16 +69,17 @@ async function ctx(token, now) {
 
 // Что ученик уже сделал сегодня в тренировке: сколько минут, сколько раз каждый навык, когда видел упражнения
 function dayStats(P, answers, now) {
-  const today = dayOf(now), seen = {}, answered = {};
+  const today = dayOf(now), seen = {}, answered = {}, avoid = [];
   let spent = 0;
   for (const a of answers) {
     if (!a.item) continue;
     seen[a.item] = a.at;
     if (dayOf(a.at) !== today) continue;
     answered[a.skill] = (answered[a.skill] || 0) + 1;
+    avoid.push(a.item); // сегодня это упражнение уже было: пока у навыка есть другие, даём их
     spent += P.items[a.item]?.minutes || 0;
   }
-  return { seen, answered, spent };
+  return { seen, answered, avoid, spent };
 }
 
 function queue(c, answers, now, extra) {
