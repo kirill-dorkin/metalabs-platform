@@ -153,6 +153,7 @@ async function load() {
   let c;
   try { c = await get(api + '/cabinet' + (LOOK ? '?look=1' : '')); } catch (e) { app.innerHTML = top() + `<div class="callout red" role="alert">${esc(e.message)}</div>`; return; }
   document.title = c.student.name + ' · MetaLabs';
+  document.documentElement.classList.add('me-world'); // главная — один мир без карточек (docs/UX.md §5а2): фон страницы рисует небо и землю
   kind = c.student.goalKind || 'house';
   const p = c.progress, mine = c.house.stage, left = c.house.lessonsTotal - c.house.lessonsDone;
   // стройка проигрывается с этапа, который ученик видел в прошлый раз (в первый раз — с пустого участка)
@@ -167,9 +168,8 @@ async function load() {
   const rest = live ? tasks : tasks.slice(1);
   // дорога уроков: цель → следующий урок → прошедшие уроки, свежие первыми. Впереди дорога пунктиром, пройденная — сплошная
   const stops = [];
-  const stop = (st, title, sub) => { const k = stops.length; stops.push(`<div class="me-stop" style="--x:${shift(k)}px">${road(k, true)}${tile(st)}<span class="me-l-t"><b>${esc(title)}</b><span class="d">${esc(sub)}</span></span></div>`); };
-  if (c.lessons.length || c.next) stop('goal', c.student.goal || goalOf(kind).title, left ? `до конца курса ещё ${left} ${plural(left, 'урок', 'урока', 'уроков')}` : 'вы прошли весь путь');
-  if (c.next && !live) stop('next', c.next.name + (c.next.title ? '. ' + c.next.title : ''), 'следующий урок: ' + when(c.next.at));
+  // цель отдельной остановкой не нужна: дорога начинается прямо под домом, а дом и есть цель
+  if (!live) { const k = stops.length; stops.push(`<div class="me-stop me-stop-next" style="--x:${shift(k)}px">${road(k, true)}${tile('next')}${nextHtml(c)}</div>`); }
   const k0 = stops.length;
   const cards = c.lessons.map((l, i) => lessonHtml(l, k0 + i, i === c.lessons.length - 1));
   // «N дней подряд»: считает сервер по дням Бишкека; до первого своего входа (просмотр преподавателем) плашки нет
@@ -186,13 +186,12 @@ async function load() {
       ${main ? stepHtml(main, live ? 'Сейчас' : 'Следующий шаг') : c.lessons.length ? '<p class="me-done">Все шаги сделаны</p>' : ''}
     </section></div>
     <div class="me-right">
-    ${live ? '' : nextHtml(c)}
+    <section class="me-lessons"><h2 class="sr">Мои уроки</h2>
+      ${stops.join('')}${cards.length ? cards.slice(0, FIRST).join('') + (cards.length > FIRST ? `<details class="me-all"><summary>Показать все уроки: ещё ${cards.length - FIRST}</summary>${cards.slice(FIRST).join('')}</details>` : '') : '<p class="me-hint">Уроков на платформе пока не было. После первого урока здесь появятся запись, тест и домашнее задание.</p>'}
+      <p class="me-hint" id="stepsHint">${esc(goalOf(kind).built + STEPS)}</p>
+    </section>
     ${rest.length ? todoHtml(rest) : ''}
     ${incomeHtml(c.income)}
-    <section class="me-lessons"><h2>Мои уроки</h2>
-      <p class="me-hint" id="stepsHint">${esc(goalOf(kind).built + STEPS)}</p>
-      ${stops.join('')}${cards.length ? cards.slice(0, FIRST).join('') + (cards.length > FIRST ? `<details class="me-all"><summary>Показать все уроки: ещё ${cards.length - FIRST}</summary>${cards.slice(FIRST).join('')}</details>` : '') : '<p class="me-hint">Уроков на платформе пока не было. После первого урока здесь появятся запись, тест и домашнее задание.</p>'}
-    </section>
     <section class="me-card"><h2>Мой прогресс</h2>
       <div class="me-kpis">
         <div class="me-kpi"><b>${p.attendance !== null ? p.attendance + '%' : '—'}</b><span>посещаемость</span></div>

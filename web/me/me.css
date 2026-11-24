@@ -185,10 +185,17 @@ body { background: var(--frame); font-size: 14px; line-height: 1.5; }
 .me-look b { font-size: 14px; }
 
 /* ───────── Главная как одна картина (docs/UX.md §5а2) ───────── */
-/* небо — то же, что на экране входа (enter.css): цель написана на небе, дом стоит в нём, а не в отдельной рамке; книзу небо переходит в карточку */
-.me-hero { background: linear-gradient(180deg, #d6e9fb 0%, #ebeaff 40%, var(--surface) 74%); }
-.dark .me-hero { background: linear-gradient(180deg, #131629 0%, #221d3d 40%, var(--surface) 74%); }
-.me-hero .me-scene { background: none; padding: 0; }
+/* Один мир на всю страницу, без карточек: небо сверху переходит в землю, по ней идёт дорога уроков. Небо то же, что на экране входа (enter.css) */
+html.me-world body { background: #f2f6ec linear-gradient(180deg, #d6e9fb 0, #ebeaff 320px, #f2f6ec 640px) no-repeat; }
+html.me-world.dark body { background: #14161b linear-gradient(180deg, #131629 0, #221d3d 320px, #14161b 640px) no-repeat; }
+.me-world .me-card { background: none; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
+.me-world .me { gap: 28px; }
+.me-world .me-hero .me-scene { background: none; padding: 0; }
+.me-world .me-step, .me-world .me-done { border-top: 0; padding-top: 0; }
+/* главная кнопка — как в игре: объёмная, продавливается при нажатии */
+.me-world .me-step .action { min-height: 56px; border-radius: 16px; font-size: 16px; box-shadow: 0 5px 0 #4f37c2; transition: transform .1s cubic-bezier(.23, 1, .32, 1), box-shadow .1s, background-color .15s; }
+.me-world .me-step .action:active { transform: translateY(3px); box-shadow: 0 2px 0 #4f37c2; }
+.me-world .me-todo .me-tasks, .me-world .me-prof, .me-world .me-kpis { margin-top: 4px; }
 /* дни подряд — в свободном левом углу картины («Заглянуть вперёд» — в правом) */
 .me-streak { position: absolute; left: 0; top: 6px; z-index: 1; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px 5px 7px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow); border: 1px solid var(--line); color: var(--text); font-size: 13px; line-height: 16px; font-weight: 600; white-space: nowrap; }
 .me-streak b { font-weight: inherit; font-variant-numeric: tabular-nums; }
@@ -205,9 +212,12 @@ body { background: var(--frame); font-size: 14px; line-height: 1.5; }
 .me-road path { fill: none; stroke: var(--line-2); stroke-width: 6; stroke-linecap: round; }
 .me-road.ahead path { stroke-dasharray: 1 11; }
 .me-lessons .me-l > summary:active .me-tile { transform: scale(.94); }
-.me-lessons .me-l[open] > .me-grid { margin: 4px 0 6px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
-.me-lessons .me-l[open] > .me-sig, .me-lessons .me-l[open] > .me-hw:not([hidden]) { position: relative; background: var(--surface); border-radius: var(--r-card); }
+.me-lessons .me-l[open] > .me-grid, .me-lessons .me-l[open] > .me-sig, .me-lessons .me-l[open] > .me-hw { margin: 0 0 10px; padding: 4px 0 4px calc(var(--x, 0px) + 64px); }
 @media (hover: hover) and (pointer: fine) { .me-lessons .me-l > summary:hover { background: none; } .me-lessons .me-l > summary:hover .me-tile { transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .me-tile { transition: none; } }
 .me-lessons .me-l > summary > .me-bricks, .me-lessons .me-l > summary::after { align-self: center; }
 .me-stop .me-l-t, .me-lessons .me-l > summary .me-l-t { padding-top: 1px; }
+/* следующий урок — остановка с флажком: «Не смогу быть» и поле причины здесь же */
+.me-stop-next .me-now { flex: 1; min-width: 0; gap: 2px; }
+.me-stop-next .me-now > b { font-size: 16px; line-height: 1.3; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .me-world .me-step .action { transition: none; } }
