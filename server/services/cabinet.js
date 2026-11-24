@@ -55,6 +55,8 @@ export async function cabinet(token, now = Date.now()) {
       testResult: l.test, repeat: link ? link.path : null, recording: l.recording || [],
       homework: hw ? { total: hw.steps.length, done: tries.reduce((m, x) => Math.max(m, x.done), 0), task: `/view/?l=${l.lessonId}&p=homework` } : null,
       cheat: `/${l.lessonId}/materials/SUMMARY.md`, steps: house.steps[l.lessonId] || null,
+      // «как прошёл урок» — здесь же: кабинету хватает одного запроса вместо двух (раньше второй раз считался тот же отчёт)
+      polls: l.polls, self: l.self, practice: l.practice, signals: l.signals,
     };
   }));
   return {

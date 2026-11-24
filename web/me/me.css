@@ -1,57 +1,62 @@
-/* Кабинет ученика (docs/UX.md §5х, §5ч). Телефон — в первую очередь. Цвета, шрифт и шкала размеров — кабинета (theme.css):
-   12/13/14/16/18/28, толщины 400/500/600/700. Яркая кнопка на экране одна — в «Сейчас». */
+/* Кабинет ученика (docs/UX.md §5х, §5ч, §5щ). Телефон — в первую очередь. Цвета, шрифт и шкала размеров — кабинета (theme.css):
+   12/13/14/16/18/28, толщины 400/500/600/700 (700 — от 18). Яркая кнопка на экране одна — следующий шаг под домом. */
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
 body { background: var(--frame); font-size: 14px; line-height: 1.5; }
-.me { max-width: 560px; margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 12px; }
+.me { max-width: 560px; margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .me :is(button, a.action, summary, label.action) { touch-action: manipulation; }
 .me :is(button, summary, label.action) { user-select: none; -webkit-user-select: none; }
-.me h1, .me h2, .me h3, .me p { margin: 0; }
+.me h1, .me h2, .me h3, .me p, .me ul, .me ol, .me dl, .me dd { margin: 0; }
 .me h2 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
 .me-hint { color: var(--muted); font-size: 13px; line-height: 1.5; }
-.me-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow); padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.me-label { color: var(--muted); font-size: 13px; font-weight: 500; }
+.me-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow); padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.me-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+.me-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 
 /* кнопки: отклик в момент касания; наведение — только с мышью */
 .me .action { min-height: 48px; font-size: 16px; font-weight: 600; transition: transform .12s cubic-bezier(.23, 1, .32, 1), background-color .15s; }
 .me .action:active { transform: scale(.97); }
-.me .action.secondary { min-height: 44px; font-size: 14px; padding: 9px 14px; box-shadow: none; }
+.me .action.secondary { min-height: 44px; font-size: 14px; padding: 9px 14px; box-shadow: none; white-space: normal; text-align: center; }
 .me .action.todo { background: var(--brand-soft); border-color: transparent; color: var(--brand-text); }
 @media (hover: none) { .me .action:hover { background: var(--brand); } .me .action.secondary:hover { background: var(--surface); } .me .action.todo:hover { background: var(--brand-soft); } }
 .me .input { background: var(--surface); }
+.me-link { color: var(--brand-text); font: 600 13px/20px var(--font); padding: 12px 4px; margin: -12px -4px; background: none; border: 0; cursor: pointer; white-space: nowrap; flex: none; }
+.me :is(.me-link, summary, .me-rep a):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: var(--r-sm); }
 
-/* шапка: чей это кабинет */
-.me-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 2px; }
-.me-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+/* шапка: чей это кабинет — одной строкой, длинное имя не сдвигает дом вниз */
+.me-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 2px; min-width: 0; }
+.me-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; flex: none; }
 .me-brand img { width: 22px; height: 22px; }
-.me-who { color: var(--muted); font-size: 13px; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.me-who { color: var(--muted); font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* цель и дом */
-.me-hero { gap: 14px; }
+.me-hero { gap: 12px; }
 .me-goal { display: grid; gap: 2px; }
-.me-goal-label { color: var(--muted); font-size: 13px; font-weight: 500; }
-.me-goal-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.me-goal h1 { margin-top: 2px; }
-.me-goal h1 { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
-.me-link { color: var(--brand-text); font: 600 13px var(--font); padding: 12px 4px; margin: -12px -4px; background: none; border: 0; cursor: pointer; white-space: nowrap; }
+.me-goal h1 { margin-top: 2px; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
+.me-goal h1.long { font-size: 18px; line-height: 1.3; letter-spacing: -.01em; } /* длинная цель не выталкивает дом и следующий шаг с первого экрана */
 .me-goal-form { display: grid; gap: 8px; }
 .me-goal-form label { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
-.me-goal-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .me-scene { margin: 0; background: var(--well); border-radius: var(--r-card); padding: 6px 4px 0; overflow: hidden; }
-.house { display: block; width: 100%; height: auto; }
+/* «Заглянуть вперёд» — в свободном углу рисунка: управляет рисунком и не занимает строку первого экрана */
+.me-scene-box { position: relative; }
+.me-scene-box > .me-link { position: absolute; right: 10px; top: 0; margin: 0; padding: 12px 4px; } /* верхние углы рисунка свободны на всех 200 этапах */
+.house { display: block; width: 100%; height: auto; max-height: 42svh; } /* на низком экране дом ниже: следующий шаг остаётся виден */
+.me-hero:has(#goalForm) .house { max-height: 32svh; } /* пока сверху вопрос о цели, дом чуть меньше — по той же причине */
 .h-ghost { color: var(--muted); opacity: .6; }
 /* стройка: новые детали опускаются на место по очереди, один раз; постоянного движения на странице нет (WCAG 2.2.2) */
 .h-new { animation: h-in .5s cubic-bezier(.23, 1, .32, 1) both; }
 @keyframes h-in { from { opacity: 0; transform: translateY(-14px); } }
-.me-stage { display: grid; gap: 2px; }
+@media (prefers-reduced-motion: reduce) { .h-new { animation: none; } .me .action, .me-l > summary::after { transition: none; } }
+.me-stage { display: grid; gap: 2px; min-width: 0; }
 .me-stage-n { font-size: 13px; color: var(--muted); font-weight: 500; }
 .me-stage-n b { font-size: 28px; line-height: 1.1; font-weight: 700; color: var(--text); letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-right: 2px; }
 .me-stage-name { font-size: 16px; font-weight: 600; }
 .me-stage-next { color: var(--muted); font-size: 13px; }
 .me-gain { display: inline-block; margin-left: 8px; padding: 3px 9px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); font-size: 12px; font-weight: 600; vertical-align: 5px; }
-.me-peek { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
-.me-peek-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.me-peek label { font-size: 13px; font-weight: 500; }
+.me-peek { display: grid; justify-items: start; margin-top: -6px; }
+.me-peek[hidden] { display: none; }
 /* шкала: высота касания 44, дорожка тонкая; чёрточка — «вы здесь», когда ползунок увели вперёд */
-.me-range { position: relative; height: 44px; }
+.me-range { position: relative; height: 44px; width: 100%; }
 .me-range input { position: relative; -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; padding: 0; background: transparent; cursor: pointer; touch-action: pan-y; }
 .me-range input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--brand) calc(12px + (100% - 24px) * var(--p)), var(--line-2) 0); }
 .me-range input::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line-2); }
@@ -64,19 +69,38 @@ body { background: var(--frame); font-size: 14px; line-height: 1.5; }
 .me-range input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--brand-soft), 0 0 0 5px var(--brand); }
 .me-range i { position: absolute; left: calc(12px + (100% - 24px) * var(--mine)); top: 50%; width: 2px; height: 16px; margin: -8px 0 0 -1px; border-radius: 1px; background: var(--text); opacity: .5; pointer-events: none; }
 
-/* «Сейчас» — одно действие по моменту */
-.me-now { gap: 10px; }
-.me-now b { font-size: 18px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; }
-.me-now p { color: var(--muted); font-size: 14px; }
+/* следующий шаг — под домом: что сделать и одна яркая кнопка */
+.me-step { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.me-step p { display: grid; gap: 1px; }
+.me-step b { font-size: 16px; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
+.me-step b + span { color: var(--muted); font-size: 13px; }
+.me-done { padding-top: 12px; border-top: 1px solid var(--line); color: var(--ok); font-size: 14px; font-weight: 600; }
+
+/* следующий урок и «Не смогу быть» */
+.me-now { gap: 2px; }
+.me-now > b { font-size: 18px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; }
+.me-now > p { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.me-ex { display: grid; gap: 6px; margin-top: 10px; }
+.me-ex[hidden] { display: none; }
+
+/* что ещё сделать: строка — шаг и его кнопка */
+.me-tasks { list-style: none; padding: 0; display: grid; }
+.me-task { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.me-tasks > .me-task:first-child { border-top: 0; padding-top: 0; }
+.me-todo > .me-tasks > .me-task:last-child { padding-bottom: 0; }
+.me-task > div { display: grid; gap: 1px; min-width: 0; }
+.me-task b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.me-task span { color: var(--muted); font-size: 13px; }
 .me-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 
-/* заработок: ступени по порядку — это последовательность, поэтому линия и точки */
-.me-rungs { list-style: none; margin: 0; padding: 0; display: grid; }
+/* заработок: ступени по порядку — это последовательность, поэтому линия и точки; на виду своя и следующая */
+.me-rungs { list-style: none; padding: 0; display: grid; }
 .me-rung { position: relative; display: grid; gap: 1px; padding: 0 0 16px 28px; }
-.me-rung:last-child { padding-bottom: 0; }
+.me-rungs:not(.all) .far { display: none; }
+.me-rung:last-child, .me-rungs:not(.all) .next { padding-bottom: 0; }
 .me-rung::before { content: ""; position: absolute; left: 5px; top: 5px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line-2); background: var(--surface); box-sizing: border-box; }
 .me-rung::after { content: ""; position: absolute; left: 10px; top: 21px; bottom: -1px; width: 2px; background: var(--line); }
-.me-rung:last-child::after { display: none; }
+.me-rung:last-child::after, .me-rungs:not(.all) .next::after { display: none; }
 .me-rung.got::before { background: var(--ok); border-color: var(--ok); }
 .me-rung.got::after { background: var(--ok); }
 .me-rung.got:has(+ .me-rung:not(.got))::after { background: var(--line); }
@@ -86,53 +110,72 @@ body { background: var(--frame); font-size: 14px; line-height: 1.5; }
 .me-rung.got .me-rung-pay { color: var(--ok); }
 .me-rung.later b { color: var(--muted); }
 .me-rung small { color: var(--muted); font-size: 13px; }
+.me-path { justify-self: start; }
 
-/* мои уроки */
-.me-lessons { display: grid; gap: 10px; }
-.me-l { gap: 10px; padding: 14px; border-radius: var(--r-card); }
-.me-l h3 { font-size: 16px; line-height: 1.3; font-weight: 600; }
-.me-l .d { color: var(--muted); font-size: 13px; margin-top: 2px; }
-.me-steps3 { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
-.me-steps3 li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: 13px; font-weight: 500; }
-.me-steps3 li::before { content: ""; width: 9px; height: 9px; border-radius: 2px; border: 1.5px solid currentColor; box-sizing: border-box; }
-.me-steps3 li.on { background: var(--ok-bg); color: var(--ok); }
-.me-steps3 li.on::before { background: currentColor; }
-.me-hw { padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+/* мои уроки: строка на урок; по нажатию — шаги с действиями и материалы */
+.me-lessons { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.me-l { gap: 0; padding: 0; border-radius: var(--r-card); }
+.me-l > summary { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 12px 14px; cursor: pointer; list-style: none; border-radius: var(--r-card); color: var(--text); }
+.me-l > summary::-webkit-details-marker { display: none; }
+.me-l > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 2px 4px 0; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s cubic-bezier(.23, 1, .32, 1); }
+.me-l[open] > summary::after { transform: rotate(-135deg); margin-bottom: -4px; }
+.me-l[open] > summary { color: var(--text); margin-bottom: 0; } /* app.css красит открытый summary в цвет бренда и добавляет отступ */
+.me-l-t { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.me-l-t h3 { font-size: 14px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
+.me-l .d { color: var(--muted); font-size: 13px; }
+.me-l .d .ok { color: var(--ok); }
+/* три «кирпича» урока: был, тест, домашнее задание; словами то же сказано в строке под названием */
+.me-bricks { display: inline-flex; gap: 3px; flex: none; }
+.me-bricks i { width: 12px; height: 8px; border-radius: 2px; border: 1.5px solid var(--line-2); box-sizing: border-box; }
+.me-bricks i.on { background: var(--ok); border-color: var(--ok); }
+.me-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 4px 14px 14px; font-size: 13px; }
+.me-grid dt { color: var(--muted); margin-top: 8px; }
+.me-grid dd { min-width: 0; }
+.me-grid dd > .me-acts:not(:first-child) { margin-top: 8px; }
+.me-grid .sm-pill + small { display: inline; margin-left: 6px; }
+.me-grid small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+.me .sm-pill, .me .sm-sig { font-family: var(--font); } /* одно семейство шрифта на странице */
+.me-sig { padding: 0 14px 14px; }
+.me-hw { margin: 0 14px 14px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
 .me-hw[hidden] { display: none; }
-.me-steps { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 4px; }
+.me-file { justify-self: start; position: relative; }
+.me-file:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+.me-steps { padding-left: 0; list-style: none; display: grid; gap: 4px; }
 .me-steps .ok { color: var(--ok); }
 .me-next { font-size: 14px; }
-.me-more summary, .me-all > summary { color: var(--muted); font-size: 13px; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
-.me-all > summary { justify-content: center; color: var(--brand-text); font-weight: 600; }
+.me-all > summary { color: var(--brand-text); font-size: 13px; font-weight: 600; cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: center; list-style: none; border-radius: var(--r-ctl); }
+.me-all > summary::-webkit-details-marker { display: none; }
 .me-all[open] > summary { display: none; }
-.me-all { display: grid; gap: 10px; }
-.me-grid { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 12px; font-size: 13px; align-items: start; }
-.me-grid > span { color: var(--muted); }
-.me-grid small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
-.me-sig { margin-top: 10px; }
+.me-all { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.me-todo > .me-all:not([open]) { margin: -8px 0 -12px; } /* «Показать ещё» — без пустоты под списком дел */
+.me-todo .me-all[open] > .me-tasks > .me-task:first-child { border-top: 1px solid var(--line); padding-top: 10px; }
 
 /* прогресс и профиль */
 .me-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .me-kpi b { display: block; font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .me-kpi span { color: var(--muted); font-size: 13px; }
 .me-rep { display: flex; flex-wrap: wrap; gap: 6px; }
-.me-rep span { padding: 4px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); font-size: 13px; font-weight: 500; }
+.me-rep > * { padding: 4px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); font-size: 13px; font-weight: 500; text-decoration: none; }
+.me-rep a { min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; }
 .me-prof > div { display: flex; justify-content: space-between; gap: 12px; }
 .me-prof > div > span { color: var(--muted); }
-.me-prof b { font-weight: 600; text-align: right; }
-.me-ex { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.me-prof b { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 .me-note { color: var(--muted); font-size: 12px; line-height: 1.55; padding: 0 2px; }
 
-@media (max-width: 480px) { .me-acts .action { flex: 1 1 calc(50% - 4px); } .me-now .me-acts .action, .me-now > .action { flex-basis: 100%; } }
+@media (max-width: 480px) { .me-grid .me-acts .action { flex: 1 1 calc(50% - 4px); } }
+@media (min-width: 481px) {
+  .me-grid { grid-template-columns: 140px minmax(0, 1fr); gap: 10px 12px; padding-top: 8px; }
+  .me-grid dt { margin-top: 0; }
+}
 /* компьютер: дом слева и остаётся на месте, действия и уроки — справа */
 @media (min-width: 960px) {
   .me { max-width: 1080px; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 16px 20px; padding-top: 20px; align-items: start; }
   .me-top, .me-note { grid-column: 1 / -1; }
   .me-left { position: sticky; top: 20px; }
-  .house { max-height: calc(100vh - 400px); min-height: 220px; } /* дом с подписью и шкалой помещается в окно: левая колонка остаётся на месте целиком */
-  .me-left, .me-right { display: grid; gap: 16px; min-width: 0; }
+  .house { max-height: calc(100vh - 430px); min-height: 200px; } /* дом с подписью и следующим шагом помещается в окно: левая колонка остаётся на месте целиком */
+  .me-left, .me-right { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 }
 @media (max-width: 959px) { .me-left, .me-right { display: contents; } }
+@media (hover: hover) and (pointer: fine) { .me-l > summary:hover { background: var(--hover); } .me-link:hover, .me-all > summary:hover { text-decoration: underline; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .me-h1 { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
-.me .action.secondary { white-space: normal; text-align: center; }

@@ -38,6 +38,8 @@ test('кабинет: следующий урок по плану, пройде�
     assert.match(l.test, /^\/quiz\/\?lesson=js\/14&g=/, 'тест — ссылка');
     assert.equal(typeof l.homework.total, 'number', 'ДЗ — шаги');
     assert.equal(l.homework.done, 0);
+    // «как прошёл урок» приходит этим же ответом: кабинету хватает одного запроса (24.11, docs/UX.md §5щ)
+    assert.ok(Array.isArray(l.signals) && 'polls' in l, 'у урока — вопросы на уроке и вывод');
     assert.equal((await call('GET', '/api/me/not-a-token-at-all-xxxx/cabinet')).status, 404);
   } finally { server.close(); }
 });
