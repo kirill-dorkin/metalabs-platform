@@ -151,5 +151,10 @@ test('доход: ступень — по целиком пройденным б
     const p = await program(g.id);
     assert.equal(incomeOf({ ...p, blocks: p.blocks.map((b) => ({ ...b, done: 0, complete: false })) }).now, -1, 'ни один блок не пройден — ступени ещё нет');
     assert.ok(inc.rungs.every((r) => !/обещ|гарант/i.test(JSON.stringify(r))), 'без обещаний');
+    // 24.11: цифры без свежего источника скрыты, пока их не подтвердит Кирилл (docs/STATUS.md, «Ждёт Кирилла»)
+    for (const title of ['Стажёр во frontend', 'Junior Fullstack-разработчик']) {
+      assert.equal(inc.rungs.find((r) => r.title === title).pay, null, `«${title}»: цифра не подтверждена — ученику её не показываем`);
+    }
+    assert.ok(inc.rungs.every((r) => r.pay || r.note), 'у ступени без цифры есть пояснение: пустой строки на странице нет');
   } finally { server.close(); }
 });
