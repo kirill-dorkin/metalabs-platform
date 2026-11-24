@@ -234,7 +234,7 @@ export async function shareReport(st, { renew = false } = {}) {
       ${!st.phone && !st.parentPhone ? '<p class="note" style="margin-top:8px">Номеров нет — они появятся, когда ученик заполнит анкету.</p>' : ''}`,
     ok: 'Новая ссылка (старая перестанет работать)',
   });
-  if (ok) shareReport(st, { renew: true }).then(() => toast('Новая ссылка готова — старая больше не открывается'));
+  if (ok) shareReport(st, { renew: true }).then(() => toast('Новая ссылка готова: старая больше не открывается, на своих устройствах ученик войдёт заново', 8000));
 }
 document.addEventListener('click', async (e) => {
   const c = e.target.closest('[data-copy-link]');
