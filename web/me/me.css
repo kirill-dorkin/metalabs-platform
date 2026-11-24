@@ -324,6 +324,20 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-yt:fullscreen::after { display: none; }
 .me-yt:fullscreen .me-yt-view { aspect-ratio: auto; height: calc(100vh - 62px); border-radius: 0; }
 .me-yt:fullscreen .me-yt-bar { padding: 8px 10px 10px; background: #c9a577; }
+/* записи нет — то же окно, в нём сказано почему */
+.me-yt-empty .me-yt-view { display: grid; place-items: center; padding: 18px; text-align: center; }
+.me-yt-empty p { display: grid; gap: 4px; max-width: 34ch; color: #b9bec8; font-size: 14px; line-height: 20px; }
+.me-yt-empty b { color: #ffffff; font-size: 16px; line-height: 22px; font-weight: 600; }
+/* задания для скачивания: стеклянные кнопки со стрелкой вниз */
+.me-dl { display: flex; flex-wrap: wrap; gap: 8px; }
+.me-dlb { margin: 0; }
+.me-open.me-dlb::after { transform: rotate(135deg); margin-top: -4px; }
+/* описание домашнего задания: тема, что дано, шаги */
+.me-hwd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.me-hwd-title { font-size: 16px; line-height: 22px; font-weight: 600; }
+.me-hwd-text { color: var(--muted); font-size: 14px; line-height: 1.55; text-wrap: pretty; }
+.me-hwd-steps { margin: 0; padding-left: 24px; display: grid; gap: 4px; font-size: 14px; line-height: 20px; }
+.me-hwd-steps li::marker { color: var(--brand-text); font-weight: 600; }
 .me-yt-parts { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .me-yt-parts [aria-current] { color: var(--text); }
 .me-lp-acts .action { flex: 1 1 auto; }

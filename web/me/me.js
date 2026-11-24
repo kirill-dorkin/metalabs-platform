@@ -267,36 +267,66 @@ function pathHtml(S) {
 const PART = { joint: 'Совместная практика', solo: 'Самостоятельная практика', homework: 'Домашнее задание' };
 const ytId = (u) => (String(u).match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/) || [])[1] || '';
 const YT_ICON = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="play" d="M6 4v12l10-6z"/><path class="pause" d="M6 4h3v12H6zM11 4h3v12h-3z"/></svg>';
+// описание задания лежит в шапке его стартового файла (между линейками «═══»): первая строка — тема, дальше — что дано и как проверять
+function headOf(text) {
+  const out = [];
+  let on = false;
+  for (const raw of text.split('\n').slice(0, 40)) {
+    const x = raw.replace(/^\s*(\/\/|<!--|\/\*|\*)?\s?/, '').trim();
+    if (/^[═=]{6,}/.test(x)) { on = true; continue; }
+    if (!on) continue;
+    if (/-->|\*\/|^──|ШАГ\s*1/.test(raw)) break;
+    if (x) out.push(x); else if (out.length > 1) break;
+  }
+  const title = (out.shift() || '').split(' · ').pop().replace(/^ТЗ:\s*/, '');
+  return { title: title ? title[0].toUpperCase() + title.slice(1) : '', text: out.join(' ').slice(0, 360) };
+}
+// названия шагов в заданиях набраны заглавными («НАЗВАНИЕ КАФЕ»): русские буквы — строчными, латиница (HTML, DOM) как есть
+const soft = (t) => String(t).replace(/[А-ЯЁ]/g, (ch, i) => (i ? ch.toLowerCase() : ch));
 function lessonPageHtml(S) {
   const c = S.c, id = lessonId(), l = c.lessons.find((x) => x.lessonId === id), info = c.blocks.flatMap((b) => b.lessons).find((x) => x.id === id);
   const back = '<a class="me-link me-back" href="#/path">← Путь</a>';
   if (!info && !l) return `<section class="me-lp">${back}<h1 class="me-h1">Урок</h1><p class="me-hint">Такого урока в программе нет.</p></section>`;
-  // урок без занятия на платформе (пройден раньше или ещё впереди): презентация и шпаргалка есть у любого урока программы; запись и сдача практики — после занятия
-  if (!l) return `<section class="me-lp">${back}
-    <header class="me-lp-head">${stop(info.done ? 'lesson' : 'soon', { id, plain: true })}<div><span class="me-cap">${esc(info.name)}${info.done ? ' · пройден' : ' · ещё впереди'}</span><h1 class="me-h1">${esc(info.title)}</h1></div></header>
-    <div class="me-acts me-lp-acts"><a class="action" href="/${esc(id)}/">Открыть презентацию</a><a class="action secondary" href="/${esc(id)}/materials/SUMMARY.md" target="_blank" rel="noopener">Шпаргалка</a></div>
-    <p class="me-hint">Запись урока и сдача практики на проверку появятся здесь после занятия в вашей группе.</p></section>`;
-  const vids = l.recording.map(ytId).filter(Boolean), passed = l.testResult?.passed;
-  // запись: до нажатия — только заставка; YouTube подключается, когда ученик начал смотреть. Кнопки свои: пуск, перемотка, скорость, во весь экран
+  const vids = l ? l.recording.map(ytId).filter(Boolean) : [], passed = l?.testResult?.passed;
+  // окно видео стоит на странице всегда. Есть запись: до нажатия — заставка, YouTube подключается, когда ученик начал смотреть; кнопки свои.
+  // Записи нет — то же окно со словами, почему оно пустое
   const player = vids.length ? `<div class="me-yt" id="yt" data-ids="${vids.join(',')}"><div class="me-yt-view"><button type="button" class="me-yt-poster" data-play style="background-image:url(https://i.ytimg.com/vi/${vids[0]}/hqdefault.jpg)" aria-label="Смотреть запись урока"><span class="me-yt-big">${YT_ICON}</span></button></div>
       <div class="me-yt-bar" hidden><button type="button" data-yt="toggle" aria-label="Пауза">${YT_ICON}</button><input type="range" data-yt="seek" min="0" max="1000" value="0" aria-label="Перемотка записи"><span class="me-yt-time">0:00 / 0:00</span>
         <button type="button" data-yt="rate" aria-label="Скорость">1×</button><button type="button" data-yt="full" aria-label="Во весь экран"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
       ${vids.length > 1 ? `<div class="me-yt-parts">${vids.map((_, i) => `<button type="button" class="me-link" data-yt-part="${i}"${i ? '' : ' aria-current="true"'}>Часть ${i + 1}</button>`).join('')}</div>` : ''}`
-    : '<p class="me-hint">Записи этого урока пока нет: она появится здесь, когда преподаватель её добавит.</p>';
+    : `<div class="me-yt me-yt-empty"><div class="me-yt-view"><p><b>Записи урока пока нет</b>${l ? 'Она появится здесь, когда преподаватель её добавит.' : 'Запись появится здесь после занятия в вашей группе.'}</p></div></div>`;
   const partRow = (p) => { const done = p.done >= p.total;
     return `<li class="me-part" data-part="${p.part}"><div class="me-part-head"><b>${PART[p.part]}</b><span class="me-state ${done ? 'fine' : p.done ? 'left' : 'wait'}">${done ? 'Сдано' : p.done ? `Сдано шагов ${p.done} из ${p.total}` : 'Ждёт файлов'}</span></div>
       <div class="me-acts"><a class="action secondary" href="${esc(p.task)}" target="_blank" rel="noopener">Открыть задание</a><label class="action secondary me-file">${p.done ? 'Сдать ещё раз' : 'Сдать архив'}<input type="file" class="sr" accept=".zip,application/zip"></label></div><div class="me-hw-res" aria-live="polite"></div></li>`; };
   return `<section class="me-lp">${back}
-    <header class="me-lp-head">${stop('lesson', { id, plain: true })}<div><span class="me-cap">${esc(l.name)} · ${esc(day(l.date))}</span><h1 class="me-h1">${esc(l.title || l.name)}</h1></div></header>
+    <header class="me-lp-head">${stop(l || info.done ? 'lesson' : 'soon', { id, plain: true })}<div><span class="me-cap">${l ? `${esc(l.name)} · ${esc(day(l.date))}` : `${esc(info.name)} · ${info.done ? 'пройден' : 'ещё впереди'}`}</span><h1 class="me-h1">${esc(l ? l.title || l.name : info.title)}</h1></div></header>
     ${player}
-    <div class="me-acts me-lp-acts">${l.repeat ? `<a class="action" href="${esc(l.repeat)}">Открыть презентацию</a>` : ''}${l.test ? `<a class="action secondary" href="${esc(l.test)}">${passed ? 'Пройти тест ещё раз' : 'Пройти тест'}</a>` : ''}<a class="action secondary" href="${esc(l.cheat)}" target="_blank" rel="noopener">Шпаргалка</a></div>
-    ${l.parts.length ? `<h2>Практика на проверку</h2><p class="me-hint">Сожмите папку проекта в архив .zip и выберите его. Проверка идёт сама, результат записывается за вами.</p><ul class="me-parts">${l.parts.map(partRow).join('')}</ul>` : ''}</section>`;
+    <div class="me-acts me-lp-acts"><a class="action" href="${esc(l?.repeat || `/${id}/`)}">Открыть презентацию</a>${l?.test ? `<a class="action secondary" href="${esc(l.test)}">${passed ? 'Пройти тест ещё раз' : 'Пройти тест'}</a>` : ''}<a class="action secondary" href="/${esc(id)}/materials/SUMMARY.md" target="_blank" rel="noopener">Шпаргалка</a></div>
+    <h2>Задания для скачивания</h2><div class="me-dl" id="lpFiles"><p class="me-hint">Загружаю…</p></div>
+    <h2>Домашнее задание</h2><div class="me-hwd" id="lpHw"><p class="me-hint">Загружаю…</p></div>
+    <h2>Практика на проверку</h2>${l && l.parts.length ? `<p class="me-hint">Сожмите папку проекта в архив .zip и выберите его. Проверка идёт сама, результат записывается за вами.</p><ul class="me-parts">${l.parts.map(partRow).join('')}</ul>`
+      : '<p class="me-hint">Сдача практики на проверку откроется здесь после занятия в вашей группе.</p>'}</section>`;
 }
 // интерфейс YouTube подключается один раз, по первому «смотреть»; не загрузился — у ролика остаются кнопки самого YouTube
 let ytApi = null, ytTimer = 0;
 const loadYt = () => ytApi || (ytApi = new Promise((ok, no) => { if (window.YT?.Player) return ok(); window.onYouTubeIframeAPIReady = ok; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = no; document.head.append(s); setTimeout(no, 6000); }));
 function bindLesson() {
-  app.querySelectorAll('.me-part').forEach((li) => bindUpload(li.querySelector('input'), li.querySelector('.me-hw-res'), lessonId(), li.dataset.part));
+  const id = lessonId(), filesBox = document.getElementById('lpFiles'), hwBox = document.getElementById('lpHw');
+  app.querySelectorAll('.me-part').forEach((li) => bindUpload(li.querySelector('input'), li.querySelector('.me-hw-res'), id, li.dataset.part));
+  // задания для скачивания и описание домашнего задания стоят на странице сами: архивы лежат рядом с уроком, шаги знает сервер, тему — шапка стартового файла
+  if (filesBox) fetch('/api/practice/' + id).then((r) => r.json()).then(async ({ parts = {} }) => {
+    if (!filesBox.isConnected) return; // ученик уже ушёл со страницы
+    const have = Object.keys(PART).filter((k) => parts[k]);
+    filesBox.innerHTML = have.length ? have.map((k) => `<a class="me-open me-dlb" href="/${esc(id)}/materials/${k}.zip" download>${PART[k]}</a>`).join('') : '<p class="me-hint">У этого урока нет файлов заданий.</p>';
+    const hw = parts.homework;
+    if (!hw) { hwBox.innerHTML = '<p class="me-hint">У этого урока нет домашнего задания.</p>'; return; }
+    let head = { title: '', text: '' };
+    try { head = headOf(await (await fetch(`/${id}/materials/homework/${hw.files[0]}`)).text()); } catch { /* без шапки останутся шаги */ }
+    if (!hwBox.isConnected) return;
+    hwBox.innerHTML = `${head.title ? `<p class="me-hwd-title">${esc(head.title)}</p>` : ''}${head.text ? `<p class="me-hwd-text">${esc(head.text)}</p>` : ''}
+      <ol class="me-hwd-steps">${hw.steps.map((x) => `<li>${esc(soft(x.title))}</li>`).join('')}</ol>
+      <div class="me-acts"><a class="action secondary" href="/${esc(id)}/materials/homework.zip" download>Скачать домашнее задание</a><a class="action secondary" href="/view/?l=${esc(id)}&p=homework" target="_blank" rel="noopener">Открыть файлы задания</a></div>`;
+  }).catch(() => { if (filesBox.isConnected) { filesBox.innerHTML = hwBox.innerHTML = '<p class="me-hint">Не получилось загрузить: обновите страницу.</p>'; } });
   const box = document.getElementById('yt');
   if (!box) return;
   const ids = box.dataset.ids.split(','), view = box.querySelector('.me-yt-view'), bar = box.querySelector('.me-yt-bar'), seek = bar.querySelector('[data-yt="seek"]'), toggle = bar.querySelector('[data-yt="toggle"]');
