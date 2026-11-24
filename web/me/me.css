@@ -93,7 +93,8 @@ html:has(.me-in .me-step) { scroll-padding-bottom: 96px; }
 .me-st::before { content: ""; position: absolute; left: calc(var(--c) - 20 * var(--u)); width: calc(40 * var(--u)); top: 0; bottom: 0; pointer-events: none; }
 .me-st.ahead::before { opacity: .7; }
 /* остановка стоит серединой на дорожке, её середина по высоте — у названия строки */
-.me-isl { position: absolute; overflow: visible; pointer-events: none; }
+.me-isl { position: absolute; overflow: visible; pointer-events: none; transition: transform .12s cubic-bezier(.23, 1, .32, 1); }
+.me-l > summary:active .me-isl { transform: scale(.95); } /* отклик в момент нажатия на урок: остановка чуть сжимается */
 .me-isl.block { width: calc(106 * var(--u)); left: calc(var(--c) - 53 * var(--u)); top: calc(29px - 76 * var(--u)); }
 .me-isl.lesson, .me-isl.next { width: calc(78 * var(--u)); left: calc(var(--c) - 39 * var(--u)); top: calc(28px - 55 * var(--u)); }
 .me-cap { color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 500; }
@@ -255,6 +256,6 @@ html:has(.me-in .me-step) { scroll-padding-bottom: 96px; }
 /* телефон на боку: картина уже, чтобы дом помещался по высоте */
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 899px) { .me-sc { max-width: min(600px, 118svh); --w: min(600px, 118svh, calc(100vw - 32px)); } }
 @media (hover: hover) and (pointer: fine) { .me-l > summary:hover { background: var(--hover); } .me-link:hover, .me-all > summary:hover { text-decoration: underline; } }
-@media (prefers-reduced-motion: reduce) { .h-new { animation: none; } .me .action, .me-l > summary::after, .me-range input::-webkit-slider-thumb { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .h-new { animation: none; } .me .action, .me-isl, .me-l > summary::after, .me-range input::-webkit-slider-thumb { transition: none; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .me-h1 { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
