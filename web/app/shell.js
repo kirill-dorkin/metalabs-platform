@@ -163,10 +163,11 @@ function examLive(el) {
 // что видно в меню по роли (23.11, docs/TZ.md §3.0): учитель — Сегодня, Мои группы, Уроки курса; руководитель и владелец — всё и «Сотрудники»
 const ROLE_NAV = { teacher: ['home', 'groups', 'program'], manager: ['home', 'trials', 'students'] };
 export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
-  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS).map((x) => (role === 'teacher' && x[0] === 'groups' ? [x[0], x[1], 'Мои группы', x[3]] : role === 'teacher' && x[0] === 'program' ? [x[0], x[1], 'Уроки курса', x[3]] : x));
+  const base = role === 'manager' ? '/manager/' : '/teacher/'; // 24.11: у менеджера свой адрес
+  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]).map((x) => (role === 'teacher' && x[0] === 'groups' ? [x[0], x[1], 'Мои группы', x[3]] : role === 'teacher' && x[0] === 'program' ? [x[0], x[1], 'Уроки курса', x[3]] : x));
   el.classList.add('shell');
   document.body.classList.add('has-shell');
-  el.innerHTML = '<a class="shell-brand" href="/teacher/#/"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
+  el.innerHTML = '<a class="shell-brand" href="' + base + '#/"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
     + '<nav aria-label="Разделы">' + sections.map(([id, href, name, icon]) => (GROUP[id] && role !== 'manager' ? '<small class="shell-group">' + GROUP[id] + '</small>' : '') + '<a href="' + href + '" data-nav="' + id + '"' + (id === active ? ' aria-current="page"' : '') + '>' + icon + '<span>' + name + '</span></a>').join('') + '</nav>'
     + extra;
   const top = topBar();
@@ -188,7 +189,7 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   if (role === 'teacher' || role === 'manager') top.querySelector('a[href="/teacher/#/admin"]').remove(); // копии базы — только руководителю и владельцу (сервер: 403)
   top.querySelector('[data-logout]').addEventListener('click', async () => {
     try { await fetch('/api/teacher/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* без сети — просто перезагрузим */ }
-    location.href = '/teacher/';
+    location.href = base;
   });
   return el;
 }

@@ -1650,6 +1650,10 @@ test('менеджер: записать на пробный, найти уче�
     assert.ok(await waitFor('document.querySelector("#loginForm #login")'));
     await evaluate(`(() => { document.querySelector('#login').value = 'ui-manager'; document.querySelector('#pw').value = ${JSON.stringify(m.password)}; document.querySelector('#loginForm').requestSubmit(); })()`);
     assert.ok(await waitFor('document.querySelector("#mgToday")'), 'главная менеджера — «Сегодня»');
+    // 24.11, Кирилл: «какого у меня менеджер сидит по адресу /teacher/?» — у менеджера свой адрес; старая ссылка ведёт туда
+    assert.equal(await evaluate('location.pathname'), '/manager/', 'менеджер — на /manager/, а не в кабинете преподавателя');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a")].map((a) => new URL(a.href).pathname)'), ['/manager/', '/manager/', '/manager/'], 'меню — по адресу менеджера');
+    assert.equal(await evaluate('new URL(document.querySelector(".shell-brand").href).pathname'), '/manager/');
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Пробные', 'Ученики']);
     assert.equal(await evaluate('!!document.querySelector(".shell-bell")'), false, 'без уведомлений преподавателя');
     await evaluate("location.hash = '#/trials'");
@@ -1795,4 +1799,12 @@ test('запись на пробный по ссылке с телефона →
     cookie = saved;
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   }
+});
+
+// 24.11: у менеджера свой адрес /manager/ — преподаватель и владелец, открывшие его, попадают в свой кабинет /teacher/ с тем же разделом
+test('адрес /manager/ — только менеджеру: владелец оттуда попадает в /teacher/', { skip: !CHROME && 'нет Chrome' }, async () => {
+  await open('/manager/#/students');
+  assert.ok(await waitFor("location.pathname === '/teacher/' && location.hash === '#/students' && document.querySelector('.shell nav')"), 'владелец — в своём кабинете, тот же раздел');
+  assert.equal(await evaluate('new URL(document.querySelector(".shell-brand").href).pathname'), '/teacher/');
+  assert.deepEqual(errors(), []);
 });

@@ -23,8 +23,12 @@ const app = $('#app');
 let ready = false;
 let warn = ''; // предупреждение о настройке сервера — над каждым разделом кабинета
 
+// у менеджера свой адрес /manager/ (24.11, Кирилл: «какого менеджер сидит по адресу /teacher/?»); код страниц общий
+const AT_MANAGER = location.pathname.startsWith('/manager');
+
 function renderLogin(me) {
   $('#hdr').classList.add('hidden');
+  if (AT_MANAGER) return renderLoginManager(me);
   app.innerHTML = `<div class="login-page" style="grid-template-rows:minmax(0,1fr) auto">
     <main class="join-hero">
       <section>
@@ -49,6 +53,35 @@ function renderLogin(me) {
   $('#loginForm').onsubmit = async (e) => {
     e.preventDefault();
     if (!$('#pw').value.trim()) { $('#err').textContent = 'Введите пароль.'; $('#err').classList.remove('hidden'); $('#pw').focus(); return; }
+    try {
+      await api('/api/teacher/login', { method: 'POST', body: { login: $('#login').value.trim(), password: $('#pw').value } });
+      start();
+    } catch (ex) { $('#err').textContent = ex.message; $('#err').classList.remove('hidden'); }
+  };
+}
+
+function renderLoginManager() {
+  app.innerHTML = `<div class="login-page" style="grid-template-rows:minmax(0,1fr) auto">
+    <main class="join-hero">
+      <section>
+        <span class="eyebrow">Для менеджера</span>
+        <h1 class="display">Кабинет<br><span class="accent">менеджера.</span></h1>
+        <p class="lead" style="margin-top:20px">Пробные уроки и ученики: записать на урок, кто пришёл, данные любого ученика.</p>
+      </section>
+      <form class="paper" id="loginForm">
+        <div class="tiny"><span>ВХОД</span><span>ДЛЯ МЕНЕДЖЕРА</span></div>
+        <h2>Вход</h2>
+        <p class="sub">Логин и пароль выдаёт руководитель. Вход действует 12 часов на этом устройстве.</p>
+        <label class="field"><span>Логин</span><input class="input" id="login" autocomplete="username" autocapitalize="none" required></label>
+        <label class="field"><span>Пароль</span><input class="input" type="password" id="pw" autocomplete="current-password" required></label>
+        <div class="error hidden" id="err" style="margin-top:12px"></div>
+        <button class="action big" style="margin-top:18px">Войти</button>
+      </form>
+    </main><footer class="site-footer">${credit()}</footer></div>`;
+  $('#login').focus();
+  $('#loginForm').onsubmit = async (e) => {
+    e.preventDefault();
+    if (!$('#login').value.trim() || !$('#pw').value.trim()) { $('#err').textContent = 'Введите логин и пароль.'; $('#err').classList.remove('hidden'); return; }
     try {
       await api('/api/teacher/login', { method: 'POST', body: { login: $('#login').value.trim(), password: $('#pw').value } });
       start();
@@ -121,6 +154,9 @@ async function routeInner() {
 async function start() {
   const me = await api('/api/teacher/me');
   if (!me.teacher) return renderLogin(me);
+  // менеджер — только на /manager/, остальные — на /teacher/ (старые ссылки и закладки ведут куда надо)
+  const home = me.user?.role === 'manager' ? '/manager/' : '/teacher/';
+  if (location.pathname !== home) return location.replace(home + location.search + location.hash);
   warn = me.derivedSecret && me.deployed
     ? '<div class="callout orange" style="margin-bottom:16px">На сервере не задан <b>SESSION_SECRET</b> — вход работает, но ключ входа выводится из пароля. Добавьте в Vercel переменную <code>SESSION_SECRET</code> (случайная строка от 32 символов) и сделайте новую выкладку.</div>'
     : '';
