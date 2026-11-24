@@ -203,12 +203,14 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 @supports (width: 1cqw) { .me-sc { --u: clamp(1.05px, .31cqw, 1.45px); } } /* участки крупнее: на них стоят значки уроков, их должно быть видно */
 .me-bsec { display: grid; grid-template-columns: minmax(0, 1fr); padding-bottom: 22px; }
 /* заголовок блока: рамка с толстым нижним краем; у идущего блока — фиолетовая, у пройденного — зелёная */
-.me-blk { position: sticky; top: 52px; z-index: 5; display: grid; gap: 1px; justify-items: center; text-align: center; padding: 10px 16px 8px; border: 0; border-bottom: 3px solid transparent; border-radius: 16px; background: color-mix(in srgb, var(--surface) 62%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); } /* заголовок блока на матовом стекле: уроки под прилипшим заголовком размыты */
-.me-blk .me-cap { text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
-.me-blk h3 { font-size: 16px; line-height: 22px; font-weight: 600; overflow-wrap: anywhere; }
-.me-bsec.cur > .me-blk { border-color: var(--brand); }
+.me-blk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; justify-items: center; text-align: center; padding-top: 28px; } /* блок — глава пути: рисунок, номер, название; ни плашки, ни рамки */
+.me-blk-pic { width: min(300px, 78%); margin-bottom: 2px; } /* картинка цели на конец блока: что будет построено, когда глава пройдена */
+.me-bsec.ahead .me-blk-pic { opacity: .72; }
+.me-blk .me-cap { font-size: 13px; line-height: 18px; }
+.me-blk h3 { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
 .me-bsec.cur > .me-blk .me-cap { color: var(--brand-text); }
-.me-bsec.done > .me-blk { border-color: #2f9e58; }
+.me-bsec.done > .me-blk .me-cap { color: var(--ok); }
+.me-bsec:first-child > .me-blk { padding-top: 4px; }
 .me-rung { margin: 10px 0 6px; color: var(--muted); font-size: 13px; line-height: 18px; text-align: center; text-wrap: balance; }
 .me-bsec.done > .me-rung { color: var(--ok); font-weight: 500; }
 /* строка пути: остановка слева, подпись по высоте — у её середины */
@@ -338,7 +340,6 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
   .me-step b + span { font-size: 13px; line-height: 18px; white-space: normal; }
   /* «Путь»: карточка курса слева и остаётся на месте; карточка следующего шага закреплена внизу колонки пути */
   .me-way { grid-template-columns: minmax(0, 560px); justify-content: center; }
-  .me-blk { top: 80px; }
   .me-pathcol > .me-step { position: sticky; bottom: 16px; z-index: 6; grid-template-columns: minmax(0, 1fr) auto; align-content: center; padding: 16px 18px; box-shadow: 0 10px 30px rgb(23 23 28 / .2), 0 0 0 1px rgb(23 23 28 / .06); }
   .me-pathcol > .me-step .action { width: auto; }
 }

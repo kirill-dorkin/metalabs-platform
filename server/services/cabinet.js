@@ -80,8 +80,10 @@ export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
     house: { stage, of: house.of, lessonsDone: p.done, lessonsTotal: p.total }, income: incomeOf(p), streak: await streakOf(st, now, visit),
     // блоки курса — остановки на пути к цели (docs/UX.md §5а2): по tracks кабинет раскладывает уроки по блокам, ступень заработка блока — income.rungs[].block
     // lessons — вся программа блока по порядку (страница «Путь»): done — группа урок прошла (в том числе до платформы)
-    blocks: p.blocks.map((b) => ({ id: b.id, n: b.n, title: b.title, tracks: b.tracks, total: b.total, done: b.done,
-      lessons: b.tracks.flatMap((id) => p.tracks.find((t) => t.id === id).lessons).map((l) => ({ id: l.id, name: lessonName(l.id), title: topic(l.id), done: !!l.done })) })),
+    // stageEnd — этап картинки цели, когда сделаны все шаги по конец блока: «Путь» показывает у главы, что будет построено к её концу
+    blocks: p.blocks.map((b) => { const ls = b.tracks.flatMap((id) => p.tracks.find((t) => t.id === id).lessons);
+      return { id: b.id, n: b.n, title: b.title, tracks: b.tracks, total: b.total, done: b.done, stageEnd: house.ends[ls.at(-1)?.id] ?? stage,
+        lessons: ls.map((l) => ({ id: l.id, name: lessonName(l.id), title: topic(l.id), done: !!l.done })) }; }),
     // ближайшие занятия по расписанию группы (с отменами и переносами): «Расписание» на главной
     upcoming: plan.filter((x) => x.lessonId).slice(0, 4).map((x) => ({ at: x.at, moved: !!x.moved, lessonId: x.lessonId, name: lessonName(x.lessonId), title: topic(x.lessonId) })),
     next, lessons, progress: { attendance: rep.kpi.attendance, passed: rep.kpi.passed, lessons: rep.kpi.lessons, passPercent: rep.kpi.passPercent, repeat: rep.repeat },

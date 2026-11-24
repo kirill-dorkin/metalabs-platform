@@ -102,6 +102,9 @@ test('кабинет: блоки курса для пути к цели — че
     assert.deepEqual(c.blocks.map((b) => b.tracks), [['html', 'git'], ['js', 'ts'], ['react'], ['node', 'nest']]);
     assert.equal(c.blocks.reduce((s, b) => s + b.total, 0), c.house.lessonsTotal, 'уроков в блоках столько же, сколько в курсе');
     assert.equal(c.blocks.reduce((s, b) => s + b.done, 0), c.house.lessonsDone, 'пройдено в блоках столько же, сколько у группы');
+    // у главы «Пути» — картинка цели на конец блока: этап растёт от блока к блоку, к концу курса картинка готова
+    const ends = c.blocks.map((b) => b.stageEnd);
+    assert.ok(ends.every((n, i) => Number.isInteger(n) && n > (i ? ends[i - 1] : 2)) && ends.at(-1) === c.house.of, 'stageEnd по блокам: ' + ends.join(', '));
     assert.ok(c.blocks[0].done === c.blocks[0].total && c.blocks[1].done > 0 && c.blocks[1].done < c.blocks[1].total && c.blocks[2].done === 0, 'группа на JavaScript: первый блок пройден, второй идёт, третий впереди');
     assert.deepEqual(c.income.rungs.map((r) => r.block), ['b1', 'b2', 'b3', 'b4', null, null], 'первые четыре ступени — после блоков, две последние — после курса');
     assert.ok(c.lessons.every((l) => c.blocks.some((b) => b.tracks.includes(l.lessonId.split('/')[0]))), 'каждый урок относится к какому-то блоку');

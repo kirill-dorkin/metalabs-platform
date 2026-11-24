@@ -21,6 +21,7 @@ export function lessonSteps(l, row, hwTotal) {
 }
 
 // Этап дома: доля сделанных шагов всего курса. p — программа группы, rows — уроки ученика (summary.studentLessons)
+const stageAt = (earned, max) => Math.min(STAGES, START + Math.floor((STAGES - START) * earned / (NEED * max)));
 export function houseOf(p, rows, hwTotalOf = (id) => practice.available(id).homework?.steps.length || 0) {
   const by = new Map(rows.map((r) => [r.lessonId, r]));
   const steps = {};
@@ -30,7 +31,11 @@ export function houseOf(p, rows, hwTotalOf = (id) => practice.available(id).home
     earned += s.lesson + s.test + (s.hw || 0);
     max += s.hw === null ? 2 : 3;
   }
-  return { stage: Math.min(STAGES, START + Math.floor((STAGES - START) * earned / (NEED * max))), of: STAGES, steps };
+  // ends — этап, на котором картинка окажется, когда сделаны все шаги уроков по этот включительно (страница «Путь»: картинка на конец блока)
+  let upTo = 0;
+  const ends = {};
+  for (const t of p.tracks) for (const l of t.lessons) { upTo += steps[l.id].hw === null ? 2 : 3; ends[l.id] = stageAt(upTo, max); }
+  return { stage: stageAt(earned, max), of: STAGES, steps, ends };
 }
 
 // Сколько зарабатывают с такими навыками: ориентир по открытым вакансиям Бишкека (docs/UX.md §5ч, источники [67]–[70]), не обещание.

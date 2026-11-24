@@ -170,8 +170,8 @@ function blockHtml(b, rung) {
   const done = b.done >= b.total;
   const count = done ? 'пройден' : b.done ? `пройдено ${b.done} из ${b.total} ${plural(b.total, 'урока', 'уроков', 'уроков')}` : `${b.total} ${plural(b.total, 'урок', 'урока', 'уроков')}`;
   const pay = rung ? (done ? `${rung.title} · это вы уже умеете` : `После блока: ${rung.title} · ${rung.pay || rung.note}`) : '';
-  // заголовок блока прилипает к верху, пока листают его уроки: всегда видно, в каком блоке находишься (как раздел в образце, Brilliant [79])
-  return `<div class="me-blk"><span class="me-cap">Блок\u00a0${b.n} · ${count}</span><h3>${esc(b.title)}</h3></div>${pay ? `<p class="me-rung">${esc(pay)}</p>` : ''}`;
+  // блок — как глава: картинка цели ученика такой, какой она станет к концу блока (stageEnd с сервера), под ней номер и название. Без плашек и рамок (docs/UX.md §5е2)
+  return `<div class="me-blk"><div class="me-blk-pic">${houseSvg(b.stageEnd)}</div><span class="me-cap">Блок\u00a0${b.n} · ${count}</span><h3>${esc(b.title)}</h3></div>${pay ? `<p class="me-rung">${esc(pay)}</p>` : ''}`;
 }
 const plainRow = (l) => `<div class="me-st me-pl${l.done ? '' : ' ahead'}">${stop(l.done ? 'lesson' : 'soon', { id: l.id })}<span class="me-cap">${esc(l.name)}</span><h3>${esc(l.title)}</h3>${l.done ? '<span class="me-state fine">Пройден</span>' : ''}</div>`;
 
@@ -210,7 +210,7 @@ function lessonHtml(l) {
   </details>`;
 }
 
-const FIRST = 5, SOON = 3; // на виду: столько последних прошедших уроков и столько ближайших будущих; остальные — по нажатию
+const SOON = 3; // на виду: столько последних прошедших уроков и столько ближайших будущих; остальные — по нажатию
 function pathHtml(S) {
   const c = S.c, mine = Object.fromEntries(c.lessons.map((l) => [l.lessonId, l]));
   const cur = c.blocks.find((b) => b.done < b.total);
@@ -226,7 +226,7 @@ function pathHtml(S) {
   // остановки стоят волной, как тропа на карте: сдвиг вправо 0 · ½ · 1 · ½ (--dx), подпись идёт сразу за своей остановкой
   items.forEach((x, i) => { const k = [0, 23, 46, 23][i % 4]; if (k) x.html = x.html.replace('class="me-st', `style="--dx:calc(${k} * var(--u))" class="me-st`); });
   const at = items.findIndex((x) => x.type === 'now'), edge = at < 0 ? items.length : at;
-  items.slice(0, edge).filter((x) => x.type === 'past').slice(-FIRST).forEach((x) => { x.open = true; });
+  items.filter((x) => x.type === 'past').forEach((x) => { x.open = true; }); // пройденные уроки видны все: свёрнуты только уроки впереди
   items.slice(edge).filter((x) => x.type === 'soon').slice(0, SOON).forEach((x) => { x.open = true; });
   const fold = (rows, type, some) => `<details class="me-all"><summary class="me-more">${type === 'soon' ? 'Показать следующие уроки' : 'Показать пройденные уроки'}: ${some ? 'ещё ' : ''}${rows.length}</summary>${rows.join('')}</details>`;
   const html = c.blocks.map((b) => {
