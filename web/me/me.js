@@ -173,7 +173,7 @@ function blockHtml(b, rung) {
   // заголовок блока прилипает к верху, пока листают его уроки: всегда видно, в каком блоке находишься (как раздел в образце, Brilliant [79])
   return `<div class="me-blk"><span class="me-cap">Блок\u00a0${b.n} · ${count}</span><h3>${esc(b.title)}</h3></div>${pay ? `<p class="me-rung">${esc(pay)}</p>` : ''}`;
 }
-const plainRow = (l) => `<div class="me-st me-pl${l.done ? '' : ' ahead'}">${stop(l.done ? 'lesson' : 'soon')}<span class="me-cap">${esc(l.name)}</span><h3>${esc(l.title)}</h3>${l.done ? '<span class="me-state fine">Пройден</span>' : ''}</div>`;
+const plainRow = (l) => `<div class="me-st me-pl${l.done ? '' : ' ahead'}">${stop(l.done ? 'lesson' : 'soon', { id: l.id })}<span class="me-cap">${esc(l.name)}</span><h3>${esc(l.title)}</h3>${l.done ? '<span class="me-state fine">Пройден</span>' : ''}</div>`;
 
 // под путём — оговорка о заработке: откуда цифры и что это не обещание; ступени после курса (с опытом работы) — здесь же, одной строкой
 function payNote(inc) {
@@ -194,7 +194,7 @@ function lessonHtml(l) {
   const { homework: _, ...inClass } = l.practice || {}; // домашнее задание — своей строкой, в «Практике на уроке» его нет
   const materials = l.recording.map((u, i) => link(u, 'Запись урока' + (l.recording.length > 1 ? ', часть ' + (i + 1) : ''))).join('')
     + (l.repeat ? link(l.repeat, 'Повторить урок', '', false) : '') + link(l.cheat, 'Шпаргалка');
-  return `<details class="me-st me-l" data-lesson="${esc(l.lessonId)}" data-left="${n}"><summary>${stop(l.live ? 'next' : 'lesson', { left: n, plain: !s })}<span class="me-cap">${esc(l.name)} · ${esc(day(l.date))}</span>
+  return `<details class="me-st me-l" data-lesson="${esc(l.lessonId)}" data-left="${n}"><summary>${stop(l.live ? 'next' : 'lesson', { left: n, plain: !s, id: l.lessonId })}<span class="me-cap">${esc(l.name)} · ${esc(day(l.date))}</span>
       <h3>${esc(l.title || l.name)}</h3>${state ? `<span class="me-state ${l.live ? 'live' : n ? 'left' : 'fine'}">${esc(cap(state))}</span>` : ''}</summary>
     <div class="me-l-body"><dl class="me-grid">
       ${row('Урок', attCell(l.att, l.live))}
@@ -237,14 +237,9 @@ function pathHtml(S) {
     flush();
     return `<section class="me-bsec${b.done >= b.total ? ' done' : b === cur ? ' cur' : b.done ? '' : ' ahead'}">${blockHtml(b, c.income.rungs.find((r) => r.block === b.id))}${out}</section>`;
   }).join('');
-  const pct = Math.round((c.house.lessonsDone / c.house.lessonsTotal) * 100);
-  // слева — карточка курса (остаётся на месте), справа — путь; внизу закреплена карточка следующего шага: раскладка образца (Brilliant [79])
-  return `<section class="me-way">
-      <aside class="me-course"><div class="me-course-art" aria-hidden="true">${stop('block', { done: pct === 100 })}</div>
-        <h1 class="me-h1">Путь курса</h1><p class="me-lead">От первой страницы на HTML до своего сервера на NestJS: вёрстка, Git, JavaScript, TypeScript, React, Node.js.</p>
-        <p class="me-course-n"><span><b>${c.house.lessonsTotal}</b> ${plural(c.house.lessonsTotal, 'урок', 'урока', 'уроков')}</span><span><b>${c.blocks.length}</b> ${plural(c.blocks.length, 'блок', 'блока', 'блоков')}</span></p>
-        <div class="me-meter" role="img" aria-label="Пройдено ${pct}% курса"><i style="width:${pct}%"></i></div>
-        <p class="me-hint">Группа прошла ${c.house.lessonsDone} из ${c.house.lessonsTotal}.</p></aside>
+  // небо то же, что на главной; путь одной колонкой по центру; внизу закреплена карточка следующего шага
+  return `<section class="me-way">${fxHtml()}
+      <h1 class="sr">Путь курса</h1>
       <div class="me-pathcol"><h2 class="sr">Мои уроки</h2><div class="me-sc">${html}
         <div class="me-foot"><p class="me-hint">Кирпичи на остановке: шаги урока, которые ещё не сделаны (урок, тест, домашнее задание). Пропустили урок: сдайте его тест, и урок засчитается.</p>
           <p class="me-hint">${payNote(c.income)}</p></div></div>
