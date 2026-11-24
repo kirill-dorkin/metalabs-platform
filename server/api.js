@@ -37,6 +37,7 @@ import * as crm from './services/crm.js';
 import * as trials from './services/trials.js';
 import * as manager from './services/manager.js';
 import * as access from './services/access.js';
+import * as enter from './services/enter.js';
 import crypto from 'node:crypto';
 import * as merges from './services/merge.js';
 import { readZip } from './zip.js';
@@ -299,6 +300,10 @@ export function createApi() {
   // личная страница ученика и родителя по секретной ссылке: все уроки, только этот ученик
   // кабинет ученика (23.11, docs/TZ.md часть 2): по личной ссылке, без входа. Лимит открытий «на адрес» — с запасом на класс:
   // 40 учеников за одним Wi-Fi школы открывают и обновляют кабинет (24.11: при 60 в минуту часть класса получала «слишком много попыток»)
+  // вход в кабинет без личной ссылки (24.11, docs/UX.md §5ю): устройство, знакомое с урока, или фамилия и код ученика.
+  // Подбор кода считает сам сервис (по фамилии, устройству, адресу и по всей школе); здесь — только частота запросов с адреса: класс за одним Wi-Fi
+  api.post('/enter/device', dbLimit('enter-dev', 120), wrap(async (req, res) => res.json({ who: await enter.known(req.body?.device) })));
+  api.post('/enter/code', dbLimit('enter-code', 120), wrap(async (req, res) => res.json(await enter.byCode(req.body || {}, clientIp(req)))));
   api.get('/me/:token/cabinet', rateLimit(600), wrap(async (req, res) => res.json(await cabinet.cabinet(req.params.token))));
   api.post('/me/:token/goal', dbLimit('goal', 30), wrap(async (req, res) => res.json(await cabinet.setGoal(req.params.token, req.body?.goal, req.body?.kind))));
   api.post('/me/:token/excuse', dbLimit('excuse', 10), wrap(async (req, res) => res.json(await cabinet.excuse(req.params.token, req.body?.reason, clientIp(req), req.body?.device))));
