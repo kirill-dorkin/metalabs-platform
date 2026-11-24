@@ -118,6 +118,16 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"]) { background: linear-gradient(180deg, #cfe5fb 0, #e6e3ff 500px, rgb(230 227 255 / 0) 960px) no-repeat; }
 .dark .me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"]) { background-image: linear-gradient(180deg, #171b3a 0, #2a2350 500px, rgb(42 35 80 / 0) 960px); }
 .me-in[data-view="home"] .me-page { max-width: none; }
+/* «Путь» длинный: небо идёт на всю длину страницы, а не гаснет через экран. Перелив сверху донизу; ночью — звёзды по всей высоте
+   (пять слоёв точек с разным шагом: повтор не читается) */
+.me.me-in[data-view="path"] { background: linear-gradient(180deg, #cfe5fb 0%, #e6e3ff 28%, #efe9ff 62%, #d9e8fb 100%); }
+.dark .me.me-in[data-view="path"] { background:
+  radial-gradient(circle, rgb(255 255 255 / .7) 0 1px, transparent 1.7px) 40px 90px / 610px 610px,
+  radial-gradient(circle, rgb(255 255 255 / .45) 0 1px, transparent 1.7px) 210px 30px / 430px 430px,
+  radial-gradient(circle, rgb(255 255 255 / .55) 0 1.2px, transparent 1.9px) 320px 400px / 770px 770px,
+  radial-gradient(circle, rgb(255 255 255 / .35) 0 1px, transparent 1.7px) 130px 260px / 520px 520px,
+  radial-gradient(circle, rgb(200 190 255 / .5) 0 1.3px, transparent 2px) 480px 150px / 890px 890px,
+  linear-gradient(180deg, #171b3a 0%, #2a2350 28%, #211b45 62%, #151833 100%); }
 .me-home { width: 100%; max-width: 1120px; margin: 0 auto; }
 .dark .me-sky { --muted: #b3b3c6; --brand-text: #b9a8ff; --line-2: rgb(255 255 255 / .2); }
 .me-act, .me-goalside { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 0; }
