@@ -39,6 +39,9 @@ body { background: var(--frame); font-size: 14px; line-height: 1.5; }
 html:has(.me-in) { --frame: #f4f3fa; --well: #f4f3fa; --mint: #cdf4dc; --mint-t: #0d4f2b; --sun: #ffefbd; --sun-t: #5f4200; --lav: #ebe6ff; --lav-t: #4a31c4; }
 html.dark:has(.me-in) { --frame: #000; --bg: #000; --surface: #141416; --well: #1d1d21; --line: #232328; --line-2: #36363d; --hover: #1d1d21; --lav: #2a2342; --lav-t: #cfc3ff; }
 html:has(.me-in) body { background: var(--frame); }
+/* подложка окна (её видно, когда страницу тянут за верхний край и она «пружинит») — цвета верха неба, а не чёрная: на мгновение не мелькает чужой фон */
+html:has(.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"])) { background: #cfe5fb; }
+html.dark:has(.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"])) { background: #171b3a; }
 html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent); } /* матовое стекло: полупрозрачная поверхность, фон под ней размыт */
 .me.me-in { max-width: none; padding: 0; gap: 0; align-content: start; min-height: 100svh; }
 /* меню на виду всегда: на телефоне строка со знаком уезжает при прокрутке, строка меню остаётся (top: -56px — высота первой строки) */
