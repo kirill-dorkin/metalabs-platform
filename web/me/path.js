@@ -18,11 +18,19 @@ const ICON = {
 export const STATES = Object.keys(MAT);
 export const tile = (st) => `<svg class="me-tile ${st}" viewBox="-22 -9 44 30" aria-hidden="true">${box(0, 0, 0, 1, 1, 0.3, MAT[st] || MAT.miss)}${ICON[st] || ''}</svg>`;
 
-// дорога петляет: сдвиг остановки вправо по номеру (0, 26, 44, 26 px и снова)
-export const shift = (k) => [0, 26, 44, 26][k % 4];
+// тропа петляет по карте: сдвиг остановки вправо по номеру (0, 44, 80, 44 px и снова)
+export const shift = (k) => [0, 44, 80, 44][k % 4];
 const CX = 26; // половина ширины плитки: центр остановки
-// отрезок дороги от этой остановки к следующей; высота тянется по высоте строки (открытый урок длиннее), толщина линии при этом не меняется
-export const road = (k, ahead) => `<svg class="me-road${ahead ? ' ahead' : ''}" viewBox="0 0 96 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${shift(k) + CX} 0C${shift(k) + CX} 55 ${shift(k + 1) + CX} 45 ${shift(k + 1) + CX} 100" vector-effect="non-scaling-stroke"/></svg>`;
+// отрезок тропы от этой остановки к следующей: тень по краям и песок сверху. Высота тянется по высоте строки (открытый урок длиннее),
+// толщина при этом не меняется. ahead — ещё не пройдено: тропа светлее и с пунктиром по середине
+export const road = (k, ahead) => {
+  const d = `M${shift(k) + CX} 0C${shift(k) + CX} 55 ${shift(k + 1) + CX} 45 ${shift(k + 1) + CX} 100`;
+  return `<svg class="me-road${ahead ? ' ahead' : ''}" viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true">${['edge', 'sand', 'mid'].map((c) => `<path class="${c}" d="${d}" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`;
+};
+// деревья у тропы, там, где она ушла вправо и слева освободилось место; краски — как у деревьев возле дома
+const FIR_SVG = '<svg class="me-deco" viewBox="0 0 28 40" aria-hidden="true"><ellipse cx="14" cy="36" rx="9" ry="3" fill="#000" opacity=".12"/><rect x="12" y="26" width="4" height="9" fill="#8f6a4c"/><path d="M14 1l8 13h-4l7 12H3l7-12H6z" fill="#3f8a63"/><path d="M14 1l8 13h-4l7 12H14z" fill="#337352"/></svg>';
+const TREE_SVG = '<svg class="me-deco" viewBox="0 0 30 40" aria-hidden="true"><ellipse cx="15" cy="36" rx="9" ry="3" fill="#000" opacity=".12"/><rect x="13" y="22" width="4" height="13" fill="#8f6a4c"/><circle cx="15" cy="14" r="12" fill="#5fa55a"/><circle cx="11" cy="10" r="7" fill="#6fb568"/><circle cx="9" cy="8" r="3.500" fill="#84c67c"/></svg>'.replace('3.500', '3.5');
+export const deco = (k) => (k % 4 === 2 ? FIR_SVG : k % 4 === 3 ? TREE_SVG : '');
 
 // состояние урока по его шагам (steps из кабинета: lesson, test, hw — 0…1 или null, если шага у урока нет)
 export function stateOf(l) {

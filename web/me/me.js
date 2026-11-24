@@ -6,7 +6,7 @@
 import { esc } from '/app/core.js';
 import { attCell, pollCell, selfCell, practiceCell, testCell, signalsCell, CSS } from '/app/summary.js';
 import { TOTAL, goalOf, pickHtml, PICK_CSS } from '/app/goals.js';
-import { tile, road, shift, stateOf } from '/me/path.js';
+import { tile, road, shift, stateOf, deco } from '/me/path.js';
 
 const app = document.getElementById('app');
 const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватный режим */ } } };
@@ -128,7 +128,7 @@ function lessonHtml(l, k = 0, last = true) {
   const { homework: _, ...inClass } = l.practice || {}; // домашнее задание — своей строкой, в «Практике на уроке» его нет
   const materials = l.recording.map((u, i) => link(u, 'Запись урока' + (l.recording.length > 1 ? ', часть ' + (i + 1) : ''))).join('')
     + (l.repeat ? link(l.repeat, 'Повторить урок', '', false) : '') + link(l.cheat, 'Шпаргалка');
-  return `<details class="me-card me-l" data-lesson="${esc(l.lessonId)}" style="--x:${shift(k)}px"><summary>${last ? '' : road(k)}${tile(stateOf(l))}<span class="me-l-t"><h3>${esc(l.name)}${l.title ? '. ' + esc(l.title) : ''}</h3>
+  return `<details class="me-card me-l" data-lesson="${esc(l.lessonId)}" style="--x:${shift(k)}px"><summary>${last ? '' : road(k)}${deco(k)}${tile(stateOf(l))}<span class="me-l-t"><h3>${esc(l.name)}${l.title ? '. ' + esc(l.title) : ''}</h3>
       <span class="d">${esc(day(l.date))}${state ? ` · <span class="${state === 'всё сделано' ? 'ok' : ''}">${state}</span>` : ''}</span></span>${bricks}</summary>
     <dl class="me-grid">
       ${row('Урок', attCell(l.att, l.live))}
@@ -169,7 +169,7 @@ async function load() {
   // дорога уроков: цель → следующий урок → прошедшие уроки, свежие первыми. Впереди дорога пунктиром, пройденная — сплошная
   const stops = [];
   // цель отдельной остановкой не нужна: дорога начинается прямо под домом, а дом и есть цель
-  if (!live) { const k = stops.length; stops.push(`<div class="me-stop me-stop-next" style="--x:${shift(k)}px">${road(k, true)}${tile('next')}${nextHtml(c)}</div>`); }
+  if (!live) { const k = stops.length; stops.push(`<div class="me-stop me-stop-next" style="--x:${shift(k)}px">${road(k, true)}${deco(k)}${tile('next')}${nextHtml(c)}</div>`); }
   const k0 = stops.length;
   const cards = c.lessons.map((l, i) => lessonHtml(l, k0 + i, i === c.lessons.length - 1));
   // «N дней подряд»: считает сервер по дням Бишкека; до первого своего входа (просмотр преподавателем) плашки нет

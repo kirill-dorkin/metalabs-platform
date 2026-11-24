@@ -185,9 +185,12 @@ body { background: var(--frame); font-size: 14px; line-height: 1.5; }
 .me-look b { font-size: 14px; }
 
 /* ───────── Главная как одна картина (docs/UX.md §5а2) ───────── */
-/* Один мир на всю страницу, без карточек: небо сверху переходит в землю, по ней идёт дорога уроков. Небо то же, что на экране входа (enter.css) */
-html.me-world body { background: #f2f6ec linear-gradient(180deg, #d6e9fb 0, #ebeaff 320px, #f2f6ec 640px) no-repeat; }
-html.me-world.dark body { background: #14161b linear-gradient(180deg, #131629 0, #221d3d 320px, #14161b 640px) no-repeat; }
+/* Вся страница — карта: фон это земля, по ней идёт тропа уроков, вдоль тропы деревья; дом стоит на этой же земле. Карточек нет.
+   Светлые точки — цветы на траве. Цвета текста на карте свои: серый текст кабинета на зелёном читался бы плохо */
+html.me-world body { background-color: #bfe2a4; background-image: radial-gradient(circle at 12px 14px, rgb(255 255 255 / .55) 1.6px, transparent 2.2px), radial-gradient(circle at 58px 46px, rgb(255 255 255 / .4) 1.4px, transparent 2px), radial-gradient(circle at 36px 70px, rgb(63 138 99 / .28) 2px, transparent 2.6px); background-size: 92px 88px; }
+html.me-world.dark body { background-color: #1d3324; background-image: radial-gradient(circle at 12px 14px, rgb(255 255 255 / .1) 1.6px, transparent 2.2px), radial-gradient(circle at 58px 46px, rgb(255 255 255 / .07) 1.4px, transparent 2px), radial-gradient(circle at 36px 70px, rgb(0 0 0 / .25) 2px, transparent 2.6px); }
+.me-world .me { --muted: #3d4a36; --line: rgb(23 23 28 / .14); --line-2: rgb(23 23 28 / .22); --brand-text: #4a31c4; --ok: #1f6b3a; --hover: rgb(255 255 255 / .25); }
+.me-world.dark .me { --muted: #b4c4ad; --line: rgb(255 255 255 / .14); --line-2: rgb(255 255 255 / .24); --brand-text: #cfc3ff; --ok: #8fe0a6; --hover: rgb(255 255 255 / .06); }
 .me-world .me-card { background: none; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
 .me-world .me { gap: 28px; }
 .me-world .me-hero .me-scene { background: none; padding: 0; }
@@ -208,9 +211,19 @@ html.me-world.dark body { background: #14161b linear-gradient(180deg, #131629 0,
 .me-stop .d { color: var(--muted); font-size: 13px; }
 .me-lessons .me-l { background: none; border: 0; box-shadow: none; overflow: visible; }
 .me-tile { flex: none; width: 52px; height: 36px; overflow: visible; transition: transform .16s cubic-bezier(.23, 1, .32, 1); }
-.me-road { position: absolute; left: 0; top: 26px; width: 96px; height: calc(100% + 8px); z-index: -1; pointer-events: none; overflow: visible; }
-.me-road path { fill: none; stroke: var(--line-2); stroke-width: 6; stroke-linecap: round; }
-.me-road.ahead path { stroke-dasharray: 1 11; }
+.me-road { position: absolute; left: 0; top: 26px; width: 160px; height: calc(100% + 8px); z-index: -1; pointer-events: none; overflow: visible; }
+.me-road path { fill: none; stroke-linecap: round; }
+.me-road .edge { stroke: rgb(40 80 40 / .22); stroke-width: 30; }
+.me-road .sand { stroke: #f1e3bd; stroke-width: 22; }
+.me-road .mid { stroke: none; }
+.me-road.ahead .sand { stroke: #f7efd6; }
+.me-road.ahead .mid { stroke: #cdb98a; stroke-width: 3; stroke-dasharray: 1 12; }
+.dark .me-road .edge { stroke: rgb(0 0 0 / .35); }
+.dark .me-road .sand { stroke: #8a7a55; }
+.dark .me-road.ahead .sand { stroke: #6f6347; }
+.dark .me-road.ahead .mid { stroke: #b9a678; }
+/* дерево у тропы: слева от остановки, когда тропа ушла вправо */
+.me-deco { position: absolute; left: calc(var(--x, 0px) - 40px); top: 2px; width: 30px; height: 42px; z-index: -1; pointer-events: none; }
 .me-lessons .me-l > summary:active .me-tile { transform: scale(.94); }
 .me-lessons .me-l[open] > .me-grid, .me-lessons .me-l[open] > .me-sig, .me-lessons .me-l[open] > .me-hw { margin: 0 0 10px; padding: 4px 0 4px calc(var(--x, 0px) + 64px); }
 @media (hover: hover) and (pointer: fine) { .me-lessons .me-l > summary:hover { background: none; } .me-lessons .me-l > summary:hover .me-tile { transform: translateY(-2px); } }
@@ -221,3 +234,7 @@ html.me-world.dark body { background: #14161b linear-gradient(180deg, #131629 0,
 .me-stop-next .me-now { flex: 1; min-width: 0; gap: 2px; }
 .me-stop-next .me-now > b { font-size: 16px; line-height: 1.3; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .me-world .me-step .action { transition: none; } }
+.me-lessons .me-l > summary > .me-bricks { position: absolute; left: calc(var(--x, 0px) + 6px); top: 48px; gap: 3px; padding: 3px 4px; border-radius: 6px; background: rgb(255 255 255 / .7); }
+.dark .me-lessons .me-l > summary > .me-bricks { background: rgb(0 0 0 / .35); }
+.me-lessons .me-l > summary > .me-bricks i { width: 10px; }
+.me-stop, .me-lessons .me-l > summary { min-height: 76px; }
