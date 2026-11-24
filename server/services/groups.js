@@ -268,10 +268,7 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
   await db.run('UPDATE students SET last_name = ?, first_name = ?, middle_name = ?, full_name = ?, name_key = ?, study_mode = ?, archived = ?, pin = ? WHERE id = ?',
     [p.lastName, p.firstName, p.middleName || null, full, nameKey(full), m, a, pin, r.id]);
   // новый код или «сбросить устройства» — привязанные телефоны снова спросят код; убранный из группы — тоже отвязывается
-  if (newCode || resetDevices || a) {
-    await db.run('DELETE FROM student_devices WHERE student_id = ?', [r.id]);
-    for (const [k, v] of idCache) if (v.id === r.id) idCache.delete(k); // и в памяти этой копии сервера
-  }
+  if (newCode || resetDevices || a) await forgetDevices(r.id);
   forget(r.group_id);
   return studentView(await db.get('SELECT * FROM students WHERE id = ?', [r.id]));
 }
@@ -313,6 +310,13 @@ export async function identify(group, { device, pin }, ip, now = Date.now()) {
   await clear(`pin:${group.id}:${dev}`);
   await bindDevice(st.id, group.id, dev, now);
   return st;
+}
+
+// Забыть устройства ученика: новый код, «сбросить устройства», убран из группы, новая личная ссылка (потерянный телефон —
+// server/services/summary.js). Телефоны снова спросят код на уроке, а страница входа в кабинет перестанет их узнавать
+export async function forgetDevices(studentId) {
+  await (await getDb()).run('DELETE FROM student_devices WHERE student_id = ?', [studentId]);
+  for (const [k, v] of idCache) if (v.id === studentId) idCache.delete(k); // и в памяти этой копии сервера
 }
 
 // Запомнить устройство за учеником (ввёл код на уроке; вошёл в приложение по личной ссылке — server/services/access.js).

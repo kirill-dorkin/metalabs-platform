@@ -1,0 +1,32 @@
+/* Вход в кабинет ученика (docs/UX.md §5ю). Блоки и размеры — кабинета (me.css, theme.css): карточка, поле 48 px с текстом 16 px
+   (телефон не увеличивает страницу при вводе), одна яркая кнопка. Своего здесь — только раскладка входа. */
+.me.me-enter { max-width: 440px; grid-template-columns: minmax(0, 1fr); } /* вход — одна узкая колонка и на компьютере: две строки формы не растягиваются на весь экран */
+.en { gap: 16px; }
+/* дом — знак кабинета, а не главный блок: форма под ним видна на телефоне без прокрутки */
+.en-scene .house { height: 150px; min-height: 0; max-height: none; }
+.en-head, .en-box, .en-form { display: grid; gap: 12px; }
+.en-head { gap: 4px; }
+.en-box { min-height: 104px; min-width: 0; overflow-wrap: anywhere; } /* пока сервер отвечает, знакомо ли устройство, карточка не прыгает; длинные имена и названия групп переносятся */
+.en-note { padding: 10px 12px; border-radius: var(--r-ctl); background: var(--warn-bg); color: var(--warn); font-size: 13px; line-height: 1.45; font-weight: 500; }
+.en-q { font-size: 18px; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+.en-f { display: grid; gap: 6px; }
+.en-f .input { scroll-margin-bottom: 96px; } /* поле в фокусе поднимается над клавиатурой вместе с кнопкой «Войти» */
+.en-f .input[aria-invalid="true"] { border-color: var(--bad); }
+.en-code { font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.en-code::placeholder { letter-spacing: 0; }
+.en-err { color: var(--bad); font-size: 13px; line-height: 1.45; }
+.en-err:empty { display: none; }
+.en .action { width: 100%; }
+.en .action:disabled { opacity: .6; cursor: default; }
+/* двое на одном телефоне: имя — первой строкой, группа — второй */
+.me .en .action.en-who { display: grid; gap: 2px; justify-content: stretch; justify-items: start; text-align: left; padding: 10px 14px; }
+.en-who b { font-weight: 600; }
+.en-who small { color: var(--muted); font-size: 13px; font-weight: 500; }
+.en-other { justify-self: center; }
+.en-alt { padding-top: 12px; border-top: 1px solid var(--line); }
+
+/* «Выйти на этом устройстве» — под кабинетом, вне его ленты */
+.me-out { max-width: 560px; margin: -24px auto 0; padding: 0 max(16px, env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 4px; justify-items: center; text-align: center; }
+.me-out[hidden] { display: none; } /* display: grid выше иначе перебивает hidden */
+.me-out .me-link { color: var(--muted); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+@media (hover: hover) and (pointer: fine) { .me-out .me-link:hover, .en-other:hover { color: var(--text); text-decoration: underline; } }

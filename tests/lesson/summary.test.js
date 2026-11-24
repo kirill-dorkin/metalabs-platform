@@ -74,8 +74,12 @@ test('сводка урока: был и всё хорошо / ошибался 
     await call('POST', `/api/teacher/students/${by['Асанова'].s.id}/report-link`, { renew: true });
     assert.equal((await fetch(`${base}/api/me/${k}`)).status, 404);
     assert.equal((await fetch(`${base}/api/me/AAAAAAAAAAAAAAAAAAAAAA`)).status, 404);
-    // ученик узнаёт свою ссылку из «Моих ответов» на уроке
+    // «новая ссылка» закрывает все входы ученика (24.11, docs/UX.md §5ю): его устройства забыты — потерянный телефон не получит новую ссылку ни на уроке, ни на странице входа
+    assert.equal((await call('GET', `/api/live/${code}/poll/my?device=${by['Асанова'].dev}`)).data.reportPath || '', '', 'после новой ссылки устройство не узнаётся');
+    // ученик снова вводит код на уроке — и узнаёт свою (уже новую) ссылку из «Моих ответов»
+    await call('POST', `/api/live/${code}/beat`, { device: by['Асанова'].dev, pin: by['Асанова'].s.pin, visible: true });
     const my = (await call('GET', `/api/live/${code}/poll/my?device=${by['Асанова'].dev}`)).data;
     assert.match(my.reportPath || '', /^\/me\/\?k=/);
+    assert.notEqual(my.reportPath, link.path, 'ссылка уже новая');
   } finally { server.close(); }
 });

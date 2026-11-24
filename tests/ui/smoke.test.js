@@ -742,6 +742,64 @@ ui('подсказки: при первом открытии группы — с
   assert.deepEqual(errors(), []);
 });
 
+// 24.11 (Кирилл: «сделай красивый вход и скажи, как мне как ученику зайти»; docs/UX.md §5ю): /me/ без запомненной ссылки — вход, а не одна фраза.
+// Новое устройство — фамилия и код ученика; телефон, знакомый с урока, — «это вы?» и одна кнопка; «Выйти» забывает ученика на устройстве;
+// преподаватель выдал новую ссылку — вместо красной строки вход заново
+ui('вход ученика без ссылки: фамилия и код, ошибки у полей; «Выйти»; знакомый телефон — «это вы?»; умершая ссылка — вход заново', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI вход', students: 'Садыкова Айгерим\nТокторов Нурлан', position: 'js/14' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  const [aig, nur] = g.students;
+  let keep = null;
+  try {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await open('/me/', { teacher: false });
+    keep = await evaluate("JSON.stringify([localStorage.getItem('mlp_me'), localStorage.getItem('mlp_device')])"); // память браузера — общая с другими тестами: вернём
+    // 1) новое устройство: форма; ошибки — у своих полей
+    await evaluate("localStorage.removeItem('mlp_me'); localStorage.removeItem('mlp_device')");
+    await cdp('Page.reload');
+    assert.ok(await waitFor("document.querySelector('#enForm [name=lastName]') && document.querySelector('#enForm [name=code]')"), 'новое устройство — форма: фамилия и код ученика');
+    assert.equal(await evaluate("document.querySelector('#meOut').hidden"), true, 'на странице входа «Выйти» нет');
+    await tap('#enForm .action');
+    assert.ok(await waitFor("/Напишите фамилию/.test(document.querySelector('#enErrLastName').innerText)"), 'пустая форма — подсказка у фамилии');
+    await evaluate(`document.querySelector('[name=lastName]').value = 'токторов'; document.querySelector('[name=code]').value = '${nur.pin === '111111' ? '222222' : '111111'}'`);
+    await tap('#enForm .action');
+    assert.ok(await waitFor("/не подошли/.test(document.querySelector('#enErrCode').innerText)"), 'неверный код — отказ у поля кода');
+    assert.equal(await evaluate("document.querySelector('[name=code]').getAttribute('aria-invalid')"), 'true');
+    // поля от 16 px (телефон не увеличивает страницу при вводе), кнопка от 44 px, без прокрутки вбок
+    assert.ok(await evaluate("[...document.querySelectorAll('#enForm .input')].every((i) => parseFloat(getComputedStyle(i).fontSize) >= 16) && document.querySelector('#enForm .action').getBoundingClientRect().height >= 44"), 'размеры полей и кнопки для телефона');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'вход с телефона — без прокрутки вбок');
+    await evaluate(`document.querySelector('[name=code]').value = '${nur.pin}'`);
+    await tap('#enForm .action');
+    assert.ok(await waitFor("/Токторов/.test(document.querySelector('.me-who')?.textContent || '')"), 'фамилия и код — кабинет ученика');
+    assert.equal(await evaluate('location.pathname + location.search'), '/me/', 'ключа кабинета в адресе нет');
+    // 2) «Выйти на этом устройстве»: снова вход; устройство забыто — «это вы?» не предлагается
+    assert.equal(await evaluate("document.querySelector('#meOut').hidden"), false, 'в кабинете есть «Выйти на этом устройстве»');
+    await tap('#meOut button'); // выход — вторым нажатием: случайное касание не выкидывает из кабинета
+    assert.ok(await waitFor("document.querySelector('#meOut button').innerText === 'Да, выйти' && /фамилия и код/.test(document.querySelector('#meOut p').innerText)"), 'первое нажатие — «Да, выйти» и чем это обернётся');
+    assert.ok(await evaluate("!!localStorage.getItem('mlp_me')"), 'после первого нажатия кабинет ещё открыт');
+    await tap('#meOut button');
+    assert.ok(await waitFor("document.querySelector('#enForm') && !document.querySelector('.en-q')"), 'после «Выйти» — форма входа');
+    assert.equal(await evaluate("localStorage.getItem('mlp_me') || localStorage.getItem('mlp_device')"), null, 'ключ кабинета и номер устройства забыты');
+    // 3) телефон, знакомый с урока: имя на виду и одна яркая кнопка
+    await call('POST', `/api/live/${room.code}/beat`, { device: 'ui-enter-phone', pin: aig.pin, visible: true });
+    await evaluate("localStorage.setItem('mlp_device', 'ui-enter-phone')");
+    await cdp('Page.reload');
+    assert.ok(await waitFor("/Айгерим, это вы\\?/.test(document.querySelector('.en-q')?.innerText || '')"), 'знакомое устройство — «Айгерим, это вы?»');
+    assert.match(await evaluate("document.querySelector('.en-box').innerText"), /Садыкова Айгерим · UI вход/);
+    assert.equal(await evaluate("document.querySelectorAll('.en-box .action:not(.secondary)').length"), 1, 'яркая кнопка одна');
+    await tap('.en-box .action');
+    assert.ok(await waitFor("/Садыкова/.test(document.querySelector('.me-who')?.textContent || '')"), '«Войти в кабинет» — её кабинет');
+    // 4) преподаватель выдал новую ссылку: вместо красной строки — вход заново; телефон больше не узнаётся
+    await call('POST', `/api/teacher/students/${aig.id}/report-link`, { renew: true });
+    await cdp('Page.reload');
+    assert.ok(await waitFor("/Прежняя ссылка больше не действует/.test(document.querySelector('.en-note')?.innerText || '') && document.querySelector('#enForm')"), 'умершая ссылка — вход заново, а не тупик');
+    assert.deepEqual(errors(), []);
+  } finally {
+    if (keep) await evaluate(`(() => { const [me, dev] = ${keep}; for (const [k, v] of [['mlp_me', me], ['mlp_device', dev]]) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } })()`);
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  }
+});
+
 // 16.11 (Кирилл: «и для учеников тоже мини-обучение, когда открывают, чтобы объяснялось всё»): ученик открыл урок по ссылке
 // группы — после входа по коду (не поверх окна входа) подсказки по шагам; второй раз сами не всплывают; «?» у имени — снова
 ui('ученик: подсказки при первом открытии урока — после входа, по шагам; потом не всплывают; «?» у имени — снова', async () => {

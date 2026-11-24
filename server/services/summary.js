@@ -110,6 +110,8 @@ export async function reportLink(studentId, { renew = false } = {}) {
   if (!token || renew) {
     token = crypto.randomBytes(16).toString('base64url');
     await db.run('UPDATE students SET report_token = ? WHERE id = ?', [token, r.id]);
+    // новая ссылка закрывает все входы ученика в кабинет: знакомые устройства тоже (потерянный телефон не войдёт через «это вы?», docs/UX.md §5ю)
+    if (renew) await groups.forgetDevices(r.id);
   }
   return { token, path: '/me/?k=' + token };
 }
