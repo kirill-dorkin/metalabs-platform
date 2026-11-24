@@ -1601,6 +1601,11 @@ test('кабинет ученика: следующий шаг на первом
     assert.equal(await evaluate('document.querySelectorAll("#goalBox input[name=kind]").length'), 3, 'записал цель впервые — сразу предложен выбор её картинки');
     assert.ok(await evaluate(`${step}.getBoundingClientRect().bottom <= innerHeight`) && await evaluate(bright) === 1, 'с целью: кнопка следующего шага на первом экране, яркая одна');
     assert.ok(await evaluate('[...document.querySelectorAll(".me-kind")].every((e) => e.getBoundingClientRect().height >= 44)'), 'кнопки картинок — не ниже 44');
+    // самый маленький телефон (360×640): ряд выбора под целью не должен увести кнопку следующего шага под край (нашёл обход экранов 24.11)
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 360, height: 640, deviceScaleFactor: 2, mobile: true });
+    const small = await evaluate(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r([Math.round(${step}.getBoundingClientRect().bottom), innerHeight]))))`);
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 664, deviceScaleFactor: 2, mobile: true });
+    assert.ok(small[0] <= small[1], `360×640, ряд выбора под целью: кнопка следующего шага целиком на первом экране (низ ${small[0]} при высоте ${small[1]})`);
     await tap('.me-kinds-row .me-kind:nth-child(2)');
     assert.ok(await waitFor(`/^Машина: этап ${mine} из 200/.test(document.querySelector("#scene svg.house").getAttribute("aria-label")) && /Картинка сохранена/.test(document.querySelector("#goalMsg").textContent)`), 'одно нажатие: машина на том же этапе, выбор сохранён');
     assert.ok(await evaluate(`Number(document.querySelector(".me-stage-n b").textContent) === ${mine} && /моей машине/.test(document.querySelector("#peekBack").textContent) && /Машину собирают/.test(document.querySelector("#stepsHint").textContent)`), 'этап тот же, слова на странице — про машину');

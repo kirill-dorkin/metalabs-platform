@@ -30,8 +30,9 @@ export const PICK_CSS = `
 .me-goal .me-kinds { margin-top: 10px; }
 .me-goal > .me-hint { margin-top: 6px; }
 .me-goal > .me-hint:empty { display: none; }
-/* ряд под только что записанной целью: на телефоне картинка чуть ниже, как при вопросе о цели, чтобы следующий шаг остался на первом экране */
-@media (max-width: 959px) { .me-hero:has(.me-goal .me-kinds) .house { max-height: 32svh; } }
+/* ряд под только что записанной целью: на телефоне картинка ниже ровно настолько, чтобы следующий шаг остался на первом экране
+   и на самом маленьком экране (360×640); 500px — всё остальное на первом экране: шапка, цель, ряд выбора, подпись этапа, кнопка шага */
+@media (max-width: 959px) { .me-hero:has(.me-goal .me-kinds) .house { max-height: max(120px, min(32svh, calc(100svh - 500px))); } }
 .me-kinds legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
 .me-kinds-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .me-kind { position: relative; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
