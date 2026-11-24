@@ -1,0 +1,58 @@
+// Тренировка ученика на сегодня (docs/ENGINE-TZ.md, раздел 7). Очередь не хранится: после каждого ответа она считается заново.
+//   1) навыки «не получается»; 2) навыки, нужные для следующего урока или ближайшего тестирования, если не подтверждены;
+//   3) навыки с истёкшим сроком (самые просроченные первыми); 4) новые навыки последних уроков без подтверждения.
+// Дела не копятся: ученик видит только сегодняшнюю порцию (daily.minutes), остальное движок раздаёт на следующие дни.
+import { HOW, strength, rng, shuffle, round1 } from './standard.js';
+import { NEW } from './memory.js';
+
+export const PER_DAY = 3; // один навык не больше трёх раз в день: столько ступеней у лестницы «узнал → собрал → написал»
+
+// Упражнение для навыка: нужная ступень лестницы (или ближайшая, что есть), из них то, что ученик видел давнее всего
+export function pickItem(pack, skillId, rung, { seen = {}, rand = Math.random } = {}) {
+  const items = (pack.lessons[pack.skills[skillId].lesson]?.items || []).map((id) => pack.items[id]).filter((it) => it.skill === skillId);
+  if (!items.length) return null;
+  const want = strength(rung);
+  const dist = (it) => { const d = strength(it.how) - want; return d === 0 ? 0 : d < 0 ? -d : d + 0.5; }; // нет нужной ступени: лучше проще, чем сложнее
+  const best = Math.min(...items.map(dist));
+  return shuffle(items.filter((it) => dist(it) === best), rand).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0))[0];
+}
+
+// opts: states: состояния навыков · taught: пройденные уроки по порядку · next: следующий урок · focus: уроки ближайшего тестирования ·
+//       seen: { упражнение: когда видел } · answered: { навык: сколько ответов сегодня } · spent: минут тренировки сегодня ·
+//       extra: «ещё» сверх дневной порции · seed: ключ порядка (ученик и день)
+export function today(pack, { states = {}, taught = [], next = null, focus = [], seen = {}, answered = {}, spent = 0, extra = false, seed = '' } = {}) {
+  const rand = rng('today|' + seed);
+  const st = (id) => states[id] || NEW;
+  const recency = new Map(taught.map((l, i) => [l, i]));
+  const mine = taught.flatMap((l) => pack.lessons[l]?.skills || []);
+  const forExam = new Set(focus.flatMap((l) => pack.lessons[l]?.skills || []));
+  const needed = new Set([...(next ? (pack.lessons[next]?.skills || []).flatMap((id) => pack.skills[id]?.needs || []) : []), ...forExam]);
+  const cls = (id) => { const s = st(id); return s.weak ? 1 : needed.has(id) && !s.confirmed ? 2 : s.expired ? 3 : s.stage === 0 ? 4 : 0; };
+  const order = shuffle(mine.filter((id) => cls(id) && (answered[id] || 0) < PER_DAY), rand) // перемешать, потом сортировка: внутри класса темы идут вперемешку
+    .sort((a, b) => cls(a) - cls(b) || (cls(a) === 3 ? st(b).overdue - st(a).overdue : cls(a) === 4 ? recency.get(pack.skills[b].lesson) - recency.get(pack.skills[a].lesson) : 0));
+  const left = extra ? Infinity : Math.max(0, pack.daily.minutes - spent);
+  const items = [];
+  let minutes = 0, more = 0;
+  for (const id of order) {
+    const it = pickItem(pack, id, st(id).rung || HOW[0], { seen, rand });
+    if (!it) continue;
+    if (minutes + it.minutes > left) { more++; continue; }
+    items.push({ item: it.id, skill: id, why: ['', 'не получается', forExam.has(id) ? 'к тестированию' : 'нужно к следующему уроку', 'пора подтвердить', 'новое'][cls(id)] });
+    minutes += it.minutes;
+  }
+  return { items, minutes: round1(minutes), more, done: !items.length && !more };
+}
+
+// Сводка для ученика: подтверждено N из M и что истекает на этой неделе
+export function summary(pack, { states = {}, taught = [], now = Date.now() } = {}) {
+  const mine = taught.flatMap((l) => pack.lessons[l]?.skills || []);
+  const week = now + 7 * 864e5;
+  const s = mine.map((id) => states[id] || NEW);
+  return {
+    total: mine.length,
+    confirmed: s.filter((x) => x.confirmed).length,
+    due: s.filter((x) => x.due).length,
+    soon: s.filter((x) => x.confirmed && x.validUntil <= week).length, // истекает на этой неделе
+    levels: s.reduce((acc, x) => { acc[x.level] = (acc[x.level] || 0) + 1; return acc; }, {}),
+  };
+}

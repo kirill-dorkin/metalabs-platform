@@ -10,6 +10,7 @@ export function mini() {
       memory: { days: [7, 21, 63, 189] },
       daily: { minutes: 10 },
       tracks: [{ id: 'tea', name: 'Чай' }],
+      blocks: [{ n: 1, title: 'Чай', tracks: ['tea'] }],
       roadmap: ['tea/01..02', 'exam t1', 'review t1', 'reserve 1'],
       exams: { t1: { title: 'Тестирование 1. Чай', lessons: ['tea/01..02'] } },
     },
@@ -39,4 +40,21 @@ export function mini() {
       },
     ],
   };
+}
+
+// Тот же курс с третьим уроком и сборным тестированием: t2 проверяет новый урок 3 и повторяет уроки 1–2
+export function mini2() {
+  const s = mini();
+  s.course.total = 8;
+  s.course.roadmap = ['tea/01..02', 'exam t1', 'review t1', 'tea/03', 'exam t2', 'review t2', 'reserve 1'];
+  s.course.exams.t2 = { title: 'Тестирование 2. Подача + чай', lessons: ['tea/03'], again: ['tea/01..02'] };
+  s.skills.push({ id: 'tea.serve', title: 'Подача', can: 'Подаёт чай гостям по порядку', kind: 'rule', needs: ['tea.brew'] });
+  const q = (id) => ({ id, skill: 'tea.serve', type: 'choice', text: 'Вопрос ' + id, options: ['да', 'нет', 'иногда'], correct: 0, explain: 'Потому что да.' });
+  s.lessons.push({
+    id: 'tea/03', name: 'Чай #3', title: 'Подача', skills: ['tea.serve'],
+    scenes: [{ id: 'serve', skills: ['tea.serve'], role: 'model', type: 'theory', minutes: 9, must: true, title: 'Подача' }],
+    items: [q('s1'), q('s2'), q('s3')],
+    practice: [{ id: 'solo', step: 'solo', minutes: 30, title: 'Чай для гостей' }],
+  });
+  return s;
 }

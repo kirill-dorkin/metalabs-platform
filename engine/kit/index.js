@@ -1,0 +1,15 @@
+// Движок-конструктор курсов: всё, что нужно серверу, LMS и приложению (docs/ENGINE-TZ.md).
+// Чистые функции «данные на входе, данные на выходе»: здесь нет ни базы, ни сети, ни файлов.
+// Чтение пакета с диска и сборка: source.mjs и cli.mjs (только при сборке).
+export * from './standard.js';
+export { frame, timeline, fit, replan, lessonTest, lessonPlan, explainRuns, sceneMinutes, practicePlan } from './plan.js';
+export { expand, expandAll, points, classDays, roadmap } from './roadmap.js';
+export { view, grade, shape, prove, normCode, normOut } from './items.js';
+export { check, errorsOf } from './check.js';
+export { compile, itemId } from './pack.js';
+export { skillState, states, calibrate, memoryChecks, LEVELS, NEW, EARLY, TARGET } from './memory.js';
+export { today, summary, pickItem, PER_DAY } from './queue.js';
+export { examFrame, examPlan, poolOf, speedCheck, itemStats, flaggedOf } from './exam.js';
+export { reviewPlan, askMinutes } from './review.js';
+export { bridges, groupPace, startStep } from './adapt.js';
+export { achievements, streaks, weekStart, weekScore, rating, ACHIEVEMENTS } from './game.js';

@@ -25,6 +25,9 @@ export const STEPS = ['guided', 'solo', 'home'];
 
 // Порог освоения темы: 80% (Bloom, Guskey; тот же порог у masteryLabel в engine/exam.js)
 export const MASTERY = 0.8;
+// Запас времени на тестировании: расчётное время не больше двух третей отведённого. В полтора раза: обычная надбавка
+// времени тем, кому нужно больше («time and one-half», College Board). Проверяется данными: exam.js, speedCheck.
+export const SPARE = 1.5;
 
 export const sum = (a) => a.reduce((x, y) => x + y, 0);
 export const round1 = (x) => Math.round(x * 10) / 10;
