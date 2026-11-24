@@ -92,7 +92,8 @@ export function showTour() {
   document.addEventListener('keydown', box._key, true);
   addEventListener('resize', box._re);
   place();
-  requestAnimationFrame(place); // высота пузыря известна после первой отрисовки
+  const mine = box;
+  requestAnimationFrame(() => { if (box === mine) place(); }); // высота пузыря известна после первой отрисовки; закрыли раньше кадра — этих подсказок уже нет
   tip.querySelector('.tour-next').focus();
   return true;
 }

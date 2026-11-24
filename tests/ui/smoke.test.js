@@ -737,6 +737,8 @@ ui('подсказки: при первом открытии группы — с
   assert.ok(await waitFor('document.querySelector(".tour .tour-tip")'), '«?» показывает подсказки снова');
   for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   assert.ok(await waitFor('!document.querySelector(".tour")'), 'Esc закрывает');
+  // закрыли раньше, чем браузер нарисовал кадр (24.11: тест менеджера изредка успевал и падал) — отложенный пересчёт места не падает
+  await evaluate('document.querySelector("[data-help]").click(); document.querySelector(".tour-skip").click(); new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
   assert.deepEqual(errors(), []);
 });
 
