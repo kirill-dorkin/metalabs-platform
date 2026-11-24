@@ -132,7 +132,7 @@ function nextHtml(S) {
   if (S.live) return `<section class="me-do live"><div class="me-do-head">${stop('next')}<div><span class="me-label">Урок идёт</span><h2>${esc(name)}</h2></div></div><a class="action" href="${esc(n.path)}">Подключиться к уроку</a></section>`;
   return `<section class="me-do"><div class="me-do-head">${stop('next')}<div><span class="me-label">Следующий урок${inDays(n.at)}</span><h2>${esc(cap(when(n.at)))}</h2></div></div>
     <p class="me-do-sub">${esc(name)}</p><p class="me-cd" id="cd" data-at="${n.at}">До урока <b>${untilText(n.at - Date.now())}</b></p>
-    <div class="me-join"><button type="button" class="action secondary" disabled>Подключиться к уроку</button><button type="button" class="me-link" data-excuse aria-expanded="false" aria-controls="exForm">Не смогу быть</button></div>
+    <div class="me-join"><button type="button" class="action secondary" disabled><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M10 6v4.2l2.8 1.8"/></svg>Подключиться к уроку</button><button type="button" class="me-link" data-excuse aria-expanded="false" aria-controls="exForm">Не смогу быть</button></div>
     <p class="me-hint">Кнопка включится, когда урок начнётся.</p>
     <form class="me-ex" id="exForm" hidden><div class="me-row"><input class="input" name="reason" aria-label="Причина, почему не сможете быть" placeholder="Причина" maxlength="200" autocomplete="off" enterkeyhint="send" required><button class="action secondary">Отправить</button></div>
       <p class="me-hint" id="exMsg" aria-live="polite">Преподаватель увидит причину.</p></form></section>`;
@@ -140,10 +140,10 @@ function nextHtml(S) {
 // уроки курса: крупное число и дорожка из отрезков по блокам (ширина отрезка — число уроков блока), под каждым — название и счёт; ниже — следующая ступень работы
 function progHtml(c) {
   const h = c.house, cur = c.blocks.find((b) => b.done < b.total), next = c.income.rungs.find((r, i) => i > c.income.now && r.block);
-  return `<section class="me-prog"><p class="me-count"><b>${h.lessonsDone}</b> из ${h.lessonsTotal} ${lessonsWord(h.lessonsTotal)} пройдено</p>
+  return `<section class="me-prog"><div class="me-prog-top"><p class="me-count"><b>${h.lessonsDone}</b> из ${h.lessonsTotal} ${lessonsWord(h.lessonsTotal)} пройдено</p><a class="me-open" href="#/path">Открыть путь</a></div>
     <ol class="me-segs">${c.blocks.map((b) => `<li style="--n:${b.total}"${b === cur ? ' class="cur"' : ''}>${stop('block', { done: b.done >= b.total, ahead: !b.done && b !== cur })}<i style="--p:${(b.done / b.total).toFixed(3)}"></i><span>${esc(b.title)}</span><small>${b.done} из ${b.total}</small></li>`).join('')}</ol>
     <p class="me-cap me-curblk">${cur ? `Блок ${cur.n} из ${c.blocks.length} · ${esc(cur.title)}` : 'Курс пройден'}</p>
-    <p class="me-rise">${next && next.left ? `<span>Через ${next.left} ${lessonsWord(next.left)}: ${esc(next.title)}${next.pay ? ` · <span class="me-nb">${esc(next.pay)}</span>` : ''}</span>` : ''}<a class="me-link" href="#/path">Открыть путь</a></p></section>`;
+    <p class="me-rise">${next && next.left ? `<span>Через ${next.left} ${lessonsWord(next.left)}: ${esc(next.title)}${next.pay ? ` · <span class="me-nb">${esc(next.pay)}</span>` : ''}</span>` : ''}</p></section>`;
 }
 function homeHtml(S) {
   const c = S.c;

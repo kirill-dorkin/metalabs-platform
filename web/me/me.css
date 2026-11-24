@@ -90,7 +90,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-fx .bird path { transform-box: fill-box; transform-origin: center; }
 .dark .me-fx .bird { display: none; }
 /* «Остановить движение»: круглая матовая кнопка у картинки */
-.me-motion { position: absolute; right: 0; top: 0; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--muted); cursor: pointer; touch-action: manipulation; }
+.me-motion { position: absolute; right: 0; bottom: 0; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--muted); cursor: pointer; touch-action: manipulation; }
 .me-motion svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .me-motion .play, .me-motion[aria-pressed="true"] .pause { display: none; }
 .me-motion[aria-pressed="true"] .play { display: block; fill: currentColor; stroke-width: 1; }
@@ -118,13 +118,11 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 @keyframes me-puff { 0%, 100% { transform: translateY(5px) scale(.82); } 50% { transform: translateY(-4px) scale(1.12); } }
 .me-sky { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 8px 2px 0; --muted: #565a69; --brand-text: #5b3fd6; --line-2: rgb(23 23 28 / .16); }
 /* небо — фон всей главной, вместе с меню: матовое меню лежит на нём; книзу небо переходит в обычный фон, где стоит полоса уроков. Ни рамки, ни края */
-.me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"]) { background: linear-gradient(180deg, #cfe5fb 0, #e6e3ff 500px, rgb(230 227 255 / 0) 960px) no-repeat; }
-.dark .me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"]) { background-image: linear-gradient(180deg, #171b3a 0, #2a2350 500px, rgb(42 35 80 / 0) 960px); }
 .me-in[data-view="home"] .me-page { max-width: none; }
-/* «Путь» длинный: небо идёт на всю длину страницы, а не гаснет через экран. Перелив сверху донизу; ночью — звёзды по всей высоте
-   (пять слоёв точек с разным шагом: повтор не читается) */
-.me.me-in[data-view="path"] { background: linear-gradient(180deg, #cfe5fb 0%, #e6e3ff 28%, #efe9ff 62%, #d9e8fb 100%); }
-.dark .me.me-in[data-view="path"] { background:
+/* небо идёт на всю высоту страницы (главная, «Путь», страница урока): перелив сверху донизу; ночью — звёзды по всей высоте
+   (пять слоёв точек с разным шагом: повтор не читается). Голого чёрного фона под небом нет */
+.me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"]) { background: linear-gradient(180deg, #cfe5fb 0%, #e6e3ff 28%, #efe9ff 62%, #d9e8fb 100%); }
+.dark .me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"]) { background:
   radial-gradient(circle, rgb(255 255 255 / .7) 0 1px, transparent 1.7px) 40px 90px / 610px 610px,
   radial-gradient(circle, rgb(255 255 255 / .45) 0 1px, transparent 1.7px) 210px 30px / 430px 430px,
   radial-gradient(circle, rgb(255 255 255 / .55) 0 1.2px, transparent 1.9px) 320px 400px / 770px 770px,
@@ -135,8 +133,8 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .dark .me-sky { --muted: #b3b3c6; --brand-text: #b9a8ff; --line-2: rgb(255 255 255 / .2); }
 .me-act, .me-goalside { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 0; }
 .me-act { gap: 22px; }
-.me-hi { color: var(--muted); font-size: 14px; line-height: 20px; font-weight: 500; overflow-wrap: anywhere; }
-.me-do { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 4px; padding: 20px; border-radius: 24px; background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.me-hi { font-size: 18px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.me-do { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 4px; padding: 20px; border-radius: 24px; background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent); }
 .me-do-head { justify-self: stretch; display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 14px; margin-bottom: 6px; }
 .me-do-head .me-isl { position: static; display: block; width: 64px; height: auto; }
 .me-do-head > div { display: grid; gap: 2px; min-width: 0; }
@@ -151,7 +149,8 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 /* до урока кнопка подключения спокойная и не нажимается; рядом «Не смогу быть» */
 .me-join { justify-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 16px; }
 .me-join .action { margin-top: 0; flex: 1 1 auto; }
-.me-do .action:disabled { border: 0; background: color-mix(in srgb, var(--surface) 55%, transparent); color: var(--muted); box-shadow: none; cursor: default; }
+.me-do .action:disabled { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; background: none; color: var(--muted); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 22%, transparent); cursor: default; } /* «ещё рано»: контур и часы, а не тёмное пятно */
+.me-do .action:disabled svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .me .me-do .action:disabled:active { transform: none; box-shadow: none; }
 .me-do > .me-hint { margin-top: 6px; font-size: 12px; line-height: 16px; }
 .me-do .me-ex { justify-self: stretch; margin-top: 10px; }
@@ -177,6 +176,8 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 /* полоса: уроки курса и следующий урок */
 .me-band { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 0 4px; }
 .me-prog { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.me-prog-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px; }
+.me-prog-top .me-open { position: static; margin: 0; }
 .me-count { color: var(--muted); font-size: 16px; line-height: 1; font-weight: 500; }
 .me-count b { margin-right: 4px; color: var(--text); font-size: 40px; line-height: 1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .me-segs { list-style: none; padding: 0; display: flex; gap: 6px; }
@@ -186,8 +187,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-segs span, .me-segs small { display: none; color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .me-segs .cur span { color: var(--text); font-weight: 600; }
 .me-curblk { margin-top: -6px; }
-.me-rise { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; font-size: 14px; line-height: 20px; font-weight: 500; }
-.me-rise .me-link { text-decoration: none; }
+.me-rise { font-size: 14px; line-height: 20px; font-weight: 500; text-wrap: pretty; }
 .me-done { color: var(--ok); }
 .house { display: block; width: 100%; height: auto; }
 .h-ghost { color: var(--muted); opacity: .6; }
@@ -366,8 +366,6 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
   .me-sky { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: center; padding: 20px 12px 0; }
   /* главная занимает всю высоту окна: сцена растягивается и стоит по центру, полоса уроков опирается на низ экрана; небо тянется вместе с высотой.
      124 = полоса меню 56 + её отступ 12 + поля страницы 24 сверху и 32 снизу */
-  .me.me-in[data-view="home"] { background-image: linear-gradient(180deg, #cfe5fb 0, #e6e3ff 46%, rgb(230 227 255 / 0) 88%); }
-  .dark .me.me-in[data-view="home"] { background-image: linear-gradient(180deg, #171b3a 0, #2a2350 46%, rgb(42 35 80 / 0) 88%); }
   .me-in[data-view="home"] .me-page { padding-bottom: 32px; }
   .me-home { min-height: calc(100svh - 124px); grid-template-rows: minmax(0, 1fr) auto; }
   .me-sky .house { max-height: max(260px, calc(100svh - 400px)); } /* на низком окне картинка уменьшается, а не выталкивает полосу уроков за экран */
