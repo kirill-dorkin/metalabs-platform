@@ -105,5 +105,10 @@ test('кабинет: блоки курса для пути к цели — че
     assert.ok(c.blocks[0].done === c.blocks[0].total && c.blocks[1].done > 0 && c.blocks[1].done < c.blocks[1].total && c.blocks[2].done === 0, 'группа на JavaScript: первый блок пройден, второй идёт, третий впереди');
     assert.deepEqual(c.income.rungs.map((r) => r.block), ['b1', 'b2', 'b3', 'b4', null, null], 'первые четыре ступени — после блоков, две последние — после курса');
     assert.ok(c.lessons.every((l) => c.blocks.some((b) => b.tracks.includes(l.lessonId.split('/')[0]))), 'каждый урок относится к какому-то блоку');
+    // страница «Путь»: вся программа по порядку, у каждого урока название и отметка «пройден группой»
+    assert.deepEqual(c.blocks.map((b) => b.lessons.length), c.blocks.map((b) => b.total), 'в блоке перечислены все его уроки');
+    assert.deepEqual(c.blocks.map((b) => b.lessons.filter((l) => l.done).length), c.blocks.map((b) => b.done), 'пройденных уроков столько же, сколько в счёте блока');
+    assert.deepEqual([c.blocks[0].lessons[0].id, c.blocks[1].lessons[0].name, c.blocks[3].lessons.at(-1).id.split('/')[0]], ['html/01', 'JavaScript #1', 'nest'], 'порядок программы: от первого урока вёрстки до NestJS');
+    assert.ok(c.blocks.every((b) => b.lessons.every((l) => l.title && !/^[A-Za-z&. ]+ #\d+\./.test(l.title))), 'у урока тема без повтора «JavaScript #14.»');
   } finally { server.close(); }
 });

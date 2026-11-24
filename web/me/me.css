@@ -1,8 +1,8 @@
-/* Кабинет ученика (docs/UX.md §5х, §5ч, §5щ, §5а2). Телефон — в первую очередь.
-   Главная — одна картина: небо, картинка цели и дорожка от её калитки вниз по странице; на дорожке остановки: блоки курса и уроки.
-   Весь текст пути стоит одной ровной колонкой справа от дорожки; дела, прогресс и профиль — на одном листе, как форма на экране входа.
+/* Кабинет ученика (docs/UX.md §5х, §5ч, §5щ, §5э, §5б2). Телефон — в первую очередь.
+   Кабинет устроен как учебная платформа: сверху меню разделов (Главная · Путь · Задания · Профиль), под ним страница раздела.
+   Главная: цель, её картинка на небе и где ученик на пути к работе; «Путь»: вся программа курса дорожкой с остановками.
    Цвета, шрифт и шкала размеров — кабинета (theme.css): 12/13/14/16/18/28, толщины 400/500/600, 700 — только от 18.
-   Яркая кнопка на экране одна — следующий шаг: на телефоне полосой у нижнего края окна, на компьютере — первой в правой панели. */
+   Яркая кнопка на экране одна — следующий шаг: на телефоне полосой у нижнего края окна, на компьютере — в блоке цели. */
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
 body { background: var(--frame); font-size: 14px; line-height: 1.5; }
 .me { max-width: 560px; margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -27,39 +27,44 @@ body { background: var(--frame); font-size: 14px; line-height: 1.5; }
 .me-link { color: var(--brand-text); font: 600 13px/20px var(--font); padding: 12px 4px; margin: -12px -4px; background: none; border: 0; cursor: pointer; white-space: nowrap; flex: none; }
 .me :is(.me-link, summary, .me-rep a):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: var(--r-sm); }
 
-/* шапка: чей это кабинет — одной строкой, длинное имя не сдвигает картину вниз */
+/* шапка служебных экранов (нет ссылки, ошибка) */
 .me-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 2px; min-width: 0; }
-.me-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; flex: none; }
+.me-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; flex: none; color: var(--text); text-decoration: none; }
 .me-brand img { width: 22px; height: 22px; }
 .me-who { color: var(--muted); font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ───────── Главная (§5а2): небо во всю страницу ─────────
-   Небо то же, что на экране входа (enter.css): вход и кабинет — одно место. Цвет задан в пикселях от верха, а не в долях высоты:
-   у дома небо всегда одно и то же, какой бы длинной ни была страница. Низ страницы — цвета листа. */
-html:has(.me-in) body { background: var(--surface); }
-/* полоса следующего шага не закрывает то, к чему перешли с клавиатуры или по ссылке */
-html:has(.me-in .me-step) { scroll-padding-bottom: 96px; }
-.me.me-in { position: relative; max-width: none; padding: 0; gap: 0; align-content: start; min-height: 100svh; background: #f6f1e6 linear-gradient(180deg, #d6e9fb 0, #ebeaff 520px, #f2eefa 1400px, #f6f1e6 2600px) no-repeat; }
-.dark .me.me-in { background: #2d2740 linear-gradient(180deg, #131629 0, #221d3d 520px, #2a2442 1400px, #2d2740 2600px) no-repeat; }
-.me-in > .me-hint:only-child { padding: 24px 16px; } /* «Загружаю…» на небе, пока сервер отвечает */
-/* на небе второстепенный текст и зелёный — темнее обычных: серый кабинета на голубом не дотягивал до 4,5:1 */
-.me-in > .me-top, .me-left { --muted: #565a69; --ok: #156c3b; --line: rgb(23 23 28 / .1); --line-2: rgb(23 23 28 / .2); --hover: rgb(255 255 255 / .5); }
-.dark .me-in > .me-top, .dark .me-left { --muted: #b3b3c6; --ok: #6fd698; --line: rgb(255 255 255 / .1); --line-2: rgb(255 255 255 / .22); --hover: rgb(255 255 255 / .06); }
-.me-in > .me-top { box-sizing: border-box; width: 100%; max-width: 632px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
-.me-left { min-width: 0; padding: 8px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); }
-/* --c — середина дорожки: она выходит из калитки дома (22,8% ширины рисунка); --u — размер единицы рисунка остановок;
-   --tx — левый край колонки текста: сразу за самой широкой остановкой. Колонка одна на весь путь: текст не «гуляет» */
-.me-sc { container-type: inline-size; width: 100%; max-width: 600px; margin: 0 auto; --w: min(600px, calc(100vw - 32px)); --c: calc(var(--w) * .228); --u: clamp(.72px, calc(var(--w) * .0021), 1px); --y0: calc(var(--w) * .61); --tx: calc(var(--c) + 53 * var(--u) + 14px); }
-/* точная ширина картины — единицами контейнера; строка выше — для телефонов, которые их не знают (iPhone до iOS 16): там ширина посчитана от окна */
-@supports (width: 1cqw) { .me-sc { --c: 22.8cqw; --u: clamp(.72px, .21cqw, 1px); --y0: 61cqw; } }
-.me-look { box-sizing: border-box; width: calc(100% - 32px); max-width: 600px; margin: 12px auto 0; display: grid; gap: 2px; padding: 10px 14px; border-radius: 12px; background: var(--brand-soft, #ece9ff); color: var(--brand-text, #3b2db3); font-size: 13px; line-height: 1.4; }
+/* ───────── кабинет: шапка с меню и страница раздела (§5б2) ─────────
+   Меню на виду всегда: на телефоне строка со знаком уезжает при прокрутке, строка меню остаётся (top: -52px — высота первой строки) */
+html:has(.me-in) body { background: var(--frame); }
+.me.me-in { max-width: none; padding: 0; gap: 0; align-content: start; min-height: 100svh; }
+.me-bar { position: sticky; top: -52px; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--line); }
+.me-in .me-top { box-sizing: border-box; height: 52px; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+.me-side { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.me-streak { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 7px; border-radius: 999px; background: var(--well); color: var(--text); font-size: 13px; line-height: 16px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.me-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.me-nav a { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 0 4px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; touch-action: manipulation; }
+.me-nav a[aria-current] { color: var(--text); border-bottom-color: var(--brand); }
+.me-nav a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--r-sm); }
+.me-badge { box-sizing: border-box; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--brand-soft); color: var(--brand-text); font-size: 12px; line-height: 18px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.me-page { box-sizing: border-box; width: 100%; max-width: 1120px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.me-in[data-view="path"] .me-page, .me-in[data-view="tasks"] .me-page, .me-in[data-view="profile"] .me-page { max-width: 760px; }
+.me-in > .me-hint:only-child { padding: 24px 16px; } /* «Загружаю…», пока сервер отвечает */
+.me-look { box-sizing: border-box; display: grid; gap: 2px; padding: 10px 16px; background: var(--brand-soft, #ece9ff); color: var(--brand-text, #3b2db3); font-size: 13px; line-height: 1.4; }
 .me-look b { font-size: 14px; }
+.me-card h2 + .me-link, .me-line > .me-link { text-decoration: none; }
+.me-nb { white-space: nowrap; }
+.me-meter { height: 8px; border-radius: 4px; background: var(--line-2); overflow: hidden; }
+.me-meter i { display: block; height: 100%; border-radius: 4px; background: var(--brand); }
 
-/* цель и её картинка */
-.me-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+/* ───────── главная: цель и её картинка на небе ─────────
+   Небо то же, что на экране входа (enter.css). На небе второстепенный текст и зелёный темнее обычных: серый кабинета на голубом не дотягивал до 4,5:1 */
+.me-hero, .me-way { --muted: #565a69; --ok: #156c3b; --line: rgb(23 23 28 / .1); --line-2: rgb(23 23 28 / .2); --hover: rgb(255 255 255 / .5); border-radius: 20px; }
+.dark :is(.me-hero, .me-way) { --muted: #b3b3c6; --ok: #6fd698; --line: rgb(255 255 255 / .1); --line-2: rgb(255 255 255 / .22); --hover: rgb(255 255 255 / .06); }
+.me-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 18px 16px 16px; background: linear-gradient(180deg, #d6e9fb 0%, #ebeaff 62%, #f2eefa 100%); }
+.dark .me-hero { background: linear-gradient(180deg, #131629 0%, #221d3d 62%, #2a2442 100%); }
 .me-goal { display: grid; gap: 2px; }
 .me-goal h1 { margin-top: 2px; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
-.me-goal h1.long { font-size: 18px; line-height: 1.3; letter-spacing: -.01em; } /* длинная цель не выталкивает картину с первого экрана */
+.me-goal h1.long { font-size: 18px; line-height: 1.3; letter-spacing: -.01em; } /* длинная цель не выталкивает картинку с первого экрана */
 .me-goal-form { display: grid; gap: 8px; }
 .me-goal-form label { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
 .me-pic { position: relative; }
@@ -69,10 +74,9 @@ html:has(.me-in .me-step) { scroll-padding-bottom: 96px; }
 /* стройка: новые детали опускаются на место по очереди, один раз; постоянного движения на странице нет (WCAG 2.2.2) */
 .h-new { animation: h-in .5s cubic-bezier(.23, 1, .32, 1) both; }
 @keyframes h-in { from { opacity: 0; transform: translateY(-14px); } }
-/* «Заглянуть вперёд» и «дней подряд» — в верхних углах рисунка: они свободны на всех 200 этапах */
+/* «Заглянуть вперёд» — в верхнем углу рисунка: он свободен на всех 200 этапах */
 .me-pic > .me-link { position: absolute; right: 0; top: 0; z-index: 2; margin: 0; padding: 12px 4px; }
-.me-streak { position: absolute; left: 0; top: 6px; z-index: 2; display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 5px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); color: var(--text); font-size: 13px; line-height: 16px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-/* облака: по ним видно, что фон — небо, в котором стоит участок, а не просто заливка; два, бледные, за рисунком */
+/* облака: по ним видно, что фон — небо, в котором стоит участок; два, бледные, за рисунком */
 .me-clouds { position: absolute; inset: 0; pointer-events: none; }
 .me-clouds i { position: absolute; background: #fff; opacity: .55; border-radius: 999px; }
 .dark .me-clouds i { opacity: .05; }
@@ -80,37 +84,24 @@ html:has(.me-in .me-step) { scroll-padding-bottom: 96px; }
 .me-clouds i:nth-child(1) { left: 66%; top: 27%; width: 26%; height: 6%; }
 .me-clouds i:nth-child(1)::before { left: 17%; top: -64%; width: 38%; height: 136%; }
 .me-clouds i:nth-child(1)::after { left: 44%; top: -100%; width: 42%; height: 182%; }
-.me-clouds i:nth-child(2) { left: -3%; top: 52%; width: 21%; height: 5%; }
+.me-clouds i:nth-child(2) { left: 0; top: 52%; width: 21%; height: 5%; }
 .me-clouds i:nth-child(2)::before { left: 17%; top: -62%; width: 36%; height: 138%; }
 .me-clouds i:nth-child(2)::after { left: 42%; top: -100%; width: 42%; height: 188%; }
-
-/* ───────── путь к цели: дорожка и остановки ─────────
-   Дорожка — плиты, как от крыльца до калитки; рисунок плиты один и повторяется по высоте целым числом плит (space): при любой
-   высоте строки плиты не обрезаются. Выше следующего урока дорожка ещё не пройдена — бледнее. */
-.me-way0, .me-st::before { background: var(--slabs) center top / calc(40 * var(--u)) auto; background-repeat: no-repeat space; }
-.me-way0 { position: absolute; left: calc(var(--c) - 20 * var(--u)); width: calc(40 * var(--u)); top: var(--y0); bottom: 0; opacity: .7; }
-.me-st { position: relative; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1px; min-height: 72px; padding: 2px 0 18px var(--tx); }
-.me-st::before { content: ""; position: absolute; left: calc(var(--c) - 20 * var(--u)); width: calc(40 * var(--u)); top: 0; bottom: 0; pointer-events: none; }
-.me-st.ahead::before { opacity: .7; }
-/* остановка стоит серединой на дорожке, её середина по высоте — у названия строки */
-.me-isl { position: absolute; overflow: visible; pointer-events: none; transition: transform .12s cubic-bezier(.23, 1, .32, 1); }
-.me-l > summary:active .me-isl { transform: scale(.95); } /* отклик в момент нажатия на урок: остановка чуть сжимается */
-.me-isl.block { width: calc(106 * var(--u)); left: calc(var(--c) - 53 * var(--u)); top: calc(29px - 76 * var(--u)); }
-.me-isl.lesson, .me-isl.next { width: calc(78 * var(--u)); left: calc(var(--c) - 39 * var(--u)); top: calc(28px - 55 * var(--u)); }
-.me-cap { color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 500; }
-.me-st h3 { font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; text-wrap: pretty; }
-.me-blk { min-height: calc(40px + 76 * var(--u)); } /* высота строки растёт вместе с рисунком остановки: соседние остановки не наезжают друг на друга */
-.me-blk h3 { font-size: 16px; line-height: 22px; }
-.me-rung { color: var(--muted); font-size: 13px; line-height: 18px; }
-.me-blk.done .me-rung { color: var(--ok); font-weight: 500; }
-/* этап картинки — подпись к дому, первой в колонке текста */
-.me-stage-row { min-height: 0; padding-top: 6px; padding-bottom: 22px; gap: 4px; }
+/* где ученик на пути к работе: этап картинки, что уже умеет и какая ступень следующая */
+.me-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+.me-lead { font-size: 14px; line-height: 1.5; text-wrap: pretty; }
 .me-stage { display: grid; gap: 2px; min-width: 0; }
 .me-stage-n { font-size: 13px; color: var(--muted); font-weight: 500; }
 .me-stage-n b { font-size: 28px; line-height: 1.1; font-weight: 700; color: var(--text); letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-right: 2px; }
 .me-stage-name { font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
 .me-stage-next { color: var(--muted); font-size: 13px; }
 .me-gain { display: inline-block; margin-left: 8px; padding: 3px 9px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); font-size: 12px; font-weight: 600; vertical-align: 5px; }
+.me-earn { display: grid; }
+.me-earn > div { display: grid; gap: 1px; padding: 10px 0; border-top: 1px solid var(--line); }
+.me-earn dt { color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 500; }
+.me-earn dd { font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.me-earn .got dd { color: var(--ok); }
+.me-info > #stepsHint { font-size: 12px; }
 .me-peek { display: grid; justify-items: start; }
 .me-peek[hidden] { display: none; }
 /* шкала: высота касания 44, дорожка тонкая; чёрточка — «вы здесь», когда ползунок увели вперёд */
@@ -126,15 +117,56 @@ html:has(.me-in .me-step) { scroll-padding-bottom: 96px; }
 .me-range input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--brand-soft), 0 0 0 5px var(--brand); }
 .me-range input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--brand-soft), 0 0 0 5px var(--brand); }
 .me-range i { position: absolute; left: calc(12px + (100% - 24px) * var(--mine)); top: 50%; width: 2px; height: 16px; margin: -8px 0 0 -1px; border-radius: 1px; background: var(--text); opacity: .5; pointer-events: none; }
+/* следующий шаг: на компьютере — белая плашка в блоке цели */
+.me-step { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); --muted: #686875; }
+.dark .me-step { --muted: #a0a0ad; }
+.me-step p { display: grid; min-width: 0; }
+.me-step .me-label { font-size: 12px; line-height: 16px; }
+.me-step b { font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.me-step b + span { color: var(--muted); font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-step .action { padding: 0 18px; white-space: nowrap; }
+.me-done { color: var(--ok); font-size: 14px; font-weight: 600; }
 
-/* следующий урок — остановка с флажком; «Не смогу быть» — в той же строке, поле причины открывается под ней */
-.me-now { min-height: calc(40px + 62 * var(--u)); }
-.me-now .me-cap { color: var(--text); font-weight: 600; } /* подпись не цвета ссылки: рядом стоит ссылка «Не смогу быть» */
-.me-now > b { font-size: 16px; line-height: 22px; font-weight: 600; }
-.me-now > p { color: var(--muted); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
+/* главная: блоки под целью — следующий урок, ближайшие задания, где ученик в курсе */
+.me-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.me-card.me-now { gap: 2px; }
+.me-card.me-now > b { font-size: 18px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; }
+.me-card.me-now > p { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.me-where > p { display: grid; gap: 1px; }
+.me-where b { font-size: 16px; line-height: 22px; font-weight: 600; }
 .me-ex { display: grid; gap: 6px; margin-top: 10px; }
 .me-ex[hidden] { display: none; }
+.me-cap { color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 500; }
 
+/* ───────── «Путь»: программа курса дорожкой ─────────
+   Дорожка — плиты; рисунок плиты один и повторяется по высоте целым числом плит (space): при любой высоте строки плиты не обрезаются.
+   Ниже «вы здесь» дорожка ещё не пройдена — бледнее. Текст стоит одной колонкой справа от дорожки, на небе, а не на рисунке */
+.me-way { padding: 20px 16px 16px; background: #f6f1e6 linear-gradient(180deg, #d6e9fb 0, #ebeaff 520px, #f2eefa 1400px, #f6f1e6 2600px) no-repeat; }
+.dark .me-way { background: #2d2740 linear-gradient(180deg, #131629 0, #221d3d 520px, #2a2442 1400px, #2d2740 2600px) no-repeat; }
+.me-way-h { display: grid; gap: 4px; margin-bottom: 28px; }
+/* --u — размер единицы рисунка остановок; --c — середина дорожки; --tx — левый край колонки текста: сразу за самой широкой остановкой */
+.me-sc { container-type: inline-size; --u: .8px; --c: calc(53 * var(--u)); --tx: calc(106 * var(--u) + 14px); }
+@supports (width: 1cqw) { .me-sc { --u: clamp(.72px, .21cqw, 1px); } }
+.me-st::before { background: var(--slabs) center top / calc(40 * var(--u)) auto; background-repeat: no-repeat space; }
+.me-st { position: relative; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1px; min-height: calc(34px + 62 * var(--u)); padding: 2px 0 18px var(--tx); }
+.me-st::before { content: ""; position: absolute; left: calc(var(--c) - 20 * var(--u)); width: calc(40 * var(--u)); top: 0; bottom: 0; pointer-events: none; }
+.me-st.ahead::before { opacity: .65; }
+/* остановка стоит серединой на дорожке, её середина по высоте — у названия строки */
+.me-isl { position: absolute; overflow: visible; pointer-events: none; transition: transform .12s cubic-bezier(.23, 1, .32, 1); }
+.me-l > summary:active .me-isl { transform: scale(.95); } /* отклик в момент нажатия на урок: остановка чуть сжимается */
+.me-isl.block { width: calc(106 * var(--u)); left: calc(var(--c) - 53 * var(--u)); top: calc(29px - 76 * var(--u)); }
+.me-isl.lesson, .me-isl.next { width: calc(78 * var(--u)); left: calc(var(--c) - 39 * var(--u)); top: calc(28px - 55 * var(--u)); }
+.me-st h3 { font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; text-wrap: pretty; }
+.me-st.me-pl.ahead h3 { font-weight: 500; }
+.me-blk { min-height: calc(40px + 76 * var(--u)); margin-top: 8px; } /* высота строки растёт вместе с рисунком остановки: соседние остановки не наезжают друг на друга */
+.me-blk h3 { font-size: 16px; line-height: 22px; }
+.me-rung { color: var(--muted); font-size: 13px; line-height: 18px; }
+.me-blk.done .me-rung { color: var(--ok); font-weight: 500; }
+/* следующий урок — остановка с флажком «вы здесь»; «Не смогу быть» — в той же строке, поле причины открывается под ней */
+.me-st.me-now { min-height: calc(40px + 62 * var(--u)); }
+.me-st.me-now .me-cap { color: var(--text); font-weight: 600; } /* подпись не цвета ссылки: рядом стоит ссылка «Не смогу быть» */
+.me-st.me-now > b { font-size: 16px; line-height: 22px; font-weight: 600; }
+.me-st.me-now > p { color: var(--muted); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
 /* урок — остановка: строка нажимается целиком вместе с рисунком; шаги урока и материалы раскрываются на месте, в колонке текста */
 .me-l { display: block; min-height: 0; padding: 0 0 0 var(--tx); }
 .me-l > summary { position: relative; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1px; min-height: calc(34px + 62 * var(--u)); margin-left: calc(-1 * var(--tx)); padding: 2px 34px 16px var(--tx); cursor: pointer; list-style: none; color: var(--text); border-radius: var(--r-card); }
@@ -157,9 +189,9 @@ html:has(.me-in .me-step) { scroll-padding-bottom: 96px; }
 .me .sm-pill, .me .sm-sig { font-family: var(--font); } /* одно семейство шрифта на странице */
 .me-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .me-grid .me-acts .action { flex: 1 1 100%; }
-/* несделанный шаг на небе — кнопка с фиолетовой рамкой: светло-фиолетовая заливка листа на сиреневом небе пропадала */
-.me-left .action.todo { background: var(--surface); border: 1.5px solid var(--brand); color: var(--brand-text); }
-@media (hover: none) { .me-left .action.todo:hover { background: var(--surface); } }
+/* несделанный шаг на небе — кнопка с фиолетовой рамкой: светло-фиолетовая заливка на сиреневом небе пропадала */
+.me-way .action.todo { background: var(--surface); border: 1.5px solid var(--brand); color: var(--brand-text); }
+@media (hover: none) { .me-way .action.todo:hover { background: var(--surface); } }
 .me-hw { padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
 .me-hw[hidden] { display: none; }
 .me-file { justify-self: start; position: relative; }
@@ -167,50 +199,23 @@ html:has(.me-in .me-step) { scroll-padding-bottom: 96px; }
 .me-steps { padding-left: 0; list-style: none; display: grid; gap: 4px; }
 .me-steps .ok { color: var(--ok); }
 .me-next { font-size: 14px; }
-/* «Показать все уроки» — строка пути: дорожка под ней продолжается */
+/* «Показать … уроки» — строка пути: дорожка под ней продолжается */
 .me-way .me-all > summary { min-height: 48px; align-content: center; padding-top: 0; padding-bottom: 14px; color: var(--brand-text); font-size: 13px; font-weight: 600; cursor: pointer; list-style: none; }
 .me-way .me-all > summary::-webkit-details-marker { display: none; }
 .me-way .me-all[open] > summary { display: none; }
 /* под путём — пояснения мелко; дорожка здесь сходит на нет */
-.me-foot { min-height: 0; padding-top: 6px; padding-bottom: 8px; gap: 8px; }
-.me-foot::before { -webkit-mask-image: linear-gradient(#000, transparent 85%); mask-image: linear-gradient(#000, transparent 85%); }
+.me-foot { min-height: 0; padding-top: 14px; padding-bottom: 4px; gap: 8px; }
+.me-foot::before { -webkit-mask-image: linear-gradient(#000, transparent 85%); mask-image: linear-gradient(#000, transparent 85%); opacity: .65; }
 .me-foot .me-hint { font-size: 12px; line-height: 1.5; }
-.me-nb { white-space: nowrap; }
 
-/* ───────── лист: следующий шаг, дела, прогресс, профиль ─────────
-   Один лист со скруглённым верхом, как форма на экране входа; разделы на нём разделены тонкой линией, без карточек */
-.me-right { min-width: 0; margin-top: 8px; background: var(--surface); border-radius: 20px 20px 0 0; box-shadow: 0 -1px 0 var(--line); padding: 4px max(20px, env(safe-area-inset-right, 0px)) calc(100px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
-.me-sheet { width: 100%; max-width: 600px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); }
-.me-sec { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; padding: 20px 0; border-top: 1px solid var(--line); }
-.me-sheet > .me-sec:first-of-type { border-top: 0; }
-/* следующий шаг на телефоне — полоса у нижнего края окна: главное действие видно при любой прокрутке */
-.me-step { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px max(16px, env(safe-area-inset-right, 0px), calc(50vw - 300px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px), calc(50vw - 300px)); background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgb(23 23 28 / .08); }
-.dark .me-step { box-shadow: 0 -8px 24px rgb(0 0 0 / .35); }
-.me-step p { display: grid; min-width: 0; }
-.me-step .me-label { font-size: 12px; line-height: 16px; }
-.me-step b { font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.me-step b + span { color: var(--muted); font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.me-step .action { padding: 0 18px; white-space: nowrap; }
-/* пока ученик печатает (цель, причина), полоса не занимает место над клавиатурой */
-.me-in:has(:is(input:not([type=range], [type=radio], [type=file]), textarea):focus) .me-step { display: none; }
-.me-done { padding: 20px 0 0; color: var(--ok); font-size: 14px; font-weight: 600; }
-
-/* что ещё сделать: строка — шаг и его кнопка */
+/* ───────── задания, прогресс, профиль ───────── */
 .me-tasks { list-style: none; padding: 0; display: grid; }
 .me-task { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
 .me-tasks > .me-task:first-child { border-top: 0; padding-top: 0; }
-.me-todo > .me-tasks > .me-task:last-child { padding-bottom: 0; }
+.me-tasks > .me-task:last-child { padding-bottom: 0; }
 .me-task > div { display: grid; gap: 1px; min-width: 0; }
 .me-task b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .me-task span { color: var(--muted); font-size: 13px; }
-.me-todo .me-all { display: grid; grid-template-columns: minmax(0, 1fr); }
-.me-todo .me-all > summary { color: var(--brand-text); font-size: 13px; font-weight: 600; cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: center; list-style: none; border-radius: var(--r-ctl); }
-.me-todo .me-all > summary::-webkit-details-marker { display: none; }
-.me-todo .me-all[open] > summary { display: none; }
-.me-todo > .me-all:not([open]) { margin: -8px 0 -12px; } /* «Показать ещё» — без пустоты под списком дел */
-.me-todo .me-all[open] > .me-tasks > .me-task:first-child { border-top: 1px solid var(--line); padding-top: 10px; }
-
-/* прогресс и профиль */
 .me-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .me-kpi b { display: block; font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .me-kpi span { color: var(--muted); font-size: 13px; }
@@ -220,42 +225,45 @@ html:has(.me-in .me-step) { scroll-padding-bottom: 96px; }
 .me-prof > div { display: flex; justify-content: space-between; gap: 12px; }
 .me-prof > div > span { color: var(--muted); }
 .me-prof b { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
-.me-note { color: var(--muted); font-size: 12px; line-height: 1.55; padding: 16px 0 0; border-top: 1px solid var(--line); }
-/* «Выйти на этом устройстве» (enter.js) — в конце листа, под профилем */
-#meOutSlot .me-out { max-width: none; margin: 0; padding: 14px 0 0; }
-#meOutSlot .me-note { padding: 0; border: 0; }
+.me-note { color: var(--muted); font-size: 12px; line-height: 1.55; }
+/* «Выйти на этом устройстве» (enter.js) — в «Профиле» */
+#meOutSlot .me-out { max-width: none; margin: 0; padding: 4px 0 0; }
+.me-in ~ .me-out { display: none; } /* вне «Профиля» кнопки выхода на странице нет */
 
-/* широкая колонка (планшет, компьютер): у шага урока название слева, действие справа */
+/* телефон и планшет: следующий шаг — полоса у нижнего края окна: главное действие видно при любой прокрутке */
+@media (max-width: 899px) {
+  html:has(.me-in .me-step) { scroll-padding-bottom: 96px; } /* полоса не закрывает то, к чему перешли с клавиатуры */
+  .me-step { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; border-radius: 0; border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgb(23 23 28 / .08); padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  .dark .me-step { box-shadow: 0 -8px 24px rgb(0 0 0 / .35); }
+  .me-in:has(.me-step) .me-page { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+  /* пока ученик печатает (цель, причина), полоса не занимает место над клавиатурой */
+  .me-in:has(:is(input:not([type=range], [type=radio], [type=file]), textarea):focus) .me-step { display: none; }
+}
+/* широкая колонка пути: у шага урока название слева, действие справа */
 @container (min-width: 540px) {
   .me-grid { grid-template-columns: 124px minmax(0, 1fr); gap: 12px; }
   .me-grid dt { margin-top: 2px; }
   .me-grid .me-acts .action { flex: 0 1 auto; }
 }
-/* компьютер: картина слева, лист справа во всю высоту, как на экране входа; лист остаётся на месте при прокрутке пути */
+/* компьютер: меню в одну строку со знаком; на главной цель слева, картинка справа */
 @media (min-width: 900px) {
-  .me.me-in { --pw: clamp(340px, 36vw, 460px); --gx: clamp(20px, 2.6vw, 32px); grid-template-columns: minmax(0, 1fr) var(--pw); }
-  .me.me-in::before { content: ""; position: absolute; z-index: 0; top: 0; bottom: 0; right: 0; width: var(--pw); background: var(--surface); box-shadow: -1px 0 0 var(--line); }
-  .me-in > *, .me-in .me-brand, .me-in .me-who { position: relative; z-index: 1; } /* всё содержимое — над белой полосой листа */
-  .me-in > .me-look { grid-column: 1 / -1; max-width: none; width: auto; margin: 12px var(--gx) 0; }
-  .me-in > .me-top { display: contents; }
-  .me-in .me-brand { grid-column: 1; align-self: center; padding: 20px var(--gx) 4px; }
-  .me-in .me-who { grid-column: 2; align-self: center; padding: 20px var(--gx) 4px; text-align: right; }
-  .me-left { grid-column: 1; padding: 8px var(--gx) 56px; }
-  .me-sc { max-width: clamp(600px, 44vw, 760px); --w: min(clamp(600px, 44vw, 760px), calc(100vw - var(--pw) - 2 * var(--gx))); } /* на большом мониторе картина крупнее: иначе вокруг неё остаётся одно небо */
-  .me-right { grid-column: 2; margin: 0; padding: 0; background: none; border-radius: 0; box-shadow: none; }
-  html:has(.me-in .me-step) { scroll-padding-bottom: 0; }
-  .me-sheet { position: sticky; top: 0; box-sizing: border-box; max-width: none; max-height: 100vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scroll-padding-top: 150px; padding: 0 var(--gx) 32px; }
-  .me-step { position: sticky; top: 0; z-index: 3; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 16px 0 20px; border-top: 0; border-bottom: 1px solid var(--line); box-shadow: none; }
-  .dark .me-step { box-shadow: none; }
-  .me-step .me-label { font-size: 13px; line-height: 20px; }
-  .me-step b { font-size: 18px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; -webkit-line-clamp: 3; }
+  .me-bar { top: 0; display: flex; align-items: center; gap: 28px; padding: 0 max(24px, calc(50vw - 536px)); }
+  .me-in .me-top { display: contents; }
+  .me-nav { order: 1; display: flex; gap: 4px; }
+  .me-nav a { min-height: 60px; padding: 0 12px; font-size: 14px; }
+  .me-side { order: 2; margin-left: auto; }
+  .me-page { padding: 24px 24px 56px; gap: 20px; }
+  .me-card { padding: 20px; }
+  .me-hero { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto 1fr; gap: 16px 40px; padding: 32px 36px; }
+  .me-hero > #goalBox { grid-column: 1; grid-row: 1; }
+  .me-hero > .me-info { grid-column: 1; grid-row: 2; }
+  .me-hero > .me-pic { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+  .me-step { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .me-step b { font-size: 16px; line-height: 22px; }
   .me-step b + span { font-size: 13px; line-height: 18px; white-space: normal; }
-  .me-step .action { width: 100%; }
-  .me-in:has(:is(input:not([type=range], [type=radio], [type=file]), textarea):focus) .me-step { display: grid; }
+  .me-way { padding: 28px 32px 24px; }
 }
-/* телефон на боку: картина уже, чтобы дом помещался по высоте */
-@media (orientation: landscape) and (max-height: 560px) and (max-width: 899px) { .me-sc { max-width: min(600px, 118svh); --w: min(600px, 118svh, calc(100vw - 32px)); } }
-@media (hover: hover) and (pointer: fine) { .me-l > summary:hover { background: var(--hover); } .me-link:hover, .me-all > summary:hover { text-decoration: underline; } }
+@media (hover: hover) and (pointer: fine) { .me-l > summary:hover { background: var(--hover); } .me-link:hover, .me-all > summary:hover { text-decoration: underline; } .me-nav a:hover { color: var(--text); } }
 @media (prefers-reduced-motion: reduce) { .h-new { animation: none; } .me .action, .me-isl, .me-l > summary::after, .me-range input::-webkit-slider-thumb { transition: none; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .me-h1 { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }

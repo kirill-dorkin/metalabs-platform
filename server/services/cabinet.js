@@ -9,7 +9,7 @@ import * as practice from './practice.js';
 import { program, passedLinks, lessonName, lessonTitle } from './program.js';
 
 // тема урока без «JavaScript #14.» (название показывается отдельно)
-const topic = (id) => lessonTitle(id).replace(/^[^.]*\.\s*/, '');
+const topic = (id) => lessonTitle(id).replace(/^.*?#\d+\.\s*/, ''); // по «#N.», а не по первой точке: у «Node.js #1. …» точка есть в самом названии
 import { personalReport } from './summary.js';
 import { excuse as excuseFor } from './attendance.js';
 import { houseOf, incomeOf, KINDS } from './house.js';
@@ -79,7 +79,9 @@ export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
     student: { name: rep.name, firstName: st.first_name, group: rep.group, mode: rep.mode, schedule: group.schedule, goal: st.goal || '', goalKind: kindOf(st) },
     house: { stage, of: house.of, lessonsDone: p.done, lessonsTotal: p.total }, income: incomeOf(p), streak: await streakOf(st, now, visit),
     // блоки курса — остановки на пути к цели (docs/UX.md §5а2): по tracks кабинет раскладывает уроки по блокам, ступень заработка блока — income.rungs[].block
-    blocks: p.blocks.map((b) => ({ id: b.id, n: b.n, title: b.title, tracks: b.tracks, total: b.total, done: b.done })),
+    // lessons — вся программа блока по порядку (страница «Путь»): done — группа урок прошла (в том числе до платформы)
+    blocks: p.blocks.map((b) => ({ id: b.id, n: b.n, title: b.title, tracks: b.tracks, total: b.total, done: b.done,
+      lessons: b.tracks.flatMap((id) => p.tracks.find((t) => t.id === id).lessons).map((l) => ({ id: l.id, name: lessonName(l.id), title: topic(l.id), done: !!l.done })) })),
     next, lessons, progress: { attendance: rep.kpi.attendance, passed: rep.kpi.passed, lessons: rep.kpi.lessons, passPercent: rep.kpi.passPercent, repeat: rep.repeat },
   };
 }
