@@ -24,7 +24,7 @@ export async function render(shown = null) {
       <p class="error" id="staffErr" hidden></p>
     </form>
   </main>`;
-  $('#staffCopy')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(`Логин: ${shown.login}\nПароль: ${shown.password}\n${location.origin}/teacher/`); toast('Скопировано'); } catch { /* выделить вручную */ } });
+  $('#staffCopy')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(`Логин: ${shown.login}\nПароль: ${shown.password}\n${location.origin}${shown.role === 'manager' ? '/manager/' : '/teacher/'}`); toast('Скопировано'); } catch { /* выделить вручную */ } });
   $('#staffForm').onsubmit = async (e) => {
     e.preventDefault();
     const f = e.target;

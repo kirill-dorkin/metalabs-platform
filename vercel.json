@@ -78,6 +78,13 @@
       }
     },
     {
+      "src": "^/manager$",
+      "status": 301,
+      "headers": {
+        "Location": "/manager/"
+      }
+    },
+    {
       "src": "^/teacher$",
       "status": 301,
       "headers": {
