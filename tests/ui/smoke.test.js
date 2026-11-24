@@ -1642,8 +1642,19 @@ test('кабинет ученика: меню разделов, главная �
     assert.ok(await waitFor('document.querySelector(".me-home .me-do") && document.querySelector(".me-prog")'), 'главная: урок и уроки курса');
     // главная без карточек (docs/UX.md §5д2): четыре вещи — дело, уроки, картинка цели, следующий урок; расписания и списка заданий на ней нет
     assert.ok(await evaluate('document.querySelectorAll(".me-page .me-card, .me-sched, .me-todo").length === 0 && /Следующий урок/.test(document.querySelector(".me-do .me-label").textContent) && /JavaScript #15/.test(document.querySelector(".me-do-sub").textContent)'), 'на главной нет карточек, расписания и списка заданий; урок — главным в сцене');
-    // меню разделов — сверху и на виду (docs/UX.md §5б2): четыре раздела, текущий отмечен, у «Заданий» — сколько их
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".me-nav a")].map((a) => a.querySelector("span").textContent)'), ['Главная', 'Путь', 'Задания', 'Профиль'], 'меню: четыре раздела');
+    // полоса меню (docs/UX.md §5д2): по центру три раздела, текущий отмечен, у «Заданий» — сколько их; справа в одном стиле — дни подряд, уведомления, смена темы, профиль
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".me-nav a")].map((a) => a.querySelector("span").textContent)'), ['Главная', 'Путь', 'Задания'], 'меню: три раздела');
+    assert.ok(await evaluate('(() => { const t = [...document.querySelectorAll(".me-side > *")]; return !!document.querySelector(".me-side .me-streak") && !!document.querySelector("#bellBtn") && !!document.querySelector("#themeBtn") && /Асанова/.test(document.querySelector(".me-side a.me-ava").getAttribute("aria-label")) && t.every((e) => Math.round(e.getBoundingClientRect().height) === 44) && t.at(-1).getBoundingClientRect().right <= innerWidth; })()'), 'справа в полосе: дни подряд, уведомления, смена темы, профиль — одной высоты 44 и помещаются в строку');
+    // уведомления — из того, что кабинет уже знает: следующий урок и несданное
+    await tap('#bellBtn');
+    assert.ok(await waitFor('document.querySelector("#notes").matches(":popover-open") && /Следующий урок/.test(document.querySelector("#notes").textContent) && /Тест: JavaScript #14/.test(document.querySelector("#notes").textContent)'), 'колокольчик: следующий урок и несданный тест');
+    await evaluate('document.querySelector("#notes").hidePopover()');
+    // смена темы: переключается сразу и запоминается на устройстве
+    const was = await evaluate('document.documentElement.classList.contains("dark") ? "dark" : "light"');
+    await tap('#themeBtn');
+    assert.ok(await waitFor(`document.documentElement.classList.contains("${was === 'dark' ? 'light' : 'dark'}") && !document.documentElement.classList.contains("${was}") && localStorage.getItem("ml_theme") === "${was === 'dark' ? 'light' : 'dark'}"`), 'тема сменилась и запомнена');
+    await tap('#themeBtn');
+    await evaluate('localStorage.removeItem("ml_theme"); scrollTo(0, 0)');
     assert.ok(await evaluate('document.querySelector(".me-nav a[aria-current] span").textContent === "Главная" && Number(document.querySelector(".me-nav .me-badge").textContent) >= 2'), 'текущий раздел отмечен; у «Заданий» число несделанных');
     assert.ok(await evaluate('[...document.querySelectorAll(".me-nav a")].every((a) => a.getBoundingClientRect().height >= 44)'), 'пункты меню — не ниже 44');
     // слева в сцене урок: статус, когда и какой, «Подключиться к уроку» (до начала урока не нажимается). Заданий на главной нет: они в разделе «Задания»
@@ -1762,7 +1773,7 @@ test('кабинет ученика: меню разделов, главная �
     assert.ok(await evaluate('document.querySelectorAll(".me-task .action:not(.secondary)").length === 1 && /Тест: JavaScript #14/.test(document.querySelector(".me-task").textContent)'), 'первое задание — следующий шаг, яркая кнопка одна');
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты «Заданий»');
     // раздел «Профиль»: кто, группа, прогресс
-    await tap('.me-nav a[href="#/profile"]');
+    await tap('.me-side a[href="#/profile"]');
     assert.ok(await waitFor('document.getElementById("app").dataset.view === "profile" && /Асанова Алина/.test(document.querySelector(".me-prof").textContent) && /UI кабинет ученика/.test(document.querySelector(".me-prof").textContent) && document.querySelectorAll(".me-kpi").length === 2'), '«Профиль»: ученик, группа, посещаемость и тесты');
     assert.ok(await evaluate('/Моя цель\\s*Купить дом родителям/.test(document.querySelector(".me-prof").textContent) && !!document.querySelector(".me-prof [data-goal-edit]") && !!document.querySelector("#goalDlg")'), '«Профиль»: цель и «Изменить» (то же окно цели)');
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты «Профиля»');
@@ -1797,7 +1808,7 @@ test('кабинет ученика: меню разделов, главная �
     // компьютер (docs/UX.md §5д2): меню — плавающая полоса сверху, остаётся на месте; урок слева, картинка цели справа от него
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     const wide = await evaluate(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => { const y = (q) => document.querySelector(q).getBoundingClientRect(), a = [...document.querySelectorAll(".me-nav a")].map((e) => e.getBoundingClientRect()), st = ${join}.getBoundingClientRect(), pic = y("#scene"), above = y(".me-bar").bottom <= y(".me-home").top + 1 && !document.querySelector(".me-user");
-      scrollTo(0, 300); requestAnimationFrame(() => requestAnimationFrame(() => r([above, a[0].right <= a[1].left + 1 && Math.abs(a[0].top - a[3].top) < 1, getComputedStyle(document.querySelector(".me-do")).position, pic.left >= st.right && st.bottom <= 800, Math.round(y(".me-bar").top), document.documentElement.scrollWidth <= innerWidth]))); })))`);
+      scrollTo(0, 300); requestAnimationFrame(() => requestAnimationFrame(() => r([above, a[0].right <= a[1].left + 1 && Math.abs(a[0].top - a[2].top) < 1, getComputedStyle(document.querySelector(".me-do")).position, pic.left >= st.right && st.bottom <= 800, Math.round(y(".me-bar").top), document.documentElement.scrollWidth <= innerWidth]))); })))`);
     assert.deepEqual(wide, [true, true, 'static', true, 12, true], 'компьютер: меню — плавающая полоса сверху (разделы в ряд, без панели слева и без плашки ученика), на месте при прокрутке с отступом 12; урок на первом экране, картинка цели справа от него; без прокрутки вбок');
     await evaluate('scrollTo(0, 0)');
     await call('POST', `/api/live/${code}/stop`, {});

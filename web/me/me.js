@@ -91,12 +91,30 @@ const ICON = {
   profile: '<circle cx="10" cy="7" r="3.2"/><path d="M3.6 17c.8-2.9 3.3-4.5 6.4-4.5s5.600 1.600 6.400 4.500"/>'.replace('5.600 1.600 6.400 4.500', '5.6 1.6 6.4 4.5'),
 };
 const icon = (k) => `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
-// шапка (на компьютере — колонка слева): знак, чей это кабинет, меню разделов (у «Заданий» — сколько их), дни подряд
+// значки правой части полосы: колокольчик, солнце и луна (смена темы)
+ICON.bell = '<path d="M5.2 13.5V9a4.8 4.8 0 0 1 9.6 0v4.5l1.4 1.7H3.8z"/><path d="M8.3 16.9a1.8 1.8 0 0 0 3.4 0"/>';
+ICON.sun = '<circle cx="10" cy="10" r="3.3"/><path d="M10 2.6v1.8M10 15.6v1.8M2.6 10h1.8M15.6 10h1.8M4.8 4.8l1.3 1.3M13.9 13.9l1.3 1.3M4.8 15.2l1.3-1.3M13.9 6.1l1.3-1.3"/>';
+ICON.moon = '<path d="M16.2 12.3A6.8 6.8 0 0 1 7.7 3.8a6.8 6.8 0 1 0 8.5 8.5z"/>';
+const initials = (name) => String(name).split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
+// уведомления — из того, что кабинет уже знает: идёт ли урок, когда следующий, что не сдано. Своей ленты уведомлений на сервере нет
+function notesOf(S) {
+  const c = S.c, out = [];
+  if (S.live) out.push({ text: 'Урок идёт: ' + c.next.name, href: c.next.path, go: 'Подключиться' });
+  else if (c.next) out.push({ text: 'Следующий урок: ' + when(c.next.at), sub: c.next.name + (c.next.title ? '. ' + c.next.title : '') });
+  S.tasks.slice(0, 3).forEach((t) => out.push({ text: t.title, sub: t.sub, href: '#/tasks', go: 'К заданиям' }));
+  return out;
+}
+// полоса меню (docs/UX.md §5д2): слева знак, по центру разделы (у «Заданий» — сколько их), справа в одном стиле — дни подряд, уведомления, смена темы, профиль
 function barHtml(S) {
-  const c = S.c, r = route();
+  const c = S.c, r = route(), notes = notesOf(S), fresh = S.live || S.tasks.length > 0;
+  const days = c.streak ? `<span class="me-streak" title="Дни подряд, когда вы открывали кабинет. Один пропущенный день счёт не обнуляет">${FLAME}<b>${c.streak}</b><span class="me-streak-w">${plural(c.streak, 'день', 'дня', 'дней')} подряд</span></span>` : '';
   return `<div class="me-bar"><header class="me-top"><a class="me-brand" href="#/" translate="no"><img src="/app/logo.svg" alt="" width="22" height="22">MetaLabs</a>
-      <span class="me-side">${c.streak ? `<span class="me-streak" title="Дни подряд, когда вы открывали кабинет. Один пропущенный день счёт не обнуляет">${FLAME}${daysOf(c.streak)}</span>` : ''}</span></header>
-    <nav class="me-nav" aria-label="Разделы кабинета">${NAV.map(([k, t]) => `<a href="#/${k}"${k === (r === 'lesson' ? 'path' : r) ? ' aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${k === 'tasks' && S.tasks.length ? `<span class="me-badge" aria-label="несделанных: ${S.tasks.length}">${S.tasks.length}</span>` : ''}</a>`).join('')}</nav></div>`;
+      <span class="me-side">${days}
+        <button type="button" class="me-tool" id="bellBtn" popovertarget="notes" aria-label="Уведомления${fresh ? ': есть новые' : ''}">${icon('bell')}${fresh ? '<i class="me-dot"></i>' : ''}</button>
+        <button type="button" class="me-tool" id="themeBtn" aria-label="Сменить тему: светлая или тёмная">${icon('sun')}${icon('moon')}</button>
+        <a class="me-tool me-ava" href="#/profile" aria-label="Профиль: ${esc(c.student.name)}"${r === 'profile' ? ' aria-current="page"' : ''}>${esc(initials(c.student.name))}</a></span></header>
+    <nav class="me-nav" aria-label="Разделы кабинета">${NAV.filter(([k]) => k !== 'profile').map(([k, t]) => `<a href="#/${k}"${k === (r === 'lesson' ? 'path' : r) ? ' aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${k === 'tasks' && S.tasks.length ? `<span class="me-badge" aria-label="несделанных: ${S.tasks.length}">${S.tasks.length}</span>` : ''}</a>`).join('')}</nav>
+    <div class="me-notes" id="notes" popover><h2>Уведомления</h2>${notes.length ? `<ul>${notes.map((n) => `<li><div><b>${esc(n.text)}</b>${n.sub ? `<span>${esc(n.sub)}</span>` : ''}</div>${n.href ? `<a class="me-link" href="${esc(n.href)}">${n.go}</a>` : ''}</li>`).join('')}</ul>` : '<p class="me-hint">Новых уведомлений нет.</p>'}</div></div>`;
 }
 
 // следующий урок: когда и какой; «Не смогу быть» — поле причины открывается здесь же. На главной — блоком, на «Пути» — остановкой с флажком
@@ -415,6 +433,9 @@ function render() {
   };
   app.onclick = (e) => {
     if (e.target.closest('[data-goal-edit]')) { document.getElementById('goalPick').innerHTML = pickHtml(kind); document.getElementById('goalDlg').showModal(); return; } // три готовые картинки рисуются, только когда окно открывают
+    // смена темы: как в кабинете преподавателя (web/app/shell.js), выбор запоминается на устройстве
+    if (e.target.closest('#themeBtn')) { const h = document.documentElement, next = h.classList.contains('dark') ? 'light' : 'dark'; h.classList.remove('dark', 'light'); h.classList.add(next); ls.set('ml_theme', next); return; }
+    if (e.target.closest('.me-notes a')) document.getElementById('notes').hidePopover?.();
     const mb = e.target.closest('#motionBtn');
     if (mb) { const off = !still(); ls.set('mlp_motion', off ? 'off' : 'on'); app.classList.toggle('me-still', off); mb.setAttribute('aria-pressed', off); mb.setAttribute('aria-label', off ? 'Включить движение' : 'Остановить движение'); return; }
     if (e.target.closest('[data-goal-close]') || e.target.id === 'goalDlg') { document.getElementById('goalDlg').close(); return; } // «Закрыть» или нажатие мимо окна
