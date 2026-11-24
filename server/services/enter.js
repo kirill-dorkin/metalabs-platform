@@ -41,11 +41,13 @@ export async function byCode({ lastName, code, device } = {}, ip, now = Date.now
   for (const [k, max, win] of wait) if (await exhausted(k, max, win, now)) throw new HttpError(429, 'Слишком много неверных попыток. Подождите 15 минут или откройте личную ссылку: её пришлёт преподаватель.');
   if (await exhausted('enter:all', TRIES.all, ALL_WINDOW, now)) throw new HttpError(429, 'Вход по коду временно закрыт. Откройте личную ссылку от преподавателя или попробуйте через час.');
   const rows = await (await getDb()).all('SELECT id, group_id, last_name, first_name, full_name FROM students WHERE pin = ? AND archived = 0', [pin]);
-  if (!name && rows.length > 1) throw new HttpError(409, 'Такой код есть у двух учеников. Напишите свою фамилию.', { field: 'lastName' });
+  const count = async () => { for (const [k, max, win] of [...wait, ['enter:all', TRIES.all, ALL_WINDOW]]) await limit(k, max, win, now); };
+  // «код совпал у двоих» тоже считается попыткой: иначе этим ответом можно без счёта искать действующие коды
+  if (!name && rows.length > 1) { await count(); throw new HttpError(409, 'Такой код есть у двух учеников. Напишите свою фамилию.', { field: 'lastName' }); }
   // фамилию можно написать вместе с именем: «Беков Тимур»
   const st = name ? rows.find((s) => { const l = norm(s.last_name); return name === l || name.startsWith(l + ' '); }) : rows[0];
   if (!st) {
-    for (const [k, max, win] of [...wait, ['enter:all', TRIES.all, ALL_WINDOW]]) await limit(k, max, win, now);
+    await count();
     // один отказ на всё: по ответу не понять, есть ли такая фамилия и чей это код
     throw new HttpError(401, name ? 'Фамилия или код не подошли. Проверьте, нет ли опечатки.' : 'Код не подошёл. Проверьте, нет ли опечатки.', { field: 'code' });
   }
