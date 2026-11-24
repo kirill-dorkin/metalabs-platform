@@ -69,3 +69,22 @@ test('кабинет: сдать ДЗ — автопроверка, попытк
     assert.equal(a.student_id, g.students[0].id, 'попытка — за этим учеником');
   } finally { server.close(); }
 });
+
+// Дни подряд (docs/UX.md §5а2, docs/SCENARIOS.md «Главная ученика: дни подряд»)
+test('кабинет: дни подряд — второй вход за день не считается, следующий день плюс один, пропуск дня обнуляет; просмотр преподавателем не считается', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { token } = await setup(call);
+    const { cabinet } = await import('../../server/services/cabinet.js');
+    const DAY = 864e5, t0 = Date.now();
+    const days = async (now, opts) => (await cabinet(token, now, opts)).streak;
+    assert.equal(await days(t0, { visit: false }), 0, 'преподаватель посмотрел кабинет: цепочка ученика не началась');
+    assert.equal(await days(t0), 1, 'первый вход');
+    assert.equal(await days(t0 + 60_000), 1, 'второй вход в тот же день');
+    assert.equal(await days(t0 + DAY), 2, 'на следующий день');
+    assert.equal(await days(t0 + 2 * DAY, { visit: false }), 2, 'просмотр на третий день показывает живую цепочку, но не продлевает её');
+    assert.equal(await days(t0 + 2 * DAY), 3, 'сам ученик на третий день');
+    assert.equal(await days(t0 + 4 * DAY), 1, 'пропустил день: цепочка заново');
+    assert.equal((await call('GET', `/api/me/${token}/cabinet?look=1`, undefined, { cookie: '' })).data.streak, 0, 'просмотр по адресу с look=1 спустя дни: цепочка оборвана и не начата');
+  } finally { server.close(); }
+});

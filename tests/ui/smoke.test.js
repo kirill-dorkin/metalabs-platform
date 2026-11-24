@@ -1696,6 +1696,9 @@ test('кабинет ученика: следующий шаг на первом
     const card = '[...document.querySelectorAll(".me-l")].find((x) => /JavaScript #14/.test(x.textContent))';
     assert.ok(await waitFor(`${card} && /Повторить урок/.test(${card}.textContent) && ${card}.querySelector("a[href*='youtube.com/watch?v=AAAAAAAAAAA']") && /Тест/.test(${card}.textContent) && ${card}.querySelector("[data-hw]")`), 'у урока: повторить, запись, тест, ДЗ');
     assert.equal(await evaluate(`${card}.querySelectorAll(".me-bricks i").length`), 3, 'у урока — три шага стройки: урок, тест, домашнее задание');
+    // главная как одна картина (docs/UX.md §5а2): уроки — остановки на дороге к цели, в углу картины — дни подряд
+    assert.ok(await evaluate('document.querySelectorAll(".me-lessons .me-stop .me-tile.goal").length === 1 && document.querySelectorAll(".me-lessons .me-l > summary > .me-tile").length === document.querySelectorAll(".me-lessons .me-l").length && !!document.querySelector(".me-lessons .me-road")'), 'дорога уроков: цель в начале, у каждого урока плитка, между остановками дорога');
+    assert.match(await evaluate('document.querySelector(".me-scene-box .me-streak")?.innerText || ""'), /1\s*день подряд/, 'первый вход — «1 день подряд» в углу картины');
     assert.ok(await evaluate(`!${card}.open && /осталось: тест, домашнее задание/.test(${card}.querySelector("summary").textContent)`), 'урок свёрнут в строку; что осталось — словами');
     await evaluate(`${card}.querySelector("summary").click()`);
     assert.deepEqual(await evaluate(`[...${card}.querySelectorAll("dt")].map((e) => e.textContent).slice(0, 4)`), ['Урок', 'Тест', 'Домашнее задание', 'Материалы'], 'шаги урока и материалы — всегда в одном порядке');

@@ -183,3 +183,31 @@ body { background: var(--frame); font-size: 14px; line-height: 1.5; }
 /* просмотр преподавателем (24.11, ?look=1): видно, что это не свой кабинет и что нажатия не сохраняются */
 .me-look { grid-column: 1 / -1; display: grid; gap: 2px; padding: 10px 14px; border-radius: 12px; background: var(--brand-soft, #ece9ff); color: var(--brand-text, #3b2db3); font-size: 13px; line-height: 1.4; }
 .me-look b { font-size: 14px; }
+
+/* ───────── Главная как одна картина (docs/UX.md §5а2) ───────── */
+/* небо — то же, что на экране входа (enter.css): цель написана на небе, дом стоит в нём, а не в отдельной рамке; книзу небо переходит в карточку */
+.me-hero { background: linear-gradient(180deg, #d6e9fb 0%, #ebeaff 40%, var(--surface) 74%); }
+.dark .me-hero { background: linear-gradient(180deg, #131629 0%, #221d3d 40%, var(--surface) 74%); }
+.me-hero .me-scene { background: none; padding: 0; }
+/* дни подряд — в свободном левом углу картины («Заглянуть вперёд» — в правом) */
+.me-streak { position: absolute; left: 0; top: 6px; z-index: 1; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px 5px 7px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow); border: 1px solid var(--line); color: var(--text); font-size: 13px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+.me-streak b { font-weight: inherit; font-variant-numeric: tabular-nums; }
+
+/* дорога уроков: остановки-плитки, между ними дорога; урок открывается карточкой под своей остановкой */
+.me-lessons { isolation: isolate; }
+.me-stop, .me-lessons .me-l > summary { position: static; display: flex; align-items: flex-start; gap: 12px; min-height: 68px; padding: 8px 6px 8px var(--x, 0px); }
+.me-stop, .me-lessons .me-l { position: relative; min-width: 0; }
+.me-stop .me-l-t b { font-size: 14px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
+.me-stop .d { color: var(--muted); font-size: 13px; }
+.me-lessons .me-l { background: none; border: 0; box-shadow: none; overflow: visible; }
+.me-tile { flex: none; width: 52px; height: 36px; overflow: visible; transition: transform .16s cubic-bezier(.23, 1, .32, 1); }
+.me-road { position: absolute; left: 0; top: 26px; width: 96px; height: calc(100% + 8px); z-index: -1; pointer-events: none; overflow: visible; }
+.me-road path { fill: none; stroke: var(--line-2); stroke-width: 6; stroke-linecap: round; }
+.me-road.ahead path { stroke-dasharray: 1 11; }
+.me-lessons .me-l > summary:active .me-tile { transform: scale(.94); }
+.me-lessons .me-l[open] > .me-grid { margin: 4px 0 6px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
+.me-lessons .me-l[open] > .me-sig, .me-lessons .me-l[open] > .me-hw:not([hidden]) { position: relative; background: var(--surface); border-radius: var(--r-card); }
+@media (hover: hover) and (pointer: fine) { .me-lessons .me-l > summary:hover { background: none; } .me-lessons .me-l > summary:hover .me-tile { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .me-tile { transition: none; } }
+.me-lessons .me-l > summary > .me-bricks, .me-lessons .me-l > summary::after { align-self: center; }
+.me-stop .me-l-t, .me-lessons .me-l > summary .me-l-t { padding-top: 1px; }

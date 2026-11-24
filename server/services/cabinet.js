@@ -18,7 +18,7 @@ const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
 async function studentOf(token) {
   if (!TOKEN_RE.test(String(token || ''))) throw new HttpError(404, 'Ссылка не найдена');
-  const r = await (await getDb()).get('SELECT id, group_id, first_name, pin, goal, goal_kind, house_stage FROM students WHERE report_token = ?', [String(token)]);
+  const r = await (await getDb()).get('SELECT id, group_id, first_name, pin, goal, goal_kind, house_stage, visit_day, visit_streak FROM students WHERE report_token = ?', [String(token)]);
   if (!r) throw new HttpError(404, 'Ссылка не найдена — попросите у преподавателя новую');
   return r;
 }
@@ -29,7 +29,19 @@ async function roomOf(groupId, lessonId) {
   return r || live.create(lessonId, undefined, 'ready', groupId).then((x) => ({ code: x.code, mode: x.mode }));
 }
 
-export async function cabinet(token, now = Date.now()) {
+// Дни подряд (docs/UX.md §5а2): день считается по времени Бишкека (UTC+6). Зашёл сегодня повторно — число то же;
+// зашёл на следующий день — плюс один; пропустил день — цепочка начинается заново. Просмотр преподавателем (visit: false) не считается.
+export const dayOf = (now) => Math.floor((now + 6 * 3600_000) / 864e5);
+async function streakOf(st, now, visit) {
+  const today = dayOf(now), last = Number(st.visit_day) || 0, was = Number(st.visit_streak) || 0;
+  if (last === today) return was;
+  const days = last === today - 1 ? was + 1 : 1;
+  if (!visit) return last === today - 1 ? was : 0; // чужой просмотр: показываем цепочку, пока она жива, но не продлеваем
+  await (await getDb()).run('UPDATE students SET visit_day = ?, visit_streak = ? WHERE id = ?', [today, days, st.id]);
+  return days;
+}
+
+export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
   const st = await studentOf(token);
   const rep = await personalReport(token);
   const group = await groups.get(st.group_id);
@@ -61,7 +73,7 @@ export async function cabinet(token, now = Date.now()) {
   }));
   return {
     student: { name: rep.name, firstName: st.first_name, group: rep.group, mode: rep.mode, schedule: group.schedule, goal: st.goal || '', goalKind: kindOf(st) },
-    house: { stage, of: house.of, lessonsDone: p.done, lessonsTotal: p.total }, income: incomeOf(p),
+    house: { stage, of: house.of, lessonsDone: p.done, lessonsTotal: p.total }, income: incomeOf(p), streak: await streakOf(st, now, visit),
     next, lessons, progress: { attendance: rep.kpi.attendance, passed: rep.kpi.passed, lessons: rep.kpi.lessons, passPercent: rep.kpi.passPercent, repeat: rep.repeat },
   };
 }

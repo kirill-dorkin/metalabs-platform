@@ -6,6 +6,7 @@
 import { esc } from '/app/core.js';
 import { attCell, pollCell, selfCell, practiceCell, testCell, signalsCell, CSS } from '/app/summary.js';
 import { TOTAL, goalOf, pickHtml, PICK_CSS } from '/app/goals.js';
+import { tile, road, shift, stateOf } from '/me/path.js';
 
 const app = document.getElementById('app');
 const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватный режим */ } } };
@@ -115,7 +116,8 @@ function incomeHtml(inc) {
 
 // Урок — строка: название, дата, что осталось, три «кирпича» (урок, тест, домашнее задание). По нажатию — шаги с действиями,
 // всегда в одном порядке, и материалы. Несделанный шаг — заметнее: он достраивает дом.
-function lessonHtml(l) {
+// На дороге уроков (§5а2) урок — остановка: плитка состояния слева, от неё отрезок дороги к следующей остановке (k — номер остановки, last — дальше дороги нет)
+function lessonHtml(l, k = 0, last = true) {
   const hw = l.homework, s = l.steps, passed = l.testResult?.passed, hwLeft = hw && hw.done < hw.total;
   const left = s ? [l.test && !s.test ? 'тест' : '', s.hw !== null && s.hw < 1 ? 'домашнее задание' : ''].filter(Boolean) : [];
   const state = l.live ? 'идёт сейчас' : !s ? '' : [s.lesson ? '' : 'пропущен', left.length ? 'осталось: ' + left.join(', ') : s.lesson ? 'всё сделано' : ''].filter(Boolean).join(' · ');
@@ -126,7 +128,7 @@ function lessonHtml(l) {
   const { homework: _, ...inClass } = l.practice || {}; // домашнее задание — своей строкой, в «Практике на уроке» его нет
   const materials = l.recording.map((u, i) => link(u, 'Запись урока' + (l.recording.length > 1 ? ', часть ' + (i + 1) : ''))).join('')
     + (l.repeat ? link(l.repeat, 'Повторить урок', '', false) : '') + link(l.cheat, 'Шпаргалка');
-  return `<details class="me-card me-l" data-lesson="${esc(l.lessonId)}"><summary><span class="me-l-t"><h3>${esc(l.name)}${l.title ? '. ' + esc(l.title) : ''}</h3>
+  return `<details class="me-card me-l" data-lesson="${esc(l.lessonId)}" style="--x:${shift(k)}px"><summary>${last ? '' : road(k)}${tile(stateOf(l))}<span class="me-l-t"><h3>${esc(l.name)}${l.title ? '. ' + esc(l.title) : ''}</h3>
       <span class="d">${esc(day(l.date))}${state ? ` · <span class="${state === 'всё сделано' ? 'ok' : ''}">${state}</span>` : ''}</span></span>${bricks}</summary>
     <dl class="me-grid">
       ${row('Урок', attCell(l.att, l.live))}
@@ -149,7 +151,7 @@ const FIRST = 5; // уроков на виду: остальные — по на
 async function load() {
   if (!key) { app.innerHTML = top() + '<section class="me-card"><h1 class="me-h1">Мой кабинет</h1><p>Откройте личную ссылку из WhatsApp: её присылает школа. Дальше кабинет будет открываться на этом устройстве сам.</p></section>'; return; }
   let c;
-  try { c = await get(api + '/cabinet'); } catch (e) { app.innerHTML = top() + `<div class="callout red" role="alert">${esc(e.message)}</div>`; return; }
+  try { c = await get(api + '/cabinet' + (LOOK ? '?look=1' : '')); } catch (e) { app.innerHTML = top() + `<div class="callout red" role="alert">${esc(e.message)}</div>`; return; }
   document.title = c.student.name + ' · MetaLabs';
   kind = c.student.goalKind || 'house';
   const p = c.progress, mine = c.house.stage, left = c.house.lessonsTotal - c.house.lessonsDone;
@@ -163,12 +165,20 @@ async function load() {
   const tasks = tasksOf(c);
   const main = live ? { title: 'Урок идёт: ' + c.next.name, sub: c.next.title, href: c.next.path, btn: 'Войти на урок' } : tasks[0];
   const rest = live ? tasks : tasks.slice(1);
-  const cards = c.lessons.map(lessonHtml);
+  // дорога уроков: цель → следующий урок → прошедшие уроки, свежие первыми. Впереди дорога пунктиром, пройденная — сплошная
+  const stops = [];
+  const stop = (st, title, sub) => { const k = stops.length; stops.push(`<div class="me-stop" style="--x:${shift(k)}px">${road(k, true)}${tile(st)}<span class="me-l-t"><b>${esc(title)}</b><span class="d">${esc(sub)}</span></span></div>`); };
+  if (c.lessons.length || c.next) stop('goal', c.student.goal || goalOf(kind).title, left ? `до конца курса ещё ${left} ${plural(left, 'урок', 'урока', 'уроков')}` : 'вы прошли весь путь');
+  if (c.next && !live) stop('next', c.next.name + (c.next.title ? '. ' + c.next.title : ''), 'следующий урок: ' + when(c.next.at));
+  const k0 = stops.length;
+  const cards = c.lessons.map((l, i) => lessonHtml(l, k0 + i, i === c.lessons.length - 1));
+  // «N дней подряд»: считает сервер по дням Бишкека; до первого своего входа (просмотр преподавателем) плашки нет
+  const streak = c.streak ? `<span class="me-streak" title="Дней подряд, когда вы открывали кабинет"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1c.4 2.4 3.6 3.9 3.6 7.6A3.9 3.9 0 0 1 8 15a3.9 3.9 0 0 1-3.6-6.4c.5 1 1.1 1.4 1.7 1.5C5.6 7.4 6.3 4 8 1z" fill="#ff8a3d"/><path d="M8 8.200c.2 1.2 1.500 1.700 1.500 3.300A1.500 1.500 0 0 1 8 13a1.500 1.500 0 0 1-1.500-1.500c0-1.200 1-1.800 1.500-3.300z" fill="#ffd84d"/></svg><b>${c.streak}</b> ${plural(c.streak, 'день', 'дня', 'дней')} подряд</span>` : '';
   const repeatOf = (x) => c.lessons.find((l) => l.name === x.lesson)?.repeat; // «Что повторить» ведёт на урок, а не просто сообщает
   app.innerHTML = `${top(c.student.name)}
     <div class="me-left"><section class="me-card me-hero">
       <div id="goalBox">${goalHtml(c.student.goal, false, main)}</div>
-      <div class="me-scene-box"><figure class="me-scene" id="scene">${houseSvg(mine, { from: seen })}</figure>
+      <div class="me-scene-box">${streak}<figure class="me-scene" id="scene">${houseSvg(mine, { from: seen })}</figure>
         <button type="button" class="me-link" id="peekBtn" aria-expanded="false" aria-controls="peekBox">${PEEK(mine)}</button></div>
       <div class="me-peek" id="peekBox" hidden><div class="me-range" style="--p:${frac(mine)}; --mine:${frac(mine)}"><i></i><input type="range" id="peek" min="1" max="${TOTAL}" step="1" value="${mine}" aria-label="Этап картинки цели" aria-valuetext="Этап ${mine} из ${TOTAL}"></div>
         <button type="button" class="me-link" id="peekBack" hidden>Вернуться ${esc(goalOf(kind).mine)}</button></div>
@@ -181,7 +191,7 @@ async function load() {
     ${incomeHtml(c.income)}
     <section class="me-lessons"><h2>Мои уроки</h2>
       <p class="me-hint" id="stepsHint">${esc(goalOf(kind).built + STEPS)}</p>
-      ${cards.length ? cards.slice(0, FIRST).join('') + (cards.length > FIRST ? `<details class="me-all"><summary>Показать все уроки: ещё ${cards.length - FIRST}</summary>${cards.slice(FIRST).join('')}</details>` : '') : '<p class="me-hint">Уроков на платформе пока не было. После первого урока здесь появятся запись, тест и домашнее задание.</p>'}
+      ${stops.join('')}${cards.length ? cards.slice(0, FIRST).join('') + (cards.length > FIRST ? `<details class="me-all"><summary>Показать все уроки: ещё ${cards.length - FIRST}</summary>${cards.slice(FIRST).join('')}</details>` : '') : '<p class="me-hint">Уроков на платформе пока не было. После первого урока здесь появятся запись, тест и домашнее задание.</p>'}
     </section>
     <section class="me-card"><h2>Мой прогресс</h2>
       <div class="me-kpis">
