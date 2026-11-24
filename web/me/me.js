@@ -1,10 +1,11 @@
 // Кабинет ученика (docs/TZ.md часть 2; docs/UX.md §5х, §5ч): по личной ссылке, без пароля; устройство запоминает ссылку — дальше просто /me/.
-// Первое, что видит ученик, — своя цель и дом, который строится от его шагов (был на уроке, сдал тест, сдал домашнее задание).
+// Первое, что видит ученик, — своя цель и её картинка (дом, машина или вершина: docs/UX.md §5э), которая растёт от его шагов
+// (был на уроке, сдал тест, сдал домашнее задание).
 // Ниже: «Сейчас» — одно действие по моменту; сколько платят за такие навыки; «Мои уроки» с действиями; прогресс — только свой,
 // без сравнения с другими (docs/TZ.md [24]); профиль и «Не смогу быть». Родитель ученика до 18 лет открывает ту же ссылку.
 import { esc } from '/app/core.js';
 import { attCell, pollCell, selfCell, practiceCell, testCell, signalsCell, CSS } from '/app/summary.js';
-import { houseSvg, stageName, TOTAL } from '/app/house.js';
+import { TOTAL, goalOf, pickHtml, PICK_CSS } from '/app/goals.js';
 
 const app = document.getElementById('app');
 const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватный режим */ } } };
@@ -14,7 +15,7 @@ const key = fromUrl || ls.get('mlp_me') || '';
 const api = '/api/me/' + encodeURIComponent(key);
 // то же устройство, что запоминает страница урока (web/app/attend.js): «Не смогу быть» заодно узнаёт ученика на уроке
 const device = () => { let d = ls.get('mlp_device'); if (!d) { d = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); ls.set('mlp_device', d); } return d; };
-const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
+const st = document.createElement('style'); st.textContent = CSS + PICK_CSS; document.head.append(st);
 const DAYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
 const day = (ms) => (ms ? new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', weekday: 'short' }) : '');
 const when = (ms) => { const d = new Date(ms); return (new Date().toDateString() === d.toDateString() ? 'сегодня' : DAYS[d.getDay()] + ', ' + d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })) + ' в ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); };
@@ -29,18 +30,25 @@ async function get(path) {
   return d;
 }
 
+// картинка цели (docs/UX.md §5э): дом, машина или вершина — выбирает ученик; этап общий, меняются рисунок и слова
+let kind = 'house';
+const houseSvg = (n, o) => goalOf(kind).scene.svg(n, o), stageName = (n) => goalOf(kind).scene.name(n);
+const STEPS = ': быть на уроке, сдать тест, сдать домашнее задание. Пропустили урок: сдайте его тест, и шаг засчитается.';
+
 // цель своими словами: записанную цель учатся достигать лучше (docs/UX.md §5ч); пока её нет — вопрос и поле
 function goalHtml(goal, editing) {
-  if (goal && !editing) return `<div class="me-goal"><div class="me-goal-line"><span class="me-goal-label">Моя цель</span><button type="button" class="me-link" data-goal-edit>Изменить</button></div><h1>${esc(goal)}</h1></div>`;
+  if (goal && !editing) return `<div class="me-goal"><div class="me-goal-line"><span class="me-goal-label">Моя цель</span><button type="button" class="me-link" data-goal-edit>Изменить цель и картинку</button></div><h1>${esc(goal)}</h1></div>`;
   return `<form class="me-goal-form" id="goalForm"><h1><label for="goal">Ради чего вы учитесь?</label></h1>
     <div class="me-goal-row"><input class="input" id="goal" name="goal" maxlength="80" value="${esc(goal)}" placeholder="Моя цель" autocomplete="off" enterkeyhint="done"><button class="action">Сохранить</button></div>
+    ${pickHtml(kind)}
     <p class="me-hint" id="goalMsg" aria-live="polite">Цель будет встречать вас здесь при каждом входе. Она видна только в этом кабинете.</p></form>`;
 }
 
-// подпись под домом: свой этап и что дальше; при «Заглянуть вперёд» — что это ещё не построено
+// подпись под картинкой: свой этап и что дальше; при «Заглянуть вперёд» — что это ещё впереди
 function stageHtml(n, mine, gain, left = 0) {
-  const next = n !== mine ? (n > mine ? 'Таким дом станет позже: вы сейчас на этапе ' + mine + '.' : 'Это уже построено: вы сейчас на этапе ' + mine + '.')
-    : n < TOTAL ? 'Дальше: ' + stageName(n + 1) : left ? `Дом готов. До конца курса ещё ${left} ${plural(left, 'урок', 'урока', 'уроков')}.` : 'Дом готов. Вы прошли весь путь.';
+  const w = goalOf(kind);
+  const next = n !== mine ? (n > mine ? w.later : w.past) + ': вы сейчас на этапе ' + mine + '.'
+    : n < TOTAL ? 'Дальше: ' + stageName(n + 1) : left ? `${w.done}. До конца курса ещё ${left} ${plural(left, 'урок', 'урока', 'уроков')}.` : w.done + '. Вы прошли весь путь.';
   return `<p class="me-stage-n">Этап <b>${n}</b> из ${TOTAL}${gain ? `<span class="me-gain">+${gain} с прошлого раза</span>` : ''}</p>
     <p class="me-stage-name">${esc(stageName(n))}</p><p class="me-stage-next">${esc(next)}</p>`;
 }
@@ -71,7 +79,7 @@ function incomeHtml(inc) {
 function lessonHtml(l, d) {
   const hw = l.homework, s = l.steps;
   const step = (on, text) => `<li class="${on ? 'on' : ''}"><span class="sr">${on ? 'сделано: ' : 'не сделано: '}</span>${text}</li>`;
-  const steps = s ? `<ul class="me-steps3" aria-label="Шаги стройки за этот урок">${step(s.lesson, 'Урок')}${step(s.test, 'Тест')}${s.hw !== null ? step(s.hw >= 1, 'Домашнее задание' + (hw && s.hw < 1 ? `: ${hw.done} из ${hw.total}` : '')) : ''}</ul>` : '';
+  const steps = s ? `<ul class="me-steps3" aria-label="Шаги за этот урок">${step(s.lesson, 'Урок')}${step(s.test, 'Тест')}${s.hw !== null ? step(s.hw >= 1, 'Домашнее задание' + (hw && s.hw < 1 ? `: ${hw.done} из ${hw.total}` : '')) : ''}</ul>` : '';
   const hwLeft = hw && hw.done < hw.total;
   // несделанные шаги — первыми и заметнее: это то, что достраивает дом
   const acts = [
@@ -106,6 +114,7 @@ async function load() {
   let c, d;
   try { [c, d] = await Promise.all([get(api + '/cabinet'), get(api)]); } catch (e) { app.innerHTML = `<header class="me-top"><span class="me-brand"><img src="/app/logo.svg" alt="" width="22" height="22">MetaLabs</span></header><div class="callout red">${esc(e.message)}</div>`; return; }
   document.title = c.student.name + ' · MetaLabs';
+  kind = c.student.goalKind || 'house';
   const detail = Object.fromEntries((d.lessons || []).map((x) => [x.lessonId, x]));
   const p = c.progress, mine = c.house.stage, left = c.house.lessonsTotal - c.house.lessonsDone;
   // стройка проигрывается с этапа, который ученик видел в прошлый раз (в первый раз — с пустого участка)
@@ -118,14 +127,14 @@ async function load() {
       <div id="goalBox">${goalHtml(c.student.goal)}</div>
       <figure class="me-scene" id="scene">${houseSvg(mine, { from: seen })}</figure>
       <div class="me-stage" id="stage" aria-live="polite">${stageHtml(mine, mine, seen ? mine - seen : 0, left)}</div>
-      <div class="me-peek"><div class="me-peek-top"><label for="peek">Заглянуть вперёд</label><button type="button" class="me-link" id="peekBack" hidden>Вернуться к моему дому</button></div>
+      <div class="me-peek"><div class="me-peek-top"><label for="peek">Заглянуть вперёд</label><button type="button" class="me-link" id="peekBack" hidden>Вернуться ${esc(goalOf(kind).mine)}</button></div>
         <div class="me-range" style="--p:${frac(mine)}; --mine:${frac(mine)}"><i></i><input type="range" id="peek" min="1" max="${TOTAL}" step="1" value="${mine}" aria-valuetext="Этап ${mine} из ${TOTAL}"></div></div>
     </section></div>
     <div class="me-right">
     ${nowHtml(c)}
     ${incomeHtml(c.income)}
     <section class="me-lessons"><h2>Мои уроки</h2>
-      <p class="me-hint">Дом строят ваши шаги: быть на уроке, сдать тест, сдать домашнее задание. Пропустили урок: сдайте его тест, и шаг засчитается.</p>
+      <p class="me-hint" id="stepsHint">${esc(goalOf(kind).built + STEPS)}</p>
       ${cards.length ? cards.slice(0, FIRST).join('') + (cards.length > FIRST ? `<details class="me-all"><summary>Показать все уроки: ещё ${cards.length - FIRST}</summary>${cards.slice(FIRST).join('')}</details>` : '') : '<p class="me-hint">Уроков на платформе пока не было.</p>'}
     </section>
     <section class="me-card"><h2>Мой прогресс</h2>
@@ -150,6 +159,11 @@ async function load() {
     peek.setAttribute('aria-valuetext', `Этап ${n} из ${TOTAL}: ${stageName(n)}`);
   };
   back.onclick = () => { peek.value = mine; peek.oninput(); peek.focus(); };
+  // сменили картинку: она собирается заново до своего этапа, слова на странице — под неё
+  const redraw = (from) => {
+    peek.value = mine; peek.oninput(); scene.innerHTML = houseSvg(mine, { from });
+    back.textContent = 'Вернуться ' + goalOf(kind).mine; document.getElementById('stepsHint').textContent = goalOf(kind).built + STEPS;
+  };
 
   const goalBox = document.getElementById('goalBox');
   goalBox.addEventListener('submit', async (e) => {
@@ -161,6 +175,17 @@ async function load() {
       if (!r.ok) { msg.textContent = x.error || 'Не получилось сохранить'; return; }
       c.student.goal = x.goal; goalBox.innerHTML = goalHtml(x.goal);
     } catch { msg.textContent = 'Нет связи: попробуйте ещё раз'; }
+  });
+  // картинка цели сохраняется сразу, одним нажатием: выбор не теряется, даже если цель словами ещё не записана
+  goalBox.addEventListener('change', async (e) => {
+    if (e.target.name !== 'kind') return;
+    const was = kind, msg = document.getElementById('goalMsg');
+    kind = e.target.value; redraw(0);
+    let err = '';
+    try { const r = await post('/goal', { kind }); if (!r.ok) err = (await r.json().catch(() => ({}))).error || 'Не получилось сохранить картинку'; } catch { err = 'Нет связи: картинка не сохранена'; }
+    if (err) { kind = was; redraw(); const old = goalBox.querySelector(`input[name="kind"][value="${was}"]`); if (old) old.checked = true; }
+    else c.student.goalKind = kind;
+    if (msg) msg.textContent = err || `Картинка сохранена. Этап тот же: ${mine} из ${TOTAL}.`;
   });
   document.getElementById('exForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -200,7 +225,7 @@ function openHw(lessonId, c) {
       if (!r.ok) { res.textContent = x.error || 'Не получилось проверить'; return; }
       // отзыв по делу: что получилось (шаги ✓), один следующий шаг и что в нём проверить; без похвалы «ты молодец» (docs/TZ.md 3.5а)
       const steps = (x.steps || []).filter((s) => s.state !== 'skip');
-      res.innerHTML = `${(x.notes || []).map((n) => `<p class="me-next">${esc(n)}</p>`).join('')}<p><b>Сделано шагов: ${x.done} из ${x.total}</b></p><ul class="me-steps">${steps.map((s) => `<li class="${s.state === 'ok' ? 'ok' : 'no'}">${s.state === 'ok' ? '✓' : '○'} ${esc(s.title || '')}</li>`).join('')}</ul>${x.first ? `<p class="me-next">Следующий шаг: <b>${esc(x.first.title || '')}</b>${x.first.what ? '. Проверьте: ' + esc(x.first.what) : ''}${x.first.more?.hint ? '. Подсказка: ' + esc(x.first.more.hint) : ''}</p>` : x.total && x.done >= x.total ? '<p class="me-next">Все шаги выполнены и проверены. <button type="button" class="me-link" data-reload>Посмотреть на дом</button></p>' : ''}`;
+      res.innerHTML = `${(x.notes || []).map((n) => `<p class="me-next">${esc(n)}</p>`).join('')}<p><b>Сделано шагов: ${x.done} из ${x.total}</b></p><ul class="me-steps">${steps.map((s) => `<li class="${s.state === 'ok' ? 'ok' : 'no'}">${s.state === 'ok' ? '✓' : '○'} ${esc(s.title || '')}</li>`).join('')}</ul>${x.first ? `<p class="me-next">Следующий шаг: <b>${esc(x.first.title || '')}</b>${x.first.what ? '. Проверьте: ' + esc(x.first.what) : ''}${x.first.more?.hint ? '. Подсказка: ' + esc(x.first.more.hint) : ''}</p>` : x.total && x.done >= x.total ? '<p class="me-next">Все шаги выполнены и проверены. <button type="button" class="me-link" data-reload>${esc(goalOf(kind).look)}</button></p>' : ''}`;
       res.querySelector('[data-reload]')?.addEventListener('click', () => { scrollTo({ top: 0 }); load(); });
     } catch { res.textContent = 'Нет связи: попробуйте ещё раз'; }
   };

@@ -3,6 +3,8 @@
 import * as practice from './practice.js';
 
 export const STAGES = 200;
+// картинки цели, из которых выбирает ученик (docs/UX.md §5э): рисунки и слова — web/app/goals.js, ключи те же
+export const KINDS = ['house', 'car', 'peak'];
 const START = 2;   // участок и табличка есть сразу: путь, начатый «не с нуля», доводят до конца чаще (Nunes, Drèze, 2006)
 const NEED = 0.91; // дому хватает 9 шагов из 10: пара несданных ДЗ не делает цель недостижимой; сейчас это почти «шаг = этап»
 

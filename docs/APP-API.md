@@ -55,7 +55,7 @@
 |---|---|
 | `GET /api/app/v1/me/cabinet` | кабинет: ученик, цель, дом, доход, следующий урок, мои уроки, прогресс |
 | `GET /api/app/v1/me` | личная страница: посещаемость, ответы на уроках, тесты по каждому уроку |
-| `POST /api/app/v1/me/goal` | «Моя цель»: `{ "goal": "Купить дом" }`, до 80 знаков |
+| `POST /api/app/v1/me/goal` | «Моя цель»: `{ "goal": "Купить дом" }`, до 80 знаков; картинка цели: `{ "kind": "house" }` (`house` дом, `car` машина, `peak` вершина; docs/UX.md §5э). Можно прислать одно из двух: что не прислали, не меняется. В ответе `{ "goal", "kind" }` |
 | `POST /api/app/v1/me/excuse` | «Не смогу быть» на ближайший урок: `{ "reason": "Заболел", "device": "<номер устройства>" }` |
 | `POST /api/app/v1/me/practice/{трек}/{номер}/{часть}` | сдать практику или домашнее задание на автопроверку: тело запроса это архив ZIP (`Content-Type: application/zip`, до 4 МБ); часть: `joint`, `solo`, `homework` |
 
@@ -64,9 +64,9 @@
 ```json
 {
   "student": { "name": "Асанова Алина", "firstName": "Алина", "group": "15 группа", "mode": "class",
-               "schedule": [{ "d": 2, "t": "19:00" }], "goal": "Купить дом" },
+               "schedule": [{ "d": 2, "t": "19:00" }], "goal": "Купить дом", "goalKind": "house" },
   "house": { "stage": 37, "of": 200, "lessonsDone": 21, "lessonsTotal": 86 },
-  "income": { "now": 1, "asOf": "ноябрь 2026", "source": "…", "rungs": [{ "title": "Стажёр во frontend", "pay": "15 000–25 000 сом в месяц", "when": "после блока «…»", "left": 0 }] },
+  "income": { "now": 1, "asOf": "ноябрь 2026", "source": "…", "rungs": [{ "title": "Стажёр во frontend", "pay": null, "note": "цифру уточняем", "when": "после блока «…»", "left": 0 }] },
   "next": { "at": 1794762000000, "lessonId": "js/22", "name": "JavaScript #22", "title": "Асинхронность", "path": "/js/22/?live=ab3k9xyz", "live": false },
   "lessons": [{ "lessonId": "js/21", "name": "JavaScript #21", "title": "Модули", "date": 1794677400000, "live": false,
                 "test": "/quiz/?lesson=js/21&g=gcgbwnze", "repeat": "/js/21/?live=gcgbwnze", "recording": ["https://www.youtube.com/watch?v=…"],

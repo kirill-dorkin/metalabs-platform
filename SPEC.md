@@ -585,9 +585,21 @@
 
 ---
 
+### 7.13. Картинки цели: дом, машина, вершина (24.11)
+
+Запрос Кирилла: «помимо дома — чтобы можно было визуализировать другие цели». Каждый элемент экрана и причина: `docs/UX.md` §5э; здесь: на чём стоит решение.
+
+- **Картинку выбирает ученик.** Выбор и личная подача повышают интерес и результат учёбы, даже когда выбирают оформление, а не содержание (Cordova, Lepper, 1996; мета-анализ Patall, Cooper, Robinson, 2008: 41 исследование, эффект сильнее при 2–4 выборах подряд). У нас выборов два: цель словами и картинка.
+- **Картинок три.** Дом, машина и вершина для любой другой цели: каждая картинка стоит 200 нарисованных этапов, три кнопки помещаются в ряд на телефоне. Что дом и машина самые частые предметные цели: предположение; проверить по тому, что ученики напишут в поле цели.
+- **Путь, а не только итог.** Представлять, как идёшь к результату, полезно для дела: студенты, представлявшие подготовку к экзамену, готовились больше и сдали лучше (Pham, Taylor, 1999). Все картинки растут только от шагов ученика, будущее видно пунктиром.
+- **Ничего не отнимать.** Этап общий для всех картинок (Kahneman, Tversky, 1979): смена картинки не меняет число, новая собирается до того же этапа.
+
+Устройство: общий движок рисунка `web/app/scene.js` (этапы и порядок рисования), картинки `house.js`, `car.js`, `peak.js`, список и слова страницы `goals.js`; выбор хранится в `students.goal_kind` (пусто: дом); список на сервере: `KINDS` в `server/services/house.js`, совпадение со страницей проверяет тест. Новая картинка: один файл с 200 этапами и по строке в `goals.js` и `KINDS`. Не проверено на учениках: что выбирают и меняет ли выбор учёбу.
+
 ## 8. Источники
 
 - Дом ученика (7.11): [Locke, Latham, 2002](https://doi.org/10.1037/0003-066X.57.9.705); [Morisano и др., 2010 (WWC)](https://ies.ed.gov/ncee/WWC/Study/81535); [Sailer, Homner, 2020](https://doi.org/10.1007/s10648-019-09498-w); [Deci, Koestner, Ryan, 1999](https://pubmed.ncbi.nlm.nih.gov/10589297/); [Hanus, Fox, 2015](https://doi.org/10.1016/j.compedu.2014.08.019); [Nunes, Drèze, 2006](https://www.coglode.com/nuggets/endowed-progress-effect); [Kivetz, Urminsky, Zheng, 2006](https://business.columbia.edu/faculty/research/goal-gradient-hypothesis-resurrected-purchase-acceleration-illusionary-goal); [Amabile, Kramer, 2011](https://hbr.org/2011/05/the-power-of-small-wins); [Kahneman, Tversky, 1979](https://doi.org/10.2307/1914185)
+- Картинки цели (7.13): [Cordova, Lepper, 1996](https://www.kellogg.northwestern.edu/academics-research/research/detail/1996/intrinsic-motivation-and-the-process-of-learning-beneficial-effects); [Patall, Cooper, Robinson, 2008](https://pubmed.ncbi.nlm.nih.gov/18298272/); [Pham, Taylor, 1999](https://journals.sagepub.com/doi/10.1177/0146167299025002010).
 
 - Наглядная модель исполнения: [Sorva, 2013 — Notional Machines and Introductory Programming Education (ACM TOCE)](https://dl.acm.org/doi/10.1145/2483710.2483713); принцип сегментирования — Mayer, «Multimedia Learning»
 - Подсказки в интерфейсе: [NN/g — Onboarding Tutorials vs. Contextual Help](https://www.nngroup.com/articles/onboarding-tutorials/), [NN/g — Instructional Overlays and Coach Marks](https://www.nngroup.com/articles/mobile-instructional-overlay/)

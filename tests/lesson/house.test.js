@@ -5,9 +5,10 @@ import assert from 'node:assert/strict';
 import { startServer } from './helpers.js';
 import * as att from '../../server/services/attendance.js';
 import { getDb } from '../../server/db.js';
-import { houseOf, incomeOf, STAGES as OF } from '../../server/services/house.js';
+import { houseOf, incomeOf, STAGES as OF, KINDS } from '../../server/services/house.js';
 import { program } from '../../server/services/program.js';
 import { STAGES, TOTAL, houseSvg, stageName } from '../../web/app/house.js';
+import { GOALS, goalOf, pickHtml } from '../../web/app/goals.js';
 
 const SCHOOL = '77.88.1.10';
 
@@ -31,6 +32,30 @@ test('рисунок дома: ровно 200 этапов, у каждого п
   assert.ok(!/h-new/.test(houseSvg(50)), 'без «с какого этапа» — без движения');
   assert.match(houseSvg(50, { from: 47 }), /h-new/, 'новые детали помечены');
   assert.equal(houseSvg(0), houseSvg(1), 'этап меньше первого — первый'); assert.equal(houseSvg(999), houseSvg(200));
+});
+
+// 24.11, Кирилл: «помимо дома — визуализировать другие цели» (docs/UX.md §5э)
+test('картинки цели: дом, машина, вершина — у каждой 200 этапов, каждый этап меняет рисунок; сервер знает те же картинки', () => {
+  assert.deepEqual(Object.keys(GOALS), KINDS, 'страница и сервер знают одни и те же картинки');
+  for (const [kind, g] of Object.entries(GOALS)) {
+    const { scene } = g;
+    assert.equal(scene.stages.length, 200, kind);
+    assert.equal(new Set(scene.stages.map((x) => x.name)).size, 200, kind + ': подписи не повторяются');
+    let prev = '';
+    for (let n = 1; n <= 200; n++) {
+      const svg = scene.svg(n).replace(/aria-label="[^"]*"/, '');
+      assert.notEqual(svg, prev, `${kind}: этап ${n} («${scene.name(n)}») ничего не меняет на рисунке`);
+      assert.ok(!/NaN|undefined|Infinity/.test(svg), `${kind}: этап ${n}: кривые числа в рисунке`);
+      prev = svg;
+    }
+    assert.match(scene.svg(1), /h-ghost/, kind + ': с первого этапа пунктиром видно, к чему идём');
+    assert.ok(!/h-ghost/.test(scene.svg(200)), kind + ': на последнем этапе пунктира нет');
+    assert.ok(scene.svg(50).includes(`aria-label="${scene.what}: этап 50 из 200.`), kind + ': рисунок подписан для экранного диктора');
+    assert.ok(['title', 'built', 'mine', 'later', 'past', 'done', 'look'].every((w) => g[w]), kind + ': слова для страницы');
+  }
+  assert.equal(goalOf('yacht'), GOALS.house, 'неизвестная картинка — дом');
+  assert.equal((pickHtml('car').match(/type="radio"/g) || []).length, 3, 'в выборе — три картинки');
+  assert.match(pickHtml('car'), /value="car" checked/, 'выбранная отмечена');
 });
 
 // программа группы, как её отдаёт program(): направления с уроками; source 'start' — пройдено до платформы
@@ -136,6 +161,32 @@ test('сценарий: ученик записал свою цель — она
     await call('POST', `/api/me/${tokens[0]}/goal`, { goal: '   ' }, { cookie: '' });
     assert.equal((await cabinet(call, tokens[0])).student.goal, '');
     assert.equal((await call('POST', '/api/me/not-a-token-at-all-xxxx/goal', { goal: 'x' }, { cookie: '' })).status, 404);
+  } finally { server.close(); }
+});
+
+test('сценарий: ученик выбрал другую картинку цели — она на месте при следующем входе; этап и цель словами не меняются', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { tokens } = await lesson(call);
+    const goal = (body) => call('POST', `/api/me/${tokens[0]}/goal`, body, { cookie: '' });
+    const before = await cabinet(call, tokens[0]);
+    assert.equal(before.student.goalKind, 'house', 'пока не выбирал — дом');
+    await goal({ goal: 'Купить машину' });
+    const r = await goal({ kind: 'car' });
+    assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.kind, 'car');
+    const after = await cabinet(call, tokens[0]);
+    assert.equal(after.student.goalKind, 'car', 'картинка сохранена');
+    assert.equal(after.student.goal, 'Купить машину', 'цель словами осталась: прислали только картинку');
+    assert.equal(after.house.stage, before.house.stage, 'этап тот же: смена картинки ничего не отнимает');
+    assert.equal((await cabinet(call, tokens[1])).student.goalKind, 'house', 'картинка — только у этого ученика');
+    assert.equal((await goal({ kind: 'yacht' })).status, 400, 'такой картинки нет');
+    assert.equal((await cabinet(call, tokens[0])).student.goalKind, 'car', 'отказ ничего не поменял');
+    assert.equal((await goal({ goal: 'Подняться выше', kind: 'peak' })).data.kind, 'peak');
+    let c = await cabinet(call, tokens[0]);
+    assert.deepEqual([c.student.goal, c.student.goalKind], ['Подняться выше', 'peak'], 'цель и картинка вместе');
+    await goal({ goal: '' });
+    c = await cabinet(call, tokens[0]);
+    assert.deepEqual([c.student.goal, c.student.goalKind], ['', 'peak'], 'стёрли цель — картинка осталась');
   } finally { server.close(); }
 });
 

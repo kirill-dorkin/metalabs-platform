@@ -12,13 +12,13 @@ import { program, passedLinks, lessonName, lessonTitle } from './program.js';
 const topic = (id) => lessonTitle(id).replace(/^[^.]*\.\s*/, '');
 import { personalReport } from './summary.js';
 import { excuse as excuseFor } from './attendance.js';
-import { houseOf, incomeOf } from './house.js';
+import { houseOf, incomeOf, KINDS } from './house.js';
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
 async function studentOf(token) {
   if (!TOKEN_RE.test(String(token || ''))) throw new HttpError(404, 'Ссылка не найдена');
-  const r = await (await getDb()).get('SELECT id, group_id, first_name, pin, goal, house_stage FROM students WHERE report_token = ?', [String(token)]);
+  const r = await (await getDb()).get('SELECT id, group_id, first_name, pin, goal, goal_kind, house_stage FROM students WHERE report_token = ?', [String(token)]);
   if (!r) throw new HttpError(404, 'Ссылка не найдена — попросите у преподавателя новую');
   return r;
 }
@@ -58,7 +58,7 @@ export async function cabinet(token, now = Date.now()) {
     };
   }));
   return {
-    student: { name: rep.name, firstName: st.first_name, group: rep.group, mode: rep.mode, schedule: group.schedule, goal: st.goal || '' },
+    student: { name: rep.name, firstName: st.first_name, group: rep.group, mode: rep.mode, schedule: group.schedule, goal: st.goal || '', goalKind: kindOf(st) },
     house: { stage, of: house.of, lessonsDone: p.done, lessonsTotal: p.total }, income: incomeOf(p),
     next, lessons, progress: { attendance: rep.kpi.attendance, passed: rep.kpi.passed, lessons: rep.kpi.lessons, passPercent: rep.kpi.passPercent, repeat: rep.repeat },
   };
@@ -75,12 +75,17 @@ export async function excuse(token, reason, ip, device, now = Date.now()) {
   return excuseFor(room.code, { pin: st.pin, device, reason }, ip, now);
 }
 
-// «Моя цель» — своими словами, до 80 знаков; пустая строка стирает
-export async function setGoal(token, goal) {
+// картинка цели ученика: пока не выбирал (или в базе что-то незнакомое) — дом
+const kindOf = (st) => (KINDS.includes(st.goal_kind) ? st.goal_kind : KINDS[0]);
+
+// «Моя цель» — своими словами, до 80 знаков; пустая строка стирает. kind — картинка цели (KINDS).
+// Что не прислали, то не меняется: картинку выбирают отдельным нажатием, цель при этом остаётся
+export async function setGoal(token, goal, kind) {
   const st = await studentOf(token);
-  const text = String(goal ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
-  await (await getDb()).run('UPDATE students SET goal = ? WHERE id = ?', [text || null, st.id]);
-  return { goal: text };
+  if (kind !== undefined && !KINDS.includes(kind)) throw new HttpError(400, 'Такой картинки цели нет');
+  const text = goal === undefined ? st.goal || '' : String(goal ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  await (await getDb()).run('UPDATE students SET goal = ?, goal_kind = ? WHERE id = ?', [text || null, kind ?? st.goal_kind ?? null, st.id]);
+  return { goal: text, kind: kind ?? kindOf(st) };
 }
 
 // сдать ДЗ или практику из кабинета: та же автопроверка, ученик — по ссылке

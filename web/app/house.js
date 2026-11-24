@@ -1,41 +1,18 @@
-// Дом, который строится по мере учёбы (кабинет ученика, docs/UX.md §5ч): 200 этапов стройки, рисунок — SVG в изометрии.
-// Чистый модуль без DOM (работает и в тестах Node): STAGES — подписи этапов, houseSvg(этап) — рисунок.
-// У детали два независимых свойства: этап, на котором она появляется, и место в очереди рисования (дальнее — раньше).
+// Дом, который строится по мере учёбы (кабинет ученика, docs/UX.md §5ч): 200 этапов стройки. Движок рисунка — scene.js.
 // Дальние стены кладут раньше ближних и рисуют раньше; окна ставят позже крыши, а рисуют до неё (свес крыши их перекрывает).
+import { TOTAL, P, f, poly, line, dot, faceL, faceR, faceT, box, ring, M, makeScene, GRASS, SOIL, CONCRETE, WOOD, TRUNK, LEAF, FIR, CAR, CAR_TOP, DARK, RED, YELLOW } from './scene.js';
 
-export const TOTAL = 200;
+export { TOTAL };
 
-// ───────── проекция: x — вправо-вниз, y — влево-вниз, z — вверх; видны верх, левая грань (+y) и правая (+x)
-const U = 20, ZS = 1.1;
-const P = (x, y, z = 0) => [(x - y) * U, (x + y) * U / 2 - z * U * ZS];
-const f = (n) => Math.round(n * 10) / 10;
-const pts = (list) => list.map((p) => { const [a, b] = P(...p); return f(a) + ',' + f(b); }).join(' ');
-// обводка цветом заливки закрывает волосяные щели между соседними гранями
-const poly = (list, fill, more = '') => `<polygon points="${pts(list)}" fill="${fill}" stroke="${fill}" stroke-width=".7" stroke-linejoin="round"${more}/>`;
-const line = (a, b, stroke, w = 1, more = '') => { const [x1, y1] = P(...a), [x2, y2] = P(...b); return `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round"${more}/>`; };
-const dot = (p, r, fill, more = '') => { const [x, y] = P(...p); return `<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="${fill}"${more}/>`; };
-const faceL = (x0, x1, y, z0, z1, fill, more) => poly([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], fill, more); // грань, обращённая к нам слева (плоскость y)
-const faceR = (x, y0, y1, z0, z1, fill, more) => poly([[x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1]], fill, more); // справа (плоскость x)
-const faceT = (x0, y0, x1, y1, z, fill, more) => poly([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], fill, more);
-const box = (x0, y0, z0, x1, y1, z1, m) => faceL(x0, x1, y1, z0, z1, m.l) + faceR(x1, y0, y1, z0, z1, m.r) + faceT(x0, y0, x1, y1, z1, m.t);
-// рамка с проёмом в плоскости стены: внешний прямоугольник минус внутренние (evenodd)
-const ring = (quads, fill) => `<path fill-rule="evenodd" fill="${fill}" d="${quads.map((q) => 'M' + pts(q).split(' ').join('L') + 'Z').join('')}"/>`;
-const M = (t, l, r) => ({ t, l, r });
-
-// ───────── материалы (верх — светлее, левая грань — основной тон, правая — в тени)
-const GRASS = M('#a9d68c', '#8fc274', '#7eb264'), SOIL = M('#b98d68', '#a47a58', '#8d684b');
+// ───────── материалы дома (верх — светлее, левая грань — основной тон, правая — в тени)
 const DUG = '#8f6a4c', SAND = '#e6d3a3';
-const CONCRETE = M('#dcdee3', '#c6c9d0', '#b0b4bc');
 const BRICK = [M('#e0a07c', '#d18a64', '#b9734f'), M('#dc9973', '#c9805b', '#b06a48')], JOINT = '#a8623f';
 const PLASTER = M('#fbf7ef', '#f6f1e7', '#e2dbcd'), SILL = '#eceae4';
-const WOOD = M('#d9b98a', '#c9a577', '#b08d60'), RAFTER = '#b98f5e';
+const RAFTER = '#b98f5e';
 const TILE = ['#5d677c', '#535d72'], TILE_FAR = '#485164', TRIM = M('#fbf7ef', '#f3eee4', '#ddd6c8');
 const FRAME = '#ffffff', GLASS = ['#a9d4f3', '#8ec2e8'], LIT = ['#ffdd82', '#f5c95f'], DOOR = '#ffd84d', DOOR_D = '#e6bd2e';
 const STONE = '#e7e2d8', PAVE = '#d5d8de', PAVE_J = '#bfc3ca';
-const FENCE = M('#fbf7ef', '#f3eee4', '#dcd5c7'), TRUNK = M('#a37a58', '#8f6a4c', '#785840');
-const LEAF = ['#5fa55a', '#6fb568', '#84c67c'], FIR = ['#3f8a63', '#337352'];
-const CAR = M('#8a70ff', '#7152f7', '#5a3fd6'), CAR_TOP = M('#9a85ff', '#7d62f8', '#6247dc'), DARK = '#2a2a32';
-const RED = '#e5484d', YELLOW = '#ffd84d';
+const FENCE = M('#fbf7ef', '#f3eee4', '#dcd5c7');
 
 // ───────── размеры дома
 const PLOT = 14;
@@ -299,29 +276,7 @@ function tree(put, key, x, y, r, fir, apples) {
 }
 
 // ───────── сборка: этапы и детали один раз
-const built = (() => {
-  const stages = timeline();
-  const at = Object.fromEntries(stages.map((s, i) => [s.key, i + 1]));
-  const pieces = [];
-  geometry((key, svg, until) => {
-    if (!at[key] || (until && !at[until])) throw new Error('Дом: нет этапа ' + (at[key] ? until : key));
-    pieces.push({ s: at[key], u: until ? at[until] : Infinity, svg });
-  });
-  const drawn = new Set(pieces.map((p) => p.s));
-  const empty = stages.filter((s, i) => !drawn.has(i + 1)).map((s) => s.key);
-  if (stages.length !== TOTAL || empty.length) throw new Error(`Дом: этапов ${stages.length} (нужно ${TOTAL}), без рисунка: ${empty.join(', ') || 'нет'}`);
-  return { stages, pieces };
-})();
-
-export const STAGES = built.stages.map((s) => ({ name: s.name }));
-export const stageName = (n) => STAGES[Math.max(1, Math.min(TOTAL, Math.round(n))) - 1].name;
-
-// Рисунок дома на этапе stage. from < stage — детали новых этапов помечены классом «new» с задержкой: стройка проигрывается.
-export function houseSvg(stage, { from } = {}) {
-  const n = Math.max(1, Math.min(TOTAL, Math.round(Number(stage) || 1)));
-  const since = from ?? n; // по умолчанию — без движения
-  const step = Math.max(10, Math.min(90, 2400 / Math.max(1, n - since)));
-  const body = built.pieces.filter((p) => p.s <= n && n < p.u).map((p) => (p.s > since
-    ? `<g class="h-new" style="animation-delay:${Math.round((p.s - since - 1) * step)}ms">${p.svg}</g>` : p.svg)).join('');
-  return `<svg class="house" viewBox="-292 -128 584 440" role="img" aria-label="Дом: этап ${n} из ${TOTAL}. ${stageName(n)}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
-}
+export const house = makeScene('Дом', timeline, geometry);
+export const STAGES = house.stages;
+export const stageName = house.name;
+export const houseSvg = house.svg;

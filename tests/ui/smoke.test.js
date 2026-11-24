@@ -1593,6 +1593,16 @@ test('кабинет ученика: Сейчас, мои уроки (повто
     assert.ok(await waitFor('/Новоселье/.test(document.querySelector(".me-stage-name").textContent) && !document.querySelector("#peekBack").hidden && /вы сейчас на этапе/.test(document.querySelector(".me-stage-next").textContent)'), 'виден готовый дом и сказано, где ученик сейчас');
     await tap('#peekBack');
     assert.ok(await waitFor(`Number(document.querySelector(".me-stage-n b").textContent) === ${mine} && document.querySelector("#peekBack").hidden`), 'вернулся к своему дому');
+    // 24.11 другие картинки цели (docs/UX.md §5э): «Изменить цель и картинку» → три картинки → одно нажатие: картинка другая, этап тот же, выбор сохранён
+    await tap('[data-goal-edit]');
+    assert.ok(await waitFor('document.querySelectorAll("#goalForm input[name=kind]").length === 3 && document.querySelector("#goalForm input[name=kind]:checked").value === "house"'), 'в форме цели — три картинки, выбран дом');
+    assert.ok(await evaluate('[...document.querySelectorAll(".me-kind")].every((e) => e.getBoundingClientRect().height >= 44)'), 'карточки картинок — не ниже 44');
+    await tap('.me-kinds-row .me-kind:nth-child(2)');
+    assert.ok(await waitFor(`/^Машина: этап ${mine} из 200/.test(document.querySelector("#scene svg.house").getAttribute("aria-label")) && /Картинка сохранена/.test(document.querySelector("#goalMsg").textContent)`), 'машина на том же этапе, выбор сохранён');
+    assert.ok(await evaluate(`Number(document.querySelector(".me-stage-n b").textContent) === ${mine} && /моей машине/.test(document.querySelector("#peekBack").textContent) && /Машину собирают/.test(document.querySelector("#stepsHint").textContent)`), 'этап тот же, слова на странице — про машину');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'с выбором картинки — без прокрутки вбок');
+    await evaluate('document.querySelector("#goalForm").requestSubmit()');
+    assert.ok(await waitFor('document.querySelector("h1").textContent === "Купить дом родителям" && !document.querySelector("#goalForm")'), 'цель словами та же, форма закрыта');
     assert.equal(await evaluate('document.querySelectorAll(".me-rung").length'), 6, 'ступени дохода');
     assert.ok(await evaluate('document.querySelector(".me-rung.got") && document.querySelector(".me-rung.next") && /не обещание/.test(document.querySelector(".me-income").textContent)'), 'своя ступень, следующая и оговорка');
     assert.ok(await evaluate('[...document.querySelectorAll(".me .action, .me-link, #peek")].filter((e) => e.offsetParent).every((e) => e.getBoundingClientRect().height >= 44 || e.classList.contains("me-link"))'), 'кнопки — не ниже 44');
@@ -1609,6 +1619,7 @@ test('кабинет ученика: Сейчас, мои уроки (повто
     assert.ok(await waitFor('document.querySelector(".me-now") && /Асанова/.test(document.querySelector(".me-who").textContent)'), '/me/ без ссылки — тот же кабинет');
     assert.equal(await evaluate('document.querySelector("h1").textContent'), 'Купить дом родителям', 'цель на месте при следующем входе');
     assert.ok(await evaluate('document.querySelector("#scene svg.house") && !document.querySelector("#scene .h-new")'), 'этап тот же — стройка заново не проигрывается');
+    assert.match(await evaluate('document.querySelector("#scene svg.house").getAttribute("aria-label")'), /^Машина: /, 'выбранная картинка на месте при следующем входе');
     assert.deepEqual(errors(), []);
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
 });
