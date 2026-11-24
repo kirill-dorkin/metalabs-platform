@@ -51,7 +51,7 @@ test('картинки цели: дом, машина, вершина — у к�
     assert.match(scene.svg(1), /h-ghost/, kind + ': с первого этапа пунктиром видно, к чему идём');
     assert.ok(!/h-ghost/.test(scene.svg(200)), kind + ': на последнем этапе пунктира нет');
     assert.ok(scene.svg(50).includes(`aria-label="${scene.what}: этап 50 из 200.`), kind + ': рисунок подписан для экранного диктора');
-    assert.ok(['title', 'built', 'mine', 'later', 'past', 'done', 'look'].every((w) => g[w]), kind + ': слова для страницы');
+    assert.ok(['title', 'built', 'mine', 'later', 'past', 'done', 'look', 'how'].every((w) => g[w]), kind + ': слова для страницы');
   }
   assert.equal(goalOf('yacht'), GOALS.house, 'неизвестная картинка — дом');
   assert.equal((pickHtml('car').match(/type="radio"/g) || []).length, 3, 'в выборе — три картинки');

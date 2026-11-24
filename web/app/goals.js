@@ -9,12 +9,12 @@ import { peak } from './peak.js';
 export { TOTAL };
 
 // scene — рисунок; остальное — слова страницы: на кнопке выбора (title), про шаги (built), «вернуться …» (mine),
-// при взгляде вперёд и назад (later, past), на последнем этапе (done), после сданного ДЗ (look).
+// при взгляде вперёд и назад (later, past), на последнем этапе (done), после сданного ДЗ (look), у шкалы готовой картинки (how).
 // Вершина — картинка для любой цели, которую не нарисовать домом или машиной, поэтому на её кнопке — «Другая цель»
 export const GOALS = {
-  house: { scene: house, title: 'Дом', built: 'Дом строят ваши шаги', mine: 'к моему дому', later: 'Таким дом станет позже', past: 'Это уже построено', done: 'Дом готов', look: 'Посмотреть на дом' },
-  car: { scene: car, title: 'Машина', built: 'Машину собирают ваши шаги', mine: 'к моей машине', later: 'Такой машина станет позже', past: 'Это уже собрано', done: 'Машина готова', look: 'Посмотреть на машину' },
-  peak: { scene: peak, title: 'Другая цель', built: 'К вершине ведут ваши шаги', mine: 'на своё место на тропе', later: 'Так высоко вы будете позже', past: 'Это уже пройдено', done: 'Вы на вершине', look: 'Посмотреть на тропу' },
+  house: { scene: house, title: 'Дом', built: 'Дом строят ваши шаги', mine: 'к моему дому', later: 'Таким дом станет позже', past: 'Это уже построено', done: 'Дом готов', look: 'Посмотреть на дом', how: 'Как строился дом' },
+  car: { scene: car, title: 'Машина', built: 'Машину собирают ваши шаги', mine: 'к моей машине', later: 'Такой машина станет позже', past: 'Это уже собрано', done: 'Машина готова', look: 'Посмотреть на машину', how: 'Как собиралась машина' },
+  peak: { scene: peak, title: 'Другая цель', built: 'К вершине ведут ваши шаги', mine: 'на своё место на тропе', later: 'Так высоко вы будете позже', past: 'Это уже пройдено', done: 'Вы на вершине', look: 'Посмотреть на тропу', how: 'Как вы шли к вершине' },
 };
 export const goalOf = (kind) => GOALS[kind] || GOALS.house;
 
@@ -30,6 +30,8 @@ export const PICK_CSS = `
 .me-goal .me-kinds { margin-top: 10px; }
 .me-goal > .me-hint { margin-top: 6px; }
 .me-goal > .me-hint:empty { display: none; }
+/* ряд под только что записанной целью: на телефоне картинка чуть ниже, как при вопросе о цели, чтобы следующий шаг остался на первом экране */
+@media (max-width: 959px) { .me-hero:has(.me-goal .me-kinds) .house { max-height: 32svh; } }
 .me-kinds legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
 .me-kinds-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .me-kind { position: relative; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
