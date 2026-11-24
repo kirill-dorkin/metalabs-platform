@@ -131,7 +131,9 @@ export async function createSession({ title, durationMin, roster, block = 'html'
   if (durationMin === undefined || durationMin === null || durationMin === '') durationMin = defaultDuration(bank);
   roster ??= '';
   const t = String(title || '').trim();
-  checkSessionFields({ title: t, durationMin, roster });
+  // список из группы — уже её ученики (бывают записанные до 16.11 латиницей или одним словом): правила ввода — только для списка вручную.
+  // 24.11: иначе один такой ученик ронял создание любого теста группы (400)
+  checkSessionFields({ title: t, durationMin, roster: group && !explicit ? undefined : roster });
   const d = Number(durationMin);
   const v = variants === true || variants === 'on' || variants === '1' || variants === 1 ? 1 : 0;
   const row = { id: id(9), title: t, code: await uniqueCode(db), status: 'open', duration_min: d, roster: JSON.stringify(parseRoster(roster)), created_at: now(), block: bank.id, variants: v, group_id: group?.id ?? null, open_until: openUntilFrom(now()) };
