@@ -1,6 +1,6 @@
 // Вход в кабинет ученика (24.11, docs/UX.md §5ю). Страница /me/ без запомненной ссылки: раньше здесь была одна фраза
 // «откройте личную ссылку» и войти было нельзя. Теперь: устройство, знакомое с урока, — «это вы?» и одна кнопка;
-// новое устройство — фамилия и код ученика (тот же, что на уроке). Ключ кабинета запоминается так же, как после личной ссылки (mlp_me).
+// новое устройство — один код ученика, тот же, что на уроке (общий экран входа, docs/UX.md §5я). Ключ кабинета запоминается так же, как после личной ссылки (mlp_me).
 // Подключён в index.html после me.js: кабинет рисует me.js, вход и «Выйти на этом устройстве» — этот файл.
 import { esc } from '/app/core.js';
 import { houseSvg, TOTAL } from '/app/house.js';
@@ -50,17 +50,17 @@ function known(box, who) {
 
 function form(box, focus = FINE) {
   box.onclick = null;
+  // Один код (docs/UX.md §5я). Фамилия скрыта: сервер просит её, только когда код совпал у двух учеников
   box.innerHTML = `<form class="en-form" id="enForm" novalidate>
-      <div class="en-f"><label class="field"><span>Фамилия</span><input class="input" name="lastName" maxlength="60" autocomplete="family-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="enErrLastName"></label>
-        <p class="en-err" id="enErrLastName"></p></div>
-      <div class="en-f"><label class="field"><span>Код ученика</span><input class="input en-code" name="code" maxlength="7" inputmode="numeric" pattern="[0-9 ]*" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="6 цифр" aria-describedby="enErrCode enHint"></label>
+      <div class="en-f"><label class="field"><span>Код</span><input class="input en-code" name="code" maxlength="7" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="••••••" aria-describedby="enErrCode enHint"></label>
         <p class="en-err" id="enErrCode"></p></div>
+      <div class="en-f" id="enName" hidden><label class="field"><span>Фамилия</span><input class="input" name="lastName" maxlength="60" autocomplete="family-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="enErrLastName"></label>
+        <p class="en-err" id="enErrLastName"></p></div>
       <button class="action">Войти</button>
       <p class="en-err" id="enMsg" aria-live="polite"></p>
-      <p class="me-hint" id="enHint">Код выдаёт преподаватель: с ним вы входите на урок.</p>
-    </form>
-    <p class="me-hint en-alt">Есть личная ссылка от школы? Откройте её: кабинет запомнит это устройство.</p>`;
-  const f = box.querySelector('#enForm'), btn = f.querySelector('button.action');
+      <p class="me-hint" id="enHint">6 цифр. Код выдаёт школа: с ним же вы входите на урок.</p>
+    </form>`;
+  const f = box.querySelector('#enForm'), btn = f.querySelector('button.action'), nameRow = box.querySelector('#enName');
   const boxOf = { lastName: 'enErrLastName', code: 'enErrCode' };
   const msg = document.getElementById('enMsg');
   const clean = (name) => { document.getElementById(boxOf[name]).textContent = ''; f[name].removeAttribute('aria-invalid'); };
@@ -70,37 +70,47 @@ function form(box, focus = FINE) {
     (boxOf[field] ? document.getElementById(boxOf[field]) : msg).textContent = text;
     if (boxOf[field]) { f[field].setAttribute('aria-invalid', 'true'); f[field].focus(); if (field === 'code') f.code.select(); }
   };
-  f.addEventListener('input', (e) => { if (boxOf[e.target.name]) clean(e.target.name); msg.textContent = ''; });
-  // Enter в фамилии — к коду, а не отправка полупустой формы
-  f.lastName.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !f.code.value.trim()) { e.preventDefault(); f.code.focus(); } });
+  let sent = ''; // код, который уже ушёл сам: одна опечатка — одна попытка, а не по попытке на каждое касание поля
+  f.addEventListener('input', (e) => {
+    if (boxOf[e.target.name]) clean(e.target.name);
+    msg.textContent = '';
+    if (e.target !== f.code) return;
+    const d = f.code.value.replace(/\D/g, '').slice(0, 6);
+    if (f.code.value !== d) f.code.value = d; // вставили «123 456» или с буквами — остаются цифры
+    // шестая цифра — вход сам: кнопку искать не нужно. Кнопка остаётся: Enter, повтор после ошибки, программы чтения с экрана
+    if (d.length === 6 && d !== sent && nameRow.hidden) { sent = d; f.requestSubmit(); }
+  });
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (btn.disabled) return;
     clean('lastName'); clean('code'); msg.textContent = '';
-    const lastName = f.lastName.value.trim(), code = f.code.value.replace(/\D/g, '');
-    if (!lastName) return fail('lastName', 'Напишите фамилию');
-    if (code.length !== 6) return fail('code', 'В коде ученика 6 цифр');
+    const code = f.code.value.replace(/\D/g, ''), lastName = nameRow.hidden ? '' : f.lastName.value.trim();
+    if (code.length !== 6) return fail('code', 'В коде 6 цифр');
+    if (!nameRow.hidden && !lastName) return fail('lastName', 'Напишите фамилию');
     btn.disabled = true; btn.textContent = 'Вхожу…';
     try { open((await post('/api/enter/code', { lastName, code, device: device() })).k); } catch (x) {
       btn.disabled = false; btn.textContent = 'Войти';
+      if (x.status === 409) nameRow.hidden = false; // код совпал у двоих — нужна фамилия
       fail(x.field, x.status ? x.message : 'Нет связи: попробуйте ещё раз');
     }
   });
-  if (focus) f.lastName.focus();
+  if (focus) f.code.focus();
 }
 
 async function show(note = '') {
   watcher.disconnect();
   outBox.hidden = true;
   app.classList.add('me-enter');
-  document.title = 'Вход в кабинет · MetaLabs';
-  // дом — то, что ученик строит в кабинете (docs/UX.md §5ч): на входе он без слов говорит, куда человек входит
-  app.innerHTML = `<header class="me-top"><span class="me-brand" translate="no"><img src="/app/logo.svg" alt="" width="22" height="22">MetaLabs</span></header>
-    <section class="me-card en">
-      <figure class="me-scene en-scene" aria-hidden="true">${houseSvg(TOTAL)}</figure>
-      <div class="en-head"><h1 class="me-h1">Мой кабинет</h1><p class="me-hint">Ваша цель, уроки, тесты и домашние задания.</p></div>
+  document.title = 'Вход · MetaLabs';
+  // Дом — то, что ученик строит в кабинете (docs/UX.md §5ч): на входе он без слов говорит, куда человек входит.
+  // В первый показ дом строится на глазах (один раз, как в кабинете); после «ссылка больше не действует» — стоит готовый
+  app.innerHTML = `<figure class="en-art" aria-hidden="true">${houseSvg(TOTAL, note ? {} : { from: 0 })}</figure>
+    <section class="en">
+      <span class="me-brand" translate="no"><img src="/app/logo.svg" alt="" width="22" height="22">MetaLabs</span>
+      <div class="en-head"><h1 class="me-h1">Вход</h1><p class="en-sub">Ваша цель, уроки, тесты и домашние задания.</p></div>
       ${note ? `<p class="en-note" role="status">${esc(note)}</p>` : ''}
       <div class="en-box" id="enBox"></div>
+      <p class="me-hint en-alt">Есть личная ссылка от школы? Откройте её: это устройство запомнится.<br><a class="en-staff" href="/teacher/">Вход для сотрудников</a></p>
     </section>`;
   const box = document.getElementById('enBox'), dev = ls.get('mlp_device');
   let who = [];
@@ -131,9 +141,9 @@ function init() {
   const out = outBox.querySelector('button'), hint = outBox.querySelector('p'), was = [out.textContent, hint.textContent];
   let armed = 0;
   out.onclick = () => {
-    // выход — вторым нажатием: случайное касание внизу страницы стоило бы ученику входа заново по фамилии и коду
+    // выход — вторым нажатием: случайное касание внизу страницы стоило бы ученику входа заново по коду
     if (!armed) {
-      out.textContent = 'Да, выйти'; hint.textContent = 'Чтобы войти снова, понадобятся фамилия и код ученика.';
+      out.textContent = 'Да, выйти'; hint.textContent = 'Чтобы войти снова, понадобится код ученика.';
       armed = setTimeout(() => { armed = 0; [out.textContent, hint.textContent] = was; }, 6000);
       return;
     }

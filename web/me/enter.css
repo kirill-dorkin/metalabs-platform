@@ -1,19 +1,30 @@
-/* Вход в кабинет ученика (docs/UX.md §5ю). Блоки и размеры — кабинета (me.css, theme.css): карточка, поле 48 px с текстом 16 px
-   (телефон не увеличивает страницу при вводе), одна яркая кнопка. Своего здесь — только раскладка входа. */
-.me.me-enter { max-width: 440px; grid-template-columns: minmax(0, 1fr); } /* вход — одна узкая колонка и на компьютере: две строки формы не растягиваются на весь экран */
-.en { gap: 16px; }
-/* дом — знак кабинета, а не главный блок: форма под ним видна на телефоне без прокрутки */
-.en-scene .house { height: 150px; min-height: 0; max-height: none; }
+/* Общий экран входа (docs/UX.md §5ю и §5я). Телефон: дом сверху, вход листом под ним, всё на одном экране.
+   Широкий экран: дом слева во всю высоту, вход справа. Цвета, шрифт, поле и кнопка — кабинета (me.css, theme.css). */
+.me.me-enter { max-width: none; padding: 0; gap: 0; align-items: stretch; min-height: 100svh; grid-template-rows: auto 1fr; background: var(--surface); }
+/* небо за домом: днём светлое, в тёмной теме вечернее. Дом рисуется своими красками в обеих темах */
+.en-art { margin: 0; display: grid; place-items: end center; overflow: hidden; background: linear-gradient(180deg, #d6e9fb 0%, #ebeaff 62%, #f6f1e6 100%);
+  padding: max(12px, env(safe-area-inset-top, 0px)) 12px 20px; }
+.dark .en-art { background: linear-gradient(180deg, #131629 0%, #221d3d 62%, #2d2740 100%); }
+.en-art .house { width: auto; max-width: 100%; height: clamp(150px, 34svh, 320px); min-height: 0; max-height: none; }
+/* лист входа наезжает на небо скруглённым краем: дом и вход читаются как одно место */
+.en { display: grid; align-content: start; gap: 16px; margin-top: -20px; border-radius: 20px 20px 0 0; background: var(--surface); min-width: 0;
+  padding: 20px max(20px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
+.en > * { width: 100%; max-width: 380px; justify-self: center; }
 .en-head, .en-box, .en-form { display: grid; gap: 12px; }
 .en-head { gap: 4px; }
-.en-box { min-height: 104px; min-width: 0; overflow-wrap: anywhere; } /* пока сервер отвечает, знакомо ли устройство, карточка не прыгает; длинные имена и названия групп переносятся */
+.en-head .me-h1 { font-size: 28px; }
+.en-sub { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.en-box { min-height: 150px; min-width: 0; align-content: start; overflow-wrap: anywhere; } /* пока сервер отвечает, знакомо ли устройство, лист не прыгает; длинные имена и названия групп переносятся */
 .en-note { padding: 10px 12px; border-radius: var(--r-ctl); background: var(--warn-bg); color: var(--warn); font-size: 13px; line-height: 1.45; font-weight: 500; }
 .en-q { font-size: 18px; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
 .en-f { display: grid; gap: 6px; }
-.en-f .input { scroll-margin-bottom: 96px; } /* поле в фокусе поднимается над клавиатурой вместе с кнопкой «Войти» */
+.en-f[hidden] { display: none; }
+.en-f .input { width: 100%; min-height: 48px; font-size: 16px; padding: 0 14px; scroll-margin-bottom: 96px; } /* поле в фокусе поднимается над клавиатурой вместе с кнопкой «Войти» */
 .en-f .input[aria-invalid="true"] { border-color: var(--bad); }
-.en-code { font-variant-numeric: tabular-nums; letter-spacing: .08em; }
-.en-code::placeholder { letter-spacing: 0; }
+/* код — главное на экране: крупные цифры одной ширины, по центру (text-indent уравновешивает разрядку после последней цифры) */
+.en-f .en-code { min-height: 64px; font-size: 28px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: .28em; text-indent: .28em; border-radius: var(--r-card); transition: border-color .15s, box-shadow .15s; }
+.en-f .en-code:focus { outline: none; box-shadow: 0 0 0 4px var(--brand-soft); }
+.en-code::placeholder { color: var(--line-2); }
 .en-err { color: var(--bad); font-size: 13px; line-height: 1.45; }
 .en-err:empty { display: none; }
 .en .action { width: 100%; }
@@ -24,6 +35,19 @@
 .en-who small { color: var(--muted); font-size: 13px; font-weight: 500; }
 .en-other { justify-self: center; }
 .en-alt { padding-top: 12px; border-top: 1px solid var(--line); }
+.en-staff { display: inline-block; margin-top: 4px; padding: 10px 0; color: var(--brand-text); font-weight: 600; text-decoration: none; }
+.en-staff:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: var(--r-sm); }
+
+/* широкий экран и телефон на боку: дом слева во всю высоту, вход справа по центру */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .me.me-enter { grid-template-columns: minmax(0, 1.2fr) minmax(340px, 1fr); grid-template-rows: minmax(100svh, auto); }
+  .en-art { place-items: center; padding: 24px; }
+  .en-art .house { height: auto; width: min(100%, 760px); max-height: calc(100svh - 48px); }
+  .en { margin-top: 0; border-radius: 0; align-content: center; padding-top: 24px; }
+}
+@media (min-width: 900px) { .en { gap: 20px; padding-inline: 40px; } .en-head .me-h1 { font-size: 36px; } }
+@media (hover: hover) and (pointer: fine) { .en-staff:hover { text-decoration: underline; } }
+@media (prefers-reduced-motion: reduce) { .en-f .en-code { transition: none; } }
 
 /* «Выйти на этом устройстве» — под кабинетом, вне его ленты */
 .me-out { max-width: 560px; margin: -24px auto 0; padding: 0 max(16px, env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 4px; justify-items: center; text-align: center; }

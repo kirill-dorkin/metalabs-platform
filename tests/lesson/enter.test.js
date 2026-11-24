@@ -67,7 +67,6 @@ test('неверная фамилия или неверный код: отказ
     for (const r of [a, b, c]) { assert.equal(r.status, 401); assert.equal(r.data.code, 'unauthorized'); assert.equal(r.data.field, 'code'); assert.equal(r.data.k, undefined); }
     assert.equal(a.data.error, b.data.error); assert.equal(a.data.error, c.data.error);
     // опечатки в форме — не попытки входа: подсказка у своего поля, счётчик подбора не растёт
-    assert.deepEqual([(await call('POST', '/api/enter/code', { lastName: ' ', code: '123456' }, anon)).status, (await call('POST', '/api/enter/code', { lastName: ' ', code: '123456' }, anon)).data.field], [400, 'lastName']);
     for (let i = 0; i < 12; i++) assert.equal((await call('POST', '/api/enter/code', { lastName: 'Беков', code: '12345', device: 'd4' }, anon)).data.field, 'code', 'в коде 6 цифр');
     assert.equal((await call('POST', '/api/enter/code', { lastName: 'Беков', code: st['Беков'].pin, device: 'd4' }, anon)).status, 200, 'после опечаток в форме вход открыт');
   } finally { server.close(); }
@@ -156,5 +155,42 @@ test('подбор по разным фамилиям: адрес закрыва
     await assert.rejects(ok('77.7.7.7', 'bek-2', t1 + 1000), (e) => e.status === 429 && /личн/i.test(e.message), 'вход по коду временно закрыт для всех, ученику сказано про личную ссылку');
     assert.equal((await call('POST', '/api/enter/device', { device: 'bek-1' }, anon)).data.who[0]?.name, 'Беков Тимур', 'знакомое устройство при этом входит');
     assert.equal((await ok('77.7.7.7', 'bek-2', t1 + enter.ALL_WINDOW + 1000)).name, 'Беков Тимур', 'через час вход по коду открыт');
+  } finally { server.close(); }
+});
+
+// Общий экран входа (docs/UX.md §5я): одного кода хватает; фамилию спрашивают, только когда код совпал у двух учеников
+const fresh = async () => (await getDb()).run("DELETE FROM rate_limits WHERE key LIKE 'enter:%'"); // счётчики подбора общие на весь файл
+test('только код: шесть цифр открывают кабинет; неверный код считается попыткой подбора; устройство запомнено', async () => {
+  const { call, server } = await startServer();
+  try {
+    await fresh();
+    const { st } = await setup(call, 'Асанова Алина\nБеков Тимур');
+    const pin = st['Беков'].pin;
+    const r = await call('POST', '/api/enter/code', { code: pin, device: 'only-code-1' }, anon);
+    assert.equal(r.status, 200);
+    assert.equal(r.data.name, 'Беков Тимур');
+    assert.equal((await call('GET', `/api/me/${r.data.k}/cabinet`, undefined, anon)).status, 200, 'ключ открывает кабинет');
+    assert.equal((await call('POST', '/api/enter/device', { device: 'only-code-1' }, anon)).data.who[0].name, 'Беков Тимур', 'устройство запомнено');
+    const taken = new Set((await (await getDb()).all('SELECT pin FROM students')).map((x) => x.pin));
+    let wrong = 100000; while (taken.has(String(wrong))) wrong++;
+    const bad = await call('POST', '/api/enter/code', { code: String(wrong), device: 'only-code-2' }, anon);
+    assert.deepEqual([bad.status, bad.data.field], [401, 'code']);
+    assert.match(bad.data.error, /^Код не подошёл/);
+    for (let i = 1; i < enter.TRIES.device; i++) await call('POST', '/api/enter/code', { code: String(wrong), device: 'only-code-2' }, anon);
+    assert.equal((await call('POST', '/api/enter/code', { code: pin, device: 'only-code-2' }, anon)).status, 429, 'с устройства после неверных попыток не входит и верный код');
+  } finally { server.close(); }
+});
+
+test('только код, а он совпал у двух учеников из разных групп: никого не впускаем, просим фамилию; с фамилией входит свой', async () => {
+  const { call, server } = await startServer();
+  try {
+    await fresh();
+    const a = await setup(call, 'Асанова Алина'), b = await setup(call, 'Беков Тимур');
+    const pin = a.st['Асанова'].pin;
+    await (await getDb()).run('UPDATE students SET pin = ? WHERE id = ?', [pin, b.st['Беков'].id]);
+    const r = await call('POST', '/api/enter/code', { code: pin, device: 'twin-1' }, anon);
+    assert.deepEqual([r.status, r.data.field, r.data.k], [409, 'lastName', undefined]);
+    const ok = await call('POST', '/api/enter/code', { code: pin, lastName: 'беков', device: 'twin-1' }, anon);
+    assert.deepEqual([ok.status, ok.data.name], [200, 'Беков Тимур']);
   } finally { server.close(); }
 });

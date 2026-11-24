@@ -743,9 +743,9 @@ ui('подсказки: при первом открытии группы — с
 });
 
 // 24.11 (Кирилл: «сделай красивый вход и скажи, как мне как ученику зайти»; docs/UX.md §5ю): /me/ без запомненной ссылки — вход, а не одна фраза.
-// Новое устройство — фамилия и код ученика; телефон, знакомый с урока, — «это вы?» и одна кнопка; «Выйти» забывает ученика на устройстве;
+// Новое устройство — один код ученика (общий экран входа, docs/UX.md §5я); телефон, знакомый с урока, — «это вы?» и одна кнопка; «Выйти» забывает ученика на устройстве;
 // преподаватель выдал новую ссылку — вместо красной строки вход заново
-ui('вход ученика без ссылки: фамилия и код, ошибки у полей; «Выйти»; знакомый телефон — «это вы?»; умершая ссылка — вход заново', async () => {
+ui('вход ученика без ссылки: один код, ошибка у поля; «Выйти»; знакомый телефон — «это вы?»; умершая ссылка — вход заново', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI вход', students: 'Садыкова Айгерим\nТокторов Нурлан', position: 'js/14' });
   const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
   const [aig, nur] = g.students;
@@ -757,25 +757,27 @@ ui('вход ученика без ссылки: фамилия и код, ош�
     // 1) новое устройство: форма; ошибки — у своих полей
     await evaluate("localStorage.removeItem('mlp_me'); localStorage.removeItem('mlp_device')");
     await cdp('Page.reload');
-    assert.ok(await waitFor("document.querySelector('#enForm [name=lastName]') && document.querySelector('#enForm [name=code]')"), 'новое устройство — форма: фамилия и код ученика');
+    assert.ok(await waitFor("document.querySelector('#enForm [name=code]') && document.querySelector('#enName').hidden"), 'новое устройство — одно поле: код; фамилию не спрашивают');
+    assert.ok(await evaluate("document.querySelector('.en-art .house') && document.querySelector('.en-staff').getAttribute('href') === '/teacher/'"), 'на входе дом и «Вход для сотрудников»');
+    assert.ok(await evaluate("document.querySelector('#enForm .action').getBoundingClientRect().bottom <= innerHeight"), 'кнопка «Войти» на первом экране телефона');
     assert.equal(await evaluate("document.querySelector('#meOut').hidden"), true, 'на странице входа «Выйти» нет');
     await tap('#enForm .action');
-    assert.ok(await waitFor("/Напишите фамилию/.test(document.querySelector('#enErrLastName').innerText)"), 'пустая форма — подсказка у фамилии');
-    await evaluate(`document.querySelector('[name=lastName]').value = 'токторов'; document.querySelector('[name=code]').value = '${nur.pin === '111111' ? '222222' : '111111'}'`);
+    assert.ok(await waitFor("/В коде 6 цифр/.test(document.querySelector('#enErrCode').innerText)"), 'пустая форма — подсказка у кода');
+    await evaluate(`document.querySelector('[name=code]').value = '${[nur.pin, aig.pin].includes('111111') ? '222222' : '111111'}'`);
     await tap('#enForm .action');
-    assert.ok(await waitFor("/не подошли/.test(document.querySelector('#enErrCode').innerText)"), 'неверный код — отказ у поля кода');
+    assert.ok(await waitFor("/Код не подошёл/.test(document.querySelector('#enErrCode').innerText)"), 'неверный код — отказ у поля кода');
     assert.equal(await evaluate("document.querySelector('[name=code]').getAttribute('aria-invalid')"), 'true');
     // поля от 16 px (телефон не увеличивает страницу при вводе), кнопка от 44 px, без прокрутки вбок
     assert.ok(await evaluate("[...document.querySelectorAll('#enForm .input')].every((i) => parseFloat(getComputedStyle(i).fontSize) >= 16) && document.querySelector('#enForm .action').getBoundingClientRect().height >= 44"), 'размеры полей и кнопки для телефона');
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'вход с телефона — без прокрутки вбок');
     await evaluate(`document.querySelector('[name=code]').value = '${nur.pin}'`);
     await tap('#enForm .action');
-    assert.ok(await waitFor("/Токторов/.test(document.querySelector('.me-who')?.textContent || '')"), 'фамилия и код — кабинет ученика');
+    assert.ok(await waitFor("/Токторов/.test(document.querySelector('.me-who')?.textContent || '')"), 'один код — кабинет ученика');
     assert.equal(await evaluate('location.pathname + location.search'), '/me/', 'ключа кабинета в адресе нет');
     // 2) «Выйти на этом устройстве»: снова вход; устройство забыто — «это вы?» не предлагается
     assert.equal(await evaluate("document.querySelector('#meOut').hidden"), false, 'в кабинете есть «Выйти на этом устройстве»');
     await tap('#meOut button'); // выход — вторым нажатием: случайное касание не выкидывает из кабинета
-    assert.ok(await waitFor("document.querySelector('#meOut button').innerText === 'Да, выйти' && /фамилия и код/.test(document.querySelector('#meOut p').innerText)"), 'первое нажатие — «Да, выйти» и чем это обернётся');
+    assert.ok(await waitFor("document.querySelector('#meOut button').innerText === 'Да, выйти' && /понадобится код/.test(document.querySelector('#meOut p').innerText)"), 'первое нажатие — «Да, выйти» и чем это обернётся');
     assert.ok(await evaluate("!!localStorage.getItem('mlp_me')"), 'после первого нажатия кабинет ещё открыт');
     await tap('#meOut button');
     assert.ok(await waitFor("document.querySelector('#enForm') && !document.querySelector('.en-q')"), 'после «Выйти» — форма входа');
