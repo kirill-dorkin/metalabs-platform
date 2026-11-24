@@ -138,7 +138,8 @@ test('тренировка: всё подтверждено и ничего не
   const t = today(pack, { states: st, taught: ['tea/01'], seed: 'u1' });
   assert.deepEqual(t.items, []);
   assert.equal(t.done, true);
-  assert.deepEqual(summary(pack, { states: st, taught: ['tea/01'], now: T0 + DAY }), { total: 2, confirmed: 2, due: 0, soon: 2, levels: { intro: 2 } });
+  assert.deepEqual(summary(pack, { states: st, taught: ['tea/01'], now: T0 + DAY }), { total: 2, confirmed: 2, due: 0, soon: 0, levels: { intro: 2 } });
+  assert.equal(summary(pack, { states: states(pack, answers, T0 + 5 * DAY), taught: ['tea/01'], now: T0 + 5 * DAY }).soon, 2, 'срок истекает до следующего урока (3 урока в неделю: ближайшие 2,3 дня)');
   const later = summary(pack, { states: states(pack, answers, T0 + 9 * DAY), taught: ['tea/01'], now: T0 + 9 * DAY });
   assert.equal(later.confirmed, 0, 'сроки истекли: цифра прогресса уменьшилась');
   assert.equal(later.due, 2);

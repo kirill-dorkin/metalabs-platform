@@ -133,10 +133,13 @@ export async function answer(token, { item, answer: given } = {}, now = Date.now
   const answers = [...before, { skill: it.skill, at: now, ok: g.ok, how: it.how, retry, item: it.id }];
   const q = queue(c, answers, now, false);
   // где это объясняли: экран урока (ссылка урока в режиме «сам»)
+  // (у вопроса старого теста слайд указан; у нового упражнения берётся первый слайд, объясняющий его навык)
   let where = null;
-  if (!g.ok && it.scene) {
-    const link = (await passedLinks(c.group.id, now)).find((x) => x.lesson === it.lesson);
-    if (link) where = { lesson: it.lesson, name: link.name, path: `${link.path}#${encodeURIComponent(it.scene)}` };
+  const lesson = c.P.lessons[it.lesson];
+  const slide = it.scene || lesson.scenes.find((s) => s.must && s.at !== undefined && kit.EXPLAINS.has(s.role) && s.skills.includes(it.skill))?.id;
+  if (!g.ok && slide) {
+    const link = (await passedLinks(c.group.id, now)).find((x) => x.lesson === (lesson.deck || it.lesson));
+    if (link) where = { lesson: link.lesson, name: link.name, path: `${link.path}#${encodeURIComponent(slide)}` };
   }
   return { ok: g.ok, right: g.right, explain: g.explain, retry, where, skill: skillView(c.P, it.skill, q.states[it.skill] || kit.NEW), summary: q.summary, today: q.today };
 }

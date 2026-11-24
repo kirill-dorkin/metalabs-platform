@@ -40,8 +40,8 @@ html:has(.me-in) { --frame: #f4f3fa; --well: #f4f3fa; --mint: #cdf4dc; --mint-t:
 html.dark:has(.me-in) { --frame: #000; --bg: #000; --surface: #141416; --well: #1d1d21; --line: #232328; --line-2: #36363d; --hover: #1d1d21; --lav: #2a2342; --lav-t: #cfc3ff; }
 html:has(.me-in) body { background: var(--frame); }
 /* подложка окна (её видно, когда страницу тянут за верхний край и она «пружинит») — цвета верха неба, а не чёрная: на мгновение не мелькает чужой фон */
-html:has(.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"])) { background: #cfe5fb; }
-html.dark:has(.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"])) { background: #171b3a; }
+html:has(.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"], [data-view="train"], [data-view="skills"])) { background: #cfe5fb; }
+html.dark:has(.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"], [data-view="train"], [data-view="skills"])) { background: #171b3a; }
 html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent); } /* матовое стекло: полупрозрачная поверхность, фон под ней размыт */
 .me.me-in { max-width: none; padding: 0; gap: 0; align-content: start; min-height: 100svh; }
 /* меню на виду всегда: на телефоне строка со знаком уезжает при прокрутке, строка меню остаётся (top: -56px — высота первой строки) */
@@ -71,7 +71,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-notes b { font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
 .me-notes li span { color: var(--muted); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
 .me-notes .me-link { margin: -12px 0; padding: 12px 0; text-decoration: none; }
-.me-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.me-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .me-nav a { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 0 4px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; touch-action: manipulation; }
 .me-nav svg { display: none; flex: none; }
 .me-nav a[aria-current] { color: var(--text); border-bottom-color: var(--brand); }
@@ -92,7 +92,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 /* ───────── главная (§5д2): сцена и полоса ─────────
    Сцена — единственная поверхность страницы: небо экрана входа, слева дело, справа картинка цели. Полоса под ней лежит на фоне страницы */
 .me-home { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; box-sizing: border-box; }
-.me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"]) { overflow-x: clip; } /* небо с облаками шире колонки: лишнее обрезается, прокрутки вбок нет */
+.me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"], [data-view="train"], [data-view="skills"]) { overflow-x: clip; } /* небо с облаками шире колонки: лишнее обрезается, прокрутки вбок нет */
 .me-sky, .me-band { position: relative; z-index: 1; }
 /* живое небо во всю ширину окна: облака, ночью звёзды, днём птицы. Только украшение: не читается и не нажимается */
 .me-fx { position: absolute; left: 50%; top: -92px; width: 100vw; height: 560px; margin-left: -50vw; overflow: hidden; pointer-events: none; }
@@ -143,8 +143,8 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-in[data-view="home"] .me-page { max-width: none; }
 /* небо идёт на всю высоту страницы (главная, «Путь», страница урока): перелив сверху донизу; ночью — звёзды по всей высоте
    (пять слоёв точек с разным шагом: повтор не читается). Голого чёрного фона под небом нет */
-.me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"]) { background: linear-gradient(180deg, #cfe5fb 0%, #e6e3ff 28%, #efe9ff 62%, #d9e8fb 100%); }
-.dark .me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"]) { background:
+.me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"], [data-view="train"], [data-view="skills"]) { background: linear-gradient(180deg, #cfe5fb 0%, #e6e3ff 28%, #efe9ff 62%, #d9e8fb 100%); }
+.dark .me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"], [data-view="train"], [data-view="skills"]) { background:
   radial-gradient(circle, rgb(255 255 255 / .7) 0 1px, transparent 1.7px) 40px 90px / 610px 610px,
   radial-gradient(circle, rgb(255 255 255 / .45) 0 1px, transparent 1.7px) 210px 30px / 430px 430px,
   radial-gradient(circle, rgb(255 255 255 / .55) 0 1.2px, transparent 1.9px) 320px 400px / 770px 770px,
@@ -429,3 +429,98 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 @media (prefers-reduced-motion: reduce) { .h-new { animation: none; } .me .action, .me-isl, .me-l > summary::after, .me-dlg, .me-scene, .me-pill, .me-kind span, .me-yt-big, .me-yt-bar button, .me-open, .me-tool { transition: none; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .me-h1 { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
+
+/* ───────── тренажёр и навыки (docs/UX.md §5з2): данные движка-конструктора, web/me/learn.js ─────────
+   Одно упражнение на матовом стекле поверх неба, одна яркая кнопка: «Проверить», потом «Дальше». Ошибка в тренировке
+   не тревога: объяснение на жёлтом, а не на красном. Всё, на что нажимают, не ниже 44; поле ввода 16px, чтобы телефон не увеличивал страницу. */
+.me-in:is([data-view="train"], [data-view="skills"]) .me-page { max-width: 600px; }
+.tr-wait { padding: 24px 4px; }
+.tr-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px; border-radius: 20px; background: var(--glass); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent); }
+.tr-card :is(code, pre), .tr-chip.mono, .tr-input.mono { font-family: var(--mono); font-weight: 400; } /* код моноширинным: l, I, 1 и 0, O в нём различимы */
+.tr-top { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tr-bar { flex: 1; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+.tr-bar i { display: block; height: 100%; border-radius: 3px; background: var(--brand); transform-origin: left; transform: scaleX(var(--p)); transition: transform .25s cubic-bezier(.23, 1, .32, 1); }
+.tr-skill { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 13px; line-height: 18px; }
+.tr-skill b { font-weight: 600; }
+.tr-skill span { color: var(--muted); }
+.me .tr-task { font-size: 18px; line-height: 1.35; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+.tr-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.tr-code { margin: 0; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--text) 7%, transparent); font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
+/* варианты ответа и строки кода: выбранное обведено цветом бренда */
+.tr-opts { display: grid; gap: 8px; }
+.tr-lines { display: grid; gap: 4px; }
+.tr-opt, .tr-line, .tr-chip, .tr-gap { box-sizing: border-box; border: 0; background: var(--surface); color: var(--text); cursor: pointer; touch-action: manipulation; box-shadow: inset 0 0 0 1px var(--line-2); transition: transform .12s cubic-bezier(.23, 1, .32, 1), box-shadow .15s, background-color .15s; }
+.tr-opt, .tr-line { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; }
+.tr-opt { min-height: 48px; padding: 10px 14px; border-radius: 12px; font: 500 14px/1.4 var(--font); }
+.tr-line { min-height: 44px; padding: 6px 12px; border-radius: 10px; font-size: 14px; line-height: 1.5; }
+.tr-line i { flex: none; width: 18px; color: var(--muted); font: 500 12px/1 var(--font); text-align: right; }
+.tr-line code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.tr-opt:active, .tr-line:active, .tr-chip:active, .tr-gap:active { transform: scale(.97); }
+.tr-opt[aria-checked="true"], .tr-line[aria-checked="true"] { background: var(--brand-soft); box-shadow: inset 0 0 0 2px var(--brand); }
+.tr-opt:disabled, .tr-line:disabled, .tr-gap:disabled { cursor: default; color: var(--text); opacity: 1; }
+:is(.tr-opt, .tr-line):disabled:not(.ok, .bad, [aria-checked="true"]) { color: var(--muted); }
+:is(.tr-opt, .tr-line).ok { background: var(--ok-bg); box-shadow: inset 0 0 0 2px var(--ok); }
+:is(.tr-opt, .tr-line).bad { background: var(--warn-bg); box-shadow: inset 0 0 0 2px var(--warn); }
+:is(.tr-opt, .tr-line, .tr-chip, .tr-gap, .tr-sum):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* кусочки: нажал, кусочек встал в ответ; нажал в ответе, вернулся */
+.tr-pool, .tr-answer { display: flex; flex-wrap: wrap; gap: 8px; }
+.tr-pool.rows, .tr-answer.rows { display: grid; grid-template-columns: minmax(0, 1fr); }
+.tr-answer { align-content: flex-start; min-height: 62px; padding: 8px; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--text) 22%, transparent); }
+.tr-ph { align-self: center; padding: 0 6px; color: var(--muted); font-size: 13px; line-height: 44px; }
+.tr-chip { min-height: 44px; padding: 8px 14px; border-radius: 10px; font: 500 14px/1.4 var(--font); text-align: left; overflow-wrap: anywhere; box-shadow: inset 0 0 0 1px var(--line-2), 0 1px 0 var(--line-2); }
+.tr-chip.mono { font-weight: 400; }
+/* пропуски в коде и пары: пустой пропуск обведён, заполненный залит */
+.tr-gaps { line-height: 52px; }
+.tr-gap { display: inline-block; min-width: 64px; min-height: 44px; margin: 0 2px; padding: 4px 10px; vertical-align: middle; border-radius: 10px; font: inherit; line-height: 1.4; box-shadow: inset 0 0 0 1.5px var(--brand); }
+.tr-gap.full { background: var(--brand-soft); }
+.tr-pairs { display: grid; gap: 8px; }
+.tr-pair { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 8px; align-items: center; font-size: 14px; line-height: 1.4; }
+.tr-gap.wide { width: 100%; margin: 0; text-align: left; font: 500 13px/1.35 var(--font); }
+.tr-input { box-sizing: border-box; width: 100%; min-height: 48px; padding: 10px 14px; border: 0; border-radius: 12px; background: var(--surface); color: var(--text); font: 500 16px/1.4 var(--font); box-shadow: inset 0 0 0 1px var(--line-2); }
+.tr-input:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+/* объяснение после ответа: появляется снизу */
+.tr-res { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: start; padding: 14px; border-radius: 14px; font-size: 14px; line-height: 1.5; transition: opacity .2s ease, transform .25s cubic-bezier(.23, 1, .32, 1); }
+@starting-style { .tr-res { opacity: 0; transform: translateY(8px); } }
+.tr-res.ok { background: var(--ok-bg); }
+.tr-res.no { background: var(--warn-bg); }
+.tr-res > b { font-size: 16px; font-weight: 600; }
+.tr-res.ok > b { color: var(--ok); }
+.tr-res.no > b { color: var(--warn); }
+.tr-right { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; width: 100%; }
+.tr-right span { color: var(--muted); font-size: 12px; line-height: 16px; }
+.tr-right .tr-code { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.tr-res .me-link { margin: 0; padding: 12px 0; text-decoration: none; white-space: normal; }
+.tr-fail { color: var(--bad); font-size: 13px; }
+.me .tr-go { width: 100%; }
+.me .tr-go:disabled { opacity: .45; cursor: default; }
+/* итог дня: сколько навыков подтверждено, ачивки, рейтинг недели */
+.tr-end { gap: 16px; }
+.tr-sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; min-height: 44px; padding: 14px; border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; box-shadow: inset 0 0 0 1px var(--line); }
+.me .tr-sum b, .me .tr-count b { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.tr-sum span { grid-column: 1; color: var(--muted); font-size: 13px; line-height: 18px; }
+.tr-sum em { grid-area: 1 / 2 / 3 / 3; color: var(--brand-text); font-style: normal; font-weight: 600; font-size: 13px; }
+.me .tr-card h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+.tr-ach ul, .tr-rate ol, .tr-les ul { list-style: none; margin: 0; padding: 0; }
+.tr-ach { display: grid; gap: 8px; }
+.tr-ach ul { display: flex; flex-wrap: wrap; gap: 6px; }
+.tr-ach li { padding: 6px 10px; border-radius: 999px; background: var(--lav); color: var(--lav-t); font-size: 12px; line-height: 16px; font-weight: 600; }
+.tr-rate { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: start; }
+.tr-rate ol { display: grid; gap: 4px; width: 100%; }
+.tr-rate li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 36px; padding: 0 10px; border-radius: 10px; font-size: 14px; }
+.tr-rate li.me { background: var(--lav); color: var(--lav-t); font-weight: 600; }
+.tr-rate li i { color: var(--muted); font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; }
+.tr-rate li.gap { min-height: 16px; color: var(--muted); }
+.tr-rate li b { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* навыки: точка состояния, название, уровень и срок годности */
+.tr-count { font-size: 14px; }
+.tr-count b { margin-right: 6px; }
+.tr-les { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
+.me .tr-les h2 { font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0; }
+.tr-les li { display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: 0 10px; align-items: baseline; padding: 6px 0; font-size: 14px; line-height: 1.4; }
+.tr-les li i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--text) 22%, transparent); }
+.tr-les li em { grid-column: 2; color: var(--muted); font-style: normal; font-size: 12px; line-height: 16px; }
+.tr-les li:is(.lv-intro, .lv-consolidating, .lv-mastered) i { background: var(--ok); }
+.tr-les li:is(.due, .lv-weak) i { background: #ffb020; }
+.tr-les li:is(.due, .lv-weak) em { color: var(--warn); }
+@media (hover: hover) and (pointer: fine) { :is(.tr-opt, .tr-line, .tr-chip):hover:not(:disabled, [aria-checked="true"]) { background: var(--surface-2); } .tr-sum:hover em { text-decoration: underline; } }
+@media (prefers-reduced-motion: reduce) { .tr-res, .tr-bar i { transition: none; } :is(.tr-opt, .tr-line, .tr-chip, .tr-gap):active { transform: none; } }

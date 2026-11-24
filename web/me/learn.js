@@ -1,0 +1,203 @@
+// Тренажёр и навыки ученика (docs/ENGINE-TZ.md, разделы 7 и 11; данные: docs/ENGINE-API.md).
+// Экран ничего не считает: что показать, верен ли ответ, какой уровень у навыка и что дальше, присылает движок (engine/kit)
+// через сервер. Здесь только показ и нажатия. Одно упражнение на экране, одна яркая кнопка: «Проверить», потом «Дальше».
+import { esc } from '/app/core.js';
+
+const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
+const date = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+const GAP = '___';
+const isCode = (t) => /[<>{}=;]|^\w+\(|^[-.\w]+\.(html|css|js|txt|docx)$/.test(String(t));
+const label = (t) => (isCode(t) ? `<code>${esc(t)}</code>` : esc(t));
+
+let io = null;      // { get, post, look, render }: запросы и перерисовка кабинета (web/me/me.js)
+let D = null;       // экран «Тренировка» с сервера
+let SK = null;      // экран «Навыки» с сервера
+let sel = null;     // что ученик выбрал в текущем упражнении
+let res = null;     // ответ сервера на проверку
+let shown = null;   // упражнение, на которое ученик уже ответил: остаётся на экране, пока он читает объяснение
+let made = 0;       // сколько ответов дано за это посещение (для полосы «сделано»)
+let busy = false, fail = '';
+
+export const init = (x) => { io = x; };
+export const count = () => (D ? D.today.items.length : 0);
+const cur = () => shown || D?.today.items[0] || null;
+
+// выбор в упражнении: с чего начинается и готов ли ответ
+function fresh(it) {
+  if (!it) return null;
+  if (it.type === 'multi') return [];
+  if (it.type === 'order') return [];
+  if (it.type === 'gaps') return Array(it.code.split(GAP).length - 1).fill(null);
+  if (it.type === 'pairs') return Array(it.left.length).fill(null);
+  if (it.type === 'output' || it.type === 'write') return '';
+  return null;
+}
+const ready = (it) => (it.type === 'choice' || it.type === 'bug' ? sel !== null : it.type === 'multi' || it.type === 'order' ? sel.length > 0
+  : it.type === 'gaps' || it.type === 'pairs' ? sel.every((x) => x !== null) : String(sel).trim() !== '');
+// ответ уходит на сервер словами: текст варианта, кусочки по порядку
+const pool = (it) => (it.type === 'order' ? it.parts : it.type === 'gaps' ? it.chips : it.right);
+const answerOf = (it) => (it.type === 'multi' ? sel.map((i) => it.options[i]) : it.type === 'choice' ? it.options[sel]
+  : it.type === 'order' || it.type === 'gaps' || it.type === 'pairs' ? sel.map((i) => pool(it)[i]) : it.type === 'bug' ? sel : sel);
+
+export async function load(what) {
+  fail = '';
+  try {
+    if (what === 'skills') SK = await io.get('/learn/skills');
+    else { D = await io.get('/learn' + (what === 'more' ? '?more=1' : '')); shown = null; res = null; sel = fresh(cur()); }
+  } catch (e) { fail = e.message || 'Нет связи: попробуйте ещё раз'; }
+  io.render();
+}
+
+// ───────── упражнение
+const code = (text) => `<pre class="tr-code"><code>${esc(text)}</code></pre>`;
+const chip = (it, i, attr) => `<button type="button" class="tr-chip${isCode(pool(it)[i]) ? ' mono' : ''}" ${attr}="${i}">${esc(pool(it)[i])}</button>`;
+const free = (it) => pool(it).map((_, i) => i).filter((i) => !sel.includes(i));
+
+function body(it) {
+  const t = it.type, off = res ? ' disabled' : '';
+  if (t === 'choice' || t === 'multi') {
+    const on = (i) => (t === 'multi' ? sel.includes(i) : sel === i);
+    // после проверки: верный вариант отмечен зелёным, выбранный неверный жёлтым
+    const mark = (o, i) => (!res ? '' : [].concat(res.right).includes(o) ? ' ok' : on(i) ? ' bad' : '');
+    return `${it.code ? code(it.code) : ''}<div class="tr-opts" role="${t === 'multi' ? 'group' : 'radiogroup'}" aria-label="Варианты ответа">${it.options.map((o, i) =>
+      `<button type="button" class="tr-opt${mark(o, i)}" role="${t === 'multi' ? 'checkbox' : 'radio'}" aria-checked="${on(i)}" data-opt="${i}"${off}>${label(o)}</button>`).join('')}</div>`;
+  }
+  if (t === 'bug') {
+    return `<div class="tr-lines" role="radiogroup" aria-label="Строки кода">${it.code.split('\n').map((line, i) =>
+      `<button type="button" class="tr-line${!res ? '' : res.right === i + 1 ? ' ok' : sel === i + 1 ? ' bad' : ''}" role="radio" aria-checked="${sel === i + 1}" data-line="${i + 1}"${off}><i>${i + 1}</i><code>${esc(line) || ' '}</code></button>`).join('')}</div>`;
+  }
+  if (t === 'order') {
+    return `${it.before ? code(it.before) : ''}<div class="tr-answer${it.inline ? '' : ' rows'}" aria-label="Ваш ответ">${sel.length ? sel.map((i) => chip(it, i, 'data-un')).join('') : '<span class="tr-ph">Нажимайте на кусочки по порядку</span>'}</div>
+      ${it.after ? code(it.after) : ''}<div class="tr-pool${it.inline ? '' : ' rows'}" aria-label="Кусочки">${free(it).map((i) => chip(it, i, 'data-pick')).join('')}</div>`;
+  }
+  if (t === 'gaps') {
+    const parts = it.code.split(GAP);
+    return `<pre class="tr-code tr-gaps"><code>${parts.map((p, k) => esc(p) + (k < parts.length - 1
+      ? `<button type="button" class="tr-gap${sel[k] === null ? '' : ' full'}" data-slot="${k}" aria-label="Пропуск ${k + 1}${sel[k] === null ? ': пусто' : ': ' + esc(it.chips[sel[k]])}"${off}>${sel[k] === null ? '&nbsp;' : esc(it.chips[sel[k]])}</button>` : '')).join('')}</code></pre>
+      <div class="tr-pool" aria-label="Плашки">${free(it).map((i) => chip(it, i, 'data-pick')).join('')}</div>`;
+  }
+  if (t === 'pairs') {
+    return `<div class="tr-pairs">${it.left.map((l, k) => `<div class="tr-pair"><span>${label(l)}</span>
+      <button type="button" class="tr-gap wide${sel[k] === null ? '' : ' full'}" data-slot="${k}" aria-label="Пара для «${esc(l)}»${sel[k] === null ? ': пусто' : ': ' + esc(it.right[sel[k]])}"${off}>${sel[k] === null ? '&nbsp;' : esc(it.right[sel[k]])}</button></div>`).join('')}</div>
+      <div class="tr-pool rows" aria-label="Варианты">${free(it).map((i) => chip(it, i, 'data-pick')).join('')}</div>`;
+  }
+  // написать самому: телефон не должен «исправлять» код (заглавная буква, автозамена, проверка орфографии)
+  const hint = t === 'output' ? 'Текст, как на странице' : 'Ваш код';
+  return `${it.code ? code(it.code) : ''}${it.before ? code(it.before) : ''}
+    <input class="tr-input${t === 'write' ? ' mono' : ''}" id="trIn" type="text" value="${esc(sel)}" placeholder="${hint}" aria-label="${hint}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"${res ? ' readonly' : ''}>
+    ${it.after ? code(it.after) : ''}`;
+}
+
+const rightText = (r) => (Array.isArray(r) ? r.join('\n') : String(r));
+function feedback(it) {
+  const s = res.skill;
+  // «знакомо»: ответ верный, но навык подтверждается видом сложнее (собрать или написать самому): следующее упражнение будет таким
+  const state = s.confirmed ? `Навык «${esc(s.title)}»: ${esc(s.label)}${s.validUntil ? ', годен до ' + date(s.validUntil) : ''}.` : res.ok ? `Навык «${esc(s.title)}»: ${esc(s.label)}. До подтверждения остался шаг сложнее.` : '';
+  return `<div class="tr-res ${res.ok ? 'ok' : 'no'}" role="status"><b>${res.ok ? 'Верно' : 'Пока нет'}</b><p>${esc(res.explain)}</p>
+    ${res.ok || ['choice', 'multi', 'bug'].includes(it.type) ? '' : `<div class="tr-right"><span>Верный ответ</span>${code(rightText(res.right))}</div>` /* у выбора верный вариант уже отмечен в списке */}
+    ${res.ok && res.retry ? '<p class="me-hint">Это упражнение сегодня уже было. Навык подтвердит другое упражнение или ответ в другой день.</p>' : state ? `<p class="me-hint">${state}</p>` : ''}
+    ${res.where ? `<a class="me-link" href="${esc(res.where.path)}">Где это объясняли: ${esc(res.where.name)}</a>` : ''}</div>`;
+}
+
+function exercise(it) {
+  const left = D.today.items.length, all = made + left; // после ответа очередь уже новая: left — сколько осталось
+  return `<section class="tr-card" aria-labelledby="trTask">
+    <div class="tr-top"><div class="tr-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="${made}" aria-label="Сделано ${made} из ${all}"><i style="--p:${all ? made / all : 0}"></i></div><span>${left ? `осталось ${left}` : 'последнее'}</span></div>
+    <p class="tr-skill"><b>${esc(it.skillTitle)}</b><span>${esc(it.why)}</span></p>
+    <h2 class="tr-task" id="trTask">${esc(it.text)}</h2>
+    <div class="tr-body" data-type="${it.type}" data-item="${esc(it.id)}">${body(it)}</div>
+    ${res ? feedback(it) : ''}
+    ${fail ? `<p class="tr-fail" role="alert">${esc(fail)}</p>` : ''}
+    <button type="button" class="action tr-go" id="trGo"${res || ready(it) ? '' : ' disabled'}>${res ? 'Дальше' : 'Проверить'}</button>
+  </section>`;
+}
+
+// ───────── когда упражнений нет: итог дня, ачивки, рейтинг недели
+function rating(r) {
+  if (!r || (!r.on && !r.out)) return '';
+  if (r.out) return `<div class="tr-rate"><h3>Рейтинг недели</h3><p class="me-hint">Вы не участвуете. Ваши баллы никто не видит.</p><button type="button" class="me-link" data-rate="on">Участвовать</button></div>`;
+  const row = (x) => `<li${x.me ? ' class="me"' : ''}><i>${x.place}</i><span>${esc(x.name)}${x.me ? ' (вы)' : ''}</span><b>${x.score}</b></li>`;
+  return `<div class="tr-rate"><h3>Рейтинг недели</h3><p class="me-hint">Баллы за эту неделю: подтверждённые навыки и сданные шаги практики. В понедельник все начинают с нуля.</p>
+    <ol>${r.top.map(row).join('')}${r.near.length ? `<li class="gap" aria-hidden="true">…</li>${r.near.map(row).join('')}` : ''}</ol>
+    <button type="button" class="me-link" data-rate="off">Не участвовать</button></div>`;
+}
+function finish() {
+  const t = D.today, s = D.summary, g = D.game;
+  const head = !s.total ? ['Тренажёр откроется после первого урока', 'Здесь будут короткие упражнения по навыкам уроков: с телефона, на несколько минут в день.']
+    : t.more ? ['Дневная порция готова', `На сегодня хватит. Навыков на следующие дни: ${t.more}. Они придут сами, по порядку.`]
+      : ['На сегодня всё', 'Все навыки, которым пора, подтверждены. Новые упражнения появятся, когда у навыка подойдёт срок или пройдёт следующий урок.'];
+  return `<section class="tr-card tr-end"><h2 class="tr-task">${head[0]}</h2><p class="me-hint">${head[1]}</p>
+    ${t.more ? '<button type="button" class="action secondary" data-more>Потренироваться ещё</button>' : ''}
+    ${s.total ? `<a class="tr-sum" href="#/skills"><b>${s.confirmed} из ${s.total}</b><span>навыков подтверждено${s.soon ? ` · у ${s.soon} срок истекает до следующего урока` : ''}</span><em>Мои навыки</em></a>` : ''}
+    ${g.earned.length ? `<div class="tr-ach"><h3>Ачивки: ${g.earned.length} из ${g.catalog.length}</h3><ul>${g.earned.map((a) => `<li title="${esc(a.text)}">${esc(a.title)}</li>`).join('')}</ul></div>` : ''}
+    ${rating(g.rating)}</section>`;
+}
+
+export function trainHtml() {
+  if (!D) return `<h1 class="sr">Тренажёр</h1><p class="me-hint tr-wait">${fail ? esc(fail) : 'Загружаю упражнения…'}</p>`;
+  const it = cur();
+  return `<h1 class="sr">Тренажёр</h1>${io.look ? '<p class="me-hint tr-wait">Это просмотр кабинета: ответы здесь не проверяются и не сохраняются.</p>' : ''}${it ? exercise(it) : finish()}`;
+}
+
+// ───────── «Навыки»: что умею, что пора подтвердить, до какого дня навык годен
+const LEVEL_ORDER = ['weak', 'new', 'seen', 'intro', 'consolidating', 'mastered'];
+export function skillsHtml() {
+  if (!SK) return `<h1 class="sr">Мои навыки</h1><p class="me-hint tr-wait">${fail ? esc(fail) : 'Загружаю навыки…'}</p>`;
+  const s = SK.summary;
+  const note = (k) => (k.due ? (k.level === 'weak' ? ' · потренируйте' : ' · пора подтвердить') : k.validUntil ? ' · годен до ' + date(k.validUntil) : k.level === 'seen' ? ' · подтвердите сборкой или кодом' : '');
+  return `<section class="tr-card tr-skills"><h1 class="tr-task">Мои навыки</h1>
+    ${s.total ? `<p class="tr-count"><b>${s.confirmed} из ${s.total}</b> подтверждено${s.due ? ` · пора подтвердить: ${s.due}` : ''}</p>
+      <p class="me-hint">У навыка есть срок годности. Подтвердили в срок: следующий срок длиннее. Не подтвердили: навык ждёт вас в тренажёре.</p>
+      <a class="action${s.due ? '' : ' secondary'}" href="#/train">${s.due ? 'Подтвердить в тренажёре' : 'Открыть тренажёр'}</a>` : '<p class="me-hint">Навыки появятся после первого урока.</p>'}
+    ${SK.lessons.map((l) => `<div class="tr-les"><h2>${esc(l.name)}. ${esc(l.title)}</h2><ul>${[...l.skills].sort((a, b) => LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level)).map((k) =>
+      `<li class="lv-${k.level}${k.due ? ' due' : ''}"><i aria-hidden="true"></i><span>${esc(k.title)}</span><em>${esc(k.label)}${note(k)}</em></li>`).join('')}</ul></div>`).join('')}</section>`;
+}
+
+// ───────── нажатия
+// после отрисовки: догрузить данные раздела и оживить поле ввода
+export function bind(root, view) {
+  if (view === 'skills') { if (!SK && !fail) load('skills'); return; }
+  if (!D && !fail) { load('train'); return; }
+  const it = cur(), input = root.querySelector('#trIn');
+  if (!input || res) return;
+  input.oninput = () => { sel = input.value; root.querySelector('#trGo').disabled = !ready(it); };
+  input.onkeydown = (e) => { if (e.key === 'Enter' && ready(it)) root.querySelector('#trGo').click(); };
+}
+
+// нажатие в разделе; true: нажатие наше, кабинету обрабатывать его не нужно
+export function click(e) {
+  const b = e.target.closest('button');
+  if (!b || !b.closest('.tr-card')) return false;
+  if (!busy) act(b);
+  return true;
+}
+async function act(b) {
+  const it = cur();
+  if (b.dataset.rate) { busy = true; await io.post('/learn/rating', { on: b.dataset.rate === 'on' }).catch(() => {}); busy = false; return load('train'); }
+  if (b.hasAttribute('data-more')) return load('more');
+  if (!it) return;
+  if (b.id === 'trGo') {
+    if (res) { shown = null; res = null; fail = ''; sel = fresh(cur()); io.render(); scrollTo(0, 0); return; } // «Дальше»: следующее из очереди сервера
+    busy = true; b.disabled = true; fail = '';
+    try {
+      const r = await io.post('/learn/answer', { item: it.id, answer: answerOf(it) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) fail = d.error || 'Не получилось проверить: попробуйте ещё раз';
+      else { res = d; shown = it; made++; D.summary = d.summary; D.today = d.today; SK = null; }
+    } catch { fail = 'Нет связи: попробуйте ещё раз'; }
+    busy = false; io.render();
+    if (res) document.querySelector('.tr-res')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    return;
+  }
+  if (res) return;
+  const n = (k) => Number(b.dataset[k]);
+  if (b.dataset.opt !== undefined) sel = it.type !== 'multi' ? n('opt') : sel.includes(n('opt')) ? sel.filter((x) => x !== n('opt')) : [...sel, n('opt')];
+  else if (b.dataset.line !== undefined) sel = n('line');
+  else if (b.dataset.pick !== undefined && it.type === 'order') sel = [...sel, n('pick')];
+  else if (b.dataset.pick !== undefined) { const k = sel.indexOf(null); if (k >= 0) sel = sel.map((x, i) => (i === k ? n('pick') : x)); } // плашка встаёт в первый пустой пропуск
+  else if (b.dataset.un !== undefined) sel = sel.filter((x) => x !== n('un'));
+  else if (b.dataset.slot !== undefined) sel = sel.map((x, i) => (i === n('slot') ? null : x)); // нажали на заполненный пропуск: плашка вернулась
+  else return;
+  io.render();
+}
+export const reset = () => { D = null; SK = null; res = null; shown = null; fail = ''; };

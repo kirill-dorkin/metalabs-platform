@@ -43,16 +43,18 @@ export function today(pack, { states = {}, taught = [], next = null, focus = [],
   return { items, minutes: round1(minutes), more, done: !items.length && !more };
 }
 
-// Сводка для ученика: подтверждено N из M и что истекает на этой неделе
+// Сводка для ученика: подтверждено N из M и у скольких навыков срок истекает до следующего урока
 export function summary(pack, { states = {}, taught = [], now = Date.now() } = {}) {
   const mine = taught.flatMap((l) => pack.lessons[l]?.skills || []);
-  const week = now + 7 * 864e5;
+  // «срок скоро истечёт»: до следующего урока (уроков в неделю pack.week: при трёх это чуть больше двух дней).
+  // Неделя не годится: у только что подтверждённого навыка весь срок 7 дней, он был бы «истекающим» сразу
+  const soon = now + (7 / pack.week) * 864e5;
   const s = mine.map((id) => states[id] || NEW);
   return {
     total: mine.length,
     confirmed: s.filter((x) => x.confirmed).length,
     due: s.filter((x) => x.due).length,
-    soon: s.filter((x) => x.confirmed && x.validUntil <= week).length, // истекает на этой неделе
+    soon: s.filter((x) => x.confirmed && x.validUntil <= soon).length,
     levels: s.reduce((acc, x) => { acc[x.level] = (acc[x.level] || 0) + 1; return acc; }, {}),
   };
 }

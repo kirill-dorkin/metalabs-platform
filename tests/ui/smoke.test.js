@@ -1643,7 +1643,7 @@ test('кабинет ученика: меню разделов, главная �
     // главная без карточек (docs/UX.md §5д2): четыре вещи — дело, уроки, картинка цели, следующий урок; расписания и списка заданий на ней нет
     assert.ok(await evaluate('document.querySelectorAll(".me-page .me-card, .me-sched, .me-todo").length === 0 && /Следующий урок/.test(document.querySelector(".me-do .me-label").textContent) && /JavaScript #15/.test(document.querySelector(".me-do-sub").textContent)'), 'на главной нет карточек, расписания и списка заданий; урок — главным в сцене');
     // полоса меню (docs/UX.md §5д2): по центру три раздела, текущий отмечен, у «Заданий» — сколько их; справа в одном стиле — дни подряд, уведомления, смена темы, профиль
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".me-nav a")].map((a) => a.querySelector("span").textContent)'), ['Главная', 'Путь', 'Задания'], 'меню: три раздела');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".me-nav a")].map((a) => a.querySelector("span").textContent)'), ['Главная', 'Путь', 'Тренажёр', 'Задания'], 'меню: четыре раздела');
     assert.ok(await evaluate('(() => { const t = [...document.querySelectorAll(".me-side > *")]; return !!document.querySelector(".me-side .me-streak") && !!document.querySelector("#bellBtn") && !!document.querySelector("#themeBtn") && /Асанова/.test(document.querySelector(".me-side a.me-ava").getAttribute("aria-label")) && t.every((e) => Math.round(e.getBoundingClientRect().height) === 44) && t.at(-1).getBoundingClientRect().right <= innerWidth; })()'), 'справа в полосе: дни подряд, уведомления, смена темы, профиль — одной высоты 44 и помещаются в строку');
     // уведомления — из того, что кабинет уже знает: следующий урок и несданное
     await tap('#bellBtn');
@@ -2034,6 +2034,110 @@ test('кабинет ученика глазами ученика: кнопка 
   }
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true);
   assert.deepEqual(errors(), []);
+});
+
+// 25.11 тренажёр и навыки (docs/ENGINE-TZ.md, разделы 7 и 11; docs/UX.md §5з2): экран показывает то, что прислал движок-конструктор.
+// Сценарий: ученик с телефона открывает «Тренажёр», отвечает неверно и верно, собирает код из кусочков, пишет код сам, смотрит навыки.
+test('тренажёр ученика с телефона: упражнение, проверка, объяснение, сборка из кусочков, свой код, «Навыки»', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI тренажёр', students: 'Алиев Тимур', position: 'html/02' });
+  const link = await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {});
+  const { pack } = await import('../../server/services/learn.js');
+  const P = await pack();
+  const api = `/api/me/${encodeURIComponent(link.token)}/learn`;
+  const rightOf = (it) => (it.type === 'choice' ? it.options[it.correct] : it.type === 'multi' ? it.correct.map((i) => it.options[i]) : it.type === 'pairs' ? it.pairs.map((p) => p[1])
+    : it.type === 'bug' ? it.line : it.type === 'order' ? it.lines : it.type === 'gaps' ? it.fills : it.type === 'output' ? [].concat(it.answer)[0] : it.accept[0]);
+  // ответить верно за ученика, пока первым в очереди не встанет упражнение нужного вида (лестница: узнал → собрал → написал)
+  const until = async (type) => {
+    for (let n = 0; n < 150; n++) {
+      const first = (await call('GET', api + '?more=1')).today.items[0];
+      if (!first || first.type === type) return first;
+      await call('POST', api + '/answer', { item: first.id, answer: rightOf(P.items[first.id]) });
+    }
+    return null;
+  };
+  const shown = () => evaluate('document.querySelector(".tr-body")?.dataset.item');
+  // упражнение на экране; если дневная порция уже исчерпана ответами выше, ученик нажимает «Потренироваться ещё»
+  const onScreen = async (id) => {
+    const q = `document.querySelector(".tr-body")?.dataset.item === ${JSON.stringify(id)}`;
+    if (!(await waitFor(`${q} || document.querySelector("[data-more]")`))) return false;
+    if (await evaluate(q)) return true;
+    await tap('[data-more]');
+    return waitFor(q);
+  };
+  const checks = async (what) => {
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".me-page button, .me-page a.action, .me-page a.tr-sum")].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 44).map((e) => e.className + " · " + Math.round(e.getBoundingClientRect().height))'), [], what + ': всё нажимаемое не ниже 44');
+    assert.deepEqual(await evaluate(FONT_SCAN), [], what + ': шрифты из шкалы, код моноширинным');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), what + ': без прокрутки вбок');
+  };
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 664, deviceScaleFactor: 2, mobile: true });
+  try {
+    const start = await until('choice'); // порядок упражнений у каждого ученика свой: доводим до выбора варианта
+    await open(link.path, { teacher: false });
+    assert.ok(await waitFor('document.querySelector(".me-nav a[href=\'#/train\']")'), 'в меню есть «Тренажёр»');
+    await tap('.me-nav a[href="#/train"]');
+    assert.ok(await waitFor('document.getElementById("app").dataset.view === "train" && document.querySelector(".tr-card .tr-task")') && await onScreen(start.id), 'тренажёр: упражнение на экране');
+    assert.ok(await evaluate('document.querySelector(".me-nav a[aria-current] span").textContent === "Тренажёр" && document.querySelector("#trGo").disabled && document.querySelector("#trGo").textContent === "Проверить"'), 'одна кнопка «Проверить», пока ответ не выбран, она выключена');
+    assert.ok(await evaluate('!!document.querySelector(".tr-skill b").textContent && !!document.querySelector(".tr-skill span").textContent && /осталось \\d+|последнее/.test(document.querySelector(".tr-top span").textContent)'), 'видно навык, причину и сколько осталось');
+    await checks('упражнение');
+
+    // неверный ответ: «Пока нет», объяснение, верный вариант отмечен
+    const first = await shown(), it = P.items[first];
+    assert.equal(it.type, 'choice');
+    const wrong = it.options.find((_, i) => i !== it.correct);
+    await evaluate(`[...document.querySelectorAll(".tr-opt")].find((b) => b.textContent === ${JSON.stringify(wrong)}).click()`);
+    assert.ok(await waitFor('!document.querySelector("#trGo").disabled'), 'выбрали вариант: «Проверить» включилась');
+    await tap('#trGo');
+    assert.ok(await waitFor('document.querySelector(".tr-res.no")'), 'ответ проверен');
+    assert.ok(await evaluate(`/Пока нет/.test(document.querySelector(".tr-res b").textContent) && document.querySelector(".tr-res p").textContent === ${JSON.stringify(it.explain)} && document.querySelector(".tr-opt.ok").textContent === ${JSON.stringify(it.options[it.correct])} && !!document.querySelector(".tr-opt.bad") && document.querySelector("#trGo").textContent === "Дальше"`), 'объяснение, верный вариант отмечен, кнопка стала «Дальше»');
+    assert.ok(await evaluate('[...document.querySelectorAll(".tr-opt")].every((b) => b.disabled)'), 'после проверки ответ не поменять');
+    await checks('объяснение после ошибки');
+    await tap('#trGo');
+    assert.ok(await waitFor(`document.querySelector(".tr-body") && document.querySelector(".tr-body").dataset.item !== ${JSON.stringify(first)} && !document.querySelector(".tr-res")`), '«Дальше»: следующее упражнение');
+    assert.equal(P.items[await shown()].skill, it.skill, 'после ошибки даётся другое упражнение того же навыка');
+
+    // сборка из кусочков: нажал, кусочек встал в ответ
+    const order = await until('order');
+    assert.ok(order, 'после «узнал» лестница даёт «собрал»');
+    await cdp('Page.reload');
+    assert.ok(await onScreen(order.id), 'упражнение на сборку на экране');
+    assert.ok(await evaluate('document.querySelector(".tr-answer .tr-ph") && document.querySelector("#trGo").disabled'), 'ответ пуст, «Проверить» выключена');
+    for (const line of P.items[order.id].lines) await evaluate(`[...document.querySelectorAll(".tr-pool .tr-chip")].find((b) => b.textContent === ${JSON.stringify(line)}).click()`);
+    assert.ok(await waitFor(`document.querySelectorAll(".tr-answer .tr-chip").length === ${P.items[order.id].lines.length}`), 'кусочки встали в ответ по порядку нажатий');
+    await evaluate('document.querySelector(".tr-answer .tr-chip").click()');
+    assert.ok(await waitFor(`document.querySelectorAll(".tr-answer .tr-chip").length === ${P.items[order.id].lines.length - 1}`), 'нажали в ответе: кусочек вернулся');
+    await checks('сборка из кусочков');
+    // каждое нажатие перерисовывает упражнение: убираем кусочки по одному
+    for (let n = 0; n < 10 && await evaluate('document.querySelectorAll(".tr-answer .tr-chip").length'); n++) { await evaluate('document.querySelector(".tr-answer .tr-chip").click()'); await sleep(60); }
+    assert.ok(await waitFor('document.querySelectorAll(".tr-answer .tr-chip").length === 0'), 'ответ очищен');
+    for (const line of P.items[order.id].lines) { await evaluate(`[...document.querySelectorAll(".tr-pool .tr-chip")].find((b) => b.textContent === ${JSON.stringify(line)}).click()`); await sleep(60); }
+    await tap('#trGo');
+    assert.ok(await waitFor('document.querySelector(".tr-res.ok")'), 'собрано верно');
+
+    // написать код самому: навык «делать руками» подтверждается только так
+    const write = await until('write');
+    assert.ok(write, 'после «собрал» лестница даёт «написал»');
+    await cdp('Page.reload');
+    assert.ok(await onScreen(write.id) && await evaluate('!!document.querySelector("#trIn")'), 'упражнение «напишите код» на экране');
+    assert.ok(await evaluate('(() => { const i = document.querySelector("#trIn"); return i.getAttribute("autocapitalize") === "off" && i.getAttribute("spellcheck") === "false" && parseFloat(getComputedStyle(i).fontSize) >= 16; })()'), 'телефон не исправляет код и не увеличивает страницу при вводе');
+    await tap('#trIn');
+    await cdp('Input.insertText', { text: '  ' + P.items[write.id].accept[0] + ' ' });
+    assert.ok(await waitFor('!document.querySelector("#trGo").disabled'), 'ввели код: «Проверить» включилась');
+    await checks('ввод кода');
+    await tap('#trGo');
+    assert.ok(await waitFor('document.querySelector(".tr-res.ok")'), 'код принят (пробелы по краям не в счёт)');
+    assert.ok(await evaluate('/годен до/.test(document.querySelector(".tr-res").textContent)'), 'навык подтверждён: виден срок годности');
+
+    // «Навыки»: подтверждено N из M, у каждого навыка уровень и срок
+    await evaluate('location.hash = "#/skills"');
+    assert.ok(await waitFor('document.getElementById("app").dataset.view === "skills" && document.querySelectorAll(".tr-les li").length === 21'), '«Навыки»: 21 атомарный навык двух первых уроков');
+    assert.ok(await evaluate('/\\d+ из 21/.test(document.querySelector(".tr-count").textContent) && document.querySelectorAll(".tr-les").length === 2 && !!document.querySelector(".tr-les li.lv-intro") && /годен до/.test(document.querySelector(".tr-les li.lv-intro em").textContent)'), 'подтверждено N из 21; у подтверждённого навыка срок годности');
+    assert.ok(await evaluate('document.querySelector(".me-nav a[aria-current] span").textContent === "Тренажёр" && !!document.querySelector(".tr-skills a.action[href=\'#/train\']")'), 'из «Навыков» одна кнопка: в тренажёр');
+    await checks('«Навыки»');
+    // тёмная тема: тот же экран без поломок
+    await evaluate('document.querySelector("#themeBtn").click()');
+    await checks('«Навыки» в другой теме');
+    assert.deepEqual(errors(), []);
+  } finally { await cdp('Emulation.clearDeviceMetricsOverride'); }
 });
 
 // 24.11: у менеджера свой адрес /manager/ — преподаватель и владелец, открывшие его, попадают в свой кабинет /teacher/ с тем же разделом
