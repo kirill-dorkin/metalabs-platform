@@ -53,7 +53,7 @@ line('  Вставьте ключ из кабинета (группа → «Уч
 line('  Или введите пароль кабинета — на английской раскладке.');
 for (let i = 0; ; i++) {
   const v = (process.env.WA_KEY || process.env.WA_PASSWORD || (await ask('  Ключ или пароль: ', { hidden: true }))).trim();
-  if (/^\d{13}\.[A-Za-z0-9_-]{20,}$/.test(v)) { // ключ помощника
+  if (/^\d{13}\.[A-Za-z0-9_~-]+\.[A-Za-z0-9_-]{20,}$/.test(v)) { // ключ помощника: «срок.кто.подпись»
     cookie = 'ml_teacher=' + v;
     const me = await api('GET', '/api/teacher/me').catch(() => ({}));
     if (me.teacher) { line('  Вход по ключу — готово.'); break; }

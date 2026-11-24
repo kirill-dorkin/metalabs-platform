@@ -185,6 +185,7 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   // менеджер: поиск — раздел «Ученики» (одно поле на странице, без повтора сверху)
   if (role === 'manager') top.querySelector('.shell-find').remove();
   else mountFind(top.querySelector('.shell-find'));
+  if (role === 'teacher' || role === 'manager') top.querySelector('a[href="/teacher/#/admin"]').remove(); // копии базы — только руководителю и владельцу (сервер: 403)
   top.querySelector('[data-logout]').addEventListener('click', async () => {
     try { await fetch('/api/teacher/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* без сети — просто перезагрузим */ }
     location.href = '/teacher/';

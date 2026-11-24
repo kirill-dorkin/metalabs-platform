@@ -40,7 +40,7 @@ test('вход сотрудника: имя и роль в /me; неверный
   } finally { server.close(); }
 });
 
-test('общий пароль — вход владельца; старая метка входа (без id) — тоже владелец', async () => {
+test('общий пароль — вход владельца; ключ помощника владельца — тоже владелец', async () => {
   const { call, server } = await startServer();
   try {
     await call('POST', '/api/teacher/login', { password: 'secret' });

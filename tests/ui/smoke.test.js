@@ -737,6 +737,8 @@ ui('подсказки: при первом открытии группы — с
   assert.ok(await waitFor('document.querySelector(".tour .tour-tip")'), '«?» показывает подсказки снова');
   for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   assert.ok(await waitFor('!document.querySelector(".tour")'), 'Esc закрывает');
+  // закрыли раньше, чем браузер нарисовал кадр (24.11: тест менеджера изредка успевал и падал) — отложенный пересчёт места не падает
+  await evaluate('document.querySelector("[data-help]").click(); document.querySelector(".tour-skip").click(); new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
   assert.deepEqual(errors(), []);
 });
 
@@ -1537,6 +1539,10 @@ test('кабинет учителя: свой логин, 3 пункта мен�
     await evaluate(`(() => { document.querySelector('#login').value = 'ui-teacher'; document.querySelector('#pw').value = ${JSON.stringify(t.password)}; document.querySelector('#loginForm').requestSubmit(); })()`);
     assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 3'), 'меню учителя — 3 пункта');
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Мои группы', 'Уроки курса']);
+    // профиль учителя (24.11): «Базы» нет — копии всей базы сервер отдаёт только руководителю и владельцу; поиск ученика работает
+    assert.equal(await evaluate('document.querySelectorAll(".shell-top a[href=\\"/teacher/#/admin\\"]").length'), 0, 'учителю пункт «База» не показывается');
+    await evaluate(`(() => { const i = document.querySelector('.shell-find-in'); i.value = 'Асанова'; i.dispatchEvent(new Event('input')); })()`);
+    assert.ok(await waitFor("document.querySelector('.shell-find-list:not([hidden])')?.innerText.includes('UI моя группа')"), 'поиск ученика у учителя ищет');
     await evaluate(`location.hash = '#/groups/${mine.id}'`);
     assert.ok(await waitFor('document.querySelector("#gNow") && document.querySelector("#gCare") && document.querySelector("#gLessons")'), 'Сейчас, Кому написать, Уроки');
     assert.equal(await evaluate('document.querySelectorAll("#gNow .gb-row").length'), 1, 'из панели — только «Сейчас»');
