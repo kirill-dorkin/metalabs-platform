@@ -125,6 +125,7 @@ async function dead() {
 const watcher = new MutationObserver(dead);
 
 function init() {
+  if (new URLSearchParams(location.search).get('look') === '1') return; // просмотр преподавателем (me.js): без «Выйти» и без забывания ключа
   if (!keyNow()) return show();
   // кабинет открыт: «Выйти» забывает ученика на этом устройстве — и ключ кабинета, и номер устройства, по которому его узнают без кода
   outBox.hidden = false;

@@ -213,6 +213,17 @@ async function loadAnketa(g, again) {
   };
 }
 
+// ───────── Кабинет ученика глазами ученика (24.11, Кирилл: «сделай, чтобы я мог показать кабинет»): та же личная ссылка с look=1 —
+// этот телефон ученика не запоминает, нажатия не сохраняются (web/me/me.js). Окно открываем сразу (иначе браузер его заблокирует)
+export async function lookCabinet(id) {
+  const w = window.open('', '_blank');
+  try {
+    const r = await api('/api/teacher/students/' + id + '/report-link', { method: 'POST', body: { renew: false } });
+    const url = location.origin + r.path + '&look=1';
+    if (w) w.location.href = url; else location.href = url;
+  } catch (e) { w?.close(); toast(e.message); }
+}
+
 // ───────── Личная ссылка ученика и родителя (15.11): все уроки ученика — присутствие, вопросы, практика, тест; без входа
 export async function shareReport(st, { renew = false } = {}) {
   let r;
@@ -510,6 +521,7 @@ async function renderGroup(id) {
       <td>${p && p.percent !== null ? `<span class="pc ${pctClass(p.percent)}">${p.percent}%</span>` : `<span class="muted">${p && p.excused ? `отпрашивался ${p.excused} ${plural(p.excused, 'раз', 'раза', 'раз')}` : 'занятий ещё не было'}</span>`}${p && p.streak >= 2 ? ` <span class="pill red">пропустил ${p.streak} ${plural(p.streak, 'занятие', 'занятия', 'занятий')} подряд</span>` : ''}</td>
       <td>${t && t.lessons ? `<span class="pc ${pctClass(Math.round((t.passed / t.lessons) * 100))}">${t.passed} из ${t.lessons}</span><span class="muted small gp-sub">${t.avg !== null ? `тест в среднем ${t.avg}%` : 'тестов не проходил'}</span>` : '<span class="muted">уроков с тестом нет</span>'}</td>
       <td class="gp-act"><details class="gp-menu"><summary class="text-btn">Действия ▾</summary><div class="gp-menu-list">
+        <button type="button" data-look="${s.id}">Кабинет ученика</button>
         <button type="button" data-share="${s.id}">Ссылка ученику и родителю</button>
         <button type="button" data-edit="${s.id}">Изменить ФИО</button>
         <button type="button" data-code="${s.id}">Выдать новый код</button>
@@ -624,6 +636,8 @@ async function renderGroup(id) {
     }
     // код ученика: нажатие на точки — показать код этого ученика (15.11: «не могу посмотреть номер ученика»)
     const shB = e.target.closest('[data-share]');
+    const lkB = e.target.closest('[data-look]');
+    if (lkB) { lookCabinet(lkB.dataset.look); return; }
     if (shB) { const st = g.students.find((x) => x.id === shB.dataset.share); if (st) shareReport(st); return; }
     const pinB = e.target.closest('[data-pin]');
     if (pinB) { pinB.closest('tr').classList.toggle('pin-open'); return; }
@@ -1042,12 +1056,13 @@ export async function renderStudent(id) {
     if (l.exam) return `<tr><td><b>${esc(l.title)}</b></td><td>${c ? `<span class="pc ${pctClass(c.best)}">${c.best}%</span>${c.late ? ` <span class="muted small">позже · ${new Date(c.late).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</span>` : ''}` : '<span class="muted">не сдавал</span>'}</td><td>${c ? c.tries : ''}</td></tr>`;
     return `<tr><td><a href="#/l/${l.id}?g=${d.group.id}"><b>${esc(l.title)}</b></a></td><td>${c ? `<span class="pill ${c.passed ? 'lime' : 'orange'}">${c.passed ? 'урок пройден' : 'не пройден'}</span> <span class="muted small">лучший тест ${c.best}%</span>` : '<span class="pill red">тест не проходил</span>'}</td><td>${c ? c.tries : ''}</td></tr>`;
   };
+  setTimeout(() => { const l = document.getElementById('lookMe'); if (l) l.onclick = () => lookCabinet(s.id); }, 0);
   setTimeout(() => { const b = document.getElementById('shareMe'); if (b) b.onclick = () => shareReport({ id: s.id, fullName: s.fullName, firstName: s.fullName.split(' ')[1], phone: s.phone, parentPhone: s.parentPhone }); }, 0);
   app.innerHTML = `<main class="tq-page">
     <section class="tq-head"><div><nav class="lp-crumbs" aria-label="Где вы"><a href="#/students">Ученики</a><span>›</span><b>${esc(s.fullName.split(' ').slice(0, 2).join(' '))}</b></nav>
       <span class="eyebrow" style="margin:16px 0 6px"><a href="#/groups/${d.group.id}?tab=students">${esc(d.group.title)}</a> · ${MODE[s.mode].toLowerCase()}${s.archived ? ' · убран из группы' : ''} · код введён на ${s.devices} ${plural(s.devices, 'устройстве', 'устройствах', 'устройствах')}</span>
       <h1 class="title" style="font-size:40px">${esc(s.fullName)}</h1></div>
-      <div class="actions">${s.phone ? `<a class="action" href="https://wa.me/${esc(s.phone)}" target="_blank" rel="noopener">Написать ученику</a>` : ''}${s.parentPhone ? `<a class="action${s.phone ? ' secondary' : ''}" href="https://wa.me/${esc(s.parentPhone)}" target="_blank" rel="noopener">Написать родителю</a>` : ''}<button type="button" class="action secondary" id="shareMe">Ссылка на успехи — ученику и родителю</button></div></section>
+      <div class="actions">${s.phone ? `<a class="action" href="https://wa.me/${esc(s.phone)}" target="_blank" rel="noopener">Написать ученику</a>` : ''}${s.parentPhone ? `<a class="action${s.phone ? ' secondary' : ''}" href="https://wa.me/${esc(s.parentPhone)}" target="_blank" rel="noopener">Написать родителю</a>` : ''}<button type="button" class="action secondary" id="shareMe">Ссылка на успехи — ученику и родителю</button><button type="button" class="action secondary" id="lookMe">Кабинет ученика</button></div></section>
     ${d.attention.length ? `<div class="callout orange"><b>На что обратить внимание:</b> ${d.attention.map(esc).join(' · ')}</div>` : ''}
     <section class="kpis">
       <div class="kpi"><span>Присутствие</span><b class="${sum && sum.percent !== null && sum.percent < 75 ? 'pg-low' : 'lime'}">${sum && sum.percent !== null ? sum.percent + '%' : '—'}</b><small class="muted">${real.length} ${plural(real.length, 'занятие', 'занятия', 'занятий')}: в классе ${classN}, онлайн ${onlineN}</small></div>
