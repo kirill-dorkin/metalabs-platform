@@ -1950,6 +1950,9 @@ test('кабинет ученика глазами ученика: кнопка 
     assert.ok(!c.student.goal, 'цель ученика не изменилась');
   }
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true);
+  assert.deepEqual(errors(), []);
+});
+
 // 24.11: у менеджера свой адрес /manager/ — преподаватель и владелец, открывшие его, попадают в свой кабинет /teacher/ с тем же разделом
 test('адрес /manager/ — только менеджеру: владелец оттуда попадает в /teacher/', { skip: !CHROME && 'нет Chrome' }, async () => {
   await open('/manager/#/students');
