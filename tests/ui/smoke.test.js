@@ -1735,6 +1735,12 @@ test('кабинет ученика: меню разделов, главная �
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'страница урока — без прокрутки вбок');
     await evaluate('history.back()');
     assert.ok(await waitFor(`document.getElementById("app").dataset.view === "path" && ${card}`), '«назад» со страницы урока — на «Путь»');
+    // открыть можно любой урок: строка урока без своих данных (пройден до платформы или ещё впереди) — ссылка на его страницу с презентацией и шпаргалкой
+    assert.ok(await evaluate('(() => { const rows = [...document.querySelectorAll(".me-pl")]; return rows.length > 10 && rows.every((e) => e.tagName === "A" && /^#\\/lesson\\/[a-z]+\\/\\d+$/.test(e.getAttribute("href"))); })()'), 'каждая строка урока без данных ведёт на страницу урока');
+    await evaluate('location.hash = "#/lesson/html/03"');
+    assert.ok(await waitFor('document.getElementById("app").dataset.view === "lesson" && /Контент/.test(document.querySelector(".me-lp h1").textContent) && document.querySelector(".me-lp-acts .action:not(.secondary)").getAttribute("href") === "/html/03/" && !document.querySelector(".me-yt, .me-part")'), 'урок без занятия на платформе: презентация и шпаргалка; записи и сдачи практики нет');
+    await evaluate('history.back()');
+    assert.ok(await waitFor(`document.getElementById("app").dataset.view === "path" && ${card}`), 'снова «Путь»');
     // домашнее задание сдают из раздела «Задания»: оттуда → «Путь», урок раскрыт, выбор архива
     await tap('.me-nav a[href="#/"]');
     assert.ok(await waitFor('document.getElementById("app").dataset.view === "home" && document.querySelector(".me-do") && !document.querySelector("#scene .h-new")'), 'вернулись на главную: стройка заново не проигрывается');

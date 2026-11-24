@@ -173,7 +173,8 @@ function blockHtml(b, rung) {
   // блок — как глава: картинка цели ученика такой, какой она станет к концу блока (stageEnd с сервера), под ней номер и название. Без плашек и рамок (docs/UX.md §5е2)
   return `<div class="me-blk"><div class="me-blk-pic">${houseSvg(b.stageEnd)}</div><span class="me-cap">Блок\u00a0${b.n} · ${count}</span><h3>${esc(b.title)}</h3></div>${pay ? `<p class="me-rung">${esc(pay)}</p>` : ''}`;
 }
-const plainRow = (l) => `<div class="me-st me-pl${l.done ? '' : ' ahead'}">${stop(l.done ? 'lesson' : 'soon', { id: l.id })}<span class="me-cap">${esc(l.name)}</span><h3>${esc(l.title)}</h3>${l.done ? '<span class="me-state fine">Пройден</span>' : ''}</div>`;
+// урок без своих данных (пройден до платформы или ещё впереди) — строка-ссылка на страницу урока: открыть можно любой урок
+const plainRow = (l) => `<a class="me-st me-pl${l.done ? '' : ' ahead'}" href="#/lesson/${esc(l.id)}">${stop(l.done ? 'lesson' : 'soon', { id: l.id })}<span class="me-cap">${esc(l.name)}</span><h3>${esc(l.title)}</h3>${l.done ? '<span class="me-state fine">Пройден</span>' : ''}</a>`;
 
 // под путём — оговорка о заработке: откуда цифры и что это не обещание; ступени после курса (с опытом работы) — здесь же, одной строкой
 function payNote(inc) {
@@ -252,7 +253,12 @@ const YT_ICON = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="tr
 function lessonPageHtml(S) {
   const c = S.c, id = lessonId(), l = c.lessons.find((x) => x.lessonId === id), info = c.blocks.flatMap((b) => b.lessons).find((x) => x.id === id);
   const back = '<a class="me-link me-back" href="#/path">← Путь</a>';
-  if (!l) return `<section class="me-lp">${back}<h1 class="me-h1">${esc(info ? info.name + '. ' + info.title : 'Урок')}</h1><p class="me-hint">${info ? 'Запись, презентация и практика появятся здесь после занятия.' : 'Такого урока в программе нет.'}</p></section>`;
+  if (!info && !l) return `<section class="me-lp">${back}<h1 class="me-h1">Урок</h1><p class="me-hint">Такого урока в программе нет.</p></section>`;
+  // урок без занятия на платформе (пройден раньше или ещё впереди): презентация и шпаргалка есть у любого урока программы; запись и сдача практики — после занятия
+  if (!l) return `<section class="me-lp">${back}
+    <header class="me-lp-head">${stop(info.done ? 'lesson' : 'soon', { id, plain: true })}<div><span class="me-cap">${esc(info.name)}${info.done ? ' · пройден' : ' · ещё впереди'}</span><h1 class="me-h1">${esc(info.title)}</h1></div></header>
+    <div class="me-acts me-lp-acts"><a class="action" href="/${esc(id)}/">Открыть презентацию</a><a class="action secondary" href="/${esc(id)}/materials/SUMMARY.md" target="_blank" rel="noopener">Шпаргалка</a></div>
+    <p class="me-hint">Запись урока и сдача практики на проверку появятся здесь после занятия в вашей группе.</p></section>`;
   const vids = l.recording.map(ytId).filter(Boolean), passed = l.testResult?.passed;
   // запись: до нажатия — только заставка; YouTube подключается, когда ученик начал смотреть. Кнопки свои: пуск, перемотка, скорость, во весь экран
   const player = vids.length ? `<div class="me-yt" id="yt" data-ids="${vids.join(',')}"><div class="me-yt-view"><button type="button" class="me-yt-poster" data-play style="background-image:url(https://i.ytimg.com/vi/${vids[0]}/hqdefault.jpg)" aria-label="Смотреть запись урока"><span class="me-yt-big">${YT_ICON}</span></button></div>

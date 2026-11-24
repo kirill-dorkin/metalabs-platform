@@ -264,24 +264,32 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-lp-head .me-isl { position: static; display: block; width: 84px; height: auto; }
 .me-lp-head > div { display: grid; gap: 2px; min-width: 0; }
 /* плеер: ролик показывает YouTube без своих кнопок; кнопки наши, на матовой полосе под роликом */
-.me-yt { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: 20px; overflow: hidden; background: #0c0c10; }
-.me-yt-view { position: relative; aspect-ratio: 16 / 9; }
+/* плеер нарисован в языке иллюстраций: экран в деревянной раме с толщиной (как картина в значке урока), стоит на участке травы с землёй;
+   кнопки объёмные, с «дном»: главная фиолетовая, остальные светлые. Ролик показывает YouTube без своих кнопок */
+.me-yt { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); margin: 0 14px 30px; padding: 10px; border-radius: 16px; background: #c9a577; box-shadow: inset 0 3px 0 #d9b98a, 0 8px 0 #b08d60; }
+.me-yt::after { content: ""; position: absolute; left: -14px; right: -14px; bottom: -30px; height: 22px; border-radius: 6px; background: linear-gradient(180deg, #a9d68c 0 42%, #8fc274 42% 54%, #a47a58 54% 100%); pointer-events: none; } /* участок: трава сверху, срез земли */
+.me-yt-view { position: relative; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: #0c0c10; }
 .me-yt-view iframe, .me-yt-poster { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .me-yt-poster { display: grid; place-items: center; padding: 0; background: #0c0c10 center / cover no-repeat; cursor: pointer; }
-.me-yt-big { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: var(--brand); color: #fff; box-shadow: 0 12px 34px rgb(0 0 0 / .4); transition: transform .16s cubic-bezier(.23, 1, .32, 1); }
+.me-yt-big { display: grid; place-items: center; width: 84px; height: 72px; border-radius: 18px; background: #7152f7; color: #fff; box-shadow: inset 0 3px 0 #8a70ff, 0 7px 0 #5a3fd6, 0 18px 30px rgb(0 0 0 / .35); transition: transform .12s cubic-bezier(.23, 1, .32, 1), box-shadow .12s; }
 .me-yt-big svg { width: 30px; height: 30px; margin-left: 3px; }
-.me-yt-poster:active .me-yt-big { transform: scale(.95); }
-.me-yt-poster:focus-visible, .me-yt-bar button:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.me-yt-poster:active .me-yt-big { transform: translateY(4px); box-shadow: inset 0 3px 0 #8a70ff, 0 3px 0 #5a3fd6, 0 10px 20px rgb(0 0 0 / .35); }
+.me-yt-poster:focus-visible, .me-yt-bar button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .me-yt svg { fill: currentColor; }
 .me-yt .pause, .me-yt .on .play { display: none; }
 .me-yt .on .pause { display: block; }
-.me-yt-bar { display: flex; align-items: center; gap: 4px; padding: 4px 8px; color: #fff; }
+.me-yt-bar { display: flex; align-items: center; gap: 8px; padding: 10px 2px 4px; color: #4a3520; }
 .me-yt-bar[hidden] { display: none; }
-.me-yt-bar button { flex: none; display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: inherit; font: 600 14px/20px var(--font); font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; }
-.me-yt-bar input { flex: 1; min-width: 0; height: 44px; margin: 0 6px; accent-color: var(--brand); cursor: pointer; }
-.me-yt-time { flex: none; font-size: 13px; line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.me-yt:fullscreen { align-content: center; border-radius: 0; }
-.me-yt:fullscreen .me-yt-view { aspect-ratio: auto; height: calc(100vh - 52px); }
+.me-yt-bar button { flex: none; display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 8px; border: 0; border-radius: 12px; background: #fff7e6; color: #4a3520; box-shadow: 0 3px 0 #b08d60; font: 600 14px/20px var(--font); font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; transition: transform .1s cubic-bezier(.23, 1, .32, 1), box-shadow .1s; }
+.me-yt-bar button:active { transform: translateY(2px); box-shadow: 0 1px 0 #b08d60; }
+.me-yt-bar [data-yt="toggle"] { min-width: 56px; background: #7152f7; color: #fff; box-shadow: 0 3px 0 #5a3fd6; }
+.me-yt-bar [data-yt="toggle"]:active { box-shadow: 0 1px 0 #5a3fd6; }
+.me-yt-bar input { flex: 1; min-width: 0; height: 44px; margin: 0 4px; accent-color: #7152f7; cursor: pointer; }
+.me-yt-time { flex: none; font-size: 13px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.me-yt:fullscreen { align-content: center; margin: 0; padding: 0; border-radius: 0; background: #0c0c10; box-shadow: none; }
+.me-yt:fullscreen::after { display: none; }
+.me-yt:fullscreen .me-yt-view { aspect-ratio: auto; height: calc(100vh - 62px); border-radius: 0; }
+.me-yt:fullscreen .me-yt-bar { padding: 8px 10px 10px; background: #c9a577; }
 .me-yt-parts { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .me-yt-parts [aria-current] { color: var(--text); }
 .me-lp-acts .action { flex: 1 1 auto; }
@@ -358,7 +366,9 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
   .me-join .action { flex: 0 1 auto; min-width: 240px; }
   .me-way { grid-template-columns: minmax(0, 560px); justify-content: center; }
 }
-@media (hover: hover) and (pointer: fine) { .me-l > summary:hover { background: var(--hover); } .me-link:hover, .me-all > summary:hover { text-decoration: underline; } .me-nav a:hover { color: var(--text); } }
-@media (prefers-reduced-motion: reduce) { .h-new { animation: none; } .me .action, .me-isl, .me-l > summary::after, .me-dlg, .me-scene, .me-pill, .me-kind span, .me-yt-big { transition: none; } }
+a.me-st { color: inherit; text-decoration: none; border-radius: 16px; }
+a.me-st:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { a.me-st:hover { background: var(--hover); } .me-l > summary:hover { background: var(--hover); } .me-link:hover, .me-all > summary:hover { text-decoration: underline; } .me-nav a:hover { color: var(--text); } }
+@media (prefers-reduced-motion: reduce) { .h-new { animation: none; } .me .action, .me-isl, .me-l > summary::after, .me-dlg, .me-scene, .me-pill, .me-kind span, .me-yt-big, .me-yt-bar button { transition: none; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .me-h1 { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
