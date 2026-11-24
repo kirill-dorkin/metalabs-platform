@@ -105,6 +105,10 @@ test('кабинет: блоки курса для пути к цели — че
     assert.ok(c.blocks[0].done === c.blocks[0].total && c.blocks[1].done > 0 && c.blocks[1].done < c.blocks[1].total && c.blocks[2].done === 0, 'группа на JavaScript: первый блок пройден, второй идёт, третий впереди');
     assert.deepEqual(c.income.rungs.map((r) => r.block), ['b1', 'b2', 'b3', 'b4', null, null], 'первые четыре ступени — после блоков, две последние — после курса');
     assert.ok(c.lessons.every((l) => c.blocks.some((b) => b.tracks.includes(l.lessonId.split('/')[0]))), 'каждый урок относится к какому-то блоку');
+    // «Расписание» на главной: ближайшие занятия группы по порядку, первое — оно же «следующий урок», дальше уроки идут по программе
+    assert.ok(c.upcoming.length >= 2 && c.upcoming.length <= 4 && c.upcoming.every((x, i) => !i || x.at > c.upcoming[i - 1].at), 'ближайшие занятия по возрастанию времени');
+    assert.deepEqual([c.upcoming[0].at, c.upcoming[0].lessonId], [c.next.at, c.next.lessonId], 'первое занятие — следующий урок');
+    assert.deepEqual(c.upcoming.slice(0, 2).map((x) => x.name), ['JavaScript #15', 'JavaScript #16'], 'уроки занятий — по программе');
     // страница «Путь»: вся программа по порядку, у каждого урока название и отметка «пройден группой»
     assert.deepEqual(c.blocks.map((b) => b.lessons.length), c.blocks.map((b) => b.total), 'в блоке перечислены все его уроки');
     assert.deepEqual(c.blocks.map((b) => b.lessons.filter((l) => l.done).length), c.blocks.map((b) => b.done), 'пройденных уроков столько же, сколько в счёте блока');

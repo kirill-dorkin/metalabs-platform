@@ -94,12 +94,22 @@ const route = () => { const r = location.hash.replace(/^#\/?/, ''); return NAV.s
 // огонёк «дней подряд»: значок из двух языков пламени, без картинок
 const FLAME = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1c.4 2.4 3.6 3.9 3.6 7.6A3.9 3.9 0 0 1 8 15a3.9 3.9 0 0 1-3.6-6.4c.5 1 1.1 1.4 1.7 1.5C5.6 7.4 6.3 4 8 1z" fill="#ff8a3d"/><path d="M8 8.2c.2 1.2 1.5 1.7 1.5 3.3A1.5 1.5 0 0 1 8 13a1.5 1.5 0 0 1-1.5-1.5c0-1.2 1-1.8 1.5-3.3z" fill="#ffd84d"/></svg>';
 const daysOf = (n) => `${n} ${plural(n, 'день', 'дня', 'дней')} подряд`; // число не отрывается от слова
-// шапка: знак, меню разделов (у «Заданий» — сколько их), справа — дни подряд и чей это кабинет
+// значки разделов: тонкая линия; подпись рядом всегда — значок без подписи понимают хуже [26]
+const ICON = {
+  '': '<path d="M3 9.5 10 3l7 6.5V17h-4.5v-4.5h-5V17H3z"/>',
+  path: '<path d="M5 15V9.5a3 3 0 0 1 3-3h4a3 3 0 0 0 3-3V5"/><circle cx="5" cy="16.5" r="1.5"/><circle cx="15" cy="3.5" r="1.5"/>',
+  tasks: '<rect x="3.5" y="3" width="13" height="14" rx="2.5"/><path d="m7 10.2 2 2 4-4.4"/>',
+  profile: '<circle cx="10" cy="7" r="3.2"/><path d="M3.6 17c.8-2.9 3.3-4.5 6.4-4.5s5.600 1.600 6.400 4.500"/>'.replace('5.600 1.600 6.400 4.500', '5.6 1.6 6.4 4.5'),
+};
+const icon = (k) => `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+const initials = (name) => String(name).split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
+// шапка (на компьютере — колонка слева): знак, чей это кабинет, меню разделов (у «Заданий» — сколько их), дни подряд
 function barHtml(S) {
   const c = S.c, r = route();
   return `<div class="me-bar"><header class="me-top"><a class="me-brand" href="#/" translate="no"><img src="/app/logo.svg" alt="" width="22" height="22">MetaLabs</a>
-      <span class="me-side">${c.streak ? `<span class="me-streak" title="Дни подряд, когда вы открывали кабинет. Один пропущенный день счёт не обнуляет">${FLAME}${daysOf(c.streak)}</span>` : ''}<span class="me-who" title="${esc(c.student.name)}">${esc(c.student.name)}</span></span></header>
-    <nav class="me-nav" aria-label="Разделы кабинета">${NAV.map(([k, t]) => `<a href="#/${k}"${k === r ? ' aria-current="page"' : ''}>${t}${k === 'tasks' && S.tasks.length ? `<span class="me-badge" aria-label="несделанных: ${S.tasks.length}">${S.tasks.length}</span>` : ''}</a>`).join('')}</nav></div>`;
+      <span class="me-side">${c.streak ? `<span class="me-streak" title="Дни подряд, когда вы открывали кабинет. Один пропущенный день счёт не обнуляет">${FLAME}${daysOf(c.streak)}</span>` : ''}
+        <span class="me-user"><i class="me-ava" aria-hidden="true">${esc(initials(c.student.name))}</i><span class="me-who" title="${esc(c.student.name)}">${esc(c.student.name)}</span><small>${esc(c.student.group)}</small></span></span></header>
+    <nav class="me-nav" aria-label="Разделы кабинета">${NAV.map(([k, t]) => `<a href="#/${k}"${k === r ? ' aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${k === 'tasks' && S.tasks.length ? `<span class="me-badge" aria-label="несделанных: ${S.tasks.length}">${S.tasks.length}</span>` : ''}</a>`).join('')}</nav></div>`;
 }
 
 // следующий урок: когда и какой; «Не смогу быть» — поле причины открывается здесь же. На главной — блоком, на «Пути» — остановкой с флажком
@@ -111,7 +121,8 @@ function nextInner(c) {
       <p class="me-hint" id="exMsg" aria-live="polite">Преподаватель увидит причину.</p></form>`;
 }
 
-// ───────── главная: цель, её картинка и где ученик на пути к работе, с которой на цель можно заработать (docs/UX.md §5б2)
+// ───────── главная (docs/UX.md §5в2, по образцам, которые выбрал Кирилл): большой фиолетовый блок с приветствием, цифрами и следующим шагом;
+// ниже — цель с картинкой и путь к работе; расписание; ближайшие задания; где ученик в курсе
 // «уже умеете» и «следующая ступень» — ступени заработка по блокам курса (server/services/house.js, INCOME)
 function earnHtml(inc) {
   const got = inc.rungs[inc.now], next = inc.rungs.find((r, i) => i > inc.now && r.block);
@@ -119,31 +130,49 @@ function earnHtml(inc) {
   return `<dl class="me-earn">${got ? `<div class="got"><dt>Уже умеете</dt><dd>${line(got)}</dd></div>` : ''}
     ${next ? `<div><dt>Следующая ступень${next.left ? ` · ещё ${next.left} ${plural(next.left, 'урок', 'урока', 'уроков')}` : ''}</dt><dd>${line(next)}</dd></div>` : ''}</dl>`;
 }
+const hello = () => { const h = new Date().getHours(); return h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер'; };
+// расписание: ближайшие занятия группы; первое — следующий урок, у него «Не смогу быть» (поле причины открывается здесь же)
+function schedHtml(S) {
+  const c = S.c, up = c.upcoming || [];
+  if (!c.next || !up.length) return `<section class="me-card me-sched${S.live ? '' : ' me-now'}"><h2>Расписание</h2><p><span class="me-cap">Следующий урок</span><b>Уроков по расписанию пока нет</b></p></section>`;
+  const row = (x, i) => { const d = new Date(x.at), first = !i;
+    return `<li class="me-slot${first ? ' next' : ''}"><time datetime="${d.toISOString()}"><b>${d.getDate()}</b><span>${DAYS[d.getDay()]}</span></time>
+      <div class="me-lesson"><span class="me-cap">${first ? (S.live ? 'Идёт сейчас' : 'Следующий урок') + ' · ' : ''}${esc(when(x.at))}${x.moved ? ' · перенесён' : ''}</span><b>${esc(x.name + (x.title ? '. ' + x.title : ''))}</b></div></li>`; };
+  return `<section class="me-card me-sched${S.live ? '' : ' me-now'}"><div class="me-line"><h2>Расписание</h2>${S.live ? '' : '<button type="button" class="me-link" data-excuse aria-expanded="false" aria-controls="exForm">Не смогу быть</button>'}</div>
+    ${S.live ? '' : `<form class="me-ex" id="exForm" hidden><div class="me-row"><input class="input" name="reason" aria-label="Причина, почему не сможете быть на следующем уроке" placeholder="Причина" maxlength="200" autocomplete="off" enterkeyhint="send" required><button class="action secondary">Отправить</button></div>
+      <p class="me-hint" id="exMsg" aria-live="polite">Про следующий урок. Преподаватель увидит причину.</p></form>`}
+    <ol class="me-slots">${up.map(row).join('')}</ol></section>`;
+}
 function homeHtml(S) {
-  const c = S.c, cur = c.blocks.find((b) => b.done < b.total), pct = (b) => Math.round((b.done / b.total) * 100);
-  const rest = S.rest;
+  const c = S.c, p = c.progress, cur = c.blocks.find((b) => b.done < b.total), pct = (b) => Math.round((b.done / b.total) * 100);
+  const stat = (n, of, label) => `<div class="me-stat"><b>${n}${of ? `<small> из ${of}</small>` : ''}</b><span>${label}</span></div>`;
   return `<section class="me-hero">
-      <div id="goalBox">${goalHtml(c.student.goal, false, S.main)}</div>
-      <div class="me-pic" data-kind="${esc(kind)}"><div class="me-clouds" aria-hidden="true"><i></i><i></i></div>
-        <button type="button" class="me-link" id="peekBtn" aria-expanded="false" aria-controls="peekBox">${PEEK(S.mine)}</button>
-        <figure class="me-scene" id="scene">${houseSvg(S.mine, { from: S.seen })}</figure></div>
-      <div class="me-info">
-        <p class="me-lead">Курс ведёт к работе, с которой на ${c.student.goal ? 'эту цель' : 'свою цель'} можно заработать. Вот где вы сейчас на этом пути:</p>
-        <div class="me-stage" id="stage" aria-live="polite">${stageHtml(S.mine, S.mine, S.seen ? S.mine - S.seen : 0, S.left)}</div>
-        <div class="me-peek" id="peekBox" hidden><div class="me-range" style="--p:${frac(S.mine)}; --mine:${frac(S.mine)}"><i></i><input type="range" id="peek" min="1" max="${TOTAL}" step="1" value="${S.mine}" aria-label="Этап картинки цели" aria-valuetext="Этап ${S.mine} из ${TOTAL}"></div>
-          <button type="button" class="me-link" id="peekBack" hidden>Вернуться ${esc(goalOf(kind).mine)}</button></div>
-        ${earnHtml(c.income)}
-        ${S.main ? stepHtml(S.main, S.live ? 'Сейчас' : 'Следующий шаг') : c.lessons.length ? '<p class="me-done">Все шаги сделаны</p>' : ''}
-        <p class="me-hint" id="stepsHint">${esc(goalOf(kind).built + STEPS)}</p>
-      </div>
+      <div class="me-hello"><p class="me-hi">${hello()},<br>${esc(c.student.firstName || c.student.name)}.</p>
+        <div class="me-stats">${stat(S.mine, TOTAL, 'этап пути к работе')}${stat(c.house.lessonsDone, c.house.lessonsTotal, 'уроков курса')}${p.attendance !== null ? stat(p.attendance + '%', 0, 'посещаемость') : ''}</div></div>
+      ${S.main ? stepHtml(S.main, S.live ? 'Сейчас' : 'Следующий шаг') : c.lessons.length ? '<div class="me-step"><p><span class="me-label">Следующий шаг</span><b class="me-done">Все шаги сделаны</b><span>Новые появятся после следующего урока</span></p></div>' : ''}
     </section>
-    <div class="me-cards">
-      ${S.live ? '' : `<section class="me-card me-now">${nextInner(c)}</section>`}
-      ${rest.length ? `<section class="me-card me-todo"><div class="me-line"><h2>Что ещё сделать</h2><a class="me-link" href="#/tasks">Все задания: ${S.tasks.length}</a></div><ul class="me-tasks">${rest.slice(0, 3).map((t) => taskLi(t)).join('')}</ul></section>` : ''}
-      ${cur ? `<section class="me-card me-where"><div class="me-line"><h2>Путь курса</h2><a class="me-link" href="#/path">Открыть путь</a></div>
-        <p><span class="me-cap">Блок ${cur.n} из ${c.blocks.length}</span><b>${esc(cur.title)}</b></p>
-        <div class="me-meter" role="img" aria-label="Пройдено ${cur.done} из ${cur.total}"><i style="width:${pct(cur)}%"></i></div>
-        <p class="me-hint">Пройдено ${cur.done} из ${cur.total} ${plural(cur.total, 'урока', 'уроков', 'уроков')} блока, ${c.house.lessonsDone} из ${c.house.lessonsTotal} всего курса.</p></section>` : ''}
+    <div class="me-cols">
+      <section class="me-card me-goalc">
+        <div id="goalBox">${goalHtml(c.student.goal, false, S.main)}</div>
+        <div class="me-pic" data-kind="${esc(kind)}"><div class="me-clouds" aria-hidden="true"><i></i><i></i></div>
+          <button type="button" class="me-link" id="peekBtn" aria-expanded="false" aria-controls="peekBox">${PEEK(S.mine)}</button>
+          <figure class="me-scene" id="scene">${houseSvg(S.mine, { from: S.seen })}</figure></div>
+        <div class="me-info">
+          <p class="me-lead">Курс ведёт к работе, с которой на ${c.student.goal ? 'эту цель' : 'свою цель'} можно заработать. Вот где вы сейчас на этом пути:</p>
+          <div class="me-stage" id="stage" aria-live="polite">${stageHtml(S.mine, S.mine, S.seen ? S.mine - S.seen : 0, S.left)}</div>
+          <div class="me-peek" id="peekBox" hidden><div class="me-range" style="--p:${frac(S.mine)}; --mine:${frac(S.mine)}"><i></i><input type="range" id="peek" min="1" max="${TOTAL}" step="1" value="${S.mine}" aria-label="Этап картинки цели" aria-valuetext="Этап ${S.mine} из ${TOTAL}"></div>
+            <button type="button" class="me-link" id="peekBack" hidden>Вернуться ${esc(goalOf(kind).mine)}</button></div>
+          ${earnHtml(c.income)}
+          <p class="me-hint" id="stepsHint">${esc(goalOf(kind).built + STEPS)}</p>
+        </div>
+      </section>
+      <div class="me-colr">
+        ${schedHtml(S)}
+        ${S.rest.length ? `<section class="me-card me-todo"><div class="me-line"><h2>Что ещё сделать</h2><a class="me-link" href="#/tasks">Все задания: ${S.tasks.length}</a></div><ul class="me-tasks">${S.rest.slice(0, 3).map((t) => taskLi(t)).join('')}</ul></section>` : ''}
+        ${cur ? `<section class="me-card me-where"><div class="me-line"><h2>Путь курса</h2><a class="me-link" href="#/path">Открыть путь</a></div>
+          <div class="me-ringrow"><svg class="me-ring" viewBox="0 0 56 56" role="img" aria-label="Пройдено ${pct(cur)}% блока"><circle cx="28" cy="28" r="23" pathLength="100"/><circle cx="28" cy="28" r="23" pathLength="100" stroke-dasharray="${pct(cur)} 100"/><text x="28" y="32.5" text-anchor="middle">${pct(cur)}%</text></svg>
+            <p><span class="me-cap">Блок ${cur.n} из ${c.blocks.length}</span><b>${esc(cur.title)}</b><span class="me-hint">Пройдено ${cur.done} из ${cur.total} ${plural(cur.total, 'урока', 'уроков', 'уроков')} блока</span></p></div></section>` : ''}
+      </div>
     </div>`;
 }
 
