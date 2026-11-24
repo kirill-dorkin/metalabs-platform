@@ -29,14 +29,18 @@ async function roomOf(groupId, lessonId) {
   return r || live.create(lessonId, undefined, 'ready', groupId).then((x) => ({ code: x.code, mode: x.mode }));
 }
 
-// Дни подряд (docs/UX.md §5а2): день считается по времени Бишкека (UTC+6). Зашёл сегодня повторно — число то же;
-// зашёл на следующий день — плюс один; пропустил день — цепочка начинается заново. Просмотр преподавателем (visit: false) не считается.
+// Дни подряд (docs/UX.md §5а2): день считается по времени Бишкека (UTC+6). Зашёл сегодня повторно — число то же; зашёл на следующий
+// день — плюс один. Один пропущенный день счёт не обнуляет (SLACK): уроки идут через день, и без этого запаса счёт наказывал бы
+// за расписание, а не за пропуски (исследования: [74], [75]). Пропустил два дня подряд — счёт начинается заново.
+// Просмотр преподавателем (visit: false) ничего не записывает: показывает счёт, пока он жив.
 export const dayOf = (now) => Math.floor((now + 6 * 3600_000) / 864e5);
+export const SLACK = 1;
 async function streakOf(st, now, visit) {
   const today = dayOf(now), last = Number(st.visit_day) || 0, was = Number(st.visit_streak) || 0;
   if (last === today) return was;
-  const days = last === today - 1 ? was + 1 : 1;
-  if (!visit) return last === today - 1 ? was : 0; // чужой просмотр: показываем цепочку, пока она жива, но не продлеваем
+  const alive = last && today - last <= 1 + SLACK;
+  if (!visit) return alive ? was : 0;
+  const days = alive ? was + 1 : 1;
   await (await getDb()).run('UPDATE students SET visit_day = ?, visit_streak = ? WHERE id = ?', [today, days, st.id]);
   return days;
 }
@@ -74,6 +78,8 @@ export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
   return {
     student: { name: rep.name, firstName: st.first_name, group: rep.group, mode: rep.mode, schedule: group.schedule, goal: st.goal || '', goalKind: kindOf(st) },
     house: { stage, of: house.of, lessonsDone: p.done, lessonsTotal: p.total }, income: incomeOf(p), streak: await streakOf(st, now, visit),
+    // блоки курса — остановки на пути к цели (docs/UX.md §5а2): по tracks кабинет раскладывает уроки по блокам, ступень заработка блока — income.rungs[].block
+    blocks: p.blocks.map((b) => ({ id: b.id, n: b.n, title: b.title, tracks: b.tracks, total: b.total, done: b.done })),
     next, lessons, progress: { attendance: rep.kpi.attendance, passed: rep.kpi.passed, lessons: rep.kpi.lessons, passPercent: rep.kpi.passPercent, repeat: rep.repeat },
   };
 }

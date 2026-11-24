@@ -100,8 +100,8 @@ function form(box, focus = FINE) {
 async function show(note = '') {
   watcher.disconnect();
   outBox.hidden = true;
-  app.classList.add('me-enter');
-  document.documentElement.classList.remove('me-world'); // вход — свой экран, не мир кабинета
+  if (app.contains(outBox)) app.after(outBox); // «Выйти» кабинет ставит в конец своего листа (me.js): забираем обратно, пока страницу не перерисовали
+  app.classList.remove('me-in'); app.classList.add('me-enter'); // вход — свой экран, не главная кабинета
   document.title = 'Вход · MetaLabs';
   // Дом — то, что ученик строит в кабинете (docs/UX.md §5ч): на входе он без слов говорит, куда человек входит.
   // В первый показ дом строится на глазах (один раз, как в кабинете); после «ссылка больше не действует» — стоит готовый

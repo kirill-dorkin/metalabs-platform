@@ -70,21 +70,40 @@ test('кабинет: сдать ДЗ — автопроверка, попытк
   } finally { server.close(); }
 });
 
-// Дни подряд (docs/UX.md §5а2, docs/SCENARIOS.md «Главная ученика: дни подряд»)
-test('кабинет: дни подряд — второй вход за день не считается, следующий день плюс один, пропуск дня обнуляет; просмотр преподавателем не считается', async () => {
+// Дни подряд (docs/UX.md §5а2, docs/SCENARIOS.md «Главная ученика: дни подряд и путь к цели»)
+test('кабинет: дни подряд — второй вход за день не считается, следующий день плюс один, один пропущенный день не обнуляет, два обнуляют; просмотр преподавателем не считается', async () => {
   const { call, server } = await startServer();
   try {
     const { token } = await setup(call);
     const { cabinet } = await import('../../server/services/cabinet.js');
     const DAY = 864e5, t0 = Date.now();
     const days = async (now, opts) => (await cabinet(token, now, opts)).streak;
-    assert.equal(await days(t0, { visit: false }), 0, 'преподаватель посмотрел кабинет: цепочка ученика не началась');
+    assert.equal((await call('GET', `/api/me/${token}/cabinet?look=1`, undefined, { cookie: '' })).data.streak, 0, 'преподаватель посмотрел кабинет (адрес с look=1): счёт ученика не начался');
+    assert.equal((await (await getDb()).get('SELECT visit_day FROM students WHERE report_token = ?', [token])).visit_day, null, 'просмотр ничего не записал');
     assert.equal(await days(t0), 1, 'первый вход');
     assert.equal(await days(t0 + 60_000), 1, 'второй вход в тот же день');
     assert.equal(await days(t0 + DAY), 2, 'на следующий день');
-    assert.equal(await days(t0 + 2 * DAY, { visit: false }), 2, 'просмотр на третий день показывает живую цепочку, но не продлевает её');
+    assert.equal(await days(t0 + 2 * DAY, { visit: false }), 2, 'просмотр на третий день показывает живой счёт, но не продлевает его');
     assert.equal(await days(t0 + 2 * DAY), 3, 'сам ученик на третий день');
-    assert.equal(await days(t0 + 4 * DAY), 1, 'пропустил день: цепочка заново');
-    assert.equal((await call('GET', `/api/me/${token}/cabinet?look=1`, undefined, { cookie: '' })).data.streak, 0, 'просмотр по адресу с look=1 спустя дни: цепочка оборвана и не начата');
+    assert.equal(await days(t0 + 4 * DAY), 4, 'пропустил один день (уроки идут через день): счёт продолжается');
+    assert.equal(await days(t0 + 6 * DAY, { visit: false }), 4, 'просмотр через день после входа: счёт ещё жив');
+    assert.equal(await days(t0 + 7 * DAY), 1, 'пропустил два дня подряд: счёт заново');
+    assert.equal(await days(t0 + 10 * DAY, { visit: false }), 0, 'просмотр спустя дни: счёт оборван, показывать нечего');
+  } finally { server.close(); }
+});
+
+// Путь к цели (docs/UX.md §5а2): кабинет получает блоки курса и ступень заработка каждого блока
+test('кабинет: блоки курса для пути к цели — четыре блока по порядку, у каждого направления и счёт уроков; ступени заработка привязаны к блокам', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { token } = await setup(call);
+    const c = (await call('GET', `/api/me/${token}/cabinet`, undefined, { cookie: '' })).data;
+    assert.deepEqual(c.blocks.map((b) => [b.id, b.n, b.title]), [['b1', 1, 'Вёрстка и Git'], ['b2', 2, 'JavaScript и TypeScript'], ['b3', 3, 'React'], ['b4', 4, 'Node.js и NestJS']]);
+    assert.deepEqual(c.blocks.map((b) => b.tracks), [['html', 'git'], ['js', 'ts'], ['react'], ['node', 'nest']]);
+    assert.equal(c.blocks.reduce((s, b) => s + b.total, 0), c.house.lessonsTotal, 'уроков в блоках столько же, сколько в курсе');
+    assert.equal(c.blocks.reduce((s, b) => s + b.done, 0), c.house.lessonsDone, 'пройдено в блоках столько же, сколько у группы');
+    assert.ok(c.blocks[0].done === c.blocks[0].total && c.blocks[1].done > 0 && c.blocks[1].done < c.blocks[1].total && c.blocks[2].done === 0, 'группа на JavaScript: первый блок пройден, второй идёт, третий впереди');
+    assert.deepEqual(c.income.rungs.map((r) => r.block), ['b1', 'b2', 'b3', 'b4', null, null], 'первые четыре ступени — после блоков, две последние — после курса');
+    assert.ok(c.lessons.every((l) => c.blocks.some((b) => b.tracks.includes(l.lessonId.split('/')[0]))), 'каждый урок относится к какому-то блоку');
   } finally { server.close(); }
 });

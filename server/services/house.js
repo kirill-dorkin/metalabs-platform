@@ -57,7 +57,7 @@ export function incomeOf(p) {
   const rungs = INCOME.rungs.map((r, i) => {
     const b = r.after ? p.blocks.find((x) => x.id === r.after) : null;
     if (b) { left += b.total - b.done; if (!left) now = i; }
-    return { title: r.title, pay: r.pay, note: r.note || '', when: b ? `после блока «${b.title}»` : 'после курса, ' + r.exp, left: b ? left : null };
+    return { title: r.title, pay: r.pay, note: r.note || '', when: b ? `после блока «${b.title}»` : 'после курса, ' + r.exp, left: b ? left : null, block: b ? b.id : null };
   });
   return { now, rungs, asOf: INCOME.asOf, source: INCOME.source };
 }

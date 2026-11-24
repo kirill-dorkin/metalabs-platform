@@ -1,43 +1,57 @@
-// Дорога уроков (кабинет ученика, docs/UX.md §5а2): уроки — остановки на дороге к цели, как на карте игры.
-// Остановка — плитка в той же изометрии и тех же красках, что дом (web/app/scene.js). Чистый модуль без DOM: работает и в тестах Node.
-import { box, M, GRASS, CONCRETE } from '../app/scene.js';
+// Путь к цели (кабинет ученика, docs/UX.md §5а2): дорожка от калитки дома вниз по странице; на ней остановки: ступени после курса,
+// блоки курса, следующий урок, прошедшие уроки. Всё нарисовано тем же движком и теми же красками, что дом (web/app/scene.js):
+// остановка — маленький участок земли с травой, как участок дома; плиты дорожки — как плиты от крыльца до калитки.
+// Чистый модуль без DOM: работает и в тестах Node.
+import { P, f, poly, box, faceL, M, GRASS, SOIL, WOOD, TRUNK, FIR, CAR, YELLOW } from '../app/scene.js';
 
-// состояние остановки: done — все шаги урока сделаны; part — что-то осталось; miss — урок пропущен и не закрыт тестом;
-// live — урок идёт; next — следующий урок; goal — цель в начале дороги
-const MAT = {
-  done: GRASS, part: M('#ffe9a8', '#f5c95f', '#dfb04a'), miss: CONCRETE,
-  live: M('#a391ff', '#7152f7', '#5b3fd6'), next: M('#ffffff', '#e6e8ee', '#cfd3db'), goal: GRASS,
-};
-const ICON = {
-  done: '<path d="M-6 3.6l4 3.6 8-7.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
-  live: '<path d="M-3.5-1.4l8 4.8-8 4.8z" fill="#fff"/>',
-  next: '<path d="M0 4.4V-9" stroke="#5b3fd6" stroke-width="2" stroke-linecap="round"/><path d="M0-9l9 3-9 3z" fill="#7152f7"/>',
-  // цель — маленький домик на участке: белые стены, тёмная крыша, как у большого дома
-  goal: box(0.22, 0.22, 0.3, 0.78, 0.78, 0.72, M('#535d72', '#f6f1e7', '#e2dbcd')),
-};
-export const STATES = Object.keys(MAT);
-export const tile = (st) => `<svg class="me-tile ${st}" viewBox="-22 -9 44 30" aria-hidden="true">${box(0, 0, 0, 1, 1, 0.3, MAT[st] || MAT.miss)}${ICON[st] || ''}</svg>`;
+// ───────── материалы (верх, левая грань, правая грань)
+const SLAB = M('#ece5d6', '#cdc4b0', '#b9af9a');                 // плита дорожки: камень плит у крыльца (house.js, STONE)
+const BARE = M('#ecdfbd', '#d6c494', '#c2ae7c'), DRY = M('#c9a988', '#b08e6c', '#98795a'); // впереди: песок вместо травы, земля светлее
+const BRICK = M('#e6a983', '#d18a64', '#b9734f'), JOINT = '#a8623f';
+const POLE = M('#4a4a55', '#3a3a44', '#2c2c35');
+const DONE = '#2f9e58';
 
-// тропа петляет по карте: сдвиг остановки вправо по номеру (0, 44, 80, 44 px и снова)
-export const shift = (k) => [0, 44, 80, 44][k % 4];
-const CX = 26; // половина ширины плитки: центр остановки
-// отрезок тропы от этой остановки к следующей: тень по краям и песок сверху. Высота тянется по высоте строки (открытый урок длиннее),
-// толщина при этом не меняется. ahead — ещё не пройдено: тропа светлее и с пунктиром по середине
-export const road = (k, ahead) => {
-  const d = `M${shift(k) + CX} 0C${shift(k) + CX} 55 ${shift(k + 1) + CX} 45 ${shift(k + 1) + CX} 100`;
-  return `<svg class="me-road${ahead ? ' ahead' : ''}" viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true">${['edge', 'sand', 'mid'].map((c) => `<path class="${c}" d="${d}" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`;
-};
-// деревья у тропы, там, где она ушла вправо и слева освободилось место; краски — как у деревьев возле дома
-const FIR_SVG = '<svg class="me-deco" viewBox="0 0 28 40" aria-hidden="true"><ellipse cx="14" cy="36" rx="9" ry="3" fill="#000" opacity=".12"/><rect x="12" y="26" width="4" height="9" fill="#8f6a4c"/><path d="M14 1l8 13h-4l7 12H3l7-12H6z" fill="#3f8a63"/><path d="M14 1l8 13h-4l7 12H14z" fill="#337352"/></svg>';
-const TREE_SVG = '<svg class="me-deco" viewBox="0 0 30 40" aria-hidden="true"><ellipse cx="15" cy="36" rx="9" ry="3" fill="#000" opacity=".12"/><rect x="13" y="22" width="4" height="13" fill="#8f6a4c"/><circle cx="15" cy="14" r="12" fill="#5fa55a"/><circle cx="11" cy="10" r="7" fill="#6fb568"/><circle cx="9" cy="8" r="3.500" fill="#84c67c"/></svg>'.replace('3.500', '3.5');
-export const deco = (k) => (k % 4 === 2 ? FIR_SVG : k % 4 === 3 ? TREE_SVG : '');
+// рисунок в своей рамке: w × h — размер в единицах рисунка (1 клетка сетки = 40 по ширине и 20 по высоте)
+const frame = (cls, x0, y0, w, h, body) => `<svg class="${cls}" viewBox="${f(x0)} ${f(y0)} ${f(w)} ${f(h)}" aria-hidden="true">${body}</svg>`;
+// участок: пласт земли с травой сверху, как у дома (там земля 1,04 и трава 0,16 на 14 клеток; здесь толще, чтобы читалось в малом размере)
+const land = (s, top = GRASS, soil = SOIL) => box(0, 0, -0.42, s, s, -0.08, soil) + box(0, 0, -0.08, s, s, 0, top);
 
-// состояние урока по его шагам (steps из кабинета: lesson, test, hw — 0…1 или null, если шага у урока нет)
-export function stateOf(l) {
-  if (l.live) return 'live';
+// табличка блока: та же, что «Стройка началась» у дома: столбик, белая доска с жёлтой полосой
+const sign = (x, y) => box(x + 0.58, y - 0.03, 0, x + 0.7, y + 0.09, 0.7, WOOD)
+  + faceL(x, x + 1.3, y + 0.1, 0.55, 1.4, '#ffffff') + faceL(x, x + 1.3, y + 0.105, 1.2, 1.4, YELLOW)
+  + `<g stroke="#9aa0ad" stroke-width="1.8" stroke-linecap="round">${seg([x + 0.2, y + 0.11, 1.0], [x + 1.1, y + 0.11, 1.0])}${seg([x + 0.2, y + 0.11, 0.78], [x + 0.8, y + 0.11, 0.78])}</g>`;
+function seg(a, b) { const [x1, y1] = P(...a), [x2, y2] = P(...b); return `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`; }
+// флажок «следующий урок»: фиолетовый — цвет MetaLabs, как машина у дома
+const flag = (x, y) => box(x, y, 0, x + 0.07, y + 0.07, 1.5, POLE) + poly([[x + 0.07, y + 0.07, 1.5], [x + 0.95, y + 0.07, 1.22], [x + 0.07, y + 0.07, 0.94]], CAR.l) + poly([[x + 0.07, y + 0.07, 1.5], [x + 0.95, y + 0.07, 1.22], [x + 0.07, y + 0.07, 1.22]], CAR.t);
+// кирпичи: несделанные шаги урока. Они лежат на остановке, пока шаг не сделан, потом уходят в дом
+const brick = (x, y, z) => box(x, y, z, x + 0.72, y + 0.44, z + 0.3, BRICK) + `<g stroke="${JOINT}" stroke-width=".7">${seg([x + 0.72, y + 0.44, z], [x + 0.72, y + 0.44, z + 0.3])}${seg([x + 0.36, y + 0.44, z], [x + 0.36, y + 0.44, z + 0.3])}</g>`;
+const bricks = (n) => [[[0.6, 0.74, 0]], [[0.18, 0.74, 0], [1.0, 0.74, 0]], [[0.18, 0.74, 0], [1.0, 0.74, 0], [0.59, 0.74, 0.3]]][n - 1].map((p) => brick(...p)).join('');
+// всё сделано: зелёный знак с галочкой над участком (плоский, как значок на карте: читается в любом размере)
+const check = (x, y) => { const [cx, cy] = P(x, y, 0.95); return box(x - 0.04, y - 0.04, 0, x + 0.04, y + 0.04, 0.6, TRUNK) + `<circle cx="${f(cx)}" cy="${f(cy)}" r="11" fill="${DONE}"/><path d="M${f(cx - 5)} ${f(cy + 0.3)}l3.5 3.5 6.6-7.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`; };
+// ель на пройденном блоке — такая же, как у дома: там, где ученик прошёл, выросло дерево
+function fir(x, y) {
+  const [cx, cy] = P(x, y), tier = (w, top, bottom) => `<polygon points="${f(cx)},${f(cy - top)} ${f(cx - w)},${f(cy - bottom)} ${f(cx)},${f(cy - bottom + w * 0.28)}" fill="${FIR[0]}"/><polygon points="${f(cx)},${f(cy - top)} ${f(cx + w)},${f(cy - bottom)} ${f(cx)},${f(cy - bottom + w * 0.28)}" fill="${FIR[1]}"/>`;
+  return box(x - 0.06, y - 0.06, 0, x + 0.06, y + 0.06, 0.4, TRUNK) + tier(11, 26, 5) + tier(9, 36, 16) + tier(6.5, 46, 27);
+}
+
+// ───────── остановки
+// block — блок курса: табличка; пройден (done) — трава, ель и зелёный знак; ещё не пройден — песок: трава растёт там, где ученик уже прошёл.
+// next — следующий урок: флажок «вы здесь».
+// lesson — прошедший урок: left — сколько его шагов не сделано (кирпичи), 0 — зелёный знак; plain — про шаги урока ничего не известно
+export function stop(kind, { left = 0, done = false, plain = false } = {}) {
+  if (kind === 'block') { const s = 2.6; return frame('me-isl block', -s * 20 - 1, -50, s * 40 + 2, s * 20 + 61, land(s, done ? GRASS : BARE, done ? SOIL : DRY) + (done ? fir(0.55, 0.6) : '') + sign(1.0, 1.55) + (done ? check(2.05, 1.5) : '')); }
+  const s = 1.9;
+  return frame('me-isl ' + kind, -s * 20 - 1, -36, s * 40 + 2, s * 20 + 47, land(s) + (kind === 'next' ? flag(0.85, 0.85) : plain ? '' : left ? bricks(Math.min(3, left)) : check(0.95, 0.95)));
+}
+
+// плиты дорожки: узор повторяется по высоте (две плиты со сдвигом, как ступени), поэтому дорожка любой длины
+const slab = (x, y) => `<g transform="translate(${x} ${y})">${box(0, 0, -0.12, 0.72, 0.72, 0, SLAB)}</g>`;
+export const SLABS = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="-20 -3 40 20">${slab(0, 0)}</svg>`;
+export const slabsUrl = () => `url("data:image/svg+xml,${encodeURIComponent(SLABS)}")`;
+
+// сколько шагов урока осталось (steps из кабинета: lesson, test, hw — доля 0…1 или null, если шага у урока нет)
+export function leftOf(l) {
   const s = l.steps;
-  if (!s) return 'miss';
-  const all = [s.lesson, s.test, s.hw].filter((x) => x !== null);
-  if (all.every((x) => x >= 1)) return 'done';
-  return !s.lesson && !(s.test >= 1) ? 'miss' : 'part';
+  if (!s) return 0;
+  return [s.lesson, s.test, s.hw].filter((x) => x !== null && !(x >= 1)).length;
 }
