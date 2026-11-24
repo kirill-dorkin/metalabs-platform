@@ -179,3 +179,7 @@ body { background: var(--frame); font-size: 14px; line-height: 1.5; }
 @media (hover: hover) and (pointer: fine) { .me-l > summary:hover { background: var(--hover); } .me-link:hover, .me-all > summary:hover { text-decoration: underline; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .me-h1 { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
+
+/* просмотр преподавателем (24.11, ?look=1): видно, что это не свой кабинет и что нажатия не сохраняются */
+.me-look { grid-column: 1 / -1; display: grid; gap: 2px; padding: 10px 14px; border-radius: 12px; background: var(--brand-soft, #ece9ff); color: var(--brand-text, #3b2db3); font-size: 13px; line-height: 1.4; }
+.me-look b { font-size: 14px; }

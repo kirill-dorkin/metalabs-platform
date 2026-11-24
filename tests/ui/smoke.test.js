@@ -1777,6 +1777,10 @@ test('менеджер: записать на пробный, найти уче�
     assert.ok(await waitFor('document.querySelector("#loginForm #login")'));
     await evaluate(`(() => { document.querySelector('#login').value = 'ui-manager'; document.querySelector('#pw').value = ${JSON.stringify(m.password)}; document.querySelector('#loginForm').requestSubmit(); })()`);
     assert.ok(await waitFor('document.querySelector("#mgToday")'), 'главная менеджера — «Сегодня»');
+    // 24.11, Кирилл: «какого у меня менеджер сидит по адресу /teacher/?» — у менеджера свой адрес; старая ссылка ведёт туда
+    assert.equal(await evaluate('location.pathname'), '/manager/', 'менеджер — на /manager/, а не в кабинете преподавателя');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a")].map((a) => new URL(a.href).pathname)'), ['/manager/', '/manager/', '/manager/'], 'меню — по адресу менеджера');
+    assert.equal(await evaluate('new URL(document.querySelector(".shell-brand").href).pathname'), '/manager/');
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Пробные', 'Ученики']);
     assert.equal(await evaluate('!!document.querySelector(".shell-bell")'), false, 'без уведомлений преподавателя');
     await evaluate("location.hash = '#/trials'");
@@ -1922,4 +1926,39 @@ test('запись на пробный по ссылке с телефона →
     cookie = saved;
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   }
+});
+
+// 24.11, Кирилл: «сделай, чтобы я мог показать кабинет ученика». «Кабинет ученика» в карточке → та же личная ссылка с look=1:
+// плашка «Просмотр», телефон преподавателя ученика не запоминает, нажатия не сохраняются, «Выйти» нет
+test('кабинет ученика глазами ученика: кнопка в карточке, просмотр без запоминания и без сохранения', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI показ', students: 'Жумабаева Аида\nКасымов Эрлан', position: 'js/14' });
+  const st = g.students[0];
+  await open(`/teacher/#/students/${st.id}`);
+  assert.ok(await waitFor("document.querySelector('#lookMe')"), 'в карточке ученика — «Кабинет ученика»');
+  const link = await call('POST', `/api/teacher/students/${st.id}/report-link`, { renew: false });
+  await open('/me/', { teacher: false });
+  await evaluate("localStorage.clear()");
+  await open(link.path + '&look=1', { teacher: false });
+  assert.ok(await waitFor("/Просмотр кабинета ученика/.test(document.querySelector('.me-look')?.innerText || '')"), 'плашка «Просмотр»');
+  assert.match(await evaluate("document.querySelector('.me-look').innerText"), /Жумабаева Аида/);
+  assert.equal(await evaluate("localStorage.getItem('mlp_me')"), null, 'телефон преподавателя ученика не запомнил');
+  assert.equal(await evaluate("document.getElementById('meOut').hidden"), true, 'без «Выйти»');
+  // цель: нажали «Сохранить» — не сохранилось, сказано почему
+  assert.ok(await evaluate("!!document.querySelector('#goalForm')"), 'у нового ученика — вопрос про цель');
+  {
+    await evaluate("(() => { const f = document.querySelector('#goalForm'); f.goal.value = 'Стать фронтендером'; f.requestSubmit(); })()");
+    assert.ok(await waitFor("/просмотр/i.test(document.querySelector('#goalForm [aria-live]')?.innerText || '')"), 'нажатие не сохраняется');
+    const c = await (await fetch(base + `/api/me/${encodeURIComponent(link.token)}/cabinet`)).json();
+    assert.ok(!c.student.goal, 'цель ученика не изменилась');
+  }
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true);
+  assert.deepEqual(errors(), []);
+});
+
+// 24.11: у менеджера свой адрес /manager/ — преподаватель и владелец, открывшие его, попадают в свой кабинет /teacher/ с тем же разделом
+test('адрес /manager/ — только менеджеру: владелец оттуда попадает в /teacher/', { skip: !CHROME && 'нет Chrome' }, async () => {
+  await open('/manager/#/students');
+  assert.ok(await waitFor("location.pathname === '/teacher/' && location.hash === '#/students' && document.querySelector('.shell nav')"), 'владелец — в своём кабинете, тот же раздел');
+  assert.equal(await evaluate('new URL(document.querySelector(".shell-brand").href).pathname'), '/teacher/');
+  assert.deepEqual(errors(), []);
 });

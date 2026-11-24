@@ -10,7 +10,10 @@ import { TOTAL, goalOf, pickHtml, PICK_CSS } from '/app/goals.js';
 const app = document.getElementById('app');
 const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватный режим */ } } };
 const fromUrl = new URLSearchParams(location.search).get('k');
-if (fromUrl) ls.set('mlp_me', fromUrl);
+// просмотр преподавателем (24.11, Кирилл: «сделай, чтобы я мог показать кабинет»): ?look=1 из карточки ученика — этот телефон
+// не запоминает ученика, стройка дома каждый раз с начала, нажатия ничего не сохраняют (цель, «Не смогу быть», ДЗ — дело ученика)
+const LOOK = new URLSearchParams(location.search).get('look') === '1';
+if (fromUrl && !LOOK) ls.set('mlp_me', fromUrl);
 const key = fromUrl || ls.get('mlp_me') || '';
 const api = '/api/me/' + encodeURIComponent(key);
 // то же устройство, что запоминает страница урока (web/app/attend.js): «Не смогу быть» заодно узнаёт ученика на уроке
@@ -26,7 +29,7 @@ const when = (ms) => {
 };
 const absent = (a) => a && (a.status === 'absent' || a.status === 'excused');
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
-const post = (path, body, type = 'application/json') => fetch(api + path, { method: 'POST', headers: { 'Content-Type': type }, body: type === 'application/json' ? JSON.stringify(body) : body });
+const post = (path, body, type = 'application/json') => (LOOK ? Promise.resolve(new Response(JSON.stringify({ error: 'Это просмотр кабинета: сохраняет только сам ученик' }), { status: 403, headers: { 'Content-Type': 'application/json' } })) : fetch(api + path, { method: 'POST', headers: { 'Content-Type': type }, body: type === 'application/json' ? JSON.stringify(body) : body }));
 const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 const top = (who) => `<header class="me-top"><span class="me-brand" translate="no"><img src="/app/logo.svg" alt="" width="22" height="22">MetaLabs</span>${who ? `<span class="me-who" title="${esc(who)}">${esc(who)}</span>` : ''}</header>`;
 
@@ -151,8 +154,8 @@ async function load() {
   kind = c.student.goalKind || 'house';
   const p = c.progress, mine = c.house.stage, left = c.house.lessonsTotal - c.house.lessonsDone;
   // стройка проигрывается с этапа, который ученик видел в прошлый раз (в первый раз — с пустого участка)
-  const seenKey = 'mlp_house_' + key.slice(0, 8), seen = Math.min(mine, Number(ls.get(seenKey)) || 0);
-  ls.set(seenKey, mine);
+  const seenKey = 'mlp_house_' + key.slice(0, 8), seen = LOOK ? 0 : Math.min(mine, Number(ls.get(seenKey)) || 0);
+  if (!LOOK) ls.set(seenKey, mine);
   const sched = (c.student.schedule || []).map((x) => ['', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'][x.d] + ' ' + x.t).join(', ');
   // один следующий шаг — в карточке дома: урок идёт → войти; иначе первое несделанное. Остальное — «Что ещё сделать»
   const live = c.next?.live;
@@ -216,6 +219,7 @@ async function load() {
 
   const goalBox = document.getElementById('goalBox');
   // картинка цели сохраняется сразу, одним нажатием: выбор не теряется, даже если форму цели закрыли без «Сохранить»
+  if (LOOK) app.insertAdjacentHTML('afterbegin', `<div class="me-look" role="status"><b>Просмотр кабинета ученика</b><span>${esc(c.student.name)} видит у себя то же самое. Нажатия здесь не сохраняются, и этот телефон ученика не запоминает.</span></div>`);
   goalBox.addEventListener('change', async (e) => {
     if (e.target.name !== 'kind') return;
     const was = kind, msg = document.getElementById('goalMsg');

@@ -92,7 +92,9 @@ test('программа группы: место задаётся один ра
     r = await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 'b1' });
     assert.equal(r.status, 400, 'старый общий тест «Вёрстка и Git» — только для истории');
     r = await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 'b2' });
-    assert.equal(r.status, 409, 'блок 2 у 16 группы ещё идёт');
+    assert.equal(r.status, 400, 'старый общий тест «JavaScript и TypeScript» — только для истории');
+    r = await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 'js' });
+    assert.equal(r.status, 409, 'JavaScript у 16 группы ещё идёт');
 
     // урок глазами групп — для страницы урока
     const view = (await call('GET', '/api/teacher/lessons/js/11/program')).data;
