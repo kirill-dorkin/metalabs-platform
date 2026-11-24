@@ -73,7 +73,7 @@ test('группы: код ученика вместо списка ФИО, те
     assert.match(s2.title, /^FS-16 · React · \d+ \S+$/);
     assert.equal(s2.roster.length, 3);
     assert.ok(s2.durationMin >= 105 && s2.durationMin <= 135);
-    const s1 = (await call('POST', '/api/teacher/sessions', { block: 'b2', groupId: g.id })).data;
+    const s1 = (await call('POST', '/api/teacher/sessions', { block: 'js', groupId: g.id })).data;
     await call('PATCH', `/api/teacher/sessions/${s1.id}`, { status: 'closed' });
     r = await call('PATCH', `/api/teacher/groups/${g.id}`, { roster: 'Иванова Айпери\nТокоев Нурлан' });
     assert.equal(r.data.count, 2);

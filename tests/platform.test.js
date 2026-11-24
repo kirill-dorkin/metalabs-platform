@@ -60,7 +60,7 @@ test('курс, страницы тестов и API — по своим адр�
   assert.equal((await call('GET', '/zzz')).status, 404);
   assert.equal((await call('GET', '/api/zzz')).status, 404);
   const health = await call('GET', '/api/health');
-  assert.deepEqual(health.data.exams, ['html', 'git', 'b1', 'b2', 'b3', 'b4']);
+  assert.deepEqual(health.data.exams, ['html', 'git', 'b1', 'js', 'ts', 'b2', 'b3', 'b4']);
 });
 
 test('один вход учителя на весь кабинет', async () => {
@@ -78,6 +78,12 @@ test('итоговый тест: сессия знает свой блок, не
   const exams = (await call('GET', '/api/teacher/exams')).data;
   assert.equal(exams[0].id, 'html');
   assert.equal(exams.find((b) => b.id === 'b1').legacy, true);
+  // 24.11: JavaScript и TypeScript — отдельные тесты; общий b2 — только для старых попыток
+  assert.equal(exams.find((b) => b.id === 'b2').legacy, true);
+  assert.equal((await call('POST', '/api/teacher/sessions', { title: 'Старый JS и TS', block: 'b2' })).status, 400);
+  const js = exams.find((b) => b.id === 'js'), ts = exams.find((b) => b.id === 'ts');
+  assert.ok(!js.legacy && !ts.legacy);
+  assert.deepEqual([js.tracks, ts.tracks], [['js'], ['ts']]);
   assert.ok(exams[0].stats.minutes >= 105 && exams[0].stats.minutes <= 135);
   assert.equal((await call('POST', '/api/teacher/sessions', { title: 'Тест блока', block: 'b9' })).status, 400);
   const s = (await call('POST', '/api/teacher/sessions', { title: 'FS-20 · итоговый', block: 'html' })).data;
@@ -135,11 +141,11 @@ test('перенос из старой базы: копия, «вставить 
   delete process.env.EXAM_SOURCE_SQLITE;
 });
 
-test('блок 2: вход, «Запустить», идеальные ответы = 100%, PDF', async () => {
+test('итоговый JavaScript: вход, «Запустить», идеальные ответы = 100%, PDF', async () => {
   const { examBank } = await import('../engine/banks/index.js');
   const { correctAnswer } = await import('./exam/helpers.js');
-  const b2 = examBank('b2');
-  const s = (await call('POST', '/api/teacher/sessions', { title: 'FS-22 · блок 2', block: 'b2', durationMin: 120 })).data;
+  const b2 = examBank('js');
+  const s = (await call('POST', '/api/teacher/sessions', { title: 'FS-22 · JavaScript', block: 'js', durationMin: 120 })).data;
   const tok = (await call('POST', '/api/exam/join', { code: s.code, lastName: 'Жумабаева', firstName: 'Асель', confirm: true, device: 'd9' })).data.token;
   const as = (method, url, body) => fetch(base + url, { method, headers: { 'Content-Type': 'application/json', 'X-Attempt-Token': tok }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json().then((d) => ({ status: r.status, data: d })));
   const st = (await as('POST', '/api/exam/start')).data;
@@ -155,7 +161,8 @@ test('блок 2: вход, «Запустить», идеальные отве�
   const { getDb } = await import('../server/db.js');
   const row = await (await getDb()).get('SELECT layout FROM exam_attempts WHERE token = ?', [tok]);
   const layout = JSON.parse(row.layout);
-  assert.equal(layout.bank, 'b2');
+  assert.equal(layout.bank, 'js');
+  assert.ok(layout.items.every((e) => !/^ts/.test(b2.itemById[e.id]?.topic || '')), 'в тесте JavaScript нет вопросов TypeScript');
   const answers = Object.fromEntries(layout.items.map((e) => [e.id, correctAnswer(e, b2)]));
   assert.equal((await as('PUT', '/api/exam/answers', { answers, rev: 1 })).status, 200);
   const done = (await as('POST', '/api/exam/finish')).data;
