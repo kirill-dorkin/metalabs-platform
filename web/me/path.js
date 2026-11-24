@@ -1,11 +1,10 @@
-// Путь курса (кабинет ученика, раздел «Путь», docs/UX.md §5б2): дорожка сверху вниз по странице; на ней остановки:
-// блоки курса, прошедшие уроки, следующий урок, уроки впереди. Всё нарисовано тем же движком и теми же красками, что дом (web/app/scene.js):
-// остановка — маленький участок земли с травой, как участок дома; плиты дорожки — как плиты от крыльца до калитки.
+// Путь курса (кабинет ученика, раздел «Путь», docs/UX.md §5б2, §5г2): остановки сверху вниз по странице:
+// прошедшие уроки, следующий урок, уроки впереди. Всё нарисовано тем же движком и теми же красками, что дом (web/app/scene.js):
+// остановка — маленький участок земли с травой, как участок дома.
 // Чистый модуль без DOM: работает и в тестах Node.
 import { P, f, poly, box, faceL, M, GRASS, SOIL, WOOD, TRUNK, FIR, CAR, YELLOW } from '../app/scene.js';
 
 // ───────── материалы (верх, левая грань, правая грань)
-const SLAB = M('#ece5d6', '#cdc4b0', '#b9af9a');                 // плита дорожки: камень плит у крыльца (house.js, STONE)
 const BARE = M('#ecdfbd', '#d6c494', '#c2ae7c'), DRY = M('#c9a988', '#b08e6c', '#98795a'); // впереди: песок вместо травы, земля светлее
 const BRICK = M('#e6a983', '#d18a64', '#b9734f'), JOINT = '#a8623f';
 const POLE = M('#4a4a55', '#3a3a44', '#2c2c35');
@@ -45,11 +44,6 @@ export function stop(kind, { left = 0, done = false, ahead = false, plain = fals
   if (kind === 'soon') return frame('me-isl lesson', -s * 20 - 1, -36, s * 40 + 2, s * 20 + 47, land(s, BARE, DRY));
   return frame('me-isl ' + kind, -s * 20 - 1, -36, s * 40 + 2, s * 20 + 47, land(s) + (kind === 'next' ? flag(0.85, 0.85) : plain ? '' : left ? bricks(Math.min(3, left)) : check(0.95, 0.95)));
 }
-
-// плиты дорожки: узор повторяется по высоте (две плиты со сдвигом, как ступени), поэтому дорожка любой длины
-const slab = (x, y) => `<g transform="translate(${x} ${y})">${box(0, 0, -0.12, 0.72, 0.72, 0, SLAB)}</g>`;
-export const SLABS = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="-20 -3 40 20">${slab(0, 0)}</svg>`;
-export const slabsUrl = () => `url("data:image/svg+xml,${encodeURIComponent(SLABS)}")`;
 
 // сколько шагов урока осталось (steps из кабинета: lesson, test, hw — доля 0…1 или null, если шага у урока нет)
 export function leftOf(l) {

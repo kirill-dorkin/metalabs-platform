@@ -7,7 +7,7 @@
 import { esc } from '/app/core.js';
 import { attCell, pollCell, selfCell, practiceCell, testCell, signalsCell, CSS } from '/app/summary.js';
 import { TOTAL, goalOf, pickHtml, PICK_CSS } from '/app/goals.js';
-import { stop, slabsUrl, leftOf } from '/me/path.js';
+import { stop, leftOf } from '/me/path.js';
 
 const app = document.getElementById('app');
 const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватный режим */ } } };
@@ -180,12 +180,12 @@ function homeHtml(S) {
 // Строка пути — слева остановка на дорожке (web/me/path.js), справа подпись
 // блок курса — большая остановка с табличкой в начале блока; под названием — кем можно работать после блока; у пройденного — «это вы уже умеете»
 function blockHtml(b, rung) {
-  const done = b.done >= b.total, ahead = !b.done;
+  const done = b.done >= b.total;
   const count = done ? 'пройден' : b.done ? `пройдено ${b.done} из ${b.total} ${plural(b.total, 'урока', 'уроков', 'уроков')}` : `${b.total} ${plural(b.total, 'урок', 'урока', 'уроков')}`;
   const pay = rung ? (done ? `${rung.title} · это вы уже умеете` : `После блока: ${rung.title} · ${rung.pay || rung.note}`) : '';
-  return `<div class="me-st me-blk${done ? ' done' : ahead ? ' ahead' : ''}">${stop('block', { done, ahead })}<span class="me-cap">Блок ${b.n} · ${count}</span><h3>${esc(b.title)}</h3>${pay ? `<p class="me-rung">${esc(pay)}</p>` : ''}</div>`;
+  // заголовок блока прилипает к верху, пока листают его уроки: всегда видно, в каком блоке находишься (как раздел в образце, Brilliant [79])
+  return `<div class="me-blk"><span class="me-cap">Блок\u00a0${b.n} · ${count}</span><h3>${esc(b.title)}</h3></div>${pay ? `<p class="me-rung">${esc(pay)}</p>` : ''}`;
 }
-// урок без записи на платформе: пройден группой раньше (зелёный знак) или ещё впереди (пустой участок)
 const plainRow = (l) => `<div class="me-st me-pl${l.done ? '' : ' ahead'}">${stop(l.done ? 'lesson' : 'soon')}<span class="me-cap">${esc(l.name)}</span><h3>${esc(l.title)}</h3>${l.done ? '<span class="me-state fine">Пройден</span>' : ''}</div>`;
 
 // под путём — оговорка о заработке: откуда цифры и что это не обещание; ступени после курса (с опытом работы) — здесь же, одной строкой
@@ -236,22 +236,32 @@ function pathHtml(S) {
     if (mine[l.id]) items.push({ block: b, type: 'past', html: lessonHtml(mine[l.id]) });
     else if (l.id !== nowId || !c.next) items.push({ block: b, type: l.done ? 'past' : 'soon', html: plainRow(l) });
   }
+  // остановки стоят волной, как тропа на карте: сдвиг вправо 0 · ½ · 1 · ½ (--dx), подпись идёт сразу за своей остановкой
+  items.forEach((x, i) => { const k = [0, 23, 46, 23][i % 4]; if (k) x.html = x.html.replace('class="me-st', `style="--dx:calc(${k} * var(--u))" class="me-st`); });
   const at = items.findIndex((x) => x.type === 'now'), edge = at < 0 ? items.length : at;
   items.slice(0, edge).filter((x) => x.type === 'past').slice(-FIRST).forEach((x) => { x.open = true; });
   items.slice(edge).filter((x) => x.type === 'soon').slice(0, SOON).forEach((x) => { x.open = true; });
-  const fold = (rows, type, some) => `<details class="me-all"><summary class="me-st me-more${type === 'soon' ? ' ahead' : ''}">${type === 'soon' ? 'Показать следующие уроки' : 'Показать пройденные уроки'}: ${some ? 'ещё ' : ''}${rows.length}</summary>${rows.join('')}</details>`;
+  const fold = (rows, type, some) => `<details class="me-all"><summary class="me-more">${type === 'soon' ? 'Показать следующие уроки' : 'Показать пройденные уроки'}: ${some ? 'ещё ' : ''}${rows.length}</summary>${rows.join('')}</details>`;
   const html = c.blocks.map((b) => {
     const rows = items.filter((x) => x.block === b), some = rows.some((x) => x.open && x.type !== 'now');
     let out = '', run = [];
     const flush = () => { if (run.length) out += fold(run.map((x) => x.html), run[0].type, some); run = []; };
     for (const x of rows) { if (x.open) { flush(); out += x.html; } else { if (run.length && run[0].type !== x.type) flush(); run.push(x); } }
     flush();
-    return blockHtml(b, c.income.rungs.find((r) => r.block === b.id)) + out;
+    return `<section class="me-bsec${b.done >= b.total ? ' done' : b === cur ? ' cur' : b.done ? '' : ' ahead'}">${blockHtml(b, c.income.rungs.find((r) => r.block === b.id))}${out}</section>`;
   }).join('');
-  return `<section class="me-way"><div class="me-way-h"><h1 class="me-h1">Путь курса</h1><p class="me-hint">${c.blocks.length} ${plural(c.blocks.length, 'блок', 'блока', 'блоков')}, ${c.house.lessonsTotal} ${plural(c.house.lessonsTotal, 'урок', 'урока', 'уроков')}. Группа прошла ${c.house.lessonsDone}.</p></div>
-      <h2 class="sr">Мои уроки</h2><div class="me-sc">${html}
-      <div class="me-st me-foot"><p class="me-hint">Кирпичи на остановке: шаги урока, которые ещё не сделаны (урок, тест, домашнее задание). Пропустили урок: сдайте его тест, и урок засчитается.</p>
-        <p class="me-hint">${payNote(c.income)}</p></div></div></section>`;
+  const pct = Math.round((c.house.lessonsDone / c.house.lessonsTotal) * 100);
+  // слева — карточка курса (остаётся на месте), справа — путь; внизу закреплена карточка следующего шага: раскладка образца (Brilliant [79])
+  return `<section class="me-way">
+      <aside class="me-course"><div class="me-course-art" aria-hidden="true">${stop('block', { done: pct === 100 })}</div>
+        <h1 class="me-h1">Путь курса</h1><p class="me-lead">От первой страницы на HTML до своего сервера на NestJS: вёрстка, Git, JavaScript, TypeScript, React, Node.js.</p>
+        <p class="me-course-n"><span><b>${c.house.lessonsTotal}</b> ${plural(c.house.lessonsTotal, 'урок', 'урока', 'уроков')}</span><span><b>${c.blocks.length}</b> ${plural(c.blocks.length, 'блок', 'блока', 'блоков')}</span></p>
+        <div class="me-meter" role="img" aria-label="Пройдено ${pct}% курса"><i style="width:${pct}%"></i></div>
+        <p class="me-hint">Группа прошла ${c.house.lessonsDone} из ${c.house.lessonsTotal}.</p></aside>
+      <div class="me-pathcol"><h2 class="sr">Мои уроки</h2><div class="me-sc">${html}
+        <div class="me-foot"><p class="me-hint">Кирпичи на остановке: шаги урока, которые ещё не сделаны (урок, тест, домашнее задание). Пропустили урок: сдайте его тест, и урок засчитается.</p>
+          <p class="me-hint">${payNote(c.income)}</p></div></div>
+        ${S.main ? stepHtml(S.main, S.live ? 'Сейчас' : 'Следующий шаг') : ''}</div></section>`;
 }
 
 // ───────── «Задания»: все несделанные шаги по всем урокам, свежие первыми; первый — следующий шаг, его кнопка яркая
@@ -314,7 +324,6 @@ function render() {
   app.dataset.view = r || 'home';
   app.innerHTML = `${LOOK ? `<div class="me-look" role="status"><b>Просмотр кабинета ученика</b><span>${esc(c.student.name)} видит у себя то же самое. Нажатия здесь не сохраняются, и этот телефон ученика не запоминает.</span></div>` : ''}
     ${barHtml(S)}<div class="me-page">${r === 'path' ? pathHtml(S) : r === 'tasks' ? tasksHtml(S) : r === 'profile' ? profileHtml(S) : homeHtml(S)}</div>`;
-  app.querySelector('.me-sc')?.style.setProperty('--slabs', slabsUrl()); // плиты дорожки — один рисунок, повторяется по высоте
   const slot = document.getElementById('meOutSlot');
   if (out && slot) slot.append(out);
   if (r === '') bindHome();
