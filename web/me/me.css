@@ -175,14 +175,6 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-curblk { margin-top: -6px; }
 .me-rise { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; font-size: 14px; line-height: 20px; font-weight: 500; }
 .me-rise .me-link { text-decoration: none; }
-/* следующий шаг — белая карточка: единственная яркая кнопка экрана; у кнопки «дно», как у главной кнопки в образцах */
-.me-step { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: #fff; color: #17171c; --muted: #686875; --ok: #187a43; }
-.me-step p { display: grid; min-width: 0; }
-.me-step .me-label { font-size: 12px; line-height: 16px; }
-.me-step b { font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.me-step b + span { color: var(--muted); font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.me-step .action { padding: 0 18px; white-space: nowrap; border-radius: 12px; box-shadow: 0 3px 0 #4f37c2; transition: transform .1s cubic-bezier(.23, 1, .32, 1), box-shadow .1s, background-color .15s; }
-.me .me-step .action:active { transform: translateY(2px); box-shadow: 0 1px 0 #4f37c2; }
 .me-done { color: var(--ok); }
 .house { display: block; width: 100%; height: auto; }
 .h-ghost { color: var(--muted); opacity: .6; }
@@ -192,9 +184,9 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-ex { display: grid; gap: 6px; }
 .me-ex[hidden] { display: none; }
 
-/* ───────── «Путь» (§5г2): раскладка по образцу Brilliant ─────────
-   Слева карточка курса, справа путь: остановки стоят уступами, без соединяющей линии; подпись идёт сразу за своей остановкой;
-   заголовок блока прилипает к верху; карточка следующего шага закреплена внизу. Фон гладкий: рисунок — сами остановки */
+/* ───────── «Путь» (§5г2, §5е2) ─────────
+   Путь одной колонкой по центру на том же небе, что главная: остановки стоят волной, без соединяющей линии; подпись идёт сразу за своей остановкой;
+   блок — глава с картинкой цели на конец блока. Закреплённых карточек на странице нет */
 .me-way { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .me-pathcol { position: relative; z-index: 1; }
 .me-pathcol { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
@@ -285,14 +277,6 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 #meOutSlot .me-out { max-width: none; margin: 0; padding: 4px 0 0; }
 .me-in ~ .me-out { display: none; } /* вне «Профиля» кнопки выхода на странице нет */
 
-/* телефон и планшет: следующий шаг — карточка у нижнего края окна: главное действие видно при любой прокрутке */
-@media (max-width: 1023px) {
-  html:has(.me-in .me-step) { scroll-padding-bottom: 110px; } /* карточка не закрывает то, к чему перешли с клавиатуры */
-  .me-step { position: fixed; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 20; box-shadow: 0 10px 30px rgb(23 23 28 / .22), 0 0 0 1px rgb(23 23 28 / .06); }
-  .me-in:has(.me-step) .me-page { padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
-  /* пока ученик печатает (цель, причина), карточка не занимает место над клавиатурой */
-  .me-in:has(:is(input:not([type=range], [type=radio], [type=file]), textarea):focus) .me-step { display: none; }
-}
 /* планшет и шире: кнопка дела не на всю ширину; под отрезками дорожки — названия блоков и счёт */
 @media (min-width: 720px) {
   .me-do .action { justify-self: start; min-width: 240px; }
@@ -306,7 +290,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
   .me-grid dt { margin-top: 2px; }
   .me-grid .me-acts .action { flex: 0 1 auto; }
 }
-/* компьютер: меню — колонкой слева, как в образцах; в блоке приветствия карточка следующего шага стоит справа */
+/* компьютер: меню — плавающая полоса сверху; главная на всю высоту окна; путь — колонкой по центру */
 @media (min-width: 1024px) {
   /* меню на компьютере — одна плавающая полоса сверху на матовом стекле: слева знак, по центру разделы, справа дни подряд.
      Отступ 12 от верха окна и скругление панели — как у панели преподавателя (theme.css .shell); остаётся на месте при прокрутке */
@@ -335,13 +319,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
   .me-do-head .me-isl { width: 84px; }
   .me-band { padding: 4px 12px 0; }
   .me-join .action { flex: 0 1 auto; min-width: 240px; }
-  .me-step .me-label { font-size: 13px; line-height: 20px; }
-  .me-step b { font-size: 18px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; -webkit-line-clamp: 3; }
-  .me-step b + span { font-size: 13px; line-height: 18px; white-space: normal; }
-  /* «Путь»: карточка курса слева и остаётся на месте; карточка следующего шага закреплена внизу колонки пути */
   .me-way { grid-template-columns: minmax(0, 560px); justify-content: center; }
-  .me-pathcol > .me-step { position: sticky; bottom: 16px; z-index: 6; grid-template-columns: minmax(0, 1fr) auto; align-content: center; padding: 16px 18px; box-shadow: 0 10px 30px rgb(23 23 28 / .2), 0 0 0 1px rgb(23 23 28 / .06); }
-  .me-pathcol > .me-step .action { width: auto; }
 }
 @media (hover: hover) and (pointer: fine) { .me-l > summary:hover { background: var(--hover); } .me-link:hover, .me-all > summary:hover { text-decoration: underline; } .me-nav a:hover { color: var(--text); } }
 @media (prefers-reduced-motion: reduce) { .h-new { animation: none; } .me .action, .me-isl, .me-l > summary::after, .me-dlg, .me-scene, .me-pill, .me-kind span { transition: none; } }

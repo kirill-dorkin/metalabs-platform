@@ -71,9 +71,6 @@ function tasksOf(c) {
 }
 const act = (t, cls = '', text = t.btn) => (t.hw ? `<button type="button" class="action${cls}" data-hw="${esc(t.hw)}">${text}</button>`
   : `<a class="action${cls}" href="${esc(t.href)}"${t.blank ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`);
-// следующий шаг — единственная яркая кнопка главной: на телефоне полосой у нижнего края окна (видна при любой прокрутке), на компьютере — в блоке цели.
-// На кнопке — короткая подпись, если она есть («Сдать»): что именно сдать, сказано рядом
-const stepHtml = (t, label) => `<div class="me-step"><p><span class="me-label">${label}</span><b>${esc(t.title)}</b>${t.sub ? `<span>${esc(t.sub)}</span>` : ''}</p>${act(t, '', t.short || t.btn)}</div>`;
 // строка задания: шаг и его кнопка; bright — яркая кнопка (одна на экран)
 const taskLi = (t, bright) => `<li class="me-task"><div><b>${esc(t.title)}</b>${t.sub ? `<span>${esc(t.sub)}</span>` : ''}</div>${act(t, bright ? '' : ' secondary todo', t.short || t.btn)}</li>`;
 
@@ -237,13 +234,12 @@ function pathHtml(S) {
     flush();
     return `<section class="me-bsec${b.done >= b.total ? ' done' : b === cur ? ' cur' : b.done ? '' : ' ahead'}">${blockHtml(b, c.income.rungs.find((r) => r.block === b.id))}${out}</section>`;
   }).join('');
-  // небо то же, что на главной; путь одной колонкой по центру; внизу закреплена карточка следующего шага
+  // небо то же, что на главной; путь одной колонкой по центру
   return `<section class="me-way">${fxHtml()}
       <h1 class="sr">Путь курса</h1>
       <div class="me-pathcol"><h2 class="sr">Мои уроки</h2><div class="me-sc">${html}
         <div class="me-foot"><p class="me-hint">Кирпичи на остановке: шаги урока, которые ещё не сделаны (урок, тест, домашнее задание). Пропустили урок: сдайте его тест, и урок засчитается.</p>
-          <p class="me-hint">${payNote(c.income)}</p></div></div>
-        ${S.main ? stepHtml(S.main, S.live ? 'Сейчас' : 'Следующий шаг') : ''}</div></section>`;
+          <p class="me-hint">${payNote(c.income)}</p></div></div></div></section>`;
 }
 
 // ───────── «Задания»: все несделанные шаги по всем урокам, свежие первыми; первый — следующий шаг, его кнопка яркая
@@ -293,8 +289,7 @@ async function load() {
   const live = c.next?.live;
   if (live) c.lessons.forEach((l) => { if (l.lessonId === c.next.lessonId) l.live = true; }); // урок идёт — его тест и домашнее задание ещё впереди
   const tasks = tasksOf(c);
-  const main = live ? { title: 'Урок идёт: ' + c.next.name, sub: c.next.title, href: c.next.path, btn: 'Подключиться к уроку' } : tasks[0];
-  S = { c, live, tasks, main, rest: live ? tasks : tasks.slice(1), mine, seen };
+  S = { c, live, tasks, mine, seen };
   render();
 }
 
