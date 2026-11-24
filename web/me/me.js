@@ -173,8 +173,9 @@ function blockHtml(b, rung) {
   // блок — как глава: картинка цели ученика такой, какой она станет к концу блока (stageEnd с сервера), под ней номер и название. Без плашек и рамок (docs/UX.md §5е2)
   return `<div class="me-blk"><div class="me-blk-pic">${houseSvg(b.stageEnd)}</div><span class="me-cap">Блок\u00a0${b.n} · ${count}</span><h3>${esc(b.title)}</h3></div>${pay ? `<p class="me-rung">${esc(pay)}</p>` : ''}`;
 }
-// урок без своих данных (пройден до платформы или ещё впереди) — строка-ссылка на страницу урока: открыть можно любой урок
-const plainRow = (l) => `<a class="me-st me-pl${l.done ? '' : ' ahead'}" href="#/lesson/${esc(l.id)}">${stop(l.done ? 'lesson' : 'soon', { id: l.id })}<span class="me-cap">${esc(l.name)}</span><h3>${esc(l.title)}</h3>${l.done ? '<span class="me-state fine">Пройден</span>' : ''}</a>`;
+// у каждого урока справа — явная кнопка «Открыть урок»: открыть можно любой урок программы (docs/UX.md §5ж2)
+const openBtn = (id) => `<a class="me-open" href="#/lesson/${esc(id)}">Открыть урок</a>`;
+const plainRow = (l) => `<div class="me-st me-pl${l.done ? '' : ' ahead'}">${stop(l.done ? 'lesson' : 'soon', { id: l.id })}<span class="me-cap">${esc(l.name)}</span><h3>${esc(l.title)}</h3>${l.done ? '<span class="me-state fine">Пройден</span>' : ''}${openBtn(l.id)}</div>`;
 
 // под путём — оговорка о заработке: откуда цифры и что это не обещание; ступени после курса (с опытом работы) — здесь же, одной строкой
 function payNote(inc) {
@@ -196,8 +197,8 @@ function lessonHtml(l) {
   const materials = l.recording.map((u, i) => link(u, 'Запись урока' + (l.recording.length > 1 ? ', часть ' + (i + 1) : ''))).join('')
     + (l.repeat ? link(l.repeat, 'Повторить урок', '', false) : '') + link(l.cheat, 'Шпаргалка');
   return `<details class="me-st me-l" data-lesson="${esc(l.lessonId)}" data-left="${n}"><summary>${stop(l.live ? 'next' : 'lesson', { left: n, plain: !s, id: l.lessonId })}<span class="me-cap">${esc(l.name)} · ${esc(day(l.date))}</span>
-      <h3>${esc(l.title || l.name)}</h3>${state ? `<span class="me-state ${l.live ? 'live' : n ? 'left' : 'fine'}">${esc(cap(state))}</span>` : ''}</summary>
-    <div class="me-l-body"><div class="me-acts"><a class="action secondary" href="#/lesson/${esc(l.lessonId)}">Открыть страницу урока</a></div><dl class="me-grid">
+      <h3>${esc(l.title || l.name)}</h3>${state ? `<span class="me-state ${l.live ? 'live' : n ? 'left' : 'fine'}">${esc(cap(state))}</span>` : ''}${openBtn(l.lessonId)}</summary>
+    <div class="me-l-body"><dl class="me-grid">
       ${row('Урок', attCell(l.att, l.live))}
       ${l.test ? row('Тест', testCell(l.testResult), link(l.test, passed ? 'Пройти ещё раз' : l.testResult ? 'Пересдать тест' : 'Пройти тест', passed ? '' : ' todo', false)) : ''}
       ${hw ? row('Домашнее задание', hwState, link(hw.task, 'Открыть задание') + `<button type="button" class="action secondary${hwLeft ? ' todo' : ''}" data-hw="${esc(l.lessonId)}">${hwLeft ? 'Сдать' : 'Сдать ещё раз'}</button>`) : ''}

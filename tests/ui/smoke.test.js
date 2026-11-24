@@ -1722,7 +1722,7 @@ test('кабинет ученика: меню разделов, главная �
     assert.ok(await evaluate(`${card}.querySelector("a[href*='p=homework']") && /Открыть задание/.test(${card}.textContent)`), 'задание можно открыть, не начиная сдавать');
     await evaluate(`${card}.open = false`);
     // страница урока (docs/UX.md §5ж2): из раскрытого урока — «Открыть страницу урока»; на ней запись в своём плеере, презентация и практика на автопроверку
-    assert.ok(await evaluate(`${card}.querySelector('a[href="#/lesson/js/14"]')?.textContent === "Открыть страницу урока"`), 'у урока — ссылка на его страницу');
+    assert.ok(await evaluate(`${card}.querySelector('summary a.me-open[href="#/lesson/js/14"]')?.textContent === "Открыть урок"`), 'у урока в строке — кнопка «Открыть урок»');
     await evaluate('location.hash = "#/lesson/js/14"');
     assert.ok(await waitFor('document.getElementById("app").dataset.view === "lesson" && /DOM: поиск элементов/.test(document.querySelector(".me-lp h1").textContent) && document.querySelector(".me-nav a[aria-current] span").textContent === "Путь"'), 'страница урока открыта; в меню отмечен «Путь»');
     assert.ok(await evaluate('/vi\\/AAAAAAAAAAA\\//.test(document.querySelector(".me-yt-poster").style.backgroundImage) && !document.querySelector(".me-yt iframe") && document.querySelector(".me-yt-bar").hidden'), 'запись: до нажатия — заставка, YouTube не подключён');
@@ -1736,7 +1736,7 @@ test('кабинет ученика: меню разделов, главная �
     await evaluate('history.back()');
     assert.ok(await waitFor(`document.getElementById("app").dataset.view === "path" && ${card}`), '«назад» со страницы урока — на «Путь»');
     // открыть можно любой урок: строка урока без своих данных (пройден до платформы или ещё впереди) — ссылка на его страницу с презентацией и шпаргалкой
-    assert.ok(await evaluate('(() => { const rows = [...document.querySelectorAll(".me-pl")]; return rows.length > 10 && rows.every((e) => e.tagName === "A" && /^#\\/lesson\\/[a-z]+\\/\\d+$/.test(e.getAttribute("href"))); })()'), 'каждая строка урока без данных ведёт на страницу урока');
+    assert.ok(await evaluate('(() => { const rows = [...document.querySelectorAll(".me-pl")]; return rows.length > 10 && rows.every((e) => { const b = e.querySelector("a.me-open"); return b && b.textContent === "Открыть урок" && /^#\\/lesson\\/[a-z]+\\/\\d+$/.test(b.getAttribute("href")) && (!b.checkVisibility() || b.getBoundingClientRect().height >= 44); }); })()'), 'у каждого урока без данных — кнопка «Открыть урок» на его страницу, не ниже 44');
     await evaluate('location.hash = "#/lesson/html/03"');
     assert.ok(await waitFor('document.getElementById("app").dataset.view === "lesson" && /Контент/.test(document.querySelector(".me-lp h1").textContent) && document.querySelector(".me-lp-acts .action:not(.secondary)").getAttribute("href") === "/html/03/" && !document.querySelector(".me-yt, .me-part")'), 'урок без занятия на платформе: презентация и шпаргалка; записи и сдачи практики нет');
     await evaluate('history.back()');
