@@ -20,6 +20,21 @@ export async function readSource(dir) {
   const legacy = course.legacy || {};
   if (legacy.lessons) {
     const root = path.resolve(dir, legacy.lessons);
+    // урок нового стандарта на старой презентации: "deck": "html/01". Сцена { "tag": "тег" } берёт вид, минуты и название
+    // у слайда с этой меткой; "quiz": вопросы старого теста становятся упражнениями своих новых навыков; "practice": "legacy"
+    for (const l of lessons.filter((x) => x.deck)) {
+      const old = legacyLesson(root, l.deck, l.name).lesson;
+      const byTag = new Map(old.scenes.map((sc) => [sc.id, sc]));
+      l.scenes = (l.scenes || []).map((sc) => {
+        if (!sc.tag) return sc;
+        const from = byTag.get(sc.tag);
+        if (!from) throw new Error(`${l.id}: в презентации ${l.deck} нет слайда с меткой «${sc.tag}»`);
+        return { id: sc.tag, at: from.at, type: from.type, minutes: from.minutes, title: from.title, ...sc };
+      });
+      const mine = new Set(l.skills);
+      l.items = [...old.items.filter((it) => mine.has(l.quiz?.[it.id])).map((it) => ({ ...it, skill: l.quiz[it.id] })), ...(l.items || [])];
+      if (l.practice === 'legacy') l.practice = old.practice;
+    }
     for (const p of points(course.roadmap).points) {
       if (p.kind !== 'lesson' || have.has(p.lesson) || !fs.existsSync(path.join(root, p.lesson, 'lesson.js'))) continue;
       const old = legacyLesson(root, p.lesson, nameOf(p.lesson));

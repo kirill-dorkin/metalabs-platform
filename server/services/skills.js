@@ -50,7 +50,7 @@ export async function events(studentIds, since = 0) {
     const at = Number(r.finished_at || r.created_at);
     for (const it of items) {
       const qq = l.questions.find((x) => x.id === it.id);
-      if (qq) out.push({ studentId: r.student_id, skill: lesson + ':' + qq.skill, at, correct: !!it.correct, strong: first, source: 'test' });
+      if (qq) out.push({ studentId: r.student_id, skill: lesson + ':' + qq.skill, at, correct: !!it.correct, strong: first, source: 'test', lesson, qid: qq.id });
     }
   }
   // вопросы разминки с устройств (модуль 3): первое голосование — сильное подтверждение

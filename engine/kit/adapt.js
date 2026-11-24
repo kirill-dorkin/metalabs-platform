@@ -19,10 +19,14 @@ export function bridges(pack, lessonId, { students = [], taught = [], pace = 1 }
   if (!lesson || !students.length) return { before: [], notReady: [], why: [] };
   const own = new Set(lesson.skills);
   const st = (s, id) => s[id] || NEW;
-  const know = (id) => students.filter((s) => st(s, id).confirmed).length / students.length;
+  // доля знающих считается среди тех, кого спрашивали (как доля верных в голосовании): ученик без единого ответа по навыку
+  // не «не знает», про него нет данных. «Знает»: есть верные ответы, последний не ошибка и срок не истёк.
+  // Верный выбор в тесте тоже знание предпосылки, даже если сам навык подтверждается только написанным кодом.
+  const asked = (id) => students.filter((s) => st(s, id).tries > 0);
+  const know = (id) => asked(id).filter((s) => { const x = st(s, id); return x.right > 0 && !x.weak && !x.expired; }).length / asked(id).length;
   const needs = [...new Set(lesson.skills.flatMap((id) => pack.skills[id].needs || []))].filter((id) => !own.has(id));
   const past = taught.flatMap((l) => pack.lessons[l]?.skills || []).filter((id) => !own.has(id) && !needs.includes(id) && students.some((s) => st(s, id).due));
-  const rank = (list) => list.map((id) => ({ id, know: know(id) })).filter((x) => x.know <= HIGH).sort((a, b) => a.know - b.know);
+  const rank = (list) => list.filter((id) => asked(id).length).map((id) => ({ id, know: know(id) })).filter((x) => x.know <= HIGH).sort((a, b) => a.know - b.know);
   const f = frame(pack.lesson), ask = askMinutes(pack);
   let free = f.presentationMax - sum(lesson.scenes.filter((s) => s.must).map((s) => s.minutes * pace));
   const before = [], notReady = [], why = [];
@@ -39,7 +43,12 @@ export function bridges(pack, lessonId, { students = [], taught = [], pace = 1 }
       scenes = it ? [{ id: `ask:${it.id}`, item: it.id, role: 'recall', must: true, minutes: ask, skills: [id], discuss: true, title: skill.title }] : [];
     }
     const need = sum(scenes.map((s) => s.minutes));
-    if (!scenes.length || need > free) { if (needs.includes(id)) notReady.push({ skill: id, title: skill.title, know: pct }); continue; }
+    if (!scenes.length || need > free) {
+      // не знают (меньше 30%) предпосылку и объяснить некогда: группа не готова. Знает часть группы: вопрос просто не поместился
+      if (needs.includes(id) && k < LOW) notReady.push({ skill: id, title: skill.title, know: pct });
+      else if (needs.includes(id)) why.push(`«${skill.title}» знают ${pct}% группы: на вопрос в начале урока времени нет, навык первым пойдёт в тренировку учеников.`);
+      continue;
+    }
     before.push(...scenes); free -= need;
     why.push(k < LOW ? `«${skill.title}» знают ${pct}% группы: в начало урока поставлено объяснение заново.` : `«${skill.title}» знают ${pct}% группы: в начало поставлен вопрос с обсуждением в парах.`);
   }

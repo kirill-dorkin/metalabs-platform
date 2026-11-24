@@ -15,12 +15,11 @@ const gapsIn = (code) => String(code || '').split(GAP).length - 1;
 export const normOut = (v) => String(v ?? '').split(/\r?\n/).map((s) => s.trim().replace(/\s+/g, ' ')).filter(Boolean).join('\n');
 
 // «Напишите код»: пробелы, вид кавычек и точка с запятой в конце не в счёт. Телефон сам ставит «умные» кавычки: считаем их обычными.
-export const normCode = (v) => String(v ?? '')
-  .replace(/[‘’‚′`'“”„″«»]/g, '"')
-  .replace(/\s+/g, ' ')
-  .replace(/\s*([<>(){}[\]=:;,+*/!.|&?"-])\s*/g, '$1')
-  .replace(/;+$/, '')
-  .trim();
+// strict: пробелы внутри записи значимы (в HTML «</ p>» уже не закрывающий тег): тогда убираются только пробелы по краям.
+export const normCode = (v, strict = false) => {
+  const s = String(v ?? '').replace(/[‘’‚′`'“”„″«»]/g, '"').replace(/\s+/g, ' ').trim();
+  return strict ? s : s.replace(/\s*([<>(){}[\]=:;,+*/!.|&?"-])\s*/g, '$1').replace(/;+$/, '').trim();
+};
 
 // Упражнение в том виде, в каком его видит ученик: без верных ответов и объяснения, варианты перемешаны
 export function view(item, seed = '') {
@@ -32,7 +31,8 @@ export function view(item, seed = '') {
   if (item.type === 'pairs') { v.left = item.pairs.map((p) => p[0]); v.right = shuffle(item.pairs.map((p) => p[1]), rand); }
   if (item.type === 'order') { v.parts = shuffle([...item.lines, ...(item.extra || [])], rand); v.inline = !!item.inline; }
   if (item.type === 'gaps') v.chips = shuffle([...item.fills, ...(item.extra || [])], rand);
-  if (item.type === 'write' && item.start) v.start = item.start;
+  if (item.before) v.before = item.before; // код до и после места, которое собирает или пишет ученик
+  if (item.after) v.after = item.after;
   if (item.type === 'stage') v.stage = { html: item.stage.html, css: item.stage.css || '', goal: item.stage.goal || [], controls: item.controls.map((c) => ({ label: c.label, target: c.target, prop: c.prop, options: shuffle(c.options, rand) })) };
   return v;
 }
@@ -61,7 +61,7 @@ export function grade(item, answer) {
   else if (item.type === 'multi') ok = Array.isArray(answer) && uniq(answer) && answer.length === want[0].length && want[0].every((w) => answer.includes(w));
   else if (item.type === 'bug') ok = Number(answer) === item.line;
   else if (item.type === 'output') ok = normOut(answer) !== '' && want.map(normOut).includes(normOut(answer));
-  else if (item.type === 'write') ok = normCode(answer) !== '' && want.map(normCode).includes(normCode(answer));
+  else if (item.type === 'write') ok = normCode(answer) !== '' && want.map((w) => normCode(w, item.strict)).includes(normCode(answer, item.strict));
   else ok = want.some((w) => same(answer, w));
   return { ok, right: want[0], explain: item.explain };
 }
@@ -110,7 +110,7 @@ export function shape(item) {
   }
   if (t === 'write') {
     if (!texts(item.accept, 1)) bad('нет ни одного верного ответа (accept)');
-    else for (const r of item.reject || []) if (item.accept.map(normCode).includes(normCode(r))) bad(`пример неверного ответа «${r}» проходит проверку: он отличается от верного только пробелами или кавычками`);
+    else for (const r of item.reject || []) if (item.accept.map((a) => normCode(a, item.strict)).includes(normCode(r, item.strict))) bad(`пример неверного ответа «${r}» проходит проверку: он отличается от верного только пробелами или кавычками`);
   }
   if (t === 'stage') {
     if (!text(item.stage?.html)) bad('нет сцены (stage.html)');
@@ -142,13 +142,14 @@ const parses = (code, lang) => {
 export function prove(item, { run } = {}) {
   const out = [];
   const join = (lines) => lines.join(item.inline ? ' ' : '\n');
-  if (item.type === 'order') for (const l of rights(item)) if (!parses(join(l), item.lang)) out.push(`собранный верный ответ не разбирается как ${item.lang}: ${join(l).slice(0, 80)}`);
+  const whole = (code) => (item.before || '') + (item.inline ? ' ' : '\n') + code + (item.inline ? ' ' : '\n') + (item.after || ''); // вместе с кодом вокруг
+  if (item.type === 'order') for (const l of rights(item)) if (!parses(whole(join(l)), item.lang)) out.push(`собранный верный ответ не разбирается как ${item.lang}: ${join(l).slice(0, 80)}`);
   if (item.type === 'gaps') for (const f of rights(item)) {
     let i = 0;
     const code = String(item.code).replaceAll(GAP, () => f[i++]);
     if (!parses(code, item.lang)) out.push(`код с верными плашками не разбирается как ${item.lang}`);
   }
-  if (item.type === 'write') for (const a of item.accept) if (!parses(a, item.lang)) out.push(`верный ответ «${a.slice(0, 60)}» не разбирается как ${item.lang}`);
+  if (item.type === 'write') for (const a of item.accept) if (!parses(whole(a), item.lang)) out.push(`верный ответ «${a.slice(0, 60)}» не разбирается как ${item.lang}`);
   if (item.type === 'bug' && item.lang === 'html' && htmlBalanced(item.code) && item.broken !== 'meaning') out.push('в коде «с ошибкой» все теги закрыты верно: если ошибка в смысле, а не в тегах, укажите "broken": "meaning"');
   if (item.type === 'output' && item.lang === 'js' && run) {
     const got = normOut(run(item.code).join('\n'));

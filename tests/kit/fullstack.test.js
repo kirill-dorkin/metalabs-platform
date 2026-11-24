@@ -7,27 +7,29 @@ import { build, report } from '../../engine/kit/cli.mjs';
 import { errorsOf } from '../../engine/kit/check.js';
 import { roadmap } from '../../engine/kit/roadmap.js';
 import { lessonPlan } from '../../engine/kit/plan.js';
-import { view } from '../../engine/kit/items.js';
+import { view, grade } from '../../engine/kit/items.js';
 import { topicLessons } from '../../engine/kit/legacy.mjs';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'courses', 'fullstack');
 const { src, pack, issues } = await build(DIR);
 
-test('Full Stack: пакет собирается без ошибок, все 86 уроков на месте', () => {
+test('Full Stack: пакет собирается без ошибок: 86 готовых уроков и вводный урок', () => {
   assert.deepEqual(errorsOf(issues).map((e) => e.where + ': ' + e.text), []);
-  assert.equal(Object.keys(pack.lessons).length, 86);
-  assert.ok(Object.keys(pack.skills).length >= 398);
-  assert.ok(Object.keys(pack.items).length >= 641);
+  assert.equal(Object.keys(pack.lessons).length, 87);
+  assert.equal(Object.values(pack.lessons).filter((l) => l.legacy).length, 85, 'два урока уже в новом стандарте');
+  assert.ok(Object.keys(pack.skills).length >= 400);
+  assert.ok(Object.keys(pack.items).length >= 700);
 });
 
 test('Full Stack: карта из 105 уроков, тестирования там, где просил Кирилл', () => {
   const map = roadmap(pack);
   assert.equal(map.length, 105);
+  assert.deepEqual(map.slice(0, 2).map((p) => p.lesson), ['start/01', 'html/01'], 'первым идёт вводный урок');
   const at = (kind, exam) => map.find((p) => p.kind === kind && p.exam === exam).n;
-  // после 13 уроков HTML&CSS; второе через 5 уроков («примерно через неделю» при 3 уроках в неделю)
-  assert.equal(at('exam', 't1'), 14);
-  assert.equal(at('exam', 't2'), 20);
-  assert.equal(at('exam', 't2') - at('exam', 't1'), 6, 'между тестированиями 1 и 2: повторение и 4 урока Git');
+  // после 13 уроков HTML&CSS; второе через 6 уроков: повторение, 4 урока Git («примерно через неделю» при 3 уроках в неделю)
+  assert.equal(map[at('exam', 't1') - 2].lesson, 'html/13');
+  assert.equal(at('exam', 't2') - at('exam', 't1'), 6);
+  assert.equal(map[at('exam', 't2') - 2].lesson, 'git/04');
   // JavaScript: после первых 12 уроков и после вторых 12
   assert.equal(map[at('exam', 't3') - 2].lesson, 'js/12');
   assert.equal(map[at('exam', 't4') - 2].lesson, 'js/24');
@@ -36,28 +38,29 @@ test('Full Stack: карта из 105 уроков, тестирования т�
   assert.equal(map[at('exam', 't6') - 2].lesson, 'react/18');
   assert.equal(map[at('exam', 't7') - 2].lesson, 'nest/16');
   for (const id of Object.keys(pack.exams)) assert.equal(at('review', id), at('exam', id) + 1, 'сразу после тестирования идёт урок повторения');
-  assert.deepEqual(map.slice(100).map((p) => p.kind), Array(5).fill('reserve'));
+  assert.deepEqual(map.slice(101).map((p) => p.kind), Array(4).fill('reserve'));
   assert.equal(map[104].week, 35, '105 уроков по 3 в неделю это 35 недель');
 });
 
 test('мост: имена навыков и упражнений старых уроков постоянные (по ним уже записаны ответы учеников)', () => {
-  assert.equal(pack.skills['html/01:element'].title, 'Тег и элемент');
-  assert.equal(pack.skills['html/01:element'].lesson, 'html/01');
-  assert.equal(pack.items['html/01#parts'].skill, 'html/01:element');
-  assert.equal(pack.items['html/01#void'].type, 'multi');
-  assert.equal(pack.lessons['html/01'].name, 'HTML&CSS #1');
+  assert.equal(pack.skills['html/02:skeleton'].title, 'Скелет документа');
+  assert.equal(pack.skills['html/02:skeleton'].lesson, 'html/02');
+  assert.equal(pack.skills['html/02:skeleton'].legacy, true);
+  assert.equal(pack.items['html/02#first-line'].lesson, 'html/02');
+  assert.equal(pack.items['js/22#order'].skill, 'js/22:timeout');
+  assert.equal(pack.lessons['html/02'].name, 'HTML&CSS #2');
   assert.equal(pack.lessons['git/02'].name, 'Git #2');
-  assert.deepEqual(pack.lessons['html/01'].practice.map((p) => p.step), ['guided', 'solo', 'home']);
+  assert.deepEqual(pack.lessons['html/02'].practice.map((p) => p.step), ['guided', 'solo', 'home']);
 });
 
 test('мост: слайды стали сценами с ролями; закрепление и итог дополнительные, объяснение обязательное', () => {
-  const sc = Object.fromEntries(pack.lessons['html/01'].scenes.map((s) => [s.id, s]));
+  const sc = Object.fromEntries(pack.lessons['html/02'].scenes.map((s) => [s.id, s]));
   assert.equal(sc['разминка'].role, 'recall');
-  assert.equal(sc['тег'].role, 'model');
-  assert.equal(sc['тег'].must, true);
-  assert.deepEqual(sc['тег'].skills, ['html/01:element'], 'слайд привязан к навыку через вопрос теста, который на него ссылается');
-  assert.deepEqual(sc['вложенность'].skills, ['html/01:nesting']);
-  assert.equal(sc['стопка тегов'].role, 'demo');
+  assert.equal(sc['скелет'].role, 'model');
+  assert.equal(sc['скелет'].must, true);
+  assert.deepEqual(sc['скелет'].skills, ['html/02:skeleton'], 'слайд привязан к навыку через вопрос теста, который на него ссылается');
+  assert.deepEqual(sc['атрибуты'].skills, ['html/02:attrs']);
+  assert.equal(sc['документ по частям'].role, 'demo');
   assert.equal(sc['отладка'].role, 'fix');
   assert.equal(sc['отладка'].must, false);
   assert.equal(sc['игра'].must, false, 'закрепление теперь в тесте и тренировке');
@@ -67,7 +70,71 @@ test('мост: слайды стали сценами с ролями; закр
   for (const l of Object.values(pack.lessons)) assert.equal(new Set(l.scenes.map((s) => s.id)).size, l.scenes.length, l.id);
 });
 
-test('каждый из 86 уроков раскладывается на 90 минут: практика не меньше 30', () => {
+// ───────── первые уроки на атомарных навыках (docs/ENGINE-TZ.md, шаг 9)
+test('атомарные навыки: вводный урок и HTML #1 проходят проверку пакета без единого замечания', () => {
+  assert.deepEqual(issues.filter((i) => /^(start\/01|html\/01)\b|^навык (start|html)\./.test(i.where)), []);
+  assert.equal(pack.lessons['start/01'].skills.length, 8);
+  assert.equal(pack.lessons['html/01'].skills.length, 13);
+  assert.ok(!pack.skills['html/01:element'], 'шесть общих навыков старого урока заменены атомарными');
+  // с нуля: первый навык курса ни от чего не зависит, а до тега ученика ведёт цепочка предпосылок
+  assert.deepEqual(pack.skills['start.program'].needs, []);
+  const chain = (id, seen = new Set()) => { for (const n of pack.skills[id].needs) if (!seen.has(n)) { seen.add(n); chain(n, seen); } return seen; };
+  assert.deepEqual([...chain('html.tag')].sort(), ['html.markup', 'start.browser', 'start.program', 'start.site']);
+  assert.ok(chain('html.devtools').has('start.folder'), 'F12 опирается на всю цепочку: папка, редактор, цикл правки');
+});
+
+test('атомарные навыки: у каждого есть объяснение, лестница упражнений и подтверждение нужного вида', () => {
+  for (const lid of ['start/01', 'html/01']) {
+    const l = pack.lessons[lid];
+    for (const id of l.skills) {
+      const sk = pack.skills[id], mine = l.items.map((i) => pack.items[i]).filter((it) => it.skill === id);
+      assert.ok(sk.can && sk.trap, id + ': что умеет ученик и типичная ошибка');
+      assert.ok(mine.length >= 2, id + ': не меньше двух упражнений');
+      assert.ok(mine.some((it) => it.how === 'pick'), id + ': есть ступень «узнал»');
+      const want = { pick: 0, build: 1, write: 2 }[sk.proof];
+      assert.ok(mine.some((it) => ({ pick: 0, build: 1, write: 2 })[it.how] >= want), id + ': есть упражнение, которым навык подтверждается');
+      assert.ok(l.scenes.some((s) => s.must && ['model', 'demo'].includes(s.role) && s.skills.includes(id)), id + ': обязательная сцена с объяснением');
+    }
+  }
+  assert.equal(pack.skills['html.tag.close'].proof, 'write', 'закрывающий тег подтверждается только написанным');
+  assert.equal(pack.skills['start.folder'].proof, 'build', 'порядок действий с папкой подтверждается сборкой шагов');
+});
+
+test('атомарные навыки: уроки помещаются в 90 минут без урезаний; вводный оставляет 45 минут практики', () => {
+  const start = lessonPlan(pack, 'start/01'), html = lessonPlan(pack, 'html/01');
+  assert.deepEqual(start.timeline.parts.map((p) => p.minutes), [25, 10, 10, 45]);
+  assert.deepEqual(html.timeline.parts.map((p) => p.minutes), [40, 10, 10, 30]);
+  assert.equal(start.presentation.over + html.presentation.over, 0);
+  assert.deepEqual(html.presentation.cut, []);
+  assert.equal(html.presentation.scenes.filter((s) => !s.at && s.at !== 0).length, 3, 'три новых вопроса классу между объяснениями');
+  assert.ok(html.presentation.scenes.every((s) => s.must), 'закрепление ушло в тест и тренировку');
+  assert.equal(start.test.later.length + html.test.later.length, 0, 'в тест урока попадает каждый навык');
+});
+
+test('атомарные навыки: написанный код проверяется строго там, где пробел меняет смысл', () => {
+  const k1 = pack.items['html/01#k1'];
+  assert.equal(grade(k1, '</h1>').ok, true);
+  assert.equal(grade(k1, ' </h1> ').ok, true, 'пробелы по краям не в счёт');
+  for (const bad of ['</ h1>', '< /h1>', '<h1/>', '<\\h1>', '/h1']) assert.equal(grade(k1, bad).ok, false, bad);
+  const el2 = pack.items['html/01#el2'];
+  assert.equal(grade(el2, '<p> Привет </p>').ok, true, 'пробелы внутри элемента допустимы');
+  assert.equal(grade(el2, '<p>Привет<p>').ok, false);
+  assert.equal(grade(pack.items['html/01#v2'], '<br />').ok, true);
+  assert.equal(grade(pack.items['html/01#cm2'], '<!--обновить цены-->').ok, true);
+  assert.equal(grade(pack.items['html/01#n2'], ['</em>', '</strong>', '</p>']).ok, true);
+  assert.equal(grade(pack.items['html/01#n2'], ['</strong>', '</em>', '</p>']).ok, false);
+  assert.equal(grade(pack.items['html/01#sp2'], 'Чуй, 120').ok, true);
+  assert.equal(view(pack.items['html/01#n2'], 'k').before, '<p>Цена: <strong>300 <em>сом', 'ученик видит код, который нужно закрыть');
+});
+
+test('атомарные навыки: ответы старого теста урока относятся к новым навыкам', () => {
+  assert.equal(pack.lessons['html/01'].quiz.parts, 'html.tag.close');
+  assert.equal(pack.lessons['html/01'].quiz.reload, 'start.cycle');
+  assert.equal(pack.items['html/01#parts'].skill, 'html.tag.close', 'вопрос старого теста остался упражнением своего нового навыка');
+  assert.equal(pack.items['start/01#reload'].skill, 'start.cycle');
+});
+
+test('каждый урок курса раскладывается на 90 минут: практика не меньше 30', () => {
   const over = [];
   for (const id of Object.keys(pack.lessons)) {
     const p = lessonPlan(pack, id);
@@ -86,8 +153,7 @@ test('каждый из 86 уроков раскладывается на 90 м�
 test('в данных для ученика нет ответов ни у одного из упражнений курса', () => {
   for (const it of Object.values(pack.items)) {
     const v = view(it, 'k');
-    assert.ok(!('correct' in v) && !('explain' in v), it.id);
-    assert.equal(v.options.length, it.options.length, it.id);
+    for (const k of ['correct', 'explain', 'accept', 'reject', 'lines', 'fills', 'answer', 'line', 'pairs', 'extra', 'also', 'strict']) assert.ok(!(k in v), `${it.id}: поле ${k} ушло бы ученику`);
   }
 });
 

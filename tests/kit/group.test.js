@@ -150,7 +150,8 @@ test('урок повторения: не поместилось то, что н
 });
 
 // ───────── подстройка под группу
-const group = (know, total = 10) => Array.from({ length: total }, (_, i) => states(pack, i < know ? [ans('tea.pot', 0), ans('tea.water', 0)] : [ans('tea.water', 0)], T0 + DAY));
+// группа из 10 учеников: know из них ответили про заварник верно, остальные неверно
+const group = (know, total = 10) => Array.from({ length: total }, (_, i) => states(pack, [ans('tea.pot', 0, i < know), ans('tea.water', 0)], T0 + DAY));
 
 test('темп группы: по последним 4 урокам; меньше 3 уроков это «данных мало»', () => {
   assert.equal(groupPace([1.2, 1.4]), 1);
@@ -167,6 +168,13 @@ test('подстройка: предпосылку знают меньше 30% �
   assert.deepEqual(mid.before.map((s) => [s.id, s.discuss]), [['ask:tea/01#p1', true]]);
   assert.deepEqual(bridges(pack, 'tea/02', { students: group(8) }).before, []);
   assert.deepEqual(bridges(pack, 'tea/02', { students: [] }).before, [], 'данных о группе нет: ничего не добавляем');
+  assert.deepEqual(bridges(pack, 'tea/02', { students: [{}, {}, {}] }).before, [], 'по навыку в группе нет ни одного ответа: «не знают» утверждать нельзя');
+  // доля считается среди тех, кого спрашивали: один ответил верно, двое не отвечали → 100%, а не 33%
+  assert.deepEqual(bridges(pack, 'tea/02', { students: [states(pack, [ans('tea.pot', 0)], T0 + DAY), {}, {}] }).before, []);
+  // знает часть группы, а времени на вопрос нет: группа готова, навык уходит в тренировку
+  const tight = bridges(pack, 'tea/02', { students: group(5), pace: 3.9 });
+  assert.deepEqual([tight.before, tight.notReady], [[], []]);
+  assert.ok(tight.why[0].includes('первым пойдёт в тренировку'));
 });
 
 test('подстройка: «мостик» не вытесняет обязательные сцены урока; не поместился → группа не готова', () => {

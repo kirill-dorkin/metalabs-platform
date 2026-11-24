@@ -203,13 +203,17 @@ test('приложение: те же данные по ключу устрой�
 test('учитель: план урока под группу: расклад 90 минут и «мостик», если группа не знает предпосылку', async () => {
   const { call, server } = await startServer();
   try {
-    const { g } = await setup(call);
+    const { g, token } = await setup(call);
+    // пока по навыку нет ни одного ответа, движок ничего не добавляет: данных нет
+    assert.deepEqual((await call('GET', `/api/teacher/groups/${g.id}/kit/lesson/js/15`)).data.presentation.scenes.map((s) => s.id), ['change']);
+    await call('POST', `/api/me/${token}/learn/answer`, { item: 'js/14#q1', answer: 'неверно' }, stu);
+    await call('POST', '/api/teacher/login', { password: 'secret' });
     const r = await call('GET', `/api/teacher/groups/${g.id}/kit/lesson/js/15`);
     assert.equal(r.status, 200);
     const p = r.data;
     assert.deepEqual(p.timeline.parts.map((x) => x.kind), ['presentation', 'test', 'break', 'practice']);
     assert.equal(p.timeline.ok, true);
-    assert.deepEqual(p.presentation.scenes.map((s) => s.id), ['bridge:js/14:find', 'change'], 'предпосылку querySelector никто не подтвердил: объяснение поставлено в начало');
+    assert.deepEqual(p.presentation.scenes.map((s) => s.id), ['bridge:js/14:find', 'change'], 'на вопрос по querySelector в группе ответили неверно, навык не подтвердил никто: объяснение поставлено в начало');
     assert.ok(p.why[0].includes('«querySelector» знают 0% группы'));
     assert.equal(p.timeline.parts[3].minutes, 58, 'практика: 90 − 12 − 10 − 10');
     assert.deepEqual(Object.values(p.start), ['guided', 'guided'], 'теста урока ещё не было: все начинают практику с подсказками');
@@ -240,4 +244,51 @@ test('учитель: состав тестирования и урок повт
     assert.equal(review.timeline.ok, true);
     assert.ok(Object.values(review.practice.personal).some((list) => list.length === 2), 'личная практика: по ошибкам ученика');
   } finally { server.close(); }
+});
+
+test('настоящий курс: старый тест HTML #1 даёт «знакомо», а подтверждает навык только написанный код; вводный урок идёт вместе с HTML #1', async () => {
+  const { setBankForTests } = await import('../../engine/lessons.js');
+  const { call, server } = await startServer();
+  try {
+    learn._setPack(null); // настоящий пакет курса: собирается из courses/fullstack
+    const q = (id, skill) => ({ id, skill, type: 'single', text: 'Вопрос', options: ['да', 'нет'], correct: 0, explain: 'e' });
+    setBankForTests({ slidesUrl: '', lessons: [...BANK.lessons, { id: 'html/01', track: 'html', n: 1, title: 'HTML&CSS #1. Принципы HTML', skills: { element: 'Тег и элемент', tools: 'Редактор' }, questions: [q('parts', 'element'), q('reload', 'tools')] }] });
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Старт-' + Math.random().toString(36).slice(2, 6), position: 'html/02', students: 'Асанова Алина\nБеков Тимур' })).data;
+    const token = (await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {})).data.token;
+    const at = Date.now() - 864e5;
+    await (await getDb()).run("INSERT INTO quiz_attempts (id, lesson_id, token, full_name, name_key, status, created_at, finished_at, layout, answers, result, student_id) VALUES ('qh1', 'html/01', 'tokqh1', 'x', 'x', 'done', ?, ?, '{}', '{}', ?, ?)",
+      [at, at, JSON.stringify({ items: [{ id: 'parts', correct: true }, { id: 'reload', correct: true }] }), g.students[0].id]);
+
+    const sk = (await call('GET', `/api/me/${token}/learn/skills`, undefined, stu)).data;
+    assert.deepEqual(sk.lessons.map((l) => l.id), ['html/01', 'start/01'], 'вводного урока в программе групп ещё нет: он считается пройденным вместе с HTML #1');
+    assert.equal(sk.summary.total, 21, '21 атомарный навык вместо 6 общих');
+    const of = (id) => sk.lessons.flatMap((l) => l.skills).find((s) => s.id === id);
+    assert.deepEqual([of('html.tag.close').level, of('html.tag.close').confirmed], ['seen', false], 'в тесте урока вариант выбран верно, но «закрывающий тег» подтверждается только написанным');
+    assert.equal(of('start.cycle').level, 'seen', 'вопрос старого теста про сохранение отнесён к навыку вводного урока');
+    assert.equal(of('html.nesting').level, 'new');
+
+    const home = (await call('GET', `/api/me/${token}/learn`, undefined, stu)).data;
+    assert.ok(home.today.items.length >= 15 && home.today.minutes <= 10, 'дневная порция: не больше 10 минут');
+    const kinds = new Set(home.today.items.map((i) => i.type));
+    assert.ok(kinds.size >= 3, 'в тренировке разные виды упражнений: ' + [...kinds].join(', '));
+    const close = home.today.items.find((i) => i.skill === 'html.tag.close');
+    assert.equal(close.how, 'build', 'лестница: «узнал» уже есть, следующим даётся «собрал»');
+    assert.ok(!JSON.stringify(home).includes('"accept"') && !JSON.stringify(home).includes('"fills"'), 'ответы не уходят');
+
+    const wrote = (await call('POST', `/api/me/${token}/learn/answer`, { item: 'html/01#k1', answer: '</h1>' }, stu)).data;
+    assert.equal(wrote.ok, true);
+    assert.deepEqual([wrote.skill.level, wrote.skill.confirmed], ['intro', true], 'написал сам: навык подтверждён');
+    const earned = (await call('GET', `/api/me/${token}/learn`, undefined, stu)).data.game.earned.map((a) => a.id);
+    assert.ok(earned.includes('own-code'), 'ачивка «Сам написал»');
+
+    const map = (await call('GET', `/api/me/${token}/learn/roadmap`, undefined, stu)).data;
+    assert.equal(map.total, 105);
+    assert.deepEqual(map.points.slice(0, 3).map((p) => [p.lesson, p.state]), [['start/01', 'done'], ['html/01', 'done'], ['html/02', 'next']]);
+
+    const plan = (await call('GET', `/api/teacher/groups/${g.id}/kit/lesson/html/01`)).data;
+    assert.deepEqual(plan.timeline.parts.map((p) => p.minutes), [40, 10, 10, 30]);
+    assert.equal(plan.presentation.scenes.length, 12, 'план настоящего урока: 12 обязательных сцен');
+    assert.deepEqual(plan.notReady, []);
+  } finally { setBankForTests(BANK); learn._setPack(null); server.close(); }
 });

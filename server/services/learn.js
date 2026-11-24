@@ -38,12 +38,23 @@ export async function answersOf(studentIds) {
   const by = new Map(studentIds.map((id) => [id, []]));
   if (!studentIds.length) return by;
   // тест урока и голосование: выбор варианта; повторная попытка теста не подтверждает (те же вопросы: память на ответ)
-  for (const e of await events(studentIds)) by.get(e.studentId)?.push({ skill: e.skill, at: e.at, ok: e.correct, how: 'pick', retry: !e.strong });
+  // если урок уже переписан на атомарные навыки, вопрос его старого теста относится к своему новому навыку (поле quiz урока)
+  const P = await pack();
+  for (const e of await events(studentIds)) by.get(e.studentId)?.push({ skill: P.lessons[e.lesson]?.quiz?.[e.qid] || e.skill, at: e.at, ok: e.correct, how: 'pick', retry: !e.strong });
   const db = await getDb();
   const rows = await db.all(`SELECT student_id, item_id, skill, ok, how, retry, at FROM kit_answers WHERE student_id IN (${studentIds.map(() => '?').join(', ')}) ORDER BY at`, studentIds);
   for (const r of rows) by.get(r.student_id)?.push({ skill: r.skill, at: Number(r.at), ok: !!Number(r.ok), how: r.how, retry: !!Number(r.retry), item: r.item_id });
   for (const list of by.values()) list.sort((a, b) => a.at - b.at);
   return by;
+}
+
+// Пройденные уроки группы в порядке карты курса. Урок, которого ещё нет в программе групп (карта групп переключается
+// отдельным решением: docs/ENGINE-TZ.md, раздел 15), считается пройденным, когда пройден следующий за ним урок карты.
+function taughtOf(P, p) {
+  const done = new Set(p.tracks.flatMap((t) => t.lessons).filter((l) => l.done).map((l) => l.id));
+  const known = new Set(p.tracks.flatMap((t) => t.lessons).map((l) => l.id));
+  const line = P.roadmap.filter((x) => x.kind === 'lesson').map((x) => x.lesson);
+  return line.filter((id, i) => (known.has(id) ? done.has(id) : done.has(line.slice(i + 1).find((x) => known.has(x)))));
 }
 
 // Ученик, его группа, что группа прошла и что у неё следующим
@@ -52,9 +63,8 @@ async function ctx(token, now) {
   const group = await groups.get(st.group_id);
   const p = await program(group.id, now);
   const P = await pack();
-  const taught = p.tracks.flatMap((t) => t.lessons).filter((l) => l.done && P.lessons[l.id]).map((l) => l.id);
   const next = p.current.map((c) => c.id).find((id) => P.lessons[id]) || null;
-  return { st, group, P, taught, next };
+  return { st, group, P, taught: taughtOf(P, p), next };
 }
 
 // Что ученик уже сделал сегодня в тренировке: сколько минут, сколько раз каждый навык, когда видел упражнения
@@ -174,8 +184,7 @@ async function groupStates(P, group, now) {
 export async function lessonPlan(groupId, lessonId, { budget } = {}, now = Date.now()) {
   const P = await pack(), group = await groups.get(groupId);
   if (!P.lessons[lessonId]) throw new HttpError(404, 'Урок не найден в пакете курса');
-  const p = await program(group.id, now);
-  const taught = p.tracks.flatMap((t) => t.lessons).filter((l) => l.done && P.lessons[l.id]).map((l) => l.id);
+  const taught = taughtOf(P, await program(group.id, now));
   const pace = await paceOf(group.id, now);
   const { list } = await groupStates(P, group, now);
   const b = kit.bridges(P, lessonId, { students: list.map((x) => x.states), taught, pace });

@@ -11,7 +11,7 @@ const low = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[
 const dupes = (list) => [...new Set(list.filter((v, i) => list.indexOf(v) !== i))];
 
 // Пределы одного экрана: те же, что у старых уроков (course/scripts/lesson-rules.mjs): слов 38 и 70, строк кода 14 и 24, пунктов 5 и 8
-const words = (t) => String(t || '').replace(/<[^>]*>/g, ' ').replace(/`[^`]*`/g, ' x ').split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
+const words = (t) => (/^#[0-9a-f]{3,8}$/i.test(String(t).trim()) ? 0 : 1) && String(t || '').replace(/<[^>]*>/g, ' ').replace(/`[^`]*`/g, ' x ').split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
 const flat = (v) => (Array.isArray(v) ? v.flatMap(flat) : v && typeof v === 'object' ? Object.values(v).flatMap(flat) : typeof v === 'string' ? [v] : []);
 export function sceneLimits(s) {
   const out = [];
@@ -183,7 +183,11 @@ export function check(src, { run } = {}) {
     else if (inClass < L.practiceMin) warn(l.id, `заданий на уроке на ${inClass} мин, а практика не меньше ${L.practiceMin}: ученикам будет нечего делать ${L.practiceMin - inClass} мин`);
 
     // ответы старого теста урока → новые навыки (чтобы прежние результаты учеников не пропали)
-    for (const [q, id] of Object.entries(l.quiz || {})) if (!mine.has(id)) err(l.id, `quiz: вопрос «${q}» привязан к навыку «${id}» не из этого урока`);
+    for (const [q, id] of Object.entries(l.quiz || {})) {
+      const at = home.get(id)?.[0];
+      if (!at) err(l.id, `quiz: вопрос «${q}» привязан к навыку «${id}», которого нет ни в одном уроке`);
+      else if (at !== l.id && !(order.get(at) < order.get(l.id))) err(l.id, `quiz: вопрос «${q}» привязан к навыку «${id}» из более позднего урока ${at}`);
+    }
   }
   return out;
 }

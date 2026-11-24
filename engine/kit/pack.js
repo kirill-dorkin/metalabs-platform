@@ -25,7 +25,7 @@ export function compile(src, opts = {}) {
       scenes: (l.scenes || []).map((s) => ({ ...s, skills: s.skills || [], must: !!s.must })),
       items: (l.items || []).map((it) => itemId(l.id, it.id)),
       practice: l.practice || [],
-      ...(l.quiz ? { quiz: l.quiz } : {}),
+      ...(l.quiz ? { quiz: l.quiz } : {}), ...(l.deck ? { deck: l.deck } : {}),
     };
     for (const it of l.items || []) {
       const how = ITEMS[it.type];
