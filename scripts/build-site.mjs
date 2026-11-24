@@ -84,4 +84,6 @@ execFileSync('node', [path.join(ROOT, 'scripts', 'export-prep.mjs')], { stdio: '
 // проверка уроков по правилам презентации (SPEC.md, модуль 6) — отчёт для кабинета
 fs.writeFileSync(path.join(ROOT, 'engine', 'lesson-rules.json'), execFileSync('node', [path.join(SRC, 'scripts', 'lesson-rules.mjs'), '--json'], { encoding: 'utf8' }));
 execFileSync('node', [path.join(SRC, 'scripts', 'export-quizzes.mjs'), path.join(ROOT, 'engine', 'banks', 'lessons.json')], { stdio: 'inherit', env: { ...process.env, SLIDES_BASE: '' } });
+// пакет курса для движка-конструктора (docs/ENGINE-TZ.md): проверка пакета; с ошибками сборка сайта не проходит
+execFileSync('node', [path.join(ROOT, 'engine', 'kit', 'cli.mjs'), 'build', path.join(ROOT, 'courses', 'fullstack')], { stdio: 'inherit' });
 console.log('✓ dist/ собран');

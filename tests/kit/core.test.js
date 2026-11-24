@@ -1,0 +1,254 @@
+// Ядро движка-конструктора (docs/ENGINE-TZ.md): стандарт, карта курса, расклад урока, упражнения, проверка пакета.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mini } from './fixture.js';
+import { check, errorsOf } from '../../engine/kit/check.js';
+import { compile } from '../../engine/kit/pack.js';
+import { frame, timeline, fit, replan, lessonTest, lessonPlan, explainRuns } from '../../engine/kit/plan.js';
+import { expand, points, classDays, roadmap } from '../../engine/kit/roadmap.js';
+import { view, grade, shape, prove, normCode, htmlBalanced } from '../../engine/kit/items.js';
+
+const errs = (src) => errorsOf(check(src)).map((e) => e.where + ': ' + e.text);
+const has = (list, part) => assert.ok(list.some((t) => t.includes(part)), `нет ошибки «${part}» среди:\n  ${list.join('\n  ') || '(ошибок нет)'}`);
+
+test('пакет: учебный мини-курс проходит проверку и собирается', () => {
+  assert.deepEqual(errs(mini()), []);
+  const { pack } = compile(mini());
+  assert.equal(pack.roadmap.length, 5);
+  assert.deepEqual(pack.roadmap.map((p) => p.kind), ['lesson', 'lesson', 'exam', 'review', 'reserve']);
+  assert.equal(pack.skills['tea.brew'].proof, 'write', 'навык «делать руками» подтверждается только написанным');
+  assert.equal(pack.skills['tea.water'].lesson, 'tea/01');
+  assert.equal(pack.items['tea/02#b1'].how, 'build');
+  assert.equal(pack.items['tea/02#b1'].minutes, 1);
+  assert.deepEqual(pack.exams.t1.lessons, ['tea/01', 'tea/02']);
+});
+
+test('урок 90 минут: на презентацию остаётся 90 − 10 − 10 − 30 = 40, практике достаётся всё оставшееся', () => {
+  const L = mini().course.lesson;
+  assert.equal(frame(L).presentationMax, 40);
+  const t = timeline(L, 34);
+  assert.deepEqual(t.parts.map((p) => [p.kind, p.minutes]), [['presentation', 34], ['test', 10], ['break', 10], ['practice', 36]]);
+  assert.equal(t.ok, true);
+  const bad = timeline(L, 45);
+  assert.equal(bad.ok, false);
+  assert.equal(bad.short, 5, 'при презентации 45 минут практике не хватает 5 минут до нормы');
+});
+
+test('презентация: обязательные сцены всегда, дополнительные по порядку ролей, пока есть время', () => {
+  const scenes = mini().lessons[0].scenes; // обязательных 20 мин, дополнительных: hook 2, check 3 и 4, sum 3
+  const all = fit(scenes, { budget: 40 });
+  assert.equal(all.minutes, 32);
+  assert.deepEqual(all.dropped, []);
+  assert.deepEqual(all.scenes.map((s) => s.id), scenes.map((s) => s.id), 'порядок урока сохраняется');
+  const tight = fit(scenes, { budget: 27 });
+  assert.deepEqual(tight.dropped, ['hook', 'sum'], 'сначала остаются действия учеников (check), итог и вопрос-зацепка уходят первыми');
+  assert.equal(tight.minutes, 27);
+  assert.equal(tight.over, 0);
+});
+
+test('презентация: обязательное не помещается → видно, на сколько минут и какие навыки не успеть', () => {
+  const scenes = mini().lessons[0].scenes;
+  const r = fit(scenes, { budget: 15 });
+  assert.equal(r.over, 5);
+  assert.deepEqual(r.scenes.map((s) => s.id), ['water', 'pot'], 'идём по порядку урока, пока помещается');
+  assert.deepEqual(r.cutScenes, ['pot-demo']);
+  assert.deepEqual(r.cut, [], 'навык заварника объяснён первой сценой: в «не успеть» он не попадает');
+  const r2 = fit(scenes, { budget: 7 });
+  assert.deepEqual(r2.cut, ['tea.pot'], 'навык, у которого не показана ни одна обязательная сцена');
+  assert.deepEqual(r2.dropped.length, 4, 'если обязательное не поместилось, дополнительное не показываем');
+});
+
+test('темп группы: медленной группе время сцен больше, дополнительных сцен остаётся меньше', () => {
+  const scenes = mini().lessons[0].scenes;
+  const slow = fit(scenes, { budget: 40, pace: 1.3 });
+  assert.equal(slow.scenes.find((s) => s.id === 'water').minutes, 7.8);
+  assert.deepEqual(slow.dropped, ['sum']);
+  // факт вместо плана автора: только когда сцену показывали 3 раза и больше
+  assert.equal(fit(scenes, { budget: 40, facts: { water: { n: 2, median: 12 } } }).scenes.find((s) => s.id === 'water').minutes, 6);
+  assert.equal(fit(scenes, { budget: 40, facts: { water: { n: 3, median: 12 } } }).scenes.find((s) => s.id === 'water').minutes, 12);
+});
+
+test('на уроке: отстали от плана → остаток пересобран по сегодняшнему темпу', () => {
+  const scenes = mini().lessons[0].scenes;
+  // показали три сцены (по плану 11 минут) за 22 минуты: сегодня вдвое медленнее
+  const r = replan(scenes, { budget: 40, shown: ['hook', 'water', 'water-check'], elapsed: 22 });
+  assert.equal(r.pace, 2);
+  assert.equal(r.left, 18);
+  assert.deepEqual(r.scenes.map((s) => s.id), ['pot'], 'в оставшиеся 18 минут помещается одна обязательная сцена (16 мин при сегодняшнем темпе)');
+  assert.deepEqual(r.cutScenes, ['pot-demo']);
+  // идём по плану: остаётся всё
+  const ok = replan(scenes, { budget: 40, shown: ['hook', 'water', 'water-check'], elapsed: 11 });
+  assert.equal(ok.pace, 1);
+  assert.deepEqual(ok.dropped, []);
+});
+
+test('объясняющих экранов подряд не больше двух', () => {
+  const s = (id, role) => ({ id, role });
+  assert.deepEqual(explainRuns([s('a', 'model'), s('b', 'demo'), s('c', 'check'), s('d', 'model')]), []);
+  assert.deepEqual(explainRuns([s('a', 'model'), s('b', 'demo'), s('c', 'model'), s('d', 'check')]), [['a', 'b', 'c']]);
+});
+
+test('тест урока: по одному упражнению на навык, потом по второму, пока есть 10 минут', () => {
+  const { pack } = compile(mini());
+  const t = lessonTest(pack, pack.lessons['tea/01'], { minutes: 10 });
+  assert.equal(t.items.length, 4);
+  assert.equal(t.minutes, 2);
+  assert.deepEqual(new Set(t.items.slice(0, 2).map((id) => pack.items[id].skill)), new Set(['tea.water', 'tea.pot']), 'первый круг: каждый навык по разу');
+  const short = lessonTest(pack, pack.lessons['tea/01'], { minutes: 0.5 });
+  assert.equal(short.items.length, 1);
+  assert.equal(short.later.length, 1, 'навык, которому не хватило времени, уходит в тренировку');
+  // «написать» в тест урока не идёт (долго): остаётся быстрая сборка
+  assert.deepEqual(lessonTest(pack, pack.lessons['tea/02'], { minutes: 10 }).items, ['tea/02#b1']);
+});
+
+test('план урока: расклад, презентация, тест, практика и причины', () => {
+  const { pack } = compile(mini());
+  const p = lessonPlan(pack, 'tea/01');
+  assert.equal(p.budget, 40);
+  assert.equal(p.presentation.minutes, 32);
+  assert.equal(p.timeline.parts[3].minutes, 38, 'практика: 90 − 32 − 10 − 10');
+  assert.deepEqual(p.practice.steps.map((s) => s.step), ['guided', 'solo']);
+  // учитель сократил презентацию до 25 минут: практики больше
+  const quick = lessonPlan(pack, 'tea/01', { budget: 25 });
+  assert.equal(quick.timeline.parts[3].minutes, 45);
+  assert.ok(quick.why.some((w) => w.includes('Дополнительных сцен убрано')));
+  // длиннее нормы нельзя: практика не меньше 30 минут
+  assert.equal(lessonPlan(pack, 'tea/01', { budget: 60 }).budget, 40);
+});
+
+test('карта: короткая запись, даты по дням занятий, резерв переезжает туда, где понадобился', () => {
+  assert.deepEqual(expand('html/01..03'), ['html/01', 'html/02', 'html/03']);
+  assert.equal(expand('exam t1'), null);
+  assert.deepEqual(points(['a/01..02', 'exam t1', 'review t1', 'reserve 2', 'чепуха']).bad, ['чепуха']);
+  assert.deepEqual(classDays('2026-11-30', [1, 3, 5], 4), ['2026-11-30', '2026-12-02', '2026-12-04', '2026-12-07']);
+  const { pack } = compile(mini());
+  const map = roadmap(pack, { start: '2026-11-30', days: [1, 3, 5] });
+  assert.deepEqual(map.map((p) => p.title), ['Чай #1. Вода и заварник', 'Чай #2. Заваривание', 'Тестирование 1. Чай', 'Повторение: Чай', 'Резерв']);
+  assert.deepEqual(map.map((p) => p.week), [1, 1, 1, 2, 2]);
+  assert.equal(map[3].date, '2026-12-07');
+  const moved = roadmap(pack, { used: [{ after: 1, title: 'Резерв: вода' }] });
+  assert.deepEqual(moved.map((p) => p.kind), ['lesson', 'reserve', 'lesson', 'exam', 'review'], 'уроков по-прежнему 5');
+  assert.equal(moved[1].title, 'Резерв: вода');
+});
+
+// ───────── упражнения
+const ITEMS = [
+  [{ id: 'c', skill: 's', type: 'choice', text: 'В?', options: ['a', 'b', 'c'], correct: 1, explain: 'e' }, 'b', 'a'],
+  [{ id: 'm', skill: 's', type: 'multi', text: 'В?', options: ['a', 'b', 'c'], correct: [0, 2], explain: 'e' }, ['c', 'a'], ['a']],
+  [{ id: 'p', skill: 's', type: 'pairs', text: 'В?', pairs: [['<h1>', 'заголовок'], ['<p>', 'абзац']], explain: 'e' }, ['заголовок', 'абзац'], ['абзац', 'заголовок']],
+  [{ id: 'b', skill: 's', type: 'bug', text: 'Где ошибка?', lang: 'html', code: '<p>Раз</p>\n<p>Два<p>', line: 2, explain: 'e' }, 2, 1],
+  [{ id: 'o', skill: 's', type: 'order', text: 'Соберите', lang: 'html', lines: ['<p>', 'Текст', '</p>'], extra: ['<p/>'], explain: 'e' }, ['<p>', 'Текст', '</p>'], ['</p>', 'Текст', '<p>']],
+  [{ id: 'g', skill: 's', type: 'gaps', text: 'Вставьте', lang: 'js', code: '___ age = ___;', fills: ['const', '18'], extra: ['var18'], explain: 'e' }, ['const', '18'], ['18', 'const']],
+  [{ id: 'u', skill: 's', type: 'output', text: 'Что покажет?', lang: 'js', code: 'console.log(1 + 2)', answer: '3', explain: 'e' }, ' 3 ', '12'],
+  [{ id: 'w', skill: 's', type: 'write', text: 'Напишите', lang: 'js', accept: ['const age = 18;'], reject: ['let age = 18'], explain: 'e' }, "const  age=18", 'const age = 19'],
+  [{ id: 't', skill: 's', type: 'stage', text: 'Поставьте по центру', stage: { html: '<div class="box"><i></i></div>' }, controls: [{ label: 'По горизонтали', target: '.box', prop: 'justify-content', options: ['flex-start', 'center', 'flex-end'] }], accept: [['center']], explain: 'e' }, ['center'], ['flex-end']],
+];
+
+test('упражнения: каждый вид устроен верно, верный ответ засчитан, неверный нет', () => {
+  for (const [item, right, wrong] of ITEMS) {
+    assert.deepEqual(shape(item), [], item.type);
+    assert.equal(grade(item, right).ok, true, item.type + ': верный ответ');
+    assert.equal(grade(item, wrong).ok, false, item.type + ': неверный ответ');
+    for (const junk of [undefined, null, '', [], {}, 0]) assert.equal(grade(item, junk).ok, false, item.type + ': пустой ответ это «неверно», а не ошибка');
+    assert.equal(grade(item, right).explain, 'e');
+  }
+});
+
+test('упражнения: в данных для ученика нет ответов', () => {
+  for (const [item] of ITEMS) {
+    const v = view({ ...item, how: 'pick', minutes: 0.5 }, 'ученик-1');
+    for (const k of ['correct', 'explain', 'accept', 'reject', 'lines', 'fills', 'answer', 'line', 'pairs', 'extra', 'also']) assert.equal(k in v, false, `${item.type}: поле ${k} ушло бы ученику`);
+    assert.deepEqual(view({ ...item }, 'ученик-1'), view({ ...item }, 'ученик-1'), 'у одного ученика порядок вариантов не меняется');
+  }
+  const o = view(ITEMS[4][0], 'k');
+  assert.equal(o.parts.length, 4, 'лишний кусочек перемешан с нужными');
+  assert.deepEqual([...o.parts].sort(), ['</p>', '<p/>', '<p>', 'Текст']);
+});
+
+test('«напишите код»: пробелы, кавычки и точка с запятой не в счёт; телефонные «умные» кавычки считаются обычными', () => {
+  assert.equal(normCode('const  name = ‘Аня’ ;'), normCode('const name="Аня"'));
+  assert.equal(normCode('<a href=“page.html”> Дальше </a>'), normCode("<a href='page.html'>Дальше</a>"));
+  assert.notEqual(normCode('const age = 18'), normCode('let age = 18'));
+  assert.notEqual(normCode('returnx'), normCode('return x'), 'пробел между словами остаётся');
+});
+
+test('упражнения: ошибки устройства названы по-русски', () => {
+  const base = ITEMS[0][0];
+  has(shape({ ...base, options: ['a', 'a', 'b'] }), 'варианты ответа повторяются');
+  has(shape({ ...base, correct: 7 }), 'не указывает на существующий вариант');
+  has(shape({ ...base, explain: '' }), 'нет объяснения');
+  has(shape({ ...ITEMS[4][0], lines: ['a', 'b'], extra: undefined }), 'кусочков всего два');
+  has(shape({ ...ITEMS[4][0], extra: ['<p>'] }), 'совпадает с нужным');
+  has(shape({ ...ITEMS[5][0], fills: ['const'] }), 'пропусков в коде 2');
+  has(shape({ ...ITEMS[7][0], reject: ['const age=18'] }), 'проходит проверку');
+  has(shape({ ...ITEMS[8][0], accept: [['left']] }), 'из её вариантов');
+  has(shape({ ...base, type: 'essay' }), 'неизвестный вид');
+});
+
+test('ответы доказываются машиной: собранный код разбирается, вывод кода совпадает с ответом автора', () => {
+  assert.equal(htmlBalanced('<p>Раз <b>два</b></p><br><img src="a.png">'), true);
+  assert.equal(htmlBalanced('<p><b>два</p></b>'), false);
+  for (const [item] of ITEMS) assert.deepEqual(prove(item, { run: () => ['3'] }), [], item.type);
+  has(prove({ ...ITEMS[4][0], lines: ['<p>', 'Текст', '</b>'] }), 'не разбирается как html');
+  has(prove({ ...ITEMS[5][0], fills: ['const', '18 18'] }), 'не разбирается как js');
+  has(prove({ ...ITEMS[7][0], accept: ['const = 18'] }), 'не разбирается как js');
+  has(prove(ITEMS[6][0], { run: () => ['12'] }), 'на самом деле покажет «12»');
+  has(prove({ ...ITEMS[3][0], code: '<p>Раз</p>\n<p>Два</p>' }), 'все теги закрыты верно');
+});
+
+// ───────── проверка пакета: испорченный пакет даёт именно свою ошибку
+const broken = (edit) => { const s = mini(); edit(s); return errs(s); };
+
+test('проверка пакета: паспорт и карта', () => {
+  has(broken((s) => { s.course.lesson.practiceMin = 80; }), 'на презентацию не остаётся времени');
+  has(broken((s) => { s.course.total = 105; }), 'в карте 5 пунктов, а в курсе должно быть 105 уроков (total): не хватает 100');
+  has(broken((s) => { s.course.memory.days = [21, 7]; }), 'memory.days');
+  has(broken((s) => { s.course.roadmap = ['tea/01..02', 'exam t1', 'reserve 2']; }), 'сразу после него в карте нужен урок повторения');
+  has(broken((s) => { s.course.roadmap = ['tea/01', 'exam t1', 'review t1', 'tea/02', 'reserve 1']; }), 'проверяет урок tea/02, а он идёт после тестирования');
+  has(broken((s) => { s.course.roadmap[0] = 'tea/01'; s.course.total = 4; }), 'урока нет в карте курса');
+  has(broken((s) => { s.course.roadmap.push('tea/02'); }), 'стоит дважды');
+  has(broken((s) => { s.course.roadmap.push('урок номер пять'); }), 'не понял запись');
+});
+
+test('проверка пакета: навыки и паутина', () => {
+  has(broken((s) => { s.skills[1].needs = ['tea.nothing']; }), 'предпосылки «tea.nothing» нет');
+  has(broken((s) => { s.skills[0].needs = ['tea.brew']; }), 'круговая зависимость');
+  has(broken((s) => { s.skills[0].needs = ['tea.pot']; s.skills[1].needs = []; }), 'изучается позже');
+  has(broken((s) => { s.skills[2].can = 'Заваривание'; }), 'can повторяет title');
+  has(broken((s) => { s.skills[1].can = s.skills[0].can; }), 'слово в слово как у навыка tea.water');
+  has(broken((s) => { s.skills[1].kind = 'magic'; }), 'kind: вид навыка');
+  has(broken((s) => { s.lessons[1].skills.push('tea.pot'); }), 'уже изучается в уроке tea/01');
+  has(broken((s) => { s.skills.push({ id: 'tea.cup', title: 'Чашка', can: 'Выбирает чашку', kind: 'fact' }); }), 'не изучается ни в одном уроке');
+});
+
+test('проверка пакета: сцены, упражнения, практика', () => {
+  has(broken((s) => { s.lessons[0].scenes[1].minutes = 40; }), 'урок перегружен на 14 мин');
+  has(broken((s) => { s.lessons[0].scenes = s.lessons[0].scenes.filter((x) => x.id !== 'water'); }), 'нет обязательной сцены с объяснением');
+  has(broken((s) => { s.lessons[0].scenes.splice(2, 0, { id: 'x1', skills: ['tea.water'], role: 'model', type: 'theory', minutes: 1, must: true, title: 'Ещё' }, { id: 'x2', skills: ['tea.water'], role: 'demo', type: 'theory', minutes: 1, must: true, title: 'И ещё' }); }), 'объясняющих экранов подряд больше двух');
+  has(broken((s) => { s.lessons[0].scenes[1].title = Array(80).fill('слово').join(' '); }), 'слов на экране (предел 70)');
+  has(broken((s) => { s.lessons[0].items.pop(); }), 'упражнений 1, нужно не меньше 2');
+  has(broken((s) => { s.lessons[1].items.pop(); s.lessons[1].items.push({ ...s.lessons[1].items[0], id: 'b3' }); }), 'выбором варианта этот навык подтвердить нельзя');
+  has(broken((s) => { s.lessons[0].items[0].skill = 'tea.brew'; }), 'не из этого урока');
+  has(broken((s) => { s.lessons[0].items[0].correct = 9; }), 'не указывает на существующий вариант');
+  has(broken((s) => { s.lessons[0].practice = [s.lessons[0].practice[0]]; }), 'нет задания ступени «сам»');
+});
+
+test('старый урок сборку не останавливает: те же замечания идут предупреждениями', () => {
+  const s = mini();
+  s.lessons[0].legacy = true;
+  for (const k of s.skills.slice(0, 2)) k.legacy = true;
+  s.lessons[0].scenes[1].minutes = 40;
+  s.lessons[0].items.pop();
+  const issues = check(s);
+  assert.deepEqual(errorsOf(issues), []);
+  const warns = issues.map((i) => i.text);
+  has(warns, 'урок перегружен на 14 мин');
+  has(warns, 'упражнений 1, нужно не меньше 2');
+  assert.ok(compile(s).pack, 'пакет со старым уроком собирается');
+});
+
+test('пакет с ошибками не собирается', () => {
+  const s = mini();
+  s.course.total = 105;
+  assert.equal(compile(s).pack, null);
+});

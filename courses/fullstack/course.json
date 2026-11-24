@@ -1,0 +1,45 @@
+{
+  "id": "fullstack",
+  "title": "MetaLabs · FullStack",
+  "lesson": { "minutes": 90, "test": 10, "break": 10, "practiceMin": 30 },
+  "week": 3,
+  "total": 105,
+  "memory": { "days": [7, 21, 63, 189] },
+  "daily": { "minutes": 10 },
+  "rating": true,
+  "legacy": { "lessons": "../../course", "banks": "../../engine/banks/index.js" },
+  "tracks": [
+    { "id": "html", "name": "HTML&CSS" },
+    { "id": "git", "name": "Git & GitHub", "prefix": "Git" },
+    { "id": "js", "name": "JavaScript" },
+    { "id": "ts", "name": "TypeScript" },
+    { "id": "react", "name": "React" },
+    { "id": "node", "name": "Node.js" },
+    { "id": "nest", "name": "NestJS" }
+  ],
+  "blocks": [
+    { "n": 1, "title": "Вёрстка и Git", "tracks": ["html", "git"] },
+    { "n": 2, "title": "JavaScript и TypeScript", "tracks": ["js", "ts"] },
+    { "n": 3, "title": "React", "tracks": ["react"] },
+    { "n": 4, "title": "Node.js и NestJS", "tracks": ["node", "nest"] }
+  ],
+  "roadmap": [
+    "html/01..13", "exam t1", "review t1",
+    "git/01..04", "exam t2", "review t2",
+    "js/01..12", "exam t3", "review t3",
+    "js/13..24", "exam t4", "review t4",
+    "ts/01..06", "exam t5", "review t5",
+    "react/01..18", "exam t6", "review t6",
+    "node/01..05", "nest/01..16", "exam t7", "review t7",
+    "reserve 5"
+  ],
+  "exams": {
+    "t1": { "title": "Тестирование 1. HTML&CSS", "lessons": ["html/01..13"] },
+    "t2": { "title": "Тестирование 2. Git и GitHub + HTML&CSS", "lessons": ["git/01..04"], "again": ["html/01..13"] },
+    "t3": { "title": "Тестирование 3. JavaScript, уроки 1–12", "lessons": ["js/01..12"] },
+    "t4": { "title": "Тестирование 4. JavaScript, уроки 13–24", "lessons": ["js/13..24"] },
+    "t5": { "title": "Тестирование 5. TypeScript + JavaScript", "lessons": ["ts/01..06"], "again": ["js/01..24"] },
+    "t6": { "title": "Тестирование 6. React", "lessons": ["react/01..18"] },
+    "t7": { "title": "Тестирование 7. Node.js и NestJS", "lessons": ["node/01..05", "nest/01..16"] }
+  }
+}
