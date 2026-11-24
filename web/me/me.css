@@ -201,10 +201,8 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-blk .me-cap { font-size: 13px; line-height: 18px; }
 .me-blk h3 { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
 .me-bsec.cur > .me-blk .me-cap { color: var(--brand-text); }
-.me-bsec.done > .me-blk .me-cap { color: var(--ok); }
 .me-bsec:first-child > .me-blk { padding-top: 4px; }
-.me-rung { margin: 10px 0 6px; color: var(--muted); font-size: 13px; line-height: 18px; text-align: center; text-wrap: balance; }
-.me-bsec.done > .me-rung { color: var(--ok); font-weight: 500; }
+.me-rung { margin: 6px 0 20px; color: var(--muted); font-size: 13px; line-height: 18px; text-align: center; text-wrap: balance; }
 /* строка пути: остановка слева, подпись по высоте — у её середины */
 .me-st { position: relative; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 1px; min-height: calc(40px + 72 * var(--u)); padding: 8px 0 8px calc(var(--tx) + var(--dx, 0px)); }
 .me-isl { position: absolute; overflow: visible; pointer-events: none; transition: transform .12s cubic-bezier(.23, 1, .32, 1); }
@@ -227,7 +225,9 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-state { color: var(--muted); font-size: 13px; line-height: 18px; }
 .me-state.left, .me-state.fine { justify-self: start; margin-top: 3px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .me-state.left { background: var(--sun); color: var(--sun-t); }
-.me-state.fine { background: var(--mint); color: var(--mint-t); }
+/* «Пройден», «Всё сделано», «Сдано»: спокойный текст с галочкой цвета MetaLabs. Зелёный на этих экранах — только трава в рисунках */
+.me-state.fine { padding: 0; background: none; color: var(--muted); font-weight: 500; }
+.me-state.fine::before { content: ""; display: inline-block; width: 9px; height: 5px; margin: 0 7px 3px 1px; border-left: 2px solid var(--brand-text); border-bottom: 2px solid var(--brand-text); transform: rotate(-45deg); }
 .me-state.live { color: var(--brand-text); font-weight: 600; }
 .me-l-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 0 0 22px; }
 .me-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; font-size: 13px; }
@@ -364,18 +364,21 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
   .me-do-head .me-isl { width: 84px; }
   .me-band { padding: 4px 12px 0; }
   .me-join .action { flex: 0 1 auto; min-width: 240px; }
-  .me-way { grid-template-columns: minmax(0, 560px); justify-content: center; }
+  .me-way { grid-template-columns: minmax(0, 780px); justify-content: center; }
 }
 /* «Открыть урок»: явная объёмная кнопка у каждого урока. На широкой колонке — справа по центру строки, на узкой (телефон) — под названием: справа ей нет места.
    Подсветки строки при наведении нет: тёмная плашка под строкой выглядела чужой */
-.me-open { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 16px; border-radius: 12px; background: var(--lav); color: var(--lav-t); font: 600 14px/20px var(--font); text-decoration: none; white-space: nowrap; box-shadow: 0 3px 0 color-mix(in srgb, var(--lav-t) 28%, transparent); transition: transform .1s cubic-bezier(.23, 1, .32, 1), box-shadow .1s; touch-action: manipulation; }
-.me-open:active { transform: translateY(2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--lav-t) 28%, transparent); }
+.me-open { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; padding: 0 16px 0 18px; border-radius: 12px; background: color-mix(in srgb, var(--surface) 72%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--text); font: 600 14px/20px var(--font); text-decoration: none; white-space: nowrap; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent); transition: transform .12s cubic-bezier(.23, 1, .32, 1), background-color .15s; touch-action: manipulation; } /* то же матовое стекло, что у полосы меню: кнопка из материала экрана */
+.me-open::after { content: ""; width: 7px; height: 7px; border-top: 2px solid var(--brand-text); border-right: 2px solid var(--brand-text); transform: rotate(45deg); }
+.me-open:active { transform: scale(.97); }
 .me-open:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 @container (min-width: 480px) {
-  .me-pl, .me-l > summary { padding-right: 190px; }
+  .me-pl, .me-l > summary { padding-right: 200px; }
+  .me-st.me-now { padding-right: 40px; } /* «Не смогу быть» — на той же вертикали, что правый край кнопок */
+  .me-st h3 { font-size: 16px; line-height: 22px; }
   .me-open { position: absolute; right: 40px; top: 50%; margin: -22px 0 0; } /* одна вертикаль у всех уроков: справа от неё у уроков с шагами стоит стрелка раскрытия */
 }
-@media (hover: hover) and (pointer: fine) { .me-link:hover, .me-all > summary:hover { text-decoration: underline; } .me-nav a:hover { color: var(--text); } }
+@media (hover: hover) and (pointer: fine) { .me-open:hover { background: var(--surface); } .me-link:hover, .me-all > summary:hover { text-decoration: underline; } .me-nav a:hover { color: var(--text); } }
 @media (prefers-reduced-motion: reduce) { .h-new { animation: none; } .me .action, .me-isl, .me-l > summary::after, .me-dlg, .me-scene, .me-pill, .me-kind span, .me-yt-big, .me-yt-bar button, .me-open { transition: none; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .me-h1 { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
