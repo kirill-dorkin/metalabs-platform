@@ -207,7 +207,7 @@ function geometry(put) {
   };
   put('chim1', chim(0, 8.75, true)); put('chim2', chim(8.75, 9.3, false));
   put('chim3', box(CX0 - 0.08, CY0 - 0.08, 9.3, CX1 + 0.08, CY1 + 0.08, 9.45, CONCRETE) + faceT(CX0 + 0.15, CY0 + 0.15, CX1 - 0.15, CY1 - 0.15, 9.46, DARK));
-  put('smoke', [[7.95, 6.2, 9.95, 7], [8.2, 6.2, 10.5, 10], [8.6, 6.2, 11.15, 13]].map(([x, y, z, r], i) => dot([x, y, z], r, '#cfd3da', ` opacity="${0.85 - i * 0.2}"`)).join(''));
+  put('smoke', [[7.95, 6.2, 9.95, 7], [8.2, 6.2, 10.5, 10], [8.6, 6.2, 11.15, 13]].map(([x, y, z, r], i) => dot([x, y, z], r, '#cfd3da', ` class="h-smoke" style="--i:${i}" opacity="${0.85 - i * 0.2}"`)).join(''));
   cut(3.0, 6.6, 4).forEach(([a, b], i) => {
     const ya = YE - 3.2 * (YE - YM) / 10, yb = YE - 7.4 * (YE - YM) / 10, q = [[a + 0.06, ya, roofZ(ya) + 0.05], [b - 0.06, ya, roofZ(ya) + 0.05], [b - 0.06, yb, roofZ(yb) + 0.05], [a + 0.06, yb, roofZ(yb) + 0.05]];
     put('solar' + (i + 1), poly(q, '#26324d') + line(mid(q, 1, 0.5), mid(q, 1, 0.5).map((v, n) => (n === 1 ? yb : n === 2 ? q[2][2] : v)), '#52669a', 0.8) + line(mid(q, 3, 0.5), mid(q, 3, 0.5).map((v, n) => (n === 0 ? q[1][0] : v)), '#52669a', 0.8));

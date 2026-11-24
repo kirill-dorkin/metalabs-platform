@@ -155,7 +155,7 @@ function geometry(put) {
   put('shaft', box(XR, 7.52, 0.78, 9.9, 7.68, 0.9, STEEL));
   put('exh1', box(3.6, 8.2, 0.5, 10.0, 8.36, 0.64, STEEL) + line([10.0, 8.28, 0.57], [10.4, 7.9, 1.0], STEEL.l, 2.6));
   put('exh2', box(2.5, 8.05, 0.42, 3.9, 8.5, 0.72, M('#c9ced6', '#aab1bc', '#939ba7')) + line([2.5, 8.28, 0.56], [2.12, 8.28, 0.56], '#8f96a3', 3));
-  put('start', [[1.95, 8.28, 0.62, 5, 0.8], [1.6, 8.28, 0.82, 7, 0.55], [1.15, 8.28, 1.1, 9.5, 0.34]].map(([x, y, z, r, o]) => dot([x, y, z], r, '#cfd3da', ` opacity="${o}"`)).join(''), 'cabinet');
+  put('start', [[1.95, 8.28, 0.62, 5, 0.8], [1.6, 8.28, 0.82, 7, 0.55], [1.15, 8.28, 1.1, 9.5, 0.34]].map(([x, y, z, r, o], i) => dot([x, y, z], r, '#cfd3da', ` class="h-smoke" style="--i:${i}" opacity="${o}"`)).join(''), 'cabinet');
   put('axF', box(XF - 0.11, Y0 + 0.75, 0.7, XF + 0.11, Y1 - 0.75, 0.9, IRON));
   put('rack', box(XF + 0.5, Y0 + 0.9, 0.86, XF + 0.64, Y1 - 0.9, 0.98, STEEL) + line([XF + 0.57, 8.2, 0.98], [9.5, 8.6, 1.6], STEEL.r, 1.6));
   put('rail2', railBox(RAIL[1]));

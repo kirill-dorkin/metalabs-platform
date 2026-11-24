@@ -6,7 +6,7 @@
 // Родитель ученика до 18 лет открывает ту же ссылку.
 import { esc } from '/app/core.js';
 import { attCell, pollCell, selfCell, practiceCell, testCell, signalsCell, CSS } from '/app/summary.js';
-import { TOTAL, goalOf, pickHtml, PICK_CSS } from '/app/goals.js';
+import { GOALS, goalOf, pickHtml, PICK_CSS } from '/app/goals.js';
 import { stop, leftOf } from '/me/path.js';
 
 const app = document.getElementById('app');
@@ -44,41 +44,28 @@ async function get(path) {
 
 // картинка цели (docs/UX.md §5э): дом, машина или вершина — выбирает ученик; этап общий, меняются рисунок и слова
 let kind = 'house';
-const houseSvg = (n, o) => goalOf(kind).scene.svg(n, o), stageName = (n) => goalOf(kind).scene.name(n);
-const STEPS = ': быть на уроке, сдать тест, сдать домашнее задание. Пропустили урок: сдайте его тест, и урок засчитается.';
+const houseSvg = (n, o) => goalOf(kind).scene.svg(n, o);
 
-// цель своими словами: записанную цель учатся достигать лучше (docs/UX.md §5ч); пока её нет — вопрос и поле.
-// Выбор картинки (pick, §5э) — сразу после первой записанной цели и по «Изменить цель и картинку»; в исходной форме его нет: первый экран не растёт.
-// Длинная цель — шрифтом меньше: дом и следующий шаг остаются на первом экране. quiet — яркая кнопка на экране уже есть
-function goalHtml(goal, editing, quiet, pick) {
-  if (goal && !editing) return `<div class="me-goal"><div class="me-line"><span class="me-label">Моя цель</span><button type="button" class="me-link" data-goal-edit>Изменить цель и картинку</button></div><h1${goal.length > 30 ? ' class="long"' : ''}>${esc(goal)}</h1>${pick ? pickHtml(kind) + '<p class="me-hint" id="goalMsg" aria-live="polite"></p>' : ''}</div>`;
-  return `<form class="me-goal-form" id="goalForm"><h1><label for="goal">Ради чего вы учитесь?</label></h1>
-    <div class="me-row"><input class="input" id="goal" name="goal" maxlength="80" value="${esc(goal)}" placeholder="Моя цель" autocomplete="off" enterkeyhint="done"><button class="action${quiet ? ' secondary' : ''}">Сохранить</button></div>
-    ${editing ? pickHtml(kind) : ''}
-    <p class="me-hint" id="goalMsg" aria-live="polite">Видна только в этом кабинете.</p></form>`;
-}
-
-// подпись под домом: свой этап; при «Заглянуть вперёд» — что это ещё не построено
-function stageHtml(n, mine, gain, left = 0) {
-  const w = goalOf(kind);
-  const next = n !== mine ? (n > mine ? w.later : w.past) + ': вы сейчас на этапе ' + mine + '.'
-    : n < TOTAL ? '' : left ? `${w.done}. До конца курса ещё ${left} ${plural(left, 'урок', 'урока', 'уроков')}.` : w.done + '. Вы прошли весь путь.';
-  return `<p class="me-stage-n">Этап <b>${n}</b> из ${TOTAL}${gain ? `<span class="me-gain">+${gain} с прошлого раза</span>` : ''}</p>
-    <p class="me-stage-name">${esc(stageName(n))}</p>${next ? `<p class="me-stage-next">${esc(next)}</p>` : ''}`;
-}
+// цель: записанную цель учатся достигать лучше (docs/UX.md §5ч). На главной у картинки подписей нет (§5д2): цель и картинку меняют
+// нажатием на саму картинку или в «Профиле». Окно выбора: три картинки, слова подставляются сами (wish), свои слова — по желанию
+const goalDlg = (goal) => `<dialog class="me-dlg" id="goalDlg" aria-labelledby="goalDlgT"><form id="goalForm">
+    <div class="me-line"><h2 id="goalDlgT">Ради чего вы учитесь?</h2><button type="button" class="me-link" data-goal-close>Закрыть</button></div>
+    <div id="goalPick"></div>
+    <label class="me-label" for="goal">Своими словами, если хотите</label>
+    <input class="input" id="goal" name="goal" maxlength="80" value="${esc(goal)}" placeholder="${esc(goalOf(kind).wish || 'Моя цель')}" autocomplete="off" enterkeyhint="done">
+    <p class="me-hint" id="goalMsg" aria-live="polite">Цель видна только в этом кабинете.</p>
+    <button class="action">Сохранить</button></form></dialog>`;
 
 // Несделанные шаги по урокам, свежие первыми: пропущенный урок (запись) → тест → домашнее задание. Каждый шаг достраивает дом.
 function tasksOf(c) {
   const out = [];
   c.lessons.forEach((l, i) => {
     if (l.live) return; // урок ещё идёт — его шаги впереди
-    const from = out.length;
     const passed = l.testResult?.passed, missed = absent(l.att) && !passed, see = l.recording[0] || l.repeat;
     if (missed && see) out.push({ title: 'Урок без вас: ' + l.name, sub: 'Посмотрите и сдайте тест: урок засчитается', href: see, blank: !!l.recording[0], btn: l.recording[0] ? 'Смотреть запись' : 'Повторить урок' });
     if (l.test && !passed) out.push({ title: 'Тест: ' + l.name, sub: l.testResult ? `лучший результат ${l.testResult.best}%, нужно от ${c.progress.passPercent}%` : missed && !see ? 'Вы пропустили урок: сдайте тест, и урок засчитается' : i === 0 && c.next ? 'до урока ' + when(c.next.at) : '', href: l.test, btn: l.testResult ? 'Пересдать тест' : 'Пройти тест' });
     const hw = l.homework;
     if (hw && hw.done < hw.total) out.push({ title: 'Домашнее задание: ' + l.name, sub: `сдано шагов ${hw.done} из ${hw.total}` + (i === 0 && c.next ? ' · до урока ' + when(c.next.at) : ''), hw: l.lessonId, btn: 'Сдать домашнее задание', short: 'Сдать' });
-    if (i === 0) out.slice(from).forEach((t) => { t.fresh = true; }); // шаги последнего урока: их срок — следующий урок
   });
   return out;
 }
@@ -104,13 +91,11 @@ const ICON = {
   profile: '<circle cx="10" cy="7" r="3.2"/><path d="M3.6 17c.8-2.9 3.3-4.5 6.4-4.5s5.600 1.600 6.400 4.500"/>'.replace('5.600 1.600 6.400 4.500', '5.6 1.6 6.4 4.5'),
 };
 const icon = (k) => `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
-const initials = (name) => String(name).split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
 // шапка (на компьютере — колонка слева): знак, чей это кабинет, меню разделов (у «Заданий» — сколько их), дни подряд
 function barHtml(S) {
   const c = S.c, r = route();
   return `<div class="me-bar"><header class="me-top"><a class="me-brand" href="#/" translate="no"><img src="/app/logo.svg" alt="" width="22" height="22">MetaLabs</a>
-      <span class="me-side">${c.streak ? `<span class="me-streak" title="Дни подряд, когда вы открывали кабинет. Один пропущенный день счёт не обнуляет">${FLAME}${daysOf(c.streak)}</span>` : ''}
-        <span class="me-user"><i class="me-ava" aria-hidden="true">${esc(initials(c.student.name))}</i><span class="me-who" title="${esc(c.student.name)}">${esc(c.student.name)}</span><small>${esc(c.student.group)}</small></span></span></header>
+      <span class="me-side">${c.streak ? `<span class="me-streak" title="Дни подряд, когда вы открывали кабинет. Один пропущенный день счёт не обнуляет">${FLAME}${daysOf(c.streak)}</span>` : ''}</span></header>
     <nav class="me-nav" aria-label="Разделы кабинета">${NAV.map(([k, t]) => `<a href="#/${k}"${k === r ? ' aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${k === 'tasks' && S.tasks.length ? `<span class="me-badge" aria-label="несделанных: ${S.tasks.length}">${S.tasks.length}</span>` : ''}</a>`).join('')}</nav></div>`;
 }
 
@@ -123,43 +108,58 @@ function nextInner(c) {
       <p class="me-hint" id="exMsg" aria-live="polite">Преподаватель увидит причину.</p></form>`;
 }
 
-// ───────── главная (docs/UX.md §5д2). Композиция из двух частей: сцена во всю ширину (небо экрана входа: слева дело с единственной яркой
-// кнопкой, справа картинка цели) и под ней полоса (слева уроки курса с дорожкой блоков, справа следующий урок). Остальное живёт в своих разделах
+// ───────── главная (docs/UX.md §5д2). Небо экрана входа — фон страницы на всю высоту окна. Слева урок (статус и «Подключиться к уроку»),
+// справа картинка цели; внизу — уроки курса с дорожкой блоков. Задания живут в разделе «Задания» (число несделанных — у пункта меню)
 const hello = () => { const h = new Date().getHours(); return h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер'; };
 const lessonsWord = (n) => plural(n, 'урок', 'урока', 'уроков');
-// одно дело: заголовком, со сроком и кнопкой. Под ним — сколько ещё к этому уроку и сколько с прошлых: счёт к уроку мал и достижим
-function doHtml(S) {
-  const t = S.main, c = S.c;
-  if (!t) return c.lessons.length ? '<section class="me-do"><span class="me-label">Сделайте сейчас</span><h2 class="me-done">Все шаги сделаны</h2><p class="me-do-sub">Новые появятся после следующего урока</p></section>' : '';
-  const due = S.rest.filter((x) => x.fresh).length, old = S.rest.length - due;
-  const more = [due ? `К этому уроку ещё ${due}` : '', old ? `${due ? 'с' : 'С'} прошлых уроков: ${old}` : ''].filter(Boolean).join(' · ');
-  return `<section class="me-do"><span class="me-label">${S.live ? 'Сейчас' : 'Сделайте сейчас'}</span><h2>${esc(t.title)}</h2>${t.sub ? `<p class="me-do-sub">${esc(t.sub)}</p>` : ''}
-    ${act(t)}${more ? `<p class="me-after"><span>${more}</span><a class="me-link" href="#/tasks">Все задания</a></p>` : ''}</section>`;
+// через сколько дней урок: по календарным дням
+// «сегодня» и «завтра» уже есть в самой дате (when), их не повторяем
+const inDays = (ms) => { const d = Math.round((new Date(ms).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5); return d > 1 ? ` · через ${d} ${plural(d, 'день', 'дня', 'дней')}` : ''; };
+// сколько осталось до урока: «2 дня 03:15:40» или «18:36:05»
+const untilText = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), x = (n) => String(n).padStart(2, '0'); return (d ? `${d} ${plural(d, 'день', 'дня', 'дней')} ` : '') + `${x(Math.floor(s % 86400 / 3600))}:${x(Math.floor(s % 3600 / 60))}:${x(s % 60)}`; };
+// небо живёт (docs/UX.md §5д2): облака плывут, ночью мерцают звёзды, днём пролетают птицы. Места звёзд постоянные: небо не меняется от входа к входу
+const STARS = [[5, 16], [12, 44], [21, 9], [29, 30], [38, 14], [46, 38], [55, 8], [63, 26], [71, 12], [79, 40], [87, 20], [94, 10]];
+const BIRD = '<svg class="bird" viewBox="0 0 16 8"><path d="M1 6Q4.5 0 8 5Q11.5 0 15 6"/></svg>';
+const fxHtml = () => `<div class="me-fx" aria-hidden="true"><i class="cl"></i><i class="cl"></i><i class="cl"></i>${STARS.map(([x, y], i) => `<i class="st" style="left:${x}%;top:${y}%;--i:${i}"></i>`).join('')}${BIRD}${BIRD}</div>`;
+// «Остановить движение»: постоянное движение на странице должно выключаться (WCAG 2.2.2); выбор запоминается на устройстве
+const still = () => ls.get('mlp_motion') === 'off';
+const motionBtn = () => `<button type="button" class="me-motion" id="motionBtn" aria-pressed="${still()}" aria-label="${still() ? 'Включить движение' : 'Остановить движение'}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path class="pause" d="M7 5v10M13 5v10"/><path class="play" d="M7 4.5v11l9-5.5z"/></svg></button>`;
+// урок — главное в сцене: статус, когда и какой, «Подключиться к уроку». Кнопка включается, когда урок начался: до этого подключаться некуда
+function nextHtml(S) {
+  const n = S.c.next;
+  if (!n) return '<section class="me-do"><span class="me-label">Следующий урок</span><h2>Уроков по расписанию пока нет</h2></section>';
+  const name = n.name + (n.title ? '. ' + n.title : '');
+  if (S.live) return `<section class="me-do live"><div class="me-do-head">${stop('next')}<div><span class="me-label">Урок идёт</span><h2>${esc(name)}</h2></div></div><a class="action" href="${esc(n.path)}">Подключиться к уроку</a></section>`;
+  return `<section class="me-do"><div class="me-do-head">${stop('next')}<div><span class="me-label">Следующий урок${inDays(n.at)}</span><h2>${esc(cap(when(n.at)))}</h2></div></div>
+    <p class="me-do-sub">${esc(name)}</p><p class="me-cd" id="cd" data-at="${n.at}">До урока <b>${untilText(n.at - Date.now())}</b></p>
+    <div class="me-join"><button type="button" class="action secondary" disabled>Подключиться к уроку</button><button type="button" class="me-link" data-excuse aria-expanded="false" aria-controls="exForm">Не смогу быть</button></div>
+    <p class="me-hint">Кнопка включится, когда урок начнётся.</p>
+    <form class="me-ex" id="exForm" hidden><div class="me-row"><input class="input" name="reason" aria-label="Причина, почему не сможете быть" placeholder="Причина" maxlength="200" autocomplete="off" enterkeyhint="send" required><button class="action secondary">Отправить</button></div>
+      <p class="me-hint" id="exMsg" aria-live="polite">Преподаватель увидит причину.</p></form></section>`;
 }
 // уроки курса: крупное число и дорожка из отрезков по блокам (ширина отрезка — число уроков блока), под каждым — название и счёт; ниже — следующая ступень работы
 function progHtml(c) {
   const h = c.house, cur = c.blocks.find((b) => b.done < b.total), next = c.income.rungs.find((r, i) => i > c.income.now && r.block);
   return `<section class="me-prog"><p class="me-count"><b>${h.lessonsDone}</b> из ${h.lessonsTotal} ${lessonsWord(h.lessonsTotal)} пройдено</p>
-    <ol class="me-segs">${c.blocks.map((b) => `<li style="--n:${b.total}"${b === cur ? ' class="cur"' : ''}><i style="--p:${(b.done / b.total).toFixed(3)}"></i><span>${esc(b.title)}</span><small>${b.done} из ${b.total}</small></li>`).join('')}</ol>
+    <ol class="me-segs">${c.blocks.map((b) => `<li style="--n:${b.total}"${b === cur ? ' class="cur"' : ''}>${stop('block', { done: b.done >= b.total, ahead: !b.done && b !== cur })}<i style="--p:${(b.done / b.total).toFixed(3)}"></i><span>${esc(b.title)}</span><small>${b.done} из ${b.total}</small></li>`).join('')}</ol>
     <p class="me-cap me-curblk">${cur ? `Блок ${cur.n} из ${c.blocks.length} · ${esc(cur.title)}` : 'Курс пройден'}</p>
     <p class="me-rise">${next && next.left ? `<span>Через ${next.left} ${lessonsWord(next.left)}: ${esc(next.title)}${next.pay ? ` · <span class="me-nb">${esc(next.pay)}</span>` : ''}</span>` : ''}<a class="me-link" href="#/path">Открыть путь</a></p></section>`;
 }
 function homeHtml(S) {
   const c = S.c;
   return `<div class="me-home">
-      <section class="me-sky"><div class="me-clouds" aria-hidden="true"><i></i><i></i></div>
-        <div class="me-act"><p class="me-hi">${hello()}, ${esc(c.student.firstName || c.student.name)}.</p>${doHtml(S)}</div>
+      <h1 class="sr">${esc(c.student.goal || 'Ради чего вы учитесь?')}</h1>
+      ${fxHtml()}
+      <section class="me-sky">
+        <div class="me-act"><p class="me-hi">${hello()}, ${esc(c.student.firstName || c.student.name)}.</p>${nextHtml(S)}</div>
         <div class="me-goalside">
-          <div id="goalBox">${goalHtml(c.student.goal, false, S.main)}</div>
-          <div class="me-pic" data-kind="${esc(kind)}"><figure class="me-scene" id="scene">${houseSvg(S.mine, { from: S.seen })}</figure></div>
-          <div class="me-caprow"><div class="me-stage" id="stage" aria-live="polite">${stageHtml(S.mine, S.mine, S.seen ? S.mine - S.seen : 0, S.left)}</div>
-            <button type="button" class="me-link" id="peekBtn" aria-expanded="false" aria-controls="peekBox">${PEEK(S.mine)}</button></div>
-          <div class="me-peek" id="peekBox" hidden><div class="me-range" style="--p:${frac(S.mine)}; --mine:${frac(S.mine)}"><i></i><input type="range" id="peek" min="1" max="${TOTAL}" step="1" value="${S.mine}" aria-label="Этап картинки цели" aria-valuetext="Этап ${S.mine} из ${TOTAL}"></div>
-            <button type="button" class="me-link" id="peekBack" hidden>Вернуться ${esc(goalOf(kind).mine)}</button>
-            <p class="me-hint" id="stepsHint">${esc(goalOf(kind).built + STEPS)}</p></div>
+          <button type="button" class="me-pic" data-kind="${esc(kind)}" data-goal-edit title="${esc(c.student.goal ? 'Моя цель: ' + c.student.goal : 'Выбрать цель')}"><span class="me-scene" id="scene">${houseSvg(S.mine, { from: S.seen })}</span><span class="sr">Изменить цель и картинку</span></button>
+          ${motionBtn()}
+          ${c.student.goal ? '' : '<button type="button" class="me-pill" data-goal-edit>Выбрать цель</button>'}
         </div>
       </section>
-      <div class="me-band">${progHtml(c)}${S.live ? '' : `<section class="me-next">${nextInner(c)}</section>`}</div>
+      <div class="me-band">${progHtml(c)}</div>
+      ${goalDlg(c.student.goal)}
     </div>`;
 }
 
@@ -263,7 +263,7 @@ function profileHtml(S) {
   const c = S.c, p = c.progress;
   const sched = (c.student.schedule || []).map((x) => ['', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'][x.d] + ' ' + x.t).join(', ');
   const repeatOf = (x) => c.lessons.find((l) => l.name === x.lesson)?.repeat; // «Что повторить» ведёт на урок, а не просто сообщает
-  return `<section class="me-card me-prof"><h1 class="me-h1">Профиль</h1><div><span>Ученик</span><b>${esc(c.student.name)}</b></div><div><span>Группа</span><b>${esc(c.student.group)}</b></div><div><span>Формат</span><b>${c.student.mode === 'online' ? 'онлайн' : 'очно'}</b></div>${sched ? `<div><span>Расписание</span><b>${esc(sched)}</b></div>` : ''}</section>
+  return `<section class="me-card me-prof"><h1 class="me-h1">Профиль</h1><div><span>Ученик</span><b>${esc(c.student.name)}</b></div><div><span>Группа</span><b>${esc(c.student.group)}</b></div><div><span>Моя цель</span><b>${esc(c.student.goal || 'не выбрана')} <button type="button" class="me-link" data-goal-edit>Изменить</button></b></div><div><span>Формат</span><b>${c.student.mode === 'online' ? 'онлайн' : 'очно'}</b></div>${sched ? `<div><span>Расписание</span><b>${esc(sched)}</b></div>` : ''}</section>
     <section class="me-card"><h2>Мой прогресс</h2>
       <div class="me-kpis">
         <div class="me-kpi"><b>${p.attendance !== null ? p.attendance + '%' : '—'}</b><span>посещаемость</span></div>
@@ -272,12 +272,12 @@ function profileHtml(S) {
       <p class="me-hint">Группа прошла ${c.house.lessonsDone} из ${c.house.lessonsTotal} ${plural(c.house.lessonsTotal, 'урока', 'уроков', 'уроков')} курса.${c.streak > 1 ? ` Вы заходите в кабинет ${daysOf(c.streak)}. Один пропущенный день счёт не обнуляет.` : ''}</p>
       ${p.repeat.length ? `<div><p class="me-hint" style="margin-bottom:6px">Что повторить</p><div class="me-rep">${p.repeat.map((x) => (repeatOf(x) ? `<a href="${esc(repeatOf(x))}">${esc(x.title)} · ${esc(x.lesson)}</a>` : `<span>${esc(x.title)} · ${esc(x.lesson)}</span>`)).join('')}</div></div>` : ''}
     </section>
-    <section class="me-card"><p class="me-note">Это личная ссылка: по ней видно только ваши уроки и результаты. Не пересылайте её другим.</p><div id="meOutSlot"></div></section>`;
+    <section class="me-card"><p class="me-note">Это личная ссылка: по ней видно только ваши уроки и результаты. Не пересылайте её другим.</p><div id="meOutSlot"></div></section>
+    ${goalDlg(c.student.goal)}`;
 }
 
-const frac = (n) => (n - 1) / (TOTAL - 1); // доля пути по шкале «Заглянуть вперёд»
-const PEEK = (mine) => (mine < TOTAL ? 'Заглянуть вперёд' : goalOf(kind).how); // у готового дома впереди ничего нет: шкала показывает пройденное
 
+let tick = 0;     // таймер отсчёта до урока
 let S = null;       // данные кабинета и то, что из них посчитано один раз
 let wantHw = '';    // урок, у которого надо открыть сдачу домашнего задания после перехода на «Путь»
 const outBox = () => document.getElementById('meOut');
@@ -298,8 +298,8 @@ async function load() {
   const live = c.next?.live;
   if (live) c.lessons.forEach((l) => { if (l.lessonId === c.next.lessonId) l.live = true; }); // урок идёт — его тест и домашнее задание ещё впереди
   const tasks = tasksOf(c);
-  const main = live ? { title: 'Урок идёт: ' + c.next.name, sub: c.next.title, href: c.next.path, btn: 'Войти на урок' } : tasks[0];
-  S = { c, live, tasks, main, rest: live ? tasks : tasks.slice(1), mine, seen, left: c.house.lessonsTotal - c.house.lessonsDone };
+  const main = live ? { title: 'Урок идёт: ' + c.next.name, sub: c.next.title, href: c.next.path, btn: 'Подключиться к уроку' } : tasks[0];
+  S = { c, live, tasks, main, rest: live ? tasks : tasks.slice(1), mine, seen };
   render();
 }
 
@@ -313,18 +313,37 @@ function render() {
     ${barHtml(S)}<div class="me-page">${r === 'path' ? pathHtml(S) : r === 'tasks' ? tasksHtml(S) : r === 'profile' ? profileHtml(S) : homeHtml(S)}</div>`;
   const slot = document.getElementById('meOutSlot');
   if (out && slot) slot.append(out);
-  if (r === '') bindHome();
+  if (r === '') S.seen = S.mine; // вернулись на главную из другого раздела — стройка заново не проигрывается
   if (r === 'path') { if (wantHw) { const id = wantHw; wantHw = ''; openHw(id); } else app.querySelector('.me-now')?.scrollIntoView({ block: 'center' }); } // «Путь» открывается на «вы здесь»
+  app.classList.toggle('me-still', still());
+  // отсчёт до урока идёт каждую секунду; время вышло — раз в полминуты спрашиваем сервер, не начался ли урок: кнопка включится сама
+  clearInterval(tick);
+  const cd = document.getElementById('cd');
+  if (cd) {
+    const at = Number(cd.dataset.at), paint = () => { const left = at - Date.now(); cd.lastElementChild.textContent = untilText(left); if (left <= 0) { clearInterval(tick); cd.firstChild.textContent = 'Урок начинается '; tick = setInterval(load, 30000); } };
+    paint(); if (at > Date.now()) tick = setInterval(paint, 1000);
+  }
+  // в окне цели: слова меняются вместе с картинкой
+  const dlg = document.getElementById('goalDlg');
+  if (dlg) dlg.onchange = (e) => {
+    if (e.target.name !== 'kind') return;
+    const field = document.getElementById('goal');
+    if (Object.values(GOALS).some((g) => g.wish === field.value.trim())) field.value = ''; // слова прежней картинки не остаются при новой: «Купить машину» под вершиной
+    field.placeholder = goalOf(e.target.value).wish || 'Моя цель';
+  };
   app.onsubmit = async (e) => {
     e.preventDefault();
-    const f = e.target, send = f.querySelector('button'), msg = f.querySelector('[aria-live]');
+    const f = e.target, send = f.querySelector('button:not([type="button"])'), msg = f.querySelector('[aria-live]');
     if (send.disabled) return;
     send.disabled = true; // второй раз не нажмётся, пока идёт запрос
     try {
-      const res = await (f.id === 'goalForm' ? post('/goal', { goal: f.goal.value }) : post('/excuse', { reason: f.reason.value, device: device() }));
+      // цель: слова ученика или, если поле пустое, слова выбранной картинки; у «Другой цели» своих слов нет — их надо написать
+      const goal = f.id === 'goalForm' && (f.goal.value.trim() || goalOf(f.kind.value).wish);
+      if (f.id === 'goalForm' && !goal) { msg.textContent = 'Напишите цель своими словами'; f.goal.focus(); send.disabled = false; return; }
+      const res = await (f.id === 'goalForm' ? post('/goal', { goal, kind: f.kind.value }) : post('/excuse', { reason: f.reason.value, device: device() }));
       const x = await res.json().catch(() => ({}));
       if (!res.ok) msg.textContent = x.error || 'Не получилось: попробуйте ещё раз';
-      else if (f.id === 'goalForm') { const first = !c.student.goal && !!x.goal; c.student.goal = x.goal; document.getElementById('goalBox').innerHTML = goalHtml(x.goal, false, S.main, first); } // записал цель впервые — самое время выбрать её картинку
+      else if (f.id === 'goalForm') { if (x.kind !== kind) S.seen = 0; c.student.goal = x.goal; c.student.goalKind = kind = x.kind; render(); return; } // картинку сменили — она собирается заново до своего этапа
       else { // отправлено — поле больше не нужно: остаётся подтверждение на его месте
         f.querySelector('.me-row').remove(); msg.textContent = 'Отправлено. Преподаватель увидит причину.';
         document.querySelector('[data-excuse]').hidden = true;
@@ -333,7 +352,10 @@ function render() {
     send.disabled = false;
   };
   app.onclick = (e) => {
-    if (e.target.closest('[data-goal-edit]')) { document.getElementById('goalBox').innerHTML = goalHtml(c.student.goal, true, S.main); document.getElementById('goal').focus(); return; }
+    if (e.target.closest('[data-goal-edit]')) { document.getElementById('goalPick').innerHTML = pickHtml(kind); document.getElementById('goalDlg').showModal(); return; } // три готовые картинки рисуются, только когда окно открывают
+    const mb = e.target.closest('#motionBtn');
+    if (mb) { const off = !still(); ls.set('mlp_motion', off ? 'off' : 'on'); app.classList.toggle('me-still', off); mb.setAttribute('aria-pressed', off); mb.setAttribute('aria-label', off ? 'Включить движение' : 'Остановить движение'); return; }
+    if (e.target.closest('[data-goal-close]') || e.target.id === 'goalDlg') { document.getElementById('goalDlg').close(); return; } // «Закрыть» или нажатие мимо окна
     const ex = e.target.closest('[data-excuse]');
     if (ex) { const f = document.getElementById('exForm'); f.hidden = !f.hidden; ex.setAttribute('aria-expanded', !f.hidden); if (!f.hidden) f.reason.focus(); return; }
     const b = e.target.closest('[data-hw]');
@@ -341,45 +363,6 @@ function render() {
   };
 }
 
-// главная: «Заглянуть вперёд» и выбор картинки цели
-function bindHome() {
-  const c = S.c, mine = S.mine, left = S.left;
-  S.seen = mine; // вернулись на главную из другого раздела — стройка заново не проигрывается
-  // «Заглянуть вперёд»: картинка на любом этапе — чтобы цель была видна целиком; свой этап при этом не меняется
-  const scene = document.getElementById('scene'), stage = document.getElementById('stage'), peek = document.getElementById('peek'), back = document.getElementById('peekBack');
-  const peekBtn = document.getElementById('peekBtn'), peekBox = document.getElementById('peekBox');
-  peek.oninput = () => {
-    const n = Number(peek.value);
-    scene.innerHTML = houseSvg(n); stage.innerHTML = stageHtml(n, mine, 0, left); back.hidden = n === mine;
-    peek.parentNode.style.setProperty('--p', frac(n));
-    peek.setAttribute('aria-valuetext', `Этап ${n} из ${TOTAL}: ${stageName(n)}`);
-  };
-  back.onclick = () => { peek.value = mine; peek.oninput(); peek.focus(); };
-  // сменили картинку: она собирается заново до своего этапа, слова на странице — под неё
-  const redraw = (from) => {
-    peek.value = mine; peek.oninput(); scene.innerHTML = houseSvg(mine, { from });
-    back.textContent = 'Вернуться ' + goalOf(kind).mine; document.getElementById('stepsHint').textContent = goalOf(kind).built + STEPS;
-    app.querySelector('.me-pic').dataset.kind = kind;
-    if (peekBox.hidden) peekBtn.textContent = PEEK(mine);
-  };
-  peekBtn.onclick = () => {
-    const open = peekBox.hidden;
-    peekBox.hidden = !open; peekBtn.setAttribute('aria-expanded', open); peekBtn.textContent = open ? 'Свернуть' : PEEK(mine);
-    if (open) peek.focus({ preventScroll: true }); else if (Number(peek.value) !== mine) { peek.value = mine; peek.oninput(); } // закрыли — картинка снова своя
-  };
-  // картинка цели сохраняется сразу, одним нажатием: выбор не теряется, даже если форму цели закрыли без «Сохранить»
-  const goalBox = document.getElementById('goalBox');
-  goalBox.addEventListener('change', async (e) => {
-    if (e.target.name !== 'kind') return;
-    const was = kind, msg = document.getElementById('goalMsg');
-    kind = e.target.value; redraw(0);
-    let err = '';
-    try { const res = await post('/goal', { kind }); if (!res.ok) err = (await res.json().catch(() => ({}))).error || 'Не получилось сохранить картинку'; } catch { err = 'Нет связи: картинка не сохранена'; }
-    if (err) { kind = was; redraw(); const old = goalBox.querySelector(`input[name="kind"][value="${was}"]`); if (old) old.checked = true; }
-    else c.student.goalKind = kind;
-    if (msg) msg.textContent = err || `Картинка сохранена. Этап тот же: ${mine} из ${TOTAL}.`;
-  });
-}
 addEventListener('hashchange', () => { if (S) { render(); if (route() !== 'path') scrollTo(0, 0); } });
 
 // «Сдать домашнее задание»: архив → автопроверка → шаги ✓ / ○, у первого несделанного — что проверить (решения нет, docs/TZ.md 3.5а)
