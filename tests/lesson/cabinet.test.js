@@ -67,6 +67,14 @@ test('кабинет: сдать ДЗ — автопроверка, попытк
     const db = await getDb();
     const a = await db.get("SELECT student_id FROM practice_attempts WHERE lesson_id = 'js/14' AND part = 'homework' ORDER BY at DESC LIMIT 1");
     assert.equal(a.student_id, g.students[0].id, 'попытка — за этим учеником');
+    // страница урока: у урока — все виды практики, что у него есть (совместная, самостоятельная, домашняя), каждый сдаётся тем же путём
+    const parts = (await call('GET', `/api/me/${token}/cabinet`, undefined, { cookie: '' })).data.lessons.find((l) => l.lessonId === 'js/14').parts;
+    assert.ok(parts.some((p) => p.part === 'homework') && parts.every((p) => ['joint', 'solo', 'homework'].includes(p.part) && p.total > 0 && typeof p.done === 'number' && p.task.endsWith('p=' + p.part)), 'виды практики урока: ' + JSON.stringify(parts));
+    // другой вид практики сервер принимает тем же адресом; сразу после проверки домашней — просит подождать 30 с (пауза между проверками одного ученика)
+    for (const p of parts.filter((x) => x.part !== 'homework')) {
+      const r2 = await call('POST', `/api/me/${token}/practice/js/14/${p.part}`, { files: { 'script.js': 'console.log(1)', 'index.html': '<script src="script.js"></script>' } }, { cookie: '' });
+      assert.ok(r2.status === 200 || r2.data.reason === 'wait', p.part + ': ' + JSON.stringify(r2.data));
+    }
   } finally { server.close(); }
 });
 

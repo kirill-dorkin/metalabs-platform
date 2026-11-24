@@ -76,7 +76,10 @@ const taskLi = (t, bright) => `<li class="me-task"><div><b>${esc(t.title)}</b>${
 
 // ───────── разделы кабинета (docs/UX.md §5б2): меню сверху, как в привычных учебных платформах. Адрес раздела — после «#/»: его можно открыть ссылкой и кнопкой «назад»
 const NAV = [['', 'Главная'], ['path', 'Путь'], ['tasks', 'Задания'], ['profile', 'Профиль']];
-const route = () => { const r = location.hash.replace(/^#\/?/, ''); return NAV.some(([k]) => k === r) ? r : ''; };
+const hashPath = () => location.hash.replace(/^#\/?/, '');
+// страница урока — #/lesson/js/14: раздел меню у неё «Путь»
+const route = () => { const r = hashPath(); return r.startsWith('lesson/') ? 'lesson' : NAV.some(([k]) => k === r) ? r : ''; };
+const lessonId = () => decodeURIComponent(hashPath().slice(7));
 // огонёк «дней подряд»: значок из двух языков пламени, без картинок
 const FLAME = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1c.4 2.4 3.6 3.9 3.6 7.6A3.9 3.9 0 0 1 8 15a3.9 3.9 0 0 1-3.6-6.4c.5 1 1.1 1.4 1.7 1.5C5.6 7.4 6.3 4 8 1z" fill="#ff8a3d"/><path d="M8 8.2c.2 1.2 1.5 1.7 1.5 3.3A1.5 1.5 0 0 1 8 13a1.5 1.5 0 0 1-1.5-1.5c0-1.2 1-1.8 1.5-3.3z" fill="#ffd84d"/></svg>';
 const daysOf = (n) => `${n} ${plural(n, 'день', 'дня', 'дней')} подряд`; // число не отрывается от слова
@@ -93,7 +96,7 @@ function barHtml(S) {
   const c = S.c, r = route();
   return `<div class="me-bar"><header class="me-top"><a class="me-brand" href="#/" translate="no"><img src="/app/logo.svg" alt="" width="22" height="22">MetaLabs</a>
       <span class="me-side">${c.streak ? `<span class="me-streak" title="Дни подряд, когда вы открывали кабинет. Один пропущенный день счёт не обнуляет">${FLAME}${daysOf(c.streak)}</span>` : ''}</span></header>
-    <nav class="me-nav" aria-label="Разделы кабинета">${NAV.map(([k, t]) => `<a href="#/${k}"${k === r ? ' aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${k === 'tasks' && S.tasks.length ? `<span class="me-badge" aria-label="несделанных: ${S.tasks.length}">${S.tasks.length}</span>` : ''}</a>`).join('')}</nav></div>`;
+    <nav class="me-nav" aria-label="Разделы кабинета">${NAV.map(([k, t]) => `<a href="#/${k}"${k === (r === 'lesson' ? 'path' : r) ? ' aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${k === 'tasks' && S.tasks.length ? `<span class="me-badge" aria-label="несделанных: ${S.tasks.length}">${S.tasks.length}</span>` : ''}</a>`).join('')}</nav></div>`;
 }
 
 // следующий урок: когда и какой; «Не смогу быть» — поле причины открывается здесь же. На главной — блоком, на «Пути» — остановкой с флажком
@@ -193,7 +196,7 @@ function lessonHtml(l) {
     + (l.repeat ? link(l.repeat, 'Повторить урок', '', false) : '') + link(l.cheat, 'Шпаргалка');
   return `<details class="me-st me-l" data-lesson="${esc(l.lessonId)}" data-left="${n}"><summary>${stop(l.live ? 'next' : 'lesson', { left: n, plain: !s, id: l.lessonId })}<span class="me-cap">${esc(l.name)} · ${esc(day(l.date))}</span>
       <h3>${esc(l.title || l.name)}</h3>${state ? `<span class="me-state ${l.live ? 'live' : n ? 'left' : 'fine'}">${esc(cap(state))}</span>` : ''}</summary>
-    <div class="me-l-body"><dl class="me-grid">
+    <div class="me-l-body"><div class="me-acts"><a class="action secondary" href="#/lesson/${esc(l.lessonId)}">Открыть страницу урока</a></div><dl class="me-grid">
       ${row('Урок', attCell(l.att, l.live))}
       ${l.test ? row('Тест', testCell(l.testResult), link(l.test, passed ? 'Пройти ещё раз' : l.testResult ? 'Пересдать тест' : 'Пройти тест', passed ? '' : ' todo', false)) : ''}
       ${hw ? row('Домашнее задание', hwState, link(hw.task, 'Открыть задание') + `<button type="button" class="action secondary${hwLeft ? ' todo' : ''}" data-hw="${esc(l.lessonId)}">${hwLeft ? 'Сдать' : 'Сдать ещё раз'}</button>`) : ''}
@@ -240,6 +243,72 @@ function pathHtml(S) {
       <div class="me-pathcol"><h2 class="sr">Мои уроки</h2><div class="me-sc">${html}
         <div class="me-foot"><p class="me-hint">Кирпичи на остановке: шаги урока, которые ещё не сделаны (урок, тест, домашнее задание). Пропустили урок: сдайте его тест, и урок засчитается.</p>
           <p class="me-hint">${payNote(c.income)}</p></div></div></div></section>`;
+}
+
+// ───────── страница урока (docs/UX.md §5ж2): запись в своём плеере, презентация, практика на автопроверку — совместная, самостоятельная, домашняя
+const PART = { joint: 'Совместная практика', solo: 'Самостоятельная практика', homework: 'Домашнее задание' };
+const ytId = (u) => (String(u).match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/) || [])[1] || '';
+const YT_ICON = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="play" d="M6 4v12l10-6z"/><path class="pause" d="M6 4h3v12H6zM11 4h3v12h-3z"/></svg>';
+function lessonPageHtml(S) {
+  const c = S.c, id = lessonId(), l = c.lessons.find((x) => x.lessonId === id), info = c.blocks.flatMap((b) => b.lessons).find((x) => x.id === id);
+  const back = '<a class="me-link me-back" href="#/path">← Путь</a>';
+  if (!l) return `<section class="me-lp">${back}<h1 class="me-h1">${esc(info ? info.name + '. ' + info.title : 'Урок')}</h1><p class="me-hint">${info ? 'Запись, презентация и практика появятся здесь после занятия.' : 'Такого урока в программе нет.'}</p></section>`;
+  const vids = l.recording.map(ytId).filter(Boolean), passed = l.testResult?.passed;
+  // запись: до нажатия — только заставка; YouTube подключается, когда ученик начал смотреть. Кнопки свои: пуск, перемотка, скорость, во весь экран
+  const player = vids.length ? `<div class="me-yt" id="yt" data-ids="${vids.join(',')}"><div class="me-yt-view"><button type="button" class="me-yt-poster" data-play style="background-image:url(https://i.ytimg.com/vi/${vids[0]}/hqdefault.jpg)" aria-label="Смотреть запись урока"><span class="me-yt-big">${YT_ICON}</span></button></div>
+      <div class="me-yt-bar" hidden><button type="button" data-yt="toggle" aria-label="Пауза">${YT_ICON}</button><input type="range" data-yt="seek" min="0" max="1000" value="0" aria-label="Перемотка записи"><span class="me-yt-time">0:00 / 0:00</span>
+        <button type="button" data-yt="rate" aria-label="Скорость">1×</button><button type="button" data-yt="full" aria-label="Во весь экран"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+      ${vids.length > 1 ? `<div class="me-yt-parts">${vids.map((_, i) => `<button type="button" class="me-link" data-yt-part="${i}"${i ? '' : ' aria-current="true"'}>Часть ${i + 1}</button>`).join('')}</div>` : ''}`
+    : '<p class="me-hint">Записи этого урока пока нет: она появится здесь, когда преподаватель её добавит.</p>';
+  const partRow = (p) => { const done = p.done >= p.total;
+    return `<li class="me-part" data-part="${p.part}"><div class="me-part-head"><b>${PART[p.part]}</b><span class="me-state ${done ? 'fine' : p.done ? 'left' : 'wait'}">${done ? 'Сдано' : p.done ? `Сдано шагов ${p.done} из ${p.total}` : 'Ждёт файлов'}</span></div>
+      <div class="me-acts"><a class="action secondary" href="${esc(p.task)}" target="_blank" rel="noopener">Открыть задание</a><label class="action secondary me-file">${p.done ? 'Сдать ещё раз' : 'Сдать архив'}<input type="file" class="sr" accept=".zip,application/zip"></label></div><div class="me-hw-res" aria-live="polite"></div></li>`; };
+  return `<section class="me-lp">${back}
+    <header class="me-lp-head">${stop('lesson', { id, plain: true })}<div><span class="me-cap">${esc(l.name)} · ${esc(day(l.date))}</span><h1 class="me-h1">${esc(l.title || l.name)}</h1></div></header>
+    ${player}
+    <div class="me-acts me-lp-acts">${l.repeat ? `<a class="action" href="${esc(l.repeat)}">Открыть презентацию</a>` : ''}${l.test ? `<a class="action secondary" href="${esc(l.test)}">${passed ? 'Пройти тест ещё раз' : 'Пройти тест'}</a>` : ''}<a class="action secondary" href="${esc(l.cheat)}" target="_blank" rel="noopener">Шпаргалка</a></div>
+    ${l.parts.length ? `<h2>Практика на проверку</h2><p class="me-hint">Сожмите папку проекта в архив .zip и выберите его. Проверка идёт сама, результат записывается за вами.</p><ul class="me-parts">${l.parts.map(partRow).join('')}</ul>` : ''}</section>`;
+}
+// интерфейс YouTube подключается один раз, по первому «смотреть»; не загрузился — у ролика остаются кнопки самого YouTube
+let ytApi = null, ytTimer = 0;
+const loadYt = () => ytApi || (ytApi = new Promise((ok, no) => { if (window.YT?.Player) return ok(); window.onYouTubeIframeAPIReady = ok; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = no; document.head.append(s); setTimeout(no, 6000); }));
+function bindLesson() {
+  app.querySelectorAll('.me-part').forEach((li) => bindUpload(li.querySelector('input'), li.querySelector('.me-hw-res'), lessonId(), li.dataset.part));
+  const box = document.getElementById('yt');
+  if (!box) return;
+  const ids = box.dataset.ids.split(','), view = box.querySelector('.me-yt-view'), bar = box.querySelector('.me-yt-bar'), seek = bar.querySelector('[data-yt="seek"]'), toggle = bar.querySelector('[data-yt="toggle"]');
+  let player = null, at = 0;
+  const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const src = (id, controls) => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&controls=${controls}&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+  const tick = () => {
+    if (!player?.getDuration) return;
+    const d = player.getDuration() || 0, t = player.getCurrentTime() || 0, playing = player.getPlayerState() === 1;
+    if (!seek.matches(':active')) seek.value = d ? Math.round(t / d * 1000) : 0;
+    bar.querySelector('.me-yt-time').textContent = `${fmt(t)} / ${fmt(d)}`;
+    toggle.classList.toggle('on', playing); toggle.setAttribute('aria-label', playing ? 'Пауза' : 'Смотреть');
+  };
+  const start = (i) => {
+    at = i; clearInterval(ytTimer); player = null;
+    const f = document.createElement('iframe');
+    // YouTube не показывает ролик, если не знает, с какого сайта его открыли (ошибка 153). Странице кабинета запрещено сообщать свой адрес
+    // (в нём бывает личный ключ), поэтому рамке плеера разрешено передать только сам сайт, без пути и ключа
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    f.src = src(ids[i], 0); f.allow = 'autoplay; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.title = 'Запись урока';
+    view.replaceChildren(f); bar.hidden = false;
+    loadYt().then(() => { player = new window.YT.Player(f, { events: { onReady: () => { ytTimer = setInterval(tick, 500); } } }); })
+      .catch(() => { f.src = src(ids[i], 1); bar.hidden = true; });
+  };
+  box.onclick = (e) => {
+    if (e.target.closest('[data-play]')) { start(at); return; }
+    const b = e.target.closest('button[data-yt]');
+    if (!b) return;
+    if (b.dataset.yt === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else box.requestFullscreen?.(); return; }
+    if (!player?.getPlayerState) return;
+    if (b.dataset.yt === 'toggle') { if (player.getPlayerState() === 1) player.pauseVideo(); else player.playVideo(); }
+    if (b.dataset.yt === 'rate') { const r = [1, 1.25, 1.5, 2], n = r[(r.indexOf(player.getPlaybackRate()) + 1) % r.length]; player.setPlaybackRate(n); b.textContent = String(n).replace('.', ',') + '×'; }
+  };
+  seek.oninput = () => { if (player?.getDuration) player.seekTo(player.getDuration() * seek.value / 1000, true); };
+  app.querySelectorAll('[data-yt-part]').forEach((b) => { b.onclick = () => { app.querySelectorAll('[data-yt-part]').forEach((x) => x.removeAttribute('aria-current')); b.setAttribute('aria-current', 'true'); start(Number(b.dataset.ytPart)); }; });
 }
 
 // ───────── «Задания»: все несделанные шаги по всем урокам, свежие первыми; первый — следующий шаг, его кнопка яркая
@@ -300,9 +369,11 @@ function render() {
   app.classList.add('me-in');
   app.dataset.view = r || 'home';
   app.innerHTML = `${LOOK ? `<div class="me-look" role="status"><b>Просмотр кабинета ученика</b><span>${esc(c.student.name)} видит у себя то же самое. Нажатия здесь не сохраняются, и этот телефон ученика не запоминает.</span></div>` : ''}
-    ${barHtml(S)}<div class="me-page">${r === 'path' ? pathHtml(S) : r === 'tasks' ? tasksHtml(S) : r === 'profile' ? profileHtml(S) : homeHtml(S)}</div>`;
+    ${barHtml(S)}<div class="me-page">${r === 'path' ? pathHtml(S) : r === 'lesson' ? lessonPageHtml(S) : r === 'tasks' ? tasksHtml(S) : r === 'profile' ? profileHtml(S) : homeHtml(S)}</div>`;
   const slot = document.getElementById('meOutSlot');
   if (out && slot) slot.append(out);
+  clearInterval(ytTimer);
+  if (r === 'lesson') bindLesson();
   if (r === '') S.seen = S.mine; // вернулись на главную из другого раздела — стройка заново не проигрывается
   if (r === 'path') { if (wantHw) { const id = wantHw; wantHw = ''; openHw(id); } else app.querySelector('.me-now')?.scrollIntoView({ block: 'center' }); } // «Путь» открывается на «вы здесь»
   app.classList.toggle('me-still', still());
@@ -367,12 +438,16 @@ function openHw(lessonId) {
   box.innerHTML = `<p>Сделайте шаги задания, сожмите папку проекта в архив .zip и выберите его.</p>
     <label class="action secondary me-file">Выбрать архив<input type="file" class="sr" accept=".zip,application/zip"></label><div class="me-hw-res" aria-live="polite"></div>`;
   box.scrollIntoView({ behavior: smooth(), block: 'center' });
-  box.querySelector('input').onchange = async (e) => {
-    const f = e.target.files[0], res = box.querySelector('.me-hw-res');
+  bindUpload(box.querySelector('input'), box.querySelector('.me-hw-res'), lessonId, 'homework');
+}
+// архив → автопроверка → шаги ✓ / ○, у первого несделанного — что проверить (решения нет, docs/TZ.md 3.5а). part — вид практики: joint, solo, homework
+function bindUpload(input, res, lessonId, part) {
+  input.onchange = async (e) => {
+    const f = e.target.files[0];
     if (!f) return;
     res.textContent = 'Проверяю…';
     try {
-      const r = await post(`/practice/${lessonId}/homework`, f, 'application/zip');
+      const r = await post(`/practice/${lessonId}/${part}`, f, 'application/zip');
       const x = await r.json().catch(() => ({}));
       if (!r.ok) { res.textContent = x.error || 'Не получилось проверить'; return; }
       // отзыв по делу: что получилось (шаги ✓), один следующий шаг и что в нём проверить; без похвалы «ты молодец» (docs/TZ.md 3.5а)

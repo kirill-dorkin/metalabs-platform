@@ -1721,6 +1721,20 @@ test('кабинет ученика: меню разделов, главная �
     assert.deepEqual(await evaluate(`[...${card}.querySelectorAll("dt")].map((e) => e.textContent).slice(0, 4)`), ['Урок', 'Тест', 'Домашнее задание', 'Материалы'], 'шаги урока и материалы — всегда в одном порядке');
     assert.ok(await evaluate(`${card}.querySelector("a[href*='p=homework']") && /Открыть задание/.test(${card}.textContent)`), 'задание можно открыть, не начиная сдавать');
     await evaluate(`${card}.open = false`);
+    // страница урока (docs/UX.md §5ж2): из раскрытого урока — «Открыть страницу урока»; на ней запись в своём плеере, презентация и практика на автопроверку
+    assert.ok(await evaluate(`${card}.querySelector('a[href="#/lesson/js/14"]')?.textContent === "Открыть страницу урока"`), 'у урока — ссылка на его страницу');
+    await evaluate('location.hash = "#/lesson/js/14"');
+    assert.ok(await waitFor('document.getElementById("app").dataset.view === "lesson" && /DOM: поиск элементов/.test(document.querySelector(".me-lp h1").textContent) && document.querySelector(".me-nav a[aria-current] span").textContent === "Путь"'), 'страница урока открыта; в меню отмечен «Путь»');
+    assert.ok(await evaluate('/vi\\/AAAAAAAAAAA\\//.test(document.querySelector(".me-yt-poster").style.backgroundImage) && !document.querySelector(".me-yt iframe") && document.querySelector(".me-yt-bar").hidden'), 'запись: до нажатия — заставка, YouTube не подключён');
+    assert.ok(await evaluate('/^\\/js\\/14\\/\\?live=/.test(document.querySelector(".me-lp-acts .action:not(.secondary)").getAttribute("href")) && document.querySelector(".me-lp-acts .action:not(.secondary)").textContent === "Открыть презентацию"'), 'ссылка на презентацию урока — главная кнопка страницы');
+    assert.ok(await evaluate('(() => { const p = [...document.querySelectorAll(".me-part")]; return p.length >= 1 && p.some((e) => e.dataset.part === "homework") && p.every((e) => ["joint", "solo", "homework"].includes(e.dataset.part) && e.querySelector("input[type=file]") && /Ждёт файлов|Сдано/.test(e.querySelector(".me-state").textContent) && e.querySelector("a[href*=\\"/view/?l=js/14&p=\\"]")); })()'), 'практика: у каждого вида — состояние, задание и сдача архива');
+    assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты страницы урока');
+    await tap('.me-yt-poster');
+    assert.ok(await waitFor('/youtube-nocookie\\.com\\/embed\\/AAAAAAAAAAA\\?autoplay=1&controls=[01]/.test(document.querySelector(".me-yt iframe")?.src || "")'), 'по нажатию — ролик YouTube в рамке без cookie');
+    assert.equal(await evaluate('document.querySelector(".me-yt iframe").referrerPolicy'), 'strict-origin-when-cross-origin', 'рамка плеера сообщает YouTube только сайт (без пути и ключа): иначе ролик не показывается, ошибка 153');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'страница урока — без прокрутки вбок');
+    await evaluate('history.back()');
+    assert.ok(await waitFor(`document.getElementById("app").dataset.view === "path" && ${card}`), '«назад» со страницы урока — на «Путь»');
     // домашнее задание сдают из раздела «Задания»: оттуда → «Путь», урок раскрыт, выбор архива
     await tap('.me-nav a[href="#/"]');
     assert.ok(await waitFor('document.getElementById("app").dataset.view === "home" && document.querySelector(".me-do") && !document.querySelector("#scene .h-new")'), 'вернулись на главную: стройка заново не проигрывается');

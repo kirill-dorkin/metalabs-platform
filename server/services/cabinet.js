@@ -64,12 +64,16 @@ export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
   const lessons = await Promise.all(rep.lessons.filter((l) => l.lessonId).map(async (l) => {
     // пройденный — ссылка «сам»; только что прошедший (программа ещё считает «можно продолжить») — ссылка урока группы
     const link = passed[l.lessonId] || await roomOf(group.id, l.lessonId).then((r) => ({ code: r.code, path: `/${l.lessonId}/?live=${r.code}` })).catch(() => null);
-    const hw = practice.available(l.lessonId).homework;
-    const tries = hw ? (await practice.studentAttempts(st.id, l.lessonId)).filter((x) => x.part === 'homework') : [];
+    // практика урока: совместная, самостоятельная, домашняя — что есть у урока и сколько шагов ученик уже сдал (страница урока: сдача на автопроверку)
+    const avail = practice.available(l.lessonId), hw = avail.homework;
+    const all = Object.keys(avail).length ? await practice.studentAttempts(st.id, l.lessonId) : [];
+    const best = (part) => all.filter((x) => x.part === part).reduce((m, x) => Math.max(m, x.done), 0);
+    const tries = all.filter((x) => x.part === 'homework');
     return {
       lessonId: l.lessonId, name: l.name, title: topic(l.lessonId), date: l.date, live: l.live, att: l.att, test: link ? `/quiz/?lesson=${l.lessonId}&g=${link.code}` : null,
       testResult: l.test, repeat: link ? link.path : null, recording: l.recording || [],
       homework: hw ? { total: hw.steps.length, done: tries.reduce((m, x) => Math.max(m, x.done), 0), task: `/view/?l=${l.lessonId}&p=homework` } : null,
+      parts: practice.PARTS.filter((part) => avail[part]).map((part) => ({ part, total: avail[part].steps.length, done: best(part), task: `/view/?l=${l.lessonId}&p=${part}` })),
       cheat: `/${l.lessonId}/materials/SUMMARY.md`, steps: house.steps[l.lessonId] || null,
       // «как прошёл урок» — здесь же: кабинету хватает одного запроса вместо двух (раньше второй раз считался тот же отчёт)
       polls: l.polls, self: l.self, practice: l.practice, signals: l.signals,
