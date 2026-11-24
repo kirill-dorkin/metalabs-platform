@@ -115,8 +115,6 @@ const lessonsWord = (n) => plural(n, 'урок', 'урока', 'уроков');
 // через сколько дней урок: по календарным дням
 // «сегодня» и «завтра» уже есть в самой дате (when), их не повторяем
 const inDays = (ms) => { const d = Math.round((new Date(ms).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5); return d > 1 ? ` · через ${d} ${plural(d, 'день', 'дня', 'дней')}` : ''; };
-// сколько осталось до урока: «2 дня 03:15:40» или «18:36:05»
-const untilText = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), x = (n) => String(n).padStart(2, '0'); return (d ? `${d} ${plural(d, 'день', 'дня', 'дней')} ` : '') + `${x(Math.floor(s % 86400 / 3600))}:${x(Math.floor(s % 3600 / 60))}:${x(s % 60)}`; };
 // небо живёт (docs/UX.md §5д2): облака плывут, ночью мерцают звёзды, днём пролетают птицы. Места звёзд постоянные: небо не меняется от входа к входу
 const STARS = [[5, 16], [12, 44], [21, 9], [29, 30], [38, 14], [46, 38], [55, 8], [63, 26], [71, 12], [79, 40], [87, 20], [94, 10]];
 const BIRD = '<svg class="bird" viewBox="0 0 16 8"><path d="M1 6Q4.5 0 8 5Q11.5 0 15 6"/></svg>';
@@ -131,7 +129,7 @@ function nextHtml(S) {
   const name = n.name + (n.title ? '. ' + n.title : '');
   if (S.live) return `<section class="me-do live"><div class="me-do-head">${stop('next')}<div><span class="me-label">Урок идёт</span><h2>${esc(name)}</h2></div></div><a class="action" href="${esc(n.path)}">Подключиться к уроку</a></section>`;
   return `<section class="me-do"><div class="me-do-head">${stop('next')}<div><span class="me-label">Следующий урок${inDays(n.at)}</span><h2>${esc(cap(when(n.at)))}</h2></div></div>
-    <p class="me-do-sub">${esc(name)}</p><p class="me-cd" id="cd" data-at="${n.at}">До урока <b>${untilText(n.at - Date.now())}</b></p>
+    <p class="me-do-sub">${esc(name)}</p>
     <div class="me-join"><button type="button" class="action secondary" disabled><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M10 6v4.2l2.8 1.8"/></svg>Подключиться к уроку</button><button type="button" class="me-link" data-excuse aria-expanded="false" aria-controls="exForm">Не смогу быть</button></div>
     <p class="me-hint">Кнопка включится, когда урок начнётся.</p>
     <form class="me-ex" id="exForm" hidden><div class="me-row"><input class="input" name="reason" aria-label="Причина, почему не сможете быть" placeholder="Причина" maxlength="200" autocomplete="off" enterkeyhint="send" required><button class="action secondary">Отправить</button></div>
@@ -141,7 +139,7 @@ function nextHtml(S) {
 function progHtml(c) {
   const h = c.house, cur = c.blocks.find((b) => b.done < b.total), next = c.income.rungs.find((r, i) => i > c.income.now && r.block);
   return `<section class="me-prog"><div class="me-prog-top"><p class="me-count"><b>${h.lessonsDone}</b> из ${h.lessonsTotal} ${lessonsWord(h.lessonsTotal)} пройдено</p><a class="me-open" href="#/path">Открыть путь</a></div>
-    <ol class="me-segs">${c.blocks.map((b) => `<li style="--n:${b.total}"${b === cur ? ' class="cur"' : ''}>${stop('block', { done: b.done >= b.total, ahead: !b.done && b !== cur })}<i style="--p:${(b.done / b.total).toFixed(3)}"></i><span>${esc(b.title)}</span><small>${b.done} из ${b.total}</small></li>`).join('')}</ol>
+    <ol class="me-segs">${c.blocks.map((b) => `<li style="--n:${b.total}"${b === cur ? ' class="cur"' : ''}><span class="me-seg-pic${b.done || b === cur ? '' : ' ahead'}">${houseSvg(b.stageEnd)}</span><i style="--p:${(b.done / b.total).toFixed(3)}"></i><span>${esc(b.title)}</span><small>${b.done} из ${b.total}</small></li>`).join('')}</ol>
     <p class="me-cap me-curblk">${cur ? `Блок ${cur.n} из ${c.blocks.length} · ${esc(cur.title)}` : 'Курс пройден'}</p>
     <p class="me-rise">${next && next.left ? `<span>Через ${next.left} ${lessonsWord(next.left)}: ${esc(next.title)}${next.pay ? ` · <span class="me-nb">${esc(next.pay)}</span>` : ''}</span>` : ''}</p></section>`;
 }
@@ -344,7 +342,7 @@ function profileHtml(S) {
 }
 
 
-let tick = 0;     // таймер отсчёта до урока
+let tick = 0;     // таймер: с начала урока проверять, идёт ли он
 let S = null;       // данные кабинета и то, что из них посчитано один раз
 let wantHw = '';    // урок, у которого надо открыть сдачу домашнего задания после перехода на «Путь»
 const outBox = () => document.getElementById('meOut');
@@ -384,13 +382,9 @@ function render() {
   if (r === '') S.seen = S.mine; // вернулись на главную из другого раздела — стройка заново не проигрывается
   if (r === 'path') { if (wantHw) { const id = wantHw; wantHw = ''; openHw(id); } else app.querySelector('.me-now')?.scrollIntoView({ block: 'center' }); } // «Путь» открывается на «вы здесь»
   app.classList.toggle('me-still', still());
-  // отсчёт до урока идёт каждую секунду; время вышло — раз в полминуты спрашиваем сервер, не начался ли урок: кнопка включится сама
-  clearInterval(tick);
-  const cd = document.getElementById('cd');
-  if (cd) {
-    const at = Number(cd.dataset.at), paint = () => { const left = at - Date.now(); cd.lastElementChild.textContent = untilText(left); if (left <= 0) { clearInterval(tick); cd.firstChild.textContent = 'Урок начинается '; tick = setInterval(load, 30000); } };
-    paint(); if (at > Date.now()) tick = setInterval(paint, 1000);
-  }
+  // настало время урока — раз в полминуты спрашиваем сервер, не начался ли он: «Подключиться к уроку» включится сама, без обновления страницы
+  clearTimeout(tick); clearInterval(tick);
+  if (r === '' && c.next && !S.live) tick = setTimeout(() => { tick = setInterval(load, 30000); }, Math.max(0, c.next.at - Date.now()));
   // в окне цели: слова меняются вместе с картинкой
   const dlg = document.getElementById('goalDlg');
   if (dlg) dlg.onchange = (e) => {

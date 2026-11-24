@@ -134,12 +134,10 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-act, .me-goalside { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 0; }
 .me-act { gap: 22px; }
 .me-hi { font-size: 18px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
-.me-do { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 4px; padding: 20px; border-radius: 24px; background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent); }
+.me-do { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 4px; } /* урок стоит прямо на небе: без плиты */
 .me-do-head { justify-self: stretch; display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 14px; margin-bottom: 6px; }
 .me-do-head .me-isl { position: static; display: block; width: 64px; height: auto; }
 .me-do-head > div { display: grid; gap: 2px; min-width: 0; }
-.me-cd { margin-top: 10px; color: var(--muted); font-size: 14px; line-height: 20px; font-weight: 500; }
-.me-cd b { margin-left: 4px; color: var(--text); font-size: 18px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 .me-do .me-label { color: var(--brand-text); font-weight: 600; }
 .me-do h2 { font-size: 28px; line-height: 1.12; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
 .me-do-sub { color: var(--muted); font-size: 14px; line-height: 20px; }
@@ -182,7 +180,8 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-count b { margin-right: 4px; color: var(--text); font-size: 40px; line-height: 1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .me-segs { list-style: none; padding: 0; display: flex; gap: 6px; }
 .me-segs li { flex: var(--n) 0 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; align-content: end; }
-.me-segs .me-isl { position: static; display: block; width: min(64px, 100%); height: auto; margin-bottom: 6px; } /* участок блока, как на «Пути»: пройденный с ёлкой, идущий с табличкой, будущий песчаный */
+.me-segs .me-seg-pic { display: block; width: min(116px, 100%); margin-bottom: 6px; } /* картинка цели на конец блока: та же, что у главы на «Пути» */
+.me-seg-pic.ahead { opacity: .72; }
 .me-segs i { height: 10px; margin-bottom: 6px; border-radius: 5px; background: linear-gradient(to right, var(--brand) calc(var(--p) * 100%), var(--line-2) 0); }
 .me-segs span, .me-segs small { display: none; color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .me-segs .cur span { color: var(--text); font-weight: 600; }
@@ -369,8 +368,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
   .me-in[data-view="home"] .me-page { padding-bottom: 32px; }
   .me-home { min-height: calc(100svh - 124px); grid-template-rows: minmax(0, 1fr) auto; }
   .me-sky .house { max-height: max(260px, calc(100svh - 400px)); } /* на низком окне картинка уменьшается, а не выталкивает полосу уроков за экран */
-  .me-do h2 { font-size: 28px; line-height: 1.12; }
-  .me-do { padding: 26px; }
+  .me-do h2 { font-size: 40px; line-height: 1.08; }
   .me-do-head { grid-template-columns: 84px minmax(0, 1fr); gap: 18px; }
   .me-do-head .me-isl { width: 84px; }
   .me-band { padding: 4px 12px 0; }
