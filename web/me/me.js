@@ -72,11 +72,13 @@ function tasksOf(c) {
   const out = [];
   c.lessons.forEach((l, i) => {
     if (l.live) return; // урок ещё идёт — его шаги впереди
+    const from = out.length;
     const passed = l.testResult?.passed, missed = absent(l.att) && !passed, see = l.recording[0] || l.repeat;
     if (missed && see) out.push({ title: 'Урок без вас: ' + l.name, sub: 'Посмотрите и сдайте тест: урок засчитается', href: see, blank: !!l.recording[0], btn: l.recording[0] ? 'Смотреть запись' : 'Повторить урок' });
-    if (l.test && !passed) out.push({ title: 'Тест: ' + l.name, sub: l.testResult ? `лучший результат ${l.testResult.best}%, нужно от ${c.progress.passPercent}%` : missed && !see ? 'Вы пропустили урок: сдайте тест, и урок засчитается' : '', href: l.test, btn: l.testResult ? 'Пересдать тест' : 'Пройти тест' });
+    if (l.test && !passed) out.push({ title: 'Тест: ' + l.name, sub: l.testResult ? `лучший результат ${l.testResult.best}%, нужно от ${c.progress.passPercent}%` : missed && !see ? 'Вы пропустили урок: сдайте тест, и урок засчитается' : i === 0 && c.next ? 'до урока ' + when(c.next.at) : '', href: l.test, btn: l.testResult ? 'Пересдать тест' : 'Пройти тест' });
     const hw = l.homework;
     if (hw && hw.done < hw.total) out.push({ title: 'Домашнее задание: ' + l.name, sub: `сдано шагов ${hw.done} из ${hw.total}` + (i === 0 && c.next ? ' · до урока ' + when(c.next.at) : ''), hw: l.lessonId, btn: 'Сдать домашнее задание', short: 'Сдать' });
+    if (i === 0) out.slice(from).forEach((t) => { t.fresh = true; }); // шаги последнего урока: их срок — следующий урок
   });
   return out;
 }
@@ -121,58 +123,43 @@ function nextInner(c) {
       <p class="me-hint" id="exMsg" aria-live="polite">Преподаватель увидит причину.</p></form>`;
 }
 
-// ───────── главная (docs/UX.md §5в2, по образцам, которые выбрал Кирилл): большой фиолетовый блок с приветствием, цифрами и следующим шагом;
-// ниже — цель с картинкой и путь к работе; расписание; ближайшие задания; где ученик в курсе
-// «уже умеете» и «следующая ступень» — ступени заработка по блокам курса (server/services/house.js, INCOME)
-function earnHtml(inc) {
-  const got = inc.rungs[inc.now], next = inc.rungs.find((r, i) => i > inc.now && r.block);
-  const line = (r) => `${esc(r.title)} · <span class="me-nb">${esc(r.pay || r.note)}</span>`;
-  return `<dl class="me-earn">${got ? `<div class="got"><dt>Уже умеете</dt><dd>${line(got)}</dd></div>` : ''}
-    ${next ? `<div><dt>Следующая ступень${next.left ? ` · ещё ${next.left} ${plural(next.left, 'урок', 'урока', 'уроков')}` : ''}</dt><dd>${line(next)}</dd></div>` : ''}</dl>`;
-}
+// ───────── главная (docs/UX.md §5д2). Композиция из двух частей: сцена во всю ширину (небо экрана входа: слева дело с единственной яркой
+// кнопкой, справа картинка цели) и под ней полоса (слева уроки курса с дорожкой блоков, справа следующий урок). Остальное живёт в своих разделах
 const hello = () => { const h = new Date().getHours(); return h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер'; };
-// расписание: ближайшие занятия группы; первое — следующий урок, у него «Не смогу быть» (поле причины открывается здесь же)
-function schedHtml(S) {
-  const c = S.c, up = c.upcoming || [];
-  if (!c.next || !up.length) return `<section class="me-card me-sched${S.live ? '' : ' me-now'}"><h2>Расписание</h2><p><span class="me-cap">Следующий урок</span><b>Уроков по расписанию пока нет</b></p></section>`;
-  const row = (x, i) => { const d = new Date(x.at), first = !i;
-    return `<li class="me-slot${first ? ' next' : ''}"><time datetime="${d.toISOString()}"><b>${d.getDate()}</b><span>${DAYS[d.getDay()]}</span></time>
-      <div class="me-lesson"><span class="me-cap">${first ? (S.live ? 'Идёт сейчас' : 'Следующий урок') + ' · ' : ''}${esc(when(x.at))}${x.moved ? ' · перенесён' : ''}</span><b>${esc(x.name + (x.title ? '. ' + x.title : ''))}</b></div></li>`; };
-  return `<section class="me-card me-sched${S.live ? '' : ' me-now'}"><div class="me-line"><h2>Расписание</h2>${S.live ? '' : '<button type="button" class="me-link" data-excuse aria-expanded="false" aria-controls="exForm">Не смогу быть</button>'}</div>
-    ${S.live ? '' : `<form class="me-ex" id="exForm" hidden><div class="me-row"><input class="input" name="reason" aria-label="Причина, почему не сможете быть на следующем уроке" placeholder="Причина" maxlength="200" autocomplete="off" enterkeyhint="send" required><button class="action secondary">Отправить</button></div>
-      <p class="me-hint" id="exMsg" aria-live="polite">Про следующий урок. Преподаватель увидит причину.</p></form>`}
-    <ol class="me-slots">${up.map(row).join('')}</ol></section>`;
+const lessonsWord = (n) => plural(n, 'урок', 'урока', 'уроков');
+// одно дело: заголовком, со сроком и кнопкой. Под ним — сколько ещё к этому уроку и сколько с прошлых: счёт к уроку мал и достижим
+function doHtml(S) {
+  const t = S.main, c = S.c;
+  if (!t) return c.lessons.length ? '<section class="me-do"><span class="me-label">Сделайте сейчас</span><h2 class="me-done">Все шаги сделаны</h2><p class="me-do-sub">Новые появятся после следующего урока</p></section>' : '';
+  const due = S.rest.filter((x) => x.fresh).length, old = S.rest.length - due;
+  const more = [due ? `К этому уроку ещё ${due}` : '', old ? `${due ? 'с' : 'С'} прошлых уроков: ${old}` : ''].filter(Boolean).join(' · ');
+  return `<section class="me-do"><span class="me-label">${S.live ? 'Сейчас' : 'Сделайте сейчас'}</span><h2>${esc(t.title)}</h2>${t.sub ? `<p class="me-do-sub">${esc(t.sub)}</p>` : ''}
+    ${act(t)}${more ? `<p class="me-after"><span>${more}</span><a class="me-link" href="#/tasks">Все задания</a></p>` : ''}</section>`;
+}
+// уроки курса: крупное число и дорожка из отрезков по блокам (ширина отрезка — число уроков блока), под каждым — название и счёт; ниже — следующая ступень работы
+function progHtml(c) {
+  const h = c.house, cur = c.blocks.find((b) => b.done < b.total), next = c.income.rungs.find((r, i) => i > c.income.now && r.block);
+  return `<section class="me-prog"><p class="me-count"><b>${h.lessonsDone}</b> из ${h.lessonsTotal} ${lessonsWord(h.lessonsTotal)} пройдено</p>
+    <ol class="me-segs">${c.blocks.map((b) => `<li style="--n:${b.total}"${b === cur ? ' class="cur"' : ''}><i style="--p:${(b.done / b.total).toFixed(3)}"></i><span>${esc(b.title)}</span><small>${b.done} из ${b.total}</small></li>`).join('')}</ol>
+    <p class="me-cap me-curblk">${cur ? `Блок ${cur.n} из ${c.blocks.length} · ${esc(cur.title)}` : 'Курс пройден'}</p>
+    <p class="me-rise">${next && next.left ? `<span>Через ${next.left} ${lessonsWord(next.left)}: ${esc(next.title)}${next.pay ? ` · <span class="me-nb">${esc(next.pay)}</span>` : ''}</span>` : ''}<a class="me-link" href="#/path">Открыть путь</a></p></section>`;
 }
 function homeHtml(S) {
-  const c = S.c, p = c.progress, cur = c.blocks.find((b) => b.done < b.total), pct = (b) => Math.round((b.done / b.total) * 100);
-  const stat = (n, of, label) => `<div class="me-stat"><b>${n}${of ? `<small> из ${of}</small>` : ''}</b><span>${label}</span></div>`;
-  return `<section class="me-hero">
-      <div class="me-hello"><p class="me-hi">${hello()},<br>${esc(c.student.firstName || c.student.name)}.</p>
-        <div class="me-stats">${stat(S.mine, TOTAL, 'этап пути к работе')}${stat(c.house.lessonsDone, c.house.lessonsTotal, 'уроков курса')}${p.attendance !== null ? stat(p.attendance + '%', 0, 'посещаемость') : ''}</div></div>
-      ${S.main ? stepHtml(S.main, S.live ? 'Сейчас' : 'Следующий шаг') : c.lessons.length ? '<div class="me-step"><p><span class="me-label">Следующий шаг</span><b class="me-done">Все шаги сделаны</b><span>Новые появятся после следующего урока</span></p></div>' : ''}
-    </section>
-    <div class="me-cols">
-      <section class="me-card me-goalc">
-        <div id="goalBox">${goalHtml(c.student.goal, false, S.main)}</div>
-        <div class="me-pic" data-kind="${esc(kind)}"><div class="me-clouds" aria-hidden="true"><i></i><i></i></div>
-          <button type="button" class="me-link" id="peekBtn" aria-expanded="false" aria-controls="peekBox">${PEEK(S.mine)}</button>
-          <figure class="me-scene" id="scene">${houseSvg(S.mine, { from: S.seen })}</figure></div>
-        <div class="me-info">
-          <p class="me-lead">Курс ведёт к работе, с которой на ${c.student.goal ? 'эту цель' : 'свою цель'} можно заработать. Вот где вы сейчас на этом пути:</p>
-          <div class="me-stage" id="stage" aria-live="polite">${stageHtml(S.mine, S.mine, S.seen ? S.mine - S.seen : 0, S.left)}</div>
+  const c = S.c;
+  return `<div class="me-home">
+      <section class="me-sky"><div class="me-clouds" aria-hidden="true"><i></i><i></i></div>
+        <div class="me-act"><p class="me-hi">${hello()}, ${esc(c.student.firstName || c.student.name)}.</p>${doHtml(S)}</div>
+        <div class="me-goalside">
+          <div id="goalBox">${goalHtml(c.student.goal, false, S.main)}</div>
+          <div class="me-pic" data-kind="${esc(kind)}"><figure class="me-scene" id="scene">${houseSvg(S.mine, { from: S.seen })}</figure></div>
+          <div class="me-caprow"><div class="me-stage" id="stage" aria-live="polite">${stageHtml(S.mine, S.mine, S.seen ? S.mine - S.seen : 0, S.left)}</div>
+            <button type="button" class="me-link" id="peekBtn" aria-expanded="false" aria-controls="peekBox">${PEEK(S.mine)}</button></div>
           <div class="me-peek" id="peekBox" hidden><div class="me-range" style="--p:${frac(S.mine)}; --mine:${frac(S.mine)}"><i></i><input type="range" id="peek" min="1" max="${TOTAL}" step="1" value="${S.mine}" aria-label="Этап картинки цели" aria-valuetext="Этап ${S.mine} из ${TOTAL}"></div>
-            <button type="button" class="me-link" id="peekBack" hidden>Вернуться ${esc(goalOf(kind).mine)}</button></div>
-          ${earnHtml(c.income)}
-          <p class="me-hint" id="stepsHint">${esc(goalOf(kind).built + STEPS)}</p>
+            <button type="button" class="me-link" id="peekBack" hidden>Вернуться ${esc(goalOf(kind).mine)}</button>
+            <p class="me-hint" id="stepsHint">${esc(goalOf(kind).built + STEPS)}</p></div>
         </div>
       </section>
-      <div class="me-colr">
-        ${schedHtml(S)}
-        ${S.rest.length ? `<section class="me-card me-todo"><div class="me-line"><h2>Что ещё сделать</h2><a class="me-link" href="#/tasks">Все задания: ${S.tasks.length}</a></div><ul class="me-tasks">${S.rest.slice(0, 3).map((t) => taskLi(t)).join('')}</ul></section>` : ''}
-        ${cur ? `<section class="me-card me-where"><div class="me-line"><h2>Путь курса</h2><a class="me-link" href="#/path">Открыть путь</a></div>
-          <div class="me-ringrow"><svg class="me-ring" viewBox="0 0 56 56" role="img" aria-label="Пройдено ${pct(cur)}% блока"><circle cx="28" cy="28" r="23" pathLength="100"/><circle cx="28" cy="28" r="23" pathLength="100" stroke-dasharray="${pct(cur)} 100"/><text x="28" y="32.5" text-anchor="middle">${pct(cur)}%</text></svg>
-            <p><span class="me-cap">Блок ${cur.n} из ${c.blocks.length}</span><b>${esc(cur.title)}</b><span class="me-hint">Пройдено ${cur.done} из ${cur.total} ${plural(cur.total, 'урока', 'уроков', 'уроков')} блока</span></p></div></section>` : ''}
-      </div>
+      <div class="me-band">${progHtml(c)}${S.live ? '' : `<section class="me-next">${nextInner(c)}</section>`}</div>
     </div>`;
 }
 

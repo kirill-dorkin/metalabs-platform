@@ -1639,26 +1639,26 @@ test('кабинет ученика: меню разделов, главная �
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 664, deviceScaleFactor: 2, mobile: true });
   try {
     await open(link.path, { teacher: false });
-    assert.ok(await waitFor('document.querySelector(".me-card.me-now") && document.querySelector(".me-hero")'), 'главная: цель и следующий урок');
-    // расписание на главной: ближайшие занятия, первое — следующий урок, выделено
-    assert.ok(await evaluate('(() => { const s = [...document.querySelectorAll(".me-sched .me-slot")]; return s.length >= 2 && s[0].classList.contains("next") && /Следующий урок/.test(s[0].textContent) && /JavaScript #15/.test(s[0].textContent) && /JavaScript #16/.test(s[1].textContent); })()'), 'расписание: следующий урок и занятия после него по программе');
+    assert.ok(await waitFor('document.querySelector(".me-home .me-next") && document.querySelector(".me-do")'), 'главная: дело и следующий урок');
+    // главная без карточек (docs/UX.md §5д2): четыре вещи — дело, уроки, картинка цели, следующий урок; расписания и списка заданий на ней нет
+    assert.ok(await evaluate('document.querySelectorAll(".me-page .me-card, .me-sched, .me-todo").length === 0 && /Следующий урок/.test(document.querySelector(".me-next").textContent) && /JavaScript #15/.test(document.querySelector(".me-next").textContent)'), 'на главной нет карточек, расписания и списка заданий; следующий урок — строкой');
     // меню разделов — сверху и на виду (docs/UX.md §5б2): четыре раздела, текущий отмечен, у «Заданий» — сколько их
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".me-nav a")].map((a) => a.querySelector("span").textContent)'), ['Главная', 'Путь', 'Задания', 'Профиль'], 'меню: четыре раздела');
     assert.ok(await evaluate('document.querySelector(".me-nav a[aria-current] span").textContent === "Главная" && Number(document.querySelector(".me-nav .me-badge").textContent) >= 2'), 'текущий раздел отмечен; у «Заданий» число несделанных');
     assert.ok(await evaluate('[...document.querySelectorAll(".me-nav a")].every((a) => a.getBoundingClientRect().height >= 44)'), 'пункты меню — не ниже 44');
-    // следующий шаг — полосой у нижнего края окна (docs/UX.md §5а2): целиком на экране при любой прокрутке, и это единственная яркая кнопка (ученик ещё без цели: «Сохранить» — неяркая)
-    const step = 'document.querySelector(".me-step .action")';
+    // дело — первым на странице: заголовок, срок и единственная яркая кнопка (ученик ещё без цели: «Сохранить» — неяркая)
+    const step = 'document.querySelector(".me-do .action")';
     assert.equal(await evaluate(`${step}.textContent`), 'Пройти тест', 'первое несделанное — тест последнего урока');
     assert.ok(await evaluate(`${step}.getBoundingClientRect().bottom <= innerHeight`), 'кнопка следующего шага — на первом экране (ученик без цели)');
     const bright = '[...document.querySelectorAll(".me .action:not(.secondary)")].filter((e) => e.offsetParent).length';
     assert.equal(await evaluate(bright), 1, 'яркая кнопка на экране одна');
-    assert.equal(await evaluate('getComputedStyle(document.querySelector(".me-step")).position'), 'fixed', 'на телефоне следующий шаг закреплён у нижнего края окна');
-    assert.ok(await evaluate('/Следующий урок/.test(document.querySelector(".me-now").textContent) && document.querySelector(".me-now").getBoundingClientRect().top > document.querySelector(".me-hero").getBoundingClientRect().bottom'), 'следующий урок — сразу под блоком цели');
+    assert.ok(await evaluate('/Сделайте сейчас/.test(document.querySelector(".me-do").textContent) && document.querySelector(".me-do h2").textContent === "Тест: JavaScript #14" && /до урока /.test(document.querySelector(".me-do-sub").textContent)'), 'дело: что сделать сейчас и срок — до следующего урока');
+    assert.deepEqual(await evaluate('(() => { const y = (q) => document.querySelector(q).getBoundingClientRect().top, t = [".me-do", "#scene", ".me-prog", ".me-next"].map(y); return t.every((v, i) => !i || v > t[i - 1]); })()'), true, 'телефон, порядок сверху вниз: дело, картинка цели (в одной сцене с делом), уроки, следующий урок');
     // 24.11 дом (docs/UX.md §5ч): первое, что видит ученик, — цель и дом на своём этапе; в первый раз стройка проигрывается
-    assert.ok(await evaluate('(() => { const y = (q) => document.querySelector(q).getBoundingClientRect(), hi = y(".me-hi"), st = y(".me-step"), b = y("#scene svg.house"); return /,\\s*Алина\\./.test(document.querySelector(".me-hi").innerText.replace(/\\n/g, " ")) && hi.top >= 0 && hi.bottom < st.top && document.querySelectorAll(".me-stat").length >= 2 && b.top < innerHeight && b.width > 280; })()'), 'первый экран: приветствие по имени, цифры, карточка следующего шага; ниже начинается картинка цели');
+    assert.ok(await evaluate('(() => { const y = (q) => document.querySelector(q).getBoundingClientRect(), hi = y(".me-hi"), st = y(".me-do"), b = y("#scene svg.house"); return /,\\s*Алина\\./.test(document.querySelector(".me-hi").innerText) && hi.top >= 0 && hi.bottom <= st.top && /^\\d+\\s+из 86 уроков пройдено/.test(document.querySelector(".me-count").innerText) && document.querySelectorAll(".me-segs i").length === 4 && document.querySelector(".me-sky").contains(document.querySelector("#scene")) && document.querySelector(".me-sky").contains(document.querySelector(".me-do")) && b.top < innerHeight && b.width > 280; })()'), 'первый экран: приветствие по имени и дело; в той же сцене начинается картинка цели; под сценой — сколько уроков пройдено и дорожка из четырёх блоков');
     // главная говорит, где ученик на пути к работе, с которой на цель можно заработать: что уже умеет и какая ступень следующая
-    assert.ok(await evaluate('/можно заработать/.test(document.querySelector(".me-lead").textContent) && /Уже умеете/.test(document.querySelector(".me-earn .got").textContent) && /Следующая ступень · ещё \\d+ урок/.test(document.querySelector(".me-earn").textContent)'), 'путь к заработку: уже умеете и следующая ступень');
-    assert.ok(await evaluate('/Блок\\s2 из 4/.test(document.querySelector(".me-where").textContent) && !!document.querySelector(".me-where .me-ring") && document.querySelector(".me-where a").getAttribute("href") === "#/path"'), 'где ученик в курсе: блок, кольцо и ссылка на «Путь»');
+    assert.ok(await evaluate('/^Через \\d+ урок\\S*: \\S/.test(document.querySelector(".me-rise").textContent) && !document.querySelector(".me-earn, .me-lead")'), 'под уроками — одна строка: через сколько уроков следующая ступень работы');
+    assert.ok(await evaluate('/Блок\\s2 из 4/.test(document.querySelector(".me-prog").textContent) && document.querySelector(".me-prog a").getAttribute("href") === "#/path" && !document.querySelector(".me-ring")'), 'где ученик в курсе: идущий блок и ссылка на «Путь»');
     assert.ok(await evaluate('!!document.querySelector("#scene .h-new")'), 'первый вход: стройка проигрывается');
     const mine = await evaluate('Number(document.querySelector(".me-stage-n b").textContent)');
     assert.ok(mine > 60 && mine < 200, 'этап по пройденному группой: ' + mine);
@@ -1715,11 +1715,13 @@ test('кабинет ученика: меню разделов, главная �
     assert.deepEqual(await evaluate(`[...${card}.querySelectorAll("dt")].map((e) => e.textContent).slice(0, 4)`), ['Урок', 'Тест', 'Домашнее задание', 'Материалы'], 'шаги урока и материалы — всегда в одном порядке');
     assert.ok(await evaluate(`${card}.querySelector("a[href*='p=homework']") && /Открыть задание/.test(${card}.textContent)`), 'задание можно открыть, не начиная сдавать');
     await evaluate(`${card}.open = false`);
-    // «Что ещё сделать» на главной: домашнее задание → переход на «Путь», урок раскрыт, выбор архива
+    // на главной одно дело; остальные — счётом «к этому уроку ещё N» со ссылкой на «Задания»: оттуда домашнее задание → «Путь», урок раскрыт, выбор архива
     await tap('.me-nav a[href="#/"]');
-    assert.ok(await waitFor('document.getElementById("app").dataset.view === "home" && document.querySelector(".me-todo") && !document.querySelector("#scene .h-new")'), 'вернулись на главную: стройка заново не проигрывается');
-    assert.ok(await evaluate('/Домашнее задание: JavaScript #14/.test(document.querySelector(".me-todo").textContent)'), 'в «Что ещё сделать» — домашнее задание урока');
-    await tap('.me-todo [data-hw]');
+    assert.ok(await waitFor('document.getElementById("app").dataset.view === "home" && document.querySelector(".me-after") && !document.querySelector("#scene .h-new")'), 'вернулись на главную: стройка заново не проигрывается');
+    assert.ok(await evaluate('/К этому уроку ещё 1/.test(document.querySelector(".me-after").textContent) && document.querySelectorAll(".me-home [data-hw]").length === 0'), 'дела не копятся на главной: одно дело и счёт остальных к этому уроку');
+    await tap('.me-after a');
+    assert.ok(await waitFor('document.getElementById("app").dataset.view === "tasks" && /Домашнее задание: JavaScript #14/.test(document.querySelector(".me-tasks").textContent)'), '«Все задания» ведёт в раздел «Задания»');
+    await tap('.me-task [data-hw]');
     assert.ok(await waitFor(`document.getElementById("app").dataset.view === "path" && ${card} && ${card}.open && !${card}.querySelector(".me-hw").hidden && ${card}.querySelector(".me-hw input[type=file]")`), 'сдать ДЗ — урок раскрыт, выбор архива');
     // «Не смогу быть» — у следующего урока: поле причины открывается на месте
     assert.ok(await evaluate('document.querySelector("#exForm").hidden'), 'поле причины скрыто, пока не нажали');
@@ -1753,7 +1755,7 @@ test('кабинет ученика: меню разделов, главная �
     assert.ok(await waitFor('document.querySelector("h1").textContent === "Купить дом родителям" && !document.querySelector("#goalForm") && !document.querySelector("#goalBox input[name=kind]")'), 'цель словами та же, форма закрыта, выбор картинки убран');
     // устройство запомнило ссылку
     await cdp('Page.navigate', { url: base + '/me/' });
-    assert.ok(await waitFor('document.querySelector(".me-now") && /Асанова/.test(document.querySelector(".me-who").textContent)'), '/me/ без ссылки — тот же кабинет');
+    assert.ok(await waitFor('document.querySelector(".me-next") && /Асанова/.test(document.querySelector(".me-who").textContent)'), '/me/ без ссылки — тот же кабинет');
     assert.equal(await evaluate('document.querySelector("h1").textContent'), 'Купить дом родителям', 'цель на месте при следующем входе');
     assert.ok(await evaluate('document.querySelector("#scene svg.house") && !document.querySelector("#scene .h-new")'), 'этап тот же — стройка заново не проигрывается');
     assert.ok(await evaluate('/^Машина: /.test(document.querySelector("#scene svg.house").getAttribute("aria-label")) && !document.querySelector("#goalBox input[name=kind]")'), 'выбранная картинка на месте при следующем входе; выбор не навязывается');
@@ -1763,13 +1765,13 @@ test('кабинет ученика: меню разделов, главная �
     await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } });
     await cdp('Page.navigate', { url: base + '/me/' });
     assert.ok(await waitFor(`${step} && ${step}.textContent === "Войти на урок"`), 'урок идёт — «Войти на урок»');
-    assert.ok(await evaluate(`${step}.getAttribute("href") === ${JSON.stringify(next)} && /Урок идёт: JavaScript #15/.test(document.querySelector(".me-step").textContent) && !document.querySelector(".me-now")`), 'кнопка ведёт на урок; «Следующий урок» не показан');
+    assert.ok(await evaluate(`${step}.getAttribute("href") === ${JSON.stringify(next)} && /Урок идёт: JavaScript #15/.test(document.querySelector(".me-do").textContent) && !document.querySelector(".me-next")`), 'кнопка ведёт на урок; «Следующий урок» не показан');
     assert.ok(await evaluate(`${step}.getBoundingClientRect().bottom <= innerHeight`) && await evaluate(bright) === 1, 'урок идёт: кнопка на первом экране, яркая одна');
-    // компьютер (docs/UX.md §5в2): меню — колонкой слева и остаётся на месте; карточка следующего шага стоит в блоке приветствия
+    // компьютер (docs/UX.md §5в2, §5д2): меню — колонкой слева и остаётся на месте; дело слева, картинка цели справа от него
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-    const wide = await evaluate(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => { const y = (q) => document.querySelector(q).getBoundingClientRect(), a = [...document.querySelectorAll(".me-nav a")].map((e) => e.getBoundingClientRect()), st = ${step}.getBoundingClientRect(), hero = y(".me-hero");
-      scrollTo(0, 300); requestAnimationFrame(() => requestAnimationFrame(() => r([y(".me-bar").right <= y(".me-page").left + 1, a[0].bottom <= a[1].top + 1, getComputedStyle(document.querySelector(".me-step")).position, st.top >= hero.top && st.bottom <= hero.bottom && st.bottom <= 800, Math.round(y(".me-bar").top), document.documentElement.scrollWidth <= innerWidth]))); })))`);
-    assert.deepEqual(wide, [true, true, 'static', true, 0, true], 'компьютер: меню слева колонкой и на месте при прокрутке; следующий шаг в блоке приветствия на первом экране; без прокрутки вбок');
+    const wide = await evaluate(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => { const y = (q) => document.querySelector(q).getBoundingClientRect(), a = [...document.querySelectorAll(".me-nav a")].map((e) => e.getBoundingClientRect()), st = ${step}.getBoundingClientRect(), pic = y("#scene");
+      scrollTo(0, 300); requestAnimationFrame(() => requestAnimationFrame(() => r([y(".me-bar").right <= y(".me-page").left + 1, a[0].bottom <= a[1].top + 1, getComputedStyle(document.querySelector(".me-do")).position, pic.left >= st.right && st.bottom <= 800, Math.round(y(".me-bar").top), document.documentElement.scrollWidth <= innerWidth]))); })))`);
+    assert.deepEqual(wide, [true, true, 'static', true, 0, true], 'компьютер: меню слева колонкой и на месте при прокрутке; дело на первом экране, картинка цели справа от него; без прокрутки вбок');
     await evaluate('scrollTo(0, 0)');
     await call('POST', `/api/live/${code}/stop`, {});
     assert.deepEqual(errors(), []);
