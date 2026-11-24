@@ -15,6 +15,7 @@
 //   lesson_recordings          — запись урока группы на YouTube: части, «записи нет», запись другой группы (docs/TZ.md 3.5)
 //   staff                      — сотрудники со своим входом: владелец, руководитель обучения, учитель (docs/TZ.md §1); пароль — только отпечаток scrypt
 //   app_sessions               — входы приложений и устройств: отпечаток ключа устройства, кто вошёл, срок (docs/APP-API.md)
+//   kit_answers                — ответы учеников на упражнения тренировки (движок-конструктор, docs/ENGINE-TZ.md)
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
 // (из login_attempts строка удаляется после верного пароля, из app_sessions — после «Выйти» и по сроку: это служебные записи, не данные учеников).
 import crypto from 'node:crypto';
@@ -391,6 +392,18 @@ const SCHEMA = (big) => [
   `CREATE INDEX IF NOT EXISTS practice_attempts_who ON practice_attempts(who, at)`,
   `CREATE INDEX IF NOT EXISTS practice_attempts_group ON practice_attempts(group_id, lesson_id, at)`,
   `CREATE INDEX IF NOT EXISTS practice_attempts_student ON practice_attempts(student_id, lesson_id)`,
+  // ответы учеников на упражнения тренировки (движок-конструктор, docs/ENGINE-TZ.md): строка на ответ; retry — повтор того же упражнения в тот же день
+  `CREATE TABLE IF NOT EXISTS kit_answers (
+    id TEXT PRIMARY KEY,
+    student_id TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    skill TEXT NOT NULL,
+    ok INTEGER NOT NULL,
+    how TEXT NOT NULL,
+    retry INTEGER NOT NULL DEFAULT 0,
+    at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS kit_answers_student ON kit_answers(student_id, at)`,
   // неудачные входы преподавателя по адресу — защита от подбора пароля (общая для всех копий сервера)
   `CREATE TABLE IF NOT EXISTS login_attempts (
     ip TEXT PRIMARY KEY,
@@ -564,6 +577,8 @@ const MIGRATIONS = [
   ['students', 'goal', 'TEXT'],
   ['students', 'house_stage', 'INTEGER'],
   ['students', 'goal_kind', 'TEXT'], // картинка цели: house (или пусто) / car / peak — server/services/house.js KINDS
+  // рейтинг недели (25.11, docs/ENGINE-TZ.md, раздел 11): 1 — ученик отказался участвовать
+  ['students', 'rating_out', 'INTEGER NOT NULL DEFAULT 0'],
 ];
 
 // Версия схемы: если в базе та же — при запуске сервера ничего не создаём и не проверяем (один запрос вместо десятков)

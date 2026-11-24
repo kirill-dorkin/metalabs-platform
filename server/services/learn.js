@@ -1,0 +1,230 @@
+// Учёба по движку-конструктору (docs/ENGINE-TZ.md, docs/ENGINE-API.md). Сервер только хранит ответы учеников и вызывает
+// движок (engine/kit): что показать, как проверить, какое состояние у навыка, решает движок. LMS и приложение показывают.
+//   ученик: тренировка на сегодня, ответ на упражнение, мои навыки, карта курса, ачивки и рейтинг недели
+//   учитель: план урока, состав тестирования и урок повторения под группу, отчёт по пакету курса
+// Ответы учеников: тесты уроков и голосования (как раньше, skills.js) + упражнения тренировки (таблица kit_answers).
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { getDb } from '../db.js';
+import { HttpError } from '../http.js';
+import * as kit from '../../engine/kit/index.js';
+import * as groups from './groups.js';
+import { program, passedLinks } from './program.js';
+import { events } from './skills.js';
+import { groupProfile } from './profile.js';
+import { studentOf } from './cabinet.js';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const TZ_HOURS = 6; // день ученика считается по времени Бишкека, как «дни подряд» в кабинете
+const dayOf = (ms) => new Date(ms + TZ_HOURS * 3600e3).toISOString().slice(0, 10);
+
+// Пакет курса: на сайте читается собранный файл (его делает сборка сайта); локально и в тестах собирается из исходников,
+// чтобы правка урока была видна без пересборки
+let PACK = null;
+export async function pack() {
+  if (PACK) return PACK;
+  const file = path.join(ROOT, 'engine', 'kit', 'packs', 'fullstack.json');
+  if (process.env.VERCEL && fs.existsSync(file)) PACK = JSON.parse(fs.readFileSync(file, 'utf8'));
+  else PACK = (await (await import('../../engine/kit/cli.mjs')).build(path.join(ROOT, 'courses', 'fullstack'))).pack;
+  if (!PACK) throw new HttpError(500, 'Пакет курса не собран: npm run kit -- check courses/fullstack');
+  return PACK;
+}
+export function _setPack(p) { PACK = p; } // для тестов
+
+// ───────── ответы учеников → лента для движка: { skill, at, ok, how, retry, item? }
+export async function answersOf(studentIds) {
+  const by = new Map(studentIds.map((id) => [id, []]));
+  if (!studentIds.length) return by;
+  // тест урока и голосование: выбор варианта; повторная попытка теста не подтверждает (те же вопросы: память на ответ)
+  for (const e of await events(studentIds)) by.get(e.studentId)?.push({ skill: e.skill, at: e.at, ok: e.correct, how: 'pick', retry: !e.strong });
+  const db = await getDb();
+  const rows = await db.all(`SELECT student_id, item_id, skill, ok, how, retry, at FROM kit_answers WHERE student_id IN (${studentIds.map(() => '?').join(', ')}) ORDER BY at`, studentIds);
+  for (const r of rows) by.get(r.student_id)?.push({ skill: r.skill, at: Number(r.at), ok: !!Number(r.ok), how: r.how, retry: !!Number(r.retry), item: r.item_id });
+  for (const list of by.values()) list.sort((a, b) => a.at - b.at);
+  return by;
+}
+
+// Ученик, его группа, что группа прошла и что у неё следующим
+async function ctx(token, now) {
+  const st = await studentOf(token);
+  const group = await groups.get(st.group_id);
+  const p = await program(group.id, now);
+  const P = await pack();
+  const taught = p.tracks.flatMap((t) => t.lessons).filter((l) => l.done && P.lessons[l.id]).map((l) => l.id);
+  const next = p.current.map((c) => c.id).find((id) => P.lessons[id]) || null;
+  return { st, group, P, taught, next };
+}
+
+// Что ученик уже сделал сегодня в тренировке: сколько минут, сколько раз каждый навык, когда видел упражнения
+function dayStats(P, answers, now) {
+  const today = dayOf(now), seen = {}, answered = {};
+  let spent = 0;
+  for (const a of answers) {
+    if (!a.item) continue;
+    seen[a.item] = a.at;
+    if (dayOf(a.at) !== today) continue;
+    answered[a.skill] = (answered[a.skill] || 0) + 1;
+    spent += P.items[a.item]?.minutes || 0;
+  }
+  return { seen, answered, spent };
+}
+
+function queue(c, answers, now, extra) {
+  const states = kit.states(c.P, answers, now);
+  const d = dayStats(c.P, answers, now);
+  const t = kit.today(c.P, { states, taught: c.taught, next: c.next, ...d, extra, seed: c.st.id + '|' + dayOf(now) });
+  return {
+    states,
+    today: { ...t, items: t.items.map((x) => ({ ...kit.view(c.P.items[x.item], c.st.id), why: x.why, skillTitle: c.P.skills[x.skill].title })) },
+    summary: kit.summary(c.P, { states, taught: c.taught, now }),
+  };
+}
+
+const skillView = (P, id, s) => ({ id, title: P.skills[id].title, level: s.level, label: kit.LEVELS[s.level], confirmed: s.confirmed, due: s.due, validUntil: s.validUntil });
+
+// Рейтинг недели в группе: усилие за неделю у каждого ученика группы
+async function ratingOf(c, now) {
+  if (!c.P.rating) return { on: false };
+  const list = c.group.students;
+  const all = await answersOf(list.map((s) => s.id));
+  const db = await getDb();
+  const out = new Set((await db.all(`SELECT id FROM students WHERE rating_out = 1 AND group_id = ?`, [c.group.id])).map((r) => r.id));
+  const rows = list.map((s) => ({ id: s.id, name: `${s.firstName} ${String(s.lastName || '').slice(0, 1)}.`.trim(), out: out.has(s.id), ...kit.weekScore(c.P, all.get(s.id) || [], { now, tz: TZ_HOURS }) }));
+  return kit.rating(rows, c.st.id);
+}
+
+// ───────── ученик
+// Тренировка: что сделать сегодня, сколько навыков подтверждено, дни подряд, ачивки, рейтинг недели
+export async function home(token, { extra = false } = {}, now = Date.now()) {
+  const c = await ctx(token, now);
+  const answers = (await answersOf([c.st.id])).get(c.st.id);
+  const q = queue(c, answers, now, extra);
+  const game = kit.achievements(c.P, { answers, now, tz: TZ_HOURS });
+  return {
+    course: { id: c.P.id, title: c.P.title, dailyMinutes: c.P.daily.minutes },
+    summary: q.summary, today: q.today,
+    game: { streak: game.streak, earned: game.earned, catalog: game.catalog, rating: await ratingOf(c, now) },
+  };
+}
+
+// Ответ на упражнение: проверка, объяснение, новое состояние навыка и что дальше
+export async function answer(token, { item, answer: given } = {}, now = Date.now()) {
+  const c = await ctx(token, now);
+  const it = c.P.items[String(item || '')];
+  if (!it) throw new HttpError(404, 'Упражнение не найдено', { field: 'item' });
+  if (!c.taught.includes(it.lesson)) throw new HttpError(403, 'Этот урок группа ещё не проходила');
+  const before = (await answersOf([c.st.id])).get(c.st.id);
+  const retry = before.some((a) => a.item === it.id && dayOf(a.at) === dayOf(now));
+  const g = kit.grade(it, given);
+  await (await getDb()).run('INSERT INTO kit_answers (id, student_id, item_id, skill, ok, how, retry, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [crypto.randomBytes(9).toString('base64url'), c.st.id, it.id, it.skill, g.ok ? 1 : 0, it.how, retry ? 1 : 0, now]);
+  const answers = [...before, { skill: it.skill, at: now, ok: g.ok, how: it.how, retry, item: it.id }];
+  const q = queue(c, answers, now, false);
+  // где это объясняли: экран урока (ссылка урока в режиме «сам»)
+  let where = null;
+  if (!g.ok && it.scene) {
+    const link = (await passedLinks(c.group.id, now)).find((x) => x.lesson === it.lesson);
+    if (link) where = { lesson: it.lesson, name: link.name, path: `${link.path}#${encodeURIComponent(it.scene)}` };
+  }
+  return { ok: g.ok, right: g.right, explain: g.explain, retry, where, skill: skillView(c.P, it.skill, q.states[it.skill] || kit.NEW), summary: q.summary, today: q.today };
+}
+
+// Мои навыки: по пройденным урокам (последние первыми), у каждого навыка уровень и срок годности
+export async function skills(token, now = Date.now()) {
+  const c = await ctx(token, now);
+  const states = kit.states(c.P, (await answersOf([c.st.id])).get(c.st.id), now);
+  return {
+    summary: kit.summary(c.P, { states, taught: c.taught, now }),
+    levels: kit.LEVELS,
+    lessons: [...c.taught].reverse().map((id) => {
+      const l = c.P.lessons[id];
+      return { id, name: l.name, title: l.title, skills: l.skills.map((sid) => skillView(c.P, sid, states[sid] || kit.NEW)) };
+    }),
+  };
+}
+
+// Карта курса для ученика: все пункты по порядку и где сейчас его группа
+export async function roadmap(token, now = Date.now()) {
+  const c = await ctx(token, now);
+  const done = new Set(c.taught);
+  const map = kit.roadmap(c.P);
+  const at = map.findIndex((p) => p.kind === 'lesson' && !done.has(p.lesson));
+  const here = at < 0 ? map.length : at;
+  return { title: c.P.title, total: map.length, here: here + 1, points: map.map((p, i) => ({ n: p.n, kind: p.kind, title: p.title, week: p.week, ...(p.lesson ? { lesson: p.lesson } : {}), ...(p.exam ? { exam: p.exam } : {}), state: i < here ? 'done' : i === here ? 'next' : 'ahead' })) };
+}
+
+// Участвовать в рейтинге недели или нет
+export async function setRating(token, on) {
+  const st = await studentOf(token);
+  await (await getDb()).run('UPDATE students SET rating_out = ? WHERE id = ?', [on ? 0 : 1, st.id]);
+  return { on: !!on };
+}
+
+// ───────── учитель
+const paceOf = async (groupId, now) => kit.groupPace(((await groupProfile(groupId, now)).lessons || []).map((r) => r.pace).filter((x) => x > 0));
+
+async function groupStates(P, group, now) {
+  const all = await answersOf(group.students.map((s) => s.id));
+  return { all, list: group.students.map((s) => ({ id: s.id, states: kit.states(P, all.get(s.id) || [], now) })) };
+}
+
+// План урока под группу: расклад 90 минут, презентация по её темпу, что поставлено в начало и почему
+export async function lessonPlan(groupId, lessonId, { budget } = {}, now = Date.now()) {
+  const P = await pack(), group = await groups.get(groupId);
+  if (!P.lessons[lessonId]) throw new HttpError(404, 'Урок не найден в пакете курса');
+  const p = await program(group.id, now);
+  const taught = p.tracks.flatMap((t) => t.lessons).filter((l) => l.done && P.lessons[l.id]).map((l) => l.id);
+  const pace = await paceOf(group.id, now);
+  const { list } = await groupStates(P, group, now);
+  const b = kit.bridges(P, lessonId, { students: list.map((x) => x.states), taught, pace });
+  const plan = kit.lessonPlan(P, lessonId, { budget: Number(budget) > 0 ? Number(budget) : undefined, pace, before: b.before, seed: group.id + '|' + lessonId });
+  return { ...plan, why: [...b.why, ...plan.why], notReady: b.notReady, start: Object.fromEntries(list.map((x) => [x.id, kit.startStep(P, lessonId, x.states)])) };
+}
+
+// Итоги группы на прошлых тестированиях по темам: { 'html:t01': доля верных } (чтобы из старого брать только неосвоенное)
+async function topicResults(groupId) {
+  const db = await getDb();
+  const rows = await db.all(`SELECT s.block, a.result FROM exam_attempts a JOIN exam_sessions s ON s.id = a.session_id WHERE s.group_id = ? AND a.result IS NOT NULL`, [groupId]);
+  const sum = {};
+  for (const r of rows) {
+    let res; try { res = JSON.parse(r.result); } catch { continue; }
+    for (const [topic, v] of Object.entries(res.byTopic || {})) { const k = `${r.block}:${topic}`; (sum[k] ||= { earned: 0, max: 0 }); sum[k].earned += v.earned || 0; sum[k].max += v.max || 0; }
+  }
+  return Object.fromEntries(Object.entries(sum).filter(([, v]) => v.max > 0).map(([k, v]) => [k, v.earned / v.max]));
+}
+
+export async function examPlan(groupId, examId) {
+  const P = await pack(), group = await groups.get(groupId);
+  const results = await topicResults(group.id);
+  const plan = kit.examPlan(P, examId, { results: Object.keys(results).length ? results : null, seed: group.id + '|' + examId });
+  if (!plan) throw new HttpError(404, 'Тестирование не найдено в пакете курса');
+  return plan;
+}
+
+// Урок повторения: слабые навыки группы по всем её ответам (тесты уроков, голосования, тренировка) в уроках тестирования
+export async function reviewPlan(groupId, examId, now = Date.now()) {
+  const P = await pack(), group = await groups.get(groupId);
+  const exam = P.exams[examId];
+  if (!exam) throw new HttpError(404, 'Тестирование не найдено в пакете курса');
+  const scope = new Set([...exam.lessons, ...exam.again].flatMap((l) => P.lessons[l]?.skills || []));
+  const { all, list } = await groupStates(P, group, now);
+  const results = {}, items = {};
+  for (const answers of all.values()) for (const a of answers) {
+    if (!scope.has(a.skill) || a.retry) continue;
+    (results[a.skill] ||= { n: 0, ok: 0 }); results[a.skill].n++; if (a.ok) results[a.skill].ok++;
+    if (a.item) { (items[a.item] ||= { n: 0, ok: 0 }); items[a.item].n++; if (a.ok) items[a.item].ok++; }
+  }
+  const students = Object.fromEntries(list.map((x) => [x.id, [...scope].filter((id) => x.states[id]?.due)]));
+  return kit.reviewPlan(P, examId, { results, items, students, pace: await paceOf(group.id, now) });
+}
+
+// Отчёт методиста: что мешает каждому уроку соответствовать стандарту
+export async function report() {
+  const file = path.join(ROOT, 'engine', 'kit', 'packs', 'fullstack.report.json');
+  if (process.env.VERCEL && fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8')); // на сайте исходников нет: отчёт делает сборка
+  const { build, report: rows } = await import('../../engine/kit/cli.mjs');
+  const { src, issues } = await build(path.join(ROOT, 'courses', 'fullstack'));
+  return { lessons: rows(src), issues, max: kit.frame(src.course.lesson).presentationMax };
+}

@@ -55,6 +55,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   if (cmd === 'build') {
     fs.mkdirSync(path.dirname(packFile(pack.id)), { recursive: true });
     fs.writeFileSync(packFile(pack.id), JSON.stringify(pack) + '\n');
+    fs.writeFileSync(packFile(pack.id + '.report'), JSON.stringify({ lessons: report(src), issues, max: frame(src.course.lesson).presentationMax }) + '\n');
     console.log(`собран ${path.relative(process.cwd(), packFile(pack.id))} (${Math.round(fs.statSync(packFile(pack.id)).size / 1024)} КБ): пунктов карты ${pack.roadmap.length}`);
   }
 }

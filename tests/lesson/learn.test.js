@@ -1,0 +1,243 @@
+// Учёба по движку-конструктору через сервер (docs/ENGINE-TZ.md, docs/ENGINE-API.md): тренировка на сегодня, ответ, навыки,
+// карта курса, рейтинг недели; планы урока, тестирования и урока повторения для учителя.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer, BANK } from './helpers.js';
+import { getDb } from '../../server/db.js';
+import { compile } from '../../engine/kit/pack.js';
+import * as learn from '../../server/services/learn.js';
+
+const DAY = 864e5;
+// Учебный пакет: три урока JavaScript; навыки и вопросы урока 14 те же, что в учебном банке тестов (helpers.js)
+function testPack() {
+  const c = (id, skill, text = 'Вопрос ' + id) => ({ id, skill, type: 'choice', text, options: ['верно', 'неверно', 'иногда'], correct: 0, explain: 'Объяснение ' + id });
+  const scene = (id, skill, role = 'model', must = true, minutes = 6) => ({ id, skills: [skill], role, type: 'theory', minutes, must, title: 'Экран ' + id });
+  const lesson = (n, title, skills, scenes, items) => ({ id: 'js/' + n, name: 'JavaScript #' + n, title, legacy: true, skills, scenes, items, practice: [{ id: 'solo', step: 'solo', minutes: 30, title: 'Сам' }] });
+  const { pack, issues } = compile({
+    course: {
+      id: 'fullstack', title: 'Учебный курс', lesson: { minutes: 90, test: 10, break: 10, practiceMin: 30 }, week: 3, total: 5,
+      memory: { days: [7, 21, 63, 189] }, daily: { minutes: 10 }, tracks: [{ id: 'js', name: 'JavaScript' }], blocks: [{ n: 2, title: 'JavaScript', tracks: ['js'] }],
+      roadmap: ['js/13..15', 'exam t1', 'review t1'], exams: { t1: { title: 'Тестирование 1. JavaScript', lessons: ['js/13..15'] } },
+    },
+    skills: [
+      { id: 'js/13:copy', title: 'Копии массивов', kind: 'rule', legacy: true },
+      { id: 'js/14:find', title: 'querySelector', kind: 'rule', legacy: true },
+      { id: 'js/14:all', title: 'querySelectorAll', kind: 'rule', legacy: true },
+      { id: 'js/15:change', title: 'Изменение страницы', kind: 'rule', needs: ['js/14:find'], legacy: true },
+    ],
+    lessons: [
+      lesson(13, 'Копии', ['js/13:copy'], [scene('copy', 'js/13:copy')], [c('c1', 'js/13:copy'), c('c2', 'js/13:copy')]),
+      lesson(14, 'DOM: поиск', ['js/14:find', 'js/14:all'], [scene('find', 'js/14:find'), scene('all', 'js/14:all')],
+        [{ ...c('q1', 'js/14:find'), scene: 'find' }, c('f2', 'js/14:find'), c('q2', 'js/14:all'), c('q3', 'js/14:all')]),
+      lesson(15, 'DOM: изменение', ['js/15:change'], [scene('change', 'js/15:change')], [c('h1', 'js/15:change'), c('h2', 'js/15:change')]),
+    ],
+  });
+  assert.ok(pack, JSON.stringify(issues.filter((i) => i.level === 'error')));
+  return pack;
+}
+
+async function setup(call, students = 'Асанова Алина\nБеков Тимур') {
+  learn._setPack(testPack());
+  await call('POST', '/api/teacher/login', { password: 'secret' });
+  const g = (await call('POST', '/api/teacher/groups', { title: 'Учёба-' + Math.random().toString(36).slice(2, 6), position: 'js/15', students })).data; // место группы: следующий урок 15, уроки до него пройдены
+  const link = (await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {})).data;
+  return { g, token: link.token, me: g.students[0] };
+}
+const stu = { cookie: '' }; // ученик: без входа сотрудника
+
+test('тренировка: на сегодня новые навыки пройденных уроков; ответов в данных для ученика нет', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { token } = await setup(call);
+    const r = await call('GET', `/api/me/${token}/learn`, undefined, stu);
+    assert.equal(r.status, 200);
+    const d = r.data;
+    assert.deepEqual(d.summary, { total: 3, confirmed: 0, due: 0, soon: 0, levels: { new: 3 } });
+    assert.equal(d.today.items.length, 3);
+    assert.equal(d.today.done, false);
+    const find = d.today.items.find((i) => i.skill === 'js/14:find');
+    assert.equal(find.why, 'нужно к следующему уроку', 'навык нужен уроку 15, который у группы следующий: он идёт первым');
+    assert.equal(d.today.items[0].skill, 'js/14:find');
+    assert.equal(find.skillTitle, 'querySelector');
+    assert.equal(find.options.length, 3);
+    const raw = JSON.stringify(d);
+    assert.ok(!raw.includes('"correct"') && !raw.includes('Объяснение'), 'верный ответ и объяснение до ответа не уходят');
+    assert.ok(!d.today.items.some((i) => i.skill === 'js/15:change'), 'урок 15 группа ещё не проходила');
+    assert.equal(d.course.dailyMinutes, 10);
+    assert.deepEqual(d.game.earned, []);
+    assert.equal(d.game.rating.on, false, 'в группе меньше 4 участников с баллами: рейтинга нет');
+  } finally { server.close(); }
+});
+
+test('ответ: ошибка → «не получается» и объяснение; повтор в тот же день не подтверждает; другое упражнение подтверждает', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { token } = await setup(call);
+    const post = (item, answer) => call('POST', `/api/me/${token}/learn/answer`, { item, answer }, stu);
+    const bad = (await post('js/14#q1', 'неверно')).data;
+    assert.equal(bad.ok, false);
+    assert.equal(bad.right, 'верно');
+    assert.equal(bad.explain, 'Объяснение q1');
+    assert.deepEqual([bad.skill.level, bad.skill.label, bad.skill.confirmed], ['weak', 'не получается', false]);
+    assert.equal(bad.today.items[0].skill, 'js/14:find');
+    assert.equal(bad.today.items[0].why, 'не получается');
+    assert.equal(bad.today.items[0].id, 'js/14#f2', 'следующим даётся другое упражнение того же навыка');
+    assert.match(bad.where.path, /^\/js\/14\/\?live=[a-z0-9]+#find$/, 'ссылка на экран урока, где это объясняли');
+
+    const again = (await post('js/14#q1', 'верно')).data;
+    assert.equal(again.ok, true);
+    assert.equal(again.retry, true);
+    assert.equal(again.skill.level, 'weak', 'повтор того же упражнения в тот же день: память на ответ, а не навык');
+
+    const other = (await post('js/14#f2', 'верно')).data;
+    assert.equal(other.retry, false);
+    assert.deepEqual([other.skill.level, other.skill.confirmed], ['intro', true]);
+    assert.ok(other.skill.validUntil > Date.now() + 6 * DAY, 'навык годен 7 дней');
+    assert.equal(other.summary.confirmed, 1);
+    assert.ok(!other.today.items.some((i) => i.skill === 'js/14:find'), 'подтверждённый навык из сегодняшней очереди ушёл');
+
+    const db = await getDb();
+    const rows = await db.all('SELECT item_id, ok, retry, how FROM kit_answers ORDER BY at, retry');
+    assert.deepEqual(rows.map((x) => [x.item_id, Number(x.ok), Number(x.retry), x.how]), [['js/14#q1', 0, 0, 'pick'], ['js/14#q1', 1, 1, 'pick'], ['js/14#f2', 1, 0, 'pick']]);
+    const home = (await call('GET', `/api/me/${token}/learn`, undefined, stu)).data;
+    assert.deepEqual(home.game.earned.map((a) => a.id).sort(), ['comeback', 'first-step'], 'ачивки: первый шаг и исправленная ошибка');
+  } finally { server.close(); }
+});
+
+test('ответ: чужое и незнакомое упражнение сервер не принимает', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { token } = await setup(call);
+    const count = async () => (await (await getDb()).all('SELECT id FROM kit_answers')).length;
+    const was = await count(); // база в памяти общая для тестов файла
+    assert.equal((await call('POST', `/api/me/${token}/learn/answer`, { item: 'js/99#x', answer: 'верно' }, stu)).status, 404);
+    const early = await call('POST', `/api/me/${token}/learn/answer`, { item: 'js/15#h1', answer: 'верно' }, stu);
+    assert.equal(early.status, 403, 'урок, который группа ещё не проходила');
+    assert.equal((await call('GET', '/api/me/' + 'z'.repeat(22) + '/learn', undefined, stu)).status, 404, 'чужая или выдуманная ссылка');
+    assert.equal(await count(), was, 'отклонённый ответ не записывается');
+  } finally { server.close(); }
+});
+
+test('навыки: тест урока и тренировка считаются вместе; срок истёк → «пора подтвердить», цифра прогресса уменьшается', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { token, me } = await setup(call);
+    const db = await getDb();
+    // тест урока 14 девять дней назад: всё верно (как его записывает страница теста)
+    const at = Date.now() - 9 * DAY;
+    await db.run("INSERT INTO quiz_attempts (id, lesson_id, token, full_name, name_key, status, created_at, finished_at, layout, answers, result, student_id) VALUES ('qa1', 'js/14', 'tokqa1', 'x', 'x', 'done', ?, ?, '{}', '{}', ?, ?)",
+      [at, at, JSON.stringify({ items: BANK.lessons[0].questions.map((q) => ({ id: q.id, correct: true })) }), me.id]);
+    let d = (await call('GET', `/api/me/${token}/learn/skills`, undefined, stu)).data;
+    assert.deepEqual(d.lessons.map((l) => l.id), ['js/14', 'js/13'], 'последний урок первым');
+    const find = d.lessons[0].skills.find((s) => s.id === 'js/14:find');
+    assert.deepEqual([find.level, find.confirmed, find.due], ['intro', false, true], 'подтверждён 9 дней назад при сроке 7: пора подтвердить');
+    assert.equal(d.summary.confirmed, 0);
+    assert.equal(d.summary.due, 2);
+    assert.equal(d.levels.intro, 'знакомство');
+    const home = (await call('GET', `/api/me/${token}/learn`, undefined, stu)).data;
+    assert.ok(home.today.items.some((i) => i.why === 'пора подтвердить'));
+    // подтвердил в тренировке: следующая ступень, срок 21 день
+    const r = (await call('POST', `/api/me/${token}/learn/answer`, { item: 'js/14#f2', answer: 'верно' }, stu)).data;
+    assert.deepEqual([r.skill.level, r.skill.confirmed], ['consolidating', true]);
+    assert.ok(r.skill.validUntil > Date.now() + 20 * DAY);
+    d = (await call('GET', `/api/me/${token}/learn/skills`, undefined, stu)).data;
+    assert.equal(d.summary.confirmed, 1);
+  } finally { server.close(); }
+});
+
+test('карта курса: все пункты по порядку и где сейчас группа', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { token } = await setup(call);
+    const d = (await call('GET', `/api/me/${token}/learn/roadmap`, undefined, stu)).data;
+    assert.equal(d.total, 5);
+    assert.equal(d.here, 3);
+    assert.deepEqual(d.points.map((p) => [p.kind, p.state]), [['lesson', 'done'], ['lesson', 'done'], ['lesson', 'next'], ['exam', 'ahead'], ['review', 'ahead']]);
+    assert.equal(d.points[3].title, 'Тестирование 1. JavaScript');
+    assert.equal(d.points[4].title, 'Повторение: JavaScript');
+  } finally { server.close(); }
+});
+
+test('рейтинг недели: усилие за неделю внутри группы; ученик может отказаться', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g, token, me } = await setup(call, 'Асанова Алина\nБеков Тимур\nВасильев Олег\nГришина Нина\nДжумаев Эрик');
+    const db = await getDb();
+    // у каждого своё число подтверждённых навыков за эту неделю: у Алины 1, у остальных от 1 до 3
+    const put = (sid, item, skill, i) => db.run('INSERT INTO kit_answers (id, student_id, item_id, skill, ok, how, retry, at) VALUES (?, ?, ?, ?, 1, ?, 0, ?)', [sid + item, sid, item, skill, 'pick', Date.now() - i]);
+    const ALL = [['js/14#q1', 'js/14:find'], ['js/14#q2', 'js/14:all'], ['js/13#c1', 'js/13:copy']];
+    for (const [k, s] of g.students.entries()) for (const [j, [item, skill]] of ALL.slice(0, k === 0 ? 1 : Math.min(3, k)).entries()) await put(s.id, item, skill, k * 10 + j);
+    const r = (await call('GET', `/api/me/${token}/learn`, undefined, stu)).data.game.rating;
+    assert.equal(r.on, true);
+    assert.equal(r.total, 5);
+    assert.equal(r.top.length, 3);
+    assert.equal(r.top[0].score, 3);
+    assert.ok(r.place >= 4, 'у Алины один навык: она не в первой тройке');
+    assert.ok(r.near.some((x) => x.me && x.name === 'Алина А.'), 'своё место с соседями; имя без полной фамилии');
+    assert.ok(r.near.length <= 3, 'весь список ученику не показывается');
+    assert.deepEqual((await call('POST', `/api/me/${token}/learn/rating`, { on: false }, stu)).data, { on: false });
+    assert.deepEqual((await call('GET', `/api/me/${token}/learn`, undefined, stu)).data.game.rating, { on: false, out: true });
+    const other = (await call('POST', `/api/teacher/students/${g.students[1].id}/report-link`, {})).data.token;
+    assert.equal((await call('GET', `/api/me/${other}/learn`, undefined, stu)).data.game.rating.total, 4, 'отказавшегося нет в списке у остальных');
+    assert.equal(me.firstName, 'Алина');
+  } finally { server.close(); }
+});
+
+test('приложение: те же данные по ключу устройства, без секрета в адресе', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { token } = await setup(call);
+    const key = (await call('POST', '/api/app/v1/auth/student', { link: token, device: 'phone-1' }, stu)).data.token;
+    const app = { authorization: 'Bearer ' + key, cookie: '' };
+    const home = await call('GET', '/api/app/v1/me/learn', undefined, app);
+    assert.equal(home.status, 200);
+    assert.equal(home.data.today.items.length, 3);
+    const a = await call('POST', '/api/app/v1/me/learn/answer', { item: 'js/14#q1', answer: 'верно' }, app);
+    assert.equal(a.data.ok, true);
+    assert.equal((await call('GET', '/api/app/v1/me/learn/skills', undefined, app)).data.summary.confirmed, 1);
+    assert.equal((await call('GET', '/api/app/v1/me/learn/roadmap', undefined, app)).data.total, 5);
+    assert.equal((await call('GET', '/api/app/v1/me/learn', undefined, { cookie: '' })).status, 401, 'без ключа устройства приложение не пускают');
+  } finally { server.close(); }
+});
+
+test('учитель: план урока под группу: расклад 90 минут и «мостик», если группа не знает предпосылку', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g } = await setup(call);
+    const r = await call('GET', `/api/teacher/groups/${g.id}/kit/lesson/js/15`);
+    assert.equal(r.status, 200);
+    const p = r.data;
+    assert.deepEqual(p.timeline.parts.map((x) => x.kind), ['presentation', 'test', 'break', 'practice']);
+    assert.equal(p.timeline.ok, true);
+    assert.deepEqual(p.presentation.scenes.map((s) => s.id), ['bridge:js/14:find', 'change'], 'предпосылку querySelector никто не подтвердил: объяснение поставлено в начало');
+    assert.ok(p.why[0].includes('«querySelector» знают 0% группы'));
+    assert.equal(p.timeline.parts[3].minutes, 58, 'практика: 90 − 12 − 10 − 10');
+    assert.deepEqual(Object.values(p.start), ['guided', 'guided'], 'теста урока ещё не было: все начинают практику с подсказками');
+    assert.deepEqual(p.test.items.sort(), ['js/15#h1', 'js/15#h2']);
+    // учитель сократил презентацию: «мостик» и обязательное остаются, практики больше нормы
+    assert.equal((await call('GET', `/api/teacher/groups/${g.id}/kit/lesson/js/15?budget=20`)).data.budget, 20);
+    assert.equal((await call('GET', `/api/teacher/groups/${g.id}/kit/lesson/js/77`)).status, 404);
+    await call('POST', '/api/teacher/logout');
+    assert.equal((await call('GET', `/api/teacher/groups/${g.id}/kit/lesson/js/15`, undefined, stu)).status, 401, 'ученику планы учителя не отдаются');
+  } finally { server.close(); }
+});
+
+test('учитель: состав тестирования и урок повторения по ответам группы', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g, token } = await setup(call);
+    for (const [item, answer] of [['js/14#q1', 'неверно'], ['js/14#q2', 'верно'], ['js/13#c1', 'неверно']]) await call('POST', `/api/me/${token}/learn/answer`, { item, answer }, stu);
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const exam = (await call('GET', `/api/teacher/groups/${g.id}/kit/exam/t1`)).data;
+    assert.deepEqual(exam.parts.map((x) => x.kind), ['questions', 'break', 'code']);
+    assert.equal(exam.parts[0].items.length, 8);
+    assert.equal((await call('GET', `/api/teacher/groups/${g.id}/kit/exam/t9`)).status, 404);
+    const review = (await call('GET', `/api/teacher/groups/${g.id}/kit/review/t1`)).data;
+    assert.deepEqual(review.presentation.blocks.map((b) => b.skill).sort(), ['js/13:copy', 'js/14:find'], 'в урок повторения идут навыки, где группа ошибалась');
+    assert.ok(!review.presentation.blocks.some((b) => b.skill === 'js/14:all'), 'сданное не повторяем');
+    assert.equal(review.presentation.blocks[0].scenes[0].kind, 'item');
+    assert.ok(review.presentation.blocks.every((b) => b.scenes.some((s) => s.kind === 'scene')), 'у каждого навыка есть экран урока с объяснением');
+    assert.equal(review.timeline.ok, true);
+    assert.ok(Object.values(review.practice.personal).some((list) => list.length === 2), 'личная практика: по ошибкам ученика');
+  } finally { server.close(); }
+});

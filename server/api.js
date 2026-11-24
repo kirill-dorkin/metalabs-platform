@@ -19,6 +19,7 @@ import * as sessions from './services/sessions.js';
 import * as scope from './scope.js';
 import * as staff from './services/staff.js';
 import * as cabinet from './services/cabinet.js';
+import * as learn from './services/learn.js';
 import * as recordings from './services/recordings.js';
 import * as pace from './services/pace.js';
 import * as skills from './services/skills.js';
@@ -310,6 +311,13 @@ export function createApi() {
   api.post('/me/:token/practice/:track/:n/:part', dbLimit('practice', 120),
     express.raw({ type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], limit: '4mb' }),
     wrap(async (req, res) => res.json(await cabinet.check(req.params.token, lessonId(req), req.params.part, Buffer.isBuffer(req.body) ? readZip(req.body) : practice.fromList(req.body?.files), clientIp(req)))));
+  // учёба по движку-конструктору (docs/ENGINE-API.md): тренировка на сегодня, ответ на упражнение, мои навыки, карта курса.
+  // Ответов с одного адреса много: класс из 40 человек тренируется за одним Wi-Fi школы
+  api.get('/me/:token/learn', rateLimit(600), wrap(async (req, res) => res.json(await learn.home(req.params.token, { extra: req.query.more === '1' }))));
+  api.post('/me/:token/learn/answer', dbLimit('learn', 1200), wrap(async (req, res) => res.json(await learn.answer(req.params.token, req.body || {}))));
+  api.get('/me/:token/learn/skills', rateLimit(600), wrap(async (req, res) => res.json(await learn.skills(req.params.token))));
+  api.get('/me/:token/learn/roadmap', rateLimit(600), wrap(async (req, res) => res.json(await learn.roadmap(req.params.token))));
+  api.post('/me/:token/learn/rating', dbLimit('learn-rating', 30), wrap(async (req, res) => res.json(await learn.setRating(req.params.token, req.body?.on !== false))));
   api.get('/me/:token', rateLimit(600), wrap(async (req, res) => res.json(await summary.personalReport(req.params.token))));
   // анкета ученика по личной ссылке из WhatsApp: открыть (его данные и код, если уже заполнил) и отправить
   api.get('/anketa/:token', rateLimit(60), wrap(async (req, res) => res.json(await enroll.open(req.params.token))));
@@ -445,6 +453,11 @@ export function createApi() {
   T.get('/groups/:id/practice', wrap(async (req, res) => res.json(await practice.groupView(req.params.id, String(req.query.lesson || '')))));
   T.get('/students/:id/practice', wrap(async (req, res) => res.json({ attempts: await practice.studentAttempts(req.params.id, String(req.query.lesson || '')) })));
   T.get('/groups/:id/skills', wrap(async (req, res) => res.json(await skills.groupSkills(await groups.get(req.params.id)))));
+  // движок-конструктор (docs/ENGINE-API.md): план урока, состав тестирования и урок повторения под группу; отчёт по пакету курса
+  T.get('/kit/report', wrap(async (req, res) => res.json(await learn.report())));
+  T.get('/groups/:id/kit/lesson/:track/:n', wrap(async (req, res) => res.json(await learn.lessonPlan(req.params.id, lessonId(req), { budget: req.query.budget }))));
+  T.get('/groups/:id/kit/exam/:exam', wrap(async (req, res) => res.json(await learn.examPlan(req.params.id, req.params.exam))));
+  T.get('/groups/:id/kit/review/:exam', wrap(async (req, res) => res.json(await learn.reviewPlan(req.params.id, req.params.exam))));
   T.get('/groups/:id/guests', wrap(async (req, res) => res.json(await attendance.groupGuests((await groups.get(req.params.id)).id))));
   T.post('/guests/:id/enroll', wrap(async (req, res) => res.json(await attendance.enrollGuest(req.params.id, req.body || {}))));
   // имена латиницей (записаны до 16.11): список с русским предложением и «Исправить»
