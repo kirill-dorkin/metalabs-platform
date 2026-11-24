@@ -1586,8 +1586,10 @@ test('кабинет ученика: Сейчас, мои уроки (повто
     assert.ok(await evaluate('/из 200/.test(document.querySelector(".me-stage-n").textContent) && document.querySelector(".me-stage-name").textContent.length > 3'), 'подпись этапа');
     // цель своими словами: вопрос → сохранить → заголовок
     assert.equal(await evaluate('document.querySelector("h1").textContent'), 'Ради чего вы учитесь?');
+    assert.equal(await evaluate('document.querySelectorAll("#goalForm input[name=kind]").length'), 0, 'в исходной форме выбора картинки нет: первый экран нового ученика не растёт');
     await evaluate('(() => { const f = document.querySelector("#goalForm"); f.goal.value = "Купить дом родителям"; f.requestSubmit(); })()');
     assert.ok(await waitFor('document.querySelector("h1").textContent === "Купить дом родителям" && !document.querySelector("#goalForm")'), 'цель сохранена и стала заголовком');
+    assert.equal(await evaluate('document.querySelectorAll("#goalBox input[name=kind]").length'), 3, 'записал цель впервые — сразу предложен выбор её картинки');
     // «Заглянуть вперёд»: готовый дом; свой этап не меняется, можно вернуться
     await evaluate('(() => { const r = document.querySelector("#peek"); r.value = 200; r.dispatchEvent(new Event("input", { bubbles: true })); })()');
     assert.ok(await waitFor('/Новоселье/.test(document.querySelector(".me-stage-name").textContent) && !document.querySelector("#peekBack").hidden && /вы сейчас на этапе/.test(document.querySelector(".me-stage-next").textContent)'), 'виден готовый дом и сказано, где ученик сейчас');
@@ -1620,6 +1622,7 @@ test('кабинет ученика: Сейчас, мои уроки (повто
     assert.equal(await evaluate('document.querySelector("h1").textContent'), 'Купить дом родителям', 'цель на месте при следующем входе');
     assert.ok(await evaluate('document.querySelector("#scene svg.house") && !document.querySelector("#scene .h-new")'), 'этап тот же — стройка заново не проигрывается');
     assert.match(await evaluate('document.querySelector("#scene svg.house").getAttribute("aria-label")'), /^Машина: /, 'выбранная картинка на месте при следующем входе');
+    assert.equal(await evaluate('document.querySelectorAll("#goalBox input[name=kind]").length'), 0, 'при следующем входе выбор не навязывается: он по «Изменить цель и картинку»');
     assert.deepEqual(errors(), []);
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
 });

@@ -35,12 +35,14 @@ let kind = 'house';
 const houseSvg = (n, o) => goalOf(kind).scene.svg(n, o), stageName = (n) => goalOf(kind).scene.name(n);
 const STEPS = ': быть на уроке, сдать тест, сдать домашнее задание. Пропустили урок: сдайте его тест, и шаг засчитается.';
 
-// цель своими словами: записанную цель учатся достигать лучше (docs/UX.md §5ч); пока её нет — вопрос и поле
-function goalHtml(goal, editing) {
-  if (goal && !editing) return `<div class="me-goal"><div class="me-goal-line"><span class="me-goal-label">Моя цель</span><button type="button" class="me-link" data-goal-edit>Изменить цель и картинку</button></div><h1>${esc(goal)}</h1></div>`;
+// цель своими словами: записанную цель учатся достигать лучше (docs/UX.md §5ч); пока её нет — вопрос и поле.
+// Выбор картинки (pick, docs/UX.md §5э) — сразу после первой записанной цели и по «Изменить цель и картинку»;
+// в исходной форме его нет: первый экран нового ученика не растёт
+function goalHtml(goal, editing, pick) {
+  if (goal && !editing) return `<div class="me-goal"><div class="me-goal-line"><span class="me-goal-label">Моя цель</span><button type="button" class="me-link" data-goal-edit>Изменить цель и картинку</button></div><h1>${esc(goal)}</h1>${pick ? pickHtml(kind) + '<p class="me-hint" id="goalMsg" aria-live="polite"></p>' : ''}</div>`;
   return `<form class="me-goal-form" id="goalForm"><h1><label for="goal">Ради чего вы учитесь?</label></h1>
     <div class="me-goal-row"><input class="input" id="goal" name="goal" maxlength="80" value="${esc(goal)}" placeholder="Моя цель" autocomplete="off" enterkeyhint="done"><button class="action">Сохранить</button></div>
-    ${pickHtml(kind)}
+    ${editing ? pickHtml(kind) : ''}
     <p class="me-hint" id="goalMsg" aria-live="polite">Цель будет встречать вас здесь при каждом входе. Она видна только в этом кабинете.</p></form>`;
 }
 
@@ -173,7 +175,8 @@ async function load() {
       const r = await post('/goal', { goal: e.target.goal.value });
       const x = await r.json().catch(() => ({}));
       if (!r.ok) { msg.textContent = x.error || 'Не получилось сохранить'; return; }
-      c.student.goal = x.goal; goalBox.innerHTML = goalHtml(x.goal);
+      const first = !c.student.goal && !!x.goal; // записал цель впервые — самое время выбрать её картинку
+      c.student.goal = x.goal; goalBox.innerHTML = goalHtml(x.goal, false, first);
     } catch { msg.textContent = 'Нет связи: попробуйте ещё раз'; }
   });
   // картинка цели сохраняется сразу, одним нажатием: выбор не теряется, даже если цель словами ещё не записана

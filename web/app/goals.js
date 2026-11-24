@@ -18,15 +18,18 @@ export const GOALS = {
 };
 export const goalOf = (kind) => GOALS[kind] || GOALS.house;
 
-// Выбор картинки — в форме цели: три кнопки в ряд. Превью не нужно: нажал — и сама картинка ниже уже другая.
-// Обычные радиокнопки: работают с клавиатуры и с экранным диктором. Ряд невысокий: у нового ученика на первом экране
-// телефона остаются и картинка, и «что сделать сейчас» (tests/ui, «кабинет ученика»).
+// Выбор картинки — три кнопки в ряд. Превью не нужно: нажал — и сама картинка ниже уже другая.
+// Обычные радиокнопки: работают с клавиатуры и с экранным диктором. Страница показывает ряд сразу после первой записанной
+// цели и по «Изменить цель и картинку»; в исходной форме его нет: первый экран нового ученика не растёт (tests/ui, «кабинет ученика»).
 export const pickHtml = (kind) => `<fieldset class="me-kinds"><legend>Картинка вашей цели</legend><div class="me-kinds-row">${Object.entries(GOALS).map(([k, g]) =>
   `<label class="me-kind"><input type="radio" name="kind" value="${k}"${goalOf(kind) === g ? ' checked' : ''}><span>${g.title}</span></label>`).join('')}</div></fieldset>`;
 
 // стили выбора: цвета и скругления — кабинета (theme.css); выбранная кнопка — рамкой цвета MetaLabs, нажатие — лёгким сжатием
 export const PICK_CSS = `
 .me-kinds { border: 0; padding: 0; margin: 0; min-width: 0; }
+.me-goal .me-kinds { margin-top: 10px; }
+.me-goal > .me-hint { margin-top: 6px; }
+.me-goal > .me-hint:empty { display: none; }
 .me-kinds legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
 .me-kinds-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .me-kind { position: relative; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
