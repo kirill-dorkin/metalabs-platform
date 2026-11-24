@@ -27,8 +27,6 @@ const brick = (x, y, z) => box(x, y, z, x + 0.72, y + 0.44, z + 0.3, BRICK) + `<
 const bricks = (n) => [[[0.6, 0.74, 0]], [[0.18, 0.74, 0], [1.0, 0.74, 0]], [[0.18, 0.74, 0], [1.0, 0.74, 0], [0.59, 0.74, 0.3]]][n - 1].map((p) => brick(...p)).join('');
 // всё сделано: зелёный знак с галочкой над участком (плоский, как значок на карте: читается в любом размере)
 const check = (x, y) => { const [cx, cy] = P(x, y, 0.95); return box(x - 0.04, y - 0.04, 0, x + 0.04, y + 0.04, 0.6, TRUNK) + `<circle cx="${f(cx)}" cy="${f(cy)}" r="11" fill="${DONE}"/><path d="M${f(cx - 5)} ${f(cy + 0.3)}l3.5 3.5 6.6-7.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`; };
-// у урока со значком «всё сделано» — маленькая галочка у переднего угла участка: значок она не закрывает
-const tick = (x, y) => { const [cx, cy] = P(x, y, 0.2); return `<circle cx="${f(cx)}" cy="${f(cy)}" r="7.5" fill="${DONE}" stroke="#fff" stroke-width="1.5"/><path d="M${f(cx - 3.4)} ${f(cy + 0.2)}l2.4 2.4 4.5-4.9" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`; };
 // ель на пройденном блоке — такая же, как у дома: там, где ученик прошёл, выросло дерево
 function fir(x, y) {
   const [cx, cy] = P(x, y), tier = (w, top, bottom) => `<polygon points="${f(cx)},${f(cy - top)} ${f(cx - w)},${f(cy - bottom)} ${f(cx)},${f(cy - bottom + w * 0.28)}" fill="${FIR[0]}"/><polygon points="${f(cx)},${f(cy - top)} ${f(cx + w)},${f(cy - bottom)} ${f(cx)},${f(cy - bottom + w * 0.28)}" fill="${FIR[1]}"/>`;
@@ -65,15 +63,15 @@ export const ART_IDS = Object.keys(ART);
 // ───────── остановки
 // block — блок курса: табличка. Пройден (done) — трава, ель и зелёный знак; идёт — трава; ещё впереди (ahead) — песок:
 // трава растёт там, где ученик уже прошёл. next — следующий урок: флажок «вы здесь».
-// lesson — прошедший урок: left — сколько его шагов не сделано (кирпичи), 0 — зелёный знак; plain — про шаги урока ничего не известно.
+// lesson — прошедший урок: left — сколько его шагов не сделано (кирпичи), 0 — чистый участок; plain — про шаги урока ничего не известно.
 // soon — урок впереди: пустой песчаный участок
 export function stop(kind, { left = 0, done = false, ahead = false, plain = false, id = '' } = {}) {
   if (kind === 'block') { const s = 2.6; return frame('me-isl block', -s * 20 - 1, -50, s * 40 + 2, s * 20 + 61, land(s, ahead ? BARE : GRASS, ahead ? DRY : SOIL) + (done ? fir(0.55, 0.6) : '') + sign(1.0, 1.55) + (done ? check(2.05, 1.5) : '')); }
   const s = 1.9, art = ART[id], cls = art ? ' art' : '';
   // урок впереди: песчаный участок; его значок бледный — тема известна, но до неё ещё не дошли
   if (kind === 'soon') return frame('me-isl lesson' + cls, -s * 20 - 1, -36, s * 40 + 2, s * 20 + 47, land(s, BARE, DRY) + (art ? `<g opacity=".5">${art()}</g>` : ''));
-  // со значком: всё сделано — галочка у переднего угла; несделанные шаги сказаны словами рядом (кирпичи значок заслонили бы)
-  const body = kind === 'next' ? flag(0.85, 0.85) : art ? art() + (plain || left ? '' : tick(1.72, 1.72)) : plain ? '' : left ? bricks(Math.min(3, left)) : check(0.95, 0.95);
+  // всё сделано — на участке ничего лишнего: «Пройден» сказано словом рядом. Несделанные шаги урока без значка — кирпичи; у урока со значком они сказаны словами
+  const body = kind === 'next' ? flag(0.85, 0.85) : art ? art() : plain || !left ? '' : bricks(Math.min(3, left));
   return frame('me-isl ' + kind + cls, -s * 20 - 1, -36, s * 40 + 2, s * 20 + 47, land(s) + body);
 }
 
