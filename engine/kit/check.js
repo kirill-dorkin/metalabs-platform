@@ -231,8 +231,10 @@ export function check(source, { run } = {}) {
       if (!l.legacy) for (const [level, text] of sceneLimits(s)) (level === 'error' ? err : warn)(w, text);
     }
     if (scenes.every((s) => num(s.minutes)) && f.presentationMax > 0) {
-      const p = fit(scenes, { budget: f.presentationMax });
-      if (p.over) soft(l.id, `обязательные сцены занимают ${round1(sum(scenes.filter((s) => s.must).map((s) => s.minutes)))} мин при норме ${f.presentationMax}: урок перегружен на ${p.over} мин`);
+      // нагрузка первого занятия: слайды, которые относятся только к дополнительным навыкам, идут во второе занятие (docs/STANDARD.md, 2.9)
+      const first = scenes.filter((s) => !((s.skills || []).length && s.skills.every((id) => skillById.get(id)?.extra)));
+      const p = fit(first, { budget: f.presentationMax });
+      if (p.over) soft(l.id, `обязательные сцены занимают ${round1(sum(first.filter((s) => s.must).map((s) => s.minutes)))} мин при норме ${f.presentationMax}: урок перегружен на ${p.over} мин`);
       const runs = explainRuns(p.scenes);
       if (runs.length && !l.legacy) soft(l.id, `объясняющих экранов подряд больше двух (${runs.map((r) => r.join(', ')).join(' | ')}): после двух нужно действие учеников`);
     }

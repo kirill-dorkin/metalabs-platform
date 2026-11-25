@@ -449,7 +449,7 @@ test('блок HTML&CSS: пять этапов с результатом, ито
   for (let n = 2; n <= 13; n++) assert.ok(first('html/' + String(n).padStart(2, '0'))[0] <= 40);
   // второе занятие: закрепление и разбор ошибок, слайды дополнительных навыков, потом самостоятельное задание и своя страница; теста нет
   const two = deck(pack, 'html/11', { part: 'extra' });
-  assert.deepEqual(two.meta.plan.parts.map((p) => [p.kind, p.minutes]), [['presentation', 22], ['break', 10], ['practice', 58]]);
+  assert.deepEqual(two.meta.plan.parts.map((p) => [p.kind, p.minutes]), [['presentation', 31], ['break', 10], ['practice', 49]], 'у дополнительных навыков свои слайды из карточек: затемнение, окно, счётчик');
   assert.ok(!two.slides.some((x) => x.slide?.tag === 'тест'), 'на втором занятии теста нет');
   assert.deepEqual(two.slides.filter((x) => x.practice || x.slide?.section === 'Практика').map((x) => x.practice || x.slide.title), ['solo', 'Своя страница: плашка']);
   assert.ok(two.plan.presentation.scenes.some((s) => s.skills.includes('css.position.sticky')), 'слайды про fixed и sticky показываются на втором занятии');
@@ -538,9 +538,16 @@ test('занятие урока: первое собрано из обязате
   assert.equal(two.meta.plan.skills, 7);
   assert.ok(two.meta.plan.why.some((t) => /Второе занятие урока: то, что не вошло в первое, дополнительные навыки \(7\) и своя страница/.test(t)));
   assert.ok(two.plan.presentation.scenes.length >= 3 && two.plan.presentation.scenes.every((s) => !s.must || s.skills.every((id) => pack.skills[id].extra)), 'на втором занятии закрепление и разбор ошибок; главное объяснение обязательных навыков не повторяется');
-  assert.equal(deck(pack, 'html/03', { part: 'all' }).meta.plan.skills, 15);
+  // весь урок в одно занятие: у дополнительных навыков теперь свои слайды, всё не помещается, и движок говорит, что не успеть
+  const all = deck(pack, 'html/03', { part: 'all' });
+  assert.equal(all.meta.plan.skills, 13);
+  assert.ok(all.meta.plan.why.some((t) => /Объяснение не помещается в 40 мин.*Не успеть: Ссылка на место страницы: якорь; Список «слово и объяснение»: dl/.test(t)));
+  // навык без слайдов в прежней презентации показывается слайдами своей карточки: учитель ставит его в первое занятие
+  const fig = deck(pack, 'html/03', { extras: ['html.figure'] });
+  assert.deepEqual(fig.meta.plan.picked, ['html.figure']);
+  assert.ok(fig.plan.presentation.scenes.some((sc) => sc.skills.includes('html.figure')), 'слайд из карточки навыка в занятии');
   assert.equal(deck(pack, 'html/01').meta.plan.skills, 7, 'у урока без дополнительных навыков занятие одно, как раньше');
   // материалы дополнительных навыков ещё не написаны: движок называет это замечанием, сборку не останавливает
   const todo = issues.filter((i) => i.level === 'warn' && i.text.includes('материалы не дописаны'));
-  assert.equal(todo.filter((i) => i.text.startsWith('дополнительный навык')).length, 143);
+  assert.equal(todo.filter((i) => i.text.startsWith('дополнительный навык')).length, 141);
 });
