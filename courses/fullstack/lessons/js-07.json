@@ -1,0 +1,10 @@
+{
+  "id": "js/07",
+  "title": "Стрелочные функции и область видимости",
+  "deck": "js/07",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.arrow", "js.function.value", "js.scope", "js.scope.outer", "js.closure", "js.hoisting"],
+  "topics": {"arrow": ["js.arrow"], "value": ["js.function.value"], "scope": ["js.scope"], "outer": ["js.scope.outer"]},
+  "quiz": {"braces": "js.arrow", "forms": "js.arrow", "pass": "js.function.value", "block": "js.scope", "func": "js.scope", "shadow": "js.scope.outer", "counter": "js.scope.outer"}
+}

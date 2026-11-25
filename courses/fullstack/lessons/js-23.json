@@ -1,0 +1,10 @@
+{
+  "id": "js/23",
+  "title": "fetch, API и JSON",
+  "deck": "js/23",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.api", "js.json", "js.fetch", "js.fetch.post", "js.fetch.errors", "js.http.codes", "js.fetch.loading"],
+  "topics": {"api": ["js.api"], "json": ["js.json"], "fetch": ["js.fetch", "js.fetch.post"], "errors": ["js.fetch.errors"], "codes": ["js.http.codes"]},
+  "quiz": {"two": "js.fetch", "404": "js.fetch.errors", "token": "js.fetch.errors", "valid": "js.json", "stringify": "js.json", "file": "js.api", "codes": "js.http.codes"}
+}

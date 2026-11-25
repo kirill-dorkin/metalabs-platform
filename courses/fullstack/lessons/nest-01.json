@@ -1,0 +1,10 @@
+{
+  "id": "nest/01",
+  "title": "Зачем NestJS: модули, контроллеры, сервисы",
+  "deck": "nest/01",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["nest.parts", "nest.routes", "nest.di", "nest.exceptions", "nest.cli"],
+  "topics": {"parts": ["nest.parts"], "decorators": ["nest.routes"], "di": ["nest.di"], "exceptions": ["nest.exceptions"]},
+  "quiz": {"roles": "nest.parts", "route": "nest.routes", "parseint": "nest.routes", "providers": "nest.di", "new": "nest.di", "404": "nest.exceptions", "rules": "nest.parts"}
+}

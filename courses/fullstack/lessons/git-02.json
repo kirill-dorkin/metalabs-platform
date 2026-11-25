@@ -1,0 +1,10 @@
+{
+  "id": "git/02",
+  "title": "GitHub и Pages",
+  "deck": "git/02",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["git.github", "git.github.new", "git.remote", "git.push", "git.pull", "git.push.rejected", "git.clone", "git.pages", "git.pages.index", "git.readme", "git.ssh"],
+  "topics": {"remote": ["git.github", "git.github.new", "git.remote"], "sync": ["git.push", "git.pull", "git.push.rejected", "git.clone"], "pages": ["git.pages", "git.pages.index"]},
+  "quiz": {"origin": "git.remote", "empty-repo": "git.github.new", "push-pull": "git.push", "behind": "git.pull", "rejected": "git.push.rejected", "clone": "git.clone", "pages-index": "git.pages.index", "pages-url": "git.pages"}
+}

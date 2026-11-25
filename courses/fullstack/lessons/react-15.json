@@ -1,0 +1,10 @@
+{
+  "id": "react/15",
+  "title": "TanStack Query: серверное состояние",
+  "deck": "react/15",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["query.server", "query.use", "query.cache", "query.options", "query.settings", "query.prefetch"],
+  "topics": {"server": ["query.server"], "usequery": ["query.use"], "cache": ["query.cache"], "more": ["query.options"], "settings": ["query.settings"]},
+  "quiz": {"server": "query.server", "key": "query.use", "copy": "query.use", "fetching": "query.cache", "enabled": "query.options", "stale": "query.settings", "errors": "query.settings"}
+}

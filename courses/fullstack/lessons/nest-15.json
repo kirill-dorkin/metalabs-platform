@@ -1,0 +1,10 @@
+{
+  "id": "nest/15",
+  "title": "Сессия на клиенте",
+  "deck": "nest/15",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["session.store", "session.context", "session.route", "session.refresh", "session.security", "session.cookie"],
+  "topics": {"store": ["session.store"], "context": ["session.context"], "guard": ["session.route"], "refresh": ["session.refresh"], "security": ["session.security"]},
+  "quiz": {"f5": "session.store", "bearer": "session.store", "xss": "session.security", "clear": "session.context", "from": "session.route", "login401": "session.route", "once": "session.refresh", "role": "session.security"}
+}

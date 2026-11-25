@@ -1,0 +1,10 @@
+{
+  "id": "js/01",
+  "title": "Первая команда и переменные",
+  "deck": "js/01",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.console", "js.string.quotes", "js.const", "js.let", "js.names", "js.comment", "js.var", "js.script"],
+  "topics": {"console": ["js.console"], "quotes": ["js.string.quotes"], "constlet": ["js.const", "js.let"], "names": ["js.names"], "comments": ["js.comment"]},
+  "quiz": {"log": "js.console", "quotes": "js.string.quotes", "noquotes": "js.string.quotes", "const": "js.const", "let": "js.let", "names": "js.names", "case": "js.names", "comment": "js.comment"}
+}

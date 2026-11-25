@@ -261,7 +261,6 @@ function resultsHtml(d) {
 // если группа идёт подробно; «новичку до урока» это то, без чего сегодняшнее не понять тому, кто пришёл в группу позже
 const skillsShell = () => '<section class="card lp-step lp-skills" id="lpSkills" hidden><div class="lp-body" id="lpSkillsBody"></div></section>';
 function skillsHtml(v) {
-  if (v.old) return `<h2>Навыки урока</h2><p class="note">Этот урок ещё не расписан по навыкам. Пока это темы его теста: ${v.core.map((s) => esc(s.title)).join('; ')}.</p>`;
   const n = v.entry.length;
   // этап блока: что должно быть готово у ученика к его концу (docs/UX.md §5з6)
   const stage = v.stage ? `<p class="note" id="lpStage">Этап ${v.stage.n} из ${v.stage.of} · ${esc(v.stage.title)}. К концу этапа: ${esc(v.stage.result)}.</p>` : '';

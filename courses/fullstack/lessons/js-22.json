@@ -1,0 +1,10 @@
+{
+  "id": "js/22",
+  "title": "Асинхронность: setTimeout, Promise, async/await",
+  "deck": "js/22",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.timeout", "js.interval", "js.promise", "js.await", "js.try", "js.promise.all", "js.finally"],
+  "topics": {"timeout": ["js.timeout"], "interval": ["js.interval"], "promise": ["js.promise"], "await": ["js.await"], "errors": ["js.try"], "all": ["js.promise.all"]},
+  "quiz": {"order": "js.timeout", "clear": "js.interval", "noawait": "js.await", "outside": "js.await", "states": "js.promise", "catch": "js.try", "all": "js.promise.all"}
+}

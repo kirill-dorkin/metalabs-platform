@@ -1,0 +1,10 @@
+{
+  "id": "js/15",
+  "title": "DOM: изменение страницы",
+  "deck": "js/15",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.dom.text", "js.dom.class", "js.dom.style", "js.dom.attr", "js.dom.many", "js.dom.hidden"],
+  "topics": {"text": ["js.dom.text"], "classes": ["js.dom.class"], "style": ["js.dom.style"], "attrs": ["js.dom.attr"], "many": ["js.dom.many"]},
+  "quiz": {"inner": "js.dom.text", "xss": "js.dom.text", "classname": "js.dom.class", "toggle": "js.dom.class", "style": "js.dom.style", "dataset": "js.dom.attr", "nodelist": "js.dom.many"}
+}

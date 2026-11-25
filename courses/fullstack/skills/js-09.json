@@ -1,0 +1,8 @@
+[
+{"id": "js.array", "title": "Массив: список по порядку", "can": "Создаёт массив, берёт элемент по индексу с нуля и длину через length", "kind": "do", "needs": ["js.string.index"], "trap": "Обращаются к элементу за последним и получают undefined"},
+{"id": "js.array.mutate", "title": "Добавить и убрать элемент", "can": "Добавляет и убирает элементы с конца и с начала: push, pop, shift, unshift", "kind": "do", "needs": ["js.array"], "trap": "Записывают в переменную результат push: это новая длина, а не массив"},
+{"id": "js.array.search", "title": "Найти, склеить, разбить", "can": "Проверяет наличие элемента и переводит массив в строку и обратно: includes, indexOf, join, split", "kind": "do", "needs": ["js.array", "js.string.methods"], "trap": "Путают join и split: кто из массива делает строку, а кто наоборот"},
+{"id": "js.array.const", "title": "const и массив", "can": "Объясняет, почему в массив из const можно добавлять элементы, но нельзя присвоить другой массив", "kind": "rule", "needs": ["js.array.mutate", "js.const"], "trap": "Думают, что const запрещает менять содержимое массива"},
+{"id": "js.array.at", "title": "Элемент с конца: at", "can": "Берёт последний элемент массива через at(-1)", "kind": "do", "needs": ["js.array"], "trap": "Пишут list[list.length], а нужно на единицу меньше", "extra": true},
+{"id": "js.array.slice", "title": "Часть массива: slice", "can": "Берёт часть массива, не меняя исходный: slice", "kind": "do", "needs": ["js.array"], "trap": "Путают slice и splice: второй меняет сам массив", "extra": true}
+]

@@ -1,0 +1,10 @@
+{
+  "id": "react/06",
+  "title": "Управляемые формы",
+  "deck": "react/06",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["react.form.controlled", "react.form.fields", "react.form.submit", "react.form.object", "react.form.errors"],
+  "topics": {"controlled": ["react.form.controlled"], "fields": ["react.form.fields"], "submit": ["react.form.submit"], "object": ["react.form.object"]},
+  "quiz": {"readonly": "react.form.controlled", "number": "react.form.fields", "checkbox": "react.form.fields", "prevent": "react.form.submit", "enter": "react.form.submit", "spread": "react.form.object", "errors": "react.form.object"}
+}

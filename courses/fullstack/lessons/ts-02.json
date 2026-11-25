@@ -1,0 +1,10 @@
+{
+  "id": "ts/02",
+  "title": "Объекты: type и interface",
+  "deck": "ts/02",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["ts.interface", "ts.optional", "ts.nested", "ts.type", "ts.record", "ts.extends.interface"],
+  "topics": {"interface": ["ts.interface"], "mods": ["ts.optional"], "nested": ["ts.nested"], "type": ["ts.type"], "record": ["ts.record"]},
+  "quiz": {"missing": "ts.interface", "extra": "ts.interface", "optional": "ts.optional", "readonly": "ts.optional", "list": "ts.nested", "type": "ts.type", "record": "ts.record"}
+}

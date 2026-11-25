@@ -1,0 +1,10 @@
+{
+  "id": "nest/04",
+  "title": "DTO, валидация и Swagger",
+  "deck": "nest/04",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["nest.dto", "nest.validation", "nest.dto.rules", "nest.dto.mapped", "nest.dto.nested", "nest.dto.query", "nest.swagger", "nest.dto.custom"],
+  "topics": {"dto": ["nest.dto"], "pipe": ["nest.validation"], "rules": ["nest.dto.rules"], "mapped": ["nest.dto.mapped"], "nested": ["nest.dto.nested"], "query": ["nest.dto.query"], "swagger": ["nest.swagger"]},
+  "quiz": {"nopipe": "nest.validation", "class": "nest.dto", "string90": "nest.dto.rules", "whitelist": "nest.validation", "partial": "nest.dto.mapped", "nested": "nest.dto.nested", "query": "nest.dto.query", "swagger": "nest.swagger"}
+}

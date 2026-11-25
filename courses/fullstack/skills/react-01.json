@@ -1,0 +1,8 @@
+[
+{"id": "react.why", "title": "Зачем React", "can": "Объясняет подход React: описываем, как выглядит страница при таких данных, а не меняем её вручную", "kind": "fact", "needs": ["js.render"], "trap": "Продолжают искать элементы через querySelector внутри React"},
+{"id": "react.component", "title": "Компонент: функция", "can": "Пишет компонент: функцию с заглавной буквы, которая возвращает разметку", "kind": "do", "needs": ["react.why", "js.function"], "trap": "Называют компонент со строчной буквы: React принимает его за тег"},
+{"id": "react.jsx", "title": "Правила JSX", "can": "Пишет JSX: один корневой элемент, className вместо class, выражения в фигурных скобках", "kind": "do", "needs": ["react.component", "html.nesting"], "trap": "Возвращают два элемента рядом без общего родителя"},
+{"id": "react.cond", "title": "Показать по условию", "can": "Показывает часть разметки по условию: тернарный оператор и &&", "kind": "do", "needs": ["react.jsx", "js.ternary", "js.falsy"], "trap": "Пишут count && …: при нуле на странице появляется 0"},
+{"id": "react.vite", "title": "Запуск проекта", "can": "Создаёт и запускает проект React на Vite", "kind": "do", "needs": ["ts.vite"], "trap": "Открывают index.html двойным нажатием"},
+{"id": "react.fragment", "title": "Пустая обёртка", "can": "Возвращает несколько элементов без лишнего div: фрагмент", "kind": "do", "needs": ["react.jsx"], "trap": "Оборачивают всё в лишние div и ломают сетку", "extra": true}
+]

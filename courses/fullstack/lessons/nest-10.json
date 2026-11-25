@@ -1,0 +1,10 @@
+{
+  "id": "nest/10",
+  "title": "Рефакторинг API на базу данных",
+  "deck": "nest/10",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["db.refactor", "prisma.transaction", "prisma.atomic", "prisma.nested.write", "db.status.flow", "prisma.log"],
+  "topics": {"refactor": ["db.refactor"], "transaction": ["prisma.transaction"], "race": ["prisma.atomic"], "nested": ["prisma.nested.write"], "cart": ["db.status.flow"]},
+  "quiz": {"contract": "db.refactor", "rollback": "prisma.transaction", "half": "prisma.transaction", "outside": "prisma.transaction", "race": "prisma.atomic", "count": "prisma.atomic", "nested": "prisma.nested.write", "status": "db.status.flow"}
+}

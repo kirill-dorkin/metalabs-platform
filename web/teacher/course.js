@@ -12,7 +12,7 @@ let P = null, tab = '';
 
 // ───────── программа: блоки с уроками
 const lessonRow = (p) => `<a class="pr-row" href="#/program/l/${esc(p.id)}"><b>${esc(p.name)} · ${esc(p.title)}</b>
-  <span>${p.old ? 'навыки ещё не расписаны' : `${p.intro ? 'знакомимся' : 'обязательных'}: ${p.core}${p.extra ? ` · дополнительных: ${p.extra}` : ''}`}</span></a>`;
+  <span>${p.intro ? 'знакомимся' : 'обязательных'}: ${p.core}${p.extra ? ` · дополнительных: ${p.extra}` : ''}</span></a>`;
 // тестирование ведёт на страницу проведения тестов; урок повторения на страницу со слабыми навыками группы и их процентами
 const examRow = (p) => (p.kind === 'exam'
   ? `<a class="pr-row pr-mark" href="#/exams"><b>${esc(p.title)}</b><span>проверяет навыки пройденных уроков; после него два урока повторения</span></a>`
@@ -97,7 +97,6 @@ const extraHtml = (s) => `<div class="pl-x"><label class="pl-pick" title="${s.sl
 
 function lessonHtml() {
   const n = L.entry.length;
-  if (L.old) return `<section class="card lp-step lp-skills"><div class="lp-body"><h2>Навыки урока</h2><p class="note">Этот урок ещё не расписан по навыкам. Пока это темы его теста: ${L.core.map((s) => esc(s.title)).join('; ')}.</p></div></section>`;
   return `<section class="card lp-step lp-skills"><div class="lp-body"><h2>Навыки урока</h2>
     ${L.stage ? `<p class="note" id="lpStage">Этап ${L.stage.n} из ${L.stage.of} · ${esc(L.stage.title)}. К концу этапа: ${esc(L.stage.result)}.</p>` : ''}
     <p class="note">${L.intro ? `Ознакомительное занятие: знакомимся с ${L.core.length} ${plural(L.core.length, 'навыком', 'навыками', 'навыками')}. Ничего не требуем.` : `Обязательных: ${L.core.length}. Они в занятии всегда.`}</p>

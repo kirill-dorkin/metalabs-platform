@@ -1,0 +1,10 @@
+{
+  "id": "js/24",
+  "title": "Итог: состояние, интерфейс и localStorage",
+  "deck": "js/24",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.state.save", "js.storage", "js.storage.json", "js.state.updates", "js.storage.session"],
+  "topics": {"arch": ["js.state.save"], "storage": ["js.storage"], "json": ["js.storage.json"], "updates": ["js.state.updates"]},
+  "quiz": {"f5": "js.storage", "object": "js.storage.json", "null": "js.storage.json", "number": "js.storage", "toggle": "js.state.updates", "forget": "js.state.save", "secret": "js.storage"}
+}

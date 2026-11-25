@@ -1,0 +1,8 @@
+[
+{"id": "nest.modules", "title": "Отдать и взять: exports и imports", "can": "Отдаёт сервис другим модулям через exports и получает через imports", "kind": "do", "needs": ["nest.di"], "trap": "Импортируют модуль, но забывают exports: «can't resolve dependencies»"},
+{"id": "nest.singleton", "title": "Сервис один на всех", "can": "Объясняет, что сервис создаётся один раз и его данные общие для всех запросов", "kind": "rule", "needs": ["nest.modules"], "trap": "Хранят в сервисе данные одного пользователя"},
+{"id": "nest.tokens", "title": "Значение по имени: токены", "can": "Регистрирует значение под именем-токеном и получает его через Inject", "kind": "do", "needs": ["nest.di"], "trap": "Ждут, что Nest найдёт значение по типу интерфейса"},
+{"id": "nest.providers", "title": "Подменить реализацию", "can": "Подменяет реализацию сервиса в модуле и собирает сервис фабрикой", "kind": "do", "needs": ["nest.tokens", "ts.implements"], "trap": "Забывают сказать фабрике, что ей нужно: приходит undefined"},
+{"id": "nest.global", "title": "Общий модуль", "can": "Делает модуль доступным везде и знает, почему так делают редко", "kind": "rule", "needs": ["nest.modules"], "trap": "Делают общими все модули подряд"},
+{"id": "nest.config", "title": "Настройки приложения", "can": "Читает настройки из переменных окружения через отдельный модуль", "kind": "do", "needs": ["nest.tokens", "server.secrets"], "trap": "Читают process.env в двадцати местах", "extra": true}
+]

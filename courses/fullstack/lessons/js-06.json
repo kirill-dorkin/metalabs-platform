@@ -1,0 +1,10 @@
+{
+  "id": "js/06",
+  "title": "Функции",
+  "deck": "js/06",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.function", "js.params", "js.return", "js.defaults", "js.function.naming", "js.function.pure"],
+  "topics": {"call": ["js.function"], "params": ["js.params"], "return": ["js.return"], "defaults": ["js.defaults"]},
+  "quiz": {"noreturn": "js.return", "after": "js.return", "use": "js.return", "order": "js.params", "missing": "js.params", "noparens": "js.function", "default": "js.defaults", "early": "js.defaults"}
+}

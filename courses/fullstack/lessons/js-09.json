@@ -1,0 +1,10 @@
+{
+  "id": "js/09",
+  "title": "Массивы",
+  "deck": "js/09",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.array", "js.array.mutate", "js.array.search", "js.array.const", "js.array.at", "js.array.slice"],
+  "topics": {"index": ["js.array"], "mutate": ["js.array.mutate"], "search": ["js.array.search"], "const": ["js.array.const"]},
+  "quiz": {"out": "js.array", "pushret": "js.array.mutate", "queue": "js.array.mutate", "includes": "js.array.search", "join": "js.array.search", "split": "js.array.search", "const": "js.array.const"}
+}

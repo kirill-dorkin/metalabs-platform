@@ -1,0 +1,10 @@
+{
+  "id": "react/03",
+  "title": "Состояние: useState",
+  "deck": "react/03",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["react.state", "react.events", "react.state.prev", "react.state.copy", "react.state.types", "react.state.lazy"],
+  "topics": {"state": ["react.state"], "events": ["react.events"], "updater": ["react.state.prev"], "copies": ["react.state.copy"], "types": ["react.state.types"]},
+  "quiz": {"plain": "react.state", "async": "react.state", "loop": "react.events", "three": "react.state.prev", "push": "react.state.copy", "copies": "react.state.copy", "type": "react.state.types", "hooks": "react.state"}
+}

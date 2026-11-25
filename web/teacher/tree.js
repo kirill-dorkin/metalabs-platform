@@ -21,18 +21,14 @@ export function skillHtml(s) {
       ${line('Слайды', s.slides ? String(s.slides) : s.items.pick + s.items.build + s.items.write ? 'нет, навыку учит задание с подсказками' : 'нет: материалы ещё не написаны')}</dl></details>`;
 }
 
-const oldHtml = (l) => `<details class="sk sk-old"><summary><b>${esc(l.name)} · ${esc(l.title)}</b><span>тем теста: ${l.skills.length}</span></summary>
-    <ul>${l.skills.map((s) => `<li>${esc(s.title)}</li>`).join('')}</ul></details>`;
-
 function listHtml() {
-  const sec = T.sections.find((s) => s.id === tab), fresh = sec.lessons.filter((l) => !l.old), old = sec.lessons.filter((l) => l.old);
+  const sec = T.sections.find((s) => s.id === tab);
   // у урока: сколько навыков обязательных и дополнительных и сколько нужно знать новичку до него (порог входа)
   // у занятия ознакомительной недели вместо «обязательных» сказано «знакомимся»: в первую неделю ничего не требуем (docs/UX.md §5з5)
   const count = (l) => `${l.intro ? 'знакомимся' : 'обязательных'}: ${l.skills.length - l.extra}${l.extra ? ` · дополнительных: ${l.extra}` : ''}${l.entry ? ` · новичку до урока: ${l.entry}` : ''}`;
   // этап: несколько уроков подряд с результатом в конце; с его первого урока удобно входить новичку и объединять группы (docs/UX.md §5з6)
   const stage = (l) => (l.stage?.first ? `<div class="sk-stage"><b>Этап ${l.stage.n} из ${l.stage.of} · ${esc(l.stage.title)}</b><span>К концу этапа: ${esc(l.stage.result)}</span></div>` : '');
-  return fresh.map((l) => `${stage(l)}<section class="sk-les"><h2><a href="#/l/${esc(l.id)}">${esc(l.name)} · ${esc(l.title)}</a> <small>${count(l)}</small></h2><div class="list">${l.skills.map(skillHtml).join('')}</div></section>`).join('')
-    + (old.length ? `<section class="sk-les"><h2>Старые уроки<small>навыки не разобраны: связей нет</small></h2><div class="list">${old.map(oldHtml).join('')}</div></section>` : '');
+  return sec.lessons.map((l) => `${stage(l)}<section class="sk-les"><h2><a href="#/l/${esc(l.id)}">${esc(l.name)} · ${esc(l.title)}</a> <small>${count(l)}</small></h2><div class="list">${l.skills.map(skillHtml).join('')}</div></section>`).join('');
 }
 
 // сколько занятий занимает раздел: быстро это одно занятие на урок, подробно это ещё занятие на урок с дополнительными навыками
@@ -44,14 +40,14 @@ export async function render(app, query) {
   const want = query?.get('sk') || ''; // пришли из урока по связи: открыть этот навык
   app.innerHTML = `<main id="course" class="t-main sk-tree">
     <nav class="lp-crumbs" aria-label="Где вы"><a href="#/program">Программа курса</a><span>›</span><b>Дерево навыков</b></nav>
-    <p class="about">Навыков в курсе ${T.total}. В дереве ${T.linked}, начальных ${T.roots}. У остальных ${T.total - T.linked} связей нет: это темы тестов старых уроков.</p>
+    <p class="about">Навыков в курсе ${T.total}. Начальных ${T.roots}: с них начинают, каждый следующий стоит на пройденных.</p>
     <div class="pbar"><div class="tabs" id="tabs" role="tablist"></div></div>
     <p class="about" id="goal"></p>
     <p class="about" id="pace"></p>
     <div id="list"></div>
     <footer>${credit()}</footer></main>`;
   const draw = () => {
-    $('#tabs', app).innerHTML = T.sections.map((s) => `<button type="button" role="tab" aria-selected="${s.id === tab}" class="tab${s.id === tab ? ' on' : ''}" data-tab="${esc(s.id)}">${esc(s.name)} <small>${s.linked ? s.linked + ' из ' : ''}${s.total}</small></button>`).join('');
+    $('#tabs', app).innerHTML = T.sections.map((s) => `<button type="button" role="tab" aria-selected="${s.id === tab}" class="tab${s.id === tab ? ' on' : ''}" data-tab="${esc(s.id)}">${esc(s.name)} <small>${s.total}</small></button>`).join('');
     const sec = T.sections.find((s) => s.id === tab);
     $('#goal', app).textContent = sec.goal || '';
     $('#goal', app).hidden = !sec.goal;

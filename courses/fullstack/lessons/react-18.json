@@ -1,0 +1,10 @@
+{
+  "id": "react/18",
+  "title": "Demo Day: защита Frontend MVP",
+  "deck": "react/18",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["react.pitch", "react.answers", "react.deploy", "react.retro", "react.readme"],
+  "topics": {"pitch": ["react.pitch"], "answers": ["react.answers"], "deploy": ["react.deploy"], "retro": ["react.retro"]},
+  "quiz": {"parts": "react.pitch", "path": "react.pitch", "rehearse": "react.pitch", "answer": "react.answers", "dontknow": "react.answers", "rewrites": "react.deploy", "retro": "react.retro"}
+}

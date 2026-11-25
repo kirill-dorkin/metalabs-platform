@@ -1,0 +1,10 @@
+{
+  "id": "react/10",
+  "title": "Оптимизация и useRef",
+  "deck": "react/10",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["react.ref", "react.memo", "react.debounce", "react.measure", "react.lazy"],
+  "topics": {"ref": ["react.ref"], "memo": ["react.memo"], "debounce": ["react.debounce"], "measure": ["react.measure"]},
+  "quiz": {"norender": "react.ref", "focus": "react.ref", "usememo": "react.memo", "memoarrow": "react.memo", "debounce": "react.debounce", "measure": "react.measure"}
+}

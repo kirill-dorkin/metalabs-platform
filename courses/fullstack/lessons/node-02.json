@@ -1,0 +1,10 @@
+{
+  "id": "node/02",
+  "title": "HTTP и сервер на чистом Node.js",
+  "deck": "node/02",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["http.message", "node.server", "node.body", "http.test", "http.headers"],
+  "topics": {"http": ["http.message"], "server": ["node.server"], "body": ["node.body"], "test": ["http.test"]},
+  "quiz": {"parts": "http.message", "end": "node.server", "twice": "node.server", "pathname": "node.server", "body": "node.body", "bad": "node.body", "test": "http.test"}
+}

@@ -1,0 +1,10 @@
+{
+  "id": "ts/06",
+  "title": "TypeScript в браузере: DOM и fetch",
+  "deck": "ts/06",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["ts.dom", "ts.events", "ts.fetch", "ts.guard", "ts.vite", "ts.env"],
+  "topics": {"dom": ["ts.dom"], "events": ["ts.events"], "fetch": ["ts.fetch"], "guard": ["ts.guard"], "vite": ["ts.vite"]},
+  "quiz": {"null": "ts.dom", "byid": "ts.dom", "target": "ts.events", "json": "ts.fetch", "guard": "ts.guard", "bang": "ts.dom", "vite": "ts.vite"}
+}

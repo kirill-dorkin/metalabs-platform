@@ -1,0 +1,10 @@
+{
+  "id": "ts/05",
+  "title": "Классы и ООП",
+  "deck": "ts/05",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["ts.class", "ts.class.access", "ts.class.short", "ts.implements", "ts.di", "ts.class.extends", "ts.class.getter"],
+  "topics": {"class": ["ts.class"], "mods": ["ts.class.access"], "short": ["ts.class.short"], "implements": ["ts.implements"], "di": ["ts.di"], "static": ["ts.class.extends"]},
+  "quiz": {"this": "ts.class", "new": "ts.class", "private": "ts.class.access", "short": "ts.class.short", "implements": "ts.implements", "di": "ts.di", "static": "ts.class.extends"}
+}

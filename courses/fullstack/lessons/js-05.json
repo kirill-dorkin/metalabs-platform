@@ -1,0 +1,10 @@
+{
+  "id": "js/05",
+  "title": "Условия: if, else if, switch",
+  "deck": "js/05",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.if", "js.elseif", "js.if.truthy", "js.ternary", "js.switch", "js.if.nested"],
+  "topics": {"if": ["js.if"], "elseif": ["js.elseif"], "truthy": ["js.if.truthy"], "ternary": ["js.ternary"], "switch": ["js.switch"]},
+  "quiz": {"assign": "js.if", "order": "js.elseif", "separate": "js.elseif", "truthy": "js.if.truthy", "ternary": "js.ternary", "break": "js.switch", "strict": "js.switch"}
+}

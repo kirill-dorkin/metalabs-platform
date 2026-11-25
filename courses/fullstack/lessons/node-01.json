@@ -1,0 +1,10 @@
+{
+  "id": "node/01",
+  "title": "Node.js и TypeScript на сервере",
+  "deck": "node/01",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["node.env", "node.modules", "node.files", "node.cli", "node.npm.scripts"],
+  "topics": {"env": ["node.env"], "modules": ["node.modules"], "files": ["node.files"], "cli": ["node.cli"]},
+  "quiz": {"env": "node.env", "await": "node.files", "utf8": "node.files", "enoent": "node.files", "save": "node.files", "argv": "node.cli", "exit": "node.cli"}
+}

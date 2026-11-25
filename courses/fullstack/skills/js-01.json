@@ -1,0 +1,10 @@
+[
+{"id": "js.console", "title": "Консоль и console.log", "can": "Выводит значение в консоль командой console.log", "kind": "do", "needs": ["html.devtools"], "trap": "Ждут, что результат появится на странице, а он в консоли F12"},
+{"id": "js.string.quotes", "title": "Текст в кавычках", "can": "Пишет текст в кавычках: без них JS считает слово именем переменной", "kind": "rule", "needs": ["js.console"], "trap": "Забывают кавычки и получают «is not defined»"},
+{"id": "js.const", "title": "Переменная: const", "can": "Заводит переменную через const и объясняет, почему ей нельзя присвоить новое значение", "kind": "do", "needs": ["js.string.quotes"], "trap": "Пробуют изменить const и получают ошибку"},
+{"id": "js.let", "title": "Изменяемая переменная: let", "can": "Заводит переменную через let и меняет её значение без повторного let", "kind": "do", "needs": ["js.const"], "trap": "Пишут let второй раз, когда меняют значение"},
+{"id": "js.names", "title": "Имена переменных", "can": "Называет переменные по смыслу в camelCase и помнит, что регистр букв важен", "kind": "rule", "needs": ["js.const"], "trap": "Называют переменные a, b, x2 или путают age и Age"},
+{"id": "js.comment", "title": "Комментарий в JavaScript", "can": "Оставляет комментарий через // и объясняет, что JS его не выполняет", "kind": "do", "needs": ["js.console"], "trap": "Оставляют в файле закомментированный старый код"},
+{"id": "js.var", "title": "Старый var", "can": "Узнаёт var в чужом коде и объясняет, почему сейчас пишут const и let", "kind": "fact", "needs": ["js.let"], "trap": "Копируют var из старых примеров в свой код", "extra": true},
+{"id": "js.script", "title": "Файл скрипта на странице", "can": "Подключает файл script.js к странице тегом script перед закрывающим body", "kind": "do", "needs": ["js.console", "html.skeleton"], "trap": "Подключают скрипт в head и не находят элементы страницы", "tags": ["script"], "extra": true}
+]

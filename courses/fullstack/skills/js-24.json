@@ -1,0 +1,7 @@
+[
+{"id": "js.state.save", "title": "Состояние, отрисовка, сохранение", "can": "После каждого изменения состояния вызывает отрисовку и сохранение", "kind": "rule", "needs": ["js.render"], "trap": "Меняют состояние и забывают сохранить или перерисовать"},
+{"id": "js.storage", "title": "Память браузера: localStorage", "can": "Сохраняет и читает значение в localStorage и помнит, что там всё хранится строкой", "kind": "do", "needs": ["js.state.save", "js.convert"], "trap": "Кладут в localStorage пароль или токен"},
+{"id": "js.storage.json", "title": "Массивы и объекты через JSON", "can": "Сохраняет массив через JSON.stringify и читает через JSON.parse с запасным значением", "kind": "do", "needs": ["js.storage", "js.json", "js.falsy"], "trap": "Читают ключ, которого ещё нет, и получают ошибку на null"},
+{"id": "js.state.updates", "title": "Добавить, переключить, удалить", "can": "Меняет список в состоянии, не трогая старые объекты: spread, map и filter", "kind": "do", "needs": ["js.state.save", "js.immutable"], "trap": "Меняют объект прямо в массиве: отрисовка не замечает изменения"},
+{"id": "js.storage.session", "title": "Память до закрытия вкладки", "can": "Выбирает между localStorage и sessionStorage", "kind": "fact", "needs": ["js.storage"], "trap": "Хранят временное навсегда", "extra": true}
+]

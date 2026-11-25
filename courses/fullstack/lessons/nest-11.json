@@ -1,0 +1,10 @@
+{
+  "id": "nest/11",
+  "title": "Пользователи и хэширование паролей",
+  "deck": "nest/11",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["auth.hash", "auth.bcrypt", "auth.hash.private", "auth.email", "auth.login", "auth.lock", "auth.password.rules"],
+  "topics": {"hash": ["auth.hash"], "bcrypt": ["auth.bcrypt"], "select": ["auth.hash.private"], "email": ["auth.email"], "login": ["auth.login"], "brute": ["auth.lock"]},
+  "quiz": {"oneway": "auth.hash", "salt": "auth.hash", "compare": "auth.bcrypt", "await": "auth.bcrypt", "select": "auth.hash.private", "email": "auth.email", "message": "auth.login", "lock": "auth.lock"}
+}

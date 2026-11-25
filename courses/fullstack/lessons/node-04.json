@@ -1,0 +1,10 @@
+{
+  "id": "node/04",
+  "title": "Middleware и слоёная архитектура",
+  "deck": "node/04",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["express.middleware", "express.use.order", "express.errors", "server.layers", "express.async", "express.logger"],
+  "topics": {"mw": ["express.middleware"], "order": ["express.use.order"], "errors": ["express.errors"], "layers": ["server.layers"], "async": ["express.async"]},
+  "quiz": {"next": "express.middleware", "four": "express.errors", "order": "express.use.order", "service": "server.layers", "async": "express.async", "route": "express.use.order", "client": "express.errors"}
+}

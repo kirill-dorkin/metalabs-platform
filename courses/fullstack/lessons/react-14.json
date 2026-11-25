@@ -1,0 +1,10 @@
+{
+  "id": "react/14",
+  "title": "Свои хуки, Portals и Error Boundaries",
+  "deck": "react/14",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["react.hook", "react.portal", "react.boundary", "react.hook.storage"],
+  "topics": {"hook": ["react.hook"], "portal": ["react.portal"], "boundary": ["react.boundary"]},
+  "quiz": {"name": "react.hook", "shared": "react.hook", "asconst": "react.hook", "portal": "react.portal", "stop": "react.portal", "class": "react.boundary", "catches": "react.boundary"}
+}

@@ -1,0 +1,10 @@
+{
+  "id": "nest/05",
+  "title": "Жизненный цикл запроса",
+  "deck": "nest/05",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["nest.lifecycle", "nest.middleware", "nest.guard", "nest.interceptor", "nest.pipe.custom", "nest.filter", "nest.decorator.custom", "nest.logger"],
+  "topics": {"order": ["nest.lifecycle"], "middleware": ["nest.middleware"], "guard": ["nest.guard"], "interceptor": ["nest.interceptor"], "pipe": ["nest.pipe.custom"], "filter": ["nest.filter"], "decorators": ["nest.decorator.custom"]},
+  "quiz": {"order": "nest.lifecycle", "pipestop": "nest.pipe.custom", "next": "nest.middleware", "codes": "nest.guard", "intercept": "nest.interceptor", "wrap": "nest.interceptor", "catch": "nest.filter", "public": "nest.decorator.custom"}
+}

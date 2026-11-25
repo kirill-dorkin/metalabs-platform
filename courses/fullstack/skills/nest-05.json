@@ -1,0 +1,10 @@
+[
+{"id": "nest.lifecycle", "title": "Порядок обработки запроса", "can": "Называет порядок: middleware, guard, interceptor, pipe, обработчик, фильтр", "kind": "rule", "needs": ["nest.validation", "express.middleware"], "trap": "Ищут проверку доступа в pipe"},
+{"id": "nest.middleware", "title": "Middleware в Nest", "can": "Подключает middleware к маршрутам модуля", "kind": "do", "needs": ["nest.lifecycle"], "trap": "Забывают next: запросы висят"},
+{"id": "nest.guard", "title": "Проверка доступа: guard", "can": "Пускает или не пускает запрос и отличает «не вошёл» от «нельзя»", "kind": "do", "needs": ["nest.lifecycle", "rest.codes"], "trap": "Отвечают 403 тому, кто просто не вошёл"},
+{"id": "nest.interceptor", "title": "До и после обработчика: interceptor", "can": "Оборачивает ответ, меряет время или отвечает из кэша", "kind": "do", "needs": ["nest.lifecycle"], "trap": "Ждут, что обёртка ответа применится и к ошибке"},
+{"id": "nest.pipe.custom", "title": "Свой pipe", "can": "Пишет свой pipe для проверки и преобразования параметра", "kind": "do", "needs": ["nest.pipes"], "trap": "Дублируют одну и ту же проверку id в каждом обработчике"},
+{"id": "nest.filter", "title": "Фильтр исключений", "can": "Приводит все ошибки к одному виду ответа", "kind": "do", "needs": ["nest.exceptions", "express.errors"], "trap": "Ловят только HttpException: обычная ошибка уходит как есть"},
+{"id": "nest.decorator.custom", "title": "Свои декораторы", "can": "Помечает маршрут своей меткой и читает её в guard", "kind": "do", "needs": ["nest.guard"], "trap": "Ставят метку и не читают её в guard"},
+{"id": "nest.logger", "title": "Журнал в Nest", "can": "Пишет в журнал время и результат каждого запроса", "kind": "do", "needs": ["nest.interceptor"], "trap": "Оставляют console.log по всему коду", "extra": true}
+]

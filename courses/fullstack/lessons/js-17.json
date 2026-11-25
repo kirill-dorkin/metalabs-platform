@@ -1,0 +1,10 @@
+{
+  "id": "js/17",
+  "title": "Формы и ввод пользователя",
+  "deck": "js/17",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.form.submit", "js.form.read", "js.form.validate", "js.form.live", "js.form.data"],
+  "topics": {"submit": ["js.form.submit"], "read": ["js.form.read"], "validate": ["js.form.validate"], "live": ["js.form.live"]},
+  "quiz": {"reload": "js.form.submit", "where": "js.form.submit", "number": "js.form.read", "checkbox": "js.form.read", "spaces": "js.form.validate", "return": "js.form.validate", "live": "js.form.live"}
+}

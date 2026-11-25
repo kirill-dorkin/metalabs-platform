@@ -1,0 +1,8 @@
+[
+{"id": "js.foreach", "title": "Сделать для каждого: forEach", "can": "Выполняет действие для каждого элемента через forEach", "kind": "do", "needs": ["js.function.value", "js.for.array"], "trap": "Ждут, что forEach вернёт новый массив"},
+{"id": "js.map", "title": "Преобразовать каждый: map", "can": "Получает новый массив, преобразуя каждый элемент", "kind": "do", "needs": ["js.foreach", "js.arrow"], "trap": "Ставят фигурные скобки в стрелке и забывают return: массив из undefined"},
+{"id": "js.filter", "title": "Отобрать: filter", "can": "Отбирает элементы по условию в новый массив", "kind": "do", "needs": ["js.map", "js.compare"], "trap": "Ждут один элемент, а filter всегда возвращает массив"},
+{"id": "js.reduce", "title": "Свести к одному значению: reduce", "can": "Считает сумму массива через reduce с начальным значением", "kind": "do", "needs": ["js.map"], "trap": "Забывают начальное значение, когда складывают свойства объектов"},
+{"id": "js.array.choose", "title": "Какой метод выбрать", "can": "Выбирает метод под задачу и соединяет методы в цепочку", "kind": "rule", "needs": ["js.filter", "js.reduce"], "trap": "Берут forEach с push там, где нужен map или filter"},
+{"id": "js.sort", "title": "Сортировка: sort", "can": "Сортирует числа и строки, передавая в sort функцию сравнения", "kind": "do", "needs": ["js.map"], "trap": "Сортируют числа без функции: 10 оказывается раньше 9", "extra": true}
+]

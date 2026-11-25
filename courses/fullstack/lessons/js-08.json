@@ -1,0 +1,10 @@
+{
+  "id": "js/08",
+  "title": "Строки",
+  "deck": "js/08",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.string.index", "js.string.methods", "js.string.slice", "js.template", "js.string.pad"],
+  "topics": {"index": ["js.string.index"], "methods": ["js.string.methods"], "slice": ["js.string.slice"], "template": ["js.template"]},
+  "quiz": {"last": "js.string.index", "length": "js.string.index", "immutable": "js.string.methods", "case": "js.string.methods", "slice": "js.string.slice", "notfound": "js.string.slice", "replace": "js.string.slice", "template": "js.template"}
+}

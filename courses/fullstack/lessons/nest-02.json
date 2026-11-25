@@ -1,0 +1,10 @@
+{
+  "id": "nest/02",
+  "title": "Контроллеры и маршруты: полный CRUD",
+  "deck": "nest/02",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["nest.crud", "rest.put.patch", "nest.pipes", "rest.paging", "rest.nested", "rest.codes", "rest.sort.filter"],
+  "topics": {"rest": ["nest.crud"], "putpatch": ["rest.put.patch"], "pipes": ["nest.pipes"], "paging": ["rest.paging"], "nested": ["rest.nested"], "codes": ["rest.codes"]},
+  "quiz": {"rest": "nest.crud", "put": "rest.put.patch", "zero": "rest.put.patch", "order": "nest.pipes", "enum": "nest.pipes", "paging": "rest.paging", "nested": "rest.nested", "codes": "rest.codes"}
+}

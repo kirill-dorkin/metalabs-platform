@@ -1,0 +1,10 @@
+{
+  "id": "js/14",
+  "title": "DOM: поиск элементов",
+  "deck": "js/14",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.dom", "js.dom.query", "js.dom.null", "js.dom.queryall", "js.dom.read", "js.dom.defer", "js.dom.closest"],
+  "topics": {"dom-tree": ["js.dom"], "qs": ["js.dom.query"], "null": ["js.dom.null"], "qsa": ["js.dom.queryall"], "read": ["js.dom.read"], "defer": ["js.dom.defer"]},
+  "quiz": {"dom": "js.dom", "first": "js.dom.query", "selector": "js.dom.query", "nulled": "js.dom.null", "all": "js.dom.queryall", "sum": "js.dom.read", "defer": "js.dom.defer"}
+}

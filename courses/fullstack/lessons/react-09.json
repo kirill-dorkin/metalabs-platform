@@ -1,0 +1,10 @@
+{
+  "id": "react/09",
+  "title": "Context API",
+  "deck": "react/09",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["react.context.why", "react.context", "react.context.hook", "react.context.when", "react.context.split"],
+  "topics": {"drilling": ["react.context.why"], "parts": ["react.context"], "hook": ["react.context.hook"], "when": ["react.context.when"]},
+  "quiz": {"drilling": "react.context.why", "parts": "react.context", "noprovider": "react.context", "hook": "react.context.hook", "rerender": "react.context.when", "when": "react.context.when"}
+}

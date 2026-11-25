@@ -1,0 +1,10 @@
+{
+  "id": "git/01",
+  "title": "Локальный репозиторий",
+  "deck": "git/01",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["git.what", "git.init", "git.status", "git.add", "git.commit", "git.log", "git.diff", "git.restore", "git.ignore", "git.message", "git.amend", "git.untrack"],
+  "topics": {"idea": ["git.what", "git.init"], "cycle": ["git.status", "git.add", "git.commit"], "history": ["git.log", "git.diff", "git.restore"], "hygiene": ["git.ignore", "git.message"]},
+  "quiz": {"git-github": "git.what", "not-repo": "git.init", "only-staged": "git.add", "status-codes": "git.status", "order": "git.commit", "log-order": "git.log", "restore": "git.restore", "ignore": "git.ignore", "message": "git.message"}
+}

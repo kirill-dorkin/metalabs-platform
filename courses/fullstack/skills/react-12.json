@@ -1,0 +1,8 @@
+[
+{"id": "redux.provider", "title": "Подключить хранилище к приложению", "can": "Оборачивает приложение в Provider и берёт свои хуки с типами", "kind": "do", "needs": ["redux.store", "react.context"], "trap": "Забывают Provider и получают ошибку про контекст"},
+{"id": "redux.selector", "title": "Взять нужное: useSelector", "can": "Берёт из хранилища только нужный кусок, чтобы не перерисовываться зря", "kind": "do", "needs": ["redux.provider"], "trap": "Берут всё состояние целиком: компонент перерисовывается от любого изменения"},
+{"id": "redux.where", "title": "Хранилище или useState", "can": "Решает, что положить в общее хранилище, а что оставить в компоненте", "kind": "rule", "needs": ["redux.selector", "react.state"], "trap": "Кладут в хранилище текст из поля ввода"},
+{"id": "redux.create.selector", "title": "Запомнить вычисление: createSelector", "can": "Запоминает селектор, который строит новый массив", "kind": "do", "needs": ["redux.selector", "react.memo"], "trap": "Возвращают из селектора новый массив при каждом вызове"},
+{"id": "redux.devtools", "title": "Redux DevTools", "can": "Смотрит в инструментах список действий и состояние после каждого", "kind": "do", "needs": ["redux.cycle"], "trap": "Ищут ошибку через console.log в редьюсере"},
+{"id": "redux.persist", "title": "Сохранить хранилище между визитами", "can": "Сохраняет часть хранилища в localStorage и восстанавливает при запуске", "kind": "do", "needs": ["redux.store", "js.storage.json"], "trap": "Сохраняют всё хранилище целиком, вместе с временным", "extra": true}
+]

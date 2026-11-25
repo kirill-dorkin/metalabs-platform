@@ -1,0 +1,8 @@
+[
+{"id": "ts.interface", "title": "Описание объекта: interface", "can": "Описывает форму объекта через interface: какие свойства и каких типов", "kind": "do", "needs": ["ts.annotation", "js.object"], "trap": "Забывают свойство или добавляют лишнее: TypeScript не пропускает"},
+{"id": "ts.optional", "title": "Необязательное и неизменяемое", "can": "Отмечает необязательное свойство знаком ? и неизменяемое словом readonly", "kind": "do", "needs": ["ts.interface"], "trap": "Читают необязательное свойство без проверки на undefined"},
+{"id": "ts.nested", "title": "Вложенные типы и массивы объектов", "can": "Описывает объект внутри объекта и массив объектов", "kind": "do", "needs": ["ts.interface", "js.object.list"], "trap": "Описывают вложенный объект словом object"},
+{"id": "ts.type", "title": "type или interface", "can": "Выбирает между type и interface и знает, что объединение и псевдоним простого типа умеет только type", "kind": "rule", "needs": ["ts.interface"], "trap": "Спорят, что лучше, вместо одного правила на проект"},
+{"id": "ts.record", "title": "Словарь: Record", "can": "Описывает объект-словарь, где ключи заранее не известны", "kind": "do", "needs": ["ts.type"], "trap": "Описывают словарь через any"},
+{"id": "ts.extends.interface", "title": "Расширить описание", "can": "Строит новое описание на основе старого через extends", "kind": "do", "needs": ["ts.interface"], "trap": "Копируют все свойства в новый интерфейс", "extra": true}
+]

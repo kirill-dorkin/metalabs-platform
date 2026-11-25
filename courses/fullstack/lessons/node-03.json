@@ -1,0 +1,10 @@
+{
+  "id": "node/03",
+  "title": "Express: маршруты и REST API",
+  "deck": "node/03",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["express.routes", "express.params", "express.query", "express.body", "express.order", "rest.rules", "express.router"],
+  "topics": {"routes": ["express.routes"], "params": ["express.params"], "query": ["express.query"], "body": ["express.body"], "order": ["express.order"], "rest": ["rest.rules"]},
+  "quiz": {"match": "express.routes", "num": "express.params", "query": "express.query", "body": "express.body", "fallback": "express.order", "rest": "rest.rules", "hang": "rest.rules"}
+}

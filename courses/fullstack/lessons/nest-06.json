@@ -1,0 +1,10 @@
+{
+  "id": "nest/06",
+  "title": "Безопасность и загрузка файлов",
+  "deck": "nest/06",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["nest.security", "nest.throttle", "nest.upload", "nest.upload.validate", "nest.upload.storage", "nest.upload.serve", "nest.upload.image"],
+  "topics": {"headers": ["nest.security"], "throttle": ["nest.throttle"], "upload": ["nest.upload"], "validate": ["nest.upload.validate"], "storage": ["nest.upload.storage"], "serve": ["nest.upload.serve"]},
+  "quiz": {"cors": "nest.security", "guard": "nest.throttle", "429": "nest.throttle", "trust": "nest.upload", "magic": "nest.upload.validate", "name": "nest.upload.storage", "cleanup": "nest.upload.storage", "stream": "nest.upload.serve"}
+}

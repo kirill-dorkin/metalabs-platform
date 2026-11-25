@@ -1,0 +1,7 @@
+[
+{"id": "js.string.index", "title": "Символы строки: индекс и length", "can": "Берёт символ строки по индексу с нуля и её длину", "kind": "do", "needs": ["js.string.quotes"], "trap": "Берут последний символ как word[word.length]"},
+{"id": "js.string.methods", "title": "Регистр, пробелы, поиск", "can": "Приводит строку к одному регистру, убирает пробелы и ищет в ней текст: toLowerCase, trim, includes", "kind": "do", "needs": ["js.string.index"], "trap": "Ждут, что метод изменит саму строку, а он возвращает новую"},
+{"id": "js.string.slice", "title": "Вырезать и заменить", "can": "Вырезает часть строки и заменяет текст: slice, indexOf, replace", "kind": "do", "needs": ["js.string.methods"], "trap": "Не проверяют, что indexOf вернул -1"},
+{"id": "js.template", "title": "Шаблонная строка", "can": "Подставляет значения в текст через обратные кавычки и ${}", "kind": "do", "needs": ["js.string.concat"], "trap": "Пишут ${} в обычных кавычках"},
+{"id": "js.string.pad", "title": "Дополнить строку до длины", "can": "Дополняет строку до нужной длины: padStart", "kind": "do", "needs": ["js.string.methods"], "trap": "Дописывают нули циклом", "extra": true}
+]

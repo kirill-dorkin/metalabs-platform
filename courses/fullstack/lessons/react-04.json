@@ -1,0 +1,10 @@
+{
+  "id": "react/04",
+  "title": "Списки и ключи",
+  "deck": "react/04",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["react.list", "react.key", "react.derived", "react.list.update", "react.list.empty"],
+  "topics": {"map": ["react.list"], "key": ["react.key"], "filter": ["react.derived"], "update": ["react.list.update"]},
+  "quiz": {"empty": "react.list", "keyid": "react.key", "index": "react.key", "random": "react.key", "filter": "react.derived", "sort": "react.derived", "update": "react.list.update"}
+}

@@ -1,0 +1,9 @@
+[
+{"id": "express.routes", "title": "Маршрут: метод и путь", "can": "Описывает маршрут в Express: метод, путь и обработчик", "kind": "do", "needs": ["node.server"], "trap": "Пишут один обработчик на все методы и разбирают их вручную"},
+{"id": "express.params", "title": "Параметр пути", "can": "Читает параметр из пути и превращает его в число", "kind": "do", "needs": ["express.routes", "js.strict"], "trap": "Сравнивают число со строкой из адреса и ничего не находят"},
+{"id": "express.query", "title": "Параметры после знака вопроса", "can": "Читает параметры поиска из req.query", "kind": "do", "needs": ["express.routes"], "trap": "Ищут параметры поиска в req.params"},
+{"id": "express.body", "title": "Тело запроса в Express", "can": "Подключает разбор JSON и читает тело из req.body", "kind": "do", "needs": ["express.routes", "node.body"], "trap": "Забывают подключить разбор JSON: тело undefined"},
+{"id": "express.order", "title": "Порядок маршрутов и 404", "can": "Ставит общий обработчик «не найдено» после всех маршрутов", "kind": "rule", "needs": ["express.routes"], "trap": "Ставят общий обработчик первым: до маршрутов дело не доходит"},
+{"id": "rest.rules", "title": "REST: методы и коды", "can": "Выбирает метод и код ответа по смыслу действия: получить, создать, изменить, удалить", "kind": "rule", "needs": ["express.body", "http.message"], "trap": "Создают запись через GET и отвечают 200 на всё"},
+{"id": "express.router", "title": "Маршруты по файлам", "can": "Выносит маршруты одного ресурса в отдельный файл", "kind": "do", "needs": ["express.routes", "js.export"], "trap": "Держат сто маршрутов в одном файле", "extra": true}
+]

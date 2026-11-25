@@ -1,0 +1,8 @@
+[
+{"id": "js.event", "title": "Слушать событие: addEventListener", "can": "Вешает на элемент обработчик клика через addEventListener", "kind": "do", "needs": ["js.dom.query", "js.function.value"], "trap": "Вешают обработчик на список элементов и получают «is not a function»"},
+{"id": "js.event.pass", "title": "Передать функцию, а не вызвать", "can": "Передаёт в обработчик саму функцию, без скобок", "kind": "rule", "needs": ["js.event"], "trap": "Пишут hello() в addEventListener: функция срабатывает сразу при загрузке"},
+{"id": "js.event.object", "title": "Объект события", "can": "Узнаёт из объекта события, на каком элементе оно произошло: event.target", "kind": "do", "needs": ["js.event"], "trap": "Ищут нажатый элемент заново через querySelector"},
+{"id": "js.event.input", "title": "Ввод с клавиатуры: input и keydown", "can": "Реагирует на ввод в поле и читает его значение через value", "kind": "do", "needs": ["js.event.object", "html.input"], "trap": "Читают значение поля один раз при загрузке страницы"},
+{"id": "js.event.when", "title": "Когда выполняется обработчик", "can": "Объясняет порядок: код обработчика выполняется позже, в момент события", "kind": "rule", "needs": ["js.event.pass", "js.scope.outer"], "trap": "Заводят счётчик внутри обработчика: он каждый раз начинается заново"},
+{"id": "js.event.delegate", "title": "Один обработчик на список", "can": "Вешает один обработчик на родителя и узнаёт нажатый элемент через target", "kind": "do", "needs": ["js.event.object", "js.dom.queryall"], "trap": "Вешают обработчик на каждую из ста карточек", "extra": true}
+]

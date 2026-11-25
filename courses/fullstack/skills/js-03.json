@@ -1,0 +1,10 @@
+[
+{"id": "js.mod", "title": "Остаток от деления: %", "can": "Находит остаток от деления и проверяет чётность через % 2", "kind": "do", "needs": ["js.types"], "trap": "Путают остаток с процентами"},
+{"id": "js.precedence", "title": "Порядок действий", "can": "Расставляет скобки и предсказывает порядок вычисления выражения", "kind": "rule", "needs": ["js.types"], "trap": "Считают среднее без скобок: a + b / 2"},
+{"id": "js.assign.short", "title": "Короткая запись: += и ++", "can": "Меняет переменную короткой записью: +=, -=, ++", "kind": "do", "needs": ["js.let"], "trap": "Пишут score + 1 и ждут, что переменная изменится"},
+{"id": "js.math", "title": "Округление: Math", "can": "Округляет число в нужную сторону: Math.round, Math.floor, Math.ceil", "kind": "do", "needs": ["js.types"], "trap": "Берут round там, где нужно ceil: 3,25 автобуса это четыре автобуса"},
+{"id": "js.tofixed", "title": "Деньги: дроби и toFixed", "can": "Показывает сумму с двумя знаками через toFixed и помнит, что он возвращает строку", "kind": "do", "needs": ["js.math"], "trap": "Сравнивают 0.1 + 0.2 с 0.3 и получают false"},
+{"id": "js.parse", "title": "Число из текста: parseInt и parseFloat", "can": "Достаёт число из строки вроде \"42px\"", "kind": "do", "needs": ["js.convert"], "trap": "Ждут число от parseInt(\"px42\"), а получают NaN"},
+{"id": "js.math.random", "title": "Случайное число", "can": "Получает случайное целое в нужном диапазоне: Math.random и Math.floor", "kind": "do", "needs": ["js.math"], "trap": "Получают дробное число и не знают, что с ним делать", "extra": true},
+{"id": "js.math.minmax", "title": "Наибольшее и наименьшее", "can": "Находит наибольшее и наименьшее из чисел: Math.max и Math.min", "kind": "do", "needs": ["js.math"], "trap": "Пишут цепочку if там, где хватит Math.max", "extra": true}
+]

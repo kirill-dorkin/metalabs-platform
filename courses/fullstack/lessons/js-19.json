@@ -1,0 +1,10 @@
+{
+  "id": "js/19",
+  "title": "Мини-проект: каталог и корзина",
+  "deck": "js/19",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.state", "js.render", "js.state.logic", "js.dom.types", "js.state.count"],
+  "topics": {"arch": ["js.state"], "render": ["js.render"], "logic": ["js.state.logic"], "types": ["js.dom.types"]},
+  "quiz": {"norender": "js.state", "double": "js.render", "remove": "js.render", "constcart": "js.state.logic", "id": "js.dom.types", "total": "js.state.logic", "order": "js.state"}
+}

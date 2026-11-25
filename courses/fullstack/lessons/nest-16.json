@@ -1,0 +1,10 @@
+{
+  "id": "nest/16",
+  "title": "Финальный хакатон: безопасный FullStack",
+  "deck": "nest/16",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["final.setup", "final.access", "final.client", "final.team", "final.readme"],
+  "topics": {"setup": ["final.setup"], "access": ["final.access"], "client": ["final.client"], "team": ["final.team"]},
+  "quiz": {"first": "final.setup", "whitelist": "final.setup", "button": "final.access", "public": "final.access", "owner": "final.access", "contract": "final.client", "logout": "final.client", "freeze": "final.team"}
+}

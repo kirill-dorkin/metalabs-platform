@@ -1,0 +1,10 @@
+{
+  "id": "js/03",
+  "title": "Операторы и математика",
+  "deck": "js/03",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.mod", "js.precedence", "js.assign.short", "js.math", "js.tofixed", "js.parse", "js.math.random", "js.math.minmax"],
+  "topics": {"mod": ["js.mod"], "order": ["js.precedence"], "short": ["js.assign.short"], "math": ["js.math"], "money": ["js.tofixed"], "parse": ["js.parse"]},
+  "quiz": {"mod": "js.mod", "even": "js.mod", "order": "js.precedence", "short": "js.assign.short", "ceil": "js.math", "round": "js.math", "tofixed": "js.tofixed", "parse": "js.parse"}
+}

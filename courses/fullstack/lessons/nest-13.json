@@ -1,0 +1,10 @@
+{
+  "id": "nest/13",
+  "title": "Роли и права доступа",
+  "deck": "nest/13",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["roles.where", "roles.guard", "roles.status", "roles.policy", "roles.fresh", "roles.admin.seed"],
+  "topics": {"role": ["roles.where"], "guard": ["roles.guard"], "status": ["roles.status"], "owner": ["roles.policy"], "fresh": ["roles.fresh"]},
+  "quiz": {"where": "roles.where", "register": "roles.where", "order": "roles.guard", "nomark": "roles.guard", "code": "roles.status", "owner": "roles.policy", "policy": "roles.policy", "stale": "roles.fresh"}
+}

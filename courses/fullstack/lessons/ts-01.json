@@ -1,0 +1,10 @@
+{
+  "id": "ts/01",
+  "title": "Зачем TypeScript и первая настройка",
+  "deck": "ts/01",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["ts.why", "ts.annotation", "ts.infer", "ts.function.types", "ts.any", "ts.check", "ts.tsconfig"],
+  "topics": {"why": ["ts.why"], "annot": ["ts.annotation"], "infer": ["ts.infer"], "funcs": ["ts.function.types"], "any": ["ts.any"], "setup": ["ts.check"]},
+  "quiz": {"when": "ts.why", "case": "ts.annotation", "array": "ts.annotation", "infer": "ts.infer", "param": "ts.function.types", "any": "ts.any", "check": "ts.check"}
+}

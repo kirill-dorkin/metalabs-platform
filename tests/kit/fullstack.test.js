@@ -21,8 +21,8 @@ const { src, pack, issues } = await build(DIR);
 test('Full Stack: пакет собирается без ошибок: 86 готовых уроков и вводный урок', () => {
   assert.deepEqual(errorsOf(issues).map((e) => e.where + ': ' + e.text), []);
   assert.equal(Object.keys(pack.lessons).length, 88);
-  assert.equal(Object.values(pack.lessons).filter((l) => l.legacy).length, 73, 'вводный урок и раздел HTML&CSS расписаны по навыкам');
-  assert.equal(Object.values(pack.lessons).filter((l) => l.draft).length, 12, 'HTML&CSS #2–13: навыки продуманы, материалы пока старые');
+  assert.equal(Object.values(pack.lessons).filter((l) => l.legacy).length, 0, 'старых уроков нет: весь курс расписан по навыкам');
+  assert.equal(Object.values(pack.lessons).filter((l) => l.draft).length, 85, 'все уроки, кроме первых трёх: навыки продуманы, презентация пока старая');
   assert.ok(Object.keys(pack.skills).length >= 400);
   assert.ok(Object.keys(pack.items).length >= 700);
 });
@@ -50,15 +50,16 @@ test('Full Stack: карта из 112 занятий, тестирования �
 });
 
 test('мост: имена навыков и упражнений старых уроков постоянные (по ним уже записаны ответы учеников)', () => {
-  assert.equal(pack.skills['git/02:remote'].title, 'Удалённый репозиторий');
-  assert.equal(pack.skills['git/02:remote'].lesson, 'git/02');
-  assert.equal(pack.skills['git/02:remote'].legacy, true);
+  // 26.11: расписан весь курс. Тем старых тестов как навыков больше нет; упражнения остались под своими именами
+  assert.equal(pack.skills['git/02:remote'], undefined);
+  assert.equal(pack.items['git/02#origin'].skill, 'git.remote');
+  assert.equal(pack.lessons['git/02'].quiz.origin, 'git.remote');
   // урок расписали по навыкам: упражнение осталось под своим именем и перешло к новому навыку, старого навыка-темы больше нет
   assert.equal(pack.items['html/02#mojibake'].lesson, 'html/02');
   assert.equal(pack.items['html/02#mojibake'].skill, 'html.charset');
   assert.equal(pack.lessons['html/02'].quiz['first-line'], 'html.doctype', 'по этой записи прежние ответы теста урока идут в новый навык, даже когда он переехал на другое занятие');
   assert.equal(pack.skills['html/02:skeleton'], undefined);
-  assert.equal(pack.items['js/22#order'].skill, 'js/22:timeout');
+  assert.equal(pack.items['js/22#order'].skill, 'js.timeout');
   assert.equal(pack.lessons['html/02'].name, 'HTML&CSS #2');
   assert.equal(pack.lessons['git/02'].name, 'Git #2');
   assert.deepEqual(pack.lessons['html/02'].practice.map((p) => p.step), ['guided', 'solo', 'home', 'solo']);
@@ -345,12 +346,13 @@ test('занятие как нарезка темы: не успели, знач
 
 test('дерево развития: раздел, урок, навык; у навыка видно, на чём он стоит, что открывает и всё, что нужно знать до него', () => {
   const t = tree(pack);
-  assert.deepEqual([t.total, t.linked, t.roots], [535, 188, 4], 'в дереве вводный урок и весь раздел HTML&CSS, начальных четыре');
+  assert.deepEqual([t.total, t.linked, t.roots], [640, 640, 4], 'в дереве весь курс, начальных навыков четыре: всё остальное на чём-то стоит');
   assert.deepEqual(t.sections.map((s) => s.name), ['Старт', 'HTML&CSS', 'Git & GitHub', 'JavaScript', 'TypeScript', 'React', 'Node.js', 'NestJS']);
-  assert.deepEqual(t.sections.map((s) => s.linked), [19, 169, 0, 0, 0, 0, 0, 0], 'старые уроки в дерево не входят');
+  assert.deepEqual(t.sections.map((s) => s.linked), [19, 169, 43, 144, 38, 97, 28, 102], 'каждый навык каждого раздела стоит в дереве');
+  assert.deepEqual(t.sections.map((s) => s.extra), [0, 61, 8, 29, 6, 18, 5, 16], 'дополнительные навыки есть в каждом разделе, кроме вводного');
   const html = t.sections[1], first = html.lessons[0];
   assert.equal(first.name, 'HTML&CSS #1');
-  assert.ok(!first.old && !html.lessons[1].old && t.sections[2].lessons[0].old, 'HTML&CSS расписан по навыкам, Git ещё старый');
+  assert.ok(t.sections.every((s) => s.lessons.every((l) => !l.old)), 'старых уроков в курсе нет');
   const second = t.sections[0].lessons[1], cycle = second.skills.find((s) => s.id === 'start.cycle');
   assert.deepEqual(cycle.needs.map((x) => x.title), ['Открыть папку в VS Code', 'Файл страницы и расширение .html']);
   assert.ok(cycle.needs.every((x) => !x.lesson), 'основа из того же урока: урок не называем');
@@ -363,7 +365,7 @@ test('дерево развития: раздел, урок, навык; у на
   const tag = t.sections[0].lessons[0].skills[0];
   assert.deepEqual([tag.id, tag.linked, tag.needs.length], ['html.tag', true, 0], 'начальный навык: ни на чём не стоит, но открывает другие');
   assert.ok(tag.opens.some((x) => x.id === 'html.comment' && x.lesson === 'HTML&CSS #1'), 'открывает навык следующего урока');
-  assert.ok(t.sections[2].lessons[0].skills.every((s) => !s.linked), 'у навыков старого урока связей нет');
+  assert.ok(t.sections.every((s) => s.linked === s.total));
 });
 
 // 26.11 (Кирилл: «первая неделя должна быть больше ознакомительно. Не нужно сильно давить. Туда ещё люди будут записываться»)
@@ -519,7 +521,10 @@ test('урок у преподавателя: список навыков уро
   assert.deepEqual(seven.entry.map((x) => x.id), ['html.tag', 'html.tag.close', 'html.element', 'css.role', 'css.rule', 'css.color', 'css.units.px']);
   const passed = ['start/01', 'start/02', 'html/01', 'html/02', 'html/03', 'html/04', 'html/05', 'html/06'].flatMap((l) => pack.lessons[l].skills).filter((id) => !pack.skills[id].extra).length;
   assert.equal(passed, 70);
-  assert.equal(lessonSkills(pack, 'git/01').old, true, 'старый урок: навыки это темы его теста');
+  // слияние групп: порог входа считается и через разделы. В Git нужна только папка проекта, в NestJS #12 всё, на чём стоит вход по токену
+  const git = lessonSkills(pack, 'git/01');
+  assert.deepEqual([git.old, git.draft, git.core.length, git.extra.length, git.entry.map((x) => x.id)], [undefined, true, 10, 2, ['start.folder']]);
+  assert.equal(lessonSkills(pack, 'nest/12').entry.length, 137);
   assert.equal(lessonSkills(pack, 'html/99'), null);
 });
 
@@ -537,6 +542,5 @@ test('занятие урока: первое собрано из обязате
   assert.equal(deck(pack, 'html/01').meta.plan.skills, 7, 'у урока без дополнительных навыков занятие одно, как раньше');
   // материалы дополнительных навыков ещё не написаны: движок называет это замечанием, сборку не останавливает
   const todo = issues.filter((i) => i.level === 'warn' && i.text.includes('материалы не дописаны'));
-  assert.equal(todo.filter((i) => i.text.startsWith('дополнительный навык')).length, 61);
-  assert.ok(todo.every((i) => i.where.startsWith('html/')));
+  assert.equal(todo.filter((i) => i.text.startsWith('дополнительный навык')).length, 143);
 });

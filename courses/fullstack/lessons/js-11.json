@@ -1,0 +1,10 @@
+{
+  "id": "js/11",
+  "title": "Объекты",
+  "deck": "js/11",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.object", "js.object.brackets", "js.object.nested", "js.object.list", "js.object.keys", "js.object.method"],
+  "topics": {"object": ["js.object"], "brackets": ["js.object.brackets"], "nested": ["js.object.nested"], "list": ["js.object.list"], "keys": ["js.object.keys"]},
+  "quiz": {"syntax": "js.object", "missing": "js.object", "keyvar": "js.object.brackets", "nested": "js.object.nested", "list": "js.object.list", "constobj": "js.object", "in": "js.object.keys"}
+}

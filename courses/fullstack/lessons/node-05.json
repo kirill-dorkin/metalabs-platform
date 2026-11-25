@@ -1,0 +1,10 @@
+{
+  "id": "node/05",
+  "title": "Валидация, ошибки и безопасность",
+  "deck": "node/05",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["zod.schema", "zod.validate", "server.security", "server.secrets", "server.rate"],
+  "topics": {"zod": ["zod.schema"], "validate": ["zod.validate"], "security": ["server.security"], "secrets": ["server.secrets"]},
+  "quiz": {"type": "zod.schema", "safeparse": "zod.schema", "coerce": "zod.validate", "cors": "server.security", "limit": "server.security", "env": "server.secrets", "front": "zod.validate"}
+}

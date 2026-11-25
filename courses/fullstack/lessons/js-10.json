@@ -1,0 +1,10 @@
+{
+  "id": "js/10",
+  "title": "Циклы",
+  "deck": "js/10",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.for", "js.for.array", "js.while", "js.break", "js.for.nested", "js.for.of"],
+  "topics": {"for": ["js.for"], "array": ["js.for.array"], "while": ["js.while"], "break": ["js.break"], "nested": ["js.for.nested"]},
+  "quiz": {"range": "js.for", "le": "js.for.array", "sum": "js.for.array", "while": "js.while", "infinite": "js.while", "continue": "js.break", "nested": "js.for.nested"}
+}

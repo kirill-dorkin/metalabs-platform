@@ -1,0 +1,10 @@
+{
+  "id": "react/13",
+  "title": "Асинхронность в Redux: createAsyncThunk",
+  "deck": "react/13",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["redux.thunk", "redux.thunk.status", "redux.thunk.reducers", "redux.thunk.args", "redux.thunk.unwrap", "redux.rtk.query"],
+  "topics": {"thunk": ["redux.thunk"], "status": ["redux.thunk.status"], "extra": ["redux.thunk.reducers"], "args": ["redux.thunk.args"], "unwrap": ["redux.thunk.unwrap"]},
+  "quiz": {"where": "redux.thunk", "three": "redux.thunk.status", "404": "redux.thunk", "extra": "redux.thunk.reducers", "reject": "redux.thunk.args", "unwrap": "redux.thunk.unwrap", "effect": "redux.thunk"}
+}

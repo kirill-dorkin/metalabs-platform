@@ -1,0 +1,9 @@
+[
+{"id": "react.effect", "title": "Побочный эффект: useEffect", "can": "Выносит запрос данных и таймеры в useEffect", "kind": "do", "needs": ["react.state", "js.fetch"], "trap": "Пишут fetch прямо в теле компонента: запросы идут без конца"},
+{"id": "react.effect.deps", "title": "Массив зависимостей", "can": "Указывает, при изменении чего эффект должен сработать снова", "kind": "rule", "needs": ["react.effect"], "trap": "Забывают значение в зависимостях: данные не обновляются"},
+{"id": "react.loading", "title": "Три состояния загрузки", "can": "Показывает пользователю загрузку, ошибку и данные", "kind": "do", "needs": ["react.effect", "react.cond"], "trap": "Показывают пустую страницу, пока идёт запрос"},
+{"id": "react.fetch.ok", "title": "Проверка ответа сервера", "can": "Проверяет ответ сервера перед разбором и показывает ошибку", "kind": "rule", "needs": ["react.loading", "js.fetch.errors"], "trap": "Разбирают страницу с ошибкой как данные"},
+{"id": "react.effect.cleanup", "title": "Очистка эффекта", "can": "Возвращает из эффекта функцию очистки: остановить таймер, отписаться", "kind": "do", "needs": ["react.effect.deps", "js.interval"], "trap": "Оставляют таймер работать после того, как компонент убрали"},
+{"id": "react.effect.async", "title": "async внутри эффекта", "can": "Объявляет async-функцию внутри эффекта и вызывает её", "kind": "rule", "needs": ["react.effect", "js.await"], "trap": "Делают сам эффект async"},
+{"id": "react.effect.abort", "title": "Отменить устаревший запрос", "can": "Отменяет запрос, ответ которого уже не нужен", "kind": "do", "needs": ["react.effect.cleanup"], "trap": "Показывают ответ на прошлый запрос поверх нового", "extra": true}
+]

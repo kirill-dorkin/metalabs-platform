@@ -1,0 +1,10 @@
+{
+  "id": "ts/03",
+  "title": "Union, литеральные типы и сужение",
+  "deck": "ts/03",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["ts.union", "ts.literal", "ts.narrow", "ts.tagged", "ts.never", "ts.optional.chain"],
+  "topics": {"union": ["ts.union"], "literal": ["ts.literal"], "narrow": ["ts.narrow"], "tagged": ["ts.tagged"], "never": ["ts.never"]},
+  "quiz": {"union": "ts.union", "literal": "ts.literal", "method": "ts.narrow", "null": "ts.narrow", "zero": "ts.narrow", "tagged": "ts.tagged", "never": "ts.never"}
+}

@@ -1,0 +1,10 @@
+{
+  "id": "js/13",
+  "title": "Поиск, проверки и копии: find, some, every, spread",
+  "deck": "js/13",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.find", "js.some", "js.reference", "js.spread", "js.immutable", "js.copy.deep"],
+  "topics": {"find": ["js.find"], "someevery": ["js.some"], "refs": ["js.reference"], "spread": ["js.spread"], "immut": ["js.immutable"]},
+  "quiz": {"find": "js.find", "findfilter": "js.find", "some": "js.some", "empty": "js.some", "ref": "js.reference", "order": "js.spread", "immut": "js.immutable", "arrowobj": "js.immutable"}
+}

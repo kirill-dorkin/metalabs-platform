@@ -1,0 +1,8 @@
+[
+{"id": "react.props", "title": "Props: данные в компонент", "can": "Передаёт данные в компонент через props и описывает их тип", "kind": "do", "needs": ["react.component", "ts.interface"], "trap": "Передают число в кавычках и получают строку"},
+{"id": "react.props.optional", "title": "Необязательные props", "can": "Делает props необязательными и задаёт им значение по умолчанию", "kind": "do", "needs": ["react.props", "ts.optional"], "trap": "Пишут isHit=\"false\": это непустая строка, то есть правда"},
+{"id": "react.children", "title": "Вложенное содержимое: children", "can": "Принимает то, что написано между тегами компонента, через children", "kind": "do", "needs": ["react.props"], "trap": "Передают разметку через обычный prop строкой"},
+{"id": "react.callback", "title": "Сообщить родителю: колбэк", "can": "Передаёт в компонент функцию, которую тот вызовет по событию", "kind": "do", "needs": ["react.props", "js.event.pass"], "trap": "Пишут onClick={add()} и вызывают функцию при каждой отрисовке"},
+{"id": "react.css.modules", "title": "Стили компонента: CSS Modules", "can": "Подключает стили компонента через CSS Modules", "kind": "do", "needs": ["react.jsx", "css.class"], "trap": "Пишут className=\"card\" и ждут стили из модуля"},
+{"id": "react.component.split", "title": "Когда делить на компоненты", "can": "Выделяет компонент, когда кусок повторяется или у него своя задача", "kind": "rule", "needs": ["react.props"], "trap": "Пишут всю страницу одним компонентом", "extra": true}
+]

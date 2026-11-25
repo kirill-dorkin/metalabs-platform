@@ -1,0 +1,8 @@
+[
+{"id": "react.state", "title": "Состояние: useState", "can": "Заводит состояние через useState и меняет его только функцией-сеттером", "kind": "do", "needs": ["react.component", "js.destructure.array"], "trap": "Меняют обычную переменную и ждут, что экран обновится"},
+{"id": "react.events", "title": "События в React", "can": "Вешает обработчик через onClick и передаёт функцию, а не её вызов", "kind": "do", "needs": ["react.state", "react.callback"], "trap": "Вызывают сеттер прямо в теле компонента: бесконечная отрисовка"},
+{"id": "react.state.prev", "title": "Новое значение из старого", "can": "Обновляет состояние функцией от предыдущего значения", "kind": "rule", "needs": ["react.state"], "trap": "Три раза подряд пишут setCount(count + 1) и получают плюс один"},
+{"id": "react.state.copy", "title": "Массивы и объекты: только копии", "can": "Обновляет массив и объект в состоянии через новую копию", "kind": "do", "needs": ["react.state", "js.immutable"], "trap": "Делают push в состояние: экран не обновляется"},
+{"id": "react.state.types", "title": "Типы у useState", "can": "Указывает тип состояния, когда его нельзя вывести из начального значения", "kind": "do", "needs": ["react.state", "ts.generic"], "trap": "Получают never[] у пустого массива"},
+{"id": "react.state.lazy", "title": "Начальное значение один раз", "can": "Считает начальное значение состояния один раз, передавая функцию", "kind": "do", "needs": ["react.state"], "trap": "Читают localStorage при каждой отрисовке", "extra": true}
+]

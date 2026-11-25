@@ -1,0 +1,10 @@
+{
+  "id": "js/02",
+  "title": "Типы данных",
+  "deck": "js/02",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.types", "js.typeof", "js.string.concat", "js.coerce", "js.convert", "js.string.escape"],
+  "topics": {"types": ["js.types"], "typeof": ["js.typeof"], "string": ["js.string.concat"], "coerce": ["js.coerce"], "convert": ["js.convert"]},
+  "quiz": {"typeof-str": "js.typeof", "typeof-null": "js.typeof", "undef": "js.types", "concat": "js.coerce", "minus": "js.coerce", "nan": "js.convert", "falsy": "js.convert", "space": "js.string.concat"}
+}

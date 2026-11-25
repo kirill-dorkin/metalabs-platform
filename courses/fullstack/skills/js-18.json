@@ -1,0 +1,7 @@
+[
+{"id": "js.dom.create", "title": "Создать элемент", "can": "Создаёт элемент, заполняет его и добавляет на страницу: createElement и append", "kind": "do", "needs": ["js.dom.text", "js.dom.class"], "trap": "Создают элемент и забывают добавить его на страницу"},
+{"id": "js.dom.place", "title": "Куда вставить и как убрать", "can": "Вставляет элемент в конец или в начало и убирает его: append, prepend, remove", "kind": "do", "needs": ["js.dom.create"], "trap": "Убирают элемент со страницы и забывают убрать его из массива данных"},
+{"id": "js.dom.render.list", "title": "Из массива в карточки", "can": "Строит список элементов из массива данных и вешает обработчик на каждую кнопку при создании", "kind": "do", "needs": ["js.dom.place", "js.foreach", "js.event"], "trap": "Вешают обработчики до того, как элементы созданы"},
+{"id": "js.dom.inner", "title": "createElement или innerHTML", "can": "Объясняет, почему innerHTML += в цикле ломает обработчики, и выбирает createElement", "kind": "rule", "needs": ["js.dom.render.list"], "trap": "Дописывают разметку через innerHTML += и теряют обработчики старых кнопок"},
+{"id": "js.dom.template", "title": "Заготовка разметки: template", "can": "Клонирует готовую заготовку из тега template вместо сборки элемента по частям", "kind": "do", "needs": ["js.dom.create"], "trap": "Собирают сложную карточку из двадцати createElement", "tags": ["template"], "extra": true}
+]

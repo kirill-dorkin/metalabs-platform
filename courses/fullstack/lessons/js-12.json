@@ -1,0 +1,10 @@
+{
+  "id": "js/12",
+  "title": "Методы массивов: forEach, map, filter, reduce",
+  "deck": "js/12",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.foreach", "js.map", "js.filter", "js.reduce", "js.array.choose", "js.sort"],
+  "topics": {"foreach": ["js.foreach"], "map": ["js.map"], "filter": ["js.filter"], "reduce": ["js.reduce"], "choose": ["js.array.choose"]},
+  "quiz": {"foreach": "js.foreach", "map": "js.map", "mapbraces": "js.map", "filter": "js.filter", "reduce": "js.reduce", "reduceobj": "js.reduce", "choose": "js.array.choose", "chain": "js.array.choose"}
+}

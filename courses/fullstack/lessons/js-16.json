@@ -1,0 +1,10 @@
+{
+  "id": "js/16",
+  "title": "События: клики и реакции",
+  "deck": "js/16",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.event", "js.event.pass", "js.event.object", "js.event.input", "js.event.when", "js.event.delegate"],
+  "topics": {"listen": ["js.event"], "pass": ["js.event.pass"], "event": ["js.event.object"], "input": ["js.event.input"], "when": ["js.event.when"]},
+  "quiz": {"parens": "js.event.pass", "name": "js.event", "order": "js.event.when", "counter": "js.event.when", "nodelist": "js.event", "target": "js.event.object", "input": "js.event.input"}
+}

@@ -1,0 +1,10 @@
+{
+  "id": "git/03",
+  "title": "Работа в команде",
+  "deck": "git/03",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["git.branch", "git.switch", "git.merge", "git.conflict", "git.conflict.fix", "git.pr", "git.force", "git.sync.after", "git.branch.delete", "git.log.graph"],
+  "topics": {"branch": ["git.branch", "git.switch"], "merge": ["git.merge"], "conflict": ["git.conflict", "git.conflict.fix"], "team": ["git.pr", "git.force", "git.sync.after"]},
+  "quiz": {"create": "git.switch", "isolation": "git.branch", "direction": "git.merge", "why-conflict": "git.conflict", "markers": "git.conflict.fix", "pr": "git.pr", "force": "git.force", "after-merge": "git.sync.after"}
+}

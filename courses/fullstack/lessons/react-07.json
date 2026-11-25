@@ -1,0 +1,10 @@
+{
+  "id": "react/07",
+  "title": "React Router: страницы и параметры",
+  "deck": "react/07",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["react.router", "react.router.layout", "react.router.params", "react.router.navigate", "react.router.404"],
+  "topics": {"spa": ["react.router"], "layout": ["react.router.layout"], "params": ["react.router.params"], "navigate": ["react.router.navigate"]},
+  "quiz": {"a": "react.router", "outlet": "react.router.layout", "end": "react.router.layout", "string": "react.router.params", "notfound": "react.router.params", "navigate": "react.router.navigate", "query": "react.router.navigate"}
+}

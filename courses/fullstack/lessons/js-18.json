@@ -1,0 +1,10 @@
+{
+  "id": "js/18",
+  "title": "Создание элементов",
+  "deck": "js/18",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.dom.create", "js.dom.place", "js.dom.render.list", "js.dom.inner", "js.dom.template"],
+  "topics": {"create": ["js.dom.create"], "where": ["js.dom.place"], "render": ["js.dom.render.list"], "inner": ["js.dom.inner"]},
+  "quiz": {"noappend": "js.dom.create", "tag": "js.dom.create", "move": "js.dom.place", "prepend": "js.dom.place", "remove": "js.dom.place", "inner": "js.dom.inner", "listener": "js.dom.render.list"}
+}

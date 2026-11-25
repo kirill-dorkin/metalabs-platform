@@ -1,0 +1,10 @@
+{
+  "id": "js/21",
+  "title": "Модули: import и export",
+  "deck": "js/21",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.export", "js.import", "js.export.default", "js.module.run", "js.module.split"],
+  "topics": {"export": ["js.export"], "import": ["js.import"], "default": ["js.export.default"], "run": ["js.module.run"]},
+  "quiz": {"noexport": "js.export", "named": "js.export.default", "path": "js.import", "module": "js.module.run", "cors": "js.module.run", "rules": "js.export.default"}
+}

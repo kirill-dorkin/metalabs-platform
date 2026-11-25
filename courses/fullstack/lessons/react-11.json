@@ -1,0 +1,10 @@
+{
+  "id": "react/11",
+  "title": "Redux Toolkit: архитектура",
+  "deck": "react/11",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["redux.rules", "redux.cycle", "redux.slice", "redux.store", "redux.extra", "redux.middleware"],
+  "topics": {"rules": ["redux.rules"], "cycle": ["redux.cycle"], "slice": ["redux.slice"], "store": ["redux.store"], "arch": ["redux.extra"]},
+  "quiz": {"dispatch": "redux.cycle", "rules": "redux.rules", "pure": "redux.rules", "name": "redux.slice", "both": "redux.slice", "rootstate": "redux.store", "extra": "redux.extra"}
+}

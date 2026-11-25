@@ -1,0 +1,10 @@
+{
+  "id": "nest/03",
+  "title": "Внедрение зависимостей и модули",
+  "deck": "nest/03",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["nest.modules", "nest.singleton", "nest.tokens", "nest.providers", "nest.global", "nest.config"],
+  "topics": {"modules": ["nest.modules"], "singleton": ["nest.singleton"], "tokens": ["nest.tokens"], "swap": ["nest.providers"], "global": ["nest.global"]},
+  "quiz": {"exports": "nest.modules", "imports": "nest.modules", "single": "nest.singleton", "inject": "nest.tokens", "useclass": "nest.providers", "factory": "nest.providers", "global": "nest.global"}
+}

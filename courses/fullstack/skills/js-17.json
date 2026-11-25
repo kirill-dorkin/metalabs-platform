@@ -1,0 +1,7 @@
+[
+{"id": "js.form.submit", "title": "Отправка формы: submit и preventDefault", "can": "Ловит отправку формы событием submit и отменяет перезагрузку страницы", "kind": "do", "needs": ["js.event", "html.form"], "trap": "Вешают обработчик на кнопку, а не на форму, и теряют отправку по Enter"},
+{"id": "js.form.read", "title": "Прочитать поля формы", "can": "Читает значения полей: value у текста и числа, checked у галочки", "kind": "do", "needs": ["js.form.submit", "js.event.input", "html.checkbox"], "trap": "Складывают значение числового поля как строку"},
+{"id": "js.form.validate", "title": "Проверить ввод", "can": "Проверяет ввод перед отправкой: убирает пробелы, показывает ошибку и останавливается через return", "kind": "do", "needs": ["js.form.read", "js.string.methods", "js.defaults"], "trap": "Показывают ошибку, но не останавливают отправку"},
+{"id": "js.form.live", "title": "Проверка на лету и очистка", "can": "Проверяет поле во время ввода и очищает форму после отправки через reset", "kind": "do", "needs": ["js.form.validate"], "trap": "Ругают пользователя за пустое поле, пока он ещё не начал печатать"},
+{"id": "js.form.data", "title": "Все поля разом: FormData", "can": "Собирает значения всех полей формы через FormData", "kind": "do", "needs": ["js.form.read", "html.input.name"], "trap": "Читают двадцать полей по одному", "extra": true}
+]

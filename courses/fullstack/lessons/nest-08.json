@@ -1,0 +1,10 @@
+{
+  "id": "nest/08",
+  "title": "Prisma в NestJS",
+  "deck": "nest/08",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["db.why", "prisma.schema", "prisma.service", "prisma.queries", "prisma.relations", "prisma.errors", "prisma.studio"],
+  "topics": {"why": ["db.why"], "schema": ["prisma.schema"], "service": ["prisma.service"], "queries": ["prisma.queries"], "relations": ["prisma.relations"], "errors": ["prisma.errors"]},
+  "quiz": {"restart": "db.why", "unique": "prisma.schema", "db": "prisma.schema", "service": "prisma.service", "await": "prisma.queries", "include": "prisma.relations", "codes": "prisma.errors", "returnawait": "prisma.errors"}
+}

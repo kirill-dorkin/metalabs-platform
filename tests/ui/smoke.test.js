@@ -1196,14 +1196,14 @@ ui('дерево навыков: открывается из «Программ�
   await evaluate('document.querySelector(".prog-links a[href=\'#/program/tree\']").click()');
   assert.ok(await waitFor('document.querySelectorAll("#list details.sk").length === 19'), 'раздел «Старт»: 19 навыков двух вводных занятий');
   assert.equal(await evaluate('document.querySelector("[data-nav=program]").getAttribute("aria-current")'), 'page', 'в меню выбрана «Программа курса»');
-  assert.match(await evaluate('document.querySelector(".about").innerText'), /Навыков в курсе 535\. В дереве 188, начальных 4\. У остальных 347 связей нет/);
-  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].slice(0, 3).map((b) => b.innerText.replace(/\\s+/g, " ").trim())'), ['Старт 19 из 19', 'HTML&CSS 169 из 169', 'Git & GitHub 14']);
+  assert.match(await evaluate('document.querySelector(".about").innerText'), /Навыков в курсе 640\. Начальных 4: с них начинают/);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].slice(0, 3).map((b) => b.innerText.replace(/\\s+/g, " ").trim())'), ['Старт 19', 'HTML&CSS 169', 'Git & GitHub 43']);
   assert.equal(await evaluate('document.querySelector("#pace").hidden'), true, 'у раздела без дополнительных навыков строки про темп нет');
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#list details.sk summary")].slice(0, 2).map((s) => s.innerText.replace(/\\s+/g, " ").trim())'), ['Тег начальный навык с него начинают', 'Закрывающий тег стоит на: Тег']);
-  // раздел Git ещё старый: уроки свёрнуты, связей нет
+  // 26.11 весь курс расписан по навыкам: раздел Git такой же, как HTML&CSS; новичку до первого урока Git нужен один навык
   await evaluate('document.querySelector("[data-tab=git]").click()');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".sk-les h2")].map((h) => h.firstChild.textContent)'), ['Старые уроки']);
-  assert.equal(await evaluate('document.querySelectorAll("details.sk-old").length'), 4);
+  assert.equal(await evaluate('document.querySelector(".sk-les h2").innerText.replace(/\\s+/g, " ").trim()'), 'Git #1 · Локальный репозиторий обязательных: 10 · дополнительных: 2 · новичку до урока: 1');
+  assert.equal(await evaluate('document.querySelectorAll("#list details.sk").length'), 43);
   // раздел HTML&CSS расписан по навыкам: у урока обязательные и дополнительные, у раздела два темпа, у урока порог входа для новичка
   await evaluate('document.querySelector("[data-tab=html]").click()');
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".sk-les h2")].slice(0, 3).map((h) => h.innerText.replace(/\\s+/g, " ").trim())'), [
@@ -1215,7 +1215,6 @@ ui('дерево навыков: открывается из «Программ�
   assert.equal(await evaluate('document.querySelectorAll(".sk-stage").length'), 4);
   assert.match(await evaluate('document.querySelector("#goal").innerText'), /^Итоговая работа: своя страница\. Шапка с меню/);
   assert.equal(await evaluate('document.querySelector("#pace").innerText'), 'Раздел «HTML&CSS»: быстро это 13 занятий, только обязательные навыки. Подробно это 25: у урока с дополнительными навыками второе занятие.');
-  assert.equal(await evaluate('document.querySelectorAll("details.sk-old").length'), 0);
   assert.equal(await evaluate(`${sk('html.favicon')}.querySelector('summary span').innerText.replace(/\\s+/g, ' ').trim()`), 'дополнительный стоит на: Название вкладки: title, Атрибут: имя="значение"');
   assert.equal(await evaluate('document.querySelector(".sk-les h2 a").getAttribute("href")'), '#/l/html/01', 'название урока ведёт в урок');
   await evaluate('document.querySelector("[data-tab=start]").click()'); // рабочее место теперь на втором занятии раздела «Старт»
@@ -1259,11 +1258,10 @@ ui('урок у преподавателя: внутри список навык
   // связь ведёт на страницу дерева: там навык открыт на своём месте в программе
   await evaluate('document.querySelector("#lpEntry").open = true; document.querySelector(\'#lpEntry .sk-ref[data-sk="html.attr"]\').click()');
   assert.ok(await waitFor('location.hash === "#/program/tree?sk=html.attr" && [...document.querySelectorAll("details.sk")].find((x) => x.dataset.id === "html.attr")?.open === true && document.querySelector(".tab.on")?.dataset.tab === "html"'), 'дерево открыто на навыке');
-  // урок, который ещё не расписан по навыкам: так и сказано, выдуманных связей нет
+  // урок другого раздела расписан так же: навыки строками, старых «тем теста» нет
   await open('/teacher/#/l/git/01');
-  assert.ok(await waitFor('document.querySelector("#lpSkills") && !document.querySelector("#lpSkills").hidden'));
-  assert.match(await evaluate('document.querySelector("#lpSkillsBody").innerText'), /Этот урок ещё не расписан по навыкам\. Пока это темы его теста: Зачем Git; Цикл add → commit;/);
-  assert.equal(await evaluate('document.querySelectorAll("#lpSkills details.sk").length'), 0);
+  assert.ok(await waitFor('document.querySelectorAll("#lpSkills details.sk").length === 12'), 'Git #1: 10 обязательных и 2 дополнительных навыка');
+  assert.match(await evaluate('document.querySelector("#lpSkillsBody").innerText'), /Зачем Git/);
   assert.deepEqual(errors(), []);
 });
 
@@ -1302,9 +1300,9 @@ ui('программа курса: блоки с уроками, тестиро�
     assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth && Math.min(...[...document.querySelectorAll(".pl-pick")].map((l) => l.getBoundingClientRect().height)) >= 44'), 'в узком окне без прокрутки вбок, галочки не меньше 44 точек');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
-  // урок, который ещё не расписан: так и сказано
+  // урок другого раздела: те же обязательные и дополнительные
   await open('/teacher/#/program/l/git/01');
-  assert.ok(await waitFor('/Этот урок ещё не расписан по навыкам/.test(document.querySelector(".lp-skills")?.innerText || "")'));
+  assert.ok(await waitFor('document.querySelectorAll("#lpCore details.sk").length === 10 && document.querySelectorAll("#lpExtra [data-x]").length === 2'));
   assert.deepEqual(errors(), []);
 });
 

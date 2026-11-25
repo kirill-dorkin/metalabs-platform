@@ -1,0 +1,7 @@
+[
+{"id": "js.destructure.object", "title": "Деструктуризация объекта", "can": "Достаёт свойства объекта в переменные и задаёт значение по умолчанию", "kind": "do", "needs": ["js.object", "js.defaults"], "trap": "Ошибаются в имени свойства и получают undefined"},
+{"id": "js.destructure.array", "title": "Деструктуризация массива", "can": "Достаёт элементы массива в переменные по порядку и пропускает ненужные", "kind": "do", "needs": ["js.destructure.object", "js.array"], "trap": "Путают порядок: у массива важна позиция, а не имя"},
+{"id": "js.destructure.params", "title": "Распаковка в параметрах", "can": "Принимает в функцию объект и сразу достаёт из него нужные свойства", "kind": "do", "needs": ["js.destructure.object", "js.params"], "trap": "Забывают фигурные скобки в параметрах"},
+{"id": "js.rest", "title": "Три точки: разложить и собрать", "can": "Отличает spread, который раскладывает, от rest, который собирает остаток в массив", "kind": "rule", "needs": ["js.spread", "js.destructure.array"], "trap": "Ставят rest не последним"},
+{"id": "js.destructure.rename", "title": "Переименовать при распаковке", "can": "Достаёт свойство в переменную с другим именем", "kind": "do", "needs": ["js.destructure.object"], "trap": "Путают, где старое имя, а где новое", "extra": true}
+]

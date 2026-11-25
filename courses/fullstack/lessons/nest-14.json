@@ -1,0 +1,10 @@
+{
+  "id": "nest/14",
+  "title": "Связка React и NestJS",
+  "deck": "nest/14",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["full.arch", "full.cors", "full.client", "full.errors", "full.cache", "full.proxy"],
+  "topics": {"arch": ["full.arch"], "cors": ["full.cors"], "client": ["full.client"], "errors": ["full.errors"], "cache": ["full.cache"]},
+  "quiz": {"origin": "full.cors", "fix": "full.cors", "preflight": "full.cors", "ok": "full.errors", "network": "full.errors", "env": "full.client", "contenttype": "full.client", "invalidate": "full.cache"}
+}

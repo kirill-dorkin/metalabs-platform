@@ -1,0 +1,10 @@
+{
+  "id": "ts/04",
+  "title": "Функции, колбэки и дженерики",
+  "deck": "ts/04",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["ts.function.type", "ts.callback", "ts.generic", "ts.generic.extends", "ts.utility", "ts.keyof"],
+  "topics": {"fntype": ["ts.function.type"], "callback": ["ts.callback"], "generic": ["ts.generic"], "extends": ["ts.generic.extends"], "utility": ["ts.utility"]},
+  "quiz": {"fntype": "ts.function.type", "void": "ts.function.type", "callback": "ts.callback", "anyvsT": "ts.generic", "infer": "ts.generic", "extends": "ts.generic.extends", "utility": "ts.utility"}
+}

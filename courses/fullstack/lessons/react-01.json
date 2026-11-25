@@ -1,0 +1,10 @@
+{
+  "id": "react/01",
+  "title": "Переход к React: Vite, JSX и условия",
+  "deck": "react/01",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["react.why", "react.component", "react.jsx", "react.cond", "react.vite", "react.fragment"],
+  "topics": {"why": ["react.why"], "component": ["react.component"], "jsx": ["react.jsx"], "cond": ["react.cond"], "vite": ["react.vite"]},
+  "quiz": {"declarative": "react.why", "classname": "react.jsx", "root": "react.jsx", "rules": "react.jsx", "zero": "react.cond", "ifinjsx": "react.cond", "upper": "react.component", "dev": "react.vite"}
+}

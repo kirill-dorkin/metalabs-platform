@@ -1,0 +1,10 @@
+{
+  "id": "git/04",
+  "title": "Проект в паре",
+  "deck": "git/04",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["git.team.split", "git.team.shared", "git.collab", "git.flow", "git.review", "git.pages.branch", "git.mvp", "git.demo", "git.issues", "git.tag"],
+  "topics": {"split": ["git.team.split", "git.team.shared"], "flow": ["git.collab", "git.flow", "git.review"], "release": ["git.pages.branch", "git.mvp", "git.demo"]},
+  "quiz": {"files": "git.team.split", "shared-css": "git.team.shared", "invite": "git.collab", "fresh-branch": "git.flow", "review": "git.review", "pages-branch": "git.pages.branch", "mvp": "git.mvp", "demo": "git.demo"}
+}

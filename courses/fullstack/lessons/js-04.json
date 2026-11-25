@@ -1,0 +1,10 @@
+{
+  "id": "js/04",
+  "title": "Сравнения и логика",
+  "deck": "js/04",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["js.compare", "js.strict", "js.logic", "js.falsy", "js.compare.strings", "js.logic.short"],
+  "topics": {"compare": ["js.compare"], "strict": ["js.strict"], "logic": ["js.logic"], "falsy": ["js.falsy"], "strings": ["js.compare.strings"]},
+  "quiz": {"ge": "js.compare", "strict": "js.strict", "range": "js.logic", "or": "js.logic", "zero": "js.falsy", "truthy": "js.falsy", "str": "js.compare.strings", "nan": "js.compare.strings"}
+}

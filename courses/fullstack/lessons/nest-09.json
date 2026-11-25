@@ -1,0 +1,10 @@
+{
+  "id": "nest/09",
+  "title": "Миграции, сиды и CRUD через Prisma",
+  "deck": "nest/09",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["prisma.migrate", "prisma.migrate.commands", "prisma.seed", "prisma.crud", "prisma.batch", "prisma.soft.delete", "prisma.index"],
+  "topics": {"migrations": ["prisma.migrate"], "commands": ["prisma.migrate.commands"], "seed": ["prisma.seed"], "crud": ["prisma.crud"], "batch": ["prisma.batch"], "soft": ["prisma.soft.delete"]},
+  "quiz": {"why": "prisma.migrate", "commit": "prisma.migrate", "prod": "prisma.migrate.commands", "upsert": "prisma.seed", "required": "prisma.migrate", "select": "prisma.crud", "many": "prisma.batch", "soft": "prisma.soft.delete"}
+}

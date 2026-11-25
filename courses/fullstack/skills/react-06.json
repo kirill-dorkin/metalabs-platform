@@ -1,0 +1,7 @@
+[
+{"id": "react.form.controlled", "title": "Управляемое поле", "can": "Связывает поле с состоянием: value и onChange", "kind": "do", "needs": ["react.state", "react.events", "html.input"], "trap": "Задают value без onChange: в поле нельзя печатать"},
+{"id": "react.form.fields", "title": "Список, галочка, число", "can": "Связывает с состоянием select, checkbox и числовое поле", "kind": "do", "needs": ["react.form.controlled", "html.checkbox"], "trap": "Читают value у галочки вместо checked"},
+{"id": "react.form.submit", "title": "Отправка формы в React", "can": "Ловит отправку через onSubmit на форме и отменяет перезагрузку", "kind": "do", "needs": ["react.form.controlled", "js.form.submit"], "trap": "Вешают onClick на кнопку и теряют отправку по Enter"},
+{"id": "react.form.object", "title": "Форма одним объектом", "can": "Хранит все поля формы в одном объекте и обновляет одно поле через копию", "kind": "do", "needs": ["react.form.fields", "react.state.copy"], "trap": "Заменяют весь объект одним полем и теряют остальные"},
+{"id": "react.form.errors", "title": "Ошибки под полями", "can": "Хранит ошибки проверки рядом с полями и показывает их под каждым", "kind": "do", "needs": ["react.form.object", "js.form.validate"], "trap": "Показывают одно общее «проверьте форму»", "extra": true}
+]

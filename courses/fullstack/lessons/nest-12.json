@@ -1,0 +1,10 @@
+{
+  "id": "nest/12",
+  "title": "JWT-аутентификация",
+  "deck": "nest/12",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["jwt.parts", "jwt.sign", "jwt.guard", "jwt.owner", "jwt.refresh", "jwt.expire"],
+  "topics": {"jwt": ["jwt.parts"], "sign": ["jwt.sign"], "guard": ["jwt.guard"], "owner": ["jwt.owner"], "refresh": ["jwt.refresh"]},
+  "quiz": {"parts": "jwt.parts", "readable": "jwt.parts", "forge": "jwt.parts", "secret": "jwt.sign", "public": "jwt.guard", "header": "jwt.guard", "owner": "jwt.owner", "rotation": "jwt.refresh"}
+}

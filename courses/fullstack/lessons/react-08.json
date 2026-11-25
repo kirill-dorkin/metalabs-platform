@@ -1,0 +1,10 @@
+{
+  "id": "react/08",
+  "title": "Хакатон: Frontend MVP",
+  "deck": "react/08",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["react.mvp", "react.data.place", "react.team", "react.demo"],
+  "topics": {"mvp": ["react.mvp"], "data": ["react.data.place"], "git": ["react.team"]},
+  "quiz": {"mvp": "react.mvp", "order": "react.mvp", "where": "react.data.place", "f5": "react.data.place", "id": "react.data.place", "branch": "react.team", "merge": "react.team"}
+}

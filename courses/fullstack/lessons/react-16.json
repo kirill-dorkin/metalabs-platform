@@ -1,0 +1,10 @@
+{
+  "id": "react/16",
+  "title": "Мутации и инвалидация кэша",
+  "deck": "react/16",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["query.mutation", "query.invalidate", "query.keys", "query.optimistic", "query.devtools"],
+  "topics": {"mutation": ["query.mutation"], "ways": ["query.invalidate"], "keys": ["query.keys"], "optimistic": ["query.optimistic"]},
+  "quiz": {"stale": "query.mutation", "render": "query.mutation", "invalidate": "query.invalidate", "setdata": "query.invalidate", "keys": "query.keys", "optimistic": "query.optimistic", "form": "query.mutation"}
+}

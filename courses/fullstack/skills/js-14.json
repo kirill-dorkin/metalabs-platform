@@ -1,0 +1,9 @@
+[
+{"id": "js.dom", "title": "DOM: страница как дерево объектов", "can": "Объясняет, что браузер превращает HTML в дерево объектов, с которым работает JavaScript", "kind": "fact", "needs": ["js.object", "html.family"], "trap": "Думают, что JavaScript правит сам файл HTML"},
+{"id": "js.dom.query", "title": "Найти элемент: querySelector", "can": "Находит элемент по селектору CSS: тег, класс или id", "kind": "do", "needs": ["js.dom", "css.class"], "trap": "Забывают точку перед классом или решётку перед id"},
+{"id": "js.dom.null", "title": "Не нашлось: null", "can": "Проверяет, что элемент найден, прежде чем с ним работать", "kind": "rule", "needs": ["js.dom.query"], "trap": "Получают «Cannot read properties of null» и ищут ошибку не там"},
+{"id": "js.dom.queryall", "title": "Найти все: querySelectorAll", "can": "Находит все подходящие элементы и перебирает их", "kind": "do", "needs": ["js.dom.query", "js.foreach"], "trap": "Вызывают у списка элементов методы одного элемента"},
+{"id": "js.dom.read", "title": "Прочитать свойства элемента", "can": "Читает текст и свойства найденного элемента и превращает текст в число", "kind": "do", "needs": ["js.dom.query", "js.convert"], "trap": "Складывают текст цен как строки"},
+{"id": "js.dom.defer", "title": "Скрипт ждёт страницу: defer", "can": "Подключает скрипт с defer, чтобы он искал элементы после загрузки HTML", "kind": "rule", "needs": ["js.dom.null"], "trap": "Подключают скрипт в head без defer: элементов ещё нет"},
+{"id": "js.dom.closest", "title": "Найти родителя: closest", "can": "Поднимается от элемента к ближайшему подходящему родителю", "kind": "do", "needs": ["js.dom.query"], "trap": "Пишут parentElement.parentElement и ломаются при правке вёрстки", "extra": true}
+]
