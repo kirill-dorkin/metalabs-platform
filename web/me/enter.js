@@ -26,7 +26,7 @@ async function post(path, body) {
 // кабинет открывает me.js по запомненному ключу; браузер без памяти (приватный режим) — ключ в адресе, как у личной ссылки
 function open(k) {
   ls.set('mlp_me', k);
-  location.replace(ls.get('mlp_me') === k ? '/me/' : '/me/?k=' + encodeURIComponent(k));
+  location.replace((ls.get('mlp_me') === k ? '/me/' : '/me/?k=' + encodeURIComponent(k)) + location.hash); // раздел, с которым пришли (#/train/start/01), сохраняется
 }
 
 // устройство знакомо с урока: имя на виду и одна кнопка; двое на одном телефоне — выбрать себя

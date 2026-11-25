@@ -12,6 +12,7 @@ import { HttpError } from '../http.js';
 import * as kit from '../../engine/kit/index.js';
 import * as groups from './groups.js';
 import { program, passedLinks } from './program.js';
+import qrcode from 'qrcode-generator';
 import { events } from './skills.js';
 import { groupProfile } from './profile.js';
 import { studentOf } from './cabinet.js';
@@ -107,33 +108,72 @@ async function ratingOf(c, now) {
   return kit.rating(rows, c.st.id);
 }
 
+// Урок, в котором ученик уже отвечал в режиме урока, считается у него пройденным: его навыки сразу видны в «Навыках»
+// и приходят в обычную тренировку, даже если группе урок ещё не отметили (иначе после практики кабинет был бы пуст)
+function own(c, answers) {
+  const mine = new Set(answers.map((a) => c.P.items[a.item]?.lesson).filter((l) => l && !c.taught.includes(l)));
+  if (mine.size) c.taught = c.P.roadmap.filter((x) => x.kind === 'lesson' && (mine.has(x.lesson) || c.taught.includes(x.lesson))).map((x) => x.lesson);
+  return answers;
+}
+
+// ───────── режим урока в тренажёре (docs/ENGINE-TZ.md, разделы 4.3 и 4.4): тест урока, после него практика урока
+// Открыт урок, который группа прошла, и уроки карты до следующего урока группы включительно (он идёт сейчас).
+// Только урок нового стандарта: у урока на старой презентации тест открывается по его ссылке.
+function openLesson(c, lessonId) {
+  const l = c.P.lessons[String(lessonId || '')];
+  if (!l || l.legacy || l.deck) throw new HttpError(404, 'У этого урока нет теста и практики в тренажёре', { field: 'lesson' });
+  const line = c.P.roadmap.filter((x) => x.kind === 'lesson').map((x) => x.lesson);
+  const at = line.indexOf(l.id), upto = c.next ? line.indexOf(c.next) : line.length;
+  if (!c.taught.includes(l.id) && !(at >= 0 && at <= upto)) throw new HttpError(403, 'Этот урок группа ещё не проходила');
+  return l;
+}
+// Что показать ученику в режиме урока: пока не отвечены все упражнения теста урока, идёт тест; после него практика урока
+function lessonView(c, lesson, answers, now) {
+  const P = c.P, states = kit.states(P, answers, now);
+  const test = kit.lessonTest(P, lesson, { minutes: P.lesson.test, seed: lesson.id }).items; // состав один на весь класс: ответы можно разобрать вместе
+  const first = new Map(); // первая попытка каждого упражнения теста: она и идёт в навыки
+  for (const a of answers) if (a.item && test.includes(a.item) && !first.has(a.item)) first.set(a.item, a.ok);
+  const left = test.filter((id) => !first.has(id));
+  const about = { id: lesson.id, name: lesson.name, title: lesson.title, stage: left.length ? 'test' : 'practice', test: { total: test.length, left: left.length, right: [...first.values()].filter(Boolean).length } };
+  let t = { items: left.map((id) => ({ item: id, skill: P.items[id].skill, why: '' })), minutes: Math.round(left.reduce((a, id) => a + P.items[id].minutes, 0) * 10) / 10, more: 0, done: false };
+  if (!left.length) {
+    t = kit.lessonPractice(P, lesson.id, { states, answers, isToday: (at) => dayOf(at) === dayOf(now), seen: dayStats(P, answers, now).seen, seed: c.st.id + '|' + dayOf(now) });
+    about.practice = { total: t.total, solved: t.solved };
+  }
+  return { states, lesson: about, summary: kit.summary(P, { states, taught: [lesson.id], now }),
+    today: { items: t.items.map((x) => ({ ...kit.view(P.items[x.item], c.st.id), why: x.why, skillTitle: P.skills[x.skill].title })), minutes: t.minutes, more: 0, done: t.done } };
+}
+
 // ───────── ученик
 // Тренировка: что сделать сегодня, сколько навыков подтверждено, дни подряд, ачивки, рейтинг недели
-export async function home(token, { extra = false } = {}, now = Date.now()) {
+// lesson: режим урока (адрес /me/#/train/start/01): тест этого урока, после него практика этого урока
+export async function home(token, { extra = false, lesson = '' } = {}, now = Date.now()) {
   const c = await ctx(token, now);
-  const answers = (await answersOf([c.st.id])).get(c.st.id);
-  const q = queue(c, answers, now, extra);
+  const answers = own(c, (await answersOf([c.st.id])).get(c.st.id));
+  const q = lesson ? lessonView(c, openLesson(c, lesson), answers, now) : queue(c, answers, now, extra);
   const game = kit.achievements(c.P, { answers, now, tz: TZ_HOURS });
   return {
     course: { id: c.P.id, title: c.P.title, dailyMinutes: c.P.daily.minutes },
-    summary: q.summary, today: q.today,
+    summary: q.summary, today: q.today, ...(q.lesson ? { lesson: q.lesson } : {}),
     game: { streak: game.streak, earned: game.earned, catalog: game.catalog, rating: await ratingOf(c, now) },
   };
 }
 
 // Ответ на упражнение: проверка, объяснение, новое состояние навыка и что дальше
-export async function answer(token, { item, answer: given } = {}, now = Date.now()) {
+export async function answer(token, { item, answer: given, lesson: mode = '' } = {}, now = Date.now()) {
   const c = await ctx(token, now);
   const it = c.P.items[String(item || '')];
   if (!it) throw new HttpError(404, 'Упражнение не найдено', { field: 'item' });
-  if (!c.taught.includes(it.lesson)) throw new HttpError(403, 'Этот урок группа ещё не проходила');
-  const before = (await answersOf([c.st.id])).get(c.st.id);
+  const before = own(c, (await answersOf([c.st.id])).get(c.st.id));
+  // режим урока: упражнения урока, который идёт сейчас, принимаются до того, как группе отметят урок пройденным
+  const inLesson = mode ? openLesson(c, mode) : null;
+  if (inLesson ? it.lesson !== inLesson.id : !c.taught.includes(it.lesson)) throw new HttpError(403, 'Этот урок группа ещё не проходила');
   const retry = before.some((a) => a.item === it.id && dayOf(a.at) === dayOf(now));
   const g = kit.grade(it, given);
   await (await getDb()).run('INSERT INTO kit_answers (id, student_id, item_id, skill, ok, how, retry, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     [crypto.randomBytes(9).toString('base64url'), c.st.id, it.id, it.skill, g.ok ? 1 : 0, it.how, retry ? 1 : 0, now]);
   const answers = [...before, { skill: it.skill, at: now, ok: g.ok, how: it.how, retry, item: it.id }];
-  const q = queue(c, answers, now, false);
+  const q = inLesson ? lessonView(c, inLesson, answers, now) : queue(c, answers, now, false);
   // где это объясняли: экран урока (ссылка урока в режиме «сам»)
   // (у вопроса старого теста слайд указан; у нового упражнения берётся первый слайд, объясняющий его навык)
   let where = null;
@@ -143,13 +183,13 @@ export async function answer(token, { item, answer: given } = {}, now = Date.now
     const link = (await passedLinks(c.group.id, now)).find((x) => x.lesson === (lesson.deck || it.lesson));
     if (link) where = { lesson: link.lesson, name: link.name, path: `${link.path}#${encodeURIComponent(slide)}` };
   }
-  return { ok: g.ok, right: g.right, explain: g.explain, retry, where, skill: skillView(c.P, it.skill, q.states[it.skill] || kit.NEW), summary: q.summary, today: q.today };
+  return { ok: g.ok, right: g.right, explain: g.explain, retry, where, skill: skillView(c.P, it.skill, q.states[it.skill] || kit.NEW), summary: q.summary, today: q.today, ...(q.lesson ? { lesson: q.lesson } : {}) };
 }
 
 // Мои навыки: по пройденным урокам (последние первыми), у каждого навыка уровень и срок годности
 export async function skills(token, now = Date.now()) {
   const c = await ctx(token, now);
-  const states = kit.states(c.P, (await answersOf([c.st.id])).get(c.st.id), now);
+  const states = kit.states(c.P, own(c, (await answersOf([c.st.id])).get(c.st.id)), now);
   return {
     summary: kit.summary(c.P, { states, taught: c.taught, now }),
     levels: kit.LEVELS,
@@ -239,9 +279,11 @@ export async function reviewPlan(groupId, examId, now = Date.now()) {
 // в каком порядке, какие новые добавить. Только преподавателю: в файле ответы.
 // group: презентация под группу. Движок смотрит ответы её учеников: навык из прошлых уроков, без которого сегодняшние не понять
 // и который группа не знает, он ставит в начало (объяснение заново или вопрос с обсуждением), а время сцен считает по темпу группы.
-export async function deckScript(lessonId, { budget, group } = {}, now = Date.now()) {
+// base: адрес сайта. С ним у слайда с кнопкой перехода (тест урока, тренажёр) появляется код для камеры телефона
+//   from: занятие продолжает тему с этого навыка (на прошлом занятии до него не дошли)
+export async function deckScript(lessonId, { budget, group, from, base: site = '' } = {}, now = Date.now()) {
   const P = await pack();
-  let opts = { budget: Number(budget) > 0 ? Number(budget) : undefined };
+  let opts = { budget: Number(budget) > 0 ? Number(budget) : undefined, ...(P.lessons[lessonId]?.skills.includes(from) ? { from } : {}) };
   if (group && P.lessons[lessonId]) {
     const g = await groups.get(group);
     const [taught, pace, { list }] = [taughtOf(P, await program(g.id, now)), await paceOf(g.id, now), await groupStates(P, g, now)];
@@ -250,6 +292,13 @@ export async function deckScript(lessonId, { budget, group } = {}, now = Date.no
   }
   const d = kit.deck(P, lessonId, opts);
   if (!d) return null;
+  if (site) for (const x of d.slides) {
+    if (!x.slide?.go || !/^\/(me|quiz)\//.test(x.slide.go[1])) continue;
+    const q = qrcode(0, 'M');
+    q.addData(site + x.slide.go[1]);
+    q.make();
+    x.slide.qr = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+  }
   const base = d.from ? lessonSource(d.from, 'full') : '';
   if (base == null) return null;
   return `${base}

@@ -44,6 +44,7 @@ push ветки → статус коммита на GitHub `success` → `git m
 | Состояние, планы, проблемы | `docs/STATUS.md` |
 | Сценарии урока и их тесты | `docs/SCENARIOS.md` |
 | План развития (модули, исследования) | `SPEC.md` |
+| Стандарт данных курса (навык, термин, упражнение, задание, тема) | `docs/STANDARD.md` |
 | Устройство кода | `README.md`, `docs/ARCHITECTURE.md` |
 | Процедуры (урок курса, preview, банки тестов) | `docs/HANDBOOK.md` |
 | Сервер | `server/api.js` (маршруты), `server/services/*` (логика), `server/db.js` (схема) |

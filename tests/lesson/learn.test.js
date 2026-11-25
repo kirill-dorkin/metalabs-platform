@@ -262,10 +262,10 @@ test('настоящий курс: старый тест HTML #1 даёт «зн
 
     const sk = (await call('GET', `/api/me/${token}/learn/skills`, undefined, stu)).data;
     assert.deepEqual(sk.lessons.map((l) => l.id), ['html/01', 'start/01'], 'вводного урока в программе групп ещё нет: он считается пройденным вместе с HTML #1');
-    assert.equal(sk.summary.total, 22, '22 атомарных навыка вместо 6 общих: 15 в первом уроке и 7 в HTML #1');
+    assert.equal(sk.summary.total, 23, '23 атомарных навыка вместо 6 общих: 11 в первом уроке и 12 в HTML #1 (с ним пришла работа в редакторе)');
     const of = (id) => sk.lessons.flatMap((l) => l.skills).find((s) => s.id === id);
     assert.deepEqual([of('html.tag.close').level, of('html.tag.close').confirmed], ['seen', false], 'в тесте урока вариант выбран верно, но «закрывающий тег» подтверждается только написанным');
-    assert.equal(of('start.cycle').level, 'seen', 'вопрос старого теста про сохранение отнесён к навыку первого урока');
+    assert.equal(of('start.cycle').level, 'seen', 'вопрос старого теста про сохранение отнесён к навыку «Правка, сохранить, обновить»');
     assert.equal(sk.lessons[1].skills.find((s) => s.id === 'html.tag.close').id, 'html.tag.close', 'закрывающий тег теперь навык первого урока: ответ старого теста HTML #1 засчитан ему');
     assert.equal(of('html.nesting').level, 'new');
 
@@ -314,7 +314,7 @@ test('презентация урока, собранная движком: пр
     await call('POST', '/api/teacher/login', { password: 'secret' });
     const run = async (id, q = '') => { const ctx = { window: {} }; vm.runInNewContext((await call('GET', `/api/kit/deck/${id}.js${q}`)).data, ctx, { timeout: 3000 }); return ctx.window; };
     const start = (await run('start/01')).LESSON;
-    assert.equal([start.track, start.n, start.kit, start.slides.length].join(' '), 'start 1 true 33');
+    assert.equal([start.track, start.n, start.kit, start.slides.length].join(' '), 'start 1 true 32');
     assert.equal(start.slides[0].type, 'cover');
     assert.equal(start.slides.at(-1).type, 'end');
     assert.deepEqual([start.cover.kit, start.cover.skills.length, start.end.items.length], [true, 6, 6], 'на обложке и в итоге шесть понятий урока');
@@ -322,9 +322,19 @@ test('презентация урока, собранная движком: пр
     assert.deepEqual(Object.keys(start.views), [], 'старой презентации у первого урока нет: всё от движка');
     assert.ok(start.slides.every((s) => s.type), 'у каждого слайда есть вид');
     const html = (await run('html/01')).LESSON;
-    assert.equal(html.slides.length, 21);
+    assert.equal(html.slides.length, 23);
     assert.equal(typeof html.views.stack, 'function', 'свои виды слайдов старой презентации доступны');
-    assert.equal(html.slides.filter((s) => s.type === 'practice').map((s) => s.minutes).join(' + '), '22 + 10', 'практика 32 минуты');
+    assert.equal([...html.slides].filter((s) => s.section === 'Практика').map((s) => s.minutes).join(' + '), '8 + 17 + 8 + 0', 'задания урока шагами по навыкам: рабочее место, кофейня, визитка, домашнее');
+    // занятие как нарезка темы: продолжить первый урок с табуляции
+    const cont = (await run('start/01', '?from=html.indent')).LESSON;
+    assert.deepEqual([[...cont.cover.skills].map((x) => x[0]).join(), /Продолжение темы/.test(cont.plan.why[0])], ['Табуляция,Редактор кода,IDE', true]);
+    // 25.11 явная кнопка перехода к тесту и код для камеры (Кирилл: «тест надо, чтобы прям явная кнопка для перехода на него была»)
+    const [test, practice] = [...start.slides].filter((s) => s.go && s.minutes);
+    assert.deepEqual([[...test.go], test.type, /^<svg/.test(test.qr)], [['Открыть тест урока', '/me/#/train/start/01'], 'task', true], 'слайд «Тест»: кнопка и код ведут в режим урока в кабинете ученика');
+    assert.deepEqual([[...practice.go], /^<svg/.test(practice.qr), practice.minutes], [['Открыть тренажёр', '/me/#/train/start/01'], true, 30]);
+    assert.deepEqual([...[...html.slides].find((s) => s.tag === 'тест').go], ['Открыть тест урока', '/quiz/?lesson=html/01'], 'у урока на старой презентации кнопка ведёт на его тест');
+    const desk = [...html.slides].find((s) => s.title === 'По шагам: рабочее место');
+    assert.deepEqual([desk.list[0], [...desk.go]], ['Скачайте Visual Studio Code с сайта code.visualstudio.com и установите его', ['Скачать материалы урока', '/html/01/materials/joint.zip']], 'работа в редакторе начинается с его установки');
     assert.equal(html.cover.h1, 'Как браузер<br><span>читает HTML</span>', 'обложка готового урока осталась своей');
     // преподаватель сократил объяснение: движок пересобрал состав
     assert.ok((await run('html/02', '?budget=20')).LESSON.slides.length < (await run('html/02')).LESSON.slides.length);
@@ -377,5 +387,70 @@ test('презентация под группу: понятие прошлог�
     assert.equal((await call('GET', '/api/teacher/groups/нет-такой/kit/deck/html/02.js')).status, 404);
     await call('POST', '/api/teacher/logout');
     assert.equal((await call('GET', url, undefined, stu)).status, 401, 'без входа преподавателя презентация группы не отдаётся');
+  } finally { learn._setPack(null); server.close(); }
+});
+
+// 25.11 режим урока в тренажёре (docs/SCENARIOS.md). Новая группа на первом уроке: по коду со слайда «Тест» ученик открывает
+// кабинет и проходит тест урока, после перерыва там же практика урока: сначала собрать код, потом написать.
+// Группе урок ещё не отметили пройденным, а ученик уже работает: упражнения идущего урока сервер принимает.
+test('режим урока: тест урока, после него практика урока по выученным навыкам; чужой и будущий урок не открывается', async () => {
+  const { call, server } = await startServer();
+  try {
+    learn._setPack(null); // настоящий пакет курса
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Новая-' + Math.random().toString(36).slice(2, 6), position: 'html/01', students: 'Асанова Алина\nБеков Тимур' })).data;
+    const token = (await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {})).data.token;
+    const api = `/api/me/${token}/learn`;
+    // группа ничего не прошла: обычный тренажёр пуст, а режим первого урока открыт (он стоит в карте до её следующего урока)
+    assert.equal((await call('GET', api, undefined, stu)).data.summary.total, 0);
+    let d = (await call('GET', api + '?lesson=start/01', undefined, stu)).data;
+    assert.deepEqual([d.lesson.id, d.lesson.name, d.lesson.stage, d.lesson.test.left === d.lesson.test.total], ['start/01', 'Старт #1', 'test', true]);
+    assert.ok(d.lesson.test.total >= 11 && d.today.items.length === d.lesson.test.total, 'тест: не меньше одного упражнения на каждый из 11 навыков урока');
+    assert.equal(new Set(d.today.items.map((i) => i.skill)).size, 11);
+    assert.ok(d.today.items.every((i) => ['choice', 'multi', 'pairs', 'bug', 'order', 'gaps', 'indent'].includes(i.type)), 'в тесте быстрые виды: выбрать и собрать, писать код в тесте не нужно');
+    assert.ok(!JSON.stringify(d).includes('"correct"') && !JSON.stringify(d).includes('"accept"'), 'ответов в данных для ученика нет');
+    // урок на старой презентации и урок дальше следующего в этом режиме не открываются
+    assert.equal((await call('GET', api + '?lesson=html/01', undefined, stu)).status, 404, 'у HTML #1 тест открывается по ссылке урока');
+    assert.equal((await call('GET', api + '?lesson=js/77', undefined, stu)).status, 404);
+    assert.equal((await call('POST', api + '/answer', { item: 'start/01#t3', answer: 'x' }, stu)).status, 403, 'вне режима урока упражнения непройденного урока не принимаются');
+
+    // ученик отвечает на тест: первое упражнение неверно, остальные как попало (неверно): так видно повтор после теста
+    const first = d.today.items[0], inTest = new Set(d.today.items.map((i) => i.id));
+    const a1 = (await call('POST', api + '/answer', { item: first.id, answer: 'не знаю', lesson: 'start/01' }, stu)).data;
+    assert.deepEqual([a1.ok, a1.lesson.stage, a1.lesson.test.left, a1.today.items.length], [false, 'test', d.lesson.test.total - 1, d.lesson.test.total - 1]);
+    assert.ok(!a1.today.items.some((i) => i.id === first.id), 'упражнение теста задаётся один раз: первая попытка и идёт в навыки');
+    let last = a1;
+    for (const it of a1.today.items) last = (await call('POST', api + '/answer', { item: it.id, answer: 'не знаю', lesson: 'start/01' }, stu)).data;
+    assert.deepEqual([last.lesson.stage, last.lesson.test.left, last.lesson.test.right], ['practice', 0, 0], 'тест отвечен: дальше практика урока');
+    assert.equal(last.lesson.practice.total, 23, 'практика: 13 упражнений «собрать» и 10 «написать»');
+
+    // практика: сначала повтор того, что не получилось в тесте, потом собрать, потом написать
+    d = (await call('GET', api + '?lesson=start/01', undefined, stu)).data;
+    const whys = d.today.items.map((i) => i.why);
+    assert.deepEqual([...new Set(whys)], ['не получилось в тесте', 'собрать', 'написать', 'ещё раз'], 'в конце ещё раз то, что собирали в тесте с ошибкой');
+    assert.ok(whys.lastIndexOf('собрать') < whys.indexOf('написать'), 'сначала все «собрать», потом «написать»');
+    const P = await learn.pack(), fresh = d.today.items.filter((i) => i.why === 'собрать');
+    assert.ok(fresh.length && fresh.every((i) => ['order', 'gaps', 'indent'].includes(i.type) && !inTest.has(i.id)), 'собирают то, чего в тесте не было');
+    assert.ok(d.today.items.filter((i) => i.why === 'ещё раз').every((i) => inTest.has(i.id)));
+    const places = fresh.map((i) => P.lessons['start/01'].skills.indexOf(i.skill));
+    assert.deepEqual(places, [...places].sort((x, y) => x - y), 'внутри ступени порядок навыков урока');
+    assert.ok(d.today.items.filter((i) => i.type === 'write').every((i) => !/meta|VS Code/i.test(JSON.stringify(i))), 'в практике первого урока нет редактора и каркаса документа');
+    // верный ответ убирает упражнение из набора; ошибка возвращает его в конец («ещё раз»), вторая ошибка откладывает на другой день
+    const [one, two] = fresh.filter((i) => i.type === 'order');
+    const ok = (await call('POST', api + '/answer', { item: one.id, answer: P.items[one.id].lines, lesson: 'start/01' }, stu)).data;
+    assert.deepEqual([ok.ok, ok.lesson.practice.solved, ok.today.items.some((i) => i.id === one.id)], [true, 1, false]);
+    const wrong = [...P.items[two.id].lines].reverse();
+    const miss = (await call('POST', api + '/answer', { item: two.id, answer: wrong, lesson: 'start/01' }, stu)).data;
+    const back = miss.today.items.findIndex((i) => i.id === two.id);
+    assert.deepEqual([miss.ok, miss.today.items[back].why, back > miss.today.items.map((i) => i.why).lastIndexOf('написать')], [false, 'ещё раз', true], 'ошибка: упражнение вернётся в конце, после всех новых');
+    const twice = (await call('POST', api + '/answer', { item: two.id, answer: wrong, lesson: 'start/01' }, stu)).data;
+    assert.ok(!twice.today.items.some((i) => i.id === two.id), 'две ошибки за день: упражнение отложено, ученик не застревает');
+    // ученик начал урок: его навыки сразу видны в «Навыках» и принимаются обычной тренировкой
+    const sk = (await call('GET', api + '/skills', undefined, stu)).data;
+    assert.deepEqual([sk.lessons.map((l) => l.id), sk.summary.total], [['start/01'], 11]);
+    assert.equal((await call('POST', api + '/answer', { item: 'start/01#t3', answer: 'x' }, stu)).status, 200);
+    // второй ученик группы теста не открывал: у него всё по-прежнему закрыто
+    const other = (await call('POST', `/api/teacher/students/${g.students[1].id}/report-link`, {})).data.token;
+    assert.equal((await call('GET', `/api/me/${other}/learn/skills`, undefined, stu)).data.summary.total, 0);
   } finally { learn._setPack(null); server.close(); }
 });

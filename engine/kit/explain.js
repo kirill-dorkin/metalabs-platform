@@ -92,7 +92,10 @@ export function withScenes(src) {
     lessons: (src.lessons || []).map((l) => {
       const mine = (l.skills || []).map((id) => byId.get(id)).filter(Boolean);
       const own = mine.flatMap((s) => (Array.isArray(s.items) ? s.items : []).map((it) => ({ ...it, skill: s.id })));
-      const lesson = own.length ? { ...l, items: [...(l.items || []), ...own] } : l;
+      // задание по шагам: навыки задания это навыки его шагов (у шага назван навык, на который он опирается)
+      const stepped = (t) => (Array.isArray(t.steps) && t.steps.some((st) => st && typeof st === 'object') ? { ...t, skills: [...new Set([...(t.skills || []), ...t.steps.map((st) => st?.skill).filter(Boolean)])] } : t);
+      const practice = Array.isArray(l.practice) ? { practice: l.practice.map(stepped) } : {};
+      const lesson = { ...l, ...practice, ...(own.length ? { items: [...(l.items || []), ...own] } : {}) };
       if (l.legacy || (l.scenes || []).length) return lesson;
       const scenes = mine.flatMap((s) => {
         const core = coreOf(s);

@@ -43,6 +43,7 @@ export function compile(source, opts = {}) {
     memory: course.memory, daily: course.daily, rating: course.rating !== false,
     tracks: course.tracks || [], blocks: course.blocks || [],
     roadmap: points(course.roadmap).points, exams, skills, lessons, items,
+    ...(course.tools ? { tools: course.tools } : {}), // чем ученики делают задания практики
     ...(src.pool ? { pool: src.pool } : {}),
   };
   return { pack, issues };

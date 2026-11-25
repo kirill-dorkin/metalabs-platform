@@ -34,6 +34,7 @@ export async function readSource(dir) {
       const mine = new Set(l.skills);
       l.items = [...old.items.filter((it) => mine.has(l.quiz?.[it.id])).map((it) => ({ ...it, skill: l.quiz[it.id] })), ...(l.items || [])];
       if (l.practice === 'legacy') l.practice = old.practice;
+      else if (Array.isArray(l.practice)) l.practice = l.practice.flatMap((t) => (t === 'legacy' ? old.practice : [t])); // свои задания рядом со старыми
     }
     for (const p of points(course.roadmap).points) {
       if (p.kind !== 'lesson' || have.has(p.lesson) || !fs.existsSync(path.join(root, p.lesson, 'lesson.js'))) continue;

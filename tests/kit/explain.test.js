@@ -76,7 +76,8 @@ test('презентация урока из навыков: на обложке
   assert.deepEqual(d.meta.end.items, [['Вода для чая', 'Зелёный чай заваривают водой 80 градусов']], 'в итоге главные навыки; часть навыка отдельной строкой не идёт');
   assert.equal(d.meta.end.next, 'Чай #2. Заваривание', 'назван следующий урок по карте курса');
   const kinds = d.slides.map((x) => (x.cover ? 'cover' : x.end ? 'end' : x.slide.type));
-  assert.deepEqual(kinds, ['cover', 'stage', 'stage', 'quiz', 'stage', 'stage', 'indent', 'points', 'theory', 'theory', 'task', 'task', 'end'], 'обложка → объяснение → тест → перерыв → практика → итог');
+  assert.deepEqual(kinds, ['cover', 'stage', 'stage', 'quiz', 'stage', 'stage', 'indent', 'points', 'task', 'theory', 'task', 'task', 'end'], 'обложка → объяснение → тест → перерыв → практика → итог');
+  assert.deepEqual(d.slides[8].slide.go, ['Открыть тест урока', '/me/#/train/tea/01'], 'у слайда теста явная кнопка перехода: режим урока в кабинете ученика');
   assert.ok(d.slides.every((x) => !x.slide || (!('skills' in x.slide) && !('role' in x.slide) && !('must' in x.slide))), 'служебные поля движка на слайд не попадают');
 });
 
@@ -270,4 +271,96 @@ test('учитель сократил объяснение: понятие, ко
   assert.ok(d.plan.test.items.length && d.plan.test.items.every((id) => pack.items[id].skill === 'tea.water'), 'в тесте урока нет вопросов про то, что не объясняли');
   assert.deepEqual([d.meta.plan.heads, d.meta.plan.skills, d.meta.plan.parts.map((p) => p.minutes)], [1, 1, [4.5, 10, 10, 65.5]]);
   assert.match(d.meta.plan.why[0], /Не успеть: Заварник\. Это уйдёт в «продолжим на следующем уроке»/);
+});
+
+// ───────── 25.11 всё по навыкам (Кирилл о практике первого урока: «Как мы будем на первом уроке писать код, если мы ничего для
+// этого не выучили… Надо, чтобы всё было по навыкам и это проверялось. Нельзя „Откройте её в VS Code“, пока мы не скачали его.
+// Нельзя „перепишите <meta charset>“, потому что мы каркас не изучили и вообще мы теги ещё не проходили»).
+// Сценарий: методист пишет задание практики. Сборка не пропускает шаг, который опирается на невыученное.
+function byHands() {
+  const s = atoms();
+  // чем делают задания: телефон есть у всех, а чайником сначала надо научиться пользоваться
+  s.course.tools = { phone: { title: 'Тренажёр на телефоне' }, kettle: { title: 'Чайник', skill: 'tea.kettle' } };
+  const q = (id, text) => ({ id, type: 'choice', text, options: ['да', 'нет', 'иногда'], correct: 0, explain: 'Потому что да.' });
+  const build = (id) => ({ id, type: 'order', text: 'Соберите порядок', lines: ['Сначала', 'Потом', 'В конце'], explain: 'По порядку.' });
+  s.skills.push(
+    { id: 'tea.kettle', title: 'Включить чайник', can: 'Наливает воду и включает чайник', kind: 'do', proof: 'build', needs: [], items: [build('h1'), q('h2', 'Сколько воды налить?')] },
+    { id: 'tea.cup', title: 'Чашка', can: 'Прогревает чашку кипятком перед чаем', kind: 'do', proof: 'build', needs: ['tea.kettle'], items: [build('c1'), q('c2', 'Зачем греть чашку?')] },
+  );
+  s.skills[1].tags = ['ul', 'li']; // «Заварник» вводит два настоящих тега: до него их писать нельзя
+  s.lessons[0].skills.push('tea.kettle', 'tea.cup');
+  s.lessons[0].practice = [
+    { id: 'guided', step: 'guided', tool: 'kettle', minutes: 15, title: 'По шагам: греем чашку', steps: [
+      { do: 'Налейте воду и включите чайник', skill: 'tea.kettle' },
+      { do: 'Налейте кипяток в чашку и вылейте через минуту', skill: 'tea.cup' },
+    ] },
+    { id: 'solo', step: 'solo', tool: 'phone', minutes: 15, title: 'Сам: тренажёр', skills: ['tea.water', 'tea.pot'] },
+  ];
+  s.lessons[1].practice = [{ id: 'solo', step: 'solo', tool: 'kettle', minutes: 30, title: 'Свой рецепт', steps: [{ do: 'Заварите чай по шагам урока', skill: 'tea.brew' }] }];
+  return s;
+}
+const problems = (change) => { const s = byHands(); change(s); return errorsOf(check(s)).map((i) => `${i.where}: ${i.text}`).join('\n'); };
+const task = (s, n = 0, lesson = 0) => s.lessons[lesson].practice[n];
+
+test('всё по навыкам: шаг практики нельзя делать инструментом, которым ещё не научили пользоваться', () => {
+  assert.deepEqual(errorsOf(check(byHands())), [], 'сначала шаг, который учит включать чайник, потом шаг с кипятком: так можно');
+  // как было в первом уроке: «Откройте её в VS Code», а VS Code ещё не скачали
+  assert.match(problems((s) => { task(s).steps.shift(); }), /tea\/01 · задание guided · шаг 1: шаг делают в «Чайник», а навык «Включить чайник» ещё не выучен: сначала шаг, который ему учит/);
+  // во втором уроке чайник уже освоен: задание в нём проходит без шага про чайник
+  assert.equal(problems((s) => { task(s, 0, 1).steps = [{ do: 'Заварите чай', skill: 'tea.brew' }]; }), '');
+  assert.match(problems((s) => { task(s).tool = 'лопата'; }), /задание guided: tool: чем ученик делает задание \(phone, kettle\)/);
+  assert.match(problems((s) => { delete task(s, 1).tool; }), /задание solo: tool: чем ученик делает задание/);
+});
+
+test('всё по навыкам: шаг опирается только на то, чему уже учили; учить новому может только задание с подсказками', () => {
+  assert.match(problems((s) => { task(s).steps.push({ do: 'Заварите чай', skill: 'tea.brew' }); }), /шаг 3: опирается на навык «Заваривание», а он изучается позже \(tea\/02\)/);
+  assert.match(problems((s) => { task(s).steps.reverse(); }), /шаг 1: учит навыку «Чашка», а он стоит на «Включить чайник»: этому ещё не учили/);
+  assert.match(problems((s) => { task(s).step = 'solo'; task(s, 1).step = 'home'; }), /шаг 1: навыку «Включить чайник» ещё не учили: слайдов объяснения у него нет, а учить новому может только задание с подсказками/);
+  assert.match(problems((s) => { task(s).steps[0] = 'Включите чайник'; }), /задание guided · шаг 1: у шага не назван навык: \{ "do": "что сделать", "skill": "навык" \}/);
+  assert.match(problems((s) => { task(s).steps[1].skill = 'tea.nothing'; }), /шаг 2: навыка «tea\.nothing» нет среди навыков/);
+  assert.match(problems((s) => { task(s, 1).skills = ['tea.cup']; task(s).steps.pop(); }), /задание solo: навык «Чашка» к этому заданию ещё не выучен/);
+  // навыки шагов движок знает сам: навык, которому учит задание с подсказками, слайдов не требует и в тест урока до практики не входит
+  const { pack } = compile(byHands());
+  assert.deepEqual(pack.lessons['tea/01'].practice[0].skills, ['tea.kettle', 'tea.cup']);
+  assert.ok(!lessonTest(pack, pack.lessons['tea/01'], { minutes: 10 }).items.some((id) => ['tea.kettle', 'tea.cup'].includes(pack.items[id].skill)));
+  assert.deepEqual(deck(pack, 'tea/01').meta.plan.byHand, ['Включить чайник', 'Чашка']);
+});
+
+test('всё по навыкам: тег можно писать только после навыка, который его вводит', () => {
+  // как было в первом уроке: «перепишите <meta charset>», а каркас документа ещё не проходили
+  assert.match(problems((s) => { task(s).steps[1].do = 'Первой строкой перепишите: <meta charset="utf-8">'; }), /шаг 2: тег <meta> ещё не введён ни одним навыком этого и прошлых уроков/);
+  assert.equal(problems((s) => { task(s).steps[1].do = 'Запишите рецепт списком: <ul> и <li>, как на слайде. Учебная запись <лист> тоже годится'; }), '', 'теги навыка этого урока и слова учебной записи можно');
+  // упражнение: незнакомый тег в коде
+  assert.match(problems((s) => { s.skills[0].items[0].code = '<table><tr><td>чай</td></tr></table>'; }), /tea\/01 · упражнение w1: тег <table> ещё не введён/);
+  // «напишите код»: тег, который ученик должен написать сам, либо показан в задании, либо относится к навыку упражнения
+  const write = (text, accept) => ({ id: 'wr', type: 'write', lang: 'html', text, accept: [accept], reject: ['чай'], explain: 'Так.' });
+  assert.match(problems((s) => { s.skills[0].items.push(write('Напишите пункт списка: улун', '<li>улун</li>')); }), /упражнение wr: ученик должен написать тег <li>, а он не показан в задании и не относится к навыку «Вода для чая»: назовите тег в тексте задания/);
+  assert.equal(problems((s) => { s.skills[0].items.push(write('Напишите пункт списка тегом <li>: улун', '<li>улун</li>')); }), '');
+  assert.equal(problems((s) => { s.skills[1].items.push(write('Напишите пункт списка: улун', '<li>улун</li>')); }), '', 'тег вводит сам навык упражнения');
+  // во втором уроке теги первого уже известны
+  assert.equal(problems((s) => { s.skills[2].items[0].lines = ['<ul>', '<li>улун</li>', '</ul>']; }), '');
+});
+
+test('всё по навыкам: слайд показывает только теги, которые уже ввели к этому слайду', () => {
+  // «Вода для чая» идёт раньше «Заварника», а показывает его настоящий тег
+  assert.match(problems((s) => { s.skills[0].explain[1].frames[0].code = '<ul>зелёный</ul>'; s.skills[0].explain[1].frames[1].mark = ['<ul>']; s.skills[0].explain[1].frames[2].mark = ['</ul>']; }),
+    /tea\/01 · сцена tea\.water:2: на слайде тег <ul>, а его ещё не ввели: навык с этим тегом объясняется позже/);
+  assert.equal(problems((s) => { s.skills[1].explain[4].question = 'Чем закрыть <ul>?'; }), '', 'навык показывает свои теги');
+  assert.equal(problems((s) => { s.skills[2].explain[1].question = 'Что лежит внутри <ul>?'; }), '', 'следующий урок показывает теги прошлого');
+});
+
+// 25.11 термин (Кирилл: «надо, чтобы методист „термин“ мог добавлять»). Тег проверяется весь; слово проверяется, если его записали
+// термином у навыка, который его вводит. Сценарий из жизни: «Сохраните: Ctrl+S» в шаге до навыка, где это объясняют.
+test('всё по навыкам: слово-термин можно использовать только после навыка, который его вводит', () => {
+  const terms = (change) => problems((s) => { s.skills.find((x) => x.id === 'tea.kettle').terms = ['чайник', 'Ctrl+S']; s.skills[2].terms = ['настаива']; change(s); });
+  assert.equal(terms(() => {}), '', 'слово своего урока в шагах и упражнениях можно: к практике его уже ввели');
+  // слово из следующего урока в шаге этого
+  assert.match(terms((s) => { task(s).steps[1].do = 'Налейте кипяток и дайте чаю настаиваться'; }), /tea\/01 · задание guided · шаг 2: слово «настаива…» ещё не ввели: его вводит навык «Заваривание» \(tea\/02\)/);
+  assert.match(terms((s) => { s.skills[0].items[0].text = 'Сколько настаивают чай?'; }), /tea\/01 · упражнение w1: слово «настаива…» ещё не ввели/);
+  // на слайде: «Воду для чая» объясняют раньше, чем вводят слово «чайник» (его вводит навык, которому учит практика)
+  assert.match(terms((s) => { s.skills[0].explain[0].frames[1].say = 'Выключили чайник: вода остыла.'; }), /tea\/01 · сцена tea\.water:1: на слайде слово «чайник…», а его ещё не ввели/);
+  // слово ищется с начала слова и без учёта регистра; внутри другого слова не находится
+  assert.equal(terms((s) => { s.skills[0].items[0].text = 'Что значит «перенастаивать» и «CTRL+SHIFT»?'; }), '');
+  assert.match(terms((s) => { task(s).steps[0].do = 'Нажмите ctrl+s'; s.skills.find((x) => x.id === 'tea.kettle').terms = ['чайник']; s.skills[2].terms = ['Ctrl+S']; }), /слово «Ctrl\+S…» ещё не ввели/);
+  assert.match(problems((s) => { s.skills[0].terms = 'вода'; }), /навык tea\.water: terms: слова, которые вводит навык, списком/);
 });

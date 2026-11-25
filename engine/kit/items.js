@@ -144,12 +144,13 @@ const VOID = new Set(['br', 'hr', 'img', 'input', 'meta', 'link', 'source', 'are
 export const INDENT = 2;
 export const indentOf = (line) => line.match(/^ */)[0].length / INDENT;
 // Уровни вложенности по строкам кода: строка, которая начинается с закрывающего тега, стоит на уровне своего открывающего
-export function depthsOf(code) {
+// alias: словарь учебной записи (русское слово → настоящий тег): по нему видно, что <картинка> одиночный тег
+export function depthsOf(code, alias = {}) {
   let depth = 0;
   return String(code).split('\n').map((line) => {
-    const tags = [...line.matchAll(/<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w-]*)[^<>]*?(\/?)>/g)].filter((m) => m[2]);
+    const tags = [...line.matchAll(/<!--[\s\S]*?-->|<(\/?)([a-zA-Zа-яА-ЯёЁ][\wа-яА-ЯёЁ-]*)[^<>]*?(\/?)>/g)].filter((m) => m[2]);
     const level = depth - (line.trim().startsWith('</') ? 1 : 0);
-    for (const m of tags) { if (m[1]) depth--; else if (!VOID.has(m[2].toLowerCase()) && !m[3]) depth++; }
+    for (const m of tags) { if (m[1]) depth--; else if (!VOID.has(String(alias[m[2]] || m[2]).toLowerCase()) && !m[3]) depth++; }
     return Math.max(0, level);
   });
 }
@@ -172,7 +173,7 @@ const parses = (code, lang) => {
 
 // Доказательство ответа: автор мог ошибиться, поэтому верный ответ проверяет машина.
 //   run(code) → строки консоли: запуск в песочнице (engine/sandbox), передаётся снаружи, чтобы этот файл не запускал процессы сам
-export function prove(item, { run } = {}) {
+export function prove(item, { run, alias } = {}) {
   const out = [];
   const join = (lines) => lines.join(item.inline ? ' ' : '\n');
   const whole = (code) => (item.before || '') + (item.inline ? ' ' : '\n') + code + (item.inline ? ' ' : '\n') + (item.after || ''); // вместе с кодом вокруг
@@ -185,7 +186,7 @@ export function prove(item, { run } = {}) {
   if (item.type === 'write') for (const a of item.accept) if (!parses(whole(a), item.lang)) out.push(`верный ответ «${a.slice(0, 60)}» не разбирается как ${item.lang}`);
   if (item.type === 'indent' && item.lang === 'html') {
     if (!htmlBalanced(item.code)) out.push('в коде не закрыт тег или теги закрыты не по порядку');
-    else if (item.code.split('\n').map(indentOf).join() !== depthsOf(item.code).join()) out.push(`отступы в коде не совпадают с вложенностью: должны быть уровни ${depthsOf(item.code).join(', ')}`);
+    else if (item.code.split('\n').map(indentOf).join() !== depthsOf(item.code, alias).join()) out.push(`отступы в коде не совпадают с вложенностью: должны быть уровни ${depthsOf(item.code).join(', ')}`);
   }
   if (item.type === 'bug' && item.lang === 'html' && htmlBalanced(item.code) && item.broken !== 'meaning') out.push('в коде «с ошибкой» все теги закрыты верно: если ошибка в смысле, а не в тегах, укажите "broken": "meaning"');
   if (item.type === 'output' && item.lang === 'js' && run) {

@@ -46,6 +46,36 @@ export function today(pack, { states = {}, taught = [], next = null, focus = [],
   return { items, minutes: round1(minutes), more, done: !items.length && !more };
 }
 
+// Практика урока в тренажёре (docs/ENGINE-TZ.md, раздел 4.4): набор упражнений урока, в которых код собирают и пишут.
+//   сначала по одному упражнению «узнать» на навык, который не получился (ошибка в тесте урока): без понимания собирать рано;
+//   потом все упражнения «собрать», потом все «написать»; внутри ступени по порядку навыков урока.
+// Упражнение уходит из набора после верного ответа. После двух ошибок за день оно откладывается: ученик не должен застрять
+// на одном упражнении, а навык останется «не получается» и первым придёт в обычной тренировке.
+//   answers: все ответы ученика { item, ok, at } · isToday(at): ответ дан сегодня · seen: { упражнение: когда видел }
+export const MISS_LIMIT = 2;
+export function lessonPractice(pack, lessonId, { states = {}, answers = [], isToday = () => true, seen = {}, seed = '' } = {}) {
+  const lesson = pack.lessons[lessonId], rand = rng('practice|' + seed);
+  const right = new Set(), missed = {}, today = [];
+  for (const a of answers) {
+    if (!a.item) continue;
+    if (a.ok) right.add(a.item);
+    if (isToday(a.at)) { today.push(a.item); if (!a.ok) missed[a.item] = (missed[a.item] || 0) + 1; }
+  }
+  const pos = new Map(lesson.skills.map((id, i) => [id, i]));
+  const set = lesson.items.map((id) => pack.items[id]).filter((it) => strength(it.how) >= strength('build'))
+    .sort((a, b) => strength(a.how) - strength(b.how) || pos.get(a.skill) - pos.get(b.skill));
+  const open = set.filter((it) => !right.has(it.id) && (missed[it.id] || 0) < MISS_LIMIT);
+  const asked = (id) => today.filter((x) => pack.items[x]?.skill === id && pack.items[x].how === 'pick').length;
+  const repair = lesson.skills.filter((id) => states[id]?.weak && asked(id) < PER_DAY).map((id) => pickItem(pack, id, 'pick', { seen, rand, avoid: today })).filter((it) => it && it.how === 'pick');
+  const WHY = { build: 'собрать', write: 'написать' };
+  const items = [
+    ...repair.map((it) => ({ item: it.id, skill: it.skill, why: 'не получилось в тесте' })),
+    ...open.filter((it) => !today.includes(it.id)).map((it) => ({ item: it.id, skill: it.skill, why: WHY[it.how] || '' })),
+    ...open.filter((it) => today.includes(it.id)).map((it) => ({ item: it.id, skill: it.skill, why: 'ещё раз' })),
+  ];
+  return { items, minutes: round1(items.reduce((a, x) => a + pack.items[x.item].minutes, 0)), more: 0, done: !items.length, total: set.length, solved: set.filter((it) => right.has(it.id)).length };
+}
+
 // Сводка для ученика: подтверждено N из M и у скольких навыков срок истекает до следующего урока
 export function summary(pack, { states = {}, taught = [], now = Date.now() } = {}) {
   const mine = taught.flatMap((l) => pack.lessons[l]?.skills || []);

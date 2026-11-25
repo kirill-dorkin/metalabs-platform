@@ -7,6 +7,10 @@
   "memory": { "days": [7, 21, 63, 189] },
   "daily": { "minutes": 10 },
   "rating": true,
+  "tools": {
+    "trainer": { "title": "Тренажёр на телефоне", "kind": "trainer" },
+    "editor": { "title": "VS Code на компьютере", "skill": "start.vscode.install" }
+  },
   "alias": {"заголовок": "h1", "текст": "p", "кнопка": "button", "секция": "section", "блок": "div", "картинка": "img"},
   "legacy": { "lessons": "../../course", "banks": "../../engine/banks/index.js" },
   "tracks": [

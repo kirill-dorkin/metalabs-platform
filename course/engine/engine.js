@@ -991,7 +991,10 @@ function taskView(s, st) {
   const k = s.steps ? Math.max(0, Math.min(st.step || 0, s.list.length - 1)) : -1, remaining = st.remaining ?? (s.minutes || 0) * 60;
   return '<div class="kx kx-task" data-scan-skip><div class="pair kx-pair"><div class="pane left"><ol class="kx-steps m-keep" data-fix="шаги">' + s.list.map((x, i) => '<li class="' + (k < 0 ? '' : i < k ? 'done' : i === k ? 'now' : 'wait') + '"><button type="button" data-action="set-step" data-value="' + i + '"' + (k < 0 ? ' disabled' : '') + '><i>' + (i + 1) + '</i><span>' + kxText(x) + '</span></button></li>').join('') + '</ol>'
     + (k >= 0 ? '<span class="key-hint">Пробел: следующий шаг</span>' : '') + '</div>'
-    + '<div class="pane right">' + (s.check ? '<div class="kx-card" data-fix="готово"><div class="caps">Готово, когда</div><p>' + kxText(s.check) + '</p></div>' : '')
+    // явная кнопка перехода (тест урока, тренажёр, материалы) и код для камеры телефона: его рисует сервер (server/services/learn.js)
+    + '<div class="pane right">' + (s.go ? '<div class="kx-goto' + (s.qr ? '' : ' solo') + '" data-fix="переход">' + (s.qr ? '<div class="kx-qr" role="img" aria-label="Код для камеры телефона">' + s.qr + '</div>' : '')
+      + '<div><a class="primary kx-goto-btn" href="' + esc(s.go[1]) + '" target="_blank" rel="noopener">' + esc(s.go[0]) + ' →</a>' + (s.qr ? '<p>С телефона: наведите камеру на код</p>' : '') + '</div></div>' : '')
+    + (s.check ? '<div class="kx-card" data-fix="готово"><div class="caps">' + esc(s.checkTitle || 'Готово, когда') + '</div><p>' + kxText(s.check) + '</p></div>' : '')
     + (s.minutes ? '<div class="kx-timer" data-fix="таймер"><div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>' : '') + '</div></div></div>';
 }
 // Мини-практика на слайде: выбрать строку и сдвинуть её вправо или влево, чтобы отступы показали вложенность
@@ -1024,11 +1027,13 @@ function kitOutline() {
     if (last && last.name === name) last.items.push([s, i]); else groups.push({ name, items: [[s, i]] });
   });
   return '<div class="kx-plan"><div class="kx-plan-row">' + P.parts.map((p) => '<span><b>' + num(p.minutes) + '</b><i>' + NAMES[p.kind] + '</i></span>').join('') + '</div>'
-    + '<p>Урок ' + num(P.parts.reduce((a, p) => a + p.minutes, 0)) + ' минут. ' + (P.built ? 'Слайды собраны движком из навыков урока. Понятий ' + P.heads + ', навыков ' + P.skills + (P.byHand ? ': ' + (P.skills - P.byHand.length) + ' объясняет презентация, ' + P.byHand.length + ' учит практика по шагам (' + P.byHand.map(esc).join(', ') + ')' : '') + '.' : 'Слайды взяты из готовой презентации урока; навыков ' + P.skills + '.') + (P.group ? ' Собрано для группы «' + esc(P.group) + '».' : '') + '</p>'
-    + (P.why.length ? '<ul>' + P.why.map((w) => '<li>' + esc(w) + '</li>').join('') + '</ul>' : '') + '</div>'
+    + '<p>Урок ' + num(P.parts.reduce((a, p) => a + p.minutes, 0)) + ' минут. ' + (P.built ? 'Слайды собраны движком из навыков урока. Понятий ' + P.heads + ', навыков ' + P.skills + (P.byHand ? ': ' + (P.skills - P.byHand.length) + ' объясняет презентация, ' + P.byHand.length + ' учит практика по шагам (' + P.byHand.map(esc).join(', ') + ')' : '') + '. Минуты навыков это ориентир: точное время покажут записи уроков.' : 'Слайды взяты из готовой презентации урока; навыков ' + P.skills + '.') + (P.group ? ' Собрано для группы «' + esc(P.group) + '».' : '') + '</p>'
+    + (P.why.length ? '<ul>' + P.why.map((w) => '<li>' + esc(w) + '</li>').join('') + '</ul>' : '')
+    // не успели всю тему: следующее занятие начинается с первого необъяснённого навыка
+    + (P.rest ? '<a class="kx-next" href="?l=' + esc(L.track + '/' + pad(L.n)) + '&from=' + encodeURIComponent(P.rest) + '">Следующее занятие по этой теме →</a>' : '') + '</div>'
     + groups.map((g) => {
       const min = g.items.reduce((a, [s]) => a + (s.type === 'cover' || s.type === 'end' ? 0 : s.minutes || 0), 0);
-      return '<div class="kx-ol"><div class="kx-ol-head"><b>' + esc(g.name) + '</b><span>' + (min ? num(min) + ' мин · ' : '') + g.items.length + ' ' + few(g.items.length, 'слайд', 'слайда', 'слайдов') + '</span></div>'
+      return '<div class="kx-ol"><div class="kx-ol-head"><b>' + esc(g.name) + '</b><span>' + (min ? (g.items[0][0].atom ? '≈ ' : '') + num(min) + ' мин · ' : '') + g.items.length + ' ' + few(g.items.length, 'слайд', 'слайда', 'слайдов') + '</span></div>'
         + g.items.map(([s, i]) => '<button type="button" data-slide="' + i + '"><strong>' + pad(i + 1) + '</strong><span>' + esc(removeTags(s.title || L.title)) + (s.tag && s.type !== 'cover' && s.type !== 'end' && s.tag.toLowerCase() !== g.name.toLowerCase() ? '<em>' + esc(s.tag) + '</em>' : '') + '</span></button>').join('') + '</div>';
     }).join('');
 }

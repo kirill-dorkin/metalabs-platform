@@ -10,7 +10,7 @@ export { check, errorsOf } from './check.js';
 export { withScenes, sceneOf, MOVES } from './explain.js';
 export { compile, itemId } from './pack.js';
 export { skillState, states, calibrate, memoryChecks, LEVELS, NEW, EARLY, TARGET } from './memory.js';
-export { today, summary, pickItem, PER_DAY } from './queue.js';
+export { today, summary, pickItem, lessonPractice, PER_DAY } from './queue.js';
 export { examFrame, examPlan, examNeeds, poolOf, speedCheck, itemStats, flaggedOf } from './exam.js';
 export { reviewPlan, askMinutes } from './review.js';
 export { bridges, groupPace, startStep } from './adapt.js';

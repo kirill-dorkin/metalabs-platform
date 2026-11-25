@@ -80,7 +80,8 @@ const NAV = [['', 'Главная'], ['path', 'Путь'], ['train', 'Трена
 const hashPath = () => location.hash.replace(/^#\/?/, '');
 // страница урока — #/lesson/js/14: раздел меню у неё «Путь»
 // «Навыки» (#/skills) открываются из тренажёра: раздел меню у них «Тренажёр»
-const route = () => { const r = hashPath(); return r.startsWith('lesson/') ? 'lesson' : r === 'skills' || NAV.some(([k]) => k === r) ? r : ''; };
+// «train/start/01»: режим урока в тренажёре (тест урока и практика урока, web/me/learn.js)
+const route = () => { const r = hashPath(); return r.startsWith('lesson/') ? 'lesson' : /^train\/[a-z]+\/\d{2}$/.test(r) ? 'train' : r === 'skills' || NAV.some(([k]) => k === r) ? r : ''; };
 const lessonId = () => decodeURIComponent(hashPath().slice(7));
 // огонёк «дней подряд»: значок из двух языков пламени, без картинок
 const FLAME = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1c.4 2.4 3.6 3.9 3.6 7.6A3.9 3.9 0 0 1 8 15a3.9 3.9 0 0 1-3.6-6.4c.5 1 1.1 1.4 1.7 1.5C5.6 7.4 6.3 4 8 1z" fill="#ff8a3d"/><path d="M8 8.2c.2 1.2 1.5 1.7 1.5 3.3A1.5 1.5 0 0 1 8 13a1.5 1.5 0 0 1-1.5-1.5c0-1.2 1-1.8 1.5-3.3z" fill="#ffd84d"/></svg>';

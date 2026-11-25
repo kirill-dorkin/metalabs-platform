@@ -17,9 +17,10 @@
     //   ?budget=30 — преподаватель сократил объяснение до 30 минут: движок пересоберёт состав
     //   &g=<группа>: урок под группу, движок по ответам её учеников ставит в начало повторение того, что группа не знает
     (function () {
-      var q = new URLSearchParams(location.search), l = q.get('l') || '', b = q.get('budget') || '', g = q.get('g') || '';
+      //   &from=<навык>: занятие продолжает тему с этого навыка (на прошлом занятии до него не дошли)
+      var q = new URLSearchParams(location.search), l = q.get('l') || '', b = q.get('budget') || '', g = q.get('g') || '', f = q.get('from') || '';
       if (!/^[a-z]+\/\d{2}$/.test(l)) { document.write('<p style="font:500 18px/1.5 Inter,system-ui,sans-serif;padding:24px">Не указан урок. Пример: /kit/?l=html/01</p>'); return; }
-      var src = (/^[\w-]+$/.test(g) ? '/api/teacher/groups/' + g + '/kit/deck/' : '/api/kit/deck/') + l + '.js' + (/^\d+$/.test(b) ? '?budget=' + b : '');
+      var src = (/^[\w-]+$/.test(g) ? '/api/teacher/groups/' + g + '/kit/deck/' : '/api/kit/deck/') + l + '.js?' + (/^\d+$/.test(b) ? 'budget=' + b + '&' : '') + (/^[\w.:-]+$/.test(f) ? 'from=' + f : '');
       // без входа преподавателя (или группа чужая) слайды не отдаются: страница уходит в кабинет, там вход
       document.write('<script src="' + src + '" onerror="location.replace(\'/teacher/\')"><\/script><script>if (!window.LESSON && !window.LESSON_ACCESS) location.replace("/teacher/");<\/script><script src="/engine/engine.js" defer><\/script>');
     })();

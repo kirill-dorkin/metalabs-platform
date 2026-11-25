@@ -443,6 +443,10 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .tr-top { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tr-bar { flex: 1; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
 .tr-bar i { display: block; height: 100%; border-radius: 3px; background: var(--brand); transform-origin: left; transform: scaleX(var(--p)); transition: transform .25s cubic-bezier(.23, 1, .32, 1); }
+/* режим урока: какой урок и что идёт (тест или практика) */
+.tr-mode { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0 0 10px; font-size: 13px; line-height: 18px; }
+.tr-mode b { font-weight: 600; }
+.tr-mode span { color: var(--muted); }
 .tr-skill { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 13px; line-height: 18px; }
 .tr-skill b { font-weight: 600; }
 .tr-skill span { color: var(--muted); }

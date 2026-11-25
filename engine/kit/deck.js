@@ -30,16 +30,38 @@ const STEP = {
   solo: ['сам', 'То же, но своё и без подсказок.'],
   home: ['дома', 'К следующему уроку.'],
 };
-// Задание практики нового стандарта: шаги списком, справа «готово, когда» и таймер. У задания с подсказками шаги идут по одному.
-const taskSlide = (t) => ({
-  type: 'task', tag: STEP[t.step][0], section: 'Практика', minutes: t.minutes || 0,
-  title: t.title, lead: STEP[t.step][1], list: t.steps || [t.title], ...(t.check ? { check: t.check } : {}),
-  ...(t.step === 'guided' && (t.steps || []).length > 1 ? { steps: t.steps.length } : {}),
-});
+// Адрес режима урока в кабинете ученика: сначала тест урока, после него практика по навыкам урока (server/services/learn.js)
+const trainUrl = (lessonId) => '/me/#/train/' + lessonId;
+// практика урока в тренажёре: набор упражнений, где код собирают и пишут (engine/kit/queue.js, lessonPractice)
+const LADDER = [['build', 'Собрать код из кусочков, вставить пропуски, расставить отступы'], ['write', 'Написать код самому']];
+// Задание практики нового стандарта: шаги списком, справа кнопка перехода, «готово, когда» и таймер. У задания с подсказками шаги идут по одному.
+// Задание в тренажёре (tools: kind trainer): шагов у него нет, упражнения по навыкам урока раздаёт движок; на слайде ступени лестницы
+// и сколько упражнений на каждой, кнопка «Открыть тренажёр».
+function taskSlide(pack, lesson, t, skip = new Set()) {
+  const steps = (t.steps || []).map((st) => (typeof st === 'string' ? st : st.do));
+  const base = { type: 'task', tag: STEP[t.step][0], section: 'Практика', minutes: t.minutes || 0, title: t.title, lead: STEP[t.step][1] };
+  if (pack.tools?.[t.tool]?.kind !== 'trainer') {
+    return { ...base, list: steps.length ? steps : [t.title], ...(t.check ? { check: t.check } : {}), ...(t.link ? { go: t.link } : {}), ...(t.step === 'guided' && steps.length > 1 ? { steps: steps.length } : {}) };
+  }
+  if (t.step === 'home') return { ...base, lead: 'Навык считается подтверждённым, когда ответили верно сами и с первой попытки.', list: [`Тренажёр в кабинете: ${pack.daily.minutes} минут в день`, 'Упражнения по навыкам урока приходят сами, по порядку'], go: ['Открыть тренажёр', '/me/#/train'] };
+  const mine = new Set((t.skills?.length ? t.skills : lesson.skills).filter((id) => !skip.has(id))); // без навыков, которые сегодня не объяснили
+  const items = lesson.items.map((id) => pack.items[id]).filter((it) => mine.has(it.skill));
+  return { ...base, lead: 'Каждый сам, на телефоне. Ошиблись: прочитайте объяснение, упражнение вернётся ещё раз.',
+    list: ['Что не получилось в тесте: ещё по одному вопросу с объяснением', ...LADDER.map(([how, text]) => [text, items.filter((it) => it.how === how).length]).filter(([, n]) => n).map(([text, n]) => `${text}: ${n}`)],
+    check: 'Тренажёр показал «Практика урока закончена»', go: ['Открыть тренажёр', trainUrl(lesson.id)] };
+}
 
 export function deck(pack, lessonId, opts = {}) {
+  if (!pack.lessons[lessonId]) return null;
+  // Занятие это нарезка темы (docs/STANDARD.md, 2.6). from: навык, на котором группа остановилась: занятие собирается
+  // только из оставшихся навыков темы: их слайды, их тест, их практика
+  const whole = pack.lessons[lessonId], at = opts.from ? whole.skills.indexOf(opts.from) : 0;
+  if (at > 0) {
+    const keep = new Set(whole.skills.slice(at));
+    const part = { ...whole, skills: whole.skills.slice(at), scenes: whole.scenes.filter((s) => !(s.skills || []).length || s.skills.some((id) => keep.has(id))), items: whole.items.filter((id) => keep.has(pack.items[id].skill)) };
+    pack = { ...pack, lessons: { ...pack.lessons, [lessonId]: part } };
+  }
   const lesson = pack.lessons[lessonId];
-  if (!lesson) return null;
   const plan = lessonPlan(pack, lessonId, opts);
   const f = pack.lesson, from = lesson.deck || (lesson.legacy ? lesson.id : null);
   // минуты заданий на уроке приводятся к времени практики этого урока: в сумме ровно столько, сколько осталось после объяснения
@@ -47,18 +69,16 @@ export function deck(pack, lessonId, opts = {}) {
   const planned = raw.filter((t) => t.step !== 'home').reduce((a, t) => a + (t.minutes || 0), 0);
   const tasks = raw.map((t) => (t.step !== 'home' && t.minutes && planned ? { ...t, minutes: Math.round((t.minutes * given) / planned) } : t));
   const inClass = tasks.filter((t) => t.step !== 'home');
+  // Слайд теста: явная кнопка перехода (25.11, Кирилл: «тест надо, чтобы прям явная кнопка для перехода на него была»).
+  // У старого урока тест открывается по его ссылке; у урока нового стандарта это режим урока в кабинете ученика
   const test = {
-    type: 'theory', tag: 'тест', section: 'Тест', minutes: f.test,
+    type: 'task', tag: 'тест', section: 'Тест', minutes: f.test,
     title: `Тест урока: <em>${f.test} минут</em>`,
     lead: 'Каждый отвечает сам, с телефона. Это проверка для себя: что понято, а что повторить.',
-    lang: 'html', file: 'тест', codeTitle: 'Как проходит',
-    code: '1. Откройте тест урока на телефоне\n2. Отвечайте сами, без подсказок соседа\n3. После ответа прочитайте объяснение',
-    items: [
-      [`Упражнений: ${plan.test.items.length}`, 'На каждый навык урока.', 'test — тест'],
-      ['Первая попытка', 'Она идёт в навыки. Ответ наугад придётся подтверждать заново.', 'first attempt — первая попытка'],
-    ],
-    // у старого урока тест открывается по своей ссылке; у урока нового стандарта ссылки пока нет
-    ...(from === lesson.id ? { links: [['Открыть тест урока', `/quiz/?lesson=${lesson.id}`]] } : {}),
+    list: ['Откройте тест на телефоне: кнопка справа или код для камеры', 'Отвечайте сами, без подсказок соседа', 'После ответа прочитайте объяснение'],
+    checkTitle: 'Как считается',
+    check: from ? 'Первая попытка идёт в навыки. Ответ наугад придётся подтверждать заново' : `Упражнений: ${plan.test.items.length}, на каждый навык урока. Первая попытка идёт в навыки`,
+    go: ['Открыть тест урока', from ? `/quiz/?lesson=${from}` : trainUrl(lesson.id)],
   };
   const rest = {
     type: 'theory', tag: 'перерыв', section: 'Перерыв', minutes: f.break,
@@ -82,9 +102,12 @@ export function deck(pack, lessonId, opts = {}) {
   // навыки, которым учит практика по шагам: слайдов объяснения у них нет
   const shown = new Set(lesson.scenes.flatMap((s) => s.skills || []));
   const byHand = lesson.built ? lesson.skills.filter((id) => !shown.has(id)).map((id) => pack.skills[id].title) : [];
+  // rest в plan: с какого навыка продолжить на следующем занятии, если тему не успели
   // как собран урок: расклад 90 минут и причины решений движка (для списка «Состав урока» в презентации)
-  const why = [...(opts.why || []), ...plan.why];
+  const why = [...(at > 0 ? [`Продолжение темы: занятие начинается с навыка «${pack.skills[opts.from].title}». Навыков темы пройдено раньше: ${at}.`] : []), ...(opts.why || []), ...plan.why];
   // повторение, для которого слайда нет (объяснение лежит в старой презентации другого урока): время оставлено, учитель повторяет сам
+  // заданий на уроке больше, чем времени практики: минуты сжаты, учитель должен это видеть
+  if (planned > given) why.push(`Задания практики рассчитаны на ${planned} мин, а практике остаётся ${given}: время заданий сжато. Что не успели на уроке, остаётся на дом.`);
   const bare = (key) => [...new Set(plan.presentation.scenes.filter((s) => s[key] && !ref(s)).map((s) => `«${pack.skills[s.skills[0]]?.title || s.title}»`))].join(', ');
   if (bare('from')) why.push(`Слайда для повторения нет: ${bare('from')}. Объяснение лежит в старой презентации другого урока. Повторите у доски: время на это оставлено.`);
   if (bare('item')) why.push(`Вопроса на слайде нет: ${bare('item')}. У навыка нет упражнения с выбором ответа. Задайте вопрос устно: время на это оставлено.`);
@@ -92,12 +115,12 @@ export function deck(pack, lessonId, opts = {}) {
     lesson: lesson.id, from, plan,
     meta: { track: lesson.track, n: lesson.n, title: lesson.title, ...(cover ? { cover } : {}), ...(end ? { end } : {}),
       plan: { parts: plan.timeline.parts, why, skills: lesson.skills.length - cut.size, heads: lesson.skills.filter((id) => !pack.skills[id]?.of && !cut.has(id)).length, built: !!lesson.built,
-        ...(byHand.length ? { byHand } : {}), ...(opts.group ? { group: opts.group } : {}), ...(opts.notReady?.length ? { notReady: opts.notReady } : {}) } },
+        ...(byHand.length ? { byHand } : {}), ...(plan.presentation.cut.length ? { rest: plan.presentation.cut[0] } : {}), ...(opts.group ? { group: opts.group } : {}), ...(opts.notReady?.length ? { notReady: opts.notReady } : {}) } },
     slides: [
       { cover: true },
       ...plan.presentation.scenes.map(ref).filter(Boolean),
       { slide: test }, { slide: rest },
-      ...tasks.map((t) => (t.steps || !from ? { slide: taskSlide(t) } : { practice: t.id, minutes: t.minutes })), // у старого урока слайд практики уже есть: «вместе» и «сам»
+      ...tasks.map((t) => (t.legacy ? { practice: t.id, minutes: t.minutes } : { slide: taskSlide(pack, lesson, t, cut) })), // у старого задания слайд практики уже есть: «вместе» и «сам»
       ...plan.closing.map(ref).filter(Boolean), // итог (шпаргалка, словарь): после практики, в минуты объяснения не входит
       { end: true },
     ],

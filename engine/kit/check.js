@@ -28,6 +28,16 @@ export function sceneLimits(s) {
   return out;
 }
 
+// Теги в тексте: «<h1>», «</заголовок>», «<meta charset>». Комментарий «<!--» тегом не считается
+const TAG = /<\/?([a-zа-яё][a-zа-яё0-9-]*)/gi;
+export const tagsIn = (v) => new Set(flat(v).flatMap((s) => [...s.matchAll(TAG)].map((m) => m[1].toLowerCase())));
+const ITEM_SERVICE = new Set(['id', 'skill', 'type', 'lang', 'scene', 'how', 'reject']); // служебные поля упражнения: кода ученику в них нет
+const SCENE_HIDDEN = new Set(['id', 'skills', 'notes', 'alias', 'css', 'tag', 'section', 'file']); // на слайде не показаны или не код
+const textOf = (o, skip) => Object.entries(o || {}).filter(([k]) => !skip.has(k)).map(([, v]) => v);
+// кадр слайда: страница в окне браузера (page) это настоящий HTML для показа результата, кодом на слайде он не стоит
+// выделение слова в заголовке (<em>) это оформление, а не код
+const shownOf = (scene) => textOf({ ...scene, title: String(scene.title || '').replace(/<\/?em>/g, '') }, SCENE_HIDDEN).map((v) => (Array.isArray(v) ? v.map((f) => (f && typeof f === 'object' && !Array.isArray(f) ? textOf(f, new Set(['page', 'files', 'file'])) : f)) : v)); // file: подпись окна редактора, как и у слайда целиком
+
 export function check(source, { run } = {}) {
   const out = [];
   const err = (where, text) => out.push({ level: 'error', where, text });
@@ -133,6 +143,31 @@ export function check(source, { run } = {}) {
   };
   for (const s of skills) walk(s.id, []);
 
+  // ───────── всё по навыкам (25.11): что выучено к уроку, какие теги уже ввели, чем делают задания
+  const before = new Map(); // урок → навыки уроков, которые стоят в карте раньше
+  {
+    const seen = new Set();
+    for (const l of lessons.filter((x) => order.has(x.id)).sort((a, b) => order.get(a.id) - order.get(b.id))) { before.set(l.id, new Set(seen)); for (const id of l.skills || []) seen.add(id); }
+  }
+  const tagsOf = (ids) => [...ids].flatMap((id) => skillById.get(id)?.tags || []).map((t) => String(t).toLowerCase());
+  const closure = (id, got = new Set()) => { if (got.has(id)) return got; got.add(id); for (const n of skillById.get(id)?.needs || []) closure(n, got); return got; };
+  const named = (id) => `«${skillById.get(id)?.title || id}»`;
+  // Термины-слова (docs/STANDARD.md, 2.3): слово записано у навыка, который его вводит. Ищется с начала слова, без учёта регистра:
+  // «каркас» найдёт и «каркаса». Слово, которое термином не записано, движок не видит (у тегов иначе: проверяется весь код)
+  const termHome = new Map(); // слово → навык, который его вводит
+  for (const s of skills) for (const t of Array.isArray(s.terms) ? s.terms : []) if (String(t).trim().length > 1 && !termHome.has(String(t).toLowerCase())) termHome.set(String(t).toLowerCase(), s.id);
+  const termRe = new Map([...termHome.keys()].map((t) => [t, new RegExp('(?<![\\p{L}\\d])' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'iu')]));
+  // слова из текста, которые ещё не ввели: навыка-хозяина нет среди уже выученных
+  const early = (v, learnt) => { const text = flat(v).join('\n'); return [...termHome].filter(([t, id]) => !learnt.has(id) && termRe.get(t).test(text)).map(([t, id]) => [skills.find((s) => s.id === id).terms.find((x) => String(x).toLowerCase() === t), id]); };
+  const whose = (id) => `его вводит навык ${named(id)}${home.has(id) ? ` (${home.get(id)[0]})` : ''}`;
+  for (const s of skills) if (s.terms !== undefined && (!Array.isArray(s.terms) || s.terms.some((t) => String(t).trim().length < 2))) err(`навык ${s.id}`, 'terms: слова, которые вводит навык, списком: ["каркас", "Ctrl+S"]');
+  const tools = course.tools || null; // чем ученик делает задания: { тренажёр: {}, редактор: { skill: навык «установить» } }
+  for (const [k, t] of Object.entries(tools || {})) {
+    if (!String(t?.title || '').trim()) err('course.json', `tools.${k}: нет названия инструмента (title)`);
+    if (t?.skill && !skillById.has(t.skill)) err('course.json', `tools.${k}: навыка «${t.skill}» нет среди навыков`);
+  }
+  for (const s of skills) if (s.tags !== undefined && (!Array.isArray(s.tags) || s.tags.some((t) => !/^[a-z][a-z0-9-]*$/.test(String(t))))) err(`навык ${s.id}`, 'tags: настоящие теги, которые вводит навык, списком: ["h1", "p"]');
+
   // ───────── уроки
   for (const l of lessons) {
     const soft = l.legacy ? warn : err; // старый урок сборку не останавливает
@@ -160,6 +195,22 @@ export function check(source, { run } = {}) {
     }
     // навыку «делать руками» может учить и практика: задание с подсказками по шагам, где он назван
     const guided = new Set((l.practice || []).filter((t) => t.step === 'guided' && (t.steps || []).length).flatMap((t) => t.skills || []));
+    // что ученик знает к началу практики: навыки прошлых уроков и то, что объяснила презентация этого урока
+    const have = new Set([...(before.get(l.id) || []), ...(l.legacy ? mine : scenes.filter((s) => s.must && EXPLAINS.has(s.role)).flatMap((s) => s.skills || []).filter((id) => mine.has(id)))]);
+    const aliasWords = Object.keys(l.alias || course.alias || {}).map((w) => w.toLowerCase());
+    const known = new Set([...aliasWords, ...tagsOf(before.get(l.id) || []), ...tagsOf(mine)]); // теги, которые к концу объяснения введены
+    const unknown = (v, allow = known) => [...tagsIn(v)].filter((t) => !allow.has(t));
+    const learnt = new Set([...(before.get(l.id) || []), ...mine]); // навыки, которые к практике этой темы уже ввели
+    const NOT_YET = 'ещё не введён ни одним навыком этого и прошлых уроков';
+    // слайд из карточки навыка показывает только теги, которые к нему уже ввели: навыки прошлых уроков и те, что уже начаты в этом
+    if (l.built) {
+      const started = new Set(before.get(l.id) || []);
+      for (const s of scenes) {
+        for (const id of s.skills || []) started.add(id);
+        for (const tag of unknown(shownOf(s), new Set([...aliasWords, ...tagsOf(started)]))) err(`${l.id} · сцена ${s.id}`, `на слайде тег <${tag}>, а его ещё не ввели: навык с этим тегом объясняется позже`);
+        for (const [word, id] of early(shownOf(s), started)) err(`${l.id} · сцена ${s.id}`, `на слайде слово «${word}…», а его ещё не ввели: ${whose(id)}`);
+      }
+    }
     if (!l.legacy) for (const id of mine) {
       if (!guided.has(id) && !scenes.some((s) => s.must && EXPLAINS.has(s.role) && (s.skills || []).includes(id))) err(`${l.id} · навык ${id}`, 'нет обязательной сцены с объяснением (карточка explain у навыка или сцена урока с role: model или demo, must: true) и нет задания с подсказками по шагам, где он назван');
     }
@@ -173,7 +224,16 @@ export function check(source, { run } = {}) {
       if (!mine.has(it.skill)) { err(w, `навык «${it.skill}» не из этого урока`); continue; }
       const problems = shape(it);
       for (const t of problems) err(w, t);
-      if (!problems.length) for (const t of prove(it, { run })) err(w, t);
+      if (!problems.length) for (const t of prove(it, { run, alias: l.alias || course.alias })) err(w, t);
+      // всё по навыкам: в коде упражнения только введённые теги; написать сам ученик может то, что показано в задании или вводит навык упражнения
+      if (!l.legacy && !skillById.get(it.skill)?.legacy && (it.lang || 'html') === 'html') {
+        for (const tag of unknown(textOf(it, ITEM_SERVICE))) err(w, `тег <${tag}> ${NOT_YET}`);
+        for (const [word, id] of early(textOf(it, ITEM_SERVICE), learnt)) err(w, `слово «${word}…» ещё не ввели: ${whose(id)}`);
+        if (it.type === 'write') {
+          const own = new Set([...aliasWords, ...tagsOf(closure(it.skill)), ...tagsIn([it.text, it.code, it.before, it.after, it.given])]);
+          for (const tag of unknown(it.accept, own).filter((t) => known.has(t))) err(w, `ученик должен написать тег <${tag}>, а он не показан в задании и не относится к навыку ${named(it.skill)}: назовите тег в тексте задания`);
+        }
+      }
       (bySkill.get(it.skill) || bySkill.set(it.skill, []).get(it.skill)).push(it);
     }
     for (const id of mine) {
@@ -191,6 +251,36 @@ export function check(source, { run } = {}) {
       const w = `${l.id} · задание ${t.id}`;
       if (!STEPS.includes(t.step)) err(w, `step: ступень практики (${STEPS.join(', ')})`);
       for (const id of t.skills || []) if (!skillById.has(id)) err(w, `навыка «${id}» нет среди навыков`);
+      // всё по навыкам: чем делают задание и на что опирается каждый шаг. Старое задание (из старого урока) проверяется только на инструмент
+      const old = l.legacy || t.legacy, T = tools?.[t.tool], steps = Array.isArray(t.steps) ? t.steps : [];
+      if (tools && !T && !old) err(w, `tool: чем ученик делает задание (${Object.keys(tools).join(', ')})`);
+      const need = T?.skill; // навык, без которого инструментом не воспользоваться
+      const blocked = (id) => need && id !== need && !have.has(need);
+      if (!tools || old || !steps.length) {
+        if (blocked()) err(w, `задание делают в «${T.title}», а навык ${named(need)} ещё не выучен: сначала шаг, который ему учит`);
+        if (tools && !old) for (const id of (t.skills || []).filter((x) => skillById.has(x) && !have.has(x))) err(w, `навык ${named(id)} к этому заданию ещё не выучен`);
+        continue;
+      }
+      steps.forEach((st, k) => {
+        const ws = `${w} · шаг ${k + 1}`;
+        if (!st || typeof st !== 'object') { err(ws, 'у шага не назван навык: { "do": "что сделать", "skill": "навык" }'); return; }
+        if (!String(st.do || '').trim()) err(ws, 'do: что сделать ученику');
+        const id = st.skill;
+        if (!skillById.has(id)) { err(ws, id ? `навыка «${id}» нет среди навыков` : 'skill: на какой навык опирается шаг'); return; }
+        if (blocked(id)) err(ws, `шаг делают в «${T.title}», а навык ${named(need)} ещё не выучен: сначала шаг, который ему учит`);
+        if (!have.has(id)) {
+          const at = home.get(id)?.[0];
+          if (at !== l.id) err(ws, `опирается на навык ${named(id)}, а он изучается позже (${at})`);
+          else if (t.step !== 'guided') err(ws, `навыку ${named(id)} ещё не учили: слайдов объяснения у него нет, а учить новому может только задание с подсказками`);
+          else {
+            const miss = (skillById.get(id).needs || []).filter((n) => !have.has(n));
+            if (miss.length) err(ws, `учит навыку ${named(id)}, а он стоит на ${miss.map(named).join(', ')}: этому ещё не учили`);
+            have.add(id);
+          }
+        }
+        for (const tag of unknown(st.do)) err(ws, `тег <${tag}> ${NOT_YET}`);
+        for (const [word, id] of early(st.do, learnt)) err(ws, `слово «${word}…» ещё не ввели: ${whose(id)}`);
+      });
     }
     const inClass = sum((l.practice || []).filter((t) => t.step !== 'home').map((t) => t.minutes || 0));
     if (!(l.practice || []).some((t) => t.step === 'solo')) soft(l.id, 'нет задания ступени «сам» (solo)');

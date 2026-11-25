@@ -60,9 +60,10 @@ export function legacyLesson(root, id, name) {
   const mat = L.materials || {};
   const minutesOf = (kind) => Number(slides.find((s) => s.type === 'practice' && s.practice === kind)?.minutes) || 0;
   const practice = [
-    mat.joint && { id: 'joint', step: 'guided', minutes: minutesOf('joint'), title: plain(mat.joint.title) },
-    mat.solo && { id: 'solo', step: 'solo', minutes: minutesOf('solo'), title: plain(mat.solo.title) },
-    mat.homework && { id: 'homework', step: 'home', title: plain(mat.homework.title) },
+    // задания старых уроков делают в редакторе кода на компьютере: движок проверяет, что к этому уроку редактором уже умеют пользоваться
+    mat.joint && { id: 'joint', step: 'guided', tool: 'editor', legacy: true, minutes: minutesOf('joint'), title: plain(mat.joint.title) },
+    mat.solo && { id: 'solo', step: 'solo', tool: 'editor', legacy: true, minutes: minutesOf('solo'), title: plain(mat.solo.title) },
+    mat.homework && { id: 'homework', step: 'home', tool: 'editor', legacy: true, title: plain(mat.homework.title) },
   ].filter(Boolean);
 
   return {

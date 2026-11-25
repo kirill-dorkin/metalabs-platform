@@ -1,5 +1,5 @@
 [
-  { "id": "html.nesting", "title": "Вложенность", "about": "что находится внутри чего", "gist": "Один элемент находится внутри другого",
+  { "id": "html.nesting", "terms": ["вложен"], "title": "Вложенность", "about": "что находится внутри чего", "gist": "Один элемент находится внутри другого",
     "can": "Определяет по коду, какой элемент лежит внутри какого", "kind": "rule", "needs": ["html.element"],
     "trap": "Считают вложенным элемент, который просто стоит ниже в коде",
     "explain": [
@@ -17,7 +17,9 @@
     "items": [
       {"id": "n1", "type": "choice", "text": "Какой элемент лежит внутри section?", "lang": "html", "code": "<section>\n  <h1>Меню</h1>\n</section>\n<p>Открыты с 8:00</p>", "options": ["h1", "p", "h1 и p", "Никакой"], "correct": 0, "explain": "Внутри section только то, что написано между <section> и </section>. Абзац стоит после закрывающего тега: он снаружи."},
       {"id": "n2", "type": "choice", "text": "Что такое вложенность?", "options": ["Один элемент находится внутри другого", "Два элемента стоят друг под другом", "Элемент написан с отступом", "У элемента два закрывающих тега"], "correct": 0, "explain": "Вложенный элемент целиком лежит между открывающим и закрывающим тегом другого элемента."},
-      {"id": "n3", "type": "multi", "text": "Какие элементы вложены в section?", "lang": "html", "code": "<section>\n  <h1>Меню</h1>\n  <p>Кофе и чай</p>\n</section>\n<button>Заказать</button>", "options": ["h1", "p", "button", "section"], "correct": [0, 1], "explain": "h1 и p стоят между тегами section. Кнопка написана после </section>: она снаружи."}
+      {"id": "n3", "type": "multi", "text": "Какие элементы вложены в section?", "lang": "html", "code": "<section>\n  <h1>Меню</h1>\n  <p>Кофе и чай</p>\n</section>\n<button>Заказать</button>", "options": ["h1", "p", "button", "section"], "correct": [0, 1], "explain": "h1 и p стоят между тегами section. Кнопка написана после </section>: она снаружи."},
+      {"id": "n4", "type": "order", "lang": "html", "text": "Соберите код: внутри раздела сначала заголовок, потом абзац.", "lines": ["<section>", "<h1>Меню</h1>", "<p>Кофе и чай</p>", "</section>"], "extra": ["<section/>"], "explain": "Всё, что стоит между <section> и </section>, лежит внутри раздела."},
+      {"id": "n5", "type": "write", "lang": "html", "text": "Вложите абзац в раздел. Теги: <section> и <p>. Текст абзаца: Привет", "accept": ["<section><p>Привет</p></section>"], "reject": ["<section></section><p>Привет</p>", "<p><section>Привет</section></p>", "<section><p>Привет</section></p>"], "explain": "Абзац целиком стоит между <section> и </section>: он вложен в раздел."}
     ] },
   { "id": "html.family", "of": "html.nesting", "title": "Родитель и дочерние", "gist": "Внешний элемент называют родителем, вложенные в него дочерними",
     "can": "Называет по коду родителя элемента и его дочерние элементы", "kind": "rule", "needs": ["html.nesting"],
@@ -58,6 +60,8 @@
       {"id": "o1", "type": "order", "inline": true, "lang": "html", "text": "Закройте открытые теги в правильном порядке.", "before": "<section><p><button>Начать", "lines": ["</button>", "</p>", "</section>"], "explain": "Последним открыли button, его закрываем первым. Потом p, в конце section."},
       {"id": "o2", "type": "bug", "lang": "html", "text": "В какой строке теги закрыты в неправильном порядке?", "code": "<section>\n  <p>Наш кофе <button>Заказать</p></button>\n</section>", "line": 2, "explain": "button открыли внутри p, значит и закрыть его нужно внутри: сначала </button>, потом </p>."},
       {"id": "o3", "type": "write", "lang": "html", "text": "Допишите два закрывающих тега.", "before": "<section><p>Привет", "accept": ["</p></section>"], "reject": ["</section></p>", "</p>", "</section>"], "explain": "Последним открыли p, его закрываем первым. Потом закрываем section."},
-      {"id": "o4", "type": "gaps", "lang": "html", "text": "Вставьте закрывающие теги на свои места.", "code": "<section><p>Кофе <button>Заказать___ и чай___</section>", "fills": ["</button>", "</p>"], "extra": ["</section>", "<p>"], "explain": "Внутренний button закрывается раньше внешнего p: последним открыл, первым закрыл."}
+      {"id": "o4", "type": "gaps", "lang": "html", "text": "Вставьте закрывающие теги на свои места.", "code": "<section><p>Кофе <button>Заказать___ и чай___</section>", "fills": ["</button>", "</p>"], "extra": ["</section>", "<p>"], "explain": "Внутренний button закрывается раньше внешнего p: последним открыл, первым закрыл."},
+      {"id": "o5", "type": "order", "inline": true, "lang": "html", "text": "Три элемента открыты. Закройте их по порядку.", "before": "<секция><блок><текст>Привет", "lines": ["</текст>", "</блок>", "</секция>"], "explain": "Последним открыли текст: его закрываем первым. Потом блок, в конце секцию."},
+      {"id": "o6", "type": "write", "lang": "html", "text": "Допишите три закрывающих тега.", "before": "<section><p><button>Начать", "accept": ["</button></p></section>"], "reject": ["</section></p></button>", "</p></button></section>", "</button></section></p>"], "explain": "Последним открыли button, его закрываем первым. Потом p, в конце section."}
     ] }
 ]

@@ -2,8 +2,52 @@
   "id": "html/01",
   "title": "Принципы HTML",
   "deck": "html/01",
-  "practice": "legacy",
-  "skills": ["html.h1", "html.p", "html.strong-em", "html.br-hr", "html.space", "html.comment", "html.devtools"],
+  "practice": [
+    { "id": "desk", "step": "guided", "tool": "editor", "minutes": 10, "title": "По шагам: рабочее место",
+      "link": ["Скачать материалы урока", "/html/01/materials/joint.zip"],
+      "steps": [
+        { "do": "Скачайте Visual Studio Code с сайта code.visualstudio.com и установите его", "skill": "start.vscode.install" },
+        { "do": "Скачайте материалы урока и распакуйте архив на рабочий стол: получится папка joint", "skill": "start.folder" },
+        { "do": "Откройте папку в VS Code: File, затем Open Folder", "skill": "start.editor.open" },
+        { "do": "Нажмите слева на index.html: это файл страницы, его код открылся в редакторе", "skill": "start.file" },
+        { "do": "Откройте index.html в браузере: двойное нажатие на файл в папке joint", "skill": "start.cycle" },
+        { "do": "В редакторе под строкой «ШАГ 1» напишите: Кофейня Утро. Сохраните файл: Ctrl+S. В браузере обновите страницу: F5", "skill": "start.cycle" }
+      ],
+      "check": "В браузере на странице видно «Кофейня Утро»: это ваша первая правка" },
+    { "id": "joint", "step": "guided", "tool": "editor", "minutes": 22, "title": "С подсказками: кофейня «Утро»", "link": ["Скачать материалы урока", "/html/01/materials/joint.zip"],
+      "steps": [
+        {"do": "Шаг 1 в файле: слова «Кофейня Утро» оберните в элемент <h1>. Сохраните и обновите страницу", "skill": "html.h1"},
+        {"do": "Шаг 2: напишите абзац <p> с текстом «Свежий кофе и выпечка каждый день.»", "skill": "html.p"},
+        {"do": "Шаг 3: второй абзац «Открыты с 8:00 до 22:00». Слова «с 8:00 до 22:00» оберните в <strong> внутри абзаца", "skill": "html.strong-em"},
+        {"do": "Шаг 4: адрес одним абзацем на двух строках. Между строками поставьте <br>", "skill": "html.br-hr"},
+        {"do": "Шаг 5: линия <hr>, под ней абзац «Хит недели: латте с халвой». «латте с халвой» оберните в <strong>, а «с халвой» внутри него ещё и в <em>", "skill": "html.strong-em"},
+        {"do": "Шаг 6: перед <hr> напишите комментарий «цены обновить в понедельник». Расставьте отступы", "skill": "html.comment"},
+        {"do": "Нажмите F12, вкладка Elements: сравните дерево с образцом в файле", "skill": "html.devtools"}
+      ],
+      "check": "На странице заголовок, четыре абзаца и линия; комментария не видно. В F12 дерево как в образце из файла" },
+    { "id": "solo", "step": "solo", "tool": "editor", "minutes": 10, "title": "Сам: визитка фотографа", "link": ["Скачать визитку", "/html/01/materials/solo.zip"],
+      "steps": [
+        {"do": "Скачайте материалы, распакуйте и откройте папку solo в VS Code", "skill": "start.editor.open"},
+        {"do": "Имя сделайте главным заголовком <h1>", "skill": "html.h1"},
+        {"do": "Строку о себе оберните в абзац <p>, слово «свадьбы» в <strong>", "skill": "html.strong-em"},
+        {"do": "Контакты: один абзац, две строки. Между строками <br>", "skill": "html.br-hr"},
+        {"do": "Перед девизом линия <hr>. В девизе слова «следующий кадр» оберните в <em>", "skill": "html.br-hr"},
+        {"do": "Проверьте отступы и сравните дерево в F12, вкладка Elements", "skill": "html.devtools"}
+      ],
+      "check": "Три абзаца, линия перед девизом. В F12 дерево как в образце из файла" },
+    { "id": "homework", "step": "home", "tool": "editor", "title": "Дома: афиша мастер-класса", "link": ["Скачать афишу", "/html/01/materials/homework.zip"],
+      "steps": [
+        {"do": "Скачайте материалы, распакуйте и откройте папку homework в VS Code", "skill": "start.editor.open"},
+        {"do": "Название мастер-класса сделайте главным заголовком <h1>", "skill": "html.h1"},
+        {"do": "Описание оберните в абзац <p>, слова «для начинающих» в <strong>", "skill": "html.strong-em"},
+        {"do": "«Когда и где»: один абзац и три строки. Между строками по одному <br>", "skill": "html.br-hr"},
+        {"do": "Исправьте цену: сначала закройте <em>, потом <strong>, потом <p>", "skill": "html.nesting.order"},
+        {"do": "Под ценой линия <hr>, под ней абзац из следующей строки", "skill": "html.br-hr"},
+        {"do": "Над заголовком напишите комментарий. Сравните дерево в F12, вкладка Elements", "skill": "html.comment"}
+      ],
+      "check": "Четыре абзаца и линия, комментария на странице не видно. В F12 дерево как в образце из файла" }
+  ],
+  "skills": ["start.vscode.install", "start.file", "start.folder", "start.editor.open", "start.cycle", "html.h1", "html.p", "html.strong-em", "html.br-hr", "html.space", "html.comment", "html.devtools"],
   "quiz": { "markup": "html.tag", "parts": "html.tag.close", "void": "html.br-hr", "order": "html.nesting.order", "parent": "html.family", "enter": "html.space", "comment": "html.comment", "reload": "start.cycle" },
   "scenes": [
     { "tag": "тег", "skills": ["html.tag", "html.tag.close", "html.element"], "role": "recall", "must": true },
