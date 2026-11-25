@@ -19,6 +19,12 @@
     (function () {
       //   &from=<навык>: занятие продолжает тему с этого навыка (на прошлом занятии до него не дошли)
       var q = new URLSearchParams(location.search), l = q.get('l') || '', b = q.get('budget') || '', g = q.get('g') || '', f = q.get('from') || '', pt = q.get('part') || '', ex = q.get('extra') || ''; // part=extra: второе занятие урока; extra=a,b: дополнительные навыки в первом занятии
+      // ?review=t1&g=<группа>&part=2: урок повторения после тестирования, собран по слабым навыкам этой группы
+      var rv = q.get('review') || '';
+      if (/^\w+$/.test(rv) && /^[\w-]+$/.test(g)) {
+        document.write('<script src="/api/teacher/groups/' + g + '/kit/review-deck/' + rv + '.js?part=' + (pt === '2' ? 2 : 1) + '" onerror="location.replace(\'/teacher/\')"><\/script><script>if (!window.LESSON) location.replace("/teacher/#/program/review/' + rv + '/' + (pt === '2' ? 2 : 1) + '");<\/script><script src="/engine/engine.js" defer><\/script>');
+        return;
+      }
       if (!/^[a-z]+\/\d{2}$/.test(l)) { document.write('<p style="font:500 18px/1.5 Inter,system-ui,sans-serif;padding:24px">Не указан урок. Пример: /kit/?l=html/01</p>'); return; }
       var src = (/^[\w-]+$/.test(g) ? '/api/teacher/groups/' + g + '/kit/deck/' : '/api/kit/deck/') + l + '.js?' + (/^\d+$/.test(b) ? 'budget=' + b + '&' : '') + (/^[\w.:-]+$/.test(f) ? 'from=' + f + '&' : '') + (/^(extra|all)$/.test(pt) ? 'part=' + pt + '&' : '') + (/^[\w.,:-]+$/.test(ex) ? 'extra=' + ex : '');
       // без входа преподавателя (или группа чужая) слайды не отдаются: страница уходит в кабинет, там вход

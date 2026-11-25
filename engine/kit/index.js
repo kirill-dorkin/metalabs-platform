@@ -13,6 +13,6 @@ export { compile, itemId } from './pack.js';
 export { skillState, states, calibrate, memoryChecks, gentle, LEVELS, NEW, EARLY, TARGET } from './memory.js';
 export { today, summary, pickItem, lessonPractice, PER_DAY } from './queue.js';
 export { examFrame, examPlan, examNeeds, poolOf, speedCheck, itemStats, flaggedOf } from './exam.js';
-export { reviewPlan, askMinutes } from './review.js';
+export { reviewPlan, reviewDeck, askMinutes } from './review.js';
 export { bridges, groupPace, startStep } from './adapt.js';
 export { achievements, streaks, weekStart, weekScore, rating, ACHIEVEMENTS } from './game.js';

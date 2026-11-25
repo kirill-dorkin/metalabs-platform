@@ -6,8 +6,8 @@
 import { lessonPlan } from './plan.js';
 
 const ENGINE = new Set(['skills', 'role', 'must', 'at', 'core', 'from', 'item', 'discuss']); // поля движка: слайду они не нужны
-const slideOf = (scene) => ({ tag: scene.id, ...Object.fromEntries(Object.entries(scene).filter(([k]) => !ENGINE.has(k))) });
-const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const slideOf = (scene) => ({ tag: scene.id, ...Object.fromEntries(Object.entries(scene).filter(([k]) => !ENGINE.has(k))) });
+export const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const RECALL = ['Вспомнить', 'Вспомнить: обсудите в парах'];
 // Сцена плана → что показать. Сцена старой презентации идёт по номеру своего слайда. «Мостик» (навык из другого урока):
 // показать можно сцену, собранную из карточки навыка (её слайд лежит в пакете), и вопрос из упражнения с выбором ответа;

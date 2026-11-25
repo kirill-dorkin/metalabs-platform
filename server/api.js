@@ -480,6 +480,12 @@ export function createApi() {
     res.send((m && await learn.deckScript(req.params.track + '/' + m[1], { budget: req.query.budget, from: req.query.from, part: req.query.part, extras: req.query.extra, group: req.params.id, base: `${req.protocol}://${req.get('host')}` })) || 'window.LESSON_ACCESS = { denied: true, missing: true };');
   }));
   T.get('/groups/:id/kit/exam/:exam', wrap(async (req, res) => res.json(await learn.examPlan(req.params.id, req.params.exam))));
+  // презентация урока повторения этой группы (страница /kit/?review=t1&g=<группа>&part=2)
+  T.get('/groups/:id/kit/review-deck/:file', wrap(async (req, res) => {
+    const m = /^(\w+)\.js$/.exec(req.params.file || '');
+    res.type('application/javascript');
+    res.send((m && await learn.reviewDeckScript(req.params.id, m[1], req.query.part)) || 'window.LESSON_ACCESS = { denied: true };');
+  }));
   // ?part=2: второй урок повторения (следующие по слабости навыки)
   T.get('/groups/:id/kit/review/:exam', wrap(async (req, res) => res.json(await learn.reviewPlan(req.params.id, req.params.exam, req.query.part))));
   T.get('/groups/:id/guests', wrap(async (req, res) => res.json(await attendance.groupGuests((await groups.get(req.params.id)).id))));

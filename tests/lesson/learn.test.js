@@ -243,6 +243,15 @@ test('учитель: состав тестирования и урок повт
     assert.ok(review.presentation.blocks.every((b) => b.scenes.some((s) => s.kind === 'scene')), 'у каждого навыка есть экран урока с объяснением');
     assert.equal(review.timeline.ok, true);
     assert.ok(Object.values(review.practice.personal).some((list) => list.length === 2), 'личная практика: по ошибкам ученика');
+    // 26.11 презентация урока повторения: собрана движком из слабых навыков этой группы, показывается страницей /kit/?review=t1&g=группа
+    const vm = await import('node:vm');
+    const ctx = { window: {} };
+    vm.runInNewContext((await call('GET', `/api/teacher/groups/${g.id}/kit/review-deck/t1.js`)).data, ctx, { timeout: 3000 });
+    const L = JSON.parse(JSON.stringify(ctx.window.LESSON)); // объект создан в другой среде выполнения: для сравнения переводим в обычные данные
+    assert.deepEqual([L.kit, L.slides[0].type, L.slides.at(-1).type, L.cover.over], [true, 'cover', 'end', 'Повторение']);
+    assert.deepEqual(L.cover.skills.map((x) => x[1]).sort(), ['0% верных', '0% верных'], 'на обложке слабые навыки с процентом группы');
+    assert.ok(L.slides.some((x) => x.type === 'points' && /0%<\/em> верных/.test(x.title)) && L.slides.some((x) => x.type === 'quiz'), 'у навыка слайд с процентом и вопрос');
+    assert.equal((await call('GET', `/api/teacher/groups/${g.id}/kit/review-deck/t9.js`)).status, 404, 'нет такого тестирования: презентации нет, страница вернёт учителя в кабинет');
   } finally { server.close(); }
 });
 

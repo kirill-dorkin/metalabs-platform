@@ -3,6 +3,7 @@
 import { MASTERY, EXPLAINS, ITEM_MINUTES, strength, median, sum, round1 } from './standard.js';
 import { frame, timeline } from './plan.js';
 import { pickItem } from './queue.js';
+import { slideOf, esc } from './deck.js';
 
 // Сколько минут занимает вопрос на экране: медиана вопросов-сцен самого курса (числа не назначаем)
 export function askMinutes(pack) {
@@ -84,5 +85,39 @@ export function reviewPlan(pack, examId, { results = {}, items = {}, students = 
     practice: { minutes: tl.parts[3].minutes, personal },
     reserve: hard.length ? { minutes: round1(sum(hard.map((b) => b.minutes))), skills: hard.map((b) => b.skill) } : null,
     why,
+  };
+}
+
+// Презентация урока повторения (docs/STANDARD.md, 2.12): обложка со слабыми навыками и процентами группы; по каждому навыку
+// слайд «что умеем, где ошибаются, сколько верных у группы», вопрос, слайды карточки навыка и ещё один вопрос; в конце итог.
+// Слайд прежней презентации сюда не перенести (он лежит в файле другого урока): у такого навыка остаются вопросы с разбором.
+// plan: то, что вернул reviewPlan
+export function reviewDeck(pack, plan) {
+  const blocks = plan.presentation.blocks;
+  const ask = askMinutes(pack);
+  const quiz = (it, tag) => ({ slide: { type: 'quiz', tag, section: pack.skills[it.skill].title, minutes: ask, title: esc(pack.skills[it.skill].title), question: it.text, choices: it.options, correct: it.correct, explain: it.explain, ...(it.code ? { code: it.code, lang: it.lang || 'html', file: 'код' } : {}) } });
+  const slides = [{ cover: true }];
+  for (const b of blocks) {
+    const s = pack.skills[b.skill], lesson = pack.lessons[b.lesson];
+    const cards = [['Что умеем', s.can || s.title], ...(s.trap ? [['Где ошибаются', s.trap]] : []), ['У группы', `${b.percent}% верных ответов`]];
+    slides.push({ slide: { type: 'points', tag: 'Повторяем', section: s.title, minutes: 1, title: `${esc(s.title)}: <em>${b.percent}%</em> верных`, cards, steps: cards.length } });
+    const questions = lesson.items.map((id) => pack.items[id]).filter((it) => it.skill === b.skill && it.type === 'choice');
+    if (questions[0]) slides.push(quiz(questions[0], 'Вопрос'));
+    for (const sc of b.scenes.filter((x) => x.kind === 'scene')) {
+      const src = pack.lessons[sc.lesson]?.scenes.find((x) => x.id === sc.scene);
+      if (src && src.at === undefined && src.type) slides.push({ slide: { ...slideOf(src), minutes: sc.minutes } });
+    }
+    if (questions[1]) slides.push(quiz(questions[1], 'Проверка'));
+  }
+  slides.push({ end: true });
+  const first = pack.lessons[blocks[0]?.lesson] || pack.lessons[pack.exams[plan.exam.id]?.lessons[0]];
+  return {
+    meta: {
+      track: first?.track, n: plan.part, title: plan.exam.title,
+      cover: { kit: true, over: 'Повторение', sub: plan.why[0], skills: blocks.map((b) => [b.title, `${b.percent}% верных`]) },
+      end: { kit: true, p: 'Каждый навык из списка разобран. Что осталось слабым, уходит ученикам в личную тренировку.', items: blocks.map((b) => [b.title, pack.skills[b.skill].can || '']) },
+      plan: { parts: plan.timeline.parts, why: plan.why, skills: blocks.length, heads: blocks.length, built: true },
+    },
+    slides,
   };
 }

@@ -64,7 +64,8 @@ export async function renderReview(app, [exam, n = '1']) {
     const taken = d.presentation.blocks;
     return `<p class="note" id="rvWhy">${d.why.map(esc).join(' ')}</p>
       <p class="note" id="rvSource">${d.source === 'exam' ? `Проценты посчитаны по итогам тестирования: писали ${d.wrote} из ${d.students}.` : d.asked ? 'Тестирование эта группа ещё не писала: проценты посчитаны по ответам на уроках и в тренажёре.' : 'Ответов этой группы по навыкам тестирования пока нет: проценты появятся после тестов уроков и тестирования.'}</p>
-      ${taken.length ? `<h3>Разбираем на этом уроке</h3><div class="list" id="rvTaken">${taken.map(pct).join('')}</div>` : ''}
+      ${taken.length ? `<p><a class="btn primary" id="rvDeck" href="/kit/?review=${esc(exam)}&g=${esc(g)}&part=${part}" target="_blank" rel="noopener">Открыть презентацию повторения</a></p>
+      <h3>Разбираем на этом уроке</h3><div class="list" id="rvTaken">${taken.map(pct).join('')}</div>` : ''}
       ${d.later.length ? `<h3>${part === 1 ? 'На второй урок повторения и в личную тренировку' : 'В личную тренировку'}</h3><div class="list" id="rvLater">${d.later.map(pct).join('')}</div>` : ''}`;
   };
   app.innerHTML = `<main id="course" class="t-main pr rv">

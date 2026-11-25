@@ -9,6 +9,7 @@ import { examFrame, examPlan, speedCheck, itemStats, flaggedOf } from '../../eng
 import { reviewPlan, askMinutes } from '../../engine/kit/review.js';
 import { bridges, groupPace, startStep } from '../../engine/kit/adapt.js';
 import { achievements, streaks, weekStart, weekScore, rating } from '../../engine/kit/game.js';
+import { reviewDeck } from '../../engine/kit/review.js';
 import { states } from '../../engine/kit/memory.js';
 import { build } from '../../engine/kit/cli.mjs';
 
@@ -238,6 +239,22 @@ test('ачивки: за события учёбы; заработанная н�
   assert.ok(later.includes('keeper'), 'неделя от первого подтверждения прошла без провалов (ошибка была до первого подтверждения навыка)');
   assert.deepEqual(achievements(pack, { answers: [], now: T0 }).earned, []);
   assert.equal(achievements(pack, { answers, now: T0 }).catalog.length, 12);
+});
+
+// 26.11 презентация урока повторения: её не было, учитель видел только список слабых навыков
+test('урок повторения: презентация из слабых навыков группы: процент на обложке и на слайде навыка, вопросы с разбором, итог', () => {
+  const plan = reviewPlan(pack, 't1', { results: { 'tea.pot': { n: 10, ok: 4 }, 'tea.water': { n: 10, ok: 9 } } });
+  const d = reviewDeck(pack, plan);
+  assert.deepEqual([d.slides[0], d.slides.at(-1)], [{ cover: true }, { end: true }]);
+  assert.deepEqual(d.meta.cover.skills, [['Заварник', '40% верных']], 'на обложке слабые навыки и процент группы; сданный навык не повторяем');
+  assert.equal(d.meta.cover.over, 'Повторение');
+  const inner = d.slides.slice(1, -1).map((x) => x.slide);
+  assert.equal(inner[0].type, 'points');
+  assert.match(inner[0].title, /Заварник: <em>40%<\/em> верных/);
+  assert.deepEqual(inner[0].cards.at(-1), ['У группы', '40% верных ответов']);
+  assert.ok(inner.some((s) => s.type === 'quiz' && s.question && Number.isInteger(s.correct) && s.explain), 'есть вопрос с разбором');
+  assert.deepEqual(d.meta.end.items, [['Заварник', 'Выбирает заварник по объёму']]);
+  assert.equal(d.meta.plan.skills, 1);
 });
 
 // 26.11 ачивки под новую программу (Кирилл: «ачивки, если время останется, продумай»): docs/ENGINE-TZ.md раздел 11, SPEC.md 7.20

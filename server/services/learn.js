@@ -308,6 +308,20 @@ export async function reviewPlan(groupId, examId, part = 1, now = Date.now()) {
   return { ...plan, group: group.title, source: wrote ? 'exam' : 'answers', wrote, students: group.students.length, presentation: { ...plan.presentation, blocks: plan.presentation.blocks.map(named) }, later: plan.later.map(named) };
 }
 
+// Презентация урока повторения (страница /kit/?review=t1&g=группа&part=2): слабые навыки группы с процентами, вопросы и слайды
+// карточек навыков. Своей прежней презентации у неё нет: все слайды собирает движок. Нечего повторять: null
+export async function reviewDeckScript(groupId, examId, part) {
+  const P = await pack(), plan = await reviewPlan(groupId, examId, part);
+  if (!plan.presentation.blocks.length) return null;
+  const d = kit.reviewDeck(P, plan);
+  return `;(() => { // урок повторения после ${examId}, собран движком-конструктором
+  const D = ${JSON.stringify(d)};
+  const L = window.LESSON = { views: {}, practice: {}, glossary: [], summary: [] };
+  L.slides = D.slides.map((x) => (x.cover ? { type: 'cover' } : x.end ? { type: 'end' } : x.slide));
+  Object.assign(L, D.meta, { kit: true });
+})();`;
+}
+
 // Презентация урока, собранная движком (docs/ENGINE-TZ.md, раздел 4; страница /kit/?l=урок): текст для движка презентаций.
 // Берётся файл старой презентации урока (в нём слайды и их свои виды), после него идёт сборка: какие слайды оставить,
 // в каком порядке, какие новые добавить. Только преподавателю: в файле ответы.
