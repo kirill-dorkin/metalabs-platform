@@ -71,7 +71,9 @@ export function lessonPractice(pack, lessonId, { states = {}, answers = [], isTo
     if (isToday(a.at)) { today.push(a.item); if (!a.ok) missed[a.item] = (missed[a.item] || 0) + 1; }
   }
   const pos = new Map(lesson.skills.map((id, i) => [id, i]));
-  const set = lesson.items.map((id) => pack.items[id]).filter((it) => strength(it.how) >= strength('build'))
+  // на занятии, где код ещё не пишут, задание тренажёра ограничено ступенью: "max": "build" (docs/STANDARD.md, 2.5)
+  const cap = lesson.practice.find((t) => t.max && t.step !== 'home')?.max;
+  const set = lesson.items.map((id) => pack.items[id]).filter((it) => strength(it.how) >= strength('build') && (!cap || strength(it.how) <= strength(cap)))
     .sort((a, b) => strength(a.how) - strength(b.how) || pos.get(a.skill) - pos.get(b.skill));
   const open = set.filter((it) => !right.has(it.id) && (missed[it.id] || 0) < MISS_LIMIT);
   const asked = (id) => today.filter((x) => pack.items[x]?.skill === id && pack.items[x].how === 'pick').length;

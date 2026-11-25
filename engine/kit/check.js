@@ -285,6 +285,7 @@ export function check(source, { run } = {}) {
     for (const t of l.practice || []) {
       const w = `${l.id} · задание ${t.id}`;
       if (!STEPS.includes(t.step)) err(w, `step: ступень практики (${STEPS.join(', ')})`);
+      if (t.max !== undefined && !['build', 'write'].includes(t.max)) err(w, 'max: до какой ступени упражнения в этом задании: "build" (только собрать) или "write"');
       for (const id of t.skills || []) if (!skillById.has(id)) err(w, `навыка «${id}» нет среди навыков`);
       // всё по навыкам: чем делают задание и на что опирается каждый шаг. Старое задание (из старого урока) проверяется только на инструмент
       const old = l.legacy || t.legacy, T = tools?.[t.tool], steps = Array.isArray(t.steps) ? t.steps : [];

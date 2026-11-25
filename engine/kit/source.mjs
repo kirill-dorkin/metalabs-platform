@@ -28,8 +28,8 @@ export async function readSource(dir) {
       // "topics": тема старого теста → навыки урока. Слайды старой презентации получают навыки своей темы: урок расписан по навыкам,
       // а презентация пока прежняя. Тему, которой нет в списке, движок назовёт (её слайды останутся без навыков)
       if (l.topics && !l.scenes) {
-        const mineIds = new Set(l.skills || []);
-        for (const [k, ids] of Object.entries(l.topics)) for (const id of ids) if (!mineIds.has(id)) throw new Error(`${l.id}: topics.${k}: навыка «${id}» нет в списке навыков урока`);
+        const known = new Set(skills.map((s) => s.id));
+        for (const [k, ids] of Object.entries(l.topics)) for (const id of ids) if (!known.has(id)) throw new Error(`${l.id}: topics.${k}: навыка «${id}» нет среди навыков курса`);
         l.scenes = old.scenes.map((sc) => ({ ...sc, skills: [...new Set(sc.skills.flatMap((k) => l.topics[k.slice(l.deck.length + 1)] || []))] }));
       }
       l.scenes = (l.scenes || []).map((sc) => {

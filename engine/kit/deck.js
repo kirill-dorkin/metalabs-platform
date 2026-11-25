@@ -49,7 +49,7 @@ function taskSlide(pack, lesson, t, skip = new Set()) {
   const mine = new Set((t.skills?.length ? t.skills : lesson.skills).filter((id) => !skip.has(id))); // без навыков, которые сегодня не объяснили
   const items = lesson.items.map((id) => pack.items[id]).filter((it) => mine.has(it.skill));
   return { ...base, lead: 'Каждый сам, на телефоне. Ошиблись: прочитайте объяснение, упражнение вернётся ещё раз.',
-    list: ['Что не получилось в тесте: ещё по одному вопросу с объяснением', ...LADDER.map(([how, text]) => [text, items.filter((it) => it.how === how).length]).filter(([, n]) => n).map(([text, n]) => `${text}: ${n}`)],
+    list: ['Что не получилось в тесте: ещё по одному вопросу с объяснением', ...LADDER.filter(([how]) => t.max !== 'build' || how === 'build').map(([how, text]) => [text, items.filter((it) => it.how === how).length]).filter(([, n]) => n).map(([text, n]) => `${text}: ${n}`)], // "max": "build": на этом занятии код не пишут
     check: 'Тренажёр показал «Практика урока закончена»', go: ['Открыть тренажёр', trainUrl(lesson.id)] };
 }
 

@@ -12,7 +12,7 @@
     "html.tag", "html.tag.close", "html.element", "html.void", "html.nesting", "html.family", "html.nesting.order", "html.indent", "html.tag.names"
   ],
   "practice": [
-    { "id": "train", "step": "solo", "tool": "trainer", "minutes": 30, "title": "Практика: тренажёр урока" },
+    { "id": "train", "step": "solo", "tool": "trainer", "max": "build", "minutes": 30, "title": "Практика: тренажёр урока" },
     { "id": "home", "step": "home", "tool": "trainer", "title": "Дома: тренажёр, 10 минут в день" }
   ]
 }

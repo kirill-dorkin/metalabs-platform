@@ -7,7 +7,7 @@
   "memory": { "days": [7, 21, 63, 189] },
   "daily": { "minutes": 10 },
   "rating": true,
-  "intro": { "lessons": 3, "heads": 5 },
+  "intro": { "lessons": 3, "heads": 6 },
   "tools": {
     "trainer": { "title": "Тренажёр на телефоне", "kind": "trainer" },
     "editor": { "title": "VS Code на компьютере", "skill": "start.vscode.install" }
