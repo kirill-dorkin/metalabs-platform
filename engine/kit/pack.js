@@ -3,19 +3,22 @@
 import { ITEMS, ITEM_MINUTES, proofOf } from './standard.js';
 import { points, expandAll } from './roadmap.js';
 import { check, errorsOf } from './check.js';
+import { withScenes } from './explain.js';
 
 // Полное имя упражнения: «урок#имя». У навыков старых уроков имя «урок:ключ» (так они записаны в ответах учеников с 13.11).
 export const itemId = (lessonId, id) => `${lessonId}#${id}`;
 
-export function compile(src, opts = {}) {
-  const issues = check(src, opts);
+export function compile(source, opts = {}) {
+  const issues = check(source, opts);
   if (errorsOf(issues).length) return { pack: null, issues };
+  const src = withScenes(source);
   const { course } = src;
   const skills = {}, lessons = {}, items = {};
   const home = new Map();
   for (const l of src.lessons) for (const id of l.skills) home.set(id, l.id);
   for (const s of src.skills) {
-    skills[s.id] = { id: s.id, title: s.title, ...(s.can ? { can: s.can } : {}), kind: s.kind || 'rule', proof: proofOf(s), needs: s.needs || [], ...(s.trap ? { trap: s.trap } : {}), lesson: home.get(s.id), ...(s.legacy ? { legacy: true } : {}) };
+    skills[s.id] = { id: s.id, title: s.title, ...(s.can ? { can: s.can } : {}), kind: s.kind || 'rule', proof: proofOf(s), needs: s.needs || [], ...(s.trap ? { trap: s.trap } : {}), lesson: home.get(s.id), ...(s.legacy ? { legacy: true } : {}),
+      ...(s.about ? { about: s.about } : {}), ...(s.gist ? { gist: s.gist } : {}), ...(s.of ? { of: s.of } : {}) }; // вопрос для обложки, суть для итога, главный навык
   }
   for (const l of src.lessons) {
     const [track, n] = l.id.split('/');
@@ -27,6 +30,7 @@ export function compile(src, opts = {}) {
       practice: l.practice || [],
       ...(l.quiz ? { quiz: l.quiz } : {}), ...(l.deck ? { deck: l.deck } : {}),
       ...(l.cover ? { cover: l.cover } : {}), ...(l.end ? { end: l.end } : {}), // обложка и итог презентации (данные для движка презентаций)
+      ...(l.built ? { built: true } : {}), // сцены собраны из карточек объяснения навыков
     };
     for (const it of l.items || []) {
       const how = ITEMS[it.type];

@@ -91,7 +91,10 @@ export function replan(scenes, { budget, shown = [], elapsed = 0, pace = 1, fact
 export function lessonTest(pack, lesson, { minutes, seed = lesson.id } = {}) {
   const rand = rng('test:' + seed);
   const fast = (it) => it && strength(it.how) <= strength('build');
-  const bySkill = lesson.skills.map((id) => ({ id, items: shuffle(lesson.items.map((i) => pack.items[i]).filter((it) => fast(it) && it.skill === id), rand) }));
+  // тест идёт до практики: навык, которому учит только задание с подсказками, в тест не входит
+  const shown = new Set(lesson.scenes.flatMap((s) => s.skills || []));
+  const later0 = new Set((lesson.practice || []).filter((t) => t.step === 'guided').flatMap((t) => t.skills || []).filter((id) => !shown.has(id)));
+  const bySkill = lesson.skills.filter((id) => !later0.has(id)).map((id) => ({ id, items: shuffle(lesson.items.map((i) => pack.items[i]).filter((it) => fast(it) && it.skill === id), rand) }));
   const items = [], later = [];
   let used = 0;
   for (let round = 0, any = true; any; round++) {

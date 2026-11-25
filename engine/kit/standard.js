@@ -16,7 +16,7 @@ export const EXPLAINS = new Set(['model', 'demo']); // объясняющие: �
 export const OPTIONAL_ORDER = ['check', 'hook', 'demo', 'model', 'fix', 'recall', 'sum'];
 
 // Вид упражнения → чем считается верный ответ
-export const ITEMS = { choice: 'pick', multi: 'pick', pairs: 'pick', bug: 'pick', order: 'build', gaps: 'build', output: 'build', stage: 'build', write: 'write' };
+export const ITEMS = { choice: 'pick', multi: 'pick', pairs: 'pick', bug: 'pick', order: 'build', gaps: 'build', output: 'build', stage: 'build', indent: 'build', write: 'write' };
 // Минуты на одно упражнение: те же, что у частей 1–3 итоговых тестов (engine/exam.js, LEVELS)
 export const ITEM_MINUTES = { pick: 0.5, build: 1, write: 1.5, make: 9 };
 

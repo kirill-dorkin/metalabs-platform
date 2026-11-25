@@ -35,7 +35,8 @@ export function view(item, seed = '') {
   const rand = rng(seed + '|' + item.id);
   const v = { id: item.id, type: item.type, skill: item.skill, how: item.how, minutes: item.minutes, text: item.text };
   if (item.lang) v.lang = item.lang;
-  if (item.code && item.type !== 'write') v.code = item.code;
+  if (item.code && item.type !== 'write' && item.type !== 'indent') v.code = item.code;
+  if (item.type === 'indent') v.lines = item.code.split('\n').map((l) => l.trim()); // строки без отступов: отступы ученик расставляет сам
   if (item.type === 'choice' || item.type === 'multi') v.options = shuffle(item.options, rand);
   if (item.type === 'pairs') { v.left = item.pairs.map((p) => p[0]); v.right = shuffle(item.pairs.map((p) => p[1]), rand); }
   if (item.type === 'order') { v.parts = shuffle([...item.lines, ...(item.extra || [])], rand); v.inline = !!item.inline; }
@@ -59,6 +60,7 @@ function rights(item) {
     case 'gaps': return [item.fills, ...(item.also || [])];
     case 'output': return [].concat(item.answer);
     case 'write': return item.accept;
+    case 'indent': return [item.code.split('\n').map(indentOf)];
     case 'stage': return item.accept;
     default: return [];
   }
@@ -74,7 +76,7 @@ export function grade(item, answer) {
   else if (item.type === 'output') ok = normOut(answer) !== '' && want.map(normOut).includes(normOut(answer));
   else if (item.type === 'write') ok = normCode(answer) !== '' && want.map((w) => normCode(w, item.strict)).includes(normCode(answer, item.strict));
   else ok = want.some((w) => same(answer, w));
-  return { ok, right: want[0], explain: item.explain };
+  return { ok, right: item.type === 'indent' ? item.code : want[0], explain: item.explain }; // верные отступы показываем кодом, а не списком цифр
 }
 
 // Устройство упражнения: чего не хватает или что неоднозначно. Пустой список: всё в порядке.
@@ -123,6 +125,12 @@ export function shape(item) {
     if (!texts(item.accept, 1)) bad('нет ни одного верного ответа (accept)');
     else for (const r of item.reject || []) if (item.accept.map((a) => normCode(a, item.strict)).includes(normCode(r, item.strict))) bad(`пример неверного ответа «${r}» проходит проверку: он отличается от верного только пробелами или кавычками`);
   }
+  if (t === 'indent') {
+    const lines = String(item.code || '').split('\n');
+    if (lines.length < 3) bad('нужен код не короче трёх строк с верными отступами (code)');
+    else if (lines.some((l) => l.match(/^ */)[0].length % INDENT || /^\s*\t/.test(l))) bad(`отступ в коде должен быть кратен ${INDENT} пробелам`);
+    else if (!lines.some((l) => indentOf(l) > 0)) bad('в коде нет ни одной вложенной строки: сдвигать нечего');
+  }
   if (t === 'stage') {
     if (!text(item.stage?.html)) bad('нет сцены (stage.html)');
     if (!Array.isArray(item.controls) || !item.controls.length || !item.controls.every((c) => text(c.prop) && text(c.target) && texts(c.options, 2) && uniq(c.options))) bad('у каждой ручки (controls) нужны target, prop и не меньше двух разных значений (options)');
@@ -132,6 +140,19 @@ export function shape(item) {
 }
 
 const VOID = new Set(['br', 'hr', 'img', 'input', 'meta', 'link', 'source', 'area', 'base', 'col', 'embed', 'track', 'wbr']);
+// Отступ курса: два пробела на уровень вложенности
+export const INDENT = 2;
+export const indentOf = (line) => line.match(/^ */)[0].length / INDENT;
+// Уровни вложенности по строкам кода: строка, которая начинается с закрывающего тега, стоит на уровне своего открывающего
+export function depthsOf(code) {
+  let depth = 0;
+  return String(code).split('\n').map((line) => {
+    const tags = [...line.matchAll(/<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w-]*)[^<>]*?(\/?)>/g)].filter((m) => m[2]);
+    const level = depth - (line.trim().startsWith('</') ? 1 : 0);
+    for (const m of tags) { if (m[1]) depth--; else if (!VOID.has(m[2].toLowerCase()) && !m[3]) depth++; }
+    return Math.max(0, level);
+  });
+}
 // Все парные теги закрыты и в правильном порядке (учим закрывать всё, хотя браузер прощает <p> и <li>)
 export function htmlBalanced(src) {
   const stack = [];
@@ -162,6 +183,10 @@ export function prove(item, { run } = {}) {
     if (!parses(code, item.lang)) out.push(`код с верными плашками не разбирается как ${item.lang}`);
   }
   if (item.type === 'write') for (const a of item.accept) if (!parses(whole(a), item.lang)) out.push(`верный ответ «${a.slice(0, 60)}» не разбирается как ${item.lang}`);
+  if (item.type === 'indent' && item.lang === 'html') {
+    if (!htmlBalanced(item.code)) out.push('в коде не закрыт тег или теги закрыты не по порядку');
+    else if (item.code.split('\n').map(indentOf).join() !== depthsOf(item.code).join()) out.push(`отступы в коде не совпадают с вложенностью: должны быть уровни ${depthsOf(item.code).join(', ')}`);
+  }
   if (item.type === 'bug' && item.lang === 'html' && htmlBalanced(item.code) && item.broken !== 'meaning') out.push('в коде «с ошибкой» все теги закрыты верно: если ошибка в смысле, а не в тегах, укажите "broken": "meaning"');
   if (item.type === 'output' && item.lang === 'js' && run) {
     const got = normOut(run(item.code).join('\n'));

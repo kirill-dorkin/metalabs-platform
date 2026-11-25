@@ -516,6 +516,17 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 .tr-key.text { padding: 8px 12px; font: 500 14px/1.3 var(--font); text-align: left; overflow-wrap: anywhere; }
 .tr-key:active { transform: scale(.94); background: var(--brand-soft); }
 .tr-key:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* расставить отступы: строки кода кнопками, цифра слева это уровень; выбранная строка сдвигается кнопками «Влево» и «Вправо» */
+.tr-ind { display: grid; gap: 4px; }
+.tr-row { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 10px; background: var(--surface); color: var(--text); text-align: left; cursor: pointer; touch-action: manipulation; box-shadow: inset 0 0 0 1px var(--line-2); transition: transform .12s cubic-bezier(.23, 1, .32, 1), box-shadow .15s, background-color .15s; }
+.tr-row i { flex: none; width: 18px; color: var(--muted); font: 500 12px/1 var(--font); text-align: center; }
+.tr-row code { min-width: 0; margin-left: calc(var(--n) * 2ch); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tr-row.on { background: var(--brand-soft); box-shadow: inset 0 0 0 2px var(--brand); }
+.tr-row:active { transform: scale(.97); }
+.tr-row:disabled { cursor: default; opacity: 1; }
+.tr-row:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.tr-moves { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tr-moves .tr-key { text-align: center; font-weight: 600; }
 /* объяснение после ответа: появляется снизу */
 .tr-res { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: start; padding: 14px; border-radius: 14px; font-size: 14px; line-height: 1.5; transition: opacity .2s ease, transform .25s cubic-bezier(.23, 1, .32, 1); }
 @starting-style { .tr-res { opacity: 0; transform: translateY(8px); } }
@@ -561,6 +572,6 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 .tr-les li:is(.due, .lv-weak) i { background: #ffb020; }
 .tr-les li:is(.due, .lv-weak) em { color: var(--warn); }
 /* телефон: коду нужна каждая точка ширины: шрифт 13 и поля поменьше, тогда строка из 35 знаков помещается без переноса */
-@media (max-width: 480px) { .tr-card { padding: 16px; } .tr-code { padding: 12px; font-size: 13px; } .tr-line { padding: 6px 10px; font-size: 13px; } }
+@media (max-width: 480px) { .tr-card { padding: 16px; } .tr-code { padding: 12px; font-size: 13px; } .tr-line { padding: 6px 10px; font-size: 13px; } .tr-row { padding: 6px 10px; } .tr-row code { font-size: 13px; } }
 @media (hover: hover) and (pointer: fine) { :is(.tr-opt, .tr-line, .tr-chip, .tr-key):hover:not(:disabled, [aria-checked="true"]) { background: var(--surface-2); } .tr-sum:hover em { text-decoration: underline; } }
-@media (prefers-reduced-motion: reduce) { .tr-res, .tr-bar i, .tr-key { transition: none; } :is(.tr-opt, .tr-line, .tr-chip, .tr-gap, .tr-key):active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tr-res, .tr-bar i, .tr-key { transition: none; } :is(.tr-opt, .tr-line, .tr-chip, .tr-gap, .tr-key, .tr-row):active { transform: none; } }

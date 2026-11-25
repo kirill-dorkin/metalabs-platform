@@ -45,6 +45,7 @@ let sel = null;     // что ученик выбрал в текущем упр
 let res = null;     // ответ сервера на проверку
 let shown = null;   // упражнение, на которое ученик уже ответил: остаётся на экране, пока он читает объяснение
 let made = 0;       // сколько ответов дано за это посещение (для полосы «сделано»)
+let row = 0;        // выбранная строка в упражнении «расставьте отступы»
 let busy = false, fail = '';
 
 export const init = (x) => { io = x; };
@@ -58,11 +59,12 @@ function fresh(it) {
   if (it.type === 'order') return [];
   if (it.type === 'gaps') return Array(it.code.split(GAP).length - 1).fill(null);
   if (it.type === 'pairs') return Array(it.left.length).fill(null);
+  if (it.type === 'indent') { row = 0; return it.lines.map(() => 0); } // уровень отступа каждой строки
   if (it.type === 'output' || it.type === 'write') return '';
   return null;
 }
 const ready = (it) => (it.type === 'choice' || it.type === 'bug' ? sel !== null : it.type === 'multi' || it.type === 'order' ? sel.length > 0
-  : it.type === 'gaps' || it.type === 'pairs' ? sel.every((x) => x !== null) : String(sel).trim() !== '');
+  : it.type === 'gaps' || it.type === 'pairs' ? sel.every((x) => x !== null) : it.type === 'indent' ? sel.some((n) => n > 0) : String(sel).trim() !== '');
 // ответ уходит на сервер словами: текст варианта, кусочки по порядку
 const pool = (it) => (it.type === 'order' ? it.parts : it.type === 'gaps' ? it.chips : it.right);
 const answerOf = (it) => (it.type === 'multi' ? sel.map((i) => it.options[i]) : it.type === 'choice' ? it.options[sel]
@@ -125,6 +127,11 @@ function body(it) {
       <button type="button" class="tr-gap wide${sel[k] === null ? '' : ' full'}" data-slot="${k}" aria-label="Пара для «${esc(l)}»${sel[k] === null ? ': пусто' : ': ' + esc(it.right[sel[k]])}"${off}>${sel[k] === null ? '&nbsp;' : esc(it.right[sel[k]])}</button></div>`).join('')}</div>
       <div class="tr-pool rows" aria-label="Варианты">${free(it).map((i) => chip(it, i, 'data-pick')).join('')}</div>`;
   }
+  // расставить отступы: нажал на строку, сдвинул её вправо или влево. Клавиши Tab на телефоне нет, а отступы тренировать нужно
+  if (t === 'indent') {
+    return `<div class="tr-ind" role="listbox" aria-label="Строки кода">${it.lines.map((l, i) => `<button type="button" class="tr-row${i === row && !res ? ' on' : ''}" role="option" aria-selected="${i === row}" data-row="${i}"${off}><i>${sel[i]}</i><code style="--n:${sel[i]}">${hl(l, it.lang)}</code></button>`).join('')}</div>
+      ${res ? '' : '<div class="tr-moves"><button type="button" class="tr-key text" data-shift="-1" aria-label="Сдвинуть строку влево">← Влево</button><button type="button" class="tr-key text" data-shift="1" aria-label="Сдвинуть строку вправо">Вправо →</button></div>'}`;
+  }
   // написать самому: телефон не должен «исправлять» код (заглавная буква, автозамена, проверка орфографии).
   // Код пишут в поле из нескольких строк с клавишами знаков над ним; текст «как на странице» в одну строку, Enter проверяет.
   const hint = t === 'output' ? 'Текст, как на странице' : 'Ваш код';
@@ -140,7 +147,7 @@ function feedback(it) {
   // «знакомо»: ответ верный, но навык подтверждается видом сложнее (собрать или написать самому): следующее упражнение будет таким
   const state = s.confirmed ? `Навык «${esc(s.title)}»: ${esc(s.label)}${s.validUntil ? ', годен до ' + date(s.validUntil) : ''}.` : res.ok ? `Навык «${esc(s.title)}»: ${esc(s.label)}. До подтверждения остался шаг сложнее.` : '';
   return `<div class="tr-res ${res.ok ? 'ok' : 'no'}" role="status"><b>${res.ok ? 'Верно' : 'Пока нет'}</b><p>${rich(res.explain)}</p>
-    ${res.ok || ['choice', 'multi', 'bug'].includes(it.type) ? '' : `<div class="tr-right"><span>Верный ответ</span>${code(rightText(res.right), ['order', 'gaps', 'write'].includes(it.type) ? it.lang : 'text')}</div>` /* у выбора верный вариант уже отмечен в списке */}
+    ${res.ok || ['choice', 'multi', 'bug'].includes(it.type) ? '' : `<div class="tr-right"><span>Верный ответ</span>${code(rightText(res.right), ['order', 'gaps', 'write', 'indent'].includes(it.type) ? it.lang : 'text')}</div>` /* у выбора верный вариант уже отмечен в списке */}
     ${res.ok && res.retry ? '<p class="me-hint">Это упражнение сегодня уже было. Навык подтвердит другое упражнение или ответ в другой день.</p>' : state ? `<p class="me-hint">${state}</p>` : ''}
     ${res.where ? `<a class="me-link" href="${esc(res.where.path)}">Где это объясняли: ${esc(res.where.name)}</a>` : ''}</div>`;
 }
@@ -271,6 +278,8 @@ async function act(b) {
   else if (b.dataset.pick !== undefined) { const k = sel.indexOf(null); if (k >= 0) sel = sel.map((x, i) => (i === k ? n('pick') : x)); } // плашка встаёт в первый пустой пропуск
   else if (b.dataset.un !== undefined) sel = sel.filter((x) => x !== n('un'));
   else if (b.dataset.slot !== undefined) sel = sel.map((x, i) => (i === n('slot') ? null : x)); // нажали на заполненный пропуск: плашка вернулась
+  else if (b.dataset.row !== undefined) row = n('row');
+  else if (b.dataset.shift !== undefined) sel = sel.map((x, i) => (i === row ? Math.max(0, Math.min(5, x + n('shift'))) : x));
   else return;
   io.render();
 }

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readSource } from './source.mjs';
 import { compile } from './pack.js';
+import { withScenes } from './explain.js';
 import { errorsOf } from './check.js';
 import { frame, fit } from './plan.js';
 import { sum, round1 } from './standard.js';
@@ -18,7 +19,7 @@ export const packFile = (id) => path.join(HERE, 'packs', id + '.json');
 export const run = (code) => { const r = runSandbox({ code, lang: 'js', checks: [] }); return r.error ? ['Ошибка: ' + r.error] : r.logs; };
 
 export async function build(dir) {
-  const src = await readSource(dir);
+  const src = withScenes(await readSource(dir)); // урок из списка навыков: сцены из карточек объяснения
   return { src, ...compile(src, { run }) };
 }
 

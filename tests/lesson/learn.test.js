@@ -262,21 +262,24 @@ test('настоящий курс: старый тест HTML #1 даёт «зн
 
     const sk = (await call('GET', `/api/me/${token}/learn/skills`, undefined, stu)).data;
     assert.deepEqual(sk.lessons.map((l) => l.id), ['html/01', 'start/01'], 'вводного урока в программе групп ещё нет: он считается пройденным вместе с HTML #1');
-    assert.equal(sk.summary.total, 21, '21 атомарный навык вместо 6 общих');
+    assert.equal(sk.summary.total, 22, '22 атомарных навыка вместо 6 общих: 15 в первом уроке и 7 в HTML #1');
     const of = (id) => sk.lessons.flatMap((l) => l.skills).find((s) => s.id === id);
     assert.deepEqual([of('html.tag.close').level, of('html.tag.close').confirmed], ['seen', false], 'в тесте урока вариант выбран верно, но «закрывающий тег» подтверждается только написанным');
-    assert.equal(of('start.cycle').level, 'seen', 'вопрос старого теста про сохранение отнесён к навыку вводного урока');
+    assert.equal(of('start.cycle').level, 'seen', 'вопрос старого теста про сохранение отнесён к навыку первого урока');
+    assert.equal(sk.lessons[1].skills.find((s) => s.id === 'html.tag.close').id, 'html.tag.close', 'закрывающий тег теперь навык первого урока: ответ старого теста HTML #1 засчитан ему');
     assert.equal(of('html.nesting').level, 'new');
 
     const home = (await call('GET', `/api/me/${token}/learn`, undefined, stu)).data;
     assert.ok(home.today.items.length >= 15 && home.today.minutes <= 10, 'дневная порция: не больше 10 минут');
     const kinds = new Set(home.today.items.map((i) => i.type));
     assert.ok(kinds.size >= 3, 'в тренировке разные виды упражнений: ' + [...kinds].join(', '));
-    const close = home.today.items.find((i) => i.skill === 'html.tag.close');
-    assert.equal(close.how, 'build', 'лестница: «узнал» уже есть, следующим даётся «собрал»');
+    // навыков в двух уроках больше, чем помещается в дневную порцию: закрывающий тег может стоять и в продолжении очереди
+    const more = (await call('GET', `/api/me/${token}/learn?more=1`, undefined, stu)).data;
+    const close = [...home.today.items, ...more.today.items].find((i) => i.skill === 'html.tag.close');
+    assert.equal(close?.how, 'build', 'лестница: «узнал» уже есть, следующим даётся «собрал»');
     assert.ok(!JSON.stringify(home).includes('"accept"') && !JSON.stringify(home).includes('"fills"'), 'ответы не уходят');
 
-    const wrote = (await call('POST', `/api/me/${token}/learn/answer`, { item: 'html/01#k1', answer: '</h1>' }, stu)).data;
+    const wrote = (await call('POST', `/api/me/${token}/learn/answer`, { item: 'start/01#k1', answer: '</h1>' }, stu)).data;
     assert.equal(wrote.ok, true);
     assert.deepEqual([wrote.skill.level, wrote.skill.confirmed], ['intro', true], 'написал сам: навык подтверждён');
     const earned = (await call('GET', `/api/me/${token}/learn`, undefined, stu)).data.game.earned.map((a) => a.id);
@@ -287,8 +290,16 @@ test('настоящий курс: старый тест HTML #1 даёт «зн
     assert.deepEqual(map.points.slice(0, 3).map((p) => [p.lesson, p.state]), [['start/01', 'done'], ['html/01', 'done'], ['html/02', 'next']]);
 
     const plan = (await call('GET', `/api/teacher/groups/${g.id}/kit/lesson/html/01`)).data;
-    assert.deepEqual(plan.timeline.parts.map((p) => p.minutes), [40, 10, 10, 30]);
-    assert.equal(plan.presentation.scenes.length, 12, 'план настоящего урока: 12 обязательных сцен');
+    assert.deepEqual(plan.timeline.parts.map((p) => p.minutes), [38, 10, 10, 32]);
+    assert.equal(plan.presentation.scenes.filter((s) => s.must).length, 10, 'план настоящего урока: 10 обязательных сцен');
+    // первый урок: слайды собраны из навыков; упражнение «расставьте отступы» приходит строками без отступов и проверяется по уровням
+    const first = (await call('GET', `/api/teacher/groups/${g.id}/kit/lesson/start/01`)).data;
+    assert.deepEqual(first.timeline.parts.map((p) => p.minutes), [40, 10, 10, 30]);
+    assert.equal(first.presentation.scenes[0].id, 'html.tag:1');
+    const shifted = (await call('POST', `/api/me/${token}/learn/answer`, { item: 'start/01#i2', answer: [0, 1, 1, 0] }, stu)).data;
+    assert.deepEqual([shifted.ok, shifted.skill.title], [true, 'Табуляция']);
+    const wrong = (await call('POST', `/api/me/${token}/learn/answer`, { item: 'start/01#i4', answer: [0, 0, 0, 0, 0] }, stu)).data;
+    assert.deepEqual([wrong.ok, wrong.right.split('\n')[1]], [false, '  <p>'], 'после ошибки ученик видит код с верными отступами');
     assert.deepEqual(plan.notReady, []);
   } finally { setBankForTests(BANK); learn._setPack(null); server.close(); }
 });
@@ -303,15 +314,17 @@ test('презентация урока, собранная движком: пр
     await call('POST', '/api/teacher/login', { password: 'secret' });
     const run = async (id, q = '') => { const ctx = { window: {} }; vm.runInNewContext((await call('GET', `/api/kit/deck/${id}.js${q}`)).data, ctx, { timeout: 3000 }); return ctx.window; };
     const start = (await run('start/01')).LESSON;
-    assert.equal([start.track, start.n, start.kit, start.slides.length].join(' '), 'start 1 true 15');
+    assert.equal([start.track, start.n, start.kit, start.slides.length].join(' '), 'start 1 true 33');
     assert.equal(start.slides[0].type, 'cover');
     assert.equal(start.slides.at(-1).type, 'end');
-    assert.equal(start.cover.goals.length, 5, 'обложка вводного урока своя');
-    assert.equal(start.slides[3].tag, 'разминка', 'слайд из готовой презентации HTML #1 стоит на своём месте');
-    assert.equal(typeof start.views.stack, 'function', 'свои виды слайдов старой презентации доступны');
+    assert.deepEqual([start.cover.kit, start.cover.skills.length, start.end.items.length], [true, 6, 6], 'на обложке и в итоге шесть понятий урока');
+    assert.deepEqual([start.slides[1].type, start.slides[1].tag, start.slides[1].section], ['stage', 'Зачем', 'Тег'], 'первый слайд объяснения собран из карточки навыка «Тег»');
+    assert.deepEqual(Object.keys(start.views), [], 'старой презентации у первого урока нет: всё от движка');
+    assert.ok(start.slides.every((s) => s.type), 'у каждого слайда есть вид');
     const html = (await run('html/01')).LESSON;
     assert.equal(html.slides.length, 21);
-    assert.equal(html.slides.filter((s) => s.type === 'practice').map((s) => s.minutes).join(' + '), '21 + 9', 'практика 30 минут');
+    assert.equal(typeof html.views.stack, 'function', 'свои виды слайдов старой презентации доступны');
+    assert.equal(html.slides.filter((s) => s.type === 'practice').map((s) => s.minutes).join(' + '), '22 + 10', 'практика 32 минуты');
     assert.equal(html.cover.h1, 'Как браузер<br><span>читает HTML</span>', 'обложка готового урока осталась своей');
     // преподаватель сократил объяснение: движок пересобрал состав
     assert.ok((await run('html/02', '?budget=20')).LESSON.slides.length < (await run('html/02')).LESSON.slides.length);

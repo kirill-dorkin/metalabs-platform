@@ -17,7 +17,7 @@ export async function renderHome() {
   if (gid === null || (gid && !groups.some((g) => g.id === gid))) gid = groups[0]?.id || '';
   // старый общий тест (legacy) — только в списке прошлых тестирований, новый по нему не создаётся
   const fresh = exams.filter((b) => !b.legacy);
-  // тестирования курса (26.11, docs/ENGINE-TZ.md, раздел 8): семь коротких, в размер урока: они первыми; полные тесты разделов свёрнуты ниже
+  // тестирования курса (25.11, docs/ENGINE-TZ.md, раздел 8): семь коротких, в размер урока: они первыми; полные тесты разделов свёрнуты ниже
   const course = fresh.filter((b) => b.kit), full = fresh.filter((b) => !b.kit);
   const tile = (b) => `<button type="button" role="radio" class="ex-block${b.id === bid ? ' on' : ''}" aria-checked="${b.id === bid}" data-b="${b.id}">
           <span class="ex-bn">${b.kit ? esc(b.title.split('. ')[0]) : 'Блок ' + b.block}</span><b>${esc(b.kit ? b.title.replace(/^[^.]+\.\s*/, '') : b.title)}</b><span class="muted small">${esc(b.lessons)}</span>

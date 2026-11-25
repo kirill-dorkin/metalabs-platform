@@ -60,7 +60,7 @@ test('курс, страницы тестов и API — по своим адр�
   assert.equal((await call('GET', '/zzz')).status, 404);
   assert.equal((await call('GET', '/api/zzz')).status, 404);
   const health = await call('GET', '/api/health');
-  // тесты разделов и (с 26.11) семь тестирований курса, которые собирает движок-конструктор
+  // тесты разделов и (с 25.11) семь тестирований курса, которые собирает движок-конструктор
   assert.deepEqual(health.data.exams, ['html', 'git', 'b1', 'js', 'ts', 'b2', 'b3', 'b4', 't1', 't2', 't3', 't4', 't5', 't6', 't7']);
 });
 

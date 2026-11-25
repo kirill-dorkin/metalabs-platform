@@ -5,6 +5,7 @@ import { HOW, KINDS, ROLES, EXPLAINS, STEPS, ITEMS, proofOf, strength, sum, roun
 import { frame, fit, explainRuns } from './plan.js';
 import { points, expand } from './roadmap.js';
 import { shape, prove } from './items.js';
+import { withScenes, explainIssues } from './explain.js';
 
 const num = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
 const low = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\d]+/gu, ' ').trim();
@@ -15,20 +16,23 @@ const words = (t) => (/^#[0-9a-f]{3,8}$/i.test(String(t).trim()) ? 0 : 1) && Str
 const flat = (v) => (Array.isArray(v) ? v.flatMap(flat) : v && typeof v === 'object' ? Object.values(v).flatMap(flat) : typeof v === 'string' ? [v] : []);
 export function sceneLimits(s) {
   const out = [];
-  const w = sum([s.title, s.lead, s.question, s.task, ...flat(s.items), ...flat(s.choices), ...flat(s.cards)].filter(Boolean).map(words));
+  // слайд по шагам (frames): подписи кадров видны все, а фраза учителя на экране одна: считается самая длинная
+  const F = Array.isArray(s.frames) ? s.frames : [];
+  const framed = sum(F.flatMap((f) => [f.label, f.name]).filter(Boolean).map(words)) + Math.max(0, ...F.map((f) => words(f.say || '')));
+  const w = sum([s.title, s.lead, s.question, s.task, s.note, s.sum, ...flat(s.items), ...flat(s.choices), ...flat(s.cards)].filter(Boolean).map(words)) + framed;
   if (w > 70) out.push(['error', `${w} слов на экране (предел 70): разделить на два экрана`]); else if (w > 38) out.push(['warn', `${w} слов на экране (лучше до 38)`]);
-  const lines = typeof s.code === 'string' ? s.code.split('\n').length : 0;
+  const lines = Math.max(typeof s.code === 'string' ? s.code.split('\n').length : 0, ...F.map((f) => (typeof f.code === 'string' ? f.code.split('\n').length : 0)));
   if (lines > 24) out.push(['error', `${lines} строк кода в окне (предел 24)`]); else if (lines > 14) out.push(['warn', `${lines} строк кода в окне (лучше до 14)`]);
   const n = Array.isArray(s.items) ? s.items.length : 0;
   if (n > 8) out.push(['error', `${n} пунктов в списке (предел 8)`]); else if (n > 5) out.push(['warn', `${n} пунктов в списке (лучше до 5)`]);
   return out;
 }
 
-export function check(src, { run } = {}) {
+export function check(source, { run } = {}) {
   const out = [];
   const err = (where, text) => out.push({ level: 'error', where, text });
   const warn = (where, text) => out.push({ level: 'warn', where, text });
-  const { course = {}, skills = [], lessons = [] } = src;
+  const { course = {}, skills = [], lessons = [] } = withScenes(source); // урок без своих сцен: сцены из карточек объяснения навыков
 
   // ───────── паспорт
   const L = course.lesson || {};
@@ -101,6 +105,13 @@ export function check(src, { run } = {}) {
       }
     }
     if (s.legacy) continue;
+    // часть главного навыка (в списке урока стоит под ним): оба в одном уроке, у части своих частей нет
+    if (s.of !== undefined) {
+      const host = skillById.get(s.of);
+      if (!host || !home.has(s.id) || home.get(s.of)?.[0] !== home.get(s.id)[0]) err(w, `of: главного навыка «${s.of}» нет в этом уроке`);
+      else if (host.of !== undefined) err(w, `of: «${s.of}» сам записан частью другого навыка`);
+    }
+    if (s.explain !== undefined) for (const [level, where, text] of explainIssues(s, { alias: lessonById.get(home.get(s.id)?.[0])?.alias })) (level === 'error' ? err : warn)(where, text);
     if (!KINDS[s.kind]) err(w, `kind: вид навыка (${Object.keys(KINDS).join(', ')})`);
     if (!String(s.can || '').trim()) err(w, 'нет описания «что умеет ученик» (can)');
     else if (low(s.can) === low(s.title)) err(w, 'can повторяет title: напишите, что ученик делает, одним предложением с глаголом');
@@ -146,8 +157,10 @@ export function check(src, { run } = {}) {
       const runs = explainRuns(p.scenes);
       if (runs.length && !l.legacy) err(l.id, `объясняющих экранов подряд больше двух (${runs.map((r) => r.join(', ')).join(' | ')}): после двух нужно действие учеников`);
     }
+    // навыку «делать руками» может учить и практика: задание с подсказками по шагам, где он назван
+    const guided = new Set((l.practice || []).filter((t) => t.step === 'guided' && (t.steps || []).length).flatMap((t) => t.skills || []));
     if (!l.legacy) for (const id of mine) {
-      if (!scenes.some((s) => s.must && EXPLAINS.has(s.role) && (s.skills || []).includes(id))) err(`${l.id} · навык ${id}`, 'нет обязательной сцены с объяснением (role: model или demo, must: true)');
+      if (!guided.has(id) && !scenes.some((s) => s.must && EXPLAINS.has(s.role) && (s.skills || []).includes(id))) err(`${l.id} · навык ${id}`, 'нет обязательной сцены с объяснением (карточка explain у навыка или сцена урока с role: model или demo, must: true) и нет задания с подсказками по шагам, где он назван');
     }
 
     // упражнения

@@ -7,6 +7,7 @@ export { expand, expandAll, points, classDays, roadmap } from './roadmap.js';
 export { deck } from './deck.js';
 export { view, grade, shape, prove, normCode, normOut } from './items.js';
 export { check, errorsOf } from './check.js';
+export { withScenes, sceneOf, MOVES } from './explain.js';
 export { compile, itemId } from './pack.js';
 export { skillState, states, calibrate, memoryChecks, LEVELS, NEW, EARLY, TARGET } from './memory.js';
 export { today, summary, pickItem, PER_DAY } from './queue.js';

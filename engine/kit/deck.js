@@ -14,12 +14,11 @@ const STEP = {
   solo: ['сам', 'То же, но своё и без подсказок.'],
   home: ['дома', 'К следующему уроку.'],
 };
-// Задание практики нового стандарта: шаги в окне, справа «готово, когда»
+// Задание практики нового стандарта: шаги списком, справа «готово, когда» и таймер. У задания с подсказками шаги идут по одному.
 const taskSlide = (t) => ({
-  type: 'theory', tag: STEP[t.step][0], section: 'Практика', minutes: t.minutes || 0,
-  title: t.title, lead: STEP[t.step][1], lang: 'html', file: 'шаги', codeTitle: 'По шагам',
-  code: (t.steps || []).map((s, i) => `${i + 1}. ${s}`).join('\n'),
-  items: [['Готово, когда', t.check || 'Все шаги сделаны.', 'check — проверка']],
+  type: 'task', tag: STEP[t.step][0], section: 'Практика', minutes: t.minutes || 0,
+  title: t.title, lead: STEP[t.step][1], list: t.steps || [t.title], ...(t.check ? { check: t.check } : {}),
+  ...(t.step === 'guided' && (t.steps || []).length > 1 ? { steps: t.steps.length } : {}),
 });
 
 export function deck(pack, lessonId, opts = {}) {
@@ -53,14 +52,21 @@ export function deck(pack, lessonId, opts = {}) {
     code: inClass.map((t, i) => `${i + 1}. ${t.title}${t.minutes ? ` · ${t.minutes} мин` : ''}`).join('\n') || 'Практика',
     items: [['После перерыва', `Самостоятельная практика: ${plan.timeline.parts[3].minutes} минут.`, 'practice — практика']],
   };
+  // урок без старой презентации: обложку и итог тоже делает движок. На обложке список главных навыков урока (у каждого вопрос,
+  // на который он отвечает), в итоге те же навыки с ответом одной строкой и название следующего урока по карте курса.
+  const heads = from ? [] : lesson.skills.map((id) => pack.skills[id]).filter((s) => s && !s.of);
+  const next = pack.roadmap[pack.roadmap.findIndex((p) => p.kind === 'lesson' && p.lesson === lesson.id) + 1];
+  const nextName = next?.kind === 'lesson' ? `${pack.lessons[next.lesson].name}. ${pack.lessons[next.lesson].title}` : next?.kind === 'exam' ? pack.exams[next.exam].title : '';
+  const cover = from ? lesson.cover : { kit: true, ...(lesson.cover || {}), skills: heads.map((s) => [s.title, s.about || '']) };
+  const end = from ? lesson.end : { kit: true, ...(lesson.end || {}), items: heads.filter((s) => s.gist).map((s) => [s.title, s.gist]), ...(nextName ? { next: nextName } : {}) };
   return {
     lesson: lesson.id, from, plan,
-    meta: { track: lesson.track, n: lesson.n, title: lesson.title, ...(lesson.cover ? { cover: lesson.cover } : {}), ...(lesson.end ? { end: lesson.end } : {}) },
+    meta: { track: lesson.track, n: lesson.n, title: lesson.title, ...(cover ? { cover } : {}), ...(end ? { end } : {}) },
     slides: [
       { cover: true },
       ...plan.presentation.scenes.map(ref),
       { slide: test }, { slide: rest },
-      ...tasks.map((t) => (t.steps ? { slide: taskSlide(t) } : { practice: t.id, minutes: t.minutes })), // у старого урока слайд практики уже есть: «вместе» и «сам»
+      ...tasks.map((t) => (t.steps || !from ? { slide: taskSlide(t) } : { practice: t.id, minutes: t.minutes })), // у старого урока слайд практики уже есть: «вместе» и «сам»
       ...plan.closing.map(ref), // итог (шпаргалка, словарь): после практики, в минуты объяснения не входит
       { end: true },
     ],
