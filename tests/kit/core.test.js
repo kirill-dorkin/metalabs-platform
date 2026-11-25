@@ -6,7 +6,7 @@ import { check, errorsOf } from '../../engine/kit/check.js';
 import { compile } from '../../engine/kit/pack.js';
 import { frame, timeline, fit, replan, lessonTest, lessonPlan, explainRuns } from '../../engine/kit/plan.js';
 import { expand, points, classDays, roadmap } from '../../engine/kit/roadmap.js';
-import { view, grade, shape, prove, normCode, htmlBalanced } from '../../engine/kit/items.js';
+import { view, grade, shape, prove, normCode, htmlBalanced, givenOf } from '../../engine/kit/items.js';
 
 const errs = (src) => errorsOf(check(src)).map((e) => e.where + ': ' + e.text);
 const has = (list, part) => assert.ok(list.some((t) => t.includes(part)), `нет ошибки «${part}» среди:\n  ${list.join('\n  ') || '(ошибок нет)'}`);
@@ -171,6 +171,36 @@ test('«напишите код»: пробелы, кавычки и точка 
   assert.equal(normCode('<a href=“page.html”> Дальше </a>'), normCode("<a href='page.html'>Дальше</a>"));
   assert.notEqual(normCode('const age = 18'), normCode('let age = 18'));
   assert.notEqual(normCode('returnx'), normCode('return x'), 'пробел между словами остаётся');
+});
+
+// 26.11 (Кирилл: «ученикам должно быть удобно писать код на телефоне»): телефон сам меняет два дефиса на длинное тире,
+// и комментарий «<!-- -->» превращается в «<!— —>». Это не ошибка ученика: проверка считает такую запись комментарием.
+test('«напишите код» с телефона: комментарий, в котором телефон заменил два дефиса на тире, засчитан', () => {
+  const item = { id: 'c', type: 'write', lang: 'html', text: 'Напишите комментарий с текстом: обновить цены', accept: ['<!-- обновить цены -->'], explain: 'Комментарий.' };
+  assert.equal(grade(item, '<!— обновить цены —>').ok, true);
+  assert.equal(grade(item, '<!- обновить цены ->').ok, false, 'один дефис по-прежнему ошибка');
+  assert.notEqual(normCode('цена — 300'), normCode('цена -- 300'), 'тире в обычном тексте не трогаем: меняется только запись комментария');
+});
+
+// Текст, который уже назван в задании («Разметьте абзац: Свежий кофе каждый день.»), ученик вставляет нажатием, а не перепечатывает
+// с телефона. Готовые куски берутся только из того, что уже видно в задании: ответ по ним не вычислить.
+test('«напишите код»: куски ответа, названные в задании, приходят ученику готовыми; тегов среди них нет', () => {
+  const p = { id: 'p', type: 'write', lang: 'html', text: 'Разметьте абзац: Свежий кофе каждый день.', accept: ['<p>Свежий кофе каждый день.</p>'], explain: 'Абзац.' };
+  assert.deepEqual(givenOf(p), ['Свежий кофе каждый день.']);
+  assert.deepEqual(view(p, 'k').given, ['Свежий кофе каждый день.']);
+  assert.ok(!JSON.stringify(view(p, 'k')).includes('<p>'), 'тег в данные ученика не попал');
+  assert.deepEqual(givenOf({ type: 'write', text: 'Напишите комментарий с текстом: обновить цены', accept: ['<!-- обновить цены -->'] }), ['обновить цены']);
+  assert.deepEqual(givenOf({ type: 'write', text: 'Отметьте слово важно как важное: тегом strong', accept: ['<strong>важно</strong>'] }), ['важно']);
+  assert.deepEqual(givenOf({ type: 'write', text: 'Напишите закрывающий тег для заголовка.', accept: ['</h1>'] }), [], 'в ответе только тег: готовых кусков нет');
+  assert.deepEqual(givenOf({ type: 'write', text: 'Напишите элемент: абзац со своим текстом', accept: ['<p>Привет</p>'] }), [], 'текста из ответа в задании нет: подсказки нет');
+  assert.equal(view({ id: 'c', type: 'choice', text: 'Что?', options: ['а', 'б'], correct: 0, explain: 'x' }, 'k').given, undefined);
+});
+
+// Учебная запись первого урока: теги русскими словами (<заголовок>). Проверка вложенности понимает и их.
+test('учебная запись русскими словами: теги закрыты и вложены верно', () => {
+  assert.equal(htmlBalanced('<секция>\n  <заголовок>Привет</заголовок>\n</секция>'), true);
+  assert.equal(htmlBalanced('<секция><текст>Привет</секция></текст>'), false);
+  assert.equal(htmlBalanced('<секция><текст>Привет</текст>'), false);
 });
 
 test('упражнения: ошибки устройства названы по-русски', () => {

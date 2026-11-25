@@ -16,10 +16,19 @@ export const normOut = (v) => String(v ?? '').split(/\r?\n/).map((s) => s.trim()
 
 // «Напишите код»: пробелы, вид кавычек и точка с запятой в конце не в счёт. Телефон сам ставит «умные» кавычки: считаем их обычными.
 // strict: пробелы внутри записи значимы (в HTML «</ p>» уже не закрывающий тег): тогда убираются только пробелы по краям.
+// Телефон сам меняет два дефиса на тире: «<!—» и «—>» считаем записью комментария (в остальном тексте тире не трогаем).
 export const normCode = (v, strict = false) => {
-  const s = String(v ?? '').replace(/[‘’‚′`'“”„″«»]/g, '"').replace(/\s+/g, ' ').trim();
+  const s = String(v ?? '').replace(/[‘’‚′`'“”„″«»]/g, '"').replace(/<!—/g, '<!--').replace(/—>/g, '-->').replace(/\s+/g, ' ').trim();
   return strict ? s : s.replace(/\s*([<>(){}[\]=:;,+*/!.|&?"-])\s*/g, '$1').replace(/;+$/, '').trim();
 };
+
+// Готовые куски для «напишите код»: текст из ответа, который уже назван в задании («Разметьте абзац: Свежий кофе каждый день.»).
+// На телефоне его вставляют нажатием, а не перепечатывают. Берётся только то, что и так видно в задании: теги сюда не попадают.
+export function givenOf(item) {
+  if (item.type !== 'write' || !item.accept?.length) return [];
+  const pieces = String(item.accept[0]).split(/<!--|-->|<[^>]*>|["'`]/).map((s) => s.trim()).filter((s) => s.length > 1 && /\p{L}/u.test(s));
+  return [...new Set(pieces)].filter((p) => String(item.text).includes(p));
+}
 
 // Упражнение в том виде, в каком его видит ученик: без верных ответов и объяснения, варианты перемешаны
 export function view(item, seed = '') {
@@ -33,6 +42,8 @@ export function view(item, seed = '') {
   if (item.type === 'gaps') v.chips = shuffle([...item.fills, ...(item.extra || [])], rand);
   if (item.before) v.before = item.before; // код до и после места, которое собирает или пишет ученик
   if (item.after) v.after = item.after;
+  const given = item.given || givenOf(item);
+  if (given.length) v.given = given;
   if (item.type === 'stage') v.stage = { html: item.stage.html, css: item.stage.css || '', goal: item.stage.goal || [], controls: item.controls.map((c) => ({ label: c.label, target: c.target, prop: c.prop, options: shuffle(c.options, rand) })) };
   return v;
 }
@@ -124,7 +135,8 @@ const VOID = new Set(['br', 'hr', 'img', 'input', 'meta', 'link', 'source', 'are
 // Все парные теги закрыты и в правильном порядке (учим закрывать всё, хотя браузер прощает <p> и <li>)
 export function htmlBalanced(src) {
   const stack = [];
-  const re = /<!--[\s\S]*?-->|<\/([a-zA-Z][\w-]*)\s*>|<([a-zA-Z][\w-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/g;
+  // имя тега: латиница, а в учебной записи первого урока русские слова (<заголовок>)
+  const re = /<!--[\s\S]*?-->|<\/([a-zA-Zа-яА-ЯёЁ][\wа-яА-ЯёЁ-]*)\s*>|<([a-zA-Zа-яА-ЯёЁ][\wа-яА-ЯёЁ-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/g;
   for (let m; (m = re.exec(src));) {
     if (m[1]) { if (stack.pop() !== m[1].toLowerCase()) return false; } else if (m[2] && !VOID.has(m[2].toLowerCase()) && !/\/\s*$/.test(m[3])) stack.push(m[2].toLowerCase());
   }

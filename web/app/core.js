@@ -100,7 +100,7 @@ function indexOfAny(s, chars, from) {
 }
 
 function hlTag(tag) {
-  const m = tag.match(/^<(\/?)([a-zA-Z!][\w:-]*)([\s\S]*?)(\/?)(>?)$/);
+  const m = tag.match(/^<(\/?)([a-zA-Zа-яА-ЯёЁ!][\wа-яА-ЯёЁ:-]*)([\s\S]*?)(\/?)(>?)$/); // имя тега и русскими буквами: учебная запись первого урока (<заголовок>)
   if (!m) return esc(tag);
   let out = span('punc', `<${m[1]}`) + span('tag', m[2]);
   const attrRe = /(\s+)([^\s=/>]+)(?:(\s*=\s*)("[^"]*"?|'[^']*'?|[^\s>]+))?|(\s+)/g;
@@ -121,7 +121,7 @@ export function hlHtml(code) {
   const s = String(code);
   let out = '';
   let i = 0;
-  const re = /<!--[\s\S]*?(?:-->|$)|<!doctype[^>]*>?|<\/?[a-zA-Z][^<>]*>?/gi;
+  const re = /<!--[\s\S]*?(?:-->|$)|<!doctype[^>]*>?|<\/?[a-zA-Zа-яА-ЯёЁ][^<>]*>?/gi;
   let m;
   while ((m = re.exec(s))) {
     if (m.index > i) out += esc(s.slice(i, m.index));
@@ -190,7 +190,7 @@ export function detectLang(code) {
   if (/[├└]──/.test(s)) return 'tree';
   if (/^\s*(git|npm|npx|gh|node)\s/m.test(s) && !/[<{]/.test(s)) return 'bash';
   if (looksLikeJs(s)) return 'js';
-  const hasTag = /<\/?[a-zA-Z!]/.test(s);
+  const hasTag = /<\/?[a-zA-Zа-яА-ЯёЁ!]/.test(s);
   const hasCss = /[{}]/.test(s) || /^\s*[\w-]+\s*:\s*[^;]+;\s*$/m.test(s);
   if (hasTag && hasCss) return 'mixed';
   if (hasCss) return 'css';

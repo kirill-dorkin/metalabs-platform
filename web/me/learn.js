@@ -9,9 +9,34 @@ const GAP = '___';
 const isCode = (t) => /[<>{}=;]|^\w+\(|^[-.\w]+\.(html|css|js|txt|docx)$/.test(String(t));
 // код раскрашен, как в тестах уроков (web/app/core.js): ключевые слова, строки и теги различаются с одного взгляда
 const hl = (t, lang) => { const l = lang || detectLang(t); return highlight(t, l === 'mixed' ? 'html' : l); };
-// текст задания и объяснения: кусочек кода в обратных кавычках показывается кодом, а не со значками вокруг
-const rich = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>');
-const label = (t) => (String(t).includes('`') ? rich(t) : isCode(t) ? `<code>${hl(t)}</code>` : esc(t));
+// Текст задания, варианта и объяснения не сплошной: код в нём показан кодом и раскрашен. Кодом считается кусочек в обратных
+// кавычках и то, что кодом является само: тег или комментарий (в старых тестах уроков они записаны без кавычек).
+const IN_TEXT = /(`[^`]+`|<!--[\s\S]*?-->|<\/?[a-zA-Zа-яА-ЯёЁ][^<>`]*>)/;
+const edge = (c) => !c || !/[\p{L}\d]/u.test(c);
+// готовый текст из задания («Разметьте абзац: Свежий кофе каждый день.») отмечен: это материал, а не часть указания
+function markGiven(html, given) {
+  for (const g of given) {
+    const e = esc(g);
+    for (let i = html.indexOf(e); i >= 0; i = html.indexOf(e, i + 1)) {
+      if (edge(html[i - 1]) && edge(html[i + e.length])) { html = html.slice(0, i) + '<mark>' + e + '</mark>' + html.slice(i + e.length); break; }
+    }
+  }
+  return html;
+}
+const rich = (t, given = []) => String(t).split(IN_TEXT).map((p, i) => (i % 2 ? `<code>${hl(p[0] === '`' ? p.slice(1, -1) : p)}</code>` : markGiven(esc(p), given))).join('');
+// вариант ответа, который целиком код («<br>», «</h1>»), показан кодом; фраза с кодом внутри остаётся фразой
+const outside = (t) => t.replace(/"[^"]*"|'[^']*'|>[^<]*</g, '');
+const label = (t) => { const s = String(t).trim(); return !s.includes('`') && (/^<[\s\S]*>$/.test(s) || (isCode(s) && !/[а-яё]/i.test(outside(s)))) ? `<code>${hl(s)}</code>` : rich(s); };
+// Клавиши кода над полем ввода (docs/UX.md §5з2): знаки, которых на телефонной клавиатуре нет под рукой («<» и «>» на третьем
+// экране знаков, клавиши Tab нет совсем), и готовый текст из задания. Какие знаки нужны, зависит от языка упражнения.
+const KEYS = { html: ['<', '>', '/', '"', '=', '!', '-'], css: ['{', '}', ':', ';', '.', '#', '-'], js: ['(', ')', '{', '}', '[', ']', '=', ';', '"', '.'], sh: ['-', '"', '/', '.', '~'] };
+const INDENT = '  '; // отступ курса: два пробела
+const key = (k, text, name, cls = ' mono') => `<button type="button" class="tr-key${cls}" ${k} aria-label="${esc(name)}">${esc(text)}</button>`;
+const keys = (it) => `<div class="tr-keys" role="group" aria-label="Клавиши кода">
+  <div class="tr-keyrow">${(KEYS[it.lang] || KEYS.html).map((k) => key(`data-key="${esc(k)}"`, k, 'Знак ' + k)).join('')}</div>
+  <div class="tr-keyrow wide">${key('data-key="tab"', 'Tab', 'Отступ')}${key('data-move="-1"', '←', 'Курсор влево')}${key('data-move="1"', '→', 'Курсор вправо')}${(it.given || []).map((g) => key(`data-key="${esc(g)}"`, g, 'Вставить: ' + g, ' text')).join('')}</div></div>`;
+// Телефон «исправляет» набранное: прямые кавычки на фигурные, два дефиса на тире. В поле для кода возвращаем как было.
+const untype = (s) => s.replace(/[“”„]/g, '"').replace(/[‘’‚]/g, "'").replace(/<!—/g, '<!--').replace(/—>/g, '-->').replace(/\u00a0/g, ' ');
 
 let io = null;      // { get, post, look, render }: запросы и перерисовка кабинета (web/me/me.js)
 let D = null;       // экран «Тренировка» с сервера
@@ -100,11 +125,13 @@ function body(it) {
       <button type="button" class="tr-gap wide${sel[k] === null ? '' : ' full'}" data-slot="${k}" aria-label="Пара для «${esc(l)}»${sel[k] === null ? ': пусто' : ': ' + esc(it.right[sel[k]])}"${off}>${sel[k] === null ? '&nbsp;' : esc(it.right[sel[k]])}</button></div>`).join('')}</div>
       <div class="tr-pool rows" aria-label="Варианты">${free(it).map((i) => chip(it, i, 'data-pick')).join('')}</div>`;
   }
-  // написать самому: телефон не должен «исправлять» код (заглавная буква, автозамена, проверка орфографии)
+  // написать самому: телефон не должен «исправлять» код (заглавная буква, автозамена, проверка орфографии).
+  // Код пишут в поле из нескольких строк с клавишами знаков над ним; текст «как на странице» в одну строку, Enter проверяет.
   const hint = t === 'output' ? 'Текст, как на странице' : 'Ваш код';
-  return `${it.code ? code(it.code, it.lang) : ''}${it.before ? code(it.before, it.lang) : ''}
-    <input class="tr-input${t === 'write' ? ' mono' : ''}" id="trIn" type="text" value="${esc(sel)}" placeholder="${hint}" aria-label="${hint}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"${res ? ' readonly' : ''}>
-    ${it.after ? code(it.after, it.lang) : ''}`;
+  const attrs = `id="trIn" placeholder="${hint}" aria-label="${hint}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"${res ? ' readonly' : ''}`;
+  const field = t === 'write' ? `<div class="tr-edit">${res ? '' : keys(it)}<textarea class="tr-input mono" rows="1" ${attrs}>${esc(sel)}</textarea></div>`
+    : `<input class="tr-input" type="text" value="${esc(sel)}" enterkeyhint="done" ${attrs}>`;
+  return `${it.code ? code(it.code, it.lang) : ''}${it.before ? code(it.before, it.lang) : ''}${field}${it.after ? code(it.after, it.lang) : ''}`;
 }
 
 const rightText = (r) => (Array.isArray(r) ? r.join('\n') : String(r));
@@ -118,12 +145,15 @@ function feedback(it) {
     ${res.where ? `<a class="me-link" href="${esc(res.where.path)}">Где это объясняли: ${esc(res.where.name)}</a>` : ''}</div>`;
 }
 
+const ALL = /\s*Выберите вс[её][^.?!]*[.!]?\s*$/i;
 function exercise(it) {
   const left = D.today.items.length, all = made + left; // после ответа очередь уже новая: left — сколько осталось
+  const multi = it.type === 'multi'; // как отвечать, сказано отдельной строкой, а не в хвосте вопроса
   return `<section class="tr-card" aria-labelledby="trTask">
     <div class="tr-top"><div class="tr-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="${made}" aria-label="Сделано ${made} из ${all}"><i style="--p:${all ? made / all : 0}"></i></div><span>${left ? `осталось ${left}` : 'последнее'}</span></div>
     <p class="tr-skill"><b>${esc(it.skillTitle)}</b><span>${esc(it.why)}</span></p>
-    <h2 class="tr-task" id="trTask">${rich(it.text)}</h2>
+    <h2 class="tr-task" id="trTask">${rich(multi ? it.text.replace(ALL, '') : it.text, it.given)}</h2>
+    ${multi ? '<p class="tr-how">Выберите все верные варианты</p>' : ''}
     <div class="tr-body" data-type="${it.type}" data-item="${esc(it.id)}">${body(it)}</div>
     ${res ? feedback(it) : ''}
     ${fail ? `<p class="tr-fail" role="alert">${esc(fail)}</p>` : ''}
@@ -178,9 +208,34 @@ export function bind(root, view) {
   if (view === 'skills') { if (!SK && !fail) load('skills'); return; }
   if (!D && !fail) { load('train'); return; }
   const it = cur(), input = root.querySelector('#trIn');
-  if (!input || res) return;
-  input.oninput = () => { sel = input.value; root.querySelector('#trGo').disabled = !ready(it); };
-  input.onkeydown = (e) => { if (e.key === 'Enter' && ready(it)) root.querySelector('#trGo').click(); };
+  if (!input) return;
+  const area = input.tagName === 'TEXTAREA', go = root.querySelector('#trGo');
+  const grow = () => { if (area) { input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; } }; // поле растёт вместе с кодом
+  grow();
+  if (res) return;
+  const typed = () => {
+    const at = input.selectionStart ?? input.value.length, a = untype(input.value.slice(0, at)), b = untype(input.value.slice(at));
+    if (a + b !== input.value) { input.value = a + b; input.setSelectionRange(a.length, a.length); }
+    grow(); sel = input.value; go.disabled = !ready(it);
+  };
+  const put = (text) => { input.setRangeText(text, input.selectionStart, input.selectionEnd, 'end'); typed(); };
+  input.oninput = typed;
+  if (!area) { input.onkeydown = (e) => { if (e.key === 'Enter' && ready(it)) go.click(); }; return; }
+  // в поле кода Tab ставит отступ, Enter начинает строку с отступом предыдущей; Esc выпускает из поля тех, кто ходит по странице клавишей Tab
+  input.onkeydown = (e) => { if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); put(INDENT); } else if (e.key === 'Escape') input.blur(); };
+  input.addEventListener('beforeinput', (e) => {
+    if (e.inputType !== 'insertLineBreak') return;
+    e.preventDefault();
+    put('\n' + input.value.slice(0, input.selectionStart).split('\n').pop().match(/^ */)[0]);
+  });
+  const press = (b) => {
+    if (b.dataset.move) { const p = Math.max(0, Math.min(input.value.length, input.selectionStart + Number(b.dataset.move))); input.setSelectionRange(p, p); } else put(b.dataset.key === 'tab' ? INDENT : b.dataset.key);
+    input.focus({ preventScroll: true });
+  };
+  // клавиша срабатывает на касание, как на клавиатуре; касание не забирает курсор из поля, и клавиатура телефона не закрывается
+  const pad = root.querySelector('.tr-keys');
+  pad.onpointerdown = (e) => { const b = e.target.closest('.tr-key'); if (b) { e.preventDefault(); press(b); } };
+  pad.onclick = (e) => { const b = e.target.closest('.tr-key'); if (b && e.detail === 0) press(b); }; // нажали с клавиатуры: Enter или пробел на кнопке
 }
 
 // нажатие в разделе; true: нажатие наше, кабинету обрабатывать его не нужно

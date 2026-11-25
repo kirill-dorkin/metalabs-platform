@@ -2046,19 +2046,20 @@ test('кабинет ученика глазами ученика: кнопка 
 // 25.11 тренажёр и навыки (docs/ENGINE-TZ.md, разделы 7 и 11; docs/UX.md §5з2): экран показывает то, что прислал движок-конструктор.
 // Сценарий: ученик с телефона открывает «Тренажёр», отвечает неверно и верно, собирает код из кусочков, пишет код сам, смотрит навыки.
 test('тренажёр ученика с телефона: упражнение, проверка, объяснение, сборка из кусочков, свой код, «Навыки»', { skip: !CHROME && 'нет Chrome' }, async () => {
-  const g = await call('POST', '/api/teacher/groups', { title: 'UI тренажёр', students: 'Алиев Тимур', position: 'html/02' });
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI тренажёр', students: 'Алиев Тимур\nБекова Сабина', position: 'html/02' });
   const link = await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {});
+  const link2 = await call('POST', `/api/teacher/students/${g.students[1].id}/report-link`, {}); // вторая ученица: её очередь не мешает проверкам первой
   const { pack } = await import('../../server/services/learn.js');
   const P = await pack();
   const api = `/api/me/${encodeURIComponent(link.token)}/learn`;
   const rightOf = (it) => (it.type === 'choice' ? it.options[it.correct] : it.type === 'multi' ? it.correct.map((i) => it.options[i]) : it.type === 'pairs' ? it.pairs.map((p) => p[1])
     : it.type === 'bug' ? it.line : it.type === 'order' ? it.lines : it.type === 'gaps' ? it.fills : it.type === 'output' ? [].concat(it.answer)[0] : it.accept[0]);
   // ответить верно за ученика, пока первым в очереди не встанет упражнение нужного вида (лестница: узнал → собрал → написал)
-  const until = async (type) => {
+  const until = async (type, at = api) => {
     for (let n = 0; n < 150; n++) {
-      const first = (await call('GET', api + '?more=1')).today.items[0];
+      const first = (await call('GET', at + '?more=1')).today.items[0];
       if (!first || first.type === type) return first;
-      await call('POST', api + '/answer', { item: first.id, answer: rightOf(P.items[first.id]) });
+      await call('POST', at + '/answer', { item: first.id, answer: rightOf(P.items[first.id]) });
     }
     return null;
   };
@@ -2078,6 +2079,16 @@ test('тренажёр ученика с телефона: упражнение,
   };
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 664, deviceScaleFactor: 2, mobile: true });
   try {
+    // 26.11 текст вопроса не сплошной (Кирилл: «комментарий должен выделяться, текст нельзя, чтобы был монотонным»): тег и комментарий
+    // в вопросе показаны кодом, даже если автор не поставил обратные кавычки; «Выберите все» стоит отдельной тихой строкой
+    const many = await until('multi', `/api/me/${encodeURIComponent(link2.token)}/learn`);
+    await open(link2.path + '#/train', { teacher: false });
+    assert.ok(many && await onScreen(many.id), 'вопрос с несколькими верными ответами на экране');
+    const asked = P.items[many.id].text, tags = asked.match(/<!--[\s\S]*?-->|<\/?[a-zA-Zа-яА-ЯёЁ][^<>`]*>/g) || [];
+    assert.ok(await evaluate('document.querySelector(".tr-how")?.textContent === "Выберите все верные варианты" && !/Выберите вс/.test(document.querySelector(".tr-task").textContent)'), 'как отвечать, сказано отдельной строкой, а не в хвосте вопроса');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".tr-task code")].map((c) => c.textContent)'), [...tags, ...[...asked.matchAll(/`([^`]+)`/g)].map((m) => m[1])].sort((a, b) => asked.indexOf(a) - asked.indexOf(b)), 'код в вопросе показан кодом');
+    assert.deepEqual(await evaluate(`(() => { const want = ${JSON.stringify(P.items[many.id].options)}; return [...document.querySelectorAll(".tr-opt")].map((b) => b.textContent).filter((t) => !want.map((w) => w.replace(/\`/g, "")).includes(t)); })()`), [], 'варианты ответа читаются теми же словами');
+    await checks('вопрос с несколькими верными');
     const start = await until('choice'); // порядок упражнений у каждого ученика свой: доводим до выбора варианта
     await open(link.path, { teacher: false });
     assert.ok(await waitFor('document.querySelector(".me-nav a[href=\'#/train\']")'), 'в меню есть «Тренажёр»');
@@ -2125,8 +2136,38 @@ test('тренажёр ученика с телефона: упражнение,
     assert.ok(write, 'после «собрал» лестница даёт «написал»');
     await cdp('Page.reload');
     assert.ok(await onScreen(write.id) && await evaluate('!!document.querySelector("#trIn")'), 'упражнение «напишите код» на экране');
-    assert.ok(await evaluate('(() => { const i = document.querySelector("#trIn"); return i.getAttribute("autocapitalize") === "off" && i.getAttribute("spellcheck") === "false" && parseFloat(getComputedStyle(i).fontSize) >= 16; })()'), 'телефон не исправляет код и не увеличивает страницу при вводе');
+    assert.ok(await evaluate('(() => { const i = document.querySelector("#trIn"); return i.tagName === "TEXTAREA" && i.getAttribute("autocapitalize") === "off" && i.getAttribute("spellcheck") === "false" && parseFloat(getComputedStyle(i).fontSize) >= 16 && getComputedStyle(i).fontVariantLigatures === "none"; })()'), 'телефон не исправляет код, не увеличивает страницу при вводе, а шрифт не склеивает «<!--» в стрелку');
+    // 26.11 клавиши кода над полем (Кирилл: «ученикам должно быть удобно писать код на телефоне»): знаков «<», «>» и Tab на
+    // телефонной клавиатуре под рукой нет. Клавиша ставит знак в место курсора и не забирает курсор из поля: клавиатура не закрывается.
     await tap('#trIn');
+    const press = (sel) => evaluate(`document.querySelector(${JSON.stringify(sel)}).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }))`);
+    const field = () => evaluate('(() => { const i = document.querySelector("#trIn"); return [i.value, i.selectionStart, document.activeElement === i]; })()');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".tr-keyrow:not(.wide) .tr-key")].map((b) => b.textContent)'), ['<', '>', '/', '"', '=', '!', '-'], 'знаки HTML в один ряд');
+    assert.equal(await evaluate('new Set([...document.querySelectorAll(".tr-keyrow:not(.wide) .tr-key")].map((b) => Math.round(b.getBoundingClientRect().top))).size'), 1, 'семь знаков помещаются в одну строку телефона');
+    await press('.tr-key[data-key="<"]'); await press('.tr-key[data-key=">"]');
+    assert.deepEqual(await field(), ['<>', 2, true], 'знаки встали по порядку, курсор остался в поле');
+    await press('.tr-key[data-move="-1"]'); await press('.tr-key[data-key="/"]');
+    assert.deepEqual(await field(), ['</>', 2, true], 'стрелка двигает курсор: знак встал между скобками');
+    await press('.tr-key[data-key="tab"]');
+    assert.deepEqual(await field(), ['</  >', 4, true], 'Tab ставит отступ: два пробела');
+    await evaluate('(() => { const i = document.querySelector("#trIn"); i.value = "a"; i.setSelectionRange(1, 1); i.dispatchEvent(new InputEvent("beforeinput", { inputType: "insertLineBreak", bubbles: true, cancelable: true })); })()');
+    await evaluate('(() => { const i = document.querySelector("#trIn"); i.value = "  a"; i.setSelectionRange(3, 3); i.dispatchEvent(new InputEvent("beforeinput", { inputType: "insertLineBreak", bubbles: true, cancelable: true })); })()');
+    assert.deepEqual((await field())[0], '  a\n  ', 'Enter начинает строку с отступом предыдущей');
+    assert.ok(await evaluate('document.querySelector("#trIn").offsetHeight > 48'), 'поле выросло до двух строк');
+    // телефон сам меняет прямые кавычки на фигурные, а два дефиса на тире: в поле кода возвращаем как было
+    await evaluate('(() => { const i = document.querySelector("#trIn"); i.value = "<!\u2014 x \u2014> \u201cy\u201d"; i.setSelectionRange(i.value.length, i.value.length); i.dispatchEvent(new Event("input", { bubbles: true })); })()');
+    assert.equal((await field())[0], '<!-- x --> "y"', 'автозамена телефона отменена');
+    // готовый текст из задания вставляется нажатием и отмечен в самом задании
+    const given = (await call('GET', api + '?more=1')).today.items[0].given || [];
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".tr-key.text")].map((b) => b.textContent)'), given, 'готовые куски текста из задания стоят клавишами');
+    if (given.length) {
+      await evaluate('(() => { const i = document.querySelector("#trIn"); i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); })()');
+      await press('.tr-key.text');
+      assert.equal((await field())[0], given[0], 'текст задания вставлен одним нажатием');
+      assert.equal(await evaluate('document.querySelector(".tr-task mark")?.textContent'), given[0], 'и отмечен в задании');
+    }
+    await checks('клавиши кода');
+    await evaluate('(() => { const i = document.querySelector("#trIn"); i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); i.focus(); })()');
     await cdp('Input.insertText', { text: '  ' + P.items[write.id].accept[0] + ' ' });
     assert.ok(await waitFor('!document.querySelector("#trGo").disabled'), 'ввели код: «Проверить» включилась');
     await checks('ввод кода');
