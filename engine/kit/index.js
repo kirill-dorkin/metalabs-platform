@@ -5,6 +5,7 @@ export * from './standard.js';
 export { frame, timeline, fit, replan, lessonTest, lessonPlan, explainRuns, sceneMinutes, practicePlan } from './plan.js';
 export { expand, expandAll, points, classDays, roadmap } from './roadmap.js';
 export { deck } from './deck.js';
+export { tree } from './tree.js';
 export { view, grade, shape, prove, normCode, normOut } from './items.js';
 export { check, errorsOf } from './check.js';
 export { withScenes, sceneOf, MOVES } from './explain.js';

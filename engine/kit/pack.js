@@ -18,7 +18,8 @@ export function compile(source, opts = {}) {
   for (const l of src.lessons) for (const id of l.skills) home.set(id, l.id);
   for (const s of src.skills) {
     skills[s.id] = { id: s.id, title: s.title, ...(s.can ? { can: s.can } : {}), kind: s.kind || 'rule', proof: proofOf(s), needs: s.needs || [], ...(s.trap ? { trap: s.trap } : {}), lesson: home.get(s.id), ...(s.legacy ? { legacy: true } : {}),
-      ...(s.about ? { about: s.about } : {}), ...(s.gist ? { gist: s.gist } : {}), ...(s.of ? { of: s.of } : {}) }; // вопрос для обложки, суть для итога, главный навык
+      ...(s.about ? { about: s.about } : {}), ...(s.gist ? { gist: s.gist } : {}), ...(s.of ? { of: s.of } : {}),
+      ...(s.tags?.length ? { tags: s.tags } : {}), ...(s.terms?.length ? { terms: s.terms } : {}) }; // вопрос для обложки, суть для итога, главный навык
   }
   for (const l of src.lessons) {
     const [track, n] = l.id.split('/');

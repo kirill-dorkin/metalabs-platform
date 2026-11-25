@@ -467,6 +467,7 @@ export function createApi() {
   T.get('/groups/:id/skills', wrap(async (req, res) => res.json(await skills.groupSkills(await groups.get(req.params.id)))));
   // движок-конструктор (docs/ENGINE-API.md): план урока, состав тестирования и урок повторения под группу; отчёт по пакету курса
   T.get('/kit/report', wrap(async (req, res) => res.json(await learn.report())));
+  T.get('/kit/tree', wrap(async (req, res) => res.json(await learn.tree())));
   T.get('/groups/:id/kit/lesson/:track/:n', wrap(async (req, res) => res.json(await learn.lessonPlan(req.params.id, lessonId(req), { budget: req.query.budget }))));
   // презентация урока, собранная под эту группу (страница /kit/?l=html/01&g=<группа>): учитель видит только свои группы
   T.get('/groups/:id/kit/deck/:track/:file', wrap(async (req, res) => {

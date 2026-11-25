@@ -104,7 +104,7 @@ export async function renderProgram(app) {
   // 21.11 (Кирилл: «заголовки с подзаголовками не нужны — и так ясно, куда зашёл; как пользоваться — подсказки»): раздел виден в меню,
   // наверху — только действия: итоговые тесты и программа без входа (отправить родителям)
   app.innerHTML = `<main id="course" class="t-main">
-    <p class="prog-links"><a href="#/exams">Итоговые тесты блоков →</a> · <a href="/projects/">Марафон →</a> · <a href="/program/" target="_blank" rel="noopener">Программа без входа</a> <button type="button" class="btn" id="copyProg">Скопировать ссылку</button></p>
+    <p class="prog-links"><a href="#/program/tree">Дерево навыков →</a> · <a href="#/exams">Итоговые тесты блоков →</a> · <a href="/projects/">Марафон →</a> · <a href="/program/" target="_blank" rel="noopener">Программа без входа</a> <button type="button" class="btn" id="copyProg">Скопировать ссылку</button></p>
     <div class="sec-h cat-h"><input class="search" id="q" type="search" placeholder="Поиск: номер или тема урока" autocomplete="off"></div>
     <div class="pbar"><div class="tabs" id="tabs" role="tablist"></div></div>
     <p class="about" id="about"></p>

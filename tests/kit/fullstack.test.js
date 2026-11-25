@@ -12,6 +12,7 @@ import { lessonPlan } from '../../engine/kit/plan.js';
 import { view, grade } from '../../engine/kit/items.js';
 import { topicLessons } from '../../engine/kit/legacy.mjs';
 import { deck } from '../../engine/kit/deck.js';
+import { tree } from '../../engine/kit/tree.js';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'courses', 'fullstack');
 const { src, pack, issues } = await build(DIR);
@@ -331,4 +332,27 @@ test('занятие как нарезка темы: не успели, знач
   assert.equal(count(one) + count(two), 10, 'упражнения «написать» разделились между двумя занятиями без потерь и повторов');
   assert.equal(two.meta.plan.rest, undefined, 'остаток темы помещается во второе занятие');
   assert.equal(deck(pack, 'start/01', { from: 'нет.такого' }).slides.length, deck(pack, 'start/01').slides.length, 'неизвестный навык: занятие с начала темы');
+});
+
+test('дерево развития: раздел, урок, навык; у навыка видно, на чём он стоит, что открывает и всё, что нужно знать до него', () => {
+  const t = tree(pack);
+  assert.deepEqual([t.total, t.linked, t.roots], [415, 23, 4], 'в дереве навыки двух первых уроков, начальных четыре');
+  assert.deepEqual(t.sections.map((s) => s.name), ['Старт', 'HTML&CSS', 'Git & GitHub', 'JavaScript', 'TypeScript', 'React', 'Node.js', 'NestJS']);
+  assert.deepEqual(t.sections.map((s) => s.linked), [11, 12, 0, 0, 0, 0, 0, 0], 'старые уроки в дерево не входят');
+  const html = t.sections[1], first = html.lessons[0];
+  assert.equal(first.name, 'HTML&CSS #1');
+  assert.ok(!first.old && html.lessons[1].old, 'второй урок раздела ещё старый');
+  const cycle = first.skills.find((s) => s.id === 'start.cycle');
+  assert.deepEqual(cycle.needs.map((x) => x.title), ['Открыть папку в VS Code', 'Файл страницы и расширение .html']);
+  assert.ok(cycle.needs.every((x) => !x.lesson), 'основа из того же урока: урок не называем');
+  assert.deepEqual(cycle.before.map((x) => x.id), ['start.editor', 'start.vscode.install', 'start.file', 'start.folder', 'start.editor.open'], 'всё до навыка, в порядке программы');
+  assert.equal(cycle.before[0].lesson, 'Старт #1', 'основа из другого урока названа с уроком');
+  assert.deepEqual(cycle.opens.map((x) => x.id), ['html.devtools']);
+  assert.deepEqual(cycle.terms, ['Ctrl+S', 'F5'], 'слова, которые вводит навык');
+  assert.deepEqual([cycle.slides, cycle.items], [0, { pick: 3, build: 1, write: 0 }], 'слайдов у навыка нет (ему учит задание), упражнения по ступеням');
+  assert.equal(t.sections[0].lessons[0].skills[0].slides, 4, 'у навыка первого урока свои слайды');
+  const tag = t.sections[0].lessons[0].skills[0];
+  assert.deepEqual([tag.id, tag.linked, tag.needs.length], ['html.tag', true, 0], 'начальный навык: ни на чём не стоит, но открывает другие');
+  assert.ok(tag.opens.some((x) => x.id === 'html.comment' && x.lesson === 'HTML&CSS #1'), 'открывает навык следующего урока');
+  assert.ok(html.lessons[1].skills.every((s) => !s.linked), 'у навыков старого урока связей нет');
 });

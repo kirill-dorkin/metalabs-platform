@@ -1179,12 +1179,43 @@ const FONT_SCAN = `(() => { const bad = []; const w = document.createTreeWalker(
 ui('шрифты кабинета: одно семейство, моноширинный — только код и клавиши, размеры из шкалы, 700 — только заголовки', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI шрифты', students: 'Шрифтов Семён', position: 'js/14' });
   const scan = FONT_SCAN;
-  for (const page of ['#/', '#/groups', `#/groups/${g.id}`, `#/groups/${g.id}?tab=students`, '#/students', `#/students/${g.students[0].id}`, '#/program', `#/l/js/14?g=${g.id}`, '#/exams', '#/trials']) {
+  for (const page of ['#/', '#/groups', `#/groups/${g.id}`, `#/groups/${g.id}?tab=students`, '#/students', `#/students/${g.students[0].id}`, '#/program', '#/program/tree', `#/l/js/14?g=${g.id}`, '#/exams', '#/trials']) {
     await open('/teacher/' + page);
     assert.ok(await waitFor('document.querySelector("#app main") && !document.body.classList.contains("routing")'), page);
     await evaluate('document.querySelector("main")?.classList.remove("page-in")');
     assert.deepEqual(await evaluate(scan), [], 'шрифты на ' + page);
   }
+  assert.deepEqual(errors(), []);
+});
+
+// 25.11 «Дерево навыков» (Кирилл: «единицей знаний был навык… есть чёткое дерево развития»): docs/SCENARIOS.md, docs/UX.md §5з4
+ui('дерево навыков: открывается из «Программы курса»; у навыка видно, на чём он стоит; связь ведёт к навыку; строка раскрывается без сдвига', async () => {
+  const sk = (id) => `[...document.querySelectorAll('details.sk')].find((x) => x.dataset.id === '${id}')`;
+  await open('/teacher/#/program');
+  assert.ok(await waitFor('!!document.querySelector(".prog-links a[href=\'#/program/tree\']")'), 'ссылка в «Программе курса»');
+  await evaluate('document.querySelector(".prog-links a[href=\'#/program/tree\']").click()');
+  assert.ok(await waitFor('document.querySelectorAll("#list details.sk").length === 11'), 'раздел «Старт»: 11 навыков первого урока');
+  assert.equal(await evaluate('document.querySelector("[data-nav=program]").getAttribute("aria-current")'), 'page', 'в меню выбрана «Программа курса»');
+  assert.match(await evaluate('document.querySelector(".about").innerText'), /Навыков в курсе 415\. В дереве 23, начальных 4\. У остальных 392 связей нет/);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].slice(0, 3).map((b) => b.innerText.replace(/\\s+/g, " ").trim())'), ['Старт 11 из 11', 'HTML&CSS 12 из 57', 'Git & GitHub 14']);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#list details.sk summary")].slice(0, 2).map((s) => s.innerText.replace(/\\s+/g, " ").trim())'), ['Тег начальный навык с него начинают', 'Закрывающий тег стоит на: Тег']);
+  // раздел HTML&CSS: первый урок разобран на навыки, остальные старые и свёрнуты
+  await evaluate('document.querySelector("[data-tab=html]").click()');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".sk-les h2")].map((h) => h.firstChild.textContent)'), ['HTML&CSS #1 · Принципы HTML', 'Старые уроки']);
+  assert.equal(await evaluate('document.querySelectorAll("details.sk-old").length'), 12);
+  // строка раскрывается: название не сдвигается и не меняет цвет (правило «при нажатии ничего не сдвигается»)
+  assert.deepEqual(await evaluate(`(() => { const d = ${sk('start.cycle')}, b = d.querySelector('summary b'), y = b.getBoundingClientRect().top, c = getComputedStyle(b).color; d.querySelector('summary').click(); return [d.open, b.getBoundingClientRect().top - y, getComputedStyle(b).color === c]; })()`), [true, 0, true]);
+  assert.match(await evaluate(`${sk('start.cycle')}.querySelector('dl').innerText.replace(/\\s+/g, ' ')`),
+    /Стоит на Открыть папку в VS Code Файл страницы и расширение \.html Всё до него: 5 Редактор кода Старт #1 .*Открывает F12: как браузер понял код Вводит Ctrl\+S F5 Упражнения узнать 3 · собрать 1 · написать 0 Слайды нет, навыку учит задание с подсказками/);
+  // связь ведёт к навыку: «Редактор кода» лежит в другом разделе, страница сама открывает раздел и строку
+  await evaluate(`${sk('start.cycle')}.querySelector('.sk-ref[data-sk="start.editor"]').click()`);
+  assert.ok(await waitFor(`document.querySelector('.tab.on')?.dataset.tab === 'start' && ${sk('start.editor')}?.open === true`), 'переход к навыку в разделе «Старт»');
+  // телефон: без прокрутки вбок, строка не ниже 44 точек
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });
+  try {
+    assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
+    assert.deepEqual(await evaluate('[document.documentElement.scrollWidth <= innerWidth, Math.min(...[...document.querySelectorAll("details.sk summary")].map((s) => s.getBoundingClientRect().height)) >= 44]'), [true, true]);
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   assert.deepEqual(errors(), []);
 });
 

@@ -320,6 +320,9 @@ export async function deckScript(lessonId, { budget, group, from, base: site = '
 }
 
 // Отчёт методиста: что мешает каждому уроку соответствовать стандарту
+// Дерево навыков курса для кабинета преподавателя (docs/STANDARD.md, 2.8): раздел → урок → навык и связи
+export async function tree() { return kit.tree(await pack()); }
+
 export async function report() {
   const file = path.join(ROOT, 'engine', 'kit', 'packs', 'fullstack.report.json');
   if (process.env.VERCEL && fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8')); // на сайте исходников нет: отчёт делает сборка
