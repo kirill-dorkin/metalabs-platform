@@ -71,7 +71,8 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-notes b { font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
 .me-notes li span { color: var(--muted); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
 .me-notes .me-link { margin: -12px 0; padding: 12px 0; text-decoration: none; }
-.me-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.me-nav { display: flex; } /* ширина пункта по содержимому плюс равная доля свободного места: «Задания» с числом не упираются в край */
+.me-nav a { flex: 1 1 auto; }
 .me-nav a { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 0 4px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; touch-action: manipulation; }
 .me-nav svg { display: none; flex: none; }
 .me-nav a[aria-current] { color: var(--text); border-bottom-color: var(--brand); }
@@ -394,7 +395,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
   .me-notes { inset: 80px max(28px, calc((100vw - 1120px) / 2)) auto auto; }
   .me-in .me-brand { order: 0; justify-self: start; font-size: 18px; }
   .me-nav { order: 1; display: flex; gap: 4px; }
-  .me-nav a { gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; font-size: 14px; font-weight: 500; transition: background-color .15s, color .15s; }
+  .me-nav a { flex: none; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; font-size: 14px; font-weight: 500; transition: background-color .15s, color .15s; }
   .me-nav svg { display: block; }
   .me-nav a[aria-current] { background: var(--lav); color: var(--lav-t); font-weight: 600; }
   .me-page { padding: 24px 28px 56px; gap: 20px; }
@@ -445,7 +446,26 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .tr-skill span { color: var(--muted); }
 .me .tr-task { font-size: 18px; line-height: 1.35; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
 .tr-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.tr-code { margin: 0; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--text) 7%, transparent); font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
+.tr-code { margin: 0; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--text) 7%, transparent); font-size: 14px; line-height: 1.6; tab-size: 2; }
+/* строка кода: перенос длинной строки идёт с отступом (видно, что это продолжение), а не обрывом посреди слова и не прокруткой вбок */
+.tr-card .ln { display: block; padding-left: 2ch; text-indent: -2ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* код в строке текста: задание, объяснение, вариант ответа */
+.tr-task code, .tr-res p code, .tr-skills code { padding: 1px 5px; border-radius: 6px; background: color-mix(in srgb, var(--text) 8%, transparent); font-size: inherit; overflow-wrap: anywhere; }
+.me .tr-task code { font-size: 16px; font-weight: 400; letter-spacing: 0; }
+/* раскраска кода: у каждого цвета контраст с подложкой не ниже 4,5:1 в обеих темах; комментарий и знаки приглушены */
+.tr-card :is(.tk-kw, .tk-imp) { color: #6d28d9; }
+.tr-card .tk-str { color: #0f6b63; }
+.tr-card :is(.tk-num, .tk-flag) { color: #a14a07; }
+.tr-card .tk-tag { color: #b3123a; }
+.tr-card :is(.tk-attr, .tk-prop, .tk-dir) { color: #1a47c4; }
+.tr-card .tk-sel { color: #075f93; }
+.tr-card :is(.tk-com, .tk-punc, .tk-tree) { color: var(--muted); font-style: normal; }
+.dark .tr-card :is(.tk-kw, .tk-imp) { color: #c4b5fd; }
+.dark .tr-card .tk-str { color: #86efac; }
+.dark .tr-card :is(.tk-num, .tk-flag) { color: #fdba74; }
+.dark .tr-card .tk-tag { color: #fda4af; }
+.dark .tr-card :is(.tk-attr, .tk-prop, .tk-dir) { color: #93c5fd; }
+.dark .tr-card .tk-sel { color: #7dd3fc; }
 /* варианты ответа и строки кода: выбранное обведено цветом бренда */
 .tr-opts { display: grid; gap: 8px; }
 .tr-lines { display: grid; gap: 4px; }
@@ -454,7 +474,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .tr-opt { min-height: 48px; padding: 10px 14px; border-radius: 12px; font: 500 14px/1.4 var(--font); }
 .tr-line { min-height: 44px; padding: 6px 12px; border-radius: 10px; font-size: 14px; line-height: 1.5; }
 .tr-line i { flex: none; width: 18px; color: var(--muted); font: 500 12px/1 var(--font); text-align: right; }
-.tr-line code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.tr-line code { min-width: 0; }
 .tr-opt:active, .tr-line:active, .tr-chip:active, .tr-gap:active { transform: scale(.97); }
 .tr-opt[aria-checked="true"], .tr-line[aria-checked="true"] { background: var(--brand-soft); box-shadow: inset 0 0 0 2px var(--brand); }
 .tr-opt:disabled, .tr-line:disabled, .tr-gap:disabled { cursor: default; color: var(--text); opacity: 1; }
@@ -470,7 +490,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .tr-chip { min-height: 44px; padding: 8px 14px; border-radius: 10px; font: 500 14px/1.4 var(--font); text-align: left; overflow-wrap: anywhere; box-shadow: inset 0 0 0 1px var(--line-2), 0 1px 0 var(--line-2); }
 .tr-chip.mono { font-weight: 400; }
 /* пропуски в коде и пары: пустой пропуск обведён, заполненный залит */
-.tr-gaps { line-height: 52px; }
+.tr-gaps .ln { line-height: 52px; }
 .tr-gap { display: inline-block; min-width: 64px; min-height: 44px; margin: 0 2px; padding: 4px 10px; vertical-align: middle; border-radius: 10px; font: inherit; line-height: 1.4; box-shadow: inset 0 0 0 1.5px var(--brand); }
 .tr-gap.full { background: var(--brand-soft); }
 .tr-pairs { display: grid; gap: 8px; }
@@ -522,5 +542,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .tr-les li:is(.lv-intro, .lv-consolidating, .lv-mastered) i { background: var(--ok); }
 .tr-les li:is(.due, .lv-weak) i { background: #ffb020; }
 .tr-les li:is(.due, .lv-weak) em { color: var(--warn); }
+/* телефон: коду нужна каждая точка ширины: шрифт 13 и поля поменьше, тогда строка из 35 знаков помещается без переноса */
+@media (max-width: 480px) { .tr-card { padding: 16px; } .tr-code { padding: 12px; font-size: 13px; } .tr-line { padding: 6px 10px; font-size: 13px; } }
 @media (hover: hover) and (pointer: fine) { :is(.tr-opt, .tr-line, .tr-chip):hover:not(:disabled, [aria-checked="true"]) { background: var(--surface-2); } .tr-sum:hover em { text-decoration: underline; } }
 @media (prefers-reduced-motion: reduce) { .tr-res, .tr-bar i { transition: none; } :is(.tr-opt, .tr-line, .tr-chip, .tr-gap):active { transform: none; } }

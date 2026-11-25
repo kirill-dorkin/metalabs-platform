@@ -1,13 +1,17 @@
 // Тренажёр и навыки ученика (docs/ENGINE-TZ.md, разделы 7 и 11; данные: docs/ENGINE-API.md).
 // Экран ничего не считает: что показать, верен ли ответ, какой уровень у навыка и что дальше, присылает движок (engine/kit)
 // через сервер. Здесь только показ и нажатия. Одно упражнение на экране, одна яркая кнопка: «Проверить», потом «Дальше».
-import { esc } from '/app/core.js';
+import { esc, highlight, detectLang } from '/app/core.js';
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const date = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 const GAP = '___';
 const isCode = (t) => /[<>{}=;]|^\w+\(|^[-.\w]+\.(html|css|js|txt|docx)$/.test(String(t));
-const label = (t) => (isCode(t) ? `<code>${esc(t)}</code>` : esc(t));
+// код раскрашен, как в тестах уроков (web/app/core.js): ключевые слова, строки и теги различаются с одного взгляда
+const hl = (t, lang) => { const l = lang || detectLang(t); return highlight(t, l === 'mixed' ? 'html' : l); };
+// текст задания и объяснения: кусочек кода в обратных кавычках показывается кодом, а не со значками вокруг
+const rich = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>');
+const label = (t) => (String(t).includes('`') ? rich(t) : isCode(t) ? `<code>${hl(t)}</code>` : esc(t));
 
 let io = null;      // { get, post, look, render }: запросы и перерисовка кабинета (web/me/me.js)
 let D = null;       // экран «Тренировка» с сервера
@@ -49,8 +53,21 @@ export async function load(what) {
 }
 
 // ───────── упражнение
-const code = (text) => `<pre class="tr-code"><code>${esc(text)}</code></pre>`;
-const chip = (it, i, attr) => `<button type="button" class="tr-chip${isCode(pool(it)[i]) ? ' mono' : ''}" ${attr}="${i}">${esc(pool(it)[i])}</button>`;
+// Раскрашенный код по строкам. Строка, которая не помещается в ширину телефона, переносится с отступом: видно, что это
+// продолжение той же строки, а не новая (перенос «как попало» и прокрутка вбок на телефоне читаются хуже).
+function codeLines(html) {
+  const out = [], open = [];
+  let cur = '';
+  for (const [t] of html.matchAll(/<span class="[^"]*">|<\/span>|\n|[^<\n]+/g)) {
+    if (t === '\n') { out.push(cur + '</span>'.repeat(open.length)); cur = open.join(''); continue; } // раскраска (комментарий) может идти через несколько строк
+    cur += t;
+    if (t.startsWith('<span')) open.push(t); else if (t === '</span>') open.pop();
+  }
+  return [...out, cur + '</span>'.repeat(open.length)];
+}
+const lines = (text, lang) => codeLines(hl(text, lang));
+const code = (text, lang) => `<pre class="tr-code"><code>${lines(text, lang).map((l) => `<span class="ln">${l || ' '}</span>`).join('')}</code></pre>`;
+const chip = (it, i, attr) => `<button type="button" class="tr-chip${isCode(pool(it)[i]) ? ' mono' : ''}" ${attr}="${i}">${isCode(pool(it)[i]) ? hl(pool(it)[i], it.lang) : esc(pool(it)[i])}</button>`;
 const free = (it) => pool(it).map((_, i) => i).filter((i) => !sel.includes(i));
 
 function body(it) {
@@ -59,21 +76,23 @@ function body(it) {
     const on = (i) => (t === 'multi' ? sel.includes(i) : sel === i);
     // после проверки: верный вариант отмечен зелёным, выбранный неверный жёлтым
     const mark = (o, i) => (!res ? '' : [].concat(res.right).includes(o) ? ' ok' : on(i) ? ' bad' : '');
-    return `${it.code ? code(it.code) : ''}<div class="tr-opts" role="${t === 'multi' ? 'group' : 'radiogroup'}" aria-label="Варианты ответа">${it.options.map((o, i) =>
+    return `${it.code ? code(it.code, it.lang) : ''}<div class="tr-opts" role="${t === 'multi' ? 'group' : 'radiogroup'}" aria-label="Варианты ответа">${it.options.map((o, i) =>
       `<button type="button" class="tr-opt${mark(o, i)}" role="${t === 'multi' ? 'checkbox' : 'radio'}" aria-checked="${on(i)}" data-opt="${i}"${off}>${label(o)}</button>`).join('')}</div>`;
   }
   if (t === 'bug') {
-    return `<div class="tr-lines" role="radiogroup" aria-label="Строки кода">${it.code.split('\n').map((line, i) =>
-      `<button type="button" class="tr-line${!res ? '' : res.right === i + 1 ? ' ok' : sel === i + 1 ? ' bad' : ''}" role="radio" aria-checked="${sel === i + 1}" data-line="${i + 1}"${off}><i>${i + 1}</i><code>${esc(line) || ' '}</code></button>`).join('')}</div>`;
+    return `<div class="tr-lines" role="radiogroup" aria-label="Строки кода">${lines(it.code, it.lang).map((line, i) =>
+      `<button type="button" class="tr-line${!res ? '' : res.right === i + 1 ? ' ok' : sel === i + 1 ? ' bad' : ''}" role="radio" aria-checked="${sel === i + 1}" data-line="${i + 1}"${off}><i>${i + 1}</i><code class="ln">${line || ' '}</code></button>`).join('')}</div>`;
   }
   if (t === 'order') {
-    return `${it.before ? code(it.before) : ''}<div class="tr-answer${it.inline ? '' : ' rows'}" aria-label="Ваш ответ">${sel.length ? sel.map((i) => chip(it, i, 'data-un')).join('') : '<span class="tr-ph">Нажимайте на кусочки по порядку</span>'}</div>
-      ${it.after ? code(it.after) : ''}<div class="tr-pool${it.inline ? '' : ' rows'}" aria-label="Кусочки">${free(it).map((i) => chip(it, i, 'data-pick')).join('')}</div>`;
+    return `${it.before ? code(it.before, it.lang) : ''}<div class="tr-answer${it.inline ? '' : ' rows'}" aria-label="Ваш ответ">${sel.length ? sel.map((i) => chip(it, i, 'data-un')).join('') : '<span class="tr-ph">Нажимайте на кусочки по порядку</span>'}</div>
+      ${it.after ? code(it.after, it.lang) : ''}<div class="tr-pool${it.inline ? '' : ' rows'}" aria-label="Кусочки">${free(it).map((i) => chip(it, i, 'data-pick')).join('')}</div>`;
   }
   if (t === 'gaps') {
-    const parts = it.code.split(GAP);
-    return `<pre class="tr-code tr-gaps"><code>${parts.map((p, k) => esc(p) + (k < parts.length - 1
-      ? `<button type="button" class="tr-gap${sel[k] === null ? '' : ' full'}" data-slot="${k}" aria-label="Пропуск ${k + 1}${sel[k] === null ? ': пусто' : ': ' + esc(it.chips[sel[k]])}"${off}>${sel[k] === null ? '&nbsp;' : esc(it.chips[sel[k]])}</button>` : '')).join('')}</code></pre>
+    // куски кода между пропусками раскрашиваются по отдельности; место пропуска помечено знаком, который раскраска не трогает
+    const parts = it.code.split(GAP), mark = (k) => `\u0001${k}\u0001`;
+    const slot = (k) => `<button type="button" class="tr-gap${sel[k] === null ? '' : ' full'}" data-slot="${k}" aria-label="Пропуск ${k + 1}${sel[k] === null ? ': пусто' : ': ' + esc(it.chips[sel[k]])}"${off}>${sel[k] === null ? '&nbsp;' : esc(it.chips[sel[k]])}</button>`;
+    const html = codeLines(parts.map((p, k) => hl(p, it.lang) + (k < parts.length - 1 ? mark(k) : '')).join('')).map((l) => `<span class="ln">${l || ' '}</span>`).join('');
+    return `<pre class="tr-code tr-gaps"><code>${html.replace(/\u0001(\d+)\u0001/g, (_, k) => slot(Number(k)))}</code></pre>
       <div class="tr-pool" aria-label="Плашки">${free(it).map((i) => chip(it, i, 'data-pick')).join('')}</div>`;
   }
   if (t === 'pairs') {
@@ -83,9 +102,9 @@ function body(it) {
   }
   // написать самому: телефон не должен «исправлять» код (заглавная буква, автозамена, проверка орфографии)
   const hint = t === 'output' ? 'Текст, как на странице' : 'Ваш код';
-  return `${it.code ? code(it.code) : ''}${it.before ? code(it.before) : ''}
+  return `${it.code ? code(it.code, it.lang) : ''}${it.before ? code(it.before, it.lang) : ''}
     <input class="tr-input${t === 'write' ? ' mono' : ''}" id="trIn" type="text" value="${esc(sel)}" placeholder="${hint}" aria-label="${hint}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"${res ? ' readonly' : ''}>
-    ${it.after ? code(it.after) : ''}`;
+    ${it.after ? code(it.after, it.lang) : ''}`;
 }
 
 const rightText = (r) => (Array.isArray(r) ? r.join('\n') : String(r));
@@ -93,8 +112,8 @@ function feedback(it) {
   const s = res.skill;
   // «знакомо»: ответ верный, но навык подтверждается видом сложнее (собрать или написать самому): следующее упражнение будет таким
   const state = s.confirmed ? `Навык «${esc(s.title)}»: ${esc(s.label)}${s.validUntil ? ', годен до ' + date(s.validUntil) : ''}.` : res.ok ? `Навык «${esc(s.title)}»: ${esc(s.label)}. До подтверждения остался шаг сложнее.` : '';
-  return `<div class="tr-res ${res.ok ? 'ok' : 'no'}" role="status"><b>${res.ok ? 'Верно' : 'Пока нет'}</b><p>${esc(res.explain)}</p>
-    ${res.ok || ['choice', 'multi', 'bug'].includes(it.type) ? '' : `<div class="tr-right"><span>Верный ответ</span>${code(rightText(res.right))}</div>` /* у выбора верный вариант уже отмечен в списке */}
+  return `<div class="tr-res ${res.ok ? 'ok' : 'no'}" role="status"><b>${res.ok ? 'Верно' : 'Пока нет'}</b><p>${rich(res.explain)}</p>
+    ${res.ok || ['choice', 'multi', 'bug'].includes(it.type) ? '' : `<div class="tr-right"><span>Верный ответ</span>${code(rightText(res.right), ['order', 'gaps', 'write'].includes(it.type) ? it.lang : 'text')}</div>` /* у выбора верный вариант уже отмечен в списке */}
     ${res.ok && res.retry ? '<p class="me-hint">Это упражнение сегодня уже было. Навык подтвердит другое упражнение или ответ в другой день.</p>' : state ? `<p class="me-hint">${state}</p>` : ''}
     ${res.where ? `<a class="me-link" href="${esc(res.where.path)}">Где это объясняли: ${esc(res.where.name)}</a>` : ''}</div>`;
 }
@@ -104,7 +123,7 @@ function exercise(it) {
   return `<section class="tr-card" aria-labelledby="trTask">
     <div class="tr-top"><div class="tr-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="${made}" aria-label="Сделано ${made} из ${all}"><i style="--p:${all ? made / all : 0}"></i></div><span>${left ? `осталось ${left}` : 'последнее'}</span></div>
     <p class="tr-skill"><b>${esc(it.skillTitle)}</b><span>${esc(it.why)}</span></p>
-    <h2 class="tr-task" id="trTask">${esc(it.text)}</h2>
+    <h2 class="tr-task" id="trTask">${rich(it.text)}</h2>
     <div class="tr-body" data-type="${it.type}" data-item="${esc(it.id)}">${body(it)}</div>
     ${res ? feedback(it) : ''}
     ${fail ? `<p class="tr-fail" role="alert">${esc(fail)}</p>` : ''}

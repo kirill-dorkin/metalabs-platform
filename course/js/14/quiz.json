@@ -25,7 +25,7 @@
       "text": "Что произойдёт, если на странице нет элемента `.total`?",
       "code": "const total = document.querySelector(\".total\");\ntotal.textContent = \"0 сом\";",
       "options": ["TypeError: Cannot set properties of null", "Ничего — строка просто не выполнится", "Браузер сам создаст элемент .total", "total станет пустой строкой"],
-      "correct": 0, "explain": "Не нашлось — querySelector вернул null. У null нет свойств, поэтому ошибка. Проверяйте: if (total) …" },
+      "correct": 0, "explain": "Не нашлось — querySelector вернул null. У null нет свойств, поэтому ошибка. Сначала проверяйте, что элемент нашёлся: `if (total) total.textContent = \"0 сом\";`" },
     { "id": "all", "skill": "qsa", "slide": "all", "type": "multi",
       "text": "Что можно сделать с результатом `document.querySelectorAll(\"li\")`? Выберите все верные.",
       "options": ["Перебрать через forEach", "Узнать количество через length", "Взять элемент по индексу [0]", "Сразу поменять textContent у всех: list.textContent = \"…\""],

@@ -28,7 +28,7 @@
       "text": "Что окажется в `list`?",
       "code": "const list = this.prisma.product.findMany();",
       "options": ["Promise — забыли await", "Массив товаров", "undefined", "Ошибка компиляции"],
-      "correct": 0, "explain": "Все запросы к базе асинхронные: const list = await …" },
+      "correct": 0, "explain": "Все запросы к базе асинхронные: без `await` в переменной окажется Promise, а не массив. Пишите `const list = await this.prisma.product.findMany();`" },
     { "id": "include", "skill": "relations", "slide": "связи", "type": "single",
       "text": "Почему `product.category` — undefined?",
       "code": "const product = await this.prisma.product.findUnique({ where: { id: 1 } });",

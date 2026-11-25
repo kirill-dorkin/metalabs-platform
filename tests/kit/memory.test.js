@@ -152,6 +152,9 @@ test('тренировка: дела не копятся: сверх дневн�
   assert.equal(t.done, false);
   assert.equal(today(pack, { taught: ['tea/01'], spent: 10, extra: true, seed: 'u1' }).items.length, 2, '«ещё» сверх порции по желанию ученика');
   assert.equal(today(pack, { taught: ['tea/01'], spent: 9.5, seed: 'u1' }).items.length, 1);
+  // следующее по порядку упражнение не помещается в остаток дня: порция закончена, упражнение попроще вне очереди не подставляется
+  const tail = today(pack, { states: states(pack, [ok1('tea.brew', 0, 'build')], T0), taught: ['tea/01', 'tea/02'], spent: 9, seed: 'u1' }); // урок 2 последний: его навык идёт первым
+  assert.deepEqual([tail.items.length, tail.more], [0, 3], 'первым идёт «написать» на 1,5 минуты, а осталась одна');
 });
 
 test('тренировка: один навык не больше трёх раз в день; упражнение то, которое видел давнее всего', () => {

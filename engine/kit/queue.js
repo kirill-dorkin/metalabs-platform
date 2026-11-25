@@ -34,11 +34,12 @@ export function today(pack, { states = {}, taught = [], next = null, focus = [],
     .sort((a, b) => cls(a) - cls(b) || (cls(a) === 3 ? st(b).overdue - st(a).overdue : cls(a) === 4 ? recency.get(pack.skills[b].lesson) - recency.get(pack.skills[a].lesson) : 0));
   const left = extra ? Infinity : Math.max(0, pack.daily.minutes - spent);
   const items = [];
-  let minutes = 0, more = 0;
+  let minutes = 0, more = 0, full = false;
   for (const id of order) {
     const it = pickItem(pack, id, st(id).rung || HOW[0], { seen, rand, avoid });
     if (!it) continue;
-    if (minutes + it.minutes > left) { more++; continue; }
+    // порция закончилась на первом упражнении, которое не поместилось: порядок важнее, чем добить минуты упражнением попроще
+    if (full || minutes + it.minutes > left) { full = true; more++; continue; }
     items.push({ item: it.id, skill: id, why: ['', 'не получается', forExam.has(id) ? 'к тестированию' : 'нужно к следующему уроку', 'пора подтвердить', 'новое'][cls(id)] });
     minutes += it.minutes;
   }
