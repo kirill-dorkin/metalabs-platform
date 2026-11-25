@@ -806,57 +806,23 @@ function summaryView(s) {
 }
 
 // ───────── Объяснение навыка, собранное движком-конструктором (engine/kit/explain.js; docs/ENGINE-TZ.md, раздел 4.5)
-// «Сцена» (stage): слева код с пометками, справа то, что из него получается: страница, коробки вложенности или пояснение
-// выбранной части. Листается шагами (Пробел), переключателем или выбором части. Состояние одно: st.step, поэтому
-// клавиши, второй экран и трансляция работают так же, как у остальных слайдов по шагам.
+// «Сцена» (stage): слева код с пометками, справа то, что из него получается: страница, коробки вложенности или пояснение.
+// Листается шагами (Пробел), переключателем или выбором части. Состояние одно: st.step, поэтому клавиши, второй экран
+// и трансляция работают так же, как у остальных слайдов по шагам.
+// Главное правило вида: при нажатии ничего не сдвигается. Раскладка слайда считается один раз по всем его кадрам (kxPlan):
+// одни и те же блоки стоят на одних и тех же местах в каждом состоянии, меняется только то, что в них написано.
+//   - строка кода стоит там, где она будет в последнем кадре: новая строка появляется на своём месте, остальные не едут;
+//   - размер шрифта кода один на весь слайд: его задаёт самая длинная строка из всех кадров;
+//   - фразы учителя и пояснения всех кадров лежат в одной клетке: высота по самой длинной, видна текущая;
+//   - коробки вложенности рисуются сразу все: той, которой в кадре ещё нет, не видно, но место под неё занято.
+// Общий механизм «резервировать место» (explore, keepPlace) эти слайды не трогает: им нечего резервировать.
 const kxText = (t) => rich(String(t || '')).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'); // `код` и **важное**
 const kxTitle = (t) => esc(t).replace(/\*([^*]+)\*/g, '<span>$1</span>');
-// учебная запись: теги русскими словами (<заголовок>) переводятся словарём урока в настоящие, чтобы браузер показал страницу
+// учебная запись: теги русскими словами (<заголовок>) переводятся словарём курса в настоящие, чтобы браузер показал страницу
 const kxReal = (code, alias) => (alias ? String(code).replace(/<(\/?)([а-яА-ЯёЁ][\wа-яА-ЯёЁ-]*)/g, (m, sl, n) => '<' + sl + (alias[n.toLowerCase()] || 'span')) : String(code));
 const KX_VOID = /^(br|hr|img|input|meta|link|source|area|base|col|embed|track|wbr)$/;
 // вид страницы в окне браузера: заголовок, абзац и кнопка узнаются с задних рядов; у картинки без файла серая заглушка
-const KX_PAGE = 'h1{margin:0 0 10px;font:800 34px/1.15 Inter,system-ui,sans-serif;letter-spacing:-.02em}p{margin:0 0 16px;color:#4a4d57}button{font:700 17px Inter,system-ui,sans-serif;padding:11px 22px;border:0;border-radius:10px;background:#101114;color:#fff}img{display:block;width:150px;height:96px;margin:0 0 14px;border-radius:12px;background:#e3e3ec}ul{margin:0 0 14px;padding-left:22px}';
-function kxMarks(code, mark) {
-  const out = [];
-  let from = 0;
-  for (const m of mark || []) {
-    const piece = Array.isArray(m) ? m[0] : m;
-    let at = code.indexOf(piece, from);
-    if (at < 0) at = code.indexOf(piece);
-    if (at < 0) continue;
-    out.push([at, at + piece.length, (Array.isArray(m) && m[1]) || '']);
-    from = at + piece.length;
-  }
-  return out.sort((a, b) => a[0] - b[0]);
-}
-// код кадра с пометками; guides: вместо номера строки её уровень вложенности и направляющие отступов
-function kxLines(code, o) {
-  const marks = kxMarks(code, o.mark);
-  let pos = 0;
-  return String(code).split('\n').map((line, i) => {
-    const a = pos, b = pos + line.length, ind = o.guides ? line.match(/^ */)[0].length : 0;
-    pos = b + 1;
-    let html = '', at = a + ind;
-    const paint = (t) => (o.plain ? esc(t) : hl(t, o.lang || 'html'));
-    for (const [m0, m1, label] of marks) {
-      if (m1 <= at || m0 >= b) continue;
-      const s0 = Math.max(m0, at), s1 = Math.min(m1, b);
-      if (s0 > at) html += paint(code.slice(at, s0));
-      html += '<mark class="kx-m' + (o.bad ? ' bad' : '') + '"' + (label && m0 >= a ? ' data-l="' + esc(label) + '"' : '') + '>' + paint(code.slice(s0, s1)) + '</mark>';
-      at = s1;
-    }
-    if (at < b) html += paint(code.slice(at, b));
-    return [o.guides ? ind / 2 : i + 1, (ind ? '<span class="kx-ind" style="--n:' + ind / 2 + '">' + ' '.repeat(ind) + '</span>' : '') + html];
-  });
-}
-function kxCode(code, o) {
-  const lines = kxLines(code, o), labeled = /data-l=/.test(lines.map((l) => l[1]).join(''));
-  // одна короткая строка (разбор тега, тег и элемент): крупно и по центру, без окна редактора
-  if (lines.length === 1 && code.length <= 44 && !o.guides && !o.files) return '<div class="kx-snip' + (o.bad ? ' bad' : '') + (labeled ? ' labeled' : '') + '"><code>' + lines[0][1] + '</code></div>';
-  const side = o.files ? '<div class="kx-files"><b>Проект</b>' + o.files.map((f) => '<span' + (f === o.file ? ' class="on"' : '') + '>' + esc(f) + '</span>').join('') + '</div>' : '';
-  return '<div class="code-window kx-code' + (o.bad ? ' bad' : '') + (labeled ? ' labeled' : '') + (o.plain ? ' plain' : '') + (o.guides ? ' guides' : '') + '"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(o.file || 'index.html') + '</span></div><div class="kx-body">' + side
-    + '<pre class="code-pre">' + lines.map(([n, html]) => '<span class="code-line"><span class="line-no">' + (o.plain ? '' : n) + '</span><span>' + (html || ' ') + '</span></span>').join('') + '</pre></div></div>';
-}
+const KX_PAGE = ':host{display:block;overflow:hidden;background:#fff;color:#1d1f24;font:500 26px/1.5 Inter,system-ui,sans-serif}.pg{padding:32px 36px}h1{margin:0 0 14px;font:800 54px/1.12 Inter,system-ui,sans-serif;letter-spacing:-.025em}p{margin:0 0 24px;color:#4a4d57}button{font:700 26px Inter,system-ui,sans-serif;padding:16px 34px;border:0;border-radius:14px;background:#101114;color:#fff}img{display:block;width:240px;height:150px;margin:0 0 22px;border-radius:18px;background:#e3e3ec}ul{margin:0 0 22px;padding-left:34px}';
 // дерево элементов из кода (свой разбор: настоящий разборщик браузера не знает тегов русскими словами)
 function kxTree(code, alias) {
   const root = { kids: [] }, stack = [root], re = /<!--[\s\S]*?-->|<(\/?)([A-Za-zА-Яа-яЁё][\wА-Яа-яЁё-]*)[^<>]*>/g;
@@ -870,62 +836,163 @@ function kxTree(code, alias) {
   }
   return root.kids;
 }
-// коробки вложенности: элемент это коробка, вложенный элемент лежит внутри; roles: подписи по уровням («родитель», «дочерний»)
-const kxBoxes = (nodes, depth, roles) => nodes.map((n) => '<div class="kx-box d' + Math.min(depth, 3) + (n.kids.length ? '' : ' leaf') + '"><span class="kx-box-name">' + esc(n.name) + (roles && roles[depth] ? '<i>' + esc(roles[depth]) + '</i>' : '') + '</span>'
-  + (n.kids.length ? '<div class="kx-box-kids">' + kxBoxes(n.kids, depth + 1, roles) + '</div>' : '') + '</div>').join('');
-const kxSum = (s) => (s.sum ? '<div class="kx-sum m-keep' + (s.term ? ' def' : '') + '">' + (s.term ? '<b>' + esc(s.term) + '</b>' : '') + '<span>' + kxText(s.sum) + '</span></div>' : '');
-function stageView(s, st) {
-  const F = s.frames, n = F.length, k = Math.max(0, Math.min(st.step || 0, n - 1)), f = F[k], mode = s.mode, view = f.view || s.view;
-  let code = null;
-  for (let i = k; i >= 0 && code === null; i--) if (typeof F[i].code === 'string') code = F[i].code;
-  const file = f.file || s.file, bad = !!f.bad;
-  const page = view === 'page' ? f.page ?? (code !== null ? kxReal(code, s.alias) : null) : null;
-  const say = f.say ? '<div class="mem-step kx-say' + (bad ? ' bad' : '') + '">' + kxText(f.say) + '</div>' : '';
-  const win = code === null ? '' : kxCode(code, { lang: s.lang, file, mark: f.mark, bad, guides: f.guides ?? s.guides, plain: f.look === 'plain', files: f.files });
-  const browser = page === null ? '' : '<div class="browser kx-browser"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">' + esc(f.addr || 'страница в браузере') + '</span></div><iframe class="pv" tabindex="-1" title="Страница" srcdoc="' + esc(pageDoc(page, KX_PAGE + (s.css || ''), { sel: f.sel, zoom: s.zoom || 1.6 })) + '"></iframe></div>';
-  const boxes = view === 'boxes' && code !== null && !bad ? '<div class="kx-boxes">' + kxBoxes(kxTree(code, s.alias), 0, f.roles || s.roles) + '</div>' : '';
-  const tabs = mode === 'tabs' ? '<div class="kx-tabs m-keep" role="tablist">' + F.map((x, i) => '<button type="button" role="tab" aria-selected="' + (i === k) + '" class="kx-tab' + (i === k ? ' on' : '') + (x.bad ? ' bad' : '') + '" data-action="set-step" data-value="' + i + '">' + esc(x.label || String(i + 1)) + '</button>').join('') + '<span class="key-hint">Пробел: дальше</span></div>' : '';
-  const steps = mode === 'steps' ? stepButtons(k, n) : '';
-  const note = s.note ? '<div class="kx-note">' + kxText(s.note) + '</div>' : '';
-  const list = f.points ? '<ol class="kx-list m-keep">' + f.points.map((x) => '<li><span>' + kxText(x) + '</span></li>').join('') + '</ol>' : '';
-  let body;
-  if (mode === 'parts') {
-    // по частям: названия частей кнопками; выбранная часть подсвечена в коде (или на странице), справа её роль
-    const names = '<div class="kx-parts m-keep">' + F.slice(1).map((x, i) => '<button type="button" class="kx-part' + (i + 1 === k ? ' on' : '') + '" data-action="set-step" data-value="' + (i + 1) + '"><i>' + (i + 1) + '</i>' + esc(x.name) + '</button>').join('') + '<span class="key-hint">Пробел: следующая часть</span></div>';
-    const card = '<div class="kx-card' + (k ? ' on' : '') + '">' + (k ? '<div class="caps">Часть ' + k + ' из ' + (n - 1) + '</div><h3>' + esc(f.name) + '</h3><p>' + kxText(f.say) + '</p>' : '<div class="caps">Разбор по частям</div><h3>' + esc(f.name || 'Нажмите на часть') + '</h3><p>' + kxText(f.say || 'Выберите часть слева: здесь появится её роль.') + '</p>') + '</div>';
-    // короткая строка кода стоит крупно во всю ширину, части и пояснение под ней; длинный код или страница слева, пояснение справа
-    body = !browser && /class="kx-snip/.test(win) ? '<div class="kx-solo wide">' + win + names + card + '</div>'
-      : '<div class="pair kx-pair"><div class="pane left">' + (browser || win) + names + '</div><div class="pane right">' + card + '</div></div>';
-  } else if (code === null) {
-    body = '<div class="kx-solo">' + browser + say + '</div>'; // кода в кадре нет: одна страница
-  } else if (!browser && !boxes && !list && /class="kx-snip/.test(win)) {
-    body = '<div class="kx-solo">' + win + say + '</div>'; // одна строка кода и фраза под ней
-  } else {
-    const right = browser ? '<div class="pane-heading"><span>Что покажет браузер</span></div>' + browser
-      : boxes ? '<div class="pane-heading"><span>Что внутри чего</span></div>' + boxes
-        : '<div class="kx-card on' + (bad ? ' bad' : '') + '">' + (f.label ? '<div class="caps">' + esc(f.label) + '</div>' : '') + list + (f.say ? '<p>' + kxText(f.say) + '</p>' : '') + '</div>';
-    body = '<div class="pair kx-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(file) + '</span>' + (mode === 'steps' ? '<span>Шаг ' + (k + 1) + ' / ' + n + '</span>' : '') + '</div>' + win + (browser || boxes ? say : '') + steps + '</div><div class="pane right">' + right + '</div></div>';
-  }
-  return '<div class="kx by-' + mode + '">' + note + tabs + body + kxSum(s) + '</div>';
+const kxNames = (nodes, out = []) => { for (const n of nodes) { out.push(n.name); kxNames(n.kids, out); } return out; };
+// Раскладка слайда по всем его кадрам: считается один раз
+const KX_PLAN = new WeakMap();
+function kxPlan(s) {
+  if (KX_PLAN.has(s)) return KX_PLAN.get(s);
+  const F = s.frames, codes = [];
+  F.forEach((f, k) => codes.push(typeof f.code === 'string' ? f.code : k ? codes[k - 1] : null)); // кадр без своего кода показывает код предыдущего
+  const has = codes.some((c) => c !== null), last = [...codes].reverse().find((c) => c !== null) || '';
+  const ref = last.split('\n');
+  // строки по местам последнего кадра (у хода по шагам; у переключателя каждый кадр это свой вариант кода)
+  let lines = codes.map((c) => {
+    if (c === null) return [];
+    const mine = c.split('\n');
+    if (s.mode !== 'steps' || mine.length === ref.length) return mine;
+    const out = ref.map(() => null);
+    let p = 0;
+    for (const line of mine) {
+      let j = ref.findIndex((r, i) => i >= p && r.trim() === line.trim());
+      const same = j >= 0;
+      if (!same) j = p;
+      out[j] = same ? ref[j] : line; // та же строка стоит сразу с отступом последнего кадра: при шаге она не сдвинется
+      p = j + 1;
+    }
+    return out;
+  });
+  const rows = Math.max(1, ...lines.map((l) => l.length));
+  lines = lines.map((l) => Array.from({ length: rows }, (_, i) => (l[i] === undefined ? null : l[i]))); // строк во всех кадрах поровну
+  const widest = lines.flat().reduce((a, l) => (l && l.length > a.length ? l : a), '');
+  const guides = !!s.guides || F.some((f) => f.guides), files = F.some((f) => f.files);
+  const plan = {
+    lines, has, widest,
+    snip: has && !guides && !files && s.mode !== 'side' && codes.every((c) => c === null || (!c.includes('\n') && c.length <= 44)), // одна короткая строка: крупно, без окна редактора
+    labeled: F.some((f) => (f.mark || []).some((m) => Array.isArray(m) && m[1])),
+    tree: F.some((f, k) => (f.view || s.view) === 'boxes') ? kxTree(last, s.alias) : null, // все коробки последнего кадра
+    present: codes.map((c) => (c === null ? [] : kxNames(kxTree(c, s.alias)))),
+    roles: s.roles || (F.find((f) => f.roles) || {}).roles || null,
+  };
+  KX_PLAN.set(s, plan);
+  return plan;
 }
-// Карточки: несколько свойств одного понятия или «первое + второе = третье» (редактор кода + инструменты = IDE)
-// Карточки открываются по одной (Пробел): учитель называет свойство, оно появляется, остальные ждут
+function kxMarks(code, mark) {
+  const out = [];
+  let from = 0;
+  for (const m of mark || []) {
+    const piece = Array.isArray(m) ? m[0] : m;
+    let at = code.indexOf(piece, from);
+    if (at < 0) at = code.indexOf(piece);
+    if (at < 0) continue;
+    out.push([at, at + piece.length, (Array.isArray(m) && m[1]) || '']);
+    from = at + piece.length;
+  }
+  return out.sort((a, b) => a[0] - b[0]);
+}
+// строки кода кадра с пометками: [номер или уровень, разметка]; пустое место (строки ещё нет) это [null, '']
+function kxLines(lines, o) {
+  const code = lines.map((l) => l || '').join('\n'), marks = kxMarks(code, o.mark), paint = (t) => (o.plain ? esc(t) : hl(t, o.lang || 'html'));
+  let pos = 0, n = 0;
+  return lines.map((line, i) => {
+    const text = line || '', a = pos, b = pos + text.length, ind = o.guides ? text.match(/^ */)[0].length : 0;
+    pos = b + 1;
+    if (line === null) return [null, '', false];
+    n++;
+    let html = '', at = a + ind;
+    for (const [m0, m1, label] of marks) {
+      if (m1 <= at || m0 >= b) continue;
+      const s0 = Math.max(m0, at), s1 = Math.min(m1, b);
+      if (s0 > at) html += paint(code.slice(at, s0));
+      html += '<mark class="kx-m' + (o.bad ? ' bad' : '') + '"' + (label && m0 >= a ? ' data-l="' + esc(label) + '"' : '') + '>' + paint(code.slice(s0, s1)) + '</mark>';
+      at = s1;
+    }
+    if (at < b) html += paint(code.slice(at, b));
+    return [o.guides ? ind / 2 : n, (ind ? '<span class="kx-ind" style="--n:' + ind / 2 + '">' + ' '.repeat(ind) + '</span>' : '') + html, !!(o.was && o.was[i] === null)];
+  });
+}
+function kxCode(lines, o) {
+  const rows = kxLines(lines, o);
+  if (o.snip) return '<div class="kx-snip' + (o.bad ? ' bad' : '') + (o.labeled ? ' labeled' : '') + '" data-fix="код" style="--len:' + Math.max(8, o.widest.length) + '"><code>' + rows[0][1] + '</code></div>';
+  const side = o.files ? '<div class="kx-files"><b>Проект</b>' + o.files.map((f) => '<span' + (f === o.file ? ' class="on"' : '') + '>' + esc(f) + '</span>').join('') + '</div>' : '';
+  return '<div class="code-window kx-code' + (o.bad ? ' bad' : '') + (o.labeled ? ' labeled' : '') + (o.plain ? ' plain' : '') + (o.guides ? ' guides' : '') + '" data-fix="код"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(o.file || 'index.html') + '</span></div><div class="kx-body">' + side
+    + '<pre class="code-pre">' + rows.map(([n, html, fresh]) => '<span class="code-line' + (n === null ? ' kx-gap' : '') + (fresh ? ' kx-new' : '') + '"><span class="line-no">' + (n === null || o.plain ? '' : n) + '</span><span>' + (html || ' ') + '</span></span>').join('')
+    // невидимая строка-мерка: самая длинная строка из всех кадров. По ней подбирается размер шрифта, поэтому он один во всех состояниях слайда
+    + '<span class="code-line kx-sizer" aria-hidden="true"><span class="line-no">' + (o.plain ? '' : '00') + '</span><span>' + esc(o.widest) + '</span></span></pre></div></div>';
+}
+// коробки вложенности: элемент это коробка, вложенный лежит внутри. Рисуются все коробки последнего кадра: той, которой
+// в этом кадре ещё нет, не видно (место занято). Подписи по уровням («родитель», «дочерний») тоже занимают место заранее.
+function kxBoxes(nodes, depth, have, was, roles, on) {
+  return nodes.map((n) => {
+    const i = have.indexOf(n.name), here = i >= 0, j = was ? was.indexOf(n.name) : 0;
+    if (here) have.splice(i, 1);
+    if (was && j >= 0) was.splice(j, 1);
+    return '<div class="kx-box' + (here ? '' : ' ghost') + (here && was && j < 0 ? ' kx-new' : '') + (n.kids.length ? '' : ' leaf') + '"><span class="kx-box-name">' + esc(n.name) + (roles && roles[depth] ? '<i' + (on ? '' : ' class="off"') + '>' + esc(roles[depth]) + '</i>' : '') + '</span>'
+      + (n.kids.length ? '<div class="kx-box-kids">' + kxBoxes(n.kids, depth + 1, have, was, roles, on) + '</div>' : '') + '</div>';
+  }).join('');
+}
+// все кадры в одной клетке: высота по самому высокому, виден текущий. Так блок не меняет размер при шаге
+const kxStack = (name, k, layers) => '<div class="kx-stack" data-fix="' + name + '">' + layers.map((h, i) => '<div class="kx-layer' + (i === k ? ' cur' : '') + '"' + (i === k ? '' : ' aria-hidden="true"') + '>' + h + '</div>').join('') + '</div>';
+const kxSum = (s) => (s.sum ? '<div class="kx-sum m-keep' + (s.term ? ' def' : '') + '" data-fix="вывод">' + (s.term ? '<b>' + esc(s.term) + '</b>' : '') + '<span>' + kxText(s.sum) + '</span></div>' : '');
+const KX_LAST = {}; // какой кадр слайда был на экране перед этим: чтобы мягко показать то, что появилось
+function stageView(s, st) {
+  const F = s.frames, n = F.length, k = Math.max(0, Math.min(st.step || 0, n - 1)), f = F[k], mode = s.mode, P = kxPlan(s);
+  const prev = exploring || KX_LAST[current] === undefined || KX_LAST[current] === k ? null : KX_LAST[current];
+  if (!exploring) KX_LAST[current] = k;
+  const view = f.view || s.view, bad = !!f.bad, file = f.file || s.file, lines = P.lines[k];
+  const code = lines.map((l) => l || '').join('\n');
+  const winOf = (x, i, was) => kxCode(P.lines[i], { lang: s.lang, file: x.file || s.file, mark: x.mark, bad: !!x.bad, guides: x.guides ?? s.guides, plain: x.look === 'plain', files: x.files, snip: P.snip, labeled: P.labeled, widest: P.widest, was });
+  const win = P.has ? winOf(f, k, prev === null ? null : P.lines[prev]) : '';
+  // страница: настоящий HTML кадра (учебная запись переведена в настоящие теги), рисует её браузер; вставляется после отрисовки (kxMount)
+  const page = view === 'page' ? f.page ?? kxReal(code, s.alias) : null;
+  const browser = page === null ? '' : '<div class="browser kx-browser" data-fix="страница"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">' + esc(f.addr || 'страница в браузере') + '</span></div><div class="kx-pageview" data-html="' + esc(page) + '" data-css="' + esc(s.css || '') + '"></div></div>';
+  const boxes = view === 'boxes' && P.tree ? '<div class="kx-boxes" data-fix="коробки">' + kxBoxes(P.tree, 0, [...P.present[k]], prev === null ? null : [...P.present[prev]], P.roles, !!(f.roles || s.roles)) + '</div>' : '';
+  const heading = (left, right) => '<div class="pane-heading"><span>' + esc(left) + '</span>' + (right ? '<span>' + esc(right) + '</span>' : '') + '</div>';
+  const says = F.some((x) => x.say) ? kxStack('фраза', k, F.map((x) => (x.say ? '<div class="mem-step kx-say' + (x.bad ? ' bad' : '') + '">' + kxText(x.say) + '</div>' : ''))) : '';
+  const tabs = mode === 'tabs' ? '<div class="kx-tabs m-keep" role="tablist" data-fix="переключатель">' + F.map((x, i) => '<button type="button" role="tab" aria-selected="' + (i === k) + '" class="kx-tab' + (i === k ? ' on' : '') + '" data-action="set-step" data-value="' + i + '">' + esc(x.label || String(i + 1)) + '</button>').join('') + '<span class="key-hint">Пробел: дальше</span></div>' : '';
+  const steps = mode === 'steps' || mode === 'side' ? '<div data-fix="шаги">' + stepButtons(k, n) + '</div>' : '';
+  const note = s.note ? '<div class="kx-note" data-fix="пометка">' + kxText(s.note) + '</div>' : '';
+  // пояснение кадра карточкой: название, пункты по порядку, фраза
+  const card = (x, i) => '<div class="kx-card' + (x.bad ? ' bad' : '') + (mode === 'parts' && !i ? ' idle' : '') + '">' + (mode === 'parts' ? '<div class="caps">' + (i ? 'Часть ' + i + ' из ' + (n - 1) : 'Разбор по частям') + '</div>' : '')
+    + (x.name ? '<h3>' + esc(x.name) + '</h3>' : '') + (x.points ? '<ol class="kx-list m-keep">' + x.points.map((t) => '<li><span>' + kxText(t) + '</span></li>').join('') + '</ol>' : '') + (x.say ? '<p>' + kxText(x.say) + '</p>' : '') + '</div>';
+  const cards = kxStack('пояснение', k, F.map(card));
+  const names = mode === 'parts' ? '<div class="kx-parts m-keep" data-fix="части">' + F.slice(1).map((x, i) => '<button type="button" class="kx-part' + (i + 1 === k ? ' on' : '') + '" data-action="set-step" data-value="' + (i + 1) + '"><i>' + (i + 1) + '</i>' + esc(x.name) + '</button>').join('') + '<span class="key-hint">Пробел: следующая часть</span></div>' : '';
+  let body;
+  // «рядом»: два окна стоят бок о бок (Блокнот и редактор кода), второе появляется вторым шагом на своём месте.
+  // Переключателя нет: сравнивают, глядя на оба сразу, и ничего не сдвигается
+  if (mode === 'side') body = '<div class="pair kx-pair kx-side">' + F.map((x, i) => '<div class="pane' + (i > k ? ' kx-later' : '') + (i === k && prev !== null && i > prev ? ' kx-new' : '') + '">' + heading(x.label || x.file || '') + winOf(x, i, null) + '</div>').join('') + '</div>' + says;
+  else if (!P.has) body = '<div class="kx-solo">' + browser + says + '</div>'; // кода на слайде нет: одна страница и фраза
+  else if (P.snip && mode === 'parts') body = '<div class="kx-solo wide">' + win + names + cards + '</div>'; // короткая запись крупно, части и пояснение под ней
+  else if (P.snip && !browser && !boxes) body = '<div class="kx-solo">' + win + says + '</div>';
+  else {
+    // две колонки одной высоты: слева код, справа то, что из него получается. У обеих сверху подпись: верх окон на одной линии
+    const side = browser ? heading(f.head || 'Что покажет браузер') + browser : boxes ? heading(f.head || 'Что внутри чего') + boxes
+      : heading(f.head || f.label || 'Разбор', mode === 'parts' && k ? k + ' / ' + (n - 1) : '') + cards;
+    body = '<div class="pair kx-pair"><div class="pane left">' + heading(file, mode === 'steps' ? 'Шаг ' + (k + 1) + ' / ' + n : '') + win + (browser || boxes ? says : '') + names + steps + '</div><div class="pane right">' + side + '</div></div>';
+  }
+  return '<div class="kx by-' + mode + '" data-scan-skip>' + note + tabs + body + (mode === 'side' ? steps : '') + kxSum(s) + '</div>';
+}
+// страница в окне браузера: настоящий HTML в своём отдельном дереве (shadow DOM). Стили слайда на неё не действуют,
+// а при шаге она не гаснет и не мигает, как страница в iframe: браузер просто рисует новый HTML на том же месте.
+function kxMount() {
+  stage.querySelectorAll('.kx-pageview').forEach((host) => { host.attachShadow({ mode: 'open' }).innerHTML = '<style>' + KX_PAGE + host.dataset.css + '</style><div class="pg">' + host.dataset.html + '</div>'; });
+}
+// Карточки открываются по одной (Пробел): учитель называет свойство, оно появляется, остальные ждут. Места у всех заняты сразу
 function pointsView(s, st) {
   const k = s.steps ? Math.max(0, Math.min(st.step || 0, s.cards.length - 1)) : s.cards.length - 1; // без шагов все карточки открыты сразу
   const card = ([t, text, chips], i, cls) => '<button type="button" class="kx-point' + (cls || '') + (i > k ? ' wait' : i === k ? ' now' : '') + '" data-action="set-step" data-value="' + i + '"><h3>' + esc(t) + '</h3>' + (text ? '<p>' + kxText(text) + '</p>' : '') + (chips ? '<span class="kx-chips">' + chips.map((c) => '<span>' + esc(c) + '</span>').join('') + '</span>' : '') + '</button>';
   const sign = (t, i) => '<i' + (i > k ? ' class="wait"' : '') + '>' + t + '</i>';
-  const grid = s.plus ? '<div class="kx-plus">' + card(s.cards[0], 0) + sign('+', 1) + card(s.cards[1], 1) + sign('=', 2) + card(s.cards[2], 2, ' sum') + '</div>'
-    : '<div class="kx-points" style="grid-template-columns:repeat(' + (s.cols || Math.min(3, s.cards.length)) + ',minmax(0,1fr))">' + s.cards.map((c, i) => card(c, i)).join('') + '</div>';
-  return '<div class="kx by-cards">' + grid + '<span class="key-hint kx-hint">' + (k < s.cards.length - 1 ? 'Пробел: дальше' : '') + '</span>' + kxSum(s) + '</div>';
+  const grid = s.plus ? '<div class="kx-plus" data-fix="карточки">' + card(s.cards[0], 0) + sign('+', 1) + card(s.cards[1], 1) + sign('=', 2) + card(s.cards[2], 2, ' sum') + '</div>'
+    : '<div class="kx-points" data-fix="карточки" style="grid-template-columns:repeat(' + (s.cols || Math.min(3, s.cards.length)) + ',minmax(0,1fr))">' + s.cards.map((c, i) => card(c, i)).join('') + '</div>';
+  return '<div class="kx by-cards" data-scan-skip>' + grid + '<span class="key-hint kx-hint' + (k < s.cards.length - 1 ? '' : ' off') + '" data-fix="подсказка">Пробел: дальше</span>' + kxSum(s) + '</div>';
 }
 // Задание практики: шаги списком, справа «готово, когда» и таймер. У задания с подсказками шаги идут по одному:
 // сделали шаг, сверились, Пробел, следующий.
 function taskView(s, st) {
   const k = s.steps ? Math.max(0, Math.min(st.step || 0, s.list.length - 1)) : -1, remaining = st.remaining ?? (s.minutes || 0) * 60;
-  return '<div class="kx kx-task"><div class="pair kx-pair"><div class="pane left"><ol class="kx-steps m-keep">' + s.list.map((x, i) => '<li class="' + (k < 0 ? '' : i < k ? 'done' : i === k ? 'now' : 'wait') + '"><button type="button" data-action="set-step" data-value="' + i + '"' + (k < 0 ? ' disabled' : '') + '><i>' + (i + 1) + '</i><span>' + kxText(x) + '</span></button></li>').join('') + '</ol>'
+  return '<div class="kx kx-task" data-scan-skip><div class="pair kx-pair"><div class="pane left"><ol class="kx-steps m-keep" data-fix="шаги">' + s.list.map((x, i) => '<li class="' + (k < 0 ? '' : i < k ? 'done' : i === k ? 'now' : 'wait') + '"><button type="button" data-action="set-step" data-value="' + i + '"' + (k < 0 ? ' disabled' : '') + '><i>' + (i + 1) + '</i><span>' + kxText(x) + '</span></button></li>').join('') + '</ol>'
     + (k >= 0 ? '<span class="key-hint">Пробел: следующий шаг</span>' : '') + '</div>'
-    + '<div class="pane right">' + (s.check ? '<div class="kx-card on"><div class="caps">Готово, когда</div><p>' + kxText(s.check) + '</p></div>' : '')
-    + (s.minutes ? '<div class="kx-timer"><div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>' : '') + '</div></div></div>';
+    + '<div class="pane right">' + (s.check ? '<div class="kx-card" data-fix="готово"><div class="caps">Готово, когда</div><p>' + kxText(s.check) + '</p></div>' : '')
+    + (s.minutes ? '<div class="kx-timer" data-fix="таймер"><div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>' : '') + '</div></div></div>';
 }
 // Мини-практика на слайде: выбрать строку и сдвинуть её вправо или влево, чтобы отступы показали вложенность
 function indentView(s, st) {
@@ -936,11 +1003,12 @@ function indentView(s, st) {
   const was = st.was || []; // строка, которую только что сдвинули: она съезжает со старого места на новое
   delete st.was;
   const rows = lines.map((l, i) => '<button type="button" class="kx-row' + (i === st.sel ? ' sel' : '') + (i === was[0] ? ' moved' : '') + (st.checked ? (st.lv[i] === want[i] ? ' ok' : ' no') : '') + '" data-action="ind-pick" data-value="' + i + '"><i>' + st.lv[i] + '</i><code style="--n:' + st.lv[i] + (i === was[0] ? ';--f:' + was[1] : '') + '">' + hl(l.trim(), s.lang || 'html') + '</code></button>').join('');
-  const fb = !st.checked ? '<div class="mem-step kx-say">Выберите строку и двигайте её вправо или влево.</div>'
-    : ok ? '<div class="feedback">✓ Верно. Каждый уровень вложенности стоит на своём отступе.</div>'
-      : '<div class="feedback warn">Пока нет. Отмеченные строки стоят не на своём уровне: вложенный элемент на один отступ правее того, в котором он лежит.</div>';
-  return '<div class="kx kx-indent"><div class="pair kx-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(s.file || 'index.html') + '</span><span>цифра слева: уровень</span></div><div class="kx-rows m-keep">' + rows + '</div></div>'
-    + '<div class="pane right"><div class="buttons kx-moves m-keep"><button type="button" class="secondary" data-action="ind-move" data-value="-1">← Влево</button><button type="button" class="secondary" data-action="ind-move" data-value="1">Вправо →</button><button type="button" class="primary" data-action="ind-check">Проверить</button><button type="button" class="secondary" data-action="ind-reset" title="Сначала">↺</button></div>' + fb + '</div></div>' + kxSum(s) + '</div>';
+  // три ответа слайда лежат в одной клетке: кнопки над ними не прыгают, когда текст меняется
+  const fb = kxStack('ответ', !st.checked ? 0 : ok ? 1 : 2, ['<div class="mem-step kx-say">Выберите строку и двигайте её вправо или влево.</div>',
+    '<div class="feedback">✓ Верно. Каждый уровень вложенности стоит на своём отступе.</div>',
+    '<div class="feedback warn">Пока нет. Отмеченные строки стоят не на своём уровне: вложенный элемент на один отступ правее того, в котором он лежит.</div>']);
+  return '<div class="kx kx-indent" data-scan-skip><div class="pair kx-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(s.file || 'index.html') + '</span><span>цифра слева: уровень</span></div><div class="kx-rows m-keep" data-fix="строки">' + rows + '</div></div>'
+    + '<div class="pane right"><div class="pane-heading"><span>Сдвиньте строки</span></div><div class="buttons kx-moves m-keep" data-fix="кнопки"><button type="button" class="secondary" data-action="ind-move" data-value="-1">← Влево</button><button type="button" class="secondary" data-action="ind-move" data-value="1">Вправо →</button><button type="button" class="primary" data-action="ind-check">Проверить</button><button type="button" class="secondary" data-action="ind-reset" title="Сначала">↺</button></div>' + fb + '</div></div>' + kxSum(s) + '</div>';
 }
 
 // ───────── Таймер практики
@@ -961,13 +1029,8 @@ const STEPPED = { run: 'run', memory: 'memory', tree: 'tree', dom: 'dom', page: 
 const maxStep = (s) => (s.type === 'theory' && s.focus ? s.focus.length - 1 : STEPPED[s.type] ? L[STEPPED[s.type]][s.demo].steps.length - 1 : s.type === 'trace' ? s.trace.rows.length - 1 : s.type === 'belt' ? beltRun(L.belt[s.demo]) + 2 : s.steps ? s.steps - 1 : 0);
 // окна-страницы (iframe) пересоздаются при каждой отрисовке: пока страница не загрузилась, окно прозрачно
 // (под ним фон окна в цвет темы) — без белой вспышки при «Показать решение» и смене слайда
-let lastPage = '';
 function fadeFrames(root) {
-  // шаг не изменил страницу (например, в код добавили только отступы): она не гаснет. Пробелы между тегами страницу не меняют
-  const page = root.querySelector('.kx-browser iframe'), doc = page ? page.srcdoc.replace(/>\s+</g, '><').replace(/\s+/g, ' ') : '', same = page && doc === lastPage;
-  lastPage = doc;
   root.querySelectorAll('iframe').forEach((f) => {
-    if (same && f === page) return;
     f.style.opacity = '0';
     const show = () => { f.style.opacity = ''; };
     f.addEventListener('load', show, { once: true });
@@ -1113,6 +1176,7 @@ function render(isNavigation) {
   else content = head(s) + V[s.type]();
   const bare = s.type === 'cover' || s.type === 'end';
   stage.innerHTML = '<section class="slide active ' + (isNavigation ? '' : 'instant') + (bare ? ' cover' : '') + ' type-' + s.type + '" aria-label="Слайд ' + (current + 1) + ' из ' + slides.length + '">' + (bare ? content : '<div class="slide-content">' + content + '</div>') + '</section>';
+  kxMount();
   fadeFrames(stage);
   fitCode();
   if (!exploring) { if (MOBILE) mobileFlow(); /* в столбик место не резервируем и код не ужимаем — страница листается */ else if (isNavigation && !KEEP[current]) explore(isNavigation); else { keepPlace(); fitCode(); } }
@@ -1257,12 +1321,6 @@ function fitCode() {
     lines.forEach((l) => { widest = Math.max(widest, l.firstElementChild.offsetWidth + l.lastElementChild.offsetWidth); });
     return widest <= pre.clientWidth - 48;
   };
-  // крупная строка кода на слайде объяснения: уменьшаем, пока не поместится по ширине
-  stage.querySelectorAll('.kx-snip code').forEach((c) => {
-    c.style.fontSize = '';
-    let size = parseFloat(getComputedStyle(c).fontSize);
-    while (c.offsetWidth > c.parentElement.clientWidth - 80 && size > 28) { size -= 2; c.style.fontSize = size + 'px'; }
-  });
   // короткий код в карточках: уменьшаем, пока не влезет
   stage.querySelectorAll('.guess-card > code, .conv-pick, .gen-card code.ic, .conv-expr, .conv-res, .vt-val').forEach((c) => {
     c.style.fontSize = '';

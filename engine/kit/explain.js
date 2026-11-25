@@ -5,7 +5,8 @@
 // на примере, с пометками на самом коде, с правильным и ошибочным вариантом рядом, и после каждого навыка вопрос классу.
 import { htmlBalanced, shape, depthsOf, indentOf, INDENT } from './items.js';
 
-// ход → роль сцены, подпись над заголовком, как листается (steps: по шагам, tabs: переключатель, parts: по частям) и что справа от кода
+// ход → роль сцены, подпись над заголовком, как листается (steps: по шагам, tabs: переключатель, parts: по частям,
+// side: два окна рядом, второе появляется вторым шагом) и что справа от кода
 export const MOVES = {
   why: { role: 'hook', label: 'Зачем', mode: 'tabs', view: 'page' },
   show: { role: 'demo', label: 'По шагам', mode: 'steps', view: 'page' },
@@ -120,7 +121,8 @@ export function explainIssues(skill, { alias } = {}) {
     const frames = step.frames, mode = step.mode || M.mode, view = step.view || M.view;
     if (!Array.isArray(frames) || !frames.length) { bad('frames: нет ни одного кадра'); return; }
     if (!VIEWS.includes(view)) bad(`view: что показывать рядом с кодом (${VIEWS.join(', ')})`);
-    if (mode !== 'steps' && mode !== 'tabs' && mode !== 'parts') bad('mode: как листается ход (steps, tabs, parts)');
+    if (!['steps', 'tabs', 'parts', 'side'].includes(mode)) bad('mode: как листается ход (steps, tabs, parts, side)');
+    if (mode === 'side' && (frames.length !== 2 || !frames.every((f) => text(f.label)) || !frames.some((f) => text(f.code)))) bad('рядом: ровно два окна, у каждого подпись (label), код хотя бы у первого');
     if (mode === 'tabs' && (frames.length < 2 || !frames.every((f) => text(f.label)))) bad('переключатель: нужно не меньше двух кадров, у каждого подпись (label)');
     if (mode === 'steps' && (frames.length < 2 || !frames.every((f) => text(f.say)))) bad('по шагам: нужно не меньше двух кадров, у каждого фраза учителя (say)');
     if (mode === 'parts' && (frames.length < 3 || !frames.slice(1).every((f) => text(f.name) && text(f.say) && (f.mark || f.sel)))) bad('по частям: первый кадр без выбора, дальше не меньше двух частей, у каждой название (name), пояснение (say) и что выделить (mark или sel)');

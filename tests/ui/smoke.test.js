@@ -2237,7 +2237,9 @@ test('презентация урока, собранная движком: пе
   const space = () => key(' ', 'Space', 32);
   const at = async (n) => { await evaluate(`location.hash = "#${n}"`); assert.ok(await waitFor(`document.querySelector("${active}")?.getAttribute("aria-label") === "Слайд ${n} из 33"`), 'слайд ' + n); };
   const txt = (sel) => evaluate(`[...document.querySelectorAll(${JSON.stringify(active + ' ' + sel)})].map((e) => e.textContent.trim())`);
-  const page = () => evaluate(`document.querySelector("${active} .kx-browser iframe")?.srcdoc || ""`);
+  // страница в окне браузера на слайде: настоящий HTML в своём дереве (shadow DOM), а не iframe: при шаге она не гаснет
+  const page = () => evaluate(`document.querySelector("${active} .kx-pageview")?.shadowRoot?.querySelector(".pg")?.innerHTML || ""`);
+  const codeLines = () => txt('.kx-code .code-line:not(.kx-sizer):not(.kx-gap)');
 
   // 25.11 первый урок собран из навыков (Кирилл: «список навыков, которые за урок мы изучим, затем движок сам слайды составляет»)
   const start = await walk('start/01', 33);
@@ -2247,18 +2249,59 @@ test('презентация урока, собранная движком: пе
   // обход оставил каждый слайд в последнем состоянии: дальше смотрим урок заново, как его откроет преподаватель
   await open('/kit/?l=start/01');
   assert.ok(await waitFor(`document.querySelector("${active}")?.getAttribute("aria-label") === "Слайд 1 из 33"`));
+
+  // 25.11 (Кирилл по снимку слайда 12: «надо, чтобы ничего не смещалось при нажатии на кнопки, цвета чтобы не менялись, всё было ровно»).
+  // У каждого слайда объяснения в каждом его состоянии: блоки на тех же местах и того же размера, шрифт кода тот же,
+  // строка кода и коробка, которые есть в соседних кадрах, стоят там же и того же цвета.
+  await evaluate('(() => { const st = document.createElement("style"); st.id = "noEnter"; st.textContent = ".slide.active{animation:none!important}"; document.head.append(st); })()'); // анимация входа слайда замеру не нужна
+  const moved = await evaluate(`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const S = () => document.querySelector("${active}");
+    const snap = () => { const out = {}; S().querySelectorAll("[data-fix], .intro, .pane, .pane-heading").forEach((e, i) => { const r = e.getBoundingClientRect(); out[(e.dataset.fix || e.className.split(" ")[0]) + "#" + i] = [r.left, r.top, r.width, r.height].map((v) => Math.round(v * 2) / 2).join(","); });
+      const pre = S().querySelector(".kx-code .code-pre"), sn = S().querySelector(".kx-snip code"); if (pre) out["шрифт кода"] = getComputedStyle(pre).fontSize; if (sn) out["шрифт записи"] = getComputedStyle(sn).fontSize; return out; };
+    const lines = () => Object.fromEntries([...S().querySelectorAll(".kx-code .code-line:not(.kx-gap):not(.kx-sizer)")].map((l) => { const r = l.lastElementChild.getBoundingClientRect(); return [l.lastElementChild.textContent.trim(), Math.round(r.top) + ":" + Math.round(r.left)]; }));
+    const boxes = () => Object.fromEntries([...S().querySelectorAll(".kx-box:not(.ghost)")].map((b) => { const r = b.getBoundingClientRect(); return [b.querySelector(".kx-box-name").firstChild.textContent, [r.left, r.top, r.width, r.height].map(Math.round).join(",") + " " + getComputedStyle(b).backgroundColor + " " + getComputedStyle(b).borderTopColor]; }));
+    const bad = []; let checked = 0, slides = 0;
+    for (let n = 1; n <= 33; n++) {
+      location.hash = "#" + n; await sleep(120);
+      const type = S().className.match(/type-(\\w+)/)[1];
+      if (!["stage", "points", "indent", "task"].includes(type)) continue;
+      slides++;
+      const states = [], L = [], B = [];
+      const rec = () => { states.push(snap()); L.push(lines()); B.push(boxes()); checked++; };
+      rec();
+      const sets = () => [...S().querySelectorAll("[data-action='set-step']:not(:disabled)")];
+      for (let k = 0; k < sets().length; k++) { sets()[k].click(); rec(); }
+      for (let g = 0; g < 12; g++) { const b = S().querySelector("[data-action='next-step']"); if (!b || b.disabled) break; b.click(); rec(); }
+      if (type === "indent") for (const sel of [".kx-row[data-value='1']", "[data-action='ind-move'][data-value='1']", "[data-action='ind-check']", ".kx-row[data-value='2']", "[data-action='ind-move'][data-value='1']", "[data-action='ind-move'][data-value='1']", ".kx-row[data-value='3']", "[data-action='ind-move'][data-value='1']", "[data-action='ind-check']"]) { S().querySelector(sel).click(); rec(); }
+      for (const key of new Set(states.flatMap((x) => Object.keys(x)))) { const vals = new Set(states.map((x) => x[key])); if (vals.size > 1) bad.push(n + " " + type + " " + key + ": " + [...vals].slice(0, 3).join(" | ")); }
+      if (S().querySelector(".kx.by-steps")) for (let i = 1; i < L.length; i++) for (const [t, pos] of Object.entries(L[i])) if (L[i - 1][t] && L[i - 1][t] !== pos) bad.push(n + " строка «" + t.slice(0, 20) + "»: " + L[i - 1][t] + " → " + pos);
+      for (let i = 1; i < B.length; i++) for (const [t, v] of Object.entries(B[i])) if (B[i - 1][t] && B[i - 1][t] !== v) bad.push(n + " коробка «" + t + "»: " + B[i - 1][t] + " → " + v);
+    }
+    return { bad, checked, slides };
+  })()`);
+  assert.deepEqual(moved.bad, [], 'при нажатии ничего не сдвигается и не меняет цвет');
+  assert.ok(moved.slides === 19 && moved.checked >= 70, `проверены все живые слайды во всех состояниях: слайдов ${moved.slides}, состояний ${moved.checked}`);
+  await open('/kit/?l=start/01');
+  await cdp('Page.reload'); await sleep(600);
+  assert.ok(await waitFor(`document.querySelector("${active}")?.getAttribute("aria-label") === "Слайд 1 из 33"`));
+
   // обложка: шесть понятий урока, у каждого вопрос
   await at(1);
   assert.deepEqual(await txt('.kx-goal b'), ['Тег', 'Элемент', 'Вложенность', 'Табуляция', 'Редактор кода', 'IDE']);
   assert.ok(await evaluate(`/Сегодня разберём/i.test(document.querySelector("${active}").innerText) && /что это и зачем нужен/.test(document.querySelector("${active}").innerText) && !!document.querySelector("${active} [data-action='next-slide']")`), 'обложка: «Сегодня разберём», вопросы, кнопка «Начать урок»');
 
-  // «Зачем»: переключатель «Видим мы / Получил браузер». Во втором состоянии страница настоящая: браузер показал текст без меток одной строкой
+  // «Зачем»: слева файл с тремя строками текста, справа переключается: как страницу видим мы и что покажет браузер.
+  // Во втором состоянии страница настоящая: браузер показал текст без меток одной строкой. Файл слева при этом не меняется
   await at(2);
-  assert.deepEqual(await txt('.kx-tab'), ['Видим мы', 'Получил браузер']);
-  assert.ok(await evaluate(`!document.querySelector("${active} .kx-code") && /<h1>Добро пожаловать<\\/h1>/.test(document.querySelector("${active} .kx-browser iframe").srcdoc)`), 'сначала страница, какой её видит человек');
+  assert.deepEqual(await txt('.kx-tab'), ['Как видим мы', 'Что покажет браузер']);
+  const file = await codeLines();
+  assert.equal(file.length, 3, 'в файле три строки текста');
+  assert.ok(/<h1>Добро пожаловать<\/h1>/.test(await page()), 'сначала страница, какой её видит человек');
   await space();
-  assert.ok(await waitFor(`document.querySelector("${active} .kx-tab.on")?.textContent === "Получил браузер"`), 'Пробел переключает состояние');
-  assert.ok(/<body>Добро пожаловать\nМы учимся создавать сайты\nНачать<script>/.test(await page()) && (await txt('.code-line')).length === 3, 'в файле три строки текста без меток, браузер получил их как есть');
+  assert.ok(await waitFor(`document.querySelector("${active} .kx-tab.on")?.textContent === "Что покажет браузер"`), 'Пробел переключает состояние');
+  assert.equal(await page(), 'Добро пожаловать\nМы учимся создавать сайты\nНачать', 'браузер получил текст без меток как есть: покажет его одной строкой');
+  assert.deepEqual(await codeLines(), file, 'файл слева тот же');
 
   // «По шагам»: учебная запись русскими словами; новая метка подсвечена, страница справа меняется
   await at(3);
@@ -2267,29 +2310,49 @@ test('презентация урока, собранная движком: пе
   assert.ok(await waitFor(`document.querySelectorAll("${active} .kx-m").length === 2`), 'второй шаг: подсвечены открывающий и закрывающий тег');
   assert.deepEqual(await txt('.kx-m'), ['<заголовок>', '</заголовок>']);
   assert.ok(/<h1>Добро пожаловать<\/h1>/.test(await page()), 'русская метка переведена в настоящий тег: страница показывает заголовок');
-  assert.ok(await evaluate(`document.querySelector("${active} .kx-m .token.keyword") !== null`), 'тег русскими словами раскрашен как тег');
+  assert.ok(await evaluate(`document.querySelector("${active} .kx-m .token.keyword") !== null && !document.querySelector("${active} iframe")`), 'тег русскими словами раскрашен как тег; страница рисуется без iframe: не мигает');
 
   // «По частям»: кнопки частей, выбранная подсвечена в коде, справа её роль; под слайдом суть навыка
   await at(4);
   assert.deepEqual(await txt('.kx-part'), ['1Угловые скобки', '2Имя тега', '3Текст для человека']);
   await evaluate(`document.querySelectorAll("${active} .kx-part")[1].click()`);
-  assert.deepEqual([await txt('.kx-m'), await txt('.kx-card h3'), await txt('.kx-sum b')], [['заголовок'], ['Имя тега'], ['Тег']]);
+  assert.deepEqual([await txt('.kx-m'), await txt('.kx-layer.cur .kx-card h3'), await txt('.kx-sum b')], [['заголовок'], ['Имя тега'], ['Тег']]);
   assert.ok(await evaluate(`(() => { const c = document.querySelector("${active} .kx-snip code"), b = c.parentElement; return c.getBoundingClientRect().width <= b.getBoundingClientRect().width; })()`), 'крупная строка кода помещается по ширине');
 
-  // «Не путать»: правильно и типичная ошибка
+  // слайд со снимка Кирилла: на первом шаге три коробки, они внутри своей панели и не налезают на нижнюю строку;
+  // вторым шагом вокруг них появляется «секция», а сами они остаются на месте (это проверил замер выше)
+  await at(12);
+  assert.deepEqual(await txt('.kx-box:not(.ghost) > .kx-box-name'), ['заголовок', 'текст', 'кнопка']);
+  assert.ok(await evaluate(`(() => { const s = document.querySelector("${active}"), p = s.querySelector(".kx-boxes").getBoundingClientRect(), sum = s.querySelector(".kx-sum").getBoundingClientRect();
+    return p.bottom <= sum.top && [...s.querySelectorAll(".kx-box:not(.ghost)")].every((b) => { const r = b.getBoundingClientRect(); return r.top >= p.top && r.bottom <= p.bottom && r.height < 120; }); })()`), 'коробки внутри панели, обычной высоты, нижнюю строку не закрывают');
+  // строки сразу стоят с отступом последнего кадра (два пробела): когда вокруг появится «секция», они не сдвинутся
+  assert.deepEqual(await codeLines(), ['1  <заголовок>Добро пожаловать</заголовок>', '2  <текст>Учимся создавать сайты</текст>', '3  <кнопка>Начать</кнопка>'], 'в файле пока три строки, они пронумерованы с первой');
+  await space();
+  assert.ok(await waitFor(`document.querySelectorAll("${active} .kx-box:not(.ghost)").length === 4`), 'второй шаг: появилась коробка «секция»');
+  assert.equal((await codeLines()).length, 5);
+
+  // «Не путать»: правильно и типичная ошибка. Ошибка красная в коде; кнопка переключателя того же цвета, что и первая
   await at(16);
+  const onColor = () => evaluate(`getComputedStyle(document.querySelector("${active} .kx-tab.on")).backgroundColor`);
+  const first = await onColor();
   await evaluate(`document.querySelectorAll("${active} .kx-tab")[1].click()`);
-  assert.deepEqual([await txt('.kx-m.bad'), await evaluate(`!!document.querySelector("${active} .kx-code.bad")`)], [['</блок>', '</текст>'], true]);
+  assert.deepEqual([await txt('.kx-m.bad'), await evaluate(`!!document.querySelector("${active} .kx-code.bad")`), await onColor()], [['</блок>', '</текст>'], true, first]);
 
   // табуляция: вместо номеров строк уровни вложенности, страница справа та же
   await at(18);
-  const tight = (d) => d.replace(/>\s+</g, '><');
+  const tight = (d) => d.replace(/>\s+</g, '><').trim();
   const before = tight(await page());
   await space();
   assert.ok(await waitFor(`document.querySelector("${active} .kx-code.guides")`));
-  assert.deepEqual(await txt('.kx-code.guides .line-no'), ['0', '1', '2', '2', '1', '0']);
+  assert.deepEqual(await txt('.kx-code.guides .code-line:not(.kx-sizer) .line-no'), ['0', '1', '2', '2', '1', '0']);
   assert.equal(tight(await page()), before, 'отступы страницу не меняют: браузеру важны теги');
-  assert.equal(await evaluate(`document.querySelector("${active} .kx-browser iframe").style.opacity`), '', 'страница справа не гаснет: шаг её не изменил');
+
+  // два окна рядом: сначала Блокнот, вторым шагом рядом появляется редактор кода; Блокнот остаётся на месте
+  await at(23);
+  assert.ok(await evaluate(`(() => { const p = document.querySelectorAll("${active} .kx-side .pane"); return p.length === 2 && getComputedStyle(p[1]).visibility === "hidden" && !!p[0].querySelector(".kx-code.plain"); })()`), 'сначала виден только Блокнот, место редактора занято');
+  await space();
+  assert.ok(await waitFor(`getComputedStyle(document.querySelectorAll("${active} .kx-side .pane")[1]).visibility === "visible"`), 'редактор кода появился рядом');
+  assert.deepEqual(await txt('.kx-files span'), ['index.html', 'style.css']);
 
   // мини-практика на слайде: выбрать строку, сдвинуть, проверить
   await at(20);
@@ -2297,11 +2360,11 @@ test('презентация урока, собранная движком: пе
   const click = (sel) => evaluate(`document.querySelector(${JSON.stringify(active + ' ' + sel)}).click()`);
   await click('.kx-row[data-value="1"]'); await click('[data-action="ind-move"][data-value="1"]');
   await click('[data-action="ind-check"]');
-  assert.ok(await evaluate(`/Пока нет/.test(document.querySelector("${active} .feedback.warn")?.textContent) && document.querySelectorAll("${active} .kx-row.no").length === 2`), 'две строки ещё не на своём уровне: они отмечены');
+  assert.ok(await evaluate(`/Пока нет/.test(document.querySelector("${active} .kx-layer.cur .feedback.warn")?.textContent) && document.querySelectorAll("${active} .kx-row.no").length === 2`), 'две строки ещё не на своём уровне: они отмечены');
   await click('.kx-row[data-value="2"]'); await click('[data-action="ind-move"][data-value="1"]'); await click('[data-action="ind-move"][data-value="1"]');
   await click('.kx-row[data-value="3"]'); await click('[data-action="ind-move"][data-value="1"]');
   await click('[data-action="ind-check"]');
-  assert.ok(await evaluate(`/Верно/.test(document.querySelector("${active} .feedback")?.textContent) && document.querySelectorAll("${active} .kx-row.ok").length === 5`), 'уровни 0, 1, 2, 1, 0: верно');
+  assert.ok(await evaluate(`/Верно/.test(document.querySelector("${active} .kx-layer.cur .feedback:not(.warn)")?.textContent) && document.querySelectorAll("${active} .kx-row.ok").length === 5`), 'уровни 0, 1, 2, 1, 0: верно');
 
   // карточки открываются по одной; задание практики по шагам с таймером; итог
   await at(26);
