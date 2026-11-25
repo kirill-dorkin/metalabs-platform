@@ -2320,6 +2320,30 @@ test('презентация урока, собранная движком: пе
   assert.ok(await evaluate(`(() => { const c = document.querySelector("${active} .kx-snip code"), b = c.parentElement; const lum = (v) => { const [r, g, bl] = v.match(/\\d+/g).map(Number); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; }; return Math.abs(lum(getComputedStyle(c).color) - lum(getComputedStyle(b).backgroundColor)) > 110; })()`), 'в тёмной теме код светлый на тёмном');
   await evaluate('document.body.classList.add("light")');
 
+  // узкое окно (телефон или боковая панель просмотра): нижней панели со стрелками там нет, внизу свои «назад» и «Дальше».
+  // «Дальше» сначала листает состояния слайда, потом переходит к следующему: урок проходится одной кнопкой.
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  try {
+    await open('/kit/?l=start/01#3');
+    await cdp('Page.reload'); // тот же адрес с другим номером слайда страницу не перезагружает: слайды помнили бы прежние состояния
+    await sleep(600);
+    assert.ok(await waitFor('document.body.classList.contains("m-flow") && document.querySelector(".slide.active")?.getAttribute("aria-label") === "Слайд 3 из 33"'), 'телефонный вид');
+    assert.ok(await evaluate('(() => { const n = document.querySelector(".kit-nav"), b = document.getElementById("kitNext"); return getComputedStyle(n).display === "flex" && b.getBoundingClientRect().height >= 44 && document.getElementById("kitCount").textContent === "3 / 33"; })()'), 'внизу «назад», номер слайда и «Дальше»');
+    for (let k = 2; k <= 4; k++) { await evaluate('document.getElementById("kitNext").click()'); assert.ok(await waitFor(`/Шаг ${k} \\/ 4/i.test(document.querySelector(".slide.active .pane-heading").textContent)`), 'Дальше: шаг ' + k); }
+    await evaluate('document.getElementById("kitNext").click()');
+    assert.ok(await waitFor('document.querySelector(".slide.active")?.getAttribute("aria-label") === "Слайд 4 из 33"'), 'шаги кончились: «Дальше» открыла следующий слайд');
+    const wide = [];
+    for (let n = 1; n <= 33; n++) {
+      await evaluate(`location.hash = "#${n}"`);
+      await waitFor(`document.querySelector(".slide.active")?.getAttribute("aria-label") === "Слайд ${n} из 33"`);
+      if (!(await evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))) wide.push(n);
+    }
+    assert.deepEqual(wide, [], 'ни один слайд не уезжает вбок на телефоне');
+    await evaluate('location.hash = "#30"');
+    assert.ok(await waitFor('(() => { const b = document.querySelector(".slide.active .kx-steps li button"); if (!b) return false; const i = b.querySelector("i").getBoundingClientRect(), t = b.querySelector("span").getBoundingClientRect(); return t.left >= i.right && Math.abs(t.top - i.top) < 30; })()'), 'шаг задания: номер слева, текст справа от него');
+    assert.deepEqual(errors(), []);
+  } finally { await cdp('Emulation.clearDeviceMetricsOverride'); }
+
   const html = await walk('html/01', 21);
   assert.equal(html.filter(([t]) => t === 'practice').length, 2);
   await evaluate('location.hash = "#16"');

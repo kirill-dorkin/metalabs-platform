@@ -3667,4 +3667,17 @@ body.light .kx-m{box-shadow:0 0 0 2px #9ccc1f}
 .m-flow .kx-snip code{font-size:34px;white-space:pre-wrap}
 .m-flow .kx-start{flex-direction:column;align-items:flex-start}
 .m-flow .kx-files{display:none}
+.m-flow .kx-sum{flex-wrap:wrap;gap:10px 14px}
+.m-flow .kx-row code{font-size:23px;white-space:pre-wrap;overflow-wrap:anywhere;padding-left:calc(var(--n)*1.6ch)}
+.m-flow .kx-moves{flex-wrap:wrap}
+.m-flow .kx-moves button{padding:14px 20px}
+.m-flow .kx-timer .minutes{font-size:72px}
+/* просмотр собранной презентации в узком окне: две кнопки внизу (нижней панели со стрелками в телефонном виде нет) */
+.kit-nav{display:none}
+.m-flow .kit-nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:45;display:flex;align-items:center;gap:8px;padding:8px;border-radius:18px;background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 12px 36px -10px #0005,inset 0 0 0 1px var(--line-2)}
+.kit-nav button{min-width:48px;min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);font:700 16px var(--sans);color:var(--ink);touch-action:manipulation;transition:transform .12s cubic-bezier(.23,1,.32,1)}
+.kit-nav button.main{flex:1;border-color:transparent;background:var(--accent);color:var(--on-accent)}
+.kit-nav button:active{transform:scale(.97)}
+.kit-nav span{min-width:64px;text-align:center;font:600 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.kit-nav button{transition:none}.kit-nav button:active{transform:none}}
 @media (prefers-reduced-motion:reduce){.kx-m,.kx-row.moved code{animation:none}.kx-tab,.kx-part,.kx-row,.kx-point,.kx-plus>i,.kx-steps button{transition:none}.kx-tab:active,.kx-part:active,.kx-row:active{transform:none}}
