@@ -263,6 +263,15 @@ test('проверка пакета: паспорт и карта', () => {
   has(broken((s) => { s.course.roadmap.push('урок номер пять'); }), 'не понял запись');
 });
 
+test('дерево развития: навык, который ни на чём не стоит и ничего не открывает, движок называет', () => {
+  const warns = (src) => check(src).filter((i) => i.level === 'warn').map((i) => i.where + ': ' + i.text);
+  const s = mini();
+  s.skills.push({ id: 'tea.cup', title: 'Чашка', can: 'Выбирает чашку под сорт чая', kind: 'fact' });
+  s.lessons[1].skills.push('tea.cup');
+  has(warns(s), 'навык tea.cup: навык вне дерева');
+  assert.ok(!warns(mini()).some((t) => t.includes('вне дерева')), 'корень, на котором стоят другие навыки, в дереве');
+});
+
 test('проверка пакета: навыки и паутина', () => {
   has(broken((s) => { s.skills[1].needs = ['tea.nothing']; }), 'предпосылки «tea.nothing» нет');
   has(broken((s) => { s.skills[0].needs = ['tea.brew']; }), 'круговая зависимость');

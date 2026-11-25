@@ -142,6 +142,9 @@ export function check(source, { run } = {}) {
     state.set(id, 2);
   };
   for (const s of skills) walk(s.id, []);
+  // дерево развития: корень дерева это навык, на котором стоят другие; без этого навык висит отдельно
+  const opens = new Set(skills.flatMap((s) => s.needs || []));
+  for (const s of skills) if (!s.legacy && !(s.needs || []).length && !opens.has(s.id)) warn(`навык ${s.id}`, 'навык вне дерева: ни на чём не стоит и ничего не открывает. Запишите, на каких навыках он стоит (needs)');
 
   // ───────── всё по навыкам (25.11): что выучено к уроку, какие теги уже ввели, чем делают задания
   const before = new Map(); // урок → навыки уроков, которые стоят в карте раньше
