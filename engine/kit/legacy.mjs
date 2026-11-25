@@ -95,13 +95,15 @@ export function topicLessons(lesson, track) {
 
 export function examPool(exams, levels) {
   const pool = [];
-  for (const b of exams.filter((x) => !x.legacy)) {
+  for (const b of exams.filter((x) => !x.legacy && !x.kit)) { // тестирования курса сами собраны из этих банков
     for (const q of [...b.questions, ...b.practice]) {
       if (q.retired) continue;
       const topic = b.topicById[q.topic];
       pool.push({
         id: `${b.id}:${q.id}`, bank: b.id, topic: `${b.id}:${q.topic}`, topicTitle: topic.title, lessons: topicLessons(topic.lesson, b.tracks[0]),
         kind: q.type === 'code' ? 'task' : 'question', level: q.level, minutes: q.minutes || levels[q.level].minutes, ...(q.reserve ? { reserve: true } : {}),
+        // у задачи на код критерии могут относиться к другим темам: их уроки тоже должны быть пройдены к тестированию
+        ...(q.type === 'code' ? { needs: [...new Set((q.checks || []).filter((c) => c.topic && c.topic !== q.topic).flatMap((c) => topicLessons(b.topicById[c.topic].lesson, b.tracks[0])))], title: q.title } : {}),
       });
     }
   }

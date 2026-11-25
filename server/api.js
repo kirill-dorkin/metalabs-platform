@@ -20,6 +20,7 @@ import * as scope from './scope.js';
 import * as staff from './services/staff.js';
 import * as cabinet from './services/cabinet.js';
 import * as learn from './services/learn.js';
+import { kitExamsReady } from './services/kit-exams.js';
 import * as recordings from './services/recordings.js';
 import * as pace from './services/pace.js';
 import * as skills from './services/skills.js';
@@ -96,6 +97,8 @@ export function createApi() {
   });
   api.use(express.json({ limit: '400kb' }));
   api.use((req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+  // тестирования курса (семь коротких, состав собирает движок-конструктор) становятся банками страницы теста до первого запроса
+  api.use(wrap(async (req, res, next) => { await kitExamsReady(); next(); }));
 
   // ───────── Ученик: тест после урока
   const L = express.Router();

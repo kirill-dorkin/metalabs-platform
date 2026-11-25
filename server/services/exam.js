@@ -22,7 +22,8 @@ function bankById(blockId) {
   if (!bank) throw new HttpError(400, 'Нет такого итогового теста', { field: 'block' });
   return bank;
 }
-export const examList = () => EXAMS.map((b) => ({ id: b.id, block: b.block, title: b.title, lessons: b.lessons, tracks: b.tracks, legacy: !!b.legacy, stats: bankStats(b), duration: defaultDuration(b) }));
+// kit: тестирование курса (server/services/kit-exams.js); needs: сколько уроков каждого направления должно быть пройдено
+export const examList = () => EXAMS.map((b) => ({ id: b.id, block: b.block, title: b.title, lessons: b.lessons, tracks: b.tracks, legacy: !!b.legacy, kit: !!b.kit, needs: b.needs || null, stats: bankStats(b), duration: defaultDuration(b) }));
 
 // ─────────────── ФИО
 export function cleanNamePart(s) {
@@ -97,7 +98,8 @@ function checkSessionFields({ title, durationMin, roster }) {
 }
 
 // Время теста по умолчанию — сколько занимает банк блока (кратно 5 минутам)
-export const defaultDuration = (bank) => Math.min(240, Math.max(10, Math.ceil(bankStats(bank).minutes / 5) * 5));
+// у тестирования курса время задано окном урока (bank.duration: 80 минут); у полного теста раздела считается по заданиям
+export const defaultDuration = (bank) => bank.duration || Math.min(240, Math.max(10, Math.ceil(bankStats(bank).minutes / 5) * 5));
 const TZ = () => process.env.APP_TZ || 'Asia/Bishkek';
 const DATE = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: TZ() });
 const DAY = 86_400_000;

@@ -14,6 +14,16 @@ export function poolOf(pack) {
   return Object.values(pack.items).map((it) => ({ id: it.id, topic: it.lesson, topicTitle: pack.lessons[it.lesson].title, lessons: [it.lesson], kind: 'question', level: Math.min(3, strength(it.how) + 1), minutes: it.minutes }));
 }
 
+// Сколько уроков каждого направления группа должна пройти до тестирования: { js: 12 } (и уроки, которые оно повторяет)
+export function examNeeds(pack, examId) {
+  const out = {};
+  for (const id of [...(pack.exams[examId]?.lessons || []), ...(pack.exams[examId]?.again || [])]) {
+    const l = pack.lessons[id];
+    if (l) out[l.track] = Math.max(out[l.track] || 0, l.n);
+  }
+  return out;
+}
+
 // Состав тестирования.
 //   results: итоги группы по темам прошлого тестирования { тема: доля верных 0..1 }: из старого материала берутся только
 //            неосвоенные темы (меньше 80%); нет итогов: старое берётся всё, но после нового
@@ -85,6 +95,12 @@ export function examPlan(pack, examId, { results = null, flagged = [], seed = ex
   const why = [`Вопросов ${questions.length} на ${round1(used)} мин расчётных в окне ${f.questions} мин, задач на код ${tasks.length} на ${round1(code)} мин в окне ${f.code} мин: запас времени в ${SPARE} раза.`];
   const back = weak.filter((t) => questions.some((q) => q.topic === t.id));
   if (results && exam.again.length) why.push(`Из прошлого материала взяты темы, где группа набрала меньше ${MASTERY * 100}%: ${back.map((t) => t.title).join('; ') || 'таких нет'}. Освоенные не повторяем: ${known.map((t) => t.title).join('; ') || 'нет'}.`);
+  // задача, один из критериев которой относится к уроку после тестирования: решать методисту (заменить задачу или критерий)
+  const limit = Math.max(...[...exam.lessons, ...exam.again].map((l) => order.get(l) ?? -1));
+  for (const t of tasks) {
+    const late = (t.needs || []).filter((l) => (order.get(l) ?? Infinity) > limit);
+    if (late.length) why.push(`В задаче «${t.title || t.id}» есть критерий из уроков, которые идут после этого тестирования: ${late.map((l) => pack.lessons[l]?.name || l).join(', ')}.`);
+  }
   if (code < N.code / 2) why.push(`Задач на код по этим урокам в банке мало: поместилось бы ещё на ${round1(N.code - code)} мин.`);
   if (skip.size) why.push(`Вопросов на проверке у методиста: ${skip.size}, в состав они не вошли.`);
   return {

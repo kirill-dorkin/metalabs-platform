@@ -202,7 +202,10 @@ export async function assertExam(groupId, examId) {
   const bank = examBank(examId);
   if (!bank) throw new HttpError(400, 'Нет такого итогового теста', { field: 'block' });
   if (bank.legacy) throw new HttpError(400, `Тест «${bank.title}» заменён отдельными тестами — выберите другой`, { field: 'block' }); // как createSession: сначала — что тест устарел
-  const left = bank.tracks.map((id) => p.tracks.find((t) => t.id === id)).filter((t) => t.done < t.total);
+  // тестирование курса (bank.needs) открывается после своих уроков: «JavaScript, уроки 1–12» после 12 уроков, а не после всего раздела
+  const left = bank.needs
+    ? Object.entries(bank.needs).map(([id, n]) => ({ ...p.tracks.find((t) => t.id === id), total: n })).filter((t) => t.id && t.done < t.total)
+    : bank.tracks.map((id) => p.tracks.find((t) => t.id === id)).filter((t) => t.done < t.total);
   if (left.length) throw new HttpError(409, `${group.title}: «${bank.title}» ещё не пройден — ${left.map((t) => `${t.name} ${t.done} из ${t.total}`).join(', ')}. Итоговый тест — после всех уроков.`, { reason: 'program', field: 'block' });
   const db = await getDb();
   const open = await db.get("SELECT title FROM exam_sessions WHERE group_id = ? AND block = ? AND status = 'open'", [group.id, examId]);

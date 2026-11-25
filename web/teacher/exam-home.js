@@ -17,8 +17,13 @@ export async function renderHome() {
   if (gid === null || (gid && !groups.some((g) => g.id === gid))) gid = groups[0]?.id || '';
   // старый общий тест (legacy) — только в списке прошлых тестирований, новый по нему не создаётся
   const fresh = exams.filter((b) => !b.legacy);
+  // тестирования курса (26.11, docs/ENGINE-TZ.md, раздел 8): семь коротких, в размер урока: они первыми; полные тесты разделов свёрнуты ниже
+  const course = fresh.filter((b) => b.kit), full = fresh.filter((b) => !b.kit);
+  const tile = (b) => `<button type="button" role="radio" class="ex-block${b.id === bid ? ' on' : ''}" aria-checked="${b.id === bid}" data-b="${b.id}">
+          <span class="ex-bn">${b.kit ? esc(b.title.split('. ')[0]) : 'Блок ' + b.block}</span><b>${esc(b.kit ? b.title.replace(/^[^.]+\.\s*/, '') : b.title)}</b><span class="muted small">${esc(b.lessons)}</span>
+          <span class="ex-meta">${b.stats.questions} ${plural(b.stats.questions, 'вопрос', 'вопроса', 'вопросов')} · ${b.stats.practice} с кодом · ${b.duration} мин</span><span class="ex-st"></span></button>`;
   let bid = store.get('mle_block');
-  if (!fresh.some((b) => b.id === bid)) bid = fresh[fresh.length - 1]?.id;
+  if (!fresh.some((b) => b.id === bid)) bid = (course.length ? course : fresh)[0]?.id;
 
   const open = sessions.filter((s) => s.status === 'open');
   const row = (s) => `<tr class="clickable" data-id="${s.id}">
@@ -36,10 +41,10 @@ export async function renderHome() {
           <p class="note ex-gnote" id="gNote"></p>`
         : '<p class="note">Групп пока нет. <a href="#/groups">Создайте группу</a> — список учеников подставится сам, результат попадёт в журнал группы. Можно и без группы.</p>'}
       </div></div>
-      <div class="ex-step"><span class="ex-k">2</span><div class="ex-body"><h2>Раздел</h2>
-        <div class="ex-blocks" role="radiogroup" aria-label="Раздел курса">${fresh.map((b) => `<button type="button" role="radio" class="ex-block${b.id === bid ? ' on' : ''}" aria-checked="${b.id === bid}" data-b="${b.id}">
-          <span class="ex-bn">Блок ${b.block}</span><b>${esc(b.title)}</b><span class="muted small">${esc(b.lessons)}</span>
-          <span class="ex-meta">${b.stats.questions} ${plural(b.stats.questions, 'вопрос', 'вопроса', 'вопросов')} · ${b.stats.practice} с кодом · ${b.duration} мин</span><span class="ex-st"></span></button>`).join('')}</div>
+      <div class="ex-step"><span class="ex-k">2</span><div class="ex-body"><h2>${course.length ? 'Тестирование' : 'Раздел'}</h2>
+        <div class="ex-blocks" role="radiogroup" aria-label="${course.length ? 'Тестирование курса' : 'Раздел курса'}">${(course.length ? course : full).map(tile).join('')}</div>
+        ${course.length && full.length ? `<details class="lp-more" id="fullTests"${full.some((b) => b.id === bid) ? ' open' : ''}><summary>Полные тесты разделов: все вопросы раздела, дольше урока</summary>
+          <div class="ex-blocks" role="radiogroup" aria-label="Полный тест раздела" style="margin-top:12px">${full.map(tile).join('')}</div></details>` : ''}
       </div></div>
       <div class="ex-go">
         <button class="action big" id="createBtn">Создать тест и получить код</button>
@@ -79,17 +84,19 @@ export async function renderHome() {
     if (!p) return { ok: true, text: '' };
     if (!p.set) return { ok: false, text: 'место группы в программе не задано' };
     // тест открывается после всех уроков своих разделов (HTML&CSS, Git, JS+TS…)
-    const ts = b.tracks.map((id) => p.tracks.find((t) => t.id === id)).filter(Boolean);
-    const done = ts.reduce((s, t) => s + t.done, 0), total = ts.reduce((s, t) => s + t.total, 0);
+    // тестирование курса (b.needs) открывается после своих уроков: «JavaScript, уроки 1–12» после 12 уроков JavaScript
+    const need = b.needs ? Object.entries(b.needs).map(([id, n]) => [p.tracks.find((t) => t.id === id), n]).filter(([t]) => t) : b.tracks.map((id) => p.tracks.find((t) => t.id === id)).filter(Boolean).map((t) => [t, t.total]);
+    const done = need.reduce((s, [t, n]) => s + Math.min(t.done, n), 0), total = need.reduce((s, [, n]) => s + n, 0);
     const openS = open.find((s) => s.groupId === g.id && s.block === b.id);
     if (done < total) return { ok: false, text: `группа прошла ${done} из ${total} уроков` };
     if (openS) return { ok: false, text: 'уже открыт — код ' + openS.code, open: openS };
-    return { ok: true, text: '✓ блок пройден' };
+    return { ok: true, text: b.needs ? '✓ уроки пройдены' : '✓ блок пройден' };
   };
   const pickBlock = () => {
     const g = groups.find((x) => x.id === gid);
     if (blockState(g, exams.find((x) => x.id === bid)).ok) return;
-    const good = fresh.filter((b) => blockState(g, b).ok);
+    // последнее тестирование курса, до которого группа дошла; полный тест раздела сам не выбирается
+    const good = (course.length ? course : full).filter((b) => blockState(g, b).ok);
     if (good.length) bid = good[good.length - 1].id;
   };
   pickBlock();
@@ -117,8 +124,8 @@ export async function renderHome() {
     if (!v.dataset.touched) v.checked = !!b.stats.reserve;
     $('#reserveNote').textContent = b.stats.reserve ? `Запасных вопросов: ${b.stats.reserve}.` : 'В этом блоке запасных вопросов нет.';
     $('#summary').innerHTML = !cur.ok
-      ? (cur.open ? `${esc(g.title)}: тест «${esc(b.title)}» уже идёт. <a href="#/exams/s/${cur.open.id}">Открыть его →</a>` : `${esc(g.title)}: «${esc(b.title)}» ещё нельзя — ${esc(cur.text)}. Итоговый тест — после всех уроков раздела. <a href="#/groups/${g.id}">Программа группы →</a>`)
-      : `${g ? `<b>${esc(g.title)}</b>` : 'Без группы'} · блок ${b.block} «${esc(b.title)}» · ${f.durationMin.value || b.duration} мин${v.checked ? ' · разные вопросы у соседей' : ''}. <a href="#/bank/exam/${b.id}">Вопросы и ответы →</a>`;
+      ? (cur.open ? `${esc(g.title)}: тест «${esc(b.title)}» уже идёт. <a href="#/exams/s/${cur.open.id}">Открыть его →</a>` : `${esc(g.title)}: «${esc(b.title)}» ещё нельзя — ${esc(cur.text)}. ${b.needs ? 'Тестирование открывается после своих уроков.' : 'Итоговый тест — после всех уроков раздела.'} <a href="#/groups/${g.id}">Программа группы →</a>`)
+      : `${g ? `<b>${esc(g.title)}</b>` : 'Без группы'} · ${b.kit ? '' : `блок ${b.block} `}«${esc(b.title)}» · ${f.durationMin.value || b.duration} мин${v.checked ? ' · разные вопросы у соседей' : ''}. <a href="#/bank/exam/${b.id}">Вопросы и ответы →</a>`;
   };
   f.addEventListener('click', (e) => {
     const g = e.target.closest('[data-g]'); if (g) { gid = g.dataset.g; store.set('mle_group', gid); pickBlock(); paint(); return; }

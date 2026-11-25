@@ -1305,12 +1305,19 @@ ui('программа курса по ссылке: без входа, все �
   assert.deepEqual(errors(), []);
 });
 
-ui('итоговое тестирование: HTML&CSS и Git — отдельные тесты, старого общего «Вёрстка и Git» в выборе нет', async () => {
+// 26.11 (docs/ENGINE-TZ.md, раздел 8): первыми предлагаются семь тестирований курса в размер урока; полные тесты разделов свёрнуты ниже
+ui('итоговое тестирование: первыми семь тестирований курса по 80 минут; полные тесты разделов свёрнуты; старого общего «Вёрстка и Git» нет', async () => {
   await open('/teacher/#/exams');
   assert.ok(await waitFor("document.querySelectorAll('#createForm .ex-block').length"), 'выбор теста');
-  const names = await evaluate("[...document.querySelectorAll('#createForm .ex-block b')].map((b) => b.textContent)");
-  assert.deepEqual(names.slice(0, 2), ['HTML&CSS', 'Git & GitHub']);
-  assert.ok(!names.includes('Вёрстка и Git'), 'старый общий тест не предлагается');
+  const tiles = await evaluate("[...document.querySelectorAll('#createForm .ex-step > .ex-body > .ex-blocks .ex-block')].map((b) => [b.querySelector('.ex-bn').textContent, b.querySelector('b').textContent, b.querySelector('.ex-meta').textContent])");
+  assert.deepEqual(tiles.map((t) => t[0]), [1, 2, 3, 4, 5, 6, 7].map((n) => 'Тестирование ' + n));
+  assert.deepEqual(tiles.map((t) => t[1]), ['HTML&CSS', 'Git и GitHub + HTML&CSS', 'JavaScript, уроки 1–12', 'JavaScript, уроки 13–24', 'TypeScript + JavaScript', 'React', 'Node.js и NestJS']);
+  assert.ok(tiles.every((t) => /· 80 мин$/.test(t[2]) && /^3\d|^4\d/.test(t[2])), 'у каждого: 30–45 вопросов и 80 минут: ' + tiles.map((t) => t[2]).join(' | '));
+  const full = await evaluate("({ open: document.querySelector('#fullTests').open, names: [...document.querySelectorAll('#fullTests .ex-block b')].map((b) => b.textContent) })");
+  assert.equal(full.open, false, 'полные тесты разделов свёрнуты');
+  assert.deepEqual(full.names.slice(0, 2), ['HTML&CSS', 'Git & GitHub']);
+  assert.ok(!full.names.includes('Вёрстка и Git') && !tiles.some((t) => t[1] === 'Вёрстка и Git'), 'старый общий тест не предлагается');
+  assert.ok(await evaluate("document.querySelectorAll('#createForm .ex-block[aria-checked=\"true\"]').length === 1"), 'выбран ровно один тест');
   assert.deepEqual(errors(), []);
 });
 
