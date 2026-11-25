@@ -3,8 +3,8 @@
   "title": "Flexbox + Grid",
   "deck": "html/10",
   "draft": true,
-  "practice": "legacy",
-  "skills": ["css.grid", "css.grid.columns", "css.grid.rows", "css.grid.fr", "css.grid.repeat", "css.grid.span", "css.grid.lines", "css.grid.choice", "css.grid.areas", "css.grid.auto-fit", "css.grid.place", "css.grid.gallery"],
+  "practice": ["legacy", {"id": "own", "step": "solo", "tool": "editor", "part": "extra", "minutes": 30, "title": "Своя страница: сетка", "steps": [{"do": "Переведите ряд карточек на сетку из трёх равных колонок", "skill": "css.grid.repeat"}, {"do": "Главную карточку растяните на две колонки", "skill": "css.grid.span"}, {"do": "Решите для шапки и для карточек, где у вас flex, а где grid, и объясните соседу почему", "skill": "css.grid.choice"}], "check": "Карточки стоят ровной сеткой, одна из них шире остальных"}],
+  "skills": ["css.grid", "css.grid.columns", "css.grid.fr", "css.grid.repeat", "css.grid.span", "css.grid.choice", "css.grid.rows", "css.grid.lines", "css.grid.areas", "css.grid.auto-fit", "css.grid.place", "css.grid.gallery"],
   "topics": {"grid": ["css.grid", "css.grid.columns", "css.grid.rows"], "fr": ["css.grid.fr", "css.grid.repeat"], "place": ["css.grid.span", "css.grid.lines"], "choice": ["css.grid.choice"]},
   "quiz": {"three": "css.grid.columns", "rows": "css.grid.rows", "fr-vs-percent": "css.grid.fr", "two-one": "css.grid.fr", "span": "css.grid.span", "full": "css.grid.lines", "pick": "css.grid.choice", "commas": "css.grid.columns"}
 }

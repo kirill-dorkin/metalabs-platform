@@ -1209,7 +1209,11 @@ ui('дерево навыков: открывается из «Программ�
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".sk-les h2")].slice(0, 3).map((h) => h.innerText.replace(/\\s+/g, " ").trim())'), [
     'HTML&CSS #1 · Принципы HTML знакомимся: 7 · новичку до урока: 11',
     'HTML&CSS #2 · Структура HTML-документа обязательных: 6 · дополнительных: 4 · новичку до урока: 11',
-    'HTML&CSS #3 · Контент: заголовки, ссылки, картинки обязательных: 11 · дополнительных: 4 · новичку до урока: 8']);
+    'HTML&CSS #3 · Контент: заголовки, ссылки, картинки обязательных: 8 · дополнительных: 7 · новичку до урока: 7']);
+  // 26.11 этапы блока: у каждого результат; с первого урока этапа входит новичок. Над списком итоговая работа блока
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".sk-stage")].map((e) => e.innerText.replace(/\\s+/g, " ").trim())').then((a) => a.slice(0, 2)), ['Этап 2 из 5 · Содержимое К концу этапа: сайт из двух страниц: заголовки, меню из ссылок, картинки, списки', 'Этап 3 из 5 · Оформление К концу этапа: оформленная страница: цвета, шрифты, карточки с отступами и рамкой']);
+  assert.equal(await evaluate('document.querySelectorAll(".sk-stage").length'), 4);
+  assert.match(await evaluate('document.querySelector("#goal").innerText'), /^Итоговая работа: своя страница\. Шапка с меню/);
   assert.equal(await evaluate('document.querySelector("#pace").innerText'), 'Раздел «HTML&CSS»: быстро это 13 занятий, только обязательные навыки. Подробно это 25: у урока с дополнительными навыками второе занятие.');
   assert.equal(await evaluate('document.querySelectorAll("details.sk-old").length'), 0);
   assert.equal(await evaluate(`${sk('html.favicon')}.querySelector('summary span').innerText.replace(/\\s+/g, ' ').trim()`), 'дополнительный стоит на: Название вкладки: title, Атрибут: имя="значение"');
@@ -1237,15 +1241,16 @@ ui('урок у преподавателя: внутри список навык
   await open('/teacher/#/l/html/03');
   assert.ok(await waitFor('document.querySelector("#lpSkills") && !document.querySelector("#lpSkills").hidden'), 'блок навыков на вкладке «Подготовка»');
   assert.equal(await evaluate('document.querySelector("[data-pane=prep]").firstElementChild.id'), 'lpSkills', 'навыки стоят первыми: с них начинается подготовка к уроку');
-  assert.equal(await evaluate('document.querySelector("#lpSkillsBody .note").innerText'), 'Обязательных: 11. Это одно занятие. Дополнительных: 4. Это второе занятие, если группа идёт подробно.');
-  assert.deepEqual(await evaluate('[document.querySelectorAll("#lpCore details.sk").length, document.querySelectorAll("#lpExtra details.sk").length, document.querySelector("#lpSkills h3").innerText]'), [11, 4, 'Дополнительные · второе занятие']);
+  assert.equal(await evaluate('document.querySelector("#lpStage").innerText'), 'Этап 2 из 5 · Содержимое. К концу этапа: сайт из двух страниц: заголовки, меню из ссылок, картинки, списки.', 'над навыками сказано, к чему идёт этап');
+  assert.equal(await evaluate('document.querySelectorAll("#lpSkillsBody .note")[1].innerText'), 'Обязательных: 8. Это одно занятие. Дополнительных: 7. Это второе занятие, если группа идёт подробно.');
+  assert.deepEqual(await evaluate('[document.querySelectorAll("#lpCore details.sk").length, document.querySelectorAll("#lpExtra details.sk").length, document.querySelector("#lpSkills h3").innerText]'), [8, 7, 'Дополнительные · второе занятие']);
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpCore details.sk summary")].slice(2, 4).map((s) => s.innerText.replace(/\\s+/g, " ").trim())'), ['Ссылка: a и href стоит на: Атрибут: имя="значение" (HTML&CSS #2)', 'Полный адрес: https:// стоит на: Ссылка: a и href']);
   assert.equal(await evaluate('getComputedStyle(document.querySelector("#lpExtra .sk-extra")).display'), 'none', 'под заголовком «Дополнительные» слово в каждой строке не повторяется');
   // строка раскрывается без сдвига и смены цвета; у навыка без упражнений прямо сказано, что материалы не написаны
-  assert.deepEqual(await evaluate(`(() => { const d = document.querySelector('#lpExtra details.sk'), b = d.querySelector('summary b'), y = b.getBoundingClientRect().top, c = getComputedStyle(b).color; d.querySelector('summary').click(); return [d.open, b.getBoundingClientRect().top - y, getComputedStyle(b).color === c]; })()`), [true, 0, true]);
-  assert.match(await evaluate('document.querySelector("#lpExtra details.sk dl").innerText.replace(/\\s+/g, " ")'), /Умеет Задаёт картинке width и height.* Ошибка новичка .* Упражнения узнать 0 · собрать 0 · написать 0 Слайды нет: материалы ещё не написаны/);
-  assert.equal(await evaluate('document.querySelector("#lpEntry summary").innerText.trim()'), 'Новичку до этого урока: 8 навыков');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpEntry .sk-ref")].map((b) => b.dataset.sk)'), ['html.tag', 'html.tag.close', 'html.element', 'html.void', 'html.nesting', 'html.nesting.order', 'html.h1', 'html.attr']);
+  assert.deepEqual(await evaluate(`(() => { const d = document.querySelector('#lpExtra details.sk[data-id="html.img.size"]'), b = d.querySelector('summary b'), y = b.getBoundingClientRect().top, c = getComputedStyle(b).color; d.querySelector('summary').click(); return [d.open, b.getBoundingClientRect().top - y, getComputedStyle(b).color === c]; })()`), [true, 0, true]);
+  assert.match(await evaluate('document.querySelector("#lpExtra details.sk[data-id=\\"html.img.size\\"] dl").innerText.replace(/\\s+/g, " ")'), /Умеет Задаёт картинке width и height.* Ошибка новичка .* Упражнения узнать 0 · собрать 0 · написать 0 Слайды нет: материалы ещё не написаны/);
+  assert.equal(await evaluate('document.querySelector("#lpEntry summary").innerText.trim()'), 'Новичку до этого урока: 7 навыков');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpEntry .sk-ref")].map((b) => b.dataset.sk)'), ['html.tag', 'html.tag.close', 'html.element', 'html.void', 'html.nesting', 'html.h1', 'html.attr']);
   await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });
   try {
     assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');

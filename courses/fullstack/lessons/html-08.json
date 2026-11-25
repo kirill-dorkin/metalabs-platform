@@ -3,8 +3,8 @@
   "title": "Display",
   "deck": "html/08",
   "draft": true,
-  "practice": "legacy",
-  "skills": ["css.display.block", "css.display.inline", "css.display.set", "css.inline-block", "css.img.gap", "css.display.none", "css.visibility", "css.hide.secret", "css.flex.first", "css.badge", "css.list.reset", "css.link.decor", "css.opacity"],
+  "practice": ["legacy", {"id": "own", "step": "solo", "tool": "editor", "part": "extra", "minutes": 30, "title": "Своя страница: меню и кнопка", "steps": [{"do": "Сделайте из главной ссылки кнопку: с шириной и внутренними отступами", "skill": "css.inline-block"}, {"do": "Поставьте пункты меню в ряд", "skill": "css.flex.first"}, {"do": "Заведите блок «Скоро» и спрячьте его так, чтобы соседи сомкнулись", "skill": "css.display.none"}], "check": "Меню стоит в ряд, на странице есть ссылка-кнопка, блок «Скоро» не виден"}],
+  "skills": ["css.display.block", "css.display.inline", "css.display.set", "css.inline-block", "css.display.none", "css.flex.first", "css.list.reset", "css.link.decor", "css.img.gap", "css.visibility", "css.hide.secret", "css.badge", "css.opacity"],
   "topics": {"kinds": ["css.display.block", "css.display.inline", "css.display.set", "css.img.gap"], "ib": ["css.inline-block"], "hide": ["css.display.none", "css.visibility", "css.hide.secret"], "flex": ["css.flex.first"]},
   "quiz": {"default": "css.display.block", "width-inline": "css.display.inline", "button": "css.inline-block", "block-link": "css.display.set", "none": "css.display.none", "secret": "css.hide.secret", "gap-img": "css.img.gap", "flex-parent": "css.flex.first"}
 }

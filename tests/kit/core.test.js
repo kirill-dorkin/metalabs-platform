@@ -299,7 +299,7 @@ test('два слоя: первое занятие урока собрано и�
   const { pack } = compile(layered());
   const ids = (d) => d.plan.presentation.scenes.map((s) => s.id);
   assert.ok(!ids(deck(pack, 'tea/01')).includes('cups') && ids(deck(pack, 'tea/01')).includes('pot'));
-  assert.deepEqual(ids(deck(pack, 'tea/01', { part: 'extra' })), ['cups']);
+  assert.deepEqual(ids(deck(pack, 'tea/01', { part: 'extra' })), ['hook', 'water-check', 'pot-check', 'cups'], 'второе занятие: закрепление по обязательным навыкам, которое не показывали на первом, и слайды дополнительного навыка');
   assert.deepEqual([...deck(pack, 'tea/01', { part: 'extra' }).plan.test.items].sort(), ['tea/01#c1', 'tea/01#c2'], 'тест второго занятия: только по его навыкам');
   assert.ok(ids(deck(pack, 'tea/01', { part: 'all' })).includes('cups'));
   assert.deepEqual(tree(pack).sections[0].classes, { fast: 2, full: 3 }, 'быстро: два занятия; подробно: у первого урока второе занятие');
@@ -318,6 +318,17 @@ test('ознакомительная неделя: первые занятия �
   assert.deepEqual(errs(intro({ lessons: 1, heads: 1 }, (s) => { s.skills[1].of = 'tea.water'; })), []);
   has(errs(intro({ lessons: 0, heads: 5 })), 'course.json: intro: ознакомительная неделя');
   has(errs(intro({ lessons: 3 })), 'course.json: intro: ознакомительная неделя');
+});
+
+test('этапы: несколько уроков подряд с результатом; идут по порядку карты курса, у каждого название и результат', () => {
+  const staged = (modules) => { const s = mini(); s.course.modules = modules; return s; };
+  const good = [{ title: 'Вода', lessons: ['tea/01'], result: 'выбрана вода и заварник' }, { title: 'Чай', lessons: ['tea/02'], result: 'чай заварен' }];
+  assert.deepEqual(errs(staged(good)), []);
+  const { pack } = compile(staged(good));
+  assert.deepEqual([pack.modules.map((m) => m.lessons), pack.lessons['tea/02'].module], [[['tea/01'], ['tea/02']], 1]);
+  has(errs(staged([{ title: 'Вода', lessons: ['tea/01'] }])), 'этап 1: у этапа нужны название (title) и результат (result)');
+  has(errs(staged([{ title: 'Чай', lessons: ['tea/02'], result: 'чай заварен' }])), 'этап 1: уроки этапов идут подряд и в порядке карты курса: здесь ждал tea/01, а записан tea/02');
+  has(errs(layered((s) => { s.lessons[0].practice[1].part = 'второе'; })), 'tea/01 · задание solo: part: задание второго занятия урока отмечают так');
 });
 
 test('урок-черновик: навыки расписаны, материалы ещё старые. Чего не хватает, движок называет замечанием и сборку не останавливает', () => {

@@ -79,6 +79,19 @@ export function check(source, { run } = {}) {
     if (order.has(p.lesson)) err('course.json', `карта: урок ${p.lesson} стоит дважды`); else order.set(p.lesson, i);
   });
   for (const l of lessons) if (!order.has(l.id)) err(l.id, 'урока нет в карте курса (roadmap)');
+  // этапы раздела (docs/STANDARD.md, 2.11): несколько уроков подряд с результатом в конце. Начало этапа это точка входа для новичка
+  if (course.modules !== undefined) {
+    const lineOf = pts.filter((p) => p.kind === 'lesson').map((p) => p.lesson);
+    let at = 0;
+    for (const [i, m] of (Array.isArray(course.modules) ? course.modules : []).entries()) {
+      const w = `этап ${i + 1}`;
+      if (!String(m?.title || '').trim() || !String(m?.result || '').trim()) err(w, 'у этапа нужны название (title) и результат (result): что готово у ученика к его концу');
+      const ids = (m?.lessons || []).flatMap((r) => expand(r) || []);
+      if (!ids.length) err(w, 'не сказано, какие уроки входят в этап (lessons)');
+      for (const id of ids) { if (lineOf[at] !== id) { err(w, `уроки этапов идут подряд и в порядке карты курса: здесь ждал ${lineOf[at] || 'конец карты'}, а записан ${id}`); break; } at++; }
+    }
+    if (!Array.isArray(course.modules)) err('course.json', 'modules: этапы списком: [{ "title", "lessons", "result" }]');
+  }
   const exams = course.exams || {};
   for (const [id, e] of Object.entries(exams)) {
     const at = pts.findIndex((p) => p.kind === 'exam' && p.exam === id);
@@ -285,6 +298,7 @@ export function check(source, { run } = {}) {
     for (const t of l.practice || []) {
       const w = `${l.id} · задание ${t.id}`;
       if (!STEPS.includes(t.step)) err(w, `step: ступень практики (${STEPS.join(', ')})`);
+      if (t.part !== undefined && t.part !== 'extra') err(w, 'part: задание второго занятия урока отмечают так: "part": "extra"');
       if (t.max !== undefined && !['build', 'write'].includes(t.max)) err(w, 'max: до какой ступени упражнения в этом задании: "build" (только собрать) или "write"');
       for (const id of t.skills || []) if (!skillById.has(id)) err(w, `навыка «${id}» нет среди навыков`);
       // всё по навыкам: чем делают задание и на что опирается каждый шаг. Старое задание (из старого урока) проверяется только на инструмент

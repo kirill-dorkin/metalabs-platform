@@ -3,7 +3,7 @@
   "title": "Знакомство с CSS",
   "deck": "html/05",
   "draft": true,
-  "practice": "legacy",
+  "practice": ["legacy", {"id": "own", "step": "solo", "tool": "editor", "part": "extra", "minutes": 30, "title": "Своя страница: первые стили", "steps": [{"do": "Создайте в папке проекта файл style.css и подключите его к обеим страницам", "skill": "css.link"}, {"do": "Задайте цвет фона страницы и цвет текста", "skill": "css.color"}, {"do": "Задайте размер и выравнивание главного заголовка", "skill": "css.text"}, {"do": "Одно слово в тексте оформите отдельно: оберните его в span", "skill": "html.span"}, {"do": "Откройте F12 и проверьте, что ни одно ваше свойство не зачёркнуто", "skill": "css.devtools"}], "check": "Страница цветная, стили лежат в одном файле и работают на обеих страницах"}],
   "skills": ["css.role", "css.link", "css.rule", "css.semicolon", "css.selector.tag", "css.text", "css.color", "css.units.px", "css.cascade.order", "html.span", "css.devtools", "css.font.family", "css.fonts.google", "css.line-height", "css.color.rgba"],
   "topics": {"connect": ["css.role", "css.link"], "rule": ["css.rule", "css.semicolon", "css.selector.tag"], "props": ["css.text", "css.color", "css.units.px"], "cascade": ["css.cascade.order", "html.span", "css.devtools"]},
   "quiz": {"link": "css.link", "parts": "css.rule", "semicolon": "css.semicolon", "px": "css.units.px", "center": "css.text", "order": "css.cascade.order", "span": "html.span", "debug": "css.devtools"}

@@ -32,19 +32,21 @@ function maker(pack) {
     for (const id of L.skills) if (!pack.skills[id].extra) before(id, got);
     return [...got].filter((id) => !own.has(id)).sort(byOrder);
   };
-  return { lessonIds, skill, entry, ref };
+  // этап урока; first: урок открывает этап (здесь входит новичок и здесь удобно объединять группы)
+  const stage = (lessonId) => { const i = pack.lessons[lessonId].module, m = pack.modules?.[i]; return m ? { n: i + 1, of: pack.modules.length, title: m.title, result: m.result, first: m.lessons[0] === lessonId } : null; };
+  return { lessonIds, skill, entry, ref, stage };
 }
 
 export function tree(pack) {
-  const { lessonIds, skill, entry } = maker(pack);
+  const { lessonIds, skill, entry, stage } = maker(pack);
   const sections = pack.tracks.map((t) => {
     const lessons = lessonIds.filter((l) => pack.lessons[l].track === t.id).map((l) => {
       const L = pack.lessons[l], skills = L.skills.map(skill);
-      return { id: l, name: L.name, title: L.title, ...(L.legacy ? { old: true } : {}), ...(L.intro ? { intro: true } : {}), extra: skills.filter((s) => s.extra).length, entry: entry(l).length, skills };
+      return { id: l, name: L.name, title: L.title, ...(L.legacy ? { old: true } : {}), ...(L.intro ? { intro: true } : {}), ...(stage(l) ? { stage: stage(l) } : {}), extra: skills.filter((s) => s.extra).length, entry: entry(l).length, skills };
     });
     const all = lessons.flatMap((l) => l.skills);
     // сколько занятий занимает раздел: быстро это по одному на урок; подробно это ещё по занятию на урок, у которого есть дополнительные навыки
-    return { id: t.id, name: t.name, total: all.length, linked: all.filter((s) => s.linked).length, extra: all.filter((s) => s.extra).length,
+    return { id: t.id, name: t.name, ...(t.goal ? { goal: t.goal } : {}), total: all.length, linked: all.filter((s) => s.linked).length, extra: all.filter((s) => s.extra).length,
       classes: { fast: lessons.length, full: lessons.length + lessons.filter((l) => l.extra).length }, lessons };
   }).filter((s) => s.lessons.length);
   const all = sections.flatMap((s) => s.lessons).flatMap((l) => l.skills);
@@ -55,10 +57,10 @@ export function tree(pack) {
 export function lessonSkills(pack, lessonId) {
   const L = pack.lessons[lessonId];
   if (!L) return null;
-  const { skill, entry, ref } = maker(pack);
+  const { skill, entry, ref, stage } = maker(pack);
   const skills = L.skills.map(skill);
   return {
-    id: L.id, name: L.name, title: L.title, ...(L.legacy ? { old: true } : {}), ...(L.draft ? { draft: true } : {}), ...(L.intro ? { intro: true } : {}),
+    id: L.id, name: L.name, title: L.title, ...(L.legacy ? { old: true } : {}), ...(L.draft ? { draft: true } : {}), ...(L.intro ? { intro: true } : {}), ...(stage(lessonId) ? { stage: stage(lessonId) } : {}),
     core: skills.filter((s) => !s.extra), extra: skills.filter((s) => s.extra),
     entry: entry(lessonId).map(ref(lessonId)),
   };

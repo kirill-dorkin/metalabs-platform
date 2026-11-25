@@ -19,6 +19,9 @@ export function compile(source, opts = {}) {
   // ознакомительная неделя (docs/STANDARD.md, 2.10): первые занятия карты курса. Сколько их, сказано в паспорте: intro.lessons
   const line = points(course.roadmap).points.filter((p) => p.kind === 'lesson').map((p) => p.lesson);
   const intro = new Set(line.slice(0, course.intro?.lessons || 0));
+  // этапы: несколько уроков подряд с результатом в конце (docs/STANDARD.md, 2.11)
+  const modules = (course.modules || []).map((m) => ({ title: m.title, result: m.result, lessons: expandAll(m.lessons) }));
+  const moduleOf = new Map(modules.flatMap((m, i) => m.lessons.map((id) => [id, i])));
   for (const s of src.skills) {
     skills[s.id] = { id: s.id, title: s.title, ...(s.can ? { can: s.can } : {}), kind: s.kind || 'rule', proof: proofOf(s), needs: s.needs || [], ...(s.trap ? { trap: s.trap } : {}), lesson: home.get(s.id), ...(s.legacy ? { legacy: true } : {}), ...(s.extra ? { extra: true } : {}), ...(intro.has(home.get(s.id)) ? { intro: true } : {}),
       ...(s.about ? { about: s.about } : {}), ...(s.gist ? { gist: s.gist } : {}), ...(s.of ? { of: s.of } : {}),
@@ -27,7 +30,7 @@ export function compile(source, opts = {}) {
   for (const l of src.lessons) {
     const [track, n] = l.id.split('/');
     lessons[l.id] = {
-      id: l.id, track, n: Number(n), name: l.name || l.id, title: l.title, ...(l.legacy ? { legacy: true } : {}), ...(l.draft ? { draft: true } : {}), ...(intro.has(l.id) ? { intro: true } : {}),
+      id: l.id, track, n: Number(n), name: l.name || l.id, title: l.title, ...(l.legacy ? { legacy: true } : {}), ...(l.draft ? { draft: true } : {}), ...(intro.has(l.id) ? { intro: true } : {}), ...(moduleOf.has(l.id) ? { module: moduleOf.get(l.id) } : {}),
       skills: l.skills,
       scenes: (l.scenes || []).map((s) => ({ ...s, skills: s.skills || [], must: !!s.must })),
       items: (l.items || []).map((it) => itemId(l.id, it.id)),
@@ -46,6 +49,7 @@ export function compile(source, opts = {}) {
     id: course.id, title: course.title, lesson: course.lesson, week: course.week, total: course.total,
     memory: course.memory, daily: course.daily, rating: course.rating !== false,
     tracks: course.tracks || [], blocks: course.blocks || [],
+    ...(modules.length ? { modules } : {}),
     ...(intro.size ? { intro: { lessons: [...intro], start: line[intro.size] || null } } : {}), // start: первое занятие после знакомства, общий старт
     roadmap: points(course.roadmap).points, exams, skills, lessons, items,
     ...(course.tools ? { tools: course.tools } : {}), // чем ученики делают задания практики

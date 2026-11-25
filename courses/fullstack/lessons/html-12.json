@@ -3,8 +3,8 @@
   "title": "Адаптив: @media, mobile-first, анимации",
   "deck": "html/12",
   "draft": true,
-  "practice": "legacy",
-  "skills": ["css.media", "css.media.read", "css.media.order", "css.media.toggle", "css.mobile-first", "css.media.viewport", "css.hover", "css.transition", "css.transform", "css.shadow", "css.units.rem", "css.img.fluid", "css.media.max", "css.animation"],
+  "practice": ["legacy", {"id": "own", "step": "solo", "tool": "editor", "part": "extra", "minutes": 30, "title": "Своя страница: телефон и наведение", "steps": [{"do": "Проверьте в head строку viewport: без неё телефон покажет уменьшенную страницу", "skill": "css.media.viewport"}, {"do": "Сделайте базовые стили для телефона: карточки в одну колонку", "skill": "css.mobile-first"}, {"do": "От ширины 768px поставьте карточки в три колонки", "skill": "css.media"}, {"do": "Пусть карточка откликается на наведение: меняет фон или рамку", "skill": "css.hover"}, {"do": "Сделайте это изменение плавным и добавьте карточке тень", "skill": "css.transition"}], "check": "На узком окне одна колонка, на широком три; карточка плавно откликается на наведение"}],
+  "skills": ["css.media", "css.media.read", "css.media.order", "css.media.toggle", "css.mobile-first", "css.media.viewport", "css.hover", "css.transition", "css.shadow", "css.img.fluid", "css.transform", "css.units.rem", "css.media.max", "css.animation"],
   "topics": {"media": ["css.media", "css.media.read", "css.media.order", "css.media.toggle"], "mobile": ["css.mobile-first", "css.media.viewport"], "motion": ["css.hover", "css.transition", "css.transform", "css.shadow"]},
   "quiz": {"syntax": "css.media", "which": "css.media.read", "order": "css.media.order", "mobile-first": "css.mobile-first", "viewport": "css.media.viewport", "transition-place": "css.transition", "transform": "css.transform", "shadow": "css.shadow"}
 }

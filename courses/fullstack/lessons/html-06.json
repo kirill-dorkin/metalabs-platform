@@ -3,8 +3,8 @@
   "title": "Классы, селекторы, приоритеты",
   "deck": "html/06",
   "draft": true,
-  "practice": "legacy",
-  "skills": ["css.class", "css.class.many", "css.bem", "css.selector.id", "css.selector.nested", "css.selector.group", "css.specificity", "css.inline.style", "css.inherit", "css.important", "css.selector.child", "css.vars"],
+  "practice": ["legacy", {"id": "own", "step": "solo", "tool": "editor", "part": "extra", "minutes": 30, "title": "Своя страница: классы", "steps": [{"do": "Дайте разделам и карточкам страницы классы по БЭМ", "skill": "css.bem"}, {"do": "Оформите один раздел через его класс", "skill": "css.class"}, {"do": "Одну карточку выделите вторым классом-модификатором", "skill": "css.class.many"}, {"do": "Оформите ссылки только внутри шапки, не трогая остальные", "skill": "css.selector.nested"}], "check": "У разделов и карточек понятные классы, шапка и выделенная карточка оформлены через них"}],
+  "skills": ["css.class", "css.class.many", "css.bem", "css.selector.id", "css.selector.nested", "css.specificity", "css.inherit", "css.selector.group", "css.inline.style", "css.important", "css.selector.child", "css.vars"],
   "topics": {"class": ["css.class", "css.class.many", "css.selector.nested", "css.selector.group"], "bem": ["css.bem"], "weight": ["css.selector.id", "css.specificity", "css.inline.style"], "inherit": ["css.inherit"]},
   "quiz": {"dot": "css.class", "space": "css.selector.nested", "two-classes": "css.class.many", "bem": "css.bem", "id-vs-classes": "css.specificity", "order-loses": "css.specificity", "inline": "css.inline.style", "inherit": "css.inherit"}
 }

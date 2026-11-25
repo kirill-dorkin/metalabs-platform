@@ -16,13 +16,20 @@
   "legacy": { "lessons": "../../course", "banks": "../../engine/banks/index.js" },
   "tracks": [
     { "id": "start", "name": "Старт" },
-    { "id": "html", "name": "HTML&CSS" },
+    { "id": "html", "name": "HTML&CSS", "goal": "Итоговая работа: своя страница. Шапка с меню, блок с картинкой и текстом, карточки, форма заявки и подвал; открывается на телефоне" },
     { "id": "git", "name": "Git & GitHub", "prefix": "Git" },
     { "id": "js", "name": "JavaScript" },
     { "id": "ts", "name": "TypeScript" },
     { "id": "react", "name": "React" },
     { "id": "node", "name": "Node.js" },
     { "id": "nest", "name": "NestJS" }
+  ],
+  "modules": [
+    { "title": "Знакомство", "lessons": ["start/01..02", "html/01"], "result": "страница с текстом: заголовок, абзацы, выделение" },
+    { "title": "Содержимое", "lessons": ["html/02..04"], "result": "сайт из двух страниц: заголовки, меню из ссылок, картинки, списки" },
+    { "title": "Оформление", "lessons": ["html/05..07"], "result": "оформленная страница: цвета, шрифты, карточки с отступами и рамкой" },
+    { "title": "Раскладка", "lessons": ["html/08..10"], "result": "главная страница: шапка с меню в ряд и сетка карточек" },
+    { "title": "Живой сайт", "lessons": ["html/11..13"], "result": "страница открывается на телефоне, откликается на наведение, в ней есть форма" }
   ],
   "blocks": [
     { "n": 1, "title": "Вёрстка и Git", "tracks": ["start", "html", "git"] },

@@ -63,16 +63,30 @@ export function deck(pack, lessonId, opts = {}) {
   const side = opts.part === 'extra' || opts.part === 'all' ? opts.part : 'core';
   const layer = !layered || side === 'all' ? whole.skills : whole.skills.filter((id) => (side === 'extra') === isExtra(id));
   const at = opts.from && layer.includes(opts.from) ? layer.indexOf(opts.from) : 0, kept = layer.slice(at);
+  const second = layered && side === 'extra';
   if (kept.length < whole.skills.length) {
     const keep = new Set(kept);
-    const part = { ...whole, skills: kept, scenes: whole.scenes.filter((s) => !(s.skills || []).length || s.skills.some((id) => keep.has(id))), items: whole.items.filter((id) => keep.has(pack.items[id].skill)) };
+    const sliced = (ids) => whole.scenes.filter((s) => !(s.skills || []).length || s.skills.some((id) => ids.has(id)));
+    let scenes = sliced(keep);
+    if (second) {
+      // второе занятие: закрепление и разбор ошибок по обязательным навыкам (на первом занятии их не показывают) и слайды,
+      // которые относятся только к дополнительным навыкам. Слайд, который уже объяснял обязательный навык, второй раз не ставится
+      const coreIds = new Set(whole.skills.filter((id) => !isExtra(id)));
+      const left = new Set(sliced(coreIds).filter((s) => !s.must && s.role !== 'sum' && s.role !== 'recall').map((s) => s.id));
+      scenes = whole.scenes.filter((s) => left.has(s.id) || s.role === 'sum' || ((s.skills || []).length && s.skills.every((id) => keep.has(id))));
+    }
+    // первое занятие урока, у которого есть второе: только главное объяснение, время отдано практике
+    const part = { ...whole, skills: kept, scenes, items: whole.items.filter((id) => keep.has(pack.items[id].skill)), ...(layered && side === 'core' ? { mainOnly: true } : {}) };
     pack = { ...pack, lessons: { ...pack.lessons, [lessonId]: part } };
   }
   const lesson = pack.lessons[lessonId];
   const plan = lessonPlan(pack, lessonId, opts);
   const f = pack.lesson, from = lesson.deck || (lesson.legacy ? lesson.id : null);
   // минуты заданий на уроке приводятся к времени практики этого урока: в сумме ровно столько, сколько осталось после объяснения
-  const given = plan.timeline.parts[3].minutes, raw = plan.practice.steps.flatMap((x) => x.tasks);
+  // на втором занятии теста нет: его время отдано практике (своя страница). Расклад: объяснение, перерыв, практика
+  const parts = second ? [plan.timeline.parts[0], plan.timeline.parts[2], { kind: 'practice', minutes: Math.round((f.minutes - plan.timeline.parts[0].minutes - f.break) * 10) / 10 }] : plan.timeline.parts;
+  // задания: на первом занятии все, кроме заданий второго ("part": "extra"); на втором самостоятельные и своя страница
+  const given = parts.at(-1).minutes, raw = plan.practice.steps.flatMap((x) => x.tasks).filter((t) => (second ? t.part === 'extra' || t.step === 'solo' : t.part !== 'extra'));
   const planned = raw.filter((t) => t.step !== 'home').reduce((a, t) => a + (t.minutes || 0), 0);
   const tasks = raw.map((t) => (t.step !== 'home' && t.minutes && planned ? { ...t, minutes: Math.round((t.minutes * given) / planned) } : t));
   const inClass = tasks.filter((t) => t.step !== 'home');
@@ -93,7 +107,7 @@ export function deck(pack, lessonId, opts = {}) {
     lead: 'Встаньте, отойдите от экрана, попейте воды.',
     lang: 'html', file: 'после перерыва', codeTitle: 'Дальше',
     code: inClass.map((t, i) => `${i + 1}. ${t.title}${t.minutes ? ` · ${t.minutes} мин` : ''}`).join('\n') || 'Практика',
-    items: [['После перерыва', `Самостоятельная практика: ${plan.timeline.parts[3].minutes} минут.`, 'practice — практика']],
+    items: [['После перерыва', `Самостоятельная практика: ${parts.at(-1).minutes} минут.`, 'practice — практика']],
   };
   // урок без старой презентации: обложку и итог тоже делает движок. На обложке список главных навыков урока (у каждого вопрос,
   // на который он отвечает), в итоге те же навыки с ответом одной строкой и название следующего урока по карте курса.
@@ -117,7 +131,7 @@ export function deck(pack, lessonId, opts = {}) {
   const why = [
     ...(at > 0 ? [`Продолжение темы: занятие начинается с навыка «${pack.skills[opts.from].title}». Навыков темы пройдено раньше: ${at}.`] : []), ...(opts.why || []), ...plan.why,
     ...(layered && side === 'core' ? [`Первое занятие урока: обязательные навыки. Дополнительных навыков ${extras}: они для второго занятия, если группа идёт подробно.`] : []),
-    ...(layered && side === 'extra' ? [`Второе занятие урока: дополнительные навыки (${extras}). Обязательные пройдены на первом занятии.`] : [])];
+    ...(second ? [`Второе занятие урока: то, что не вошло в первое, дополнительные навыки (${extras}) и своя страница. Теста нет: его время отдано практике.`] : [])];
   // повторение, для которого слайда нет (объяснение лежит в старой презентации другого урока): время оставлено, учитель повторяет сам
   // заданий на уроке больше, чем времени практики: минуты сжаты, учитель должен это видеть
   if (planned > given) why.push(`Задания практики рассчитаны на ${planned} мин, а практике остаётся ${given}: время заданий сжато. Что не успели на уроке, остаётся на дом.`);
@@ -127,12 +141,12 @@ export function deck(pack, lessonId, opts = {}) {
   return {
     lesson: lesson.id, from, plan,
     meta: { track: lesson.track, n: lesson.n, title: lesson.title, ...(cover ? { cover } : {}), ...(end ? { end } : {}),
-      plan: { parts: plan.timeline.parts, why, skills: lesson.skills.length - cut.size, heads: lesson.skills.filter((id) => !pack.skills[id]?.of && !cut.has(id) && (from || explained.has(id))).length, built: !!lesson.built,
+      plan: { parts, why, skills: lesson.skills.length - cut.size, heads: lesson.skills.filter((id) => !pack.skills[id]?.of && !cut.has(id) && (from || explained.has(id))).length, built: !!lesson.built,
         ...(byHand.length ? { byHand } : {}), ...(plan.presentation.cut.length ? { rest: plan.presentation.cut[0] } : {}), ...(opts.group ? { group: opts.group } : {}), ...(opts.notReady?.length ? { notReady: opts.notReady } : {}) } },
     slides: [
       { cover: true },
       ...plan.presentation.scenes.map(ref).filter(Boolean),
-      { slide: test }, { slide: rest },
+      ...(second ? [] : [{ slide: test }]), { slide: rest },
       ...tasks.map((t) => (t.legacy ? { practice: t.id, minutes: t.minutes } : { slide: taskSlide(pack, lesson, t, cut) })), // у старого задания слайд практики уже есть: «вместе» и «сам»
       ...plan.closing.map(ref).filter(Boolean), // итог (шпаргалка, словарь): после практики, в минуты объяснения не входит
       { end: true },

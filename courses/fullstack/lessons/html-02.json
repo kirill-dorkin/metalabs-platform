@@ -3,7 +3,7 @@
   "title": "Структура HTML-документа",
   "deck": "html/02",
   "draft": true,
-  "practice": "legacy",
+  "practice": ["legacy", {"id": "own", "step": "solo", "tool": "editor", "part": "extra", "minutes": 30, "title": "Своя страница: начало", "steps": [{"do": "Решите, о чём будет ваша страница: своё дело, увлечение или вы сами. Создайте для неё папку проекта", "skill": "start.folder"}, {"do": "В папке создайте файл index.html и разверните в нём каркас: восклицательный знак и Tab", "skill": "html.emmet"}, {"do": "Напишите название страницы для вкладки", "skill": "html.title"}, {"do": "Проверьте, что в head есть строка с кодировкой UTF-8", "skill": "html.charset"}, {"do": "В body напишите название и два абзаца о том, чему посвящена страница", "skill": "html.p"}], "check": "Страница открывается в браузере, на вкладке ваше название, русские буквы читаются"}],
   "skills": ["html.title", "html.charset", "html.viewport", "html.attr", "html.file.names", "html.emmet", "html.lang", "html.favicon", "html.entities", "html.validator"],
   "topics": {"skeleton": ["html.doctype", "html.skeleton"], "head": ["html.head", "html.title", "html.charset", "html.viewport"], "attrs": ["html.attr"], "files": ["html.file.names", "html.emmet"]},
   "quiz": {"first-line": "html.doctype", "children": "html.skeleton", "invisible": "html.head", "mojibake": "html.charset", "phone": "html.viewport", "attr-place": "html.attr", "two-titles": "html.title", "file-name": "html.file.names"}

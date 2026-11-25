@@ -30,7 +30,9 @@ export async function readSource(dir) {
       if (l.topics && !l.scenes) {
         const known = new Set(skills.map((s) => s.id));
         for (const [k, ids] of Object.entries(l.topics)) for (const id of ids) if (!known.has(id)) throw new Error(`${l.id}: topics.${k}: навыка «${id}» нет среди навыков курса`);
-        l.scenes = old.scenes.map((sc) => ({ ...sc, skills: [...new Set(sc.skills.flatMap((k) => l.topics[k.slice(l.deck.length + 1)] || []))] }));
+        // "optional": разделы старой презентации, слайды которых на этом уроке необязательные (например «Разминка»: повторение теперь ставит движок)
+        const loose = new Set(l.optional || []);
+        l.scenes = old.scenes.map((sc) => ({ ...sc, skills: [...new Set(sc.skills.flatMap((k) => l.topics[k.slice(l.deck.length + 1)] || []))], ...(loose.has(sc.section) ? { must: false } : {}) }));
       }
       l.scenes = (l.scenes || []).map((sc) => {
         if (!sc.tag || sc.type) return sc; // свой вид: слайд нового стандарта, метка у него просто подпись

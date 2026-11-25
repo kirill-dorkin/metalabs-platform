@@ -3,7 +3,7 @@
   "title": "Позиционирование",
   "deck": "html/11",
   "draft": true,
-  "practice": "legacy",
+  "practice": ["legacy", {"id": "own", "step": "solo", "tool": "editor", "part": "extra", "minutes": 30, "title": "Своя страница: плашка", "steps": [{"do": "Добавьте в одну карточку плашку «Новинка» или «Хит»", "skill": "css.position.absolute"}, {"do": "Поставьте плашку в верхний правый угол карточки", "skill": "css.position.anchor"}, {"do": "Сдвиньте плашку на несколько пикселей от краёв", "skill": "css.position.relative"}], "check": "Плашка стоит в углу своей карточки и не уезжает при изменении ширины окна"}],
   "skills": ["css.position", "css.position.relative", "css.position.absolute", "css.position.anchor", "css.position.fixed", "css.position.sticky", "css.z-index", "css.inset", "css.overlay", "css.modal", "css.counter.badge"],
   "topics": {"pair": ["css.position", "css.position.relative", "css.position.absolute", "css.position.anchor"], "screen": ["css.position.fixed", "css.position.sticky"], "layers": ["css.z-index", "css.inset"]},
   "quiz": {"badge": "css.position.anchor", "flew": "css.position.absolute", "relative-gap": "css.position.relative", "fixed": "css.position.fixed", "sticky-top": "css.position.sticky", "fixed-vs-sticky": "css.position.sticky", "zindex": "css.z-index", "inset": "css.inset"}
