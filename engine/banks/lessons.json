@@ -1,6 +1,6 @@
 {
  "slidesUrl": "",
- "generated": "2026-11-24",
+ "generated": "2026-11-25",
  "lessons": [
   {
    "id": "html/01",
@@ -1962,7 +1962,7 @@
     {
      "id": "origin",
      "skill": "remote",
-     "slide": 5,
+     "slide": 6,
      "type": "single",
      "text": "Что такое origin в команде git push origin main?",
      "options": [
@@ -1977,7 +1977,7 @@
     {
      "id": "empty-repo",
      "skill": "remote",
-     "slide": 9,
+     "slide": 6,
      "type": "single",
      "text": "История уже есть на компьютере. Каким создать репозиторий на GitHub?",
      "options": [
@@ -2007,7 +2007,7 @@
     {
      "id": "behind",
      "skill": "sync",
-     "slide": 8,
+     "slide": 10,
      "type": "single",
      "text": "git status -sb показывает «## main...origin/main [behind 1]». Что делать?",
      "options": [
@@ -2022,7 +2022,7 @@
     {
      "id": "rejected",
      "skill": "sync",
-     "slide": 11,
+     "slide": 10,
      "type": "single",
      "text": "git push отвечает «rejected (non-fast-forward)». Почему?",
      "options": [
@@ -2037,7 +2037,7 @@
     {
      "id": "clone",
      "skill": "sync",
-     "slide": 6,
+     "slide": 14,
      "type": "multi",
      "text": "Что верно про git clone URL? Выберите все.",
      "options": [
@@ -2056,7 +2056,7 @@
     {
      "id": "pages-index",
      "skill": "pages",
-     "slide": 7,
+     "slide": 19,
      "type": "single",
      "text": "GitHub Pages включён, а по ссылке показан текст README, а не сайт. Почему?",
      "options": [
@@ -2071,7 +2071,7 @@
     {
      "id": "pages-url",
      "skill": "pages",
-     "slide": 7,
+     "slide": 19,
      "type": "single",
      "text": "Логин aigul, репозиторий coffee-site. Какой адрес у сайта на Pages?",
      "options": [
