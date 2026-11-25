@@ -549,5 +549,5 @@ test('занятие урока: первое собрано из обязате
   assert.equal(deck(pack, 'html/01').meta.plan.skills, 7, 'у урока без дополнительных навыков занятие одно, как раньше');
   // материалы дополнительных навыков ещё не написаны: движок называет это замечанием, сборку не останавливает
   const todo = issues.filter((i) => i.level === 'warn' && i.text.includes('материалы не дописаны'));
-  assert.equal(todo.filter((i) => i.text.startsWith('дополнительный навык')).length, 141);
+  assert.equal(todo.filter((i) => i.text.startsWith('дополнительный навык')).length, 77, 'у 77 дополнительных навыков упражнение пока одно');
 });

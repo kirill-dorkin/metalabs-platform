@@ -5,6 +5,7 @@
 // меняется только содержимое. Ходы взяты из того, как объясняют хорошие учителя: сначала зачем, потом по шагам
 // на примере, с пометками на самом коде, с правильным и ошибочным вариантом рядом, и после каждого навыка вопрос классу.
 import { htmlBalanced, shape, depthsOf, indentOf, INDENT } from './items.js';
+import { EXPLAINS } from './standard.js';
 
 // ход → роль сцены, подпись над заголовком, как листается (steps: по шагам, tabs: переключатель, parts: по частям,
 // side: два окна рядом, второе появляется вторым шагом) и что справа от кода
@@ -102,9 +103,9 @@ export function withScenes(src) {
       });
       if (l.legacy) return lesson;
       if ((l.scenes || []).length) {
-        // урок на прежней презентации: навык, у которого в ней нет слайдов, показывается слайдами своей карточки объяснения.
+        // урок на прежней презентации: навык, который в ней не объясняют, показывается слайдами своей карточки объяснения.
         // Так у дополнительного навыка появляется, что поставить в занятие; идут они после слайдов прежней презентации
-        const shown = new Set(l.scenes.flatMap((sc) => sc.skills || []));
+        const shown = new Set(l.scenes.filter((sc) => sc.must && EXPLAINS.has(sc.role)).flatMap((sc) => sc.skills || []));
         const more = l.draft ? cards(mine.filter((s) => !shown.has(s.id))) : [];
         return more.length ? { ...lesson, scenes: [...l.scenes, ...more] } : lesson;
       }

@@ -770,10 +770,31 @@
 Чего нет: ачивки «догнал группу» для новичка (нужна дата прихода ученика в группу и порог входа на эту дату; данных о дате
 в движке пока нет). Этапы записаны только у блока HTML&CSS, поэтому «Этап пройден» пока работает только в нём.
 
+### 7.21. Чем подтверждается навык «делать руками» (26.11)
+
+Что обнаружилось ночью 26.11: у 399 навыков вида «делать руками» не было ни одного упражнения «написать код», а движок
+подтверждает такой навык только им. Ученик не мог бы подтвердить эти навыки в тренажёре никогда: счётчик «подтверждено N из M»
+упирался бы в потолок, ачивки за этап и блок были бы недостижимы.
+
+Решение: навык, код которого с телефона не набрать (несколько строк, длинные имена) или который является действием в программе
+(включить Pages, открыть запрос на слияние), подтверждается сборкой: расставить кусочки кода, заполнить пропуски, расставить шаги
+по порядку. Автор записывает это у навыка: `"proof": "build"` (правило: `docs/STANDARD.md` 2.2). Написанным кодом такие навыки
+подтверждаются в практике урока, в редакторе.
+
+Основание: задачи на сборку программы из кусочков (задачи Парсонса) проверяют то же умение, что написание кода. Их результаты
+согласуются с результатами заданий «написать код» (Denny, Luxton-Reilly, Simon, 2008, ICER), а учат они не хуже при меньших
+затратах времени (Ericson, Margulieux, Rick, 2017, Koli Calling). Сила источников: это опыты на студентах вузов и вводных курсах
+программирования, близко к нашему случаю; на телефоне и с нашими упражнениями никто не мерил.
+
+Чего это не меняет: одной строкой код по-прежнему пишут («написать» осталось у 59 навыков: команды Git, объявления CSS, короткие
+строки JavaScript). Какие навыки на самом деле можно требовать написанным кодом с телефона, решать преподавателю: список
+в `courses/fullstack/skills/*.json`, поле `proof`.
+
 ## 8. Источники
 
 - Движок-конструктор (7.14): список в `docs/ENGINE-TZ.md`, раздел 16.
 - Тестирование по навыкам и ачивки (7.19, 7.20): [Biggs, 1996](https://doi.org/10.1007/BF00138871); [Bandura, Schunk, 1981](https://doi.org/10.1037/0022-3514.41.3.586); [Deci, Koestner, Ryan, 1999](https://doi.org/10.1037/0033-2909.125.6.627); Bloom, 1968, «Learning for Mastery» (Evaluation Comment, 1(2)); Guskey, 2007, «Closing Achievement Gaps» (Journal of Advanced Academics, 19(1)). У двух последних ссылки не проставлены: адреса я по памяти не подтверждаю.
+- Подтверждение сборкой (7.21): Denny, Luxton-Reilly, Simon, 2008, «Evaluating a New Exam Question: Parsons Problems» (ICER); Ericson, Margulieux, Rick, 2017, «Solving Parsons Problems Versus Fixing and Writing Code» (Koli Calling). Ссылки не проставлены по той же причине.
 
 - Дом ученика (7.11): [Locke, Latham, 2002](https://doi.org/10.1037/0003-066X.57.9.705); [Morisano и др., 2010 (WWC)](https://ies.ed.gov/ncee/WWC/Study/81535); [Sailer, Homner, 2020](https://doi.org/10.1007/s10648-019-09498-w); [Deci, Koestner, Ryan, 1999](https://pubmed.ncbi.nlm.nih.gov/10589297/); [Hanus, Fox, 2015](https://doi.org/10.1016/j.compedu.2014.08.019); [Nunes, Drèze, 2006](https://www.coglode.com/nuggets/endowed-progress-effect); [Kivetz, Urminsky, Zheng, 2006](https://business.columbia.edu/faculty/research/goal-gradient-hypothesis-resurrected-purchase-acceleration-illusionary-goal); [Amabile, Kramer, 2011](https://hbr.org/2011/05/the-power-of-small-wins); [Kahneman, Tversky, 1979](https://doi.org/10.2307/1914185)
 - Картинки цели (7.13): [Cordova, Lepper, 1996](https://www.kellogg.northwestern.edu/academics-research/research/detail/1996/intrinsic-motivation-and-the-process-of-learning-beneficial-effects); [Patall, Cooper, Robinson, 2008](https://pubmed.ncbi.nlm.nih.gov/18298272/); [Pham, Taylor, 1999](https://journals.sagepub.com/doi/10.1177/0146167299025002010).
