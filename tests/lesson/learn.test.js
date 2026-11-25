@@ -375,6 +375,19 @@ test('навыки урока для преподавателя: обязате�
     const ids = mine.lessons.flatMap((l) => l.skills.map((s) => s.id));
     assert.ok(ids.includes('html.link') && !ids.includes('html.figure') && !ids.includes('html.favicon'));
     assert.equal(mine.summary.total, ids.length);
+    // 26.11 учитель поставил группе дополнительный навык: выбор запомнен, ученики этой группы получают навык в тренажёре
+    const url = `/api/teacher/groups/${g.id}/kit/extras/html/03`;
+    assert.deepEqual((await call('GET', url)).data, { skills: [] });
+    assert.equal((await call('PUT', url, { skills: ['html.link'] })).status, 400, 'обязательный навык выбирать нечего: он в занятии всегда');
+    assert.equal((await call('PUT', url, { skills: ['html.favicon'] })).status, 400, 'навык другого урока не принимается');
+    assert.deepEqual((await call('PUT', url, { skills: ['html.figure'] })).data, { skills: ['html.figure'] });
+    assert.deepEqual((await call('GET', url)).data, { skills: ['html.figure'] });
+    const after = (await call('GET', `/api/me/${token}/learn/skills`, undefined, stu)).data;
+    const ids2 = after.lessons.flatMap((l) => l.skills.map((x) => x.id));
+    assert.ok(ids2.includes('html.figure') && !ids2.includes('html.img.size'), 'в «Моих навыках» появился только выбранный дополнительный навык');
+    assert.equal(after.summary.total, ids.length + 1, 'счёт «подтверждено N из M» вырос на один навык');
+    const other = (await call('POST', '/api/teacher/groups', { title: 'Соседняя-' + Math.random().toString(36).slice(2, 6), position: 'html/04', students: 'Беков Тимур' })).data;
+    assert.deepEqual((await call('GET', `/api/teacher/groups/${other.id}/kit/extras/html/03`)).data, { skills: [] }, 'у другой группы выбор свой');
   } finally { learn._setPack(null); server.close(); }
 });
 

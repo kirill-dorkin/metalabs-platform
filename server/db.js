@@ -16,6 +16,7 @@
 //   staff                      — сотрудники со своим входом: владелец, руководитель обучения, учитель (docs/TZ.md §1); пароль — только отпечаток scrypt
 //   app_sessions               — входы приложений и устройств: отпечаток ключа устройства, кто вошёл, срок (docs/APP-API.md)
 //   kit_answers                — ответы учеников на упражнения тренировки (движок-конструктор, docs/ENGINE-TZ.md)
+//   kit_group_extras           — дополнительные навыки, которые учитель поставил группе в уроке (docs/STANDARD.md 2.9)
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
 // (из login_attempts строка удаляется после верного пароля, из app_sessions — после «Выйти» и по сроку: это служебные записи, не данные учеников).
 import crypto from 'node:crypto';
@@ -404,6 +405,14 @@ const SCHEMA = (big) => [
     at ${big} NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS kit_answers_student ON kit_answers(student_id, at)`,
+  // дополнительные навыки, которые учитель поставил группе в уроке (docs/STANDARD.md, 2.9): тренажёр даёт их ученикам этой группы
+  `CREATE TABLE IF NOT EXISTS kit_group_extras (
+    group_id TEXT NOT NULL,
+    lesson_id TEXT NOT NULL,
+    skills TEXT NOT NULL,
+    updated_at ${big} NOT NULL,
+    PRIMARY KEY (group_id, lesson_id)
+  )`,
   // неудачные входы преподавателя по адресу — защита от подбора пароля (общая для всех копий сервера)
   `CREATE TABLE IF NOT EXISTS login_attempts (
     ip TEXT PRIMARY KEY,

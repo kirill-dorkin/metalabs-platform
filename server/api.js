@@ -480,6 +480,9 @@ export function createApi() {
     res.send((m && await learn.deckScript(req.params.track + '/' + m[1], { budget: req.query.budget, from: req.query.from, part: req.query.part, extras: req.query.extra, group: req.params.id, base: `${req.protocol}://${req.get('host')}` })) || 'window.LESSON_ACCESS = { denied: true, missing: true };');
   }));
   T.get('/groups/:id/kit/exam/:exam', wrap(async (req, res) => res.json(await learn.examPlan(req.params.id, req.params.exam))));
+  // дополнительные навыки, которые учитель поставил этой группе в уроке: по ним тренажёр даёт упражнения её ученикам
+  T.get('/groups/:id/kit/extras/:track/:n', wrap(async (req, res) => res.json(await learn.groupExtras(req.params.id, lessonId(req)))));
+  T.put('/groups/:id/kit/extras/:track/:n', wrap(async (req, res) => res.json(await learn.setGroupExtras(req.params.id, lessonId(req), req.body?.skills))));
   // презентация урока повторения этой группы (страница /kit/?review=t1&g=<группа>&part=2)
   T.get('/groups/:id/kit/review-deck/:file', wrap(async (req, res) => {
     const m = /^(\w+)\.js$/.exec(req.params.file || '');

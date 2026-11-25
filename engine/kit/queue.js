@@ -22,12 +22,13 @@ export function pickItem(pack, skillId, rung, { seen = {}, rand = Math.random, a
 // opts: states: состояния навыков · taught: пройденные уроки по порядку · next: следующий урок · focus: уроки ближайшего тестирования ·
 //       seen: { упражнение: когда видел } · answered: { навык: сколько ответов сегодня } · avoid: упражнения, отвеченные сегодня · spent: минут тренировки сегодня ·
 //       extra: «ещё» сверх дневной порции · seed: ключ порядка (ученик и день)
-export function today(pack, { states = {}, taught = [], next = null, focus = [], seen = {}, answered = {}, avoid = [], spent = 0, extra = false, seed = '' } = {}) {
+export function today(pack, { states = {}, taught = [], next = null, focus = [], seen = {}, answered = {}, avoid = [], spent = 0, extra = false, seed = '', taken = [] } = {}) {
   const rand = rng('today|' + seed);
   const st = (id) => states[id] || NEW;
   const recency = new Map(taught.map((l, i) => [l, i]));
   // дополнительный навык приходит в тренировку только тому, кто его уже встречал (группа брала второе занятие урока): быстрой группе его не объясняли
-  const met = (id) => !pack.skills[id]?.extra || st(id).tries > 0;
+  // дополнительный навык идёт ученику, если он его уже встречал или учитель поставил этот навык группе (taken)
+  const met = (id) => !pack.skills[id]?.extra || st(id).tries > 0 || taken.includes(id);
   const mine = taught.flatMap((l) => pack.lessons[l]?.skills || []).filter(met);
   const place = new Map(mine.map((id, i) => [id, i]));
   const forExam = new Set(focus.flatMap((l) => pack.lessons[l]?.skills || []));
@@ -62,7 +63,7 @@ export function today(pack, { states = {}, taught = [], next = null, focus = [],
 // на одном упражнении, а навык останется «не получается» и первым придёт в обычной тренировке.
 //   answers: все ответы ученика { item, ok, at } · isToday(at): ответ дан сегодня · seen: { упражнение: когда видел }
 export const MISS_LIMIT = 2;
-export function lessonPractice(pack, lessonId, { states = {}, answers = [], isToday = () => true, seen = {}, seed = '' } = {}) {
+export function lessonPractice(pack, lessonId, { states = {}, answers = [], isToday = () => true, seen = {}, seed = '', taken = [] } = {}) {
   const lesson = pack.lessons[lessonId], rand = rng('practice|' + seed);
   const right = new Set(), missed = {}, today = [];
   for (const a of answers) {
@@ -73,7 +74,8 @@ export function lessonPractice(pack, lessonId, { states = {}, answers = [], isTo
   const pos = new Map(lesson.skills.map((id, i) => [id, i]));
   // на занятии, где код ещё не пишут, задание тренажёра ограничено ступенью: "max": "build" (docs/STANDARD.md, 2.5)
   const cap = lesson.practice.find((t) => t.max && t.step !== 'home')?.max;
-  const set = lesson.items.map((id) => pack.items[id]).filter((it) => strength(it.how) >= strength('build') && (!cap || strength(it.how) <= strength(cap)))
+  const met = (id) => !pack.skills[id]?.extra || (states[id]?.tries || 0) > 0 || taken.includes(id); // дополнительный навык: только если его проходили
+  const set = lesson.items.map((id) => pack.items[id]).filter((it) => met(it.skill) && strength(it.how) >= strength('build') && (!cap || strength(it.how) <= strength(cap)))
     .sort((a, b) => strength(a.how) - strength(b.how) || pos.get(a.skill) - pos.get(b.skill));
   const open = set.filter((it) => !right.has(it.id) && (missed[it.id] || 0) < MISS_LIMIT);
   const asked = (id) => today.filter((x) => pack.items[x]?.skill === id && pack.items[x].how === 'pick').length;
@@ -88,8 +90,8 @@ export function lessonPractice(pack, lessonId, { states = {}, answers = [], isTo
 }
 
 // Сводка для ученика: подтверждено N из M и у скольких навыков срок истекает до следующего урока
-export function summary(pack, { states = {}, taught = [], now = Date.now() } = {}) {
-  const mine = taught.flatMap((l) => pack.lessons[l]?.skills || []).filter((id) => !pack.skills[id]?.extra || (states[id]?.tries || 0) > 0); // дополнительные: только те, что ученик встречал
+export function summary(pack, { states = {}, taught = [], now = Date.now(), taken = [] } = {}) {
+  const mine = taught.flatMap((l) => pack.lessons[l]?.skills || []).filter((id) => !pack.skills[id]?.extra || (states[id]?.tries || 0) > 0 || taken.includes(id)); // дополнительные: те, что ученик встречал или что поставили его группе
   // «срок скоро истечёт»: до следующего урока (уроков в неделю pack.week: при трёх это чуть больше двух дней).
   // Неделя не годится: у только что подтверждённого навыка весь срок 7 дней, он был бы «истекающим» сразу
   const soon = now + (7 / pack.week) * 864e5;

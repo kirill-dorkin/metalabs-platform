@@ -102,7 +102,9 @@ function lessonHtml() {
     ${L.stage ? `<p class="note" id="lpStage">Этап ${L.stage.n} из ${L.stage.of} · ${esc(L.stage.title)}. К концу этапа: ${esc(L.stage.result)}.</p>` : ''}
     <p class="note">${L.intro ? `Ознакомительное занятие: знакомимся с ${L.core.length} ${plural(L.core.length, 'навыком', 'навыками', 'навыками')}. Ничего не требуем.` : `Обязательных: ${L.core.length}. Они в занятии всегда.`}</p>
     <div class="sk-rows" id="lpCore">${L.core.map(skillHtml).join('')}</div>
-    ${L.extra.length ? `<h3>Дополнительные: отметьте, что поставить в занятие</h3><div class="sk-rows" id="lpExtra">${L.extra.map(extraHtml).join('')}</div>` : ''}
+    ${L.extra.length ? `<h3>Дополнительные: отметьте, что поставить в занятие</h3>
+      <p class="note" id="plSaved"${groups.length ? '' : ' hidden'}></p>
+      <div class="sk-rows" id="lpExtra">${L.extra.map(extraHtml).join('')}</div>` : ''}
     <div id="plPlanBox">${planHtml()}</div>
     ${n ? `<details class="lp-more" id="lpEntry"><summary>Новичку до этого урока: ${n} ${plural(n, 'навык', 'навыка', 'навыков')}</summary>
       <p class="note">Без них сегодняшнее не понять. Тому, кто пришёл в группу позже, тренажёр даёт их первыми, от основы.</p><p class="sk-entry">${refs(L.entry)}</p></details>` : ''}
@@ -137,17 +139,33 @@ export async function renderLesson(app, parts) {
     <section class="card lp-step" id="plRec"><div class="lp-body"><h2>Запись урока</h2><div id="plRecBody"><p class="note">Загружаю…</p></div></div></section>
   </main>`;
   const drawRec = async () => { const g = gid, html = await recHtml(), box = $('#plRecBody', app); if (box && g === gid) { box.innerHTML = html; box.dataset.g = g; } }; // data-g: чья запись показана
+  // расклад с выбранными навыками считает движок: сколько минут объяснение, что добавилось само, что не помещается
+  const replan = async () => { L.plan = (await api(`/api/teacher/kit/lessons/${L.id}/skills${picked.size ? '?extra=' + [...picked].join(',') : ''}`)).plan; $('#plPlanBox', app).innerHTML = planHtml(); };
+  // выбор дополнительных навыков запоминается у группы: по нему тренажёр даёт её ученикам упражнения этих навыков
+  const drawPicked = async () => {
+    const note = $('#plSaved', app), g = gid;
+    if (!note || !g) return;
+    const saved = (await api(`/api/teacher/groups/${g}/kit/extras/${L.id}`).catch(() => ({ skills: [] }))).skills;
+    if (g !== gid) return;
+    picked = new Set(saved);
+    app.querySelectorAll('#lpExtra [data-x]').forEach((x) => { x.checked = picked.has(x.dataset.x); });
+    note.textContent = `Выбор запоминается для группы «${groups.find((x) => x.id === g)?.title || ''}»: тренажёр даст её ученикам упражнения по этим навыкам.`;
+    note.dataset.g = g;
+    await replan().catch(() => {});
+  };
   drawRec();
+  drawPicked();
   app.onchange = async (e) => {
     const x = e.target.closest('[data-x]');
     if (x) {
       x.checked ? picked.add(x.dataset.x) : picked.delete(x.dataset.x);
-      // расклад с выбранными навыками считает движок: сколько минут объяснение, что добавилось само, что не помещается
-      try { L.plan = (await api(`/api/teacher/kit/lessons/${L.id}/skills${picked.size ? '?extra=' + [...picked].join(',') : ''}`)).plan; } catch (err) { toast(err.message); return; }
-      $('#plPlanBox', app).innerHTML = planHtml();
+      try {
+        await replan();
+        if (gid) await api(`/api/teacher/groups/${gid}/kit/extras/${L.id}`, { method: 'PUT', body: { skills: [...picked] } });
+      } catch (err) { toast(err.message); }
       return;
     }
-    if (e.target.id === 'plGroup') { gid = e.target.value; mem('ml_group', gid); drawRec(); }
+    if (e.target.id === 'plGroup') { gid = e.target.value; mem('ml_group', gid); drawRec(); drawPicked(); }
   };
   app.onclick = async (e) => {
     const r = e.target.closest('[data-sk]');

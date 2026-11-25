@@ -1289,6 +1289,11 @@ ui('программа курса: блоки с уроками, тестиро�
   assert.ok(await waitFor('document.querySelector("#plPlan").innerText === "Занятие: объяснение 23 мин, тест 10, перерыв 10, практика 47."'), 'движок пересчитал занятие с дополнительным навыком');
   assert.equal(await evaluate('document.querySelector("#plDeck").getAttribute("href")'), '/kit/?l=html/11&extra=css.z-index');
   assert.equal(await evaluate('document.querySelector("#plSecond").getAttribute("href")'), '/kit/?l=html/11&part=extra');
+  // 26.11 выбор запомнен у группы: страницу открыли заново, галочка и расклад на месте
+  assert.match(await evaluate('document.querySelector("#plSaved").innerText'), /^Выбор запоминается для группы «.+»: тренажёр даст её ученикам упражнения по этим навыкам\.$/);
+  await open('/teacher/#/program');
+  await open('/teacher/#/program/l/html/11');
+  assert.ok(await waitFor('document.querySelector("[data-x=\'css.z-index\']")?.checked === true && document.querySelector("#plPlan")?.innerText === "Занятие: объяснение 23 мин, тест 10, перерыв 10, практика 47."'), 'галочка и расклад восстановлены из сохранённого выбора группы');
   // запись: поле ждёт ссылку YouTube; сохранили: ссылка на месте
   assert.ok(await waitFor('!!document.querySelector("#plWait") && !!document.querySelector("#recUrl")'), 'поле ждёт ссылку на запись');
   await evaluate(`(() => { const s = document.querySelector('#plGroup'); if (s) { s.value = ${JSON.stringify(g.id)}; s.dispatchEvent(new Event('change', { bubbles: true })); } })()`);

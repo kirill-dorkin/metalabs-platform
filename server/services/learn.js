@@ -90,7 +90,32 @@ async function ctx(token, now) {
   const p = await program(group.id, now);
   const P = await pack();
   const next = p.current.map((c) => c.id).find((id) => P.lessons[id]) || null;
-  return { st, group, P, taught: taughtOf(P, p), next };
+  return { st, group, P, taught: taughtOf(P, p), next, taken: await takenOf(P, group.id) };
+}
+
+// Дополнительные навыки, которые учитель поставил группе (docs/STANDARD.md, 2.9). Быстрая группа их не проходит, поэтому тренажёр
+// даёт ученику дополнительный навык только если он записан у его группы или ученик уже отвечал по нему
+export async function groupExtras(groupId, lessonId) {
+  const row = await (await getDb()).get('SELECT skills FROM kit_group_extras WHERE group_id = ? AND lesson_id = ?', [(await groups.get(groupId)).id, lessonId]);
+  return { skills: parse(row?.skills, []) };
+}
+export async function setGroupExtras(groupId, lessonId, skills) {
+  const P = await pack(), L = P.lessons[lessonId], group = await groups.get(groupId);
+  if (!L) throw new HttpError(404, 'Урок не найден в пакете курса');
+  const list = [...new Set(Array.isArray(skills) ? skills.map(String) : [])];
+  const bad = list.filter((id) => !L.skills.includes(id) || !P.skills[id]?.extra);
+  if (bad.length) throw new HttpError(400, 'Это не дополнительные навыки этого урока: ' + bad.join(', '), { field: 'skills' });
+  await (await getDb()).run(`INSERT INTO kit_group_extras (group_id, lesson_id, skills, updated_at) VALUES (?, ?, ?, ?)
+    ON CONFLICT (group_id, lesson_id) DO UPDATE SET skills = excluded.skills, updated_at = excluded.updated_at`, [group.id, lessonId, JSON.stringify(list), Date.now()]);
+  return { skills: list };
+}
+// все дополнительные навыки группы; вместе с выбранным идут дополнительные, на которых он стоит (их движок ставит в занятие сам)
+async function takenOf(P, groupId) {
+  const rows = await (await getDb()).all('SELECT skills FROM kit_group_extras WHERE group_id = ?', [groupId]);
+  const out = new Set();
+  const add = (id) => { if (!P.skills[id]?.extra || out.has(id)) return; out.add(id); P.skills[id].needs.forEach(add); };
+  for (const r of rows) parse(r.skills, []).forEach(add);
+  return [...out];
 }
 
 // Что ученик уже сделал сегодня в тренировке: сколько минут, сколько раз каждый навык, когда видел упражнения
@@ -111,11 +136,11 @@ function dayStats(P, answers, now) {
 function queue(c, answers, now, extra) {
   const states = kit.states(c.P, answers, now);
   const d = dayStats(c.P, answers, now);
-  const t = kit.today(c.P, { states, taught: c.taught, next: c.next, ...d, extra, seed: c.st.id + '|' + dayOf(now) });
+  const t = kit.today(c.P, { states, taught: c.taught, next: c.next, ...d, extra, seed: c.st.id + '|' + dayOf(now), taken: c.taken });
   return {
     states,
     today: { ...t, items: t.items.map((x) => ({ ...kit.view(c.P.items[x.item], c.st.id), why: x.why, skillTitle: c.P.skills[x.skill].title })) },
-    summary: kit.summary(c.P, { states, taught: c.taught, now }),
+    summary: kit.summary(c.P, { states, taught: c.taught, now, taken: c.taken }),
   };
 }
 
@@ -162,10 +187,10 @@ function lessonView(c, lesson, answers, now) {
   const about = { id: lesson.id, name: lesson.name, title: lesson.title, stage: left.length ? 'test' : 'practice', test: { total: test.length, left: left.length, right: [...first.values()].filter(Boolean).length } };
   let t = { items: left.map((id) => ({ item: id, skill: P.items[id].skill, why: '' })), minutes: Math.round(left.reduce((a, id) => a + P.items[id].minutes, 0) * 10) / 10, more: 0, done: false };
   if (!left.length) {
-    t = kit.lessonPractice(P, lesson.id, { states, answers, isToday: (at) => dayOf(at) === dayOf(now), seen: dayStats(P, answers, now).seen, seed: c.st.id + '|' + dayOf(now) });
+    t = kit.lessonPractice(P, lesson.id, { states, answers, isToday: (at) => dayOf(at) === dayOf(now), seen: dayStats(P, answers, now).seen, seed: c.st.id + '|' + dayOf(now), taken: c.taken });
     about.practice = { total: t.total, solved: t.solved };
   }
-  return { states, lesson: about, summary: kit.summary(P, { states, taught: [lesson.id], now }),
+  return { states, lesson: about, summary: kit.summary(P, { states, taught: [lesson.id], now, taken: c.taken }),
     today: { items: t.items.map((x) => ({ ...kit.view(P.items[x.item], c.st.id), why: x.why, skillTitle: P.skills[x.skill].title })), minutes: t.minutes, more: 0, done: t.done } };
 }
 
@@ -216,12 +241,12 @@ export async function skills(token, now = Date.now()) {
   const c = await ctx(token, now);
   const states = kit.states(c.P, own(c, (await answersOf([c.st.id])).get(c.st.id)), now);
   return {
-    summary: kit.summary(c.P, { states, taught: c.taught, now }),
+    summary: kit.summary(c.P, { states, taught: c.taught, now, taken: c.taken }),
     levels: kit.LEVELS,
     lessons: [...c.taught].reverse().map((id) => {
       const l = c.P.lessons[id];
       // дополнительный навык ученик видит, только если уже встречал его (группа брала второе занятие): быстрой группе его не объясняли
-      const met = l.skills.filter((sid) => !c.P.skills[sid].extra || (states[sid]?.tries || 0) > 0);
+      const met = l.skills.filter((sid) => !c.P.skills[sid].extra || (states[sid]?.tries || 0) > 0 || c.taken.includes(sid));
       return { id, name: l.name, title: l.title, skills: met.map((sid) => skillView(c.P, sid, states[sid] || kit.NEW)) };
     }),
   };

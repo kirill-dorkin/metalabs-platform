@@ -515,6 +515,15 @@ test('два слоя навыков: раздел HTML&CSS проходится
   assert.ok(after.every((s) => s.needs.every((n) => !pack.skills[n].extra)));
 });
 
+// 26.11 выбор дополнительных навыков запоминается у группы (docs/STANDARD.md, 2.9)
+test('дополнительный навык в тренажёре: только если ученик его встречал или учитель поставил его группе', () => {
+  const taught = ['start/01', 'start/02', 'html/01', 'html/02', 'html/03'];
+  const skills = (opts) => new Set(today(pack, { states: {}, taught, seed: 'u', extra: true, ...opts }).items.map((x) => x.skill));
+  assert.ok(!skills({}).has('html.figure'), 'быстрой группе дополнительный навык не дают');
+  assert.ok(skills({ taken: ['html.figure'] }).has('html.figure'), 'учитель поставил навык группе: тренажёр даёт его упражнения');
+  assert.ok(!skills({ taken: ['html.figure'] }).has('html.img.size'), 'остальные дополнительные навыки урока не идут');
+});
+
 test('урок у преподавателя: список навыков урока, дополнительные отдельно, и что нужно знать новичку до урока', () => {
   const v = lessonSkills(pack, 'html/03');
   assert.deepEqual([v.name, v.core.length, v.extra.length], ['HTML&CSS #3', 8, 7]);
