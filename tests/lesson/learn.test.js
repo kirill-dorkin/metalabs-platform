@@ -358,7 +358,7 @@ test('навыки урока для преподавателя: обязате�
     assert.equal(v.core[2].trap, 'Забывают href: текст выглядит как ссылка, но никуда не ведёт');
     assert.equal((await call('GET', '/api/teacher/kit/lessons/html/99/skills')).status, 404);
     const plan = async (q) => { const ctx = { window: {} }; vm.runInNewContext((await call('GET', '/api/kit/deck/html/03.js' + q)).data, ctx, { timeout: 3000 }); return ctx.window.LESSON.plan; };
-    assert.deepEqual([(await plan('')).skills, (await plan('?part=extra')).skills, (await plan('?part=all')).skills], [8, 7, 15], 'первое занятие, второе и весь урок');
+    assert.deepEqual([(await plan('')).skills, (await plan('?part=extra')).skills, (await plan('?part=all')).skills], [8, 7, 13], 'первое занятие, второе и весь урок: у дополнительных навыков свои слайды, и весь урок в одно занятие не помещается (два навыка уходят в продолжение)');
     // ученик быстрой группы: в «Моих навыках» дополнительных навыков нет, и счёт «подтверждено N из M» их не считает
     const g = (await call('POST', '/api/teacher/groups', { title: 'Быстрая-' + Math.random().toString(36).slice(2, 6), position: 'html/04', students: 'Асанова Алина' })).data;
     const token = (await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {})).data.token;

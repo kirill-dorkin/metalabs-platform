@@ -1245,9 +1245,9 @@ ui('урок у преподавателя: внутри список навык
   assert.deepEqual(await evaluate('[document.querySelectorAll("#lpCore details.sk").length, document.querySelectorAll("#lpExtra details.sk").length, document.querySelector("#lpSkills h3").innerText]'), [8, 7, 'Дополнительные · второе занятие']);
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpCore details.sk summary")].slice(2, 4).map((s) => s.innerText.replace(/\\s+/g, " ").trim())'), ['Ссылка: a и href стоит на: Атрибут: имя="значение" (HTML&CSS #2)', 'Полный адрес: https:// стоит на: Ссылка: a и href']);
   assert.equal(await evaluate('getComputedStyle(document.querySelector("#lpExtra .sk-extra")).display'), 'none', 'под заголовком «Дополнительные» слово в каждой строке не повторяется');
-  // строка раскрывается без сдвига и смены цвета; у навыка без упражнений прямо сказано, что материалы не написаны
+  // строка раскрывается без сдвига и смены цвета; у дополнительного навыка свои слайды (карточка объяснения) и упражнение
   assert.deepEqual(await evaluate(`(() => { const d = document.querySelector('#lpExtra details.sk[data-id="html.img.size"]'), b = d.querySelector('summary b'), y = b.getBoundingClientRect().top, c = getComputedStyle(b).color; d.querySelector('summary').click(); return [d.open, b.getBoundingClientRect().top - y, getComputedStyle(b).color === c]; })()`), [true, 0, true]);
-  assert.match(await evaluate('document.querySelector("#lpExtra details.sk[data-id=\\"html.img.size\\"] dl").innerText.replace(/\\s+/g, " ")'), /Умеет Задаёт картинке width и height.* Ошибка новичка .* Упражнения узнать 0 · собрать 0 · написать 0 Слайды нет: материалы ещё не написаны/);
+  assert.match(await evaluate('document.querySelector("#lpExtra details.sk[data-id=\\"html.img.size\\"] dl").innerText.replace(/\\s+/g, " ")'), /Умеет Задаёт картинке width и height.* Ошибка новичка .* Упражнения узнать 0 · собрать 1 · написать 0 Слайды 2/);
   assert.equal(await evaluate('document.querySelector("#lpEntry summary").innerText.trim()'), 'Новичку до этого урока: 7 навыков');
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpEntry .sk-ref")].map((b) => b.dataset.sk)'), ['html.tag', 'html.tag.close', 'html.element', 'html.void', 'html.nesting', 'html.h1', 'html.attr']);
   await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });
@@ -1284,7 +1284,7 @@ ui('программа курса: блоки с уроками, тестиро�
   await evaluate('document.querySelector(".pr-row[href=\'#/program/l/html/11\']").click()');
   assert.ok(await waitFor('document.querySelectorAll("#lpCore details.sk").length === 4 && document.querySelectorAll("#lpExtra .pl-x").length === 7'), 'урок: 4 обязательных и 7 дополнительных навыков');
   assert.equal(await evaluate('document.querySelector("#plPlan").innerText'), 'Занятие: объяснение 18 мин, тест 10, перерыв 10, практика 52.');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpExtra [data-x]")].map((i) => i.disabled)'), [false, false, false, false, true, true, true], 'у трёх навыков слайдов нет: галочка выключена');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpExtra [data-x]")].map((i) => i.disabled)'), [false, false, false, false, false, false, false], 'у каждого дополнительного навыка есть слайды: поставить в занятие можно любой');
   await evaluate('document.querySelector("[data-x=\'css.z-index\']").click()');
   assert.ok(await waitFor('document.querySelector("#plPlan").innerText === "Занятие: объяснение 23 мин, тест 10, перерыв 10, практика 47."'), 'движок пересчитал занятие с дополнительным навыком');
   assert.equal(await evaluate('document.querySelector("#plDeck").getAttribute("href")'), '/kit/?l=html/11&extra=css.z-index');
