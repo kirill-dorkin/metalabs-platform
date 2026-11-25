@@ -8,7 +8,9 @@ import { compile } from '../../engine/kit/pack.js';
 import { check, errorsOf, sceneLimits } from '../../engine/kit/check.js';
 import { lessonPlan, lessonTest } from '../../engine/kit/plan.js';
 import { deck } from '../../engine/kit/deck.js';
-import { withScenes, sceneOf, levelsOf, marksAt, real, MOVES } from '../../engine/kit/explain.js';
+import { withScenes, sceneOf, coreOf, levelsOf, marksAt, real, MOVES } from '../../engine/kit/explain.js';
+import { bridges } from '../../engine/kit/adapt.js';
+import { states } from '../../engine/kit/memory.js';
 
 const ALIAS = { лист: 'li', список: 'ul', чай: 'p' };
 const ask = (question) => ({ move: 'ask', min: 1, title: 'Проверим', question, choices: ['да', 'нет', 'иногда'], correct: 0, explain: 'Потому что да.' });
@@ -139,4 +141,133 @@ test('учебная запись: перевод в настоящие теги
   assert.equal(marksAt('<p>a</p>', ['<h1>']), null);
   assert.deepEqual(Object.keys(MOVES), ['why', 'show', 'parts', 'versus', 'cards', 'ask', 'indent']);
   assert.equal(withScenes(mini()).lessons[0].scenes.length, 7, 'урок со своими сценами не трогаем');
+});
+
+// ───────── 25.11 навык как атом (Кирилл: «нужно, чтобы это не статичная презентация хорошо сделанная была, а были конкретные
+// навыки атомарные и презентацию собрал движок»). В навыке лежит всё своё: паспорт, объяснение и упражнения. Урок это список
+// навыков и задания практики. Сценарий: методист пишет навык один раз и называет его в уроке; всё остальное собирает движок.
+function atoms() {
+  const s = byCards();
+  const [water, pot, brew] = s.skills;
+  const mine = (lesson, skill) => lesson.items.filter((i) => i.skill === skill.id).map(({ skill: _, ...it }) => it);
+  water.items = mine(s.lessons[0], water);
+  pot.items = mine(s.lessons[0], pot);
+  brew.items = mine(s.lessons[1], brew);
+  // «Заварник» и «Заваривание» самостоятельные понятия со своими карточками; у «Заварника» опорным назван второй ход
+  delete pot.of;
+  Object.assign(pot, { about: 'какой взять' });
+  pot.explain[1].core = true;
+  pot.explain.push(ask('Какой заварник взять на двоих?'));
+  Object.assign(brew, {
+    about: 'в каком порядке', gist: 'Сначала вода, потом заварник, потом чай',
+    explain: [
+      { move: 'parts', min: 3, title: 'Три *шага*', frames: [{ code: '<чай>улун</чай>' }, { mark: ['<чай>'], name: 'вода', say: 'Сначала греем воду.' }, { mark: ['</чай>'], name: 'чай', say: 'В конце заливаем чай.' }], sum: true },
+      ask('С чего начинают заваривание?'),
+    ],
+  });
+  s.lessons = s.lessons.map(({ scenes, items, alias, ...l }) => l); // в уроке остались название, список навыков и практика
+  s.course.alias = ALIAS; // словарь учебной записи общий на курс: навык работает в любом уроке, куда его поставят
+  return s;
+}
+const T0 = Date.UTC(2026, 10, 2, 6), DAY = 864e5;
+// группа из 10 учеников: know из них ответили про заварник верно, остальные неверно
+const group = (pack, know) => Array.from({ length: 10 }, (_, i) => states(pack, [{ skill: 'tea.pot', at: T0, ok: i < know, how: 'pick' }], T0 + DAY));
+const slide = (d, n) => d.slides[n].slide;
+
+test('навык как атом: упражнения лежат в навыке; перенесли навык в другой урок → оба урока пересобрались целиком', () => {
+  const { pack, issues } = compile(atoms());
+  assert.deepEqual(errorsOf(issues), []);
+  const first = pack.lessons['tea/01'];
+  assert.deepEqual(first.items, ['tea/01#w1', 'tea/01#w2', 'tea/01#p1', 'tea/01#p2'], 'упражнения навыков пришли в урок в порядке его навыков');
+  assert.equal(pack.items['tea/01#p1'].skill, 'tea.pot', 'у упражнения записан навык, в котором оно лежит');
+  const d1 = deck(pack, 'tea/01');
+  assert.deepEqual(d1.meta.cover.skills.map((x) => x[0]), ['Вода для чая', 'Заварник']);
+  assert.deepEqual(d1.meta.end.items.map((x) => x[0]), ['Вода для чая', 'Заварник']);
+  assert.deepEqual(d1.meta.plan, { parts: [{ kind: 'presentation', minutes: 13 }, { kind: 'test', minutes: 10 }, { kind: 'break', minutes: 10 }, { kind: 'practice', minutes: 57 }], why: [], skills: 2, heads: 2, built: true },
+    '«Состав урока»: расклад 90 минут и сколько в уроке понятий и навыков');
+  assert.deepEqual(new Set(d1.plan.test.items.map((id) => pack.items[id].skill)), new Set(['tea.water', 'tea.pot']), 'тест урока: упражнения обоих навыков');
+  assert.deepEqual(d1.slides.filter((x) => x.atom).map((x) => x.atom), ['Вода для чая', 'Вода для чая', 'Вода для чая', 'Заварник', 'Заварник', 'Заварник', 'Заварник', 'Заварник'], '«Состав урока» идёт по навыкам: у каждого свои слайды');
+  // навык, которому учит задание по шагам: слайдов у него нет, в «Составе урока» он назван отдельно
+  const hand = atoms();
+  hand.skills.push({ id: 'tea.cup', title: 'Чашка', can: 'Прогревает чашку перед чаем', kind: 'do', proof: 'build', needs: [], items: [
+    { id: 'c1', type: 'order', text: 'Соберите порядок', lines: ['Налить кипяток', 'Подождать', 'Вылить'], explain: 'Сначала греем.' },
+    { id: 'c2', type: 'choice', text: 'Зачем греть чашку?', options: ['чай не остынет', 'так красивее', 'так принято'], correct: 0, explain: 'Тёплая чашка не забирает тепло.' }] });
+  hand.lessons[0].skills.push('tea.cup');
+  hand.lessons[0].practice[0] = { id: 'guided', step: 'guided', minutes: 15, title: 'По шагам', skills: ['tea.cup'], steps: ['Налейте кипяток в чашку', 'Подождите минуту', 'Вылейте воду'], check: 'Чашка тёплая' };
+  const byHand = compile(hand);
+  assert.deepEqual(errorsOf(byHand.issues), []);
+  assert.deepEqual([deck(byHand.pack, 'tea/01').meta.plan.skills, deck(byHand.pack, 'tea/01').meta.plan.byHand], [3, ['Чашка']]);
+
+  // методист переносит «Заварник» во второй урок: меняются две строки со списками навыков, больше ничего
+  const s = atoms();
+  s.lessons[0].skills = ['tea.water'];
+  s.lessons[1].skills = ['tea.pot', 'tea.brew'];
+  const moved = compile(s);
+  assert.deepEqual(errorsOf(moved.issues), []);
+  const a = deck(moved.pack, 'tea/01'), b = deck(moved.pack, 'tea/02');
+  assert.deepEqual(a.plan.presentation.scenes.map((x) => x.id), ['tea.water:1', 'tea.water:2', 'tea.water:3'], 'в первом уроке остались слайды одного навыка');
+  assert.deepEqual([a.meta.cover.skills.map((x) => x[0]), a.meta.end.items.map((x) => x[0]), a.meta.plan.parts[0].minutes], [['Вода для чая'], ['Вода для чая'], 4.5]);
+  assert.ok(a.plan.test.items.length && a.plan.test.items.every((id) => moved.pack.items[id].skill === 'tea.water'), 'тест первого урока: только про воду');
+  assert.deepEqual(b.plan.presentation.scenes.map((x) => x.id.split(':')[0]), ['tea.pot', 'tea.pot', 'tea.pot', 'tea.pot', 'tea.pot', 'tea.brew', 'tea.brew'], 'слайды «Заварника» ушли во второй урок вместе с навыком');
+  assert.deepEqual(b.meta.cover.skills.map((x) => x[0]), ['Заварник', 'Заваривание']);
+  assert.deepEqual(moved.pack.lessons['tea/02'].items, ['tea/02#p1', 'tea/02#p2', 'tea/02#b1', 'tea/02#b2'], 'упражнения переехали вместе с навыком');
+  assert.equal(b.meta.plan.parts[0].minutes, 12.5);
+
+  // порядок навыков в списке урока движок сверяет с зависимостями: навык нельзя объяснять раньше того, на чём он стоит
+  const wrong = atoms();
+  wrong.lessons[0].skills = ['tea.pot', 'tea.water'];
+  assert.match(errorsOf(check(wrong)).map((i) => `${i.where}: ${i.text}`).join('\n'), /навык tea\.pot: предпосылка «tea\.water» изучается позже/);
+});
+
+test('опорный ход навыка: названный автором, иначе первый ход с сутью навыка, иначе первый объясняющий', () => {
+  const [water, pot, brew] = atoms().skills;
+  assert.equal(coreOf(pot), 1, 'автор назвал опорным ход «не путать»');
+  assert.equal(coreOf(water), 1, 'ход «по частям» показывает суть навыка (sum: true)');
+  assert.equal(coreOf(brew), 0);
+  assert.equal(coreOf({ explain: [ask('Вопрос?')] }), -1, 'у навыка только вопрос: опоры нет');
+  const scenes = compile(atoms()).pack.lessons['tea/01'].scenes;
+  assert.deepEqual(scenes.filter((x) => x.core).map((x) => x.id), ['tea.water:2', 'tea.pot:2'], 'опорный слайд у навыка один');
+});
+
+test('повторение из карточки: группа не знает навык прошлого урока → в начало урока встают его опорный слайд и вопрос; знает половина → вопрос с обсуждением', () => {
+  const { pack } = compile(atoms());
+  // меньше 30%: объяснить заново. Из карточки берутся не все пять слайдов навыка, а опорный и вопрос классу
+  const low = bridges(pack, 'tea/02', { students: group(pack, 2) });
+  assert.deepEqual(low.before.map((x) => [x.id, x.minutes, x.role, x.must]), [['bridge:tea/01:tea.pot:2', 2, 'recall', true], ['bridge:tea/01:tea.pot:5', 1, 'recall', true]]);
+  const d = deck(pack, 'tea/02', { before: low.before, why: low.why, group: 'Группа 1' });
+  assert.deepEqual([slide(d, 1).type, slide(d, 1).tag, slide(d, 1).section, slide(d, 1).minutes], ['stage', 'Вспомнить', 'Заварник', 2], 'слайд из карточки навыка с пометкой «Вспомнить»');
+  assert.deepEqual(d.slides.slice(1, 5).map((x) => x.atom), ['Заварник', 'Заварник', 'Заваривание', 'Заваривание'], 'у слайда подписан навык, из карточки которого он собран');
+  assert.deepEqual([slide(d, 2).type, slide(d, 2).tag, slide(d, 2).question], ['quiz', 'Вспомнить', 'Какой заварник взять на двоих?']);
+  assert.equal(slide(d, 3).section, 'Заваривание', 'дальше идёт сам урок');
+  assert.ok(!('from' in slide(d, 1)) && !('core' in slide(d, 1)), 'служебные поля движка на слайд не попадают');
+  assert.deepEqual([d.meta.plan.group, d.meta.plan.parts.map((p) => p.minutes)], ['Группа 1', [7, 10, 10, 63]], 'объяснение выросло на 3 минуты повторения');
+  assert.match(d.meta.plan.why[0], /«Заварник» знают 20% группы: в начало урока поставлено объяснение заново/);
+  // 30–70%: тот же вопрос из карточки, но с обсуждением в парах
+  const mid = bridges(pack, 'tea/02', { students: group(pack, 5) });
+  assert.deepEqual(mid.before.map((x) => [x.id, x.discuss]), [['bridge:tea/01:tea.pot:5', true]]);
+  const dm = deck(pack, 'tea/02', { before: mid.before, why: mid.why });
+  assert.deepEqual([slide(dm, 1).type, slide(dm, 1).tag], ['quiz', 'Вспомнить: обсудите в парах']);
+  // больше 70%: ничего не добавляется
+  assert.deepEqual(bridges(pack, 'tea/02', { students: group(pack, 8) }).before, []);
+  assert.equal(slide(deck(pack, 'tea/02'), 1).section, 'Заваривание');
+});
+
+test('повторение без слайда: объяснение навыка лежит в старой презентации другого урока → время оставлено, причина названа', () => {
+  const { pack } = compile(mini());
+  pack.lessons['tea/01'].scenes.forEach((x, i) => { x.at = i + 1; }); // так записан урок по старой презентации: сцена это номер её слайда
+  const low = bridges(pack, 'tea/02', { students: group(pack, 2) });
+  const d = deck(pack, 'tea/02', { before: low.before, why: low.why });
+  assert.deepEqual(d.plan.presentation.scenes.map((x) => x.id), ['bridge:tea/01:pot', 'bridge:tea/01:pot-demo', 'brew', 'brew-check'], 'в плане повторение есть: 14 минут на него оставлено');
+  assert.deepEqual(d.slides.slice(1, 3).map((x) => x.slide.tag), ['brew', 'brew-check'], 'чужой слайд в презентацию не перенести: её слайды начинаются с урока');
+  assert.match(d.meta.plan.why.at(-1), /Слайда для повторения нет: «Заварник»\. .*Повторите у доски/);
+});
+
+test('учитель сократил объяснение: понятие, которое не успеть, уходит с обложки, из теста урока и из итога', () => {
+  const { pack } = compile(atoms());
+  const d = deck(pack, 'tea/01', { budget: 5 });
+  assert.deepEqual(d.plan.presentation.scenes.map((x) => x.id), ['tea.water:1', 'tea.water:2', 'tea.water:3']);
+  assert.deepEqual([d.meta.cover.skills.map((x) => x[0]), d.meta.end.items.map((x) => x[0])], [['Вода для чая'], ['Вода для чая']], 'на обложке и в итоге только то, что сегодня объяснят');
+  assert.ok(d.plan.test.items.length && d.plan.test.items.every((id) => pack.items[id].skill === 'tea.water'), 'в тесте урока нет вопросов про то, что не объясняли');
+  assert.deepEqual([d.meta.plan.heads, d.meta.plan.skills, d.meta.plan.parts.map((p) => p.minutes)], [1, 1, [4.5, 10, 10, 65.5]]);
+  assert.match(d.meta.plan.why[0], /Не успеть: Заварник\. Это уйдёт в «продолжим на следующем уроке»/);
 });

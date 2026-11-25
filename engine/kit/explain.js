@@ -1,5 +1,6 @@
-// Объяснение навыка (docs/ENGINE-TZ.md, раздел 4.5). У навыка есть карточка объяснения: список ходов (explain).
-// Урок это список навыков: сцены презентации движок собирает из карточек сам, в порядке навыков урока.
+// Навык это атом курса (docs/ENGINE-TZ.md, раздел 4.5): в нём самом записано всё, что нужно, чтобы его объяснить и проверить.
+// У навыка есть карточка объяснения: список ходов (explain), и свои упражнения (items).
+// Урок это список навыков: сцены презентации и упражнения урока движок собирает из навыков сам, в порядке списка.
 // Ход задаёт роль сцены и вид слайда движка презентаций (course/engine/engine.js). Вид у всех уроков один,
 // меняется только содержимое. Ходы взяты из того, как объясняют хорошие учителя: сначала зачем, потом по шагам
 // на примере, с пометками на самом коде, с правильным и ошибочным вариантом рядом, и после каждого навыка вопрос классу.
@@ -48,40 +49,56 @@ export function marksAt(code, mark = []) {
 // Уровни вложенности по строкам кода (учебная запись сначала переводится в настоящие теги)
 export const levelsOf = (code, alias) => depthsOf(real(code, alias));
 
+// Опорный ход карточки: один слайд, на котором суть навыка. Его берут «мостик» в другом уроке и урок повторения.
+// Автор может отметить его сам ("core": true); иначе это первый объясняющий ход с сутью навыка внизу, иначе первый объясняющий.
+export function coreOf(skill) {
+  const steps = Array.isArray(skill.explain) ? skill.explain : [];
+  const explains = (st) => MOVES[st?.move] && ['model', 'demo'].includes(MOVES[st.move].role);
+  const pick = [steps.findIndex((st) => st?.core === true), steps.findIndex((st) => explains(st) && st.sum === true), steps.findIndex(explains)].find((i) => i >= 0);
+  return pick === undefined ? -1 : pick;
+}
+
 // Ход карточки → сцена урока с данными слайда
-export function sceneOf(skill, step, k, { head = skill, lesson = {} } = {}) {
+export function sceneOf(skill, step, k, { head = skill, lesson = {}, alias = lesson.alias, core = coreOf(skill) } = {}) {
   const M = MOVES[step.move];
   const lang = step.lang || lesson.lang || 'html';
   const sum = step.sum === true ? { sum: skill.gist, term: skill.title } : step.sum ? { sum: step.sum } : {};
   const base = {
     id: `${skill.id}:${k + 1}`, skills: [skill.id], role: M.role, must: step.must !== false, minutes: step.min,
     tag: step.tag || M.label, section: head.title, title: titleHtml(step.title),
-    ...(step.lead ? { lead: step.lead } : {}), ...(step.notes ? { notes: step.notes } : {}),
+    ...(step.lead ? { lead: step.lead } : {}), ...(step.notes ? { notes: step.notes } : {}), ...(k === core ? { core: true } : {}),
   };
   if (step.move === 'ask') return { ...base, type: 'quiz', question: step.question, choices: step.choices, correct: step.correct, explain: step.explain, ...(step.code ? { code: step.code, lang, file: step.file || 'учебная запись' } : {}) };
   if (step.move === 'cards') return { ...base, type: 'points', cards: step.cards, steps: step.cards.length, ...(step.plus ? { plus: true } : {}), ...(step.cols ? { cols: step.cols } : {}), ...sum }; // steps: карточки открываются по одной
-  if (step.move === 'indent') return { ...base, type: 'indent', lang, code: step.code, file: step.file || 'учебная запись', ...(lesson.alias ? { alias: lesson.alias } : {}), ...sum };
+  if (step.move === 'indent') return { ...base, type: 'indent', lang, code: step.code, file: step.file || 'учебная запись', ...(alias ? { alias } : {}), ...sum };
   const frames = step.frames;
   return {
     ...base, type: 'stage', lang, file: step.file || 'учебная запись', mode: step.mode || M.mode, view: step.view || M.view,
     steps: frames.length, frames,
     ...(step.note ? { note: step.note } : {}), ...(step.guides ? { guides: true } : {}), ...(step.roles ? { roles: step.roles } : {}),
-    ...(step.css ? { css: step.css } : {}), ...(lesson.alias ? { alias: lesson.alias } : {}), ...sum,
+    ...(step.css ? { css: step.css } : {}), ...(alias ? { alias } : {}), ...sum,
   };
 }
 
-// Уроки пакета: урок без своих сцен получает сцены из карточек объяснения его навыков
+// Сборка уроков из навыков. Урок получает упражнения своих навыков, а урок без своих сцен ещё и сцены из их карточек объяснения.
+// Словарь учебной записи (alias) общий для курса: карточка навыка одинаково работает в любом уроке.
 export function withScenes(src) {
+  if (src.assembled) return src;
   const byId = new Map((src.skills || []).map((s) => [s.id, s]));
+  const alias = src.course?.alias;
   return {
     ...src,
+    assembled: true,
     lessons: (src.lessons || []).map((l) => {
-      if (l.legacy || (l.scenes || []).length) return l;
-      const scenes = (l.skills || []).flatMap((id) => {
-        const s = byId.get(id);
-        return Array.isArray(s?.explain) ? s.explain.filter((st) => MOVES[st?.move] && (!STAGE.has(st.move) || Array.isArray(st.frames))).map((st, k) => sceneOf(s, st, k, { head: byId.get(s.of) || s, lesson: l })) : [];
+      const mine = (l.skills || []).map((id) => byId.get(id)).filter(Boolean);
+      const own = mine.flatMap((s) => (Array.isArray(s.items) ? s.items : []).map((it) => ({ ...it, skill: s.id })));
+      const lesson = own.length ? { ...l, items: [...(l.items || []), ...own] } : l;
+      if (l.legacy || (l.scenes || []).length) return lesson;
+      const scenes = mine.flatMap((s) => {
+        const core = coreOf(s);
+        return Array.isArray(s.explain) ? s.explain.map((st, k) => (MOVES[st?.move] && (!STAGE.has(st.move) || Array.isArray(st.frames)) ? sceneOf(s, st, k, { head: byId.get(s.of) || s, lesson: l, alias: l.alias || alias, core }) : null)).filter(Boolean) : [];
       });
-      return scenes.length ? { ...l, scenes, built: true } : l;
+      return scenes.length ? { ...lesson, scenes, built: true } : lesson;
     }),
   };
 }

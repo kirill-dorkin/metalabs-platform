@@ -15,10 +15,13 @@
     // Презентация урока, собранная движком-конструктором (docs/ENGINE-TZ.md, раздел 4): /kit/?l=start/01
     // Порядок по формуле урока: обложка → объяснение → тест → перерыв → практика → итог. Только преподавателю: просмотр без трансляции.
     //   ?budget=30 — преподаватель сократил объяснение до 30 минут: движок пересоберёт состав
+    //   &g=<группа>: урок под группу, движок по ответам её учеников ставит в начало повторение того, что группа не знает
     (function () {
-      var q = new URLSearchParams(location.search), l = q.get('l') || '', b = q.get('budget') || '';
+      var q = new URLSearchParams(location.search), l = q.get('l') || '', b = q.get('budget') || '', g = q.get('g') || '';
       if (!/^[a-z]+\/\d{2}$/.test(l)) { document.write('<p style="font:500 18px/1.5 Inter,system-ui,sans-serif;padding:24px">Не указан урок. Пример: /kit/?l=html/01</p>'); return; }
-      document.write('<script src="/api/kit/deck/' + l + '.js' + (/^\d+$/.test(b) ? '?budget=' + b : '') + '"><\/script><script src="/engine/engine.js" defer><\/script>');
+      var src = (/^[\w-]+$/.test(g) ? '/api/teacher/groups/' + g + '/kit/deck/' : '/api/kit/deck/') + l + '.js' + (/^\d+$/.test(b) ? '?budget=' + b : '');
+      // без входа преподавателя (или группа чужая) слайды не отдаются: страница уходит в кабинет, там вход
+      document.write('<script src="' + src + '" onerror="location.replace(\'/teacher/\')"><\/script><script>if (!window.LESSON && !window.LESSON_ACCESS) location.replace("/teacher/");<\/script><script src="/engine/engine.js" defer><\/script>');
     })();
   </script>
 </head>

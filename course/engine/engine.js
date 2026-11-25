@@ -375,7 +375,7 @@ function cover() {
   // Список того, что изучим, стоит до объяснения: ученик заранее видит, из каких частей состоит урок.
   if (c.kit) return '<div class="cover-plain kx-cover"><div class="overline"><i></i> ' + esc((c.over || TR.name).toUpperCase()) + ' <b></b> УРОК ' + L.n + '</div><h1>' + (c.h1 ? kxTitle(c.h1) : esc(L.title)) + '</h1>' + (c.sub ? '<p class="cover-why">' + kxText(c.sub) + '</p>' : '')
     + '<div class="kx-goals"><div class="caps">Сегодня разберём</div><div class="kx-goal-grid m-keep" style="grid-template-columns:repeat(' + (c.skills.length > 4 ? 3 : Math.max(1, c.skills.length)) + ',minmax(0,1fr))">' + c.skills.map(([t, about], i) => '<div class="kx-goal"><i>' + (i + 1) + '</i><b>' + esc(t) + '</b>' + (about ? '<span>' + esc(about) + '</span>' : '') + '</div>').join('') + '</div></div>'
-    + '<div class="kx-start">' + (c.aim ? '<p class="kx-aim">' + kxText(c.aim) + '</p>' : '') + '<button class="primary cover-start" data-action="next-slide">Начать урок →</button></div></div>';
+    + '<div class="kx-start">' + (c.aim ? '<p class="kx-aim">' + kxText(c.aim) + '</p>' : '') + '<div class="kx-go"><button class="primary cover-start" data-action="next-slide">Начать урок →</button><button class="secondary cover-start" data-action="outline">Состав урока</button></div></div></div>';
   if (c.goals) return '<div class="cover-plain"><div class="overline"><i></i> ' + (L.look === 'pill' ? esc(TR.name) + ' <b></b> урок ' + L.n : esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + L.n) + '</div><h1>' + (c.h1 || esc(L.title)) + '</h1>' + (c.sub ? '<p class="cover-why">' + rich(c.sub) + '</p>' : '')
     + '<div class="cover-goals"><div class="caps">После урока вы сможете</div><ol>' + c.goals.map((g) => '<li><span>' + rich(goalText(g)) + '</span></li>').join('') + '</ol></div><button class="primary cover-start" data-action="next-slide">Начать урок →</button></div>';
   let art = '';
@@ -1011,6 +1011,28 @@ function indentView(s, st) {
     + '<div class="pane right"><div class="pane-heading"><span>Сдвиньте строки</span></div><div class="buttons kx-moves m-keep" data-fix="кнопки"><button type="button" class="secondary" data-action="ind-move" data-value="-1">← Влево</button><button type="button" class="secondary" data-action="ind-move" data-value="1">Вправо →</button><button type="button" class="primary" data-action="ind-check">Проверить</button><button type="button" class="secondary" data-action="ind-reset" title="Сначала">↺</button></div>' + fb + '</div></div>' + kxSum(s) + '</div>';
 }
 
+// «Состав урока» в списке слайдов презентации, собранной движком: расклад 90 минут, причины решений движка
+// (что добавлено под группу, что не поместилось) и слайды с минутами. Урок из карточек показан по навыкам: у каждого
+// навыка свои слайды (atom); урок на готовой презентации по её разделам. Учитель видит, как урок собран.
+function kitOutline() {
+  const P = L.plan, NAMES = { presentation: 'объяснение', test: 'тест', break: 'перерыв', practice: 'практика' };
+  const num = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+  const few = (n, one, two, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? two : many);
+  const groups = [];
+  slides.forEach((s, i) => {
+    const name = s.type === 'cover' ? 'Обложка' : s.type === 'end' ? 'Итог' : s.atom || s.section || 'Без раздела', last = groups[groups.length - 1];
+    if (last && last.name === name) last.items.push([s, i]); else groups.push({ name, items: [[s, i]] });
+  });
+  return '<div class="kx-plan"><div class="kx-plan-row">' + P.parts.map((p) => '<span><b>' + num(p.minutes) + '</b><i>' + NAMES[p.kind] + '</i></span>').join('') + '</div>'
+    + '<p>Урок ' + num(P.parts.reduce((a, p) => a + p.minutes, 0)) + ' минут. ' + (P.built ? 'Слайды собраны движком из навыков урока. Понятий ' + P.heads + ', навыков ' + P.skills + (P.byHand ? ': ' + (P.skills - P.byHand.length) + ' объясняет презентация, ' + P.byHand.length + ' учит практика по шагам (' + P.byHand.map(esc).join(', ') + ')' : '') + '.' : 'Слайды взяты из готовой презентации урока; навыков ' + P.skills + '.') + (P.group ? ' Собрано для группы «' + esc(P.group) + '».' : '') + '</p>'
+    + (P.why.length ? '<ul>' + P.why.map((w) => '<li>' + esc(w) + '</li>').join('') + '</ul>' : '') + '</div>'
+    + groups.map((g) => {
+      const min = g.items.reduce((a, [s]) => a + (s.type === 'cover' || s.type === 'end' ? 0 : s.minutes || 0), 0);
+      return '<div class="kx-ol"><div class="kx-ol-head"><b>' + esc(g.name) + '</b><span>' + (min ? num(min) + ' мин · ' : '') + g.items.length + ' ' + few(g.items.length, 'слайд', 'слайда', 'слайдов') + '</span></div>'
+        + g.items.map(([s, i]) => '<button type="button" data-slide="' + i + '"><strong>' + pad(i + 1) + '</strong><span>' + esc(removeTags(s.title || L.title)) + (s.tag && s.type !== 'cover' && s.type !== 'end' && s.tag.toLowerCase() !== g.name.toLowerCase() ? '<em>' + esc(s.tag) + '</em>' : '') + '</span></button>').join('') + '</div>';
+    }).join('');
+}
+
 // ───────── Таймер практики
 function formatTime(t) { return pad(Math.floor(t / 60)) + ':' + pad(t % 60); }
 function toggleTimer() { const st = state(); st.remaining ??= slides[current].minutes * 60; st.running = !st.running; render(false); }
@@ -1191,7 +1213,7 @@ function render(isNavigation) {
     return '<button type="button" class="seg" data-seg="' + i + '" data-tip="' + esc(tip) + '" aria-label="Слайд ' + esc(tip) + '"' + (i === current ? ' aria-current="step"' : '') + '><i class="' + (i < current ? 'done' : i === current ? 'now' : '') + '"></i></button>';
   }).join('');
   const kitCount = document.getElementById('kitCount');
-  if (kitCount) { kitCount.textContent = (current + 1) + ' / ' + slides.length; document.getElementById('kitPrev').disabled = current === 0; document.getElementById('kitNext').disabled = current === slides.length - 1 && (st.step || 0) >= maxStep(s); }
+  if (kitCount) { kitCount.textContent = (current + 1) + ' / ' + slides.length; kitCount.setAttribute('aria-label', 'Слайд ' + (current + 1) + ' из ' + slides.length + '. Состав урока'); document.getElementById('kitPrev').disabled = current === 0; document.getElementById('kitNext').disabled = current === slides.length - 1 && (st.step || 0) >= maxStep(s); }
   document.getElementById('prevBtn').disabled = current === 0;
   document.getElementById('nextBtn').disabled = current === slides.length - 1;
   document.querySelectorAll('[data-slide]').forEach((b, i) => b.classList.toggle('active', i === current));
@@ -1782,6 +1804,7 @@ stage.addEventListener('click', (e) => {
     'try-close': () => { st.open = false; render(false); },
     'bug-hide': () => { st.open = st.open || {}; st.open[Number(v)] = false; render(false); }, goto: () => go(Number(v)),
     print: () => window.print(), 'play-reset': () => { st.logs = []; render(false); },
+    outline: () => { if (!exploring) toggleOverlay('outlineOverlay'); },
     // мини-практика «расставьте отступы»: выбрать строку, сдвинуть, проверить
     'ind-pick': () => { st.sel = Number(v); render(false); }, 'ind-move': () => { const old = st.lv[st.sel]; st.lv[st.sel] = Math.max(0, Math.min(5, old + Number(v))); if (!exploring) st.was = [st.sel, old]; st.checked = false; render(false); },
     'ind-check': () => { st.checked = true; render(false); }, 'ind-reset': () => { st.lv = null; st.sel = 0; st.checked = false; render(false); },
@@ -1807,7 +1830,8 @@ document.getElementById('themeBtn').addEventListener('click', toggleTheme);
 document.getElementById('themeToggle').addEventListener('click', (e) => { e.currentTarget.blur(); toggleTheme(); });
 document.getElementById('fullscreenBtn').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.(); });
 document.querySelectorAll('[data-close]').forEach((n) => n.addEventListener('click', closeOverlays));
-document.getElementById('outlineList').innerHTML = slides.map((s, i) => '<button type="button" data-slide="' + i + '"><strong>' + pad(i + 1) + '</strong><span>' + esc(removeTags(s.title || L.title)) + '</span></button>').join('');
+document.getElementById('outlineList').innerHTML = L.kit && L.plan ? kitOutline() : slides.map((s, i) => '<button type="button" data-slide="' + i + '"><strong>' + pad(i + 1) + '</strong><span>' + esc(removeTags(s.title || L.title)) + '</span></button>').join('');
+if (L.kit && L.plan) document.querySelector('#outlineOverlay .side-head h2').textContent = 'Состав урока';
 document.getElementById('outlineList').addEventListener('click', (e) => { const n = e.target.closest('[data-slide]'); if (n) { closeOverlays(); go(Number(n.dataset.slide)); } });
 window.addEventListener('hashchange', () => { if (following && liveLast) { liveApply(liveLast); return; } const next = fromHash(); if (next !== current) go(next, false); });
 window.addEventListener('keydown', (e) => {
@@ -2334,7 +2358,8 @@ async function checkTeacher() {
     TEACHER = true; document.body.classList.add('is-teacher', 'is-kit'); presInit(); selfOff();
     // узкое окно (телефон, боковая панель): нижней панели со стрелками там нет, поэтому свои две кнопки.
     // «Дальше» сначала листает состояния слайда, потом переходит к следующему: весь урок проходится одной кнопкой.
-    document.body.insertAdjacentHTML('beforeend', '<div class="kit-nav"><button type="button" id="kitPrev" aria-label="Предыдущий слайд">←</button><span id="kitCount" aria-live="polite"></span><button type="button" class="main" id="kitNext">Дальше →</button></div>');
+    document.body.insertAdjacentHTML('beforeend', '<div class="kit-nav"><button type="button" id="kitPrev" aria-label="Предыдущий слайд">←</button><button type="button" id="kitCount"></button><button type="button" class="main" id="kitNext">Дальше →</button></div>');
+    document.getElementById('kitCount').addEventListener('click', () => toggleOverlay('outlineOverlay'));
     document.getElementById('kitPrev').addEventListener('click', () => go(current - 1));
     document.getElementById('kitNext').addEventListener('click', () => { if ((state().step || 0) < maxStep(slides[current])) stepBy(1); else go(current + 1); });
     scaleDeck(); render(false); return;

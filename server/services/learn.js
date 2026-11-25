@@ -237,9 +237,18 @@ export async function reviewPlan(groupId, examId, now = Date.now()) {
 // Презентация урока, собранная движком (docs/ENGINE-TZ.md, раздел 4; страница /kit/?l=урок): текст для движка презентаций.
 // Берётся файл старой презентации урока (в нём слайды и их свои виды), после него идёт сборка: какие слайды оставить,
 // в каком порядке, какие новые добавить. Только преподавателю: в файле ответы.
-export async function deckScript(lessonId, { budget } = {}) {
+// group: презентация под группу. Движок смотрит ответы её учеников: навык из прошлых уроков, без которого сегодняшние не понять
+// и который группа не знает, он ставит в начало (объяснение заново или вопрос с обсуждением), а время сцен считает по темпу группы.
+export async function deckScript(lessonId, { budget, group } = {}, now = Date.now()) {
   const P = await pack();
-  const d = kit.deck(P, lessonId, { budget: Number(budget) > 0 ? Number(budget) : undefined });
+  let opts = { budget: Number(budget) > 0 ? Number(budget) : undefined };
+  if (group && P.lessons[lessonId]) {
+    const g = await groups.get(group);
+    const [taught, pace, { list }] = [taughtOf(P, await program(g.id, now)), await paceOf(g.id, now), await groupStates(P, g, now)];
+    const b = kit.bridges(P, lessonId, { students: list.map((x) => x.states), taught, pace });
+    opts = { ...opts, pace, before: b.before, why: b.why, notReady: b.notReady, group: g.title, seed: g.id + '|' + lessonId };
+  }
+  const d = kit.deck(P, lessonId, opts);
   if (!d) return null;
   const base = d.from ? lessonSource(d.from, 'full') : '';
   if (base == null) return null;
@@ -253,7 +262,8 @@ export async function deckScript(lessonId, { budget } = {}) {
   const find = (f) => old.find(f);
   const pick = (x) => (x.cover ? find((s) => s.type === 'cover') || { type: 'cover' } : x.end ? find((s) => s.type === 'end') || { type: 'end' }
     : x.slide ? x.slide : (x.practice ? find((s) => s.type === 'practice' && s.practice === x.practice) : old[x.at]));
-  const timed = (x) => { const s = pick(x); return s && x.minutes ? Object.assign({}, s, { minutes: x.minutes }) : s; }; // минуты: по плану движка для этой группы
+  // минуты: по плану движка для этой группы; atom: название навыка, из карточки которого собран слайд
+  const timed = (x) => { const s = pick(x); return s && (x.minutes || x.atom) ? Object.assign({}, s, x.minutes ? { minutes: x.minutes } : null, x.atom ? { atom: x.atom } : null) : s; };
   L.slides = D.slides.map(timed).filter(Boolean);
   Object.assign(L, D.meta, { kit: true });
 })();

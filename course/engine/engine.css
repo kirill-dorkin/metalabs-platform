@@ -3688,11 +3688,30 @@ body.light .kx-m{box-shadow:0 0 0 2px #9ccc1f}
 .m-flow .kx-moves button{padding:14px 20px}
 .m-flow .kx-timer .minutes{font-size:72px}
 .m-flow .kx-boxes{padding:20px}
+/* «Состав урока» в боковом списке слайдов (вне холста: размеры в обычных точках): расклад 90 минут, причины решений движка, слайды по понятиям */
+.kx-plan{display:grid;gap:10px;padding:4px 10px 14px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+/* в собранной презентации панель выше нижней панели управления: в окне шириной 700–1100 они пересекались, кнопки листания ложились на список */
+.is-kit .overlay{z-index:42}
+/* четыре части урока в один ряд по порядку; ширина части по её подписи: «объяснение» длиннее, чем «тест», и в равные клетки не помещалось */
+.kx-plan-row{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:12px}
+.kx-plan-row span{display:grid;gap:3px}
+.kx-plan-row b{font:700 20px/1.1 var(--sans);font-variant-numeric:tabular-nums}
+.kx-plan-row i{font:500 12px/1.2 var(--sans);font-style:normal;color:var(--muted)}
+.kx-plan p,.kx-plan li{margin:0;font:500 13px/1.45 var(--sans);color:var(--soft)}
+.kx-plan ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.kx-ol{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.kx-ol-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 10px 2px}
+.kx-ol-head b{font:700 14px/1.3 var(--sans)}
+.kx-ol-head span{font:500 12px/1.3 var(--sans);font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.outline-list button em{display:block;font:500 12px/1.3 var(--sans);font-style:normal;color:var(--muted)}
+.kx-go{display:flex;flex-wrap:wrap;gap:16px} /* две кнопки обложки одним рядом и в узком окне: стопкой они были разной ширины */
+.kx-start .secondary.cover-start{background:var(--surface)}
 /* просмотр собранной презентации в узком окне: две кнопки внизу (нижней панели со стрелками в телефонном виде нет) */
 .kit-nav{display:none}
 .m-flow .kit-nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:45;display:flex;align-items:center;gap:8px;padding:8px;border-radius:18px;background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 12px 36px -10px #0005,inset 0 0 0 1px var(--line-2)}
+body:has(.overlay:not([hidden])) .kit-nav{display:none} /* открыта панель («Состав урока», меню): кнопки листания под ней не нужны и её низ не закрывают */
 .kit-nav button{min-width:48px;min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);font:700 16px var(--sans);color:var(--ink);touch-action:manipulation;transition:transform .12s cubic-bezier(.23,1,.32,1)}
 .kit-nav button.main{flex:1;border-color:transparent;background:var(--accent);color:var(--on-accent)}
 .kit-nav button:active{transform:scale(.97)}
-.kit-nav span{min-width:64px;text-align:center;font:600 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.kit-nav #kitCount{min-width:72px;padding:0 10px;font:600 14px var(--mono);color:var(--soft);font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.kx-m,.kx-new,.kx-row.moved code{animation:none}.kx-tab,.kx-part,.kx-row,.kx-point,.kx-plus>i,.kx-steps button,.kit-nav button{transition:none}.kx-tab:active,.kx-part:active,.kx-row:active,.kit-nav button:active{transform:none}}

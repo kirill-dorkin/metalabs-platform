@@ -88,12 +88,13 @@ export function replan(scenes, { budget, shown = [], elapsed = 0, pace = 1, fact
 
 // Тест урока: сначала по одному упражнению на каждый навык, потом по второму, пока есть время. Только быстрые виды
 // (выбрал, собрал). later: навыки, которым места не хватило, они первыми попадут в тренировку ученика.
-export function lessonTest(pack, lesson, { minutes, seed = lesson.id } = {}) {
+//   skip: навыки, которые сегодня не объяснили (объяснение сократили, они ушли в «продолжим на следующем уроке»): в тест не входят
+export function lessonTest(pack, lesson, { minutes, seed = lesson.id, skip = [] } = {}) {
   const rand = rng('test:' + seed);
   const fast = (it) => it && strength(it.how) <= strength('build');
   // тест идёт до практики: навык, которому учит только задание с подсказками, в тест не входит
   const shown = new Set(lesson.scenes.flatMap((s) => s.skills || []));
-  const later0 = new Set((lesson.practice || []).filter((t) => t.step === 'guided').flatMap((t) => t.skills || []).filter((id) => !shown.has(id)));
+  const later0 = new Set([...skip, ...(lesson.practice || []).filter((t) => t.step === 'guided').flatMap((t) => t.skills || []).filter((id) => !shown.has(id))]);
   const bySkill = lesson.skills.filter((id) => !later0.has(id)).map((id) => ({ id, items: shuffle(lesson.items.map((i) => pack.items[i]).filter((it) => fast(it) && it.skill === id), rand) }));
   const items = [], later = [];
   let used = 0;
@@ -136,7 +137,7 @@ export function lessonPlan(pack, lessonId, { budget, pace = 1, facts = {}, befor
   return {
     lesson: { id: lesson.id, name: lesson.name, title: lesson.title, legacy: !!lesson.legacy },
     budget: B, pace, timeline: tl, presentation,
-    test: lessonTest(pack, lesson, { minutes: f.test, seed: seed || lesson.id }),
+    test: lessonTest(pack, lesson, { minutes: f.test, seed: seed || lesson.id, skip: presentation.cut }),
     practice: practicePlan(lesson, tl.parts[3].minutes),
     closing: lesson.scenes.filter((s) => s.role === 'sum'), // итог: показывается в конце практики
     why,

@@ -332,3 +332,50 @@ test('презентация урока, собранная движком: пр
     assert.equal((await call('GET', '/api/kit/deck/start/x.js')).data, 'window.LESSON_ACCESS = { denied: true, missing: true };');
   } finally { learn._setPack(null); server.close(); }
 });
+
+// 25.11 презентация под группу (docs/SCENARIOS.md): группа идёт на HTML #2, а понятие «Элемент» из первого урока не знает.
+// Преподаватель открывает урок для этой группы: движок сам ставит в начало слайд из карточки навыка и вопрос, причина названа.
+test('презентация под группу: понятие прошлого урока группа не знает → в начале урока слайд из карточки навыка и вопрос, в «Составе урока» причина', async () => {
+  const vm = await import('node:vm');
+  const { call, server } = await startServer();
+  try {
+    learn._setPack(null); // настоящий пакет курса
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Повторение-' + Math.random().toString(36).slice(2, 6), position: 'html/02', students: 'Асанова Алина\nБеков Тимур' })).data;
+    const tokens = [];
+    for (const st of g.students) tokens.push((await call('POST', `/api/teacher/students/${st.id}/report-link`, {})).data.token);
+    const url = `/api/teacher/groups/${g.id}/kit/deck/html/02.js`;
+    const run = async (path) => { const ctx = { window: {} }; vm.runInNewContext((await call('GET', path)).data, ctx, { timeout: 3000 }); return ctx.window; };
+    const recall = (L) => [...L.slides].filter((x) => /^Вспомнить/.test(x.tag || '')); // копия: массив из другого контекста выполнения с обычным не сравнить
+
+    // ответов учеников ещё нет: движок ничего не добавляет («не знают» без данных утверждать нельзя), урок подписан группой
+    const plain = (await run(url)).LESSON;
+    assert.equal(plain.plan.group, g.title);
+    assert.deepEqual(recall(plain), []);
+    assert.equal(plain.plan.parts.reduce((a, p) => a + p.minutes, 0), 90);
+
+    // оба ученика в тренировке ошиблись в вопросе «чем элемент отличается от тега»
+    for (const t of tokens) assert.equal((await call('POST', `/api/me/${t}/learn/answer`, { item: 'start/01#el3', answer: 'не знаю' }, stu)).data.ok, false);
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const L = (await run(url)).LESSON;
+    assert.deepEqual(recall(L).map((x) => [x.type, x.tag, x.section]), [['stage', 'Вспомнить', 'Элемент'], ['quiz', 'Вспомнить', 'Элемент']], 'опорный слайд навыка и его вопрос классу, оба из карточки навыка');
+    assert.deepEqual([L.slides[0].type, L.slides[1].tag, L.slides[2].tag], ['cover', 'Вспомнить', 'Вспомнить'], 'повторение стоит сразу после обложки, до нового материала');
+    assert.equal(L.slides[1].title, '<em>Тег</em> и <em>элемент</em>: не одно и то же');
+    assert.match(L.plan.why[0], /«Элемент» знают 0% группы: в начало урока поставлено объяснение заново/);
+    assert.equal(L.plan.parts.reduce((a, p) => a + p.minutes, 0), 90, 'урок по-прежнему 90 минут');
+    assert.ok(L.plan.parts[0].minutes <= 40 && L.plan.parts[3].minutes >= 30, 'объяснение не больше 40 минут, практике не меньше 30');
+    assert.ok(L.slides.length > plain.slides.length - 6 && typeof L.views === 'object', 'остальной урок на месте');
+    // та же презентация без группы: повторения нет
+    assert.deepEqual(recall((await run('/api/kit/deck/html/02.js')).LESSON), []);
+    // один из двоих ответил верно на другое упражнение того же навыка: знает половина → только вопрос с обсуждением в парах
+    assert.equal((await call('POST', `/api/me/${tokens[0]}/learn/answer`, { item: 'start/01#el2', answer: '<p>Привет</p>' }, stu)).data.ok, true);
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const half = (await run(url)).LESSON;
+    assert.deepEqual(recall(half).map((x) => [x.type, x.tag]), [['quiz', 'Вспомнить: обсудите в парах']]);
+    assert.match(half.plan.why[0], /«Элемент» знают 50% группы: в начало поставлен вопрос с обсуждением в парах/);
+    assert.equal((await run(`/api/teacher/groups/${g.id}/kit/deck/html/99.js`)).LESSON_ACCESS.missing, true);
+    assert.equal((await call('GET', '/api/teacher/groups/нет-такой/kit/deck/html/02.js')).status, 404);
+    await call('POST', '/api/teacher/logout');
+    assert.equal((await call('GET', url, undefined, stu)).status, 401, 'без входа преподавателя презентация группы не отдаётся');
+  } finally { learn._setPack(null); server.close(); }
+});

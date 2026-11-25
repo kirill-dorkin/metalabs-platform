@@ -185,9 +185,14 @@ test('подстройка: «мостик» не вытесняет обяза�
 });
 
 test('подстройка: у урока без записанных предпосылок берутся навыки прошлых уроков, где у группы ошибки или истёк срок', () => {
-  const st = Array.from({ length: 10 }, () => states(pack, [ans('tea.brew', 0, false, 'write')], T0 + DAY));
-  const r = bridges(pack, 'tea/01', { students: st, taught: ['tea/02'] });
+  const s = mini();
+  s.skills[1].needs = []; // так у старых уроков: от чего зависят навыки, не записано
+  const old = compile(s).pack;
+  const st = Array.from({ length: 10 }, () => states(old, [ans('tea.brew', 0, false, 'write')], T0 + DAY));
+  const r = bridges(old, 'tea/01', { students: st, taught: ['tea/02'] });
   assert.equal(r.before[0].skills[0], 'tea.brew');
+  // 25.11 предпосылки записаны: «мостик» строится только к ним. Навык, от которого сегодняшние не зависят, в начало урока не ставится
+  assert.deepEqual(bridges(pack, 'tea/01', { students: st, taught: ['tea/02'] }).before, []);
 });
 
 test('практика: кто верно ответил по всем навыкам урока, начинает сам; остальные с подсказками', () => {

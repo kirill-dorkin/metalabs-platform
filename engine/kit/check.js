@@ -111,7 +111,8 @@ export function check(source, { run } = {}) {
       if (!host || !home.has(s.id) || home.get(s.of)?.[0] !== home.get(s.id)[0]) err(w, `of: главного навыка «${s.of}» нет в этом уроке`);
       else if (host.of !== undefined) err(w, `of: «${s.of}» сам записан частью другого навыка`);
     }
-    if (s.explain !== undefined) for (const [level, where, text] of explainIssues(s, { alias: lessonById.get(home.get(s.id)?.[0])?.alias })) (level === 'error' ? err : warn)(where, text);
+    if (s.explain !== undefined) for (const [level, where, text] of explainIssues(s, { alias: lessonById.get(home.get(s.id)?.[0])?.alias || course.alias })) (level === 'error' ? err : warn)(where, text);
+    if (s.items !== undefined && !Array.isArray(s.items)) err(w, 'items: упражнения навыка это список');
     if (!KINDS[s.kind]) err(w, `kind: вид навыка (${Object.keys(KINDS).join(', ')})`);
     if (!String(s.can || '').trim()) err(w, 'нет описания «что умеет ученик» (can)');
     else if (low(s.can) === low(s.title)) err(w, 'can повторяет title: напишите, что ученик делает, одним предложением с глаголом');

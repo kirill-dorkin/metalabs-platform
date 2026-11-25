@@ -2291,6 +2291,22 @@ test('презентация урока, собранная движком: пе
   assert.deepEqual(await txt('.kx-goal b'), ['Тег', 'Элемент', 'Вложенность', 'Табуляция', 'Редактор кода', 'IDE']);
   assert.ok(await evaluate(`/Сегодня разберём/i.test(document.querySelector("${active}").innerText) && /что это и зачем нужен/.test(document.querySelector("${active}").innerText) && !!document.querySelector("${active} [data-action='next-slide']")`), 'обложка: «Сегодня разберём», вопросы, кнопка «Начать урок»');
 
+  // 25.11 «Состав урока» (Кирилл: «…а были конкретные навыки атомарные и презентацию собрал движок»): преподаватель видит, как
+  // урок собран: расклад 90 минут, навыки урока по порядку, у каждого свои слайды и минуты; может перейти к любому слайду
+  await evaluate(`document.querySelector("${active} [data-action='outline']").click()`);
+  assert.ok(await waitFor('!document.getElementById("outlineOverlay").hidden'), 'кнопка на обложке открыла «Состав урока»');
+  const comp = await evaluate(`(() => { const o = document.getElementById("outlineOverlay"), t = (sel) => [...o.querySelectorAll(sel)].map((e) => e.textContent.trim());
+    return { head: o.querySelector("h2").textContent, parts: t(".kx-plan-row b"), names: t(".kx-plan-row i"), groups: t(".kx-ol-head b"), mins: t(".kx-ol-head span"), slides: o.querySelectorAll("[data-slide]").length, text: o.querySelector(".kx-plan p").textContent, tags: t("[data-slide] em").slice(0, 3) }; })()`);
+  assert.deepEqual([comp.head, comp.parts, comp.names], ['Состав урока', ['40', '10', '10', '30'], ['объяснение', 'тест', 'перерыв', 'практика']]);
+  assert.deepEqual(comp.groups, ['Обложка', 'Тег', 'Закрывающий тег', 'Элемент', 'Пустой элемент', 'Вложенность', 'Родитель и дочерние', 'Порядок закрытия', 'Табуляция', 'Настоящие имена тегов', 'Редактор кода', 'IDE', 'Тест', 'Перерыв', 'Практика', 'Итог'],
+    'слайды идут по атомарным навыкам урока: 11 навыков объясняет презентация');
+  assert.deepEqual(comp.mins.slice(1, 4), ['6,5 мин · 4 слайда', '3 мин · 2 слайда', '3 мин · 2 слайда']);
+  assert.equal(comp.mins.slice(1, 12).reduce((a, m) => a + Number(m.split(' мин')[0].replace(',', '.')), 0), 40, 'минуты навыков в сумме дают время объяснения');
+  assert.deepEqual([comp.slides, comp.tags], [33, ['Зачем', 'Сначала логика', 'Новое понятие']], 'у слайда подписано, что это за ход объяснения');
+  assert.match(comp.text, /Урок 90 минут\. Слайды собраны движком из навыков урока\. Понятий 6, навыков 15: 11 объясняет презентация, 4 учит практика по шагам \(Файл страницы и расширение \.html, Папка проекта, Открыть папку в VS Code, Правка, сохранить, обновить\)\./);
+  await evaluate('document.querySelector("#outlineList [data-slide=\'11\']").click()');
+  assert.ok(await waitFor(`document.getElementById("outlineOverlay").hidden && document.querySelector("${active}")?.getAttribute("aria-label") === "Слайд 12 из 33"`), 'строка списка открывает свой слайд');
+
   // «Зачем»: слева файл с тремя строками текста, справа переключается: как страницу видим мы и что покажет браузер.
   // Во втором состоянии страница настоящая: браузер показал текст без меток одной строкой. Файл слева при этом не меняется
   await at(2);
@@ -2392,6 +2408,12 @@ test('презентация урока, собранная движком: пе
     await sleep(600);
     assert.ok(await waitFor('document.body.classList.contains("m-flow") && document.querySelector(".slide.active")?.getAttribute("aria-label") === "Слайд 3 из 33"'), 'телефонный вид');
     assert.ok(await evaluate('(() => { const n = document.querySelector(".kit-nav"), b = document.getElementById("kitNext"); return getComputedStyle(n).display === "flex" && b.getBoundingClientRect().height >= 44 && document.getElementById("kitCount").textContent === "3 / 33"; })()'), 'внизу «назад», номер слайда и «Дальше»');
+    await evaluate('document.getElementById("kitCount").click()');
+    assert.ok(await waitFor('!document.getElementById("outlineOverlay").hidden'), 'номер слайда открывает «Состав урока»');
+    // панель выезжает за 0,2 секунды: размеры смотрим, когда она встала на место. Подписи частей урока не налезают друг на друга
+    assert.ok(await waitFor('(() => { const p = document.querySelector("#outlineOverlay .side-panel").getBoundingClientRect(), cells = [...document.querySelectorAll(".kx-plan-row span")].map((c) => c.getBoundingClientRect()); return p.left >= 0 && p.right <= innerWidth + 1 && cells.at(-1).right <= p.right && cells.every((c, i) => !i || c.left >= cells[i - 1].right) && document.documentElement.scrollWidth <= innerWidth + 1; })()'), '«Состав урока» помещается в узкое окно');
+    await evaluate('document.querySelector("#outlineOverlay .close-btn").click()');
+    assert.ok(await waitFor('document.getElementById("outlineOverlay").hidden'));
     for (let k = 2; k <= 4; k++) { await evaluate('document.getElementById("kitNext").click()'); assert.ok(await waitFor(`/Шаг ${k} \\/ 4/i.test(document.querySelector(".slide.active .pane-heading").textContent)`), 'Дальше: шаг ' + k); }
     await evaluate('document.getElementById("kitNext").click()');
     assert.ok(await waitFor('document.querySelector(".slide.active")?.getAttribute("aria-label") === "Слайд 4 из 33"'), 'шаги кончились: «Дальше» открыла следующий слайд');
@@ -2402,6 +2424,8 @@ test('презентация урока, собранная движком: пе
       if (!(await evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))) wide.push(n);
     }
     assert.deepEqual(wide, [], 'ни один слайд не уезжает вбок на телефоне');
+    await evaluate('location.hash = "#1"');
+    assert.ok(await waitFor('(() => { const b = [...document.querySelectorAll(".slide.active .kx-go button")].map((e) => e.getBoundingClientRect()); return b.length === 2 && Math.abs(b[0].top - b[1].top) < 2 && b[1].right <= innerWidth; })()'), 'обложка в узком окне: «Начать урок» и «Состав урока» стоят одним рядом');
     await evaluate('location.hash = "#30"');
     assert.ok(await waitFor('(() => { const b = document.querySelector(".slide.active .kx-steps li button"); if (!b) return false; const i = b.querySelector("i").getBoundingClientRect(), t = b.querySelector("span").getBoundingClientRect(); return t.left >= i.right && Math.abs(t.top - i.top) < 30; })()'), 'шаг задания: номер слева, текст справа от него');
     assert.deepEqual(errors(), []);
@@ -2411,6 +2435,22 @@ test('презентация урока, собранная движком: пе
   assert.equal(html.filter(([t]) => t === 'practice').length, 2);
   await evaluate('location.hash = "#16"');
   assert.ok(await waitFor('document.querySelector(".slide.active a[href$=\'/html/01/materials/joint.zip\']")'), 'файлы практики открываются от корня сайта, а не от адреса страницы просмотра');
+  // 25.11 урок под группу: оба ученика группы в тренировке ошиблись в «Элементе» из первого урока. Преподаватель открывает
+  // HTML #2 для этой группы: сразу после обложки стоит слайд из карточки навыка и его вопрос, в «Составе урока» названа причина
+  const g2 = await call('POST', '/api/teacher/groups', { title: 'Повторение UI', students: 'Асанова Алина\nБеков Тимур', position: 'html/02' });
+  for (const st of g2.students) { const link = await call('POST', `/api/teacher/students/${st.id}/report-link`, {}); await call('POST', `/api/me/${encodeURIComponent(link.token)}/learn/answer`, { item: 'start/01#el3', answer: 'не знаю' }); }
+  await open(`/kit/?l=html/02&g=${g2.id}#2`);
+  assert.ok(await waitFor(`(() => { const s = document.querySelector("${active}"); return !!s && s.classList.contains("type-stage") && /вспомнить/i.test(s.innerText) && s.querySelectorAll(".kx-tab").length === 2; })()`), 'слайд 2: «Вспомнить», живой слайд из карточки навыка «Элемент»');
+  assert.ok(await evaluate(`(() => { const s = document.querySelector("${active}"); return s.scrollHeight <= s.clientHeight + 2 && s.scrollWidth <= s.clientWidth + 2; })()`), 'слайд повторения не обрезан');
+  await evaluate('location.hash = "#3"');
+  assert.ok(await waitFor(`(() => { const s = document.querySelector("${active}"); return s.classList.contains("type-quiz") && /вспомнить/i.test(s.innerText) && /Что здесь элемент/.test(s.innerText); })()`), 'слайд 3: вопрос классу из той же карточки');
+  await evaluate('document.getElementById("outlineBtn").click()');
+  assert.ok(await waitFor('/Собрано для группы «Повторение UI»/.test(document.querySelector("#outlineOverlay .kx-plan")?.innerText || "") && /«Элемент» знают 0% группы: в начало урока поставлено объяснение заново/.test(document.querySelector("#outlineOverlay .kx-plan").innerText)'), '«Состав урока» называет группу и причину повторения');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#outlineOverlay .kx-ol-head b")].slice(0, 2).map((e) => e.textContent)'), ['Обложка', 'Элемент']);
+  assert.deepEqual(errors(), []);
+  // чужая или несуществующая группа: страница уходит в кабинет
+  await open('/kit/?l=html/02&g=net-takoy');
+  assert.ok(await waitFor('location.pathname === "/teacher/"'), 'группы нет: кабинет преподавателя');
   // без входа преподавателя страница уходит в кабинет (там вход): слайды с ответами не показываются
   await open('/kit/?l=html/01', { teacher: false });
   assert.ok(await waitFor('location.pathname === "/teacher/"'), 'без входа: кабинет преподавателя');

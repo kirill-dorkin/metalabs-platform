@@ -7,6 +7,7 @@
   "memory": { "days": [7, 21, 63, 189] },
   "daily": { "minutes": 10 },
   "rating": true,
+  "alias": {"заголовок": "h1", "текст": "p", "кнопка": "button", "секция": "section", "блок": "div", "картинка": "img"},
   "legacy": { "lessons": "../../course", "banks": "../../engine/banks/index.js" },
   "tracks": [
     { "id": "start", "name": "Старт" },
