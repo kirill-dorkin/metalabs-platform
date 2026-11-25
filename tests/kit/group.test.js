@@ -90,6 +90,25 @@ test('разбор вопросов: слишком трудный и «слом
   assert.deepEqual(flaggedOf(st).sort(), ['broken', 'hard']);
 });
 
+// 26.11 «всё с одного источника»: тестирование спрашивает только то, чему учили всех
+test('тестирование: вопросы на дополнительный навык и на навык следующих уроков в состав не идут, остаются в запасе', () => {
+  const p2 = structuredClone(pack), extra = p2.items['tea/02#b1'].skill;
+  p2.skills[extra].extra = true; // навык стал дополнительным: группа могла его не проходить
+  const mine = Object.values(p2.items).filter((it) => it.skill === extra).map((it) => it.id);
+  const plan = examPlan(p2, 't1');
+  assert.ok(mine.length && !plan.parts[0].items.some((id) => mine.includes(id)), 'вопросов на дополнительный навык в тестировании нет');
+  assert.deepEqual(plan.left.map((x) => x.id).sort(), [...mine].sort(), 'они названы: остались в запасе');
+  assert.ok(plan.left.every((x) => x.skills.includes(extra)));
+  assert.ok(plan.why.some((w) => w.startsWith('В тестирование идут только обязательные навыки пройденных уроков. В запасе остались вопросы')));
+  assert.deepEqual(examPlan(pack, 't1').left, [], 'пока все навыки обязательные, в запасе ничего не остаётся');
+  // настоящий курс: у вопроса банка навык курса; задача с критерием на дополнительный навык в первое тестирование не идёт
+  assert.deepEqual(full.pool.find((e) => e.id === 'html:t01-tag').skills, ['html.tag']);
+  assert.equal(full.pool.filter((e) => !e.skills).length, 0, 'все вопросы и задачи банков привязаны к навыкам');
+  const t1 = examPlan(full, 't1');
+  assert.deepEqual(t1.left.filter((x) => x.kind === 'task').map((x) => x.id), ['html:p1-profile', 'html:p4-catalog', 'html:p5-position', 'html:p6-form']);
+  assert.deepEqual(t1.left.find((x) => x.id === 'html:p1-profile').skills, ['html.link.blank']);
+});
+
 test('Full Stack: все семь тестирований помещаются в урок и вдвое короче прежних', () => {
   for (const id of Object.keys(full.exams)) {
     const p = examPlan(full, id);

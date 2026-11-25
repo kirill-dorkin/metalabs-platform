@@ -42,7 +42,7 @@ test('семь тестирований курса зарегистрирова�
     assert.equal(b.duration, 80, b.id + ': окно тестирования 50 минут на вопросы и 30 на код');
     assert.ok(st.minutes <= 80 / 1.5 + 1, `${b.id}: расчётное время ${st.minutes} мин не больше двух третей окна`);
     assert.ok(st.questions >= 30 && st.questions <= 45, `${b.id}: вопросов ${st.questions}`);
-    assert.ok(st.practice >= 1 && st.practice <= 2, `${b.id}: задач на код ${st.practice}`);
+    assert.ok(st.practice >= 1 && st.practice <= 3, `${b.id}: задач на код ${st.practice}`); // сколько помещается в расчётное время кода (20 минут)
     assert.ok(b.topics.length && b.topics.every((t) => b.items.some((q) => q.topic === t.id || (q.checks || []).some((c) => c.topic === t.id))), b.id + ': в итогах только темы заданий этого тестирования');
   }
   assert.deepEqual(EXAM_BY_ID.t1.needs, { start: 2, html: 13 });
@@ -141,4 +141,45 @@ test('сборное тестирование 2 открывается посл�
   const no = await call('POST', '/api/teacher/sessions', { groupId: g2.id, block: 't2' });
   assert.equal(no.status, 409);
   assert.match(no.data.error, /Git & GitHub 1 из 4/);
+});
+
+// 26.11 (Кирилл: «чтобы учитывалось тестирование… после него пара уроков с повторением плохо усвоенных навыков была и прям написано было
+// у группы, какой процент по этим навыкам был… всё с одного источника»): docs/SCENARIOS.md, docs/STANDARD.md 2.12
+test('итог тестирования идёт в навыки: вопрос привязан к навыку курса; урок повторения считает проценты группы по тестированию', async () => {
+  const { pack } = await import('../../server/services/learn.js');
+  const P = await pack();
+  // всё из одного источника: в составе тестирования нет вопросов на дополнительные навыки и на навыки следующих уроков
+  const order = new Map(P.roadmap.filter((p) => p.kind === 'lesson').map((p, i) => [p.lesson, i]));
+  const byId = new Map(P.pool.map((e) => [e.id, e]));
+  for (const b of KIT) {
+    const limit = Math.max(...[...P.exams[b.id].lessons, ...P.exams[b.id].again].map((l) => order.get(l)));
+    const taken = b.items.map((it) => P.pool.find((e) => e.id.endsWith(':' + it.id)));
+    assert.ok(taken.every((e) => e?.skills?.length), `${b.id}: у каждого задания есть навык`);
+    assert.ok(taken.every((e) => e.skills.every((id) => !P.skills[id].extra && order.get(P.skills[id].lesson) <= limit)), `${b.id}: только обязательные навыки пройденных уроков`);
+  }
+  assert.ok(byId.get('html:p1-profile').skills.includes('html.link.blank') && !EXAM_BY_ID.t1.items.some((it) => it.id === 'p1-profile'), 'задача с критерием на дополнительный навык осталась в запасе');
+
+  const g = (await call('POST', '/api/teacher/groups', { title: 'Итог в навыки', students: 'Жумабаев Эрлан Маратович\nИсаева Мээрим Кубановна\nКасымов Данияр Русланович', position: 'js/13' })).data;
+  const s = (await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 't3' })).data;
+  const db = await getDb(), bank = EXAM_BY_ID.t3;
+  const strict = P.pool.find((e) => e.id === 'js:j02-strict'); // вопрос про ===: навык «Строгое равенство»
+  assert.deepEqual(strict.skills, ['js.strict']);
+  const write = async (lastName, firstName, middleName, spoil) => {
+    const pin = (await db.get('SELECT pin FROM students WHERE group_id = ? AND last_name = ?', [g.id, lastName])).pin;
+    const token = (await call('POST', '/api/exam/join', { code: s.code, lastName, firstName, middleName, confirm: true, device: 'kit-' + lastName, pin })).data.token;
+    await call('POST', '/api/exam/start', {}, { token });
+    const layout = JSON.parse((await db.get('SELECT layout FROM exam_attempts WHERE token = ?', [token])).layout);
+    const answers = Object.fromEntries(layout.items.map((e) => [e.id, correctAnswer(e, bank)]));
+    spoil(answers, layout);
+    await call('PUT', '/api/exam/answers', { answers, rev: 1 }, { token });
+    assert.equal((await call('POST', '/api/exam/finish', {}, { token })).status, 200);
+  };
+  const wrong = (answers, layout) => { const e = layout.items.find((x) => x.id === 'j02-strict'); answers[e.id] = (correctAnswer(e, bank) + 1) % e.perm.length; };
+  await write('Жумабаев', 'Эрлан', 'Маратович', wrong);                                   // ошибся в вопросе про ===
+  await write('Исаева', 'Мээрим', 'Кубановна', (answers) => { delete answers['j02-strict']; }); // не успела ответить: в навык не идёт
+  // третий ученик тестирование не писал
+  const r = (await call('GET', `/api/teacher/groups/${g.id}/kit/review/t3`)).data;
+  assert.deepEqual([r.source, r.wrote, r.students], ['exam', 2, 3], 'проценты по итогам тестирования; писали двое из трёх');
+  assert.deepEqual([r.weak, r.presentation.blocks[0].skill, r.presentation.blocks[0].percent], [1, 'js.strict', 0], 'слабый навык один: тот, где ошиблись; пропущенный вопрос не считается ошибкой');
+  assert.ok(r.asked > 20, 'по остальным навыкам тестирования у группы есть ответы, и они сданы');
 });

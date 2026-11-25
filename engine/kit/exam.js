@@ -11,7 +11,7 @@ export function examFrame(lesson) {
 // Запас заданий: банк курса (pack.pool) или, если банка нет, упражнения уроков (узнал 1, собрал 2, написал 3)
 export function poolOf(pack) {
   if (pack.pool) return pack.pool;
-  return Object.values(pack.items).map((it) => ({ id: it.id, topic: it.lesson, topicTitle: pack.lessons[it.lesson].title, lessons: [it.lesson], kind: 'question', level: Math.min(3, strength(it.how) + 1), minutes: it.minutes }));
+  return Object.values(pack.items).map((it) => ({ id: it.id, skills: [it.skill], topic: it.lesson, topicTitle: pack.lessons[it.lesson].title, lessons: [it.lesson], kind: 'question', level: Math.min(3, strength(it.how) + 1), minutes: it.minutes }));
 }
 
 // Сколько уроков каждого направления группа должна пройти до тестирования: { js: 12 } (и уроки, которые оно повторяет)
@@ -38,10 +38,16 @@ export function examPlan(pack, examId, { results = null, flagged = [], seed = ex
   const lastOf = (e) => e.lessons.reduce((a, b) => (order.get(b) > order.get(a) ? b : a));
   const fresh = new Set(exam.lessons), old = new Set(exam.again), skip = new Set(flagged);
   const topics = new Map();
+  // Тестирование спрашивает то, чему учили. Вопрос или задача на дополнительный навык (группа могла его не проходить)
+  // или на навык из урока после тестирования в состав не идёт: остаётся в запасе банка (docs/STANDARD.md, 2.12)
+  const limit = Math.max(...[...exam.lessons, ...exam.again].map((l) => order.get(l) ?? -1));
+  const untaught = (e) => (e.skills || []).filter((id) => pack.skills[id] && (pack.skills[id].extra || (order.get(pack.skills[id].lesson) ?? Infinity) > limit));
+  const left = [];
   for (const e of poolOf(pack)) {
     if (skip.has(e.id) || e.reserve) continue;
     const last = lastOf(e), kind = fresh.has(last) ? 'new' : old.has(last) ? 'again' : null;
     if (!kind) continue;
+    if (untaught(e).length) { left.push(e); continue; }
     const t = topics.get(e.topic) || topics.set(e.topic, { id: e.topic, title: e.topicTitle, again: kind === 'again', at: order.get(last), questions: [], tasks: [] }).get(e.topic);
     (e.kind === 'task' ? t.tasks : t.questions).push(e);
   }
@@ -95,8 +101,12 @@ export function examPlan(pack, examId, { results = null, flagged = [], seed = ex
   const why = [`Вопросов ${questions.length} на ${round1(used)} мин расчётных в окне ${f.questions} мин, задач на код ${tasks.length} на ${round1(code)} мин в окне ${f.code} мин: запас времени в ${SPARE} раза.`];
   const back = weak.filter((t) => questions.some((q) => q.topic === t.id));
   if (results && exam.again.length) why.push(`Из прошлого материала взяты темы, где группа набрала меньше ${MASTERY * 100}%: ${back.map((t) => t.title).join('; ') || 'таких нет'}. Освоенные не повторяем: ${known.map((t) => t.title).join('; ') || 'нет'}.`);
+  if (left.length) {
+    const names = (e) => untaught(e).map((id) => pack.skills[id].title).join(', ');
+    const tasks = left.filter((e) => e.kind === 'task');
+    why.push(`В тестирование идут только обязательные навыки пройденных уроков. В запасе остались вопросы (${left.length - tasks.length}) и задачи (${tasks.length}) на дополнительные навыки и на навыки следующих уроков${tasks.length ? ': ' + tasks.map((t) => `«${t.title || t.id}» (${names(t)})`).join('; ') : ''}.`);
+  }
   // задача, один из критериев которой относится к уроку после тестирования: решать методисту (заменить задачу или критерий)
-  const limit = Math.max(...[...exam.lessons, ...exam.again].map((l) => order.get(l) ?? -1));
   for (const t of tasks) {
     const late = (t.needs || []).filter((l) => (order.get(l) ?? Infinity) > limit);
     if (late.length) why.push(`В задаче «${t.title || t.id}» есть критерий из уроков, которые идут после этого тестирования: ${late.map((l) => pack.lessons[l]?.name || l).join(', ')}.`);
@@ -111,6 +121,7 @@ export function examPlan(pack, examId, { results = null, flagged = [], seed = ex
       { kind: 'break', minutes: f.break },
       { kind: 'code', window: f.code, minutes: round1(code), items: tasks.map((t) => t.id) },
     ],
+    left: left.map((e) => ({ id: e.id, kind: e.kind, skills: untaught(e) })),
     blueprint: list.map((t) => ({ topic: t.id, title: t.title, again: t.again, levels: { ...t.took }, tasks: tasks.filter((x) => x.topic === t.id).length })).filter((b) => sum(Object.values(b.levels)) || b.tasks),
     why,
   };

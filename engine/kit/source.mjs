@@ -57,7 +57,7 @@ export async function readSource(dir) {
   if (legacy.banks) {
     const here = path.dirname(path.resolve(dir, legacy.banks));
     const [{ EXAMS }, { LEVELS }] = await Promise.all([import(pathToFileURL(path.resolve(dir, legacy.banks))), import(pathToFileURL(path.join(here, '..', 'exam.js')))]);
-    pool = examPool(EXAMS, LEVELS);
+    pool = examPool(EXAMS, LEVELS, legacy.bankSkills ? json(path.resolve(dir, legacy.bankSkills)) : {});
   }
   return { course, skills, lessons, ...(pool ? { pool } : {}) };
 }

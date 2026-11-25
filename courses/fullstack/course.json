@@ -13,7 +13,7 @@
     "editor": { "title": "VS Code на компьютере", "skill": "start.vscode.install" }
   },
   "alias": {"заголовок": "h1", "текст": "p", "кнопка": "button", "секция": "section", "блок": "div", "картинка": "img"},
-  "legacy": { "lessons": "../../course", "banks": "../../engine/banks/index.js" },
+  "legacy": { "lessons": "../../course", "banks": "../../engine/banks/index.js", "bankSkills": "exam-skills.json" },
   "tracks": [
     { "id": "start", "name": "Старт", "tab": "html" },
     { "id": "html", "name": "HTML&CSS", "goal": "Итоговая работа: своя страница. Шапка с меню, блок с картинкой и текстом, карточки, форма заявки и подвал; открывается на телефоне" },

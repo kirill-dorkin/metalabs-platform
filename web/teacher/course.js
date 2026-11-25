@@ -63,7 +63,7 @@ export async function renderReview(app, [exam, n = '1']) {
     try { d = await api(`/api/teacher/groups/${g}/kit/review/${exam}?part=${part}`); } catch (e) { return `<div class="callout red">${esc(e.message)}</div>`; }
     const taken = d.presentation.blocks;
     return `<p class="note" id="rvWhy">${d.why.map(esc).join(' ')}</p>
-      ${d.asked ? '' : '<p class="note">Ответов этой группы по навыкам тестирования пока нет: проценты появятся после тестов уроков и тестирования.</p>'}
+      <p class="note" id="rvSource">${d.source === 'exam' ? `Проценты посчитаны по итогам тестирования: писали ${d.wrote} из ${d.students}.` : d.asked ? 'Тестирование эта группа ещё не писала: проценты посчитаны по ответам на уроках и в тренажёре.' : 'Ответов этой группы по навыкам тестирования пока нет: проценты появятся после тестов уроков и тестирования.'}</p>
       ${taken.length ? `<h3>Разбираем на этом уроке</h3><div class="list" id="rvTaken">${taken.map(pct).join('')}</div>` : ''}
       ${d.later.length ? `<h3>${part === 1 ? 'На второй урок повторения и в личную тренировку' : 'В личную тренировку'}</h3><div class="list" id="rvLater">${d.later.map(pct).join('')}</div>` : ''}`;
   };

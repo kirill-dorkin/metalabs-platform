@@ -111,6 +111,11 @@ export function check(source, { run } = {}) {
     if (!(e.lessons || []).length) err(`тестирование ${id}`, 'не сказано, какие уроки проверяет (lessons)');
   }
   for (const p of pts) if ((p.kind === 'exam' || p.kind === 'review') && !exams[p.exam]) err('course.json', `карта: тестирования «${p.exam}» нет в exams`);
+  // вопросы и задачи тестирований привязаны к навыкам курса: по ним итог тестирования идёт в навыки (docs/STANDARD.md, 2.12)
+  for (const e of source.pool || []) {
+    if (!e.skills) { warn(`тестирование · ${e.id}`, 'вопрос не привязан к навыку: его итог в навыки не попадёт (exam-skills.json)'); continue; }
+    for (const id of e.skills) if (!skillById.has(id)) err(`тестирование · ${e.id}`, `привязан к навыку «${id}», которого нет в курсе`);
+  }
   if (Number.isInteger(course.total) && pts.length !== course.total) err('course.json', `в карте ${pts.length} пунктов, а в курсе должно быть ${course.total} уроков (total): ${pts.length < course.total ? 'не хватает ' + (course.total - pts.length) : 'лишних ' + (pts.length - course.total)}`);
 
   // ───────── навыки

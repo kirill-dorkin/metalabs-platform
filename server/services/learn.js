@@ -2,13 +2,14 @@
 // движок (engine/kit): что показать, как проверить, какое состояние у навыка, решает движок. LMS и приложение показывают.
 //   ученик: тренировка на сегодня, ответ на упражнение, мои навыки, карта курса, ачивки и рейтинг недели
 //   учитель: план урока, состав тестирования и урок повторения под группу, отчёт по пакету курса
-// Ответы учеников: тесты уроков и голосования (как раньше, skills.js) + упражнения тренировки (таблица kit_answers).
+// Ответы учеников: тесты уроков и голосования (как раньше, skills.js) + упражнения тренировки (таблица kit_answers)
+// + тестирования (таблица exam_attempts: вопрос и критерий задачи идут в навык, к которому привязаны).
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { getDb } from '../db.js';
-import { HttpError } from '../http.js';
+import { HttpError, parseJson as parse } from '../http.js';
 import * as kit from '../../engine/kit/index.js';
 import * as groups from './groups.js';
 import { program, passedLinks } from './program.js';
@@ -47,8 +48,30 @@ export async function answersOf(studentIds) {
   const rows = await db.all(`SELECT student_id, item_id, skill, ok, how, retry, at FROM kit_answers WHERE student_id IN (${studentIds.map(() => '?').join(', ')}) ORDER BY at`, studentIds);
   // навык ответа это навык его упражнения сейчас: урок расписали по навыкам заново, а прежние ответы учеников остались при своих упражнениях
   for (const r of rows) by.get(r.student_id)?.push({ skill: P.items[r.item_id]?.skill || r.skill, at: Number(r.at), ok: !!Number(r.ok), how: r.how, retry: !!Number(r.retry), item: r.item_id });
+  // тестирование: его итог идёт в те же навыки, что уроки и тренировка
+  const done = await db.all(`SELECT student_id, layout, result, finished_at FROM exam_attempts WHERE result IS NOT NULL AND student_id IN (${studentIds.map(() => '?').join(', ')})`, studentIds);
+  for (const a of done) by.get(a.student_id)?.push(...examAnswers(P, a));
   for (const list of by.values()) list.sort((a, b) => a.at - b.at);
   return by;
+}
+
+// Попытка тестирования → ответы по навыкам. Вопрос идёт в навык, к которому он привязан (courses/<курс>/exam-skills.json),
+// критерий задачи на код в свой навык. Вопрос без ответа не считается: «не успел» не значит «не знает».
+// Тестирование курса (t1…) берёт вопросы из банков разделов под теми же именами, поэтому вопрос ищется по короткому имени
+const POOLS = new WeakMap();
+function examAnswers(P, a) {
+  const res = parse(a.result, null), bank = parse(a.layout, {}).bank, at = Number(a.finished_at) || 0;
+  if (!res?.items || !P.pool) return [];
+  if (!POOLS.has(P)) { const m = new Map(); for (const e of P.pool) { const k = e.id.slice(e.bank.length + 1); m.set(k, [...(m.get(k) || []), e]); } POOLS.set(P, m); }
+  const out = [];
+  for (const [qid, r] of Object.entries(res.items)) {
+    if (r.status === 'empty') continue;
+    const list = POOLS.get(P).get(qid) || [], e = list.find((x) => x.bank === bank) || (list.length === 1 ? list[0] : null);
+    if (!e) continue;
+    if (e.checks) { for (const c of r.checks || []) if (e.checks[c.id]) out.push({ skill: e.checks[c.id], at, ok: !!c.ok, how: 'write', exam: bank }); }
+    else for (const skill of e.skills || []) out.push({ skill, at, ok: r.status === 'correct', how: 'pick', exam: bank });
+  }
+  return out;
 }
 
 // Пройденные уроки группы в порядке карты курса. Урок, которого ещё нет в программе групп (карта групп переключается
@@ -261,7 +284,8 @@ export async function examPlan(groupId, examId) {
   return plan;
 }
 
-// Урок повторения: слабые навыки группы по всем её ответам (тесты уроков, голосования, тренировка) в уроках тестирования
+// Урок повторения: слабые навыки группы в уроках тестирования. Проценты считаются по итогам самого тестирования
+// (или полного теста того же раздела); пока группа его не писала, по ответам на уроках и в тренажёре. source говорит, откуда
 export async function reviewPlan(groupId, examId, part = 1, now = Date.now()) {
   const P = await pack(), group = await groups.get(groupId);
   const exam = P.exams[examId];
@@ -269,8 +293,11 @@ export async function reviewPlan(groupId, examId, part = 1, now = Date.now()) {
   const scope = new Set([...exam.lessons, ...exam.again].flatMap((l) => P.lessons[l]?.skills || []));
   const { all, list } = await groupStates(P, group, now);
   const results = {}, items = {};
+  const banks = new Set([examId, ...(P.pool || []).filter((e) => e.lessons.some((l) => exam.lessons.includes(l))).map((e) => e.bank)]);
+  const mine = (a) => scope.has(a.skill) && !a.retry, ofExam = (a) => mine(a) && banks.has(a.exam);
+  const wrote = [...all.values()].filter((list) => list.some(ofExam)).length;
   for (const answers of all.values()) for (const a of answers) {
-    if (!scope.has(a.skill) || a.retry) continue;
+    if (!(wrote ? ofExam(a) : mine(a))) continue;
     (results[a.skill] ||= { n: 0, ok: 0 }); results[a.skill].n++; if (a.ok) results[a.skill].ok++;
     if (a.item) { (items[a.item] ||= { n: 0, ok: 0 }); items[a.item].n++; if (a.ok) items[a.item].ok++; }
   }
@@ -278,7 +305,7 @@ export async function reviewPlan(groupId, examId, part = 1, now = Date.now()) {
   const plan = kit.reviewPlan(P, examId, { results, items, students, pace: await paceOf(group.id, now), part: Number(part) === 2 ? 2 : 1 });
   // для страницы учителя: у навыка название урока, где его проходили
   const named = (b) => ({ ...b, lessonName: P.lessons[P.skills[b.skill]?.lesson]?.name || '' });
-  return { ...plan, group: group.title, presentation: { ...plan.presentation, blocks: plan.presentation.blocks.map(named) }, later: plan.later.map(named) };
+  return { ...plan, group: group.title, source: wrote ? 'exam' : 'answers', wrote, students: group.students.length, presentation: { ...plan.presentation, blocks: plan.presentation.blocks.map(named) }, later: plan.later.map(named) };
 }
 
 // Презентация урока, собранная движком (docs/ENGINE-TZ.md, раздел 4; страница /kit/?l=урок): текст для движка презентаций.

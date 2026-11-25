@@ -94,13 +94,18 @@ export function topicLessons(lesson, track) {
   });
 }
 
-export function examPool(exams, levels) {
-  const pool = [];
+// map: привязка банка к навыкам курса (courses/<курс>/exam-skills.json): умение банка → навык, вопрос → навык, критерий задачи → навык.
+// Вопрос без своей записи берёт навык своего умения. По этим записям итог тестирования идёт в те же навыки, что и уроки
+export function examPool(exams, levels, map = {}) {
+  const pool = [], bySkill = map.skills || {}, byQuestion = map.questions || {}, byCheck = map.checks || {};
   for (const b of exams.filter((x) => !x.legacy && !x.kit)) { // тестирования курса сами собраны из этих банков
     for (const q of [...b.questions, ...b.practice]) {
       if (q.retired) continue;
       const topic = b.topicById[q.topic];
+      const checks = q.type === 'code' ? Object.fromEntries((q.checks || []).map((c) => [c.id, byCheck[`${b.id}:${q.id}:${c.id}`] ?? bySkill[`${b.id}:${b.skillOfCheck(q.id, c.id)}`]]).filter(([, v]) => v)) : null;
+      const skills = checks ? [...new Set(Object.values(checks))] : [byQuestion[`${b.id}:${q.id}`] ?? bySkill[`${b.id}:${b.skillsOfQuestion(q.id)[0]}`]].filter(Boolean);
       pool.push({
+        ...(skills.length ? { skills } : {}), ...(checks ? { checks } : {}),
         id: `${b.id}:${q.id}`, bank: b.id, topic: `${b.id}:${q.topic}`, topicTitle: topic.title, lessons: topicLessons(topic.lesson, b.tracks[0]),
         kind: q.type === 'code' ? 'task' : 'question', level: q.level, minutes: q.minutes || levels[q.level].minutes, ...(q.reserve ? { reserve: true } : {}),
         // у задачи на код критерии могут относиться к другим темам: их уроки тоже должны быть пройдены к тестированию
