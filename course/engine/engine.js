@@ -24,6 +24,7 @@ if (!window.LESSON || (ACCESS && ACCESS.denied)) {
 }
 const L = window.LESSON;
 const TRACKS = {
+  start: { name: 'Старт', short: 'СТАРТ', brand: 'start lab', file: 'index.html', lang: 'html' },
   html: { name: 'HTML&CSS', short: 'HTML', brand: 'html lab', file: 'index.html', lang: 'html' },
   git: { name: 'Git', short: 'GIT', brand: 'git lab', file: 'index.html', lang: 'html' },
   js: { name: 'JavaScript', brand: 'js lab', file: 'script.js', lang: 'js' },
@@ -127,6 +128,7 @@ document.querySelector('.viewport').insertAdjacentHTML('beforeend', '<div class=
 // ───────── Режим «Пройти урок самому» (?self): пояснение к каждому слайду рядом со слайдом
 let SELF = false;
 const LID = L.track + '/' + String(L.n).padStart(2, '0');
+const MAT = '/' + LID + '/materials/'; // файлы урока: шпаргалка, практика, домашнее задание
 // включается по ?self или у ученика на трансляции, когда преподаватель отпустил на практику (без перезагрузки)
 function selfOn() {
   SELF = true;
@@ -384,11 +386,11 @@ function finish() {
     const at = (id) => slides.findIndex((x) => x.id === id);
     return '<div class="closing check"><span class="tag">' + (L.look === 'pill' ? esc(TR.name) + ' #' + L.n + ' · итог' : esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ИТОГ') + '</span><h1>' + (e.h1 || 'Проверьте себя') + '</h1><p>' + rich(e.p || 'Прочитайте каждый пункт и ответьте себе честно: получится сделать это без подсказки? Не уверены — вернитесь к слайду.') + '</p>'
       + '<ol class="check-list">' + L.cover.goals.map((g, i) => { const k = Array.isArray(g) ? at(g[1]) : -1; return '<li><span>' + (i + 1) + '</span><div>' + rich(goalText(g)) + '</div>' + (k >= 0 ? '<button class="secondary" data-action="goto" data-value="' + k + '">К слайду ' + (k + 1) + '</button>' : '') + '</li>'; }).join('') + '</ol>'
-      + '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a><a class="secondary" href="./materials/homework.zip" download>↓ Домашнее задание</a>' + pcheckBtn('homework') + '<a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="./materials/SUMMARY.md" download>↓ Шпаргалка</a></div>'
+      + (e.links === false ? '' : '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a><a class="secondary" href="' + MAT + 'homework.zip" download>↓ Домашнее задание</a>' + pcheckBtn('homework') + '<a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="' + MAT + 'SUMMARY.md" download>↓ Шпаргалка</a></div>')
       + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
   }
   return '<div class="closing"><div class="closing-mark">{ }</div><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ГОТОВО</span><h1>' + e.h1 + '</h1><p>' + esc(e.p) + '</p><div class="end-tags">' + e.tags.map((t) => '<span>' + esc(t) + '</span>').join('') + '</div>'
-    + '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a><a class="secondary" href="./materials/homework.zip" download>↓ Домашнее задание</a>' + pcheckBtn('homework') + '<a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="./materials/SUMMARY.md" download>↓ Шпаргалка</a></div>'
+    + (e.links === false ? '' : '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a><a class="secondary" href="' + MAT + 'homework.zip" download>↓ Домашнее задание</a>' + pcheckBtn('homework') + '<a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="' + MAT + 'SUMMARY.md" download>↓ Шпаргалка</a></div>')
     + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
 }
 const viewUrl = (p) => '/view/?l=' + L.track + '/' + pad(L.n) + '&p=' + p;
@@ -777,7 +779,7 @@ function practice(s, st) {
     + '<div class="task-side"><div class="goal"><span class="caps">materials/' + s.practice + ' · ' + s.minutes + ' минут</span><h3>' + esc(p.title) + '</h3>'
     + '<ol class="flow">' + (p.flow || (joint && !SELF ? ['Группа подсказывает: <b>что пишем</b> в этом шаге?', 'Преподаватель пишет код → <b>Ctrl+S</b>', 'До <b>F5</b> все говорят: <b>что выведет?</b> Сверяем с «Проверкой»'] : null) || ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Открыть <b>index.html</b> в браузере, консоль: <b>F12 → Console</b>', 'Пункт ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить с «Проверкой»']).map((x) => '<li>' + x + '</li>').join('') + '</ol>'
     + '<div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>'
-    + '<div class="download"><div class="file-label">Файлы практики<small>' + esc(p.files) + '</small></div><a href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener" class="open-link">ТЗ</a><a href="./materials/' + s.practice + '.zip" download>↓ ZIP</a></div>'
+    + '<div class="download"><div class="file-label">Файлы практики<small>' + esc(p.files) + '</small></div><a href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener" class="open-link">ТЗ</a><a href="' + MAT + '' + s.practice + '.zip" download>↓ ZIP</a></div>'
     // код задания для расширения MetaLabs в VS Code (18.11): одно слово «html13-1» (1 — вместе, 2 — сами, 3 — домашка), без слов — не путают
     + '<div class="vsc-key"><span>VS Code</span>код задания <code>' + L.track + Number(L.n) + '-' + ({ joint: 1, solo: 2, homework: 3 }[s.practice] || 1) + '</code><a href="/vscode/" target="_blank" rel="noopener">как поставить</a></div>'
     + (pcheckBtn(s.practice, 'primary pc-btn') ? '<div class="pc-row">' + pcheckBtn(s.practice, 'primary pc-btn') + '<small>Пришлите ZIP папки — проверка по шагам ТЗ</small></div>' : '')
@@ -788,7 +790,7 @@ function glossaryView() {
   return '<div class="gl-grid" style="grid-template-rows:repeat(' + rows + ',minmax(0,1fr))">' + L.glossary.map((g) => '<div class="gl-row"><div class="gl-ru"><b>' + esc(g[0]) + '</b><em>' + esc(g[1]) + '</em></div><span class="gl-say">' + esc(g[2]) + '</span>' + inlineCode(g[3]) + '</div>').join('') + '</div>';
 }
 function summaryView(s) {
-  const buttons = '<div class="buttons sum-actions"><a class="primary" href="./materials/SUMMARY.md" download>↓ Шпаргалка .md</a><button class="secondary" data-action="print">Печать / PDF</button></div>';
+  const buttons = '<div class="buttons sum-actions"><a class="primary" href="' + MAT + 'SUMMARY.md" download>↓ Шпаргалка .md</a><button class="secondary" data-action="print">Печать / PDF</button></div>';
   if (s.part === 'exceptions') return '<div class="exc-grid">' + L.exceptions.map((x, i) => '<div class="exc-card"><span>' + pad(i + 1) + '</span><p>' + rich(x) + '</p></div>').join('') + '</div>' + buttons;
   return '<div class="sum-grid">' + L.summary.map(([h, en, list], i) => '<div class="sum-card"><div class="sum-n">' + pad(i + 1) + '</div><h3>' + esc(h) + ' <em>' + esc(en) + '</em></h3><ul>' + list.map((x) => '<li>' + rich(x) + '</li>').join('') + '</ul></div>').join('') + '</div>' + buttons;
 }
@@ -2103,6 +2105,9 @@ if (STUDENT_LINK) { livePoll(); if (FOLLOW) { ablyTried = true; ablyConnect(LIVE
 else checkTeacher();
 // Преподаватель? (cookie кабинета) — открываем полную презентацию и продолжаем его трансляцию после перезагрузки
 async function checkTeacher() {
+  // урок, собранный движком-конструктором (страница /kit/, её отдаёт сервер только преподавателю): вид преподавателя
+  // с заметками к слайдам, но без трансляции: вести урок по собранной презентации пока нельзя
+  if (L.kit) { TEACHER = true; document.body.classList.add('is-teacher', 'is-kit'); presInit(); selfOff(); scaleDeck(); render(false); return; }
   let yes = false;
   if (ACCESS) { if (ACCESS.role !== 'teacher' || WANT_SELF) { if (SELF) selfTour(false); return; } yes = true; }
   else try {

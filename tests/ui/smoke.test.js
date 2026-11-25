@@ -2140,6 +2140,39 @@ test('тренажёр ученика с телефона: упражнение,
   } finally { await cdp('Emulation.clearDeviceMetricsOverride'); }
 });
 
+// 26.11 презентация, собранная движком-конструктором (docs/ENGINE-TZ.md, раздел 4): преподаватель открывает /kit/?l=урок и видит
+// урок по формуле «обложка → объяснение → тест → перерыв → практика → итог» в том же виде, что остальные презентации.
+test('презентация урока, собранная движком: вводный урок и HTML #1 листаются целиком, без ошибок и без трансляции', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const walk = async (lesson, count) => {
+    await open('/kit/?l=' + lesson);
+    assert.ok(await waitFor(`document.querySelector(".slide.active")?.getAttribute("aria-label") === "Слайд 1 из ${count}"`), `${lesson}: открылась, слайдов ${count}`);
+    assert.ok(await evaluate('document.body.classList.contains("is-kit") && getComputedStyle(document.getElementById("liveBtn")).display === "none"'), `${lesson}: вид преподавателя, кнопки трансляции нет`);
+    const seen = [];
+    for (let n = 1; n <= count; n++) {
+      await evaluate(`location.hash = "#${n}"`);
+      assert.ok(await waitFor(`document.querySelector(".slide.active")?.getAttribute("aria-label") === "Слайд ${n} из ${count}"`), `${lesson}: слайд ${n}`);
+      seen.push(await evaluate('(() => { const s = document.querySelector(".slide.active"); return [s.className.match(/type-(\\w+)/)[1], s.innerText.trim().length > 20, s.scrollHeight <= s.clientHeight + 2 && s.scrollWidth <= s.clientWidth + 2]; })()'));
+    }
+    assert.ok(seen.every(([, text]) => text), `${lesson}: пустых слайдов нет`);
+    assert.deepEqual(seen.filter(([, , fits]) => !fits).map(([t]) => t), [], `${lesson}: ни один слайд не обрезан`);
+    assert.deepEqual(errors(), [], `${lesson}: ошибок на странице нет`);
+    return seen.map(([t]) => t);
+  };
+  const start = await walk('start/01', 15);
+  assert.deepEqual(start, ['cover', 'theory', 'cards', 'quiz', 'theory', 'theory', 'quiz', 'theory', 'quiz', 'theory', 'theory', 'theory', 'theory', 'theory', 'end']);
+  await evaluate('location.hash = "#1"');
+  assert.ok(await waitFor('/СТАРТ/.test(document.querySelector(".slide.active").innerText) && /После урока вы сможете/i.test(document.querySelector(".slide.active").innerText)'), 'обложка вводного урока: направление «Старт» и цели');
+  await evaluate('location.hash = "#15"');
+  assert.ok(await waitFor('/Проверьте себя/.test(document.querySelector(".slide.active").innerText) && !document.querySelector(".slide.active a[href*=\'quiz\']")'), 'итог вводного урока: цели, без ссылок на тест и домашнее задание, которых у него ещё нет');
+  const html = await walk('html/01', 21);
+  assert.equal(html.filter((t) => t === 'practice').length, 2);
+  await evaluate('location.hash = "#16"');
+  assert.ok(await waitFor('document.querySelector(".slide.active a[href$=\'/html/01/materials/joint.zip\']")'), 'файлы практики открываются от корня сайта, а не от адреса страницы просмотра');
+  // без входа преподавателя страница уходит в кабинет (там вход): слайды с ответами не показываются
+  await open('/kit/?l=html/01', { teacher: false });
+  assert.ok(await waitFor('location.pathname === "/teacher/"'), 'без входа: кабинет преподавателя');
+});
+
 // 24.11: у менеджера свой адрес /manager/ — преподаватель и владелец, открывшие его, попадают в свой кабинет /teacher/ с тем же разделом
 test('адрес /manager/ — только менеджеру: владелец оттуда попадает в /teacher/', { skip: !CHROME && 'нет Chrome' }, async () => {
   await open('/manager/#/students');

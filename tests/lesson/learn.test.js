@@ -292,3 +292,30 @@ test('настоящий курс: старый тест HTML #1 даёт «зн
     assert.deepEqual(plan.notReady, []);
   } finally { setBankForTests(BANK); learn._setPack(null); server.close(); }
 });
+
+test('презентация урока, собранная движком: преподавателю готовый урок, без входа ничего', async () => {
+  const vm = await import('node:vm');
+  const { call, server } = await startServer();
+  try {
+    learn._setPack(null); // настоящий пакет курса
+    const anon = await call('GET', '/api/kit/deck/start/01.js', undefined, stu);
+    assert.equal(anon.data, "location.replace('/teacher/');", 'без входа преподавателя слайды с ответами не отдаются');
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const run = async (id, q = '') => { const ctx = { window: {} }; vm.runInNewContext((await call('GET', `/api/kit/deck/${id}.js${q}`)).data, ctx, { timeout: 3000 }); return ctx.window; };
+    const start = (await run('start/01')).LESSON;
+    assert.equal([start.track, start.n, start.kit, start.slides.length].join(' '), 'start 1 true 15');
+    assert.equal(start.slides[0].type, 'cover');
+    assert.equal(start.slides.at(-1).type, 'end');
+    assert.equal(start.cover.goals.length, 5, 'обложка вводного урока своя');
+    assert.equal(start.slides[3].tag, 'разминка', 'слайд из готовой презентации HTML #1 стоит на своём месте');
+    assert.equal(typeof start.views.stack, 'function', 'свои виды слайдов старой презентации доступны');
+    const html = (await run('html/01')).LESSON;
+    assert.equal(html.slides.length, 21);
+    assert.equal(html.slides.filter((s) => s.type === 'practice').map((s) => s.minutes).join(' + '), '21 + 9', 'практика 30 минут');
+    assert.equal(html.cover.h1, 'Как браузер<br><span>читает HTML</span>', 'обложка готового урока осталась своей');
+    // преподаватель сократил объяснение: движок пересобрал состав
+    assert.ok((await run('html/02', '?budget=20')).LESSON.slides.length < (await run('html/02')).LESSON.slides.length);
+    assert.equal((await run('html/99')).LESSON_ACCESS.missing, true);
+    assert.equal((await call('GET', '/api/kit/deck/start/x.js')).data, 'window.LESSON_ACCESS = { denied: true, missing: true };');
+  } finally { learn._setPack(null); server.close(); }
+});

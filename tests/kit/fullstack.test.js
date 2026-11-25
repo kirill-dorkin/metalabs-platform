@@ -9,6 +9,7 @@ import { roadmap } from '../../engine/kit/roadmap.js';
 import { lessonPlan } from '../../engine/kit/plan.js';
 import { view, grade } from '../../engine/kit/items.js';
 import { topicLessons } from '../../engine/kit/legacy.mjs';
+import { deck } from '../../engine/kit/deck.js';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'courses', 'fullstack');
 const { src, pack, issues } = await build(DIR);
@@ -155,6 +156,38 @@ test('в данных для ученика нет ответов ни у одн
     const v = view(it, 'k');
     for (const k of ['correct', 'explain', 'accept', 'reject', 'lines', 'fills', 'answer', 'line', 'pairs', 'extra', 'also', 'strict']) assert.ok(!(k in v), `${it.id}: поле ${k} ушло бы ученику`);
   }
+});
+
+test('презентация вводного урока собрана по формуле: обложка → объяснение → тест → перерыв → практика → итог', () => {
+  const d = deck(pack, 'start/01');
+  assert.equal(d.from, 'html/01', 'три слайда взяты из готовой презентации HTML #1, остальные новые');
+  assert.deepEqual(d.meta.track + '/' + d.meta.n, 'start/1');
+  const kinds = d.slides.map((x) => (x.cover ? 'cover' : x.end ? 'end' : x.at !== undefined ? 'old' : x.slide.section === 'Практика' ? 'task' : x.slide.tag));
+  assert.deepEqual(kinds, ['cover', 'программа', 'три языка', 'old', 'old', 'папка проекта', 'с чего начать', 'old', 'сохранить', 'тест', 'перерыв', 'task', 'task', 'task', 'end']);
+  const slide = (tag) => d.slides.find((x) => x.slide?.tag === tag).slide;
+  assert.equal(slide('тест').minutes + slide('перерыв').minutes, 20, 'тест 10 минут и перерыв 10 минут: числа из паспорта курса');
+  assert.ok(!slide('тест').links, 'у урока нового стандарта ссылки на тест пока нет');
+  const tasks = d.slides.filter((x) => x.slide?.section === 'Практика').map((x) => x.slide);
+  assert.equal(tasks[0].minutes + tasks[1].minutes, d.plan.timeline.parts[3].minutes, 'минуты заданий на уроке в сумме равны времени практики');
+  assert.match(tasks[0].code, /^1\. Создайте на рабочем столе папку coffee/);
+  for (const x of d.slides) if (x.slide) for (const k of ['skills', 'role', 'must']) assert.ok(!(k in x.slide), 'поля движка в слайд не идут');
+  assert.equal(d.meta.cover.goals.length, 5);
+  assert.equal(d.meta.end.links, false, 'теста и домашнего задания у вводного урока ещё нет: кнопок в итоге нет');
+});
+
+test('презентация HTML #1: три новых вопроса между объяснениями, закрепление убрано, шпаргалка после практики', () => {
+  const d = deck(pack, 'html/01');
+  assert.equal(d.slides.filter((x) => x.practice !== 'homework').length, 21, 'у домашнего задания своего слайда нет: на экране 21 слайд');
+  assert.equal(d.slides.filter((x) => x.slide && x.slide.type === 'quiz').length, 3);
+  assert.deepEqual(d.slides.filter((x) => x.practice).map((x) => [x.practice, x.minutes]), [['joint', 21], ['solo', 9], ['homework', undefined]], 'практика 30 минут: задания старого урока сжаты в них');
+  const test = d.slides.find((x) => x.slide?.tag === 'тест').slide;
+  assert.deepEqual(test.links, [['Открыть тест урока', '/quiz/?lesson=html/01']]);
+  const tail = d.slides.slice(-4, -1).map((x) => pack.lessons['html/01'].scenes.find((s) => s.at === x.at).role);
+  assert.deepEqual(tail, ['sum', 'sum', 'sum'], 'словарь и шпаргалка идут после практики');
+  // старый перегруженный урок: движок оставил то, что помещается в 40 минут, остальное названо
+  const js = deck(pack, 'js/12');
+  assert.ok(js.plan.presentation.over > 0 && js.plan.presentation.cutScenes.length > 0);
+  assert.ok(js.slides.filter((x) => x.at !== undefined).length < pack.lessons['js/12'].scenes.length);
 });
 
 test('запас заданий для тестирований: темы банков привязаны к урокам карты', () => {

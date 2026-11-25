@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f6f6f1">
+  <meta name="robots" content="noindex">
+  <title>Презентация урока · MetaLabs</title>
+  <link rel="icon" href="/app/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/engine/engine.css">
+  <script>
+    // Презентация урока, собранная движком-конструктором (docs/ENGINE-TZ.md, раздел 4): /kit/?l=start/01
+    // Порядок по формуле урока: обложка → объяснение → тест → перерыв → практика → итог. Только преподавателю: просмотр без трансляции.
+    //   ?budget=30 — преподаватель сократил объяснение до 30 минут: движок пересоберёт состав
+    (function () {
+      var q = new URLSearchParams(location.search), l = q.get('l') || '', b = q.get('budget') || '';
+      if (!/^[a-z]+\/\d{2}$/.test(l)) { document.write('<p style="font:500 18px/1.5 Inter,system-ui,sans-serif;padding:24px">Не указан урок. Пример: /kit/?l=html/01</p>'); return; }
+      document.write('<script src="/api/kit/deck/' + l + '.js' + (/^\d+$/.test(b) ? '?budget=' + b : '') + '"><\/script><script src="/engine/engine.js" defer><\/script>');
+    })();
+  </script>
+</head>
+<body class="light"></body>
+</html>

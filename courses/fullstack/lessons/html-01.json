@@ -9,7 +9,7 @@
     { "tag": "тег", "skills": ["html.tag", "html.tag.close", "html.element"], "role": "model", "must": true },
     { "tag": "код → страница", "skills": ["html.h1", "html.p", "html.strong-em", "html.void"], "role": "demo", "must": true },
     {
-      "id": "element-check", "skills": ["html.element", "html.tag"], "role": "check", "must": true, "minutes": 2,
+      "id": "element-check", "tag": "что здесь элемент", "skills": ["html.element", "html.tag"], "role": "check", "must": true, "minutes": 2,
       "type": "quiz", "section": "Тег и элемент", "title": "Что здесь <em>элемент</em>?",
       "lead": "Одна строка страницы кофейни.",
       "lang": "html", "file": "index.html", "code": "<p>Свежий кофе каждый день.</p>",
@@ -21,7 +21,7 @@
     },
     { "tag": "парные и одиночные", "skills": ["html.void", "html.h1", "html.p", "html.strong-em"], "role": "model", "must": true },
     {
-      "id": "void-check", "skills": ["html.void"], "role": "check", "must": true, "minutes": 2,
+      "id": "void-check", "tag": "кого не закрываем", "skills": ["html.void"], "role": "check", "must": true, "minutes": 2,
       "type": "quiz", "section": "Тег и элемент", "title": "Кого <em>не закрываем</em>?",
       "lead": "Четыре тега урока.",
       "question": "Какой тег закрывать не нужно?",
@@ -36,7 +36,7 @@
     { "tag": "пробелы", "skills": ["html.space", "html.indent", "html.void"], "role": "model", "must": true },
     { "tag": "пробелы по шагам", "skills": ["html.space"], "role": "demo", "must": true },
     {
-      "id": "space-check", "skills": ["html.space"], "role": "check", "must": true, "minutes": 2,
+      "id": "space-check", "tag": "сколько строк", "skills": ["html.space"], "role": "check", "must": true, "minutes": 2,
       "type": "quiz", "section": "Отступы и пробелы", "title": "Сколько <em>строк</em>?",
       "lead": "В коде абзац занимает две строки.",
       "lang": "html", "file": "index.html", "code": "<p>Чуй, 120\nвторой этаж</p>",

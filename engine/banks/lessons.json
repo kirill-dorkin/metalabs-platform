@@ -1,6 +1,6 @@
 {
  "slidesUrl": "",
- "generated": "2026-11-24",
+ "generated": "2026-11-25",
  "lessons": [
   {
    "id": "html/01",
@@ -4236,7 +4236,7 @@
       "total станет пустой строкой"
      ],
      "correct": 0,
-     "explain": "Не нашлось — querySelector вернул null. У null нет свойств, поэтому ошибка. Проверяйте: if (total) …"
+     "explain": "Не нашлось — querySelector вернул null. У null нет свойств, поэтому ошибка. Сначала проверяйте, что элемент нашёлся: `if (total) total.textContent = \"0 сом\";`"
     },
     {
      "id": "all",
@@ -10185,7 +10185,7 @@
       "Ошибка компиляции"
      ],
      "correct": 0,
-     "explain": "Все запросы к базе асинхронные: const list = await …"
+     "explain": "Все запросы к базе асинхронные: без `await` в переменной окажется Promise, а не массив. Пишите `const list = await this.prisma.product.findMany();`"
     },
     {
      "id": "include",

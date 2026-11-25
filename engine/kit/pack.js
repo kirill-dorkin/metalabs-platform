@@ -26,6 +26,7 @@ export function compile(src, opts = {}) {
       items: (l.items || []).map((it) => itemId(l.id, it.id)),
       practice: l.practice || [],
       ...(l.quiz ? { quiz: l.quiz } : {}), ...(l.deck ? { deck: l.deck } : {}),
+      ...(l.cover ? { cover: l.cover } : {}), ...(l.end ? { end: l.end } : {}), // обложка и итог презентации (данные для движка презентаций)
     };
     for (const it of l.items || []) {
       const how = ITEMS[it.type];

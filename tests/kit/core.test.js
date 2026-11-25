@@ -35,13 +35,13 @@ test('урок 90 минут: на презентацию остаётся 90 �
 });
 
 test('презентация: обязательные сцены всегда, дополнительные по порядку ролей, пока есть время', () => {
-  const scenes = mini().lessons[0].scenes; // обязательных 20 мин, дополнительных: hook 2, check 3 и 4, sum 3
+  const scenes = mini().lessons[0].scenes; // обязательных 20 мин, дополнительных: hook 2, check 3 и 4; итог (sum) идёт после практики
   const all = fit(scenes, { budget: 40 });
-  assert.equal(all.minutes, 32);
+  assert.equal(all.minutes, 29);
   assert.deepEqual(all.dropped, []);
-  assert.deepEqual(all.scenes.map((s) => s.id), scenes.map((s) => s.id), 'порядок урока сохраняется');
+  assert.deepEqual(all.scenes.map((s) => s.id), scenes.filter((s) => s.role !== 'sum').map((s) => s.id), 'порядок урока сохраняется; итог в минуты объяснения не входит');
   const tight = fit(scenes, { budget: 27 });
-  assert.deepEqual(tight.dropped, ['hook', 'sum'], 'сначала остаются действия учеников (check), итог и вопрос-зацепка уходят первыми');
+  assert.deepEqual(tight.dropped, ['hook'], 'сначала остаются действия учеников (check), вопрос-зацепка уходит первым');
   assert.equal(tight.minutes, 27);
   assert.equal(tight.over, 0);
 });
@@ -55,14 +55,14 @@ test('презентация: обязательное не помещается
   assert.deepEqual(r.cut, [], 'навык заварника объяснён первой сценой: в «не успеть» он не попадает');
   const r2 = fit(scenes, { budget: 7 });
   assert.deepEqual(r2.cut, ['tea.pot'], 'навык, у которого не показана ни одна обязательная сцена');
-  assert.deepEqual(r2.dropped.length, 4, 'если обязательное не поместилось, дополнительное не показываем');
+  assert.deepEqual(r2.dropped.length, 3, 'если обязательное не поместилось, дополнительное не показываем');
 });
 
 test('темп группы: медленной группе время сцен больше, дополнительных сцен остаётся меньше', () => {
   const scenes = mini().lessons[0].scenes;
-  const slow = fit(scenes, { budget: 40, pace: 1.3 });
-  assert.equal(slow.scenes.find((s) => s.id === 'water').minutes, 7.8);
-  assert.deepEqual(slow.dropped, ['sum']);
+  const slow = fit(scenes, { budget: 40, pace: 1.5 });
+  assert.equal(slow.scenes.find((s) => s.id === 'water').minutes, 9);
+  assert.deepEqual(slow.dropped, ['pot-check'], 'обязательное 30 минут, первый вопрос и зацепка помещаются, второй вопрос уже нет');
   // факт вместо плана автора: только когда сцену показывали 3 раза и больше
   assert.equal(fit(scenes, { budget: 40, facts: { water: { n: 2, median: 12 } } }).scenes.find((s) => s.id === 'water').minutes, 6);
   assert.equal(fit(scenes, { budget: 40, facts: { water: { n: 3, median: 12 } } }).scenes.find((s) => s.id === 'water').minutes, 12);
@@ -105,8 +105,9 @@ test('план урока: расклад, презентация, тест, п�
   const { pack } = compile(mini());
   const p = lessonPlan(pack, 'tea/01');
   assert.equal(p.budget, 40);
-  assert.equal(p.presentation.minutes, 32);
-  assert.equal(p.timeline.parts[3].minutes, 38, 'практика: 90 − 32 − 10 − 10');
+  assert.equal(p.presentation.minutes, 29);
+  assert.equal(p.timeline.parts[3].minutes, 41, 'практика: 90 − 29 − 10 − 10');
+  assert.deepEqual(p.closing.map((s) => s.id), ['sum'], 'итог урока идёт после практики');
   assert.deepEqual(p.practice.steps.map((s) => s.step), ['guided', 'solo']);
   // учитель сократил презентацию до 25 минут: практики больше
   const quick = lessonPlan(pack, 'tea/01', { budget: 25 });

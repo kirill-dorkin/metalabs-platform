@@ -20,13 +20,13 @@ export async function readSource(dir) {
   const legacy = course.legacy || {};
   if (legacy.lessons) {
     const root = path.resolve(dir, legacy.lessons);
-    // урок нового стандарта на старой презентации: "deck": "html/01". Сцена { "tag": "тег" } берёт вид, минуты и название
+    // урок нового стандарта на старой презентации: "deck": "html/01". Сцена { "tag": "тег" } без своего вида берёт вид, минуты и название
     // у слайда с этой меткой; "quiz": вопросы старого теста становятся упражнениями своих новых навыков; "practice": "legacy"
     for (const l of lessons.filter((x) => x.deck)) {
       const old = legacyLesson(root, l.deck, l.name).lesson;
       const byTag = new Map(old.scenes.map((sc) => [sc.id, sc]));
       l.scenes = (l.scenes || []).map((sc) => {
-        if (!sc.tag) return sc;
+        if (!sc.tag || sc.type) return sc; // свой вид: слайд нового стандарта, метка у него просто подпись
         const from = byTag.get(sc.tag);
         if (!from) throw new Error(`${l.id}: в презентации ${l.deck} нет слайда с меткой «${sc.tag}»`);
         return { id: sc.tag, at: from.at, type: from.type, minutes: from.minutes, title: from.title, ...sc };

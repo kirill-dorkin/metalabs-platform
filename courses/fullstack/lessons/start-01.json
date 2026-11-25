@@ -2,11 +2,22 @@
   "id": "start/01",
   "title": "Как работает программист: файлы, папки, редактор, браузер",
   "deck": "html/01",
+  "cover": {
+    "sub": "Первый урок курса: что такое программа, из чего состоит сайт и как сделать свою первую страницу.",
+    "goals": [
+      ["Объяснить, что программа это текст с командами", "program"],
+      ["Назвать три языка страницы и за что отвечает каждый", "site"],
+      ["Создать папку проекта и файл index.html", "folder"],
+      "Открыть папку в VS Code и увидеть страницу в браузере",
+      ["Править, сохранять и обновлять: Ctrl+S, затем F5", "save-check"]
+    ]
+  },
+  "end": { "h1": "Проверьте себя", "p": "Прочитайте каждый пункт и ответьте себе честно: получится сделать это без подсказки? Не уверены: вернитесь к слайду.", "next": "Принципы HTML: тег, элемент и вложенность.", "links": false },
   "skills": ["start.program", "start.site", "start.browser", "html.markup", "start.file", "start.folder", "start.editor", "start.cycle"],
   "quiz": { "markup": "html.markup", "reload": "start.cycle" },
   "scenes": [
     {
-      "id": "program", "skills": ["start.program"], "role": "model", "must": true, "minutes": 3,
+      "id": "program", "tag": "программа", "skills": ["start.program"], "role": "model", "must": true, "minutes": 3,
       "type": "theory", "section": "С чего начинаем", "title": "Программа это <em>текст</em>",
       "lead": "Компьютер выполняет команды по порядку. Команды записаны обычным текстом.",
       "lang": "html", "file": "рецепт.txt", "codeTitle": "Как рецепт",
@@ -19,7 +30,7 @@
       "notes": "Спросите: кто писал инструкцию по шагам (рецепт, как доехать)? Это программа для человека. Мы будем писать такие же для браузера."
     },
     {
-      "id": "site", "skills": ["start.site"], "role": "model", "must": true, "minutes": 3,
+      "id": "site", "tag": "три языка", "skills": ["start.site"], "role": "model", "must": true, "minutes": 3,
       "type": "cards", "section": "С чего начинаем", "title": "Три языка <em>страницы</em>",
       "lead": "Три слоя, три языка.",
       "cards": [
@@ -32,7 +43,7 @@
     { "tag": "разминка", "id": "что получает браузер", "skills": ["start.browser"], "role": "hook", "must": true },
     { "tag": "html", "skills": ["start.browser", "html.markup", "start.file"], "role": "model", "must": true },
     {
-      "id": "folder", "skills": ["start.folder", "start.file"], "role": "model", "must": true, "minutes": 4,
+      "id": "folder", "tag": "папка проекта", "skills": ["start.folder", "start.file"], "role": "model", "must": true, "minutes": 4,
       "type": "theory", "section": "Инструменты", "title": "Папка проекта и <em>первый файл</em>",
       "lead": "У каждого сайта своя папка, главная страница в ней: index.html.",
       "lang": "html", "file": "Рабочий стол", "codeTitle": "Так и не так",
@@ -44,7 +55,7 @@
       "notes": "Покажите вживую: правый клик на рабочем столе, «Создать папку», coffee. Включите показ расширений: без него index.html.txt выглядит как index.html."
     },
     {
-      "id": "order-check", "skills": ["start.folder"], "role": "check", "must": true, "minutes": 2,
+      "id": "order-check", "tag": "с чего начать", "skills": ["start.folder"], "role": "check", "must": true, "minutes": 2,
       "type": "quiz", "section": "Инструменты", "title": "С чего <em>начать</em>?",
       "lead": "Нужно сделать страницу кофейни.",
       "question": "Что сделать первым?",
@@ -55,7 +66,7 @@
     },
     { "tag": "редактор", "skills": ["start.editor", "start.cycle"], "role": "model", "must": true },
     {
-      "id": "save-check", "skills": ["start.cycle"], "role": "check", "must": true, "minutes": 2,
+      "id": "save-check", "tag": "сохранить", "skills": ["start.cycle"], "role": "check", "must": true, "minutes": 2,
       "type": "quiz", "section": "Инструменты", "title": "Почему страница <em>прежняя</em>?",
       "lead": "Исправили текст в VS Code, перешли в браузер, нажали F5.",
       "question": "Страница не изменилась. Что забыли?",

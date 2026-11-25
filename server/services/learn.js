@@ -15,6 +15,7 @@ import { program, passedLinks } from './program.js';
 import { events } from './skills.js';
 import { groupProfile } from './profile.js';
 import { studentOf } from './cabinet.js';
+import { lessonSource } from '../slides/index.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TZ_HOURS = 6; // день ученика считается по времени Бишкека, как «дни подряд» в кабинете
@@ -231,6 +232,32 @@ export async function reviewPlan(groupId, examId, now = Date.now()) {
   }
   const students = Object.fromEntries(list.map((x) => [x.id, [...scope].filter((id) => x.states[id]?.due)]));
   return kit.reviewPlan(P, examId, { results, items, students, pace: await paceOf(group.id, now) });
+}
+
+// Презентация урока, собранная движком (docs/ENGINE-TZ.md, раздел 4; страница /kit/?l=урок): текст для движка презентаций.
+// Берётся файл старой презентации урока (в нём слайды и их свои виды), после него идёт сборка: какие слайды оставить,
+// в каком порядке, какие новые добавить. Только преподавателю: в файле ответы.
+export async function deckScript(lessonId, { budget } = {}) {
+  const P = await pack();
+  const d = kit.deck(P, lessonId, { budget: Number(budget) > 0 ? Number(budget) : undefined });
+  if (!d) return null;
+  const base = d.from ? lessonSource(d.from, 'full') : '';
+  if (base == null) return null;
+  return `${base}
+;(() => { // сборка движка-конструктора: урок ${lessonId}
+  const D = ${JSON.stringify({ meta: d.meta, slides: d.slides })};
+  const L = window.LESSON || (window.LESSON = {});
+  const old = L.slides || [];
+  for (const k of ['views', 'practice']) L[k] = L[k] || {};
+  for (const k of ['glossary', 'summary']) L[k] = L[k] || [];
+  const find = (f) => old.find(f);
+  const pick = (x) => (x.cover ? find((s) => s.type === 'cover') || { type: 'cover' } : x.end ? find((s) => s.type === 'end') || { type: 'end' }
+    : x.slide ? x.slide : (x.practice ? find((s) => s.type === 'practice' && s.practice === x.practice) : old[x.at]));
+  const timed = (x) => { const s = pick(x); return s && x.minutes ? Object.assign({}, s, { minutes: x.minutes }) : s; }; // минуты: по плану движка для этой группы
+  L.slides = D.slides.map(timed).filter(Boolean);
+  Object.assign(L, D.meta, { kit: true });
+})();
+`;
 }
 
 // Отчёт методиста: что мешает каждому уроку соответствовать стандарту

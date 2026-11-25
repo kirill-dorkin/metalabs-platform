@@ -35,7 +35,9 @@ export function sceneMinutes(scene, { pace = 1, facts = {} } = {}) {
 //   обязательные сцены идут по порядку урока, пока помещаются; первая, что не поместилась, и всё после неё: «не успеть»
 //   (урок объясняет навыки по порядку: пропустить середину и объяснить конец нельзя);
 //   дополнительные добавляются по порядку ролей (сначала действия учеников), пока есть время.
-export function fit(scenes, { budget, pace = 1, facts = {} } = {}) {
+//   сцены итога (role: sum: шпаргалка, словарь) сюда не входят: они идут после практики (lessonPlan: closing).
+export function fit(all, { budget, pace = 1, facts = {} } = {}) {
+  const scenes = all.filter((s) => s.role !== 'sum');
   const t = (s) => sceneMinutes(s, { pace, facts });
   const pos = new Map(scenes.map((s, i) => [s.id, i]));
   const taken = new Set(), cut = [], dropped = [];
@@ -133,6 +135,7 @@ export function lessonPlan(pack, lessonId, { budget, pace = 1, facts = {}, befor
     budget: B, pace, timeline: tl, presentation,
     test: lessonTest(pack, lesson, { minutes: f.test, seed: seed || lesson.id }),
     practice: practicePlan(lesson, tl.parts[3].minutes),
+    closing: lesson.scenes.filter((s) => s.role === 'sum'), // итог: показывается в конце практики
     why,
   };
 }

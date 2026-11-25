@@ -361,6 +361,15 @@ export function createApi() {
     res.send(file + (await warmupFor(id, a)) + '\nwindow.LESSON_ACCESS = ' + JSON.stringify(a.access) + ';');
   }));
 
+  // презентация урока, собранная движком-конструктором (docs/ENGINE-TZ.md, раздел 4): её показывает страница /kit/?l=html/01.
+  // Только преподавателю: в файле ответы. Без входа страница уходит в кабинет (там вход)
+  api.get('/kit/deck/:track/:file', wrap(async (req, res) => {
+    const m = /^(\d{2})\.js$/.exec(req.params.file || '');
+    res.type('application/javascript');
+    if (!(await isTeacher(req))) return res.send("location.replace('/teacher/');");
+    res.send((m && await learn.deckScript(req.params.track + '/' + m[1], { budget: req.query.budget })) || 'window.LESSON_ACCESS = { denied: true, missing: true };');
+  }));
+
   // ───────── Преподаватель: вход
   api.get('/teacher/me', wrap(async (req, res) => {
     const user = await currentUser(req).catch(() => null), teacher = !!user;
