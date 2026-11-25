@@ -61,7 +61,11 @@ export function deck(pack, lessonId, opts = {}) {
   // 'extra' второе занятие, дополнительные навыки; 'all' весь урок подряд
   const whole = pack.lessons[lessonId], isExtra = (id) => !!pack.skills[id]?.extra, layered = whole.skills.some(isExtra);
   const side = opts.part === 'extra' || opts.part === 'all' ? opts.part : 'core';
-  const layer = !layered || side === 'all' ? whole.skills : whole.skills.filter((id) => (side === 'extra') === isExtra(id));
+  // учитель может поставить в первое занятие отдельные дополнительные навыки (opts.extras): вместе с ними идут дополнительные, на которых они стоят
+  const picked = new Set();
+  const pick = (id) => { if (!isExtra(id) || picked.has(id) || !whole.skills.includes(id)) return; picked.add(id); for (const n of pack.skills[id].needs) pick(n); };
+  if (side === 'core') for (const id of opts.extras || []) pick(id);
+  const layer = !layered || side === 'all' ? whole.skills : whole.skills.filter((id) => (side === 'extra') === isExtra(id) || picked.has(id));
   const at = opts.from && layer.includes(opts.from) ? layer.indexOf(opts.from) : 0, kept = layer.slice(at);
   const second = layered && side === 'extra';
   if (kept.length < whole.skills.length) {
@@ -130,6 +134,7 @@ export function deck(pack, lessonId, opts = {}) {
   const extras = whole.skills.filter(isExtra).length;
   const why = [
     ...(at > 0 ? [`Продолжение темы: занятие начинается с навыка «${pack.skills[opts.from].title}». Навыков темы пройдено раньше: ${at}.`] : []), ...(opts.why || []), ...plan.why,
+    ...(picked.size ? [`В занятие добавлены дополнительные навыки: ${[...picked].map((id) => `«${pack.skills[id].title}»`).join(', ')}.`] : []),
     ...(layered && side === 'core' ? [`Первое занятие урока: обязательные навыки. Дополнительных навыков ${extras}: они для второго занятия, если группа идёт подробно.`] : []),
     ...(second ? [`Второе занятие урока: то, что не вошло в первое, дополнительные навыки (${extras}) и своя страница. Теста нет: его время отдано практике.`] : [])];
   // повторение, для которого слайда нет (объяснение лежит в старой презентации другого урока): время оставлено, учитель повторяет сам
@@ -142,7 +147,7 @@ export function deck(pack, lessonId, opts = {}) {
     lesson: lesson.id, from, plan,
     meta: { track: lesson.track, n: lesson.n, title: lesson.title, ...(cover ? { cover } : {}), ...(end ? { end } : {}),
       plan: { parts, why, skills: lesson.skills.length - cut.size, heads: lesson.skills.filter((id) => !pack.skills[id]?.of && !cut.has(id) && (from || explained.has(id))).length, built: !!lesson.built,
-        ...(byHand.length ? { byHand } : {}), ...(plan.presentation.cut.length ? { rest: plan.presentation.cut[0] } : {}), ...(opts.group ? { group: opts.group } : {}), ...(opts.notReady?.length ? { notReady: opts.notReady } : {}) } },
+        ...(byHand.length ? { byHand } : {}), ...(plan.presentation.cut.length ? { rest: plan.presentation.cut[0] } : {}), ...(picked.size ? { picked: [...picked] } : {}), ...(opts.group ? { group: opts.group } : {}), ...(opts.notReady?.length ? { notReady: opts.notReady } : {}) } },
     slides: [
       { cover: true },
       ...plan.presentation.scenes.map(ref).filter(Boolean),

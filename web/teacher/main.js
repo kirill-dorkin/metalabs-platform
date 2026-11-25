@@ -4,6 +4,7 @@
 //   #/bank/exam/<b>  вопросы итогового теста                     #/admin   база: копии и перенос
 //   #/students  все ученики (#/students/<id> — карточка)
 //   #/trials  «Пробные» (менеджер, руководитель, владелец; у менеджера кабинет — «Сегодня», «Пробные» и «Ученики», web/teacher/manager.js)
+//   #/program, #/program/l/<трек>/<NN>  «Программа курса» блоками и урок с навыками (course.js, 26.11)
 //   #/program/tree  «Дерево навыков» (tree.js): раздел → урок → навык, на чём навык стоит и что открывает
 //   #/  «Сегодня»       #/program  «Программа курса» (home.js; с 21.11 — разделы кабинета: меню и верхняя панель не перезагружаются)
 // Старые адреса (/ и /?view=program у преподавателя, #/lessons, #/bank/lessons) ведут на новые; #/schedule (вкладка «Расписание» убрана 21.11) — на «Сегодня».
@@ -17,6 +18,7 @@ import * as people from './people.js';
 import * as staffPage from './staff.js';
 import * as home from './home.js';
 import * as tree from './tree.js';
+import * as course from './course.js';
 import * as mgr from './manager.js';
 import { mountShell } from '/app/shell.js';
 import { pageTour } from '/app/tours.js';
@@ -134,7 +136,7 @@ async function routeInner() {
     }
     else if (!section) await home.renderToday(app);
     else if (section === 'trials') await mgr.renderTrials(query);
-    else if (section === 'program') await (rest[0] === 'tree' ? tree.render(app, query) : home.renderProgram(app));
+    else if (section === 'program') await (rest[0] === 'tree' ? tree.render(app, query) : rest[0] === 'l' ? course.renderLesson(app, rest.slice(1)) : rest[0] === 'review' ? course.renderReview(app, rest.slice(1)) : course.renderProgram(app));
     else if (section === 'l') await lessonPage.route(rest, query);
     else if (section === 'lessons') await lessons.route(rest);
     else if (section === 'groups') await groups.route(rest, query);

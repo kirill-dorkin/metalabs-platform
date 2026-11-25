@@ -85,6 +85,27 @@
 :where(#course,.lp-skills) .sk-les{margin:0 0 28px}
 :where(#course,.lp-skills) .sk-les h2{margin:0 0 10px;font:700 18px/1.3 var(--font);letter-spacing:-.015em}
 :where(#course,.lp-skills) .sk-les h2 small{margin-left:10px;font:500 13px var(--font);letter-spacing:0;color:var(--muted);white-space:nowrap}
+:where(#course) .pr-row{display:grid;grid-template-columns:minmax(0,1fr) 10px;gap:2px 14px;align-items:center;min-height:44px;padding:12px 18px 12px 16px;border-top:1px solid var(--line);color:var(--text);text-decoration:none;touch-action:manipulation}
+:where(#course) .pr-row:first-child{border-top:0}
+:where(#course) a.pr-row::after{content:"";grid-column:2;grid-row:1/span 2;width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+:where(#course) .pr-row b{grid-column:1;font-size:16px;font-weight:600;line-height:1.35}
+:where(#course) .pr-row span{grid-column:1;font-size:13px;line-height:1.45;color:var(--muted)}
+:where(#course) .pr-mark{background:var(--brand-soft)}
+:where(#course) .pr-row:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;border-radius:12px}
+@media (hover:hover) and (pointer:fine){:where(#course) a.pr-row:hover{background:var(--hover)}}
+.pl .pl-x{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;border-top:1px solid var(--line)}
+.pl .pl-x:first-child{border-top:0}
+.pl .pl-x .sk{border-top:0}
+.pl .pl-pick{display:flex;align-items:center;gap:6px;min-height:44px;padding:12px 0 12px 14px;font-size:13px;color:var(--muted);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.pl .pl-pick input{width:18px;height:18px;margin:0;accent-color:var(--brand)}
+.pl .pl-pick input:disabled+span{opacity:.7}
+.pl .pl-go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin:14px 0 0}
+:where(#course).rv h3{margin:24px 0 10px;font:600 16px/1.3 var(--font)}
+:where(#course).rv .lp-title{margin:12px 0 16px}
+.pl .pl-go .text-btn{white-space:normal;text-align:left;min-width:0}
+.pl .pl-g{max-width:320px;margin:0 0 12px}
+@media (max-width:760px){.pl .pl-x{grid-template-columns:minmax(0,1fr)}.pl .pl-pick{padding:10px 16px 0;min-height:44px}.pl .pl-x .sk summary{padding-top:4px}}
+.pl .lp-skills h3{margin-bottom:0}
 :where(#course) .sk-stage{margin:8px 0 16px;padding-top:20px;border-top:1px solid var(--line)}
 :where(#course) .sk-stage b{display:block;font:600 16px/1.3 var(--font)}
 :where(#course) .sk-stage span{display:block;margin-top:2px;font-size:13px;line-height:1.5;color:var(--muted)}

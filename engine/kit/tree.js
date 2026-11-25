@@ -1,3 +1,5 @@
+import { deck } from './deck.js';
+
 // Дерево развития (docs/STANDARD.md, 2.8 и 2.9): раздел → урок → навык и связи навыков «стоит на» / «открывает».
 // Чистые функции от пакета курса: их показывают страницы «Дерево навыков» и «Навыки урока» в кабинете преподавателя.
 
@@ -53,8 +55,30 @@ export function tree(pack) {
   return { total: all.length, linked: all.filter((s) => s.linked).length, roots: all.filter((s) => s.linked && !s.needs.length).length, sections };
 }
 
-// Навыки одного урока: обязательные, дополнительные и порог входа
-export function lessonSkills(pack, lessonId) {
+// Программа курса для преподавателя: блоки (разделы) с уроками, тестированиями и уроками повторения в порядке карты курса.
+// Раздел с "tab" показывается внутри другого блока (вводные занятия идут в блоке HTML&CSS)
+export function program(pack) {
+  const { entry, stage } = maker(pack);
+  const tabOf = (trackId) => pack.tracks.find((t) => t.id === trackId)?.tab || trackId;
+  const blocks = pack.tracks.filter((t) => !t.tab).map((t) => ({ id: t.id, name: t.name, ...(t.goal ? { goal: t.goal } : {}), lessons: 0, points: [] }));
+  let cur = null, reserve = 0;
+  const seen = {};
+  for (const p of pack.roadmap) {
+    if (p.kind === 'lesson') {
+      const L = pack.lessons[p.lesson], extra = L.skills.filter((id) => pack.skills[id].extra).length;
+      cur = blocks.find((b) => b.id === tabOf(L.track));
+      cur.lessons++;
+      cur.points.push({ kind: 'lesson', id: L.id, name: L.name, title: L.title, ...(L.legacy ? { old: true } : {}), ...(L.intro ? { intro: true } : {}), ...(stage(L.id) ? { stage: stage(L.id) } : {}), core: L.skills.length - extra, extra, entry: entry(L.id).length });
+    } else if (p.kind === 'reserve') reserve++;
+    else if (cur) { seen[p.kind + p.exam] = (seen[p.kind + p.exam] || 0) + 1; cur.points.push({ kind: p.kind, exam: p.exam, title: pack.exams[p.exam]?.title || p.exam, ...(p.kind === 'review' ? { n: seen[p.kind + p.exam] } : {}) }); }
+  }
+  return { blocks: blocks.filter((b) => b.points.length), reserve };
+}
+
+// Навыки одного урока: обязательные, дополнительные и порог входа.
+//   extras: дополнительные навыки, которые учитель ставит в занятие. plan: расклад занятия с ними (его считает движок):
+//   минуты объяснения и практики, что добавилось само (навык стоит на другом дополнительном), что не поместилось и почему
+export function lessonSkills(pack, lessonId, { extras = [] } = {}) {
   const L = pack.lessons[lessonId];
   if (!L) return null;
   const { skill, entry, ref, stage } = maker(pack);
@@ -63,5 +87,6 @@ export function lessonSkills(pack, lessonId) {
     id: L.id, name: L.name, title: L.title, ...(L.legacy ? { old: true } : {}), ...(L.draft ? { draft: true } : {}), ...(L.intro ? { intro: true } : {}), ...(stage(lessonId) ? { stage: stage(lessonId) } : {}),
     core: skills.filter((s) => !s.extra), extra: skills.filter((s) => s.extra),
     entry: entry(lessonId).map(ref(lessonId)),
+    plan: (({ parts, why, picked = [], rest }) => ({ parts, why, picked, ...(rest ? { rest } : {}) }))(deck(pack, lessonId, { extras }).meta.plan),
   };
 }

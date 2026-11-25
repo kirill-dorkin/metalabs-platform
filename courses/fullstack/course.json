@@ -3,7 +3,7 @@
   "title": "MetaLabs · FullStack",
   "lesson": { "minutes": 90, "test": 10, "break": 10, "practiceMin": 30 },
   "week": 3,
-  "total": 105,
+  "total": 112,
   "memory": { "days": [7, 21, 63, 189] },
   "daily": { "minutes": 10 },
   "rating": true,
@@ -15,7 +15,7 @@
   "alias": {"заголовок": "h1", "текст": "p", "кнопка": "button", "секция": "section", "блок": "div", "картинка": "img"},
   "legacy": { "lessons": "../../course", "banks": "../../engine/banks/index.js" },
   "tracks": [
-    { "id": "start", "name": "Старт" },
+    { "id": "start", "name": "Старт", "tab": "html" },
     { "id": "html", "name": "HTML&CSS", "goal": "Итоговая работа: своя страница. Шапка с меню, блок с картинкой и текстом, карточки, форма заявки и подвал; открывается на телефоне" },
     { "id": "git", "name": "Git & GitHub", "prefix": "Git" },
     { "id": "js", "name": "JavaScript" },
@@ -38,13 +38,13 @@
     { "n": 4, "title": "Node.js и NestJS", "tracks": ["node", "nest"] }
   ],
   "roadmap": [
-    "start/01..02", "html/01..13", "exam t1", "review t1",
-    "git/01..04", "exam t2", "review t2",
-    "js/01..12", "exam t3", "review t3",
-    "js/13..24", "exam t4", "review t4",
-    "ts/01..06", "exam t5", "review t5",
-    "react/01..18", "exam t6", "review t6",
-    "node/01..05", "nest/01..16", "exam t7", "review t7",
+    "start/01..02", "html/01..13", "exam t1", "review t1", "review t1",
+    "git/01..04", "exam t2", "review t2", "review t2",
+    "js/01..12", "exam t3", "review t3", "review t3",
+    "js/13..24", "exam t4", "review t4", "review t4",
+    "ts/01..06", "exam t5", "review t5", "review t5",
+    "react/01..18", "exam t6", "review t6", "review t6",
+    "node/01..05", "nest/01..16", "exam t7", "review t7", "review t7",
     "reserve 3"
   ],
   "exams": {

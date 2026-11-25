@@ -18,8 +18,8 @@ export const TOURS = {
     { el: '#mgDay', title: 'Пробные сегодня', text: 'По урокам: кто записан и кто пришёл по QR «Для гостей» — когда пришёл и сколько был. Вписывать гостей руками не нужно; телефон — ссылкой, с телефона звонок в одно касание.' },
   ],
   program: [
-    { el: '#tabs', title: 'Все уроки курса', text: 'Уроки по направлениям. Пометка «следующий · группа» у урока — его вести этой группе.' },
-    { el: '#list .row .acts', title: 'Строка урока и «Презентация»', text: 'Название урока — его страница: ссылка для группы, поля для CRM, кто пришёл, результаты теста. «Презентация» — урок без трансляции, для подготовки. Клавиши в презентации: ← → — слайды, Пробел — шаг, G — все слайды, N — заметки, L — практика.' },
+    { el: '#tabs', title: 'Блоки курса', text: 'Уроки по блокам, в порядке программы. В списке стоят и тестирования, и уроки повторения после них.' },
+    { el: '#list .pr-row', title: 'Строка урока', text: 'Нажмите на урок: его обязательные навыки, дополнительные, которые можно поставить в занятие, презентация и ссылка на запись.' },
   ],
   tree: [
     { el: '#tabs', title: 'Разделы курса', text: 'Раздел это набор уроков. Число у раздела: сколько его навыков уже связано в дерево и сколько всего.' },
@@ -82,7 +82,7 @@ export const TOURS = {
 
 // подсказки страницы кабинета по адресу (#/groups, #/groups/<id>, #/l/…, #/exams)
 export function pageTour(section, rest = []) {
-  const key = window.MLU?.role === 'manager' ? (!section ? 'mgToday' : null) : !section ? 'home' : section === 'program' ? (rest[0] === 'tree' ? 'tree' : 'program') : section === 'groups' ? (rest[0] ? 'group' : 'groups') : section === 'l' ? 'lesson' : section === 'exams' && !rest.length ? 'exams' : null;
+  const key = window.MLU?.role === 'manager' ? (!section ? 'mgToday' : null) : !section ? 'home' : section === 'program' ? (rest[0] === 'tree' ? 'tree' : rest[0] === 'l' || rest[0] === 'review' ? null : 'program') : section === 'groups' ? (rest[0] ? 'group' : 'groups') : section === 'l' ? 'lesson' : section === 'exams' && !rest.length ? 'exams' : null;
   if (key) setTour(key, TOURS[key]);
 }
 export const tourFor = (key, opts) => setTour(key, TOURS[key], opts);

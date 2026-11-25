@@ -95,7 +95,7 @@ const ui = (name, fn) => test(name, { skip: !CHROME && 'нет Chrome (CHROME_PA
 ui('кабинет: главная, группы, группа, урок, итоговые, база — без ошибок JavaScript', async () => {
   const pages = [
     ['/', '#pairs'], // преподаватель с «/» — сразу в кабинет, «Сегодня»
-    ['/teacher/#/program', '#list .row'],
+    ['/teacher/#/program', '#list .pr-row'],
     ['/teacher/#/groups', '.groups .grow .grow-link'],
     [`/teacher/#/groups/${seed.g.id}`, '.gp-students .gp-pin'],
     [`/teacher/#/l/js/14?g=${seed.g.id}`, '#lpAtt .att-grid'],
@@ -644,7 +644,7 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
   await evaluate('window.__same = 1; document.querySelector("#hdr").dataset.same = 1; document.querySelector(".shell-top").dataset.same = 1');
   await tap('[data-nav=program]');
   assert.ok(await waitFor('document.querySelector("[data-nav=program][aria-current=page]")'), 'в меню — «Программа курса»');
-  assert.ok(await waitFor('document.querySelectorAll("#list .row").length > 5'), 'все уроки курса');
+  assert.ok(await waitFor('document.querySelectorAll("#list .pr-row").length > 5'), 'все уроки курса');
   // 21.11 (Кирилл: «заголовки с подзаголовками не нужны»): у разделов меню нет заголовка — раздел виден в меню
   assert.ok(await evaluate('!document.querySelector("#app main h1")'), 'у «Программы курса» нет заголовка');
   assert.ok(await evaluate('!document.getElementById("hero")'), '«Сейчас» только на «Сегодня»');
@@ -659,7 +659,7 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
   if (await evaluate('innerWidth') > 760) {
     assert.deepEqual(await evaluate(grid), [24, 24, 21, 24, 24, 0, 0], '«Группы»: поля, верх, края');
     await tap('[data-nav=program]');
-    assert.ok(await waitFor('document.querySelectorAll("#list .row").length > 5'));
+    assert.ok(await waitFor('document.querySelectorAll("#list .pr-row").length > 5'));
     assert.deepEqual(await evaluate(grid), [24, 24, 21, 24, 24, 0, 0], '«Программа курса»: поля, верх, края');
     // 21.11 (Кирилл, экран 1920: «не по одной линии»; «поиск и кнопки опустить»): поля 24 на любом экране (колонка была 1360 по центру); поиск — на 21 ниже верха меню, на линии «MetaLabs»
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
@@ -669,7 +669,7 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
     } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   }
   await open('/?view=program');
-  assert.ok(await waitFor('location.hash === "#/program" && document.querySelectorAll("#list .row").length > 5'), 'старый адрес «/?view=program» — в «Программу курса»');
+  assert.ok(await waitFor('location.hash === "#/program" && document.querySelectorAll("#list .pr-row").length > 5'), 'старый адрес «/?view=program» — в «Программу курса»');
   await open(`/teacher/#/groups/${seed.g.id}`);
   // 22.11 (docs/UX.md §5т): страница группы без повторов; «Уроки» — один список, строка → этот урок у этой группы
   assert.ok(await waitFor('document.querySelector("#gLessons #pgList")'), '«Уроки»');
@@ -1267,6 +1267,47 @@ ui('урок у преподавателя: внутри список навык
   assert.deepEqual(errors(), []);
 });
 
+// 26.11 (Кирилл: «в программу курса зашла, а там блоки html css | js и так далее с уроками. В уроке учителю надо, чтоб были обязательные
+// навыки и он мог дополнительные поставить. И ссылка на ютуб чтоб ожидалась. Больше ничего»)
+ui('программа курса: блоки с уроками, тестированием и повторением; в уроке обязательные навыки, выбор дополнительных с пересчётом времени, запись YouTube', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI программа', students: 'Асанова Алина', position: 'html/12' });
+  await open('/teacher/#/program');
+  assert.ok(await waitFor('document.querySelectorAll("#tabs .tab").length === 7'), 'семь блоков');
+  await evaluate('document.querySelector("[data-tab=html]").click()');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].map((b) => b.innerText.replace(/\\s+/g, " ").trim())'), ['HTML&CSS 15', 'Git & GitHub 4', 'JavaScript 24', 'TypeScript 6', 'React 18', 'Node.js 5', 'NestJS 16']);
+  assert.match(await evaluate('document.querySelector("#goal").innerText'), /^Итоговая работа: своя страница/);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".pr-row")].slice(0, 4).map((r) => r.innerText.replace(/\\s+/g, " ").trim())'), [
+    'Старт #1 · Как страница превращается в код знакомимся: 9', 'Старт #2 · Рабочее место и структура страницы знакомимся: 10',
+    'HTML&CSS #1 · Принципы HTML знакомимся: 7', 'HTML&CSS #2 · Структура HTML-документа обязательных: 6 · дополнительных: 4']);
+  assert.equal(await evaluate('document.querySelectorAll(".sk-stage").length'), 5, 'пять этапов блока');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".pr-mark b")].map((b) => b.innerText)'), ['Тестирование 1. HTML&CSS', 'Повторение 1', 'Повторение 2'], 'после тестирования два урока повторения');
+  assert.ok(await evaluate('[...document.querySelectorAll(".pr-row")].every((r) => r.getBoundingClientRect().height >= 44) && document.documentElement.scrollWidth <= innerWidth'), 'строки не ниже 44 точек, вбок не уезжает');
+  // урок: обязательные всегда в занятии; дополнительный ставится галочкой, движок пересчитывает время; без слайдов поставить нечего
+  await evaluate('document.querySelector(".pr-row[href=\'#/program/l/html/11\']").click()');
+  assert.ok(await waitFor('document.querySelectorAll("#lpCore details.sk").length === 4 && document.querySelectorAll("#lpExtra .pl-x").length === 7'), 'урок: 4 обязательных и 7 дополнительных навыков');
+  assert.equal(await evaluate('document.querySelector("#plPlan").innerText'), 'Занятие: объяснение 18 мин, тест 10, перерыв 10, практика 52.');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpExtra [data-x]")].map((i) => i.disabled)'), [false, false, false, false, true, true, true], 'у трёх навыков слайдов нет: галочка выключена');
+  await evaluate('document.querySelector("[data-x=\'css.z-index\']").click()');
+  assert.ok(await waitFor('document.querySelector("#plPlan").innerText === "Занятие: объяснение 23 мин, тест 10, перерыв 10, практика 47."'), 'движок пересчитал занятие с дополнительным навыком');
+  assert.equal(await evaluate('document.querySelector("#plDeck").getAttribute("href")'), '/kit/?l=html/11&extra=css.z-index');
+  assert.equal(await evaluate('document.querySelector("#plSecond").getAttribute("href")'), '/kit/?l=html/11&part=extra');
+  // запись: поле ждёт ссылку YouTube; сохранили: ссылка на месте
+  assert.ok(await waitFor('!!document.querySelector("#plWait") && !!document.querySelector("#recUrl")'), 'поле ждёт ссылку на запись');
+  await evaluate(`(() => { const s = document.querySelector('#plGroup'); if (s) { s.value = ${JSON.stringify(g.id)}; s.dispatchEvent(new Event('change', { bubbles: true })); } })()`);
+  assert.ok(await waitFor(`document.querySelector('#plRecBody').dataset.g === ${JSON.stringify(g.id)} && !!document.querySelector('#recUrl')`), 'показана запись выбранной группы');
+  await evaluate(`(() => { document.querySelector('#recUrl').value = 'https://youtu.be/dQw4w9WgXcQ'; document.querySelector('#recSave').click(); })()`);
+  assert.ok(await waitFor('/dQw4w9WgXcQ/.test(document.querySelector(".rec-parts")?.innerText || "") && !document.querySelector("#plWait")'), 'запись сохранена и показана');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });
+  try {
+    assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth && Math.min(...[...document.querySelectorAll(".pl-pick")].map((l) => l.getBoundingClientRect().height)) >= 44'), 'в узком окне без прокрутки вбок, галочки не меньше 44 точек');
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  // урок, который ещё не расписан: так и сказано
+  await open('/teacher/#/program/l/git/01');
+  assert.ok(await waitFor('/Этот урок ещё не расписан по навыкам/.test(document.querySelector(".lp-skills")?.innerText || "")'));
+  assert.deepEqual(errors(), []);
+});
+
 // 20.11 меню слева (Кирилл: «навигация и меню — по исследованиям»): разделы ментора со значком и подписью, выбранный подсвечен;
 // «Ученики» — все ученики, фильтры, имя → карточка. 21.11 вкладка «Расписание» убрана (Кирилл: «нужна ли?» — пары дня, следующий урок,
 // «кто был» и «задать расписание» уже есть на «Сегодня» и в группе): старая ссылка ведёт на «Сегодня»
@@ -1671,7 +1712,7 @@ test('«Сотрудники»: добавить учителя — пароль
 
 // 23.11 (docs/TZ.md §3.0, Кирилл: «пришёл, открыл и готово»; «связь с учениками лежит на учителе»): учитель входит своим логином —
 // меню из 3 пунктов; группа: «Сейчас», «Кому написать», уроки, ученики; без панели контроля, переключателей и настроек; чужая — «не найдена»
-test('кабинет учителя: свой логин, 3 пункта меню, у группы «Кому написать» сверху, без контроля и настроек', { skip: !CHROME && 'нет Chrome' }, async () => {
+test('кабинет учителя: свой логин, в меню только «Сегодня» и «Программа курса»; у группы «Кому написать» сверху, без контроля и настроек', { skip: !CHROME && 'нет Chrome' }, async () => {
   const staff = await import('../../server/services/staff.js');
   const t = await staff.create({ name: 'Учитель Тестов', login: 'ui-teacher', role: 'teacher' });
   const mine = await call('POST', '/api/teacher/groups', { title: 'UI моя группа', students: 'Асанова Алина\nБеков Тимур', position: 'js/14' });
@@ -1684,8 +1725,13 @@ test('кабинет учителя: свой логин, 3 пункта мен�
     await cdp('Page.navigate', { url: base + '/teacher/' });
     assert.ok(await waitFor('document.querySelector("#loginForm #login")'), 'в форме входа есть логин');
     await evaluate(`(() => { document.querySelector('#login').value = 'ui-teacher'; document.querySelector('#pw').value = ${JSON.stringify(t.password)}; document.querySelector('#loginForm').requestSubmit(); })()`);
-    assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 3'), 'меню учителя — 3 пункта');
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Мои группы', 'Уроки курса']);
+    // 26.11 (Кирилл: «интерфейс надо, чтобы было только сегодня у учителя и программа курса. Учителю больше ничего не нужно»)
+    assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 2'), 'меню учителя: два пункта');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Программа курса']);
+    // «Программа курса»: блоки с уроками; служебных ссылок владельца у учителя нет; урок: обязательные навыки, выбор дополнительных, презентация, запись
+    await evaluate(`location.hash = '#/program'`);
+    assert.ok(await waitFor('document.querySelectorAll("#tabs .tab").length === 7 && document.querySelectorAll(".pr-row").length > 10'), 'программа блоками');
+    assert.equal(await evaluate('document.querySelectorAll(".prog-links").length'), 0, 'у учителя в программе только блоки и уроки');
     // профиль учителя (24.11): «Базы» нет — копии всей базы сервер отдаёт только руководителю и владельцу; поиск ученика работает
     assert.equal(await evaluate('document.querySelectorAll(".shell-top a[href=\\"/teacher/#/admin\\"]").length'), 0, 'учителю пункт «База» не показывается');
     await evaluate(`(() => { const i = document.querySelector('.shell-find-in'); i.value = 'Асанова'; i.dispatchEvent(new Event('input')); })()`);

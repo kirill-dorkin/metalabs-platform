@@ -27,26 +27,26 @@ test('Full Stack: пакет собирается без ошибок: 86 гот
   assert.ok(Object.keys(pack.items).length >= 700);
 });
 
-test('Full Stack: карта из 105 уроков, тестирования там, где просил Кирилл', () => {
+test('Full Stack: карта из 112 занятий, тестирования там, где просил Кирилл', () => {
   const map = roadmap(pack);
-  assert.equal(map.length, 105);
+  assert.equal(map.length, 112);
   assert.deepEqual(map.slice(0, 4).map((p) => p.lesson), ['start/01', 'start/02', 'html/01', 'html/02'], 'первыми идут три занятия ознакомительной недели');
   const at = (kind, exam) => map.find((p) => p.kind === kind && p.exam === exam).n;
   // после 13 уроков HTML&CSS; второе через 6 уроков: повторение, 4 урока Git («примерно через неделю» при 3 уроках в неделю)
   assert.equal(map[at('exam', 't1') - 2].lesson, 'html/13');
-  assert.equal(at('exam', 't2') - at('exam', 't1'), 6);
+  assert.equal(at('exam', 't2') - at('exam', 't1'), 7); // 26.11: после тестирования два урока повторения
   assert.equal(map[at('exam', 't2') - 2].lesson, 'git/04');
   // JavaScript: после первых 12 уроков и после вторых 12
   assert.equal(map[at('exam', 't3') - 2].lesson, 'js/12');
   assert.equal(map[at('exam', 't4') - 2].lesson, 'js/24');
   // пятое после 6 уроков TypeScript («примерно через две недели» после четвёртого)
-  assert.equal(at('exam', 't5') - at('exam', 't4'), 8);
+  assert.equal(at('exam', 't5') - at('exam', 't4'), 9);
   assert.equal(map[at('exam', 't6') - 2].lesson, 'react/18');
   assert.equal(map[at('exam', 't7') - 2].lesson, 'nest/16');
   for (const id of Object.keys(pack.exams)) assert.equal(at('review', id), at('exam', id) + 1, 'сразу после тестирования идёт урок повторения');
   // 26.11: одно из четырёх резервных занятий отдано ознакомительной неделе (второе вводное занятие): длина курса та же
-  assert.deepEqual(map.slice(101).map((p) => p.kind), ['review', 'reserve', 'reserve', 'reserve']);
-  assert.equal(map[104].week, 35, '105 уроков по 3 в неделю это 35 недель');
+  assert.deepEqual(map.slice(107).map((p) => p.kind), ['review', 'review', 'reserve', 'reserve', 'reserve']);
+  assert.equal(map[111].week, 38, '112 занятий по 3 в неделю это 38 недель');
 });
 
 test('мост: имена навыков и упражнений старых уроков постоянные (по ним уже записаны ответы учеников)', () => {
@@ -458,6 +458,37 @@ test('блок HTML&CSS: пять этапов с результатом, ито
     const own = pack.lessons['html/' + String(n).padStart(2, '0')].practice.find((t) => t.id === 'own');
     assert.ok(own && own.part === 'extra' && own.steps.length >= 3 && own.steps.every((st) => core(st.skill)), 'html/' + n);
   }
+});
+
+// 26.11 ночь (Кирилл: «в программу курса зашла, а там блоки html css | js и так далее с уроками. В уроке… обязательные навыки
+// и он мог дополнительные поставить… после тестирования пара уроков с повторением плохо усвоенных навыков и написано у группы, какой процент»)
+test('программа курса блоками; учитель ставит дополнительные навыки в занятие, движок считает время; после тестирования два урока повторения с процентами', async () => {
+  const { program } = await import('../../engine/kit/tree.js');
+  const { reviewPlan } = await import('../../engine/kit/review.js');
+  const P = program(pack);
+  assert.deepEqual(P.blocks.map((b) => [b.name, b.lessons]), [['HTML&CSS', 15], ['Git & GitHub', 4], ['JavaScript', 24], ['TypeScript', 6], ['React', 18], ['Node.js', 5], ['NestJS', 16]]);
+  assert.deepEqual(P.blocks[0].points.slice(0, 2).map((p) => [p.id, p.intro, p.core]), [['start/01', true, 9], ['start/02', true, 10]], 'вводные занятия стоят в блоке HTML&CSS');
+  assert.deepEqual(P.blocks[0].points.slice(-3).map((p) => [p.kind, p.n]), [['exam', undefined], ['review', 1], ['review', 2]], 'после тестирования два урока повторения');
+  assert.equal(P.reserve, 3);
+  for (const id of Object.keys(pack.exams)) assert.equal(pack.roadmap.filter((p) => p.kind === 'review' && p.exam === id).length, 2, id);
+  // дополнительные в занятии: выбранный навык тянет за собой дополнительные, на которых стоит; время пересчитано; без выбора всё как было
+  const plain = lessonSkills(pack, 'html/11').plan, more = lessonSkills(pack, 'html/11', { extras: ['css.modal'] }).plan;
+  assert.deepEqual([plain.parts.map((p) => p.minutes), plain.picked], [[18, 10, 10, 52], []]);
+  assert.deepEqual([...more.picked].sort(), ['css.modal', 'css.position.fixed', 'css.z-index'], 'окно поверх страницы стоит на fixed и z-index: они добавились сами');
+  assert.ok(more.parts[0].minutes > 18 && more.parts[0].minutes <= 40 && more.parts[3].minutes >= 30, 'объяснение выросло, практике не меньше 30 минут');
+  assert.ok(more.why.some((t) => /В занятие добавлены дополнительные навыки: /.test(t)));
+  assert.deepEqual(deck(pack, 'html/11', { extras: ['css.rule', 'нет.такого'] }).meta.plan.picked, undefined, 'обязательный навык и чужое имя дополнительными не становятся');
+  // повторение: слабые навыки группы от самого слабого, у каждого процент; второй урок берёт то, что не поместилось в первый
+  const ids = pack.exams.t1.lessons.flatMap((l) => pack.lessons[l].skills).filter((id) => !pack.skills[id].extra);
+  const results = Object.fromEntries(ids.map((id, i) => [id, { n: 10, ok: i % 10 }])); // у каждого навыка от 0 до 90% верных
+  const one = reviewPlan(pack, 't1', { results }), two = reviewPlan(pack, 't1', { results, part: 2 });
+  assert.ok(one.presentation.blocks.length >= 3 && one.presentation.blocks.every((b) => b.percent < 80 && Number.isInteger(b.percent)));
+  assert.deepEqual(one.presentation.blocks.map((b) => b.percent), [...one.presentation.blocks.map((b) => b.percent)].sort((a, b) => a - b), 'от самого слабого');
+  const first = new Set(one.presentation.blocks.map((b) => b.skill));
+  assert.ok(two.presentation.blocks.length >= 3 && two.presentation.blocks.every((b) => !first.has(b.skill)), 'второй урок повторения не повторяет первый');
+  assert.equal(two.part, 2);
+  assert.match(two.why[0], /Первый урок повторения разобрал \d+ самых слабых, во второй поместилось \d+/);
+  assert.equal(reviewPlan(pack, 't1', { results: {} }).asked, 0, 'нет ответов группы: процентов нет, движок их не выдумывает');
 });
 
 // Гибкая программа (docs/STANDARD.md, 2.9; сценарии: docs/SCENARIOS.md, «Гибкая программа»)

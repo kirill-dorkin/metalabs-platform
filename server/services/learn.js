@@ -262,7 +262,7 @@ export async function examPlan(groupId, examId) {
 }
 
 // Урок повторения: слабые навыки группы по всем её ответам (тесты уроков, голосования, тренировка) в уроках тестирования
-export async function reviewPlan(groupId, examId, now = Date.now()) {
+export async function reviewPlan(groupId, examId, part = 1, now = Date.now()) {
   const P = await pack(), group = await groups.get(groupId);
   const exam = P.exams[examId];
   if (!exam) throw new HttpError(404, 'Тестирование не найдено в пакете курса');
@@ -275,7 +275,10 @@ export async function reviewPlan(groupId, examId, now = Date.now()) {
     if (a.item) { (items[a.item] ||= { n: 0, ok: 0 }); items[a.item].n++; if (a.ok) items[a.item].ok++; }
   }
   const students = Object.fromEntries(list.map((x) => [x.id, [...scope].filter((id) => x.states[id]?.due)]));
-  return kit.reviewPlan(P, examId, { results, items, students, pace: await paceOf(group.id, now) });
+  const plan = kit.reviewPlan(P, examId, { results, items, students, pace: await paceOf(group.id, now), part: Number(part) === 2 ? 2 : 1 });
+  // для страницы учителя: у навыка название урока, где его проходили
+  const named = (b) => ({ ...b, lessonName: P.lessons[P.skills[b.skill]?.lesson]?.name || '' });
+  return { ...plan, group: group.title, presentation: { ...plan.presentation, blocks: plan.presentation.blocks.map(named) }, later: plan.later.map(named) };
 }
 
 // Презентация урока, собранная движком (docs/ENGINE-TZ.md, раздел 4; страница /kit/?l=урок): текст для движка презентаций.
@@ -286,9 +289,10 @@ export async function reviewPlan(groupId, examId, now = Date.now()) {
 // base: адрес сайта. С ним у слайда с кнопкой перехода (тест урока, тренажёр) появляется код для камеры телефона
 //   from: занятие продолжает тему с этого навыка (на прошлом занятии до него не дошли)
 //   part: 'extra' второе занятие урока (дополнительные навыки), 'all' весь урок; без него первое занятие: обязательные навыки
-export async function deckScript(lessonId, { budget, group, from, part, base: site = '' } = {}, now = Date.now()) {
+//   extras: дополнительные навыки, которые учитель поставил в это занятие (через запятую)
+export async function deckScript(lessonId, { budget, group, from, part, extras = '', base: site = '' } = {}, now = Date.now()) {
   const P = await pack();
-  let opts = { budget: Number(budget) > 0 ? Number(budget) : undefined, ...(P.lessons[lessonId]?.skills.includes(from) ? { from } : {}), ...(part === 'extra' || part === 'all' ? { part } : {}) };
+  let opts = { extras: String(extras || '').split(',').filter((id) => P.skills[id]?.extra), budget: Number(budget) > 0 ? Number(budget) : undefined, ...(P.lessons[lessonId]?.skills.includes(from) ? { from } : {}), ...(part === 'extra' || part === 'all' ? { part } : {}) };
   if (group && P.lessons[lessonId]) {
     const g = await groups.get(group);
     const [taught, pace, { list }] = [taughtOf(P, await program(g.id, now)), await paceOf(g.id, now), await groupStates(P, g, now)];
@@ -328,10 +332,12 @@ export async function deckScript(lessonId, { budget, group, from, part, base: si
 // Отчёт методиста: что мешает каждому уроку соответствовать стандарту
 // Дерево навыков курса для кабинета преподавателя (docs/STANDARD.md, 2.8): раздел → урок → навык и связи
 export async function tree() { return kit.tree(await pack()); }
+// «Программа курса» у преподавателя: блоки с уроками, тестированиями и уроками повторения
+export async function courseProgram() { return kit.program(await pack()); }
 
 // Навыки урока для страницы урока у преподавателя: обязательные, дополнительные и порог входа для новичка
-export async function lessonSkills(lessonId) {
-  const v = kit.lessonSkills(await pack(), lessonId);
+export async function lessonSkills(lessonId, extras = []) {
+  const v = kit.lessonSkills(await pack(), lessonId, { extras });
   if (!v) throw new HttpError(404, 'Урок не найден в пакете курса');
   return v;
 }

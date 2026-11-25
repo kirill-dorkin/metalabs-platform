@@ -13,7 +13,8 @@ export function askMinutes(pack) {
 // results: итоги группы по навыкам { навык: { n: ответов, ok: верных } }
 // items:   итоги по упражнениям { упражнение: { n, ok } } (чтобы найти вопрос, где ошибались чаще всего)
 // students: слабые навыки каждого ученика { ученик: [навыки] } (личная практика)
-export function reviewPlan(pack, examId, { results = {}, items = {}, students = {}, pace = 1 } = {}) {
+//   part: какой из двух уроков повторения: первый берёт самые слабые навыки, второй следующие за ними
+export function reviewPlan(pack, examId, { results = {}, items = {}, students = {}, pace = 1, part = 1 } = {}) {
   const exam = pack.exams[examId];
   if (!exam) return null;
   const f = frame(pack.lesson), ask = askMinutes(pack);
@@ -37,9 +38,10 @@ export function reviewPlan(pack, examId, { results = {}, items = {}, students = 
   });
 
   // сколько помещается в презентацию, от самого слабого; что не поместилось, уходит в личную тренировку
-  const taken = [], later = [];
-  let minutes = 0;
-  for (const b of blocks) { if (b.scenes.length && minutes + b.minutes <= f.presentationMax) { taken.push(b); minutes += b.minutes; } else later.push(b); }
+  const fill = (list) => { const t = [], rest = []; let m = 0; for (const b of list) { if (b.scenes.length && m + b.minutes <= f.presentationMax) { t.push(b); m += b.minutes; } else rest.push(b); } return [t, rest, m]; };
+  let [taken, later, minutes] = fill(blocks);
+  const first = taken;
+  if (part === 2) [taken, later, minutes] = fill(later); // второй урок повторения: то, что не поместилось в первый
   const tl = timeline(pack.lesson, minutes);
 
   // тест: по разобранным навыкам, другие вопросы (не те, что были на экране)
@@ -67,12 +69,14 @@ export function reviewPlan(pack, examId, { results = {}, items = {}, students = 
   const hard = later.filter((b) => b.percent < 50);
   const why = [];
   if (!weak.length) why.push(`Все навыки тестирования группа сдала на ${MASTERY * 100}% и выше: повторять нечего, урок можно отдать практике.`);
-  else why.push(`Навыков ниже ${MASTERY * 100}%: ${weak.length}. В презентацию поместилось ${taken.length} (от самого слабого), остальные ${later.length} уходят в личную тренировку.`);
+  else if (part === 2) why.push(`Навыков ниже ${MASTERY * 100}%: ${weak.length}. Первый урок повторения разобрал ${first.length} самых слабых, во второй поместилось ${taken.length}, оставшиеся ${later.length} уходят в личную тренировку.`);
+  else why.push(`Навыков ниже ${MASTERY * 100}%: ${weak.length}. В презентацию поместилось ${taken.length} (от самого слабого), остальные ${later.length} идут на второй урок повторения и в личную тренировку.`);
   const blind = taken.filter((b) => !b.taught);
   if (blind.length) why.push(`Для навыков без экранов объяснения остаются только вопросы: ${blind.map((b) => b.title).join('; ')}.`);
   if (hard.length) why.push(`Не поместились навыки, которые не сдало больше половины группы: ${hard.map((b) => b.title).join('; ')}. Нужен резервный урок.`);
   return {
-    exam: { id: exam.id, title: exam.title },
+    exam: { id: exam.id, title: exam.title }, part,
+    weak: weak.length, asked: scope.filter((id) => share(id) !== null).length, // сколько навыков ниже порога и по скольким у группы есть ответы
     timeline: tl,
     presentation: { minutes: round1(minutes), blocks: taken },
     later: later.map((b) => ({ skill: b.skill, title: b.title, percent: b.percent })),

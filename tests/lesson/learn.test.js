@@ -286,7 +286,7 @@ test('настоящий курс: старый тест HTML #1 даёт «зн
     assert.ok(earned.includes('own-code'), 'ачивка «Сам написал»');
 
     const map = (await call('GET', `/api/me/${token}/learn/roadmap`, undefined, stu)).data;
-    assert.equal(map.total, 105);
+    assert.equal(map.total, 112);
     assert.deepEqual(map.points.slice(0, 4).map((p) => [p.lesson, p.state]), [['start/01', 'done'], ['start/02', 'done'], ['html/01', 'done'], ['html/02', 'next']]);
 
     const plan = (await call('GET', `/api/teacher/groups/${g.id}/kit/lesson/html/01`)).data;

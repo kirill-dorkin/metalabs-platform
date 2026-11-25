@@ -99,6 +99,7 @@ export function check(source, { run } = {}) {
     if (at < 0) { err(`тестирование ${id}`, 'нет в карте курса: добавьте "exam ' + id + '"'); continue; }
     if (pts.filter((p) => p.kind === 'exam' && p.exam === id).length > 1) err(`тестирование ${id}`, 'стоит в карте дважды');
     if (pts[at + 1]?.kind !== 'review' || pts[at + 1].exam !== id) err(`тестирование ${id}`, `сразу после него в карте нужен урок повторения: "review ${id}"`);
+    if (pts.filter((p) => p.kind === 'review' && p.exam === id).length > 2) err(`тестирование ${id}`, 'уроков повторения после тестирования не больше двух: движок делит слабые навыки на два урока');
     for (const key of ['lessons', 'again']) for (const ref of e[key] || []) {
       const ids = expand(ref);
       if (!ids) { err(`тестирование ${id}`, `${key}: не понял «${ref}» (пример: "html/01..13")`); continue; }

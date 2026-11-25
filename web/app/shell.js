@@ -161,10 +161,10 @@ function examLive(el) {
 }
 
 // что видно в меню по роли (23.11, docs/TZ.md §3.0): учитель — Сегодня, Мои группы, Уроки курса; руководитель и владелец — всё и «Сотрудники»
-const ROLE_NAV = { teacher: ['home', 'groups', 'program'], manager: ['home', 'trials', 'students'] };
+const ROLE_NAV = { teacher: ['home', 'program'], manager: ['home', 'trials', 'students'] };
 export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   const base = role === 'manager' ? '/manager/' : '/teacher/'; // 24.11: у менеджера свой адрес
-  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]).map((x) => (role === 'teacher' && x[0] === 'groups' ? [x[0], x[1], 'Мои группы', x[3]] : role === 'teacher' && x[0] === 'program' ? [x[0], x[1], 'Уроки курса', x[3]] : x));
+  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]).map((x) => (role === 'teacher' && x[0] === 'groups' ? [x[0], x[1], 'Мои группы', x[3]] : x)); // 26.11: у учителя два пункта, называются как у всех: «Сегодня» и «Программа курса»
   el.classList.add('shell');
   document.body.classList.add('has-shell');
   el.innerHTML = '<a class="shell-brand" href="' + base + '#/"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
