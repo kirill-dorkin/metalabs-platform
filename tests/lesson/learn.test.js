@@ -345,6 +345,29 @@ test('презентация урока, собранная движком: пр
 
 // 25.11 презентация под группу (docs/SCENARIOS.md): группа идёт на HTML #2, а понятие «Элемент» из первого урока не знает.
 // Преподаватель открывает урок для этой группы: движок сам ставит в начало слайд из карточки навыка и вопрос, причина названа.
+test('навыки урока для преподавателя: обязательные, дополнительные и порог входа; второе занятие собирается отдельной презентацией', async () => {
+  const vm = await import('node:vm');
+  const { call, server } = await startServer();
+  try {
+    learn._setPack(null); // настоящий пакет курса
+    assert.equal((await call('GET', '/api/teacher/kit/lessons/html/03/skills')).status, 401, 'без входа преподавателя навыки урока не отдаются: в них ошибки новичков и состав программы');
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const v = (await call('GET', '/api/teacher/kit/lessons/html/03/skills')).data;
+    assert.deepEqual([v.id, v.core.length, v.extra.length, v.entry.length], ['html/03', 11, 4, 8]);
+    assert.equal(v.core[2].trap, 'Забывают href: текст выглядит как ссылка, но никуда не ведёт');
+    assert.equal((await call('GET', '/api/teacher/kit/lessons/html/99/skills')).status, 404);
+    const plan = async (q) => { const ctx = { window: {} }; vm.runInNewContext((await call('GET', '/api/kit/deck/html/03.js' + q)).data, ctx, { timeout: 3000 }); return ctx.window.LESSON.plan; };
+    assert.deepEqual([(await plan('')).skills, (await plan('?part=extra')).skills, (await plan('?part=all')).skills], [11, 4, 15], 'первое занятие, второе и весь урок');
+    // ученик быстрой группы: в «Моих навыках» дополнительных навыков нет, и счёт «подтверждено N из M» их не считает
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Быстрая-' + Math.random().toString(36).slice(2, 6), position: 'html/04', students: 'Асанова Алина' })).data;
+    const token = (await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {})).data.token;
+    const mine = (await call('GET', `/api/me/${token}/learn/skills`, undefined, stu)).data;
+    const ids = mine.lessons.flatMap((l) => l.skills.map((s) => s.id));
+    assert.ok(ids.includes('html.link') && !ids.includes('html.figure') && !ids.includes('html.favicon'));
+    assert.equal(mine.summary.total, ids.length);
+  } finally { learn._setPack(null); server.close(); }
+});
+
 test('презентация под группу: понятие прошлого урока группа не знает → в начале урока слайд из карточки навыка и вопрос, в «Составе урока» причина', async () => {
   const vm = await import('node:vm');
   const { call, server } = await startServer();

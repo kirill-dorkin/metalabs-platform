@@ -1,0 +1,10 @@
+{
+  "id": "html/04",
+  "title": "Семантика и пути",
+  "deck": "html/04",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["html.div", "html.semantic", "html.layout.tags", "html.nav", "html.section", "html.path.same", "html.path.down", "html.path.up", "html.path.case", "html.path.disk", "html.site.pages", "html.article-aside", "html.path.root", "html.site.map"],
+  "topics": {"semantic": ["html.div", "html.semantic", "html.layout.tags", "html.nav", "html.section"], "paths": ["html.path.same", "html.path.down", "html.path.up", "html.path.case"], "site": ["html.path.disk", "html.site.pages"]},
+  "quiz": {"why": "html.semantic", "menu": "html.nav", "main-one": "html.section", "same": "html.path.same", "up": "html.path.up", "broken": "html.path.case", "disk": "html.path.disk", "copy": "html.site.pages"}
+}

@@ -1,0 +1,10 @@
+{
+  "id": "html/09",
+  "title": "Flexbox",
+  "deck": "html/09",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["css.flex.container", "css.flex.axes", "css.flex.justify", "css.flex.align", "css.flex.center", "css.flex.direction", "css.flex.wrap", "css.gap", "css.flex.grow", "css.flex.push", "css.flex.self", "css.flex.order", "css.flex.basis", "css.layout.header"],
+  "topics": {"container": ["css.flex.container"], "axes": ["css.flex.axes", "css.flex.justify", "css.flex.align", "css.flex.center"], "wrap": ["css.flex.direction", "css.flex.wrap", "css.gap"], "items": ["css.flex.grow", "css.flex.push"]},
+  "quiz": {"parent": "css.flex.container", "between": "css.flex.justify", "center-v": "css.flex.align", "column-swap": "css.flex.axes", "wrap": "css.flex.wrap", "gap": "css.gap", "flex1": "css.flex.grow", "push": "css.flex.push"}
+}

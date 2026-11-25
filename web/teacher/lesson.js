@@ -9,6 +9,7 @@
 import { $, $$, api, esc, rich, codeBlock, toast, confirmDialog, pctClass, store } from '/app/core.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
 import { sendToSupport } from '/app/support.js';
+import { skillHtml, refs } from './tree.js';
 if (!document.getElementById('smCss')) { const st = document.createElement('style'); st.id = 'smCss'; st.textContent = SM_CSS; document.head.append(st); }
 
 const app = $('#app');
@@ -256,6 +257,31 @@ function resultsHtml(d) {
 }
 
 // Проверка урока по правилам презентации (SPEC.md, модуль 6): для автора — что сократить, где добавить действие
+// ───────── Навыки урока (docs/UX.md §5з5): урок это набор навыков. Обязательные это одно занятие; дополнительные это второе занятие,
+// если группа идёт подробно; «новичку до урока» это то, без чего сегодняшнее не понять тому, кто пришёл в группу позже
+const skillsShell = () => '<section class="card lp-step lp-skills" id="lpSkills" hidden><div class="lp-body" id="lpSkillsBody"></div></section>';
+function skillsHtml(v) {
+  if (v.old) return `<h2>Навыки урока</h2><p class="note">Этот урок ещё не расписан по навыкам. Пока это темы его теста: ${v.core.map((s) => esc(s.title)).join('; ')}.</p>`;
+  const n = v.entry.length;
+  return `<h2>Навыки урока</h2>
+    <p class="note">Обязательных: ${v.core.length}. Это одно занятие.${v.extra.length ? ` Дополнительных: ${v.extra.length}. Это второе занятие, если группа идёт подробно.` : ''}</p>
+    <div class="sk-rows" id="lpCore">${v.core.map(skillHtml).join('')}</div>
+    ${v.extra.length ? `<h3>Дополнительные · второе занятие</h3><div class="sk-rows" id="lpExtra">${v.extra.map(skillHtml).join('')}</div>` : ''}
+    ${n ? `<details class="lp-more" id="lpEntry"><summary>Новичку до этого урока: ${n} ${plural(n, 'навык', 'навыка', 'навыков')}</summary>
+      <p class="note">Без них сегодняшнее не понять. Тому, кто пришёл в группу позже, тренажёр даёт их первыми, от основы.</p><p class="sk-entry">${refs(v.entry)}</p></details>` : ''}`;
+}
+async function loadSkills() {
+  const box = $('#lpSkills');
+  if (!box) return;
+  let v;
+  try { v = await api('/api/teacher/kit/lessons/' + S.id + '/skills'); } catch { return; } // урока нет в пакете курса: блока нет
+  if (!document.contains(box)) return;
+  $('#lpSkillsBody').innerHTML = skillsHtml(v);
+  box.hidden = false;
+  // связь ведёт на страницу дерева: там видно, где навык стоит в программе
+  box.onclick = (e) => { const r = e.target.closest('[data-sk]'); if (r) location.hash = '#/program/tree?sk=' + encodeURIComponent(r.dataset.sk); };
+}
+
 function rulesShell() {
   if (S.id.startsWith('review/') || S.byGroup) return ''; // проверка урока — для автора, в «Программе курса» (docs/UX.md 3.6)
   return '<section class="card lp-rules" id="lpRules" hidden></section>';
@@ -324,7 +350,7 @@ function render() {
       ${S.byGroup ? '' : groupBar()}
     </section>
     ${tabsHtml(review)}
-    ${review ? '' : `<div class="lp-pane" data-pane="prep">${beforeHtml()}${rulesShell()}</div><div class="lp-pane" data-pane="lesson">${duringHtml()}</div>`}
+    ${review ? '' : `<div class="lp-pane" data-pane="prep">${skillsShell()}${beforeHtml()}${rulesShell()}</div><div class="lp-pane" data-pane="lesson">${duringHtml()}</div>`}
     <div class="lp-pane" data-pane="after">${review || !S.gid ? '' : '<section class="card lp-step" id="lpRec" hidden><div class="lp-body" id="lpRecBody"></div></section>' + contHtml()}${review || !S.gid ? '' : '<section class="card lp-step" id="lpSumCard" hidden><div class="lp-body" id="lpSum"></div></section><section class="card lp-step" id="lpPollsCard" hidden><div class="lp-body" id="lpPolls"></div></section>'}${afterShell()}${review || !S.gid ? '' : '<section class="card lp-step" id="lpPaceCard" hidden><div class="lp-body"><div id="lpPace"></div></div></section>'}</div>
     ${bankShell() ? `<div class="lp-pane" data-pane="bank">${bankShell()}</div>` : ''}
   </main>`;
@@ -338,6 +364,7 @@ function render() {
   loadAttendance();
   loadPace();
   loadRules();
+  loadSkills();
   loadWarm();
   loadPrac();
   loadPrep();

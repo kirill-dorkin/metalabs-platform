@@ -272,6 +272,48 @@ test('дерево развития: навык, который ни на чём
   assert.ok(!warns(mini()).some((t) => t.includes('вне дерева')), 'корень, на котором стоят другие навыки, в дереве');
 });
 
+// Два слоя программы (docs/STANDARD.md, 2.9): дополнительный навык можно пропустить, и от этого ничего не ломается
+const layered = (change = () => {}) => {
+  const s = mini();
+  s.skills.push({ id: 'tea.cups', title: 'Чашки', can: 'Подбирает чашки под сорт чая', kind: 'rule', needs: ['tea.pot'], extra: true });
+  s.lessons[0].skills.push('tea.cups');
+  s.lessons[0].scenes.push({ id: 'cups', skills: ['tea.cups'], role: 'model', type: 'theory', minutes: 5, must: true, title: 'Чашки' });
+  s.lessons[0].items.push(...['c1', 'c2'].map((id) => ({ id, skill: 'tea.cups', type: 'choice', text: 'Вопрос ' + id, options: ['да', 'нет', 'иногда'], correct: 0, explain: 'Потому что да.' })));
+  change(s);
+  return s;
+};
+
+test('два слоя: обязательный навык не стоит на дополнительном, дополнительные идут в конце урока и не тянутся из чужого урока', () => {
+  assert.deepEqual(errs(layered()), []);
+  has(errs(layered((s) => { s.skills[2].needs = ['tea.cups']; })), 'навык tea.brew: обязательный навык стоит на дополнительном «tea.cups»');
+  has(errs(layered((s) => { s.lessons[0].skills = ['tea.water', 'tea.cups', 'tea.pot']; s.skills[3].needs = ['tea.water']; })), 'tea/01: в списке навыков урока сначала обязательные, потом дополнительные');
+  has(errs(layered((s) => { s.skills[2].extra = true; })), 'tea/02: у урока нет обязательных навыков');
+  has(errs(layered((s) => { s.skills.push({ id: 'tea.tray', title: 'Поднос', can: 'Ставит чашки на поднос', kind: 'rule', needs: ['tea.brew', 'tea.cups'], extra: true }); s.lessons[1].skills.push('tea.tray'); })),
+    'навык tea.tray: дополнительный навык стоит на дополнительном «tea.cups» из другого урока (tea/01)');
+  has(errs(layered((s) => { s.skills[3].extra = 'да'; })), 'extra: дополнительный навык отмечают так');
+});
+
+test('два слоя: первое занятие урока собрано из обязательных навыков, второе из дополнительных', async () => {
+  const { deck } = await import('../../engine/kit/deck.js');
+  const { tree, lessonSkills } = await import('../../engine/kit/tree.js');
+  const { pack } = compile(layered());
+  const ids = (d) => d.plan.presentation.scenes.map((s) => s.id);
+  assert.ok(!ids(deck(pack, 'tea/01')).includes('cups') && ids(deck(pack, 'tea/01')).includes('pot'));
+  assert.deepEqual(ids(deck(pack, 'tea/01', { part: 'extra' })), ['cups']);
+  assert.deepEqual([...deck(pack, 'tea/01', { part: 'extra' }).plan.test.items].sort(), ['tea/01#c1', 'tea/01#c2'], 'тест второго занятия: только по его навыкам');
+  assert.ok(ids(deck(pack, 'tea/01', { part: 'all' })).includes('cups'));
+  assert.deepEqual(tree(pack).sections[0].classes, { fast: 2, full: 3 }, 'быстро: два занятия; подробно: у первого урока второе занятие');
+  assert.deepEqual(lessonSkills(pack, 'tea/02').entry.map((x) => x.id), ['tea.water', 'tea.pot'], 'новичку до второго урока: всё, на чём он стоит; дополнительного здесь нет');
+});
+
+test('урок-черновик: навыки расписаны, материалы ещё старые. Чего не хватает, движок называет замечанием и сборку не останавливает', () => {
+  const bare = (draft) => layered((s) => { s.lessons[0].draft = draft; s.lessons[0].items = s.lessons[0].items.filter((it) => it.skill !== 'tea.cups'); s.lessons[0].scenes.pop(); });
+  has(errs(bare(false)), 'tea/01 · навык tea.cups: нет обязательной сцены с объяснением');
+  assert.deepEqual(errs(bare(true)), []);
+  has(check(bare(true)).filter((i) => i.level === 'warn').map((i) => i.where + ': ' + i.text), 'tea/01 · навык tea.cups: дополнительный навык, материалы не дописаны: нет слайдов объяснения; упражнений 0 из 2');
+  assert.equal(compile(bare(true)).pack.lessons['tea/01'].draft, true);
+});
+
 test('проверка пакета: навыки и паутина', () => {
   has(broken((s) => { s.skills[1].needs = ['tea.nothing']; }), 'предпосылки «tea.nothing» нет');
   has(broken((s) => { s.skills[0].needs = ['tea.brew']; }), 'круговая зависимость');

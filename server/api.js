@@ -370,7 +370,7 @@ export function createApi() {
     const m = /^(\d{2})\.js$/.exec(req.params.file || '');
     res.type('application/javascript');
     if (!(await isTeacher(req))) return res.send("location.replace('/teacher/');");
-    res.send((m && await learn.deckScript(req.params.track + '/' + m[1], { budget: req.query.budget, from: req.query.from, base: `${req.protocol}://${req.get('host')}` })) || 'window.LESSON_ACCESS = { denied: true, missing: true };');
+    res.send((m && await learn.deckScript(req.params.track + '/' + m[1], { budget: req.query.budget, from: req.query.from, part: req.query.part, base: `${req.protocol}://${req.get('host')}` })) || 'window.LESSON_ACCESS = { denied: true, missing: true };');
   }));
 
   // ───────── Преподаватель: вход
@@ -468,12 +468,14 @@ export function createApi() {
   // движок-конструктор (docs/ENGINE-API.md): план урока, состав тестирования и урок повторения под группу; отчёт по пакету курса
   T.get('/kit/report', wrap(async (req, res) => res.json(await learn.report())));
   T.get('/kit/tree', wrap(async (req, res) => res.json(await learn.tree())));
+  // навыки урока: обязательные, дополнительные и что нужно знать новичку до урока (программа курса, от группы не зависит)
+  T.get('/kit/lessons/:track/:n/skills', wrap(async (req, res) => res.json(await learn.lessonSkills(lessonId(req)))));
   T.get('/groups/:id/kit/lesson/:track/:n', wrap(async (req, res) => res.json(await learn.lessonPlan(req.params.id, lessonId(req), { budget: req.query.budget }))));
   // презентация урока, собранная под эту группу (страница /kit/?l=html/01&g=<группа>): учитель видит только свои группы
   T.get('/groups/:id/kit/deck/:track/:file', wrap(async (req, res) => {
     const m = /^(\d{2})\.js$/.exec(req.params.file || '');
     res.type('application/javascript');
-    res.send((m && await learn.deckScript(req.params.track + '/' + m[1], { budget: req.query.budget, from: req.query.from, group: req.params.id, base: `${req.protocol}://${req.get('host')}` })) || 'window.LESSON_ACCESS = { denied: true, missing: true };');
+    res.send((m && await learn.deckScript(req.params.track + '/' + m[1], { budget: req.query.budget, from: req.query.from, part: req.query.part, group: req.params.id, base: `${req.protocol}://${req.get('host')}` })) || 'window.LESSON_ACCESS = { denied: true, missing: true };');
   }));
   T.get('/groups/:id/kit/exam/:exam', wrap(async (req, res) => res.json(await learn.examPlan(req.params.id, req.params.exam))));
   T.get('/groups/:id/kit/review/:exam', wrap(async (req, res) => res.json(await learn.reviewPlan(req.params.id, req.params.exam))));

@@ -1196,13 +1196,24 @@ ui('дерево навыков: открывается из «Программ�
   await evaluate('document.querySelector(".prog-links a[href=\'#/program/tree\']").click()');
   assert.ok(await waitFor('document.querySelectorAll("#list details.sk").length === 11'), 'раздел «Старт»: 11 навыков первого урока');
   assert.equal(await evaluate('document.querySelector("[data-nav=program]").getAttribute("aria-current")'), 'page', 'в меню выбрана «Программа курса»');
-  assert.match(await evaluate('document.querySelector(".about").innerText'), /Навыков в курсе 415\. В дереве 23, начальных 4\. У остальных 392 связей нет/);
-  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].slice(0, 3).map((b) => b.innerText.replace(/\\s+/g, " ").trim())'), ['Старт 11 из 11', 'HTML&CSS 12 из 57', 'Git & GitHub 14']);
+  assert.match(await evaluate('document.querySelector(".about").innerText'), /Навыков в курсе 535\. В дереве 188, начальных 4\. У остальных 347 связей нет/);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].slice(0, 3).map((b) => b.innerText.replace(/\\s+/g, " ").trim())'), ['Старт 11 из 11', 'HTML&CSS 177 из 177', 'Git & GitHub 14']);
+  assert.equal(await evaluate('document.querySelector("#pace").hidden'), true, 'у раздела без дополнительных навыков строки про темп нет');
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#list details.sk summary")].slice(0, 2).map((s) => s.innerText.replace(/\\s+/g, " ").trim())'), ['Тег начальный навык с него начинают', 'Закрывающий тег стоит на: Тег']);
-  // раздел HTML&CSS: первый урок разобран на навыки, остальные старые и свёрнуты
+  // раздел Git ещё старый: уроки свёрнуты, связей нет
+  await evaluate('document.querySelector("[data-tab=git]").click()');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".sk-les h2")].map((h) => h.firstChild.textContent)'), ['Старые уроки']);
+  assert.equal(await evaluate('document.querySelectorAll("details.sk-old").length'), 4);
+  // раздел HTML&CSS расписан по навыкам: у урока обязательные и дополнительные, у раздела два темпа, у урока порог входа для новичка
   await evaluate('document.querySelector("[data-tab=html]").click()');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".sk-les h2")].map((h) => h.firstChild.textContent)'), ['HTML&CSS #1 · Принципы HTML', 'Старые уроки']);
-  assert.equal(await evaluate('document.querySelectorAll("details.sk-old").length'), 12);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".sk-les h2")].slice(0, 3).map((h) => h.innerText.replace(/\\s+/g, " ").trim())'), [
+    'HTML&CSS #1 · Принципы HTML обязательных: 12 · новичку до урока: 6',
+    'HTML&CSS #2 · Структура HTML-документа обязательных: 9 · дополнительных: 4 · новичку до урока: 9',
+    'HTML&CSS #3 · Контент: заголовки, ссылки, картинки обязательных: 11 · дополнительных: 4 · новичку до урока: 8']);
+  assert.equal(await evaluate('document.querySelector("#pace").innerText'), 'Раздел «HTML&CSS»: быстро это 13 занятий, только обязательные навыки. Подробно это 25: у урока с дополнительными навыками второе занятие.');
+  assert.equal(await evaluate('document.querySelectorAll("details.sk-old").length'), 0);
+  assert.equal(await evaluate(`${sk('html.favicon')}.querySelector('summary span').innerText.replace(/\\s+/g, ' ').trim()`), 'дополнительный стоит на: Название вкладки: title, Атрибут: имя="значение"');
+  assert.equal(await evaluate('document.querySelector(".sk-les h2 a").getAttribute("href")'), '#/l/html/01', 'название урока ведёт в урок');
   // строка раскрывается: название не сдвигается и не меняет цвет (правило «при нажатии ничего не сдвигается»)
   assert.deepEqual(await evaluate(`(() => { const d = ${sk('start.cycle')}, b = d.querySelector('summary b'), y = b.getBoundingClientRect().top, c = getComputedStyle(b).color; d.querySelector('summary').click(); return [d.open, b.getBoundingClientRect().top - y, getComputedStyle(b).color === c]; })()`), [true, 0, true]);
   assert.match(await evaluate(`${sk('start.cycle')}.querySelector('dl').innerText.replace(/\\s+/g, ' ')`),
@@ -1216,6 +1227,36 @@ ui('дерево навыков: открывается из «Программ�
     assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
     assert.deepEqual(await evaluate('[document.documentElement.scrollWidth <= innerWidth, Math.min(...[...document.querySelectorAll("details.sk summary")].map((s) => s.getBoundingClientRect().height)) >= 44]'), [true, true]);
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  assert.deepEqual(errors(), []);
+});
+
+// 26.11 (Кирилл: «чтобы отображалось уроками у учителя, а внутрь урока когда учитель заходит, там список навыков на урок»)
+ui('урок у преподавателя: внутри список навыков урока; дополнительные отдельно, для второго занятия; «новичку до урока»; связь ведёт в дерево', async () => {
+  await open('/teacher/#/l/html/03');
+  assert.ok(await waitFor('document.querySelector("#lpSkills") && !document.querySelector("#lpSkills").hidden'), 'блок навыков на вкладке «Подготовка»');
+  assert.equal(await evaluate('document.querySelector("[data-pane=prep]").firstElementChild.id'), 'lpSkills', 'навыки стоят первыми: с них начинается подготовка к уроку');
+  assert.equal(await evaluate('document.querySelector("#lpSkillsBody .note").innerText'), 'Обязательных: 11. Это одно занятие. Дополнительных: 4. Это второе занятие, если группа идёт подробно.');
+  assert.deepEqual(await evaluate('[document.querySelectorAll("#lpCore details.sk").length, document.querySelectorAll("#lpExtra details.sk").length, document.querySelector("#lpSkills h3").innerText]'), [11, 4, 'Дополнительные · второе занятие']);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpCore details.sk summary")].slice(2, 4).map((s) => s.innerText.replace(/\\s+/g, " ").trim())'), ['Ссылка: a и href стоит на: Атрибут: имя="значение" (HTML&CSS #2)', 'Полный адрес: https:// стоит на: Ссылка: a и href']);
+  assert.equal(await evaluate('getComputedStyle(document.querySelector("#lpExtra .sk-extra")).display'), 'none', 'под заголовком «Дополнительные» слово в каждой строке не повторяется');
+  // строка раскрывается без сдвига и смены цвета; у навыка без упражнений прямо сказано, что материалы не написаны
+  assert.deepEqual(await evaluate(`(() => { const d = document.querySelector('#lpExtra details.sk'), b = d.querySelector('summary b'), y = b.getBoundingClientRect().top, c = getComputedStyle(b).color; d.querySelector('summary').click(); return [d.open, b.getBoundingClientRect().top - y, getComputedStyle(b).color === c]; })()`), [true, 0, true]);
+  assert.match(await evaluate('document.querySelector("#lpExtra details.sk dl").innerText.replace(/\\s+/g, " ")'), /Умеет Задаёт картинке width и height.* Ошибка новичка .* Упражнения узнать 0 · собрать 0 · написать 0 Слайды нет: материалы ещё не написаны/);
+  assert.equal(await evaluate('document.querySelector("#lpEntry summary").innerText.trim()'), 'Новичку до этого урока: 8 навыков');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpEntry .sk-ref")].map((b) => b.dataset.sk)'), ['html.tag', 'html.tag.close', 'html.element', 'html.void', 'html.nesting', 'html.nesting.order', 'html.h1', 'html.attr']);
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });
+  try {
+    assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
+    assert.deepEqual(await evaluate('[document.documentElement.scrollWidth <= innerWidth, Math.min(...[...document.querySelectorAll("#lpSkills details.sk summary")].map((s) => s.getBoundingClientRect().height)) >= 44]'), [true, true]);
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  // связь ведёт на страницу дерева: там навык открыт на своём месте в программе
+  await evaluate('document.querySelector("#lpEntry").open = true; document.querySelector(\'#lpEntry .sk-ref[data-sk="html.attr"]\').click()');
+  assert.ok(await waitFor('location.hash === "#/program/tree?sk=html.attr" && [...document.querySelectorAll("details.sk")].find((x) => x.dataset.id === "html.attr")?.open === true && document.querySelector(".tab.on")?.dataset.tab === "html"'), 'дерево открыто на навыке');
+  // урок, который ещё не расписан по навыкам: так и сказано, выдуманных связей нет
+  await open('/teacher/#/l/git/01');
+  assert.ok(await waitFor('document.querySelector("#lpSkills") && !document.querySelector("#lpSkills").hidden'));
+  assert.match(await evaluate('document.querySelector("#lpSkillsBody").innerText'), /Этот урок ещё не расписан по навыкам\. Пока это темы его теста: Зачем Git; Цикл add → commit;/);
+  assert.equal(await evaluate('document.querySelectorAll("#lpSkills details.sk").length'), 0);
   assert.deepEqual(errors(), []);
 });
 

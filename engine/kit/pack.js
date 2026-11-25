@@ -17,14 +17,14 @@ export function compile(source, opts = {}) {
   const home = new Map();
   for (const l of src.lessons) for (const id of l.skills) home.set(id, l.id);
   for (const s of src.skills) {
-    skills[s.id] = { id: s.id, title: s.title, ...(s.can ? { can: s.can } : {}), kind: s.kind || 'rule', proof: proofOf(s), needs: s.needs || [], ...(s.trap ? { trap: s.trap } : {}), lesson: home.get(s.id), ...(s.legacy ? { legacy: true } : {}),
+    skills[s.id] = { id: s.id, title: s.title, ...(s.can ? { can: s.can } : {}), kind: s.kind || 'rule', proof: proofOf(s), needs: s.needs || [], ...(s.trap ? { trap: s.trap } : {}), lesson: home.get(s.id), ...(s.legacy ? { legacy: true } : {}), ...(s.extra ? { extra: true } : {}),
       ...(s.about ? { about: s.about } : {}), ...(s.gist ? { gist: s.gist } : {}), ...(s.of ? { of: s.of } : {}),
       ...(s.tags?.length ? { tags: s.tags } : {}), ...(s.terms?.length ? { terms: s.terms } : {}) }; // вопрос для обложки, суть для итога, главный навык
   }
   for (const l of src.lessons) {
     const [track, n] = l.id.split('/');
     lessons[l.id] = {
-      id: l.id, track, n: Number(n), name: l.name || l.id, title: l.title, ...(l.legacy ? { legacy: true } : {}),
+      id: l.id, track, n: Number(n), name: l.name || l.id, title: l.title, ...(l.legacy ? { legacy: true } : {}), ...(l.draft ? { draft: true } : {}),
       skills: l.skills,
       scenes: (l.scenes || []).map((s) => ({ ...s, skills: s.skills || [], must: !!s.must })),
       items: (l.items || []).map((it) => itemId(l.id, it.id)),

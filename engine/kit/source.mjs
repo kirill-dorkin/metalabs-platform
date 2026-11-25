@@ -25,6 +25,13 @@ export async function readSource(dir) {
     for (const l of lessons.filter((x) => x.deck)) {
       const old = legacyLesson(root, l.deck, l.name).lesson;
       const byTag = new Map(old.scenes.map((sc) => [sc.id, sc]));
+      // "topics": тема старого теста → навыки урока. Слайды старой презентации получают навыки своей темы: урок расписан по навыкам,
+      // а презентация пока прежняя. Тему, которой нет в списке, движок назовёт (её слайды останутся без навыков)
+      if (l.topics && !l.scenes) {
+        const mineIds = new Set(l.skills || []);
+        for (const [k, ids] of Object.entries(l.topics)) for (const id of ids) if (!mineIds.has(id)) throw new Error(`${l.id}: topics.${k}: навыка «${id}» нет в списке навыков урока`);
+        l.scenes = old.scenes.map((sc) => ({ ...sc, skills: [...new Set(sc.skills.flatMap((k) => l.topics[k.slice(l.deck.length + 1)] || []))] }));
+      }
       l.scenes = (l.scenes || []).map((sc) => {
         if (!sc.tag || sc.type) return sc; // свой вид: слайд нового стандарта, метка у него просто подпись
         const from = byTag.get(sc.tag);

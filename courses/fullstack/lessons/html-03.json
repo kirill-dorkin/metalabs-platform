@@ -1,0 +1,10 @@
+{
+  "id": "html/03",
+  "title": "Контент: заголовки, ссылки, картинки",
+  "deck": "html/03",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["html.headings", "html.outline", "html.link", "html.link.url", "html.link.blank", "html.link.tel", "html.img", "html.img.alt", "html.lists", "html.lists.choice", "html.lists.nested", "html.img.size", "html.figure", "html.link.anchor", "html.dl"],
+  "topics": {"headings": ["html.headings", "html.outline"], "links": ["html.link", "html.link.url", "html.link.blank", "html.link.tel"], "images": ["html.img", "html.img.alt"], "lists": ["html.lists", "html.lists.choice", "html.lists.nested"]},
+  "quiz": {"h-skip": "html.outline", "h-one": "html.outline", "a-blank": "html.link.blank", "a-proto": "html.link.url", "tel": "html.link.tel", "alt": "html.img.alt", "ol-ul": "html.lists.choice", "nested": "html.lists.nested"}
+}

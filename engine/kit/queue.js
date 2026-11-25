@@ -26,12 +26,20 @@ export function today(pack, { states = {}, taught = [], next = null, focus = [],
   const rand = rng('today|' + seed);
   const st = (id) => states[id] || NEW;
   const recency = new Map(taught.map((l, i) => [l, i]));
-  const mine = taught.flatMap((l) => pack.lessons[l]?.skills || []);
+  // дополнительный навык приходит в тренировку только тому, кто его уже встречал (группа брала второе занятие урока): быстрой группе его не объясняли
+  const met = (id) => !pack.skills[id]?.extra || st(id).tries > 0;
+  const mine = taught.flatMap((l) => pack.lessons[l]?.skills || []).filter(met);
+  const place = new Map(mine.map((id, i) => [id, i]));
   const forExam = new Set(focus.flatMap((l) => pack.lessons[l]?.skills || []));
-  const needed = new Set([...(next ? (pack.lessons[next]?.skills || []).flatMap((id) => pack.skills[id]?.needs || []) : []), ...forExam]);
+  // к следующему уроку нужно всё, на чём стоят его обязательные навыки, до самого корня: новичок, который пришёл позже, не знает и основ
+  const entry = new Set();
+  const dig = (id) => { for (const n of pack.skills[id]?.needs || []) if (!entry.has(n)) { entry.add(n); dig(n); } };
+  if (next) for (const id of pack.lessons[next]?.skills || []) if (!pack.skills[id]?.extra) dig(id);
+  const needed = new Set([...entry, ...forExam]);
   const cls = (id) => { const s = st(id); return s.weak ? 1 : needed.has(id) && !s.confirmed ? 2 : s.expired ? 3 : s.stage === 0 ? 4 : 0; };
   const order = shuffle(mine.filter((id) => cls(id) && (answered[id] || 0) < PER_DAY), rand) // перемешать, потом сортировка: внутри класса темы идут вперемешку
-    .sort((a, b) => cls(a) - cls(b) || (cls(a) === 3 ? st(b).overdue - st(a).overdue : cls(a) === 4 ? recency.get(pack.skills[b].lesson) - recency.get(pack.skills[a].lesson) : 0));
+    // нужное к следующему уроку идёт по порядку программы: сначала основа, потом то, что на ней стоит
+    .sort((a, b) => cls(a) - cls(b) || (cls(a) === 2 && entry.has(a) && entry.has(b) ? place.get(a) - place.get(b) : cls(a) === 3 ? st(b).overdue - st(a).overdue : cls(a) === 4 ? recency.get(pack.skills[b].lesson) - recency.get(pack.skills[a].lesson) : 0));
   const left = extra ? Infinity : Math.max(0, pack.daily.minutes - spent);
   const items = [];
   let minutes = 0, more = 0, full = false;
@@ -78,7 +86,7 @@ export function lessonPractice(pack, lessonId, { states = {}, answers = [], isTo
 
 // Сводка для ученика: подтверждено N из M и у скольких навыков срок истекает до следующего урока
 export function summary(pack, { states = {}, taught = [], now = Date.now() } = {}) {
-  const mine = taught.flatMap((l) => pack.lessons[l]?.skills || []);
+  const mine = taught.flatMap((l) => pack.lessons[l]?.skills || []).filter((id) => !pack.skills[id]?.extra || (states[id]?.tries || 0) > 0); // дополнительные: только те, что ученик встречал
   // «срок скоро истечёт»: до следующего урока (уроков в неделю pack.week: при трёх это чуть больше двух дней).
   // Неделя не годится: у только что подтверждённого навыка весь срок 7 дней, он был бы «истекающим» сразу
   const soon = now + (7 / pack.week) * 864e5;

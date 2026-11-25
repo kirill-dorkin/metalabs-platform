@@ -1,0 +1,10 @@
+{
+  "id": "html/13",
+  "title": "Формы и финал HTML&CSS",
+  "deck": "html/13",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["html.form", "html.input", "html.input.name", "html.button.submit", "html.label", "html.placeholder", "html.input.type", "html.required", "html.select", "html.radio", "html.checkbox", "css.focus", "css.form.style", "html.textarea", "html.fieldset", "html.input.rules", "html.form.action", "css.form.states"],
+  "topics": {"send": ["html.form", "html.input", "html.input.name", "html.button.submit", "html.select", "html.radio", "html.checkbox"], "label": ["html.label", "html.placeholder"], "types": ["html.input.type", "html.required"], "style": ["css.focus", "css.form.style"]},
+  "quiz": {"no-name": "html.input.name", "select-value": "html.select", "radio-group": "html.radio", "label-for": "html.label", "placeholder": "html.placeholder", "types": "html.input.type", "required": "html.required", "focus": "css.focus"}
+}

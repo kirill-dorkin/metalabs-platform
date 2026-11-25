@@ -14,10 +14,15 @@ export const LOW = 0.3, HIGH = 0.7;
 // Что поставить в начало урока. students: состояния навыков каждого ученика группы [{ навык: состояние }].
 // Кандидаты: предпосылки навыков урока; у старого урока предпосылки не записаны: тогда навыки пройденных уроков,
 // в которых у группы есть ошибки или истёкшие сроки. «Мостик» занимает только свободное время: обязательные сцены урока не вытесняет.
-export function bridges(pack, lessonId, { students = [], taught = [], pace = 1 } = {}) {
-  const lesson = pack.lessons[lessonId];
-  if (!lesson || !students.length) return { before: [], notReady: [], why: [] };
-  const own = new Set(lesson.skills);
+//   part: какое занятие урока собирается (docs/STANDARD.md, 2.9): первое это обязательные навыки, 'extra' второе, дополнительные.
+//   Ко второму занятию предпосылками становятся и обязательные навыки этого же урока: их объясняли на прошлом занятии
+export function bridges(pack, lessonId, { students = [], taught = [], pace = 1, part } = {}) {
+  const whole = pack.lessons[lessonId];
+  if (!whole || !students.length) return { before: [], notReady: [], why: [] };
+  const isExtra = (id) => !!pack.skills[id]?.extra, layered = whole.skills.some(isExtra);
+  const todays = !layered || part === 'all' ? whole.skills : whole.skills.filter((id) => (part === 'extra') === isExtra(id));
+  const own = new Set(todays);
+  const lesson = todays.length === whole.skills.length ? whole : { ...whole, skills: todays, scenes: whole.scenes.filter((s) => !(s.skills || []).length || s.skills.some((id) => own.has(id))) };
   const st = (s, id) => s[id] || NEW;
   // доля знающих считается среди тех, кого спрашивали (как доля верных в голосовании): ученик без единого ответа по навыку
   // не «не знает», про него нет данных. «Знает»: есть верные ответы, последний не ошибка и срок не истёк.

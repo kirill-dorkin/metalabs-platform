@@ -1,0 +1,10 @@
+{
+  "id": "html/02",
+  "title": "Структура HTML-документа",
+  "deck": "html/02",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["html.doctype", "html.skeleton", "html.head", "html.title", "html.charset", "html.viewport", "html.attr", "html.file.names", "html.emmet", "html.lang", "html.favicon", "html.entities", "html.validator"],
+  "topics": {"skeleton": ["html.doctype", "html.skeleton"], "head": ["html.head", "html.title", "html.charset", "html.viewport"], "attrs": ["html.attr"], "files": ["html.file.names", "html.emmet"]},
+  "quiz": {"first-line": "html.doctype", "children": "html.skeleton", "invisible": "html.head", "mojibake": "html.charset", "phone": "html.viewport", "attr-place": "html.attr", "two-titles": "html.title", "file-name": "html.file.names"}
+}

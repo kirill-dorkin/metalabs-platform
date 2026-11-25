@@ -122,14 +122,32 @@ test('тренировка: новые навыки пройденных уро�
 test('тренировка: порядок: не получается → нужно к следующему уроку → истёк срок → новое', () => {
   const answers = [ok1('tea.water', 0), { skill: 'tea.pot', ...ev(0, false) }];
   const st = states(pack, answers, T0 + 9 * DAY); // вода: срок истёк; заварник: не получается
-  const t = today(pack, { states: st, taught: ['tea/01'], next: 'tea/02', seed: 'u1' });
+  const t = today(pack, { states: st, taught: ['tea/01'], seed: 'u1' });
   assert.deepEqual(t.items.map((i) => [i.skill, i.why]), [['tea.pot', 'не получается'], ['tea.water', 'пора подтвердить']]);
-  // заварник нужен уроку 2 (предпосылка навыка заваривания): без ошибок он шёл бы вторым классом
+  // следующий урок стоит на заварнике, а заварник на воде: к уроку нужно всё до корня, и идёт оно по порядку программы (основа первой)
   const t2 = today(pack, { states: states(pack, [ok1('tea.water', 0)], T0 + 9 * DAY), taught: ['tea/01'], next: 'tea/02', seed: 'u1' });
-  assert.deepEqual(t2.items.map((i) => [i.skill, i.why]), [['tea.pot', 'нужно к следующему уроку'], ['tea.water', 'пора подтвердить']]);
+  assert.deepEqual(t2.items.map((i) => [i.skill, i.why]), [['tea.water', 'нужно к следующему уроку'], ['tea.pot', 'нужно к следующему уроку']]);
+  // новичок, который пришёл позже: ответов нет вовсе. Тренажёр даёт ему то же: всё, на чём стоит ближайший урок, от основы
+  const late = today(pack, { states: {}, taught: ['tea/01'], next: 'tea/02', seed: 'u2' });
+  assert.deepEqual(late.items.map((i) => [i.skill, i.why]), [['tea.water', 'нужно к следующему уроку'], ['tea.pot', 'нужно к следующему уроку']]);
   // неделя перед тестированием: его навыки вперёд
   const t3 = today(pack, { states: st, taught: ['tea/01', 'tea/02'], focus: ['tea/02'], seed: 'u1' });
   assert.equal(t3.items[1].why, 'к тестированию');
+});
+
+test('тренировка: дополнительный навык приходит только тому, кто его уже встречал (быстрой группе его не объясняли)', () => {
+  const s = mini();
+  s.skills.push({ id: 'tea.cups', title: 'Чашки', can: 'Подбирает чашки под сорт чая', kind: 'rule', needs: ['tea.pot'], extra: true });
+  s.lessons[0].skills.push('tea.cups');
+  s.lessons[0].scenes.push({ id: 'cups', skills: ['tea.cups'], role: 'model', type: 'theory', minutes: 5, must: true, title: 'Чашки' });
+  s.lessons[0].items.push(...['c1', 'c2'].map((id) => ({ id, skill: 'tea.cups', type: 'choice', text: 'Вопрос ' + id, options: ['да', 'нет', 'иногда'], correct: 0, explain: 'Потому что да.' })));
+  const P = compile(s).pack;
+  const fast = today(P, { states: {}, taught: ['tea/01'], seed: 'u1' });
+  assert.deepEqual(fast.items.map((i) => i.skill).sort(), ['tea.pot', 'tea.water'], 'ученик быстрой группы: дополнительного навыка в тренировке нет');
+  assert.equal(summary(P, { states: {}, taught: ['tea/01'] }).total, 2, 'и в счёте «подтверждено N из M» его нет');
+  const met = states(P, [{ skill: 'tea.cups', ...ev(0, false) }], T0 + DAY);
+  assert.deepEqual(today(P, { states: met, taught: ['tea/01'], seed: 'u1' }).items[0], { item: today(P, { states: met, taught: ['tea/01'], seed: 'u1' }).items[0].item, skill: 'tea.cups', why: 'не получается' }, 'группа брала второе занятие: навык у ученика в тренировке');
+  assert.equal(summary(P, { states: met, taught: ['tea/01'] }).total, 3);
 });
 
 test('тренировка: всё подтверждено и ничего не истекло → на сегодня всё', () => {

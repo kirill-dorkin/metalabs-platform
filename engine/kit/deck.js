@@ -55,10 +55,15 @@ export function deck(pack, lessonId, opts = {}) {
   if (!pack.lessons[lessonId]) return null;
   // Занятие это нарезка темы (docs/STANDARD.md, 2.6). from: навык, на котором группа остановилась: занятие собирается
   // только из оставшихся навыков темы: их слайды, их тест, их практика
-  const whole = pack.lessons[lessonId], at = opts.from ? whole.skills.indexOf(opts.from) : 0;
-  if (at > 0) {
-    const keep = new Set(whole.skills.slice(at));
-    const part = { ...whole, skills: whole.skills.slice(at), scenes: whole.scenes.filter((s) => !(s.skills || []).length || s.skills.some((id) => keep.has(id))), items: whole.items.filter((id) => keep.has(pack.items[id].skill)) };
+  // Два слоя навыков (2.9). part: 'core' первое занятие урока, только обязательные навыки (так по умолчанию);
+  // 'extra' второе занятие, дополнительные навыки; 'all' весь урок подряд
+  const whole = pack.lessons[lessonId], isExtra = (id) => !!pack.skills[id]?.extra, layered = whole.skills.some(isExtra);
+  const side = opts.part === 'extra' || opts.part === 'all' ? opts.part : 'core';
+  const layer = !layered || side === 'all' ? whole.skills : whole.skills.filter((id) => (side === 'extra') === isExtra(id));
+  const at = opts.from && layer.includes(opts.from) ? layer.indexOf(opts.from) : 0, kept = layer.slice(at);
+  if (kept.length < whole.skills.length) {
+    const keep = new Set(kept);
+    const part = { ...whole, skills: kept, scenes: whole.scenes.filter((s) => !(s.skills || []).length || s.skills.some((id) => keep.has(id))), items: whole.items.filter((id) => keep.has(pack.items[id].skill)) };
     pack = { ...pack, lessons: { ...pack.lessons, [lessonId]: part } };
   }
   const lesson = pack.lessons[lessonId];
@@ -104,7 +109,11 @@ export function deck(pack, lessonId, opts = {}) {
   const byHand = lesson.built ? lesson.skills.filter((id) => !shown.has(id)).map((id) => pack.skills[id].title) : [];
   // rest в plan: с какого навыка продолжить на следующем занятии, если тему не успели
   // как собран урок: расклад 90 минут и причины решений движка (для списка «Состав урока» в презентации)
-  const why = [...(at > 0 ? [`Продолжение темы: занятие начинается с навыка «${pack.skills[opts.from].title}». Навыков темы пройдено раньше: ${at}.`] : []), ...(opts.why || []), ...plan.why];
+  const extras = whole.skills.filter(isExtra).length;
+  const why = [
+    ...(at > 0 ? [`Продолжение темы: занятие начинается с навыка «${pack.skills[opts.from].title}». Навыков темы пройдено раньше: ${at}.`] : []), ...(opts.why || []), ...plan.why,
+    ...(layered && side === 'core' ? [`Первое занятие урока: обязательные навыки. Дополнительных навыков ${extras}: они для второго занятия, если группа идёт подробно.`] : []),
+    ...(layered && side === 'extra' ? [`Второе занятие урока: дополнительные навыки (${extras}). Обязательные пройдены на первом занятии.`] : [])];
   // повторение, для которого слайда нет (объяснение лежит в старой презентации другого урока): время оставлено, учитель повторяет сам
   // заданий на уроке больше, чем времени практики: минуты сжаты, учитель должен это видеть
   if (planned > given) why.push(`Задания практики рассчитаны на ${planned} мин, а практике остаётся ${given}: время заданий сжато. Что не успели на уроке, остаётся на дом.`);

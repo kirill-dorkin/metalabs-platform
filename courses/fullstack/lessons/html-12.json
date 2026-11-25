@@ -1,0 +1,10 @@
+{
+  "id": "html/12",
+  "title": "Адаптив: @media, mobile-first, анимации",
+  "deck": "html/12",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["css.media", "css.media.read", "css.media.order", "css.media.toggle", "css.mobile-first", "css.media.viewport", "css.hover", "css.transition", "css.transform", "css.shadow", "css.units.rem", "css.img.fluid", "css.media.max", "css.animation"],
+  "topics": {"media": ["css.media", "css.media.read", "css.media.order", "css.media.toggle"], "mobile": ["css.mobile-first", "css.media.viewport"], "motion": ["css.hover", "css.transition", "css.transform", "css.shadow"]},
+  "quiz": {"syntax": "css.media", "which": "css.media.read", "order": "css.media.order", "mobile-first": "css.mobile-first", "viewport": "css.media.viewport", "transition-place": "css.transition", "transform": "css.transform", "shadow": "css.shadow"}
+}

@@ -1,0 +1,10 @@
+{
+  "id": "html/10",
+  "title": "Flexbox + Grid",
+  "deck": "html/10",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["css.grid", "css.grid.columns", "css.grid.rows", "css.grid.fr", "css.grid.repeat", "css.grid.span", "css.grid.lines", "css.grid.choice", "css.grid.areas", "css.grid.auto-fit", "css.grid.place", "css.grid.gallery"],
+  "topics": {"grid": ["css.grid", "css.grid.columns", "css.grid.rows"], "fr": ["css.grid.fr", "css.grid.repeat"], "place": ["css.grid.span", "css.grid.lines"], "choice": ["css.grid.choice"]},
+  "quiz": {"three": "css.grid.columns", "rows": "css.grid.rows", "fr-vs-percent": "css.grid.fr", "two-one": "css.grid.fr", "span": "css.grid.span", "full": "css.grid.lines", "pick": "css.grid.choice", "commas": "css.grid.columns"}
+}

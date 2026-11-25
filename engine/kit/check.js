@@ -114,12 +114,20 @@ export function check(source, { run } = {}) {
         if (!before) err(w, `предпосылка «${n}» изучается позже (${la}), чем сам навык (${lb})`);
       }
     }
+    // два слоя программы (docs/STANDARD.md, 2.9): дополнительный навык можно пропустить, поэтому обязательный на нём не стоит
+    if (s.extra !== undefined && typeof s.extra !== 'boolean') err(w, 'extra: дополнительный навык отмечают так: "extra": true');
+    // второе занятие урока самодостаточно: дополнительный навык стоит на обязательных или на дополнительных своего же урока
+    for (const n of (s.needs || []).filter((x) => skillById.get(x)?.extra)) {
+      if (!s.extra) err(w, `обязательный навык стоит на дополнительном «${n}»: группа, которая идёт быстро, дополнительные не проходит. Уберите зависимость или отметьте этот навык дополнительным`);
+      else if (home.get(n)?.[0] !== home.get(s.id)?.[0]) err(w, `дополнительный навык стоит на дополнительном «${n}» из другого урока (${home.get(n)?.[0]}): группа могла его не проходить`);
+    }
     if (s.legacy) continue;
     // часть главного навыка (в списке урока стоит под ним): оба в одном уроке, у части своих частей нет
     if (s.of !== undefined) {
       const host = skillById.get(s.of);
       if (!host || !home.has(s.id) || home.get(s.of)?.[0] !== home.get(s.id)[0]) err(w, `of: главного навыка «${s.of}» нет в этом уроке`);
       else if (host.of !== undefined) err(w, `of: «${s.of}» сам записан частью другого навыка`);
+      else if (host.extra && !s.extra) err(w, `of: обязательный навык записан частью дополнительного «${s.of}»`);
     }
     if (s.explain !== undefined) for (const [level, where, text] of explainIssues(s, { alias: lessonById.get(home.get(s.id)?.[0])?.alias || course.alias })) (level === 'error' ? err : warn)(where, text);
     if (s.items !== undefined && !Array.isArray(s.items)) err(w, 'items: упражнения навыка это список');
@@ -173,12 +181,17 @@ export function check(source, { run } = {}) {
 
   // ───────── уроки
   for (const l of lessons) {
-    const soft = l.legacy ? warn : err; // старый урок сборку не останавливает
+    // старый урок и урок, расписанный по навыкам на старых материалах ("draft": true), сборку не останавливают: что не дописано, идёт замечаниями
+    const soft = l.legacy || l.draft ? warn : err;
     if (!expand(l.id) || expand(l.id).length !== 1) err(l.id, 'имя урока: направление и номер, например html/01');
     if (!String(l.title || '').trim()) err(l.id, 'нет названия урока (title)');
     if (!(l.skills || []).length) soft(l.id, 'у урока нет навыков');
     for (const id of l.skills || []) if (!skillById.has(id)) err(l.id, `навыка «${id}» нет среди навыков`);
     const mine = new Set(l.skills || []);
+    // сначала обязательные навыки, потом дополнительные: первое занятие урока это обязательные, второе начинается с первого дополнительного
+    const firstExtra = (l.skills || []).findIndex((id) => skillById.get(id)?.extra);
+    if (firstExtra === 0) err(l.id, 'у урока нет обязательных навыков: урок из одних дополнительных быстрой группе нечем пройти');
+    else if (firstExtra > 0 && l.skills.slice(firstExtra).some((id) => skillById.has(id) && !skillById.get(id).extra)) err(l.id, 'в списке навыков урока сначала обязательные, потом дополнительные: второе занятие начинается с первого дополнительного');
 
     // сцены
     const scenes = l.scenes || [];
@@ -194,7 +207,7 @@ export function check(source, { run } = {}) {
       const p = fit(scenes, { budget: f.presentationMax });
       if (p.over) soft(l.id, `обязательные сцены занимают ${round1(sum(scenes.filter((s) => s.must).map((s) => s.minutes)))} мин при норме ${f.presentationMax}: урок перегружен на ${p.over} мин`);
       const runs = explainRuns(p.scenes);
-      if (runs.length && !l.legacy) err(l.id, `объясняющих экранов подряд больше двух (${runs.map((r) => r.join(', ')).join(' | ')}): после двух нужно действие учеников`);
+      if (runs.length && !l.legacy) soft(l.id, `объясняющих экранов подряд больше двух (${runs.map((r) => r.join(', ')).join(' | ')}): после двух нужно действие учеников`);
     }
     // навыку «делать руками» может учить и практика: задание с подсказками по шагам, где он назван
     const guided = new Set((l.practice || []).filter((t) => t.step === 'guided' && (t.steps || []).length).flatMap((t) => t.skills || []));
@@ -214,8 +227,12 @@ export function check(source, { run } = {}) {
         for (const [word, id] of early(shownOf(s), started)) err(`${l.id} · сцена ${s.id}`, `на слайде слово «${word}…», а его ещё не ввели: ${whose(id)}`);
       }
     }
+    const todo = new Map(); // черновик: чего не хватает навыку, одной строкой на навык
+    const lack = (id, text) => (todo.get(id) || todo.set(id, []).get(id)).push(text);
     if (!l.legacy) for (const id of mine) {
-      if (!guided.has(id) && !scenes.some((s) => s.must && EXPLAINS.has(s.role) && (s.skills || []).includes(id))) err(`${l.id} · навык ${id}`, 'нет обязательной сцены с объяснением (карточка explain у навыка или сцена урока с role: model или demo, must: true) и нет задания с подсказками по шагам, где он назван');
+      if (guided.has(id) || scenes.some((s) => s.must && EXPLAINS.has(s.role) && (s.skills || []).includes(id))) continue;
+      if (l.draft) lack(id, 'нет слайдов объяснения');
+      else err(`${l.id} · навык ${id}`, 'нет обязательной сцены с объяснением (карточка explain у навыка или сцена урока с role: model или demo, must: true) и нет задания с подсказками по шагам, где он назван');
     }
 
     // упражнения
@@ -230,8 +247,8 @@ export function check(source, { run } = {}) {
       if (!problems.length) for (const t of prove(it, { run, alias: l.alias || course.alias })) err(w, t);
       // всё по навыкам: в коде упражнения только введённые теги; написать сам ученик может то, что показано в задании или вводит навык упражнения
       if (!l.legacy && !skillById.get(it.skill)?.legacy && (it.lang || 'html') === 'html') {
-        for (const tag of unknown(textOf(it, ITEM_SERVICE))) err(w, `тег <${tag}> ${NOT_YET}`);
-        for (const [word, id] of early(textOf(it, ITEM_SERVICE), learnt)) err(w, `слово «${word}…» ещё не ввели: ${whose(id)}`);
+        for (const tag of unknown(textOf(it, ITEM_SERVICE))) soft(w, `тег <${tag}> ${NOT_YET}`);
+        for (const [word, id] of early(textOf(it, ITEM_SERVICE), learnt)) soft(w, `слово «${word}…» ещё не ввели: ${whose(id)}`);
         if (it.type === 'write') {
           const own = new Set([...aliasWords, ...tagsOf(closure(it.skill)), ...tagsIn([it.text, it.code, it.before, it.after, it.given])]);
           for (const tag of unknown(it.accept, own).filter((t) => known.has(t))) err(w, `ученик должен написать тег <${tag}>, а он не показан в задании и не относится к навыку ${named(it.skill)}: назовите тег в тексте задания`);
@@ -244,9 +261,16 @@ export function check(source, { run } = {}) {
       if (!s) continue;
       const w = `${l.id} · навык ${id}`;
       // запас разных упражнений: повтор того же вопроса проверяет память на ответ, а не навык (SPEC.md, модуль 1)
-      if (list.length < 2) soft(w, `упражнений ${list.length}, нужно не меньше 2`);
       const made = (l.practice || []).some((t) => (t.skills || []).includes(id));
-      if (!l.legacy && !made && !list.some((it) => strength(ITEMS[it.type]) >= strength(proofOf(s)))) err(w, `навык подтверждается видом «${proofOf(s)}», а такого упражнения нет: выбором варианта этот навык подтвердить нельзя`);
+      const proven = made || list.some((it) => strength(ITEMS[it.type]) >= strength(proofOf(s)));
+      if (l.draft) {
+        if (list.length < 2) lack(id, `упражнений ${list.length} из 2`);
+        if (!proven) lack(id, `нет упражнения вида «${proofOf(s)}», которым навык подтверждается`);
+        if (todo.has(id)) warn(w, `${s.extra ? 'дополнительный навык, ' : ''}материалы не дописаны: ${todo.get(id).join('; ')}`);
+        continue;
+      }
+      if (list.length < 2) soft(w, `упражнений ${list.length}, нужно не меньше 2`);
+      if (!l.legacy && !proven) err(w, `навык подтверждается видом «${proofOf(s)}», а такого упражнения нет: выбором варианта этот навык подтвердить нельзя`);
     }
 
     // практика

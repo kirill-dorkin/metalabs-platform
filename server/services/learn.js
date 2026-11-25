@@ -45,7 +45,8 @@ export async function answersOf(studentIds) {
   for (const e of await events(studentIds)) by.get(e.studentId)?.push({ skill: P.lessons[e.lesson]?.quiz?.[e.qid] || e.skill, at: e.at, ok: e.correct, how: 'pick', retry: !e.strong });
   const db = await getDb();
   const rows = await db.all(`SELECT student_id, item_id, skill, ok, how, retry, at FROM kit_answers WHERE student_id IN (${studentIds.map(() => '?').join(', ')}) ORDER BY at`, studentIds);
-  for (const r of rows) by.get(r.student_id)?.push({ skill: r.skill, at: Number(r.at), ok: !!Number(r.ok), how: r.how, retry: !!Number(r.retry), item: r.item_id });
+  // навык ответа это навык его упражнения сейчас: урок расписали по навыкам заново, а прежние ответы учеников остались при своих упражнениях
+  for (const r of rows) by.get(r.student_id)?.push({ skill: P.items[r.item_id]?.skill || r.skill, at: Number(r.at), ok: !!Number(r.ok), how: r.how, retry: !!Number(r.retry), item: r.item_id });
   for (const list of by.values()) list.sort((a, b) => a.at - b.at);
   return by;
 }
@@ -195,7 +196,9 @@ export async function skills(token, now = Date.now()) {
     levels: kit.LEVELS,
     lessons: [...c.taught].reverse().map((id) => {
       const l = c.P.lessons[id];
-      return { id, name: l.name, title: l.title, skills: l.skills.map((sid) => skillView(c.P, sid, states[sid] || kit.NEW)) };
+      // дополнительный навык ученик видит, только если уже встречал его (группа брала второе занятие): быстрой группе его не объясняли
+      const met = l.skills.filter((sid) => !c.P.skills[sid].extra || (states[sid]?.tries || 0) > 0);
+      return { id, name: l.name, title: l.title, skills: met.map((sid) => skillView(c.P, sid, states[sid] || kit.NEW)) };
     }),
   };
 }
@@ -281,13 +284,14 @@ export async function reviewPlan(groupId, examId, now = Date.now()) {
 // и который группа не знает, он ставит в начало (объяснение заново или вопрос с обсуждением), а время сцен считает по темпу группы.
 // base: адрес сайта. С ним у слайда с кнопкой перехода (тест урока, тренажёр) появляется код для камеры телефона
 //   from: занятие продолжает тему с этого навыка (на прошлом занятии до него не дошли)
-export async function deckScript(lessonId, { budget, group, from, base: site = '' } = {}, now = Date.now()) {
+//   part: 'extra' второе занятие урока (дополнительные навыки), 'all' весь урок; без него первое занятие: обязательные навыки
+export async function deckScript(lessonId, { budget, group, from, part, base: site = '' } = {}, now = Date.now()) {
   const P = await pack();
-  let opts = { budget: Number(budget) > 0 ? Number(budget) : undefined, ...(P.lessons[lessonId]?.skills.includes(from) ? { from } : {}) };
+  let opts = { budget: Number(budget) > 0 ? Number(budget) : undefined, ...(P.lessons[lessonId]?.skills.includes(from) ? { from } : {}), ...(part === 'extra' || part === 'all' ? { part } : {}) };
   if (group && P.lessons[lessonId]) {
     const g = await groups.get(group);
     const [taught, pace, { list }] = [taughtOf(P, await program(g.id, now)), await paceOf(g.id, now), await groupStates(P, g, now)];
-    const b = kit.bridges(P, lessonId, { students: list.map((x) => x.states), taught, pace });
+    const b = kit.bridges(P, lessonId, { students: list.map((x) => x.states), taught, pace, part: opts.part });
     opts = { ...opts, pace, before: b.before, why: b.why, notReady: b.notReady, group: g.title, seed: g.id + '|' + lessonId };
   }
   const d = kit.deck(P, lessonId, opts);
@@ -322,6 +326,13 @@ export async function deckScript(lessonId, { budget, group, from, base: site = '
 // Отчёт методиста: что мешает каждому уроку соответствовать стандарту
 // Дерево навыков курса для кабинета преподавателя (docs/STANDARD.md, 2.8): раздел → урок → навык и связи
 export async function tree() { return kit.tree(await pack()); }
+
+// Навыки урока для страницы урока у преподавателя: обязательные, дополнительные и порог входа для новичка
+export async function lessonSkills(lessonId) {
+  const v = kit.lessonSkills(await pack(), lessonId);
+  if (!v) throw new HttpError(404, 'Урок не найден в пакете курса');
+  return v;
+}
 
 export async function report() {
   const file = path.join(ROOT, 'engine', 'kit', 'packs', 'fullstack.report.json');

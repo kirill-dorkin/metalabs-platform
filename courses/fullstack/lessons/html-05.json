@@ -1,0 +1,10 @@
+{
+  "id": "html/05",
+  "title": "Знакомство с CSS",
+  "deck": "html/05",
+  "draft": true,
+  "practice": "legacy",
+  "skills": ["css.role", "css.link", "css.rule", "css.semicolon", "css.selector.tag", "css.text", "css.color", "css.units.px", "css.cascade.order", "html.span", "css.devtools", "css.font.family", "css.fonts.google", "css.line-height", "css.color.rgba"],
+  "topics": {"connect": ["css.role", "css.link"], "rule": ["css.rule", "css.semicolon", "css.selector.tag"], "props": ["css.text", "css.color", "css.units.px"], "cascade": ["css.cascade.order", "html.span", "css.devtools"]},
+  "quiz": {"link": "css.link", "parts": "css.rule", "semicolon": "css.semicolon", "px": "css.units.px", "center": "css.text", "order": "css.cascade.order", "span": "html.span", "debug": "css.devtools"}
+}

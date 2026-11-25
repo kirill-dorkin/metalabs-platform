@@ -1,7 +1,7 @@
-// Дерево развития (docs/STANDARD.md, 2.8): раздел → урок → навык и связи навыков «стоит на» / «открывает».
-// Чистая функция от пакета курса: её показывает страница «Дерево навыков» в кабинете преподавателя.
+// Дерево развития (docs/STANDARD.md, 2.8 и 2.9): раздел → урок → навык и связи навыков «стоит на» / «открывает».
+// Чистые функции от пакета курса: их показывают страницы «Дерево навыков» и «Навыки урока» в кабинете преподавателя.
 
-export function tree(pack) {
+function maker(pack) {
   const lessonIds = pack.roadmap.filter((p) => p.kind === 'lesson').map((p) => p.lesson);
   const order = new Map(lessonIds.flatMap((l) => pack.lessons[l].skills).map((id, i) => [id, i]));
   const byOrder = (a, b) => order.get(a) - order.get(b);
@@ -17,7 +17,7 @@ export function tree(pack) {
   const skill = (id) => {
     const s = pack.skills[id], to = ref(s.lesson), scenes = pack.lessons[s.lesson].scenes.filter((x) => x.skills.includes(id));
     return {
-      id, title: s.title, ...(s.can ? { can: s.can } : {}), ...(s.trap ? { trap: s.trap } : {}),
+      id, title: s.title, ...(s.can ? { can: s.can } : {}), ...(s.trap ? { trap: s.trap } : {}), ...(s.extra ? { extra: true } : {}),
       linked: s.needs.length > 0 || opens.has(id),
       needs: s.needs.map(to), opens: (opens.get(id) || []).map(to), before: [...before(id)].sort(byOrder).map(to),
       tags: s.tags || [], terms: s.terms || [],
@@ -25,14 +25,41 @@ export function tree(pack) {
       slides: scenes.length, // минут здесь нет: старый слайд относится сразу к нескольким навыкам, сумма по навыку была бы выдуманной
     };
   };
+  // Порог входа на урок: всё, что нужно знать до его обязательных навыков и чему учат другие уроки. Это и получает в тренажёре
+  // новичок, который пришёл в группу позже (docs/STANDARD.md, 2.9)
+  const entry = (lessonId) => {
+    const L = pack.lessons[lessonId], own = new Set(L.skills), got = new Set();
+    for (const id of L.skills) if (!pack.skills[id].extra) before(id, got);
+    return [...got].filter((id) => !own.has(id)).sort(byOrder);
+  };
+  return { lessonIds, skill, entry, ref };
+}
+
+export function tree(pack) {
+  const { lessonIds, skill, entry } = maker(pack);
   const sections = pack.tracks.map((t) => {
     const lessons = lessonIds.filter((l) => pack.lessons[l].track === t.id).map((l) => {
-      const L = pack.lessons[l];
-      return { id: l, name: L.name, title: L.title, ...(L.legacy ? { old: true } : {}), skills: L.skills.map(skill) };
+      const L = pack.lessons[l], skills = L.skills.map(skill);
+      return { id: l, name: L.name, title: L.title, ...(L.legacy ? { old: true } : {}), extra: skills.filter((s) => s.extra).length, entry: entry(l).length, skills };
     });
     const all = lessons.flatMap((l) => l.skills);
-    return { id: t.id, name: t.name, total: all.length, linked: all.filter((s) => s.linked).length, lessons };
+    // сколько занятий занимает раздел: быстро это по одному на урок; подробно это ещё по занятию на урок, у которого есть дополнительные навыки
+    return { id: t.id, name: t.name, total: all.length, linked: all.filter((s) => s.linked).length, extra: all.filter((s) => s.extra).length,
+      classes: { fast: lessons.length, full: lessons.length + lessons.filter((l) => l.extra).length }, lessons };
   }).filter((s) => s.lessons.length);
   const all = sections.flatMap((s) => s.lessons).flatMap((l) => l.skills);
   return { total: all.length, linked: all.filter((s) => s.linked).length, roots: all.filter((s) => s.linked && !s.needs.length).length, sections };
+}
+
+// Навыки одного урока: обязательные, дополнительные и порог входа
+export function lessonSkills(pack, lessonId) {
+  const L = pack.lessons[lessonId];
+  if (!L) return null;
+  const { skill, entry, ref } = maker(pack);
+  const skills = L.skills.map(skill);
+  return {
+    id: L.id, name: L.name, title: L.title, ...(L.legacy ? { old: true } : {}), ...(L.draft ? { draft: true } : {}),
+    core: skills.filter((s) => !s.extra), extra: skills.filter((s) => s.extra),
+    entry: entry(lessonId).map(ref(lessonId)),
+  };
 }
