@@ -96,11 +96,19 @@ export function withScenes(src) {
       const stepped = (t) => (Array.isArray(t.steps) && t.steps.some((st) => st && typeof st === 'object') ? { ...t, skills: [...new Set([...(t.skills || []), ...t.steps.map((st) => st?.skill).filter(Boolean)])] } : t);
       const practice = Array.isArray(l.practice) ? { practice: l.practice.map(stepped) } : {};
       const lesson = { ...l, ...practice, ...(own.length ? { items: [...(l.items || []), ...own] } : {}) };
-      if (l.legacy || (l.scenes || []).length) return lesson;
-      const scenes = mine.flatMap((s) => {
+      const cards = (list) => list.flatMap((s) => {
         const core = coreOf(s);
         return Array.isArray(s.explain) ? s.explain.map((st, k) => (MOVES[st?.move] && (!STAGE.has(st.move) || Array.isArray(st.frames)) ? sceneOf(s, st, k, { head: byId.get(s.of) || s, lesson: l, alias: l.alias || alias, core }) : null)).filter(Boolean) : [];
       });
+      if (l.legacy) return lesson;
+      if ((l.scenes || []).length) {
+        // урок на прежней презентации: навык, у которого в ней нет слайдов, показывается слайдами своей карточки объяснения.
+        // Так у дополнительного навыка появляется, что поставить в занятие; идут они после слайдов прежней презентации
+        const shown = new Set(l.scenes.flatMap((sc) => sc.skills || []));
+        const more = l.draft ? cards(mine.filter((s) => !shown.has(s.id))) : [];
+        return more.length ? { ...lesson, scenes: [...l.scenes, ...more] } : lesson;
+      }
+      const scenes = cards(mine);
       return scenes.length ? { ...lesson, scenes, built: true } : lesson;
     }),
   };
