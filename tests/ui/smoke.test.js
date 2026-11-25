@@ -1247,7 +1247,7 @@ ui('урок у преподавателя: внутри список навык
   assert.equal(await evaluate('getComputedStyle(document.querySelector("#lpExtra .sk-extra")).display'), 'none', 'под заголовком «Дополнительные» слово в каждой строке не повторяется');
   // строка раскрывается без сдвига и смены цвета; у дополнительного навыка свои слайды (карточка объяснения) и упражнение
   assert.deepEqual(await evaluate(`(() => { const d = document.querySelector('#lpExtra details.sk[data-id="html.img.size"]'), b = d.querySelector('summary b'), y = b.getBoundingClientRect().top, c = getComputedStyle(b).color; d.querySelector('summary').click(); return [d.open, b.getBoundingClientRect().top - y, getComputedStyle(b).color === c]; })()`), [true, 0, true]);
-  assert.match(await evaluate('document.querySelector("#lpExtra details.sk[data-id=\\"html.img.size\\"] dl").innerText.replace(/\\s+/g, " ")'), /Умеет Задаёт картинке width и height.* Ошибка новичка .* Упражнения узнать 0 · собрать 1 · написать 0 Слайды 2/);
+  assert.match(await evaluate('document.querySelector("#lpExtra details.sk[data-id=\\"html.img.size\\"] dl").innerText.replace(/\\s+/g, " ")'), /Умеет Задаёт картинке width и height.* Ошибка новичка .* Упражнения узнать 1 · собрать 1 · написать 0 Слайды 2/);
   assert.equal(await evaluate('document.querySelector("#lpEntry summary").innerText.trim()'), 'Новичку до этого урока: 7 навыков');
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpEntry .sk-ref")].map((b) => b.dataset.sk)'), ['html.tag', 'html.tag.close', 'html.element', 'html.void', 'html.nesting', 'html.h1', 'html.attr']);
   await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });

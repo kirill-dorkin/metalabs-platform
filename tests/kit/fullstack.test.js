@@ -430,9 +430,16 @@ test('знакомство без давления: в первую неделю
 // 26.11 (Кирилл: «нужно продумать тщательнее блок html css», затем «Да, делай»). docs/STANDARD.md 2.11, SPEC.md 7.18
 test('блок HTML&CSS: пять этапов с результатом, итоговая работа, обязательное по правилу, второе занятие со своей страницей', () => {
   // этапы идут подряд по карте курса; у каждого результат; этап начинается с точки входа для новичка
-  assert.deepEqual(pack.modules.map((m) => [m.title, m.lessons.length]), [['Знакомство', 3], ['Содержимое', 3], ['Оформление', 3], ['Раскладка', 3], ['Живой сайт', 3]]);
+  assert.deepEqual(pack.modules.slice(0, 5).map((m) => [m.title, m.lessons.length]), [['Знакомство', 3], ['Содержимое', 3], ['Оформление', 3], ['Раскладка', 3], ['Живой сайт', 3]]);
   assert.ok(pack.modules.every((m) => m.result.length > 20));
-  assert.deepEqual(pack.modules.flatMap((m) => m.lessons), pack.roadmap.filter((p) => p.kind === 'lesson').slice(0, 15).map((p) => p.lesson));
+  // 26.11 этапы есть у каждого блока курса: все 88 уроков стоят в этапах подряд, номер этапа считается внутри своего блока
+  assert.deepEqual(pack.modules.flatMap((m) => m.lessons), pack.roadmap.filter((p) => p.kind === 'lesson').map((p) => p.lesson));
+  assert.equal(pack.modules.length, 23);
+  assert.deepEqual(lessonSkills(pack, 'js/13').stage, { n: 4, of: 5, title: 'Живая страница', result: 'каталог с корзиной: страница откликается на нажатия и ввод, исходные данные не портятся', first: true });
+  assert.deepEqual([lessonSkills(pack, 'git/03').stage.n, lessonSkills(pack, 'git/03').stage.of, lessonSkills(pack, 'nest/16').stage.title], [2, 2, 'Страница и сервер вместе']);
+  // граница этапа стоит на тестировании: этап не продолжается после него
+  const pts = pack.roadmap, lastOf = (m) => pts.findIndex((p) => p.lesson === m.lessons.at(-1));
+  for (const e of ['t1', 't2', 't3', 't4', 't5', 't6', 't7']) { const at = pts.findIndex((p) => p.kind === 'exam' && p.exam === e); assert.ok(pack.modules.some((m) => lastOf(m) === at - 1), e + ': перед тестированием заканчивается этап'); }
   const html = tree(pack).sections[1];
   assert.match(html.goal, /^Итоговая работа: своя страница/);
   assert.deepEqual(html.lessons.filter((l) => l.stage.first).map((l) => [l.id, l.stage.n, l.stage.title, l.entry]), [['html/02', 2, 'Содержимое', 11], ['html/05', 3, 'Оформление', 14], ['html/08', 4, 'Раскладка', 16], ['html/11', 5, 'Живой сайт', 8]]);
@@ -547,7 +554,9 @@ test('занятие урока: первое собрано из обязате
   assert.deepEqual(fig.meta.plan.picked, ['html.figure']);
   assert.ok(fig.plan.presentation.scenes.some((sc) => sc.skills.includes('html.figure')), 'слайд из карточки навыка в занятии');
   assert.equal(deck(pack, 'html/01').meta.plan.skills, 7, 'у урока без дополнительных навыков занятие одно, как раньше');
-  // материалы дополнительных навыков ещё не написаны: движок называет это замечанием, сборку не останавливает
-  const todo = issues.filter((i) => i.level === 'warn' && i.text.includes('материалы не дописаны'));
-  assert.equal(todo.filter((i) => i.text.startsWith('дополнительный навык')).length, 77, 'у 77 дополнительных навыков упражнение пока одно');
+  // 26.11 материалы написаны всем навыкам курса: слайды, не меньше двух упражнений и упражнение, которым навык подтверждается
+  assert.equal(issues.filter((i) => i.text.includes('материалы не дописаны')).length, 0);
+  const count = {};
+  for (const it of Object.values(pack.items)) count[it.skill] = (count[it.skill] || 0) + 1;
+  assert.ok(Object.keys(pack.skills).every((id) => count[id] >= 2), 'у каждого навыка не меньше двух упражнений');
 });

@@ -35,7 +35,14 @@ function maker(pack) {
     return [...got].filter((id) => !own.has(id)).sort(byOrder);
   };
   // этап урока; first: урок открывает этап (здесь входит новичок и здесь удобно объединять группы)
-  const stage = (lessonId) => { const i = pack.lessons[lessonId].module, m = pack.modules?.[i]; return m ? { n: i + 1, of: pack.modules.length, title: m.title, result: m.result, first: m.lessons[0] === lessonId } : null; };
+  // номер этапа считается внутри блока программы (раздел с "tab" относится к блоку, в котором показан)
+  const blockOf = (lessonId) => { const t = pack.tracks.find((x) => x.id === pack.lessons[lessonId].track); return t?.tab || t?.id; };
+  const stage = (lessonId) => {
+    const m = pack.modules?.[pack.lessons[lessonId].module];
+    if (!m) return null;
+    const mine = pack.modules.filter((x) => blockOf(x.lessons[0]) === blockOf(m.lessons[0]));
+    return { n: mine.indexOf(m) + 1, of: mine.length, title: m.title, result: m.result, first: m.lessons[0] === lessonId };
+  };
   return { lessonIds, skill, entry, ref, stage };
 }
 
