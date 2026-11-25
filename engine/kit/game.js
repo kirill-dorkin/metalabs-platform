@@ -24,7 +24,10 @@ export const ACHIEVEMENTS = [
   ['comeback', 'Исправил ошибку', 'Подтвердил навык после ошибки'],
   ['keeper', 'Ничего не просрочено', 'Неделя, за которую ни один навык не истёк и не потерялся'],
   ['exam-ready', 'Готов к тестированию', 'Все навыки тестирования подтверждены до его начала'],
-  ['block', 'Блок подтверждён', 'Каждый навык блока подтверждён хотя бы раз'],
+  ['block', 'Блок подтверждён', 'Каждый обязательный навык блока подтверждён хотя бы раз'],
+  ['stage', 'Этап пройден', 'Каждый обязательный навык этапа подтверждён хотя бы раз'],
+  ['beyond', 'Сверх программы', 'Подтверждён первый дополнительный навык'],
+  ['exam-fixed', 'Пробелы закрыты', 'Каждый навык, в котором была ошибка на тестировании, после него отвечен верно'],
   ['streak-7', 'Неделя подряд', 'Семь дней занятий подряд'],
   ['streak-30', 'Месяц подряд', 'Тридцать дней занятий подряд'],
   ['streak-100', 'Сто дней подряд', 'Сто дней занятий подряд'],
@@ -38,6 +41,7 @@ export function achievements(pack, { answers = [], days = [], exams = [], now = 
   for (const a of answers) if (pack.skills[a.skill]) (by.get(a.skill) || by.set(a.skill, []).get(a.skill)).push(a);
   const state = (id, at) => skillState((by.get(id) || []).filter((e) => e.at <= at), pack.skills[id], pack.memory.days, at);
   const st = new Map([...by.keys()].map((id) => [id, state(id, now)]));
+  const core = (id) => !pack.skills[id]?.extra;
 
   const firstOk = answers.find((a) => a.ok);
   if (firstOk) add('first-step', firstOk.at);
@@ -63,15 +67,31 @@ export function achievements(pack, { answers = [], days = [], exams = [], now = 
   for (const e of exams) {
     const exam = pack.exams[e.id];
     if (!exam || e.at > now) continue;
-    const skills = [...exam.lessons, ...exam.again].flatMap((l) => pack.lessons[l]?.skills || []);
+    const skills = [...exam.lessons, ...exam.again].flatMap((l) => pack.lessons[l]?.skills || []).filter(core);
     if (skills.length && skills.every((id) => state(id, e.at).confirmed)) add('exam-ready', e.at, { key: 'exam-ready:' + e.id, title: 'Готов: ' + exam.title });
   }
 
-  // блок: каждый навык блока подтверждён хотя бы раз (потом сроки могут истечь, ачивка остаётся)
+  // блок и этап: каждый обязательный навык подтверждён хотя бы раз (потом сроки могут истечь, ачивка остаётся).
+  // Дополнительные навыки не считаются: группа могла их не проходить (docs/STANDARD.md, 2.9)
+  const whole = (lessons) => { const firsts = lessons.flatMap((l) => l.skills).filter(core).map((id) => st.get(id)?.first); return firsts.length && firsts.every(Boolean) ? Math.max(...firsts) : null; };
   for (const b of pack.blocks || []) {
-    const skills = Object.values(pack.lessons).filter((l) => b.tracks.includes(l.track)).flatMap((l) => l.skills);
-    const firsts = skills.map((id) => st.get(id)?.first);
-    if (skills.length && firsts.every(Boolean)) add('block', Math.max(...firsts), { key: 'block:' + b.n, title: 'Блок подтверждён: ' + b.title });
+    const at = whole(Object.values(pack.lessons).filter((l) => b.tracks.includes(l.track)));
+    if (at) add('block', at, { key: 'block:' + b.n, title: 'Блок подтверждён: ' + b.title });
+  }
+  (pack.modules || []).forEach((m, i) => {
+    const at = whole(m.lessons.map((l) => pack.lessons[l]).filter(Boolean));
+    if (at) add('stage', at, { key: 'stage:' + (i + 1), title: 'Этап пройден: ' + m.title });
+  });
+  // сверх программы: первый подтверждённый дополнительный навык
+  const beyond = [...st].filter(([id, s]) => pack.skills[id].extra && s.first).map(([, s]) => s.first).sort((a, b) => a - b)[0];
+  if (beyond) add('beyond', beyond);
+  // пробелы закрыты: в каждом навыке, где на тестировании была ошибка, после неё есть верный ответ (повтор в тот же день не считается).
+  // Это круг «проверка, разбор, вторая попытка»: ачивка за исправленное, а не за балл
+  const wrong = new Map(); // тестирование → навык → когда ошибся
+  for (const a of answers) if (a.exam && !a.ok && pack.skills[a.skill]) { const m = wrong.get(a.exam) || wrong.set(a.exam, new Map()).get(a.exam); m.set(a.skill, Math.max(m.get(a.skill) || 0, a.at)); }
+  for (const [exam, bad] of wrong) {
+    const fixed = [...bad].map(([id, at]) => (by.get(id) || []).find((x) => x.at > at && x.ok && !x.retry)?.at);
+    if (fixed.every(Boolean)) add('exam-fixed', Math.max(...fixed), { key: 'exam-fixed:' + exam, title: 'Пробелы закрыты' + (pack.exams[exam] ? ': ' + pack.exams[exam].title : '') });
   }
 
   const all = [...days, ...answers.map((a) => dayOf(a.at, tz))];

@@ -237,7 +237,31 @@ test('ачивки: за события учёбы; заработанная н�
   for (const id of ['first-step', 'comeback', 'own-code', 'block:1', 'exam-ready:t1']) assert.ok(later.includes(id), id + ' остаётся');
   assert.ok(later.includes('keeper'), 'неделя от первого подтверждения прошла без провалов (ошибка была до первого подтверждения навыка)');
   assert.deepEqual(achievements(pack, { answers: [], now: T0 }).earned, []);
-  assert.equal(achievements(pack, { answers, now: T0 }).catalog.length, 9);
+  assert.equal(achievements(pack, { answers, now: T0 }).catalog.length, 12);
+});
+
+// 26.11 ачивки под новую программу (Кирилл: «ачивки, если время останется, продумай»): docs/ENGINE-TZ.md раздел 11, SPEC.md 7.20
+test('ачивки новой программы: этап, «сверх программы», «пробелы закрыты»; дополнительные навыки не мешают блоку и готовности', () => {
+  const p = structuredClone(pack);
+  p.skills['tea.brew'].extra = true; // дополнительный навык: быстрая группа его не проходит
+  p.modules = [{ title: 'Вода и заварник', lessons: ['tea/01'], result: 'выбран заварник' }];
+  const base = [ans('tea.water', 0), ans('tea.pot', 0)];
+  const got = (answers, more = {}) => achievements(p, { answers, now: T0 + 3 * DAY, ...more }).earned;
+  const ids = (answers, more) => got(answers, more).map((a) => a.id);
+  // обязательные подтверждены: блок, этап и готовность к тестированию есть, хотя дополнительный навык не тронут
+  assert.deepEqual(ids(base, { exams: [{ id: 't1', at: T0 + 2 * DAY }] }).sort(), ['block:1', 'exam-ready:t1', 'first-step', 'stage:1']);
+  assert.equal(got(base).find((a) => a.id === 'stage:1').title, 'Этап пройден: Вода и заварник');
+  // сверх программы: подтверждён дополнительный навык
+  assert.ok(!ids(base).includes('beyond'));
+  assert.ok(ids([...base, ans('tea.brew', 1, true, 'write')]).includes('beyond'));
+  // тестирование: ошибка в навыке. Пока не исправил, ачивки нет; повтор в тот же день не считается; верный ответ позже: «Пробелы закрыты»
+  const exam = [...base, ans('tea.pot', 1, false, 'pick', { exam: 't1' })];
+  const fixedIn = (answers) => got(answers).find((a) => a.id === 'exam-fixed:t1');
+  assert.equal(fixedIn(exam), undefined);
+  assert.equal(fixedIn([...exam, { ...ans('tea.pot', 1, true, 'pick', { retry: true }), at: T0 + DAY + 1000 }]), undefined);
+  assert.equal(fixedIn([...exam, ans('tea.pot', 2)]).title, 'Пробелы закрыты: Тестирование 1. Чай');
+  // тестирование без ошибок: закрывать нечего
+  assert.equal(fixedIn([...base, ans('tea.pot', 1, true, 'pick', { exam: 't1' })]), undefined);
 });
 
 test('ачивка «Готов к тестированию» не даётся, если к его началу навык не подтверждён', () => {

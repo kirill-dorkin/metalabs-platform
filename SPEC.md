@@ -750,9 +750,30 @@
 какие четыре остались в запасе и из-за каких навыков, движок пишет в причинах состава. Сила источников: Bloom и Guskey это
 обзоры и программные статьи, не опыты на таких курсах; своё измерение появится после первого тестирования по новой программе.
 
+### 7.20. Ачивки под программу из обязательных и дополнительных навыков (26.11)
+
+Запрос Кирилла 26.11: «ачивки, если время останется, продумай».
+
+Что было не так: «Блок подтверждён» и «Готов к тестированию» требовали все навыки уроков, включая дополнительные. Группа, которая
+идёт быстро и дополнительные не проходит, получить их не могла. Итог тестирования в ачивках не участвовал.
+
+Решение (`engine/kit/game.js`, список: `docs/ENGINE-TZ.md`, раздел 11):
+1. Блок и готовность к тестированию считают только обязательные навыки.
+2. «Этап пройден»: ближняя цель. До конца блока HTML&CSS пятнадцать занятий, до конца этапа три или четыре. Основание: близкая
+   конкретная цель поддерживает усилие лучше далёкой (Bandura и Schunk 1981, proximal goals; Locke и Latham 2002).
+3. «Сверх программы»: сообщает, что ученик подтвердил навык, которого от него не требовали. Это сведение о сделанном, а не приз
+   за место (Deci, Koestner, Ryan 1999: такие награды интерес не снижают).
+4. «Пробелы закрыты»: за то, что после тестирования ученик верно ответил по каждому навыку, где ошибся. Ачивки «за высокий балл»
+   нет намеренно: в mastery learning ценность проверки в том, что после неё исправлено (Bloom 1968; Guskey 2007), а награда за
+   балл поощряет тех, кому и так легко.
+
+Чего нет: ачивки «догнал группу» для новичка (нужна дата прихода ученика в группу и порог входа на эту дату; данных о дате
+в движке пока нет). Этапы записаны только у блока HTML&CSS, поэтому «Этап пройден» пока работает только в нём.
+
 ## 8. Источники
 
 - Движок-конструктор (7.14): список в `docs/ENGINE-TZ.md`, раздел 16.
+- Тестирование по навыкам и ачивки (7.19, 7.20): [Biggs, 1996](https://doi.org/10.1007/BF00138871); [Bandura, Schunk, 1981](https://doi.org/10.1037/0022-3514.41.3.586); [Deci, Koestner, Ryan, 1999](https://doi.org/10.1037/0033-2909.125.6.627); Bloom, 1968, «Learning for Mastery» (Evaluation Comment, 1(2)); Guskey, 2007, «Closing Achievement Gaps» (Journal of Advanced Academics, 19(1)). У двух последних ссылки не проставлены: адреса я по памяти не подтверждаю.
 
 - Дом ученика (7.11): [Locke, Latham, 2002](https://doi.org/10.1037/0003-066X.57.9.705); [Morisano и др., 2010 (WWC)](https://ies.ed.gov/ncee/WWC/Study/81535); [Sailer, Homner, 2020](https://doi.org/10.1007/s10648-019-09498-w); [Deci, Koestner, Ryan, 1999](https://pubmed.ncbi.nlm.nih.gov/10589297/); [Hanus, Fox, 2015](https://doi.org/10.1016/j.compedu.2014.08.019); [Nunes, Drèze, 2006](https://www.coglode.com/nuggets/endowed-progress-effect); [Kivetz, Urminsky, Zheng, 2006](https://business.columbia.edu/faculty/research/goal-gradient-hypothesis-resurrected-purchase-acceleration-illusionary-goal); [Amabile, Kramer, 2011](https://hbr.org/2011/05/the-power-of-small-wins); [Kahneman, Tversky, 1979](https://doi.org/10.2307/1914185)
 - Картинки цели (7.13): [Cordova, Lepper, 1996](https://www.kellogg.northwestern.edu/academics-research/research/detail/1996/intrinsic-motivation-and-the-process-of-learning-beneficial-effects); [Patall, Cooper, Robinson, 2008](https://pubmed.ncbi.nlm.nih.gov/18298272/); [Pham, Taylor, 1999](https://journals.sagepub.com/doi/10.1177/0146167299025002010).
