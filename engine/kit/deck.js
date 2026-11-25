@@ -39,11 +39,13 @@ const LADDER = [['build', 'Собрать код из кусочков, вста
 // и сколько упражнений на каждой, кнопка «Открыть тренажёр».
 function taskSlide(pack, lesson, t, skip = new Set()) {
   const steps = (t.steps || []).map((st) => (typeof st === 'string' ? st : st.do));
-  const base = { type: 'task', tag: STEP[t.step][0], section: 'Практика', minutes: t.minutes || 0, title: t.title, lead: STEP[t.step][1] };
+  // на ознакомительном занятии домашнее задание по желанию (2.10)
+  const free = lesson.intro && t.step === 'home';
+  const base = { type: 'task', tag: free ? 'дома · по желанию' : STEP[t.step][0], section: 'Практика', minutes: t.minutes || 0, title: t.title, lead: free ? 'По желанию: в первую неделю домашнее задание не обязательно.' : STEP[t.step][1] };
   if (pack.tools?.[t.tool]?.kind !== 'trainer') {
     return { ...base, list: steps.length ? steps : [t.title], ...(t.check ? { check: t.check } : {}), ...(t.link ? { go: t.link } : {}), ...(t.step === 'guided' && steps.length > 1 ? { steps: steps.length } : {}) };
   }
-  if (t.step === 'home') return { ...base, lead: 'Навык считается подтверждённым, когда ответили верно сами и с первой попытки.', list: [`Тренажёр в кабинете: ${pack.daily.minutes} минут в день`, 'Упражнения по навыкам урока приходят сами, по порядку'], go: ['Открыть тренажёр', '/me/#/train'] };
+  if (t.step === 'home') return { ...base, lead: free ? base.lead : 'Навык считается подтверждённым, когда ответили верно сами и с первой попытки.', list: [`Тренажёр в кабинете: ${pack.daily.minutes} минут в день`, 'Упражнения по навыкам урока приходят сами, по порядку'], go: ['Открыть тренажёр', '/me/#/train'] };
   const mine = new Set((t.skills?.length ? t.skills : lesson.skills).filter((id) => !skip.has(id))); // без навыков, которые сегодня не объяснили
   const items = lesson.items.map((id) => pack.items[id]).filter((it) => mine.has(it.skill));
   return { ...base, lead: 'Каждый сам, на телефоне. Ошиблись: прочитайте объяснение, упражнение вернётся ещё раз.',
@@ -79,10 +81,10 @@ export function deck(pack, lessonId, opts = {}) {
   const test = {
     type: 'task', tag: 'тест', section: 'Тест', minutes: f.test,
     title: `Тест урока: <em>${f.test} минут</em>`,
-    lead: 'Каждый отвечает сам, с телефона. Это проверка для себя: что понято, а что повторить.',
+    lead: lesson.intro ? 'Это знакомство, а не проверка. Ошиблись: прочитайте объяснение, в счёт ошибка не идёт.' : 'Каждый отвечает сам, с телефона. Это проверка для себя: что понято, а что повторить.',
     list: ['Откройте тест на телефоне: кнопка справа или код для камеры', 'Отвечайте сами, без подсказок соседа', 'После ответа прочитайте объяснение'],
     checkTitle: 'Как считается',
-    check: from ? 'Первая попытка идёт в навыки. Ответ наугад придётся подтверждать заново' : `Упражнений: ${plan.test.items.length}, на каждый навык урока. Первая попытка идёт в навыки`,
+    check: lesson.intro ? 'Верный ответ идёт в навыки. Ошибка на первой неделе ничего не отнимает' : from ? 'Первая попытка идёт в навыки. Ответ наугад придётся подтверждать заново' : `Упражнений: ${plan.test.items.length}, на каждый навык урока. Первая попытка идёт в навыки`,
     go: ['Открыть тест урока', from ? `/quiz/?lesson=${from}` : trainUrl(lesson.id)],
   };
   const rest = {
@@ -97,7 +99,9 @@ export function deck(pack, lessonId, opts = {}) {
   // на который он отвечает), в итоге те же навыки с ответом одной строкой и название следующего урока по карте курса.
   // понятие, которое сегодня не объяснят (учитель сократил объяснение, оно ушло в «продолжим на следующем уроке»), с обложки и из итога уходит
   const cut = new Set(plan.presentation.cut);
-  const heads = from ? [] : lesson.skills.map((id) => pack.skills[id]).filter((s) => s && !s.of && !cut.has(s.id));
+  // на обложке и в итоге главные понятия занятия: то, что объясняют слайды. Навык, которому учит задание по шагам (установить редактор), туда не идёт
+  const explained = new Set(lesson.scenes.flatMap((s) => s.skills || []));
+  const heads = from ? [] : lesson.skills.map((id) => pack.skills[id]).filter((s) => s && !s.of && !cut.has(s.id) && explained.has(s.id));
   const next = pack.roadmap[pack.roadmap.findIndex((p) => p.kind === 'lesson' && p.lesson === lesson.id) + 1];
   const nextName = next?.kind === 'lesson' ? `${pack.lessons[next.lesson].name}. ${pack.lessons[next.lesson].title}` : next?.kind === 'exam' ? pack.exams[next.exam].title : '';
   const cover = from ? lesson.cover : { kit: true, ...(lesson.cover || {}), skills: heads.map((s) => [s.title, s.about || '']) };
@@ -123,7 +127,7 @@ export function deck(pack, lessonId, opts = {}) {
   return {
     lesson: lesson.id, from, plan,
     meta: { track: lesson.track, n: lesson.n, title: lesson.title, ...(cover ? { cover } : {}), ...(end ? { end } : {}),
-      plan: { parts: plan.timeline.parts, why, skills: lesson.skills.length - cut.size, heads: lesson.skills.filter((id) => !pack.skills[id]?.of && !cut.has(id)).length, built: !!lesson.built,
+      plan: { parts: plan.timeline.parts, why, skills: lesson.skills.length - cut.size, heads: lesson.skills.filter((id) => !pack.skills[id]?.of && !cut.has(id) && (from || explained.has(id))).length, built: !!lesson.built,
         ...(byHand.length ? { byHand } : {}), ...(plan.presentation.cut.length ? { rest: plan.presentation.cut[0] } : {}), ...(opts.group ? { group: opts.group } : {}), ...(opts.notReady?.length ? { notReady: opts.notReady } : {}) } },
     slides: [
       { cover: true },

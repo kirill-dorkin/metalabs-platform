@@ -7,6 +7,7 @@
   "memory": { "days": [7, 21, 63, 189] },
   "daily": { "minutes": 10 },
   "rating": true,
+  "intro": { "lessons": 3, "heads": 5 },
   "tools": {
     "trainer": { "title": "Тренажёр на телефоне", "kind": "trainer" },
     "editor": { "title": "VS Code на компьютере", "skill": "start.vscode.install" }
@@ -30,18 +31,18 @@
     { "n": 4, "title": "Node.js и NestJS", "tracks": ["node", "nest"] }
   ],
   "roadmap": [
-    "start/01", "html/01..13", "exam t1", "review t1",
+    "start/01..02", "html/01..13", "exam t1", "review t1",
     "git/01..04", "exam t2", "review t2",
     "js/01..12", "exam t3", "review t3",
     "js/13..24", "exam t4", "review t4",
     "ts/01..06", "exam t5", "review t5",
     "react/01..18", "exam t6", "review t6",
     "node/01..05", "nest/01..16", "exam t7", "review t7",
-    "reserve 4"
+    "reserve 3"
   ],
   "exams": {
-    "t1": { "title": "Тестирование 1. HTML&CSS", "lessons": ["start/01", "html/01..13"] },
-    "t2": { "title": "Тестирование 2. Git и GitHub + HTML&CSS", "lessons": ["git/01..04"], "again": ["start/01", "html/01..13"] },
+    "t1": { "title": "Тестирование 1. HTML&CSS", "lessons": ["start/01..02", "html/01..13"] },
+    "t2": { "title": "Тестирование 2. Git и GitHub + HTML&CSS", "lessons": ["git/01..04"], "again": ["start/01..02", "html/01..13"] },
     "t3": { "title": "Тестирование 3. JavaScript, уроки 1–12", "lessons": ["js/01..12"] },
     "t4": { "title": "Тестирование 4. JavaScript, уроки 13–24", "lessons": ["js/13..24"] },
     "t5": { "title": "Тестирование 5. TypeScript + JavaScript", "lessons": ["ts/01..06"], "again": ["js/01..24"] },

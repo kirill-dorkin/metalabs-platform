@@ -96,7 +96,8 @@ function queue(c, answers, now, extra) {
   };
 }
 
-const skillView = (P, id, s) => ({ id, title: P.skills[id].title, level: s.level, label: kit.LEVELS[s.level], confirmed: s.confirmed, due: s.due, validUntil: s.validUntil });
+// навык первой недели, на который ученик ещё не ответил верно, ему показан как «знакомо», а не «не получается» (знакомство без давления)
+const skillView = (P, id, s, level = kit.gentle(P.skills[id], s) ? 'seen' : s.level) => ({ id, title: P.skills[id].title, level, label: kit.LEVELS[level], confirmed: s.confirmed, due: s.due, validUntil: s.validUntil });
 
 // Рейтинг недели в группе: усилие за неделю у каждого ученика группы
 async function ratingOf(c, now) {
@@ -294,6 +295,7 @@ export async function deckScript(lessonId, { budget, group, from, part, base: si
     const b = kit.bridges(P, lessonId, { students: list.map((x) => x.states), taught, pace, part: opts.part });
     opts = { ...opts, pace, before: b.before, why: b.why, notReady: b.notReady, group: g.title, seed: g.id + '|' + lessonId };
   }
+  else if (P.lessons[lessonId]) { const b = kit.bridges(P, lessonId, { part: opts.part }); opts = { ...opts, before: b.before, why: b.why }; } // без группы: только повторение, которое ставится всегда (2.10)
   const d = kit.deck(P, lessonId, opts);
   if (!d) return null;
   if (site) for (const x of d.slides) {

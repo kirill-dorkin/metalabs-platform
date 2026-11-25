@@ -27,7 +27,8 @@ const oldHtml = (l) => `<details class="sk sk-old"><summary><b>${esc(l.name)} ·
 function listHtml() {
   const sec = T.sections.find((s) => s.id === tab), fresh = sec.lessons.filter((l) => !l.old), old = sec.lessons.filter((l) => l.old);
   // у урока: сколько навыков обязательных и дополнительных и сколько нужно знать новичку до него (порог входа)
-  const count = (l) => `обязательных: ${l.skills.length - l.extra}${l.extra ? ` · дополнительных: ${l.extra}` : ''}${l.entry ? ` · новичку до урока: ${l.entry}` : ''}`;
+  // у занятия ознакомительной недели вместо «обязательных» сказано «знакомимся»: в первую неделю ничего не требуем (docs/UX.md §5з5)
+  const count = (l) => `${l.intro ? 'знакомимся' : 'обязательных'}: ${l.skills.length - l.extra}${l.extra ? ` · дополнительных: ${l.extra}` : ''}${l.entry ? ` · новичку до урока: ${l.entry}` : ''}`;
   return fresh.map((l) => `<section class="sk-les"><h2><a href="#/l/${esc(l.id)}">${esc(l.name)} · ${esc(l.title)}</a> <small>${count(l)}</small></h2><div class="list">${l.skills.map(skillHtml).join('')}</div></section>`).join('')
     + (old.length ? `<section class="sk-les"><h2>Старые уроки<small>навыки не разобраны: связей нет</small></h2><div class="list">${old.map(oldHtml).join('')}</div></section>` : '');
 }

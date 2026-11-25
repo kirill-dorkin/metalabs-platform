@@ -264,7 +264,7 @@ function skillsHtml(v) {
   if (v.old) return `<h2>Навыки урока</h2><p class="note">Этот урок ещё не расписан по навыкам. Пока это темы его теста: ${v.core.map((s) => esc(s.title)).join('; ')}.</p>`;
   const n = v.entry.length;
   return `<h2>Навыки урока</h2>
-    <p class="note">Обязательных: ${v.core.length}. Это одно занятие.${v.extra.length ? ` Дополнительных: ${v.extra.length}. Это второе занятие, если группа идёт подробно.` : ''}</p>
+    <p class="note">${v.intro ? `Ознакомительное занятие: знакомимся с ${v.core.length} ${plural(v.core.length, 'навыком', 'навыками', 'навыками')}. Ничего не требуем: подтверждать их ученики начнут со второй недели, тренажёр сам даст их каждому.` : `Обязательных: ${v.core.length}. Это одно занятие.`}${v.extra.length ? ` Дополнительных: ${v.extra.length}. Это второе занятие, если группа идёт подробно.` : ''}</p>
     <div class="sk-rows" id="lpCore">${v.core.map(skillHtml).join('')}</div>
     ${v.extra.length ? `<h3>Дополнительные · второе занятие</h3><div class="sk-rows" id="lpExtra">${v.extra.map(skillHtml).join('')}</div>` : ''}
     ${n ? `<details class="lp-more" id="lpEntry"><summary>Новичку до этого урока: ${n} ${plural(n, 'навык', 'навыка', 'навыков')}</summary>

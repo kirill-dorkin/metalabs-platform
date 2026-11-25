@@ -40,7 +40,7 @@ export function tree(pack) {
   const sections = pack.tracks.map((t) => {
     const lessons = lessonIds.filter((l) => pack.lessons[l].track === t.id).map((l) => {
       const L = pack.lessons[l], skills = L.skills.map(skill);
-      return { id: l, name: L.name, title: L.title, ...(L.legacy ? { old: true } : {}), extra: skills.filter((s) => s.extra).length, entry: entry(l).length, skills };
+      return { id: l, name: L.name, title: L.title, ...(L.legacy ? { old: true } : {}), ...(L.intro ? { intro: true } : {}), extra: skills.filter((s) => s.extra).length, entry: entry(l).length, skills };
     });
     const all = lessons.flatMap((l) => l.skills);
     // сколько занятий занимает раздел: быстро это по одному на урок; подробно это ещё по занятию на урок, у которого есть дополнительные навыки
@@ -58,7 +58,7 @@ export function lessonSkills(pack, lessonId) {
   const { skill, entry, ref } = maker(pack);
   const skills = L.skills.map(skill);
   return {
-    id: L.id, name: L.name, title: L.title, ...(L.legacy ? { old: true } : {}), ...(L.draft ? { draft: true } : {}),
+    id: L.id, name: L.name, title: L.title, ...(L.legacy ? { old: true } : {}), ...(L.draft ? { draft: true } : {}), ...(L.intro ? { intro: true } : {}),
     core: skills.filter((s) => !s.extra), extra: skills.filter((s) => s.extra),
     entry: entry(lessonId).map(ref(lessonId)),
   };

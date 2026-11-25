@@ -45,7 +45,7 @@ test('семь тестирований курса зарегистрирова�
     assert.ok(st.practice >= 1 && st.practice <= 2, `${b.id}: задач на код ${st.practice}`);
     assert.ok(b.topics.length && b.topics.every((t) => b.items.some((q) => q.topic === t.id || (q.checks || []).some((c) => c.topic === t.id))), b.id + ': в итогах только темы заданий этого тестирования');
   }
-  assert.deepEqual(EXAM_BY_ID.t1.needs, { start: 1, html: 13 });
+  assert.deepEqual(EXAM_BY_ID.t1.needs, { start: 2, html: 13 });
   assert.deepEqual(EXAM_BY_ID.t3.needs, { js: 12 });
   assert.deepEqual(EXAM_BY_ID.t5.needs, { ts: 6, js: 24 });
   assert.equal(EXAM_BY_ID.t3.lessons, 'JavaScript 1–12');

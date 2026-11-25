@@ -125,12 +125,15 @@ export function lessonPlan(pack, lessonId, { budget, pace = 1, facts = {}, befor
   if (!lesson) return null;
   const f = frame(pack.lesson);
   const B = Math.min(budget ?? f.presentationMax, f.presentationMax);
-  const presentation = fit([...before, ...lesson.scenes], { budget: B, pace, facts });
+  // ознакомительное занятие (docs/STANDARD.md, 2.10): только главное объяснение. Дополнительные слайды время не добирают: оно уходит практике
+  const extra = lesson.intro ? lesson.scenes.filter((s) => !s.must && s.role !== 'sum').length : 0;
+  const presentation = fit([...before, ...lesson.scenes.filter((s) => s.must || s.role === 'sum' || !lesson.intro)], { budget: B, pace, facts });
   const tl = timeline(pack.lesson, presentation.minutes);
   const title = (id) => pack.skills[id]?.title || id;
   const why = [];
   if (pace !== 1) why.push(`Время сцен посчитано по темпу группы: ${pace > 1 ? 'медленнее' : 'быстрее'} плана в ${Math.round(pace * 100) / 100} раза.`);
   if (presentation.over) why.push(`Объяснение не помещается в ${B} мин: лишние ${presentation.over} мин. Не успеть: ${presentation.cut.map(title).join('; ') || 'конец урока'}. Это уйдёт в «продолжим на следующем уроке» и в тренировку учеников.`);
+  else if (extra) why.push(`Ознакомительное занятие: показано только главное объяснение. Дополнительных слайдов ${extra}: время отдано практике.`);
   else if (presentation.dropped.length) why.push(`Дополнительных сцен убрано: ${presentation.dropped.length}. Иначе практике осталось бы меньше ${f.practiceMin} мин.`);
   const runs = explainRuns(presentation.scenes);
   if (runs.length) why.push(`Объясняющих экранов подряд больше двух: ${runs.map((r) => r.length).join(', ')}. После двух нужно действие учеников.`);

@@ -18,7 +18,7 @@ export const LOW = 0.3, HIGH = 0.7;
 //   Ко второму занятию предпосылками становятся и обязательные навыки этого же урока: их объясняли на прошлом занятии
 export function bridges(pack, lessonId, { students = [], taught = [], pace = 1, part } = {}) {
   const whole = pack.lessons[lessonId];
-  if (!whole || !students.length) return { before: [], notReady: [], why: [] };
+  if (!whole) return { before: [], notReady: [], why: [] };
   const isExtra = (id) => !!pack.skills[id]?.extra, layered = whole.skills.some(isExtra);
   const todays = !layered || part === 'all' ? whole.skills : whole.skills.filter((id) => (part === 'extra') === isExtra(id));
   const own = new Set(todays);
@@ -34,10 +34,28 @@ export function bridges(pack, lessonId, { students = [], taught = [], pace = 1, 
   // сегодняшние не зависят, незачем: его повторение идёт в тренировке ученика
   const written = lesson.skills.some((id) => (pack.skills[id].needs || []).length);
   const past = written ? [] : taught.flatMap((l) => pack.lessons[l]?.skills || []).filter((id) => !own.has(id) && students.some((s) => st(s, id).due));
-  const rank = (list) => list.filter((id) => asked(id).length).map((id) => ({ id, know: know(id) })).filter((x) => x.know <= HIGH).sort((a, b) => a.know - b.know);
   const f = frame(pack.lesson), ask = askMinutes(pack);
   let free = f.presentationMax - sum(lesson.scenes.filter((s) => s.must).map((s) => s.minutes * pace));
   const before = [], notReady = [], why = [];
+  // Ознакомительная неделя и первое занятие после неё (2.10): в классе могут быть новые люди, поэтому основу повторяем всегда,
+  // не глядя на ответы: один опорный слайд на навык, на котором стоит сегодняшнее. Что урок уже объясняет сам, второй раз не ставим
+  const fresh = (whole.intro && pack.intro.lessons[0] !== lessonId) || pack.intro?.start === lessonId;
+  const recalled = new Set();
+  if (fresh) {
+    const place = new Map(pack.roadmap.filter((p) => p.kind === 'lesson').flatMap((p) => pack.lessons[p.lesson].skills).map((id, i) => [id, i])); // порядок программы
+    for (const id of [...needs].sort((a, b) => place.get(a) - place.get(b))) {
+      if (lesson.scenes.some((s) => s.must && (s.skills || []).includes(id))) continue;
+      const from = pack.lessons[pack.skills[id].lesson];
+      const explain = from.built ? from.scenes.filter((s) => s.must && EXPLAINS.has(s.role) && s.skills.includes(id)) : [];
+      const core = explain.find((s) => s.core) || explain[0];
+      if (!core || round1(core.minutes * pace) > free) continue;
+      before.push({ id: `bridge:${from.id}:${core.id}`, from: { lesson: from.id, scene: core.id }, role: 'recall', must: true, minutes: round1(core.minutes * pace), skills: [id], title: core.title });
+      free -= round1(core.minutes * pace); recalled.add(id);
+    }
+    if (recalled.size) why.push(`${whole.intro ? 'Ознакомительная неделя' : 'Первое занятие после ознакомительной недели'}: в группе могут быть новые люди. В начало поставлено повторение: ${[...recalled].map((id) => `«${pack.skills[id].title}»`).join(', ')}.`);
+  }
+  if (!students.length) return { before, notReady, why };
+  const rank = (list) => list.filter((id) => asked(id).length).map((id) => ({ id, know: know(id) })).filter((x) => x.know <= HIGH).sort((a, b) => a.know - b.know);
   for (const { id, know: k } of [...rank(needs), ...rank(past)]) {
     const skill = pack.skills[id], from = pack.lessons[skill.lesson];
     const pct = Math.round(k * 100);
@@ -46,7 +64,8 @@ export function bridges(pack, lessonId, { students = [], taught = [], pace = 1, 
     // урок навыка собран из карточек: у навыка есть опорный ход (суть на одном слайде) и свой вопрос классу. Их и берём
     const question = from.built ? from.scenes.find((s) => s.type === 'quiz' && s.skills.includes(id)) : null;
     const copy = (s, more = {}) => ({ id: `bridge:${from.id}:${s.id}`, from: { lesson: from.id, scene: s.id }, role: 'recall', must: true, minutes: round1(s.minutes * pace), skills: [id], title: s.title, ...more });
-    if (k < LOW) scenes = (from.built ? [explain.find((s) => s.core) || explain[0], question].filter(Boolean) : explain).map((s) => copy(s));
+    // опорный слайд уже стоит (повторение для новых людей): к нему добавляется только вопрос классу
+    if (k < LOW) scenes = (from.built ? [recalled.has(id) ? null : explain.find((s) => s.core) || explain[0], question].filter(Boolean) : explain).map((s) => copy(s));
     if (!scenes?.length) { // 30–70% или объяснять нечем: вопрос с обсуждением в парах
       // вопрос для обсуждения: сначала упражнение с выбором ответа (его можно показать слайдом), иначе любое быстрое
       const fast = from.items.map((i) => pack.items[i]).filter((x) => x.skill === id && strength(x.how) <= strength('build'));
@@ -63,6 +82,8 @@ export function bridges(pack, lessonId, { students = [], taught = [], pace = 1, 
     before.push(...scenes); free -= need;
     why.push(k < LOW ? `«${skill.title}» знают ${pct}% группы: в начало урока поставлено объяснение заново.` : `«${skill.title}» знают ${pct}% группы: в начало поставлен вопрос с обсуждением в парах.`);
   }
+  // вопрос идёт сразу за слайдом своего навыка: всё повторение по порядку программы
+  if (recalled.size) { const at = new Map(pack.roadmap.filter((p) => p.kind === 'lesson').flatMap((p) => pack.lessons[p.lesson].skills).map((id, i) => [id, i])); before.sort((a, b) => at.get(a.skills[0]) - at.get(b.skills[0])); }
   if (notReady.length) why.push(`Группа не готова к уроку: на повторение нужных навыков не хватает времени (${notReady.map((x) => `«${x.title}» знают ${x.know}%`).join('; ')}). Нужен урок повторения или резервный урок.`);
   return { before, notReady, why };
 }

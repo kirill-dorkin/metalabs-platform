@@ -306,6 +306,20 @@ test('два слоя: первое занятие урока собрано и�
   assert.deepEqual(lessonSkills(pack, 'tea/02').entry.map((x) => x.id), ['tea.water', 'tea.pot'], 'новичку до второго урока: всё, на чём он стоит; дополнительного здесь нет');
 });
 
+test('ознакомительная неделя: первые занятия карты отмечены в пакете; больше главных понятий, чем сказано в паспорте, движок не пропускает', () => {
+  const intro = (v, change = () => {}) => { const s = mini(); s.course.intro = v; change(s); return s; };
+  assert.deepEqual(errs(intro({ lessons: 1, heads: 2 })), []);
+  const { pack } = compile(intro({ lessons: 1, heads: 2 }));
+  assert.deepEqual(pack.intro, { lessons: ['tea/01'], start: 'tea/02' }, 'start: первое занятие после знакомства');
+  assert.deepEqual([pack.lessons['tea/01'].intro, pack.lessons['tea/02'].intro, pack.skills['tea.water'].intro, pack.skills['tea.brew'].intro], [true, undefined, true, undefined]);
+  assert.equal(compile(mini()).pack.intro, undefined, 'курс без ознакомительной недели: как раньше');
+  has(errs(intro({ lessons: 1, heads: 1 })), 'tea/01: ознакомительное занятие: главных понятий 2, а в первую неделю не больше 1 (Вода для чая; Заварник)');
+  // навык, записанный частью другого, главным понятием не считается
+  assert.deepEqual(errs(intro({ lessons: 1, heads: 1 }, (s) => { s.skills[1].of = 'tea.water'; })), []);
+  has(errs(intro({ lessons: 0, heads: 5 })), 'course.json: intro: ознакомительная неделя');
+  has(errs(intro({ lessons: 3 })), 'course.json: intro: ознакомительная неделя');
+});
+
 test('урок-черновик: навыки расписаны, материалы ещё старые. Чего не хватает, движок называет замечанием и сборку не останавливает', () => {
   const bare = (draft) => layered((s) => { s.lessons[0].draft = draft; s.lessons[0].items = s.lessons[0].items.filter((it) => it.skill !== 'tea.cups'); s.lessons[0].scenes.pop(); });
   has(errs(bare(false)), 'tea/01 · навык tea.cups: нет обязательной сцены с объяснением');

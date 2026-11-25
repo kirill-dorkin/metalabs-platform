@@ -62,6 +62,10 @@ export function skillState(events, skill, days, now = Date.now()) {
   };
 }
 
+// Знакомство без давления (docs/STANDARD.md, 2.10): навык первой недели, на который ученик ещё ни разу не ответил верно.
+// Ошибка возвращает его на повтор с объяснением, как всегда, но ученику его не называют «не получается»
+export const gentle = (skill, state) => !!skill?.intro && !!state?.weak && !state.right;
+
 export const LEVELS = { new: 'не начат', weak: 'не получается', seen: 'знакомо', intro: 'знакомство', consolidating: 'закрепляется', mastered: 'освоен' };
 
 // Все навыки ученика: answers: [{ skill, at, ok, how, retry }] по времени → { навык: состояние }

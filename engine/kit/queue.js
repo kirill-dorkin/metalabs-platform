@@ -3,7 +3,7 @@
 //   3) навыки с истёкшим сроком (самые просроченные первыми); 4) новые навыки последних уроков без подтверждения.
 // Дела не копятся: ученик видит только сегодняшнюю порцию (daily.minutes), остальное движок раздаёт на следующие дни.
 import { HOW, strength, rng, shuffle, round1 } from './standard.js';
-import { NEW } from './memory.js';
+import { NEW, gentle } from './memory.js';
 
 export const PER_DAY = 3; // один навык не больше трёх раз в день: столько ступеней у лестницы «узнал → собрал → написал»
 
@@ -34,7 +34,8 @@ export function today(pack, { states = {}, taught = [], next = null, focus = [],
   // к следующему уроку нужно всё, на чём стоят его обязательные навыки, до самого корня: новичок, который пришёл позже, не знает и основ
   const entry = new Set();
   const dig = (id) => { for (const n of pack.skills[id]?.needs || []) if (!entry.has(n)) { entry.add(n); dig(n); } };
-  if (next) for (const id of pack.lessons[next]?.skills || []) if (!pack.skills[id]?.extra) dig(id);
+  // ознакомительная неделя ничего не требует: «нужно к следующему уроку» появляется с первого занятия после неё (общий старт)
+  if (next && !pack.lessons[next]?.intro) for (const id of pack.lessons[next]?.skills || []) if (!pack.skills[id]?.extra) dig(id);
   const needed = new Set([...entry, ...forExam]);
   const cls = (id) => { const s = st(id); return s.weak ? 1 : needed.has(id) && !s.confirmed ? 2 : s.expired ? 3 : s.stage === 0 ? 4 : 0; };
   const order = shuffle(mine.filter((id) => cls(id) && (answered[id] || 0) < PER_DAY), rand) // перемешать, потом сортировка: внутри класса темы идут вперемешку
@@ -48,7 +49,7 @@ export function today(pack, { states = {}, taught = [], next = null, focus = [],
     if (!it) continue;
     // порция закончилась на первом упражнении, которое не поместилось: порядок важнее, чем добить минуты упражнением попроще
     if (full || minutes + it.minutes > left) { full = true; more++; continue; }
-    items.push({ item: it.id, skill: id, why: ['', 'не получается', forExam.has(id) ? 'к тестированию' : 'нужно к следующему уроку', 'пора подтвердить', 'новое'][cls(id)] });
+    items.push({ item: it.id, skill: id, why: ['', gentle(pack.skills[id], st(id)) ? 'разберём ещё раз' : 'не получается', forExam.has(id) ? 'к тестированию' : 'нужно к следующему уроку', 'пора подтвердить', 'новое'][cls(id)] });
     minutes += it.minutes;
   }
   return { items, minutes: round1(minutes), more, done: !items.length && !more };
@@ -77,7 +78,7 @@ export function lessonPractice(pack, lessonId, { states = {}, answers = [], isTo
   const repair = lesson.skills.filter((id) => states[id]?.weak && asked(id) < PER_DAY).map((id) => pickItem(pack, id, 'pick', { seen, rand, avoid: today })).filter((it) => it && it.how === 'pick');
   const WHY = { build: 'собрать', write: 'написать' };
   const items = [
-    ...repair.map((it) => ({ item: it.id, skill: it.skill, why: 'не получилось в тесте' })),
+    ...repair.map((it) => ({ item: it.id, skill: it.skill, why: gentle(pack.skills[it.skill], states[it.skill]) ? 'разберём ещё раз' : 'не получилось в тесте' })),
     ...open.filter((it) => !today.includes(it.id)).map((it) => ({ item: it.id, skill: it.skill, why: WHY[it.how] || '' })),
     ...open.filter((it) => today.includes(it.id)).map((it) => ({ item: it.id, skill: it.skill, why: 'ещё раз' })),
   ];

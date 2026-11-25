@@ -54,6 +54,8 @@ export function check(source, { run } = {}) {
   const days = course.memory?.days;
   if (!Array.isArray(days) || !days.length || !days.every(num) || days.some((d, i) => i && d <= days[i - 1])) err('course.json', 'memory.days: сроки годности в днях по возрастанию, например [7, 21, 63, 189]');
   if (!num(course.daily?.minutes)) err('course.json', 'daily.minutes: сколько минут тренировки в день предлагать ученику');
+  const I = course.intro;
+  if (I !== undefined && !(Number.isInteger(I?.lessons) && I.lessons >= 1 && Number.isInteger(I.heads) && I.heads >= 1)) err('course.json', 'intro: ознакомительная неделя: { "lessons": сколько первых занятий, "heads": сколько главных понятий на занятии самое большее }');
   for (const id of dupes((course.tracks || []).map((t) => t.id))) err('course.json', `направление «${id}» записано дважды`);
 
   // ───────── уроки и навыки: кто где
@@ -195,6 +197,12 @@ export function check(source, { run } = {}) {
 
     // сцены
     const scenes = l.scenes || [];
+    // ознакомительное занятие: мало нового. Главное понятие это обязательный навык, который объясняют слайдами и который не записан частью другого;
+    // навык, которому учит задание по шагам (установить редактор), в счёт не идёт: его делают руками
+    if (I && pts.filter((p) => p.kind === 'lesson').slice(0, I.lessons).some((p) => p.lesson === l.id)) {
+      const heads = (l.skills || []).filter((id) => { const s = skillById.get(id); return s && !s.extra && s.of === undefined && scenes.some((sc) => sc.must && EXPLAINS.has(sc.role) && (sc.skills || []).includes(id)); });
+      if (heads.length > I.heads) soft(l.id, `ознакомительное занятие: главных понятий ${heads.length}, а в первую неделю не больше ${I.heads} (${heads.map((id) => skillById.get(id).title).join('; ')}). Перенесите часть на следующее занятие`);
+    }
     for (const id of dupes(scenes.map((s) => s.id))) err(l.id, `сцена «${id}» записана дважды`);
     for (const s of scenes) {
       const w = `${l.id} · сцена ${s.id}`;
