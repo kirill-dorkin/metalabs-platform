@@ -2373,6 +2373,16 @@ test('шаблоны «без кода» и «компилятор»: фокус
   assert.equal(await evaluate('getComputedStyle(document.querySelector(".slide.active .cp-err-in")).visibility'), 'hidden', 'до шага ответ закрыт');
   await evaluate(next); await sleep(120);
   assert.match(await evaluate('document.querySelector(".slide.active .cp-err p").innerText'), /Строку нельзя положить туда, где ждут число/);
+  // 26.11 (Кирилл): у теста урока большой код для камеры вместо инструкции; перерыв — кнопкой в любой момент, а не слайдом
+  await evaluate('location.hash = "#18"');
+  assert.ok(await waitFor('document.querySelector(".slide.active .kx-qr-big svg") && !document.querySelector(".slide.active .kx-steps")'), 'тест урока: большой код, без списка');
+  assert.equal(await evaluate('L.slides.some((x) => x.type === "rest")'), false, 'слайда «Перерыв» нет');
+  await evaluate('document.getElementById("breakBtn").click()');
+  assert.ok(await waitFor('!document.getElementById("breakOverlay").hidden && /Продолжаем в/.test(document.getElementById("breakBack").textContent)'), 'перерыв открылся: таймер и время возвращения');
+  await evaluate('window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }))');
+  assert.equal(await evaluate('location.hash'), '#18', 'во время перерыва стрелки не листают слайды');
+  await evaluate('window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
+  assert.equal(await evaluate('document.getElementById("breakOverlay").hidden'), true, 'Esc возвращает к уроку');
   // вопрос с кодом: стоит по центру слайда, при ответе разбор занимает своё место и ничего не двигается
   await evaluate('location.hash = "#2"');
   assert.ok(await waitFor('document.querySelector(".slide.active .feedback.pending")'));
@@ -2437,8 +2447,8 @@ test('презентация урока, собранная движком: пе
   const codeLines = () => txt('.kx-code .code-line:not(.kx-sizer):not(.kx-gap)');
 
   // 25.11 первый урок собран из навыков (Кирилл: «список навыков, которые за урок мы изучим, затем движок сам слайды составляет»)
-  const start = await walk('start/01', 26);
-  assert.deepEqual(start.map(([t]) => t), ['cover', 'stage', 'stage', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'stage', 'quiz', 'stage', 'stage', 'indent', 'stage', 'quiz', 'task', 'rest', 'task', 'task', 'end']);
+  const start = await walk('start/01', 25);
+  assert.deepEqual(start.map(([t]) => t), ['cover', 'stage', 'stage', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'stage', 'quiz', 'stage', 'stage', 'indent', 'stage', 'quiz', 'task', 'task', 'task', 'end']);
   assert.ok(start.filter(([t]) => t === 'stage').every(([, , , states]) => states >= 2), 'у каждого слайда объяснения несколько состояний: он листается внутри');
 
   // обход оставил каждый слайд в последнем состоянии: дальше смотрим урок заново, как его откроет преподаватель
@@ -2636,8 +2646,8 @@ test('презентация урока, собранная движком: пе
   } finally { await cdp('Emulation.clearDeviceMetricsOverride'); }
 
   // 26.11 второе занятие ознакомительной недели: начинается с повторения основы (в группе могут быть новые люди), потом редактор, IDE и разбор структуры страницы
-  const two = await walk('start/02', 20);
-  assert.deepEqual(two.map(([t]) => t), ['cover', 'stage', 'stage', 'points', 'quiz', 'points', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'task', 'rest', 'task', 'task', 'task', 'task', 'end']);
+  const two = await walk('start/02', 19);
+  assert.deepEqual(two.map(([t]) => t), ['cover', 'stage', 'stage', 'points', 'quiz', 'points', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'task', 'task', 'task', 'task', 'task', 'end']);
   const at2 = async (n) => { await evaluate(`location.hash = "#${n}"`); assert.ok(await waitFor(`document.querySelector("${active}")?.getAttribute("aria-label") === "Слайд ${n} из 20"`), 'слайд ' + n); };
   await open('/kit/?l=start/02');
   // новые слайды разбора структуры страницы, редактор и IDE: то же правило «при нажатии ничего не сдвигается»
@@ -2716,7 +2726,7 @@ test('презентация урока, собранная движком: пе
   assert.ok(await evaluate(`(() => { const cs = getComputedStyle(document.querySelector("${active} .kx-sums li.now button")); return cs.boxShadow.startsWith(cs.borderTopColor); })()`), 'открытый пункт итога: одна лаймовая обводка без тёмной рамки');
   await space(); await space(); await space();
   assert.ok(await waitFor(`document.querySelectorAll("${active} .kx-sums li.open").length === 4 && getComputedStyle(document.querySelector("${active} .kx-endbar .key-hint")).visibility === "hidden"`), 'все четыре ответа открыты, подсказка про пробел убрана');
-  const html = await walk('html/01', 19);
+  const html = await walk('html/01', 18);
   assert.equal(html.filter(([t]) => t === 'task').length, 4, 'тест и три задания: кофейня, визитка, домашнее; все шагами по навыкам');
   // 25.11 урок под группу: оба ученика группы в тренировке ошиблись в «Элементе» из первого урока. Преподаватель открывает
   // HTML #2 для этой группы: сразу после обложки стоит слайд из карточки навыка и его вопрос, в «Составе урока» названа причина

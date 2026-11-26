@@ -3885,3 +3885,25 @@ body:has(.overlay:not([hidden])) .kit-nav{display:none} /* открыта пан
 /* тень деталей рисунков «аппликацией»: светлая бумага в светлой теме, тёмная — в тёмной (иначе вокруг рисунка светлая рамка) */
 :root{--art-shadow:#d9d3c6}
 body:not(.light) .sc-art{--art-shadow:rgba(0,0,0,.38)}
+
+/* ───────── Тест урока: большой код для камеры вместо инструкции текстом (26.11, Кирилл: «большой qr code. Красиво сделай») */
+.kx-big{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:40px;align-items:stretch}
+.kx-bigqr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:28px;border-radius:28px;background:var(--surface);border:2px solid var(--line)}
+.kx-qr-big{width:min(100%,430px);aspect-ratio:1;padding:22px;border-radius:24px;background:#fff;box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 35%,transparent)}
+.kx-qr-big svg{display:block;width:100%;height:100%}
+.kx-bigqr p{margin:0;font:600 26px/1.3 var(--sans);color:var(--ink)}
+.kx-big .pane.right{display:flex;flex-direction:column;gap:22px;justify-content:center}
+.m-flow .kx-big{grid-template-columns:1fr}.m-flow .kx-qr-big{width:min(100%,300px)}
+
+/* ───────── Перерыв кнопкой: на весь экран, большой таймер и время возвращения */
+.nb-break{border:1px solid var(--line-2);background:transparent;color:var(--ink);font:600 15px var(--sans);padding:8px 14px;border-radius:10px;cursor:pointer}
+@media (hover:hover) and (pointer:fine){.nb-break:hover{background:var(--surface-2)}}
+.break-ov{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.break-ov[hidden]{display:none}
+.break-box{display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center}
+.break-box .caps{font-size:22px}
+.break-time{font:800 min(34vw,300px)/1 var(--mono);letter-spacing:-.04em;color:var(--accent-ink,var(--ink));font-variant-numeric:tabular-nums}
+.break-back{margin:0;min-height:1.4em;font:600 34px/1.4 var(--sans);color:var(--ink)}
+.break-pick{display:flex;gap:12px}
+.break-pick .on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.break-box .buttons{display:flex;gap:14px}

@@ -71,7 +71,7 @@ document.body.innerHTML = '<div class="dock" id="topbar" role="toolbar" aria-lab
   + '<footer class="bar nb"><div class="nb-nav"><button class="nav-btn" id="prevBtn" type="button" aria-label="Предыдущий слайд" data-tip="Назад · ←">' + SV('<path d="M15 18l-6-6 6-6"/>') + '</button><button class="nav-btn" id="nextBtn" type="button" aria-label="Следующий слайд" data-tip="Дальше · →">' + SV('<path d="M9 18l6-6-6-6"/>') + '</button>'
   + '<span class="bar-count" id="slideCounter"></span><span class="bar-section" id="sectionTitle"></span></div>'
   + '<nav class="segments" id="segments" aria-label="Слайды урока"></nav>'
-  + '<div class="nb-end"><span class="live-chip" id="liveChip" hidden></span><a class="ms-credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">MicroStudio</a><button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div></footer>'
+  + '<div class="nb-end"><span class="live-chip" id="liveChip" hidden></span><a class="ms-credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">MicroStudio</a><button class="nb-break" id="breakBtn" type="button" data-tip="Перерыв · B">Перерыв</button><button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему"></button></div></footer>'
   // вверху — одна кнопка «Меню» (появляется при движении мыши); все действия — в меню справа, с пояснениями (15.11, просьба преподавателя:
   // ряд из 9 кнопок закрывала плашка «Начать трансляцию», и было непонятно, что делает каждая)
   + '<nav class="hud" id="hud" aria-label="Меню презентации"><button class="hud-btn hud-menu" id="menuBtn" type="button" aria-haspopup="dialog" aria-controls="menuOverlay" data-tip="Меню · M" aria-label="Меню">' + ICON.menu + '</button></nav></div></div>'
@@ -91,7 +91,14 @@ document.body.innerHTML = '<div class="dock" id="topbar" role="toolbar" aria-lab
   + menuRow('outlineBtn', 'grid', 'Все слайды', 'Перейти к любому слайду урока', 'G')
   + menuRow('notesBtn', 'notes', 'Заметки к слайду', 'Что сказать и что спросить у класса', 'N')
   + menuRow('themeBtn', 'theme', 'Светлая / тёмная тема', 'Светлая лучше видна в светлом классе', 'T')
-  + '</section><p class="mn-foot"><kbd>M</kbd> — меню · <kbd>Esc</kbd> — закрыть · <kbd>←</kbd> <kbd>→</kbd> — слайды</p></aside></div>'
+  + '</section>'
+  + '<p class="mn-foot"><kbd>M</kbd> — меню · <kbd>Esc</kbd> — закрыть · <kbd>←</kbd> <kbd>→</kbd> — слайды</p></aside></div>'
+  // перерыв в любой момент урока, сколько решит учитель (26.11, Кирилл: «чтобы учитель сам мог выбирать и ставить по своему
+  // усмотрению, а не через фиксированный слайд»): на весь экран большой таймер и время, когда продолжаем; урок остаётся на своём слайде
+  + '<div class="break-ov" id="breakOverlay" hidden><div class="break-box" role="dialog" aria-modal="true" aria-label="Перерыв"><div class="caps">Перерыв</div>'
+  + '<div class="minutes break-time" id="breakTime" role="timer">10:00</div><p class="break-back" id="breakBack"></p>'
+  + '<div class="break-pick" role="group" aria-label="Сколько минут">' + [5, 10, 15].map((m) => '<button type="button" class="secondary" data-break="' + m + '">' + m + ' мин</button>').join('') + '</div>'
+  + '<div class="buttons"><button type="button" class="secondary" id="breakPause">Пауза</button><button type="button" class="primary" id="breakEnd">Продолжить урок</button></div></div></div>'
   + '<div class="overlay" id="outlineOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Содержание"><div class="side-head"><div><small>' + esc(FULL) + '</small><h2>Все слайды</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="outline-list" id="outlineList"></div></aside></div>'
   + '<div class="overlay" id="notesOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Заметки преподавателя"><div class="side-head"><div><small>ТОЛЬКО ДЛЯ ПРЕПОДАВАТЕЛЯ</small><h2>Подсказки к слайду</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="notes-content" id="notesContent"></div><div class="teacher-shortcuts"><b>Клавиши</b><p>← → — слайды · Пробел / ↓ — шаг демо · G — оглавление · N — заметки · T — тема · F — экран · Esc — закрыть</p></div></aside></div>'
   + '<div class="overlay" id="liveOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Трансляция урока"><div class="side-head"><div><small>ТРАНСЛЯЦИЯ УРОКА</small><h2>Ученики по ссылке</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="live-content" id="liveContent"></div></aside></div>'
@@ -1019,6 +1026,12 @@ function pointsView(s, st) {
 // Задание практики: шаги списком, справа «готово, когда» и таймер. У задания с подсказками шаги идут по одному:
 // сделали шаг, сверились, Пробел, следующий.
 function taskView(s, st) {
+  // тест урока (s.big): большой код для камеры и кнопка, справа «как считается» и таймер; инструкции текстом нет (26.11, Кирилл)
+  if (s.big) { const remaining = st.remaining ?? (s.minutes || 0) * 60;
+    return '<div class="kx kx-task kx-big" data-scan-skip><div class="kx-bigqr" data-fix="переход">' + (s.qr ? '<div class="kx-qr-big" role="img" aria-label="Код для камеры телефона">' + s.qr + '</div><p>Наведите камеру телефона на код</p>' : '')
+      + (s.go ? '<a class="primary kx-goto-btn" href="' + esc(s.go[1]) + '" target="_blank" rel="noopener">' + esc(s.go[0]) + ' →</a>' : '') + '</div>'
+      + '<div class="pane right">' + (s.check ? '<div class="kx-card" data-fix="готово"><div class="caps">' + esc(s.checkTitle || 'Готово, когда') + '</div><p>' + kxText(s.check) + '</p></div>' : '')
+      + (s.minutes ? '<div class="kx-timer" data-fix="таймер"><div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>' : '') + '</div></div>'; }
   const n = s.list.length, k = s.steps ? Math.max(0, Math.min(st.step || 0, n - 1)) : -1, remaining = st.remaining ?? (s.minutes || 0) * 60;
   // ссылка шага: сайт или файл, который нужен именно на этом шаге. Адрес сайта написан в подписи: с проектора его набирают руками
   const link = (i) => { const l = s.links && s.links[i]; if (!l) return ''; const file = /\.(zip|pdf)$/.test(l[1]); return '<a class="kx-step-link" href="' + esc(l[1]) + '"' + (file ? ' download' : ' target="_blank" rel="noopener"') + '>' + esc(l[0]) + ' <span aria-hidden="true">' + (file ? '↓' : '↗') + '</span></a>'; };
@@ -1940,6 +1953,30 @@ document.getElementById('menuBtn').addEventListener('click', (e) => { e.currentT
 // нажали действие в меню — меню закрывается (кроме «Поля» и «Тема»: их нажимают несколько раз подряд, глядя на слайд)
 document.querySelector('.menu-panel').addEventListener('click', (e) => { const b = e.target.closest('.hud-btn'); if (b && !['safeBtn', 'themeBtn'].includes(b.id)) document.getElementById('menuOverlay').hidden = true; });
 document.getElementById('outlineBtn').addEventListener('click', () => toggleOverlay('outlineOverlay'));
+// ───────── Перерыв кнопкой (не слайдом): таймер идёт по часам, а не по тикам, поэтому не отстаёт в фоновой вкладке
+const BREAK = { min: 10, left: 600, end: 0, tick: null };
+const breakEl = (id) => document.getElementById(id);
+function breakDraw() {
+  if (BREAK.end) BREAK.left = Math.max(0, Math.round((BREAK.end - Date.now()) / 1000));
+  breakEl('breakTime').textContent = formatTime(BREAK.left);
+  breakEl('breakBack').innerHTML = !BREAK.left ? 'Перерыв закончился. Продолжаем' : BREAK.end ? 'Продолжаем в <b>' + timeAt(BREAK.end) + '</b>' : 'Пауза';
+  breakEl('breakPause').textContent = BREAK.end ? 'Пауза' : 'Дальше';
+  breakEl('breakPause').disabled = !BREAK.left;
+  document.querySelectorAll('[data-break]').forEach((b) => b.classList.toggle('on', Number(b.dataset.break) === BREAK.min));
+  if (!BREAK.left && BREAK.tick) { clearInterval(BREAK.tick); BREAK.tick = null; BREAK.end = 0; }
+}
+function breakStart(min) { BREAK.min = min; BREAK.left = min * 60; BREAK.end = Date.now() + BREAK.left * 1000; clearInterval(BREAK.tick); BREAK.tick = setInterval(breakDraw, 250); breakDraw(); }
+function breakOpen() { breakEl('breakOverlay').hidden = false; breakStart(BREAK.min); breakEl('breakEnd').focus(); }
+function breakClose() { breakEl('breakOverlay').hidden = true; clearInterval(BREAK.tick); BREAK.tick = null; BREAK.end = 0; }
+breakEl('breakBtn').addEventListener('click', breakOpen);
+breakEl('breakEnd').addEventListener('click', breakClose);
+breakEl('breakPause').addEventListener('click', () => { if (BREAK.end) { breakDraw(); BREAK.end = 0; clearInterval(BREAK.tick); BREAK.tick = null; } else if (BREAK.left) { BREAK.end = Date.now() + BREAK.left * 1000; BREAK.tick = setInterval(breakDraw, 250); } breakDraw(); });
+document.querySelectorAll('[data-break]').forEach((b) => b.addEventListener('click', () => breakStart(Number(b.dataset.break))));
+// пока идёт перерыв, клавиши не листают слайды: Esc и Enter возвращают к уроку, B открывает перерыв
+window.addEventListener('keydown', (e) => {
+  if (!breakEl('breakOverlay').hidden) { if (e.key === 'Escape' || e.key === 'Enter') breakClose(); e.stopImmediatePropagation(); if (e.key !== 'Tab') e.preventDefault(); return; }
+  if ((e.key === 'b' || e.key === 'B' || e.key === 'и' || e.key === 'И') && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && !document.activeElement?.isContentEditable) { e.preventDefault(); breakOpen(); }
+}, true);
 document.getElementById('notesBtn').addEventListener('click', () => toggleOverlay('notesOverlay'));
 const THEME_KEY = 'metalabs-theme';
 function setThemeLabel() {

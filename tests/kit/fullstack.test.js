@@ -208,17 +208,19 @@ test('презентация первого урока собрана из на�
   assert.deepEqual(d.meta.end.items.map((x) => x[0]), d.meta.cover.skills.map((x) => x[0]), 'в итоге те же четыре понятий, теперь с ответом');
   assert.equal(d.meta.end.next, 'Старт #2. Рабочее место и структура страницы');
   const kinds = d.slides.map((x) => (x.cover ? 'cover' : x.end ? 'end' : x.slide.type));
-  assert.equal(kinds.length, 26);
+  assert.equal(kinds.length, 25); // 26.11: перерыв не слайд, а кнопка «Перерыв» в любой момент
   assert.deepEqual(kinds.slice(0, 5), ['cover', 'stage', 'stage', 'stage', 'quiz'], 'тег: зачем, по шагам, разбор по частям, вопрос классу');
-  assert.deepEqual(kinds.slice(-5), ['task', 'rest', 'task', 'task', 'end'], 'тест, перерыв, практика, домашнее, итог');
+  assert.deepEqual(kinds.slice(-4), ['task', 'task', 'task', 'end'], 'тест, практика, домашнее, итог; перерыв учитель включает кнопкой');
   assert.deepEqual([kinds.filter((k) => k === 'stage').length, kinds.filter((k) => k === 'quiz').length, kinds.filter((k) => k === 'points').length, kinds.filter((k) => k === 'indent').length], [12, 7, 0, 1]);
   const slides = d.slides.filter((x) => x.slide).map((x) => x.slide);
   assert.deepEqual(slides.slice(0, 20).map((s) => s.section).filter((x, i, a) => x !== a[i - 1]), ['Тег', 'Элемент', 'Вложенность', 'Табуляция', 'Тег'], 'над слайдом название понятия; настоящие имена тегов это часть понятия «Тег»');
   const stage = slides.filter((s) => s.type === 'stage');
   assert.ok(stage.every((s) => s.steps === s.frames.length && s.steps >= 2), 'каждый слайд объяснения живой: в нём не меньше двух состояний');
   assert.ok(stage.every((s) => s.alias.заголовок === 'h1'), 'учебная запись русскими словами переводится в настоящие теги');
-  const rest = slides.find((s) => s.type === 'rest'), [test, practice, home] = slides.filter((s) => s.type === 'task');
-  assert.equal(test.minutes + rest.minutes, 20, 'тест 10 минут и перерыв 10 минут: числа из паспорта курса');
+  const [test, practice, home] = slides.filter((s) => s.type === 'task');
+  assert.equal(test.minutes, 10, 'тест 10 минут: число из паспорта курса');
+  assert.deepEqual([test.big, test.list.length], [true, 0], '26.11: у теста большой код для камеры, инструкции текстом нет');
+  assert.ok(!slides.some((s) => s.type === 'rest'), '26.11: слайда «Перерыв» нет');
   // 25.11 (Кирилл: «тест надо, чтобы прям явная кнопка для перехода на него была»): у слайда теста и практики кнопка перехода
   assert.deepEqual([test.tag, test.go], ['тест', ['Открыть тест урока', '/me/#/train/start/01']]);
   assert.equal(practice.minutes, Math.round(d.plan.timeline.parts[3].minutes), 'практика занимает всё время практики: на ознакомительном занятии это 37,5 минуты, на слайде округлено');
