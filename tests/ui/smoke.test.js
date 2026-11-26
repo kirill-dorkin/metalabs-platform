@@ -2408,6 +2408,15 @@ test('шаблоны «без кода» и «компилятор»: фокус
     [false, true, false, 1, true], 'подпись без имени папки, шаги TypeScript, одна яркая кнопка, ссылка на задание рядом с шагами');
   // 26.11 (Кирилл: «пустое место не нравится»): свободное место карточки занимает таймер — сверху и снизу только поля карточки
   assert.ok(await evaluate('(() => { const c = document.querySelector(".slide.active .task-card"), r = c.getBoundingClientRect(), k = [...c.children], pad = parseFloat(getComputedStyle(c).paddingTop) * r.height / c.offsetHeight; return k[0].getBoundingClientRect().top - r.top <= pad + 4 && r.bottom - k[k.length - 1].getBoundingClientRect().bottom <= pad + 4; })()'), 'в карточке задания нет пустых полос');
+  // 26.11 (Кирилл: «при нажатии добавляется ответ и смещается код»): карточка «Как думаете» в тёмной теме — код на месте после открытия
+  await evaluate('document.body.classList.remove("light"), location.hash = "#10"');
+  assert.ok(await waitFor('document.querySelectorAll(".slide.active .guess-card.gfile").length === 8'));
+  await sleep(700);
+  const gpos = 'JSON.stringify([...document.querySelectorAll(".slide.active .guess-card.gfile")].slice(0, 4).map((c) => { const r = c.querySelector(".gf-code").getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; }))';
+  const g0 = await evaluate(gpos);
+  await evaluate('document.querySelectorAll(".slide.active .guess-card.gfile")[0].click()'); await sleep(200);
+  assert.equal(await evaluate(gpos), g0, 'код в карточках не сдвинулся после открытия (тёмная тема)');
+  await evaluate('document.body.classList.add("light")');
   // вопрос с кодом: стоит по центру слайда, при ответе разбор занимает своё место и ничего не двигается
   await evaluate('location.hash = "#2"');
   assert.ok(await waitFor('document.querySelector(".slide.active .feedback.pending")'));

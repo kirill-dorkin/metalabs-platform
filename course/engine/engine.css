@@ -3945,3 +3945,6 @@ body:not(.light) .sc-art{--art-shadow:rgba(0,0,0,.38)}
 .vsc-note code{font:600 .95em var(--mono);padding:1px 8px;border-radius:7px;background:var(--surface-2)}
 .vsc-note a{color:var(--accent-ink,var(--ink))}
 .m-flow .task-timer{flex:none;min-height:0;container-type:normal}.m-flow .task-timer .minutes{font-size:56px}
+/* Карточка «Как думаете»: промежуток между шапкой, кодом и «почему» один в любом состоянии и теме (26.11, Кирилл: «при нажатии
+   добавляется ответ и смещается код»): в тёмной теме у закрытой карточки срабатывал общий промежуток 8, у открытой — 0, код прыгал на 8 */
+.guess-card.gfile{gap:0!important}
