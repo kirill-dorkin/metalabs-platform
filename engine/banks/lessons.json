@@ -6287,7 +6287,7 @@
     {
      "id": "declarative",
      "skill": "why",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Чем React-подход отличается от ручного DOM?",
      "options": [
@@ -6302,7 +6302,7 @@
     {
      "id": "classname",
      "skill": "jsx",
-     "slide": 5,
+     "slide": 14,
      "type": "single",
      "text": "Как задать CSS-класс в JSX?",
      "options": [
@@ -6317,7 +6317,7 @@
     {
      "id": "root",
      "skill": "jsx",
-     "slide": 5,
+     "slide": 14,
      "type": "single",
      "text": "Почему ошибка?",
      "code": "return (\n  <h1>Меню</h1>\n  <p>Свежий кофе</p>\n);",
@@ -6333,7 +6333,7 @@
     {
      "id": "rules",
      "skill": "jsx",
-     "slide": 5,
+     "slide": 14,
      "type": "multi",
      "text": "Какие записи — правильный JSX? Выберите все верные.",
      "options": [
@@ -6353,7 +6353,7 @@
     {
      "id": "zero",
      "skill": "cond",
-     "slide": 8,
+     "slide": 17,
      "type": "single",
      "text": "Что покажет страница, если `count = 0`?",
      "code": "{count && <p>В корзине: {count}</p>}",
@@ -6369,7 +6369,7 @@
     {
      "id": "ifinjsx",
      "skill": "cond",
-     "slide": 8,
+     "slide": 17,
      "type": "single",
      "text": "Как показать «Открыто» или «Закрыто» прямо внутри JSX?",
      "options": [
@@ -6384,7 +6384,7 @@
     {
      "id": "upper",
      "skill": "component",
-     "slide": 5,
+     "slide": 11,
      "type": "single",
      "text": "Почему `<menuCard />` не показывает компонент?",
      "options": [
@@ -6399,7 +6399,7 @@
     {
      "id": "dev",
      "skill": "vite",
-     "slide": 4,
+     "slide": 8,
      "type": "single",
      "text": "Как открыть React-проект на Vite?",
      "options": [

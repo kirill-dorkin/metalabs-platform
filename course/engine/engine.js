@@ -365,7 +365,7 @@ function codeWindow(code, opts = {}) {
     if (o >= 0 && line.indexOf('*/', o) < 0) { inComment = true; return hl(line.slice(0, o), lang) + tok(line.slice(o), 'comment'); }
     return hl(line, lang);
   };
-  return '<div class="code-window"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(opts.caption || (lang === 'html' ? 'index.html' : lang === 'css' ? 'style.css' : TR.file)) + '</span></div><pre class="code-pre">'
+  return '<div class="code-window"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(opts.caption || (lang === 'html' ? 'index.html' : lang === 'css' ? 'style.css' : lang === 'sh' ? 'Terminal' : TR.file)) + '</span></div><pre class="code-pre">'
     + String(code).split('\n').map((line, i) => '<span class="code-line ' + (active.includes(i + 1) ? 'active-line' : '') + (opts.focus && (i + 1 < opts.focus[0] || i + 1 > opts.focus[1]) ? ' dim' : '') + '"><span class="line-no">' + (i + 1) + '</span><span>' + (line ? paint(line) : ' ') + '</span></span>').join('') + '</pre></div>';
 }
 const stepButtons = (idx, total, hint = true) => '<div class="buttons"><button class="secondary" data-action="prev-step" ' + (idx === 0 ? 'disabled' : '') + '>← Шаг назад</button><button class="primary" data-action="next-step" ' + (idx === total - 1 ? 'disabled' : '') + '>Следующий шаг →</button><button class="secondary" data-action="reset-step" title="Сначала">↺</button>' + (hint ? '<span class="key-hint">Пробел — шаг</span>' : '') + '</div>';
@@ -792,7 +792,7 @@ function guessView(s, st) {
     const lines = String(val).split('\n'), on = !!st.open[i];
     const qHtml = esc(q).replace(/`([^`]+)`/g, '<b class="gq-var">$1</b>') + ' <b class="gf-ans ty-' + (cls || 'number') + (on ? '' : ' gf-hide') + '"' + (on ? '' : ' aria-hidden="true"') + '>→ ' + esc(ans) + '</b>';
     return '<button class="guess-card gfile has-q ' + (why ? 'has-why ' : '') + (on ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '">'
-      + '<span class="gf-head"><span class="dots"><i></i><i></i><i></i></span><span class="gf-name">' + esc(g.file || { css: 'style.css', html: 'index.html', js: 'script.js', sh: 'Terminal' }[lang(val)]) + '</span><span class="gf-state">' + (on ? '✓' : '?') + '</span></span>'
+      + '<span class="gf-head"><span class="dots"><i></i><i></i><i></i></span><span class="gf-name">' + esc(g.file || { css: 'style.css', html: 'index.html', js: TR.lang === 'js' ? TR.file : 'script.js', sh: 'Terminal' }[lang(val)]) + '</span><span class="gf-state">' + (on ? '✓' : '?') + '</span></span>'
       + '<code class="gc-multi gf-code">' + lines.map((l, k) => '<span class="gf-line"><i>' + (k + 1) + '</i><span>' + (l ? paintLine(l, val) : ' ') + '</span></span>').join('')
       + '<span class="gf-line gf-qline"><i>' + (lines.length + 1) + '</i><span class="gf-q">' + cmt(val, qHtml) + '</span></span></code>'
       + (on && st.tries && st.tries[i] !== undefined ? '<span class="gc-mine">ваш ответ: «' + esc(st.tries[i]) + '»</span>' : '')
@@ -1156,15 +1156,49 @@ const ART = {
       + '<rect x="' + (x + 40) + '" y="152" width="22" height="50" rx="3" fill="' + c + '"/><rect x="' + (x + 12) + '" y="128" width="20" height="18" rx="2" fill="#c7e6ff"/><rect x="' + (x + 70) + '" y="128" width="20" height="18" rx="2" fill="#c7e6ff"/>'
       + svgT(x + 51, 234, (o.names || ['a', 'b', 'c'])[i], { size: 17, w: 700, anchor: 'middle', mono: true })).join('')
     + '</svg>',
-  // редактор кода: строка с ошибкой подчёркнута волной, рядом короткая подсказка редактора
-  editor: (o) => { const lines = o.lines || ['let price: number = 250;', 'price = "дорого";'], bad = o.bad || [2, 8, 16];
+  // табло меню (27.11, React #1 «экран из данных»): мелом его переписывают руками и забывают строку (старая цена подчёркнута
+  // волной, bad — номер строки), экранное (screen) показывает цены из кассы само. Одна раскладка у обоих: меняется только материал
+  board: (o) => { const rows = o.rows || [['Латте', '250'], ['Капучино', '230'], ['Чай', '120']], ink = o.screen ? PAPER : '#f4f1e6';
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="47" y="37" width="320" height="190" rx="14" style="fill:' + SHADOW + '"/><rect x="40" y="30" width="320" height="190" rx="14" fill="' + (o.screen ? '#3a3550' : '#b98552') + '"/>'
+      + '<rect x="54" y="44" width="292" height="162" rx="6" fill="' + (o.screen ? INKC : '#34453d') + '"/>'
+      + svgT(200, 78, o.title || 'МЕНЮ', { fill: ink, size: 18, w: 800, anchor: 'middle' })
+      + rows.map(([name, price], i) => svgT(78, 116 + i * 32, name, { fill: ink, size: 18, w: 600 }) + svgT(322, 116 + i * 32, price, { fill: o.screen ? '#f2b84b' : ink, size: 18, w: 700, anchor: 'end', mono: true })
+        + (o.bad === i + 1 ? wavy(286, 324, 124 + i * 32) : '')).join('')
+      + (o.screen ? '<rect x="186" y="220" width="28" height="20" fill="#3a3550"/><rect x="160" y="238" width="80" height="10" rx="5" fill="#3a3550"/>' : '')
+      + '</svg>'; },
+  // ценники на рейке (27.11, React #2 «props»): один бланк, в него вписывают разные данные. items — [[название, цена]],
+  // пустые строки рисуют бланк (места для названия и цены); один ценник шире и стоит по центру
+  tags: (o) => { const items = o.items || [['', '']], n = items.length, w = n === 1 ? 150 : 108, gap = 20, x0 = (400 - n * w - (n - 1) * gap) / 2, BLANK = '#e9e4d8';
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="28" y="34" width="352" height="12" rx="6" style="fill:' + SHADOW + '"/><rect x="20" y="26" width="360" height="12" rx="6" fill="#b98552"/>'
+      + items.map(([name, price], i) => { const x = x0 + i * (w + gap), cx = x + w / 2, y = 70;
+        return '<path d="M' + cx + ' 38 L' + cx + ' ' + (y + 16) + '" stroke="#8a6fd8" stroke-width="3"/>'
+          + '<rect x="' + (x + 7) + '" y="' + (y + 7) + '" width="' + w + '" height="140" rx="10" style="fill:' + SHADOW + '"/>'
+          + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="140" rx="10" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/><circle cx="' + cx + '" cy="' + (y + 16) + '" r="6" fill="' + BLANK + '"/>'
+          + (name ? svgT(cx, y + 62, name, { size: 18, w: 700, anchor: 'middle' }) : '<rect x="' + (cx - 40) + '" y="' + (y + 48) + '" width="80" height="14" rx="7" fill="' + BLANK + '"/>')
+          + (price ? svgT(cx, y + 106, price, { size: 28, w: 800, anchor: 'middle' }) : '<rect x="' + (cx - 30) + '" y="' + (y + 82) + '" width="60" height="24" rx="8" fill="' + BLANK + '"/>')
+          + svgT(cx, y + 128, 'сом', { size: 14, w: 600, anchor: 'middle', fill: '#8a6fd8' }); }).join('')
+      + '</svg>'; },
+  // карта гостя со штампами (27.11, React #3 «состояние»): карта помнит, сколько чашек выпито; n — сколько штампов из шести
+  stamps: (o) => { const n = o.n || 0;
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="67" y="47" width="270" height="176" rx="16" style="fill:' + SHADOW + '"/><rect x="60" y="40" width="270" height="176" rx="16" fill="#f6e7c8"/>'
+      + svgT(195, 76, o.title || 'КАРТА ГОСТЯ', { size: 16, w: 800, anchor: 'middle', fill: '#8a6a3c' })
+      + [0, 1, 2, 3, 4, 5].map((k) => { const cx = 120 + (k % 3) * 75, cy = 118 + Math.floor(k / 3) * 58;
+        return k < n
+          ? '<circle cx="' + cx + '" cy="' + cy + '" r="22" fill="#8a6fd8"/><rect x="' + (cx - 9) + '" y="' + (cy - 8) + '" width="15" height="16" rx="3" fill="' + PAPER + '"/><circle cx="' + (cx + 8) + '" cy="' + cy + '" r="4.5" fill="none" stroke="' + PAPER + '" stroke-width="2.6"/>'
+          : '<circle cx="' + cx + '" cy="' + cy + '" r="22" fill="' + PAPER + '" stroke="#d9b98a" stroke-width="3" stroke-dasharray="6 5"/>'; }).join('')
+      + '</svg>'; },
+  // редактор кода: строка с ошибкой подчёркнута волной, рядом короткая подсказка редактора; ok — строка верная, волна и подсказка зелёные
+  editor: (o) => { const lines = o.lines || ['let price: number = 250;', 'price = "дорого";'], bad = o.bad || [2, 8, 16], mark = o.ok ? '#2fa77d' : REDC;
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
       + '<rect x="27" y="35" width="356" height="196" rx="16" style="fill:' + SHADOW + '"/><rect x="20" y="28" width="356" height="196" rx="16" fill="' + PAPER + '"/>'
       + '<rect x="20" y="28" width="356" height="34" rx="16" fill="#ece8f6"/><rect x="20" y="46" width="356" height="16" fill="#ece8f6"/>'
       + '<circle cx="42" cy="45" r="5" fill="#ef6b6b"/><circle cx="58" cy="45" r="5" fill="#f2b84b"/><circle cx="74" cy="45" r="5" fill="#46c08a"/>'
       + lines.map((l, i) => svgT(40, 100 + i * 34, (i + 1) + '', { mono: true, size: 16, w: 500, fill: '#9a96ad' }) + svgT(66, 100 + i * 34, l, { mono: true, size: 18, w: 500 })).join('')
-      + wavy(66 + bad[1] * 10.8, 66 + bad[2] * 10.8, 100 + (bad[0] - 1) * 34 + 8)
-      + '<rect x="' + (66 + bad[1] * 10.8 - 6) + '" y="' + (100 + (bad[0] - 1) * 34 + 22) + '" width="168" height="34" rx="8" fill="' + REDC + '"/>' + svgT(66 + bad[1] * 10.8 + 6, 100 + (bad[0] - 1) * 34 + 45, o.tip || 'строка ≠ число', { fill: '#fff', size: 16 })
+      + wavy(66 + bad[1] * 10.8, 66 + bad[2] * 10.8, 100 + (bad[0] - 1) * 34 + 8, mark)
+      + '<rect x="' + (66 + bad[1] * 10.8 - 6) + '" y="' + (100 + (bad[0] - 1) * 34 + 22) + '" width="168" height="34" rx="8" fill="' + mark + '"/>' + svgT(66 + bad[1] * 10.8 + 6, 100 + (bad[0] - 1) * 34 + 45, o.tip || 'строка ≠ число', { fill: '#fff', size: 16 })
       + '</svg>'; },
 };
 // Перерыв: большой таймер и время, когда продолжаем. Обратный отсчёт видно с любого места в классе; время возвращения нужно тем,

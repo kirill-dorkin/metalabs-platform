@@ -221,8 +221,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const only = args.find((a) => !a.startsWith('--'));
   const results = (only ? [only] : allLessons()).map((id) => check(id));
   if (args.includes('--update-baseline')) {
-    const b = Object.fromEntries(results.filter((r) => r.errors).map((r) => [r.id, r.errors]));
-    fs.writeFileSync(BASELINE, JSON.stringify(b, null, 1) + '\n');
+    // с именем урока меняется только его строка: остальные известные ошибки остаются (27.11: раньше файл переписывался целиком)
+    const b = only ? baseline() : {};
+    for (const r of results) { if (r.errors) b[r.id] = r.errors; else delete b[r.id]; }
+    fs.writeFileSync(BASELINE, JSON.stringify(Object.fromEntries(Object.entries(b).sort(([x], [y]) => (x < y ? -1 : 1))), null, 1) + '\n');
     console.log(`Записано: ${Object.keys(b).length} уроков с известными ошибками`);
   } else if (args.includes('--json')) {
     console.log(JSON.stringify(results));
