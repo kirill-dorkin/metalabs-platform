@@ -9149,7 +9149,7 @@
     {
      "id": "roles",
      "skill": "parts",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Что делает контроллер в Nest?",
      "options": [
@@ -9164,7 +9164,7 @@
     {
      "id": "route",
      "skill": "decorators",
-     "slide": 4,
+     "slide": 8,
      "type": "single",
      "text": "Какой адрес обработает этот метод?",
      "code": "@Controller(\"menu\")\nexport class MenuController {\n  @Get(\":id\")\n  findOne(@Param(\"id\") id: string) { … }\n}",
@@ -9180,7 +9180,7 @@
     {
      "id": "parseint",
      "skill": "decorators",
-     "slide": 4,
+     "slide": 8,
      "type": "single",
      "text": "`@Param(\"id\") id: number` — почему `id === 2` не срабатывает?",
      "options": [
@@ -9195,7 +9195,7 @@
     {
      "id": "providers",
      "skill": "di",
-     "slide": 6,
+     "slide": 11,
      "type": "single",
      "text": "Приложение не запускается: Nest can't resolve dependencies of MenuController. Что забыли?",
      "options": [
@@ -9210,7 +9210,7 @@
     {
      "id": "new",
      "skill": "di",
-     "slide": 6,
+     "slide": 11,
      "type": "single",
      "text": "Почему плохо писать `private service = new MenuService()` в контроллере?",
      "options": [
@@ -9225,7 +9225,7 @@
     {
      "id": "404",
      "skill": "exceptions",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "Как ответить 404 «Нет напитка 9»?",
      "options": [
@@ -9275,7 +9275,7 @@
     {
      "id": "rest",
      "skill": "rest",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Какой маршрут правильно создаёт товар по REST?",
      "options": [
@@ -9290,7 +9290,7 @@
     {
      "id": "put",
      "skill": "putpatch",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Клиент отправил `PUT /products/7` с телом `{ \"price\": 120 }`. Что правильно ответить?",
      "options": [
@@ -9305,7 +9305,7 @@
     {
      "id": "zero",
      "skill": "putpatch",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Почему `PUT … { stock: 0, … }` получает 400?",
      "code": "if (!body.title || !body.stock) {\n  throw new BadRequestException(\"Нужны все поля\");\n}",
@@ -9321,7 +9321,7 @@
     {
      "id": "order",
      "skill": "pipes",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Почему `GET /products` без параметров отвечает 400?",
      "code": "@Query(\"page\", ParseIntPipe, new DefaultValuePipe(1))\npage: number",
@@ -9337,7 +9337,7 @@
     {
      "id": "enum",
      "skill": "pipes",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "`enum Sort { Id = \"id\", Price = \"price\" }` и `new ParseEnumPipe(Sort)`. Что вернёт `GET /products?sort=color`?",
      "options": [
@@ -9352,7 +9352,7 @@
     {
      "id": "paging",
      "skill": "paging",
-     "slide": 7,
+     "slide": 15,
      "type": "multi",
      "text": "Что верно про список страницами? Выберите все верные.",
      "options": [
@@ -9371,7 +9371,7 @@
     {
      "id": "nested",
      "skill": "nested",
-     "slide": 9,
+     "slide": 18,
      "type": "single",
      "text": "Откуда брать categoryId в `@Post(\":id/products\")`?",
      "options": [
@@ -9386,7 +9386,7 @@
     {
      "id": "codes",
      "skill": "codes",
-     "slide": 10,
+     "slide": 5,
      "type": "multi",
      "text": "Какие пары «случай → код» верные? Выберите все верные.",
      "options": [
@@ -9420,7 +9420,7 @@
     {
      "id": "exports",
      "skill": "modules",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "OrdersModule импортирует ProductsModule, но запуск падает: «can't resolve dependencies of the OrdersService (?)». Что забыли?",
      "code": "@Module({\n  controllers: [ProductsController],\n  providers: [ProductsService],\n})\nexport class ProductsModule {}",
@@ -9436,7 +9436,7 @@
     {
      "id": "imports",
      "skill": "modules",
-     "slide": 3,
+     "slide": 5,
      "type": "multi",
      "text": "Что нужно, чтобы OrdersService получил ProductsService? Выберите все верные.",
      "options": [
@@ -9455,7 +9455,7 @@
     {
      "id": "single",
      "skill": "singleton",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Заказ уменьшил stock Чая с 40 до 38. Что покажет `GET /products/1`?",
      "options": [
@@ -9470,7 +9470,7 @@
     {
      "id": "inject",
      "skill": "tokens",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Почему здесь нужен `@Inject(APP_CONFIG)`?",
      "code": "constructor(\n  @Inject(APP_CONFIG) private readonly cfg: AppConfig,\n) {}",
@@ -9486,7 +9486,7 @@
     {
      "id": "useclass",
      "skill": "swap",
-     "slide": 7,
+     "slide": 12,
      "type": "single",
      "text": "В модуле было `{ provide: PRICING, useClass: SalePricing }`, стало `useClass: RegularPricing`. Что ещё нужно поменять в OrdersService?",
      "options": [
@@ -9501,7 +9501,7 @@
     {
      "id": "factory",
      "skill": "swap",
-     "slide": 7,
+     "slide": 12,
      "type": "single",
      "text": "Почему фабрика падает с «Cannot read properties of undefined (reading 'currency')»?",
      "code": "{\n  provide: MONEY,\n  useFactory: (cfg: Config) => (n: number) => n + \" \" + cfg.currency,\n}",
@@ -9517,7 +9517,7 @@
     {
      "id": "global",
      "skill": "global",
-     "slide": 8,
+     "slide": 15,
      "type": "multi",
      "text": "Что верно про `@Global()`? Выберите все верные.",
      "options": [
@@ -9553,7 +9553,7 @@
     {
      "id": "nopipe",
      "skill": "pipe",
-     "slide": 6,
+     "slide": 8,
      "type": "single",
      "text": "DTO с декораторами написан, но `POST { \"price\": \"дорого\" }` всё равно сохраняется. Почему?",
      "options": [
@@ -9568,7 +9568,7 @@
     {
      "id": "class",
      "skill": "dto",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Почему DTO пишут классом, а не через `type`?",
      "options": [
@@ -9598,7 +9598,7 @@
     {
      "id": "whitelist",
      "skill": "pipe",
-     "slide": 6,
+     "slide": 8,
      "type": "single",
      "text": "`new ValidationPipe({ whitelist: true })` без forbidNonWhitelisted. Клиент прислал лишнее поле `role`. Что произойдёт?",
      "options": [
@@ -9613,7 +9613,7 @@
     {
      "id": "partial",
      "skill": "mapped",
-     "slide": 7,
+     "slide": 12,
      "type": "single",
      "text": "Что даёт `class UpdateProductDto extends PartialType(CreateProductDto) {}`?",
      "options": [
@@ -9628,7 +9628,7 @@
     {
      "id": "nested",
      "skill": "nested",
-     "slide": 9,
+     "slide": 12,
      "type": "single",
      "text": "Почему `items` с `{ \"qty\": 999 }` проходит проверку?",
      "code": "@IsArray()\n@ValidateNested({ each: true })\nitems: OrderItemDto[];",
@@ -9644,7 +9644,7 @@
     {
      "id": "query",
      "skill": "query",
-     "slide": 10,
+     "slide": 8,
      "type": "single",
      "text": "В Query DTO поле `@IsInt() page: number`. Запрос `?page=2` получает 400 «целое число». Что исправить?",
      "options": [
@@ -9659,7 +9659,7 @@
     {
      "id": "swagger",
      "skill": "swagger",
-     "slide": 11,
+     "slide": 15,
      "type": "multi",
      "text": "Что верно про Swagger в Nest? Выберите все верные.",
      "options": [
