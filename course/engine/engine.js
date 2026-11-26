@@ -422,11 +422,14 @@ function finish() {
   // по одной (пробел): в фокусе одна, место под главное занято сразу. Кто проходит урок сам, видит всё открытым
   if (L.cover.goals && L.cover.goals.some((g) => Array.isArray(g) && g[2])) {
     const G = L.cover.goals, n = G.length, k = SELF ? n : Math.max(0, Math.min(state().step || 0, n)), at = (id) => slides.findIndex((x) => x.id === id);
+    const seen = new Set(); // две цели одного слайда (Git #1: «вернуть файл» и «.gitignore»): у второй строки название из цели, а не повтор
     return '<div class="closing check fin-end"><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + NO + ' / ИТОГ</span><h1>' + (e.h1 || 'Что мы прошли') + '</h1>'
       + '<ol class="fin-list" data-fix="пункты">' + G.map((g, i) => { const go = at(g[1]);
         // слева короткое название темы — заголовок её слайда («Типы в функциях»), справа главное одной строкой (26.11, Кирилл:
         // «читать неудобно и некрасиво, текст слипшийся»): длинное умение с обложки здесь не повторяем, «К слайду» — только ученику
-        const name = go >= 0 && slides[go].title ? removeTags(slides[go].title) : goalText(g).replace(/`/g, '');
+        const own = go >= 0 && slides[go].title ? removeTags(slides[go].title) : '';
+        const name = own && !seen.has(own) ? own : goalText(g).replace(/`/g, '');
+        seen.add(own);
         return '<li class="' + (i < k ? 'open' : 'wait') + (i === k - 1 ? ' now' : '') + '"><button type="button" class="fin-open" data-action="set-step" data-value="' + (i + 1) + '"' + (SELF ? ' disabled' : '') + '><span class="fin-n">' + (i + 1) + '</span><span class="fin-text"><b>' + esc(name) + '</b><span class="fin-gist">' + rich(g[2] || '') + '</span></span></button>'
           + (SELF && go >= 0 ? '<button class="secondary fin-go" data-action="goto" data-value="' + go + '">К слайду ' + (go + 1) + '</button>' : '') + '</li>'; }).join('') + '</ol>'
       + '<div class="fin-bar" data-fix="низ">' + (SELF ? '' : '<span class="key-hint' + (k < n ? '' : ' off') + '">Пробел: открыть следующий пункт</span>')
