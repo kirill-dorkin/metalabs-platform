@@ -331,7 +331,7 @@ test('презентация урока, собранная движком: пр
     assert.deepEqual(Object.keys(start.views), [], 'старой презентации у первого урока нет: всё от движка');
     assert.ok(start.slides.every((s) => s.type), 'у каждого слайда есть вид');
     const html = (await run('html/01')).LESSON;
-    assert.equal(html.slides.length, 19);
+    assert.equal(html.slides.length, 18); // 26.11: перерыв не слайд, а кнопка
     assert.equal(typeof html.views.stack, 'function', 'свои виды слайдов старой презентации доступны');
     assert.equal([...html.slides].filter((s) => s.section === 'Практика').map((s) => s.minutes).join(' + '), '24 + 16 + 0', 'задания третьего занятия шагами по навыкам: кофейня, визитка, домашнее');
     // занятие как нарезка темы: продолжить первый урок с табуляции

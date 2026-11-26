@@ -3907,3 +3907,4 @@ body:not(.light) .sc-art{--art-shadow:rgba(0,0,0,.38)}
 .break-pick{display:flex;gap:12px}
 .break-pick .on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .break-box .buttons{display:flex;gap:14px}
+.kx-bigqr .kx-goto-btn{font-size:26px;padding:22px 40px;min-height:72px} /* главная кнопка слайда: крупная, видна с последней парты */
