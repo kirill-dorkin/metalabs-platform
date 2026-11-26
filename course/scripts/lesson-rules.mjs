@@ -65,6 +65,13 @@ export function goalProblems(goal) {
 // Рисунки шаблона «без кода» — названия из библиотеки ART движка презентаций (course/engine/engine.js)
 const ENGINE = path.join(ROOT, 'engine', 'engine.js');
 export const artNames = () => { const t = fs.readFileSync(ENGINE, 'utf8'), a = t.indexOf('const ART = {'), b = t.indexOf('\n};', a); return a < 0 ? [] : [...t.slice(a, b).matchAll(/^  (\w+): \(o\) =>/gm)].map((m) => m[1]); };
+// Предмет урока — слова, которыми он называет то, что изучают: латинские названия из темы урока (TypeScript, Git), термины
+// словаря урока (первый столбец) и разбираемые конструкции. По ним видно, что заголовок говорит о деле, а не образом
+export const subjectWords = (L) => [...new Set([
+  ...(String(L.title || '').match(/[A-Za-z][A-Za-z.+#-]+/g) || []),
+  ...(L.glossary || []).map((g) => String(g[0] || '')).filter((w) => w.length >= 4),
+  ...(L.methods || []).map((m) => String(m).replace(/[^A-Za-zА-Яа-яЁё]/g, '')).filter((w) => w.length >= 3),
+].map((w) => w.toLowerCase()))];
 const wordsIn = (t) => String(t || '').replace(/<[^>]*>/g, ' ').split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
 
 export function check(id, L = loadLesson(id)) {
@@ -132,6 +139,10 @@ export function check(id, L = loadLesson(id)) {
         if (!x.say || wordsIn(x.say) > 25) add('error', 'scene', `слайд ${i + 1}, шаг ${k + 1}: фраза шага — одна мысль, до 25 слов`, i);
       });
       if (!D.sum || wordsIn(D.sum) > 15) add('error', 'scene', `слайд ${i + 1}: вывод — одной строкой, до 15 слов`, i);
+      // говорить прямо (26.11, Кирилл: «нужны не аллегории красивые, а прямое, простое пояснение… говорить прямо как есть»):
+      // заголовок называет предмет урока (TypeScript, модуль, массив), а не образ вроде «Подчеркнуть заранее»
+      const subj = subjectWords(L), head = String(s.title || '').replace(/<[^>]+>/g, ' ').toLowerCase();
+      if (subj.length && !subj.some((w) => head.includes(w))) add('error', 'scene', `слайд ${i + 1}: заголовок «${String(s.title || '').replace(/<[^>]+>/g, '')}» не называет предмет урока (${subj.slice(0, 4).join(', ')}…): сказать прямо, что происходит`, i);
     }
     if (s.type === 'compile') {
       const D = L.compile?.[s.demo || 'main'];

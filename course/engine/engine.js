@@ -1059,19 +1059,20 @@ function sceneView(s, st) {
   const D = L.scene[s.demo || 'main'], n = D.steps.length, k = Math.min(st.step || 0, n), done = k === n;
   const card = (x, i) => '<figure class="sc-card' + (done ? ' is-done' : i === k ? ' is-focus' : i < k ? ' is-past' : ' is-wait') + '"><div class="sc-art">' + (ART[x.art] ? ART[x.art](x) : '') + '</div><figcaption>' + esc(x.label) + '</figcaption></figure>';
   return '<div class="sc-wrap" style="--n:' + n + '"><div class="sc-row">' + D.steps.map(card).join('') + '</div>'
-    + '<div class="sc-say' + (done ? ' is-sum' : '') + '" data-fix="фраза"><p>' + rich(done ? D.sum : D.steps[k].say) + '</p>' + (done && D.term ? term(D.term) : '') + '</div>'
+    // термин стоит внизу поля на всех шагах: он называет то, что объясняют карточки; фраза сверху меняется, термин не двигается
+    + '<div class="sc-say' + (done ? ' is-sum' : '') + '" data-fix="фраза"><p>' + rich(done ? D.sum : D.steps[k].say) + '</p>' + (D.term ? term(D.term) : '') + '</div>'
     + stepButtons(k, n + 1) + '</div>';
 }
 // Библиотека рисунков «аппликацией» для шаблона «без кода»: плоские детали в два слоя (деталь и её тень со сдвигом), как
 // бумажная аппликация; цвета — фирменный из colors.css и тёплые материалы, как у дома ученика (web/app/house.js).
 // Новый рисунок — новая функция здесь по тем же правилам (docs/STANDARD.md §2.6.2), урок только называет его и даёт подписи
-const SHADOW = '#d9d3c6', PAPER = '#fffdf8', INKC = '#2b2742', REDC = '#e0525a', CARDB = '#e2b27a', CARDB_D = '#cf9c63', CARDB_T = '#eec58f';
+const SHADOW = 'var(--art-shadow)', PAPER = '#fffdf8', INKC = '#2b2742', REDC = '#e0525a', CARDB = '#e2b27a', CARDB_D = '#cf9c63', CARDB_T = '#eec58f';
 const svgT = (x, y, t, o = {}) => '<text x="' + x + '" y="' + y + '" font-size="' + (o.size || 18) + '" font-weight="' + (o.w || 600) + '" font-family="' + (o.mono ? 'ui-monospace,Menlo,monospace' : 'Inter,system-ui,sans-serif') + '" fill="' + (o.fill || INKC) + '"' + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') + '>' + esc(t) + '</text>';
 const wavy = (x0, x1, y, color = REDC) => { let d = 'M' + x0 + ' ' + y; for (let x = x0; x < x1; x += 8) d += ' q2 -4 4 0 t4 0'; return '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2.6" stroke-linecap="round"/>'; };
 const ART = {
   // телефон: сообщение, в котором неверное слово подчёркнуто волной
   phone: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-    + '<rect x="131" y="17" width="146" height="236" rx="28" fill="' + SHADOW + '"/><rect x="124" y="10" width="146" height="236" rx="28" fill="#3a3550"/>'
+    + '<rect x="131" y="17" width="146" height="236" rx="28" style="fill:' + SHADOW + '"/><rect x="124" y="10" width="146" height="236" rx="28" fill="#3a3550"/>'
     + '<rect x="134" y="30" width="126" height="196" rx="14" fill="' + PAPER + '"/>'
     + '<rect x="146" y="58" width="96" height="40" rx="14" style="fill:var(--ml-brand)"/>' + svgT(158, 84, o.hello || 'Привет!', { fill: '#fff', size: 17 })
     + '<rect x="146" y="110" width="104" height="40" rx="14" fill="#ece8f6"/>' + svgT(158, 136, o.text || 'как дила?', { size: 17 }) + wavy(o.from || 195, o.to || 233, 143)
@@ -1079,18 +1080,19 @@ const ART = {
     + '</svg>',
   // подписанная коробка: на ней написано, что внутри; чужой предмет рядом перечёркнут
   box: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-    + '<rect x="58" y="104" width="190" height="136" rx="8" fill="' + SHADOW + '" transform="translate(7 7)"/>'
-    + '<rect x="58" y="104" width="190" height="136" rx="8" fill="' + CARDB + '"/><rect x="58" y="104" width="190" height="16" fill="' + CARDB_D + '"/>'
-    + '<rect x="84" y="64" width="22" height="48" rx="3" style="fill:var(--ml-brand)"/><rect x="110" y="72" width="18" height="40" rx="3" fill="#2fa77d"/><rect x="132" y="60" width="20" height="52" rx="3" fill="#f2b84b"/>'
-    + '<polygon points="58,104 34,82 140,82 153,104" fill="' + CARDB_T + '"/><polygon points="248,104 272,82 166,82 153,104" fill="' + CARDB_T + '"/>'
+    + '<rect x="65" y="111" width="190" height="136" rx="8" style="fill:' + SHADOW + '"/>'
+    + '<polygon points="58,104 76,86 230,86 248,104" fill="' + CARDB_D + '"/>' // задняя стенка изнутри: книги стоят в коробке
+    + '<rect x="84" y="62" width="22" height="58" rx="3" style="fill:var(--ml-brand)"/><rect x="110" y="72" width="18" height="48" rx="3" fill="#2fa77d"/><rect x="132" y="56" width="20" height="64" rx="3" fill="#f2b84b"/>'
+    + '<rect x="58" y="104" width="190" height="136" rx="8" fill="' + CARDB + '"/><rect x="58" y="104" width="190" height="14" fill="' + CARDB_D + '"/>' // передняя стенка закрывает низ книг
+    + '<polygon points="58,104 34,82 120,82 140,104" fill="' + CARDB_T + '"/><polygon points="248,104 272,82 186,82 166,104" fill="' + CARDB_T + '"/>'
     + '<rect x="96" y="150" width="114" height="46" rx="8" fill="' + PAPER + '"/>' + svgT(153, 181, o.tag || 'КНИГИ', { size: 22, w: 800, anchor: 'middle' })
-    + '<ellipse cx="320" cy="214" rx="46" ry="12" fill="' + SHADOW + '"/><rect x="282" y="158" width="76" height="54" rx="10" fill="#9aa3b5"/><rect x="276" y="152" width="88" height="12" rx="6" fill="#b8c0cf"/><rect x="358" y="172" width="26" height="8" rx="4" fill="#7d8698"/>'
+    + '<ellipse cx="320" cy="214" rx="46" ry="12" style="fill:' + SHADOW + '"/><rect x="282" y="158" width="76" height="54" rx="10" fill="#9aa3b5"/><rect x="276" y="152" width="88" height="12" rx="6" fill="#b8c0cf"/><rect x="358" y="172" width="26" height="8" rx="4" fill="#7d8698"/>'
     + '<circle cx="320" cy="140" r="26" fill="' + PAPER + '" stroke="' + REDC + '" stroke-width="7"/><path d="M302 122 L338 158" stroke="' + REDC + '" stroke-width="7" stroke-linecap="round"/>'
     + '</svg>',
   // редактор кода: строка с ошибкой подчёркнута волной, рядом короткая подсказка редактора
   editor: (o) => { const lines = o.lines || ['let price: number = 250;', 'price = "дорого";'], bad = o.bad || [2, 8, 16];
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-      + '<rect x="27" y="35" width="356" height="196" rx="16" fill="' + SHADOW + '"/><rect x="20" y="28" width="356" height="196" rx="16" fill="' + PAPER + '"/>'
+      + '<rect x="27" y="35" width="356" height="196" rx="16" style="fill:' + SHADOW + '"/><rect x="20" y="28" width="356" height="196" rx="16" fill="' + PAPER + '"/>'
       + '<rect x="20" y="28" width="356" height="34" rx="16" fill="#ece8f6"/><rect x="20" y="46" width="356" height="16" fill="#ece8f6"/>'
       + '<circle cx="42" cy="45" r="5" fill="#ef6b6b"/><circle cx="58" cy="45" r="5" fill="#f2b84b"/><circle cx="74" cy="45" r="5" fill="#46c08a"/>'
       + lines.map((l, i) => svgT(40, 100 + i * 34, (i + 1) + '', { mono: true, size: 16, w: 500, fill: '#9a96ad' }) + svgT(66, 100 + i * 34, l, { mono: true, size: 18, w: 500 })).join('')
