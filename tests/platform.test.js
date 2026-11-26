@@ -263,7 +263,7 @@ test('цвета компании: один файл; мимо него фирм
   const value = (v) => {
     if (/^#[0-9a-fA-F]{6}$/.test(v)) return v.toLowerCase();
     const ref = v.match(/^var\((--ml-[\w-]+)\)$/); if (ref) return value(raw[ref[1]]);
-    const m = v.match(/^color-mix\(in srgb,\s*([^,]+?)\s+(\d+(?:\.\d+)?)%,\s*([^)]+?)\)$/);
+    const m = v.match(/^color-mix\(in srgb,\s*([^,]+?)\s+(\d+(?:\.\d+)?)%,\s*(.+)\)$/);
     assert.ok(m, 'роль записана понятным образом: ' + v);
     const [a, b, p] = [rgb(value(m[1])), rgb(value(m[3])), Number(m[2]) / 100];
     return hexOf(a.map((x, k) => x * p + b[k] * (1 - p)));
@@ -289,6 +289,15 @@ test('цвета компании: один файл; мимо него фирм
     ['двойной оттенок на светлом: белый текст на нём', '#ffffff', [C['--ml-brand-dual-light']]],
     ['двойной оттенок на тёмном: как текст', C['--ml-brand-dual-dark'], DARK],
     ['двойной оттенок на тёмном: текст на нём', C['--ml-on-brand-dual-dark'], [C['--ml-brand-dual-dark']]],
+    // «верно» и «неверно»: рамкой и текстом на фоне, карточке, втором слое и своей подложке; надпись на их заливке
+    ...['good', 'bad'].flatMap((r) => [
+      [`«${r}» в светлой теме`, C[`--ml-${r}-light`], [C['--ml-surface-light'], C['--ml-bg-light'], C['--ml-surface-2-light'], C[`--ml-${r}-soft-light`]]],
+      [`«${r}» в тёмной теме`, C[`--ml-${r}-dark`], [C['--ml-surface-dark'], C['--ml-bg-dark'], C['--ml-surface-2-dark'], C[`--ml-${r}-soft-dark`]]],
+      [`надпись на заливке «${r}» в светлой теме`, C['--ml-on-status-light'], [C[`--ml-${r}-light`]]],
+      [`надпись на заливке «${r}» в тёмной теме`, C['--ml-on-status-dark'], [C[`--ml-${r}-dark`]]],
+      [`основной текст на подложке «${r}»`, C['--ml-ink-light'], [C[`--ml-${r}-soft-light`]]],
+      [`основной текст на подложке «${r}», тёмная тема`, C['--ml-ink-dark'], [C[`--ml-${r}-soft-dark`]]],
+    ]),
     ...['ink', 'soft', 'muted'].flatMap((r) => [
       [`текст «${r}» в светлой теме`, C[`--ml-${r}-light`], [C['--ml-surface-light'], C['--ml-bg-light'], C['--ml-surface-2-light'], softL]],
       [`текст «${r}» в тёмной теме`, C[`--ml-${r}-dark`], [C['--ml-surface-dark'], C['--ml-bg-dark'], C['--ml-surface-2-dark'], softD]],

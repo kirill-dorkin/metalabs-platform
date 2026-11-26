@@ -50,6 +50,23 @@
   --ml-soft-dark: color-mix(in srgb, var(--ml-brand) 10%, #c6c6d2);
   --ml-muted-dark: color-mix(in srgb, var(--ml-brand) 16%, #9a9ab0);
   --ml-on-soft-dark: color-mix(in srgb, var(--ml-brand) 22%, #f4f1ff);
+  /* ── «Верно» и «неверно» на слайдах (26.11, Кирилл: «оттенки зелёного и красного подходящие подобрать, чтоб сочетались»).
+     Подобраны к фирменному фиолетовому по шкале OKLCH, где одинаковая светлота это одинаково светлый на глаз цвет:
+     светлота та же, что у фирменного цвета текста (0,51 в светлой теме, 0,77 в тёмной), поэтому ни один не громче другого;
+     оттенок: зелёный на треть круга от фиолетового (164° против 285°), красный на четверть (15°), классические схемы гармонии.
+     Семейства как в Radix Colors: «верно» из jade и teal (зелёный с синевой), «неверно» из ruby и crimson (красный с малиновым)
+     Каждый годится и рамкой, и текстом (не ниже 4,5:1 на фоне, карточке и втором слое) */
+  --ml-good-light: #00775a;
+  --ml-good-soft-light: #e5f9ef;    /* подложка верного ответа */
+  --ml-bad-light: #b72c47;
+  --ml-bad-soft-light: #feeced;
+  --ml-good-dark: #5ed2a5;
+  --ml-good-soft-dark: color-mix(in srgb, var(--ml-good-dark) 18%, var(--ml-bg-dark)); /* в тёмной теме подложка смешана с фоном слайда: без бурого оттенка */
+  --ml-bad-dark: #ff8995;
+  --ml-bad-soft-dark: color-mix(in srgb, var(--ml-bad-dark) 18%, var(--ml-bg-dark));
+  /* надпись на заливке «верно» и «неверно»: белая в светлой теме, тёмная в тёмной */
+  --ml-on-status-light: #ffffff;
+  --ml-on-status-dark: var(--ml-ink-light);
   /* окно кода (тёмное) */
   --ml-code-dark: color-mix(in srgb, var(--ml-brand) 5%, #0f0f15);
   --ml-code-line-dark: color-mix(in srgb, var(--ml-brand) 8%, #1c1c26);
