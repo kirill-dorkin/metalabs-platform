@@ -2576,7 +2576,7 @@ body.m-flow{overflow-x:hidden;background:var(--bg);min-height:100vh;min-height:1
 .m-flow .pair,.m-flow .practice-layout,.m-flow .cover-grid,.m-flow .gl-grid,.m-flow .bug-main,.m-flow .up-wrap,.m-flow [class*="-pair"],.m-flow [class*="-layout"],.m-flow .quiz-layout{display:flex!important;flex-direction:column;gap:24px;flex:none;height:auto}
 .m-flow .pair>*,.m-flow [class*="-pair"]>*,.m-flow [class*="-layout"]>*{min-width:0;width:auto;max-width:100%;flex:none}
 .m-flow .code-window{flex:none!important;height:auto!important;max-height:none}
-.m-flow .code-pre{overflow-x:auto;overflow-y:visible;height:auto!important;font-size:19px!important}
+.m-flow .code-pre{overflow-x:auto;overflow-y:visible;height:auto!important;font-size:22px!important}
 .m-flow .gl-grid{display:flex!important}
 .m-flow .gl-row{grid-template-columns:1fr auto;padding:10px 0}
 .m-flow .gl-say{display:none}
@@ -2907,6 +2907,12 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 .m-flow .try-how,.m-flow .try-what,.m-flow .try-check,.m-flow .try-say{flex:none}
 .m-flow .ch-row{flex-wrap:wrap;justify-content:center}
 .m-flow .pr-row code.ic,.m-flow .gl-row code.ic{white-space:normal;overflow:visible;text-overflow:clip}
+/* 25.11 (Кирилл, git/02 #12: «комфортно читать»): на телефоне 4 колонки шага разъезжались — номер слева, название, команда и «новое» столбиком справа */
+.m-flow .pr-row{grid-template-columns:44px minmax(0,1fr);gap:6px 14px;align-items:start;max-height:none;padding:14px 0}
+.m-flow .pr-row>i{grid-row:span 3;padding-top:6px}
+.m-flow .pr-row>:not(i){grid-column:2}
+.m-flow .pr-row .pr-btn{font-size:32px}.m-flow .pr-row code.ic{font-size:26px}.m-flow .pr-row .pr-ret{font-size:26px}.m-flow .pr-row>i{font-size:24px}
+.m-flow .task-list>.pane-heading span{display:block}
 .m-flow code.ic{white-space:normal;overflow-wrap:anywhere}
 .m-flow .conv-expr,.m-flow .conv-res{white-space:pre-wrap;overflow-wrap:anywhere;text-overflow:clip;overflow:visible}
 .m-flow .rs-box{overflow-x:auto;justify-content:flex-start}
@@ -3526,7 +3532,7 @@ body.light .guess-card.gfile .guess-why{border-top-color:var(--line);background:
 .guess-grid.cols-1 .guess-card.gfile.has-q.has-why .guess-why{height:calc(1.6em + 17px)!important}
 .gf-ans.gf-hide{visibility:hidden} /* место под ответ занято заранее — код не уменьшается при открытии */
 .m-flow .guess-card.gfile{overflow:visible!important}
-.m-flow .guess-card.gfile>code.gf-code{overflow-x:auto!important;overflow-y:hidden!important;max-width:100%!important;font-size:19px!important} /* телефон: длинная строка — прокрутка вбок, как в окнах кода */
+.m-flow .guess-card.gfile>code.gf-code{overflow-x:auto!important;overflow-y:hidden!important;max-width:100%!important;font-size:22px!important} /* телефон: длинная строка — прокрутка вбок, как в окнах кода */
 .m-flow .guess-card.gfile .gf-line{width:max-content;min-width:100%}
 body.m-flow .guess-card.gfile>code.gf-code,body.light.m-flow .guess-card.gfile>code.gf-code{overflow-x:auto!important;overflow-y:hidden!important}
 /* ключ для расширения VS Code на слайде практики (18.11) */

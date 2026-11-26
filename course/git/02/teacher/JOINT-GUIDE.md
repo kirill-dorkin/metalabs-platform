@@ -1,16 +1,16 @@
-# Git #2 · GitHub и Pages · Сценарий «Сайт кофейни в интернете» (40 мин)
+# Git #2 · GitHub и Pages · Сценарий «Сайт кофейни в интернете» (30 мин)
 
-**До урока:** попросите всех зарегистрироваться на github.com заранее (подтвердить почту!). На уроке — вход в VS Code: Accounts → Sign in with GitHub. Распакуйте joint.zip. Шаги — в TASK.md, решение — `teacher/joint-solution.sh` (GitHub там заменён локальным репозиторием, команды те же).
+**До урока:** попросите всех зарегистрироваться на github.com заранее (подтвердить почту!). На уроке — вход в VS Code: Accounts → Sign in with GitHub. Распакуйте joint.zip. Шаги — в TASK.md (у каждого «Что», «Зачем», «Как» с пропусками ___ и «Проверьте»), решение — `teacher/joint-solution.sh` (GitHub там заменён локальным репозиторием, команды те же).
 
 | Шаг | Что | Новое | Мин |
 |---|---|---|---|
-| 0 | вход в GitHub в VS Code | авторизация | 7 |
-| 1 | init, add, commit | повторение урока Git #1 | 4 |
-| 2 | README.md, коммит | описание проекта | 4 |
-| 3 | New repository (пустой!), remote add | remote, origin | 7 |
-| 4 | push -u, status -sb | push | 6 |
-| 5 | Settings → Pages | публикация | 6 |
-| 6 | правка README на сайте → pull | pull | 6 |
+| 0 | вход в GitHub в VS Code | авторизация | 5 |
+| 1 | init, add, commit | повторение урока Git #1 | 3 |
+| 2 | README.md, коммит | описание проекта | 3 |
+| 3 | New repository (пустой!), remote add | remote, origin | 6 |
+| 4 | push -u, status -sb | push | 5 |
+| 5 | Settings → Pages | публикация | 4 |
+| 6 | правка README на сайте → pull | pull | 4 |
 
 ## Живые демонстрации
 - **3.** Покажите кнопку «Code» на GitHub — оттуда копируем адрес. `git remote -v` — адрес виден.

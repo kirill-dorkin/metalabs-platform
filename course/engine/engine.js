@@ -805,7 +805,7 @@ function practice(s, st) {
   if (TEACHER && liveRoom && PCHECK && PCHECK[s.practice]) setTimeout(pcLiveStart, 0);
   const remaining = st.remaining ?? s.minutes * 60;
   return '<div class="practice-layout"><div class="task-list"><div class="pane-heading">Шаг → что пишем → ' + (joint ? 'повторяем / новое' : 'подсказка') + '<span>' + esc(p.files) + '</span></div>'
-    + p.tasks.map((x, i) => '<div class="task-step pr-row"><i>' + pad(i + 1) + '</i><div class="pr-btn">' + esc(x[0]) + '</div>' + inlineCode(x[1]) + '<div class="pr-ret">→ ' + esc(x[2]) + '</div></div>').join('')
+    + p.tasks.map((x, i) => '<div class="task-step pr-row m-keep"><i>' + pad(i + 1) + '</i><div class="pr-btn">' + esc(x[0]) + '</div>' + inlineCode(x[1]) + '<div class="pr-ret">→ ' + esc(x[2]) + '</div></div>').join('')
     + '<div class="tip">' + (p.tip || (joint && !SELF ? '<b>Пишет преподаватель на экране.</b> Перед каждым шагом группа подсказывает: что писать и что выведет консоль.' : null) || 'В файлах — только <b>ТЗ в комментариях</b>: что сделать, зачем и ' + ((L.track === 'html' || L.track === 'git') ? '«Проверьте:» — что увидеть на странице' : '«Проверка»') + '. Код пишем сами под каждым пунктом.') + '</div></div>'
     // названия практики в карточке нет: оно уже в заголовке слайда (26.11, Кирилл: один заголовок, без повтора; docs/UX.md §5з8)
     + '<div class="task-side"><div class="goal"><span class="caps">materials/' + s.practice + ' · ' + s.minutes + ' минут</span>'
@@ -1917,7 +1917,7 @@ function mobileFlow() {
   if (!root) return;
   const big = (el) => el.matches('.guess-card') || el.querySelector('.code-window, .answer-option, .concept, pre, table, iframe, .mem-step, ul, ol') || el.offsetWidth > 330;
   root.querySelectorAll('*').forEach((el) => {
-    if (el.closest('pre, .code-pre, .code-line, code, .art-card, .m-keep')) return; // внутренности кода и блоки .m-keep (ось времени) не трогаем
+    if (el.closest('pre, .code-pre, .code-line, code, .art-card, .gf-head, .m-keep')) return; // внутренности кода и блоки .m-keep (ось времени) не трогаем
     const cs = getComputedStyle(el);
     const kids = [...el.children].filter((c) => getComputedStyle(c).display !== 'none');
     if (kids.length < 2) return;
