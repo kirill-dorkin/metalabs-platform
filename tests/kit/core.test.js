@@ -170,6 +170,8 @@ test('«напишите код»: пробелы, кавычки и точка 
   assert.equal(normCode('const  name = ‘Аня’ ;'), normCode('const name="Аня"'));
   assert.equal(normCode('<a href=“page.html”> Дальше </a>'), normCode("<a href='page.html'>Дальше</a>"));
   assert.notEqual(normCode('const age = 18'), normCode('let age = 18'));
+  assert.equal(normCode('.price { color: red }'), normCode('.price{color:red;}'), 'точка с запятой перед закрывающей скобкой необязательна');
+  assert.notEqual(normCode('p { color: red; font-size: 18px }'), normCode('p { color: red font-size: 18px }'), 'между объявлениями точка с запятой нужна');
   assert.notEqual(normCode('returnx'), normCode('return x'), 'пробел между словами остаётся');
 });
 
