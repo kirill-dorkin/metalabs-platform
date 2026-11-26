@@ -554,6 +554,7 @@ test('занятие урока: первое собрано из обязате
   const two = deck(pack, 'html/03', { part: 'extra' });
   assert.equal(two.meta.plan.skills, 7);
   assert.ok(two.meta.plan.why.some((t) => /Второе занятие урока: то, что не вошло в первое, дополнительные навыки \(7\) и своя страница/.test(t)));
+  assert.ok(deck(pack, 'js/05', { part: 'extra' }).meta.plan.why.some((t) => /дополнительные навыки \(1\) и самостоятельное задание/.test(t)), 'в блоке без «своей страницы» о ней не говорится');
   assert.ok(two.plan.presentation.scenes.length >= 3 && two.plan.presentation.scenes.every((s) => !s.must || s.skills.every((id) => pack.skills[id].extra)), 'на втором занятии закрепление и разбор ошибок; главное объяснение обязательных навыков не повторяется');
   // весь урок в одно занятие: у дополнительных навыков теперь свои слайды, всё не помещается, и движок говорит, что не успеть
   const all = deck(pack, 'html/03', { part: 'all' });
