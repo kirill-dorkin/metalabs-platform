@@ -7536,7 +7536,7 @@
     {
      "id": "dispatch",
      "skill": "cycle",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Почему корзина не изменилась?",
      "code": "add(latte);",
@@ -7552,7 +7552,7 @@
     {
      "id": "rules",
      "skill": "rules",
-     "slide": 3,
+     "slide": 5,
      "type": "multi",
      "text": "Какие правила Redux верны? Выберите все верные.",
      "options": [
@@ -7571,7 +7571,7 @@
     {
      "id": "pure",
      "skill": "rules",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Что нельзя делать в редьюсере?",
      "options": [
@@ -7586,7 +7586,7 @@
     {
      "id": "name",
      "skill": "slice",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Какой `type` будет у действия `add` из среза с `name: \"cart\"`?",
      "options": [
@@ -7601,7 +7601,7 @@
     {
      "id": "both",
      "skill": "slice",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Что не так в редьюсере?",
      "code": "clear(state) {\n  state = [];\n}",
@@ -7617,7 +7617,7 @@
     {
      "id": "rootstate",
      "skill": "store",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Зачем `type RootState = ReturnType<typeof store.getState>`?",
      "options": [
@@ -7632,7 +7632,7 @@
     {
      "id": "extra",
      "skill": "arch",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "Пользователь вышел — корзина должна очиститься. Как это сделать в cartSlice?",
      "options": [
@@ -7662,7 +7662,7 @@
     {
      "id": "provider",
      "skill": "provider",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Ошибка «could not find react-redux context value». Что забыли?",
      "options": [
@@ -7677,7 +7677,7 @@
     {
      "id": "typed",
      "skill": "provider",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Зачем `useAppSelector` и `useAppDispatch` в hooks.ts?",
      "options": [
@@ -7692,7 +7692,7 @@
     {
      "id": "whole",
      "skill": "selector",
-     "slide": 4,
+     "slide": 6,
      "type": "single",
      "text": "Чем плох `useAppSelector((s) => s)`?",
      "options": [
@@ -7707,7 +7707,7 @@
     {
      "id": "loop",
      "skill": "selector",
-     "slide": 4,
+     "slide": 6,
      "type": "single",
      "text": "Что случится, если вызвать `dispatch(add(x))` прямо в теле компонента?",
      "options": [
@@ -7722,7 +7722,7 @@
     {
      "id": "where",
      "skill": "where",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Где хранить текст, который пользователь печатает в поле входа?",
      "options": [
@@ -7737,7 +7737,7 @@
     {
      "id": "create",
      "skill": "memo",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Селектор делает `s.cart.map(…)`. Зачем оборачивать его в createSelector?",
      "options": [
@@ -7752,7 +7752,7 @@
     {
      "id": "devtools",
      "skill": "devtools",
-     "slide": 7,
+     "slide": 15,
      "type": "multi",
      "text": "Что показывает вкладка Redux в DevTools? Выберите все верные.",
      "options": [
@@ -7786,7 +7786,7 @@
     {
      "id": "where",
      "skill": "thunk",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Где в Redux Toolkit делать fetch?",
      "options": [
@@ -7801,7 +7801,7 @@
     {
      "id": "three",
      "skill": "status",
-     "slide": 4,
+     "slide": 5,
      "type": "single",
      "text": "Какие действия отправит thunk `fetchMenu` при успешном запросе?",
      "options": [
@@ -7816,7 +7816,7 @@
     {
      "id": "404",
      "skill": "thunk",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Сервер ответил 404, а статус всё равно «succeeded» с пустыми данными. Что забыли?",
      "options": [
@@ -7831,7 +7831,7 @@
     {
      "id": "extra",
      "skill": "extra",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Куда писать обработку `fetchMenu.fulfilled`?",
      "options": [
@@ -7846,7 +7846,7 @@
     {
      "id": "reject",
      "skill": "args",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Где будет текст после `return rejectWithValue(\"Пользователь не найден\")`?",
      "options": [
@@ -7861,7 +7861,7 @@
     {
      "id": "unwrap",
      "skill": "unwrap",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "Зачем `dispatch(fetchMenu()).unwrap()`?",
      "options": [
@@ -7876,7 +7876,7 @@
     {
      "id": "effect",
      "skill": "thunk",
-     "slide": 3,
+     "slide": 5,
      "type": "multi",
      "text": "Что верно? Выберите все верные.",
      "options": [
@@ -7908,7 +7908,7 @@
     {
      "id": "name",
      "skill": "hook",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Как правильно назвать свой хук?",
      "options": [
@@ -7923,7 +7923,7 @@
     {
      "id": "shared",
      "skill": "hook",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Два компонента вызывают `useToggle()`. Общее ли у них состояние?",
      "options": [
@@ -7938,7 +7938,7 @@
     {
      "id": "asconst",
      "skill": "hook",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Зачем `return [on, toggle] as const`?",
      "options": [
@@ -7953,7 +7953,7 @@
     {
      "id": "portal",
      "skill": "portal",
-     "slide": 5,
+     "slide": 8,
      "type": "single",
      "text": "Зачем модалку рисовать через `createPortal(…, document.body)`?",
      "options": [
@@ -7968,7 +7968,7 @@
     {
      "id": "stop",
      "skill": "portal",
-     "slide": 5,
+     "slide": 8,
      "type": "single",
      "text": "Клик по самому окну закрывает модалку (а должен только клик по фону). Что забыли?",
      "options": [
@@ -7983,7 +7983,7 @@
     {
      "id": "class",
      "skill": "boundary",
-     "slide": 6,
+     "slide": 11,
      "type": "single",
      "text": "Как написать Error Boundary?",
      "options": [
@@ -7998,7 +7998,7 @@
     {
      "id": "catches",
      "skill": "boundary",
-     "slide": 6,
+     "slide": 11,
      "type": "multi",
      "text": "Какие ошибки ловит Error Boundary? Выберите все верные.",
      "options": [

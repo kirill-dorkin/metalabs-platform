@@ -1,4 +1,7 @@
-/* React #14. Свои хуки, Portals и Error Boundaries */
+/* React #14. Свои хуки, Portals и Error Boundaries
+   Переделан 27.11 ночью по образцу TypeScript #1 и порядку слайдов docs/STANDARD.md §2.6.0: цели и главное для итога, две разминки
+   голосованием, «без кода» шаблоном движка (рецепт для всех бариста), у каждой темы вопрос до объяснения и действие после.
+   Свой вид «три сцены» стал финалом объяснения. Задания практики и домашнее задание прежние. */
 (() => {
   const HOOK = 'function useFetch<T>(url: string) {\n  const [data, setData] = useState<T | null>(null);\n  const [status, setStatus] = useState<Status>("loading");\n  useEffect(() => { /* fetch(url) → setData, setStatus */ }, [url]);\n  return { data, status };\n}\n\nfunction Menu() {\n  const menu = useFetch<Drink[]>("/menu.json");\n  …\n}\nfunction Promo() {\n  const promo = useFetch<PromoInfo>("/promo.json");\n  …\n}';
   const PORTAL = 'function Modal({ title, onClose, children }: Props) {\n  return createPortal(\n    <div className="overlay" onClick={onClose}>\n      <div className="modal">{children}</div>\n    </div>,\n    document.body\n  );\n}\n\nfunction Card() {\n  const [open, setOpen] = useState(true);\n  return <div onClick={() => console.log("клик в Card")}>\n    {open && <Modal title="Раф" onClose={…}>…</Modal>}\n  </div>;\n}';
@@ -21,7 +24,7 @@
   ];
 
   window.LESSON = {
-    track: 'react', n: 14, title: 'Свои хуки, Portals и Error Boundaries',
+    track: 'react', n: 14, title: 'Свои хуки, Portals и Error Boundaries', standard: 2,
     methods: ['useState', 'useEffect', 'useRef', 'useCallback', 'createPortal', 'getDerivedStateFromError', 'componentDidCatch', 'useFetch', 'useToggle', 'useLocalStorage', 'useDebounce', 'useKey', 'useCounter'],
     materials: {
       joint: { title: 'Вместе: кофейня — хуки, модалка, ошибки', files: ['src/App.tsx', 'public/menu.json', 'src/main.tsx', 'package.json'] },
@@ -52,19 +55,19 @@
     },
 
     cover: {
-      h1: 'Свои хуки<br><span>и ловушки</span>',
-      sub: 'Выносим повторяющуюся логику в свои хуки, рисуем модалки поверх всего через портал и не даём одной ошибке уронить всё приложение.',
-      pills: ['useFetch', 'useLocalStorage', 'useDebounce', 'createPortal', 'Error Boundary', 'правила хуков'],
-      console: [['useToggle()', '[false, fn]', 'element'], ['useFetch(url).status', '"ok"', 'string'], ['portal → body', 'true', 'boolean'], ['Поймали:', 'Рейтинг > 5', 'error']],
-      input: 'const menu = useFetch(url);',
-      caption: 'hooks',
+      goals: [
+        // третье значение — главное по теме одной строкой: его учитель открывает в итоге урока (docs/STANDARD.md §2.6.3)
+        ['Вынести повторяющуюся логику в свой хук', 'hook', '`useToggle()`: функция с хуками внутри, имя начинается с use'],
+        ['Показать модальное окно через портал', 'portal', '`createPortal(…, document.body)`: окно поверх всей страницы'],
+        ['Поймать ошибку части страницы через Error Boundary', 'boundary', 'Сломался виджет, а страница работает: виден запасной экран'],
+      ],
     },
     end: {
-      h1: 'Логику — в хук,<br><em>ошибку — в ловушку.</em>',
-      p: 'Свой хук — функция use… с хуками внутри: логика одна, состояние у каждого своё. createPortal рисует модалку в body, а события идут по дереву React. Error Boundary заменяет упавшую часть запасным экраном.',
-      tags: ['function useX() { useState… }', 'return [value, set] as const', 'createPortal(jsx, document.body)', 'getDerivedStateFromError', 'componentDidCatch'],
-      next: 'TanStack Query — серверные данные с кэшем без ручного useFetch.',
+      next: 'React #15: TanStack Query, данные с сервера без ручной загрузки.',
     },
+
+    // «Без кода» (шаблон движка scene): рецепт записан один раз, любой бариста готовит по нему; свой хук так же
+    scene: { main: { steps: [{ art: 'form', label: 'Рецепт', title: 'РЕЦЕПТ ЛАТТЕ', rows: [['Эспрессо', '1 порция'], ['Молоко', '200 мл'], ['Пена', '1 см']], say: 'В кофейне рецепт латте записан один раз на карточке. Его не придумывают заново у каждой кофемашины.' }, { art: 'board', label: 'Все по рецепту', screen: true, title: 'ГОТОВЯТ', rows: [['Бариста 1', 'латте'], ['Бариста 2', 'латте']], say: 'Любой бариста берёт карточку и готовит одинаково. Поменяли рецепт, и у всех стало по-новому.' }, { art: 'editor', label: 'React', ok: true, lines: ['const [open, toggle] =', '  useToggle();'], bad: [2, 2, 13], tip: 'свой хук', say: 'Свой хук как рецепт: логику с useState и useEffect пишут один раз, а компоненты зовут её одной строкой.' }], sum: 'Свой хук хранит общую логику, компоненты зовут его одной строкой.', term: 'custom hook — свой хук' } },
 
     views: {
       // Три сцены: свой хук · портал · ловушка ошибок
@@ -93,40 +96,86 @@
       },
     },
 
-    guess: {
-      main: {
-        prompt: 'что будет?', cols: 4,
-        items: [['хук внутри if', '✗ правило хуков', 'error'], ['функция без use… с useState', '✗ линтер против', 'error'], ['два вызова useToggle', 'два разных состояния', 'boolean'], ['return [v, set] без as const', 'тип (A | B)[] — неудобно', 'string'],
-          ['createPortal(…, body)', 'модалка в конце body', 'element'], ['клик в портале', 'всплывёт по дереву React', 'element'], ['throw в onClick', 'ловушка НЕ поймает', 'error'], ['throw в рендере под ловушкой', 'запасной экран', 'boolean']],
-      },
-    },
-
     slides: [
-      { type: 'cover', section: 'Начало', minutes: 1, notes: 'React #14. Три инструмента, без которых не обходится ни одно приложение: свои хуки, порталы и ловушки ошибок. План: 5 — разминка, 30 — теория и схемы, 35 — вместе, 15 — сами, 5 — итог.' },
-      { type: 'quiz', tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>правила хуков</em>', lead: 'React #3.', minutes: 2,
-        code: 'function Profile({ admin }: { admin: boolean }) {\n  if (admin) {\n    const [x, setX] = useState(0);\n  }\n  …\n}', question: 'Что не так?', choices: ['всё хорошо', 'useState внутри if', 'нужен useEffect', 'admin не boolean'], correct: 1,
-        explain: 'Хуки — всегда на верхнем уровне компонента, без условий и циклов. React узнаёт хуки по порядку вызова. Свои хуки подчиняются тем же правилам.', notes: 'Плагин ESLint react-hooks ловит это автоматически.' },
-      { type: 'theory', tag: 'свой хук', section: 'Свои хуки', title: 'Логика — <em>в свой хук</em>', lead: 'Повторяется в двух компонентах? Вынесите в функцию use….', minutes: 5,
-        code: '// hooks/useToggle.ts\nexport function useToggle(initial = false) {\n  const [on, setOn] = useState(initial);\n  const toggle = () => setOn((v) => !v);\n  return [on, toggle] as const;\n}\n\n// hooks/useLocalStorage.ts — generic (TS #4)\nexport function useLocalStorage<T>(key: string, initial: T) {\n  const [value, setValue] = useState<T>(() => …localStorage…);\n  useEffect(() => save(key, value), [key, value]);   // setItem\n  return [value, setValue] as const;\n}\n\nconst [cups, setCups] = useLocalStorage("cups", 0);',
-        items: [['Имя use…', 'Так React и линтер понимают: внутри хуки.', 'naming'], ['as const', 'Кортеж [boolean, () => void], а не массив смеси.', 'tuple'], ['Generic', 'useLocalStorage<number[]> — типы снаружи.', 'type parameter']],
-        notes: 'Покажите: в React #5–#10 мы писали этот код несколько раз. Теперь — один.' },
-      { type: 'parts', tag: 'три сцены', section: 'Свои хуки', title: 'Хук · портал · <em>ловушка</em>', lead: 'Нажимайте «Следующий шаг»: три инструмента по очереди.', minutes: 7, steps: P.length, notes: 'Шаг 2 — главное о хуках: состояние не общее. Шаг 4 — неожиданное: всплытие по дереву React.' },
-      { type: 'theory', tag: 'портал', section: 'Порталы', title: 'Модалка через <em>портал</em>', lead: 'Нарисовать компонент в другом месте DOM, оставив его в дереве React.', minutes: 4,
-        code: 'import { createPortal } from "react-dom";\n\nexport function Modal({ title, onClose, children }: Props) {\n  useEffect(() => {\n    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();\n    window.addEventListener("keydown", onKey);\n    return () => window.removeEventListener("keydown", onKey);\n  }, [onClose]);\n\n  return createPortal(\n    <div className="overlay" onClick={onClose}>\n      <div className="modal" onClick={(e) => e.stopPropagation()}>\n        <h2>{title}</h2>{children}\n      </div>\n    </div>,\n    document.body\n  );\n}',
-        items: [['Зачем', 'Поверх всего: не мешают overflow: hidden и z-index родителей.', 'overlay'], ['Контекст работает', 'Модалка видит контекст и Redux — она в дереве React.', 'React tree'], ['stopPropagation', 'Клик по окну не должен закрывать окно.', 'bubbling']],
-        notes: 'Тултипы, всплывающие подсказки, тосты — тоже порталы.' },
-      { type: 'theory', tag: 'ловушка', section: 'Ошибки', title: 'Error <em>Boundary</em>', lead: 'Единственное место, где в современном React нужен класс.', minutes: 4,
-        code: 'export class ErrorBoundary extends Component<Props, State> {\n  state: State = { hasError: false };\n\n  static getDerivedStateFromError(): State {\n    return { hasError: true };          // → показать fallback\n  }\n\n  componentDidCatch(error: Error) {\n    console.log("Поймали: " + error.message);   // логи, Sentry\n  }\n\n  render() {\n    if (this.state.hasError) return this.props.fallback;\n    return this.props.children;\n  }\n}',
-        items: [['getDerivedStateFromError', 'Переключает на запасной экран.', 'fallback'], ['componentDidCatch', 'Записать ошибку: консоль, сервис логов.', 'logging'], ['Где ставить', 'Вокруг виджетов, страниц, модалок — не одну на всё.', 'granularity']],
-        notes: 'Готовый вариант — пакет react-error-boundary. Но один раз написать руками полезно.' },
-      { type: 'guess', tag: 'игра', section: 'Закрепление', title: 'Что <em>будет</em>?', lead: 'Ученик отвечает — кликните по карточке.', minutes: 4, notes: 'Главные: хук в if, throw в onClick, клик в портале.' },
-      { type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Ошибки со своими хуками, порталами и ловушками.', minutes: 4, notes: 'Каждую: «что увидит пользователь?»' },
-      { type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Вместе: <em>кофейня</em>', lead: 'useToggle, useLocalStorage, useFetch, модалка, Escape, ловушка.', minutes: 35, notes: 'Сценарий — teacher/JOINT-GUIDE.md.' },
-      { type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: 'Самостоятельно: <em>профиль</em>', lead: 'useCounter, useDebounce, диалог подтверждения, аватар с ловушкой.', minutes: 15, notes: 'Спрашивайте: «что здесь можно вынести в хук?»' },
-      { type: 'glossary', tag: 'словарь', section: 'Итог', title: 'Словарь <em>разработчика</em>', lead: 'Как это называют в документации, на собеседованиях и в команде.', minutes: 3, notes: 'Вы говорите русский термин — группа хором английский.' },
-      { type: 'summary', part: 'concepts', tag: 'шпаргалка 1/2', section: 'Итог', title: 'Шпаргалка: <em>главное</em>', lead: 'Весь урок на одном экране.', minutes: 3, notes: 'Пусть сфотографируют или скачают.' },
-      { type: 'summary', part: 'exceptions', tag: 'шпаргалка 2/2', section: 'Итог', title: 'Шпаргалка: <em>ловушки</em>', lead: 'Именно эти случаи дают ошибки в домашке.', minutes: 2, notes: 'Спросите 2–3 пункта: «почему так?»' },
-      { type: 'end', section: 'Итог', minutes: 1, notes: 'Домашнее задание: useFetch и модалка.' },
+      { self: 'Тема урока: три инструмента взрослого React. Свой хук для общей логики, модальное окно через портал и ловушка ошибок, чтобы одна поломка не роняла всю страницу.\n\nНа обложке три умения: в конце урока проверьте по ним себя.',
+        type: 'cover', section: 'Начало', minutes: 1, notes: 'Прочитайте вслух три пункта. Всё это пригодится на командном хакатоне.' },
+      { self: 'Разминка по уроку React #3: хуки вызывают на верхнем уровне компонента, всегда в одном порядке. Внутри if нельзя.\n\nСвои хуки подчиняются тем же правилам.',
+        type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>правила хуков</em>', lead: 'Урок React #3: где вызывать хуки.',
+        minutes: 2, code: 'function Profile({ admin }: { admin: boolean }) {\n  if (admin) {\n    const [x, setX] = useState(0);\n  }\n  …\n}',
+        question: 'Что не так?', choices: ['Всё хорошо', 'useState внутри if', 'Нужен useEffect', 'admin не boolean'], correct: 1,
+        explain: 'React узнаёт хуки по порядку вызова. Внутри if порядок может поменяться, и состояние перепутается.', notes: 'Голосование.' },
+      { self: 'Разминка по уроку React #9: useTheme это наш собственный хук, внутри он вызывает useContext.\n\nСегодня такие хуки научимся писать для любой повторяющейся логики.',
+        type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>useTheme</em>', lead: 'Урок React #9: свой хук контекста.',
+        minutes: 2,
+        code: 'export function useTheme() {\n  const value = useContext(ThemeContext);\n  if (!value) throw new Error("нет провайдера");\n  return value;\n}',
+        question: 'Что такое useTheme?', choices: ['Наша функция, внутри которой вызван хук', 'Встроенный хук React', 'Компонент', 'Класс'], correct: 0,
+        explain: 'Это обычная функция с именем на use, внутри неё другие хуки. Так и пишут свои хуки.', notes: 'Голосование.' },
+      { self: 'Свой хук похож на рецепт на карточке: его записали один раз, и любой бариста готовит по нему одинаково.\n\nЛогику с useState и useEffect, которая повторяется в разных компонентах, выносят в свой хук. Компоненты зовут его одной строкой.\n\nЛистайте шаги кнопкой «Следующий шаг».',
+        type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'Свой хук: <em>один рецепт для всех</em>',
+        lead: 'Как карточка рецепта у бариста.', minutes: 2, notes: 'Без кода. Спросите: «что если каждый бариста помнит рецепт по-своему?» Латте везде разный.' },
+      { self: 'Свой хук это функция с именем на use, внутри которой вызывают другие хуки. По имени React и проверка кода понимают, что правила хуков действуют и тут.\n\nХук возвращает то, что нужно компоненту. Пару значений возвращают `as const`, тогда TypeScript знает тип каждого.\n\nХук может быть дженериком, как в TS #4: тип приходит снаружи.',
+        id: 'hook', focus: [[1, 6], [5, 5], [11, 12]], type: 'theory', tag: 'тема 1 из 3', section: 'Свой хук', title: 'Логика <em>в свой хук</em>',
+        lead: 'Пишем один раз, зовём одной строкой.', minutes: 4, file: 'useToggle.ts',
+        code: '// hooks/useToggle.ts\nexport function useToggle(initial = false) {\n  const [on, setOn] = useState(initial);\n  const toggle = () => setOn((v) => !v);\n  return [on, toggle] as const;\n}\n\n// в компоненте: одна строка\nconst [open, toggleOpen] = useToggle();\n\n// useLocalStorage<T>: дженерик, как в TS #4\nconst [cups, setCups] = useLocalStorage("cups", 0);',
+        items: [['Имя на use', 'Функция с хуками внутри. Правила хуков те же.', 'custom hook — свой хук'], ['as const', 'Пара [boolean, функция], а не массив смеси.', 'tuple — кортеж'], ['Дженерик', 'useLocalStorage<number[]>: тип снаружи.', 'type parameter — параметр типа']],
+        notes: 'Каждый компонент со своим хуком получает своё состояние: хук делит логику, а не данные.' },
+      { self: 'Попробуйте сами: допишите хук useToggle.', type: 'try', tag: 'пропуски', section: 'Свой хук', title: 'Допишите <em>useToggle</em>',
+        lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
+        code: [['задача', '// хук useToggle:\n//   хранит true или false\n//   toggle меняет на обратное\n//   возвращает пару: значение и toggle']],
+        file: 'useToggle.ts', task: 'Что вписать вместо каждого ___?',
+        how: 'export function useToggle(initial = false) {\n  const [on, setOn] = ___(initial);\n  const toggle = () => setOn((v) => ___);\n  return [on, toggle] as ___;\n}',
+        answer: 'export function useToggle(initial = false) {\n  const [on, setOn] = useState(initial);\n  const toggle = () => setOn((v) => !v);\n  return [on, toggle] as const;\n}',
+        lines: [['useState(initial)', 'хук внутри своего хука.'], ['(v) => !v', 'от текущего значения, как в React #3.'], ['as const', 'пара с точными типами.']],
+        notes: 'Доп. вопрос: «а если два компонента зовут useToggle?» У каждого своё состояние.' },
+      { self: 'Проверьте себя до объяснения: модальное окно рисуется внутри карточки, у которой overflow: hidden. Что увидит человек?', type: 'quiz', vote: true,
+        tag: 'как думаете', section: 'Портал', title: 'Окно <em>внутри карточки</em>', lead: 'У карточки overflow: hidden.', minutes: 2,
+        code: '<article className="card">   {/* overflow: hidden */}\n  <Modal title="Заказ">…</Modal>\n</article>', question: 'Что будет с окном?',
+        choices: ['Обрежется краями карточки', 'Окажется поверх всего', 'Ошибка', 'Не появится'], correct: 0,
+        explain: 'Окно внутри карточки подчиняется её overflow и z-index. Чтобы оказаться поверх всего, его рисуют прямо в body: через портал.',
+        notes: 'Голосование до объяснения.' },
+      { self: 'createPortal рисует JSX в другом месте страницы, обычно прямо в body. Так окно оказывается поверх всего: ему не мешают overflow и z-index родителей.\n\nВ дереве React окно остаётся внутри своего компонента: видит контекст и Redux.\n\nКлик по фону закрывает окно, а клик по самому окну нет: stopPropagation.',
+        id: 'portal', focus: [[4, 13], [3, 3], [6, 7]], type: 'theory', tag: 'тема 2 из 3', section: 'Портал', title: 'Модалка через <em>портал</em>',
+        lead: 'Окно поверх всей страницы.', minutes: 3, file: 'Modal.tsx',
+        code: 'import { createPortal } from "react-dom";\n\nexport function Modal({ title, onClose, children }: Props) {\n  return createPortal(\n    <div className="overlay" onClick={onClose}>\n      <div className="modal"\n        onClick={(e) => e.stopPropagation()}>\n        <h2>{title}</h2>\n        {children}\n      </div>\n    </div>,\n    document.body\n  );\n}',
+        items: [['createPortal', 'Рисует окно прямо в body, поверх всего.', 'portal — портал'], ['Контекст работает', 'Окно видит контекст и Redux: оно в дереве React.', 'React tree — дерево React'], ['stopPropagation', 'Клик по самому окну не закрывает его.', 'bubbling — всплытие']],
+        notes: 'Закрытие по Escape: в useEffect слушатель keydown на window и очистка removeEventListener, как в React #5.' },
+      { self: 'Проверьте себя: модалка нарисована через портал в body. Видит ли она контекст темы из App?', type: 'quiz', vote: true, tag: 'проверка',
+        section: 'Портал', title: 'Портал <em>и контекст</em>', lead: 'Окно в body, тема в App.', minutes: 2,
+        question: 'Видит ли модалка через портал контекст темы?',
+        choices: ['Да: в дереве React она внутри App', 'Нет: она вне App', 'Только через props', 'Только Redux'], correct: 0,
+        explain: 'Портал меняет место на странице, но не место в дереве React. Контекст, Redux и события работают как обычно.', notes: 'Голосование.' },
+      { self: 'Проверьте себя до объяснения: компонент аватара упал с ошибкой при отрисовке. Что станет с остальной страницей?', type: 'quiz', vote: true,
+        tag: 'как думаете', section: 'Ловушка', title: 'Упал <em>аватар</em>', lead: 'Ошибка при отрисовке одного компонента.', minutes: 2,
+        code: 'function Avatar({ user }: Props) {\n  return <img src={user.photo.url} />;   // photo нет\n}', question: 'Что увидит человек?',
+        choices: ['Пустую белую страницу', 'Всё, кроме аватара', 'Ничего не изменится', 'Страница перезагрузится'], correct: 0,
+        explain: 'Ошибка при отрисовке убирает всё дерево React: белый экран. Чтобы падала только часть, её оборачивают в ловушку ошибок.',
+        notes: 'Голосование до объяснения.' },
+      { self: 'Error Boundary это компонент-ловушка. Если внутри него упала отрисовка, он показывает запасной экран (fallback), а остальная страница работает.\n\nПишется классом: getDerivedStateFromError включает запасной экран, componentDidCatch записывает ошибку.\n\nЛовушки ставят вокруг виджетов, страниц и окон, а не одну на всё.',
+        id: 'boundary', focus: [[3, 5], [6, 8], [14, 14]], type: 'theory', tag: 'тема 3 из 3', section: 'Ловушка', title: 'Error <em>Boundary</em>',
+        lead: 'Падает часть, а не вся страница.', minutes: 3, file: 'ErrorBoundary.tsx',
+        code: 'class ErrorBoundary extends Component<Props, State> {\n  state: State = { hasError: false };\n  static getDerivedStateFromError(): State {\n    return { hasError: true };   // показать запасной экран\n  }\n  componentDidCatch(error: Error) {\n    console.log("Поймали: " + error.message);\n  }\n  render() {\n    if (this.state.hasError) return this.props.fallback;\n    return this.props.children;\n  }\n}\n// <ErrorBoundary fallback={…}><Avatar /></ErrorBoundary>',
+        items: [['getDerivedStateFromError', 'Переключает на запасной экран.', 'fallback — запасной экран'], ['componentDidCatch', 'Записать ошибку: консоль, сервис логов.', 'logging — журнал'], ['Где ставить', 'Вокруг виджетов, страниц, окон.', 'granularity — дробность']],
+        notes: 'Классы из TS #5. Ловушку пишут один раз и переиспользуют.' },
+      { self: 'Проверьте себя: кнопка внутри ловушки бросила ошибку в onClick. Поймает ли её Error Boundary?', type: 'quiz', vote: true, tag: 'проверка',
+        section: 'Ловушка', title: 'Ошибка <em>в onClick</em>', lead: 'Ошибка в обработчике клика.', minutes: 2,
+        question: 'Поймает ли Error Boundary ошибку в onClick?',
+        choices: ['Нет: он ловит только ошибки отрисовки', 'Да, любую ошибку внутри', 'Только ошибки fetch', 'Только в useEffect'], correct: 0,
+        explain: 'Ловушка ловит ошибки, когда React рисует компоненты. Ошибку в обработчике клика ловят обычным try и catch.', notes: 'Голосование.' },
+      { self: 'Все три инструмента вместе на одной странице кофейни: свой хук загружает меню, модалка открывается через портал, а ловушка не даёт сломанному виджету уронить страницу.\n\nЛистайте шаги кнопкой «Следующий шаг».', type: 'parts', tag: 'три сцены', section: 'Всё вместе', title: 'Хук · портал · <em>ловушка</em>', lead: 'Нажимайте «Следующий шаг»: три инструмента по очереди.', minutes: 3, steps: P.length, notes: 'Шаг 2 — главное о хуках: состояние не общее. Шаг 4 — неожиданное: всплытие по дереву React.' },
+      { self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка',
+        section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Сначала читаем, что случилось, потом исправляем.', minutes: 3,
+        notes: 'Каждый раз спрашивайте: «это ошибка отрисовки или клика? где окно в дереве?»' },
+      { self: 'В классе этот код пишет преподаватель на экране, а группа подсказывает. Сделайте его сами.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code. В терминале: npm install (один раз), потом npm run dev. В конце npm run check: 0 ошибок.',
+        type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Вместе: <em>кофейня</em>',
+        lead: 'useToggle, useLocalStorage, useFetch, модалка, Escape, ловушка.', minutes: 35, notes: 'Сценарий: teacher/JOINT-GUIDE.md.' },
+      { self: 'Проверьте себя: это те же пункты, что были на обложке. Получится сделать каждый без подсказки? Если не уверены, нажмите «К слайду» и вернитесь к теме.\n\nПотом пройдите тест урока. Дальше самостоятельная работа и домашнее задание.',
+        type: 'end', section: 'Итог', minutes: 3, notes: 'Откройте пункты по одному: группа говорит своими словами, вы открываете главное. Потом тест урока.' },
+      { self: 'Весь урок на одном экране. Если какая-то строка непонятна, вернитесь к слайду с этой темой (кнопка «Слайды» внизу справа или клавиша G).',
+        type: 'summary', part: 'concepts', tag: 'шпаргалка', section: 'Итог', title: 'Весь урок <em>на одном экране</em>',
+        lead: 'Сфотографируйте или скачайте: она есть в архиве.', minutes: 1, notes: 'Не читайте: покажите и скажите, что она есть в архиве (SUMMARY.md).' },
+      { self: 'Самостоятельная практика: профиль. Хуки useCounter и useDebounce, окно подтверждения и аватар в ловушке ошибок.\n\nПосле каждого шага сохраняйте файл и смотрите страницу. В конце npm run check: 0 ошибок.',
+        type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: 'Самостоятельно: <em>профиль</em>',
+        lead: 'useCounter, useDebounce, диалог подтверждения, аватар с ловушкой.', minutes: 15, notes: 'Не успели: доделывают дома.' },
     ],
 
     bugs: [
