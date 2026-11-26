@@ -2340,6 +2340,23 @@ test('тренажёр ученика с телефона: упражнение,
   } finally { await cdp('Emulation.clearDeviceMetricsOverride'); }
 });
 
+// 26.11 (Кирилл по первому слайду TypeScript #1: «на первом слайде всегда писалась тема урока, а не её описание»; «серый цвет
+// отвратительно выглядит»): заголовок обложки — тема урока из его названия во всех видах обложки; описания под ним нет
+test('обложка: заголовок — тема урока, без описания под ним; у TypeScript #1 цели — одно умение словами', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const h1 = 'document.querySelector(".slide.active.cover h1")';
+  for (const [lesson, title] of [['ts/01', 'Зачем TypeScript и первая настройка'], ['start/01', 'Как страница превращается в код'], ['js/21', 'Модули: import и export'], ['react/01', 'Переход к React: Vite, JSX и условия']]) {
+    await open('/kit/?l=' + lesson);
+    assert.ok(await waitFor(h1), lesson + ': обложка');
+    assert.equal(await evaluate(h1 + '.innerText.replace(/\\s+/g, " ").trim()'), title, lesson + ': заголовок — тема урока');
+    assert.equal(await evaluate('!!document.querySelector(".slide.active .cover-why")'), false, lesson + ': описания под темой нет');
+  }
+  await open('/kit/?l=ts/01');
+  assert.ok(await waitFor('document.querySelectorAll(".cover-goals li").length === 5'));
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".cover-goals li")].map((li) => li.innerText.trim())'),
+    ['Объяснить, зачем нужен TypeScript', 'Указать тип переменной и массива', 'Указать типы параметров и результата функции', 'Выбрать unknown вместо any для данных неизвестного типа', 'Запустить проект на TypeScript']);
+  assert.deepEqual(errors(), []);
+});
+
 // 25.11 презентация, собранная движком-конструктором (docs/ENGINE-TZ.md, раздел 4): преподаватель открывает /kit/?l=урок и видит
 // урок по формуле «обложка → объяснение → тест → перерыв → практика → итог» в том же виде, что остальные презентации.
 test('презентация урока, собранная движком: первый урок из навыков и HTML #1 листаются целиком, слайды объяснения живые', { skip: !CHROME && 'нет Chrome' }, async () => {

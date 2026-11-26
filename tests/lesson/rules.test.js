@@ -2,7 +2,7 @@
 // в course/scripts/lesson-rules-baseline.json (известные ошибки старых уроков правятся постепенно; новые — без ошибок).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allLessons, check, baseline } from '../../course/scripts/lesson-rules.mjs';
+import { allLessons, check, baseline, goalProblems } from '../../course/scripts/lesson-rules.mjs';
 
 test('уроки: ошибок по правилам презентации не больше известных', () => {
   const base = baseline();
@@ -29,4 +29,25 @@ test('правила презентации: длинный урок, 4 объя
   });
   const rules = r.issues.filter((x) => x.level === 'error').map((x) => x.rule).sort();
   assert.deepEqual(rules, ['minutes', 'passive', 'words']);
+});
+
+// 26.11 (Кирилл по первому слайду TypeScript #1: «нужно говорить, что сможет, и не добавлять, как… это нужно взять за правило»):
+// цели на обложке — каждая одно умение словами. Ни одного исключения во всём курсе: ни храповика, ни baseline
+test('цели на обложке: у всех уроков одно умение глаголом, без пояснений, команд и знаков', () => {
+  const bad = [];
+  for (const id of allLessons()) for (const x of check(id).issues.filter((i) => i.rule === 'goal')) bad.push(`${id}: ${x.text}`);
+  assert.deepEqual(bad, []);
+});
+
+test('правило цели ловит то, что было на обложке TypeScript #1, и пропускает исправленное', () => {
+  const was = [
+    ['Объяснить, зачем TypeScript: ошибка видна в редакторе, а не у пользователя', /двоеточие/],
+    ['Подписать тип переменной и массива и понять, где TypeScript выведет его сам', /два умения/],
+    ['Описать функцию: типы параметров и результата, `?` и значение по умолчанию', /знак или команда `\?`/],
+    ['Запустить проект: `npm install`, `npm start`, `npm run check`', /команда `npm install`/],
+    ['Типы в функциях', /не с действия/],
+  ];
+  for (const [g, why] of was) assert.ok(goalProblems(g).some((p) => why.test(p)), g);
+  for (const g of ['Объяснить, зачем нужен TypeScript', 'Указать типы параметров и результата функции', 'Выбрать `unknown` вместо `any` для данных неизвестного типа'])
+    assert.deepEqual(goalProblems(g), [], g);
 });

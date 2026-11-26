@@ -16,6 +16,7 @@
 //   пунктов в списке               > 5                / > 8
 //   прогноз до новой темы          нет «Как думаете» или голосования до первой теории («сначала задача, потом термин»)
 //   обязательные части урока       —                  / нет: разминка, практика «вместе», «сам», «Проверьте себя» (тест), шпаргалка
+//   цели на обложке                —                  / не «что ученик сможет» одним умением (goalProblems ниже; docs/STANDARD.md, «Первый слайд»)
 // Исключение — в данных слайда: rules: { allow: ['words'], why: 'причина' }.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,6 +42,23 @@ export function loadLesson(id) {
 export const allLessons = () => fs.readdirSync(ROOT).filter((t) => /^[a-z]+$/.test(t) && fs.statSync(path.join(ROOT, t)).isDirectory())
   .flatMap((t) => fs.readdirSync(path.join(ROOT, t)).filter((n) => /^\d{2}$/.test(n) && fs.existsSync(path.join(ROOT, t, n, 'lesson.js'))).map((n) => t + '/' + n))
   .sort();
+
+// Цель на обложке (26.11, Кирилл: «нужно говорить, что сможет, и не добавлять, как… это нужно взять за правило»; docs/STANDARD.md,
+// «Первый слайд»). Цель — одно умение глаголом: «Описать функцию с типами параметров». Без пояснения через двоеточие или тире
+// («…: ошибка видна в редакторе»), без «как» (команды, знаки): ученик не знает, как называется «?», а команды — это способ, а не умение.
+// Возвращает список нарушений словами; пустой список — цель годится. Тот же список правил — для движка и для ИИ, который пишет тексты
+const NOUN_TH = new Set(['сеть', 'путь', 'суть', 'ртуть', 'муть', 'жуть', 'мать', 'рать']);
+const verbs = (t) => (String(t).toLowerCase().match(/[а-яё]+/g) || []).filter((w) => w.length > 3 && /(ть|ться|чь)$/.test(w) && !/сть$/.test(w) && !NOUN_TH.has(w)
+  || /^(найти|пройти|перейти|войти|выйти|прийти|уйти|вести|нести)$/.test(w));
+export function goalProblems(goal) {
+  const raw = String(goal || ''), text = raw.replace(/`/g, '').replace(/\s+/g, ' ').trim(), out = [];
+  if (!/^[А-ЯЁ][а-яё]+(ть|ться|ти|чь)(?![а-яё])/.test(text)) out.push('начинается не с действия: первым словом нужен глагол («Описать», «Найти»), что ученик сделает сам');
+  if (/[:—–(]/.test(text)) out.push('есть пояснение через двоеточие, тире или скобки: цель называет умение, а зачем и как, учитель скажет на слайде темы');
+  for (const c of raw.match(/`[^`]*`/g) || []) if (!/^`[A-Za-z][\w.]*`$/.test(c)) out.push(`знак или команда ${c}: ученик ещё не знает, как это называется, нужно назвать словами`);
+  if (verbs(text).length > 1) out.push(`два умения в одной цели (${verbs(text).join(', ')}): одна цель, одно умение`);
+  if (text.length > 70) out.push(`${text.length} знаков: нужно не длиннее 70, чтобы цель читалась одной строкой`);
+  return out;
+}
 
 export function check(id, L = loadLesson(id)) {
   const out = [];
@@ -90,6 +108,9 @@ export function check(id, L = loadLesson(id)) {
       else if (s.items.length > 5) add('warn', 'list', `слайд ${i + 1}: ${s.items.length} пунктов`, i);
     }
   });
+
+  // цели на обложке: каждая — одно умение словами (без исключений: правило для всех уроков)
+  (L.cover?.goals || []).forEach((g, k) => goalProblems(Array.isArray(g) ? g[0] : g).forEach((p) => add('error', 'goal', `цель ${k + 1} «${Array.isArray(g) ? g[0] : g}»: ${p}`, 0)));
 
   // обязательные части урока
   const has = (f) => slides.some(f);

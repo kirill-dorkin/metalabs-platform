@@ -45,6 +45,7 @@ push ветки → статус коммита на GitHub `success` → `git m
 | Сценарии урока и их тесты | `docs/SCENARIOS.md` |
 | План развития (модули, исследования) | `SPEC.md` |
 | Стандарт данных курса (навык, термин, упражнение, задание, тема) | `docs/STANDARD.md` |
+| Правила текстов урока для автора и ИИ (первый слайд: тема и цели) | `docs/STANDARD.md` §2.6.1, проверка `node course/scripts/lesson-rules.mjs <урок>` |
 | Устройство кода | `README.md`, `docs/ARCHITECTURE.md` |
 | Процедуры (урок курса, preview, банки тестов) | `docs/HANDBOOK.md` |
 | Сервер | `server/api.js` (маршруты), `server/services/*` (логика), `server/db.js` (схема) |

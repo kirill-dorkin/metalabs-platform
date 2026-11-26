@@ -372,20 +372,23 @@ function quizHead(s) { const lead = leadOf(s); return '<div class="intro quiz-in
 // ───────── Обложка и финал
 // Обложка-эталон (cover.goals): тема урока прямо, «После урока вы сможете» и одна кнопка — без лишнего
 const goalText = (g) => (Array.isArray(g) ? g[0] : g);
+// Заголовок обложки — всегда тема урока из его названия, а не лозунг из cover.h1 (26.11, Кирилл: «на первом слайде всегда
+// писалась тема урока, а не её описание»; docs/STANDARD.md, «Первый слайд»). После двоеточия — вторая строка цветом
+const topicTitle = () => { const t = String(L.title || ''), k = t.indexOf(': '); return k > 0 ? esc(t.slice(0, k + 1)) + '<br><span>' + esc(t.slice(k + 2)) + '</span>' : esc(t); };
 function cover() {
   const c = L.cover;
   // Урок из списка навыков (движок-конструктор): на обложке главные навыки урока, у каждого вопрос, на который он отвечает.
   // Список того, что изучим, стоит до объяснения: ученик заранее видит, из каких частей состоит урок.
-  if (c.kit) return '<div class="cover-plain kx-cover"><div class="overline"><i></i> ' + esc((c.over || TR.name).toUpperCase()) + ' <b></b> УРОК ' + L.n + '</div><h1>' + (c.h1 ? kxTitle(c.h1) : esc(L.title)) + '</h1>' + (c.sub ? '<p class="cover-why">' + kxText(c.sub) + '</p>' : '')
+  if (c.kit) return '<div class="cover-plain kx-cover"><div class="overline"><i></i> ' + esc((c.over || TR.name).toUpperCase()) + ' <b></b> УРОК ' + L.n + '</div><h1>' + topicTitle() + '</h1>'
     + '<div class="kx-goals"><div class="caps">Сегодня разберём</div><div class="kx-goal-grid m-keep" style="grid-template-columns:repeat(' + (c.skills.length > 4 ? 3 : Math.max(1, c.skills.length)) + ',minmax(0,1fr))">' + c.skills.map(([t, about], i) => '<div class="kx-goal"><i>' + (i + 1) + '</i><b>' + esc(t) + '</b>' + (about ? '<span>' + esc(about) + '</span>' : '') + '</div>').join('') + '</div></div>'
     + '<div class="kx-start">' + (c.aim ? '<p class="kx-aim">' + kxText(c.aim) + '</p>' : '') + '<div class="kx-go"><button class="primary cover-start" data-action="next-slide">Начать урок →</button><button class="secondary cover-start" data-action="outline">Состав урока</button></div></div></div>';
-  if (c.goals) return '<div class="cover-plain"><div class="overline"><i></i> ' + (L.look === 'pill' ? esc(TR.name) + ' <b></b> урок ' + L.n : esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + L.n) + '</div><h1>' + (c.h1 || esc(L.title)) + '</h1>' + (c.sub ? '<p class="cover-why">' + rich(c.sub) + '</p>' : '')
+  if (c.goals) return '<div class="cover-plain"><div class="overline"><i></i> ' + (L.look === 'pill' ? esc(TR.name) + ' <b></b> урок ' + L.n : esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + L.n) + '</div><h1>' + topicTitle() + '</h1>'
     + '<div class="cover-goals"><div class="caps">После урока вы сможете</div><ol>' + c.goals.map((g) => '<li><span>' + rich(goalText(g)) + '</span></li>').join('') + '</ol></div><button class="primary cover-start" data-action="next-slide">Начать урок →</button></div>';
   let art = '';
   if (c.console) {
     art = '<div class="cover-console">' + c.console.map(([e, r, t]) => '<div class="cc-row"><code>' + hlJS(e) + '</code><span>→</span><b class="log-' + t + '">' + esc(r) + '</b>' + badge(t, t) + '</div>').join('') + '</div>' + (c.input ? '<div class="art-input">' + hlJS(c.input) + '</div>' : '');
   } else if (c.html) art = c.html;
-  return '<div class="cover-grid"><div class="cover-copy"><div class="overline"><i></i> ' + esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + L.n + '</div><h1>' + c.h1 + '</h1><p>' + esc(c.sub) + '</p><div class="pills">' + c.pills.map((p) => '<span>' + esc(p) + '</span>').join('') + '</div><button class="primary" data-action="next-slide">Начать урок →</button></div>'
+  return '<div class="cover-grid"><div class="cover-copy"><div class="overline"><i></i> ' + esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + L.n + '</div><h1>' + topicTitle() + '</h1>' + (c.sub ? '<p>' + esc(c.sub) + '</p>' : '') + '<div class="pills">' + c.pills.map((p) => '<span>' + esc(p) + '</span>').join('') + '</div><button class="primary" data-action="next-slide">Начать урок →</button></div>'
     + '<div class="cover-art"><div class="art-glow"></div><div class="art-stage"><div class="art-card"><div class="art-heading"><span>' + esc(TR.short || TR.name.toUpperCase()) + ' / ' + pad(L.n) + '</span><span>' + esc(c.caption || 'console') + '</span></div>' + art + '</div></div></div></div>';
 }
 function finish() {
