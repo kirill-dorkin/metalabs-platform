@@ -410,6 +410,19 @@ function finish() {
       + '<ol class="check-list kx-sums m-keep" data-fix="пункты" style="--rows:' + (n > 4 ? Math.ceil(n / 2) : n) + '">' + e.items.map(([t, g, q], i) => '<li class="' + (i < k ? 'open' : 'wait') + (i === k - 1 ? ' now' : '') + '"><button type="button" data-action="set-step" data-value="' + (i + 1) + '"' + (SELF ? ' disabled' : '') + '><span>' + (i + 1) + '</span><div><b>' + esc(t) + '</b><span class="kx-ask">' + kxText(q || 'Объясните своими словами') + '</span><span class="kx-gist">' + kxText(g) + '</span></div></button></li>').join('') + '</ol>'
       + '<div class="kx-endbar" data-fix="низ">' + (e.next ? '<p class="lesson-note">Следующий урок: ' + esc(e.next) + '</p>' : '<span></span>') + (SELF ? '' : '<span class="key-hint' + (k < n ? '' : ' off') + '">Пробел: показать ответ</span>') + '</div></div>';
   }
+  // Итог урока, по которому учитель обобщает пройденное (26.11, Кирилл: «нужно, чтобы я в конце обобщил всё, что прошли за урок»;
+  // docs/STANDARD.md §2.6.3). У каждой цели обложки третье значение — главное по этой теме одной строкой. Учитель открывает строки
+  // по одной (пробел): в фокусе одна, место под главное занято сразу. Кто проходит урок сам, видит всё открытым
+  if (L.cover.goals && L.cover.goals.some((g) => Array.isArray(g) && g[2])) {
+    const G = L.cover.goals, n = G.length, k = SELF ? n : Math.max(0, Math.min(state().step || 0, n)), at = (id) => slides.findIndex((x) => x.id === id);
+    return '<div class="closing check fin-end"><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ИТОГ</span><h1>' + (e.h1 || 'Что мы прошли') + '</h1>'
+      + '<ol class="fin-list" data-fix="пункты">' + G.map((g, i) => { const go = at(g[1]);
+        return '<li class="' + (i < k ? 'open' : 'wait') + (i === k - 1 ? ' now' : '') + '"><button type="button" class="fin-open" data-action="set-step" data-value="' + (i + 1) + '"' + (SELF ? ' disabled' : '') + '><span class="fin-n">' + (i + 1) + '</span><span class="fin-text"><b>' + rich(goalText(g)) + '</b><span class="fin-gist">' + rich(g[2] || '') + '</span></span></button>'
+          + (go >= 0 ? '<button class="secondary fin-go" data-action="goto" data-value="' + go + '">К слайду ' + (go + 1) + '</button>' : '') + '</li>'; }).join('') + '</ol>'
+      + '<div class="fin-bar" data-fix="низ">' + (SELF ? '' : '<span class="key-hint' + (k < n ? '' : ' off') + '">Пробел: открыть следующий пункт</span>')
+      + (e.links === false ? '' : '<div class="buttons"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a><a class="secondary" href="' + MAT + 'homework.zip" download>↓ Домашнее задание</a>' + pcheckBtn('homework') + '<a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a></div>')
+      + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div></div>';
+  }
   // Финал-эталон: те же цели, что на обложке, — «Проверьте себя». Не уверены — кнопка ведёт к слайду темы (goal[1] = id слайда).
   if (L.cover.goals) {
     const at = (id) => slides.findIndex((x) => x.id === id);
@@ -1180,7 +1193,7 @@ setInterval(() => {
 
 // ───────── Рендер
 const STEPPED = { run: 'run', memory: 'memory', tree: 'tree', dom: 'dom', page: 'page' };
-const maxStep = (s) => (s.type === 'compile' ? 2 : s.type === 'scene' ? L.scene[s.demo || 'main'].steps.length : s.type === 'end' ? (L.end && L.end.kit && !SELF ? L.end.items.length : 0) : s.type === 'theory' && s.focus ? s.focus.length - 1 : STEPPED[s.type] ? L[STEPPED[s.type]][s.demo].steps.length - 1 : s.type === 'trace' ? s.trace.rows.length - 1 : s.type === 'belt' ? beltRun(L.belt[s.demo]) + 2 : s.steps ? s.steps - 1 : 0);
+const maxStep = (s) => (s.type === 'compile' ? 2 : s.type === 'scene' ? L.scene[s.demo || 'main'].steps.length : s.type === 'end' ? (L.end && L.end.kit && !SELF ? L.end.items.length : !SELF && L.cover && L.cover.goals && L.cover.goals.some((g) => Array.isArray(g) && g[2]) ? L.cover.goals.length : 0) : s.type === 'theory' && s.focus ? s.focus.length - 1 : STEPPED[s.type] ? L[STEPPED[s.type]][s.demo].steps.length - 1 : s.type === 'trace' ? s.trace.rows.length - 1 : s.type === 'belt' ? beltRun(L.belt[s.demo]) + 2 : s.steps ? s.steps - 1 : 0);
 // окна-страницы (iframe) пересоздаются при каждой отрисовке: пока страница не загрузилась, окно прозрачно
 // (под ним фон окна в цвет темы) — без белой вспышки при «Показать решение» и смене слайда
 function fadeFrames(root) {

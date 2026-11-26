@@ -2383,6 +2383,19 @@ test('шаблоны «без кода» и «компилятор»: фокус
   assert.equal(await evaluate('location.hash'), '#18', 'во время перерыва стрелки не листают слайды');
   await evaluate('window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
   assert.equal(await evaluate('document.getElementById("breakOverlay").hidden'), true, 'Esc возвращает к уроку');
+  // 26.11 (Кирилл: «итог: нужно, чтобы я в конце обобщил всё, что прошли за урок»): главное по каждой теме открывается по пробелу,
+  // в фокусе одна строка, раскладка одна на все шаги
+  await evaluate('location.hash = "#22"');
+  assert.ok(await waitFor('document.querySelectorAll(".slide.active .fin-list li").length === 5'), 'итог: пять тем урока');
+  await sleep(700);
+  const fin = () => evaluate('[document.querySelectorAll(".slide.active .fin-list li.open").length, document.querySelectorAll(".slide.active .fin-list li.now").length, ' + layout('.fin-list li, .fin-bar') + ']');
+  const [o0, n0, l0] = await fin();
+  assert.deepEqual([o0, n0], [0, 0], 'в начале главное закрыто');
+  for (let k = 1; k <= 5; k++) {
+    await evaluate('document.dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true }))'); await sleep(150);
+    const [o, n, l] = await fin();
+    assert.deepEqual([o, n, l], [k, 1, l0], `итог, шаг ${k}: открыто ${k}, в фокусе одна строка, ничего не сдвинулось`);
+  }
   // вопрос с кодом: стоит по центру слайда, при ответе разбор занимает своё место и ничего не двигается
   await evaluate('location.hash = "#2"');
   assert.ok(await waitFor('document.querySelector(".slide.active .feedback.pending")'));

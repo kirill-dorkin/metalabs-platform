@@ -155,6 +155,16 @@ export function check(id, L = loadLesson(id)) {
     }
   });
 
+  // итог урока (26.11, Кирилл: «нужно, чтобы я в конце обобщил всё, что прошли за урок»): у каждой цели обложки главное по теме
+  // одной строкой (третье значение); по нему учитель проходит итог. Нет у всех — учителю нечем обобщить
+  const goals = (L.cover?.goals || []).filter(Array.isArray);
+  if (goals.length) {
+    const gists = goals.filter((g) => g[2]);
+    if (!gists.length) add('warn', 'summary', 'итог урока без главного по темам: у целей обложки нет третьего значения, учителю нечем обобщить', 0);
+    else if (gists.length < goals.length) add('error', 'summary', `главное есть не у всех целей (${gists.length} из ${goals.length}): итог откроется с пустыми строками`, 0);
+    for (const g of gists) { const t = String(g[2]).replace(/`/g, ''); if (t.length > 90) add('error', 'summary', `главное «${t}» — ${t.length} знаков: нужно не длиннее 90, одной строкой`, 0); }
+  }
+
   // цели на обложке: каждая — одно умение словами (без исключений: правило для всех уроков)
   (L.cover?.goals || []).forEach((g, k) => goalProblems(Array.isArray(g) ? g[0] : g).forEach((p) => add('error', 'goal', `цель ${k + 1} «${Array.isArray(g) ? g[0] : g}»: ${p}`, 0)));
 
