@@ -7,14 +7,6 @@
   // на слайде окно страницы невысокое: форма в одну-две строки, поля узкие
   const TRY_CSS = FORM_CSS + 'body{margin:0;padding:10px 16px;font:15px/1.4 Inter,Arial,sans-serif;color:#1d1f24;background:#f6f6f1}h1{font-size:20px;margin:0 0 8px}form{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;max-width:none;background:#fff;padding:10px 14px;border-radius:12px;border:1px solid #e2e2da}label{display:flex;align-items:center;gap:6px;color:#555;font-size:14px}input{width:130px;padding:6px 10px}input[type=checkbox]{width:auto}button{padding:8px 14px}.err{min-height:0}#result{margin:8px 0 0}';
   const run = (answer, page = FORM) => page + '<script>' + answer + '<\/script>';
-  // Без кода, один экран: бланк в банке
-  const LIFE = [
-    ['🏦', 'Бланк в банке', 'Кассир не отправляет бланк дальше сразу. Сначала берёт его себе и читает каждое поле.', 'event.preventDefault()', 'bank'],
-    ['↩️', 'Вернули с пометкой', 'Поле пустое — бланк возвращают с пометкой у этого поля: «впишите имя». Дальше он не идёт.', 'if (name === "") return;', 'back'],
-  ];
-  const LIFE_CSS = '<style>.rf-cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:24px}'
-    + '.rf{--c:var(--warn);display:flex;flex-direction:column;justify-content:center;gap:16px;padding:26px 30px;border-radius:22px;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--surface))}.rf.back{--c:var(--good)}'
-    + '.rf i{font-style:normal;font-size:64px}.rf b{font-size:34px}.rf p{margin:0;font-size:25px;line-height:1.4}.rf code{align-self:flex-start;font:700 26px var(--mono,monospace);padding:6px 16px;border-radius:12px;background:var(--surface);border:2px solid var(--c)}</style>';
 
   window.LESSON = {
     track: 'js', n: 17, title: 'Формы и ввод пользователя', standard: 2,
@@ -74,14 +66,6 @@
       },
     },
 
-    views: {
-      // Без кода: бланк в банке
-      life(s, st, h) {
-        return LIFE_CSS + '<div class="rf-cols">' + LIFE.map(([i, b, p, code, cls]) => '<div class="rf ' + cls + '"><i>' + i + '</i><b>' + h.esc(b) + '</b><p>' + h.esc(p) + '</p><code>' + h.esc(code) + '</code></div>').join('') + '</div>'
-          + '<div class="mem-step">' + h.rich('Форма по умолчанию сразу уходит и перезагружает страницу. Мы её останавливаем, читаем поля, проверяем — и только потом решаем, что делать.') + h.term('validation — проверка ввода') + '</div>';
-      },
-    },
-
     guess: {
       // угадываем ДО объяснения: у каждой карточки свой вопрос и «почему»; код — не длиннее 4 строк
       submit: {
@@ -122,6 +106,9 @@
       },
     },
 
+    // «Без кода» (шаблон движка scene, docs/STANDARD.md §2.6.2): переведён со своего вида 27.11
+    scene: { main: { steps: [{ art: 'form', title: 'БЛАНК', rows: [['Имя', 'Айдай'], ['Сумма', '500']], label: 'Бланк в банке', say: 'Кассир не отправляет бланк дальше сразу. Сначала берёт себе и читает каждое поле.' }, { art: 'form', title: 'БЛАНК', rows: [['Имя', ''], ['Сумма', '500']], edit: 1, label: 'Вернули с пометкой', say: 'Поле имени пустое: бланк возвращают с пометкой у этого поля. Дальше он не идёт.' }, { art: 'editor', label: 'JavaScript', ok: true, lines: ['event.preventDefault();', 'if (name === "") return;'], bad: [2, 17, 23], tip: 'не принимаем', say: 'Форма так же: останавливаем отправку, читаем поля, проверяем и только потом принимаем.' }], sum: 'Форму сначала останавливают и проверяют, потом принимают.', term: 'validation — проверка ввода' } },
+
     slides: [
       { self: "Тема урока — формы: регистрация, заказ, отзыв. Сегодня забираем то, что ввёл человек, без перезагрузки страницы и проверяем, прежде чем принять.\n\nНа обложке — что вы сможете после урока. В конце вернётесь к этому списку и проверите себя.", type: 'cover', section: 'Начало', minutes: 1, notes: 'Формы — главный способ получить данные от человека. Прочитайте 4 пункта «вы сможете».' },
       { self: "Разминка по уроку 16: `save` без скобок — функцию отдали слушателю, браузер вызовет её при каждом клике.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>события</em>', lead: 'Урок 16: функция без скобок.', minutes: 2,
@@ -132,7 +119,7 @@
         explain: '`"15" + 1` — склейка `"151"`. `Number("15") + 1` — 16. Возраст из поля формы — тоже строка.', notes: 'Если много «16 16» — это и есть сегодняшняя ловушка с полем возраста.' },
 
       // ── без кода
-      { self: "Прежде чем писать код — как принимают бланк в банке. Кассир не отправляет его дальше сразу: сначала читает каждое поле. Пустое — возвращает с пометкой у этого поля.\n\nС формой так же: останавливаем отправку, читаем поля, проверяем — и только потом принимаем.", type: 'life', id: 'life', tag: 'без кода', section: 'Идея', title: 'Бланк <em>в банке</em>', lead: 'Сначала прочитать и проверить — потом принять.', minutes: 2, notes: 'Без кода. Спросите: «что делает кассир, если в бланке пусто?» — возвращает с пометкой у поля, дальше бланк не идёт.' },
+      { self: "Прежде чем писать код — как принимают бланк в банке. Кассир не отправляет его дальше сразу: сначала читает каждое поле. Пустое — возвращает с пометкой у этого поля.\n\nС формой так же: останавливаем отправку, читаем поля, проверяем — и только потом принимаем.\n\nЛистайте шаги кнопкой «Следующий шаг».", type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'Форма: <em>бланк в банке</em>', lead: 'Сначала прочитать и проверить — потом принять.', minutes: 2, notes: 'Без кода. Спросите: «что делает кассир, если в бланке пусто?» — возвращает с пометкой у поля, дальше бланк не идёт.' },
 
       // ── тема 1: submit и preventDefault
       { self: "Это новое — его ещё не объясняли. Подумайте, что будет, и только потом откройте карточку — под ответом будет объяснение. Ошибиться не страшно: когда сначала думаешь сам, объяснение запоминается лучше.", type: 'guess', demo: 'submit', tag: 'как думаете', section: 'Отправка', title: 'Что будет <em>при отправке</em>?', lead: 'Новое: событие submit у формы.', minutes: 2, notes: 'Главное — первая карточка: без preventDefault страница перезагружается.' },

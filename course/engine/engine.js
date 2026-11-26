@@ -1119,7 +1119,8 @@ function sceneView(s, st) {
 // бумажная аппликация; цвета — фирменный из colors.css и тёплые материалы, как у дома ученика (web/app/house.js).
 // Новый рисунок — новая функция здесь по тем же правилам (docs/STANDARD.md §2.6.2), урок только называет его и даёт подписи
 const SHADOW = 'var(--art-shadow)', PAPER = '#fffdf8', INKC = '#2b2742', REDC = '#e0525a', CARDB = '#e2b27a', CARDB_D = '#cf9c63', CARDB_T = '#eec58f';
-const svgT = (x, y, t, o = {}) => '<text x="' + x + '" y="' + y + '" font-size="' + (o.size || 18) + '" font-weight="' + (o.w || 600) + '" font-family="' + (o.mono ? 'ui-monospace,Menlo,monospace' : 'Inter,system-ui,sans-serif') + '" fill="' + (o.fill || INKC) + '"' + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') + '>' + esc(t) + '</text>';
+// xml:space="preserve": отступы строк кода в рисунке редактора не схлопываются, и подчёркивание стоит под своим словом
+const svgT = (x, y, t, o = {}) => '<text xml:space="preserve" x="' + x + '" y="' + y + '" font-size="' + (o.size || 18) + '" font-weight="' + (o.w || 600) + '" font-family="' + (o.mono ? 'ui-monospace,Menlo,monospace' : 'Inter,system-ui,sans-serif') + '" fill="' + (o.fill || INKC) + '"' + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') + '>' + esc(t) + '</text>';
 const wavy = (x0, x1, y, color = REDC) => { let d = 'M' + x0 + ' ' + y; for (let x = x0; x < x1; x += 8) d += ' q2 -4 4 0 t4 0'; return '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2.6" stroke-linecap="round"/>'; };
 const ART = {
   // телефон: сообщение, в котором неверное слово подчёркнуто волной
@@ -1130,16 +1131,64 @@ const ART = {
     + '<rect x="146" y="110" width="104" height="40" rx="14" fill="#ece8f6"/>' + svgT(158, 136, o.text || 'как дила?', { size: 17 }) + wavy(o.from || 195, o.to || 233, 143)
     + '<rect x="146" y="168" width="104" height="44" rx="10" fill="#f1eee8"/><circle cx="162" cy="182" r="4" fill="#cfc8bb"/><circle cx="178" cy="182" r="4" fill="#cfc8bb"/><circle cx="194" cy="182" r="4" fill="#cfc8bb"/><circle cx="210" cy="182" r="4" fill="#cfc8bb"/><circle cx="226" cy="182" r="4" fill="#cfc8bb"/><rect x="160" y="194" width="72" height="8" rx="4" fill="#cfc8bb"/>'
     + '</svg>',
-  // подписанная коробка: на ней написано, что внутри; чужой предмет рядом перечёркнут
+  // подписанная коробка: на ней написано, что внутри; чужой предмет рядом перечёркнут. alone — без чужого предмета (27.11,
+  // JavaScript #1 «переменная»), sealed — коробка заклеена лентой: внутрь ничего не положить (const)
   box: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
     + '<rect x="65" y="111" width="190" height="136" rx="8" style="fill:' + SHADOW + '"/>'
-    + '<polygon points="58,104 76,86 230,86 248,104" fill="' + CARDB_D + '"/>' // задняя стенка изнутри: книги стоят в коробке
-    + '<rect x="84" y="62" width="22" height="58" rx="3" style="fill:var(--ml-brand)"/><rect x="110" y="72" width="18" height="48" rx="3" fill="#2fa77d"/><rect x="132" y="56" width="20" height="64" rx="3" fill="#f2b84b"/>'
+    + (o.sealed ? '' : '<polygon points="58,104 76,86 230,86 248,104" fill="' + CARDB_D + '"/>' // задняя стенка изнутри: книги стоят в коробке
+      + '<rect x="84" y="62" width="22" height="58" rx="3" style="fill:var(--ml-brand)"/><rect x="110" y="72" width="18" height="48" rx="3" fill="#2fa77d"/><rect x="132" y="56" width="20" height="64" rx="3" fill="#f2b84b"/>')
     + '<rect x="58" y="104" width="190" height="136" rx="8" fill="' + CARDB + '"/><rect x="58" y="104" width="190" height="14" fill="' + CARDB_D + '"/>' // передняя стенка закрывает низ книг
-    + '<polygon points="58,104 34,82 120,82 140,104" fill="' + CARDB_T + '"/><polygon points="248,104 272,82 186,82 166,104" fill="' + CARDB_T + '"/>'
+    + (o.sealed ? '<polygon points="58,104 76,86 230,86 248,104" fill="' + CARDB_T + '"/><rect x="140" y="86" width="26" height="18" fill="#efe2b4"/><rect x="140" y="104" width="26" height="40" fill="#efe2b4"/>'
+      : '<polygon points="58,104 34,82 120,82 140,104" fill="' + CARDB_T + '"/><polygon points="248,104 272,82 186,82 166,104" fill="' + CARDB_T + '"/>')
     + '<rect x="96" y="150" width="114" height="46" rx="8" fill="' + PAPER + '"/>' + svgT(153, 181, o.tag || 'КНИГИ', { size: 22, w: 800, anchor: 'middle' })
-    + '<ellipse cx="320" cy="214" rx="46" ry="12" style="fill:' + SHADOW + '"/><rect x="282" y="158" width="76" height="54" rx="10" fill="#9aa3b5"/><rect x="276" y="152" width="88" height="12" rx="6" fill="#b8c0cf"/><rect x="358" y="172" width="26" height="8" rx="4" fill="#7d8698"/>'
-    + '<circle cx="320" cy="140" r="26" fill="' + PAPER + '" stroke="' + REDC + '" stroke-width="7"/><path d="M302 122 L338 158" stroke="' + REDC + '" stroke-width="7" stroke-linecap="round"/>'
+    + (o.alone ? '' : '<ellipse cx="320" cy="214" rx="46" ry="12" style="fill:' + SHADOW + '"/><rect x="282" y="158" width="76" height="54" rx="10" fill="#9aa3b5"/><rect x="276" y="152" width="88" height="12" rx="6" fill="#b8c0cf"/><rect x="358" y="172" width="26" height="8" rx="4" fill="#7d8698"/>'
+      + '<circle cx="320" cy="140" r="26" fill="' + PAPER + '" stroke="' + REDC + '" stroke-width="7"/><path d="M302 122 L338 158" stroke="' + REDC + '" stroke-width="7" stroke-linecap="round"/>')
+    + '</svg>',
+  // ячейки с номерами (27.11, JavaScript #8 «строки», #9 «массивы», #11 «объекты»): значения по порядку на полке, под каждым
+  // номер с нуля; mark — номер ячейки, обведённой фирменным цветом
+  cells: (o) => { const items = o.items || ['К', 'О', 'Ф', 'Е'], w = Math.max(52, Math.max(...items.map((v) => String(v).length)) * 12 + 18), gap = 8, x0 = (400 - items.length * w - (items.length - 1) * gap) / 2;
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + (o.title ? svgT(200, 64, o.title, { size: 16, w: 800, anchor: 'middle' }) : '')
+      + '<rect x="' + (x0 - 12) + '" y="170" width="' + (items.length * w + (items.length - 1) * gap + 24) + '" height="12" rx="4" fill="#b98552"/>'
+      + items.map((v, i) => { const x = x0 + i * (w + gap), cx = x + w / 2;
+        return '<rect x="' + (x + 6) + '" y="104" width="' + w + '" height="66" rx="8" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="98" width="' + w + '" height="66" rx="8" fill="' + PAPER + '"'
+          + (o.mark === i ? ' style="stroke:var(--ml-brand)" stroke-width="4"' : ' stroke="#d9d3c4" stroke-width="2"') + '/>' + svgT(cx, 138, String(v), { size: 18, w: 700, anchor: 'middle', mono: true })
+          + (o.nums === false ? '' : svgT(cx, 210, String(i), { size: 16, w: 700, anchor: 'middle', mono: true, fill: '#8a6fd8' })); }).join('')
+      + '</svg>'; },
+  // машинка (27.11, JavaScript #6 «функции»): положили одно, получили другое; name — подпись на машинке
+  machine: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+    + '<rect x="26" y="114" width="92" height="40" rx="12" fill="#ece8f6"/>' + svgT(72, 140, o.input || 'яблоки', { size: 16, w: 700, anchor: 'middle' })
+    + '<path d="M124 134 H146" stroke="' + INKC + '" stroke-width="4" stroke-linecap="round"/><path d="M140 126 L150 134 L140 142" fill="none" stroke="' + INKC + '" stroke-width="4" stroke-linejoin="round"/>'
+    + '<rect x="161" y="77" width="96" height="120" rx="14" style="fill:' + SHADOW + '"/><rect x="154" y="70" width="96" height="120" rx="14" fill="#8a6fd8"/><polygon points="174,70 230,70 216,52 188,52" fill="#6f55c2"/>'
+    + '<circle cx="202" cy="114" r="18" fill="' + PAPER + '"/><circle cx="202" cy="114" r="7" fill="#6f55c2"/>' + svgT(202, 172, o.name || 'функция', { size: 13, w: 700, anchor: 'middle', fill: '#fff', mono: true })
+    + '<path d="M256 134 H278" stroke="' + INKC + '" stroke-width="4" stroke-linecap="round"/><path d="M272 126 L282 134 L272 142" fill="none" stroke="' + INKC + '" stroke-width="4" stroke-linejoin="round"/>'
+    + '<rect x="288" y="114" width="92" height="40" rx="12" fill="#f2b84b"/>' + svgT(334, 140, o.output || 'сок', { size: 16, w: 700, anchor: 'middle' })
+    + '</svg>',
+  // документ и копия (27.11, JavaScript #13 «ссылка или копия»): copy — у каждого свой лист, иначе два человека смотрят в один;
+  // edit — на листе b дописана строка (при общем листе она видна обоим)
+  docs: (o) => { const sheet = (x, mine) => '<rect x="' + (x + 7) + '" y="97" width="104" height="134" rx="8" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="90" width="104" height="134" rx="8" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/>'
+      + [112, 132, 152].map((y) => '<rect x="' + (x + 14) + '" y="' + y + '" width="76" height="8" rx="4" fill="#e9e4d8"/>').join('') + (mine && o.edit ? '<rect x="' + (x + 14) + '" y="172" width="60" height="8" rx="4" style="fill:var(--ml-brand)"/>' : '');
+    const who = (x, t, to) => '<circle cx="' + x + '" cy="40" r="16" fill="#ece8f6"/>' + svgT(x, 46, t, { size: 17, w: 800, anchor: 'middle', mono: true }) + '<path d="M' + x + ' 58 L' + to + ' 86" stroke="#8a6fd8" stroke-width="3" stroke-linecap="round"/>';
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + (o.copy ? sheet(70, false) + sheet(226, true) + who(122, 'a', 122) + who(278, 'b', 278) : sheet(148, true) + who(110, 'a', 176) + who(290, 'b', 224))
+      + '</svg>'; },
+  // табличка на двери (27.11, JavaScript #15 «изменение страницы»): text — надпись, closed — красная сторона
+  sign: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+    + '<circle cx="200" cy="40" r="6" fill="#7d8698"/><path d="M200 40 L130 100 M200 40 L270 100" stroke="#7d8698" stroke-width="3"/>'
+    + '<rect x="97" y="107" width="220" height="100" rx="14" style="fill:' + SHADOW + '"/><rect x="90" y="100" width="220" height="100" rx="14" fill="' + (o.closed ? REDC : '#2fa77d') + '"/>'
+    + svgT(200, 160, o.text || (o.closed ? 'ЗАКРЫТО' : 'ОТКРЫТО'), { size: 26, w: 800, anchor: 'middle', fill: '#fff' })
+    + '</svg>',
+  // дверь со звонком (27.11, JavaScript #16 «события»): ring — звонок звенит, вокруг кнопки волны
+  door: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+    + '<rect x="137" y="37" width="140" height="210" rx="6" style="fill:' + SHADOW + '"/><rect x="130" y="30" width="140" height="210" rx="6" fill="#b98552"/>'
+    + '<rect x="146" y="48" width="108" height="78" rx="4" fill="#a8743f"/><rect x="146" y="140" width="108" height="84" rx="4" fill="#a8743f"/><circle cx="250" cy="136" r="7" fill="#f2b84b"/>'
+    + '<rect x="300" y="110" width="30" height="40" rx="6" fill="#3a3550"/><circle cx="315" cy="130" r="8" fill="' + (o.ring ? '#f2b84b' : '#d9d3c4') + '"/>'
+    + (o.ring ? [16, 28].map((r) => '<path d="M' + (315 + r * 0.7) + ' ' + (130 - r * 0.7) + ' A' + r + ' ' + r + ' 0 0 1 ' + (315 + r * 0.7) + ' ' + (130 + r * 0.7) + '" fill="none" style="stroke:var(--ml-brand)" stroke-width="4" stroke-linecap="round"/>').join('') : '')
+    + '</svg>',
+  // светофор (27.11, JavaScript #5 «условия»): on — какой свет горит: green, yellow или red
+  lights: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+    + '<rect x="197" y="200" width="12" height="52" fill="#7d8698"/><rect x="167" y="27" width="80" height="180" rx="18" style="fill:' + SHADOW + '"/><rect x="160" y="20" width="80" height="180" rx="18" fill="#3a3550"/>'
+    + [['red', REDC, 56], ['yellow', '#f2b84b', 110], ['green', '#2fa77d', 164]].map(([k, c, y]) => '<circle cx="200" cy="' + y + '" r="20" fill="' + c + '"' + (o.on === k ? '' : ' fill-opacity=".22"') + '/>').join('')
     + '</svg>',
   // чертёж (27.11, TypeScript #5 «Классы»): синий лист с контуром дома и подписью — один чертёж для многих объектов
   plan: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'

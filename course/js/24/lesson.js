@@ -16,14 +16,6 @@
   const TODO = '<h1>Мои задачи</h1>\n<form id="form"><input id="title" placeholder="Новая задача"><button>Добавить</button></form>\n<ul id="list"></ul>\n<div class="bar"><span></span><button id="clear" type="button">Стереть хранилище</button></div>';
   const TRY_CSS = 'body{margin:0;padding:12px 18px;font:15px/1.4 Inter,Arial,sans-serif;color:#1d1f24;background:#f6f6f1;transition:background .3s,color .3s}body.dark{background:#16151c;color:#f2f0fa}p{margin:6px 0 10px}#theme{border:0;border-radius:9px;padding:8px 14px;background:#1d1f24;color:#fff;font:700 14px Inter,sans-serif;cursor:pointer}body.dark #theme{background:#f2f0fa;color:#16151c}' + TODO_CSS;
   const run = (answer, page) => page + '<script>' + answer + '<\/script>';
-  // Без кода, один экран: в голове и на записке
-  const LIFE = [
-    ['🧠', 'Держать в голове', 'Список покупок в голове — переспал, и половина забылась. Как переменная: F5 — и пусто.', 'let tasks = […]', 'head'],
-    ['📝', 'Записка на холодильнике', 'Записали на листок — утром список на месте. Как localStorage: переживает F5 и закрытие браузера.', 'localStorage.setItem(…)', 'note'],
-  ];
-  const LIFE_CSS = '<style>.rf-cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:24px}'
-    + '.rf{--c:var(--warn);display:flex;flex-direction:column;justify-content:center;gap:16px;padding:26px 30px;border-radius:22px;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--surface))}.rf.note{--c:var(--good)}'
-    + '.rf i{font-style:normal;font-size:64px}.rf b{font-size:34px}.rf p{margin:0;font-size:25px;line-height:1.4}.rf code{align-self:flex-start;font:700 26px var(--mono,monospace);padding:6px 16px;border-radius:12px;background:var(--surface);border:2px solid var(--c)}</style>';
 
   window.LESSON = {
     track: 'js', n: 24, title: 'Итог: состояние, интерфейс и localStorage', standard: 2,
@@ -70,11 +62,6 @@
     },
 
     views: {
-      // Без кода: в голове и на записке
-      life(s, st, h) {
-        return LIFE_CSS + '<div class="rf-cols">' + LIFE.map(([i, b, p, code, cls]) => '<div class="rf ' + cls + '"><i>' + i + '</i><b>' + h.esc(b) + '</b><p>' + h.esc(p) + '</p><code>' + h.esc(code) + '</code></div>').join('') + '</div>'
-          + '<div class="mem-step">' + h.rich('Переменные живут, пока открыта страница. Чтобы данные пережили F5, их записывают в память браузера — и читают оттуда при запуске.') + h.term('persistence — сохранность') + '</div>';
-      },
       // Память вкладки против localStorage
       storage(s, st, h) {
         const i = Math.max(0, Math.min(st.step || 0, ST.length - 1)), t = ST[i];
@@ -118,6 +105,9 @@
       },
     },
 
+    // «Без кода» (шаблон движка scene, docs/STANDARD.md §2.6.2): переведён со своего вида 27.11
+    scene: { main: { steps: [{ art: 'form', title: 'В ГОЛОВЕ', rows: [['Молоко', '✓'], ['Хлеб', ''], ['Сыр', '']], label: 'Держать в голове', say: 'Список покупок держали в голове. Переспали, и половина забылась. Как переменная: F5, и пусто.' }, { art: 'form', title: 'ЗАПИСКА', rows: [['Молоко', '✓'], ['Хлеб', '✓'], ['Сыр', '✓']], label: 'Записка', say: 'Записали на листок и повесили на холодильник: утром список на месте. Как localStorage.' }, { art: 'editor', label: 'JavaScript', ok: true, lines: ['localStorage.setItem(', '  "tasks", json);'], bad: [2, 2, 9], tip: 'на холодильник', say: 'Чтобы данные пережили F5 и закрытие браузера, их записывают в память браузера и читают при загрузке.' }], sum: 'Переменные живут до F5, а localStorage хранит данные дольше.', term: 'persistence — сохранность' } },
+
     slides: [
       { self: "Урок 24 — финал курса JavaScript. Собираем всё: состояние, отрисовку и события из уроков 16–19, JSON из урока 23. Новое — только память браузера `localStorage`: данные переживут перезагрузку.\n\nНа обложке — что вы сможете после урока. В конце вернётесь к этому списку и проверите себя.", type: 'cover', section: 'Начало', minutes: 1, notes: 'Финал JavaScript. Новое — только localStorage. Прочитайте 3 пункта «вы сможете».' },
       { self: "Разминка по уроку 23: `JSON.stringify` всегда даёт строку. Именно строки умеет хранить `localStorage` — поэтому сегодня JSON пригодится.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>JSON</em>', lead: 'Урок 23: что даёт stringify?', minutes: 2,
@@ -128,7 +118,7 @@
         explain: 'Сначала поменяли `cart`, потом нарисовали из него. Сегодня между ними — `save()`.', notes: '' },
 
       // ── без кода
-      { self: "Прежде чем писать код — как люди не забывают. Список покупок в голове — переспал, и половина забылась. Записка на холодильнике — утром на месте.\n\nПеременная — это «в голове»: F5 — и пусто. `localStorage` — «записка»: переживает перезагрузку и закрытие браузера.", type: 'life', id: 'life', tag: 'без кода', section: 'Идея', title: 'Голова <em>и записка</em>', lead: 'Что забудется после F5, а что останется.', minutes: 2, notes: 'Без кода. Спросите: «добавили задачу и нажали F5 — где она была?» В переменной — значит, пропала.' },
+      { self: "Прежде чем писать код — как люди не забывают. Список покупок в голове — переспал, и половина забылась. Записка на холодильнике — утром на месте.\n\nПеременная — это «в голове»: F5 — и пусто. `localStorage` — «записка»: переживает перезагрузку и закрытие браузера.\n\nЛистайте шаги кнопкой «Следующий шаг».", type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'localStorage: <em>записка на холодильнике</em>', lead: 'Что забудется после F5, а что останется.', minutes: 2, notes: 'Без кода. Спросите: «добавили задачу и нажали F5 — где она была?» В переменной — значит, пропала.' },
 
       // ── тема 1: localStorage
       { self: "Это новое — его ещё не объясняли. Подумайте, что выведется, и только потом откройте карточку — под ответом будет объяснение. Ошибиться не страшно: когда сначала думаешь сам, объяснение запоминается лучше.", type: 'guess', demo: 'storage', tag: 'как думаете', section: 'Хранилище', title: 'Что <em>останется</em>?', lead: 'Новое: localStorage — память браузера.', minutes: 2, notes: 'Главное — первые две карточки: переменная после F5 пропадает, хранилище — нет.' },

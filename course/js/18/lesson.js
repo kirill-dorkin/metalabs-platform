@@ -7,14 +7,6 @@
   const EMPTY = '<h1>Меню кофейни «Утро»</h1>\n<ul id="menu"></ul>';
   const TRY_CSS = 'body{margin:0;padding:12px 18px;font:16px/1.4 Inter,Arial,sans-serif;color:#1d1f24;background:#f6f6f1}h1{margin:0 0 10px;font-size:22px}ul{list-style:none;padding:0;margin:0;max-width:460px;display:grid;gap:6px}li{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#fff;border:1px solid #e2e2da;border-radius:10px;font-weight:600}li.new{border-color:#86a91a;background:#f4fbe6}button{border:0;border-radius:8px;padding:4px 10px;cursor:pointer;font:700 14px Inter,sans-serif}.del{background:#f1efe8;color:#c8364a}';
   const run = (answer, page = PAGE) => page + '<script>' + answer + '<\/script>';
-  // Без кода, один экран: карточка на доске и меню по списку
-  const LIFE = [
-    ['📌', 'Карточка на доске', 'Карточку сначала пишут на столе — на доске её ещё нет. Повесили — все видят.', 'list.append(li)', 'board'],
-    ['📋', 'Меню по списку блюд', 'Повар дал список блюд — меню переписывают по нему: одно блюдо — одна строчка.', 'menu.forEach(renderItem)', 'menu'],
-  ];
-  const LIFE_CSS = '<style>.rf-cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:24px}'
-    + '.rf{--c:var(--warn);display:flex;flex-direction:column;justify-content:center;gap:16px;padding:26px 30px;border-radius:22px;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--surface))}.rf.menu{--c:var(--good)}'
-    + '.rf i{font-style:normal;font-size:64px}.rf b{font-size:34px}.rf p{margin:0;font-size:25px;line-height:1.4}.rf code{align-self:flex-start;font:700 26px var(--mono,monospace);padding:6px 16px;border-radius:12px;background:var(--surface);border:2px solid var(--c)}</style>';
 
   window.LESSON = {
     track: 'js', n: 18, title: 'Создание элементов', standard: 2,
@@ -87,14 +79,6 @@
       },
     },
 
-    views: {
-      // Без кода: карточки на доске и меню по списку
-      life(s, st, h) {
-        return LIFE_CSS + '<div class="rf-cols">' + LIFE.map(([i, b, p, code, cls]) => '<div class="rf ' + cls + '"><i>' + i + '</i><b>' + h.esc(b) + '</b><p>' + h.esc(p) + '</p><code>' + h.esc(code) + '</code></div>').join('') + '</div>'
-          + '<div class="mem-step">' + h.rich('Новый элемент сначала создают «на столе» — на странице его нет. Заполнили, вставили — появился. А если записей много, рисуют их по списку данных: одна запись — одна строчка.') + h.term('render — отрисовать') + '</div>';
-      },
-    },
-
     guess: {
       // угадываем ДО объяснения: у каждой карточки свой вопрос и «почему»; код — не длиннее 4 строк
       create: {
@@ -135,6 +119,9 @@
       },
     },
 
+    // «Без кода» (шаблон движка scene, docs/STANDARD.md §2.6.2): переведён со своего вида 27.11
+    scene: { main: { steps: [{ art: 'form', title: 'КАРТОЧКА', rows: [['Блюдо', 'плов'], ['Цена', '350']], label: 'Пишут на столе', say: 'Карточку для доски сначала пишут на столе. На доске её ещё нет, никто не видит.' }, { art: 'tags', items: [['Плов', '350'], ['Лагман', '300'], ['Чай', '50']], label: 'Повесили на доску', say: 'Повесили на доску, и все видят. Меню пишут по списку блюд: одно блюдо, одна карточка.' }, { art: 'editor', label: 'JavaScript', ok: true, lines: ['li = document', '  .createElement("li");', 'list.append(li);'], bad: [3, 5, 11], tip: 'повесили', say: 'Новый элемент создают «на столе»: на странице его нет. Заполнили, вставили через append, и он появился.' }], sum: 'Элемент сначала создают и заполняют, потом вставляют на страницу.', term: 'render — отрисовать' } },
+
     slides: [
       { self: "Тема урока — создание элементов. До сих пор меняли то, что уже есть в HTML. Сегодня создаём новое из данных: меню, списки, карточки.\n\nНа обложке — что вы сможете после урока. В конце вернётесь к этому списку и проверите себя.", type: 'cover', section: 'Начало', minutes: 1, notes: 'До сих пор меняли то, что уже есть в HTML. Сегодня создаём новое из данных — так устроены ленты, каталоги, чаты. Прочитайте 4 пункта «вы сможете».' },
       { self: "Разминка по уроку 17: `value` любого поля — строка, даже у числового. Для расчётов — `Number()`.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>формы</em>', lead: 'Урок 17: что лежит в поле?', minutes: 2,
@@ -145,7 +132,7 @@
         explain: '`forEach` вызвал функцию для каждого объекта, `item.name` — его название. Сегодня так же нарисуем меню.', notes: 'Если много «[object Object]» — напомните: `item` — объект, `item.name` — его поле (урок 11).' },
 
       // ── без кода
-      { self: "Прежде чем писать код — как появляется новое на доске объявлений. Карточку сначала пишут на столе — на доске её ещё нет. Повесили — все видят.\n\nА меню в кафе переписывают по списку блюд: блюдо в списке — строчка в меню. Со страницей так же.", type: 'life', id: 'life', tag: 'без кода', section: 'Идея', title: 'Доска <em>и меню</em>', lead: 'Сначала написать, потом повесить.', minutes: 2, notes: 'Без кода. Спросите: «карточку уже написали, но не повесили — её видно?» Нет. Так и с элементом до append.' },
+      { self: "Прежде чем писать код — как появляется новое на доске объявлений. Карточку сначала пишут на столе — на доске её ещё нет. Повесили — все видят.\n\nА меню в кафе переписывают по списку блюд: блюдо в списке — строчка в меню. Со страницей так же.\n\nЛистайте шаги кнопкой «Следующий шаг».", type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'Создать элемент: <em>доска и меню</em>', lead: 'Сначала написать, потом повесить.', minutes: 2, notes: 'Без кода. Спросите: «карточку уже написали, но не повесили — её видно?» Нет. Так и с элементом до append.' },
 
       // ── тема 1: createElement и append
       { self: "Это новое — его ещё не объясняли. Подумайте, что будет на странице, и только потом откройте карточку — под ответом будет объяснение. Ошибиться не страшно: когда сначала думаешь сам, объяснение запоминается лучше.", type: 'guess', demo: 'create', tag: 'как думаете', section: 'Создать', title: 'Появится <em>или нет</em>?', lead: 'Новое: createElement и append.', minutes: 2, notes: 'Главное — первая карточка: без append элемента на странице нет.' },

@@ -1,13 +1,5 @@
 /* JavaScript #21. Модули: import и export */
 (() => {
-  // Без кода, один экран
-  const LIFE = [
-    ["🍳", "Кухня по цехам", "Один режет, другой жарит, третий подаёт. Каждый отвечает за своё и передаёт готовое дальше.", "export / import", "kitchen"],
-    ["📚", "Библиотека", "Книгу не переписывают от руки — берут нужную с полки.", "import { total } from \"./utils.js\"", "lib"],
-  ];
-  const LIFE_CSS = '<style>.rf-cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:24px}'
-    + '.rf{--c:var(--warn);display:flex;flex-direction:column;justify-content:center;gap:16px;padding:26px 30px;border-radius:22px;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--surface))}.rf.lib{--c:var(--good)}'
-    + '.rf i{font-style:normal;font-size:64px}.rf b{font-size:34px}.rf p{margin:0;font-size:25px;line-height:1.4}.rf code{align-self:flex-start;font:700 26px var(--mono,monospace);padding:6px 16px;border-radius:12px;background:var(--surface);border:2px solid var(--c)}</style>';
   const FILES = {
     'data.js': 'export const menu = [{ name: "Чай", price: 180 }];\nexport const CURRENCY = "сом";',
     'utils.js': 'export function formatPrice(price) {\n  return price + " сом";\n}\nexport const total = (items) =>\n  items.reduce((s, i) => s + i.price, 0);',
@@ -71,11 +63,6 @@
     },
 
     views: {
-      // Без кода: пример из жизни
-      life(s, st, h) {
-        return LIFE_CSS + '<div class="rf-cols">' + LIFE.map(([i, b, p, code, cls]) => '<div class="rf ' + cls + '"><i>' + i + '</i><b>' + h.esc(b) + '</b><p>' + h.esc(p) + '</p><code>' + h.esc(code) + '</code></div>').join('') + '</div>'
-          + '<div class="mem-step">' + h.rich("Модуль — отдельный файл со своей задачей. Что нужно другим — отдаём через export, что нужно нам — берём через import.") + h.term('module — модуль') + '</div>';
-      },
       // Карта модулей: строка import в main.js ↔ export в своём файле
       mods(s, st, h) {
         const i = Math.max(0, Math.min(st.step || 0, LINKS.length - 1)), t = LINKS[i];
@@ -107,6 +94,9 @@
       },
     },
 
+    // «Без кода» (шаблон движка scene, docs/STANDARD.md §2.6.2): переведён со своего вида 27.11
+    scene: { main: { steps: [{ art: 'houses', names: ['cart.js', 'utils.js', 'main.js'], label: 'Цеха кухни', say: 'На кухне каждый за своё: один режет, другой жарит, третий подаёт. Так и файлы-модули.' }, { art: 'board', screen: true, title: 'utils.js', rows: [['export', 'total'], ['export', 'format']], label: 'Что отдаёт файл', say: 'Файл отдаёт наружу только то, что пометил export. Остальное остаётся внутри.' }, { art: 'editor', label: 'JavaScript', ok: true, lines: ['import { total }', '  from "./utils.js";'], bad: [2, 7, 19], tip: 'взяли с полки', say: 'Нужное берут из другого файла через import, как книгу с полки: не переписывают от руки.' }], sum: 'Модуль это файл со своей задачей: export отдаёт, import берёт.', term: 'module — модуль' } },
+
     slides: [
       { self: "Тема урока — модули: как разложить код по файлам и связать файлы между собой.\n\nНа обложке — что вы сможете после урока. В конце вернётесь к этому списку и проверите себя.\n\nВажно: проект с модулями не открывается двойным кликом по index.html. Нужен Live Server в VS Code — поставьте его заранее.", type: 'cover', section: 'Начало', minutes: 1, notes: "Прочитайте вслух 4 пункта «вы сможете». Проверьте ДО урока, что Live Server установлен: модули не работают при открытии файла двойным кликом." },
       { self: "Разминка по уроку 6: функция получает цену и возвращает строку. `250 + \" сом\"` — число склеилось со строкой, получилось «250 сом».\n\nА если эта функция нужна в десяти файлах? Копировать её не нужно — сегодня научимся брать её из одного файла.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>функции</em>', lead: 'Урок 6.', minutes: 2,
@@ -117,7 +107,7 @@
         explain: "`({ name })` достаёт из каждого объекта свойство `name`. `map` собрал массив `[\"Чай\", \"Кофе\"]`, а `join(\" | \")` склеил его в строку.", notes: "Если ошиблись — напомните: фигурные скобки в параметре стрелки — это распаковка из прошлого урока." },
 
       // ── без кода
-      { self: "Прежде чем писать код — две картинки из жизни. На большой кухне работают по цехам: один режет, другой жарит, третий подаёт — каждый за своё.\n\nВ библиотеке книгу не переписывают от руки — берут с нужной полки. Так и файлы кода: один отдаёт, другой берёт.", type: 'life', id: 'life', tag: 'без кода', section: 'Идея', title: 'Кухня <em>и библиотека</em>', lead: 'Каждый файл — за своё.', minutes: 2, notes: 'Без кода. Спросите: «что будет, если весь ресторан — один повар?» Медленно и всё в одном месте — как один огромный файл.' },
+      { self: "Прежде чем писать код — две картинки из жизни. На большой кухне работают по цехам: один режет, другой жарит, третий подаёт — каждый за своё.\n\nВ библиотеке книгу не переписывают от руки — берут с нужной полки. Так и файлы кода: один отдаёт, другой берёт.\n\nЛистайте шаги кнопкой «Следующий шаг».", type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'Модуль: <em>цеха и библиотека</em>', lead: 'Каждый файл — за своё.', minutes: 2, notes: 'Без кода. Спросите: «что будет, если весь ресторан — один повар?» Медленно и всё в одном месте — как один огромный файл.' },
 
       { self: "Зачем нужны модули. Когда весь код лежит в одном script.js на 300 строк, в нём трудно что-то найти и нельзя работать вдвоём.\n\nМодуль — это отдельный файл со своей задачей: в одном данные, в другом функции-помощники, в третьем корзина. А main.js только собирает всё вместе.", focus: [[1, 1], [3, 8], null], type: 'theory', tag: 'зачем', section: 'Зачем', title: 'Один файл — <em>одна задача</em>', lead: 'Большой script.js трудно читать, искать в нём и делить работу.', minutes: 3,
         code: '// было: всё в script.js (300 строк)\n\n// стало:\n// data.js      — данные: товары, категории\n// utils.js     — помощники: formatPrice, total\n// cart.js      — корзина: add, remove\n// render.js    — отрисовка\n// main.js      — собирает всё вместе',

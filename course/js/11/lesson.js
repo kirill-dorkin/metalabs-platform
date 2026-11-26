@@ -1,15 +1,5 @@
 /* JavaScript #11. Объекты. Стандарт 2 (как js/22): цели, пример из жизни, «Как думаете», пропуски с проверкой. */
 (() => {
-  // Без кода, один экран: одни и те же данные по номерам (массив) и по именам (объект)
-  const LIFE_CSS = '<style>'
-    + '.ob-cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:24px}'
-    + '.ob-col{--c:var(--warn);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:26px;border-radius:22px;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--surface));padding:20px 24px}.ob-col.obj{--c:var(--good)}'
-    + '.ob-col h3{margin:0;font-size:34px}.ob-col h3 span{color:var(--c)}'
-    + '.ob-cells{display:flex;gap:12px}.ob-cell{display:flex;flex-direction:column;align-items:center;gap:8px}.ob-cell b{font:700 34px var(--mono,monospace);padding:14px 18px;border-radius:14px;background:var(--surface);border:2px solid var(--line)}.ob-cell i{font:700 24px var(--mono,monospace);font-style:normal;color:var(--muted)}'
-    + '.ob-rows{display:grid;grid-template-columns:auto auto;gap:10px 16px;align-items:center}.ob-rows i{font:700 30px var(--mono,monospace);font-style:normal;color:var(--c);text-align:right}.ob-rows b{font:700 34px var(--mono,monospace);padding:8px 16px;border-radius:12px;background:var(--surface);border:2px solid var(--line)}'
-    + '.ob-col .on{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,var(--surface))}'
-    + '.ob-ask{text-align:center}.ob-ask code{font:700 34px var(--mono,monospace)}.ob-ask p{margin:8px 0 0;font-size:26px;font-weight:700;color:var(--c)}'
-    + '</style>';
 
   window.LESSON = {
     track: 'js', n: 11, title: 'Объекты', standard: 2,
@@ -59,18 +49,6 @@
     },
     end: {
       next: 'методы массивов — forEach, map, filter и reduce: обрабатываем массивы объектов без ручных циклов.',
-    },
-
-    views: {
-      // Без кода: слева массив (что такое 15?), справа объект (age — 15); внизу — зачем это
-      life(s, st, h) {
-        const cells = ['"Айдай"', '15', '"Ош"'].map((v, k) => '<div class="ob-cell"><b' + (k === 1 ? ' class="on"' : '') + '>' + h.esc(v) + '</b><i>' + k + '</i></div>').join('');
-        const rows = [['name', '"Айдай"'], ['age', '15'], ['city', '"Ош"']].map(([k, v]) => '<i>' + k + '</i><b' + (k === 'age' ? ' class="on"' : '') + '>' + h.esc(v) + '</b>').join('');
-        return LIFE_CSS + '<div class="ob-cols">'
-          + '<div class="ob-col arr"><h3>Массив — <span>по номерам</span></h3><div class="ob-cells">' + cells + '</div><div class="ob-ask"><code>user[1] → 15</code><p>а что это: возраст? класс? этаж?</p></div></div>'
-          + '<div class="ob-col obj"><h3>Объект — <span>по именам</span></h3><div class="ob-rows">' + rows + '</div><div class="ob-ask"><code>user.age → 15</code><p>возраст — видно по подписи</p></div></div>'
-          + '</div><div class="mem-step">' + h.rich('Вставят в начало фамилию — `user[1]` станет «Айдай», а `user.age` так и останется 15. Объект — данные с подписями: значение ищут по имени, а не по номеру.') + h.term('object — объект') + '</div>';
-      },
     },
 
     memory: {
@@ -146,6 +124,9 @@
       },
     },
 
+    // «Без кода» (шаблон движка scene, docs/STANDARD.md §2.6.2): переведён со своего вида 27.11
+    scene: { main: { steps: [{ art: 'cells', items: ['"Айдай"', '15', '"Ош"'], mark: 1, label: 'По номерам', say: 'Данные ученицы по номерам. Ячейка номер один, 15: это возраст, класс или этаж?' }, { art: 'form', title: 'АНКЕТА', rows: [['Имя', 'Айдай'], ['Возраст', '15'], ['Город', 'Ош']], edit: 2, label: 'По именам', say: 'Те же данные в анкете: у каждого значения подпись. Сразу ясно, что 15 это возраст.' }, { art: 'editor', label: 'JavaScript', ok: true, lines: ['user[1]    // 15: что это?', 'user.age   // 15: возраст'], bad: [2, 0, 8], tip: 'по имени', say: 'Объект хранит значения под именами: user.age понятнее, чем user[1].' }], sum: 'Объект хранит значения по именам, а не по номерам.', term: 'object — объект' } },
+
     slides: [
       { self: "Тема урока — объекты: значения не по номерам, а по именам. Так в программах описывают товар, пользователя, заказ.\n\nНа обложке — что вы сможете после урока. В конце вернётесь к этому списку и проверите себя.", type: 'cover', section: 'Начало', minutes: 1, notes: 'Спросите: «как бы вы записали в программе ученика: имя, возраст, город?» — скорее всего массивом. Сегодня — почему объект лучше. Прочитайте 5 пунктов «вы сможете» — в конце вернёмся к ним.' },
       { self: "Разминка по уроку 10: `total` — «копилка». До цикла в ней 0, а цикл `for…of` по очереди кладёт в неё каждое число массива.\n\nСегодня тем же циклом будем считать цены в меню из объектов.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>циклы</em>', lead: 'Урок 10: копилка в цикле.', minutes: 2,
@@ -156,7 +137,7 @@
         explain: 'Счёт с нуля: `[1]` — второй элемент, 15. Но что такое 15 — по коду не понять. Сегодня — данные с подписями.', notes: 'Голосование с устройств. После ответа спросите: «а что такое 15?» — мостик к следующему слайду.' },
 
       // ── без кода: номер или имя
-      { self: "Прежде чем писать код — зачем нужны объекты. Одни и те же данные об ученице: слева по номерам (массив), справа по именам (объект).\n\nСлева `user[1]` — 15, но по коду не понять, что это. Справа `user.age` — сразу видно: возраст.", type: 'life', id: 'life', tag: 'без кода', section: 'Зачем', title: 'Номер или <em>имя</em>?', lead: 'Одни и те же данные об ученице — двумя способами.', minutes: 3, notes: 'Без кода. Спросите: «что такое 15 слева?» — пусть гадают. Потом: «что станет с user[1], если фамилию вставить в начало?» Главная мысль: по номеру надо помнить, что где лежит; по имени — не надо.' },
+      { self: "Прежде чем писать код — зачем нужны объекты. Одни и те же данные об ученице: слева по номерам (массив), справа по именам (объект).\n\nСлева `user[1]` — 15, но по коду не понять, что это. Справа `user.age` — сразу видно: возраст.\n\nЛистайте шаги кнопкой «Следующий шаг».", type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Зачем', title: 'Объекты: <em>номер или имя</em>', lead: 'Одни и те же данные об ученице — двумя способами.', minutes: 3, notes: 'Без кода. Спросите: «что такое 15 слева?» — пусть гадают. Потом: «что станет с user[1], если фамилию вставить в начало?» Главная мысль: по номеру надо помнить, что где лежит; по имени — не надо.' },
 
       // ── тема 1: объект
       { self: "Это новая запись — её ещё не объясняли. Подумайте, что выведется, и только потом откройте карточку — под ответом будет объяснение. Ошибиться не страшно: когда сначала думаешь сам, объяснение запоминается лучше.", type: 'guess', demo: 'object', tag: 'как думаете', section: 'Объект', title: 'Что выведет <em>объект</em>?', lead: 'Новое: { ключ: значение } и чтение через точку.', minutes: 2, notes: 'Пусть 2–3 человека скажут версии до открытия. Вторая карточка — нет свойства, а ошибки нет; третья — const, а меняется.' },
