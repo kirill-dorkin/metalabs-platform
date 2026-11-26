@@ -256,12 +256,31 @@ test('слайды: сервер берёт уроки из course/ — они �
 // Цвет компании записан в одном файле: web/app/colors.css. Кабинеты, страницы тестов и презентации берут его оттуда.
 test('цвета компании: один файл; мимо него фирменный цвет нигде не записан; текст на этих цветах читается', () => {
   const colors = fs.readFileSync(path.join(ROOT, 'web/app/colors.css'), 'utf8');
-  const C = Object.fromEntries([...colors.matchAll(/(--ml-[\w-]+):\s*(#[0-9a-fA-F]{6})\b/g)].map((m) => [m[1], m[2].toLowerCase()]));
-  assert.deepEqual(Object.keys(C).sort(), ['--ml-brand', '--ml-brand-dual-dark', '--ml-brand-dual-light', '--ml-brand-hover-dark', '--ml-brand-hover-light', '--ml-brand-soft-dark', '--ml-brand-soft-light', '--ml-brand-text-dark', '--ml-brand-text-light', '--ml-on-brand', '--ml-on-brand-dual-dark'], 'роли цвета компании');
+  // значение роли: цвет #xxxxxx или смешение color-mix(in srgb, A p%, B), где A и B это цвет или другая роль (как считает браузер)
+  const raw = Object.fromEntries([...colors.matchAll(/(--ml-[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  const rgb = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+  const hexOf = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+  const value = (v) => {
+    if (/^#[0-9a-fA-F]{6}$/.test(v)) return v.toLowerCase();
+    const ref = v.match(/^var\((--ml-[\w-]+)\)$/); if (ref) return value(raw[ref[1]]);
+    const m = v.match(/^color-mix\(in srgb,\s*([^,]+?)\s+(\d+(?:\.\d+)?)%,\s*([^)]+?)\)$/);
+    assert.ok(m, 'роль записана понятным образом: ' + v);
+    const [a, b, p] = [rgb(value(m[1])), rgb(value(m[3])), Number(m[2]) / 100];
+    return hexOf(a.map((x, k) => x * p + b[k] * (1 - p)));
+  };
+  const C = Object.fromEntries(Object.keys(raw).map((k) => [k, value(raw[k])]));
+  const brandRoles = ['--ml-brand', '--ml-brand-dual-dark', '--ml-brand-dual-light', '--ml-brand-hover-dark', '--ml-brand-hover-light', '--ml-brand-soft-dark', '--ml-brand-soft-light', '--ml-brand-text-dark', '--ml-brand-text-light', '--ml-on-brand', '--ml-on-brand-dual-dark'];
+  assert.deepEqual(brandRoles.filter((k) => !/^#[0-9a-f]{6}$/i.test(raw[k] || '')), [], 'фирменный цвет и его роли записаны числом');
+  // нейтральные цвета презентаций (26.11, «чтобы страницы не выглядели сухо и серо»): смешаны с фирменным цветом, а не записаны серым
+  const neutral = ['outer', 'bg', 'surface-2', 'line', 'line-2', 'ink', 'soft', 'muted', 'on-soft'].flatMap((r) => [`--ml-${r}-light`, `--ml-${r}-dark`]);
+  assert.deepEqual(neutral.filter((k) => !/color-mix\(in srgb, var\(--ml-brand\)/.test(raw[k] || '')), [], 'нейтральные цвета берут оттенок фирменного цвета');
   // контраст по WCAG: текст не ниже 4,5:1 (docs/UX.md: «любой текст не ниже 4,5:1 к своему фону»)
-  const lum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const lum = (hex) => { const [r, g, b] = rgb(hex).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  const LIGHT = ['#ffffff', '#f6f6f1', '#f7f7f9'], DARK = ['#0b0c10', '#101115', '#18181d', '#222229']; // фоны: белый, слайд, подложка кабинета; тёмные слайд, страница теста, панели кабинета
+  const over = (top, p, bottom) => hexOf(rgb(top).map((x, k) => x * p + rgb(bottom)[k] * (1 - p)));
+  // мягкая фирменная подложка на слайде: фирменный цвет 13 % на светлом фоне, 22 % на тёмном (course/engine/engine.css, --accent-soft)
+  const softL = over(C['--ml-brand'], 0.13, C['--ml-bg-light']), softD = over(C['--ml-brand'], 0.22, C['--ml-bg-dark']);
+  const LIGHT = ['#ffffff', C['--ml-bg-light'], C['--ml-surface-2-light'], '#f7f7f9'], DARK = [C['--ml-bg-dark'], C['--ml-surface-dark'], C['--ml-surface-2-dark'], '#101115', '#18181d', '#222229']; // фоны слайда и его слоёв; страница теста и панели кабинета
   const pairs = [
     ['текст на заливке', C['--ml-on-brand'], [C['--ml-brand'], C['--ml-brand-hover-light']]],
     ['цветной текст на светлом', C['--ml-brand-text-light'], LIGHT],
@@ -270,19 +289,31 @@ test('цвета компании: один файл; мимо него фирм
     ['двойной оттенок на светлом: белый текст на нём', '#ffffff', [C['--ml-brand-dual-light']]],
     ['двойной оттенок на тёмном: как текст', C['--ml-brand-dual-dark'], DARK],
     ['двойной оттенок на тёмном: текст на нём', C['--ml-on-brand-dual-dark'], [C['--ml-brand-dual-dark']]],
+    ...['ink', 'soft', 'muted'].flatMap((r) => [
+      [`текст «${r}» в светлой теме`, C[`--ml-${r}-light`], [C['--ml-surface-light'], C['--ml-bg-light'], C['--ml-surface-2-light'], softL]],
+      [`текст «${r}» в тёмной теме`, C[`--ml-${r}-dark`], [C['--ml-surface-dark'], C['--ml-bg-dark'], C['--ml-surface-2-dark'], softD]],
+    ]),
   ];
   const weak = pairs.flatMap(([name, fg, bgs]) => bgs.filter((bg) => ratio(fg, bg) < 4.5).map((bg) => `${name}: ${fg} на ${bg} это ${ratio(fg, bg).toFixed(2)}:1`));
   assert.deepEqual(weak, [], 'сочетания, которые читаются хуже 4,5:1');
+  // текст на мягкой фирменной подложке: тёмный (светлый) оттенок фирменного, не ниже 7:1, как пара «on-container» в Material 3
+  const onSoft = [['светлая', C['--ml-on-soft-light'], softL], ['тёмная', C['--ml-on-soft-dark'], softD]].filter(([, fg, bg]) => ratio(fg, bg) < 7).map(([t, fg, bg]) => `${t}: ${fg} на ${bg} это ${ratio(fg, bg).toFixed(2)}:1`);
+  assert.deepEqual(onSoft, [], 'текст на мягкой фирменной подложке читается хуже 7:1');
   // каждое семейство стилей берёт цвет из этого файла
   for (const f of ['web/app/app.css', 'web/app/shell.css', 'web/app/theme.css', 'course/engine/engine.css']) assert.match(fs.readFileSync(path.join(ROOT, f), 'utf8'), /@import url\("\/app\/colors\.css"\)/, f + ' подключает цвета компании');
   assert.match(fs.readFileSync(path.join(ROOT, 'web/teacher/presenter.html'), 'utf8'), /href="\/app\/colors\.css"/, 'пульт презентации подключает цвета компании');
   // мимо файла фирменный цвет и прежний лаймовый не записаны: ни в стилях, ни в скриптах, ни в страницах платформы и движка презентаций.
   // Не смотрим: рисунки цели ученика (scene.js: три оттенка машины это краски рисунка), чужие палитры (vendor) и сами уроки
   // (course/<раздел>/…: страницы-примеры и учебные проекты, там цвет это содержание задания)
-  const brandish = Object.entries(C).filter(([k]) => !k.startsWith('--ml-on-')).map(([, v]) => v.slice(1));
-  const banned = new RegExp('#(?:' + [...brandish, 'c8f25a', 'd7ff6a', '86a91a'].join('|') + ')', 'i');
+  const brandish = brandRoles.filter((k) => !k.startsWith('--ml-on-')).map((k) => C[k].slice(1));
+  const banned = new RegExp('#(?:' + [...brandish, 'c8f25a', 'd7ff6a', '86a91a', '9cbf2e', '5b7d00'].join('|') + ')', 'i');
   const walk = (d, out = []) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'vendor') walk(f, out); } else if (/\.(css|js|html|svg)$/.test(e.name)) out.push(f); } return out; };
   const files = [...walk(path.join(ROOT, 'web')), ...walk(path.join(ROOT, 'course/engine'))].filter((f) => !/web\/app\/(colors\.css|scene\.js)$/.test(f));
   const found = files.flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').map((line, i) => (banned.test(line) ? `${path.relative(ROOT, f)}:${i + 1}: ${line.match(banned)[0]}` : null)).filter(Boolean));
   assert.deepEqual(found, [], 'фирменный цвет записан мимо web/app/colors.css');
+  // слайды: прежние жёлто-серые нейтральные и почти чёрный текст на фиолетовой заливке больше не записаны
+  const engine = fs.readFileSync(path.join(ROOT, 'course/engine/engine.css'), 'utf8');
+  assert.deepEqual([...engine.matchAll(/#(?:f6f6f1|fafaf6|efefe8|e2e2da|d1d1c8|d9d9cf|d9d9d2|f3f3ee|ecece4)\b/gi)].map((m) => m[0]), [], 'слайды: тёплые жёлто-серые оттенки прежней палитры');
+  const onFill = [...engine.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , b]) => /background:var\(--accent\)/.test(b) && /(?<![\w-])color:#(?:101114|1b2310|101115)\b/.test(b)).map(([, a]) => a.trim());
+  assert.deepEqual(onFill, [], 'слайды: тёмный текст на фирменной заливке');
 });

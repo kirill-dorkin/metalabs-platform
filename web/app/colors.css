@@ -22,4 +22,36 @@
   --ml-brand-dual-light: #6a4aef;  /* на светлом фоне; текст на такой заливке белый */
   --ml-brand-dual-dark: #a08cff;   /* на тёмном фоне */
   --ml-on-brand-dual-dark: #17171c; /* текст на заливке --ml-brand-dual-dark */
+
+  /* ── Нейтральные цвета презентаций: фон, слои, линии, текст (26.11, Кирилл: «вторичные цвета тоже надо доработать… чтобы
+     страницы не выглядели сухо и серо… чёрный тяжело на таком фоне читается»). Они не серые, а с оттенком фирменного цвета:
+     так устроена нейтральная палитра Material 3 (её выводят из фирменного цвета) и образец первого занятия
+     (фон #f5f7fb, текст #172033 вместо чёрного). Получаются смешением с фирменным цветом: поменяли цвет компании выше,
+     и они подстроились сами. Контраст каждой пары проверяет tests/platform.test.js */
+  /* светлая тема */
+  --ml-outer-light: color-mix(in srgb, var(--ml-brand) 10%, #dcdce4);   /* поле вокруг слайда */
+  --ml-bg-light: color-mix(in srgb, var(--ml-brand) 4%, #fbfbfd);       /* фон слайда */
+  --ml-surface-light: #ffffff;                                          /* карточка */
+  --ml-surface-2-light: color-mix(in srgb, var(--ml-brand) 6%, #f3f3f8);  /* второй слой: номер варианта, плашка */
+  --ml-line-light: color-mix(in srgb, var(--ml-brand) 9%, #e8e8ef);
+  --ml-line-2-light: color-mix(in srgb, var(--ml-brand) 12%, #d5d5de);
+  --ml-ink-light: color-mix(in srgb, var(--ml-brand) 16%, #0c0b18);     /* основной текст: тёмно-синий с фиолетовым, не чёрный */
+  --ml-soft-light: color-mix(in srgb, var(--ml-brand) 16%, #33324a);    /* второстепенный текст */
+  --ml-muted-light: color-mix(in srgb, var(--ml-brand) 18%, #5a596c);   /* подписи */
+  --ml-on-soft-light: color-mix(in srgb, var(--ml-brand) 48%, #0b0720); /* текст на мягкой фирменной подложке: тёмный оттенок фирменного */
+  /* тёмная тема */
+  --ml-outer-dark: color-mix(in srgb, var(--ml-brand) 4%, #040407);
+  --ml-bg-dark: color-mix(in srgb, var(--ml-brand) 5%, #0a0a10);
+  --ml-surface-dark: color-mix(in srgb, var(--ml-brand) 6%, #121219);
+  --ml-surface-2-dark: color-mix(in srgb, var(--ml-brand) 8%, #191922);
+  --ml-line-dark: color-mix(in srgb, var(--ml-brand) 10%, #23232e);
+  --ml-line-2-dark: color-mix(in srgb, var(--ml-brand) 12%, #2f2f3c);
+  --ml-ink-dark: color-mix(in srgb, var(--ml-brand) 5%, #f3f3f7);
+  --ml-soft-dark: color-mix(in srgb, var(--ml-brand) 10%, #c6c6d2);
+  --ml-muted-dark: color-mix(in srgb, var(--ml-brand) 16%, #9a9ab0);
+  --ml-on-soft-dark: color-mix(in srgb, var(--ml-brand) 22%, #f4f1ff);
+  /* окно кода (тёмное) */
+  --ml-code-dark: color-mix(in srgb, var(--ml-brand) 5%, #0f0f15);
+  --ml-code-line-dark: color-mix(in srgb, var(--ml-brand) 8%, #1c1c26);
+  --ml-chip-dark: color-mix(in srgb, var(--ml-brand) 7%, #1a1a23);
 }
