@@ -1053,9 +1053,9 @@ ui('сводка «ученик на уроке» и личная страниц
     assert.match(await evaluate('document.title'), new RegExp(st.lastName));
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'без горизонтальной прокрутки');
     assert.deepEqual(errors(), []);
-    // 21.11: кабинет на телефоне — нижняя панель: все разделы в экране (единая шкала шрифтов раздвинула её — «Программа курса» уехала за край)
+    // 21.11: кабинет на телефоне — нижняя панель: все разделы в экране (единая шкала шрифтов раздвинула её — «Программа курса» уехала за край); 26.11: разделов 6, «Сотрудники» в меню профиля
     await open('/teacher/#/');
-    assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 7 && document.querySelector("#pairs, #now")'), 'кабинет на телефоне');
+    assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 6 && document.querySelector("#pairs, #now")'), 'кабинет на телефоне');
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a")].filter((a) => a.getBoundingClientRect().right > innerWidth + 1 || a.getBoundingClientRect().left < 0).map((a) => a.innerText)'), [], 'нижняя панель: все разделы в экране');
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'кабинет: без горизонтальной прокрутки');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
@@ -1319,7 +1319,9 @@ ui('меню слева: Сегодня · Тесты · Группы · Уче�
   const g = await call('POST', '/api/teacher/groups', { title: 'UI ученики', students: 'Токтогулов Эрлан', position: 'js/14' });
   await open('/teacher/#/schedule');
   assert.ok(await waitFor('location.hash === "#/" && document.querySelector("[data-nav=home][aria-current=page]")'), '#/schedule → «Сегодня»');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Группы', 'Ученики', 'Пробные', 'Сотрудники', 'Программа', 'Тесты']); // 22.11 «Тесты» — своим пунктом
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Группы', 'Ученики', 'Пробные', 'Программа', 'Тесты']); // 22.11 «Тесты» — своим пунктом
+  // 26.11 (Кирилл: «сотрудники не нужны учителю точно»): у владельца «Сотрудники» — в меню профиля, рядом с «Базой»
+  assert.ok(await evaluate('!!document.querySelector(".shell-top .shell-menu a[data-nav=staff][href=\\"/teacher/#/staff\\"]") && !document.querySelector(".shell nav [data-nav=staff]")'), '«Сотрудники» — в меню профиля, не слева');
   // 21.11 (Кирилл, образец «Vision»): подписи «Работа / Люди / Курс» — обычными буквами и тише пунктов; знак MetaLabs — по центру меню
   assert.ok(await evaluate('(() => { const g = getComputedStyle(document.querySelector(".shell-group")), a = getComputedStyle(document.querySelector(".shell nav a span")); return g.textTransform === "none" && parseFloat(g.fontSize) < parseFloat(a.fontSize) && +g.fontWeight < +a.fontWeight; })()'), 'подписи групп тише пунктов');
   if (await evaluate('innerWidth') > 760) assert.ok(await evaluate('(() => { const sh = document.querySelector(".shell").getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(document.querySelector(".shell-brand")); const b = r.getBoundingClientRect(); const ic = document.querySelector(".shell nav a svg").getBoundingClientRect(); return Math.abs(b.left - ic.left) <= 1; })()'), 'знак — слева, по одной линии со значками пунктов (22.11)');
@@ -1470,7 +1472,7 @@ test('вход истёк на открытом кабинете — экран 
 test('меню: «Тесты» с отметкой «идёт»; марафон — в «Программе курса», не в профиле', { skip: !CHROME && 'нет Chrome' }, async () => {
   await open('/teacher/#/exams');
   assert.ok(await waitFor('document.querySelector("[data-nav=exams][aria-current=page]")'), '«Тесты» выбраны на странице тестов');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Группы', 'Ученики', 'Пробные', 'Сотрудники', 'Программа', 'Тесты']);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Группы', 'Ученики', 'Пробные', 'Программа', 'Тесты']);
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell-group")].map((g) => g.innerText.trim())'), ['Работа', 'Люди', 'Курс']);
   const badge = 'document.querySelector("[data-nav=exams] .shell-count")';
   assert.ok(await waitFor(`${badge} && !${badge}.hidden && ${badge}.innerText.trim() === "идёт"`), 'тест идёт — «идёт» у пункта');
@@ -1693,7 +1695,7 @@ test('страница группы одной лентой без повтор�
 test('«Сотрудники»: добавить учителя — пароль один раз; назначить группу; отключить', { skip: !CHROME && 'нет Chrome' }, async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI для учителя', students: 'Асанова Алина', position: 'js/14' });
   await open('/teacher/#/staff');
-  assert.ok(await waitFor('document.querySelector("[data-nav=staff][aria-current=page]") && document.querySelector("#staffForm")'), 'раздел «Сотрудники» в меню');
+  assert.ok(await waitFor('document.querySelector("[data-nav=staff][aria-current=page]") && document.querySelector("#staffForm")'), '«Сотрудники» — в меню профиля, ссылка отмечена');
   await evaluate(`(() => { const f = document.querySelector('#staffForm'); f.name.value = 'Нурлан Учитель'; f.login.value = 'nurlan'; })()`);
   await tap('#staffForm button[type=submit]');
   assert.ok(await waitFor('/^\\S{10}$/.test(document.querySelector("#staffPass")?.textContent || "")'), 'пароль показан');

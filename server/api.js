@@ -528,6 +528,7 @@ export function createApi() {
       attention: an.attention.map((x) => ({ studentId: x.studentId, reasons: x.reasons })) };
   })))));
   T.get('/todo', wrap(async (req, res) => res.json(await todo.list()))); // «Дела» на «Сегодня» — по всем группам
+  T.get('/trials/today', wrap(async (req, res) => res.json(await trials.forTeacher()))); // «Пары сегодня»: кто придёт на пробный (docs/UX.md §5з10)
   T.get('/notices', wrap(async (req, res) => res.json(await notices.list()))); // колокольчик: уведомления (опоздания, обновления)
   T.post('/notices/read', wrap(async (req, res) => res.json(await notices.readAll())));
   T.get('/groups/:id/analytics', wrap(async (req, res) => res.json(await analytics.groupAnalytics(await groups.get(req.params.id)))));

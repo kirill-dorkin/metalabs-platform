@@ -9,6 +9,7 @@ import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 import * as groups from './groups.js';
 import * as staff from './staff.js';
+import * as scope from '../scope.js';
 import * as sessions from './sessions.js';
 import { program, lessonTitle } from './program.js';
 import { nameProblem, capitalize, nameKey } from './lesson.js';
@@ -187,4 +188,13 @@ export async function today(now = Date.now()) {
     ...walkIns.filter((w) => dayKey(w.at) === d0).map((w) => ({ type: 'walkin', ...w, fullName: w.name })),
   ].sort((a, b) => a.at - b.at);
   return { now, todo, today: day };
+}
+
+// Пробные на парах сегодня глазами учителя (26.11, docs/UX.md §5з10): кто придёт и пришёл ли; только группы, которые он видит.
+// Телефона и заметки нет: с человеком связывается менеджер, учителю нужно имя, чтобы встретить и вовлечь
+export async function forTeacher(now = Date.now()) {
+  const { trials } = await list(now);
+  const d0 = dayKey(now);
+  return trials.filter((t) => t.state !== 'cancelled' && dayKey(t.at) === d0 && scope.allowed(t.groupId))
+    .map((t) => ({ groupId: t.groupId, at: t.at, name: t.fullName, state: t.state, live: !!t.visit?.live, minutes: t.visit ? t.visit.minutes : null }));
 }

@@ -85,6 +85,7 @@ function topBar() {
   }));
   document.addEventListener('click', (e) => { const p = e.target.closest('.shell-pop'); close(p && top.contains(p) ? p : null); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  addEventListener('hashchange', () => close()); // перешли по ссылке из меню («Сотрудники», «База») — меню не висит над новой страницей
   return top;
 }
 
@@ -162,11 +163,12 @@ function examLive(el) {
 }
 
 // что видно в меню по роли (26.11, Кирилл: «В „работа“ только сегодня, в „люди“ группы и ученики, в „курс“ программа и тесты. Больше учителю ничего не нужно»):
-// руководитель и владелец видят ещё «Пробные» и «Сотрудники»
+// руководитель и владелец видят ещё «Пробные»; «Сотрудники» у них в меню профиля, рядом с «Базой» (26.11, Кирилл: «сотрудники не нужны
+// учителю точно»): входы и роли заводят редко, это служебное, как резервные копии, а не ежедневная работа (docs/UX.md §5з10)
 const ROLE_NAV = { teacher: ['home', 'groups', 'students', 'program', 'exams'], manager: ['home', 'trials', 'students'] };
 export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   const base = role === 'manager' ? '/manager/' : '/teacher/'; // 24.11: у менеджера свой адрес
-  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
+  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS.filter((x) => x[0] !== 'staff')).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
   el.classList.add('shell');
   document.body.classList.add('has-shell');
   el.innerHTML = '<a class="shell-brand" href="' + base + '#/"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
@@ -174,6 +176,7 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
     + extra;
   const top = topBar();
   el.after(top);
+  if (role !== 'teacher' && role !== 'manager') top.querySelector('.shell-menu a[href="/teacher/#/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/#/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a>');
   if (role === 'manager') { top.querySelector('.shell-notes').remove(); top.querySelector('.shell-date').textContent = today(); } // уведомления — об уроках преподавателя; менеджеру не нужны
   else notices(top);
   todoCount(el, role);
