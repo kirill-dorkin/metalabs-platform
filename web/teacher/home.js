@@ -72,7 +72,7 @@ export async function renderToday(app) {
 // ───────── «Программа курса»: все уроки по направлениям, поиск, итоговые тесты и марафон
 export async function renderProgram(app) {
   const [, groups] = await Promise.all([loadCourse(), GR.loadGroups().catch(() => ({ list: [] }))]);
-  document.title = 'Программа курса · MetaLabs';
+  document.title = 'Программа · MetaLabs';
   const C = window.COURSE, byId = Object.fromEntries(C.tracks.map((t) => [t.id, t])), blocks = C.blocks || [];
   // у какой группы урок следующий (15.11: список не знал о группах)
   const next = {};

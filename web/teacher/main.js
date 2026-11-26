@@ -125,7 +125,7 @@ async function routeInner() {
   const nav = section === 'l' && query.get('g') ? 'groups' : NAV[section || '']; // урок группы — раздел «Группы»
   $$('[data-nav]').forEach((a) => (a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   // название вкладки браузера — раздел (страница может уточнить: «Сегодня», «Программа курса»)
-  document.title = (({ trials: 'Пробные', home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', program: 'Программа курса', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
+  document.title = (({ trials: 'Пробные', home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', program: 'Программа', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
   try {
     // менеджер (23.11, 24.11): «Сегодня» (главная), «Пробные» и «Ученики» (поиск и карточка без журнала)
     if (window.MLU?.role === 'manager') {

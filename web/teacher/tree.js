@@ -39,7 +39,7 @@ export async function render(app, query) {
   tab = T.sections.some((s) => s.id === tab) ? tab : T.sections[0].id;
   const want = query?.get('sk') || ''; // пришли из урока по связи: открыть этот навык
   app.innerHTML = `<main id="course" class="t-main sk-tree">
-    <nav class="lp-crumbs" aria-label="Где вы"><a href="#/program">Программа курса</a><span>›</span><b>Дерево навыков</b></nav>
+    <nav class="lp-crumbs" aria-label="Где вы"><a href="#/program">Программа</a><span>›</span><b>Дерево навыков</b></nav>
     <p class="about">Навыков в курсе ${T.total}. Начальных ${T.roots}: с них начинают, каждый следующий стоит на пройденных.</p>
     <div class="pbar"><div class="tabs" id="tabs" role="tablist"></div></div>
     <p class="about" id="goal"></p>

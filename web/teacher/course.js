@@ -21,7 +21,7 @@ const stageHead = (p) => (p.stage?.first ? `<div class="sk-stage"><b>Этап ${
 
 export async function renderProgram(app) {
   P = P || await api('/api/teacher/kit/program');
-  document.title = 'Программа курса · MetaLabs';
+  document.title = 'Программа · MetaLabs';
   tab = P.blocks.some((b) => b.id === tab) ? tab : (P.blocks.find((b) => b.id === mem('ml-prog-tab')) || P.blocks[0]).id;
   const owner = !['teacher', 'manager'].includes(window.MLU?.role);
   app.innerHTML = `<main id="course" class="t-main pr">
@@ -69,7 +69,7 @@ export async function renderReview(app, [exam, n = '1']) {
       ${d.later.length ? `<h3>${part === 1 ? 'На второй урок повторения и в личную тренировку' : 'В личную тренировку'}</h3><div class="list" id="rvLater">${d.later.map(pct).join('')}</div>` : ''}`;
   };
   app.innerHTML = `<main id="course" class="t-main pr rv">
-    <nav class="lp-crumbs" aria-label="Где вы"><a href="#/program">Программа курса</a><span>›</span><b>Повторение ${part}</b></nav>
+    <nav class="lp-crumbs" aria-label="Где вы"><a href="#/program">Программа</a><span>›</span><b>Повторение ${part}</b></nav>
     <h1 class="title lp-title" id="rvTitle"></h1>
     ${list.length > 1 ? `<label class="field pl-g"><span>Группа</span><select class="input" id="rvGroup">${list.map((x) => `<option value="${esc(x.id)}"${x.id === g ? ' selected' : ''}>${esc(x.title)}</option>`).join('')}</select></label>` : list.length ? `<p class="note">Группа: ${esc(list[0].title)}</p>` : ''}
     <div id="rvBody"><p class="note">Загружаю…</p></div>
@@ -133,7 +133,7 @@ export async function renderLesson(app, parts) {
   gid = groups.some((g) => g.id === mem('ml_group')) ? mem('ml_group') : groups[0]?.id || '';
   document.title = `${L.name} · MetaLabs`;
   app.innerHTML = `<main class="tq-page lp pl">
-    <section class="lp-head"><nav class="lp-crumbs" aria-label="Где вы"><a href="#/program">Программа курса</a><span>›</span><b>${esc(L.name)}</b></nav>
+    <section class="lp-head"><nav class="lp-crumbs" aria-label="Где вы"><a href="#/program">Программа</a><span>›</span><b>${esc(L.name)}</b></nav>
       <h1 class="title lp-title">${esc(L.title)}</h1></section>
     ${lessonHtml()}
     <section class="card lp-step" id="plRec"><div class="lp-body"><h2>Запись урока</h2><div id="plRecBody"><p class="note">Загружаю…</p></div></div></section>
