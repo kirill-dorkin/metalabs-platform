@@ -50,7 +50,7 @@ function renderLogin(me) {
         <label class="field"><span>Пароль</span><input class="input" type="password" id="pw" autocomplete="current-password" required></label>
         <div class="error hidden" id="err" style="margin-top:12px"></div>
         <button class="action big" style="margin-top:18px">Войти</button>
-        <p style="margin-top:14px;text-align:center;font-size:13px"><a href="/" style="color:#4e5c3d">Курс</a> · <a href="/quiz/" style="color:#4e5c3d">тесты уроков</a> · <a href="/exam/" style="color:#4e5c3d">итоговый тест</a></p>
+        <p style="margin-top:14px;text-align:center;font-size:13px"><a href="/" style="color:var(--pa-text)">Курс</a> · <a href="/quiz/" style="color:var(--pa-text)">тесты уроков</a> · <a href="/exam/" style="color:var(--pa-text)">итоговый тест</a></p>
       </form>
     </main><footer class="site-footer">${credit()}</footer></div>`;
   $('#login').focus();

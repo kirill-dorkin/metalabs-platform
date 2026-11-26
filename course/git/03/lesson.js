@@ -49,7 +49,7 @@
       sub: 'Как двум людям работать над одним сайтом и не мешать друг другу: ветки, слияние, конфликты и Pull Request с ревью.',
       pills: ['branch', 'switch -c', 'merge', 'конфликт', '<<<<<<<', 'Pull Request', 'ревью', 'pull → push'],
       caption: 'git branch',
-      html: '<svg class="br-cover" viewBox="0 0 360 170"><path d="M30 120 H330 M110 120 Q150 120 170 60 H250 Q270 60 290 120" fill="none" stroke="currentColor" stroke-width="5"/><g fill="#c8f25a" stroke="#1d1f24" stroke-width="4"><circle cx="30" cy="120" r="13"/><circle cx="110" cy="120" r="13"/><circle cx="200" cy="60" r="13"/><circle cx="200" cy="120" r="13"/><circle cx="290" cy="120" r="13"/></g><text x="215" y="40" font-family="monospace" font-size="16" fill="currentColor">feature</text><text x="300" y="150" font-family="monospace" font-size="16" fill="currentColor">main</text></svg>',
+      html: '<svg class="br-cover" viewBox="0 0 360 170"><path d="M30 120 H330 M110 120 Q150 120 170 60 H250 Q270 60 290 120" fill="none" stroke="currentColor" stroke-width="5"/><g style="fill:var(--accent)" stroke="#1d1f24" stroke-width="4"><circle cx="30" cy="120" r="13"/><circle cx="110" cy="120" r="13"/><circle cx="200" cy="60" r="13"/><circle cx="200" cy="120" r="13"/><circle cx="290" cy="120" r="13"/></g><text x="215" y="40" font-family="monospace" font-size="16" fill="currentColor">feature</text><text x="300" y="150" font-family="monospace" font-size="16" fill="currentColor">main</text></svg>',
     },
     end: {
       h1: 'Ветка — для задачи.<br><em>main — для готового.</em>',

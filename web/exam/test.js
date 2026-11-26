@@ -132,7 +132,7 @@ function renderShell() {
               : `<button class="qtile" data-i="${i}" aria-label="Вопрос ${i + 1}">${i + 1}</button>`;
           }).join('')}</div></div>`).join('')}
       </div>
-      <div class="qnav-legend"><span><i style="background:#1a2011;border-color:var(--lime-line)"></i>есть ответ</span><span><i></i>нет ответа</span><span><i style="background:var(--orange);border-color:var(--orange);border-radius:50%"></i>отложен</span></div>
+      <div class="qnav-legend"><span><i style="background:var(--lime-bg);border-color:var(--lime-line)"></i>есть ответ</span><span><i></i>нет ответа</span><span><i style="background:var(--orange);border-color:var(--orange);border-radius:50%"></i>отложен</span></div>
     </aside>
     <div class="exam-main">
       <header class="mini-bar">

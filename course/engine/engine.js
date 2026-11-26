@@ -566,8 +566,10 @@ function treeView(s, st) {
 function pageDoc(html, css, step) {
   const mark = step.sel ? 'try{var L=document.querySelectorAll(' + JSON.stringify(step.sel) + ');var A=' + (step.all ? 'L.length' : 'Math.min(1,L.length)') + ';for(var i=0;i<A;i++){L[i].classList.add("__hl");' + (step.all ? 'L[i].setAttribute("data-n",i);' : '') + '}}catch(e){}' : '';
   const run = step.apply ? 'try{' + step.apply + '}catch(e){}' : '';
+  // страница-пример живёт в своём окне и переменных слайда не видит: цвет компании передаём ей готовым значением
+  const tone = getComputedStyle(document.body), hl = tone.getPropertyValue('--accent').trim() || '#000', onHl = tone.getPropertyValue('--on-accent').trim() || '#fff';
   return '<!doctype html><html><head><meta charset="utf-8"><style>html{zoom:' + (step.zoom || 1.2) + '}body{margin:0;padding:22px;font:16px/1.5 Inter,system-ui,sans-serif;color:#1d1f24;background:#fff}'
-    + '.__hl{box-shadow:0 0 0 3px #86a91a,0 0 0 8px #c8f25a66!important;border-radius:6px;position:relative;animation:__p 1.2s ease}.__hl[data-n]::after{content:attr(data-n);position:absolute;top:-10px;right:-10px;background:#86a91a;color:#fff;font:700 11px/18px monospace;min-width:18px;text-align:center;border-radius:9px}@keyframes __p{0%{box-shadow:0 0 0 3px #86a91a,0 0 0 18px #c8f25a00}}'
+    + '.__hl{box-shadow:0 0 0 3px ' + hl + ',0 0 0 8px color-mix(in srgb,' + hl + ' 40%,transparent)!important;border-radius:6px;position:relative;animation:__p 1.2s ease}.__hl[data-n]::after{content:attr(data-n);position:absolute;top:-10px;right:-10px;background:' + hl + ';color:' + onHl + ';font:700 11px/18px monospace;min-width:18px;text-align:center;border-radius:9px}@keyframes __p{0%{box-shadow:0 0 0 3px ' + hl + ',0 0 0 18px transparent}}'
     + (css || '') + '</style></head><body>' + html + '<script>' + run + mark + '<\/script></body></html>';
 }
 function domView(s, st) {

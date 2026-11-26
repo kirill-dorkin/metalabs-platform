@@ -54,7 +54,7 @@ table.t tbody tr:hover td { background: var(--t-surface-2, #1b1d23); }
 
 /* ── плашки — «пилюли» с мягкой подложкой */
 .pill { border-radius: 999px; border: 0; padding: 4px 10px; background: var(--t-hover, #ffffff0d); color: var(--muted); font: 600 11px var(--mono); }
-.pill.lime { background: var(--t-brand-bg, #d7ff6a1f); color: var(--lime); }
+.pill.lime { background: var(--t-brand-bg, color-mix(in srgb, var(--lime) 12%, transparent)); color: var(--lime); }
 .pill.red { background: var(--t-bad-bg, #ffa1aa1f); color: var(--t-bad-text, #ffa1aa); }
 .pill.orange { background: var(--t-warn-bg, #ffcb8d1f); color: var(--t-warn-text, #ffcb8d); }
 .pill.purple { background: var(--t-brand-bg, #b7a6ff1f); color: var(--t-brand-text, #b7a6ff); }
@@ -98,7 +98,7 @@ a.gh-kpi:hover { background: var(--surface-2); }
 
 /* ── программа группы: клетки в одном цвете стиля (было — цвет направления, смешанный с фоном: бурый, оливковый) */
 .pg-cell.done { background: var(--lime); }
-.pg-cell.done.before { background: var(--t-brand-bg, #d7ff6a38); }
+.pg-cell.done.before { background: var(--t-brand-bg, color-mix(in srgb, var(--lime) 22%, transparent)); }
 .pg-cell.next { background: transparent; color: var(--lime); box-shadow: inset 0 0 0 2px var(--lime); }
 .pg-legend .pg-cell { --tc: var(--lime); }
 .pg-next { border-left-color: var(--lime); }
@@ -123,8 +123,8 @@ a.gh-kpi:hover { background: var(--surface-2); }
 .pg-ov > a.muted.small:hover { color: var(--lime); }
 
 /* ── главная «Уроки»: у какой группы урок следующий */
-.gnext { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: var(--t-brand-bg, #d7ff6a1f); color: var(--lime); font: 600 11px var(--mono); vertical-align: 2px; white-space: nowrap; }
+.gnext { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: var(--t-brand-bg, color-mix(in srgb, var(--lime) 12%, transparent)); color: var(--lime); font: 600 11px var(--mono); vertical-align: 2px; white-space: nowrap; }
 
 /* ── «?» — подсказки по странице */
 .shell-help { color: var(--lime); }
-.shell-help:hover { background: var(--t-brand-bg, #d7ff6a1f); }
+.shell-help:hover { background: var(--t-brand-bg, color-mix(in srgb, var(--lime) 12%, transparent)); }

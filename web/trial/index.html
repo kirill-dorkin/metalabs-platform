@@ -34,14 +34,14 @@
     .tr-day-btn b { font-size: 14px; }
     .tr-day-btn span { color: var(--muted); font-size: 13px; }
     .tr-day-btn:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
-    .tr-day-btn[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: #1b2310; }
+    .tr-day-btn[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: var(--lime-ink); }
     .tr-day-btn[aria-pressed="true"] span { color: #2c3a15; }
     .tr-dayname { font-size: 14px; font-weight: 600; margin: 18px 0 8px; }
     .tr-slots { display: grid; gap: 8px; }
     @media (hover: hover) and (pointer: fine) { .tr-day-btn:hover, .tr-slot:hover { border-color: #8a90a0; } } /* на телефоне наведение «залипает» */
     .tr-slot { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 10px 14px; text-align: left; border: 1px solid #4b505c; border-radius: 12px; background: #0f1014; color: var(--text); font: inherit; cursor: pointer; }
     .tr-slot:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
-    .tr-slot[aria-pressed="true"] { border-color: var(--lime); box-shadow: 0 0 0 3px #d7ff6a26; }
+    .tr-slot[aria-pressed="true"] { border-color: var(--lime); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lime) 15%, transparent); }
     .tr-slot b { font: 700 18px var(--mono); min-width: 3.4em; }
     .tr-slot span { color: var(--muted); font-size: 14px; line-height: 1.4; }
     .tr-slots.invalid .tr-slot { border-color: var(--red); }

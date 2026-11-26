@@ -50,6 +50,7 @@ push ветки → статус коммита на GitHub `success` → `git m
 | Сервер | `server/api.js` (маршруты), `server/services/*` (логика), `server/db.js` (схема) |
 | Сервер для приложений и LMS (вход с устройства, договор о полях) | `docs/APP-API.md`, `server/services/access.js` |
 | Презентация (преподаватель и ученик) | `course/engine/engine.js`, `engine.css` |
+| Цвета компании (единственное место; всё остальное берёт отсюда) | `web/app/colors.css`, причины: `docs/UX.md` §5з9 |
 | Отметка ученика на уроке | `web/app/attend.js` |
 | Кабинет преподавателя | `web/teacher/*` |
 | Тесты | `tests/lesson`, `tests/exam`, `tests/ui` |

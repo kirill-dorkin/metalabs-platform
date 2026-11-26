@@ -113,7 +113,8 @@ ui('кабинет: главная, группы, группа, урок, ито
   // (сколько правил верхнего уровня в файле — столько разобрано)
   const css = await evaluate(`Promise.all([...document.styleSheets].filter((s) => s.href && s.href.includes('/app/')).map(async (s) => {
     const t = (await fetch(s.href).then((r) => r.text())).replace(/\\/\\*[\\s\\S]*?\\*\\//g, '');
-    let d = 0, n = 0; for (const ch of t) { if (ch === '{') d++; if (ch === '}') { d--; if (!d) n++; } }
+    let d = 0, n = (t.match(/@import\\b[^;]*;/g) || []).length; // строка подключения другого файла (цвета компании) тоже правило, хотя скобок у неё нет
+    for (const ch of t) { if (ch === '{') d++; if (ch === '}') { d--; if (!d) n++; } }
     return [s.href.split('/').pop().split('?')[0], n, s.cssRules.length];
   }))`);
   assert.deepEqual(css.filter(([, n, got]) => n !== got), [], 'стили: разобрано не всё (файл, правил в файле, разобрано)');

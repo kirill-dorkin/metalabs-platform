@@ -8,20 +8,20 @@
 // Шаг: { el: 'css-селектор' | null, title, text }. Шаги, чьих элементов на странице нет или их не видно, пропускаются.
 
 const CSS = `.tour{position:fixed;inset:0;z-index:2147483000;font:14px/1.5 Inter,system-ui,sans-serif}
-.tour-hole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(6,7,9,.72),0 0 0 2px #d7ff6a;transition:all .2s ease;pointer-events:none}
+.tour-hole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(6,7,9,.72),0 0 0 2px var(--ml-brand-dual-dark);transition:all .2s ease;pointer-events:none}
 .tour.center .tour-hole{top:50%;left:50%;width:0;height:0;box-shadow:0 0 0 9999px rgba(6,7,9,.72)}
 .tour-tip{position:fixed;display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-radius:16px;background:#17191e;color:#f2f3f5;box-shadow:0 18px 50px rgba(0,0,0,.55);border:1px solid #2b2e36;transition:top .2s ease,left .2s ease}
 .tour.center .tour-tip{top:50%;left:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 24px))}
-.tour-n{font:600 11px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#d7ff6a}
+.tour-n{font:600 11px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--ml-brand-dual-dark)}
 .tour-tip b{font:700 17px 'Space Grotesk',Inter,sans-serif;letter-spacing:-.01em}
 .tour-tip p{margin:0;color:#c9ccd4}
 .tour-tip p em{font-style:normal;color:#f2f3f5;font-weight:600}
 .tour-acts{display:flex;align-items:center;gap:8px;margin-top:8px}
 .tour-acts span{flex:1}
 .tour-acts button{font:600 13px Inter,system-ui,sans-serif;border-radius:10px;padding:8px 14px;cursor:pointer;border:1px solid #2b2e36;background:#1f2229;color:#f2f3f5}
-.tour-acts .tour-next{background:#d7ff6a;border-color:#d7ff6a;color:#0e0f12}
+.tour-acts .tour-next{background:var(--ml-brand-dual-dark);border-color:var(--ml-brand-dual-dark);color:var(--ml-on-brand-dual-dark)}
 .tour-acts .tour-skip{background:none;border-color:transparent;color:#a3a7b3;padding-left:0}
-.tour-acts button:focus-visible{outline:2px solid #d7ff6a;outline-offset:2px}`;
+.tour-acts button:focus-visible{outline:2px solid var(--ml-brand-dual-dark);outline-offset:2px}`;
 (() => { if (document.getElementById('tourCss')) return; const st = document.createElement('style'); st.id = 'tourCss'; st.textContent = CSS; document.head.append(st); })();
 
 const SEEN = 'ml_tour_seen';

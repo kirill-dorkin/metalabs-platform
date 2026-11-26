@@ -36,8 +36,8 @@ body { background: var(--frame); font-size: 14px; line-height: 1.5; }
 
 /* ───────── кабинет: цвета, меню и страница раздела (§5в2) ─────────
    Свои цвета кабинета ученика: фон светло-сиреневый, в тёмной теме — чёрный с белой карточкой следующего шага и пастельными метками */
-html:has(.me-in) { --frame: #f4f3fa; --well: #f4f3fa; --mint: #cdf4dc; --mint-t: #0d4f2b; --sun: #ffefbd; --sun-t: #5f4200; --lav: #ebe6ff; --lav-t: #4a31c4; }
-html.dark:has(.me-in) { --frame: #000; --bg: #000; --surface: #141416; --well: #1d1d21; --line: #232328; --line-2: #36363d; --hover: #1d1d21; --lav: #2a2342; --lav-t: #cfc3ff; }
+html:has(.me-in) { --frame: #f4f3fa; --well: #f4f3fa; --mint: #cdf4dc; --mint-t: #0d4f2b; --sun: #ffefbd; --sun-t: #5f4200; --lav: color-mix(in srgb, var(--ml-brand) 14%, #fff); --lav-t: color-mix(in srgb, var(--ml-brand-text-light) 86%, #000); }
+html.dark:has(.me-in) { --frame: #000; --bg: #000; --surface: #141416; --well: #1d1d21; --line: #232328; --line-2: #36363d; --hover: #1d1d21; --lav: var(--ml-brand-soft-dark); --lav-t: color-mix(in srgb, var(--ml-brand-text-dark) 70%, #fff); }
 html:has(.me-in) body { background: var(--frame); }
 /* подложка окна (её видно, когда страницу тянут за верхний край и она «пружинит») — цвета верха неба, а не чёрная: на мгновение не мелькает чужой фон */
 html:has(.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"], [data-view="train"], [data-view="skills"])) { background: #cfe5fb; }
@@ -139,7 +139,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 @keyframes me-shadow { from { transform: scale(1); opacity: 1; } to { transform: scale(.88); opacity: .65; } }
 @keyframes me-march { to { stroke-dashoffset: -14; } }
 @keyframes me-puff { 0%, 100% { transform: translateY(5px) scale(.82); } 50% { transform: translateY(-4px) scale(1.12); } }
-.me-sky { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 8px 2px 0; --muted: #565a69; --brand-text: #5b3fd6; --line-2: rgb(23 23 28 / .16); }
+.me-sky { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 8px 2px 0; --muted: #565a69; --brand-text: var(--ml-brand-text-light); --line-2: rgb(23 23 28 / .16); }
 /* небо — фон всей главной, вместе с меню: матовое меню лежит на нём; книзу небо переходит в обычный фон, где стоит полоса уроков. Ни рамки, ни края */
 .me-in[data-view="home"] .me-page { max-width: none; }
 /* небо идёт на всю высоту страницы (главная, «Путь», страница урока): перелив сверху донизу; ночью — звёзды по всей высоте
@@ -153,7 +153,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
   radial-gradient(circle, rgb(200 190 255 / .5) 0 1.3px, transparent 2px) 480px 150px / 890px 890px,
   linear-gradient(180deg, #171b3a 0%, #2a2350 28%, #211b45 62%, #151833 100%); }
 .me-home { width: 100%; max-width: 1120px; margin: 0 auto; }
-.dark .me-sky { --muted: #b3b3c6; --brand-text: #b9a8ff; --line-2: rgb(255 255 255 / .2); }
+.dark .me-sky { --muted: #b3b3c6; --brand-text: var(--ml-brand-text-dark); --line-2: rgb(255 255 255 / .2); }
 .me-act, .me-goalside { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 0; }
 .me-act { gap: 22px; }
 .me-hi { font-size: 18px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
@@ -246,7 +246,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-st h3 { font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; text-wrap: pretty; }
 .me-st.me-pl.ahead h3, .me-st.me-pl.ahead .me-cap { color: var(--muted); font-weight: 500; }
 /* «вы здесь»: следующий урок — остановка с флажком в светящемся кольце; «Не смогу быть» — в той же строке, поле причины открывается под ней */
-.me-st.me-now::before { content: ""; position: absolute; left: calc(var(--c) - 50 * var(--u) + var(--dx, 0px)); top: calc(50% - 26 * var(--u)); width: calc(100 * var(--u)); height: calc(62 * var(--u)); border-radius: 50%; border: 3px solid var(--brand); box-shadow: 0 0 22px rgb(113 82 247 / .55), inset 0 0 14px rgb(113 82 247 / .25); pointer-events: none; }
+.me-st.me-now::before { content: ""; position: absolute; left: calc(var(--c) - 50 * var(--u) + var(--dx, 0px)); top: calc(50% - 26 * var(--u)); width: calc(100 * var(--u)); height: calc(62 * var(--u)); border-radius: 50%; border: 3px solid var(--brand); box-shadow: 0 0 22px color-mix(in srgb, var(--ml-brand) 55%, transparent), inset 0 0 14px color-mix(in srgb, var(--ml-brand) 25%, transparent); pointer-events: none; }
 .me-st.me-now .me-cap { color: var(--text); font-weight: 600; } /* подпись не цвета ссылки: рядом стоит ссылка «Не смогу быть» */
 .me-st.me-now > b { font-size: 16px; line-height: 22px; font-weight: 600; }
 .me-st.me-now > p { color: var(--muted); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
@@ -306,9 +306,9 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-yt-view { position: relative; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: #0c0c10; }
 .me-yt-view iframe, .me-yt-poster { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .me-yt-poster { display: grid; place-items: center; padding: 0; background: #0c0c10 center / cover no-repeat; cursor: pointer; }
-.me-yt-big { display: grid; place-items: center; width: 84px; height: 72px; border-radius: 18px; background: #7152f7; color: #fff; box-shadow: inset 0 3px 0 #8a70ff, 0 7px 0 #5a3fd6, 0 18px 30px rgb(0 0 0 / .35); transition: transform .12s cubic-bezier(.23, 1, .32, 1), box-shadow .12s; }
+.me-yt-big { display: grid; place-items: center; width: 84px; height: 72px; border-radius: 18px; background: var(--ml-brand); color: var(--ml-on-brand); box-shadow: inset 0 3px 0 color-mix(in srgb, var(--ml-brand) 82%, #fff), 0 7px 0 color-mix(in srgb, var(--ml-brand) 80%, #000), 0 18px 30px rgb(0 0 0 / .35); transition: transform .12s cubic-bezier(.23, 1, .32, 1), box-shadow .12s; }
 .me-yt-big svg { width: 30px; height: 30px; margin-left: 3px; }
-.me-yt-poster:active .me-yt-big { transform: translateY(4px); box-shadow: inset 0 3px 0 #8a70ff, 0 3px 0 #5a3fd6, 0 10px 20px rgb(0 0 0 / .35); }
+.me-yt-poster:active .me-yt-big { transform: translateY(4px); box-shadow: inset 0 3px 0 color-mix(in srgb, var(--ml-brand) 82%, #fff), 0 3px 0 color-mix(in srgb, var(--ml-brand) 80%, #000), 0 10px 20px rgb(0 0 0 / .35); }
 .me-yt-poster:focus-visible, .me-yt-bar button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .me-yt svg { fill: currentColor; }
 .me-yt .pause, .me-yt .on .play { display: none; }
@@ -317,9 +317,9 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-yt-bar[hidden] { display: none; }
 .me-yt-bar button { flex: none; display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 8px; border: 0; border-radius: 12px; background: #fff7e6; color: #4a3520; box-shadow: 0 3px 0 #b08d60; font: 600 14px/20px var(--font); font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; transition: transform .1s cubic-bezier(.23, 1, .32, 1), box-shadow .1s; }
 .me-yt-bar button:active { transform: translateY(2px); box-shadow: 0 1px 0 #b08d60; }
-.me-yt-bar [data-yt="toggle"] { min-width: 56px; background: #7152f7; color: #fff; box-shadow: 0 3px 0 #5a3fd6; }
-.me-yt-bar [data-yt="toggle"]:active { box-shadow: 0 1px 0 #5a3fd6; }
-.me-yt-bar input { flex: 1; min-width: 0; height: 44px; margin: 0 4px; accent-color: #7152f7; cursor: pointer; }
+.me-yt-bar [data-yt="toggle"] { min-width: 56px; background: var(--ml-brand); color: var(--ml-on-brand); box-shadow: 0 3px 0 color-mix(in srgb, var(--ml-brand) 80%, #000); }
+.me-yt-bar [data-yt="toggle"]:active { box-shadow: 0 1px 0 color-mix(in srgb, var(--ml-brand) 80%, #000); }
+.me-yt-bar input { flex: 1; min-width: 0; height: 44px; margin: 0 4px; accent-color: var(--ml-brand); cursor: pointer; }
 .me-yt-time { flex: none; font-size: 13px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .me-yt:fullscreen { align-content: center; margin: 0; padding: 0; border-radius: 0; background: #0c0c10; box-shadow: none; }
 .me-yt:fullscreen::after { display: none; }

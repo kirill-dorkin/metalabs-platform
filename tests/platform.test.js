@@ -251,3 +251,38 @@ test('слайды: сервер берёт уроки из course/ — они �
   assert.equal((await call('GET', '/api/health')).data.slides, 'ok', '/api/health видит уроки');
   assert.equal(lessonSource('../../server/auth', 'full'), null, 'путь за пределы курса не читается');
 });
+
+// 26.11 (Кирилл: «Акцентный цвет компании же не зелёный. Надо, чтобы цвета можно было указать в коде и они использовались везде»).
+// Цвет компании записан в одном файле: web/app/colors.css. Кабинеты, страницы тестов и презентации берут его оттуда.
+test('цвета компании: один файл; мимо него фирменный цвет нигде не записан; текст на этих цветах читается', () => {
+  const colors = fs.readFileSync(path.join(ROOT, 'web/app/colors.css'), 'utf8');
+  const C = Object.fromEntries([...colors.matchAll(/(--ml-[\w-]+):\s*(#[0-9a-fA-F]{6})\b/g)].map((m) => [m[1], m[2].toLowerCase()]));
+  assert.deepEqual(Object.keys(C).sort(), ['--ml-brand', '--ml-brand-dual-dark', '--ml-brand-dual-light', '--ml-brand-hover-dark', '--ml-brand-hover-light', '--ml-brand-soft-dark', '--ml-brand-soft-light', '--ml-brand-text-dark', '--ml-brand-text-light', '--ml-on-brand', '--ml-on-brand-dual-dark'], 'роли цвета компании');
+  // контраст по WCAG: текст не ниже 4,5:1 (docs/UX.md: «любой текст не ниже 4,5:1 к своему фону»)
+  const lum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const LIGHT = ['#ffffff', '#f6f6f1', '#f7f7f9'], DARK = ['#0b0c10', '#101115', '#18181d', '#222229']; // фоны: белый, слайд, подложка кабинета; тёмные слайд, страница теста, панели кабинета
+  const pairs = [
+    ['текст на заливке', C['--ml-on-brand'], [C['--ml-brand'], C['--ml-brand-hover-light']]],
+    ['цветной текст на светлом', C['--ml-brand-text-light'], LIGHT],
+    ['цветной текст на тёмном', C['--ml-brand-text-dark'], DARK],
+    ['двойной оттенок на светлом: как текст', C['--ml-brand-dual-light'], LIGHT],
+    ['двойной оттенок на светлом: белый текст на нём', '#ffffff', [C['--ml-brand-dual-light']]],
+    ['двойной оттенок на тёмном: как текст', C['--ml-brand-dual-dark'], DARK],
+    ['двойной оттенок на тёмном: текст на нём', C['--ml-on-brand-dual-dark'], [C['--ml-brand-dual-dark']]],
+  ];
+  const weak = pairs.flatMap(([name, fg, bgs]) => bgs.filter((bg) => ratio(fg, bg) < 4.5).map((bg) => `${name}: ${fg} на ${bg} это ${ratio(fg, bg).toFixed(2)}:1`));
+  assert.deepEqual(weak, [], 'сочетания, которые читаются хуже 4,5:1');
+  // каждое семейство стилей берёт цвет из этого файла
+  for (const f of ['web/app/app.css', 'web/app/shell.css', 'web/app/theme.css', 'course/engine/engine.css']) assert.match(fs.readFileSync(path.join(ROOT, f), 'utf8'), /@import url\("\/app\/colors\.css"\)/, f + ' подключает цвета компании');
+  assert.match(fs.readFileSync(path.join(ROOT, 'web/teacher/presenter.html'), 'utf8'), /href="\/app\/colors\.css"/, 'пульт презентации подключает цвета компании');
+  // мимо файла фирменный цвет и прежний лаймовый не записаны: ни в стилях, ни в скриптах, ни в страницах платформы и движка презентаций.
+  // Не смотрим: рисунки цели ученика (scene.js: три оттенка машины это краски рисунка), чужие палитры (vendor) и сами уроки
+  // (course/<раздел>/…: страницы-примеры и учебные проекты, там цвет это содержание задания)
+  const brandish = Object.entries(C).filter(([k]) => !k.startsWith('--ml-on-')).map(([, v]) => v.slice(1));
+  const banned = new RegExp('#(?:' + [...brandish, 'c8f25a', 'd7ff6a', '86a91a'].join('|') + ')', 'i');
+  const walk = (d, out = []) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'vendor') walk(f, out); } else if (/\.(css|js|html|svg)$/.test(e.name)) out.push(f); } return out; };
+  const files = [...walk(path.join(ROOT, 'web')), ...walk(path.join(ROOT, 'course/engine'))].filter((f) => !/web\/app\/(colors\.css|scene\.js)$/.test(f));
+  const found = files.flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').map((line, i) => (banned.test(line) ? `${path.relative(ROOT, f)}:${i + 1}: ${line.match(banned)[0]}` : null)).filter(Boolean));
+  assert.deepEqual(found, [], 'фирменный цвет записан мимо web/app/colors.css');
+});

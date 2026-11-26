@@ -34,7 +34,7 @@
   css.textContent = `
   .att-chip{position:fixed;left:14px;top:14px;z-index:9000;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;max-width:calc(100vw - 28px);padding:8px 12px;border-radius:18px;background:#17191ef2;color:#f1f2f4;border:1px solid #353841;font:600 13px/1.3 Inter,system-ui,sans-serif;box-shadow:0 8px 24px #0005}
   .att-chip i{width:8px;height:8px;border-radius:50%;background:#8a8fa0;flex:none}.att-chip.on i{background:#8fe39a;box-shadow:0 0 0 4px #8fe39a33}
-  .att-chip button{font:600 12px Inter,system-ui,sans-serif;color:#d7ff6a;background:none;border:0;padding:0 0 0 4px;cursor:pointer;white-space:nowrap}
+  .att-chip button{font:600 12px Inter,system-ui,sans-serif;color:var(--ml-brand-dual-dark);background:none;border:0;padding:0 0 0 4px;cursor:pointer;white-space:nowrap}
   .att-chip span{overflow-wrap:anywhere}
   .att-ov{position:fixed;inset:0;z-index:9500;background:#0b0c10cc;display:grid;place-items:center;padding:16px}
   .att-card{width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:#f4f2ed;color:#20231d;border-radius:20px;padding:24px;font:15px/1.5 Inter,system-ui,sans-serif;box-shadow:0 30px 80px #0007}
@@ -43,14 +43,14 @@
   .att-list button,.att-card .att-go{font:600 15px Inter,system-ui,sans-serif;text-align:left;padding:11px 12px;border-radius:12px;border:1.5px solid #d4d8cb;background:#fff;color:#20231d;cursor:pointer}
   .att-list button:hover{border-color:#20231d}
   .att-card input,.att-card textarea{width:100%;box-sizing:border-box;font:15px Inter,system-ui,sans-serif;padding:11px 12px;border-radius:12px;border:1.5px solid #b9bfae;background:#fff;color:#20231d}
-  .att-card .att-go{background:#253018;color:#edffc4;border-color:#253018;text-align:center;width:100%;margin-top:10px}
+  .att-card .att-go{background:var(--ml-brand);color:var(--ml-on-brand);border-color:var(--ml-brand);text-align:center;width:100%;margin-top:10px}
   .att-card .att-skip{display:block;margin:14px auto 0;background:none;border:0;color:#5d6455;font:13px Inter,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
   .att-err{color:#b4233a;font-size:13px;margin-top:8px;min-height:1em}
   .att-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
   .att-two .att-go{margin-top:0}
-  .att-prep{margin:0 0 6px;padding-left:20px;display:flex;flex-direction:column;gap:10px}.att-prep b{display:block}.att-prep span{display:block;color:#5d6455;font-size:13px}.att-prep a{color:#253018;font-weight:600}
+  .att-prep{margin:0 0 6px;padding-left:20px;display:flex;flex-direction:column;gap:10px}.att-prep b{display:block}.att-prep span{display:block;color:#5d6455;font-size:13px}.att-prep a{color:var(--ml-brand-text-light);font-weight:600}
   .att-card .att-alt{background:#fff;color:#20231d;border-color:#b9bfae}
-  .att-chip.q-wait{border-color:#d7ff6a}.att-chip.q-now{background:#d7ff6a;color:#1b2310;border-color:#d7ff6a}.att-chip.q-now button{color:#1b2310}.att-chip.q-now i{background:#1b2310;box-shadow:none}
+  .att-chip.q-wait{border-color:var(--ml-brand-dual-dark)}.att-chip.q-now{background:var(--ml-brand-dual-dark);color:var(--ml-on-brand-dual-dark);border-color:var(--ml-brand-dual-dark)}.att-chip.q-now button{color:var(--ml-on-brand-dual-dark)}.att-chip.q-now i{background:var(--ml-on-brand-dual-dark);box-shadow:none}
   @media (max-width:420px){.att-list{grid-template-columns:1fr}}
   @media (max-width:760px){.att-chip{top:auto;bottom:14px}}
   .att-my{display:flex;flex-direction:column;gap:10px;max-height:56vh;overflow:auto;margin:6px 0 14px;text-align:left}

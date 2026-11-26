@@ -38,6 +38,7 @@ server/services/learn.js      сервер: хранит ответы (табл�
 web/teacher/course.js         кабинет преподавателя: «Программа курса» блоками, урок с навыками, «Повторение»
 web/me/learn.js               кабинет ученика: тренажёр и «Навыки» (только показ и нажатия)
 course/engine/engine.js       движок презентаций: виды слайдов объяснения stage, points, indent, task (стили: engine.css, «kx-»)
+web/app/colors.css            цвета компании: единственное место, где записан фирменный цвет; его подключают app.css, shell.css, theme.css и engine.css
 web/kit/index.html            просмотр презентации, собранной движком: /kit/?l=start/01; под группу: /kit/?l=html/02&g=группа
 tests/kit/, tests/lesson/learn.test.js, tests/ui/smoke.test.js («тренажёр ученика…»)
 ```

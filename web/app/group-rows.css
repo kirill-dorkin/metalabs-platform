@@ -36,7 +36,7 @@
 .others a{color:inherit}
 .others ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
 @media (max-width:760px){.grow{grid-template-columns:1fr}.gl{grid-template-columns:1fr}.gl-t h3{white-space:normal}}
-.glive { color: var(--t-brand-text, #d7ff6a); font-weight: 700; margin-left: 6px; }
+.glive { color: var(--t-brand-text, var(--lime)); font-weight: 700; margin-left: 6px; }
 .gside{display:flex;flex-direction:column;gap:8px;min-width:0}
 .gcare{font-size:13px;font-weight:700;color:var(--t-warn-text, #ffb86b);text-decoration:none}
 .gcare:hover{text-decoration:underline}

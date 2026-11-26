@@ -767,10 +767,12 @@ async function loadSkills(g) {
 function printCodes(g) {
   const w = window.open('', '_blank');
   if (!w) { toast('Разрешите всплывающие окна для печати карточек'); return; }
+  // окно печати не видит стилей сайта: цвет компании берём у страницы кабинета (web/app/colors.css)
+  const tone = getComputedStyle(document.documentElement), brand = tone.getPropertyValue('--ml-brand').trim() || '#111', onBrand = tone.getPropertyValue('--ml-on-brand').trim() || '#fff';
   const card = (s) => `<div class="c"><b>${esc(s.fullName)}</b><span class="k">${esc(s.pin || '')}</span><small>Код ученика MetaLabs · ${esc(g.title)}. Введите один раз на странице урока на своём телефоне или ноутбуке — дальше урок засчитывается вам сам. Код личный.</small></div>`;
   w.document.write(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Коды учеников · ${esc(g.title)}</title><style>
     body{margin:0;font:14px/1.4 Inter,-apple-system,Segoe UI,sans-serif;color:#111}
-    .top{padding:12px 16px;display:flex;gap:12px;align-items:center;border-bottom:1px solid #ddd}.top button{font:600 14px inherit;padding:8px 14px;border-radius:8px;border:1px solid #111;background:#d7ff6a;cursor:pointer}
+    .top{padding:12px 16px;display:flex;gap:12px;align-items:center;border-bottom:1px solid #ddd}.top button{font:600 14px inherit;padding:8px 14px;border-radius:8px;border:1px solid ${brand};background:${brand};color:${onBrand};cursor:pointer}
     .g{display:grid;grid-template-columns:repeat(3,1fr)}
     .c{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border:1px dashed #999;break-inside:avoid;min-height:120px}
     .k{font:700 30px/1.1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.12em}
