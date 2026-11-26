@@ -3009,6 +3009,7 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 .mn-head small{font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink)}
 .mn-head h2{font:800 22px/1.2 var(--sans);letter-spacing:-.02em;margin:6px 0 0;color:var(--ink)}
 .mn-live{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--line-2)}
+.mn-live[hidden]{display:none} /* нет трансляции — пустой полосы в меню нет (26.11, Кирилл: «что это за линия в меню?») */
 .mn-live.on{border-color:var(--accent);background:var(--accent-soft)}
 .mn-live .live-dot{flex:none}
 .mn-live span{display:grid;gap:2px;flex:1;min-width:0}
@@ -3913,10 +3914,10 @@ body:not(.light) .sc-art{--art-shadow:rgba(0,0,0,.38)}
 .fin-end{max-width:1500px;margin:0 auto;width:100%}
 .fin-list{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-direction:column;gap:10px;text-align:left}
 .fin-list li{display:flex;align-items:stretch;gap:12px;border-radius:18px;background:var(--surface);border:2px solid var(--line);transition:opacity .3s cubic-bezier(.23,1,.32,1)}
-.fin-open{flex:1;min-width:0;display:flex;align-items:flex-start;gap:18px;padding:12px 20px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.fin-open{flex:1;min-width:0;display:flex;align-items:center;gap:18px;padding:12px 20px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .fin-open:disabled{cursor:default}
 .fin-n{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font:800 22px var(--sans)}
-.fin-text{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fin-text{flex:1;display:grid;grid-template-columns:minmax(0,.42fr) minmax(0,.58fr);align-items:center;gap:28px;min-width:0} /* тема слева, главное справа: обе по центру строки, при открытии ничего не сдвигается (26.11, Кирилл: «текст не сверху, а центрируй, номера тоже») */
 .fin-text b{font:700 26px/1.25 var(--sans);color:var(--ink)}
 .fin-gist{font:600 23px/1.3 var(--sans);color:var(--ink)}
 .fin-list li.wait .fin-gist{visibility:hidden} /* место под главное занято сразу: при открытии ничего не сдвигается */
@@ -3926,5 +3927,5 @@ body:not(.light) .sc-art{--art-shadow:rgba(0,0,0,.38)}
 .fin-bar{margin-top:16px;display:flex;flex-direction:column;align-items:center;gap:14px}
 .fin-bar .buttons{justify-content:center}
 .fin-bar .key-hint.off{visibility:hidden}
-.m-flow .fin-text b{font-size:20px}.m-flow .fin-gist{font-size:18px}.m-flow .fin-list li{flex-direction:column}.m-flow .fin-go{align-self:flex-start;margin:0 0 12px 22px}
+.m-flow .fin-text{grid-template-columns:1fr;gap:6px}.m-flow .fin-text b{font-size:20px}.m-flow .fin-gist{font-size:18px}.m-flow .fin-list li{flex-direction:column}.m-flow .fin-go{align-self:flex-start;margin:0 0 12px 22px}
 @media (prefers-reduced-motion:reduce){.fin-list li.open .fin-gist{animation:none}}

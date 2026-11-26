@@ -2396,6 +2396,10 @@ test('шаблоны «без кода» и «компилятор»: фокус
     const [o, n, l] = await fin();
     assert.deepEqual([o, n, l], [k, 1, l0], `итог, шаг ${k}: открыто ${k}, в фокусе одна строка, ничего не сдвинулось`);
   }
+  // 26.11 (Кирилл: «текст не сверху, а центрируй, номера тоже»): в строке итога номер, тема, главное и «К слайду» на одной средней линии
+  assert.ok(await evaluate('[...document.querySelectorAll(".slide.active .fin-list li")].every((li) => { const m = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }; return [".fin-n", ".fin-text b", ".fin-gist", ".fin-go"].every((q) => !li.querySelector(q) || Math.abs(m(li.querySelector(q)) - m(li)) <= 4); })'), 'итог: всё в строке по центру');
+  // 26.11 (Кирилл: «что это за линия в меню?»): без трансляции пустого блока её состояния в меню нет
+  assert.equal(await evaluate('document.getElementById("menuLive").getBoundingClientRect().height'), 0, 'в меню нет пустой полосы');
   // вопрос с кодом: стоит по центру слайда, при ответе разбор занимает своё место и ничего не двигается
   await evaluate('location.hash = "#2"');
   assert.ok(await waitFor('document.querySelector(".slide.active .feedback.pending")'));
