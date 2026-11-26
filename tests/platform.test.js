@@ -326,3 +326,13 @@ test('цвета компании: один файл; мимо него фирм
   const onFill = [...engine.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , b]) => /background:var\(--accent\)/.test(b) && /(?<![\w-])color:#(?:101114|1b2310|101115)\b/.test(b)).map(([, a]) => a.trim());
   assert.deepEqual(onFill, [], 'слайды: тёмный текст на фирменной заливке');
 });
+
+// 26.11 (Кирилл: «серым отвратительно выглядит» — про подпись слайда и подпись под темой): текст, который читают вслух,
+// основным цветом; серый (--muted, --soft) — только для служебных подписей
+test('презентации: подпись слайда и подписи обложки — основным цветом, не серым', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'course', 'engine', 'engine.css'), 'utf8');
+  const bad = [];
+  for (const sel of ['.intro p', '.cover-why', '.cover-copy p', 'body.look-pill .intro p', 'body.look-pill .cover-why'])
+    for (const m of css.matchAll(new RegExp('(^|\\n)' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\{([^}]*)\\}', 'g'))) if (/color:var\(--(muted|soft)\)/.test(m[2])) bad.push(sel + ' {' + m[2] + '}');
+  assert.deepEqual(bad, []);
+});

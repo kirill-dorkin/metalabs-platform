@@ -3,25 +3,6 @@
    по js… прям максимально понятно ученикам»): цели на обложке, разминки голосованием, слайд без кода, у каждой темы
    «Как думаете» → объяснение с подсветкой строк → действие класса; объясняющих слайдов подряд не больше двух. */
 (() => {
-  // Что видит TypeScript и что уходит в браузер: живой пример компилятора
-  const CASES = [
-    { label: 'строка в число', ts: 'let price: number = 250;\nprice = "дорого";', line: 2, err: "Type 'string' is not assignable to type 'number'.", code: 'TS2322', js: 'let price = 250;\nprice = "дорого";', say: 'Объявили число: положить строку не дадут. В JS это стало бы багом «"дорого" * 2 = NaN» где-то через неделю.' },
-    { label: 'опечатка в свойстве', ts: 'const product = { title: "Чай", price: 180 };\nconsole.log(product.prise);', line: 2, err: "Property 'prise' does not exist on type '{ title: string; price: number; }'. Did you mean 'price'?", code: 'TS2551', js: 'const product = { title: "Чай", price: 180 };\nconsole.log(product.prise);', say: 'JS молча вернул бы `undefined`. TypeScript знает, какие свойства есть, и даже подсказывает правильное имя.' },
-    { label: 'не тот аргумент', ts: 'function double(n: number): number {\n  return n * 2;\n}\ndouble("5");', line: 4, err: "Argument of type 'string' is not assignable to parameter of type 'number'.", code: 'TS2345', js: 'function double(n) {\n  return n * 2;\n}\ndouble("5");', say: 'Функция ждёт число. Строку из формы сначала превращаем через `Number()`: урок JS #2.' },
-    { label: 'опечатка в методе', ts: 'const name = "айдай";\nname.toUppercase();', line: 2, err: "Property 'toUppercase' does not exist on type 'string'. Did you mean 'toUpperCase'?", code: 'TS2551', js: 'const name = "айдай";\nname.toUppercase();', say: 'В JS ошибка «toUppercase is not a function» появится только при запуске. Здесь сразу, в редакторе.' },
-    { label: 'может не найтись', ts: 'const ids = [1, 2, 3];\nconst found = ids.find((id) => id > 5);\nconsole.log(found.toFixed(2));', line: 3, err: "'found' is possibly 'undefined'.", code: 'TS18048', js: 'const ids = [1, 2, 3];\nconst found = ids.find((id) => id > 5);\nconsole.log(found.toFixed(2));', say: '`find` может вернуть `undefined` (урок JS #13). TypeScript заставляет это проверить: `if (found)` или `found?.`.' },
-    { label: 'всё правильно', ts: 'function formatPrice(price: number): string {\n  return price + " сом";\n}\nconsole.log(formatPrice(250));', line: 0, err: '', code: '', js: 'function formatPrice(price) {\n  return price + " сом";\n}\nconsole.log(formatPrice(250));', say: 'Ошибок нет. Компилятор стирает типы, и в браузер уходит обычный JavaScript.' },
-  ];
-
-  // Без кода: две картинки из жизни
-  const LIFE = [
-    ['✍️', 'Проверка орфографии', 'Телефон подчёркивает слово с ошибкой, пока вы его пишете. Исправили до отправки, и никто ошибку не увидел.', 'ошибка видна до запуска', 'spell'],
-    ['📦', 'Подписанные коробки', 'На коробке написано «Только книги». Кастрюлю в неё не положат: видно сразу, что внутри должно лежать.', 'let price: number', 'box'],
-  ];
-  const LIFE_CSS = '<style>.rf-cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:24px}'
-    + '.rf{--c:var(--warn);display:flex;flex-direction:column;justify-content:center;gap:16px;padding:26px 30px;border-radius:22px;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--surface))}.rf.box{--c:var(--good)}'
-    + '.rf i{font-style:normal;font-size:64px}.rf b{font-size:34px}.rf p{margin:0;font-size:25px;line-height:1.4}.rf code{align-self:flex-start;font:700 26px var(--mono,monospace);padding:6px 16px;border-radius:12px;background:var(--surface);border:2px solid var(--c)}</style>';
-
   window.LESSON = {
     track: 'ts', n: 1, title: 'Зачем TypeScript и первая настройка', standard: 2,
     methods: [': number', ': string', ': boolean', 'number[]', 'tsc', 'strict', 'unknown'],
@@ -69,21 +50,36 @@
       next: 'объекты: type и interface. Описываем товар, пользователя и заказ.',
     },
 
-    views: {
-      // Без кода: пример из жизни
-      life(s, st, h) {
-        return LIFE_CSS + '<div class="rf-cols">' + LIFE.map(([i, b, p, code, cls]) => '<div class="rf ' + cls + '"><i>' + i + '</i><b>' + h.esc(b) + '</b><p>' + h.esc(p) + '</p><code>' + h.esc(code) + '</code></div>').join('') + '</div>'
-          + '<div class="mem-step">' + h.rich('TypeScript делает с кодом то же самое: у каждой переменной подписано, что в ней лежит, и ошибка подчёркнута, пока вы пишете.') + h.term('type checking — проверка типов') + '</div>';
+    // «Без кода» (шаблон движка scene): три шага, на каждом одна карточка в фокусе, рисунки из библиотеки движка
+    scene: {
+      main: {
+        steps: [
+          { art: 'phone', label: 'Проверка орфографии', text: 'как дила?', from: 195, to: 233, say: 'Телефон подчёркивает слово с ошибкой, пока вы пишете. Исправили до отправки, и никто ошибку не увидел.' },
+          { art: 'box', label: 'Подписанная коробка', tag: 'КНИГИ', say: 'На коробке написано, что в ней лежит. Кастрюлю в коробку для книг не положат: видно сразу.' },
+          { art: 'editor', label: 'TypeScript', tip: 'строка ≠ число', say: 'TypeScript делает с кодом то же: у переменной подписан тип, и ошибка подчёркнута, пока вы пишете.' },
+        ],
+        sum: 'Ошибку видно до запуска, а не у пользователя.',
+        term: 'type checking — проверка типов',
       },
-      // Что видит TypeScript и что уходит в браузер
-      tsc(s, st, h) {
-        const i = Math.max(0, Math.min(st.pick || 0, CASES.length - 1)), c = CASES[i];
-        return '<div class="tc-wrap"><div class="tc-picks"><div class="caps">Пример</div>' + CASES.map((x, k) => '<button class="conv-pick ' + (k === i ? 'on' : '') + '" data-action="conv" data-value="' + k + '">' + h.esc(x.label) + '</button>').join('') + '</div>'
-          + '<div class="tc-main"><div class="tc-col ' + (c.err ? 'bad' : 'good') + '"><div class="pane-heading"><span>main.ts: в редакторе</span><span>' + (c.err ? 'tsc: ошибка' : 'tsc: ✓ 0 ошибок') + '</span></div>' + h.codeWindow(c.ts, { caption: 'main.ts', active: c.line ? [c.line] : [] })
-          + (c.err ? '<div class="tc-err"><b>' + h.esc(c.code) + '</b>' + h.esc(c.err) + '</div>' : '<div class="tc-ok">✓ Типы сходятся, можно запускать</div>') + '</div>'
-          + '<div class="tc-arrow">' + (c.err ? 'код не соберётся,<br>пока не исправим' : 'tsc стирает типы →') + '</div>'
-          + '<div class="tc-col"><div class="pane-heading"><span>main.js: в браузер</span><span>обычный JS</span></div>' + h.codeWindow(c.js, { caption: 'main.js', active: [] }) + '</div>'
-          + '<div class="mem-step tc-say">' + h.rich(c.say) + '</div></div></div>';
+    },
+    // «Компилятор» (шаблон движка compile): у примера три шага — код → что сказал TypeScript и что это значит → что уйдёт в браузер
+    compile: {
+      main: {
+        from: 'main.ts', to: 'main.js', toLabel: 'в браузер', tool: 'TypeScript',
+        cases: [
+          { label: 'строка в число', src: 'let price: number = 250;\nprice = "дорого";', line: 2, code: 'TS2322', err: "Type 'string' is not assignable to type 'number'.",
+            meaning: 'Строку нельзя положить туда, где ждут число.', out: 'let price = 250;\nprice = "дорого";', say: 'В обычном JS ошибку заметили бы позже: "дорого" * 2 даст NaN.' },
+          { label: 'опечатка в свойстве', src: 'const product = { title: "Чай", price: 180 };\nconsole.log(product.prise);', line: 2, code: 'TS2551', err: "Property 'prise' does not exist on type '{ title: string; price: number; }'. Did you mean 'price'?",
+            meaning: 'Свойства prise у объекта нет. TypeScript подсказывает: вы имели в виду price?', out: 'const product = { title: "Чай", price: 180 };\nconsole.log(product.prise);', say: 'Обычный JS молча вывел бы undefined.' },
+          { label: 'не тот аргумент', src: 'function double(n: number) {\n  return n * 2;\n}\ndouble("5");', line: 4, code: 'TS2345', err: "Argument of type 'string' is not assignable to parameter of type 'number'.",
+            meaning: 'Функции дали строку, а её параметр ждёт число.', out: 'function double(n) {\n  return n * 2;\n}\ndouble("5");', say: 'Обычный JS промолчал бы, и строка ушла бы в расчёт.' },
+          { label: 'опечатка в методе', src: 'const name = "айдай";\nname.toUppercase();', line: 2, code: 'TS2551', err: "Property 'toUppercase' does not exist on type 'string'. Did you mean 'toUpperCase'?",
+            meaning: 'У строки нет метода toUppercase: в правильном имени U большая, toUpperCase.', out: 'const name = "айдай";\nname.toUppercase();', say: 'В обычном JS ошибка появилась бы только при запуске.' },
+          { label: 'может не найтись', src: 'const ids = [1, 2, 3];\nconst found = ids.find((id) => id > 5);\nconsole.log(found.toFixed(2));', line: 3, code: 'TS18048', err: "'found' is possibly 'undefined'.",
+            meaning: 'find может ничего не найти и вернуть undefined. Сначала проверьте found.', out: 'const ids = [1, 2, 3];\nconst found = ids.find((id) => id > 5);\nconsole.log(found.toFixed(2));', say: 'В обычном JS программа упала бы при запуске.' },
+          { label: 'всё правильно', src: 'function formatPrice(price: number): string {\n  return price + " сом";\n}\nconsole.log(formatPrice(250));', line: 0, code: '', err: '',
+            meaning: 'Ошибок нет: типы сходятся.', out: 'function formatPrice(price) {\n  return price + " сом";\n}\nconsole.log(formatPrice(250));', say: 'Типы стёрты: в браузер уходит обычный JavaScript.' },
+        ],
       },
     },
 
@@ -133,7 +129,7 @@
         explain: 'Свойства prise нет, получили undefined, а undefined * 2 это NaN. Ни слова об опечатке. TypeScript здесь подсказал бы: «может быть, вы имели в виду price?»', notes: 'Если ошиблись: «undefined умножить на число даёт NaN». Обе разминки про одно: JS молчит, ошибку находим поздно.' },
 
       // ── без кода
-      { self: 'Прежде чем писать код, две картинки из жизни.\n\nТелефон подчёркивает слово с ошибкой, пока вы его пишете: исправляете до отправки.\n\nНа коробке написано, что в ней лежит: положить туда не то не получится. TypeScript делает с кодом то же самое.', type: 'life', id: 'life', tag: 'без кода', section: 'Идея', title: 'Подчеркнуть <em>заранее</em>', lead: 'Ошибку лучше увидеть до отправки, а не после.', minutes: 2,
+      { self: 'Прежде чем писать код, две картинки из жизни.\n\nТелефон подчёркивает слово с ошибкой, пока вы его пишете: исправляете до отправки.\n\nНа коробке написано, что в ней лежит: положить туда не то не получится. TypeScript делает с кодом то же самое.', type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'Подчеркнуть <em>заранее</em>', lead: 'Ошибку лучше увидеть до отправки, а не после.', minutes: 2,
         notes: 'Без кода. Спросите: «что лучше: исправить слово до отправки или извиняться после?» Так и с кодом: до запуска или у пользователя.' },
 
       { self: 'TypeScript это тот же JavaScript, только после имени переменной можно написать тип: `let price: number`.\n\nРедактор следит за типами и подчёркивает ошибку красным сразу, ещё до запуска.\n\nБраузер TypeScript не понимает. Компилятор tsc проверяет типы и стирает их: в браузер уходит обычный JavaScript.', id: 'why', focus: [[1, 2], [3, 3], [5, 7]], type: 'theory', tag: 'тема 1 из 4', section: 'Зачем', title: 'TypeScript = <em>JS + типы</em>', lead: 'Тот же код, только у значений подписан тип.', minutes: 3,
@@ -143,7 +139,7 @@
       { self: 'Проверьте себя: файл main.ts, код ещё не запускали. В слове prise опечатка. Когда TypeScript её покажет?', type: 'quiz', vote: true, tag: 'проверка', section: 'Зачем', title: 'Когда <em>заметим</em>?', lead: 'Файл main.ts, код ещё не запускали.', minutes: 2,
         code: 'const product = { title: "Чай", price: 180 };\nconsole.log(product.prise);', question: 'Когда TypeScript покажет ошибку?', choices: ['Сразу, пока пишем код', 'Только после запуска', 'Не покажет: будет undefined', 'Когда откроем страницу'], correct: 0,
         explain: 'TypeScript знает, какие свойства есть у product, и подчёркивает prise сразу: «Property prise does not exist… Did you mean price?». Он даже подсказывает правильное имя.', notes: 'Голосование. Это главная мысль урока: ошибку видно до запуска.' },
-      { self: 'Слева то, что вы видите в редакторе, справа то, что уйдёт в браузер. Переключайте примеры и на каждом спрашивайте себя: «а что было бы в обычном JS?»\n\nЭти ошибки вы делали на курсе JavaScript: TypeScript ловит их заранее.', id: 'tsc', type: 'tsc', tag: 'компилятор', section: 'Зачем', title: 'Что видит <em>TypeScript</em>', lead: 'Слева редактор, справа файл для браузера.', minutes: 3,
+      { self: 'Слева то, что вы видите в редакторе, справа то, что уйдёт в браузер. Переключайте примеры и на каждом спрашивайте себя: «а что было бы в обычном JS?»\n\nЭти ошибки вы делали на курсе JavaScript: TypeScript ловит их заранее.', id: 'tsc', type: 'compile', demo: 'main', tag: 'компилятор', section: 'Зачем', title: 'Что видит <em>TypeScript</em>', lead: 'Слева редактор, справа файл для браузера.', minutes: 3,
         notes: 'Пройдите примеры. На каждом спрашивайте: «что было бы в JS?» Последний пример без ошибок: типы стёрты, в браузер уходит обычный JS.' },
 
       { self: 'Это новая запись, её ещё не объясняли. Подумайте над каждой карточкой и только потом откройте её: под ответом объяснение.\n\nОшибиться не страшно: когда сначала думаешь сам, объяснение запоминается лучше.', type: 'guess', demo: 'annot', tag: 'как думаете', section: 'Типы', title: 'Будет <em>ошибка</em>?', lead: 'Запись с двоеточием ещё не объясняли. Скажите свой вариант, потом откроем.', minutes: 2,

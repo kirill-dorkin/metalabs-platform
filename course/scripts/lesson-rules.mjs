@@ -17,6 +17,8 @@
 //   прогноз до новой темы          нет «Как думаете» или голосования до первой теории («сначала задача, потом термин»)
 //   обязательные части урока       —                  / нет: разминка, практика «вместе», «сам», «Проверьте себя» (тест), шпаргалка
 //   цели на обложке                —                  / не «что ученик сможет» одним умением (goalProblems ниже; docs/STANDARD.md, «Первый слайд»)
+//   слайд «без кода» (scene)       свой вид (life)    / шагов не 2–4, нет рисунка из библиотеки движка, подписи, фразы или вывода (docs/STANDARD.md §2.6.2)
+//   слайд «компилятор» (compile)   свой вид (tsc)     / у показанной ошибки нет объяснения по-русски (meaning), пример без подписи
 // Исключение — в данных слайда: rules: { allow: ['words'], why: 'причина' }.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -59,6 +61,11 @@ export function goalProblems(goal) {
   if (text.length > 70) out.push(`${text.length} знаков: нужно не длиннее 70, чтобы цель читалась одной строкой`);
   return out;
 }
+
+// Рисунки шаблона «без кода» — названия из библиотеки ART движка презентаций (course/engine/engine.js)
+const ENGINE = path.join(ROOT, 'engine', 'engine.js');
+export const artNames = () => { const t = fs.readFileSync(ENGINE, 'utf8'), a = t.indexOf('const ART = {'), b = t.indexOf('\n};', a); return a < 0 ? [] : [...t.slice(a, b).matchAll(/^  (\w+): \(o\) =>/gm)].map((m) => m[1]); };
+const wordsIn = (t) => String(t || '').replace(/<[^>]*>/g, ' ').split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
 
 export function check(id, L = loadLesson(id)) {
   const out = [];
@@ -106,6 +113,34 @@ export function check(id, L = loadLesson(id)) {
     if (Array.isArray(s.items) && !allowed(s, 'list')) {
       if (s.items.length > 8) add('error', 'list', `слайд ${i + 1}: ${s.items.length} пунктов`, i);
       else if (s.items.length > 5) add('warn', 'list', `слайд ${i + 1}: ${s.items.length} пунктов`, i);
+    }
+  });
+
+  // шаблоны «без кода» и «компилятор» (26.11, Кирилл: «одно ясное действие… визуалом, а не текстом»; «если показываешь ошибку,
+  // объяснялось её значение»): данные проверяются здесь, вид и порядок шагов делает движок
+  const arts = new Set(artNames());
+  slides.forEach((s, i) => {
+    if (s.type === 'life') add('warn', 'scene', `слайд ${i + 1}: «без кода» своим видом — перевести на шаблон движка scene (шаги с рисунками)`, i);
+    if (s.type === 'tsc') add('warn', 'compile', `слайд ${i + 1}: «компилятор» своим видом — перевести на шаблон движка compile`, i);
+    if (s.type === 'scene') {
+      const D = L.scene?.[s.demo || 'main'];
+      if (!D) { add('error', 'scene', `слайд ${i + 1}: нет данных scene.${s.demo || 'main'}`, i); return; }
+      if (D.steps.length < 2 || D.steps.length > 4) add('error', 'scene', `слайд ${i + 1}: шагов ${D.steps.length} — нужно 2–4: одна мысль на шаг, вывод отдельно`, i);
+      D.steps.forEach((x, k) => {
+        if (!arts.has(x.art)) add('error', 'scene', `слайд ${i + 1}, шаг ${k + 1}: рисунка «${x.art}» нет в библиотеке движка (ART в course/engine/engine.js)`, i);
+        if (!x.label || wordsIn(x.label) > 3) add('error', 'scene', `слайд ${i + 1}, шаг ${k + 1}: подпись рисунка — до трёх слов`, i);
+        if (!x.say || wordsIn(x.say) > 25) add('error', 'scene', `слайд ${i + 1}, шаг ${k + 1}: фраза шага — одна мысль, до 25 слов`, i);
+      });
+      if (!D.sum || wordsIn(D.sum) > 15) add('error', 'scene', `слайд ${i + 1}: вывод — одной строкой, до 15 слов`, i);
+    }
+    if (s.type === 'compile') {
+      const D = L.compile?.[s.demo || 'main'];
+      if (!D) { add('error', 'compile', `слайд ${i + 1}: нет данных compile.${s.demo || 'main'}`, i); return; }
+      D.cases.forEach((x, k) => {
+        if (!x.label) add('error', 'compile', `слайд ${i + 1}, пример ${k + 1}: нет подписи`, i);
+        if (!x.meaning) add('error', 'compile', `слайд ${i + 1}, пример ${k + 1}: нет объяснения, что значит ${x.err ? 'ошибка' : 'результат'} (meaning)`, i);
+        if (x.err && !x.line) add('error', 'compile', `слайд ${i + 1}, пример ${k + 1}: у ошибки не указана строка`, i);
+      });
     }
   });
 

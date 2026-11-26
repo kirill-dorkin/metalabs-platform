@@ -2340,6 +2340,52 @@ test('тренажёр ученика с телефона: упражнение,
   } finally { await cdp('Emulation.clearDeviceMetricsOverride'); }
 });
 
+// 26.11 (Кирилл по слайдам TypeScript #1): шаблоны движка «без кода» и «компилятор» — на каждом шаге одна часть в фокусе,
+// раскладка одна на все шаги и примеры («чтобы ничего не прыгало и не дёргалось при смене»); вопрос с кодом по центру слайда
+test('шаблоны «без кода» и «компилятор»: фокус всегда один, при смене шагов и примеров ничего не сдвигается', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const layout = (sel) => `[...document.querySelectorAll(".slide.active ${sel}")].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(","); }).join("|")`;
+  const next = 'document.querySelector(".slide.active [data-action=next-step]").click()';
+  await open('/kit/?l=ts/01#4');
+  assert.ok(await waitFor('document.querySelectorAll(".slide.active .sc-card").length === 3'), '«без кода»: три карточки');
+  await evaluate('document.fonts.ready.then(() => 1)'); await sleep(300); // первый замер — после загрузки шрифтов, а не во время
+  const scene = [];
+  for (let k = 0; k <= 3; k++) {
+    scene.push([await evaluate('document.querySelectorAll(".slide.active .sc-card.is-focus").length'), await evaluate(layout('.sc-card, .sc-say, .sc-wrap > .buttons'))]);
+    assert.equal(await evaluate('[...document.querySelectorAll(".slide.active .sc-art")].every((a) => a.querySelector("svg") && !/\\p{Extended_Pictographic}/u.test(a.textContent))'), true, 'рисунок, а не эмодзи');
+    if (k < 3) { await evaluate(next); await sleep(150); }
+  }
+  assert.deepEqual(scene.map((x) => x[0]), [1, 1, 1, 0], 'в фокусе одна карточка; на выводе в фокусе фраза');
+  assert.equal(new Set(scene.map((x) => x[1])).size, 1, '«без кода»: карточки и фраза на своих местах на всех шагах: ' + scene.map((x) => x[1]).join(' / '));
+  await evaluate('location.hash = "#7"');
+  assert.ok(await waitFor('document.querySelectorAll(".slide.active .conv-pick").length === 6'), '«компилятор»: шесть примеров');
+  const states = [];
+  for (let c = 0; c < 6; c++) {
+    await evaluate(`document.querySelectorAll(".slide.active .conv-pick")[${c}].click()`); await sleep(150);
+    for (let k = 0; k < 3; k++) {
+      states.push([await evaluate('document.querySelectorAll(".slide.active .cp-main .is-focus").length'), await evaluate(layout('.cp-src .code-window, .cp-err, .cp-out .code-window, .cp-say, .cp-wrap > .buttons')), await evaluate('[...document.querySelectorAll(".slide.active .cp-main .code-pre")].map((p) => p.style.fontSize).join()')]);
+      if (k < 2) { await evaluate(next); await sleep(120); }
+    }
+  }
+  assert.ok(states.every((x) => x[0] === 1), 'на каждом шаге в фокусе одна часть');
+  assert.equal(new Set(states.map((x) => x[1] + x[2])).size, 1, '«компилятор»: одна раскладка и один шрифт на 6 примеров и 3 шага');
+  // у показанной ошибки — объяснение по-русски; до своего шага ответ закрыт подсказкой
+  await evaluate('document.querySelectorAll(".slide.active .conv-pick")[0].click()'); await sleep(120);
+  assert.equal(await evaluate('getComputedStyle(document.querySelector(".slide.active .cp-err-in")).visibility'), 'hidden', 'до шага ответ закрыт');
+  await evaluate(next); await sleep(120);
+  assert.match(await evaluate('document.querySelector(".slide.active .cp-err p").innerText'), /Строку нельзя положить туда, где ждут число/);
+  // вопрос с кодом: стоит по центру слайда, при ответе разбор занимает своё место и ничего не двигается
+  await evaluate('location.hash = "#2"');
+  assert.ok(await waitFor('document.querySelector(".slide.active .feedback.pending")'));
+  await sleep(700); // слайд доехал (анимация перехода), только потом замер
+  const before = await evaluate(layout('.quiz-question, .quiz-options, .code-window, .quiz-after .feedback'));
+  const gap = await evaluate('(() => { const s = document.querySelector(".slide.active").getBoundingClientRect(), c = document.querySelector(".slide.active .slide-content"), k = [...c.children]; const top = k[0].getBoundingClientRect().top - s.top, bottom = s.bottom - k[k.length - 1].getBoundingClientRect().bottom; return Math.abs(top - bottom); })()');
+  assert.ok(gap < 120, 'вопрос с кодом по центру слайда: сверху и снизу поровну (разница ' + gap + ')');
+  await evaluate('document.querySelector(".slide.active [data-action=answer]").click()'); await sleep(150);
+  const after = await evaluate(layout('.quiz-question, .quiz-options, .code-window, .quiz-after .feedback'));
+  assert.equal(after, before, 'после ответа ничего не сдвинулось: было ' + before + ', стало ' + after);
+  assert.deepEqual(errors(), []);
+});
+
 // 26.11 (Кирилл по первому слайду TypeScript #1: «на первом слайде всегда писалась тема урока, а не её описание»; «серый цвет
 // отвратительно выглядит»): заголовок обложки — тема урока из его названия во всех видах обложки; описания под ним нет
 test('обложка: заголовок — тема урока, без описания под ним; у TypeScript #1 цели — одно умение словами', { skip: !CHROME && 'нет Chrome' }, async () => {

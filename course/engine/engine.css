@@ -73,7 +73,7 @@ kbd{font:600 13px var(--mono);color:var(--muted);border:1px solid var(--line-2);
 .intro h2{font:800 74px/1.02 var(--sans);letter-spacing:-.04em;margin:20px 0 16px}
 .intro h2 em{font-style:normal;color:var(--accent-ink)}
 body.light .intro h2 em{color:var(--ink);background:linear-gradient(transparent 60%,var(--accent-mark) 60%,var(--accent-mark) 92%,transparent 92%)}
-.intro p{font:500 27px/1.42 var(--sans);color:var(--muted)}
+.intro p{font:500 27px/1.42 var(--sans);color:var(--ink)} /* подпись слайда читают вслух: основным цветом, не серым (26.11, Кирилл) */
 
 /* ── общие блоки ── */
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:44px;flex:1;min-height:0}
@@ -3307,7 +3307,7 @@ body.look-pill .overline b{width:18px;background:var(--pl-line-2)}
 /* ── заголовок в два тона: вторая часть — серая, без маркера ── */
 body.look-pill .intro h2{font:700 70px/1.04 var(--pl-font);letter-spacing:-.035em;margin:22px 0 14px}
 body.look-pill .intro h2 em,body.look-pill.light .intro h2 em{color:var(--muted);background:none}
-body.look-pill .intro p{font:450 26px/1.45 var(--pl-font);color:var(--muted)}
+body.look-pill .intro p{font:450 26px/1.45 var(--pl-font);color:var(--ink)}
 /* ── подписи разделов: обычный шрифт, без ЗАГЛАВНЫХ ── */
 body.look-pill .caps,body.look-pill .pane-heading{font:500 18px/1.2 var(--pl-font);letter-spacing:0;text-transform:none;color:var(--muted)}
 body.look-pill .pane-heading .hl{color:var(--ink)}
@@ -3825,3 +3825,59 @@ body:has(.overlay:not([hidden])) .kit-nav{display:none} /* открыта пан
 .kit-nav button:active{transform:scale(.97)}
 .kit-nav #kitCount{min-width:72px;padding:0 10px;font:600 14px var(--mono);color:var(--soft);font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.kx-sums .kx-ask,.kx-sums .kx-gist,.kx-step-link,.kx-sums li button{transition:none}.kx-m,.kx-new,.kx-row.moved code{animation:none}.kx-tab,.kx-part,.kx-row,.kx-point,.kx-plus>i,.kx-steps button,.kit-nav button{transition:none}.kx-tab:active,.kx-part:active,.kx-row:active,.kit-nav button:active{transform:none}}
+
+/* Вопрос с кодом по центру слайда по вертикали (26.11, Кирилл): блок занимает свою высоту, а не весь слайд; место под разбор
+   держит невидимый текст самого разбора, подсказка «Выберите вариант» стоит поверх него — при ответе ничего не сдвигается */
+.type-quiz .slide-content:has(.quiz-intro+.quiz-grid:not(.plain)){justify-content:center}
+.quiz-intro+.quiz-grid:not(.plain){flex:0 0 auto}
+.feedback.pending,.feedback.held{display:grid}
+.feedback.pending>span,.feedback.held>span{grid-area:1/1}
+.feedback.pending{background:var(--surface-2);border-left-color:var(--line-2)}
+.feedback.pending .fb-text,.feedback .fb-ghost{visibility:hidden}
+.feedback.pending .fb-hint{align-self:center;font-weight:500;color:var(--ink)}
+
+/* ───────── Шаблон «компилятор» (26.11; docs/STANDARD.md §2.6.2): один фокус на шаге, раскладка одна на все примеры и шаги */
+.type-compile .slide-content{justify-content:center} /* содержимого меньше слайда: по центру по вертикали, как вопрос */
+.cp-wrap{flex:0 0 auto;display:flex;flex-direction:column;gap:18px}
+.cp-picks{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.cp-picks .caps{margin-right:6px}
+.cp-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start;min-height:0}
+.cp-left{display:flex;flex-direction:column;gap:16px;min-width:0}
+.cp-col{display:flex;flex-direction:column;gap:10px;min-width:0;transition:opacity .25s cubic-bezier(.23,1,.32,1)}
+.cp-main .code-pre{font-size:21px}
+.cp-col.is-focus .code-window{outline:3px solid var(--accent);outline-offset:4px}
+.cp-col.is-wait{opacity:.35}.cp-col.is-past{opacity:.6}
+.cp-src.show-err .code-line.active-line>span:last-child{text-decoration:underline wavy var(--bad);text-decoration-thickness:2px;text-underline-offset:7px}
+.cp-err{position:relative;min-height:168px;border-radius:16px;padding:18px 22px;border:2px solid var(--line-2);background:var(--surface);transition:opacity .25s cubic-bezier(.23,1,.32,1)}
+.cp-err.bad{background:var(--bad-soft);border-color:var(--bad)}.cp-err.good{background:var(--good-soft);border-color:var(--good)}
+.cp-err.is-focus{outline:3px solid var(--accent);outline-offset:4px}.cp-err.is-past{opacity:.6}
+.cp-err.is-wait{background:var(--surface-2);border:2px dashed var(--line-2)}
+.cp-err.is-wait .cp-err-in{visibility:hidden}
+.cp-wait{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font:600 24px var(--sans);color:var(--ink)}
+.cp-err.is-wait .cp-wait{display:flex}
+.cp-msg{display:flex;gap:12px;align-items:baseline}
+.cp-msg b{flex:none;font:700 16px/1.5 var(--mono);color:var(--on-status);background:var(--bad);padding:1px 10px;border-radius:8px}
+.cp-err.good .cp-msg b{background:var(--good)}
+.cp-msg code{font:500 17px/1.45 var(--mono);color:var(--ink)}
+.cp-err p{margin:12px 0 0;font:650 24px/1.38 var(--sans);color:var(--ink)}
+.cp-say{min-height:2.8em;margin:6px 0 0;font:600 22px/1.4 var(--sans);color:var(--ink)}
+.cp-out.is-wait .cp-say{visibility:hidden}
+.cp-main .is-focus{animation:focus-in .3s cubic-bezier(.23,1,.32,1)}
+.m-flow .cp-main{grid-template-columns:1fr}.m-flow .cp-main .code-pre{font-size:15px}.m-flow .cp-err p{font-size:20px}
+
+/* ───────── Шаблон «без кода» (26.11; docs/STANDARD.md §2.6.2): карточки-рисунки на своих местах с начала, фокус переходит по шагам */
+.sc-wrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:22px}
+.sc-row{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:28px}
+.sc-card{margin:0;min-height:0;display:flex;flex-direction:column;gap:12px;padding:20px 22px;border-radius:24px;background:var(--surface);border:2px solid var(--line);transition:opacity .3s cubic-bezier(.23,1,.32,1)}
+.sc-art{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.sc-art svg{width:100%;height:100%;max-height:320px}
+.sc-card figcaption{font:750 28px/1.2 var(--sans);color:var(--ink);text-align:center}
+.sc-card.is-wait{opacity:.16}.sc-card.is-past{opacity:.45}
+.sc-card.is-focus{border-color:var(--accent);outline:3px solid var(--accent);outline-offset:4px;animation:focus-in .35s cubic-bezier(.23,1,.32,1)}
+.sc-say{min-height:176px;box-sizing:border-box;padding:20px 28px;border-radius:18px;background:var(--surface);border-left:6px solid var(--accent);display:flex;flex-direction:column;justify-content:center;gap:10px}
+.sc-say p{margin:0;font:600 30px/1.35 var(--sans);color:var(--ink);animation:focus-in .35s cubic-bezier(.23,1,.32,1)}
+.sc-say.is-sum p{font-weight:800}
+.m-flow .sc-row{grid-template-columns:1fr}.m-flow .sc-art svg{max-height:200px}.m-flow .sc-say p{font-size:22px}
+@keyframes focus-in{from{opacity:.4}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.cp-main .is-focus,.sc-card.is-focus,.sc-say p{animation:none}.sc-card,.cp-col,.cp-err{transition:none}}
+.m-flow .cp-msg{flex-direction:column;align-items:flex-start;gap:6px}.m-flow .cp-msg b{align-self:flex-start}

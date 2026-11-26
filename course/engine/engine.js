@@ -434,8 +434,14 @@ function quiz(s, st) {
   const hint = following ? 'Ответ покажет преподаватель.' : 'Выберите вариант: появится разбор.';
   // без кода разбор стоит под вариантами в своей рамке: до ответа в ней подсказка, после ответа разбор. Рамка и кнопка «ещё раз»
   // занимают одно и то же место в обоих состояниях
-  const idle = s.code ? '<p class="action-hint">' + hint + '</p>' : '<div class="feedback idle">' + hint + '</div>' + again.replace('class="small-btn"', 'class="small-btn off" disabled tabindex="-1"');
-  const after = '<div class="quiz-after" data-fix="разбор">' + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + '">' + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + '</div>' + again : idle) + '</div>';
+  // вопрос с кодом стоит по центру слайда (26.11, Кирилл: «снизу пустого пространства много… центрировать по вертикали»):
+  // место под разбор занято сразу его же текстом (невидимым), поэтому при ответе ничего не сдвигается
+  const idle = s.code ? '<div class="feedback pending"><span class="fb-hint">' + hint + '</span><span class="fb-text">Не совсем. ' + rich(s.explain) + '</span></div>' + again.replace('class="small-btn"', 'class="small-btn off" disabled tabindex="-1"')
+    : '<div class="feedback idle">' + hint + '</div>' + again.replace('class="small-btn"', 'class="small-btn off" disabled tabindex="-1"');
+  // у вопроса с кодом поле разбора одной высоты до ответа и после, при верном и неверном ответе: высоту держит невидимый
+  // самый длинный вариант текста в той же клетке (иначе блок по центру слайда сдвигается на строку)
+  const ghost = s.code ? '<span class="fb-ghost" aria-hidden="true">Не совсем. ' + rich(s.explain) + '</span>' : '';
+  const after = '<div class="quiz-after" data-fix="разбор">' + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + (s.code ? ' held' : '') + '">' + (s.code ? '<span class="fb-text">' : '') + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + (s.code ? '</span>' + ghost : '') + '</div>' + again : idle) + '</div>';
   const bar = pollBar(s, st);
   const my = pollMine(st);
   const n = s.choices.length, cols = n === 3 ? 3 : 2; // варианты без кода стоят плитками во всю ширину слайда: четыре это два ряда по два
@@ -1026,6 +1032,72 @@ function taskView(s, st) {
     + (s.check ? '<div class="kx-card" data-fix="готово"><div class="caps">' + esc(s.checkTitle || 'Готово, когда') + '</div><p>' + kxText(s.check) + '</p></div>' : '')
     + (s.minutes ? '<div class="kx-timer" data-fix="таймер"><div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>' : '') + '</div></div></div>';
 }
+// ───────── Шаблон «компилятор» (26.11, Кирилл: «шаблонным… чтобы ничего не прыгало и не дёргалось при смене… если показываешь
+// ошибку, объяснялось её значение… чтобы фокус был всегда один»; правила — docs/STANDARD.md §2.6.2).
+// Данные урока: L.compile[demo] = { from, to, toLabel, tool, cases: [{ label, src, line, code, err, meaning, out, say }] }.
+// У примера три шага, у каждого один фокус: код в редакторе → что сказал инструмент и что это значит → что уйдёт дальше.
+// Раскладка одна на все примеры и шаги: окна кода одной высоты (по самому длинному коду), поле ошибки и строка под
+// результатом заняты заранее; не открытое ещё стоит бледным или закрыто подсказкой «Что скажет …?»
+function compileView(s, st) {
+  const D = L.compile[s.demo || 'main'], i = Math.max(0, Math.min(st.pick || 0, D.cases.length - 1)), c = D.cases[i], k = Math.min(st.step || 0, 2);
+  const rows = Math.max(...D.cases.flatMap((x) => [x.src, x.out]).map((t) => String(t).split('\n').length));
+  const pad = (t) => t + '\n'.repeat(rows - String(t).split('\n').length);
+  const part = (n) => (k === n ? ' is-focus' : k < n ? ' is-wait' : ' is-past');
+  return '<div class="cp-wrap"><div class="cp-picks"><div class="caps">Пример</div>' + D.cases.map((x, n) => '<button class="conv-pick' + (n === i ? ' on' : '') + '" data-action="conv" data-value="' + n + '">' + esc(x.label) + '</button>').join('') + '</div>'
+    + '<div class="cp-main" data-chars="' + Math.max(...D.cases.flatMap((x) => [x.src, x.out]).flatMap((t) => String(t).split('\n')).map((l) => l.length)) + '"><div class="cp-left">'
+    + '<div class="cp-col cp-src' + part(0) + (k >= 1 && c.err ? ' show-err' : '') + '"><div class="pane-heading"><span>' + esc(D.from) + ': в редакторе</span></div>' + codeWindow(pad(c.src), { caption: D.from, active: k >= 1 && c.line ? [c.line] : [] }) + '</div>'
+    + '<div class="cp-err' + part(1) + (c.err ? ' bad' : ' good') + '" data-fix="ошибка"><div class="cp-err-in"><div class="cp-msg">' + (c.err ? '<b>' + esc(c.code) + '</b><code>' + esc(c.err) + '</code>' : '<b>✓</b><code>0 ошибок</code>') + '</div><p>' + rich(c.meaning) + '</p></div><span class="cp-wait">Что скажет ' + esc(D.tool || 'компилятор') + '?</span></div>'
+    + '</div><div class="cp-col cp-out' + part(2) + '"><div class="pane-heading"><span>' + esc(D.to) + ': ' + esc(D.toLabel || 'в браузер') + '</span></div>' + codeWindow(pad(c.out), { caption: D.to, active: [] }) + '<p class="cp-say">' + rich(c.say) + '</p></div>'
+    + '</div>' + stepButtons(k, 3) + '</div>';
+}
+// ───────── Шаблон «без кода» (26.11, Кирилл: «нужно, чтобы всегда было одно ясное действие… поочерёдно фокус плавно перемещался
+// и тема без кода раскрывалась… не текстом, а визуалом… аппликация продуманная… гибко»; правила — docs/STANDARD.md §2.6.2).
+// Данные урока: L.scene[demo] = { steps: [{ art, label, say, ...параметры рисунка }], sum, term }. Карточки стоят на своих местах
+// с начала (ничего не сдвигается): ещё не открытые бледные, текущая в фокусе, пройденные приглушены. Внизу одна фраза к текущему
+// шагу; последний шаг — вывод одной строкой и термин. Рисунок — из библиотеки ART (ниже), а не эмодзи
+function sceneView(s, st) {
+  const D = L.scene[s.demo || 'main'], n = D.steps.length, k = Math.min(st.step || 0, n), done = k === n;
+  const card = (x, i) => '<figure class="sc-card' + (done ? ' is-done' : i === k ? ' is-focus' : i < k ? ' is-past' : ' is-wait') + '"><div class="sc-art">' + (ART[x.art] ? ART[x.art](x) : '') + '</div><figcaption>' + esc(x.label) + '</figcaption></figure>';
+  return '<div class="sc-wrap" style="--n:' + n + '"><div class="sc-row">' + D.steps.map(card).join('') + '</div>'
+    + '<div class="sc-say' + (done ? ' is-sum' : '') + '" data-fix="фраза"><p>' + rich(done ? D.sum : D.steps[k].say) + '</p>' + (done && D.term ? term(D.term) : '') + '</div>'
+    + stepButtons(k, n + 1) + '</div>';
+}
+// Библиотека рисунков «аппликацией» для шаблона «без кода»: плоские детали в два слоя (деталь и её тень со сдвигом), как
+// бумажная аппликация; цвета — фирменный из colors.css и тёплые материалы, как у дома ученика (web/app/house.js).
+// Новый рисунок — новая функция здесь по тем же правилам (docs/STANDARD.md §2.6.2), урок только называет его и даёт подписи
+const SHADOW = '#d9d3c6', PAPER = '#fffdf8', INKC = '#2b2742', REDC = '#e0525a', CARDB = '#e2b27a', CARDB_D = '#cf9c63', CARDB_T = '#eec58f';
+const svgT = (x, y, t, o = {}) => '<text x="' + x + '" y="' + y + '" font-size="' + (o.size || 18) + '" font-weight="' + (o.w || 600) + '" font-family="' + (o.mono ? 'ui-monospace,Menlo,monospace' : 'Inter,system-ui,sans-serif') + '" fill="' + (o.fill || INKC) + '"' + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') + '>' + esc(t) + '</text>';
+const wavy = (x0, x1, y, color = REDC) => { let d = 'M' + x0 + ' ' + y; for (let x = x0; x < x1; x += 8) d += ' q2 -4 4 0 t4 0'; return '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2.6" stroke-linecap="round"/>'; };
+const ART = {
+  // телефон: сообщение, в котором неверное слово подчёркнуто волной
+  phone: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+    + '<rect x="131" y="17" width="146" height="236" rx="28" fill="' + SHADOW + '"/><rect x="124" y="10" width="146" height="236" rx="28" fill="#3a3550"/>'
+    + '<rect x="134" y="30" width="126" height="196" rx="14" fill="' + PAPER + '"/>'
+    + '<rect x="146" y="58" width="96" height="40" rx="14" style="fill:var(--ml-brand)"/>' + svgT(158, 84, o.hello || 'Привет!', { fill: '#fff', size: 17 })
+    + '<rect x="146" y="110" width="104" height="40" rx="14" fill="#ece8f6"/>' + svgT(158, 136, o.text || 'как дила?', { size: 17 }) + wavy(o.from || 195, o.to || 233, 143)
+    + '<rect x="146" y="168" width="104" height="44" rx="10" fill="#f1eee8"/><circle cx="162" cy="182" r="4" fill="#cfc8bb"/><circle cx="178" cy="182" r="4" fill="#cfc8bb"/><circle cx="194" cy="182" r="4" fill="#cfc8bb"/><circle cx="210" cy="182" r="4" fill="#cfc8bb"/><circle cx="226" cy="182" r="4" fill="#cfc8bb"/><rect x="160" y="194" width="72" height="8" rx="4" fill="#cfc8bb"/>'
+    + '</svg>',
+  // подписанная коробка: на ней написано, что внутри; чужой предмет рядом перечёркнут
+  box: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+    + '<rect x="58" y="104" width="190" height="136" rx="8" fill="' + SHADOW + '" transform="translate(7 7)"/>'
+    + '<rect x="58" y="104" width="190" height="136" rx="8" fill="' + CARDB + '"/><rect x="58" y="104" width="190" height="16" fill="' + CARDB_D + '"/>'
+    + '<rect x="84" y="64" width="22" height="48" rx="3" style="fill:var(--ml-brand)"/><rect x="110" y="72" width="18" height="40" rx="3" fill="#2fa77d"/><rect x="132" y="60" width="20" height="52" rx="3" fill="#f2b84b"/>'
+    + '<polygon points="58,104 34,82 140,82 153,104" fill="' + CARDB_T + '"/><polygon points="248,104 272,82 166,82 153,104" fill="' + CARDB_T + '"/>'
+    + '<rect x="96" y="150" width="114" height="46" rx="8" fill="' + PAPER + '"/>' + svgT(153, 181, o.tag || 'КНИГИ', { size: 22, w: 800, anchor: 'middle' })
+    + '<ellipse cx="320" cy="214" rx="46" ry="12" fill="' + SHADOW + '"/><rect x="282" y="158" width="76" height="54" rx="10" fill="#9aa3b5"/><rect x="276" y="152" width="88" height="12" rx="6" fill="#b8c0cf"/><rect x="358" y="172" width="26" height="8" rx="4" fill="#7d8698"/>'
+    + '<circle cx="320" cy="140" r="26" fill="' + PAPER + '" stroke="' + REDC + '" stroke-width="7"/><path d="M302 122 L338 158" stroke="' + REDC + '" stroke-width="7" stroke-linecap="round"/>'
+    + '</svg>',
+  // редактор кода: строка с ошибкой подчёркнута волной, рядом короткая подсказка редактора
+  editor: (o) => { const lines = o.lines || ['let price: number = 250;', 'price = "дорого";'], bad = o.bad || [2, 8, 16];
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="27" y="35" width="356" height="196" rx="16" fill="' + SHADOW + '"/><rect x="20" y="28" width="356" height="196" rx="16" fill="' + PAPER + '"/>'
+      + '<rect x="20" y="28" width="356" height="34" rx="16" fill="#ece8f6"/><rect x="20" y="46" width="356" height="16" fill="#ece8f6"/>'
+      + '<circle cx="42" cy="45" r="5" fill="#ef6b6b"/><circle cx="58" cy="45" r="5" fill="#f2b84b"/><circle cx="74" cy="45" r="5" fill="#46c08a"/>'
+      + lines.map((l, i) => svgT(40, 100 + i * 34, (i + 1) + '', { mono: true, size: 16, w: 500, fill: '#9a96ad' }) + svgT(66, 100 + i * 34, l, { mono: true, size: 18, w: 500 })).join('')
+      + wavy(66 + bad[1] * 10.8, 66 + bad[2] * 10.8, 100 + (bad[0] - 1) * 34 + 8)
+      + '<rect x="' + (66 + bad[1] * 10.8 - 6) + '" y="' + (100 + (bad[0] - 1) * 34 + 22) + '" width="168" height="34" rx="8" fill="' + REDC + '"/>' + svgT(66 + bad[1] * 10.8 + 6, 100 + (bad[0] - 1) * 34 + 45, o.tip || 'строка ≠ число', { fill: '#fff', size: 16 })
+      + '</svg>'; },
+};
 // Перерыв: большой таймер и время, когда продолжаем. Обратный отсчёт видно с любого места в классе; время возвращения нужно тем,
 // кто вышел из класса и отсчёта не видит. Больше на слайде ничего нет
 const timeAt = (ms) => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -1092,7 +1164,7 @@ setInterval(() => {
 
 // ───────── Рендер
 const STEPPED = { run: 'run', memory: 'memory', tree: 'tree', dom: 'dom', page: 'page' };
-const maxStep = (s) => (s.type === 'end' ? (L.end && L.end.kit && !SELF ? L.end.items.length : 0) : s.type === 'theory' && s.focus ? s.focus.length - 1 : STEPPED[s.type] ? L[STEPPED[s.type]][s.demo].steps.length - 1 : s.type === 'trace' ? s.trace.rows.length - 1 : s.type === 'belt' ? beltRun(L.belt[s.demo]) + 2 : s.steps ? s.steps - 1 : 0);
+const maxStep = (s) => (s.type === 'compile' ? 2 : s.type === 'scene' ? L.scene[s.demo || 'main'].steps.length : s.type === 'end' ? (L.end && L.end.kit && !SELF ? L.end.items.length : 0) : s.type === 'theory' && s.focus ? s.focus.length - 1 : STEPPED[s.type] ? L[STEPPED[s.type]][s.demo].steps.length - 1 : s.type === 'trace' ? s.trace.rows.length - 1 : s.type === 'belt' ? beltRun(L.belt[s.demo]) + 2 : s.steps ? s.steps - 1 : 0);
 // окна-страницы (iframe) пересоздаются при каждой отрисовке: пока страница не загрузилась, окно прозрачно
 // (под ним фон окна в цвет темы) — без белой вспышки при «Показать решение» и смене слайда
 function fadeFrames(root) {
@@ -1233,6 +1305,7 @@ function render(isNavigation) {
     quiz: () => quiz(s, st), theory: () => theoryView(s, st), cards: () => cardsView(s), run: () => runView(s, st), memory: () => memoryView(s, st),
     tree: () => treeView(s, st), dom: () => domView(s, st), page: () => pageView(s, st), guess: () => guessView(s, st), lab: () => labView(s, st), bugs: () => bugsView(s, st),
     play: () => playView(s, st), machine: () => machineView(s, st), trace: () => traceView(s, st), belt: () => beltView(s, st), practice: () => practice(s, st), glossary: () => glossaryView(), summary: () => summaryView(s), try: () => tryView(s, st),
+    compile: () => compileView(s, st), scene: () => sceneView(s, st),
     stage: () => stageView(s, st), points: () => pointsView(s, st), indent: () => indentView(s, st), task: () => taskView(s, st), rest: () => restView(s, st),
   };
   let content;
@@ -1407,6 +1480,9 @@ function fitCode() {
   const inStack = (pre) => { const st = pre.closest('.code-stack'); return st && st.querySelectorAll('.code-pre').length > 1; };
   stage.querySelectorAll('.code-pre').forEach((pre) => {
     if (inStack(pre)) return; // стопку окон подгоняем ниже — целиком
+    // шаблон «компилятор»: один размер на все примеры и оба окна — по самой длинной строке всех примеров, иначе при смене примера всё прыгает
+    const cp = pre.closest('.cp-main');
+    if (cp) { pre.style.fontSize = Math.max(16, Math.min(26, Math.floor((pre.clientWidth - 76) / ((Number(cp.dataset.chars) || 40) * 0.62)))) + 'px'; return; }
     const max = preMax(pre);
     let lo = pre.closest('.bugs3') ? 14 : 16, hi = max; // «Почему не так»: две колонки кода под карточкой — можно чуть мельче
     pre.style.overflow = '';
