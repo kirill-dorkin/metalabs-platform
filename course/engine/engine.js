@@ -135,6 +135,7 @@ document.querySelector('.viewport').insertAdjacentHTML('beforeend', '<div class=
 // ───────── Режим «Пройти урок самому» (?self): пояснение к каждому слайду рядом со слайдом
 let SELF = false;
 const LID = L.track + '/' + String(L.n).padStart(2, '0');
+const KIT_PAGE = location.pathname.startsWith('/kit'); // страница собранной движком презентации учителя: /kit/?l=…
 const MAT = '/' + LID + '/materials/'; // файлы урока: шпаргалка, практика, домашнее задание
 // включается по ?self или у ученика на трансляции, когда преподаватель отпустил на практику (без перезагрузки)
 function selfOn() {
@@ -2302,18 +2303,20 @@ async function liveStart(noGroup) {
       const box = document.getElementById('liveContent');
       box.innerHTML = '<div class="live-state on"><b>Для какой группы урок?</b><span>По ссылке группы — голосование с устройств, посещаемость, автопроверка практики. Ссылку группы потом можно вставить в CRM.</span></div>'
         + '<div class="live-groups">' + list.map((g) => '<button type="button" class="live-act" data-group="' + esc(g.id) + '">' + esc(g.title) + '</button>').join('') + '</div>'
-        + '<button type="button" class="live-act sec" id="liveNoGroup">Без группы — только показать слайды</button>';
+        + (KIT_PAGE ? '' : '<button type="button" class="live-act sec" id="liveNoGroup">Без группы — только показать слайды</button>'); // собранную презентацию движок собирает под группу
       document.getElementById('liveOverlay').hidden = false;
       box.onclick = async (e) => {
         const b = e.target.closest('[data-group]');
         if (e.target.id === 'liveNoGroup') { box.onclick = null; liveRoom = null; liveStart(true); return; }
         if (!b) return;
         try {
-          const r = await liveFetch('/api/live/create', 'POST', { lesson: LID, group: b.dataset.group });
+          // из собранной движком презентации (/kit/) трансляция запоминает её: по ссылке трансляции у учителя и учеников тот же
+          // набор слайдов; из обычной презентации — kit: null, трансляция идёт по обычной (26.11, Кирилл)
+          const r = await liveFetch('/api/live/create', 'POST', { lesson: LID, group: b.dataset.group, kit: KIT_PAGE ? { budget: QS.get('budget') || '', extra: QS.get('extra') || '', part: QS.get('part') || '', from: QS.get('from') || '' } : null });
           const d = await r.json();
           if (!r.ok) { if (d.reason === 'program') liveBlocked(d.error); else notify(d.error || 'Не получилось'); return; }
           try { sessionStorage.removeItem(LIVE_KEY); } catch (err) { /* */ }
-          location.href = location.pathname + '?live=' + d.code + location.hash; // ссылка группы: пульт этой группы, «Начать трансляцию»
+          location.href = (KIT_PAGE ? '/' + LID + '/' : location.pathname) + '?live=' + d.code + location.hash; // ссылка группы: пульт этой группы, «Начать трансляцию»
         } catch (err) { notify('Нет связи с сервером'); }
       };
       return;
@@ -2513,7 +2516,8 @@ else checkTeacher();
 async function checkTeacher() {
   // урок, собранный движком-конструктором (страница /kit/, её отдаёт сервер только преподавателю): вид преподавателя
   // с заметками к слайдам, но без трансляции: вести урок по собранной презентации пока нельзя
-  if (L.kit) {
+  // по ссылке трансляции (?live=) собранная презентация идёт обычным путём трансляции: пульт, голосования, посещаемость
+  if (L.kit && !QS.get('live')) {
     TEACHER = true; document.body.classList.add('is-teacher', 'is-kit'); presInit(); selfOff();
     // узкое окно (телефон, боковая панель): нижней панели со стрелками там нет, поэтому свои две кнопки.
     // «Дальше» сначала листает состояния слайда, потом переходит к следующему: весь урок проходится одной кнопкой.

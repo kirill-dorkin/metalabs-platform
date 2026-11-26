@@ -2599,7 +2599,7 @@ body.m-flow{overflow-x:hidden;background:var(--bg);min-height:100vh;min-height:1
 .m-flow .guess-card{min-height:0}
 /* ───────── Роли: кнопки преподавателя видны только после входа в кабинет */
 body:not(.is-teacher) #notesBtn,body:not(.is-teacher) #safeBtn,body:not(.is-teacher) #liveBtn,body:not(.is-teacher) #liveChip{display:none!important}
-body.is-kit #liveBtn,body.is-kit #liveChip{display:none!important} /* просмотр урока, собранного движком-конструктором: трансляции нет */
+/* 26.11: по собранной движком презентации тоже можно вести трансляцию — кнопка «Трансляция» видна и на /kit/ */
 /* ───────── Подпись разработчика: видно, но не бросается в глаза */
 .bar-mid{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
 .ms-credit{font:500 14px var(--sans);color:var(--muted);opacity:.75;text-decoration:none;letter-spacing:.01em;white-space:nowrap}

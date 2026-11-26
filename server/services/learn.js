@@ -356,7 +356,9 @@ export async function reviewDeckScript(groupId, examId, part) {
 //   from: занятие продолжает тему с этого навыка (на прошлом занятии до него не дошли)
 //   part: 'extra' второе занятие урока (дополнительные навыки), 'all' весь урок; без него первое занятие: обязательные навыки
 //   extras: дополнительные навыки, которые учитель поставил в это занятие (через запятую)
-export async function deckScript(lessonId, { budget, group, from, part, extras = '', base: site = '' } = {}, now = Date.now()) {
+// Собранная движком презентация урока (данные): её показывает учитель на /kit/ и её же хранит трансляция, чтобы у учителя
+// и учеников был один и тот же набор слайдов (26.11, Кирилл: «нужно, чтобы и трансляцию я мог по этой презентации вести»)
+export async function deckData(lessonId, { budget, group, from, part, extras = '', base: site = '' } = {}, now = Date.now()) {
   const P = await pack();
   let opts = { extras: String(extras || '').split(',').filter((id) => P.skills[id]?.extra), budget: Number(budget) > 0 ? Number(budget) : undefined, ...(P.lessons[lessonId]?.skills.includes(from) ? { from } : {}), ...(part === 'extra' || part === 'all' ? { part } : {}) };
   if (group && P.lessons[lessonId]) {
@@ -375,11 +377,20 @@ export async function deckScript(lessonId, { budget, group, from, part, extras =
     q.make();
     x.slide.qr = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
   }
-  const base = d.from ? lessonSource(d.from, 'full') : '';
+  return d;
+}
+// Ученику во время объяснения — без ответов, как у обычной презентации (server/slides/strip-answers.js): у вопроса нет верного
+// варианта и разбора, у «Заполните пропуски» нет решения, заметок учителя нет. Ответ приходит с нажатием учителя (снимок трансляции)
+const forStudent = (x) => { if (!x.slide) return x; const s = { ...x.slide }; delete s.notes; delete s.self;
+  if (s.type === 'quiz') { s.correct = -1; s.explain = ''; } if (s.type === 'try') s.answer = ''; return { ...x, slide: s }; };
+// Текст презентации для страницы: учителю целиком (variant 'full'), ученику во время объяснения без ответов ('live')
+export function deckScriptOf(d, lessonId, variant = 'full') {
+  const base = d.from ? lessonSource(d.from, variant) : '';
   if (base == null) return null;
+  const slides = variant === 'live' ? d.slides.map(forStudent) : d.slides;
   return `${base}
 ;(() => { // сборка движка-конструктора: урок ${lessonId}
-  const D = ${JSON.stringify({ meta: d.meta, slides: d.slides })};
+  const D = ${JSON.stringify({ meta: d.meta, slides })};
   const L = window.LESSON || (window.LESSON = {});
   const old = L.slides || [];
   for (const k of ['views', 'practice']) L[k] = L[k] || {};
@@ -393,6 +404,10 @@ export async function deckScript(lessonId, { budget, group, from, part, extras =
   Object.assign(L, D.meta, { kit: true });
 })();
 `;
+}
+export async function deckScript(lessonId, opts = {}, now = Date.now()) {
+  const d = await deckData(lessonId, opts, now);
+  return d ? deckScriptOf(d, lessonId, 'full') : null;
 }
 
 // Отчёт методиста: что мешает каждому уроку соответствовать стандарту

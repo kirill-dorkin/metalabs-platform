@@ -2421,7 +2421,7 @@ test('презентация урока, собранная движком: пе
   const walk = async (lesson, count) => {
     await open('/kit/?l=' + lesson);
     assert.ok(await waitFor(`document.querySelector(".slide.active")?.getAttribute("aria-label") === "Слайд 1 из ${count}"`), `${lesson}: открылась, слайдов ${count}`);
-    assert.ok(await evaluate('document.body.classList.contains("is-kit") && getComputedStyle(document.getElementById("liveBtn")).display === "none"'), `${lesson}: вид преподавателя, кнопки трансляции нет`);
+    assert.ok(await evaluate('document.body.classList.contains("is-kit") && getComputedStyle(document.getElementById("liveBtn")).display !== "none"'), `${lesson}: вид преподавателя, по нему можно вести трансляцию (26.11)`);
     const seen = [];
     for (let n = 1; n <= count; n++) {
       await evaluate(`location.hash = "#${n}"`);

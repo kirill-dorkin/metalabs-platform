@@ -140,7 +140,19 @@ export function createApi() {
   const LV = express.Router();
   // страна запроса — заголовок Vercel (на сайте); локально и в тестах его нет — VPN не распознаётся
   const geoOf = (req) => ({ country: String(req.headers['x-vercel-ip-country'] || '').toUpperCase().slice(0, 2) });
-  LV.post('/start', requireTeacher, wrap(async (req, res) => res.json(await live.start(req.body?.lesson, req.body?.state))));
+  // трансляция из презентации, собранной движком (26.11): body.kit = { budget, extra, part, from } — как у страницы /kit/.
+  // Презентация собирается под группу трансляции и хранится в ней: по ссылке трансляции у учителя и учеников один набор
+  // слайдов. Явное kit: null (запуск из обычной презентации) возвращает обычную. Без поля kit (ссылка из кабинета) — не трогаем
+  async function kitDeckFor(req, room) {
+    if (!req.body || !('kit' in req.body)) return;
+    const k = req.body.kit;
+    if (!k) { await live.setDeck(room.code, null); return; }
+    const d = await learn.deckData(room.lesson, { budget: k.budget, extras: k.extra, part: k.part, from: k.from, group: room.group || undefined, base: `${req.protocol}://${req.get('host')}` });
+    if (!d) throw new HttpError(404, 'Урок не собирается движком');
+    await live.setDeck(room.code, d);
+    room.kit = true;
+  }
+  LV.post('/start', requireTeacher, wrap(async (req, res) => { const r = await live.start(req.body?.lesson, req.body?.state); await kitDeckFor(req, r); res.json(r); }));
   // посещаемость: ученик по ссылке группы — кто в группе, «я здесь» раз в 30 с, «не смогу быть».
   // Лимиты «на адрес» — с запасом на класс: в Wi-Fi школы все ученики выходят с одного адреса (подбор кода ученика ограничен отдельно)
   LV.get('/:code/who', wrap(async (req, res) => res.json(await attendance.who(req.params.code, req.query.device))));
@@ -189,7 +201,9 @@ export function createApi() {
     if (req.body?.group) await program.assertLink(req.body.group, req.body.lesson);
     // пройденный урок группы — ссылка сразу «сам» (16.11: трансляцию пройденного урока не запустить, ссылка ждала бы вечно)
     const passed = req.body?.group ? await program.isPassed(req.body.group, req.body.lesson) : false;
-    res.json(await live.create(req.body?.lesson, undefined, passed ? 'closed' : 'ready', req.body?.group || null));
+    const r = await live.create(req.body?.lesson, undefined, passed ? 'closed' : 'ready', req.body?.group || null);
+    await kitDeckFor(req, r);
+    res.json(r);
   }));
   // ученик по ссылке урока группы: запись урока, когда преподаватель её добавил (без входа — как сам урок)
   LV.get('/:code/recording', wrap(async (req, res) => res.json(await recordings.forRoom(req.params.code))));
@@ -359,6 +373,8 @@ export function createApi() {
     let a;
     try { a = await live.slidesAccess(id, String(req.query.k || ''), await isTeacher(req)); }
     catch (e) { if (e.status === 403 || e.status === 400) return res.status(200).send('window.LESSON_ACCESS = { denied: true };'); throw e; }
+    const deck = await live.deckOf(a.access.code); // трансляция по собранной движком презентации: тот же набор слайдов у всех
+    if (deck) { const kitFile = learn.deckScriptOf(deck, id, a.variant); if (kitFile) return res.send(kitFile + '\nwindow.LESSON_ACCESS = ' + JSON.stringify(a.access) + ';'); }
     const file = lessonSource(id, a.variant);
     if (!file) return res.status(200).send('window.LESSON_ACCESS = { denied: true, missing: true };');
     res.send(file + (await warmupFor(id, a)) + '\nwindow.LESSON_ACCESS = ' + JSON.stringify(a.access) + ';');

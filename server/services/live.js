@@ -139,6 +139,18 @@ export async function passedRooms(groupId, lessonIds) {
 
 // Кому какой урок отдать: преподавателю — полный; ученику — только по ссылке этого урока.
 // Пока урок не начался или идёт объяснение — версия без ответов (ответ придёт вместе с нажатием преподавателя).
+// Трансляция по собранной движком презентации: её данные хранятся в трансляции (снимок на момент запуска), по ссылке
+// трансляции сервер отдаёт её, а не обычную презентацию урока. null — обычная презентация
+export async function setDeck(code, deck) {
+  const r = await (await getDb()).run('UPDATE live_rooms SET deck = ? WHERE code = ?', [deck ? JSON.stringify(deck) : null, String(code)]);
+  if (!r.changes) throw new HttpError(404, 'Трансляция не найдена');
+}
+export async function deckOf(code) {
+  if (!code) return null;
+  const row = await (await getDb()).get('SELECT deck FROM live_rooms WHERE code = ?', [String(code)]);
+  return row?.deck ? JSON.parse(row.deck) : null;
+}
+
 export async function slidesAccess(lessonId, code, teacher) {
   const id = checkLesson(lessonId);
   let room = null;
