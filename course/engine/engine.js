@@ -832,6 +832,16 @@ function bugsView(s, st) {
     + '<div class="bug-main"><div class="bug-col"><div class="caps bad-cap">✗ С ошибкой</div>' + codeBlock(b.bad, { lang: b.lang, caption: cap }) + '</div>'
     + (open ? fixCol : '<div class="bug-hidden"><p>' + (following ? 'Почему не работает? Исправление покажет преподаватель.' : SELF ? 'Почему не работает? Ответьте сами.' : 'Почему не работает? Ответьте вслух.') + '</p><button class="primary" data-action="bug" data-value="' + i + '">Показать исправление</button></div>') + '</div></div>';
 }
+// Шаги работы над заданием по умолчанию — по направлению: проекты TypeScript, Node.js, NestJS запускают npm start, React — npm run dev,
+// HTML и JavaScript открывают в браузере. Урок может задать свои шаги (practice.flow)
+const RUN = { ts: 'npm start', node: 'npm start', nest: 'npm start', react: 'npm run dev' };
+function practiceFlow(joint) {
+  const run = RUN[L.track];
+  if (joint && !SELF) return ['Группа подсказывает: <b>что пишем</b> в этом шаге?', 'Преподаватель пишет код → <b>Ctrl+S</b>', 'До ' + (run ? '<b>' + run + '</b>' : '<b>F5</b>') + ' все говорят: <b>что выведет?</b> Сверяем с «Проверкой»'];
+  return run
+    ? ['Скачайте задание и откройте папку в <b>VS Code</b>', 'В терминале VS Code один раз: <b>npm install</b>', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>' + run + '</b> → сверьте с «Проверкой»']
+    : ['Скачайте задание и откройте папку в <b>VS Code</b>', 'Откройте <b>index.html</b> в браузере, консоль: <b>F12 → Console</b>', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверьте с «Проверкой»'];
+}
 function practice(s, st) {
   const p = L.practice[s.practice], joint = s.practice === 'joint';
   pcheckLoad();
@@ -840,14 +850,16 @@ function practice(s, st) {
   return '<div class="practice-layout"><div class="task-list"><div class="pane-heading">Шаг → что пишем → ' + (joint ? 'повторяем / новое' : 'подсказка') + '<span>' + esc(p.files) + '</span></div>'
     + p.tasks.map((x, i) => '<div class="task-step pr-row m-keep"><i>' + pad(i + 1) + '</i><div class="pr-btn">' + esc(x[0]) + '</div>' + inlineCode(x[1]) + '<div class="pr-ret">→ ' + esc(x[2]) + '</div></div>').join('')
     + '<div class="tip">' + (p.tip || (joint && !SELF ? '<b>Пишет преподаватель на экране.</b> Перед каждым шагом группа подсказывает: что писать и что выведет консоль.' : null) || 'В файлах — только <b>ТЗ в комментариях</b>: что сделать, зачем и ' + ((L.track === 'html' || L.track === 'git') ? '«Проверьте:» — что увидеть на странице' : '«Проверка»') + '. Код пишем сами под каждым пунктом.') + '</div></div>'
-    // названия практики в карточке нет: оно уже в заголовке слайда (26.11, Кирилл: один заголовок, без повтора; docs/UX.md §5з8)
-    + '<div class="task-side"><div class="goal"><span class="caps">materials/' + s.practice + ' · ' + s.minutes + ' минут</span>'
-    + '<ol class="flow">' + (p.flow || (joint && !SELF ? ['Группа подсказывает: <b>что пишем</b> в этом шаге?', 'Преподаватель пишет код → <b>Ctrl+S</b>', 'До <b>F5</b> все говорят: <b>что выведет?</b> Сверяем с «Проверкой»'] : null) || ['Распаковать ZIP, открыть папку в <b>VS Code</b>', 'Открыть <b>index.html</b> в браузере, консоль: <b>F12 → Console</b>', 'Пункт ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверить с «Проверкой»']).map((x) => '<li>' + x + '</li>').join('') + '</ol>'
-    + '<div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>'
-    + '<div class="download"><div class="file-label">Файлы практики<small>' + esc(p.files) + '</small></div><a href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener" class="open-link">ТЗ</a><a href="' + MAT + '' + s.practice + '.zip" download>↓ ZIP</a></div>'
-    // код задания для расширения MetaLabs в VS Code (18.11): одно слово «html13-1» (1 — вместе, 2 — сами, 3 — домашка), без слов — не путают
-    + '<div class="vsc-key"><span>VS Code</span>код задания <code>' + L.track + Number(L.n) + '-' + ({ joint: 1, solo: 2, homework: 3 }[s.practice] || 1) + '</code><a href="/vscode/" target="_blank" rel="noopener">как поставить</a></div>'
-    + (pcheckBtn(s.practice, 'primary pc-btn') ? '<div class="pc-row">' + pcheckBtn(s.practice, 'primary pc-btn') + '<small>Пришлите ZIP папки — проверка по шагам ТЗ</small></div>' : '')
+    // Блок задания — одна карточка в порядке действий ученика (26.11, Кирилл: «как эту часть визуально лучше сделать?»; docs/STANDARD.md §2.6.4):
+    // подпись словами («Самостоятельно · 12 минут», а не имя папки), шаги для своего направления (TypeScript запускают npm start, а не
+    // index.html), ссылки на задание рядом с шагами, одна яркая кнопка — таймер учителя; код задания для расширения VS Code — сноской.
+    // Названия практики в карточке нет: оно уже в заголовке слайда
+    + '<div class="task-side"><div class="goal task-card"><span class="caps">' + (joint ? 'Вместе' : s.practice === 'homework' ? 'Домашнее задание' : 'Самостоятельно') + ' · ' + s.minutes + ' минут</span>'
+    + '<ol class="flow">' + (p.flow || practiceFlow(joint)).map((x) => '<li>' + x + '</li>').join('') + '</ol>'
+    + '<div class="task-links"><a class="secondary" href="' + MAT + s.practice + '.zip" download>↓ Задание (ZIP)</a><a class="secondary" href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener">ТЗ ↗</a>' + pcheckBtn(s.practice, 'secondary pc-btn') + '</div>'
+    + '<div class="task-timer"><div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>'
+    // код задания для расширения MetaLabs в VS Code (18.11): одно слово «html13-1» (1 — вместе, 2 — сами, 3 — домашка)
+    + '<p class="vsc-note">Расширение MetaLabs в VS Code: код задания <code>' + L.track + Number(L.n) + '-' + ({ joint: 1, solo: 2, homework: 3 }[s.practice] || 1) + '</code> · <a href="/vscode/" target="_blank" rel="noopener">как поставить</a></p></div>'
     + (TEACHER && PCHECK && PCHECK[s.practice] ? '<div class="pc-live" id="pcLive"' + (pcLiveHtml[current] ? '>' + pcLiveHtml[current] : ' hidden>') + '</div>' : '') + '</div></div>';
 }
 function glossaryView() {

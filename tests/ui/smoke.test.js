@@ -348,7 +348,7 @@ ui('автопроверка практики на трансляции: уче�
   assert.ok(await waitFor("document.querySelector('[data-action=pcheck]')", 10000), 'кнопка «Проверить работу» на слайде практики');
   // «↓ ZIP» на слайде практики нажимается (скачивание не начинаем — только проверяем, что нажатие дошло до ссылки)
   await evaluate("window.__zip = '', document.addEventListener('click', (e) => { const a = e.target.closest('a[download]'); if (a) { window.__zip = a.getAttribute('href'); e.preventDefault(); } }, true)");
-  await tap('.download a[download]');
+  await tap('.task-links a[download]'); // 26.11: ссылка на задание в карточке задания, рядом с шагами
   assert.match(await evaluate('window.__zip'), /materials\/joint\.zip/, 'ссылка ZIP нажимается у ученика на трансляции');
   await tap('[data-action=pcheck]'); // настоящее нажатие: слайд на трансляции закрыт для нажатий, кнопка — нет
   assert.ok(await waitFor("document.querySelector('.pc-files')"), 'окно проверки открылось');
@@ -2400,6 +2400,12 @@ test('шаблоны «без кода» и «компилятор»: фокус
   assert.ok(await evaluate('[...document.querySelectorAll(".slide.active .fin-list li")].every((li) => { const m = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }; return [".fin-n", ".fin-text b", ".fin-gist", ".fin-go"].every((q) => !li.querySelector(q) || Math.abs(m(li.querySelector(q)) - m(li)) <= 4); })'), 'итог: всё в строке по центру');
   // 26.11 (Кирилл: «что это за линия в меню?»): без трансляции пустого блока её состояния в меню нет
   assert.equal(await evaluate('document.getElementById("menuLive").getBoundingClientRect().height'), 0, 'в меню нет пустой полосы');
+  // 26.11 (Кирилл: «как эту часть визуально лучше сделать?»): блок задания — одна карточка: подпись словами, шаги своего
+  // направления (TypeScript запускают npm start, а не index.html), одна яркая кнопка
+  await evaluate('location.hash = "#20"');
+  assert.ok(await waitFor('document.querySelector(".slide.active .task-card")'), 'карточка задания');
+  assert.deepEqual(await evaluate('(() => { const s = document.querySelector(".slide.active"), f = s.querySelector(".task-card .flow").textContent; return [/materials\\//i.test(s.querySelector(".task-card .caps").textContent), /npm start/.test(f), /index\\.html/.test(f), s.querySelectorAll(".task-side .primary").length, !!s.querySelector(".task-links a[download]")]; })()'),
+    [false, true, false, 1, true], 'подпись без имени папки, шаги TypeScript, одна яркая кнопка, ссылка на задание рядом с шагами');
   // вопрос с кодом: стоит по центру слайда, при ответе разбор занимает своё место и ничего не двигается
   await evaluate('location.hash = "#2"');
   assert.ok(await waitFor('document.querySelector(".slide.active .feedback.pending")'));

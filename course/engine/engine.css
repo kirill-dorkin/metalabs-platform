@@ -3931,3 +3931,17 @@ body:not(.light) .sc-art{--art-shadow:rgba(0,0,0,.38)}
 .fin-bar .key-hint.off{visibility:hidden}
 .m-flow .fin-text{grid-template-columns:1fr;gap:6px}.m-flow .fin-text b{font-size:20px}.m-flow .fin-gist{font-size:19px}.m-flow .fin-open{padding:14px 16px;gap:14px}.m-flow .fin-list li{flex-direction:column;align-items:stretch}.m-flow .fin-go{align-self:flex-start;margin:0 0 12px 16px}
 @media (prefers-reduced-motion:reduce){.fin-list li.open .fin-gist{animation:none}}
+
+/* ───────── Блок задания на слайде практики (26.11; docs/STANDARD.md §2.6.4): одна карточка в порядке действий, текст основным цветом */
+.task-card{gap:26px;justify-content:center} /* содержимое по центру карточки: без пустой середины */
+.task-card .caps{font-size:18px;letter-spacing:.08em}
+.task-card .flow{color:var(--ink);gap:12px}
+.task-links{display:flex;flex-wrap:wrap;gap:10px}
+.task-links .secondary{font-size:19px;padding:12px 18px}
+.task-timer{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding-top:18px;border-top:1px solid var(--line)}
+.task-timer .minutes{margin:0;font-size:96px;line-height:1}
+.task-timer .buttons{margin:0}
+.vsc-note{margin:0;font:500 17px/1.4 var(--sans);color:var(--ink)}
+.vsc-note code{font:600 .95em var(--mono);padding:1px 8px;border-radius:7px;background:var(--surface-2)}
+.vsc-note a{color:var(--accent-ink,var(--ink))}
+.m-flow .task-timer .minutes{font-size:56px}
