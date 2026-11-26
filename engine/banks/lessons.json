@@ -8031,7 +8031,7 @@
     {
      "id": "server",
      "skill": "server",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Чем серверное состояние отличается от клиентского?",
      "options": [
@@ -8046,7 +8046,7 @@
     {
      "id": "key",
      "skill": "usequery",
-     "slide": 4,
+     "slide": 8,
      "type": "single",
      "text": "Почему при смене категории список не меняется?",
      "code": "useQuery({\n  queryKey: [\"menu\"],\n  queryFn: () => fetchMenu(category),\n});",
@@ -8062,7 +8062,7 @@
     {
      "id": "copy",
      "skill": "usequery",
-     "slide": 4,
+     "slide": 8,
      "type": "single",
      "text": "Нужно ли копировать `data` из useQuery в useState?",
      "options": [
@@ -8077,7 +8077,7 @@
     {
      "id": "fetching",
      "skill": "cache",
-     "slide": 5,
+     "slide": 8,
      "type": "single",
      "text": "Чем `isPending` отличается от `isFetching`?",
      "options": [
@@ -8092,7 +8092,7 @@
     {
      "id": "enabled",
      "skill": "more",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Зачем `enabled: id !== null`?",
      "options": [
@@ -8107,7 +8107,7 @@
     {
      "id": "stale",
      "skill": "settings",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "Почему запрос повторяется каждый раз, когда открываешь страницу?",
      "options": [
@@ -8122,7 +8122,7 @@
     {
      "id": "errors",
      "skill": "settings",
-     "slide": 7,
+     "slide": 15,
      "type": "multi",
      "text": "Что верно? Выберите все верные.",
      "options": [
@@ -8155,7 +8155,7 @@
     {
      "id": "stale",
      "skill": "mutation",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Товар добавлен на сервер, но список на экране старый. Что забыли?",
      "options": [
@@ -8170,7 +8170,7 @@
     {
      "id": "render",
      "skill": "mutation",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Где вызывать `add.mutate(title)`?",
      "options": [
@@ -8185,7 +8185,7 @@
     {
      "id": "invalidate",
      "skill": "ways",
-     "slide": 5,
+     "slide": 8,
      "type": "single",
      "text": "Что делает `invalidateQueries({ queryKey: [\"items\"] })`?",
      "options": [
@@ -8200,7 +8200,7 @@
     {
      "id": "setdata",
      "skill": "ways",
-     "slide": 5,
+     "slide": 8,
      "type": "single",
      "text": "Когда удобен `setQueryData` с ответом сервера?",
      "options": [
@@ -8215,7 +8215,7 @@
     {
      "id": "keys",
      "skill": "keys",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Новый товар добавлен, список обновился, а счётчик в статистике — нет. Почему?",
      "options": [
@@ -8230,7 +8230,7 @@
     {
      "id": "optimistic",
      "skill": "optimistic",
-     "slide": 4,
+     "slide": 8,
      "type": "multi",
      "text": "Что нужно для оптимистичного удаления с откатом? Выберите все верные.",
      "options": [
@@ -8249,7 +8249,7 @@
     {
      "id": "form",
      "skill": "mutation",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Когда очищать поле формы после добавления?",
      "options": [

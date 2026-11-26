@@ -1,4 +1,7 @@
-/* React #16. Мутации и инвалидация кэша */
+/* React #16. Мутации и инвалидация кэша
+   Переделан 27.11 ночью по образцу TypeScript #1 и порядку слайдов docs/STANDARD.md §2.6.0: цели и главное для итога, две разминки
+   голосованием, «без кода» шаблоном движка (изменение заказа и табло), у каждой темы вопрос до объяснения и действие после.
+   Свой вид «мутация и кэш» оставлен в теме обновления кэша. Задания практики и домашнее задание прежние. */
 (() => {
   const CODE = 'const add = useMutation({\n  mutationFn: addItem,\n  onSuccess: () => qc.invalidateQueries({ queryKey: ["items"] }),\n});\nconst remove = useMutation({\n  mutationFn: deleteItem,\n  onMutate: async (id) => {\n    await qc.cancelQueries({ queryKey: ["items"] });\n    const prev = qc.getQueryData<Item[]>(["items"]);\n    qc.setQueryData<Item[]>(["items"], (old) =>\n      old?.filter((i) => i.id !== id));\n    return { prev };\n  },\n  onError: (_e, _id, ctx) => qc.setQueryData(["items"], ctx?.prev),\n  onSettled: () => qc.invalidateQueries({ queryKey: ["items"] }),\n});';
   // ev: [дорожка, текст]: comp — интерфейс, store — кэш, net — сервер
@@ -21,7 +24,7 @@
   const LANE = { comp: 'интерфейс', store: 'кэш', net: 'сервер' };
 
   window.LESSON = {
-    track: 'react', n: 16, title: 'Мутации и инвалидация кэша',
+    track: 'react', n: 16, title: 'Мутации и инвалидация кэша', standard: 2,
     methods: ['useMutation', 'useQuery', 'useQueryClient', 'useIsMutating', 'invalidateQueries', 'setQueryData', 'getQueryData', 'cancelQueries', 'mutate'],
     materials: {
       joint: { title: 'Вместе: список покупок с сервером', files: ['src/App.tsx', 'src/server.ts', 'src/main.tsx', 'package.json'] },
@@ -52,19 +55,19 @@
     },
 
     cover: {
-      h1: 'Изменить на сервере<br><span>и в кэше</span>',
-      sub: 'Добавить, изменить, удалить — через useMutation. А потом обновить кэш: перезапросом, ответом сервера или сразу, оптимистично.',
-      pills: ['useMutation', 'mutate', 'invalidateQueries', 'setQueryData', 'onMutate', 'откат'],
-      console: [['add.isPending', 'true', 'boolean'], ['POST /items', '200', 'number'], ['invalidate', '→ GET', 'string'], ['onError', 'откат', 'error']],
-      input: 'add.mutate("Сыр")',
-      caption: 'mutations',
+      goals: [
+        // третье значение — главное по теме одной строкой: его учитель открывает в итоге урока (docs/STANDARD.md §2.6.3)
+        ['Изменить данные на сервере через useMutation', 'mutation', '`mutate()` по клику, `onSuccess` обновляет кэш, статусы готовы'],
+        ['Обновить кэш после мутации', 'ways', 'invalidate перезапросит, setQueryData положит ответ, или оптимистично'],
+        ['Найти запросы, которые устарели после изменения', 'keys', 'Несколько ключей и префикс: обновятся все экраны с изменением'],
+      ],
     },
     end: {
-      h1: 'Сервер изменили —<br><em>кэш обновили.</em>',
-      p: 'useMutation отправляет изменение. После успеха кэш нужно обновить: invalidateQueries перезапросит, setQueryData положит ответ сам, а onMutate покажет результат сразу и откатит при ошибке.',
-      tags: ['useMutation({ mutationFn, onSuccess })', 'invalidateQueries({ queryKey })', 'setQueryData(key, fn)', 'onMutate → snapshot', 'onError → rollback'],
-      next: 'командный хакатон: старт проекта команды.',
+      next: 'React #17: командный хакатон, старт проекта команды.',
     },
+
+    // «Без кода» (шаблон движка scene): изменение заказа уходит на кухню, табло потом перечитывают; мутация так же
+    scene: { main: { steps: [{ art: 'form', label: 'Изменение', title: 'ЗАКАЗ', rows: [['Добавить', 'Сыр'], ['Стол', '4'], ['Кому', 'на кухню']], edit: 1, say: 'Гость добавил в заказ сыр. Изменение уходит на кухню, а не правится на табло вручную.' }, { art: 'board', label: 'Табло обновили', screen: true, title: 'ЗАКАЗ 4', rows: [['Латте', '1'], ['Сыр', '1']], say: 'Кухня приняла изменение, и табло заказа перечитали. Теперь на нём то, что на кухне.' }, { art: 'editor', label: 'TanStack Query', ok: true, lines: ['add.mutate("Сыр");', '// onSuccess: invalidate'], bad: [1, 0, 10], tip: 'изменение', say: 'useMutation отправляет изменение на сервер, а после успеха помечает нужные данные в кэше устаревшими.' }], sum: 'Изменение уходит на сервер, а кэш потом обновляют по ключу.', term: 'mutation — изменение данных' } },
 
     views: {
       // Мутация: интерфейс → сервер → кэш
@@ -80,40 +83,84 @@
       },
     },
 
-    guess: {
-      main: {
-        prompt: 'что будет?', cols: 4,
-        items: [['mutate без onSuccess', 'сервер изменился, экран — нет', 'error'], ['invalidateQueries', 'перезапрос активных', 'element'], ['setQueryData(ответ)', 'без лишнего GET', 'boolean'], ['onMutate без снимка', 'нечем откатить', 'error'],
-          ['ошибка в mutationFn', 'isError, onError', 'error'], ['onSettled', 'после успеха И ошибки', 'boolean'], ['mutate в рендере', '✗ запросы без конца', 'error'], ['mutation.variables', 'что отправили', 'element']],
-      },
-    },
-
     slides: [
-      { type: 'cover', section: 'Начало', minutes: 1, notes: 'React #16. useQuery читает. Сегодня — меняем: добавить, изменить, удалить. Сервер — учебный server.ts: задержка, хранение, лог каждого запроса. План: 5 — разминка, 30 — теория и схема, 35 — вместе, 15 — сами, 5 — итог.' },
-      { type: 'quiz', tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>кэш</em>', lead: 'React #15.', minutes: 2,
-        code: 'useQuery({ queryKey: ["items"], queryFn: getItems,\n  staleTime: 60_000 });\n\n// добавили товар на сервере (POST)\n// и вернулись к списку через 10 секунд', question: 'Что увидим?', choices: ['новый товар', 'старый список из кэша', 'ошибку', 'пустой список'], correct: 1,
-        explain: 'Кэш свежий ещё 50 секунд — React Query не знает, что сервер изменился. После мутации кэш надо обновить самим. Сегодня — три способа.', notes: 'Это и есть проблема урока.' },
-      { type: 'theory', tag: 'useMutation', section: 'Мутации', title: 'useMutation — <em>изменить</em>', lead: 'Как useQuery, но для POST, PATCH, DELETE. Запускается вручную.', minutes: 5,
-        code: 'const queryClient = useQueryClient();\n\nconst add = useMutation({\n  mutationFn: addItem,                  // (title) => Promise<Item>\n  onSuccess: () => {\n    queryClient.invalidateQueries({ queryKey: ["items"] });\n  },\n});\n\nadd.mutate("Сыр");                       // запустить\nadd.mutate("Сыр", { onSuccess: () => setTitle("") });   // + колбэк вызова\n\nadd.isPending;  add.isError;  add.error;  add.variables;',
-        items: [['mutate', 'Запуск по событию — клик, отправка формы.', 'trigger'], ['Статусы', 'isPending, isError — как у запросов.', 'mutation state'], ['Два onSuccess', 'В useMutation — кэш. В mutate — форма.', 'callbacks']],
-        notes: 'Мутация НЕ кэшируется и не запускается сама — только mutate.' },
-      { type: 'mutation', tag: 'схема', section: 'Мутации', title: 'Мутация и <em>кэш</em>', lead: 'Нажимайте «Следующий шаг»: интерфейс, кэш и сервер.', minutes: 6, steps: M.length, notes: 'Три способа обновить кэш: invalidate (шаги 3–4), setQueryData (теория дальше), оптимистично (шаги 5–7).' },
-      { type: 'theory', tag: 'три способа', section: 'Обновить кэш', title: 'Три способа <em>обновить</em> кэш', lead: 'Выбирайте по ситуации.', minutes: 5,
-        code: '// 1. Перезапросить — просто и надёжно\nonSuccess: () => queryClient.invalidateQueries({ queryKey: ["items"] })\n\n// 2. Ответ сервера — сразу в кэш, без GET\nonSuccess: (updated) =>\n  queryClient.setQueryData<Item[]>(["items"],\n    (old) => old?.map((i) => (i.id === updated.id ? updated : i)))\n\n// 3. Оптимистично — до ответа, с откатом\nonMutate: async (id) => { …снимок, setQueryData…; return { prev }; },\nonError: (_e, _id, ctx) => queryClient.setQueryData(["items"], ctx?.prev),\nonSettled: () => queryClient.invalidateQueries({ queryKey: ["items"] }),',
-        items: [['invalidate', 'По умолчанию. Плюс — правда. Минус — лишний запрос.', 'refetch'], ['setQueryData', 'Сервер вернул объект — используем его.', 'direct update'], ['Оптимистично', 'Лайки, галочки, удаление — мгновенно.', 'optimistic']],
-        notes: 'Начинайте с invalidate. Оптимистично — где важна скорость отклика.' },
-      { type: 'theory', tag: 'ключи', section: 'Обновить кэш', title: 'Что <em>инвалидировать</em>', lead: 'Одно изменение может задеть несколько запросов.', minutes: 3,
-        code: '// новый товар меняет и список, и статистику\nonSuccess: () => {\n  queryClient.invalidateQueries({ queryKey: ["products"] });\n  queryClient.invalidateQueries({ queryKey: ["stats"] });\n}\n\n// ключ-префикс: все ["products", …] сразу\nqueryClient.invalidateQueries({ queryKey: ["products"] });\n// → ["products"], ["products", "audio"], ["products", 5]\n\n// сколько мутаций идёт — для индикатора\nconst saving = useIsMutating();',
-        items: [['Несколько ключей', 'Думайте: какие экраны покажут изменение?', 'related queries'], ['Префикс', 'Инвалидация по началу ключа — все варианты.', 'partial match'], ['useIsMutating', 'Общий индикатор «сохраняем…».', 'global state']],
-        notes: 'Типичный баг: обновили список, забыли счётчик в шапке.' },
-      { type: 'guess', tag: 'игра', section: 'Закрепление', title: 'Что <em>будет</em>?', lead: 'Ученик отвечает — кликните по карточке.', minutes: 4, notes: 'Главные: mutate без onSuccess, onMutate без снимка.' },
-      { type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Ошибки с мутациями.', minutes: 4, notes: 'Лог сервера в консоли показывает, сколько запросов ушло.' },
-      { type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Вместе: <em>список покупок</em>', lead: 'Добавить, ошибка, отметить через setQueryData, удалить оптимистично.', minutes: 35, notes: 'Сценарий — teacher/JOINT-GUIDE.md.' },
-      { type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: 'Самостоятельно: <em>заметки</em>', lead: 'Добавить, ошибка сервера, закрепить, переименовать, удалить.', minutes: 15, notes: 'Спрашивайте: «какой способ обновить кэш здесь лучше?»' },
-      { type: 'glossary', tag: 'словарь', section: 'Итог', title: 'Словарь <em>разработчика</em>', lead: 'Как это называют в документации, на собеседованиях и в команде.', minutes: 3, notes: 'Вы говорите русский термин — группа хором английский.' },
-      { type: 'summary', part: 'concepts', tag: 'шпаргалка 1/2', section: 'Итог', title: 'Шпаргалка: <em>главное</em>', lead: 'Весь урок на одном экране.', minutes: 3, notes: 'Пусть сфотографируют или скачают.' },
-      { type: 'summary', part: 'exceptions', tag: 'шпаргалка 2/2', section: 'Итог', title: 'Шпаргалка: <em>ловушки</em>', lead: 'Именно эти случаи дают ошибки в домашке.', minutes: 2, notes: 'Спросите 2–3 пункта: «почему так?»' },
-      { type: 'end', section: 'Итог', minutes: 1, notes: 'Домашнее задание: добавление и удаление. Следующий урок — командный хакатон.' },
+      { self: 'Тема урока: изменение данных на сервере. Отправляем изменение через useMutation, обновляем кэш тремя способами и находим все запросы, которые устарели.\n\nНа обложке три умения: в конце урока проверьте по ним себя.',
+        type: 'cover', section: 'Начало', minutes: 1,
+        notes: 'Прочитайте вслух три пункта. В React #15 данные только читали. Сегодня их меняем, и кэш должен об этом узнать.' },
+      { self: 'Разминка по уроку React #15: пока данные свежие, React Query берёт их из кэша без запроса. Даже если на сервере уже что-то поменялось.\n\nСегодня научим кэш узнавать об изменениях.',
+        type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>кэш</em>', lead: 'Урок React #15: свежие данные.', minutes: 2,
+        code: 'useQuery({ queryKey: ["items"], queryFn: getItems,\n  staleTime: 60_000 });\n\n// добавили товар на сервере (POST)\n// и вернулись к списку через 10 секунд',
+        question: 'Что увидим?', choices: ['Новый товар', 'Старый список из кэша', 'Ошибку', 'Пустой список'], correct: 1,
+        explain: 'Данные ещё свежие (минута не прошла), и запроса нет. Кэш не знает, что на сервере добавили товар.', notes: 'Голосование.' },
+      { self: 'Разминка по уроку React #6: форму отправляют через onSubmit, первой строкой preventDefault, иначе страница перезагрузится.\n\nСегодня такая форма будет отправлять данные на сервер через мутацию.',
+        type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>отправку формы</em>', lead: 'Урок React #6: onSubmit.', minutes: 2,
+        code: 'function submit(e: React.FormEvent) {\n  ___;\n  add.mutate(title);\n}', question: 'Что первой строкой?',
+        choices: ['e.preventDefault()', 'setTitle("")', 'return', 'e.stopPropagation()'], correct: 0,
+        explain: 'Без preventDefault браузер перезагрузит страницу, и запрос оборвётся вместе с состоянием.', notes: 'Голосование.' },
+      { self: 'Мутация похожа на изменение заказа: гость добавил сыр, изменение ушло на кухню, а табло заказа потом перечитали.\n\nuseMutation отправляет изменение на сервер. После успеха нужные данные в кэше помечают устаревшими, и они загружаются заново.\n\nЛистайте шаги кнопкой «Следующий шаг».',
+        type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'Мутация: <em>изменить и обновить кэш</em>',
+        lead: 'Как изменение заказа и табло.', minutes: 2, notes: 'Без кода. Спросите: «если правят табло, а кухне не сказали, что приготовят?» Старый заказ.' },
+      { self: 'useMutation описывает изменение: mutationFn отправляет его на сервер. Запускают по событию через mutate: клик, отправка формы.\n\nСтатусы такие же, как у запросов: isPending, isError, error.\n\nonSuccess в useMutation обновляет кэш. onSuccess в самом mutate отвечает за форму, например очищает поле.',
+        id: 'mutation', focus: [[10, 11], [13, 13], [5, 7]], type: 'theory', tag: 'тема 1 из 3', section: 'Мутация', title: 'useMutation: <em>изменить</em>',
+        lead: 'Отправить изменение и узнать результат.', minutes: 3, file: 'AddItem.tsx',
+        code: 'const queryClient = useQueryClient();\n\nconst add = useMutation({\n  mutationFn: addItem,   // (title) => Promise<Item>\n  onSuccess: () => {\n    queryClient.invalidateQueries({ queryKey: ["items"] });\n  },\n});\n\nadd.mutate("Сыр");   // запустить по клику\nadd.mutate("Сыр", { onSuccess: () => setTitle("") });\n\nadd.isPending;  add.isError;  add.error;',
+        items: [['mutate', 'Запуск по событию: клик, отправка формы.', 'trigger — запуск'], ['Статусы', 'isPending, isError, как у запросов.', 'mutation state — статус мутации'], ['Два onSuccess', 'В useMutation обновить кэш, в mutate очистить форму.', 'callbacks — колбэки']],
+        notes: 'Пока isPending, кнопку «Добавить» выключают: не будет двойной отправки.' },
+      { self: 'Попробуйте сами: форма добавляет заметку на сервер.', type: 'try', tag: 'пропуски', section: 'Мутация', title: 'Добавьте <em>заметку</em>',
+        lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
+        code: [['задача', '// добавить заметку:\n//   на сервер отправляет addNote\n//   запуск по кнопке\n//   пока отправляем, кнопка выключена']],
+        file: 'Notes.tsx', task: 'Что вписать вместо каждого ___?',
+        how: 'const add = useMutation({ mutationFn: ___ });\n\n<button disabled={add.___}\n  onClick={() => add.___("Купить хлеб")}>\n  Добавить\n</button>',
+        answer: 'const add = useMutation({ mutationFn: addNote });\n\n<button disabled={add.isPending}\n  onClick={() => add.mutate("Купить хлеб")}>\n  Добавить\n</button>',
+        lines: [['mutationFn: addNote', 'функция, которая отправляет заметку.'], ['add.isPending', 'идёт отправка: кнопка выключена.'], ['add.mutate(…)', 'запуск по клику.']],
+        notes: 'Доп. вопрос: «а список заметок обновится сам?» Нет: нужен onSuccess с invalidate.' },
+      { self: 'Проверьте себя до объяснения: товар добавили через useMutation без onSuccess. Что покажет список, если staleTime минута?', type: 'quiz',
+        vote: true, tag: 'как думаете', section: 'Кэш', title: 'Мутация <em>без onSuccess</em>', lead: 'staleTime минута.', minutes: 2,
+        question: 'Что покажет список после добавления?', choices: ['Старый список: кэш не знает об изменении', 'Новый товар', 'Ошибку', 'Пустой список'],
+        correct: 0, explain: 'Мутация изменила сервер, но кэш об этом не знает: данные для него ещё свежие. Кэш нужно обновить одним из трёх способов.',
+        notes: 'Голосование до объяснения.' },
+      { self: 'Три способа обновить кэш после мутации.\n\nПерезапросить: invalidateQueries помечает данные устаревшими, и они загрузятся заново. Просто и надёжно, это способ по умолчанию.\n\nПоложить ответ сервера: setQueryData кладёт обновлённый объект в кэш без нового запроса.\n\nОптимистично: показать изменение до ответа сервера, а при ошибке вернуть как было. Для лайков, галочек, удаления.',
+        id: 'ways', focus: [[1, 3], [5, 8], [10, 13]], type: 'theory', tag: 'тема 2 из 3', section: 'Кэш', title: 'Три способа <em>обновить</em> кэш',
+        lead: 'Перезапросить, положить ответ, оптимистично.', minutes: 3, file: 'Items.tsx',
+        code: '// 1. перезапросить: просто и надёжно\nonSuccess: () =>\n  queryClient.invalidateQueries({ queryKey: ["items"] }),\n\n// 2. ответ сервера сразу в кэш, без GET\nonSuccess: (updated) =>\n  queryClient.setQueryData<Item[]>(["items"], (old) =>\n    old?.map((i) => (i.id === updated.id ? updated : i))),\n\n// 3. оптимистично: до ответа, с откатом при ошибке\nonMutate: … снимок и setQueryData …,\nonError: (_e, _v, ctx) => … вернуть ctx.prev …,\nonSettled: () => … invalidateQueries …,',
+        items: [['invalidate', 'По умолчанию: правда с сервера ценой лишнего запроса.', 'refetch — перезапрос'], ['setQueryData', 'Сервер вернул объект: кладём его в кэш.', 'direct update — прямое обновление'], ['Оптимистично', 'Лайки, галочки, удаление: мгновенно, с откатом.', 'optimistic — оптимистичное']],
+        notes: 'Оптимистичное обновление подробно в совместной практике: удаление из списка покупок.' },
+      { self: 'Пройдите по шагам: интерфейс, кэш и сервер во время мутации. Три способа обновить кэш один за другим: перезапросить, положить ответ сервера, оптимистично с откатом.', type: 'mutation', tag: 'схема', section: 'Кэш', title: 'Мутация и <em>кэш</em>', lead: 'Нажимайте «Следующий шаг»: интерфейс, кэш и сервер.', minutes: 3, steps: M.length, notes: 'Три способа обновить кэш: invalidate (шаги 3–4), setQueryData (теория дальше), оптимистично (шаги 5–7).' },
+      { self: 'Проверьте себя: лайк должен появиться мгновенно, ещё до ответа сервера. Какой способ выбрать?', type: 'quiz', vote: true, tag: 'проверка',
+        section: 'Кэш', title: 'Лайк <em>мгновенно</em>', lead: 'До ответа сервера.', minutes: 2, question: 'Какой способ для лайка?',
+        choices: ['Оптимистичное обновление с откатом', 'invalidateQueries', 'setQueryData после ответа', 'Перезагрузить страницу'], correct: 0,
+        explain: 'Только оптимистичное показывает изменение до ответа. Если сервер откажет, лайк вернётся как был.', notes: 'Голосование.' },
+      { self: 'Проверьте себя до объяснения: новый товар появился в списке, а в статистике «Всего товаров» осталось старое число. Почему?', type: 'quiz',
+        vote: true, tag: 'как думаете', section: 'Ключи', title: 'Статистика <em>отстала</em>', lead: 'Список новый, число старое.', minutes: 2,
+        code: 'onSuccess: () => {\n  queryClient.invalidateQueries({ queryKey: ["products"] });\n}', question: 'Почему статистика старая?',
+        choices: ['Обновили только ["products"], а ["stats"] нет', 'Ошибка сервера', 'Мало staleTime', 'Нужен retry'], correct: 0,
+        explain: 'Изменение видно на двух экранах, а устаревшим пометили только один ключ. Надо обновить все запросы, которые оно задело.',
+        notes: 'Голосование до объяснения.' },
+      { self: 'После изменения думают: какие экраны его покажут? Устаревшими помечают все их ключи: список и статистику.\n\nКлюч работает как префикс: ["products"] пометит и ["products", "audio"], и ["products", 5].\n\nuseIsMutating говорит, сколько мутаций идёт сейчас: для общего значка «сохраняем…».',
+        id: 'keys', focus: [[2, 6], [8, 10], [12, 13]], type: 'theory', tag: 'тема 3 из 3', section: 'Ключи', title: 'Что <em>инвалидировать</em>',
+        lead: 'Все экраны, которые покажут изменение.', minutes: 3, file: 'Products.tsx',
+        code: 'const qc = useQueryClient();\n// новый товар меняет и список, и статистику\nonSuccess: () => {\n  qc.invalidateQueries({ queryKey: ["products"] });\n  qc.invalidateQueries({ queryKey: ["stats"] });\n}\n\n// ключ-префикс: все ["products", …] сразу\nqc.invalidateQueries({ queryKey: ["products"] });\n// ["products"], ["products", "audio"], ["products", 5]\n\n// сколько мутаций идёт: для индикатора\nconst saving = useIsMutating();',
+        items: [['Несколько ключей', 'Какие экраны покажут изменение: все их ключи.', 'related queries — связанные запросы'], ['Префикс', 'Начало ключа помечает все его варианты.', 'partial match — по началу'], ['useIsMutating', 'Общий значок «сохраняем…».', 'global indicator — общий индикатор']],
+        notes: 'Ключи удобно собирать в одном месте: объект keys с функциями, чтобы не опечататься.' },
+      { self: 'Проверьте себя: вызвали invalidateQueries с ключом ["products"]. Какие запросы устареют?', type: 'quiz', vote: true, tag: 'проверка',
+        section: 'Ключи', title: 'Ключ <em>как префикс</em>', lead: 'invalidateQueries(["products"]).', minutes: 2, question: 'Какие запросы устареют?',
+        choices: ['Все, чей ключ начинается с "products"', 'Только ["products"]', 'Все запросы приложения', 'Никакие'], correct: 0,
+        explain: 'Ключ сравнивается по началу: ["products", "audio"] и ["products", 5] тоже устареют.', notes: 'Голосование.' },
+      { self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка',
+        section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Смотрим ключи и запросы в Devtools.', minutes: 3,
+        notes: 'Каждый раз спрашивайте: «какие ключи устарели после изменения?»' },
+      { self: 'В классе этот код пишет преподаватель на экране, а группа подсказывает. Сделайте его сами.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code. В терминале: npm install (один раз), потом npm run dev. В конце npm run check: 0 ошибок.',
+        type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Вместе: <em>список покупок</em>',
+        lead: 'Добавить, ошибка, отметить через setQueryData, удалить оптимистично.', minutes: 35, notes: 'Сценарий: teacher/JOINT-GUIDE.md.' },
+      { self: 'Проверьте себя: это те же пункты, что были на обложке. Получится сделать каждый без подсказки? Если не уверены, нажмите «К слайду» и вернитесь к теме.\n\nПотом пройдите тест урока. Дальше самостоятельная работа и домашнее задание.',
+        type: 'end', section: 'Итог', minutes: 3,
+        notes: 'Откройте пункты по одному: группа говорит своими словами, вы открываете главное. Потом тест урока. Дальше командный хакатон.' },
+      { self: 'Весь урок на одном экране. Если какая-то строка непонятна, вернитесь к слайду с этой темой (кнопка «Слайды» внизу справа или клавиша G).',
+        type: 'summary', part: 'concepts', tag: 'шпаргалка', section: 'Итог', title: 'Весь урок <em>на одном экране</em>',
+        lead: 'Сфотографируйте или скачайте: она есть в архиве.', minutes: 1, notes: 'Не читайте: покажите и скажите, что она есть в архиве (SUMMARY.md).' },
+      { self: 'Самостоятельная практика: заметки. Добавить, показать ошибку сервера, закрепить, переименовать и удалить.\n\nПосле каждого шага смотрите кэш в Devtools. В конце npm run check: 0 ошибок.',
+        type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: 'Самостоятельно: <em>заметки</em>',
+        lead: 'Добавить, ошибка сервера, закрепить, переименовать, удалить.', minutes: 15, notes: 'Не успели: доделывают дома.' },
     ],
 
     bugs: [
