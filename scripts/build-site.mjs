@@ -50,6 +50,18 @@ fs.cpSync(SRC, OUT, { recursive: true, filter: (f) => !SKIP_NAMES.has(path.basen
     fs.writeFileSync(path.join(OUT, id, 'index.html'), page);
   });
 }
+// страницы уроков, собранных движком из навыков (вводные «Старт», 27.11): своей папки в course/ у них нет. Та же страница урока,
+// слайды по адресу урока собирает сервер (server/api.js, /slides)
+{
+  const template = fs.readFileSync(path.join(OUT, 'html', '01', 'index.html'), 'utf8');
+  for (const f of fs.readdirSync(path.join(ROOT, 'courses', 'fullstack', 'lessons'))) {
+    const l = JSON.parse(fs.readFileSync(path.join(ROOT, 'courses', 'fullstack', 'lessons', f), 'utf8'));
+    if (l.deck || fs.existsSync(path.join(OUT, l.id, 'index.html'))) continue;
+    const [track, nn] = l.id.split('/'), name = (track === 'start' ? 'Старт' : track) + ' #' + Number(nn);
+    fs.mkdirSync(path.join(OUT, l.id), { recursive: true });
+    fs.writeFileSync(path.join(OUT, l.id, 'index.html'), template.replace('/api/slides/html/01.js', `/api/slides/${l.id}.js`).replace(/<title>[^<]*<\/title>/, `<title>${name}. ${l.title}</title>`));
+  }
+}
 
 // проверка: ни решений, ни ответов в dist/
 const leaks = [];

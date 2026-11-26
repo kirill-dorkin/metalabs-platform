@@ -4,6 +4,7 @@
    "n": 1,
    "title": "Вёрстка и Git",
    "tracks": [
+    "start",
     "html",
     "git"
    ]
@@ -34,11 +35,33 @@
  ],
  "tracks": [
   {
+   "id": "start",
+   "name": "Старт",
+   "short": "СТАРТ",
+   "prefix": "Старт",
+   "color": "#e34f26",
+   "after": [],
+   "intro": true,
+   "lessons": [
+    {
+     "n": 1,
+     "title": "Как страница превращается в код"
+    },
+    {
+     "n": 2,
+     "title": "Рабочее место и структура страницы"
+    }
+   ]
+  },
+  {
    "id": "html",
    "name": "HTML&CSS",
    "short": "HTML",
    "prefix": "HTML&CSS",
    "color": "#e34f26",
+   "after": [
+    "start"
+   ],
    "lessons": [
     {
      "n": 1,
@@ -100,6 +123,9 @@
    "short": "Git",
    "prefix": "Git",
    "color": "#c084fc",
+   "after": [
+    "start"
+   ],
    "lessons": [
     {
      "n": 1,
@@ -125,6 +151,10 @@
    "short": "JS",
    "prefix": "JavaScript",
    "color": "#e8c547",
+   "after": [
+    "html",
+    "git"
+   ],
    "lessons": [
     {
      "n": 1,
@@ -230,6 +260,9 @@
    "short": "TS",
    "prefix": "TypeScript",
    "color": "#3178c6",
+   "after": [
+    "js"
+   ],
    "lessons": [
     {
      "n": 1,
@@ -263,6 +296,9 @@
    "short": "React",
    "prefix": "React",
    "color": "#61dafb",
+   "after": [
+    "ts"
+   ],
    "lessons": [
     {
      "n": 1,
@@ -344,6 +380,9 @@
    "short": "Node",
    "prefix": "Node.js",
    "color": "#5fa04e",
+   "after": [
+    "react"
+   ],
    "lessons": [
     {
      "n": 1,
@@ -373,6 +412,9 @@
    "short": "Nest",
    "prefix": "NestJS",
    "color": "#e0234e",
+   "after": [
+    "node"
+   ],
    "lessons": [
     {
      "n": 1,

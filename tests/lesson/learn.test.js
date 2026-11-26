@@ -447,7 +447,7 @@ test('режим урока: тест урока, после него практ
   try {
     learn._setPack(null); // настоящий пакет курса
     await call('POST', '/api/teacher/login', { password: 'secret' });
-    const g = (await call('POST', '/api/teacher/groups', { title: 'Новая-' + Math.random().toString(36).slice(2, 6), position: 'html/01', students: 'Асанова Алина\nБеков Тимур' })).data;
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Новая-' + Math.random().toString(36).slice(2, 6), position: 'start/01', students: 'Асанова Алина\nБеков Тимур' })).data; // 27.11: «Старт» в программе групп, новая группа с него
     const token = (await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {})).data.token;
     const api = `/api/me/${token}/learn`;
     // группа ничего не прошла: обычный тренажёр пуст, а режим первого урока открыт (он стоит в карте до её следующего урока)

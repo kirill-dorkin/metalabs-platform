@@ -29,13 +29,15 @@ export const COURSE = JSON.parse(fs.readFileSync(FILE, 'utf8'));
 export const DONE_MIN = 25;               // минут трансляции урока для группы — урок проведён (если «Завершить» не нажали)
 export const STOP_MIN = 15;               // «Завершить трансляцию» после стольких минут — урок проведён
 const CONTINUE_MS = 7 * 24 * 3600_000;    // продолжить последний проведённый урок можно в течение недели
-// какие направления должны быть пройдены целиком, чтобы начать это (HTML&CSS и Git в первом блоке идут параллельно)
-export const AFTER = { html: [], git: [], js: ['html', 'git'], ts: ['js'], react: ['ts'], node: ['react'], nest: ['node'] };
+// какие направления должны быть пройдены целиком, чтобы начать это: из данных курса (tracks[].after). HTML&CSS и Git в первом
+// блоке идут параллельно после вводных «Старт»
+export const AFTER = Object.fromEntries(COURSE.tracks.map((t) => [t.id, t.after || []]));
 
 const pad = (n) => String(n).padStart(2, '0');
 const TRACKS = COURSE.tracks.map((t) => ({ ...t, lessons: t.lessons.map((l) => ({ ...l, id: t.id + '/' + pad(l.n), track: t.id })) }));
 const BY_TRACK = Object.fromEntries(TRACKS.map((t) => [t.id, t]));
 export const ORDER = TRACKS.flatMap((t) => t.lessons);           // весь курс по порядку
+const INTRO = new Set(TRACKS.filter((t) => t.intro).map((t) => t.id)); // вводные занятия первой недели («Старт»)
 const INDEX = Object.fromEntries(ORDER.map((l, i) => [l.id, i]));
 export const isLesson = (id) => INDEX[canon(id)] !== undefined;
 
@@ -94,6 +96,10 @@ async function load(db, groupId, now) {
       date: byMeeting ? ms[0].start : mark?.state === 'done' ? Number(mark.at) : null,
     });
   }
+  // вводные занятия (27.11): у группы, которая начала до них, отметок «Старт» нет. Ушла дальше — они засчитаны («до платформы»),
+  // иначе её следующий урок сменился бы на «Старт #1»
+  const further = ORDER.some((l) => !INTRO.has(l.track) && lessons.get(l.id).done);
+  for (const l of ORDER) if (INTRO.has(l.track) && further && !marks.has(l.id) && !lessons.get(l.id).done) lessons.set(l.id, { ...lessons.get(l.id), done: true, source: 'start', date: null });
   return { set: !!(row && row.program_at), lessons, stretch };
 }
 

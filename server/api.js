@@ -384,9 +384,13 @@ export function createApi() {
     try { a = await live.slidesAccess(id, String(req.query.k || ''), await isTeacher(req)); }
     catch (e) { if (e.status === 403 || e.status === 400) return res.status(200).send('window.LESSON_ACCESS = { denied: true };'); throw e; }
     let deck = await live.deckOf(a.access.code); // трансляция по собранной движком презентации: тот же набор слайдов у всех
-    // второе занятие растянутой группы (htmlx/02): своего файла урока нет, слайды — второе занятие урока, собранное движком
+    // своего файла урока нет — слайды собирает движок: второе занятие растянутой группы (htmlx/02 → второе занятие html/02)
+    // и урок, собранный из навыков (вводные «Старт»)
     const s = program.secondOf(id);
-    if (!deck && s) deck = secondMeta(await learn.deckData(s.base, { part: 'extra', group: (a.access.code && (await live.roomInfo(a.access.code)).group) || undefined, base: `${req.protocol}://${req.get('host')}` }), id);
+    if (!deck && (s || !lessonSource(id, 'full'))) {
+      const group = (a.access.code && (await live.roomInfo(a.access.code)).group) || undefined, site = `${req.protocol}://${req.get('host')}`;
+      deck = s ? secondMeta(await learn.deckData(s.base, { part: 'extra', group, base: site }), id) : await learn.deckData(id, { group, base: site });
+    }
     if (deck) { const kitFile = learn.deckScriptOf(deck, id, a.variant); if (kitFile) return res.send(kitFile + '\nwindow.LESSON_ACCESS = ' + JSON.stringify(a.access) + ';'); }
     const file = lessonSource(id, a.variant);
     if (!file) return res.status(200).send('window.LESSON_ACCESS = { denied: true, missing: true };');

@@ -107,7 +107,7 @@ test('кабинет: блоки курса для пути к цели — че
     const { token } = await setup(call);
     const c = (await call('GET', `/api/me/${token}/cabinet`, undefined, { cookie: '' })).data;
     assert.deepEqual(c.blocks.map((b) => [b.id, b.n, b.title]), [['b1', 1, 'Вёрстка и Git'], ['b2', 2, 'JavaScript и TypeScript'], ['b3', 3, 'React'], ['b4', 4, 'Node.js и NestJS']]);
-    assert.deepEqual(c.blocks.map((b) => b.tracks), [['html', 'git'], ['js', 'ts'], ['react'], ['node', 'nest']]);
+    assert.deepEqual(c.blocks.map((b) => b.tracks), [['start', 'html', 'git'], ['js', 'ts'], ['react'], ['node', 'nest']], 'вводные «Старт» в счёте курса (27.11)');
     assert.equal(c.blocks.reduce((s, b) => s + b.total, 0), c.house.lessonsTotal, 'уроков в блоках столько же, сколько в курсе');
     assert.equal(c.blocks.reduce((s, b) => s + b.done, 0), c.house.lessonsDone, 'пройдено в блоках столько же, сколько у группы');
     // у главы «Пути» — картинка цели на конец блока: этап растёт от блока к блоку, к концу курса картинка готова
@@ -123,7 +123,7 @@ test('кабинет: блоки курса для пути к цели — че
     // страница «Путь»: вся программа по порядку, у каждого урока название и отметка «пройден группой»
     assert.deepEqual(c.blocks.map((b) => b.lessons.length), c.blocks.map((b) => b.total), 'в блоке перечислены все его уроки');
     assert.deepEqual(c.blocks.map((b) => b.lessons.filter((l) => l.done).length), c.blocks.map((b) => b.done), 'пройденных уроков столько же, сколько в счёте блока');
-    assert.deepEqual([c.blocks[0].lessons[0].id, c.blocks[1].lessons[0].name, c.blocks[3].lessons.at(-1).id.split('/')[0]], ['html/01', 'JavaScript #1', 'nest'], 'порядок программы: от первого урока вёрстки до NestJS');
+    assert.deepEqual([c.blocks[0].lessons[0].id, c.blocks[1].lessons[0].name, c.blocks[3].lessons.at(-1).id.split('/')[0]], ['start/01', 'JavaScript #1', 'nest'], 'порядок программы: от вводного «Старт #1» до NestJS');
     assert.ok(c.blocks.every((b) => b.lessons.every((l) => l.title && !/^[A-Za-z&. ]+ #\d+\./.test(l.title))), 'у урока тема без повтора «JavaScript #14.»');
   } finally { server.close(); }
 });

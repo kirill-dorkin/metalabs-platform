@@ -2,7 +2,8 @@
 // Источник один: данные курса courses/fullstack → пакет движка engine/kit/packs/fullstack.json. Отсюда:
 //   engine/course.json — линия программы групп на сервере (server/services/program.js);
 //   dist/course.js     — window.COURSE для страниц кабинета и программы без входа, window.COURSE_SECOND — уроки второго месяца.
-// Порядок уроков — по карте курса. Разделы с "tab" (вводные «Старт») в программу групп пока не входят.
+// Порядок уроков — по карте курса. Вводные «Старт» (раздел с "tab") входят в программу групп и в счёт курса (27.11);
+// after: какие разделы пройти целиком, чтобы открылся этот (раньше это правило жило только на сервере).
 //   node scripts/export-course.mjs [dist/course.js]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,11 +11,11 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = JSON.parse(fs.readFileSync(path.join(ROOT, 'engine', 'kit', 'packs', 'fullstack.json'), 'utf8'));
-const tracks = P.tracks.filter((t) => !t.tab);
+const tracks = P.tracks;
 const lessonsOf = (id) => P.roadmap.filter((p) => p.kind === 'lesson' && P.lessons[p.lesson].track === id).map((p) => P.lessons[p.lesson]);
 // у урока есть самостоятельный режим (?self): в слайдах урока есть тексты «для себя»
 const hasSelf = (id) => { const f = path.join(ROOT, 'course', id, 'lesson.js'); return fs.existsSync(f) && /\bself:\s*['"`]/.test(fs.readFileSync(f, 'utf8')); };
-const blocks = P.blocks.map((b) => ({ n: b.n, title: b.title, tracks: b.tracks.filter((id) => tracks.some((t) => t.id === id)) }));
+const blocks = P.blocks.map((b) => ({ n: b.n, title: b.title, tracks: b.tracks }));
 
 // второй месяц растянутой группы (docs/STANDARD.md §2.9): htmlx/02 — второе занятие HTML&CSS #2, у группы урок 14.
 // Свой id, а не html/14: html/14–17 заняты старыми результатами Git (engine/lessons.js, LEGACY)
@@ -22,7 +23,7 @@ const second = Object.fromEntries((P.stretch || []).flatMap((s) => s.lessons.map
   { base, after: s.after, track: P.lessons[base].track, n: P.lessons[s.after].n + i + 1, title: P.lessons[base].title + ', второе занятие' }])));
 const server = {
   blocks,
-  tracks: tracks.map((t) => ({ id: t.id, name: t.name, short: t.short || t.name, prefix: t.prefix || t.name, color: t.color, lessons: lessonsOf(t.id).map((l) => ({ n: l.n, title: l.title })) })),
+  tracks: tracks.map((t) => ({ id: t.id, name: t.name, short: t.short || t.name, prefix: t.prefix || t.name, color: t.color, after: t.after || [], ...(t.tab ? { intro: true } : {}), lessons: lessonsOf(t.id).map((l) => ({ n: l.n, title: l.title })) })),
   second,
 };
 const out = path.join(ROOT, 'engine', 'course.json');

@@ -29,7 +29,7 @@ test('пройденные уроки группы: ссылки сами, от�
 
     // страница группы: ссылки на все пройденные (html/01–04), по порядку, у html/02 — та же ссылка
     const links = (await call('GET', `/api/teacher/groups/${g.id}/links`)).data;
-    assert.deepEqual(links.map((x) => x.lesson), ['html/01', 'html/02', 'html/03', 'html/04']);
+    assert.deepEqual(links.map((x) => x.lesson), ['start/01', 'start/02', 'html/01', 'html/02', 'html/03', 'html/04'], 'вводные «Старт» тоже пройдены (27.11)');
     assert.equal(links.find((x) => x.lesson === 'html/02').code, early.code);
     assert.equal(links.find((x) => x.lesson === 'html/03').code, fresh.code);
     assert.ok(links.every((x) => x.name && x.title && x.path === `/${x.lesson}/?live=${x.code}`), JSON.stringify(links[0]));
