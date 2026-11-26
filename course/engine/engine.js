@@ -1141,6 +1141,21 @@ const ART = {
     + '<ellipse cx="320" cy="214" rx="46" ry="12" style="fill:' + SHADOW + '"/><rect x="282" y="158" width="76" height="54" rx="10" fill="#9aa3b5"/><rect x="276" y="152" width="88" height="12" rx="6" fill="#b8c0cf"/><rect x="358" y="172" width="26" height="8" rx="4" fill="#7d8698"/>'
     + '<circle cx="320" cy="140" r="26" fill="' + PAPER + '" stroke="' + REDC + '" stroke-width="7"/><path d="M302 122 L338 158" stroke="' + REDC + '" stroke-width="7" stroke-linecap="round"/>'
     + '</svg>',
+  // чертёж (27.11, TypeScript #5 «Классы»): синий лист с контуром дома и подписью — один чертёж для многих объектов
+  plan: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+    + '<rect x="67" y="37" width="270" height="196" rx="12" style="fill:' + SHADOW + '"/><rect x="60" y="30" width="270" height="196" rx="12" fill="#2f5fa8"/>'
+    + '<g stroke="#ffffff" stroke-opacity=".14" stroke-width="1">' + [80, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300].map((x) => '<line x1="' + x + '" y1="38" x2="' + x + '" y2="218"/>').join('') + [50, 70, 90, 110, 130, 150, 170, 190, 210].map((y) => '<line x1="68" y1="' + y + '" x2="322" y2="' + y + '"/>').join('') + '</g>'
+    + '<g fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"><path d="M130 176 L130 118 L195 74 L260 118 L260 176 Z"/><rect x="182" y="134" width="28" height="42"/><rect x="144" y="128" width="26" height="22"/><rect x="222" y="128" width="26" height="22"/></g>'
+    + svgT(76, 208, o.tag || 'class House', { fill: '#ffffff', mono: true, size: 15, w: 600 })
+    + '</svg>',
+  // дома по одному чертежу: одинаковые, у каждого своя дверь и своя подпись — у каждого объекта свои данные
+  houses: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+    + [[22, '#ef6b6b'], [142, '#46c08a'], [262, '#f2b84b']].map(([x, c], i) => '<rect x="' + (x + 7) + '" y="117" width="102" height="92" rx="6" style="fill:' + SHADOW + '"/>'
+      + '<rect x="' + x + '" y="110" width="102" height="92" rx="6" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/>'
+      + '<polygon points="' + (x - 8) + ',112 ' + (x + 51) + ',62 ' + (x + 110) + ',112" fill="#8a6fd8"/>'
+      + '<rect x="' + (x + 40) + '" y="152" width="22" height="50" rx="3" fill="' + c + '"/><rect x="' + (x + 12) + '" y="128" width="20" height="18" rx="2" fill="#c7e6ff"/><rect x="' + (x + 70) + '" y="128" width="20" height="18" rx="2" fill="#c7e6ff"/>'
+      + svgT(x + 51, 234, (o.names || ['a', 'b', 'c'])[i], { size: 17, w: 700, anchor: 'middle', mono: true })).join('')
+    + '</svg>',
   // редактор кода: строка с ошибкой подчёркнута волной, рядом короткая подсказка редактора
   editor: (o) => { const lines = o.lines || ['let price: number = 250;', 'price = "дорого";'], bad = o.bad || [2, 8, 16];
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
