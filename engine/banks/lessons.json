@@ -5664,7 +5664,7 @@
     {
      "id": "missing",
      "skill": "interface",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Что скажет TS?",
      "code": "interface Product {\n  id: number;\n  title: string;\n  price: number;\n}\nconst uno: Product = { id: 1, title: \"Uno\" };",
@@ -5680,7 +5680,7 @@
     {
      "id": "extra",
      "skill": "interface",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Что скажет TS?",
      "code": "const uno: Product = { id: 1, title: \"Uno\", price: 450, color: \"red\" };",
@@ -5696,7 +5696,7 @@
     {
      "id": "optional",
      "skill": "mods",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Какой тип у `user.phone`?",
      "code": "interface User {\n  name: string;\n  phone?: string;\n}",
@@ -5712,7 +5712,7 @@
     {
      "id": "readonly",
      "skill": "mods",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Что скажет TS на `user.id = 5`, если `readonly id: number`?",
      "options": [
@@ -5727,7 +5727,7 @@
     {
      "id": "list",
      "skill": "nested",
-     "slide": 6,
+     "slide": 13,
      "type": "single",
      "text": "Как описать массив товаров?",
      "options": [
@@ -5742,7 +5742,7 @@
     {
      "id": "type",
      "skill": "type",
-     "slide": 7,
+     "slide": 19,
      "type": "multi",
      "text": "Что может только `type`, но не `interface`? Выберите все верные.",
      "options": [
@@ -5760,7 +5760,7 @@
     {
      "id": "record",
      "skill": "record",
-     "slide": 8,
+     "slide": 16,
      "type": "single",
      "text": "Как описать словарь остатков `{ uno: 12, chess: 0, … }`, где названия заранее неизвестны?",
      "options": [
@@ -5790,7 +5790,7 @@
     {
      "id": "union",
      "skill": "union",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Что можно положить в `let id: string | number`?",
      "options": [
@@ -5805,7 +5805,7 @@
     {
      "id": "literal",
      "skill": "literal",
-     "slide": 4,
+     "slide": 9,
      "type": "single",
      "text": "Что скажет TS?",
      "code": "type OrderStatus = \"new\" | \"paid\" | \"shipped\";\nlet status: OrderStatus = \"new\";\nstatus = \"payed\";",
@@ -5821,7 +5821,7 @@
     {
      "id": "method",
      "skill": "narrow",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Почему TS ругается на `toUpperCase`?",
      "code": "function show(id: string | number) {\n  return id.toUpperCase();\n}",
@@ -5837,7 +5837,7 @@
     {
      "id": "null",
      "skill": "narrow",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Как правильно отсечь `null` у `x: string | null`?",
      "options": [
@@ -5852,7 +5852,7 @@
     {
      "id": "zero",
      "skill": "narrow",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "`discount: number | null`. Чем опасна проверка `if (discount) { … }`?",
      "options": [
@@ -5867,7 +5867,7 @@
     {
      "id": "tagged",
      "skill": "tagged",
-     "slide": 8,
+     "slide": 16,
      "type": "single",
      "text": "Где можно прочитать `state.data`?",
      "code": "type LoadState =\n  | { status: \"loading\" }\n  | { status: \"success\"; data: string[] }\n  | { status: \"error\"; message: string };",
@@ -5883,7 +5883,7 @@
     {
      "id": "never",
      "skill": "never",
-     "slide": 10,
+     "slide": 19,
      "type": "single",
      "text": "Зачем в `default` пишут `const check: never = e;`?",
      "options": [
@@ -5913,7 +5913,7 @@
     {
      "id": "fntype",
      "skill": "fntype",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Как описать тип функции «принимает число, возвращает строку»?",
      "options": [
@@ -5928,7 +5928,7 @@
     {
      "id": "void",
      "skill": "fntype",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Какой тип результата у функции, которая только печатает в консоль?",
      "options": [
@@ -5943,7 +5943,7 @@
     {
      "id": "callback",
      "skill": "callback",
-     "slide": 4,
+     "slide": 9,
      "type": "single",
      "text": "Какой тип у колбэка для `filter` по товарам?",
      "options": [
@@ -5958,7 +5958,7 @@
     {
      "id": "anyvsT",
      "skill": "generic",
-     "slide": 5,
+     "slide": 12,
      "type": "single",
      "text": "Чем `first<T>(items: T[]): T | undefined` лучше `first(items: any[]): any`?",
      "options": [
@@ -5973,7 +5973,7 @@
     {
      "id": "infer",
      "skill": "generic",
-     "slide": 5,
+     "slide": 12,
      "type": "single",
      "text": "Нужно ли писать `first<number>([1, 2])`?",
      "options": [
@@ -5988,7 +5988,7 @@
     {
      "id": "extends",
      "skill": "extends",
-     "slide": 8,
+     "slide": 16,
      "type": "single",
      "text": "Зачем `T extends { id: number }`?",
      "code": "function findById<T extends { id: number }>(items: T[], id: number) {\n  return items.find((item) => item.id === id);\n}",
@@ -6004,7 +6004,7 @@
     {
      "id": "utility",
      "skill": "utility",
-     "slide": 9,
+     "slide": 19,
      "type": "multi",
      "text": "`interface Product { id: number; title: string; price: number }`. Что верно? Выберите все верные.",
      "options": [
@@ -6039,7 +6039,7 @@
     {
      "id": "this",
      "skill": "class",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Как внутри метода обратиться к полю `price`?",
      "options": [
@@ -6054,7 +6054,7 @@
     {
      "id": "new",
      "skill": "class",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Как создать товар по классу Product?",
      "options": [
@@ -6069,7 +6069,7 @@
     {
      "id": "private",
      "skill": "mods",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "`private items: Product[]` в классе Cart. Что скажет TS на `cart.items.push(x)` снаружи?",
      "options": [
@@ -6084,7 +6084,7 @@
     {
      "id": "short",
      "skill": "short",
-     "slide": 6,
+     "slide": 13,
      "type": "single",
      "text": "Что делает `constructor(private logger: Logger) {}`?",
      "options": [
@@ -6099,7 +6099,7 @@
     {
      "id": "implements",
      "skill": "implements",
-     "slide": 7,
+     "slide": 16,
      "type": "single",
      "text": "Класс `implements CartStorage`, но в нём нет метода `load`. Что будет?",
      "options": [
@@ -6114,7 +6114,7 @@
     {
      "id": "di",
      "skill": "di",
-     "slide": 8,
+     "slide": 19,
      "type": "single",
      "text": "Зачем передавать logger в конструктор, а не создавать внутри `new Logger()`?",
      "options": [
@@ -6129,7 +6129,7 @@
     {
      "id": "static",
      "skill": "static",
-     "slide": 9,
+     "slide": 21,
      "type": "multi",
      "text": "Что верно? Выберите все верные.",
      "options": [
@@ -6162,7 +6162,7 @@
     {
      "id": "null",
      "skill": "dom",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Почему TS ругается на `input.value`?",
      "code": "const input = document.querySelector(\"input\");\nconsole.log(input.value);",
@@ -6178,7 +6178,7 @@
     {
      "id": "byid",
      "skill": "dom",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Как получить поле ввода по id с точным типом?",
      "options": [
@@ -6193,7 +6193,7 @@
     {
      "id": "target",
      "skill": "events",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Какой тип у `e.target` в обработчике клика?",
      "options": [
@@ -6208,7 +6208,7 @@
     {
      "id": "json",
      "skill": "fetch",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Что гарантирует `res.json() as Promise<Product[]>`?",
      "options": [
@@ -6223,7 +6223,7 @@
     {
      "id": "guard",
      "skill": "guard",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "Что значит `value is Product` в результате функции?",
      "options": [
@@ -6238,7 +6238,7 @@
     {
      "id": "bang",
      "skill": "dom",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Чем опасна запись `document.querySelector(\"#cart\")!`?",
      "options": [
@@ -6253,7 +6253,7 @@
     {
      "id": "vite",
      "skill": "vite",
-     "slide": 8,
+     "slide": 18,
      "type": "multi",
      "text": "Что верно про проект на Vite? Выберите все верные.",
      "options": [
