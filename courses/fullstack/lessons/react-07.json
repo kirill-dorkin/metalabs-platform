@@ -1,6 +1,7 @@
 {
   "id": "react/07",
   "title": "React Router: страницы и параметры",
+  "hw": "Магазин из трёх страниц",
   "deck": "react/07",
   "draft": true,
   "practice": "legacy",

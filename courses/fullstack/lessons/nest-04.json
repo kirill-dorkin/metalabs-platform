@@ -1,6 +1,7 @@
 {
   "id": "nest/04",
   "title": "DTO, валидация и Swagger",
+  "hw": "DTO заказа",
   "deck": "nest/04",
   "draft": true,
   "practice": "legacy",

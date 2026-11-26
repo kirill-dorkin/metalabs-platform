@@ -1,6 +1,7 @@
 {
   "id": "react/16",
   "title": "Мутации и инвалидация кэша",
+  "hw": "Добавление и удаление",
   "deck": "react/16",
   "draft": true,
   "practice": "legacy",

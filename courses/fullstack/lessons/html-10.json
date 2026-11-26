@@ -1,6 +1,7 @@
 {
   "id": "html/10",
   "title": "Flexbox + Grid",
+  "hw": "Сетка услуг",
   "deck": "html/10",
   "draft": true,
   "practice": ["legacy", {"id": "own", "step": "solo", "tool": "editor", "part": "extra", "minutes": 30, "title": "Своя страница: сетка", "steps": [{"do": "Переведите ряд карточек на сетку из трёх равных колонок", "skill": "css.grid.repeat"}, {"do": "Главную карточку растяните на две колонки", "skill": "css.grid.span"}, {"do": "Решите для шапки и для карточек, где у вас flex, а где grid, и объясните соседу почему", "skill": "css.grid.choice"}], "check": "Карточки стоят ровной сеткой, одна из них шире остальных"}],

@@ -30,7 +30,8 @@ export function compile(source, opts = {}) {
   for (const l of src.lessons) {
     const [track, n] = l.id.split('/');
     lessons[l.id] = {
-      id: l.id, track, n: Number(n), name: l.name || l.id, title: l.title, ...(l.legacy ? { legacy: true } : {}), ...(l.draft ? { draft: true } : {}), ...(intro.has(l.id) ? { intro: true } : {}), ...(moduleOf.has(l.id) ? { module: moduleOf.get(l.id) } : {}),
+    // hw: название домашнего задания (список уроков кабинета, scripts/export-course.mjs)
+      id: l.id, track, n: Number(n), name: l.name || l.id, title: l.title, ...(l.hw ? { hw: l.hw } : {}), ...(l.legacy ? { legacy: true } : {}), ...(l.draft ? { draft: true } : {}), ...(intro.has(l.id) ? { intro: true } : {}), ...(moduleOf.has(l.id) ? { module: moduleOf.get(l.id) } : {}),
       skills: l.skills,
       scenes: (l.scenes || []).map((s) => ({ ...s, skills: s.skills || [], must: !!s.must })),
       items: (l.items || []).map((it) => itemId(l.id, it.id)),

@@ -1,6 +1,7 @@
 {
   "id": "react/04",
   "title": "Списки и ключи",
+  "hw": "Список с фильтром",
   "deck": "react/04",
   "draft": true,
   "practice": "legacy",

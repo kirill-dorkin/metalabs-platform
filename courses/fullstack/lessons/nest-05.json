@@ -1,6 +1,7 @@
 {
   "id": "nest/05",
   "title": "Жизненный цикл запроса",
+  "hw": "Фильтры и интерсепторы",
   "deck": "nest/05",
   "draft": true,
   "practice": "legacy",

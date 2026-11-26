@@ -11,9 +11,6 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = process.argv[2] || [path.join(ROOT, 'ml-quiz'), path.join(ROOT, '..', 'ml-quiz')].map((d) => path.join(d, 'bank', 'quizzes.json')).find((f) => fs.existsSync(path.dirname(f))) || path.join(ROOT, 'ml-quiz', 'bank', 'quizzes.json');
 const TRACKS = { html: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
 
-const ctx = { window: {} };
-vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'course.js'), 'utf8'), ctx);
-const course = ctx.window.COURSE || ctx.COURSE;
 
 const lessons = [];
 const problems = [];
@@ -63,4 +60,3 @@ if (problems.length) {
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify({ slidesUrl: process.env.SLIDES_BASE ?? '', generated: new Date().toISOString().slice(0, 10), lessons }, null, 1));
 console.log('✓ Тестов: ' + lessons.length + ', вопросов: ' + lessons.reduce((n, l) => n + l.questions.length, 0) + ' → ' + OUT);
-void course;

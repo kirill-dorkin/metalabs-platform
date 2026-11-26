@@ -1,6 +1,7 @@
 {
   "id": "nest/08",
   "title": "Prisma в NestJS",
+  "hw": "Схема базы проекта",
   "deck": "nest/08",
   "draft": true,
   "practice": "legacy",

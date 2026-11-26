@@ -1,6 +1,7 @@
 {
   "id": "ts/02",
   "title": "Объекты: type и interface",
+  "hw": "Типы интернет-магазина",
   "deck": "ts/02",
   "draft": true,
   "practice": "legacy",

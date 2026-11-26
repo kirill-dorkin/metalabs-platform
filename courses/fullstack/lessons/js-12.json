@@ -1,6 +1,7 @@
 {
   "id": "js/12",
   "title": "Методы массивов: forEach, map, filter, reduce",
+  "hw": "Журнал оценок",
   "deck": "js/12",
   "draft": true,
   "practice": "legacy",

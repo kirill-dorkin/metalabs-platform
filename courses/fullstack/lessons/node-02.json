@@ -1,6 +1,7 @@
 {
   "id": "node/02",
   "title": "HTTP и сервер на чистом Node.js",
+  "hw": "Эхо-сервер",
   "deck": "node/02",
   "draft": true,
   "practice": "legacy",

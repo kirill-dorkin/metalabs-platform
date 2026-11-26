@@ -1,6 +1,7 @@
 {
   "id": "react/02",
   "title": "Компоненты, props и CSS Modules",
+  "hw": "Карточки товаров",
   "deck": "react/02",
   "draft": true,
   "practice": "legacy",

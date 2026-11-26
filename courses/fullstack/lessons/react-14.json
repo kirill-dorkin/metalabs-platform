@@ -1,6 +1,7 @@
 {
   "id": "react/14",
   "title": "Свои хуки, Portals и Error Boundaries",
+  "hw": "useFetch и модалка",
   "deck": "react/14",
   "draft": true,
   "practice": "legacy",

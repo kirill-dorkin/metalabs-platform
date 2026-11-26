@@ -1,6 +1,7 @@
 {
   "id": "react/01",
   "title": "Переход к React: Vite, JSX и условия",
+  "hw": "Витрина на JSX",
   "deck": "react/01",
   "draft": true,
   "practice": "legacy",

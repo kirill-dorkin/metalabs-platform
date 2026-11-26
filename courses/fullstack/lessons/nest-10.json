@@ -1,6 +1,7 @@
 {
   "id": "nest/10",
   "title": "Рефакторинг API на базу данных",
+  "hw": "Заказы в транзакции",
   "deck": "nest/10",
   "draft": true,
   "practice": "legacy",

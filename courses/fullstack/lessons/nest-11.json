@@ -1,6 +1,7 @@
 {
   "id": "nest/11",
   "title": "Пользователи и хэширование паролей",
+  "hw": "Регистрация",
   "deck": "nest/11",
   "draft": true,
   "practice": "legacy",

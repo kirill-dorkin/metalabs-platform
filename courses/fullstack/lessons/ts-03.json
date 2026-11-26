@@ -1,6 +1,7 @@
 {
   "id": "ts/03",
   "title": "Union, литеральные типы и сужение",
+  "hw": "Статусы заказа",
   "deck": "ts/03",
   "draft": true,
   "practice": "legacy",

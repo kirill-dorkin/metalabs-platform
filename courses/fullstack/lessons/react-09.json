@@ -1,6 +1,7 @@
 {
   "id": "react/09",
   "title": "Context API",
+  "hw": "Корзина через контекст",
   "deck": "react/09",
   "draft": true,
   "practice": "legacy",

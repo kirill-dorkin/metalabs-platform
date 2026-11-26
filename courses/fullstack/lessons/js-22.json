@@ -1,6 +1,7 @@
 {
   "id": "js/22",
   "title": "Асинхронность: setTimeout, Promise, async/await",
+  "hw": "Имитация загрузки",
   "deck": "js/22",
   "draft": true,
   "practice": "legacy",

@@ -1,6 +1,7 @@
 {
   "id": "react/15",
   "title": "TanStack Query: серверное состояние",
+  "hw": "Каталог на React Query",
   "deck": "react/15",
   "draft": true,
   "practice": "legacy",

@@ -42,7 +42,7 @@
     const C = window.COURSE;
     const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const track = Object.fromEntries(C.tracks.map((t) => [t.id, t]));
-    const total = C.tracks.reduce((s, t) => s + t.lessons.length, 0);
+    const total = C.tracks.reduce((s, t) => s + t.lessons.filter((l) => !l.exam).length, 0); // тестирования — не уроки
     document.getElementById('title').textContent = 'Программа курса ' + C.title;
     document.getElementById('lead').textContent = C.blocks.length + ' блока · ' + total + ' уроков';
     document.getElementById('list').innerHTML = C.blocks.map((b) => '<section class="blk"><h2>Блок ' + b.n + '. ' + e(b.title) + '</h2>'

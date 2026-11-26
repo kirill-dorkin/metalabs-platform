@@ -1,6 +1,7 @@
 {
   "id": "nest/01",
   "title": "Зачем NestJS: модули, контроллеры, сервисы",
+  "hw": "Модуль категорий",
   "deck": "nest/01",
   "draft": true,
   "practice": "legacy",

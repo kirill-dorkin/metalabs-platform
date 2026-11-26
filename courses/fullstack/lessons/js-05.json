@@ -1,6 +1,7 @@
 {
   "id": "js/05",
   "title": "Условия: if, else if, switch",
+  "hw": "Тарифы такси",
   "deck": "js/05",
   "draft": true,
   "practice": "legacy",

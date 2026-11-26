@@ -1,6 +1,7 @@
 {
   "id": "react/05",
   "title": "Эффекты и загрузка данных",
+  "hw": "Каталог с API",
   "deck": "react/05",
   "draft": true,
   "practice": "legacy",

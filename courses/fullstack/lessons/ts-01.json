@@ -1,6 +1,7 @@
 {
   "id": "ts/01",
   "title": "Зачем TypeScript и первая настройка",
+  "hw": "Типы для карточки товара",
   "deck": "ts/01",
   "draft": true,
   "practice": "legacy",

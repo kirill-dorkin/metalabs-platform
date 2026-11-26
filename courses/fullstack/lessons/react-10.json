@@ -1,6 +1,7 @@
 {
   "id": "react/10",
   "title": "Оптимизация и useRef",
+  "hw": "Быстрый поиск",
   "deck": "react/10",
   "draft": true,
   "practice": "legacy",

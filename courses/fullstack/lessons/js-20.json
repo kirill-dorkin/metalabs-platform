@@ -1,6 +1,7 @@
 {
   "id": "js/20",
   "title": "Деструктуризация, spread и rest",
+  "hw": "Корзина магазина",
   "deck": "js/20",
   "draft": true,
   "practice": "legacy",

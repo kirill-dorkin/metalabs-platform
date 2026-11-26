@@ -1,6 +1,7 @@
 {
   "id": "node/03",
   "title": "Express: маршруты и REST API",
+  "hw": "API заметок",
   "deck": "node/03",
   "draft": true,
   "practice": "legacy",

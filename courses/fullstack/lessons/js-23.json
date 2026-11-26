@@ -1,6 +1,7 @@
 {
   "id": "js/23",
   "title": "fetch, API и JSON",
+  "hw": "Каталог с сервера",
   "deck": "js/23",
   "draft": true,
   "practice": "legacy",

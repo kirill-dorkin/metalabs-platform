@@ -1,6 +1,7 @@
 {
   "id": "react/03",
   "title": "Состояние: useState",
+  "hw": "Счётчик и корзина",
   "deck": "react/03",
   "draft": true,
   "practice": "legacy",

@@ -1,24 +1,47 @@
-// Карта курса для сервера: course/course.js (для браузера) → engine/course.json.
-// По ней сервер знает порядок уроков: линия программы каждой группы и защита от урока «не по порядку».
-//   node scripts/export-course.mjs
+// Список уроков для сервера и страниц кабинета — из движка (27.11, Кирилл: «всё с базы данных в движок, с движка в LMS»).
+// Источник один: данные курса courses/fullstack → пакет движка engine/kit/packs/fullstack.json. Отсюда:
+//   engine/course.json — линия программы групп на сервере (server/services/program.js);
+//   dist/course.js     — window.COURSE для страниц кабинета и программы без входа, window.COURSE_SECOND — уроки второго месяца.
+// Порядок уроков — по карте курса. Разделы с "tab" (вводные «Старт») в программу групп пока не входят.
+//   node scripts/export-course.mjs [dist/course.js]
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ctx = { window: {} };
-vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'course', 'course.js'), 'utf8'), ctx);
-const C = ctx.window.COURSE;
-const map = {
-  blocks: C.blocks.map((b) => ({ n: b.n, title: b.title, tracks: b.tracks })),
-  tracks: C.tracks.map((t) => ({
-    id: t.id, name: t.name, short: t.short || t.name, prefix: t.prefix || t.name, color: t.color,
-    // урок-тест без слайдов (итоговый блока) в линию программы не входит — это итоговое тестирование
-    lessons: t.lessons.filter((l) => !l.exam).map((l) => ({ n: l.n, title: l.title })),
-  })),
+const P = JSON.parse(fs.readFileSync(path.join(ROOT, 'engine', 'kit', 'packs', 'fullstack.json'), 'utf8'));
+const tracks = P.tracks.filter((t) => !t.tab);
+const lessonsOf = (id) => P.roadmap.filter((p) => p.kind === 'lesson' && P.lessons[p.lesson].track === id).map((p) => P.lessons[p.lesson]);
+// у урока есть самостоятельный режим (?self): в слайдах урока есть тексты «для себя»
+const hasSelf = (id) => { const f = path.join(ROOT, 'course', id, 'lesson.js'); return fs.existsSync(f) && /\bself:\s*['"`]/.test(fs.readFileSync(f, 'utf8')); };
+const blocks = P.blocks.map((b) => ({ n: b.n, title: b.title, tracks: b.tracks.filter((id) => tracks.some((t) => t.id === id)) }));
+
+// второй месяц растянутой группы (docs/STANDARD.md §2.9): htmlx/02 — второе занятие HTML&CSS #2, у группы урок 14.
+// Свой id, а не html/14: html/14–17 заняты старыми результатами Git (engine/lessons.js, LEGACY)
+const second = Object.fromEntries((P.stretch || []).flatMap((s) => s.lessons.map((base, i) => [base.replace('/', 'x/'),
+  { base, after: s.after, track: P.lessons[base].track, n: P.lessons[s.after].n + i + 1, title: P.lessons[base].title + ', второе занятие' }])));
+const server = {
+  blocks,
+  tracks: tracks.map((t) => ({ id: t.id, name: t.name, short: t.short || t.name, prefix: t.prefix || t.name, color: t.color, lessons: lessonsOf(t.id).map((l) => ({ n: l.n, title: l.title })) })),
+  second,
 };
 const out = path.join(ROOT, 'engine', 'course.json');
-const text = JSON.stringify(map, null, 1) + '\n';
+const text = JSON.stringify(server, null, 1) + '\n';
 if (!fs.existsSync(out) || fs.readFileSync(out, 'utf8') !== text) fs.writeFileSync(out, text);
-console.log('✓ engine/course.json: ' + map.tracks.map((t) => t.id + ' ' + t.lessons.length).join(', '));
+
+// для страниц: тестирования курса стоят строкой после последнего урока перед ними (exam: страницы уроков их пропускают)
+const exams = {};
+let last = null;
+for (const p of P.roadmap) {
+  if (p.kind === 'lesson') last = P.lessons[p.lesson].track;
+  else if (p.kind === 'exam' && last) (exams[last] = exams[last] || []).push({ title: P.exams[p.exam].title, exam: '/exam/' });
+}
+const web = {
+  title: P.title,
+  blocks: blocks.map((b) => ({ ...b, exam: '/exam/' })),
+  tracks: tracks.map((t) => ({ id: t.id, name: t.name, ...(t.prefix ? { prefix: t.prefix } : {}), short: t.short, color: t.color, months: t.months, about: t.about,
+    lessons: [...lessonsOf(t.id).map((l) => ({ n: l.n, title: l.title, ...(l.hw ? { hw: l.hw } : {}), ready: true, ...(hasSelf(l.id) ? { self: true } : {}) })), ...(exams[t.id] || [])] })),
+};
+const webOut = process.argv[2];
+if (webOut) fs.writeFileSync(webOut, `/* Собрано из данных курса (scripts/export-course.mjs): не править руками */\nwindow.COURSE = ${JSON.stringify(web)};\nwindow.COURSE_SECOND = ${JSON.stringify(Object.fromEntries(Object.entries(second).map(([id, s]) => [id, { base: s.base, n: s.n }])))};\n`);
+console.log('✓ engine/course.json: ' + server.tracks.map((t) => t.id + ' ' + t.lessons.length).join(', ') + (webOut ? ' · ' + path.relative(ROOT, webOut) : ''));

@@ -1,6 +1,7 @@
 {
   "id": "react/06",
   "title": "Управляемые формы",
+  "hw": "Форма добавления товара",
   "deck": "react/06",
   "draft": true,
   "practice": "legacy",

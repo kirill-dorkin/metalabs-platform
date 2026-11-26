@@ -1,6 +1,7 @@
 {
   "id": "js/15",
   "title": "DOM: изменение страницы",
+  "hw": "Карточка товара оживает",
   "deck": "js/15",
   "draft": true,
   "practice": "legacy",

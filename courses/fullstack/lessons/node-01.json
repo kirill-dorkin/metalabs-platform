@@ -1,6 +1,7 @@
 {
   "id": "node/01",
   "title": "Node.js и TypeScript на сервере",
+  "hw": "Утилита для JSON-файлов",
   "deck": "node/01",
   "draft": true,
   "practice": "legacy",

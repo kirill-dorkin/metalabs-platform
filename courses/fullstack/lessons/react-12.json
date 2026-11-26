@@ -1,6 +1,7 @@
 {
   "id": "react/12",
   "title": "Redux в компонентах",
+  "hw": "Корзина на Redux",
   "deck": "react/12",
   "draft": true,
   "practice": "legacy",

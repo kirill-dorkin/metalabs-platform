@@ -1,6 +1,7 @@
 {
   "id": "js/13",
   "title": "Поиск, проверки и копии: find, some, every, spread",
+  "hw": "Склад без мутаций",
   "deck": "js/13",
   "draft": true,
   "practice": "legacy",

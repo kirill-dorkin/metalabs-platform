@@ -1,6 +1,7 @@
 {
   "id": "react/11",
   "title": "Redux Toolkit: архитектура",
+  "hw": "Стор магазина",
   "deck": "react/11",
   "draft": true,
   "practice": "legacy",

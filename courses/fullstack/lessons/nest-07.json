@@ -1,6 +1,7 @@
 {
   "id": "nest/07",
   "title": "Хакатон: Backend MVP",
+  "hw": "API команды",
   "deck": "nest/07",
   "draft": true,
   "practice": "legacy",

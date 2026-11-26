@@ -1,6 +1,7 @@
 {
   "id": "html/11",
   "title": "Позиционирование",
+  "hw": "Плашки и липкое меню",
   "deck": "html/11",
   "draft": true,
   "practice": ["legacy", {"id": "own", "step": "solo", "tool": "editor", "part": "extra", "minutes": 30, "title": "Своя страница: плашка", "steps": [{"do": "Добавьте в одну карточку плашку «Новинка» или «Хит»", "skill": "css.position.absolute"}, {"do": "Поставьте плашку в верхний правый угол карточки", "skill": "css.position.anchor"}, {"do": "Сдвиньте плашку на несколько пикселей от краёв", "skill": "css.position.relative"}], "check": "Плашка стоит в углу своей карточки и не уезжает при изменении ширины окна"}],

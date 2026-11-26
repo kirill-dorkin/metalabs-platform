@@ -1,6 +1,7 @@
 {
   "id": "html/07",
   "title": "Box Model",
+  "hw": "Три карточки",
   "deck": "html/07",
   "draft": true,
   "practice": ["legacy", {"id": "own", "step": "solo", "tool": "editor", "part": "extra", "minutes": 30, "title": "Своя страница: карточки", "steps": [{"do": "Дайте карточкам воздух внутри и расстояние друг от друга", "skill": "css.padding"}, {"do": "Добавьте карточкам рамку и скруглите углы", "skill": "css.radius"}, {"do": "Включите border-box и задайте карточкам ширину", "skill": "css.box-sizing"}, {"do": "Поставьте основную часть страницы по центру", "skill": "css.margin.auto"}], "check": "Карточки одинаковой ширины, с рамкой и скруглением, содержимое страницы стоит по центру"}],

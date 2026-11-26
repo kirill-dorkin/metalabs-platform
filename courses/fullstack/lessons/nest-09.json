@@ -1,6 +1,7 @@
 {
   "id": "nest/09",
   "title": "Миграции, сиды и CRUD через Prisma",
+  "hw": "Каталог в базе",
   "deck": "nest/09",
   "draft": true,
   "practice": "legacy",

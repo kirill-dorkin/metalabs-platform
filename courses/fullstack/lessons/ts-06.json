@@ -1,6 +1,7 @@
 {
   "id": "ts/06",
   "title": "TypeScript в браузере: DOM и fetch",
+  "hw": "Каталог на TypeScript",
   "deck": "ts/06",
   "draft": true,
   "practice": "legacy",

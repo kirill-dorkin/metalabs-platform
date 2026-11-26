@@ -1,6 +1,7 @@
 {
   "id": "node/05",
   "title": "Валидация, ошибки и безопасность",
+  "hw": "Надёжный API",
   "deck": "node/05",
   "draft": true,
   "practice": "legacy",

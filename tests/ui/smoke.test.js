@@ -1436,7 +1436,7 @@ ui('программа курса по ссылке: без входа, все �
   await open('/program/', { teacher: false });
   assert.ok(await waitFor("document.querySelectorAll('.trk li').length > 50"), 'список тем');
   const text = await evaluate('document.body.textContent');
-  for (const t of ['Блок 1. Вёрстка и Git', 'Принципы HTML', 'Итоговый тест HTML&CSS', 'Итоговый тест Git', 'Первая команда и переменные', 'Финальный хакатон: безопасный FullStack']) assert.ok(text.includes(t), t);
+  for (const t of ['Блок 1. Вёрстка и Git', 'Принципы HTML', 'Тестирование 1. HTML&CSS', 'Тестирование 2. Git и GitHub + HTML&CSS', 'Первая команда и переменные', 'Финальный хакатон: безопасный FullStack']) assert.ok(text.includes(t), t);
   assert.ok(!text.includes('Визитка в консоли'), 'домашних заданий нет');
   assert.equal(await evaluate("document.querySelectorAll('main a').length"), 0, 'ссылок на уроки нет');
   assert.deepEqual(errors(), []);

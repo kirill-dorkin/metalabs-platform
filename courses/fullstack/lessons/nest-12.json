@@ -1,6 +1,7 @@
 {
   "id": "nest/12",
   "title": "JWT-аутентификация",
+  "hw": "Вход и профиль",
   "deck": "nest/12",
   "draft": true,
   "practice": "legacy",

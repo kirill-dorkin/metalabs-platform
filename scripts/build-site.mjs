@@ -4,7 +4,7 @@
 //      quiz.json (ответы тестов), scripts/, HANDOFF.md, служебные файлы;
 //   2. страницы тестов и кабинета из web/ (quiz/, exam/, teacher/, app/);
 //   3. банк тестов уроков: course/*/quiz.json → engine/banks/lessons.json (слайды — на этом же сайте);
-//   4. карта курса для сервера: course/course.js → engine/course.json (порядок уроков, линия программы групп);
+//   4. список уроков для сервера и кабинета — из пакета движка (один источник: courses/fullstack): engine/course.json, dist/course.js;
 //   5. проверки практик HTML&CSS для сервера → engine/practice-checks.json (эталон — только на сервере).
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -41,17 +41,14 @@ fs.cpSync(SRC, OUT, { recursive: true, filter: (f) => !SKIP_NAMES.has(path.basen
 {
   const { expandAll } = await import('../engine/kit/roadmap.js');
   const course = JSON.parse(fs.readFileSync(path.join(ROOT, 'courses', 'fullstack', 'course.json'), 'utf8'));
-  const second = {}; // для кабинета (/course.js): htmlx/02 → урок HTML&CSS #2, у группы номер 14
   for (const s of course.stretch || []) expandAll(s.lessons).forEach((base, i) => {
     const [track, nn] = base.split('/'), id = `${track}x/${nn}`, from = path.join(OUT, base, 'index.html');
-    second[id] = { base, n: Number(s.after.split('/')[1]) + i + 1 };
     if (!fs.existsSync(from)) { console.error(`✗ растяжка: нет страницы ${base}`); process.exit(1); }
     const page = fs.readFileSync(from, 'utf8').replace(`/api/slides/${base}.js`, `/api/slides/${id}.js`)
       .replace(/<title>([^<#]*)#\d+\. ([^<]*)<\/title>/, (m, name, title) => `<title>${name}#${Number(s.after.split('/')[1]) + i + 1}. ${title}, второе занятие</title>`);
     fs.mkdirSync(path.join(OUT, id), { recursive: true });
     fs.writeFileSync(path.join(OUT, id, 'index.html'), page);
   });
-  fs.appendFileSync(path.join(OUT, 'course.js'), `\nwindow.COURSE_SECOND = ${JSON.stringify(second)};\n`);
 }
 
 // проверка: ни решений, ни ответов в dist/
@@ -96,12 +93,13 @@ for (const dir of WEB_DIRS) {
 // страница «не найдено»: Vercel отдаёт её со статусом 404 для отсутствующих файлов
 fs.writeFileSync(path.join(OUT, '404.html'), '<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Не найдено · MetaLabs</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f6f1;color:#101114;font:500 18px Inter,system-ui,sans-serif;text-align:center}@media (prefers-color-scheme:dark){body{background:#0b0c10;color:#f2f3f5}}a{color:inherit}</style></head><body><main><h1>404 — страницы нет</h1><p><a href="/">К урокам курса</a></p></main></body></html>');
 
-execFileSync('node', [path.join(ROOT, 'scripts', 'export-course.mjs')], { stdio: 'inherit' }); // карта курса для сервера
-execFileSync('node', [path.join(ROOT, 'scripts', 'export-practice.mjs')], { stdio: 'inherit' }); // автопроверка практики (SPEC.md, модуль 12)
-execFileSync('node', [path.join(ROOT, 'scripts', 'export-prep.mjs')], { stdio: 'inherit' }); // подготовка к уроку (модуль 9)
 // проверка уроков по правилам презентации (SPEC.md, модуль 6) — отчёт для кабинета
 fs.writeFileSync(path.join(ROOT, 'engine', 'lesson-rules.json'), execFileSync('node', [path.join(SRC, 'scripts', 'lesson-rules.mjs'), '--json'], { encoding: 'utf8' }));
 execFileSync('node', [path.join(SRC, 'scripts', 'export-quizzes.mjs'), path.join(ROOT, 'engine', 'banks', 'lessons.json')], { stdio: 'inherit', env: { ...process.env, SLIDES_BASE: '' } });
 // пакет курса для движка-конструктора (docs/ENGINE-TZ.md): проверка пакета; с ошибками сборка сайта не проходит
 execFileSync('node', [path.join(ROOT, 'engine', 'kit', 'cli.mjs'), 'build', path.join(ROOT, 'courses', 'fullstack')], { stdio: 'inherit' });
+// список уроков для сервера и страниц кабинета — из пакета движка (после него: export-prep читает engine/course.json)
+execFileSync('node', [path.join(ROOT, 'scripts', 'export-course.mjs'), path.join(OUT, 'course.js')], { stdio: 'inherit' });
+execFileSync('node', [path.join(ROOT, 'scripts', 'export-practice.mjs')], { stdio: 'inherit' }); // автопроверка практики (SPEC.md, модуль 12)
+execFileSync('node', [path.join(ROOT, 'scripts', 'export-prep.mjs')], { stdio: 'inherit' }); // подготовка к уроку (модуль 9)
 console.log('✓ dist/ собран');

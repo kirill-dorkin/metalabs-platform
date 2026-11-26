@@ -1,4 +1,5 @@
 // Программа группы: у каждой группы своя линия прогресса по курсу (группы начинали в разное время).
+// Список уроков — из движка (engine/course.json собирает scripts/export-course.mjs из данных курса courses/fullstack): своего у сервера нет.
 //
 // Урок группы ПРОВЕДЁН, если:
 //   • по ссылке группы шла трансляция этого урока не меньше DONE_MIN минут (сумма занятий, паузы не в счёт) — само;
@@ -38,14 +39,9 @@ export const ORDER = TRACKS.flatMap((t) => t.lessons);           // весь к�
 const INDEX = Object.fromEntries(ORDER.map((l, i) => [l.id, i]));
 export const isLesson = (id) => INDEX[canon(id)] !== undefined;
 
-// ───────── Растяжка (27.11, docs/STANDARD.md §2.9): у растянутой группы после урока after вторые занятия уроков. Список из
-// пакета курса (engine/kit/packs/fullstack.json, stretch). Id второго занятия свой: htmlx/02 — второе занятие HTML&CSS #2,
-// у группы это урок 14. Не html/14: html/14–17 заняты старыми результатами Git (engine/lessons.js, LEGACY)
-const KITPACK = (() => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(FILE), 'kit', 'packs', 'fullstack.json'), 'utf8')); } catch { return {}; } })();
-export const SECOND = Object.fromEntries((KITPACK.stretch || []).flatMap((s) => s.lessons.map((base, i) => {
-  const [track, nn] = base.split('/');
-  return [`${track}x/${nn}`, { base, after: s.after, track, n: Number(s.after.split('/')[1]) + i + 1, title: (KITPACK.lessons?.[base]?.title || base) + ', второе занятие' }];
-})));
+// ───────── Растяжка (27.11, docs/STANDARD.md §2.9): у растянутой группы после урока after вторые занятия уроков. Список даёт
+// движок (engine/course.json, second; scripts/export-course.mjs): htmlx/02 — второе занятие HTML&CSS #2, у группы урок 14
+export const SECOND = COURSE.second || {};
 export const secondOf = (id) => SECOND[id] || null;
 const STRETCH_AFTER = [...new Set(Object.values(SECOND).map((s) => s.after))];
 

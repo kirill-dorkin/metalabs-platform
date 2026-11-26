@@ -1,6 +1,7 @@
 {
   "id": "nest/02",
   "title": "Контроллеры и маршруты: полный CRUD",
+  "hw": "CRUD категорий",
   "deck": "nest/02",
   "draft": true,
   "practice": "legacy",

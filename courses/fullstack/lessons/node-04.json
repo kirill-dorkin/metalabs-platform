@@ -1,6 +1,7 @@
 {
   "id": "node/04",
   "title": "Middleware и слоёная архитектура",
+  "hw": "API по слоям",
   "deck": "node/04",
   "draft": true,
   "practice": "legacy",

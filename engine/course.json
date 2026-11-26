@@ -440,5 +440,91 @@
     }
    ]
   }
- ]
+ ],
+ "second": {
+  "htmlx/02": {
+   "base": "html/02",
+   "after": "html/13",
+   "track": "html",
+   "n": 14,
+   "title": "Структура HTML-документа, второе занятие"
+  },
+  "htmlx/03": {
+   "base": "html/03",
+   "after": "html/13",
+   "track": "html",
+   "n": 15,
+   "title": "Контент: заголовки, ссылки, картинки, второе занятие"
+  },
+  "htmlx/04": {
+   "base": "html/04",
+   "after": "html/13",
+   "track": "html",
+   "n": 16,
+   "title": "Семантика и пути, второе занятие"
+  },
+  "htmlx/05": {
+   "base": "html/05",
+   "after": "html/13",
+   "track": "html",
+   "n": 17,
+   "title": "Знакомство с CSS, второе занятие"
+  },
+  "htmlx/06": {
+   "base": "html/06",
+   "after": "html/13",
+   "track": "html",
+   "n": 18,
+   "title": "Классы, селекторы, приоритеты, второе занятие"
+  },
+  "htmlx/07": {
+   "base": "html/07",
+   "after": "html/13",
+   "track": "html",
+   "n": 19,
+   "title": "Box Model, второе занятие"
+  },
+  "htmlx/08": {
+   "base": "html/08",
+   "after": "html/13",
+   "track": "html",
+   "n": 20,
+   "title": "Display, второе занятие"
+  },
+  "htmlx/09": {
+   "base": "html/09",
+   "after": "html/13",
+   "track": "html",
+   "n": 21,
+   "title": "Flexbox, второе занятие"
+  },
+  "htmlx/10": {
+   "base": "html/10",
+   "after": "html/13",
+   "track": "html",
+   "n": 22,
+   "title": "Flexbox + Grid, второе занятие"
+  },
+  "htmlx/11": {
+   "base": "html/11",
+   "after": "html/13",
+   "track": "html",
+   "n": 23,
+   "title": "Позиционирование, второе занятие"
+  },
+  "htmlx/12": {
+   "base": "html/12",
+   "after": "html/13",
+   "track": "html",
+   "n": 24,
+   "title": "Адаптив: @media, mobile-first, анимации, второе занятие"
+  },
+  "htmlx/13": {
+   "base": "html/13",
+   "after": "html/13",
+   "track": "html",
+   "n": 25,
+   "title": "Формы и финал HTML&CSS, второе занятие"
+  }
+ }
 }

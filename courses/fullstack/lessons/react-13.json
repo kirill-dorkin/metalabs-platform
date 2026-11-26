@@ -1,6 +1,7 @@
 {
   "id": "react/13",
   "title": "Асинхронность в Redux: createAsyncThunk",
+  "hw": "Загрузка через thunk",
   "deck": "react/13",
   "draft": true,
   "practice": "legacy",

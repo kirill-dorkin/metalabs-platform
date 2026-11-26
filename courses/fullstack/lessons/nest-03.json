@@ -1,6 +1,7 @@
 {
   "id": "nest/03",
   "title": "Внедрение зависимостей и модули",
+  "hw": "Модуль статистики",
   "deck": "nest/03",
   "draft": true,
   "practice": "legacy",

@@ -1,6 +1,7 @@
 {
   "id": "js/08",
   "title": "Строки",
+  "hw": "Генератор никнеймов",
   "deck": "js/08",
   "draft": true,
   "practice": "legacy",

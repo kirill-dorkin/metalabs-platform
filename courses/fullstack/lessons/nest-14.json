@@ -1,6 +1,7 @@
 {
   "id": "nest/14",
   "title": "Связка React и NestJS",
+  "hw": "Фронтенд на своём API",
   "deck": "nest/14",
   "draft": true,
   "practice": "legacy",
