@@ -4637,7 +4637,7 @@
     {
      "id": "return",
      "skill": "validate",
-     "slide": 10,
+     "slide": 14,
      "type": "single",
      "text": "Ошибка показалась, но заявка всё равно «отправилась». Что забыли?",
      "code": "if (name === \"\") {\n  nameErr.textContent = \"Введите имя\";\n}\nsend(name);",
@@ -4653,7 +4653,7 @@
     {
      "id": "live",
      "skill": "live",
-     "slide": 14,
+     "slide": 17,
      "type": "multi",
      "text": "Что верно? Выберите все верные.",
      "options": [
@@ -9695,7 +9695,7 @@
     {
      "id": "order",
      "skill": "order",
-     "slide": 4,
+     "slide": 5,
      "type": "single",
      "text": "В каком порядке Nest обрабатывает запрос?",
      "options": [
@@ -9710,7 +9710,7 @@
     {
      "id": "pipestop",
      "skill": "pipe",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "ParseIdPipe бросил BadRequestException на «abc». Что с обработчиком?",
      "options": [
@@ -9725,7 +9725,7 @@
     {
      "id": "next",
      "skill": "middleware",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "После добавления middleware запросы к /products висят. Что забыли?",
      "code": "use(req: Request, res: Response, next: NextFunction) {\n  res.setHeader(\"X-Request-Id\", String(++count));\n}",
@@ -9741,7 +9741,7 @@
     {
      "id": "codes",
      "skill": "guard",
-     "slide": 5,
+     "slide": 9,
      "type": "multi",
      "text": "Что верно про guard? Выберите все верные.",
      "options": [
@@ -9760,7 +9760,7 @@
     {
      "id": "intercept",
      "skill": "interceptor",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Как interceptor отвечает из кэша, не вызывая обработчик?",
      "options": [
@@ -9775,7 +9775,7 @@
     {
      "id": "wrap",
      "skill": "interceptor",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Interceptor `map((data) => ({ data }))` подключён. Что получит клиент на 404?",
      "options": [
@@ -9790,7 +9790,7 @@
     {
      "id": "catch",
      "skill": "filter",
-     "slide": 8,
+     "slide": 18,
      "type": "single",
      "text": "Фильтр `@Catch(HttpException)`. Обработчик бросил `new Error(\"boom\")`. Что будет?",
      "options": [
@@ -9836,7 +9836,7 @@
     {
      "id": "cors",
      "skill": "headers",
-     "slide": 3,
+     "slide": 19,
      "type": "single",
      "text": "Что делает `app.enableCors({ origin: [\"http://localhost:5173\"] })`?",
      "options": [
@@ -9851,7 +9851,7 @@
     {
      "id": "guard",
      "skill": "throttle",
-     "slide": 4,
+     "slide": 19,
      "type": "single",
      "text": "ThrottlerModule.forRoot подключён, но 1000 запросов подряд получают 200. Что забыли?",
      "options": [
@@ -9866,7 +9866,7 @@
     {
      "id": "429",
      "skill": "throttle",
-     "slide": 4,
+     "slide": 19,
      "type": "single",
      "text": "Какой код вернёт сервер, когда лимит запросов исчерпан?",
      "options": [
@@ -9900,7 +9900,7 @@
     {
      "id": "magic",
      "skill": "validate",
-     "slide": 8,
+     "slide": 12,
      "type": "single",
      "text": "Почему FileTypeValidator недостаточно?",
      "options": [
@@ -9915,7 +9915,7 @@
     {
      "id": "name",
      "skill": "storage",
-     "slide": 9,
+     "slide": 16,
      "type": "single",
      "text": "Как правильно назвать файл на диске?",
      "options": [
@@ -9930,7 +9930,7 @@
     {
      "id": "cleanup",
      "skill": "storage",
-     "slide": 9,
+     "slide": 16,
      "type": "single",
      "text": "Товару загрузили новую картинку. Что сделать со старым файлом?",
      "options": [
@@ -9945,7 +9945,7 @@
     {
      "id": "stream",
      "skill": "serve",
-     "slide": 9,
+     "slide": 16,
      "type": "single",
      "text": "Зачем `disposition: 'attachment; filename=\"report.pdf\"'` в StreamableFile?",
      "options": [
@@ -10114,7 +10114,7 @@
     {
      "id": "restart",
      "skill": "why",
-     "slide": 3,
+     "slide": 4,
      "type": "single",
      "text": "Товары хранятся в массиве внутри сервиса. Сервер перезапустили. Что с товарами?",
      "options": [
@@ -10129,7 +10129,7 @@
     {
      "id": "unique",
      "skill": "schema",
-     "slide": 4,
+     "slide": 6,
      "type": "single",
      "text": "Что значит `slug String @unique` в модели?",
      "options": [
@@ -10144,7 +10144,7 @@
     {
      "id": "db",
      "skill": "schema",
-     "slide": 4,
+     "slide": 6,
      "type": "single",
      "text": "Добавили поле `color` в модель Product, а TypeScript пишет, что такого поля нет. Что забыли?",
      "options": [
@@ -10159,7 +10159,7 @@
     {
      "id": "service",
      "skill": "service",
-     "slide": 6,
+     "slide": 9,
      "type": "single",
      "text": "Зачем PrismaService помечают @Global и кладут в exports?",
      "options": [
@@ -10174,7 +10174,7 @@
     {
      "id": "await",
      "skill": "queries",
-     "slide": 7,
+     "slide": 12,
      "type": "single",
      "text": "Что окажется в `list`?",
      "code": "const list = this.prisma.product.findMany();",
@@ -10190,7 +10190,7 @@
     {
      "id": "include",
      "skill": "relations",
-     "slide": 8,
+     "slide": 16,
      "type": "single",
      "text": "Почему `product.category` — undefined?",
      "code": "const product = await this.prisma.product.findUnique({ where: { id: 1 } });",
@@ -10206,7 +10206,7 @@
     {
      "id": "codes",
      "skill": "errors",
-     "slide": 9,
+     "slide": 19,
      "type": "multi",
      "text": "Какие пары «код Prisma → ответ API» разумны? Выберите все верные.",
      "options": [
@@ -10225,7 +10225,7 @@
     {
      "id": "returnawait",
      "skill": "errors",
-     "slide": 10,
+     "slide": 19,
      "type": "single",
      "text": "Повтор slug возвращает 500 вместо 409. В коде `try { return this.prisma.category.create(…) } catch …`. Почему?",
      "options": [
@@ -10256,7 +10256,7 @@
     {
      "id": "why",
      "skill": "migrations",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Чем `prisma migrate dev` лучше `db push`, когда в проекте команда?",
      "options": [
@@ -10271,7 +10271,7 @@
     {
      "id": "commit",
      "skill": "migrations",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Что нужно закоммитить после изменения схемы?",
      "options": [
@@ -10286,7 +10286,7 @@
     {
      "id": "prod",
      "skill": "commands",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Какую команду запускают на сервере с данными клиентов?",
      "options": [
@@ -10301,7 +10301,7 @@
     {
      "id": "upsert",
      "skill": "seed",
-     "slide": 6,
+     "slide": 13,
      "type": "single",
      "text": "Зачем в сиде upsert, а не create?",
      "options": [
@@ -10316,7 +10316,7 @@
     {
      "id": "required",
      "skill": "migrations",
-     "slide": 4,
+     "slide": 6,
      "type": "single",
      "text": "В таблице уже есть товары. В модель добавили `description String` (без ?). Что скажет migrate dev?",
      "options": [
@@ -10331,7 +10331,7 @@
     {
      "id": "select",
      "skill": "crud",
-     "slide": 7,
+     "slide": 16,
      "type": "single",
      "text": "Что даёт `select: { id: true, title: true }` в findMany?",
      "options": [
@@ -10346,7 +10346,7 @@
     {
      "id": "many",
      "skill": "batch",
-     "slide": 8,
+     "slide": 17,
      "type": "multi",
      "text": "Что верно про updateMany и deleteMany? Выберите все верные.",
      "options": [
@@ -10365,7 +10365,7 @@
     {
      "id": "soft",
      "skill": "soft",
-     "slide": 9,
+     "slide": 20,
      "type": "single",
      "text": "Сделали мягкое удаление через deletedAt, но «удалённые» фильмы видны в списке. Почему?",
      "options": [
@@ -10395,7 +10395,7 @@
     {
      "id": "contract",
      "skill": "refactor",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Магазин переносят с массивов на базу. Что НЕ должно измениться?",
      "options": [
@@ -10410,7 +10410,7 @@
     {
      "id": "rollback",
      "skill": "transaction",
-     "slide": 4,
+     "slide": 9,
      "type": "single",
      "text": "Внутри `$transaction(async (tx) => …)` бросили исключение. Что с уже выполненными запросами?",
      "options": [
@@ -10425,7 +10425,7 @@
     {
      "id": "half",
      "skill": "transaction",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Заказ «Чай × 1, Кофе × 10», кофе не хватает. Без транзакции чай уже списан. Что даёт транзакция?",
      "options": [
@@ -10456,7 +10456,7 @@
     {
      "id": "race",
      "skill": "race",
-     "slide": 6,
+     "slide": 14,
      "type": "single",
      "text": "Как списать товар так, чтобы два одновременных заказа не увели склад в минус?",
      "options": [
@@ -10471,7 +10471,7 @@
     {
      "id": "count",
      "skill": "race",
-     "slide": 6,
+     "slide": 14,
      "type": "single",
      "text": "updateMany с условием stock ≥ 10 вернул `{ count: 0 }`. Что это значит?",
      "options": [
@@ -10486,7 +10486,7 @@
     {
      "id": "nested",
      "skill": "nested",
-     "slide": 7,
+     "slide": 17,
      "type": "multi",
      "text": "Что верно про `order.create({ data: { …, items: { create: [...] } } })`? Выберите все верные.",
      "options": [
@@ -10505,7 +10505,7 @@
     {
      "id": "status",
      "skill": "cart",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Заказ в статусе paid. Клиент просит перевести его в new. Что ответить?",
      "options": [
@@ -10536,7 +10536,7 @@
     {
      "id": "oneway",
      "skill": "hash",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Чем хэш пароля отличается от зашифрованного пароля?",
      "options": [
@@ -10551,7 +10551,7 @@
     {
      "id": "salt",
      "skill": "hash",
-     "slide": 4,
+     "slide": 7,
      "type": "single",
      "text": "Два пользователя с паролем secret123. Какие у них хэши в базе?",
      "options": [
@@ -10566,7 +10566,7 @@
     {
      "id": "compare",
      "skill": "bcrypt",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Как правильно проверить пароль при входе?",
      "options": [
@@ -10581,7 +10581,7 @@
     {
      "id": "await",
      "skill": "bcrypt",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "После регистрации вход всегда 401, а в базе в passwordHash — «[object Promise]». Что забыли?",
      "options": [
@@ -10596,7 +10596,7 @@
     {
      "id": "select",
      "skill": "select",
-     "slide": 6,
+     "slide": 13,
      "type": "multi",
      "text": "Что можно вернуть в ответе регистрации? Выберите все верные.",
      "options": [
@@ -10615,7 +10615,7 @@
     {
      "id": "email",
      "skill": "email",
-     "slide": 7,
+     "slide": 16,
      "type": "single",
      "text": "Зарегистрировались как « Aiperi@Mail.kg », входят как «aiperi@mail.kg» — 401. Что исправить?",
      "options": [
@@ -10630,7 +10630,7 @@
     {
      "id": "message",
      "skill": "login",
-     "slide": 9,
+     "slide": 19,
      "type": "single",
      "text": "Почему при входе одна ошибка «Неверный email или пароль», а не «Нет такого email» и «Неверный пароль»?",
      "options": [
@@ -10645,7 +10645,7 @@
     {
      "id": "lock",
      "skill": "brute",
-     "slide": 8,
+     "slide": 19,
      "type": "single",
      "text": "Аккаунт заблокирован на 15 минут после 5 ошибок. Пришёл ВЕРНЫЙ пароль. Что ответить?",
      "options": [

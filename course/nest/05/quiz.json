@@ -9,7 +9,7 @@
     "decorators": "Свои декораторы"
   },
   "questions": [
-    { "id": "order", "skill": "order", "slide": "конвейер", "type": "single",
+    { "id": "order", "skill": "order", "slide": "order", "type": "single",
       "text": "В каком порядке Nest обрабатывает запрос?",
       "options": ["middleware → guard → interceptor → pipe → обработчик", "guard → middleware → pipe → interceptor → обработчик", "pipe → guard → middleware → обработчик → interceptor", "interceptor → middleware → guard → pipe → обработчик"],
       "correct": 0, "explain": "Сначала middleware, потом guard решает, пускать ли, interceptor оборачивает, pipe готовит параметры. Ошибки — в фильтр." },
@@ -17,12 +17,12 @@
       "text": "ParseIdPipe бросил BadRequestException на «abc». Что с обработчиком?",
       "options": ["Не вызывается — ответ строит фильтр", "Вызывается с id = NaN", "Вызывается с id = \"abc\"", "Вызывается дважды"],
       "correct": 0, "explain": "Исключение на любом этапе останавливает запрос и уходит в фильтр." },
-    { "id": "next", "skill": "middleware", "slide": "middleware", "type": "single",
+    { "id": "next", "skill": "middleware", "slide": "guard", "type": "single",
       "text": "После добавления middleware запросы к /products висят. Что забыли?",
       "code": "use(req: Request, res: Response, next: NextFunction) {\n  res.setHeader(\"X-Request-Id\", String(++count));\n}",
       "options": ["Вызвать next()", "return true", "@UseGuards", "forRoutes(\"*\")"],
       "correct": 0, "explain": "Middleware передаёт запрос дальше через next() — как в Express." },
-    { "id": "codes", "skill": "guard", "slide": "middleware", "type": "multi",
+    { "id": "codes", "skill": "guard", "slide": "guard", "type": "multi",
       "text": "Что верно про guard? Выберите все верные.",
       "options": ["Нет ключа — UnauthorizedException (401)", "Ключ есть, но не тот — ForbiddenException (403)", "return false даёт общий 403 без понятного текста", "Guard удобнее всего проверяет, чья заметка в базе"],
       "correct": [0, 1, 2], "explain": "Guard решает по запросу (кто пришёл). Решения по данным — в сервисе." },
@@ -38,7 +38,7 @@
       "text": "Фильтр `@Catch(HttpException)`. Обработчик бросил `new Error(\"boom\")`. Что будет?",
       "options": ["Фильтр его пропустит — ответит встроенный обработчик Nest", "Фильтр поймает и ответит 400", "Сервер упадёт", "Ответ 200"],
       "correct": 0, "explain": "Error — не HttpException. Чтобы ловить всё, пишут @Catch() без аргумента." },
-    { "id": "public", "skill": "decorators", "slide": "декораторы", "type": "single",
+    { "id": "public", "skill": "decorators", "slide": "guard", "type": "single",
       "text": "Написали `@Public()` через SetMetadata, но маршрут всё равно требует ключ. Почему?",
       "options": ["Guard не читает метку через Reflector", "SetMetadata работает только в модуле", "@Public нужно ставить в main.ts", "Нужен APP_FILTER"],
       "correct": 0, "explain": "Метка — только данные. Guard должен прочитать её: reflector.getAllAndOverride(…) и пропустить." }

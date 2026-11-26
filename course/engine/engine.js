@@ -497,6 +497,8 @@ function theoryView(s, st = {}) {
   return '<div class="pair' + (F ? ' focusing' : '') + '"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || 'КОД') + '</div>' + codeBlock(s.code, { lang: s.lang, caption: s.file, focus: range }) + links + hint + '</div><div class="pane right theory-pane"><div class="pane-heading">Главное</div>'
     + s.items.map((x, i) => '<div class="concept' + (F ? (i === k ? ' focus' : ' dim') : '') + '"><span>' + pad(i + 1) + '</span><div><h3>' + esc(x[0]) + '</h3><p>' + rich(x[1]) + '</p>' + term(x[2]) + '</div></div>').join('') + '</div></div>';
 }
+// «23 минуты», «21 минута», «25 минут» (27.11: движок сжимает практику под 90 минут, и на слайде было «24 минут»)
+function minutesWord(n) { const a = Math.abs(Math.round(n)) % 100, b = a % 10; return a > 10 && a < 20 ? 'минут' : b === 1 ? 'минута' : b > 1 && b < 5 ? 'минуты' : 'минут'; }
 // «Попробуйте сами» (try): короткое задание на 2–3 минуты сразу после объяснения.
 // code — данные (перепишите), task — что сделать, how — заготовка с ___, expect — строки консоли, answer — решение (открывает преподаватель).
 // Несколько файлов — несколько окон: code = [['utils.js', '…'], ['greet.js', '…']].
@@ -864,7 +866,7 @@ function practice(s, st) {
     // подпись словами («Самостоятельно · 12 минут», а не имя папки), шаги для своего направления (TypeScript запускают npm start, а не
     // index.html), ссылки на задание рядом с шагами, одна яркая кнопка — таймер учителя; код задания для расширения VS Code — сноской.
     // Названия практики в карточке нет: оно уже в заголовке слайда
-    + '<div class="task-side"><div class="goal task-card"><span class="caps">' + (joint ? 'Вместе' : s.practice === 'homework' ? 'Домашнее задание' : 'Самостоятельно') + ' · ' + s.minutes + ' минут</span>'
+    + '<div class="task-side"><div class="goal task-card"><span class="caps">' + (joint ? 'Вместе' : s.practice === 'homework' ? 'Домашнее задание' : 'Самостоятельно') + ' · ' + s.minutes + ' ' + minutesWord(s.minutes) + '</span>'
     + '<ol class="flow">' + (p.flow || practiceFlow(joint)).map((x) => '<li>' + x + '</li>').join('') + '</ol>'
     + '<div class="task-links"><a class="secondary" href="' + MAT + s.practice + '.zip" download>↓ Задание (ZIP)</a><a class="secondary" href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener">ТЗ ↗</a>' + pcheckBtn(s.practice, 'secondary pc-btn') + '</div>'
     + '<div class="task-timer"><div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>'

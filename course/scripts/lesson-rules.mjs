@@ -19,11 +19,14 @@
 //   слайд «без кода» (scene)       свой вид (life)    / шагов не 2–4, нет рисунка из библиотеки движка, подписи, фразы или вывода (docs/STANDARD.md §2.6.2)
 //   слайд «компилятор» (compile)   свой вид (tsc)     / у показанной ошибки нет объяснения по-русски (meaning), пример без подписи
 //   порядок слайдов (order)        тема без вопроса   / нет 3–5 целей, двух разминок, «без кода», слайда темы у цели, действия после темы (docs/STANDARD.md §2.6.0)
+//                                                     / раздел темы назван как общий («Проверка», «Ошибки», «Закрепление»…): движок
+//                                                       сделает её вопросы и упражнения необязательными, и они выпадут из презентации
 // Исключение — в данных слайда: rules: { allow: ['words'], why: 'причина' }.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { COMMON, AFTER } from '../../engine/kit/legacy.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE = path.join(ROOT, 'scripts', 'lesson-rules-baseline.json');
@@ -197,6 +200,9 @@ export function check(id, L = loadLesson(id)) {
     const end = at.includes(next) && slides[next - 1]?.type === 'guess' ? next - 1 : next;
     if (!QUESTION.has(slides[i - 1]?.type) && !beforePractice) add('warn', 'order', `тема ${k + 1} (слайд ${i + 1}) начинается без вопроса классу: перед ней «Как думаете» или голосование`, i);
     if (!beforePractice && !slides.slice(i + 1, end).some((s) => ACTION.has(s.type))) add('error', 'order', `после темы ${k + 1} (слайд ${i + 1}) нет действия класса: «Заполните пропуски» или голосование`, i);
+    // 27.11: движок (engine/kit/legacy.mjs) считает такие разделы закреплением и в нехватку времени убирает из презентации их вопросы
+    const sec = String(slides[i].section || '');
+    if (slides[i].type !== 'bugs' && (COMMON.test(sec) || AFTER.test(sec))) add('error', 'order', `тема ${k + 1} (слайд ${i + 1}): раздел «${sec}» движок считает общим для урока — вопросы и упражнения темы станут необязательными и могут выпасть из презентации. Назовите раздел по теме`, i);
   });
 
   // обязательные части урока

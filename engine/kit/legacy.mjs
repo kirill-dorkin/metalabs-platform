@@ -9,8 +9,9 @@ const SERVICE = new Set(['cover', 'end', 'practice']);
 const SUM = new Set(['summary', 'glossary']);
 const ACTION = new Set(['quiz', 'guess', 'try']);
 const TALK = new Set(['theory', 'cards']);
-const COMMON = /^(Начало|Разминка|Закрепление|Ошибки|Проверка|Практика|Итог)$/; // разделы, общие для всех тем урока
-const AFTER = /Закрепление|Ошибки|Проверка/; // закрепление: по формуле урока оно теперь в тесте и тренировке, в презентации дополнительное
+// COMMON и AFTER читает и проверка уроков (course/scripts/lesson-rules.mjs, правило order): раздел темы так называть нельзя
+export const COMMON = /^(Начало|Разминка|Закрепление|Ошибки|Проверка|Практика|Итог)$/; // разделы, общие для всех тем урока
+export const AFTER = /Закрепление|Ошибки|Проверка/; // закрепление: по формуле урока оно теперь в тесте и тренировке, в презентации дополнительное
 const plain = (s) => String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 
 export function loadDeck(root, id) {

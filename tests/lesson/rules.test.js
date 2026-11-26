@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { allLessons, check, baseline, goalProblems } from '../../course/scripts/lesson-rules.mjs';
+import { COMMON, AFTER } from '../../engine/kit/legacy.mjs';
 
 test('уроки: ошибок по правилам презентации не больше известных', () => {
   const base = baseline();
@@ -49,6 +50,21 @@ test('порядок слайдов: эталон проходит, пропущ
   assert.match(order('x/01', lesson(good.filter((s, i) => i !== 5))).join(), /после темы 1 .* нет действия класса/);
   assert.match(order('x/01', lesson(good, [goal('переменной', 'a'), goal('массива', 'нет'), goal('функции', 'c')])).join(), /цель 2 .* не указан слайд её темы/);
   assert.match(order('x/01', lesson(good, [goal('массива', 'b'), goal('переменной', 'a'), goal('функции', 'c')])).join(), /не в порядке целей/);
+});
+
+// 27.11 (ночью, NestJS #6): тема в разделе «Проверка». Движок (engine/kit/legacy.mjs) счёл её вопрос и упражнение закреплением,
+// и в презентации урока их не стало. Так же были «Ошибки», «Ошибки и all», «Проверка данных» ещё в семи уроках
+test('раздел темы назван как общий («Проверка», «Ошибки»): проверка урока говорит, что упражнения выпадут', () => {
+  const order = (L) => check('x/01', L).issues.filter((x) => x.rule === 'order' && x.level === 'error').map((x) => x.text).join();
+  const goals = [['Указать тип переменной', 'a', 'Главное'], ['Указать тип массива', 'b', 'Главное'], ['Указать тип функции', 'c', 'Главное']];
+  const theme = (id, section) => [{ type: 'guess', section }, { type: 'theory', id, section }, { type: 'try', section }];
+  const lesson = (section) => ({ cover: { goals }, slides: [{ type: 'cover' }, { type: 'quiz', section: 'Разминка' }, { type: 'quiz', section: 'Разминка' }, { type: 'scene' },
+    ...theme('a', 'Типы'), ...theme('b', section), ...theme('c', 'Функции'), { type: 'bugs', section: 'Ошибки' }, { type: 'practice', section: 'Практика' }] });
+  for (const bad of ['Проверка', 'Ошибки', 'Ошибки и all', 'Проверка данных', 'Закрепление']) {
+    assert.ok(AFTER.test(bad) || COMMON.test(bad), `движок считает «${bad}» общим разделом`);
+    assert.match(order(lesson(bad)), new RegExp(`тема 2 .*раздел «${bad}» движок считает общим`), bad);
+  }
+  assert.equal(order(lesson('Валидация')), '', 'раздел по теме проходит; слайд «Почему не так?» в разделе «Ошибки» не в счёт');
 });
 
 // 26.11 (Кирилл по первому слайду TypeScript #1: «нужно говорить, что сможет, и не добавлять, как… это нужно взять за правило»):
