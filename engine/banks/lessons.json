@@ -6695,7 +6695,7 @@
     {
      "id": "empty",
      "skill": "map",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Почему список пустой?",
      "code": "{menu.map((item) => {\n  <li key={item.id}>{item.title}</li>;\n})}",
@@ -6711,7 +6711,7 @@
     {
      "id": "keyid",
      "skill": "key",
-     "slide": 4,
+     "slide": 8,
      "type": "single",
      "text": "Что лучше всего подходит для `key`?",
      "options": [
@@ -6726,7 +6726,7 @@
     {
      "id": "index",
      "skill": "key",
-     "slide": 4,
+     "slide": 8,
      "type": "single",
      "text": "Список задач можно удалять и сортировать. Чем плох `key={index}`?",
      "options": [
@@ -6741,7 +6741,7 @@
     {
      "id": "random",
      "skill": "key",
-     "slide": 4,
+     "slide": 8,
      "type": "single",
      "text": "Что будет с `key={Math.random()}`?",
      "options": [
@@ -6756,7 +6756,7 @@
     {
      "id": "filter",
      "skill": "filter",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Где правильно хранить отфильтрованный список?",
      "options": [
@@ -6771,7 +6771,7 @@
     {
      "id": "sort",
      "skill": "filter",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Почему опасно `const sorted = menu.sort(…)`?",
      "options": [
@@ -6786,7 +6786,7 @@
     {
      "id": "update",
      "skill": "update",
-     "slide": 7,
+     "slide": 15,
      "type": "multi",
      "text": "Как правильно удалить и переключить задачу? Выберите все верные.",
      "options": [
@@ -6820,7 +6820,7 @@
     {
      "id": "render",
      "skill": "side",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Почему fetch нельзя писать прямо в теле компонента?",
      "code": "function Menu() {\n  const [items, setItems] = useState([]);\n  fetch(\"/menu.json\").then((r) => r.json()).then(setItems);\n  return <List items={items} />;\n}",
@@ -6836,7 +6836,7 @@
     {
      "id": "empty",
      "skill": "deps",
-     "slide": 4,
+     "slide": 8,
      "type": "single",
      "text": "Когда сработает этот эффект?",
      "code": "useEffect(() => {\n  console.log(\"загрузка\");\n}, []);",
@@ -6852,7 +6852,7 @@
     {
      "id": "dep",
      "skill": "deps",
-     "slide": 5,
+     "slide": 8,
      "type": "single",
      "text": "Категория меняется кнопками, а список не обновляется. В чём ошибка?",
      "code": "useEffect(() => {\n  fetch(\"/\" + category + \".json\")\n    .then((r) => r.json())\n    .then(setItems);\n}, []);",
@@ -6868,7 +6868,7 @@
     {
      "id": "status",
      "skill": "states",
-     "slide": 6,
+     "slide": 12,
      "type": "multi",
      "text": "Какие состояния нужно показать пользователю при загрузке данных? Выберите все.",
      "options": [
@@ -6887,7 +6887,7 @@
     {
      "id": "404",
      "skill": "ok",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Файла нет, сервер ответил 404. Что сделает этот код?",
      "code": "fetch(\"/nope.json\")\n  .then((r) => r.json())\n  .then(setItems)\n  .catch(() => setStatus(\"error\"));",
@@ -6903,7 +6903,7 @@
     {
      "id": "timer",
      "skill": "cleanup",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "Компонент с этим эффектом скрыли. Что будет с таймером?",
      "code": "useEffect(() => {\n  setInterval(() => setSeconds((s) => s + 1), 1000);\n}, []);",
@@ -6919,7 +6919,7 @@
     {
      "id": "asyncfx",
      "skill": "async",
-     "slide": 8,
+     "slide": 12,
      "type": "single",
      "text": "Почему нельзя писать `useEffect(async () => { … })`?",
      "options": [
@@ -6948,7 +6948,7 @@
     {
      "id": "readonly",
      "skill": "controlled",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Почему в поле нельзя ничего напечатать?",
      "code": "<input value={name} />",
@@ -6964,7 +6964,7 @@
     {
      "id": "number",
      "skill": "fields",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "В `type=\"number\"` ввели 2. Что в `e.target.value`?",
      "options": [
@@ -6979,7 +6979,7 @@
     {
      "id": "checkbox",
      "skill": "fields",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Как правильно связать чекбокс с состоянием?",
      "options": [
@@ -6994,7 +6994,7 @@
     {
      "id": "prevent",
      "skill": "submit",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "После «Отправить» страница мигнула и заказы пропали. Что забыли?",
      "options": [
@@ -7009,7 +7009,7 @@
     {
      "id": "enter",
      "skill": "submit",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Почему лучше `onSubmit` на form, а не `onClick` на кнопке?",
      "options": [
@@ -7024,7 +7024,7 @@
     {
      "id": "spread",
      "skill": "object",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "Что не так?",
      "code": "onChange={(e) => setForm({ title: e.target.value })}",
@@ -7040,7 +7040,7 @@
     {
      "id": "errors",
      "skill": "object",
-     "slide": 7,
+     "slide": 15,
      "type": "multi",
      "text": "Что верно про форму в React? Выберите все верные.",
      "options": [
@@ -7073,7 +7073,7 @@
     {
      "id": "a",
      "skill": "spa",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Почему после перехода по `<a href=\"/menu\">` корзина опустела?",
      "options": [
@@ -7088,7 +7088,7 @@
     {
      "id": "outlet",
      "skill": "layout",
-     "slide": 4,
+     "slide": 8,
      "type": "single",
      "text": "Шапка видна, а страницы внутри — нет. Что забыли в Layout?",
      "options": [
@@ -7103,7 +7103,7 @@
     {
      "id": "end",
      "skill": "layout",
-     "slide": 4,
+     "slide": 8,
      "type": "single",
      "text": "Ссылка «Главная» (`<NavLink to=\"/\">`) подсвечена на всех страницах. Почему?",
      "options": [
@@ -7118,7 +7118,7 @@
     {
      "id": "string",
      "skill": "params",
-     "slide": 6,
+     "slide": 11,
      "type": "single",
      "text": "Адрес `/product/2`. Почему `products.find((p) => p.id === id)` ничего не находит?",
      "code": "const { id } = useParams();",
@@ -7134,7 +7134,7 @@
     {
      "id": "notfound",
      "skill": "params",
-     "slide": 6,
+     "slide": 11,
      "type": "single",
      "text": "Пользователь открыл `/product/999`. Что должна сделать страница?",
      "options": [
@@ -7149,7 +7149,7 @@
     {
      "id": "navigate",
      "skill": "navigate",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "Как перейти на главную после оформления заказа?",
      "options": [
@@ -7164,7 +7164,7 @@
     {
      "id": "query",
      "skill": "navigate",
-     "slide": 7,
+     "slide": 15,
      "type": "multi",
      "text": "Что верно про `?category=hot` в адресе? Выберите все верные.",
      "options": [
@@ -7319,7 +7319,7 @@
     {
      "id": "drilling",
      "skill": "drilling",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Какую проблему решает контекст?",
      "options": [
@@ -7334,7 +7334,7 @@
     {
      "id": "parts",
      "skill": "parts",
-     "slide": 4,
+     "slide": 8,
      "type": "single",
      "text": "В каком порядке работают три части контекста?",
      "options": [
@@ -7349,7 +7349,7 @@
     {
      "id": "noprovider",
      "skill": "parts",
-     "slide": 4,
+     "slide": 8,
      "type": "single",
      "text": "Компонент вызывает `useContext(ThemeContext)`, но стоит вне ThemeProvider. Что он получит?",
      "options": [
@@ -7364,7 +7364,7 @@
     {
      "id": "hook",
      "skill": "hook",
-     "slide": 5,
+     "slide": 11,
      "type": "single",
      "text": "Зачем свой хук `useTheme` с проверкой на null?",
      "options": [
@@ -7379,7 +7379,7 @@
     {
      "id": "rerender",
      "skill": "when",
-     "slide": 6,
+     "slide": 14,
      "type": "single",
      "text": "Что происходит при изменении value у провайдера?",
      "options": [
@@ -7394,7 +7394,7 @@
     {
      "id": "when",
      "skill": "when",
-     "slide": 6,
+     "slide": 14,
      "type": "multi",
      "text": "Что подходит для контекста? Выберите все верные.",
      "options": [
@@ -7427,7 +7427,7 @@
     {
      "id": "norender",
      "skill": "ref",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Что произойдёт после `countRef.current += 1`?",
      "options": [
@@ -7442,7 +7442,7 @@
     {
      "id": "focus",
      "skill": "ref",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Почему `inputRef.current.focus()` прямо в теле компонента падает с ошибкой?",
      "options": [
@@ -7457,7 +7457,7 @@
     {
      "id": "usememo",
      "skill": "memo",
-     "slide": 5,
+     "slide": 8,
      "type": "single",
      "text": "Что делает `useMemo(() => products.filter(…), [query])`?",
      "options": [
@@ -7472,7 +7472,7 @@
     {
      "id": "memoarrow",
      "skill": "memo",
-     "slide": 5,
+     "slide": 8,
      "type": "single",
      "text": "Ребёнок обёрнут в `memo`, но всё равно перерисовывается. В props — `onAdd={() => add(id)}`. Почему?",
      "options": [
@@ -7487,7 +7487,7 @@
     {
      "id": "debounce",
      "skill": "debounce",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Зачем `return () => clearTimeout(id)` в эффекте поиска?",
      "options": [
@@ -7502,7 +7502,7 @@
     {
      "id": "measure",
      "skill": "measure",
-     "slide": 7,
+     "slide": 15,
      "type": "multi",
      "text": "Что верно про оптимизацию? Выберите все верные.",
      "options": [

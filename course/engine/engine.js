@@ -1180,6 +1180,18 @@ const ART = {
           + (price ? svgT(cx, y + 106, price, { size: 28, w: 800, anchor: 'middle' }) : '<rect x="' + (cx - 30) + '" y="' + (y + 82) + '" width="60" height="24" rx="8" fill="' + BLANK + '"/>')
           + svgT(cx, y + 128, 'сом', { size: 14, w: 600, anchor: 'middle', fill: '#8a6fd8' }); }).join('')
       + '</svg>'; },
+  // дом с роутером (27.11, React #9 «контекст»): wire — провод тянут через все комнаты к ноутбуку в дальней (props сквозь
+  // всех), без wire — роутер раздаёт Wi-Fi, ноутбуки в комнатах подключены сами (контекст)
+  wifi: (o) => { const laptop = (cx) => '<rect x="' + (cx - 20) + '" y="168" width="40" height="28" rx="3" fill="#3a3550"/><rect x="' + (cx - 16) + '" y="172" width="32" height="20" rx="2" fill="#c7e6ff"/><rect x="' + (cx - 26) + '" y="196" width="52" height="7" rx="3" fill="#7d8698"/>';
+    const arcs = (cx, cy, rs) => rs.map((r) => '<path d="M' + (cx - r * 0.87) + ' ' + (cy - r * 0.5) + ' A' + r + ' ' + r + ' 0 0 1 ' + (cx + r * 0.87) + ' ' + (cy - r * 0.5) + '" fill="none" style="stroke:var(--ml-brand)" stroke-width="4" stroke-linecap="round"/>').join('');
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="47" y="57" width="316" height="180" rx="12" style="fill:' + SHADOW + '"/><rect x="40" y="50" width="316" height="180" rx="12" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/>'
+      + '<rect x="143" y="50" width="6" height="180" fill="#d9d3c4"/><rect x="249" y="50" width="6" height="180" fill="#d9d3c4"/>'
+      + '<path d="M72 188 L66 166 M108 188 L114 166" stroke="' + INKC + '" stroke-width="4" stroke-linecap="round"/><rect x="62" y="186" width="56" height="20" rx="5" fill="' + INKC + '"/><circle cx="76" cy="196" r="3" fill="#46c08a"/><circle cx="88" cy="196" r="3" fill="#46c08a"/>'
+      + (o.wire
+        ? '<path d="M118 198 Q132 214 150 214 L286 214 Q300 214 300 204" fill="none" stroke="' + REDC + '" stroke-width="5" stroke-linecap="round"/><circle cx="146" cy="214" r="6" fill="#8a6a3c"/><circle cx="252" cy="214" r="6" fill="#8a6a3c"/>' + laptop(305)
+        : arcs(90, 170, [26, 44, 62]) + laptop(199) + laptop(305) + arcs(199, 160, [10, 18]) + arcs(305, 160, [10, 18]))
+      + '</svg>'; },
   // бланк заказа на планшете (27.11, React #6 «формы»): rows — [[подпись, значение]], пустое значение рисует пустую строку;
   // edit — номер строки (с 1), которую сейчас заполняют: она обведена фирменным цветом
   form: (o) => { const rows = o.rows || [['Имя', ''], ['Напиток', ''], ['Сахар', '']];
@@ -1188,7 +1200,7 @@ const ART = {
       + '<rect x="122" y="40" width="156" height="196" rx="6" fill="' + PAPER + '"/><rect x="170" y="10" width="60" height="22" rx="6" fill="#7d8698"/>'
       + svgT(200, 70, o.title || 'ЗАКАЗ', { size: 16, w: 800, anchor: 'middle' })
       + rows.map(([name, value], i) => { const y = 100 + i * 44;
-        return (o.edit === i + 1 ? '<rect x="130" y="' + (y - 14) + '" width="140" height="44" rx="8" fill="none" style="stroke:var(--ml-brand)" stroke-width="3"/>' : '')
+        return (o.edit === i + 1 ? '<rect x="128" y="' + (y - 20) + '" width="144" height="48" rx="8" fill="none" style="stroke:var(--ml-brand)" stroke-width="3"/>' : '')
           + svgT(136, y, name, { size: 12, w: 700, fill: '#8a6a3c' })
           + '<path d="M136 ' + (y + 22) + ' H264" stroke="#d9d3c4" stroke-width="2"/>' + (value ? svgT(136, y + 19, value, { size: 17, w: 700 }) : ''); }).join('')
       + '</svg>'; },
