@@ -2651,6 +2651,7 @@ test('адрес /manager/ — только менеджеру: владелец
 });
 
 // 26.11 урок повторения после тестирования: страница со слабыми навыками группы и её презентация (docs/SCENARIOS.md, docs/UX.md §5з7)
+// Стоит в конце файла: проверка заводит свою группу, а проверки кабинета менеджера выше считают группы на странице «Ученики»
 ui('повторение после тестирования: слабые навыки группы с процентом, откуда процент, презентация повторения', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI повторение', students: 'Асанова Алина\nБеков Тимур', position: 'html/02' });
   for (const st of g.students) { const link = await call('POST', `/api/teacher/students/${st.id}/report-link`, {}); await call('POST', `/api/me/${encodeURIComponent(link.token)}/learn/answer`, { item: 'start/01#el3', answer: 'не знаю' }); }
