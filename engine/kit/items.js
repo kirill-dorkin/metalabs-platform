@@ -140,6 +140,16 @@ export function shape(item) {
   return out;
 }
 
+// Верный вариант заметно длиннее остальных: такой вопрос угадывают по длине, не зная темы (SPEC.md 7.22).
+// Порог рабочий, из исследований взято только правило «варианты примерно одной длины»:
+// верный длиннее самого длинного неверного в полтора раза и больше и не меньше чем на 12 знаков
+export function lengthCue(item) {
+  if (item.type !== 'choice' || !Array.isArray(item.options) || item.options.length < 3) return false;
+  const size = item.options.map((o) => String(o).length), right = size[item.correct];
+  const rest = Math.max(...size.filter((_, i) => i !== item.correct));
+  return right >= rest * 1.5 && right - rest >= 12;
+}
+
 const VOID = new Set(['br', 'hr', 'img', 'input', 'meta', 'link', 'source', 'area', 'base', 'col', 'embed', 'track', 'wbr']);
 // Отступ курса: два пробела на уровень вложенности
 export const INDENT = 2;

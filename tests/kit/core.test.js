@@ -6,7 +6,7 @@ import { check, errorsOf } from '../../engine/kit/check.js';
 import { compile } from '../../engine/kit/pack.js';
 import { frame, timeline, fit, replan, lessonTest, lessonPlan, explainRuns } from '../../engine/kit/plan.js';
 import { expand, points, classDays, roadmap } from '../../engine/kit/roadmap.js';
-import { view, grade, shape, prove, normCode, htmlBalanced, givenOf } from '../../engine/kit/items.js';
+import { view, grade, shape, prove, normCode, htmlBalanced, givenOf, lengthCue } from '../../engine/kit/items.js';
 
 const errs = (src) => errorsOf(check(src)).map((e) => e.where + ': ' + e.text);
 const has = (list, part) => assert.ok(list.some((t) => t.includes(part)), `нет ошибки «${part}» среди:\n  ${list.join('\n  ') || '(ошибок нет)'}`);
@@ -382,4 +382,14 @@ test('пакет с ошибками не собирается', () => {
   const s = mini();
   s.course.total = 105;
   assert.equal(compile(s).pack, null);
+});
+
+test('«выбрать ответ»: верный вариант не выдаёт себя длиной', () => {
+  const q = (options, correct = 0) => ({ type: 'choice', options, correct });
+  // как было в тесте урока HTML #1: верный ответ с пояснением, неверные в одно слово
+  assert.equal(lengthCue(q(['Одну строку: «Чуй, 120 второй этаж»', 'Две строки', 'Ошибку', 'Пустой абзац'])), true);
+  assert.equal(lengthCue(q(['Одну строку', 'Две строки', 'Ошибку', 'Пустой абзац'])), false);
+  assert.equal(lengthCue(q(['Да, сразу', 'Нет: коммит лежит на компьютере, пока его не отправили', 'Да, через минуту'], 1)), true);
+  assert.equal(lengthCue(q(['Нет', 'Да, всегда', 'Да, если файл маленький'])), false, 'короткий верный ответ не подсказка');
+  assert.equal(lengthCue({ type: 'multi', options: ['а', 'б', 'очень длинный верный вариант ответа'], correct: [2] }), false, 'только для одного ответа');
 });

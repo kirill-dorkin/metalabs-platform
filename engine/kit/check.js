@@ -4,7 +4,7 @@
 import { HOW, KINDS, ROLES, EXPLAINS, STEPS, ITEMS, proofOf, strength, sum, round1 } from './standard.js';
 import { frame, fit, explainRuns } from './plan.js';
 import { points, expand } from './roadmap.js';
-import { shape, prove } from './items.js';
+import { shape, prove, lengthCue } from './items.js';
 import { withScenes, explainIssues } from './explain.js';
 
 const num = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
@@ -275,6 +275,7 @@ export function check(source, { run } = {}) {
       const problems = shape(it);
       for (const t of problems) err(w, t);
       if (!problems.length) for (const t of prove(it, { run, alias: l.alias || course.alias })) err(w, t);
+      if (!problems.length && lengthCue(it)) warn(w, 'верный ответ заметно длиннее остальных вариантов: его можно угадать по длине, не зная темы');
       // всё по навыкам: в коде упражнения только введённые теги; написать сам ученик может то, что показано в задании или вводит навык упражнения
       // язык упражнения без своего "lang" это язык блока (tracks[].lang): в блоке TypeScript запись <Product> это тип, а не тег
       if (!l.legacy && !skillById.get(it.skill)?.legacy && (it.lang || trackLang || 'html') === 'html') {
