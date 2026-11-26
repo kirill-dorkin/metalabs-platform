@@ -326,6 +326,8 @@ export function check(source, { run } = {}) {
         const ws = `${w} · шаг ${k + 1}`;
         if (!st || typeof st !== 'object') { err(ws, 'у шага не назван навык: { "do": "что сделать", "skill": "навык" }'); return; }
         if (!String(st.do || '').trim()) err(ws, 'do: что сделать ученику');
+        // ссылка шага: подпись и адрес (сайт с https:// или файл этого сайта с /)
+        if (st.link !== undefined && !(Array.isArray(st.link) && st.link.length === 2 && String(st.link[0] || '').trim() && /^(https:\/\/|\/)\S+$/.test(String(st.link[1])))) err(ws, 'link: ссылка шага это подпись и адрес: ["Скачать VS Code", "https://code.visualstudio.com/"]');
         const id = st.skill;
         if (!skillById.has(id)) { err(ws, id ? `навыка «${id}» нет среди навыков` : 'skill: на какой навык опирается шаг'); return; }
         if (blocked(id)) err(ws, `шаг делают в «${T.title}», а навык ${named(need)} ещё не выучен: сначала шаг, который ему учит`);

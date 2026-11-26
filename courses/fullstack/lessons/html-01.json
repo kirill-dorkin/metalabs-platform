@@ -8,15 +8,12 @@
       "step": "guided",
       "tool": "editor",
       "minutes": 22,
-      "title": "С подсказками: кофейня «Утро»",
-      "link": [
-        "Скачать материалы урока",
-        "/html/01/materials/joint.zip"
-      ],
+      "title": "По шагам: кофейня «Утро»",
       "steps": [
         {
           "do": "Откройте папку joint в VS Code: в index.html ваши строки с прошлого занятия. Кто пришёл сегодня впервые: скачайте материалы и откройте папку joint",
-          "skill": "start.editor.open"
+          "skill": "start.editor.open",
+          "link": ["Материалы урока", "/html/01/materials/joint.zip"]
         },
         {
           "do": "Шаг 1 в файле: слова «Кофейня Утро» оберните в элемент <h1>. Сохраните и обновите страницу",
@@ -55,14 +52,11 @@
       "tool": "editor",
       "minutes": 15,
       "title": "Сам: визитка фотографа, а потом своя",
-      "link": [
-        "Скачать визитку",
-        "/html/01/materials/solo.zip"
-      ],
       "steps": [
         {
           "do": "Скачайте материалы, распакуйте и откройте папку solo в VS Code",
-          "skill": "start.editor.open"
+          "skill": "start.editor.open",
+          "link": ["Материалы задания", "/html/01/materials/solo.zip"]
         },
         {
           "do": "Имя сделайте главным заголовком <h1>",
@@ -96,14 +90,11 @@
       "step": "home",
       "tool": "editor",
       "title": "Дома: афиша мастер-класса",
-      "link": [
-        "Скачать афишу",
-        "/html/01/materials/homework.zip"
-      ],
       "steps": [
         {
           "do": "Скачайте материалы, распакуйте и откройте папку homework в VS Code",
-          "skill": "start.editor.open"
+          "skill": "start.editor.open",
+          "link": ["Материалы задания", "/html/01/materials/homework.zip"]
         },
         {
           "do": "Название мастер-класса сделайте главным заголовком <h1>",

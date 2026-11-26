@@ -29,18 +29,16 @@
       "tool": "editor",
       "minutes": 25,
       "title": "По шагам: рабочее место",
-      "link": [
-        "Скачать материалы урока",
-        "/html/01/materials/joint.zip"
-      ],
       "steps": [
         {
-          "do": "Скачайте Visual Studio Code с сайта code.visualstudio.com и установите его",
-          "skill": "start.vscode.install"
+          "do": "Скачайте Visual Studio Code с официального сайта и установите его",
+          "skill": "start.vscode.install",
+          "link": ["code.visualstudio.com", "https://code.visualstudio.com/"]
         },
         {
           "do": "Скачайте материалы урока и распакуйте архив на рабочий стол: получится папка joint",
-          "skill": "start.folder"
+          "skill": "start.folder",
+          "link": ["Материалы урока", "/html/01/materials/joint.zip"]
         },
         {
           "do": "Откройте папку в VS Code: File, затем Open Folder",
@@ -66,11 +64,7 @@
       "step": "guided",
       "tool": "editor",
       "minutes": 12,
-      "title": "С подсказками: разбор файла страницы",
-      "link": [
-        "Скачать материалы урока",
-        "/html/01/materials/joint.zip"
-      ],
+      "title": "По шагам: разбор файла страницы",
       "steps": [
         {
           "do": "Найдите в index.html самую первую строку: это DOCTYPE. Покажите её соседу",

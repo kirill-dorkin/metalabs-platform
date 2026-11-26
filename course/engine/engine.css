@@ -3649,8 +3649,30 @@ body.light .kx-m{box-shadow:0 0 0 2px #9ccc1f}
 .kx-steps i{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--surface-2);font:700 19px var(--mono);font-style:normal;color:var(--muted)}
 .kx-steps .now button{border-color:var(--accent-ink);box-shadow:0 0 0 3px var(--accent)}
 .kx-steps .now i{background:var(--accent);color:var(--on-accent)}
-.kx-steps .done button{opacity:.5}
-.kx-steps .wait button{opacity:.75}
+.kx-steps .done button{color:var(--muted)}
+.kx-steps .done i{background:var(--good-soft);color:var(--good)}
+/* ссылка шага стоит в его строке: сайт или файл нужен именно на этом шаге */
+.kx-steps li{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.kx-steps li.has-link{grid-template-columns:minmax(0,1fr) auto}
+.kx-step-link{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;min-width:270px;padding:0 20px;border-radius:16px;border:1px solid var(--line-2);background:var(--surface);font:700 21px/1.2 var(--sans);color:var(--ink);text-decoration:none;white-space:nowrap;transition:transform .14s cubic-bezier(.23,1,.32,1),border-color .2s}
+.kx-step-link span{color:var(--accent-ink)}
+@media (hover:hover) and (pointer:fine){.kx-step-link:hover{border-color:var(--muted)}}
+.kx-step-link:active{transform:scale(.97)}
+/* под шагами: какой шаг сейчас и кнопка «Шаг сделан». Так понятно, что значит обведённая строка */
+.kx-stepbar{flex:none;display:flex;align-items:center;gap:14px}
+.kx-task .pane.left{gap:14px}
+/* шагов больше шести: строки плотнее, чтобы список и строка «Шаг N из M» помещались на слайд */
+.kx-steps.many{gap:6px}
+.kx-steps.many button{padding:8px 16px;font-size:22px;line-height:1.3}
+.kx-steps.many i{width:34px;height:34px;font-size:17px}
+.kx-stepbar b{min-width:170px;font:700 22px var(--mono);color:var(--ink)}
+.kx-stepbar .primary,.kx-stepbar .secondary{font-size:21px;padding:11px 22px}
+.kx-stepbar button:disabled{opacity:.4;cursor:default}
+.m-flow .kx-steps li.has-link{grid-template-columns:minmax(0,1fr)}
+.m-flow .kx-step-link{min-height:88px;justify-content:center;font-size:30px}
+.m-flow .kx-stepbar{flex-wrap:wrap}
+.m-flow .kx-stepbar .key-hint{display:none}
+.m-flow .kx-stepbar .primary,.m-flow .kx-stepbar .secondary{min-height:88px;font-size:30px}
 .kx-task .pane.right,.kx-indent .pane.right{justify-content:flex-start}
 /* явная кнопка перехода на слайде теста и практики; рядом код для камеры телефона (белая подложка: код читается и в тёмной теме) */
 .kx-goto{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:28px;padding:24px;border-radius:28px;background:var(--surface);border:1px solid var(--line)}
@@ -3687,8 +3709,34 @@ body.light .kx-m{box-shadow:0 0 0 2px #9ccc1f}
 .kx-goal b:last-child{grid-row:1 / 3;align-self:center}
 .kx-start{display:flex;align-items:center;gap:30px}
 .kx-aim{font:600 26px/1.4 var(--sans);color:var(--soft)}
-.kx-sums li>div{font-weight:500}
-.kx-sums li b{font-weight:800}
+/* итог урока из навыков: слева, крупно, по пунктам. Вопрос и ответ пункта стоят в одной клетке: при открытии ничего не сдвигается */
+.closing.kx-end{align-items:stretch;justify-content:flex-start;text-align:left;gap:18px;width:100%;max-width:1696px;margin-inline:auto}
+.closing.kx-end .tag{justify-content:flex-start}
+.closing.kx-end h1{font-size:80px}
+.closing.kx-end>p{max-width:none}
+.kx-sums{width:100%;gap:12px;flex:1 1 auto;min-height:0;grid-auto-rows:1fr;max-height:calc(var(--rows)*176px + (var(--rows) - 1)*12px)}
+.kx-end.two .kx-sums{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.kx-sums li{display:grid;grid-template-columns:minmax(0,1fr);padding:0;border:0;border-radius:0;background:none;font:inherit}
+.kx-sums li button{white-space:normal;font:inherit;display:grid;grid-template-columns:46px minmax(0,1fr);gap:22px;align-items:center;width:100%;height:100%;padding:20px 28px;border:1px solid var(--line-2);border-radius:20px;background:var(--surface);text-align:left;color:var(--ink);transition:border-color .2s,box-shadow .2s}
+.kx-sums li button:disabled{opacity:1;cursor:default}
+.kx-sums li button>span{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:var(--accent);color:var(--on-accent);font:800 22px var(--mono)}
+.kx-sums li div{display:grid;gap:4px}
+.kx-sums li b{font:800 38px/1.2 var(--sans);letter-spacing:-.02em}
+.kx-sums .kx-ask,.kx-sums .kx-gist{grid-area:2 / 1;font:500 29px/1.4 var(--sans);transition:opacity .2s ease}
+.kx-sums .kx-ask{color:var(--muted)}
+.kx-sums .kx-gist{color:var(--soft)}
+.kx-sums li.wait .kx-gist,.kx-sums li.open .kx-ask{opacity:0}
+.kx-sums li.now button{border-color:var(--accent-ink);box-shadow:0 0 0 3px var(--accent)}
+.kx-endbar{display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%}
+.kx-endbar .lesson-note{margin:0}
+.kx-endbar .key-hint.off{visibility:hidden}
+.m-flow .kx-end.two .kx-sums{grid-template-columns:minmax(0,1fr)}
+.m-flow .kx-sums{max-height:none;grid-auto-rows:auto}
+.m-flow .kx-sums li{grid-template-columns:minmax(0,1fr);font:inherit}
+.m-flow .kx-sums li button{grid-column:auto;justify-self:stretch;align-items:start}
+.m-flow .kx-endbar{flex-direction:column;align-items:flex-start}
+.m-flow .kx-endbar .key-hint{display:none}
+.m-flow .closing.kx-end h1{font-size:56px}
 .m-flow .kx-plus{grid-template-columns:1fr}
 .m-flow .kx-plus>i{justify-self:center}
 .m-flow .kx-goal-grid,.m-flow .kx-points{grid-template-columns:1fr!important}
@@ -3699,6 +3747,33 @@ body.light .kx-m{box-shadow:0 0 0 2px #9ccc1f}
 .m-flow .kx-moves{flex-wrap:wrap}
 .m-flow .kx-moves button{padding:14px 20px}
 .m-flow .kx-timer .minutes{font-size:72px}
+/* перерыв: один большой таймер по центру слайда, под ним время, когда продолжаем */
+.kx-rest{align-items:center;justify-content:center}
+.kx-rest-box{display:flex;flex-direction:column;align-items:center;gap:20px}
+.kx-rest .minutes{margin:0;font:800 300px/.9 var(--mono);letter-spacing:-.04em}
+.kx-rest-back{align-self:stretch;margin:0;min-height:48px;font:500 34px/1.4 var(--sans);color:var(--soft);text-align:center}
+.kx-rest-back b{font-weight:800;color:var(--ink)}
+.kx-rest .buttons{justify-content:center;margin-top:6px}
+.kx-rest .buttons .primary{min-width:320px;justify-content:center}
+.kx-rest .buttons .primary,.kx-rest .buttons .secondary{font-size:26px;padding:20px 32px}
+.kx-rest .buttons button:disabled{opacity:.4;cursor:default}
+.m-flow .kx-rest .minutes{font-size:150px}
+.m-flow .kx-rest .buttons .primary,.m-flow .kx-rest .buttons .secondary{min-height:88px;font-size:30px}
+/* вопрос без кода: одна колонка. Варианты плитками во всю ширину слайда, разбор под ними на своём месте */
+.quiz-grid.plain{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:22px}
+.quiz-grid.plain .quiz-question{margin-bottom:0;max-width:1400px;font-size:50px}
+.quiz-grid.plain .quiz-options{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:1fr;gap:16px;flex:1 1 auto;min-height:0;max-height:calc(var(--rows)*230px + (var(--rows) - 1)*16px)}
+.quiz-grid.plain .answer-option{padding:22px 32px;font-size:34px;line-height:1.25}
+.quiz-grid.plain .quiz-after{flex:none;flex-direction:row;align-items:stretch;gap:18px}
+.quiz-grid.plain .quiz-after .feedback{flex:1;align-self:auto}
+.quiz-grid.plain .quiz-after .feedback.idle{background:var(--surface);border-left-color:var(--line-2);font-weight:500;color:var(--muted)}
+.quiz-grid.plain .quiz-after .small-btn{flex:none;align-self:center;white-space:nowrap}
+.quiz-grid.plain .quiz-after .small-btn.off{visibility:hidden}
+/* в светлой теме разбор неверного ответа был на зелёной подложке: общее правило светлой темы перекрывало красную */
+body.light .feedback.warn{background:var(--bad-soft)}
+body.light .quiz-grid.plain .quiz-after .feedback.idle{background:var(--surface)}
+.m-flow .quiz-grid.plain .quiz-options{grid-template-columns:minmax(0,1fr);max-height:none}
+.m-flow .quiz-grid.plain .quiz-after{flex-direction:column}
 .m-flow .kx-boxes{padding:20px}
 /* «Состав урока» в боковом списке слайдов (вне холста: размеры в обычных точках): расклад 90 минут, причины решений движка, слайды по понятиям */
 .kx-plan{display:grid;gap:10px;padding:4px 10px 14px;margin-bottom:6px;border-bottom:1px solid var(--line)}
@@ -3727,4 +3802,4 @@ body:has(.overlay:not([hidden])) .kit-nav{display:none} /* открыта пан
 .kit-nav button.main{flex:1;border-color:transparent;background:var(--accent);color:var(--on-accent)}
 .kit-nav button:active{transform:scale(.97)}
 .kit-nav #kitCount{min-width:72px;padding:0 10px;font:600 14px var(--mono);color:var(--soft);font-variant-numeric:tabular-nums}
-@media (prefers-reduced-motion:reduce){.kx-m,.kx-new,.kx-row.moved code{animation:none}.kx-tab,.kx-part,.kx-row,.kx-point,.kx-plus>i,.kx-steps button,.kit-nav button{transition:none}.kx-tab:active,.kx-part:active,.kx-row:active,.kit-nav button:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.kx-sums .kx-ask,.kx-sums .kx-gist,.kx-step-link,.kx-sums li button{transition:none}.kx-m,.kx-new,.kx-row.moved code{animation:none}.kx-tab,.kx-part,.kx-row,.kx-point,.kx-plus>i,.kx-steps button,.kit-nav button{transition:none}.kx-tab:active,.kx-part:active,.kx-row:active,.kit-nav button:active{transform:none}}

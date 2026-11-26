@@ -344,7 +344,8 @@ test('презентация урока, собранная движком: пр
     assert.deepEqual([...[...html.slides].find((s) => s.tag === 'тест').go], ['Открыть тест урока', '/quiz/?lesson=html/01'], 'у урока на старой презентации кнопка ведёт на его тест');
     const two = (await run('start/02')).LESSON, desk = [...two.slides].find((s) => s.title === 'По шагам: рабочее место'); // рабочее место ставят на втором занятии первой недели
     assert.deepEqual([[...two.cover.skills].map((x) => x[0]).join(), two.slides[1].tag, two.slides[1].section], ['Редактор кода,IDE,Каркас: html, head и body,Что лежит в head', 'Вспомнить', 'Вложенность'], 'ознакомительная неделя: занятие начинается с повторения основы');
-    assert.deepEqual([desk.list[0], [...desk.go]], ['Скачайте Visual Studio Code с сайта code.visualstudio.com и установите его', ['Скачать материалы урока', '/html/01/materials/joint.zip']], 'работа в редакторе начинается с его установки');
+    // 26.11 (Кирилл: «надо ссылку для скачки VS Code предоставить ученикам»): ссылка стоит в своём шаге, отдельной кнопки сбоку нет
+    assert.deepEqual([desk.list[0], desk.go, [...desk.links].slice(0, 3).map((l) => l && [...l])], ['Скачайте Visual Studio Code с официального сайта и установите его', undefined, [['code.visualstudio.com', 'https://code.visualstudio.com/'], ['Материалы урока', '/html/01/materials/joint.zip'], null]], 'работа в редакторе начинается с его установки: у шага ссылка на сайт редактора, у следующего на материалы');
     assert.equal(html.cover.h1, 'Как браузер<br><span>читает HTML</span>', 'обложка готового урока осталась своей');
     // преподаватель сократил объяснение: движок пересобрал состав
     assert.ok((await run('html/02', '?budget=20')).LESSON.slides.length < (await run('html/02')).LESSON.slides.length);

@@ -388,9 +388,14 @@ function cover() {
 function finish() {
   const e = L.end;
   // Итог урока из навыков: те же главные навыки, что на обложке, теперь с ответом одной строкой
-  if (e.kit) return '<div class="closing check kx-end"><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ИТОГ</span><h1>' + (e.h1 ? kxTitle(e.h1) : 'Проверьте себя') + '</h1><p>' + kxText(e.p || 'Можете объяснить каждый пункт своими словами: цель урока достигнута.') + '</p>'
-    + '<ol class="check-list kx-sums">' + e.items.map(([t, g], i) => '<li><span>' + (i + 1) + '</span><div><b>' + esc(t) + '.</b> ' + kxText(g) + '</div></li>').join('') + '</ol>'
-    + (e.next ? '<p class="lesson-note">Следующий урок: ' + esc(e.next) + '</p>' : '') + '</div>';
+  // Учитель проходит итог по пунктам: у каждого понятия сначала виден вопрос с обложки, по пробелу на его месте появляется ответ.
+  // Вопрос и ответ стоят в одной клетке: место занято сразу, при открытии ничего не сдвигается. Кто читает урок сам, видит ответы сразу
+  if (e.kit) {
+    const n = e.items.length, k = SELF ? n : Math.max(0, Math.min(state().step || 0, n));
+    return '<div class="closing check kx-end' + (n > 4 ? ' two' : '') + '"><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ИТОГ</span><h1>' + (e.h1 ? kxTitle(e.h1) : 'Проверьте себя') + '</h1><p>' + kxText(e.p || 'Можете объяснить каждый пункт своими словами: цель урока достигнута.') + '</p>'
+      + '<ol class="check-list kx-sums m-keep" data-fix="пункты" style="--rows:' + (n > 4 ? Math.ceil(n / 2) : n) + '">' + e.items.map(([t, g, q], i) => '<li class="' + (i < k ? 'open' : 'wait') + (i === k - 1 ? ' now' : '') + '"><button type="button" data-action="set-step" data-value="' + (i + 1) + '"' + (SELF ? ' disabled' : '') + '><span>' + (i + 1) + '</span><div><b>' + esc(t) + '</b><span class="kx-ask">' + kxText(q || 'Объясните своими словами') + '</span><span class="kx-gist">' + kxText(g) + '</span></div></button></li>').join('') + '</ol>'
+      + '<div class="kx-endbar" data-fix="низ">' + (e.next ? '<p class="lesson-note">Следующий урок: ' + esc(e.next) + '</p>' : '<span></span>') + (SELF ? '' : '<span class="key-hint' + (k < n ? '' : ' off') + '">Пробел: показать ответ</span>') + '</div></div>';
+  }
   // Финал-эталон: те же цели, что на обложке, — «Проверьте себя». Не уверены — кнопка ведёт к слайду темы (goal[1] = id слайда).
   if (L.cover.goals) {
     const at = (id) => slides.findIndex((x) => x.id === id);
@@ -419,12 +424,23 @@ function quizOrder(s) {
 }
 function quiz(s, st) {
   const answered = Number.isInteger(st.answer);
-  const after = '<div class="quiz-after">' + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + '">' + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + '</div>' + (st.poll ? '' : '<button class="small-btn" data-action="reset-answer">Ответить ещё раз ↺</button>') : '<p class="action-hint">' + (following ? 'Ответ покажет преподаватель.' : 'Выберите вариант — появится разбор.') + '</p>') + '</div>';
+  const again = st.poll ? '' : '<button class="small-btn" data-action="reset-answer">Ответить ещё раз ↺</button>';
+  const hint = following ? 'Ответ покажет преподаватель.' : 'Выберите вариант: появится разбор.';
+  // без кода разбор стоит под вариантами в своей рамке: до ответа в ней подсказка, после ответа разбор. Рамка и кнопка «ещё раз»
+  // занимают одно и то же место в обоих состояниях
+  const idle = s.code ? '<p class="action-hint">' + hint + '</p>' : '<div class="feedback idle">' + hint + '</div>' + again.replace('class="small-btn"', 'class="small-btn off" disabled tabindex="-1"');
+  const after = '<div class="quiz-after" data-fix="разбор">' + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + '">' + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + '</div>' + again : idle) + '</div>';
   const bar = pollBar(s, st);
   const my = pollMine(st);
-  return '<div class="quiz-grid"><div class="quiz-left"><div class="quiz-question">' + esc(s.question) + '</div>' + (bar || '') + '<div class="quiz-options">' + quizOrder(s).map((i, pos) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + (my !== null && my === i ? ' mine' : '') + (st.poll && st.poll.closed && st.poll.dist ? ' has-dist' : '')
-+ '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + pos) + '</b>' + esc(s.choices[i]) + pollDist(st, i) + '</button>').join('') + '</div></div>'
-    + '<div class="quiz-right">' + (s.code ? codeBlock(s.code, { lang: s.lang, caption: s.file }) : '') + after + '</div></div>';
+  const n = s.choices.length, cols = n === 3 ? 3 : 2; // варианты без кода стоят плитками во всю ширину слайда: четыре это два ряда по два
+  const options = '<div class="quiz-options" data-fix="варианты"' + (s.code ? '' : ' style="--cols:' + cols + ';--rows:' + Math.ceil(n / cols) + '"') + '>' + quizOrder(s).map((i, pos) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + (my !== null && my === i ? ' mine' : '') + (st.poll && st.poll.closed && st.poll.dist ? ' has-dist' : '')
+    + '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + pos) + '</b>' + esc(s.choices[i]) + pollDist(st, i) + '</button>').join('') + '</div>';
+  const question = '<div class="quiz-question">' + esc(s.question) + '</div>';
+  // Вопрос без кода: одна колонка. Справа показывать нечего, поэтому второй колонки нет: варианты во всю ширину,
+  // разбор под ними на своём месте (место занято сразу: при ответе ничего не сдвигается)
+  if (!s.code) return '<div class="quiz-grid plain">' + question + (bar || '') + options + after + '</div>';
+  return '<div class="quiz-grid"><div class="quiz-left">' + question + (bar || '') + options + '</div>'
+    + '<div class="quiz-right">' + codeBlock(s.code, { lang: s.lang, caption: s.file }) + after + '</div></div>';
 }
 // Теория по частям (s.focus): шаг k подсвечивает пункт k справа и его строки кода [от, до] слева, остальное приглушено.
 // focus: [[1, 6], [8, 13], null] — null значит «весь код». Листается Пробелом / ↓, как шаги демо.
@@ -988,14 +1004,28 @@ function pointsView(s, st) {
 // Задание практики: шаги списком, справа «готово, когда» и таймер. У задания с подсказками шаги идут по одному:
 // сделали шаг, сверились, Пробел, следующий.
 function taskView(s, st) {
-  const k = s.steps ? Math.max(0, Math.min(st.step || 0, s.list.length - 1)) : -1, remaining = st.remaining ?? (s.minutes || 0) * 60;
-  return '<div class="kx kx-task" data-scan-skip><div class="pair kx-pair"><div class="pane left"><ol class="kx-steps m-keep" data-fix="шаги">' + s.list.map((x, i) => '<li class="' + (k < 0 ? '' : i < k ? 'done' : i === k ? 'now' : 'wait') + '"><button type="button" data-action="set-step" data-value="' + i + '"' + (k < 0 ? ' disabled' : '') + '><i>' + (i + 1) + '</i><span>' + kxText(x) + '</span></button></li>').join('') + '</ol>'
-    + (k >= 0 ? '<span class="key-hint">Пробел: следующий шаг</span>' : '') + '</div>'
+  const n = s.list.length, k = s.steps ? Math.max(0, Math.min(st.step || 0, n - 1)) : -1, remaining = st.remaining ?? (s.minutes || 0) * 60;
+  // ссылка шага: сайт или файл, который нужен именно на этом шаге. Адрес сайта написан в подписи: с проектора его набирают руками
+  const link = (i) => { const l = s.links && s.links[i]; if (!l) return ''; const file = /\.(zip|pdf)$/.test(l[1]); return '<a class="kx-step-link" href="' + esc(l[1]) + '"' + (file ? ' download' : ' target="_blank" rel="noopener"') + '>' + esc(l[0]) + ' <span aria-hidden="true">' + (file ? '↓' : '↗') + '</span></a>'; };
+  // у задания по шагам класс идёт вместе: текущий шаг обведён, у сделанных галочка; под списком написано, какой шаг сейчас, и кнопка «Шаг сделан»
+  const bar = k < 0 ? '' : '<div class="kx-stepbar" data-fix="ход"><b>Шаг ' + (k + 1) + ' из ' + n + '</b><button type="button" class="secondary" data-action="prev-step"' + (k === 0 ? ' disabled' : '') + '>← Назад</button><button type="button" class="primary" data-action="next-step"' + (k === n - 1 ? ' disabled' : '') + '>Шаг сделан →</button><span class="key-hint">или пробел</span></div>';
+  return '<div class="kx kx-task" data-scan-skip><div class="pair kx-pair"><div class="pane left"><ol class="kx-steps m-keep' + (n > 6 ? ' many' : '') + '" data-fix="шаги">' + s.list.map((x, i) => '<li class="' + (k < 0 ? '' : i < k ? 'done' : i === k ? 'now' : 'wait') + (s.links && s.links[i] ? ' has-link' : '') + '"><button type="button" data-action="set-step" data-value="' + i + '"' + (k < 0 ? ' disabled' : '') + '><i>' + (k >= 0 && i < k ? '✓' : i + 1) + '</i><span>' + kxText(x) + '</span></button>' + link(i) + '</li>').join('') + '</ol>'
+    + bar + '</div>'
     // явная кнопка перехода (тест урока, тренажёр, материалы) и код для камеры телефона: его рисует сервер (server/services/learn.js)
     + '<div class="pane right">' + (s.go ? '<div class="kx-goto' + (s.qr ? '' : ' solo') + '" data-fix="переход">' + (s.qr ? '<div class="kx-qr" role="img" aria-label="Код для камеры телефона">' + s.qr + '</div>' : '')
       + '<div><a class="primary kx-goto-btn" href="' + esc(s.go[1]) + '" target="_blank" rel="noopener">' + esc(s.go[0]) + ' →</a>' + (s.qr ? '<p>С телефона: наведите камеру на код</p>' : '') + '</div></div>' : '')
     + (s.check ? '<div class="kx-card" data-fix="готово"><div class="caps">' + esc(s.checkTitle || 'Готово, когда') + '</div><p>' + kxText(s.check) + '</p></div>' : '')
     + (s.minutes ? '<div class="kx-timer" data-fix="таймер"><div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>' : '') + '</div></div></div>';
+}
+// Перерыв: большой таймер и время, когда продолжаем. Обратный отсчёт видно с любого места в классе; время возвращения нужно тем,
+// кто вышел из класса и отсчёта не видит. Больше на слайде ничего нет
+const timeAt = (ms) => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+function restView(s, st) {
+  const total = (s.minutes || 0) * 60, remaining = st.remaining ?? total, over = remaining === 0;
+  const back = st.running ? 'Продолжаем в <b>' + timeAt(Date.now() + remaining * 1000) + '</b>' : over ? 'Перерыв закончился. Продолжаем' : remaining < total ? 'Пауза' : 'Время возвращения появится после старта';
+  return '<div class="kx kx-rest" data-scan-skip><div class="kx-rest-box"><div class="minutes" id="timerDisplay" role="timer" data-fix="таймер">' + formatTime(remaining) + '</div>'
+    + '<p class="kx-rest-back" data-fix="возврат">' + back + '</p>'
+    + '<div class="buttons" data-fix="кнопки"><button type="button" class="primary" data-action="timer"' + (over ? ' disabled' : '') + '>' + (st.running ? 'Пауза' : remaining < total && !over ? 'Продолжить' : 'Начать перерыв') + '</button><button type="button" class="secondary" data-action="timer-reset">Сброс</button></div></div></div>';
 }
 // Мини-практика на слайде: выбрать строку и сдвинуть её вправо или влево, чтобы отступы показали вложенность
 function indentView(s, st) {
@@ -1046,14 +1076,14 @@ setInterval(() => {
     const st = store[k];
     if (!st.running) return;
     if (st.remaining > 0) st.remaining--;
-    if (st.remaining === 0) { st.running = false; if (Number(k) === current) { render(false); notify('Время практики закончилось'); } }
+    if (st.remaining === 0) { st.running = false; if (Number(k) === current) { render(false); notify(slides[current].type === 'rest' ? 'Перерыв закончился' : 'Время практики закончилось'); } }
     if (Number(k) === current) { const el = document.getElementById('timerDisplay'); if (el) el.textContent = formatTime(st.remaining); }
   });
 }, 1000);
 
 // ───────── Рендер
 const STEPPED = { run: 'run', memory: 'memory', tree: 'tree', dom: 'dom', page: 'page' };
-const maxStep = (s) => (s.type === 'theory' && s.focus ? s.focus.length - 1 : STEPPED[s.type] ? L[STEPPED[s.type]][s.demo].steps.length - 1 : s.type === 'trace' ? s.trace.rows.length - 1 : s.type === 'belt' ? beltRun(L.belt[s.demo]) + 2 : s.steps ? s.steps - 1 : 0);
+const maxStep = (s) => (s.type === 'end' ? (L.end && L.end.kit && !SELF ? L.end.items.length : 0) : s.type === 'theory' && s.focus ? s.focus.length - 1 : STEPPED[s.type] ? L[STEPPED[s.type]][s.demo].steps.length - 1 : s.type === 'trace' ? s.trace.rows.length - 1 : s.type === 'belt' ? beltRun(L.belt[s.demo]) + 2 : s.steps ? s.steps - 1 : 0);
 // окна-страницы (iframe) пересоздаются при каждой отрисовке: пока страница не загрузилась, окно прозрачно
 // (под ним фон окна в цвет темы) — без белой вспышки при «Показать решение» и смене слайда
 function fadeFrames(root) {
@@ -1194,7 +1224,7 @@ function render(isNavigation) {
     quiz: () => quiz(s, st), theory: () => theoryView(s, st), cards: () => cardsView(s), run: () => runView(s, st), memory: () => memoryView(s, st),
     tree: () => treeView(s, st), dom: () => domView(s, st), page: () => pageView(s, st), guess: () => guessView(s, st), lab: () => labView(s, st), bugs: () => bugsView(s, st),
     play: () => playView(s, st), machine: () => machineView(s, st), trace: () => traceView(s, st), belt: () => beltView(s, st), practice: () => practice(s, st), glossary: () => glossaryView(), summary: () => summaryView(s), try: () => tryView(s, st),
-    stage: () => stageView(s, st), points: () => pointsView(s, st), indent: () => indentView(s, st), task: () => taskView(s, st),
+    stage: () => stageView(s, st), points: () => pointsView(s, st), indent: () => indentView(s, st), task: () => taskView(s, st), rest: () => restView(s, st),
   };
   let content;
   if (s.type === 'cover') content = cover();

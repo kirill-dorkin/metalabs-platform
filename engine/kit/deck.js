@@ -2,7 +2,7 @@
 // Порядок по формуле урока: обложка → объяснение → тест → перерыв → практика → итог.
 // Вид слайдов один: его рисует движок презентаций (course/engine/engine.js), меняется только содержимое.
 //   сцена старой презентации идёт по номеру своего слайда (at); сцена нового стандарта несёт данные слайда сама;
-//   слайды «Тест», «Перерыв» и задания практики нового стандарта собираются здесь, в том же виде «теория с окном».
+//   слайды «Тест», «Перерыв» и задания практики нового стандарта собираются здесь: задание со списком шагов, перерыв с таймером.
 import { lessonPlan } from './plan.js';
 
 const ENGINE = new Set(['skills', 'role', 'must', 'at', 'core', 'from', 'item', 'discuss']); // поля движка: слайду они не нужны
@@ -25,9 +25,11 @@ function refOf(pack, s) {
   return { slide: slideOf(s) };
 }
 
+// подпись слайда говорит классу, как идёт работа (26.11, Кирилл: «подсказки, зачем они и их выделение?»: слово «с подсказками»
+// на слайде ничего не объясняло). Ступень в данных называется по-прежнему: guided, solo, home
 const STEP = {
-  guided: ['с подсказками', 'Каждый делает сам, шаг за шагом. Сделали шаг: сверились.'],
-  solo: ['сам', 'То же, но своё и без подсказок.'],
+  guided: ['практика · по шагам', 'Каждый делает сам, шаг за шагом. Сделали шаг: сверились.'],
+  solo: ['практика · сам', 'То же, но своё и самостоятельно.'],
   home: ['дома', 'К следующему уроку.'],
 };
 // Адрес режима урока в кабинете ученика: сначала тест урока, после него практика по навыкам урока (server/services/learn.js)
@@ -39,11 +41,13 @@ const LADDER = [['build', 'Собрать код из кусочков, вста
 // и сколько упражнений на каждой, кнопка «Открыть тренажёр».
 function taskSlide(pack, lesson, t, skip = new Set()) {
   const steps = (t.steps || []).map((st) => (typeof st === 'string' ? st : st.do));
+  // ссылка шага: сайт или файл, который нужен ученику именно на этом шаге (скачать редактор, скачать материалы)
+  const links = (t.steps || []).map((st) => (typeof st === 'object' && st.link) || null);
   // на ознакомительном занятии домашнее задание по желанию (2.10)
   const free = lesson.intro && t.step === 'home';
   const base = { type: 'task', tag: free ? 'дома · по желанию' : STEP[t.step][0], section: 'Практика', minutes: t.minutes || 0, title: t.title, lead: free ? 'По желанию: в первую неделю домашнее задание не обязательно.' : STEP[t.step][1] };
   if (pack.tools?.[t.tool]?.kind !== 'trainer') {
-    return { ...base, list: steps.length ? steps : [t.title], ...(t.check ? { check: t.check } : {}), ...(t.link ? { go: t.link } : {}), ...(t.step === 'guided' && steps.length > 1 ? { steps: steps.length } : {}) };
+    return { ...base, list: steps.length ? steps : [t.title], ...(links.some(Boolean) ? { links } : {}), ...(t.check ? { check: t.check } : {}), ...(t.link ? { go: t.link } : {}), ...(t.step === 'guided' && steps.length > 1 ? { steps: steps.length } : {}) };
   }
   if (t.step === 'home') return { ...base, lead: free ? base.lead : 'Навык считается подтверждённым, когда ответили верно сами и с первой попытки.', list: [`Тренажёр в кабинете: ${pack.daily.minutes} минут в день`, 'Упражнения по навыкам урока приходят сами, по порядку'], go: ['Открыть тренажёр', '/me/#/train'] };
   const mine = new Set((t.skills?.length ? t.skills : lesson.skills).filter((id) => !skip.has(id))); // без навыков, которые сегодня не объяснили
@@ -93,7 +97,6 @@ export function deck(pack, lessonId, opts = {}) {
   const given = parts.at(-1).minutes, raw = plan.practice.steps.flatMap((x) => x.tasks).filter((t) => (second ? t.part === 'extra' || t.step === 'solo' : t.part !== 'extra'));
   const planned = raw.filter((t) => t.step !== 'home').reduce((a, t) => a + (t.minutes || 0), 0);
   const tasks = raw.map((t) => (t.step !== 'home' && t.minutes && planned ? { ...t, minutes: Math.round((t.minutes * given) / planned) } : t));
-  const inClass = tasks.filter((t) => t.step !== 'home');
   // Слайд теста: явная кнопка перехода (25.11, Кирилл: «тест надо, чтобы прям явная кнопка для перехода на него была»).
   // У старого урока тест открывается по его ссылке; у урока нового стандарта это режим урока в кабинете ученика
   const test = {
@@ -105,13 +108,11 @@ export function deck(pack, lessonId, opts = {}) {
     check: lesson.intro ? 'Верный ответ идёт в навыки. Ошибка на первой неделе ничего не отнимает' : from ? 'Первая попытка идёт в навыки. Ответ наугад придётся подтверждать заново' : `Упражнений: ${plan.test.items.length}, на каждый навык урока. Первая попытка идёт в навыки`,
     go: ['Открыть тест урока', from ? `/quiz/?lesson=${from}` : trainUrl(lesson.id)],
   };
+  // Перерыв: на слайде только большой таймер и время возвращения (26.11, Кирилл: «чтобы не было Дальше/Главное. Нужно, чтобы был таймер»)
   const rest = {
-    type: 'theory', tag: 'перерыв', section: 'Перерыв', minutes: f.break,
+    type: 'rest', tag: 'перерыв', section: 'Перерыв', minutes: f.break,
     title: `Перерыв: <em>${f.break} минут</em>`,
     lead: 'Встаньте, отойдите от экрана, попейте воды.',
-    lang: 'html', file: 'после перерыва', codeTitle: 'Дальше',
-    code: inClass.map((t, i) => `${i + 1}. ${t.title}${t.minutes ? ` · ${t.minutes} мин` : ''}`).join('\n') || 'Практика',
-    items: [['После перерыва', `Самостоятельная практика: ${parts.at(-1).minutes} минут.`, 'practice — практика']],
   };
   // урок без старой презентации: обложку и итог тоже делает движок. На обложке список главных навыков урока (у каждого вопрос,
   // на который он отвечает), в итоге те же навыки с ответом одной строкой и название следующего урока по карте курса.
@@ -123,7 +124,7 @@ export function deck(pack, lessonId, opts = {}) {
   const next = pack.roadmap[pack.roadmap.findIndex((p) => p.kind === 'lesson' && p.lesson === lesson.id) + 1];
   const nextName = next?.kind === 'lesson' ? `${pack.lessons[next.lesson].name}. ${pack.lessons[next.lesson].title}` : next?.kind === 'exam' ? pack.exams[next.exam].title : '';
   const cover = from ? lesson.cover : { kit: true, ...(lesson.cover || {}), skills: heads.map((s) => [s.title, s.about || '']) };
-  const end = from ? lesson.end : { kit: true, ...(lesson.end || {}), items: heads.filter((s) => s.gist).map((s) => [s.title, s.gist]), ...(nextName ? { next: nextName } : {}) };
+  const end = from ? lesson.end : { kit: true, ...(lesson.end || {}), items: heads.filter((s) => s.gist).map((s) => [s.title, s.gist, s.about || '']), ...(nextName ? { next: nextName } : {}) };
   // у слайда из карточки навыка подписано, какой это навык (atom): «Состав урока» показывает такой урок по навыкам
   const ref = (s) => { const r = refOf(pack, s), name = (lesson.built || s.from) && pack.skills[s.skills?.[0]]?.title; return r && name ? { ...r, atom: name } : r; };
   // навыки, которым учит практика по шагам: слайдов объяснения у них нет

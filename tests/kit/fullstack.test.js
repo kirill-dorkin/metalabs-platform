@@ -210,14 +210,14 @@ test('презентация первого урока собрана из на�
   const kinds = d.slides.map((x) => (x.cover ? 'cover' : x.end ? 'end' : x.slide.type));
   assert.equal(kinds.length, 26);
   assert.deepEqual(kinds.slice(0, 5), ['cover', 'stage', 'stage', 'stage', 'quiz'], 'тег: зачем, по шагам, разбор по частям, вопрос классу');
-  assert.deepEqual(kinds.slice(-5), ['task', 'theory', 'task', 'task', 'end'], 'тест, перерыв, практика, домашнее, итог');
+  assert.deepEqual(kinds.slice(-5), ['task', 'rest', 'task', 'task', 'end'], 'тест, перерыв, практика, домашнее, итог');
   assert.deepEqual([kinds.filter((k) => k === 'stage').length, kinds.filter((k) => k === 'quiz').length, kinds.filter((k) => k === 'points').length, kinds.filter((k) => k === 'indent').length], [12, 7, 0, 1]);
   const slides = d.slides.filter((x) => x.slide).map((x) => x.slide);
   assert.deepEqual(slides.slice(0, 20).map((s) => s.section).filter((x, i, a) => x !== a[i - 1]), ['Тег', 'Элемент', 'Вложенность', 'Табуляция', 'Тег'], 'над слайдом название понятия; настоящие имена тегов это часть понятия «Тег»');
   const stage = slides.filter((s) => s.type === 'stage');
   assert.ok(stage.every((s) => s.steps === s.frames.length && s.steps >= 2), 'каждый слайд объяснения живой: в нём не меньше двух состояний');
   assert.ok(stage.every((s) => s.alias.заголовок === 'h1'), 'учебная запись русскими словами переводится в настоящие теги');
-  const rest = slides.find((s) => s.type === 'theory'), [test, practice, home] = slides.filter((s) => s.type === 'task');
+  const rest = slides.find((s) => s.type === 'rest'), [test, practice, home] = slides.filter((s) => s.type === 'task');
   assert.equal(test.minutes + rest.minutes, 20, 'тест 10 минут и перерыв 10 минут: числа из паспорта курса');
   // 25.11 (Кирилл: «тест надо, чтобы прям явная кнопка для перехода на него была»): у слайда теста и практики кнопка перехода
   assert.deepEqual([test.tag, test.go], ['тест', ['Открыть тест урока', '/me/#/train/start/01']]);
@@ -236,8 +236,10 @@ test('презентация HTML #1: старые слайды в новой р
   // 25.11 задания и домашка второго урока записаны шагами по навыкам: старых слайдов практики больше нет
   assert.deepEqual(d.slides.filter((x) => x.practice), []);
   const tasks = d.slides.filter((x) => x.slide?.section === 'Практика').map((x) => x.slide);
-  assert.deepEqual(tasks.map((t) => [t.title, t.tag, t.minutes, t.list.length]), [['С подсказками: кофейня «Утро»', 'с подсказками', 24, 8], ['Сам: визитка фотографа, а потом своя', 'сам', 16, 7], ['Дома: афиша мастер-класса', 'дома · по желанию', 0, 7]]);
-  assert.deepEqual([tasks[0].list[0].slice(0, 30), tasks[0].go, tasks[2].go], ['Откройте папку joint в VS Code', ['Скачать материалы урока', '/html/01/materials/joint.zip'], ['Скачать афишу', '/html/01/materials/homework.zip']]);
+  assert.deepEqual(tasks.map((t) => [t.title, t.tag, t.minutes, t.list.length]), [['По шагам: кофейня «Утро»', 'практика · по шагам', 24, 8], ['Сам: визитка фотографа, а потом своя', 'практика · сам', 16, 7], ['Дома: афиша мастер-класса', 'дома · по желанию', 0, 7]]);
+  // 26.11 (Кирилл: «надо ссылку для скачки VS Code предоставить ученикам, даже такие мелкие детали продумай»): ссылка стоит в том шаге,
+  // где она нужна; отдельной кнопки «Скачать материалы» сбоку больше нет
+  assert.deepEqual([tasks[0].list[0].slice(0, 30), tasks[0].go, tasks[0].links[0], tasks[1].links[0], tasks[2].links[0]], ['Откройте папку joint в VS Code', undefined, ['Материалы урока', '/html/01/materials/joint.zip'], ['Материалы задания', '/html/01/materials/solo.zip'], ['Материалы задания', '/html/01/materials/homework.zip']]);
   assert.ok(d.meta.plan.why.some((w) => /Ознакомительное занятие: показано только главное объяснение\. Дополнительных слайдов 5: время отдано практике/.test(w)), 'причина короткого объяснения названа в «Составе урока»');
   assert.deepEqual(pack.lessons['html/01'].practice.map((t) => t.tool), ['editor', 'editor', 'editor']);
   assert.ok(pack.lessons['html/01'].practice.every((t) => t.steps.every((st) => st.do && pack.skills[st.skill])), 'у каждого шага назван навык');
@@ -391,7 +393,8 @@ test('ознакомительная неделя: три лёгких заня�
   assert.equal(pack.lessons['start/01'].practice[0].max, 'build');
   assert.ok(lessonPractice(pack, 'start/01', { states: {}, answers: [], seed: 's' }).items.every((x) => pack.items[x.item].how === 'build'), 'на первом занятии код не пишут: в практике только «собрать»');
   assert.deepEqual(pack.lessons['start/02'].skills.slice(2), ['start.vscode.install', 'start.file', 'start.folder', 'start.editor.open', 'start.cycle', 'html.skeleton', 'html.doctype', 'html.head'], 'второе занятие: установка и разбор структуры');
-  assert.deepEqual(pack.lessons['start/02'].practice.map((t) => t.title), ['По шагам: рабочее место', 'С подсказками: разбор файла страницы', 'Сам: своя кофейня', 'Дома: тренажёр, 10 минут в день']);
+  assert.deepEqual(pack.lessons['start/02'].practice.map((t) => t.title), ['По шагам: рабочее место', 'По шагам: разбор файла страницы', 'Сам: своя кофейня', 'Дома: тренажёр, 10 минут в день']);
+  assert.deepEqual(pack.lessons['start/02'].practice[0].steps.slice(0, 2).map((st) => st.link), [['code.visualstudio.com', 'https://code.visualstudio.com/'], ['Материалы урока', '/html/01/materials/joint.zip']], 'первый шаг: ссылка на сайт редактора, второй: материалы урока');
   assert.ok(['html.h1', 'html.p'].every((id) => pack.skills[id].lesson === 'html/01'), 'заголовок и абзац пишут на третьем занятии');
   // слова на слайдах: тест это знакомство, домашнее по желанию
   const tasks = (id) => deck(pack, id).slides.map((x) => x.slide).filter((s) => s?.type === 'task');

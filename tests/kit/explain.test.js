@@ -73,10 +73,12 @@ test('презентация урока из навыков: на обложке
   const d = deck(pack, 'tea/01');
   assert.equal(d.from, null, 'старой презентации у урока нет: слайды целиком от движка');
   assert.deepEqual(d.meta.cover, { kit: true, over: 'Первое занятие', sub: 'Сегодня про воду и заварник.', aim: 'Понять принцип.', skills: [['Вода для чая', 'какой она должна быть']] });
-  assert.deepEqual(d.meta.end.items, [['Вода для чая', 'Зелёный чай заваривают водой 80 градусов']], 'в итоге главные навыки; часть навыка отдельной строкой не идёт');
+  assert.deepEqual(d.meta.end.items.map(([t, g]) => [t, g]), [['Вода для чая', 'Зелёный чай заваривают водой 80 градусов']], 'в итоге главные навыки; часть навыка отдельной строкой не идёт');
   assert.equal(d.meta.end.next, 'Чай #2. Заваривание', 'назван следующий урок по карте курса');
   const kinds = d.slides.map((x) => (x.cover ? 'cover' : x.end ? 'end' : x.slide.type));
-  assert.deepEqual(kinds, ['cover', 'stage', 'stage', 'quiz', 'stage', 'stage', 'indent', 'points', 'task', 'theory', 'task', 'task', 'end'], 'обложка → объяснение → тест → перерыв → практика → итог');
+  assert.deepEqual(kinds, ['cover', 'stage', 'stage', 'quiz', 'stage', 'stage', 'indent', 'points', 'task', 'rest', 'task', 'task', 'end'], 'обложка → объяснение → тест → перерыв → практика → итог');
+  // 26.11 (Кирилл: «чтобы не было Дальше/Главное. Нужно, чтобы был таймер»): у перерыва только название, минуты и одна фраза: таймер рисует презентация
+  assert.deepEqual(Object.keys(d.slides[9].slide).sort(), ['lead', 'minutes', 'section', 'tag', 'title', 'type'], 'на слайде перерыва нет списка «Дальше» и блока «Главное»');
   assert.deepEqual(d.slides[8].slide.go, ['Открыть тест урока', '/me/#/train/tea/01'], 'у слайда теста явная кнопка перехода: режим урока в кабинете ученика');
   assert.ok(d.slides.every((x) => !x.slide || (!('skills' in x.slide) && !('role' in x.slide) && !('must' in x.slide))), 'служебные поля движка на слайд не попадают');
 });
