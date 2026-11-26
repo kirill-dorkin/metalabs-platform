@@ -35,6 +35,9 @@ async function copy(text, btn) {
 
 // Урок из карты курса (/course.js): название как в CRM, ДЗ, есть ли самостоятельный режим
 function courseLesson(id) {
+  // второе занятие растянутой группы (htmlx/02, /course.js: COURSE_SECOND): материалы и название урока base, номер у группы свой
+  const s = window.COURSE_SECOND?.[id];
+  if (s) { const c = courseLesson(s.base); return c && { ...c, base: s.base, title: (c.t.prefix || c.t.name) + ' #' + s.n + '. ' + c.l.title + ', второе занятие' }; }
   const [tid, nn] = id.split('/');
   const t = (window.COURSE?.tracks || []).find((x) => x.id === tid);
   const l = t?.lessons.find((x) => x.n === Number(nn));
@@ -731,7 +734,7 @@ async function loadCrm() {
   const box = $('#crmBody');
   if (!box || box.dataset.done) return;
   box.dataset.done = '1';
-  const id = S.id, base = location.origin;
+  const id = S.course?.base || S.id, base = location.origin; // у второго занятия материалы урока base
   let text = '', zips = [];
   try {
     const md = await (await fetch('/' + id + '/HOMEWORK.md', { cache: 'no-store' })).text();

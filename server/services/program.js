@@ -37,11 +37,27 @@ const BY_TRACK = Object.fromEntries(TRACKS.map((t) => [t.id, t]));
 export const ORDER = TRACKS.flatMap((t) => t.lessons);           // весь курс по порядку
 const INDEX = Object.fromEntries(ORDER.map((l, i) => [l.id, i]));
 export const isLesson = (id) => INDEX[canon(id)] !== undefined;
+
+// ───────── Растяжка (27.11, docs/STANDARD.md §2.9): у растянутой группы после урока after вторые занятия уроков. Список из
+// пакета курса (engine/kit/packs/fullstack.json, stretch). Id второго занятия свой: htmlx/02 — второе занятие HTML&CSS #2,
+// у группы это урок 14. Не html/14: html/14–17 заняты старыми результатами Git (engine/lessons.js, LEGACY)
+const KITPACK = (() => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(FILE), 'kit', 'packs', 'fullstack.json'), 'utf8')); } catch { return {}; } })();
+export const SECOND = Object.fromEntries((KITPACK.stretch || []).flatMap((s) => s.lessons.map((base, i) => {
+  const [track, nn] = base.split('/');
+  return [`${track}x/${nn}`, { base, after: s.after, track, n: Number(s.after.split('/')[1]) + i + 1, title: (KITPACK.lessons?.[base]?.title || base) + ', второе занятие' }];
+})));
+export const secondOf = (id) => SECOND[id] || null;
+const STRETCH_AFTER = [...new Set(Object.values(SECOND).map((s) => s.after))];
+
 export const lessonName = (id) => {
+  const s = SECOND[id];
+  if (s) return BY_TRACK[s.track].prefix + ' #' + s.n;
   const l = ORDER[INDEX[canon(id)]];
   return l ? BY_TRACK[l.track].prefix + ' #' + l.n : String(id);
 };
 export const lessonTitle = (id) => {
+  const s = SECOND[id];
+  if (s) return lessonName(id) + '. ' + s.title;
   const l = ORDER[INDEX[canon(id)]];
   return l ? lessonName(id) + '. ' + l.title : String(id);
 };
@@ -50,7 +66,9 @@ const DATE = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', 
 // ───────── Состояние программы группы
 // Занятия группы → минуты по урокам; отметки → итог по каждому уроку
 async function load(db, groupId, now) {
-  const row = await db.get('SELECT program_at FROM study_groups WHERE id = ?', [groupId]);
+  const row = await db.get('SELECT program_at, stretch FROM study_groups WHERE id = ?', [groupId]);
+  const stretch = (() => { try { return JSON.parse(row?.stretch || '[]').filter((a) => STRETCH_AFTER.includes(a)); } catch { return []; } })();
+  const seconds = Object.entries(SECOND).filter(([, s]) => stretch.includes(s.after)).map(([id]) => ({ id }));
   const marks = new Map((await db.all('SELECT lesson_id, state, source, at FROM group_lessons WHERE group_id = ?', [groupId])).map((m) => [m.lesson_id, m]));
   const meetings = await db.all('SELECT lesson_id, started_at, ended_at, last_teacher_at, paused_ms, end_reason FROM class_meetings WHERE group_id = ? ORDER BY started_at', [groupId]);
   const byLesson = new Map();
@@ -64,7 +82,7 @@ async function load(db, groupId, now) {
     byLesson.set(id, x);
   }
   const lessons = new Map();
-  for (const l of ORDER) {
+  for (const l of [...ORDER, ...seconds]) {
     const mark = marks.get(l.id);
     // «не пройден» перекрывает занятия до отметки; занятия после неё считаются
     const ms = (byLesson.get(l.id)?.list || []).filter((m) => !(mark && mark.state === 'undone' && m.start <= Number(mark.at)));
@@ -80,12 +98,14 @@ async function load(db, groupId, now) {
       date: byMeeting ? ms[0].start : mark?.state === 'done' ? Number(mark.at) : null,
     });
   }
-  return { set: !!(row && row.program_at), lessons };
+  return { set: !!(row && row.program_at), lessons, stretch };
 }
 
 function shape(st) {
   const tracks = TRACKS.map((t) => {
-    const ls = t.lessons.map((l) => ({ id: l.id, n: l.n, title: l.title, ...st.lessons.get(l.id) }));
+    // у растянутой группы после уроков раздела его вторые занятия (уроки 14–25 у HTML&CSS)
+    const more = Object.entries(SECOND).filter(([, s]) => s.track === t.id && st.stretch.includes(s.after)).map(([id, s]) => ({ id, n: s.n, title: s.title, second: true }));
+    const ls = [...t.lessons, ...more].map((l) => ({ id: l.id, n: l.n, title: l.title, ...(l.second ? { second: true } : {}), ...st.lessons.get(l.id) }));
     const done = ls.filter((l) => l.done).length;
     return { id: t.id, name: t.name, prefix: t.prefix, short: t.short, color: t.color, total: ls.length, done, lessons: ls };
   });
@@ -107,7 +127,8 @@ function shape(st) {
   });
   const current = tracks.filter((t) => t.status === 'open' && t.next).map((t) => ({ ...t.next, track: t.id, color: t.color }));
   const doneAll = tracks.reduce((s, t) => s + t.done, 0);
-  return { set: st.set, tracks, blocks, current, done: doneAll, total: ORDER.length };
+  // stretch: растянута ли группа и на сколько занятий второй месяц (кнопка «Растянуть HTML&CSS» на странице группы)
+  return { set: st.set, tracks, blocks, current, done: doneAll, total: tracks.reduce((s, t) => s + t.total, 0), stretch: { on: st.stretch.length > 0, add: Object.keys(SECOND).length } };
 }
 
 export async function program(groupId, now = Date.now()) {
@@ -131,9 +152,9 @@ async function seedOnce(db) {
 // state: unset | next | continue | soon (следующий после следующего) | done | later | locked
 export function lessonStatus(p, group, lessonId, now = Date.now()) {
   const id = canon(lessonId);
-  const l = ORDER[INDEX[id]];
-  if (!l) return { state: 'none', canLink: false, canTeach: false, message: 'Такого урока нет в программе курса' };
-  const t = p.tracks.find((x) => x.id === l.track);
+  // урок ищем в программе этой группы: второе занятие (htmlx/02) есть только у растянутой
+  const t = p.tracks.find((x) => x.lessons.some((y) => y.id === id));
+  if (!t) return { state: 'none', canLink: false, canTeach: false, message: SECOND[id] ? `${group.title}: второй месяц ${BY_TRACK[SECOND[id].track].name} только у растянутой группы. Растянуть можно на странице группы.` : 'Такого урока нет в программе курса' };
   const me = t.lessons.find((x) => x.id === id);
   const where = p.current.length ? p.current.map((c) => c.name).join(' и ') : 'все уроки курса пройдены';
   if (!p.set) return { state: 'unset', canLink: false, canTeach: false, message: `${group.title}: место в программе ещё не задано. Укажите его на странице группы — без этого платформа не знает, какой урок у группы следующий.` };
@@ -176,7 +197,7 @@ const forgetPassed = (groupId) => { for (const k of passedCache.keys()) if (k.st
 export async function passedLinks(groupId, now = Date.now()) {
   const group = await groups.get(groupId);
   const p = await program(group.id, now);
-  const done = ORDER.filter((l) => lessonStatus(p, group, l.id, now).state === 'done');
+  const done = p.tracks.flatMap((t) => t.lessons).filter((l) => lessonStatus(p, group, l.id, now).state === 'done');
   const rooms = await live.passedRooms(group.id, done.map((l) => l.id));
   return done.map((l) => {
     const r = rooms.get(l.id);
@@ -263,6 +284,28 @@ export async function markContinue(groupId, lessonId, now = Date.now()) {
   await upsert(db, group.id, id, 'undone', 'continue', now);
   forgetPassed(group.id);
   return program(group.id, now);
+}
+
+// «Растянуть HTML&CSS на второй месяц» (конец первого месяца, когда группу совмещают с той, что начала позже). Убрать растяжку
+// можно, пока второй месяц не начали: проведённые вторые занятия иначе пропали бы из программы
+export async function setStretch(groupId, on, now = Date.now()) {
+  const group = await groups.get(groupId);
+  if (!STRETCH_AFTER.length) throw new HttpError(400, 'В курсе нет второго месяца');
+  if (!on) {
+    const p = await program(group.id, now);
+    if (p.tracks.some((t) => t.lessons.some((l) => l.second && (l.done || l.minutes > 0)))) throw new HttpError(409, `${group.title}: второй месяц уже идёт, растяжку не убрать. Если нужно, поменяйте место группы в программе`);
+  }
+  const db = await getDb();
+  await db.run('UPDATE study_groups SET stretch = ? WHERE id = ?', [on ? JSON.stringify(STRETCH_AFTER) : null, group.id]);
+  forgetPassed(group.id);
+  return program(group.id, now);
+}
+
+// трансляция из собранной презентации второго занятия (/kit/?l=html/02&part=extra): у растянутой группы это её урок htmlx/02
+export async function lessonFor(groupId, lessonId, part) {
+  const id = part === 'extra' && Object.keys(SECOND).find((k) => SECOND[k].base === canon(lessonId));
+  if (!id || !groupId) return lessonId;
+  return (await program((await groups.get(groupId)).id)).stretch.on ? id : lessonId;
 }
 
 // «Провели без трансляции»: только следующий урок группы

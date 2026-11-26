@@ -34,7 +34,9 @@ const TRACKS = {
   nest: { name: 'NestJS', brand: 'nest lab', file: 'app.module.ts', lang: 'js' },
 };
 const TR = TRACKS[L.track] || TRACKS.js;
-const FULL = TR.name + ' #' + L.n + '. ' + L.title;
+// NO — номер урока у группы для показа: у второго занятия растянутой группы свой (14), материалы и адреса — урока L.n (27.11)
+const NO = L.no || L.n;
+const FULL = TR.name + ' #' + NO + '. ' + L.title;
 const slides = L.slides;
 
 // ───────── Рамка презентации
@@ -76,7 +78,7 @@ document.body.innerHTML = '<div class="dock" id="topbar" role="toolbar" aria-lab
   // ряд из 9 кнопок закрывала плашка «Начать трансляцию», и было непонятно, что делает каждая)
   + '<nav class="hud" id="hud" aria-label="Меню презентации"><button class="hud-btn hud-menu" id="menuBtn" type="button" aria-haspopup="dialog" aria-controls="menuOverlay" data-tip="Меню · M" aria-label="Меню">' + ICON.menu + '</button></nav></div></div>'
   + '<div class="overlay" id="menuOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel menu-panel" role="dialog" aria-modal="true" aria-label="Меню презентации">'
-  + '<div class="mn-head"><div><small>Меню · ' + esc(TR.name) + ' #' + L.n + '</small><h2 id="currentTitle"></h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div>'
+  + '<div class="mn-head"><div><small>Меню · ' + esc(TR.name) + ' #' + NO + '</small><h2 id="currentTitle"></h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div>'
   + '<div class="mn-live" id="menuLive" hidden></div>'
   + '<section class="menu-sec"><h3>Урок для группы</h3>'
   + menuRow('liveBtn', 'live', 'Трансляция', 'Ссылка группы, начать и завершить урок. L — отпустить на практику', '')
@@ -134,7 +136,8 @@ document.body.classList.add('clean');
 document.querySelector('.viewport').insertAdjacentHTML('beforeend', '<div class="m-credit"><a class="ms-credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a></div>');
 // ───────── Режим «Пройти урок самому» (?self): пояснение к каждому слайду рядом со слайдом
 let SELF = false;
-const LID = L.track + '/' + String(L.n).padStart(2, '0');
+// урок для трансляции и ссылок: у второго занятия растянутой группы свой (htmlx/02), у остальных — трек и номер
+const LID = L.lid || L.track + '/' + String(L.n).padStart(2, '0');
 const KIT_PAGE = location.pathname.startsWith('/kit'); // страница собранной движком презентации учителя: /kit/?l=…
 const MAT = '/' + LID + '/materials/'; // файлы урока: шпаргалка, практика, домашнее задание
 // включается по ?self или у ученика на трансляции, когда преподаватель отпустил на практику (без перезагрузки)
@@ -388,20 +391,20 @@ function cover() {
   // Слайд 1 у всех уроков один (docs/STANDARD.md §2.6.0; 26.11, Кирилл: «Раздел и номер урока в этом разделе. Тема урока. Список
   // того, что они смогут делать после урока»). У урока, собранного движком из навыков, рядом с «Начать урок» кнопка «Состав урока»
   const start = '<button class="primary cover-start" data-action="next-slide">Начать урок →</button>';
-  if (c.goals) return '<div class="cover-plain"><div class="overline"><i></i> ' + (L.look === 'pill' ? esc(TR.name) + ' <b></b> урок ' + L.n : esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + L.n) + '</div><h1>' + topicTitle() + '</h1>'
+  if (c.goals) return '<div class="cover-plain"><div class="overline"><i></i> ' + (L.look === 'pill' ? esc(TR.name) + ' <b></b> урок ' + NO : esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + NO) + '</div><h1>' + topicTitle() + '</h1>'
     + '<div class="cover-goals"><div class="caps">После урока вы сможете</div><ol>' + c.goals.map((g) => '<li><span>' + rich(goalText(g)) + '</span></li>').join('') + '</ol></div>'
     + (c.kit ? '<div class="kx-go">' + start + '<button class="secondary cover-start" data-action="outline">Состав урока</button></div>' : start) + '</div>';
   // презентация повторения после тестирования (engine/kit/review.js): не урок, а разбор слабых навыков группы.
   // На обложке навыки и процент верных у группы: что повторяем и почему
-  if (c.kit) return '<div class="cover-plain kx-cover"><div class="overline"><i></i> ' + esc((c.over || TR.name).toUpperCase()) + ' <b></b> УРОК ' + L.n + '</div><h1>' + topicTitle() + '</h1>'
+  if (c.kit) return '<div class="cover-plain kx-cover"><div class="overline"><i></i> ' + esc((c.over || TR.name).toUpperCase()) + ' <b></b> УРОК ' + NO + '</div><h1>' + topicTitle() + '</h1>'
     + '<div class="kx-goals"><div class="caps">Сегодня разберём</div><div class="kx-goal-grid m-keep" style="grid-template-columns:repeat(' + (c.skills.length > 4 ? 3 : Math.max(1, c.skills.length)) + ',minmax(0,1fr))">' + c.skills.map(([t, about], i) => '<div class="kx-goal"><i>' + (i + 1) + '</i><b>' + esc(t) + '</b>' + (about ? '<span>' + esc(about) + '</span>' : '') + '</div>').join('') + '</div></div>'
     + '<div class="kx-start">' + (c.aim ? '<p class="kx-aim">' + kxText(c.aim) + '</p>' : '') + '<div class="kx-go">' + start + '<button class="secondary cover-start" data-action="outline">Состав урока</button></div></div></div>';
   let art = '';
   if (c.console) {
     art = '<div class="cover-console">' + c.console.map(([e, r, t]) => '<div class="cc-row"><code>' + hlJS(e) + '</code><span>→</span><b class="log-' + t + '">' + esc(r) + '</b>' + badge(t, t) + '</div>').join('') + '</div>' + (c.input ? '<div class="art-input">' + hlJS(c.input) + '</div>' : '');
   } else if (c.html) art = c.html;
-  return '<div class="cover-grid"><div class="cover-copy"><div class="overline"><i></i> ' + esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + L.n + '</div><h1>' + topicTitle() + '</h1>' + (c.sub ? '<p>' + esc(c.sub) + '</p>' : '') + '<div class="pills">' + c.pills.map((p) => '<span>' + esc(p) + '</span>').join('') + '</div><button class="primary" data-action="next-slide">Начать урок →</button></div>'
-    + '<div class="cover-art"><div class="art-glow"></div><div class="art-stage"><div class="art-card"><div class="art-heading"><span>' + esc(TR.short || TR.name.toUpperCase()) + ' / ' + pad(L.n) + '</span><span>' + esc(c.caption || 'console') + '</span></div>' + art + '</div></div></div></div>';
+  return '<div class="cover-grid"><div class="cover-copy"><div class="overline"><i></i> ' + esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + NO + '</div><h1>' + topicTitle() + '</h1>' + (c.sub ? '<p>' + esc(c.sub) + '</p>' : '') + '<div class="pills">' + c.pills.map((p) => '<span>' + esc(p) + '</span>').join('') + '</div><button class="primary" data-action="next-slide">Начать урок →</button></div>'
+    + '<div class="cover-art"><div class="art-glow"></div><div class="art-stage"><div class="art-card"><div class="art-heading"><span>' + esc(TR.short || TR.name.toUpperCase()) + ' / ' + pad(NO) + '</span><span>' + esc(c.caption || 'console') + '</span></div>' + art + '</div></div></div></div>';
 }
 function finish() {
   const e = L.end;
@@ -410,7 +413,7 @@ function finish() {
   // Вопрос и ответ стоят в одной клетке: место занято сразу, при открытии ничего не сдвигается. Кто читает урок сам, видит ответы сразу
   if (e.kit) {
     const n = e.items.length, k = SELF ? n : Math.max(0, Math.min(state().step || 0, n));
-    return '<div class="closing check kx-end' + (n > 4 ? ' two' : '') + '"><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ИТОГ</span><h1>' + (e.h1 ? kxTitle(e.h1) : 'Проверьте себя') + '</h1><p>' + kxText(e.p || 'Можете объяснить каждый пункт своими словами: цель урока достигнута.') + '</p>'
+    return '<div class="closing check kx-end' + (n > 4 ? ' two' : '') + '"><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + NO + ' / ИТОГ</span><h1>' + (e.h1 ? kxTitle(e.h1) : 'Проверьте себя') + '</h1><p>' + kxText(e.p || 'Можете объяснить каждый пункт своими словами: цель урока достигнута.') + '</p>'
       + '<ol class="check-list kx-sums m-keep" data-fix="пункты" style="--rows:' + (n > 4 ? Math.ceil(n / 2) : n) + '">' + e.items.map(([t, g, q], i) => '<li class="' + (i < k ? 'open' : 'wait') + (i === k - 1 ? ' now' : '') + '"><button type="button" data-action="set-step" data-value="' + (i + 1) + '"' + (SELF ? ' disabled' : '') + '><span>' + (i + 1) + '</span><div><b>' + esc(t) + '</b><span class="kx-ask">' + kxText(q || 'Объясните своими словами') + '</span><span class="kx-gist">' + kxText(g) + '</span></div></button></li>').join('') + '</ol>'
       + '<div class="kx-endbar" data-fix="низ">' + (e.next ? '<p class="lesson-note">Следующий урок: ' + esc(e.next) + '</p>' : '<span></span>') + (SELF ? '' : '<span class="key-hint' + (k < n ? '' : ' off') + '">Пробел: показать ответ</span>') + '</div></div>';
   }
@@ -419,7 +422,7 @@ function finish() {
   // по одной (пробел): в фокусе одна, место под главное занято сразу. Кто проходит урок сам, видит всё открытым
   if (L.cover.goals && L.cover.goals.some((g) => Array.isArray(g) && g[2])) {
     const G = L.cover.goals, n = G.length, k = SELF ? n : Math.max(0, Math.min(state().step || 0, n)), at = (id) => slides.findIndex((x) => x.id === id);
-    return '<div class="closing check fin-end"><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ИТОГ</span><h1>' + (e.h1 || 'Что мы прошли') + '</h1>'
+    return '<div class="closing check fin-end"><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + NO + ' / ИТОГ</span><h1>' + (e.h1 || 'Что мы прошли') + '</h1>'
       + '<ol class="fin-list" data-fix="пункты">' + G.map((g, i) => { const go = at(g[1]);
         // слева короткое название темы — заголовок её слайда («Типы в функциях»), справа главное одной строкой (26.11, Кирилл:
         // «читать неудобно и некрасиво, текст слипшийся»): длинное умение с обложки здесь не повторяем, «К слайду» — только ученику
@@ -433,12 +436,12 @@ function finish() {
   // Финал-эталон: те же цели, что на обложке, — «Проверьте себя». Не уверены — кнопка ведёт к слайду темы (goal[1] = id слайда).
   if (L.cover.goals) {
     const at = (id) => slides.findIndex((x) => x.id === id);
-    return '<div class="closing check"><span class="tag">' + (L.look === 'pill' ? esc(TR.name) + ' #' + L.n + ' · итог' : esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ИТОГ') + '</span><h1>' + (e.h1 || 'Проверьте себя') + '</h1><p>' + rich(e.p || 'Прочитайте каждый пункт и ответьте себе честно: получится сделать это без подсказки? Не уверены — вернитесь к слайду.') + '</p>'
+    return '<div class="closing check"><span class="tag">' + (L.look === 'pill' ? esc(TR.name) + ' #' + NO + ' · итог' : esc(TR.name.toUpperCase()) + ' #' + NO + ' / ИТОГ') + '</span><h1>' + (e.h1 || 'Проверьте себя') + '</h1><p>' + rich(e.p || 'Прочитайте каждый пункт и ответьте себе честно: получится сделать это без подсказки? Не уверены — вернитесь к слайду.') + '</p>'
       + '<ol class="check-list">' + L.cover.goals.map((g, i) => { const k = Array.isArray(g) ? at(g[1]) : -1; return '<li><span>' + (i + 1) + '</span><div>' + rich(goalText(g)) + '</div>' + (k >= 0 ? '<button class="secondary" data-action="goto" data-value="' + k + '">К слайду ' + (k + 1) + '</button>' : '') + '</li>'; }).join('') + '</ol>'
       + (e.links === false ? '' : '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a><a class="secondary" href="' + MAT + 'homework.zip" download>↓ Домашнее задание</a>' + pcheckBtn('homework') + '<a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="' + MAT + 'SUMMARY.md" download>↓ Шпаргалка</a></div>')
       + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
   }
-  return '<div class="closing"><div class="closing-mark">{ }</div><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ГОТОВО</span><h1>' + e.h1 + '</h1><p>' + esc(e.p) + '</p><div class="end-tags">' + e.tags.map((t) => '<span>' + esc(t) + '</span>').join('') + '</div>'
+  return '<div class="closing"><div class="closing-mark">{ }</div><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + NO + ' / ГОТОВО</span><h1>' + e.h1 + '</h1><p>' + esc(e.p) + '</p><div class="end-tags">' + e.tags.map((t) => '<span>' + esc(t) + '</span>').join('') + '</div>'
     + (e.links === false ? '' : '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a><a class="secondary" href="' + MAT + 'homework.zip" download>↓ Домашнее задание</a>' + pcheckBtn('homework') + '<a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="' + MAT + 'SUMMARY.md" download>↓ Шпаргалка</a></div>')
     + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
 }
@@ -1258,7 +1261,7 @@ function presSend() {
   if (!PRES || PASSIVE) return;
   const s = slides[current], n = slides[current + 1];
   try {
-    PRES.postMessage({ type: 'slide', code: liveRoom || '', lesson: TR.name + ' #' + L.n, i: current, n: slides.length, title: presText(s.title) || s.type, notes: presText(s.notes), kind: s.type,
+    PRES.postMessage({ type: 'slide', code: liveRoom || '', lesson: TR.name + ' #' + NO, i: current, n: slides.length, title: presText(s.title) || s.type, notes: presText(s.notes), kind: s.type,
       step: state().step || 0, steps: maxStep(s), practice: s.practice || null, options: s.type === 'quiz' && s.choices ? s.choices.map(presText) : null, order: s.type === 'quiz' && s.choices ? quizOrder(s) : null, correct: Number.isInteger(s.correct) ? s.correct : null, next: n ? presText(n.title) || n.type : '' });
   } catch (e) { /* окно закрыто */ }
 }
@@ -2133,7 +2136,7 @@ function liveTakeAnswers(i, a) {
 let fullLoading = null;
 function loadFull() {
   if (!STRIPPED) return Promise.resolve();
-  if (!fullLoading) fullLoading = fetch('/api/slides/' + L.track + '/' + pad(L.n) + '.js?k=' + encodeURIComponent(LIVE), { cache: 'no-store' }).then((r) => r.text()).then((text) => {
+  if (!fullLoading) fullLoading = fetch('/api/slides/' + LID + '.js?k=' + encodeURIComponent(LIVE), { cache: 'no-store' }).then((r) => r.text()).then((text) => {
     const w = {};
     new Function('window', text)(w);
     const F = w.LESSON;

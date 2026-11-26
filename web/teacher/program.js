@@ -104,7 +104,7 @@ export function analyticsCard(a) {
 // Правка программы — только осознанно (свёрнуто, с подтверждением)
 export function editHtml(g, p) {
   const first = p.current[0]?.id || '';
-  return `<details class="lp-more pg-edit"><summary>Поправить место в программе</summary>
+  return `${stretchHtml(p)}<details class="lp-more pg-edit"><summary>Поправить место в программе</summary>
     <p class="note" style="margin-top:10px">Нужно, только если группа шла не по порядку или урок провели без платформы. Обычные уроки отмечаются сами — по трансляции для группы.</p>
     ${p.current.map((c) => `<div class="pg-edit-row"><span>${esc(c.name)} провели без трансляции?</span><button type="button" class="action ghost" data-pgdone="${c.id}" data-name="${esc(c.name)}">Отметить проведённым</button></div>`).join('')}
     <form class="row" id="pgPosForm" style="align-items:flex-end;gap:12px;margin-top:12px">
@@ -118,6 +118,16 @@ export function editHtml(g, p) {
     </form>
     <div class="error hidden" id="pgErr"></div>
   </details>`;
+}
+
+// Второй месяц HTML&CSS (27.11, Кирилл: «только в конце первого месяца первой группы становится ясно, будут ли её на 2 месяца
+// растягивать»; docs/STANDARD.md §2.9): строка с одной кнопкой, пока HTML&CSS у группы не закончен; растянутой — что растянута
+function stretchHtml(p) {
+  const html = p.tracks.find((t) => t.id === 'html');
+  if (!p.stretch?.add || !html || (!p.stretch.on && html.status === 'done')) return '';
+  const started = html.lessons.some((l) => l.second && (l.done || l.minutes > 0));
+  return `<div class="pg-edit-row" id="pgStretch"><span>${p.stretch.on ? `HTML&CSS растянут на второй месяц: уроки 14–${13 + p.stretch.add}` : 'Второй месяц HTML&CSS, если группу совмещают с той, что начала позже'}</span>`
+    + (p.stretch.on ? (started ? '' : '<button type="button" class="action ghost" data-stretch="0">Убрать растяжку</button>') : '<button type="button" class="action secondary" data-stretch="1">Растянуть HTML&CSS</button>') + '</div>';
 }
 
 // Карточка группы в списке групп: где группа, темп, присутствие, тесты, внимание
@@ -139,6 +149,13 @@ export function bindProgram(root, gid, { api, toast, confirmDialog, after }) {
     const o = tf.track.selectedOptions[0];
     if (!(await confirmDialog({ title: `${o.textContent.replace(/ — .*$/, '')}: пройдено ${tf.count.value} из ${o.dataset.total}?`, text: '<p class="note">Сейчас: ' + esc(o.dataset.done) + '. Уроки с 1 по ' + esc(tf.count.value) + ' будут отмечены пройденными, остальные — нет.</p>', ok: 'Сохранить' }))) return;
     try { await api('/api/teacher/groups/' + gid + '/program', { method: 'POST', body: { track: tf.track.value, count: Number(tf.count.value) } }); toast('Сохранено'); after(); } catch (ex) { err(ex.message); }
+  });
+  root.querySelector('[data-stretch]')?.addEventListener('click', async (e) => {
+    const on = e.currentTarget.dataset.stretch === '1';
+    if (!(await confirmDialog(on
+      ? { title: 'Растянуть HTML&CSS на второй месяц?', text: '<p class="note">После урока 13 у группы будут уроки 14–25: вторые занятия уроков 2–13 с дополнительными навыками. Курс группы станет длиннее на 12 занятий. Так делают, когда группу совмещают с группой, которая начала на месяц позже: тестирование 1 они пишут вместе.</p>', ok: 'Растянуть' }
+      : { title: 'Убрать растяжку HTML&CSS?', text: '<p class="note">Уроков 14–25 у группы не будет: после урока 13 сразу тестирование 1.</p>', ok: 'Убрать' }))) return;
+    try { await api('/api/teacher/groups/' + gid + '/program', { method: 'POST', body: { stretch: on } }); toast(on ? 'HTML&CSS растянут на второй месяц' : 'Растяжка убрана'); after(); } catch (ex) { err(ex.message); }
   });
   root.querySelectorAll('[data-pgdone]').forEach((b) => b.addEventListener('click', async () => {
     if (!(await confirmDialog({ title: `${b.dataset.name} провели без трансляции?`, text: '<p class="note">Урок будет отмечен проведённым сегодня, следующим станет урок после него. Посещаемость за это занятие не записана — её вели вне платформы.</p>', ok: 'Отметить проведённым' }))) return;

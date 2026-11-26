@@ -36,6 +36,24 @@ if (broken.length) { console.error('✗ уроки не разбираются (
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(SRC, OUT, { recursive: true, filter: (f) => !SKIP_NAMES.has(path.basename(f)) });
 
+// страницы вторых занятий растянутой группы (27.11, docs/STANDARD.md §2.9): htmlx/02 — второе занятие HTML&CSS #2, у группы урок 14.
+// Та же страница урока, слайды берёт по своему адресу: их собирает сервер (server/api.js, /slides, program.secondOf)
+{
+  const { expandAll } = await import('../engine/kit/roadmap.js');
+  const course = JSON.parse(fs.readFileSync(path.join(ROOT, 'courses', 'fullstack', 'course.json'), 'utf8'));
+  const second = {}; // для кабинета (/course.js): htmlx/02 → урок HTML&CSS #2, у группы номер 14
+  for (const s of course.stretch || []) expandAll(s.lessons).forEach((base, i) => {
+    const [track, nn] = base.split('/'), id = `${track}x/${nn}`, from = path.join(OUT, base, 'index.html');
+    second[id] = { base, n: Number(s.after.split('/')[1]) + i + 1 };
+    if (!fs.existsSync(from)) { console.error(`✗ растяжка: нет страницы ${base}`); process.exit(1); }
+    const page = fs.readFileSync(from, 'utf8').replace(`/api/slides/${base}.js`, `/api/slides/${id}.js`)
+      .replace(/<title>([^<#]*)#\d+\. ([^<]*)<\/title>/, (m, name, title) => `<title>${name}#${Number(s.after.split('/')[1]) + i + 1}. ${title}, второе занятие</title>`);
+    fs.mkdirSync(path.join(OUT, id), { recursive: true });
+    fs.writeFileSync(path.join(OUT, id, 'index.html'), page);
+  });
+  fs.appendFileSync(path.join(OUT, 'course.js'), `\nwindow.COURSE_SECOND = ${JSON.stringify(second)};\n`);
+}
+
 // проверка: ни решений, ни ответов в dist/
 const leaks = [];
 const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (SKIP_NAMES.has(e.name)) leaks.push(path.relative(OUT, p)); else if (e.isDirectory()) walk(p); } };
