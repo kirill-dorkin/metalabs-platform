@@ -2100,7 +2100,7 @@
     {
      "id": "create",
      "skill": "branch",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Как создать ветку feature/footer и сразу перейти в неё?",
      "options": [
@@ -2115,7 +2115,7 @@
     {
      "id": "isolation",
      "skill": "branch",
-     "slide": 4,
+     "slide": 5,
      "type": "single",
      "text": "Сделали коммит «Меню» в ветке feature/menu и переключились на main. Есть ли меню в файлах?",
      "options": [
@@ -2130,7 +2130,7 @@
     {
      "id": "direction",
      "skill": "merge",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Нужно влить feature/menu в main. Как?",
      "options": [
@@ -2145,7 +2145,7 @@
     {
      "id": "why-conflict",
      "skill": "conflict",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Когда при merge возникает конфликт?",
      "options": [
@@ -2160,7 +2160,7 @@
     {
      "id": "markers",
      "skill": "conflict",
-     "slide": 6,
+     "slide": 12,
      "type": "multi",
      "text": "Что нужно сделать, чтобы завершить слияние с конфликтом? Выберите все.",
      "options": [
@@ -2179,7 +2179,7 @@
     {
      "id": "pr",
      "skill": "team",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "Что такое Pull Request?",
      "options": [
@@ -2194,7 +2194,7 @@
     {
      "id": "force",
      "skill": "team",
-     "slide": 11,
+     "slide": 15,
      "type": "single",
      "text": "push отклонили, и вы хотите сделать git push --force. Почему в команде так нельзя?",
      "options": [
@@ -2209,7 +2209,7 @@
     {
      "id": "after-merge",
      "skill": "team",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "Напарник слил ваш PR на GitHub. Что сделать у себя?",
      "options": [
@@ -2237,7 +2237,7 @@
     {
      "id": "files",
      "skill": "split",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Как двоим делать сайт из трёх страниц, чтобы почти не было конфликтов?",
      "options": [
@@ -2252,7 +2252,7 @@
     {
      "id": "shared-css",
      "skill": "split",
-     "slide": 8,
+     "slide": 5,
      "type": "single",
      "text": "Что делать с общим style.css?",
      "options": [
@@ -2267,7 +2267,7 @@
     {
      "id": "invite",
      "skill": "flow",
-     "slide": 11,
+     "slide": 8,
      "type": "single",
      "text": "Напарник склонировал репозиторий капитана, но git push даёт «Permission denied». Почему?",
      "options": [
@@ -2282,7 +2282,7 @@
     {
      "id": "fresh-branch",
      "skill": "flow",
-     "slide": 4,
+     "slide": 8,
      "type": "single",
      "text": "Ваш PR слили. Вы начинаете новую задачу. Что сначала?",
      "options": [
@@ -2297,7 +2297,7 @@
     {
      "id": "review",
      "skill": "flow",
-     "slide": 6,
+     "slide": 8,
      "type": "multi",
      "text": "Что проверяем на ревью страницы напарника? Выберите все.",
      "options": [
@@ -2316,7 +2316,7 @@
     {
      "id": "pages-branch",
      "skill": "release",
-     "slide": 11,
+     "slide": 12,
      "type": "single",
      "text": "На GitHub Pages видна только половина страниц. В Settings → Pages выбрана ветка feature/home. Что исправить?",
      "options": [
@@ -2331,7 +2331,7 @@
     {
      "id": "mvp",
      "skill": "release",
-     "slide": 5,
+     "slide": 12,
      "type": "single",
      "text": "Что такое MVP в учебном проекте?",
      "options": [
@@ -2346,7 +2346,7 @@
     {
      "id": "demo",
      "skill": "release",
-     "slide": 7,
+     "slide": 12,
      "type": "single",
      "text": "До защиты 10 минут, есть идея новой анимации. Что делать?",
      "options": [
@@ -8524,7 +8524,7 @@
     {
      "id": "env",
      "skill": "env",
-     "slide": 3,
+     "slide": 5,
      "type": "multi",
      "text": "Чего НЕТ в Node.js? Выберите все верные.",
      "options": [
@@ -8542,7 +8542,7 @@
     {
      "id": "await",
      "skill": "files",
-     "slide": 6,
+     "slide": 11,
      "type": "single",
      "text": "Что окажется в `text`?",
      "code": "const text = readFile(\"todos.json\", \"utf8\");",
@@ -8558,7 +8558,7 @@
     {
      "id": "utf8",
      "skill": "files",
-     "slide": 6,
+     "slide": 11,
      "type": "single",
      "text": "Что вернёт `await readFile(\"todos.json\")` без второго аргумента?",
      "options": [
@@ -8573,7 +8573,7 @@
     {
      "id": "enoent",
      "skill": "files",
-     "slide": 6,
+     "slide": 11,
      "type": "single",
      "text": "Первый запуск, файла todos.json ещё нет. Что сделать?",
      "options": [
@@ -8588,7 +8588,7 @@
     {
      "id": "save",
      "skill": "files",
-     "slide": 5,
+     "slide": 11,
      "type": "single",
      "text": "Задачу добавили в массив `todos`. Почему после перезапуска её нет?",
      "options": [
@@ -8603,7 +8603,7 @@
     {
      "id": "argv",
      "skill": "cli",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "Запуск `npm start -- add Хлеб`. Что в `process.argv.slice(2)`?",
      "options": [
@@ -8618,7 +8618,7 @@
     {
      "id": "exit",
      "skill": "cli",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "Что значит код выхода 1?",
      "options": [
@@ -8647,7 +8647,7 @@
     {
      "id": "parts",
      "skill": "http",
-     "slide": 3,
+     "slide": 5,
      "type": "multi",
      "text": "Из чего состоит HTTP-запрос? Выберите все верные.",
      "options": [
@@ -8666,7 +8666,7 @@
     {
      "id": "end",
      "skill": "server",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Клиент ждёт ответа бесконечно. Что забыли?",
      "options": [
@@ -8681,7 +8681,7 @@
     {
      "id": "twice",
      "skill": "server",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Ошибка `ERR_HTTP_HEADERS_SENT`. Что случилось?",
      "options": [
@@ -8696,7 +8696,7 @@
     {
      "id": "pathname",
      "skill": "server",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Почему `req.url === \"/menu\"` не срабатывает для `/menu?max=250`?",
      "options": [
@@ -8711,7 +8711,7 @@
     {
      "id": "body",
      "skill": "body",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Почему тело запроса нужно «собирать»?",
      "options": [
@@ -8726,7 +8726,7 @@
     {
      "id": "bad",
      "skill": "body",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "Клиент прислал кривой JSON. Как должен ответить сервер?",
      "options": [
@@ -8741,7 +8741,7 @@
     {
      "id": "test",
      "skill": "test",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "Как проверить POST /orders?",
      "options": [
