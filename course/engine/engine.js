@@ -385,13 +385,17 @@ const goalText = (g) => (Array.isArray(g) ? g[0] : g);
 const topicTitle = () => { const t = String(L.title || ''), k = t.indexOf(': '); return k > 0 ? esc(t.slice(0, k + 1)) + '<br><span>' + esc(t.slice(k + 2)) + '</span>' : esc(t); };
 function cover() {
   const c = L.cover;
-  // Урок из списка навыков (движок-конструктор): на обложке главные навыки урока, у каждого вопрос, на который он отвечает.
-  // Список того, что изучим, стоит до объяснения: ученик заранее видит, из каких частей состоит урок.
+  // Слайд 1 у всех уроков один (docs/STANDARD.md §2.6.0; 26.11, Кирилл: «Раздел и номер урока в этом разделе. Тема урока. Список
+  // того, что они смогут делать после урока»). У урока, собранного движком из навыков, рядом с «Начать урок» кнопка «Состав урока»
+  const start = '<button class="primary cover-start" data-action="next-slide">Начать урок →</button>';
+  if (c.goals) return '<div class="cover-plain"><div class="overline"><i></i> ' + (L.look === 'pill' ? esc(TR.name) + ' <b></b> урок ' + L.n : esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + L.n) + '</div><h1>' + topicTitle() + '</h1>'
+    + '<div class="cover-goals"><div class="caps">После урока вы сможете</div><ol>' + c.goals.map((g) => '<li><span>' + rich(goalText(g)) + '</span></li>').join('') + '</ol></div>'
+    + (c.kit ? '<div class="kx-go">' + start + '<button class="secondary cover-start" data-action="outline">Состав урока</button></div>' : start) + '</div>';
+  // презентация повторения после тестирования (engine/kit/review.js): не урок, а разбор слабых навыков группы.
+  // На обложке навыки и процент верных у группы: что повторяем и почему
   if (c.kit) return '<div class="cover-plain kx-cover"><div class="overline"><i></i> ' + esc((c.over || TR.name).toUpperCase()) + ' <b></b> УРОК ' + L.n + '</div><h1>' + topicTitle() + '</h1>'
     + '<div class="kx-goals"><div class="caps">Сегодня разберём</div><div class="kx-goal-grid m-keep" style="grid-template-columns:repeat(' + (c.skills.length > 4 ? 3 : Math.max(1, c.skills.length)) + ',minmax(0,1fr))">' + c.skills.map(([t, about], i) => '<div class="kx-goal"><i>' + (i + 1) + '</i><b>' + esc(t) + '</b>' + (about ? '<span>' + esc(about) + '</span>' : '') + '</div>').join('') + '</div></div>'
-    + '<div class="kx-start">' + (c.aim ? '<p class="kx-aim">' + kxText(c.aim) + '</p>' : '') + '<div class="kx-go"><button class="primary cover-start" data-action="next-slide">Начать урок →</button><button class="secondary cover-start" data-action="outline">Состав урока</button></div></div></div>';
-  if (c.goals) return '<div class="cover-plain"><div class="overline"><i></i> ' + (L.look === 'pill' ? esc(TR.name) + ' <b></b> урок ' + L.n : esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + L.n) + '</div><h1>' + topicTitle() + '</h1>'
-    + '<div class="cover-goals"><div class="caps">После урока вы сможете</div><ol>' + c.goals.map((g) => '<li><span>' + rich(goalText(g)) + '</span></li>').join('') + '</ol></div><button class="primary cover-start" data-action="next-slide">Начать урок →</button></div>';
+    + '<div class="kx-start">' + (c.aim ? '<p class="kx-aim">' + kxText(c.aim) + '</p>' : '') + '<div class="kx-go">' + start + '<button class="secondary cover-start" data-action="outline">Состав урока</button></div></div></div>';
   let art = '';
   if (c.console) {
     art = '<div class="cover-console">' + c.console.map(([e, r, t]) => '<div class="cc-row"><code>' + hlJS(e) + '</code><span>→</span><b class="log-' + t + '">' + esc(r) + '</b>' + badge(t, t) + '</div>').join('') + '</div>' + (c.input ? '<div class="art-input">' + hlJS(c.input) + '</div>' : '');

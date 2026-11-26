@@ -1275,9 +1275,13 @@ ui('программа курса: блоки с уроками, тестиро�
   await evaluate('document.querySelector("[data-tab=html]").click()');
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].map((b) => b.innerText.replace(/\\s+/g, " ").trim())'), ['HTML&CSS 15', 'Git & GitHub 4', 'JavaScript 24', 'TypeScript 6', 'React 18', 'Node.js 5', 'NestJS 16']);
   assert.match(await evaluate('document.querySelector("#goal").innerText'), /^Итоговая работа: своя страница/);
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".pr-row")].slice(0, 4).map((r) => r.innerText.replace(/\\s+/g, " ").trim())'), [
-    'Старт #1 · Как страница превращается в код знакомимся: 9', 'Старт #2 · Рабочее место и структура страницы знакомимся: 10',
-    'HTML&CSS #1 · Принципы HTML знакомимся: 7', 'HTML&CSS #2 · Структура HTML-документа обязательных: 6 · дополнительных: 4']);
+  // 26.11 (docs/UX.md §5з18): номер урока слева, без повтора названия раздела; у вводных «Старт» название раздела в строке; объём словами
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".pr-lesson")].slice(0, 4).map((r) => [r.querySelector(".pr-n").innerText, r.querySelector("b").innerText, r.querySelector("span").innerText])'), [
+    ['', 'Старт #1 · Как страница превращается в код', 'знакомство: 9 навыков'], ['', 'Старт #2 · Рабочее место и структура страницы', 'знакомство: 10 навыков'],
+    ['1', 'Принципы HTML', 'знакомство: 7 навыков'], ['2', 'Структура HTML-документа', '6 обязательных навыков · 4 дополнительных']]);
+  // где сейчас группы учителя: у урока, который у группы следующий, плашка с группой; у блока с таким уроком точка на вкладке
+  assert.ok(await evaluate(`[...document.querySelectorAll(".pr-row[href='#/program/l/html/12'] .pr-g")].some((e) => e.innerText === "UI программа: следующий урок")`), 'у следующего урока группы плашка');
+  assert.ok(await evaluate('!!document.querySelector("[data-tab=html] .pr-dot")'), 'у блока HTML&CSS точка: там урок группы');
   assert.equal(await evaluate('document.querySelectorAll(".sk-stage").length'), 5, 'пять этапов блока');
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".pr-mark b")].map((b) => b.innerText)'), ['Тестирование 1. HTML&CSS', 'Повторение 1', 'Повторение 2'], 'после тестирования два урока повторения');
   assert.ok(await evaluate('[...document.querySelectorAll(".pr-row")].every((r) => r.getBoundingClientRect().height >= 44) && document.documentElement.scrollWidth <= innerWidth'), 'строки не ниже 44 точек, вбок не уезжает');
@@ -1306,6 +1310,12 @@ ui('программа курса: блоки с уроками, тестиро�
     assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth && Math.min(...[...document.querySelectorAll(".pl-pick")].map((l) => l.getBoundingClientRect().height)) >= 44'), 'в узком окне без прокрутки вбок, галочки не меньше 44 точек');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  // 26.11: на странице урока выбрана группа, у которой этот урок следующий (раньше первая в списке)
+  await open('/teacher/#/program/l/html/12');
+  assert.ok(await waitFor(`document.querySelector('#plRecBody')?.dataset.g === ${JSON.stringify(g.id)} && document.querySelector('#plSaved')?.dataset.g === ${JSON.stringify(g.id)}`), 'выбрана группа, у которой урок следующий: её запись и её галочки');
+  // обязательное само не помещается: подсказка не просит убрать дополнительные, которых не выбрано
+  await open('/teacher/#/program/l/js/15');
+  assert.ok(await waitFor('/Не помещается: .+ С этого навыка продолжите на следующем занятии\\.$/.test(document.querySelector("#plPlan")?.innerText || "")'), 'без выбранных дополнительных: продолжить на следующем занятии');
   // урок другого раздела: те же обязательные и дополнительные
   await open('/teacher/#/program/l/git/01');
   assert.ok(await waitFor('document.querySelectorAll("#lpCore details.sk").length === 10 && document.querySelectorAll("#lpExtra [data-x]").length === 2'));
@@ -2532,10 +2542,13 @@ test('презентация урока, собранная движком: пе
   await cdp('Page.reload'); await sleep(600);
   assert.ok(await waitFor(`document.querySelector("${active}")?.getAttribute("aria-label") === "Слайд 1 из 25"`));
 
-  // обложка: шесть понятий урока, у каждого вопрос
+  // обложка как у всех уроков (26.11, Кирилл: «Раздел и номер урока в этом разделе. Тема урока. Список того, что они смогут
+  // делать после урока»; docs/STANDARD.md §2.6.0): «СТАРТ · УРОК 1», тема, «После урока вы сможете», «Начать урок» и «Состав урока»
   await at(1);
-  assert.deepEqual(await txt('.kx-goal b'), ['Тег', 'Элемент', 'Вложенность', 'Табуляция']);
-  assert.ok(await evaluate(`/Сегодня разберём/i.test(document.querySelector("${active}").innerText) && /что это и зачем нужен/.test(document.querySelector("${active}").innerText) && !!document.querySelector("${active} [data-action='next-slide']")`), 'обложка: «Сегодня разберём», вопросы, кнопка «Начать урок»');
+  assert.deepEqual(await txt('.cover-goals li'), ['Найти теги в коде страницы', 'Написать элемент целиком', 'Определить, какой элемент лежит внутри другого', 'Расставить отступы по уровням вложенности']);
+  assert.ok(await evaluate(`(() => { const s = document.querySelector("${active}"), t = s.innerText;
+    return /СТАРТ\\s+УРОК 1/.test(s.querySelector(".overline").innerText) && /Как страница превращается в код/.test(s.querySelector("h1").innerText) && /После урока вы сможете/i.test(t)
+      && !/Сегодня разберём|Главная цель/i.test(t) && !!s.querySelector("[data-action='next-slide']") && !!s.querySelector("[data-action='outline']"); })()`), 'обложка: раздел и номер, тема, что сможете, две кнопки');
 
   // 25.11 «Состав урока» (Кирилл: «…а были конкретные навыки атомарные и презентацию собрал движок»): преподаватель видит, как
   // урок собран: расклад 90 минут, навыки урока по порядку, у каждого свои слайды и минуты; может перейти к любому слайду
@@ -2690,7 +2703,7 @@ test('презентация урока, собранная движком: пе
   assert.ok(moved2.slides === 18 && moved2.checked >= 60, `второе занятие: живых слайдов ${moved2.slides}, состояний ${moved2.checked}`);
   await open('/kit/?l=start/02');
   await at2(1);
-  assert.deepEqual(await txt('.kx-goal b'), ['Редактор кода', 'IDE', 'Каркас: html, head и body', 'Что лежит в head'], 'на обложке главные понятия: редактор и структура страницы; установка редактора идёт заданием по шагам');
+  assert.deepEqual(await txt('.cover-goals li'), ['Объяснить, чем редактор кода удобнее Блокнота', 'Отличить IDE от редактора кода', 'Открыть папку проекта в VS Code', 'Собрать каркас страницы из html, head и body', 'Отличить служебную часть страницы от видимой'], 'на обложке «После урока вы сможете»: цели урока, как у всех уроков (docs/STANDARD.md §2.6.0)');
   await at2(2);
   assert.ok(await evaluate(`/вспомнить/i.test(document.querySelector("${active}").innerText) && /внутри/.test(document.querySelector("${active}").innerText)`), 'слайд 2: «Вспомнить», опорный слайд навыка «Вложенность» с первого занятия');
   // два окна рядом: сначала Блокнот, вторым шагом рядом появляется редактор кода; Блокнот остаётся на месте

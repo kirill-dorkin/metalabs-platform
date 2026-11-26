@@ -14,11 +14,11 @@
 //   видимый текст слайда           > 38 слов          / > 70    (заголовок, подводка, пункты, вопрос, варианты, задание)
 //   строки кода в окне             > 14               / > 24
 //   пунктов в списке               > 5                / > 8
-//   прогноз до новой темы          нет «Как думаете» или голосования до первой теории («сначала задача, потом термин»)
 //   обязательные части урока       —                  / нет: разминка, практика «вместе», «сам», «Проверьте себя» (тест), шпаргалка
 //   цели на обложке                —                  / не «что ученик сможет» одним умением (goalProblems ниже; docs/STANDARD.md, «Первый слайд»)
 //   слайд «без кода» (scene)       свой вид (life)    / шагов не 2–4, нет рисунка из библиотеки движка, подписи, фразы или вывода (docs/STANDARD.md §2.6.2)
 //   слайд «компилятор» (compile)   свой вид (tsc)     / у показанной ошибки нет объяснения по-русски (meaning), пример без подписи
+//   порядок слайдов (order)        тема без вопроса   / нет 3–5 целей, двух разминок, «без кода», слайда темы у цели, действия после темы (docs/STANDARD.md §2.6.0)
 // Исключение — в данных слайда: rules: { allow: ['words'], why: 'причина' }.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -49,6 +49,7 @@ export const allLessons = () => fs.readdirSync(ROOT).filter((t) => /^[a-z]+$/.te
 // «Первый слайд»). Цель — одно умение глаголом: «Описать функцию с типами параметров». Без пояснения через двоеточие или тире
 // («…: ошибка видна в редакторе»), без «как» (команды, знаки): ученик не знает, как называется «?», а команды — это способ, а не умение.
 // Возвращает список нарушений словами; пустой список — цель годится. Тот же список правил — для движка и для ИИ, который пишет тексты
+const goalText = (g) => (Array.isArray(g) ? g[0] : g);
 const NOUN_TH = new Set(['сеть', 'путь', 'суть', 'ртуть', 'муть', 'жуть', 'мать', 'рать']);
 const verbs = (t) => (String(t).toLowerCase().match(/[а-яё]+/g) || []).filter((w) => w.length > 3 && /(ть|ться|чь)$/.test(w) && !/сть$/.test(w) && !NOUN_TH.has(w)
   || /^(найти|пройти|перейти|войти|выйти|прийти|уйти|вести|нести)$/.test(w));
@@ -173,19 +174,42 @@ export function check(id, L = loadLesson(id)) {
   // цели на обложке: каждая — одно умение словами (без исключений: правило для всех уроков)
   (L.cover?.goals || []).forEach((g, k) => goalProblems(Array.isArray(g) ? g[0] : g).forEach((p) => add('error', 'goal', `цель ${k + 1} «${Array.isArray(g) ? g[0] : g}»: ${p}`, 0)));
 
+  // порядок слайдов (26.11, Кирилл: «чтобы было прям конкретно расписано всё… чтобы методисту было конкретно ясно, что нужно
+  // прописывать»; docs/STANDARD.md §2.6.0): обложка с целями → две разминки → «без кода» → темы по порядку целей, у каждой
+  // вопрос до и действие после → практика. Текст ошибки говорит методисту, что дописать
+  const G = L.cover?.goals || [], ids = new Map(slides.map((s, i) => [s.id, i]));
+  const QUESTION = new Set(['guess', 'quiz', 'scene', 'life', 'compile', 'tsc']), ACTION = new Set(['guess', 'quiz', 'try', 'game', 'compile', 'tsc', 'bugs']);
+  const warm = (s) => s?.section === 'Разминка';
+  if (!G.length) add('error', 'order', 'слайд 1: нет списка «После урока вы сможете» (cover.goals, 3–5 умений)', 0);
+  else if (G.length < 3 || G.length > 5) add('error', 'order', `слайд 1: целей ${G.length}, нужно 3–5`, 0);
+  if (!warm(slides[1]) || !warm(slides[2])) add('error', 'order', 'слайды 2 и 3: две разминки по прошлым урокам (вопрос с голосованием, section: «Разминка»)', 1);
+  const at = G.map((g) => (Array.isArray(g) && ids.has(g[1]) ? ids.get(g[1]) : -1));
+  G.forEach((g, k) => { if (at[k] < 0) add('error', 'order', `цель ${k + 1} «${goalText(g)}»: не указан слайд её темы (второе значение цели)`, 0); });
+  const firstTheme = Math.min(...at.filter((i) => i >= 0));
+  if (Number.isFinite(firstTheme) && !slides.slice(3, firstTheme).some((s) => s.type === 'scene' || s.type === 'life')) add('error', 'order', 'нет слайда «без кода» перед первой темой (шаблон scene)', firstTheme);
+  if (at.some((i, k) => k && i >= 0 && at[k - 1] >= 0 && i < at[k - 1])) add('error', 'order', 'темы идут не в порядке целей на обложке', 0);
+  const practice = slides.findIndex((s) => s.type === 'practice');
+  at.forEach((i, k) => {
+    if (i < 0) return;
+    const next = Math.min(...[...at.filter((j) => j > i), practice >= 0 ? practice : slides.length]);
+    const beforePractice = next === practice && slides.slice(i + 1, next).every((s) => !ACTION.has(s.type));
+    // «Как думаете» прямо перед следующей темой относится к ней, а не к этой
+    const end = at.includes(next) && slides[next - 1]?.type === 'guess' ? next - 1 : next;
+    if (!QUESTION.has(slides[i - 1]?.type) && !beforePractice) add('warn', 'order', `тема ${k + 1} (слайд ${i + 1}) начинается без вопроса классу: перед ней «Как думаете» или голосование`, i);
+    if (!beforePractice && !slides.slice(i + 1, end).some((s) => ACTION.has(s.type))) add('error', 'order', `после темы ${k + 1} (слайд ${i + 1}) нет действия класса: «Заполните пропуски» или голосование`, i);
+  });
+
   // обязательные части урока
+  // (вопрос классу перед темой проверяет правило order: у каждой темы, а не только у первой)
   const has = (f) => slides.some(f);
-  const firstTheory = slides.findIndex((s) => s.type === 'theory');
   const parts = [
     ['разминка', has((s) => s.section === 'Разминка')],
-    ['прогноз до новой темы («Как думаете» или голосование до первой теории)', firstTheory < 0 || slides.slice(0, firstTheory).some((s) => s.type === 'guess' || (s.type === 'quiz' && s.section !== 'Разминка')), 'warn'],
     ['практика «вместе»', has((s) => s.type === 'practice' && s.practice === 'joint')],
     ['практика «сам»', has((s) => s.type === 'practice' && s.practice === 'solo')],
     ['«Проверьте себя» и тест урока', has((s) => s.type === 'end')],
     ['шпаргалка', has((s) => s.type === 'summary')],
   ];
-  // «сначала задача, потом термин» — по возможности (предупреждение); остальные части — обязательны
-  for (const [name, ok, level = 'error'] of parts) if (!ok) add(level, 'parts', level === 'error' ? `нет обязательной части: ${name}` : 'нет вопроса классу перед новой темой («Как думаете» или голосование) — тема начинается сразу с объяснения');
+  for (const [name, ok] of parts) if (!ok) add('error', 'parts', `нет обязательной части: ${name}`);
   return { id, minutes, share: Math.round(share * 100), issues: out, errors: out.filter((x) => x.level === 'error').length, warnings: out.filter((x) => x.level === 'warn').length };
 }
 

@@ -2,6 +2,7 @@
 // в course/scripts/lesson-rules-baseline.json (известные ошибки старых уроков правятся постепенно; новые — без ошибок).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { allLessons, check, baseline, goalProblems } from '../../course/scripts/lesson-rules.mjs';
 
 test('уроки: ошибок по правилам презентации не больше известных', () => {
@@ -27,8 +28,27 @@ test('правила презентации: длинный урок, 4 объя
       { type: 'end', section: 'Итог', minutes: 5 }, { type: 'summary', section: 'Итог', minutes: 1 },
     ],
   });
-  const rules = r.issues.filter((x) => x.level === 'error').map((x) => x.rule).sort();
+  const rules = r.issues.filter((x) => x.level === 'error' && x.rule !== 'order').map((x) => x.rule).sort(); // порядок слайдов: свой тест ниже
   assert.deepEqual(rules, ['minutes', 'passive', 'words']);
+});
+
+// 26.11 (Кирилл: «чтобы было прям конкретно расписано всё… чтобы методисту было конкретно ясно, что нужно прописывать»;
+// docs/STANDARD.md §2.6.0): порядок слайдов урока. Эталон без ошибок; каждая пропущенная часть называет, что дописать
+test('порядок слайдов: эталон проходит, пропущенная часть называет, что дописать', () => {
+  const order = (id, L) => check(id, L).issues.filter((x) => x.rule === 'order' && x.level === 'error').map((x) => x.text);
+  assert.deepEqual(order('ts/01'), [], 'TypeScript #1 собран по порядку');
+  const goal = (n, id) => [`Указать тип ${n}`, id, 'Главное'];
+  const lesson = (slides, goals = [goal('переменной', 'a'), goal('массива', 'b'), goal('функции', 'c')]) => ({ cover: { goals }, slides: [{ type: 'cover' }, ...slides] });
+  const warm = [{ type: 'quiz', section: 'Разминка' }, { type: 'quiz', section: 'Разминка' }], scene = { type: 'scene' };
+  const theme = (id) => [{ type: 'guess' }, { type: 'theory', id }, { type: 'try' }];
+  const good = [...warm, scene, ...theme('a'), ...theme('b'), ...theme('c'), { type: 'practice' }];
+  assert.deepEqual(order('x/01', lesson(good)), []);
+  assert.match(order('x/01', lesson(good, [])).join(), /нет списка «После урока вы сможете»/);
+  assert.match(order('x/01', lesson(good.slice(1))).join(), /две разминки/);
+  assert.match(order('x/01', lesson(good.filter((s) => s !== scene))).join(), /«без кода»/);
+  assert.match(order('x/01', lesson(good.filter((s, i) => i !== 5))).join(), /после темы 1 .* нет действия класса/);
+  assert.match(order('x/01', lesson(good, [goal('переменной', 'a'), goal('массива', 'нет'), goal('функции', 'c')])).join(), /цель 2 .* не указан слайд её темы/);
+  assert.match(order('x/01', lesson(good, [goal('массива', 'b'), goal('переменной', 'a'), goal('функции', 'c')])).join(), /не в порядке целей/);
 });
 
 // 26.11 (Кирилл по первому слайду TypeScript #1: «нужно говорить, что сможет, и не добавлять, как… это нужно взять за правило»):
@@ -36,6 +56,15 @@ test('правила презентации: длинный урок, 4 объя
 test('цели на обложке: у всех уроков одно умение глаголом, без пояснений, команд и знаков', () => {
   const bad = [];
   for (const id of allLessons()) for (const x of check(id).issues.filter((i) => i.rule === 'goal')) bad.push(`${id}: ${x.text}`);
+  // уроки, собранные движком из навыков (без своей презентации): у них те же цели на обложке, 3–5 (docs/STANDARD.md §2.6.0)
+  const dir = new URL('../../courses/fullstack/lessons/', import.meta.url);
+  for (const f of fs.readdirSync(dir)) {
+    const l = JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'));
+    if (l.deck) continue;
+    const goals = l.cover?.goals || [];
+    if (goals.length < 3 || goals.length > 5) bad.push(`${l.id}: целей ${goals.length}, нужно 3–5 (cover.goals)`);
+    for (const g of goals) for (const p of goalProblems(g)) bad.push(`${l.id}: цель «${g}»: ${p}`);
+  }
   assert.deepEqual(bad, []);
 });
 
