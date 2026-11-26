@@ -800,10 +800,13 @@
 Почему это важно именно нам: по ответам «выбрать» тренажёр считает навык-факт подтверждённым (так подтверждаются 174 навыка),
 по ним же считаются проценты группы после тестирования. Вопрос, который угадывается по длине, завышает и то и другое.
 
-Основание: в своде правил составления вопросов с выбором ответа есть прямое правило «варианты примерно одной длины»; длинный
-верный вариант назван там среди подсказок, по которым угадывают без знания (Haladyna, Downing, Rodriguez, 2002). Сила
-источника: это обзор учебников и исследований по составлению тестов, правило общепринятое; числа «во сколько раз длиннее» в нём
-нет, порог в движке рабочий (в полтора раза и не меньше 12 знаков), выбран так, чтобы не ругаться на «Да» и «Нет».
+Основание: в своде из 31 правила составления вопросов с выбором ответа есть прямое правило № 24 «варианты примерно одной
+длины» (Haladyna, Downing, Rodriguez, 2002). Сила источника: это свод, собранный по согласию учебников и по исследованиям после
+1990 года (так сказано в аннотации); насколько опытами подтверждено именно правило № 24, я не проверял. Чего в источнике нет: длина варианта
+не названа в нём среди подсказок, по которым угадывают ответ (правило № 28 перечисляет другие), так что вывод «длинный верный
+ответ угадывают» мой, из наших чисел выше; числа «во сколько раз длиннее» в своде тоже нет, порог в движке рабочий (в полтора
+раза и не меньше 12 знаков), выбран так, чтобы не ругаться на «Да» и «Нет». Сверено 26.11 в 09:35: выходные данные статьи по
+странице университета Миннесоты, формулировки правил по пересказу свода; саму статью я не читал.
 
 Что сделано: движок пишет замечание на такой вопрос (`engine/kit/items.js`, `lengthCue`); у 87 вопросов новых навыков неверные
 варианты дописаны до сопоставимой длины, верный ответ не менялся. Осталось 251 замечание: это вопросы тестов прежних уроков
@@ -813,7 +816,7 @@
 
 - Движок-конструктор (7.14): список в `docs/ENGINE-TZ.md`, раздел 16.
 - Тестирование по навыкам и ачивки (7.19, 7.20): [Biggs, 1996](https://doi.org/10.1007/BF00138871); [Bandura, Schunk, 1981](https://doi.org/10.1037/0022-3514.41.3.586); [Deci, Koestner, Ryan, 1999](https://doi.org/10.1037/0033-2909.125.6.627); Bloom, 1968, «Learning for Mastery» (Evaluation Comment, 1(2)); Guskey, 2007, «Closing Achievement Gaps» (Journal of Advanced Academics, 19(1)). У двух последних ссылки не проставлены: адреса я по памяти не подтверждаю.
-- Длина вариантов ответа (7.22): Haladyna, Downing, Rodriguez, 2002, «A Review of Multiple-Choice Item-Writing Guidelines for Classroom Assessment» (Applied Measurement in Education, 15(3)). Ссылка не проставлена: этой ночью источник не открывался, название и год привожу по памяти, их нужно сверить.
+- Длина вариантов ответа (7.22): [Haladyna, Downing, Rodriguez, 2002](https://doi.org/10.1207/S15324818AME1503_5), «A Review of Multiple-Choice Item-Writing Guidelines for Classroom Assessment» (Applied Measurement in Education, 15(3), 309–333); формулировки правил сверены по [пересказу свода](https://bookdown.org/stefanmosjos/manualesitems/_book/haladyna-2002.html).
 - Подтверждение сборкой (7.21): Denny, Luxton-Reilly, Simon, 2008, «Evaluating a New Exam Question: Parsons Problems» (ICER); Ericson, Margulieux, Rick, 2017, «Solving Parsons Problems Versus Fixing and Writing Code» (Koli Calling). Ссылки не проставлены по той же причине.
 
 - Дом ученика (7.11): [Locke, Latham, 2002](https://doi.org/10.1037/0003-066X.57.9.705); [Morisano и др., 2010 (WWC)](https://ies.ed.gov/ncee/WWC/Study/81535); [Sailer, Homner, 2020](https://doi.org/10.1007/s10648-019-09498-w); [Deci, Koestner, Ryan, 1999](https://pubmed.ncbi.nlm.nih.gov/10589297/); [Hanus, Fox, 2015](https://doi.org/10.1016/j.compedu.2014.08.019); [Nunes, Drèze, 2006](https://www.coglode.com/nuggets/endowed-progress-effect); [Kivetz, Urminsky, Zheng, 2006](https://business.columbia.edu/faculty/research/goal-gradient-hypothesis-resurrected-purchase-acceleration-illusionary-goal); [Amabile, Kramer, 2011](https://hbr.org/2011/05/the-power-of-small-wins); [Kahneman, Tversky, 1979](https://doi.org/10.2307/1914185)
