@@ -110,11 +110,12 @@ export function reviewDeck(pack, plan) {
     if (questions[1]) slides.push(quiz(questions[1], 'Проверка'));
   }
   slides.push({ end: true });
-  const first = pack.lessons[blocks[0]?.lesson] || pack.lessons[pack.exams[plan.exam.id]?.lessons[0]];
+  // оформление и подпись вкладки берутся от блока, который проверяло тестирование: «HTML&CSS #1. Повторение»
+  const block = pack.lessons[pack.exams[plan.exam.id]?.lessons.at(-1)] || pack.lessons[blocks[0]?.lesson];
   return {
     meta: {
-      track: first?.track, n: plan.part, title: plan.exam.title,
-      cover: { kit: true, over: 'Повторение', sub: plan.why[0], skills: blocks.map((b) => [b.title, `${b.percent}% верных`]) },
+      track: block?.track, n: plan.part, title: 'Повторение',
+      cover: { kit: true, over: 'Повторение', h1: plan.exam.title, sub: plan.why[0], skills: blocks.map((b) => [b.title, `${b.percent}% верных`]) },
       end: { kit: true, p: 'Каждый навык из списка разобран. Что осталось слабым, уходит ученикам в личную тренировку.', items: blocks.map((b) => [b.title, pack.skills[b.skill].can || '']) },
       plan: { parts: plan.timeline.parts, why: plan.why, skills: blocks.length, heads: blocks.length, built: true },
     },
