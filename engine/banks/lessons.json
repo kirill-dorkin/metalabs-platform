@@ -5538,7 +5538,7 @@
     {
      "id": "when",
      "skill": "why",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Когда TypeScript находит ошибку `product.prise` (опечатка)?",
      "options": [
@@ -5553,7 +5553,7 @@
     {
      "id": "case",
      "skill": "annot",
-     "slide": 6,
+     "slide": 9,
      "type": "single",
      "text": "Какая запись правильная?",
      "options": [
@@ -5568,7 +5568,7 @@
     {
      "id": "array",
      "skill": "annot",
-     "slide": 6,
+     "slide": 9,
      "type": "single",
      "text": "Как описать массив строк?",
      "options": [
@@ -5583,7 +5583,7 @@
     {
      "id": "infer",
      "skill": "infer",
-     "slide": 7,
+     "slide": 9,
      "type": "single",
      "text": "Что скажет TS?",
      "code": "let price = 2500;\nprice = \"дорого\";",
@@ -5599,7 +5599,7 @@
     {
      "id": "param",
      "skill": "funcs",
-     "slide": 9,
+     "slide": 13,
      "type": "single",
      "text": "В strict-режиме что не так с этой функцией?",
      "code": "function double(n) {\n  return n * 2;\n}",
@@ -5615,7 +5615,7 @@
     {
      "id": "any",
      "skill": "any",
-     "slide": 10,
+     "slide": 15,
      "type": "single",
      "text": "Чем `unknown` лучше `any`?",
      "options": [
@@ -5630,7 +5630,7 @@
     {
      "id": "check",
      "skill": "setup",
-     "slide": 11,
+     "slide": 17,
      "type": "multi",
      "text": "Что верно? Выберите все верные.",
      "options": [
