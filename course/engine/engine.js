@@ -365,6 +365,9 @@ const SELF_LEAD = [[/Ученик отвечает,? — кликните|Уче
 const FOLLOW_LEAD = [[/Ученик отвечает,? — кликните по карточке(, чтобы проверить)?\.|Ученик отвечает, кликните по карточке\./, 'Ответьте про себя — карточку откроет преподаватель.'], [/Сначала группа объясняет причину\. Потом (?:откройте|открываем) исправление\./, 'Подумайте, в чём причина. Исправление откроет преподаватель.']];
 const leadOf = (s) => (!s.lead ? s.lead : following ? FOLLOW_LEAD.reduce((t, [re, to]) => t.replace(re, to), s.lead) : SELF ? SELF_LEAD.reduce((t, [re, to]) => t.replace(re, to), s.lead) : s.lead);
 function head(s) { const lead = leadOf(s); return '<div class="intro"><span class="tag">' + labelOf(s, current) + '</span><h2>' + s.title + '</h2>' + (lead ? '<p>' + lead + '</p>' : '') + '</div>'; }
+// 26.11 (Кирилл: «зачем вопрос „Зачем нужен редактор кода?“, если вопрос „Что умеет редактор кода и не умеет Блокнот?“»):
+// на слайде-вопросе один вопрос. Заголовка нет, вопрос сам стоит заголовком; подпись слайда и пояснение остаются
+function quizHead(s) { const lead = leadOf(s); return '<div class="intro quiz-intro"><span class="tag">' + labelOf(s, current) + '</span>' + (lead ? '<p>' + lead + '</p>' : '') + '</div>'; }
 
 // ───────── Обложка и финал
 // Обложка-эталон (cover.goals): тема урока прямо, «После урока вы сможете» и одна кнопка — без лишнего
@@ -435,7 +438,7 @@ function quiz(s, st) {
   const n = s.choices.length, cols = n === 3 ? 3 : 2; // варианты без кода стоят плитками во всю ширину слайда: четыре это два ряда по два
   const options = '<div class="quiz-options" data-fix="варианты"' + (s.code ? '' : ' style="--cols:' + cols + ';--rows:' + Math.ceil(n / cols) + '"') + '>' + quizOrder(s).map((i, pos) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + (my !== null && my === i ? ' mine' : '') + (st.poll && st.poll.closed && st.poll.dist ? ' has-dist' : '')
     + '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + pos) + '</b>' + esc(s.choices[i]) + pollDist(st, i) + '</button>').join('') + '</div>';
-  const question = '<div class="quiz-question">' + esc(s.question) + '</div>';
+  const question = '<h2 class="quiz-question">' + esc(s.question) + '</h2>';
   // Вопрос без кода: одна колонка. Справа показывать нечего, поэтому второй колонки нет: варианты во всю ширину,
   // разбор под ними на своём месте (место занято сразу: при ответе ничего не сдвигается)
   if (!s.code) return '<div class="quiz-grid plain">' + question + (bar || '') + options + after + '</div>';
@@ -1232,7 +1235,7 @@ function render(isNavigation) {
   if (s.type === 'cover') content = cover();
   else if (s.type === 'end') content = finish();
   else if (L.views && L.views[s.type]) content = head(s) + L.views[s.type](s, st, { esc, rich, hlJS, inlineCode, codeWindow, term, badge, stepButtons, dark: !document.body.classList.contains('light') });
-  else content = head(s) + V[s.type]();
+  else content = (s.type === 'quiz' ? quizHead(s) : head(s)) + V[s.type]();
   const bare = s.type === 'cover' || s.type === 'end';
   stage.innerHTML = '<section class="slide active ' + (isNavigation ? '' : 'instant') + (bare ? ' cover' : '') + ' type-' + s.type + '" aria-label="Слайд ' + (current + 1) + ' из ' + slides.length + '">' + (bare ? content : '<div class="slide-content">' + content + '</div>') + '</section>';
   kxMount();

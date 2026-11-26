@@ -1319,7 +1319,7 @@ ui('меню слева: Сегодня · Тесты · Группы · Уче�
   const g = await call('POST', '/api/teacher/groups', { title: 'UI ученики', students: 'Токтогулов Эрлан', position: 'js/14' });
   await open('/teacher/#/schedule');
   assert.ok(await waitFor('location.hash === "#/" && document.querySelector("[data-nav=home][aria-current=page]")'), '#/schedule → «Сегодня»');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Тесты', 'Группы', 'Ученики', 'Пробные', 'Сотрудники', 'Программа курса']); // 22.11 «Тесты» — своим пунктом
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Группы', 'Ученики', 'Пробные', 'Сотрудники', 'Программа', 'Тесты']); // 22.11 «Тесты» — своим пунктом
   // 21.11 (Кирилл, образец «Vision»): подписи «Работа / Люди / Курс» — обычными буквами и тише пунктов; знак MetaLabs — по центру меню
   assert.ok(await evaluate('(() => { const g = getComputedStyle(document.querySelector(".shell-group")), a = getComputedStyle(document.querySelector(".shell nav a span")); return g.textTransform === "none" && parseFloat(g.fontSize) < parseFloat(a.fontSize) && +g.fontWeight < +a.fontWeight; })()'), 'подписи групп тише пунктов');
   if (await evaluate('innerWidth') > 760) assert.ok(await evaluate('(() => { const sh = document.querySelector(".shell").getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(document.querySelector(".shell-brand")); const b = r.getBoundingClientRect(); const ic = document.querySelector(".shell nav a svg").getBoundingClientRect(); return Math.abs(b.left - ic.left) <= 1; })()'), 'знак — слева, по одной линии со значками пунктов (22.11)');
@@ -1470,7 +1470,7 @@ test('вход истёк на открытом кабинете — экран 
 test('меню: «Тесты» с отметкой «идёт»; марафон — в «Программе курса», не в профиле', { skip: !CHROME && 'нет Chrome' }, async () => {
   await open('/teacher/#/exams');
   assert.ok(await waitFor('document.querySelector("[data-nav=exams][aria-current=page]")'), '«Тесты» выбраны на странице тестов');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Тесты', 'Группы', 'Ученики', 'Пробные', 'Сотрудники', 'Программа курса']);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Группы', 'Ученики', 'Пробные', 'Сотрудники', 'Программа', 'Тесты']);
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell-group")].map((g) => g.innerText.trim())'), ['Работа', 'Люди', 'Курс']);
   const badge = 'document.querySelector("[data-nav=exams] .shell-count")';
   assert.ok(await waitFor(`${badge} && !${badge}.hidden && ${badge}.innerText.trim() === "идёт"`), 'тест идёт — «идёт» у пункта');
@@ -1729,9 +1729,10 @@ test('кабинет учителя: свой логин, в меню тольк
     await cdp('Page.navigate', { url: base + '/teacher/' });
     assert.ok(await waitFor('document.querySelector("#loginForm #login")'), 'в форме входа есть логин');
     await evaluate(`(() => { document.querySelector('#login').value = 'ui-teacher'; document.querySelector('#pw').value = ${JSON.stringify(t.password)}; document.querySelector('#loginForm').requestSubmit(); })()`);
-    // 26.11 (Кирилл: «интерфейс надо, чтобы было только сегодня у учителя и программа курса. Учителю больше ничего не нужно»)
-    assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 2'), 'меню учителя: два пункта');
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Программа курса']);
+    // 26.11 днём (Кирилл: «В „работа“ только сегодня, в „люди“ группы и ученики, в „курс“ программа и тесты. Больше учителю ничего не нужно»)
+    assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 5'), 'меню учителя: пять пунктов');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Группы', 'Ученики', 'Программа', 'Тесты']);
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav > *")].map((e) => (e.tagName === "SMALL" ? "[" + e.innerText.trim() + "]" : e.dataset.nav)).join(" ")'), '[Работа] home [Люди] groups students [Курс] program exams', 'разделы: Работа, Люди, Курс');
     // «Программа курса»: блоки с уроками; служебных ссылок владельца у учителя нет; урок: обязательные навыки, выбор дополнительных, презентация, запись
     await evaluate(`location.hash = '#/program'`);
     assert.ok(await waitFor('document.querySelectorAll("#tabs .tab").length === 7 && document.querySelectorAll(".pr-row").length > 10'), 'программа блоками');
@@ -2612,6 +2613,9 @@ test('презентация урока, собранная движком: пе
   const plain = await evaluate(`(() => { const s = document.querySelector("${active}"), o = [...s.querySelectorAll(".answer-option")].map((x) => x.getBoundingClientRect()), f = s.querySelector(".quiz-after").getBoundingClientRect(), c = s.querySelector(".slide-content").getBoundingClientRect();
     return { right: !!s.querySelector(".quiz-right"), rows: Math.abs(o[0].top - o[1].top) < 2 && o[2].top > o[0].bottom && Math.abs(o[0].height - o[3].height) < 2, wide: o[1].right - o[0].left > c.width * 0.97, under: f.top >= o[3].bottom && f.width > c.width * 0.97, idle: s.querySelector(".quiz-after .feedback.idle")?.textContent, fits: s.scrollHeight <= s.clientHeight + 2 }; })()`);
   assert.deepEqual(plain, { right: false, rows: true, wide: true, under: true, idle: 'Выберите вариант: появится разбор.', fits: true }, 'вопрос без кода: плитки два на два во всю ширину, рамка разбора под ними');
+  // 26.11 днём (Кирилл: «зачем вопрос „Зачем нужен редактор кода?“, если вопрос „Что умеет редактор кода и не умеет Блокнот?“»): один вопрос, он и есть заголовок
+  assert.deepEqual(await evaluate(`(() => { const s = document.querySelector("${active}"); return [s.querySelectorAll("h2").length, s.querySelector("h2").className, s.querySelector("h2").textContent, /Зачем нужен/.test(s.innerText), s.querySelector(".intro .tag").textContent.toUpperCase().includes("ПРОВЕРКА")]; })()`),
+    [1, 'quiz-question', 'Что умеет редактор кода и не умеет Блокнот?', false, true], 'на слайде-вопросе один заголовок: сам вопрос; подпись «Проверка» на месте');
   const place = () => evaluate(`(() => { const s = document.querySelector("${active}"); return [".quiz-options", ".quiz-after", ".quiz-after .feedback"].map((q) => { const r = s.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(","); }).join(" | "); })()`);
   await sleep(500); // слайд въезжает на экран: замер делаем, когда он встал на место
   const placed = await place();
@@ -2657,7 +2661,7 @@ test('презентация урока, собранная движком: пе
   assert.ok(await waitFor(`(() => { const s = document.querySelector("${active}"); return !!s && s.classList.contains("type-stage") && /вспомнить/i.test(s.innerText) && s.querySelectorAll(".kx-tab").length === 2; })()`), 'слайд 2: «Вспомнить», живой слайд из карточки навыка «Элемент»');
   assert.ok(await evaluate(`(() => { const s = document.querySelector("${active}"); return s.scrollHeight <= s.clientHeight + 2 && s.scrollWidth <= s.clientWidth + 2; })()`), 'слайд повторения не обрезан');
   await evaluate('location.hash = "#3"');
-  assert.ok(await waitFor(`(() => { const s = document.querySelector("${active}"); return s.classList.contains("type-quiz") && /вспомнить/i.test(s.innerText) && /Что здесь элемент/.test(s.innerText); })()`), 'слайд 3: вопрос классу из той же карточки');
+  assert.ok(await waitFor(`(() => { const s = document.querySelector("${active}"); return s.classList.contains("type-quiz") && /вспомнить/i.test(s.innerText) && /Что здесь является элементом/.test(s.querySelector("h2.quiz-question")?.textContent || ""); })()`), 'слайд 3: вопрос классу из той же карточки; он и есть заголовок');
   await evaluate('document.getElementById("outlineBtn").click()');
   assert.ok(await waitFor('/Собрано для группы «Повторение UI»/.test(document.querySelector("#outlineOverlay .kx-plan")?.innerText || "") && /«Элемент» знают 0% группы: в начало урока поставлено объяснение заново/.test(document.querySelector("#outlineOverlay .kx-plan").innerText)'), '«Состав урока» называет группу и причину повторения');
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#outlineOverlay .kx-ol-head b")].slice(0, 3).map((e) => e.textContent)'), ['Обложка', 'Элемент', 'Каркас: html, head и body']);

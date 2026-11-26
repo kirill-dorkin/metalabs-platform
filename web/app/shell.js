@@ -5,14 +5,15 @@
 const I = (d) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 export const SECTIONS = [
   ['home', '/teacher/#/', 'Сегодня', I('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>')],
-  // 22.11 итоговые тесты — своим пунктом (docs/UX.md §5о): провести тест — работа с группой, а не подготовка; раньше — только ссылкой из «Программы»
-  ['exams', '/teacher/#/exams', 'Тесты', I('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>')],
   ['groups', '/teacher/#/groups', 'Группы', I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.4 5 2.8 5 5.8"/>')],
   ['students', '/teacher/#/students', 'Ученики', I('<circle cx="12" cy="8" r="3.6"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/>')],
   // 23.11 пробные уроки: менеджер записывает, кто пришёл — сам по QR «Для гостей» (web/teacher/manager.js)
   ['trials', '/teacher/#/trials', 'Пробные', I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/>')],
   ['staff', '/teacher/#/staff', 'Сотрудники', I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11h5M18.5 8.5v5"/>')],
-  ['program', '/teacher/#/program', 'Программа курса', I('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>')],
+  // 26.11 (Кирилл): раздел «Курс»: «Программа» (слово «курса» уже в названии раздела) и «Тесты» (итоговые тесты блоков относятся к программе курса)
+  ['program', '/teacher/#/program', 'Программа', I('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>')],
+  // 22.11 итоговые тесты — своим пунктом (docs/UX.md §5о): провести тест — работа с группой, а не подготовка; раньше — только ссылкой из «Программы»
+  ['exams', '/teacher/#/exams', 'Тесты', I('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>')],
 ];
 
 import { showTour } from '/app/tour.js';
@@ -160,11 +161,12 @@ function examLive(el) {
   refresh(load, (e) => /#\/exams/.test(e.oldURL + ' ' + e.newURL)); // на страницах тестов тест открывают и закрывают — сразу
 }
 
-// что видно в меню по роли (23.11, docs/TZ.md §3.0): учитель — Сегодня, Мои группы, Уроки курса; руководитель и владелец — всё и «Сотрудники»
-const ROLE_NAV = { teacher: ['home', 'program'], manager: ['home', 'trials', 'students'] };
+// что видно в меню по роли (26.11, Кирилл: «В „работа“ только сегодня, в „люди“ группы и ученики, в „курс“ программа и тесты. Больше учителю ничего не нужно»):
+// руководитель и владелец видят ещё «Пробные» и «Сотрудники»
+const ROLE_NAV = { teacher: ['home', 'groups', 'students', 'program', 'exams'], manager: ['home', 'trials', 'students'] };
 export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   const base = role === 'manager' ? '/manager/' : '/teacher/'; // 24.11: у менеджера свой адрес
-  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]).map((x) => (role === 'teacher' && x[0] === 'groups' ? [x[0], x[1], 'Мои группы', x[3]] : x)); // 26.11: у учителя два пункта, называются как у всех: «Сегодня» и «Программа курса»
+  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
   el.classList.add('shell');
   document.body.classList.add('has-shell');
   el.innerHTML = '<a class="shell-brand" href="' + base + '#/"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
