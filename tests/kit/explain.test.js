@@ -332,6 +332,10 @@ test('всё по навыкам: тег можно писать только п
   assert.equal(problems((s) => { task(s).steps[1].do = 'Запишите рецепт списком: <ul> и <li>, как на слайде. Учебная запись <лист> тоже годится'; }), '', 'теги навыка этого урока и слова учебной записи можно');
   // упражнение: незнакомый тег в коде
   assert.match(problems((s) => { s.skills[0].items[0].code = '<table><tr><td>чай</td></tr></table>'; }), /tea\/01 · упражнение w1: тег <table> ещё не введён/);
+  // язык блока (tracks[].lang): в блоке TypeScript запись <Product> это тип, а не тег, если у упражнения нет своего "lang"
+  const typed = (lang) => problems((s) => { s.course.tracks = [{ id: 'tea', name: 'Чай', ...(lang ? { lang } : {}) }]; delete s.skills[0].items[0].lang; s.skills[0].items[0].code = 'const list: Array<Product> = []'; });
+  assert.match(typed(), /тег <product> ещё не введён/);
+  assert.doesNotMatch(typed('ts'), /тег <product>/);
   // «напишите код»: тег, который ученик должен написать сам, либо показан в задании, либо относится к навыку упражнения
   const write = (text, accept) => ({ id: 'wr', type: 'write', lang: 'html', text, accept: [accept], reject: ['чай'], explain: 'Так.' });
   assert.match(problems((s) => { s.skills[0].items.push(write('Напишите пункт списка: улун', '<li>улун</li>')); }), /упражнение wr: ученик должен написать тег <li>, а он не показан в задании и не относится к навыку «Вода для чая»: назовите тег в тексте задания/);

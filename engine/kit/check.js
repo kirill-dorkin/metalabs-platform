@@ -242,6 +242,7 @@ export function check(source, { run } = {}) {
     const guided = new Set((l.practice || []).filter((t) => t.step === 'guided' && (t.steps || []).length).flatMap((t) => t.skills || []));
     // что ученик знает к началу практики: навыки прошлых уроков и то, что объяснила презентация этого урока
     const have = new Set([...(before.get(l.id) || []), ...(l.legacy ? mine : scenes.filter((s) => s.must && EXPLAINS.has(s.role)).flatMap((s) => s.skills || []).filter((id) => mine.has(id)))]);
+    const trackLang = (course.tracks || []).find((t) => t.id === String(l.id).split('/')[0])?.lang;
     const aliasWords = Object.keys(l.alias || course.alias || {}).map((w) => w.toLowerCase());
     const known = new Set([...aliasWords, ...tagsOf(before.get(l.id) || []), ...tagsOf(mine)]); // теги, которые к концу объяснения введены
     const unknown = (v, allow = known) => [...tagsIn(v)].filter((t) => !allow.has(t));
@@ -275,7 +276,8 @@ export function check(source, { run } = {}) {
       for (const t of problems) err(w, t);
       if (!problems.length) for (const t of prove(it, { run, alias: l.alias || course.alias })) err(w, t);
       // всё по навыкам: в коде упражнения только введённые теги; написать сам ученик может то, что показано в задании или вводит навык упражнения
-      if (!l.legacy && !skillById.get(it.skill)?.legacy && (it.lang || 'html') === 'html') {
+      // язык упражнения без своего "lang" это язык блока (tracks[].lang): в блоке TypeScript запись <Product> это тип, а не тег
+      if (!l.legacy && !skillById.get(it.skill)?.legacy && (it.lang || trackLang || 'html') === 'html') {
         for (const tag of unknown(textOf(it, ITEM_SERVICE))) soft(w, `тег <${tag}> ${NOT_YET}`);
         for (const [word, id] of early(textOf(it, ITEM_SERVICE), learnt)) soft(w, `слово «${word}…» ещё не ввели: ${whose(id)}`);
         if (it.type === 'write') {
