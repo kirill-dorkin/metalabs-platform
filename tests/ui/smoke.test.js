@@ -1274,19 +1274,18 @@ ui('программа курса: блоки с уроками, тестиро�
   assert.ok(await waitFor('document.querySelectorAll("#tabs .tab").length === 7'), 'семь блоков');
   await evaluate('document.querySelector("[data-tab=html]").click()');
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].map((b) => b.innerText.replace(/\\s+/g, " ").trim())'), ['HTML&CSS 15', 'Git & GitHub 4', 'JavaScript 24', 'TypeScript 6', 'React 18', 'Node.js 5', 'NestJS 16']);
-  assert.match(await evaluate('document.querySelector("#goal").innerText'), /^Итоговая работа: своя страница/);
-  // 26.11 (docs/UX.md §5з18): номер урока слева, без повтора названия раздела; у вводных «Старт» название раздела в строке; объём словами
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".pr-lesson")].slice(0, 4).map((r) => [r.querySelector(".pr-n").innerText, r.querySelector("b").innerText, r.querySelector("span").innerText])'), [
-    ['', 'Старт #1 · Как страница превращается в код', 'знакомство: 9 навыков'], ['', 'Старт #2 · Рабочее место и структура страницы', 'знакомство: 10 навыков'],
-    ['1', 'Принципы HTML', 'знакомство: 7 навыков'], ['2', 'Структура HTML-документа', '6 обязательных навыков · 4 дополнительных']]);
-  // где сейчас группы учителя: у урока, который у группы следующий, плашка с группой; у блока с таким уроком точка на вкладке
-  assert.ok(await evaluate(`[...document.querySelectorAll(".pr-row[href='#/program/l/html/12'] .pr-g")].some((e) => e.innerText === "UI программа: следующий урок")`), 'у следующего урока группы плашка');
-  assert.ok(await evaluate('!!document.querySelector("[data-tab=html] .pr-dot")'), 'у блока HTML&CSS точка: там урок группы');
-  assert.equal(await evaluate('document.querySelectorAll(".sk-stage").length'), 5, 'пять этапов блока');
+  // 26.11 (Кирилл: «убери весь ненужный текст. Чтобы у меня просто список уроков для учителя был, а справа две кнопки»): номер,
+  // название и «Презентация» с «Об уроке»; ни этапов, ни описаний, ни объёма. У вводных «Старт» номер и раздел в названии
+  assert.ok(await evaluate('!document.querySelector("#goal, .sk-stage, .pr-g, .pr-dot, #list .pr-lesson span")'), 'лишнего текста нет');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".pr-lesson")].slice(0, 4).map((r) => [r.querySelector(".pr-n").innerText, r.querySelector("b").innerText, [...r.querySelectorAll(".pr-acts a")].map((a) => a.innerText)])'), [
+    ['', 'Старт #1 · Как страница превращается в код', ['Презентация', 'Об уроке']], ['', 'Старт #2 · Рабочее место и структура страницы', ['Презентация', 'Об уроке']],
+    ['1', 'Принципы HTML', ['Презентация', 'Об уроке']], ['2', 'Структура HTML-документа', ['Презентация', 'Об уроке']]]);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll(".pr-lesson")].find((r) => r.querySelector("b").innerText === "Позиционирование").querySelector(".pr-acts").innerHTML.match(/href="[^"]+"/g)`),
+    ['href="/kit/?l=html/11"', 'href="#/program/l/html/11"'], '«Презентация» открывает презентацию урока, «Об уроке» его страницу');
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".pr-mark b")].map((b) => b.innerText)'), ['Тестирование 1. HTML&CSS', 'Повторение 1', 'Повторение 2'], 'после тестирования два урока повторения');
   assert.ok(await evaluate('[...document.querySelectorAll(".pr-row")].every((r) => r.getBoundingClientRect().height >= 44) && document.documentElement.scrollWidth <= innerWidth'), 'строки не ниже 44 точек, вбок не уезжает');
   // урок: обязательные всегда в занятии; дополнительный ставится галочкой, движок пересчитывает время; без слайдов поставить нечего
-  await evaluate('document.querySelector(".pr-row[href=\'#/program/l/html/11\']").click()');
+  await evaluate('document.querySelector(".pr-acts a[href=\'#/program/l/html/11\']").click()');
   assert.ok(await waitFor('document.querySelectorAll("#lpCore details.sk").length === 4 && document.querySelectorAll("#lpExtra .pl-x").length === 7'), 'урок: 4 обязательных и 7 дополнительных навыков');
   assert.equal(await evaluate('document.querySelector("#plPlan").innerText'), 'Занятие: объяснение 18 мин, тест 10, перерыв 10, практика 52.');
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpExtra [data-x]")].map((i) => i.disabled)'), [false, false, false, false, false, false, false], 'у каждого дополнительного навыка есть слайды: поставить в занятие можно любой');

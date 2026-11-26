@@ -93,13 +93,13 @@
 :where(#course) .pr-mark{background:var(--brand-soft)}
 :where(#course) .pr-row:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;border-radius:12px}
 @media (hover:hover) and (pointer:fine){:where(#course) a.pr-row:hover{background:var(--hover)}}
-/* строка урока (26.11, docs/UX.md §5з18): номер урока слева, название, объём; плашка группы, у которой этот урок следующий */
-:where(#course) .pr-lesson{grid-template-columns:24px minmax(0,1fr) 10px}
-:where(#course) .pr-lesson .pr-n{grid-column:1;grid-row:1/span 3;align-self:start;font:600 16px/1.35 var(--font);font-style:normal;font-variant-numeric:tabular-nums;color:var(--muted)}
-:where(#course) .pr-lesson b,:where(#course) .pr-lesson span,:where(#course) .pr-lesson .pr-g{grid-column:2}
-:where(#course) a.pr-lesson::after{grid-column:3;grid-row:1/span 3}
-:where(#course) .pr-g{justify-self:start;margin-top:6px;padding:2px 9px;border-radius:8px;background:var(--brand-soft);color:var(--brand-text);font:600 13px/1.5 var(--font);font-style:normal}
-:where(#course) .tab .pr-dot{width:7px;height:7px;border-radius:50%;background:var(--brand)}
+/* строка урока (26.11, Кирилл: «просто список уроков, а справа две кнопки»; docs/UX.md §5з18): номер, название, «Презентация» и «Об уроке» */
+:where(#course) .pr-lesson{grid-template-columns:24px minmax(0,1fr) auto;gap:8px 14px}
+:where(#course) .pr-lesson .pr-n{grid-column:1;font:600 16px/1.35 var(--font);font-style:normal;font-variant-numeric:tabular-nums;color:var(--muted)}
+:where(#course) .pr-lesson b{grid-column:2}
+:where(#course) .pr-acts{grid-column:3;display:flex;gap:8px}
+:where(#course) .pr-acts .btn{min-height:44px;justify-content:center;touch-action:manipulation}
+@media (max-width:640px){:where(#course) .pr-lesson .pr-acts{grid-column:2;grid-row:2}:where(#course) .pr-acts .btn{flex:1}}
 .pl .pl-x{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;border-top:1px solid var(--line)}
 .pl .pl-x:first-child{border-top:0}
 .pl .pl-x .sk{border-top:0}

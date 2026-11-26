@@ -10,64 +10,39 @@ import * as GR from '/app/group-rows.js';
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* закрытый режим: без памяти */ } return null; };
 let P = null, tab = '';
-// урок → группы, у которых он следующий (26.11: «где сейчас мои группы» на карте курса; docs/UX.md §5з18)
-let here = {};
-const hereOf = (list) => { const m = {}; for (const g of list) for (const c of g.current || []) (m[c.id] = m[c.id] || []).push({ id: g.id, title: g.title }); return m; };
 
-// ───────── программа: блоки с уроками
-// строка урока: номер урока, название, объём. У урока другого раздела (вводные «Старт» в блоке HTML&CSS) номер с названием
-// раздела стоит в названии: два «1» в одном списке путали бы
-const volume = (p) => (p.intro ? `знакомство: ${p.core} ${plural(p.core, 'навык', 'навыка', 'навыков')}`
-  : `${p.core} ${plural(p.core, 'обязательный навык', 'обязательных навыка', 'обязательных навыков')}${p.extra ? ` · ${p.extra} ${plural(p.extra, 'дополнительный', 'дополнительных', 'дополнительных')}` : ''}`);
-const lessonRow = (p, main) => { const own = p.id.split('/')[0] === main; return `<a class="pr-row pr-lesson${here[p.id] ? ' pr-here' : ''}" href="#/program/l/${esc(p.id)}"><i class="pr-n">${own ? Number(p.id.split('/')[1]) : ''}</i>
-  <b>${own ? '' : esc(p.name) + ' · '}${esc(p.title)}</b><span>${volume(p)}</span>
-  ${(here[p.id] || []).map((g) => `<em class="pr-g">${esc(g.title)}: следующий урок</em>`).join('')}</a>`; };
-// тестирование ведёт на страницу проведения тестов; урок повторения на страницу со слабыми навыками группы и их процентами
-const examRow = (p) => (p.kind === 'exam'
-  ? `<a class="pr-row pr-mark" href="#/exams"><b>${esc(p.title)}</b><span>проверяет навыки пройденных уроков; после него два урока повторения</span></a>`
-  : `<a class="pr-row pr-mark" href="#/program/review/${esc(p.exam)}/${p.n}"><b>Повторение ${p.n}</b><span>слабо усвоенные навыки группы: у каждого написан процент</span></a>`);
-const stageHead = (p) => (p.stage?.first ? `<div class="sk-stage"><b>Этап ${p.stage.n} из ${p.stage.of} · ${esc(p.stage.title)}</b><span>К концу этапа: ${esc(p.stage.result)}</span></div>` : '');
+// ───────── программа: список уроков, справа «Презентация» и «Об уроке» (26.11, Кирилл: «убери весь ненужный текст. Чтобы у меня
+// просто список уроков для учителя был, а справа две кнопки»; docs/UX.md §5з18). У урока другого раздела (вводные «Старт» в
+// блоке HTML&CSS) номер и раздел стоят в названии: два «1» в одном списке путали бы
+const acts = (...a) => `<div class="pr-acts">${a.join('')}</div>`;
+const lessonRow = (p, main) => {
+  const own = p.id.split('/')[0] === main;
+  return `<div class="pr-row pr-lesson"><i class="pr-n">${own ? Number(p.id.split('/')[1]) : ''}</i><b>${own ? '' : esc(p.name) + ' · '}${esc(p.title)}</b>`
+    + acts(`<a class="btn" href="/kit/?l=${esc(p.id)}" target="_blank" rel="noopener">Презентация</a>`, `<a class="btn" href="#/program/l/${esc(p.id)}">Об уроке</a>`) + '</div>';
+};
+// тестирование: проведение тестов; урок повторения: его страница (слабые навыки группы и презентация повторения)
+const examRow = (p) => `<div class="pr-row pr-lesson pr-mark"><i class="pr-n"></i><b>${p.kind === 'exam' ? esc(p.title) : 'Повторение ' + p.n}</b>`
+  + acts(p.kind === 'exam' ? '<a class="btn" href="#/exams">Провести тест</a>' : `<a class="btn" href="#/program/review/${esc(p.exam)}/${p.n}">Об уроке</a>`) + '</div>';
 
 export async function renderProgram(app) {
-  const [prog, board] = await Promise.all([P || api('/api/teacher/kit/program'), GR.loadGroups().catch(() => ({ list: [] }))]);
-  P = prog; here = hereOf(board.list || []);
+  P = P || await api('/api/teacher/kit/program');
   document.title = 'Программа · MetaLabs';
-  // блок открывается там, где следующий урок группы учителя (как календарь открывается на сегодня); дальше — выбранная вкладка
-  const blockOf = (id) => P.blocks.find((b) => b.points.some((p) => p.id === id))?.id;
-  const first = !tab, mine = new Set(Object.keys(here).map(blockOf).filter(Boolean));
-  tab = P.blocks.some((b) => b.id === tab) ? tab : blockOf(Object.keys(here)[0]) || (P.blocks.find((b) => b.id === mem('ml-prog-tab')) || P.blocks[0]).id;
+  tab = P.blocks.some((b) => b.id === tab) ? tab : (P.blocks.find((b) => b.id === mem('ml-prog-tab')) || P.blocks[0]).id;
   const owner = !['teacher', 'manager'].includes(window.MLU?.role);
   app.innerHTML = `<main id="course" class="t-main pr">
     <div class="pbar"><div class="tabs" id="tabs" role="tablist"></div></div>
-    <p class="about" id="goal"></p>
     <div id="list"></div>
     ${owner ? '<p class="prog-links"><a href="#/program/tree">Дерево навыков →</a> · <a href="#/exams">Итоговые тесты блоков →</a> · <a href="/projects/">Марафон →</a> · <a href="/program/" target="_blank" rel="noopener">Программа без входа →</a></p>' : ''}
     <footer>${credit()}</footer></main>`;
   const draw = () => {
     const b = P.blocks.find((x) => x.id === tab);
-    // точка у блока, где следующий урок группы учителя: видно, не открывая вкладки
-    $('#tabs', app).innerHTML = P.blocks.map((x) => `<button type="button" role="tab" aria-selected="${x.id === tab}" class="tab${x.id === tab ? ' on' : ''}" data-tab="${esc(x.id)}">${esc(x.name)} <small>${x.lessons}</small>${mine.has(x.id) ? '<i class="pr-dot" title="Здесь следующий урок вашей группы"></i>' : ''}</button>`).join('');
-    $('#goal', app).textContent = b.goal || '';
-    $('#goal', app).hidden = !b.goal;
-    // группы строк: уроки идут списком; перед первым уроком этапа его заголовок
-    let html = '', open = false;
+    $('#tabs', app).innerHTML = P.blocks.map((x) => `<button type="button" role="tab" aria-selected="${x.id === tab}" class="tab${x.id === tab ? ' on' : ''}" data-tab="${esc(x.id)}">${esc(x.name)} <small>${x.lessons}</small></button>`).join('');
     const tracks = b.points.filter((p) => p.kind === 'lesson').map((p) => p.id.split('/')[0]);
     const main = tracks.sort((x, y) => tracks.filter((t) => t === y).length - tracks.filter((t) => t === x).length)[0]; // раздел блока: у него больше всего уроков
-    for (const p of b.points) {
-      const head = p.kind === 'lesson' ? stageHead(p) : '';
-      if (head && open) { html += '</div>'; open = false; }
-      html += head;
-      if (!open) { html += '<div class="list">'; open = true; }
-      html += p.kind === 'lesson' ? lessonRow(p, main) : examRow(p);
-    }
-    $('#list', app).innerHTML = html + (open ? '</div>' : '');
+    $('#list', app).innerHTML = `<div class="list">${b.points.map((p) => (p.kind === 'lesson' ? lessonRow(p, main) : examRow(p))).join('')}</div>`;
     $('#tabs .on', app)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); // в узком окне выбранная вкладка не обрезана
   };
   draw();
-  // при первом открытии — к строке следующего урока группы, если она ниже экрана. После кадра: кабинет после отрисовки
-  // страницы сам ставит её в начало (main.js, routeInner)
-  const row = first && app.querySelector('.pr-here');
-  if (row) requestAnimationFrame(() => { if (row.getBoundingClientRect().bottom > innerHeight - 80) row.scrollIntoView({ block: 'center' }); });
   app.onclick = (e) => { const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; mem('ml-prog-tab', tab); draw(); } };
 }
 
