@@ -3620,7 +3620,8 @@ body.light .kx-m{box-shadow:0 0 0 2px #9ccc1f}
 .kx-list li::before{content:counter(kx);display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--surface-2);font:700 19px var(--mono);color:var(--muted)}
 .kx-part{display:inline-flex;align-items:center;gap:12px;padding:12px 20px 12px 12px;border-radius:14px;border:1px solid var(--line-2);background:var(--surface);font:650 22px var(--sans);transition:transform .12s cubic-bezier(.23,1,.32,1),border-color .15s,box-shadow .15s}
 .kx-part i{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--surface-2);font:700 18px var(--mono);font-style:normal;color:var(--muted)}
-.kx-part.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--accent)}
+/* выбранная кнопка: одна лаймовая обводка. Тёмной рамки под ней нет (26.11, Кирилл: «чёрный border с зелёным плохо сочетается») */
+.kx-part.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent)}
 .kx-part.on i{background:var(--accent);color:var(--on-accent)}
 /* нижняя строка: суть навыка (слово и определение) или вывод со слайда */
 .kx-sum{flex:none;display:flex;align-items:baseline;gap:18px;padding:22px 28px;border-radius:18px;background:var(--accent-soft);font:600 27px/1.45 var(--sans)}
@@ -3631,7 +3632,7 @@ body.light .kx-m{box-shadow:0 0 0 2px #9ccc1f}
 .kx-point h3{font:800 34px/1.15 var(--sans);letter-spacing:-.025em}
 .kx-point p{font:500 24px/1.45 var(--sans);color:var(--soft)}
 .kx-point.wait,.kx-plus>i.wait{opacity:.16}
-.kx-point.now{border-color:var(--accent-ink);box-shadow:0 0 0 3px var(--accent)}
+.kx-point.now{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent)}
 .kx-chips{display:flex;flex-wrap:wrap;gap:8px;font:inherit}
 .kx-chips span{padding:8px 14px;border-radius:999px;background:var(--surface-2);font:600 20px var(--sans);color:var(--soft)}
 .kx-hint{flex:none;align-self:flex-end;margin:0}
@@ -3647,7 +3648,7 @@ body.light .kx-m{box-shadow:0 0 0 2px #9ccc1f}
 .kx-steps button{display:grid;grid-template-columns:50px 1fr;align-items:baseline;gap:6px;width:100%;padding:11px 18px;border-radius:16px;border:1px solid var(--line);background:var(--surface);text-align:left;font:600 23px/1.35 var(--sans);color:var(--ink);transition:opacity .2s,border-color .2s,box-shadow .2s}
 .kx-steps button:disabled{opacity:1;cursor:default}
 .kx-steps i{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--surface-2);font:700 19px var(--mono);font-style:normal;color:var(--muted)}
-.kx-steps .now button{border-color:var(--accent-ink);box-shadow:0 0 0 3px var(--accent)}
+.kx-steps .now button{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent)}
 .kx-steps .now i{background:var(--accent);color:var(--on-accent)}
 .kx-steps .done button{color:var(--muted)}
 .kx-steps .done i{background:var(--good-soft);color:var(--good)}
@@ -3726,7 +3727,7 @@ body.light .kx-m{box-shadow:0 0 0 2px #9ccc1f}
 .kx-sums .kx-ask{color:var(--muted)}
 .kx-sums .kx-gist{color:var(--soft)}
 .kx-sums li.wait .kx-gist,.kx-sums li.open .kx-ask{opacity:0}
-.kx-sums li.now button{border-color:var(--accent-ink);box-shadow:0 0 0 3px var(--accent)}
+.kx-sums li.now button{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent)}
 .kx-endbar{display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%}
 .kx-endbar .lesson-note{margin:0}
 .kx-endbar .key-hint.off{visibility:hidden}

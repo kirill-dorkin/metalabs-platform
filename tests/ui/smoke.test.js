@@ -2467,6 +2467,9 @@ test('презентация урока, собранная движком: пе
   await at(4);
   assert.deepEqual(await txt('.kx-part'), ['1Угловые скобки', '2Имя тега', '3Текст для человека']);
   await evaluate(`document.querySelectorAll("${active} .kx-part")[1].click()`);
+  // 26.11 (Кирилл по снимку этого слайда: «чёрный border с зелёным плохо сочетается. Убери чёрную рамку у таких кнопок»):
+  // у выбранной кнопки одна лаймовая обводка: рамка того же цвета, что обводка вокруг неё
+  assert.ok(await waitFor(`(() => { const b = document.querySelector("${active} .kx-part.on"); if (!b) return false; const cs = getComputedStyle(b); return cs.boxShadow.startsWith(cs.borderTopColor) && cs.borderTopColor !== getComputedStyle(document.body).color; })()`), 'выбранная часть записи: тёмной рамки нет, только лаймовая обводка');
   assert.deepEqual([await txt('.kx-m'), await txt('.kx-layer.cur .kx-card h3'), await txt('.kx-sum b')], [['заголовок'], ['Имя тега'], ['Тег']]);
   assert.ok(await evaluate(`(() => { const c = document.querySelector("${active} .kx-snip code"), b = c.parentElement; return c.getBoundingClientRect().width <= b.getBoundingClientRect().width; })()`), 'крупная строка кода помещается по ширине');
 
@@ -2602,6 +2605,7 @@ test('презентация урока, собранная движком: пе
   assert.deepEqual(desk, { tag: 'практика · по шагам', links: [['code.visualstudio.com ↗', 'https://code.visualstudio.com/', '_blank', false], ['Материалы урока ↓', '/html/01/materials/joint.zip', '', true]], side: false, bar: 'Шаг 1 из 6', back: true, first: '1', inRow: true }, 'задание по шагам: ссылки стоят в строках своих шагов, отдельной кнопки сбоку нет, написано «Шаг 1 из 6»');
   await click(".kx-stepbar [data-action='next-step']");
   assert.ok(await waitFor(`(() => { const s = document.querySelector("${active}"), li = s.querySelectorAll(".kx-steps li"); return s.querySelector(".kx-stepbar b").textContent === "Шаг 2 из 6" && li[0].classList.contains("done") && li[0].querySelector("i").textContent === "✓" && li[1].classList.contains("now"); })()`), '«Шаг сделан»: у первого шага галочка, обведён второй');
+  assert.ok(await evaluate(`(() => { const cs = getComputedStyle(document.querySelector("${active} .kx-steps li.now button")); return cs.boxShadow.startsWith(cs.borderTopColor); })()`), 'текущий шаг: одна лаймовая обводка без тёмной рамки');
   // вопрос без кода: одна колонка. Варианты плитками в два ряда во всю ширину, разбор под ними в своей рамке; справа пустой половины нет
   await at2(5);
   const plain = await evaluate(`(() => { const s = document.querySelector("${active}"), o = [...s.querySelectorAll(".answer-option")].map((x) => x.getBoundingClientRect()), f = s.querySelector(".quiz-after").getBoundingClientRect(), c = s.querySelector(".slide-content").getBoundingClientRect();
@@ -2639,6 +2643,7 @@ test('презентация урока, собранная движком: пе
   assert.ok(await waitFor(`document.querySelectorAll("${active} .kx-sums li.open").length === 1`));
   await sleep(300); // ответ проявляется за 0,2 секунды
   assert.deepEqual(await sums(), { open: 1, now: 0, ask: '0111', same: true }, 'пробел: у первого понятия на месте вопроса ответ, пункт обведён');
+  assert.ok(await evaluate(`(() => { const cs = getComputedStyle(document.querySelector("${active} .kx-sums li.now button")); return cs.boxShadow.startsWith(cs.borderTopColor); })()`), 'открытый пункт итога: одна лаймовая обводка без тёмной рамки');
   await space(); await space(); await space();
   assert.ok(await waitFor(`document.querySelectorAll("${active} .kx-sums li.open").length === 4 && getComputedStyle(document.querySelector("${active} .kx-endbar .key-hint")).visibility === "hidden"`), 'все четыре ответа открыты, подсказка про пробел убрана');
   const html = await walk('html/01', 19);
