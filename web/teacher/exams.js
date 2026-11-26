@@ -1,6 +1,6 @@
 // Кабинет · итоговые тесты блоков: тестирования по коду, мониторинг, аналитика, отчёты, банк вопросов блока.
 // Адреса: #/exams, #/exams/s/<сессия>, #/exams/a/<попытка>, #/bank/exam/<блок>
-import { $, $$, api, esc, codeWindow, inlineCode, toast, confirmDialog, pctClass, gradeOf, fmtTime, fmtLeft, credit, store } from '/app/core.js';
+import { $, $$, api, esc, codeWindow, inlineCode, toast, confirmDialog, pctClass, gradeOf, fmtTime, fmtLeft, store } from '/app/core.js';
 import { pointsError } from '/app/validate.js';
 import { fieldErr, checkSessionForm, liveValidate, serverErr, examState } from './exam-form.js';
 import { renderHome } from './exam-home.js';
@@ -339,7 +339,7 @@ function showProjector(s) {
       <div class="p-digits">${String(s.code).split('').map((d) => `<span>${d}</span>`).join('')}</div>
       <div class="p-steps"><span><b>01</b>введи код</span><span><b>02</b>ФИО как в паспорте</span><span><b>03</b>нажми «Начать»</span></div>
     </div>
-    <div class="row" style="justify-content:space-between"><div class="p-stats" id="pStats"></div>${credit()}</div>`;
+    <div class="row" style="justify-content:space-between"><div class="p-stats" id="pStats"></div></div>`;
   document.body.append(el);
   el.requestFullscreen?.().catch(() => {});
   const upd = async () => {

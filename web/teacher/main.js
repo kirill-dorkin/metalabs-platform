@@ -8,7 +8,7 @@
 //   #/program/tree  «Дерево навыков» (tree.js): раздел → урок → навык, на чём навык стоит и что открывает
 //   #/  «Сегодня»       #/program  «Программа курса» (home.js; с 21.11 — разделы кабинета: меню и верхняя панель не перезагружаются)
 // Старые адреса (/ и /?view=program у преподавателя, #/lessons, #/bank/lessons) ведут на новые; #/schedule (вкладка «Расписание» убрана 21.11) — на «Сегодня».
-import { $, $$, api, esc, credit } from '/app/core.js';
+import { $, $$, api, esc } from '/app/core.js';
 import * as lessons from './lessons.js';
 import * as lessonPage from './lesson.js';
 import * as groups from './groups.js';
@@ -52,7 +52,7 @@ function renderLogin(me) {
         <button class="action big" style="margin-top:18px">Войти</button>
         <p style="margin-top:14px;text-align:center;font-size:13px"><a href="/" style="color:var(--pa-text)">Курс</a> · <a href="/quiz/" style="color:var(--pa-text)">тесты уроков</a> · <a href="/exam/" style="color:var(--pa-text)">итоговый тест</a></p>
       </form>
-    </main><footer class="site-footer">${credit()}</footer></div>`;
+    </main></div>`;
   $('#login').focus();
   $('#loginForm').onsubmit = async (e) => {
     e.preventDefault();
@@ -81,7 +81,7 @@ function renderLoginManager() {
         <div class="error hidden" id="err" style="margin-top:12px"></div>
         <button class="action big" style="margin-top:18px">Войти</button>
       </form>
-    </main><footer class="site-footer">${credit()}</footer></div>`;
+    </main></div>`;
   $('#login').focus();
   $('#loginForm').onsubmit = async (e) => {
     e.preventDefault();

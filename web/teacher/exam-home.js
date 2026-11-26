@@ -1,5 +1,5 @@
 // Кабинет · итоговые тесты: главная — новое тестирование (группа + раздел — и всё), идущие и все тестирования.
-import { $, $$, api, esc, codeWindow, inlineCode, toast, confirmDialog, pctClass, gradeOf, fmtTime, fmtLeft, credit, store } from '/app/core.js';
+import { $, $$, api, esc, codeWindow, inlineCode, toast, confirmDialog, pctClass, gradeOf, fmtTime, fmtLeft, store } from '/app/core.js';
 import { checkSessionForm, liveValidate, serverErr, examState, plural } from './exam-form.js';
 
 const app = $('#app');

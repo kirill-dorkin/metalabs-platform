@@ -3,7 +3,7 @@
 //   #/program                 блоки курса: уроки, тестирования и уроки повторения в порядке программы
 //   #/program/l/<трек>/<NN>   урок: обязательные навыки, выбор дополнительных, презентация, запись YouTube
 // Всё считает движок (engine/kit/tree.js): страница только показывает. Причины элементов: docs/UX.md §5з7.
-import { $, api, esc, credit, toast } from '/app/core.js';
+import { $, api, esc, toast } from '/app/core.js';
 import { skillHtml, refs } from './tree.js';
 import * as GR from '/app/group-rows.js';
 
@@ -32,8 +32,7 @@ export async function renderProgram(app) {
   // «Тесты», дерево навыков открывается нажатием на навык на странице урока
   app.innerHTML = `<main id="course" class="t-main pr">
     <div class="pbar"><div class="tabs" id="tabs" role="tablist"></div></div>
-    <div id="list"></div>
-    <footer>${credit()}</footer></main>`;
+    <div id="list"></div></main>`;
   const draw = () => {
     const b = P.blocks.find((x) => x.id === tab);
     $('#tabs', app).innerHTML = P.blocks.map((x) => `<button type="button" role="tab" aria-selected="${x.id === tab}" class="tab${x.id === tab ? ' on' : ''}" data-tab="${esc(x.id)}">${esc(x.name)} <small>${x.lessons}</small></button>`).join('');
@@ -68,8 +67,7 @@ export async function renderReview(app, [exam, n = '1']) {
     <nav class="lp-crumbs" aria-label="Где вы"><a href="#/program">Программа</a><span>›</span><b>Повторение ${part}</b></nav>
     <h1 class="title lp-title" id="rvTitle"></h1>
     ${list.length > 1 ? `<label class="field pl-g"><span>Группа</span><select class="input" id="rvGroup">${list.map((x) => `<option value="${esc(x.id)}"${x.id === g ? ' selected' : ''}>${esc(x.title)}</option>`).join('')}</select></label>` : list.length ? `<p class="note">Группа: ${esc(list[0].title)}</p>` : ''}
-    <div id="rvBody"><p class="note">Загружаю…</p></div>
-    <footer>${credit()}</footer></main>`;
+    <div id="rvBody"><p class="note">Загружаю…</p></div></main>`;
   const exams = (P || (P = await api('/api/teacher/kit/program'))).blocks.flatMap((b) => b.points).find((p) => p.kind === 'exam' && p.exam === exam);
   $('#rvTitle', app).textContent = `Повторение ${part} после «${exams?.title || exam}»`;
   const draw = async () => { $('#rvBody', app).innerHTML = await body(); };

@@ -1,7 +1,7 @@
 // «Дерево навыков» (#/program/tree): раздел → урок → навык; у навыка видно, на чём он стоит и что открывает.
 // Данные считает движок (engine/kit/tree.js), страница их только показывает. Причины элементов: docs/UX.md §5з4.
 // Список, а не схема со стрелками: у навыка бывает две основы, а разделов восемь, схема на телефоне не читается.
-import { $, api, esc, credit } from '/app/core.js';
+import { $, api, esc } from '/app/core.js';
 
 let T = null, tab = '';
 const STEPS = [['pick', 'узнать'], ['build', 'собрать'], ['write', 'написать']];
@@ -44,8 +44,7 @@ export async function render(app, query) {
     <div class="pbar"><div class="tabs" id="tabs" role="tablist"></div></div>
     <p class="about" id="goal"></p>
     <p class="about" id="pace"></p>
-    <div id="list"></div>
-    <footer>${credit()}</footer></main>`;
+    <div id="list"></div></main>`;
   const draw = () => {
     $('#tabs', app).innerHTML = T.sections.map((s) => `<button type="button" role="tab" aria-selected="${s.id === tab}" class="tab${s.id === tab ? ' on' : ''}" data-tab="${esc(s.id)}">${esc(s.name)} <small>${s.total}</small></button>`).join('');
     const sec = T.sections.find((s) => s.id === tab);
