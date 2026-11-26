@@ -417,8 +417,11 @@ function finish() {
     const G = L.cover.goals, n = G.length, k = SELF ? n : Math.max(0, Math.min(state().step || 0, n)), at = (id) => slides.findIndex((x) => x.id === id);
     return '<div class="closing check fin-end"><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + L.n + ' / ИТОГ</span><h1>' + (e.h1 || 'Что мы прошли') + '</h1>'
       + '<ol class="fin-list" data-fix="пункты">' + G.map((g, i) => { const go = at(g[1]);
-        return '<li class="' + (i < k ? 'open' : 'wait') + (i === k - 1 ? ' now' : '') + '"><button type="button" class="fin-open" data-action="set-step" data-value="' + (i + 1) + '"' + (SELF ? ' disabled' : '') + '><span class="fin-n">' + (i + 1) + '</span><span class="fin-text"><b>' + rich(goalText(g)) + '</b><span class="fin-gist">' + rich(g[2] || '') + '</span></span></button>'
-          + (go >= 0 ? '<button class="secondary fin-go" data-action="goto" data-value="' + go + '">К слайду ' + (go + 1) + '</button>' : '') + '</li>'; }).join('') + '</ol>'
+        // слева короткое название темы — заголовок её слайда («Типы в функциях»), справа главное одной строкой (26.11, Кирилл:
+        // «читать неудобно и некрасиво, текст слипшийся»): длинное умение с обложки здесь не повторяем, «К слайду» — только ученику
+        const name = go >= 0 && slides[go].title ? removeTags(slides[go].title) : goalText(g).replace(/`/g, '');
+        return '<li class="' + (i < k ? 'open' : 'wait') + (i === k - 1 ? ' now' : '') + '"><button type="button" class="fin-open" data-action="set-step" data-value="' + (i + 1) + '"' + (SELF ? ' disabled' : '') + '><span class="fin-n">' + (i + 1) + '</span><span class="fin-text"><b>' + esc(name) + '</b><span class="fin-gist">' + rich(g[2] || '') + '</span></span></button>'
+          + (SELF && go >= 0 ? '<button class="secondary fin-go" data-action="goto" data-value="' + go + '">К слайду ' + (go + 1) + '</button>' : '') + '</li>'; }).join('') + '</ol>'
       + '<div class="fin-bar" data-fix="низ">' + (SELF ? '' : '<span class="key-hint' + (k < n ? '' : ' off') + '">Пробел: открыть следующий пункт</span>')
       + (e.links === false ? '' : '<div class="buttons"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a><a class="secondary" href="' + MAT + 'homework.zip" download>↓ Домашнее задание</a>' + pcheckBtn('homework') + '<a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a></div>')
       + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div></div>';

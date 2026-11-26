@@ -162,7 +162,12 @@ export function check(id, L = loadLesson(id)) {
     const gists = goals.filter((g) => g[2]);
     if (!gists.length) add('warn', 'summary', 'итог урока без главного по темам: у целей обложки нет третьего значения, учителю нечем обобщить', 0);
     else if (gists.length < goals.length) add('error', 'summary', `главное есть не у всех целей (${gists.length} из ${goals.length}): итог откроется с пустыми строками`, 0);
-    for (const g of gists) { const t = String(g[2]).replace(/`/g, ''); if (t.length > 90) add('error', 'summary', `главное «${t}» — ${t.length} знаков: нужно не длиннее 90, одной строкой`, 0); }
+    // одна строка на экране (26.11, Кирилл: «читать неудобно, текст слипшийся»): до 70 знаков и одно предложение
+    for (const g of gists) {
+      const t = String(g[2]).replace(/`/g, '');
+      if (t.length > 70) add('error', 'summary', `главное «${t}» — ${t.length} знаков: нужно не длиннее 70, одной строкой`, 0);
+      if (/[.!?]\s+[А-ЯЁA-Z]/.test(t)) add('error', 'summary', `главное «${t}» — два предложения: одна мысль одной строкой`, 0);
+    }
   }
 
   // цели на обложке: каждая — одно умение словами (без исключений: правило для всех уроков)
