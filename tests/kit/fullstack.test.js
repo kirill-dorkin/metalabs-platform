@@ -442,6 +442,7 @@ test('блок HTML&CSS: пять этапов с результатом, ито
   for (const e of ['t1', 't2', 't3', 't4', 't5', 't6', 't7']) { const at = pts.findIndex((p) => p.kind === 'exam' && p.exam === e); assert.ok(pack.modules.some((m) => lastOf(m) === at - 1), e + ': перед тестированием заканчивается этап'); }
   const html = tree(pack).sections[1];
   assert.match(html.goal, /^Итоговая работа: своя страница/);
+  assert.ok(tree(pack).sections.filter((s) => s.id !== 'start').every((s) => /^Итоговая работа: /.test(s.goal)), 'итоговая работа записана у каждого блока курса');
   assert.deepEqual(html.lessons.filter((l) => l.stage.first).map((l) => [l.id, l.stage.n, l.stage.title, l.entry]), [['html/02', 2, 'Содержимое', 11], ['html/05', 3, 'Оформление', 14], ['html/08', 4, 'Раскладка', 16], ['html/11', 5, 'Живой сайт', 8]]);
   assert.deepEqual(lessonSkills(pack, 'html/06').stage, { n: 3, of: 5, title: 'Оформление', result: 'оформленная страница: цвета, шрифты, карточки с отступами и рамкой', first: false });
   // обязательный навык: нужен для итоговой страницы, держит другой обязательный или нужен дальше в курсе
