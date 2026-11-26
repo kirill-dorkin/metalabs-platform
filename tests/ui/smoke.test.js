@@ -2649,3 +2649,28 @@ test('адрес /manager/ — только менеджеру: владелец
   assert.equal(await evaluate('new URL(document.querySelector(".shell-brand").href).pathname'), '/teacher/');
   assert.deepEqual(errors(), []);
 });
+
+// 26.11 урок повторения после тестирования: страница со слабыми навыками группы и её презентация (docs/SCENARIOS.md, docs/UX.md §5з7)
+ui('повторение после тестирования: слабые навыки группы с процентом, откуда процент, презентация повторения', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI повторение', students: 'Асанова Алина\nБеков Тимур', position: 'html/02' });
+  for (const st of g.students) { const link = await call('POST', `/api/teacher/students/${st.id}/report-link`, {}); await call('POST', `/api/me/${encodeURIComponent(link.token)}/learn/answer`, { item: 'start/01#el3', answer: 'не знаю' }); }
+  await open('/teacher/#/program/review/t1/1');
+  assert.ok(await waitFor('!!document.querySelector("#rvGroup")'), 'групп несколько: есть выбор группы');
+  await evaluate(`(() => { const s = document.querySelector('#rvGroup'); s.value = ${JSON.stringify(g.id)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  assert.ok(await waitFor('/Элемент .*верных ответов у группы: 0%/.test(document.querySelector("#rvTaken")?.innerText.replace(/\\s+/g, " ") || "")'), 'слабый навык группы и его процент');
+  assert.equal(await evaluate('document.querySelector("#rvTitle").innerText'), 'Повторение 1 после «Тестирование 1. HTML&CSS»');
+  assert.equal(await evaluate('document.querySelector("#rvSource").innerText'), 'Тестирование эта группа ещё не писала: проценты посчитаны по ответам на уроках и в тренажёре.');
+  assert.equal(await evaluate('document.querySelector("#rvDeck").getAttribute("href")'), `/kit/?review=t1&g=${g.id}&part=1`);
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });
+  try {
+    assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
+    assert.ok(await evaluate('Math.round(document.querySelector("#rvDeck").getBoundingClientRect().height) >= 44 && document.documentElement.scrollWidth <= innerWidth'), 'в узком окне кнопка не ниже 44 точек (высота дробная: округляем), вбок не уезжает');
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  // презентация повторения: обложка с навыком и процентом, слайд навыка с процентом, вопрос с разбором
+  await open(`/kit/?review=t1&g=${g.id}&part=1`);
+  assert.ok(await waitFor('!!window.LESSON && /ПОВТОРЕНИЕ/.test(document.body.innerText) && /Элемент\\s+0% верных/.test(document.body.innerText)'), 'обложка: «Повторение», навык и процент группы');
+  assert.deepEqual(await evaluate('[window.LESSON.slides[0].type, window.LESSON.slides[1].type, window.LESSON.slides.at(-1).type, window.LESSON.slides.some((x) => x.type === "quiz")]'), ['cover', 'points', 'end', true]);
+  await evaluate('location.hash = "#2"');
+  assert.ok(await waitFor(`(() => { const s = document.querySelector(".slide.active"); return !!s && /Элемент: 0% верных/.test(s.innerText.replace(/\\s+/g, " ")) && s.scrollWidth <= s.clientWidth + 2; })()`), 'слайд навыка: название и процент группы, не обрезан');
+  assert.deepEqual(errors(), []);
+});
