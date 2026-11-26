@@ -323,7 +323,7 @@ test('презентация урока, собранная движком: пр
     await call('POST', '/api/teacher/login', { password: 'secret' });
     const run = async (id, q = '') => { const ctx = { window: {} }; vm.runInNewContext((await call('GET', `/api/kit/deck/${id}.js${q}`)).data, ctx, { timeout: 3000 }); return ctx.window; };
     const start = (await run('start/01')).LESSON;
-    assert.equal([start.track, start.n, start.kit, start.slides.length].join(' '), 'start 1 true 26');
+    assert.equal([start.track, start.n, start.kit, start.slides.length].join(' '), 'start 1 true 25'); // 26.11: перерыв не слайд, а кнопка
     assert.equal(start.slides[0].type, 'cover');
     assert.equal(start.slides.at(-1).type, 'end');
     assert.deepEqual([start.cover.kit, start.cover.skills.length, start.end.items.length], [true, 4, 4], 'на обложке и в итоге четыре понятия занятия');
