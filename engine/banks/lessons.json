@@ -6429,7 +6429,7 @@
     {
      "id": "number",
      "skill": "props",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Какой тип получит `price`?",
      "code": "<ProductCard title=\"Латте\" price=\"250\" />",
@@ -6445,7 +6445,7 @@
     {
      "id": "readonly",
      "skill": "props",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Можно ли внутри компонента написать `props.price = 300`?",
      "options": [
@@ -6460,7 +6460,7 @@
     {
      "id": "bool",
      "skill": "defaults",
-     "slide": 5,
+     "slide": 8,
      "type": "single",
      "text": "Чему равен `isHit` в `<ProductCard title=\"Раф\" isHit />`?",
      "options": [
@@ -6475,7 +6475,7 @@
     {
      "id": "children",
      "skill": "children",
-     "slide": 6,
+     "slide": 11,
      "type": "single",
      "text": "Что попадёт в `children`?",
      "code": "<Section title=\"Напитки\">\n  <p>Латте</p>\n  <p>Раф</p>\n</Section>",
@@ -6491,7 +6491,7 @@
     {
      "id": "up",
      "skill": "callback",
-     "slide": 7,
+     "slide": 14,
      "type": "single",
      "text": "Как карточке сообщить родителю, что нажали «В корзину»?",
      "options": [
@@ -6506,7 +6506,7 @@
     {
      "id": "call",
      "skill": "callback",
-     "slide": 7,
+     "slide": 14,
      "type": "single",
      "text": "Что не так?",
      "code": "<button onClick={onAdd(title)}>В корзину</button>",
@@ -6522,7 +6522,7 @@
     {
      "id": "css",
      "skill": "css",
-     "slide": 8,
+     "slide": 17,
      "type": "single",
      "text": "Как подключить класс `.card` из `ProductCard.module.css`?",
      "options": [
@@ -6552,7 +6552,7 @@
     {
      "id": "plain",
      "skill": "state",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Почему число на экране не меняется?",
      "code": "function Counter() {\n  let count = 0;\n  return <button onClick={() => count++}>{count}</button>;\n}",
@@ -6568,7 +6568,7 @@
     {
      "id": "async",
      "skill": "state",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Что выведет `console.log`, если `count` был 0?",
      "code": "setCount(count + 1);\nconsole.log(count);",
@@ -6584,7 +6584,7 @@
     {
      "id": "loop",
      "skill": "events",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Что случится?",
      "code": "<button onClick={setCount(count + 1)}>+</button>",
@@ -6600,7 +6600,7 @@
     {
      "id": "three",
      "skill": "updater",
-     "slide": 6,
+     "slide": 12,
      "type": "single",
      "text": "`count` был 0. Чему он будет равен после клика?",
      "code": "function addThree() {\n  setCount(count + 1);\n  setCount(count + 1);\n  setCount(count + 1);\n}",
@@ -6616,7 +6616,7 @@
     {
      "id": "push",
      "skill": "copies",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "Почему корзина на экране не обновилась?",
      "code": "cart.push(\"Латте\");\nsetCart(cart);",
@@ -6632,7 +6632,7 @@
     {
      "id": "copies",
      "skill": "copies",
-     "slide": 7,
+     "slide": 15,
      "type": "multi",
      "text": "Какие обновления правильные? Выберите все верные.",
      "options": [
@@ -6651,7 +6651,7 @@
     {
      "id": "type",
      "skill": "types",
-     "slide": 9,
+     "slide": 19,
      "type": "single",
      "text": "Как правильно создать пустую корзину строк?",
      "options": [
@@ -6666,7 +6666,7 @@
     {
      "id": "hooks",
      "skill": "state",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Где можно вызывать `useState`?",
      "options": [

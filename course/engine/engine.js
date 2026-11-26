@@ -624,7 +624,7 @@ function domView(s, st) {
   const applied = d.steps.slice(0, idx + 1).map((x) => x.apply || '').filter(Boolean).join(';');
   const prev = d.steps[idx - 1];
   const logs = t.logs && t.logs.length ? t.logs.map(([text, type], i) => '<div class="log ' + (i === t.logs.length - 1 && prev && (prev.logs || []).length < t.logs.length ? 'new' : '') + '"><span class="log-' + (type || 'string') + '">' + esc(text) + '</span>' + (type ? badge(type, type) : '') + '</div>').join('') : '<div class="log-empty">Пока пусто</div>';
-  return '<div class="pair dom-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(d.file || 'script.js') + '</span><span>Шаг ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(d.code, { active: [].concat(t.line || []) }) + stepButtons(idx, total) + '</div>'
+  return '<div class="pair dom-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(d.file || (TR.lang === 'js' ? TR.file : 'script.js')) + '</span><span>Шаг ' + (idx + 1) + ' / ' + total + '</span></div>' + codeWindow(d.code, { active: [].concat(t.line || []) }) + stepButtons(idx, total) + '</div>'
     + '<div class="pane right"><div class="pane-heading"><span>СТРАНИЦА И КОНСОЛЬ</span><span>' + esc(d.page || 'index.html') + '</span></div><div class="mem-step">' + rich(t.label) + term(t.term) + '</div>'
     + '<div class="browser"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">' + esc(d.page || 'index.html') + '</span></div><iframe class="pv" tabindex="-1" title="Страница" srcdoc="' + esc(pageDoc(d.html, d.css, Object.assign({}, t, { apply: applied }))) + '"></iframe></div>'
     + '<div class="console-box small"><div class="console-head"><span>Console</span><i>F12</i></div>' + logs + '</div></div></div>';
@@ -661,7 +661,7 @@ function playConsole(st, d) {
 function playView(s, st) {
   const d = L.play[s.demo];
   st.logs = st.logs || [];
-  return '<div class="pair play-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(d.file || 'script.js') + '</span><span>работает по-настоящему</span></div>' + codeWindow(d.code, { active: [] }) + '</div>'
+  return '<div class="pair play-pair"><div class="pane left"><div class="pane-heading"><span>' + esc(d.file || (TR.lang === 'js' ? TR.file : 'script.js')) + '</span><span>работает по-настоящему</span></div>' + codeWindow(d.code, { active: [] }) + '</div>'
     + '<div class="pane right"><div class="pane-heading"><span>СТРАНИЦА — МОЖНО КЛИКАТЬ</span><button class="small-btn" data-action="play-reset">↺ Сначала</button></div>'
     + (s.say ? '<div class="mem-step">' + rich(s.say) + term(s.term) + '</div>' : '')
     + '<div class="browser play-browser"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">' + esc(d.page || 'index.html') + '</span></div><iframe class="pv play-frame" title="Живая страница" srcdoc="' + esc(playDoc(d)) + '"></iframe></div>'
@@ -1179,6 +1179,30 @@ const ART = {
           + (name ? svgT(cx, y + 62, name, { size: 18, w: 700, anchor: 'middle' }) : '<rect x="' + (cx - 40) + '" y="' + (y + 48) + '" width="80" height="14" rx="7" fill="' + BLANK + '"/>')
           + (price ? svgT(cx, y + 106, price, { size: 28, w: 800, anchor: 'middle' }) : '<rect x="' + (cx - 30) + '" y="' + (y + 82) + '" width="60" height="24" rx="8" fill="' + BLANK + '"/>')
           + svgT(cx, y + 128, 'сом', { size: 14, w: 600, anchor: 'middle', fill: '#8a6fd8' }); }).join('')
+      + '</svg>'; },
+  // бланк заказа на планшете (27.11, React #6 «формы»): rows — [[подпись, значение]], пустое значение рисует пустую строку;
+  // edit — номер строки (с 1), которую сейчас заполняют: она обведена фирменным цветом
+  form: (o) => { const rows = o.rows || [['Имя', ''], ['Напиток', ''], ['Сахар', '']];
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="117" y="25" width="180" height="228" rx="12" style="fill:' + SHADOW + '"/><rect x="110" y="18" width="180" height="228" rx="12" fill="#b98552"/>'
+      + '<rect x="122" y="40" width="156" height="196" rx="6" fill="' + PAPER + '"/><rect x="170" y="10" width="60" height="22" rx="6" fill="#7d8698"/>'
+      + svgT(200, 70, o.title || 'ЗАКАЗ', { size: 16, w: 800, anchor: 'middle' })
+      + rows.map(([name, value], i) => { const y = 100 + i * 44;
+        return (o.edit === i + 1 ? '<rect x="130" y="' + (y - 14) + '" width="140" height="44" rx="8" fill="none" style="stroke:var(--ml-brand)" stroke-width="3"/>' : '')
+          + svgT(136, y, name, { size: 12, w: 700, fill: '#8a6a3c' })
+          + '<path d="M136 ' + (y + 22) + ' H264" stroke="#d9d3c4" stroke-width="2"/>' + (value ? svgT(136, y + 19, value, { size: 17, w: 700 }) : ''); }).join('')
+      + '</svg>'; },
+  // гардероб (27.11, React #4 «ключи»): у каждой куртки свой номерок; gone — номер вешалки (с 1), с которой куртку забрали:
+  // вешалка пустая, номерки остальных прежние
+  cloak: (o) => { const nums = o.nums || ['12', '7', '31'], colors = ['#ef6b6b', '#46c08a', '#f2b84b'];
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="28" y="38" width="352" height="10" rx="5" style="fill:' + SHADOW + '"/><rect x="20" y="30" width="360" height="10" rx="5" fill="#b98552"/>'
+      + nums.map((num, i) => { const cx = 80 + i * 120, here = o.gone !== i + 1;
+        return '<path d="M' + cx + ' 40 v14 M' + (cx - 40) + ' 92 L' + cx + ' 58 L' + (cx + 40) + ' 92 Z" fill="none" stroke="#3a3550" stroke-width="4" stroke-linejoin="round"/>'
+          + (here ? '<polygon points="' + (cx - 27) + ',99 ' + (cx + 41) + ',99 ' + (cx + 51) + ',203 ' + (cx - 37) + ',203" style="fill:' + SHADOW + '"/>'
+            + '<polygon points="' + (cx - 34) + ',92 ' + (cx + 34) + ',92 ' + (cx + 44) + ',196 ' + (cx - 44) + ',196" fill="' + colors[i % 3] + '"/>'
+            + '<polygon points="' + (cx - 12) + ',92 ' + cx + ',114 ' + (cx + 12) + ',92" fill="' + PAPER + '"/>'
+            + '<rect x="' + (cx - 22) + '" y="206" width="44" height="30" rx="6" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/>' + svgT(cx, 227, num, { size: 17, w: 800, anchor: 'middle', mono: true }) : ''); }).join('')
       + '</svg>'; },
   // карта гостя со штампами (27.11, React #3 «состояние»): карта помнит, сколько чашек выпито; n — сколько штампов из шести
   stamps: (o) => { const n = o.n || 0;
