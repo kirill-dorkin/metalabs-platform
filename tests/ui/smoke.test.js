@@ -2406,6 +2406,8 @@ test('шаблоны «без кода» и «компилятор»: фокус
   assert.ok(await waitFor('document.querySelector(".slide.active .task-card")'), 'карточка задания');
   assert.deepEqual(await evaluate('(() => { const s = document.querySelector(".slide.active"), f = s.querySelector(".task-card .flow").textContent; return [/materials\\//i.test(s.querySelector(".task-card .caps").textContent), /npm start/.test(f), /index\\.html/.test(f), s.querySelectorAll(".task-side .primary").length, !!s.querySelector(".task-links a[download]")]; })()'),
     [false, true, false, 1, true], 'подпись без имени папки, шаги TypeScript, одна яркая кнопка, ссылка на задание рядом с шагами');
+  // 26.11 (Кирилл: «пустое место не нравится»): свободное место карточки занимает таймер — сверху и снизу только поля карточки
+  assert.ok(await evaluate('(() => { const c = document.querySelector(".slide.active .task-card"), r = c.getBoundingClientRect(), k = [...c.children], pad = parseFloat(getComputedStyle(c).paddingTop) * r.height / c.offsetHeight; return k[0].getBoundingClientRect().top - r.top <= pad + 4 && r.bottom - k[k.length - 1].getBoundingClientRect().bottom <= pad + 4; })()'), 'в карточке задания нет пустых полос');
   // вопрос с кодом: стоит по центру слайда, при ответе разбор занимает своё место и ничего не двигается
   await evaluate('location.hash = "#2"');
   assert.ok(await waitFor('document.querySelector(".slide.active .feedback.pending")'));

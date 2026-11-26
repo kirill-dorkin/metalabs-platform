@@ -3933,15 +3933,15 @@ body:not(.light) .sc-art{--art-shadow:rgba(0,0,0,.38)}
 @media (prefers-reduced-motion:reduce){.fin-list li.open .fin-gist{animation:none}}
 
 /* ───────── Блок задания на слайде практики (26.11; docs/STANDARD.md §2.6.4): одна карточка в порядке действий, текст основным цветом */
-.task-card{gap:26px;justify-content:center} /* содержимое по центру карточки: без пустой середины */
+.task-card{gap:22px;justify-content:flex-start}
 .task-card .caps{font-size:18px;letter-spacing:.08em}
 .task-card .flow{color:var(--ink);gap:12px}
 .task-links{display:flex;flex-wrap:wrap;gap:10px}
 .task-links .secondary{font-size:19px;padding:12px 18px}
-.task-timer{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding-top:18px;border-top:1px solid var(--line)}
-.task-timer .minutes{margin:0;font-size:96px;line-height:1}
+.task-timer{flex:1 1 0;min-height:190px;container-type:size;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:16px;padding-top:18px;border-top:1px solid var(--line)} /* таймер занимает всё свободное место карточки: пустых полос нет, класс видит, сколько осталось (26.11, Кирилл: «пустое место не нравится») */
+.task-timer .minutes{margin:0;font-size:min(50cqh,30cqw);line-height:1}
 .task-timer .buttons{margin:0}
 .vsc-note{margin:0;font:500 17px/1.4 var(--sans);color:var(--ink)}
 .vsc-note code{font:600 .95em var(--mono);padding:1px 8px;border-radius:7px;background:var(--surface-2)}
 .vsc-note a{color:var(--accent-ink,var(--ink))}
-.m-flow .task-timer .minutes{font-size:56px}
+.m-flow .task-timer{flex:none;min-height:0;container-type:normal}.m-flow .task-timer .minutes{font-size:56px}
