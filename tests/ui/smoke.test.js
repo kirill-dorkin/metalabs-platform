@@ -1192,9 +1192,8 @@ ui('шрифты кабинета: одно семейство, моношири
 // 25.11 «Дерево навыков» (Кирилл: «единицей знаний был навык… есть чёткое дерево развития»): docs/SCENARIOS.md, docs/UX.md §5з4
 ui('дерево навыков: открывается из «Программы курса»; у навыка видно, на чём он стоит; связь ведёт к навыку; строка раскрывается без сдвига', async () => {
   const sk = (id) => `[...document.querySelectorAll('details.sk')].find((x) => x.dataset.id === '${id}')`;
-  await open('/teacher/#/program');
-  assert.ok(await waitFor('!!document.querySelector(".prog-links a[href=\'#/program/tree\']")'), 'ссылка в «Программе курса»');
-  await evaluate('document.querySelector(".prog-links a[href=\'#/program/tree\']").click()');
+  // 26.11 строки ссылок под программой нет: дерево открывается нажатием на навык на странице урока (ниже) или по адресу
+  await open('/teacher/#/program/tree');
   assert.ok(await waitFor('document.querySelectorAll("#list details.sk").length === 19'), 'раздел «Старт»: 19 навыков двух вводных занятий');
   assert.equal(await evaluate('document.querySelector("[data-nav=program]").getAttribute("aria-current")'), 'page', 'в меню выбрана «Программа курса»');
   assert.match(await evaluate('document.querySelector(".about").innerText'), /Навыков в курсе 640\. Начальных 4: с них начинают/);
@@ -1491,8 +1490,7 @@ test('меню: «Тесты» с отметкой «идёт»; марафон 
   await evaluate('location.hash = "#/program"');
   assert.ok(await waitFor(`${badge}.hidden`), 'тестов нет — отметки нет');
   for (const s of open_) await call('PATCH', '/api/teacher/sessions/' + s.id, { status: 'open' });
-  // марафон: в «Программе курса» ссылка, в профиле — нет
-  assert.ok(await waitFor('document.querySelector(".prog-links a[href=\'/projects/\']")'), '«Марафон →» в «Программе курса»');
+  // марафон: в профиле его нет (ссылка под «Программой курса» убрана 26.11: «что это за непонятная хрень?»)
   assert.equal(await evaluate('[...document.querySelectorAll(".shell-menu-i")].filter((a) => /Марафон/.test(a.innerText)).length'), 0, 'в профиле марафона нет');
   assert.deepEqual(errors(), []);
 });

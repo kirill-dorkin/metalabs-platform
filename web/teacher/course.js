@@ -28,11 +28,11 @@ export async function renderProgram(app) {
   P = P || await api('/api/teacher/kit/program');
   document.title = 'Программа · MetaLabs';
   tab = P.blocks.some((b) => b.id === tab) ? tab : (P.blocks.find((b) => b.id === mem('ml-prog-tab')) || P.blocks[0]).id;
-  const owner = !['teacher', 'manager'].includes(window.MLU?.role);
+  // строки служебных ссылок владельца под списком нет (26.11, Кирилл: «что это за непонятная хрень?»): итоговые тесты в меню
+  // «Тесты», дерево навыков открывается нажатием на навык на странице урока
   app.innerHTML = `<main id="course" class="t-main pr">
     <div class="pbar"><div class="tabs" id="tabs" role="tablist"></div></div>
     <div id="list"></div>
-    ${owner ? '<p class="prog-links"><a href="#/program/tree">Дерево навыков →</a> · <a href="#/exams">Итоговые тесты блоков →</a> · <a href="/projects/">Марафон →</a> · <a href="/program/" target="_blank" rel="noopener">Программа без входа →</a></p>' : ''}
     <footer>${credit()}</footer></main>`;
   const draw = () => {
     const b = P.blocks.find((x) => x.id === tab);
