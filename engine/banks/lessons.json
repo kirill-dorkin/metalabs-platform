@@ -10675,7 +10675,7 @@
     {
      "id": "parts",
      "skill": "jwt",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Из каких частей состоит JWT?",
      "options": [
@@ -10690,7 +10690,7 @@
     {
      "id": "readable",
      "skill": "jwt",
-     "slide": 4,
+     "slide": 7,
      "type": "single",
      "text": "Можно ли положить в payload токена пароль пользователя?",
      "options": [
@@ -10705,7 +10705,7 @@
     {
      "id": "forge",
      "skill": "jwt",
-     "slide": 4,
+     "slide": 7,
      "type": "single",
      "text": "Злоумышленник поменял в своём токене sub с 1 на 2. Что ответит сервер?",
      "options": [
@@ -10720,7 +10720,7 @@
     {
      "id": "secret",
      "skill": "sign",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Где хранить JWT_SECRET?",
      "options": [
@@ -10735,7 +10735,7 @@
     {
      "id": "public",
      "skill": "guard",
-     "slide": 6,
+     "slide": 13,
      "type": "single",
      "text": "JwtGuard подключили через APP_GUARD. Вход теперь отвечает 401 «Нужен токен». Что забыли?",
      "options": [
@@ -10750,7 +10750,7 @@
     {
      "id": "header",
      "skill": "guard",
-     "slide": 4,
+     "slide": 7,
      "type": "single",
      "text": "Как клиент передаёт токен в запросе?",
      "options": [
@@ -10765,7 +10765,7 @@
     {
      "id": "owner",
      "skill": "owner",
-     "slide": 7,
+     "slide": 16,
      "type": "multi",
      "text": "Откуда можно брать id владельца заметки? Выберите все верные.",
      "options": [
@@ -10783,7 +10783,7 @@
     {
      "id": "rotation",
      "skill": "refresh",
-     "slide": 8,
+     "slide": 19,
      "type": "single",
      "text": "Зачем при POST /auth/refresh старый refresh-токен удаляют?",
      "options": [
@@ -10813,7 +10813,7 @@
     {
      "id": "where",
      "skill": "role",
-     "slide": 2,
+     "slide": 6,
      "type": "single",
      "text": "Как надёжно отличить администратора?",
      "options": [
@@ -10828,7 +10828,7 @@
     {
      "id": "register",
      "skill": "role",
-     "slide": 9,
+     "slide": 6,
      "type": "single",
      "text": "В RegisterDto добавили необязательное поле role. Чем это опасно?",
      "options": [
@@ -10843,7 +10843,7 @@
     {
      "id": "order",
      "skill": "guard",
-     "slide": 5,
+     "slide": 9,
      "type": "single",
      "text": "Почему RolesGuard регистрируют ПОСЛЕ JwtGuard?",
      "options": [
@@ -10858,7 +10858,7 @@
     {
      "id": "nomark",
      "skill": "guard",
-     "slide": 4,
+     "slide": 10,
      "type": "single",
      "text": "На маршруте нет @Roles. Кого пустит RolesGuard?",
      "options": [
@@ -10873,7 +10873,7 @@
     {
      "id": "code",
      "skill": "status",
-     "slide": 6,
+     "slide": 13,
      "type": "single",
      "text": "Пользователь с ролью user открыл /admin/users. Какой статус правильный?",
      "options": [
@@ -10888,7 +10888,7 @@
     {
      "id": "owner",
      "skill": "owner",
-     "slide": 7,
+     "slide": 16,
      "type": "single",
      "text": "Айпери и Бекзат — оба user. Как не дать Бекзату удалить заметку Айпери?",
      "options": [
@@ -10903,7 +10903,7 @@
     {
      "id": "policy",
      "skill": "owner",
-     "slide": 4,
+     "slide": 10,
      "type": "multi",
      "text": "Политика: «удалить заметку может владелец или админ». Кто удалит заметку Айпери? Выберите все верные.",
      "options": [
@@ -10921,7 +10921,7 @@
     {
      "id": "stale",
      "skill": "fresh",
-     "slide": 8,
+     "slide": 19,
      "type": "single",
      "text": "Бекзата повысили до admin, а его запрос в админку всё ещё 403. Почему?",
      "options": [
@@ -10951,7 +10951,7 @@
     {
      "id": "origin",
      "skill": "cors",
-     "slide": 2,
+     "slide": 9,
      "type": "single",
      "text": "Страница на http://localhost:5173 обращается к http://localhost:3000. Почему браузер включает CORS?",
      "options": [
@@ -10966,7 +10966,7 @@
     {
      "id": "fix",
      "skill": "cors",
-     "slide": 4,
+     "slide": 9,
      "type": "single",
      "text": "В консоли «blocked by CORS policy». Где и что исправить?",
      "options": [
@@ -10981,7 +10981,7 @@
     {
      "id": "preflight",
      "skill": "cors",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Во вкладке Network перед POST с JSON видно OPTIONS. Что это?",
      "options": [
@@ -10996,7 +10996,7 @@
     {
      "id": "ok",
      "skill": "errors",
-     "slide": 9,
+     "slide": 16,
      "type": "single",
      "text": "Сервер ответил 400. Что сделает fetch?",
      "options": [
@@ -11011,7 +11011,7 @@
     {
      "id": "network",
      "skill": "errors",
-     "slide": 7,
+     "slide": 16,
      "type": "single",
      "text": "API выключен. Что увидит код на клиенте?",
      "options": [
@@ -11026,7 +11026,7 @@
     {
      "id": "env",
      "skill": "client",
-     "slide": 6,
+     "slide": 13,
      "type": "single",
      "text": "В web/.env записали API_URL=http://localhost:3000/api, а в коде import.meta.env.API_URL — undefined. Почему?",
      "options": [
@@ -11041,7 +11041,7 @@
     {
      "id": "contenttype",
      "skill": "client",
-     "slide": 6,
+     "slide": 13,
      "type": "single",
      "text": "POST с body: JSON.stringify(dto), но Nest отвечает 400 «title must be a string». Что забыли?",
      "options": [
@@ -11056,7 +11056,7 @@
     {
      "id": "invalidate",
      "skill": "cache",
-     "slide": 8,
+     "slide": 19,
      "type": "multi",
      "text": "После добавления товара список на странице не обновился. Что поможет? Выберите все верные.",
      "options": [
@@ -11089,7 +11089,7 @@
     {
      "id": "f5",
      "skill": "store",
-     "slide": 2,
+     "slide": 6,
      "type": "single",
      "text": "Токен хранили только в useState. Пользователь нажал F5. Что будет?",
      "options": [
@@ -11104,7 +11104,7 @@
     {
      "id": "bearer",
      "skill": "store",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Как отправить токен в запросе к NestJS с JwtGuard?",
      "options": [
@@ -11119,7 +11119,7 @@
     {
      "id": "xss",
      "skill": "security",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Чем опасно хранить токен в localStorage?",
      "options": [
@@ -11134,7 +11134,7 @@
     {
      "id": "clear",
      "skill": "context",
-     "slide": 4,
+     "slide": 9,
      "type": "single",
      "text": "Айпери вышла, вошёл Бекзат — и на секунду видит заметки Айпери. Что забыли при выходе?",
      "options": [
@@ -11149,7 +11149,7 @@
     {
      "id": "from",
      "skill": "guard",
-     "slide": 5,
+     "slide": 12,
      "type": "single",
      "text": "Пользователь открыл /admin без входа и попал на /login. Как после входа вернуть его на /admin?",
      "options": [
@@ -11164,7 +11164,7 @@
     {
      "id": "login401",
      "skill": "guard",
-     "slide": 6,
+     "slide": 13,
      "type": "single",
      "text": "При неверном пароле страница пишет «Сессия истекла — войдите снова». В чём ошибка?",
      "options": [
@@ -11179,7 +11179,7 @@
     {
      "id": "once",
      "skill": "refresh",
-     "slide": 7,
+     "slide": 16,
      "type": "multi",
      "text": "access истёк. Что должен сделать клиент? Выберите все верные.",
      "options": [
@@ -11197,7 +11197,7 @@
     {
      "id": "role",
      "skill": "security",
-     "slide": 8,
+     "slide": 19,
      "type": "single",
      "text": "Страница админки скрыта через RequireRole. Защищены ли данные /admin/users?",
      "options": [
