@@ -20,6 +20,10 @@ const lessonRow = (p, main) => {
   return `<div class="pr-row pr-lesson"><i class="pr-n">${own ? Number(p.id.split('/')[1]) : ''}</i><b>${own ? '' : esc(p.name) + ' · '}${esc(p.title)}</b>`
     + acts(`<a class="btn" href="/kit/?l=${esc(p.id)}" target="_blank" rel="noopener">Презентация</a>`, `<a class="btn" href="#/program/l/${esc(p.id)}">Об уроке</a>`) + '</div>';
 };
+// второе занятие урока для растянутой группы (27.11, Кирилл: «первые 13 обязательные, а вторые для того, если нужно будет 2 месяца
+// вести»): номер идёт дальше (14…), презентация — второе занятие урока с дополнительными навыками
+const secondRow = (p) => `<div class="pr-row pr-lesson"><i class="pr-n">${p.n}</i><b>${esc(p.title)}, второе занятие</b>`
+  + acts(`<a class="btn" href="/kit/?l=${esc(p.id)}&part=extra" target="_blank" rel="noopener">Презентация</a>`, `<a class="btn" href="#/program/l/${esc(p.id)}">Об уроке</a>`) + '</div>';
 // тестирование: проведение тестов; урок повторения: его страница (слабые навыки группы и презентация повторения)
 const examRow = (p) => `<div class="pr-row pr-lesson pr-mark"><i class="pr-n"></i><b>${p.kind === 'exam' ? esc(p.title) : 'Повторение ' + p.n}</b>`
   + acts(p.kind === 'exam' ? '<a class="btn" href="#/exams">Провести тест</a>' : `<a class="btn" href="#/program/review/${esc(p.exam)}/${p.n}">Об уроке</a>`) + '</div>';
@@ -38,7 +42,7 @@ export async function renderProgram(app) {
     $('#tabs', app).innerHTML = P.blocks.map((x) => `<button type="button" role="tab" aria-selected="${x.id === tab}" class="tab${x.id === tab ? ' on' : ''}" data-tab="${esc(x.id)}">${esc(x.name)} <small>${x.lessons}</small></button>`).join('');
     const tracks = b.points.filter((p) => p.kind === 'lesson').map((p) => p.id.split('/')[0]);
     const main = tracks.sort((x, y) => tracks.filter((t) => t === y).length - tracks.filter((t) => t === x).length)[0]; // раздел блока: у него больше всего уроков
-    $('#list', app).innerHTML = `<div class="list">${b.points.map((p) => (p.kind === 'lesson' ? lessonRow(p, main) : examRow(p))).join('')}</div>`;
+    $('#list', app).innerHTML = `<div class="list">${b.points.map((p) => (p.kind === 'lesson' ? lessonRow(p, main) : p.kind === 'second' ? secondRow(p) : examRow(p))).join('')}</div>`;
     $('#tabs .on', app)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); // в узком окне выбранная вкладка не обрезана
   };
   draw();

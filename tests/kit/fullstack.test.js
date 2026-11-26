@@ -481,7 +481,16 @@ test('программа курса блоками; учитель ставит 
   const { program } = await import('../../engine/kit/tree.js');
   const { reviewPlan } = await import('../../engine/kit/review.js');
   const P = program(pack);
-  assert.deepEqual(P.blocks.map((b) => [b.name, b.lessons]), [['HTML&CSS', 15], ['Git & GitHub', 4], ['JavaScript', 24], ['TypeScript', 6], ['React', 18], ['Node.js', 5], ['NestJS', 16]]);
+  assert.deepEqual(P.blocks.map((b) => [b.name, b.lessons]), [['HTML&CSS', 27], ['Git & GitHub', 4], ['JavaScript', 24], ['TypeScript', 6], ['React', 18], ['Node.js', 5], ['NestJS', 16]]);
+  // 27.11 (Кирилл: «первые 13 обязательные, а вторые для того, если нужно будет 2 месяца вести… если группу совмещают, то первая
+  // заканчивает вместе со второй»): после HTML&CSS #13 вторые занятия уроков 2–13 под номерами 14–25, потом тестирование
+  const second = P.blocks[0].points.filter((p) => p.kind === 'second');
+  assert.deepEqual([second.length, second[0].id, second[0].n, second[0].name, second.at(-1).n], [12, 'html/02', 14, 'HTML&CSS #14', 25]);
+  assert.equal(P.blocks[0].points.findIndex((p) => p.kind === 'second'), P.blocks[0].points.findIndex((p) => p.id === 'html/13') + 1, 'сразу после урока 13');
+  assert.equal(P.blocks[0].points.findIndex((p) => p.kind === 'exam'), P.blocks[0].points.findIndex((p) => p.kind === 'second') + 12, 'тестирование после второго месяца');
+  // длина курса: обычный путь — карта (уроки, тестирования, повторения, резерв), растянутая группа дольше на вторые занятия
+  const { courseLength } = await import('../../engine/kit/roadmap.js');
+  assert.deepEqual([courseLength(pack), courseLength(pack, ['html/13'])], [112, 124]);
   assert.deepEqual(P.blocks[0].points.slice(0, 2).map((p) => [p.id, p.intro, p.core]), [['start/01', true, 9], ['start/02', true, 10]], 'вводные занятия стоят в блоке HTML&CSS');
   assert.deepEqual(P.blocks[0].points.slice(-3).map((p) => [p.kind, p.n]), [['exam', undefined], ['review', 1], ['review', 2]], 'после тестирования два урока повторения');
   assert.equal(P.reserve, 3);

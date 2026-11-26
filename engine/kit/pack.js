@@ -52,6 +52,9 @@ export function compile(source, opts = {}) {
     ...(modules.length ? { modules } : {}),
     ...(intro.size ? { intro: { lessons: [...intro], start: line[intro.size] || null } } : {}), // start: первое занятие после знакомства, общий старт
     roadmap: points(course.roadmap).points, exams, skills, lessons, items,
+    // растяжка (27.11, Кирилл: «если группу совмещают, то первая заканчивает вместе со второй»): вторые занятия уроков, которые
+    // идут после урока after только у растянутой группы. В карту курса и в total они не входят: обычный путь от них не длиннее
+    ...(course.stretch?.length ? { stretch: course.stretch.map((s) => ({ after: s.after, lessons: expandAll(s.lessons) })) } : {}),
     ...(course.tools ? { tools: course.tools } : {}), // чем ученики делают задания практики
     ...(src.pool ? { pool: src.pool } : {}),
   };

@@ -3,7 +3,7 @@
 // Старые уроки (legacy: из lesson.js и quiz.json) проверяются мягче: вместо ошибок предупреждения «что мешает стандарту».
 import { HOW, KINDS, ROLES, EXPLAINS, STEPS, ITEMS, proofOf, strength, sum, round1 } from './standard.js';
 import { frame, fit, explainRuns } from './plan.js';
-import { points, expand } from './roadmap.js';
+import { points, expand, expandAll } from './roadmap.js';
 import { shape, prove, lengthCue } from './items.js';
 import { withScenes, explainIssues } from './explain.js';
 
@@ -115,6 +115,17 @@ export function check(source, { run } = {}) {
   for (const e of source.pool || []) {
     if (!e.skills) { warn(`тестирование · ${e.id}`, 'вопрос не привязан к навыку: его итог в навыки не попадёт (exam-skills.json)'); continue; }
     for (const id of e.skills) if (!skillById.has(id)) err(`тестирование · ${e.id}`, `привязан к навыку «${id}», которого нет в курсе`);
+  }
+  // растяжка: после урока карты, вторые занятия уроков, которые стоят в карте раньше и у которых есть дополнительные навыки
+  for (const s of course.stretch || []) {
+    const w = `course.json · stretch после ${s.after}`;
+    if (!order.has(s.after)) { err(w, `урока ${s.after} нет в карте`); continue; }
+    for (const id of expandAll(s.lessons)) {
+      const l = lessonById.get(id);
+      if (!l || !order.has(id)) err(w, `урока ${id} нет в карте`);
+      else if (order.get(id) > order.get(s.after)) err(w, `урок ${id} стоит в карте позже ${s.after}: второе занятие идёт после первого`);
+      else if (!(l.skills || []).some((k) => skillById.get(k)?.extra)) err(w, `у урока ${id} нет дополнительных навыков: второму занятию нечего объяснять`);
+    }
   }
   if (Number.isInteger(course.total) && pts.length !== course.total) err('course.json', `в карте ${pts.length} пунктов, а в курсе должно быть ${course.total} уроков (total): ${pts.length < course.total ? 'не хватает ' + (course.total - pts.length) : 'лишних ' + (pts.length - course.total)}`);
 

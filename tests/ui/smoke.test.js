@@ -1272,7 +1272,7 @@ ui('программа курса: блоки с уроками, тестиро�
   await open('/teacher/#/program');
   assert.ok(await waitFor('document.querySelectorAll("#tabs .tab").length === 7'), 'семь блоков');
   await evaluate('document.querySelector("[data-tab=html]").click()');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].map((b) => b.innerText.replace(/\\s+/g, " ").trim())'), ['HTML&CSS 15', 'Git & GitHub 4', 'JavaScript 24', 'TypeScript 6', 'React 18', 'Node.js 5', 'NestJS 16']);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].map((b) => b.innerText.replace(/\\s+/g, " ").trim())'), ['HTML&CSS 27', 'Git & GitHub 4', 'JavaScript 24', 'TypeScript 6', 'React 18', 'Node.js 5', 'NestJS 16']);
   // 26.11 (Кирилл: «убери весь ненужный текст. Чтобы у меня просто список уроков для учителя был, а справа две кнопки»): номер,
   // название и «Презентация» с «Об уроке»; ни этапов, ни описаний, ни объёма. У вводных «Старт» номер и раздел в названии
   assert.ok(await evaluate('!document.querySelector("#goal, .sk-stage, .pr-g, .pr-dot, #list .pr-lesson span")'), 'лишнего текста нет');
@@ -1281,6 +1281,9 @@ ui('программа курса: блоки с уроками, тестиро�
     ['1', 'Принципы HTML', ['Презентация', 'Об уроке']], ['2', 'Структура HTML-документа', ['Презентация', 'Об уроке']]]);
   assert.deepEqual(await evaluate(`[...document.querySelectorAll(".pr-lesson")].find((r) => r.querySelector("b").innerText === "Позиционирование").querySelector(".pr-acts").innerHTML.match(/href="[^"]+"/g)`),
     ['href="/kit/?l=html/11"', 'href="#/program/l/html/11"'], '«Презентация» открывает презентацию урока, «Об уроке» его страницу');
+  // 27.11 второй месяц HTML&CSS для растянутой группы: уроки 14–25, вторые занятия уроков 2–13, потом тестирование
+  assert.deepEqual(await evaluate(`(() => { const r = [...document.querySelectorAll(".pr-lesson")].find((x) => x.querySelector(".pr-n").innerText === "14"); return [r.querySelector("b").innerText, r.querySelector(".pr-acts a").getAttribute("href")]; })()`),
+    ['Структура HTML-документа, второе занятие', '/kit/?l=html/02&part=extra']);
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".pr-mark b")].map((b) => b.innerText)'), ['Тестирование 1. HTML&CSS', 'Повторение 1', 'Повторение 2'], 'после тестирования два урока повторения');
   assert.ok(await evaluate('[...document.querySelectorAll(".pr-row")].every((r) => r.getBoundingClientRect().height >= 44) && document.documentElement.scrollWidth <= innerWidth'), 'строки не ниже 44 точек, вбок не уезжает');
   // урок: обязательные всегда в занятии; дополнительный ставится галочкой, движок пересчитывает время; без слайдов поставить нечего

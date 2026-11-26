@@ -57,3 +57,7 @@ export function roadmap(pack, { start, days, used = [] } = {}) {
   const dates = start ? classDays(start, days, list.length) : [];
   return list.map((p, i) => ({ n: i + 1, ...p, week: Math.floor(i / pack.week) + 1, ...(dates[i] ? { date: dates[i] } : {}) }));
 }
+
+// Длина курса в занятиях: карта (уроки, тестирования, повторения, резерв) и вторые занятия растяжек, которые группа взяла.
+// stretched: список after растяжек группы ('html/13'). Обычный путь — карта; растянутая группа дольше на свои вторые занятия
+export const courseLength = (pack, stretched = []) => pack.roadmap.length + (pack.stretch || []).filter((s) => stretched.includes(s.after)).reduce((a, s) => a + s.lessons.length, 0);

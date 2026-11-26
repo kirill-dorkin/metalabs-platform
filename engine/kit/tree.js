@@ -76,6 +76,12 @@ export function program(pack) {
       cur = blocks.find((b) => b.id === tabOf(L.track));
       cur.lessons++;
       cur.points.push({ kind: 'lesson', id: L.id, name: L.name, title: L.title, ...(L.legacy ? { old: true } : {}), ...(L.intro ? { intro: true } : {}), ...(stage(L.id) ? { stage: stage(L.id) } : {}), core: L.skills.length - extra, extra, entry: entry(L.id).length });
+      // растяжка (pack.stretch): у растянутой группы после этого урока вторые занятия уроков, номера идут дальше (HTML&CSS #14…)
+      for (const s of (pack.stretch || []).filter((x) => x.after === L.id)) s.lessons.forEach((id, i) => {
+        const S = pack.lessons[id], n = L.n + i + 1;
+        cur.lessons++;
+        cur.points.push({ kind: 'second', id, n, name: S.name.replace(/#\d+$/, '#' + n), title: S.title });
+      });
     } else if (p.kind === 'reserve') reserve++;
     else if (cur) { seen[p.kind + p.exam] = (seen[p.kind + p.exam] || 0) + 1; cur.points.push({ kind: p.kind, exam: p.exam, title: pack.exams[p.exam]?.title || p.exam, ...(p.kind === 'review' ? { n: seen[p.kind + p.exam] } : {}) }); }
   }

@@ -258,6 +258,9 @@ test('проверка пакета: паспорт и карта', () => {
   has(broken((s) => { s.course.lesson.practiceMin = 80; }), 'на презентацию не остаётся времени');
   has(broken((s) => { s.course.total = 105; }), 'в карте 5 пунктов, а в курсе должно быть 105 уроков (total): не хватает 100');
   has(broken((s) => { s.course.memory.days = [21, 7]; }), 'memory.days');
+  // растяжка: второе занятие только у урока раньше в карте и с дополнительными навыками (27.11)
+  has(broken((s) => { s.course.stretch = [{ after: 'tea/01', lessons: ['tea/02'] }]; }), 'стоит в карте позже tea/01');
+  has(broken((s) => { s.course.stretch = [{ after: 'tea/09', lessons: ['tea/01'] }]; }), 'урока tea/09 нет в карте');
   has(broken((s) => { s.course.roadmap = ['tea/01..02', 'exam t1', 'reserve 2']; }), 'сразу после него в карте нужен урок повторения');
   has(broken((s) => { s.course.roadmap = ['tea/01', 'exam t1', 'review t1', 'tea/02', 'reserve 1']; }), 'проверяет урок tea/02, а он идёт после тестирования');
   has(broken((s) => { s.course.roadmap[0] = 'tea/01'; s.course.total = 4; }), 'урока нет в карте курса');
