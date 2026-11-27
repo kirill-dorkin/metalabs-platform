@@ -1,0 +1,13 @@
+step(1);
+const gf = $$('head link[rel="stylesheet"]').map((l) => l.getAttribute('href') || '').find((h) => /fonts\.googleapis\.com/.test(h)) || '';
+log('шрифт подключён: ' + ((/family=([^:&]+)/.exec(gf) || [])[1] || 'нет'));
+step(2);
+const ff = css('body', 'font-family');
+log('шрифт страницы: ' + (/lora/.test(ff) ? 'Lora' : ff) + ' · запасной: ' + (/(^|,)\s*serif\s*$/.test(ff) ? 'serif' : 'нет'));
+step(3);
+log('высота строки: ' + css('body', 'line-height'));
+step(4);
+log('колонка: ' + css('aside', 'background-color'));
+step(5);
+log('мест нет: ' + text('.full h3') + ' · ' + css('.full', 'opacity'));
+log('полупрозрачных блоков: ' + $$('body *').filter((e) => css(e, 'opacity') !== '—').length);

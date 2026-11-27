@@ -1,0 +1,47 @@
+/*
+  ═══════════════════════════════════════════════════════
+  style.css · стили кофейни
+  ═══════════════════════════════════════════════════════
+  Оформление уже готово. Сегодня пишем шаги 3–5
+  внизу файла, под комментарием каждого шага.
+*/
+
+/* готово: оформление лендинга */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; color: #2e2118; background: #fbf7f2; line-height: 1.5; }
+header { background: #3b2416; color: #ffffff; padding: 40px 32px; }
+header h1 { margin: 0 0 8px; }
+nav a { color: #ffffff; margin-right: 16px; }
+main { max-width: 820px; margin: 0 auto; padding: 24px 32px; }
+section { padding: 20px 0; }
+img { max-width: 100%; height: auto; }
+figure { max-width: 360px; margin: 0 0 16px; background: #ffffff; border-radius: 16px; }
+figure img { display: block; }
+figcaption { padding: 10px 14px; }
+#hours ul { height: 100px; margin: 0; padding: 8px 32px; background: #ffffff; border-radius: 12px; }
+
+/*
+  ── ШАГ 3 · КРУГЛЫЕ УГЛЫ ──
+  Что: у карточек напитков углы круглые, а картинки
+       торчат острыми. Обрежьте их по карточке.
+  Проверьте: у всех трёх карточек 4 круглых угла.
+*/
+
+
+/*
+  ── ШАГ 4 · ФОН ШАПКИ ──
+  Что: шапке фоном картинку img/beans.svg на весь
+       блок, без повторов.
+  Проверьте: в шапке кофейные зёрна, белый текст
+             читается.
+*/
+
+
+/*
+  ── ШАГ 5 · ЧАСЫ РАБОТЫ ──
+  Что: дни недели не влезают в белый блок высотой
+       100px. Сделайте прокрутку.
+  Проверьте: все 7 дней можно прочитать, прокручивая
+             блок.
+*/
+

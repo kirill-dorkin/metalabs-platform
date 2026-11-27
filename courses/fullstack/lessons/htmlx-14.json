@@ -3,10 +3,10 @@
   "track": "html",
   "name": "HTML&CSS #14",
   "title": "План лендинга и разделы",
-  "cover": {"goals": ["Составить план сайта до кода", "Разметить статью и боковую колонку", "Сделать ссылку на раздел той же страницы", "Записать путь от корня сайта", "Оформить список терминов с объяснениями"]},
   "hw": "План лендинга",
-  "draft": true,
   "skills": ["html.site.map", "html.article-aside", "html.link.anchor", "html.path.root", "html.dl"],
-  "practice": [],
-  "items": []
+  "deck": "htmlx/14",
+  "practice": ["legacy"],
+  "topics": {"map": ["html.site.map"], "blocks": ["html.article-aside"], "anchor": ["html.link.anchor"], "root": ["html.path.root"], "dl": ["html.dl"]},
+  "quiz": {"first-step": "html.site.map", "home-name": "html.site.map", "review-tag": "html.article-aside", "side-tag": "html.article-aside", "anchor-href": "html.link.anchor", "anchor-id": "html.link.anchor", "root-file": "html.path.root", "dl-pair": "html.dl"}
 }

@@ -1278,6 +1278,18 @@ const ART = {
           : '<circle cx="' + cx + '" cy="' + cy + '" r="22" fill="' + PAPER + '" stroke="#d9b98a" stroke-width="3" stroke-dasharray="6 5"/>'; }).join('')
       + '</svg>'; },
   // редактор кода: строка с ошибкой подчёркнута волной, рядом короткая подсказка редактора; ok — строка верная, волна и подсказка зелёные
+  // картина в рамке (27.11, HTML&CSS #15 «Картинки, подписи и фон»): caption — табличка под картиной, как в музее (figure и figcaption);
+  // wall — узор обоев за картиной: украшение, которое не подписывают и не разглядывают (фон блока);
+  // glass — полоса тонированного стекла с надписью поверх картины: сквозь неё видны горы (#16, rgba);
+  // faded — выцветший плакат: бледный целиком, с табличкой (#16, opacity)
+  frame: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+    + (o.wall ? '<g fill="#8a6fd8" fill-opacity=".18">' + [...Array(40)].map((_, i) => '<circle cx="' + (20 + (i % 10) * 40) + '" cy="' + (22 + Math.floor(i / 10) * 64 + (i % 2) * 32) + '" r="7"/>').join('') + '</g>' : '')
+    + '<g' + (o.faded ? ' opacity=".4"' : '') + '>'
+    + '<rect x="122" y="27" width="170" height="130" rx="6" style="fill:' + SHADOW + '"/><rect x="115" y="20" width="170" height="130" rx="6" fill="#b98552"/>'
+    + '<rect x="129" y="34" width="142" height="102" fill="#c7e6ff"/><polygon points="129,110 165,70 190,95 220,60 271,110" fill="#7d8698"/><rect x="129" y="108" width="142" height="28" fill="#3d8fc4"/><circle cx="246" cy="56" r="11" fill="#f2b84b"/>'
+    + (o.glass ? '<rect x="129" y="68" width="142" height="34" fill="#ffffff" fill-opacity=".55"/>' + svgT(200, 92, o.glass, { size: 18, w: 800, anchor: 'middle' }) : '')
+    + (o.caption ? '<rect x="129" y="179" width="156" height="44" rx="8" style="fill:' + SHADOW + '"/><rect x="122" y="172" width="156" height="44" rx="8" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/>' + svgT(200, 200, o.caption, { size: 16, w: 700, anchor: 'middle' }) : '')
+    + '</g></svg>',
   editor: (o) => { const lines = o.lines || ['let price: number = 250;', 'price = "дорого";'], bad = o.bad || [2, 8, 16], mark = o.ok ? '#2fa77d' : REDC;
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
       + '<rect x="27" y="35" width="356" height="196" rx="16" style="fill:' + SHADOW + '"/><rect x="20" y="28" width="356" height="196" rx="16" fill="' + PAPER + '"/>'

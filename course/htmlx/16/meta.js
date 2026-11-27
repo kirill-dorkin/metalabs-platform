@@ -1,0 +1,1 @@
+window.LESSON = {"track":"html","n":16,"title":"Шрифты и цвета","materials":{"joint":{"title":"Вместе: шрифт и цвета турбазы «Берег»","files":["index.html","style.css","img/"]},"solo":{"title":"Самостоятельно: курсы гитары «Аккорд»","files":["index.html","style.css"]},"homework":{"title":"Домашнее задание: шрифт и палитра мастерской","files":["index.html","style.css"]}}};

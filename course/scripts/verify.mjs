@@ -259,6 +259,7 @@ function runMarkup(solDir, checkFile) {
     here = path.dirname(file);
     let cssText = '';
     for (const l of doc.querySelectorAll('link[rel="stylesheet"]')) {
+      if (/^([a-z]+:)?\/\//i.test(l.getAttribute('href') || '')) continue; // внешний адрес (шрифт Google Fonts): не файл решения
       const f = path.join(here, l.getAttribute('href') || '');
       if (fs.existsSync(f)) cssText += fs.readFileSync(f, 'utf8') + '\n';
       else out.push('!! не найден файл стилей ' + l.getAttribute('href'));
@@ -298,7 +299,7 @@ function runMarkup(solDir, checkFile) {
 let failed = 0, checked = 0;
 for (const track of fs.readdirSync(ROOT)) {
   const tdir = path.join(ROOT, track);
-  if (!fs.statSync(tdir).isDirectory() || !/^(html|git|js|ts|react|node|nest)$/.test(track)) continue;
+  if (!fs.statSync(tdir).isDirectory() || !/^(html|htmlx|git|js|ts|react|node|nest)$/.test(track)) continue;
   for (const n of fs.readdirSync(tdir).sort()) {
     const id = track + '/' + n;
     if (only && id !== only) continue;
@@ -331,7 +332,7 @@ for (const track of fs.readdirSync(ROOT)) {
         } else console.log('✓ ' + id + ' ' + part + ' — ' + want.length + ' строк');
         continue;
       }
-      if (track === 'html' || track === 'git') {
+      if (track === 'html' || track === 'htmlx' || track === 'git') {
         const solDir = path.join(tdir, n, 'teacher', part + '-solution');
         const checkFile = path.join(tdir, n, 'teacher', part + '-check.js');
         if (!fs.existsSync(mdir) || !fs.existsSync(solDir)) continue;

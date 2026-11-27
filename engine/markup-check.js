@@ -29,6 +29,7 @@ export function runMarkup(files, checkSrc, { timeout = 1500 } = {}) {
     let cssText = '';
     for (const l of doc.querySelectorAll('link[rel="stylesheet"]')) {
       const href = String(l.getAttribute('href') || '').split(/[?#]/)[0];
+      if (/^([a-z]+:)?\/\//i.test(href)) continue; // внешний адрес (шрифт Google Fonts, HTML&CSS #16): не файл ученика
       const f = P.normalize(P.join(here, href));
       if (has(f)) cssText += files[f] + '\n';
       else notes.push('Не найден файл стилей «' + href + '» — проверьте href в <link>');

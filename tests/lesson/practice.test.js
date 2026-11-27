@@ -12,6 +12,7 @@ import { startServer } from './helpers.js';
 import * as att from '../../server/services/attendance.js';
 import * as practice from '../../server/services/practice.js';
 import { readZip, projectRoot } from '../../server/zip.js';
+import { runMarkup } from '../../engine/markup-check.js';
 
 const C = new URL('../../course/html/13/', import.meta.url).pathname;
 const SCHOOL = '77.88.1.10';
@@ -133,6 +134,18 @@ test('автопроверка практики: эталон ✓, загото�
     // нет автопроверки
     assert.equal((await call('POST', '/api/practice/nest/01/joint/check', { files: { 'index.html': 'x' } })).status, 404);
   } finally { server.close(); }
+});
+
+test('шрифт из Google Fonts (HTML&CSS #16): ссылка на внешний адрес не «не найден файл стилей», свой style.css читается', () => {
+  const page = '<!doctype html><html><head><link rel="preconnect" href="https://fonts.googleapis.com">'
+    + '<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap" rel="stylesheet">'
+    + '<link rel="stylesheet" href="//cdn.example.com/a.css"><link rel="stylesheet" href="style.css"></head><body><p>Берег</p></body></html>';
+  const r = runMarkup({ 'index.html': page, 'style.css': 'p { font-family: "Nunito", sans-serif; }' }, "log(css('p', 'font-family'))");
+  assert.deepEqual(r.notes, []);
+  assert.equal(r.lines[0].text, '"nunito", sans-serif'); // значения CSS проверка сравнивает маленькими буквами
+  // свой файл стилей по-прежнему ищется: опечатка в href — подсказка
+  const miss = runMarkup({ 'index.html': page.replace('href="style.css"', 'href="styles.css"'), 'style.css': '' }, "log('x')");
+  assert.ok(miss.notes.some((n) => /Не найден файл стилей «styles\.css»/.test(n)), miss.notes.join(' | '));
 });
 
 test('все практики HTML&CSS: эталон проходит все шаги, заготовка — нет', async () => {

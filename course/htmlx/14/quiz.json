@@ -1,0 +1,43 @@
+{
+  "skills": {
+    "map": "План сайта",
+    "blocks": "article и aside",
+    "anchor": "Якорь",
+    "root": "Путь от корня",
+    "dl": "Список dl"
+  },
+  "questions": [
+    { "id": "first-step", "skill": "map", "slide": "map", "type": "single",
+      "text": "С чего начинают сайт из нескольких страниц?",
+      "options": ["Со схемы страниц, папок и разделов", "С index.html и самого кода", "С выбора цветов и шрифтов", "С копии похожего чужого сайта"],
+      "correct": 0, "explain": "С планом сразу видно, какие нужны файлы, пути и пункты меню." },
+    { "id": "home-name", "skill": "map", "slide": "map", "type": "single",
+      "text": "Как назвать главную страницу лендинга?",
+      "options": ["index.html", "main.html", "landing.html", "Главная.html"],
+      "correct": 0, "explain": "Сервер сам открывает index.html, когда в адресе нет имени файла." },
+    { "id": "review-tag", "skill": "blocks", "slide": "article", "type": "single",
+      "text": "Отзыв гостя можно вынуть со страницы, и он останется понятным. Какой тег?",
+      "options": ["article", "section", "aside", "div"],
+      "correct": 0, "explain": "Самостоятельный блок это article." },
+    { "id": "side-tag", "skill": "blocks", "slide": "article", "type": "single",
+      "text": "Блок «Погода на озере» стоит сбоку от главного. Какой тег?",
+      "options": ["aside", "article", "nav", "footer"],
+      "correct": 0, "explain": "Дополнительный блок рядом с главным это aside." },
+    { "id": "anchor-href", "skill": "anchor", "slide": "anchor", "type": "single",
+      "text": "У раздела id=\"faq\". Какая ссылка прокрутит к нему?",
+      "options": ["<a href=\"#faq\">", "<a href=\"faq\">", "<a href=\"faq.html\">", "<a id=\"#faq\">"],
+      "correct": 0, "explain": "В ссылке имя с решёткой: #faq." },
+    { "id": "anchor-id", "skill": "anchor", "slide": "anchor", "type": "single",
+      "text": "Нажимаем «Цены», а страница не прокручивается. В коде <section id=\"#prices\">. Что не так?",
+      "options": ["В id лишняя решётка", "Нужен второй id", "Ссылка должна быть в nav", "Раздел должен быть article"],
+      "correct": 0, "explain": "Решётку пишут только в ссылке, в id имя без неё." },
+    { "id": "root-file", "skill": "root", "slide": "root", "type": "single",
+      "text": "Страницу открыли двойным нажатием, картинка /img/logo.svg пропала. Почему?",
+      "options": ["Без сервера слеш ведёт в корень диска", "Файлы svg нужно открывать иначе", "Логотип должен лежать рядом", "Нужно добавить https:// в путь"],
+      "correct": 0, "explain": "Путь со слеша считают от корня: без сервера это диск компьютера." },
+    { "id": "dl-pair", "skill": "dl", "slide": "dl", "type": "single",
+      "text": "В каком теге пишут ответ на вопрос в списке dl?",
+      "options": ["dd", "dt", "li", "p"],
+      "correct": 0, "explain": "dt это слово или вопрос, dd объяснение или ответ." }
+  ]
+}

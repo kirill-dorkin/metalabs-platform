@@ -1,0 +1,10 @@
+step(1);
+log('меню: ' + $$('nav a').map((a) => a.getAttribute('href')).join(' '));
+const missing = $$('nav a').filter((a) => !/^#./.test(a.getAttribute('href') || '') || !$(a.getAttribute('href'))).length;
+log('ссылок без раздела: ' + missing);
+step(2);
+log('карточка: ' + text('#teacher article h3'));
+step(3);
+log('цен: ' + count('#prices dt') + ' · ' + $$('#prices dd').map((d) => d.textContent.trim()).join(', '));
+step(4);
+log('сбоку: ' + text('aside h2'));

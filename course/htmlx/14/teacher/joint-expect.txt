@@ -1,0 +1,20 @@
+в шапке: Турбаза Берег
+ссылок в меню: 4
+меню: #about #rooms #reviews #faq
+разделы: about rooms reviews faq
+домиков: 3
+отзывов: 2
+гости: Айгерим, Бакыт
+вопросов: 3 · ответов: 3
+сбоку: Сегодня на озере
+ссылок без раздела: 0
+body
+· header
+· · h1
+· · nav
+· main
+· · section
+· · section
+· · section
+· · section
+· aside

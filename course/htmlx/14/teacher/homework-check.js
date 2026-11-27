@@ -1,0 +1,12 @@
+step(1);
+log('в шапке: ' + text('header h1') + ' · ссылок: ' + count('nav a'));
+step(2);
+log('о мастерской: ' + text('#about h2'));
+step(3);
+log('мастер-классы: ' + $$('#classes article h3').map((h) => h.textContent.trim()).join(', '));
+step(4);
+log('вопросов: ' + count('#faq dt') + ' · ответов: ' + count('#faq dd'));
+step(5);
+log('сбоку: ' + text('aside h2'));
+const missing = $$('nav a').filter((a) => !/^#./.test(a.getAttribute('href') || '') || !$(a.getAttribute('href'))).length;
+log('ссылок без раздела: ' + missing);

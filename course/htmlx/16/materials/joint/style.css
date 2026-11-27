@@ -1,0 +1,65 @@
+/*
+  ═══════════════════════════════════════════════════════
+  style.css · стили лендинга
+  ═══════════════════════════════════════════════════════
+  Оформление уже готово. Сегодня пишем шаги 2–5
+  внизу файла, под комментарием каждого шага.
+*/
+
+/* готово: оформление уроков 14 и 15 (высоту строки убрали: это шаг 3) */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: Arial, sans-serif; color: #1f2d3a; background: #f4f8fb; }
+header { background: #1d5c7a; color: #ffffff; padding: 40px 32px; background-image: url("img/night.svg"); background-size: cover; }
+header h1 { margin: 0 0 12px; }
+nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 10px 16px; border-radius: 10px; }
+nav a { color: #ffffff; text-decoration: none; font-weight: bold; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 32px; }
+section { padding: 24px 0; border-bottom: 1px solid #d6e4ec; }
+article { background: #ffffff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+article h3 { margin: 0 0 4px; }
+dt { font-weight: bold; margin-top: 12px; }
+dd { margin: 4px 0 0 20px; }
+aside { max-width: 860px; margin: 0 auto 32px; padding: 16px 32px; background: #d9eef7; border-radius: 12px; }
+aside ul { height: 96px; margin: 0; padding-left: 20px; overflow: auto; }
+img { max-width: 100%; height: auto; }
+figure { max-width: 420px; margin: 0 0 16px; background: #ffffff; border-radius: 16px; overflow: hidden; }
+figure img { display: block; }
+figcaption { padding: 10px 14px; }
+
+/*
+  ── ШАГ 2 · НАЗВАТЬ ШРИФТ ──
+  Что: правило для body: font-family "Nunito", а в
+       конце запасной sans-serif.
+  Проверьте: весь текст новым круглым шрифтом, буквы
+             «ж» и «д» тоже.
+*/
+
+
+/*
+  ── ШАГ 3 · ВЫСОТА СТРОКИ ──
+  Что: правило для body: line-height: 1.6.
+  Проверьте: длинный ответ «Маршрутка из Бишкека…»
+             сузьте окно: строки с воздухом, не
+             слипаются.
+*/
+
+
+/*
+  ── ШАГ 4 · ПОЛОСА МЕНЮ ──
+  Что: правило для nav ul: фон белый с прозрачностью
+       0.2 (background-color и rgba).
+  Проверьте: под ссылками меню светлая полоса,
+             сквозь неё видно ночное озеро, ссылки
+             яркие.
+*/
+
+
+/*
+  ── ШАГ 5 · ЮРТА ЗАКРЫТА ──
+  Что: у карточки юрты в index.html есть class="closed".
+       Правило для .closed: opacity: 0.5.
+  Проверьте: карточка юрты бледная целиком: и фото, и
+             подпись «закрыта до июня».
+*/
+

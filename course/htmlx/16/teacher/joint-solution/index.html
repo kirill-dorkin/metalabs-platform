@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Турбаза Берег · Иссык-Куль</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!--
+    ═══════════════════════════════════════════════════════
+    HTML&CSS #16 · Практика вместе · Шрифт и цвета турбазы
+    ═══════════════════════════════════════════════════════
+    Продолжаем лендинг с урока 15: разделы и картинки уже
+    есть. Сегодня свой шрифт, удобные строки и прозрачность.
+    Шаг 1 в head этого файла, шаги 2–5 в style.css, шаг 6
+    в конце этого файла.
+    После шага: Ctrl+S → F5 → сверить по «Проверьте:».
+  -->
+
+  <header>
+    <h1>Турбаза Берег</h1>
+    <nav>
+      <ul>
+        <li><a href="#about">О нас</a></li>
+        <li><a href="#rooms">Домики</a></li>
+        <li><a href="#reviews">Отзывы</a></li>
+        <li><a href="#faq">Вопросы</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section id="about">
+      <h2>О нас</h2>
+      <p>Домики на берегу Иссык-Куля, 50 метров до воды.</p>
+      <img src="img/lake.svg" alt="Озеро Иссык-Куль" width="600" height="400">
+    </section>
+
+    <section id="rooms">
+      <h2>Домики</h2>
+      <figure>
+        <img src="img/house.svg" alt="Домик у воды" width="600" height="400">
+        <figcaption>Домик у воды · 4 места</figcaption>
+      </figure>
+      <figure>
+        <img src="img/garden.svg" alt="Домик в саду" width="600" height="400">
+        <figcaption>Домик в саду · 2 места</figcaption>
+      </figure>
+      <figure class="closed">
+        <img src="img/yurt.svg" alt="Юрта" width="600" height="400">
+        <figcaption>Юрта · 6 мест · закрыта до июня</figcaption>
+      </figure>
+    </section>
+
+    <section id="reviews">
+      <h2>Отзывы</h2>
+      <article>
+        <h3>Айгерим</h3>
+        <p>Чистая вода и тишина.</p>
+      </article>
+      <article>
+        <h3>Бакыт</h3>
+        <p>Дети не хотели уезжать.</p>
+      </article>
+    </section>
+
+    <section id="faq">
+      <h2>Вопросы</h2>
+      <dl>
+        <dt>Можно с собакой?</dt>
+        <dd>Да, в домиках в саду.</dd>
+        <dt>Есть ли завтрак?</dt>
+        <dd>Да, с 8:00 до 10:00.</dd>
+        <dt>Как добраться?</dt>
+        <dd>Маршрутка из Бишкека до Чолпон-Аты.</dd>
+      </dl>
+    </section>
+  </main>
+
+  <aside>
+    <h2>Сегодня на озере</h2>
+    <p>Вода +21°, ветер слабый. Прогноз на неделю:</p>
+    <ul>
+      <li>Пн · +24°, солнце</li>
+      <li>Вт · +23°, солнце</li>
+      <li>Ср · +20°, облачно</li>
+      <li>Чт · +19°, дождь</li>
+      <li>Пт · +22°, солнце</li>
+      <li>Сб · +25°, солнце</li>
+      <li>Вс · +24°, ветер</li>
+    </ul>
+  </aside>
+</body>
+</html>

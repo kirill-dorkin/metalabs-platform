@@ -3,10 +3,10 @@
   "track": "html",
   "name": "HTML&CSS #16",
   "title": "Шрифты и цвета",
-  "cover": {"goals": ["Подключить шрифт из Google Fonts", "Настроить высоту строки для чтения", "Задать прозрачный цвет", "Сделать блок полупрозрачным"]},
   "hw": "Шрифты и палитра лендинга",
-  "draft": true,
   "skills": ["css.fonts.google", "css.line-height", "css.color.rgba", "css.opacity"],
-  "practice": [],
-  "items": []
+  "deck": "htmlx/16",
+  "practice": ["legacy"],
+  "topics": {"font": ["css.fonts.google"], "lh": ["css.line-height"], "rgba": ["css.color.rgba"], "opacity": ["css.opacity"]},
+  "quiz": {"font-where": "css.fonts.google", "font-family": "css.fonts.google", "lh-number": "css.line-height", "lh-mean": "css.line-height", "rgba-alpha": "css.color.rgba", "rgba-white": "css.color.rgba", "opacity-what": "css.opacity", "opacity-bg": "css.opacity"}
 }

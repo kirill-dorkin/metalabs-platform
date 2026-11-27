@@ -1,0 +1,23 @@
+/*
+  ═══════════════════════════════════════════════════════
+  style.css · стили лендинга
+  ═══════════════════════════════════════════════════════
+  Сегодня пишем только разметку в index.html:
+  оформление уже готово.
+*/
+
+/* готово: оформление лендинга */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: Arial, sans-serif; color: #1f2d3a; background: #f4f8fb; line-height: 1.5; }
+header { background: #1d5c7a; color: #ffffff; padding: 20px 32px; }
+header h1 { margin: 0 0 8px; }
+nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; }
+nav a { color: #ffffff; text-decoration: none; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 32px; }
+section { padding: 24px 0; border-bottom: 1px solid #d6e4ec; }
+article { background: #ffffff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+article h3 { margin: 0 0 4px; }
+dt { font-weight: bold; margin-top: 12px; }
+dd { margin: 4px 0 0 20px; }
+aside { max-width: 860px; margin: 0 auto 32px; padding: 16px 32px; background: #d9eef7; border-radius: 12px; }

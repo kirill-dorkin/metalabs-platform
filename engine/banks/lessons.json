@@ -1796,6 +1796,409 @@
    ]
   },
   {
+   "id": "htmlx/14",
+   "track": "htmlx",
+   "n": 14,
+   "title": "HTML&CSS #14. План лендинга и разделы",
+   "skills": {
+    "map": "План сайта",
+    "blocks": "article и aside",
+    "anchor": "Якорь",
+    "root": "Путь от корня",
+    "dl": "Список dl"
+   },
+   "questions": [
+    {
+     "id": "first-step",
+     "skill": "map",
+     "slide": 6,
+     "type": "single",
+     "text": "С чего начинают сайт из нескольких страниц?",
+     "options": [
+      "Со схемы страниц, папок и разделов",
+      "С index.html и самого кода",
+      "С выбора цветов и шрифтов",
+      "С копии похожего чужого сайта"
+     ],
+     "correct": 0,
+     "explain": "С планом сразу видно, какие нужны файлы, пути и пункты меню."
+    },
+    {
+     "id": "home-name",
+     "skill": "map",
+     "slide": 6,
+     "type": "single",
+     "text": "Как назвать главную страницу лендинга?",
+     "options": [
+      "index.html",
+      "main.html",
+      "landing.html",
+      "Главная.html"
+     ],
+     "correct": 0,
+     "explain": "Сервер сам открывает index.html, когда в адресе нет имени файла."
+    },
+    {
+     "id": "review-tag",
+     "skill": "blocks",
+     "slide": 9,
+     "type": "single",
+     "text": "Отзыв гостя можно вынуть со страницы, и он останется понятным. Какой тег?",
+     "options": [
+      "article",
+      "section",
+      "aside",
+      "div"
+     ],
+     "correct": 0,
+     "explain": "Самостоятельный блок это article."
+    },
+    {
+     "id": "side-tag",
+     "skill": "blocks",
+     "slide": 9,
+     "type": "single",
+     "text": "Блок «Погода на озере» стоит сбоку от главного. Какой тег?",
+     "options": [
+      "aside",
+      "article",
+      "nav",
+      "footer"
+     ],
+     "correct": 0,
+     "explain": "Дополнительный блок рядом с главным это aside."
+    },
+    {
+     "id": "anchor-href",
+     "skill": "anchor",
+     "slide": 12,
+     "type": "single",
+     "text": "У раздела id=\"faq\". Какая ссылка прокрутит к нему?",
+     "options": [
+      "<a href=\"#faq\">",
+      "<a href=\"faq\">",
+      "<a href=\"faq.html\">",
+      "<a id=\"#faq\">"
+     ],
+     "correct": 0,
+     "explain": "В ссылке имя с решёткой: #faq."
+    },
+    {
+     "id": "anchor-id",
+     "skill": "anchor",
+     "slide": 12,
+     "type": "single",
+     "text": "Нажимаем «Цены», а страница не прокручивается. В коде <section id=\"#prices\">. Что не так?",
+     "options": [
+      "В id лишняя решётка",
+      "Нужен второй id",
+      "Ссылка должна быть в nav",
+      "Раздел должен быть article"
+     ],
+     "correct": 0,
+     "explain": "Решётку пишут только в ссылке, в id имя без неё."
+    },
+    {
+     "id": "root-file",
+     "skill": "root",
+     "slide": 15,
+     "type": "single",
+     "text": "Страницу открыли двойным нажатием, картинка /img/logo.svg пропала. Почему?",
+     "options": [
+      "Без сервера слеш ведёт в корень диска",
+      "Файлы svg нужно открывать иначе",
+      "Логотип должен лежать рядом",
+      "Нужно добавить https:// в путь"
+     ],
+     "correct": 0,
+     "explain": "Путь со слеша считают от корня: без сервера это диск компьютера."
+    },
+    {
+     "id": "dl-pair",
+     "skill": "dl",
+     "slide": 18,
+     "type": "single",
+     "text": "В каком теге пишут ответ на вопрос в списке dl?",
+     "options": [
+      "dd",
+      "dt",
+      "li",
+      "p"
+     ],
+     "correct": 0,
+     "explain": "dt это слово или вопрос, dd объяснение или ответ."
+    }
+   ]
+  },
+  {
+   "id": "htmlx/15",
+   "track": "htmlx",
+   "n": 15,
+   "title": "HTML&CSS #15. Картинки, подписи и фон",
+   "skills": {
+    "size": "Размеры картинки",
+    "figure": "Картинка с подписью",
+    "bg": "Картинка фоном",
+    "overflow": "Что не поместилось"
+   },
+   "questions": [
+    {
+     "id": "size-why",
+     "skill": "size",
+     "slide": 6,
+     "type": "single",
+     "text": "Зачем картинке атрибуты width и height?",
+     "options": [
+      "Браузер заранее оставит ей место",
+      "Картинка загрузится быстрее",
+      "Без них картинка не покажется",
+      "Так её найдёт поисковик"
+     ],
+     "correct": 0,
+     "explain": "С размерами браузер оставляет место до загрузки: текст под картинкой не прыгает."
+    },
+    {
+     "id": "size-px",
+     "skill": "size",
+     "slide": 6,
+     "type": "single",
+     "text": "Как правильно записать ширину картинки в атрибуте?",
+     "options": [
+      "width=\"600\"",
+      "width=\"600px\"",
+      "width: 600",
+      "width=\"600 px\""
+     ],
+     "correct": 0,
+     "explain": "В атрибуте только число: это пиксели."
+    },
+    {
+     "id": "figure-tag",
+     "skill": "figure",
+     "slide": 9,
+     "type": "single",
+     "text": "Фото домика и подпись «Домик у воды» под ним. Какой тег объединяет их?",
+     "options": [
+      "figure",
+      "section",
+      "article",
+      "aside"
+     ],
+     "correct": 0,
+     "explain": "figure связывает картинку и подпись, сама подпись лежит в figcaption."
+    },
+    {
+     "id": "figure-alt",
+     "skill": "figure",
+     "slide": 9,
+     "type": "single",
+     "text": "Чем подпись figcaption отличается от alt?",
+     "options": [
+      "Подпись видят все, alt описывает картинку",
+      "Ничем, это одно и то же",
+      "alt видят все, подпись только поисковик",
+      "Подпись нужна, только если нет alt"
+     ],
+     "correct": 0,
+     "explain": "figcaption видна всем под картинкой. alt нужен тем, кто картинку не видит."
+    },
+    {
+     "id": "bg-when",
+     "skill": "bg",
+     "slide": 12,
+     "type": "single",
+     "text": "Какую картинку правильно поставить фоном в CSS?",
+     "options": [
+      "Узор волн за заголовком",
+      "Схему проезда к турбазе",
+      "Логотип турбазы в шапке",
+      "Фото домика с ценой"
+     ],
+     "correct": 0,
+     "explain": "Фоном ставят украшение: у фона нет alt, а схему, логотип и фото домика должны понять все."
+    },
+    {
+     "id": "bg-size",
+     "skill": "bg",
+     "slide": 12,
+     "type": "single",
+     "text": "Фон шапки повторяется плиткой. Что дописать, чтобы одна картинка закрыла весь блок?",
+     "options": [
+      "background-size: cover;",
+      "background-image: cover;",
+      "overflow: hidden;",
+      "width: 100%;"
+     ],
+     "correct": 0,
+     "explain": "cover растягивает картинку на весь блок без искажения, лишнее обрезается."
+    },
+    {
+     "id": "overflow-scroll",
+     "skill": "overflow",
+     "slide": 15,
+     "type": "single",
+     "text": "Отзывы не влезают в блок высотой 200px, а прочитать нужно все. Что написать блоку?",
+     "options": [
+      "overflow: auto;",
+      "overflow: hidden;",
+      "overflow: visible;",
+      "height: 0;"
+     ],
+     "correct": 0,
+     "explain": "auto добавит прокрутку. hidden обрежет отзывы, visible оставит их вылезать наружу."
+    },
+    {
+     "id": "overflow-corners",
+     "skill": "overflow",
+     "slide": 15,
+     "type": "single",
+     "text": "У карточки круглые углы, а картинка в ней торчит острыми. Что поможет?",
+     "options": [
+      "overflow: hidden у карточки",
+      "overflow: auto у картинки",
+      "background-size у карточки",
+      "height: auto у картинки"
+     ],
+     "correct": 0,
+     "explain": "hidden обрезает всё, что выходит за края карточки, в том числе углы картинки."
+    }
+   ]
+  },
+  {
+   "id": "htmlx/16",
+   "track": "htmlx",
+   "n": 16,
+   "title": "HTML&CSS #16. Шрифты и цвета",
+   "skills": {
+    "font": "Шрифт из Google Fonts",
+    "lh": "Высота строки",
+    "rgba": "Прозрачный цвет",
+    "opacity": "Полупрозрачность"
+   },
+   "questions": [
+    {
+     "id": "font-where",
+     "skill": "font",
+     "slide": 6,
+     "type": "single",
+     "text": "Куда вставляют строку link со шрифтом из Google Fonts?",
+     "options": [
+      "В head страницы",
+      "В конец body",
+      "В файл style.css",
+      "В тег title"
+     ],
+     "correct": 0,
+     "explain": "Подключения внешних файлов стоят в head, рядом с файлом стилей."
+    },
+    {
+     "id": "font-family",
+     "skill": "font",
+     "slide": 6,
+     "type": "single",
+     "text": "Шрифт Nunito подключён в head, а текст прежний. Что забыли?",
+     "options": [
+      "Назвать шрифт в font-family",
+      "Скачать шрифт на компьютер",
+      "Перезагрузить страницу дважды",
+      "Переименовать файл style.css"
+     ],
+     "correct": 0,
+     "explain": "Подключить мало: шрифт называют в font-family."
+    },
+    {
+     "id": "lh-number",
+     "skill": "lh",
+     "slide": 9,
+     "type": "single",
+     "text": "Какая запись высоты строки подстроится под любой размер шрифта?",
+     "options": [
+      "line-height: 1.6;",
+      "line-height: 24px;",
+      "height: 1.6;",
+      "line-height: 160;"
+     ],
+     "correct": 0,
+     "explain": "Число без единиц умножается на размер шрифта элемента."
+    },
+    {
+     "id": "lh-mean",
+     "skill": "lh",
+     "slide": 9,
+     "type": "single",
+     "text": "Шрифт 20px, line-height: 1.5. Какая получится высота строки?",
+     "options": [
+      "30px",
+      "21.5px",
+      "1.5px",
+      "20px"
+     ],
+     "correct": 0,
+     "explain": "1.5 это полторы высоты шрифта: 20 × 1.5 = 30px."
+    },
+    {
+     "id": "rgba-alpha",
+     "skill": "rgba",
+     "slide": 12,
+     "type": "single",
+     "text": "Что значит последнее число в rgba(0, 0, 0, 0.4)?",
+     "options": [
+      "Прозрачность цвета",
+      "Количество чёрного",
+      "Толщину рамки",
+      "Размер в пикселях"
+     ],
+     "correct": 0,
+     "explain": "Четвёртое число это прозрачность от 0 до 1."
+    },
+    {
+     "id": "rgba-white",
+     "skill": "rgba",
+     "slide": 12,
+     "type": "single",
+     "text": "Какая запись даст полупрозрачный белый?",
+     "options": [
+      "rgba(255, 255, 255, 0.5)",
+      "rgba(0, 0, 0, 0.5)",
+      "rgba(255, 255, 255, 50)",
+      "rgb(255, 255, 255)"
+     ],
+     "correct": 0,
+     "explain": "Белый это три по 255, а прозрачность от 0 до 1."
+    },
+    {
+     "id": "opacity-what",
+     "skill": "opacity",
+     "slide": 15,
+     "type": "single",
+     "text": "Карточке задали opacity: 0.5. Что станет бледным?",
+     "options": [
+      "И фон, и текст внутри",
+      "Только фон карточки",
+      "Только текст карточки",
+      "Только рамка"
+     ],
+     "correct": 0,
+     "explain": "opacity действует на элемент целиком."
+    },
+    {
+     "id": "opacity-bg",
+     "skill": "opacity",
+     "slide": 15,
+     "type": "single",
+     "text": "Нужен полупрозрачный фон, а текст должен остаться ярким. Что написать?",
+     "options": [
+      "background-color: rgba(0, 0, 0, 0.5);",
+      "opacity: 0.5;",
+      "color: rgba(0, 0, 0, 0.5);",
+      "opacity: 50;"
+     ],
+     "correct": 0,
+     "explain": "rgba делает прозрачным только цвет фона, текст остаётся ярким."
+    }
+   ]
+  },
+  {
    "id": "git/01",
    "track": "git",
    "n": 1,

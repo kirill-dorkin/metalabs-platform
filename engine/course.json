@@ -488,22 +488,19 @@
    "after": "html/13",
    "track": "html",
    "n": 14,
-   "title": "План лендинга и разделы",
-   "draft": true
+   "title": "План лендинга и разделы"
   },
   "htmlx/15": {
    "after": "html/13",
    "track": "html",
    "n": 15,
-   "title": "Картинки, подписи и фон",
-   "draft": true
+   "title": "Картинки, подписи и фон"
   },
   "htmlx/16": {
    "after": "html/13",
    "track": "html",
    "n": 16,
-   "title": "Шрифты и цвета",
-   "draft": true
+   "title": "Шрифты и цвета"
   },
   "htmlx/17": {
    "after": "html/13",

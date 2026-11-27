@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // ml-quiz лежит внутри папки курса (с 30.10.2026); старое место — рядом с ней
 const OUT = process.argv[2] || [path.join(ROOT, 'ml-quiz'), path.join(ROOT, '..', 'ml-quiz')].map((d) => path.join(d, 'bank', 'quizzes.json')).find((f) => fs.existsSync(path.dirname(f))) || path.join(ROOT, 'ml-quiz', 'bank', 'quizzes.json');
-const TRACKS = { html: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
+// htmlx: уроки второго месяца HTML&CSS (#14–26), адрес htmlx/14 (27.11)
+const TRACKS = { html: 'HTML&CSS', htmlx: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
 
 
 const lessons = [];

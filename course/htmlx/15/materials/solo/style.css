@@ -1,0 +1,40 @@
+/*
+  ═══════════════════════════════════════════════════════
+  style.css · стили фотостудии
+  ═══════════════════════════════════════════════════════
+  Оформление уже готово. Сегодня пишем шаги 3–4
+  внизу файла, под комментарием каждого шага.
+*/
+
+/* готово: оформление лендинга */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; color: #2b2233; background: #f6f3f9; line-height: 1.5; }
+header { background: #3d3156; color: #ffffff; padding: 40px 32px; }
+header h1 { margin: 0 0 8px; }
+nav a { color: #ffffff; margin-right: 16px; }
+main { max-width: 820px; margin: 0 auto; padding: 24px 32px; }
+section { padding: 20px 0; }
+img { max-width: 100%; height: auto; }
+figure { max-width: 420px; margin: 0 0 16px; background: #ffffff; }
+figure img { display: block; }
+figcaption { padding: 10px 14px; }
+.reviews { height: 110px; background: #ffffff; border-radius: 12px; padding: 4px 16px; }
+
+/*
+  ── ШАГ 3 · ФОН ШАПКИ ──
+  Что: шапке фоном картинку img/roof.svg так, чтобы
+       она закрывала всю шапку и не повторялась.
+  Проверьте: в шапке ночная крыша с огоньками, при
+             широком окне картинка одна, без плитки.
+*/
+
+
+/*
+  ── ШАГ 4 · ОТЗЫВЫ С ПРОКРУТКОЙ ──
+  Что: отзывы не влезают в белый блок .reviews высотой
+       110px. Сделайте так, чтобы их можно было
+       прокрутить и прочитать все четыре.
+  Проверьте: внутри белого блока прокрутка, все 4
+             отзыва читаются по очереди.
+*/
+

@@ -1,0 +1,42 @@
+{
+  "skills": {
+    "font": "Шрифт из Google Fonts",
+    "lh": "Высота строки",
+    "rgba": "Прозрачный цвет",
+    "opacity": "Полупрозрачность"
+  },
+  "questions": [
+    { "id": "font-where", "skill": "font", "slide": "font", "type": "single",
+      "text": "Куда вставляют строку link со шрифтом из Google Fonts?",
+      "options": ["В head страницы", "В конец body", "В файл style.css", "В тег title"],
+      "correct": 0, "explain": "Подключения внешних файлов стоят в head, рядом с файлом стилей." },
+    { "id": "font-family", "skill": "font", "slide": "font", "type": "single",
+      "text": "Шрифт Nunito подключён в head, а текст прежний. Что забыли?",
+      "options": ["Назвать шрифт в font-family", "Скачать шрифт на компьютер", "Перезагрузить страницу дважды", "Переименовать файл style.css"],
+      "correct": 0, "explain": "Подключить мало: шрифт называют в font-family." },
+    { "id": "lh-number", "skill": "lh", "slide": "lh", "type": "single",
+      "text": "Какая запись высоты строки подстроится под любой размер шрифта?",
+      "options": ["line-height: 1.6;", "line-height: 24px;", "height: 1.6;", "line-height: 160;"],
+      "correct": 0, "explain": "Число без единиц умножается на размер шрифта элемента." },
+    { "id": "lh-mean", "skill": "lh", "slide": "lh", "type": "single",
+      "text": "Шрифт 20px, line-height: 1.5. Какая получится высота строки?",
+      "options": ["30px", "21.5px", "1.5px", "20px"],
+      "correct": 0, "explain": "1.5 это полторы высоты шрифта: 20 × 1.5 = 30px." },
+    { "id": "rgba-alpha", "skill": "rgba", "slide": "rgba", "type": "single",
+      "text": "Что значит последнее число в rgba(0, 0, 0, 0.4)?",
+      "options": ["Прозрачность цвета", "Количество чёрного", "Толщину рамки", "Размер в пикселях"],
+      "correct": 0, "explain": "Четвёртое число это прозрачность от 0 до 1." },
+    { "id": "rgba-white", "skill": "rgba", "slide": "rgba", "type": "single",
+      "text": "Какая запись даст полупрозрачный белый?",
+      "options": ["rgba(255, 255, 255, 0.5)", "rgba(0, 0, 0, 0.5)", "rgba(255, 255, 255, 50)", "rgb(255, 255, 255)"],
+      "correct": 0, "explain": "Белый это три по 255, а прозрачность от 0 до 1." },
+    { "id": "opacity-what", "skill": "opacity", "slide": "opacity", "type": "single",
+      "text": "Карточке задали opacity: 0.5. Что станет бледным?",
+      "options": ["И фон, и текст внутри", "Только фон карточки", "Только текст карточки", "Только рамка"],
+      "correct": 0, "explain": "opacity действует на элемент целиком." },
+    { "id": "opacity-bg", "skill": "opacity", "slide": "opacity", "type": "single",
+      "text": "Нужен полупрозрачный фон, а текст должен остаться ярким. Что написать?",
+      "options": ["background-color: rgba(0, 0, 0, 0.5);", "opacity: 0.5;", "color: rgba(0, 0, 0, 0.5);", "opacity: 50;"],
+      "correct": 0, "explain": "rgba делает прозрачным только цвет фона, текст остаётся ярким." }
+  ]
+}

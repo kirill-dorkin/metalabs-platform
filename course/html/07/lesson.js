@@ -309,7 +309,7 @@
         file: 'style.css',
         bad: '.card {\n  background: #fff;\n  margin: 20px;\n}',
         good: '.card {\n  background: #fff;\n  padding: 20px;\n}',
-        why: 'Воздух внутри, между текстом и краем фона,: это padding. margin отодвигает соседей.',
+        why: 'Воздух внутри, между текстом и краем фона, это padding. margin отодвигает соседей.',
       },
       {
         title: 'Карточка шире',

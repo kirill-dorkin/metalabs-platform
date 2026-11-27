@@ -1,0 +1,66 @@
+/*
+  ═══════════════════════════════════════════════════════
+  style.css · стили лендинга
+  ═══════════════════════════════════════════════════════
+  Оформление уже готово. Сегодня пишем шаги 3–5
+  внизу файла, под комментарием каждого шага.
+*/
+
+/* готово: оформление лендинга */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: Arial, sans-serif; color: #1f2d3a; background: #f4f8fb; line-height: 1.5; }
+header { background: #1d5c7a; color: #ffffff; padding: 40px 32px; }
+header h1 { margin: 0 0 8px; }
+nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; }
+nav a { color: #ffffff; text-decoration: none; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 32px; }
+section { padding: 24px 0; border-bottom: 1px solid #d6e4ec; }
+article { background: #ffffff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+article h3 { margin: 0 0 4px; }
+dt { font-weight: bold; margin-top: 12px; }
+dd { margin: 4px 0 0 20px; }
+aside { max-width: 860px; margin: 0 auto 32px; padding: 16px 32px; background: #d9eef7; border-radius: 12px; }
+aside ul { height: 96px; margin: 0; padding-left: 20px; }
+img { max-width: 100%; height: auto; }
+figure { max-width: 420px; margin: 0 0 16px; background: #ffffff; border-radius: 16px; }
+figure img { display: block; }
+figcaption { padding: 10px 14px; }
+
+/*
+  ── ШАГ 3 · КРУГЛЫЕ УГЛЫ КАРТОЧЕК ──
+  Что: у figure углы круглые, а картинка сверху торчит
+       острыми углами. Правило для figure:
+       overflow: hidden.
+  Проверьте: у карточек домиков все 4 угла круглые,
+             у картинки сверху тоже.
+*/
+figure {
+  overflow: hidden;
+}
+
+/*
+  ── ШАГ 4 · НОЧНОЕ ОЗЕРО В ШАПКЕ ──
+  Что: правило для header: фоном картинка
+       img/night.svg (background-image и url), и она
+       закрывает всю шапку (background-size: cover).
+  Проверьте: шапка с ночным озером и луной, белый
+             текст читается. Растяните окно: озеро одно,
+             не повторяется плиткой.
+*/
+header {
+  background-image: url("img/night.svg");
+  background-size: cover;
+}
+
+/*
+  ── ШАГ 5 · ПРОГНОЗ С ПРОКРУТКОЙ ──
+  Что: прогноз aside ul не влезает в свою высоту 96px
+       и вылезает за голубой блок. Правило для
+       aside ul: overflow: auto.
+  Проверьте: дни недели прокручиваются внутри
+             голубого блока, все 7 можно прочитать.
+*/
+aside ul {
+  overflow: auto;
+}

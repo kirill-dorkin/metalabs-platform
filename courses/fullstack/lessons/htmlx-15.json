@@ -3,10 +3,10 @@
   "track": "html",
   "name": "HTML&CSS #15",
   "title": "Картинки, подписи и фон",
-  "cover": {"goals": ["Задать картинке размеры", "Подписать картинку под ней", "Поставить картинку фоном блока", "Обрезать то, что не поместилось в блок"]},
   "hw": "Картинки лендинга",
-  "draft": true,
   "skills": ["html.img.size", "html.figure", "css.background.image", "css.overflow"],
-  "practice": [],
-  "items": []
+  "deck": "htmlx/15",
+  "practice": ["legacy"],
+  "topics": {"size": ["html.img.size"], "figure": ["html.figure"], "bg": ["css.background.image"], "overflow": ["css.overflow"]},
+  "quiz": {"size-why": "html.img.size", "size-px": "html.img.size", "figure-tag": "html.figure", "figure-alt": "html.figure", "bg-when": "css.background.image", "bg-size": "css.background.image", "overflow-scroll": "css.overflow", "overflow-corners": "css.overflow"}
 }

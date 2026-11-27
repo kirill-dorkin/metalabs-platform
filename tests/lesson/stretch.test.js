@@ -44,7 +44,8 @@ test('растяжка: после HTML&CSS #13 у растянутой груп
     const go = await call('POST', `/api/live/${room.data.code}/go`, { state: { slide: 0 } });
     assert.equal(go.status, 200, JSON.stringify(go.data));
     const T = lessonOf((await call('GET', `/api/slides/htmlx/14.js?k=${room.data.code}`)).data);
-    assert.deepEqual([T.kit, T.lid, T.track, T.n, T.title], [true, 'htmlx/14', 'html', 14, 'План лендинга и разделы'], 'урок второго месяца: свой адрес для трансляции, номер 14');
+    // 27.11: у #14 своя презентация (course/htmlx/14/lesson.js), её и отдаёт сервер, как у HTML #1–13; без неё слайды собирал бы движок
+    assert.deepEqual([!!T.kit, T.lid, T.track, T.n, T.title], [false, 'htmlx/14', 'html', 14, 'План лендинга и разделы'], 'урок второго месяца: своя презентация, свой адрес для трансляции, номер 14');
     assert.ok(T.slides.length > 3 && T.slides.some((s) => s.type === 'task' || s.type === 'practice'));
     const S = lessonOf(await (await fetch(`${base}/api/slides/htmlx/14.js?k=${room.data.code}`)).text());
     assert.deepEqual(S.slides.map((s) => s.type), T.slides.map((s) => s.type), 'у ученика тот же набор слайдов');

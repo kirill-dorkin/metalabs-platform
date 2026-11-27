@@ -11,7 +11,8 @@ import { execFileSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const BASE = process.env.COURSE_URL || 'https://metalabs-platform.vercel.app'; // сайт курса — платформа (старый metalabs-course не обновляется)
-const NAMES = { html: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
+// htmlx: уроки второго месяца HTML&CSS (#14–26) для растянутой группы, свой адрес htmlx/14 (27.11)
+const NAMES = { html: 'HTML&CSS', htmlx: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
 // теги (<em>, <b>) убираем только вне `кода`: иначе `<form action="…">` превращался в пустые `` (18.11)
 const md = (s) => String(s).split('`').map((p, i) => (i % 2 ? p : p.replace(/<[^>]+>/g, ''))).join('`');
 

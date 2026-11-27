@@ -1,0 +1,14 @@
+step(1);
+log('о нас: ' + attr('#about img', 'src') + ' · ' + attr('#about img', 'width') + '×' + attr('#about img', 'height'));
+step(2);
+log('меню: ' + $$('#menu figure > figcaption').map((f) => f.textContent.trim()).join(' / '));
+step(3);
+log('углы карточек: ' + css('figure', 'overflow'));
+step(4);
+const bg = css('header', 'background-image'), file = (/url\(["']?([^"')]+)/.exec(bg) || [])[1];
+log('фон: ' + (file || '—') + ' · ' + css('header', 'background-size') + ' · файл ' + (exists(file) ? 'есть' : 'не найден'));
+step(5);
+log('часы работы: ' + css('#hours ul', 'overflow'));
+const bad = $$('img').filter((i) => !i.getAttribute('alt') || !/^\d+$/.test(i.getAttribute('width') || '') || !/^\d+$/.test(i.getAttribute('height') || '')).length;
+const lost = $$('img').filter((i) => !exists(i.getAttribute('src'))).length;
+log('без alt или размеров: ' + bad + ' · файл не найден: ' + lost);

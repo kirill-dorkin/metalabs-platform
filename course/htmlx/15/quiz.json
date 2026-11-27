@@ -1,0 +1,42 @@
+{
+  "skills": {
+    "size": "Размеры картинки",
+    "figure": "Картинка с подписью",
+    "bg": "Картинка фоном",
+    "overflow": "Что не поместилось"
+  },
+  "questions": [
+    { "id": "size-why", "skill": "size", "slide": "size", "type": "single",
+      "text": "Зачем картинке атрибуты width и height?",
+      "options": ["Браузер заранее оставит ей место", "Картинка загрузится быстрее", "Без них картинка не покажется", "Так её найдёт поисковик"],
+      "correct": 0, "explain": "С размерами браузер оставляет место до загрузки: текст под картинкой не прыгает." },
+    { "id": "size-px", "skill": "size", "slide": "size", "type": "single",
+      "text": "Как правильно записать ширину картинки в атрибуте?",
+      "options": ["width=\"600\"", "width=\"600px\"", "width: 600", "width=\"600 px\""],
+      "correct": 0, "explain": "В атрибуте только число: это пиксели." },
+    { "id": "figure-tag", "skill": "figure", "slide": "figure", "type": "single",
+      "text": "Фото домика и подпись «Домик у воды» под ним. Какой тег объединяет их?",
+      "options": ["figure", "section", "article", "aside"],
+      "correct": 0, "explain": "figure связывает картинку и подпись, сама подпись лежит в figcaption." },
+    { "id": "figure-alt", "skill": "figure", "slide": "figure", "type": "single",
+      "text": "Чем подпись figcaption отличается от alt?",
+      "options": ["Подпись видят все, alt описывает картинку", "Ничем, это одно и то же", "alt видят все, подпись только поисковик", "Подпись нужна, только если нет alt"],
+      "correct": 0, "explain": "figcaption видна всем под картинкой. alt нужен тем, кто картинку не видит." },
+    { "id": "bg-when", "skill": "bg", "slide": "bg", "type": "single",
+      "text": "Какую картинку правильно поставить фоном в CSS?",
+      "options": ["Узор волн за заголовком", "Схему проезда к турбазе", "Логотип турбазы в шапке", "Фото домика с ценой"],
+      "correct": 0, "explain": "Фоном ставят украшение: у фона нет alt, а схему, логотип и фото домика должны понять все." },
+    { "id": "bg-size", "skill": "bg", "slide": "bg", "type": "single",
+      "text": "Фон шапки повторяется плиткой. Что дописать, чтобы одна картинка закрыла весь блок?",
+      "options": ["background-size: cover;", "background-image: cover;", "overflow: hidden;", "width: 100%;"],
+      "correct": 0, "explain": "cover растягивает картинку на весь блок без искажения, лишнее обрезается." },
+    { "id": "overflow-scroll", "skill": "overflow", "slide": "overflow", "type": "single",
+      "text": "Отзывы не влезают в блок высотой 200px, а прочитать нужно все. Что написать блоку?",
+      "options": ["overflow: auto;", "overflow: hidden;", "overflow: visible;", "height: 0;"],
+      "correct": 0, "explain": "auto добавит прокрутку. hidden обрежет отзывы, visible оставит их вылезать наружу." },
+    { "id": "overflow-corners", "skill": "overflow", "slide": "overflow", "type": "single",
+      "text": "У карточки круглые углы, а картинка в ней торчит острыми. Что поможет?",
+      "options": ["overflow: hidden у карточки", "overflow: auto у картинки", "background-size у карточки", "height: auto у картинки"],
+      "correct": 0, "explain": "hidden обрезает всё, что выходит за края карточки, в том числе углы картинки." }
+  ]
+}
