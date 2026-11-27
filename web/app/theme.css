@@ -171,14 +171,12 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .grow:hover { background: var(--hover); }
 .grow:hover .gname b { color: var(--brand-text); }
 .gname b { font: 600 16px var(--font); }
-.gname span, .gmeet, .gtest { color: var(--muted); }
+.gname span, .gtest { color: var(--muted); }
 .gl-t small { font: 600 12px var(--font); letter-spacing: 0; color: var(--muted); }
 .gl-t h3 { font: 600 16.5px var(--font); }
 .gbar i { background: var(--surface-2); }
 .gcare { display: inline-block; align-self: flex-start; padding: 3px 10px; border-radius: 999px; background: var(--bad-bg); color: var(--bad); font: 600 12px var(--font); }
 .glive { padding: 2px 9px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); font-weight: 600; }
-.gmeet { border-top: 1px solid var(--line); }
-.gmeet b { color: var(--text); font-weight: 600; }
 .gwarn a, .prog-links a { color: var(--brand-text); }
 .tab { font-family: var(--font); }
 .tab.on { background: var(--brand); color: var(--ml-on-brand); border-color: var(--brand); }
@@ -596,7 +594,7 @@ body.has-shell #course .row h3 { font-weight: 600; } /* название уро�
 .ss-move { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0 12px; }
 @media (max-width: 760px) { .ss-row { grid-template-columns: 1fr; gap: 4px; } }
 /* 22.11 страница группы одной лентой (docs/UX.md §5с) */
-.g-sec { margin-top: 32px; display: grid; gap: 12px; }
+.g-sec { margin-top: 32px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; } /* столбец не шире ленты: переключатель «Все · Нужно внимание · …» прокручивается внутри, а не раздвигает страницу (28.11) */
 .g-h { font: 700 18px/24px var(--font); margin: 0; }
 .g-now { margin-top: 16px; display: grid; gap: 12px; }
 .g-now-main { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }

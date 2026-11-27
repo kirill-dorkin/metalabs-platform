@@ -359,11 +359,26 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 /* ── Группа: ученики (gp-) */
 .gp-card-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 .gp-card-head h3 { margin: 0; }
-.gp-students td { vertical-align: middle; }
-.gp-mode { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.gp-mode button { padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--muted); background: transparent; }
-.gp-mode button + button { border-left: 1px solid var(--line); }
-.gp-mode button.on { background: var(--surface-2); color: var(--lime); }
+/* ученики группы строками (28.11, docs/UX.md §5з23): на компьютере столбцы с шапкой, в узком окне имя сверху, ниже код,
+   присутствие и уроки в одну строку с подписями; ничего не уезжает вбок */
+.gp-st { display: grid; grid-template-columns: minmax(0, 1fr) 150px 150px 150px 110px; gap: 6px 16px; align-items: center; padding: 12px 4px; border-top: 1px solid var(--line); }
+.gp-st.gp-head { border-top: 0; padding-top: 4px; padding-bottom: 8px; font-size: 12px; color: var(--muted); }
+.gp-st.hidden { display: none; }
+.gp-st.gp-edit { display: block; }
+.gp-who { min-width: 0; overflow-wrap: anywhere; }
+.gp-who .pill { margin-left: 6px; vertical-align: 1px; }
+.gp-l { display: none; }
+@media (max-width: 760px) {
+  .gp-st { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px 12px; }
+  .gp-st.gp-head { display: none; }
+  .gp-who { grid-column: 1; margin-bottom: 2px; }
+  .gp-act { grid-column: 2; grid-row: 1; }
+  .gp-code, .gp-pres, .gp-done { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+  .gp-l { display: block; flex: none; width: 128px; font-size: 13px; color: var(--muted); }
+  .gp-st .gp-sub { display: inline; margin: 0; }
+  .gp-toolbar .action { flex: 1 1 0; padding-left: 8px; padding-right: 8px; white-space: nowrap; } /* «Показать коды» и «Печать карточек» в одну строку */
+}
+#gStudents .seg-i { white-space: nowrap; } /* подписи переключателя не переносятся: он листается внутри себя */
 .gp-act { text-align: right; white-space: nowrap; }
 .gp-act .text-btn { padding: 6px 10px; margin-left: 6px; }
 .gp-edit-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto; gap: 8px; }
@@ -608,8 +623,6 @@ td.pr-full { color: var(--good); font-weight: 600; }
 .howto { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--soft, var(--t-text, #c9ccd5)); }
 .howto b { color: var(--text); }
 .howto kbd { font: 600 12px "JetBrains Mono", monospace; padding: 0 5px; border: 1px solid var(--line); border-radius: 5px; }
-.gp-msg { margin-left: 8px; font-size: 12px; display: none; }
-.gp-students.show-pins .gp-msg { display: inline; }
 
 /* 15.11: метки в карточках присутствия переносятся, а не обрезаются; строка «саппорту» — кнопками в ряд */
 .att-st .pill { white-space: normal; text-align: left; line-height: 1.35; max-width: 100%; }
@@ -619,9 +632,8 @@ td.pr-full { color: var(--good); font-weight: 600; }
 button.gp-pin { background: none; border: 1px dashed var(--line-2); border-radius: 8px; padding: 4px 8px; cursor: pointer; min-width: 92px; text-align: left; }
 button.gp-pin::after { left: 8px; top: 4px; }
 button.gp-pin:hover { border-color: var(--lime); }
-.gp-students tr.pin-open .gp-pin { color: var(--lime); border-style: solid; }
-.gp-students tr.pin-open .gp-pin::after { content: none; }
-.gp-students tr.pin-open .gp-msg { display: inline; }
+.gp-students .pin-open .gp-pin { color: var(--lime); border-style: solid; }
+.gp-students .pin-open .gp-pin::after { content: none; }
 
 /* 15.11: голосования на уроке — ученики × вопросы */
 .pv-table th.pv-q { text-align: center; cursor: help; }

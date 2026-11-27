@@ -1,7 +1,7 @@
 // «Сейчас» на главной: одно главное действие преподавателя — по расписанию групп и состоянию занятий.
 // Порядок важности: урок идёт → урок скоро → саппорту не отправлено → кому написать → подготовиться к следующему → задать расписание.
 // pickNow(группы из /api/teacher/groups-overview, ссылки групп { урок: [комнаты] }, сейчас) →
-//   { kind, title, sub, label, href?, support? (id группы) }
+//   { kind, title, sub, label, href? }
 const MIN = 60_000;
 const DAYS = ['', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 const hm = (ms) => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -54,14 +54,7 @@ export function pickNow(groups, rooms = {}, now = Date.now()) {
     return { kind: 'soon', title: c.name + '. ' + c.title, sub: g.title + ' · ' + (late ? 'пара началась в ' + hm(t) : 'пара в ' + hm(t) + ', через ' + Math.round((t - now) / MIN) + ' мин'),
       label: '▶ Начать урок', href: r ? '/' + c.id + '/?live=' + r.code : lessonPage(g, c.id), blank: !!r };
   }
-  // 3. занятие сегодня закончилось, а ссылку саппорту ещё не создавали
-  const unsent = gs.filter((g) => held(g.meeting) && !g.meeting.live && !g.meeting.shared && sameDay(g.meeting.startedAt, now))
-    .sort((a, b) => b.meeting.endedAt - a.meeting.endedAt)[0];
-  if (unsent) {
-    const m = unsent.meeting;
-    return { kind: 'support', title: m.name + ' · ' + unsent.title, sub: 'Урок закончился в ' + hm(m.endedAt) + ' — саппорту ещё не отправлено', label: 'Отправить саппорту', support: unsent.id };
-  }
-  // 4. кому написать: группа, где больше всего учеников с «Нужно внимание»
+  // 3. кому написать: группа, где больше всего учеников с «Нужно внимание»
   const care = gs.filter((g) => g.attention > 0).sort((a, b) => b.attention - a.attention);
   if (care.length) {
     const n = care.reduce((s, g) => s + g.attention, 0);
@@ -69,21 +62,21 @@ export function pickNow(groups, rooms = {}, now = Date.now()) {
       sub: care.map((g) => g.title + ' — ' + g.attention).join(' · '), label: 'Написать ученикам', href: '/teacher/#/groups/' + care[0].id + '?tab=care',
       groups: care.map((g) => ({ title: g.title, n: g.attention, href: '/teacher/#/groups/' + g.id + '?tab=care' })) }; // 22.11: каждая группа — ссылкой
   }
-  // 5. следующий урок по расписанию — подготовиться
+  // 4. следующий урок по расписанию — подготовиться
   const next = gs.flatMap((g) => slots(g.schedule, now, g.changes).filter((t) => t > now).map((t) => ({ g, t }))).filter(({ g }) => g.current?.length).sort((a, b) => a.t - b.t)[0];
   if (next) {
     const { g, t } = next, c = g.current[0], wd = new Date(t).getDay() || 7;
     return { kind: 'prep', title: c.name + '. ' + c.title, sub: 'Следующий урок: ' + g.title + ', ' + (sameDay(t, now) ? 'сегодня' : DAYS[wd]) + ' в ' + hm(t), label: 'Подготовиться к уроку', href: lessonPage(g, c.id, 'prep') };
   }
-  // 6. без расписания кабинет не знает, когда урок
+  // 5. без расписания кабинет не знает, когда урок
   const noSched = gs.find((g) => !(g.schedule || []).length) || groups.find((g) => !g.set);
   if (noSched) return { kind: 'setup', title: 'Укажите расписание группы «' + noSched.title + '»', sub: 'Тогда здесь в нужный момент появится «▶ Начать урок»', label: 'Задать расписание', href: '/teacher/#/groups/' + noSched.id + '?tab=settings' };
   return { kind: 'none', title: 'Всё сделано', sub: 'Групп с уроками впереди нет', label: '' };
 }
 
 // дело из «Дел» уже показано в «Сейчас»? (21.11: «Нужно внимание» повторялось) «Нужно внимание» в «Сейчас» — сводка по всем
-// группам, значит, все такие дела; «Отправить саппорту» и «Задать расписание» — дело той же группы
-export const inNow = (n, x) => (n.kind === 'care' && x.kind === 'care') || (n.kind === 'support' && x.kind === 'support' && x.group === n.support)
+// группам, значит, все такие дела; «Задать расписание» — дело той же группы. «Отправить саппорту» нет с 28.11: посещаемость CRM забирает сама
+export const inNow = (n, x) => (n.kind === 'care' && x.kind === 'care')
   || (n.kind === 'setup' && x.kind === 'schedule' && (n.href || '').includes('/groups/' + x.group + '?'));
 
 // «Пары сегодня» (21.11): пары по расписанию на сегодня + занятие сегодня не по расписанию — по времени.

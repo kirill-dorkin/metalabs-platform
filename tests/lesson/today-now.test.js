@@ -30,11 +30,11 @@ test('пара началась 10 минут назад, а трансляци�
   assert.match(pickNow([g()], {}, at(19, 10)).sub, /пара началась в 19:00/);
 });
 
-test('урок закончился, саппорту не отправлено — «Отправить саппорту»; отправлено — дальше', () => {
+// 28.11 (Кирилл: «не надо никуда данные … отправлять»): посещаемость CRM забирает сама — после урока «Отправить саппорту» нет
+test('урок закончился — «Отправить саппорту» не предлагается, дальше следующее дело', () => {
   const m = { live: false, lessonId: 'js/14', name: 'JavaScript #14', startedAt: at(19), endedAt: at(20, 30) };
-  const r = pickNow([g({ meeting: m })], {}, at(20, 40));
-  assert.equal(r.kind, 'support'); assert.equal(r.support, 'g15');
-  assert.notEqual(pickNow([g({ meeting: { ...m, shared: true } })], {}, at(20, 40)).kind, 'support');
+  const r = pickNow([g({ meeting: m, attention: 1 })], {}, at(20, 40));
+  assert.equal(r.kind, 'care'); assert.equal(r.support, undefined);
 });
 
 test('урок уже был сегодня — «Начать урок» больше не предлагается', () => {
@@ -101,8 +101,6 @@ test('«Дела» не повторяют «Сейчас»: «Нужно вни
   assert.equal(care.kind, 'care');
   assert.ok(inNow(care, { kind: 'care', group: 'g15' }) && inNow(care, { kind: 'care', group: 'g16' }), 'сводка по всем — оба дела «Нужно внимание» лишние');
   assert.ok(!inNow(care, { kind: 'guests', group: 'g15' }));
-  const sup = { kind: 'support', support: 'g15' };
-  assert.ok(inNow(sup, { kind: 'support', group: 'g15' })); assert.ok(!inNow(sup, { kind: 'support', group: 'g16' }));
   const setup = pickNow([g({ schedule: [] })], {}, now);
   assert.ok(inNow(setup, { kind: 'schedule', group: 'g15' })); assert.ok(!inNow(setup, { kind: 'schedule', group: 'g16' }));
 });

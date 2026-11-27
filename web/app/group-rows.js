@@ -1,12 +1,10 @@
 // Строки групп — одни и те же на «Сегодня» и в «Группах» (20.11, Кирилл: «почему так же не сделать»; NN/g «Карточки»:
 // однотипные объекты сравнивают в списке — поля на одних местах, а не в карточках). Вся строка открывает группу;
-// внутри — следующий урок с кнопкой, тест сегодня, последнее занятие («Ссылка саппорту», «Посещаемость»).
+// внутри — следующий урок с кнопкой и тест сегодня. Строки «Последнее занятие» с «Отправить саппорту» нет с 28.11
+// (Кирилл: «не надо никуда данные … отправлять»; docs/UX.md §5з23): посещаемость CRM забирает сама, урок идёт — видно у урока.
 const e = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pl = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
 const short = (x) => x.title.replace(/\..*$/, '');
-const hm = (ms) => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-const day = (ms) => (new Date().toDateString() === new Date(ms).toDateString() ? 'сегодня' : new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }));
-const when = (m) => (m.live ? 'с ' + hm(m.startedAt) : day(m.startedAt) + ', ' + hm(m.startedAt) + '–' + hm(m.endedAt));
 export const testLine = (x) => '<a href="/teacher/#/l/' + e(x.lessonId) + '">' + e(short(x)) + '</a>: прошли <b>' + x.students + '</b>' + (x.avgBest !== null ? ', в среднем <b>' + x.avgBest + '%</b>' : '') + (x.active ? ' · проходят сейчас: ' + x.active : '');
 const get = (url) => fetch(url, { cache: 'no-store', credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
 
@@ -41,27 +39,7 @@ export function groupRows(list, rooms, tests) {
       return '<div class="gl" style="--c:' + e(c.color) + '"><div class="gl-t"><small><i></i>Следующий · ' + e(c.name) + (on ? ' <span class="glive">● идёт урок</span>' : '') + '</small><h3 title="' + e(c.title) + '">' + e(c.title) + '</h3></div>'
         + '<div class="acts">' + main + '<a class="glink" href="' + page + '&tab=prep">Подготовка →</a></div></div>';
     }).join('') || '<div class="gwarn">Все уроки курса пройдены.</div>';
-    // последнее занятие — «Ссылка саппорту» и «Посещаемость» в один клик
-    const m = g.meeting;
-    const meet = m ? '<div class="gmeet"><span><b>' + (m.live ? '● Идёт занятие' : 'Последнее занятие') + '</b> · ' + e(m.name) + ', ' + e(when(m)) + '</span><span class="acts"><button type="button" class="btn sm" data-support="' + e(g.id) + '">Отправить саппорту</button><a class="glink" href="/teacher/#/l/' + e(m.lessonId) + '?g=' + e(g.id) + '&tab=lesson">Посещаемость →</a></span></div>'
-      : '<div class="gmeet gmeet-none">Занятий на платформе ещё не было — посещаемость и ссылка саппорту появятся после «Начать трансляцию» в презентации урока.</div>';
-    return '<div class="grow">' + open + name + '<div class="glessons">' + lessons + (mine.length ? '<div class="gtest">Тест сегодня — ' + mine.map(testLine).join(' · ') + '</div>' : '') + meet + '</div></div>';
+    return '<div class="grow">' + open + name + '<div class="glessons">' + lessons + (mine.length ? '<div class="gtest">Тест сегодня — ' + mine.map(testLine).join(' · ') + '</div>' : '') + '</div></div>';
   });
   return { html: rows.join(''), rest: tests.filter((x) => !used.has(x.lessonId)) };
-}
-
-// «Ссылка саппорту» и «Отправить» (data-support) — WhatsApp саппорта со ссылкой на последнее занятие группы
-export function bindSupport(root, list) {
-  const sup = import('/app/support.js'); // заранее: окно WhatsApp должно открыться сразу по нажатию
-  root.addEventListener('click', async (ev) => {
-    const b = ev.target.closest('[data-support]');
-    if (!b) return;
-    const g = list.find((x) => x.id === b.dataset.support);
-    const old = b.parentNode.querySelector('.gerr'); if (old) old.remove();
-    try {
-      const { sendToSupport } = await sup;
-      await sendToSupport(g.meeting, { group: g.title, lesson: g.meeting.title });
-      b.textContent = 'Открыт WhatsApp ✓';
-    } catch (err) { b.insertAdjacentHTML('afterend', '<small class="gerr">' + e(err.message) + '</small>'); }
-  });
 }

@@ -40,9 +40,6 @@
 .gside{display:flex;flex-direction:column;gap:8px;min-width:0}
 .gcare{font-size:13px;font-weight:700;color:var(--t-warn-text, #ffb86b);text-decoration:none}
 .gcare:hover{text-decoration:underline}
-.gmeet{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px;color:var(--muted)}
-.gmeet b{color:var(--ink);font-weight:700}
-.gmeet-none{display:block}
 .gempty{padding:22px 20px}
 .gempty b{font-size:17px}
 .gempty p{margin:6px 0 14px;color:var(--muted);font-size:14px;line-height:1.5;max-width:640px}

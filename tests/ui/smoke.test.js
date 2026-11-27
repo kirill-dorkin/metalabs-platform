@@ -571,9 +571,10 @@ ui('анкета ученика с телефона: проверка полей
   const g = await call('POST', '/api/teacher/groups', { title: 'UI анкета', students: '', position: 'js/21' });
   const inv = (await call('POST', `/api/teacher/groups/${g.id}/invites`, { list: 'Зулайка ML 14 группа +996 995 016 116\nБилал 0509 208 079' })).invites;
   const room = await call('POST', '/api/live/create', { lesson: 'js/21', group: g.id });
-  // кабинет: карточка, «Отправить следующему»
+  // 28.11 карточки рассылки анкеты в кабинете нет (Кирилл: «не надо никуда данные … записывать и отправлять»; люди в CRM);
+  // страница анкеты по уже разосланной ссылке работает
   await open(`/teacher/#/groups/${g.id}`);
-  assert.ok(await waitFor('/Отправить анкету: Зулайка/.test(document.querySelector("#anketaCard")?.textContent || "")'), 'карточка рассылки: ' + JSON.stringify(errors()) + (await evaluate('(document.querySelector("#anketaBox")?.outerHTML || "нет #anketaBox").slice(0, 300) + " / " + document.querySelector("#app")?.innerText.slice(0, 300)')));
+  assert.ok(await waitFor('document.querySelector("#gStudents") && !document.querySelector("#anketaCard, #anketaBox")'), 'карточки анкеты нет: ' + JSON.stringify(errors()) + (await evaluate('(document.querySelector("#anketaBox")?.outerHTML || "нет #anketaBox").slice(0, 300) + " / " + document.querySelector("#app")?.innerText.slice(0, 300)')));
   assert.deepEqual(errors(), [], 'кабинет без ошибок');
 
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
@@ -689,31 +690,26 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
   assert.deepEqual(errors(), []);
 });
 
-// 19.11 (Кирилл: «ссылку саппорту — в один клик»; было: урок → группа → вкладка «Урок» → кнопка): на главной у группы —
-// «Ссылка саппорту» (WhatsApp со ссылкой, саппорт открывает без входа) и «Посещаемость» (страница урока, вкладка «Урок»);
-// страница группы — «Ссылка саппорту» в шапке и вкладка по адресу ?tab=att
-ui('главная: «Ссылка саппорту» в один клик → WhatsApp со ссылкой, саппорт видит список; «Посещаемость» → вкладка «Урок»', async () => {
-  // 21.11: на «Сегодня» «Отправить саппорту» — в «Сейчас» после урока; во время урока и всегда — в шапке группы
+// 28.11 (Кирилл: «теперь не надо никуда данные и прочее перекидывать и записывать и отправлять»; docs/UX.md §5з23): посещаемость
+// CRM забирает сама (docs/CRM-API.md, раздел 2) — «Отправить саппорту» нет ни в «Группах», ни на странице группы, ни на странице
+// урока; посещаемость по-прежнему видна: «Пары сегодня» → вкладка «Урок», группа → «Посещаемость»
+ui('саппорту ничего не отправляем: кнопок нет; посещаемость открывается из «Пар сегодня» и у группы', async () => {
   await open(`/teacher/#/groups/${seed.g.id}`);
   assert.ok(await waitFor('document.querySelector("#gStudents [data-seg=att]")', 10000));
   await tap('#gStudents [data-seg=att]');
-  assert.ok(await waitFor('document.querySelector("#gAtt [data-to-support]")'), 'кнопка «саппорту» в «Посещаемости»');
-  await evaluate('window.__wa = ""; window.open = () => ({ location: { set href(v) { window.__wa = v; } }, close() {} })');
-  await tap('#gAtt [data-to-support]');
-  assert.ok(await waitFor('window.__wa'), 'открылся WhatsApp');
-  const wa = await evaluate('window.__wa');
-  assert.match(wa, /^https:\/\/wa\.me\/\d+\?text=/);
-  const msg = decodeURIComponent(wa.split('text=')[1]);
-  assert.match(msg, /Посещаемость: UI группа · JavaScript #\d+/);
-  const share = msg.match(/\/share\/\?k=[\w-]{22}/)[0];
-  await open(share, { teacher: false });
-  assert.ok(await waitFor('/Асанова Алина/.test(document.body.innerText)'), 'саппорт открыл ссылку без входа и видит учеников');
+  assert.ok(await waitFor('!document.querySelector("#gAtt").hidden'), 'вкладка «Посещаемость»');
+  assert.equal(await evaluate('document.querySelectorAll("[data-to-support], [data-support], [data-share-att], [data-copy-att]").length'), 0, 'кнопок саппорту нет');
+  assert.ok(!/саппорт/i.test(await evaluate('document.querySelector("main").innerText')), 'слова «саппорт» на странице группы нет');
+  await open('/teacher/#/groups');
+  assert.ok(await waitFor('document.querySelector(".groups .grow")'));
+  assert.ok(!/саппорт|Последнее занятие/i.test(await evaluate('document.querySelector("main").innerText')), 'в «Группах» нет строки «Последнее занятие» с «Отправить саппорту»');
   await open('/');
   assert.ok(await waitFor(`document.querySelector("#pairs a[href*='g=${seed.g.id}&tab=lesson']")`, 10000), '«Пары сегодня»: строка занятия');
   await tap(`#pairs a[href*="g=${seed.g.id}&tab=lesson"]`);
-  assert.ok(await waitFor('document.querySelector("[data-tab=lesson].on") && document.querySelector("#lpAtt [data-share-att]")'), 'открыта вкладка «Урок» с присутствием');
+  assert.ok(await waitFor('document.querySelector("[data-tab=lesson].on") && document.querySelector("#lpAtt .att-grid")'), 'открыта вкладка «Урок» с присутствием');
+  assert.ok(!/саппорт/i.test(await evaluate('document.querySelector("#lpAtt").innerText')), 'у присутствия нет «Отправить саппорту»');
   await open(`/teacher/#/groups/${seed.g.id}?tab=att`);
-  assert.ok(await waitFor('!document.querySelector("#gAtt")?.hidden && document.querySelector("#gAtt [data-to-support]")'), 'группа: вкладка «Посещаемость» по адресу и «Ссылка саппорту»');
+  assert.ok(await waitFor('!document.querySelector("#gAtt")?.hidden'), 'группа: «Посещаемость» по адресу');
   assert.deepEqual(errors(), []);
 });
 
@@ -921,7 +917,7 @@ ui('ученик на трансляции: слайд на весь экран,
   await open(`/teacher/#/groups/${seed.g.id}?tab=students`);
   assert.ok(await waitFor('document.querySelector("[data-pin]")'));
   await tap('[data-pin]');
-  assert.ok(await waitFor('document.querySelector("tr.pin-open .gp-pin") && getComputedStyle(document.querySelector("tr.pin-open .gp-pin")).color !== "rgba(0, 0, 0, 0)"'), 'код виден');
+  assert.ok(await waitFor('document.querySelector(".gp-st.pin-open .gp-pin") && getComputedStyle(document.querySelector(".gp-st.pin-open .gp-pin")).color !== "rgba(0, 0, 0, 0)"'), 'код виден');
 });
 
 // 15.11 (Кирилл: «плашка двигается как ненормальная от смены темы», «при переключении смещаются элементы»):
@@ -1426,6 +1422,34 @@ ui('меню слева: Сегодня · Тесты · Группы · Уче�
   assert.deepEqual(errors(), []);
 });
 
+// 28.11 (Кирилл: «Надо доработать страницу группы… не надо никуда данные и прочее перекидывать и записывать и отправлять, так что
+// много можно убрать»; docs/UX.md §5з23): на странице группы нет анкеты, ссылок на пройденные уроки, исправления латиницы, записи
+// гостей, выгрузок CSV, «Копировать сообщение» и «Ссылки ученику и родителю»; ученики строками, имя ведёт в карточку;
+// формат «очно / онлайн» — в «Действиях», у онлайн-ученика метка; в окне 370 ничего не уезжает вбок
+ui('страница группы: без пересылки данных; ученики строками; формат в «Действиях»; окно 370 без прокрутки вбок', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI группа без лишнего', students: 'Константинопольский-Задунайский Александр Владиславович\nОнлайнова Ольга', position: 'js/14' });
+  const st = g.students.find((x) => x.lastName === 'Онлайнова');
+  await open(`/teacher/#/groups/${g.id}`);
+  assert.ok(await waitFor('document.querySelectorAll(".gp-students .gp-st[data-name]").length === 2'), 'ученики строками');
+  assert.equal(await evaluate('document.querySelectorAll("#anketaBox, #anketaCard, #linksBox, #latinBox, #guestsBox, [data-share], [data-msg], a[href*=csv], table.gp-students, .gp-mode").length'), 0, 'убранного нет');
+  assert.ok(!/анкет|саппорт|латиниц|CSV/i.test(await evaluate('document.querySelector("main").innerText')), 'и слов о нём нет');
+  assert.equal(await evaluate(`document.querySelector('.gp-st[data-name] .gp-st-link').getAttribute('href')`), `#/students/${g.students[0].id}`, 'имя ведёт в карточку');
+  // формат меняют редко: в «Действиях»; онлайн-ученик с меткой у имени
+  await evaluate(`document.querySelector('[data-mode][data-id="${st.id}"]').closest('details').open = true`);
+  assert.equal(await evaluate(`document.querySelector('[data-mode][data-id="${st.id}"]').innerText`), 'Учится онлайн');
+  await tap(`[data-mode][data-id="${st.id}"]`);
+  assert.ok(await waitFor(`[...document.querySelectorAll('.gp-st')].find((r) => r.querySelector('[data-id="${st.id}"]'))?.querySelector('.gp-who .pill')?.innerText === 'онлайн'`), 'стала онлайн: метка у имени');
+  // окно 370 (у Кирилла окно просмотра узкое): страница не шире окна, строка ученика не шире списка
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });
+  try {
+    assert.ok(await waitFor('innerWidth === 370'));
+    assert.ok(await waitFor('document.documentElement.scrollWidth <= innerWidth'), 'без прокрутки вбок: ' + await evaluate('document.documentElement.scrollWidth'));
+    assert.ok(await evaluate('[...document.querySelectorAll(".gp-st[data-name]")].every((r) => r.getBoundingClientRect().right <= document.querySelector(".gp-students").getBoundingClientRect().right + 1)'), 'строки в пределах списка');
+    assert.ok(await evaluate('getComputedStyle(document.querySelector(".gp-st[data-name] .gp-l")).display !== "none"'), 'в узком окне у значений подписи');
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  assert.deepEqual(errors(), []);
+});
+
 // 20.11 (docs/UX.md, К5): обратимое — без вопроса «вы уверены?», но с «Вернуть» во всплывающем сообщении
 ui('убрать ученика из группы — сразу, с «Вернуть»; «Вернуть» — снова в списке', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI вернуть', students: 'Возвратов Влад\nОстаев Олег', position: 'js/14' });
@@ -1439,13 +1463,6 @@ ui('убрать ученика из группы — сразу, с «Верн�
   assert.ok(await waitFor(`!document.querySelector('.gp-students [data-out="${st.id}"]')`), 'убран из списка');
   await tap('.toast .toast-act');
   assert.ok(await waitFor(`document.querySelector('.gp-students [data-out="${st.id}"]')`), '«Вернуть» — снова в списке');
-  assert.deepEqual(errors(), []);
-});
-
-ui('кнопка ключа помощника — у любой группы', async () => {
-  const g = await call('POST', '/api/teacher/groups', { title: 'UI ключ', students: '', position: 'js/14' });
-  await open(`/teacher/#/groups/${g.id}`);
-  assert.ok(await waitFor('document.querySelector("#anketaCard #helperKey")', 8000), 'кнопка ключа');
   assert.deepEqual(errors(), []);
 });
 
@@ -1824,6 +1841,7 @@ test('кабинет учителя: свой логин, в меню «Сего
     await evaluate(`location.hash = '#/groups/${mine.id}'`);
     assert.ok(await waitFor('document.querySelector("#gNow") && document.querySelector("#gCare") && document.querySelector("#gLessons")'), 'Сейчас, Кому написать, Уроки');
     assert.equal(await evaluate('document.querySelectorAll("#gNow .gb-row").length'), 1, 'из панели — только «Сейчас»');
+    assert.equal(await evaluate('document.querySelectorAll("#addForm").length'), 0, 'учитель не добавляет учеников: люди живут в CRM (28.11)');
     assert.equal(await evaluate('document.querySelectorAll("#gSettings, #gStudents [data-seg], [data-gpane=att], [data-gpane=tests]").length'), 0, 'без настроек, переключателей, посещаемости и тестов');
     assert.ok(await evaluate('document.querySelector("#gCare").getBoundingClientRect().top < document.querySelector("#gLessons").getBoundingClientRect().top'), '«Кому написать» — выше уроков');
     await evaluate(`location.hash = '#/groups/${other.id}'`);
@@ -2132,7 +2150,9 @@ test('менеджер: записать на пробный, найти уче�
     // найти ученика → карточка
     await evaluate("location.hash = '#/students'");
     assert.ok(await waitFor('document.querySelector("#mgQ")'));
-    assert.ok(await waitFor("/UI пробная[\\s\\S]*2 ученика[\\s\\S]*Сапарова Айым/.test(document.querySelector('#mgFound').innerText)"), 'без запроса — все ученики по группам');
+    // textContent, а не innerText: группы за краем экрана браузер не рисует (content-visibility в manager.css), и их текста нет в innerText;
+    // 28.11 группа «UI группа без лишнего» по алфавиту встала раньше «UI пробной» и унесла её за край
+    assert.ok(await waitFor("/UI пробная[\\s\\S]*2 ученика[\\s\\S]*Сапарова Айым/.test(document.querySelector('#mgFound').textContent)"), 'без запроса — все ученики по группам');
     await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'ui проб'; i.dispatchEvent(new Event('input')); })()");
     assert.ok(await waitFor("/Сапарова Айым[\\s\\S]*Токторов Нурс/.test(document.querySelector('#mgFound').innerText)"), 'по названию группы — вся группа');
     await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'сапар'; i.dispatchEvent(new Event('input')); })()");
