@@ -3,42 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>MetaLabs · FullStack-курс</title>
-  <meta name="description" content="Презентации, практика и домашние задания курса MetaLabs: HTML&CSS и Git, JavaScript, TypeScript, React, Node.js и NestJS.">
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <title>MetaLabs · Вход</title>
+  <meta name="description" content="Платформа курса MetaLabs: уроки, тесты, практика и домашние задания.">
   <link rel="icon" href="/app/logo.svg" type="image/svg+xml">
   <script src="/app/theme-init.js"></script>
   <link rel="stylesheet" href="/app/shell.css">
-  <style>
-    /* цвета — общие для всего сайта: /app/shell.css. Преподаватель отсюда сразу уходит в кабинет (/teacher/#/), ученик видит эту страницу */
-    *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-    .gate{max-width:720px;margin:0 auto;padding:12vh 16px 40px}
-    .gate-acts{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 40px}
-    .gate-acts a{padding:12px 18px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-weight:700;text-decoration:none}
-    .gate-acts a.main{background:var(--accent);border-color:var(--accent);color:#101114}
-    .credit{display:inline-block;color:var(--muted);font-size:13px;text-decoration:none;opacity:.8;margin-bottom:6px}.credit b{font-weight:700}.credit:hover{opacity:1;color:var(--ink)}
-</style>
-  <link rel="stylesheet" href="/app/brand.css">
-  <link rel="stylesheet" href="/app/vendor/radix-colors.css">
-  <link rel="stylesheet" href="/app/theme.css">
 </head>
 <body>
-<section class="gate" id="gate" hidden>
-  <div class="kicker"><i></i>MetaLabs · FullStack</div>
-  <h1>Курс <span>MetaLabs</span></h1>
-  <p class="lead">Уроки открываются по ссылке от преподавателя — с пояснениями к каждому слайду.</p>
-  <div class="gate-acts"><a class="main" href="/quiz/">Тест после урока</a><a href="/exam/">Итоговый тест</a><a href="/teacher/">Вход для преподавателя</a></div>
-  <a class="credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a>
-</section>
+<noscript><p style="font-family:system-ui,sans-serif;padding:24px"><a href="/me/">Вход в MetaLabs</a></p></noscript>
 <script>
-  // преподаватель — сразу в кабинет: «Сегодня» и «Программа курса» с 21.11 — его разделы (меню и верхняя панель не перезагружаются)
+  // Стартового экрана нет (27.11, Кирилл: «этот стартовый экран и отдельная страница входа для преподавателя не нужны. Сразу страница
+  // для входа ученика должна открываться. Она же должна и для учителя работать»): вошедший сотрудник — сразу в кабинет, остальные —
+  // на общий экран входа /me/ (ученик по коду, сотрудник логином и паролем в той же карточке)
   (async () => {
     let teacher = false;
     try { const r = await fetch('/api/teacher/me', { cache: 'no-store' }); teacher = r.ok ? !!(await r.json()).teacher : (r.status === 404 && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); }
     catch (e) { teacher = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }
     if (teacher) return location.replace('/teacher/#/' + (new URLSearchParams(location.search).get('view') === 'program' ? 'program' : ''));
-    document.getElementById('gate').hidden = false;
+    location.replace('/me/');
   })();
 </script>
 </body>

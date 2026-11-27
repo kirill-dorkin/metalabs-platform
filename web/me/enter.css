@@ -35,7 +35,7 @@
 .en-who small { color: var(--muted); font-size: 13px; font-weight: 500; }
 .en-other { justify-self: center; }
 .en-alt { padding-top: 12px; border-top: 1px solid var(--line); }
-.en-staff { display: inline-block; margin-top: 4px; padding: 10px 0; color: var(--brand-text); font-weight: 600; text-decoration: none; }
+.en-staff { display: inline-block; margin: 4px 0 0; padding: 10px 0; color: var(--brand-text); font-weight: 600; text-decoration: none; }
 .en-staff:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: var(--r-sm); }
 
 /* широкий экран и телефон на боку: дом слева во всю высоту, вход справа по центру */

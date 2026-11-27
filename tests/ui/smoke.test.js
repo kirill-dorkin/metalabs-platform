@@ -759,7 +759,7 @@ ui('вход ученика без ссылки: один код, ошибка �
     await evaluate("localStorage.removeItem('mlp_me'); localStorage.removeItem('mlp_device')");
     await cdp('Page.reload');
     assert.ok(await waitFor("document.querySelector('#enForm [name=code]') && document.querySelector('#enName').hidden"), 'новое устройство — одно поле: код; фамилию не спрашивают');
-    assert.ok(await evaluate("document.querySelector('.en-art .house') && document.querySelector('.en-staff').getAttribute('href') === '/teacher/'"), 'на входе дом и «Вход для сотрудников»');
+    assert.ok(await evaluate("document.querySelector('.en-art .house') && document.querySelector('#enStaff.en-staff')"), 'на входе дом и «Вход для сотрудников» (27.11: в этой же карточке, а не другая страница)');
     assert.ok(await evaluate("document.querySelector('#enForm .action').getBoundingClientRect().bottom <= innerHeight"), 'кнопка «Войти» на первом экране телефона');
     assert.equal(await evaluate("document.querySelector('#meOut').hidden"), true, 'на странице входа «Выйти» нет');
     await tap('#enForm .action');
@@ -1479,9 +1479,9 @@ test('вход истёк на открытом кабинете — экран 
     assert.ok(await waitFor(`document.querySelector('#loginForm')`), hash + ': экран входа');
     assert.ok(!(await evaluate(`document.body.innerText.includes('Требуется вход')`)), hash + ': без красной ошибки');
   }
-  // вошли — открылась та же страница
-  await evaluate(`location.hash = '#/students'`);
-  assert.ok(await waitFor(`document.querySelector('#loginForm')`));
+  // вошли — открылась та же страница (27.11: вход на общем экране /me/, оттуда обратно на тот же раздел кабинета)
+  await open('/teacher/#/students', { teacher: false });
+  assert.ok(await waitFor(`document.querySelector('#loginForm') && location.pathname === '/me/'`), 'вход сотрудника — на общем экране входа');
   await evaluate(`document.querySelector('#pw').value = 'ui-pass'; document.querySelector('#loginForm').requestSubmit()`);
   assert.ok(await waitFor(`document.querySelector('.st-page')`), 'после входа — «Ученики»');
 });
@@ -2578,6 +2578,42 @@ ui('перерыв кнопкой в «таблетке»; ученик на т�
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
 });
 
+// 27.11 (Кирилл: «этот стартовый экран и отдельная страница входа для преподавателя не нужны. Сразу страница для входа ученика текущая
+// должна открываться. Она же должна и для учителя работать»): главная — экран входа; сотрудник входит в той же карточке; кабинет без
+// входа ведёт туда же и после входа возвращает на тот же раздел
+ui('один экран входа: главная открывает вход, сотрудник входит в той же карточке и возвращается на свой раздел', async () => {
+  // устройство без запомненного ученика (запомненный ученик с главной попадает в свой кабинет — так и должно быть)
+  await open('/me/', { teacher: false });
+  const kept = await evaluate("JSON.stringify([localStorage.getItem('mlp_me'), localStorage.getItem('mlp_device')])");
+  await evaluate("localStorage.removeItem('mlp_me'); localStorage.removeItem('mlp_device')");
+  await open('/', { teacher: false });
+  assert.ok(await waitFor("location.pathname === '/me/' && document.querySelector('#enForm [name=code]')"), 'главная — экран входа по коду');
+  assert.ok(!(await evaluate("/Тест после урока|Итоговый тест/.test(document.body.innerText)")), 'стартового экрана со ссылками нет');
+  await evaluate("document.getElementById('enStaff').click()");
+  assert.ok(await waitFor("document.querySelector('#loginForm #login') && document.querySelector('#loginForm #pw') && location.search === '?staff=1'"), 'вход сотрудника в той же карточке');
+  assert.ok(await evaluate("document.getElementById('enStudent') && !document.querySelector('#enForm')"), 'вернуться к входу ученика можно');
+  await evaluate("document.getElementById('enStudent').click()");
+  assert.ok(await waitFor("document.querySelector('#enForm [name=code]') && location.search === ''"), 'снова вход ученика по коду');
+  // кабинет без входа → общий экран входа → после входа тот же раздел
+  await open('/teacher/#/program', { teacher: false });
+  assert.ok(await waitFor("location.pathname === '/me/' && new URLSearchParams(location.search).get('next') === '/teacher/#/program' && document.querySelector('#loginForm')"), 'кабинет без входа ведёт на общий экран входа');
+  await evaluate("document.querySelector('#pw').value = 'не тот'; document.querySelector('#loginForm').requestSubmit()");
+  assert.ok(await waitFor("/Неверный/.test(document.getElementById('err').textContent)"), 'неверный пароль — понятная ошибка');
+  await evaluate("document.querySelector('#pw').value = 'ui-pass'; document.querySelector('#loginForm').requestSubmit()");
+  assert.ok(await waitFor("location.pathname === '/teacher/' && location.hash === '#/program'", 10000), 'после входа — тот же раздел кабинета');
+  // чужой адрес в next не уводит с сайта
+  await open('/me/?staff=1&next=' + encodeURIComponent('//evil.example/'), { teacher: true });
+  assert.ok(await waitFor("location.pathname === '/teacher/'", 10000), 'вошедший сотрудник с чужим next попадает в свой кабинет');
+  // запомненный на устройстве ученик (компьютер класса) не закрывает собой вход сотрудника
+  await open('/me/', { teacher: false });
+  await evaluate(`(() => { const [k, d] = JSON.parse(${JSON.stringify(kept)}); localStorage.setItem('mlp_me', k || 'k-test'); if (d) localStorage.setItem('mlp_device', d); })()`);
+  await open('/me/?staff=1', { teacher: false });
+  await sleep(1500);
+  assert.ok(await evaluate("!!document.querySelector('#loginForm #pw') && !document.querySelector('.me-in')"), 'форма сотрудника, а не кабинет запомненного ученика');
+  await evaluate(`(() => { const [k, d] = JSON.parse(${JSON.stringify(kept)}); k ? localStorage.setItem('mlp_me', k) : localStorage.removeItem('mlp_me'); d ? localStorage.setItem('mlp_device', d) : localStorage.removeItem('mlp_device'); })()`);
+  assert.deepEqual(errors(), []);
+});
+
 // 25.11 презентация, собранная движком-конструктором (docs/ENGINE-TZ.md, раздел 4): преподаватель открывает /kit/?l=урок и видит
 // урок по формуле «обложка → объяснение → тест → перерыв → практика → итог» в том же виде, что остальные презентации.
 test('презентация урока, собранная движком: первый урок из навыков и HTML #1 листаются целиком, слайды объяснения живые', { skip: !CHROME && 'нет Chrome' }, async () => {
@@ -2909,7 +2945,7 @@ test('презентация урока, собранная движком: пе
   assert.ok(await waitFor('location.pathname === "/teacher/"'), 'группы нет: кабинет преподавателя');
   // без входа преподавателя страница уходит в кабинет (там вход): слайды с ответами не показываются
   await open('/kit/?l=html/01', { teacher: false });
-  assert.ok(await waitFor('location.pathname === "/teacher/"'), 'без входа: кабинет преподавателя');
+  assert.ok(await waitFor('location.pathname === "/me/" && new URLSearchParams(location.search).get("staff") === "1"', 10000), 'без входа: общий экран входа сотрудника (27.11)');
 });
 
 // 25.11 режим урока в тренажёре (docs/SCENARIOS.md): новая группа на первом уроке. Ученик с телефона открывает адрес со слайда «Тест»:

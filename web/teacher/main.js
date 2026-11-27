@@ -27,70 +27,13 @@ const app = $('#app');
 let ready = false;
 let warn = ''; // предупреждение о настройке сервера — над каждым разделом кабинета
 
-// у менеджера свой адрес /manager/ (24.11, Кирилл: «какого менеджер сидит по адресу /teacher/?»); код страниц общий
-const AT_MANAGER = location.pathname.startsWith('/manager');
+// у менеджера свой адрес /manager/ (24.11, Кирилл: «какого менеджер сидит по адресу /teacher/?»); код страниц общий, вход — общий экран /me/
 
-function renderLogin(me) {
+// Входа на этой странице нет (27.11, Кирилл: «отдельная страница входа для преподавателя не нужна»): один экран входа /me/ для всех —
+// ученик по коду, сотрудник логином и паролем в той же карточке; после входа — обратно сюда, на тот же раздел
+function renderLogin() {
   $('#hdr').classList.add('hidden');
-  if (AT_MANAGER) return renderLoginManager(me);
-  app.innerHTML = `<div class="login-page" style="grid-template-rows:minmax(0,1fr) auto">
-    <main class="join-hero">
-      <section>
-        <span class="eyebrow">Для преподавателя</span>
-        <h1 class="display">Кабинет<br><span class="accent">MetaLabs.</span></h1>
-        <p class="lead" style="margin-top:20px">Уроки, группы и тесты: ссылка урока для каждой группы, результаты в реальном времени, журнал и отчёты.</p>
-        <div class="hero-kicker"><span>УРОК → ТЕСТ → РАЗБОР</span></div>
-      </section>
-      <form class="paper" id="loginForm">
-        <div class="tiny"><span>ВХОД</span><span>ТОЛЬКО ДЛЯ ПРЕПОДАВАТЕЛЯ</span></div>
-        <h2>Введите пароль</h2>
-        <p class="sub">Пароль преподавателя MetaLabs. Вход действует 12 часов на этом устройстве.</p>
-        ${me.defaultPassword && !me.deployed ? '<div class="error" style="background:#fdf1d8;color:#6d4a10;margin-bottom:12px">Локальный режим: пароль по умолчанию <b>teacher</b>.</div>' : ''}
-        <label class="field"><span>Логин</span><input class="input" id="login" autocomplete="username" autocapitalize="none" placeholder="владелец — пусто"></label>
-        <label class="field"><span>Пароль</span><input class="input" type="password" id="pw" autocomplete="current-password" required></label>
-        <div class="error hidden" id="err" style="margin-top:12px"></div>
-        <button class="action big" style="margin-top:18px">Войти</button>
-        <p style="margin-top:14px;text-align:center;font-size:13px"><a href="/" style="color:var(--pa-text)">Курс</a> · <a href="/quiz/" style="color:var(--pa-text)">тесты уроков</a> · <a href="/exam/" style="color:var(--pa-text)">итоговый тест</a></p>
-      </form>
-    </main></div>`;
-  $('#login').focus();
-  $('#loginForm').onsubmit = async (e) => {
-    e.preventDefault();
-    if (!$('#pw').value.trim()) { $('#err').textContent = 'Введите пароль.'; $('#err').classList.remove('hidden'); $('#pw').focus(); return; }
-    try {
-      await api('/api/teacher/login', { method: 'POST', body: { login: $('#login').value.trim(), password: $('#pw').value } });
-      start();
-    } catch (ex) { $('#err').textContent = ex.message; $('#err').classList.remove('hidden'); }
-  };
-}
-
-function renderLoginManager() {
-  app.innerHTML = `<div class="login-page" style="grid-template-rows:minmax(0,1fr) auto">
-    <main class="join-hero">
-      <section>
-        <span class="eyebrow">Для менеджера</span>
-        <h1 class="display">Кабинет<br><span class="accent">менеджера.</span></h1>
-        <p class="lead" style="margin-top:20px">Пробные уроки и ученики: записать на урок, кто пришёл, данные любого ученика.</p>
-      </section>
-      <form class="paper" id="loginForm">
-        <div class="tiny"><span>ВХОД</span><span>ДЛЯ МЕНЕДЖЕРА</span></div>
-        <h2>Вход</h2>
-        <p class="sub">Логин и пароль выдаёт руководитель. Вход действует 12 часов на этом устройстве.</p>
-        <label class="field"><span>Логин</span><input class="input" id="login" autocomplete="username" autocapitalize="none" required></label>
-        <label class="field"><span>Пароль</span><input class="input" type="password" id="pw" autocomplete="current-password" required></label>
-        <div class="error hidden" id="err" style="margin-top:12px"></div>
-        <button class="action big" style="margin-top:18px">Войти</button>
-      </form>
-    </main></div>`;
-  $('#login').focus();
-  $('#loginForm').onsubmit = async (e) => {
-    e.preventDefault();
-    if (!$('#login').value.trim() || !$('#pw').value.trim()) { $('#err').textContent = 'Введите логин и пароль.'; $('#err').classList.remove('hidden'); return; }
-    try {
-      await api('/api/teacher/login', { method: 'POST', body: { login: $('#login').value.trim(), password: $('#pw').value } });
-      start();
-    } catch (ex) { $('#err').textContent = ex.message; $('#err').classList.remove('hidden'); }
-  };
+  location.replace('/me/?staff=1&next=' + encodeURIComponent(location.pathname + location.search + location.hash));
 }
 
 // какой раздел шапки подсвечивать

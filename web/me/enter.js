@@ -111,13 +111,69 @@ async function show(note = '') {
       <div class="en-head"><h1 class="me-h1">Вход</h1><p class="en-sub">Ваша цель, уроки, тесты и домашние задания.</p></div>
       ${note ? `<p class="en-note" role="status">${esc(note)}</p>` : ''}
       <div class="en-box" id="enBox"></div>
-      <p class="me-hint en-alt">Есть личная ссылка от школы? Откройте её: это устройство запомнится.<br><a class="en-staff" href="/teacher/">Вход для сотрудников</a></p>
+      <p class="me-hint en-alt" id="enAlt"></p>
     </section>`;
-  const box = document.getElementById('enBox'), dev = ls.get('mlp_device');
+  const box = document.getElementById('enBox');
+  if (STAFF()) return staff(box);
+  student(box);
+}
+
+// Ученик: знакомое устройство или код. Под карточкой — вход для сотрудников в этой же карточке
+async function student(box) {
+  sub('Ваша цель, уроки, тесты и домашние задания.');
+  alt('<span>Есть личная ссылка от школы? Откройте её: это устройство запомнится.</span><br><button type="button" class="me-link en-staff" id="enStaff">Вход для сотрудников</button>', () => staff(box));
+  const dev = ls.get('mlp_device');
   let who = [];
   if (dev) { try { who = (await post('/api/enter/device', { device: dev })).who || []; } catch { /* нет связи — вход по коду */ } }
   if (!box.isConnected) return; // пока ждали ответа, страницу перерисовали
   if (who.length) known(box, who); else form(box);
+}
+const sub = (text) => { const s = app.querySelector('.en-sub'); if (s) s.textContent = text; };
+function alt(html, onClick) {
+  const a = document.getElementById('enAlt'); if (!a) return;
+  a.innerHTML = html; a.querySelector('button').onclick = onClick;
+}
+
+// Сотрудник (27.11, Кирилл: «стартовый экран и отдельная страница входа для преподавателя не нужны… она же должна и для учителя
+// работать»): логин и пароль в той же карточке; после входа — туда, откуда пришли (/teacher/… или /manager/…), иначе в кабинет.
+// Вход учителя по одному короткому коду не сделан намеренно: учитель видит данные всех своих учеников (docs/UX.md §5я2)
+const STAFF = () => new URLSearchParams(location.search).get('staff') === '1';
+function nextUrl() {
+  const n = new URLSearchParams(location.search).get('next') || '';
+  return /^\/(teacher|manager)\/[^\s]*$/.test(n) && !n.startsWith('//') ? n : '/teacher/';
+}
+async function staff(box) {
+  box.onclick = null;
+  document.title = 'Вход для сотрудников · MetaLabs';
+  sub('Для сотрудников школы: преподавателя, менеджера, руководителя.');
+  alt('<button type="button" class="me-link en-staff" id="enStudent">Я ученик: войти по коду</button>', () => { history.replaceState(null, '', '/me/'); document.title = 'Вход · MetaLabs'; student(box); });
+  if (!STAFF()) history.replaceState(null, '', '/me/?staff=1');
+  box.innerHTML = `<form class="en-form" id="loginForm" novalidate>
+      <p class="me-hint" id="enLocal" hidden>Локальный режим: пароль по умолчанию <b>teacher</b>.</p>
+      <div class="en-f"><label class="field"><span>Логин</span><input class="input" id="login" name="login" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="у владельца пусто"></label></div>
+      <div class="en-f"><label class="field"><span>Пароль</span><input class="input" type="password" id="pw" name="password" autocomplete="current-password"></label></div>
+      <button class="action">Войти</button>
+      <p class="en-err" id="err" aria-live="polite"></p>
+      <p class="me-hint">Вход действует 12 часов на этом устройстве.</p>
+    </form>`;
+  const f = box.querySelector('#loginForm'), btn = f.querySelector('button.action'), err = box.querySelector('#err');
+  if (FINE) f.login.focus();
+  // уже вошёл (вкладка открыта заново) — сразу туда, куда шёл; в локальном режиме — подсказка про пароль по умолчанию
+  fetch('/api/teacher/me', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).then((me) => {
+    if (me.teacher) return location.replace(nextUrl());
+    if (me.defaultPassword && !me.deployed && box.querySelector('#enLocal')) box.querySelector('#enLocal').hidden = false;
+  }).catch(() => { /* нет связи — форма остаётся */ });
+  f.addEventListener('input', () => { err.textContent = ''; });
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (btn.disabled) return;
+    if (!f.pw.value.trim()) { err.textContent = 'Введите пароль'; f.pw.focus(); return; }
+    btn.disabled = true; btn.textContent = 'Вхожу…';
+    try { await post('/api/teacher/login', { login: f.login.value.trim(), password: f.pw.value }); location.replace(nextUrl()); } catch (x) {
+      btn.disabled = false; btn.textContent = 'Войти';
+      err.textContent = x.status ? x.message : 'Нет связи: попробуйте ещё раз'; f.pw.select();
+    }
+  });
 }
 
 // Запомненная ссылка перестала действовать (преподаватель выдал новую): me.js показывает красную строку — вместо тупика даём войти заново.
@@ -137,7 +193,7 @@ const watcher = new MutationObserver(dead);
 
 function init() {
   if (new URLSearchParams(location.search).get('look') === '1') return; // просмотр преподавателем (me.js): без «Выйти» и без забывания ключа
-  if (!keyNow()) return show();
+  if (!keyNow() || STAFF()) return show();
   // кабинет открыт: «Выйти» забывает ученика на этом устройстве — и ключ кабинета, и номер устройства, по которому его узнают без кода
   outBox.hidden = false;
   const out = outBox.querySelector('button'), hint = outBox.querySelector('p'), was = [out.textContent, hint.textContent];
