@@ -96,7 +96,8 @@
 /* строка урока в «Программе» (27.11, docs/UX.md §5з19): номер, название, «Презентация ↗» и «Об уроке ›». Вся строка открывает урок
    (ссылка названия растянута на строку), «Презентация» лежит поверх неё. Рамок у действий нет: 31 строка × 2 рамки были шумом */
 :where(#course) .pr-lesson{position:relative;grid-template-columns:28px minmax(0,1fr) auto auto;gap:0 16px;min-height:56px;padding:6px 16px 6px 20px}
-:where(#course) .pr-lesson .pr-n{grid-column:1;font:600 16px/1.35 var(--font);font-style:normal;font-variant-numeric:tabular-nums;color:var(--muted)}
+:where(#course) .pr-lesson .pr-n{grid-column:1;width:28px;height:28px;display:grid;place-items:center;border-radius:var(--r-sm);background:color-mix(in srgb,var(--c) 18%,var(--surface));font:600 14px/1 var(--font);font-style:normal;font-variant-numeric:tabular-nums;color:var(--text)}
+:where(#course) .pr-lesson .pr-n:empty{background:none}
 :where(#course) .pr-t{grid-column:2;font:600 16px/1.35 var(--font);color:var(--text);text-decoration:none}
 :where(#course) .pr-t::after{content:"";position:absolute;inset:0}
 :where(#course) .pr-t:focus-visible{outline:0}
@@ -104,23 +105,35 @@
 :where(#course) .pr-deck{grid-column:3;position:relative;z-index:1;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:var(--r-ctl);font:600 14px/1 var(--font);color:var(--brand-text);text-decoration:none;white-space:nowrap;touch-action:manipulation;transition:transform 160ms cubic-bezier(.23,1,.32,1)}
 :where(#course) .pr-deck:active{transform:scale(.97)}
 :where(#course) .pr-deck:focus-visible{outline:2px solid var(--brand);outline-offset:0}
-:where(#course) .pr-lesson .pr-go{grid-column:4;display:inline-flex;align-items:center;gap:12px;font:500 14px/1 var(--font);color:var(--muted);white-space:nowrap}
+:where(#course) .pr-lesson .pr-go{grid-column:4;display:inline-flex;align-items:center;gap:12px;font:500 14px/1 var(--font);color:var(--text);white-space:nowrap} /* не серым: на цветной подложке тестирования серое было 4,8:1 */
 :where(#course) .pr-lesson .pr-go span{font:inherit;color:inherit}
 :where(#course) .pr-go::after{content:"";width:7px;height:7px;margin-right:4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg)}
 :where(#course) .pr-lesson:has(.pr-t:active){background:var(--hover)}
+/* тестирование и повторение: мягкая подложка цвета технологии (вместо фирменной), текст обычного цвета */
+:where(#course) .pr-lesson.pr-mark{background:color-mix(in srgb,var(--c) 10%,var(--surface))}
+/* цвет технологии на вкладках (27.11 вечер, §5з20): у каждой квадрат её цвета, выбранная залита им; текст на заливке тёмный или белый */
+#course.pr .tab{gap:8px;color:var(--text)} /* выбранную видно по заливке: название невыбранной не серое, читается как обычный текст */
+:where(#course.pr) .tab::before{content:"";width:8px;height:8px;border-radius:3px;background:var(--c);flex:none}
+#course.pr .tab.on{background:color-mix(in srgb,var(--c) 85%,var(--away));border-color:transparent;color:var(--on)}
+#course.pr .tab.on::before{background:var(--on)}
 :where(#course) .pr-lesson a{-webkit-tap-highlight-color:transparent} /* отклик нажатия: подсветка строки, а не серый прямоугольник ссылки */
 @media (prefers-reduced-motion:reduce){:where(#course) .pr-deck{transition:none}}
 @media (hover:hover) and (pointer:fine){
   :where(#course) .pr-lesson:hover{background:var(--hover)}
-  :where(#course) .pr-lesson:hover .pr-go{color:var(--text)}
+  :where(#course) .pr-lesson.pr-mark:hover{background:color-mix(in srgb,var(--c) 16%,var(--surface))}
   :where(#course) .pr-deck:hover{background:var(--brand-soft)}
 }
-/* «Второй месяц»: уроки 14–26 отдельно от основного пути блока */
-:where(#course) .pr-sep{margin:0;padding:12px 20px;border-top:1px solid var(--line);background:var(--surface-2);font:600 13px/1.4 var(--font);color:var(--muted)}
+/* подпись раздела внутри блока («Старт», «HTML&CSS», «Второй месяц»): квадрат цвета технологии и название, как на странице группы */
+:where(#course) .pr-sep{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0;padding:12px 20px;border-top:1px solid var(--line);background:var(--surface-2);font:600 13px/1.4 var(--font);color:var(--text)}
+:where(#course) .pr-sep:first-child{border-top:0}
+:where(#course) .pr-sep::before{content:"";width:8px;height:8px;border-radius:3px;background:var(--c);flex:none}
+:where(#course) .pr-sep b{font-weight:600}
+:where(#course) .pr-sep span{font-weight:500}
 /* узкое окно (у Кирилла окно просмотра 370): «Презентация» под названием, справа только стрелка; строка не выше 84 точек */
 @media (max-width:640px){
-  :where(#course) .pr-lesson{grid-template-columns:24px minmax(0,1fr) 12px;gap:0 12px;padding:12px 16px}
-  :where(#course) .pr-lesson .pr-n,:where(#course) .pr-t{grid-row:1}
+  :where(#course) .pr-lesson{grid-template-columns:28px minmax(0,1fr) 12px;gap:0 12px;padding:12px 16px}
+  :where(#course) .pr-t{grid-row:1}
+  :where(#course) .pr-lesson .pr-n{grid-row:1/span 2;align-self:start;margin-top:-3px} /* плашка номера по первой строке названия, строку не растит */
   :where(#course) .pr-deck{grid-column:2;grid-row:2;justify-self:start;margin:0 0 -10px -12px}
   :where(#course) .pr-lesson .pr-go{grid-column:3;grid-row:1/span 2}
   :where(#course) .pr-lesson .pr-go span{display:none}

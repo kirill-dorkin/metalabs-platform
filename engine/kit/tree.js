@@ -68,7 +68,9 @@ export function tree(pack) {
 export function program(pack) {
   const { entry, stage } = maker(pack);
   const tabOf = (trackId) => pack.tracks.find((t) => t.id === trackId)?.tab || trackId;
-  const blocks = pack.tracks.filter((t) => !t.tab).map((t) => ({ id: t.id, name: t.name, ...(t.goal ? { goal: t.goal } : {}), lessons: 0, points: [] }));
+  // цвет технологии и разделы блока (в HTML&CSS это «Старт» и «HTML&CSS»): страница программы красит вкладку и номера уроков
+  const blocks = pack.tracks.filter((t) => !t.tab).map((t) => ({ id: t.id, name: t.name, color: t.color, ...(t.goal ? { goal: t.goal } : {}), lessons: 0, points: [],
+    tracks: pack.tracks.filter((x) => x.id === t.id || x.tab === t.id).map((x) => ({ id: x.id, name: x.name, color: x.color })) }));
   let cur = null, reserve = 0;
   const seen = {};
   for (const p of pack.roadmap) {

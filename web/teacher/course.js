@@ -13,22 +13,25 @@ let P = null, tab = '';
 
 // ───────── программа: список уроков (27.11, Кирилл: «кабинет для учителя сложный очень… чтобы красиво выглядела и было удобно»;
 // docs/UX.md §5з19). Вся строка открывает урок, как строки групп и учеников; справа «Презентация ↗» (новая вкладка) и «Об уроке ›»:
-// две цели из слов Кирилла 26.11, но без 62 одинаковых рамок. У урока другого раздела (вводные «Старт» в блоке HTML&CSS) номер и
-// раздел стоят в названии: два «1» в одном списке путали бы
+// две цели из слов Кирилла 26.11, но без 62 одинаковых рамок.
+// Цвет технологии (27.11 вечер, Кирилл: «у каждой технологии свой персональный цвет… весь текст хорошо читался с учётом фона»; §5з20):
+// выбранная вкладка залита им, номер урока на его мягкой подложке. Текст на заливке тёмный или белый: что контрастнее этому цвету;
+// заливка сдвинута на 15 % от цвета текста (у HTML&CSS, TypeScript и NestJS без сдвига было всего 4,5–4,7:1, со сдвигом не меньше 5,5)
 const NEW_TAB = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
-const row = ({ n = '', title, href, deck, go, mark }) => `<div class="pr-row pr-lesson${mark ? ' pr-mark' : ''}"><i class="pr-n">${n}</i><a class="pr-t" href="${href}">${title}</a>`
+const hex = (c) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : '#808080'); // цвет из данных курса; нет цвета: нейтральный серый
+const lum = (c) => 0.05 + hex(c).slice(1).match(/../g).map((x) => parseInt(x, 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+export const onColor = (c) => (1.05 / lum(c) >= lum(c) / lum('#17171c') ? '#ffffff' : '#17171c');
+const row = ({ n = '', title, href, deck, go, mark, c }) => `<div class="pr-row pr-lesson${mark ? ' pr-mark' : ''}" style="--c:${hex(c)}"><i class="pr-n">${n}</i><a class="pr-t" href="${href}">${title}</a>`
   + (deck ? `<a class="pr-deck" href="${deck}" target="_blank" rel="noopener" aria-label="Презентация, откроется в новой вкладке">Презентация${NEW_TAB}</a>` : '') + `<span class="pr-go" aria-hidden="true"><span>${go}</span></span></div>`;
-// урок второго месяца для растянутой группы (27.11, Кирилл: «первые 13 обязательные, а вторые для того, если нужно будет 2 месяца
-// вести»): свой урок HTML&CSS #14–26 со своей презентацией
-const lessonRow = (p, main) => {
-  const own = p.kind === 'second' || p.id.split('/')[0] === main;
-  return row({ n: p.kind === 'second' ? p.n : own ? Number(p.id.split('/')[1]) : '', title: (own ? '' : esc(p.name) + ' · ') + esc(p.title),
-    href: `#/program/l/${esc(p.id)}`, deck: `/kit/?l=${esc(p.id)}`, go: 'Об уроке' });
-};
+// урок: свой номер в своём разделе («Старт» 1–2, HTML&CSS 1–13; 27.11 Кирилл: «начальные тоже надо за уроки считать»); урок второго
+// месяца для растянутой группы (27.11, Кирилл: «первые 13 обязательные, а вторые для того, если нужно будет 2 месяца вести»): HTML&CSS #14–26
+const lessonRow = (p, c) => row({ n: p.kind === 'second' ? p.n : Number(p.id.split('/')[1]), title: esc(p.title), href: `#/program/l/${esc(p.id)}`, deck: `/kit/?l=${esc(p.id)}`, go: 'Об уроке', c });
 // тестирование: проведение тестов; урок повторения: его страница (слабые навыки группы и презентация повторения)
-const examRow = (p) => (p.kind === 'exam'
-  ? row({ title: esc(p.title), href: '#/exams', go: 'Провести тест', mark: true })
-  : row({ title: 'Повторение ' + p.n, href: `#/program/review/${esc(p.exam)}/${p.n}`, go: 'Об уроке', mark: true }));
+const examRow = (p, c) => (p.kind === 'exam'
+  ? row({ title: esc(p.title), href: '#/exams', go: 'Провести тест', mark: true, c })
+  : row({ title: 'Повторение ' + p.n, href: `#/program/review/${esc(p.exam)}/${p.n}`, go: 'Об уроке', mark: true, c }));
+// подпись раздела внутри блока, как на странице группы: квадрат цвета и название
+const sep = (c, name, note = '', id = '') => `<p class="pr-sep"${id ? ` id="${id}"` : ''} style="--c:${hex(c)}"><b>${esc(name)}</b>${note ? `<span>${esc(note)}</span>` : ''}</p>`;
 
 export async function renderProgram(app) {
   P = P || await api('/api/teacher/kit/program');
@@ -40,16 +43,22 @@ export async function renderProgram(app) {
     <div class="pbar"><div class="tabs" id="tabs" role="tablist"></div></div>
     <div id="list"></div></main>`;
   const draw = () => {
-    const b = P.blocks.find((x) => x.id === tab);
-    // у вкладки только название: число уроков («HTML&CSS 28» вместе со вторым месяцем) не совпадало с тем, что проходит группа
-    $('#tabs', app).innerHTML = P.blocks.map((x) => `<button type="button" role="tab" aria-selected="${x.id === tab}" class="tab${x.id === tab ? ' on' : ''}" data-tab="${esc(x.id)}">${esc(x.name)}</button>`).join('');
-    const tracks = b.points.filter((p) => p.kind === 'lesson').map((p) => p.id.split('/')[0]);
-    const main = tracks.sort((x, y) => tracks.filter((t) => t === y).length - tracks.filter((t) => t === x).length)[0]; // раздел блока: у него больше всего уроков
-    // второй месяц (уроки 14–26) в конце блока под своей строкой: между уроком 13 и тестированием он выглядел так, будто
+    const b = P.blocks.find((x) => x.id === tab), tracks = b.tracks || [];
+    // у вкладки название и цвет технологии; числа уроков нет: «HTML&CSS 28» вместе со вторым месяцем не совпадало с тем, что проходит группа
+    $('#tabs', app).innerHTML = P.blocks.map((x) => `<button type="button" role="tab" aria-selected="${x.id === tab}" class="tab${x.id === tab ? ' on' : ''}" data-tab="${esc(x.id)}" style="--c:${hex(x.color)};--on:${onColor(x.color)};--away:${onColor(x.color) === '#ffffff' ? '#000' : '#fff'}">${esc(x.name)}</button>`).join('');
+    // в блоке из двух разделов (HTML&CSS: «Старт» и «HTML&CSS») перед уроками каждого раздела его подпись: нумерация в разделе своя
+    let cur = '', c = b.color;
+    const body = b.points.filter((p) => p.kind !== 'second').map((p) => {
+      if (p.kind !== 'lesson') return examRow(p, c);
+      const t = tracks.find((x) => x.id === p.id.split('/')[0]) || { id: '', color: b.color };
+      const head = tracks.length > 1 && t.id !== cur ? sep(t.color, t.name) : '';
+      cur = t.id; c = t.color;
+      return head + lessonRow(p, c);
+    }).join('');
+    // второй месяц (уроки 14–26) в конце блока под своей подписью: между уроком 13 и тестированием он выглядел так, будто
     // тестирование у всех групп после урока 26. Его ведут только у растянутой группы, порядок для неё знает страница группы
     const second = b.points.filter((p) => p.kind === 'second');
-    $('#list', app).innerHTML = `<div class="list">${b.points.filter((p) => p.kind !== 'second').map((p) => (p.kind === 'lesson' ? lessonRow(p, main) : examRow(p))).join('')}`
-      + (second.length ? `<p class="pr-sep" id="prSecond">Второй месяц: только у группы, растянутой на два месяца</p>${second.map((p) => lessonRow(p, main)).join('')}` : '') + '</div>';
+    $('#list', app).innerHTML = `<div class="list">${body}${second.length ? sep(b.color, 'Второй месяц', 'только у группы, растянутой на два месяца', 'prSecond') + second.map((p) => lessonRow(p, b.color)).join('') : ''}</div>`;
     $('#tabs .on', app)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); // в узком окне выбранная вкладка не обрезана
   };
   draw();

@@ -1169,6 +1169,18 @@ ui('верхняя панель: дата и колокольчик уведом
 // 21.11 шрифты кабинета (Кирилл: «каждую букву обосновать»; docs/UX.md §5з): по каждому видимому тексту на страницах кабинета —
 // шрифт Manrope, моноширинный только у кода ученика, адреса, клавиш; размер из шкалы; толщина 400/500/600/700, 700 — только от 18
 // (тот же обход — и для страниц менеджера, тест «менеджер: записать на пробный…»)
+// контраст каждой видимой надписи внутри main к её настоящему фону (полупрозрачные подложки смешаны), WCAG: (L1+0,05)/(L2+0,05)
+const CONTRAST_SCAN = (min) => `(() => { const rgb = (s) => { const m = s.match(/[\\d.]+/g).map(Number), k = s.startsWith('color(') ? 255 : 1; return { r: m[0] * k, g: m[1] * k, b: m[2] * k, a: m[3] ?? 1 }; };
+  const over = (t, b) => ({ r: t.r * t.a + b.r * (1 - t.a), g: t.g * t.a + b.g * (1 - t.a), b: t.b * t.a + b.b * (1 - t.a), a: 1 });
+  const lum = (c) => [c.r, c.g, c.b].map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const bgOf = (e) => { const layers = []; for (let x = e; x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c.a > 0) layers.push(c); if (c.a >= 1) break; }
+    let b = rgb(getComputedStyle(document.body).backgroundColor); if (b.a < 1) b = document.documentElement.classList.contains('dark') ? { r: 0, g: 0, b: 0, a: 1 } : { r: 255, g: 255, b: 255, a: 1 };
+    for (const l of layers.reverse()) b = over(l, b); return b; };
+  const bad = [], w = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) { const t = n.textContent.trim(), e = n.parentElement; if (!t || !e.checkVisibility()) continue;
+    const bg = bgOf(e), fg = over(rgb(getComputedStyle(e).color), bg), L = [lum(fg), lum(bg)].sort((x, y) => y - x), r = (L[0] + 0.05) / (L[1] + 0.05);
+    if (r < ${min}) bad.push(r.toFixed(2) + ' «' + t.slice(0, 24) + '»'); }
+  return [...new Set(bad)]; })()`;
 const FONT_SCAN = `(() => { const bad = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
     while ((n = w.nextNode())) { const t = n.textContent.trim(), e = n.parentElement; if (!t || !e || !e.checkVisibility()) continue;
       const cs = getComputedStyle(e), fam = cs.fontFamily.split(',')[0].replace(/"/g, '').trim(), sz = parseFloat(cs.fontSize), wt = cs.fontWeight;
@@ -1282,9 +1294,12 @@ ui('программа курса: блоки с уроками, тестиро�
   // и раздел в названии
   assert.ok(await evaluate('!document.querySelector("#goal, .sk-stage, .pr-g, .pr-dot, .pr-acts, #list .btn")'), 'лишнего нет: ни плашек, ни кнопок в рамках');
   const rowsOf = `[...document.querySelectorAll("#list .pr-row")].map((r) => [r.querySelector(".pr-n").innerText, r.querySelector(".pr-t").innerText, r.querySelector(".pr-deck")?.innerText.trim() || "", r.querySelector(".pr-go").innerText])`;
+  // 27.11 вечер (Кирилл: «начальные тоже надо за уроки считать»): «Старт» 1–2 с номерами под своей подписью, потом HTML&CSS с 1, как на странице группы
   assert.deepEqual((await evaluate(rowsOf)).slice(0, 3), [
-    ['', 'Старт #1 · Как страница превращается в код', 'Презентация', 'Об уроке'], ['', 'Старт #2 · Рабочее место и структура страницы', 'Презентация', 'Об уроке'],
+    ['1', 'Как страница превращается в код', 'Презентация', 'Об уроке'], ['2', 'Рабочее место и структура страницы', 'Презентация', 'Об уроке'],
     ['1', 'Принципы HTML', 'Презентация', 'Об уроке']]);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#list .pr-sep")].map((p) => [p.querySelector("b").innerText, p.nextElementSibling.querySelector(".pr-n").innerText])'),
+    [['Старт', '1'], ['HTML&CSS', '1'], ['Второй месяц', '14']], 'подписи разделов блока HTML&CSS и первый урок под каждой');
   // вся строка открывает урок (ссылка названия), «Презентация» — презентацию в новой вкладке
   assert.deepEqual(await evaluate(`(() => { const r = [...document.querySelectorAll(".pr-lesson")].find((x) => x.querySelector(".pr-t").innerText === "Позиционирование"); const d = r.querySelector(".pr-deck");
     return [r.querySelector(".pr-t").getAttribute("href"), d.getAttribute("href"), d.target, r.querySelectorAll("a").length]; })()`),
@@ -1292,8 +1307,25 @@ ui('программа курса: блоки с уроками, тестиро�
   // 27.11 порядок: урок 13 → тестирование → два повторения; второй месяц (14–26) в конце под своей строкой, а не между 13 и тестированием
   const order = (await evaluate(rowsOf)).map(([n, t]) => n || t);
   assert.deepEqual(order.slice(order.indexOf('13'), order.indexOf('13') + 5), ['13', 'Тестирование 1. HTML&CSS', 'Повторение 1', 'Повторение 2', '14']);
-  assert.equal(await evaluate('document.querySelector("#prSecond").innerText'), 'Второй месяц: только у группы, растянутой на два месяца');
-  assert.equal(await evaluate('document.querySelector("#prSecond").nextElementSibling.querySelector(".pr-n").innerText'), '14', 'строка «Второй месяц» стоит перед уроком 14');
+  assert.equal(await evaluate('document.querySelector("#prSecond span").innerText'), 'только у группы, растянутой на два месяца');
+  // 27.11 вечер (Кирилл: «у каждой технологии свой персональный цвет»): цвет из данных курса у вкладки, выбранная залита им,
+  // номер урока на его подложке; в блоке из одного раздела подписей нет
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].map((b) => b.style.getPropertyValue("--c"))'), ['#e34f26', '#c084fc', '#e8c547', '#3178c6', '#61dafb', '#5fa04e', '#e0234e']);
+  const look = `[getComputedStyle(document.querySelector("#tabs .tab.on")).backgroundColor, getComputedStyle(document.querySelector("#list .pr-n")).backgroundColor, document.querySelectorAll("#list .pr-sep").length]`;
+  const htmlLook = await evaluate(look);
+  await evaluate('document.querySelector("[data-tab=js]").click()');
+  const jsLook = await evaluate(look);
+  assert.ok(htmlLook[0] !== jsLook[0] && htmlLook[1] !== jsLook[1] && jsLook[2] === 0, 'у JavaScript свой цвет вкладки и номеров, подписей разделов нет: ' + JSON.stringify([htmlLook, jsLook]));
+  // весь текст читается на своём фоне (Кирилл: «весь текст хорошо читался с учётом фона»): на всех вкладках в обеих темах не ниже 5,5:1
+  // (правило кабинета 4,5:1; здесь с запасом). Текст на заливке выбранной вкладки тёмный или белый, что контрастнее её цвету
+  for (const theme of ['light', 'dark']) {
+    await evaluate(`document.documentElement.classList.remove("light", "dark"); document.documentElement.classList.add("${theme}")`);
+    for (const b of ['html', 'git', 'js', 'ts', 'react', 'node', 'nest']) {
+      await evaluate(`document.querySelector("[data-tab=${b}]").click()`);
+      assert.deepEqual(await evaluate(CONTRAST_SCAN(5.5)), [], `${theme}, ${b}: текст бледнее 5,5:1`);
+    }
+  }
+  await evaluate('document.documentElement.classList.remove("dark"); document.documentElement.classList.add("light"); document.querySelector("[data-tab=html]").click()');
   assert.deepEqual(await evaluate(`(() => { const r = [...document.querySelectorAll(".pr-lesson")].find((x) => x.querySelector(".pr-n").innerText === "14"); return [r.querySelector(".pr-t").innerText, r.querySelector(".pr-deck").getAttribute("href")]; })()`),
     ['План лендинга и разделы', '/kit/?l=htmlx/14']);
   assert.ok(await evaluate('![...document.querySelectorAll(".pr-t")].some((b) => /второе занятие/.test(b.innerText))'), 'вторых занятий в программе нет');
