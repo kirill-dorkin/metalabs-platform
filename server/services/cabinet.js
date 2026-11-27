@@ -91,6 +91,8 @@ export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
     // ближайшие занятия по расписанию группы (с отменами и переносами): «Расписание» на главной
     upcoming: plan.filter((x) => x.lessonId).slice(0, 4).map((x) => ({ at: x.at, moved: !!x.moved, lessonId: x.lessonId, name: lessonName(x.lessonId), title: topic(x.lessonId) })),
     next, lessons, progress: { attendance: rep.kpi.attendance, passed: rep.kpi.passed, lessons: rep.kpi.lessons, passPercent: rep.kpi.passPercent, repeat: rep.repeat },
+    // ближайшее тестирование группы (SPEC.md §7.25): на главной одно дело «Подготовиться»; learn.js подключён по месту — он сам берёт studentOf отсюда
+    testing: await import('./learn.js').then((m) => m.testingSoon(token, now)).catch(() => null),
   };
 }
 

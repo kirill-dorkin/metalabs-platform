@@ -70,6 +70,9 @@ function tasksOf(c) {
     const hw = l.homework;
     if (hw && hw.done < hw.total) out.push({ title: 'Домашнее задание: ' + l.name, sub: `сдано шагов ${hw.done} из ${hw.total}` + (i === 0 && c.next ? ' · до урока ' + when(c.next.at) : ''), hw: l.lessonId, btn: 'Сдать домашнее задание', short: 'Сдать' });
   });
+  // ближайшее тестирование (SPEC.md §7.25): вопросы в нём из тестов уроков — готовятся в «Тренажёре», там список уроков
+  const x = c.testing;
+  if (x) out.push({ title: x.title, sub: (x.left ? `тестирование через ${x.left} ${plural(x.left, 'урок', 'урока', 'уроков')}` : 'уроки пройдены: тестирование на любом занятии') + ' · повторите тесты уроков', href: '#/train', btn: 'Подготовиться' });
   return out;
 }
 const act = (t, cls = '', text = t.btn) => (t.hw ? `<button type="button" class="action${cls}" data-hw="${esc(t.hw)}">${text}</button>`

@@ -223,7 +223,7 @@ export async function home(token, { extra = false, lesson = '' } = {}, now = Dat
 // Тестирование группы, которое она ещё не писала, когда до него 3 урока или меньше: что в нём будет и тесты пройденных уроков
 // для повторения — вопросы тестирования берутся из них. Сначала уроки, где у ученика меньше всего верных; тест не пройден — первым.
 // Тест урока старого образца — страница /quiz/ по ссылке группы, нового — режим урока в тренажёре. Рано или всё написано: null
-async function testingOf(c, token) {
+async function nextTesting(c) {
   const P = c.P, passed = new Set(c.taught);
   const written = new Set((await (await getDb()).all("SELECT block FROM exam_sessions WHERE group_id = ? AND status = 'closed'", [c.group.id])).map((r) => r.block));
   // ближайшее тестирование: первое, у которого пройдены не все уроки; 3 урока или меньше до него — оно. Только что законченное
@@ -233,8 +233,12 @@ async function testingOf(c, token) {
   const up = k >= 0 ? list[k] : null, prev = k > 0 ? list[k - 1] : k < 0 ? list.at(-1) : null;
   const [id, e] = up && leftOf(up[1]) <= 3 && !written.has(up[0]) ? up
     : prev && !written.has(prev[0]) && (!up || leftOf(up[1]) === up[1].lessons.length) ? prev : [];
-  if (!e) return null;
-  const left = leftOf(e);
+  return e ? { id, e, left: leftOf(e) } : null;
+}
+async function testingOf(c, token) {
+  const n = await nextTesting(c);
+  if (!n) return null;
+  const P = c.P, passed = new Set(c.taught), { id, e, left } = n;
   const rule = { questions: 30, questionMin: 2, tasks: 2, taskMin: 10, ...(P.testing || {}) }; // как в server/services/kit-exams.js
   const fresh = e.lessons.flatMap((l) => [l, ...(P.stretch || []).filter((x) => x.after === l).flatMap((x) => x.lessons)]);
   const res = new Map(((await personalReport(token).catch(() => null))?.lessons || []).map((l) => [l.lessonId, l.test]));
@@ -244,6 +248,12 @@ async function testingOf(c, token) {
     return { id: l, name: L.name, title: L.title, best: res.get(l)?.best ?? null, test: own ? `#/train/${l}` : links.has(l) ? `/quiz/?lesson=${l}&g=${links.get(l)}` : null };
   }).sort((a, b) => (a.best ?? -1) - (b.best ?? -1));
   return { id, title: e.title, left, minutes: rule.questions * rule.questionMin + rule.tasks * rule.taskMin, questions: rule.questions, tasks: rule.tasks, lessons };
+}
+
+// Для главной кабинета ученика: одно дело «Тестирование … · Подготовиться» (ведёт в «Тренажёр»), без списка уроков
+export async function testingSoon(token, now = Date.now()) {
+  const n = await nextTesting(await ctx(token, now));
+  return n ? { title: n.e.title, left: n.left } : null;
 }
 
 // Ответ на упражнение: проверка, объяснение, новое состояние навыка и что дальше
