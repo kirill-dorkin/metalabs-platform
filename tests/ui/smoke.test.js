@@ -1275,23 +1275,43 @@ ui('программа курса: блоки с уроками, тестиро�
   await open('/teacher/#/program');
   assert.ok(await waitFor('document.querySelectorAll("#tabs .tab").length === 7'), 'семь блоков');
   await evaluate('document.querySelector("[data-tab=html]").click()');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].map((b) => b.innerText.replace(/\\s+/g, " ").trim())'), ['HTML&CSS 28', 'Git & GitHub 4', 'JavaScript 24', 'TypeScript 6', 'React 18', 'Node.js 5', 'NestJS 16']);
-  // 26.11 (Кирилл: «убери весь ненужный текст. Чтобы у меня просто список уроков для учителя был, а справа две кнопки»): номер,
-  // название и «Презентация» с «Об уроке»; ни этапов, ни описаний, ни объёма. У вводных «Старт» номер и раздел в названии
-  assert.ok(await evaluate('!document.querySelector("#goal, .sk-stage, .pr-g, .pr-dot, #list .pr-lesson span")'), 'лишнего текста нет');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".pr-lesson")].slice(0, 4).map((r) => [r.querySelector(".pr-n").innerText, r.querySelector("b").innerText, [...r.querySelectorAll(".pr-acts a")].map((a) => a.innerText)])'), [
-    ['', 'Старт #1 · Как страница превращается в код', ['Презентация', 'Об уроке']], ['', 'Старт #2 · Рабочее место и структура страницы', ['Презентация', 'Об уроке']],
-    ['1', 'Принципы HTML', ['Презентация', 'Об уроке']], ['2', 'Структура HTML-документа', ['Презентация', 'Об уроке']]]);
-  assert.deepEqual(await evaluate(`[...document.querySelectorAll(".pr-lesson")].find((r) => r.querySelector("b").innerText === "Позиционирование").querySelector(".pr-acts").innerHTML.match(/href="[^"]+"/g)`),
-    ['href="/kit/?l=html/11"', 'href="#/program/l/html/11"'], '«Презентация» открывает презентацию урока, «Об уроке» его страницу');
-  // 27.11 второй месяц HTML&CSS для растянутой группы: свои уроки 14–26 (не вторые занятия), потом тестирование
-  assert.deepEqual(await evaluate(`(() => { const r = [...document.querySelectorAll(".pr-lesson")].find((x) => x.querySelector(".pr-n").innerText === "14"); return [r.querySelector("b").innerText, r.querySelector(".pr-acts a").getAttribute("href")]; })()`),
+  // 27.11 у вкладки только название: «HTML&CSS 28» считало и второй месяц, а обычная группа проходит 15 уроков
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].map((b) => b.innerText.trim())'), ['HTML&CSS', 'Git & GitHub', 'JavaScript', 'TypeScript', 'React', 'Node.js', 'NestJS']);
+  // 26.11 (Кирилл: «убери весь ненужный текст… просто список уроков, а справа две кнопки») и 27.11 («сложный очень… красиво и удобно»,
+  // docs/UX.md §5з19): номер, название, справа «Презентация» и «Об уроке»; ни этапов, ни описаний, ни объёма. У вводных «Старт» номер
+  // и раздел в названии
+  assert.ok(await evaluate('!document.querySelector("#goal, .sk-stage, .pr-g, .pr-dot, .pr-acts, #list .btn")'), 'лишнего нет: ни плашек, ни кнопок в рамках');
+  const rowsOf = `[...document.querySelectorAll("#list .pr-row")].map((r) => [r.querySelector(".pr-n").innerText, r.querySelector(".pr-t").innerText, r.querySelector(".pr-deck")?.innerText.trim() || "", r.querySelector(".pr-go").innerText])`;
+  assert.deepEqual((await evaluate(rowsOf)).slice(0, 3), [
+    ['', 'Старт #1 · Как страница превращается в код', 'Презентация', 'Об уроке'], ['', 'Старт #2 · Рабочее место и структура страницы', 'Презентация', 'Об уроке'],
+    ['1', 'Принципы HTML', 'Презентация', 'Об уроке']]);
+  // вся строка открывает урок (ссылка названия), «Презентация» — презентацию в новой вкладке
+  assert.deepEqual(await evaluate(`(() => { const r = [...document.querySelectorAll(".pr-lesson")].find((x) => x.querySelector(".pr-t").innerText === "Позиционирование"); const d = r.querySelector(".pr-deck");
+    return [r.querySelector(".pr-t").getAttribute("href"), d.getAttribute("href"), d.target, r.querySelectorAll("a").length]; })()`),
+    ['#/program/l/html/11', '/kit/?l=html/11', '_blank', 2], '«Об уроке» — сама строка, «Презентация» открывает презентацию урока');
+  // 27.11 порядок: урок 13 → тестирование → два повторения; второй месяц (14–26) в конце под своей строкой, а не между 13 и тестированием
+  const order = (await evaluate(rowsOf)).map(([n, t]) => n || t);
+  assert.deepEqual(order.slice(order.indexOf('13'), order.indexOf('13') + 5), ['13', 'Тестирование 1. HTML&CSS', 'Повторение 1', 'Повторение 2', '14']);
+  assert.equal(await evaluate('document.querySelector("#prSecond").innerText'), 'Второй месяц: только у группы, растянутой на два месяца');
+  assert.equal(await evaluate('document.querySelector("#prSecond").nextElementSibling.querySelector(".pr-n").innerText'), '14', 'строка «Второй месяц» стоит перед уроком 14');
+  assert.deepEqual(await evaluate(`(() => { const r = [...document.querySelectorAll(".pr-lesson")].find((x) => x.querySelector(".pr-n").innerText === "14"); return [r.querySelector(".pr-t").innerText, r.querySelector(".pr-deck").getAttribute("href")]; })()`),
     ['План лендинга и разделы', '/kit/?l=htmlx/14']);
-  assert.ok(await evaluate('![...document.querySelectorAll(".pr-lesson b")].some((b) => /второе занятие/.test(b.innerText))'), 'вторых занятий в программе нет');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".pr-mark b")].map((b) => b.innerText)'), ['Тестирование 1. HTML&CSS', 'Повторение 1', 'Повторение 2'], 'после тестирования два урока повторения');
+  assert.ok(await evaluate('![...document.querySelectorAll(".pr-t")].some((b) => /второе занятие/.test(b.innerText))'), 'вторых занятий в программе нет');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".pr-mark")].map((r) => [r.querySelector(".pr-t").innerText, r.querySelector(".pr-go").innerText, r.querySelector(".pr-t").getAttribute("href")])'),
+    [['Тестирование 1. HTML&CSS', 'Провести тест', '#/exams'], ['Повторение 1', 'Об уроке', '#/program/review/t1/1'], ['Повторение 2', 'Об уроке', '#/program/review/t1/2']], 'после тестирования два урока повторения');
   assert.ok(await evaluate('[...document.querySelectorAll(".pr-row")].every((r) => r.getBoundingClientRect().height >= 44) && document.documentElement.scrollWidth <= innerWidth'), 'строки не ниже 44 точек, вбок не уезжает');
+  // в узком окне (у Кирилла окно просмотра 370): «Презентация» под названием, справа стрелка без подписи; строка урока ниже прежних 120 точек
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });
+  try {
+    assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
+    assert.ok(await evaluate(`(() => { const r = [...document.querySelectorAll(".pr-lesson")].find((x) => x.querySelector(".pr-t").innerText === "Позиционирование"), t = r.querySelector(".pr-t").getBoundingClientRect(), d = r.querySelector(".pr-deck").getBoundingClientRect();
+      return r.getBoundingClientRect().height <= 84 && d.top >= t.bottom && d.height >= 44 && !r.querySelector(".pr-go span").checkVisibility() && document.documentElement.scrollWidth <= innerWidth; })()`), 'строка урока в узком окне: две строки, кнопка не меньше 44 точек');
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  // настоящее нажатие мышью на пустое место строки открывает урок (ссылка названия растянута на строку)
+  await evaluate(`(() => { const r = [...document.querySelectorAll(".pr-lesson")].find((x) => x.querySelector(".pr-t").innerText === "Позиционирование"); r.id = "prPos"; })()`);
+  const at = await evaluate(`(() => { const r = document.querySelector("#prPos"); r.scrollIntoView({ block: "center" }); const b = r.getBoundingClientRect(); return { x: b.left + b.width * 0.6, y: b.top + b.height / 2 }; })()`);
+  for (const type of ['mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 });
   // урок HTML&CSS: все навыки обязательные, урок целиком в одном занятии (27.11: fixed, sticky и z-index на самом уроке)
-  await evaluate('document.querySelector(".pr-acts a[href=\'#/program/l/html/11\']").click()');
   assert.ok(await waitFor('document.querySelectorAll("#lpCore details.sk").length === 8 && !document.querySelector("#lpExtra")'), 'урок: 8 обязательных, дополнительных нет');
   assert.equal(await evaluate('document.querySelector("#plPlan").innerText'), 'Занятие: объяснение 37 мин, тест 10, перерыв 10, практика 33.');
   assert.equal(await evaluate('!!document.querySelector("#plSecond")'), false, 'ссылки «Второе занятие урока» нет');

@@ -11,22 +11,24 @@ const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n 
 const mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* закрытый режим: без памяти */ } return null; };
 let P = null, tab = '';
 
-// ───────── программа: список уроков, справа «Презентация» и «Об уроке» (26.11, Кирилл: «убери весь ненужный текст. Чтобы у меня
-// просто список уроков для учителя был, а справа две кнопки»; docs/UX.md §5з18). У урока другого раздела (вводные «Старт» в
-// блоке HTML&CSS) номер и раздел стоят в названии: два «1» в одном списке путали бы
-const acts = (...a) => `<div class="pr-acts">${a.join('')}</div>`;
-const lessonRow = (p, main) => {
-  const own = p.id.split('/')[0] === main;
-  return `<div class="pr-row pr-lesson"><i class="pr-n">${own ? Number(p.id.split('/')[1]) : ''}</i><b>${own ? '' : esc(p.name) + ' · '}${esc(p.title)}</b>`
-    + acts(`<a class="btn" href="/kit/?l=${esc(p.id)}" target="_blank" rel="noopener">Презентация</a>`, `<a class="btn" href="#/program/l/${esc(p.id)}">Об уроке</a>`) + '</div>';
-};
+// ───────── программа: список уроков (27.11, Кирилл: «кабинет для учителя сложный очень… чтобы красиво выглядела и было удобно»;
+// docs/UX.md §5з19). Вся строка открывает урок, как строки групп и учеников; справа «Презентация ↗» (новая вкладка) и «Об уроке ›»:
+// две цели из слов Кирилла 26.11, но без 62 одинаковых рамок. У урока другого раздела (вводные «Старт» в блоке HTML&CSS) номер и
+// раздел стоят в названии: два «1» в одном списке путали бы
+const NEW_TAB = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+const row = ({ n = '', title, href, deck, go, mark }) => `<div class="pr-row pr-lesson${mark ? ' pr-mark' : ''}"><i class="pr-n">${n}</i><a class="pr-t" href="${href}">${title}</a>`
+  + (deck ? `<a class="pr-deck" href="${deck}" target="_blank" rel="noopener" aria-label="Презентация, откроется в новой вкладке">Презентация${NEW_TAB}</a>` : '') + `<span class="pr-go" aria-hidden="true"><span>${go}</span></span></div>`;
 // урок второго месяца для растянутой группы (27.11, Кирилл: «первые 13 обязательные, а вторые для того, если нужно будет 2 месяца
-// вести»; «идея со вторым занятием фигня»): свой урок HTML&CSS #14–26 со своей презентацией
-const secondRow = (p) => `<div class="pr-row pr-lesson"><i class="pr-n">${p.n}</i><b>${esc(p.title)}</b>`
-  + acts(`<a class="btn" href="/kit/?l=${esc(p.id)}" target="_blank" rel="noopener">Презентация</a>`, `<a class="btn" href="#/program/l/${esc(p.id)}">Об уроке</a>`) + '</div>';
+// вести»): свой урок HTML&CSS #14–26 со своей презентацией
+const lessonRow = (p, main) => {
+  const own = p.kind === 'second' || p.id.split('/')[0] === main;
+  return row({ n: p.kind === 'second' ? p.n : own ? Number(p.id.split('/')[1]) : '', title: (own ? '' : esc(p.name) + ' · ') + esc(p.title),
+    href: `#/program/l/${esc(p.id)}`, deck: `/kit/?l=${esc(p.id)}`, go: 'Об уроке' });
+};
 // тестирование: проведение тестов; урок повторения: его страница (слабые навыки группы и презентация повторения)
-const examRow = (p) => `<div class="pr-row pr-lesson pr-mark"><i class="pr-n"></i><b>${p.kind === 'exam' ? esc(p.title) : 'Повторение ' + p.n}</b>`
-  + acts(p.kind === 'exam' ? '<a class="btn" href="#/exams">Провести тест</a>' : `<a class="btn" href="#/program/review/${esc(p.exam)}/${p.n}">Об уроке</a>`) + '</div>';
+const examRow = (p) => (p.kind === 'exam'
+  ? row({ title: esc(p.title), href: '#/exams', go: 'Провести тест', mark: true })
+  : row({ title: 'Повторение ' + p.n, href: `#/program/review/${esc(p.exam)}/${p.n}`, go: 'Об уроке', mark: true }));
 
 export async function renderProgram(app) {
   P = P || await api('/api/teacher/kit/program');
@@ -39,10 +41,15 @@ export async function renderProgram(app) {
     <div id="list"></div></main>`;
   const draw = () => {
     const b = P.blocks.find((x) => x.id === tab);
-    $('#tabs', app).innerHTML = P.blocks.map((x) => `<button type="button" role="tab" aria-selected="${x.id === tab}" class="tab${x.id === tab ? ' on' : ''}" data-tab="${esc(x.id)}">${esc(x.name)} <small>${x.lessons}</small></button>`).join('');
+    // у вкладки только название: число уроков («HTML&CSS 28» вместе со вторым месяцем) не совпадало с тем, что проходит группа
+    $('#tabs', app).innerHTML = P.blocks.map((x) => `<button type="button" role="tab" aria-selected="${x.id === tab}" class="tab${x.id === tab ? ' on' : ''}" data-tab="${esc(x.id)}">${esc(x.name)}</button>`).join('');
     const tracks = b.points.filter((p) => p.kind === 'lesson').map((p) => p.id.split('/')[0]);
     const main = tracks.sort((x, y) => tracks.filter((t) => t === y).length - tracks.filter((t) => t === x).length)[0]; // раздел блока: у него больше всего уроков
-    $('#list', app).innerHTML = `<div class="list">${b.points.map((p) => (p.kind === 'lesson' ? lessonRow(p, main) : p.kind === 'second' ? secondRow(p) : examRow(p))).join('')}</div>`;
+    // второй месяц (уроки 14–26) в конце блока под своей строкой: между уроком 13 и тестированием он выглядел так, будто
+    // тестирование у всех групп после урока 26. Его ведут только у растянутой группы, порядок для неё знает страница группы
+    const second = b.points.filter((p) => p.kind === 'second');
+    $('#list', app).innerHTML = `<div class="list">${b.points.filter((p) => p.kind !== 'second').map((p) => (p.kind === 'lesson' ? lessonRow(p, main) : examRow(p))).join('')}`
+      + (second.length ? `<p class="pr-sep" id="prSecond">Второй месяц: только у группы, растянутой на два месяца</p>${second.map((p) => lessonRow(p, main)).join('')}` : '') + '</div>';
     $('#tabs .on', app)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); // в узком окне выбранная вкладка не обрезана
   };
   draw();
