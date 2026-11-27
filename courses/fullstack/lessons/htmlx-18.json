@@ -1,0 +1,12 @@
+{
+  "id": "htmlx/18",
+  "track": "html",
+  "name": "HTML&CSS #18",
+  "title": "Шапка сайта на flex",
+  "cover": {"goals": ["Собрать шапку сайта на flex", "Выровнять один элемент иначе остальных", "Поменять порядок элементов без правки HTML", "Задать элементу стартовую ширину"]},
+  "hw": "Шапка лендинга",
+  "draft": true,
+  "skills": ["css.layout.header", "css.flex.self", "css.flex.order", "css.flex.basis"],
+  "practice": [],
+  "items": []
+}

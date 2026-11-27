@@ -18,11 +18,11 @@ import { tree, lessonSkills } from '../../engine/kit/tree.js';
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'courses', 'fullstack');
 const { src, pack, issues } = await build(DIR);
 
-test('Full Stack: пакет собирается без ошибок: 86 готовых уроков и вводный урок', () => {
+test('Full Stack: пакет собирается без ошибок: 88 уроков карты и 13 уроков второго месяца HTML&CSS', () => {
   assert.deepEqual(errorsOf(issues).map((e) => e.where + ': ' + e.text), []);
-  assert.equal(Object.keys(pack.lessons).length, 88);
+  assert.equal(Object.keys(pack.lessons).length, 101, '88 уроков карты и 13 уроков второго месяца HTML&CSS (27.11)');
   assert.equal(Object.values(pack.lessons).filter((l) => l.legacy).length, 0, 'старых уроков нет: весь курс расписан по навыкам');
-  assert.equal(Object.values(pack.lessons).filter((l) => l.draft).length, 85, 'все уроки, кроме первых трёх: навыки продуманы, презентация пока старая');
+  assert.equal(Object.values(pack.lessons).filter((l) => l.draft).length, 98, 'все уроки, кроме первых трёх: навыки продуманы, презентация пока старая; у второго месяца презентации ещё пишутся');
   assert.ok(Object.keys(pack.skills).length >= 400);
   assert.ok(Object.keys(pack.items).length >= 700);
 });
@@ -357,7 +357,7 @@ test('дерево развития: раздел, урок, навык; у на
   assert.deepEqual([t.total, t.linked, t.roots], [640, 640, 4], 'в дереве весь курс, начальных навыков четыре: всё остальное на чём-то стоит');
   assert.deepEqual(t.sections.map((s) => s.name), ['Старт', 'HTML&CSS', 'Git & GitHub', 'JavaScript', 'TypeScript', 'React', 'Node.js', 'NestJS']);
   assert.deepEqual(t.sections.map((s) => s.linked), [19, 169, 43, 144, 38, 97, 28, 102], 'каждый навык каждого раздела стоит в дереве');
-  assert.deepEqual(t.sections.map((s) => s.extra), [0, 61, 8, 29, 6, 18, 5, 16], 'дополнительные навыки есть в каждом разделе, кроме вводного');
+  assert.deepEqual(t.sections.map((s) => s.extra), [0, 0, 8, 29, 6, 18, 5, 16], 'дополнительные навыки есть в каждом разделе, кроме вводного и HTML&CSS: там они стали уроками второго месяца (27.11)');
   const html = t.sections[1], first = html.lessons[0];
   assert.equal(first.name, 'HTML&CSS #1');
   assert.ok(t.sections.every((s) => s.lessons.every((l) => !l.old)), 'старых уроков в курсе нет');
@@ -437,7 +437,7 @@ test('знакомство без давления: в первую неделю
 });
 
 // 26.11 (Кирилл: «нужно продумать тщательнее блок html css», затем «Да, делай»). docs/STANDARD.md 2.11, SPEC.md 7.18
-test('блок HTML&CSS: пять этапов с результатом, итоговая работа, обязательное по правилу, второе занятие со своей страницей', () => {
+test('блок HTML&CSS: пять этапов с результатом, итоговая работа, урок в одно занятие, своя страница дома', () => {
   // этапы идут подряд по карте курса; у каждого результат; этап начинается с точки входа для новичка
   assert.deepEqual(pack.modules.slice(0, 5).map((m) => [m.title, m.lessons.length]), [['Знакомство', 3], ['Содержимое', 3], ['Оформление', 3], ['Раскладка', 3], ['Живой сайт', 3]]);
   assert.ok(pack.modules.every((m) => m.result.length > 20));
@@ -452,26 +452,25 @@ test('блок HTML&CSS: пять этапов с результатом, ито
   const html = tree(pack).sections[1];
   assert.match(html.goal, /^Итоговая работа: своя страница/);
   assert.ok(tree(pack).sections.filter((s) => s.id !== 'start').every((s) => /^Итоговая работа: /.test(s.goal)), 'итоговая работа записана у каждого блока курса');
-  assert.deepEqual(html.lessons.filter((l) => l.stage.first).map((l) => [l.id, l.stage.n, l.stage.title, l.entry]), [['html/02', 2, 'Содержимое', 11], ['html/05', 3, 'Оформление', 14], ['html/08', 4, 'Раскладка', 16], ['html/11', 5, 'Живой сайт', 8]]);
+  assert.deepEqual(html.lessons.filter((l) => l.stage?.first).map((l) => [l.id, l.stage.n, l.stage.title, l.entry]), [['html/02', 2, 'Содержимое', 11], ['html/05', 3, 'Оформление', 14], ['html/08', 4, 'Раскладка', 18], ['html/11', 5, 'Живой сайт', 8]]);
   assert.deepEqual(lessonSkills(pack, 'html/06').stage, { n: 3, of: 5, title: 'Оформление', result: 'оформленная страница: цвета, шрифты, карточки с отступами и рамкой', first: false });
-  // обязательный навык: нужен для итоговой страницы, держит другой обязательный или нужен дальше в курсе
+  // 27.11 (Кирилл: «идея со вторым занятием фигня»): у урока HTML&CSS одно занятие. Что объясняет свой урок, стало обязательным;
+  // остальные дополнительные навыки стали уроками второго месяца (HTML&CSS #14–26)
   const core = (id) => !pack.skills[id].extra;
-  assert.equal(Object.values(pack.skills).filter((s) => /^(start|html)\//.test(s.lesson) && !s.extra).length, 127, 'обязательных в блоке 127 (до пересмотра 142)');
+  assert.equal(Object.values(pack.skills).filter((s) => /^(start|html)\//.test(s.lesson) && !s.extra).length, 147, 'навыков первого месяца 147, все обязательные');
   assert.ok(['css.font.family', 'css.max-width', 'css.img.fluid', 'css.list.reset', 'css.link.decor'].every(core), 'без них итоговую страницу не сверстать');
-  assert.ok(['css.z-index', 'css.margin.collapse', 'html.link.tel', 'html.lists.nested', 'css.position.sticky', 'html.select'].every((id) => !core(id)), 'на них ничего не стоит и для итоговой страницы они не нужны');
+  assert.ok(['css.z-index', 'css.margin.collapse', 'html.link.tel', 'html.lists.nested', 'css.position.sticky', 'html.select'].every((id) => core(id) && /^html\//.test(pack.skills[id].lesson)), 'их объясняет свой урок: они обязательные в своём уроке');
+  assert.ok(['css.modal', 'css.grid.areas', 'html.favicon'].every((id) => /^htmlx\//.test(pack.skills[id].lesson)), 'то, что свой урок не объяснял, ушло во второй месяц');
   assert.ok(core('html.checkbox') && core('html.radio'), 'переключатели и галочки нужны дальше: на них стоит урок JavaScript «Формы и ввод»');
-  // первое занятие: только главное объяснение; урок «Формы» теперь помещается в 40 минут (было 51)
+  // урок в одно занятие: объяснение не длиннее 40 минут; fixed и sticky на своём уроке
   const first = (id) => deck(pack, id).meta.plan.parts.map((p) => p.minutes);
-  assert.deepEqual([first('html/11'), first('html/13')], [[20, 10, 10, 50], [39, 10, 10, 31]]); // 27.11: у HTML #11 слайд «без кода» (+2 минуты)
+  assert.deepEqual([first('html/11'), first('html/13')], [[37, 10, 10, 33], [39, 10, 10, 31]]);
   for (let n = 2; n <= 13; n++) assert.ok(first('html/' + String(n).padStart(2, '0'))[0] <= 40);
-  // второе занятие: закрепление и разбор ошибок, слайды дополнительных навыков, потом самостоятельное задание и своя страница; теста нет
-  const two = deck(pack, 'html/11', { part: 'extra' });
-  assert.deepEqual(two.meta.plan.parts.map((p) => [p.kind, p.minutes]), [['presentation', 31], ['break', 10], ['practice', 49]], 'у дополнительных навыков свои слайды из карточек: затемнение, окно, счётчик');
-  assert.ok(!two.slides.some((x) => x.slide?.tag === 'тест'), 'на втором занятии теста нет');
-  assert.deepEqual(two.slides.filter((x) => x.practice || x.slide?.section === 'Практика').map((x) => x.practice || x.slide.title), ['solo', 'Своя страница: плашка']);
-  assert.ok(two.plan.presentation.scenes.some((s) => s.skills.includes('css.position.sticky')), 'слайды про fixed и sticky показываются на втором занятии');
-  assert.ok(!deck(pack, 'html/11').plan.presentation.scenes.some((s) => s.skills.includes('css.position.sticky')), 'а на первом их нет');
-  assert.ok(!deck(pack, 'html/11').slides.some((x) => x.slide?.title?.startsWith('Своя страница')), 'своя страница это задание второго занятия');
+  assert.ok(deck(pack, 'html/11').plan.presentation.scenes.some((s) => s.skills.includes('css.position.sticky')), 'fixed и sticky на самом уроке');
+  assert.equal(deck(pack, 'html/11').plan.presentation.cut.length, 0, 'урок целиком помещается в занятие');
+  // своя страница: после урока дома, по желанию
+  const own11 = deck(pack, 'html/11').slides.filter((x) => x.slide?.title?.startsWith('Своя страница')).map((x) => [x.slide.tag, x.slide.minutes]);
+  assert.deepEqual(own11, [['дома · своя страница', 0]], 'своя страница дома по желанию, практику на уроке не отнимает');
   // своя страница растёт от урока к уроку: шаг есть у каждого урока блока со второго по тринадцатый, каждый шаг стоит на обязательном навыке
   for (let n = 2; n <= 13; n++) {
     const own = pack.lessons['html/' + String(n).padStart(2, '0')].practice.find((t) => t.id === 'own');
@@ -485,27 +484,27 @@ test('программа курса блоками; учитель ставит 
   const { program } = await import('../../engine/kit/tree.js');
   const { reviewPlan } = await import('../../engine/kit/review.js');
   const P = program(pack);
-  assert.deepEqual(P.blocks.map((b) => [b.name, b.lessons]), [['HTML&CSS', 27], ['Git & GitHub', 4], ['JavaScript', 24], ['TypeScript', 6], ['React', 18], ['Node.js', 5], ['NestJS', 16]]);
+  assert.deepEqual(P.blocks.map((b) => [b.name, b.lessons]), [['HTML&CSS', 28], ['Git & GitHub', 4], ['JavaScript', 24], ['TypeScript', 6], ['React', 18], ['Node.js', 5], ['NestJS', 16]]);
   // 27.11 (Кирилл: «первые 13 обязательные, а вторые для того, если нужно будет 2 месяца вести… если группу совмещают, то первая
-  // заканчивает вместе со второй»): после HTML&CSS #13 вторые занятия уроков 2–13 под номерами 14–25, потом тестирование
+  // заканчивает вместе со второй»; «идея со вторым занятием фигня»): после HTML&CSS #13 свои уроки 14–26, потом тестирование
   const second = P.blocks[0].points.filter((p) => p.kind === 'second');
-  assert.deepEqual([second.length, second[0].id, second[0].n, second[0].name, second.at(-1).n], [12, 'html/02', 14, 'HTML&CSS #14', 25]);
+  assert.deepEqual([second.length, second[0].id, second[0].n, second[0].name, second.at(-1).n], [13, 'htmlx/14', 14, 'HTML&CSS #14', 26]);
   assert.equal(P.blocks[0].points.findIndex((p) => p.kind === 'second'), P.blocks[0].points.findIndex((p) => p.id === 'html/13') + 1, 'сразу после урока 13');
-  assert.equal(P.blocks[0].points.findIndex((p) => p.kind === 'exam'), P.blocks[0].points.findIndex((p) => p.kind === 'second') + 12, 'тестирование после второго месяца');
-  // длина курса: обычный путь — карта (уроки, тестирования, повторения, резерв), растянутая группа дольше на вторые занятия
+  assert.equal(P.blocks[0].points.findIndex((p) => p.kind === 'exam'), P.blocks[0].points.findIndex((p) => p.kind === 'second') + 13, 'тестирование после второго месяца');
+  // длина курса: обычный путь — карта (уроки, тестирования, повторения, резерв), растянутая группа дольше на 13 уроков второго месяца
   const { courseLength } = await import('../../engine/kit/roadmap.js');
-  assert.deepEqual([courseLength(pack), courseLength(pack, ['html/13'])], [112, 124]);
+  assert.deepEqual([courseLength(pack), courseLength(pack, ['html/13'])], [112, 125]);
   assert.deepEqual(P.blocks[0].points.slice(0, 2).map((p) => [p.id, p.intro, p.core]), [['start/01', true, 9], ['start/02', true, 10]], 'вводные занятия стоят в блоке HTML&CSS');
   assert.deepEqual(P.blocks[0].points.slice(-3).map((p) => [p.kind, p.n]), [['exam', undefined], ['review', 1], ['review', 2]], 'после тестирования два урока повторения');
   assert.equal(P.reserve, 3);
   for (const id of Object.keys(pack.exams)) assert.equal(pack.roadmap.filter((p) => p.kind === 'review' && p.exam === id).length, 2, id);
-  // дополнительные в занятии: выбранный навык тянет за собой дополнительные, на которых стоит; время пересчитано; без выбора всё как было
-  const plain = lessonSkills(pack, 'html/11').plan, more = lessonSkills(pack, 'html/11', { extras: ['css.modal'] }).plan;
-  assert.deepEqual([plain.parts.map((p) => p.minutes), plain.picked], [[20, 10, 10, 50], []]);
-  assert.deepEqual([...more.picked].sort(), ['css.modal', 'css.position.fixed', 'css.z-index'], 'окно поверх страницы стоит на fixed и z-index: они добавились сами');
-  assert.ok(more.parts[0].minutes > 20 && more.parts[0].minutes <= 40 && more.parts[3].minutes >= 30, 'объяснение выросло, практике не меньше 30 минут');
+  // дополнительные в занятии: время пересчитано; без выбора всё как было (Git #4: у урока два дополнительных навыка)
+  const plain = lessonSkills(pack, 'git/04').plan, more = lessonSkills(pack, 'git/04', { extras: ['git.issues'] }).plan;
+  assert.deepEqual([plain.parts.map((p) => p.minutes), plain.picked], [[31, 10, 10, 39], []]);
+  assert.deepEqual(more.picked, ['git.issues']);
+  assert.ok(more.parts[0].minutes > 31 && more.parts[0].minutes <= 40 && more.parts[3].minutes >= 30, 'объяснение выросло, практике не меньше 30 минут');
   assert.ok(more.why.some((t) => /В занятие добавлены дополнительные навыки: /.test(t)));
-  assert.deepEqual(deck(pack, 'html/11', { extras: ['css.rule', 'нет.такого'] }).meta.plan.picked, undefined, 'обязательный навык и чужое имя дополнительными не становятся');
+  assert.deepEqual(deck(pack, 'git/04', { extras: ['git.commit', 'нет.такого'] }).meta.plan.picked, undefined, 'обязательный навык и чужое имя дополнительными не становятся');
   // повторение: слабые навыки группы от самого слабого, у каждого процент; второй урок берёт то, что не поместилось в первый
   const ids = pack.exams.t1.lessons.flatMap((l) => pack.lessons[l].skills).filter((id) => !pack.skills[id].extra);
   const results = Object.fromEntries(ids.map((id, i) => [id, { n: 10, ok: i % 10 }])); // у каждого навыка от 0 до 90% верных
@@ -520,10 +519,10 @@ test('программа курса блоками; учитель ставит 
 });
 
 // Гибкая программа (docs/STANDARD.md, 2.9; сценарии: docs/SCENARIOS.md, «Гибкая программа»)
-test('два слоя навыков: раздел HTML&CSS проходится за 13 занятий или за 25; обязательный навык никогда не стоит на дополнительном', () => {
+test('два слоя навыков: раздел HTML&CSS это 13 уроков за месяц или 26 за два; обязательный навык никогда не стоит на дополнительном', () => {
   const html = tree(pack).sections[1];
-  assert.deepEqual([html.total - html.extra, html.extra], [108, 61], 'обязательных и дополнительных');
-  assert.deepEqual(html.classes, { fast: 13, full: 25 }, 'быстро: занятие на урок; подробно: ещё занятие у урока с дополнительными навыками');
+  assert.deepEqual([html.total - html.extra, html.extra], [169, 0], 'в HTML&CSS дополнительных нет: они стали уроками второго месяца');
+  assert.deepEqual([html.classes, html.lessons.filter((l) => /^html\//.test(l.id)).length], [{ fast: 26 }, 13], '13 уроков первого месяца и 13 второго');
   for (const s of Object.values(pack.skills)) if (!s.extra) assert.deepEqual(s.needs.filter((n) => pack.skills[n].extra), [], `${s.id}: быстрая группа дополнительные не проходит`);
   for (const l of html.lessons) {
     const flags = l.skills.map((s) => !!s.extra);
@@ -536,26 +535,27 @@ test('два слоя навыков: раздел HTML&CSS проходится
 
 // 26.11 выбор дополнительных навыков запоминается у группы (docs/STANDARD.md, 2.9)
 test('дополнительный навык в тренажёре: только если ученик его встречал или учитель поставил его группе', () => {
-  const taught = ['start/01', 'start/02', 'html/01', 'html/02', 'html/03'];
+  const taught = ['js/01', 'js/02', 'js/03'];
   const skills = (opts) => new Set(today(pack, { states: {}, taught, seed: 'u', extra: true, ...opts }).items.map((x) => x.skill));
-  assert.ok(!skills({}).has('html.figure'), 'быстрой группе дополнительный навык не дают');
-  assert.ok(skills({ taken: ['html.figure'] }).has('html.figure'), 'учитель поставил навык группе: тренажёр даёт его упражнения');
-  assert.ok(!skills({ taken: ['html.figure'] }).has('html.img.size'), 'остальные дополнительные навыки урока не идут');
+  assert.ok(!skills({}).has('js.math.random'), 'быстрой группе дополнительный навык не дают');
+  assert.ok(skills({ taken: ['js.math.random'] }).has('js.math.random'), 'учитель поставил навык группе: тренажёр даёт его упражнения');
+  assert.ok(!skills({ taken: ['js.math.random'] }).has('js.math.minmax'), 'остальные дополнительные навыки урока не идут');
 });
 
 test('урок у преподавателя: список навыков урока, дополнительные отдельно, и что нужно знать новичку до урока', () => {
   const v = lessonSkills(pack, 'html/03');
-  assert.deepEqual([v.name, v.core.length, v.extra.length], ['HTML&CSS #3', 8, 7]);
+  assert.deepEqual([v.name, v.core.length, v.extra.length], ['HTML&CSS #3', 11, 0], '27.11: у урока HTML&CSS дополнительных нет');
   assert.deepEqual(v.core.slice(0, 3).map((s) => s.title), ['Заголовки разделов: h2–h6', 'План страницы из заголовков', 'Ссылка: a и href']);
-  assert.ok(v.extra.every((s) => s.extra) && v.core.every((s) => !s.extra));
+  const g = lessonSkills(pack, 'git/04');
+  assert.ok(g.extra.length === 2 && g.extra.every((s) => s.extra) && g.core.every((s) => !s.extra), 'дополнительные отдельно');
   // порог входа: всё, на чём стоят обязательные навыки урока, от основы; дополнительные и навыки самого урока в него не входят
-  assert.deepEqual(v.entry.map((x) => x.id), ['html.tag', 'html.tag.close', 'html.element', 'html.void', 'html.nesting', 'html.h1', 'html.attr']);
+  assert.deepEqual(v.entry.map((x) => x.id), ['html.tag', 'html.tag.close', 'html.element', 'html.void', 'html.nesting', 'html.nesting.order', 'html.h1', 'html.attr']);
   assert.equal(v.entry.at(-1).lesson, 'HTML&CSS #2');
-  // новичок пришёл через две недели, группа на седьмом уроке: до него пройдено 70 обязательных навыков, а для входа нужно 7
+  // новичок пришёл через две недели, группа на седьмом уроке: до него пройдено 75 обязательных навыков, а для входа нужно 7
   const seven = lessonSkills(pack, 'html/07');
   assert.deepEqual(seven.entry.map((x) => x.id), ['html.tag', 'html.tag.close', 'html.element', 'css.role', 'css.rule', 'css.color', 'css.units.px']);
   const passed = ['start/01', 'start/02', 'html/01', 'html/02', 'html/03', 'html/04', 'html/05', 'html/06'].flatMap((l) => pack.lessons[l].skills).filter((id) => !pack.skills[id].extra).length;
-  assert.equal(passed, 70);
+  assert.equal(passed, 75);
   // слияние групп: порог входа считается и через разделы. В Git нужна только папка проекта, в NestJS #12 всё, на чём стоит вход по токену
   const git = lessonSkills(pack, 'git/01');
   assert.deepEqual([git.old, git.draft, git.core.length, git.extra.length, git.entry.map((x) => x.id)], [undefined, true, 10, 2, ['start.folder']]);
@@ -563,27 +563,22 @@ test('урок у преподавателя: список навыков уро
   assert.equal(lessonSkills(pack, 'html/99'), null);
 });
 
-test('занятие урока: первое собрано из обязательных навыков, второе из дополнительных; старая презентация и её вопросы остались при новых навыках', () => {
+// 27.11 (Кирилл: «идея со вторым занятием фигня»): у урока одно занятие; дополнительный навык учитель ставит в него сам
+test('занятие урока: обязательные навыки урока; дополнительный ставит учитель; старая презентация и её вопросы остались при новых навыках', () => {
   const one = deck(pack, 'html/03');
-  assert.equal(one.meta.plan.skills, 8);
+  assert.equal(one.meta.plan.skills, 11);
   assert.ok(one.plan.presentation.scenes.length >= 6, 'слайды старой презентации на месте');
-  assert.ok(one.plan.test.items.length >= 4 && one.plan.test.items.every((id) => !pack.skills[pack.items[id].skill].extra), 'тест первого занятия: по обязательным');
-  assert.ok(one.meta.plan.why.some((t) => /Первое занятие урока: обязательные навыки\. Дополнительных навыков 7/.test(t)), 'в «Составе урока» сказано, что это первое занятие');
-  const two = deck(pack, 'html/03', { part: 'extra' });
-  assert.equal(two.meta.plan.skills, 7);
-  assert.ok(two.meta.plan.why.some((t) => /Второе занятие урока: то, что не вошло в первое, дополнительные навыки \(7\) и своя страница/.test(t)));
-  assert.ok(deck(pack, 'js/05', { part: 'extra' }).meta.plan.why.some((t) => /дополнительные навыки \(1\) и самостоятельное задание/.test(t)), 'в блоке без «своей страницы» о ней не говорится');
-  assert.ok(two.plan.presentation.scenes.length >= 3 && two.plan.presentation.scenes.every((s) => !s.must || s.skills.every((id) => pack.skills[id].extra)), 'на втором занятии закрепление и разбор ошибок; главное объяснение обязательных навыков не повторяется');
-  // весь урок в одно занятие: у дополнительных навыков теперь свои слайды, всё не помещается, и движок говорит, что не успеть
-  // 27.11 HTML #3 по образцу TypeScript #1: у каждой темы вопрос до и действие после, главное объяснение длиннее, в «весь урок» не входят четыре дополнительных
-  const all = deck(pack, 'html/03', { part: 'all' });
-  assert.equal(all.meta.plan.skills, 11);
-  assert.ok(all.meta.plan.why.some((t) => /Объяснение не помещается в 40 мин.*Не успеть: Размеры картинки: width и height; Картинка с подписью: figure; Ссылка на место страницы: якорь; Список «слово и объяснение»: dl/.test(t)));
-  // навык без слайдов в прежней презентации показывается слайдами своей карточки: учитель ставит его в первое занятие
-  // 27.11: HTML #3 после переделки занимает 39 минут из 40, карточке дополнительного навыка в первом занятии места нет; берём HTML #4
-  const fig = deck(pack, 'html/04', { extras: ['html.article-aside'] });
-  assert.deepEqual(fig.meta.plan.picked, ['html.article-aside']);
-  assert.ok(fig.plan.presentation.scenes.some((sc) => sc.skills.includes('html.article-aside')), 'слайд из карточки навыка в занятии');
+  assert.ok(one.plan.test.items.length >= 4 && one.plan.test.items.every((id) => !pack.skills[pack.items[id].skill].extra), 'тест: по обязательным');
+  assert.ok(!one.meta.plan.why.some((t) => /второ/i.test(t)), 'о втором занятии нигде не говорится');
+  assert.ok(deck(pack, 'git/04').meta.plan.why.some((t) => /Дополнительных навыков у урока 2: учитель ставит их в занятие сам/.test(t)), 'у урока с дополнительными сказано, как их поставить');
+  assert.deepEqual(deck(pack, 'git/04', { part: 'extra' }).meta.plan.parts.map((p) => p.kind), ['presentation', 'test', 'break', 'practice'], 'второго занятия без теста больше нет');
+  // весь урок в одно занятие вместе с дополнительными: у JavaScript #3 объяснение и так длиннее 40 минут, движок говорит, что не успеть
+  const all = deck(pack, 'js/03', { part: 'all' });
+  assert.ok(all.meta.plan.why.some((t) => /Объяснение не помещается в 40 мин.*Не успеть: .*Случайное число/.test(t)));
+  // навык без слайдов в презентации урока показывается слайдами своей карточки: учитель ставит его в занятие
+  const fig = deck(pack, 'git/04', { extras: ['git.issues'] });
+  assert.deepEqual(fig.meta.plan.picked, ['git.issues']);
+  assert.ok(fig.plan.presentation.scenes.some((sc) => sc.skills.includes('git.issues')), 'слайд из карточки навыка в занятии');
   assert.equal(deck(pack, 'html/01').meta.plan.skills, 7, 'у урока без дополнительных навыков занятие одно, как раньше');
   // 26.11 материалы написаны всем навыкам курса: слайды, не меньше двух упражнений и упражнение, которым навык подтверждается
   assert.equal(issues.filter((i) => i.text.includes('материалы не дописаны')).length, 0);

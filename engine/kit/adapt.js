@@ -5,6 +5,8 @@ import { frame } from './plan.js';
 import { NEW } from './memory.js';
 import { askMinutes } from './review.js';
 
+const ASKS = new Set(['quiz', 'guess', 'try']); // слайды-вопросы классу: навык они не объясняют
+
 // Темп группы: факт к норме по последним 4 урокам; меньше 3 уроков: данных мало, множитель 1 (как профиль группы с 13.11)
 export const groupPace = (ratios = []) => (ratios.length >= 3 ? Math.round(median(ratios.slice(-4)) * 100) / 100 : 1);
 
@@ -14,13 +16,13 @@ export const LOW = 0.3, HIGH = 0.7;
 // Что поставить в начало урока. students: состояния навыков каждого ученика группы [{ навык: состояние }].
 // Кандидаты: предпосылки навыков урока; у старого урока предпосылки не записаны: тогда навыки пройденных уроков,
 // в которых у группы есть ошибки или истёкшие сроки. «Мостик» занимает только свободное время: обязательные сцены урока не вытесняет.
-//   part: какое занятие урока собирается (docs/STANDARD.md, 2.9): первое это обязательные навыки, 'extra' второе, дополнительные.
+//   part: 'all' весь урок вместе с дополнительными навыками; иначе обязательные навыки урока (второго занятия нет, 27.11)
 //   Ко второму занятию предпосылками становятся и обязательные навыки этого же урока: их объясняли на прошлом занятии
 export function bridges(pack, lessonId, { students = [], taught = [], pace = 1, part } = {}) {
   const whole = pack.lessons[lessonId];
   if (!whole) return { before: [], notReady: [], why: [] };
   const isExtra = (id) => !!pack.skills[id]?.extra, layered = whole.skills.some(isExtra);
-  const todays = !layered || part === 'all' ? whole.skills : whole.skills.filter((id) => (part === 'extra') === isExtra(id));
+  const todays = !layered || part === 'all' ? whole.skills : whole.skills.filter((id) => !isExtra(id));
   const own = new Set(todays);
   const lesson = todays.length === whole.skills.length ? whole : { ...whole, skills: todays, scenes: whole.scenes.filter((s) => !(s.skills || []).length || s.skills.some((id) => own.has(id))) };
   const st = (s, id) => s[id] || NEW;
@@ -44,7 +46,8 @@ export function bridges(pack, lessonId, { students = [], taught = [], pace = 1, 
   if (fresh) {
     const place = new Map(pack.roadmap.filter((p) => p.kind === 'lesson').flatMap((p) => pack.lessons[p.lesson].skills).map((id, i) => [id, i])); // порядок программы
     for (const id of [...needs].sort((a, b) => place.get(a) - place.get(b))) {
-      if (lesson.scenes.some((s) => s.must && (s.skills || []).includes(id))) continue;
+      // урок сам объясняет навык слайдом (вопрос разминки, «Как думаете» и пропуски не объясняют): второй раз не ставим
+      if (lesson.scenes.some((s) => s.must && !ASKS.has(s.type) && (s.skills || []).includes(id))) continue;
       const from = pack.lessons[pack.skills[id].lesson];
       const explain = from.built ? from.scenes.filter((s) => s.must && EXPLAINS.has(s.role) && s.skills.includes(id)) : [];
       const core = explain.find((s) => s.core) || explain[0];

@@ -1,0 +1,12 @@
+{
+  "id": "htmlx/15",
+  "track": "html",
+  "name": "HTML&CSS #15",
+  "title": "Картинки, подписи и фон",
+  "cover": {"goals": ["Задать картинке размеры", "Подписать картинку под ней", "Поставить картинку фоном блока", "Обрезать то, что не поместилось в блок"]},
+  "hw": "Картинки лендинга",
+  "draft": true,
+  "skills": ["html.img.size", "html.figure", "css.background.image", "css.overflow"],
+  "practice": [],
+  "items": []
+}

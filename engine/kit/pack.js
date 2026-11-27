@@ -28,7 +28,8 @@ export function compile(source, opts = {}) {
       ...(s.tags?.length ? { tags: s.tags } : {}), ...(s.terms?.length ? { terms: s.terms } : {}) }; // вопрос для обложки, суть для итога, главный навык
   }
   for (const l of src.lessons) {
-    const [track, n] = l.id.split('/');
+    // направление урока: из id (html/02) или своё ("track": "html" у уроков второго месяца htmlx/14: номер урока 14, а не 1)
+    const [idTrack, n] = l.id.split('/'), track = l.track || idTrack;
     lessons[l.id] = {
     // hw: название домашнего задания (список уроков кабинета, scripts/export-course.mjs)
       id: l.id, track, n: Number(n), name: l.name || l.id, title: l.title, ...(l.hw ? { hw: l.hw } : {}), ...(l.legacy ? { legacy: true } : {}), ...(l.draft ? { draft: true } : {}), ...(intro.has(l.id) ? { intro: true } : {}), ...(moduleOf.has(l.id) ? { module: moduleOf.get(l.id) } : {}),
@@ -53,8 +54,9 @@ export function compile(source, opts = {}) {
     ...(modules.length ? { modules } : {}),
     ...(intro.size ? { intro: { lessons: [...intro], start: line[intro.size] || null } } : {}), // start: первое занятие после знакомства, общий старт
     roadmap: points(course.roadmap).points, exams, skills, lessons, items,
-    // растяжка (27.11, Кирилл: «если группу совмещают, то первая заканчивает вместе со второй»): вторые занятия уроков, которые
-    // идут после урока after только у растянутой группы. В карту курса и в total они не входят: обычный путь от них не длиннее
+    // растяжка (27.11, Кирилл: «если группу совмещают, то первая заканчивает вместе со второй»): уроки второго месяца, которые
+    // идут после урока after только у растянутой группы (27.11 днём: настоящие уроки, а не вторые занятия, Кирилл: «идея со вторым
+    // занятием фигня»). В карту курса и в total они не входят: обычный путь от них не длиннее
     ...(course.stretch?.length ? { stretch: course.stretch.map((s) => ({ after: s.after, lessons: expandAll(s.lessons) })) } : {}),
     ...(course.tools ? { tools: course.tools } : {}), // чем ученики делают задания практики
     ...(src.pool ? { pool: src.pool } : {}),

@@ -41,8 +41,8 @@ const INTRO = new Set(TRACKS.filter((t) => t.intro).map((t) => t.id)); // вво
 const INDEX = Object.fromEntries(ORDER.map((l, i) => [l.id, i]));
 export const isLesson = (id) => INDEX[canon(id)] !== undefined;
 
-// ───────── Растяжка (27.11, docs/STANDARD.md §2.9): у растянутой группы после урока after вторые занятия уроков. Список даёт
-// движок (engine/course.json, second; scripts/export-course.mjs): htmlx/02 — второе занятие HTML&CSS #2, у группы урок 14
+// ───────── Растяжка (27.11, docs/STANDARD.md §2.9): у растянутой группы после урока after уроки второго месяца. Список даёт
+// движок (engine/course.json, second; scripts/export-course.mjs): htmlx/14 — урок HTML&CSS #14, свой урок со своей презентацией
 export const SECOND = COURSE.second || {};
 export const secondOf = (id) => SECOND[id] || null;
 const STRETCH_AFTER = [...new Set(Object.values(SECOND).map((s) => s.after))];
@@ -301,13 +301,6 @@ export async function setStretch(groupId, on, now = Date.now()) {
   await db.run('UPDATE study_groups SET stretch = ? WHERE id = ?', [on ? JSON.stringify(STRETCH_AFTER) : null, group.id]);
   forgetPassed(group.id);
   return program(group.id, now);
-}
-
-// трансляция из собранной презентации второго занятия (/kit/?l=html/02&part=extra): у растянутой группы это её урок htmlx/02
-export async function lessonFor(groupId, lessonId, part) {
-  const id = part === 'extra' && Object.keys(SECOND).find((k) => SECOND[k].base === canon(lessonId));
-  if (!id || !groupId) return lessonId;
-  return (await program((await groups.get(groupId)).id)).stretch.on ? id : lessonId;
 }
 
 // «Провели без трансляции»: только следующий урок группы

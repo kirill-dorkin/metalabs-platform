@@ -258,9 +258,10 @@ test('проверка пакета: паспорт и карта', () => {
   has(broken((s) => { s.course.lesson.practiceMin = 80; }), 'на презентацию не остаётся времени');
   has(broken((s) => { s.course.total = 105; }), 'в карте 5 пунктов, а в курсе должно быть 105 уроков (total): не хватает 100');
   has(broken((s) => { s.course.memory.days = [21, 7]; }), 'memory.days');
-  // растяжка: второе занятие только у урока раньше в карте и с дополнительными навыками (27.11)
-  has(broken((s) => { s.course.stretch = [{ after: 'tea/01', lessons: ['tea/02'] }]; }), 'стоит в карте позже tea/01');
+  // растяжка (27.11): после урока карты свои уроки, которых в карте нет (второй месяц, а не вторые занятия)
+  has(broken((s) => { s.course.stretch = [{ after: 'tea/01', lessons: ['tea/02'] }]; }), 'урок tea/02 уже стоит в карте: урок растяжки идёт только у растянутой группы');
   has(broken((s) => { s.course.stretch = [{ after: 'tea/09', lessons: ['tea/01'] }]; }), 'урока tea/09 нет в карте');
+  has(broken((s) => { s.course.stretch = [{ after: 'tea/01', lessons: ['tea/07'] }]; }), 'урока tea/07 нет среди уроков курса');
   has(broken((s) => { s.course.roadmap = ['tea/01..02', 'exam t1', 'reserve 2']; }), 'сразу после него в карте нужен урок повторения');
   has(broken((s) => { s.course.roadmap = ['tea/01', 'exam t1', 'review t1', 'tea/02', 'reserve 1']; }), 'проверяет урок tea/02, а он идёт после тестирования');
   has(broken((s) => { s.course.roadmap[0] = 'tea/01'; s.course.total = 4; }), 'урока нет в карте курса');
@@ -298,16 +299,19 @@ test('два слоя: обязательный навык не стоит на 
   has(errs(layered((s) => { s.skills[3].extra = 'да'; })), 'extra: дополнительный навык отмечают так');
 });
 
-test('два слоя: первое занятие урока собрано из обязательных навыков, второе из дополнительных', async () => {
+// 27.11 (Кирилл: «идея со вторым занятием фигня»): второго занятия нет. Урок это одно занятие из обязательных навыков;
+// дополнительный навык учитель ставит в занятие сам, «весь урок» берёт всё
+test('два слоя: занятие урока собрано из обязательных навыков, дополнительный ставит учитель', async () => {
   const { deck } = await import('../../engine/kit/deck.js');
   const { tree, lessonSkills } = await import('../../engine/kit/tree.js');
   const { pack } = compile(layered());
   const ids = (d) => d.plan.presentation.scenes.map((s) => s.id);
   assert.ok(!ids(deck(pack, 'tea/01')).includes('cups') && ids(deck(pack, 'tea/01')).includes('pot'));
-  assert.deepEqual(ids(deck(pack, 'tea/01', { part: 'extra' })), ['hook', 'water-check', 'pot-check', 'cups'], 'второе занятие: закрепление по обязательным навыкам, которое не показывали на первом, и слайды дополнительного навыка');
-  assert.deepEqual([...deck(pack, 'tea/01', { part: 'extra' }).plan.test.items].sort(), ['tea/01#c1', 'tea/01#c2'], 'тест второго занятия: только по его навыкам');
+  assert.ok(ids(deck(pack, 'tea/01')).includes('water-check'), 'закрепление по обязательным навыкам на своём занятии, а не на втором');
+  assert.ok(ids(deck(pack, 'tea/01', { extras: ['tea.cups'] })).includes('cups'), 'дополнительный навык учитель поставил в занятие');
+  assert.deepEqual(deck(pack, 'tea/01', { part: 'extra' }).meta.plan.parts.length, 4, 'part: extra больше не второе занятие: обычное занятие с тестом');
   assert.ok(ids(deck(pack, 'tea/01', { part: 'all' })).includes('cups'));
-  assert.deepEqual(tree(pack).sections[0].classes, { fast: 2, full: 3 }, 'быстро: два занятия; подробно: у первого урока второе занятие');
+  assert.deepEqual(tree(pack).sections[0].classes, { fast: 2 }, 'занятие на урок');
   assert.deepEqual(lessonSkills(pack, 'tea/02').entry.map((x) => x.id), ['tea.water', 'tea.pot'], 'новичку до второго урока: всё, на чём он стоит; дополнительного здесь нет');
 });
 
@@ -333,7 +337,7 @@ test('этапы: несколько уроков подряд с результ
   assert.deepEqual([pack.modules.map((m) => m.lessons), pack.lessons['tea/02'].module], [[['tea/01'], ['tea/02']], 1]);
   has(errs(staged([{ title: 'Вода', lessons: ['tea/01'] }])), 'этап 1: у этапа нужны название (title) и результат (result)');
   has(errs(staged([{ title: 'Чай', lessons: ['tea/02'], result: 'чай заварен' }])), 'этап 1: уроки этапов идут подряд и в порядке карты курса: здесь ждал tea/01, а записан tea/02');
-  has(errs(layered((s) => { s.lessons[0].practice[1].part = 'второе'; })), 'tea/01 · задание solo: part: задание второго занятия урока отмечают так');
+  has(errs(layered((s) => { s.lessons[0].practice[1].part = 'второе'; })), 'tea/01 · задание solo: part: задание «своя страница» (дома, растёт от урока к уроку) отмечают так');
 });
 
 test('урок-черновик: навыки расписаны, материалы ещё старые. Чего не хватает, движок называет замечанием и сборку не останавливает', () => {

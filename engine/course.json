@@ -484,89 +484,96 @@
   }
  ],
  "second": {
-  "htmlx/02": {
-   "base": "html/02",
+  "htmlx/14": {
    "after": "html/13",
    "track": "html",
    "n": 14,
-   "title": "Структура HTML-документа, второе занятие"
+   "title": "План лендинга и разделы",
+   "draft": true
   },
-  "htmlx/03": {
-   "base": "html/03",
+  "htmlx/15": {
    "after": "html/13",
    "track": "html",
    "n": 15,
-   "title": "Контент: заголовки, ссылки, картинки, второе занятие"
+   "title": "Картинки, подписи и фон",
+   "draft": true
   },
-  "htmlx/04": {
-   "base": "html/04",
+  "htmlx/16": {
    "after": "html/13",
    "track": "html",
    "n": 16,
-   "title": "Семантика и пути, второе занятие"
+   "title": "Шрифты и цвета",
+   "draft": true
   },
-  "htmlx/05": {
-   "base": "html/05",
+  "htmlx/17": {
    "after": "html/13",
    "track": "html",
    "n": 17,
-   "title": "Знакомство с CSS, второе занятие"
+   "title": "Переменные CSS и порядок в стилях",
+   "draft": true
   },
-  "htmlx/06": {
-   "base": "html/06",
+  "htmlx/18": {
    "after": "html/13",
    "track": "html",
    "n": 18,
-   "title": "Классы, селекторы, приоритеты, второе занятие"
+   "title": "Шапка сайта на flex",
+   "draft": true
   },
-  "htmlx/07": {
-   "base": "html/07",
+  "htmlx/19": {
    "after": "html/13",
    "track": "html",
    "n": 19,
-   "title": "Box Model, второе занятие"
+   "title": "Сетка разделов и галерея",
+   "draft": true
   },
-  "htmlx/08": {
-   "base": "html/08",
+  "htmlx/20": {
    "after": "html/13",
    "track": "html",
    "n": 20,
-   "title": "Display, второе занятие"
+   "title": "Метки, затемнение и окно поверх страницы",
+   "draft": true
   },
-  "htmlx/09": {
-   "base": "html/09",
+  "htmlx/21": {
    "after": "html/13",
    "track": "html",
    "n": 21,
-   "title": "Flexbox, второе занятие"
+   "title": "Адаптив глубже: rem и max-width",
+   "draft": true
   },
-  "htmlx/10": {
-   "base": "html/10",
+  "htmlx/22": {
    "after": "html/13",
    "track": "html",
    "n": 22,
-   "title": "Flexbox + Grid, второе занятие"
+   "title": "Анимации",
+   "draft": true
   },
-  "htmlx/11": {
-   "base": "html/11",
+  "htmlx/23": {
    "after": "html/13",
    "track": "html",
    "n": 23,
-   "title": "Позиционирование, второе занятие"
+   "title": "Формы глубже",
+   "draft": true
   },
-  "htmlx/12": {
-   "base": "html/12",
+  "htmlx/24": {
    "after": "html/13",
    "track": "html",
    "n": 24,
-   "title": "Адаптив: @media, mobile-first, анимации, второе занятие"
+   "title": "Качество страницы перед публикацией",
+   "draft": true
   },
-  "htmlx/13": {
-   "base": "html/13",
+  "htmlx/25": {
    "after": "html/13",
    "track": "html",
    "n": 25,
-   "title": "Формы и финал HTML&CSS, второе занятие"
+   "title": "Проект: лендинг целиком",
+   "draft": true
+  },
+  "htmlx/26": {
+   "after": "html/13",
+   "track": "html",
+   "n": 26,
+   "title": "Проект: показ лендинга",
+   "draft": true
   }
  }
 }

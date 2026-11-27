@@ -78,6 +78,10 @@ export function check(source, { run } = {}) {
     if (!lessonById.has(p.lesson)) err('course.json', `карта: урока ${p.lesson} нет в пакете`);
     if (order.has(p.lesson)) err('course.json', `карта: урок ${p.lesson} стоит дважды`); else order.set(p.lesson, i);
   });
+  // уроки растяжки (второй месяц HTML&CSS, 27.11) в карте не стоят, но идут сразу после своего урока after: для проверок
+  // «что уже пройдено» у них своё место. inMap: уроки самой карты
+  const inMap = new Set(order.keys()), stretchOf = new Map();
+  for (const s of course.stretch || []) if (order.has(s.after)) expandAll(s.lessons).forEach((id, k) => { if (!order.has(id)) { order.set(id, order.get(s.after) + (k + 1) / 1000); stretchOf.set(id, s.after); } });
   for (const l of lessons) if (!order.has(l.id)) err(l.id, 'урока нет в карте курса (roadmap)');
   // этапы раздела (docs/STANDARD.md, 2.11): несколько уроков подряд с результатом в конце. Начало этапа это точка входа для новичка
   if (course.modules !== undefined) {
@@ -116,15 +120,20 @@ export function check(source, { run } = {}) {
     if (!e.skills) { warn(`тестирование · ${e.id}`, 'вопрос не привязан к навыку: его итог в навыки не попадёт (exam-skills.json)'); continue; }
     for (const id of e.skills) if (!skillById.has(id)) err(`тестирование · ${e.id}`, `привязан к навыку «${id}», которого нет в курсе`);
   }
-  // растяжка: после урока карты, вторые занятия уроков, которые стоят в карте раньше и у которых есть дополнительные навыки
+  // растяжка: после урока карты свои уроки (второй месяц HTML&CSS, 27.11): у каждого урока свой файл, в карте его нет,
+  // и навык урока растяжки стоит только на навыках карты до after или на навыках уроков растяжки раньше него
   for (const s of course.stretch || []) {
     const w = `course.json · stretch после ${s.after}`;
     if (!order.has(s.after)) { err(w, `урока ${s.after} нет в карте`); continue; }
-    for (const id of expandAll(s.lessons)) {
+    const list = expandAll(s.lessons), place = new Map(list.map((id, i) => [id, i]));
+    for (const id of list) {
       const l = lessonById.get(id);
-      if (!l || !order.has(id)) err(w, `урока ${id} нет в карте`);
-      else if (order.get(id) > order.get(s.after)) err(w, `урок ${id} стоит в карте позже ${s.after}: второе занятие идёт после первого`);
-      else if (!(l.skills || []).some((k) => skillById.get(k)?.extra)) err(w, `у урока ${id} нет дополнительных навыков: второму занятию нечего объяснять`);
+      if (!l) { err(w, `урока ${id} нет среди уроков курса`); continue; }
+      if (inMap.has(id)) err(w, `урок ${id} уже стоит в карте: урок растяжки идёт только у растянутой группы`);
+      for (const k of l.skills || []) for (const n of skillById.get(k)?.needs || []) {
+        const from = home.get(n)?.[0];
+        if (place.has(from) ? place.get(from) > place.get(id) : inMap.has(from) && order.get(from) > order.get(s.after)) err(w, `навык «${k}» урока ${id} стоит на «${n}», который проходят позже`);
+      }
     }
   }
   if (Number.isInteger(course.total) && pts.length !== course.total) err('course.json', `в карте ${pts.length} пунктов, а в курсе должно быть ${course.total} уроков (total): ${pts.length < course.total ? 'не хватает ' + (course.total - pts.length) : 'лишних ' + (pts.length - course.total)}`);
@@ -190,7 +199,13 @@ export function check(source, { run } = {}) {
   const before = new Map(); // урок → навыки уроков, которые стоят в карте раньше
   {
     const seen = new Set();
-    for (const l of lessons.filter((x) => order.has(x.id)).sort((a, b) => order.get(a.id) - order.get(b.id))) { before.set(l.id, new Set(seen)); for (const id of l.skills || []) seen.add(id); }
+    // урок растяжки знает всё до своего after и уроки растяжки перед ним; урокам карты после after его навыки не достаются
+    const extra = new Map(); // after → навыки уроков растяжки, пройденных к этому месту
+    for (const l of lessons.filter((x) => order.has(x.id)).sort((a, b) => order.get(a.id) - order.get(b.id))) {
+      const after = stretchOf.get(l.id);
+      if (after) { const got = extra.get(after) || new Set(); before.set(l.id, new Set([...seen, ...got])); for (const id of l.skills || []) got.add(id); extra.set(after, got); continue; }
+      before.set(l.id, new Set(seen)); for (const id of l.skills || []) seen.add(id);
+    }
   }
   const tagsOf = (ids) => [...ids].flatMap((id) => skillById.get(id)?.tags || []).map((t) => String(t).toLowerCase());
   const closure = (id, got = new Set()) => { if (got.has(id)) return got; got.add(id); for (const n of skillById.get(id)?.needs || []) closure(n, got); return got; };
@@ -320,7 +335,7 @@ export function check(source, { run } = {}) {
     for (const t of l.practice || []) {
       const w = `${l.id} · задание ${t.id}`;
       if (!STEPS.includes(t.step)) err(w, `step: ступень практики (${STEPS.join(', ')})`);
-      if (t.part !== undefined && t.part !== 'extra') err(w, 'part: задание второго занятия урока отмечают так: "part": "extra"');
+      if (t.part !== undefined && t.part !== 'extra') err(w, 'part: задание «своя страница» (дома, растёт от урока к уроку) отмечают так: "part": "extra"');
       if (t.max !== undefined && !['build', 'write'].includes(t.max)) err(w, 'max: до какой ступени упражнения в этом задании: "build" (только собрать) или "write"');
       for (const id of t.skills || []) if (!skillById.has(id)) err(w, `навыка «${id}» нет среди навыков`);
       // всё по навыкам: чем делают задание и на что опирается каждый шаг. Старое задание (из старого урока) проверяется только на инструмент

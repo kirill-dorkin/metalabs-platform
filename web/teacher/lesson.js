@@ -35,9 +35,9 @@ async function copy(text, btn) {
 
 // Урок из карты курса (/course.js): название как в CRM, ДЗ, есть ли самостоятельный режим
 function courseLesson(id) {
-  // второе занятие растянутой группы (htmlx/02, /course.js: COURSE_SECOND): материалы и название урока base, номер у группы свой
+  // урок второго месяца растянутой группы (htmlx/14, /course.js: COURSE_SECOND): в карте курса его нет, номер и название свои
   const s = window.COURSE_SECOND?.[id];
-  if (s) { const c = courseLesson(s.base); return c && { ...c, base: s.base, title: (c.t.prefix || c.t.name) + ' #' + s.n + '. ' + c.l.title + ', второе занятие' }; }
+  if (s) { const t = (window.COURSE?.tracks || []).find((x) => x.id === s.track); return t && { t, l: { n: s.n, title: s.title }, title: (t.prefix || t.name) + ' #' + s.n + '. ' + s.title }; }
   const [tid, nn] = id.split('/');
   const t = (window.COURSE?.tracks || []).find((x) => x.id === tid);
   const l = t?.lessons.find((x) => x.n === Number(nn));
@@ -268,9 +268,9 @@ function skillsHtml(v) {
   // этап блока: что должно быть готово у ученика к его концу (docs/UX.md §5з6)
   const stage = v.stage ? `<p class="note" id="lpStage">Этап ${v.stage.n} из ${v.stage.of} · ${esc(v.stage.title)}. К концу этапа: ${esc(v.stage.result)}.</p>` : '';
   return `<h2>Навыки урока</h2>${stage}
-    <p class="note">${v.intro ? `Ознакомительное занятие: знакомимся с ${v.core.length} ${plural(v.core.length, 'навыком', 'навыками', 'навыками')}. Ничего не требуем: подтверждать их ученики начнут со второй недели, тренажёр сам даст их каждому.` : `Обязательных: ${v.core.length}. Это одно занятие.`}${v.extra.length ? ` Дополнительных: ${v.extra.length}. Это второе занятие, если группа идёт подробно.` : ''}</p>
+    <p class="note">${v.intro ? `Ознакомительное занятие: знакомимся с ${v.core.length} ${plural(v.core.length, 'навыком', 'навыками', 'навыками')}. Ничего не требуем: подтверждать их ученики начнут со второй недели, тренажёр сам даст их каждому.` : `Обязательных: ${v.core.length}. Это одно занятие.`}${v.extra.length ? ` Дополнительных: ${v.extra.length}. Их можно поставить в занятие галочкой, если хватает времени.` : ''}</p>
     <div class="sk-rows" id="lpCore">${v.core.map(skillHtml).join('')}</div>
-    ${v.extra.length ? `<h3>Дополнительные · второе занятие</h3><div class="sk-rows" id="lpExtra">${v.extra.map(skillHtml).join('')}</div>` : ''}
+    ${v.extra.length ? `<h3>Дополнительные · по выбору учителя</h3><div class="sk-rows" id="lpExtra">${v.extra.map(skillHtml).join('')}</div>` : ''}
     ${n ? `<details class="lp-more" id="lpEntry"><summary>Новичку до этого урока: ${n} ${plural(n, 'навык', 'навыка', 'навыков')}</summary>
       <p class="note">Без них сегодняшнее не понять. Тому, кто пришёл в группу позже, тренажёр даёт их первыми, от основы.</p><p class="sk-entry">${refs(v.entry)}</p></details>` : ''}`;
 }
@@ -734,7 +734,7 @@ async function loadCrm() {
   const box = $('#crmBody');
   if (!box || box.dataset.done) return;
   box.dataset.done = '1';
-  const id = S.course?.base || S.id, base = location.origin; // у второго занятия материалы урока base
+  const id = S.id, base = location.origin;
   let text = '', zips = [];
   try {
     const md = await (await fetch('/' + id + '/HOMEWORK.md', { cache: 'no-store' })).text();

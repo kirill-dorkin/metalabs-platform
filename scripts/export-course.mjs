@@ -17,10 +17,10 @@ const lessonsOf = (id) => P.roadmap.filter((p) => p.kind === 'lesson' && P.lesso
 const hasSelf = (id) => { const f = path.join(ROOT, 'course', id, 'lesson.js'); return fs.existsSync(f) && /\bself:\s*['"`]/.test(fs.readFileSync(f, 'utf8')); };
 const blocks = P.blocks.map((b) => ({ n: b.n, title: b.title, tracks: b.tracks }));
 
-// второй месяц растянутой группы (docs/STANDARD.md §2.9): htmlx/02 — второе занятие HTML&CSS #2, у группы урок 14.
-// Свой id, а не html/14: html/14–17 заняты старыми результатами Git (engine/lessons.js, LEGACY)
-const second = Object.fromEntries((P.stretch || []).flatMap((s) => s.lessons.map((base, i) => [base.replace('/', 'x/'),
-  { base, after: s.after, track: P.lessons[base].track, n: P.lessons[s.after].n + i + 1, title: P.lessons[base].title + ', второе занятие' }])));
+// второй месяц растянутой группы (docs/STANDARD.md §2.9; 27.11 Кирилл: «идея со вторым занятием фигня»): свои уроки HTML&CSS #14–26
+// (htmlx/14…26) со своей презентацией и тестом. Свой id, а не html/14: html/14–17 заняты старыми результатами Git (engine/lessons.js, LEGACY)
+const second = Object.fromEntries((P.stretch || []).flatMap((s) => s.lessons.map((id) => [id,
+  { after: s.after, track: P.lessons[id].track, n: P.lessons[id].n, title: P.lessons[id].title, ...(P.lessons[id].draft ? { draft: true } : {}) }])));
 const server = {
   blocks,
   tracks: tracks.map((t) => ({ id: t.id, name: t.name, short: t.short || t.name, prefix: t.prefix || t.name, color: t.color, after: t.after || [], ...(t.tab ? { intro: true } : {}), lessons: lessonsOf(t.id).map((l) => ({ n: l.n, title: l.title })) })),
@@ -44,5 +44,5 @@ const web = {
     lessons: [...lessonsOf(t.id).map((l) => ({ n: l.n, title: l.title, ...(l.hw ? { hw: l.hw } : {}), ready: true, ...(hasSelf(l.id) ? { self: true } : {}) })), ...(exams[t.id] || [])] })),
 };
 const webOut = process.argv[2];
-if (webOut) fs.writeFileSync(webOut, `/* Собрано из данных курса (scripts/export-course.mjs): не править руками */\nwindow.COURSE = ${JSON.stringify(web)};\nwindow.COURSE_SECOND = ${JSON.stringify(Object.fromEntries(Object.entries(second).map(([id, s]) => [id, { base: s.base, n: s.n }])))};\n`);
+if (webOut) fs.writeFileSync(webOut, `/* Собрано из данных курса (scripts/export-course.mjs): не править руками */\nwindow.COURSE = ${JSON.stringify(web)};\nwindow.COURSE_SECOND = ${JSON.stringify(Object.fromEntries(Object.entries(second).map(([id, s]) => [id, { track: s.track, n: s.n, title: s.title }])))};\n`);
 console.log('✓ engine/course.json: ' + server.tracks.map((t) => t.id + ' ' + t.lessons.length).join(', ') + (webOut ? ' · ' + path.relative(ROOT, webOut) : ''));

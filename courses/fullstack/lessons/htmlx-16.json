@@ -1,0 +1,12 @@
+{
+  "id": "htmlx/16",
+  "track": "html",
+  "name": "HTML&CSS #16",
+  "title": "Шрифты и цвета",
+  "cover": {"goals": ["Подключить шрифт из Google Fonts", "Настроить высоту строки для чтения", "Задать прозрачный цвет", "Сделать блок полупрозрачным"]},
+  "hw": "Шрифты и палитра лендинга",
+  "draft": true,
+  "skills": ["css.fonts.google", "css.line-height", "css.color.rgba", "css.opacity"],
+  "practice": [],
+  "items": []
+}

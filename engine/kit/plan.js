@@ -126,8 +126,7 @@ export function lessonPlan(pack, lessonId, { budget, pace = 1, facts = {}, befor
   const f = frame(pack.lesson);
   const B = Math.min(budget ?? f.presentationMax, f.presentationMax);
   // ознакомительное занятие (docs/STANDARD.md, 2.10): только главное объяснение. Дополнительные слайды время не добирают: оно уходит практике
-  // то же на первом занятии урока, у которого есть второе (mainOnly): закрепление и разбор ошибок идут на втором занятии
-  const lean = lesson.intro || lesson.mainOnly;
+  const lean = lesson.intro;
   const extra = lean ? lesson.scenes.filter((s) => !s.must && s.role !== 'sum').length : 0;
   const presentation = fit([...before, ...lesson.scenes.filter((s) => s.must || s.role === 'sum' || !lean)], { budget: B, pace, facts });
   const tl = timeline(pack.lesson, presentation.minutes);
@@ -135,7 +134,7 @@ export function lessonPlan(pack, lessonId, { budget, pace = 1, facts = {}, befor
   const why = [];
   if (pace !== 1) why.push(`Время сцен посчитано по темпу группы: ${pace > 1 ? 'медленнее' : 'быстрее'} плана в ${Math.round(pace * 100) / 100} раза.`);
   if (presentation.over) why.push(`Объяснение не помещается в ${B} мин: лишние ${presentation.over} мин. Не успеть: ${presentation.cut.map(title).join('; ') || 'конец урока'}. Это уйдёт в «продолжим на следующем уроке» и в тренировку учеников.`);
-  else if (extra) why.push(lesson.intro ? `Ознакомительное занятие: показано только главное объяснение. Дополнительных слайдов ${extra}: время отдано практике.` : `Первое занятие урока: показано главное объяснение. Закрепление и разбор ошибок (слайдов: ${extra}) идут на втором занятии.`);
+  else if (extra) why.push(`Ознакомительное занятие: показано только главное объяснение. Дополнительных слайдов ${extra}: время отдано практике.`);
   else if (presentation.dropped.length) why.push(`Дополнительных сцен убрано: ${presentation.dropped.length}. Иначе практике осталось бы меньше ${f.practiceMin} мин.`);
   const runs = explainRuns(presentation.scenes);
   if (runs.length) why.push(`Объясняющих экранов подряд больше двух: ${runs.map((r) => r.length).join(', ')}. После двух нужно действие учеников.`);

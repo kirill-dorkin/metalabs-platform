@@ -102,12 +102,13 @@ test('тестирование: вопросы на дополнительный
   assert.ok(plan.left.every((x) => x.skills.includes(extra)));
   assert.ok(plan.why.some((w) => w.startsWith('В тестирование идут только обязательные навыки пройденных уроков. В запасе остались вопросы')));
   assert.deepEqual(examPlan(pack, 't1').left, [], 'пока все навыки обязательные, в запасе ничего не остаётся');
-  // настоящий курс: у вопроса банка навык курса; задача с критерием на дополнительный навык в первое тестирование не идёт
+  // настоящий курс: у вопроса банка навык курса; задача с критерием на навык, которого быстрая группа не проходила (27.11: textarea
+  // теперь урок второго месяца HTML&CSS #23), в первое тестирование не идёт
   assert.deepEqual(full.pool.find((e) => e.id === 'html:t01-tag').skills, ['html.tag']);
   assert.equal(full.pool.filter((e) => !e.skills).length, 0, 'все вопросы и задачи банков привязаны к навыкам');
   const t1 = examPlan(full, 't1');
-  assert.deepEqual(t1.left.filter((x) => x.kind === 'task').map((x) => x.id), ['html:p1-profile', 'html:p4-catalog', 'html:p5-position', 'html:p6-form']);
-  assert.deepEqual(t1.left.find((x) => x.id === 'html:p1-profile').skills, ['html.link.blank']);
+  assert.deepEqual(t1.left.filter((x) => x.kind === 'task').map((x) => x.id), ['html:p6-form']);
+  assert.deepEqual(t1.left.find((x) => x.id === 'html:p6-form').skills, ['html.textarea']);
 });
 
 test('Full Stack: все семь тестирований помещаются в урок и вдвое короче прежних', () => {

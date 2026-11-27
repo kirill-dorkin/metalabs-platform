@@ -20,10 +20,10 @@ const lessonRow = (p, main) => {
   return `<div class="pr-row pr-lesson"><i class="pr-n">${own ? Number(p.id.split('/')[1]) : ''}</i><b>${own ? '' : esc(p.name) + ' · '}${esc(p.title)}</b>`
     + acts(`<a class="btn" href="/kit/?l=${esc(p.id)}" target="_blank" rel="noopener">Презентация</a>`, `<a class="btn" href="#/program/l/${esc(p.id)}">Об уроке</a>`) + '</div>';
 };
-// второе занятие урока для растянутой группы (27.11, Кирилл: «первые 13 обязательные, а вторые для того, если нужно будет 2 месяца
-// вести»): номер идёт дальше (14…), презентация — второе занятие урока с дополнительными навыками
-const secondRow = (p) => `<div class="pr-row pr-lesson"><i class="pr-n">${p.n}</i><b>${esc(p.title)}, второе занятие</b>`
-  + acts(`<a class="btn" href="/kit/?l=${esc(p.id)}&part=extra" target="_blank" rel="noopener">Презентация</a>`, `<a class="btn" href="#/program/l/${esc(p.id)}">Об уроке</a>`) + '</div>';
+// урок второго месяца для растянутой группы (27.11, Кирилл: «первые 13 обязательные, а вторые для того, если нужно будет 2 месяца
+// вести»; «идея со вторым занятием фигня»): свой урок HTML&CSS #14–26 со своей презентацией
+const secondRow = (p) => `<div class="pr-row pr-lesson"><i class="pr-n">${p.n}</i><b>${esc(p.title)}</b>`
+  + acts(`<a class="btn" href="/kit/?l=${esc(p.id)}" target="_blank" rel="noopener">Презентация</a>`, `<a class="btn" href="#/program/l/${esc(p.id)}">Об уроке</a>`) + '</div>';
 // тестирование: проведение тестов; урок повторения: его страница (слабые навыки группы и презентация повторения)
 const examRow = (p) => `<div class="pr-row pr-lesson pr-mark"><i class="pr-n"></i><b>${p.kind === 'exam' ? esc(p.title) : 'Повторение ' + p.n}</b>`
   + acts(p.kind === 'exam' ? '<a class="btn" href="#/exams">Провести тест</a>' : `<a class="btn" href="#/program/review/${esc(p.exam)}/${p.n}">Об уроке</a>`) + '</div>';
@@ -91,8 +91,7 @@ function planHtml() {
   // дополнительные, даже когда ни один не выбран)
   const fix = picked.size || auto.length ? 'Уберите часть дополнительных.' : `С этого навыка продолжите на следующем занятии.`;
   return `<p class="note" id="plPlan">Занятие: объяснение ${minutes(p, 'presentation')} мин, тест ${minutes(p, 'test')}, перерыв ${minutes(p, 'break')}, практика ${minutes(p, 'practice')}.${auto.length ? ` Вместе с выбранным добавлено: ${auto.map(esc).join(', ')}.` : ''}${late ? ` <b>Не помещается:</b> объяснение дойдёт до навыка «${esc(late)}». ${fix}` : ''}</p>
-    <p class="pl-go"><a class="action" id="plDeck" href="${deckUrl(picked.size ? '&extra=' + [...picked].join(',') : '')}" target="_blank" rel="noopener">Открыть презентацию</a>
-    ${L.extra.length ? `<a class="text-btn" id="plSecond" href="${deckUrl('&part=extra')}" target="_blank" rel="noopener">Второе занятие урока →</a>` : ''}</p>`;
+    <p class="pl-go"><a class="action" id="plDeck" href="${deckUrl(picked.size ? '&extra=' + [...picked].join(',') : '')}" target="_blank" rel="noopener">Открыть презентацию</a></p>`;
 }
 // дополнительный навык: галочка «в занятие» слева от строки навыка. Без слайдов поставить нечего: галочка выключена и сказано почему
 const extraHtml = (s) => `<div class="pl-x"><label class="pl-pick" title="${s.slides ? 'Поставить в это занятие' : 'У навыка ещё нет слайдов: поставить в занятие нечего'}"><input type="checkbox" data-x="${esc(s.id)}"${picked.has(s.id) ? ' checked' : ''}${s.slides ? '' : ' disabled'}><span>${s.slides ? 'в занятие' : 'нет слайдов'}</span></label>${skillHtml(s)}</div>`;

@@ -1,0 +1,12 @@
+{
+  "id": "htmlx/23",
+  "track": "html",
+  "name": "HTML&CSS #23",
+  "title": "Формы глубже",
+  "cover": {"goals": ["Добавить большое поле для сообщения", "Объединить поля в группу", "Задать свои правила проверки поля", "Указать, куда уходит форма", "Показать ошибку и запрет в поле"]},
+  "hw": "Форма заявки",
+  "draft": true,
+  "skills": ["html.textarea", "html.fieldset", "html.input.rules", "html.form.action", "css.form.states"],
+  "practice": [],
+  "items": []
+}

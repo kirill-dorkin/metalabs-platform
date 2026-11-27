@@ -1688,7 +1688,7 @@
     {
      "id": "select-value",
      "skill": "send",
-     "slide": 18,
+     "slide": 17,
      "type": "single",
      "text": "Выбран <option value=\"laptop\">Ноутбук</option> в <select name=\"device\">. Что отправится?",
      "options": [
@@ -1703,7 +1703,7 @@
     {
      "id": "radio-group",
      "skill": "send",
-     "slide": 18,
+     "slide": 17,
      "type": "single",
      "text": "Нужно выбрать ОДИН способ оплаты из трёх. Как оформить radio?",
      "options": [
@@ -1781,7 +1781,7 @@
     {
      "id": "focus",
      "skill": "style",
-     "slide": 23,
+     "slide": 20,
      "type": "single",
      "text": "Что сделать, если убрали outline у поля в :focus?",
      "options": [

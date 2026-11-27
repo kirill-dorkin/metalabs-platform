@@ -1,0 +1,12 @@
+{
+  "id": "htmlx/17",
+  "track": "html",
+  "name": "HTML&CSS #17",
+  "title": "Переменные CSS и порядок в стилях",
+  "cover": {"goals": ["Вынести цвета сайта в переменные", "Выбрать только прямых детей элемента", "Заменить important правилом с понятным весом"]},
+  "hw": "Стили лендинга на переменных",
+  "draft": true,
+  "skills": ["css.vars", "css.selector.child", "css.important"],
+  "practice": [],
+  "items": []
+}

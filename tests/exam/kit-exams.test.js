@@ -157,7 +157,7 @@ test('итог тестирования идёт в навыки: вопрос �
     assert.ok(taken.every((e) => e?.skills?.length), `${b.id}: у каждого задания есть навык`);
     assert.ok(taken.every((e) => e.skills.every((id) => !P.skills[id].extra && order.get(P.skills[id].lesson) <= limit)), `${b.id}: только обязательные навыки пройденных уроков`);
   }
-  assert.ok(byId.get('html:p1-profile').skills.includes('html.link.blank') && !EXAM_BY_ID.t1.items.some((it) => it.id === 'p1-profile'), 'задача с критерием на дополнительный навык осталась в запасе');
+  assert.ok(byId.get('html:p6-form').skills.includes('html.textarea') && !EXAM_BY_ID.t1.items.some((it) => it.id === 'p6-form'), 'задача с критерием на навык второго месяца осталась в запасе');
 
   const g = (await call('POST', '/api/teacher/groups', { title: 'Итог в навыки', students: 'Жумабаев Эрлан Маратович\nИсаева Мээрим Кубановна\nКасымов Данияр Русланович', position: 'js/13' })).data;
   const s = (await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 't3' })).data;

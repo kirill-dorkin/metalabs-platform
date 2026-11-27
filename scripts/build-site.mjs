@@ -36,28 +36,14 @@ if (broken.length) { console.error('✗ уроки не разбираются (
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(SRC, OUT, { recursive: true, filter: (f) => !SKIP_NAMES.has(path.basename(f)) });
 
-// страницы вторых занятий растянутой группы (27.11, docs/STANDARD.md §2.9): htmlx/02 — второе занятие HTML&CSS #2, у группы урок 14.
-// Та же страница урока, слайды берёт по своему адресу: их собирает сервер (server/api.js, /slides, program.secondOf)
-{
-  const { expandAll } = await import('../engine/kit/roadmap.js');
-  const course = JSON.parse(fs.readFileSync(path.join(ROOT, 'courses', 'fullstack', 'course.json'), 'utf8'));
-  for (const s of course.stretch || []) expandAll(s.lessons).forEach((base, i) => {
-    const [track, nn] = base.split('/'), id = `${track}x/${nn}`, from = path.join(OUT, base, 'index.html');
-    if (!fs.existsSync(from)) { console.error(`✗ растяжка: нет страницы ${base}`); process.exit(1); }
-    const page = fs.readFileSync(from, 'utf8').replace(`/api/slides/${base}.js`, `/api/slides/${id}.js`)
-      .replace(/<title>([^<#]*)#\d+\. ([^<]*)<\/title>/, (m, name, title) => `<title>${name}#${Number(s.after.split('/')[1]) + i + 1}. ${title}, второе занятие</title>`);
-    fs.mkdirSync(path.join(OUT, id), { recursive: true });
-    fs.writeFileSync(path.join(OUT, id, 'index.html'), page);
-  });
-}
-// страницы уроков, собранных движком из навыков (вводные «Старт», 27.11): своей папки в course/ у них нет. Та же страница урока,
+// страницы уроков, собранных движком из навыков (вводные «Старт», уроки второго месяца htmlx/14…, 27.11): своей папки в course/ у них нет. Та же страница урока,
 // слайды по адресу урока собирает сервер (server/api.js, /slides)
 {
   const template = fs.readFileSync(path.join(OUT, 'html', '01', 'index.html'), 'utf8');
   for (const f of fs.readdirSync(path.join(ROOT, 'courses', 'fullstack', 'lessons'))) {
     const l = JSON.parse(fs.readFileSync(path.join(ROOT, 'courses', 'fullstack', 'lessons', f), 'utf8'));
     if (l.deck || fs.existsSync(path.join(OUT, l.id, 'index.html'))) continue;
-    const [track, nn] = l.id.split('/'), name = (track === 'start' ? 'Старт' : track) + ' #' + Number(nn);
+    const [track, nn] = l.id.split('/'), name = l.name || (track === 'start' ? 'Старт' : track) + ' #' + Number(nn);
     fs.mkdirSync(path.join(OUT, l.id), { recursive: true });
     fs.writeFileSync(path.join(OUT, l.id, 'index.html'), template.replace('/api/slides/html/01.js', `/api/slides/${l.id}.js`).replace(/<title>[^<]*<\/title>/, `<title>${name}. ${l.title}</title>`));
   }

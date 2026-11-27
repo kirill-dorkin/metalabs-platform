@@ -1,0 +1,12 @@
+{
+  "id": "htmlx/21",
+  "track": "html",
+  "name": "HTML&CSS #21",
+  "title": "Адаптив глубже: rem и max-width",
+  "cover": {"goals": ["Задать размеры в rem и процентах", "Написать правило только для узких экранов", "Проверить лендинг на трёх ширинах экрана"]},
+  "hw": "Лендинг на любом экране",
+  "draft": true,
+  "skills": ["css.units.rem", "css.media.max"],
+  "practice": [],
+  "items": []
+}

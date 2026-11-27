@@ -31,8 +31,8 @@ function listHtml() {
   return sec.lessons.map((l) => `${stage(l)}<section class="sk-les"><h2><a href="#/l/${esc(l.id)}">${esc(l.name)} · ${esc(l.title)}</a> <small>${count(l)}</small></h2><div class="list">${l.skills.map(skillHtml).join('')}</div></section>`).join('');
 }
 
-// сколько занятий занимает раздел: быстро это одно занятие на урок, подробно это ещё занятие на урок с дополнительными навыками
-const paceText = (s) => (s.extra ? `Раздел «${s.name}»: быстро это ${s.classes.fast} занятий, только обязательные навыки. Подробно это ${s.classes.full}: у урока с дополнительными навыками второе занятие.` : '');
+// дополнительные навыки раздела (27.11: второго занятия у урока нет): их учитель ставит в занятие сам, если хватает времени
+const paceText = (s) => (s.extra ? `Раздел «${s.name}»: ${s.classes.fast} занятий. Дополнительные навыки учитель ставит в занятие сам в «Об уроке», если хватает времени.` : '');
 
 export async function render(app, query) {
   T = T || await api('/api/teacher/kit/tree');

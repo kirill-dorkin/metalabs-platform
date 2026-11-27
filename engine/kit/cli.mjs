@@ -26,7 +26,8 @@ export async function build(dir) {
 // Отчёт по урокам: сколько минут обязательного объяснения, на сколько перегружен, сколько навыков и упражнений
 export function report(src) {
   const max = frame(src.course.lesson).presentationMax;
-  return src.lessons.map((l) => {
+  return src.lessons.map((l0) => {
+    const l = { ...l0, scenes: l0.scenes || [] }; // урок-проект второго месяца может быть ещё без слайдов
     const must = round1(sum(l.scenes.filter((s) => s.must).map((s) => s.minutes)));
     const per = l.skills.map((id) => l.items.filter((it) => it.skill === id).length);
     return {

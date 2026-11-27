@@ -143,20 +143,12 @@ export function createApi() {
   // трансляция из презентации, собранной движком (26.11): body.kit = { budget, extra, part, from } — как у страницы /kit/.
   // Презентация собирается под группу трансляции и хранится в ней: по ссылке трансляции у учителя и учеников один набор
   // слайдов. Явное kit: null (запуск из обычной презентации) возвращает обычную. Без поля kit (ссылка из кабинета) — не трогаем
-  // у презентации второго занятия свой урок для трансляции (lid), номер у группы (no: 14) и название; материалы — урока s.base
-  function secondMeta(d, id) {
-    const s = program.secondOf(id);
-    if (d && s) Object.assign(d.meta, { lid: id, no: s.n, title: s.title });
-    return d;
-  }
   async function kitDeckFor(req, room) {
     if (!req.body || !('kit' in req.body)) return;
     const k = req.body.kit;
     if (!k) { await live.setDeck(room.code, null); return; }
-    const s = program.secondOf(room.lesson); // второе занятие растянутой группы: презентация — второе занятие урока s.base
-    const d = await learn.deckData(s ? s.base : room.lesson, { budget: k.budget, extras: k.extra, part: s ? 'extra' : k.part, from: k.from, group: room.group || undefined, base: `${req.protocol}://${req.get('host')}` });
+    const d = await learn.deckData(room.lesson, { budget: k.budget, extras: k.extra, part: k.part, from: k.from, group: room.group || undefined, base: `${req.protocol}://${req.get('host')}` });
     if (!d) throw new HttpError(404, 'Урок не собирается движком');
-    if (s) secondMeta(d, room.lesson);
     await live.setDeck(room.code, d);
     room.kit = true;
   }
@@ -206,8 +198,6 @@ export function createApi() {
   LV.post('/:code/checkin', dbLimit('checkin', 120), wrap(async (req, res) => res.json(await attendance.checkin(req.params.code, req.body || {}, clientIp(req)))));
   // ссылка урока для группы — только по программе группы (следующий урок и один после него; пройденные — для теста)
   LV.post('/create', requireTeacher, wrap(async (req, res) => {
-    // из собранной презентации второго занятия (/kit/?l=html/02&part=extra) у растянутой группы трансляция идёт её уроком htmlx/02
-    if (req.body?.group && req.body.kit?.part) req.body.lesson = await program.lessonFor(req.body.group, req.body.lesson, req.body.kit.part);
     if (req.body?.group) await program.assertLink(req.body.group, req.body.lesson);
     // пройденный урок группы — ссылка сразу «сам» (16.11: трансляцию пройденного урока не запустить, ссылка ждала бы вечно)
     const passed = req.body?.group ? await program.isPassed(req.body.group, req.body.lesson) : false;
@@ -384,12 +374,10 @@ export function createApi() {
     try { a = await live.slidesAccess(id, String(req.query.k || ''), await isTeacher(req)); }
     catch (e) { if (e.status === 403 || e.status === 400) return res.status(200).send('window.LESSON_ACCESS = { denied: true };'); throw e; }
     let deck = await live.deckOf(a.access.code); // трансляция по собранной движком презентации: тот же набор слайдов у всех
-    // своего файла урока нет — слайды собирает движок: второе занятие растянутой группы (htmlx/02 → второе занятие html/02)
-    // и урок, собранный из навыков (вводные «Старт»)
-    const s = program.secondOf(id);
-    if (!deck && (s || !lessonSource(id, 'full'))) {
+    // своего файла урока нет — слайды собирает движок: урок, собранный из навыков (вводные «Старт», уроки второго месяца htmlx/14…)
+    if (!deck && !lessonSource(id, 'full')) {
       const group = (a.access.code && (await live.roomInfo(a.access.code)).group) || undefined, site = `${req.protocol}://${req.get('host')}`;
-      deck = s ? secondMeta(await learn.deckData(s.base, { part: 'extra', group, base: site }), id) : await learn.deckData(id, { group, base: site });
+      deck = await learn.deckData(id, { group, base: site });
     }
     if (deck) { const kitFile = learn.deckScriptOf(deck, id, a.variant); if (kitFile) return res.send(kitFile + '\nwindow.LESSON_ACCESS = ' + JSON.stringify(a.access) + ';'); }
     const file = lessonSource(id, a.variant);

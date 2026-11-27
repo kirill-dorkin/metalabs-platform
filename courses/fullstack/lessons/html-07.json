@@ -5,7 +5,7 @@
   "deck": "html/07",
   "draft": true,
   "practice": ["legacy", {"id": "own", "step": "solo", "tool": "editor", "part": "extra", "minutes": 30, "title": "Своя страница: карточки", "steps": [{"do": "Дайте карточкам воздух внутри и расстояние друг от друга", "skill": "css.padding"}, {"do": "Добавьте карточкам рамку и скруглите углы", "skill": "css.radius"}, {"do": "Включите border-box и задайте карточкам ширину", "skill": "css.box-sizing"}, {"do": "Поставьте основную часть страницы по центру", "skill": "css.margin.auto"}], "check": "Карточки одинаковой ширины, с рамкой и скруглением, содержимое страницы стоит по центру"}],
-  "skills": ["css.box", "css.padding", "css.margin", "css.border", "css.radius", "css.shorthand", "css.width", "css.box-sizing", "css.margin.auto", "css.max-width", "css.margin.collapse", "css.background.image", "css.overflow", "css.devtools.box"],
+  "skills": ["css.box", "css.padding", "css.margin", "css.border", "css.radius", "css.shorthand", "css.width", "css.box-sizing", "css.margin.auto", "css.max-width", "css.margin.collapse"],
   "topics": {"layers": ["css.box", "css.padding", "css.margin", "css.border", "css.radius"], "short": ["css.shorthand"], "sizing": ["css.width", "css.box-sizing"], "margin": ["css.margin.auto", "css.margin.collapse"]},
   "quiz": {"inside": "css.padding", "transparent": "css.margin", "two-values": "css.shorthand", "four-values": "css.shorthand", "count": "css.width", "border-box": "css.box-sizing", "auto": "css.margin.auto", "collapse": "css.margin.collapse"}
 }

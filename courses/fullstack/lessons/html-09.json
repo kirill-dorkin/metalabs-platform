@@ -5,7 +5,7 @@
   "deck": "html/09",
   "draft": true,
   "practice": ["legacy", {"id": "own", "step": "solo", "tool": "editor", "part": "extra", "minutes": 30, "title": "Своя страница: шапка и ряд карточек", "steps": [{"do": "В шапке поставьте название слева, а меню справа", "skill": "css.flex.justify"}, {"do": "Выровняйте название и меню по высоте", "skill": "css.flex.align"}, {"do": "Поставьте карточки в ряд и разрешите им переноситься на новую строку", "skill": "css.flex.wrap"}, {"do": "Задайте расстояние между карточками одним свойством", "skill": "css.gap"}], "check": "Шапка в одну строку, карточки стоят рядами и не сжимаются в полоски"}],
-  "skills": ["css.flex.container", "css.flex.axes", "css.flex.justify", "css.flex.align", "css.flex.center", "css.flex.direction", "css.flex.wrap", "css.gap", "css.flex.grow", "css.flex.push", "css.flex.self", "css.flex.order", "css.flex.basis", "css.layout.header"],
+  "skills": ["css.flex.container", "css.flex.axes", "css.flex.justify", "css.flex.align", "css.flex.center", "css.flex.direction", "css.flex.wrap", "css.gap", "css.flex.grow", "css.flex.push"],
   "topics": {"container": ["css.flex.container"], "axes": ["css.flex.axes", "css.flex.justify", "css.flex.align", "css.flex.center"], "wrap": ["css.flex.direction", "css.flex.wrap", "css.gap"], "items": ["css.flex.grow", "css.flex.push"]},
   "quiz": {"parent": "css.flex.container", "between": "css.flex.justify", "center-v": "css.flex.align", "column-swap": "css.flex.axes", "wrap": "css.flex.wrap", "gap": "css.gap", "flex1": "css.flex.grow", "push": "css.flex.push"}
 }

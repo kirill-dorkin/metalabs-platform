@@ -1,0 +1,12 @@
+{
+  "id": "htmlx/24",
+  "track": "html",
+  "name": "HTML&CSS #24",
+  "title": "Качество страницы перед публикацией",
+  "cover": {"goals": ["Указать язык страницы", "Добавить иконку вкладки", "Вывести спецсимволы в тексте", "Проверить код валидатором", "Найти лишний отступ в F12"]},
+  "hw": "Проверка лендинга",
+  "draft": true,
+  "skills": ["html.lang", "html.favicon", "html.entities", "html.validator", "css.devtools.box"],
+  "practice": [],
+  "items": []
+}

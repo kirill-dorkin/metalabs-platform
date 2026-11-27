@@ -1,0 +1,12 @@
+{
+  "id": "htmlx/19",
+  "track": "html",
+  "name": "HTML&CSS #19",
+  "title": "Сетка разделов и галерея",
+  "cover": {"goals": ["Разложить страницу по областям сетки", "Выровнять содержимое внутри ячейки", "Подстроить число колонок под ширину экрана", "Собрать галерею на сетке"]},
+  "hw": "Галерея лендинга",
+  "draft": true,
+  "skills": ["css.grid.areas", "css.grid.place", "css.grid.auto-fit", "css.grid.gallery"],
+  "practice": [],
+  "items": []
+}

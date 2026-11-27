@@ -356,39 +356,41 @@ test('презентация урока, собранная движком: пр
 
 // 25.11 презентация под группу (docs/SCENARIOS.md): группа идёт на HTML #2, а понятие «Элемент» из первого урока не знает.
 // Преподаватель открывает урок для этой группы: движок сам ставит в начало слайд из карточки навыка и вопрос, причина названа.
-test('навыки урока для преподавателя: обязательные, дополнительные и порог входа; второе занятие собирается отдельной презентацией', async () => {
+// 27.11 (Кирилл: «идея со вторым занятием фигня»): второго занятия нет; у урока HTML&CSS дополнительных навыков нет, пример на Git #4
+test('навыки урока для преподавателя: обязательные, дополнительные и порог входа; дополнительный учитель ставит в занятие сам', async () => {
   const vm = await import('node:vm');
   const { call, server } = await startServer();
   try {
     learn._setPack(null); // настоящий пакет курса
-    assert.equal((await call('GET', '/api/teacher/kit/lessons/html/03/skills')).status, 401, 'без входа преподавателя навыки урока не отдаются: в них ошибки новичков и состав программы');
+    assert.equal((await call('GET', '/api/teacher/kit/lessons/git/04/skills')).status, 401, 'без входа преподавателя навыки урока не отдаются: в них ошибки новичков и состав программы');
     await call('POST', '/api/teacher/login', { password: 'secret' });
-    const v = (await call('GET', '/api/teacher/kit/lessons/html/03/skills')).data;
-    assert.deepEqual([v.id, v.core.length, v.extra.length, v.entry.length], ['html/03', 8, 7, 7]);
-    assert.equal(v.core[2].trap, 'Забывают href: текст выглядит как ссылка, но никуда не ведёт');
+    const v = (await call('GET', '/api/teacher/kit/lessons/git/04/skills')).data;
+    assert.deepEqual([v.id, v.core.length, v.extra.length, v.entry.length], ['git/04', 8, 2, 21]);
+    assert.equal(v.core[0].trap, 'Оба правят одну страницу и тонут в конфликтах');
+    assert.deepEqual([(await call('GET', '/api/teacher/kit/lessons/html/03/skills')).data.extra.length], [0], 'у урока HTML&CSS дополнительных нет: они стали уроками второго месяца');
     assert.equal((await call('GET', '/api/teacher/kit/lessons/html/99/skills')).status, 404);
-    const plan = async (q) => { const ctx = { window: {} }; vm.runInNewContext((await call('GET', '/api/kit/deck/html/03.js' + q)).data, ctx, { timeout: 3000 }); return ctx.window.LESSON.plan; };
-    assert.deepEqual([(await plan('')).skills, (await plan('?part=extra')).skills, (await plan('?part=all')).skills], [8, 7, 11], 'первое занятие, второе и весь урок: у дополнительных навыков свои слайды, и весь урок в одно занятие не помещается (четыре навыка уходят в продолжение)');
-    // ученик быстрой группы: в «Моих навыках» дополнительных навыков нет, и счёт «подтверждено N из M» их не считает
-    const g = (await call('POST', '/api/teacher/groups', { title: 'Быстрая-' + Math.random().toString(36).slice(2, 6), position: 'html/04', students: 'Асанова Алина' })).data;
+    const plan = async (q) => { const ctx = { window: {} }; vm.runInNewContext((await call('GET', '/api/kit/deck/git/04.js' + q)).data, ctx, { timeout: 3000 }); return ctx.window.LESSON.plan; };
+    assert.deepEqual([(await plan('')).skills, (await plan('?part=extra')).skills, (await plan('?part=all')).skills], [8, 8, 10], 'занятие из обязательных; второго занятия нет; весь урок со всеми дополнительными');
+    // ученик группы, которой дополнительные не ставили: в «Моих навыках» их нет, и счёт «подтверждено N из M» их не считает
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Быстрая-' + Math.random().toString(36).slice(2, 6), position: 'js/01', students: 'Асанова Алина' })).data;
     const token = (await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {})).data.token;
     const mine = (await call('GET', `/api/me/${token}/learn/skills`, undefined, stu)).data;
     const ids = mine.lessons.flatMap((l) => l.skills.map((s) => s.id));
-    assert.ok(ids.includes('html.link') && !ids.includes('html.figure') && !ids.includes('html.favicon'));
+    assert.ok(ids.includes('git.flow') && !ids.includes('git.issues') && !ids.includes('git.amend'));
     assert.equal(mine.summary.total, ids.length);
     // 26.11 учитель поставил группе дополнительный навык: выбор запомнен, ученики этой группы получают навык в тренажёре
-    const url = `/api/teacher/groups/${g.id}/kit/extras/html/03`;
+    const url = `/api/teacher/groups/${g.id}/kit/extras/git/04`;
     assert.deepEqual((await call('GET', url)).data, { skills: [] });
-    assert.equal((await call('PUT', url, { skills: ['html.link'] })).status, 400, 'обязательный навык выбирать нечего: он в занятии всегда');
-    assert.equal((await call('PUT', url, { skills: ['html.favicon'] })).status, 400, 'навык другого урока не принимается');
-    assert.deepEqual((await call('PUT', url, { skills: ['html.figure'] })).data, { skills: ['html.figure'] });
-    assert.deepEqual((await call('GET', url)).data, { skills: ['html.figure'] });
+    assert.equal((await call('PUT', url, { skills: ['git.flow'] })).status, 400, 'обязательный навык выбирать нечего: он в занятии всегда');
+    assert.equal((await call('PUT', url, { skills: ['git.amend'] })).status, 400, 'навык другого урока не принимается');
+    assert.deepEqual((await call('PUT', url, { skills: ['git.issues'] })).data, { skills: ['git.issues'] });
+    assert.deepEqual((await call('GET', url)).data, { skills: ['git.issues'] });
     const after = (await call('GET', `/api/me/${token}/learn/skills`, undefined, stu)).data;
     const ids2 = after.lessons.flatMap((l) => l.skills.map((x) => x.id));
-    assert.ok(ids2.includes('html.figure') && !ids2.includes('html.img.size'), 'в «Моих навыках» появился только выбранный дополнительный навык');
+    assert.ok(ids2.includes('git.issues') && !ids2.includes('git.tag'), 'в «Моих навыках» появился только выбранный дополнительный навык');
     assert.equal(after.summary.total, ids.length + 1, 'счёт «подтверждено N из M» вырос на один навык');
-    const other = (await call('POST', '/api/teacher/groups', { title: 'Соседняя-' + Math.random().toString(36).slice(2, 6), position: 'html/04', students: 'Беков Тимур' })).data;
-    assert.deepEqual((await call('GET', `/api/teacher/groups/${other.id}/kit/extras/html/03`)).data, { skills: [] }, 'у другой группы выбор свой');
+    const other = (await call('POST', '/api/teacher/groups', { title: 'Соседняя-' + Math.random().toString(36).slice(2, 6), position: 'js/01', students: 'Беков Тимур' })).data;
+    assert.deepEqual((await call('GET', `/api/teacher/groups/${other.id}/kit/extras/git/04`)).data, { skills: [] }, 'у другой группы выбор свой');
   } finally { learn._setPack(null); server.close(); }
 });
 

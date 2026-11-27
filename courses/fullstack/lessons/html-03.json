@@ -5,7 +5,7 @@
   "deck": "html/03",
   "draft": true,
   "practice": ["legacy", {"id": "own", "step": "solo", "tool": "editor", "part": "extra", "minutes": 30, "title": "Своя страница: содержимое", "steps": [{"do": "Разделите страницу на разделы: у каждого свой заголовок h2", "skill": "html.headings"}, {"do": "Проверьте план страницы: один h1, уровни идут по порядку", "skill": "html.outline"}, {"do": "Добавьте список: услуги, товары или то, что вы умеете", "skill": "html.lists"}, {"do": "Положите в папку проекта картинку и вставьте её на страницу. Напишите, что на ней изображено", "skill": "html.img.alt"}, {"do": "Добавьте ссылку на другой сайт с полным адресом", "skill": "html.link.url"}], "check": "На странице три раздела, список, картинка и рабочая ссылка"}],
-  "skills": ["html.headings", "html.outline", "html.link", "html.link.url", "html.img", "html.img.alt", "html.lists", "html.lists.choice", "html.link.blank", "html.link.tel", "html.lists.nested", "html.img.size", "html.figure", "html.link.anchor", "html.dl"],
+  "skills": ["html.headings", "html.outline", "html.link", "html.link.url", "html.img", "html.img.alt", "html.lists", "html.lists.choice", "html.link.blank", "html.link.tel", "html.lists.nested"],
   "topics": {"headings": ["html.headings", "html.outline"], "links": ["html.link", "html.link.url", "html.link.blank", "html.link.tel"], "images": ["html.img", "html.img.alt"], "lists": ["html.lists", "html.lists.choice", "html.lists.nested"]},
   "quiz": {"h-skip": "html.outline", "h-one": "html.outline", "a-blank": "html.link.blank", "a-proto": "html.link.url", "tel": "html.link.tel", "alt": "html.img.alt", "ol-ul": "html.lists.choice", "nested": "html.lists.nested"}
 }
