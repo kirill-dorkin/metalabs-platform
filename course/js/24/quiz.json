@@ -25,7 +25,7 @@
       "correct": 0, "explain": "Всё в хранилище — строки. Число превращаем обратно: Number(…)." },
     { "id": "toggle", "skill": "updates", "slide": "app", "type": "single",
       "text": "Как переключить `done` у задачи с нужным id, не меняя старые объекты?",
-      "options": ["tasks = tasks.map((t) => t.id === id ? { ...t, done: !t.done } : t)", "tasks.find((t) => t.id === id).done = true", "tasks = tasks.filter((t) => t.id === id)", "tasks.push({ id, done: true })"],
+      "options": ["tasks = tasks.map((t) => t.id === id ? { ...t, done: !t.done } : t)", "tasks.find((t) => t.id === id).done = true", "tasks = tasks.filter((t) => t.id === id && !t.done)", "tasks.push({ id, done: true })"],
       "correct": 0, "explain": "map + spread создаёт новый массив и новый объект для одной задачи — так требует и React." },
     { "id": "forget", "skill": "arch", "slide": "app", "type": "multi",
       "text": "Задачу добавили в состояние. Что ещё нужно сделать? Выберите все верные.",

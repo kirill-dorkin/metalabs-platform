@@ -35,7 +35,7 @@
     { "id": "reduceobj", "skill": "reduce", "slide": "reduce", "type": "single",
       "text": "Почему сумма получилась странной?",
       "code": "const menu = [{ price: 180 }, { price: 250 }];\nconst total = menu.reduce((sum, item) => sum + item.price);\n// \"[object Object]250\"",
-      "options": ["Нет стартового значения 0 — накопитель начал с первого объекта", "reduce не работает с объектами", "Нужно item[price]", "Нужен return"],
+      "options": ["Нет стартового 0: накопитель начал с объекта", "reduce вообще не работает с объектами", "Нужно item[price]", "Нужен return внутри стрелки"],
       "correct": 0, "explain": "Без старта reduce берёт первый элемент как накопитель — это объект. С объектами всегда пишите старт: reduce(…, 0)." },
     { "id": "choose", "skill": "choose", "slide": "life", "type": "single",
       "text": "Нужно получить список только названий блюд из массива объектов `menu`. Какой метод?",

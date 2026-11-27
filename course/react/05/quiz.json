@@ -11,7 +11,7 @@
     { "id": "render", "skill": "side", "slide": "side", "type": "single",
       "text": "Почему fetch нельзя писать прямо в теле компонента?",
       "code": "function Menu() {\n  const [items, setItems] = useState([]);\n  fetch(\"/menu.json\").then((r) => r.json()).then(setItems);\n  return <List items={items} />;\n}",
-      "options": ["Каждый рендер шлёт запрос, ответ вызывает новый рендер — бесконечный цикл", "fetch не работает внутри функций", "React запрещает fetch в компонентах", "Данные придут, но не покажутся"],
+      "options": ["Запрос на каждый рендер, ответ даёт рендер: цикл", "fetch не работает внутри функций", "React запрещает fetch в компонентах", "Данные придут, но не покажутся"],
       "correct": 0, "explain": "Тело компонента выполняется на каждый рендер. setItems вызывает рендер → снова fetch → снова setItems… Запросы — в useEffect." },
     { "id": "empty", "skill": "deps", "slide": "deps", "type": "single",
       "text": "Когда сработает этот эффект?",
@@ -30,7 +30,7 @@
     { "id": "404", "skill": "ok", "slide": "states", "type": "single",
       "text": "Файла нет, сервер ответил 404. Что сделает этот код?",
       "code": "fetch(\"/nope.json\")\n  .then((r) => r.json())\n  .then(setItems)\n  .catch(() => setStatus(\"error\"));",
-      "options": ["Упадёт на r.json() (пришёл не JSON) — сработает catch, но причина непонятна", "fetch сам бросит ошибку 404", "setItems получит пустой массив", "Ничего — 404 не ошибка"],
+      "options": ["Упадёт на r.json(): пришёл не JSON, сработает catch", "fetch сам бросит ошибку со статусом 404", "setItems получит пустой массив, список пуст", "Ничего не случится: 404 это не ошибка"],
       "correct": 0, "explain": "fetch бросает ошибку только при обрыве сети. 404 — обычный ответ. Проверяйте r.ok и бросайте ошибку сами: if (!r.ok) throw new Error(\"HTTP \" + r.status)." },
     { "id": "timer", "skill": "cleanup", "slide": "cleanup", "type": "single",
       "text": "Компонент с этим эффектом скрыли. Что будет с таймером?",
@@ -39,7 +39,7 @@
       "correct": 0, "explain": "Эффект должен убирать за собой: const id = setInterval(…); return () => clearInterval(id);" },
     { "id": "asyncfx", "skill": "async", "slide": "states", "type": "single",
       "text": "Почему нельзя писать `useEffect(async () => { … })`?",
-      "options": ["async-функция возвращает Promise, а React ждёт от эффекта функцию очистки", "await запрещён в React", "Эффект станет запускаться дважды", "TypeScript не поддерживает async"],
+      "options": ["async вернёт Promise, а React ждёт функцию очистки", "await запрещён внутри компонентов React", "Эффект начнёт запускаться дважды подряд", "TypeScript не поддерживает async-функции"],
       "correct": 0, "explain": "Объявите async-функцию ВНУТРИ эффекта и вызовите её: useEffect(() => { async function load() {…} load(); }, [])." }
   ]
 }

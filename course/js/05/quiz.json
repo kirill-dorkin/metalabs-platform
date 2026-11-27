@@ -10,7 +10,7 @@
     { "id": "assign", "skill": "if", "slide": "if", "type": "single",
       "text": "Почему условие срабатывает всегда?",
       "code": "let count = 0;\nif (count = 5) {\n  console.log(\"Пять!\");\n}",
-      "options": ["= кладёт 5 в count, а 5 — истина. Нужно ===", "if не работает с числами", "count объявлен через let", "Нужно else"],
+      "options": ["= кладёт 5 в count, и 5 это истина: нужно ===", "if вообще не работает с числами", "count объявлен через let", "Не хватает ветки else после if"],
       "correct": 0, "explain": "Одно = — присваивание, а не сравнение. Результат — 5, это truthy. Сравниваем через ===." },
     { "id": "order", "skill": "elseif", "slide": "chain", "type": "single",
       "text": "Что выведет код при `age = 70`?",

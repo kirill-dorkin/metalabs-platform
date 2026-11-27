@@ -8,7 +8,7 @@
   "questions": [
     { "id": "link", "skill": "connect", "slide": "зачем css", "type": "single",
       "text": "Как подключить файл style.css, который лежит рядом с index.html?",
-      "options": ["<link rel=\"stylesheet\" href=\"style.css\"> в head", "<style src=\"style.css\"> в body", "<link href=\"style.css\"> без rel", "<script src=\"style.css\">"],
+      "options": ["<link rel=\"stylesheet\" href=\"style.css\"> в head", "<style src=\"style.css\"> в самом body", "<link href=\"style.css\"> без rel", "<script src=\"style.css\">"],
       "correct": 0, "explain": "link с rel=\"stylesheet\" — в head. href — относительный путь, как у картинок." },
     { "id": "parts", "skill": "rule", "slide": "правило", "type": "single",
       "text": "В правиле p { color: #333; } что такое color?",
@@ -32,11 +32,11 @@
       "correct": 0, "explain": "Одинаковые селекторы: побеждает нижнее правило. Оно и задаёт размер." },
     { "id": "span", "skill": "cascade", "slide": "span и каскад", "type": "single",
       "text": "Нужно покрасить в абзаце только цену «220 сом». Как?",
-      "options": ["Обернуть цену в <span> и задать цвет правилом span", "Задать цвет правилом p", "Сделать цену отдельным <p>", "Написать цвет в title"],
+      "options": ["Обернуть цену в <span> и задать ему цвет", "Задать цвет правилом p", "Сделать цену отдельным <p>", "Написать цвет в атрибуте title"],
       "correct": 0, "explain": "span — строчная обёртка для части текста, чтобы её оформить." },
     { "id": "debug", "skill": "cascade", "slide": "панель styles", "type": "single",
       "text": "Свойство в F12 → Styles зачёркнуто и рядом ⚠. Что это значит?",
-      "options": ["Браузер не понял свойство или значение — опечатка", "Свойство проиграло каскаду", "Файл стилей не подключён", "Всё нормально"],
+      "options": ["Браузер не понял свойство или значение: опечатка", "Свойство проиграло каскаду другому правилу", "Файл стилей не подключён", "Всё нормально"],
       "correct": 0, "explain": "⚠ — ошибка в записи. Просто зачёркнуто без ⚠ — проиграло другому правилу." }
   ]
 }

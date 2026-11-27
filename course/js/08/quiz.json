@@ -22,7 +22,7 @@
       "correct": 0, "explain": "Методы строки не меняют исходную строку, а возвращают новую. Нужно сохранить: name = name.trim()." },
     { "id": "case", "skill": "methods", "slide": "methods", "type": "single",
       "text": "Поиск по меню должен находить «Чай» по запросу «чай». Что написать?",
-      "options": ["item.toLowerCase().includes(query.toLowerCase())", "item.includes(query)", "item === query", "item.startsWith(query)"],
+      "options": ["item.toLowerCase().includes(query.toLowerCase())", "item.includes(query.toLowerCase())", "item.toLowerCase() === query", "item.startsWith(query.toLowerCase())"],
       "correct": 0, "explain": "includes учитывает регистр: \"Чай\".includes(\"чай\") → false. Приводим обе строки к одному регистру." },
     { "id": "slice", "skill": "slice", "slide": "cut", "type": "single",
       "text": "Что выведет код?",

@@ -25,7 +25,7 @@
     { "id": "body", "skill": "body", "slide": "request", "type": "single",
       "text": "POST с JSON-телом, а `req.body` — undefined. Чего не хватает?",
       "code": "const app = express();\napp.post(\"/menu\", (req, res) => {\n  res.status(201).json(req.body);\n});",
-      "options": ["app.use(express.json()) до маршрутов", "res.send вместо res.json", "Метода app.body()", "Заголовка 201 в запросе"],
+      "options": ["app.use(express.json()) до маршрутов", "res.send вместо res.json", "Метода app.body() перед маршрутами", "Заголовка 201 в запросе"],
       "correct": 0, "explain": "Тело разбирает middleware express.json(). Его подключают до маршрутов." },
     { "id": "fallback", "skill": "order", "slide": "router", "type": "single",
       "text": "Что будет с этим порядком?",
@@ -39,7 +39,7 @@
     { "id": "hang", "skill": "rest", "slide": "rest", "type": "single",
       "text": "Клиент ждёт ответ бесконечно. Почему?",
       "code": "app.delete(\"/menu/:id\", (req, res) => {\n  menu = menu.filter((d) => d.id !== Number(req.params.id));\n  res.status(204);\n});",
-      "options": ["status() только ставит код — ответ не отправлен, нужен .end()", "DELETE нельзя отвечать кодом 204", "filter не меняет массив", "Нужен return перед res.status"],
+      "options": ["status() только ставит код: нужен .end()", "DELETE нельзя отвечать кодом 204", "filter не меняет массив", "Нужен return перед res.status"],
       "correct": 0, "explain": "Отправляют ответ json / send / end. res.status(204).end()." }
   ]
 }

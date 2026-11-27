@@ -33,7 +33,7 @@
       "correct": 0, "explain": "Не переданный параметр равен undefined. 5 + undefined — NaN." },
     { "id": "noparens", "skill": "call", "slide": "func", "type": "single",
       "text": "Чем отличаются `hello` и `hello()`?",
-      "options": ["hello — сама функция, hello() — её запуск и результат", "Ничем, это одно и то же", "hello() — объявление функции", "hello без скобок — ошибка"],
+      "options": ["hello это сама функция, hello() её результат", "Ничем, это одно и то же", "hello() это объявление функции", "hello без скобок вызовет ошибку"],
       "correct": 0, "explain": "Без скобок — функция как значение. Скобки запускают её." },
     { "id": "default", "skill": "defaults", "slide": "defaults", "type": "multi",
       "text": "Что вернут вызовы? Выберите все верные утверждения.",

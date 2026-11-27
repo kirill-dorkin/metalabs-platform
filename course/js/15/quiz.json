@@ -10,7 +10,7 @@
     { "id": "inner", "skill": "text", "slide": "html", "type": "single",
       "text": "Что увидит пользователь на странице?",
       "code": "el.textContent = \"<b>Чай</b>\";",
-      "options": ["Текст <b>Чай</b> — теги видны", "Жирное слово Чай", "Ничего", "Ошибку в консоли"],
+      "options": ["Текст <b>Чай</b>: теги видны", "Жирное слово Чай без тегов", "Ничего не появится", "Ошибку в консоли браузера"],
       "correct": 0, "explain": "textContent вставляет всё как текст. Теги превращает в HTML только innerHTML." },
     { "id": "xss", "skill": "text", "slide": "html", "type": "single",
       "text": "Как безопасно показать имя, которое ввёл пользователь?",
@@ -23,7 +23,7 @@
       "correct": 0, "explain": "className заменяет ВСЕ классы. Чтобы добавить один — classList.add(\"hit\")." },
     { "id": "toggle", "skill": "classes", "slide": "class", "type": "single",
       "text": "Что делает `card.classList.toggle(\"sold\")`?",
-      "options": ["Есть класс — убирает, нет — добавляет", "Всегда добавляет", "Проверяет, есть ли класс", "Убирает все классы"],
+      "options": ["Есть класс: убирает, нет: добавляет", "Всегда добавляет класс", "Проверяет, есть ли класс", "Убирает все классы"],
       "correct": 0, "explain": "toggle — переключатель. Проверить, есть ли класс, — contains." },
     { "id": "style", "skill": "style", "slide": "style", "type": "multi",
       "text": "Какие строки сработают? Выберите все верные.",
@@ -37,7 +37,7 @@
     { "id": "nodelist", "skill": "many", "slide": "text", "type": "single",
       "text": "Почему цены не поменялись?",
       "code": "const prices = document.querySelectorAll(\".price\");\nprices.textContent = \"0 сом\";",
-      "options": ["У NodeList нет textContent — менять нужно каждый элемент через forEach", "Нужно innerHTML", "querySelectorAll ничего не нашёл", "Строку нужно взять в обратные кавычки"],
+      "options": ["У NodeList нет textContent: нужен forEach", "Нужно innerHTML вместо textContent", "querySelectorAll ничего не нашёл", "Строку нужно взять в обратные кавычки"],
       "correct": 0, "explain": "querySelectorAll возвращает коллекцию. Меняем каждый: prices.forEach((p) => { p.textContent = \"0 сом\"; })." }
   ]
 }

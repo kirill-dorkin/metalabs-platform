@@ -23,7 +23,7 @@
     { "id": "block", "skill": "scope", "slide": "scope", "type": "single",
       "text": "Что выведет код?",
       "code": "if (true) {\n  const price = 180;\n}\nconsole.log(price);",
-      "options": ["ReferenceError: price is not defined", "180", "undefined", "null"],
+      "options": ["ReferenceError", "180", "undefined", "null"],
       "correct": 0, "explain": "const и let живут внутри своих фигурных скобок. После блока переменной нет." },
     { "id": "func", "skill": "scope", "slide": "scope", "type": "multi",
       "text": "Какие переменные видны в строке `// здесь`? Выберите все верные.",

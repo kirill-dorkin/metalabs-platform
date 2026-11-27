@@ -30,7 +30,7 @@
     { "id": "return", "skill": "validate", "slide": "check", "type": "single",
       "text": "Ошибка показалась, но заявка всё равно «отправилась». Что забыли?",
       "code": "if (name === \"\") {\n  nameErr.textContent = \"Введите имя\";\n}\nsend(name);",
-      "options": ["return после показа ошибки", "preventDefault", "trim()", "else if"],
+      "options": ["return после показа ошибки", "preventDefault ещё раз", "trim() у значения", "else if после проверки"],
       "correct": 0, "explain": "Нашли ошибку — сразу return, иначе код пойдёт дальше и выполнит send." },
     { "id": "live", "skill": "live", "slide": "live", "type": "multi",
       "text": "Что верно? Выберите все верные.",

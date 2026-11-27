@@ -21,43 +21,6 @@
   const DOC_CSS = 'body{margin:0;padding:16px;font:16px/1.4 Inter,sans-serif;color:#1d1f24;background:#fff}form{display:grid;gap:8px;max-width:320px}label{font-weight:600}input,select,textarea,button{font:inherit;padding:8px 10px;border:1px solid #cfcac0;border-radius:8px}'
     + 'input[type=radio],input[type=checkbox]{width:18px;height:18px;padding:0}button{background:#1d3557;color:#fff;border:0}.bad{border-color:#d64553;box-shadow:0 0 0 3px #d6455333}';
 
-  // Без кода: анкета на бумаге и та же форма в браузере — рисунки. Шаг 1 — подписи и поля, 2 — куда уходят ответы, 3 — проверка.
-  const LIFE = {
-    cap: [
-      ['Чистый бланк: подписи граф и строки для ответа.', 'Пустая форма: подписи и поля для ввода.'],
-      ['Подпись «Телефон» и строка для ответа.', 'Подпись `label` «Телефон» и поле `input`.'],
-      ['Регистратор переписывает ответы в карточку — по названиям граф.', 'Браузер отправляет на сервер пары `имя=значение` — имя берёт из `name`.'],
-      ['Регистратор проверяет и возвращает: «адрес неполный — перепишите».', 'Браузер проверяет сам, сразу: почту без части после @ не отправит.'],
-    ],
-    say: ['Анкета в поликлинике и форма записи на сайте. Нажимайте «Дальше» и сравнивайте.', 'И там, и там у каждой графы есть подпись и место для ответа.', 'У каждого ответа есть имя графы — по нему ответ находят: в карточке и на сервере.'],
-  };
-  const LIFE_CSS = '<style>'
-    + '.ff-wrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:16px}.ff-cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:22px}'
-    + '.ff-col{--c:var(--warn);display:flex;flex-direction:column;gap:8px;min-height:0;border-radius:22px;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--surface));padding:14px 22px 12px}.ff-col.site{--c:var(--good)}'
-    + '.ff-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.ff-head b{font-size:30px}.ff-head span{font:600 17px var(--mono,monospace);color:var(--c)}'
-    + '.ff-stage{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px}.ff-cap{margin:0;min-height:58px;font-size:21px;line-height:1.35}'
-    + '.ff-arrow{display:flex;flex-direction:column;align-items:center;text-align:center;font:600 14px var(--mono,monospace);color:var(--c);transition:opacity .4s}.ff-arrow b{font-size:40px;line-height:1}'
-    + '.ff-later{transition:opacity .45s,transform .45s}.ff-s0 .ff-later,.ff-s1 .ff-later{opacity:0;transform:translateX(-14px)}.ff-s0 .ff-v{opacity:0}.ff-v{transition:opacity .4s}'
-    // бумага: лист в линейку, ответы ручкой, карточка регистратора
-    + '.ff-sheet{position:relative;width:380px;max-width:100%;padding:18px 24px 22px;background:#fdf9ee;color:#2b2b2b;border-radius:3px;box-shadow:0 16px 30px rgba(70,45,10,.2),0 2px 4px rgba(0,0,0,.08);transform:rotate(-1.5deg);font-family:Georgia,"Times New Roman",serif}'
-    + '.ff-sheet h4,.ff-card h4{margin:0 0 6px;text-align:center;font:700 16px Georgia,serif;letter-spacing:.14em;color:#5a5245}'
-    + '.ff-line{display:flex;align-items:flex-end;gap:10px;margin-top:20px;font-size:21px}.ff-line>i{font-style:normal;white-space:nowrap;padding:0 2px}'
-    + '.ff-line>u{position:relative;flex:1;min-height:36px;border-bottom:1.5px solid #9b917f;text-decoration:none;padding-left:6px;white-space:nowrap}'
-    + '.ff-pen{font:28px/1.1 "Bradley Hand","Segoe Print","Noteworthy","Comic Sans MS",cursive;color:#1f47a8}.ff-star{color:#c0392b;font-weight:700}'
-    + '.ff-s1 .ff-tel>i{background:linear-gradient(transparent 50%,#f6e05e 50%)}.ff-s1 .ff-tel>u{background:#f6e05e55}'
-    + '.ff-ring{position:absolute;left:-4px;right:20%;top:-6px;bottom:-8px;border:3px solid #d0342c;border-radius:50%;transform:rotate(-3deg);opacity:0}.ff-note{position:absolute;right:-6px;bottom:-34px;font:21px "Bradley Hand","Segoe Print","Noteworthy",cursive;color:#d0342c;transform:rotate(-4deg);opacity:0;white-space:nowrap}'
-    + '.ff-s3 .ff-ring,.ff-s3 .ff-note{opacity:1;transition:opacity .4s .2s}'
-    + '.ff-card{width:225px;padding:14px 16px;background:#fff;color:#2b2b2b;border:1px solid #ddd5c4;border-radius:6px;box-shadow:0 10px 22px rgba(70,45,10,.16);font:17px Georgia,serif;transform:rotate(2deg)}.ff-card h4{letter-spacing:.06em}.ff-card p{margin:12px 0 0;white-space:nowrap;border-bottom:1px dashed #d4cbb8}.ff-card .ff-pen{font-size:22px}'
-    // сайт: окно браузера с формой, «посылка» на сервер
-    + '.ff-browser{width:390px;max-width:100%;background:#fff;color:#1d1f24;border:1px solid #e1ddd4;border-radius:14px;overflow:hidden;box-shadow:0 16px 30px rgba(0,0,0,.14);font-family:Inter,Arial,sans-serif}'
-    + '.ff-bar{display:flex;align-items:center;gap:10px;padding:9px 12px;background:#efece5}.ff-bar i{width:11px;height:11px;border-radius:50%;background:#e06b5f;box-shadow:17px 0 #e7b84e,34px 0 #6cbf6a;margin-right:36px}.ff-bar span{flex:1;padding:4px 10px;border-radius:7px;background:#fff;font:14px var(--mono,monospace);color:#6b6e78}'
-    + '.ff-form{position:relative;display:grid;gap:4px;padding:12px 20px 16px}.ff-form label{margin-top:4px;font-weight:700;font-size:16px}'
-    + '.ff-in{min-height:38px;padding:4px 12px;border:1.5px solid #cfcac0;border-radius:8px;font-size:19px;display:flex;align-items:center}.ff-btn{justify-self:start;margin-top:10px;padding:8px 20px;border-radius:8px;background:#1d3557;color:#fff;font-weight:700;font-size:17px}'
-    + '.ff-s1 .ff-tel label{background:linear-gradient(transparent 50%,#d9f99d 50%);justify-self:start}.ff-s1 .ff-tel .ff-in{border-color:#65a30d;box-shadow:0 0 0 4px #bef26488}'
-    + '.ff-s3 .ff-mail .ff-in{border-color:#d64553;box-shadow:0 0 0 4px #d6455333}.ff-tip{position:absolute;left:20px;right:20px;bottom:10px;padding:8px 12px;border-radius:10px;background:#2b2d33;color:#fff;font-size:16px;box-shadow:0 6px 16px rgba(0,0,0,.25);opacity:0;transform:translateY(6px)}.ff-s3 .ff-tip{opacity:1;transform:none;transition:all .35s .2s}'
-    + '.ff-packet{width:230px;padding:14px 16px;border-radius:12px;background:#1d1f24;color:#d9f99d;font:17px/1.7 var(--mono,monospace);box-shadow:0 10px 22px rgba(0,0,0,.18)}.ff-packet b{display:block;margin-bottom:4px;color:#fff;font-size:13px;letter-spacing:.08em}'
-    + '.ff-s3 .ff-packet{background:#3a1f22;color:#f3b3ba99}.ff-s3 .ff-packet b{color:#ffb4bc}'
-    + '</style>';
 
   // Живая форма для «Заполните пропуски»: под формой браузер сам пишет, что уйдёт на сервер, что не пускает и связаны ли подписи
   function liveForm() {
@@ -175,28 +138,6 @@
           + (t.bubble ? '<div class="fm-bubble">⚠ ' + h.esc(t.bubble) + '</div>' : '')
           + '<div class="fm-sent"><span class="caps">уйдёт на сервер</span>' + sent + '</div></div></div>';
       },
-      // Без кода: рисунки — лист анкеты и карточка регистратора / окно браузера с формой и пары для сервера
-      life(s, st, h) {
-        const n = LIFE.cap.length - 1, i = Math.max(0, Math.min(st.step || 0, n));
-        const mail = i === 3 ? 'aigul@' : 'aigul@mail.kg';
-        const pen = (t) => '<span class="ff-pen ff-v">' + t + '</span>';
-        const line = (cls, label, val, extra = '') => '<div class="ff-line ' + cls + '"><i>' + label + '</i><u>' + pen(val) + extra + '</u></div>';
-        const paper = '<div class="m-keep ff-sheet"><h4>АНКЕТА ПАЦИЕНТА</h4>' + line('', 'Имя:', 'Айгуль') + line('ff-tel', 'Телефон<span class="ff-star">*</span>:', '0555 12 34 56')
-          + line('ff-mail', 'Почта:', mail, '<span class="ff-ring"></span><span class="ff-note">адрес неполный!</span>') + '</div>'
-          + '<div class="ff-arrow ff-later"><b>→</b>в карточку</div>'
-          + '<div class="m-keep ff-card ff-later"><h4>КАРТОЧКА № 127</h4><p>Имя: ' + pen('Айгуль') + '</p><p>Тел.: ' + pen('0555 12 34 56') + '</p><p>Почта: ' + pen(i === 3 ? '?' : 'aigul@mail.kg') + '</p></div>';
-        const field = (cls, label, val) => '<div class="ff-f ' + cls + '" style="display:contents"><label>' + label + '</label><div class="ff-in"><span class="ff-v">' + val + '</span></div></div>';
-        const site = '<div class="m-keep ff-browser"><div class="ff-bar"><i></i><span>clinic.kg/zapis</span></div><div class="ff-form">'
-          + field('', 'Имя', 'Айгуль') + field('ff-tel', 'Телефон *', '0555 12 34 56') + field('ff-mail', 'Почта', mail)
-          + '<div class="ff-btn">Записаться</div><div class="ff-tip">⚠ Адрес неполный — нужна часть после «@».</div></div></div>'
-          + '<div class="ff-arrow ff-later"><b>→</b>на сервер</div>'
-          + '<div class="m-keep ff-packet ff-later"><b>' + (i === 3 ? '✗ НЕ ОТПРАВЛЕНО' : 'СЕРВЕР ПОЛУЧИТ') + '</b>name=Айгуль<br>phone=0555 12 34 56<br>email=' + mail + '</div>';
-        const col = (k, cls, name, sub, art) => '<div class="ff-col ' + cls + '"><div class="ff-head"><b>' + name + '</b><span>' + sub + '</span></div><div class="ff-stage">' + art + '</div><p class="ff-cap">' + h.rich(LIFE.cap[i][k]) + '</p></div>';
-        const out = i >= n
-          ? '<div class="mem-step">Форма на сайте — та же анкета: подписи, имена граф, проверка. Только проверяет сразу браузер, а ответы получает сервер. Вопрос на весь урок: <b>что получит сервер</b>, когда нажмут «Отправить»?' + h.term('form — форма') + '</div>'
-          : '<div class="mem-step">' + LIFE.say[i] + '</div>';
-        return LIFE_CSS + '<div class="ff-wrap ff-s' + i + '"><div class="ff-cols">' + col(0, 'paper', 'Анкета на бумаге', 'проверяет регистратор', paper) + col(1, 'site', 'Форма на сайте', 'проверяет браузер, принимает сервер', site) + '</div>' + out + h.stepButtons(i, n + 1) + '</div>';
-      },
     },
 
     guess: {
@@ -248,6 +189,9 @@
       },
     },
 
+    // «Без кода» (шаблон движка scene, docs/STANDARD.md §2.6.2): 27.11 ночью, перед первой темой
+    scene: { main: { steps: [{ art: 'form', label: 'Чистый бланк', title: 'АНКЕТА', rows: [['ФИО', ''], ['Телефон', ''], ['Email *', '']], say: 'Анкета в поликлинике: у каждой графы есть подпись и место для ответа.' }, { art: 'form', label: 'Проверка', title: 'АНКЕТА', rows: [['ФИО', 'Айдай'], ['Телефон', '0555 12…'], ['Email *', 'aidai@']], edit: 3, say: 'Регистратор проверяет: графа со звёздочкой обязательна, а адрес почты неполный, перепишите.' }, { art: 'cells', label: 'По названию', title: 'КАРТОЧКА', items: ['фио=Айдай', 'тел=0555…'], nums: false, say: 'Ответы переносят в карточку по названию графы: так их потом и находят.' }, { art: 'editor', label: 'HTML', ok: true, lines: ['<label>Телефон</label>', '<input name="phone">'], bad: [2, 7, 19], tip: 'имя графы', say: 'Форма на сайте так же: label это подпись, name имя графы, а проверяет браузер до отправки.' }], sum: 'Форма это анкета: подпись, поле с именем и проверка до отправки.', term: 'form — форма' } },
+
     slides: [
       { self: "Тема урока — формы: записаться, войти, заказать. Это последний урок HTML&CSS перед Git.\n\nНа обложке — что вы сможете после урока. В конце вернётесь к этому списку и проверите себя.", type: 'cover', section: 'Начало', minutes: 1, notes: 'Спросите: «какие формы вы заполняли на сайтах на этой неделе?» (вход, заказ еды, запись). Прочитайте 5 пунктов «вы сможете» — в конце вернёмся к ним на слайде «Проверьте себя».' },
       { self: "Разминка по уроку 12: `transition` написали внутри `:hover`. Тогда плавным будет только появление нового цвета, а возврат — резким.\n\nСегодня появится ещё одно состояние — `:focus` у полей формы.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>урок 12</em>', lead: 'Кнопка при наведении.', minutes: 2, lang: 'css', file: 'style.css',
@@ -258,7 +202,10 @@
         explain: 'Сетка без `grid-template-columns` — одна колонка: элементы столбиком, `gap` — промежуток. Так удобно выстраивать поля формы.', notes: 'Голосование с устройств. Если много ошибок — напомните: колонки задаёт grid-template-columns.' },
 
       // ── что такое форма — без кода
-      { self: "Прежде чем писать код — что такое форма. Пример из жизни: анкета в поликлинике.\n\nУ каждой графы есть подпись и место для ответа, регистратор переносит ответы в карточку по названию графы, графы со звёздочкой обязательны, ошибки проверяет человек.\n\nФорма на сайте устроена так же — только проверяет браузер, а ответы получает сервер. Нажимайте «Дальше» и сравнивайте колонки.", type: 'life', steps: 4, id: 'life', tag: 'без кода', section: 'Что это', title: 'Что такое <em>форма</em>?', lead: 'Бумажная анкета в поликлинике и та же анкета на сайте.', minutes: 2, notes: 'Без кода, 2 минуты. Спросите: «как регистратор понимает, где ваш телефон?» — по названию графы. Главный вопрос урока: «что получит сервер?» — возвращайтесь к нему на каждой теме.' },
+      { self: 'Форма на сайте устроена как анкета в поликлинике: у каждой графы подпись и место для ответа, обязательные графы проверяют, а ответы переносят в карточку по названию графы.\n\nЛистайте шаги кнопкой «Следующий шаг».',
+        type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'Форма: <em>анкета в поликлинике</em>',
+        lead: 'Подпись, поле с именем и проверка.', minutes: 2,
+        notes: 'Без кода. Спросите: «как регистратор узнаёт, где в карточке телефон?» По названию графы: в форме это name.' },
 
       // ── тема 1: form и name
       { self: "Это новая запись — её ещё не объясняли. Подумайте, что получит сервер, и только потом откройте карточку — под ответом будет объяснение. Ошибиться не страшно: когда сначала думаешь сам, объяснение запоминается лучше.", type: 'guess', demo: 'form', tag: 'как думаете', section: 'Форма', title: 'Что получит <em>сервер</em>?', lead: 'Новое: name у поля. Его ещё не объясняли.', minutes: 2, notes: 'Пусть 2–3 человека скажут версии до открытия. Главное — первая карточка: текст есть, а не уходит.' },
