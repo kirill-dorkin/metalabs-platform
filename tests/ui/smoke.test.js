@@ -1817,6 +1817,10 @@ test('кабинет учителя: свой логин, в меню «Сего
     assert.equal(await evaluate('document.querySelectorAll(".shell-top a[href=\\"/teacher/#/admin\\"]").length'), 0, 'учителю пункт «База» не показывается');
     await evaluate(`(() => { const i = document.querySelector('.shell-find-in'); i.value = 'Асанова'; i.dispatchEvent(new Event('input')); })()`);
     assert.ok(await waitFor("document.querySelector('.shell-find-list:not([hidden])')?.innerText.includes('UI моя группа')"), 'поиск ученика у учителя ищет');
+    // 27.11 (Кирилл по снимку кнопки «Новая группа»: «Учитель не должен иметь возможность создавать группу»): группы заводит руководитель
+    await evaluate(`location.hash = '#/groups'`);
+    assert.ok(await waitFor('document.querySelector(".groups .grow")'), 'группы учителя');
+    assert.equal(await evaluate('document.querySelectorAll("#newGroupBox, #newGroup").length'), 0, 'у учителя нет «Новой группы»');
     await evaluate(`location.hash = '#/groups/${mine.id}'`);
     assert.ok(await waitFor('document.querySelector("#gNow") && document.querySelector("#gCare") && document.querySelector("#gLessons")'), 'Сейчас, Кому написать, Уроки');
     assert.equal(await evaluate('document.querySelectorAll("#gNow .gb-row").length'), 1, 'из панели — только «Сейчас»');
@@ -1829,8 +1833,13 @@ test('кабинет учителя: свой логин, в меню «Сего
     await call('POST', '/api/teacher/login', { login: 'ui-teacher-2', password: t2.password });
     await open('/teacher/#/');
     assert.ok(await waitFor('/назначит руководитель/.test(document.querySelector("#app").innerText)'), 'без групп — «назначит руководитель»');
+    await open('/teacher/?t2#/groups');
+    assert.ok(await waitFor('window.MLU?.name === "Новый Учитель" && document.querySelector("#noGroups")?.innerText === "Групп пока нет. Их назначит руководитель обучения."'), '«Группы» без групп: кто их назначит, без формы');
+    assert.equal(await evaluate('document.querySelectorAll("#newGroupBox, #newGroup").length'), 0);
     assert.deepEqual(errors(), []);
   } finally { cookie = saved; }
+  await open('/teacher/?owner#/groups'); // другой адрес: смена одного «#…» страницу не перезагружает, а роль читается при загрузке
+  assert.ok(await waitFor('window.MLU?.role === "owner" && document.querySelector("#newGroupBox #newGroup")'), 'владелец заводит группы: «Новая группа» на месте');
 });
 
 // 23.11 (docs/TZ.md часть 2): кабинет ученика по личной ссылке — следующий шаг, мои уроки с действиями, сдать ДЗ, «Не смогу быть»;

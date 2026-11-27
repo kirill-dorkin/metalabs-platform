@@ -455,11 +455,11 @@ export function createApi() {
 
   // Группы: список учеников; журнал группы — уроки и итоговые тесты
   T.get('/groups', wrap(async (req, res) => res.json(await groups.list({ archived: req.query.archived === '1' }))));
-  T.post('/groups', wrap(async (req, res) => {
+  // группу заводят руководитель и владелец (27.11, Кирилл: «Учитель не должен иметь возможность создавать группу»); учителю её назначают
+  T.post('/groups', requireRole('head', 'owner'), wrap(async (req, res) => {
     const b = req.body || {};
     if (b.position !== undefined && !program.isLesson(b.position)) throw new HttpError(400, 'Выберите урок, с которого группа продолжает', { field: 'position' });
-    let g = await groups.create(b);
-    if (req.user.role === 'teacher') { await scope.run({ groupIds: null }, () => groups.setTeacher(g.id, req.user.id)); g = await scope.run({ groupIds: null }, () => groups.get(g.id)); } // учитель создал — его группа
+    const g = await groups.create(b);
     if (b.position) await program.setPosition(g.id, b.position);
     res.json(g);
   }));

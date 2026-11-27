@@ -97,7 +97,7 @@ const quizUrl = () => location.origin + '/quiz/?lesson=' + S.id + (room() ? '&g=
 
 function groupBar() {
   if (!S.groups.length) {
-    return `<div class="lp-groups"><span class="muted small">Групп пока нет — ссылки и результаты общие.</span><a class="text-btn" href="#/groups">+ Создать группу</a></div>`;
+    return `<div class="lp-groups"><span class="muted small">Групп пока нет — ссылки и результаты общие.</span>${window.MLU?.role === 'teacher' ? '<span class="muted small">Группы назначит руководитель обучения.</span>' : '<a class="text-btn" href="#/groups">+ Создать группу</a>'}</div>`; // группу заводит руководитель (27.11)
   }
   return `<div class="lp-groups" role="tablist" aria-label="Группа">
     ${S.groups.map((g) => { const st = progOf(g.id); return `<button type="button" role="tab" class="lp-chip${g.id === S.gid ? ' on' : ''}${st && !st.canLink ? ' lp-off' : ''}" data-g="${g.id}" aria-selected="${g.id === S.gid}">${esc(g.title)} <small>· ${st ? STATE[st.state] || '' : g.count + ' ' + plural(g.count, 'ученик', 'ученика', 'учеников')}</small></button>`; }).join('')}

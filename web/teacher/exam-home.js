@@ -39,6 +39,7 @@ export async function renderHome() {
       <div class="ex-step"><span class="ex-k">1</span><div class="ex-body"><h2>Группа</h2>
         ${groups.length ? `<div class="ex-chips" role="radiogroup" aria-label="Группа">${groups.map((g) => `<button type="button" role="radio" class="lp-chip${g.id === gid ? ' on' : ''}" aria-checked="${g.id === gid}" data-g="${g.id}">${esc(g.title)} <small>· ${g.count} ${plural(g.count, 'ученик', 'ученика', 'учеников')}</small></button>`).join('')}<button type="button" role="radio" class="lp-chip${!gid ? ' on' : ''}" aria-checked="${!gid}" data-g="">Без группы</button></div>
           <p class="note ex-gnote" id="gNote"></p>`
+        : window.MLU?.role === 'teacher' ? '<p class="note">Групп пока нет: их назначит руководитель обучения. Тест можно провести и без группы.</p>' // группу заводит руководитель (27.11)
         : '<p class="note">Групп пока нет. <a href="#/groups">Создайте группу</a> — список учеников подставится сам, результат попадёт в журнал группы. Можно и без группы.</p>'}
       </div></div>
       <div class="ex-step"><span class="ex-k">2</span><div class="ex-body"><h2>${course.length ? 'Тестирование' : 'Раздел'}</h2>

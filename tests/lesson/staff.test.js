@@ -85,6 +85,9 @@ test('учитель видит только свои группы: списки
     assert.equal((await call('PUT', `/api/teacher/groups/${mine.id}/schedule`, { schedule: [] })).status, 403);
     assert.equal((await call('POST', `/api/teacher/groups/${mine.id}/merge`, { from: other.id })).status, 403);
     assert.equal((await call('GET', '/api/teacher/staff')).status, 403, 'сотрудников учитель не видит');
+    // 27.11 (Кирилл по снимку кнопки «Новая группа»: «Учитель не должен иметь возможность создавать группу»): группы заводят руководитель и владелец
+    assert.equal((await call('POST', '/api/teacher/groups', { title: 'Своя новая', position: 'js/14', students: 'Касымов Арсен' })).status, 403, 'учитель не создаёт группу');
+    assert.ok(!(await call('GET', '/api/teacher/groups?archived=1')).data.some((g) => g.title === 'Своя новая'), 'группа не появилась');
   } finally { server.close(); }
 });
 

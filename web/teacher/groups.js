@@ -54,12 +54,14 @@ async function renderList() {
     const online = g.students.filter((s) => s.mode === 'online').length;
     return g.count ? `${students(g.count)}${online ? ` · онлайн ${online}` : ''}` : 'учеников пока нет';
   };
+  // «Новая группа» — у руководителя и владельца (27.11, Кирилл: «Учитель не должен иметь возможность создавать группу»; сервер тоже не даст)
+  const canCreate = ['head', 'owner'].includes(window.MLU?.role || 'owner');
   app.innerHTML = `<main class="tq-page">
     ${showArch ? `<section class="tq-head"><div><h1 class="title">Архив групп</h1></div><a class="text-btn" href="#/groups">← Действующие группы</a></section>` : ''}
     ${showArch ? `<div class="gp-grid">${list.map((g) => `<a class="card gp-card" href="#/groups/${g.id}"><span class="eyebrow" style="margin:0">${modes(g)}</span><h2>${esc(g.title)}</h2><span class="muted small">Ученики, посещаемость, тесты →</span></a>`).join('')}</div>`
       : rowsData.list.length ? `<div class="groups">${GR.groupRows(rowsData.list, rowsData.rooms, rowsData.tests).html}</div>` : ''}
     <div class="gp-grid">
-      ${showArch ? '' : `${list.length ? '<details class="card gp-new-wrap" id="newGroupBox"><summary class="gp-new-btn"><b>+</b><span>Новая группа</span><small>название, следующий урок, список</small></summary>' : ''}<form class="${list.length ? '' : 'card '}gp-new stack" id="newGroup" novalidate>
+      ${showArch ? '' : !canCreate ? (list.length ? '' : '<p class="note" id="noGroups">Групп пока нет. Их назначит руководитель обучения.</p>') : `${list.length ? '<details class="card gp-new-wrap" id="newGroupBox"><summary class="gp-new-btn"><b>+</b><span>Новая группа</span><small>название, следующий урок, список</small></summary>' : ''}<form class="${list.length ? '' : 'card '}gp-new stack" id="newGroup" novalidate>
         ${list.length ? '' : '<span class="eyebrow" style="margin:0">Новая группа</span>'}
         <label class="field"><span>Название</span><input class="input" name="title" maxlength="60" placeholder="18 группа" required></label>
         <label class="field"><span>Следующий урок группы</span><select class="input" name="position" required>${lessonOptions('html/01')}</select><small>Новая группа — «HTML&CSS #1». Если группа уже учится — урок, который у неё следующий.</small></label>
