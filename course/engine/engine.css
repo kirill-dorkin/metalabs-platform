@@ -2396,11 +2396,13 @@ body:not(.light) .cs-decl span{color:#9bbbdc}
 .br-edge{fill:none;stroke:var(--line-2);stroke-width:6}
 .br-node{fill:var(--surface-2);stroke:var(--ink);stroke-width:4}
 .br-node.tip{fill:var(--accent)}
-.br-label{font:600 15px var(--sans);fill:var(--soft);text-anchor:middle}
+.br-label{font:600 18px var(--sans);fill:var(--soft);text-anchor:middle}
 .br-ref rect{fill:var(--surface-2);stroke:var(--line-2);stroke-width:2}
-.br-ref text{font:700 14px var(--mono);fill:var(--ink);text-anchor:middle}
+/* 27.11, Кирилл: «HEAD → main» тяжело читать. Было 14px (на телефоне слайд уменьшен вдвое: 7px) и почти чёрный текст
+   на фиолетовом (3,8:1); стало 20px и белый (4,9:1). Ширину рамки метки считает граф по длине текста (git/03, views.branches) */
+.br-ref text{font:700 20px var(--mono);fill:var(--ink);text-anchor:middle}
 .br-ref.head rect{fill:var(--accent);stroke:var(--accent-ink)}
-.br-ref.head text{fill:#101114}
+.br-ref.head text{fill:var(--on-accent)}
 .br-right .code-window{flex:1;min-height:0}
 
 /* ── pp-: проект в паре — обложка (HTML&CSS #17); вид «по шагам» использует hk- ── */
