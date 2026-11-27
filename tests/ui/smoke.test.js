@@ -2540,6 +2540,44 @@ test('практика урока каждый делает сам, дополн
   assert.deepEqual(errors(), []);
 });
 
+// 27.11 (Кирилл: «добавить кнопку для перерыва, чтобы слайд с таймером перерыва открывался по желанию учителя»; «чтобы ученики,
+// когда смотрят трансляцию презентации, могли тему сами менять»): «Перерыв» в нижней «таблетке» у преподавателя; перерыв приходит
+// ученику на трансляции без кнопок и уходит, когда преподаватель его закрыл; на телефоне у ученика своя кнопка темы
+ui('перерыв кнопкой в «таблетке»; ученик на трансляции видит перерыв и сам меняет тему', async () => {
+  await open('/kit/?l=js/14');
+  assert.ok(await waitFor('document.querySelector("#topbar #breakBtn")'), '«Перерыв» в нижней «таблетке»');
+  assert.equal(await evaluate('document.querySelector("#topbar #breakBtn").textContent'), 'Перерыв');
+  await evaluate('document.getElementById("breakBtn").click()');
+  assert.ok(await waitFor('!document.getElementById("breakOverlay").hidden'), 'кнопка открывает перерыв');
+  await evaluate('document.getElementById("breakEnd").click()');
+  assert.ok(await waitFor('document.getElementById("breakOverlay").hidden'), '«Продолжить урок» закрывает перерыв');
+
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  try {
+    await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now(), mode: 'live', slide: 2, st: {} } });
+    await open(`/js/14/?live=${seed.code}`, { teacher: false });
+    if (await waitFor("document.querySelector('#attPin')", 2500)) {
+      await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+    }
+    assert.ok(await waitFor('document.body.classList.contains("live-follow")'), 'ученик следует за преподавателем');
+    assert.equal(await evaluate('getComputedStyle(document.getElementById("breakBtn")).display'), 'none', 'у ученика кнопки «Перерыв» нет');
+    // тема: своя кнопка в углу телефона, меняет тему только у этого ученика
+    assert.ok(await waitFor('getComputedStyle(document.getElementById("themeFloat")).display !== "none"'), 'кнопка темы на телефоне видна');
+    const was = await evaluate('document.body.classList.contains("light")');
+    await evaluate('document.getElementById("themeFloat").click()');
+    assert.equal(await evaluate('document.body.classList.contains("light")'), !was, 'тема сменилась');
+    await evaluate('document.getElementById("themeFloat").click()');
+    // перерыв преподавателя приходит ученику: таймер без кнопок управления
+    await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now(), mode: 'live', slide: 2, st: {}, brk: { left: 300, run: true } } });
+    assert.ok(await waitFor('!document.getElementById("breakOverlay").hidden', 12000), 'ученик видит перерыв');
+    assert.match(await evaluate('document.getElementById("breakTime").textContent'), /^0[45]:\d\d$/);
+    assert.equal(await evaluate('getComputedStyle(document.querySelector(".break-pick")).display'), 'none', 'кнопок управления перерывом у ученика нет');
+    await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now(), mode: 'live', slide: 2, st: {}, brk: null } });
+    assert.ok(await waitFor('document.getElementById("breakOverlay").hidden', 12000), 'перерыв закрылся у ученика вместе с преподавателем');
+    assert.deepEqual(errors(), []);
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+});
+
 // 25.11 презентация, собранная движком-конструктором (docs/ENGINE-TZ.md, раздел 4): преподаватель открывает /kit/?l=урок и видит
 // урок по формуле «обложка → объяснение → тест → перерыв → практика → итог» в том же виде, что остальные презентации.
 test('презентация урока, собранная движком: первый урок из навыков и HTML #1 листаются целиком, слайды объяснения живые', { skip: !CHROME && 'нет Chrome' }, async () => {

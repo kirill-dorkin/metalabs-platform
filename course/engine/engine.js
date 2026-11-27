@@ -54,6 +54,7 @@ const ICON = {
   grid: SV('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'),
   notes: SV('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>'),
   theme: SV('<path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/>'),
+  cup: SV('<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M11 3v3M14 3v3"/>'),
 };
 function menuRow(id, icon, title, about, key, hidden) {
   return '<button class="hud-btn mi" id="' + id + '" type="button"' + (hidden ? ' hidden' : '') + '><span class="mi-ic">' + ICON[icon] + '</span>'
@@ -112,7 +113,12 @@ document.body.classList.add('clean');
 (() => {
   const $ = (id) => document.getElementById(id);
   $('dkNav').append($('prevBtn'), $('slideCounter'), $('nextBtn'), $('sectionTitle'));
-  $('tbRight').append($('themeToggle'), $('hud'));
+  // перерыв по желанию учителя — кнопкой в «таблетке» (27.11, Кирилл: «добавить кнопку для перерыва»); ученику её нет
+  $('breakBtn').innerHTML = ICON.cup + '<span>Перерыв</span>';
+  $('tbRight').append($('breakBtn'), $('themeToggle'), $('hud'));
+  // на телефоне «таблетки» нет: тему ученик меняет круглой кнопкой в углу (27.11, Кирилл: «чтобы ученики, когда смотрят
+  // трансляцию, могли тему сами менять»); тема своя у каждого и не приходит от преподавателя
+  const tf = document.createElement('button'); tf.type = 'button'; tf.id = 'themeFloat'; tf.className = 'theme-float'; document.body.append(tf);
   $('progBar').append($('segments'));
   // подсказка отрезка прогресса: под «таблеткой» (и она видна) — над ней, иначе — как обычно, прямо над отрезком
   $('progBar').addEventListener('mouseover', (e) => {
@@ -2169,12 +2175,20 @@ function breakDraw() {
   document.querySelectorAll('[data-break]').forEach((b) => b.classList.toggle('on', Number(b.dataset.break) === BREAK.min));
   if (!BREAK.left && BREAK.tick) { clearInterval(BREAK.tick); BREAK.tick = null; BREAK.end = 0; }
 }
-function breakStart(min) { BREAK.min = min; BREAK.left = min * 60; BREAK.end = Date.now() + BREAK.left * 1000; clearInterval(BREAK.tick); BREAK.tick = setInterval(breakDraw, 250); breakDraw(); }
-function breakOpen() { breakEl('breakOverlay').hidden = false; breakStart(BREAK.min); breakEl('breakEnd').focus(); }
-function breakClose() { breakEl('breakOverlay').hidden = true; clearInterval(BREAK.tick); BREAK.tick = null; BREAK.end = 0; }
+// перерыв видят и ученики на трансляции (27.11): тот же таймер и «Продолжаем в …», без кнопок; отсчёт по их часам от остатка
+const breakShare = () => { if (TEACHER && typeof livePush === 'function') livePush(); };
+function breakState() { return breakEl('breakOverlay').hidden ? null : { left: BREAK.end ? Math.max(0, Math.round((BREAK.end - Date.now()) / 1000)) : BREAK.left, run: !!BREAK.end }; }
+function breakFollow(b) {
+  if (!b) { if (!breakEl('breakOverlay').hidden) { breakEl('breakOverlay').hidden = true; clearInterval(BREAK.tick); BREAK.tick = null; BREAK.end = 0; } return; }
+  breakEl('breakOverlay').hidden = false; BREAK.left = Math.max(0, Number(b.left) || 0); BREAK.end = b.run && BREAK.left ? Date.now() + BREAK.left * 1000 : 0;
+  clearInterval(BREAK.tick); BREAK.tick = BREAK.end ? setInterval(breakDraw, 250) : null; breakDraw();
+}
+function breakStart(min) { BREAK.min = min; BREAK.left = min * 60; BREAK.end = Date.now() + BREAK.left * 1000; clearInterval(BREAK.tick); BREAK.tick = setInterval(breakDraw, 250); breakDraw(); breakShare(); }
+function breakOpen() { if (!TEACHER) return; breakEl('breakOverlay').hidden = false; breakStart(BREAK.min); breakEl('breakEnd').focus(); }
+function breakClose() { breakEl('breakOverlay').hidden = true; clearInterval(BREAK.tick); BREAK.tick = null; BREAK.end = 0; breakShare(); }
 breakEl('breakBtn').addEventListener('click', breakOpen);
 breakEl('breakEnd').addEventListener('click', breakClose);
-breakEl('breakPause').addEventListener('click', () => { if (BREAK.end) { breakDraw(); BREAK.end = 0; clearInterval(BREAK.tick); BREAK.tick = null; } else if (BREAK.left) { BREAK.end = Date.now() + BREAK.left * 1000; BREAK.tick = setInterval(breakDraw, 250); } breakDraw(); });
+breakEl('breakPause').addEventListener('click', () => { if (BREAK.end) { breakDraw(); BREAK.end = 0; clearInterval(BREAK.tick); BREAK.tick = null; } else if (BREAK.left) { BREAK.end = Date.now() + BREAK.left * 1000; BREAK.tick = setInterval(breakDraw, 250); } breakDraw(); breakShare(); });
 document.querySelectorAll('[data-break]').forEach((b) => b.addEventListener('click', () => breakStart(Number(b.dataset.break))));
 // пока идёт перерыв, клавиши не листают слайды: Esc и Enter возвращают к уроку, B открывает перерыв
 window.addEventListener('keydown', (e) => {
@@ -2187,10 +2201,12 @@ function setThemeLabel() {
   const light = document.body.classList.contains('light'), b = document.getElementById('themeToggle');
   b.innerHTML = light ? ICON.theme : SV('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>');
   const tip = light ? 'Тёмная тема · T' : 'Светлая тема · T'; b.removeAttribute('title'); b.dataset.tip = tip; b.setAttribute('aria-label', tip);
+  const f = document.getElementById('themeFloat'); if (f) { f.innerHTML = b.innerHTML; f.setAttribute('aria-label', light ? 'Тёмная тема' : 'Светлая тема'); }
 }
 function toggleTheme() { document.body.classList.toggle('light'); try { localStorage.setItem(THEME_KEY, document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* */ } setThemeLabel(); if (stage.querySelector('iframe.pv')) render(false); /* страницы в окнах браузера тоже меняют тему */ }
 document.getElementById('themeBtn').addEventListener('click', toggleTheme);
 document.getElementById('themeToggle').addEventListener('click', (e) => { e.currentTarget.blur(); toggleTheme(); });
+document.getElementById('themeFloat').addEventListener('click', (e) => { e.currentTarget.blur(); toggleTheme(); });
 document.getElementById('fullscreenBtn').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.(); });
 document.querySelectorAll('[data-close]').forEach((n) => n.addEventListener('click', closeOverlays));
 document.getElementById('outlineList').innerHTML = L.kit && L.plan ? kitOutline() : slides.map((s, i) => '<button type="button" data-slide="' + i + '"><strong>' + pad(i + 1) + '</strong><span>' + esc(removeTags(s.title || L.title)) + '</span></button>').join('');
@@ -2279,7 +2295,7 @@ function liveSnapshot() {
   const orders = {};
   slides.forEach((s, i) => { if (QUIZ_ORDER.has(s)) orders[i] = QUIZ_ORDER.get(s); }); // порядок вариантов — как у преподавателя
   liveSeq = Math.max(Date.now(), liveSeq + 1); // номер состояния: ученик применяет только более новое
-  return { seq: liveSeq, mode: liveMode, slide: current, st: store[current] || {}, orders, ans: liveAnswers(), wk: L.warmupKey || '' };
+  return { seq: liveSeq, mode: liveMode, slide: current, st: store[current] || {}, orders, ans: liveAnswers(), wk: L.warmupKey || '', brk: breakState() };
 }
 // Ответы, которые преподаватель уже открыл на текущем слайде, — ученику они приходят только так (у него урок без ответов)
 function liveAnswers() {
@@ -2593,6 +2609,9 @@ function liveApply(x) {
   store[i] = x.st && typeof x.st === 'object' ? x.st : {};
   if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
   if (i !== current) go(i); else render(false);
+  // перерыв преподавателя: остаток на момент отправки минус время в пути (если часы сильно расходятся, без поправки)
+  const late = Date.now() - Number(x.seq || 0), b = x.brk && x.brk.run && late > 0 && late < 3600_000 ? { ...x.brk, left: Math.max(0, x.brk.left - Math.round(late / 1000)) } : x.brk;
+  breakFollow(b);
 }
 // ученик: одно состояние от преподавателя (из Ably или из опроса) — применяем, только если оно новее
 let liveModeSeen = '';
