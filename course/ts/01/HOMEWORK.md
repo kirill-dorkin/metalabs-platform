@@ -31,8 +31,8 @@ TypeScript #1. Зачем TypeScript и первая настройка
 ```
 
 ## Материалы — загрузить ZIP
-- `materials/joint.zip` — практика вместе
-- `materials/solo.zip` — самостоятельная
+- `materials/joint.zip` — практика урока (каждый делает сам по шагам)
+- `materials/solo.zip` — дополнительное задание (кто успел; дома по желанию)
 - `materials/homework.zip` — домашнее задание
 
 ## Доп. ссылки

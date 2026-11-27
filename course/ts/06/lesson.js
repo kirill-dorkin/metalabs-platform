@@ -10,8 +10,8 @@
     track: 'ts', n: 6, title: 'TypeScript в браузере: DOM и fetch', standard: 2,
     methods: ['querySelector', 'HTMLInputElement', 'SubmitEvent', 'MouseEvent', 'Promise'],
     materials: {
-      joint: { title: 'Вместе: каталог на TypeScript', files: ['src/main.ts', 'src/types.ts', 'index.html', 'public/products.json', 'package.json'] },
-      solo: { title: 'Самостоятельно: форма заявки', files: ['src/main.ts', 'index.html', 'package.json'] },
+      joint: { title: 'Практика: каталог на TypeScript', files: ['src/main.ts', 'src/types.ts', 'index.html', 'public/products.json', 'package.json'] },
+      solo: { title: 'Дополнительно: форма заявки', files: ['src/main.ts', 'index.html', 'package.json'] },
       homework: { title: 'Домашнее задание: каталог на TypeScript', files: ['src/main.ts', 'src/types.ts', 'src/api.ts', 'src/render.ts', 'index.html', 'public/products.json', 'package.json'] },
     },
     platform: {
@@ -178,14 +178,14 @@
 
       { self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>красное</em>?', lead: 'Сначала читаем текст ошибки, потом исправляем.', minutes: 3,
         notes: 'Каждый раз: «а элемент точно есть?», «а данные точно такие?»' },
-      { self: 'В классе этот код пишет преподаватель на экране, а группа подсказывает. Сделайте его сами.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code. В терминале: npm install (один раз), потом npm run dev. В конце npm run check: 0 ошибок.', type: 'practice', practice: 'joint', tag: 'вместе', section: 'Практика', title: 'Вместе: <em>каталог на TS</em>', lead: 'Переносим каталог из курса JS на TypeScript.', minutes: 30,
-        notes: 'Сценарий: teacher/JOINT-GUIDE.md.' },
+      { self: 'В классе эту практику каждый делает сам, шаг за шагом, а преподаватель помогает. Сделайте так же.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code. В терминале: npm install (один раз), потом npm run dev. В конце npm run check: 0 ошибок.', type: 'practice', practice: 'joint', tag: 'каждый сам', section: 'Практика', title: 'Практика: <em>каталог на TS</em>', lead: 'Переносим каталог из курса JS на TypeScript.', minutes: 30,
+        notes: 'Каждый делает сам по шагам ТЗ, вы ходите по классу и помогаете; где многие застряли, покажите шаг на экране. Сценарий: teacher/JOINT-GUIDE.md.' },
       { self: 'Проверьте себя: это те же пункты, что были на обложке. Получится сделать каждый без подсказки? Если не уверены, нажмите «К слайду» и вернитесь к теме.\n\nПотом пройдите тест урока. Дальше самостоятельная работа и домашнее задание.', type: 'end', section: 'Итог', minutes: 3,
         notes: 'Откройте пункты по одному: группа говорит своими словами, вы открываете главное. Потом тест урока. TypeScript пройден, дальше React.' },
       { self: 'Весь урок на одном экране. Если какая-то строка непонятна, вернитесь к слайду с этой темой (кнопка «Слайды» внизу справа или клавиша G).', type: 'summary', part: 'concepts', tag: 'шпаргалка', section: 'Итог', title: 'Весь урок <em>на одном экране</em>', lead: 'Сфотографируйте или скачайте: она есть в архиве.', minutes: 1,
         notes: 'Не читайте: покажите и скажите, что она есть в архиве (SUMMARY.md).' },
-      { self: 'Самостоятельная практика: форма заявки. Поля с типами, событие submit и проверка ввода.\n\nПосле каждого шага запускайте npm run check: 0 ошибок.', type: 'practice', practice: 'solo', tag: 'сами', section: 'Практика', title: 'Самостоятельно: <em>форма заявки</em>', lead: 'Поля с типами, submit и проверка ввода.', minutes: 15,
-        notes: 'Не успели: доделывают дома.' },
+      { self: 'Дополнительное задание: форма заявки. Поля с типами, событие submit и проверка ввода.\n\nПосле каждого шага запускайте npm run check: 0 ошибок.', type: 'practice', practice: 'solo', tag: 'по желанию', section: 'Практика', title: 'Дополнительно: <em>форма заявки</em>', lead: 'Поля с типами, submit и проверка ввода.', minutes: 15,
+        notes: 'Для тех, кто сделал практику урока раньше. Не успели: по желанию дома.' },
     ],
 
     bugs: [

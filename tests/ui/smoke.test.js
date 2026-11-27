@@ -340,9 +340,9 @@ ui('голосование: часы телефона отстают на 7 се
 });
 
 ui('автопроверка практики на трансляции: ученик нажимает «Проверить работу», выбирает файл — шаги ✓ и попытка записана', async () => {
-  // ученик уже вошёл в прошлом тесте (то же устройство); преподаватель переключил на слайд практики «вместе»
+  // ученик уже вошёл в прошлом тесте (то же устройство); преподаватель переключил на слайд практики урока
   const { lessonPlan } = await import('../../server/services/pace.js');
-  const slide = lessonPlan('js/14').slides.find((s) => s.part === 'Практика «вместе»').i;
+  const slide = lessonPlan('js/14').slides.find((s) => s.part === 'Практика урока').i;
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
   await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now() + 5, mode: 'live', slide, st: {} } });
   assert.ok(await waitFor("document.querySelector('[data-action=pcheck]')", 10000), 'кнопка «Проверить работу» на слайде практики');
@@ -2421,8 +2421,13 @@ test('шаблоны «без кода» и «компилятор»: фокус
   assert.equal(await evaluate('document.getElementById("menuLive").getBoundingClientRect().height'), 0, 'в меню нет пустой полосы');
   // 26.11 (Кирилл: «как эту часть визуально лучше сделать?»): блок задания — одна карточка: подпись словами, шаги своего
   // направления (TypeScript запускают npm start, а не index.html), одна яркая кнопка
+  // 27.11 (SPEC.md §7.23): слайд 19 — практика урока с таймером, 20 — дополнительное задание без таймера
   await evaluate('location.hash = "#20"');
-  assert.ok(await waitFor('document.querySelector(".slide.active .task-card")'), 'карточка задания');
+  assert.ok(await waitFor('document.querySelector(".slide.active .task-card")'), 'карточка дополнительного задания');
+  assert.deepEqual(await evaluate('(() => { const s = document.querySelector(".slide.active"); return [s.querySelector(".task-card .caps").textContent, s.querySelectorAll(".task-side .primary").length, !!s.querySelector(".task-extra")]; })()'),
+    ['Дополнительно · по желанию', 0, true], 'дополнительное задание: без таймера, «для тех, кто сделал практику урока»');
+  await evaluate('location.hash = "#19"');
+  assert.ok(await waitFor('/Практика урока/.test(document.querySelector(".slide.active .task-card .caps")?.textContent || "")'), 'карточка практики урока');
   assert.deepEqual(await evaluate('(() => { const s = document.querySelector(".slide.active"), f = s.querySelector(".task-card .flow").textContent; return [/materials\\//i.test(s.querySelector(".task-card .caps").textContent), /npm start/.test(f), /index\\.html/.test(f), s.querySelectorAll(".task-side .primary").length, !!s.querySelector(".task-links a[download]")]; })()'),
     [false, true, false, 1, true], 'подпись без имени папки, шаги TypeScript, одна яркая кнопка, ссылка на задание рядом с шагами');
   // 26.11 (Кирилл: «пустое место не нравится»): свободное место карточки занимает таймер — сверху и снизу только поля карточки
@@ -2508,6 +2513,31 @@ test('вопросы на широком экране: без кода — ва�
     assert.ok(quizzes >= 6 && codeQuizzes >= 10, 'проверено вопросов без кода: ' + quizzes + ', с кодом: ' + codeQuizzes);
     assert.deepEqual(bad, [], 'вопросы без кода во всю ширину, у вопросов с кодом низ вариантов на линии разбора');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+});
+
+// 27.11 (Кирилл: «ВМЕСТЕ, чтобы была самостоятельной, а САМИ дополнительным заданием»; SPEC.md §7.23): практика урока каждый делает
+// сам — «Практика урока · N минут» и таймер; дополнительное задание без таймера, «для тех, кто сделал практику урока»
+test('практика урока каждый делает сам, дополнительное задание без таймера', { skip: !CHROME && 'нет Chrome' }, async () => {
+  await open('/kit/?l=htmlx/16');
+  assert.ok(await waitFor('/Слайд 1 из \\d+/.test(document.querySelector(".slide.active")?.getAttribute("aria-label") || "")'));
+  const r = await evaluate(`(async () => {
+    const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)), out = {};
+    const total = +document.querySelector(".slide.active").getAttribute("aria-label").match(/из (\\d+)/)[1];
+    for (let i = 1; i <= total; i++) {
+      location.hash = "#" + i; await sleep(120);
+      const s = document.querySelector(".slide.active"), caps = s.querySelector(".task-card .caps");
+      if (!caps) continue;
+      out[caps.textContent.split(" · ")[0]] = { caps: caps.textContent, timer: !!s.querySelector("#timerDisplay"), extra: s.querySelector(".task-extra")?.textContent || "", tag: s.querySelector(".intro .tag")?.textContent.replace(/^\\d+\\s*\\/\\s*/, "").trim().toLowerCase() || "" };
+    }
+    return out; })()`);
+  assert.match(r['Практика урока']?.caps || '', /^Практика урока · 3[0-4] минут/, 'практика урока со всем временем практики');
+  assert.equal(r['Практика урока'].timer, true, 'у практики урока таймер');
+  assert.equal(r['Практика урока'].tag, 'каждый сам');
+  assert.equal(r['Дополнительно']?.caps, 'Дополнительно · по желанию');
+  assert.equal(r['Дополнительно'].timer, false, 'у дополнительного задания таймера нет');
+  assert.match(r['Дополнительно'].extra, /Для тех, кто сделал практику урока/);
+  assert.equal(r['Дополнительно'].tag, 'по желанию');
+  assert.deepEqual(errors(), []);
 });
 
 // 25.11 презентация, собранная движком-конструктором (docs/ENGINE-TZ.md, раздел 4): преподаватель открывает /kit/?l=урок и видит

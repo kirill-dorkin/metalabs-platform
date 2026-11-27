@@ -719,7 +719,7 @@ function skillBar(c) {
   return `<span class="sk-bar" title="${LV.map(([k, t]) => `${t}: ${c[k]}`).join(' · ')}">${LV.map(([k]) => (c[k] ? `<i class="sk-${k}" style="flex:${c[k]}"></i>` : '')).join('')}</span>`;
 }
 // ───────── Профиль группы (SPEC.md, модуль 13): из данных последних 4 уроков; меняет только подсказки
-const KIND = { little: ['Данных мало', 'Профиль появится, когда у группы будет 3 урока с данными на платформе: тест урока, время по слайдам, практика «сам» или разминка с устройств.'], support: ['Нужна опора', 'Хотя бы два из трёх: понимание ниже 60%, практика «сам» ниже 60%, урок идёт дольше плана в 1,25 раза.'], mixed: ['Смешанная', 'Не «нужна опора» и не «уверенная».'], confident: ['Уверенная', 'Понимание выше 80%, практика «сам» выше 85%, удержание выше 70%, урок не дольше плана.'] };
+const KIND = { little: ['Данных мало', 'Профиль появится, когда у группы будет 3 урока с данными на платформе: тест урока, время по слайдам, практика урока или разминка с устройств.'], support: ['Нужна опора', 'Хотя бы два из трёх: понимание ниже 60%, практика «сам» ниже 60%, урок идёт дольше плана в 1,25 раза.'], mixed: ['Смешанная', 'Не «нужна опора» и не «уверенная».'], confident: ['Уверенная', 'Понимание выше 80%, практика «сам» выше 85%, удержание выше 70%, урок не дольше плана.'] };
 async function loadProfile(g) {
   const box = $('#profileBox');
   let d;
@@ -735,7 +735,7 @@ async function loadProfile(g) {
     ${d.lessons.length ? `<details class="lp-more"><summary>Показатели по урокам</summary><div class="table-wrap"><table class="t gpf-t"><thead><tr><th>Урок</th><th>Понимание</th><th>Практика «сам»</th><th>Удержание</th><th>Темп</th><th>Присутствие</th></tr></thead><tbody>
       ${d.lessons.map((l) => `<tr><td><a href="#/l/${esc(l.id)}?g=${g.id}">${esc(l.name)}</a></td><td>${cell(l.understanding)}</td><td>${cell(l.practice)}</td><td>${cell(l.retention)}</td><td>${cell(l.pace, (x) => '×' + String(x).replace('.', ','))}</td><td>${cell(l.presence)}</td></tr>`).join('')}
       </tbody></table></div>
-      <p class="note">Понимание — верные ответы в первой попытке теста урока. Практика «сам» — доля шагов, сделанных к концу дня урока (автопроверка). Удержание — верные ответы на вопросы прошлых уроков в разминке, «нет ответа» = неверно. Темп — время урока по слайдам ÷ план автора. Профиль меняет только подсказки (число вопросов разминки, совет по практике): деление на «сильных» и «слабых» с урезанной программой в исследованиях почти не помогает, а работа в парах внутри класса — помогает.</p></details>` : ''}
+      <p class="note">Понимание — верные ответы в первой попытке теста урока. Практика — доля шагов практики урока, сделанных к концу дня урока (автопроверка). Удержание — верные ответы на вопросы прошлых уроков в разминке, «нет ответа» = неверно. Темп — время урока по слайдам ÷ план автора. Профиль меняет только подсказки (число вопросов разминки, совет по практике): деление на «сильных» и «слабых» с урезанной программой в исследованиях почти не помогает, а работа в парах внутри класса — помогает.</p></details>` : ''}
     <div class="gpf-notes"><b>Наблюдения</b> <span class="muted small">— с датой; профиль не меняют</span>
       ${d.notes.length ? `<ul>${d.notes.map((n) => `<li><span class="muted small">${esc(dateLong(n.at))}</span> ${esc(n.text)}</li>`).join('')}</ul>` : ''}
       <form class="row" id="gpfNote" style="margin-top:8px"><input class="input" name="text" maxlength="500" placeholder="Например: группа устала после каникул" style="flex:1;min-width:220px"><button class="action secondary">Сохранить наблюдение</button></form></div>
@@ -1081,7 +1081,7 @@ export async function renderStudent(id) {
       </tbody></table></div>` : '<p class="note">Занятий по ссылкам уроков группы ещё не было.</p>'}
     </details>
     ${d.practice && d.practice.length ? `<details class="card lp-more"><summary><b>Практика подробно</b> <span class="muted small">— сколько шагов сделано и попыток</span></summary>
-      <div class="table-wrap"><table class="t"><thead><tr><th>Урок</th><th>Вместе</th><th>Сами</th><th>Домашка</th></tr></thead><tbody>
+      <div class="table-wrap"><table class="t"><thead><tr><th>Урок</th><th>Практика</th><th>Дополнительно</th><th>Домашка</th></tr></thead><tbody>
       ${d.practice.map((l) => `<tr><td><a href="#/l/${esc(l.lesson)}?g=${d.group.id}">${esc(l.name)}</a></td>${['joint', 'solo', 'homework'].map((k) => { const p = l.parts[k]; if (!p) return '<td class="muted">—</td>'; const full = p.total && p.done === p.total; return `<td class="${full ? 'pr-full' : ''}">${p.done} из ${p.total}${!full && p.firstBad ? ` <span class="muted">· шаг ${p.firstBad}</span>` : ''}<span class="pr-tries">${p.tries}×</span></td>`; }).join('')}</tr>`).join('')}
       </tbody></table></div><p class="note">Последняя попытка: сделано шагов из проверяемых; «шаг N» — первый несделанный; N× — сколько раз присылал(а).</p></details>` : ''}
     ${d.skills && d.skills.length ? `<section class="card"><h3>Навыки <span class="muted small" style="font-weight:400">— ${LV.map(([k, t]) => `${t}: ${d.skills.filter((x) => x.level === k).length}`).join(' · ')}</span></h3>

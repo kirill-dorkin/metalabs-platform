@@ -144,11 +144,12 @@ test('обязательная часть: дошли до слайда «Сам
     await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
     const db = await getDb();
     const { lessonPlan } = await import('../../server/services/pace.js');
-    const solo = lessonPlan('html/11').slides.find((s) => s.part === 'Практика «сам»').i;
-    await call('PUT', `/api/live/${code}`, { state: { slide: solo - 1, st: {} } }, { 'x-real-ip': SCHOOL });
+    // 27.11: практику урока каждый делает сам, обязательная часть заканчивается на ней (SPEC.md §7.23)
+    const prac = lessonPlan('html/11').slides.find((s) => s.part === 'Практика урока').i;
+    await call('PUT', `/api/live/${code}`, { state: { slide: prac - 1, st: {} } }, { 'x-real-ip': SCHOOL });
     assert.equal((await db.get('SELECT practice_at FROM class_meetings WHERE room_code = ?', [code])).practice_at, null);
-    await call('PUT', `/api/live/${code}`, { state: { slide: solo, st: {} } }, { 'x-real-ip': SCHOOL });
-    assert.ok((await db.get('SELECT practice_at FROM class_meetings WHERE room_code = ?', [code])).practice_at, 'слайд «Сам» — конец обязательной части');
+    await call('PUT', `/api/live/${code}`, { state: { slide: prac, st: {} } }, { 'x-real-ip': SCHOOL });
+    assert.ok((await db.get('SELECT practice_at FROM class_meetings WHERE room_code = ?', [code])).practice_at, 'слайд практики урока — конец обязательной части');
   } finally { server.close(); }
 });
 

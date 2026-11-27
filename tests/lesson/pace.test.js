@@ -33,7 +33,7 @@ test('время по слайдам: пишется само, паузы не �
     await att.teacherSeen(code, '10.0.0.1', at(38)); // вернулись: занятие продолжается, 20 минут — пауза
     await pace.log(m.id, { slide: 3, st: { step: 2 } }, at(38));
     alive = 38;
-    await push(45, 16); // практика «вместе» (27.11: перед темами слайд «без кода», номера сдвинулись на один)
+    await push(45, 16); // практика урока (27.11: перед темами слайд «без кода», номера сдвинулись на один)
     await beat(71);
     await att.teacherStop(code, at(70));
 
@@ -48,7 +48,7 @@ test('время по слайдам: пишется само, паузы не �
     assert.equal(s[16], 25);
     assert.equal(r.factTotal, 50, 'занятие 70 минут минус 20 паузы');
     const part = Object.fromEntries(r.parts.map((p) => [p.title, p]));
-    assert.equal(part['Практика «вместе»'].fact, 25);
-    assert.ok(r.notes.some((n) => n.kind === 'long' && n.slide === 16) || part['Практика «вместе»'].plan >= 25 / 3, 'долгие слайды помечаются относительно плана');
+    assert.equal(part['Практика урока'].fact, 25);
+    assert.ok(r.notes.some((n) => n.kind === 'long' && n.slide === 16) || part['Практика урока'].plan >= 25 / 3, 'долгие слайды помечаются относительно плана');
   } finally { server.close(); }
 });

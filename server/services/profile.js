@@ -5,7 +5,8 @@
 //   темп        — фактическая длительность урока ÷ план автора (модуль 5; только проведённые уроки)
 //   понимание   — доля верных ответов в первой попытке теста урока
 //   удержание   — доля верных ответов в голосовании по вопросам прошлых уроков (разминка, модуль 3; «нет ответа» = неверно)
-//   практика    — доля шагов «сам», сделанных к концу дня урока (модуль 12), среди пришедших на занятие
+//   практика    — доля шагов практики урока, сделанных к концу дня урока (модуль 12), среди пришедших на занятие.
+//                 С 27.11 практику урока (joint) каждый делает сам, дополнительное задание (solo) только кто успел (SPEC.md §7.23)
 //   присутствие — пришли из ожидаемых
 //   разброс     — разница понимания у сильной и слабой трети группы
 import crypto from 'node:crypto';
@@ -93,12 +94,12 @@ async function computeProfile(groupId, now = Date.now()) {
       retentionN = old.length;
       retention = old.length ? old.filter((x) => Number(x.correct) === 1).length / old.length : null;
     }
-    // практика «сам»: лучший результат к концу дня урока у каждого пришедшего
+    // практика урока: лучший результат к концу дня урока у каждого пришедшего
     let practice = null;
     const meet = att.meetings.filter((m) => ids.includes(m.lessonId) && !m.live);
     if (mids.length) {
       const end = dayEnd(Math.max(...ms.filter((m) => mids.includes(m.id)).map((m) => Number(m.started_at))));
-      const pr = !roster.length ? [] : await db.all(`SELECT student_id, done, total FROM practice_attempts WHERE student_id IN (${roster.map(() => '?').join(', ')}) AND lesson_id = ? AND part = 'solo' AND at <= ?`, [...roster, id, end]);
+      const pr = !roster.length ? [] : await db.all(`SELECT student_id, done, total FROM practice_attempts WHERE student_id IN (${roster.map(() => '?').join(', ')}) AND lesson_id = ? AND part = 'joint' AND at <= ?`, [...roster, id, end]);
       if (pr.length) {
         const best = new Map();
         for (const r of pr) if (Number(r.total)) best.set(r.student_id, Math.max(best.get(r.student_id) || 0, Number(r.done) / Number(r.total)));
@@ -144,7 +145,7 @@ async function computeProfile(groupId, now = Date.now()) {
   return {
     group: { id: g.id, title: g.title }, kind, mixed: spread !== null && spread >= SPREAD, spread, metrics: m, lessons: rows, withData,
     reasons: reasonsOf(kind, m), advice: adviceOf(kind, spread !== null && spread >= SPREAD),
-    missing: [['understanding', 'понимание (тесты уроков)'], ['practice', 'практика «сам» (автопроверка)'], ['retention', 'удержание (разминка с устройств)'], ['pace', 'темп (трансляция урока)']].filter(([k]) => m[k] === null).map(([, t]) => t),
+    missing: [['understanding', 'понимание (тесты уроков)'], ['practice', 'практика урока (автопроверка)'], ['retention', 'удержание (разминка с устройств)'], ['pace', 'темп (трансляция урока)']].filter(([k]) => m[k] === null).map(([, t]) => t),
     warmupCount: kind === 'support' ? 3 : 2,
     notes: notes.map((x) => ({ id: x.id, text: x.text, at: Number(x.at) })),
   };
@@ -163,7 +164,7 @@ export function profileKind(m, withData) {
 function reasonsOf(kind, m) {
   const out = [];
   if (m.understanding !== null) out.push({ key: 'understanding', text: `понимание ${m.understanding}%`, flag: m.understanding < 60 ? 'low' : m.understanding > 80 ? 'high' : '' });
-  if (m.practice !== null) out.push({ key: 'practice', text: `практика «сам» ${m.practice}%`, flag: m.practice < 60 ? 'low' : m.practice > 85 ? 'high' : '' });
+  if (m.practice !== null) out.push({ key: 'practice', text: `практика урока ${m.practice}%`, flag: m.practice < 60 ? 'low' : m.practice > 85 ? 'high' : '' });
   if (m.retention !== null) out.push({ key: 'retention', text: `удержание ${m.retention}%`, flag: m.retention > 70 ? 'high' : m.retention < 50 ? 'low' : '' });
   if (m.pace !== null) out.push({ key: 'pace', text: `темп ×${String(m.pace).replace('.', ',')} плана`, flag: m.pace > 1.25 ? 'low' : m.pace < 1.0 ? 'high' : '' });
   if (m.presence !== null) out.push({ key: 'presence', text: `присутствие ${m.presence}%`, flag: '' });
@@ -171,8 +172,8 @@ function reasonsOf(kind, m) {
 }
 function adviceOf(kind, mixed) {
   const a = [];
-  if (kind === 'support') a.push('Разминка — 3 вопроса по ошибкам группы.', 'Практика: больше времени на «вместе»; в «сам» — подсказки к шагам.');
-  if (kind === 'confident') a.push('Практика: «сам» без подсказок; быстрым — задания со звёздочкой.');
+  if (kind === 'support') a.push('Разминка — 3 вопроса по ошибкам группы.', 'Практика: первый шаг покажите на экране, на каждом шаге подсказки; дополнительное задание не давайте.');
+  if (kind === 'confident') a.push('Практика: без подсказок; быстрым — дополнительное задание.');
   if (kind === 'mixed') a.push('Практика — как в плане.');
   if (mixed) a.push('Группа разнородная: пары «сильный + слабый» на практике и дополнительное задание для тех, кто закончил раньше.');
   return a;

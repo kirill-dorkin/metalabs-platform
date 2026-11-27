@@ -586,3 +586,15 @@ test('занятие урока: обязательные навыки урок�
   for (const it of Object.values(pack.items)) count[it.skill] = (count[it.skill] || 0) + 1;
   assert.ok(Object.keys(pack.skills).every((id) => count[id] >= 2), 'у каждого навыка не меньше двух упражнений');
 });
+
+// 27.11 (Кирилл: «ВМЕСТЕ, чтобы была самостоятельной, а САМИ дополнительным заданием»; SPEC.md §7.23): у старого урока всё время
+// практики получает практика урока (joint), которую каждый делает сам; дополнительное задание (solo) без своих минут
+test('практика урока: всё время практики у joint, у дополнительного задания (solo) минут нет', () => {
+  for (const id of ['htmlx/16', 'js/15', 'git/03', 'html/02']) {
+    const d = deck(pack, id), given = d.meta.plan.parts.at(-1).minutes;
+    const m = Object.fromEntries(d.slides.filter((s) => s.practice && s.practice !== 'homework').map((s) => [s.practice, s.minutes]));
+    assert.equal(m.joint, given, id + ': практика урока получает всё время практики (' + given + ' мин)');
+    assert.equal(m.solo, 0, id + ': у дополнительного задания своего времени нет');
+    assert.ok(given >= 30, id + ': практике не меньше 30 минут');
+  }
+});

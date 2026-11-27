@@ -340,7 +340,7 @@
     ls.set('ml_prep_seen:' + code, '1');
     const ov = overlay('<h2>До урока нужно</h2><p>Сделайте заранее — иначе на уроке уйдёт время на установку. У каждого пункта — как проверить себя.</p>'
       + '<ol class="att-prep">' + prep.items.map((x) => '<li><b>' + esc(x.title) + '</b>'
-        + (x.key === 'install' ? '<span>Скачать: <a href="./materials/joint.zip" download>практика вместе</a> · <a href="./materials/solo.zip" download>сами</a> — распакуйте, откройте папку в VS Code, в терминале «npm install»</span>' : '')
+        + (x.key === 'install' ? '<span>Скачать: <a href="./materials/joint.zip" download>практика урока</a> · <a href="./materials/solo.zip" download>дополнительное задание</a> — распакуйте, откройте папку в VS Code, в терминале «npm install»</span>' : '')
         + '<span>Проверка: ' + esc(x.check) + '</span></li>').join('') + '</ol>'
       + '<div class="att-err" id="attErr"></div>'
       + (prep.ready ? '<p>Вы уже отметили: всё готово.</p><button type="button" class="att-go" id="attPrepClose">Закрыть</button>'

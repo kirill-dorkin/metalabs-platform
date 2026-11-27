@@ -85,7 +85,7 @@ for (const l of lessons) {
   let h = '# ' + full + '\n\n';
   h += '## Название урока\n```\n' + full + '\n```\n\n';
   if (P.homework) h += '## Домашнее задание — описание\n```\n' + P.homework.trim() + '\n```\n\n';
-  h += '## Материалы — загрузить ZIP\n- `materials/joint.zip` — практика вместе\n- `materials/solo.zip` — самостоятельная\n- `materials/homework.zip` — домашнее задание\n\n';
+  h += '## Материалы — загрузить ZIP\n- `materials/joint.zip` — практика урока (каждый делает сам по шагам)\n- `materials/solo.zip` — дополнительное задание (кто успел; дома по желанию)\n- `materials/homework.zip` — домашнее задание\n\n';
   h += '## Доп. ссылки\n| Название | URL |\n|---|---|\n';
   // ссылка на сам урок — своя у каждой группы (с кодом): кнопка «Для CRM» на главной → «Создать ссылку для группы»
   h += '| ТЗ домашки онлайн | ' + BASE + '/view/?l=' + l.track + '/' + l.n + '&p=homework |\n';

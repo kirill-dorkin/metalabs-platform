@@ -3939,7 +3939,13 @@ body:not(.light) .sc-art{--art-shadow:rgba(0,0,0,.38)}
 .fin-open{flex:1;min-width:0;display:flex;align-items:center;gap:24px;padding:22px 30px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .fin-open:disabled{cursor:default}
 .fin-n{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font:800 22px var(--sans)}
-.fin-text{flex:1;display:grid;grid-template-columns:330px minmax(0,1fr);align-items:center;gap:36px;min-width:0}
+.fin-text{flex:1;display:grid;grid-template-columns:min(var(--fin-name,330px),46%) minmax(0,1fr);align-items:center;gap:36px;min-width:0}
+/* пять пунктов и больше: строки плотнее, чтобы итог с кнопками помещался в слайд (27.11, JavaScript #15) */
+.fin-end.many .fin-list{margin-top:22px;gap:10px}
+.fin-end.many .fin-open{padding:16px 28px}
+.fin-end.many .fin-text b{font-size:25px}
+.fin-end.many .fin-gist{font-size:24px;line-height:1.35}
+.fin-end.many .fin-bar{margin-top:20px}
 .fin-text b{font:750 27px/1.25 var(--sans);color:var(--ink);letter-spacing:-.01em}
 .fin-gist{font:500 28px/1.4 var(--sans);color:var(--ink)}
 .fin-gist code{font:500 .86em var(--mono);padding:1px 8px;border-radius:8px;background:var(--surface-2);color:var(--ink);white-space:nowrap}
@@ -3961,6 +3967,8 @@ body:not(.light) .sc-art{--art-shadow:rgba(0,0,0,.38)}
 .task-links .secondary{font-size:19px;padding:12px 18px}
 .task-timer{flex:1 1 0;min-height:190px;container-type:size;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:16px;padding-top:18px;border-top:1px solid var(--line)} /* таймер занимает всё свободное место карточки: пустых полос нет, класс видит, сколько осталось (26.11, Кирилл: «пустое место не нравится») */
 .task-timer .minutes{margin:0;font-size:min(50cqh,30cqw);line-height:1}
+/* дополнительное задание без таймера (27.11): на месте таймера одна фраза крупно — кому оно и что делать, если не успели */
+.task-extra{flex:1 1 0;min-height:190px;margin:0;display:flex;align-items:center;padding-top:18px;border-top:1px solid var(--line);font:600 28px/1.35 var(--sans);color:var(--ink)}
 .task-timer .buttons{margin:0}
 .vsc-note{margin:0;font:500 17px/1.4 var(--sans);color:var(--ink)}
 .vsc-note code{font:600 .95em var(--mono);padding:1px 8px;border-radius:7px;background:var(--surface-2)}

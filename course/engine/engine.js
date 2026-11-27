@@ -405,7 +405,10 @@ function cover() {
   if (c.console) {
     art = '<div class="cover-console">' + c.console.map(([e, r, t]) => '<div class="cc-row"><code>' + hlJS(e) + '</code><span>→</span><b class="log-' + t + '">' + esc(r) + '</b>' + badge(t, t) + '</div>').join('') + '</div>' + (c.input ? '<div class="art-input">' + hlJS(c.input) + '</div>' : '');
   } else if (c.html) art = c.html;
-  return '<div class="cover-grid"><div class="cover-copy"><div class="overline"><i></i> ' + esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + NO + '</div><h1>' + topicTitle() + '</h1>' + (c.sub ? '<p>' + esc(c.sub) + '</p>' : '') + '<div class="pills">' + c.pills.map((p) => '<span>' + esc(p) + '</span>').join('') + '</div><button class="primary" data-action="next-slide">Начать урок →</button></div>'
+  // строки названия не переносятся: длинная («безопасный FullStack», NestJS #16) выталкивала картинку обложки за край слайда
+  // (27.11, обход презентаций 16:9). Размер заголовка по самой длинной строке, короткие названия остаются 150px
+  const longest = Math.max(...String(L.title || '').split(': ').map((x) => x.length + 1)), h1 = Math.min(150, Math.floor(1800 / longest));
+  return '<div class="cover-grid"><div class="cover-copy"><div class="overline"><i></i> ' + esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + NO + '</div><h1' + (h1 < 150 ? ' style="font-size:' + h1 + 'px"' : '') + '>' + topicTitle() + '</h1>' + (c.sub ? '<p>' + esc(c.sub) + '</p>' : '') + '<div class="pills">' + c.pills.map((p) => '<span>' + esc(p) + '</span>').join('') + '</div><button class="primary" data-action="next-slide">Начать урок →</button></div>'
     + '<div class="cover-art"><div class="art-glow"></div><div class="art-stage"><div class="art-card"><div class="art-heading"><span>' + esc(TR.short || TR.name.toUpperCase()) + ' / ' + pad(NO) + '</span><span>' + esc(c.caption || 'console') + '</span></div>' + art + '</div></div></div></div>';
 }
 function finish() {
@@ -425,13 +428,14 @@ function finish() {
   if (L.cover.goals && L.cover.goals.some((g) => Array.isArray(g) && g[2])) {
     const G = L.cover.goals, n = G.length, k = SELF ? n : Math.max(0, Math.min(state().step || 0, n)), at = (id) => slides.findIndex((x) => x.id === id);
     const seen = new Set(); // две цели одного слайда (Git #1: «вернуть файл» и «.gitignore»): у второй строки название из цели, а не повтор
-    return '<div class="closing check fin-end"><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + NO + ' / ИТОГ</span><h1>' + (e.h1 || 'Что мы прошли') + '</h1>'
-      + '<ol class="fin-list" data-fix="пункты">' + G.map((g, i) => { const go = at(g[1]);
-        // слева короткое название темы — заголовок её слайда («Типы в функциях»), справа главное одной строкой (26.11, Кирилл:
-        // «читать неудобно и некрасиво, текст слипшийся»): длинное умение с обложки здесь не повторяем, «К слайду» — только ученику
-        const own = go >= 0 && slides[go].title ? removeTags(slides[go].title) : '';
-        const name = own && !seen.has(own) ? own : goalText(g).replace(/`/g, '');
-        seen.add(own);
+    // слева короткое название темы — заголовок её слайда («Типы в функциях»), справа главное одной строкой (26.11, Кирилл:
+    // «читать неудобно и некрасиво, текст слипшийся»): длинное умение с обложки здесь не повторяем, «К слайду» — только ученику
+    const names = G.map((g) => { const go = at(g[1]), own = go >= 0 && slides[go].title ? removeTags(slides[go].title) : '', name = own && !seen.has(own) ? own : goalText(g).replace(/`/g, ''); seen.add(own); return name; });
+    // колонка названий по самому длинному из них (27.11, Кирилл про JavaScript #15: названия переносились в колонке 330px,
+    // справа пустовало, а кнопки внизу обрезались): не шире 46% строки; при пяти пунктах и больше или длинном заголовке строки плотнее
+    const nameW = Math.min(640, Math.max(220, Math.max(...names.map((t) => t.length)) * 17 + 8));
+    return '<div class="closing check fin-end' + (n >= 5 || String(e.h1 || '').length > 24 ? ' many' : '') + '"><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + NO + ' / ИТОГ</span><h1>' + (e.h1 || 'Что мы прошли') + '</h1>'
+      + '<ol class="fin-list" data-fix="пункты" style="--fin-name:' + nameW + 'px">' + G.map((g, i) => { const go = at(g[1]), name = names[i];
         return '<li class="' + (i < k ? 'open' : 'wait') + (i === k - 1 ? ' now' : '') + '"><button type="button" class="fin-open" data-action="set-step" data-value="' + (i + 1) + '"' + (SELF ? ' disabled' : '') + '><span class="fin-n">' + (i + 1) + '</span><span class="fin-text"><b>' + esc(name) + '</b><span class="fin-gist">' + rich(g[2] || '') + '</span></span></button>'
           + (SELF && go >= 0 ? '<button class="secondary fin-go" data-action="goto" data-value="' + go + '">К слайду ' + (go + 1) + '</button>' : '') + '</li>'; }).join('') + '</ol>'
       + '<div class="fin-bar" data-fix="низ">' + (SELF ? '' : '<span class="key-hint' + (k < n ? '' : ' off') + '">Пробел: открыть следующий пункт</span>')
@@ -849,30 +853,34 @@ function bugsView(s, st) {
 // Шаги работы над заданием по умолчанию — по направлению: проекты TypeScript, Node.js, NestJS запускают npm start, React — npm run dev,
 // HTML и JavaScript открывают в браузере. Урок может задать свои шаги (practice.flow)
 const RUN = { ts: 'npm start', node: 'npm start', nest: 'npm start', react: 'npm run dev' };
-function practiceFlow(joint) {
+// Практика урока (joint) — каждый делает сам по шагам ТЗ, преподаватель ходит и помогает; дополнительное задание (solo) — для тех,
+// кто сделал практику, без своих минут (27.11, Кирилл: «ВМЕСТЕ, чтобы была самостоятельной, а САМИ дополнительным заданием»;
+// SPEC.md §7.23). Имена частей joint и solo прежние: по ним записаны попытки учеников
+function practiceFlow() {
   const run = RUN[L.track];
-  if (joint && !SELF) return ['Группа подсказывает: <b>что пишем</b> в этом шаге?', 'Преподаватель пишет код → <b>Ctrl+S</b>', 'До ' + (run ? '<b>' + run + '</b>' : '<b>F5</b>') + ' все говорят: <b>что выведет?</b> Сверяем с «Проверкой»'];
   return run
     ? ['Скачайте задание и откройте папку в <b>VS Code</b>', 'В терминале VS Code один раз: <b>npm install</b>', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>' + run + '</b> → сверьте с «Проверкой»']
     : ['Скачайте задание и откройте папку в <b>VS Code</b>', 'Откройте <b>index.html</b> в браузере, консоль: <b>F12 → Console</b>', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверьте с «Проверкой»'];
 }
 function practice(s, st) {
-  const p = L.practice[s.practice], joint = s.practice === 'joint';
+  const p = L.practice[s.practice], joint = s.practice === 'joint', extra = s.practice === 'solo';
   pcheckLoad();
   if (TEACHER && liveRoom && PCHECK && PCHECK[s.practice]) setTimeout(pcLiveStart, 0);
   const remaining = st.remaining ?? s.minutes * 60;
   return '<div class="practice-layout"><div class="task-list"><div class="pane-heading">Шаг → что пишем → ' + (joint ? 'повторяем / новое' : 'подсказка') + '<span>' + esc(p.files) + '</span></div>'
     + p.tasks.map((x, i) => '<div class="task-step pr-row m-keep"><i>' + pad(i + 1) + '</i><div class="pr-btn">' + esc(x[0]) + '</div>' + inlineCode(x[1]) + '<div class="pr-ret">→ ' + esc(x[2]) + '</div></div>').join('')
-    + '<div class="tip">' + (p.tip || (joint && !SELF ? '<b>Пишет преподаватель на экране.</b> Перед каждым шагом группа подсказывает: что писать и что выведет консоль.' : null) || 'В файлах — только <b>ТЗ в комментариях</b>: что сделать, зачем и ' + ((L.track === 'html' || L.track === 'git') ? '«Проверьте:» — что увидеть на странице' : '«Проверка»') + '. Код пишем сами под каждым пунктом.') + '</div></div>'
+    + '<div class="tip">' + (p.tip || (joint && !SELF ? '<b>Каждый делает сам</b>, шаг за шагом по ТЗ. Сделали шаг: сверились с «Проверьте:» и нажали «Проверить работу». Преподаватель ходит по классу и помогает.' : null) || 'В файлах — только <b>ТЗ в комментариях</b>: что сделать, зачем и ' + ((L.track === 'html' || L.track === 'git') ? '«Проверьте:» — что увидеть на странице' : '«Проверка»') + '. Код пишем сами под каждым пунктом.') + '</div></div>'
     // Блок задания — одна карточка в порядке действий ученика (26.11, Кирилл: «как эту часть визуально лучше сделать?»; docs/STANDARD.md §2.6.4):
     // подпись словами («Самостоятельно · 12 минут», а не имя папки), шаги для своего направления (TypeScript запускают npm start, а не
     // index.html), ссылки на задание рядом с шагами, одна яркая кнопка — таймер учителя; код задания для расширения VS Code — сноской.
     // Названия практики в карточке нет: оно уже в заголовке слайда
-    + '<div class="task-side"><div class="goal task-card"><span class="caps">' + (joint ? 'Вместе' : s.practice === 'homework' ? 'Домашнее задание' : 'Самостоятельно') + ' · ' + s.minutes + ' ' + minutesWord(s.minutes) + '</span>'
-    + '<ol class="flow">' + (p.flow || practiceFlow(joint)).map((x) => '<li>' + x + '</li>').join('') + '</ol>'
+    + '<div class="task-side"><div class="goal task-card"><span class="caps">' + (extra ? 'Дополнительно · по желанию' : (joint ? 'Практика урока' : 'Домашнее задание') + ' · ' + s.minutes + ' ' + minutesWord(s.minutes)) + '</span>'
+    + '<ol class="flow">' + (p.flow || practiceFlow()).map((x) => '<li>' + x + '</li>').join('') + '</ol>'
     + '<div class="task-links"><a class="secondary" href="' + MAT + s.practice + '.zip" download>↓ Задание (ZIP)</a><a class="secondary" href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener">ТЗ ↗</a>' + pcheckBtn(s.practice, 'secondary pc-btn') + '</div>'
-    + '<div class="task-timer"><div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>'
-    // код задания для расширения MetaLabs в VS Code (18.11): одно слово «html13-1» (1 — вместе, 2 — сами, 3 — домашка)
+    // у дополнительного задания своего времени нет: его делают те, кто успел практику урока, остальные дома по желанию
+    + (extra ? '<p class="task-extra">Для тех, кто сделал практику урока. Не успели: сделайте дома, если хочется.</p>'
+      : '<div class="task-timer"><div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>')
+    // код задания для расширения MetaLabs в VS Code (18.11): одно слово «html13-1» (1 — практика урока, 2 — дополнительное, 3 — домашка)
     + '<p class="vsc-note">Расширение MetaLabs в VS Code: код задания <code>' + L.track + Number(L.n) + '-' + ({ joint: 1, solo: 2, homework: 3 }[s.practice] || 1) + '</code> · <a href="/vscode/" target="_blank" rel="noopener">как поставить</a></p></div>'
     + (TEACHER && PCHECK && PCHECK[s.practice] ? '<div class="pc-live" id="pcLive"' + (pcLiveHtml[current] ? '>' + pcLiveHtml[current] : ' hidden>') + '</div>' : '') + '</div></div>';
 }

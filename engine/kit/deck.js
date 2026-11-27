@@ -86,7 +86,10 @@ export function deck(pack, lessonId, opts = {}) {
   const parts = plan.timeline.parts;
   // «своя страница» ("part": "extra"): растёт от урока к уроку, после урока дома по желанию (раньше это было задание второго занятия)
   const all = plan.practice.steps.flatMap((x) => x.tasks);
-  const given = parts.at(-1).minutes, raw = [...all.filter((t) => t.part !== 'extra'), ...all.filter((t) => t.part === 'extra').map((t) => ({ ...t, step: 'home', minutes: 0, own: true }))];
+  // у старого урока «Сами» (solo) теперь дополнительное задание: своего времени нет, всё время практики у практики урока (joint),
+  // которую каждый делает сам по шагам (27.11, Кирилл: «ВМЕСТЕ, чтобы была самостоятельной, а САМИ дополнительным заданием»)
+  const more = (t) => (t.legacy && t.id === 'solo' ? { ...t, minutes: 0, more: true } : t);
+  const given = parts.at(-1).minutes, raw = [...all.filter((t) => t.part !== 'extra').map(more), ...all.filter((t) => t.part === 'extra').map((t) => ({ ...t, step: 'home', minutes: 0, own: true }))];
   const planned = raw.filter((t) => t.step !== 'home').reduce((a, t) => a + (t.minutes || 0), 0);
   const tasks = raw.map((t) => (t.step !== 'home' && t.minutes && planned ? { ...t, minutes: Math.round((t.minutes * given) / planned) } : t));
   // Слайд теста: явная кнопка перехода (25.11, Кирилл: «тест надо, чтобы прям явная кнопка для перехода на него была»).

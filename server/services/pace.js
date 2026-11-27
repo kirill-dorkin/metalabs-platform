@@ -17,11 +17,12 @@ export async function log(meetingId, state, now = Date.now()) {
   const last = await db.get('SELECT slide, step FROM slide_log WHERE meeting_id = ? ORDER BY at DESC LIMIT 1', [meetingId]);
   if (last && Number(last.slide) === slide && Number(last.step) === step) return;
   await db.run('INSERT INTO slide_log (meeting_id, at, slide, step) VALUES (?, ?, ?, ?)', [meetingId, now, slide, step]);
-  // дошли до самостоятельной практики («Сам») — обязательная часть занятия закончилась (онлайн может отключиться)
+  // дошли до практики урока: обязательная часть занятия закончилась (онлайн может отключиться). С 27.11 практику урока каждый
+  // делает сам по шагам, а дополнительное задание только для тех, кто успел (SPEC.md §7.23): конец объяснения отмечает практика урока
   const m = await db.get('SELECT lesson_id, practice_at FROM class_meetings WHERE id = ?', [meetingId]);
   if (m && !m.practice_at) {
     const s = (await planFor(m.lesson_id, meetingId)).slides[slide];
-    if (s && s.part === 'Практика «сам»') await db.run('UPDATE class_meetings SET practice_at = ? WHERE id = ? AND practice_at IS NULL', [now, meetingId]);
+    if (s && (s.part === 'Практика урока' || s.part === 'Дополнительное задание')) await db.run('UPDATE class_meetings SET practice_at = ? WHERE id = ? AND practice_at IS NULL', [now, meetingId]);
   }
 }
 
@@ -70,11 +71,11 @@ export async function quizSlides(lessonId, meetingId) {
   return list;
 }
 const TITLE = { cover: 'Обложка', end: 'Проверьте себя и тест', summary: 'Шпаргалка', glossary: 'Словарь' };
-// Часть урока: разминка / новая тема (по разделу автора) / практика «вместе» / «сам» / итог
+// Часть урока: разминка / новая тема (по разделу автора) / практика урока / дополнительное задание / итог
 function partOf(s) {
   if (s.type === 'cover') return 'Начало';
   if (s.section === 'Разминка') return 'Разминка';
-  if (s.type === 'practice') return s.practice === 'solo' ? 'Практика «сам»' : s.practice === 'joint' ? 'Практика «вместе»' : 'Практика';
+  if (s.type === 'practice') return s.practice === 'solo' ? 'Дополнительное задание' : s.practice === 'joint' ? 'Практика урока' : 'Практика';
   if (s.type === 'end' || s.type === 'summary' || s.type === 'glossary') return 'Итог и тест';
   return 'Тема: ' + (s.section || 'без раздела');
 }

@@ -592,7 +592,7 @@ async function loadPrep() {
 }
 
 // ───────── Автопроверка практики (SPEC.md, модуль 12): кто прислал, сколько шагов сделано, где застряли
-const PRAC_PARTS = [['joint', 'Вместе'], ['solo', 'Сами'], ['homework', 'Домашка']];
+const PRAC_PARTS = [['joint', 'Практика'], ['solo', 'Дополнительно'], ['homework', 'Домашка']];
 async function loadPrac() {
   const box = $('#lpPrac');
   if (!box || !S.gid) return;
@@ -741,7 +741,7 @@ async function loadCrm() {
     text = (md.match(/## Домашнее задание — описание\s*\n```\n([\s\S]*?)\n```/) || [])[1]?.trim() || '';
     zips = [...md.matchAll(/^- `materials\/([\w-]+\.zip)` — (.+)$/gm)].map((x) => [x[1], x[2]]);
   } catch { /* покажем без ДЗ */ }
-  if (!zips.length) zips = [['joint.zip', 'практика вместе'], ['solo.zip', 'самостоятельная'], ['homework.zip', 'домашнее задание']];
+  if (!zips.length) zips = [['joint.zip', 'практика урока'], ['solo.zip', 'дополнительное задание'], ['homework.zip', 'домашнее задание']];
   const links = [['Тест после урока', quizUrl()], ['ТЗ домашки онлайн', base + '/view/?l=' + id + '&p=homework'], ['Шпаргалка', base + '/' + id + '/materials/SUMMARY.md']];
   const r = room();
   const btn = (v, t = 'Копировать') => `<button type="button" class="action secondary sm" data-copy="${esc(v)}">${t}</button>`;

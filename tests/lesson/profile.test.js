@@ -55,11 +55,11 @@ test('профиль группы из данных: понимание, раз�
     assert.equal(p.mixed, true, 'сильная треть 100%, слабая 30% — разнородная');
     assert.ok(p.advice.some((a) => /пары/.test(a)));
     assert.equal(p.warmupCount, 2);
-    // практика «сам» низкая (модуль 12) — второе условие → «нужна опора», разминка из 3 вопросов
+    // практика урока низкая (модуль 12; с 27.11 считается по практике урока joint, её делает каждый сам) — второе условие → «нужна опора», разминка из 3 вопросов
     for (const [k, lesson] of ['js/12', 'js/13', 'js/14'].entries()) {
       const at = now - (3 - k) * 2 * 864e5;
       for (const [i, s] of g.students.entries()) {
-        await db.run("INSERT INTO practice_attempts (id, who, group_id, meeting_id, student_id, lesson_id, part, done, total, ok_steps, first_bad, notes, files_hash, at) VALUES (?, ?, ?, ?, ?, ?, 'solo', ?, 5, '[]', 1, 0, 'h', ?)",
+        await db.run("INSERT INTO practice_attempts (id, who, group_id, meeting_id, student_id, lesson_id, part, done, total, ok_steps, first_bad, notes, files_hash, at) VALUES (?, ?, ?, ?, ?, ?, 'joint', ?, 5, '[]', 1, 0, 'h', ?)",
           ['p' + k + i, 's:' + s.id, g.id, 'm' + k, s.id, lesson, i < 2 ? 5 : 1, at + 60_000]);
       }
     }

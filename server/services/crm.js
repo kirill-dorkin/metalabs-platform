@@ -66,7 +66,7 @@ export async function lesson(id, base) {
   try { md = fs.readFileSync(path.join(COURSE_DIR, id, 'HOMEWORK.md'), 'utf8'); } catch { /* урока без ДЗ — без описания */ }
   const homework = (md.match(/## Домашнее задание — описание\s*\n```\n([\s\S]*?)\n```/) || [])[1]?.trim() || '';
   let zips = [...md.matchAll(/^- `materials\/([\w-]+\.zip)` — (.+)$/gm)].map((x) => [x[1], x[2]]);
-  if (!zips.length) zips = [['joint.zip', 'практика вместе'], ['solo.zip', 'самостоятельная'], ['homework.zip', 'домашнее задание']];
+  if (!zips.length) zips = [['joint.zip', 'практика урока'], ['solo.zip', 'дополнительное задание'], ['homework.zip', 'домашнее задание']];
   return {
     id, title: lessonTitle(id), ...coverOf(id), presentation: `${base}/${id}/`, homework,
     materials: zips.map(([f, what]) => ({ name: f, what, url: `${base}/${id}/materials/${f}` })),

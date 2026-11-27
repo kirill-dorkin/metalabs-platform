@@ -1,7 +1,7 @@
 // Сводка «ученик на уроке» (server/services/summary.js) — ячейки одинаково на странице урока, странице ученика и личной странице (/me/).
 import { esc } from '/app/core.js';
 
-const PART = { joint: 'вместе', solo: 'сам', homework: 'домашка' };
+const PART = { joint: 'практика', solo: 'дополнительно', homework: 'домашка' };
 export const COLS = ['Был на уроке', 'Вопросы на уроке', '«Сам»', 'Практика', 'Тест после урока', 'Вывод'];
 
 export function attCell(a, live) {

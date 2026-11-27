@@ -29,8 +29,8 @@ JavaScript #5. Условия: if, else if, switch
 ```
 
 ## Материалы — загрузить ZIP
-- `materials/joint.zip` — практика вместе
-- `materials/solo.zip` — самостоятельная
+- `materials/joint.zip` — практика урока (каждый делает сам по шагам)
+- `materials/solo.zip` — дополнительное задание (кто успел; дома по желанию)
 - `materials/homework.zip` — домашнее задание
 
 ## Доп. ссылки
