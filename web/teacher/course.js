@@ -15,12 +15,21 @@ let P = null, tab = '';
 // docs/UX.md §5з19). Вся строка открывает урок, как строки групп и учеников; справа «Презентация ↗» (новая вкладка) и «Об уроке ›»:
 // две цели из слов Кирилла 26.11, но без 62 одинаковых рамок.
 // Цвет технологии (27.11 вечер, Кирилл: «у каждой технологии свой персональный цвет… весь текст хорошо читался с учётом фона»; §5з20):
-// выбранная вкладка залита им, номер урока на его мягкой подложке. Текст на заливке тёмный или белый: что контрастнее этому цвету;
-// заливка сдвинута на 15 % от цвета текста (у HTML&CSS, TypeScript и NestJS без сдвига было всего 4,5–4,7:1, со сдвигом не меньше 5,5)
+// выбранная вкладка залита им, номер урока на его мягкой подложке.
+// Текст на выбранной вкладке белый (27.11, Кирилл по снимку вкладок HTML&CSS и Git: «белый думаю лучше читаться будет»): цвет
+// технологии затемнён ровно до 5,5:1 с белым, не больше чем на 35 %, чтобы его ещё узнавали. Жёлтый JavaScript и голубой React
+// для этого пришлось бы затемнить почти вдвое (в коричневый и бирюзовый): у них текст тёмный
 const NEW_TAB = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
 const hex = (c) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : '#808080'); // цвет из данных курса; нет цвета: нейтральный серый
-const lum = (c) => 0.05 + hex(c).slice(1).match(/../g).map((x) => parseInt(x, 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-export const onColor = (c) => (1.05 / lum(c) >= lum(c) / lum('#17171c') ? '#ffffff' : '#17171c');
+const lum = (rgb) => 0.05 + rgb.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+export function tabColors(c) {
+  const rgb = hex(c).slice(1).match(/../g).map((x) => parseInt(x, 16));
+  for (let k = 0; k <= 35; k++) {
+    const f = rgb.map((v) => Math.round(v * (1 - k / 100)));
+    if (1.05 / lum(f) >= 5.5) return { fill: '#' + f.map((v) => v.toString(16).padStart(2, '0')).join(''), ink: '#ffffff' };
+  }
+  return { fill: hex(c), ink: '#17171c' };
+}
 const row = ({ n = '', title, href, deck, go, mark, c }) => `<div class="pr-row pr-lesson${mark ? ' pr-mark' : ''}" style="--c:${hex(c)}"><i class="pr-n">${n}</i><a class="pr-t" href="${href}">${title}</a>`
   + (deck ? `<a class="pr-deck" href="${deck}" target="_blank" rel="noopener" aria-label="Презентация, откроется в новой вкладке">Презентация${NEW_TAB}</a>` : '') + `<span class="pr-go" aria-hidden="true"><span>${go}</span></span></div>`;
 // урок: свой номер в своём разделе («Старт» 1–2, HTML&CSS 1–13; 27.11 Кирилл: «начальные тоже надо за уроки считать»); урок второго
@@ -45,7 +54,7 @@ export async function renderProgram(app) {
   const draw = () => {
     const b = P.blocks.find((x) => x.id === tab), tracks = b.tracks || [];
     // у вкладки название и цвет технологии; числа уроков нет: «HTML&CSS 28» вместе со вторым месяцем не совпадало с тем, что проходит группа
-    $('#tabs', app).innerHTML = P.blocks.map((x) => `<button type="button" role="tab" aria-selected="${x.id === tab}" class="tab${x.id === tab ? ' on' : ''}" data-tab="${esc(x.id)}" style="--c:${hex(x.color)};--on:${onColor(x.color)};--away:${onColor(x.color) === '#ffffff' ? '#000' : '#fff'}">${esc(x.name)}</button>`).join('');
+    $('#tabs', app).innerHTML = P.blocks.map((x) => `<button type="button" role="tab" aria-selected="${x.id === tab}" class="tab${x.id === tab ? ' on' : ''}" data-tab="${esc(x.id)}" style="--c:${hex(x.color)};--fill:${tabColors(x.color).fill};--on:${tabColors(x.color).ink}">${esc(x.name)}</button>`).join('');
     // в блоке из двух разделов (HTML&CSS: «Старт» и «HTML&CSS») перед уроками каждого раздела его подпись: нумерация в разделе своя
     let cur = '', c = b.color;
     const body = b.points.filter((p) => p.kind !== 'second').map((p) => {

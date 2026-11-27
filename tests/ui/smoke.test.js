@@ -1311,6 +1311,9 @@ ui('программа курса: блоки с уроками, тестиро�
   // 27.11 вечер (Кирилл: «у каждой технологии свой персональный цвет»): цвет из данных курса у вкладки, выбранная залита им,
   // номер урока на его подложке; в блоке из одного раздела подписей нет
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].map((b) => b.style.getPropertyValue("--c"))'), ['#e34f26', '#c084fc', '#e8c547', '#3178c6', '#61dafb', '#5fa04e', '#e0234e']);
+  // текст выбранной вкладки белый (Кирилл по снимку: «белый думаю лучше читаться будет»), цвет затемнён до 5,5:1; у жёлтого JavaScript и голубого React тёмный
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].map((b) => [b.style.getPropertyValue("--fill"), b.style.getPropertyValue("--on")])'),
+    [['#b8401f', '#ffffff'], ['#7f57a6', '#ffffff'], ['#e8c547', '#17171c'], ['#2b6aae', '#ffffff'], ['#61dafb', '#17171c'], ['#447338', '#ffffff'], ['#ca2046', '#ffffff']]);
   const look = `[getComputedStyle(document.querySelector("#tabs .tab.on")).backgroundColor, getComputedStyle(document.querySelector("#list .pr-n")).backgroundColor, document.querySelectorAll("#list .pr-sep").length]`;
   const htmlLook = await evaluate(look);
   await evaluate('document.querySelector("[data-tab=js]").click()');

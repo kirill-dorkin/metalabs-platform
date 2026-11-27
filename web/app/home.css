@@ -111,10 +111,10 @@
 :where(#course) .pr-lesson:has(.pr-t:active){background:var(--hover)}
 /* тестирование и повторение: мягкая подложка цвета технологии (вместо фирменной), текст обычного цвета */
 :where(#course) .pr-lesson.pr-mark{background:color-mix(in srgb,var(--c) 10%,var(--surface))}
-/* цвет технологии на вкладках (27.11 вечер, §5з20): у каждой квадрат её цвета, выбранная залита им; текст на заливке тёмный или белый */
+/* цвет технологии на вкладках (27.11 вечер, §5з20): у каждой квадрат её цвета, выбранная залита им; текст на заливке белый, у жёлтого и голубого тёмный */
 #course.pr .tab{gap:8px;color:var(--text)} /* выбранную видно по заливке: название невыбранной не серое, читается как обычный текст */
 :where(#course.pr) .tab::before{content:"";width:8px;height:8px;border-radius:3px;background:var(--c);flex:none}
-#course.pr .tab.on{background:color-mix(in srgb,var(--c) 85%,var(--away));border-color:transparent;color:var(--on)}
+#course.pr .tab.on{background:var(--fill);border-color:transparent;color:var(--on)}
 #course.pr .tab.on::before{background:var(--on)}
 :where(#course) .pr-lesson a{-webkit-tap-highlight-color:transparent} /* отклик нажатия: подсветка строки, а не серый прямоугольник ссылки */
 @media (prefers-reduced-motion:reduce){:where(#course) .pr-deck{transition:none}}
