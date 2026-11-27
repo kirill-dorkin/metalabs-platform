@@ -161,7 +161,7 @@
     {
      "id": "first-line",
      "skill": "skeleton",
-     "slide": 3,
+     "slide": 2,
      "type": "single",
      "text": "Какая строка должна стоять в HTML-файле самой первой?",
      "options": [
@@ -176,7 +176,7 @@
     {
      "id": "children",
      "skill": "skeleton",
-     "slide": 3,
+     "slide": 2,
      "type": "single",
      "text": "Какие два элемента лежат прямо внутри <html>?",
      "options": [
@@ -191,7 +191,7 @@
     {
      "id": "invisible",
      "skill": "head",
-     "slide": 4,
+     "slide": 7,
      "type": "multi",
      "text": "Что из этого НЕ видно на самой странице? Выберите все.",
      "options": [
@@ -210,7 +210,7 @@
     {
      "id": "mojibake",
      "skill": "head",
-     "slide": 6,
+     "slide": 9,
      "type": "single",
      "text": "Вместо русского текста на странице «РљРѕС„РµР№РЅСЏ». Что, скорее всего, забыли?",
      "options": [
@@ -225,7 +225,7 @@
     {
      "id": "phone",
      "skill": "head",
-     "slide": 5,
+     "slide": 6,
      "type": "single",
      "text": "На телефоне сайт выглядит крошечным, как уменьшенная версия для компьютера. Чего не хватает?",
      "options": [
@@ -240,7 +240,7 @@
     {
      "id": "attr-place",
      "skill": "attrs",
-     "slide": 7,
+     "slide": 12,
      "type": "single",
      "text": "Где пишут атрибуты элемента?",
      "options": [
@@ -255,7 +255,7 @@
     {
      "id": "two-titles",
      "skill": "attrs",
-     "slide": 7,
+     "slide": 12,
      "type": "single",
      "text": "Чем элемент <title> в head отличается от атрибута title=\"…\" у элемента?",
      "options": [
@@ -270,7 +270,7 @@
     {
      "id": "file-name",
      "skill": "files",
-     "slide": 9,
+     "slide": 15,
      "type": "single",
      "text": "Какое имя файла для страницы «О нас» лучше?",
      "options": [
@@ -299,7 +299,7 @@
     {
      "id": "h-skip",
      "skill": "headings",
-     "slide": 4,
+     "slide": 7,
      "type": "single",
      "text": "После <h2>Напитки</h2> нужен подраздел «Латте». Какой тег?",
      "options": [
@@ -314,7 +314,7 @@
     {
      "id": "h-one",
      "skill": "headings",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Сколько h1 должно быть на странице рецепта?",
      "options": [
@@ -329,7 +329,7 @@
     {
      "id": "a-blank",
      "skill": "links",
-     "slide": 5,
+     "slide": 10,
      "type": "multi",
      "text": "Ссылка на 2ГИС должна открыться в новой вкладке. Что добавить в <a>? Выберите все.",
      "options": [
@@ -347,7 +347,7 @@
     {
      "id": "a-proto",
      "skill": "links",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "<a href=\"2gis.kg\">Карта</a> ведёт не на 2ГИС, а на ошибку 404. Почему?",
      "options": [
@@ -362,7 +362,7 @@
     {
      "id": "tel",
      "skill": "links",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Как сделать ссылку «Позвонить», которая на телефоне откроет звонилку?",
      "options": [
@@ -377,7 +377,7 @@
     {
      "id": "alt",
      "skill": "images",
-     "slide": 8,
+     "slide": 14,
      "type": "multi",
      "text": "Когда пригодится alt у картинки? Выберите все.",
      "options": [
@@ -396,7 +396,7 @@
     {
      "id": "ol-ul",
      "skill": "lists",
-     "slide": 9,
+     "slide": 17,
      "type": "single",
      "text": "Шаги рецепта: «смешать», «слепить», «пожарить». Какой список?",
      "options": [
@@ -411,7 +411,7 @@
     {
      "id": "nested",
      "skill": "lists",
-     "slide": 10,
+     "slide": 18,
      "type": "single",
      "text": "Где должен стоять вложенный <ul> с сортами чая?",
      "options": [
@@ -439,7 +439,7 @@
     {
      "id": "why",
      "skill": "semantic",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "header, main и footer выглядят так же, как div. Зачем тогда они?",
      "options": [
@@ -454,7 +454,7 @@
     {
      "id": "menu",
      "skill": "semantic",
-     "slide": 5,
+     "slide": 6,
      "type": "single",
      "text": "В какой тег положить главные ссылки сайта: «Главная», «Меню», «Контакты»?",
      "options": [
@@ -469,7 +469,7 @@
     {
      "id": "main-one",
      "skill": "semantic",
-     "slide": 10,
+     "slide": 6,
      "type": "single",
      "text": "На странице три смысловых блока: «Меню», «О нас», «Контакты». Как разметить?",
      "options": [
@@ -484,7 +484,7 @@
     {
      "id": "same",
      "skill": "paths",
-     "slide": 7,
+     "slide": 11,
      "type": "single",
      "text": "index.html и menu.html лежат в одной папке. Какой href у ссылки на меню в index.html?",
      "options": [
@@ -499,7 +499,7 @@
     {
      "id": "up",
      "skill": "paths",
-     "slide": 7,
+     "slide": 11,
      "type": "single",
      "text": "Мы в pages/about.html. Как сослаться на index.html из корня сайта?",
      "options": [
@@ -514,7 +514,7 @@
     {
      "id": "broken",
      "skill": "paths",
-     "slide": 9,
+     "slide": 14,
      "type": "multi",
      "text": "Файл лежит в img/latte.svg. Какие src НЕ сработают на сервере? Выберите все.",
      "options": [
@@ -533,7 +533,7 @@
     {
      "id": "disk",
      "skill": "site",
-     "slide": 12,
+     "slide": 14,
      "type": "single",
      "text": "У ученика картинка видна, а у учителя — нет. В коде: src=\"C:/Users/Aibek/site/img/a.svg\". В чём дело?",
      "options": [
@@ -548,7 +548,7 @@
     {
      "id": "copy",
      "skill": "site",
-     "slide": 7,
+     "slide": 11,
      "type": "single",
      "text": "Шапку с меню скопировали из index.html в pages/contacts.html. Что нужно проверить?",
      "options": [
@@ -577,7 +577,7 @@
     {
      "id": "link",
      "skill": "connect",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Как подключить файл style.css, который лежит рядом с index.html?",
      "options": [
@@ -592,7 +592,7 @@
     {
      "id": "parts",
      "skill": "rule",
-     "slide": 4,
+     "slide": 9,
      "type": "single",
      "text": "В правиле p { color: #333; } что такое color?",
      "options": [
@@ -607,7 +607,7 @@
     {
      "id": "semicolon",
      "skill": "rule",
-     "slide": 11,
+     "slide": 10,
      "type": "single",
      "text": "h1 { color: green font-size: 40px; } — что получится?",
      "options": [
@@ -622,7 +622,7 @@
     {
      "id": "px",
      "skill": "props",
-     "slide": 8,
+     "slide": 13,
      "type": "multi",
      "text": "Какие записи сработают? Выберите все.",
      "options": [
@@ -641,7 +641,7 @@
     {
      "id": "center",
      "skill": "props",
-     "slide": 6,
+     "slide": 13,
      "type": "single",
      "text": "Какое свойство поставит текст заголовка по центру?",
      "options": [
@@ -656,7 +656,7 @@
     {
      "id": "order",
      "skill": "cascade",
-     "slide": 9,
+     "slide": 17,
      "type": "single",
      "text": "В файле сначала p { color: blue; }, ниже p { color: gray; font-size: 18px; }. Какие будут абзацы?",
      "options": [
@@ -671,7 +671,7 @@
     {
      "id": "span",
      "skill": "cascade",
-     "slide": 10,
+     "slide": 17,
      "type": "single",
      "text": "Нужно покрасить в абзаце только цену «220 сом». Как?",
      "options": [
@@ -686,7 +686,7 @@
     {
      "id": "debug",
      "skill": "cascade",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Свойство в F12 → Styles зачёркнуто и рядом ⚠. Что это значит?",
      "options": [
@@ -715,7 +715,7 @@
     {
      "id": "dot",
      "skill": "class",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Как правильно повесить класс price на абзац и задать ему цвет?",
      "options": [
@@ -730,7 +730,7 @@
     {
      "id": "space",
      "skill": "class",
-     "slide": 6,
+     "slide": 9,
      "type": "single",
      "text": "Чем .card .hit отличается от .card.hit?",
      "options": [
@@ -745,7 +745,7 @@
     {
      "id": "two-classes",
      "skill": "class",
-     "slide": 4,
+     "slide": 7,
      "type": "single",
      "text": "Как дать карточке два класса: card и card--hit?",
      "options": [
@@ -760,7 +760,7 @@
     {
      "id": "bem",
      "skill": "bem",
-     "slide": 5,
+     "slide": 11,
      "type": "multi",
      "text": "Блок называется menu. Какие имена классов соответствуют БЭМ? Выберите все.",
      "options": [
@@ -778,7 +778,7 @@
     {
      "id": "id-vs-classes",
      "skill": "weight",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "Что сильнее: #hit или .card.price.sale (три класса)?",
      "options": [
@@ -793,7 +793,7 @@
     {
      "id": "order-loses",
      "skill": "weight",
-     "slide": 7,
+     "slide": 15,
      "type": "single",
      "text": "Выше в файле .card .price { color: orange }, ниже .price { color: green }. Какая цена?",
      "options": [
@@ -808,7 +808,7 @@
     {
      "id": "inline",
      "skill": "weight",
-     "slide": 8,
+     "slide": 14,
      "type": "single",
      "text": "Почему стили не пишут в атрибуте style у тега?",
      "options": [
@@ -823,7 +823,7 @@
     {
      "id": "inherit",
      "skill": "inherit",
-     "slide": 10,
+     "slide": 18,
      "type": "single",
      "text": ".card { color: brown } и p { color: gray }. Абзац лежит внутри .card. Какой он?",
      "options": [
@@ -852,7 +852,7 @@
     {
      "id": "inside",
      "skill": "layers",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Текст прилип к краю белой карточки. Какое свойство даст воздух между текстом и краем?",
      "options": [
@@ -867,7 +867,7 @@
     {
      "id": "transparent",
      "skill": "layers",
-     "slide": 6,
+     "slide": 7,
      "type": "single",
      "text": "У карточки белый фон и margin: 20px. Каким цветом будет полоса margin вокруг неё?",
      "options": [
@@ -882,7 +882,7 @@
     {
      "id": "two-values",
      "skill": "short",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Что значит padding: 10px 30px?",
      "options": [
@@ -897,7 +897,7 @@
     {
      "id": "four-values",
      "skill": "short",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "margin: 5px 10px 15px 20px. Чему равен отступ слева?",
      "options": [
@@ -912,7 +912,7 @@
     {
      "id": "count",
      "skill": "sizing",
-     "slide": 4,
+     "slide": 13,
      "type": "single",
      "text": "width: 200px; padding: 20px; border: 5px solid. box-sizing не задан. Какая ширина коробки?",
      "options": [
@@ -927,7 +927,7 @@
     {
      "id": "border-box",
      "skill": "sizing",
-     "slide": 7,
+     "slide": 14,
      "type": "single",
      "text": "То же самое, но с box-sizing: border-box. Какая ширина коробки?",
      "options": [
@@ -942,7 +942,7 @@
     {
      "id": "auto",
      "skill": "margin",
-     "slide": 10,
+     "slide": 17,
      "type": "single",
      "text": "Как поставить карточку шириной 300px по центру страницы?",
      "options": [
@@ -957,7 +957,7 @@
     {
      "id": "collapse",
      "skill": "margin",
-     "slide": 10,
+     "slide": 17,
      "type": "single",
      "text": "У h2 margin-bottom: 24px, у следующего p margin-top: 16px. Какое расстояние между ними?",
      "options": [
@@ -986,7 +986,7 @@
     {
      "id": "default",
      "skill": "kinds",
-     "slide": 3,
+     "slide": 6,
      "type": "multi",
      "text": "Какие теги по умолчанию блочные — начинаются с новой строки? Выберите все.",
      "options": [
@@ -1006,7 +1006,7 @@
     {
      "id": "width-inline",
      "skill": "kinds",
-     "slide": 4,
+     "slide": 7,
      "type": "single",
      "text": "span { width: 200px; } — почему ширина не меняется?",
      "options": [
@@ -1021,7 +1021,7 @@
     {
      "id": "button",
      "skill": "ib",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Ссылка-кнопка должна стоять в строке с текстом, но иметь ширину 200px и padding. Какой display?",
      "options": [
@@ -1036,7 +1036,7 @@
     {
      "id": "block-link",
      "skill": "ib",
-     "slide": 4,
+     "slide": 7,
      "type": "single",
      "text": "Что будет с тремя ссылками меню после a { display: block }?",
      "options": [
@@ -1051,7 +1051,7 @@
     {
      "id": "none",
      "skill": "hide",
-     "slide": 7,
+     "slide": 13,
      "type": "single",
      "text": "Нужно спрятать карточку так, чтобы соседние карточки сомкнулись. Что выбрать?",
      "options": [
@@ -1066,7 +1066,7 @@
     {
      "id": "secret",
      "skill": "hide",
-     "slide": 7,
+     "slide": 13,
      "type": "single",
      "text": "Можно ли спрятать пароль администратора в HTML с display: none?",
      "options": [
@@ -1081,7 +1081,7 @@
     {
      "id": "gap-img",
      "skill": "kinds",
-     "slide": 11,
+     "slide": 6,
      "type": "single",
      "text": "Под картинкой в карточке тонкая полоска-щель. Как убрать?",
      "options": [
@@ -1096,7 +1096,7 @@
     {
      "id": "flex-parent",
      "skill": "flex",
-     "slide": 8,
+     "slide": 16,
      "type": "single",
      "text": "Как поставить текст и ссылку внутри .promo в ряд?",
      "options": [
@@ -1125,7 +1125,7 @@
     {
      "id": "parent",
      "skill": "container",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Нужно поставить пункты списка ul.nav в ряд. Кому писать display: flex?",
      "options": [
@@ -1140,7 +1140,7 @@
     {
      "id": "between",
      "skill": "axes",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "В шапке логотип должен быть у левого края, меню — у правого. Какое свойство контейнера?",
      "options": [
@@ -1155,7 +1155,7 @@
     {
      "id": "center-v",
      "skill": "axes",
-     "slide": 7,
+     "slide": 10,
      "type": "single",
      "text": "Логотип высокий, ссылки меню — низкие. Как выровнять их по центру по высоте (flex в ряд)?",
      "options": [
@@ -1170,7 +1170,7 @@
     {
      "id": "column-swap",
      "skill": "axes",
-     "slide": 4,
+     "slide": 9,
      "type": "single",
      "text": "У контейнера flex-direction: column. Какое свойство теперь двигает элементы по горизонтали?",
      "options": [
@@ -1185,7 +1185,7 @@
     {
      "id": "wrap",
      "skill": "wrap",
-     "slide": 8,
+     "slide": 14,
      "type": "single",
      "text": "8 карточек в flex-контейнере сжались в узкие полоски в одну строку. Что добавить контейнеру?",
      "options": [
@@ -1200,7 +1200,7 @@
     {
      "id": "gap",
      "skill": "wrap",
-     "slide": 8,
+     "slide": 14,
      "type": "single",
      "text": "Чем gap: 20px у контейнера лучше margin-right: 20px у каждого пункта меню?",
      "options": [
@@ -1215,7 +1215,7 @@
     {
      "id": "flex1",
      "skill": "items",
-     "slide": 9,
+     "slide": 17,
      "type": "single",
      "text": "Три карточки услуг должны делить ширину строго поровну. Что написать карточкам?",
      "options": [
@@ -1230,7 +1230,7 @@
     {
      "id": "push",
      "skill": "items",
-     "slide": 4,
+     "slide": 17,
      "type": "multi",
      "text": "Как прижать кнопку «Войти» к правому краю шапки на flex? Выберите все рабочие способы.",
      "options": [
@@ -1262,7 +1262,7 @@
     {
      "id": "three",
      "skill": "grid",
-     "slide": 3,
+     "slide": 6,
      "type": "single",
      "text": "Как сделать сетку из трёх равных колонок с промежутком 20px?",
      "options": [
@@ -1277,7 +1277,7 @@
     {
      "id": "rows",
      "skill": "grid",
-     "slide": 4,
+     "slide": 7,
      "type": "single",
      "text": "В сетке repeat(4, 1fr) 10 карточек. Сколько строк получится?",
      "options": [
@@ -1292,7 +1292,7 @@
     {
      "id": "fr-vs-percent",
      "skill": "fr",
-     "slide": 5,
+     "slide": 10,
      "type": "single",
      "text": "Почему repeat(3, 1fr) с gap: 24px лучше, чем 33% 33% 33%?",
      "options": [
@@ -1307,7 +1307,7 @@
     {
      "id": "two-one",
      "skill": "fr",
-     "slide": 6,
+     "slide": 11,
      "type": "single",
      "text": "grid-template-columns: 2fr 1fr; ширина свободного места 600px. Какая ширина первой колонки?",
      "options": [
@@ -1322,7 +1322,7 @@
     {
      "id": "span",
      "skill": "place",
-     "slide": 7,
+     "slide": 14,
      "type": "single",
      "text": "Карточка «Акция» должна занять две колонки. Что написать карточке?",
      "options": [
@@ -1337,7 +1337,7 @@
     {
      "id": "full",
      "skill": "place",
-     "slide": 7,
+     "slide": 14,
      "type": "single",
      "text": "Что значит grid-column: 1 / -1?",
      "options": [
@@ -1352,7 +1352,7 @@
     {
      "id": "pick",
      "skill": "choice",
-     "slide": 8,
+     "slide": 17,
      "type": "multi",
      "text": "Где удобнее grid, чем flex? Выберите все.",
      "options": [
@@ -1370,7 +1370,7 @@
     {
      "id": "commas",
      "skill": "grid",
-     "slide": 12,
+     "slide": 6,
      "type": "single",
      "text": "grid-template-columns: 1fr, 1fr, 1fr; — сетки нет. Почему?",
      "options": [
@@ -1398,7 +1398,7 @@
     {
      "id": "badge",
      "skill": "pair",
-     "slide": 6,
+     "slide": 7,
      "type": "single",
      "text": "Плашка «Хит» должна стоять в верхнем правом углу карточки. Что нужно?",
      "options": [
@@ -1413,7 +1413,7 @@
     {
      "id": "flew",
      "skill": "pair",
-     "slide": 5,
+     "slide": 6,
      "type": "single",
      "text": "У плашки position: absolute; top: 10px, а она оказалась в углу страницы. Почему?",
      "options": [
@@ -1428,7 +1428,7 @@
     {
      "id": "relative-gap",
      "skill": "pair",
-     "slide": 5,
+     "slide": 6,
      "type": "single",
      "text": "Что происходит с местом элемента после position: relative; top: 20px?",
      "options": [
@@ -1443,7 +1443,7 @@
     {
      "id": "fixed",
      "skill": "screen",
-     "slide": 10,
+     "slide": 11,
      "type": "single",
      "text": "Кнопка «Чат» должна всегда быть в правом нижнем углу экрана, даже при прокрутке. Какой position?",
      "options": [
@@ -1458,7 +1458,7 @@
     {
      "id": "sticky-top",
      "skill": "screen",
-     "slide": 12,
+     "slide": 13,
      "type": "single",
      "text": ".nav { position: sticky; } — меню уезжает вместе со страницей. Что забыли?",
      "options": [
@@ -1473,7 +1473,7 @@
     {
      "id": "fixed-vs-sticky",
      "skill": "screen",
-     "slide": 10,
+     "slide": 11,
      "type": "multi",
      "text": "Что верно про sticky по сравнению с fixed? Выберите все.",
      "options": [
@@ -1492,7 +1492,7 @@
     {
      "id": "zindex",
      "skill": "layers",
-     "slide": 13,
+     "slide": 14,
      "type": "single",
      "text": ".card--hit { z-index: 5; } — карточка всё равно под соседкой. Почему?",
      "options": [
@@ -1507,7 +1507,7 @@
     {
      "id": "inset",
      "skill": "layers",
-     "slide": 13,
+     "slide": 14,
      "type": "single",
      "text": "Что делает .overlay { position: absolute; inset: 0; } внутри relative-карточки?",
      "options": [
@@ -1535,7 +1535,7 @@
     {
      "id": "syntax",
      "skill": "media",
-     "slide": 6,
+     "slide": 7,
      "type": "single",
      "text": "Как записать правило «от 768px и шире — меню в ряд»?",
      "options": [
@@ -1550,7 +1550,7 @@
     {
      "id": "which",
      "skill": "media",
-     "slide": 8,
+     "slide": 9,
      "type": "single",
      "text": "База: 1 колонка; @media (min-width: 600px) — 2; @media (min-width: 1000px) — 4. Сколько колонок на экране 1200px?",
      "options": [
@@ -1565,7 +1565,7 @@
     {
      "id": "order",
      "skill": "media",
-     "slide": 17,
+     "slide": 18,
      "type": "single",
      "text": "Медиазапрос написан ВЫШЕ базового правила с тем же селектором. Что будет?",
      "options": [
@@ -1580,7 +1580,7 @@
     {
      "id": "mobile-first",
      "skill": "mobile",
-     "slide": 10,
+     "slide": 11,
      "type": "single",
      "text": "Что значит mobile-first?",
      "options": [
@@ -1595,7 +1595,7 @@
     {
      "id": "viewport",
      "skill": "mobile",
-     "slide": 5,
+     "slide": 6,
      "type": "single",
      "text": "На телефоне медиа для узких экранов не срабатывают, всё мелко. Самая вероятная причина?",
      "options": [
@@ -1610,7 +1610,7 @@
     {
      "id": "transition-place",
      "skill": "motion",
-     "slide": 14,
+     "slide": 15,
      "type": "single",
      "text": "Куда писать transition, чтобы карточка плавно всплывала И плавно возвращалась?",
      "options": [
@@ -1625,7 +1625,7 @@
     {
      "id": "transform",
      "skill": "motion",
-     "slide": 15,
+     "slide": 16,
      "type": "multi",
      "text": "Что верно про transform: translateY(-4px)? Выберите все.",
      "options": [
@@ -1644,7 +1644,7 @@
     {
      "id": "shadow",
      "skill": "motion",
-     "slide": 15,
+     "slide": 16,
      "type": "single",
      "text": "box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12). Что значит 24px?",
      "options": [

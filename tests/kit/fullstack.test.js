@@ -66,18 +66,22 @@ test('мост: имена навыков и упражнений старых �
 });
 
 test('мост: слайды стали сценами с ролями; закрепление и итог дополнительные, объяснение обязательное', () => {
+  // 27.11 HTML #2 переделан по образцу TypeScript #1: метки тем «тема N из 3», вопрос до темы, действие после
   const sc = Object.fromEntries(pack.lessons['html/02'].scenes.map((s) => [s.id, s]));
   assert.equal(sc['разминка'].role, 'recall');
-  assert.equal(sc['скелет'].role, 'model');
-  assert.equal(sc['скелет'].must, true);
+  assert.equal(sc['тема 1 из 3'].role, 'model');
+  assert.equal(sc['тема 1 из 3'].must, true);
+  assert.equal(sc['как думаете'].role, 'hook', 'вопрос перед объяснением');
+  assert.equal(sc['пропуски#2'].role, 'check', 'действие после объяснения');
   // слайд привязан к теме через вопрос теста, который на него ссылается; тема отдаёт слайд своим навыкам (topics урока)
-  assert.deepEqual(sc['скелет'].skills, ['html.doctype', 'html.skeleton']);
-  assert.deepEqual(sc['атрибуты'].skills, ['html.attr']);
+  assert.deepEqual(sc['тема 1 из 3'].skills, ['html.head', 'html.title', 'html.charset', 'html.viewport']);
+  assert.deepEqual(sc['тема 2 из 3'].skills, ['html.attr']);
   assert.equal(sc['документ по частям'].role, 'demo');
   assert.equal(sc['отладка'].role, 'fix');
   assert.equal(sc['отладка'].must, false);
-  assert.equal(sc['игра'].must, false, 'закрепление теперь в тесте и тренировке');
-  assert.equal(sc['шпаргалка 1/2'].role, 'sum');
+  // раздел «Закрепление» остался у хакатонов: вопросы в нём движок делает дополнительными
+  assert.equal(Object.fromEntries(pack.lessons['react/08'].scenes.map((s) => [s.id, s]))['ситуации'].must, false, 'закрепление теперь в тесте и тренировке');
+  assert.equal(sc['шпаргалка'].role, 'sum');
   assert.ok(!('вместе' in sc), 'практика это не сцена презентации');
   // повторяющиеся метки слайдов получают номер, имена сцен не совпадают
   for (const l of Object.values(pack.lessons)) assert.equal(new Set(l.scenes.map((s) => s.id)).size, l.scenes.length, l.id);
@@ -458,7 +462,7 @@ test('блок HTML&CSS: пять этапов с результатом, ито
   assert.ok(core('html.checkbox') && core('html.radio'), 'переключатели и галочки нужны дальше: на них стоит урок JavaScript «Формы и ввод»');
   // первое занятие: только главное объяснение; урок «Формы» теперь помещается в 40 минут (было 51)
   const first = (id) => deck(pack, id).meta.plan.parts.map((p) => p.minutes);
-  assert.deepEqual([first('html/11'), first('html/13')], [[18, 10, 10, 52], [39, 10, 10, 31]]);
+  assert.deepEqual([first('html/11'), first('html/13')], [[20, 10, 10, 50], [39, 10, 10, 31]]); // 27.11: у HTML #11 слайд «без кода» (+2 минуты)
   for (let n = 2; n <= 13; n++) assert.ok(first('html/' + String(n).padStart(2, '0'))[0] <= 40);
   // второе занятие: закрепление и разбор ошибок, слайды дополнительных навыков, потом самостоятельное задание и своя страница; теста нет
   const two = deck(pack, 'html/11', { part: 'extra' });
@@ -497,9 +501,9 @@ test('программа курса блоками; учитель ставит 
   for (const id of Object.keys(pack.exams)) assert.equal(pack.roadmap.filter((p) => p.kind === 'review' && p.exam === id).length, 2, id);
   // дополнительные в занятии: выбранный навык тянет за собой дополнительные, на которых стоит; время пересчитано; без выбора всё как было
   const plain = lessonSkills(pack, 'html/11').plan, more = lessonSkills(pack, 'html/11', { extras: ['css.modal'] }).plan;
-  assert.deepEqual([plain.parts.map((p) => p.minutes), plain.picked], [[18, 10, 10, 52], []]);
+  assert.deepEqual([plain.parts.map((p) => p.minutes), plain.picked], [[20, 10, 10, 50], []]);
   assert.deepEqual([...more.picked].sort(), ['css.modal', 'css.position.fixed', 'css.z-index'], 'окно поверх страницы стоит на fixed и z-index: они добавились сами');
-  assert.ok(more.parts[0].minutes > 18 && more.parts[0].minutes <= 40 && more.parts[3].minutes >= 30, 'объяснение выросло, практике не меньше 30 минут');
+  assert.ok(more.parts[0].minutes > 20 && more.parts[0].minutes <= 40 && more.parts[3].minutes >= 30, 'объяснение выросло, практике не меньше 30 минут');
   assert.ok(more.why.some((t) => /В занятие добавлены дополнительные навыки: /.test(t)));
   assert.deepEqual(deck(pack, 'html/11', { extras: ['css.rule', 'нет.такого'] }).meta.plan.picked, undefined, 'обязательный навык и чужое имя дополнительными не становятся');
   // повторение: слабые навыки группы от самого слабого, у каждого процент; второй урок берёт то, что не поместилось в первый
@@ -571,13 +575,15 @@ test('занятие урока: первое собрано из обязате
   assert.ok(deck(pack, 'js/05', { part: 'extra' }).meta.plan.why.some((t) => /дополнительные навыки \(1\) и самостоятельное задание/.test(t)), 'в блоке без «своей страницы» о ней не говорится');
   assert.ok(two.plan.presentation.scenes.length >= 3 && two.plan.presentation.scenes.every((s) => !s.must || s.skills.every((id) => pack.skills[id].extra)), 'на втором занятии закрепление и разбор ошибок; главное объяснение обязательных навыков не повторяется');
   // весь урок в одно занятие: у дополнительных навыков теперь свои слайды, всё не помещается, и движок говорит, что не успеть
+  // 27.11 HTML #3 по образцу TypeScript #1: у каждой темы вопрос до и действие после, главное объяснение длиннее, в «весь урок» не входят четыре дополнительных
   const all = deck(pack, 'html/03', { part: 'all' });
-  assert.equal(all.meta.plan.skills, 13);
-  assert.ok(all.meta.plan.why.some((t) => /Объяснение не помещается в 40 мин.*Не успеть: Ссылка на место страницы: якорь; Список «слово и объяснение»: dl/.test(t)));
+  assert.equal(all.meta.plan.skills, 11);
+  assert.ok(all.meta.plan.why.some((t) => /Объяснение не помещается в 40 мин.*Не успеть: Размеры картинки: width и height; Картинка с подписью: figure; Ссылка на место страницы: якорь; Список «слово и объяснение»: dl/.test(t)));
   // навык без слайдов в прежней презентации показывается слайдами своей карточки: учитель ставит его в первое занятие
-  const fig = deck(pack, 'html/03', { extras: ['html.figure'] });
-  assert.deepEqual(fig.meta.plan.picked, ['html.figure']);
-  assert.ok(fig.plan.presentation.scenes.some((sc) => sc.skills.includes('html.figure')), 'слайд из карточки навыка в занятии');
+  // 27.11: HTML #3 после переделки занимает 39 минут из 40, карточке дополнительного навыка в первом занятии места нет; берём HTML #4
+  const fig = deck(pack, 'html/04', { extras: ['html.article-aside'] });
+  assert.deepEqual(fig.meta.plan.picked, ['html.article-aside']);
+  assert.ok(fig.plan.presentation.scenes.some((sc) => sc.skills.includes('html.article-aside')), 'слайд из карточки навыка в занятии');
   assert.equal(deck(pack, 'html/01').meta.plan.skills, 7, 'у урока без дополнительных навыков занятие одно, как раньше');
   // 26.11 материалы написаны всем навыкам курса: слайды, не меньше двух упражнений и упражнение, которым навык подтверждается
   assert.equal(issues.filter((i) => i.text.includes('материалы не дописаны')).length, 0);

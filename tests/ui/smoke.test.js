@@ -214,7 +214,7 @@ ui('ученик в Wi-Fi класса: код ученика один раз �
 });
 
 ui('режим «сам»: ответ — только после своего варианта («Как думаете», «Заполните пропуски»)', async () => {
-  await open('/html/11/?self#9'); // «Как видит ученик» (без ссылки группы ученику урок не открывается)
+  await open('/html/11/?self#10'); // 27.11: слайд «без кода» сдвинул номера на один. «Как видит ученик» (без ссылки группы ученику урок не открывается)
   assert.ok(await waitFor("document.querySelector('.guess-card')"));
   assert.equal(await evaluate("!!document.querySelector('[data-action=\"guess-all\"]')"), false, '«Открыть все» в режиме «сам» нет');
   await evaluate("document.querySelector('.guess-card').click()");
@@ -225,7 +225,7 @@ ui('режим «сам»: ответ — только после своего �
   assert.ok(await waitFor("document.querySelector('.guess-card.open .gc-mine')"), 'карточка открылась, свой ответ рядом');
   assert.match(await evaluate("document.querySelector('.guess-card.open .gc-mine').textContent"), /стоит на месте/);
   // «Заполните пропуски»: заготовка без изменений не принимается
-  await open('/html/11/?self#11');
+  await open('/html/11/?self#12');
   assert.ok(await waitFor("document.querySelector('[data-action=\"try-open\"]')"));
   await evaluate("document.querySelector('[data-action=\"try-open\"]').click()");
   assert.ok(await waitFor("document.querySelector('.try-modal textarea')"));
@@ -853,7 +853,7 @@ ui('группа: широкая таблица не выводит страни
 // 16.11: ссылка «к слайду» из теста урока — /html/12/#media; раньше открывалась обложка (презентация понимала только номер)
 ui('презентация: #media — открывается слайд с этой темой, а не обложка', async () => {
   await open('/html/12/#media'); // ученику без ссылки урок закрыт — открываем как преподаватель
-  assert.ok(await waitFor('/^0?6\\b/.test(document.getElementById("slideCounter")?.textContent || "")'), 'слайд 6: ' + await evaluate('location.href + " | " + document.body.innerText.slice(0, 160)'));
+  assert.ok(await waitFor('/^0?7\\b/.test(document.getElementById("slideCounter")?.textContent || "")'), 'слайд 7 (27.11: перед темами слайд «без кода»): ' + await evaluate('location.href + " | " + document.body.innerText.slice(0, 160)'));
   assert.deepEqual(errors(), []);
 });
 
