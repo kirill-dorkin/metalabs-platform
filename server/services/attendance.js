@@ -21,6 +21,7 @@ import { getDb } from '../db.js';
 import { limit, exhausted } from '../limits.js';
 import { HttpError } from '../http.js';
 import * as groups from './groups.js';
+import * as trials from './trials.js';
 import { followAlias } from './live.js';
 import * as settings from './settings.js';
 import { nameKey, capitalize, nameProblem, lessons as quizLessons } from './lesson.js';
@@ -224,6 +225,7 @@ export async function teacherStop(code, now = Date.now()) {
 // Что показать ученику о ссылке: название группы, нужен ли код; если это устройство уже привязано — кто он
 export async function who(code, device) {
   const { room } = await roomOf(code);
+  if (trials.isTrial(room)) return trials.who(room, device); // показ пробного урока (28.11): все — гости
   const g = room.group_id ? await groups.find(room.group_id, { cached: true }) : null;
   if (!g) return { group: null };
   let me = null;
@@ -270,6 +272,7 @@ const similarStudent = (students, name) => {
 };
 export async function guest(code, { device, name, contact, notMe, qr }, now = Date.now()) {
   const { db, room } = await roomOf(code);
+  if (trials.isTrial(room)) return trials.guest(room, { device, name, contact }, now);
   if (!room.group_id) throw new HttpError(400, 'Эта ссылка без группы');
   const dev = String(device || '').trim().slice(0, 80);
   if (!dev) throw new HttpError(400, 'Нет номера устройства — обновите страницу', { field: 'device' });
@@ -297,14 +300,17 @@ export async function guest(code, { device, name, contact, notMe, qr }, now = Da
 // Код не меняется (это не отметка «в классе»), показывать можно на проекторе. Сколько гостей уже на занятии — для преподавателя
 export async function guestQr(code, base, now = Date.now()) {
   const { db, room } = await roomOf(code);
-  if (!room.group_id) throw new HttpError(400, 'QR для гостей — для ссылки группы');
+  const trial = trials.isTrial(room); // показ пробного урока (28.11): гости — все, кто пришёл; показ идёт, пока открыт
+  if (!room.group_id && !trial) throw new HttpError(400, 'QR для гостей — для ссылки группы');
   const url = `${base}/${room.lesson_id}/?live=${room.code}&guest=1`;
   const q = qrcode(0, 'M');
   q.addData(url);
   q.make();
+  const svg = q.createSvgTag({ cellSize: 8, margin: 4, scalable: true });
+  if (trial) return { url, svg, guests: await trials.count(room.code), live: true, trial };
   const m = await openMeeting(db, room.code, now);
   const guests = m ? Number((await db.get('SELECT COUNT(*) AS n FROM attendance WHERE meeting_id = ? AND guest_id IS NOT NULL', [m.id])).n) : 0;
-  return { url, svg: q.createSvgTag({ cellSize: 8, margin: 4, scalable: true }), guests, live: !!m };
+  return { url, svg, guests, live: !!m };
 }
 
 // Гость оказался учеником группы: его телефон — ученика, занятия, где он был гостем, — ученика (кроме тех, где у ученика уже есть строка)
@@ -351,6 +357,7 @@ const rowOf = (db, meetingId, who) => (who.studentId
 // «Я здесь»: раз в 30 секунд, пока страница урока открыта. visible — вкладка на экране.
 export async function beat(code, body, ip, now = Date.now(), geo = {}) {
   const { db, room } = await roomOf(code);
+  if (trials.isTrial(room)) return trials.beat(room, body, now);
   if (!room.group_id) return { tracking: false };
   const who = await studentOf(room, body, ip);
   const m = await openMeeting(db, room.code, now);
@@ -416,6 +423,7 @@ export async function excuse(code, body, ip, now = Date.now()) {
 // «Не вы?» — отвязать это устройство от ученика (следующий вход — снова по коду)
 export async function forgetDevice(code, device) {
   const { room } = await roomOf(code);
+  if (trials.isTrial(room)) await trials.forget(room, device);
   if (room.group_id) await groups.unbind(await groups.find(room.group_id, { cached: true }), device);
   return { ok: true };
 }

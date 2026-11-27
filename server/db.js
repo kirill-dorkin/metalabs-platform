@@ -10,7 +10,8 @@
 //   live_rooms                 — трансляция урока: что сейчас на экране у преподавателя (ученики следуют)
 //   login_attempts             — неудачные входы преподавателя по адресу (защита от подбора пароля)
 //   notices                    — уведомления преподавателя (колокольчик): опоздания, обновления платформы
-//   trials                     — запись на пробный урок (менеджер): кто, телефон, на какое занятие группы; отмена
+//   trials                     — запись на пробный урок (23.11–28.11; с 28.11 записывает CRM, таблица только хранится)
+//   trial_guests, trial_sites  — пробный урок по презентации ml-free (28.11): кто пришёл на показ; сайты гостей с практики
 //   session_changes            — поправки расписания группы: занятие отменено или перенесено (docs/TZ.md 3.2)
 //   lesson_recordings          — запись урока группы на YouTube: части, «записи нет», запись другой группы (docs/TZ.md 3.5)
 //   staff                      — сотрудники со своим входом: владелец, руководитель обучения, учитель (docs/TZ.md §1); пароль — только отпечаток scrypt
@@ -478,6 +479,27 @@ const SCHEMA = (big) => [
     cancelled_at ${big}
   )`,
   `CREATE INDEX IF NOT EXISTS trials_at ON trials(at)`,
+  // пробный урок (28.11, docs/UX.md §5з22): показ — ссылка трансляции урока free/01; пришёл — отсканировал QR «Для гостей» и вписал
+  // фамилию, имя и телефон (одна строка на устройство; людей считаем по телефону)
+  `CREATE TABLE IF NOT EXISTS trial_guests (
+    id TEXT PRIMARY KEY,
+    room_code TEXT NOT NULL,
+    device TEXT NOT NULL,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    created_at ${big} NOT NULL,
+    last_seen ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS trial_guests_room ON trial_guests(room_code, device)`,
+  // сайт гостя с практики пробного (ИИ сделал index.html → гость опубликовал): отдаётся в песочнице 14 дней; ключ удаления — только отпечаток
+  `CREATE TABLE IF NOT EXISTS trial_sites (
+    id TEXT PRIMARY KEY,
+    html TEXT NOT NULL,
+    file_name TEXT,
+    token_hash TEXT NOT NULL,
+    created_at ${big} NOT NULL,
+    deleted_at ${big}
+  )`,
   // входы приложений и устройств (24.11, docs/APP-API.md): ключ устройства — только отпечатком; kind: staff | student;
   // subject — «id~версия» пароля сотрудника или личной ссылки ученика (сменили — вход закрывается сам). Истёкшие строки удаляются
   `CREATE TABLE IF NOT EXISTS app_sessions (
@@ -592,6 +614,8 @@ const MIGRATIONS = [
   ['students', 'goal_kind', 'TEXT'], // картинка цели: house (или пусто) / car / peak — server/services/house.js KINDS
   // рейтинг недели (25.11, docs/ENGINE-TZ.md, раздел 11): 1 — ученик отказался участвовать
   ['students', 'rating_out', 'INTEGER NOT NULL DEFAULT 0'],
+  // кто ведёт трансляцию (28.11): показ пробного урока — чей (слайд «о преподавателе», «Пробный урок» в кабинете)
+  ['live_rooms', 'teacher_id', 'TEXT'],
 ];
 
 // Версия схемы: если в базе та же — при запуске сервера ничего не создаём и не проверяем (один запрос вместо десятков)

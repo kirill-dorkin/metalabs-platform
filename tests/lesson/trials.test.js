@@ -1,10 +1,11 @@
-// Пробный урок и кабинет менеджера (23.11, docs/SCENARIOS.md «Пробный урок»): менеджер записывает человека на занятие группы →
-// на уроке человек сканирует QR «Для гостей», вписывает имя и телефон → у менеджера «пришёл» с минутами; пришедший без записи —
-// в «Пришли без записи». Менеджер ищет любого ученика и видит его карточку; в кабинет преподавателя и презентации — нет доступа.
+// Пробный урок по презентации ml-free (28.11, docs/SCENARIOS.md «Пробный урок», docs/UX.md §5з22): людей записывает CRM;
+// учитель в кабинете → «Провести пробный урок» → презентация с трансляцией → гости сканируют QR «Для гостей», вписывают фамилию, имя
+// и телефон → учитель видит, сколько пришло, руководитель и менеджер — все показы с телефонами. «О себе» учителя — на слайде знакомства.
+// Записи на пробный в платформе больше нет. Менеджер по-прежнему находит любого ученика и видит его карточку.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from './helpers.js';
-import * as att from '../../server/services/attendance.js';
+import * as sites from '../../server/services/trial-sites.js';
 import { getDb } from '../../server/db.js';
 
 function client(base) {
@@ -13,11 +14,145 @@ function client(base) {
     const r = await fetch(base + path, { method, headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { cookie } : {}) }, body: body !== undefined ? JSON.stringify(body) : undefined });
     const set = r.headers.get('set-cookie');
     if (set) cookie = set.split(';')[0];
-    return { status: r.status, data: await r.json().catch(() => null) };
+    return { status: r.status, data: await r.json().catch(() => null), headers: r.headers };
   };
 }
 
-test('Пробный урок: запись менеджером → гость по QR с телефоном → «пришёл»; без записи — отдельно; поиск и карточка ученика', async () => {
+test('Пробный урок: учитель проводит показ → гости по QR с телефоном → сколько пришло видят учитель, руководитель и менеджер', async () => {
+  const { call: owner, server } = await startServer();
+  const base = `http://localhost:${server.address().port}`;
+  const [aidai, other, mgr, guest] = [client(base), client(base), client(base), client(base)];
+  try {
+    await owner('POST', '/api/teacher/login', { password: 'secret' });
+    const acc = {};
+    for (const [login, name, role] of [['aidai', 'Айдай Учитель', 'teacher'], ['bakyt', 'Бакыт Учитель', 'teacher'], ['aigerim', 'Айгерим', 'manager']]) acc[login] = (await owner('POST', '/api/teacher/staff', { name, login, role })).data;
+    await aidai('POST', '/api/teacher/login', { login: 'aidai', password: acc.aidai.password });
+    await other('POST', '/api/teacher/login', { login: 'bakyt', password: acc.bakyt.password });
+    await mgr('POST', '/api/teacher/login', { login: 'aigerim', password: acc.aigerim.password });
+
+    // «Провести пробный урок»: показ с трансляцией сразу; снова в течение 3 часов — тот же показ (перезагрузил, другой ноутбук)
+    const { code } = (await aidai('POST', '/api/teacher/trial')).data;
+    assert.equal((await aidai('POST', '/api/teacher/trial')).data.code, code, 'тот же показ');
+    const room = (await guest('GET', `/api/live/${code}`)).data;
+    assert.equal(room.lesson, 'free/01');
+    assert.equal(room.mode, 'live', 'трансляция идёт сразу: гости следуют за слайдами');
+    assert.equal((await mgr('POST', '/api/teacher/trial')).status, 403, 'менеджер урок не ведёт');
+
+    // QR «Для гостей» со слайда: ссылка на презентацию пробного с guest=1
+    const qr = (await aidai('GET', `/api/live/${code}/guest-qr`)).data;
+    assert.ok(qr.url.endsWith(`/free/01/?live=${code}&guest=1`) && qr.svg.startsWith('<svg') && qr.trial);
+    assert.equal(qr.guests, 0);
+
+    // гость: все на показе — гости (кода ученика нет); телефон обязателен
+    const who = (await guest('GET', `/api/live/${code}/who?device=g1`)).data;
+    assert.deepEqual(who, { group: { title: 'Пробный урок', needCode: false, trial: true }, me: null });
+    assert.equal((await guest('POST', `/api/live/${code}/guest`, { device: 'g1', name: 'Сыдыков Айбек', contact: '', qr: true })).data.field, 'contact');
+    assert.equal((await guest('POST', `/api/live/${code}/guest`, { device: 'g1', name: 'типо', contact: '0700123456', qr: true })).data.field, 'name');
+    assert.equal((await guest('POST', `/api/live/${code}/beat`, { device: 'g1' })).data.field, 'name', 'не вписался — спросим снова');
+    assert.equal((await guest('POST', `/api/live/${code}/guest`, { device: 'g1', name: 'сыдыков айбек', contact: '0700 123 456', qr: true })).data.name, 'Сыдыков Айбек');
+    assert.deepEqual((await guest('GET', `/api/live/${code}/who?device=g1`)).data.me, { name: 'Сыдыков Айбек', guest: true }, 'устройство узнаётся');
+    assert.equal((await guest('POST', `/api/live/${code}/beat`, { device: 'g1', visible: true })).data.tracking, true);
+    // тот же человек с ноутбука (практика) — тот же человек; другой гость — второй
+    await guest('POST', `/api/live/${code}/guest`, { device: 'g1-laptop', name: 'Сыдыков Айбек', contact: '+996700123456', qr: true });
+    await guest('POST', `/api/live/${code}/guest`, { device: 'g2', name: 'Орлова Мира', contact: '0555 987 654', qr: true });
+    assert.equal((await aidai('GET', `/api/live/${code}/guest-qr`)).data.guests, 2, 'пришли — люди, а не устройства');
+    // «не вы?» — устройство больше не узнаётся, но человек приходил
+    await guest('POST', `/api/live/${code}/forget`, { device: 'g2' });
+    assert.equal((await guest('GET', `/api/live/${code}/who?device=g2`)).data.me, null);
+    assert.equal((await aidai('GET', `/api/live/${code}/guest-qr`)).data.guests, 2);
+
+    // учитель: свои показы и имена, без телефонов (связывается CRM)
+    const mine = (await aidai('GET', '/api/teacher/trials')).data;
+    assert.equal(mine.shows.length, 1);
+    assert.deepEqual(mine.shows[0].guests.map((g) => g.name), ['Сыдыков Айбек', 'Орлова Мира']);
+    assert.ok(!JSON.stringify(mine).includes('700123456'), 'учителю — без телефонов');
+    assert.equal(mine.shows[0].teacher, 'Айдай Учитель');
+    assert.equal((await other('GET', '/api/teacher/trials')).data.shows.length, 0, 'чужие показы учитель не видит');
+    // руководитель (владелец) и менеджер: все показы с телефонами
+    for (const who2 of [owner, mgr]) {
+      const all = (await who2('GET', who2 === mgr ? '/api/manager/trials' : '/api/teacher/trials')).data;
+      assert.deepEqual(all.shows[0].guests.map((g) => [g.name, g.phone]), [['Сыдыков Айбек', '996700123456'], ['Орлова Мира', '996555987654']]);
+    }
+    assert.equal((await aidai('GET', '/api/manager/trials')).status, 403, 'кабинет менеджера учителю закрыт');
+
+    // показ через 3 часа — новый (второй пробный в тот же день)
+    await (await getDb()).run('UPDATE live_rooms SET updated_at = updated_at - ? WHERE code = ?', [4 * 3600_000, code]);
+    const code2 = (await aidai('POST', '/api/teacher/trial')).data.code;
+    assert.notEqual(code2, code);
+    assert.equal((await aidai('GET', '/api/teacher/trials')).data.shows.length, 2);
+
+    // записи на пробный больше нет: ни у менеджера, ни по ссылке /trial/, ни у учителя в «Парах сегодня»
+    assert.equal((await mgr('POST', '/api/manager/trials', { fullName: 'Сыдыков Айбек', phone: '0700123456' })).status, 404);
+    assert.equal((await mgr('GET', '/api/manager/slots')).status, 404);
+    assert.equal((await guest('GET', '/api/trial/slots')).status, 404);
+    assert.equal((await aidai('GET', '/api/teacher/trials/today')).status, 404);
+  } finally { server.close(); }
+});
+
+test('«О себе» на слайде знакомства: учитель пишет сам; на показе — тот, кто ведёт; ссылки проверяются', async () => {
+  const { call: owner, server } = await startServer();
+  const base = `http://localhost:${server.address().port}`;
+  const [aidai, guest] = [client(base), client(base)];
+  try {
+    await owner('POST', '/api/teacher/login', { password: 'secret' });
+    const acc = (await owner('POST', '/api/teacher/staff', { name: 'Айдай', login: 'aidai-about', role: 'teacher' })).data; // база общая на файл: логины разные
+    await aidai('POST', '/api/teacher/login', { login: 'aidai-about', password: acc.password });
+    // пока не заполнил: имя из входа, подпись по умолчанию, без рассказа
+    assert.deepEqual((await aidai('GET', '/api/teacher/about')).data, { name: 'Айдай', role: 'Ментор · MetaLabs', bio: '', instagram: '', site: '' });
+    assert.equal((await owner('GET', '/api/teacher/about')).data.name, '', 'владельцу «Владелец» на слайд не подставляем');
+    assert.equal((await aidai('PUT', '/api/teacher/about', { name: 'Айдай', site: 'не ссылка' })).data.field, 'site');
+    assert.equal((await aidai('PUT', '/api/teacher/about', { name: '  ' })).data.field, 'name');
+    const saved = (await aidai('PUT', '/api/teacher/about', { name: 'Айдай', role: '', bio: 'Окончила Atractor School.\r\n\r\n\r\nДелала сайты на фрилансе.', instagram: '@aidai.dev', site: 'aidai.kg' })).data;
+    assert.deepEqual(saved, { name: 'Айдай', role: 'Ментор · MetaLabs', bio: 'Окончила Atractor School.\n\nДелала сайты на фрилансе.', instagram: 'https://www.instagram.com/aidai.dev/', site: 'https://aidai.kg/' });
+
+    // на показе слайд знакомства — того, кто ведёт; без показа — вошедший учитель видит свой; гость без показа — ничего
+    const { code } = (await aidai('POST', '/api/teacher/trial')).data;
+    assert.equal((await guest('GET', `/api/free/mentor?live=${code}`)).data.bio, saved.bio);
+    assert.equal((await aidai('GET', '/api/free/mentor')).data.name, 'Айдай');
+    assert.equal((await guest('GET', '/api/free/mentor')).data, null);
+    // ссылка урока группы — не показ пробного: о преподавателе по ней не отдаём
+    const g = (await owner('POST', '/api/teacher/groups', { title: 'Группа 15', students: 'Асанова Алина', position: 'js/10' })).data;
+    const room = (await owner('POST', '/api/live/create', { lesson: 'js/10', group: g.id })).data.code;
+    assert.equal((await guest('GET', `/api/free/mentor?live=${room}`)).data, null);
+  } finally { server.close(); }
+});
+
+test('Сайт гостя с практики: .html до 2 МБ → ссылка; открывается в песочнице 14 дней; удалить — только своим ключом', async () => {
+  const { server } = await startServer();
+  const base = `http://localhost:${server.address().port}`;
+  const send = (name, text, type = 'text/html') => { const f = new FormData(); f.append('file', new Blob([text], { type }), name); return fetch(base + '/api/free/publish', { method: 'POST', body: f }); };
+  try {
+    const html = '<!doctype html><html><head><meta charset="utf-8"><title>Кофейня</title></head><body><h1>Nova Coffee — кофе с собой</h1></body></html>';
+    assert.equal((await send('site.txt', html)).status, 400, 'только .html');
+    assert.equal((await send('index.html', '<h1>кусок</h1>')).status, 400, 'нужен полный документ до </html>');
+    assert.equal((await send('index.html', '<html>' + 'x'.repeat(sites.MAX) + '</html>')).status, 400, 'больше 2 МБ — нет');
+    const r = await send('мой сайт.html', html);
+    const d = await r.json();
+    assert.equal(r.status, 200);
+    assert.equal(d.originalName, 'мой сайт.html');
+    assert.equal(d.retentionDays, 14);
+    assert.match(d.url, /\/api\/free\/site\/[\w-]{12}$/);
+
+    const page = await fetch(d.url);
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get('content-type'), /text\/html/);
+    assert.match(page.headers.get('content-security-policy'), /sandbox allow-scripts/, 'чужой HTML — в песочнице, без доступа к платформе');
+    assert.match(page.headers.get('content-security-policy'), /connect-src 'none'/);
+    assert.equal(await page.text(), html);
+
+    // удалить: чужой ключ — нет, свой — да; удалённый не открывается
+    const del = (body) => fetch(base + '/api/free/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    assert.equal((await del({ publicationId: d.publicationId, deleteToken: 'f'.repeat(48) })).status, 403);
+    assert.equal((await del({ publicationId: d.publicationId, deleteToken: d.deleteToken })).status, 200);
+    assert.equal((await fetch(d.url)).status, 404);
+    // через 14 дней сайт не открывается
+    const d2 = await (await send('index.html', html)).json();
+    assert.equal(await sites.site(d2.publicationId, Date.now() + 15 * 864e5), null);
+    assert.equal(await sites.site(d2.publicationId), html);
+  } finally { server.close(); }
+});
+
+test('Менеджер: находит любого ученика и видит карточку; кабинет преподавателя и уроки ему закрыты', async () => {
   const { call: owner, server } = await startServer();
   const base = `http://localhost:${server.address().port}`;
   const mgr = client(base);
@@ -25,85 +160,22 @@ test('Пробный урок: запись менеджером → гость 
     await owner('POST', '/api/teacher/login', { password: 'secret' });
     const g = (await owner('POST', '/api/teacher/groups', { title: 'Пробная 15', students: 'Асанова Алина\nБеков Тимур', position: 'js/10' })).data;
     await owner('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: '19:00' })) });
-    const acc = (await owner('POST', '/api/teacher/staff', { name: 'Айгерим', login: 'aigerim', role: 'manager' })).data;
-    assert.ok(acc.password, 'пароль менеджера показан один раз');
-
-    // менеджер входит своим логином; кабинет преподавателя и трансляции — закрыты
-    assert.equal((await mgr('POST', '/api/teacher/login', { login: 'aigerim', password: acc.password })).status, 200);
+    const acc = (await owner('POST', '/api/teacher/staff', { name: 'Айгерим', login: 'aigerim-find', role: 'manager' })).data;
+    assert.equal((await mgr('POST', '/api/teacher/login', { login: 'aigerim-find', password: acc.password })).status, 200);
     assert.equal((await mgr('GET', '/api/teacher/me')).data.user.role, 'manager');
     assert.equal((await mgr('GET', '/api/teacher/groups')).status, 403, 'группы преподавателя менеджеру не открываются');
     assert.equal((await mgr('POST', '/api/live/create', { lesson: 'js/10', group: g.id })).status, 403, 'урок менеджер не запускает');
 
-    // занятия на неделю: каждый день у группы — пара с уроком
-    const slots = (await mgr('GET', '/api/manager/slots')).data.filter((s) => s.groupId === g.id);
-    assert.ok(slots.length >= 6, 'пары группы на неделю');
-    assert.equal(slots[0].lessonId, 'js/10');
-    assert.equal(slots[0].booked, 0);
-    const s = slots[0];
-
-    // проверки записи: имя, телефон, занятие из расписания
-    assert.equal((await mgr('POST', '/api/manager/trials', { fullName: 'типо', phone: '0700123456', groupId: g.id, at: s.at })).data.field, 'fullName');
-    assert.equal((await mgr('POST', '/api/manager/trials', { fullName: 'Сыдыков Айбек', phone: 'abc', groupId: g.id, at: s.at })).data.field, 'phone');
-    assert.equal((await mgr('POST', '/api/manager/trials', { fullName: 'Сыдыков Айбек', phone: '0700123456', groupId: g.id, at: s.at + 1 })).data.field, 'slot');
-    const t = (await mgr('POST', '/api/manager/trials', { fullName: 'сыдыков айбек', phone: '0700 123 456', groupId: g.id, at: s.at, note: '14 лет, из Instagram' })).data;
-    assert.equal(t.fullName, 'Сыдыков Айбек');
-    assert.equal(t.phone, '996700123456');
-    assert.equal(t.state, 'wait');
-    assert.equal(t.by, 'Айгерим');
-    assert.equal((await mgr('POST', '/api/manager/trials', { fullName: 'Сыдыков Айбек', phone: '+996700123456', groupId: g.id, at: s.at })).status, 409, 'дважды на одно занятие — нет');
-    assert.equal((await mgr('GET', '/api/manager/slots')).data.find((x) => x.groupId === g.id && x.at === s.at).booked, 1);
-
-    // урок: преподаватель показывает QR «Для гостей»; менеджеру его не получить
-    const code = (await owner('POST', '/api/live/create', { lesson: 'js/10', group: g.id })).data.code;
-    const qr = (await owner('GET', `/api/live/${code}/guest-qr`)).data;
-    assert.ok(qr.url.endsWith(`/js/10/?live=${code}&guest=1`) && qr.svg.startsWith('<svg'));
-    assert.equal((await mgr('GET', `/api/live/${code}/guest-qr`)).status, 403);
-    await owner('POST', `/api/live/${code}/go`, { state: { slide: 0 } });
-    const m = await (await getDb()).get('SELECT * FROM class_meetings WHERE room_code = ?', [code]);
-    // по QR телефон обязателен
-    await assert.rejects(att.guest(code, { device: 'g1', name: 'Сыдыков Айбек', contact: '', qr: true }), (e) => e.field === 'contact');
-    await att.guest(code, { device: 'g1', name: 'Сыдыков Айбек', contact: '+996 700 123 456', qr: true });
-    await att.guest(code, { device: 'g2', name: 'Орлова Мира', contact: '0555 987 654', qr: true }); // пришла посмотреть без записи
-    for (const d of ['g1', 'g2']) await att.beat(code, { device: d, visible: true }, '10.0.0.5', Number(m.started_at) + 1000);
-    assert.equal((await owner('GET', `/api/live/${code}/guest-qr`)).data.guests, 2, 'преподаватель видит, сколько гостей подключилось');
-    // занятие прошло в то время, на которое записан пробный
     const db = await getDb();
-    await db.run("UPDATE class_meetings SET started_at = ?, last_teacher_at = ?, ended_at = ?, end_reason = 'stop' WHERE id = ?", [s.at, s.at + 80 * 60_000, s.at + 80 * 60_000, m.id]);
-    await db.run('UPDATE attendance SET first_seen = ?, last_seen = ?, online_ms = ? WHERE meeting_id = ?', [s.at + 60_000, s.at + 70 * 60_000, 70 * 60_000, m.id]);
-
-    const l = (await mgr('GET', '/api/manager/trials')).data;
-    const mine = l.trials.find((x) => x.id === t.id);
-    assert.equal(mine.state, 'came', 'пришёл — по телефону гостя');
-    assert.equal(mine.visit.minutes, 70);
-    assert.deepEqual(l.walkIns.map((w) => [w.name, w.phone, w.group]), [['Орлова Мира', '996555987654', 'Пробная 15']], 'без записи — с кем связаться');
-
-    // перенести и отменить
-    const moved = (await mgr('POST', `/api/manager/trials/${t.id}/move`, { groupId: g.id, at: slots[1].at })).data;
-    assert.equal(moved.at, slots[1].at); assert.equal(moved.state, 'wait');
-    await mgr('POST', `/api/manager/trials/${t.id}/cancel`, {});
-    assert.equal((await mgr('GET', '/api/manager/trials')).data.trials.find((x) => x.id === t.id).state, 'cancelled');
-    assert.equal((await mgr('POST', '/api/manager/trials/nope/cancel', {})).status, 404);
-
-    // поиск: все ученики (и записанные на пробный) — и карточка ученика
     await db.run("UPDATE students SET phone = '996700111222', parent_name = 'Асанова Гульнара', parent_phone = '996700333444' WHERE id = ?", [g.students[0].id]);
     const ppl = (await mgr('GET', '/api/manager/people')).data;
-    const pg = ppl.groups.find((x) => x.id === g.id);
-    assert.deepEqual(pg.students.map((x) => x.fullName), ['Асанова Алина', 'Беков Тимур']);
+    assert.deepEqual(ppl.groups.find((x) => x.id === g.id).students.map((x) => x.fullName), ['Асанова Алина', 'Беков Тимур']);
     assert.ok(!JSON.stringify(ppl).includes(g.students[0].pin), 'коды учеников менеджеру не нужны');
     const card = (await mgr('GET', `/api/manager/students/${g.students[0].id}`)).data;
-    assert.equal(card.student.fullName, 'Асанова Алина');
     assert.equal(card.student.parentName, 'Асанова Гульнара');
     assert.equal(card.group.title, 'Пробная 15');
-    assert.equal(card.attendance.absent, 1, 'на прошедшем занятии её не было');
     assert.ok(card.next && card.next.title, 'следующее занятие');
     assert.ok(!JSON.stringify(card).includes(g.students[0].pin));
     assert.equal((await mgr('GET', '/api/manager/students/nope')).status, 404);
-
-    // учитель в кабинет менеджера не попадает
-    const tch = (await owner('POST', '/api/teacher/staff', { name: 'Учитель', login: 'teach1', role: 'teacher' })).data;
-    const tc = client(base);
-    await tc('POST', '/api/teacher/login', { login: 'teach1', password: tch.password });
-    assert.equal((await tc('GET', '/api/manager/trials')).status, 403);
-    assert.equal((await owner('GET', '/api/manager/trials')).status, 200, 'владелец видит пробные');
   } finally { server.close(); }
 });

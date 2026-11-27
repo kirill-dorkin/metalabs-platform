@@ -22,6 +22,7 @@
 | Старые тесты уроков | `~/metalabs-course/ml-quiz` | https://metalabs-quiz.vercel.app — **не трогать** |
 | Старый итоговый тест блока 1 | `~/ml-program`, GitHub `kirill-dorkin/ml-program` | https://ml-program.vercel.app — **не трогать** |
 | Методический сайт (Nextra) | `~/html-css-platform` | не трогать без запроса |
+| Презентация пробного урока | GitHub `kirill-dorkin/ml-free` (свой вид, Astro) → в платформе `web/free/01/` | правят в ml-free, потом `node scripts/free-deck.mjs <папка ml-free>` (нужен bun) и обычная выкладка платформы; трансляция, QR для гостей и «О себе» — `web/app/free-live.js` (с 28.11, `docs/UX.md` §5з22) |
 
 Старые адреса **не отключать и не перенаправлять**, пока пользователь не скажет (ссылки розданы ученикам). Новые уроки и правки — только в платформе.
 

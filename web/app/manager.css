@@ -1,42 +1,20 @@
 /* Кабинет менеджера (web/teacher/manager.js; зачем каждый элемент — docs/UX.md §5ш). Собран из блоков кабинета преподавателя:
-   тёмный «Сейчас» (.hero .now), белые блоки со списком (.pairs-card: угол 16, строки 8), плашки (.pill), переключатель (.seg).
+   белые блоки со списком (.pairs-card: угол 16, строки 8), плашки (.pill). 28.11 правила записи на пробный и «Сегодня» менеджера убраны (docs/UX.md §5з22).
    Размеры — только шкала кабинета 12/13/14/16/18/28/40, толщина 700 — только от 18 (проверяет тест «шрифты кабинета»).
    Файл подключается раньше theme.css, поэтому правила — с .mg-page: иначе тема их перебьёт */
 .mg-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-content: start; } /* minmax(0, …): длинная строка не распирает страницу вбок */
 
-/* «Сегодня»: слева «Сейчас» и «Дела», справа «Пробные сегодня» — как «Сейчас» и «Пары сегодня» у преподавателя */
-#mgToday { grid-template-columns: minmax(0, 1.6fr) minmax(340px, 1fr); align-items: start; }
-.mg-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; min-width: 0; }
-.mg-page .mg-hero { display: block; margin: 0; }
-.mg-page .hero .now h2 { font-size: 28px; }
-.mg-page .hero .now p { font-size: 16px; }
-@media (max-width: 1100px) { #mgToday { grid-template-columns: minmax(0, 1fr); } }
-
-/* кнопки: обычная, главная в «Сейчас» и тихая (без рамки) */
+/* кнопки: обычная, главная и тихая (без рамки) */
 .mg-page .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; font: 600 13px var(--font); text-decoration: none; white-space: nowrap; cursor: pointer; }
-.mg-page .hero .now .btn.main { height: auto; padding: 14px 22px; font: 600 16px/1.55 var(--font); }
 .mg-page .wa-btn { margin: 0; flex: none; }
 .mg-page .wa-btn span { display: inline; }
 .mg-page .text-btn { height: 32px; padding: 0 10px; border-color: transparent; font: 500 13px var(--font); cursor: pointer; }
-.mg-page .text-btn.mg-danger { color: var(--bad); }
 
-/* ссылка для записи: в «Сейчас» — светлым по тёмному, в форме — справа от заголовка */
-.mg-share { display: grid; gap: 8px; min-width: 0; }
-.mg-share-t { font: 500 13px var(--font); color: var(--muted); }
-.mg-share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.mg-share code { font: 400 14px var(--mono); padding: 7px 12px; border-radius: var(--r-ctl); background: var(--surface-2); overflow-wrap: anywhere; }
-.mg-page .mg-share .wa-btn { height: 36px; padding: 0 14px; font-weight: 600; }
-.mg-page .mg-hero .mg-share { padding-top: 24px; border-top: 1px solid rgb(255 255 255 / .1); }
-.mg-page .mg-hero .mg-share-t { color: var(--on-hero-muted); }
-.mg-page .mg-hero .mg-share :is(code, .btn, .wa-btn) { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .12); color: var(--on-hero); box-shadow: none; }
-.mg-form .mg-share { grid-auto-flow: column; justify-content: start; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
-#mgFlash:empty { display: none; }
 
 /* заголовок блока, подпись вида дел, строка урока */
 .mg-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 14px 16px 10px; }
 .mg-h h2 { margin: 0; font: 700 18px var(--font); letter-spacing: -.015em; }
-.mg-group > h3 { margin: 0; padding: 12px 16px 4px; font: 600 12px var(--font); color: var(--muted); }
-.mg-lesson + .mg-lesson, .mg-group + .mg-group { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.mg-lesson + .mg-lesson { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .mg-lesson-h { display: flex; align-items: baseline; gap: 10px; padding: 10px 16px 4px; font: 500 13px var(--font); color: var(--muted); }
 .mg-lesson-h time, .mg-lesson-h b { flex: none; font: 600 14px var(--font); color: var(--text); font-variant-numeric: tabular-nums; }
 .mg-lesson-h b { max-width: 60%; } /* название группы бывает длинным (до 60 знаков): обрезается на 60% строки, а не распирает страницу на телефоне; короткое не сжимается совсем — иначе и «Группа 21» теряла бы цифры */
@@ -48,68 +26,36 @@
 
 /* строка человека: имя и уточнение · телефон · плашка · действия. Колонки — у широких списков, чтобы глаз шёл по линии */
 .mg-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; min-height: 52px; box-sizing: border-box; padding: 10px 16px; border-radius: calc(var(--r-panel) - 8px); } /* одна высота: есть телефон и кнопки или нет — ритм списка ровный */
-#mgList .mg-lesson-h i, #mgFound .mg-lesson-h i { margin-left: 0; } /* в широком списке состояние урока — сразу за его названием, не у дальнего края */
-#mgList .mg-row { grid-template-columns: minmax(0, 420px) 150px 180px auto; } /* имя, телефон и состояние — рядом: взгляду не идти через весь экран */
+#mgFound .mg-lesson-h i { margin-left: 0; } /* в широком списке состояние урока — сразу за его названием, не у дальнего края */
 #mgFound .mg-row { grid-template-columns: minmax(0, 420px) 150px auto; position: relative; }
 /* вся строка ученика ведёт в карточку: ссылка-имя растянута на строку; телефон и WhatsApp — поверх неё, работают сами */
 #mgFound .mg-name::after { content: ""; position: absolute; inset: 0; border-radius: calc(var(--r-panel) - 8px); }
 #mgFound .mg-name:focus-visible { outline: none; }
 #mgFound .mg-name:focus-visible::after { outline: 2px solid var(--brand); outline-offset: -2px; }
 #mgFound :is(a.mg-tel, .wa-btn) { position: relative; z-index: 1; }
-#mgList .mg-act, #mgFound .mg-act { justify-content: flex-start; } /* кнопки WhatsApp — в одну колонку, с одного края */
+#mgFound .mg-act { justify-content: flex-start; } /* кнопки WhatsApp — в одну колонку, с одного края */
 #mgFound .mg-lesson { content-visibility: auto; contain-intrinsic-size: auto 320px; } /* учеников сотни: группы за краем экрана браузер не рисует, пока до них не долистали */
-#mgDay .mg-tel { grid-column: 1; grid-row: 2; }
-#mgDay .pill { grid-column: 2; grid-row: 1 / span 2; }
-#mgDay .here .mg-tel { display: none; } /* пришёл — звонить незачем: под именем уже время прихода */
 .mg-who { display: grid; gap: 2px; min-width: 0; justify-items: start; }
 .mg-who b, .mg-name { font: 600 14px var(--font); color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
 .mg-name, a.mg-tel { display: inline-flex; align-items: center; min-height: 24px; } /* цель нажатия — не меньше 24, на телефоне 44 (ниже) */
 .mg-who small { font: 400 13px var(--font); color: var(--muted); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.mg-who .mg-note { color: var(--text); }
-.mg-row.off .mg-who b { color: var(--muted); text-decoration: line-through; }
 .mg-tel { font: 500 13px var(--font); color: var(--text); text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; justify-self: start; }
 span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overflow-wrap: anywhere; min-width: 0; } /* гость без телефона мог оставить длинный текст: переносится в своей колонке, а не наезжает на плашку */
 .mg-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; }
 .mg-page .pill { justify-self: start; font-variant-numeric: tabular-nums; }
 .mg-page .pill.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
-/* «Изменить» — под строкой: перенести или отменить */
-.mg-edit { margin: 4px 16px 12px; padding: 12px 16px 16px; border-radius: var(--r-ctl); background: var(--surface-2); }
-.mg-edit-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.mg-edit-h b { font: 600 14px var(--font); }
 
-/* «Пробные»: запись — имя, телефон, день → время, заметка и одна главная кнопка */
+/* формы («Пробный урок»: «Провести» и «О себе») — подписи над полями и одна главная кнопка */
 .mg-page .mg-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 24px; }
 .mg-form .mg-h { padding: 0; }
 .mg-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.mg-send { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 .mg-form .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; min-width: 0; }
 .mg-form .field > span { margin: 0; font: 500 13px var(--font); color: var(--muted); }
 .mg-page .input { height: 44px; padding: 0 12px; font: 400 16px var(--font); width: 100%; box-sizing: border-box; } /* 16 — iPhone не увеличивает страницу при вводе */
 .mg-page .mg-form .btn.main { height: 44px; padding: 0 28px; font-size: 16px; }
 .mg-err { display: block; font: 500 13px var(--font); color: var(--bad); }
 .mg-err[hidden] { display: none; }
-.mg-days { display: flex; gap: 6px; overflow-x: auto; padding: 2px; margin: -2px; scrollbar-width: none; }
-.mg-days::-webkit-scrollbar { display: none; }
-.mg-daybtn { flex: none; display: grid; gap: 2px; justify-items: start; min-width: 104px; min-height: 52px; padding: 8px 12px; text-align: left; border-radius: var(--r-ctl); border: 1px solid var(--line-2); background: var(--surface); color: var(--text); }
-.mg-daybtn b { font: 600 14px var(--font); }
-.mg-daybtn span { font: 400 12px var(--font); color: var(--muted); }
-.mg-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; margin-top: 8px; }
-.mg-slot { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; text-align: left; border-radius: var(--r-ctl); border: 1px solid var(--line-2); background: var(--surface); color: var(--text); }
-.mg-slot time { font: 600 16px var(--font); font-variant-numeric: tabular-nums; }
-.mg-what { display: grid; gap: 2px; flex: 1; min-width: 0; }
-.mg-what b { font: 600 14px var(--font); }
-.mg-what small { font: 400 13px var(--font); color: var(--muted); overflow-wrap: anywhere; }
-.mg-n { font: 500 12px var(--font); color: var(--muted); white-space: nowrap; }
-/* выбранное — цвет и рамка толще: не только цветом */
-.mg-daybtn.on, .mg-slot.on { border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 0 0 1px var(--brand) inset; }
-.mg-daybtn.on :is(b, span) { color: var(--brand-text); }
-main.mg-page .card.mg-done { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; border: 1px solid var(--t-ok-line); background: var(--ok-bg); }
-.mg-done div { display: grid; gap: 2px; }
-.mg-done b { font: 600 16px var(--font); }
-.mg-done span { font: 400 14px var(--font); color: var(--muted); }
-.mg-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.mg-body .st-filters, .mg-body .seg { min-width: 0; max-width: 100%; } /* на телефоне переключатель листается внутри себя, страница — нет */
 
 /* «Ученики»: поиск — как строка поиска у преподавателя; карточка ученика */
 .mg-search { display: grid; gap: 8px; }
@@ -141,48 +87,35 @@ main.mg-page .card.mg-done { display: flex; flex-wrap: wrap; align-items: center
 
 /* узкий экран и телефон: строка складывается (имя и плашка, под ними телефон и кнопки), кнопки — под палец */
 @media (max-width: 1100px) {
-  #mgList .mg-row { grid-template-columns: minmax(0, 1fr) auto; }
-  #mgList .pill { grid-column: 2; grid-row: 1; align-self: start; }
-  #mgList .mg-tel, #mgList .mg-act { grid-column: 1 / -1; }
   .mg-tel:empty, .mg-act:empty { display: none; }
-  .mg-form .mg-share { grid-auto-flow: row; gap: 8px; }
 }
 @media (max-width: 760px) {
   /* список учеников на телефоне: имя и телефон — одной строкой; WhatsApp — в найденном, а в общем списке он в карточке (строка короче втрое) */
   #mgFound .mg-row { grid-template-columns: minmax(0, 1fr) auto; }
   #mgFound .mg-act { grid-column: 1 / -1; }
   #mgFound.mg-browse .mg-act { display: none; }
-  .mg-daybtn { min-width: 88px; padding: 8px 10px; } /* четвёртый день виден краем: понятно, что дни листаются */
   .mg-page { gap: 16px; }
-  .mg-main { gap: 16px; }
   .mg-fields { grid-template-columns: minmax(0, 1fr); }
   .mg-page .mg-form { padding: 16px; }
-  .mg-slots { grid-template-columns: minmax(0, 1fr); }
-  .mg-todo { grid-template-columns: minmax(0, 1fr); }
-  .mg-todo .mg-act { justify-content: flex-start; }
   .mg-page .mg-form .btn.main { width: 100%; }
   .mg-page :is(.wa-btn, .text-btn, .btn, a.mg-tel, .mg-name, .mg-back) { min-height: 44px; } /* цель касания — не меньше 44 */
   .mg-page .mg-back { display: inline-flex; align-items: center; }
-  main.mg-page .seg a { height: 44px; }
-  .mg-share code { flex: 1 1 100%; }
-  .mg-share-row { gap: 6px; }
-  .mg-page .mg-share :is(.btn, .wa-btn) { padding: 0 12px; } /* «Скопировать» и «Отправить в WhatsApp» — в одну строку на 360 */
 }
 
 /* мелочи, из которых складывается ощущение (навыки Э. Ковальски): кнопка отвечает на нажатие сразу; сделанное дело уходит плавно;
    цифры времени одной ширины — раз в минуту меняются, строки не прыгают; движение — только transform и opacity */
-.mg-page :is(.wa-btn, .text-btn, .btn, .mg-slot, .mg-daybtn) { transition: transform .14s cubic-bezier(.23, 1, .32, 1); }
-.mg-page :is(.wa-btn, .text-btn, .btn, .mg-slot, .mg-daybtn):active { transform: scale(.97); }
-.mg-todo { transition: opacity .2s cubic-bezier(.23, 1, .32, 1), transform .2s cubic-bezier(.23, 1, .32, 1); }
-.mg-todo.leaving { opacity: 0; transform: translateX(12px); }
-@media (prefers-reduced-motion: reduce) { .mg-todo, .mg-page :is(.wa-btn, .text-btn, .btn, .mg-slot, .mg-daybtn) { transition: none; } .mg-page :active { transform: none !important; } }
+.mg-page :is(.wa-btn, .text-btn, .btn) { transition: transform .14s cubic-bezier(.23, 1, .32, 1); }
+.mg-page :is(.wa-btn, .text-btn, .btn):active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .mg-page :is(.wa-btn, .text-btn, .btn) { transition: none; } .mg-page :active { transform: none !important; } }
 /* наведение — только с мышью: на телефоне оно «залипает» после касания */
 @media (hover: hover) and (pointer: fine) {
-  #mgList .mg-row:hover, #mgFound .mg-row:hover, #mgTodo .mg-row:hover { background: var(--hover); }
-  .mg-slot:hover, .mg-daybtn:hover { border-color: var(--brand); }
+  #mgFound .mg-row:hover { background: var(--hover); }
   .mg-page .text-btn:hover { background: var(--surface-2); border-color: transparent; color: var(--text); }
-  .mg-page .text-btn.mg-danger:hover { color: var(--bad); }
   a.mg-tel:hover, .mg-name:hover, .mg-back:hover { color: var(--brand-text); text-decoration: underline; }
-  .mg-page .mg-hero .mg-share :is(.btn, .wa-btn):hover { background: rgb(255 255 255 / .16); }
 }
 .mg-page button, .mg-page .wa-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+
+/* «Пробный урок» (28.11, web/teacher/trial.js, docs/UX.md §5з22): кнопка и ссылка — в ряд; рассказ «О себе» — в несколько строк */
+.trial-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.mg-page textarea.input { height: auto; min-height: 112px; padding: 10px 12px; line-height: 1.5; resize: vertical; }
+.mg-form > p.muted { margin: 0; font: 400 14px/1.5 var(--font); }

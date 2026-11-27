@@ -452,8 +452,6 @@ main.page-in { animation: page-in .18s ease-out; }
 .pair-main span { font: 500 13px var(--font); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pair-st { font: 600 12px var(--font); color: var(--muted); white-space: nowrap; }
 /* кто придёт на пробный: имена — основным цветом (их встречают по имени), подпись — фирменным, чтобы строку заметили (docs/UX.md §5з10) */
-.pair-main .pair-trial { color: var(--text); margin-top: 2px; white-space: normal; } /* имена не обрезаются многоточием: второе имя тоже нужно */
-.pair-trial i { font-style: normal; font-weight: 600; color: var(--brand-text); }
 .pair.is-live .pair-st, .pair.is-live time { color: var(--brand-text); }
 .pair.is-due .pair-st { color: var(--warn); }
 .pair.is-next { background: var(--brand-soft); }
