@@ -1,6 +1,8 @@
-// Тестирования курса (docs/ENGINE-TZ.md, раздел 8): семь коротких тестирований, состав которых собрал движок-конструктор,
-// проводятся существующей страницей теста. Сценарий: группа прошла первые 12 уроков JavaScript → преподаватель создаёт
-// «Тестирование 3» (полный тест раздела ещё закрыт) → ученик проходит его целиком → итог по темам этого тестирования.
+// Тестирования курса (SPEC.md §7.25). 28.11, Кирилл: «Надо, что бы из тестов на каждом уроке и из задач собирался тест… буквально было
+// только то, что проходили и было рандомным… на каждый вопрос дается по 2 минуты и 2 задания любых, по теме, что были у них на
+// практике… тест длится 80 минут, это будет 30 вопросов и 2 задание… на задание 10 мин».
+// Сценарий: группа прошла первые 12 уроков JavaScript → преподаватель создаёт «Тестирование 3» → каждый ученик получает свои
+// 30 вопросов из тестов уроков 1–12 и 2 задачи на код → итог по урокам и в навыки (урок повторения считает по нему проценты).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -17,9 +19,14 @@ const { createPlatform } = await import('../../server/app.js');
 const { getDb } = await import('../../server/db.js');
 const { kitExamsReady } = await import('../../server/services/kit-exams.js');
 const { EXAM_BY_ID } = await import('../../engine/banks/index.js');
-const { buildLayout, gradeAttempt, publicItem, bankStats } = await import('../../engine/exam.js');
+const { sampleLayout, gradeAttempt, publicItem } = await import('../../engine/exam.js');
+const { loadBank } = await import('../../engine/lessons.js');
+const { pack } = await import('../../server/services/learn.js');
 await kitExamsReady();
 const KIT = ['t1', 't2', 't3', 't4', 't5', 't6', 't7'].map((id) => EXAM_BY_ID[id]);
+const P = await pack();
+const order = new Map(P.roadmap.filter((p) => p.kind === 'lesson').map((p, i) => [p.lesson, i]));
+for (const s of P.stretch || []) s.lessons.forEach((l, i) => order.set(l, order.get(s.after) + (i + 1) / 100));
 
 let server, base, cookie = '';
 before(async () => { server = createPlatform().listen(0); await new Promise((r) => server.once('listening', r)); base = `http://127.0.0.1:${server.address().port}`; });
@@ -33,137 +40,135 @@ async function call(method, url, body, { token } = {}) {
   if (sc && sc.startsWith('ml_teacher=') && !sc.includes('Max-Age=0')) cookie = sc.split(';')[0];
   return { status: res.status, data: await res.json().catch(() => null) };
 }
+const kinds = (b, layout) => layout.items.map((e) => b.itemById[e.id]);
 
-test('семь тестирований курса зарегистрированы как тесты и помещаются в урок', () => {
+test('семь тестирований: 80 минут — 30 вопросов по 2 минуты и 2 задачи по 10; вопросы — тесты уроков тестирования, задачи — по пройденным урокам', () => {
   assert.equal(KIT.filter(Boolean).length, 7);
+  const quiz = loadBank().byId;
   for (const b of KIT) {
-    const st = bankStats(b);
     assert.equal(b.kit, true, b.id);
-    assert.equal(b.duration, 80, b.id + ': окно тестирования 50 минут на вопросы и 30 на код');
-    assert.ok(st.minutes <= 80 / 1.5 + 1, `${b.id}: расчётное время ${st.minutes} мин не больше двух третей окна`);
-    assert.ok(st.questions >= 30 && st.questions <= 45, `${b.id}: вопросов ${st.questions}`);
-    assert.ok(st.practice >= 1 && st.practice <= 3, `${b.id}: задач на код ${st.practice}`); // сколько помещается в расчётное время кода (20 минут)
-    assert.ok(b.topics.length && b.topics.every((t) => b.items.some((q) => q.topic === t.id || (q.checks || []).some((c) => c.topic === t.id))), b.id + ': в итогах только темы заданий этого тестирования');
+    assert.equal(b.duration, 80, b.id);
+    assert.deepEqual([b.sample.questions, b.sample.questionMin, b.sample.tasks, b.sample.taskMin], [30, 2, 2, 10], b.id + ': правило из паспорта курса');
+    const scope = new Set([...b.sample.fresh, ...b.sample.again]);
+    assert.ok(b.active.length >= 30, `${b.id}: вопросов в запасе ${b.active.length}`);
+    for (const q of b.active) {
+      assert.ok(scope.has(q.topic), `${b.id}: вопрос ${q.id} из урока вне тестирования`);
+      assert.deepEqual([q.points, q.minutes], [1, 2], `${b.id}: вопрос ${q.id} — 1 балл, 2 минуты`);
+      // вопрос — из теста своего урока: тот же текст и варианты
+      const [l, qid] = q.id.includes('#') ? [q.topic, null] : [q.id.split(':')[0], q.id.split(':').slice(1).join(':')];
+      if (qid) assert.equal(quiz[l].questions.find((x) => x.id === qid)?.text, q.text, `${b.id}: ${q.id} — вопрос теста урока`);
+      else assert.equal(P.items[q.id]?.text, q.text, `${b.id}: ${q.id} — упражнение теста урока`);
+    }
+    const limit = Math.max(...[...scope].map((l) => order.get(l)));
+    assert.ok(b.practice.length >= 2, `${b.id}: задач на код ${b.practice.length}, нужно хотя бы 2`);
+    for (const t of b.practice) {
+      assert.deepEqual([t.points, t.minutes], [5, 10], `${b.id}: задача ${t.id} — 5 баллов, 10 минут`);
+      assert.ok([...t.lessons, ...t.needs].every((l) => order.get(l) <= limit), `${b.id}: задача ${t.id} только на уроки до тестирования`);
+      assert.ok(t.lessons.some((l) => scope.has(l)) || t.needs.some((l) => scope.has(l)), `${b.id}: задача ${t.id} по урокам тестирования`);
+      assert.ok(b.solutions[t.id], `${b.id}: у задачи ${t.id} есть эталон`);
+    }
+    assert.ok(b.topics.every((t) => scope.has(t.id)), b.id + ': темы итогов — уроки тестирования');
   }
   assert.deepEqual(EXAM_BY_ID.t1.needs, { start: 2, html: 13 });
   assert.deepEqual(EXAM_BY_ID.t3.needs, { js: 12 });
   assert.deepEqual(EXAM_BY_ID.t5.needs, { ts: 6, js: 24 });
   assert.equal(EXAM_BY_ID.t3.lessons, 'JavaScript 1–12');
   assert.equal(EXAM_BY_ID.t2.lessons, 'Git 1–4 + повторение: HTML&CSS');
-  assert.ok(EXAM_BY_ID.t2.items.some((q) => q.topic === 't14') && EXAM_BY_ID.t2.items.some((q) => q.topic === 't01'), 'сборное тестирование: задания из двух банков');
-  assert.ok(bankStats(EXAM_BY_ID.t1).questions < bankStats(EXAM_BY_ID.html).questions / 2 + 1, 'вопросов вдвое меньше, чем в полном тесте раздела');
+  assert.deepEqual(EXAM_BY_ID.t3.practice.map((t) => t.id).sort(), ['l1-delivery', 'l2-guests', 'l3-stock'], 'у JavaScript 1–12 свои задачи: в банке раздела задач только на уроки 1–11 нет');
 });
 
 for (const b of KIT) {
-  test(`${b.id}: идеальная попытка = 100%, пустая = 0%, от простого к сложному, ответы не утекают`, () => {
-    const layout = buildLayout(b, 'perfect');
-    const answers = Object.fromEntries(layout.items.map((e) => [e.id, correctAnswer(e, b)]));
-    const r = gradeAttempt(b, layout, answers);
-    assert.equal(r.percent, 100);
-    for (const [t, v] of Object.entries(r.byTopic)) assert.equal(v.percent, 100, `${b.id}: тема ${t}`);
-    assert.equal(gradeAttempt(b, layout, {}).total, 0);
-    const levels = layout.items.map((e) => b.itemById[e.id].level);
-    assert.deepEqual(levels, [...levels].sort((x, y) => x - y));
-    const pub = JSON.stringify(layout.items.map((e, i) => publicItem(b, e, i)));
-    assert.ok(!pub.includes('"correct"') && !pub.includes('"accept"') && !pub.includes('"pairs"') && !pub.includes('solution'));
-    assert.equal(layout.items.filter((e) => b.itemById[e.id].reserve).length, 0, 'без вариантов запасных вопросов в тесте нет');
-  });
-
-  test(`${b.id}: «разные вопросы у соседей»: столько же заданий и те же баллы по темам`, () => {
-    const shape = (layout) => JSON.stringify(Object.entries(gradeAttempt(b, layout, {}).byTopic).map(([t, v]) => [t, v.max]));
-    const plain = buildLayout(b, 'base');
+  test(`${b.id}: у каждого свой набор — 30 вопросов поровну с уроков и 2 задачи; 100% за верные ответы, 0 за пустые; ответы не утекают`, () => {
     const sets = new Set();
     for (const seed of ['s1', 's2', 's3', 's4', 's5', 's6']) {
-      const v = buildLayout(b, seed, { variants: true });
-      assert.equal(v.items.length, plain.items.length);
-      assert.equal(shape(v), shape(plain));
-      const answers = Object.fromEntries(v.items.map((e) => [e.id, correctAnswer(e, b)]));
-      assert.equal(gradeAttempt(b, v, answers).percent, 100);
-      sets.add(v.items.map((e) => e.id).sort().join());
+      const layout = sampleLayout(b, seed), items = kinds(b, layout);
+      const qs = items.filter((x) => x.type !== 'code'), ts = items.filter((x) => x.type === 'code');
+      assert.equal(qs.length, 30, `${b.id}: вопросов`);
+      assert.equal(ts.length, 2, `${b.id}: задач`);
+      assert.equal(new Set(layout.items.map((e) => e.id)).size, 32, `${b.id}: без повторов`);
+      // поровну с уроков: с новых уроков тестирования разница не больше одного вопроса
+      const per = b.sample.fresh.filter((l) => b.active.some((q) => q.topic === l)).map((l) => qs.filter((q) => q.topic === l).length);
+      if (per.length <= 20) assert.ok(Math.max(...per) - Math.min(...per) <= 1, `${b.id}: вопросы по урокам ${per.join(',')}`);
+      // порядок по урокам
+      const at = qs.map((q) => [...b.sample.fresh, ...b.sample.again].indexOf(q.topic));
+      assert.deepEqual(at, [...at].sort((x, y) => x - y), `${b.id}: вопросы по порядку уроков`);
+      const answers = Object.fromEntries(layout.items.map((e) => [e.id, correctAnswer(e, b)]));
+      const r = gradeAttempt(b, layout, answers);
+      assert.deepEqual([r.max, r.percent], [40, 100], `${b.id}: 30 баллов за вопросы и 10 за задачи`);
+      assert.equal(gradeAttempt(b, layout, {}).total, 0);
+      const pub = JSON.stringify(layout.items.map((e, i) => publicItem(b, e, i)));
+      assert.ok(!pub.includes('"correct"') && !pub.includes('"explain"') && !pub.includes('solution'), `${b.id}: ответы не утекают`);
+      sets.add(layout.items.map((e) => e.id).sort().join());
     }
-    assert.ok(sets.size >= 3, `${b.id}: варианты почти не отличаются: ${sets.size} из 6`);
+    assert.equal(sets.size, 6, `${b.id}: у шести учеников шесть разных наборов`);
   });
 }
 
-test('тестирование 3 открывается после 12 уроков JavaScript, полный тест раздела и тестирование 4 ещё закрыты; ученик проходит его целиком', async () => {
+test('только то, что группа прошла: вопросы и задачи — с пройденных уроков; повторение прошлого раздела — треть вопросов', () => {
+  const t1 = EXAM_BY_ID.t1;
+  const five = new Set(['start/01', 'start/02', 'html/01', 'html/02', 'html/03', 'html/04', 'html/05']);
+  const items = kinds(t1, sampleLayout(t1, 'five', { passed: five }));
+  assert.equal(items.filter((x) => x.type !== 'code').length, 30);
+  assert.ok(items.every((x) => (x.type === 'code' ? [...x.lessons, ...x.needs] : [x.topic]).every((l) => five.has(l))), 'ничего с непройденных уроков');
+  assert.deepEqual(items.filter((x) => x.type === 'code').map((x) => x.id), ['p1-profile'], 'задача одна: другие требуют непройденных уроков');
+  // растянутая группа: уроки второго месяца в её тестировании, у обычной группы их нет
+  const usual = new Set([...order.keys()].filter((l) => order.get(l) <= order.get('html/13')));
+  const stretched = new Set([...usual, ...P.stretch[0].lessons]);
+  assert.ok(!kinds(t1, sampleLayout(t1, 'u', { passed: usual })).some((x) => x.topic.startsWith('htmlx/')), 'обычная группа: без второго месяца');
+  assert.ok(kinds(t1, sampleLayout(t1, 'x', { passed: stretched })).some((x) => x.topic.startsWith('htmlx/')), 'растянутая: и второй месяц');
+  // сборное «Git + повторение HTML&CSS»: 20 вопросов Git, 10 HTML&CSS
+  const t2 = EXAM_BY_ID.t2, qs = kinds(t2, sampleLayout(t2, 'mix')).filter((x) => x.type !== 'code');
+  assert.deepEqual([qs.filter((q) => q.topic.startsWith('git/')).length, qs.filter((q) => !q.topic.startsWith('git/')).length], [20, 10]);
+});
+
+test('тестирование 3 открывается после 12 уроков JavaScript; ученик получает свои 30 вопросов уроков 1–12 и 2 задачи, проходит его целиком', async () => {
   await call('POST', '/api/teacher/login', { password: 'secret-pass' });
   const list = (await call('GET', '/api/teacher/exams')).data;
   assert.deepEqual(list.filter((b) => b.kit).map((b) => b.id), ['t1', 't2', 't3', 't4', 't5', 't6', 't7']);
-  assert.equal(list.find((b) => b.id === 't3').duration, 80);
-  // группа: следующий урок JavaScript #13, первые 12 пройдены
+  assert.deepEqual(list.find((b) => b.id === 't3').sample, { questions: 30, tasks: 2, pool: EXAM_BY_ID.t3.active.length, taskPool: 3 }, 'учителю — правило и запас');
   const g = (await call('POST', '/api/teacher/groups', { title: 'Тестирование JS', students: 'Асанова Алина Бакытовна\nБеков Тимур Азаматович', position: 'js/13' })).data;
-  const full = await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 'js' });
-  assert.equal(full.status, 409, 'полный тест раздела: только после всех 24 уроков');
+  assert.equal((await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 'js' })).status, 409, 'полный тест раздела: только после всех 24 уроков');
   const early = await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 't4' });
   assert.equal(early.status, 409);
-  assert.match(early.data.error, /JavaScript 12 из 24/, 'сказано, сколько уроков пройдено из нужных');
+  assert.match(early.data.error, /JavaScript 12 из 24/);
   const made = await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 't3' });
   assert.equal(made.status, 200, JSON.stringify(made.data));
   const s = made.data;
   assert.equal(s.durationMin, 80);
-  assert.match(s.title, /Тестирование 3\. JavaScript, уроки 1–12/);
 
-  const db = await getDb();
-  const pin = (await db.get('SELECT pin FROM students WHERE group_id = ? AND last_name = ?', [g.id, 'Асанова'])).pin;
-  const join = await call('POST', '/api/exam/join', { code: s.code, lastName: 'Асанова', firstName: 'Алина', middleName: 'Бакытовна', confirm: true, device: 'kit-dev-1', pin });
-  assert.equal(join.status, 200, JSON.stringify(join.data));
-  const token = join.data.token;
-  let st = (await call('POST', '/api/exam/start', {}, { token })).data;
-  const bank = EXAM_BY_ID.t3;
-  assert.equal(st.items.length, bank.items.length, 'ученик получил столько заданий, сколько собрал движок');
-  assert.ok(st.items.every((it) => it.topic !== 'j08'), 'все задания из тем уроков 1–11: вопросы темы «JS 12–13» ждут четвёртого тестирования');
-  const layout = JSON.parse((await db.get('SELECT layout FROM exam_attempts WHERE token = ?', [token])).layout);
-  assert.equal(layout.bank, 't3');
-  const answers = Object.fromEntries(layout.items.map((e) => [e.id, correctAnswer(e, bank)]));
-  assert.equal((await call('PUT', '/api/exam/answers', { answers, rev: 1 }, { token })).status, 200);
-  const done = await call('POST', '/api/exam/finish', {}, { token });
-  assert.equal(done.status, 200, JSON.stringify(done.data));
+  const db = await getDb(), bank = EXAM_BY_ID.t3;
+  const enter = async (lastName, firstName, middleName) => {
+    const pin = (await db.get('SELECT pin FROM students WHERE group_id = ? AND last_name = ?', [g.id, lastName])).pin;
+    const join = await call('POST', '/api/exam/join', { code: s.code, lastName, firstName, middleName, confirm: true, device: 'kit-' + lastName, pin });
+    assert.equal(join.status, 200, JSON.stringify(join.data));
+    const st = (await call('POST', '/api/exam/start', {}, { token: join.data.token })).data;
+    const layout = JSON.parse((await db.get('SELECT layout FROM exam_attempts WHERE token = ?', [join.data.token])).layout);
+    return { token: join.data.token, st, layout };
+  };
+  const a = await enter('Асанова', 'Алина', 'Бакытовна'), b = await enter('Беков', 'Тимур', 'Азаматович');
+  assert.equal(a.st.items.length, 32, '30 вопросов и 2 задачи');
+  assert.ok(a.st.items.every((it) => order.get(it.topic) <= order.get('js/12')), 'всё с уроков 1–12');
+  assert.equal(a.st.items.filter((it) => it.type === 'code').length, 2);
+  assert.notDeepEqual(a.layout.items.map((e) => e.id).sort(), b.layout.items.map((e) => e.id).sort(), 'у соседа другой набор');
+  const answers = Object.fromEntries(a.layout.items.map((e) => [e.id, correctAnswer(e, bank)]));
+  assert.equal((await call('PUT', '/api/exam/answers', { answers, rev: 1 }, { token: a.token })).status, 200);
+  assert.equal((await call('POST', '/api/exam/finish', {}, { token: a.token })).status, 200);
   const view = (await call('GET', `/api/teacher/sessions/${s.id}`)).data;
-  const mine = view.attempts.find((a) => /Асанова/.test(a.fullName));
-  assert.equal(mine.percent, 100);
-  assert.equal(view.bank.questions, bankStats(bank).questions, 'в отчёте учителя цифры этого тестирования, а не всего раздела');
+  assert.equal(view.attempts.find((x) => /Асанова/.test(x.fullName)).percent, 100);
+  // отчёт и таблица: правило тестирования (30 вопросов и 2 задачи, 40 баллов), а не размер запаса; баллы заданий свои
+  const pdf = await fetch(`${base}/api/teacher/sessions/${s.id}/report.pdf`, { headers: { Cookie: cookie } });
+  assert.equal(pdf.status, 200);
+  assert.ok((await pdf.arrayBuffer()).byteLength > 2000, 'PDF собран');
+  const csv = await (await fetch(`${base}/api/teacher/sessions/${s.id}/export.csv`, { headers: { Cookie: cookie } })).text();
+  assert.ok(csv.includes('Асанова') && csv.includes('(из 5)') && csv.includes('(из 1)'), 'в таблице у задачи 5 баллов, у вопроса 1');
 });
 
-test('сборное тестирование 2 открывается после HTML&CSS и Git; в попытке задания обоих разделов', async () => {
-  const g = (await call('POST', '/api/teacher/groups', { title: 'Тестирование Git', students: 'Васильев Олег Петрович', position: 'js/01' })).data;
-  const made = await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 't2', variants: true });
-  assert.equal(made.status, 200, JSON.stringify(made.data));
-  const db = await getDb();
-  const pin = (await db.get('SELECT pin FROM students WHERE group_id = ?', [g.id])).pin;
-  const token = (await call('POST', '/api/exam/join', { code: made.data.code, lastName: 'Васильев', firstName: 'Олег', middleName: 'Петрович', confirm: true, device: 'kit-dev-2', pin })).data.token;
-  const st = (await call('POST', '/api/exam/start', {}, { token })).data;
-  const topics = new Set(st.items.map((it) => it.topic));
-  assert.ok(['t14', 't15', 't16', 't17'].every((t) => topics.has(t)), 'все четыре темы Git');
-  assert.ok([...topics].some((t) => /^t0\d|^t1[0-3]/.test(t)), 'и темы HTML&CSS');
-  assert.equal(st.items.length, EXAM_BY_ID.t2.items.length, 'у варианта столько же заданий');
-  // группа, которая не прошла Git, второе тестирование открыть не может
-  const g2 = (await call('POST', '/api/teacher/groups', { title: 'Рано для Git', students: 'Гришина Нина Олеговна', position: 'git/02' })).data;
-  const no = await call('POST', '/api/teacher/sessions', { groupId: g2.id, block: 't2' });
-  assert.equal(no.status, 409);
-  assert.match(no.data.error, /Git & GitHub 1 из 4/);
-});
-
-// 26.11 (Кирилл: «чтобы учитывалось тестирование… после него пара уроков с повторением плохо усвоенных навыков была и прям написано было
-// у группы, какой процент по этим навыкам был… всё с одного источника»): docs/SCENARIOS.md, docs/STANDARD.md 2.12
-test('итог тестирования идёт в навыки: вопрос привязан к навыку курса; урок повторения считает проценты группы по тестированию', async () => {
-  const { pack } = await import('../../server/services/learn.js');
-  const P = await pack();
-  // всё из одного источника: в составе тестирования нет вопросов на дополнительные навыки и на навыки следующих уроков
-  const order = new Map(P.roadmap.filter((p) => p.kind === 'lesson').map((p, i) => [p.lesson, i]));
-  const byId = new Map(P.pool.map((e) => [e.id, e]));
-  for (const b of KIT) {
-    const limit = Math.max(...[...P.exams[b.id].lessons, ...P.exams[b.id].again].map((l) => order.get(l)));
-    const taken = b.items.map((it) => P.pool.find((e) => e.id.endsWith(':' + it.id)));
-    assert.ok(taken.every((e) => e?.skills?.length), `${b.id}: у каждого задания есть навык`);
-    assert.ok(taken.every((e) => e.skills.every((id) => !P.skills[id].extra && order.get(P.skills[id].lesson) <= limit)), `${b.id}: только обязательные навыки пройденных уроков`);
-  }
-  assert.ok(byId.get('html:p6-form').skills.includes('html.textarea') && !EXAM_BY_ID.t1.items.some((it) => it.id === 'p6-form'), 'задача с критерием на навык второго месяца осталась в запасе');
-
+// 26.11 (Кирилл: «чтобы учитывалось тестирование… после него пара уроков с повторением плохо усвоенных навыков… всё с одного
+// источника»): ответ тестирования идёт в навык вопроса теста урока; урок повторения считает проценты группы по тестированию
+test('итог тестирования идёт в навыки: вопрос теста урока — в свой навык, критерий задачи — в свой; урок повторения считает по тестированию', async () => {
   const g = (await call('POST', '/api/teacher/groups', { title: 'Итог в навыки', students: 'Жумабаев Эрлан Маратович\nИсаева Мээрим Кубановна\nКасымов Данияр Русланович', position: 'js/13' })).data;
   const s = (await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 't3' })).data;
   const db = await getDb(), bank = EXAM_BY_ID.t3;
-  const strict = P.pool.find((e) => e.id === 'js:j02-strict'); // вопрос про ===: навык «Строгое равенство»
-  assert.deepEqual(strict.skills, ['js.strict']);
   const write = async (lastName, firstName, middleName, spoil) => {
     const pin = (await db.get('SELECT pin FROM students WHERE group_id = ? AND last_name = ?', [g.id, lastName])).pin;
     const token = (await call('POST', '/api/exam/join', { code: s.code, lastName, firstName, middleName, confirm: true, device: 'kit-' + lastName, pin })).data.token;
@@ -173,13 +178,23 @@ test('итог тестирования идёт в навыки: вопрос �
     spoil(answers, layout);
     await call('PUT', '/api/exam/answers', { answers, rev: 1 }, { token });
     assert.equal((await call('POST', '/api/exam/finish', {}, { token })).status, 200);
+    return layout;
   };
-  const wrong = (answers, layout) => { const e = layout.items.find((x) => x.id === 'j02-strict'); answers[e.id] = (correctAnswer(e, bank) + 1) % e.perm.length; };
-  await write('Жумабаев', 'Эрлан', 'Маратович', wrong);                                   // ошибся в вопросе про ===
-  await write('Исаева', 'Мээрим', 'Кубановна', (answers) => { delete answers['j02-strict']; }); // не успела ответить: в навык не идёт
-  // третий ученик тестирование не писал
+  // навык, вопросы на который ошибся первый ученик: все его вопросы на этот навык — с неверным ответом
+  let skill = null;
+  await write('Жумабаев', 'Эрлан', 'Маратович', (answers, layout) => {
+    const q = layout.items.map((e) => bank.itemById[e.id]).find((x) => x.type !== 'code' && x.skill);
+    skill = q.skill;
+    for (const e of layout.items) {
+      const x = bank.itemById[e.id];
+      if (x.skill === skill) answers[e.id] = x.type === 'single' ? (correctAnswer(e, bank) + 1) % e.perm.length : [e.perm.findIndex((orig) => !x.correct.includes(orig))];
+    }
+  });
+  // второй ученик на вопросы этого навыка не ответил: «не успел» не значит «не знает»
+  await write('Исаева', 'Мээрим', 'Кубановна', (answers, layout) => { for (const e of layout.items) if (bank.itemById[e.id].skill === skill) delete answers[e.id]; });
   const r = (await call('GET', `/api/teacher/groups/${g.id}/kit/review/t3`)).data;
   assert.deepEqual([r.source, r.wrote, r.students], ['exam', 2, 3], 'проценты по итогам тестирования; писали двое из трёх');
-  assert.deepEqual([r.weak, r.presentation.blocks[0].skill, r.presentation.blocks[0].percent], [1, 'js.strict', 0], 'слабый навык один: тот, где ошиблись; пропущенный вопрос не считается ошибкой');
-  assert.ok(r.asked > 20, 'по остальным навыкам тестирования у группы есть ответы, и они сданы');
+  const weak = r.presentation.blocks.find((x) => x.skill === skill) || r.later.find((x) => x.skill === skill);
+  assert.ok(weak && weak.percent === 0, `слабый навык — тот, где ошиблись (${skill})`);
+  assert.ok(r.asked > 20, 'по навыкам тестирования у группы есть ответы');
 });

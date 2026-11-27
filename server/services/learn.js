@@ -11,12 +11,14 @@ import { fileURLToPath } from 'node:url';
 import { getDb } from '../db.js';
 import { HttpError, parseJson as parse } from '../http.js';
 import * as kit from '../../engine/kit/index.js';
+import { EXAM_BY_ID } from '../../engine/banks/index.js';
 import * as groups from './groups.js';
 import { program, passedLinks } from './program.js';
 import qrcode from 'qrcode-generator';
 import { events } from './skills.js';
 import { groupProfile } from './profile.js';
 import { studentOf } from './cabinet.js';
+import { personalReport } from './summary.js';
 import { lessonSource } from '../slides/index.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -67,7 +69,15 @@ function examAnswers(P, a) {
   for (const [qid, r] of Object.entries(res.items)) {
     if (r.status === 'empty') continue;
     const list = POOLS.get(P).get(qid) || [], e = list.find((x) => x.bank === bank) || (list.length === 1 ? list[0] : null);
-    if (!e) continue;
+    if (!e) {
+      // с 28.11 тестирование собирается из тестов уроков (SPEC.md §7.25): вопрос «урок:вопрос» — навык из теста урока,
+      // упражнение урока нового образца («урок#имя») — его навык
+      // задача только для тестирований (engine/banks/tasks.js): навык критерия записан в банке тестирования
+      if (r.checks) { for (const c of r.checks) { const skill = EXAM_BY_ID[bank]?.skillOfCheck(qid, c.id); if (skill) out.push({ skill, at, ok: !!c.ok, how: 'write', exam: bank }); } continue; }
+      const m = /^([a-z]+\/\d{2}):(.+)$/.exec(qid), skill = m ? P.lessons[m[1]]?.quiz?.[m[2]] : P.items[qid]?.skill;
+      if (skill) out.push({ skill, at, ok: r.status === 'correct', how: 'pick', exam: bank });
+      continue;
+    }
     if (e.checks) { for (const c of r.checks || []) if (e.checks[c.id]) out.push({ skill: e.checks[c.id], at, ok: !!c.ok, how: 'write', exam: bank }); }
     else for (const skill of e.skills || []) out.push({ skill, at, ok: r.status === 'correct', how: 'pick', exam: bank });
   }
@@ -204,9 +214,36 @@ export async function home(token, { extra = false, lesson = '' } = {}, now = Dat
   const game = kit.achievements(c.P, { answers, now, tz: TZ_HOURS });
   return {
     course: { id: c.P.id, title: c.P.title, dailyMinutes: c.P.daily.minutes },
-    summary: q.summary, today: q.today, ...(q.lesson ? { lesson: q.lesson } : {}),
+    summary: q.summary, today: q.today, ...(q.lesson ? { lesson: q.lesson } : { testing: await testingOf(c, token).catch(() => null) }),
     game: { streak: game.streak, earned: game.earned, catalog: game.catalog, rating: await ratingOf(c, now) },
   };
+}
+
+// Подготовка к тестированию (28.11, Кирилл: «Тогда они будут знать, как готовиться и у них будет тренажер»; SPEC.md §7.25).
+// Тестирование группы, которое она ещё не писала, когда до него 3 урока или меньше: что в нём будет и тесты пройденных уроков
+// для повторения — вопросы тестирования берутся из них. Сначала уроки, где у ученика меньше всего верных; тест не пройден — первым.
+// Тест урока старого образца — страница /quiz/ по ссылке группы, нового — режим урока в тренажёре. Рано или всё написано: null
+async function testingOf(c, token) {
+  const P = c.P, passed = new Set(c.taught);
+  const written = new Set((await (await getDb()).all("SELECT block FROM exam_sessions WHERE group_id = ? AND status = 'closed'", [c.group.id])).map((r) => r.block));
+  // ближайшее тестирование: первое, у которого пройдены не все уроки; 3 урока или меньше до него — оно. Только что законченное
+  // (все уроки пройдены), пока группа не начала уроки следующего, — тоже оно, если его ещё не писали
+  const list = Object.entries(P.exams || {}), k = list.findIndex(([, x]) => x.lessons.some((l) => !passed.has(l)));
+  const leftOf = (x) => x.lessons.filter((l) => !passed.has(l)).length;
+  const up = k >= 0 ? list[k] : null, prev = k > 0 ? list[k - 1] : k < 0 ? list.at(-1) : null;
+  const [id, e] = up && leftOf(up[1]) <= 3 && !written.has(up[0]) ? up
+    : prev && !written.has(prev[0]) && (!up || leftOf(up[1]) === up[1].lessons.length) ? prev : [];
+  if (!e) return null;
+  const left = leftOf(e);
+  const rule = { questions: 30, questionMin: 2, tasks: 2, taskMin: 10, ...(P.testing || {}) }; // как в server/services/kit-exams.js
+  const fresh = e.lessons.flatMap((l) => [l, ...(P.stretch || []).filter((x) => x.after === l).flatMap((x) => x.lessons)]);
+  const res = new Map(((await personalReport(token).catch(() => null))?.lessons || []).map((l) => [l.lessonId, l.test]));
+  const links = new Map((await passedLinks(c.group.id)).map((x) => [x.lesson, x.code]));
+  const lessons = [...fresh, ...e.again].filter((l) => passed.has(l) && P.lessons[l]).map((l) => {
+    const L = P.lessons[l], own = !(L.legacy || L.deck);
+    return { id: l, name: L.name, title: L.title, best: res.get(l)?.best ?? null, test: own ? `#/train/${l}` : links.has(l) ? `/quiz/?lesson=${l}&g=${links.get(l)}` : null };
+  }).sort((a, b) => (a.best ?? -1) - (b.best ?? -1));
+  return { id, title: e.title, left, minutes: rule.questions * rule.questionMin + rule.tasks * rule.taskMin, questions: rule.questions, tasks: rule.tasks, lessons };
 }
 
 // Ответ на упражнение: проверка, объяснение, новое состояние навыка и что дальше

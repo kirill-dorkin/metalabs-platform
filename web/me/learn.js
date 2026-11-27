@@ -211,10 +211,23 @@ function finish() {
     ${rating(g.rating)}</section>`;
 }
 
+// Подготовка к тестированию (28.11, SPEC.md §7.25): что будет в тестировании и тесты пройденных уроков — вопросы тестирования из них.
+// Под упражнением: тренировка остаётся главным действием экрана. Первые 5 уроков видны, остальные — «Ещё N»
+function testingHtml(x) {
+  if (!x) return '';
+  const row = (l) => `<li>${l.test ? `<a href="${esc(l.test)}"${l.test.startsWith('#') ? '' : ' target="_blank" rel="noopener"'}>${esc(l.name)}. ${esc(l.title)}</a>` : `<span>${esc(l.name)}. ${esc(l.title)}</span>`}<em>${l.best === null ? 'тест не пройден' : 'лучший результат ' + l.best + '%'}</em></li>`;
+  return `<section class="tr-card tr-exam" id="trExam"><span class="me-cap">${x.left ? `Тестирование через ${x.left} ${plural(x.left, 'урок', 'урока', 'уроков')}` : 'Тестирование: уроки пройдены, оно может быть на любом занятии'}</span>
+    <h2 class="tr-task">${esc(x.title)}</h2>
+    <p class="me-hint">${x.minutes} минут: ${x.questions} ${plural(x.questions, 'вопрос', 'вопроса', 'вопросов')} из тестов уроков, которые вы прошли, и ${x.tasks} ${plural(x.tasks, 'задача', 'задачи', 'задач')} на код по их темам. У каждого свой набор.</p>
+    <p class="me-hint"><b>Как готовиться:</b> пройдите ещё раз тесты уроков, вопросы тестирования берутся из них. Начните сверху: там уроки, где у вас меньше всего верных.</p>
+    <ol class="tr-exam-list">${x.lessons.slice(0, 5).map(row).join('')}</ol>
+    ${x.lessons.length > 5 ? `<details class="tr-exam-more"><summary>Ещё ${x.lessons.length - 5} ${plural(x.lessons.length - 5, 'урок', 'урока', 'уроков')}</summary><ol class="tr-exam-list">${x.lessons.slice(5).map(row).join('')}</ol></details>` : ''}</section>`;
+}
+
 export function trainHtml() {
   if (!D) return `<h1 class="sr">Тренажёр</h1><p class="me-hint tr-wait">${fail ? esc(fail) : 'Загружаю упражнения…'}</p>`;
   const it = cur();
-  return `<h1 class="sr">Тренажёр</h1>${io.look ? '<p class="me-hint tr-wait">Это просмотр кабинета: ответы здесь не проверяются и не сохраняются.</p>' : ''}${gate && !res ? gateCard() : it ? exercise(it) : finish()}`;
+  return `<h1 class="sr">Тренажёр</h1>${io.look ? '<p class="me-hint tr-wait">Это просмотр кабинета: ответы здесь не проверяются и не сохраняются.</p>' : ''}${gate && !res ? gateCard() : it ? exercise(it) : finish()}${D.lesson ? '' : testingHtml(D.testing)}`;
 }
 
 // ───────── «Навыки»: что умею, что пора подтвердить, до какого дня навык годен

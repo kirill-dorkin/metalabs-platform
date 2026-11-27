@@ -69,6 +69,24 @@ test('тренировка: на сегодня новые навыки прой
   } finally { server.close(); }
 });
 
+// 28.11 (Кирилл: «Тогда они будут знать, как готовиться и у них будет тренажер»; SPEC.md §7.25): за 3 урока до тестирования
+// тренажёр говорит, что в нём будет, и даёт тесты пройденных уроков для повторения — вопросы тестирования из них
+test('тренажёр: подготовка к тестированию за 3 урока до него — что будет и тесты пройденных уроков; написали — подготовки нет', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g, token } = await setup(call);
+    const d = (await call('GET', `/api/me/${token}/learn`, undefined, stu)).data;
+    assert.deepEqual([d.testing.id, d.testing.left, d.testing.questions, d.testing.tasks, d.testing.minutes], ['t1', 1, 30, 2, 80], 'до тестирования один урок');
+    assert.deepEqual(d.testing.lessons.map((l) => l.id), ['js/13', 'js/14'], 'тесты пройденных уроков тестирования; урок 15 ещё не пройден');
+    assert.ok(d.testing.lessons.every((l) => 'test' in l && l.best === null), 'тест не пройден — результата нет');
+    assert.equal((await call('GET', `/api/me/${token}/learn?lesson=js/14`, undefined, stu)).data.testing, undefined, 'в режиме урока подготовки нет');
+    const db = await getDb();
+    await db.run("INSERT INTO exam_sessions (id, title, code, status, duration_min, roster, created_at, block, variants, group_id, roster_frozen, open_until) VALUES (?, ?, ?, 'closed', 80, '[]', ?, 't1', 0, ?, 1, NULL)",
+      ['kit-written', 'Тестирование написано', '900001', Date.now(), g.id]);
+    assert.equal((await call('GET', `/api/me/${token}/learn`, undefined, stu)).data.testing, null, 'тестирование написано: подготовки нет');
+  } finally { server.close(); }
+});
+
 test('ответ: ошибка → «не получается» и объяснение; повтор в тот же день не подтверждает; другое упражнение подтверждает', async () => {
   const { call, server } = await startServer();
   try {

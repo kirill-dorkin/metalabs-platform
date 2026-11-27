@@ -56,7 +56,7 @@ export function renderPdf(stats) {
   doc.moveDown(0.4);
   h1('Отчёт о результатах тестирования');
   para(`${stats.session.title}`, { bold: true, size: 11 });
-  para(`Итоговый тест блока ${stats.exam.block} «${stats.exam.title}»${stats.exam.about ? `: ${stats.exam.about}` : ''} (${stats.exam.lessons}). ${stats.bank.questions} вопросов + ${stats.bank.practice} практических заданий, ${stats.bank.points} баллов, лимит ${stats.session.durationMin} мин.`, { color: C.muted, size: 9 });
+  para(`Итоговый тест блока ${stats.exam.block} «${stats.exam.title}»${stats.exam.about ? `: ${stats.exam.about}` : ''} (${stats.exam.lessons}). ${stats.bank.sample ? `У каждого ученика свои ${stats.bank.sample.questions} вопросов из тестов пройденных уроков и ${stats.bank.sample.tasks} задачи на код, ${stats.bank.sample.points} баллов` : `${stats.bank.questions} вопросов + ${stats.bank.practice} практических заданий, ${stats.bank.points} баллов`}, лимит ${stats.session.durationMin} мин.`, { color: C.muted, size: 9 });
   const firstStart = Math.min(...stats.students.map((s) => s.startedAt).filter(Boolean));
   para(`Дата проведения: ${Number.isFinite(firstStart) ? fmtDate(firstStart, false) : fmtDate(stats.session.createdAt, false)} · отчёт сформирован ${fmtDate(Date.now())} (${TZ})`, { color: C.muted, size: 9 });
   if (stats.inProgressCount) para(`Внимание: ${stats.inProgressCount} учеников ещё проходят тест — данные предварительные.`, { color: C.bad, bold: true, size: 9 });
@@ -337,9 +337,10 @@ export function renderPdf(stats) {
   // ── Методика
   h2('Как считались результаты');
   const method = [
+    stats.bank.sample ? `Тест собран из тестов уроков: у каждого ученика свои ${stats.bank.sample.questions} вопросов поровну с уроков, которые прошла группа (1 балл за вопрос), и ${stats.bank.sample.tasks} задачи на код по пройденным темам (по ${stats.bank.sample.taskPoints} баллов, каждый критерий — равная доля). Всего ${stats.bank.sample.points} баллов, охвачены ${stats.exam.lessons}.` :
     `Тест построен от простого к сложному: ${stats.bank.perLevel[1]} вопросов на базовые понятия (1 балл), ${stats.bank.perLevel[2]} — на чтение кода (2 балла), ${stats.bank.perLevel[3]} — на анализ и поиск ошибок (3 балла), ${stats.bank.perLevel[4]} практических заданий с написанием кода (по 10 баллов). Всего ${stats.bank.points} баллов, охвачены ${stats.exam.lessons}.`,
     'Проверка автоматическая и одинаковая для всех. В вопросах с несколькими ответами каждый лишний выбранный вариант снимает столько же, сколько даёт верный, — угадывание «всё подряд» не приносит баллов. В заданиях на порядок случайная расстановка оценивается в 0.',
-    'Практические задания проверяются по списку критериев (каждый — равная доля 10 баллов): разбирается написанный учеником HTML и CSS, вычисляется итоговое значение свойств с учётом специфичности, порядка правил и @media.',
+    stats.bank.sample ? 'Задачи на код проверяются по списку критериев: код ученика разбирается или выполняется в песочнице, каждый критерий проверяется отдельно.' : 'Практические задания проверяются по списку критериев (каждый — равная доля 10 баллов): разбирается написанный учеником HTML и CSS, вычисляется итоговое значение свойств с учётом специфичности, порядка правил и @media.',
     `Каждому ученику вопросы внутри части и варианты ответов перемешаны, правильные ответы не передаются в браузер. Время ограничено таймером на сервере (${stats.session.durationMin} мин): по его истечении тест закрывается автоматически, засчитываются сохранённые ответы.`,
     'Вход — по общему коду группы и ФИО ученика как в паспорте. Ученики из списка группы, не прошедшие тест, получают статус «не сдавал». Повторная попытка невозможна.',
     `Каждый вопрос и каждый критерий практики привязан к конкретному навыку (${stats.exam.skills} навыков по ${stats.exam.topics} урокам). Процент по навыку показывает, что именно нужно повторить; отдельно считаются теория (вопросы) и применение (код).`,

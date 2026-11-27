@@ -21,7 +21,8 @@ export async function renderHome() {
   const course = fresh.filter((b) => b.kit), full = fresh.filter((b) => !b.kit);
   const tile = (b) => `<button type="button" role="radio" class="ex-block${b.id === bid ? ' on' : ''}" aria-checked="${b.id === bid}" data-b="${b.id}">
           <span class="ex-bn">${b.kit ? esc(b.title.split('. ')[0]) : 'Блок ' + b.block}</span><b>${esc(b.kit ? b.title.replace(/^[^.]+\.\s*/, '') : b.title)}</b><span class="muted small">${esc(b.lessons)}</span>
-          <span class="ex-meta">${b.stats.questions} ${plural(b.stats.questions, 'вопрос', 'вопроса', 'вопросов')} · ${b.stats.practice} с кодом · ${b.duration} мин</span><span class="ex-st"></span></button>`;
+          <span class="ex-meta">${b.sample ? `${b.sample.questions} ${plural(b.sample.questions, 'вопрос', 'вопроса', 'вопросов')} из тестов уроков · ${b.sample.tasks} ${plural(b.sample.tasks, 'задача', 'задачи', 'задач')} на код` : `${b.stats.questions} ${plural(b.stats.questions, 'вопрос', 'вопроса', 'вопросов')} · ${b.stats.practice} с кодом`} · ${b.duration} мин</span><span class="ex-st"></span></button>`;
+  // тестирование из тестов уроков (28.11, SPEC.md §7.25): у каждого ученика свой набор — «разные вопросы у соседей» у него всегда
   let bid = store.get('mle_block');
   if (!fresh.some((b) => b.id === bid)) bid = (course.length ? course : fresh)[0]?.id;
 
@@ -121,12 +122,15 @@ export async function renderHome() {
     $('#rosterField').classList.toggle('hidden', !!g);
     f.durationMin.placeholder = String(b.duration);
     const v = $('#variants');
-    v.disabled = !b.stats.reserve;
-    if (!v.dataset.touched) v.checked = !!b.stats.reserve;
+    v.closest('label').hidden = !!b.sample;
+    v.disabled = !!b.sample || !b.stats.reserve;
+    if (b.sample) v.checked = false;
+    else if (!v.dataset.touched) v.checked = !!b.stats.reserve;
     $('#reserveNote').textContent = b.stats.reserve ? `Запасных вопросов: ${b.stats.reserve}.` : 'В этом блоке запасных вопросов нет.';
+    const rule = b.sample ? ` · у каждого ученика свои ${b.sample.questions} ${plural(b.sample.questions, 'вопрос', 'вопроса', 'вопросов')} из тестов пройденных уроков и ${b.sample.tasks} ${plural(b.sample.tasks, 'задача', 'задачи', 'задач')} на код` : '';
     $('#summary').innerHTML = !cur.ok
       ? (cur.open ? `${esc(g.title)}: тест «${esc(b.title)}» уже идёт. <a href="#/exams/s/${cur.open.id}">Открыть его →</a>` : `${esc(g.title)}: «${esc(b.title)}» ещё нельзя — ${esc(cur.text)}. ${b.needs ? 'Тестирование открывается после своих уроков.' : 'Итоговый тест — после всех уроков раздела.'} <a href="#/groups/${g.id}">Программа группы →</a>`)
-      : `${g ? `<b>${esc(g.title)}</b>` : 'Без группы'} · ${b.kit ? '' : `блок ${b.block} `}«${esc(b.title)}» · ${f.durationMin.value || b.duration} мин${v.checked ? ' · разные вопросы у соседей' : ''}. <a href="#/bank/exam/${b.id}">Вопросы и ответы →</a>`;
+      : `${g ? `<b>${esc(g.title)}</b>` : 'Без группы'} · ${b.kit ? '' : `блок ${b.block} `}«${esc(b.title)}» · ${f.durationMin.value || b.duration} мин${rule}${v.checked ? ' · разные вопросы у соседей' : ''}. <a href="#/bank/exam/${b.id}">Вопросы и ответы →</a>`;
   };
   f.addEventListener('click', (e) => {
     const g = e.target.closest('[data-g]'); if (g) { gid = g.dataset.g; store.set('mle_group', gid); pickBlock(); paint(); return; }

@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import { getDb } from '../db.js';
 import { HttpError, parseJson as parse } from '../http.js';
-import { buildLayout, gradeAttempt, prepareAttempt, publicItem, pointsOf, gradeFor, bankStats, uniqueChoices } from '../../engine/exam.js';
+import { buildLayout, sampleLayout, gradeAttempt, prepareAttempt, publicItem, pointsOf, gradeFor, bankStats, uniqueChoices } from '../../engine/exam.js';
 import { EXAMS, examBank, DEFAULT_EXAM } from '../../engine/banks/index.js';
 import { runSandboxAsync } from '../../engine/sandbox/index.js';
 import * as groups from './groups.js';
@@ -23,7 +23,9 @@ function bankById(blockId) {
   return bank;
 }
 // kit: тестирование курса (server/services/kit-exams.js); needs: сколько уроков каждого направления должно быть пройдено
-export const examList = () => EXAMS.map((b) => ({ id: b.id, block: b.block, title: b.title, lessons: b.lessons, tracks: b.tracks, legacy: !!b.legacy, kit: !!b.kit, needs: b.needs || null, stats: bankStats(b), duration: defaultDuration(b) }));
+export const examList = () => EXAMS.map((b) => ({ id: b.id, block: b.block, title: b.title, lessons: b.lessons, tracks: b.tracks, legacy: !!b.legacy, kit: !!b.kit, needs: b.needs || null, stats: bankStats(b),
+  // тестирование из тестов уроков (SPEC.md §7.25): сколько вопросов и задач у каждого ученика и из скольких выбирается
+  sample: b.sample ? { questions: b.sample.questions, tasks: b.sample.tasks, pool: b.active.length, taskPool: b.practice.length } : null, duration: defaultDuration(b) }));
 
 // ─────────────── ФИО
 export function cleanNamePart(s) {
@@ -297,13 +299,27 @@ export async function join({ code, lastName, firstName, middleName, device, conf
     id: attemptId, session_id: s.id, token: id(24), device: dev,
     last_name: name.lastName, first_name: name.firstName, middle_name: name.middleName || null,
     full_name: name.fullName, name_key: key, roster_name: matchRoster(parse(s.roster, []), key), student_id: student?.id ?? null,
-    status: 'ready', created_at: now(), layout: JSON.stringify(buildLayout(bankById(s.block || DEFAULT_EXAM), attemptId, { variants: !!s.variants })),
+    status: 'ready', created_at: now(), layout: JSON.stringify(await layoutFor(s, attemptId)),
     answers: '{}', overrides: '{}', events: JSON.stringify([{ t: now(), type: 'join', ip }]), ip: ip || null, ua: String(ua || '').slice(0, 200),
   };
   await db.run(`INSERT INTO exam_attempts (id, session_id, token, device, last_name, first_name, middle_name, full_name, name_key, roster_name, status, created_at, layout, answers, overrides, events, ip, ua, last_seen, student_id)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   [row.id, row.session_id, row.token, row.device, row.last_name, row.first_name, row.middle_name, row.full_name, row.name_key, row.roster_name, row.status, row.created_at, row.layout, row.answers, row.overrides, row.events, row.ip, row.ua, row.created_at, row.student_id]);
   return { token: row.token };
+}
+
+// Раскладка новой попытки. Тестирование из тестов уроков (bank.sample, SPEC.md §7.25): у каждого ученика свой набор, и только
+// из уроков, которые его группа прошла (нет группы — из всех уроков тестирования); остальные тесты — как раньше
+async function layoutFor(s, attemptId) {
+  const bank = bankById(s.block || DEFAULT_EXAM);
+  if (!bank.sample) return buildLayout(bank, attemptId, { variants: !!s.variants });
+  return sampleLayout(bank, attemptId, { passed: s.group_id ? await passedLessons(s.group_id) : null });
+}
+// уроки, которые группа прошла (включая второй месяц растянутой группы); группы нет или место в программе не задано — null
+export async function passedLessons(groupId) {
+  const { program } = await import('./program.js'); // программа группы тянет за собой трансляции: подключаем по месту
+  const p = await program(groupId).catch(() => null);
+  return p?.set ? new Set(p.tracks.flatMap((t) => t.lessons).filter((l) => l.done).map((l) => l.id)) : null;
 }
 
 export async function startAttempt(token) {
@@ -365,6 +381,8 @@ export async function studentState(token) {
   const base = {
     status: a.status, fullName: a.full_name, sessionTitle: s.title, durationMin: s.duration_min, block: bank.block, blockTitle: bank.title,
     serverNow: now(), startedAt: a.started_at, deadlineAt: a.deadline_at, finishedAt: a.finished_at, finishReason: a.finish_reason,
+    // тестирование из тестов уроков (SPEC.md §7.25): две части — вопросы тестов уроков и задачи на код
+    ...(bank.sample ? { parts: SAMPLE_PARTS } : {}),
   };
   const layout = parse(a.layout, { items: [] });
   if (a.status === 'ready') {
@@ -416,6 +434,10 @@ function buildReview(bank, a, layout, answers, showAnswers) {
   return { showAnswers, percent: result.percent, total: result.total, max: result.max, grade: gradeFor(result.percent).label, topics, weak, items };
 }
 
+const SAMPLE_PARTS = {
+  1: { title: 'Вопросы', long: 'Часть 1 · Вопросы по урокам', hint: 'из тестов пройденных уроков' },
+  4: { title: 'Задачи', long: 'Часть 2 · Задачи на код', hint: 'пишем код сами' },
+};
 function overview(bank, layout) {
   const parts = {};
   for (const e of layout.items) {
@@ -646,6 +668,7 @@ export function bankView(blockId) {
   });
   return {
     id: bank.id, block: bank.block, title: bank.title, topics: bank.topics, levels: bank.levels, stats: bankStats(bank),
+    ...(bank.sample ? { sample: { questions: bank.sample.questions, tasks: bank.sample.tasks } } : {}), // тестирование из тестов уроков: сколько из запаса получает ученик
     questions: bank.questions.map(view),
     practice: bank.practice.map((p) => ({ id: p.id, title: p.title, text: p.text, mode: p.mode, topic: p.topic, minutes: p.minutes, points: pointsOf(p), givenHtml: p.givenHtml || null, page: p.page || null, starter: p.starter, requirements: p.checks.map((c) => ({ label: c.label, topic: c.topic })), solution: bank.solutions[p.id] })),
   };

@@ -34,7 +34,8 @@ export function defineExam(spec) {
   return bank;
 }
 
-export const pointsOf = (item) => LEVELS[item.level].points;
+// баллы задания: свои (тестирование из тестов уроков: вопрос 1 балл, задача 5 — по времени 2 и 10 минут) или по части теста
+export const pointsOf = (item) => item.points ?? LEVELS[item.level].points;
 
 // ── детерминированный генератор случайных чисел (одинаковый порядок при перезагрузке)
 function hashString(s) {
@@ -107,6 +108,55 @@ export function buildLayout(bank, seed, { variants = false } = {}) {
   });
   for (const p of bank.practice) entries.push({ id: p.id });
   return { bank: bank.id, version: bank.version, ...(variants ? { variants: true } : {}), items: entries };
+}
+
+// Тестирование из тестов уроков (28.11, Кирилл: «из тестов на каждом уроке и из задач собирался тест… только то, что проходили,
+// и рандомным… 30 вопросов и 2 задания»; SPEC.md §7.25). У каждого ученика свой набор (seed: попытка):
+//   вопросы — поровну с каждого урока, который группа прошла (passed; нет группы — все уроки тестирования); когда у тестирования
+//   есть повторение прошлого раздела (sample.again), на него треть вопросов; внутри урока вопросы случайные; порядок — по урокам;
+//   задачи на код — те, все уроки которых пройдены: первая из новых уроков, остальные из любых пройденных, по возможности
+//   из разных тем. Вопросов или задач меньше, чем нужно, — берутся все, что есть.
+export function sampleLayout(bank, seed, { passed = null } = {}) {
+  const S = bank.sample, rand = rng(seed);
+  const ok = (l) => !passed || passed.has(l);
+  const fresh = S.fresh.filter(ok), again = S.again.filter(ok);
+  const byLesson = new Map();
+  for (const q of bank.active) if (!q.retired && ok(q.topic)) (byLesson.get(q.topic) || byLesson.set(q.topic, []).get(q.topic)).push(q);
+  for (const [l, list] of byLesson) byLesson.set(l, shuffledIndexes(list.length, rand).map((i) => list[i]));
+  // по кругу: в каждом круге по вопросу с урока, уроки круга в случайном порядке (остаток делится случайно, а не первым урокам)
+  const take = (lessons, n) => {
+    const out = [], left = lessons.filter((l) => byLesson.get(l)?.length).map((l) => ({ l, k: 0 }));
+    while (out.length < n && left.length) {
+      for (const i of shuffledIndexes(left.length, rand)) {
+        const x = left[i];
+        if (out.length >= n || x.k >= byLesson.get(x.l).length) continue;
+        out.push(byLesson.get(x.l)[x.k++]);
+      }
+      for (let i = left.length - 1; i >= 0; i--) if (left[i].k >= byLesson.get(left[i].l).length) left.splice(i, 1);
+    }
+    return out;
+  };
+  const size = (ls) => ls.reduce((s, l) => s + (byLesson.get(l)?.length || 0), 0);
+  const nAgain = again.length ? Math.min(size(again), fresh.length ? Math.round(S.questions / 3) : S.questions) : 0;
+  const picked = [...take(fresh, S.questions - nAgain), ...take(again, nAgain)];
+  if (picked.length < S.questions) picked.push(...take(again, S.questions - picked.length).filter((q) => !picked.includes(q))); // новых мало — добрать повторением
+  const order = new Map([...S.fresh, ...S.again].map((l, i) => [l, i]));
+  picked.sort((a, b) => order.get(a.topic) - order.get(b.topic));
+  // задачи: все их уроки (и уроки критериев) пройдены
+  const freshSet = new Set(S.fresh);
+  const can = bank.practice.filter((t) => !t.retired && [...t.lessons, ...(t.needs || [])].every(ok));
+  const pile = shuffledIndexes(can.length, rand).map((i) => can[i]);
+  const tasks = [];
+  const add = (pred) => { const t = pile.find((x) => !tasks.includes(x) && pred(x)); if (t) tasks.push(t); return !!t; };
+  add((t) => t.lessons.some((l) => freshSet.has(l)));
+  while (tasks.length < S.tasks && (add((t) => !tasks.some((x) => x.topic === t.topic)) || add(() => true)));
+  const entries = picked.map((q) => {
+    const e = { id: q.id };
+    if (q.type === 'single' || q.type === 'multi') e.perm = shuffledIndexes(q.options.length, rand);
+    return e;
+  });
+  for (const t of tasks) entries.push({ id: t.id });
+  return { bank: bank.id, version: bank.version, sample: true, items: entries };
 }
 
 // Вопрос в том виде, в каком его видит ученик (без правильных ответов).
@@ -266,7 +316,8 @@ export function gradeAttempt(bank, layout, answers = {}, overrides = {}) {
     let r;
     if (item.type === 'code') {
       r = gradePractice(bank, item, answers[item.id], overrides[item.id]);
-      for (const [t, v] of Object.entries(r.topics)) { byTopic[t].earned += v.earned; byTopic[t].max += v.max; }
+      // тема старой попытки, которой в нынешнем банке нет (тестирование пересобрано из тестов уроков 28.11), заводится по ходу
+      for (const [t, v] of Object.entries(r.topics)) { (byTopic[t] ??= { earned: 0, max: 0 }).earned += v.earned; byTopic[t].max += v.max; }
       for (const [k, v] of Object.entries(r.skills)) addSkill(k, v.earned, v.max, true);
     } else {
       r = gradeQuestion(item, entry, answers[item.id]);
@@ -276,7 +327,7 @@ export function gradeAttempt(bank, layout, answers = {}, overrides = {}) {
         r.override = overrides[item.id];
         r.status = r.points >= r.max - 1e-9 ? 'correct' : r.points > 0 ? 'partial' : 'wrong';
       }
-      byTopic[item.topic].earned += r.points;
+      (byTopic[item.topic] ??= { earned: 0, max: 0 }).earned += r.points;
       byTopic[item.topic].max += r.max;
       const sk = bank.skillsOfQuestion(item.id);
       r.skills = sk;

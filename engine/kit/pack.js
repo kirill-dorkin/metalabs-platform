@@ -59,6 +59,7 @@ export function compile(source, opts = {}) {
     // занятием фигня»). В карту курса и в total они не входят: обычный путь от них не длиннее
     ...(course.stretch?.length ? { stretch: course.stretch.map((s) => ({ after: s.after, lessons: expandAll(s.lessons) })) } : {}),
     ...(course.tools ? { tools: course.tools } : {}), // чем ученики делают задания практики
+    ...(course.testing ? { testing: course.testing } : {}), // правило тестирования: сколько вопросов и задач, минут на каждое (SPEC.md §7.25)
     ...(src.pool ? { pool: src.pool } : {}),
   };
   return { pack, issues };

@@ -1450,6 +1450,24 @@ ui('страница группы: без пересылки данных; уч�
   assert.deepEqual(errors(), []);
 });
 
+// 28.11 (Кирилл: «Тогда они будут знать, как готовиться и у них будет тренажер»; SPEC.md §7.25): группа прошла уроки тестирования —
+// в тренажёре ученика блок: что будет в тестировании и тесты пройденных уроков ссылками, сначала слабые; в окне 370 без прокрутки вбок
+ui('тренажёр: подготовка к тестированию — что в нём будет и тесты пройденных уроков ссылками; окно 370', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI подготовка', students: 'Тестов Тимур', position: 'js/13' });
+  const link = await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {});
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });
+  try {
+    await open(link.path + '#/train', { teacher: false });
+    assert.ok(await waitFor('document.querySelector("#trExam")', 10000), 'блок подготовки в тренажёре');
+    assert.equal(await evaluate('document.querySelector("#trExam h2").innerText'), 'Тестирование 3. JavaScript, уроки 1–12');
+    assert.match(await evaluate('document.querySelector("#trExam").innerText'), /80 минут: 30 вопросов из тестов уроков, которые вы прошли, и 2 задачи на код по их темам/);
+    assert.equal(await evaluate('document.querySelectorAll("#trExam .tr-exam-list li").length'), 12, 'двенадцать уроков: пять видно, семь под «Ещё»');
+    assert.ok(await evaluate('[...document.querySelectorAll("#trExam .tr-exam-list a")].every((a) => /^\\/quiz\\/\\?lesson=js\\/\\d{2}&g=/.test(a.getAttribute("href")))'), 'названия ведут на тесты уроков');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'без прокрутки вбок');
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  assert.deepEqual(errors(), []);
+});
+
 // 20.11 (docs/UX.md, К5): обратимое — без вопроса «вы уверены?», но с «Вернуть» во всплывающем сообщении
 ui('убрать ученика из группы — сразу, с «Вернуть»; «Вернуть» — снова в списке', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI вернуть', students: 'Возвратов Влад\nОстаев Олег', position: 'js/14' });
@@ -1530,7 +1548,11 @@ ui('итоговое тестирование: первыми семь тест�
   const tiles = await evaluate("[...document.querySelectorAll('#createForm .ex-step > .ex-body > .ex-blocks .ex-block')].map((b) => [b.querySelector('.ex-bn').textContent, b.querySelector('b').textContent, b.querySelector('.ex-meta').textContent])");
   assert.deepEqual(tiles.map((t) => t[0]), [1, 2, 3, 4, 5, 6, 7].map((n) => 'Тестирование ' + n));
   assert.deepEqual(tiles.map((t) => t[1]), ['HTML&CSS', 'Git и GitHub + HTML&CSS', 'JavaScript, уроки 1–12', 'JavaScript, уроки 13–24', 'TypeScript + JavaScript', 'React', 'Node.js и NestJS']);
-  assert.ok(tiles.every((t) => /· 80 мин$/.test(t[2]) && /^3\d|^4\d/.test(t[2])), 'у каждого: 30–45 вопросов и 80 минут: ' + tiles.map((t) => t[2]).join(' | '));
+  // 28.11 (Кирилл: «30 вопросов и 2 задание… 80 минут»; SPEC.md §7.25): на плитке правило, а не весь запас тестирования
+  assert.ok(tiles.every((t) => t[2] === '30 вопросов из тестов уроков · 2 задачи на код · 80 мин'), 'у каждого: 30 вопросов, 2 задачи, 80 минут: ' + tiles.map((t) => t[2]).join(' | '));
+  // у каждого ученика свой набор: «разные вопросы у соседей» у тестирования не выбирают; в итоге сказано правило
+  assert.ok(await evaluate("document.querySelector('#variants').closest('label').hidden && !document.querySelector('#variants').checked"), 'галочки «разные вопросы» у тестирования нет');
+  assert.match(await evaluate("document.querySelector('#summary').innerText"), /у каждого ученика свои 30 вопросов из тестов пройденных уроков и 2 задачи на код/);
   const full = await evaluate("({ open: document.querySelector('#fullTests').open, names: [...document.querySelectorAll('#fullTests .ex-block b')].map((b) => b.textContent) })");
   assert.equal(full.open, false, 'полные тесты разделов свёрнуты');
   assert.deepEqual(full.names.slice(0, 2), ['HTML&CSS', 'Git & GitHub']);

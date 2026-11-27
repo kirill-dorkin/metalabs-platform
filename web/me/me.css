@@ -579,3 +579,14 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 @media (max-width: 480px) { .tr-card { padding: 16px; } .tr-code { padding: 12px; font-size: 13px; } .tr-line { padding: 6px 10px; font-size: 13px; } .tr-row { padding: 6px 10px; } .tr-row code { font-size: 13px; } }
 @media (hover: hover) and (pointer: fine) { :is(.tr-opt, .tr-line, .tr-chip, .tr-key):hover:not(:disabled, [aria-checked="true"]) { background: var(--surface-2); } .tr-sum:hover em { text-decoration: underline; } }
 @media (prefers-reduced-motion: reduce) { .tr-res, .tr-bar i, .tr-key { transition: none; } :is(.tr-opt, .tr-line, .tr-chip, .tr-gap, .tr-key, .tr-row):active { transform: none; } }
+
+/* подготовка к тестированию в тренажёре (28.11, SPEC.md §7.25): уроки строками — название слева, лучший результат теста справа */
+.tr-exam { margin-top: 16px; }
+.tr-exam-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.tr-exam-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--line); }
+.tr-exam-list li:first-child { border-top: 0; }
+.tr-exam-list a { color: var(--brand-text); font-weight: 600; text-decoration: none; } /* цвет ссылки: по названию открывается тест урока */
+.tr-exam-list a:hover { text-decoration: underline; }
+.tr-exam-list em { color: var(--muted); font-style: normal; font-size: 13px; white-space: nowrap; }
+.tr-exam-more > summary { min-height: 44px; display: flex; align-items: center; color: var(--brand-text); font-weight: 600; cursor: pointer; }
+@media (max-width: 420px) { .tr-exam-list li { grid-template-columns: minmax(0, 1fr); } }

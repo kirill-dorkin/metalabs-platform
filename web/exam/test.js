@@ -7,6 +7,8 @@ const LEVEL = {
   4: { title: 'Практика', long: 'Часть 4 · Практика', hint: 'пишем код сами' },
 };
 const KEYS = 'ABCDEFGH';
+// подписи частей: у тестирования из тестов уроков свои (сервер присылает parts), у остальных тестов — по уровням
+const lv = (l) => S.state?.parts?.[l] || LEVEL[l];
 
 const ls = store;
 
@@ -56,13 +58,13 @@ function renderIntro() {
   const parts = (st.overview || []).sort((x, y) => x.level - y.level);
   const total = parts.reduce((n, p) => n + p.count, 0);
   const first = st.fullName.split(' ')[1] || st.fullName;
-  const route = parts.map((p) => `${esc(LEVEL[p.level].title.toLowerCase())} <b>${p.count}</b>`).join(' → ');
+  const route = parts.map((p) => `${esc(lv(p.level).title.toLowerCase())} <b>${p.count}</b>`).join(' → ');
   app.innerHTML = `<div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
     <main class="stage"><div class="stage-inner q-enter" style="max-width:860px">
       <div>
         <span class="eyebrow">Итоговый тест · ${esc(st.sessionTitle)}</span>
         <h1 class="display">${esc(first)},<br><span class="accent">готовы начать?</span></h1>
-        <p class="lead" style="margin-top:18px">${total} заданий за&nbsp;${st.durationMin} минут: ${route}.</p>
+        <p class="lead" style="margin-top:18px">${total} ${plural(total, "задание", "задания", "заданий")} за&nbsp;${st.durationMin} минут: ${route}.</p>
       </div>
       <div class="instruction-rows">
         <div><span class="step-num">01</span><p>Таймер стартует после «Начать» и&nbsp;<b>не останавливается</b>, даже если закрыть вкладку.</p></div>
@@ -124,7 +126,7 @@ function renderShell() {
         <div class="bar"><div class="bg-good" id="progressBar" style="width:0"></div></div>
       </div>
       <div class="qnav-body" id="qnavBody">
-        ${Object.entries(byLevel).map(([lvl, idxs]) => `<div class="qnav-part"><h4>${esc(LEVEL[lvl].long.replace(' · ', ' '))}<span data-part="${lvl}"></span></h4>
+        ${Object.entries(byLevel).map(([lvl, idxs]) => `<div class="qnav-part"><h4>${esc(lv(lvl).long.replace(' · ', ' '))}<span data-part="${lvl}"></span></h4>
           <div class="qnav-grid">${idxs.map((i) => {
             const q = S.items[i];
             return q.type === 'code'
@@ -282,7 +284,7 @@ async function save() {
 
 // ───────────────────────── Вопросы
 function eyebrowHtml(q) {
-  return `<span class="eyebrow">Вопрос ${q.n} <span class="dim">/ ${esc(LEVEL[q.level].long.split(' · ')[1])} · урок ${lessonOf(q)} · ${q.points} ${plural(q.points, 'балл', 'балла', 'баллов')}</span></span>`;
+  return `<span class="eyebrow">Вопрос ${q.n} <span class="dim">/ ${esc(lv(q.level).long.split(' · ')[1])} · урок ${lessonOf(q)} · ${q.points} ${plural(q.points, 'балл', 'балла', 'баллов')}</span></span>`;
 }
 
 const looksLikeCode = (s) => /^\s*(<|[.#*]?[a-z-]+\s*\{|git\s|[a-z-]+:\s)/i.test(s) || /^[<.#]/.test(s) || /^[a-z-]+: [^ ]+;?$/.test(s);
@@ -431,7 +433,7 @@ function renderPractice(q, host) {
   const k = S.items.filter((x) => x.type === 'code').indexOf(q) + 1;
   host.className = 'stage-inner top q-enter';
   host.innerHTML = `<div>
-      <span class="eyebrow">Практика ${k} / ${S.items.filter((x) => x.type === 'code').length} <span class="dim">· урок ${lessonOf(q)} · ~${q.minutes} мин · 10 баллов</span></span>
+      <span class="eyebrow">Практика ${k} / ${S.items.filter((x) => x.type === 'code').length} <span class="dim">· урок ${lessonOf(q)} · ~${q.minutes} мин · ${q.points} ${plural(q.points, "балл", "балла", "баллов")}</span></span>
       <h2 class="title">${esc(q.title)}</h2>
       <p class="lead" style="margin-top:12px">${rich(q.text)}</p>
     </div>
@@ -496,7 +498,7 @@ function renderCodePractice(q, host) {
   const pageDoc = (html) => `<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>body{font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;margin:16px;color:#20231d;line-height:1.45}button{font:inherit;padding:4px 10px;margin:2px}.active{outline:2px solid #6aa400}.error{color:#c8364a}</style></head><body>${html}</body></html>`;
   host.className = 'stage-inner top q-enter';
   host.innerHTML = `<div>
-      <span class="eyebrow">Практика ${k} / ${total} <span class="dim">· урок ${esc(String(lessonOf(q)))} · ~${q.minutes} мин · 10 баллов</span></span>
+      <span class="eyebrow">Практика ${k} / ${total} <span class="dim">· урок ${esc(String(lessonOf(q)))} · ~${q.minutes} мин · ${q.points} ${plural(q.points, "балл", "балла", "баллов")}</span></span>
       <h2 class="title">${esc(q.title)}</h2>
       <p class="lead" style="margin-top:12px">${rich(q.text)}</p>
     </div>

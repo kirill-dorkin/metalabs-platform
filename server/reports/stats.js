@@ -178,7 +178,8 @@ export function buildStats(session, attempts) {
 
   return {
     session: { id: session.id, block: bank.id, variants: !!session.variants, title: session.title, code: session.code, status: session.status, durationMin: session.duration_min, createdAt: session.created_at, closedAt: session.closed_at },
-    bank: bankStats(bank),
+    // тестирование из тестов уроков (SPEC.md §7.25): у каждого ученика свои вопросы и задачи из запаса — отчёт говорит правило, а не размер запаса
+    bank: { ...bankStats(bank), ...(bank.sample ? { sample: { questions: bank.sample.questions, tasks: bank.sample.tasks, points: bank.sample.questions + bank.sample.tasks * (bank.sample.taskMin / bank.sample.questionMin), taskPoints: bank.sample.taskMin / bank.sample.questionMin } } : {}) },
     exam: { id: bank.id, block: bank.block, title: bank.title, lessons: bank.lessons, about: bank.about || '', topics: TOPICS.length, skills: Object.keys(SKILLS).length },
     rosterCount: roster.length, counted, finishedCount: students.length, finishedInRoster, outsideRoster, absentCount: absent.length, inProgressCount: inProgress.length, notStartedCount: notStarted.length,
     average: r1(avg(percents)), median: r1(median(percents)), averageWithAbsent: r1(avg(withAbsentZero)),

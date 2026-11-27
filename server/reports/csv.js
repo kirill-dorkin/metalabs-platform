@@ -22,7 +22,7 @@ export function renderCsv(stats, attempts) {
     'Начал', 'Завершил', 'Время, мин', 'Как завершён', 'Уходов со вкладки', 'Вне вкладки, мин', 'Вставок текста', 'Ручных правок',
     ...TOPICS.map((t) => `Урок ${t.lesson}: ${t.title}, %`),
     'База, %', 'Чтение кода, %', 'Анализ, %', 'Практика, %', 'Слабые темы',
-    ...ALL_ITEMS.map((q) => `${q.id} (из ${q.level === 4 ? 10 : q.level})`),
+    ...ALL_ITEMS.map((q) => `${q.id} (из ${q.points ?? (q.level === 4 ? 10 : q.level)})`), // свои баллы у заданий тестирования из тестов уроков
   ];
   const rows = [head];
   const pushStudent = (s, status, rosterName) => {
