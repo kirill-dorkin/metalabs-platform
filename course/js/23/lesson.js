@@ -122,7 +122,7 @@
         code: 'async function load() {\n  return "данные";\n}\nconst result = load();\nconsole.log(typeof result);', question: 'Что выведется?', choices: ['"string"', '"object"', '"undefined"', '"function"'], correct: 1,
         explain: 'Функция с `async` всегда отдаёт Promise — это объект. Чтобы получить «данные», нужен `await`. `fetch` — тоже Promise.', notes: 'Голосование с устройств (кнопка на слайде). 30–70% верных — минута обсудить с соседом и переголосовать.' },
       { self: "Разминка по уроку 12: `filter` отбирает элементы, `map` делает из каждого новое значение.\n\nСегодня так же будем разбирать меню, которое пришло с сервера.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>filter и map</em>', lead: 'Урок 12 — пригодится для данных с сервера.', minutes: 2,
-        code: 'const menu = [\n  { name: "Чай", price: 60 },\n  { name: "Плов", price: 350 },\n];\nconst cheap = menu.filter((d) => d.price < 100).map((d) => d.name);\nconsole.log(cheap);', question: 'Что выведется?', choices: ['["Чай"]', '["Чай", "Плов"]', '[60]', '[]'], correct: 0,
+        code: 'const menu = [\n  { name: "Чай", price: 60 },\n  { name: "Плов", price: 350 },\n];\nconst cheap = menu\n  .filter((d) => d.price < 100)\n  .map((d) => d.name);\nconsole.log(cheap);', question: 'Что выведется?', choices: ['["Чай"]', '["Чай", "Плов"]', '[60]', '[]'], correct: 0,
         explain: '`filter` оставил только Чай (60 меньше 100), `map` взял у него `name`. С данными с сервера — точно так же.', notes: 'Если много ошибок — напомните: filter возвращает объекты, map — то, что вернула стрелка.' },
 
       // ── без кода: откуда данные

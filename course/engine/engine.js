@@ -365,7 +365,9 @@ function codeWindow(code, opts = {}) {
     if (o >= 0 && line.indexOf('*/', o) < 0) { inComment = true; return hl(line.slice(0, o), lang) + tok(line.slice(o), 'comment'); }
     return hl(line, lang);
   };
-  return '<div class="code-window"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(opts.caption || (lang === 'html' ? 'index.html' : lang === 'css' ? 'style.css' : lang === 'sh' ? 'Terminal' : TR.file)) + '</span></div><pre class="code-pre">'
+  // терминал и простой текст (sh) — без номеров строк, как в настоящем терминале: команды узнаются по «$» (27.11, Кирилл про
+  // Git #3: номера окна повторяли ручные «1. 2. 3.», «надо, чтобы понимали, что это команды в терминале»)
+  return '<div class="code-window' + (lang === 'sh' ? ' is-term' : '') + '"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(opts.caption || (lang === 'html' ? 'index.html' : lang === 'css' ? 'style.css' : lang === 'sh' ? 'Terminal' : TR.file)) + '</span></div><pre class="code-pre">'
     + String(code).split('\n').map((line, i) => '<span class="code-line ' + (active.includes(i + 1) ? 'active-line' : '') + (opts.focus && (i + 1 < opts.focus[0] || i + 1 > opts.focus[1]) ? ' dim' : '') + '"><span class="line-no">' + (i + 1) + '</span><span>' + (line ? paint(line) : ' ') + '</span></span>').join('') + '</pre></div>';
 }
 const stepButtons = (idx, total, hint = true) => '<div class="buttons"><button class="secondary" data-action="prev-step" ' + (idx === 0 ? 'disabled' : '') + '>← Шаг назад</button><button class="primary" data-action="next-step" ' + (idx === total - 1 ? 'disabled' : '') + '>Следующий шаг →</button><button class="secondary" data-action="reset-step" title="Сначала">↺</button>' + (hint ? '<span class="key-hint">Пробел — шаг</span>' : '') + '</div>';
@@ -1290,14 +1292,19 @@ const ART = {
     + (o.glass ? '<rect x="129" y="68" width="142" height="34" fill="#ffffff" fill-opacity=".55"/>' + svgT(200, 92, o.glass, { size: 18, w: 800, anchor: 'middle' }) : '')
     + (o.caption ? '<rect x="129" y="179" width="156" height="44" rx="8" style="fill:' + SHADOW + '"/><rect x="122" y="172" width="156" height="44" rx="8" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/>' + svgT(200, 200, o.caption, { size: 16, w: 700, anchor: 'middle' }) : '')
     + '</g></svg>',
-  editor: (o) => { const lines = o.lines || ['let price: number = 250;', 'price = "дорого";'], bad = o.bad || [2, 8, 16], mark = o.ok ? '#2fa77d' : REDC;
+  // 27.11 (Кирилл: «видно на странице» в HTML #2 вылезала за низ окна и за край своей плашки): плашка-подсказка всегда внутри
+  // окна — под последней строкой (не закрывает строки ниже подчёркнутой), шириной по своему тексту и не за правым краем;
+  // при четырёх строках они плотнее, окно ниже растёт под плашку
+  editor: (o) => { const lines = o.lines || ['let price: number = 250;', 'price = "дорого";'], bad = o.bad || [2, 8, 16], mark = o.ok ? '#2fa77d' : REDC, tip = o.tip || 'строка ≠ число';
+    const n = lines.length, gap = n >= 4 ? 30 : 34, y = (i) => (n >= 4 ? 96 : 100) + i * gap;
+    const tw = Math.round(tip.length * 9.2 + 26), tx = Math.min(Math.max(66 + bad[1] * 10.8 - 6, 34), 366 - tw), ty = y(n - 1) + 18, h = Math.max(224, ty + 46) - 28;
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-      + '<rect x="27" y="35" width="356" height="196" rx="16" style="fill:' + SHADOW + '"/><rect x="20" y="28" width="356" height="196" rx="16" fill="' + PAPER + '"/>'
+      + '<rect x="27" y="35" width="356" height="' + h + '" rx="16" style="fill:' + SHADOW + '"/><rect x="20" y="28" width="356" height="' + h + '" rx="16" fill="' + PAPER + '"/>'
       + '<rect x="20" y="28" width="356" height="34" rx="16" fill="#ece8f6"/><rect x="20" y="46" width="356" height="16" fill="#ece8f6"/>'
       + '<circle cx="42" cy="45" r="5" fill="#ef6b6b"/><circle cx="58" cy="45" r="5" fill="#f2b84b"/><circle cx="74" cy="45" r="5" fill="#46c08a"/>'
-      + lines.map((l, i) => svgT(40, 100 + i * 34, (i + 1) + '', { mono: true, size: 16, w: 500, fill: '#9a96ad' }) + svgT(66, 100 + i * 34, l, { mono: true, size: 18, w: 500 })).join('')
-      + wavy(66 + bad[1] * 10.8, 66 + bad[2] * 10.8, 100 + (bad[0] - 1) * 34 + 8, mark)
-      + '<rect x="' + (66 + bad[1] * 10.8 - 6) + '" y="' + (100 + (bad[0] - 1) * 34 + 22) + '" width="168" height="34" rx="8" fill="' + mark + '"/>' + svgT(66 + bad[1] * 10.8 + 6, 100 + (bad[0] - 1) * 34 + 45, o.tip || 'строка ≠ число', { fill: '#fff', size: 16 })
+      + lines.map((l, i) => svgT(40, y(i), (i + 1) + '', { mono: true, size: 16, w: 500, fill: '#9a96ad' }) + svgT(66, y(i), l, { mono: true, size: 18, w: 500 })).join('')
+      + wavy(66 + bad[1] * 10.8, 66 + bad[2] * 10.8, y(bad[0] - 1) + 8, mark)
+      + '<rect x="' + tx + '" y="' + ty + '" width="' + tw + '" height="32" rx="8" fill="' + mark + '"/>' + svgT(tx + 12, ty + 22, tip, { fill: '#fff', size: 16 })
       + '</svg>'; },
 };
 // Перерыв: большой таймер и время, когда продолжаем. Обратный отсчёт видно с любого места в классе; время возвращения нужно тем,
@@ -1678,7 +1685,9 @@ function fitCode() {
   // код во всех карточках «Что вернёт?» — одним размером (по самой длинной), иначе глаз скачет
   const gc = [...stage.querySelectorAll('.guess-card > code')];
   if (gc.length) { const min = Math.min(...gc.map((c) => parseFloat(getComputedStyle(c).fontSize))); gc.forEach((c) => c.style.setProperty('font-size', min + 'px', 'important')); }
-  const preMax = (pre) => (pre.closest('.bugs3') ? 28 : pre.closest('.quiz-right, .bug-col') ? 46 : 40);
+  // код в вопросе не крупнее 34px (27.11, Кирилл про HTML #2 слайд 4: «тоже надо, чтобы хорошо выглядело»): при 46px код
+  // занимал весь экран, а варианты слева в 27px терялись
+  const preMax = (pre) => (pre.closest('.bugs3') ? 28 : pre.closest('.quiz-right') ? 34 : pre.closest('.bug-col') ? 46 : 40);
   const inStack = (pre) => { const st = pre.closest('.code-stack'); return st && st.querySelectorAll('.code-pre').length > 1; };
   stage.querySelectorAll('.code-pre').forEach((pre) => {
     if (inStack(pre)) return; // стопку окон подгоняем ниже — целиком

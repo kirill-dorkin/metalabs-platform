@@ -97,6 +97,9 @@ body.light .code-window{border-color:transparent;box-shadow:0 20px 50px #14161c2
 .code-pre{flex:1;min-height:0;margin:0;padding:26px 30px 26px 0;font:500 30px/1.6 var(--mono);color:#e9ebf3;white-space:pre;overflow:hidden}
 .code-line{display:flex;align-items:baseline;min-height:1.6em;border-left:5px solid transparent}
 .line-no{flex:0 0 2.8em;width:2.8em;text-align:right;padding-right:1em;color:color-mix(in srgb,var(--muted) 85%,var(--code));user-select:none}
+/* терминал и простой текст (lang sh): без номеров строк, как в настоящем терминале (27.11, Git #3) */
+.code-window.is-term .line-no{display:none}
+.code-window.is-term .code-pre{padding-left:1.1em}
 .active-line{background:color-mix(in srgb,var(--accent) 7%,transparent);border-left-color:var(--accent)}
 .dim-line{opacity:.28}
 .token.keyword{color:#c792ea}.token.method{color:#82aaff}.token.string{color:#c3e88d}.token.number{color:#f78c6c}.token.operator{color:#89ddff}.token.comment{color:color-mix(in srgb,var(--muted) 85%,var(--code));font-style:italic}
@@ -3785,7 +3788,23 @@ body.light .kx-m{box-shadow:0 0 0 2px var(--accent)}
 .quiz-question{margin:0;font:800 50px/1.1 var(--sans);letter-spacing:-.03em}
 .m-flow .quiz-grid.plain .quiz-question{font-size:44px}
 /* вопрос с кодом стоит сразу под подписью слайда: заголовка больше нет, по центру по высоте между подписью и вопросом оставалась пустая полоса */
-.quiz-intro+.quiz-grid{align-items:start}
+/* 27.11 (Кирилл: Git #3 слайды 10–11, HTML #2 слайд 4). Вопрос без кода это правило не трогает: раньше оно перебивало
+   растяжку .quiz-grid.plain, и ширина вариантов шла по длине текста (короткие сжимались в левую половину экрана).
+   Вопрос с кодом: колонки одной высоты, варианты тянутся до низа кода и разбора, а не стоят наверху с пустотой под ними;
+   плитка не выше 170px. В столбик на телефоне высота по содержимому, тянуть некуда */
+.quiz-intro+.quiz-grid:not(.plain){align-items:stretch}
+.quiz-grid:not(.plain) .quiz-left .quiz-options{flex:1 1 auto;min-height:0}
+.quiz-grid:not(.plain) .quiz-left .answer-option{flex:1 1 auto;max-height:170px}
+/* короткий код: окно кода тянется до низа вариантов, разбор под ним на одной линии с последним вариантом */
+.quiz-grid:not(.plain) .quiz-right .code-window{flex:1 1 auto}
+.m-flow .quiz-grid:not(.plain) .quiz-right .code-window{flex:none}
+/* «Ответить ещё раз» до ответа не нажать: не показываем, место держим (при ответе ничего не сдвигается). У вопроса с кодом
+   кнопка справа от разбора, как у вопроса без кода: низ разбора совпадает с низом вариантов слева */
+.quiz-after .small-btn.off{visibility:hidden}
+.quiz-right .quiz-after{flex-direction:row;align-items:stretch}
+.quiz-right .quiz-after .feedback{flex:1;align-self:auto;min-width:0}
+.quiz-right .quiz-after .small-btn{flex:none;align-self:center;white-space:nowrap}
+.m-flow .quiz-right .quiz-after{flex-direction:column}
 .quiz-intro+.quiz-grid .quiz-left,.quiz-intro+.quiz-grid .quiz-right{justify-content:flex-start}
 .quiz-grid.plain .quiz-options{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:1fr;gap:16px;flex:1 1 auto;min-height:0;max-height:calc(var(--rows)*230px + (var(--rows) - 1)*16px)}
 .quiz-grid.plain .answer-option{padding:22px 32px;font-size:34px;line-height:1.25}

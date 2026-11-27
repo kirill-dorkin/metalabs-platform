@@ -2466,6 +2466,50 @@ test('обложка: заголовок — тема урока, без опи�
   assert.deepEqual(errors(), []);
 });
 
+// 27.11 (Кирилл, Git #3 слайды 10 и 11: «доработай визуал, чтобы в презентациях таких проблем не было»): у вопроса без кода
+// ширина вариантов шла по длине текста — короткие ответы сжимались в левую половину экрана, длинные вставали во всю ширину.
+// Проверка на широком экране: в каждом таком вопросе нескольких уроков варианты и рамка разбора во всю ширину слайда
+test('вопросы на широком экране: без кода — варианты и разбор во всю ширину; с кодом — низ вариантов на линии разбора', { skip: !CHROME && 'нет Chrome' }, async () => {
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+  try {
+    const bad = [];
+    let quizzes = 0, codeQuizzes = 0;
+    for (const lesson of ['git/03', 'htmlx/14', 'htmlx/16']) { // в них вопросы без кода с короткими (Git #3 #10) и длинными ответами
+      await open('/kit/?l=' + lesson);
+      assert.ok(await waitFor('/Слайд 1 из \\d+/.test(document.querySelector(".slide.active")?.getAttribute("aria-label") || "")'), lesson + ': открылась');
+      const r = await evaluate(`(async () => {
+        const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)), out = [];
+        const total = +document.querySelector(".slide.active").getAttribute("aria-label").match(/из (\\d+)/)[1];
+        let seen = 0, codeq = 0;
+        for (let i = 1; i <= total; i++) {
+          location.hash = "#" + i; await sleep(120);
+          const s = document.querySelector(".slide.active"), g = s && s.querySelector(".quiz-grid.plain");
+          // 27.11 (Кирилл про HTML #2 слайд 4): у вопроса с кодом варианты тянутся до низа разбора, «Ответить ещё раз» до ответа не виден
+          const cg = s && s.querySelector(".quiz-grid:not(.plain)");
+          if (cg && cg.querySelector(".quiz-right")) {
+            codeq++;
+            const o = [...cg.querySelectorAll(".answer-option")], lb = o[o.length - 1].getBoundingClientRect().bottom, rb = cg.querySelector(".quiz-after").getBoundingClientRect().bottom;
+            if (Math.abs(lb - rb) > 30) out.push(i + " низ вариантов и разбора: " + Math.round(lb - rb));
+            const off = cg.querySelector(".quiz-after .small-btn.off");
+            if (off && getComputedStyle(off).visibility !== "hidden") out.push(i + " видна кнопка «Ответить ещё раз» до ответа");
+          }
+          if (!g) continue;
+          seen++;
+          const full = s.querySelector(".slide-content").getBoundingClientRect().width;
+          for (const [name, q] of [["вопрос", ".quiz-grid.plain"], ["варианты", ".quiz-options"], ["разбор", ".quiz-after"]]) {
+            const w = s.querySelector(q).getBoundingClientRect().width;
+            if (w < full * 0.97) out.push(i + " " + name + ": " + Math.round(w) + " из " + Math.round(full));
+          }
+        }
+        return { out, seen, codeq }; })()`);
+      bad.push(...r.out.map((x) => lesson + ' #' + x));
+      quizzes += r.seen; codeQuizzes += r.codeq;
+    }
+    assert.ok(quizzes >= 6 && codeQuizzes >= 10, 'проверено вопросов без кода: ' + quizzes + ', с кодом: ' + codeQuizzes);
+    assert.deepEqual(bad, [], 'вопросы без кода во всю ширину, у вопросов с кодом низ вариантов на линии разбора');
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+});
+
 // 25.11 презентация, собранная движком-конструктором (docs/ENGINE-TZ.md, раздел 4): преподаватель открывает /kit/?l=урок и видит
 // урок по формуле «обложка → объяснение → тест → перерыв → практика → итог» в том же виде, что остальные презентации.
 test('презентация урока, собранная движком: первый урок из навыков и HTML #1 листаются целиком, слайды объяснения живые', { skip: !CHROME && 'нет Chrome' }, async () => {
