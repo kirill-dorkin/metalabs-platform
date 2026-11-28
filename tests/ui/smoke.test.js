@@ -656,9 +656,10 @@ ui('главная: идёт урок → «Вернуться к уроку»; 
   assert.deepEqual(await evaluate('[window.__same, document.querySelector("#hdr").dataset.same, document.querySelector(".shell-top").dataset.same]'), [1, '1', '1'], 'без перезагрузки: меню и панель — те же');
   // 21.11 (Кирилл: «все элементы должны стоять правильно и быть выровнены»): сетка — поля окна 24, верх меню = верх поиска,
   // содержимое страницы — ровно по краям верхней панели (от поиска до профиля); на «Группах» и «Программе курса»
+  // правый край — от ширины без полосы прокрутки (28.11: на Linux у Chrome полоса 15 точек, проверка на GitHub видела 39 вместо 24)
   const grid = `(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); const sh = r('.shell'), f = r('.shell-find'), p = r('.shell-tools'), m = document.querySelector('#app main');
     const kids = [...m.children].filter((c) => c.checkVisibility() && c.getBoundingClientRect().height > 0).map((c) => c.getBoundingClientRect());
-    return [sh.left, sh.top, Math.round(f.top - sh.top), Math.round(f.left - sh.right), Math.round(innerWidth - p.right), Math.round(Math.min(...kids.map((k) => k.left)) - f.left), Math.round(p.right - Math.max(...kids.map((k) => k.right)))]; })()`;
+    return [sh.left, sh.top, Math.round(f.top - sh.top), Math.round(f.left - sh.right), Math.round(document.documentElement.clientWidth - p.right), Math.round(Math.min(...kids.map((k) => k.left)) - f.left), Math.round(p.right - Math.max(...kids.map((k) => k.right)))]; })()`;
   if (await evaluate('innerWidth') > 760) {
     assert.deepEqual(await evaluate(grid), [24, 24, 21, 24, 24, 0, 0], '«Группы»: поля, верх, края');
     await tap('[data-nav=program]');
