@@ -598,3 +598,39 @@ test('практика урока: всё время практики у joint, 
     assert.ok(given >= 30, id + ': практике не меньше 30 минут');
   }
 });
+
+// 28.11 (Кирилл: «И что бы такого же качества для повторения после тестирования презентация собиралась»): урок повторения
+// по образцу TypeScript #1. По каждому слабому навыку: слайд с процентом группы, вопрос до объяснения, слайды темы из самого
+// урока (у кода шаги подсветки) и действие класса после; слайды уроков подключаются из их файлов, данные их видов находятся
+test('урок повторения как урок TypeScript #1: у каждого навыка вопрос до, тема из урока и действие после; все слайды на месте', async () => {
+  const vm = await import('node:vm');
+  const { reviewPlan } = await import('../../engine/kit/review.js');
+  const { reviewScriptOf } = await import('../../server/services/learn.js');
+  const STORES = ['guess', 'scene', 'compile', 'run', 'memory', 'tree', 'dom', 'page', 'play', 'belt', 'lab'];
+  for (const exam of Object.keys(pack.exams)) {
+    const ids = pack.exams[exam].lessons.flatMap((l) => pack.lessons[l].skills).filter((id) => !pack.skills[id].extra);
+    const plan = reviewPlan(pack, exam, { results: Object.fromEntries(ids.map((id, i) => [id, { n: 10, ok: (i * 7) % 10 }])) });
+    assert.ok(plan.presentation.blocks.length >= 3, exam + ': есть что повторять');
+    assert.ok(plan.presentation.minutes <= 40, exam + ': объяснение в 40 минутах');
+    const ctx = { window: {} };
+    vm.runInNewContext(reviewScriptOf(pack, plan), ctx, { timeout: 5000 });
+    const L = ctx.window.LESSON, S = L.slides;
+    assert.match(L.title, /^Повторение: /, exam + ': тема на обложке');
+    // блок навыка: от слайда с процентом до следующего
+    const starts = S.map((s, i) => (s.type === 'points' && /^навык \d+ из \d+$/.test(s.tag) ? i : -1)).filter((i) => i >= 0);
+    assert.equal(starts.length, plan.presentation.blocks.length, exam + ': слайд с процентом у каждого навыка');
+    starts.forEach((a, k) => {
+      const part = S.slice(a + 1, starts[k + 1] ?? S.findIndex((s) => s.type === 'task'));
+      const theme = part.findIndex((s) => ['theory', 'cards', 'stage', 'points', 'page', 'compile'].includes(s.type) || L.views[s.type] || (STORES.includes(s.type) && s.type !== 'guess'));
+      const where = `${exam}, ${plan.presentation.blocks[k].skill}`;
+      if (!plan.presentation.blocks[k].taught) return; // у навыка без слайдов объяснения только вопросы (причина в плане)
+      // вопрос до темы есть, если у навыка есть вопрос с выбором или «Как думаете» в уроке (у Node.js #1 «env» нет ни того, ни другого)
+      if (plan.presentation.blocks[k].scenes[0].role === 'hook') assert.ok(theme > 0 && ['quiz', 'guess'].includes(part[0].type), where + ': вопрос до темы');
+      assert.ok(part.slice(theme + 1).some((s) => ['try', 'guess', 'quiz'].includes(s.type)), where + ': действие после темы');
+      // шаги подсветки у слайда темы проверяет course/scripts/lesson-rules.mjs у каждого урока (правило level)
+    });
+    for (const s of S) if (STORES.includes(s.type)) assert.ok(L[s.type]?.[s.demo || 'main'], `${exam}: данные вида ${s.type} «${s.demo}» найдены`);
+    assert.equal(S.at(-2).type, 'task', exam + ': практика по своим ошибкам');
+    assert.ok(L.end.items.every(([t, g]) => t && g), exam + ': в итоге главное по каждому навыку');
+  }
+});

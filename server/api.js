@@ -509,7 +509,7 @@ export function createApi() {
   T.get('/groups/:id/kit/review-deck/:file', wrap(async (req, res) => {
     const m = /^(\w+)\.js$/.exec(req.params.file || '');
     res.type('application/javascript');
-    res.send((m && await learn.reviewDeckScript(req.params.id, m[1], req.query.part)) || 'window.LESSON_ACCESS = { denied: true };');
+    res.send((m && await learn.reviewDeckScript(req.params.id, m[1], req.query.part, `${req.protocol}://${req.get('host')}`)) || 'window.LESSON_ACCESS = { denied: true };');
   }));
   // ?part=2: второй урок повторения (следующие по слабости навыки)
   T.get('/groups/:id/kit/review/:exam', wrap(async (req, res) => res.json(await learn.reviewPlan(req.params.id, req.params.exam, req.query.part))));
