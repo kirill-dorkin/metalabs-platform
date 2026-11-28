@@ -1,0 +1,42 @@
+{
+  "skills": {
+    "header": "Шапка на flex",
+    "self": "Один иначе: align-self",
+    "order": "Порядок: order",
+    "basis": "Стартовая ширина: flex-basis"
+  },
+  "questions": [
+    { "id": "header-spread", "skill": "header", "slide": "header", "type": "single",
+      "text": "Логотип должен стоять у левого края шапки, кнопка у правого. Что написать шапке с display: flex?",
+      "options": ["justify-content: space-between;", "align-items: center;", "flex-direction: column;", "text-align: right;"],
+      "correct": 0, "explain": "space-between раздаёт свободное место между элементами." },
+    { "id": "header-line", "skill": "header", "slide": "header", "type": "single",
+      "text": "Логотип выше кнопки, и они стоят на разной высоте. Что поставит их на одну линию?",
+      "options": ["align-items: center;", "justify-content: center;", "gap: 20px;", "order: 0;"],
+      "correct": 0, "explain": "align-items выравнивает элементы ряда по высоте." },
+    { "id": "self-who", "skill": "self", "slide": "self", "type": "single",
+      "text": "Кому пишут свойство align-self?",
+      "options": ["Одному элементу внутри контейнера", "Контейнеру с display: flex", "Тегу body", "Всем соседям элемента"],
+      "correct": 0, "explain": "align-items пишут контейнеру для всех, align-self одному элементу." },
+    { "id": "self-down", "skill": "self", "slide": "self", "type": "single",
+      "text": "Все элементы шапки по центру. Что написать меню, чтобы оно встало у нижнего края?",
+      "options": ["align-self: flex-end;", "align-items: flex-end;", "justify-content: flex-end;", "order: 1;"],
+      "correct": 0, "explain": "flex-end прижимает элемент к нижнему краю ряда." },
+    { "id": "order-first", "skill": "order", "slide": "order", "type": "single",
+      "text": "Одному элементу задали order: -1, у остальных ничего. Где он окажется?",
+      "options": ["Первым", "Последним", "Посередине", "Исчезнет"],
+      "correct": 0, "explain": "У остальных order 0, а -1 меньше нуля." },
+    { "id": "order-html", "skill": "order", "slide": "order", "type": "single",
+      "text": "Кнопке задали order: 1, и на экране она стала последней. Что стало в файле index.html?",
+      "options": ["Ничего: теги на прежних местах", "Тег кнопки переехал в конец", "Тег кнопки удалился", "Появился новый тег"],
+      "correct": 0, "explain": "order меняет только порядок на экране." },
+    { "id": "basis-shrink", "skill": "basis", "slide": "basis", "type": "single",
+      "text": "Логотип сжимается на узком экране. Что ему написать?",
+      "options": ["flex-shrink: 0;", "flex-grow: 1;", "order: 0;", "align-self: center;"],
+      "correct": 0, "explain": "flex-shrink: 0 запрещает элементу сжиматься." },
+    { "id": "basis-what", "skill": "basis", "slide": "basis", "type": "single",
+      "text": "Что задаёт flex-basis: 200px?",
+      "options": ["Стартовую ширину элемента в ряду", "Отступ между элементами", "Высоту ряда", "Порядок элемента"],
+      "correct": 0, "explain": "С этой ширины элемент начинает, дальше flex растягивает или сжимает его." }
+  ]
+}

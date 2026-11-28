@@ -1,0 +1,4 @@
+страница: grid · области: "head head" "main side"
+шапка: head · разделы: main · колонка: side
+карточки: grid · колонки: repeat(auto-fit, minmax(220px, 1fr))
+галерея: repeat(3, 1fr) · фото: cover

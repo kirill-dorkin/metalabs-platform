@@ -1327,6 +1327,62 @@ const ART = {
       + wavy(66 + bad[1] * 10.8, 66 + bad[2] * 10.8, y(bad[0] - 1) + 8, mark)
       + '<rect x="' + tx + '" y="' + ty + '" width="' + tw + '" height="32" rx="8" fill="' + mark + '"/>' + svgT(tx + 12, ty + 22, tip, { fill: '#fff', size: 16 })
       + '</svg>'; },
+  // ───── HTML&CSS #18–21 второго месяца (28.11)
+  // ниша полки (HTML&CSS #18 «Шапка сайта на flex»): вещи стоят в ряд, пунктир показывает свободное место; spread — место
+  // между вещами (space-between), иначе они слиплись у левого края и место справа; low — номер вещи (с 0), которая стоит
+  // у нижнего края (align-self), остальные по центру; mark — номер вещи, обведённой фирменным цветом
+  shelf: (o) => { const items = o.items || ['Лого', 'Меню', 'Бронь'], ws = items.map((t) => Math.max(72, String(t).length * 12 + 24)), sum = ws.reduce((a, b) => a + b, 0);
+    const gap = o.spread && items.length > 1 ? (316 - sum) / (items.length - 1) : 12, pos = ws.map((_, i) => 42 + ws.slice(0, i).reduce((a, b) => a + b, 0) + i * gap);
+    const dash = (a, b) => (b - a > 16 ? '<line x1="' + a + '" y1="194" x2="' + b + '" y2="194" stroke="#8a6fd8" stroke-width="4" stroke-dasharray="7 7" stroke-linecap="round"/>' : '');
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="23" y="43" width="368" height="188" rx="14" style="fill:' + SHADOW + '"/><rect x="16" y="36" width="368" height="188" rx="14" fill="#b98552"/><rect x="30" y="50" width="340" height="160" rx="8" fill="#f4ead8"/>'
+      + (o.spread ? pos.slice(1).map((p, i) => dash(pos[i] + ws[i] + 8, p - 8)).join('') : dash(pos[pos.length - 1] + ws[ws.length - 1] + 8, 356))
+      + items.map((t, i) => { const y = o.low === i ? 136 : 98, w = ws[i], x = pos[i];
+        return '<rect x="' + (x + 6) + '" y="' + (y + 6) + '" width="' + w + '" height="64" rx="12" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="' + y + '" width="' + w + '" height="64" rx="12" fill="' + PAPER + '"'
+          + (o.mark === i ? ' style="stroke:var(--ml-brand)" stroke-width="5"' : ' stroke="#d9d3c4" stroke-width="2"') + '/>' + svgT(x + w / 2, y + 39, String(t), { size: 19, w: 800, anchor: 'middle' }); }).join('')
+      + '</svg>'; },
+  // план этажа (HTML&CSS #19 «Сетка разделов и галерея»): синий чертёж, комнаты подписаны словами. areas — строки как
+  // в grid-template-areas («кухня спальня»): строка это ряд, слово это клетка, одно имя в соседних клетках — одна комната;
+  // mark — имя комнаты, обведённой жёлтым; put — [имя комнаты, вещь]: жёлтая карточка вещи стоит в этой комнате
+  floor: (o) => { const rows = (o.areas || ['кухня спальня', 'гостиная гостиная']).map((r) => r.trim().split(/\s+/)), cw = 344 / rows[0].length, ch = 182 / rows.length, box = {};
+    rows.forEach((r, y) => r.forEach((n, x) => { const b = box[n] || (box[n] = { x0: x, x1: x, y0: y, y1: y }); b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y1 = Math.max(b.y1, y); }));
+    const rect = (b) => [28 + b.x0 * cw + 5, 42 + b.y0 * ch + 5, (b.x1 - b.x0 + 1) * cw - 10, (b.y1 - b.y0 + 1) * ch - 10], put = o.put && box[o.put[0]] ? o.put : null;
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + (o.title ? svgT(200, 34, o.title, { size: 16, w: 800, anchor: 'middle' }) : '')
+      + '<rect x="23" y="37" width="368" height="206" rx="14" style="fill:' + SHADOW + '"/><rect x="16" y="30" width="368" height="206" rx="14" fill="#2f5fa8"/>'
+      + Object.entries(box).map(([n, b]) => { const [x, y, w, h] = rect(b), on = o.mark === n;
+        return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" fill="#ffffff" fill-opacity="' + (on ? '.2' : '.06') + '" stroke="' + (on ? '#f2b84b' : '#ffffff') + '" stroke-width="' + (on ? 4 : 2.5) + '"/>'
+          + svgT(x + w / 2, put && put[0] === n ? y + 28 : y + h / 2 + 7, n, { size: 20, w: 800, anchor: 'middle', fill: '#ffffff' }); }).join('')
+      + (put ? (() => { const [x, y, w, h] = rect(box[put[0]]), tw = String(put[1]).length * 12 + 28, bx = x + (w - tw) / 2, by = y + h / 2 + 2;
+        return '<rect x="' + (bx + 4) + '" y="' + (by + 4) + '" width="' + tw + '" height="34" rx="9" fill="#1d3f75"/><rect x="' + bx + '" y="' + by + '" width="' + tw + '" height="34" rx="9" fill="#f2b84b"/>' + svgT(bx + tw / 2, by + 23, put[1], { size: 18, w: 800, anchor: 'middle' }); })() : '')
+      + '</svg>'; },
+  // фото-карточка (HTML&CSS #20 «Метки, затемнение и окно поверх страницы»): бумажная карточка со светлым фото гор.
+  // sticker — текст наклейки в углу фото (метка); text — белая надпись на фото; shade — тёмная полупрозрачная плёнка
+  // поверх фото, на ней надпись читается (затемнение); note — записка поверх всей картинки, остальное затемнено (окно)
+  card: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+    + '<rect x="97" y="27" width="220" height="214" rx="14" style="fill:' + SHADOW + '"/><rect x="90" y="20" width="220" height="214" rx="14" fill="' + PAPER + '"/>'
+    + '<rect x="104" y="34" width="192" height="134" rx="8" fill="#fdf3d8"/><circle cx="264" cy="62" r="15" fill="#f2b84b"/><polygon points="104,142 150,92 180,120 222,78 296,142" fill="#c9cfd8"/><rect x="104" y="140" width="192" height="28" fill="#9fd3f2"/>'
+    + (o.shade ? '<rect x="104" y="34" width="192" height="134" rx="8" fill="#1b1830" fill-opacity=".5"/>' : '')
+    + (o.text ? svgT(200, 110, o.text, { size: 26, w: 800, anchor: 'middle', fill: '#ffffff' }) : '')
+    + '<rect x="104" y="182" width="124" height="14" rx="7" fill="#d9d3c4"/><rect x="104" y="206" width="84" height="12" rx="6" fill="#e9e4d8"/>'
+    + (o.sticker ? (() => { const w = String(o.sticker).length * 12 + 24; return '<rect x="119" y="49" width="' + w + '" height="28" rx="14" style="fill:' + SHADOW + '"/><rect x="114" y="44" width="' + w + '" height="28" rx="14" fill="#f2b84b"/>' + svgT(114 + w / 2, 63, o.sticker, { size: 15, w: 800, anchor: 'middle' }); })() : '')
+    + (o.note ? '<rect width="400" height="260" fill="#1b1830" fill-opacity=".55"/><rect x="133" y="73" width="148" height="114" rx="12" style="fill:' + SHADOW + '"/><rect x="126" y="66" width="148" height="114" rx="12" fill="' + PAPER + '"/>'
+      + svgT(200, 104, o.note, { size: 18, w: 800, anchor: 'middle' }) + '<rect x="146" y="122" width="108" height="12" rx="6" fill="#e9e4d8"/><rect x="146" y="146" width="108" height="22" rx="11" style="fill:var(--ml-brand)"/>' : '')
+    + '</svg>',
+  // три экрана (HTML&CSS #21 «Адаптив глубже: rem и max-width»): телефон, планшет и ноутбук с одной и той же страницей.
+  // cols — сколько колонок карточек на каждом экране [телефон, планшет, ноутбук]; mark — номера экранов (с 0), где работает
+  // правило: рамка фирменным цветом; под экранами их ширина в пикселях
+  screens: (o) => { const cols = o.cols || [3, 3, 3], mark = o.mark || [];
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + [[34, 74, 70, 128, '375'], [128, 58, 110, 144, '768'], [262, 68, 120, 96, '1280']].map(([x, y, w, h, px], i) => {
+        const ix = x + 6, iy = y + 8, iw = w - 12, n = cols[i], cw = (iw - (n - 1) * 4) / n, on = mark.includes(i);
+        return '<rect x="' + (x + 6) + '" y="' + (y + 6) + '" width="' + w + '" height="' + h + '" rx="10" style="fill:' + SHADOW + '"/>'
+          + (i === 2 ? '<rect x="' + (x - 10) + '" y="' + (y + h) + '" width="' + (w + 20) + '" height="9" rx="4" fill="#3a3550"/>' : '')
+          + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="10" fill="#3a3550"' + (on ? ' style="stroke:var(--ml-brand)" stroke-width="4"' : '') + '/>'
+          + '<rect x="' + ix + '" y="' + iy + '" width="' + iw + '" height="' + (h - 16) + '" rx="4" fill="' + PAPER + '"/><rect x="' + ix + '" y="' + iy + '" width="' + iw + '" height="10" rx="3" fill="#8a6fd8"/>'
+          + [0, 1, 2].map((r) => [...Array(n)].map((_, c) => '<rect x="' + (ix + c * (cw + 4)) + '" y="' + (iy + 16 + r * 20) + '" width="' + cw + '" height="15" rx="3" fill="#e2d9f3"/>').join('')).join('')
+          + svgT(x + w / 2, 236, px, { size: 15, w: 700, anchor: 'middle', mono: true, fill: on ? '#8a6fd8' : '#7d8698' }); }).join('')
+      + '</svg>'; },
 };
 // Перерыв: большой таймер и время, когда продолжаем. Обратный отсчёт видно с любого места в классе; время возвращения нужно тем,
 // кто вышел из класса и отсчёта не видит. Больше на слайде ничего нет

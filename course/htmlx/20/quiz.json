@@ -1,0 +1,42 @@
+{
+  "skills": {
+    "badge": "Метка: inline-block",
+    "counter": "Счётчик на иконке",
+    "overlay": "Затемнение поверх фото",
+    "modal": "Окно поверх страницы"
+  },
+  "questions": [
+    { "id": "badge-block", "skill": "badge", "slide": "badge", "type": "single",
+      "text": "Метку «Хит» сделали display: block. Что пошло не так?",
+      "options": ["Растянулась на всю ширину карточки", "Исчезла со страницы совсем", "Потеряла жёлтый цвет фона", "Стала ссылкой на другой раздел"],
+      "correct": 0, "explain": "Блочный элемент занимает всю ширину родителя." },
+    { "id": "badge-parts", "skill": "badge", "slide": "badge", "type": "single",
+      "text": "Какие свойства собирают метку рядом с ценой?",
+      "options": ["inline-block, padding, фон и скругление", "block, margin, рамка и тень", "position: fixed, z-index и inset", "opacity, rgba и line-height"],
+      "correct": 0, "explain": "Метка стоит в строке, у неё свой воздух, фон и скругление." },
+    { "id": "counter-from", "skill": "counter", "slide": "counter", "type": "single",
+      "text": "У кружка position: absolute. От чего считаются его top и right?",
+      "options": ["От ближайшего родителя с position", "Всегда от верхнего края экрана", "От соседнего элемента слева", "От начала файла index.html"],
+      "correct": 0, "explain": "Поэтому иконке дают position: relative." },
+    { "id": "counter-round", "skill": "counter", "slide": "counter", "type": "single",
+      "text": "Какое значение border-radius делает квадратный кружок круглым?",
+      "options": ["50%", "5px", "1", "0"],
+      "correct": 0, "explain": "Скругление в половину размера превращает квадрат в круг." },
+    { "id": "overlay-fill", "skill": "overlay", "slide": "overlay", "type": "single",
+      "text": "Что делает inset: 0 у слоя с position: absolute?",
+      "options": ["Растягивает слой на весь родитель", "Убирает слой", "Ставит слой в угол без размера", "Делает слой прозрачным"],
+      "correct": 0, "explain": "inset: 0 это top, right, bottom и left по нулю." },
+    { "id": "overlay-why", "skill": "overlay", "slide": "overlay", "type": "single",
+      "text": "Почему фото под текстом не затемняют через opacity у всего блока?",
+      "options": ["Побледнеет и текст", "opacity работает только у картинок", "Фото исчезнет совсем", "opacity нельзя писать в классе"],
+      "correct": 0, "explain": "opacity действует на блок целиком, вместе с текстом." },
+    { "id": "modal-layer", "skill": "modal", "slide": "modal", "type": "single",
+      "text": "Как растянуть слой окна на весь экран?",
+      "options": ["position: fixed; inset: 0;", "position: static; margin: 0;", "display: block; width: 100%;", "position: relative; top: 0;"],
+      "correct": 0, "explain": "fixed прибивает слой к экрану, inset: 0 растягивает его до краёв." },
+    { "id": "modal-z", "skill": "modal", "slide": "modal", "type": "single",
+      "text": "Окно открылось, но шапка сайта видна поверх него. Что поправить?",
+      "options": ["Дать окну z-index больше, чем у шапки", "Убрать у окна полупрозрачный фон", "Сделать шапку шире и ниже", "Поменять цвет карточки окна"],
+      "correct": 0, "explain": "Кто выше, решает z-index." }
+  ]
+}

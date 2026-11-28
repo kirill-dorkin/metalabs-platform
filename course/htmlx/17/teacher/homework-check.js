@@ -1,0 +1,11 @@
+const has = (v) => v + (css(':root', v) !== '—' ? ' есть' : ' нет');
+step(1);
+log('переменные: ' + ['--clay', '--cream'].map(has).join(' · '));
+step(2);
+log('шапка: ' + css('header', 'background-color') + ' · страница: ' + css('body', 'background-color'));
+step(3);
+log('цвет глины: ' + css(':root', '--clay'));
+step(4);
+log('подводка: ' + css('#classes > p', 'font-size') + ' · текст карточки: ' + css('#classes article p', 'font-size'));
+step(5);
+log('цена кружки: ' + css('#classes article .price', 'color') + ' · мест нет: ' + css('#classes .full .price', 'color'));

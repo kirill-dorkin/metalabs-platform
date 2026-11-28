@@ -506,36 +506,31 @@
    "after": "html/13",
    "track": "html",
    "n": 17,
-   "title": "Переменные CSS и порядок в стилях",
-   "draft": true
+   "title": "Переменные CSS и порядок в стилях"
   },
   "htmlx/18": {
    "after": "html/13",
    "track": "html",
    "n": 18,
-   "title": "Шапка сайта на flex",
-   "draft": true
+   "title": "Шапка сайта на flex"
   },
   "htmlx/19": {
    "after": "html/13",
    "track": "html",
    "n": 19,
-   "title": "Сетка разделов и галерея",
-   "draft": true
+   "title": "Сетка разделов и галерея"
   },
   "htmlx/20": {
    "after": "html/13",
    "track": "html",
    "n": 20,
-   "title": "Метки, затемнение и окно поверх страницы",
-   "draft": true
+   "title": "Метки, затемнение и окно поверх страницы"
   },
   "htmlx/21": {
    "after": "html/13",
    "track": "html",
    "n": 21,
-   "title": "Адаптив глубже: rem и max-width",
-   "draft": true
+   "title": "Адаптив глубже: rem и max-width"
   },
   "htmlx/22": {
    "after": "html/13",

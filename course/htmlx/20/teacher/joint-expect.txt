@@ -1,0 +1,6 @@
+метка «Хит»: inline-block · скругление: 999px · фон: #f2b84b
+кнопка: relative · кружок: absolute · top -6px · right -6px
+фото: relative · слой: absolute · на весь блок: да · цвет: rgba(0, 0, 0, 0.45)
+надпись над слоем: relative
+окно: fixed · на весь экран: да · flex · по центру: center center
+окно: z-index 10 · шапка: z-index 5

@@ -1,0 +1,94 @@
+/*
+  ═══════════════════════════════════════════════════════
+  style.css · стили лендинга
+  ═══════════════════════════════════════════════════════
+  Оформление уже готово. Сегодня пишем шаги 1–6
+  внизу файла, под комментарием каждого шага.
+*/
+
+/* готово: оформление уроков 14–17 */
+:root { --sea: #0f3d52; --sky: #d9eef7; --sand: #f4f8fb; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: "Nunito", sans-serif; line-height: 1.6; color: #1f2d3a; background-color: var(--sand); }
+header { color: #ffffff; padding: 24px 32px; min-height: 180px; background: #1d5c7a; background-image: url("img/night.svg"); background-size: cover; }
+header h1 { margin: 0; font-size: 28px; }
+nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 10px 16px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.2); }
+nav a { color: #ffffff; text-decoration: none; font-weight: bold; }
+.book { padding: 10px 18px; border-radius: 999px; background-color: #f2b84b; color: #1f2d3a; font-weight: bold; text-decoration: none; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 32px; }
+section { padding: 24px 0; border-bottom: 1px solid #d6e4ec; }
+section > p { font-size: 20px; }
+h2, dt { color: var(--sea); }
+article { background: #ffffff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+article h3 { margin: 0 0 4px; }
+dt { font-weight: bold; margin-top: 12px; }
+dd { margin: 4px 0 0 20px; }
+aside { max-width: 860px; margin: 0 auto 32px; padding: 16px 32px; background-color: var(--sky); border-radius: 12px; }
+aside ul { height: 96px; margin: 0; padding-left: 20px; overflow: auto; }
+img { max-width: 100%; height: auto; }
+figure { max-width: 420px; margin: 0 0 16px; background: #ffffff; border-radius: 16px; overflow: hidden; }
+figure img { display: block; }
+figcaption { padding: 2px 14px 10px; }
+.closed { opacity: 0.5; }
+#rooms p { color: #4a5a68; }
+figure .price { margin: 0; padding: 10px 14px 0; font-size: 20px; font-weight: bold; }
+#rooms .price { color: #c0392b; }
+#rooms .closed .price { color: #8a97a3; }
+
+/*
+  ── ШАГ 1 · ШАПКА В РЯД ──
+  Что: шапка header это контейнер: сделайте её flex.
+  Проверьте: логотип, кнопка и меню стоят в один ряд.
+             Кнопка пока вторая: так в разметке.
+*/
+
+
+/*
+  ── ШАГ 2 · ПО КРАЯМ И НА ОДНОЙ ЛИНИИ ──
+  Что: в шапке свободное место между элементами
+       (space-between), все на одной линии по высоте
+       (center), промежуток gap: 20px.
+  Проверьте: логотип у левого края, меню у правого,
+             все три по центру шапки по высоте.
+*/
+
+
+/*
+  ── ШАГ 3 · КНОПКА ПОСЛЕДНЕЙ ──
+  Что: кнопка .book в разметке стоит сразу после
+       логотипа. HTML не трогайте: через order
+       поставьте кнопку в конец шапки.
+  Подсказка: у остальных элементов order равен 0.
+  Проверьте: порядок «логотип, меню, кнопка». F12 →
+             Elements: в разметке кнопка по-прежнему
+             вторая.
+*/
+
+
+/*
+  ── ШАГ 4 · МЕНЮ У НИЖНЕГО КРАЯ ──
+  Что: меню nav прижмите к нижнему краю шапки, как
+       вкладки. Логотип и кнопку не трогайте.
+  Проверьте: логотип и кнопка по центру шапки по
+             высоте, меню внизу, над озером.
+*/
+
+
+/*
+  ── ШАГ 5 · ЛОГОТИП НЕ СЖИМАЕТСЯ ──
+  Что: у логотипа .logo стартовая ширина 240px, и
+       сжиматься ему нельзя.
+  Проверьте: сузьте окно браузера: «Турбаза Берег»
+             в одну строку, сжимается меню.
+*/
+
+
+/*
+  ── ШАГ 6 · ПЕРЕНОС НА УЗКОМ ЭКРАНЕ ──
+  Что: что не помещается в шапке, пусть уходит на
+       новую строку: flex-wrap у header (урок 9).
+  Проверьте: F12 → значок телефона → ширина 400:
+             меню и кнопка ушли на новые строки, за
+             край экрана ничего не вылезает.
+*/

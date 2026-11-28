@@ -22,7 +22,7 @@ test('Full Stack: пакет собирается без ошибок: 88 уро
   assert.deepEqual(errorsOf(issues).map((e) => e.where + ': ' + e.text), []);
   assert.equal(Object.keys(pack.lessons).length, 101, '88 уроков карты и 13 уроков второго месяца HTML&CSS (27.11)');
   assert.equal(Object.values(pack.lessons).filter((l) => l.legacy).length, 0, 'старых уроков нет: весь курс расписан по навыкам');
-  assert.equal(Object.values(pack.lessons).filter((l) => l.draft).length, 95, 'все уроки, кроме первых трёх и HTML&CSS #14–16 (27.11): навыки продуманы, презентация пока старая; у второго месяца с #17 презентации ещё пишутся');
+  assert.equal(Object.values(pack.lessons).filter((l) => l.draft).length, 90, 'все уроки, кроме первых трёх и HTML&CSS #14–21 (28.11): навыки продуманы, презентация пока старая; у второго месяца с #22 презентации ещё пишутся');
   assert.ok(Object.keys(pack.skills).length >= 400);
   assert.ok(Object.keys(pack.items).length >= 700);
 });
