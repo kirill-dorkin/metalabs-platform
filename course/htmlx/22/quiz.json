@@ -1,0 +1,41 @@
+{
+  "skills": {
+    "frames": "Кадры анимации",
+    "run": "Запуск анимации",
+    "repeat": "Длительность и повтор"
+  },
+  "questions": [
+    { "id": "frames-where", "skill": "frames", "slide": "frames", "type": "single",
+      "text": "Где описывают кадры анимации?",
+      "options": ["В @keyframes с именем", "В свойстве transition", "В @media", "В атрибуте class"],
+      "correct": 0, "explain": "@keyframes хранит кадры под своим именем, по нему их запускают." },
+    { "id": "frames-from", "skill": "frames", "slide": "frames", "type": "single",
+      "text": "Что значит from в @keyframes?",
+      "options": ["Первый кадр анимации", "Откуда загружать картинку", "Первый элемент на странице", "Самую узкую ширину экрана"],
+      "correct": 0, "explain": "from первый кадр, to последний." },
+    { "id": "frames-percent", "skill": "frames", "slide": "frames", "type": "single",
+      "text": "Как записать кадр на середине анимации?",
+      "options": ["50% { … }", "middle { … }", "half { … }", "0.5 { … }"],
+      "correct": 0, "explain": "Кадры можно задавать процентами: 50% это середина, from и to это 0% и 100%." },
+    { "id": "run-what", "skill": "run", "slide": "run", "type": "single",
+      "text": "Кадры @keyframes rise описаны. Что написать заголовку, чтобы анимация пошла?",
+      "options": ["animation: rise 1s;", "keyframes: rise 1s;", "transition: rise 1s;", "play: rise 1s;"],
+      "correct": 0, "explain": "animation запускает кадры по имени и задаёт время." },
+    { "id": "run-name", "skill": "run", "slide": "run", "type": "single",
+      "text": "Описаны кадры @keyframes slide, а у блока animation: slider 1s. Что будет?",
+      "options": ["Анимации не будет, ошибки тоже", "Браузер покажет ошибку", "Анимация пойдёт", "Блок исчезнет"],
+      "correct": 0, "explain": "Кадров slider нет: браузер просто ничего не делает. Имена сверяют глазами." },
+    { "id": "run-time", "skill": "run", "slide": "run", "type": "single",
+      "text": "Почему при animation: rise; движения не видно?",
+      "options": ["Нет времени: длительность 0s", "Нет повтора infinite", "Нужны кавычки вокруг rise", "Нужно написать from и to"],
+      "correct": 0, "explain": "Без времени длительность 0s: анимация мгновенная." },
+    { "id": "repeat-count", "skill": "repeat", "slide": "repeat", "type": "single",
+      "text": "Сколько раз сыграет animation: pulse 0.5s 3; ?",
+      "options": ["3 раза", "0.5 раза", "Без конца", "1 раз"],
+      "correct": 0, "explain": "Время с буквой s это длительность, число без s это повторы." },
+    { "id": "repeat-alternate", "skill": "repeat", "slide": "repeat", "type": "single",
+      "text": "Луна поднимается плавно, а вниз прыгает рывком. Что добавить в animation?",
+      "options": ["alternate", "infinite", "2s", "from"],
+      "correct": 0, "explain": "alternate проигрывает кадры обратно от to к from, без рывка." }
+  ]
+}

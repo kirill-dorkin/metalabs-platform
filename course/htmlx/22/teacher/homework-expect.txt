@@ -1,0 +1,8 @@
+кадры rise: from (opacity, transform) · to (opacity, transform)
+заголовок: rise · 1.2s
+кадры spin: to (transform)
+круг: spin · 4s · infinite · linear
+кадры pulse: 50% (transform)
+колонка: pulse · 0.8s · 3
+кадры hop: from (transform) · to (transform)
+метка: hop · 0.8s · infinite · alternate

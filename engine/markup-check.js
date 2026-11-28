@@ -54,6 +54,8 @@ export function runMarkup(files, checkSrc, { timeout = 1500 } = {}) {
     text: (sel) => { const el = $(sel); return el ? clean(el.textContent) : '—'; },
     count: (sel) => doc.querySelectorAll(sel).length,
     attr: (sel, name) => { const el = $(sel); return el && el.hasAttribute(name) ? el.getAttribute(name) : '—'; },
+    // кадры анимации: frames('rise') → «from (opacity, transform) · to (opacity, transform)» (HTML&CSS #22)
+    frames: (name) => sheet.frames(name),
     css: (sel, prop, width = 1200) => { const el = typeof sel === 'string' ? $(sel) : sel; return (el && sheet.get(el, prop, width)) || '—'; },
     hover: (sel, prop, width = 1200, state = 'hover') => { const el = typeof sel === 'string' ? $(sel) : sel; return (el && sheet.get(el, prop, width, { dynamic: state })) || '—'; },
     all: (sel, prop, width = 1200) => { const el = typeof sel === 'string' ? $(sel) : sel; return el ? sheet.candidates(el, prop, width).map((c) => c.value) : []; },

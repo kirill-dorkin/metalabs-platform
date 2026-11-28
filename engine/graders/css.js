@@ -68,6 +68,7 @@ function mediaMatches(media, width) {
 export function parseCss(source) {
   const css = stripComments(String(source || ''));
   const rules = [];
+  const keyframes = {}; // @keyframes имя → [{ sel: 'from', props: ['opacity'] }] (HTML&CSS #22: кадры анимации)
   let order = 0;
   const errors = [];
 
@@ -98,6 +99,10 @@ export function parseCss(source) {
       const body = text.slice(open + 1, depth === 0 ? j - 1 : j);
       if (/^@media/i.test(prelude)) {
         parseBlock(body, parseMedia(prelude));
+      } else if (/^@(-webkit-)?keyframes\s/i.test(prelude)) {
+        const name = normValue(prelude.replace(/^@(-webkit-)?keyframes\s+/i, ''));
+        // свойства кадра без раскрытых из шортката (animation-name из animation и т.п.)
+        keyframes[name] = parseCss(body).rules.map((r) => ({ sel: r.selectors.map(normValue).join(', '), props: [...new Set(r.decls.map((d) => d.prop).filter((p) => !r.decls.some((d) => d.prop !== p && p.startsWith(d.prop + '-'))))] }));
       } else if (prelude.startsWith('@')) {
         // @keyframes, @font-face и т.п. — пропускаем
       } else if (prelude) {
@@ -126,7 +131,7 @@ export function parseCss(source) {
   }
 
   parseBlock(css, null);
-  return { rules, errors };
+  return { rules, errors, keyframes };
 }
 
 function sides(values) {
@@ -178,6 +183,19 @@ export function expand(prop, value) {
       if (['row', 'row-reverse', 'column', 'column-reverse'].includes(p)) out.push(['flex-direction', p]);
       if (['wrap', 'nowrap', 'wrap-reverse'].includes(p)) out.push(['flex-wrap', p]);
     }
+  } else if (prop === 'animation') {
+    // первое время — длительность, второе — задержка; число или infinite — повтор; остальное слово — имя кадров
+    const a = { name: 'none', duration: '0s', delay: '0s', 'iteration-count': '1', direction: 'normal', 'timing-function': 'ease', 'fill-mode': 'none' };
+    let times = 0;
+    for (const p of parts) {
+      if (/^-?\d*\.?\d+m?s$/.test(p)) a[times++ ? 'delay' : 'duration'] = p;
+      else if (p === 'infinite' || /^\d*\.?\d+$/.test(p)) a['iteration-count'] = p;
+      else if (/^(normal|reverse|alternate|alternate-reverse)$/.test(p)) a.direction = p;
+      else if (/^(forwards|backwards|both)$/.test(p)) a['fill-mode'] = p;
+      else if (/^(ease|linear|ease-in|ease-out|ease-in-out|step-start|step-end)$|^(steps|cubic-bezier)\(/.test(p)) a['timing-function'] = p;
+      else if (!/^(running|paused|none)$/.test(p)) a.name = p;
+    }
+    for (const [k, v] of Object.entries(a)) out.push(['animation-' + k, v]);
   } else if (prop === 'background') {
     out.push(['background-color', value]);
   }
@@ -211,9 +229,16 @@ function safeMatches(el, selector) {
 // Таблица стилей, привязанная к документу.
 export class StyleSheet {
   constructor(cssText) {
-    const { rules, errors } = parseCss(cssText);
+    const { rules, errors, keyframes } = parseCss(cssText);
+    this.keyframes = keyframes;
     this.rules = rules;
     this.errors = errors;
+  }
+
+  // кадры @keyframes по имени: «from (opacity, transform) · to (opacity, transform)»; нет таких кадров — «—»
+  frames(name) {
+    const k = this.keyframes[normValue(name)];
+    return k && k.length ? k.map((f) => f.sel + ' (' + f.props.join(', ') + ')').join(' · ') : '—';
   }
 
   // Все объявления свойства для элемента, отсортированные по силе (последнее — победитель).

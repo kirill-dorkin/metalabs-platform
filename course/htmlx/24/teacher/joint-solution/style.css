@@ -1,0 +1,62 @@
+/*
+  ═══════════════════════════════════════════════════════
+  style.css · стили лендинга
+  ═══════════════════════════════════════════════════════
+  Оформление уже готово. Сегодня пишем шаг 5
+  внизу файла, под его комментарием.
+*/
+
+/* готово: оформление и анимации прошлых уроков, форма заявки */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: "Nunito", sans-serif; line-height: 1.6; color: #1f2d3a; background: #f4f8fb; }
+header { position: relative; background: #1d5c7a; color: #ffffff; padding: 40px 32px; background-image: url("img/night.svg"); background-size: cover; }
+header h1 { margin: 0 0 12px; animation: rise 1s; }
+nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 10px 16px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.2); }
+nav a { color: #ffffff; text-decoration: none; font-weight: bold; }
+.moon { position: absolute; top: 20px; right: 24px; width: 44px; height: 44px; border-radius: 50%; background: #fff4c7; animation: float 3s infinite alternate; }
+.cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 20px 0 0; }
+.badge { display: inline-block; padding: 4px 12px; border-radius: 999px; background: #f2b84b; color: #1f2d3a; font-weight: bold; animation: pulse 0.6s 3; }
+.book { display: inline-block; padding: 12px 24px; border-radius: 12px; background: #ffffff; color: #1d5c7a; font-weight: bold; text-decoration: none; animation: pulse 2s infinite; }
+@keyframes rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse { 50% { transform: scale(1.1); } }
+@keyframes float { from { transform: translateY(0); } to { transform: translateY(-10px); } }
+main { max-width: 860px; margin: 0 auto; padding: 24px 32px; }
+section { padding: 24px 0; border-bottom: 1px solid #d6e4ec; }
+article { background: #ffffff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+article h3 { margin: 0 0 4px; }
+dt { font-weight: bold; margin-top: 12px; }
+dd { margin: 4px 0 0 20px; }
+aside { max-width: 860px; margin: 0 auto 32px; padding: 16px 32px; background: #d9eef7; border-radius: 12px; }
+aside ul { height: 96px; margin: 0; padding-left: 20px; overflow: auto; }
+img { max-width: 100%; height: auto; }
+figure { max-width: 420px; margin: 0 0 16px; background: #ffffff; border-radius: 16px; overflow: hidden; }
+figure img { display: block; }
+figcaption { padding: 10px 14px; }
+.closed { opacity: 0.5; }
+form { display: flex; flex-direction: column; gap: 6px; max-width: 420px; }
+label { font-weight: bold; margin-top: 8px; }
+input, select, textarea { font: inherit; padding: 10px 12px; border: 2px solid #b9cfdb; border-radius: 10px; background: #ffffff; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: #1d5c7a; }
+fieldset { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0; padding: 8px 16px 16px; border: 2px solid #b9cfdb; border-radius: 12px; }
+legend { padding: 0 6px; font-weight: bold; }
+button { margin-top: 16px; padding: 12px 24px; border: 0; border-radius: 12px; background: #1d5c7a; color: #ffffff; font: inherit; font-weight: bold; cursor: pointer; }
+input:user-invalid { border-color: #d64545; }
+input:disabled { background-color: #eeeeee; }
+#faq { padding-top: 120px; }
+
+/*
+  ── ШАГ 5 · ЛИШНИЙ ОТСТУП ──
+  Что: между «Отзывами» и «Вопросами» большая пустота.
+       F12 → стрелка в левом верхнем углу → наведите на
+       раздел «Вопросы». Внизу вкладки Styles схема
+       коробки: найдите слой с числом 120 (margin,
+       border или padding) и с какой он стороны.
+       Под этим шагом задайте разделу «Вопросы» (#faq)
+       этот слой с этой стороны 24px.
+  Проверьте: F5: пустота как между другими разделами;
+             в F12 на схеме вместо 120 стоит 24.
+*/
+#faq {
+  padding-top: 24px;
+}

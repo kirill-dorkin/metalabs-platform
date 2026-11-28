@@ -1,6 +1,6 @@
 {
  "slidesUrl": "",
- "generated": "2026-11-27",
+ "generated": "2026-11-28",
  "lessons": [
   {
    "id": "html/01",
@@ -2195,6 +2195,675 @@
      ],
      "correct": 0,
      "explain": "rgba делает прозрачным только цвет фона, текст остаётся ярким."
+    }
+   ]
+  },
+  {
+   "id": "htmlx/22",
+   "track": "htmlx",
+   "n": 22,
+   "title": "HTML&CSS #22. Анимации",
+   "skills": {
+    "frames": "Кадры анимации",
+    "run": "Запуск анимации",
+    "repeat": "Длительность и повтор"
+   },
+   "questions": [
+    {
+     "id": "frames-where",
+     "skill": "frames",
+     "slide": 6,
+     "type": "single",
+     "text": "Где описывают кадры анимации?",
+     "options": [
+      "В @keyframes с именем",
+      "В свойстве transition",
+      "В @media",
+      "В атрибуте class"
+     ],
+     "correct": 0,
+     "explain": "@keyframes хранит кадры под своим именем, по нему их запускают."
+    },
+    {
+     "id": "frames-from",
+     "skill": "frames",
+     "slide": 6,
+     "type": "single",
+     "text": "Что значит from в @keyframes?",
+     "options": [
+      "Первый кадр анимации",
+      "Откуда загружать картинку",
+      "Первый элемент на странице",
+      "Самую узкую ширину экрана"
+     ],
+     "correct": 0,
+     "explain": "from первый кадр, to последний."
+    },
+    {
+     "id": "frames-percent",
+     "skill": "frames",
+     "slide": 6,
+     "type": "single",
+     "text": "Как записать кадр на середине анимации?",
+     "options": [
+      "50% { … }",
+      "middle { … }",
+      "half { … }",
+      "0.5 { … }"
+     ],
+     "correct": 0,
+     "explain": "Кадры можно задавать процентами: 50% это середина, from и to это 0% и 100%."
+    },
+    {
+     "id": "run-what",
+     "skill": "run",
+     "slide": 9,
+     "type": "single",
+     "text": "Кадры @keyframes rise описаны. Что написать заголовку, чтобы анимация пошла?",
+     "options": [
+      "animation: rise 1s;",
+      "keyframes: rise 1s;",
+      "transition: rise 1s;",
+      "play: rise 1s;"
+     ],
+     "correct": 0,
+     "explain": "animation запускает кадры по имени и задаёт время."
+    },
+    {
+     "id": "run-name",
+     "skill": "run",
+     "slide": 9,
+     "type": "single",
+     "text": "Описаны кадры @keyframes slide, а у блока animation: slider 1s. Что будет?",
+     "options": [
+      "Анимации не будет, ошибки тоже",
+      "Браузер покажет ошибку",
+      "Анимация пойдёт",
+      "Блок исчезнет"
+     ],
+     "correct": 0,
+     "explain": "Кадров slider нет: браузер просто ничего не делает. Имена сверяют глазами."
+    },
+    {
+     "id": "run-time",
+     "skill": "run",
+     "slide": 9,
+     "type": "single",
+     "text": "Почему при animation: rise; движения не видно?",
+     "options": [
+      "Нет времени: длительность 0s",
+      "Нет повтора infinite",
+      "Нужны кавычки вокруг rise",
+      "Нужно написать from и to"
+     ],
+     "correct": 0,
+     "explain": "Без времени длительность 0s: анимация мгновенная."
+    },
+    {
+     "id": "repeat-count",
+     "skill": "repeat",
+     "slide": 12,
+     "type": "single",
+     "text": "Сколько раз сыграет animation: pulse 0.5s 3; ?",
+     "options": [
+      "3 раза",
+      "0.5 раза",
+      "Без конца",
+      "1 раз"
+     ],
+     "correct": 0,
+     "explain": "Время с буквой s это длительность, число без s это повторы."
+    },
+    {
+     "id": "repeat-alternate",
+     "skill": "repeat",
+     "slide": 12,
+     "type": "single",
+     "text": "Луна поднимается плавно, а вниз прыгает рывком. Что добавить в animation?",
+     "options": [
+      "alternate",
+      "infinite",
+      "2s",
+      "from"
+     ],
+     "correct": 0,
+     "explain": "alternate проигрывает кадры обратно от to к from, без рывка."
+    }
+   ]
+  },
+  {
+   "id": "htmlx/23",
+   "track": "htmlx",
+   "n": 23,
+   "title": "HTML&CSS #23. Формы глубже",
+   "skills": {
+    "textarea": "Большое поле",
+    "fieldset": "Группа полей",
+    "rules": "Свои правила проверки",
+    "action": "Куда уходит форма",
+    "states": "Ошибка и запрет в поле"
+   },
+   "questions": [
+    {
+     "id": "textarea-why",
+     "skill": "textarea",
+     "slide": 6,
+     "type": "single",
+     "text": "Для чего берут textarea вместо input?",
+     "options": [
+      "Для текста в несколько строк",
+      "Для пароля, который не видно",
+      "Для числа со стрелками",
+      "Для галочки «согласен»"
+     ],
+     "correct": 0,
+     "explain": "input вмещает одну строку, textarea несколько."
+    },
+    {
+     "id": "textarea-close",
+     "skill": "textarea",
+     "slide": 6,
+     "type": "single",
+     "text": "После поля пожеланий весь код ниже оказался внутри поля текстом. Что забыли?",
+     "options": [
+      "Закрывающий тег </textarea>",
+      "Высоту в строках rows=\"4\"",
+      "Имя поля name=\"wishes\"",
+      "Подпись label for=\"wishes\""
+     ],
+     "correct": 0,
+     "explain": "textarea парный тег: без </textarea> всё ниже браузер считает текстом поля."
+    },
+    {
+     "id": "fieldset-legend",
+     "skill": "fieldset",
+     "slide": 9,
+     "type": "single",
+     "text": "В каком теге пишут название группы полей?",
+     "options": [
+      "legend внутри fieldset",
+      "label перед fieldset",
+      "title внутри fieldset",
+      "h2 перед полями"
+     ],
+     "correct": 0,
+     "explain": "legend первой строкой внутри fieldset называет всю группу."
+    },
+    {
+     "id": "rules-pattern",
+     "skill": "rules",
+     "slide": 12,
+     "type": "single",
+     "text": "Что значит pattern=\"[0-9]{9}\"?",
+     "options": [
+      "Ровно 9 цифр",
+      "Не больше 9 символов",
+      "Число от 0 до 9",
+      "9 любых символов"
+     ],
+     "correct": 0,
+     "explain": "В квадратных скобках какие символы, в фигурных сколько: 9 цифр."
+    },
+    {
+     "id": "rules-empty",
+     "skill": "rules",
+     "slide": 12,
+     "type": "single",
+     "text": "У телефона pattern=\"[0-9]{9}\" без required. Гость оставил поле пустым. Что будет?",
+     "options": [
+      "Форма уйдёт без телефона",
+      "Браузер не отправит форму",
+      "В поле появятся 9 нулей",
+      "Страница перезагрузится"
+     ],
+     "correct": 0,
+     "explain": "Шаблон проверяет только то, что введено. Пустое поле запрещает required."
+    },
+    {
+     "id": "action-what",
+     "skill": "action",
+     "slide": 15,
+     "type": "single",
+     "text": "Что задаёт атрибут action у формы?",
+     "options": [
+      "Адрес, куда уйдут данные",
+      "Способ отправки",
+      "Цвет кнопки отправки",
+      "Имя формы"
+     ],
+     "correct": 0,
+     "explain": "Адрес это action, способ это method."
+    },
+    {
+     "id": "action-post",
+     "skill": "action",
+     "slide": 15,
+     "type": "single",
+     "text": "Форма с паролем. Какой method выбрать, чтобы пароль не попал в адресную строку?",
+     "options": [
+      "post",
+      "get",
+      "Без method",
+      "Любой"
+     ],
+     "correct": 0,
+     "explain": "get и форма без method кладут данные в адрес. post отправляет их внутри запроса."
+    },
+    {
+     "id": "states-user",
+     "skill": "states",
+     "slide": 18,
+     "type": "single",
+     "text": "Какой селектор покрасит поле с ошибкой только после того, как гость ввёл и ушёл из поля?",
+     "options": [
+      "input:user-invalid",
+      "input:invalid",
+      "input:focus",
+      "input:disabled"
+     ],
+     "correct": 0,
+     "explain": ":invalid красит пустое обязательное поле сразу, :user-invalid ждёт ввода."
+    },
+    {
+     "id": "states-disabled",
+     "skill": "states",
+     "slide": 18,
+     "type": "single",
+     "text": "Какой селектор выберет выключенное поле?",
+     "options": [
+      "input:disabled",
+      "input.disabled",
+      "input:off",
+      "input:invalid"
+     ],
+     "correct": 0,
+     "explain": ":disabled срабатывает у поля с атрибутом disabled."
+    }
+   ]
+  },
+  {
+   "id": "htmlx/24",
+   "track": "htmlx",
+   "n": 24,
+   "title": "HTML&CSS #24. Качество страницы перед публикацией",
+   "skills": {
+    "lang": "Язык страницы",
+    "favicon": "Иконка вкладки",
+    "entities": "Спецсимволы",
+    "validator": "Валидатор",
+    "box": "Схема коробки в F12"
+   },
+   "questions": [
+    {
+     "id": "lang-why",
+     "skill": "lang",
+     "slide": 6,
+     "type": "single",
+     "text": "Зачем странице атрибут lang у тега html?",
+     "options": [
+      "Браузер и программа чтения знают язык",
+      "Чтобы страница открылась быстрее",
+      "Чтобы текст стал крупнее",
+      "Чтобы работали ссылки меню"
+     ],
+     "correct": 0,
+     "explain": "lang говорит язык: переводчик не предлагает перевод, программа чтения берёт нужный голос."
+    },
+    {
+     "id": "lang-ky",
+     "skill": "lang",
+     "slide": 6,
+     "type": "single",
+     "text": "Страница написана по-кыргызски. Что вписать в lang?",
+     "options": [
+      "ky",
+      "kg",
+      "kyrgyz",
+      "ru"
+     ],
+     "correct": 0,
+     "explain": "Код кыргызского языка ky. kg это код страны."
+    },
+    {
+     "id": "favicon-tag",
+     "skill": "favicon",
+     "slide": 9,
+     "type": "single",
+     "text": "Какая строка подключает иконку вкладки?",
+     "options": [
+      "<link rel=\"icon\" href=\"img/favicon.png\">",
+      "<img src=\"img/favicon.png\">",
+      "<link rel=\"stylesheet\" href=\"img/favicon.png\">",
+      "<a href=\"img/favicon.png\">"
+     ],
+     "correct": 0,
+     "explain": "Иконку подключают тегом link с rel=\"icon\" в head."
+    },
+    {
+     "id": "favicon-file",
+     "skill": "favicon",
+     "slide": 9,
+     "type": "single",
+     "text": "Файл иконки лежит в папке сайта, а во вкладке пусто. Почему?",
+     "options": [
+      "Иконку не подключили тегом link",
+      "Файл иконки слишком маленький",
+      "Иконки видны только на телефоне",
+      "Иконку нужно назвать по-русски"
+     ],
+     "correct": 0,
+     "explain": "Файл в папке сам ничего не делает: его подключают в head."
+    },
+    {
+     "id": "entities-lt",
+     "skill": "entities",
+     "slide": 12,
+     "type": "single",
+     "text": "Что написать в коде, чтобы на странице был виден знак <?",
+     "options": [
+      "&lt;",
+      "&gt;",
+      "&nbsp;",
+      "\\<"
+     ],
+     "correct": 0,
+     "explain": "&lt; это «меньше», &gt; это «больше»."
+    },
+    {
+     "id": "entities-nbsp",
+     "skill": "entities",
+     "slide": 12,
+     "type": "single",
+     "text": "Цена «1 500 сом» на телефоне разорвалась на две строки. Что поставить вместо пробела?",
+     "options": [
+      "&nbsp;",
+      "&lt;",
+      "<br>",
+      "Два пробела"
+     ],
+     "correct": 0,
+     "explain": "&nbsp; это неразрывный пробел: строка на нём не переносится."
+    },
+    {
+     "id": "validator-first",
+     "skill": "validator",
+     "slide": 15,
+     "type": "single",
+     "text": "Валидатор показал 12 ошибок. С какой начинать?",
+     "options": [
+      "С первой в списке",
+      "С последней в списке",
+      "С самой короткой",
+      "С любой"
+     ],
+     "correct": 0,
+     "explain": "Первая ошибка часто порождает остальные."
+    },
+    {
+     "id": "validator-id",
+     "skill": "validator",
+     "slide": 16,
+     "type": "single",
+     "text": "Валидатор пишет «Duplicate ID rooms». Что это значит?",
+     "options": [
+      "Два элемента с id=\"rooms\"",
+      "Раздела rooms нет на странице",
+      "Файл rooms.html не найден",
+      "У rooms нет заголовка"
+     ],
+     "correct": 0,
+     "explain": "id на странице должен быть один: ссылка #rooms ведёт только к первому."
+    },
+    {
+     "id": "box-where",
+     "skill": "box",
+     "slide": 18,
+     "type": "single",
+     "text": "Где увидеть, сколько пикселей padding у блока?",
+     "options": [
+      "F12 → стрелка → схема коробки",
+      "В адресной строке браузера",
+      "В валидаторе w3.org",
+      "В свойствах файла style.css"
+     ],
+     "correct": 0,
+     "explain": "Схема коробки в F12 показывает каждый слой в пикселях."
+    }
+   ]
+  },
+  {
+   "id": "htmlx/25",
+   "track": "htmlx",
+   "n": 25,
+   "title": "HTML&CSS #25. Проект: лендинг целиком",
+   "skills": {
+    "assemble": "Лендинг из разделов",
+    "mobile": "Проверка на телефоне",
+    "checklist": "Список проверки"
+   },
+   "questions": [
+    {
+     "id": "assemble-order",
+     "skill": "assemble",
+     "slide": 6,
+     "type": "single",
+     "text": "Что стоит в самом низу лендинга?",
+     "options": [
+      "Подвал с контактами",
+      "Шапка с меню",
+      "Форма заявки",
+      "Раздел «О нас»"
+     ],
+     "correct": 0,
+     "explain": "Сверху шапка, в main разделы и форма, внизу подвал footer с контактами."
+    },
+    {
+     "id": "assemble-copy",
+     "skill": "assemble",
+     "slide": 6,
+     "type": "single",
+     "text": "Что берут из другого файла, когда переносят раздел в лендинг?",
+     "options": [
+      "Только сам section",
+      "Весь файл с head и body",
+      "Только стили из head",
+      "Только заголовок h2"
+     ],
+     "correct": 0,
+     "explain": "head и body на странице одни: переносят только раздел."
+    },
+    {
+     "id": "assemble-tel",
+     "skill": "assemble",
+     "slide": 6,
+     "type": "single",
+     "text": "Какая ссылка предложит позвонить по номеру?",
+     "options": [
+      "href=\"tel:+996700123456\"",
+      "href=\"+996700123456\"",
+      "href=\"#+996700123456\"",
+      "href=\"call:+996700123456\""
+     ],
+     "correct": 0,
+     "explain": "tel: говорит браузеру «позвонить»."
+    },
+    {
+     "id": "mobile-how",
+     "skill": "mobile",
+     "slide": 9,
+     "type": "single",
+     "text": "Как посмотреть лендинг шириной телефона на компьютере?",
+     "options": [
+      "F12 → значок телефона → 375",
+      "Ctrl и минус несколько раз",
+      "Открыть окно на весь экран",
+      "Обновить страницу через Ctrl+F5"
+     ],
+     "correct": 0,
+     "explain": "Режим телефона в F12 рисует страницу шириной экрана телефона."
+    },
+    {
+     "id": "mobile-fix",
+     "skill": "mobile",
+     "slide": 9,
+     "type": "single",
+     "text": "Форма с width: 460px уводит телефон вбок. Как исправить, чтобы на компьютере она осталась 460px?",
+     "options": [
+      "width: auto; max-width: 460px;",
+      "width: 460px; overflow: hidden;",
+      "width: 375px;",
+      "max-width: 100px;"
+     ],
+     "correct": 0,
+     "explain": "max-width ограничивает сверху и сжимается под экран."
+    },
+    {
+     "id": "checklist-why",
+     "skill": "checklist",
+     "slide": 12,
+     "type": "single",
+     "text": "Зачем проверять лендинг по списку, а не на глаз?",
+     "options": [
+      "Многие ошибки глазом не видно",
+      "Так быстрее открыть страницу",
+      "Список исправляет ошибки сам",
+      "Без списка сайт не опубликовать"
+     ],
+     "correct": 0,
+     "explain": "alt, required и ссылки в никуда глазом не видно: их ловит список."
+    },
+    {
+     "id": "checklist-phone",
+     "skill": "checklist",
+     "slide": 12,
+     "type": "single",
+     "text": "Пункт «форма не уходит с пустым телефоном» не выполнен. Что добавить полю телефона?",
+     "options": [
+      "required",
+      "pattern",
+      "maxlength",
+      "placeholder"
+     ],
+     "correct": 0,
+     "explain": "Пустое поле запрещает required, а pattern пустое не проверяет."
+    }
+   ]
+  },
+  {
+   "id": "htmlx/26",
+   "track": "htmlx",
+   "n": 26,
+   "title": "HTML&CSS #26. Проект: показ лендинга",
+   "skills": {
+    "publish": "Лендинг в интернете",
+    "pitch": "Показ за три минуты",
+    "answers": "Ответы на вопросы по коду"
+   },
+   "questions": [
+    {
+     "id": "publish-file",
+     "skill": "publish",
+     "slide": 6,
+     "type": "single",
+     "text": "Почему ссылка file:///C:/Users/… не откроется у друга?",
+     "options": [
+      "Это папка на вашем компьютере",
+      "Друг не вошёл на GitHub",
+      "Нужно отправить её дважды",
+      "Ссылки file работают только в Chrome"
+     ],
+     "correct": 0,
+     "explain": "file:/// ведёт в папку вашего компьютера: у друга её нет."
+    },
+    {
+     "id": "publish-index",
+     "skill": "publish",
+     "slide": 6,
+     "type": "single",
+     "text": "Как должен называться главный файл, чтобы GitHub Pages открыл его по ссылке?",
+     "options": [
+      "index.html",
+      "main.html",
+      "bereg.html",
+      "home.html"
+     ],
+     "correct": 0,
+     "explain": "По ссылке на папку сервер открывает index.html."
+    },
+    {
+     "id": "publish-case",
+     "skill": "publish",
+     "slide": 6,
+     "type": "single",
+     "text": "В коде src=\"img/Yurt.svg\", файл называется yurt.svg. Где картинка пропадёт?",
+     "options": [
+      "На GitHub Pages",
+      "На ноутбуке с Windows",
+      "В редакторе VS Code",
+      "Нигде: это одно имя"
+     ],
+     "correct": 0,
+     "explain": "Сервер различает большие и маленькие буквы, Windows и macOS нет."
+    },
+    {
+     "id": "pitch-first",
+     "skill": "pitch",
+     "slide": 10,
+     "type": "single",
+     "text": "С чего начать показ лендинга за три минуты?",
+     "options": [
+      "Для кого сайт и зачем гостю",
+      "С первой строки кода",
+      "Со списка всех тегов",
+      "С того, что не получилось"
+     ],
+     "correct": 0,
+     "explain": "Сначала зачем, потом страница глазами гостя, потом одна строка кода."
+    },
+    {
+     "id": "pitch-code",
+     "skill": "pitch",
+     "slide": 10,
+     "type": "single",
+     "text": "Сколько кода показывать за три минуты показа?",
+     "options": [
+      "Одну строку и зачем она",
+      "Весь index.html",
+      "Весь style.css",
+      "Ни одной строки"
+     ],
+     "correct": 0,
+     "explain": "Одно решение, которым гордитесь: этого хватает, чтобы показать, как сделано."
+    },
+    {
+     "id": "answers-plan",
+     "skill": "answers",
+     "slide": 13,
+     "type": "single",
+     "text": "Как отвечать на вопрос по своему коду?",
+     "options": [
+      "Показать строку, сказать что и зачем",
+      "Сказать, что так было в уроке",
+      "Сказать, что так красивее смотрится",
+      "Сразу переписать этот код заново"
+     ],
+     "correct": 0,
+     "explain": "Показать строку, сказать, что она делает и что было бы без неё."
+    },
+    {
+     "id": "answers-dontknow",
+     "skill": "answers",
+     "slide": 13,
+     "type": "single",
+     "text": "Вас спросили о строке, а вы не помните, что она делает. Что сделать?",
+     "options": [
+      "Честно сказать и разобрать строку",
+      "Придумать ответ на ходу",
+      "Сказать, что это не важно",
+      "Удалить эту строку"
+     ],
+     "correct": 0,
+     "explain": "Выдуманный ответ слышно сразу. Честный разбор строки лучше."
     }
    ]
   },

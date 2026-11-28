@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Курсы гитары Аккорд</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!--
+    ═══════════════════════════════════════════════════════
+    HTML&CSS #23 · Дополнительно · Курсы гитары «Аккорд»
+    ═══════════════════════════════════════════════════════
+    Страница с прошлых уроков. Внизу появился раздел
+    «Запись на пробное» с простой формой. Сегодня она
+    станет настоящей. Все шаги в этом файле.
+    После шага: Ctrl+S → F5 → сверить по «Проверьте:».
+  -->
+  <header>
+    <h1>Курсы гитары Аккорд</h1>
+    <nav>
+      <a href="#about">О курсе</a>
+      <a href="#teacher">Преподаватель</a>
+      <a href="#prices">Цены</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="about">
+      <h2>О курсе</h2>
+      <p>Первые песни через месяц занятий.</p>
+    </section>
+
+    <section id="teacher">
+      <h2>Преподаватель</h2>
+      <article>
+        <h3>Тимур</h3>
+        <p>Играет 12 лет, учит с нуля.</p>
+      </article>
+      <article class="away">
+        <h3>Алия</h3>
+        <p>Классическая гитара. В отпуске до января.</p>
+      </article>
+    </section>
+
+    <section id="prices">
+      <h2>Цены</h2>
+      <dl>
+        <dt>Пробное занятие</dt>
+        <dd>бесплатно</dd>
+        <dt>4 занятия</dt>
+        <dd>3 200 сом</dd>
+        <dt>8 занятий</dt>
+        <dd>6 000 сом</dd>
+      </dl>
+    </section>
+
+    <section id="signup">
+      <h2>Запись на пробное</h2>
+      <!--
+        ── ШАГ 1 · КУДА УХОДИТ ЗАПИСЬ ──
+        Что: форма уходит на страницу thanks.html.
+        Проверьте: впишите имя и отправьте: откроется
+                   «Спасибо», в адресе видно ?name=…
+      -->
+      <form action="thanks.html">
+        <label for="name">Имя</label>
+        <input id="name" name="name" required>
+        <!--
+          ── ШАГ 2 · ТЕЛЕФОН ──
+          Что: телефон обязательный и ровно 9 цифр.
+          Проверьте: телефон «12» → форма не уходит,
+                     браузер подсказывает у поля.
+        -->
+        <label for="phone">Телефон, 9 цифр</label>
+        <input id="phone" name="phone" type="tel" placeholder="700123456" required pattern="[0-9]{9}">
+
+        <!--
+          ── ШАГ 3 · ГРУППА «УДОБНОЕ ВРЕМЯ» ──
+          Что: два варианта времени ниже в одной группе с
+               названием «Удобное время».
+          Проверьте: вокруг вариантов рамка с названием.
+        -->
+        <fieldset>
+          <legend>Удобное время</legend>
+          <label><input type="radio" name="time" value="weekday"> Будни, вечер</label>
+          <label><input type="radio" name="time" value="weekend"> Выходные, утро</label>
+        </fieldset>
+
+        <!--
+          ── ШАГ 4 · КАКУЮ МУЗЫКУ ХОТИТЕ ИГРАТЬ ──
+          Что: подпись «Какую музыку хотите играть?» и поле
+               в 3 строки, id и name music.
+          Проверьте: под временем большое поле в 3 строки.
+        -->
+        <label for="music">Какую музыку хотите играть?</label>
+        <textarea id="music" name="music" rows="3"></textarea>
+
+        <button>Записаться</button>
+      </form>
+    </section>
+  </main>
+
+  <aside>
+    <h2>Набор открыт</h2>
+    <p>Старт группы 1 декабря.</p>
+    <a class="signup" href="#signup">Записаться на пробное</a>
+  </aside>
+</body>
+</html>

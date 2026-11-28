@@ -1,0 +1,43 @@
+/*
+  ═══════════════════════════════════════════════════════
+  style.css · стили мастерской
+  ═══════════════════════════════════════════════════════
+  Оформление готово. Сегодня стили не меняем
+  внизу файла, под комментарием каждого шага.
+*/
+
+/* готово: оформление и анимации прошлых уроков, форма записи */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: "Lora", serif; line-height: 1.7; color: #2b2233; background: #fbf7f2; }
+header { position: relative; background: #8a4b2a; color: #ffffff; padding: 20px 32px; }
+header h1 { margin: 0 0 8px; }
+nav a { color: #ffffff; margin-right: 16px; }
+.wheel { position: absolute; top: 18px; right: 24px; width: 44px; height: 44px; border-radius: 50%; border: 6px solid #e8c9a8; border-top-color: #ffffff; }
+main { max-width: 820px; margin: 0 auto; padding: 24px 32px; }
+section { padding: 20px 0; }
+article { background: #ffffff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.new { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: #e8c9a8; font-size: 14px; }
+.full { opacity: 0.5; }
+dt { font-weight: bold; margin-top: 10px; }
+dd { margin: 2px 0 0 20px; }
+aside { max-width: 820px; margin: 0 auto 32px; padding: 16px 32px; border-radius: 12px; border: 2px solid #8a4b2a; background-color: rgba(138, 75, 42, 0.12); }
+header h1 { animation: rise 1.2s; }
+.wheel { animation: spin 4s linear infinite; }
+aside { animation: pulse 0.8s 3; }
+.new { animation: hop 0.8s infinite alternate; }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 50% { transform: scale(1.05); } }
+@keyframes hop { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+form { display: flex; flex-direction: column; gap: 6px; max-width: 440px; }
+label { margin-top: 6px; }
+input, textarea { font: inherit; padding: 8px 10px; border: 2px solid #e0cdb8; border-radius: 10px; background: #ffffff; }
+fieldset { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0; padding: 6px 14px 12px; border: 2px solid #e0cdb8; border-radius: 12px; }
+legend { padding: 0 6px; font-weight: bold; }
+button { margin-top: 14px; padding: 10px 20px; border: 0; border-radius: 10px; background: #8a4b2a; color: #ffffff; font: inherit; font-weight: bold; }
+input:user-invalid { border-color: #c0392b; }
+input:disabled { background-color: #eeeeee; }
+footer { padding: 24px 32px; background: #8a4b2a; color: #ffffff; }
+footer p { margin: 4px 0; }
+footer a { color: #ffffff; font-weight: bold; }

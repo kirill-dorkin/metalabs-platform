@@ -97,6 +97,20 @@ test('CSS-движок: специфичность, порядок, @media, шо
   assert.equal(parseCss('a { color: red;  ').errors.length, 1);
 });
 
+// HTML&CSS #22 (28.11): автопроверка практики видит кадры анимации и раскрывает шорткат animation в любом порядке слов.
+// Ошибка новичка: имя в animation не совпадает с @keyframes — анимации нет, а раньше проверка этого не замечала
+test('CSS-движок: @keyframes и шорткат animation', () => {
+  const doc = parseDocument('<h1>Берег</h1><a class="book">Бронь</a>');
+  const sheet = new StyleSheet('@keyframes Rise { from { opacity: 0; transform: translateY(20px) } to { opacity: 1; transform: none } } @keyframes pulse { 50% { transform: scale(1.1) } } h1 { animation: rise 1s } .book { animation: 2s pulse infinite alternate ease-in-out }');
+  assert.equal(sheet.frames('rise'), 'from (opacity, transform) · to (opacity, transform)');
+  assert.equal(sheet.frames('pulse'), '50% (transform)');
+  assert.equal(sheet.frames('rice'), '—', 'опечатка в имени: кадров нет');
+  const h1 = doc.querySelector('h1'), a = doc.querySelector('a');
+  assert.deepEqual(['name', 'duration', 'iteration-count'].map((k) => sheet.get(h1, 'animation-' + k)), ['rise', '1s', '1']);
+  assert.deepEqual(['name', 'duration', 'iteration-count', 'direction'].map((k) => sheet.get(a, 'animation-' + k)), ['pulse', '2s', 'infinite', 'alternate']);
+  assert.deepEqual(sheet.errors, []);
+});
+
 test('HTML: проверка вложенности', () => {
   assert.equal(nestingErrors('<ul><li>a</li></ul><p>x <span>y</span></p>').length, 0);
   assert.ok(nestingErrors('<div><p>x</div></p>').length > 0);

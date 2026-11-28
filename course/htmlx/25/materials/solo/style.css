@@ -1,0 +1,46 @@
+/*
+  ═══════════════════════════════════════════════════════
+  style.css · стили курсов гитары
+  ═══════════════════════════════════════════════════════
+  Оформление уже готово. Сегодня пишем шаг 3
+  внизу файла, под его комментарием.
+*/
+
+/* готово: оформление и анимации прошлых уроков, форма записи */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: "Rubik", sans-serif; line-height: 1.6; color: #2b2233; background: #faf6f1; }
+header { background: #5b2a86; color: #ffffff; padding: 20px 32px; }
+header h1 { margin: 0 0 8px; }
+nav a { color: #ffffff; margin-right: 16px; }
+main { max-width: 820px; margin: 0 auto; padding: 24px 32px; }
+section { padding: 20px 0; }
+article { width: 420px; background: #ffffff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+dt { font-weight: bold; margin-top: 10px; }
+dd { margin: 2px 0 0 20px; }
+aside { max-width: 820px; margin: 0 auto 32px; padding: 16px 32px; border-radius: 12px; border: 2px solid #5b2a86; background-color: rgba(91, 42, 134, 0.15); }
+.away { opacity: 0.5; }
+.signup { display: inline-block; margin: 4px 0 8px; padding: 10px 20px; border-radius: 10px; background: #5b2a86; color: #ffffff; font-weight: bold; text-decoration: none; }
+header h1 { animation: appear 2s; }
+aside { animation: pulse 1s 3; }
+.signup { animation: pulse 2s infinite; }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pulse { 50% { transform: scale(1.05); } }
+form { display: flex; flex-direction: column; gap: 6px; max-width: 420px; }
+label { margin-top: 6px; }
+input, textarea { font: inherit; padding: 8px 10px; border: 2px solid #c9b8d8; border-radius: 10px; }
+input[type="radio"] { padding: 0; }
+fieldset { margin: 8px 0 0; padding: 6px 14px 12px; border: 2px solid #c9b8d8; border-radius: 12px; }
+legend { padding: 0 6px; font-weight: bold; }
+button { margin-top: 14px; padding: 10px 20px; border: 0; border-radius: 10px; background: #5b2a86; color: #ffffff; font: inherit; font-weight: bold; }
+footer { padding: 24px 32px; background: #5b2a86; color: #ffffff; }
+footer p { margin: 4px 0; }
+footer a { color: #ffffff; font-weight: bold; }
+
+/*
+  ── ШАГ 3 · СТРАНИЦА НА ТЕЛЕФОНЕ ──
+  Что: F12 → значок телефона → ширина 375: страница
+       уезжает вбок. Найдите блок шире экрана и под
+       этим шагом сделайте ему ширину auto.
+  Проверьте: на 375 нет прокрутки вбок.
+*/

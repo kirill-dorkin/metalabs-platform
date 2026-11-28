@@ -22,7 +22,7 @@ test('Full Stack: пакет собирается без ошибок: 88 уро
   assert.deepEqual(errorsOf(issues).map((e) => e.where + ': ' + e.text), []);
   assert.equal(Object.keys(pack.lessons).length, 101, '88 уроков карты и 13 уроков второго месяца HTML&CSS (27.11)');
   assert.equal(Object.values(pack.lessons).filter((l) => l.legacy).length, 0, 'старых уроков нет: весь курс расписан по навыкам');
-  assert.equal(Object.values(pack.lessons).filter((l) => l.draft).length, 90, 'все уроки, кроме первых трёх и HTML&CSS #14–21 (28.11): навыки продуманы, презентация пока старая; у второго месяца с #22 презентации ещё пишутся');
+  assert.equal(Object.values(pack.lessons).filter((l) => l.draft).length, 85, 'все уроки, кроме первых трёх и HTML&CSS #14–26 (27–28.11, у второго месяца свои презентации): навыки продуманы, презентация пока старая');
   assert.ok(Object.keys(pack.skills).length >= 400);
   assert.ok(Object.keys(pack.items).length >= 700);
 });
@@ -359,9 +359,9 @@ test('занятие как нарезка темы: не успели, знач
 
 test('дерево развития: раздел, урок, навык; у навыка видно, на чём он стоит, что открывает и всё, что нужно знать до него', () => {
   const t = tree(pack);
-  assert.deepEqual([t.total, t.linked, t.roots], [640, 640, 4], 'в дереве весь курс, начальных навыков четыре: всё остальное на чём-то стоит');
+  assert.deepEqual([t.total, t.linked, t.roots], [646, 646, 4], 'в дереве весь курс, начальных навыков четыре: всё остальное на чём-то стоит (28.11: +6 навыков проектов HTML&CSS #25–26)');
   assert.deepEqual(t.sections.map((s) => s.name), ['Старт', 'HTML&CSS', 'Git & GitHub', 'JavaScript', 'TypeScript', 'React', 'Node.js', 'NestJS']);
-  assert.deepEqual(t.sections.map((s) => s.linked), [19, 169, 43, 144, 38, 97, 28, 102], 'каждый навык каждого раздела стоит в дереве');
+  assert.deepEqual(t.sections.map((s) => s.linked), [19, 175, 43, 144, 38, 97, 28, 102], 'каждый навык каждого раздела стоит в дереве');
   assert.deepEqual(t.sections.map((s) => s.extra), [0, 0, 8, 29, 6, 18, 5, 16], 'дополнительные навыки есть в каждом разделе, кроме вводного и HTML&CSS: там они стали уроками второго месяца (27.11)');
   const html = t.sections[1], first = html.lessons[0];
   assert.equal(first.name, 'HTML&CSS #1');
@@ -526,7 +526,7 @@ test('программа курса блоками; учитель ставит 
 // Гибкая программа (docs/STANDARD.md, 2.9; сценарии: docs/SCENARIOS.md, «Гибкая программа»)
 test('два слоя навыков: раздел HTML&CSS это 13 уроков за месяц или 26 за два; обязательный навык никогда не стоит на дополнительном', () => {
   const html = tree(pack).sections[1];
-  assert.deepEqual([html.total - html.extra, html.extra], [169, 0], 'в HTML&CSS дополнительных нет: они стали уроками второго месяца');
+  assert.deepEqual([html.total - html.extra, html.extra], [175, 0], 'в HTML&CSS дополнительных нет: они стали уроками второго месяца');
   assert.deepEqual([html.classes, html.lessons.filter((l) => /^html\//.test(l.id)).length], [{ fast: 26 }, 13], '13 уроков первого месяца и 13 второго');
   for (const s of Object.values(pack.skills)) if (!s.extra) assert.deepEqual(s.needs.filter((n) => pack.skills[n].extra), [], `${s.id}: быстрая группа дополнительные не проходит`);
   for (const l of html.lessons) {

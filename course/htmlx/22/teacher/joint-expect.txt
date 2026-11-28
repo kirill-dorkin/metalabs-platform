@@ -1,0 +1,7 @@
+кадры rise: from (opacity, transform) · to (opacity, transform)
+заголовок: rise · 1s
+кадры pulse: 50% (transform)
+кнопка: pulse · 2s · infinite
+плашка: pulse · 0.6s · 3
+кадры float: from (transform) · to (transform)
+луна: float · 3s · infinite · alternate

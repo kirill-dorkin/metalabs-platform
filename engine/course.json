@@ -536,36 +536,31 @@
    "after": "html/13",
    "track": "html",
    "n": 22,
-   "title": "Анимации",
-   "draft": true
+   "title": "Анимации"
   },
   "htmlx/23": {
    "after": "html/13",
    "track": "html",
    "n": 23,
-   "title": "Формы глубже",
-   "draft": true
+   "title": "Формы глубже"
   },
   "htmlx/24": {
    "after": "html/13",
    "track": "html",
    "n": 24,
-   "title": "Качество страницы перед публикацией",
-   "draft": true
+   "title": "Качество страницы перед публикацией"
   },
   "htmlx/25": {
    "after": "html/13",
    "track": "html",
    "n": 25,
-   "title": "Проект: лендинг целиком",
-   "draft": true
+   "title": "Проект: лендинг целиком"
   },
   "htmlx/26": {
    "after": "html/13",
    "track": "html",
    "n": 26,
-   "title": "Проект: показ лендинга",
-   "draft": true
+   "title": "Проект: показ лендинга"
   }
  }
 }
