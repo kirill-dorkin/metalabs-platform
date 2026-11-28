@@ -32,6 +32,15 @@ test('выкладка из рабочей копии: проверяется е
   void git;
 });
 
+test('во время урока: команда «git push … main» остановлена, а те же слова внутри текста (заметка, письмо) — нет', () => {
+  const lesson = String(Date.parse('2026-11-28T13:30:00Z')); // суббота, 19:30 в Бишкеке: урок 14 и 15 групп
+  const deny = (command) => run('guard-push.mjs', { cwd: ROOT, tool_input: { command } }, { GUARD_NOW: lesson });
+  assert.match(deny('git push origin HEAD:main'), /Сейчас урок/);
+  assert.match(deny('npm test && git push origin cleanup:main'), /Сейчас урок/);
+  assert.equal(deny("cat > note.md <<'EOF'\nпроверено: отправка login-screen:main через git push прошла\nEOF"), '');
+  assert.equal(deny('grep -n "git push origin main" docs/HANDBOOK.md'), '');
+});
+
 test('сводка в начале сессии: «Ждёт Кирилла» и «Известные проблемы» помещаются', () => {
   const out = JSON.parse(run('session-brief.mjs', {})).hookSpecificOutput.additionalContext;
   assert.ok(out.length <= 9500);

@@ -559,7 +559,8 @@ export function createApi() {
   T.get('/groups-overview', wrap(async (req, res) => res.json(await analytics.overview())));
   // «Ученики» одним запросом (22.11, скорость): было 1 + 2 × групп запросов; только то, что страница берёт (web/teacher/people.js)
   T.get('/students-all', wrap(async (req, res) => res.json(await Promise.all((await groups.list()).map(async (g) => {
-    const [att, journal, an] = await Promise.all([attendance.groupAttendance(g), studentsTable(undefined, g), analytics.groupAnalytics(g)]);
+    const now = Date.now(), [att, journal] = await Promise.all([attendance.groupAttendance(g, now), studentsTable(0, g)]);
+    const an = await analytics.groupAnalytics(g, now, { att, journal });
     return { group: g, perStudent: att.perStudent, journal: journal.rows.map((r) => ({ studentId: r.studentId, passed: r.passed, lessons: r.lessons })),
       attention: an.attention.map((x) => ({ studentId: x.studentId, reasons: x.reasons })) };
   })))));

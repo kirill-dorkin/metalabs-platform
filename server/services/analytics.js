@@ -20,8 +20,9 @@ const DATE = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', 
 // Уроки «до платформы» (стартовая точка группы) в долги и проценты тестов не входят.
 const onPlatform = (l) => l.done && (l.source === 'meeting' || l.source === 'nobroadcast');
 
-export async function groupAnalytics(group, now = Date.now()) {
-  const [p, att, journal, cfg, recs] = await Promise.all([program.program(group.id, now), groupAttendance(group, now), studentsTable(0, group), settings.attendance(), recordings.byGroup(group.id)]);
+// pre: уже посчитанные посещаемость и журнал группы ({ att, journal }) — «Ученики» и карточка ученика не считают их второй раз
+export async function groupAnalytics(group, now = Date.now(), pre = {}) {
+  const [p, att, journal, cfg, recs] = await Promise.all([program.program(group.id, now), pre.att || groupAttendance(group, now), pre.journal || studentsTable(0, group), settings.attendance(), recordings.byGroup(group.id)]);
   const roster = group.students;
   const withTest = new Set(quizLessons().map((l) => l.id));
   const all = p.tracks.flatMap((t) => t.lessons);
@@ -186,7 +187,8 @@ export async function studentReport(studentId, now = Date.now()) {
   if (!r) throw Object.assign(new Error('Ученик не найден'), { status: 404 });
   const group = await groups.get(r.group_id, { withArchived: true, withDevices: true });
   const st = [...group.students, ...(group.archivedStudents || [])].find((x) => x.id === r.id);
-  const [att, journal, a] = await Promise.all([groupAttendance(group, now), studentsTable(0, group), groupAnalytics(group, now)]);
+  const [att, journal] = await Promise.all([groupAttendance(group, now), studentsTable(0, group)]);
+  const a = await groupAnalytics(group, now, { att, journal });
   const key = 's:' + st.id;
   // занятия прежних групп ученика (объединение групп): тогда он был в другой группе
   let before = [];

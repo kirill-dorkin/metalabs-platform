@@ -135,19 +135,7 @@ function shape(st) {
 
 export async function program(groupId, now = Date.now()) {
   const db = await getDb();
-  await seedOnce(db);
   return shape(await load(db, groupId, now));
-}
-
-// Разово (13.11.2026, со слов преподавателя): где сейчас его группы. Срабатывает, только если у группы с таким названием
-// место ещё не задано; дальше место меняется только в кабинете. Убрать, когда на сайте у всех трёх групп место задано.
-const KNOWN = { '15 группа': 'js/21', '16 группа': 'js/10', '17 группа': 'html/12' };
-let seeded = false;
-async function seedOnce(db) {
-  if (seeded || process.env.SQLITE_PATH === ':memory:') return; // в тестах — без заготовки
-  seeded = true;
-  const rows = await db.all('SELECT id, title FROM study_groups WHERE program_at IS NULL AND archived = 0');
-  for (const r of rows) if (KNOWN[r.title]) await setPosition(r.id, KNOWN[r.title]);
 }
 
 // ───────── Что можно с уроком для группы

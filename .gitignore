@@ -1,7 +1,5 @@
 node_modules
 data/
-.env
-.env.*
 .vercel
 .DS_Store
 dist/
@@ -11,3 +9,7 @@ TEACHER_PASSWORD*
 !.env.example
 scan-report.json
 engine/kit/packs/
+# снимки и черновики инструментов сессий (скрипт публикации урока делает git add -A)
+.playwright-cli/
+.playwright-mcp/
+.superpowers/

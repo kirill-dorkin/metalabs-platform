@@ -145,8 +145,6 @@ code.ic{display:inline-block;background:var(--chip);color:#e9ebf3;font:500 .86em
 .mem-step .term{display:flex;width:fit-content}
 .live-pair{grid-template-columns:.9fr 1.1fr}
 
-/* ── до/после ── */
-
 /* ── вкладки ── */
 .verdict{flex:none;border-radius:18px;padding:22px 28px;border-left:6px solid}
 .verdict b{font:800 26px var(--sans)}
@@ -322,8 +320,6 @@ body.light .art-card{box-shadow:0 40px 90px #14161c22}
 .theory-pane .concept:first-of-type{border-top:0;padding-top:4px}
 /* код в тексте не отрывается от точки/запятой */
 .nw{white-space:nowrap}
-/* до/после */
-/* цвет */
 /* DevTools */
 .devtools{flex:1;min-height:0;display:flex;flex-direction:column;background:#202124;border-radius:22px;overflow:hidden;color:#e8eaed;border:1px solid #3c4043}
 /* отладка: список сверху */
@@ -728,8 +724,6 @@ body.light .ord-expr{background:#fff}
 .dom-pair .browser{flex:1 1 0}
 .scan .slide,.scan .slide *{animation:none!important;transition:none!important}
 
-/* ═════════ Логика: выключатели и лампы ═════════ */
-
 /* ═════════ textContent или innerHTML ═════════ */
 .hv-wrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:28px}
 .hv-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:40px}
@@ -1083,10 +1077,6 @@ body.light .ls-box{background:#fff}
 .ls-row{display:flex;gap:16px;align-items:center;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--c) 10%,transparent);animation:mpop .35s ease}
 .ls-row code{font:700 22px var(--mono);color:var(--c)}.ls-row span{font:600 20px var(--mono);word-break:break-all}
 
-/* ═════════ Что видит TypeScript ═════════ */
-
-/* ═════════ Проверка формы объекта ═════════ */
-
 /* ═════════ Воронка сужения типов ═════════ */
 .nw-pair .pane.right{gap:16px}
 .nw-funnel{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:14px}
@@ -1115,8 +1105,6 @@ body.light .gn-box{background:#fff}
 .gn-sig code.ic{font-size:22px}
 .gn-val{font:600 24px var(--mono)}
 .token.jsxtag{color:#f07178}body.light .token.jsxtag{color:#c8364a}
-
-/* ═════════ JSX → JS → DOM ═════════ */
 
 /* ═════════ Дерево компонентов ═════════ */
 .ct-wrap{flex:1;min-height:0;display:grid;grid-template-columns:1.05fr 1fr;gap:26px}

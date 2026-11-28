@@ -17,14 +17,17 @@ let input = '';
 try { input = fs.readFileSync(0, 'utf8'); } catch { /* нет ввода */ }
 let cmd = '';
 try { const j = JSON.parse(input || '{}'); cmd = j.tool_input?.command || ''; cwd = j.cwd || ROOT; } catch { process.exit(0); }
-if (!/\bgit\s+push\b/.test(cmd)) process.exit(0);
+// git push — командой (в начале строки или после && ; | ( ), а не словами внутри текста: заметки, письма, поиска (28.11)
+const pushAt = cmd.search(/(?:^|[;&|(\n])\s*(?:[A-Z_]+=\S*\s+)*git\s+push\b/);
+if (pushAt < 0) process.exit(0);
+const pushCmd = cmd.slice(pushAt).split(/&&|\|\||[;\n]/).find((x) => /\bgit\s+push\b/.test(x)) || '';
 // 28.11: раньше — всегда папка скрипта (основная), и выкладка из рабочей копии проверялась по чужим коммитам
 const cdTo = /^\s*cd\s+("[^"]+"|'[^']+'|[^\s;&|]+)\s*&&/.exec(cmd);
 if (cdTo) cwd = path.resolve(cwd, cdTo[1].replace(/^["']|["']$/g, ''));
 
 // выкладка в main: «git push … main» или push из ветки main
 const branch = sh('git', ['rev-parse', '--abbrev-ref', 'HEAD']);
-const toMain = /\bmain\b/.test(cmd.slice(cmd.search(/\bgit\s+push\b/))) || (branch === 'main' && !/\bgit\s+push\s+(-\S+\s+)*\S+\s+\S+/.test(cmd));
+const toMain = /\bmain\b/.test(pushCmd) || (branch === 'main' && !/\bgit\s+push\s+(-\S+\s+)*\S+\s+\S+/.test(pushCmd));
 if (!toMain) process.exit(0);
 
 // 1) урок
