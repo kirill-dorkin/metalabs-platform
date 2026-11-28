@@ -438,8 +438,12 @@ export function createApi() {
     // Записи без группы (тестирование «без группы», тест урока по имени) — общие, как раньше
     const db = await getDb();
     const owners = [];
-    const m = /^\/(students|meetings|invites|sessions|lesson-attempts|exam-attempts)\/([^/]+)/.exec(req.path);
-    if (m) owners.push(OWNER_SQL[m[1]], m[2]);
+    // как маршрутизатор: без учёта регистра и с раскодированным номером (иначе /STUDENTS/… и %61bc проходили мимо проверки)
+    const m = /^\/(students|meetings|invites|sessions|lesson-attempts|exam-attempts)\/([^/]+)/i.exec(req.path);
+    if (m) {
+      let id; try { id = decodeURIComponent(m[2]); } catch { throw new HttpError(400, 'Неверный адрес'); }
+      owners.push(OWNER_SQL[m[1].toLowerCase()], id);
+    }
     if (req.body?.studentId) owners.push(OWNER_SQL.students, req.body.studentId);
     for (let i = 0; i < owners.length; i += 2) {
       const g = (await db.get(owners[i], [String(owners[i + 1])]))?.g;

@@ -1,0 +1,39 @@
+// Хуки Claude Code (.claude/settings.json). 28.11 (проход по всему проекту):
+//  1) проверка перед выкладкой смотрела ветку и коммиты папки, где лежит скрипт (основной), а не той рабочей копии, откуда отправляют;
+//  2) сводка в начале сессии обрезала STATUS.md до 9500 знаков, а одна строка «Обновлено» была длиннее — «Ждёт Кирилла» и
+//     «Известные проблемы» до сессии не доходили.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+
+const ROOT = path.resolve(import.meta.dirname, '../..');
+const run = (script, input, env = {}) => execFileSync('node', [path.join(ROOT, 'scripts', script)], { input: JSON.stringify(input), encoding: 'utf8', env: { ...process.env, ...env } });
+
+test('выкладка из рабочей копии: проверяется её ветка и её коммиты, а не основной папки', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'guard-'));
+  const git = (...a) => execFileSync('git', a, { cwd: tmp, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', path.join(tmp, 'origin.git')]);
+  const work = path.join(tmp, 'work');
+  execFileSync('git', ['clone', '-q', path.join(tmp, 'origin.git'), work], { stdio: 'ignore' });
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: work, stdio: 'ignore' });
+  fs.mkdirSync(path.join(work, 'server')); fs.mkdirSync(path.join(work, 'docs'));
+  fs.writeFileSync(path.join(work, 'server', 'a.js'), '1'); fs.writeFileSync(path.join(work, 'docs', 'STATUS.md'), '1');
+  g('add', '-A'); g('commit', '-qm', 'start'); g('push', '-q', 'origin', 'HEAD:main');
+  fs.writeFileSync(path.join(work, 'server', 'a.js'), '2'); g('commit', '-qam', 'код без STATUS'); // эта копия меняет код, STATUS — нет
+  const night = String(Date.parse('2026-11-29T20:00:00Z')); // воскресенье, 02:00 в Бишкеке: урока нет
+  const out = run('guard-push.mjs', { cwd: work, tool_input: { command: 'git push origin HEAD:main' } }, { GUARD_STATE: 'success', GUARD_NOW: night });
+  assert.match(out, /STATUS\.md/, 'отказ: в коммитах этой копии код без STATUS.md');
+  const viaCd = run('guard-push.mjs', { cwd: ROOT, tool_input: { command: `cd ${work} && git push origin HEAD:main` } }, { GUARD_STATE: 'success', GUARD_NOW: night });
+  assert.match(viaCd, /STATUS\.md/, '«cd папка && git push» — проверяется та папка');
+  fs.rmSync(tmp, { recursive: true, force: true });
+  void git;
+});
+
+test('сводка в начале сессии: «Ждёт Кирилла» и «Известные проблемы» помещаются', () => {
+  const out = JSON.parse(run('session-brief.mjs', {})).hookSpecificOutput.additionalContext;
+  assert.ok(out.length <= 9500);
+  for (const h of ['## Сейчас в работе', '## Ждёт Кирилла', '## Известные проблемы']) assert.ok(out.includes(h), h);
+});

@@ -85,6 +85,9 @@ test('учитель и записи чужой группы по их номе�
       ['GET', '/lesson-attempts/qa-other'], ['DELETE', '/lesson-attempts/qa-other'],
     ];
     for (const [m, p, b] of denied) assert.equal((await call(m, '/api/teacher' + p, b)).status, 404, `${m} ${p}`);
+    // обход проверки: другой регистр в адресе и закодированный номер (маршрутизатор их понимает)
+    const enc = [...sid].map((c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
+    for (const p of [`/STUDENTS/${sid}/report-link`, `/students/${enc}/report-link`]) assert.equal((await call('POST', '/api/teacher' + p, {})).status, 404, p);
     assert.ok(!(await call('GET', '/api/teacher/sessions')).data.sessions.some((s) => s.id === session.id), 'тестирование чужой группы не в списке');
     assert.ok(!(await call('GET', '/api/teacher/lessons/js/14/attendance')).data.some((m) => m.id === 'm-other'), 'занятие чужой группы не в посещаемости урока');
     assert.ok(!(await call('GET', '/api/teacher/lessons/js/14/results')).data.students.some((s) => s.name === 'Беков Тимур'), 'чужой ученик не в результатах урока');

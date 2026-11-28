@@ -9,14 +9,18 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const sh = (cmd, args) => { try { return execFileSync(cmd, args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
+let cwd = ROOT; // папка, откуда отправляют (рабочая копия), — её ветка и коммиты; расписание уроков — общее, из ROOT
+const sh = (cmd, args) => { try { return execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
 const deny = (reason) => { process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } })); process.exit(0); };
 
 let input = '';
 try { input = fs.readFileSync(0, 'utf8'); } catch { /* нет ввода */ }
 let cmd = '';
-try { cmd = JSON.parse(input || '{}').tool_input?.command || ''; } catch { process.exit(0); }
+try { const j = JSON.parse(input || '{}'); cmd = j.tool_input?.command || ''; cwd = j.cwd || ROOT; } catch { process.exit(0); }
 if (!/\bgit\s+push\b/.test(cmd)) process.exit(0);
+// 28.11: раньше — всегда папка скрипта (основная), и выкладка из рабочей копии проверялась по чужим коммитам
+const cdTo = /^\s*cd\s+("[^"]+"|'[^']+'|[^\s;&|]+)\s*&&/.exec(cmd);
+if (cdTo) cwd = path.resolve(cwd, cdTo[1].replace(/^["']|["']$/g, ''));
 
 // выкладка в main: «git push … main» или push из ветки main
 const branch = sh('git', ['rev-parse', '--abbrev-ref', 'HEAD']);

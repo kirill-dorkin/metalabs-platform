@@ -187,13 +187,6 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .stat { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); text-decoration: none; color: var(--text); }
 .stat:hover { border-color: var(--line-2); }
-.stat-h { display: flex; align-items: center; gap: 8px; font: 500 13.5px var(--font); color: var(--muted); }
-.stat-h i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--muted); }
-.stat-b { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: calc(var(--r-card) - 12px); background: var(--well); }
-.stat-b b { font: 700 26px var(--font); letter-spacing: -.02em; }
-.stat-b small { font: 500 12px var(--font); color: var(--muted); }
-.stat-bad .stat-h i { background: var(--bad-bg); color: var(--bad); }
-.stat-bad .stat-b b { color: var(--bad); }
 @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* цвет направления (HTML, JS…) — точкой рядом с подписью, сама подпись читаемым цветом (жёлтый текст на белом не читается) */
 .gl-track, .lp-track { display: flex; align-items: center; gap: 8px; color: var(--muted) !important; }
@@ -229,7 +222,6 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .topbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin: 0 0 20px; }
 .topbar .page-h { margin: 0; font-size: 30px; }
 .topbar .page-h::before { content: none; }
-.topbar-crumb { display: block; margin-bottom: 4px; font: 500 13px var(--font); color: var(--muted); }
 :root { --hero: #15121f; --hero-2: #1d1830; --on-hero: #ffffff; --on-hero-muted: rgb(255 255 255 / .66); }
 .dark { --hero: #1a1626; --hero-2: #241e36; }
 .hero { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(240px, 1fr); gap: 16px; margin-bottom: 22px; }
@@ -253,8 +245,8 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .shell-theme:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
 /* Одна шкала закруглений и в старых стилях (app.css, brand.css, quiz.css, group-rows.css, shell.css — общие с учеником, поэтому здесь):
    нажимаемое — 12, карточки и блоки — 16, мелкие метки и ячейки — 8 */
-.icon-button, .nav-button, .action.sm, .text-btn, .tabs button, .groups .btn, .shell nav a, .session-chip, .timer, .paper .error, .ov-tile { border-radius: var(--r-ctl); }
-.kpi, .table-wrap, .console, .option, .answer-input, .qz-opt, .qz-cbtn, .qz-kind, .qz-rep, .rv-explain { border-radius: var(--r-card); }
+.icon-button, .nav-button, .action.sm, .text-btn, .tabs button, .groups .btn, .shell nav a, .session-chip, .timer, .paper .error { border-radius: var(--r-ctl); }
+.kpi, .table-wrap, .console, .option, .answer-input, .qz-opt, .qz-kind, .qz-rep, .rv-explain { border-radius: var(--r-card); }
 .option.multi .key, .qz-opt[role="checkbox"] .qz-mark, .qz-tag, .heat td { border-radius: var(--r-sm); }
 /* текст в цвет бренда — тёмный вариант бренда: яркий фиолетовый на сером фоне строки не дотягивает до 4,5:1 */
 .gl-row.next .s, .gl-row.next a:not(.btn) { color: var(--brand-text); }

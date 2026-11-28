@@ -73,9 +73,6 @@ h1, h2, h3, p, pre { margin: 0; }
   border-bottom: 1px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; font-weight: 700; font-size: 18px; line-height: 1.15; white-space: nowrap; }
-.brand-mark { height: 36px; width: 38px; display: flex; align-items: center; justify-content: center; background: var(--lime); color: var(--bg); border-radius: 10px; font-weight: 800; letter-spacing: -4px; padding-right: 3px; font-size: 25px; flex: none; }
-.brand-mark span { color: var(--t-brand-text, color-mix(in srgb, var(--lime-ink) 70%, var(--lime))); }
-.brand-sub { display: block; font: 8px var(--mono); letter-spacing: 2px; color: var(--muted); margin-top: 5px; font-weight: 500; }
 .lesson-label { font: 11px var(--mono); color: var(--muted); letter-spacing: 1px; white-space: nowrap; }
 .lesson-label span { color: var(--lime); margin-left: 8px; }
 .icon-button { border: 1px solid var(--line); width: 40px; height: 40px; border-radius: 11px; font-size: 19px; display: grid; place-items: center; flex: none; }
@@ -95,7 +92,6 @@ h1, h2, h3, p, pre { margin: 0; }
 .nav-button:not(:disabled):hover { background: var(--lime); color: var(--bg); border-color: var(--lime); }
 .counter { font: 12px var(--mono); display: flex; gap: 10px; color: var(--muted); min-width: 80px; justify-content: center; }
 .counter strong { color: var(--text); font-weight: 600; }
-.keyboard-hint { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 11px; min-width: 200px; justify-content: flex-end; }
 kbd { font: 10px var(--mono); padding: 3px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--text); }
 .progress-track { position: fixed; bottom: 0; left: 0; right: 0; height: 3px; background: var(--t-surface-2, #292c32); z-index: 40; pointer-events: none; }
 .progress-track > div { height: 100%; background: var(--lime); transition: width .25s; }
@@ -160,13 +156,6 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .instruction-rows p { color: var(--muted); font-size: 15px; line-height: 1.6; }
 .instruction-rows b { color: var(--text); font-weight: 600; }
 .instruction-rows code, .callout code { color: var(--lime); font: .95em var(--mono); overflow-wrap: anywhere; }
-.agenda-row { display: grid; grid-template-columns: 48px 1fr auto; gap: 18px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }
-.agenda-row:first-child { border-top: 1px solid var(--line); }
-.agenda-row .num { font: 12px var(--mono); color: var(--purple); }
-.agenda-row h3 { font-size: 19px; letter-spacing: -.01em; }
-.agenda-row p { color: var(--muted); font-size: 13px; margin-top: 4px; }
-.agenda-row .time { color: var(--muted); font: 12px var(--mono); text-align: right; }
-.agenda-row .time b { display: block; color: var(--lime); font-size: 22px; font-weight: 600; }
 
 /* ── Окно кода и подсветка */
 .code-window { background: var(--t-surface, #15171d); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; min-width: 0; }
@@ -252,8 +241,6 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .session-chip button { margin-left: auto; font-size: 12px; color: var(--t-brand-text, var(--pa-text)); text-decoration: underline; }
 
 /* ── Экран теста */
-.test-app { height: 100dvh; display: grid; grid-template-rows: 72px minmax(0, 1fr) 68px; }
-.test-app .topbar { position: relative; }
 .stage { overflow: auto; padding: clamp(20px, 4vh, 44px) 5vw; scrollbar-width: thin; scrollbar-color: var(--t-muted, #444751) transparent; }
 .stage-inner { max-width: 1320px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; justify-content: center; gap: clamp(16px, 2.4vh, 28px); }
 .stage-inner.top { justify-content: flex-start; }
@@ -327,17 +314,6 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 /* Обзор вопросов */
 dialog.overview { width: min(980px, 94vw); max-height: 88dvh; overflow: auto; border: 1px solid var(--line); border-radius: 22px; padding: 28px; background: var(--bg); color: var(--text); }
 dialog::backdrop { background: var(--t-hover, #000b); backdrop-filter: blur(5px); }
-.dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
-.ov-part + .ov-part { margin-top: 20px; }
-.ov-part h4 { margin: 0 0 10px; font: 600 11px var(--mono); color: var(--muted); letter-spacing: 1.6px; text-transform: uppercase; }
-.ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
-.ov-tile { position: relative; height: 42px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font: 600 13px var(--mono); color: var(--muted); }
-.ov-tile:hover { border-color: var(--line-2); color: var(--text); }
-.ov-tile.answered { border-color: var(--lime-line); color: var(--lime); background: var(--t-brand-bg, var(--lime-bg)); }
-.ov-tile.current { background: var(--lime); color: var(--lime-ink); border-color: var(--lime); }
-.ov-tile.flag::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
-.ov-legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 20px; font: 11px var(--mono); color: var(--muted); }
-.ov-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 1px solid var(--line); margin-right: 6px; vertical-align: -1px; }
 
 /* Модальные окна и уведомления */
 .overlay { position: fixed; inset: 0; background: var(--t-hover, #000b); backdrop-filter: blur(5px); z-index: 100; display: grid; place-items: center; padding: 16px; }
@@ -353,7 +329,6 @@ dialog::backdrop { background: var(--t-hover, #000b); backdrop-filter: blur(5px)
 /* ── Кабинет учителя */
 .t-main { max-width: 1240px; margin: 0 auto; padding: 28px clamp(14px, 3vw, 32px) 60px; }
 .t-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.t-grid.wide-left { grid-template-columns: 1.3fr 1fr; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
 .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
 .kpi span { display: block; font: 10px var(--mono); color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
@@ -419,18 +394,16 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
   .code-panel { grid-template-columns: 1fr; }
 }
 @media (max-width: 900px) {
-  .t-grid, .t-grid.wide-left { grid-template-columns: 1fr; }
+  .t-grid { grid-template-columns: 1fr; }
   .join-hero { grid-template-columns: 1fr; gap: 40px; }
   .join-hero .display { font-size: clamp(42px, 10vw, 70px); }
   .paper { transform: none; box-shadow: 8px 8px 0 var(--t-surface-2, #292c24); justify-self: stretch; max-width: none; }
-  .keyboard-hint, .lesson-label, .save-state .label { display: none; }
+  .lesson-label, .save-state .label { display: none; }
   .chapter { min-width: 0; max-width: 140px; font-size: 10px; line-height: 1.4; }
 }
 @media (max-width: 640px) {
   .topbar, .bottom-bar { padding: 0 14px; gap: 10px; }
   .brand { font-size: 15px; gap: 9px; }
-  .brand-mark { width: 32px; height: 32px; font-size: 22px; }
-  .brand-sub { display: none; }
   .stage { padding: 22px 16px 28px; }
   .timer { font-size: 16px; min-width: 88px; padding: 8px 10px; }
   .who { display: none; }
@@ -441,7 +414,6 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
   .name-grid { grid-template-columns: 1fr; }
   .paper { padding: 22px; }
   .nav-button { width: 42px; }
-  .agenda-row { grid-template-columns: 30px 1fr auto; gap: 10px; }
   .bar-row { grid-template-columns: minmax(100px, 1fr) 1fr 44px; gap: 8px; font-size: 13px; }
   .editor { height: 46vh; }
   .ans-grid { grid-template-columns: 1fr; }
@@ -449,17 +421,7 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
   .code-digits span { width: 38px; height: 50px; font-size: 26px; }
 }
 @media (max-width: 640px) {
-  .test-app .brand > span:last-child { display: none; }
-  .test-app .save-state { display: none; }
-  .test-app .topbar .action { min-height: 38px; padding: 8px 12px; font-size: 13px; }
-  .test-app .icon-button { width: 38px; height: 38px; }
-  .test-app .chapter { display: none; }
-  .test-app .bottom-bar { justify-content: space-between; }
-  .test-app .keyboard-hint { display: flex; min-width: 0; }
-  .test-app .flag-label { display: none; }
-  .test-app .keyboard-hint .text-btn { width: 42px; height: 40px; justify-content: center; padding: 0; font-size: 18px; }
   .topbar .lesson-label { display: none; }
-  .join-page .topbar .brand-sub { display: block; }
 }
 /* ── Тонкая панель вместо шапки с логотипом */
 .mini-bar { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 clamp(14px, 2.4vw, 32px); border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 30; }
@@ -504,7 +466,6 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
 .nav-toggle { display: none; }
 .qnav-close { display: none; }
 @media (max-width: 980px) {
-  .exam-main .keyboard-hint { display: flex; min-width: 0; }
   .exam { grid-template-columns: minmax(0, 1fr); }
   .qnav { position: fixed; inset: 0 auto 0 0; width: min(330px, 88vw); z-index: 60; transform: translateX(-102%); transition: transform .22s ease; box-shadow: 20px 0 60px var(--t-hover, #0009); }
   .qnav.open { transform: none; }
@@ -518,8 +479,6 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
   .exam-main .mini-bar .action { min-height: 38px; padding: 8px 12px; font-size: 13px; }
   .exam-main .chapter { display: none; }
   .exam-main .flag-label { display: none; }
-  .exam-main .keyboard-hint { min-width: 0; }
-  .exam-main .keyboard-hint .text-btn { width: 42px; height: 40px; justify-content: center; padding: 0; font-size: 18px; }
 }
 
 /* ── Отчётность в кабинете */

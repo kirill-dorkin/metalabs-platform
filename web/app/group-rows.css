@@ -40,9 +40,6 @@
 .gside{display:flex;flex-direction:column;gap:8px;min-width:0}
 .gcare{font-size:13px;font-weight:700;color:var(--t-warn-text, #ffb86b);text-decoration:none}
 .gcare:hover{text-decoration:underline}
-.gempty{padding:22px 20px}
-.gempty b{font-size:17px}
-.gempty p{margin:6px 0 14px;color:var(--muted);font-size:14px;line-height:1.5;max-width:640px}
 .grow:hover .gname b{color:var(--lime)}
 .glink{align-self:center;font-weight:600;font-size:13px;color:var(--muted);text-decoration:none;white-space:nowrap;padding:6px 4px}
 .glink:hover{color:var(--accent-text,var(--lime))}
