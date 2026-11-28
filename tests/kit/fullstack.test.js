@@ -255,9 +255,12 @@ test('презентация HTML #1: старые слайды в новой р
   assert.deepEqual(tail, ['sum', 'sum', 'sum'], 'словарь и шпаргалка идут после практики');
   const roles = Object.fromEntries(pack.lessons['html/01'].scenes.map((s) => [s.id, s.role]));
   assert.deepEqual([roles['тег'], roles['вложенность']], ['recall', 'recall'], 'тег и вложенность объяснил первый урок: здесь их вспоминают на настоящих тегах');
-  // старый перегруженный урок: движок оставил то, что помещается в 40 минут, остальное названо
-  const js = deck(pack, 'js/12');
-  assert.ok(js.plan.presentation.over > 0 && js.plan.presentation.cutScenes.length > 0);
+  // 28.11: перегруженный урок доведён до уровня TypeScript #1 (docs/STANDARD.md §2.6.5): обязательное помещается в 40 минут, ничего
+  // не уходит в «продолжим на следующем уроке»; показы «по шагам» и вторые проверки необязательные (optional: true), и без свободного
+  // времени движок их не ставит. Обрезку перегруженного урока проверяет core.test.js
+  const js = deck(pack, 'js/12'), p = js.plan.presentation, loose = pack.lessons['js/12'].scenes.filter((s) => !s.must && s.role !== 'sum' && s.role !== 'fix');
+  assert.deepEqual([p.over, p.cutScenes], [0, []]);
+  assert.ok(loose.length >= 6 && loose.some((s) => p.dropped.includes(s.id)), 'необязательные показы не поместились и не показаны');
   assert.ok(js.slides.filter((x) => x.at !== undefined).length < pack.lessons['js/12'].scenes.length);
 });
 

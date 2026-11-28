@@ -1386,9 +1386,11 @@ ui('программа курса: блоки с уроками, тестиро�
   await open('/teacher/#/program/l/html/12');
   // 27.11: у урока HTML&CSS дополнительных нет, галочек выбора нет: проверяем выбранную группу по её записи
   assert.ok(await waitFor(`document.querySelector('#plRecBody')?.dataset.g === ${JSON.stringify(g.id)}`), 'выбрана группа, у которой урок следующий: её запись');
-  // обязательное само не помещается: подсказка не просит убрать дополнительные, которых не выбрано
+  // 28.11: JavaScript #15 был примером урока, где обязательное само не помещается (подсказка «С этого навыка продолжите на следующем
+  // занятии»). Уроки доведены до уровня TypeScript #1 (docs/STANDARD.md §2.6.5): обязательное помещается в 40 минут, лишние показы
+  // необязательные. Таких уроков в курсе больше нет: обрезку перегруженного урока проверяет tests/kit/core.test.js
   await open('/teacher/#/program/l/js/15');
-  assert.ok(await waitFor('/Не помещается: .+ С этого навыка продолжите на следующем занятии\\.$/.test(document.querySelector("#plPlan")?.innerText || "")'), 'без выбранных дополнительных: продолжить на следующем занятии');
+  assert.ok(await waitFor('/^Занятие: объяснение \\d+ мин, тест 10, перерыв 10, практика \\d+\\.$/.test(document.querySelector("#plPlan")?.innerText || "")'), 'JavaScript #15 помещается: без «Не помещается»');
   // урок другого раздела: те же обязательные и дополнительные
   await open('/teacher/#/program/l/git/01');
   assert.ok(await waitFor('document.querySelectorAll("#lpCore details.sk").length === 10 && document.querySelectorAll("#lpExtra [data-x]").length === 2'));
