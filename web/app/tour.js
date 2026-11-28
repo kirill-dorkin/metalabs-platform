@@ -46,7 +46,6 @@ export function setTour(key, steps, { auto = true, delay = 700, ready = null } =
   };
   autoTimer = setTimeout(tick, delay);
 }
-export const tourSeen = (key) => !!seen()[key];
 
 export function showTour() {
   if (!current) return false;

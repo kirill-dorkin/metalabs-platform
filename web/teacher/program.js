@@ -1,11 +1,5 @@
-// Кабинет · программа группы и аналитика: линия прогресса по направлениям, место в программе, темп и прогноз,
-// присутствие и тесты по занятиям, кому нужно внимание. Данные — /api/teacher/groups/<id>/analytics и /groups-overview.
+// Кабинет · программа группы: выбор урока, место группы в программе и его правка. Данные — /api/teacher/groups/<id>/program.
 import { esc } from '/app/core.js';
-
-const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
-const dateShort = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
-const dateLong = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-const SOURCE = { meeting: 'проведён трансляцией', nobroadcast: 'проведён без трансляции', start: 'пройден до платформы', manual: 'отмечен вручную' };
 
 // Список уроков курса для выбора «группа сейчас на уроке…» (по направлениям)
 export function lessonOptions(selected = '') {
@@ -15,19 +9,6 @@ export function lessonOptions(selected = '') {
     const id = t.id + '/' + String(l.n).padStart(2, '0');
     return `<option value="${id}"${id === selected ? ' selected' : ''}>${esc((t.prefix || t.name) + ' #' + l.n + '. ' + l.title)}</option>`;
   }).join('')}</optgroup>`).join('');
-}
-
-// Линия программы: строка на направление, клетка на урок (пройден / следующий / впереди)
-export function programLine(p, gid) {
-  return `<div class="pg-lines">${p.tracks.map((t) => `<div class="pg-line pg-${t.status}" style="--tc:${t.color}">
-    <div class="pg-name"><b>${esc(t.short)}</b><span>${t.done} из ${t.total}</span></div>
-    <div class="pg-cells">${t.lessons.map((l) => {
-      const next = t.next && t.next.id === l.id && t.status === 'open';
-      const tip = `${t.prefix} #${l.n}. ${l.title} — ${l.done ? (SOURCE[l.source] || 'пройден') + (l.date ? ', ' + dateLong(l.date) : '') : next ? 'следующий урок группы' : t.status === 'locked' ? 'направление ещё не начато' : 'впереди'}`;
-      return `<a class="pg-cell${l.done ? ' done' : ''}${next ? ' next' : ''}${l.source === 'start' ? ' before' : ''}" href="#/l/${l.id}?g=${gid}" title="${esc(tip)}" aria-label="${esc(tip)}">${next ? l.n : ''}</a>`;
-    }).join('')}</div>
-    <div class="pg-state">${t.status === 'done' ? 'пройдено' : t.status === 'locked' ? 'не начато' : t.next ? 'дальше #' + t.next.n : ''}</div>
-  </div>`).join('')}</div>`;
 }
 
 // Место группы в программе ещё не задано — без этого уроки группе не вести
@@ -41,63 +22,6 @@ export function programSetup(g) {
       <button class="action">Сохранить место</button>
     </form>
     <div class="error hidden" id="pgErr"></div>
-  </section>`;
-}
-
-const bar = (v, max = 100) => Math.max(0, Math.min(100, Math.round((v / max) * 100)));
-
-// Столбики по занятиям / урокам: один ряд, без легенды (заголовок называет величину); число — по наведению
-function bars(items, { threshold = null, empty }) {
-  if (!items.length) return `<p class="note">${empty}</p>`;
-  return `<div class="pg-bars" style="--n:${items.length}">
-    ${threshold !== null ? `<i class="pg-th" style="bottom:${threshold}%" title="Порог: ${threshold}%"><span>${threshold}%</span></i>` : ''}
-    ${items.map((x) => `<a class="pg-bar${x.warn ? ' warn' : ''}" href="${x.href}" aria-label="${esc(x.tip)}"><span class="pg-tip">${esc(x.tip)}</span><b style="height:${x.value === null ? 0 : Math.max(2, bar(x.value))}%"></b><em>${esc(x.label)}</em></a>`).join('')}
-  </div>`;
-}
-
-// Темп словами: по факту (за сколько недель) или по расписанию, пока данных платформы мало
-function paceText(p) {
-  if (p.basis === 'schedule') return `уроков в неделю — по расписанию: на платформе данных пока меньше 2 недель`;
-  if (!p.perWeek) return 'уроков на платформе за 4 недели не было';
-  const w = Math.min(4, Math.max(1, Math.round(p.weeks || 4)));
-  return `уроков в неделю — по факту за ${w} ${plural(w, 'неделю', 'недели', 'недель')}${p.planned && p.perWeek < p.planned * 0.75 ? ` · по расписанию ${p.planned}` : ''}`;
-}
-
-// Карточка аналитики группы (присутствие, «уроки пройдены» и «нужно внимание» — цифрами сверху страницы группы)
-export function analyticsCard(a) {
-  const g = a.group, p = a.program, f = a.forecast;
-  const next = p.current;
-  const kpi = (label, value, sub = '', cls = '') => `<div class="kpi pg-kpi"><span>${label}</span><b class="${cls}">${value}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
-  const nextHtml = next.length
-    ? next.map((c) => `<a class="pg-next" href="#/l/${c.id}?g=${g.id}" style="--tc:${c.color}"><small>Следующий урок</small><b>${esc(c.name)}</b><span>${esc(c.title)}</span><i>Страница урока →</i></a>`).join('')
-    : '<div class="pg-next"><small>Программа</small><b>Все уроки курса пройдены</b></div>';
-  const meet = a.attendance.meetings.map((m) => ({
-    value: m.percent, label: dateShort(m.date), href: `#/l/${m.lesson}?g=${g.id}`, warn: m.percent !== null && m.percent < a.attendance.threshold,
-    tip: `${dateLong(m.date)} · ${m.name}: пришли ${m.here} из ${m.expected} (${m.percent ?? 0}%)`,
-  }));
-  const tests = a.tests.lessons.map((l) => ({
-    value: l.percent, label: l.name.replace(/^.* #/, '#'), href: `#/l/${l.id}?g=${g.id}`, warn: l.percent !== null && l.percent < 60,
-    tip: `${l.name}. ${l.title}: урок прошли ${l.passed} из ${l.total}${l.avg !== null ? ` · тест в среднем ${l.avg}%` : ''}`,
-  }));
-  return `<section class="card pg-card" id="pgCard">
-    <div class="gp-card-head"><h3>Программа и аналитика</h3><span class="muted small">${p.done} из ${p.total} уроков курса · ${p.blocks.filter((b) => b.complete).length} из ${p.blocks.length} блоков</span></div>
-    <div class="pg-top">
-      <div class="pg-nexts">${nextHtml}</div>
-      <div class="kpis pg-kpis">
-        ${kpi('Темп', a.pace.perWeek ? `${String(a.pace.perWeek).replace('.', ',')}` : '—', paceText(a.pace))}
-        ${kpi(f ? 'Блок ' + f.block + (f.title ? ' · ' + esc(f.title) : '') : 'Программа', f ? `${f.left}` : '✓', f ? `${plural(f.left, 'урок остался', 'урока осталось', 'уроков осталось')}${f.date ? ` · закончим ≈ ${dateLong(f.date)}` : ''}` : 'все блоки пройдены')}
-      </div>
-    </div>
-    ${programLine(p, g.id)}
-    <p class="note pg-legend"><i class="pg-cell done"></i> проведён на платформе <i class="pg-cell done before"></i> пройден до платформы <i class="pg-cell next"></i> следующий <i class="pg-cell"></i> впереди · клетка открывает страницу урока для этой группы</p>
-    ${meet.length || tests.length ? `<div class="pg-charts">
-      <div><h4>Присутствие по занятиям, %</h4>${bars(meet, { threshold: a.attendance.threshold, empty: 'Появится после первых занятий по ссылкам уроков группы.' })}</div>
-      <div><h4>Урок прошли, % группы</h4>${bars(tests, { empty: 'Появится, когда группа пройдёт тесты уроков, проведённых на платформе.' })}</div>
-    </div>` : '<p class="note">Графики присутствия и тестов появятся после первых занятий группы на платформе.</p>'}
-    ${a.tests.weak.length ? `<div class="pg-lists">
-      <div><h4>Слабые темы</h4><ul class="pg-att">${a.tests.weak.map((l) => `<li><a href="#/l/${l.id}?g=${g.id}"><b>${esc(l.name)}</b></a><span>${esc(l.title)} — урок прошли ${l.passed} из ${l.total}${l.avg !== null ? `, тест в среднем ${l.avg}%` : ''}</span></li>`).join('')}</ul><p class="note">Вопросы из этих уроков попадут в «Возврат к прошлым темам» на странице следующего урока.</p></div>
-    </div>` : ''}
-    ${editHtml(g, p)}
   </section>`;
 }
 

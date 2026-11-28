@@ -357,31 +357,6 @@ export async function deleteAttempt(id) {
   return { ok: true };
 }
 
-// Все ученики × уроки: лучший результат и число попыток
-export async function studentsTable(since, inGroup = () => true) {
-  const db = await getDb();
-  // «возвраты» в таблицу уроков не идут: это повторение, а не отдельный урок
-  const rows = (await db.all("SELECT lesson_id, name_key, full_name, percent, group_id, student_id FROM quiz_attempts WHERE status = 'done' AND created_at >= ? AND lesson_id NOT LIKE 'review/%' ORDER BY created_at", [sinceOf(since)]))
-    .filter((r) => inGroup(r.group_id, r.name_key, r.student_id));
-  for (const r of rows) r.lesson_id = canon(r.lesson_id);
-  const all = lessons();
-  const order = Object.fromEntries(all.map((l, i) => [l.id, i]));
-  const titles = Object.fromEntries(all.map((l) => [l.id, l.title]));
-  const cols = [...new Set(rows.map((r) => r.lesson_id))].sort((a, b) => (order[a] ?? 999) - (order[b] ?? 999));
-  const people = new Map();
-  for (const r of rows) {
-    const p = people.get(r.name_key) || { key: r.name_key, name: r.full_name, cells: {} };
-    p.name = r.full_name;
-    const c = p.cells[r.lesson_id] || { best: 0, tries: 0 };
-    c.best = Math.max(c.best, r.percent);
-    c.tries++;
-    p.cells[r.lesson_id] = c;
-    people.set(r.name_key, p);
-  }
-  const list = [...people.values()].map((p) => ({ ...p, avg: avg(Object.values(p.cells).map((c) => c.best)) })).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-  return { columns: cols.map((id) => ({ id, title: titles[id] || id })), rows: list };
-}
-
 const pc = (v) => (v === null || v === undefined ? '—' : v + '%');
 const csvRow = (cells) => cells.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(';');
 const BOM = '﻿';
@@ -390,12 +365,6 @@ const fmtDate = (ms) => (ms ? new Date(ms).toLocaleString('ru-RU', { timeZone: '
 export function lessonCsv(r) {
   const lines = [csvRow(['Ученик', 'Попыток', 'Первая', 'Последняя', 'Лучшая', 'Что повторить', 'Когда'])];
   for (const s of r.students) lines.push(csvRow([s.name, s.tries, pc(s.first), pc(s.last), pc(s.best), s.weak.join(', '), fmtDate(s.lastAt)]));
-  return BOM + lines.join('\r\n');
-}
-
-export function studentsCsv(t) {
-  const lines = [csvRow(['Ученик', ...t.columns.map((c) => c.title), 'Среднее'])];
-  for (const r of t.rows) lines.push(csvRow([r.name, ...t.columns.map((c) => { const x = r.cells[c.id]; return x ? x.best + '%' + (x.tries > 1 ? ' (' + x.tries + ' попыт.)' : '') : '—'; }), pc(r.avg)]));
   return BOM + lines.join('\r\n');
 }
 

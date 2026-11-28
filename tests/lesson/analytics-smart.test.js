@@ -55,10 +55,9 @@ test('аналитика группы: был на уроке по имени д
     await db.run('UPDATE group_lessons SET at = at - ? WHERE group_id = ?', [sh + DAY, g.id]);
     // сегодня: Асанова заполнила анкету (с отчеством), Иванову вписали — на тех уроках её не было в группе
     await call('POST', `/api/teacher/groups/${g.id}/students`, { students: 'Асанова Алина Бакытовна\nИванова Айпери Нурлановна' });
-    // преподаватель: гость Асанова — «Это ученик…» → её уроки гостем засчитаны ей
-    const gs = (await call('GET', `/api/teacher/groups/${g.id}/guests`)).data;
+    // гость Асанова — это ученица (по фамилии и имени, как после анкеты) → её уроки гостем засчитаны ей
     const asaSt = (await call('GET', `/api/teacher/groups/${g.id}`)).data.group.students.find((x) => x.fullName.startsWith('Асанова'));
-    assert.equal((await call('POST', `/api/teacher/guests/${gs[0].id}/link`, { studentId: asaSt.id })).status, 200);
+    assert.equal(await att.guestsToStudent(g.id, asaSt.id, null), 1);
 
     const a = (await call('GET', `/api/teacher/groups/${g.id}/analytics`)).data;
     assert.equal(a.attendance.meetings.length, 2);

@@ -67,12 +67,12 @@ test('курс, страницы тестов и API — по своим адр�
 test('один вход учителя на весь кабинет', async () => {
   assert.equal((await call('GET', '/api/teacher/me')).data.teacher, false);
   assert.equal((await call('GET', '/api/teacher/sessions')).status, 401);
-  assert.equal((await call('GET', '/api/teacher/lessons/overview')).status, 401);
+  assert.equal((await call('GET', '/api/teacher/groups-board')).status, 401);
   assert.equal((await call('POST', '/api/teacher/login', { password: 'nope' })).status, 401);
   assert.equal((await call('POST', '/api/teacher/login', { password: 'test-pass' })).status, 200);
   assert.equal((await call('GET', '/api/teacher/me')).data.teacher, true);
   assert.equal((await call('GET', '/api/teacher/sessions')).status, 200);
-  assert.equal((await call('GET', '/api/teacher/lessons/overview')).status, 200);
+  assert.equal((await call('GET', '/api/teacher/groups-board')).status, 200);
 });
 
 test('итоговый тест: сессия знает свой блок, неизвестный блок — ошибка', async () => {
@@ -102,20 +102,6 @@ test('итоговый тест: сессия знает свой блок, не
   const bank = (await call('GET', '/api/teacher/exams/b1/bank')).data;
   assert.equal(bank.block, 1);
   assert.ok(bank.questions.length > 50);
-});
-
-test('ученики: тесты уроков и итоговые — в одной таблице', async () => {
-  const lesson = (await call('POST', '/api/lesson/start', { lessonId: 'html/01', fullName: 'Бекова Айжан' })).data;
-  const fin = await fetch(base + '/api/lesson/finish', { method: 'POST', headers: { 'X-Attempt-Token': lesson.token } });
-  assert.equal(fin.status, 200);
-  const s = (await call('POST', '/api/teacher/sessions', { title: 'FS-21 · итоговый' })).data;
-  const join = (await call('POST', '/api/exam/join', { code: s.code, lastName: 'Бекова', firstName: 'Айжан', middleName: 'Маратовна', confirm: true, device: 'd1' })).data;
-  for (const step of ['start', 'finish']) await fetch(base + '/api/exam/' + step, { method: 'POST', headers: { 'X-Attempt-Token': join.token } });
-  const t = (await call('GET', '/api/teacher/students')).data;
-  const row = t.rows.find((r) => r.name === 'Бекова Айжан');
-  assert.ok(row.cells['html/01'], 'тест урока');
-  assert.ok(row.cells['exam:html'], 'итоговый тест того же ученика');
-  assert.ok(t.columns.some((c) => c.id === 'exam:html' && c.exam));
 });
 
 test('перенос из старой базы: копия, «вставить или обновить», повтор без дублей', async () => {
@@ -219,8 +205,6 @@ test('возврат: худшие вопросы прошлых уроков, �
   assert.ok(done.review.items.every((it) => it.slideUrl && !it.slideUrl.includes('review')), 'слайд — урока-источника');
   const res = (await call('GET', `/api/teacher/lessons/review/${r.rid}/results`)).data;
   assert.equal(res.students.length, 1);
-  const table = (await call('GET', '/api/teacher/students')).data;
-  assert.ok(!table.columns.some((c) => c.id.startsWith('review/')), 'возврат не попадает в таблицу уроков');
   // повторный набор не берёт те же вопросы (14 дней)
   const r2 = (await call('POST', '/api/teacher/reviews', { lessonId: 'html/12' })).data;
   assert.ok(!r2.questions.some((q) => r.questions.some((x) => x.id === q.id)));

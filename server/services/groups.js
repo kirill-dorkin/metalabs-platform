@@ -352,7 +352,7 @@ export function studentFor(group, studentId, key) {
 
 // Относится ли запись (попытка, отметка) к группе: ученик группы, помечена группой, или старая — по фамилии и имени
 export function matcher(group) {
-  if (!group) return () => true;
+  if (!group) return (groupId) => !groupId || scope.allowed(groupId); // без группы — все, но учителю только свои (server/scope.js)
   const ids = new Set(group.students.map((s) => s.id));
   const keys = new Set(group.students.map((s) => s.key).filter((k) => !group.sharedKeys?.has(k)));
   return (groupId, key, studentId) => (studentId ? ids.has(studentId) : groupId === group.id || (!groupId && keys.has(nameKey(key))));
@@ -402,13 +402,6 @@ export const namesAllowed = (group) => !!group && (!group.students.length || gro
 
 // Что можно показать ученику о группе: только название и нужен ли код (ФИО одноклассников — нет)
 export const publicInfo = (group) => (group ? { title: group.title, needCode: !namesAllowed(group) } : null);
-
-// Коды учеников группы — для преподавателя (раздать ученикам)
-export async function codesCsv(groupId) {
-  const g = await get(groupId);
-  const row = (cells) => cells.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(';');
-  return '﻿' + [row(['Фамилия, имя, отчество', 'Код ученика', 'Формат обучения']), ...g.students.map((s) => row([s.fullName, s.pin, MODES[s.mode]]))].join('\r\n');
-}
 
 // учитель группы (23.11, docs/TZ.md §1): id сотрудника-учителя или null
 export async function setTeacher(id, teacherId) {

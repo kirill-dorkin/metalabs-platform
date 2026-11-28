@@ -29,7 +29,6 @@ import * as warmup from './services/warmup.js';
 import * as practice from './services/practice.js';
 import * as profile from './services/profile.js';
 import * as prep from './services/prep.js';
-import * as latin from './services/latin.js';
 import * as enroll from './services/enroll.js';
 import * as pollstats from './services/pollstats.js';
 import * as summary from './services/summary.js';
@@ -56,6 +55,15 @@ import { wrap, clientIp, attemptToken as token, isDeployed, rateLimit, sendCsv, 
 
 const safeFileName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '_').slice(0, 80) || 'report';
 const lessonId = (req) => req.params.track + '/' + req.params.n;
+// чья запись: группа ученика, занятия, анкеты, попытки, тестирования (учитель — только свои группы)
+const OWNER_SQL = {
+  students: 'SELECT group_id AS g FROM students WHERE id = ?',
+  meetings: 'SELECT group_id AS g FROM class_meetings WHERE id = ?',
+  invites: 'SELECT group_id AS g FROM enroll_invites WHERE token = ?',
+  sessions: 'SELECT group_id AS g FROM exam_sessions WHERE id = ?',
+  'lesson-attempts': 'SELECT group_id AS g FROM quiz_attempts WHERE id = ?',
+  'exam-attempts': 'SELECT s.group_id AS g FROM exam_attempts a JOIN exam_sessions s ON s.id = a.session_id WHERE a.id = ?',
+};
 // /api/health: видит ли сервер файлы уроков (на Vercel — includeFiles) и делает ли версию без ответов
 const slidesProbe = () => { try { return /correct: -1/.test(lessonSource('js/20', 'live') || '') ? 'ok' : 'нет файлов уроков'; } catch (e) { return 'ошибка: ' + e.message; } };
 
@@ -426,6 +434,17 @@ export function createApi() {
     const ids = new Set(await groups.idsOfTeacher(req.user.id));
     // группа названа в запросе (?group=…, в теле group или groupId) — только своя (24.11: посещаемость урока чужой группы открывалась по её номеру)
     for (const g of [req.query.group, req.body?.group, req.body?.groupId]) if (g && !ids.has(String(g))) throw new HttpError(404, 'Группа не найдена');
+    // запись чужой группы по её номеру (28.11: личная ссылка чужому ученику, его заметка, чужие попытки и тестирования) — «не найдено».
+    // Записи без группы (тестирование «без группы», тест урока по имени) — общие, как раньше
+    const db = await getDb();
+    const owners = [];
+    const m = /^\/(students|meetings|invites|sessions|lesson-attempts|exam-attempts)\/([^/]+)/.exec(req.path);
+    if (m) owners.push(OWNER_SQL[m[1]], m[2]);
+    if (req.body?.studentId) owners.push(OWNER_SQL.students, req.body.studentId);
+    for (let i = 0; i < owners.length; i += 2) {
+      const g = (await db.get(owners[i], [String(owners[i + 1])]))?.g;
+      if (g && !ids.has(String(g))) throw new HttpError(404, 'Не найдено');
+    }
     scope.run({ groupIds: ids }, next);
   }));
 
@@ -440,7 +459,6 @@ export function createApi() {
     const rooms = await Promise.all(ids.map((id) => live.rooms(id)));
     res.json({ list, tests, rooms: Object.fromEntries(ids.map((id, i) => [id, rooms[i]])) });
   }));
-  T.get('/lessons/overview', wrap(async (req, res) => res.json(await lesson.overview(req.query.since))));
   T.get('/lessons/:track/:n/bank', wrap(async (req, res) => res.json(await lesson.lessonBank(lessonId(req)))));
   // «Возврат» к прошлым темам: набор из 5 вопросов, где группа ошибалась
   T.get('/reviews', wrap(async (req, res) => res.json(await lesson.reviewsList())));
@@ -513,12 +531,6 @@ export function createApi() {
   }));
   // ?part=2: второй урок повторения (следующие по слабости навыки)
   T.get('/groups/:id/kit/review/:exam', wrap(async (req, res) => res.json(await learn.reviewPlan(req.params.id, req.params.exam, req.query.part))));
-  T.get('/groups/:id/guests', wrap(async (req, res) => res.json(await attendance.groupGuests((await groups.get(req.params.id)).id))));
-  T.post('/guests/:id/enroll', wrap(async (req, res) => res.json(await attendance.enrollGuest(req.params.id, req.body || {}))));
-  // имена латиницей (записаны до 16.11): список с русским предложением и «Исправить»
-  T.get('/groups/:id/latin', wrap(async (req, res) => res.json(await latin.list(req.params.id))));
-  T.post('/groups/:id/latin', wrap(async (req, res) => res.json(await latin.fix(req.params.id, req.body || {}))));
-  T.post('/guests/:id/link', wrap(async (req, res) => res.json(await attendance.linkGuestTo(req.params.id, req.body?.studentId))));
   // сеть класса (Wi-Fi): какие адреса платформа считает классом; поправить — «да / нет / как решит платформа»
   T.get('/settings/networks', wrap(async (req, res) => res.json(await attendance.networks())));
   T.put('/settings/networks', wrap(async (req, res) => res.json(await attendance.setNetwork(req.body?.net, req.body?.status))));
@@ -556,7 +568,6 @@ export function createApi() {
   T.get('/notices', wrap(async (req, res) => res.json(await notices.list()))); // колокольчик: уведомления (опоздания, обновления)
   T.post('/notices/read', wrap(async (req, res) => res.json(await notices.readAll())));
   T.get('/groups/:id/analytics', wrap(async (req, res) => res.json(await analytics.groupAnalytics(await groups.get(req.params.id)))));
-  // ссылки на пройденные уроки группы (для повторения): создаются сами, открывают урок «сам»
   // «Не закончили, продолжим на следующем» (docs/TZ.md 3.2 п. 4)
   T.post('/groups/:id/lessons/:track/:n/continue', wrap(async (req, res) => res.json(await program.markContinue(req.params.id, lessonId(req)))));
   // запись урока группы (docs/TZ.md 3.5): часть, «записи нет», запись другой группы; others — у кого ещё есть запись этого урока
@@ -567,7 +578,6 @@ export function createApi() {
     if (b.from) return res.json(await recordings.borrow(req.params.id, lessonId(req), b.from));
     res.json(await recordings.setPart(req.params.id, lessonId(req), b.part ?? 1, b.url));
   }));
-  T.get('/groups/:id/links', wrap(async (req, res) => res.json(await program.passedLinks(req.params.id))));
   T.get('/groups/:id/program', wrap(async (req, res) => res.json(await program.program((await groups.get(req.params.id)).id))));
   T.post('/groups/:id/program', wrap(async (req, res) => {
     const b = req.body || {};
@@ -602,14 +612,8 @@ export function createApi() {
   T.post('/students/:id/report-link', wrap(async (req, res) => res.json(await summary.reportLink(req.params.id, { renew: !!req.body?.renew }))));
   T.get('/lessons/:track/:n/polls', wrap(async (req, res) => res.json(await pollstats.lessonPolls(lessonId(req), req.query.group || null))));
   T.get('/lessons/:track/:n/attendance', wrap(async (req, res) => res.json(await attendance.lessonMeetings(lessonId(req), req.query.group || null))));
-  T.get('/groups/:id/journal.csv', wrap(async (req, res) => {
-    const g = await groups.get(req.params.id);
-    sendCsv(res, 'Журнал ' + g.title, lesson.studentsCsv(await studentsTable(req.query.since, g)));
-  }));
   // ученики группы: добавить списком, изменить ФИО и формат обучения, убрать в архив (результаты остаются)
   T.get('/groups/:id/students', wrap(async (req, res) => res.json(await groups.get(req.params.id, { withArchived: true, withDevices: true }))));
-  // коды учеников — раздать ученикам (например, в CRM)
-  T.get('/groups/:id/codes.csv', wrap(async (req, res) => { const g = await groups.get(req.params.id); sendCsv(res, 'Коды учеников ' + g.title, await groups.codesCsv(g.id)); }));
   // настройки посещаемости: «был» — не меньше N% занятия онлайн, опоздание — позже M минут
   T.get('/settings/attendance', wrap(async (req, res) => res.json({ ...(await settings.attendance()), defaults: settings.DEFAULTS })));
   T.put('/settings/attendance', wrap(async (req, res) => res.json(await settings.setAttendance(req.body || {}))));
@@ -630,10 +634,6 @@ export function createApi() {
     if (req.body?.roster !== undefined) await exam.syncGroupRoster(g);
     res.json(g);
   }));
-
-  // Ученики: уроки и итоговые тесты вместе
-  T.get('/students', wrap(async (req, res) => res.json(await studentsTable(req.query.since))));
-  T.get('/students.csv', wrap(async (req, res) => sendCsv(res, 'Ученики', lesson.studentsCsv(await studentsTable(req.query.since)))));
 
   // Итоговые тесты: банки блоков, сессии, попытки
   T.get('/exams', (req, res) => res.json(exam.examList()));

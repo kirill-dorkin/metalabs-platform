@@ -53,9 +53,9 @@ test('урок → ФИО → тест → пересдача → результ
     await call('POST', '/api/lesson/start', { lessonId: 'js/14', fullName: 'Токоев Нурлан' });
 
     // преподаватель
-    assert.equal((await call('GET', '/api/teacher/lessons/overview')).status, 401);
+    assert.equal((await call('GET', '/api/teacher/groups-board')).status, 401);
     assert.equal((await call('POST', '/api/teacher/login', { password: 'secret' })).status, 200);
-    const ov = (await call('GET', '/api/teacher/lessons/overview')).data;
+    const ov = (await call('GET', '/api/teacher/groups-board')).data.tests;
     assert.equal(ov[0].lessonId, 'js/14');
     assert.equal(ov[0].students, 2);
     assert.equal(ov[0].attempts, 3);
@@ -78,10 +78,7 @@ test('урок → ФИО → тест → пересдача → результ
 
     // «сегодня» — фильтр по времени
     const future = Date.now() + 60_000;
-    assert.equal((await call('GET', '/api/teacher/lessons/overview?since=' + future)).data.length, 0);
-
-    const table = (await call('GET', '/api/teacher/students')).data;
-    assert.equal(table.rows.find((x) => x.name === 'Иванова Айпери').cells['js/14'].tries, 2);
+    assert.equal((await call('GET', '/api/teacher/groups-board?since=' + future)).data.tests.length, 0);
 
     const csv = await call('GET', '/api/teacher/lessons/js/14/results.csv');
     assert.match(csv.data, /Иванова Айпери/);

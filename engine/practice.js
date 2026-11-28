@@ -89,8 +89,6 @@ function codeRunner() {
   };
 }
 
-export const practiceModes = () => Object.keys(RUNNERS);
-
 // → { results: [{ id, label, topic, ok }], notes: [строки-подсказки] }
 export function runPractice(task, answer) {
   const code = typeof answer === 'string' ? answer : '';

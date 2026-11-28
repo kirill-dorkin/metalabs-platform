@@ -7,6 +7,7 @@ import { buildLayout, sampleLayout, gradeAttempt, prepareAttempt, publicItem, po
 import { EXAMS, examBank, DEFAULT_EXAM } from '../../engine/banks/index.js';
 import { runSandboxAsync } from '../../engine/sandbox/index.js';
 import * as groups from './groups.js';
+import * as scope from '../scope.js';
 import { nameError, rosterErrors, titleError, durationError, pointsError } from '../../web/app/validate.js';
 
 export const GRACE_MS = 20_000; // запас на сеть: последние ответы, отправленные до дедлайна, ещё принимаются
@@ -165,7 +166,7 @@ export async function listSessions() {
   await closeDue();
   const db = await getDb();
   const rows = [];
-  for (const s of await db.all('SELECT * FROM exam_sessions ORDER BY created_at DESC')) rows.push(await liveRoster(s));
+  for (const s of await db.all('SELECT * FROM exam_sessions ORDER BY created_at DESC')) if (!s.group_id || scope.allowed(s.group_id)) rows.push(await liveRoster(s)); // учителю — только свои группы
   const counts = await db.all("SELECT session_id, COUNT(*) AS n, SUM(CASE WHEN status IN ('submitted') THEN 1 ELSE 0 END) AS done, SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS active FROM exam_attempts GROUP BY session_id");
   const by = Object.fromEntries(counts.map((c) => [c.session_id, c]));
   return rows.map((s) => ({ ...sessionView(s), attempts: Number(by[s.id]?.n || 0), finished: Number(by[s.id]?.done || 0), active: Number(by[s.id]?.active || 0) }));

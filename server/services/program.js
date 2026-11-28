@@ -45,7 +45,6 @@ export const isLesson = (id) => INDEX[canon(id)] !== undefined;
 // ───────── Растяжка (27.11, docs/STANDARD.md §2.9): у растянутой группы после урока after уроки второго месяца. Список даёт
 // движок (engine/course.json, second; scripts/export-course.mjs): htmlx/14 — урок HTML&CSS #14, свой урок со своей презентацией
 export const SECOND = COURSE.second || {};
-export const secondOf = (id) => SECOND[id] || null;
 const STRETCH_AFTER = [...new Set(Object.values(SECOND).map((s) => s.after))];
 
 export const lessonName = (id) => {

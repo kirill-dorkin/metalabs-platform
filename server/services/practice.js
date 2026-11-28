@@ -29,7 +29,6 @@ function checks() {
   }
   return CHECKS;
 }
-export function _setChecks(x) { CHECKS = x; } // для тестов
 
 function taskOf(lessonId, part) {
   const t = checks()[canon(lessonId)]?.[part];

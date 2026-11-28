@@ -351,8 +351,6 @@ export const IG_URL = 'https://www.instagram.com/microstudio_official/';
 // Подпись разработчика со ссылкой на Instagram
 export const credit = () => `<a class="credit" href="${IG_URL}" target="_blank" rel="noopener" title="MicroStudio в Instagram"><span class="ig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg></span><span>Сайт разработан <b>MicroStudio</b></span></a>`;
 
-export const FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap">';
-
 // Код в вопросе теста урока — без шапки окна
 export const codeBlock = (code, lang) => `<pre class="qz-code"><code>${highlight(code, lang)}</code></pre>`;
 

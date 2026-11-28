@@ -68,30 +68,6 @@ test('урок группы со списком (анкета не у всех):
   } finally { server.close(); }
 });
 
-test('преподаватель: гость — «Это ученик…» → урок засчитан ученику из списка, телефон узнаётся дальше', async () => {
-  const { call, server } = await startServer();
-  try {
-    await call('POST', '/api/teacher/login', { password: 'secret' });
-    const g = (await call('POST', '/api/teacher/groups', { title: 'Группа 17', students: 'Беков Тимур Эркинович\nОсмонов Бакыт', position: 'js/14' })).data;
-    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
-    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
-    // написал имя так, что сопоставить нельзя (кличка), — гость
-    assert.equal((await call('POST', `/api/live/${code}/guest`, { device: 'd-t', name: 'Тима Беков' })).status, 200);
-    await call('POST', `/api/live/${code}/beat`, { device: 'd-t', visible: true }, { 'x-real-ip': SCHOOL });
-    const guests = (await call('GET', `/api/teacher/groups/${g.id}/guests`)).data;
-    const bek = g.students.find((s) => s.fullName.startsWith('Беков'));
-    const r = await call('POST', `/api/teacher/guests/${guests[0].id}/link`, { studentId: bek.id });
-    assert.equal(r.status, 200, JSON.stringify(r.data));
-    const m = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data[0];
-    assert.equal(m.students.find((s) => s.studentId === bek.id).status, 'present');
-    assert.equal(m.guests.length, 0);
-    const again = await call('POST', `/api/live/${code}/beat`, { device: 'd-t', visible: true }, { 'x-real-ip': SCHOOL });
-    assert.equal(again.data.guest, false); assert.equal(again.data.name, 'Беков Тимур Эркинович');
-    const m2 = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data[0];
-    assert.equal(m2.students.filter((s) => s.studentId === bek.id).length, 1, 'одна строка у ученика');
-  } finally { server.close(); }
-});
-
 // 19.11, Кирилл: гость вписал ФИО, похожее на ученика из списка, — пусть сам поймёт, что он ученик, и введёт код.
 // «Возможно, это вы: Фамилия Имя?» — «Да» → код ученика (уточнить у преподавателя), «Нет» → гостем. Код не раскрываем,
 // по одному имени урок ученику не засчитываем.

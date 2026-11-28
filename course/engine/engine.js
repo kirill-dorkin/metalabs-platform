@@ -1420,7 +1420,7 @@ function liveClaim() {
 }
 function liveYield() {
   PASSIVE = true;
-  clearTimeout(livePushTimer); clearTimeout(POLL.autoTimer); clearInterval(POLL.timer);
+  clearTimeout(livePushTimer); clearInterval(POLL.timer);
   if (document.getElementById('liveTaken')) return;
   const el = document.createElement('div');
   el.id = 'liveTaken'; el.className = 'live-taken';
@@ -1765,7 +1765,7 @@ function stepBy(delta) { const st = state(); st.step = Math.max(0, Math.min(maxS
 // распределение до закрытия не показываем: увидев популярный вариант, ученики к нему переходят). Закрывается само, когда истёк таймер
 // и ответили ≥ 80% присутствующих (иначе +15 с, до 2 минут), «Закрыть без 80%» — вручную. После — распределение, ответ, совет.
 // Ученик: варианты нажимаются, ответ можно поменять до конца; после закрытия — «вы ответили B — верно».
-const POLL = { status: {}, mine: {}, timer: null, tick: null, auto: new Set(), autoTimer: null };
+const POLL = { status: {}, mine: {}, timer: null, tick: null };
 let LIVE_NOGROUP = false; // трансляция без группы: голосований и посещаемости нет (сервер так ответил)
 const pollable = (s) => s && s.type === 'quiz' && TEACHER && !SELF && liveRoom && liveMode === 'live' && !LIVE_NOGROUP && /^[a-z0-9]{8}$/.test(liveRoom);
 const deviceId = () => { try { return localStorage.getItem('mlp_device') || ''; } catch (e) { return ''; } };
@@ -1886,18 +1886,6 @@ async function pollLeave(i) {
     st.poll = { round: d.round, open: false, closed: true, dist: d.dist, total: d.total, right: d.right, noAnswer: d.noAnswer, rate: d.rate, advice: d.advice };
     if (Number.isInteger(s.correct)) st.answer = s.correct;
   } catch (e) { /* закроется при возврате на слайд */ }
-}
-function pollAuto() {
-  clearTimeout(POLL.autoTimer);
-  const s = slides[current];
-  if (PASSIVE || exploring || !pollable(s) || (store[current] && store[current].poll) || POLL.auto.has(current)) return;
-  const at = current;
-  POLL.autoTimer = setTimeout(() => {
-    const st = state();
-    if (current !== at || exploring || !pollable(slides[at]) || st.poll || POLL.auto.has(at)) return;
-    POLL.auto.add(at);
-    pollStart(st, slides[at], 1);
-  }, 1500);
 }
 async function pollExtend(st) {
   try { const d = await pollApi('/poll/extend', { slide: current }); st.poll.endsAt = d.endsAt; POLL.status[current] = d; render(false); livePush(); }

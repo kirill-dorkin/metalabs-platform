@@ -6,10 +6,10 @@
 
 ```
 Браузер                                   Сервер (Vercel, Express 5)             База
-course/engine/engine.js  — презентация    server/api.js — 110 маршрутов          Neon Postgres (сайт)
+course/engine/engine.js  — презентация    server/api.js — 196 маршрутов          Neon Postgres (сайт)
 web/app/attend.js        — отметка        server/services/*.js — логика          SQLite (локально, тесты)
 web/teacher/*.js         — кабинет        server/db.js — схема и MIGRATIONS
-web/share/, quiz/, exam/ — страницы       engine/ — проверки, песочница, банки
+web/me/, quiz/, exam/    — страницы       engine/ — проверки, песочница, банки
 ```
 
 ## Движок-конструктор курсов (с 25.11)

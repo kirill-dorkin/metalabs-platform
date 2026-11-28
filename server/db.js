@@ -8,7 +8,7 @@
 //   class_meetings, attendance — занятия групп и посещаемость (автоматически, по ссылке урока группы)
 //   attendance_excuses         — «не смогу быть на уроке» (ученик сам, заранее)
 //   live_rooms                 — трансляция урока: что сейчас на экране у преподавателя (ученики следуют)
-//   login_attempts             — неудачные входы преподавателя по адресу (защита от подбора пароля)
+//   login_attempts             — неудачные входы по адресу и логину (защита от подбора пароля; в столбце ip — «адрес|логин»)
 //   notices                    — уведомления преподавателя (колокольчик): опоздания, обновления платформы
 //   trials                     — запись на пробный урок (23.11–28.11; с 28.11 записывает CRM, таблица только хранится)
 //   trial_guests, trial_sites  — пробный урок по презентации ml-free (28.11): кто пришёл на показ; сайты гостей с практики
@@ -633,9 +633,6 @@ export function getDb() {
   return dbPromise;
 }
 
-// Для тестов: начать с новой базы
-export function resetDbForTests() { dbPromise = null; }
-
 async function openSqlite() {
   const { DatabaseSync } = await import('node:sqlite');
   const file = process.env.SQLITE_PATH || path.resolve('data', 'metalabs.sqlite');
@@ -655,18 +652,33 @@ async function openSqlite() {
     db.prepare("INSERT INTO schema_meta (key, value) VALUES ('version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(VERSION);
   }
   const clean = (params) => params.map((p) => (p === undefined ? null : typeof p === 'boolean' ? Number(p) : p));
+  // shortcut: одно подключение — запросы других запросов, пришедшие во время транзакции, попадут в неё; SQLite только локально и в тестах
+  let chain = Promise.resolve();
   return counted({
     kind: 'sqlite',
     file,
     async all(sql, params = []) { return db.prepare(sql).all(...clean(params)).map((r) => ({ ...r })); },
     async get(sql, params = []) { const r = db.prepare(sql).get(...clean(params)); return r ? { ...r } : undefined; },
     async run(sql, params = []) { const r = db.prepare(sql).run(...clean(params)); return { changes: Number(r.changes) }; },
+    tx(fn) {
+      if (txStore.getStore()) return fn();
+      const run = chain.then(async () => {
+        db.exec('BEGIN');
+        try { const r = await txStore.run(true, fn); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; }
+      });
+      chain = run.catch(() => {});
+      return run;
+    },
   });
 }
 
 // Счёт запросов к базе на один запрос к серверу (15.11, «проект лагает»): заголовок Server-Timing — видно, какая страница
 // делает много запросов (каждый запрос к базе — сетевая задержка до Neon)
 export const dbStats = new AsyncLocalStorage();
+// Транзакция (28.11): db.tx(async () => …) — всё, что сделано с базой внутри, сохраняется целиком или никак
+// (объединение групп: ошибка или обрыв функции посередине оставляли учеников наполовину в двух группах).
+// Запросы внутри идут через одно подключение — его несёт txStore; вложенный tx — часть внешнего
+const txStore = new AsyncLocalStorage();
 function counted(api) {
   const wrap = (fn) => async (...a) => { const st = dbStats.getStore(); const t = st ? performance.now() : 0; try { return await fn(...a); } finally { if (st) { st.n++; st.ms += performance.now() - t; } } };
   return { ...api, all: wrap(api.all), get: wrap(api.get), run: wrap(api.run) };
@@ -693,10 +705,21 @@ async function openPostgres(url) {
     await pool.query("INSERT INTO schema_meta (key, value) VALUES ('version', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [VERSION]);
   }
   const conv = (sql) => { let i = 0; return sql.replace(/\?/g, () => `$${++i}`); };
+  const query = (sql, params) => (txStore.getStore() || pool).query(conv(sql), params); // в транзакции — её подключение
   return counted({
     kind: 'postgres',
-    async all(sql, params = []) { return (await pool.query(conv(sql), params)).rows; },
-    async get(sql, params = []) { return (await pool.query(conv(sql), params)).rows[0]; },
-    async run(sql, params = []) { const r = await pool.query(conv(sql), params); return { changes: r.rowCount }; },
+    async all(sql, params = []) { return (await query(sql, params)).rows; },
+    async get(sql, params = []) { return (await query(sql, params)).rows[0]; },
+    async run(sql, params = []) { const r = await query(sql, params); return { changes: r.rowCount }; },
+    async tx(fn) {
+      if (txStore.getStore()) return fn();
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const r = await txStore.run(client, fn);
+        await client.query('COMMIT');
+        return r;
+      } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
+    },
   });
 }

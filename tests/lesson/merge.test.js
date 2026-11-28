@@ -140,3 +140,19 @@ test('объединение: у обеих групп была ссылка н�
     assert.equal((await call('POST', '/api/live/create', { lesson: 'js/21', group: g14.id })).data.code, link14);
   } finally { server.close(); }
 });
+
+// 28.11 (известная проблема с 24.11): объединение шло без транзакции — ошибка или обрыв функции посередине оставляли
+// учеников наполовину в двух группах, а записи об объединении (и «Отменить») не было. Теперь — целиком или никак
+test('объединение с ошибкой в конце — ничего не изменилось: ученики, ссылки и архив как были', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const a = (await call('POST', '/api/teacher/groups', { title: 'Целиком А', position: 'js/14', students: 'Асанова Алина' })).data;
+    const b = (await call('POST', '/api/teacher/groups', { title: 'Целиком Б', position: 'js/14', students: 'Беков Тимур\nКасымов Арсен' })).data;
+    const r = await call('POST', `/api/teacher/groups/${a.id}/merge`, { from: b.id, title: 'Целиком АБ', schedule: [{ d: 9, t: '19:00' }] });
+    assert.equal(r.status, 400, 'неверное расписание — отказ');
+    const ga = (await call('GET', `/api/teacher/groups/${a.id}/students`)).data, gb = (await call('GET', `/api/teacher/groups/${b.id}/students`)).data;
+    assert.deepEqual([ga.title, ga.count, gb.count, !!gb.archived], ['Целиком А', 1, 2, false], 'ученики, название и архив — как до объединения');
+    assert.deepEqual((await call('GET', `/api/teacher/groups/${a.id}`)).data.merges.from, [], 'объединения нет');
+  } finally { server.close(); }
+});

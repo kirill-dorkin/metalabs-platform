@@ -58,6 +58,43 @@ test('учитель назвал в запросе чужую группу — 
   } finally { server.close(); }
 });
 
+// 28.11 (проход по всему проекту): учитель обходил «только свои группы» по номеру ученика, занятия, анкеты, попытки, тестирования —
+// например, делал личную ссылку чужому ученику (его кабинет) и видел чужие результаты в списках урока без названной группы
+test('учитель и записи чужой группы по их номерам: ученик, занятие, анкета, попытки, тестирование — «не найдено», в списках их нет', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { getDb } = await import('../../server/db.js');
+    const db = await getDb();
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const t = await staff.create({ name: 'Учитель Свой', login: 'own-ids', role: 'teacher' });
+    const mine = (await call('POST', '/api/teacher/groups', { title: 'Своя по номерам', position: 'js/14', students: 'Асанова Алина' })).data;
+    const other = (await call('POST', '/api/teacher/groups', { title: 'Чужая по номерам', position: 'js/14', students: 'Беков Тимур' })).data;
+    await call('PUT', `/api/teacher/groups/${mine.id}/teacher`, { teacherId: t.id });
+    const sid = other.students[0].id, now = Date.now();
+    const session = (await call('POST', '/api/teacher/sessions', { block: 'html', groupId: other.id })).data;
+    await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, last_teacher_at) VALUES (?, ?, ?, ?, ?, ?)', ['m-other', 'room-o', other.id, 'js/14', now, now]);
+    await db.run('INSERT INTO enroll_invites (token, group_id, hint_name, phone, created_at) VALUES (?, ?, ?, ?, ?)', ['inv-other', other.id, 'Беков', '+996700000000', now]);
+    await db.run("INSERT INTO quiz_attempts (id, lesson_id, token, full_name, name_key, status, created_at, layout, answers, group_id, student_id) VALUES (?, 'js/14', ?, 'Беков Тимур', 'беков тимур', 'done', ?, '[]', '{}', ?, ?)", ['qa-other', 'tok-qa', now, other.id, sid]);
+    await call('POST', '/api/teacher/login', { login: 'own-ids', password: t.password });
+    const denied = [
+      ['GET', `/students/${sid}/practice`], ['POST', `/students/${sid}/report-link`, {}], ['PUT', `/students/${sid}/care`, { note: 'x' }],
+      ['POST', '/meetings/m-other/mark', { studentId: sid, status: 'present' }], ['POST', '/meetings/m-other/class-net', { net: '1.2.3' }],
+      ['POST', '/invites/inv-other/sent', { what: 'send' }], ['DELETE', '/invites/inv-other'],
+      ['GET', `/sessions/${session.id}`], ['GET', `/sessions/${session.id}/stats`], ['GET', `/sessions/${session.id}/export.csv`],
+      ['PATCH', `/sessions/${session.id}`, { title: 'Взлом' }], ['DELETE', `/sessions/${session.id}`],
+      ['GET', '/lesson-attempts/qa-other'], ['DELETE', '/lesson-attempts/qa-other'],
+    ];
+    for (const [m, p, b] of denied) assert.equal((await call(m, '/api/teacher' + p, b)).status, 404, `${m} ${p}`);
+    assert.ok(!(await call('GET', '/api/teacher/sessions')).data.sessions.some((s) => s.id === session.id), 'тестирование чужой группы не в списке');
+    assert.ok(!(await call('GET', '/api/teacher/lessons/js/14/attendance')).data.some((m) => m.id === 'm-other'), 'занятие чужой группы не в посещаемости урока');
+    assert.ok(!(await call('GET', '/api/teacher/lessons/js/14/results')).data.students.some((s) => s.name === 'Беков Тимур'), 'чужой ученик не в результатах урока');
+    assert.equal((await call('POST', `/api/teacher/students/${mine.students[0].id}/report-link`, {})).status, 200, 'свой ученик — как раньше');
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    assert.equal((await call('GET', `/api/teacher/sessions/${session.id}`)).status, 200, 'владельцу — любое тестирование');
+    assert.equal((await call('POST', `/api/teacher/students/${sid}/report-link`, {})).status, 200, 'владельцу — любой ученик');
+  } finally { server.close(); }
+});
+
 test('класс за одним Wi-Fi: 40 учеников открыли кабинет и обновили страницу — никто не получил «слишком много попыток»', async () => {
   const { call, server } = await startServer();
   try {

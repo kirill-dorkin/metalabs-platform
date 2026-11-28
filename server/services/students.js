@@ -1,8 +1,7 @@
-// Ученики по всей платформе: тесты после уроков и итоговые тесты блоков в одной таблице.
-// С группой — журнал группы: строка на каждого ученика группы (ФИО, формат обучения), к нему сходятся его попытки
-// (по student_id, у старых — по фамилии и имени). Без группы — все, кто проходил, по фамилии и имени.
+// Журнал группы: тесты после уроков и итоговые тесты блоков в одной таблице — строка на каждого ученика группы
+// (ФИО, формат обучения), к нему сходятся его попытки (по student_id, у старых — по фамилии и имени).
 import { getDb } from '../db.js';
-import { studentsTable as lessonTable, lessons } from './lesson.js';
+import { lessons } from './lesson.js';
 import { EXAMS } from '../../engine/banks/index.js';
 import * as groups from './groups.js';
 import { canon } from '../../engine/lessons.js';
@@ -14,34 +13,8 @@ const sinceOf = (since) => Math.max(0, Number(since) || 0);
 const avg = (xs) => (xs.length ? Math.round(xs.reduce((s, x) => s + x, 0) / xs.length) : null);
 const examTitle = (b) => `Итоговый тест «${b.title}»`;
 
-export async function studentsTable(since, group = null) {
-  if (group) return groupJournal(group, since);
-  const table = await lessonTable(since);
-  const db = await getDb();
-  const rows = await db.all(
-    `SELECT a.name_key, a.full_name, a.percent, s.block FROM exam_attempts a JOIN exam_sessions s ON s.id = a.session_id
-     WHERE a.status = 'submitted' AND a.created_at >= ? ORDER BY a.created_at`, [sinceOf(since)]);
-  const byKey = new Map(table.rows.map((r) => [personKey(r.key), r]));
-  const blocks = new Set();
-  for (const r of rows) {
-    const block = r.block || 'b1';
-    blocks.add(block);
-    const k = personKey(r.name_key);
-    let p = byKey.get(k);
-    if (!p) { p = { key: k, name: r.full_name, cells: {}, avg: null }; byKey.set(k, p); table.rows.push(p); }
-    const id = 'exam:' + block;
-    const c = p.cells[id] || { best: 0, tries: 0, exam: true };
-    c.best = Math.max(c.best, Math.round(r.percent ?? 0));
-    c.tries++;
-    p.cells[id] = c;
-  }
-  for (const b of EXAMS) if (blocks.has(b.id)) table.columns.push({ id: 'exam:' + b.id, title: examTitle(b), exam: true });
-  table.rows.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-  return table;
-}
-
 // Журнал группы: ученики × (уроки с результатами + итоговые тесты)
-async function groupJournal(group, since) {
+export async function studentsTable(since, group) {
   const db = await getDb();
   const inGroup = groups.matcher(group);
   const people = new Map(group.students.map((s) => [s.id, { key: 's:' + s.id, studentId: s.id, name: s.fullName, mode: s.mode, inRoster: true, cells: {} }]));

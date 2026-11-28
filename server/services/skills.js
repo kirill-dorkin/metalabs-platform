@@ -29,7 +29,6 @@ export function catalog() {
   cat = { list, byId: Object.fromEntries(list.map((s) => [s.id, s])) };
   return cat;
 }
-export const resetCatalog = () => { cat = null; };
 
 // ───────── Ответы учеников группы по навыкам: [{ studentId, skill, at, correct, strong }]
 export async function events(studentIds, since = 0) {

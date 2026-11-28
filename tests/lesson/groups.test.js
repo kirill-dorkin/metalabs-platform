@@ -64,9 +64,6 @@ test('группы: код ученика вместо списка ФИО, те
     assert.deepEqual(j.columns.map((c) => c.id), ['js/14']);
     assert.deepEqual(j.rows.map((x) => [x.name, Object.keys(x.cells).length, x.inRoster]),
       [['Асанова Алина', 0, true], ['Иванова Айпери', 1, true], ['Токоев Нурлан Бакытович', 1, true]]);
-    assert.equal((await call('GET', `/api/teacher/groups/${g.id}/journal.csv`)).status, 200);
-    const csv = (await call('GET', `/api/teacher/groups/${g.id}/codes.csv`)).data;
-    assert.ok(csv.includes(tokoev.pin) && csv.includes('Токоев Нурлан Бакытович'), 'коды учеников — в CSV для преподавателя');
 
     // итоговое тестирование группы: достаточно группы и блока; список — из группы, пока не закрыто
     const s2 = (await call('POST', '/api/teacher/sessions', { block: 'b3', groupId: g.id })).data;

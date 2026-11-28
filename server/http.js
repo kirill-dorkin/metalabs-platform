@@ -47,11 +47,6 @@ export function sendCsv(res, name, body) {
   res.send(body);
 }
 
-export function sendJsonFile(res, name, data) {
-  res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(name + '.json')}`);
-  res.json(data);
-}
-
 // eslint-disable-next-line no-unused-vars
 export function errorHandler(err, req, res, next) {
   const status = err.status || (err.type === 'entity.too.large' ? 413 : err.type === 'entity.parse.failed' ? 400 : 500);

@@ -63,6 +63,13 @@ export async function merge(intoId, fromId, { title, position, schedule } = {}, 
   if (dupes.length) throw new HttpError(409, `Есть в обеих группах: ${dupes.join(', ')}. Уберите лишнего из одной группы и объедините снова.`);
   if (total > MAX_STUDENTS) throw new HttpError(409, `Вместе ${total} учеников — больше ${MAX_STUDENTS}.`);
   const db = await getDb();
+  // целиком или никак (28.11): ошибка в конце (например, неверное расписание) или обрыв функции не оставят учеников в двух группах
+  const r = await db.tx(() => mergeRows(db, into, from, { title, position, schedule }, now)).catch((e) => { groups.forgetGroup(into.id); groups.forgetGroup(from.id); throw e; });
+  await relinkExams(into.id);
+  return { ...r, group: await groups.get(into.id) };
+}
+
+async function mergeRows(db, into, from, { title, position, schedule }, now) {
   const taken = new Set([...into.students, ...(into.archivedStudents || [])].map((s) => s.pin));
   const moving = [...from.students, ...(from.archivedStudents || [])];
   const newCodes = [];
@@ -89,10 +96,9 @@ export async function merge(intoId, fromId, { title, position, schedule } = {}, 
   await db.run('INSERT INTO group_merges (id, from_group, into_group, at, students, rooms, undone_at, sessions, aliases) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)',
     [id, from.id, into.id, now, JSON.stringify(moving.map((s) => s.id)), JSON.stringify(rooms), JSON.stringify(sessions), JSON.stringify(aliases.map(([code]) => code))]);
   groups.forgetGroup(into.id); groups.forgetGroup(from.id);
-  await relinkExams(into.id);
   if (position) await program.setPosition(into.id, position, now);
   if (Array.isArray(schedule) && schedule.length) await groups.setSchedule(into.id, schedule); // вместе — новое время (например, 19:00)
-  return { id, group: await groups.get(into.id), moved: moving.length, newCodes };
+  return { id, moved: moving.length, newCodes };
 }
 
 // Отменить: ученики (кто ещё в объединённой группе) — обратно, ссылки — обратно, старая группа — из архива.
@@ -102,6 +108,12 @@ export async function undo(mergeId, now = Date.now()) {
   const m = await db.get('SELECT * FROM group_merges WHERE id = ?', [String(mergeId || '')]);
   if (!m) throw new HttpError(404, 'Объединение не найдено');
   if (m.undone_at) throw new HttpError(409, 'Объединение уже отменено');
+  const r = await db.tx(() => undoRows(db, m, now)).catch((e) => { groups.forgetGroup(m.into_group); groups.forgetGroup(m.from_group); throw e; });
+  await relinkExams(m.into_group); await relinkExams(m.from_group);
+  return r;
+}
+
+async function undoRows(db, m, now) {
   const ids = JSON.parse(m.students || '[]');
   const back = ids.length ? await db.all(`SELECT * FROM students WHERE group_id = ? AND id IN (${ids.map(() => '?').join(', ')})`, [m.into_group, ...ids]) : [];
   for (const s of back) {
@@ -118,7 +130,6 @@ export async function undo(mergeId, now = Date.now()) {
   await db.run('UPDATE study_groups SET archived = 0 WHERE id = ?', [m.from_group]);
   await db.run('UPDATE group_merges SET undone_at = ? WHERE id = ?', [now, m.id]);
   groups.forgetGroup(m.into_group); groups.forgetGroup(m.from_group);
-  await relinkExams(m.into_group); await relinkExams(m.from_group);
   return { ok: true, back: back.length, from: m.from_group, into: m.into_group };
 }
 

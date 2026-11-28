@@ -60,6 +60,20 @@ test('подбор пароля сотрудника: после 5 ошибок 
   } finally { server.close(); }
 });
 
+// 28.11 (известная проблема с 24.11): ошибки считались по адресу — 5 неверных паролей из Wi-Fi школы закрывали вход всем с этого адреса,
+// ученик мог закрыть вход преподавателю. Теперь — по адресу и логину: закрыт только тот вход, который подбирали
+test('подбор пароля из Wi-Fi школы закрывает только подбираемый вход: учитель со своим логином входит с того же адреса', async () => {
+  const { call, server } = await startServer();
+  try {
+    const t = await staff.create({ name: 'Учитель В Классе', login: 'class-t', role: 'teacher' });
+    const SCHOOL = { 'x-forwarded-for': '10.7.7.7' };
+    for (let i = 0; i < 6; i++) await call('POST', '/api/teacher/login', { password: 'угадай' + i }, SCHOOL); // общий пароль
+    for (let i = 0; i < 6; i++) await call('POST', '/api/teacher/login', { login: 'nobody', password: 'x' + i }, SCHOOL);
+    assert.equal((await call('POST', '/api/teacher/login', { password: 'secret' }, SCHOOL)).status, 429, 'подбираемый вход закрыт');
+    assert.equal((await call('POST', '/api/teacher/login', { login: 'class-t', password: t.password }, SCHOOL)).status, 200, 'учитель входит');
+  } finally { server.close(); }
+});
+
 // ───────── Task 3: учитель видит только свои группы (сервер, а не только экран)
 test('учитель видит только свои группы: списки, «Сегодня», дела, ученики; чужая группа и её ученик — 404; назначать — нельзя', async () => {
   const { call, server } = await startServer();

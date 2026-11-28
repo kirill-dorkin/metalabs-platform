@@ -129,14 +129,13 @@ function refresh(load, force = () => false) {
 }
 
 // число дел у пункта «Сегодня» (как «Входящие 8» в образце): видно с любой страницы, без отдельного значка; обновляется при переходах
-function todoCount(el, role) {
+function todoCount(el) {
   const a = el.querySelector('[data-nav=home]');
   if (!a) return;
   a.insertAdjacentHTML('beforeend', '<i class="shell-count" hidden></i>');
   const badge = a.querySelector('.shell-count');
   const load = async () => {
-    // у менеджера дела свои (web/teacher/manager.js «Сегодня»): подтвердить, напомнить, написать после урока
-    const list = await fetch(role === 'manager' ? '/api/manager/today' : '/api/teacher/todo', { credentials: 'same-origin', cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).then((r) => r.todo || r).catch(() => null);
+    const list = await fetch('/api/teacher/todo', { credentials: 'same-origin', cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).then((r) => r.todo || r).catch(() => null);
     if (!list) return;
     badge.hidden = !list.length; badge.textContent = list.length > 99 ? '99+' : list.length;
     a.setAttribute('aria-label', list.length ? 'Сегодня, дел: ' + list.length : 'Сегодня');
@@ -181,7 +180,7 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   if (role !== 'teacher' && role !== 'manager') top.querySelector('.shell-menu a[href="/teacher/#/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/#/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a>');
   if (role === 'manager') { top.querySelector('.shell-notes').remove(); top.querySelector('.shell-date').textContent = today(); } // уведомления — об уроках преподавателя; менеджеру не нужны
   else notices(top);
-  todoCount(el, role);
+  todoCount(el); // у менеджера пункта «Сегодня» нет — счётчика тоже
   examLive(el);
   top.querySelector('[data-help]').addEventListener('click', () => showTour());
   top.querySelector('[data-theme-toggle]').addEventListener('click', (e) => {

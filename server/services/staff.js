@@ -7,7 +7,6 @@ import { HttpError } from '../http.js';
 
 const scrypt = promisify(crypto.scrypt);
 export const ROLES = ['teacher', 'head', 'manager'];
-export const ROLE_NAMES = { owner: 'Владелец', head: 'Руководитель обучения', teacher: 'Преподаватель', manager: 'Менеджер' };
 const LOGIN_RE = /^[a-z0-9._-]{3,32}$/;
 const ABC = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // без похожих: l/1, O/0
 

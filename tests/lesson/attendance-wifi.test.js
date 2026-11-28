@@ -42,7 +42,7 @@ test('Wi-Fi класса: запоминается по пульту, учени
   } finally { server.close(); }
 });
 
-test('гости урока: «пришёл посмотреть» — отдельно от учеников, не в статистике; можно записать в группу', async () => {
+test('гости урока: «пришёл посмотреть» — отдельно от учеников, не в статистике', async () => {
   const { call, server } = await startServer();
   try {
     await call('POST', '/api/teacher/login', { password: 'secret' });
@@ -63,15 +63,6 @@ test('гости урока: «пришёл посмотреть» — отде�
     assert.equal(Object.keys(m.cells).length, 1, 'в журнале — только ученики');
     const list = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data;
     assert.equal(list[0].totals.roster, 1); assert.equal(list[0].guests.length, 1); assert.equal(list[0].guests[0].name, 'Данияр Усенов');
-    // гости группы и запись в группу: гость становится учеником, его устройство — тоже
-    const guests = (await call('GET', `/api/teacher/groups/${g.id}/guests`)).data;
-    assert.equal(guests[0].visits.length, 1); assert.equal(guests[0].contact, '+996 555 000 111');
-    assert.equal((await call('POST', `/api/teacher/guests/${guests[0].id}/enroll`, {})).status, 200);
-    const again = await call('POST', `/api/live/${code}/beat`, { device: 'guest-1', visible: true }, { 'x-real-ip': SCHOOL });
-    assert.equal(again.data.guest, false, 'устройство гостя теперь — ученика');
-    assert.equal(again.data.name, 'Данияр Усенов');
-    const g2 = (await call('GET', `/api/teacher/groups/${g.id}`)).data.group;
-    assert.equal(g2.count, 2, 'записан в группу');
   } finally { server.close(); }
 });
 

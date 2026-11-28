@@ -32,8 +32,9 @@ export function parseCookies(header = '') {
   return out;
 }
 
-// Подбор пароля: неудачные попытки считаются по адресу В БАЗЕ — на Vercel много копий функции,
-// и счётчик в памяти одной копии ничего не защищал. 5 ошибок за 15 минут → вход с этого адреса закрыт на 15 минут.
+// Подбор пароля: неудачные попытки считаются В БАЗЕ — на Vercel много копий функции, и счётчик в памяти одной копии ничего
+// не защищал. Счёт — по адресу и логину (28.11): 5 ошибок за 15 минут → этот вход с этого адреса закрыт на 15 минут.
+// По одному адресу было нельзя: весь класс выходит через один Wi-Fi школы, и ученик закрывал вход преподавателю.
 export const LOGIN_MAX_FAILS = 5;
 export const LOGIN_WINDOW_MS = 15 * 60_000;
 export const LOGIN_LOCK_MS = 15 * 60_000;
@@ -54,9 +55,10 @@ async function saveRec(db, ip, rec, exists) {
 }
 
 // → { ok, uid } или { ok: false, locked: true, retryAfter: секунд }. Без логина — общий пароль (владелец, uid 'root');
-// с логином — сотрудник (docs/TZ.md §1). Ошибки считаются по адресу одинаково для обоих способов
+// с логином — сотрудник (docs/TZ.md §1). Ошибки общего пароля — по адресу, сотрудника — по адресу и логину
 export async function checkPassword(password, ip, now = Date.now(), login = '') {
-  const key = String(ip || 'x').slice(0, 64);
+  const who = staff.normLogin(login).slice(0, 32);
+  const key = String(ip || 'x').slice(0, 64) + (who ? '|' + who : '');
   const { db, rec } = await loadRec(key);
   if (rec && rec.lockedUntil > now) return { ok: false, locked: true, retryAfter: Math.ceil((rec.lockedUntil - now) / 1000) };
   let uid = null;
