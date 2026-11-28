@@ -6,6 +6,6 @@
   "draft": true,
   "practice": "legacy",
   "skills": ["nest.mvp", "nest.contract", "nest.team", "nest.merge", "nest.seed"],
-  "topics": {"mvp": ["nest.mvp"], "contract": ["nest.contract"], "team": ["nest.team"], "merge": ["nest.merge"]},
-  "quiz": {"first": "nest.mvp", "common": "nest.mvp", "docs": "nest.contract", "authorize": "nest.contract", "branch": "nest.team", "conflict": "nest.merge", "exports": "nest.merge", "freeze": "nest.team"}
+  "topics": {"mvp": ["nest.mvp"], "contract": ["nest.contract"], "team": ["nest.team"], "merge": ["nest.merge"], "seed": ["nest.mvp", "nest.seed"]},
+  "quiz": {"first": "nest.mvp", "common": "nest.mvp", "docs": "nest.contract", "authorize": "nest.contract", "branch": "nest.team", "conflict": "nest.merge", "exports": "nest.merge", "freeze": "nest.team", "seed": "nest.seed"}
 }

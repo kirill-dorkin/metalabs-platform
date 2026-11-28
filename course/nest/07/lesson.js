@@ -1,19 +1,10 @@
-/* NestJS #7. Хакатон: Backend MVP */
+/* NestJS #7. Хакатон: Backend MVP
+   Переделан 28.11 по эталону TypeScript #1 (Кирилл: «Все презентации до уровня ts 1 урока надо довести. Каждую»): цели на обложке,
+   разминки голосованием, «без кода», каждая тема это этап проекта (вопрос классу до, слайд этапа с кодом по строкам, действие после),
+   практика это работа над проектом. Темы по навыкам урока: каркас, контракт, ветки, слияние, данные для показа. */
 (() => {
-  const ALL = ['каркас: helmet, CORS, проверка, ошибки', 'главный ресурс: CRUD', 'контракт /docs отдан фронтенду', 'второй модуль (отзывы)', 'пользователь: избранное', 'сводка /stats', 'README и демо-данные'];
-  // h — время, who — кто что делает, done — сколько пунктов чек-листа готово, paths — пути в /docs
-  const P = [
-    { h: '0:00', who: [['Капитан', 'каркас: setup.ts, CommonModule, /health'], ['Все', 'выбор темы, MVP.md']], done: 1, paths: ['/health'], say: 'Первым — каркас. Пока его нет, остальные не начинают: иначе каждый настроит проверку и ошибки по-своему.' },
-    { h: '0:30', who: [['Капитан', 'MoviesModule: список, один, создать'], ['Остальные', 'читают каркас, пишут DTO своих модулей']], done: 2, paths: ['/health', '/movies', '/movies/{id}'], say: 'Главный ресурс — первым, на нём держится всё остальное.' },
-    { h: '1:00', who: [['Капитан', 'merge в main, ссылка /docs фронтенду'], ['Фронтенд', 'начинает по /docs, не ждёт']], done: 3, paths: ['/health', '/movies', '/movies/{id}'], say: 'Контракт отдан: фронтенд работает по /docs, даже если не всё готово.' },
-    { h: '1:30', who: [['Участник 1', 'ветка feature/reviews'], ['Участник 2', 'ветка feature/favorites'], ['Капитан', 'ревью, PATCH и DELETE фильмов']], done: 3, paths: ['/health', '/movies', '/movies/{id}', '/movies/{id}/reviews', '/favorites'], say: 'Модули — параллельно, каждый в своей ветке и своей папке. Конфликт возможен только в app.module.ts.' },
-    { h: '2:00', who: [['Капитан', 'merge двух PR'], ['Участник 1', 'GET /stats']], done: 5, paths: ['/health', '/movies', '/movies/{id}', '/movies/{id}/reviews', '/favorites', '/stats'], say: 'Фичи слиты — сводка /stats собирает данные из трёх модулей.' },
-    { h: '2:30', who: [['Все', 'стоп новых фич: только исправления'], ['Участник 2', 'README, seed с понятными данными']], done: 7, paths: ['/health', '/movies', '/movies/{id}', '/movies/{id}/reviews', '/favorites', '/stats'], say: 'За 30 минут до демо новое не начинаем. Проверяем, чистим данные, пишем README.' },
-    { h: '3:00', who: [['Команда', 'демо через /docs: путь пользователя']], done: 7, paths: ['/health', '/movies', '/movies/{id}', '/movies/{id}/reviews', '/favorites', '/stats'], say: 'Демо бэкенда — это /docs: найти фильм → отзыв → в избранное → сводка. Код — только если спросят.' },
-  ];
-
   window.LESSON = {
-    track: 'nest', n: 7, title: 'Хакатон: Backend MVP',
+    track: 'nest', n: 7, title: 'Хакатон: Backend MVP', standard: 2,
     methods: ['Module', 'Controller', 'Injectable', 'ValidationPipe', 'APP_PIPE', 'APP_FILTER', 'APP_GUARD', 'SetMetadata', 'Reflector', 'createParamDecorator', 'PartialType', 'ApiTags', 'ApiSecurity', 'DocumentBuilder'],
     materials: {
       joint: { title: 'Старт проекта: каркас «Кинотеки API»', files: ['src/TASK.ts', 'src/movies/seed.ts', 'src/setup.ts', 'src/check.ts', 'package.json'] },
@@ -43,91 +34,137 @@
     },
 
     cover: {
-      h1: 'Backend<br><span>MVP</span>',
-      sub: 'Хакатон: команда за три часа собирает API — каркас, модули в своих ветках, контракт в /docs и демо. Новой теории нет: уроки 1–6 в одном проекте.',
-      pills: ['каркас', 'модуль на человека', 'ветки и PR', '/docs — контракт', 'MVP.md', 'демо'],
-      console: [['0:00', 'каркас', 'element'], ['1:00', '/docs фронтенду', 'string'], ['1:30', 'ветки', 'element'], ['3:00', 'демо', 'boolean']],
-      input: 'git checkout -b feature/x',
-      caption: 'nestjs',
+      goals: [
+        // третье значение — главное по теме одной строкой: его учитель открывает в итоге урока (docs/STANDARD.md §2.6.3)
+        ['Собрать общий каркас API до модулей команды', 'scaffold', 'Каркас первым: проверка, ошибки и ключ один раз для всех'],
+        ['Отдать фронтенду контракт API в первый час', 'contract', 'Ссылка на /docs нужна фронтенду в первый час, до логики'],
+        ['Вести свой модуль в своей ветке', 'branch', 'Своя папка и ветка, в main только PR после двух проверок'],
+        ['Разрешить конфликт слияния в общем модуле', 'merge', 'При конфликте в imports оставляют оба модуля'],
+        ['Подготовить понятные данные для показа', 'seed', 'В seed.ts понятные примеры: с них начинается каждый запуск'],
+      ],
     },
     end: {
-      h1: 'Сначала каркас,<br><em>потом модули.</em>',
-      p: 'Капитан делает общий каркас и главный ресурс, отдаёт /docs фронтенду. Остальные делают свои модули в своих ветках. За полчаса до демо — только исправления.',
-      tags: ['setupApp + CommonModule', 'модуль — человек — ветка', '/docs — контракт', 'MVP.md', 'стоп-фичи'],
-      next: 'Prisma: настоящая база данных.',
+      next: 'Prisma: настоящая база данных вместо данных в памяти.',
     },
 
-    views: {
-      // Хакатон по часам: кто что делает, чек-лист и пути в /docs
-      plan(s, st, h) {
-        const i = Math.max(0, Math.min(st.step || 0, P.length - 1)), t = P[i];
-        const times = P.map((x, k) => '<div class="hk-time' + (k === i ? ' now' : k < i ? ' past' : '') + '">' + x.h + '</div>').join('');
-        const who = t.who.map(([w, task]) => '<div class="hk-who"><b>' + h.esc(w) + '</b><span>' + h.esc(task) + '</span></div>').join('');
-        const list = ALL.map((x, k) => '<div class="hk-check' + (k < t.done ? ' done' : '') + '">' + (k < t.done ? '✓ ' : '○ ') + h.esc(x) + '</div>').join('');
-        const paths = t.paths.map((p) => '<span>' + h.esc(p) + '</span>').join('');
-        return '<div class="pair hk-pair"><div class="pane left"><div class="pane-heading"><span>день хакатона</span><span>ШАГ ' + (i + 1) + ' / ' + P.length + '</span></div><div class="hk-times">' + times + '</div><div class="hk-team">' + who + '</div>' + h.stepButtons(i, P.length) + '</div>'
-          + '<div class="pane right"><div class="mem-step">' + h.rich(t.say) + '</div>'
-          + '<div class="hk-list"><span class="caps">чек-лист MVP · ' + t.done + ' / ' + ALL.length + '</span>' + list + '</div>'
-          + '<div class="hk-paths"><span class="caps">в /docs</span><div>' + paths + '</div></div></div></div>';
+    // «Без кода» (шаблон движка scene): общий чертёж → дома по нему → общий модуль каркаса
+    scene: {
+      main: {
+        steps: [
+          { art: 'plan', label: 'Один чертёж', tag: 'общий план', say: 'Прежде чем строить, архитектор рисует один чертёж: фундамент, стены, вход.' },
+          { art: 'houses', label: 'Дома по чертежу', names: ['отзывы', 'избранное', 'сводка'], say: 'Бригады строят каждая свой дом по этому чертежу, и дома получаются одинаковыми.' },
+          { art: 'editor', label: 'Каркас API', lines: ['@Module({ providers: [', '  APP_PIPE, APP_FILTER,', '  APP_GUARD ] })', 'class CommonModule {}'], bad: [2, 2, 10], ok: true, tip: 'для всех модулей',
+            say: 'Капитан один раз пишет общий модуль: проверку, ошибки и ключ. Модули команды получают их сами.' },
+        ],
+        sum: 'Backend MVP начинают с общего каркаса, потом каждый пишет свой модуль.',
+        term: 'scaffold — каркас проекта',
       },
     },
 
     guess: {
-      main: {
-        prompt: 'что делать, если…', cols: 4,
-        items: [['каркаса ещё нет', 'ждать / помогать капитану', 'element'], ['конфликт в app.module.ts', 'оставить обе строки imports', 'element'], ['фронтенд ждёт API', 'дать ссылку /docs', 'string'], ['20 минут до демо, идея фичи', 'не начинать', 'error'],
-          ['модуль не видит MoviesService', 'exports + imports', 'element'], ['CORS-ошибка у фронтенда', 'origin в enableCors', 'string'], ['спор о формате > 2 минут', 'решает капитан', 'boolean'], ['данные «test123» в демо', 'почистить seed', 'element']],
+      // думаем ДО объяснения: у каждой карточки вопрос и пояснение «почему»
+      contract: {
+        prompt: 'что будет?', cols: 2, lang: 'sh', file: '/docs',
+        items: [
+          ['GET /movies готов\nGET /movies/{id}/reviews ещё пишут', 'начинает сразу', 'boolean', 'Может ли фронтенд начать?', 'В /docs видны пути и поля ответа. Фронтенд верстает по ним, пока бэкенд дописывает логику.'],
+          ['movies  → { items, total, page, pages }\nreviews → [ … ]', 'два разбора', 'error', 'Что не так?', 'У списков разный формат, а фронтенду нужен один. Формат решают в первые 10 минут.'],
+          ['POST /movies\nAuthorize не заполнен', '401', 'error', 'Что ответит сервер?', 'Ключ `x-api-key` Swagger отправит только после кнопки Authorize.'],
+          ['404 movies  → { error: { … } }\n404 reviews → { error: { … } }', 'один разбор', 'boolean', 'Сколько разборов ошибок у фронтенда?', 'Фильтр ошибок из каркаса один на все модули: фронтенд пишет один разбор.'],
+        ],
+      },
+      branch: {
+        prompt: 'кто пишет?', cols: 2, lang: 'sh', file: 'kinoteka-api',
+        items: [
+          ['src/common/common.module.ts', 'капитан', 'element', 'Кто пишет этот файл?', 'Общий каркас делает капитан в первые полчаса: остальные строят на нём.'],
+          ['src/reviews/reviews.service.ts', 'участник 1', 'string', 'Кто пишет этот файл?', 'Свой модуль в своей папке и своей ветке feature/reviews.'],
+          ['src/app.module.ts', 'все', 'error', 'Кто пишет этот файл?', 'Сюда каждый добавляет свой модуль в imports: здесь бывает конфликт.'],
+          ['git push origin main', 'нельзя', 'error', 'Так можно?', 'В main попадает только Pull Request после ревью и двух проверок.'],
+        ],
+      },
+      merge: {
+        prompt: 'что будет?', cols: 2, file: 'app.module.ts',
+        items: [
+          ['imports: [CommonModule, MoviesModule]\n// ReviewsModule потерялся', '404', 'error', 'Что ответит GET /movies/1/reviews?', 'Модуль не подключён: Nest не знает его маршрутов.'],
+          ['imports: [CommonModule, MoviesModule,\n  ReviewsModule, FavoritesModule]', '200', 'boolean', 'Что ответит GET /movies/1/reviews?', 'Оба модуля подключены: маршруты обоих работают.'],
+          ['<<<<<<< HEAD\n  ReviewsModule,\n=======\n  FavoritesModule,', 'не соберётся', 'error', 'Что скажет npm start?', 'Пометки конфликта остались в коде: TypeScript не соберёт файл.'],
+          ['// после merge в main\n// никто не сделал git pull', 'на старом main', 'string', 'На каком коде работает команда?', 'После merge каждый делает `git pull`, иначе пишет код на старом main.'],
+        ],
       },
     },
 
     slides: [
-      { type: 'cover', section: 'Старт', minutes: 2, notes: 'NestJS #7 — хакатон. Новой теории нет: собираем уроки 1–6 в один командный проект. План: 15 — правила и план, 35 — каркас вместе, 30 — фичи в командах, 10 — показ.' },
-      { type: 'cards', tag: 'MVP', section: 'Старт', title: 'Минимум <em>бэкенда</em>', lead: 'Обязательно на любую тему — чек-лист MVP.md.', minutes: 4,
-        cards: [
-          ['Каркас', 'урок 4–6', 'setupApp + CommonModule', 'helmet, CORS, проверка DTO, формат ошибок, ключ.', 'common/', '#e0234e'],
-          ['Ресурс', 'урок 2', 'CRUD + страницы', 'Список с фильтром, один, создать, изменить, удалить.', 'movies/', '#61dafb'],
-          ['Связь', 'урок 3', 'exports · imports', 'Второй модуль берёт данные у первого.', 'reviews/', '#7956f7'],
-          ['Пользователь', 'урок 5', '@User() · @Public()', 'Свои данные у каждого: избранное, записи.', 'favorites/', '#f5a524'],
-          ['Контракт', 'урок 4', 'Swagger /docs', 'Договор с фронтендом: пути, поля, примеры.', '/docs', '#5fa04e'],
-        ],
-        notes: 'Пусть команды сразу откроют MVP.md из архива домашки.' },
-      { type: 'cards', tag: 'темы', section: 'Старт', title: 'Темы <em>на выбор</em>', lead: 'Одна тема на команду. Минимум — одинаковый.', minutes: 2,
-        cards: [
-          ['Кинотека', 'пример', 'фильмы · отзывы · избранное', 'Делаем на уроке — можно продолжить.', '/movies', '#e0234e'],
-          ['Книжный клуб', 'книги', 'обсуждения · «читаю»', 'Список книг, обсуждения, своя полка.', '/books', '#61dafb'],
-          ['Спортзал', 'тренировки', 'записи · мои записи', 'Расписание, запись, лимит мест — 409.', '/workouts', '#7956f7'],
-          ['Доставка', 'блюда', 'заказы · корзина', 'Меню, корзина, оформление заказа.', '/dishes', '#5fa04e'],
-        ],
-        notes: 'Если команда сделала фронтенд на React #8 — берите ту же тему: потом соединим (урок 14).' },
-      { type: 'plan', tag: 'план', section: 'Как работаем', title: 'Как растёт <em>MVP</em>', lead: 'Нажимайте «Следующий шаг»: что готово к каждому часу.', minutes: 5, steps: P.length, notes: 'Главное: каркас первым, контракт рано, стоп-фичи за 30 минут.' },
-      { type: 'theory', tag: 'контракт', section: 'Как работаем', title: 'Контракт <em>с фронтендом</em>', lead: 'Договоритесь один раз — и работайте параллельно.', minutes: 4,
-        code: '// одинаково во всех модулях команды:\n// список  → { items, total, page, pages }\n// ошибка  → { error: { status, message, path } }\n// изменить → ключ x-api-key, действия пользователя → x-user\n\nnew DocumentBuilder()\n  .setTitle("Кинотека API")\n  .addApiKey({ type: "apiKey", name: "x-api-key", in: "header" }, "key")\n  .build();\n\n@ApiSecurity("key") @Post() create(…) {}\n// фронтенд открывает /docs → Authorize → Try it out',
-        items: [['Одинаковые ответы', 'Список и ошибки — один формат на все модули.', 'API contract'], ['/docs', 'Фронтенд начинает по документации, не ждёт.', 'Swagger'], ['Ключ в /docs', 'addApiKey + @ApiSecurity — кнопка Authorize.', 'security scheme']],
-        notes: 'Формат решает капитан в первые 10 минут. Спор дольше 2 минут — решает капитан.' },
-      { type: 'theory', tag: 'структура', section: 'Как работаем', title: 'Модуль — <em>человек — ветка</em>', lead: 'Так меньше конфликтов.', minutes: 4,
-        code: 'src/\n  setup.ts            капитан\n  common/             капитан: pipe, filter, guard, @User\n  movies/             капитан\n  reviews/            участник 1  — feature/reviews\n  favorites/          участник 2  — feature/favorites\n  stats/              кто освободился\n  app.module.ts       ← единственный общий файл\n\n// конфликт в app.module.ts:\nimports: [CommonModule, MoviesModule, ReviewsModule, FavoritesModule]\n//                                     оставить обе строки ↑       ↑',
-        items: [['Своя папка', 'Чужие файлы не трогаем.', 'ownership'], ['Своя ветка', 'feature/имя, маленькие коммиты.', 'branch'], ['Общий файл', 'app.module.ts — конфликт решаем вместе.', 'merge conflict']],
-        notes: 'Перед PR: git pull origin main, npm run check, npm run check:api.' },
-      { type: 'theory', tag: 'git', section: 'Как работаем', title: 'Ветка → PR → <em>main</em>', lead: 'В main — только то, что работает.', minutes: 3,
-        code: 'git checkout main && git pull\ngit checkout -b feature/reviews\n# …работа…\nnpm run check && npm run check:api\ngit add . && git commit -m "Отзывы: GET и POST /movies/:id/reviews"\ngit push -u origin feature/reviews\n# GitHub → Pull Request → ревьюер открывает /docs и проверяет\n# после merge: все делают git pull',
-        items: [['check перед PR', 'Типы и API — ноль ошибок.', 'CI locally'], ['Ревью', 'Второй человек смотрит /docs и код.', 'code review'], ['pull после merge', 'Иначе работаете на старом main.', 'sync']],
-        notes: 'Как в React #17 — тот же процесс, только проверка — check:api.' },
-      { type: 'cards', tag: 'роли', section: 'Как работаем', title: 'Роли в <em>команде</em>', lead: '3–4 человека. Каждый отвечает за своё — и помогает другим.', minutes: 2,
-        cards: [
-          ['Капитан', 'каркас', 'common · movies', 'Каркас, главный ресурс, merge, решает споры.', 'main', '#e0234e'],
-          ['Модуль 1', 'фича', 'reviews', 'Второй модуль: связь с главным.', 'feature/reviews', '#61dafb'],
-          ['Модуль 2', 'фича', 'favorites', 'Действия пользователя.', 'feature/favorites', '#7956f7'],
-          ['Качество', 'контракт', '/docs · README', 'Примеры в Swagger, seed, README, демо-сценарий.', 'docs', '#5fa04e'],
-        ],
-        notes: 'В команде из трёх — «качество» делит капитан и тот, кто освободился первым.' },
-      { type: 'guess', tag: 'ситуации', section: 'Закрепление', title: 'Что <em>делать</em>, если…', lead: 'Ученик отвечает — кликните по карточке.', minutes: 3, notes: 'Это реальные ситуации хакатона.' },
-      { type: 'bugs', tag: 'отладка', section: 'Закрепление', title: 'Ошибки <em>сборки</em>', lead: 'Что ломается, когда модули сливаются.', minutes: 4, notes: 'Сообщения Nest при запуске — первое, что читаем.' },
-      { type: 'practice', practice: 'joint', tag: 'каждый сам', section: 'Хакатон', title: 'Старт проекта: <em>каркас «Кинотеки»</em>', lead: 'setup, CommonModule, фильмы со страницами, формат ошибок, ключ, /docs.', minutes: 35, notes: 'Каждый делает сам по шагам ТЗ, вы ходите по классу и помогаете; где многие застряли, покажите шаг на экране. Сценарий — teacher/JOINT-GUIDE.md.' },
-      { type: 'practice', practice: 'solo', tag: 'команды', section: 'Хакатон', title: 'Фича: <em>отзывы</em>', lead: 'Свой модуль на готовом каркасе: отзывы, рейтинг, удаление.', minutes: 30, notes: 'Для тех, кто сделал практику урока раньше. Каждый — в своей ветке. Капитан принимает PR.' },
-      { type: 'summary', part: 'concepts', tag: 'чек-лист', section: 'Итог', title: 'Чек-лист <em>MVP</em>', lead: 'Это и есть оценка хакатона.', minutes: 3, notes: 'Сравните с MVP.md.' },
-      { type: 'summary', part: 'exceptions', tag: 'ловушки', section: 'Итог', title: 'Ловушки <em>хакатона</em>', lead: 'Из-за них команды не успевают.', minutes: 2, notes: 'Спросите 2–3 пункта.' },
-      { type: 'glossary', tag: 'словарь', section: 'Итог', title: 'Словарь <em>команды</em>', lead: 'Так говорят в командах на работе.', minutes: 2, notes: 'Вы говорите русский термин — группа хором английский.' },
-      { type: 'end', section: 'Итог', minutes: 1, notes: 'Домашнее задание: довести MVP по чек-листу.' },
+      { self: 'Хакатон: команда за один день собирает API «Кинотеки». Новой теории нет: всё из уроков NestJS #1–6 в одном проекте.\n\nНа обложке этапы проекта, которые вы научитесь вести. В конце урока вернётесь к этому списку и проверите себя.\n\nДля практики нужен Node.js 18 или новее: проверьте в терминале node -v.', type: 'cover', section: 'Начало', minutes: 1,
+        notes: 'Прочитайте вслух 5 пунктов: это этапы дня хакатона. Скажите сразу: каркас сегодня делаем все вместе в практике урока, дальше каждый пишет свой модуль. Команды по 3–4 человека соберите до урока.' },
+      { self: 'Разминка по уроку NestJS #4: ValidationPipe с whitelist и forbidNonWhitelisted не пускает поле, которого нет в DTO. Сервер отвечает 400.\n\nНа хакатоне эту проверку ставят один раз в общем каркасе, и она работает во всех модулях команды.', type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>проверку DTO</em>', lead: 'Урок NestJS #4: ValidationPipe.', minutes: 2,
+        code: '// ValidationPipe({ whitelist: true, forbidNonWhitelisted: true })\n// POST /movies\n{ "title": "Джамиля", "year": 1969, "genre": "drama", "isAdmin": true }', question: 'Что ответит сервер?', choices: ['201: фильм создан', '400: поле isAdmin лишнее', '201, isAdmin сохранится', '500: ошибка сервера'], correct: 1,
+        explain: 'Поля isAdmin нет в DTO, и forbidNonWhitelisted отвечает 400. Сегодня такую проверку ставим один раз в общем каркасе: она работает во всех модулях команды.', notes: 'Голосование с устройств. Спросите: «где в проекте должна стоять эта проверка, если модулей пять?»' },
+      { self: 'Разминка по уроку NestJS #3: модуль отзывов просит MoviesService, а MoviesModule его не отдал (нет exports). Nest при запуске пишет «can\'t resolve dependencies».\n\nНа хакатоне модули пишут разные люди: забыл капитан, а ошибку видит участник.', type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>модули</em>', lead: 'Урок NestJS #3: exports и imports.', minutes: 2,
+        code: '// movies.module.ts\n@Module({ providers: [MoviesService] })\nexport class MoviesModule {}\n\n// reviews.module.ts: ReviewsService просит MoviesService\n@Module({ imports: [MoviesModule], providers: [ReviewsService] })\nexport class ReviewsModule {}', question: 'Что скажет Nest при запуске?', choices: ['Всё запустится', 'Nest can\'t resolve dependencies', 'GET /reviews ответит 404', 'TypeScript не соберёт проект'], correct: 1,
+        explain: 'MoviesModule не отдал сервис: нужен exports: [MoviesService]. В команде такую ошибку видит участник, хотя забыл капитан. Сегодня разберём, как работать вместе и не мешать друг другу.', notes: 'Если ошиблись: «imports берёт только то, что модуль отдал в exports». Обе разминки про одно: в команде общее делают один раз и для всех.' },
+
+      // ── без кода
+      { self: 'Backend MVP начинают с общего каркаса: один модуль задаёт проверку, ошибки и ключ для всех. Потом каждый пишет свой модуль, и модули получаются одинаковыми.\n\nТак строят дома по одному чертежу.\n\nЛистайте шаги кнопкой «Следующий шаг».', type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'Backend MVP: <em>сначала общий каркас</em>', lead: 'Каркас пишут один раз, модули команды встают на него.', minutes: 2,
+        notes: 'Без кода. Спросите: «что будет, если каждая бригада нарисует свой чертёж?» Дома не сойдутся. Так и в API: пять модулей с разными проверками и ошибками.' },
+
+      { self: 'Каркас это общий модуль CommonModule. В нём три правила для всего приложения.\n\nAPP_PIPE: ValidationPipe проверяет тело каждого запроса во всех модулях. APP_FILTER: у всех модулей один формат ошибок. APP_GUARD: изменения только с ключом x-api-key.\n\nКаркас подключают в AppModule, рядом встают модули команды. Пока каркаса нет, модули не начинают: иначе у каждого будет своя проверка и свои ошибки.', id: 'scaffold', focus: [[1, 5], [6, 6], [7, 7]], type: 'theory', tag: 'тема 1 из 4', section: 'Каркас', title: 'Каркас <em>первым</em>', lead: 'Общее пишут один раз, до модулей команды.', minutes: 3,
+        file: 'common.module.ts', code: '// common/common.module.ts: один раз для всех\nconst validation = new ValidationPipe({ whitelist: true });\n@Module({\n  providers: [\n    { provide: APP_PIPE, useValue: validation },\n    { provide: APP_FILTER, useClass: HttpErrorFilter },\n    { provide: APP_GUARD, useClass: ApiKeyGuard },\n  ],\n})\nexport class CommonModule {}',
+        items: [['Проверка', '`APP_PIPE`: ValidationPipe проверяет тело запроса во всех модулях.', 'global pipe — общая проверка'], ['Ошибки', '`APP_FILTER`: у всех модулей один ответ `{ error }`.', 'exception filter — фильтр ошибок'], ['Ключ', '`APP_GUARD`: изменения только с ключом. Модулю ничего не настраивать.', 'guard — охранник']],
+        notes: 'Спросите: «что будет, если каждый сам поставит ValidationPipe в своём контроллере?» Пять настроек и пять форматов ошибок. Каркас делает капитан, сегодня все вместе в практике урока (шаги 1–4 TASK.ts).' },
+      { self: 'Проверьте себя: каркас с APP_PIPE уже в main, участник пишет модуль отзывов. Нужен ли ему свой ValidationPipe в контроллере?', type: 'quiz', vote: true, tag: 'проверка', section: 'Каркас', title: 'Нужен ли <em>свой pipe</em>?', lead: 'Каркас уже в main. Участник пишет модуль отзывов.', minutes: 2,
+        code: '// reviews/reviews.controller.ts\n@Post(":id/reviews")\ncreate(@Param("id", ParseIntPipe) id: number,\n       @Body() dto: CreateReviewDto) {\n  return this.reviews.create(id, dto);\n}', question: 'Нужно ли ставить ValidationPipe в этом контроллере?', choices: ['Нет: APP_PIPE уже проверяет DTO', 'Да, в каждом контроллере', 'Да, ещё раз в main.ts', 'Нет: DTO не проверяют'], correct: 0,
+        explain: 'APP_PIPE из CommonModule работает для всех маршрутов приложения. Участник пишет только DTO с декораторами, проверка уже есть.', notes: 'Голосование. Если выбрали «Да»: вернитесь на прошлый слайд и покажите строку с APP_PIPE.' },
+
+      { self: 'Это новый для вас взгляд: что фронтенд видит в /docs, пока бэкенд ещё пишет код. Подумайте над каждой карточкой и только потом откройте её.', type: 'guess', demo: 'contract', tag: 'как думаете', section: 'Контракт', title: 'Сможет ли <em>фронтенд</em>?', lead: 'Бэкенд ещё пишет модули. Скажите свой вариант, потом откроем.', minutes: 2,
+        notes: 'Не открывайте сразу: пусть 2–3 человека скажут версии. Главная карточка первая: фронтенд не ждёт, он работает по /docs.' },
+      { self: 'Контракт это договор с фронтендом: какие пути есть, какие поля в ответах, как выглядит ошибка. Его записывают в Swagger, страница /docs.\n\nСписки и ошибки во всех модулях команды одного формата: фронтенд пишет один разбор.\n\naddApiKey и @ApiSecurity дают в /docs кнопку Authorize: фронтенд пробует запросы с ключом прямо в браузере. Ссылку на /docs отдают в первый час, даже если логика не дописана.', id: 'contract', focus: [[1, 3], [5, 10], [12, 13]], type: 'theory', tag: 'тема 2 из 4', section: 'Контракт', title: 'Контракт <em>в /docs</em>', lead: 'Договор о путях и полях. Фронтенд начинает по нему.', minutes: 3,
+        file: 'setup.ts', code: '// одинаково во всех модулях команды\n// список → { items, total, page, pages }\n// ошибка → { error: { status, message, path } }\n\nconst config = new DocumentBuilder()\n  .setTitle("Кинотека API")\n  .addApiKey({ type: "apiKey", name: "x-api-key",\n    in: "header" }, "key")\n  .build();\n// SwaggerModule.setup("docs", …): страница /docs\n\n@ApiSecurity("key") @Post()\ncreate(@Body() dto: CreateMovieDto) {}',
+        items: [['Один формат', 'Списки и ошибки одинаковые во всех модулях.', 'API contract — договор с фронтендом'], ['/docs', 'Пути, поля и примеры. Ссылку отдают в первый час.', 'Swagger — документация API'], ['Ключ', '`addApiKey` и `@ApiSecurity` дают кнопку Authorize.', 'security scheme — схема ключа']],
+        notes: 'Формат решает капитан в первые 10 минут. Спор дольше 2 минут: решает капитан. Если в группе есть команда с фронтендом из React #8, пусть возьмут ту же тему: потом соединим.' },
+      { self: 'Попробуйте сами: в /docs нужна кнопка Authorize, а POST /movies должен отправлять ключ. Что вписать вместо пропусков?\n\nПотом откройте решение и сравните.', type: 'try', tag: 'пропуски', section: 'Контракт', title: 'Кнопка <em>Authorize</em>', lead: 'Скажите, что вписать вместо каждого ___. Потом откроем решение.', minutes: 2,
+        code: [['задача', '// в /docs нужна кнопка Authorize:\n// ключ x-api-key в заголовке.\n// POST /movies отправляет ключ.']], file: 'setup.ts и movies.module.ts', task: 'Что вписать, чтобы Swagger отправлял ключ для POST /movies?',
+        how: 'const config = new DocumentBuilder()\n  .setTitle("Кинотека API")\n  .___({ type: "apiKey", name: "x-api-key",\n    in: "header" }, "key")\n  .build();\n\n@___("key") @Post()\ncreate(@Body() dto: CreateMovieDto) {}',
+        answer: 'const config = new DocumentBuilder()\n  .setTitle("Кинотека API")\n  .addApiKey({ type: "apiKey", name: "x-api-key",\n    in: "header" }, "key")\n  .build();\n\n@ApiSecurity("key") @Post()\ncreate(@Body() dto: CreateMovieDto) {}',
+        lines: [['.addApiKey(…, "key")', 'описывает ключ: заголовок x-api-key и название схемы key.'], ['@ApiSecurity("key")', 'помечает маршрут: Swagger отправит для него ключ из Authorize.']],
+        notes: 'Доп. вопрос: «что будет, если забыть @ApiSecurity?» Authorize заполнен, а POST всё равно 401: этот вопрос будет в тесте урока.' },
+
+      { self: 'Новый вопрос: кто в команде пишет каждый файл. Подумайте над каждой карточкой и только потом откройте её.', type: 'guess', demo: 'branch', tag: 'как думаете', section: 'Ветки', title: 'Чей это <em>файл</em>?', lead: 'Команда из трёх человек. Скажите свой вариант, потом откроем.', minutes: 2,
+        notes: 'Пусть команды ответят хором. Главная карточка третья: app.module.ts общий, в нём будет конфликт (тема 4).' },
+      { self: 'У каждого в команде своя папка и своя ветка: модуль, человек, ветка. Чужие файлы не трогаем, общий файл один: app.module.ts.\n\nПеред Pull Request две проверки: npm run check (типы) и npm run check:api (ответы API). Второй человек смотрит код и пробует запросы в /docs, потом merge в main.\n\nЗа 30 минут до демо новые фичи не начинают: только исправления, данные и README.', id: 'branch', focus: [[1, 4], [6, 9], [11, 12]], type: 'theory', tag: 'тема 3 из 4', section: 'Ветки', title: 'Модуль, <em>человек, ветка</em>', lead: 'У каждого своя папка и своя ветка. В main только проверенное.', minutes: 3, lang: 'sh', codeTitle: 'Проект и ветки',
+        code: 'src/common/      капитан, 0:00\nsrc/movies/      капитан, 0:30\nsrc/reviews/     участник 1 · feature/reviews\nsrc/favorites/   участник 2 · feature/favorites\n\ngit checkout -b feature/reviews\nnpm run check && npm run check:api\ngit push -u origin feature/reviews\n# GitHub: Pull Request → ревью → merge в main\n\n# 2:30 стоп новым фичам: только исправления\n# 3:00 демо через /docs',
+        items: [['Свой модуль', 'Папка и ветка на человека. Чужие файлы не трогаем.', 'feature branch — ветка фичи'], ['Pull Request', 'Перед PR обе проверки. Второй человек смотрит код и /docs.', 'code review — проверка кода'], ['Стоп фичам', 'За 30 минут до демо новое не начинаем.', 'feature freeze — заморозка фич']],
+        notes: 'Тот же процесс, что в React #8 и Git #3, только проверка check:api. Перед PR: git pull origin main. Сломанное демо хуже, чем на одну фичу меньше.' },
+      { self: 'Попробуйте сами: модуль отзывов готов, его нужно довести до main. Что вписать вместо пропусков?\n\nПотом откройте решение и сравните.', type: 'try', tag: 'пропуски', section: 'Ветки', title: 'Путь <em>до main</em>', lead: 'Скажите, что вписать вместо каждого ___. Потом откроем решение.', minutes: 2, lang: 'sh',
+        code: [['задача', '# модуль отзывов пишут в своей ветке,\n# потом проверки и запрос на слияние']], file: 'Терминал', task: 'Участник пишет модуль отзывов. Что вписать вместо пропусков?',
+        how: 'git checkout ___ feature/reviews\n# …пишем модуль…\nnpm run check && npm run ___\ngit push -u origin ___\n# GitHub: ___ → ревью → merge',
+        answer: 'git checkout -b feature/reviews\n# …пишем модуль…\nnpm run check && npm run check:api\ngit push -u origin feature/reviews\n# GitHub: Pull Request → ревью → merge',
+        lines: [['checkout -b', 'создаёт свою ветку и переходит в неё.'], ['check:api', 'сверяет ответы API со строками «Проверка:».'], ['push … feature/reviews', 'отправляет ветку на GitHub, main не трогаем.'], ['Pull Request', 'запрос на слияние: второй человек смотрит и сливает.']],
+        notes: 'Спросите: «почему не git push origin main?» В main только то, что посмотрел второй человек.' },
+
+      { self: 'Две ветки слили в main. Что ответит сервер? Подумайте над каждой карточкой и только потом откройте её.', type: 'guess', demo: 'merge', tag: 'как думаете', section: 'Слияние', title: 'Что будет <em>после merge</em>?', lead: 'Две ветки слили в main. Скажите свой вариант, потом откроем.', minutes: 2,
+        notes: 'Пусть сначала скажут, чем отличаются первые две карточки: одной строкой в imports.' },
+      { self: 'Обе ветки дописали свой модуль в imports файла app.module.ts. Git не знает, какую строку оставить, и показывает обе между пометками <<<<<<< и >>>>>>>.\n\nНужны оба модуля: оставляем оба подключения, пометки git удаляем. Потеряете один, и его маршруты ответят 404.\n\nЕсли второй модуль берёт сервис первого, первый отдаёт его: exports: [MoviesService].', id: 'merge', focus: [[1, 6], [8, 10], [12, 13]], type: 'theory', tag: 'тема 4 из 4', section: 'Слияние', title: 'Конфликт <em>в app.module.ts</em>', lead: 'Обе ветки дописали imports. Нужны оба модуля.', minutes: 3,
+        file: 'app.module.ts', code: '// app.module.ts: обе ветки дописали свой модуль\n<<<<<<< HEAD\n  imports: [CommonModule, MoviesModule, ReviewsModule],\n=======\n  imports: [CommonModule, MoviesModule, FavoritesModule],\n>>>>>>> feature/favorites\n\n// решение: оба подключения, пометки git удалены\n  imports: [CommonModule, MoviesModule,\n    ReviewsModule, FavoritesModule],\n\n// movies.module.ts: сервис отдан другим модулям\n@Module({ providers: [MoviesService], exports: [MoviesService] })',
+        items: [['Конфликт', 'Git показывает обе версии между `<<<<<<<` и `>>>>>>>`.', 'merge conflict — конфликт слияния'], ['Обе строки', 'Оставляем оба модуля в imports, пометки git удаляем.', 'resolve — разрешить конфликт'], ['exports', 'Модуль отзывов берёт MoviesService: MoviesModule его отдаёт.', 'exports — что модуль отдаёт']],
+        notes: 'Конфликт решают вдвоём, вслух. После merge все делают git pull. Покажите в VS Code кнопки «Accept Both Changes» над конфликтом.' },
+      { self: 'Проверьте себя: в ветке отзывы работали, а после merge в main GET /movies/1/reviews отвечает 404. Почему?', type: 'quiz', vote: true, tag: 'проверка', section: 'Слияние', title: 'Почему <em>404</em>?', lead: 'В ветке отзывы работали. После merge в main нет.', minutes: 2,
+        code: '// app.module.ts в main после merge\n@Module({\n  imports: [CommonModule, MoviesModule, FavoritesModule],\n})\nexport class AppModule {}\n// GET /movies/1/reviews → 404', question: 'Почему отзывы отвечают 404?', choices: ['При конфликте потеряли ReviewsModule', 'Нужно перезапустить git', 'Swagger не обновился', 'Сломался ValidationPipe'], correct: 0,
+        explain: 'При конфликте оставили одну строку, и ReviewsModule пропал из imports. Nest не знает его маршрутов, поэтому 404. Вернуть модуль в imports.', notes: 'Голосование. Если разброс: минута с соседом и переголосовать.' },
+
+      { self: 'Перед практикой команды запуска. Всё остальное в архиве уже настроено.\n\nnpm install один раз в папке проекта. npm start собирает и запускает API на http://localhost:3000, документация на /docs. npm run check:api сверяет ответы со строками «Проверка:» в TASK.ts, npm run check проверяет типы.\n\nДанные для показа лежат в src/movies/seed.ts: понятные названия, без «test123». Каждый запуск начинается с них, поэтому прогон демо всегда одинаковый.', id: 'seed', focus: [[1, 3], [4, 5], [7, 10]], type: 'theory', tag: 'перед практикой', section: 'Запуск', title: 'Запуск и <em>данные</em>', lead: 'В архиве всё настроено. Данные для показа уже в seed.ts.', minutes: 2, lang: 'sh', codeTitle: 'Терминал',
+        code: 'npm install          # один раз в папке проекта\nnpm start            # API: http://localhost:3000\n                     # документация: /docs\nnpm run check:api    # сверить с «Проверка:» в TASK.ts\nnpm run check        # типы: 0 ошибок\n\n# src/movies/seed.ts: данные для показа\n#   Белый пароход · 1976 · drama\n#   Джамиля · 1969 · drama\n# понятные названия, без «test123»',
+        items: [['npm start', 'Собирает и запускает API, документация на /docs.', 'npm scripts — команды проекта'], ['Проверки', '`check:api` сверяет ответы с TASK.ts, `check` проверяет типы.', 'smoke test — быстрая проверка'], ['seed.ts', 'Понятные данные для показа. Каждый запуск начинается с них.', 'seed — начальные данные']],
+        notes: 'Попросите всех прямо сейчас набрать node -v. Данные в памяти: перезапуск возвращает seed, поэтому на демо сервер не перезапускают посреди показа.' },
+
+      { self: 'Шесть типичных ошибок командного API. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.\n\nИменно они случаются, когда модули разных людей сливаются в один проект.', type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>не собралось</em>?', lead: 'Сначала читаем сообщение Nest, потом исправляем.', minutes: 3,
+        notes: 'Сообщение Nest при запуске читаем первым: в нём имя модуля и сервиса.' },
+      { self: 'В классе эту практику каждый делает сам, шаг за шагом, а преподаватель помогает. Сделайте так же.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code. В терминале: npm install (один раз), потом npm start.\n\nПосле каждого шага: Ctrl+S → npm start → npm run check:api и сверьте строки с «Проверка:» в TASK.ts. В конце откройте /docs.', type: 'practice', practice: 'joint', tag: 'каждый сам', section: 'Практика', title: 'Каркас <em>«Кинотеки API»</em>', lead: 'Настройки, общий модуль, фильмы страницами, ошибки, ключ и /docs.', minutes: 30,
+        notes: 'Каждый делает сам по шагам ТЗ, вы ходите по классу и помогаете; где многие застряли, покажите шаг на экране. Сценарий: teacher/JOINT-GUIDE.md. После шага 5 скажите: это и есть каркас капитана, дальше каждый пишет свой модуль в своей ветке.' },
+      { self: 'Проверьте себя: это те же пункты, что были на обложке. Получится сделать каждый без подсказки? Если не уверены, нажмите «К слайду» и вернитесь к теме.\n\nПотом пройдите тест урока. Дальше дополнительное задание и домашнее: MVP команды.', type: 'end', section: 'Итог', minutes: 3,
+        notes: 'Пусть каждый про себя ответит на 5 пунктов. Потом тест урока. Домашка: довести MVP по чек-листу MVP.md, работа по веткам.' },
+      { self: 'Весь урок на одном экране. Если какая-то строка непонятна, вернитесь к слайду с этой темой (кнопка «Слайды» внизу справа или клавиша G).', type: 'summary', part: 'concepts', tag: 'шпаргалка', section: 'Итог', title: 'Весь урок <em>на одном экране</em>', lead: 'Сфотографируйте или скачайте: она есть в архиве.', minutes: 1,
+        notes: 'Не читайте: покажите и скажите, что она есть в архиве (SUMMARY.md). Это и чек-лист хакатона.' },
+      { self: 'Дополнительное задание: свой модуль отзывов на готовом каркасе. Отзывы к фильму, рейтинг, удаление с ключом, новые пути в /docs.\n\nДелайте в своей ветке feature/reviews. После каждого шага npm run check:api.', type: 'practice', practice: 'solo', tag: 'по желанию', section: 'Практика', title: 'Дополнительно: <em>модуль отзывов</em>', lead: 'Свой модуль на готовом каркасе: отзывы, рейтинг, удаление.', minutes: 15,
+        notes: 'Для тех, кто сделал практику урока раньше. Каждый в своей ветке, капитан принимает PR. Не успели: дома по желанию.' },
     ],
 
     bugs: [

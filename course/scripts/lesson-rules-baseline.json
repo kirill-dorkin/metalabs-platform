@@ -1,5 +1,4 @@
 {
- "html/01": 35,
  "htmlx/17": 1,
  "htmlx/18": 1,
  "htmlx/19": 1,
@@ -9,10 +8,5 @@
  "htmlx/23": 1,
  "htmlx/24": 1,
  "htmlx/25": 1,
- "htmlx/26": 1,
- "nest/07": 25,
- "nest/16": 24,
- "react/08": 23,
- "react/17": 23,
- "react/18": 25
+ "htmlx/26": 1
 }

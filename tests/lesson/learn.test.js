@@ -336,7 +336,7 @@ test('настоящий курс: старый тест HTML #1 даёт «зн
 
     const plan = (await call('GET', `/api/teacher/groups/${g.id}/kit/lesson/html/01`)).data;
     assert.deepEqual(plan.timeline.parts.map((p) => p.minutes), [30, 10, 10, 40]);
-    assert.equal(plan.presentation.scenes.filter((s) => s.must).length, 9, 'план настоящего урока: 9 обязательных сцен');
+    assert.equal(plan.presentation.scenes.filter((s) => s.must).length, 12, 'план настоящего урока: 12 обязательных сцен (28.11 по эталону TypeScript #1: разминки и вопрос после каждой темы, те же 30 минут)');
     // первый урок: слайды собраны из навыков; упражнение «расставьте отступы» приходит строками без отступов и проверяется по уровням
     const first = (await call('GET', `/api/teacher/groups/${g.id}/kit/lesson/start/01`)).data;
     assert.deepEqual(first.timeline.parts.map((p) => p.minutes), [32.5, 10, 10, 37.5]);
@@ -367,7 +367,7 @@ test('презентация урока, собранная движком: пр
     assert.deepEqual(Object.keys(start.views), [], 'старой презентации у первого урока нет: всё от движка');
     assert.ok(start.slides.every((s) => s.type), 'у каждого слайда есть вид');
     const html = (await run('html/01')).LESSON;
-    assert.equal(html.slides.length, 18); // 26.11: перерыв не слайд, а кнопка
+    assert.equal(html.slides.length, 19); // 26.11: перерыв не слайд, а кнопка; 28.11 по эталону TypeScript #1: две разминки, «без кода», вопрос после каждой темы, одна шпаргалка
     assert.equal(typeof html.views.stack, 'function', 'свои виды слайдов старой презентации доступны');
     assert.equal([...html.slides].filter((s) => s.section === 'Практика').map((s) => s.minutes).join(' + '), '24 + 16 + 0', 'задания третьего занятия шагами по навыкам: кофейня, визитка, домашнее');
     // занятие как нарезка темы: продолжить первый урок с табуляции
