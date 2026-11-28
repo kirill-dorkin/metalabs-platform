@@ -14,16 +14,18 @@
     ═══════════════════════════════════════════════════════
     HTML&CSS #22 · Дополнительно · Курсы гитары «Аккорд»
     ═══════════════════════════════════════════════════════
-    Страница с прошлых уроков: шрифт и цвета уже есть,
-    в колонке «Набор открыт» появилась кнопка записи.
-    Сегодня анимации. Все шаги в style.css.
+    Страница с урока 21. Сегодня анимации: заголовок
+    проявляется, колонка «Набор открыт» трижды
+    пульсирует, кнопка «Записаться» дышит.
+    Все шаги в style.css.
     После шага: Ctrl+S → F5 → сверить по «Проверьте:».
   -->
   <header>
-    <h1>Курсы гитары Аккорд</h1>
+    <a class="call" href="#signup">Записаться<span class="count">3</span></a>
+    <h1 class="logo">Курсы гитары Аккорд</h1>
     <nav>
       <a href="#about">О курсе</a>
-      <a href="#teacher">Преподаватель</a>
+      <a href="#teacher">Преподаватели</a>
       <a href="#prices">Цены</a>
     </nav>
   </header>
@@ -35,15 +37,31 @@
     </section>
 
     <section id="teacher">
-      <h2>Преподаватель</h2>
-      <article>
-        <h3>Тимур</h3>
-        <p>Играет 12 лет, учит с нуля.</p>
-      </article>
-      <article class="away">
-        <h3>Алия</h3>
-        <p>Классическая гитара. В отпуске до января.</p>
-      </article>
+      <h2>Преподаватели</h2>
+      <p>Занятия ведут два преподавателя.</p>
+      <div class="cards">
+        <article>
+          <h3>Тимур</h3>
+          <p>Играет 12 лет, учит с нуля.</p>
+        </article>
+        <article>
+          <h3>Данияр</h3>
+          <p>Электрогитара и рок.</p>
+        </article>
+        <article class="away">
+          <h3>Алия</h3>
+          <p>Классическая гитара. В отпуске до января.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="concerts">
+      <h2>Концерты учеников</h2>
+      <div class="gallery">
+        <img src="img/stage.svg" alt="Ученица на сцене" width="600" height="400">
+        <img src="img/guitar.svg" alt="Гитара" width="600" height="400">
+        <img src="img/hall.svg" alt="Зал на концерте" width="600" height="400">
+      </div>
     </section>
 
     <section id="prices">
@@ -60,9 +78,18 @@
   </main>
 
   <aside>
-    <h2>Набор открыт</h2>
+    <h2>Набор открыт <span class="badge">Новая группа</span></h2>
     <p>Старт группы 1 декабря.</p>
-    <a class="signup" href="#prices">Записаться на пробное</a>
   </aside>
+
+  <div class="modal" id="signup">
+    <form class="modal-card">
+      <a class="close" href="#" aria-label="Закрыть">×</a>
+      <h2>Запись на пробное</h2>
+      <label>Имя <input type="text" name="name"></label>
+      <label>Телефон <input type="tel" name="phone"></label>
+      <button type="submit">Отправить</button>
+    </form>
+  </div>
 </body>
 </html>

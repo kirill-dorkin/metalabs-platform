@@ -1,10 +1,11 @@
 <!doctype html>
 <!--
   ── ШАГ 1 · ЯЗЫК СТРАНИЦЫ ──
-  Что: в теге html ниже чужой язык, английский.
-       Укажите русский.
+  Что: в теге html ниже стоит язык из чужой заготовки,
+       английский. Укажите русский.
   Как: <html lang="___">
-  Проверьте: Chrome не предлагает перевести страницу.
+  Проверьте: Chrome больше не предлагает перевести
+             страницу с английского.
 -->
 <html lang="ru">
 <head>
@@ -13,7 +14,8 @@
   <title>Мастерская керамики Глина</title>
   <!--
     ── ШАГ 2 · ИКОНКА ВКЛАДКИ ──
-    Что: подключите иконку вкладки img/favicon.png.
+    Что: подключите иконку вкладки: файл img/favicon.png
+         уже лежит в папке.
     Как: <link rel="___" href="img/favicon.png">
     Проверьте: во вкладке слева от названия иконка
                (если не видно: Ctrl+F5).
@@ -32,22 +34,24 @@
     Проверка лендинга перед публикацией: язык, иконка,
     спецсимволы, ошибки в коде и лишний отступ.
     Шаги 1–4 в этом файле, шаг 5 в style.css.
+    После шага: Ctrl+S → F5 → сверить по «Проверьте:».
   -->
 
   <!--
     ── ШАГ 4 · ВАЛИДАТОР ──
-    Что: проверьте файл на validator.w3.org (Validate by
-         Direct Input) и исправьте ошибки, начиная
-         с первой.
-    Подсказка: одна ошибка про id, одна про подпись поля,
+    Что: откройте validator.w3.org → Validate by Direct
+         Input. Скопируйте весь этот файл (Ctrl+A, Ctrl+C),
+         вставьте и нажмите Check. Исправляйте ошибки
+         по одной, начиная с первой, и проверяйте снова.
+    Подсказка: одна ошибка про id, одна про картинку
                и знак < из шага 3.
-    Проверьте: «No errors or warnings to show»; ссылка
-               «Вопросы» в меню ведёт к вопросам.
-    После шага: Ctrl+S → F5 → сверить по «Проверьте:».
+    Проверьте: валидатор пишет «Document checking
+               completed. No errors or warnings to show»;
+               ссылка «Вопросы» в меню ведёт к вопросам.
   -->
   <header>
-    <span class="wheel"></span>
-    <h1>Мастерская Глина</h1>
+    <h1 class="logo">Мастерская Глина</h1>
+    <a class="sign" href="#signup">Записаться<span class="count">2</span></a>
     <nav>
       <a href="#about">О мастерской</a>
       <a href="#classes">Мастер-классы</a>
@@ -56,21 +60,53 @@
   </header>
 
   <main>
+    <div class="hero">
+      <div class="shade"></div>
+      <span class="wheel"></span>
+      <p>Лепим по выходным</p>
+    </div>
+
     <section id="about">
       <h2>О мастерской</h2>
       <p>Лепим и обжигаем посуду в центре Бишкека.</p>
+      <ul class="icons">
+        <li>Глина</li>
+        <li>Круг</li>
+        <li>Печь</li>
+        <li>Глазурь</li>
+      </ul>
     </section>
 
     <section id="classes">
       <h2>Мастер-классы</h2>
-      <article>
-        <h3>Кружка за вечер <span class="new">Новинка</span></h3>
-        <p>2 часа · 1 800 сом</p>
-      </article>
-      <article class="full">
-        <h3>Гончарный круг</h3>
-        <p>3 часа · 2 500 сом · мест нет</p>
-      </article>
+      <p>По выходным, глина и обжиг включены.</p>
+      <div class="cards">
+        <article>
+          <h3>Кружка за вечер</h3>
+          <p>2 часа</p>
+          <p class="price">1 800 сом</p>
+        </article>
+        <article>
+          <h3>Тарелка с узором <span class="badge">Новинка</span></h3>
+          <p>2,5 часа</p>
+          <p class="price">2 000 сом</p>
+        </article>
+        <article class="full">
+          <h3>Гончарный круг</h3>
+          <p>3 часа · мест нет</p>
+          <p class="price">2 500 сом</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="works">
+      <h2>Работы учеников</h2>
+      <div class="gallery">
+        <img src="img/mug.svg" alt="Кружка" width="600" height="400">
+        <img src="img/vase.svg" alt="Ваза" width="600" height="400">
+        <img src="img/plate.svg" alt="Тарелка" width="600" height="400">
+        <img src="img/bowl.svg" alt="Миска" width="600" height="400">
+      </div>
     </section>
 
     <section id="faq">
@@ -91,33 +127,27 @@
         <dd>Дети &lt; 10 лет лепят со взрослым, детский билет 1&nbsp;200 сом.</dd>
       </dl>
     </section>
-
-    <section id="signup">
-      <h2>Запись на мастер-класс</h2>
-      <form action="thanks.html" method="post">
-        <fieldset>
-          <legend>Контакты</legend>
-          <label for="name">Имя</label>
-          <input id="name" name="name" required minlength="2">
-          <label for="phone">Телефон, 9 цифр</label>
-          <input id="phone" name="phone" type="tel" placeholder="700123456" required pattern="[0-9]{9}">
-        </fieldset>
-
-
-        <label for="idea">Что хотите слепить?</label>
-        <textarea id="idea" name="idea" rows="4" maxlength="200"></textarea>
-
-        <label for="gift">Подарочный сертификат (скоро)</label>
-        <input id="gift" name="gift" disabled>
-
-        <button>Записаться</button>
-      </form>
-    </section>
   </main>
 
   <aside>
     <h2>Ближайший мастер-класс</h2>
     <p>Суббота, 14:00.</p>
   </aside>
+
+  <div class="modal" id="signup">
+    <form class="modal-card" action="thanks.html" method="post">
+      <a class="close" href="#" aria-label="Закрыть">×</a>
+      <h2>Запись на мастер-класс</h2>
+      <fieldset>
+        <legend>Контакты</legend>
+        <label>Имя <input type="text" name="name" required minlength="2"></label>
+        <label>Телефон, 9 цифр <input type="tel" name="phone" placeholder="700123456"
+               required pattern="[0-9]{9}"></label>
+      </fieldset>
+      <label>Что хотите слепить? <textarea name="idea" rows="4" maxlength="200"></textarea></label>
+      <label>Подарочный сертификат (скоро) <input type="text" name="gift" disabled></label>
+      <button type="submit">Отправить</button>
+    </form>
+  </div>
 </body>
 </html>

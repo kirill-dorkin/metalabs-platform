@@ -12,4 +12,4 @@ log('кадры pulse: ' + frames('pulse'));
 log('колонка: ' + anim('aside', 'iteration-count'));
 step(5);
 log('кадры hop: ' + frames('hop'));
-log('метка: ' + anim('.new', 'iteration-count', 'direction'));
+log('метка: ' + anim('.badge', 'iteration-count', 'direction'));

@@ -3375,10 +3375,10 @@
      "skill": "mobile",
      "slide": 9,
      "type": "single",
-     "text": "Форма с width: 460px уводит телефон вбок. Как исправить, чтобы на компьютере она осталась 460px?",
+     "text": "Карточка с width: 420px уводит телефон вбок. Как исправить, чтобы на компьютере она осталась 420px?",
      "options": [
-      "width: auto; max-width: 460px;",
-      "width: 460px; overflow: hidden;",
+      "width: auto; max-width: 420px;",
+      "width: 420px; overflow: hidden;",
       "width: 375px;",
       "max-width: 100px;"
      ],

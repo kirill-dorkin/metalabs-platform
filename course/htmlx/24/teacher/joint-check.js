@@ -5,7 +5,7 @@ step(2);
 const icon = attr('link[rel="icon"]', 'href');
 log('иконка вкладки: ' + icon + ' · файл ' + (exists(icon) ? 'есть' : 'не найден'));
 step(3);
-log('неразрывных пробелов в «Вопросах»: ' + (($('#faq') || { textContent: '' }).textContent.match(/ /g) || []).length);
+log('неразрывных пробелов в «Вопросах»: ' + (($('#faq') || { textContent: '' }).textContent.match(/\u00a0/g) || []).length);
 step(4);
 const ids = $$('[id]').map((e) => e.id);
 log('картинок без alt: ' + $$('img').filter((i) => !i.hasAttribute('alt')).length + ' · одинаковых id: ' + (ids.length - new Set(ids).size) + ' · ссылок прямо в ul: ' + count('ul > a'));

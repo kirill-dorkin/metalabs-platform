@@ -14,16 +14,16 @@
     ═══════════════════════════════════════════════════════
     HTML&CSS #22 · Практика урока · Живой лендинг турбазы
     ═══════════════════════════════════════════════════════
-    Продолжаем лендинг с прошлых уроков: разделы, картинки,
-    шрифт и цвета уже есть. В шапке появились луна, плашка
-    «Осталось 2 домика» и кнопка «Забронировать».
-    Сегодня они оживут. Все шаги в style.css.
+    Продолжаем лендинг с урока 21. Кнопка «Забронировать»,
+    метки «Хит» и «Новый» и сердечко «Избранное» пока
+    неподвижные. Сегодня они оживут.
+    Все шаги в style.css.
     После шага: Ctrl+S → F5 → сверить по «Проверьте:».
   -->
 
   <header>
-    <span class="moon"></span>
-    <h1>Турбаза Берег</h1>
+    <h1 class="logo">Турбаза Берег</h1>
+    <a class="book" href="#book">Забронировать</a>
     <nav>
       <ul>
         <li><a href="#about">О нас</a></li>
@@ -32,13 +32,15 @@
         <li><a href="#faq">Вопросы</a></li>
       </ul>
     </nav>
-    <p class="cta">
-      <span class="badge">Осталось 2 домика на июль</span>
-      <a class="book" href="#rooms">Забронировать</a>
-    </p>
+    <a class="fav" href="#rooms" aria-label="Избранное: 2 домика">♡<span class="count">2</span></a>
   </header>
 
   <main>
+    <div class="hero">
+      <div class="shade"></div>
+      <p>Отдых у воды с июня по сентябрь</p>
+    </div>
+
     <section id="about">
       <h2>О нас</h2>
       <p>Домики на берегу Иссык-Куля, 50 метров до воды.</p>
@@ -47,22 +49,53 @@
 
     <section id="rooms">
       <h2>Домики</h2>
+      <p>Три домика и юрта, в каждом свой выход к воде.</p>
       <figure>
         <img src="img/house.svg" alt="Домик у воды" width="600" height="400">
+        <p class="price">от 3 500 сом <span class="badge">Хит</span></p>
         <figcaption>Домик у воды · 4 места</figcaption>
       </figure>
       <figure>
         <img src="img/garden.svg" alt="Домик в саду" width="600" height="400">
+        <p class="price">от 2 800 сом <span class="badge">Новый</span></p>
         <figcaption>Домик в саду · 2 места</figcaption>
       </figure>
       <figure class="closed">
         <img src="img/yurt.svg" alt="Юрта" width="600" height="400">
+        <p class="price">от 2 000 сом</p>
         <figcaption>Юрта · 6 мест · закрыта до июня</figcaption>
       </figure>
     </section>
 
+    <section id="perks">
+      <h2>Удобства</h2>
+      <p>Всё на территории, без доплаты.</p>
+      <ul class="perks">
+        <li>Баня</li>
+        <li>Лодки</li>
+        <li>Мангал</li>
+        <li>Wi-Fi</li>
+        <li>Парковка</li>
+        <li>Детская площадка</li>
+      </ul>
+    </section>
+
+    <section id="photos">
+      <h2>Фото</h2>
+      <p>Так выглядит отдых у нас летом.</p>
+      <div class="gallery">
+        <img src="img/beach.svg" alt="Пляж у турбазы" width="600" height="400">
+        <img src="img/boat.svg" alt="Лодка на озере" width="600" height="400">
+        <img src="img/fire.svg" alt="Костёр вечером" width="600" height="400">
+        <img src="img/sunset.svg" alt="Закат над водой" width="600" height="400">
+        <img src="img/mountains.svg" alt="Горы за озером" width="600" height="400">
+        <img src="img/pier.svg" alt="Причал" width="600" height="400">
+      </div>
+    </section>
+
     <section id="reviews">
       <h2>Отзывы</h2>
+      <p>Что пишут гости после отдыха.</p>
       <article>
         <h3>Айгерим</h3>
         <p>Чистая вода и тишина.</p>
@@ -99,5 +132,19 @@
       <li>Вс · +24°, ветер</li>
     </ul>
   </aside>
+
+  <footer>
+    <p>Турбаза Берег · Чолпон-Ата, Иссык-Куль · +996 555 12-34-56</p>
+  </footer>
+
+  <div class="modal" id="book">
+    <form class="modal-card">
+      <a class="close" href="#" aria-label="Закрыть">×</a>
+      <h2>Бронь домика</h2>
+      <label>Имя <input type="text" name="name"></label>
+      <label>Телефон <input type="tel" name="phone"></label>
+      <button type="submit">Отправить</button>
+    </form>
+  </div>
 </body>
 </html>

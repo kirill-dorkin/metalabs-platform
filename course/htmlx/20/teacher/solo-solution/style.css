@@ -41,7 +41,7 @@ aside { grid-area: side; align-self: start; margin: 24px 32px 24px 0; padding: 1
 .modal-card button { padding: 10px 18px; border: 0; border-radius: 999px; font-weight: bold; }
 .close { position: absolute; top: 8px; right: 14px; color: #2b2233; font-size: 26px; text-decoration: none; }
 .modal-card button { background-color: var(--violet); color: #ffffff; }
-/* окно скрыто, пока не нажали «Записаться» (ссылка #signup); × закрывает */
+/* готово: окно скрыто, пока не нажали «Записаться» (ссылка #signup); × закрывает */
 .modal:not(:target) { display: none; }
 
 /*

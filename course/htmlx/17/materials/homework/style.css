@@ -74,6 +74,7 @@ aside { max-width: 820px; margin: 0 auto 32px; padding: 16px 32px; border-radius
   Проверьте: цена кружки цветом глины, цена
              «Гончарного круга» серая.
 */
+/* готово: правило, которое исправляем в этом шаге */
 .price {
   color: #8a4b2a !important;
 }

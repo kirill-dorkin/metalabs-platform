@@ -97,6 +97,7 @@ figure .price { margin: 0; padding: 10px 14px 0; font-size: 20px; font-weight: b
   Подсказка: id и класс весомее, чем id и тег.
   Проверьте: цены домиков красные, а у юрты серая.
 */
+/* готово: правило, которое исправляем в этом шаге */
 .price {
   color: #c0392b !important;
 }

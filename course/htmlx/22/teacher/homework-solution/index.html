@@ -14,14 +14,14 @@
     ═══════════════════════════════════════════════════════
     HTML&CSS #22 · Домашнее задание · Мастерская «Глина»
     ═══════════════════════════════════════════════════════
-    Лендинг с прошлых уроков: шрифт и цвета уже есть.
-    В шапке появился гончарный круг, у мастер-класса
-    метка «Новинка». Сегодня анимации, все шаги в style.css.
+    Лендинг с урока 21. На главном фото появился круг.
+    Сегодня анимации: заголовок, круг, колонка
+    и метка «Новинка». Все шаги в style.css.
     После шага: Ctrl+S → F5 → сверить по «Проверьте:».
   -->
   <header>
-    <span class="wheel"></span>
-    <h1>Мастерская Глина</h1>
+    <h1 class="logo">Мастерская Глина</h1>
+    <a class="sign" href="#signup">Записаться<span class="count">2</span></a>
     <nav>
       <a href="#about">О мастерской</a>
       <a href="#classes">Мастер-классы</a>
@@ -30,21 +30,53 @@
   </header>
 
   <main>
+    <div class="hero">
+      <div class="shade"></div>
+      <span class="wheel"></span>
+      <p>Лепим по выходным</p>
+    </div>
+
     <section id="about">
       <h2>О мастерской</h2>
       <p>Лепим и обжигаем посуду в центре Бишкека.</p>
+      <ul class="icons">
+        <li>Глина</li>
+        <li>Круг</li>
+        <li>Печь</li>
+        <li>Глазурь</li>
+      </ul>
     </section>
 
     <section id="classes">
       <h2>Мастер-классы</h2>
-      <article>
-        <h3>Кружка за вечер <span class="new">Новинка</span></h3>
-        <p>2 часа · 1 800 сом</p>
-      </article>
-      <article class="full">
-        <h3>Гончарный круг</h3>
-        <p>3 часа · 2 500 сом · мест нет</p>
-      </article>
+      <p>По выходным, глина и обжиг включены.</p>
+      <div class="cards">
+        <article>
+          <h3>Кружка за вечер</h3>
+          <p>2 часа</p>
+          <p class="price">1 800 сом</p>
+        </article>
+        <article>
+          <h3>Тарелка с узором <span class="badge">Новинка</span></h3>
+          <p>2,5 часа</p>
+          <p class="price">2 000 сом</p>
+        </article>
+        <article class="full">
+          <h3>Гончарный круг</h3>
+          <p>3 часа · мест нет</p>
+          <p class="price">2 500 сом</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="works">
+      <h2>Работы учеников</h2>
+      <div class="gallery">
+        <img src="img/mug.svg" alt="Кружка" width="600" height="400">
+        <img src="img/vase.svg" alt="Ваза" width="600" height="400">
+        <img src="img/plate.svg" alt="Тарелка" width="600" height="400">
+        <img src="img/bowl.svg" alt="Миска" width="600" height="400">
+      </div>
     </section>
 
     <section id="faq">
@@ -62,5 +94,15 @@
     <h2>Ближайший мастер-класс</h2>
     <p>Суббота, 14:00.</p>
   </aside>
+
+  <div class="modal" id="signup">
+    <form class="modal-card">
+      <a class="close" href="#" aria-label="Закрыть">×</a>
+      <h2>Запись на мастер-класс</h2>
+      <label>Имя <input type="text" name="name"></label>
+      <label>Телефон <input type="tel" name="phone"></label>
+      <button type="submit">Отправить</button>
+    </form>
+  </div>
 </body>
 </html>

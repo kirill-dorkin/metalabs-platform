@@ -63,6 +63,7 @@ aside { max-width: 820px; margin: 0 auto 32px; padding: 16px 32px; border-radius
        article h3.
   Проверьте: Тимур фиолетовый, Алия серая.
 */
+/* готово: правило, которое исправляем в этом шаге */
 h3 {
   color: #5b2a86 !important;
 }

@@ -8,4 +8,4 @@ step(3);
 log('кадры pulse: ' + frames('pulse'));
 log('колонка: ' + anim('aside', 'iteration-count'));
 step(4);
-log('кнопка: ' + anim('.signup', 'iteration-count'));
+log('кнопка: ' + anim('.call', 'iteration-count'));

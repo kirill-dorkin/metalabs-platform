@@ -24,6 +24,7 @@
     ═══════════════════════════════════════════════════════
     Публикуем страницу курсов в интернете.
     Шаги 1–2 в этом файле, шаг 3 на github.com.
+    После шага: Ctrl+S → F5 → сверить по «Проверьте:».
   -->
   <!--
     ── ШАГ 1 · ПУТИ МАЛЕНЬКИМИ БУКВАМИ ──
@@ -49,12 +50,13 @@
   -->
 
   <header>
-    <h1>Курсы гитары Аккорд</h1>
+    <a class="call" href="#signup">Записаться<span class="count">3</span></a>
+    <h1 class="logo">Курсы гитары Аккорд</h1>
     <nav>
       <a href="#about">О курсе</a>
-      <a href="#teacher">Преподаватель</a>
+      <a href="#teacher">Преподаватели</a>
       <a href="#prices">Цены</a>
-      <a href="#signup">Запись</a>
+      <a href="#concerts">Концерты</a>
     </nav>
   </header>
 
@@ -65,15 +67,31 @@
     </section>
 
     <section id="teacher">
-      <h2>Преподаватель</h2>
-      <article>
-        <h3>Тимур</h3>
-        <p>Играет 12 лет, учит с нуля.</p>
-      </article>
-      <article class="away">
-        <h3>Алия</h3>
-        <p>Классическая гитара. В отпуске до января.</p>
-      </article>
+      <h2>Преподаватели</h2>
+      <p>Занятия ведут два преподавателя.</p>
+      <div class="cards">
+        <article>
+          <h3>Тимур</h3>
+          <p>Играет 12 лет, учит с нуля.</p>
+        </article>
+        <article>
+          <h3>Данияр</h3>
+          <p>Электрогитара и рок.</p>
+        </article>
+        <article class="away">
+          <h3>Алия</h3>
+          <p>Классическая гитара. В отпуске до января.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="concerts">
+      <h2>Концерты учеников</h2>
+      <div class="gallery">
+        <img src="img/stage.svg" alt="Ученица на сцене" width="600" height="400">
+        <img src="img/guitar.svg" alt="Гитара" width="600" height="400">
+        <img src="img/hall.svg" alt="Зал на концерте" width="600" height="400">
+      </div>
     </section>
 
     <section id="prices">
@@ -87,33 +105,11 @@
         <dd>6&nbsp;000 сом</dd>
       </dl>
     </section>
-
-    <section id="signup">
-      <h2>Запись на пробное</h2>
-      <form action="thanks.html">
-        <label for="name">Имя</label>
-        <input id="name" name="name" required>
-        <label for="phone">Телефон, 9 цифр</label>
-        <input id="phone" name="phone" type="tel" placeholder="700123456" required pattern="[0-9]{9}">
-
-        <fieldset>
-          <legend>Удобное время</legend>
-          <label><input type="radio" name="time" value="weekday"> Будни, вечер</label>
-          <label><input type="radio" name="time" value="weekend"> Выходные, утро</label>
-        </fieldset>
-
-        <label for="music">Какую музыку хотите играть?</label>
-        <textarea id="music" name="music" rows="3"></textarea>
-
-        <button>Записаться</button>
-      </form>
-    </section>
   </main>
 
   <aside>
-    <h2>Набор открыт</h2>
+    <h2>Набор открыт <span class="badge">Новая группа</span></h2>
     <p>Старт группы 1 декабря.</p>
-    <a class="signup" href="#signup">Записаться на пробное</a>
   </aside>
 
   <footer id="contacts">
@@ -121,5 +117,22 @@
     <p><a href="tel:+996555123456">+996 555 123 456</a></p>
     <p>&copy; 2027 Аккорд</p>
   </footer>
+
+  <div class="modal" id="signup">
+    <form class="modal-card" action="thanks.html">
+      <a class="close" href="#" aria-label="Закрыть">×</a>
+      <h2>Запись на пробное</h2>
+      <label>Имя <input type="text" name="name" required></label>
+      <label>Телефон, 9 цифр <input type="tel" name="phone" placeholder="700123456"
+             required pattern="[0-9]{9}"></label>
+      <fieldset>
+        <legend>Удобное время</legend>
+        <label><input type="radio" name="time" value="weekday"> Будни, вечер</label>
+        <label><input type="radio" name="time" value="weekend"> Выходные, утро</label>
+      </fieldset>
+      <label>Какую музыку хотите играть? <textarea name="music" rows="3"></textarea></label>
+      <button type="submit">Отправить</button>
+    </form>
+  </div>
 </body>
 </html>
