@@ -1215,8 +1215,8 @@ ui('дерево навыков: открывается из «Программ�
   await open('/teacher/#/program/tree');
   assert.ok(await waitFor('document.querySelectorAll("#list details.sk").length === 19'), 'раздел «Старт»: 19 навыков двух вводных занятий');
   assert.equal(await evaluate('document.querySelector("[data-nav=program]").getAttribute("aria-current")'), 'page', 'в меню выбрана «Программа курса»');
-  assert.match(await evaluate('document.querySelector(".about").innerText'), /Навыков в курсе 640\. Начальных 4: с них начинают/);
-  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].slice(0, 3).map((b) => b.innerText.replace(/\\s+/g, " ").trim())'), ['Старт 19', 'HTML&CSS 169', 'Git & GitHub 43']);
+  assert.match(await evaluate('document.querySelector(".about").innerText'), /Навыков в курсе 646\. Начальных 4: с них начинают/);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].slice(0, 3).map((b) => b.innerText.replace(/\\s+/g, " ").trim())'), ['Старт 19', 'HTML&CSS 175', 'Git & GitHub 43']);
   assert.equal(await evaluate('document.querySelector("#pace").hidden'), true, 'у раздела без дополнительных навыков строки про темп нет');
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#list details.sk summary")].slice(0, 2).map((s) => s.innerText.replace(/\\s+/g, " ").trim())'), ['Тег начальный навык с него начинают', 'Закрывающий тег стоит на: Тег']);
   // 26.11 весь курс расписан по навыкам: раздел Git такой же, как HTML&CSS; новичку до первого урока Git нужен один навык

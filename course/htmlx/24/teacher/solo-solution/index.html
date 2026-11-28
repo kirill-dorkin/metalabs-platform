@@ -1,0 +1,117 @@
+<!doctype html>
+<!--
+  ── ШАГ 1 · ЯЗЫК СТРАНИЦЫ ──
+  Что: в теге html ниже чужой язык, английский.
+       Укажите русский.
+  Проверьте: Chrome не предлагает перевести страницу.
+-->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Курсы гитары Аккорд</title>
+  <!--
+    ── ШАГ 2 · ИКОНКА ВКЛАДКИ ──
+    Что: подключите иконку вкладки img/favicon.png.
+    Проверьте: во вкладке слева от названия иконка
+               (если не видно: Ctrl+F5).
+  -->
+  <link rel="icon" href="img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!--
+    ═══════════════════════════════════════════════════════
+    HTML&CSS #24 · Дополнительно · Курсы гитары «Аккорд»
+    ═══════════════════════════════════════════════════════
+    Проверка страницы перед публикацией: язык, иконка,
+    цены без разрыва и ошибки в коде. Все шаги в этом файле.
+  -->
+
+  <!--
+    ── ШАГ 4 · ВАЛИДАТОР ──
+    Что: проверьте файл на validator.w3.org (Validate by
+         Direct Input) и исправьте ошибки, начиная
+         с первой.
+    Подсказка: одна ошибка про id, одна про подпись поля.
+    Проверьте: «No errors or warnings to show»; нажатие
+               на подпись «Телефон» ставит курсор в поле.
+    После шага: Ctrl+S → F5 → сверить по «Проверьте:».
+  -->
+  <header>
+    <h1>Курсы гитары Аккорд</h1>
+    <nav>
+      <a href="#about">О курсе</a>
+      <a href="#teacher">Преподаватель</a>
+      <a href="#prices">Цены</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="about">
+      <h2>О курсе</h2>
+      <p>Первые песни через месяц занятий.</p>
+    </section>
+
+    <section id="teacher">
+      <h2>Преподаватель</h2>
+      <article>
+        <h3>Тимур</h3>
+        <p>Играет 12 лет, учит с нуля.</p>
+      </article>
+      <article class="away">
+        <h3>Алия</h3>
+        <p>Классическая гитара. В отпуске до января.</p>
+      </article>
+    </section>
+
+    <section id="prices">
+      <h2>Цены</h2>
+      <!--
+        ── ШАГ 3 · ЦЕНЫ БЕЗ РАЗРЫВА ──
+        Что: в ценах 3 200 и 6 000 поставьте неразрывный
+             пробел вместо обычного.
+        Проверьте: сузьте окно: числа не разрываются.
+      -->
+      <dl>
+        <dt>Пробное занятие</dt>
+        <dd>бесплатно</dd>
+        <dt>4 занятия</dt>
+        <dd>3&nbsp;200 сом</dd>
+        <dt>8 занятий</dt>
+        <dd>6&nbsp;000 сом</dd>
+      </dl>
+    </section>
+
+    <section id="signup">
+      <h2>Запись на пробное</h2>
+      <form action="thanks.html">
+        <label for="name">Имя</label>
+        <input id="name" name="name" required>
+        <label for="phone">Телефон, 9 цифр</label>
+        <input id="phone" name="phone" type="tel" placeholder="700123456" required pattern="[0-9]{9}">
+
+        <fieldset>
+          <legend>Удобное время</legend>
+          <label><input type="radio" name="time" value="weekday"> Будни, вечер</label>
+          <label><input type="radio" name="time" value="weekend"> Выходные, утро</label>
+        </fieldset>
+
+        <label for="music">Какую музыку хотите играть?</label>
+        <textarea id="music" name="music" rows="3"></textarea>
+
+        <button>Записаться</button>
+      </form>
+    </section>
+  </main>
+
+  <aside>
+    <h2>Набор открыт</h2>
+    <p>Старт группы 1 декабря.</p>
+    <a class="signup" href="#signup">Записаться на пробное</a>
+  </aside>
+</body>
+</html>

@@ -3,10 +3,10 @@
   "track": "html",
   "name": "HTML&CSS #22",
   "title": "Анимации",
-  "cover": {"goals": ["Описать анимацию по кадрам", "Запустить анимацию на элементе", "Настроить длительность и повтор анимации"]},
   "hw": "Живой лендинг",
-  "draft": true,
   "skills": ["css.animation"],
-  "practice": [],
-  "items": []
+  "deck": "htmlx/22",
+  "practice": ["legacy"],
+  "topics": {"frames": ["css.animation"], "run": ["css.animation"], "repeat": ["css.animation"]},
+  "quiz": {"frames-where": "css.animation", "frames-from": "css.animation", "frames-percent": "css.animation", "run-what": "css.animation", "run-name": "css.animation", "run-time": "css.animation", "repeat-count": "css.animation", "repeat-alternate": "css.animation"}
 }

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мастерская керамики Глина</title>
+  <link rel="icon" href="img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!--
+    ═══════════════════════════════════════════════════════
+    HTML&CSS #25 · Домашнее задание · Мастерская «Глина»
+    ═══════════════════════════════════════════════════════
+    Собираем лендинг целиком: подвал, меню ко всем
+    разделам, проверка на телефоне и по списку.
+    Шаги 1, 2 и 4 в этом файле, шаг 3 в style.css.
+  -->
+
+  <header>
+    <span class="wheel"></span>
+    <h1>Мастерская Глина</h1>
+    <nav>
+      <a href="#about">О мастерской</a>
+      <a href="#classes">Мастер-классы</a>
+      <a href="#faq">Вопросы</a>
+      <!--
+        ── ШАГ 2 · МЕНЮ КО ВСЕМ РАЗДЕЛАМ ──
+        Что: одна ссылка меню никуда не ведёт: исправьте её
+             href. Здесь добавьте ссылку «Запись» (#signup).
+        Как: <a href="#___">Запись</a>
+        Проверьте: все четыре ссылки ведут к своим разделам.
+      -->
+      <a href="#signup">Запись</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="about">
+      <h2>О мастерской</h2>
+      <p>Лепим и обжигаем посуду в центре Бишкека.</p>
+    </section>
+
+    <section id="classes">
+      <h2>Мастер-классы</h2>
+      <article>
+        <h3>Кружка за вечер <span class="new">Новинка</span></h3>
+        <p>2 часа · 1 800 сом</p>
+      </article>
+      <article class="full">
+        <h3>Гончарный круг</h3>
+        <p>3 часа · 2 500 сом · мест нет</p>
+      </article>
+    </section>
+
+    <section id="faq">
+      <h2>Вопросы</h2>
+      <dl>
+        <dt>Нужен опыт?</dt>
+        <dd>Нет, учим с нуля.</dd>
+        <dt>Когда забрать изделие?</dt>
+        <dd>Через неделю, после обжига.</dd>
+        <dt>Можно с детьми?</dt>
+        <dd>Дети &lt; 10 лет лепят со взрослым, детский билет 1&nbsp;200 сом.</dd>
+      </dl>
+    </section>
+
+    <section id="signup">
+      <h2>Запись на мастер-класс</h2>
+      <form action="thanks.html" method="post">
+        <fieldset>
+          <legend>Контакты</legend>
+          <label for="name">Имя</label>
+          <input id="name" name="name" required minlength="2">
+          <label for="phone">Телефон, 9 цифр</label>
+          <input id="phone" name="phone" type="tel" placeholder="700123456" required pattern="[0-9]{9}">
+        </fieldset>
+
+
+        <label for="idea">Что хотите слепить?</label>
+        <textarea id="idea" name="idea" rows="4" maxlength="200"></textarea>
+
+        <label for="gift">Подарочный сертификат (скоро)</label>
+        <input id="gift" name="gift" disabled>
+
+        <button>Записаться</button>
+      </form>
+    </section>
+  </main>
+
+  <aside>
+    <h2>Ближайший мастер-класс</h2>
+    <p>Суббота, 14:00.</p>
+  </aside>
+
+  <!--
+    ── ШАГ 1 · ПОДВАЛ С КОНТАКТАМИ ──
+    Что: подвал footer с id="contacts": адрес «Бишкек,
+         улица Токтогула, 40», телефон ссылкой «позвонить»
+         +996 777 123 456 и «© 2027 Мастерская «Глина»».
+    Как: <footer id="contacts">
+           <p>…адрес…</p>
+           <p><a href="tel:+996777123456">+996 777 123 456</a></p>
+           <p>&copy; 2027 Мастерская «Глина»</p>
+         </footer>
+    Проверьте: внизу коричневая полоса с контактами.
+  -->
+  <footer id="contacts">
+    <p>Мастерская «Глина» · Бишкек, улица Токтогула, 40</p>
+    <p><a href="tel:+996777123456">+996 777 123 456</a></p>
+    <p>&copy; 2027 Мастерская «Глина»</p>
+  </footer>
+
+  <!--
+    ── ШАГ 4 · СПИСОК ПРОВЕРКИ ──
+    Что: пройдите список и исправьте, что не выполнено:
+         □ форма не уходит с пустым телефоном;
+         □ нажатие на каждую подпись ставит курсор в поле;
+         □ валидатор: No errors or warnings to show.
+    Проверьте: каждый пункт по-настоящему.
+  -->
+</body>
+</html>
