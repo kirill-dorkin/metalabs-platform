@@ -29,7 +29,6 @@ import * as warmup from './services/warmup.js';
 import * as practice from './services/practice.js';
 import * as profile from './services/profile.js';
 import * as prep from './services/prep.js';
-import * as share from './services/share.js';
 import * as latin from './services/latin.js';
 import * as enroll from './services/enroll.js';
 import * as pollstats from './services/pollstats.js';
@@ -317,8 +316,6 @@ export function createApi() {
     if (html == null) return res.status(404).type('text/plain').send('Сайт не найден: его удалили или прошло 14 дней');
     res.set('Content-Security-Policy', trialSites.CSP).type('html').send(html);
   }));
-  // ссылка для саппорта: список посещаемости занятия по секретному коду (живёт час)
-  api.get('/share/:token', rateLimit(120), wrap(async (req, res) => res.json(await share.view(req.params.token))));
   // личная страница ученика и родителя по секретной ссылке: все уроки, только этот ученик
   // кабинет ученика (23.11, docs/TZ.md часть 2): по личной ссылке, без входа. Лимит открытий «на адрес» — с запасом на класс:
   // 40 учеников за одним Wi-Fi школы открывают и обновляют кабинет (24.11: при 60 в минуту часть класса получала «слишком много попыток»)
@@ -526,7 +523,6 @@ export function createApi() {
   T.get('/settings/networks', wrap(async (req, res) => res.json(await attendance.networks())));
   T.put('/settings/networks', wrap(async (req, res) => res.json(await attendance.setNetwork(req.body?.net, req.body?.status))));
   T.post('/meetings/:id/class-net', wrap(async (req, res) => res.json(await attendance.confirmClassNet(req.params.id, req.body?.net))));
-  T.post('/meetings/:id/share', wrap(async (req, res) => res.json(await share.create(req.params.id, req.body?.hours))));
   // анкета ученика: ссылки по номерам WhatsApp, отметка «отправил / напомнил», убрать ссылку, всё из анкет — CSV
   T.get('/groups/:id/invites', wrap(async (req, res) => res.json(await enroll.list(req.params.id))));
   T.post('/groups/:id/invites', wrap(async (req, res) => res.json(await enroll.create(req.params.id, req.body?.list))));
@@ -542,7 +538,6 @@ export function createApi() {
   T.post('/invites/:token/sent', wrap(async (req, res) => res.json(await enroll.mark(req.params.token, req.body?.what))));
   T.delete('/invites/:token', wrap(async (req, res) => res.json(await enroll.revoke(req.params.token))));
   T.get('/groups/:id/anketa.csv', wrap(async (req, res) => { const g = await groups.get(req.params.id); sendCsv(res, 'Анкеты ' + g.title, await enroll.csv(g.id)); }));
-  T.put('/support-phone', wrap(async (req, res) => res.json({ phone: await share.setSupportPhone(req.body?.phone) })));
   T.post('/meetings/:id/mark', wrap(async (req, res) => res.json(await attendance.mark(req.params.id, req.body || {}))));
   T.get('/students/:id/report', wrap(async (req, res) => res.json(await analytics.studentReport(req.params.id))));
   T.get('/groups-overview', wrap(async (req, res) => res.json(await analytics.overview())));

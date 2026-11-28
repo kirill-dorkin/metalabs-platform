@@ -122,7 +122,7 @@ export async function groupAnalytics(group, now = Date.now()) {
 
   const lm = att.meetings[att.meetings.length - 1] || null;
   const lastMeeting = lm ? lm.startedAt : null;
-  // последнее занятие (идёт или прошло) — для «Ссылка саппорту» и «Посещаемость» в один клик с главной и страницы группы
+  // последнее занятие (идёт или прошло) — для «Посещаемость» в один клик с главной и страницы группы
   // minutes — короткая трансляция (проверка) не урок; here / expected — «были 21 из 24» в «Парах сегодня» (21.11)
   const lmStat = lm ? meetings.find((x) => x.id === lm.id) : null;
   const last = lm ? { id: lm.id, lessonId: lm.lessonId, name: program.lessonName(lm.lessonId), title: program.lessonTitle(lm.lessonId), startedAt: lm.startedAt, endedAt: lm.endedAt, live: lm.live, minutes: lm.minutes, here: lmStat ? lmStat.here : null, expected: lmStat ? lmStat.expected : null } : null;
@@ -148,13 +148,10 @@ export function careTexts(s, reasons) {
 // Все группы на одном экране: где каждая, как идёт, сколько требуют внимания
 export async function overview(now = Date.now()) {
   const list = await groups.list();
-  const db = await getDb();
   // 22.11 скорость: группы — параллельно (на Postgres каждый запрос — круг до базы; по очереди они складывались)
   return Promise.all(list.map(async (g) => {
     const a = await groupAnalytics(g, now);
     const m = a.attendance.last;
-    // ссылку на это занятие саппорту уже создавали — «Сегодня» не просит отправить ещё раз
-    const meeting = m ? { ...m, shared: !!(await db.get('SELECT token FROM share_links WHERE meeting_id = ? LIMIT 1', [m.id])) } : m;
     // занятия на 2 недели и поправки расписания (docs/TZ.md 3.2): «Сегодня» убирает отменённые пары, переносит перенесённые
     const [sess, changes] = await Promise.all([sessions.plan(g, a.program, now), sessions.changes(g.id)]);
     return {
@@ -164,7 +161,7 @@ export async function overview(now = Date.now()) {
       last: a.program.tracks.filter((t) => t.last && t.status !== 'locked').map((t) => t.last.id),
       tracks: a.program.tracks.map((t) => ({ id: t.id, short: t.short, name: t.name, color: t.color, done: t.done, total: t.total, status: t.status })),
       blocks: a.program.blocks, pace: a.pace, forecast: a.forecast,
-      presence: a.attendance.presence, passRate: a.tests.passRate, attention: a.attention.length, lastMeeting: a.attendance.lastMeeting, meeting, schedule: g.schedule,
+      presence: a.attendance.presence, passRate: a.tests.passRate, attention: a.attention.length, lastMeeting: a.attendance.lastMeeting, meeting: m, schedule: g.schedule,
     };
   }));
 }

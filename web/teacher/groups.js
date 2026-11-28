@@ -16,7 +16,7 @@ const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n 
 const students = (n) => `${n} ${plural(n, 'ученик', 'ученика', 'учеников')}`;
 const fail = (e) => { app.innerHTML = `<main class="tq-page"><div class="callout red">${esc(e.message)}</div></main>`; };
 const MODE = { class: 'Очно', online: 'Онлайн' };
-const listHint = 'По одному в строке: Фамилия Имя Отчество. Можно вставить список из таблицы или CRM.';
+const listHint = 'По одному в строке: Фамилия Имя Отчество. Можно вставить список из таблицы.';
 
 // Урок по id: «JavaScript #14» и полное название (из карты курса)
 function lessonName(id) {
@@ -397,7 +397,7 @@ async function renderGroup(id) {
         <button type="button" data-out="${s.id}">Убрать из группы</button></div></details></div></div>`;
   };
 
-  // добавить учеников — у руководителя и владельца: учитель записи о людях не ведёт (28.11, люди живут в CRM)
+  // добавить учеников — у руководителя и владельца: учитель записи о людях не ведёт (28.11)
   const canAdd = window.MLU?.role !== 'teacher';
   const studentsCard = `<section class="card" id="studentsCard">
     ${g.count ? `<div class="gp-toolbar"><input class="input" id="find" placeholder="Поиск по фамилии" aria-label="Поиск по фамилии"><span class="gp-sp"></span><button type="button" class="action secondary" id="showPins" aria-pressed="false">Показать коды</button><button type="button" class="action secondary" id="printCodes">Печать карточек</button></div>
@@ -436,7 +436,7 @@ async function renderGroup(id) {
     ${scheduleCard(g)}
     <section class="card ss-card"><div id="gSess" hidden></div></section>
     ${mg && mg.into || !an.program.set ? '' : `<section class="card">${editHtml(an.group, an.program)}</section>`}
-    ${g.archived ? '' : `<details class="card lp-more" id="mergeCard"><summary><b>Объединить с другой группой</b> <span class="muted small">— две группы стали учиться вместе (в CRM компании такого нет)</span></summary><div id="mergeBody"><p class="note">Загружаю…</p></div></details>`}
+    ${g.archived ? '' : `<details class="card lp-more" id="mergeCard"><summary><b>Объединить с другой группой</b> <span class="muted small">— две группы стали учиться вместе</span></summary><div id="mergeBody"><p class="note">Загружаю…</p></div></details>`}
     <details class="card lp-more" id="settings"><summary><b>Название группы и архив</b></summary>
       <form class="row" id="titleForm" novalidate style="margin-top:14px;align-items:flex-end">
         <label class="field" style="flex:1;min-width:220px;margin:0"><span>Название</span><input class="input" name="title" maxlength="60" value="${esc(g.title)}"></label>

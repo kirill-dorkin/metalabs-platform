@@ -107,7 +107,7 @@ export async function view(code) {
   return { code: c, lesson: canon(row.lesson_id), mode: phase(row), version: Number(row.version), state };
 }
 
-// Ссылки урока для преподавателя (окно «Для CRM»): последние сверху
+// Ссылки урока для преподавателя (страница урока): последние сверху
 export async function rooms(lessonId) {
   const id = checkLesson(lessonId), db = await getDb();
   const ids = [id, ...Object.keys(LEGACY).filter((k) => LEGACY[k] === id)];

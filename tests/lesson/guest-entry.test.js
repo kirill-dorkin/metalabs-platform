@@ -51,14 +51,10 @@ test('урок группы со списком (анкета не у всех):
     assert.equal(gu.status, 200); assert.equal(gu.data.name, 'Усенов Данияр'); assert.equal(gu.data.anketa, true);
     for (let i = 0; i < 3; i++) await pub('POST', `/api/live/${code}/beat`, { device: 'd-dan', visible: true });
 
-    // саппорт: гости — с местом, минутами и контактом
+    // учитель: гости занятия — с местом, минутами и контактом (саппорту с 28.11 ничего не отправляем)
     const list = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data;
-    const mId = list[0].id;
-    const share = (await call('POST', `/api/teacher/meetings/${mId}/share`, {})).data;
-    const sv = (await pub('GET', '/api/share/' + share.token)).data;
-    assert.equal(sv.guests.length, 1);
-    assert.deepEqual({ name: sv.guests[0].name, place: sv.guests[0].place, contact: sv.guests[0].contact }, { name: 'Усенов Данияр', place: 'class', contact: '+996 555 000 111' });
-    assert.ok(sv.students.every((s) => s.inRoster), 'без строк «нет в списке»');
+    assert.equal(list[0].guests.length, 1);
+    assert.deepEqual({ name: list[0].guests[0].name, place: list[0].guests[0].place, contact: list[0].guests[0].contact }, { name: 'Усенов Данияр', place: 'class', contact: '+996 555 000 111' });
 
     // Данияр заполняет анкету на этом же телефоне — урок, где он был гостем, теперь его
     const tok = created.invites.find((x) => x.name === 'Данияр').token;

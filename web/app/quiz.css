@@ -247,14 +247,6 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 .lp-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .lp-kpis .kpi b small { font-size: 16px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
 .lp-miss td { color: var(--muted); }
-.lp-crm { display: grid; gap: 2px; margin-top: 10px; }
-.lp-crm-row { display: grid; grid-template-columns: 170px minmax(0, 1fr) 190px; gap: 8px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.lp-crm-row:last-child { border-bottom: 0; }
-.lp-crm-l { font-size: 13px; color: var(--muted); line-height: 1.4; }
-.lp-crm-l b { color: var(--text); font-weight: 600; }
-.lp-crm-b { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
-.lp-crm-b .action { width: 100%; }
-@media (max-width: 760px) { .lp-crm-row { grid-template-columns: 1fr; } }
 /* вкладки страницы урока */
 .lp-tabs { display: flex; gap: 4px; margin: 22px 0 14px; border-bottom: 1px solid var(--line); overflow-x: auto; }
 .lp-tab { padding: 12px 16px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 15px; font-weight: 650; white-space: nowrap; margin-bottom: -1px; }
@@ -263,14 +255,9 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 .lp-tab small { font: 11px var(--mono); color: var(--lime); margin-left: 4px; }
 .lp-pane > * + * { margin-top: 16px; }
 .lp-status { margin: 0 0 10px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.lp-crm-v { overflow-wrap: anywhere; font-size: 14px; }
-.lp-crm-v a { color: var(--lime); }
-.lp-crm-pre { margin: 0; white-space: pre-wrap; font: 13px/1.55 var(--sans); color: var(--text); max-height: 240px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 @media (max-width: 760px) {
   .lp-step { grid-template-columns: minmax(0, 1fr); padding: 18px; gap: 10px; }
   .lp-gm { margin-left: 0; }
-  .lp-crm-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .lp-crm-row > .small { grid-column: 1 / -1; }
 }
 
 /* ───────── Группы (gp-) */
@@ -624,9 +611,8 @@ td.pr-full { color: var(--good); font-weight: 600; }
 .howto b { color: var(--text); }
 .howto kbd { font: 600 12px "JetBrains Mono", monospace; padding: 0 5px; border: 1px solid var(--line); border-radius: 5px; }
 
-/* 15.11: метки в карточках присутствия переносятся, а не обрезаются; строка «саппорту» — кнопками в ряд */
+/* 15.11: метки в карточках присутствия переносятся, а не обрезаются */
 .att-st .pill { white-space: normal; text-align: left; line-height: 1.35; max-width: 100%; }
-.att-copy { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
 
 /* код ученика: точки — кнопка; нажал — код этого ученика виден (и «сообщение» с кодом) */
 button.gp-pin { background: none; border: 1px dashed var(--line-2); border-radius: 8px; padding: 4px 8px; cursor: pointer; min-width: 92px; text-align: left; }

@@ -30,7 +30,7 @@ export async function render() {
   app.innerHTML = `<main class="tq-page mg-page" id="trialPage">
     ${manager ? '' : `<section class="card mg-form" id="trialGo">
       <div class="mg-h"><h2>Пробный урок</h2></div>
-      <p class="muted">Презентация «За час сделаем свой сайт». Гости отмечаются сами: QR на экране, фамилия, имя и телефон. Записывают на пробный в CRM.</p>
+      <p class="muted">Презентация «За час сделаем свой сайт». Гости отмечаются сами: QR на экране, фамилия, имя и телефон.</p>
       <div class="trial-go"><button type="button" class="btn main" data-go>Провести пробный урок</button><a class="text-btn" href="/free/01/" target="_blank" rel="noopener">Посмотреть презентацию</a></div>
       ${me.bio ? '' : '<p class="muted small">На слайде знакомства пока только ваше имя: напишите о себе в блоке «О себе» внизу.</p>'}
     </section>`}

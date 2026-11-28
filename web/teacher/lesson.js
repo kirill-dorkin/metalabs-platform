@@ -1,5 +1,5 @@
 // Кабинет · страница урока — всё про один урок, по вкладкам (15.11: была одна длинная страница — Кирилл: «не интуитивно»):
-//   Подготовка — ссылка группы и поля для CRM (в порядке формы CRM), подготовка учеников, проверка урока
+//   Подготовка — урок для группы, подготовка учеников, проверка урока (поля «Для CRM» убраны 28.11: всё у ученика в кабинете, CRM забирает сама)
 //   Урок — «Открыть урок для группы», присутствие, темп, практика, «возврат» к прошлым темам
 //   После урока — тест: кто прошёл, кто нет, трудные вопросы
 //   Ответы теста — вопросы с ответами
@@ -32,7 +32,7 @@ async function copy(text, btn) {
   if (btn) { const was = btn.textContent; btn.textContent = 'Скопировано ✓'; setTimeout(() => { btn.textContent = was; }, 1400); } else toast('Скопировано');
 }
 
-// Урок из карты курса (/course.js): название как в CRM, ДЗ, есть ли самостоятельный режим
+// Урок из карты курса (/course.js): название, ДЗ, есть ли самостоятельный режим
 function courseLesson(id) {
   // урок второго месяца растянутой группы (htmlx/14, /course.js: COURSE_SECOND): в карте курса его нет, номер и название свои
   const s = window.COURSE_SECOND?.[id];
@@ -104,28 +104,22 @@ function groupBar() {
     <a class="text-btn lp-gm" href="#/groups">Группы →</a></div>`;
 }
 
-// 1. До урока: ссылка группы и поля для CRM
+// 1. До урока: урок для группы. Копировать и пересылать нечего (28.11, Кирилл: «Если всё у нас в LMS, зачем под старую CRM
+// адаптация»; docs/UX.md §5з25): урок, материалы, ДЗ и тест ученик видит в своём кабинете, CRM забирает данные сама
 function beforeHtml() {
   const g = group(), r = room();
   let link;
   if (g && r) {
-    link = `<p class="lp-status"><span class="pill lime">ссылка готова</span> для ${esc(ofGroup(g.title))} · ${esc(MODE[r.mode] || r.mode)}. Вставьте поля ниже в CRM. <button type="button" class="action secondary sm" data-tab="lesson">Перейти к уроку →</button></p>`;
+    link = `<p class="lp-status"><span class="pill lime">урок готов</span> для ${esc(ofGroup(g.title))} · ${esc(MODE[r.mode] || r.mode)} <button type="button" class="action secondary sm" data-tab="lesson">Перейти к уроку →</button></p>`;
   } else if (g && progOf(g.id) && !progOf(g.id).canLink) {
     link = progGate(progOf(g.id), g.id);
   } else if (g) {
-    link = `<div class="lp-link"><div class="lp-link-l"><span class="small muted">У <b>${esc(ofGroup(g.title))}</b> ещё нет ссылки на этот урок</span></div>
-      <div class="actions"><button class="action" data-new>Создать ссылку для ${esc(ofGroup(g.title))}</button></div></div>
-      <p class="note">Одна ссылка на группу: её вставляют в CRM, по ней же ученики потом попадают на тест урока.</p>`;
+    link = `<div class="lp-link"><div class="lp-link-l"><span class="small muted">Для <b>${esc(ofGroup(g.title))}</b> урок ещё не подготовлен</span></div>
+      <div class="actions"><button class="action" data-new>Подготовить урок для ${esc(ofGroup(g.title))}</button></div></div>`;
   } else {
-    const list = S.rooms.map((x) => {
-      const gg = S.groups.find((y) => y.id === x.group);
-      return `<tr><td><b>${gg ? esc(gg.title) : '<span class="muted">без группы</span>'}</b></td><td class="mono small">${esc(roomUrl(x.code))}</td><td class="small muted">${esc(MODE[x.mode] || x.mode)}</td><td><button class="text-btn" data-copy="${esc(roomUrl(x.code))}">Копировать</button></td></tr>`;
-    }).join('');
-    link = (S.groups.length ? '<p class="note">Выберите группу вверху — у каждой группы своя ссылка на урок.</p>' : '<div class="actions"><button class="action" data-new>Создать ссылку для группы</button></div>')
-      + (list ? `<div class="table-wrap" style="margin-top:12px"><table class="t"><thead><tr><th>Группа</th><th>Ссылка</th><th>Статус</th><th></th></tr></thead><tbody>${list}</tbody></table></div>` : '');
+    link = S.groups.length ? '<p class="note">Выберите группу вверху: урок готовится для каждой группы.</p>' : '<div class="actions"><button class="action" data-new>Подготовить урок</button></div>';
   }
-  return `<section class="card lp-step"><div class="lp-body"><h2>Для CRM</h2>${link}
-    <div id="crmBody"><p class="note">Загружаю…</p></div>
+  return `<section class="card lp-step"><div class="lp-body"><h2>Урок для группы</h2>${link}
     <div class="lp-sub" id="lpPrep" hidden></div></div></section>`;
 }
 
@@ -359,7 +353,6 @@ function render() {
   </main>`;
   showTab(S.tab || autoTab());
   bind();
-  loadCrm();
   loadRec();
   loadResults();
   loadSummary();
@@ -435,7 +428,7 @@ ${t.instead ? `<span>онлайн вместо очного <b>${t.instead}</b><
       ${(s.status === 'absent' || s.status === 'partial') && waOf(s) ? `<a class="text-btn small" href="https://wa.me/${esc(waOf(s).phone)}" target="_blank" rel="noopener">${waOf(s).parent ? 'Написать родителю' : 'Написать ученику'}</a>` : ''}
       ${s.evidence?.length ? `<span class="att-why">${s.evidence.map(esc).join(' · ')}</span>` : ''}
       ${s.studentId && !m.live ? markButtons(s, m) : s.studentId && m.live && s.status === 'absent' ? `<span class="att-acts"><button type="button" class="text-btn" data-mark="class" data-st="${s.studentId}" data-m="${m.id}">в классе без устройства</button></span>` : ''}</div>`).join('')}</div>
-    <details class="lp-more"><summary class="small">Как считается присутствие</summary><p class="note">В классе — устройство ученика в Wi-Fi класса (платформа запоминает сеть класса по вашему ноутбуку). Онлайн — страница урока открыта не из сети класса (минуты и доля времени на экране). «Ушёл раньше» в классе — не начал тест урока на занятии, хотя класс его проходил. Ручная отметка — только исключения, с причиной. Список саппорту — ссылка на «в классе / онлайн / не были», живёт 1 час.</p></details>
+    <details class="lp-more"><summary class="small">Как считается присутствие</summary><p class="note">В классе — устройство ученика в Wi-Fi класса (платформа запоминает сеть класса по вашему ноутбуку). Онлайн — страница урока открыта не из сети класса (минуты и доля времени на экране). «Ушёл раньше» в классе — не начал тест урока на занятии, хотя класс его проходил. Ручная отметка — только исключения, с причиной.</p></details>
     ${t.roster ? '' : `<p class="note" style="margin-top:8px">Список группы пуст — добавьте учеников в <a href="#/groups/${g.id}">группу</a>, чтобы видеть, кого нет.</p>`}`;
 }
 
@@ -608,7 +601,7 @@ function showProjector(d) {
   wrap.className = 'tq-projector';
   const r = room();
   wrap.innerHTML = `<div style="max-width:1100px"><span class="eyebrow">${esc(d.lesson.title)}</span>
-    ${r ? `<p class="tq-site">Откройте урок по ссылке группы из CRM — в конце кнопка <b>«Пройти тест»</b>.</p><p class="tq-site">Или откройте:</p>`
+    ${r ? `<p class="tq-site">Тест урока — в кабинете ученика, кнопка <b>«Пройти тест»</b>.</p><p class="tq-site">Или откройте:</p>`
       : '<p class="tq-site">Откройте в телефоне или ноутбуке:</p>'}
     <div class="tq-url" style="font-size:clamp(28px,4.4vw,64px)">${esc(quizUrl().replace(/^https?:\/\//, ''))}</div>
     <p class="tq-site">${r ? 'и выберите себя из списка группы' : 'и напишите фамилию и имя'}</p>
@@ -682,37 +675,6 @@ async function loadPolls() {
   $('#pvQs', box)?.addEventListener('toggle', (e) => { S.pvOpen = e.target.open; });
 }
 
-// «Для CRM»: поля в том же порядке, что в форме урока в CRM
-// код задания для расширения VS Code: html/13 + joint → html13-1 (как на слайде практики)
-const taskCode = (id, part) => id.split('/')[0] + Number(id.split('/')[1]) + '-' + ({ joint: 1, solo: 2, homework: 3 }[part] || 1);
-
-async function loadCrm() {
-  const box = $('#crmBody');
-  if (!box || box.dataset.done) return;
-  box.dataset.done = '1';
-  const id = S.id, base = location.origin;
-  let text = '', zips = [];
-  try {
-    const md = await (await fetch('/' + id + '/HOMEWORK.md', { cache: 'no-store' })).text();
-    text = (md.match(/## Домашнее задание — описание\s*\n```\n([\s\S]*?)\n```/) || [])[1]?.trim() || '';
-    zips = [...md.matchAll(/^- `materials\/([\w-]+\.zip)` — (.+)$/gm)].map((x) => [x[1], x[2]]);
-  } catch { /* покажем без ДЗ */ }
-  if (!zips.length) zips = [['joint.zip', 'практика урока'], ['solo.zip', 'дополнительное задание'], ['homework.zip', 'домашнее задание']];
-  const links = [['Тест после урока', quizUrl()], ['ТЗ домашки онлайн', base + '/view/?l=' + id + '&p=homework'], ['Шпаргалка', base + '/' + id + '/materials/SUMMARY.md']];
-  const r = room();
-  const btn = (v, t = 'Копировать') => `<button type="button" class="action secondary sm" data-copy="${esc(v)}">${t}</button>`;
-  const row = (label, value, buttons) => `<div class="lp-crm-row"><span class="lp-crm-l">${label}</span><div class="lp-crm-v">${value}</div><div class="lp-crm-b">${buttons}</div></div>`;
-  box.innerHTML = `<div class="lp-crm">
-    ${row('Название урока', esc(S.course?.title || id), btn(S.course?.title || id))}
-    ${row('Материалы (ZIP)', zips.map(([f, what]) => `<a href="/${id}/materials/${f}" download>↓ ${esc(f)}</a> <span class="muted small">— ${esc(what)}</span>`).join('<br>'), '<button type="button" class="action secondary sm" data-zips>Скачать все</button>')}
-    ${zips.some(([f]) => /^(joint|solo|homework)\.zip$/.test(f)) ? row('Коды заданий<br><b>для VS Code</b>', zips.filter(([f]) => /^(joint|solo|homework)\.zip$/.test(f)).map(([f, what]) => { const c = taskCode(id, f.replace('.zip', '')); return `<span class="mono"><b>${esc(c)}</b></span> <span class="muted small">— ${esc(what)}</span> <button type="button" class="text-btn" data-copy="${esc(c)}">Копировать</button>`; }).join('<br>'), '<a class="action secondary sm" href="/vscode/" target="_blank" rel="noopener">Как поставить</a>') : ''}
-    ${r ? row('Ссылка урока', `<span class="mono">${esc(roomUrl(r.code))}</span>`, btn(roomUrl(r.code), 'Копировать')) : row('Ссылка урока', `<span class="muted">${S.gid ? 'ещё нет — кнопка «Создать ссылку» выше' : 'выберите группу вверху'}</span>`, '')}
-    ${links.map(([n, u]) => row(`Доп. ссылка<br><b>${esc(n)}</b>`, `<span class="mono small">${esc(u)}</span>`, btn(u, 'Копировать ссылку') + btn(n, 'Копировать название'))).join('')}
-    ${text ? row('Описание ДЗ', `<details class="lp-more"><summary>Показать описание</summary><pre class="lp-crm-pre">${esc(text)}</pre></details>`, btn(text)) : ''}
-  </div>`;
-  $('[data-zips]', box).onclick = () => zips.forEach(([f], i) => setTimeout(() => { const a = document.createElement('a'); a.href = '/' + id + '/materials/' + f; a.download = f; document.body.append(a); a.click(); a.remove(); }, i * 600));
-}
-
 async function loadBank() {
   const box = $('#bankBody');
   if (!box || box.dataset.done) return;
@@ -741,8 +703,6 @@ function bind() {
         await api('/api/live/create', { method: 'POST', body: { lesson: S.id, group: S.gid || null } });
         S.rooms = await api('/api/live/rooms?lesson=' + S.id);
         render();
-        const r = room();
-        if (r) copy(roomUrl(r.code));
       } catch (err) { toast(err.message); nb.disabled = false; }
       return;
     }

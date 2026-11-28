@@ -260,7 +260,7 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .gl-row.next .s, .gl-row.next a:not(.btn) { color: var(--brand-text); }
 /* строки списков (урок, пара, ученик) — нажимаемые, как кнопки — 12; блоки урока — карточки 16. Полоски и клетки прогресса (2–5) и клавиша «/» (6) — мелкие, им свой маленький радиус */
 .gl-row, .sc-item, .care-row, .card label { border-radius: var(--r-ctl); }
-.lp-link, .pg-next, .lp-crm-pre { border-radius: var(--r-card); }
+.lp-link, .pg-next { border-radius: var(--r-card); }
 
 /* ── Третий вид (20.11, образец «Vision», Кирилл: «чтобы было красиво как в примере»):
    1) белые карточки лежат прямо на сером фоне — без общей белой панели: слои различимы, каждая карточка — отдельный блок (общая область, гештальт);

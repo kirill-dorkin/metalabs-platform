@@ -19,10 +19,6 @@ test('Wi-Fi класса: пульт через VPN — подсказка, по
     let m = (await call('GET', `/api/teacher/lessons/js/21/attendance?group=${g.id}`)).data[0];
     assert.equal(m.totals.inClass, 0, 'сначала все «онлайн»');
     assert.deepEqual(m.wifiHint, { net: SCHOOL, count: 3 });
-    // саппорту адрес сети не уходит
-    const sh = (await call('POST', `/api/teacher/meetings/${m.id}/share`, {})).data;
-    const pub = (await call('GET', '/api/share/' + sh.path.split('k=')[1])).data;
-    assert.ok(!JSON.stringify(pub).includes(SCHOOL));
 
     // VPN выключили посреди урока: пульт уже в сети класса — ранние «онлайн» всё равно предлагается пересчитать
     await call('POST', `/api/live/${code}/go`, { state: { slide: 1 } }, { 'x-real-ip': SCHOOL });

@@ -513,7 +513,7 @@ async function meetingsView(db, meetings, groupOf, now) {
   const rows = await db.all(`SELECT * FROM attendance WHERE meeting_id IN (${ids.map(() => '?').join(', ')})`, ids);
   const excuses = await db.all(`SELECT * FROM attendance_excuses WHERE room_code IN (${rooms.map(() => '?').join(', ')})`, rooms);
   const marks = await db.all(`SELECT * FROM attendance_marks WHERE meeting_id IN (${ids.map(() => '?').join(', ')}) ORDER BY at`, ids);
-  // гости: контакт (по желанию гостя) — для саппорта и преподавателя
+  // гости: контакт (по желанию гостя) — для преподавателя
   const gIds = [...new Set(rows.filter((r) => r.guest_id).map((r) => r.guest_id))];
   const gInfo = new Map(gIds.length ? (await db.all(`SELECT id, contact FROM lesson_guests WHERE id IN (${gIds.map(() => '?').join(', ')})`, gIds)).map((x) => [x.id, x]) : []);
   const trusted = [...(await classNets(db, now))];
@@ -610,15 +610,6 @@ export async function studentOn(code, body, ip, now = Date.now()) {
 export async function openMeetingOf(code, now = Date.now()) {
   const { db, room } = await roomOf(code);
   return { db, room, m: await openMeeting(db, room.code, now) };
-}
-
-// Одно занятие (ссылка для саппорта — share.js)
-export async function meetingById(id, now = Date.now()) {
-  const db = await getDb();
-  const m = await db.get('SELECT * FROM class_meetings WHERE id = ?', [String(id || '')]);
-  if (!m) return null;
-  const g = m.group_id ? await groups.find(m.group_id, { withArchived: true }) : null;
-  return { group: g, view: (await meetingsView(db, [m], () => g, now))[0] };
 }
 
 // Занятия урока для группы (свежие сверху) — для страницы урока

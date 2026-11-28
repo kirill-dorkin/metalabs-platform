@@ -321,7 +321,7 @@ const SCHEMA = (big) => [
     called_at ${big},
     done_at ${big}
   )`,
-  // ссылка для саппорта: список посещаемости занятия по секретному коду, живёт ограниченное время (обычно час)
+  // ссылка для саппорта (19.11–28.11; с 28.11 её нет — посещаемость CRM забирает сама, docs/UX.md §5з25): таблица только хранится
   `CREATE TABLE IF NOT EXISTS share_links (
     token TEXT PRIMARY KEY,
     meeting_id TEXT NOT NULL,

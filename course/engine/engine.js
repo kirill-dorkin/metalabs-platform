@@ -2405,8 +2405,7 @@ function liveShow(mode) {
       + (done ? 'По этой ссылке ученики проходят урок сами, с пояснениями. Можно продолжить трансляцию — они снова пойдут за вами.' : 'Ученики по ссылке видят «Урок скоро начнётся». Начнёте — слайды пойдут за вами.') + '</span></div>'
       + '<button type="button" class="live-act" id="liveGo">' + (done ? 'Продолжить трансляцию' : 'Начать трансляцию') + '</button>'
       + '<div class="live-code">' + liveRoom + '</div><div class="live-url">' + esc(liveUrl()) + '</div>'
-      + '<button type="button" class="live-act sec" id="liveCopy">Копировать ссылку для учеников</button>'
-      + '<p class="live-muted">Эту же ссылку можно заранее вставить в CRM: до урока ученики ждут, на уроке следуют за вами, после — проходят урок сами.</p>';
+      + '<button type="button" class="live-act sec" id="liveCopy">Копировать ссылку для учеников</button>';
   }
   else {
     const free = liveMode === 'free';

@@ -617,7 +617,8 @@ ui('страница урока: вкладки «Подготовка / Уро�
   await tap('[data-tab=after]');
   assert.ok(await waitFor('!document.querySelector("[data-pane=after]").hidden && document.querySelector("[data-pane=lesson]").hidden'), '«После урока»');
   await tap('[data-tab=prep]');
-  assert.ok(await waitFor('/Название урока/.test(document.querySelector("[data-pane=prep]").innerText) && /Копировать название/.test(document.querySelector("[data-pane=prep]").innerText)'), 'поля для CRM видны сразу');
+  // 28.11 (docs/UX.md §5з25): полей «Для CRM» нет — на «Подготовке» «Урок для группы»
+  assert.ok(await waitFor('/Урок для группы/.test(document.querySelector("[data-pane=prep]").innerText)'), '«Подготовка»: урок для группы');
   await tap('[data-tab=bank]');
   assert.ok(await waitFor('document.querySelector("#bankBody .tq-q")'), 'ответы теста загрузились');
   assert.deepEqual(errors(), []);
@@ -710,6 +711,16 @@ ui('саппорту ничего не отправляем: кнопок нет
   assert.ok(!/саппорт/i.test(await evaluate('document.querySelector("#lpAtt").innerText')), 'у присутствия нет «Отправить саппорту»');
   await open(`/teacher/#/groups/${seed.g.id}?tab=att`);
   assert.ok(await waitFor('!document.querySelector("#gAtt")?.hidden'), 'группа: «Посещаемость» по адресу');
+  assert.deepEqual(errors(), []);
+});
+
+// 28.11 (Кирилл: «Если всё у нас в LMS, зачем под старую CRM адаптация… "Для CRM"»; docs/UX.md §5з25): урок, материалы, ДЗ и тест
+// ученик видит в своём кабинете, CRM забирает данные сама — на странице урока учителю нечего копировать
+ui('страница урока: раздела «Для CRM» нет, слов о CRM и саппорте нет ни на одной вкладке', async () => {
+  await open(`/teacher/#/l/js/14?g=${seed.g.id}&tab=prep`);
+  assert.ok(await waitFor('document.querySelector("[data-pane=prep]") && !document.querySelector("[data-pane=prep]").hidden', 10000), 'вкладка «Подготовка»');
+  assert.equal(await evaluate('document.querySelectorAll("#crmBody, .lp-crm, [data-zips]").length'), 0, 'раздела «Для CRM» нет');
+  assert.ok(!/CRM|саппорт/i.test(await evaluate('document.querySelector("main").textContent')), 'ни на одной вкладке нет слов «CRM» и «саппорт»');
   assert.deepEqual(errors(), []);
 });
 
