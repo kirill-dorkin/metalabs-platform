@@ -3035,7 +3035,7 @@ test('презентация урока, собранная движком: пе
   assert.ok(await evaluate(`(() => { const cs = getComputedStyle(document.querySelector("${active} .kx-sums li.now button")); return cs.boxShadow.startsWith(cs.borderTopColor); })()`), 'открытый пункт итога: одна лаймовая обводка без тёмной рамки');
   await space(); await space(); await space();
   assert.ok(await waitFor(`document.querySelectorAll("${active} .kx-sums li.open").length === 4 && getComputedStyle(document.querySelector("${active} .kx-endbar .key-hint")).visibility === "hidden"`), 'все четыре ответа открыты, подсказка про пробел убрана');
-  const html = await walk('html/01', 18);
+  const html = await walk('html/01', 19); // 28.11 по эталону TypeScript #1
   assert.equal(html.filter(([t]) => t === 'task').length, 4, 'тест и три задания: кофейня, визитка, домашнее; все шагами по навыкам');
   // 25.11 урок под группу: оба ученика группы в тренировке ошиблись в «Элементе» из первого урока. Преподаватель открывает
   // HTML #2 для этой группы: сразу после обложки стоит слайд из карточки навыка и его вопрос, в «Составе урока» названа причина

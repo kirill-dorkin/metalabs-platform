@@ -6,6 +6,6 @@
   "draft": true,
   "practice": "legacy",
   "skills": ["react.pitch", "react.answers", "react.deploy", "react.retro", "react.readme"],
-  "topics": {"pitch": ["react.pitch"], "answers": ["react.answers"], "deploy": ["react.deploy"], "retro": ["react.retro"]},
-  "quiz": {"parts": "react.pitch", "path": "react.pitch", "rehearse": "react.pitch", "answer": "react.answers", "dontknow": "react.answers", "rewrites": "react.deploy", "retro": "react.retro"}
+  "topics": {"pitch": ["react.pitch"], "answers": ["react.answers"], "deploy": ["react.deploy"], "retro": ["react.retro"], "readme": ["react.deploy", "react.readme"]},
+  "quiz": {"parts": "react.pitch", "path": "react.pitch", "rehearse": "react.pitch", "answer": "react.answers", "dontknow": "react.answers", "rewrites": "react.deploy", "retro": "react.retro", "readme": "react.readme"}
 }

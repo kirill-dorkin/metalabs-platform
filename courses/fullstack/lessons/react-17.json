@@ -6,6 +6,6 @@
   "draft": true,
   "practice": "legacy",
   "skills": ["react.project.structure", "react.project.api", "react.project.flow", "react.project.done", "react.project.board"],
-  "topics": {"structure": ["react.project.structure"], "data": ["react.project.api"], "git": ["react.project.flow"], "done": ["react.project.done"]},
-  "quiz": {"app": "react.project.structure", "first": "react.project.structure", "keys": "react.project.api", "pr": "react.project.flow", "before": "react.project.flow", "done": "react.project.done", "late": "react.project.done"}
+  "topics": {"structure": ["react.project.structure"], "data": ["react.project.api"], "git": ["react.project.flow"], "done": ["react.project.done"], "board": ["react.project.board"]},
+  "quiz": {"app": "react.project.structure", "first": "react.project.structure", "keys": "react.project.api", "pr": "react.project.flow", "before": "react.project.flow", "done": "react.project.done", "late": "react.project.done", "next": "react.project.board"}
 }

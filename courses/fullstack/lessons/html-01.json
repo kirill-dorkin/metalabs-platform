@@ -146,182 +146,97 @@
   },
   "scenes": [
     {
-      "tag": "тег",
-      "skills": [
-        "html.tag",
-        "html.tag.close",
-        "html.element"
-      ],
+      "tag": "разминка",
+      "skills": ["html.tag", "html.tag.close", "html.element"],
       "role": "recall",
       "must": true
     },
     {
-      "tag": "код → страница",
-      "skills": [
-        "html.h1",
-        "html.p",
-        "html.strong-em",
-        "html.br-hr"
-      ],
+      "tag": "разминка#2",
+      "skills": ["html.nesting", "html.family", "html.nesting.order"],
+      "role": "recall",
+      "must": true
+    },
+    {
+      "tag": "без кода",
+      "skills": ["html.tag", "html.element"],
       "role": "demo",
       "must": true
     },
     {
-      "tag": "парные и одиночные",
-      "skills": [
-        "html.br-hr",
-        "html.void",
-        "html.h1",
-        "html.p",
-        "html.strong-em"
-      ],
-      "role": "model",
-      "must": true
-    },
-    {
-      "id": "void-check",
-      "tag": "кого не закрываем",
-      "skills": [
-        "html.br-hr"
-      ],
-      "role": "check",
-      "must": true,
-      "minutes": 2,
-      "type": "quiz",
-      "section": "Тег и элемент",
-      "title": "Кого <em>не закрываем</em>?",
-      "lead": "Четыре тега урока.",
-      "question": "Какой тег закрывать не нужно?",
-      "choices": [
-        "<br>",
-        "<p>",
-        "<strong>",
-        "<h1>"
-      ],
-      "correct": 0,
-      "explain": "У br внутри ничего нет: это просто перенос строки. Закрывать нечего.",
-      "notes": "Спросите про hr: тоже одиночный, по той же причине."
-    },
-    {
-      "tag": "вложенность",
-      "skills": [
-        "html.nesting",
-        "html.family",
-        "html.indent"
-      ],
-      "role": "recall",
+      "tag": "тема 1 из 4",
+      "skills": ["html.h1", "html.p", "html.strong-em", "html.br-hr", "html.nesting"],
+      "role": "demo",
       "must": true
     },
     {
       "tag": "стопка тегов",
-      "skills": [
-        "html.nesting.order"
-      ],
+      "skills": ["html.nesting.order"],
       "role": "recall",
       "must": false
     },
     {
-      "tag": "проверка",
-      "skills": [
-        "html.nesting.order"
-      ],
+      "tag": "пропуски",
+      "skills": ["html.h1", "html.p", "html.strong-em"],
       "role": "check",
-      "must": false
+      "must": true
     },
     {
-      "tag": "пробелы",
-      "skills": [
-        "html.space",
-        "html.indent",
-        "html.br-hr"
-      ],
+      "tag": "как думаете",
+      "skills": ["html.br-hr"],
+      "role": "hook",
+      "must": true
+    },
+    {
+      "tag": "тема 2 из 4",
+      "skills": ["html.br-hr", "html.void", "html.h1", "html.p", "html.strong-em"],
+      "role": "model",
+      "must": true
+    },
+    {
+      "tag": "проверка",
+      "skills": ["html.br-hr"],
+      "role": "check",
+      "must": true
+    },
+    {
+      "tag": "тема 3 из 4",
+      "skills": ["html.space", "html.indent", "html.br-hr"],
       "role": "model",
       "must": true
     },
     {
       "tag": "пробелы по шагам",
-      "skills": [
-        "html.space"
-      ],
+      "skills": ["html.space"],
       "role": "demo",
+      "must": false
+    },
+    {
+      "tag": "проверка#2",
+      "skills": ["html.space"],
+      "role": "check",
       "must": true
     },
     {
-      "id": "space-check",
-      "tag": "сколько строк",
-      "skills": [
-        "html.space"
-      ],
-      "role": "check",
-      "must": true,
-      "minutes": 2,
-      "type": "quiz",
-      "section": "Отступы и пробелы",
-      "title": "Сколько <em>строк</em>?",
-      "lead": "В коде абзац занимает две строки.",
-      "lang": "html",
-      "file": "index.html",
-      "code": "<p>Чуй, 120\nвторой этаж</p>",
-      "question": "Сколько строк текста покажет браузер?",
-      "choices": [
-        "Одну",
-        "Две",
-        "Три",
-        "Ни одной"
-      ],
-      "correct": 0,
-      "explain": "Enter в коде браузер считает одним пробелом: на странице будет «Чуй, 120 второй этаж» одной строкой. Новую строку делает br.",
-      "notes": "После ответа добавьте br вживую и обновите страницу."
-    },
-    {
-      "tag": "комментарии",
-      "skills": [
-        "html.comment",
-        "html.devtools"
-      ],
+      "tag": "тема 4 из 4",
+      "skills": ["html.comment", "html.devtools"],
       "role": "model",
       "must": true
     },
     {
-      "tag": "что не так",
-      "skills": [
-        "html.nesting.order",
-        "html.br-hr"
-      ],
+      "tag": "проверка#3",
+      "skills": ["html.comment"],
       "role": "check",
-      "must": false
-    },
-    {
-      "tag": "игра",
-      "skills": [
-        "html.space",
-        "html.nesting.order"
-      ],
-      "role": "check",
-      "must": false
+      "must": true
     },
     {
       "tag": "отладка",
-      "skills": [
-        "html.nesting.order"
-      ],
+      "skills": ["html.nesting.order"],
       "role": "fix",
       "must": false
     },
     {
-      "tag": "словарь",
-      "skills": [],
-      "role": "sum",
-      "must": false
-    },
-    {
-      "tag": "шпаргалка 1/2",
-      "skills": [],
-      "role": "sum",
-      "must": false
-    },
-    {
-      "tag": "шпаргалка 2/2",
+      "tag": "шпаргалка",
       "skills": [],
       "role": "sum",
       "must": false
