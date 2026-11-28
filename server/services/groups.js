@@ -9,7 +9,7 @@
 // Удаления учеников нет — только архив: результаты не теряются. Старые записи без student_id относятся к ученику
 // по фамилии и имени — если такие фамилия и имя есть только в одной группе (однофамильцы в разных группах не смешиваются).
 import crypto from 'node:crypto';
-import { getDb } from '../db.js';
+import { getDb, dbStats } from '../db.js';
 import * as scope from '../scope.js';
 import { HttpError } from '../http.js';
 import { limit, clear, exhausted } from '../limits.js';
@@ -111,7 +111,7 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
     }
   } catch { movedOut = []; } // таблицы ещё нет
   // фамилия и имя, которые есть у действующих учеников в нескольких группах: старые записи по ним не относим ни к одной
-  const shared = new Set((await db.all('SELECT name_key FROM students WHERE archived = 0 GROUP BY name_key HAVING COUNT(DISTINCT group_id) > 1')).map((x) => x.name_key));
+  const shared = await sharedKeys(db);
   return rows.map((r) => {
     const all = students.filter((s) => s.group_id === r.id).map((s) => studentView(s, devices[s.id] || 0)).sort(byName);
     const active = all.filter((s) => !s.archived);
@@ -138,7 +138,17 @@ const cache = new Map();
 const CACHE_MS = 30_000;
 const idCache = new Map(); // «группа:устройство» → ученик, на 60 секунд (сигнал «я здесь» не ходит в базу каждый раз)
 const forget = (id) => cache.delete(String(id));
-export const forgetGroup = (id) => { forget(id); idCache.clear(); };
+// фамилии и имена, которые есть в нескольких группах, — одни на всю школу: считаются один раз на ответ сервера, а не на каждую
+// группу (28.11: «Сегодня» на 3 группы спрашивало это 8 раз). Между ответами не хранятся: правка в другой копии сервера видна сразу
+const SHARED = Symbol('sharedKeys');
+export const forgetGroup = (id) => { forget(id); idCache.clear(); const st = dbStats.getStore(); if (st) delete st[SHARED]; };
+function sharedKeys(db) {
+  const st = dbStats.getStore();
+  if (st?.[SHARED]) return st[SHARED];
+  const p = db.all('SELECT name_key FROM students WHERE archived = 0 GROUP BY name_key HAVING COUNT(DISTINCT group_id) > 1').then((r) => new Set(r.map((x) => x.name_key)));
+  if (st) st[SHARED] = p;
+  return p;
+}
 
 export async function find(id, opts = {}) {
   if (!id) return null;

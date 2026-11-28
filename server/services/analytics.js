@@ -20,9 +20,9 @@ const DATE = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', 
 // Уроки «до платформы» (стартовая точка группы) в долги и проценты тестов не входят.
 const onPlatform = (l) => l.done && (l.source === 'meeting' || l.source === 'nobroadcast');
 
-// pre: уже посчитанные посещаемость и журнал группы ({ att, journal }) — «Ученики» и карточка ученика не считают их второй раз
+// pre: уже посчитанные программа, посещаемость и журнал группы ({ p, att, journal }) — чтобы не считать их второй раз за один ответ
 export async function groupAnalytics(group, now = Date.now(), pre = {}) {
-  const [p, att, journal, cfg, recs] = await Promise.all([program.program(group.id, now), pre.att || groupAttendance(group, now), pre.journal || studentsTable(0, group), settings.attendance(), recordings.byGroup(group.id)]);
+  const [p, att, journal, cfg, recs] = await Promise.all([pre.p || program.program(group.id, now), pre.att || groupAttendance(group, now), pre.journal || studentsTable(0, group), settings.attendance(), recordings.byGroup(group.id)]);
   const roster = group.students;
   const withTest = new Set(quizLessons().map((l) => l.id));
   const all = p.tracks.flatMap((t) => t.lessons);
@@ -147,11 +147,12 @@ export function careTexts(s, reasons) {
 }
 
 // Все группы на одном экране: где каждая, как идёт, сколько требуют внимания
-export async function overview(now = Date.now()) {
+// programs: { группа: программа }, если уже посчитаны (страница «Сегодня» считает их, чтобы заранее создать ссылки уроков)
+export async function overview(now = Date.now(), programs = {}) {
   const list = await groups.list();
   // 22.11 скорость: группы — параллельно (на Postgres каждый запрос — круг до базы; по очереди они складывались)
   return Promise.all(list.map(async (g) => {
-    const a = await groupAnalytics(g, now);
+    const a = await groupAnalytics(g, now, { p: programs[g.id] });
     const m = a.attendance.last;
     // занятия на 2 недели и поправки расписания (docs/TZ.md 3.2): «Сегодня» убирает отменённые пары, переносит перенесённые
     const [sess, changes] = await Promise.all([sessions.plan(g, a.program, now), sessions.changes(g.id)]);

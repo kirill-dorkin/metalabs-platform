@@ -166,26 +166,29 @@ export async function submit(token, body = {}, { device = '' } = {}, now = Date.
     st = same;
   }
   const cols = [v.lastName, v.firstName, v.middleName || null, full, key, v.mode, v.phone || null, v.birth, v.parentName || null, v.parentPhone || null];
-  if (st) {
-    await db.run(`UPDATE students SET last_name = ?, first_name = ?, middle_name = ?, full_name = ?, name_key = ?, study_mode = ?, phone = ?, birth_date = ?, parent_name = ?, parent_phone = ?,
-      archived = 0, enrolled_at = COALESCE(enrolled_at, ?) WHERE id = ?`, [...cols, now, st.id]);
-  } else {
-    if (g.count >= 80) throw new HttpError(400, 'В группе уже 80 учеников — напишите преподавателю');
-    const taken = new Set((await db.all('SELECT pin FROM students WHERE group_id = ?', [g.id])).map((x) => x.pin));
-    let pin; do pin = groups.newPin(); while (taken.has(pin));
-    const id = groups.uid();
-    await db.run(`INSERT INTO students (id, group_id, last_name, first_name, middle_name, full_name, name_key, study_mode, phone, birth_date, parent_name, parent_phone, archived, created_at, pin, enrolled_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`, [id, g.id, ...cols, now, pin, now]);
-    st = { id, group_id: g.id };
-  }
-  await db.run('UPDATE enroll_invites SET student_id = ?, done_at = COALESCE(done_at, ?), updated_at = ? WHERE token = ?', [st.id, now, now, r.token]);
-  // этот телефон — его: на уроке и в тестах код не спросят
   const dev = String(device || '').trim().slice(0, 80);
-  if (dev) {
-    await db.run('DELETE FROM student_devices WHERE device = ? AND group_id = ?', [dev, st.group_id]);
-    await db.run('INSERT INTO student_devices (student_id, device, group_id, created_at, last_seen) VALUES (?, ?, ?, ?, ?)', [st.id, dev, st.group_id, now, now]);
-  }
-  groups.forgetGroup(st.group_id);
+  // ученик, анкета и телефон — целиком или никак (28.11): сбой посередине оставлял ученика без привязанной анкеты
+  st = await db.tx(async () => {
+    if (st) {
+      await db.run(`UPDATE students SET last_name = ?, first_name = ?, middle_name = ?, full_name = ?, name_key = ?, study_mode = ?, phone = ?, birth_date = ?, parent_name = ?, parent_phone = ?,
+        archived = 0, enrolled_at = COALESCE(enrolled_at, ?) WHERE id = ?`, [...cols, now, st.id]);
+    } else {
+      if (g.count >= 80) throw new HttpError(400, 'В группе уже 80 учеников — напишите преподавателю');
+      const taken = new Set((await db.all('SELECT pin FROM students WHERE group_id = ?', [g.id])).map((x) => x.pin));
+      let pin; do pin = groups.newPin(); while (taken.has(pin));
+      const id = groups.uid();
+      await db.run(`INSERT INTO students (id, group_id, last_name, first_name, middle_name, full_name, name_key, study_mode, phone, birth_date, parent_name, parent_phone, archived, created_at, pin, enrolled_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`, [id, g.id, ...cols, now, pin, now]);
+      st = { id, group_id: g.id };
+    }
+    await db.run('UPDATE enroll_invites SET student_id = ?, done_at = COALESCE(done_at, ?), updated_at = ? WHERE token = ?', [st.id, now, now, r.token]);
+    // этот телефон — его: на уроке и в тестах код не спросят
+    if (dev) {
+      await db.run('DELETE FROM student_devices WHERE device = ? AND group_id = ?', [dev, st.group_id]);
+      await db.run('INSERT INTO student_devices (student_id, device, group_id, created_at, last_seen) VALUES (?, ?, ?, ?, ?)', [st.id, dev, st.group_id, now, now]);
+    }
+    return st;
+  }).finally(() => groups.forgetGroup(groupId));
   // был на уроках гостем (без кода) с этого телефона или под этими фамилией и именем — уроки теперь его (16.11)
   try { const att = await import('./attendance.js'); await att.guestsToStudent(st.group_id, st.id, dev, now); } catch (e) { console.error('гости → ученик', e.message); }
   try { const exam = await import('./exam.js'); await exam.syncGroupRoster(await groups.get(st.group_id)); } catch { /* итоговых нет */ }

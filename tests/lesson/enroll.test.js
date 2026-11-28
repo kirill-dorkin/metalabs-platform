@@ -189,3 +189,23 @@ test('анкета: ученик уже был в списке — та же з�
     assert.equal((await fetch(`${base}/api/teacher/groups/${g.id}/anketa.csv`)).status, 401);
   } finally { server.close(); }
 });
+
+// 28.11 (известная проблема с 24.11): анкета писала ученика, ссылку анкеты и телефон по очереди без транзакции — сбой посередине
+// оставлял ученика в группе без привязанной анкеты. Теперь — целиком или никак
+test('анкета: сбой базы посередине — ученик не появился, анкету можно отправить ещё раз', async () => {
+  const { call, server } = await startServer();
+  const base = `http://localhost:${server.address().port}`;
+  const pub = async (method, path, body) => { const r = await fetch(base + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, data: await r.json() }; };
+  try {
+    const { getDb } = await import('../../server/db.js');
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Анкета целиком', students: '', position: 'js/14' })).data;
+    const tok = (await call('POST', `/api/teacher/groups/${g.id}/invites`, { list: 'Даулет +996 704 932 742' })).data.invites[0].token;
+    const db = await getDb(), run = db.run;
+    db.run = async (sql, p) => { if (/^UPDATE enroll_invites SET student_id/.test(sql)) throw new Error('сбой базы'); return run(sql, p); };
+    try { assert.equal((await pub('POST', `/api/anketa/${tok}`, { ...OK, device: 'dev-x' })).status, 500); } finally { db.run = run; }
+    assert.equal((await db.get('SELECT COUNT(*) AS n FROM students WHERE group_id = ?', [g.id])).n, 0, 'ученик не записан наполовину');
+    assert.equal((await pub('POST', `/api/anketa/${tok}`, { ...OK, device: 'dev-x' })).status, 200, 'повторная отправка проходит');
+    assert.equal((await db.get('SELECT COUNT(*) AS n FROM students WHERE group_id = ?', [g.id])).n, 1);
+  } finally { server.close(); }
+});
