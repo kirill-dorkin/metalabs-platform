@@ -26,7 +26,6 @@ const PAIR = { live: '● идёт', done: 'прошла', missed: 'трансл
 export async function renderToday(app) {
   // «Дела» — сразу, вместе с группами, а не после них (22.11, скорость: на один круг до сервера меньше)
   const todoP = fetch('/api/teacher/todo', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-  const trialsP = fetch('/api/teacher/trials/today', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
   const { list, rooms } = await GR.loadGroups();
   document.title = 'Сегодня · MetaLabs';
   if (!list.length) {
@@ -48,18 +47,8 @@ export async function renderToday(app) {
   // 2. «Пары сегодня»: по времени; строка ведёт туда, где с этой парой работают
   const pairs = todayPairs(list);
   const status = (p) => p.state === 'done' && p.expected ? 'прошла · были ' + p.here + ' из ' + p.expected : PAIR[p.state];
-  // кто придёт на пробный (26.11, docs/UX.md §5з10): запись — к паре своей группы, ближайшей по времени
-  const trialsOf = new Map();
-  for (const t of await trialsP) {
-    const p = pairs.filter((x) => x.gid === t.groupId).sort((x, y) => Math.abs(x.at - t.at) - Math.abs(y.at - t.at))[0];
-    if (p) trialsOf.set(p, [...(trialsOf.get(p) || []), t]);
-  }
-  const trialState = (t, p) => (t.state === 'came' ? (t.live ? 'на уроке' : t.minutes + ' мин на уроке') : t.state === 'missed' ? 'не было' : p.state === 'live' || p.state === 'due' ? 'пока нет' : '');
-  const trialLine = (p) => { const ts = trialsOf.get(p); if (!ts) return '';
-    const text = ts.map((t) => t.name + (trialState(t, p) ? ' · ' + trialState(t, p) : '')).join(', ');
-    return '<span class="pair-trial" title="' + esc(text) + '"><i>' + (ts.length > 1 ? 'Пробные' : 'Пробный') + ':</i> ' + esc(text) + '</span>'; };
   let body;
-  if (pairs.length) body = '<ol class="pairs">' + pairs.map((p) => '<li><a class="pair is-' + p.state + '" href="' + esc(p.href) + '"><time>' + hm(p.at) + '</time><span class="pair-main"><b>' + esc(p.group) + '</b><span>' + esc(p.lesson || (p.state === 'missed' ? 'урок не начинали' : 'урок не задан')) + '</span>' + trialLine(p) + '</span>' + (status(p) ? '<span class="pair-st">' + esc(status(p)) + '</span>' : '') + '</a></li>').join('') + '</ol>';
+  if (pairs.length) body = '<ol class="pairs">' + pairs.map((p) => '<li><a class="pair is-' + p.state + '" href="' + esc(p.href) + '"><time>' + hm(p.at) + '</time><span class="pair-main"><b>' + esc(p.group) + '</b><span>' + esc(p.lesson || (p.state === 'missed' ? 'урок не начинали' : 'урок не задан')) + '</span></span>' + (status(p) ? '<span class="pair-st">' + esc(status(p)) + '</span>' : '') + '</a></li>').join('') + '</ol>';
   else {
     const np = nextPair(list);
     body = np ? '<p class="pairs-none"><b>Сегодня пар нет</b><span>Следующая — ' + np.day + ' в ' + np.time + ', ' + esc(np.group) + '</span></p>'

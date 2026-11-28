@@ -10,7 +10,7 @@
   const css = document.createElement('style');
   css.textContent = `
   .mlqr{position:fixed;inset:0;z-index:9800;background:#0d0e12;color:#f1f2f4;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5vw;align-items:center;padding:6vh 6vw;font-family:Inter,system-ui,sans-serif}
-  .mlqr h2{margin:0;font-size:clamp(36px,5vw,84px);line-height:1.02;letter-spacing:-.04em}
+  .mlqr h2{margin:0;font-size:clamp(36px,5vw,84px);line-height:1.02;letter-spacing:-.04em;color:inherit} /* на странице с чужими стилями заголовков (пробный урок ml-free) — тоже светлый */
   .mlqr h2 span{color:var(--ml-brand-dual-dark)}
   .mlqr ol{margin:4vh 0 0;padding:0;list-style:none;display:grid;gap:1.6vh;font-size:clamp(18px,1.8vw,28px);color:#c9ccd5}
   .mlqr ol b{display:inline-grid;place-items:center;width:1.6em;height:1.6em;margin-right:.6em;border-radius:.45em;background:var(--ml-brand-dual-dark);color:var(--ml-on-brand-dual-dark);font-size:.8em}
@@ -94,6 +94,7 @@
       if (!box.firstChild) box.innerHTML = d.svg;
       el.querySelector('.cnt').innerHTML = d.live ? `Подключились гости: <i>${d.guests}</i>` : 'Гости подключатся сейчас, а на уроке будут отмечены, когда вы начнёте трансляцию';
       el.querySelector('.err').textContent = '';
+      el.querySelector('.note').hidden = !!d.trial; // пробный урок (28.11): учеников группы там нет
     } catch (e) { el.querySelector('.err').textContent = e.message; }
     clearTimeout(timer); timer = setTimeout(loadGuest, 10000);
   }

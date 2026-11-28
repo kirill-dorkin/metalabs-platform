@@ -54,4 +54,5 @@ push ветки → статус коммита на GitHub `success` → `git m
 | Цвета компании (единственное место; всё остальное берёт отсюда) | `web/app/colors.css`, причины: `docs/UX.md` §5з9 |
 | Отметка ученика на уроке | `web/app/attend.js` |
 | Кабинет преподавателя | `web/teacher/*` |
+| Пробный урок (презентация ml-free, «О себе», кто пришёл) | `web/free/01/` (собирается из ml-free: `scripts/free-deck.mjs`), `web/app/free-live.js`, `web/teacher/trial.js`, `server/services/trials.js` |
 | Тесты | `tests/lesson`, `tests/exam`, `tests/ui` |

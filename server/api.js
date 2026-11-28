@@ -37,6 +37,7 @@ import * as summary from './services/summary.js';
 import * as questions from './services/questions.js';
 import * as crm from './services/crm.js';
 import * as trials from './services/trials.js';
+import * as trialSites from './services/trial-sites.js';
 import * as manager from './services/manager.js';
 import * as access from './services/access.js';
 import * as enter from './services/enter.js';
@@ -296,23 +297,26 @@ export function createApi() {
   A.delete('/auth/session', wrap(async (req, res) => { await access.revoke(access.bearer(req)); res.json({ ok: true }); }));
   api.use('/app/v1', A);
 
-  // ───────── Менеджер (23.11): запись на пробный урок, кто пришёл посмотреть, поиск ученика и его карточка
+  // ───────── Менеджер (23.11): поиск ученика и его карточка; «Пробный урок» — кто пришёл на показы (28.11: записывает CRM, docs/UX.md §5з22)
   const M = express.Router();
   M.use(requireStaff, requireRole('manager', 'head', 'owner'));
-  M.get('/slots', wrap(async (req, res) => res.json(await trials.slots())));
-  M.get('/trials', wrap(async (req, res) => res.json(await trials.list())));
-  M.post('/trials', wrap(async (req, res) => res.json(await trials.create(req.body || {}, req.user.id))));
-  M.post('/trials/:id/move', wrap(async (req, res) => res.json(await trials.move(req.params.id, req.body || {}))));
-  M.post('/trials/:id/cancel', wrap(async (req, res) => res.json(await trials.cancel(req.params.id, req.body?.on !== false))));
-  M.post('/trials/:id/mark', wrap(async (req, res) => res.json(await trials.mark(req.params.id, req.body?.kind, req.body?.on !== false))));
-  M.post('/guests/:id/mark', wrap(async (req, res) => res.json(await trials.markGuest(req.params.id, req.body?.on !== false))));
-  M.get('/today', wrap(async (req, res) => res.json(await trials.today())));
+  M.get('/trials', wrap(async (req, res) => res.json(await trials.shows(req.user))));
   M.get('/people', wrap(async (req, res) => res.json(await manager.people())));
   M.get('/students/:id', wrap(async (req, res) => res.json(await manager.card(req.params.id))));
   api.use('/manager', M);
-  // запись на пробный по ссылке /trial/ (24.11, docs/UX.md §5ц): без входа; занятия — без внутренних данных; запись — с лимитом частоты
-  api.get('/trial/slots', rateLimit(60), wrap(async (req, res) => res.json(await trials.publicSlots())));
-  api.post('/trial', dbLimit('trial', 10), wrap(async (req, res) => res.json(await trials.selfBook(req.body || {}))));
+  // пробный урок по презентации ml-free (web/free/01/, 28.11): слайд «о преподавателе» — кто ведёт показ (или вошедший учитель смотрит свой);
+  // сайт гостя с практики — опубликовать, удалить своим ключом, открыть (в песочнице: чужой HTML не видит платформу)
+  api.get('/free/mentor', rateLimit(300), wrap(async (req, res) => res.json(await trials.mentor(req.query.live, req.query.live ? null : await currentUser(req).catch(() => null)))));
+  // shortcut: публиковать может любой (как было у ml-free), от засорения базы — только лимит с адреса; пойдёт мусор — пускать только с идущего показа
+  api.post('/free/publish', dbLimit('free-publish', 60), express.raw({ type: 'multipart/form-data', limit: '2300kb' }),
+    wrap(async (req, res) => res.json(await trialSites.publish(req.body, req.headers['content-type'], `${req.protocol}://${req.get('host')}`))));
+  api.post('/free/delete', dbLimit('free-delete', 60), wrap(async (req, res) => res.json(await trialSites.remove(req.body || {}))));
+  api.get('/free/site/:id', rateLimit(300), wrap(async (req, res) => {
+    const html = await trialSites.site(req.params.id);
+    res.set({ 'Cache-Control': 'no-store, max-age=0', 'Vercel-CDN-Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Referrer-Policy': 'no-referrer' });
+    if (html == null) return res.status(404).type('text/plain').send('Сайт не найден: его удалили или прошло 14 дней');
+    res.set('Content-Security-Policy', trialSites.CSP).type('html').send(html);
+  }));
   // ссылка для саппорта: список посещаемости занятия по секретному коду (живёт час)
   api.get('/share/:token', rateLimit(120), wrap(async (req, res) => res.json(await share.view(req.params.token))));
   // личная страница ученика и родителя по секретной ссылке: все уроки, только этот ученик
@@ -549,7 +553,11 @@ export function createApi() {
       attention: an.attention.map((x) => ({ studentId: x.studentId, reasons: x.reasons })) };
   })))));
   T.get('/todo', wrap(async (req, res) => res.json(await todo.list()))); // «Дела» на «Сегодня» — по всем группам
-  T.get('/trials/today', wrap(async (req, res) => res.json(await trials.forTeacher()))); // «Пары сегодня»: кто придёт на пробный (docs/UX.md §5з10)
+  // пробный урок (28.11, docs/UX.md §5з22): «Провести» — показ презентации ml-free с трансляцией; кто пришёл; «О себе» для слайда знакомства
+  T.post('/trial', wrap(async (req, res) => res.json(await trials.start(req.user))));
+  T.get('/trials', wrap(async (req, res) => res.json(await trials.shows(req.user))));
+  T.get('/about', wrap(async (req, res) => res.json(await trials.about(req.user))));
+  T.put('/about', wrap(async (req, res) => res.json(await trials.setAbout(req.user, req.body || {}))));
   T.get('/notices', wrap(async (req, res) => res.json(await notices.list()))); // колокольчик: уведомления (опоздания, обновления)
   T.post('/notices/read', wrap(async (req, res) => res.json(await notices.readAll())));
   T.get('/groups/:id/analytics', wrap(async (req, res) => res.json(await analytics.groupAnalytics(await groups.get(req.params.id)))));

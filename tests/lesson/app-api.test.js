@@ -97,7 +97,7 @@ test('сотрудник с телефона: логин и пароль оди�
     assert.equal((await call('GET', '/api/teacher/staff', undefined, app(r.data.token))).status, 403, 'права — по роли, как на сайте');
 
     const mt = (await call('POST', '/api/app/v1/auth/staff', { login: 'app-manager', password: m.password }, { cookie: '' })).data.token;
-    assert.equal((await call('GET', '/api/manager/today', undefined, app(mt))).status, 200);
+    assert.equal((await call('GET', '/api/manager/trials', undefined, app(mt))).status, 200);
     assert.equal((await call('GET', '/api/teacher/groups', undefined, app(mt))).status, 403, 'менеджеру кабинет преподавателя закрыт');
 
     const owner = await call('POST', '/api/app/v1/auth/staff', { password: 'secret' }, { cookie: '' });
@@ -115,7 +115,7 @@ test('сотрудник с телефона: логин и пароль оди�
     await staff.resetPassword(t.id);
     assert.equal((await call('GET', '/api/teacher/groups', undefined, app(r.data.token))).status, 401, 'пароль сменили — телефон вышел');
     await staff.setActive(m.id, false);
-    assert.equal((await call('GET', '/api/manager/today', undefined, app(mt))).status, 401, 'отключили — телефон вышел');
+    assert.equal((await call('GET', '/api/manager/trials', undefined, app(mt))).status, 401, 'отключили — телефон вышел');
     assert.equal((await call('DELETE', '/api/app/v1/auth/session', undefined, app(owner.data.token))).status, 200);
     assert.equal((await call('GET', '/api/teacher/staff', undefined, app(owner.data.token))).status, 401);
   } finally { server.close(); }

@@ -8,7 +8,8 @@ import * as groups from './groups.js';
 
 const TTL_MS = 6 * 3600_000; // через 6 часов без обновлений трансляция считается законченной
 // htmlx/NN — второе занятие урока HTML&CSS у растянутой группы (server/services/program.js, SECOND)
-const LESSON_RE = /^(start|html|git|js|ts|react|node|nest|htmlx)\/\d{2}$/;
+// free/01 — пробный урок по презентации ml-free (28.11, server/services/trials.js)
+const LESSON_RE = /^(start|html|git|js|ts|react|node|nest|htmlx|free)\/\d{2}$/;
 // Git вынесен из HTML&CSS в свой курс: старые ссылки групп (html/14–17) — те же уроки git/01–04
 const LEGACY = { 'html/14': 'git/01', 'html/15': 'git/02', 'html/16': 'git/03', 'html/17': 'git/04' };
 const canon = (id) => LEGACY[id] || id;
@@ -47,8 +48,8 @@ async function getRoom(code) {
 }
 
 // Ссылка для группы: создаётся заранее (до урока), коды никогда не повторяются.
-// С группой — одна ссылка на урок: повторный запрос возвращает уже созданную.
-export async function create(lessonId, state, status = 'ready', groupId = null) {
+// С группой — одна ссылка на урок: повторный запрос возвращает уже созданную. teacherId — кто ведёт (показ пробного урока)
+export async function create(lessonId, state, status = 'ready', groupId = null, teacherId = null) {
   const id = checkLesson(lessonId);
   const db = await getDb();
   const group = groupId ? await groups.get(groupId) : null;
@@ -61,7 +62,7 @@ export async function create(lessonId, state, status = 'ready', groupId = null) 
   for (let i = 0; i < 40; i++) {
     const code = Array.from(crypto.randomBytes(8), (b) => CODE_ABC[b % CODE_ABC.length]).join('');
     if (await db.get('SELECT code FROM live_rooms WHERE code = ?', [code])) continue;
-    await db.run('INSERT INTO live_rooms (code, lesson_id, status, state, version, created_at, updated_at, group_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [code, id, status, text, 1, now, now, group?.id ?? null]);
+    await db.run('INSERT INTO live_rooms (code, lesson_id, status, state, version, created_at, updated_at, group_id, teacher_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [code, id, status, text, 1, now, now, group?.id ?? null, teacherId]);
     return { code, lesson: id, mode: status, group: group?.id ?? null };
   }
   throw new HttpError(503, 'Нет свободного кода, попробуйте ещё раз');

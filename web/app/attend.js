@@ -106,13 +106,16 @@
   // qr — пришёл по QR «Для гостей» (23.11): телефон обязателен — по нему менеджер видит, что записанный на пробный пришёл
   function askGuest(qr) {
     return new Promise((resolve) => {
-      const ov = overlay('<h2>' + (qr ? 'Добро пожаловать на урок' : 'Вы гость урока') + '</h2><p>' + esc(group.title) + ' · ' + (qr
+      // пробный урок (28.11, docs/UX.md §5з22): кода ученика там нет; телефон — по нему CRM узнаёт записанного
+      const ov = overlay('<h2>' + (group.trial ? 'Добро пожаловать на пробный урок' : qr ? 'Добро пожаловать на урок' : 'Вы гость урока') + '</h2><p>' + (group.trial
+        ? 'Напишите фамилию, имя и телефон: слайды пойдут у вас вслед за преподавателем. Спросим один раз на этом устройстве.'
+        : esc(group.title) + ' · ' + (qr
         ? 'напишите фамилию, имя и телефон — и урок откроется у вас на телефоне: слайды, задания и голосования.'
-        : 'напишите настоящие фамилию и имя по-русски — их увидят преподаватель и администратор. Телефон или Telegram — по желанию, если хотите, чтобы с вами связались.') + '</p>'
+        : 'напишите настоящие фамилию и имя по-русски — их увидят преподаватель и администратор. Телефон или Telegram — по желанию, если хотите, чтобы с вами связались.')) + '</p>'
         + '<input id="gName" placeholder="Фамилия Имя" autocomplete="name" autocapitalize="words" maxlength="60" style="margin-bottom:8px">'
         + (qr ? '<input id="gContact" type="tel" inputmode="tel" placeholder="Телефон, например 0700 123 456" autocomplete="tel" maxlength="20">' : '<input id="gContact" placeholder="Телефон или Telegram — по желанию" autocomplete="tel" maxlength="80">')
         + '<div class="att-err" id="attErr"></div><button class="att-go" type="button" id="gOk">Смотреть урок</button>'
-        + '<button type="button" class="att-skip" id="gBack">У меня есть код ученика</button>');
+        + (group.trial ? '' : '<button type="button" class="att-skip" id="gBack">У меня есть код ученика</button>'));
       ov.querySelector('#gName').focus();
       const err = (t, code) => { ov.querySelector('#attErr').innerHTML = esc(t) + (code ? ' <button type="button" class="att-skip" id="gCode" style="display:inline;margin:0">Ввести код</button>' : ''); };
       const send = async (notMe) => {
@@ -256,7 +259,8 @@
     chip.classList.toggle('on', state === 'on');
     const who = '<span>' + esc(me.name) + '</span>';
     const help = ' <button type="button" data-a="help" aria-label="Подсказки: что здесь и зачем">?</button>';
-    if (me.guest) { chip.innerHTML = '<i></i><span>Вы гость урока</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>' + help; chip.classList.toggle('on', state === 'on'); return; }
+    chip.onclick = chipClick; // и у гостя: «не вы?» и «?» (до 28.11 у гостя кнопки не отвечали)
+    if (me.guest) { chip.innerHTML = '<i></i><span>Вы гость урока</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>' + (group.trial ? '' : help); chip.classList.toggle('on', state === 'on'); return; }
     lastPaint = [state, place];
     chip.classList.toggle('q-wait', state === 'on' && q.status === 'wait');
     chip.classList.toggle('q-now', state === 'on' && q.status === 'now');
@@ -266,21 +270,21 @@
       + ' <button type="button" data-a="q">✋ Вопрос</button>' + (my.items.length ? ' <button type="button" data-a="my">Мои ответы ' + my.right + '/' + my.total + '</button>' : '') + ' <button type="button" data-a="me">не вы?</button>' + help;
     else if (state === 'excused') chip.innerHTML = '<i></i><span>Вы отпросились</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>' + help;
     else chip.innerHTML = '<i></i><span>Урок скоро начнётся</span> · ' + who + (prep && prep.items.length && !prep.ready ? ' <button type="button" data-a="prep">Подготовка</button>' : prep && prep.ready ? ' <span>· готовы ✓</span>' : '') + ' <button type="button" data-a="ex">Не смогу быть</button>' + help;
-    chip.onclick = async (e) => {
-      const a = e.target.closest('[data-a]');
-      if (!a) return;
-      if (a.dataset.a === 'me') { // «не вы?» — отвязать это устройство, дальше снова по коду
-        try { await post('/forget', { device: device() }); } catch (err) { /* всё равно спросим заново */ }
-        ls.set('ml_me:' + group.title, ''); me = null; start();
-      }
-      if (a.dataset.a === 'ex') askExcuse();
-      if (a.dataset.a === 'help') { if (window.mlTour) window.mlTour.show(); else tour(true); }
-      if (a.dataset.a === 'prep') askPrep();
-      if (a.dataset.a === 'cc') askClassCode(false);
-      if (a.dataset.a === 'q') askQuestion();
-      if (a.dataset.a === 'my') showMy();
-      if (a.dataset.a === 'qx') { try { q = await post('/question/cancel', { device: device(), name: me.free ? me.name : undefined }); } catch (err) { /* */ } repaint(); }
-    };
+  }
+  async function chipClick(e) {
+    const a = e.target.closest('[data-a]');
+    if (!a) return;
+    if (a.dataset.a === 'me') { // «не вы?» — отвязать это устройство, дальше снова по коду
+      try { await post('/forget', { device: device() }); } catch (err) { /* всё равно спросим заново */ }
+      ls.set('ml_me:' + group.title, ''); me = null; start();
+    }
+    if (a.dataset.a === 'ex') askExcuse();
+    if (a.dataset.a === 'help') { if (window.mlTour) window.mlTour.show(); else tour(true); }
+    if (a.dataset.a === 'prep') askPrep();
+    if (a.dataset.a === 'cc') askClassCode(false);
+    if (a.dataset.a === 'q') askQuestion();
+    if (a.dataset.a === 'my') showMy();
+    if (a.dataset.a === 'qx') { try { q = await post('/question/cancel', { device: device(), name: me.free ? me.name : undefined }); } catch (err) { /* */ } repaint(); }
   }
 
   // ───────── «Мои ответы» (15.11): в каждом закрытом голосовании — что нажимал, итог, верный ответ и объяснение. Только свои.
@@ -370,7 +374,7 @@
     try {
       const r = await post('/beat', { device: device(), name: me.free ? me.name : undefined, visible: document.visibilityState !== 'hidden', tz: tz() });
       if (!chip || !chip.textContent.includes('отпросились') || r.tracking) paintChip(r.tracking ? 'on' : 'wait', r.tracking ? (r.checkedIn ? 'class' : r.place) : null);
-      if (r.tracking && q.status === 'none' && !qChecked) { qChecked = true; try { q = await post('/question/mine', { device: device(), name: me.free ? me.name : undefined }); if (q.status !== 'none') { repaint(); qWatch(); } } catch (err) { /* */ } } // перезагрузил страницу с открытым вопросом
+      if (r.tracking && q.status === 'none' && !qChecked && !group.trial) { qChecked = true; try { q = await post('/question/mine', { device: device(), name: me.free ? me.name : undefined }); if (q.status !== 'none') { repaint(); qWatch(); } } catch (err) { /* */ } } // перезагрузил страницу с открытым вопросом
       // урок идёт: в группе со списком — «Где вы?» (один раз за день, если ответил «онлайн»); вторая отметка — по запросу
       if (r.tracking && r.needCheck2) askClassCode(true);
       // не в Wi-Fi класса: включён VPN — попросить выключить; иначе — «Где вы?» с подтверждением местоположением (один раз за урок)
@@ -391,7 +395,7 @@
     if (!group) return; // ссылка без группы — посещаемость не ведётся
     if (group.needCode && !info.me && ls.get(KEY_SKIP) && !GUEST_QR) return; // «я не из этой группы» — только в группе с кодами; без списка имя обязательно
     if (info.me) me = { name: info.me.name, guest: !!info.me.guest };
-    else if (GUEST_QR) me = await askGuest(true); // QR «Для гостей» — сразу имя и телефон, без вопроса про код ученика
+    else if (GUEST_QR || group.trial) me = await askGuest(true); // QR «Для гостей» и показ пробного — сразу имя и телефон, без вопроса про код ученика
     else if (group.needCode) me = await askCode();
     else {
       const saved = ls.get('ml_me:' + group.title) || '';
@@ -399,7 +403,7 @@
       nameAgain = false;
     }
     if (!me) { chip?.remove(); chip = null; return; }
-    clearInterval(myTimer); loadMy(); myTimer = setInterval(loadMy, 40_000);
+    clearInterval(myTimer); if (!group.trial) { loadMy(); myTimer = setInterval(loadMy, 40_000); } // на пробном голосований нет
     if (!me.guest) {
       try { prep = await (await fetch('/api/live/' + code + '/prep?device=' + encodeURIComponent(device()) + (me.free ? '&name=' + encodeURIComponent(me.name) : ''), { cache: 'no-store' })).json(); } catch (e) { prep = null; }
       // до начала урока — один раз показать, что подготовить
@@ -411,7 +415,7 @@
   }
   // Подсказки ученику (16.11): один раз, после входа — не поверх окна входа и других вопросов; в режиме «сам» — свои (engine.js)
   function tour(now) {
-    if (!me || document.body.classList.contains('self-mode')) return;
+    if (!me || document.body.classList.contains('self-mode') || group?.trial) return; // на пробном подсказки урока группы не к месту
     import('/app/tours.js').then((m) => {
       m.tourFor(me.guest ? 'student-guest' : 'student-live', { delay: 1200, ready: () => !document.querySelector('.att-ov') && !!document.querySelector('.att-chip') });
       if (now) window.mlTour.show();
