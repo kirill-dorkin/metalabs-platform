@@ -134,6 +134,9 @@ test('уровень TypeScript #1: эталон проходит, слайд б
   const all = await checkAll();
   const fit = (id) => all.find((r) => r.id === id)?.issues.filter((x) => x.rule === 'fit').map((x) => x.text) || [];
   assert.deepEqual(fit('ts/01'), [], 'TypeScript #1 помещается в 40 минут объяснения');
+  // 28.11 вечер: все уроки курса доведены до уровня TypeScript #1 — известных ошибок нет, новая ошибка сразу роняет тест
+  assert.deepEqual(baseline(), {}, 'course/scripts/lesson-rules-baseline.json пуст: ни один урок не ниже уровня TypeScript #1');
+  assert.deepEqual(all.filter((r) => r.errors).map((r) => `${r.id}: ${r.issues.filter((x) => x.level === 'error').map((x) => x.text).join('; ')}`), []);
   assert.ok(!all.some((r) => r.id.startsWith('start/')), '«Старт» собирает движок из карточек навыков: так задумано (docs/STANDARD.md §2.10)');
 });
 

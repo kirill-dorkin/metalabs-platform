@@ -19,7 +19,7 @@
     {
      "id": "markup",
      "skill": "html",
-     "slide": 3,
+     "slide": 4,
      "type": "single",
      "text": "Почему HTML называют языком разметки, а не языком программирования?",
      "options": [
@@ -34,7 +34,7 @@
     {
      "id": "parts",
      "skill": "element",
-     "slide": 5,
+     "slide": 2,
      "type": "single",
      "text": "Запись: <h1>Кофейня Утро</h1>. Что здесь — закрывающий тег?",
      "options": [
@@ -49,7 +49,7 @@
     {
      "id": "void",
      "skill": "void",
-     "slide": 7,
+     "slide": 9,
      "type": "multi",
      "text": "Какие теги урока одиночные — их не закрывают? Выберите все.",
      "options": [
@@ -68,7 +68,7 @@
     {
      "id": "order",
      "skill": "nesting",
-     "slide": 9,
+     "slide": 3,
      "type": "single",
      "text": "Открыли <p>, затем <em>, затем <strong>. В каком порядке закрывать?",
      "options": [
@@ -83,7 +83,7 @@
     {
      "id": "parent",
      "skill": "nesting",
-     "slide": 8,
+     "slide": 3,
      "type": "single",
      "text": "Код: <p>Скидка <strong>10%</strong></p>. Кто родитель элемента strong?",
      "options": [
@@ -113,7 +113,7 @@
     {
      "id": "comment",
      "skill": "spaces",
-     "slide": 13,
+     "slide": 14,
      "type": "multi",
      "text": "Что верно про комментарий <!-- обновить цены -->? Выберите все.",
      "options": [
@@ -132,7 +132,7 @@
     {
      "id": "reload",
      "skill": "tools",
-     "slide": 4,
+     "slide": 5,
      "type": "single",
      "text": "Исправили тег в VS Code, нажали F5 — а страница прежняя. Самая частая причина?",
      "options": [
@@ -2195,6 +2195,674 @@
      ],
      "correct": 0,
      "explain": "rgba делает прозрачным только цвет фона, текст остаётся ярким."
+    }
+   ]
+  },
+  {
+   "id": "htmlx/17",
+   "track": "htmlx",
+   "n": 17,
+   "title": "HTML&CSS #17. Переменные CSS и порядок в стилях",
+   "skills": {
+    "vars": "Переменные CSS",
+    "child": "Только прямые дети",
+    "important": "!important: крайняя мера"
+   },
+   "questions": [
+    {
+     "id": "vars-take",
+     "skill": "vars",
+     "slide": 6,
+     "type": "single",
+     "text": "Переменная заведена так: --sea: #1d5c7a. Как покрасить ей текст?",
+     "options": [
+      "color: var(--sea);",
+      "color: --sea;",
+      "color: $sea;",
+      "color: sea;"
+     ],
+     "correct": 0,
+     "explain": "Значение переменной берут функцией var()."
+    },
+    {
+     "id": "vars-where",
+     "skill": "vars",
+     "slide": 6,
+     "type": "single",
+     "text": "Где заводят переменную, чтобы её видели все правила страницы?",
+     "options": [
+      "В :root",
+      "В правиле header",
+      "В теге title",
+      "В файле index.html"
+     ],
+     "correct": 0,
+     "explain": ":root это корень страницы: переменную оттуда видно везде."
+    },
+    {
+     "id": "vars-why",
+     "skill": "vars",
+     "slide": 6,
+     "type": "single",
+     "text": "Цвет моря используют пять правил. Заказчик просит цвет темнее. Что даёт переменная?",
+     "options": [
+      "Цвет меняют в одной строке",
+      "Страница грузится быстрее",
+      "Цвет нельзя случайно поменять",
+      "Браузер сам подберёт оттенок"
+     ],
+     "correct": 0,
+     "explain": "Значение записано в одном месте: поменяли там, поменялось у всех правил."
+    },
+    {
+     "id": "child-sign",
+     "skill": "child",
+     "slide": 10,
+     "type": "single",
+     "text": "Какой селектор выберет только абзацы, которые лежат прямо в section?",
+     "options": [
+      "section > p",
+      "section p",
+      "section + p",
+      "section, p"
+     ],
+     "correct": 0,
+     "explain": "Знак > выбирает прямых детей."
+    },
+    {
+     "id": "child-space",
+     "skill": "child",
+     "slide": 10,
+     "type": "single",
+     "text": "В section есть подводка p и карточка article с абзацем внутри. Кого выберет section p?",
+     "options": [
+      "Оба абзаца",
+      "Только подводку",
+      "Только абзац в карточке",
+      "Ни один абзац"
+     ],
+     "correct": 0,
+     "explain": "Пробел берёт всех потомков на любой глубине."
+    },
+    {
+     "id": "child-menu",
+     "skill": "child",
+     "slide": 10,
+     "type": "single",
+     "text": "В меню .menu есть вложенный список. Кого выберет .menu > li?",
+     "options": [
+      "Пункты первого уровня",
+      "Все пункты, и вложенные",
+      "Только вложенные пункты",
+      "Само меню"
+     ],
+     "correct": 0,
+     "explain": "Вложенные li это внуки .menu, а > берёт только детей."
+    },
+    {
+     "id": "important-bad",
+     "skill": "important",
+     "slide": 13,
+     "type": "single",
+     "text": "Чем плох !important на каждом свойстве, которое «не работает»?",
+     "options": [
+      "Перекрыть его можно только ещё одним !important",
+      "Страница грузится в два раза дольше",
+      "Он работает только для цвета",
+      "Браузер его не понимает"
+     ],
+     "correct": 0,
+     "explain": "Вес селектора перестаёт работать: каждая следующая правка тоже с !important."
+    },
+    {
+     "id": "important-fix",
+     "skill": "important",
+     "slide": 13,
+     "type": "single",
+     "text": "Правило .price проигрывает правилу #rooms p. Как победить без !important?",
+     "options": [
+      "Написать #rooms .price",
+      "Написать p.price",
+      "Написать правило .price ниже",
+      "Написать .price два раза"
+     ],
+     "correct": 0,
+     "explain": "id и класс весомее, чем id и тег. Правило ниже не поможет: вес у #rooms p больше."
+    }
+   ]
+  },
+  {
+   "id": "htmlx/18",
+   "track": "htmlx",
+   "n": 18,
+   "title": "HTML&CSS #18. Шапка сайта на flex",
+   "skills": {
+    "header": "Шапка на flex",
+    "self": "Один иначе: align-self",
+    "order": "Порядок: order",
+    "basis": "Стартовая ширина: flex-basis"
+   },
+   "questions": [
+    {
+     "id": "header-spread",
+     "skill": "header",
+     "slide": 6,
+     "type": "single",
+     "text": "Логотип должен стоять у левого края шапки, кнопка у правого. Что написать шапке с display: flex?",
+     "options": [
+      "justify-content: space-between;",
+      "align-items: center;",
+      "flex-direction: column;",
+      "text-align: right;"
+     ],
+     "correct": 0,
+     "explain": "space-between раздаёт свободное место между элементами."
+    },
+    {
+     "id": "header-line",
+     "skill": "header",
+     "slide": 6,
+     "type": "single",
+     "text": "Логотип выше кнопки, и они стоят на разной высоте. Что поставит их на одну линию?",
+     "options": [
+      "align-items: center;",
+      "justify-content: center;",
+      "gap: 20px;",
+      "order: 0;"
+     ],
+     "correct": 0,
+     "explain": "align-items выравнивает элементы ряда по высоте."
+    },
+    {
+     "id": "self-who",
+     "skill": "self",
+     "slide": 9,
+     "type": "single",
+     "text": "Кому пишут свойство align-self?",
+     "options": [
+      "Одному элементу внутри контейнера",
+      "Контейнеру с display: flex",
+      "Тегу body",
+      "Всем соседям элемента"
+     ],
+     "correct": 0,
+     "explain": "align-items пишут контейнеру для всех, align-self одному элементу."
+    },
+    {
+     "id": "self-down",
+     "skill": "self",
+     "slide": 9,
+     "type": "single",
+     "text": "Все элементы шапки по центру. Что написать меню, чтобы оно встало у нижнего края?",
+     "options": [
+      "align-self: flex-end;",
+      "align-items: flex-end;",
+      "justify-content: flex-end;",
+      "order: 1;"
+     ],
+     "correct": 0,
+     "explain": "flex-end прижимает элемент к нижнему краю ряда."
+    },
+    {
+     "id": "order-first",
+     "skill": "order",
+     "slide": 12,
+     "type": "single",
+     "text": "Одному элементу задали order: -1, у остальных ничего. Где он окажется?",
+     "options": [
+      "Первым",
+      "Последним",
+      "Посередине",
+      "Исчезнет"
+     ],
+     "correct": 0,
+     "explain": "У остальных order 0, а -1 меньше нуля."
+    },
+    {
+     "id": "order-html",
+     "skill": "order",
+     "slide": 12,
+     "type": "single",
+     "text": "Кнопке задали order: 1, и на экране она стала последней. Что стало в файле index.html?",
+     "options": [
+      "Ничего: теги на прежних местах",
+      "Тег кнопки переехал в конец",
+      "Тег кнопки удалился",
+      "Появился новый тег"
+     ],
+     "correct": 0,
+     "explain": "order меняет только порядок на экране."
+    },
+    {
+     "id": "basis-shrink",
+     "skill": "basis",
+     "slide": 15,
+     "type": "single",
+     "text": "Логотип сжимается на узком экране. Что ему написать?",
+     "options": [
+      "flex-shrink: 0;",
+      "flex-grow: 1;",
+      "order: 0;",
+      "align-self: center;"
+     ],
+     "correct": 0,
+     "explain": "flex-shrink: 0 запрещает элементу сжиматься."
+    },
+    {
+     "id": "basis-what",
+     "skill": "basis",
+     "slide": 15,
+     "type": "single",
+     "text": "Что задаёт flex-basis: 200px?",
+     "options": [
+      "Стартовую ширину элемента в ряду",
+      "Отступ между элементами",
+      "Высоту ряда",
+      "Порядок элемента"
+     ],
+     "correct": 0,
+     "explain": "С этой ширины элемент начинает, дальше flex растягивает или сжимает его."
+    }
+   ]
+  },
+  {
+   "id": "htmlx/19",
+   "track": "htmlx",
+   "n": 19,
+   "title": "HTML&CSS #19. Сетка разделов и галерея",
+   "skills": {
+    "areas": "Области сетки",
+    "place": "В центре ячейки: place-items",
+    "autofit": "Колонки по ширине: auto-fit",
+    "gallery": "Галерея: object-fit"
+   },
+   "questions": [
+    {
+     "id": "areas-row",
+     "skill": "areas",
+     "slide": 6,
+     "type": "single",
+     "text": "Что описывает одна строка в кавычках в grid-template-areas?",
+     "options": [
+      "Один ряд сетки",
+      "Одну колонку",
+      "Один блок",
+      "Весь сайт"
+     ],
+     "correct": 0,
+     "explain": "Каждая строка это ряд, каждое слово в ней колонка."
+    },
+    {
+     "id": "areas-typo",
+     "skill": "areas",
+     "slide": 6,
+     "type": "single",
+     "text": "В раскладке область названа side, а блоку написали grid-area: sid. Что будет?",
+     "options": [
+      "Блок не встанет в свою область",
+      "Браузер исправит опечатку",
+      "Сетка исчезнет",
+      "Блок займёт всю страницу"
+     ],
+     "correct": 0,
+     "explain": "Имена должны совпадать буква в букву."
+    },
+    {
+     "id": "place-where",
+     "skill": "place",
+     "slide": 9,
+     "type": "single",
+     "text": "Где пишут place-items: center, чтобы выровнять содержимое всех ячеек?",
+     "options": [
+      "У контейнера с display: grid",
+      "У каждой ячейки li внутри",
+      "У тега body страницы",
+      "У первой ячейки сетки"
+     ],
+     "correct": 0,
+     "explain": "Свойство пишут сетке, действует оно на все ячейки."
+    },
+    {
+     "id": "place-what",
+     "skill": "place",
+     "slide": 9,
+     "type": "single",
+     "text": "Что делает place-items: center у сетки?",
+     "options": [
+      "Ставит содержимое каждой ячейки в её центр",
+      "Ставит всю сетку в центр страницы",
+      "Делает ячейки квадратными",
+      "Убирает промежутки между ячейками"
+     ],
+     "correct": 0,
+     "explain": "По обеим осям: по ширине и по высоте ячейки."
+    },
+    {
+     "id": "autofit-count",
+     "skill": "autofit",
+     "slide": 12,
+     "type": "single",
+     "text": "Сетка repeat(auto-fit, minmax(200px, 1fr)) без промежутков, ширина блока 450px. Сколько колонок?",
+     "options": [
+      "Две",
+      "Одна",
+      "Три",
+      "Четыре"
+     ],
+     "correct": 0,
+     "explain": "Две колонки по 200 помещаются в 450, три уже нет."
+    },
+    {
+     "id": "autofit-why",
+     "skill": "autofit",
+     "slide": 12,
+     "type": "single",
+     "text": "Зачем в сетке карточек auto-fit вместо repeat(3, 1fr)?",
+     "options": [
+      "Число колонок само меняется под ширину экрана",
+      "Карточки становятся квадратными",
+      "Сетка работает без display: grid",
+      "Карточки идут в обратном порядке"
+     ],
+     "correct": 0,
+     "explain": "auto-fit ставит столько колонок, сколько поместится."
+    },
+    {
+     "id": "gallery-cover",
+     "skill": "gallery",
+     "slide": 15,
+     "type": "single",
+     "text": "Картинке задали width: 100% и height: 180px, и она вытянулась. Что добавить?",
+     "options": [
+      "object-fit: cover;",
+      "background-size: cover;",
+      "overflow: auto;",
+      "display: none;"
+     ],
+     "correct": 0,
+     "explain": "object-fit решает, как картинка вписывается в заданные размеры."
+    },
+    {
+     "id": "gallery-what",
+     "skill": "gallery",
+     "slide": 15,
+     "type": "single",
+     "text": "Что делает object-fit: cover?",
+     "options": [
+      "Заполняет рамку без искажения, лишнее обрезает",
+      "Сжимает картинку целиком с пустыми полосами",
+      "Растягивает картинку как получится",
+      "Скрывает картинку"
+     ],
+     "correct": 0,
+     "explain": "cover закрывает всю рамку и сохраняет пропорции."
+    }
+   ]
+  },
+  {
+   "id": "htmlx/20",
+   "track": "htmlx",
+   "n": 20,
+   "title": "HTML&CSS #20. Метки, затемнение и окно поверх страницы",
+   "skills": {
+    "badge": "Метка: inline-block",
+    "counter": "Счётчик на иконке",
+    "overlay": "Затемнение поверх фото",
+    "modal": "Окно поверх страницы"
+   },
+   "questions": [
+    {
+     "id": "badge-block",
+     "skill": "badge",
+     "slide": 6,
+     "type": "single",
+     "text": "Метку «Хит» сделали display: block. Что пошло не так?",
+     "options": [
+      "Растянулась на всю ширину карточки",
+      "Исчезла со страницы совсем",
+      "Потеряла жёлтый цвет фона",
+      "Стала ссылкой на другой раздел"
+     ],
+     "correct": 0,
+     "explain": "Блочный элемент занимает всю ширину родителя."
+    },
+    {
+     "id": "badge-parts",
+     "skill": "badge",
+     "slide": 6,
+     "type": "single",
+     "text": "Какие свойства собирают метку рядом с ценой?",
+     "options": [
+      "inline-block, padding, фон и скругление",
+      "block, margin, рамка и тень",
+      "position: fixed, z-index и inset",
+      "opacity, rgba и line-height"
+     ],
+     "correct": 0,
+     "explain": "Метка стоит в строке, у неё свой воздух, фон и скругление."
+    },
+    {
+     "id": "counter-from",
+     "skill": "counter",
+     "slide": 9,
+     "type": "single",
+     "text": "У кружка position: absolute. От чего считаются его top и right?",
+     "options": [
+      "От ближайшего родителя с position",
+      "Всегда от верхнего края экрана",
+      "От соседнего элемента слева",
+      "От начала файла index.html"
+     ],
+     "correct": 0,
+     "explain": "Поэтому иконке дают position: relative."
+    },
+    {
+     "id": "counter-round",
+     "skill": "counter",
+     "slide": 9,
+     "type": "single",
+     "text": "Какое значение border-radius делает квадратный кружок круглым?",
+     "options": [
+      "50%",
+      "5px",
+      "1",
+      "0"
+     ],
+     "correct": 0,
+     "explain": "Скругление в половину размера превращает квадрат в круг."
+    },
+    {
+     "id": "overlay-fill",
+     "skill": "overlay",
+     "slide": 12,
+     "type": "single",
+     "text": "Что делает inset: 0 у слоя с position: absolute?",
+     "options": [
+      "Растягивает слой на весь родитель",
+      "Убирает слой",
+      "Ставит слой в угол без размера",
+      "Делает слой прозрачным"
+     ],
+     "correct": 0,
+     "explain": "inset: 0 это top, right, bottom и left по нулю."
+    },
+    {
+     "id": "overlay-why",
+     "skill": "overlay",
+     "slide": 12,
+     "type": "single",
+     "text": "Почему фото под текстом не затемняют через opacity у всего блока?",
+     "options": [
+      "Побледнеет и текст",
+      "opacity работает только у картинок",
+      "Фото исчезнет совсем",
+      "opacity нельзя писать в классе"
+     ],
+     "correct": 0,
+     "explain": "opacity действует на блок целиком, вместе с текстом."
+    },
+    {
+     "id": "modal-layer",
+     "skill": "modal",
+     "slide": 15,
+     "type": "single",
+     "text": "Как растянуть слой окна на весь экран?",
+     "options": [
+      "position: fixed; inset: 0;",
+      "position: static; margin: 0;",
+      "display: block; width: 100%;",
+      "position: relative; top: 0;"
+     ],
+     "correct": 0,
+     "explain": "fixed прибивает слой к экрану, inset: 0 растягивает его до краёв."
+    },
+    {
+     "id": "modal-z",
+     "skill": "modal",
+     "slide": 15,
+     "type": "single",
+     "text": "Окно открылось, но шапка сайта видна поверх него. Что поправить?",
+     "options": [
+      "Дать окну z-index больше, чем у шапки",
+      "Убрать у окна полупрозрачный фон",
+      "Сделать шапку шире и ниже",
+      "Поменять цвет карточки окна"
+     ],
+     "correct": 0,
+     "explain": "Кто выше, решает z-index."
+    }
+   ]
+  },
+  {
+   "id": "htmlx/21",
+   "track": "htmlx",
+   "n": 21,
+   "title": "HTML&CSS #21. Адаптив глубже: rem и max-width",
+   "skills": {
+    "rem": "Размеры в rem и %",
+    "max": "Правило до ширины: max-width",
+    "widths": "Проверка на трёх ширинах"
+   },
+   "questions": [
+    {
+     "id": "rem-px",
+     "skill": "rem",
+     "slide": 6,
+     "type": "single",
+     "text": "Шрифт страницы 16px. Сколько пикселей в 1.5rem?",
+     "options": [
+      "24",
+      "15",
+      "16",
+      "32"
+     ],
+     "correct": 0,
+     "explain": "16 умножить на 1.5 это 24."
+    },
+    {
+     "id": "rem-why",
+     "skill": "rem",
+     "slide": 6,
+     "type": "single",
+     "text": "Зачем размер шрифта задают в rem, а не в пикселях?",
+     "options": [
+      "Он растёт с настройками шрифта",
+      "Страница грузится заметно быстрее",
+      "Пиксели браузер иногда не понимает",
+      "Так шрифт становится жирнее"
+     ],
+     "correct": 0,
+     "explain": "rem считается от шрифта страницы: человек увеличил шрифт, rem выросли."
+    },
+    {
+     "id": "rem-percent",
+     "skill": "rem",
+     "slide": 6,
+     "type": "single",
+     "text": "От чего считается width: 90%?",
+     "options": [
+      "От ширины родителя",
+      "От размера шрифта страницы",
+      "От высоты элемента",
+      "Всегда от ширины 1280px"
+     ],
+     "correct": 0,
+     "explain": "Проценты в width берутся от ширины родительского блока."
+    },
+    {
+     "id": "max-where",
+     "skill": "max",
+     "slide": 10,
+     "type": "single",
+     "text": "Правило стоит в @media (max-width: 600px). На экране какой ширины оно сработает?",
+     "options": [
+      "400px",
+      "800px",
+      "1200px",
+      "На любом"
+     ],
+     "correct": 0,
+     "explain": "max-width: 600px значит «до 600 пикселей включительно»."
+    },
+    {
+     "id": "max-vs-min",
+     "skill": "max",
+     "slide": 10,
+     "type": "single",
+     "text": "Нужна одна колонка только на телефонах. Какое условие написать?",
+     "options": [
+      "@media (max-width: 700px)",
+      "@media (min-width: 700px)",
+      "@media (width-max: 700px)",
+      "@media (max: 700px)"
+     ],
+     "correct": 0,
+     "explain": "Узким экранам пишут max-width: до этой ширины."
+    },
+    {
+     "id": "max-order",
+     "skill": "max",
+     "slide": 10,
+     "type": "single",
+     "text": "Правило для узких экранов написали в начале файла, обычное правило ниже. Что будет на телефоне?",
+     "options": [
+      "Победит обычное правило ниже",
+      "Победит правило для узких",
+      "Сработают оба по очереди",
+      "Браузер покажет ошибку"
+     ],
+     "correct": 0,
+     "explain": "@media не добавляет веса: при равном весе побеждает правило ниже."
+    },
+    {
+     "id": "widths-how",
+     "skill": "widths",
+     "slide": 14,
+     "type": "single",
+     "text": "Как посмотреть лендинг на ширине телефона без телефона?",
+     "options": [
+      "F12 → значок телефона, ширина 375",
+      "Уменьшить шрифт в браузере",
+      "Открыть index.html в VS Code",
+      "Сузить шрифт в style.css"
+     ],
+     "correct": 0,
+     "explain": "Режим устройства в F12 показывает страницу на нужной ширине."
+    },
+    {
+     "id": "widths-scroll",
+     "skill": "widths",
+     "slide": 14,
+     "type": "single",
+     "text": "На ширине 375 появилась прокрутка вбок. Что это обычно значит?",
+     "options": [
+      "Какой-то блок шире экрана",
+      "Шрифт задан в rem",
+      "В файле есть @media",
+      "У страницы нет заголовка"
+     ],
+     "correct": 0,
+     "explain": "Чаще всего это блок с шириной в пикселях больше экрана."
     }
    ]
   },
@@ -8262,13 +8930,14 @@
    "skills": {
     "mvp": "MVP",
     "data": "Где живут данные",
-    "git": "Ветки и команда"
+    "git": "Ветки и команда",
+    "demo": "Показ приложения"
    },
    "questions": [
     {
      "id": "mvp",
      "skill": "mvp",
-     "slide": 2,
+     "slide": 5,
      "type": "single",
      "text": "Что такое MVP?",
      "options": [
@@ -8283,7 +8952,7 @@
     {
      "id": "order",
      "skill": "mvp",
-     "slide": 4,
+     "slide": 5,
      "type": "single",
      "text": "До демо 20 минут, есть идея новой фичи. Что делать?",
      "options": [
@@ -8298,7 +8967,7 @@
     {
      "id": "where",
      "skill": "data",
-     "slide": 5,
+     "slide": 8,
      "type": "single",
      "text": "Список избранного нужен и на странице фильмов, и на странице «Избранное». Где его хранить?",
      "options": [
@@ -8313,7 +8982,7 @@
     {
      "id": "f5",
      "skill": "data",
-     "slide": 5,
+     "slide": 11,
      "type": "single",
      "text": "Почему избранное пропадает после F5?",
      "options": [
@@ -8328,7 +8997,7 @@
     {
      "id": "id",
      "skill": "data",
-     "slide": 5,
+     "slide": 11,
      "type": "single",
      "text": "Почему опасно `id = items.length + 1`?",
      "options": [
@@ -8343,7 +9012,7 @@
     {
      "id": "branch",
      "skill": "git",
-     "slide": 6,
+     "slide": 14,
      "type": "single",
      "text": "Как работать над фичей в команде?",
      "options": [
@@ -8358,7 +9027,7 @@
     {
      "id": "merge",
      "skill": "git",
-     "slide": 6,
+     "slide": 14,
      "type": "multi",
      "text": "Что сделать перед слиянием ветки в main? Выберите все верные.",
      "options": [
@@ -8373,6 +9042,21 @@
       2
      ],
      "explain": "Проверенная ветка + свежий main = спокойный merge."
+    },
+    {
+     "id": "start",
+     "skill": "demo",
+     "slide": 16,
+     "type": "single",
+     "text": "С чего начать демо приложения за три минуты?",
+     "options": [
+      "С проблемы: кому и зачем это приложение",
+      "С истории, как команда выбирала тему",
+      "С кода App.tsx",
+      "С настроек Vite"
+     ],
+     "correct": 0,
+     "explain": "Зритель сначала понимает, зачем приложение, потом смотрит путь пользователя. История создания и код не демо."
     }
    ]
   },
@@ -9344,13 +10028,14 @@
     "structure": "Структура проекта",
     "data": "Данные фичи в одном файле",
     "git": "Ветка → PR → ревью",
-    "done": "Definition of Done"
+    "done": "Definition of Done",
+    "board": "Доска задач"
    },
    "questions": [
     {
      "id": "app",
      "skill": "structure",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Что должно быть в App.tsx по общей структуре?",
      "options": [
@@ -9365,7 +10050,7 @@
     {
      "id": "first",
      "skill": "structure",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "С чего начать хакатон команде?",
      "options": [
@@ -9380,7 +10065,7 @@
     {
      "id": "keys",
      "skill": "data",
-     "slide": 4,
+     "slide": 8,
      "type": "single",
      "text": "Зачем ключи и хуки запросов фичи держать в одном api.ts?",
      "options": [
@@ -9395,7 +10080,7 @@
     {
      "id": "pr",
      "skill": "git",
-     "slide": 6,
+     "slide": 11,
      "type": "single",
      "text": "Как код попадает в main?",
      "options": [
@@ -9410,7 +10095,7 @@
     {
      "id": "before",
      "skill": "git",
-     "slide": 6,
+     "slide": 11,
      "type": "multi",
      "text": "Что сделать перед открытием PR? Выберите все верные.",
      "options": [
@@ -9429,7 +10114,7 @@
     {
      "id": "done",
      "skill": "done",
-     "slide": 7,
+     "slide": 14,
      "type": "single",
      "text": "Когда задача «готова»?",
      "options": [
@@ -9444,7 +10129,7 @@
     {
      "id": "late",
      "skill": "done",
-     "slide": 5,
+     "slide": 16,
      "type": "single",
      "text": "До конца 30 минут. Что делать?",
      "options": [
@@ -9455,6 +10140,21 @@
      ],
      "correct": 0,
      "explain": "Показываем то, что работает."
+    },
+    {
+     "id": "next",
+     "skill": "board",
+     "slide": 16,
+     "type": "single",
+     "text": "Участник доделал «Список» и отдал на ревью. Что он делает дальше?",
+     "options": [
+      "Берёт следующую задачу из «Нужно сделать»",
+      "Берёт сразу три новые задачи",
+      "Ждёт конца хакатона",
+      "Правит чужую задачу"
+     ],
+     "correct": 0,
+     "explain": "В работе одна задача на человека: отдал на ревью, взял следующую. Пока ревьюер смотрит, автор отвечает на замечания."
     }
    ]
   },
@@ -9467,13 +10167,14 @@
     "pitch": "Демо за три минуты",
     "answers": "Ответы на вопросы",
     "deploy": "Сборка и публикация",
-    "retro": "Ретроспектива"
+    "retro": "Ретроспектива",
+    "readme": "Описание проекта"
    },
    "questions": [
     {
      "id": "parts",
      "skill": "pitch",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "С чего начинается демо?",
      "options": [
@@ -9488,7 +10189,7 @@
     {
      "id": "path",
      "skill": "pitch",
-     "slide": 3,
+     "slide": 5,
      "type": "single",
      "text": "Что показывать большую часть времени?",
      "options": [
@@ -9503,7 +10204,7 @@
     {
      "id": "rehearse",
      "skill": "pitch",
-     "slide": 4,
+     "slide": 5,
      "type": "multi",
      "text": "Что сделать перед выступлением? Выберите все верные.",
      "options": [
@@ -9522,7 +10223,7 @@
     {
      "id": "answer",
      "skill": "answers",
-     "slide": 6,
+     "slide": 8,
      "type": "single",
      "text": "Как строить ответ на вопрос жюри?",
      "options": [
@@ -9537,7 +10238,7 @@
     {
      "id": "dontknow",
      "skill": "answers",
-     "slide": 6,
+     "slide": 8,
      "type": "single",
      "text": "Не знаете ответа. Что сказать?",
      "options": [
@@ -9552,7 +10253,7 @@
     {
      "id": "rewrites",
      "skill": "deploy",
-     "slide": 7,
+     "slide": 11,
      "type": "single",
      "text": "После деплоя на Vercel прямая ссылка `/stats` даёт 404. Что исправит?",
      "options": [
@@ -9567,7 +10268,7 @@
     {
      "id": "retro",
      "skill": "retro",
-     "slide": 8,
+     "slide": 14,
      "type": "single",
      "text": "О чём ретроспектива?",
      "options": [
@@ -9578,6 +10279,21 @@
      ],
      "correct": 0,
      "explain": "Ретро — про конкретные действия на будущее."
+    },
+    {
+     "id": "readme",
+     "skill": "readme",
+     "slide": 16,
+     "type": "single",
+     "text": "Что обязательно должно быть в README командного проекта?",
+     "options": [
+      "Что это, ссылка на рабочую версию и вклад каждого",
+      "Пароли от аккаунтов всей команды",
+      "Текст из стандартного шаблона Vite",
+      "Полный список всех коммитов проекта"
+     ],
+     "correct": 0,
+     "explain": "README первым открывает работодатель: что это, где посмотреть, как запустить и какую часть сделали вы."
     }
    ]
   },
@@ -11040,13 +11756,14 @@
     "mvp": "Минимум бэкенда",
     "contract": "Контракт с фронтендом",
     "team": "Модули, ветки и PR",
-    "merge": "Ошибки при слиянии"
+    "merge": "Ошибки при слиянии",
+    "seed": "Начальные данные"
    },
    "questions": [
     {
      "id": "first",
      "skill": "mvp",
-     "slide": 4,
+     "slide": 5,
      "type": "single",
      "text": "Что команда делает первым на хакатоне?",
      "options": [
@@ -11061,7 +11778,7 @@
     {
      "id": "common",
      "skill": "mvp",
-     "slide": 2,
+     "slide": 5,
      "type": "multi",
      "text": "Что должно быть в общем модуле каркаса? Выберите все верные.",
      "options": [
@@ -11080,7 +11797,7 @@
     {
      "id": "docs",
      "skill": "contract",
-     "slide": 5,
+     "slide": 8,
      "type": "single",
      "text": "Фронтенд ждёт, пока бэкенд допишет все модули. Как ускорить?",
      "options": [
@@ -11095,7 +11812,7 @@
     {
      "id": "authorize",
      "skill": "contract",
-     "slide": 5,
+     "slide": 8,
      "type": "single",
      "text": "В /docs нажали Authorize и ввели ключ, но POST всё равно 401. Почему?",
      "options": [
@@ -11110,7 +11827,7 @@
     {
      "id": "branch",
      "skill": "team",
-     "slide": 6,
+     "slide": 11,
      "type": "single",
      "text": "Как участник делает свой модуль?",
      "options": [
@@ -11125,7 +11842,7 @@
     {
      "id": "conflict",
      "skill": "merge",
-     "slide": 6,
+     "slide": 14,
      "type": "single",
      "text": "Конфликт в app.module.ts: в одной ветке добавили ReviewsModule, в другой — FavoritesModule. Как решить?",
      "options": [
@@ -11140,7 +11857,7 @@
     {
      "id": "exports",
      "skill": "merge",
-     "slide": 6,
+     "slide": 14,
      "type": "single",
      "text": "Участник видит «can't resolve dependencies of the ReviewsService (?)». Что скорее всего забыли?",
      "options": [
@@ -11155,7 +11872,7 @@
     {
      "id": "freeze",
      "skill": "team",
-     "slide": 4,
+     "slide": 11,
      "type": "single",
      "text": "До демо 20 минут, есть идея новой фичи. Что делать?",
      "options": [
@@ -11166,6 +11883,21 @@
      ],
      "correct": 0,
      "explain": "Сломанное демо хуже, чем на одну фичу меньше."
+    },
+    {
+     "id": "seed",
+     "skill": "seed",
+     "slide": 16,
+     "type": "single",
+     "text": "Что положить в seed.ts перед демо?",
+     "options": [
+      "Понятные примеры: «Белый пароход», «Джамиля»",
+      "Записи «test123» и «asdf»",
+      "Пустой список: добавим на демо",
+      "Данные, которые остались после тестов"
+     ],
+     "correct": 0,
+     "explain": "Демо видят все: данные должны быть понятными. Каждый запуск начинается с seed, поэтому прогон всегда одинаковый."
     }
    ]
   },
@@ -12292,13 +13024,14 @@
     "setup": "Безопасный каркас",
     "access": "Права на сервере",
     "client": "Клиент и контракт",
-    "team": "Работа в команде"
+    "team": "Работа в команде",
+    "demo": "Показ проекта"
    },
    "questions": [
     {
      "id": "first",
      "skill": "setup",
-     "slide": 2,
+     "slide": 5,
      "type": "single",
      "text": "Когда в командном проекте делают helmet, CORS, ValidationPipe и глобальный JwtGuard?",
      "options": [
@@ -12313,7 +13046,7 @@
     {
      "id": "whitelist",
      "skill": "setup",
-     "slide": 2,
+     "slide": 5,
      "type": "single",
      "text": "Пользователь прислал при регистрации { ..., \"role\": \"admin\" }. Что защитит?",
      "options": [
@@ -12328,7 +13061,7 @@
     {
      "id": "button",
      "skill": "access",
-     "slide": 7,
+     "slide": 8,
      "type": "single",
      "text": "Кнопка «Удалить фильм» показана только админу. Что ещё обязательно?",
      "options": [
@@ -12343,7 +13076,7 @@
     {
      "id": "public",
      "skill": "access",
-     "slide": 2,
+     "slide": 8,
      "type": "single",
      "text": "Глобальный JwtGuard включён, и каталог без входа отвечает 401. Как исправить?",
      "options": [
@@ -12358,7 +13091,7 @@
     {
      "id": "owner",
      "skill": "access",
-     "slide": 2,
+     "slide": 8,
      "type": "multi",
      "text": "Откуда брать автора нового отзыва? Выберите все верные.",
      "options": [
@@ -12376,7 +13109,7 @@
     {
      "id": "contract",
      "skill": "client",
-     "slide": 5,
+     "slide": 11,
      "type": "single",
      "text": "Как фронтенду начать страницу, пока API отзывов ещё не готов?",
      "options": [
@@ -12391,7 +13124,7 @@
     {
      "id": "logout",
      "skill": "client",
-     "slide": 5,
+     "slide": 11,
      "type": "single",
      "text": "Что удалить из кэша React Query при выходе в «Кинотеке»?",
      "options": [
@@ -12406,7 +13139,7 @@
     {
      "id": "freeze",
      "skill": "team",
-     "slide": 4,
+     "slide": 14,
      "type": "single",
      "text": "До демо 20 минут, у команды идея новой фичи. Что делать?",
      "options": [
@@ -12417,6 +13150,21 @@
      ],
      "correct": 0,
      "explain": "Заморозка фич: сломанное демо хуже, чем на одну фичу меньше."
+    },
+    {
+     "id": "attack",
+     "skill": "demo",
+     "slide": 16,
+     "type": "single",
+     "text": "Что показать на демо FullStack-проекта, кроме пути пользователя?",
+     "options": [
+      "Атаку, которая не прошла: 403 без прав",
+      "Код всех контроллеров по очереди",
+      "Историю, как выбирали тему проекта",
+      "Настройки редактора VS Code"
+     ],
+     "correct": 0,
+     "explain": "Защита это часть продукта. Запрос без прав получает 403: так видно, что права проверяет сервер, а не кнопка."
     }
    ]
   }
