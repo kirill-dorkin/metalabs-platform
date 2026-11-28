@@ -471,6 +471,12 @@ main.page-in { animation: page-in .18s ease-out; }
   .shell nav a { position: relative; }
   .shell-count { position: absolute; top: 2px; left: calc(50% + 4px); min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; margin: 0; }
   .shell nav a[aria-current="page"] .shell-count { background: var(--brand); color: var(--ml-on-brand); }
+  /* 28.11: слово «идёт» шире числа — от середины пункта оно выступало за правый край экрана, и телефон расширял страницу
+     на 14 точек (у «Тестов», последнего пункта); слово прижато к правому краю своего пункта */
+  .shell-count.shell-live { left: auto; right: 2px; }
+  /* 28.11: кнопка с длинной подписью («Подготовить урок для 15 группы», «Отметить: провели без платформы») не переносилась и делала
+     страницу урока шире экрана; на телефоне подпись переносится, кнопка не шире строки */
+  .actions > .action { max-width: 100%; white-space: normal; text-align: center; }
 }
 /* нижняя панель телефона: 5 разделов в 375 px — подписи 12 (самый мелкий размер шкалы), узкие поля; общие «14 и 11/12» — для меню слева */
 @media (max-width: 760px) { .shell nav a { font-size: 12px; padding: 6px 2px; height: auto; } }

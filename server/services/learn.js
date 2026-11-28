@@ -18,7 +18,6 @@ import qrcode from 'qrcode-generator';
 import { events } from './skills.js';
 import { groupProfile } from './profile.js';
 import { studentOf } from './cabinet.js';
-import { personalReport } from './summary.js';
 import { lessonSource } from '../slides/index.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -75,7 +74,7 @@ function examAnswers(P, a) {
       // задача только для тестирований (engine/banks/tasks.js): навык критерия записан в банке тестирования
       if (r.checks) { for (const c of r.checks) { const skill = EXAM_BY_ID[bank]?.skillOfCheck(qid, c.id); if (skill) out.push({ skill, at, ok: !!c.ok, how: 'write', exam: bank }); } continue; }
       const m = /^([a-z]+\/\d{2}):(.+)$/.exec(qid), skill = m ? P.lessons[m[1]]?.quiz?.[m[2]] : P.items[qid]?.skill;
-      if (skill) out.push({ skill, at, ok: r.status === 'correct', how: 'pick', exam: bank });
+      if (skill) out.push({ skill, at, ok: r.status === 'correct', how: 'pick', exam: bank, ...(P.items[qid] ? { item: qid } : {}) });
       continue;
     }
     if (e.checks) { for (const c of r.checks || []) if (e.checks[c.id]) out.push({ skill: e.checks[c.id], at, ok: !!c.ok, how: 'write', exam: bank }); }
@@ -135,7 +134,7 @@ function dayStats(P, answers, now) {
   for (const a of answers) {
     if (!a.item) continue;
     seen[a.item] = a.at;
-    if (dayOf(a.at) !== today) continue;
+    if (a.exam || dayOf(a.at) !== today) continue;
     answered[a.skill] = (answered[a.skill] || 0) + 1;
     avoid.push(a.item); // сегодня это упражнение уже было: пока у навыка есть другие, даём их
     spent += P.items[a.item]?.minutes || 0;
@@ -204,17 +203,51 @@ function lessonView(c, lesson, answers, now) {
     today: { items: t.items.map((x) => ({ ...kit.view(P.items[x.item], c.st.id), why: x.why, skillTitle: P.skills[x.skill].title })), minutes: t.minutes, more: 0, done: t.done } };
 }
 
+// ───────── режим подготовки к тестированию (28.11 днём, Кирилл: «Сделай что бы тест с тренажером и вопросами с урока были
+// единой системой. Продолжи продумывать»; SPEC.md §7.26). Вопросы — те же, из которых собирается тестирование
+// (server/services/kit-exams.js, poolItems): тесты и упражнения с выбором ответа по урокам тестирования, которые группа прошла.
+// Порция — по одному вопросу на тему, темы вперемешку (перемешанная практика учит различать темы: Rohrer, Taylor 2007);
+// сначала темы, где ученик ошибался, потом новые, потом подтверждённые, у которых срок ближе; внутри темы — давно не виденный.
+const PREP = 10; // вопросов в порции: 20 минут по правилу тестирования (2 минуты на вопрос)
+const hash = (str) => { let x = 2166136261; for (const ch of str) x = Math.imul(x ^ ch.charCodeAt(0), 16777619); return x >>> 0; };
+async function prepPool(c, n) {
+  const { poolItems } = await import('./kit-exams.js');
+  const passed = new Set(c.taught);
+  return poolItems(c.P, n.id).filter((it) => passed.has(it.lesson));
+}
+// more: следующая порция («Ещё вопросы»); иначе порция идёт до конца: ответил — осталось на один меньше
+async function testingView(c, answers, now, more = false) {
+  const n = await nextTesting(c);
+  if (!n) throw new HttpError(404, 'Ближайшего тестирования нет: готовиться не к чему', { field: 'testing' });
+  const P = c.P, states = kit.states(P, answers, now), pool = await prepPool(c, n), today = dayOf(now), seed = c.st.id + '|' + today;
+  const { seen } = dayStats(P, answers, now);
+  const rightToday = new Set(answers.filter((a) => a.item && a.ok && dayOf(a.at) === today).map((a) => a.item));
+  const bySkill = new Map();
+  for (const it of pool) if (!rightToday.has(it.id)) bySkill.set(it.skill, [...(bySkill.get(it.skill) || []), it]);
+  for (const list of bySkill.values()) list.sort((a, b) => (seen[a.id] ?? -1) - (seen[b.id] ?? -1) || hash(seed + a.id) - hash(seed + b.id));
+  const rank = (sid) => { const x = states[sid]; return !x?.tries ? 1 : x.confirmed ? 2 : 0; };
+  const order = [...bySkill.keys()].sort((a, b) => rank(a) - rank(b) || (states[a]?.due ?? 0) - (states[b]?.due ?? 0) || hash(seed + a) - hash(seed + b));
+  const ids = new Set(pool.map((it) => it.id)), done = answers.filter((a) => a.item && !a.exam && ids.has(a.item) && dayOf(a.at) === today).length;
+  const size = more ? PREP : done && done % PREP === 0 ? 0 : PREP - (done % PREP);
+  const items = order.slice(0, size).map((sid) => bySkill.get(sid)[0]);
+  const skills = new Set(pool.map((it) => it.skill));
+  const prep = { id: n.id, title: n.e.title, left: n.left, skills: skills.size, ready: [...skills].filter((sid) => states[sid]?.confirmed).length, questions: pool.length };
+  return { states, prep, pool, summary: kit.summary(P, { states, taught: c.taught, now, taken: c.taken }),
+    today: { items: items.map((it) => ({ ...kit.view(it, c.st.id), why: '', skillTitle: P.skills[it.skill].title })), minutes: items.length * 2, more: order.length > size ? order.length - size : 0, done: !items.length } };
+}
+
 // ───────── ученик
 // Тренировка: что сделать сегодня, сколько навыков подтверждено, дни подряд, ачивки, рейтинг недели
 // lesson: режим урока (адрес /me/#/train/start/01): тест этого урока, после него практика этого урока
-export async function home(token, { extra = false, lesson = '' } = {}, now = Date.now()) {
+// testing: режим подготовки к ближайшему тестированию (адрес /me/#/train/testing)
+export async function home(token, { extra = false, lesson = '', testing = false } = {}, now = Date.now()) {
   const c = await ctx(token, now);
   const answers = own(c, (await answersOf([c.st.id])).get(c.st.id));
-  const q = lesson ? lessonView(c, openLesson(c, lesson), answers, now) : queue(c, answers, now, extra);
+  const q = lesson ? lessonView(c, openLesson(c, lesson), answers, now) : testing ? await testingView(c, answers, now, extra) : queue(c, answers, now, extra);
   const game = kit.achievements(c.P, { answers, now, tz: TZ_HOURS });
   return {
     course: { id: c.P.id, title: c.P.title, dailyMinutes: c.P.daily.minutes },
-    summary: q.summary, today: q.today, ...(q.lesson ? { lesson: q.lesson } : { testing: await testingOf(c, token).catch(() => null) }),
+    summary: q.summary, today: q.today, ...(q.lesson ? { lesson: q.lesson } : q.prep ? { prep: q.prep } : { testing: await testingOf(c, q.states).catch(() => null) }),
     game: { streak: game.streak, earned: game.earned, catalog: game.catalog, rating: await ratingOf(c, now) },
   };
 }
@@ -235,19 +268,13 @@ async function nextTesting(c) {
     : prev && !written.has(prev[0]) && (!up || leftOf(up[1]) === up[1].lessons.length) ? prev : [];
   return e ? { id, e, left: leftOf(e) } : null;
 }
-async function testingOf(c, token) {
+async function testingOf(c, states) {
   const n = await nextTesting(c);
   if (!n) return null;
-  const P = c.P, passed = new Set(c.taught), { id, e, left } = n;
-  const rule = { questions: 30, questionMin: 2, tasks: 2, taskMin: 10, ...(P.testing || {}) }; // как в server/services/kit-exams.js
-  const fresh = e.lessons.flatMap((l) => [l, ...(P.stretch || []).filter((x) => x.after === l).flatMap((x) => x.lessons)]);
-  const res = new Map(((await personalReport(token).catch(() => null))?.lessons || []).map((l) => [l.lessonId, l.test]));
-  const links = new Map((await passedLinks(c.group.id)).map((x) => [x.lesson, x.code]));
-  const lessons = [...fresh, ...e.again].filter((l) => passed.has(l) && P.lessons[l]).map((l) => {
-    const L = P.lessons[l], own = !(L.legacy || L.deck);
-    return { id: l, name: L.name, title: L.title, best: res.get(l)?.best ?? null, test: own ? `#/train/${l}` : links.has(l) ? `/quiz/?lesson=${l}&g=${links.get(l)}` : null };
-  }).sort((a, b) => (a.best ?? -1) - (b.best ?? -1));
-  return { id, title: e.title, left, minutes: rule.questions * rule.questionMin + rule.tasks * rule.taskMin, questions: rule.questions, tasks: rule.tasks, lessons };
+  const rule = { questions: 30, questionMin: 2, tasks: 2, taskMin: 10, ...(c.P.testing || {}) }; // как в server/services/kit-exams.js
+  const skills = new Set((await prepPool(c, n)).map((it) => it.skill));
+  return { id: n.id, title: n.e.title, left: n.left, minutes: rule.questions * rule.questionMin + rule.tasks * rule.taskMin, questions: rule.questions, tasks: rule.tasks,
+    skills: skills.size, ready: [...skills].filter((sid) => states[sid]?.confirmed).length };
 }
 
 // Для главной кабинета ученика: одно дело «Тестирование … · Подготовиться» (ведёт в «Тренажёр»), без списка уроков
@@ -257,7 +284,7 @@ export async function testingSoon(token, now = Date.now()) {
 }
 
 // Ответ на упражнение: проверка, объяснение, новое состояние навыка и что дальше
-export async function answer(token, { item, answer: given, lesson: mode = '' } = {}, now = Date.now()) {
+export async function answer(token, { item, answer: given, lesson: mode = '', testing = false } = {}, now = Date.now()) {
   const c = await ctx(token, now);
   const it = c.P.items[String(item || '')];
   if (!it) throw new HttpError(404, 'Упражнение не найдено', { field: 'item' });
@@ -265,12 +292,13 @@ export async function answer(token, { item, answer: given, lesson: mode = '' } =
   // режим урока: упражнения урока, который идёт сейчас, принимаются до того, как группе отметят урок пройденным
   const inLesson = mode ? openLesson(c, mode) : null;
   if (inLesson ? it.lesson !== inLesson.id : !c.taught.includes(it.lesson)) throw new HttpError(403, 'Этот урок группа ещё не проходила');
+  if (testing && !inLesson) { const n = await nextTesting(c); if (!n || !(await prepPool(c, n)).some((x) => x.id === it.id)) throw new HttpError(403, 'Этого вопроса нет в подготовке к тестированию'); }
   const retry = before.some((a) => a.item === it.id && dayOf(a.at) === dayOf(now));
   const g = kit.grade(it, given);
   await (await getDb()).run('INSERT INTO kit_answers (id, student_id, item_id, skill, ok, how, retry, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     [crypto.randomBytes(9).toString('base64url'), c.st.id, it.id, it.skill, g.ok ? 1 : 0, it.how, retry ? 1 : 0, now]);
   const answers = [...before, { skill: it.skill, at: now, ok: g.ok, how: it.how, retry, item: it.id }];
-  const q = inLesson ? lessonView(c, inLesson, answers, now) : queue(c, answers, now, false);
+  const q = inLesson ? lessonView(c, inLesson, answers, now) : testing ? await testingView(c, answers, now) : queue(c, answers, now, false);
   // где это объясняли: экран урока (ссылка урока в режиме «сам»)
   // (у вопроса старого теста слайд указан; у нового упражнения берётся первый слайд, объясняющий его навык)
   let where = null;
@@ -280,7 +308,7 @@ export async function answer(token, { item, answer: given, lesson: mode = '' } =
     const link = (await passedLinks(c.group.id, now)).find((x) => x.lesson === (lesson.deck || it.lesson));
     if (link) where = { lesson: link.lesson, name: link.name, path: `${link.path}#${encodeURIComponent(slide)}` };
   }
-  return { ok: g.ok, right: g.right, explain: g.explain, retry, where, skill: skillView(c.P, it.skill, q.states[it.skill] || kit.NEW), summary: q.summary, today: q.today, ...(q.lesson ? { lesson: q.lesson } : {}) };
+  return { ok: g.ok, right: g.right, explain: g.explain, retry, where, skill: skillView(c.P, it.skill, q.states[it.skill] || kit.NEW), summary: q.summary, today: q.today, ...(q.lesson ? { lesson: q.lesson } : q.prep ? { prep: q.prep } : {}) };
 }
 
 // Мои навыки: по пройденным урокам (последние первыми), у каждого навыка уровень и срок годности

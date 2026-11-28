@@ -150,7 +150,7 @@ function todoCount(el, role) {
 function examLive(el) {
   const a = el.querySelector('[data-nav=exams]');
   if (!a) return;
-  a.insertAdjacentHTML('beforeend', '<i class="shell-count" hidden>идёт</i>');
+  a.insertAdjacentHTML('beforeend', '<i class="shell-count shell-live" hidden>идёт</i>');
   const badge = a.querySelector('.shell-count');
   const load = async () => {
     const r = await fetch('/api/teacher/sessions', { credentials: 'same-origin', cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).catch(() => null);

@@ -54,11 +54,16 @@ test('семь тестирований: 80 минут — 30 вопросов �
     for (const q of b.active) {
       assert.ok(scope.has(q.topic), `${b.id}: вопрос ${q.id} из урока вне тестирования`);
       assert.deepEqual([q.points, q.minutes], [1, 2], `${b.id}: вопрос ${q.id} — 1 балл, 2 минуты`);
-      // вопрос — из теста своего урока: тот же текст и варианты
-      const [l, qid] = q.id.includes('#') ? [q.topic, null] : [q.id.split(':')[0], q.id.split(':').slice(1).join(':')];
-      if (qid) assert.equal(quiz[l].questions.find((x) => x.id === qid)?.text, q.text, `${b.id}: ${q.id} — вопрос теста урока`);
-      else assert.equal(P.items[q.id]?.text, q.text, `${b.id}: ${q.id} — упражнение теста урока`);
+      // 28.11 единая система (SPEC.md §7.26): вопрос тестирования — упражнение тренажёра своего урока: тот же id, текст и навык
+      const it = P.items[q.id];
+      assert.ok(it, `${b.id}: ${q.id} — упражнение тренажёра`);
+      assert.deepEqual([it.text, it.skill, it.lesson], [q.text, q.skill, q.topic], `${b.id}: ${q.id} — тот же вопрос, что в тренажёре`);
+      assert.ok(!P.skills[it.skill].extra, `${b.id}: ${q.id} — не дополнительный навык (его проходят не все группы)`);
     }
+    // вопросы тестов уроков в тренажёре — в запасе тестирования; прежние «урок:вопрос» только для старых попыток
+    const ids = new Set(b.active.map((q) => q.id));
+    for (const l of scope) for (const x of quiz[l]?.questions || []) if (P.items[`${l}#${x.id}`] && !P.skills[P.items[`${l}#${x.id}`].skill].extra && ['choice', 'multi'].includes(P.items[`${l}#${x.id}`].type)) assert.ok(ids.has(`${l}#${x.id}`), `${b.id}: вопрос теста урока ${l}#${x.id} в запасе`);
+    assert.ok(b.questions.filter((q) => /^[a-z]+\/\d{2}:/.test(q.id)).every((q) => q.reserve && q.retired), `${b.id}: «урок:вопрос» — только для старых попыток`);
     const limit = Math.max(...[...scope].map((l) => order.get(l)));
     assert.ok(b.practice.length >= 2, `${b.id}: задач на код ${b.practice.length}, нужно хотя бы 2`);
     for (const t of b.practice) {

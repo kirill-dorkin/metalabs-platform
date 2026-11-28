@@ -331,7 +331,7 @@ export function createApi() {
     wrap(async (req, res) => res.json(await cabinet.check(req.params.token, lessonId(req), req.params.part, Buffer.isBuffer(req.body) ? readZip(req.body) : practice.fromList(req.body?.files), clientIp(req)))));
   // учёба по движку-конструктору (docs/ENGINE-API.md): тренировка на сегодня, ответ на упражнение, мои навыки, карта курса.
   // Ответов с одного адреса много: класс из 40 человек тренируется за одним Wi-Fi школы
-  api.get('/me/:token/learn', rateLimit(600), wrap(async (req, res) => res.json(await learn.home(req.params.token, { extra: req.query.more === '1', lesson: req.query.lesson }))));
+  api.get('/me/:token/learn', rateLimit(600), wrap(async (req, res) => res.json(await learn.home(req.params.token, { extra: req.query.more === '1', lesson: req.query.lesson, testing: req.query.testing === '1' }))));
   api.post('/me/:token/learn/answer', dbLimit('learn', 1200), wrap(async (req, res) => res.json(await learn.answer(req.params.token, req.body || {}))));
   api.get('/me/:token/learn/skills', rateLimit(600), wrap(async (req, res) => res.json(await learn.skills(req.params.token))));
   api.get('/me/:token/learn/roadmap', rateLimit(600), wrap(async (req, res) => res.json(await learn.roadmap(req.params.token))));

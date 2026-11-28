@@ -1269,7 +1269,8 @@ ui('урок у преподавателя: внутри список навык
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpEntry .sk-ref")].map((b) => b.dataset.sk)'), ['html.tag', 'html.tag.close', 'html.element', 'html.void', 'html.nesting', 'html.nesting.order', 'html.h1', 'html.attr']);
   await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });
   try {
-    assert.ok(await waitFor('innerWidth === 370', 10000), 'узкое окно'); // 28.11: в полном прогоне окну нужно больше 3 секунд
+    // 28.11: в полном прогоне окно не сужалось до 370 и за 10 секунд — значит, страница шире окна; в сообщении — что выступает
+    assert.ok(await waitFor('innerWidth === 370', 10000), 'узкое окно: ' + await evaluate('innerWidth + " / " + document.documentElement.scrollWidth + " · " + [...document.querySelectorAll("body *")].filter((e) => { if (e.getBoundingClientRect().right <= 372) return false; for (let p = e; p; p = p.parentElement) { const c = getComputedStyle(p); if (c.position === "fixed" || (p !== e && /auto|hidden|scroll|clip/.test(c.overflowX))) return false; } return true; }).slice(0, 6).map((e) => e.tagName + "." + String(e.className).slice(0, 40) + (e.id ? "#" + e.id : "") + " " + Math.round(e.getBoundingClientRect().right)).join(", ")'));
     assert.deepEqual(await evaluate('[document.documentElement.scrollWidth <= innerWidth, Math.min(...[...document.querySelectorAll("#lpSkills details.sk summary")].map((s) => s.getBoundingClientRect().height)) >= 44]'), [true, true]);
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   // связь ведёт на страницу дерева: там навык открыт на своём месте в программе
@@ -1487,9 +1488,10 @@ ui('страница группы: без пересылки данных; уч�
   assert.deepEqual(errors(), []);
 });
 
-// 28.11 (Кирилл: «Тогда они будут знать, как готовиться и у них будет тренажер»; SPEC.md §7.25): группа прошла уроки тестирования —
-// в тренажёре ученика блок: что будет в тестировании и тесты пройденных уроков ссылками, сначала слабые; в окне 370 без прокрутки вбок
-ui('тренажёр: подготовка к тестированию — что в нём будет и тесты пройденных уроков ссылками; окно 370', async () => {
+// 28.11 (Кирилл: «Тогда они будут знать, как готовиться и у них будет тренажер»; SPEC.md §7.25), 28.11 днём (Кирилл: «Сделай что бы
+// тест с тренажером и вопросами с урока были единой системой»; §7.26): группа прошла уроки тестирования — в тренажёре ученика блок:
+// что будет, сколько тем уже подтверждено и вход в режим подготовки; в нём вопросы тестирования, ответ проверяется сразу; окно 370
+ui('тренажёр: подготовка к тестированию — блок с готовностью по темам и режим на вопросах тестирования; окно 370', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI подготовка', students: 'Тестов Тимур', position: 'js/13' });
   const link = await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {});
   await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });
@@ -1497,10 +1499,19 @@ ui('тренажёр: подготовка к тестированию — чт�
     await open(link.path + '#/train', { teacher: false });
     assert.ok(await waitFor('document.querySelector("#trExam")', 10000), 'блок подготовки в тренажёре');
     assert.equal(await evaluate('document.querySelector("#trExam h2").innerText'), 'Тестирование 3. JavaScript, уроки 1–12');
-    assert.match(await evaluate('document.querySelector("#trExam").innerText'), /80 минут: 30 вопросов из тестов уроков, которые вы прошли, и 2 задачи на код по их темам/);
-    assert.equal(await evaluate('document.querySelectorAll("#trExam .tr-exam-list li").length'), 12, 'двенадцать уроков: пять видно, семь под «Ещё»');
-    assert.ok(await evaluate('[...document.querySelectorAll("#trExam .tr-exam-list a")].every((a) => /^\\/quiz\\/\\?lesson=js\\/\\d{2}&g=/.test(a.getAttribute("href")))'), 'названия ведут на тесты уроков');
+    assert.match(await evaluate('document.querySelector("#trExam").innerText'), /80 минут: 30 вопросов и 2 задачи на код по пройденным урокам\. Вопросы — из тестов уроков и этого тренажёра\./);
+    assert.match(await evaluate('document.querySelector("#trExam .tr-sum").innerText.replace(/\\s+/g, " ")'), /^0 из \d+ тем тестирования подтверждено/, 'готовность по темам');
+    assert.equal(await evaluate('document.querySelectorAll("#trExam a[href*=\'/quiz/\']").length'), 0, 'не уводит на отдельные страницы тестов');
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'без прокрутки вбок');
+    // режим подготовки: вопрос тестирования, ответ проверяется сразу
+    await tap('#trExam a.action');
+    assert.ok(await waitFor('location.hash === "#/train/testing" && /Подготовка/.test(document.querySelector(".tr-mode")?.innerText || "") && document.querySelector("#trTask")', 10000), 'режим подготовки с вопросом');
+    assert.match(await evaluate('document.querySelector(".tr-mode").innerText'), /Тестирование 3/);
+    assert.equal(await evaluate('document.querySelectorAll("#trExam").length'), 0, 'внутри подготовки блока «что будет» нет');
+    await tap('.tr-card [data-opt="0"]');
+    await tap('#trGo');
+    assert.ok(await waitFor('document.querySelector(".tr-res")', 10000), 'ответ проверен');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'и в режиме подготовки без прокрутки вбок');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   assert.deepEqual(errors(), []);
 });
@@ -1586,10 +1597,10 @@ ui('итоговое тестирование: первыми семь тест�
   assert.deepEqual(tiles.map((t) => t[0]), [1, 2, 3, 4, 5, 6, 7].map((n) => 'Тестирование ' + n));
   assert.deepEqual(tiles.map((t) => t[1]), ['HTML&CSS', 'Git и GitHub + HTML&CSS', 'JavaScript, уроки 1–12', 'JavaScript, уроки 13–24', 'TypeScript + JavaScript', 'React', 'Node.js и NestJS']);
   // 28.11 (Кирилл: «30 вопросов и 2 задание… 80 минут»; SPEC.md §7.25): на плитке правило, а не весь запас тестирования
-  assert.ok(tiles.every((t) => t[2] === '30 вопросов из тестов уроков · 2 задачи на код · 80 мин'), 'у каждого: 30 вопросов, 2 задачи, 80 минут: ' + tiles.map((t) => t[2]).join(' | '));
+  assert.ok(tiles.every((t) => t[2] === '30 вопросов из тестов уроков и тренажёра · 2 задачи на код · 80 мин'), 'у каждого: 30 вопросов, 2 задачи, 80 минут: ' + tiles.map((t) => t[2]).join(' | '));
   // у каждого ученика свой набор: «разные вопросы у соседей» у тестирования не выбирают; в итоге сказано правило
   assert.ok(await evaluate("document.querySelector('#variants').closest('label').hidden && !document.querySelector('#variants').checked"), 'галочки «разные вопросы» у тестирования нет');
-  assert.match(await evaluate("document.querySelector('#summary').innerText"), /у каждого ученика свои 30 вопросов из тестов пройденных уроков и 2 задачи на код/);
+  assert.match(await evaluate("document.querySelector('#summary').innerText"), /у каждого ученика свои 30 вопросов из тестов уроков и тренажёра по пройденным урокам и 2 задачи на код/);
   const full = await evaluate("({ open: document.querySelector('#fullTests').open, names: [...document.querySelectorAll('#fullTests .ex-block b')].map((b) => b.textContent) })");
   assert.equal(full.open, false, 'полные тесты разделов свёрнуты');
   assert.deepEqual(full.names.slice(0, 2), ['HTML&CSS', 'Git & GitHub']);

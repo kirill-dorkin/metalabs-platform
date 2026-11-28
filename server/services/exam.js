@@ -435,7 +435,7 @@ function buildReview(bank, a, layout, answers, showAnswers) {
 }
 
 const SAMPLE_PARTS = {
-  1: { title: 'Вопросы', long: 'Часть 1 · Вопросы по урокам', hint: 'из тестов пройденных уроков' },
+  1: { title: 'Вопросы', long: 'Часть 1 · Вопросы по урокам', hint: 'из тестов уроков и тренажёра' },
   4: { title: 'Задачи', long: 'Часть 2 · Задачи на код', hint: 'пишем код сами' },
 };
 function overview(bank, layout) {

@@ -51,7 +51,9 @@ let busy = false, fail = '';
 // Режим урока (адрес #/train/start/01, кнопка и код для камеры на слайдах «Тест» и «Практика»): тест урока, после него
 // практика урока. Что сейчас идёт, решает сервер (D.lesson.stage). Между тестом и практикой итог теста: на уроке здесь перерыв.
 const lessonOf = () => (location.hash.match(/^#\/train\/([a-z]+\/\d{2})$/) || [])[1] || '';
-let mode = '';      // урок, для которого загружен экран; пусто: обычная тренировка
+// Режим подготовки к тестированию (адрес #/train/testing; 28.11, SPEC.md §7.26): вопросы, из которых собирается тестирование
+const modeOf = () => lessonOf() || (location.hash === '#/train/testing' ? 'testing' : '');
+let mode = '';      // урок, для которого загружен экран, или 'testing'; пусто: обычная тренировка
 let gate = false;   // тест урока только что сдан: показываем его итог, практика начнётся по кнопке
 
 export const init = (x) => { io = x; };
@@ -80,7 +82,7 @@ export async function load(what) {
   fail = '';
   try {
     if (what === 'skills') SK = await io.get('/learn/skills');
-    else { mode = lessonOf(); gate = false; D = await io.get('/learn' + (mode ? '?lesson=' + encodeURIComponent(mode) : what === 'more' ? '?more=1' : '')); shown = null; res = null; sel = fresh(cur()); }
+    else { mode = modeOf(); gate = false; D = await io.get('/learn' + (mode === 'testing' ? '?testing=1' + (what === 'more' ? '&more=1' : '') : mode ? '?lesson=' + encodeURIComponent(mode) : what === 'more' ? '?more=1' : '')); shown = null; res = null; sel = fresh(cur()); }
   } catch (e) { fail = e.message || 'Нет связи: попробуйте ещё раз'; }
   io.render();
 }
@@ -184,7 +186,8 @@ function rating(r) {
     <button type="button" class="me-link" data-rate="off">Не участвовать</button></div>`;
 }
 // строка над упражнением в режиме урока: какой урок и что идёт
-const stageLine = () => (D.lesson ? `<p class="tr-mode"><b>${esc(D.lesson.name)}</b><span>${D.lesson.stage === 'test' ? 'Тест урока' : 'Практика урока'}</span></p>` : '');
+const stageLine = () => (D.lesson ? `<p class="tr-mode"><b>${esc(D.lesson.name)}</b><span>${D.lesson.stage === 'test' ? 'Тест урока' : 'Практика урока'}</span></p>`
+  : D.prep ? `<p class="tr-mode"><b>Подготовка: ${esc(D.prep.title.split('.')[0])}</b><span>${D.prep.ready} из ${D.prep.skills} ${plural(D.prep.skills, 'темы', 'тем', 'тем')}</span></p>` : '');
 // тест урока сдан: итог и кнопка «Начать практику» (на уроке между ними перерыв)
 function gateCard() {
   const t = D.lesson.test, p = D.lesson.practice || { total: 0 };
@@ -195,6 +198,14 @@ function gateCard() {
 }
 function finish() {
   const t = D.today, s = D.summary, g = D.game;
+  if (D.prep) {
+    const x = D.prep;
+    return `${stageLine()}<section class="tr-card tr-end"><h2 class="tr-task">${t.more ? 'Порция готова' : 'Все вопросы решены'}</h2>
+      <p class="me-hint">Это вопросы ${esc(x.title)}: в тестировании будут такие же. Темы с ошибками вернутся первыми.</p>
+      ${t.more ? '<button type="button" class="action" data-again>Ещё вопросы</button>' : ''}
+      <a class="tr-sum" href="#/skills"><b>${x.ready} из ${x.skills}</b><span>тем тестирования подтверждено</span><em>Мои навыки</em></a>
+      <a class="action secondary" href="#/train">Обычная тренировка</a></section>`;
+  }
   if (D.lesson) {
     const x = D.lesson.test, p = D.lesson.practice || { total: 0, solved: 0 };
     return `${stageLine()}<section class="tr-card tr-end"><h2 class="tr-task">Практика урока закончена</h2>
@@ -211,17 +222,16 @@ function finish() {
     ${rating(g.rating)}</section>`;
 }
 
-// Подготовка к тестированию (28.11, SPEC.md §7.25): что будет в тестировании и тесты пройденных уроков — вопросы тестирования из них.
-// Под упражнением: тренировка остаётся главным действием экрана. Первые 5 уроков видны, остальные — «Ещё N»
+// Подготовка к тестированию (28.11, SPEC.md §7.25 и §7.26): что будет в тестировании, сколько его тем уже подтверждено и вход
+// в режим подготовки: вопросы тестирования — те же упражнения тренажёра и тестов уроков. Под упражнением: тренировка остаётся
+// главным действием экрана
 function testingHtml(x) {
   if (!x) return '';
-  const row = (l) => `<li>${l.test ? `<a href="${esc(l.test)}"${l.test.startsWith('#') ? '' : ' target="_blank" rel="noopener"'}>${esc(l.name)}. ${esc(l.title)}</a>` : `<span>${esc(l.name)}. ${esc(l.title)}</span>`}<em>${l.best === null ? 'тест не пройден' : 'лучший результат ' + l.best + '%'}</em></li>`;
   return `<section class="tr-card tr-exam" id="trExam"><span class="me-cap">${x.left ? `Тестирование через ${x.left} ${plural(x.left, 'урок', 'урока', 'уроков')}` : 'Тестирование: уроки пройдены, оно может быть на любом занятии'}</span>
     <h2 class="tr-task">${esc(x.title)}</h2>
-    <p class="me-hint">${x.minutes} минут: ${x.questions} ${plural(x.questions, 'вопрос', 'вопроса', 'вопросов')} из тестов уроков, которые вы прошли, и ${x.tasks} ${plural(x.tasks, 'задача', 'задачи', 'задач')} на код по их темам. У каждого свой набор.</p>
-    <p class="me-hint"><b>Как готовиться:</b> пройдите ещё раз тесты уроков, вопросы тестирования берутся из них. Начните сверху: там уроки, где у вас меньше всего верных.</p>
-    <ol class="tr-exam-list">${x.lessons.slice(0, 5).map(row).join('')}</ol>
-    ${x.lessons.length > 5 ? `<details class="tr-exam-more"><summary>Ещё ${x.lessons.length - 5} ${plural(x.lessons.length - 5, 'урок', 'урока', 'уроков')}</summary><ol class="tr-exam-list">${x.lessons.slice(5).map(row).join('')}</ol></details>` : ''}</section>`;
+    <p class="me-hint">${x.minutes} минут: ${x.questions} ${plural(x.questions, 'вопрос', 'вопроса', 'вопросов')} и ${x.tasks} ${plural(x.tasks, 'задача', 'задачи', 'задач')} на код по пройденным урокам. Вопросы — из тестов уроков и этого тренажёра.</p>
+    <div class="tr-sum"><b>${x.ready} из ${x.skills}</b><span>тем тестирования подтверждено</span></div>
+    <a class="action secondary" href="#/train/testing">Готовиться к тестированию</a></section>`; // одна яркая кнопка на экране — у упражнения
 }
 
 export function trainHtml() {
@@ -248,7 +258,7 @@ export function skillsHtml() {
 // после отрисовки: догрузить данные раздела и оживить поле ввода
 export function bind(root, view) {
   if (view === 'skills') { if (!SK && !fail) load('skills'); return; }
-  if (D && mode !== lessonOf()) { D = null; made = 0; fail = ''; } // перешли из обычной тренировки в режим урока или обратно
+  if (D && mode !== modeOf()) { D = null; made = 0; fail = ''; } // перешли из обычной тренировки в режим урока или подготовки и обратно
   if (!D && !fail) { load('train'); return; }
   const it = cur(), input = root.querySelector('#trIn');
   if (!input) return;
@@ -292,16 +302,17 @@ async function act(b) {
   const it = cur();
   if (b.dataset.rate) { busy = true; await io.post('/learn/rating', { on: b.dataset.rate === 'on' }).catch(() => {}); busy = false; return load('train'); }
   if (b.hasAttribute('data-more')) return load('more');
+  if (b.hasAttribute('data-again')) { made = 0; return load('more'); } // подготовка: следующая порция вопросов тестирования
   if (b.hasAttribute('data-start')) { gate = false; made = 0; sel = fresh(cur()); io.render(); scrollTo(0, 0); return; }
   if (!it) return;
   if (b.id === 'trGo') {
     if (res) { shown = null; res = null; fail = ''; sel = fresh(cur()); io.render(); scrollTo(0, 0); return; } // «Дальше»: следующее из очереди сервера
     busy = true; b.disabled = true; fail = '';
     try {
-      const r = await io.post('/learn/answer', { item: it.id, answer: answerOf(it), ...(mode ? { lesson: mode } : {}) });
+      const r = await io.post('/learn/answer', { item: it.id, answer: answerOf(it), ...(mode === 'testing' ? { testing: 1 } : mode ? { lesson: mode } : {}) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) fail = d.error || 'Не получилось проверить: попробуйте ещё раз';
-      else { res = d; shown = it; made++; D.summary = d.summary; D.today = d.today; SK = null; if (d.lesson) { gate = D.lesson?.stage === 'test' && d.lesson.stage === 'practice'; D.lesson = d.lesson; } }
+      else { res = d; shown = it; made++; D.summary = d.summary; D.today = d.today; SK = null; if (d.prep) D.prep = d.prep; if (d.lesson) { gate = D.lesson?.stage === 'test' && d.lesson.stage === 'practice'; D.lesson = d.lesson; } }
     } catch { fail = 'Нет связи: попробуйте ещё раз'; }
     busy = false; io.render();
     if (res) document.querySelector('.tr-res')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });

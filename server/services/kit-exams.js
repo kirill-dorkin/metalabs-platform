@@ -2,7 +2,9 @@
 // собирался тест… только то, что проходили, и рандомным… 30 вопросов и 2 задания») каждое собирается из тестов уроков, которые
 // группа прошла, и задач на код по их темам; у каждого ученика свой набор (engine/exam.js, sampleLayout). Для страницы теста это
 // обычный банк (engine/exam.js): вход, таймер, проверка, итоги и PDF работают как раньше.
-//   вопросы: тесты уроков (engine/banks/lessons.json; у уроков нового образца — упражнения теста урока с выбором ответа);
+//   вопросы: упражнения тренажёра с выбором ответа по пройденным урокам (28.11 днём, Кирилл: «тест с тренажером и вопросами
+//     с урока — единой системой»; SPEC.md §7.26): тесты уроков входят в них (657 из 665 вопросов), один вопрос — одна запись
+//     (`урок#вопрос`) в тесте урока, тренажёре и тестировании; прежние «урок:вопрос» (утро 28.11) — запасные, для старых попыток;
 //   задачи: задачи на код банков разделов (engine/banks), все уроки которых входят в тестирование или пройдены раньше;
 //   прежний состав (до 28.11) остаётся в банке запасным: старые попытки проверяются как раньше.
 import crypto from 'node:crypto';
@@ -52,28 +54,38 @@ function lessonsOf(P, exam) {
   return { fresh: fresh.filter((l) => P.lessons[l]), again: exam.again.filter((l) => P.lessons[l]) };
 }
 
-// Вопросы теста урока в виде вопроса тестирования: { id: «урок:вопрос», topic: урок, 1 балл, 2 минуты }
-function lessonQuestions(P, lessonId, rule) {
-  const L = P.lessons[lessonId], quiz = loadBank().byId[lessonId], base = { level: 1, points: 1, minutes: rule.questionMin, topic: lessonId };
-  if (quiz) {
-    return quiz.questions.filter((q) => q.type === 'single' || q.type === 'multi').map((q) => ({
-      ...base, id: `${lessonId}:${q.id}`, type: q.type, text: q.text, options: q.options, correct: q.correct, explain: q.explain || '',
-      ...(q.code ? { code: q.code, codeLang: langOf(L.track, q.code) } : {}), skill: L.quiz?.[q.id] || null,
-    }));
-  }
-  // урок нового образца: тест урока — упражнения тренажёра; в тестирование идут те, где выбирают ответ
-  const test = kit.lessonTest(P, L, { minutes: P.lesson.test, seed: L.id }).items.map((id) => P.items[id]);
-  return test.filter((it) => (it.type === 'choice' && Number.isInteger(it.correct)) || (it.type === 'multi' && Array.isArray(it.correct))).map((it) => ({
-    ...base, id: it.id, type: it.type === 'choice' ? 'single' : 'multi', text: it.text, options: it.options, correct: it.correct, explain: it.explain || '',
-    ...(it.code ? { code: it.code, codeLang: langOf(L.track, it.code) } : {}), skill: it.skill,
-  }));
+// Запас вопросов тестирования — упражнения тренажёра с выбором ответа по урокам тестирования (их же даёт режим подготовки в
+// тренажёре, server/services/learn.js). Дополнительные навыки не входят: их проходят не все группы
+const BY_LESSON = new WeakMap();
+const itemsOf = (P, lessonId) => {
+  if (!BY_LESSON.has(P)) { const m = new Map(); for (const it of Object.values(P.items)) m.set(it.lesson, [...(m.get(it.lesson) || []), it]); BY_LESSON.set(P, m); }
+  return BY_LESSON.get(P).get(lessonId) || [];
+};
+const picks = (it) => (it.type === 'choice' && Number.isInteger(it.correct)) || (it.type === 'multi' && Array.isArray(it.correct) && it.correct.length > 0);
+export function poolItems(P, examId) {
+  const exam = P.exams?.[examId];
+  if (!exam) return [];
+  const { fresh, again } = lessonsOf(P, exam);
+  return [...fresh, ...again].flatMap((l) => itemsOf(P, l)).filter((it) => picks(it) && P.skills[it.skill] && !P.skills[it.skill].extra);
+}
+// Упражнение тренажёра в виде вопроса тестирования: { id: «урок#вопрос», topic: урок, 1 балл, 2 минуты }
+const asQuestion = (P, it, rule) => ({
+  level: 1, points: 1, minutes: rule.questionMin, topic: it.lesson, id: it.id, type: it.type === 'choice' ? 'single' : 'multi', text: it.text,
+  options: it.options, correct: it.correct, explain: it.explain || '', ...(it.code ? { code: it.code, codeLang: langOf(P.lessons[it.lesson].track, it.code) } : {}), skill: it.skill,
+});
+// Прежний запас (утро 28.11): вопросы тестов уроков под именами «урок:вопрос» — только чтобы открывались попытки, начатые на нём
+function morningQuestions(P, lessons, rule) {
+  return lessons.flatMap((l) => (loadBank().byId[l]?.questions || []).filter((q) => q.type === 'single' || q.type === 'multi').map((q) => ({
+    level: 1, points: 1, minutes: rule.questionMin, topic: l, id: `${l}:${q.id}`, type: q.type, text: q.text, options: q.options, correct: q.correct,
+    explain: q.explain || '', ...(q.code ? { code: q.code, codeLang: langOf(P.lessons[l].track, q.code) } : {}), skill: P.lessons[l].quiz?.[q.id] || null, reserve: true, retired: true,
+  })));
 }
 
 function build(P, id) {
   const exam = P.exams[id], rule = { ...TESTING, ...(P.testing || {}) };
   const { fresh, again } = lessonsOf(P, exam);
   const scope = new Set([...fresh, ...again]);
-  const questions = [...fresh, ...again].flatMap((l) => lessonQuestions(P, l, rule));
+  const questions = poolItems(P, id).map((it) => asQuestion(P, it, rule));
   // задачи на код: все их уроки (и уроки критериев) пройдены к тестированию — входят в него или идут раньше по карте курса
   const order = new Map(P.roadmap.filter((p) => p.kind === 'lesson').map((p, i) => [p.lesson, i]));
   for (const s of P.stretch || []) s.lessons.forEach((l, i) => order.set(l, (order.get(s.after) ?? 0) + (i + 1) / 100));
@@ -101,20 +113,20 @@ function build(P, id) {
     for (const c of t.checks) if (c.skill) checkSkills[`${t.id}:${c.id}`] = c.skill;
     solutions[t.id] = solution;
   }
-  if (!questions.length) return null; // у тестирования нет тестов уроков: проводить не из чего
-  const old = previous(P, id);
+  if (!questions.length) return null; // у тестирования нет вопросов: проводить не из чего
+  const old = previous(P, id), morning = morningQuestions(P, [...fresh, ...again], rule);
   const skillIds = new Set([...questions.map((q) => q.skill), ...Object.values(checkSkills)].filter(Boolean));
   const topics = [...scope].map((l) => ({ id: l, title: P.lessons[l].title, lesson: P.lessons[l].name }));
   const version = 'lessons-' + crypto.createHash('sha1').update([...questions.map((q) => q.id), ...practice.map((t) => t.id)].join('|')).digest('hex').slice(0, 8);
   const bank = defineExam({
     id, kit: true, block: old.bases[0]?.block || 1, title: exam.title, lessons: scopeLabel(P, exam),
-    about: 'вопросы из тестов пройденных уроков и задачи на код по их темам', tracks: [...new Set([...scope].map((l) => P.lessons[l].track))],
+    about: 'вопросы тренажёра и тестов пройденных уроков и задачи на код по их темам', tracks: [...new Set([...scope].map((l) => P.lessons[l].track))],
     codeLang: old.bases[0]?.codeLang || 'html', version, needs: kit.examNeeds(P, id),
     duration: rule.questions * rule.questionMin + rule.tasks * rule.taskMin,
     sample: { questions: rule.questions, tasks: rule.tasks, questionMin: rule.questionMin, taskMin: rule.taskMin, fresh, again },
-    topics, questions: [...questions, ...old.items.filter((x) => x.type !== 'code')], practice,
+    topics, questions: [...questions, ...morning, ...old.items.filter((x) => x.type !== 'code')], practice,
     skills: { ...Object.assign({}, ...old.bases.map((b) => b.skills)), ...Object.fromEntries([...skillIds].filter((s) => P.skills[s]).map((s) => [s, { title: P.skills[s].title, topic: P.skills[s].lesson }])) },
-    questionSkills: { ...Object.assign({}, ...old.bases.map((b) => b.questionSkills)), ...Object.fromEntries(questions.filter((q) => q.skill).map((q) => [q.id, q.skill])) },
+    questionSkills: { ...Object.assign({}, ...old.bases.map((b) => b.questionSkills)), ...Object.fromEntries([...questions, ...morning].filter((q) => q.skill).map((q) => [q.id, q.skill])) },
     checkSkills: { ...Object.assign({}, ...old.bases.map((b) => b.checkSkills)), ...checkSkills },
     solutions: { ...Object.assign({}, ...old.bases.map((b) => b.solutions)), ...solutions },
   });
