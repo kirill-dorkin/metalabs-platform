@@ -1,0 +1,102 @@
+/*
+  ═══════════════════════════════════════════════════════
+  style.css · стили лендинга
+  ═══════════════════════════════════════════════════════
+  Оформление уже готово. Сегодня пишем шаги 1–6
+  внизу файла, под комментарием каждого шага.
+*/
+
+/* готово: оформление уроков 14–16 */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: "Nunito", sans-serif; line-height: 1.6; color: #1f2d3a; background: #f4f8fb; }
+header { background: #1d5c7a; color: #ffffff; padding: 40px 32px; background-image: url("img/night.svg"); background-size: cover; }
+header h1 { margin: 0 0 12px; }
+nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 10px 16px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.2); }
+nav a { color: #ffffff; text-decoration: none; font-weight: bold; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 32px; }
+section { padding: 24px 0; border-bottom: 1px solid #d6e4ec; }
+article { background: #ffffff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+article h3 { margin: 0 0 4px; }
+dt { font-weight: bold; margin-top: 12px; }
+dd { margin: 4px 0 0 20px; }
+aside { max-width: 860px; margin: 0 auto 32px; padding: 16px 32px; background: #d9eef7; border-radius: 12px; }
+aside ul { height: 96px; margin: 0; padding-left: 20px; overflow: auto; }
+img { max-width: 100%; height: auto; }
+figure { max-width: 420px; margin: 0 0 16px; background: #ffffff; border-radius: 16px; overflow: hidden; }
+figure img { display: block; }
+figcaption { padding: 2px 14px 10px; }
+.closed { opacity: 0.5; }
+
+/* готово: подводки и цены домиков */
+#rooms p { color: #4a5a68; }
+figure .price { margin: 0; padding: 10px 14px 0; font-size: 20px; font-weight: bold; }
+#rooms .closed .price { color: #8a97a3; }
+
+/*
+  ── ШАГ 1 · ПЕРЕМЕННЫЕ ЦВЕТОВ ──
+  Что: заведите в :root три переменные цветов сайта:
+       --sea: #1d5c7a (море), --sky: #d9eef7 (небо)
+       и --sand: #f4f8fb (песок).
+  Как: имя с двух дефисов, потом двоеточие и цвет:
+       :root { --sea: #1d5c7a; … }
+  Проверьте: на странице пока ничего не поменялось.
+             F12 → Elements → строка <html> → Styles:
+             видны три переменные.
+*/
+
+
+/*
+  ── ШАГ 2 · ЦВЕТА БЛОКОВ ИЗ ПЕРЕМЕННЫХ ──
+  Что: фон колонки aside возьмите из --sky, а фон
+       страницы body из --sand.
+  Как: aside { background-color: var(--sky); }
+  Проверьте: страница выглядит как раньше: цвета те
+             же, только теперь из переменных.
+*/
+
+
+/*
+  ── ШАГ 3 · ЗАГОЛОВКИ И ВОПРОСЫ ЦВЕТОМ МОРЯ ──
+  Что: одним правилом h2, dt покрасьте заголовки
+       разделов и вопросы цветом --sea.
+  Проверьте: «О нас», «Домики», «Отзывы» и вопросы
+             в разделе «Вопросы» сине-зелёные.
+*/
+
+
+/*
+  ── ШАГ 4 · МОРЕ ТЕМНЕЕ ──
+  Что: заказчик просит цвет моря темнее. В шаге 1
+       поменяйте значение --sea на #0f3d52.
+       Больше ничего не правьте.
+  Проверьте: темнее стали и заголовки, и вопросы:
+             цвет поменяли в одном месте.
+*/
+
+
+/*
+  ── ШАГ 5 · ПОДВОДКИ РАЗДЕЛОВ ──
+  Что: абзацы, которые лежат прямо в section,
+       крупнее: font-size: 20px. Абзацы в карточках
+       отзывов и цены не трогайте.
+  Подсказка: пробел выберет и абзацы внутри article.
+  Проверьте: «Домики на берегу…», «Три домика и юрта…»
+             и «Что пишут гости…» крупные, а текст
+             отзывов прежнего размера.
+*/
+
+
+/*
+  ── ШАГ 6 · ЦЕНА БЕЗ !IMPORTANT ──
+  Что: цены красные из-за !important в правиле ниже.
+       Из-за него и у закрытой юрты цена красная, а
+       должна быть серой (правило #rooms .closed .price
+       выше). Уберите !important и замените селектор
+       .price на весомее, чем #rooms p.
+  Подсказка: id и класс весомее, чем id и тег.
+  Проверьте: цены домиков красные, а у юрты серая.
+*/
+.price {
+  color: #c0392b !important;
+}

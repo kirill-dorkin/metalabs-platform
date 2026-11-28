@@ -3,10 +3,10 @@
   "track": "html",
   "name": "HTML&CSS #18",
   "title": "Шапка сайта на flex",
-  "cover": {"goals": ["Собрать шапку сайта на flex", "Выровнять один элемент иначе остальных", "Поменять порядок элементов без правки HTML", "Задать элементу стартовую ширину"]},
   "hw": "Шапка лендинга",
-  "draft": true,
   "skills": ["css.layout.header", "css.flex.self", "css.flex.order", "css.flex.basis"],
-  "practice": [],
-  "items": []
+  "deck": "htmlx/18",
+  "practice": ["legacy"],
+  "topics": {"header": ["css.layout.header"], "self": ["css.flex.self"], "order": ["css.flex.order"], "basis": ["css.flex.basis"]},
+  "quiz": {"header-spread": "css.layout.header", "header-line": "css.layout.header", "self-who": "css.flex.self", "self-down": "css.flex.self", "order-first": "css.flex.order", "order-html": "css.flex.order", "basis-shrink": "css.flex.basis", "basis-what": "css.flex.basis"}
 }

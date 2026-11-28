@@ -3,10 +3,10 @@
   "track": "html",
   "name": "HTML&CSS #17",
   "title": "Переменные CSS и порядок в стилях",
-  "cover": {"goals": ["Вынести цвета сайта в переменные", "Выбрать только прямых детей элемента", "Заменить important правилом с понятным весом"]},
   "hw": "Стили лендинга на переменных",
-  "draft": true,
   "skills": ["css.vars", "css.selector.child", "css.important"],
-  "practice": [],
-  "items": []
+  "deck": "htmlx/17",
+  "practice": ["legacy"],
+  "topics": {"vars": ["css.vars"], "child": ["css.selector.child"], "important": ["css.important"]},
+  "quiz": {"vars-take": "css.vars", "vars-where": "css.vars", "vars-why": "css.vars", "child-sign": "css.selector.child", "child-space": "css.selector.child", "child-menu": "css.selector.child", "important-bad": "css.important", "important-fix": "css.important"}
 }

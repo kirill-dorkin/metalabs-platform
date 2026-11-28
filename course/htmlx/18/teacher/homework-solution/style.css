@@ -1,0 +1,81 @@
+/*
+  ═══════════════════════════════════════════════════════
+  style.css · стили мастерской
+  ═══════════════════════════════════════════════════════
+  Оформление уже готово. Сегодня пишем шаги 1–5
+  внизу файла, под комментарием каждого шага.
+*/
+
+/* готово: оформление уроков 14–17 */
+:root { --clay: #a65d36; --cream: #fbf7f2; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: "Lora", serif; line-height: 1.7; color: #2b2233; background-color: var(--cream); }
+header { color: #ffffff; padding: 20px 32px; min-height: 140px; background-color: var(--clay); }
+header h1 { margin: 0; font-size: 26px; }
+nav a { color: #ffffff; margin-right: 16px; }
+.sign { padding: 8px 16px; border-radius: 999px; background-color: #ffffff; color: var(--clay); font-weight: bold; text-decoration: none; }
+main { max-width: 820px; margin: 0 auto; padding: 24px 32px; }
+section { padding: 20px 0; }
+section > p { font-size: 20px; }
+article { background: #ffffff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+article h3 { margin: 0 0 4px; }
+article p { margin: 0; }
+dt { font-weight: bold; margin-top: 10px; }
+dd { margin: 2px 0 0 20px; }
+aside { max-width: 820px; margin: 0 auto 32px; padding: 16px 32px; border-radius: 12px; border: 2px solid #8a4b2a; background-color: rgba(138, 75, 42, 0.12); }
+.full { opacity: 0.5; }
+#classes p { color: #6b5d55; }
+.price { font-size: 20px; font-weight: bold; }
+#classes .price { color: var(--clay); }
+#classes .full .price { color: #a0948c; }
+
+/*
+  ── ШАГ 1 · ШАПКА В РЯД ──
+  Что: шапка header это контейнер: сделайте её flex.
+  Проверьте: логотип, кнопка и меню в один ряд.
+*/
+header {
+  display: flex;
+}
+
+/*
+  ── ШАГ 2 · ПО КРАЯМ И НА ОДНОЙ ЛИНИИ ──
+  Что: свободное место между элементами шапки, все
+       на одной линии по высоте.
+  Проверьте: логотип у левого края, меню у правого.
+*/
+header {
+  justify-content: space-between;
+  align-items: center;
+}
+
+/*
+  ── ШАГ 3 · КНОПКА ПОСЛЕДНЕЙ ──
+  Что: кнопка .sign в разметке стоит после логотипа.
+       HTML не трогайте: в конец её через order.
+  Проверьте: порядок «логотип, меню, кнопка».
+*/
+.sign {
+  order: 1;
+}
+
+/*
+  ── ШАГ 4 · МЕНЮ ВНИЗУ ──
+  Что: меню nav прижмите к нижнему краю шапки.
+  Проверьте: логотип и кнопка по центру, меню внизу.
+*/
+nav {
+  align-self: flex-end;
+}
+
+/*
+  ── ШАГ 5 · ЛОГОТИП НЕ СЖИМАЕТСЯ ──
+  Что: у логотипа .logo стартовая ширина 260px, и
+       сжиматься ему нельзя.
+  Проверьте: сузьте окно: название в одну строку.
+*/
+.logo {
+  flex-basis: 260px;
+  flex-shrink: 0;
+}

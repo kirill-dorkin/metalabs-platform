@@ -3,10 +3,10 @@
   "track": "html",
   "name": "HTML&CSS #21",
   "title": "Адаптив глубже: rem и max-width",
-  "cover": {"goals": ["Задать размеры в rem и процентах", "Написать правило только для узких экранов", "Проверить лендинг на трёх ширинах экрана"]},
   "hw": "Лендинг на любом экране",
-  "draft": true,
   "skills": ["css.units.rem", "css.media.max"],
-  "practice": [],
-  "items": []
+  "deck": "htmlx/21",
+  "practice": ["legacy"],
+  "topics": {"rem": ["css.units.rem"], "max": ["css.media.max"], "widths": ["css.media.max"]},
+  "quiz": {"rem-px": "css.units.rem", "rem-why": "css.units.rem", "rem-percent": "css.units.rem", "max-where": "css.media.max", "max-vs-min": "css.media.max", "max-order": "css.media.max", "widths-how": "css.media.max", "widths-scroll": "css.media.max"}
 }

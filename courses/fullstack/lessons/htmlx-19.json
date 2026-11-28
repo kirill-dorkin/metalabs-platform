@@ -3,10 +3,10 @@
   "track": "html",
   "name": "HTML&CSS #19",
   "title": "Сетка разделов и галерея",
-  "cover": {"goals": ["Разложить страницу по областям сетки", "Выровнять содержимое внутри ячейки", "Подстроить число колонок под ширину экрана", "Собрать галерею на сетке"]},
   "hw": "Галерея лендинга",
-  "draft": true,
   "skills": ["css.grid.areas", "css.grid.place", "css.grid.auto-fit", "css.grid.gallery"],
-  "practice": [],
-  "items": []
+  "deck": "htmlx/19",
+  "practice": ["legacy"],
+  "topics": {"areas": ["css.grid.areas"], "place": ["css.grid.place"], "autofit": ["css.grid.auto-fit"], "gallery": ["css.grid.gallery"]},
+  "quiz": {"areas-row": "css.grid.areas", "areas-typo": "css.grid.areas", "place-where": "css.grid.place", "place-what": "css.grid.place", "autofit-count": "css.grid.auto-fit", "autofit-why": "css.grid.auto-fit", "gallery-cover": "css.grid.gallery", "gallery-what": "css.grid.gallery"}
 }

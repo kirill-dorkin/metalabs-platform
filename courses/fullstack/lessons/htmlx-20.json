@@ -3,10 +3,10 @@
   "track": "html",
   "name": "HTML&CSS #20",
   "title": "Метки, затемнение и окно поверх страницы",
-  "cover": {"goals": ["Поставить метку на карточку", "Показать счётчик на иконке", "Затемнить фото под текстом", "Открыть окно поверх страницы"]},
   "hw": "Окно записи на лендинге",
-  "draft": true,
   "skills": ["css.badge", "css.counter.badge", "css.overlay", "css.modal"],
-  "practice": [],
-  "items": []
+  "deck": "htmlx/20",
+  "practice": ["legacy"],
+  "topics": {"badge": ["css.badge"], "counter": ["css.counter.badge"], "overlay": ["css.overlay"], "modal": ["css.modal"]},
+  "quiz": {"badge-block": "css.badge", "badge-parts": "css.badge", "counter-from": "css.counter.badge", "counter-round": "css.counter.badge", "overlay-fill": "css.overlay", "overlay-why": "css.overlay", "modal-layer": "css.modal", "modal-z": "css.modal"}
 }

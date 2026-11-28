@@ -1,0 +1,42 @@
+{
+  "skills": {
+    "areas": "Области сетки",
+    "place": "В центре ячейки: place-items",
+    "autofit": "Колонки по ширине: auto-fit",
+    "gallery": "Галерея: object-fit"
+  },
+  "questions": [
+    { "id": "areas-row", "skill": "areas", "slide": "areas", "type": "single",
+      "text": "Что описывает одна строка в кавычках в grid-template-areas?",
+      "options": ["Один ряд сетки", "Одну колонку", "Один блок", "Весь сайт"],
+      "correct": 0, "explain": "Каждая строка это ряд, каждое слово в ней колонка." },
+    { "id": "areas-typo", "skill": "areas", "slide": "areas", "type": "single",
+      "text": "В раскладке область названа side, а блоку написали grid-area: sid. Что будет?",
+      "options": ["Блок не встанет в свою область", "Браузер исправит опечатку", "Сетка исчезнет", "Блок займёт всю страницу"],
+      "correct": 0, "explain": "Имена должны совпадать буква в букву." },
+    { "id": "place-where", "skill": "place", "slide": "place", "type": "single",
+      "text": "Где пишут place-items: center, чтобы выровнять содержимое всех ячеек?",
+      "options": ["У контейнера с display: grid", "У каждой ячейки li внутри", "У тега body страницы", "У первой ячейки сетки"],
+      "correct": 0, "explain": "Свойство пишут сетке, действует оно на все ячейки." },
+    { "id": "place-what", "skill": "place", "slide": "place", "type": "single",
+      "text": "Что делает place-items: center у сетки?",
+      "options": ["Ставит содержимое каждой ячейки в её центр", "Ставит всю сетку в центр страницы", "Делает ячейки квадратными", "Убирает промежутки между ячейками"],
+      "correct": 0, "explain": "По обеим осям: по ширине и по высоте ячейки." },
+    { "id": "autofit-count", "skill": "autofit", "slide": "autofit", "type": "single",
+      "text": "Сетка repeat(auto-fit, minmax(200px, 1fr)) без промежутков, ширина блока 450px. Сколько колонок?",
+      "options": ["Две", "Одна", "Три", "Четыре"],
+      "correct": 0, "explain": "Две колонки по 200 помещаются в 450, три уже нет." },
+    { "id": "autofit-why", "skill": "autofit", "slide": "autofit", "type": "single",
+      "text": "Зачем в сетке карточек auto-fit вместо repeat(3, 1fr)?",
+      "options": ["Число колонок само меняется под ширину экрана", "Карточки становятся квадратными", "Сетка работает без display: grid", "Карточки идут в обратном порядке"],
+      "correct": 0, "explain": "auto-fit ставит столько колонок, сколько поместится." },
+    { "id": "gallery-cover", "skill": "gallery", "slide": "gallery", "type": "single",
+      "text": "Картинке задали width: 100% и height: 180px, и она вытянулась. Что добавить?",
+      "options": ["object-fit: cover;", "background-size: cover;", "overflow: auto;", "display: none;"],
+      "correct": 0, "explain": "object-fit решает, как картинка вписывается в заданные размеры." },
+    { "id": "gallery-what", "skill": "gallery", "slide": "gallery", "type": "single",
+      "text": "Что делает object-fit: cover?",
+      "options": ["Заполняет рамку без искажения, лишнее обрезает", "Сжимает картинку целиком с пустыми полосами", "Растягивает картинку как получится", "Скрывает картинку"],
+      "correct": 0, "explain": "cover закрывает всю рамку и сохраняет пропорции." }
+  ]
+}

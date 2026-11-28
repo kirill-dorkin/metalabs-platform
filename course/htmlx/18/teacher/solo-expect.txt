@@ -1,0 +1,4 @@
+шапка: flex · space-between · center
+кнопка: order 1
+логотип: 260px · сжатие: 0
+меню: flex-end

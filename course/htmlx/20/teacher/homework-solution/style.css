@@ -1,0 +1,130 @@
+/*
+  ═══════════════════════════════════════════════════════
+  style.css · стили мастерской
+  ═══════════════════════════════════════════════════════
+  Оформление уже готово. Сегодня пишем шаги 1–5
+  внизу файла, под комментарием каждого шага.
+*/
+
+/* готово: оформление уроков 14–19 */
+:root { --clay: #a65d36; --cream: #fbf7f2; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: "Lora", serif; line-height: 1.7; color: #2b2233; background-color: var(--cream); display: grid; grid-template-columns: 1fr 260px; grid-template-areas: "head head" "main side"; }
+header { grid-area: head; position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; color: #ffffff; padding: 20px 32px; min-height: 140px; background-color: var(--clay); }
+header h1 { margin: 0; font-size: 26px; }
+.logo { flex-basis: 260px; flex-shrink: 0; }
+nav { align-self: flex-end; }
+nav a { color: #ffffff; margin-right: 16px; }
+.sign { order: 1; padding: 8px 16px; border-radius: 999px; background-color: #ffffff; color: var(--clay); font-weight: bold; text-decoration: none; }
+main { grid-area: main; max-width: 820px; margin: 0 auto; padding: 24px 32px; }
+section { padding: 20px 0; }
+section > p { font-size: 20px; }
+article { background: #ffffff; border-radius: 12px; padding: 16px; }
+article h3 { margin: 0 0 4px; }
+article p { margin: 0; }
+dt { font-weight: bold; margin-top: 10px; }
+dd { margin: 2px 0 0 20px; }
+aside { grid-area: side; align-self: start; margin: 24px 32px 24px 0; padding: 16px 24px; border-radius: 12px; border: 2px solid #8a4b2a; background-color: rgba(138, 75, 42, 0.12); }
+.full { opacity: 0.5; }
+#classes p { color: #6b5d55; }
+.price { font-size: 20px; font-weight: bold; }
+#classes .price { color: var(--clay); }
+#classes .full .price { color: #a0948c; }
+.icons { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); place-items: center; }
+.icons li { padding: 8px 16px; border-radius: 999px; background: #ffffff; border: 2px solid var(--clay); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.gallery img { display: block; width: 100%; height: 170px; border-radius: 12px; object-fit: cover; }
+
+/* готово: метка, счётчик, фото с надписью и окно записи (разметка в index.html) */
+.badge { font-size: 13px; color: #2b2233; vertical-align: middle; }
+.sign .count { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background-color: #e0525a; color: #ffffff; font-size: 12px; }
+.hero { display: flex; align-items: flex-end; min-height: 200px; padding: 24px; border-radius: 16px; overflow: hidden; background-image: url("img/vase.svg"); background-size: cover; }
+.hero p { margin: 0; color: #ffffff; font-size: 28px; font-weight: bold; }
+.modal-card { position: relative; width: 320px; max-width: 90%; padding: 24px; border-radius: 16px; background: #ffffff; }
+.modal-card label { display: block; margin-bottom: 12px; }
+.modal-card input { display: block; width: 100%; padding: 8px; }
+.modal-card button { padding: 10px 18px; border: 0; border-radius: 999px; font-weight: bold; }
+.close { position: absolute; top: 8px; right: 14px; color: #2b2233; font-size: 26px; text-decoration: none; }
+.modal-card button { background-color: var(--clay); color: #ffffff; }
+/* окно скрыто, пока не нажали «Записаться» (ссылка #signup); × закрывает */
+.modal:not(:target) { display: none; }
+
+/*
+  ── ШАГ 1 · МЕТКА «НОВИНКА» ──
+  Что: метка .badge в строке с заголовком и с
+       отступами (inline-block), воздух 2px 10px,
+       скругление 999px, фон #f2b84b.
+  Проверьте: у «Тарелки с узором» жёлтая «пилюля».
+*/
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background-color: #f2b84b;
+}
+
+/*
+  ── ШАГ 2 · СЧЁТЧИК МЕСТ ──
+  Что: кнопка .sign это точка отсчёта, кружок
+       .sign .count в её правом верхнем углу:
+       top: -8px, right: -8px.
+  Проверьте: красный кружок с числом 2 на правом
+             верхнем краю кнопки «Записаться».
+*/
+.sign {
+  position: relative;
+}
+.sign .count {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+}
+
+/*
+  ── ШАГ 3 · ЗАТЕМНЕНИЕ ФОТО ──
+  Что: у .hero position: relative, слой .hero .shade
+       поверх на весь блок (absolute, inset: 0) цветом
+       rgba(0, 0, 0, 0.4). Надпись .hero p над слоем.
+  Подсказка: надпись поднимает position: relative.
+  Проверьте: фото темнее, «Лепим по выходным» белая
+             и яркая.
+*/
+.hero {
+  position: relative;
+}
+.hero .shade {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.4);
+}
+.hero p {
+  position: relative;
+}
+
+/*
+  ── ШАГ 4 · ОКНО ЗАПИСИ ──
+  Что: окно .modal это слой на весь экран (fixed,
+       inset: 0) цветом rgba(0, 0, 0, 0.5), карточка
+       по центру (flex, center по обеим осям).
+  Проверьте: нажмите «Записаться»: карточка записи
+             посередине затемнённой страницы.
+*/
+.modal {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/*
+  ── ШАГ 5 · ОКНО ВЫШЕ ШАПКИ ──
+  Что: у шапки z-index: 5. Окну z-index: 10.
+  Проверьте: шапка тоже под затемнением.
+*/
+.modal {
+  z-index: 10;
+}

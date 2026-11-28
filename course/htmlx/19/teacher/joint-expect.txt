@@ -1,0 +1,6 @@
+страница: grid · области: "head head" "main side" "foot foot"
+шапка: head · разделы: main · колонка: side · подвал: foot
+удобства: grid · в ячейке: center
+колонки удобств: repeat(auto-fit, minmax(160px, 1fr))
+галерея: grid · колонки: repeat(3, 1fr) · фото: 6
+фото: cover

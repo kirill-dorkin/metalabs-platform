@@ -1,0 +1,68 @@
+/*
+  ═══════════════════════════════════════════════════════
+  style.css · стили курсов гитары
+  ═══════════════════════════════════════════════════════
+  Оформление уже готово. Сегодня пишем шаги 1–4
+  внизу файла, под комментарием каждого шага.
+*/
+
+/* готово: оформление уроков 14–16 */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: "Rubik", sans-serif; line-height: 1.6; color: #2b2233; background: #faf6f1; }
+header { background: #5b2a86; color: #ffffff; padding: 20px 32px; }
+header h1 { margin: 0 0 8px; }
+nav a { color: #ffffff; margin-right: 16px; }
+main { max-width: 820px; margin: 0 auto; padding: 24px 32px; }
+section { padding: 20px 0; }
+article { background: #ffffff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+article h3 { margin: 0 0 4px; color: #2b2233; }
+dt { font-weight: bold; margin-top: 10px; }
+dd { margin: 2px 0 0 20px; }
+aside { max-width: 820px; margin: 0 auto 32px; padding: 16px 32px; border-radius: 12px; border: 2px solid #5b2a86; background-color: rgba(91, 42, 134, 0.15); }
+.away { opacity: 0.5; }
+
+/* готово: имя преподавателя в отпуске серое */
+#teacher .away h3 { color: #8a8a8a; }
+
+/*
+  ── ШАГ 1 · ПЕРЕМЕННЫЕ ЦВЕТОВ ──
+  Что: в :root две переменные: --violet: #5b2a86
+       (фирменный фиолетовый) и --paper: #faf6f1
+       (цвет бумаги).
+  Проверьте: F12 → Elements → <html> → Styles:
+             видны обе переменные.
+*/
+
+
+/*
+  ── ШАГ 2 · ЦВЕТА ИЗ ПЕРЕМЕННЫХ ──
+  Что: фон шапки header из --violet, фон страницы
+       body из --paper.
+  Проверьте: страница выглядит как раньше, цвета
+             теперь из переменных. Поменяйте --violet
+             на #2f6f4f: шапка зелёная. Верните.
+*/
+
+
+/*
+  ── ШАГ 3 · ПОДВОДКИ РАЗДЕЛОВ ──
+  Что: абзацы, которые лежат прямо в section,
+       крупнее: 18px. Текст в карточках не трогайте.
+  Проверьте: «Первые песни…» и «Занятия ведут…»
+             крупные, текст в карточках прежний.
+*/
+
+
+/*
+  ── ШАГ 4 · ИМЕНА БЕЗ !IMPORTANT ──
+  Что: имена фиолетовые из-за !important ниже. Из-за
+       него и имя Алии фиолетовое, а должно быть серым
+       (правило #teacher .away h3 выше). Уберите
+       !important и напишите селектор весомее, чем
+       article h3.
+  Проверьте: Тимур фиолетовый, Алия серая.
+*/
+h3 {
+  color: #5b2a86 !important;
+}
