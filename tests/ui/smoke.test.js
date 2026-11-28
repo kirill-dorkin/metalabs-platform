@@ -1269,7 +1269,7 @@ ui('урок у преподавателя: внутри список навык
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpEntry .sk-ref")].map((b) => b.dataset.sk)'), ['html.tag', 'html.tag.close', 'html.element', 'html.void', 'html.nesting', 'html.nesting.order', 'html.h1', 'html.attr']);
   await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });
   try {
-    assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
+    assert.ok(await waitFor('innerWidth === 370', 10000), 'узкое окно'); // 28.11: в полном прогоне окну нужно больше 3 секунд
     assert.deepEqual(await evaluate('[document.documentElement.scrollWidth <= innerWidth, Math.min(...[...document.querySelectorAll("#lpSkills details.sk summary")].map((s) => s.getBoundingClientRect().height)) >= 44]'), [true, true]);
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   // связь ведёт на страницу дерева: там навык открыт на своём месте в программе
@@ -1416,20 +1416,46 @@ ui('меню слева: Сегодня · Тесты · Группы · Уче�
   // 21.11 «Ученики» по исследованиям (docs/UX.md §5н): сортировка по колонке («—» всегда внизу), фильтр по группе, вся строка — в карточку
   await open('/teacher/#/students?s=presence&d=asc');
   assert.ok(await waitFor('document.querySelector(".st-table th[aria-sort=ascending]")?.innerText.includes("Присутствие")'), 'видно, по чему отсортировано');
-  const pres = await evaluate('[...document.querySelectorAll(".st-table tbody tr")].map((tr) => { const t = tr.children[2].innerText.trim(); return t === "—" ? null : parseFloat(t); })');
+  const pres = await evaluate('[...document.querySelectorAll(".st-table tbody tr.st-row")].map((tr) => { const t = tr.children[1].innerText.trim(); return t === "—" ? null : parseFloat(t); })');
   const nums = pres.filter((x) => x !== null), firstNull = pres.indexOf(null);
   assert.deepEqual(nums, [...nums].sort((a, b) => a - b), 'присутствие — по возрастанию');
   assert.ok(firstNull === -1 || pres.slice(firstNull).every((x) => x === null), '«—» внизу');
   await open(`/teacher/#/students?g=${g.id}`);
   assert.ok(await waitFor('document.querySelector(".st-table tbody tr")'));
-  assert.deepEqual([...new Set(await evaluate('[...document.querySelectorAll(".st-table .st-group")].map((td) => td.innerText.trim())'))], ['UI ученики'], 'только эта группа');
-  assert.ok(await evaluate(`document.querySelector('.seg a.on[href*="g=${g.id}"]')`), 'выбранная группа видна');
-  await tap(`tr[data-href="#/students/${g.students[0].id}"] .st-group`);
+  assert.equal(await evaluate('document.querySelectorAll(".st-table tbody tr.st-row").length'), 1, 'только эта группа');
+  assert.equal(await evaluate('document.querySelector("#stGroup").value'), g.id, 'выбранная группа видна');
+  await tap(`tr[data-href="#/students/${g.students[0].id}"] td.num`);
   assert.ok(await waitFor(`location.hash === "#/students/${g.students[0].id}"`), 'нажатие на строку — карточка');
   await open('/teacher/#/students');
   assert.ok(await waitFor(`document.querySelector('a[href="#/students/${g.students[0].id}"]')`));
   await tap(`a[href="#/students/${g.students[0].id}"]`);
   assert.ok(await waitFor('/Токтогулов Эрлан/.test(document.querySelector("h1")?.innerText || "")'), 'карточка ученика');
+  assert.deepEqual(errors(), []);
+});
+
+// 28.11 (Кирилл: «страницу Ученики надо доработать, что бы было интуитивно понятно и удобно пользоваться»; docs/UX.md §5з26):
+// на телефоне список помещается без прокрутки вбок; фильтры одной строкой, группа — списком; причина — одной короткой строкой;
+// без «Без анкеты» и без кнопок WhatsApp в строках (написать — в карточке)
+ui('«Ученики»: на телефоне всё помещается, группа — списком, причина коротко, строка — в карточку', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI список', students: 'Бекова Айгерим Маратовна\nСадыков Нурлан', position: 'js/14' });
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 800, deviceScaleFactor: 2, mobile: true });
+  try {
+    await open('/teacher/#/students');
+    assert.ok(await waitFor('innerWidth === 370 && document.querySelector(".st-table tbody tr")', 10000), 'узкое окно');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth && document.querySelector(".st-card").scrollWidth <= document.querySelector(".st-card").clientWidth'), 'без прокрутки вбок');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".st-table thead th")].map((th) => th.innerText.replace(/[↑↓↕]/g, "").trim())'), ['Ученик', 'Присутствие', 'Тесты']);
+    assert.ok(!/Без анкеты|Связь/.test(await evaluate('document.querySelector("main").innerText')), 'нет «Без анкеты» и колонки «Связь»');
+    assert.equal(await evaluate('document.querySelectorAll(".st-table .wa-btn").length'), 0, 'WhatsApp — в карточке, не в строках');
+    assert.ok(await evaluate('[...document.querySelectorAll(".st-why")].every((x) => !x.innerText.includes(":"))'), 'причина — коротко, без списка уроков');
+    assert.ok(await evaluate(`[...document.querySelectorAll(".st-table tbody tr.st-row")].some((tr) => tr.querySelector(".st-sub")?.innerText.includes("UI список"))`), 'группа — под именем');
+    assert.ok(await evaluate('[...document.querySelectorAll(".st-why-row")].every((tr) => tr.previousElementSibling.dataset.href === tr.dataset.href && tr.firstElementChild.colSpan === 3)'), 'причина — своей строкой под учеником, на всю ширину');
+    // группа — списком: выбор меняет адрес; в строках группа уже не повторяется
+    await evaluate(`(() => { const s = document.querySelector("#stGroup"); s.value = "${g.id}"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+    assert.ok(await waitFor(`location.hash.includes("g=${g.id}") && document.querySelectorAll(".st-table tbody tr.st-row").length === 2`), 'только эта группа');
+    assert.ok(await evaluate('[...document.querySelectorAll(".st-sub")].every((x) => !x.innerText.includes("UI список"))'), 'группа выбрана — в строках не повторяется');
+    await tap(`tr[data-href="#/students/${g.students[0].id}"] td.num`);
+    assert.ok(await waitFor(`location.hash === "#/students/${g.students[0].id}"`), 'строка — в карточку');
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   assert.deepEqual(errors(), []);
 });
 
@@ -1632,7 +1658,7 @@ test('«Ученики»: над заголовком таблицы строк�
   await open('/teacher/#/students');
   assert.ok(await waitFor('document.querySelector(".st-table tbody tr")'));
   assert.ok(await evaluate('getComputedStyle(document.querySelector(".st-table th")).boxShadow.includes("-32px")'), 'просвет под панелью закрыт');
-  assert.equal(await evaluate('getComputedStyle(document.querySelector(".st-act")).textAlign'), 'left', 'кнопки WhatsApp — от левого края колонки');
+  assert.equal(await evaluate('document.querySelectorAll(".st-act").length'), 0, '28.11: кнопок WhatsApp в строках нет — написать из карточки');
   // «Сейчас» с «Нужно внимание»: подставляем ответ pickNow через данные страницы нельзя — проверяем вёрстку на самой функции
   const { pickNow } = await import('../../web/app/today.js');
   const g = (id, a) => ({ id, title: id, set: true, schedule: [], current: [], meeting: null, attention: a });

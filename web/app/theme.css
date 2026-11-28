@@ -516,7 +516,8 @@ a.shell-note:hover { background: var(--hover); }
 /* ── 21.11 «Ученики» (docs/UX.md §5н): переключатели фильтров — как панель справа сверху (белая, отступ 4, выбранное — серым фоном,
    угол 8 = 12 − 4); числа — по правому краю, цифры одной ширины (разряды под разрядами); строка подсвечивается под курсором и вся ведёт
    в карточку; заголовки колонок закреплены под верхней панелью при прокрутке (NN/g: «закрепляйте строку заголовков») */
-.st-filters { display: flex; flex-wrap: wrap; gap: 12px; }
+.st-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.st-filters .st-pick { width: auto; height: 46px; min-width: 180px; } /* группа — списком: групп становится больше, ряд кнопок с ними уезжал вбок (28.11, §5з26) */
 .st-page .seg { margin: 0; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
 :root:not(.dark) .st-page .seg { border-color: transparent; box-shadow: var(--shadow-card); }
 .st-page .seg a { height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: calc(var(--r-card) - 4px); font: 500 14px var(--font); color: var(--muted); }
@@ -536,11 +537,19 @@ table.t.st-table th { position: sticky; top: 121px; z-index: 2; background: var(
 .st-name { color: var(--text); text-decoration: none; font-weight: 600; }
 .st-why, .st-sub { display: block; margin-top: 2px; font: 400 13px var(--font); color: var(--muted); }
 .st-why { color: var(--warn); }
-.st-group { white-space: nowrap; color: var(--muted); }
-.st-act { white-space: nowrap; text-align: left; width: 1%; } /* 22.11: «Ученику» всегда в одном месте, есть номер родителя или нет */
+/* причина — своей строкой на всю ширину под учеником (28.11, §5з26): на телефоне имя не сжимается в столбик; пара строк — один ученик */
+table.t.st-table tr.st-has-why td { border-bottom: 0; padding-bottom: 4px; } table.t.st-table tr.st-why-row td { padding-top: 0; }
+.st-table tbody tr.st-why-row { cursor: pointer; } .st-table .st-why-row .st-why { margin: 0; }
+.st-table tbody tr.st-has-why:hover + .st-why-row td, .st-table tbody tr.st-has-why:has(+ .st-why-row:hover) td { background: var(--hover); }
 .wa-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; margin-right: 4px; border-radius: var(--r-ctl); border: 1px solid var(--line); color: var(--text); text-decoration: none; font: 500 13px var(--font); }
 .wa-btn:hover { background: var(--surface); border-color: var(--line-2); }
-@media (max-width: 760px) { table.t.st-table th { position: static; } .st-card { padding: 4px 8px 8px; overflow-x: auto; } .wa-btn span { display: none; } }
+@media (max-width: 760px) {
+  table.t.st-table th { position: static; } .st-card { padding: 4px 8px 8px; }
+  .st-filters .seg, .st-filters .st-pick { width: 100%; } .st-filters .seg { justify-content: space-between; }
+  /* три колонки помещаются в 370: поля ячеек уже, у заголовка без разрядки и без полосы над ним (она закрывает просвет только у закреплённого) */
+  table.t.st-table :is(th, td) { padding-left: 6px; padding-right: 6px; } table.t.st-table :is(th, td):first-child { padding-left: 8px; }
+  table.t.st-table th { box-shadow: 0 1px 0 var(--line); letter-spacing: 0; } .st-table th .sort { gap: 3px; }
+}
 
 /* ── 21.11 шрифты кабинета (Кирилл: «каждую букву обосновать»; таблица ролей — docs/UX.md §5з).
    Замер 15 страниц: было 3 семейства (Manrope, JetBrains Mono, Inter), 6 толщин (400–700 и 550, 650), размеры вне шкалы (11, 13,5, 15, 17, 26,6).
