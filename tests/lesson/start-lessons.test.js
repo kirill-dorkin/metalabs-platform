@@ -30,11 +30,15 @@ test('«Старт» в программе группы: новая группа
     assert.deepEqual([T.kit, T.track, T.n], [true, 'start', 1]);
     assert.ok(T.slides.length > 10 && T.slides[0].type === 'cover');
 
-    // вводные проведены: открываются HTML&CSS #1 и Git #1 (Git, как и раньше, параллельно)
+    // вводные проведены: открывается HTML&CSS #1, Git — после HTML&CSS (28.11, Кирилл по снимку 18 группы: «почему два след урока?»)
     await call('POST', `/api/teacher/groups/${g.data.id}/program`, { done: 'start/01' });
     await call('POST', `/api/teacher/groups/${g.data.id}/program`, { done: 'start/02' });
     p = (await call('GET', `/api/teacher/groups/${g.data.id}/program`)).data;
-    assert.deepEqual(p.current.map((c) => c.id), ['html/01', 'git/01']);
+    assert.deepEqual(p.current.map((c) => c.id), ['html/01'], 'один следующий урок');
+    // HTML&CSS пройден целиком — следующий Git #1, и он один
+    await call('POST', `/api/teacher/groups/${g.data.id}/program`, { track: 'html', count: 13 });
+    p = (await call('GET', `/api/teacher/groups/${g.data.id}/program`)).data;
+    assert.deepEqual(p.current.map((c) => c.id), ['git/01'], 'после HTML&CSS — Git');
 
     // группа, которая начала до вводных занятий: место задано раньше, отметок «Старт» у неё нет (как у групп на сайте)
     const old = (await call('POST', '/api/teacher/groups', { title: 'Старая', students: 'Беков Тимур', position: 'js/10' })).data;

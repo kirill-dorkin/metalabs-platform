@@ -66,7 +66,9 @@ test('программа группы: место задаётся один ра
     for (let t = MIN; t <= 10 * MIN; t += MIN) await att.teacherSeen(room12, '10.0.0.1', t1 + t);
     await att.teacherStop(room12, t1 + 10 * MIN);
     p = (await call('GET', `/api/teacher/groups/${g2.id}/program`)).data;
-    assert.deepEqual(p.current.map((c) => c.id).sort(), ['git/01', 'html/12'], 'HTML и Git первого блока идут параллельно');
+    // 28.11 (Кирилл по снимку 18 группы: «почему два след урока?»): Git после HTML&CSS, как шли группы на деле — следующий один
+    assert.deepEqual(p.current.map((c) => c.id), ['html/12'], 'у группы один следующий урок: Git ждёт конца HTML&CSS');
+    assert.equal(p.tracks.find((t) => t.id === 'git').status, 'locked');
 
     // «провели без трансляции» — только следующий урок
     r = await call('POST', `/api/teacher/groups/${g2.id}/program`, { done: 'html/13' });

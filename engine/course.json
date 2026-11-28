@@ -124,7 +124,7 @@
    "prefix": "Git",
    "color": "#c084fc",
    "after": [
-    "start"
+    "html"
    ],
    "lessons": [
     {
