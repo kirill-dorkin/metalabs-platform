@@ -3120,3 +3120,35 @@ ui('повторение после тестирования: слабые на�
   assert.ok(await waitFor(`(() => { const s = document.querySelector(".slide.active"); return !!s && /Элемент: 0% верных/.test(s.innerText.replace(/\\s+/g, " ")) && s.scrollWidth <= s.clientWidth + 2; })()`), 'слайд навыка: название и процент группы, не обрезан');
   assert.deepEqual(errors(), []);
 });
+
+// 28.11 (Кирилл: «Что бы практикой не были статичные архивы, а всё было гибко динамично»; SPEC.md §7.27): практика урока в браузере.
+// Заготовка из архива в редакторе, консоль и страница обновляются сами после правки, «Проверить» — та же автопроверка, что у архива:
+// сделанный шаг получает ✓, у первого несделанного сказано, что не совпало. На телефоне «Проверить» видна на любой вкладке
+test('практика в браузере: правка сразу видна, «Проверить» отмечает сделанный шаг; на телефоне три вкладки', { skip: !CHROME && 'нет Chrome' }, async () => {
+  await open('/practice/?l=js/16&p=joint', { teacher: false });
+  await evaluate('localStorage.clear()');
+  await open('/practice/?l=js/16&p=joint', { teacher: false });
+  assert.ok(await waitFor('document.querySelectorAll(".pr-step").length >= 5 && !document.querySelector("#check").disabled'), 'шаги задания и кнопка');
+  assert.match(await evaluate('document.querySelector("#title").innerText'), /^Корзина кофейни$/i);
+  assert.ok(await evaluate('/ШАГ 1/.test(document.querySelector("#editor").value)'), 'в редакторе заготовка с ТЗ');
+  assert.equal(await evaluate('document.querySelector("#zip").getAttribute("href")'), '/js/16/materials/joint.zip', 'архив остаётся запасным');
+  await evaluate(`(() => { const ed = document.querySelector('#editor'); ed.value = ed.value.replace('// Проверка: 3\\n', '// Проверка: 3\\nconst buyButtons = document.querySelectorAll(".buy");\\nconsole.log(buyButtons.length);\\n'); ed.dispatchEvent(new Event('input')); })()`);
+  assert.ok(await waitFor('document.querySelector("#console").innerText.trim() === "3"', 6000), 'консоль страницы ученика обновилась сама');
+  await tap('#check');
+  assert.ok(await waitFor('/1 из \\d+ шагов сделано/.test(document.querySelector("#res").innerText)', 10000), 'проверка прошла');
+  assert.ok(await evaluate('document.querySelector(\'.pr-step[data-n="1"]\').classList.contains("pr-ok")'), 'шаг 1 отмечен');
+  assert.match(await evaluate('document.querySelector("#res").innerText'), /Шаг 2/, 'у первого несделанного шага сказано, что не совпало');
+  assert.match(await evaluate('document.querySelector("#check").innerText'), /через \d+ с/, 'следующая проверка не раньше чем через 30 секунд');
+  assert.ok(await evaluate('/buyButtons/.test(JSON.parse(localStorage.getItem("ml-practice:js/16:joint")).files["script.js"])'), 'сделанное сохранено в браузере');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 760, deviceScaleFactor: 2, mobile: true });
+  try {
+    assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
+    await tap('[data-tab="code"]');
+    assert.ok(await waitFor('getComputedStyle(document.querySelector(".pr-code")).display !== "none" && getComputedStyle(document.querySelector(".pr-task")).display === "none"'), 'вкладка «Код»');
+    const vis = '(() => { const b = document.querySelector("#check").getBoundingClientRect(); return b.height >= 44 && b.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth; })()';
+    assert.ok(await evaluate(vis), '«Проверить» видна на вкладке «Код», вбок ничего не уходит');
+    await tap('[data-tab="out"]');
+    assert.ok(await evaluate(vis), '…и на вкладке «Результат»');
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  assert.deepEqual(errors(), []);
+});

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101115">
+  <meta name="robots" content="noindex">
+  <title>Практика · MetaLabs</title>
+  <link rel="icon" href="/app/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app/shell.css">
+  <link rel="stylesheet" href="/practice/practice.css">
+</head>
+<body>
+  <!-- Практика урока в браузере (SPEC.md §7.27, docs/UX.md §5з30): /practice/?l=js/12&p=joint[&code=трансляция][&me=1]
+       Слева шаги ТЗ, в середине файлы заготовки, справа страница и консоль; «Проверить» — та же автопроверка, что у архива -->
+  <header class="pr-top">
+    <div class="pr-head">
+      <div class="pr-kicker" id="kicker">MetaLabs</div>
+      <h1 id="title">Практика</h1>
+    </div>
+    <div class="pr-acts">
+      <a class="pr-btn" id="zip" href="#" download>↓ Архив для VS Code</a>
+      <button type="button" class="pr-btn" id="reset">Начать заново</button>
+    </div>
+  </header>
+  <nav class="pr-tabs" aria-label="Части страницы">
+    <button type="button" data-tab="task" aria-pressed="true">Задание</button>
+    <button type="button" data-tab="code" aria-pressed="false">Код</button>
+    <button type="button" data-tab="out" aria-pressed="false">Результат</button>
+  </nav>
+  <main class="pr-main" id="main" data-tab="task">
+    <section class="pr-task" aria-label="Шаги задания">
+      <ol class="pr-steps" id="steps"><li class="pr-wait">Загружаю задание…</li></ol>
+    </section>
+    <!-- «Проверить» видна на любой вкладке телефона: под шагами на компьютере, внизу экрана на телефоне -->
+    <div class="pr-check">
+      <div class="pr-res" id="res" aria-live="polite"></div>
+      <button type="button" class="pr-primary" id="check" disabled>Проверить</button>
+    </div>
+    <section class="pr-code" aria-label="Файлы">
+      <div class="pr-files" id="files" role="tablist"></div>
+      <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Код файла"></textarea>
+    </section>
+    <section class="pr-out" aria-label="Результат">
+      <div class="pr-pane-head"><span id="pageName">Страница</span><button type="button" class="pr-link" id="rerun">↻ Запустить заново</button></div>
+      <iframe id="view" title="Ваша страница" sandbox="allow-scripts allow-modals allow-forms"></iframe>
+      <div class="pr-pane-head"><span>Консоль</span><button type="button" class="pr-link" id="clear">Очистить</button></div>
+      <pre class="pr-console" id="console"></pre>
+    </section>
+  </main>
+  <script type="module" src="/practice/practice.js"></script>
+</body>
+</html>
