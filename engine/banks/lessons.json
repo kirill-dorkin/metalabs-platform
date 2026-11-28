@@ -583,7 +583,7 @@
       "<link rel=\"stylesheet\" href=\"style.css\"> в head",
       "<style src=\"style.css\"> в самом body",
       "<link href=\"style.css\"> без rel",
-      "<script src=\"style.css\">"
+      "<a href=\"style.css\"> в head"
      ],
      "correct": 0,
      "explain": "link с rel=\"stylesheet\" — в head. href — относительный путь, как у картинок."
@@ -5294,7 +5294,7 @@
     {
      "id": "includes",
      "skill": "search",
-     "slide": 15,
+     "slide": 16,
      "type": "single",
      "text": "Что выведет код?",
      "code": "console.log([1, 2, 3].includes(\"2\"));",
@@ -5310,7 +5310,7 @@
     {
      "id": "join",
      "skill": "search",
-     "slide": 15,
+     "slide": 16,
      "type": "single",
      "text": "Что выведет код?",
      "code": "const menu = [\"Кофе\", \"Чай\"];\nconsole.log(menu.join(\", \"));",
@@ -5326,7 +5326,7 @@
     {
      "id": "split",
      "skill": "search",
-     "slide": 15,
+     "slide": 16,
      "type": "single",
      "text": "Что вернёт `\"Рок, Поп, Джаз\".split(\", \")`?",
      "options": [
@@ -5341,7 +5341,7 @@
     {
      "id": "const",
      "skill": "const",
-     "slide": 17,
+     "slide": 18,
      "type": "multi",
      "text": "`const list = [\"хлеб\"];` Что можно сделать без ошибки? Выберите все верные.",
      "options": [

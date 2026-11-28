@@ -8,7 +8,7 @@
   "questions": [
     { "id": "link", "skill": "connect", "slide": "connect", "type": "single",
       "text": "Как подключить файл style.css, который лежит рядом с index.html?",
-      "options": ["<link rel=\"stylesheet\" href=\"style.css\"> в head", "<style src=\"style.css\"> в самом body", "<link href=\"style.css\"> без rel", "<script src=\"style.css\">"],
+      "options": ["<link rel=\"stylesheet\" href=\"style.css\"> в head", "<style src=\"style.css\"> в самом body", "<link href=\"style.css\"> без rel", "<a href=\"style.css\"> в head"],
       "correct": 0, "explain": "link с rel=\"stylesheet\" — в head. href — относительный путь, как у картинок." },
     { "id": "parts", "skill": "rule", "slide": "rule", "type": "single",
       "text": "В правиле p { color: #333; } что такое color?",
