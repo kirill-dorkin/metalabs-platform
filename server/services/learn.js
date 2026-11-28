@@ -408,17 +408,48 @@ export async function reviewPlan(groupId, examId, part = 1, now = Date.now()) {
   return { ...plan, group: group.title, source: wrote ? 'exam' : 'answers', wrote, students: group.students.length, presentation: { ...plan.presentation, blocks: plan.presentation.blocks.map(named) }, later: plan.later.map(named) };
 }
 
-// Презентация урока повторения (страница /kit/?review=t1&g=группа&part=2): слабые навыки группы с процентами, вопросы и слайды
-// карточек навыков. Своей прежней презентации у неё нет: все слайды собирает движок. Нечего повторять: null
-export async function reviewDeckScript(groupId, examId, part) {
+// Презентация урока повторения (страница /kit/?review=t1&g=группа&part=2): слабые навыки группы с процентами; по каждому
+// навыку вопрос, слайды темы из самого урока и его действие класса (engine/kit/review.js, reviewDeck). Слайды уроков лежат в их
+// файлах презентаций: файлы подключаются здесь же, каждый в свою переменную, данные их видов (guess, scene, belt…) получают
+// имя «урок:вид», чтобы два урока не путались. Свой вид урока (views) берётся, только если имя вида не занято другим уроком.
+// Нечего повторять: null. base: адрес сайта, с ним у слайда практики код для камеры телефона
+export async function reviewDeckScript(groupId, examId, part, base = '') {
   const P = await pack(), plan = await reviewPlan(groupId, examId, part);
-  if (!plan.presentation.blocks.length) return null;
-  const d = kit.reviewDeck(P, plan);
-  return `;(() => { // урок повторения после ${examId}, собран движком-конструктором
+  return plan.presentation.blocks.length ? reviewScriptOf(P, plan, base) : null;
+}
+// Текст презентации повторения по готовому плану (отдельно от базы: его же проверяет тест в браузере)
+export function reviewScriptOf(P, plan, base = '') {
+  const examId = plan.exam.id, d = kit.reviewDeck(P, plan);
+  if (base) for (const x of d.slides) if (x.slide?.go && /^\/me\//.test(x.slide.go[1])) { const q = qrcode(0, 'M'); q.addData(base + x.slide.go[1]); q.make(); x.slide.qr = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); }
+  const decks = [...new Set(d.slides.filter((x) => x.ref).map((x) => x.ref.deck))].filter((id) => lessonSource(id, 'full') != null);
+  const sources = decks.map((id) => `;(() => { const keep = window.LESSON; window.LESSON = undefined;\n${lessonSource(id, 'full')}\n;(window.ML_REVIEW_SRC = window.ML_REVIEW_SRC || {})[${JSON.stringify(id)}] = window.LESSON; window.LESSON = keep; })();`).join('\n');
+  return `${sources}
+;(() => { // урок повторения после ${examId}, собран движком-конструктором
   const D = ${JSON.stringify(d)};
-  const L = window.LESSON = { views: {}, practice: {}, glossary: [], summary: [] };
-  L.slides = D.slides.map((x) => (x.cover ? { type: 'cover' } : x.end ? { type: 'end' } : x.slide));
+  const SRC = window.ML_REVIEW_SRC || {};
+  const L = window.LESSON = { views: {}, actions: {}, practice: {}, glossary: [], summary: [] };
+  const STORES = ['guess', 'scene', 'compile', 'run', 'memory', 'tree', 'dom', 'page', 'play', 'belt', 'lab'];
+  const gist = {};
+  const take = (r, minutes) => {
+    const S = SRC[r.deck], s = S && S.slides && S.slides[r.at];
+    if (!s) return null;
+    const out = Object.assign({}, s, { minutes }, r.tag ? { tag: r.tag } : null);
+    if (S.views && S.views[s.type]) {
+      if (L.views[s.type] && L.views[s.type] !== S.views[s.type]) return null;
+      L.views[s.type] = S.views[s.type]; Object.assign(L.actions, S.actions || {});
+    } else if (s.demo || STORES.includes(s.type)) {
+      const demo = s.demo || 'main', key = r.deck + ':' + demo;
+      let moved = false;
+      for (const k of STORES) if (S[k] && S[k][demo]) { (L[k] = L[k] || {})[key] = S[k][demo]; moved = true; }
+      if (moved) out.demo = key;
+    }
+    const goal = s.id && S.cover && (S.cover.goals || []).find((g) => Array.isArray(g) && g[1] === s.id && g[2]);
+    if (goal && !gist[r.skill]) gist[r.skill] = goal[2];
+    return out;
+  };
+  L.slides = D.slides.map((x) => (x.cover ? { type: 'cover' } : x.end ? { type: 'end' } : x.ref ? take(x.ref, x.minutes) : x.slide)).filter(Boolean);
   Object.assign(L, D.meta, { kit: true });
+  L.end = Object.assign({}, L.end, { items: L.end.items.map((it, i) => [it[0], gist[D.skills[i]] || it[1]]) });
 })();`;
 }
 

@@ -1,0 +1,5 @@
+метка «Новинка»: inline-block · скругление: 999px · фон: #f2b84b
+кнопка: relative · кружок: absolute · top -8px · right -8px
+фото: relative · слой: absolute · на весь блок: да · цвет: rgba(0, 0, 0, 0.4) · надпись: relative
+окно: fixed · на весь экран: да · flex · по центру: center center
+окно: z-index 10 · шапка: z-index 5

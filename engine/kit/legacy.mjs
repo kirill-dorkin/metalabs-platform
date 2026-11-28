@@ -54,7 +54,8 @@ export function legacyLesson(root, id, name) {
     const action = ACTION.has(s.type);
     const role = s.section === 'Разминка' ? 'recall' : SUM.has(s.type) ? 'sum' : s.type === 'bugs' ? 'fix'
       : action ? (i < firstExplain || explains(slides[i + 1]) ? 'hook' : 'check') : TALK.has(s.type) ? 'model' : 'demo';
-    const must = !(SUM.has(s.type) || s.type === 'bugs' || (action && i > firstExplain && AFTER.test(s.section || '')));
+    // optional: true — слайд показывается, только если в 40 минутах объяснения осталось время (второе действие темы, лишний показ)
+    const must = !(s.optional || SUM.has(s.type) || s.type === 'bugs' || (action && i > firstExplain && AFTER.test(s.section || '')));
     scenes.push({ id: seen.get(tag) > 1 ? `${tag}#${seen.get(tag)}` : tag, at: i, ...(s.section ? { section: s.section } : {}), type: s.type, role, minutes: Number(s.minutes) || 0, must, skills: [...link[i]], title: plain(s.title || s.question || s.section) });
   });
 

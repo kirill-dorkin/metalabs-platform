@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Турбаза Берег · Иссык-Куль</title>
+  <link rel="icon" href="img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!--
+    ═══════════════════════════════════════════════════════
+    HTML&CSS #25 · Проект · Лендинг целиком
+    ═══════════════════════════════════════════════════════
+    Все разделы лендинга уже есть. Сегодня собираем его
+    целиком перед публикацией: подвал с контактами, меню
+    ко всем разделам, проверка на телефоне и по списку.
+    Шаги 1, 2 и 4 в этом файле, шаг 3 в style.css.
+    После шага: Ctrl+S → F5 → сверить по «Проверьте:».
+  -->
+
+
+  <header>
+    <h1 class="logo">Турбаза Берег</h1>
+    <a class="book" href="#book">Забронировать</a>
+    <nav>
+      <ul>
+        <li><a href="#about">О нас</a></li>
+        <li><a href="#rooms">Домики</a></li>
+        <li><a href="#reviews">Отзывы</a></li>
+        <li><a href="#faq">Вопросы</a></li>
+        <!--
+          ── ШАГ 2 · МЕНЮ КО ВСЕМ РАЗДЕЛАМ ──
+          Что: нажмите каждую ссылку меню: одна никуда не
+               ведёт, исправьте её href по id раздела. Здесь
+               добавьте ссылку «Контакты» на подвал (#contacts).
+          Проверьте: каждая из пяти ссылок меню прокручивает
+                     страницу к своему разделу.
+        -->
+        <li><a href="#contacts">Контакты</a></li>
+      </ul>
+    </nav>
+    <a class="fav" href="#rooms" aria-label="Избранное: 2 домика">♡<span class="count">2</span></a>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div class="shade"></div>
+      <p>Отдых у воды с июня по сентябрь</p>
+    </div>
+
+    <section id="about">
+      <h2>О нас</h2>
+      <p>Домики на берегу Иссык-Куля, 50 метров до воды.</p>
+      <img src="img/lake.svg" alt="Озеро Иссык-Куль" width="600" height="400">
+    </section>
+
+    <section id="rooms">
+      <h2>Домики</h2>
+      <p>Три домика и юрта, в каждом свой выход к воде.</p>
+      <figure>
+        <img src="img/house.svg" alt="Домик у воды" width="600" height="400">
+        <p class="price">от 3 500 сом <span class="badge">Хит</span></p>
+        <figcaption>Домик у воды · 4 места</figcaption>
+      </figure>
+      <figure>
+        <img src="img/garden.svg" alt="Домик в саду" width="600" height="400">
+        <p class="price">от 2 800 сом <span class="badge">Новый</span></p>
+        <figcaption>Домик в саду · 2 места</figcaption>
+      </figure>
+      <figure class="closed">
+        <img src="img/yurt.svg" alt="Юрта" width="600" height="400">
+        <p class="price">от 2 000 сом</p>
+        <figcaption>Юрта · 6 мест · закрыта до июня</figcaption>
+      </figure>
+    </section>
+
+    <section id="perks">
+      <h2>Удобства</h2>
+      <p>Всё на территории, без доплаты.</p>
+      <ul class="perks">
+        <li>Баня</li>
+        <li>Лодки</li>
+        <li>Мангал</li>
+        <li>Wi-Fi</li>
+        <li>Парковка</li>
+        <li>Детская площадка</li>
+      </ul>
+    </section>
+
+    <section id="photos">
+      <h2>Фото</h2>
+      <p>Так выглядит отдых у нас летом.</p>
+      <div class="gallery">
+        <img src="img/beach.svg" alt="Пляж у турбазы" width="600" height="400">
+        <img src="img/boat.svg" alt="Лодка на озере" width="600" height="400">
+        <img src="img/fire.svg" alt="Костёр вечером" width="600" height="400">
+        <img src="img/sunset.svg" alt="Закат над водой" width="600" height="400">
+        <img src="img/mountains.svg" alt="Горы за озером" width="600" height="400">
+        <img src="img/pier.svg" alt="Причал" width="600" height="400">
+      </div>
+    </section>
+
+    <section id="reviews">
+      <h2>Отзывы</h2>
+      <p>Что пишут гости после отдыха.</p>
+      <article>
+        <h3>Айгерим</h3>
+        <p>Чистая вода и тишина.</p>
+      </article>
+      <article>
+        <h3>Бакыт</h3>
+        <p>Дети не хотели уезжать.</p>
+      </article>
+    </section>
+
+    <section id="faq">
+      <h2>Вопросы</h2>
+      <dl>
+        <dt>Можно с собакой?</dt>
+        <dd>Да, в домиках в саду.</dd>
+        <dt>Есть ли завтрак?</dt>
+        <dd>Да, с 8:00 до 10:00.</dd>
+        <dt>Как добраться?</dt>
+        <dd>Маршрутка из Бишкека до Чолпон-Аты.</dd>
+        <dt>Сколько стоит ночь?</dt>
+        <dd>Дети &lt; 5 лет живут бесплатно, взрослый 1&nbsp;500 сом, домик целиком 3&nbsp;000 сом.</dd>
+      </dl>
+    </section>
+  </main>
+
+  <aside>
+    <h2>Сегодня на озере</h2>
+    <p>Вода +21°, ветер слабый. Прогноз на неделю:</p>
+    <ul>
+      <li>Пн · +24°, солнце</li>
+      <li>Вт · +23°, солнце</li>
+      <li>Ср · +20°, облачно</li>
+      <li>Чт · +19°, дождь</li>
+      <li>Пт · +22°, солнце</li>
+      <li>Сб · +25°, солнце</li>
+      <li>Вс · +24°, ветер</li>
+    </ul>
+  </aside>
+
+  <!--
+    ── ШАГ 1 · ПОДВАЛ С КОНТАКТАМИ ──
+    Что: у подвала ниже id="contacts". Телефон отдельной
+         строкой и ссылкой «позвонить», последней строкой
+         «© 2027 Турбаза «Берег»».
+    Как: <footer id="___">
+           <p>Турбаза Берег · Чолпон-Ата, Иссык-Куль</p>
+           <p><a href="___:+996555123456">+996 555 12-34-56</a></p>
+           <p>&copy; 2027 Турбаза «Берег»</p>
+         </footer>
+    Проверьте: внизу три строки; на телефоне нажатие на
+               номер предлагает позвонить.
+  -->
+  <footer id="contacts">
+    <p>Турбаза Берег · Чолпон-Ата, Иссык-Куль</p>
+    <p><a href="tel:+996555123456">+996 555 12-34-56</a></p>
+    <p>&copy; 2027 Турбаза «Берег»</p>
+  </footer>
+
+  <div class="modal" id="book">
+    <form class="modal-card" action="thanks.html">
+      <a class="close" href="#" aria-label="Закрыть">×</a>
+      <h2>Бронь домика</h2>
+      <label>Имя <input type="text" name="name" required minlength="2"></label>
+      <label>Телефон, 9 цифр <input type="tel" name="phone" placeholder="700123456"
+             required pattern="[0-9]{9}"></label>
+      <fieldset>
+        <legend>Даты заезда</legend>
+        <label>Заезд <input type="date" name="from"></label>
+        <label>Выезд <input type="date" name="to"></label>
+      </fieldset>
+      <label>Пожелания <textarea name="wishes" rows="4" maxlength="300"></textarea></label>
+      <label>Промокод (с июня) <input type="text" name="promo" disabled></label>
+      <button type="submit">Отправить</button>
+    </form>
+  </div>
+  <!--
+    ── ШАГ 4 · СПИСОК ПРОВЕРКИ ──
+    Что: пройдите список и исправьте, что не выполнено:
+         □ у каждой картинки есть alt (одной не хватает);
+         □ форма не уходит с пустым телефоном;
+         □ валидатор: No errors or warnings to show;
+         □ на 375px нет прокрутки вбок (шаг 3).
+    Проверьте: каждый пункт по-настоящему: отправьте
+               форму с пустым телефоном, наведите на
+               картинки в F12, вставьте код в валидатор.
+  -->
+</body>
+</html>

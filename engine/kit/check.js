@@ -208,6 +208,7 @@ export function check(source, { run } = {}) {
     }
   }
   const tagsOf = (ids) => [...ids].flatMap((id) => skillById.get(id)?.tags || []).map((t) => String(t).toLowerCase());
+  const courseTags = new Set(tagsOf(skillById.keys())); // все теги, которые вводит курс: чего здесь нет, того нет и в уроках (выдуманный неверный вариант)
   const closure = (id, got = new Set()) => { if (got.has(id)) return got; got.add(id); for (const n of skillById.get(id)?.needs || []) closure(n, got); return got; };
   const named = (id) => `«${skillById.get(id)?.title || id}»`;
   // Термины-слова (docs/STANDARD.md, 2.3): слово записано у навыка, который его вводит. Ищется с начала слова, без учёта регистра:
@@ -305,7 +306,13 @@ export function check(source, { run } = {}) {
       // всё по навыкам: в коде упражнения только введённые теги; написать сам ученик может то, что показано в задании или вводит навык упражнения
       // язык упражнения без своего "lang" это язык блока (tracks[].lang): в блоке TypeScript запись <Product> это тип, а не тег
       if (!l.legacy && !skillById.get(it.skill)?.legacy && (it.lang || trackLang || 'html') === 'html') {
-        for (const tag of unknown(textOf(it, ITEM_SERVICE))) soft(w, `тег <${tag}> ${NOT_YET}`);
+        // нарочно неверный вариант (лишнее в пропуске, неверный ответ выбора) может быть выдуманным тегом (<phone> вместо tel:):
+        // его нет ни в одном навыке курса — не ругаемся; настоящий, но ещё не пройденный тег в неверном варианте — по-прежнему замечание
+        const right = new Set([].concat(it.correct ?? []));
+        const isDecoy = (i) => it.type === 'choice' && Array.isArray(it.options) && !right.has(i);
+        const shown = textOf({ ...it, extra: undefined, options: (it.options || []).filter((_, i) => !isDecoy(i)) }, ITEM_SERVICE);
+        const decoys = [it.extra, (it.options || []).filter((_, i) => isDecoy(i))];
+        for (const tag of new Set([...unknown(shown), ...unknown(decoys).filter((t) => courseTags.has(t))])) soft(w, `тег <${tag}> ${NOT_YET}`);
         for (const [word, id] of early(textOf(it, ITEM_SERVICE), learnt)) soft(w, `слово «${word}…» ещё не ввели: ${whose(id)}`);
         if (it.type === 'write') {
           const own = new Set([...aliasWords, ...tagsOf(closure(it.skill)), ...tagsIn([it.text, it.code, it.before, it.after, it.given])]);

@@ -1,0 +1,1 @@
+window.LESSON = {"track":"html","n":22,"title":"Анимации","materials":{"joint":{"title":"Практика: живой лендинг турбазы «Берег»","files":["index.html","style.css","img/"]},"solo":{"title":"Дополнительно: курсы гитары «Аккорд»","files":["index.html","style.css"]},"homework":{"title":"Домашнее задание: живой лендинг мастерской","files":["index.html","style.css"]}}};

@@ -150,9 +150,10 @@ test('урок повторения: слабые навыки от самого
   });
   assert.deepEqual(r.presentation.blocks.map((b) => [b.skill, b.percent]), [['tea.water', 30], ['tea.brew', 60]]);
   const water = r.presentation.blocks[0];
-  assert.deepEqual(water.scenes.map((s) => s.kind + ':' + (s.item || s.scene)), ['item:tea/01#w2', 'scene:water', 'item:tea/01#w1'], 'первым вопрос, где ошибались чаще всего');
-  assert.equal(water.minutes, 14);
-  assert.deepEqual(r.test.items, ['tea/01#w3'], 'в тесте другие вопросы, не те, что были на экране');
+  // 28.11 (уровень TypeScript #1): вопрос до, тема урока, действие класса из того же урока; второй вопрос, только если своего действия нет
+  assert.deepEqual(water.scenes.map((s) => s.kind + ':' + (s.item || s.scene)), ['item:tea/01#w2', 'scene:water', 'scene:water-check'], 'первым вопрос, где ошибались чаще всего, потом тема и действие из урока');
+  assert.equal(water.minutes, 14, 'слайд с процентом 1 + вопрос 4 + тема 6 + действие 3');
+  assert.deepEqual(r.test.items, ['tea/01#w1', 'tea/02#b1'], 'в тесте другие вопросы, не те, что были на экране: по одному на каждый навык');
   assert.deepEqual(r.practice.personal, { u1: ['tea/02#b2'], u2: [] }, 'практика личная: по ошибкам ученика');
   assert.equal(r.timeline.ok, true);
   assert.equal(r.reserve, null);
@@ -160,7 +161,7 @@ test('урок повторения: слабые навыки от самого
 });
 
 test('урок повторения: не поместилось то, что не сдало больше половины группы → нужен резервный урок', () => {
-  const r = reviewPlan(withExtra(), 't1', { results: { 'tea.water': { n: 10, ok: 3 }, 'tea.brew': { n: 10, ok: 2 } }, pace: 5 });
+  const r = reviewPlan(withExtra(), 't1', { results: { 'tea.water': { n: 10, ok: 3 }, 'tea.brew': { n: 10, ok: 2 } }, pace: 3 });
   assert.deepEqual(r.presentation.blocks.map((b) => b.skill), ['tea.water']);
   assert.deepEqual(r.later.map((b) => b.skill), ['tea.brew']);
   assert.deepEqual(r.reserve.skills, ['tea.brew']);

@@ -1,0 +1,244 @@
+// Практика урока в браузере (SPEC.md §7.27; 28.11, Кирилл: «Что бы практикой не были статичные архивы, а всё было гибко динамично»).
+// Заготовка та же, что в архиве (/<урок>/materials/<часть>/…, ТЗ в комментариях). Код ученика: HTML, CSS и JavaScript работают
+// в его браузере в рамке sandbox без allow-same-origin (у кода нет доступа к сайту, входу и кабинету); TypeScript браузер не
+// понимает, его вывод приходит с проверкой из песочницы сервера. «Проверить» — та же автопроверка, что у архива: шаги ✓ / ✗,
+// у первого несделанного что не совпало, подробная подсказка после трёх попыток; решения нет.
+const q = new URLSearchParams(location.search);
+const LESSON = (q.get('l') || '').replace(/[^a-z0-9/]/gi, '');
+const PART = ['joint', 'solo', 'homework'].includes(q.get('p')) ? q.get('p') : 'joint';
+const LIVE = (q.get('code') || '').replace(/[^\w-]/g, '');
+const FROM_CABINET = q.get('me') === '1'; // открыто из кабинета ученика: попытка записывается за ним по его ссылке
+const KEY = `ml-practice:${LESSON}:${PART}`;
+const NAMES = { html: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
+const PARTS = { joint: 'Практика урока', solo: 'Дополнительное задание', homework: 'Домашнее задание' };
+const TEXT = /\.(html?|css|m?js|ts|json|md|txt|svg)$/i;
+const WAIT = 30; // сервер проверяет не чаще раза в 30 секунд (server/services/practice.js, EVERY_MS)
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const cap = (t) => { const s = String(t || '').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
+const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватный режим */ } } };
+
+let files = {}, start = {}, current = '', page = 'index.html', steps = [], mode = 'markup', track = '', state = {}, wait = 0;
+
+// ───────── загрузка: открытые сведения урока, шаги проверки, файлы заготовки (или сохранённая работа)
+async function load() {
+  if (!/^[a-z]+\/\d{2}$/.test(LESSON)) return fail('Не указан урок. Пример: /practice/?l=js/12&p=joint');
+  const meta = await new Promise((ok) => { const s = document.createElement('script'); s.src = `/${LESSON}/meta.js`; s.onload = () => ok(window.LESSON); s.onerror = () => ok(null); document.head.append(s); });
+  const set = meta?.materials?.[PART];
+  if (!set) return fail('Задание не найдено');
+  track = meta.track;
+  const full = `${NAMES[track] || track} #${meta.n}. ${meta.title}`;
+  $('kicker').textContent = `${full} · ${PARTS[PART]}`;
+  const name = String(set.title || PARTS[PART]).replace(/^(Практика|Дополнительно|Домашнее задание):\s*/i, '');
+  $('title').textContent = name.charAt(0).toUpperCase() + name.slice(1);
+  document.title = `${$('title').textContent} · ${full}`;
+  $('zip').href = `/${LESSON}/materials/${PART}.zip`;
+  const checks = await fetch(`/api/practice/${LESSON}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => ({}));
+  const t = checks.parts?.[PART];
+  mode = t?.mode || 'none';
+  steps = t?.steps || [];
+  if (mode === 'git') return fail('Практику Git делают в терминале на своём компьютере: скачайте архив.', true);
+  const names = (set.files || []).filter((f) => TEXT.test(f));
+  start = Object.fromEntries(await Promise.all(names.map(async (f) => [f, await fetch(`/${LESSON}/materials/${PART}/${f}`).then((r) => (r.ok ? r.text() : '')).catch(() => '')])));
+  let saved = null;
+  try { saved = JSON.parse(ls.get(KEY) || 'null'); } catch { saved = null; }
+  files = saved?.files && Object.keys(saved.files).length ? saved.files : { ...start };
+  current = pick();
+  page = files['index.html'] !== undefined ? 'index.html' : Object.keys(files).find((f) => /\.html?$/i.test(f)) || '';
+  drawSteps();
+  drawFiles();
+  $('check').disabled = !steps.length;
+  if (!steps.length) $('res').innerHTML = '<p class="pr-note">У этого задания нет автопроверки: сверяйте шаги по строке «Проверьте» в ТЗ.</p>';
+  run();
+}
+function fail(text, archive = false) {
+  $('steps').innerHTML = `<li class="pr-wait">${esc(text)}</li>`;
+  if (archive) $('zip').classList.add('pr-primary');
+  $('check').hidden = true;
+}
+// первым открывается файл, где ТЗ: главный файл практики (script.js, src/main.ts, index.html)
+function pick() {
+  const list = Object.keys(files);
+  return ['src/main.ts', 'script.js', 'index.html', 'style.css'].find((f) => list.includes(f)) || list[0] || '';
+}
+
+// ───────── шаги задания: что сделать и что должно получиться; «Как» и «Подсказка» — по запросу ученика
+function drawSteps() {
+  $('steps').innerHTML = steps.length ? steps.map((s) => {
+    const st = state[s.n] || '';
+    const more = [s.how && `<p><b>Как:</b> ${esc(s.how)}</p>`, s.hint && `<p><b>Подсказка:</b> ${esc(s.hint)}</p>`].filter(Boolean).join('');
+    return `<li class="pr-step ${st ? 'pr-' + st : ''}" data-n="${s.n}"><i aria-hidden="true">${st === 'ok' ? '✓' : st === 'bad' ? '✗' : s.n}</i><div>
+      <b>Шаг ${s.n} · ${esc(cap(s.title))}</b>${s.what ? `<p>${esc(s.what)}</p>` : ''}${s.see ? `<p class="pr-see"><b>Проверьте:</b> ${esc(s.see)}</p>` : ''}
+      ${!s.checked ? '<p class="pr-self">Этот шаг сверьте сами по строке «Проверьте»</p>' : ''}
+      ${more ? `<details><summary>Подсказка</summary>${more}</details>` : ''}</div></li>`;
+  }).join('') : '<li class="pr-wait">Шаги задания написаны в комментариях файла: откройте вкладку «Код».</li>';
+}
+
+// ───────── редактор: вкладки файлов, сохранение в браузере, «+ Файл» и «Переименовать» (TypeScript #1: cart.js → cart.ts)
+function drawFiles() {
+  const list = Object.keys(files);
+  $('files').innerHTML = list.map((f) => `<button type="button" role="tab" aria-selected="${f === current}" data-file="${esc(f)}">${esc(f)}</button>`).join('')
+    + '<button type="button" class="pr-link" data-add>+ Файл</button>' + (current ? '<button type="button" class="pr-link" data-rename>Переименовать</button>' : '');
+  $('editor').value = files[current] ?? '';
+  $('editor').disabled = !current;
+}
+$('files').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.file !== undefined) { current = b.dataset.file; drawFiles(); return; }
+  if (b.hasAttribute('data-add')) {
+    const name = clean(prompt('Имя нового файла, например about.html или css/style.css'));
+    if (!name) return;
+    if (files[name] === undefined) files[name] = '';
+    current = name; save(); drawFiles(); return;
+  }
+  if (b.hasAttribute('data-rename')) {
+    const name = clean(prompt('Новое имя файла', current));
+    if (!name || name === current || files[name] !== undefined) return;
+    files = Object.fromEntries(Object.entries(files).map(([k, v]) => [k === current ? name : k, v]));
+    current = name; save(); drawFiles(); run();
+  }
+});
+// путь файла внутри папки практики: без «..», абсолютных путей и странных знаков
+const clean = (p) => { const s = String(p || '').trim().replace(/\\/g, '/').replace(/^\.?\/+/, ''); return /^[\w.-]+(\/[\w.-]+)*$/.test(s) && !s.split('/').includes('..') && TEXT.test(s) ? s : ''; };
+let timer = 0;
+$('editor').addEventListener('input', () => { files[current] = $('editor').value; save(); clearTimeout(timer); timer = setTimeout(run, 700); });
+// Tab в редакторе — два пробела, как в заготовках; Shift+Tab — уйти из поля (клавиатура не ловится навсегда)
+$('editor').addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab' || e.shiftKey) return;
+  e.preventDefault();
+  const el = e.target, a = el.selectionStart, b = el.selectionEnd;
+  el.setRangeText('  ', a, b, 'end');
+  el.dispatchEvent(new Event('input'));
+});
+function save() { ls.set(KEY, JSON.stringify({ files, at: Date.now() })); }
+let sure = 0;
+$('reset').addEventListener('click', () => {
+  // второй щелчок в течение 4 секунд: сделанное пропадёт, поэтому спрашиваем на месте, без окна
+  if (Date.now() - sure > 4000) { sure = Date.now(); $('reset').textContent = 'Точно? Нажмите ещё раз'; setTimeout(() => { $('reset').textContent = 'Начать заново'; }, 4000); return; }
+  files = { ...start }; state = {}; current = pick(); save(); drawFiles(); drawSteps(); $('res').innerHTML = ''; $('reset').textContent = 'Начать заново'; run();
+});
+
+// ───────── результат: страница и консоль сразу после правки (HTML, CSS, JavaScript); TypeScript — после «Проверить»
+const HOOK = `<script>(function(){var P=function(k,a){try{parent.postMessage({__mlp:1,k:k,t:Array.prototype.map.call(a,function(x){if(typeof x==='string')return x;try{return JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};
+['log','info','warn','error'].forEach(function(k){var o=console[k];console[k]=function(){P(k,arguments);if(o)o.apply(console,arguments)}});
+addEventListener('error',function(e){P('error',[e.message])});addEventListener('unhandledrejection',function(e){P('error',[String(e.reason)])});
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href');if(/^(https?:|mailto:|tel:|#|javascript:)/i.test(h))return;e.preventDefault();parent.postMessage({__mlp:1,go:h},'*')},true)})();<\/script>`;
+const rel = (from, href) => { // ссылка из файла from → имя файла в папке практики
+  if (!href || /^([a-z]+:|\/\/|\/|#)/i.test(href)) return '';
+  const parts = from.split('/').slice(0, -1);
+  for (const p of href.split(/[?#]/)[0].split('/')) { if (p === '..') parts.pop(); else if (p && p !== '.') parts.push(p); }
+  return parts.join('/');
+};
+const dataUrl = (code) => 'data:text/javascript;charset=utf-8,' + encodeURIComponent(code);
+// модули (JavaScript #21): import './cart.js' указывает на файл ученика, а не на заготовку на сервере
+function moduleUrl(f, seen = new Set()) {
+  if (seen.has(f)) return dataUrl('');
+  seen.add(f);
+  const code = String(files[f]).replace(/(\bfrom\s*|\bimport\s*\(?\s*)(['"])([^'"]+)\2/g, (m, a, qt, spec) => { const g = rel(f, spec); return files[g] !== undefined ? a + qt + moduleUrl(g, new Set(seen)) + qt : m; });
+  return dataUrl(code);
+}
+function pageDoc(name) {
+  const scripts = Object.keys(files).filter((f) => /\.m?js$/i.test(f));
+  let doc = files[name] ?? `<!doctype html><meta charset="utf-8"><body>${scripts.map((f) => `<script src="${esc(f)}"><\/script>`).join('')}`;
+  doc = String(doc)
+    .replace(/<link\b[^>]*\bhref=["']([^"']+\.css)["'][^>]*>/gi, (m, href) => { const f = rel(name, href); return files[f] !== undefined ? `<style>${files[f]}</style>` : m; })
+    .replace(/<script\b([^>]*?)\bsrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (m, a, src, b) => {
+      const f = rel(name, src);
+      if (files[f] === undefined || !/\.m?js$/i.test(f)) return m;
+      return `<script${a}src="${/type=["']module["']/i.test(a + b) ? moduleUrl(f) : dataUrl(files[f])}"${b}><\/script>`;
+    });
+  const head = `<base href="${location.origin}/${LESSON}/materials/${PART}/${name.includes('/') ? name.slice(0, name.lastIndexOf('/') + 1) : ''}">${HOOK}`;
+  return /<head\b[^>]*>/i.test(doc) ? doc.replace(/<head\b[^>]*>/i, (m) => m + head) : head + doc;
+}
+function run() {
+  $('main').classList.toggle('pr-no-page', track === 'ts');
+  $('main').classList.toggle('pr-no-console', track === 'html' && !Object.keys(files).some((f) => /\.m?js$/i.test(f)));
+  $('console').textContent = '';
+  if (track === 'ts') {
+    $('pageName').textContent = 'TypeScript';
+    $('view').srcdoc = '';
+    $('console').textContent = 'TypeScript запускается при проверке: нажмите «Проверить», вывод консоли появится здесь.';
+    // типы браузер не проверяет: их показывает редактор VS Code или песочница TypeScript (ссылка та же, что на слайде TypeScript #1)
+    if ($('clear')) $('clear').outerHTML = '<a class="pr-link" href="https://www.typescriptlang.org/play" target="_blank" rel="noopener">Проверить типы: TypeScript Playground ↗</a>';
+    return;
+  }
+  $('pageName').textContent = page ? `Страница · ${page}` : 'Страница';
+  $('view').srcdoc = pageDoc(page);
+}
+addEventListener('message', (e) => {
+  const m = e.data;
+  if (!m || !m.__mlp || e.source !== $('view').contentWindow) return;
+  if (m.go) { const f = rel(page, m.go); if (files[f] !== undefined && /\.html?$/i.test(f)) { page = f; run(); } return; }
+  log(m.t, m.k);
+});
+function log(text, kind = 'log') {
+  const line = document.createElement('div');
+  line.className = 'pr-log pr-' + kind;
+  line.textContent = text;
+  $('console').append(line);
+  $('console').scrollTop = $('console').scrollHeight;
+}
+$('rerun').addEventListener('click', () => { if (page && !files[page]) page = files['index.html'] !== undefined ? 'index.html' : page; run(); });
+$('clear').addEventListener('click', () => { $('console').textContent = ''; });
+
+// ───────── «Проверить»: та же автопроверка, что у архива; по ссылке кабинета или коду трансляции попытка записывается за учеником
+function device() {
+  let d = ls.get('mlp_device') || ls.get('ml-pc-device');
+  if (!d) { d = 'pc-' + Math.random().toString(36).slice(2, 12); ls.set('ml-pc-device', d); }
+  return d;
+}
+$('check').addEventListener('click', async () => {
+  if (wait > 0) return;
+  const me = FROM_CABINET && ls.get('mlp_me');
+  const url = me ? `/api/me/${encodeURIComponent(me)}/practice/${LESSON}/${PART}`
+    : `/api/practice/${LESSON}/${PART}/check?device=${encodeURIComponent(device())}${LIVE ? '&code=' + encodeURIComponent(LIVE) : ''}`;
+  $('check').disabled = true;
+  $('check').textContent = 'Проверяю…';
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ files }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { $('res').innerHTML = `<p class="pr-err">${esc(d.error || 'Не получилось проверить: попробуйте ещё раз')}</p>`; cooldown(d.wait || (r.status === 429 ? WAIT : 0)); return; }
+    show(d);
+    cooldown(WAIT);
+  } catch { $('res').innerHTML = '<p class="pr-err">Нет связи: попробуйте ещё раз</p>'; cooldown(0); }
+});
+function cooldown(sec) {
+  wait = sec;
+  const tick = () => {
+    $('check').disabled = wait > 0;
+    $('check').textContent = wait > 0 ? `Проверить через ${wait} с` : 'Проверить';
+    if (wait-- > 0) setTimeout(tick, 1000);
+  };
+  tick();
+}
+function show(d) {
+  state = Object.fromEntries((d.steps || []).filter((s) => s.state !== 'skip').map((s) => [s.n, s.state]));
+  drawSteps();
+  const f = d.first;
+  let h = `<p class="pr-sum"><b>${d.done} из ${d.total}</b> шагов сделано</p>`;
+  if (f) {
+    h += `<div class="pr-hint"><b>Шаг ${f.n} · ${esc(cap(f.title))}</b>`
+      + (f.labels?.length ? `<p>Не совпало: ${f.labels.map((x) => '«' + esc(x) + '»').join(', ')}.</p>` : '')
+      + (f.expected?.length ? `<p>Ждали в консоли:</p><pre>${f.expected.map(esc).join('\n')}</pre><p>${f.mine?.length ? 'У вас на этом месте:' : 'У вас этих строк нет.'}</p>${f.mine?.length ? `<pre>${f.mine.map(esc).join('\n')}</pre>` : ''}` : '')
+      + (!f.expected && f.mine?.length ? `<p>Сейчас у вас:</p><pre>${f.mine.map(esc).join('\n')}</pre>` : '')
+      + (f.more ? `<details open><summary>Подробнее</summary>${f.more.how ? `<p><b>Как:</b> ${esc(f.more.how)}</p>` : ''}${f.more.hint ? `<p><b>Подсказка:</b> ${esc(f.more.hint)}</p>` : ''}${f.more.see ? `<p><b>Проверьте:</b> ${esc(f.more.see)}</p>` : ''}</details>`
+        : '<p class="pr-note">Не получится с трёх попыток: откроется подсказка подробнее.</p>')
+      + '</div>';
+    document.querySelector(`.pr-step[data-n="${f.n}"]`)?.scrollIntoView({ block: 'nearest' });
+  } else if (d.total && d.done === d.total) h += '<div class="pr-hint pr-good"><b>Все проверяемые шаги сделаны.</b><p>Шаги без автопроверки сверьте сами по строке «Проверьте».</p></div>';
+  if (d.notes?.length) h += `<ul class="pr-notes">${d.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`;
+  if ((LIVE || FROM_CABINET) && !d.saved) h += '<p class="pr-note">Попытка не записана за вами: войдите своим кодом ученика на странице урока.</p>';
+  $('res').innerHTML = h;
+  if (track === 'ts' && Array.isArray(d.logs)) { $('console').textContent = ''; d.logs.forEach((t) => log(t)); if (!d.logs.length) log('Программа ничего не вывела'); }
+}
+
+// ───────── телефон: три вкладки вместо трёх колонок
+document.querySelector('.pr-tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]');
+  if (!b) return;
+  $('main').dataset.tab = b.dataset.tab;
+  document.querySelectorAll('.pr-tabs [data-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+});
+
+load();

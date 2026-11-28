@@ -1,0 +1,101 @@
+/*
+  ═══════════════════════════════════════════════════════
+  style.css · стили лендинга
+  ═══════════════════════════════════════════════════════
+  Оформление уже готово. Сегодня пишем шаги 1–6
+  внизу файла, под комментарием каждого шага.
+*/
+
+/* готово: оформление уроков 14–18 */
+:root { --sea: #0f3d52; --sky: #d9eef7; --sand: #f4f8fb; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: "Nunito", sans-serif; line-height: 1.6; color: #1f2d3a; background-color: var(--sand); }
+header { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; color: #ffffff; padding: 24px 32px; min-height: 180px; background: #1d5c7a; background-image: url("img/night.svg"); background-size: cover; }
+header h1 { margin: 0; font-size: 28px; }
+.logo { flex-basis: 240px; flex-shrink: 0; }
+nav { align-self: flex-end; }
+nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 10px 16px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.2); }
+nav a { color: #ffffff; text-decoration: none; font-weight: bold; }
+.book { order: 1; padding: 10px 18px; border-radius: 999px; background-color: #f2b84b; color: #1f2d3a; font-weight: bold; text-decoration: none; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 32px; }
+section { padding: 24px 0; border-bottom: 1px solid #d6e4ec; }
+section > p { font-size: 20px; }
+h2, dt { color: var(--sea); }
+article { background: #ffffff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+article h3 { margin: 0 0 4px; }
+dt { font-weight: bold; margin-top: 12px; }
+dd { margin: 4px 0 0 20px; }
+aside { align-self: start; margin: 24px 32px 24px 0; padding: 16px 24px; background-color: var(--sky); border-radius: 12px; }
+aside ul { height: 96px; margin: 0; padding-left: 20px; overflow: auto; }
+img { max-width: 100%; height: auto; }
+figure { max-width: 420px; margin: 0 0 16px; background: #ffffff; border-radius: 16px; overflow: hidden; }
+figure img { display: block; }
+figcaption { padding: 2px 14px 10px; }
+.closed { opacity: 0.5; }
+#rooms p { color: #4a5a68; }
+figure .price { margin: 0; padding: 10px 14px 0; font-size: 20px; font-weight: bold; }
+#rooms .price { color: #c0392b; }
+#rooms .closed .price { color: #8a97a3; }
+
+/* готово: удобства, галерея и подвал (разметка в index.html) */
+.perks { list-style: none; margin: 0; padding: 0; gap: 12px; }
+.perks li { padding: 10px 18px; border-radius: 999px; background: #ffffff; border: 2px solid var(--sky); font-weight: bold; }
+.gallery img { display: block; width: 100%; height: 180px; border-radius: 12px; }
+footer { padding: 16px 32px; background-color: var(--sea); color: #ffffff; }
+
+/*
+  ── ШАГ 1 · СЕТКА СТРАНИЦЫ ──
+  Что: body это сетка (grid) из двух колонок: 1fr и
+       280px. Раскладка словами в три ряда:
+       "head head", "main side" и "foot foot".
+  Как: grid-template-areas, каждый ряд в кавычках.
+  Проверьте: блоки встали в клетки по порядку, пока
+             не на своих местах: их расставит шаг 2.
+*/
+
+
+/*
+  ── ШАГ 2 · БЛОКИ ПО ОБЛАСТЯМ ──
+  Что: header в область head, main в main,
+       aside в side, footer в foot.
+  Проверьте: шапка и подвал на всю ширину, колонка
+             «Сегодня на озере» справа от разделов.
+*/
+
+
+/*
+  ── ШАГ 3 · УДОБСТВА ПО ЦЕНТРУ ЯЧЕЕК ──
+  Что: список .perks это сетка в три колонки
+       repeat(3, 1fr), значки по центру своих ячеек.
+  Проверьте: шесть значков в две строки, каждый
+             по центру своей ячейки, а не на всю ширину.
+*/
+
+
+/*
+  ── ШАГ 4 · УДОБСТВА ПО ШИРИНЕ ЭКРАНА ──
+  Что: в шаге 3 замените repeat(3, 1fr) на сетку,
+       которая сама решает число колонок: колонка
+       не уже 160px.
+  Проверьте: сужайте окно браузера: колонок
+             становится меньше, на телефоне одна-две.
+*/
+
+
+/*
+  ── ШАГ 5 · ГАЛЕРЕЯ ──
+  Что: блок .gallery это сетка в три одинаковые
+       колонки, промежуток 8px.
+  Проверьте: шесть фото в две строки по три. Лодка
+             и люди на фото пока вытянуты.
+*/
+
+
+/*
+  ── ШАГ 6 · ФОТО БЕЗ ИСКАЖЕНИЯ ──
+  Что: фото галереи заполняют свою ячейку без
+       искажения (object-fit).
+  Проверьте: лодка и люди нормальной формы, края
+             фото обрезаны, все фото одной высоты.
+*/

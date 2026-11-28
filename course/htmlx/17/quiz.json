@@ -1,0 +1,41 @@
+{
+  "skills": {
+    "vars": "Переменные CSS",
+    "child": "Только прямые дети",
+    "important": "!important: крайняя мера"
+  },
+  "questions": [
+    { "id": "vars-take", "skill": "vars", "slide": "vars", "type": "single",
+      "text": "Переменная заведена так: --sea: #1d5c7a. Как покрасить ей текст?",
+      "options": ["color: var(--sea);", "color: --sea;", "color: $sea;", "color: sea;"],
+      "correct": 0, "explain": "Значение переменной берут функцией var()." },
+    { "id": "vars-where", "skill": "vars", "slide": "vars", "type": "single",
+      "text": "Где заводят переменную, чтобы её видели все правила страницы?",
+      "options": ["В :root", "В правиле header", "В теге title", "В файле index.html"],
+      "correct": 0, "explain": ":root это корень страницы: переменную оттуда видно везде." },
+    { "id": "vars-why", "skill": "vars", "slide": "vars", "type": "single",
+      "text": "Цвет моря используют пять правил. Заказчик просит цвет темнее. Что даёт переменная?",
+      "options": ["Цвет меняют в одной строке", "Страница грузится быстрее", "Цвет нельзя случайно поменять", "Браузер сам подберёт оттенок"],
+      "correct": 0, "explain": "Значение записано в одном месте: поменяли там, поменялось у всех правил." },
+    { "id": "child-sign", "skill": "child", "slide": "child", "type": "single",
+      "text": "Какой селектор выберет только абзацы, которые лежат прямо в section?",
+      "options": ["section > p", "section p", "section + p", "section, p"],
+      "correct": 0, "explain": "Знак > выбирает прямых детей." },
+    { "id": "child-space", "skill": "child", "slide": "child", "type": "single",
+      "text": "В section есть подводка p и карточка article с абзацем внутри. Кого выберет section p?",
+      "options": ["Оба абзаца", "Только подводку", "Только абзац в карточке", "Ни один абзац"],
+      "correct": 0, "explain": "Пробел берёт всех потомков на любой глубине." },
+    { "id": "child-menu", "skill": "child", "slide": "child", "type": "single",
+      "text": "В меню .menu есть вложенный список. Кого выберет .menu > li?",
+      "options": ["Пункты первого уровня", "Все пункты, и вложенные", "Только вложенные пункты", "Само меню"],
+      "correct": 0, "explain": "Вложенные li это внуки .menu, а > берёт только детей." },
+    { "id": "important-bad", "skill": "important", "slide": "important", "type": "single",
+      "text": "Чем плох !important на каждом свойстве, которое «не работает»?",
+      "options": ["Перекрыть его можно только ещё одним !important", "Страница грузится в два раза дольше", "Он работает только для цвета", "Браузер его не понимает"],
+      "correct": 0, "explain": "Вес селектора перестаёт работать: каждая следующая правка тоже с !important." },
+    { "id": "important-fix", "skill": "important", "slide": "important", "type": "single",
+      "text": "Правило .price проигрывает правилу #rooms p. Как победить без !important?",
+      "options": ["Написать #rooms .price", "Написать p.price", "Написать правило .price ниже", "Написать .price два раза"],
+      "correct": 0, "explain": "id и класс весомее, чем id и тег. Правило ниже не поможет: вес у #rooms p больше." }
+  ]
+}

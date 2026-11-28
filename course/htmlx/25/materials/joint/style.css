@@ -1,0 +1,183 @@
+/*
+  ═══════════════════════════════════════════════════════
+  style.css · стили лендинга
+  ═══════════════════════════════════════════════════════
+  Оформление уже готово. Сегодня пишем шаг 3
+  внизу файла, под его комментарием.
+*/
+
+/* готово: оформление уроков 14–20 */
+:root { --sea: #0f3d52; --sky: #d9eef7; --sand: #f4f8fb; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: "Nunito", sans-serif; line-height: 1.6; color: #1f2d3a; background-color: var(--sand); display: grid; grid-template-columns: 1fr 280px; grid-template-areas: "head head" "main side" "foot foot"; }
+header { grid-area: head; position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; color: #ffffff; padding: 24px 32px; min-height: 180px; background: #1d5c7a; background-image: url("img/night.svg"); background-size: cover; }
+header h1 { margin: 0; font-size: 28px; }
+.logo { flex-basis: 240px; flex-shrink: 0; }
+nav { align-self: flex-end; }
+nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 10px 16px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.2); }
+nav a { color: #ffffff; text-decoration: none; font-weight: bold; }
+.book { order: 1; padding: 10px 18px; border-radius: 999px; background-color: #f2b84b; color: #1f2d3a; font-weight: bold; text-decoration: none; }
+main { grid-area: main; max-width: 860px; margin: 0 auto; padding: 24px 32px; }
+section { padding: 24px 0; border-bottom: 1px solid #d6e4ec; }
+section > p { font-size: 20px; }
+h2, dt { color: var(--sea); }
+article { background: #ffffff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+article h3 { margin: 0 0 4px; }
+dt { font-weight: bold; margin-top: 12px; }
+dd { margin: 4px 0 0 20px; }
+aside { grid-area: side; align-self: start; margin: 24px 32px 24px 0; padding: 16px 24px; background-color: var(--sky); border-radius: 12px; }
+aside ul { height: 96px; margin: 0; padding-left: 20px; overflow: auto; }
+img { max-width: 100%; height: auto; }
+figure { width: 420px; margin: 0 0 16px; background: #ffffff; border-radius: 16px; overflow: hidden; }
+figure img { display: block; }
+figcaption { padding: 2px 14px 10px; }
+.closed { opacity: 0.5; }
+#rooms p { color: #4a5a68; }
+figure .price { margin: 0; padding: 10px 14px 0; font-size: 20px; font-weight: bold; }
+#rooms .price { color: #c0392b; }
+#rooms .closed .price { color: #8a97a3; }
+.perks { list-style: none; margin: 0; padding: 0; gap: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); place-items: center; }
+.perks li { padding: 10px 18px; border-radius: 999px; background: #ffffff; border: 2px solid var(--sky); font-weight: bold; }
+.gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gallery img { display: block; width: 100%; height: 180px; border-radius: 12px; object-fit: cover; }
+footer { grid-area: foot; padding: 16px 32px; background-color: var(--sea); color: #ffffff; }
+
+/* готово: метки, иконка, фото с надписью и окно брони (разметка в index.html) */
+.badge { color: #1f2d3a; font-size: 14px; font-weight: bold; vertical-align: middle; }
+.fav { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background-color: rgba(255, 255, 255, 0.2); color: #ffffff; font-size: 22px; text-decoration: none; }
+.fav .count { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background-color: #e0525a; color: #ffffff; font-size: 12px; font-weight: bold; }
+.hero { display: flex; align-items: flex-end; min-height: 220px; padding: 24px; border-radius: 16px; overflow: hidden; background-image: url("img/lake.svg"); background-size: cover; }
+.hero p { margin: 0; color: #ffffff; font-size: 28px; font-weight: bold; }
+.modal-card { position: relative; width: 360px; padding: 24px; border-radius: 16px; background: #ffffff; }
+.modal-card label { display: block; margin-bottom: 12px; }
+.modal-card input { display: block; width: 100%; padding: 8px; }
+.modal-card button { padding: 10px 18px; border: 0; border-radius: 999px; background-color: #f2b84b; font-weight: bold; }
+.close { position: absolute; top: 8px; right: 14px; color: #1f2d3a; font-size: 26px; text-decoration: none; }
+/* готово: окно скрыто, пока не нажали «Забронировать» (ссылка #book); × закрывает */
+.badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background-color: #f2b84b; }
+.fav { position: relative; }
+.fav .count { position: absolute; top: -6px; right: -6px; }
+.hero { position: relative; }
+.hero .shade { position: absolute; inset: 0; background-color: rgba(0, 0, 0, 0.45); }
+.hero p { position: relative; }
+.modal { position: fixed; inset: 0; z-index: 10; display: flex; justify-content: center; align-items: center; background-color: rgba(0, 0, 0, 0.5); }
+.modal:not(:target) { display: none; }
+
+/* готово: шрифты в rem, окно в процентах и узкие экраны (урок 21) */
+header h1 {
+  font-size: 1.75rem;
+}
+section > p {
+  font-size: 1.25rem;
+}
+
+.modal-card {
+  width: 90%;
+  max-width: 360px;
+}
+
+@media (max-width: 700px) {
+  body {
+    grid-template-columns: 1fr;
+    grid-template-areas: "head" "main" "side" "foot";
+  }
+  aside {
+    margin: 0 16px 24px;
+  }
+}
+
+@media (max-width: 700px) {
+  .gallery {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  header {
+    position: static;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .book {
+    flex-basis: 100%;
+    text-align: center;
+  }
+}
+
+/* готово: анимации (урок 22) */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+header h1 {
+  animation: rise 1s;
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+.book {
+  animation: pulse 2s infinite;
+}
+
+.badge {
+  animation: pulse 0.6s 3;
+}
+
+@keyframes float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-6px);
+  }
+}
+.fav {
+  animation: float 0.4s 4 alternate;
+}
+
+/* готово: поля окна брони */
+.modal { overflow-y: auto; padding: 24px 0; }
+.modal-card { margin: auto; }
+.modal-card input, .modal-card textarea { border: 2px solid #b9cfdb; border-radius: 8px; font: inherit; }
+.modal-card textarea { display: block; width: 100%; padding: 8px; }
+.modal-card input[type="radio"] { display: inline; width: auto; }
+.modal-card fieldset { margin: 0 0 12px; padding: 8px 12px 0; border: 2px solid #b9cfdb; border-radius: 12px; }
+.modal-card legend { padding: 0 6px; font-weight: bold; }
+
+/* готово: ошибка и запрет в поле (урок 23) */
+input:user-invalid {
+  border-color: #d64545;
+}
+
+input:disabled {
+  background-color: #eeeeee;
+}
+
+/* готово: телефон в подвале */
+footer a { color: #ffffff; font-weight: bold; }
+
+/*
+  ── ШАГ 3 · ЛЕНДИНГ НА ТЕЛЕФОНЕ ──
+  Что: F12 → значок телефона (Ctrl+Shift+M) → ширина 375.
+       Прокрутите страницу: она уезжает вбок. Найдите
+       стрелкой F12 блок шире экрана (карточки домиков) и его
+       правило в Styles. Под этим шагом сделайте ему
+       ширину auto, а наибольшую ширину оставьте
+       прежней, 420px.
+  Проверьте: на 375 нет прокрутки вбок; на компьютере
+             всё как было.
+*/

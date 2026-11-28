@@ -21,6 +21,10 @@
 //   порядок слайдов (order)        тема без вопроса   / нет 3–5 целей, двух разминок, «без кода», слайда темы у цели, действия после темы (docs/STANDARD.md §2.6.0)
 //                                                     / раздел темы назван как общий («Проверка», «Ошибки», «Закрепление»…): движок
 //                                                       сделает её вопросы и упражнения необязательными, и они выпадут из презентации
+//   уровень TypeScript #1 (level)  —                  / нет standard: 2; у слайда нет notes (учителю) или self (ученику сам);
+//                                                       код темы без шагов focus; пункт «как читать» без термина (docs/STANDARD.md §2.6.5)
+//   план движка (fit)              —                  / движок не успевает показать слайд урока за 40 минут объяснения;
+//                                                       у урока нет своей презентации (кроме «Старт»: их собирает движок). checkAll
 // Исключение — в данных слайда: rules: { allow: ['words'], why: 'причина' }.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -210,8 +214,9 @@ export function check(id, L = loadLesson(id)) {
     const beforePractice = next === practice && slides.slice(i + 1, next).every((s) => !ACTION.has(s.type));
     // «Как думаете» прямо перед следующей темой относится к ней, а не к этой
     const end = at.includes(next) && slides[next - 1]?.type === 'guess' ? next - 1 : next;
-    if (!QUESTION.has(slides[i - 1]?.type) && !beforePractice) add('warn', 'order', `тема ${k + 1} (слайд ${i + 1}) начинается без вопроса классу: перед ней «Как думаете» или голосование`, i);
-    if (!beforePractice && !slides.slice(i + 1, end).some((s) => ACTION.has(s.type))) add('error', 'order', `после темы ${k + 1} (слайд ${i + 1}) нет действия класса: «Заполните пропуски» или голосование`, i);
+    // необязательный слайд (optional: true) движок показывает, только если осталось время: вопросом и действием темы он не считается
+    if (!(QUESTION.has(slides[i - 1]?.type) && !slides[i - 1].optional) && !beforePractice) add('warn', 'order', `тема ${k + 1} (слайд ${i + 1}) начинается без вопроса классу: перед ней «Как думаете» или голосование`, i);
+    if (!beforePractice && !slides.slice(i + 1, end).some((s) => ACTION.has(s.type) && !s.optional)) add('error', 'order', `после темы ${k + 1} (слайд ${i + 1}) нет действия класса: «Заполните пропуски» или голосование`, i);
     // 27.11: движок (engine/kit/legacy.mjs) считает такие разделы закреплением и в нехватку времени убирает из презентации их вопросы
     const sec = String(slides[i].section || '');
     if (slides[i].type !== 'bugs' && (COMMON.test(sec) || AFTER.test(sec))) add('error', 'order', `тема ${k + 1} (слайд ${i + 1}): раздел «${sec}» движок считает общим для урока — вопросы и упражнения темы станут необязательными и могут выпасть из презентации. Назовите раздел по теме`, i);
@@ -228,16 +233,62 @@ export function check(id, L = loadLesson(id)) {
     ['шпаргалка', has((s) => s.type === 'summary')],
   ];
   for (const [name, ok] of parts) if (!ok) add('error', 'parts', `нет обязательной части: ${name}`);
+
+  // уровень TypeScript #1 (28.11, Кирилл: «Все презентации до уровня ts 1 урока надо довести. Каждую»; docs/STANDARD.md §2.6.5).
+  // Чем эталон лучше остальных и что видно по данным: по каждому слайду учитель знает, что сказать (notes), ученик, который
+  // проходит урок сам, читает то же объяснение (self); код темы показывают по строкам (focus), у пункта «как читать» есть термин
+  if (L.standard !== 2) add('error', 'level', 'урок не по образцу TypeScript #1: нет отметки standard: 2 (цели, разминки, «без кода», темы с вопросом до и действием после)', 0);
+  slides.forEach((s, i) => {
+    if (!String(s.self || '').trim()) add('error', 'level', `слайд ${i + 1}: нет текста для ученика, который проходит урок сам (self)`, i);
+    if (!String(s.notes || '').trim()) add('error', 'level', `слайд ${i + 1}: нет заметок учителю (notes): что спросить у класса, где ошибаются`, i);
+    if (s.type !== 'theory') return;
+    if (typeof s.code === 'string' && s.code.split('\n').length > 2 && !(Array.isArray(s.focus) && s.focus.length >= 2)) add('error', 'level', `слайд ${i + 1}: код темы без шагов подсветки (focus): учитель ведёт класс по строкам, в фокусе одна часть`, i);
+    if ((s.items || []).some((it) => !Array.isArray(it) || !it[2])) add('error', 'level', `слайд ${i + 1}: у пункта «как читать» нет термина (третье значение пункта)`, i);
+  });
   return { id, minutes, share: Math.round(share * 100), issues: out, errors: out.filter((x) => x.level === 'error').length, warnings: out.filter((x) => x.level === 'warn').length };
 }
 
 export const baseline = () => (fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, 'utf8')) : {});
 
+// Что учитель покажет на самом деле (28.11, уровень TypeScript #1): презентацию урока собирает движок (engine/kit/deck.js) в рамку
+// 40 минут объяснения. Слайд, который не поместился, уходит в «продолжим на следующем уроке», и обложка обещает тему, которой
+// на уроке не будет. Урок без своей презентации движок собирает из карточек навыков: без разминок, «без кода» и практики.
+// Ознакомительные занятия «Старт» так и задуманы (docs/STANDARD.md §2.10): их не проверяем.
+// Сборка курса один раз на запуск (~5 с): Map урок → ошибки
+let PLANS = null;
+export async function planIssues() {
+  if (PLANS) return PLANS;
+  const [{ build }, { deck }, { bridges }] = await Promise.all([import('../../engine/kit/cli.mjs'), import('../../engine/kit/deck.js'), import('../../engine/kit/adapt.js')]);
+  const { pack } = await build(path.join(ROOT, '..', 'courses', 'fullstack'));
+  PLANS = new Map();
+  const add = (id, text) => (PLANS.get(id) || PLANS.set(id, []).get(id)).push({ level: 'error', rule: 'fit', text, slide: null });
+  for (const [id, l] of Object.entries(pack.lessons)) {
+    if (!l.deck && !l.legacy) { if (!(l.intro && l.built)) add(id, 'у урока нет своей презентации (course/<направление>/<NN>/lesson.js и "deck" в courses/fullstack/lessons): движок собирает слайды из карточек навыков, без разминок, «без кода», тем с вопросом до и действием после и практики'); continue; }
+    const p = deck(pack, id, { before: bridges(pack, id, {}).before }).plan.presentation;
+    if (p.cutScenes.length) {
+      const title = (sid) => `«${l.scenes.find((s) => s.id === sid)?.title || sid}»`;
+      add(id, `движок не успевает за ${pack.lesson.minutes - pack.lesson.test - pack.lesson.break - pack.lesson.practiceMin} минут объяснения (лишние ${p.over} мин): не покажет ${p.cutScenes.map(title).join(', ')}. Это уйдёт в «продолжим на следующем уроке», обложка обещает тему без слайда. Второе действие темы сделайте необязательным (optional: true) или сократите минуты`);
+    }
+  }
+  return PLANS;
+}
+
+// Все уроки: правила слайдов и план движка вместе (для отчёта, храповика и тестов)
+export async function checkAll(only) {
+  const plans = await planIssues();
+  const ids = only ? [only] : [...new Set([...allLessons(), ...plans.keys()])].sort();
+  return ids.map((id) => {
+    const r = fs.existsSync(path.join(ROOT, id, 'lesson.js')) ? check(id) : { id, minutes: 0, share: 0, issues: [] };
+    const issues = [...r.issues, ...(plans.get(id) || [])];
+    return { ...r, issues, errors: issues.filter((x) => x.level === 'error').length, warnings: issues.filter((x) => x.level === 'warn').length };
+  });
+}
+
 // ───────── запуск из командной строки
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const args = process.argv.slice(2);
   const only = args.find((a) => !a.startsWith('--'));
-  const results = (only ? [only] : allLessons()).map((id) => check(id));
+  const results = await checkAll(only);
   if (args.includes('--update-baseline')) {
     // с именем урока меняется только его строка: остальные известные ошибки остаются (27.11: раньше файл переписывался целиком)
     const b = only ? baseline() : {};

@@ -1,0 +1,90 @@
+/* Практика урока в браузере (docs/UX.md §5з30): шаги | код | результат; на телефоне три вкладки. Тёмная, как «ТЗ» (/view/).
+   Одна яркая кнопка на экране — «Проверить»; остальное спокойными кнопками. Раскладка не меняется от состояния: место
+   под результат проверки занято сразу, при проверке и смене файла ничего не сдвигается */
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; }
+.pr-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 16px 20px 12px; border-bottom: 1px solid var(--line); }
+.pr-kicker { font: 600 12px "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-ink); }
+.pr-top h1 { margin: 6px 0 0; font-size: clamp(20px, 2.4vw, 28px); letter-spacing: -.03em; line-height: 1.15; }
+.pr-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.pr-btn, .pr-link { font: 600 14px Inter, sans-serif; color: var(--text); text-decoration: none; cursor: pointer; }
+.pr-btn { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface); white-space: nowrap; }
+.pr-btn:hover { border-color: var(--muted); }
+.pr-link { border: 0; background: none; padding: 4px 6px; color: var(--muted); }
+.pr-link:hover { color: var(--text); }
+.pr-primary { width: 100%; padding: 14px 18px; border: 0; border-radius: 12px; background: var(--accent); color: var(--lime-ink); font: 800 16px Inter, sans-serif; cursor: pointer; }
+.pr-primary:disabled { background: var(--surface-2); color: var(--muted); cursor: default; }
+a.pr-primary { width: auto; }
+
+.pr-tabs { display: none; }
+.pr-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+.pr-task { grid-column: 1; grid-row: 1; }
+.pr-check { grid-column: 1; grid-row: 2; }
+.pr-code { grid-column: 2; grid-row: 1 / 3; }
+.pr-out { grid-column: 3; grid-row: 1 / 3; }
+.pr-main > section { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+.pr-main > section:last-child { border-right: 0; }
+.pr-main.pr-no-page .pr-out iframe, .pr-main.pr-no-page .pr-out .pr-pane-head:first-child { display: none; }
+/* у HTML&CSS без скриптов консоль не нужна: вся колонка под страницу */
+.pr-main.pr-no-console .pr-console, .pr-main.pr-no-console .pr-out .pr-pane-head:nth-of-type(2) { display: none; }
+
+.pr-task { overflow: auto; }
+.pr-steps { list-style: none; margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.pr-wait { padding: 12px; color: var(--muted); }
+.pr-step { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.pr-step i { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font: 700 13px "JetBrains Mono", monospace; font-style: normal; background: var(--surface-2); color: var(--text); }
+.pr-step b { font-size: 14px; }
+.pr-step p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--text); }
+.pr-step .pr-see { color: var(--soft); }
+.pr-step .pr-self { color: var(--muted); font-size: 13px; }
+.pr-step details { margin-top: 6px; font-size: 14px; }
+.pr-step summary { cursor: pointer; color: var(--accent-ink); font-weight: 600; }
+.pr-ok { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.pr-ok i { background: var(--accent); color: var(--lime-ink); }
+.pr-bad { border-color: #c8364a; }
+.pr-bad i { background: #c8364a; color: #fff; }
+.pr-check { padding: 12px; background: var(--bg); border-top: 1px solid var(--line); border-right: 1px solid var(--line); }
+/* результат проверки над кнопкой, с прокруткой: кнопка не уезжает, сколько бы ни было текста */
+.pr-res { max-height: 38vh; overflow: auto; font-size: 14px; line-height: 1.45; }
+.pr-res:not(:empty) { margin-bottom: 10px; }
+.pr-res p { margin: 8px 0 0; }
+.pr-res > :first-child { margin-top: 0; }
+.pr-res pre, .pr-hint pre { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--code); font: 500 13px/1.5 "JetBrains Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pr-sum b { font-size: 16px; }
+.pr-hint { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface); }
+.pr-hint.pr-good { border-color: var(--accent); }
+.pr-hint summary { cursor: pointer; color: var(--accent-ink); font-weight: 600; margin-top: 8px; }
+.pr-notes { margin: 10px 0 0; padding-left: 18px; }
+.pr-note { color: var(--soft); }
+.pr-err { color: #ff8a9a; }
+
+.pr-files { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.pr-files [role="tab"] { padding: 6px 10px; border-radius: 8px; border: 1px solid transparent; background: none; color: var(--muted); font: 600 13px "JetBrains Mono", monospace; cursor: pointer; }
+.pr-files [role="tab"][aria-selected="true"] { color: var(--text); background: var(--surface-2); border-color: var(--line-2); }
+#editor { flex: 1; min-height: 0; width: 100%; resize: none; border: 0; outline: none; padding: 14px 16px; background: var(--code); color: var(--text); font: 500 14px/1.6 "JetBrains Mono", monospace; tab-size: 2; white-space: pre; overflow: auto; }
+#editor:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+
+.pr-pane-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); font: 600 12px "JetBrains Mono", monospace; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.pr-out iframe { flex: 3; min-height: 0; width: 100%; border: 0; background: #fff; }
+.pr-console { flex: 2; min-height: 0; margin: 0; padding: 10px 12px; overflow: auto; background: var(--code); font: 500 13px/1.55 "JetBrains Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--soft); }
+.pr-main.pr-no-page .pr-console { flex: 1; }
+.pr-log { color: var(--text); border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); padding: 2px 0; }
+.pr-log.pr-error { color: #ff8a9a; }
+.pr-log.pr-warn { color: #ffcf6b; }
+
+@media (prefers-reduced-motion: no-preference) { .pr-btn, .pr-primary { transition: background-color .15s, border-color .15s; } }
+
+/* телефон и узкое окно: одна колонка, вкладки «Задание · Код · Результат» */
+@media (max-width: 900px) {
+  .pr-top { flex-direction: column; align-items: stretch; padding: 12px 14px 10px; }
+  .pr-acts .pr-btn { flex: 1; text-align: center; }
+  .pr-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+  .pr-tabs button { padding: 10px 6px; border-radius: 10px; border: 1px solid var(--line); background: none; color: var(--muted); font: 600 14px Inter, sans-serif; }
+  .pr-tabs button[aria-pressed="true"] { color: var(--text); background: var(--surface-2); border-color: var(--line-2); }
+  .pr-main { grid-template-columns: 1fr; }
+  .pr-main > section { border-right: 0; display: none; grid-column: 1; grid-row: 1; }
+  .pr-check { grid-column: 1; grid-row: 2; border-right: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+  .pr-res { max-height: 30vh; }
+  .pr-main[data-tab="task"] .pr-task, .pr-main[data-tab="code"] .pr-code, .pr-main[data-tab="out"] .pr-out { display: flex; }
+}

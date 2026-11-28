@@ -39,7 +39,8 @@ function taskOf(lessonId, part) {
 // Какие практики урока проверяются (без эталона) — для кнопки «Проверить работу»
 export function available(lessonId) {
   const l = checks()[canon(lessonId)] || {};
-  return Object.fromEntries(Object.entries(l).map(([part, t]) => [part, { mode: t.mode || 'markup', steps: t.steps.map(({ n, title, checked }) => ({ n, title, checked })), files: t.files }]));
+  // что сделать, как и что проверить: те же строки, что в ТЗ заготовки (она открыта всем), для страницы «Практика в браузере»
+  return Object.fromEntries(Object.entries(l).map(([part, t]) => [part, { mode: t.mode || 'markup', steps: t.steps.map(({ n, title, checked, what, how, hint, see }) => ({ n, title, checked, ...(what ? { what } : {}), ...(how ? { how } : {}), ...(hint ? { hint } : {}), ...(see ? { see } : {}) })), files: t.files }]));
 }
 
 // Файлы из формы (не архив): { 'index.html': '…', 'img/a.svg': '' } — те же правила путей и объёмов, что у архива
@@ -89,7 +90,8 @@ async function gradeJs(t, rawFiles) {
   const err = run.error && /timed out|слишком долго/i.test(run.error) ? 'Код выполнялся слишком долго — похоже на бесконечный цикл (проверьте условие while / for).' : run.error;
   const notes = err ? [/бесконечный/.test(err) ? err : explainError(err)] : [];
   if (/^ts\//.test(t.id)) notes.push('Типы здесь не проверяются — только вывод. Запустите у себя «npm run check»: должно быть 0 ошибок.');
-  return { steps, done, total, first, notes };
+  // вывод консоли ученика (его же программы): у TypeScript в браузере его больше негде увидеть (страница «Практика в браузере»)
+  return { steps, done, total, first, notes, logs: (run.logs || []).slice(0, 60).map((x) => String(x).slice(0, 300)) };
 }
 
 // Git: история из папки .git ученика → факты (коммиты, файлы в последнем коммите, .gitignore, ветки, GitHub) против эталона

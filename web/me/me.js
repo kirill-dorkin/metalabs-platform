@@ -326,7 +326,9 @@ function bindLesson() {
   if (filesBox) fetch('/api/practice/' + id).then((r) => r.json()).then(async ({ parts = {} }) => {
     if (!filesBox.isConnected) return; // ученик уже ушёл со страницы
     const have = Object.keys(PART).filter((k) => parts[k]);
-    filesBox.innerHTML = have.length ? have.map((k) => `<a class="me-open me-dlb" href="/${esc(id)}/materials/${k}.zip" download>${PART[k]}</a>`).join('') : '<p class="me-hint">У этого урока нет файлов заданий.</p>';
+    // практика в браузере (SPEC.md §7.27): задание, код и проверка на одной странице, попытка записывается за учеником (&me=1)
+    const live = (k) => (parts[k].mode !== 'git' ? `<a class="me-open me-dlb" href="/practice/?l=${esc(id)}&p=${k}&me=1" target="_blank" rel="noopener">${PART[k]} в браузере</a>` : '');
+    filesBox.innerHTML = have.length ? have.map((k) => `${live(k)}<a class="me-open me-dlb" href="/${esc(id)}/materials/${k}.zip" download>${PART[k]}</a>`).join('') : '<p class="me-hint">У этого урока нет файлов заданий.</p>';
     const hw = parts.homework;
     if (!hw) { hwBox.innerHTML = '<p class="me-hint">У этого урока нет домашнего задания.</p>'; return; }
     let head = { title: '', text: '' };
@@ -334,7 +336,7 @@ function bindLesson() {
     if (!hwBox.isConnected) return;
     hwBox.innerHTML = `${head.title ? `<p class="me-hwd-title">${esc(head.title)}</p>` : ''}${head.text ? `<p class="me-hwd-text">${esc(head.text)}</p>` : ''}
       <ol class="me-hwd-steps">${hw.steps.map((x) => `<li>${esc(soft(x.title))}</li>`).join('')}</ol>
-      <div class="me-acts"><a class="action secondary" href="/${esc(id)}/materials/homework.zip" download>Скачать домашнее задание</a><a class="action secondary" href="/view/?l=${esc(id)}&p=homework" target="_blank" rel="noopener">Открыть файлы задания</a></div>`;
+      <div class="me-acts">${hw.mode !== 'git' ? `<a class="action secondary" href="/practice/?l=${esc(id)}&p=homework&me=1" target="_blank" rel="noopener">Делать в браузере</a>` : ''}<a class="action secondary" href="/${esc(id)}/materials/homework.zip" download>Скачать домашнее задание</a><a class="action secondary" href="/view/?l=${esc(id)}&p=homework" target="_blank" rel="noopener">Открыть файлы задания</a></div>`;
   }).catch(() => { if (filesBox.isConnected) { filesBox.innerHTML = hwBox.innerHTML = '<p class="me-hint">Не получилось загрузить: обновите страницу.</p>'; } });
   const box = document.getElementById('yt');
   if (!box) return;

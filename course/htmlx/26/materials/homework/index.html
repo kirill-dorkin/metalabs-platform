@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мастерская керамики Глина</title>
+  <link rel="icon" href="img/FavIcon.png">
+  <!--
+    ── ШАГ 2 · ОПИСАНИЕ ДЛЯ ССЫЛКИ ──
+    Что: здесь строка meta с описанием сайта одним-двумя
+         предложениями, от 50 до 160 знаков. Его покажут
+         поисковик и мессенджер под ссылкой.
+    Как: <meta name="___" content="…">
+    Проверьте: F12 → Elements: в head строка с описанием.
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="Style.css">
+</head>
+<body>
+  <!--
+    ═══════════════════════════════════════════════════════
+    HTML&CSS #26 · Домашнее задание · Мастерская «Глина»
+    ═══════════════════════════════════════════════════════
+    Публикуем лендинг мастерской в интернете и готовим
+    показ. Шаги 1–2 в этом файле, шаг 3 на github.com.
+    Ссылку на сайт отправьте преподавателю.
+    После шага: Ctrl+S → F5 → сверить по «Проверьте:».
+  -->
+  <!--
+    ── ШАГ 1 · ПУТИ МАЛЕНЬКИМИ БУКВАМИ ──
+    Что: на сервере Yurt.svg и yurt.svg разные файлы, а
+         Windows и macOS этой разницы не замечают. Найдите
+         в путях src и href большие буквы и напишите
+         пути так же, как называются файлы в папке.
+    Проверьте: картинки на месте; в путях только
+               маленькие латинские буквы.
+  -->
+  <!--
+    ── ШАГ 3 · ПУБЛИКАЦИЯ ──
+    Что: github.com → войдите → New repository → имя
+         glina → Public → Create repository. На странице
+         репозитория ссылка «uploading an existing file»:
+         перетащите туда index.html, thanks.html,
+         style.css и папку img → Commit changes.
+         Settings → Pages → Branch: main, / (root) → Save.
+    Подсказка: через минуту наверху Pages появится ссылка
+               https://ваш-логин.github.io/glina/
+    Проверьте: ссылка открывается на телефоне, картинки
+               и иконка вкладки на месте.
+  -->
+
+  <header>
+    <h1 class="logo">Мастерская Глина</h1>
+    <a class="sign" href="#signup">Записаться<span class="count">2</span></a>
+    <nav>
+      <a href="#about">О мастерской</a>
+      <a href="#classes">Мастер-классы</a>
+      <a href="#faq">Вопросы</a>
+      <a href="#works">Работы</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div class="shade"></div>
+      <span class="wheel"></span>
+      <p>Лепим по выходным</p>
+    </div>
+
+    <section id="about">
+      <h2>О мастерской</h2>
+      <p>Лепим и обжигаем посуду в центре Бишкека.</p>
+      <ul class="icons">
+        <li>Глина</li>
+        <li>Круг</li>
+        <li>Печь</li>
+        <li>Глазурь</li>
+      </ul>
+    </section>
+
+    <section id="classes">
+      <h2>Мастер-классы</h2>
+      <p>По выходным, глина и обжиг включены.</p>
+      <div class="cards">
+        <article>
+          <h3>Кружка за вечер</h3>
+          <p>2 часа</p>
+          <p class="price">1 800 сом</p>
+        </article>
+        <article>
+          <h3>Тарелка с узором <span class="badge">Новинка</span></h3>
+          <p>2,5 часа</p>
+          <p class="price">2 000 сом</p>
+        </article>
+        <article class="full">
+          <h3>Гончарный круг</h3>
+          <p>3 часа · мест нет</p>
+          <p class="price">2 500 сом</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="works">
+      <h2>Работы учеников</h2>
+      <div class="gallery">
+        <img src="img/mug.svg" alt="Кружка" width="600" height="400">
+        <img src="img/vase.svg" alt="Ваза" width="600" height="400">
+        <img src="img/plate.svg" alt="Тарелка" width="600" height="400">
+        <img src="img/bowl.svg" alt="Миска" width="600" height="400">
+      </div>
+    </section>
+
+    <section id="faq">
+      <h2>Вопросы</h2>
+      <dl>
+        <dt>Нужен опыт?</dt>
+        <dd>Нет, учим с нуля.</dd>
+        <dt>Когда забрать изделие?</dt>
+        <dd>Через неделю, после обжига.</dd>
+        <dt>Можно с детьми?</dt>
+        <dd>Дети &lt; 10 лет лепят со взрослым, детский билет 1&nbsp;200 сом.</dd>
+      </dl>
+    </section>
+  </main>
+
+  <aside>
+    <h2>Ближайший мастер-класс</h2>
+    <p>Суббота, 14:00.</p>
+  </aside>
+
+  <footer id="contacts">
+    <p>Мастерская «Глина» · Бишкек, улица Токтогула, 40</p>
+    <p><a href="tel:+996777123456">+996 777 123 456</a></p>
+    <p>&copy; 2027 Мастерская «Глина»</p>
+  </footer>
+
+  <div class="modal" id="signup">
+    <form class="modal-card" action="thanks.html" method="post">
+      <a class="close" href="#" aria-label="Закрыть">×</a>
+      <h2>Запись на мастер-класс</h2>
+      <fieldset>
+        <legend>Контакты</legend>
+        <label>Имя <input type="text" name="name" required minlength="2"></label>
+        <label>Телефон, 9 цифр <input type="tel" name="phone" placeholder="700123456"
+               required pattern="[0-9]{9}"></label>
+      </fieldset>
+      <label>Что хотите слепить? <textarea name="idea" rows="4" maxlength="200"></textarea></label>
+      <label>Подарочный сертификат (скоро) <input type="text" name="gift" disabled></label>
+      <button type="submit">Отправить</button>
+    </form>
+  </div>
+</body>
+</html>

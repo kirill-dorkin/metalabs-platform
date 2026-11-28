@@ -334,6 +334,14 @@ test('всё по навыкам: тег можно писать только п
   assert.equal(problems((s) => { task(s).steps[1].do = 'Запишите рецепт списком: <ul> и <li>, как на слайде. Учебная запись <лист> тоже годится'; }), '', 'теги навыка этого урока и слова учебной записи можно');
   // упражнение: незнакомый тег в коде
   assert.match(problems((s) => { s.skills[0].items[0].code = '<table><tr><td>чай</td></tr></table>'; }), /tea\/01 · упражнение w1: тег <table> ещё не введён/);
+  // 28.11: нарочно неверный вариант бывает выдуманным тегом (<phone> вместо tel:) — его нет ни в одном навыке курса, замечания нет;
+  // настоящий тег курса, который ещё не прошли, в неверном варианте — замечание, как и раньше
+  const decoy = (wrong, later) => problems((s) => {
+    if (later) { s.skills.push({ id: 'tea.table', title: 'Стол', can: 'Накрывает стол', kind: 'fact', needs: [], tags: ['table'] }); s.lessons[1].skills.push('tea.table'); }
+    Object.assign(s.skills[0].items[0], { type: 'choice', options: ['<p>чай</p>', wrong], correct: 0 });
+  });
+  assert.doesNotMatch(decoy('<blink>чай</blink>'), /тег <blink>/, 'выдуманный тег в неверном варианте');
+  assert.match(decoy('<table>чай</table>', true), /упражнение w1: тег <table> ещё не введён/, 'настоящий тег курса, ещё не пройденный');
   // язык блока (tracks[].lang): в блоке TypeScript запись <Product> это тип, а не тег, если у упражнения нет своего "lang"
   const typed = (lang) => problems((s) => { s.course.tracks = [{ id: 'tea', name: 'Чай', ...(lang ? { lang } : {}) }]; delete s.skills[0].items[0].lang; s.skills[0].items[0].code = 'const list: Array<Product> = []'; });
   assert.match(typed(), /тег <product> ещё не введён/);

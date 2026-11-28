@@ -1216,8 +1216,8 @@ ui('дерево навыков: открывается из «Программ�
   await open('/teacher/#/program/tree');
   assert.ok(await waitFor('document.querySelectorAll("#list details.sk").length === 19'), 'раздел «Старт»: 19 навыков двух вводных занятий');
   assert.equal(await evaluate('document.querySelector("[data-nav=program]").getAttribute("aria-current")'), 'page', 'в меню выбрана «Программа курса»');
-  assert.match(await evaluate('document.querySelector(".about").innerText'), /Навыков в курсе 640\. Начальных 4: с них начинают/);
-  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].slice(0, 3).map((b) => b.innerText.replace(/\\s+/g, " ").trim())'), ['Старт 19', 'HTML&CSS 169', 'Git & GitHub 43']);
+  assert.match(await evaluate('document.querySelector(".about").innerText'), /Навыков в курсе 646\. Начальных 4: с них начинают/);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].slice(0, 3).map((b) => b.innerText.replace(/\\s+/g, " ").trim())'), ['Старт 19', 'HTML&CSS 175', 'Git & GitHub 43']);
   assert.equal(await evaluate('document.querySelector("#pace").hidden'), true, 'у раздела без дополнительных навыков строки про темп нет');
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#list details.sk summary")].slice(0, 2).map((s) => s.innerText.replace(/\\s+/g, " ").trim())'), ['Тег начальный навык с него начинают', 'Закрывающий тег стоит на: Тег']);
   // 26.11 весь курс расписан по навыкам: раздел Git такой же, как HTML&CSS; новичку до первого урока Git нужен один навык
@@ -1387,9 +1387,11 @@ ui('программа курса: блоки с уроками, тестиро�
   await open('/teacher/#/program/l/html/12');
   // 27.11: у урока HTML&CSS дополнительных нет, галочек выбора нет: проверяем выбранную группу по её записи
   assert.ok(await waitFor(`document.querySelector('#plRecBody')?.dataset.g === ${JSON.stringify(g.id)}`), 'выбрана группа, у которой урок следующий: её запись');
-  // обязательное само не помещается: подсказка не просит убрать дополнительные, которых не выбрано
+  // 28.11: JavaScript #15 был примером урока, где обязательное само не помещается (подсказка «С этого навыка продолжите на следующем
+  // занятии»). Уроки доведены до уровня TypeScript #1 (docs/STANDARD.md §2.6.5): обязательное помещается в 40 минут, лишние показы
+  // необязательные. Таких уроков в курсе больше нет: обрезку перегруженного урока проверяет tests/kit/core.test.js
   await open('/teacher/#/program/l/js/15');
-  assert.ok(await waitFor('/Не помещается: .+ С этого навыка продолжите на следующем занятии\\.$/.test(document.querySelector("#plPlan")?.innerText || "")'), 'без выбранных дополнительных: продолжить на следующем занятии');
+  assert.ok(await waitFor('/^Занятие: объяснение \\d+ мин, тест 10, перерыв 10, практика \\d+\\.$/.test(document.querySelector("#plPlan")?.innerText || "")'), 'JavaScript #15 помещается: без «Не помещается»');
   // урок другого раздела: те же обязательные и дополнительные
   await open('/teacher/#/program/l/git/01');
   assert.ok(await waitFor('document.querySelectorAll("#lpCore details.sk").length === 10 && document.querySelectorAll("#lpExtra [data-x]").length === 2'));
@@ -2052,7 +2054,7 @@ test('кабинет ученика: меню разделов, главная �
     assert.ok(await evaluate('(() => { const p = [...document.querySelectorAll(".me-part")]; return p.length >= 1 && p.some((e) => e.dataset.part === "homework") && p.every((e) => ["joint", "solo", "homework"].includes(e.dataset.part) && e.querySelector("input[type=file]") && /Ждёт файлов|Сдано/.test(e.querySelector(".me-state").textContent) && e.querySelector("a[href*=\\"/view/?l=js/14&p=\\"]")); })()'), 'практика: у каждого вида — состояние, задание и сдача архива');
     // на странице урока сами стоят: окно видео, задания для скачивания и описание домашнего задания (тема и шаги)
     assert.ok(await waitFor('document.querySelectorAll("#lpFiles a[download]").length === 3 && document.querySelectorAll(".me-hwd-steps li").length === 9'), 'задания и описание домашнего задания загрузились');
-    assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpFiles a")].map((a) => a.getAttribute("href"))'), ['/js/14/materials/joint.zip', '/js/14/materials/solo.zip', '/js/14/materials/homework.zip'], 'архивы совместной, самостоятельной и домашней практики');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpFiles a")].map((a) => a.getAttribute("href"))'), ['/practice/?l=js/14&p=joint&me=1', '/js/14/materials/joint.zip', '/practice/?l=js/14&p=solo&me=1', '/js/14/materials/solo.zip', '/practice/?l=js/14&p=homework&me=1', '/js/14/materials/homework.zip'], 'практика в браузере (SPEC.md §7.27) и архивы совместной, самостоятельной и домашней практики');
     assert.ok(await evaluate('/меню кафе/i.test(document.querySelector(".me-hwd-title").textContent) && document.querySelector(".me-hwd-text").textContent.length > 40 && document.querySelector(".me-hwd-steps li").textContent === "Название кафе" && !!document.querySelector(".me-hwd a[href=\'/js/14/materials/homework.zip\']")'), 'домашнее задание: тема, что дано, шаги и архив');
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты страницы урока');
     await tap('.me-yt-poster');
@@ -3036,7 +3038,7 @@ test('презентация урока, собранная движком: пе
   assert.ok(await evaluate(`(() => { const cs = getComputedStyle(document.querySelector("${active} .kx-sums li.now button")); return cs.boxShadow.startsWith(cs.borderTopColor); })()`), 'открытый пункт итога: одна лаймовая обводка без тёмной рамки');
   await space(); await space(); await space();
   assert.ok(await waitFor(`document.querySelectorAll("${active} .kx-sums li.open").length === 4 && getComputedStyle(document.querySelector("${active} .kx-endbar .key-hint")).visibility === "hidden"`), 'все четыре ответа открыты, подсказка про пробел убрана');
-  const html = await walk('html/01', 18);
+  const html = await walk('html/01', 19); // 28.11 по эталону TypeScript #1
   assert.equal(html.filter(([t]) => t === 'task').length, 4, 'тест и три задания: кофейня, визитка, домашнее; все шагами по навыкам');
   // 25.11 урок под группу: оба ученика группы в тренировке ошиблись в «Элементе» из первого урока. Преподаватель открывает
   // HTML #2 для этой группы: сразу после обложки стоит слайд из карточки навыка и его вопрос, в «Составе урока» названа причина
@@ -3119,5 +3121,37 @@ ui('повторение после тестирования: слабые на�
   assert.deepEqual(await evaluate('[window.LESSON.slides[0].type, window.LESSON.slides[1].type, window.LESSON.slides.at(-1).type, window.LESSON.slides.some((x) => x.type === "quiz")]'), ['cover', 'points', 'end', true]);
   await evaluate('location.hash = "#2"');
   assert.ok(await waitFor(`(() => { const s = document.querySelector(".slide.active"); return !!s && /Элемент: 0% верных/.test(s.innerText.replace(/\\s+/g, " ")) && s.scrollWidth <= s.clientWidth + 2; })()`), 'слайд навыка: название и процент группы, не обрезан');
+  assert.deepEqual(errors(), []);
+});
+
+// 28.11 (Кирилл: «Что бы практикой не были статичные архивы, а всё было гибко динамично»; SPEC.md §7.27): практика урока в браузере.
+// Заготовка из архива в редакторе, консоль и страница обновляются сами после правки, «Проверить» — та же автопроверка, что у архива:
+// сделанный шаг получает ✓, у первого несделанного сказано, что не совпало. На телефоне «Проверить» видна на любой вкладке
+test('практика в браузере: правка сразу видна, «Проверить» отмечает сделанный шаг; на телефоне три вкладки', { skip: !CHROME && 'нет Chrome' }, async () => {
+  await open('/practice/?l=js/16&p=joint', { teacher: false });
+  await evaluate('localStorage.clear()');
+  await open('/practice/?l=js/16&p=joint', { teacher: false });
+  assert.ok(await waitFor('document.querySelectorAll(".pr-step").length >= 5 && !document.querySelector("#check").disabled'), 'шаги задания и кнопка');
+  assert.match(await evaluate('document.querySelector("#title").innerText'), /^Корзина кофейни$/i);
+  assert.ok(await evaluate('/ШАГ 1/.test(document.querySelector("#editor").value)'), 'в редакторе заготовка с ТЗ');
+  assert.equal(await evaluate('document.querySelector("#zip").getAttribute("href")'), '/js/16/materials/joint.zip', 'архив остаётся запасным');
+  await evaluate(`(() => { const ed = document.querySelector('#editor'); ed.value = ed.value.replace('// Проверка: 3\\n', '// Проверка: 3\\nconst buyButtons = document.querySelectorAll(".buy");\\nconsole.log(buyButtons.length);\\n'); ed.dispatchEvent(new Event('input')); })()`);
+  assert.ok(await waitFor('document.querySelector("#console").innerText.trim() === "3"', 6000), 'консоль страницы ученика обновилась сама');
+  await tap('#check');
+  assert.ok(await waitFor('/1 из \\d+ шагов сделано/.test(document.querySelector("#res").innerText)', 10000), 'проверка прошла');
+  assert.ok(await evaluate('document.querySelector(\'.pr-step[data-n="1"]\').classList.contains("pr-ok")'), 'шаг 1 отмечен');
+  assert.match(await evaluate('document.querySelector("#res").innerText'), /Шаг 2/, 'у первого несделанного шага сказано, что не совпало');
+  assert.match(await evaluate('document.querySelector("#check").innerText'), /через \d+ с/, 'следующая проверка не раньше чем через 30 секунд');
+  assert.ok(await evaluate('/buyButtons/.test(JSON.parse(localStorage.getItem("ml-practice:js/16:joint")).files["script.js"])'), 'сделанное сохранено в браузере');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 760, deviceScaleFactor: 2, mobile: true });
+  try {
+    assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
+    await tap('[data-tab="code"]');
+    assert.ok(await waitFor('getComputedStyle(document.querySelector(".pr-code")).display !== "none" && getComputedStyle(document.querySelector(".pr-task")).display === "none"'), 'вкладка «Код»');
+    const vis = '(() => { const b = document.querySelector("#check").getBoundingClientRect(); return b.height >= 44 && b.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth; })()';
+    assert.ok(await evaluate(vis), '«Проверить» видна на вкладке «Код», вбок ничего не уходит');
+    await tap('[data-tab="out"]');
+    assert.ok(await evaluate(vis), '…и на вкладке «Результат»');
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   assert.deepEqual(errors(), []);
 });

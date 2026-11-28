@@ -1,0 +1,152 @@
+<!doctype html>
+<!--
+  ── ШАГ 1 · ЯЗЫК СТРАНИЦЫ ──
+  Что: в теге html ниже стоит язык из чужой заготовки,
+       английский. Укажите русский.
+  Как: <html lang="___">
+  Проверьте: Chrome больше не предлагает перевести
+             страницу с английского.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мастерская керамики Глина</title>
+  <!--
+    ── ШАГ 2 · ИКОНКА ВКЛАДКИ ──
+    Что: подключите иконку вкладки: файл img/favicon.png
+         уже лежит в папке.
+    Как: <link rel="___" href="img/favicon.png">
+    Проверьте: во вкладке слева от названия иконка
+               (если не видно: Ctrl+F5).
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!--
+    ═══════════════════════════════════════════════════════
+    HTML&CSS #24 · Домашнее задание · Мастерская «Глина»
+    ═══════════════════════════════════════════════════════
+    Проверка лендинга перед публикацией: язык, иконка,
+    спецсимволы, ошибки в коде и лишний отступ.
+    Шаги 1–4 в этом файле, шаг 5 в style.css.
+    После шага: Ctrl+S → F5 → сверить по «Проверьте:».
+  -->
+
+  <!--
+    ── ШАГ 4 · ВАЛИДАТОР ──
+    Что: откройте validator.w3.org → Validate by Direct
+         Input. Скопируйте весь этот файл (Ctrl+A, Ctrl+C),
+         вставьте и нажмите Check. Исправляйте ошибки
+         по одной, начиная с первой, и проверяйте снова.
+    Подсказка: одна ошибка про id, одна про картинку
+               и знак < из шага 3.
+    Проверьте: валидатор пишет «Document checking
+               completed. No errors or warnings to show»;
+               ссылка «Вопросы» в меню ведёт к вопросам.
+  -->
+  <header>
+    <h1 class="logo">Мастерская Глина</h1>
+    <a class="sign" href="#signup">Записаться<span class="count">2</span></a>
+    <nav>
+      <a href="#about">О мастерской</a>
+      <a href="#classes">Мастер-классы</a>
+      <a href="#faq">Вопросы</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div class="shade"></div>
+      <span class="wheel"></span>
+      <p>Лепим по выходным</p>
+    </div>
+
+    <section id="about">
+      <h2>О мастерской</h2>
+      <p>Лепим и обжигаем посуду в центре Бишкека.</p>
+      <ul class="icons">
+        <li>Глина</li>
+        <li>Круг</li>
+        <li>Печь</li>
+        <li>Глазурь</li>
+      </ul>
+    </section>
+
+    <section id="classes">
+      <h2>Мастер-классы</h2>
+      <p>По выходным, глина и обжиг включены.</p>
+      <div class="cards">
+        <article>
+          <h3>Кружка за вечер</h3>
+          <p>2 часа</p>
+          <p class="price">1 800 сом</p>
+        </article>
+        <article>
+          <h3>Тарелка с узором <span class="badge">Новинка</span></h3>
+          <p>2,5 часа</p>
+          <p class="price">2 000 сом</p>
+        </article>
+        <article class="full">
+          <h3>Гончарный круг</h3>
+          <p>3 часа · мест нет</p>
+          <p class="price">2 500 сом</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="works">
+      <h2>Работы учеников</h2>
+      <div class="gallery">
+        <img src="img/mug.svg" width="600" height="400">
+        <img src="img/vase.svg" alt="Ваза" width="600" height="400">
+        <img src="img/plate.svg" alt="Тарелка" width="600" height="400">
+        <img src="img/bowl.svg" alt="Миска" width="600" height="400">
+      </div>
+    </section>
+
+    <section id="about">
+      <h2>Вопросы</h2>
+      <dl>
+        <dt>Нужен опыт?</dt>
+        <dd>Нет, учим с нуля.</dd>
+        <dt>Когда забрать изделие?</dt>
+        <dd>Через неделю, после обжига.</dd>
+        <!--
+          ── ШАГ 3 · СПЕЦСИМВОЛЫ ──
+          Что: в ответе ниже знак < запишите кодом, а в
+               цене 1 200 поставьте неразрывный пробел.
+          Проверьте: сузьте окно: «1 200» не разрывается,
+                     знак < виден на странице.
+        -->
+        <dt>Можно с детьми?</dt>
+        <dd>Дети < 10 лет лепят со взрослым, детский билет 1 200 сом.</dd>
+      </dl>
+    </section>
+  </main>
+
+  <aside>
+    <h2>Ближайший мастер-класс</h2>
+    <p>Суббота, 14:00.</p>
+  </aside>
+
+  <div class="modal" id="signup">
+    <form class="modal-card" action="thanks.html" method="post">
+      <a class="close" href="#" aria-label="Закрыть">×</a>
+      <h2>Запись на мастер-класс</h2>
+      <fieldset>
+        <legend>Контакты</legend>
+        <label>Имя <input type="text" name="name" required minlength="2"></label>
+        <label>Телефон, 9 цифр <input type="tel" name="phone" placeholder="700123456"
+               required pattern="[0-9]{9}"></label>
+      </fieldset>
+      <label>Что хотите слепить? <textarea name="idea" rows="4" maxlength="200"></textarea></label>
+      <label>Подарочный сертификат (скоро) <input type="text" name="gift" disabled></label>
+      <button type="submit">Отправить</button>
+    </form>
+  </div>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+  "skills": {
+    "assemble": "Лендинг из разделов",
+    "mobile": "Проверка на телефоне",
+    "checklist": "Список проверки"
+  },
+  "questions": [
+    { "id": "assemble-order", "skill": "assemble", "slide": "assemble", "type": "single",
+      "text": "Что стоит в самом низу лендинга?",
+      "options": ["Подвал с контактами", "Шапка с меню", "Форма заявки", "Раздел «О нас»"],
+      "correct": 0, "explain": "Сверху шапка, в main разделы и форма, внизу подвал footer с контактами." },
+    { "id": "assemble-copy", "skill": "assemble", "slide": "assemble", "type": "single",
+      "text": "Что берут из другого файла, когда переносят раздел в лендинг?",
+      "options": ["Только сам section", "Весь файл с head и body", "Только стили из head", "Только заголовок h2"],
+      "correct": 0, "explain": "head и body на странице одни: переносят только раздел." },
+    { "id": "assemble-tel", "skill": "assemble", "slide": "assemble", "type": "single",
+      "text": "Какая ссылка предложит позвонить по номеру?",
+      "options": ["href=\"tel:+996700123456\"", "href=\"+996700123456\"", "href=\"#+996700123456\"", "href=\"call:+996700123456\""],
+      "correct": 0, "explain": "tel: говорит браузеру «позвонить»." },
+    { "id": "mobile-how", "skill": "mobile", "slide": "mobile", "type": "single",
+      "text": "Как посмотреть лендинг шириной телефона на компьютере?",
+      "options": ["F12 → значок телефона → 375", "Ctrl и минус несколько раз", "Открыть окно на весь экран", "Обновить страницу через Ctrl+F5"],
+      "correct": 0, "explain": "Режим телефона в F12 рисует страницу шириной экрана телефона." },
+    { "id": "mobile-fix", "skill": "mobile", "slide": "mobile", "type": "single",
+      "text": "Карточка с width: 420px уводит телефон вбок. Как исправить, чтобы на компьютере она осталась 420px?",
+      "options": ["width: auto; max-width: 420px;", "width: 420px; overflow: hidden;", "width: 375px;", "max-width: 100px;"],
+      "correct": 0, "explain": "max-width ограничивает сверху и сжимается под экран." },
+    { "id": "checklist-why", "skill": "checklist", "slide": "checklist", "type": "single",
+      "text": "Зачем проверять лендинг по списку, а не на глаз?",
+      "options": ["Многие ошибки глазом не видно", "Так быстрее открыть страницу", "Список исправляет ошибки сам", "Без списка сайт не опубликовать"],
+      "correct": 0, "explain": "alt, required и ссылки в никуда глазом не видно: их ловит список." },
+    { "id": "checklist-phone", "skill": "checklist", "slide": "checklist", "type": "single",
+      "text": "Пункт «форма не уходит с пустым телефоном» не выполнен. Что добавить полю телефона?",
+      "options": ["required", "pattern", "maxlength", "placeholder"],
+      "correct": 0, "explain": "Пустое поле запрещает required, а pattern пустое не проверяет." }
+  ]
+}

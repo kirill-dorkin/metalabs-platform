@@ -1,0 +1,1 @@
+window.LESSON = {"track":"html","n":18,"title":"Шапка сайта на flex","materials":{"joint":{"title":"Практика: шапка турбазы «Берег»","files":["index.html","style.css","img/"]},"solo":{"title":"Дополнительно: шапка курсов гитары «Аккорд»","files":["index.html","style.css"]},"homework":{"title":"Домашнее задание: шапка мастерской","files":["index.html","style.css"]}}};

@@ -1,0 +1,134 @@
+<!doctype html>
+<!--
+  ── ШАГ 1 · ЯЗЫК СТРАНИЦЫ ──
+  Что: в теге html ниже стоит язык из чужой заготовки,
+       английский. Укажите русский.
+  Проверьте: Chrome больше не предлагает перевести
+             страницу с английского.
+-->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Курсы гитары Аккорд</title>
+  <!--
+    ── ШАГ 2 · ИКОНКА ВКЛАДКИ ──
+    Что: подключите иконку вкладки: файл img/favicon.png
+         уже лежит в папке.
+    Проверьте: во вкладке слева от названия иконка
+               (если не видно: Ctrl+F5).
+  -->
+  <link rel="icon" href="img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!--
+    ═══════════════════════════════════════════════════════
+    HTML&CSS #24 · Дополнительно · Курсы гитары «Аккорд»
+    ═══════════════════════════════════════════════════════
+    Проверка страницы перед публикацией: язык, иконка,
+    цены без разрыва и ошибки в коде. Все шаги в этом
+    файле.
+    После шага: Ctrl+S → F5 → сверить по «Проверьте:».
+  -->
+
+  <!--
+    ── ШАГ 4 · ВАЛИДАТОР ──
+    Что: откройте validator.w3.org → Validate by Direct
+         Input. Скопируйте весь этот файл (Ctrl+A, Ctrl+C),
+         вставьте и нажмите Check. Исправляйте ошибки
+         по одной, начиная с первой, и проверяйте снова.
+    Подсказка: одна ошибка про id, одна про картинку.
+    Проверьте: валидатор пишет «Document checking
+               completed. No errors or warnings to show»;
+               ссылка «Преподаватели» ведёт к преподавателям.
+  -->
+  <header>
+    <a class="call" href="#signup">Записаться<span class="count">3</span></a>
+    <h1 class="logo">Курсы гитары Аккорд</h1>
+    <nav>
+      <a href="#about">О курсе</a>
+      <a href="#teacher">Преподаватели</a>
+      <a href="#prices">Цены</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="about">
+      <h2>О курсе</h2>
+      <p>Первые песни через месяц занятий.</p>
+    </section>
+
+    <section id="teacher">
+      <h2>Преподаватели</h2>
+      <p>Занятия ведут два преподавателя.</p>
+      <div class="cards">
+        <article>
+          <h3>Тимур</h3>
+          <p>Играет 12 лет, учит с нуля.</p>
+        </article>
+        <article>
+          <h3>Данияр</h3>
+          <p>Электрогитара и рок.</p>
+        </article>
+        <article class="away">
+          <h3>Алия</h3>
+          <p>Классическая гитара. В отпуске до января.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="concerts">
+      <h2>Концерты учеников</h2>
+      <div class="gallery">
+        <img src="img/stage.svg" alt="Ученица на сцене" width="600" height="400">
+        <img src="img/guitar.svg" alt="Гитара" width="600" height="400">
+        <img src="img/hall.svg" alt="Зал на концерте" width="600" height="400">
+      </div>
+    </section>
+
+    <section id="prices">
+      <h2>Цены</h2>
+      <!--
+        ── ШАГ 3 · ЦЕНЫ БЕЗ РАЗРЫВА ──
+        Что: в ценах 3 200 и 6 000 поставьте неразрывный
+             пробел вместо обычного.
+        Проверьте: сузьте окно: числа не разрываются.
+      -->
+      <dl>
+        <dt>Пробное занятие</dt>
+        <dd>бесплатно</dd>
+        <dt>4 занятия</dt>
+        <dd>3&nbsp;200 сом</dd>
+        <dt>8 занятий</dt>
+        <dd>6&nbsp;000 сом</dd>
+      </dl>
+    </section>
+  </main>
+
+  <aside>
+    <h2>Набор открыт <span class="badge">Новая группа</span></h2>
+    <p>Старт группы 1 декабря.</p>
+  </aside>
+
+  <div class="modal" id="signup">
+    <form class="modal-card" action="thanks.html">
+      <a class="close" href="#" aria-label="Закрыть">×</a>
+      <h2>Запись на пробное</h2>
+      <label>Имя <input type="text" name="name" required></label>
+      <label>Телефон, 9 цифр <input type="tel" name="phone" placeholder="700123456"
+             required pattern="[0-9]{9}"></label>
+      <fieldset>
+        <legend>Удобное время</legend>
+        <label><input type="radio" name="time" value="weekday"> Будни, вечер</label>
+        <label><input type="radio" name="time" value="weekend"> Выходные, утро</label>
+      </fieldset>
+      <label>Какую музыку хотите играть? <textarea name="music" rows="3"></textarea></label>
+      <button type="submit">Отправить</button>
+    </form>
+  </div>
+</body>
+</html>

@@ -3,10 +3,10 @@
   "track": "html",
   "name": "HTML&CSS #23",
   "title": "Формы глубже",
-  "cover": {"goals": ["Добавить большое поле для сообщения", "Объединить поля в группу", "Задать свои правила проверки поля", "Указать, куда уходит форма", "Показать ошибку и запрет в поле"]},
   "hw": "Форма заявки",
-  "draft": true,
   "skills": ["html.textarea", "html.fieldset", "html.input.rules", "html.form.action", "css.form.states"],
-  "practice": [],
-  "items": []
+  "deck": "htmlx/23",
+  "practice": ["legacy"],
+  "topics": {"textarea": ["html.textarea"], "fieldset": ["html.fieldset"], "rules": ["html.input.rules"], "action": ["html.form.action"], "states": ["css.form.states"]},
+  "quiz": {"textarea-why": "html.textarea", "textarea-close": "html.textarea", "fieldset-legend": "html.fieldset", "rules-pattern": "html.input.rules", "rules-empty": "html.input.rules", "action-what": "html.form.action", "action-post": "html.form.action", "states-user": "css.form.states", "states-disabled": "css.form.states"}
 }

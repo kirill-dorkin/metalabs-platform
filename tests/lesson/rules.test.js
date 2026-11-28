@@ -3,14 +3,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { allLessons, check, baseline, goalProblems } from '../../course/scripts/lesson-rules.mjs';
+import { allLessons, check, checkAll, baseline, goalProblems, loadLesson } from '../../course/scripts/lesson-rules.mjs';
 import { COMMON, AFTER } from '../../engine/kit/legacy.mjs';
 
-test('уроки: ошибок по правилам презентации не больше известных', () => {
+test('уроки: ошибок по правилам презентации не больше известных', async () => {
   const base = baseline();
   const worse = [];
-  for (const id of allLessons()) {
-    const r = check(id);
+  for (const r of await checkAll()) {
+    const id = r.id;
     if (r.errors > (base[id] || 0)) worse.push(`${id}: ошибок ${r.errors}, было ${base[id] || 0} — ${r.issues.filter((x) => x.level === 'error').map((x) => x.text).join('; ')}`);
   }
   assert.deepEqual(worse, [], 'урок стал хуже — исправьте или (если осознанно) node course/scripts/lesson-rules.mjs --update-baseline');
@@ -29,7 +29,7 @@ test('правила презентации: длинный урок, 4 объя
       { type: 'end', section: 'Итог', minutes: 5 }, { type: 'summary', section: 'Итог', minutes: 1 },
     ],
   });
-  const rules = r.issues.filter((x) => x.level === 'error' && x.rule !== 'order').map((x) => x.rule).sort(); // порядок слайдов: свой тест ниже
+  const rules = r.issues.filter((x) => x.level === 'error' && !['order', 'level'].includes(x.rule)).map((x) => x.rule).sort(); // порядок слайдов и уровень TypeScript #1: свои тесты ниже
   assert.deepEqual(rules, ['minutes', 'passive', 'words']);
 });
 
@@ -115,4 +115,38 @@ test('итог урока: главное по темам у всех целей
   assert.deepEqual(rule([['Указать тип переменной', 'a', 'Тип пишут после двоеточия'], ['Объяснить, зачем нужен TypeScript', 'b']]), ['error'], 'главное не у всех целей');
   assert.deepEqual(rule([['Указать тип переменной', 'a', 'Тип пишут после двоеточия'], ['Объяснить, зачем нужен TypeScript', 'b', 'Ошибки видны до запуска']]), []);
   assert.deepEqual(rule([['Указать тип переменной', 'a', 'Тип пишут после двоеточия. Есть значение: тип выведется сам'], ['Объяснить, зачем нужен TypeScript', 'b', 'Ошибки видны до запуска']]), ['error'], 'два предложения — нельзя');
+});
+
+// 28.11 (Кирилл: «Все презентации до уровня ts 1 урока надо довести. Каждую»; docs/STANDARD.md §2.6.5): чем TypeScript #1 лучше
+// остальных, проверяет машина. Эталон проходит; у слайда без заметок учителю, без текста для ученика, у кода темы без шагов
+// подсветки и у пункта без термина — ошибка
+test('уровень TypeScript #1: эталон проходит, слайд без заметок, текста ученику, шагов подсветки или термина — ошибка', async () => {
+  const level = (L) => check('x/01', L).issues.filter((x) => x.rule === 'level').map((x) => x.text);
+  assert.deepEqual(level(loadLesson('ts/01')), [], 'TypeScript #1 проходит');
+  const theory = { type: 'theory', self: 'Тип пишут после двоеточия.', notes: 'Спросите: а здесь тип нужен?', code: 'let a: number = 1;\nlet b = 2;\nb = "x";', focus: [[1, 1], [2, 3]], items: [['Аннотация', 'После имени тип', 'type annotation']] };
+  assert.deepEqual(level({ standard: 2, slides: [theory] }), []);
+  assert.match(level({ slides: [theory] }).join(), /standard: 2/);
+  assert.match(level({ standard: 2, slides: [{ ...theory, notes: '' }] }).join(), /нет заметок учителю/);
+  assert.match(level({ standard: 2, slides: [{ ...theory, self: undefined }] }).join(), /проходит урок сам/);
+  assert.match(level({ standard: 2, slides: [{ ...theory, focus: undefined }] }).join(), /без шагов подсветки/);
+  assert.match(level({ standard: 2, slides: [{ ...theory, items: [['Аннотация', 'После имени тип']] }] }).join(), /нет термина/);
+  // план движка: эталон показывается целиком, урок без своей презентации назван
+  const all = await checkAll();
+  const fit = (id) => all.find((r) => r.id === id)?.issues.filter((x) => x.rule === 'fit').map((x) => x.text) || [];
+  assert.deepEqual(fit('ts/01'), [], 'TypeScript #1 помещается в 40 минут объяснения');
+  // 28.11 вечер: все уроки курса доведены до уровня TypeScript #1 — известных ошибок нет, новая ошибка сразу роняет тест
+  assert.deepEqual(baseline(), {}, 'course/scripts/lesson-rules-baseline.json пуст: ни один урок не ниже уровня TypeScript #1');
+  assert.deepEqual(all.filter((r) => r.errors).map((r) => `${r.id}: ${r.issues.filter((x) => x.level === 'error').map((x) => x.text).join('; ')}`), []);
+  assert.ok(!all.some((r) => r.id.startsWith('start/')), '«Старт» собирает движок из карточек навыков: так задумано (docs/STANDARD.md §2.10)');
+});
+
+// 28.11: второе действие темы можно сделать необязательным (optional: true): движок покажет его, если останется время,
+// а действием темы оно не считается (иначе тема могла бы остаться без действия класса)
+test('необязательный слайд: не считается действием темы', () => {
+  const goals = [['Указать тип переменной', 'a', 'Главное'], ['Указать тип массива', 'b', 'Главное'], ['Указать тип функции', 'c', 'Главное']];
+  const theme = (id, opt) => [{ type: 'guess' }, { type: 'theory', id }, { type: 'try', ...(opt ? { optional: true } : {}) }];
+  const order = (opt) => check('x/01', { cover: { goals }, slides: [{ type: 'cover' }, { type: 'quiz', section: 'Разминка' }, { type: 'quiz', section: 'Разминка' }, { type: 'scene' },
+    ...theme('a'), ...theme('b', opt), ...theme('c'), { type: 'practice' }] }).issues.filter((x) => x.rule === 'order' && x.level === 'error').map((x) => x.text).join();
+  assert.equal(order(false), '');
+  assert.match(order(true), /после темы 2 .* нет действия класса/);
 });
