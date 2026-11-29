@@ -1670,6 +1670,23 @@ ui('презентация: «Как думаете» — активна одн�
   assert.deepEqual(errors(), []);
 });
 
+// 30.11 (SPEC.md §7.28): батлы и в кабинете ученика на сайте — до выхода приложения в магазины это единственный путь
+ui('батлы в кабинете ученика: список одноклассников, «Вызвать» — игра в окне тренажёра, после 5 ответов итог', async () => {
+  const st = seed.g.students[0], link = await call('POST', `/api/teacher/students/${st.id}/report-link`, { renew: false });
+  await open(link.path + '#/train/battles', { teacher: false });
+  assert.ok(await waitFor("document.querySelector('.tr-battle [data-challenge]')"), 'в списке одноклассник с кнопкой «Вызвать»');
+  assert.match(await evaluate("document.querySelector('.tr-battle li span').textContent"), /^[А-ЯЁ][а-яё]+ [А-ЯЁ]\.$/, 'имя и первая буква фамилии');
+  await evaluate("document.querySelector('.tr-battle [data-challenge]').click()");
+  assert.ok(await waitFor("/#\\/train\\/battle\\//.test(location.hash) && document.querySelector('.tr-card .tr-body') && /Батл:/.test(document.querySelector('.tr-mode')?.textContent || '')"), 'игра: упражнение и строка «Батл: … вопрос 1 из 5»');
+  const id = await evaluate("location.hash.split('/').pop()");
+  // ответы через сервер (виды упражнений разные), потом страница: итог
+  let q = await call('POST', `/api/me/${link.token}/battles/${id}/play`, {});
+  while (q.question) q = await call('POST', `/api/me/${link.token}/battles/${id}/answer`, { item: q.question.item.id, answer: 'не знаю' });
+  await evaluate('location.reload()');
+  assert.ok(await waitFor("/Ваша игра сыграна/.test(document.querySelector('.tr-end')?.textContent || '')"), 'итог: игра сыграна, ждём соперника');
+  assert.deepEqual(errors(), []);
+});
+
 // 30.11 (Кирилл: «батлы… по тестам, кто больше ответит и ответит правильно»; SPEC.md §7.28): батл группы на уроке
 ui('батл группы: у ученика окно с вопросом, ответ касанием, «Ответ принят»; верный вариант только после «Показать ответ»; закрыли — окна нет', async () => {
   await call('POST', `/api/live/${seed.code}/go`, { state: { slide: 0 } });

@@ -596,3 +596,11 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 .me-exit .me-link { justify-self: center; margin: 0; }
 .me-exit-msg { color: var(--red); font-weight: 600; }
 .me-exit-msg:empty { display: none; }
+
+/* батлы в тренажёре (30.11): список одноклассников и итогов строками; кнопка справа, высота строки одна — ничего не прыгает */
+.tr-battle { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tr-battle li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.tr-battle li:last-child { border-bottom: 0; }
+.tr-battle li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tr-battle li em { font-style: normal; color: var(--muted); font-size: 14px; text-align: right; }
+.tr-battle .action { width: auto; min-height: 44px; padding: 8px 16px; }

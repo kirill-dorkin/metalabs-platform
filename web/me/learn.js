@@ -52,7 +52,10 @@ let busy = false, fail = '';
 // практика урока. Что сейчас идёт, решает сервер (D.lesson.stage). Между тестом и практикой итог теста: на уроке здесь перерыв.
 const lessonOf = () => (location.hash.match(/^#\/train\/([a-z]+\/\d{2})$/) || [])[1] || '';
 // Режим подготовки к тестированию (адрес #/train/testing; 28.11, SPEC.md §7.26): вопросы, из которых собирается тестирование
-const modeOf = () => lessonOf() || (location.hash === '#/train/testing' ? 'testing' : '');
+// Батлы (30.11, SPEC.md §7.28): список #/train/battles и игра #/train/battle/<id> — то же окно упражнения, ответы идут в батл
+const battleOf = () => (location.hash.match(/^#\/train\/battle\/([\w-]{6,40})$/) || [])[1] || '';
+const modeOf = () => lessonOf() || (location.hash === '#/train/testing' ? 'testing' : location.hash === '#/train/battles' ? 'battles' : battleOf() ? 'battle:' + battleOf() : '');
+let BH = null;      // экран «Батлы» с сервера
 let mode = '';      // урок, для которого загружен экран, или 'testing'; пусто: обычная тренировка
 let gate = false;   // тест урока только что сдан: показываем его итог, практика начнётся по кнопке
 
@@ -82,6 +85,8 @@ export async function load(what) {
   fail = '';
   try {
     if (what === 'skills') SK = await io.get('/learn/skills');
+    else if (modeOf() === 'battles') { mode = 'battles'; BH = await io.get('/battles'); D = null; }
+    else if (modeOf().startsWith('battle:')) { mode = modeOf(); gate = false; made = 0; await battlePlay(mode.slice(7)); }
     else { mode = modeOf(); gate = false; D = await io.get('/learn' + (mode === 'testing' ? '?testing=1' + (what === 'more' ? '&more=1' : '') : mode ? '?lesson=' + encodeURIComponent(mode) : what === 'more' ? '?more=1' : '')); shown = null; res = null; sel = fresh(cur()); }
   } catch (e) { fail = e.message || 'Нет связи: попробуйте ещё раз'; }
   io.render();
@@ -151,7 +156,8 @@ function body(it) {
 
 const rightText = (r) => (Array.isArray(r) ? r.join('\n') : String(r));
 function feedback(it) {
-  const s = res.skill;
+  const s = res.skill || { confirmed: false, title: '', label: '' }; // в батле состояние навыка не показываем
+  if (!res.skill) return `<div class="tr-res ${res.ok ? 'ok' : 'no'}" role="status"><b>${res.ok ? 'Верно' : 'Пока нет'}</b><p>${rich(res.explain || '')}</p>${res.ok || ['choice', 'multi', 'bug'].includes(it.type) ? '' : `<div class="tr-right"><span>Верный ответ</span>${code(rightText(res.right), ['order', 'gaps'].includes(it.type) ? it.lang : 'text')}</div>`}</div>`;
   // «знакомо»: ответ верный, но навык подтверждается видом сложнее (собрать или написать самому): следующее упражнение будет таким
   const state = s.confirmed ? `Навык «${esc(s.title)}»: ${esc(s.label)}${s.validUntil ? ', годен до ' + date(s.validUntil) : ''}.` : res.ok ? `Навык «${esc(s.title)}»: ${esc(s.label)}. До подтверждения остался шаг сложнее.` : '';
   return `<div class="tr-res ${res.ok ? 'ok' : 'no'}" role="status"><b>${res.ok ? 'Верно' : 'Пока нет'}</b><p>${rich(res.explain)}</p>
@@ -162,10 +168,12 @@ function feedback(it) {
 
 const ALL = /\s*Выберите вс[её][^.?!]*[.!]?\s*$/i;
 function exercise(it) {
-  const left = D.today.items.length, all = made + left; // после ответа очередь уже новая: left — сколько осталось
+  // в батле полоса по вопросам батла (вопрос n из 5); в тренировке по очереди дня (после ответа очередь уже новая)
+  const done = D.battle ? (D.battle.q ? D.battle.q.n - 1 : D.battle.of) : made;
+  const all = D.battle ? D.battle.of : made + D.today.items.length, left = all - done;
   const multi = it.type === 'multi'; // как отвечать, сказано отдельной строкой, а не в хвосте вопроса
   return `${stageLine()}<section class="tr-card" aria-labelledby="trTask">
-    <div class="tr-top"><div class="tr-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="${made}" aria-label="Сделано ${made} из ${all}"><i style="--p:${all ? made / all : 0}"></i></div><span>${left ? `осталось ${left}` : 'последнее'}</span></div>
+    <div class="tr-top"><div class="tr-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="${done}" aria-label="Сделано ${done} из ${all}"><i style="--p:${all ? done / all : 0}"></i></div><span>${left ? `осталось ${left}` : 'последнее'}</span></div>
     <p class="tr-skill"><b>${esc(it.skillTitle)}</b><span>${esc(it.why)}</span></p>
     <h2 class="tr-task" id="trTask">${rich(multi ? it.text.replace(ALL, '') : it.text, it.given)}</h2>
     ${multi ? '<p class="tr-how">Выберите все верные варианты</p>' : ''}
@@ -186,7 +194,7 @@ function rating(r) {
     <button type="button" class="me-link" data-rate="off">Не участвовать</button></div>`;
 }
 // строка над упражнением в режиме урока: какой урок и что идёт
-const stageLine = () => (D.lesson ? `<p class="tr-mode"><b>${esc(D.lesson.name)}</b><span>${D.lesson.stage === 'test' ? 'Тест урока' : 'Практика урока'}</span></p>`
+const stageLine = () => (D.battle ? `<p class="tr-mode"><b>Батл: ${esc(D.battle.name || 'одноклассник')}</b><span>вопрос ${D.battle.q ? D.battle.q.n : D.battle.of} из ${D.battle.of}</span></p>` : D.lesson ? `<p class="tr-mode"><b>${esc(D.lesson.name)}</b><span>${D.lesson.stage === 'test' ? 'Тест урока' : 'Практика урока'}</span></p>`
   : D.prep ? `<p class="tr-mode"><b>Подготовка: ${esc(D.prep.title.split('.')[0])}</b><span>${D.prep.ready} из ${D.prep.skills} ${plural(D.prep.skills, 'темы', 'тем', 'тем')}</span></p>` : '');
 // тест урока сдан: итог и кнопка «Начать практику» (на уроке между ними перерыв)
 function gateCard() {
@@ -235,9 +243,11 @@ function testingHtml(x) {
 }
 
 export function trainHtml() {
+  if (mode === 'battles' || modeOf() === 'battles') return battlesHtml();
+  if (D && D.battle && !cur()) return battleEnd();
   if (!D) return `<h1 class="sr">Тренажёр</h1><p class="me-hint tr-wait">${fail ? esc(fail) : 'Загружаю упражнения…'}</p>`;
   const it = cur();
-  return `<h1 class="sr">Тренажёр</h1>${io.look ? '<p class="me-hint tr-wait">Это просмотр кабинета: ответы здесь не проверяются и не сохраняются.</p>' : ''}${gate && !res ? gateCard() : it ? exercise(it) : finish()}${D.lesson ? '' : testingHtml(D.testing)}`;
+  return `<h1 class="sr">Тренажёр</h1>${io.look ? '<p class="me-hint tr-wait">Это просмотр кабинета: ответы здесь не проверяются и не сохраняются.</p>' : ''}${gate && !res ? gateCard() : it ? exercise(it) : finish()}${D.lesson || D.battle ? '' : testingHtml(D.testing) + battlesLink()}`;
 }
 
 // ───────── «Навыки»: что умею, что пора подтвердить, до какого дня навык годен
@@ -258,6 +268,7 @@ export function skillsHtml() {
 // после отрисовки: догрузить данные раздела и оживить поле ввода
 export function bind(root, view) {
   if (view === 'skills') { if (!SK && !fail) load('skills'); return; }
+  if (modeOf() === 'battles') { if ((mode !== 'battles' || !BH) && !fail) load('train'); return; } // список батлов: свежий при каждом входе
   if (D && mode !== modeOf()) { D = null; made = 0; fail = ''; } // перешли из обычной тренировки в режим урока или подготовки и обратно
   if (!D && !fail) { load('train'); return; }
   const it = cur(), input = root.querySelector('#trIn');
@@ -300,6 +311,8 @@ export function click(e) {
 }
 async function act(b) {
   const it = cur();
+  if (b.dataset.challenge) { busy = true; const r = await io.post('/battles', { opponent: b.dataset.challenge }); const d = await r.json().catch(() => ({})); busy = false; if (!r.ok) { fail = d.error || 'Не получилось'; io.render(); return; } location.hash = '#/train/battle/' + d.id; return; }
+  if (b.dataset.decline) { busy = true; await io.post('/battles/' + b.dataset.decline + '/decline', {}).catch(() => {}); busy = false; return load('train'); }
   if (b.dataset.rate) { busy = true; await io.post('/learn/rating', { on: b.dataset.rate === 'on' }).catch(() => {}); busy = false; return load('train'); }
   if (b.hasAttribute('data-more')) return load('more');
   if (b.hasAttribute('data-again')) { made = 0; return load('more'); } // подготовка: следующая порция вопросов тестирования
@@ -308,6 +321,7 @@ async function act(b) {
   if (b.id === 'trGo') {
     if (res) { shown = null; res = null; fail = ''; sel = fresh(cur()); io.render(); scrollTo(0, 0); return; } // «Дальше»: следующее из очереди сервера
     busy = true; b.disabled = true; fail = '';
+    if (D.battle) { await battleAnswer(it); busy = false; io.render(); if (res) document.querySelector('.tr-res')?.scrollIntoView({ block: 'nearest' }); return; }
     try {
       const r = await io.post('/learn/answer', { item: it.id, answer: answerOf(it), ...(mode === 'testing' ? { testing: 1 } : mode ? { lesson: mode } : {}) });
       const d = await r.json().catch(() => ({}));
@@ -331,4 +345,53 @@ async function act(b) {
   else return;
   io.render();
 }
-export const reset = () => { D = null; SK = null; res = null; shown = null; fail = ''; gate = false; };
+export const reset = () => { D = null; SK = null; BH = null; res = null; shown = null; fail = ''; gate = false; };
+
+// ───────── батлы (server/services/battles.js): дуэль за сутки, 5 вопросов из пройденного; решают верные ответы, таймера нет
+async function battlePlay(id) {
+  const r = await io.post('/battles/' + id + '/play', {});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Батл не открылся');
+  D = { today: { items: d.question ? [d.question.item] : [] }, battle: { id, q: d.question || null, of: d.question?.of || d.duel?.questions || 5, duel: d.duel || null, name: d.opponent?.name || d.duel?.opponent.name || '' } };
+  res = null; shown = null; sel = fresh(cur());
+}
+async function battleAnswer(it) {
+  try {
+    const r = await io.post('/battles/' + D.battle.id + '/answer', { item: it.id, answer: answerOf(it) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { fail = d.error || 'Не получилось проверить: попробуйте ещё раз'; return; }
+    res = { ok: d.ok, right: d.right, explain: d.explain }; shown = it; made++;
+    D.today.items = d.question ? [d.question.item] : [];
+    D.battle.q = d.question || null; if (d.duel) { D.battle.duel = d.duel; D.battle.name = d.duel.opponent.name; }
+  } catch { fail = 'Нет связи: попробуйте ещё раз'; }
+}
+function battleEnd() {
+  const x = D.battle.duel;
+  if (!x) return `<p class="me-hint tr-wait">${fail ? esc(fail) : 'Загружаю…'}</p>`;
+  const head = x.result === 'win' ? 'Победа' : x.result === 'draw' ? 'Ничья' : x.result === 'loss' ? `${esc(x.opponent.name)} в этот раз впереди` : 'Ваша игра сыграна';
+  return `<section class="tr-card tr-end"><h2 class="tr-task">${head}</h2>
+    <div class="tr-sum"><b>${x.me ? x.me.right : 0} из ${x.questions}</b><span>верных ответов</span></div>
+    <p class="me-hint">${x.them && x.them.right !== undefined ? `У соперника ${x.them.right} из ${x.questions}.` : `Результат увидите, когда ${esc(x.opponent.name)} сыграет.`} Каждый ответ засчитан в тренировку.</p>
+    <a class="action secondary" href="#/train/battles">К батлам</a></section>`;
+}
+const left = (at) => Math.max(1, Math.round((at - Date.now()) / 3600e3));
+function battlesLink() {
+  return `<section class="tr-card tr-exam"><span class="me-cap">Батлы</span><h2 class="tr-task">Вызвать одноклассника</h2>
+    <p class="me-hint">5 вопросов по пройденным темам, у каждого свои сутки на игру. Побеждает больше верных ответов.</p>
+    <a class="action secondary" href="#/train/battles">Открыть батлы</a></section>`;
+}
+function battlesHtml() {
+  if (!BH) return `<h1 class="sr">Батлы</h1><p class="me-hint tr-wait">${fail ? esc(fail) : 'Загружаю батлы…'}</p>`;
+  const h = BH;
+  const res2 = (d) => (d.status === 'expired' ? 'не успели сыграть' : d.result === 'win' ? `победа ${d.me.right}:${d.them.right}` : d.result === 'draw' ? `ничья ${d.me.right}:${d.them.right}` : d.result === 'loss' ? `в этот раз ${d.them.right}:${d.me.right} у соперника` : '');
+  return `<h1 class="sr">Батлы</h1>
+    ${h.toPlay.map((d) => `<section class="tr-card"><span class="me-cap">${d.mine === 'received' ? 'Вас вызвали' : 'Ваш вызов'} · осталось ${left(d.expiresAt)} ${plural(left(d.expiresAt), 'час', 'часа', 'часов')}</span>
+      <h2 class="tr-task">${esc(d.opponent.name)}</h2><p class="me-hint">${d.questions} вопросов по пройденным темам. Побеждает больше верных.</p>
+      <a class="action" href="#/train/battle/${esc(d.id)}">${d.me ? 'Продолжить' : 'Играть'}</a>${d.mine === 'received' && !d.me ? ` <button type="button" class="me-link" data-decline="${esc(d.id)}">Не сейчас</button>` : ''}</section>`).join('')}
+    <section class="tr-card"><h2 class="tr-task">Вызвать одноклассника</h2>
+      ${h.open ? `<p class="me-hint">Сначала те, кто сейчас примерно на вашем уровне.</p><ul class="tr-battle">${h.opponents.map((o) => `<li><span>${esc(o.name)}</span>${o.free ? `<button type="button" class="action secondary" data-challenge="${esc(o.id)}">Вызвать</button>` : '<em>уже сегодня</em>'}</li>`).join('')}</ul>`
+        : `<p class="me-hint">${esc(h.why || 'Пока батлов нет')}</p>`}
+      ${fail ? `<p class="tr-fail" role="alert">${esc(fail)}</p>` : ''}</section>
+    ${h.waiting.length || h.done.length ? `<section class="tr-card"><h2 class="tr-task">Итоги</h2><ul class="tr-battle">${h.waiting.map((d) => `<li><span>${esc(d.opponent.name)}</span><em>ждём соперника · у вас ${d.me.right} из ${d.questions}</em></li>`).join('')}${h.done.map((d) => `<li><span>${esc(d.opponent.name)}</span><em>${res2(d)}</em></li>`).join('')}</ul></section>` : ''}
+    <a class="me-link" href="#/train">← К тренировке</a>`;
+}

@@ -175,7 +175,8 @@ export async function play(token, duelId, now = Date.now()) {
     p = { cur: 0, shown_at: null };
   }
   const q = await question(c, db, d, { cur: Number(p.cur), shown_at: p.shown_at }, now);
-  return q ? { question: q } : { duel: await finished(c, db, d, now) };
+  const them = c.group.students.find((s) => s.id === (d.a_id === c.st.id ? d.b_id : d.a_id));
+  return q ? { question: q, opponent: { name: them ? shortName(them) : 'Одноклассник' } } : { duel: await finished(c, db, d, now) };
 }
 
 export async function answer(token, duelId, { item, answer: given } = {}, now = Date.now()) {
