@@ -19,6 +19,7 @@
 //   kit_answers                — ответы учеников на упражнения тренировки (движок-конструктор, docs/ENGINE-TZ.md)
 //   kit_group_extras           — дополнительные навыки, которые учитель поставил группе в уроке (docs/STANDARD.md 2.9)
 //   battle_duels, battle_plays — батлы учеников: дуэль за сутки и игра каждого (server/services/battles.js, SPEC.md §7.28)
+//   push_tokens, push_prefs, push_log — уведомления на телефон: ключи устройств, настройки ученика, журнал (server/services/push.js)
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
 // (из login_attempts строка удаляется после верного пароля, из app_sessions — после «Выйти» и по сроку: это служебные записи, не данные учеников).
 import crypto from 'node:crypto';
@@ -569,6 +570,35 @@ const SCHEMA = (big) => [
     started_at ${big} NOT NULL,
     finished_at ${big},
     PRIMARY KEY (duel_id, student_id)
+  )`,
+  // уведомления на телефон (30.11, server/services/push.js): ключ устройства от сервиса Expo, настройки ученика, что и когда отправили
+  `CREATE TABLE IF NOT EXISTS push_tokens (
+    token TEXT PRIMARY KEY,
+    student_id TEXT NOT NULL,
+    platform TEXT NOT NULL,
+    created_at ${big} NOT NULL,
+    updated_at ${big} NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS push_prefs (
+    student_id TEXT PRIMARY KEY,
+    remind_at TEXT,
+    battles INTEGER NOT NULL DEFAULT 0,
+    paused_until ${big},
+    updated_at ${big} NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS push_log (
+    student_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL,
+    at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS push_log_student ON push_log(student_id, at)`,
+  // просьба ученика удалить его данные (кнопка в приложении; магазины ждут такой путь). Сервер ничего не удаляет сам:
+  // просьба приходит сотрудникам в «Дела», решает школа (данные учеников без решения не удаляются — CLAUDE.md)
+  `CREATE TABLE IF NOT EXISTS data_requests (
+    student_id TEXT PRIMARY KEY,
+    created_at ${big} NOT NULL,
+    done_at ${big}
   )`,
   // сайт гостя с практики пробного (ИИ сделал index.html → гость опубликовал): отдаётся в песочнице 14 дней; ключ удаления — только отпечаток
   `CREATE TABLE IF NOT EXISTS trial_sites (

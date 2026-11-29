@@ -1,5 +1,6 @@
 // Тренировка: задание дня по одному упражнению (один фокус). Ответ проверяет сервер; после ответа внизу закреплённая
 // панель с пояснением и «Дальше» — содержимое над ней не сдвигается. В конце «вспомнили N из M», а не «прочитано».
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -8,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Code, Exercise, SUPPORTED } from '@/components/exercise';
 import { api, errorText } from '@/lib/api';
+import { enablePush, nearTime, setPrefs } from '@/lib/push';
 import type { Answer, Item, Learn } from '@/lib/types';
 import { useData } from '@/lib/use-data';
 import { Button, Card, Offline, S, T, usePalette } from '@/theme';
@@ -24,6 +26,7 @@ export default function LearnScreen() {
   const [busy, setBusy] = useState(false);
   const [sendError, setSendError] = useState('');
   const [tally, setTally] = useState({ ok: 0, all: 0 });
+  const [offer, setOffer] = useState(false); // «напомнить завтра?» — один раз, после первого сделанного задания
 
   const items = useMemo(() => (data?.today.items ?? []).filter((i) => SUPPORTED.has(i.type))
     .sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type)), [data]);
@@ -42,6 +45,11 @@ export default function LearnScreen() {
   const next = () => {
     if (result && data) setData({ ...data, summary: result.summary, today: result.today });
     setResult(null); setAnswer(null); setComplete(false);
+    if (tally.all >= 1) AsyncStorage.getItem('mlp.pushAsked').then((v) => { if (!v) setOffer(true); }).catch(() => {});
+  };
+  const answerOffer = async (yes: boolean) => {
+    setOffer(false); AsyncStorage.setItem('mlp.pushAsked', '1').catch(() => {});
+    if (yes && (await enablePush().catch(() => false))) await setPrefs({ remindAt: nearTime() }).catch(() => {});
   };
 
   return (
@@ -53,6 +61,17 @@ export default function LearnScreen() {
         </View>
         {error && !data ? <T tone="muted" color={p.bad}>{error}</T> : null}
         <Offline on={offline} />
+
+        {offer ? (
+          <Card style={{ backgroundColor: p.brandSoft, borderColor: 'transparent' }}>
+            <T tone="h2" color={p.onSoft}>Напомнить завтра в это же время?</T>
+            <T color={p.onSoft}>Одно напоминание, только если задание дня ещё не сделано. Ночью и в дни уроков не беспокоим.</T>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Button kind="plain" style={{ flex: 1 }} title="Не надо" onPress={() => answerOffer(false)} />
+              <Button style={{ flex: 1 }} title="Напомнить" onPress={() => answerOffer(true)} />
+            </View>
+          </Card>
+        ) : null}
 
         {data && !item ? (
           <Card>

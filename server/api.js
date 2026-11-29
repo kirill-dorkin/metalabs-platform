@@ -45,6 +45,7 @@ import * as retention from './services/retention.js';
 import * as typing from './services/typing.js';
 import * as gitsim from './services/gitsim.js';
 import * as battles from './services/battles.js';
+import * as push from './services/push.js';
 import { readZip } from './zip.js';
 import { rateLimit as dbLimit, limit as dbHit, exhausted as dbExhausted } from './limits.js';
 import { studentsTable } from './services/students.js';
@@ -386,6 +387,20 @@ export function createApi() {
   api.post('/me/:token/battles/:id/play', rateLimit(600), wrap(async (req, res) => res.json(await battles.play(req.params.token, req.params.id))));
   api.post('/me/:token/battles/:id/answer', dbLimit('battle-answer', 600), wrap(async (req, res) => res.json(await battles.answer(req.params.token, req.params.id, req.body || {}))));
   api.post('/me/:token/battles/:id/decline', dbLimit('battle-decline', 60), wrap(async (req, res) => res.json(await battles.decline(req.params.token, req.params.id))));
+  // уведомления на телефон (30.11): ключ устройства от Expo и настройки ученика (время напоминания, батлы, пауза на неделю)
+  api.post('/me/:token/push', dbLimit('push-reg', 60), wrap(async (req, res) => res.json(await push.register(req.params.token, req.body || {}))));
+  api.delete('/me/:token/push', dbLimit('push-reg', 60), wrap(async (req, res) => res.json(await push.unregister(req.params.token, req.body?.pushToken))));
+  api.get('/me/:token/push/prefs', rateLimit(600), wrap(async (req, res) => res.json(await push.prefs(req.params.token))));
+  api.put('/me/:token/push/prefs', dbLimit('push-prefs', 120), wrap(async (req, res) => res.json(await push.setPrefs(req.params.token, req.body || {}))));
+  api.post('/me/:token/data-request', dbLimit('data-request', 10), wrap(async (req, res) => res.json(await push.requestDeletion(req.params.token))));
+  // рассылка по расписанию: Vercel Cron присылает «Authorization: Bearer <CRON_SECRET>»; без переменной рассылки нет
+  api.get('/cron/push', wrap(async (req, res) => {
+    const secret = process.env.CRON_SECRET || '';
+    if (!secret) throw new HttpError(503, 'Рассылка не настроена: нет CRON_SECRET');
+    const got = String(req.get('authorization') || '');
+    if (got.length !== secret.length + 7 || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from('Bearer ' + secret))) throw new HttpError(401, 'Нет доступа');
+    res.json(await push.run());
+  }));
   api.get('/me/:token', rateLimit(600), wrap(async (req, res) => res.json(await summary.personalReport(req.params.token))));
   // анкета ученика по личной ссылке из WhatsApp: открыть (его данные и код, если уже заполнил) и отправить
   api.get('/anketa/:token', rateLimit(60), wrap(async (req, res) => res.json(await enroll.open(req.params.token))));

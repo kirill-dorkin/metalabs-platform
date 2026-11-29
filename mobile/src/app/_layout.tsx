@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { Linking, Platform, useColorScheme, View } from 'react-native';
 
+import '@/lib/push'; // как показывать уведомление, пока приложение открыто
 import { SessionProvider, useSession } from '@/lib/session';
 import { Button, S, T, usePalette } from '@/theme';
 

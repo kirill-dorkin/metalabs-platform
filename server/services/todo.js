@@ -6,6 +6,7 @@
 import * as analytics from './analytics.js';
 import * as recordings from './recordings.js';
 import { lessonName } from './program.js';
+import { openDeletionRequests } from './push.js';
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 
@@ -21,7 +22,9 @@ export async function list(now = Date.now()) {
     for (const id of await recordings.missing(g.id, now)) add('record', `Добавьте запись урока: ${lessonName(id)}`, 'Добавить', '/teacher/#/l/' + id + '?g=' + g.id + '&tab=after');
     if (g.attention) add('care', `Нужно внимание: ${g.attention} ${plural(g.attention, 'ученик', 'ученика', 'учеников')}`, 'Написать', page('care', 'careCard'));
   }
-  // сначала то, что срочнее: после урока → ученики → настройка
-  const ORDER = ['record', 'care', 'schedule', 'program'];
+  // ученик в приложении попросил удалить свои данные: решает школа (сервер сам не удаляет)
+  for (const r of await openDeletionRequests()) out.push({ kind: 'data', group: null, groupTitle: '', text: `${r.full_name} просит удалить свои данные`, label: 'Открыть', href: '/teacher/#/students/' + r.student_id });
+  // сначала то, что срочнее: просьбы учеников → после урока → ученики → настройка
+  const ORDER = ['data', 'record', 'care', 'schedule', 'program'];
   return out.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 }
