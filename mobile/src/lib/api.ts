@@ -6,6 +6,9 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
 export const SITE = 'https://metalabs-platform.vercel.app';
+// свой ли адрес: сравнение источника целиком (схема, домен, порт), а не начала строки — «…vercel.app.evil.com» не наш
+export const ORIGIN = new URL(SITE).origin;
+export const isOurs = (u: string) => { try { return new URL(u).origin === ORIGIN; } catch { return false; } };
 const KEY_TOKEN = 'mlp.token';
 const KEY_DEVICE = 'mlp.device';
 

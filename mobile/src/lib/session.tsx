@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import * as Device from 'expo-device';
 
 import { api, appVersion, deviceId, session } from '@/lib/api';
+import { clearCache } from '@/lib/use-data';
 
 type State = { ready: boolean; signedIn: boolean; updateRequired: string | null };
 type Ctx = State & { signIn: (link: string) => Promise<string>; signOut: () => Promise<void> };
@@ -30,6 +31,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await api('DELETE', '/auth/session').catch(() => { /* ключ всё равно удаляем на телефоне */ });
     await session.clear();
+    await clearCache().catch(() => {});
     set((p) => ({ ...p, signedIn: false }));
   }, []);
 

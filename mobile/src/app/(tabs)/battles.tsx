@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { api, errorText } from '@/lib/api';
 import { plural } from '@/lib/ru';
 import { useData } from '@/lib/use-data';
-import { Button, Card, R, S, T, usePalette } from '@/theme';
+import { Button, Card, Offline, R, S, T, usePalette } from '@/theme';
 
 type Duel = {
   id: string; mine: 'sent' | 'received'; opponent: { id: string; name: string }; status: string; expiresAt: number; questions: number;
@@ -21,7 +21,7 @@ const play = (id: string) => router.push({ pathname: '/battle/[id]', params: { i
 
 export default function Battles() {
   const p = usePalette();
-  const { data: h, error, refreshing, refresh } = useData<Home>('/me/battles');
+  const { data: h, error, offline, refreshing, refresh } = useData<Home>('/me/battles');
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
@@ -41,6 +41,7 @@ export default function Battles() {
       <ScrollView contentContainerStyle={{ padding: S.gutter, gap: 14 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
         <T tone="title">Батлы</T>
         {error && !h ? <T tone="muted" color={p.bad}>{error}</T> : null}
+        <Offline on={offline} />
         {h && !h.open ? <Card><T tone="h2">Скоро</T><T tone="muted">{h.why}</T></Card> : null}
 
         {h?.toPlay.map((d) => (

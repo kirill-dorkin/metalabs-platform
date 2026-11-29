@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
-import { deviceId, SITE } from '@/lib/api';
+import { deviceId, isOurs, ORIGIN, SITE } from '@/lib/api';
 import { T, usePalette } from '@/theme';
 
 export default function Web() {
@@ -18,7 +18,7 @@ export default function Web() {
   // путь только наш: абсолютный путь сайта, без чужих адресов
   const safe = typeof path === 'string' && path.startsWith('/') && !path.startsWith('//') ? path : '/';
   if (!device) return <View style={{ flex: 1, backgroundColor: p.bg }} />;
-  const inject = `try{localStorage.setItem('mlp_device',${JSON.stringify(device)})}catch(e){};true;`;
+  const inject = `try{if(location.origin===${JSON.stringify(ORIGIN)})localStorage.setItem('mlp_device',${JSON.stringify(device)})}catch(e){};true;`;
 
   return (
     <>
@@ -36,7 +36,7 @@ export default function Web() {
           onError={() => setFailed(true)}
           allowsBackForwardNavigationGestures
           // чужие сайты (YouTube, GitHub, документация) — в обычном браузере телефона, не внутри приложения
-          onShouldStartLoadWithRequest={(req) => { if (req.url.startsWith(SITE) || req.url.startsWith('about:')) return true; Linking.openURL(req.url); return false; }}
+          onShouldStartLoadWithRequest={(req) => { if (isOurs(req.url) || req.url === 'about:blank') return true; if (/^(https?|mailto|tel):/i.test(req.url)) Linking.openURL(req.url); return false; }}
           style={{ flex: 1, backgroundColor: p.bg }}
         />
       )}

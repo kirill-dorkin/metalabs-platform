@@ -49,3 +49,10 @@ export function Button({ title, onPress, kind = 'main', busy = false, disabled =
     </Pressable>
   );
 }
+
+// без сети: показано последнее сохранённое
+export function Offline({ on }: { on: boolean }) {
+  const p = usePalette();
+  if (!on) return null;
+  return <View style={{ padding: 12, borderRadius: R.ctl, backgroundColor: p.surface2 }}><T tone="muted">Нет интернета: показано последнее, что успело загрузиться.</T></View>;
+}

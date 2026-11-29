@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSession } from '@/lib/session';
 import type { Cabinet } from '@/lib/types';
 import { useData } from '@/lib/use-data';
-import { Button, Card, R, S, T, usePalette } from '@/theme';
+import { Button, Card, Offline, R, S, T, usePalette } from '@/theme';
 
 function Bar({ value, of }: { value: number; of: number }) {
   const p = usePalette();
@@ -20,7 +20,7 @@ function Bar({ value, of }: { value: number; of: number }) {
 export default function Me() {
   const p = usePalette();
   const { signOut } = useSession();
-  const { data: c, error, refreshing, refresh } = useData<Cabinet>('/me/cabinet');
+  const { data: c, error, offline, refreshing, refresh } = useData<Cabinet>('/me/cabinet');
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: p.bg }} edges={['top']}>
@@ -28,6 +28,7 @@ export default function Me() {
         <T tone="title">{c?.student.name ?? 'Я'}</T>
         {c ? <T tone="muted">{c.student.group} · {c.student.mode === 'online' ? 'онлайн' : 'в классе'}</T> : null}
         {error && !c ? <T tone="muted" color={p.bad}>{error}</T> : null}
+        <Offline on={offline} />
 
         {c ? (
           <>

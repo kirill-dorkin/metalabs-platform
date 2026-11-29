@@ -10,14 +10,14 @@ import { Code, Exercise, SUPPORTED } from '@/components/exercise';
 import { api, errorText } from '@/lib/api';
 import type { Answer, Item, Learn } from '@/lib/types';
 import { useData } from '@/lib/use-data';
-import { Button, Card, S, T, usePalette } from '@/theme';
+import { Button, Card, Offline, S, T, usePalette } from '@/theme';
 
 // порядок видов: читать и предсказывать → собирать → писать (Xie и др. 2019); сервер сам выбирает упражнения
 const ORDER = ['output', 'bug', 'choice', 'multi', 'pairs', 'order', 'gaps', 'indent', 'write'];
 
 export default function LearnScreen() {
   const p = usePalette();
-  const { data, setData, error, refreshing, refresh } = useData<Learn>('/me/learn');
+  const { data, setData, error, offline, refreshing, refresh } = useData<Learn>('/me/learn');
   const [answer, setAnswer] = useState<unknown>(null);
   const [complete, setComplete] = useState(false);
   const [result, setResult] = useState<Answer | null>(null);
@@ -52,6 +52,7 @@ export default function LearnScreen() {
           {data ? <T tone="small">{data.summary.confirmed} из {data.summary.total} навыков</T> : null}
         </View>
         {error && !data ? <T tone="muted" color={p.bad}>{error}</T> : null}
+        <Offline on={offline} />
 
         {data && !item ? (
           <Card>

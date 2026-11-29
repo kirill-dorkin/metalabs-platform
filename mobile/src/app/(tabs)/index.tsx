@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { plural } from '@/lib/ru';
 import type { Cabinet, Learn, Lesson } from '@/lib/types';
 import { useData } from '@/lib/use-data';
-import { Button, Card, S, T, usePalette } from '@/theme';
+import { Button, Card, Offline, S, T, usePalette } from '@/theme';
 
 const DAYS = ['', 'понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу', 'воскресенье'];
 const when = (at: number) => {
@@ -43,6 +43,7 @@ export default function Today() {
         refreshControl={<RefreshControl refreshing={cab.refreshing} onRefresh={() => { cab.refresh(); learn.refresh(); }} />}>
         <T tone="title">{c ? `Привет, ${c.student.firstName}` : 'Сегодня'}</T>
         {cab.error && !c ? <T tone="muted" color={p.bad}>{cab.error}</T> : null}
+        <Offline on={cab.offline} />
 
         {c ? (
           main ? (
