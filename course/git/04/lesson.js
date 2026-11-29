@@ -67,8 +67,10 @@
         const i = Math.max(0, Math.min(st.step || 0, P.length - 1)), t = P[i];
         const times = P.map((x, k) => '<div class="hk-time' + (k === i ? ' now' : k < i ? ' past' : '') + '">' + x.h + '</div>').join('');
         const who = t.who.map(([w, task]) => '<div class="hk-who"><b>' + h.esc(w) + '</b><span>' + h.esc(task) + '</span></div>').join('');
-        const list = ALL.map((x, k) => '<div class="hk-check' + (k < t.done ? ' done' : '') + '">' + (k < t.done ? '✓ ' : '○ ') + h.esc(x) + '</div>').join('');
-        const paths = t.paths.map((p) => '<span>' + h.esc(p) + '</span>').join('');
+        // 29.11 (Кирилл: «фокус на чём-то одном»): на шаге выделено только то, что на нём сделано (новые пункты чек-листа и файлы)
+        const was = i ? P[i - 1] : { done: 0, paths: [] };
+        const list = ALL.map((x, k) => '<div class="hk-check' + (k < t.done ? ' done' : '') + (k >= was.done && k < t.done ? ' new' : '') + '">' + (k < t.done ? '✓ ' : '○ ') + h.esc(x) + '</div>').join('');
+        const paths = t.paths.map((p) => '<span' + (was.paths.includes(p) ? '' : ' class="new"') + '>' + h.esc(p) + '</span>').join('');
         return '<div class="pair hk-pair"><div class="pane left"><div class="pane-heading"><span>проект по шагам</span><span>ШАГ ' + (i + 1) + ' / ' + P.length + '</span></div><div class="hk-times">' + times + '</div><div class="hk-team">' + who + '</div>' + h.stepButtons(i, P.length) + '</div>'
           + '<div class="pane right"><div class="mem-step">' + h.rich(t.say) + '</div>'
           + '<div class="hk-list"><span class="caps">чек-лист MVP · ' + t.done + ' / ' + ALL.length + '</span>' + list + '</div>'
@@ -92,13 +94,13 @@
         type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'Ветка задачи у каждого: <em>улица на двоих</em>',
         lead: 'Свои дома и общий план.', minutes: 2, notes: 'Без кода. Спросите: «что если каждый сам выберет цвет крыш?» Улица разная. Так и общий CSS.' },
       { self: 'Капитан создаёт репозиторий, приглашает напарника и включает Pages.\n\nКаждый делает свои страницы. Общий style.css делят по разделам: один пишет шапку и кнопки, другой сетку услуг.\n\nШапку и классы по БЭМ договариваются сделать одинаково до работы.',
-        id: 'split', focus: [[2, 4], [5, 6], [1, 7]], type: 'theory', tag: 'тема 1 из 3', section: 'Пара', title: 'Как делить <em>работу</em>',
+        id: 'split', focus: [[2, 4], [5, 5], [1, 6]], type: 'theory', tag: 'тема 1 из 3', section: 'Пара', title: 'Как делить <em>работу</em>',
         lead: 'Свои файлы и общий договор.', minutes: 3, lang: 'sh',
-        code: 'master-site/\n  index.html     ← Студент А\n  services.html  ← Студент Б\n  contacts.html  ← Студент А\n  style.css      ← общий: А шапка и кнопки,\n                   Б сетка услуг\n  README.md      ← оба',
+        code: 'master-site/\n  index.html     ← Студент А\n  services.html  ← Студент Б\n  contacts.html  ← Студент А\n  style.css      ← общий: по разделам\n  README.md      ← оба',
         items: [['Свои файлы', 'Каждый делает свои страницы.', 'ownership — зона ответственности'], ['Общий CSS', 'Делят по разделам: кто что пишет.', 'shared file — общий файл'], ['Договор заранее', 'Шапка и классы БЭМ одинаково до работы.', 'convention — договорённость']],
         notes: 'Капитан: тот, у кого GitHub уже настроен. Напарник принимает приглашение в почте.' },
       { self: 'Проверьте себя: как паре работать с общим style.css?', type: 'quiz', vote: true, tag: 'проверка', section: 'Пара',
-        title: 'Как <em>не поссориться</em> с Git?', lead: 'Общий style.css.', minutes: 2, code: 'А: index.html, contacts.html\nБ: services.html\nstyle.css: ?',
+        title: 'Как <em>не поссориться</em> с Git?', lead: 'Общий style.css.', minutes: 2, file: 'кто что делает', code: 'master-site/\n  index.html     ← Студент А\n  contacts.html  ← Студент А\n  services.html  ← Студент Б\n  style.css      ← ?',
         question: 'Как лучше с общим style.css?',
         choices: ['Договориться, кто какие разделы пишет, и сливать через PR', 'Оба правят всё подряд и пушат с --force', 'Каждый делает свой style2.css', 'Не трогать CSS'],
         correct: 0, explain: 'Когда разделы поделены, правки не пересекаются, и конфликтов почти нет. --force затрёт работу напарника.', notes: 'Голосование.' },

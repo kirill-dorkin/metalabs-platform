@@ -403,6 +403,7 @@ function profileHtml(S) {
       <div class="me-kpis">
         <div class="me-kpi"><b>${p.attendance !== null ? p.attendance + '%' : '—'}</b><span>посещаемость</span></div>
         <div class="me-kpi"><b>${p.lessons ? `${p.passed} из ${p.lessons}` : '—'}</b><span>тестов сдано: от ${p.passPercent}% верных</span></div>
+        ${c.gitsim && c.gitsim.length ? `<div class="me-kpi"><b>${c.gitsim.filter((x) => x.completed).length} из 4</b><span>заданий тренажёра Git: ${c.gitsim.map((x) => 'Git #' + Number(x.mission.slice(-2)) + ' ' + x.done + '/' + x.total).join(', ')}</span></div>` : ''}
         ${c.typing && c.typing.length ? `<div class="me-kpi"><b>${c.typing.at(-1).cpm}</b><span>знаков в минуту: скорость печати${c.typing.length > 1 ? `, на первом уроке ${c.typing[0].cpm}` : ''}</span></div>` : ''}
       </div>
       <p class="me-hint">Группа прошла ${c.house.lessonsDone} из ${c.house.lessonsTotal} ${plural(c.house.lessonsTotal, 'урока', 'уроков', 'уроков')} курса.${c.streak > 1 ? ` Вы заходите в кабинет ${daysOf(c.streak)}. Один пропущенный день счёт не обнуляет.` : ''}</p>

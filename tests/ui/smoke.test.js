@@ -1595,8 +1595,9 @@ ui('презентация: «Печатаем код» — коды тем ур
 
 // 29.11 (Кирилл: «Практика по git и github плохо сейчас продумана… через сайт, чтобы они могли попрактиковаться в использовании команд»)
 ui('тренажёр Git: команды в терминале, шаги засчитываются, файлы и история видны; на телефоне без прокрутки вбок', async () => {
+  const me = await call('POST', `/api/teacher/students/${seed.g.students[0].id}/report-link`, { renew: false }); // кабинет на этом устройстве — тренажёр пишет за учеником
   await open('/gitsim/?m=git/01', { teacher: false });
-  await evaluate("localStorage.removeItem('gitsim:git/01')");
+  await evaluate(`localStorage.removeItem('gitsim:git/01'); localStorage.setItem('mlp_me', ${JSON.stringify(me.token)})`);
   await open('/gitsim/?m=git/01', { teacher: false });
   assert.ok(await waitFor("document.querySelector('#cmd') && document.querySelector('.gs-step.now')"), 'терминал и активный шаг');
   const type = async (c) => { await evaluate(`(() => { const i = document.getElementById('cmd'); i.value = ${JSON.stringify(c)}; document.getElementById('line').requestSubmit(); })()`); };
@@ -1606,6 +1607,9 @@ ui('тренажёр Git: команды в терминале, шаги зас�
   assert.ok(await waitFor("[...document.querySelectorAll('.gs-file .chip')].every((c) => c.textContent === 'готов к снимку')"), 'после add — «готов к снимку»');
   await type('git commit -m "Главная кофейни"');
   assert.ok(await waitFor("/Сделано 5 из 10/.test(document.getElementById('mission').innerText) && /Главная кофейни/.test(document.getElementById('history').innerText)"), 'пять шагов и снимок в истории');
+  let rec = null;
+  for (let k = 0; k < 20 && !(rec && rec.done >= 5); k++) { rec = (await call('GET', `/api/teacher/students/${seed.g.students[0].id}/report`)).gitsim.find((x) => x.mission === 'git/01'); await sleep(150); }
+  assert.ok(rec && rec.done >= 5, 'результат записан за учеником: ' + JSON.stringify(rec));
   await tap('[data-hint]');
   assert.ok(await waitFor("/echo/.test(document.querySelector('.gs-step.now pre')?.innerText || '')"), 'подсказка — команда');
   await tap('[data-edit="index.html"]');

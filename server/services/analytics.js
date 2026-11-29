@@ -220,6 +220,7 @@ export async function studentReport(studentId, now = Date.now()) {
     skills: await (await import('./skills.js')).studentSkills(st.id, now),
     practice: await practiceOf(db, st.id),
     polls: await (await import('./pollstats.js')).studentPolls(st.id).catch(() => []),
+    gitsim: await (await import('./gitsim.js')).ofStudent(db, st.id).catch(() => []), // тренажёр Git (29.11)
   };
   out.byLesson = await (await import('./summary.js')).studentLessons(out); // сводка «ученик на уроке» по всем урокам
   return out;

@@ -13,7 +13,8 @@ test('вид окна по содержимому', () => {
   assert.equal(ctx.kind('$ git status\n# комментарий', 'sh'), '', 'команды — терминал');
   assert.equal(ctx.kind('□ ссылки открываются\n□ у картинок alt', 'sh'), 'check');
   assert.equal(ctx.kind('# ветка для подвала:\n#   имя feature/footer', 'sh'), 'steps');
-  assert.equal(ctx.kind('0:00  сайт на проекторе\n0:40  телефон', 'sh'), 'note');
+  assert.equal(ctx.kind('0:00  сайт на проекторе\n0:40  телефон', 'sh'), 'time');
+  assert.equal(ctx.kind('Source:  Deploy from a branch\nBranch:  main', 'sh'), 'note');
   assert.equal(ctx.kind('<img src="img/logo.svg" alt="Логотип">', 'sh'), 'html');
   assert.equal(ctx.kind('const a = 1;', 'js'), '', 'не терминал — не трогаем');
 });

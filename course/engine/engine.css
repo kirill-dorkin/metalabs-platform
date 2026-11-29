@@ -3783,3 +3783,20 @@ body.light .tp-code{color:var(--code-ink);border:1px solid var(--line)}
 .is-text .tx-box.on{stroke:var(--good)}
 .is-text .tx-h{font-weight:700}
 .is-text .tx-steps .code-line,.tx-steps .tx-row{color:var(--ink)}
+
+/* 29.11 «Проект по шагам» (Git #4): фокус — пояснение шага; чек-лист и файлы второстепенны, без красной и зелёной рамок,
+   на шаге выделено только новое: пункты, сделанные на этом шаге, и новые файлы */
+.hk-list{border:1.5px solid var(--line-2);background:none}
+.hk-paths{border:1.5px solid var(--line-2)}
+.hk-check.done{color:var(--ink);font-weight:600;opacity:.6}
+.hk-check.new{color:var(--accent);opacity:1;font-weight:700}
+.hk-paths span:not(.caps){opacity:.6}
+.hk-paths span.new{opacity:1;box-shadow:0 0 0 2px var(--accent)}
+/* флажок чек-листа — рамкой, без значка: общие стили значков в окне кода дорисовывали в нём квадратик */
+.is-text .tx-box{display:inline-block;box-sizing:border-box;width:.95em;height:.95em;margin-top:.35em;border:2px solid var(--muted);border-radius:.25em}
+.is-text .tx-box.on{border-color:var(--good);background:var(--good)}
+/* пояснение в дереве («← Студент А») — меткой рядом с именем */
+.is-tree .ft-note{padding:.05em .6em;border-radius:.6em;background:var(--soft,rgb(127 127 127 / .14));opacity:1;font-size:.72em;font-weight:600}
+/* план по минутам («0:00  сайт на проекторе»): время — меткой */
+.is-text .tx-time{flex:none;min-width:3.2em;padding:.05em .5em;border-radius:.4em;background:var(--accent-soft);color:var(--accent);font:700 .85em var(--mono);text-align:center;margin-top:.2em}
+.is-tree .ft-note,.is-tree .ft-here{white-space:normal;min-width:0} /* длинная метка переносится внутри себя, рядом с именем */

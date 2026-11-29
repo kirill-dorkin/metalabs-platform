@@ -410,11 +410,12 @@ function textKind(code, lang) {
   if (/^\s*</.test(lines[0]) && lines.every((l) => /^\s*</.test(l))) return 'html';
   if (lines.every((l) => /^\s*(□|☐|☑|✓|✗|- \[[ x]\])/.test(l))) return 'check';
   if (lines.every((l) => /^\s*#/.test(l))) return 'steps';
+  if (lines.every((l) => /^\s*\d{1,2}:\d\d\s/.test(l))) return 'time'; // план по минутам («0:00  сайт на проекторе»)
   return 'note';
 }
-const TEXT_CAP = { check: 'Чек-лист', steps: 'Что сделать', note: 'Заметка' };
-const TEXT_HEAD = { check: 'ЧЕК-ЛИСТ', steps: 'ЧТО СДЕЛАТЬ', note: 'ЗАМЕТКА' };
-const BOX = (on) => '<svg class="tx-box' + (on ? ' on' : '') + '" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/>' + (on ? '<path d="M8 12.5l3 3 5.5-6"/>' : '') + '</svg>';
+const TEXT_CAP = { check: 'Чек-лист', steps: 'Что сделать', note: 'Заметка', time: 'По минутам' };
+const TEXT_HEAD = { check: 'ЧЕК-ЛИСТ', steps: 'ЧТО СДЕЛАТЬ', note: 'ЗАМЕТКА', time: 'ПО МИНУТАМ' };
+const BOX = (on) => '<span class="tx-box' + (on ? ' on' : '') + '" aria-hidden="true"></span>';
 function textWindow(code, opts, kind, active = []) {
   const cap = opts.caption && opts.caption !== 'Terminal' ? opts.caption : TEXT_CAP[kind];
   const row = (line) => {
@@ -422,7 +423,8 @@ function textWindow(code, opts, kind, active = []) {
     // отступ подпункта: пробелы в начале строки, а у «#   имя…» — пробелы после «#» (первый пробел — разделитель)
     const ind = line.match(/^\s*/)[0].length + Math.max(0, (line.trim().match(/^#(\s*)/)?.[1].length || 1) - 1), t = line.trim(), pad = '<span class="tx-ind" style="width:' + ind * 0.5 + 'em"></span>';
     if (kind === 'check') { const on = /^(☑|✓|- \[x\])/.test(t); return pad + BOX(on) + '<span>' + rich(t.replace(/^(□|☐|☑|✓|✗|- \[[ x]\])\s*/, '')) + '</span>'; }
-    const h = /^#\s*/.test(t), body = t.replace(/^#\s*/, '');
+    const h = /^#\s*/.test(t), body = t.replace(/^#\s*/, ''), time = (kind === 'note' || kind === 'time') && /^(\d{1,2}:\d\d)\s+(.+)$/.exec(body);
+    if (time) return pad + '<span class="tx-time">' + time[1] + '</span><span>' + rich(time[2]) + '</span>'; // план по минутам: время меткой
     return pad + '<span class="' + (h && kind === 'note' ? 'tx-h' : '') + '">' + rich(body) + '</span>';
   };
   return '<div class="code-window is-text tx-' + kind + '"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(cap) + '</span></div><pre class="code-pre">'
@@ -1140,7 +1142,7 @@ function practice(s, st) {
     + '<div class="task-side"><div class="goal task-card"><span class="caps">' + (extra ? 'Дополнительно · по желанию' : (joint ? 'Практика урока' : 'Домашнее задание') + ' · ' + s.minutes + ' ' + minutesWord(s.minutes)) + '</span>'
     + '<ol class="flow">' + (p.flow || practiceFlow(s.practice)).map((x) => '<li>' + x + '</li>').join('') + '</ol>'
     // уроки Git: тренажёр команд в браузере (29.11, web/gitsim) — у кого Git на ноутбуке ещё не стоит, и чтобы руки запомнили команды
-    + '<div class="task-links">' + liveBtn(s.practice) + (L.track === 'git' && Number(L.n) <= 4 ? '<a class="secondary" href="/gitsim/?m=' + LID + '" target="_blank" rel="noopener">Тренажёр Git ↗</a>' : '') + '<a class="secondary" href="' + MAT + s.practice + '.zip" download>↓ Задание (ZIP)</a><a class="secondary" href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener">ТЗ ↗</a>' + pcheckBtn(s.practice, 'secondary pc-btn') + '</div>'
+    + '<div class="task-links">' + liveBtn(s.practice) + (L.track === 'git' && Number(L.n) <= 4 ? '<a class="secondary" href="/gitsim/?m=' + LID + (LIVE ? '&live=' + encodeURIComponent(LIVE) : '') + '" target="_blank" rel="noopener">Тренажёр Git ↗</a>' : '') + '<a class="secondary" href="' + MAT + s.practice + '.zip" download>↓ Задание (ZIP)</a><a class="secondary" href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener">ТЗ ↗</a>' + pcheckBtn(s.practice, 'secondary pc-btn') + '</div>'
     // у дополнительного задания своего времени нет: его делают те, кто успел практику урока, остальные дома по желанию
     + (extra ? '<p class="task-extra">Для тех, кто сделал практику урока. Не успели: сделайте дома, если хочется.</p>'
       : '<div class="task-timer"><div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>')

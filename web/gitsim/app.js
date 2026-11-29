@@ -68,7 +68,21 @@ function outHtml() {
   $('prompt').textContent = promptText();
   $('termTitle').textContent = 'Терминал · ' + (S.world.cwd || '~');
 }
-function render() { tabs(); missionHtml(); folderHtml(); historyHtml(); githubHtml(); outHtml(); save(); }
+function render() { tabs(); missionHtml(); folderHtml(); historyHtml(); githubHtml(); outHtml(); save(); report(); }
+
+// ───────── результат за учеником (29.11, Кирилл: «чтобы результаты тренажёра записывались за учеником»): сколько шагов сделано.
+// Ученика узнаём по личной ссылке кабинета на этом устройстве (mlp_me) или по ссылке урока группы (?live=…) и устройству (mlp_device).
+// Без них — только на этом устройстве. Отправляем, когда шагов стало больше
+const LIVE = new URLSearchParams(location.search).get('live') || '';
+const ME = ls.get('mlp_me') || '';
+let sent = -1;
+function report() {
+  const done = S.done.filter(Boolean).length;
+  if (done <= sent || (!ME && !LIVE)) return;
+  sent = done;
+  const url = ME ? '/api/me/' + encodeURIComponent(ME) + '/gitsim' : '/api/live/' + encodeURIComponent(LIVE) + '/gitsim';
+  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true, body: JSON.stringify({ mission: mid, done, total: M.steps.length, device: ls.get('mlp_device') || '' }) }).catch(() => { sent = -1; });
+}
 
 // ───────── ввод команды
 function exec(line) {

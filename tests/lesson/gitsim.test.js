@@ -60,3 +60,28 @@ test('команды: ответы как у Git и пояснения нови�
   assert.match(run(w, 'git pull').out.join('\n'), /Merge made/);
   assert.match(run(w, 'git push').out[0], /To https:\/\/github.com\/aigul\/site.git/);
 });
+
+// 29.11 (Кирилл: «чтобы результаты тренажёра записывались за учеником»)
+import { startServer } from './helpers.js';
+test('результат тренажёра записывается за учеником: из кабинета и со слайда урока; виден учителю и в кабинете', async () => {
+  const { call, server } = await startServer();
+  const base = `http://localhost:${server.address().port}`;
+  const pub = async (method, path, body) => { const r = await fetch(base + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, data: await r.json() }; };
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Гит 17', students: 'Асанова Алина', position: 'js/14' })).data, st = g.students[0];
+    const k = (await call('POST', `/api/teacher/students/${st.id}/report-link`, { renew: false })).data.token;
+    assert.deepEqual((await pub('POST', `/api/me/${k}/gitsim`, { mission: 'git/01', done: 4 })).data, { mission: 'git/01', done: 4, total: 10, completed: false });
+    assert.equal((await pub('POST', `/api/me/${k}/gitsim`, { mission: 'git/01', done: 2 })).data.done, 4, '«Начать заново» сделанное не стирает');
+    assert.equal((await pub('POST', `/api/me/${k}/gitsim`, { mission: 'git/09', done: 1 })).status, 400);
+    assert.equal((await pub('POST', `/api/me/${k}/gitsim`, { mission: 'git/01', done: 11 })).status, 400);
+    // со слайда урока группы: по коду урока и устройству, которое уже отметилось
+    const code = (await call('POST', '/api/live/create', { lesson: 'git/04', group: g.id })).data.code;
+    await pub('POST', `/api/live/${code}/beat`, { device: 'dev-a', pin: st.pin, visible: true });
+    assert.equal((await pub('POST', `/api/live/${code}/gitsim`, { device: 'чужое', mission: 'git/04', done: 6 })).status, 401, 'незнакомое устройство');
+    assert.deepEqual((await pub('POST', `/api/live/${code}/gitsim`, { device: 'dev-a', mission: 'git/04', done: 6 })).data, { mission: 'git/04', done: 6, total: 6, completed: true });
+    const card = (await call('GET', `/api/teacher/students/${st.id}/report`)).data.gitsim;
+    assert.deepEqual(card.map((x) => [x.mission, x.done, x.completed]), [['git/01', 4, false], ['git/04', 6, true]]);
+    assert.deepEqual((await pub('GET', `/api/me/${k}/cabinet`)).data.gitsim.map((x) => x.mission), ['git/01', 'git/04']);
+  } finally { server.close(); }
+});

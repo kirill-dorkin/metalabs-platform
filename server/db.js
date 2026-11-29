@@ -533,6 +533,16 @@ const SCHEMA = (big) => [
     ended_at ${big}
   )`,
   `CREATE INDEX IF NOT EXISTS away_log_student ON away_log(student_id, started_at)`,
+  // тренажёр Git (29.11, web/gitsim): сколько шагов задания сделал ученик; строка на ученика и задание, обновляется
+  `CREATE TABLE IF NOT EXISTS gitsim_progress (
+    student_id TEXT NOT NULL,
+    mission TEXT NOT NULL,
+    done INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    completed_at ${big},
+    updated_at ${big} NOT NULL,
+    PRIMARY KEY (student_id, mission)
+  )`,
   // сайт гостя с практики пробного (ИИ сделал index.html → гость опубликовал): отдаётся в песочнице 14 дней; ключ удаления — только отпечаток
   `CREATE TABLE IF NOT EXISTS trial_sites (
     id TEXT PRIMARY KEY,

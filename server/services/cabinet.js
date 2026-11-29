@@ -98,6 +98,7 @@ export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
     testing: await import('./learn.js').then((m) => m.testingSoon(token, now)).catch(() => null),
     // 29.11: что прошло без ученика, пока у него был перерыв — дело «Повторить, что прошло без вас» (web/me/me.js tasksOf)
     missed: await import('./pace.js').then(async (m) => m.missedWhileAway(await getDb(), st.id)).catch(() => []),
+    gitsim: await import('./gitsim.js').then(async (m) => m.ofStudent(await getDb(), st.id)).catch(() => []), // тренажёр Git: «Профиль»
     // «Печатаем код» (29.11): скорость печати по урокам — «Профиль» → «Мой прогресс»
     typing: await import('./typing.js').then(async (m) => m.history(await getDb(), st.id)).catch(() => []),
   };
