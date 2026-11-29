@@ -380,7 +380,9 @@ function treeLines(code) {
     names++;
     return { ind, name, note };
   });
-  if (rows.includes(null) || !dirs) return null;
+  // без папки — только если это список файлов со знакомыми расширениями («моя папка»: сайт.html, сайт_новый.html…), а не селекторы p.price
+  const FILE = /^[\wа-яё][\wа-яё .\-]*\.(html?|css|js|mjs|ts|tsx|jsx|json|md|txt|png|jpe?g|svg|gif|webp|ico|pdf|zip|sql|toml|ya?ml|env|lock)$/i;
+  if (rows.includes(null) || (!dirs && !rows.filter((r) => r.name).every((r) => FILE.test(r.name)))) return null;
   const levels = [...new Set(rows.filter((r) => r.name).map((r) => r.ind))].sort((a, b) => a - b);
   return rows.map((r) => (r.name ? { ...r, depth: levels.indexOf(r.ind) } : r));
 }
@@ -396,6 +398,35 @@ function treeRow(r) {
       : '<span class="ft-note">' + esc(r.note.replace(/^(←|#|\/\/)\s*/, '')) + '</span>';
   return '<span class="ft-ind" style="width:' + (r.depth * 1.6) + 'em"></span>' + (dir ? FT_DIR : FT_FILE)
     + '<span class="ft-name' + (dir ? ' dir' : '') + '">' + (parts.length ? '<span class="ft-path">' + esc(parts.join('/') + '/') + '</span>' : '') + esc(last) + '</span>' + note;
+}
+// Окно «Terminal» без единой команды (29.11, Кирилл по Git #4 «На что смотреть в ревью»: «Terminal тоже надо продумать»): в уроках Git
+// окна по умолчанию — терминал, но в них бывают чек-лист ревью, план защиты, шаги на сайте GitHub, текст. Терминал — только там, где есть
+// команда «$ …»; иначе вид по содержимому: html — код страницы; check — строки с □ ☐ ☑ ✓; steps — только строки «# …» (что нажать, что
+// сделать); note — остальной текст. Без номеров строк, обычным шрифтом, флажки — значками
+function textKind(code, lang) {
+  if (lang !== 'sh') return '';
+  const lines = String(code ?? '').split('\n').filter((l) => l.trim());
+  if (!lines.length || lines.some((l) => /^\s*\$ /.test(l))) return '';
+  if (/^\s*</.test(lines[0]) && lines.every((l) => /^\s*</.test(l))) return 'html';
+  if (lines.every((l) => /^\s*(□|☐|☑|✓|✗|- \[[ x]\])/.test(l))) return 'check';
+  if (lines.every((l) => /^\s*#/.test(l))) return 'steps';
+  return 'note';
+}
+const TEXT_CAP = { check: 'Чек-лист', steps: 'Что сделать', note: 'Заметка' };
+const TEXT_HEAD = { check: 'ЧЕК-ЛИСТ', steps: 'ЧТО СДЕЛАТЬ', note: 'ЗАМЕТКА' };
+const BOX = (on) => '<svg class="tx-box' + (on ? ' on' : '') + '" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/>' + (on ? '<path d="M8 12.5l3 3 5.5-6"/>' : '') + '</svg>';
+function textWindow(code, opts, kind, active = []) {
+  const cap = opts.caption && opts.caption !== 'Terminal' ? opts.caption : TEXT_CAP[kind];
+  const row = (line) => {
+    if (!line.trim()) return ' ';
+    // отступ подпункта: пробелы в начале строки, а у «#   имя…» — пробелы после «#» (первый пробел — разделитель)
+    const ind = line.match(/^\s*/)[0].length + Math.max(0, (line.trim().match(/^#(\s*)/)?.[1].length || 1) - 1), t = line.trim(), pad = '<span class="tx-ind" style="width:' + ind * 0.5 + 'em"></span>';
+    if (kind === 'check') { const on = /^(☑|✓|- \[x\])/.test(t); return pad + BOX(on) + '<span>' + rich(t.replace(/^(□|☐|☑|✓|✗|- \[[ x]\])\s*/, '')) + '</span>'; }
+    const h = /^#\s*/.test(t), body = t.replace(/^#\s*/, '');
+    return pad + '<span class="' + (h && kind === 'note' ? 'tx-h' : '') + '">' + rich(body) + '</span>';
+  };
+  return '<div class="code-window is-text tx-' + kind + '"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(cap) + '</span></div><pre class="code-pre">'
+    + String(code).split('\n').map((line, i) => '<span class="code-line tx-row' + (active.includes(i + 1) ? ' active-line' : '') + (opts.focus && (i + 1 < opts.focus[0] || i + 1 > opts.focus[1]) ? ' dim' : '') + '">' + row(line) + '</span>').join('') + '</pre></div>';
 }
 // Пара к подсвеченному (29.11, Кирилл по «article и aside»: «почему только открывающий выделился, а закрывающий нет»): шаг подсвечивает
 // строки [от, до]; если в них открывающий тег или скобка, а пара за пределами — строка пары тоже не гаснет (и наоборот).
@@ -449,6 +480,9 @@ function codeWindow(code, opts = {}) {
   // терминал и простой текст (sh) — без номеров строк, как в настоящем терминале: команды узнаются по «$» (27.11, Кирилл про
   // Git #3: номера окна повторяли ручные «1. 2. 3.», «надо, чтобы понимали, что это команды в терминале»)
   const tree = treeLines(code); // и в уроках Git: команды терминала всегда с пробелами, под дерево не подходят
+  const kind = !tree && textKind(code, opts.lang || (L.track === 'git' ? 'sh' : lang)); // в уроках Git окно без языка — терминал
+  if (kind === 'html') return codeWindow(code, { ...opts, lang: 'html', caption: opts.caption && opts.caption !== 'Terminal' ? opts.caption : 'index.html' });
+  if (kind) return textWindow(code, opts, kind, active);
   if (tree) return '<div class="code-window is-tree"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(opts.caption || 'Папка проекта') + '</span></div><pre class="code-pre">'
     + tree.map((r, i) => '<span class="code-line ft-row' + (active.includes(i + 1) ? ' active-line' : '') + (opts.focus && (i + 1 < opts.focus[0] || i + 1 > opts.focus[1]) ? ' dim' : '') + '">' + treeRow(r) + '</span>').join('') + '</pre></div>';
   return '<div class="code-window' + (lang === 'sh' ? ' is-term' : '') + '"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(opts.caption || (lang === 'html' ? 'index.html' : lang === 'css' ? 'style.css' : lang === 'sh' ? 'Terminal' : TR.file)) + '</span></div><pre class="code-pre">'
@@ -584,7 +618,7 @@ function theoryView(s, st = {}) {
   const F = s.focus, k = F ? Math.min(st.step || 0, F.length - 1) : -1, range = F ? F[k] : null;
   const links = s.links ? '<div class="buttons site-links">' + s.links.map((l, i) => '<a class="' + (i ? 'secondary' : 'primary') + '" href="' + l[1] + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>').join('') + '</div>' : '';
   const hint = F ? '<div class="focus-hint"><b>' + (k + 1) + ' / ' + F.length + '</b> ' + (k < F.length - 1 ? 'Пробел — следующая часть' : 'все части разобраны') + '</div>' : '';
-  return '<div class="pair' + (F ? ' focusing' : '') + '"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || (typeof s.code === 'string' && treeLines(s.code) ? 'ПАПКА' : 'КОД')) + '</div>' + codeBlock(s.code, { lang: s.lang, caption: s.file, focus: range }) + links + hint + '</div><div class="pane right theory-pane"><div class="pane-heading">Главное</div>'
+  return '<div class="pair' + (F ? ' focusing' : '') + '"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || (typeof s.code === 'string' && treeLines(s.code) ? 'ПАПКА' : TEXT_HEAD[textKind(s.code, s.lang || (L.track === 'git' ? 'sh' : ''))] || 'КОД')) + '</div>' + codeBlock(s.code, { lang: s.lang, caption: s.file, focus: range }) + links + hint + '</div><div class="pane right theory-pane"><div class="pane-heading">Главное</div>'
     + s.items.map((x, i) => '<div class="concept' + (F ? (i === k ? ' focus' : ' dim') : '') + '"><span>' + pad(i + 1) + '</span><div><h3>' + esc(x[0]) + '</h3><p>' + rich(x[1]) + '</p>' + term(x[2]) + '</div></div>').join('') + '</div></div>';
 }
 // «23 минуты», «21 минута», «25 минут» (27.11: движок сжимает практику под 90 минут, и на слайде было «24 минут»)

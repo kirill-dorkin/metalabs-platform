@@ -3774,3 +3774,12 @@ body.light .tp-code{color:var(--code-ink);border:1px solid var(--line)}
 .is-tree .ft-bad{color:var(--bad)}
 .is-tree .ft-note{color:var(--ink);opacity:.75}
 .is-tree .ft-text{font-size:.9em;color:var(--ink)}
+/* 29.11 окна без команд в уроках Git (engine.js textKind, textWindow): чек-лист, «Что сделать», заметка — обычным шрифтом, без номеров
+   строк; флажок — значком; строка «# …» в заметке — подзаголовок */
+.is-text .code-pre{font-family:var(--sans);line-height:1.7;white-space:pre-wrap}
+.is-text .tx-row{display:flex;align-items:flex-start;gap:.55em}
+.is-text .tx-ind{flex:none}
+.is-text .tx-box{flex:none;width:1.05em;height:1.05em;margin-top:.3em;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.is-text .tx-box.on{stroke:var(--good)}
+.is-text .tx-h{font-weight:700}
+.is-text .tx-steps .code-line,.tx-steps .tx-row{color:var(--ink)}
