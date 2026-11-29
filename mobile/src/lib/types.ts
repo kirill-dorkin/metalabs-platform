@@ -30,7 +30,7 @@ export type Learn = {
   game: {
     streak: { now: number; best: number };
     week?: { goal: number; done: number; days: boolean[]; weeks: number };
-    rating: { on: boolean; total?: number; place?: number; top?: RatingRow[]; near?: RatingRow[] };
+    rating: { on: boolean; few?: boolean; out?: boolean; total?: number; place?: number; top?: RatingRow[]; near?: RatingRow[] };
   };
 };
 export type RatingRow = { place: number; name: string; score: number; me: boolean };

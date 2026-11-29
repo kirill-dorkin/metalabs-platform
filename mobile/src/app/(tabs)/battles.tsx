@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api, errorText } from '@/lib/api';
 import { plural } from '@/lib/ru';
+import type { Learn, RatingRow } from '@/lib/types';
 import { useData } from '@/lib/use-data';
 import { Button, Card, Offline, R, S, T, usePalette } from '@/theme';
 
@@ -22,6 +23,8 @@ const play = (id: string) => router.push({ pathname: '/battle/[id]', params: { i
 export default function Battles() {
   const p = usePalette();
   const { data: h, error, offline, refreshing, refresh } = useData<Home>('/me/battles');
+  const learn = useData<Learn>('/me/learn');
+  const rating = learn.data?.game.rating;
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
@@ -84,6 +87,30 @@ export default function Battles() {
           </Card>
         ) : null}
         <T tone="muted" color={p.bad} style={{ minHeight: err ? 20 : 0 }}>{err}</T>
+
+        {rating ? (
+          <Card>
+            <T tone="h2">Лига недели</T>
+            {rating.on ? (
+              <>
+                <T tone="muted">Очки за старание: новые подтверждённые навыки и шаги практики за неделю. С понедельника все с нуля.</T>
+                {[...(rating.top ?? []), ...(rating.near ?? [])].map((r: RatingRow) => (
+                  <View key={r.place} style={{ flexDirection: 'row', gap: 10, minHeight: 36, alignItems: 'center' }}>
+                    <T tone="small" style={{ width: 28 }}>{r.place}</T>
+                    <T style={{ flex: 1, fontWeight: r.me ? '700' : '400' }}>{r.me ? 'Вы' : r.name}</T>
+                    <T tone="small" color={r.me ? p.brandText : p.muted}>{r.score}</T>
+                  </View>
+                ))}
+              </>
+            ) : (
+              <T tone="muted">{rating.few ? 'Лига начнётся, когда в ней будут хотя бы четверо из группы.' : 'Вы не участвуете в лиге.'}</T>
+            )}
+            <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}
+              onPress={async () => { try { await api('POST', '/me/learn/rating', { on: !(rating.on || rating.few) }); learn.refresh(); } catch (e) { setErr(errorText(e)); } }}>
+              <T tone="small" color={p.brandText}>{rating.on || rating.few ? 'Не участвовать в лиге' : 'Участвовать в лиге'}</T>
+            </Pressable>
+          </Card>
+        ) : null}
 
         {h?.waiting.length ? (
           <View style={{ gap: 8 }}>
