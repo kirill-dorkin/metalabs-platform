@@ -11,7 +11,7 @@ import * as kit from '../../engine/kit/index.js';
 import * as groups from './groups.js';
 import { meetingOf } from './attendance.js';
 import { voterOf, presentIds } from './polls.js';
-import { groupTaught } from './learn.js';
+import { groupTaught, pack } from './learn.js';
 import { pickItems } from './battles.js';
 
 export const COUNT = 5;
@@ -33,7 +33,7 @@ async function ctxOf(code, now) {
 async function view(db, m, b, now, voter = null) {
   if (!b) return { on: false };
   const items = parse(b.items, []), n = Number(b.cur), limitMs = Number(b.seconds) * 1000;
-  const { P } = await groupTaught(m.group_id, now);
+  const P = await pack(); // опрос раз в 1–1,5 с с каждого телефона: только пакет курса из памяти, программа группы — при старте
   const all = await db.all('SELECT q, voter, ok, points FROM class_battle_answers WHERE battle_id = ?', [b.id]);
   const present = (await presentIds(db, m.id, now)).length;
   const out = { on: b.phase !== 'closed', id: b.id, phase: b.phase, n: n + 1, of: items.length, seconds: Number(b.seconds), goal: GOAL };
@@ -107,7 +107,7 @@ export async function answer(code, { device, item, answer: given } = {}, now = D
   if (String(item || '') !== items[n]) throw new HttpError(409, 'Это не текущий вопрос', { reason: 'stale' });
   const ms = now - Number(b.shown_at);
   if (ms > limitMs + GRACE_MS) throw new HttpError(409, 'Время на вопрос вышло', { reason: 'late' });
-  const { P } = await groupTaught(m.group_id, now);
+  const P = await pack();
   const ok = kit.grade(P.items[items[n]], given).ok;
   // засчитывается первый ответ, как на настоящей викторине: поменять ответ нельзя
   const had = await db.get('SELECT 1 AS x FROM class_battle_answers WHERE battle_id = ? AND q = ? AND voter = ?', [b.id, n, v.id]);
