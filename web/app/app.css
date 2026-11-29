@@ -624,3 +624,4 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
 
 /* Код без лигатур: => и !== видны как есть, а не ⇒ и ≢ */
 pre, code, textarea, .editor, .code-window, .mono, kbd { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+.why-card b, .why-sum b { font-weight: 600; } /* шкала кабинета: 700 — только заголовки (tests/ui FONT_SCAN) */

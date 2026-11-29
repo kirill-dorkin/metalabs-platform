@@ -14,11 +14,24 @@ const hm = (t) => new Date(t).toLocaleTimeString('ru-RU', { timeZone: TZ, hour: 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many);
 const people = (n) => n + ' ' + plural(n, 'человек', 'человека', 'человек');
 
-function show(s, all) {
-  const n = s.guests.length;
+// записанные CRM (29.11): у показа «записаны N, из них пришли K»; не пришедшие — строками с телефоном (менеджер позвонит)
+function show(s, all, signups) {
+  const n = s.guests.length, mine = signups.filter((x) => x.show === s.code), came = mine.filter((x) => x.came).length;
+  const phones = new Set(mine.map((x) => x.phone).filter(Boolean)), missed = mine.filter((x) => x.came === false);
+  const tel = (p) => (p ? `<a class="mg-tel" href="tel:+${esc(p)}">${esc(formatPhone(p))}</a>` : '');
   return `<div class="mg-lesson"><div class="mg-lesson-h"><time>${esc(when(s.at))}</time>${all ? `<b>${esc(s.teacher)}</b>` : ''}<span></span>
       <span class="pill${n ? ' green' : ''}">${n ? 'пришли ' + n : 'никто не пришёл'}</span></div>
-    ${s.guests.map((g) => `<div class="mg-row"><span class="mg-who"><b>${esc(g.name)}</b><small>${esc('отметка в ' + hm(g.at))}</small></span>${g.phone ? `<a class="mg-tel" href="tel:+${esc(g.phone)}">${esc(formatPhone(g.phone))}</a>` : ''}</div>`).join('')}</div>`;
+    ${mine.length ? `<p class="tr-sum">Записаны ${mine.length}, из них пришли ${came}</p>` : ''}
+    ${s.guests.map((g) => `<div class="mg-row"><span class="mg-who"><b>${esc(g.name)}</b><small>${esc('отметка в ' + hm(g.at) + (mine.length && g.phone && !phones.has(g.phone) ? ' · без записи' : ''))}</small></span>${tel(g.phone)}</div>`).join('')}
+    ${missed.map((x) => `<div class="mg-row tr-missed"><span class="mg-who"><b>${esc(x.name)}</b><small>записан(а), не пришёл</small></span>${tel(x.phone)}</div>`).join('')}</div>`;
+}
+// записанные без показа в их день (пробный не провели или провели без платформы) и записанные на ближайшие дни
+function others(list) {
+  const day = (t) => new Date(t).toLocaleDateString('ru-RU', { timeZone: TZ, day: 'numeric', month: 'long', weekday: 'short' });
+  const soon = list.filter((x) => !x.show && x.came === null), lost = list.filter((x) => !x.show && x.came === false);
+  const rows = (xs) => xs.map((x) => `<div class="mg-row"><span class="mg-who"><b>${esc(x.name)}</b><small>${esc(day(x.at))}</small></span>${x.phone ? `<a class="mg-tel" href="tel:+${esc(x.phone)}">${esc(formatPhone(x.phone))}</a>` : ''}</div>`).join('');
+  return (soon.length ? `<div class="mg-lesson"><div class="mg-lesson-h"><b>Записаны вперёд</b><span>${soon.length}</span></div>${rows(soon)}</div>` : '')
+    + (lost.length ? `<div class="mg-lesson"><div class="mg-lesson-h"><b>Показа не было</b><span>записаны: ${lost.length}</span></div>${rows(lost)}</div>` : '');
 }
 
 export async function render() {
@@ -36,7 +49,8 @@ export async function render() {
     </section>`}
     <section class="pairs-card" id="trialShows">
       <div class="mg-h"><h2>Кто пришёл</h2>${month.length ? `<span class="muted">За 30 дней: ${people(came)} на ${month.length} ${plural(month.length, 'пробном', 'пробных', 'пробных')}</span>` : ''}</div>
-      ${data.shows.length ? data.shows.map((s) => show(s, data.all)).join('') : '<p class="mg-none">Показов пока не было. Гости появятся здесь сами, когда отсканируют QR на пробном уроке.</p>'}
+      ${others(data.signups || [])}
+      ${data.shows.length ? data.shows.map((s) => show(s, data.all, data.signups || [])).join('') : '<p class="mg-none">Показов пока не было. Гости появятся здесь сами, когда отсканируют QR на пробном уроке.</p>'}
     </section>
     ${manager ? '' : `<form class="card mg-form" id="aboutForm" novalidate>
       <div class="mg-h"><h2>О себе</h2><a class="text-btn" href="/free/01/#slide-3" target="_blank" rel="noopener">Посмотреть слайд</a></div>

@@ -145,3 +145,28 @@ export async function mergesOf(groupId) {
     from: await Promise.all(rows.filter((r) => r.into_group === groupId).map(async (r) => ({ id: r.id, group: r.from_group, title: await title(r.from_group), at: Number(r.at), students: JSON.parse(r.students || '[]').length }))),
   };
 }
+
+// ───────── Перевести одного ученика в другую группу (29.11, Кирилл: «менеджер мог переводить ученика между группами»).
+// Как при объединении: история (тесты, навыки, практика, прошлые занятия в старой группе) остаётся при ученике, устройства — тоже;
+// код сохраняется, если в новой группе такого нет. Для удержания (retention.js): в старой группе — слился, в новой — переведённый
+export async function moveStudent(studentId, toGroupId, now = Date.now()) {
+  const db = await getDb();
+  const s = await db.get('SELECT * FROM students WHERE id = ?', [String(studentId || '')]);
+  if (!s) throw new HttpError(404, 'Ученик не найден');
+  if (Number(s.archived)) throw new HttpError(409, 'Ученик убран из группы: сначала верните его');
+  if (s.group_id === toGroupId) throw new HttpError(400, 'Ученик уже в этой группе', { field: 'groupId' });
+  const into = await groups.get(String(toGroupId || ''), { withArchived: true });
+  if (into.archived) throw new HttpError(409, 'Группа в архиве: выберите другую', { field: 'groupId' });
+  if (into.students.some((x) => x.key === s.name_key)) throw new HttpError(409, `В группе «${into.title}» уже есть ${s.full_name}`, { field: 'groupId' });
+  if (into.count >= MAX_STUDENTS) throw new HttpError(409, `В группе «${into.title}» уже ${MAX_STUDENTS} учеников`, { field: 'groupId' });
+  const taken = new Set([...into.students, ...(into.archivedStudents || [])].map((x) => x.pin));
+  let pin = s.pin;
+  while (taken.has(pin)) pin = newPin();
+  await db.tx(async () => {
+    await db.run('INSERT INTO student_moves (student_id, from_group, to_group, from_since, at) VALUES (?, ?, ?, ?, ?)', [s.id, s.group_id, into.id, Number(s.joined_at) || Number(s.created_at) || 0, now]);
+    await db.run('UPDATE students SET group_id = ?, joined_at = ?, pin = ? WHERE id = ?', [into.id, now, pin, s.id]);
+    await db.run('UPDATE student_devices SET group_id = ? WHERE student_id = ?', [into.id, s.id]);
+  }).finally(() => { groups.forgetGroup(into.id); groups.forgetGroup(s.group_id); });
+  await relinkExams(into.id); await relinkExams(s.group_id);
+  return { ok: true, from: s.group_id, into: into.id, title: into.title, newPin: pin !== s.pin ? pin : null };
+}

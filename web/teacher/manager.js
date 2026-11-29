@@ -6,7 +6,8 @@
 // Общее для списков: телефон — ссылкой; WhatsApp — кнопкой в строке.
 import { $, api, esc, toast } from '/app/core.js';
 import { findStudents } from '/app/find-student.js';
-import { formatPhone } from '/app/validate.js';
+import { formatPhone, LEAVE } from '/app/validate.js';
+import { leaveStudent, askWhy, whyHtml } from '/app/leave.js';
 
 const app = $('#app');
 const TZ = 'Asia/Bishkek';
@@ -86,7 +87,9 @@ export async function renderCard(id) {
       <h1 class="title">${esc(s.fullName)}</h1>
       <p>${esc(c.group.title)}${c.group.teacher ? ' · ' + esc(c.group.teacher) : ''} · ${s.mode === 'online' ? 'онлайн' : 'очно'}${sched ? ' · ' + esc(sched) : ''}${s.archived ? ' ' + pill('ушёл', 'red') : ''}</p>
       <div class="mg-acts">${wa(s.phone, 'Ученику')}${wa(s.parentPhone, 'Родителю')}<button type="button" class="btn" id="mgCopy">Скопировать сводку</button></div>
+      ${s.groupArchived ? '' : `<div class="mg-acts">${s.archived ? '<button type="button" class="btn" id="mgBack">Вернуть в группу</button>' : '<button type="button" class="btn" id="mgMove">Перевести в группу</button><button type="button" class="btn mg-out" id="mgOut">Отчислить</button>'}</div>`}
     </header>
+    ${whyHtml({ ...s, archived: s.archived && !s.groupArchived })}
     <div class="mg-grid">
       <section class="card"><h2>Посещаемость</h2>
         ${counted ? `<p class="mg-big ${a.percent >= 80 ? 'ok' : a.percent >= 60 ? 'mid' : 'bad'}">${a.percent}%</p><p class="muted">был на ${a.present + a.partial} из ${counted} занятий${a.partial ? ` (частично ${a.partial})` : ''}${a.excused ? ` · отпрашивался ${a.excused}` : ''}</p>${a.streak >= 2 ? `<p class="mg-warn">${pill(`пропустил ${a.streak} подряд`, 'red')}</p>` : ''}` : '<p class="muted">Занятий ещё не было.</p>'}
@@ -109,5 +112,95 @@ export async function renderCard(id) {
     </div>
     <p class="mg-src">Данные на ${esc(new Date(c.updatedAt).toLocaleString('ru-RU', { timeZone: TZ, day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}. Посещаемость считается сама: по трансляции урока и отметке ученика с телефона; короткие проверочные трансляции не считаются.</p>
   </main>`;
+  // 29.11 (Кирилл: «если отчисляется, это фиксирует менеджер; обязательно узнавал причину»): отчислить — только с причиной
+  const again = () => renderCard(id), B = '/api/manager';
+  $('#mgOut')?.addEventListener('click', () => leaveStudent(s, again, B));
+  $('#whyEdit')?.addEventListener('click', () => leaveStudent(s, again, B));
+  $('#whyAsk')?.addEventListener('click', () => askWhy(s, window.open('', '_blank'), B));
+  $('#mgBack')?.addEventListener('click', async () => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: false } }); toast(s.fullName + ': снова в группе'); again(); } catch (e) { toast(e.message); } });
+  $('#mgMove')?.addEventListener('click', () => moveDialog(s, c.group, again));
   $('#mgCopy').onclick = async () => { try { await navigator.clipboard.writeText(summary); toast('Сводка скопирована: вставьте в WhatsApp'); } catch { toast('Не удалось скопировать'); } };
+}
+
+// ───────── Перевести в другую группу (29.11, Кирилл: «менеджер мог переводить ученика между группами»): история остаётся при ученике;
+// для удержания учителя в старой группе он слился, в новой — переведённый (server/services/retention.js)
+async function moveDialog(s, from, after) {
+  let list;
+  try { list = (await api('/api/manager/people')).groups.filter((g) => !g.archived && g.id !== from.id).sort((a, b) => a.title.localeCompare(b.title, 'ru', { numeric: true })); } catch (e) { return toast(e.message); }
+  if (!list.length) return toast('Других групп нет');
+  const wrap = document.createElement('div');
+  wrap.className = 'overlay';
+  wrap.innerHTML = `<form class="dialog" role="dialog" aria-modal="true" aria-labelledby="mvT">
+    <h2 id="mvT">Перевести в группу</h2><p><b>${esc(s.fullName)}</b> из группы «${esc(from.title)}». Тесты, посещаемость и код ученика сохранятся.</p>
+    <label class="field"><span>В группу</span><select class="input" name="to">${list.map((g) => `<option value="${esc(g.id)}">${esc(g.title)}</option>`).join('')}</select></label>
+    <p class="field-error" id="mvErr" aria-live="polite"></p>
+    <div class="actions" style="margin-top:18px;justify-content:flex-end"><button type="button" class="action secondary" data-r="0">Отмена</button><button class="action">Перевести</button></div></form>`;
+  document.body.append(wrap);
+  const f = wrap.querySelector('form'), close = () => wrap.remove();
+  wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-r="0"]')) close(); });
+  wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  f.to.focus();
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = f.querySelector('button:not([type])'); btn.disabled = true;
+    try {
+      const r = await api('/api/manager/students/' + s.id + '/move', { method: 'POST', body: { groupId: f.to.value } });
+      close();
+      toast(`${s.fullName}: теперь в группе «${r.title}»${r.newPin ? '. Новый код ученика: ' + r.newPin : ''}`, r.newPin ? 12000 : 5000);
+      after();
+    } catch (x) { btn.disabled = false; const er = wrap.querySelector('#mvErr'); er.textContent = x.message; er.classList.add('show'); }
+  };
+}
+
+// ───────── Удержание (29.11, Кирилл: «менеджер видел фактическое количество учеников пришедших, от этого зарплата зависит у учителя»).
+// По группе: сколько новых пришло в первый месяц и сколько осталось; оплата учителя за текущий месяц и по месяцам. Как считаем —
+// server/services/retention.js. Старт группы — по первому занятию на платформе; если группа начала раньше, менеджер задаёт дату сам
+const som = (n) => n.toLocaleString('ru-RU').replace(/ /g, ' ') + ' сом';
+const ST = { in: ['учится', 'green'], frozen: ['заморозил(а), в пользу учителя', ''], left: ['ушёл', 'red'], moved: ['переведён в другую группу', 'red'] };
+const pct = (x) => (x === null ? '—' : Math.round(x * 100) + '%');
+const iso = (t) => new Date(t + 6 * 3600_000).toISOString().slice(0, 10);
+export async function renderRetention() {
+  let d;
+  try { d = await api('/api/manager/retention'); } catch (e) { return fail(e); }
+  const P = d.pay;
+  const card = (g) => {
+    const cur = g.months.at(-1);
+    const payLine = g.month < P.fromMonth
+      ? `Оплата учителя: ${som(P.base)}. С ${P.fromMonth}-го месяца ${som(P.raised)}, если останется больше половины новых учеников.`
+      : `Оплата учителя за ${g.month}-й месяц: <b>${som(g.pay)}</b>${cur?.current ? ', если так останется до конца месяца' : ''}.`;
+    return `<section class="card rt-card" data-g="${esc(g.id)}">
+      <div class="mg-h"><h2>${esc(g.title)}</h2><span class="muted">${esc([g.teacher, g.month ? g.month + '-й месяц' : ''].filter(Boolean).join(' · '))}</span></div>
+      <p class="rt-big ${g.share === null ? '' : g.share > P.share ? 'ok' : 'bad'}">${g.cohort ? `Осталось ${g.kept} из ${g.cohort} · ${pct(g.share)}` : 'Новых учеников нет'}</p>
+      <p>${payLine}</p>
+      <p class="muted small">Старт ${esc(short(g.start))}${g.startSource === 'set' ? '' : g.startSource === 'meeting' ? ' (первое занятие на платформе)' : ' (когда завели группу)'} · новые — пришли до ${esc(short(g.firstMonthEnd))}
+        <button type="button" class="text-btn" data-start="${esc(g.id)}" data-date="${esc(iso(g.start))}">Изменить старт</button></p>
+      <details class="lp-more"><summary>Кто в счёте: ${g.cohort}</summary><div class="rt-list">
+        ${g.people.map((p) => `<a class="rt-row" href="#/students/${esc(p.id)}"><span>${esc(p.fullName)}</span>${pill(p.status === 'left' && p.leftReason ? 'ушёл: ' + (LEAVE[p.leftReason] || p.leftReason).toLowerCase() : ST[p.status][0], ST[p.status][1])}</a>`).join('') || '<p class="muted">Никого.</p>'}
+        ${g.transferred.length ? `<p class="muted small">Не в счёте, переведены из групп, начавших раньше: ${esc(g.transferred.map((p) => p.fullName).join(', '))}</p>` : ''}
+        ${g.late.length ? `<p class="muted small">Не в счёте, пришли после первого месяца: ${esc(g.late.map((p) => p.fullName).join(', '))}</p>` : ''}
+      </div></details>
+      ${g.months.length ? `<details class="lp-more"><summary>По месяцам</summary><div class="table-wrap"><table class="t"><thead><tr><th>Месяц</th><th>Осталось</th><th>Оплата</th></tr></thead><tbody>
+        ${g.months.map((m) => `<tr><td>${m.n}-й · с ${esc(short(m.from))}${m.current ? ' <span class="muted small">идёт</span>' : ''}</td><td>${m.cohort ? `${m.kept} из ${m.cohort} · ${pct(m.share)}` : '—'}</td><td>${som(m.pay)}</td></tr>`).join('')}
+      </tbody></table></div></details>` : ''}
+    </section>`;
+  };
+  app.innerHTML = `<main class="tq-page mg-page" id="mgRetention">
+    <p class="muted">Новые ученики — пришли в группу в первый месяц после старта; переведённые из групп, начавших раньше, не считаются. Остался — учится или заморозил (в пользу учителя). Ушёл или переведён в другую группу — не остался. С ${P.fromMonth}-го месяца учитель получает ${som(P.raised)} вместо ${som(P.base)}, пока осталось больше половины.</p>
+    ${d.groups.map(card).join('') || '<p class="mg-none">Групп пока нет.</p>'}
+  </main>`;
+  // «Изменить старт» — поле даты на месте; пусто и «Сохранить» — снова по первому занятию
+  app.onclick = (e) => {
+    const b = e.target.closest('[data-start]');
+    if (!b) return;
+    const box = document.createElement('form');
+    box.className = 'rt-start';
+    box.innerHTML = `<input class="input" type="date" name="date" value="${esc(b.dataset.date)}" aria-label="Дата старта группы"><button class="btn">Сохранить</button><button type="button" class="text-btn" data-r="0">Отмена</button>`;
+    b.replaceWith(box);
+    box.date.focus();
+    box.querySelector('[data-r="0"]').onclick = () => renderRetention();
+    box.onsubmit = async (x) => {
+      x.preventDefault();
+      try { await api('/api/manager/groups/' + b.dataset.start + '/start', { method: 'PUT', body: { date: box.date.value } }); toast('Старт группы сохранён'); renderRetention(); } catch (err) { toast(err.message); }
+    };
+  };
 }

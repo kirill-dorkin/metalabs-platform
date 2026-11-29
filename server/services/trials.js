@@ -114,12 +114,73 @@ export async function shows(user, now = Date.now()) {
   const [people, abouts] = await Promise.all([staff.list(), db.all("SELECT key, value FROM settings WHERE key LIKE 'about:%'")]);
   const names = Object.fromEntries(people.map((s) => [s.id, s.name]));
   for (const a of abouts) { try { const v = JSON.parse(a.value); if (v.name) names[a.key.slice(6)] = v.name; } catch { /* */ } }
+  // записанные CRM (29.11): к каждому показу — записанные на этот день; пришёл — его телефон среди гостей
+  const signups = (await signupsWithResult(now - LIST_BACK, now + 14 * DAY, now)).filter((x) => all || rows.some((r) => r.code === x.show));
   return {
-    now, all,
+    now, all, signups: signups.map((x) => ({ id: x.id, name: x.name, ...(all ? { phone: x.phone } : {}), at: x.at, show: x.show, came: x.came })),
     shows: rows.map((r) => {
       const seen = new Map(); // один человек — одна строка (по телефону), время — первого прихода
       for (const g of guests) if (g.room_code === r.code && !seen.has(g.phone)) seen.set(g.phone, { name: g.name, ...(all ? { phone: g.phone } : {}), at: Number(g.created_at) });
       return { code: r.code, at: Number(r.created_at), teacher: names[r.teacher_id] || (r.teacher_id === 'root' ? 'Владелец' : ''), guests: [...seen.values()] };
+    }),
+  };
+}
+
+// ───────── Записанные на пробный (29.11, Кирилл: «С CRM нужно, чтобы LMS запрашивала записанные и давала сразу фактический результат»).
+// CRM присылает записанных (PUT /api/crm/v1/trials/signups) и забирает, кто пришёл (GET /api/crm/v1/trials). Пришёл — его телефон
+// среди гостей показа в тот же день (по Бишкеку): гость сам вписывает телефон, отметившись по QR.
+const dayOf = (t) => Math.floor((t + 6 * H) / DAY);
+export async function saveSignups(list, now = Date.now()) {
+  if (!Array.isArray(list) || list.length > 500) throw new HttpError(400, 'signups: список до 500 записей', { field: 'signups' });
+  const db = await getDb(), clean = [];
+  list.forEach((x, i) => {
+    const id = String(x?.id ?? '').trim(), name = String(x?.name ?? '').replace(/\s+/g, ' ').trim(), ph = normalizePhone(x?.phone), at = Number(x?.at);
+    if (!id || id.length > 64) throw new HttpError(400, `signups[${i}].id: от 1 до 64 знаков`);
+    if (!name) throw new HttpError(400, `signups[${i}].name: пусто`);
+    if (ph.error) throw new HttpError(400, `signups[${i}].phone: ${ph.error}`);
+    if (!Number.isFinite(at) || at <= 0) throw new HttpError(400, `signups[${i}].at: время пробного в миллисекундах`);
+    clean.push([id, name.slice(0, 80), ph.digits, at, String(x?.teacher ?? '').trim().slice(0, 80) || null]);
+  });
+  await db.tx(async () => {
+    for (const [id, name, phone, at, teacher] of clean) {
+      if (await db.get('SELECT id FROM trial_signups WHERE id = ?', [id])) await db.run('UPDATE trial_signups SET name = ?, phone = ?, at = ?, teacher = ?, updated_at = ? WHERE id = ?', [name, phone, at, teacher, now, id]);
+      else await db.run('INSERT INTO trial_signups (id, name, phone, at, teacher, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [id, name, phone, at, teacher, now, now]);
+    }
+  });
+  return { saved: clean.length };
+}
+// Записанные с итогом: came — true (пришёл), false (день прошёл, не пришёл), null (пробный ещё впереди); show — код показа
+export async function signupsWithResult(from, to, now = Date.now()) {
+  const db = await getDb();
+  const list = await db.all('SELECT id, name, phone, at, teacher FROM trial_signups WHERE at >= ? AND at < ? ORDER BY at', [from, to]);
+  if (!list.length) return [];
+  const rooms = await db.all('SELECT code, teacher_id, created_at FROM live_rooms WHERE lesson_id = ? AND group_id IS NULL AND teacher_id IS NOT NULL AND created_at >= ? AND created_at < ?', [LESSON, from - DAY, to + DAY]);
+  const codes = rooms.map((r) => r.code);
+  const guests = codes.length ? await db.all(`SELECT room_code, phone FROM trial_guests WHERE room_code IN (${codes.map(() => '?').join(', ')})`, codes) : [];
+  return list.map((x) => {
+    const at = Number(x.at), same = rooms.filter((r) => dayOf(Number(r.created_at)) === dayOf(at));
+    const hit = same.find((r) => guests.some((g) => g.room_code === r.code && g.phone === x.phone));
+    const show = hit || same.sort((a, b) => Math.abs(Number(a.created_at) - at) - Math.abs(Number(b.created_at) - at))[0] || null;
+    return { id: x.id, name: x.name, phone: x.phone, at, teacher: x.teacher || null, show: show ? show.code : null, came: hit ? true : dayOf(at) < dayOf(now) || (show && now - Number(show.created_at) > 2 * H) ? false : null }; // показ идёт меньше 2 часов — ещё может прийти
+  });
+}
+// Для CRM: записанные с итогом и пришедшие без записи (по показам), за период
+export async function results(since, now = Date.now()) {
+  const from = Number.isFinite(Number(since)) && Number(since) > 0 ? Number(since) : now - 30 * DAY;
+  const signups = await signupsWithResult(from, now + 14 * DAY, now);
+  const db = await getDb();
+  const rooms = await db.all('SELECT code, teacher_id, created_at FROM live_rooms WHERE lesson_id = ? AND group_id IS NULL AND teacher_id IS NOT NULL AND created_at >= ? ORDER BY created_at', [LESSON, from]);
+  const names = Object.fromEntries((await staff.list()).map((s) => [s.id, s.name]));
+  const codes = rooms.map((r) => r.code);
+  const guests = codes.length ? await db.all(`SELECT room_code, name, phone, created_at FROM trial_guests WHERE room_code IN (${codes.map(() => '?').join(', ')}) ORDER BY created_at`, codes) : [];
+  const known = new Set(signups.filter((x) => x.came).map((x) => x.show + ':' + x.phone));
+  return {
+    signups: signups.map((x) => ({ id: x.id, came: x.came, showAt: rooms.find((r) => r.code === x.show)?.created_at ?? null })),
+    shows: rooms.map((r) => {
+      const seen = new Map();
+      for (const g of guests) if (g.room_code === r.code && !seen.has(g.phone)) seen.set(g.phone, g);
+      return { code: r.code, at: Number(r.created_at), teacher: names[r.teacher_id] || (r.teacher_id === 'root' ? 'Владелец' : ''), came: seen.size,
+        walkIns: [...seen.values()].filter((g) => !known.has(r.code + ':' + g.phone)).map((g) => ({ name: g.name, phone: g.phone, at: Number(g.created_at) })) };
     }),
   };
 }

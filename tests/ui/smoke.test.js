@@ -2206,9 +2206,9 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.ok(await waitFor('document.querySelector("#trialShows") && !document.querySelector("#trialGo")'), 'главная менеджера — «Пробный урок»: кто пришёл; провести урок — не его');
     // 24.11, Кирилл: «какого у меня менеджер сидит по адресу /teacher/?» — у менеджера свой адрес; старая ссылка ведёт туда
     assert.equal(await evaluate('location.pathname'), '/manager/', 'менеджер — на /manager/, а не в кабинете преподавателя');
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a")].map((a) => new URL(a.href).pathname)'), ['/manager/', '/manager/'], 'меню — по адресу менеджера');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a")].map((a) => new URL(a.href).pathname)'), ['/manager/', '/manager/', '/manager/'], 'меню — по адресу менеджера');
     assert.equal(await evaluate('new URL(document.querySelector(".shell-brand").href).pathname'), '/manager/');
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Пробный', 'Ученики']);
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Пробный', 'Удержание', 'Ученики']);
     assert.ok(await evaluate('!!document.querySelector("[data-nav=trials][aria-current=page]")'), 'на главной выбран «Пробный урок»');
     assert.equal(await evaluate('!!document.querySelector(".shell-bell")'), false, 'без уведомлений преподавателя');
     // найти ученика → карточка
@@ -2227,9 +2227,23 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.ok(await waitFor("document.querySelector('.mg-head h1')?.innerText === 'Сапарова Айым'"), 'карточка ученика');
     assert.match(await evaluate("document.querySelector('#app').innerText"), /UI пробная[\s\S]*Посещаемость[\s\S]*Учёба[\s\S]*Следующее занятие[\s\S]*Контакты[\s\S]*Данные на/);
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'карточка с телефона — без прокрутки вбок');
+    // 29.11: перевести в другую группу (окно со списком групп) и отчислить — только с причиной
+    await tap('#mgMove');
+    assert.ok(await waitFor("document.querySelector('.overlay #mvT') && document.querySelector('.overlay select[name=to] option')"), 'окно перевода со списком групп');
+    await tap('.overlay [data-r="0"]');
+    await tap('#mgOut');
+    assert.ok(await waitFor("document.querySelector('.overlay #lvT')"), 'отчислить — окно «Почему уходит?»');
+    await tap('.overlay button.action:not(.secondary)');
+    assert.ok(await waitFor('/Выберите причину/.test(document.querySelector("#lvErr")?.textContent || "")'), 'без причины не отчислить');
+    await tap('.overlay [name=reason][value=freeze]');
+    await tap('.overlay button.action:not(.secondary)');
+    assert.ok(await waitFor("/Почему ушёл:[\\s\\S]*Заморозил/.test(document.querySelector('.why-card')?.innerText || '') && document.querySelector('#mgBack')"), 'причина в карточке, «Вернуть в группу»');
+    assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: карточка отчисленного');
+    await tap('#mgBack');
+    assert.ok(await waitFor("document.querySelector('#mgOut')"), 'вернули');
     // шрифты кабинета — и на страницах менеджера (docs/UX.md §5з, §5ш): размеры из шкалы, 700 — только заголовки; одна яркая кнопка на экране
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: карточка ученика у менеджера');
-    for (const [page, id] of [['#/', 'trialPage'], ['#/trials', 'trialPage'], ['#/students', 'mgPeople']]) {
+    for (const [page, id] of [['#/', 'trialPage'], ['#/trials', 'trialPage'], ['#/pay', 'mgRetention'], ['#/students', 'mgPeople']]) {
       await evaluate(`location.hash = '${page}'`);
       assert.ok(await waitFor(`document.getElementById('${id}') && !document.body.classList.contains('routing')`, 12000), page);
       await evaluate('document.querySelector("main")?.classList.remove("page-in")');

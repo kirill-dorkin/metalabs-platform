@@ -3,7 +3,8 @@
 //   #/groups/<id>  — ученики (ФИО, формат обучения: очно / онлайн), посещаемость по занятиям, результаты тестов, настройки группы
 // Ученик — запись: к ней привязаны его тесты уроков, итоговые и посещаемость. Убрать из группы — в архив, результаты остаются.
 import { $, $$, api, esc, toast, confirmDialog, pctClass, store } from '/app/core.js';
-import { formatPhone, AIMS, CHOSE, LEAVE, LEAVE_SELF, checkLeave } from '/app/validate.js';
+import { formatPhone } from '/app/validate.js';
+import { leaveStudent, askWhy, whyHtml } from '/app/leave.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
 if (!document.getElementById('smCss')) { const st = document.createElement('style'); st.id = 'smCss'; st.textContent = SM_CSS; document.head.append(st); }
 import { programSetup, bindProgram, lessonOptions, editHtml } from './program.js';
@@ -117,61 +118,6 @@ export async function lookCabinet(id) {
     const url = location.origin + r.path + '&look=1';
     if (w) w.location.href = url; else location.href = url;
   } catch (e) { w?.close(); toast(e.message); }
-}
-
-// ───────── Почему ушёл (29.11, Кирилл: «если ушёл раньше, почему, обязательно узнавать»): «Убрать из группы» — только с причиной.
-// Ушёл с курса — можно сразу спросить самого ученика в WhatsApp: ссылка на его кабинет, там один вопрос (web/me/me.js exitHtml).
-// Окно для нажатия открывается сразу, до запроса: иначе Safari его не откроет (как lookCabinet).
-const NOT_LEFT = ['moved', 'mistake']; // не ушёл с курса: спрашивать ученика не о чем
-function leaveDialog(s, { ask = true } = {}) {
-  return new Promise((resolve) => {
-    const wrap = document.createElement('div');
-    wrap.className = 'overlay';
-    const to = s.phone || s.parentPhone;
-    wrap.innerHTML = `<form class="dialog" role="dialog" aria-modal="true" aria-labelledby="lvT" style="max-height:calc(100dvh - 32px);overflow:auto">
-      <h2 id="lvT">Почему уходит?</h2><p><b>${esc(s.fullName)}</b>. Тесты и посещаемость сохранятся.</p>
-      <div class="lv-list">${Object.entries(LEAVE).map(([k, t]) => `<label class="check-row"><input type="radio" name="reason" value="${k}" ${s.leftReason === k ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>
-      <label class="field" style="margin-top:12px"><span>Подробнее</span><textarea class="input" name="note" rows="2" maxlength="500">${esc(s.leftNote || '')}</textarea></label>
-      ${ask && to ? `<label class="check-row" id="lvAsk" style="margin-top:12px"><input type="checkbox" name="ask" checked><span>Спросить ученика в WhatsApp, почему ушёл</span></label>` : ''}
-      <p class="field-error" id="lvErr" aria-live="polite"></p>
-      <div class="actions" style="margin-top:18px;justify-content:flex-end"><button type="button" class="action secondary" data-r="0">Отмена</button><button class="action">${s.archived ? 'Сохранить' : 'Убрать из группы'}</button></div></form>`;
-    document.body.append(wrap);
-    const f = wrap.querySelector('form');
-    const done = (v) => { wrap.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
-    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
-    document.addEventListener('keydown', onKey, true);
-    const sync = () => { const a = wrap.querySelector('#lvAsk'); if (a) a.hidden = NOT_LEFT.includes(f.reason.value); };
-    f.onchange = sync; sync();
-    wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-r="0"]')) done(null); });
-    f.onsubmit = (e) => {
-      e.preventDefault();
-      const L = checkLeave({ reason: f.reason.value, note: f.note.value });
-      if (L.error) { const er = wrap.querySelector('#lvErr'); er.textContent = L.error; er.classList.add('show'); return; }
-      const asking = f.ask?.checked && !NOT_LEFT.includes(L.reason);
-      done({ leftReason: L.reason, leftNote: L.note, win: asking ? window.open('', '_blank') : null });
-    };
-    (f.querySelector('[name=reason]:checked') || f.reason[0]).focus();
-  });
-}
-// написать ушедшему: ссылка на кабинет, там вопрос «почему ушли» (ссылка та же, что у ученика: renew: false)
-async function askWhy(s, w) {
-  try {
-    const r = await api('/api/teacher/students/' + s.id + '/report-link', { method: 'POST', body: { renew: false } });
-    const text = `Здравствуйте, ${s.firstName || s.fullName.split(' ')[1] || ''}! Это MetaLabs. Жаль, что вы больше не учитесь с нами. Расскажите, пожалуйста, почему: один вопрос, минута времени. Это поможет нам стать лучше.\n${location.origin + r.path}`;
-    const url = 'https://wa.me/' + (s.phone || s.parentPhone) + '?text=' + encodeURIComponent(text);
-    if (w) w.location.href = url; else location.href = url;
-  } catch (e) { w?.close(); toast(e.message); }
-}
-// убрать из группы (или у убранного поправить причину); результат — ученик или null (отменили)
-export async function leaveStudent(s, after) {
-  const r = await leaveDialog(s, { ask: !s.exitAt });
-  if (!r) return null;
-  try { await api('/api/teacher/students/' + s.id, { method: 'PATCH', body: { archived: true, leftReason: r.leftReason, leftNote: r.leftNote } }); } catch (e) { r.win?.close(); toast(e.message); return null; }
-  if (r.win) askWhy(s, r.win);
-  if (!s.archived) toast(s.fullName + ' убран(а) из группы', 9000, { label: 'Вернуть', run: async () => { await api('/api/teacher/students/' + s.id, { method: 'PATCH', body: { archived: false } }); after(); } });
-  else toast('Причина сохранена');
-  after();
-  return r;
 }
 
 // ───────── «Нужно внимание» (19.11, Кирилл: «не объясняет, в чём проблема у каждого»): у каждого — причины, заметка,
@@ -834,20 +780,6 @@ function testsCard(g, j) {
       <tbody>${rows.map((r) => `<tr data-name="${esc(r.name.toLowerCase())}"><td><b>${esc(r.name)}</b>${r.inRoster ? '' : '<span class="muted small gp-sub" title="Проходил по ссылке группы, но его нет в списке — добавьте его в группу или проверьте ФИО">нет в списке группы</span>'}</td>${j.columns.map((c) => cell(r, c)).join('')}<td>${r.lessons ? `<span class="pc ${pctClass(Math.round((r.passed / r.lessons) * 100))}">${r.passed} из ${r.lessons}</span>` : '<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table></div>
     <p class="note" style="margin-top:12px">«Присутствовал» и «прошёл урок» — разные вещи: можно быть на занятии и не пройти урок, а можно пропустить занятие и пройти урок самостоятельно по ссылке группы. Порог — в «Базе». Итоговые тесты — в процентах.</p>
   </section>`;
-}
-
-// зачем пришёл (анкета) и почему ушёл (со слов преподавателя и самого ученика)
-function whyHtml(s) {
-  const chose = (s.chose || []).map((k) => (k === 'other' && s.choseNote ? 'другое: ' + s.choseNote : CHOSE[k])).filter(Boolean).join(', ');
-  const rows = [];
-  if (s.aim || chose) rows.push(`<p><b>Цель:</b> ${esc(AIMS[s.aim] || 'не указана')}${chose ? ` · <b>Почему MetaLabs:</b> ${esc(chose)}` : ''}</p>`);
-  if (s.archived) {
-    const to = s.phone || s.parentPhone;
-    rows.push(`<p><b>Почему ушёл:</b> ${s.leftReason ? esc(LEAVE[s.leftReason] + (s.leftNote ? ': ' + s.leftNote : '')) : 'не указано'} <button type="button" class="text-btn" id="whyEdit">Изменить</button></p>`);
-    if (!NOT_LEFT.includes(s.leftReason)) rows.push(s.exitAt ? `<p><b>Сам ученик:</b> ${esc(LEAVE[s.exitReason] + (s.exitNote ? ': ' + s.exitNote : ''))}</p>`
-      : `<p><b>Сам ученик:</b> ещё не ответил${to ? ' <button type="button" class="text-btn" id="whyAsk">Спросить в WhatsApp</button>' : ''}</p>`);
-  }
-  return rows.length ? `<section class="card why-card">${rows.join('')}</section>` : '';
 }
 
 // ───────── Ученик: присутствие по каждому занятию (с объяснением), уроки и тесты, на что обратить внимание

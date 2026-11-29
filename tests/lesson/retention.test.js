@@ -1,0 +1,125 @@
+// Менеджер (29.11, Кирилл): пробные — записанные из CRM и кто фактически пришёл; перевод ученика между группами; удержание новых
+// учеников и оплата учителя (40 000 → 50 000 с 4-го месяца, пока осталось больше половины); отчисление — только с причиной.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from './helpers.js';
+import { groupRetention, addMonths, PAY } from '../../server/services/retention.js';
+import { getDb } from '../../server/db.js';
+
+const DAY = 864e5;
+const START = Date.UTC(2026, 0, 10) - 6 * 3600_000; // 10 января, полночь по Бишкеку
+const kid = (id, o = {}) => ({ id, fullName: id, joinedAt: START, from: null, leftAt: null, leftReason: '', movedOutAt: null, ...o });
+
+test('правило оплаты: новые — первый месяц, переведённые из ранних групп не в счёте, заморозка — в пользу учителя', () => {
+  assert.equal(addMonths(Date.UTC(2026, 0, 31) - 6 * 3600_000, 1), Date.UTC(2026, 1, 28) - 6 * 3600_000, '31 января + месяц = 28 февраля');
+  // 20 записались к старту, ещё 10 дописались за первый месяц; один из ранней группы, один пришёл после первого месяца
+  const people = [
+    ...Array.from({ length: 20 }, (_, i) => kid('s' + i)),
+    ...Array.from({ length: 10 }, (_, i) => kid('d' + i, { joinedAt: START + 20 * DAY })),
+    kid('old', { from: { group: 'g14', start: START - 60 * DAY } }),
+    kid('late', { joinedAt: addMonths(START, 1) + DAY }),
+    kid('oops', { leftAt: START + DAY, leftReason: 'mistake' }),
+  ];
+  // за 4 месяца: 12 ушли, 2 перевелись в другие группы, 2 заморозили → осталось 14 + 2 из 30 = 53%
+  for (let i = 0; i < 12; i++) Object.assign(people[i], { leftAt: START + 50 * DAY, leftReason: 'time' });
+  people[12].movedOutAt = START + 60 * DAY; people[13].movedOutAt = START + 60 * DAY;
+  Object.assign(people[14], { leftAt: START + 70 * DAY, leftReason: 'freeze' }); Object.assign(people[15], { leftAt: START + 70 * DAY, leftReason: 'freeze' });
+  let r = groupRetention(START, people, addMonths(START, 4) + DAY);
+  assert.equal(r.cohort, 30, 'новые: 20 + 10');
+  assert.deepEqual([r.transferred.map((p) => p.id), r.late.map((p) => p.id)], [['old'], ['late']]);
+  assert.equal(r.kept, 16);
+  assert.deepEqual(r.months.map((m) => m.pay), [PAY.base, PAY.base, PAY.base, PAY.raised, PAY.raised], 'с 4-го месяца 50 000');
+  assert.equal(r.month, 5); assert.equal(r.pay, PAY.raised);
+  // в 6-м месяце ушли ещё двое: 14 из 30, меньше половины — обычная оплата, и обратно не повышается
+  Object.assign(people[16], { leftAt: addMonths(START, 5) + DAY, leftReason: 'money' }); Object.assign(people[17], { leftAt: addMonths(START, 5) + DAY, leftReason: 'hard' });
+  r = groupRetention(START, people, addMonths(START, 6) + DAY);
+  assert.deepEqual(r.months.map((m) => m.pay).slice(3), [PAY.raised, PAY.raised, PAY.base, PAY.base]);
+  // ровно половина — не «больше 50%»
+  const half = Array.from({ length: 10 }, (_, i) => kid('h' + i, i < 5 ? { leftAt: START + DAY, leftReason: 'time' } : {}));
+  assert.equal(groupRetention(START, half, addMonths(START, 3) + DAY).months[3].pay, PAY.base);
+});
+
+function client(base) {
+  let cookie = '';
+  return async (method, path, body, headers = {}) => {
+    const r = await fetch(base + path, { method, headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { cookie } : {}), ...headers }, body: body !== undefined ? JSON.stringify(body) : undefined });
+    const set = r.headers.get('set-cookie');
+    if (set) cookie = set.split(';')[0];
+    return { status: r.status, data: await r.json().catch(() => null) };
+  };
+}
+
+test('сценарий менеджера: перевод между группами, отчисление с причиной, удержание; пробный: записанные из CRM и кто пришёл', async () => {
+  const { call: owner, server } = await startServer();
+  const base = `http://localhost:${server.address().port}`;
+  const [mgr, teacher, guest, crm] = [client(base), client(base), client(base), client(base)];
+  const KEY = 'k'.repeat(32), saved = process.env.CRM_API_KEY;
+  process.env.CRM_API_KEY = KEY;
+  const C = { authorization: 'Bearer ' + KEY };
+  try {
+    await owner('POST', '/api/teacher/login', { password: 'secret' });
+    const acc = {};
+    for (const [login, name, role] of [['nur', 'Нур Учитель', 'teacher'], ['aigerim', 'Айгерим', 'manager']]) acc[login] = (await owner('POST', '/api/teacher/staff', { name, login, role })).data;
+    await mgr('POST', '/api/teacher/login', { login: 'aigerim', password: acc.aigerim.password });
+    await teacher('POST', '/api/teacher/login', { login: 'nur', password: acc.nur.password });
+    const g14 = (await owner('POST', '/api/teacher/groups', { title: 'Группа 14', students: 'Ранов Ринат', position: 'js/14' })).data;
+    const g15 = (await owner('POST', '/api/teacher/groups', { title: 'Группа 15', students: 'Асанова Алина\nБеков Тимур\nКимов Олег\nЛеонов Лев', position: 'js/14' })).data;
+    const db = await getDb();
+    await db.run('UPDATE study_groups SET teacher_id = ? WHERE id = ?', [acc.nur.id, g15.id]);
+    // 14 стартовала на месяц раньше 15
+    assert.equal((await mgr('PUT', `/api/manager/groups/${g14.id}/start`, { date: '2026-10-01' })).status, 200);
+    assert.equal((await mgr('PUT', `/api/manager/groups/${g15.id}/start`, { date: '2026-11-01' })).status, 200);
+    assert.equal((await mgr('PUT', `/api/manager/groups/${g15.id}/start`, { date: '2026-02-31' })).status, 400, 'нет такой даты');
+    assert.equal((await teacher('GET', '/api/manager/retention')).status, 403, 'учителю удержание не открыто');
+
+    // перевод: Ринат из ранней 14 → в 15 (у 15 он не новый); Лев из 15 → в 14 (у 15 слился)
+    const rinat = g14.students[0], lev = g15.students.find((s) => s.lastName === 'Леонов');
+    const mv = await mgr('POST', `/api/manager/students/${rinat.id}/move`, { groupId: g15.id });
+    assert.equal(mv.status, 200, JSON.stringify(mv.data)); assert.equal(mv.data.title, 'Группа 15');
+    assert.equal((await mgr('POST', `/api/manager/students/${rinat.id}/move`, { groupId: g15.id })).status, 400, 'уже там');
+    await mgr('POST', `/api/manager/students/${lev.id}/move`, { groupId: g14.id });
+    assert.equal((await owner('GET', `/api/teacher/groups/${g15.id}/students`)).data.students.length, 4);
+
+    // отчисление: без причины нельзя; Беков ушёл (нет времени), Кимов заморозил
+    const bek = g15.students.find((s) => s.lastName === 'Беков'), kim = g15.students.find((s) => s.lastName === 'Кимов');
+    assert.equal((await mgr('PATCH', `/api/manager/students/${bek.id}`, { archived: true })).status, 400);
+    assert.equal((await mgr('PATCH', `/api/manager/students/${bek.id}`, { archived: true, leftReason: 'time' })).status, 200);
+    assert.equal((await mgr('PATCH', `/api/manager/students/${kim.id}`, { archived: true, leftReason: 'freeze', leftNote: 'операция' })).status, 200);
+    assert.equal((await mgr('GET', `/api/manager/students/${kim.id}`)).data.student.leftReason, 'freeze');
+    assert.ok((await mgr('POST', `/api/manager/students/${bek.id}/report-link`)).data.path.startsWith('/me/?k='), 'ссылка спросить ученика');
+
+    // удержание 15: новые — Асанова, Беков, Кимов, Леонов (Ринат переведён из ранней); осталось: Асанова и Кимов (заморозка) = 2 из 4
+    const r = (await mgr('GET', '/api/manager/retention')).data.groups.find((g) => g.id === g15.id);
+    assert.equal(r.teacher, 'Нур Учитель'); assert.equal(r.startSource, 'set');
+    assert.equal(r.cohort, 4); assert.equal(r.kept, 2);
+    assert.deepEqual(r.transferred.map((p) => p.fullName), ['Ранов Ринат']);
+    assert.deepEqual(Object.fromEntries(r.people.map((p) => [p.fullName.split(' ')[0], p.status])), { Асанова: 'in', Беков: 'left', Кимов: 'frozen', Леонов: 'moved' });
+    // у 14 Леонов пришёл из более поздней группы и после первого месяца 14 — не в счёте как новый
+    const r14 = (await mgr('GET', '/api/manager/retention')).data.groups.find((g) => g.id === g14.id);
+    assert.deepEqual(r14.people.map((p) => [p.fullName, p.status]), [['Ранов Ринат', 'moved']]);
+
+    // пробный: учитель провёл показ, пришли двое; CRM прислала троих записанных (один пришёл), один пришёл без записи
+    const { code } = (await teacher('POST', '/api/teacher/trial')).data;
+    await guest('POST', `/api/live/${code}/guest`, { device: 'a', name: 'Сыдыков Айбек', contact: '0700 123 456', qr: true });
+    await guest('POST', `/api/live/${code}/guest`, { device: 'b', name: 'Орлова Мира', contact: '0555 987 654', qr: true });
+    const now = Date.now();
+    assert.equal((await crm('PUT', '/api/crm/v1/trials/signups', { signups: [{ id: 'c1', name: 'Сыдыков Айбек', phone: '+996700123456', at: now }] })).status, 401, 'без ключа нельзя');
+    assert.equal((await crm('PUT', '/api/crm/v1/trials/signups', { signups: [{ id: 'c1', name: 'Сыдыков', phone: '12', at: now }] }, C)).status, 400, 'кривой телефон');
+    const put = await crm('PUT', '/api/crm/v1/trials/signups', { signups: [
+      { id: 'c1', name: 'Сыдыков Айбек', phone: '+996700123456', at: now },
+      { id: 'c2', name: 'Пропал Пётр', phone: '0777 000 111', at: now - 2 * DAY },
+      { id: 'c3', name: 'Завтра Зарина', phone: '0777 000 222', at: now + DAY },
+    ] }, C);
+    assert.deepEqual(put.data, { saved: 3 });
+    const res = (await crm('GET', '/api/crm/v1/trials?since=' + (now - 5 * DAY), undefined, C)).data;
+    assert.deepEqual(Object.fromEntries(res.signups.map((x) => [x.id, x.came])), { c1: true, c2: false, c3: null });
+    const sh = res.shows.find((x) => x.code === code);
+    assert.equal(sh.came, 2); assert.deepEqual(sh.walkIns.map((x) => x.name), ['Орлова Мира'], 'без записи');
+    // менеджер видит записанных у показа и тех, у кого показа не было; учитель — только записанных на свой показ, без телефонов
+    const m = (await mgr('GET', '/api/manager/trials')).data;
+    assert.deepEqual(m.signups.map((x) => [x.id, x.show === code, x.came]), [['c2', false, false], ['c1', true, true], ['c3', false, null]]);
+    assert.ok(m.signups.every((x) => x.phone));
+    const t = (await teacher('GET', '/api/teacher/trials')).data;
+    assert.deepEqual(t.signups.map((x) => [x.id, x.phone]), [['c1', undefined]]);
+  } finally { if (saved === undefined) delete process.env.CRM_API_KEY; else process.env.CRM_API_KEY = saved; server.close(); }
+});

@@ -1,0 +1,118 @@
+// Удержание учеников и оплата учителя (29.11, Кирилл): «группа стартовала, новых записалось 20, на протяжении месяца дописывались —
+// новых фактически около 30. Люди, которые перевелись с групп, стартовавших раньше, не считаются. Если преподаватель смог удержать
+// первые 4 месяца в группе больше 50% учеников, зарплата с 40000 до 50000 за четвёртый месяц и держится до конца обучения группы,
+// либо пока не станет меньше 50%. Перевёлся — слился. Заморозил по обстоятельствам — тоже слился, но если от этого зависит оплата
+// учителя, считаем в пользу учителя».
+// Как считаем:
+//   • новые ученики группы — пришли в неё в первый месяц после старта; переведённые из группы, стартовавшей раньше, не новые;
+//     «добавлен по ошибке» — не ученик группы; пришедшие позже первого месяца — не в счёте (показываются отдельно);
+//   • остался — учится в группе или заморозил (в пользу учителя); слился — убран из группы (кроме заморозки) или переведён в другую;
+//   • месяц N группы — от даты старта (по календарю Бишкека); оплата за месяц N ≥ 4 повышенная, если в конце месяца (или сейчас, если
+//     месяц идёт) осталось больше половины новых и так было каждый месяц с четвёртого; упало до половины и ниже — дальше обычная.
+import { getDb } from '../db.js';
+import { HttpError } from '../http.js';
+import * as groups from './groups.js';
+import * as staff from './staff.js';
+
+export const PAY = { base: 40000, raised: 50000, fromMonth: 4, share: 0.5 }; // сом в месяц; правило Кирилла 29.11
+const TZ = 6 * 3600_000; // Бишкек, UTC+6 круглый год
+// дата + n календарных месяцев по Бишкеку (31 января + 1 месяц = 28/29 февраля, как в календаре оплаты)
+export function addMonths(at, n) {
+  const d = new Date(at + TZ), day = d.getUTCDate();
+  d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + n);
+  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(day, last));
+  return d.getTime() - TZ;
+}
+
+// старт группы: задан менеджером; иначе первое занятие на платформе (трансляция 15+ минут); иначе — когда группу завели
+async function startOf(db, g) {
+  if (Number(g.started_at)) return { at: Number(g.started_at), source: 'set' };
+  const m = await db.get('SELECT MIN(started_at) AS at FROM class_meetings WHERE group_id = ? AND ended_at IS NOT NULL AND ended_at - started_at >= ?', [g.id, 15 * 60_000]);
+  return Number(m?.at) ? { at: Number(m.at), source: 'meeting' } : { at: Number(g.created_at), source: 'created' };
+}
+
+// Чистый расчёт для одной группы (проверяется тестом без базы). people: [{ id, fullName, joinedAt, from: { group, start } | null,
+// leftAt, leftReason, movedOutAt }]; from — откуда переведён (группа и её старт); movedOutAt — когда переведён из этой группы
+export function groupRetention(start, people, now) {
+  const firstMonth = addMonths(start, 1);
+  const status = (p, t) => {
+    if (p.movedOutAt && p.movedOutAt <= t) return 'moved';
+    if (p.leftAt !== null && p.leftAt <= t) return p.leftReason === 'freeze' ? 'frozen' : 'left';
+    return 'in';
+  };
+  const out = { cohort: [], late: [], transferred: [] };
+  for (const p of people) {
+    if (p.leftReason === 'mistake' && p.leftAt !== null) continue;
+    if (p.from && p.from.start < start) out.transferred.push(p);
+    else if (p.joinedAt > firstMonth) out.late.push(p);
+    else out.cohort.push(p);
+  }
+  const kept = (t) => out.cohort.filter((p) => p.joinedAt <= t && ['in', 'frozen'].includes(status(p, t))).length;
+  const base = (t) => out.cohort.filter((p) => p.joinedAt <= t).length;
+  const months = [];
+  for (let k = 1, raised = false; addMonths(start, k - 1) <= now && k <= 36; k++) {
+    const end = Math.min(addMonths(start, k), now), n = base(end), have = kept(end);
+    const share = n ? have / n : null;
+    raised = k >= PAY.fromMonth && share !== null && share > PAY.share && (k === PAY.fromMonth || raised);
+    months.push({ n: k, from: addMonths(start, k - 1), to: addMonths(start, k), current: addMonths(start, k) > now, cohort: n, kept: have, share, pay: raised ? PAY.raised : PAY.base });
+  }
+  const cur = months.at(-1) || null;
+  return {
+    start, firstMonthEnd: firstMonth, month: cur ? cur.n : 0, cohort: out.cohort.length, kept: kept(now), share: cur?.share ?? null, pay: cur ? cur.pay : PAY.base, months,
+    people: out.cohort.map((p) => ({ id: p.id, fullName: p.fullName, joinedAt: p.joinedAt, status: status(p, now), leftReason: p.leftReason || '' })),
+    late: out.late.map((p) => ({ id: p.id, fullName: p.fullName, joinedAt: p.joinedAt, status: status(p, now) })),
+    transferred: out.transferred.map((p) => ({ id: p.id, fullName: p.fullName, joinedAt: p.joinedAt, status: status(p, now) })),
+  };
+}
+
+// Все группы, которые сейчас учатся: удержание, оплата учителя за текущий месяц и по месяцам
+export async function overview(now = Date.now()) {
+  const db = await getDb();
+  const rows = (await db.all('SELECT id, title, created_at, started_at, teacher_id, archived FROM study_groups')).filter((g) => !Number(g.archived));
+  const starts = new Map();
+  for (const g of rows) starts.set(g.id, await startOf(db, g));
+  // старт групп, из которых переводили (они могут быть и в архиве)
+  const allGroups = await db.all('SELECT id, created_at, started_at FROM study_groups');
+  for (const g of allGroups) if (!starts.has(g.id)) starts.set(g.id, await startOf(db, g));
+  const moves = await db.all('SELECT student_id, from_group, to_group, from_since, at FROM student_moves ORDER BY at');
+  const names = Object.fromEntries((await staff.list()).map((s) => [s.id, s.name]));
+  const out = [];
+  for (const g of rows) {
+    const st = starts.get(g.id);
+    const studs = await db.all('SELECT id, full_name, created_at, joined_at, archived, left_reason, left_at FROM students WHERE group_id = ?', [g.id]);
+    // shortcut: внесён списком в первые сутки после того, как группу завели, — пришёл к старту (у групп, начавших до платформы,
+    // список внесли позже настоящего старта); точнее — когда CRM начнёт присылать дату записи ученика
+    const listed = (t) => (t <= Number(g.created_at) + 864e5 ? Math.min(t, st.at) : t);
+    const people = studs.map((s) => {
+      const into = moves.filter((m) => m.student_id === s.id && m.to_group === g.id).at(-1);
+      return { id: s.id, fullName: s.full_name, joinedAt: into ? Number(into.at) : listed(Number(s.created_at)), from: into ? { group: into.from_group, start: starts.get(into.from_group)?.at ?? 0 } : null,
+        leftAt: Number(s.archived) ? Number(s.left_at) || 0 : null, leftReason: s.left_reason || '', movedOutAt: null };
+    });
+    // переведены из этой группы в другую: для этой группы — слились
+    const outs = moves.filter((m) => m.from_group === g.id && !studs.some((s) => s.id === m.student_id));
+    if (outs.length) {
+      const info = await db.all(`SELECT id, full_name FROM students WHERE id IN (${outs.map(() => '?').join(', ')})`, outs.map((m) => m.student_id));
+      for (const m of outs) {
+        const prev = moves.filter((x) => x.student_id === m.student_id && x.to_group === g.id && x.at < m.at).at(-1);
+        people.push({ id: m.student_id, fullName: info.find((x) => x.id === m.student_id)?.full_name || '', joinedAt: prev ? Number(m.from_since) || Number(m.at) : listed(Number(m.from_since) || Number(m.at)),
+          from: prev ? { group: prev.from_group, start: starts.get(prev.from_group)?.at ?? 0 } : null, leftAt: null, leftReason: '', movedOutAt: Number(m.at) });
+      }
+    }
+    out.push({ id: g.id, title: g.title, teacher: g.teacher_id ? names[g.teacher_id] || '' : '', startSource: st.source, ...groupRetention(st.at, people, now) });
+  }
+  return { now, pay: PAY, groups: out.sort((a, b) => a.start - b.start) };
+}
+
+// Старт группы задаёт менеджер или руководитель (дата ГГГГ-ММ-ДД; пусто — по первому занятию)
+export async function setStart(groupId, date) {
+  const g = await groups.get(groupId, { withArchived: true });
+  let at = null;
+  if (date) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date));
+    at = m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) - TZ : NaN;
+    if (!Number.isFinite(at) || new Date(at + TZ).getUTCDate() !== +m[3]) throw new HttpError(400, 'Дата старта: ГГГГ-ММ-ДД', { field: 'date' });
+  }
+  await (await getDb()).run('UPDATE study_groups SET started_at = ? WHERE id = ?', [at, g.id]);
+  return { ok: true, startedAt: at };
+}

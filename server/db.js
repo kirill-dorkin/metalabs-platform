@@ -491,6 +491,18 @@ const SCHEMA = (big) => [
     last_seen ${big} NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS trial_guests_room ON trial_guests(room_code, device)`,
+  // записанные на пробный урок — присылает CRM (29.11, docs/CRM-API.md раздел 5): id записи в CRM, имя, телефон (цифры), когда пробный.
+  // Пришёл ли — по телефону среди гостей показов того же дня (server/services/trials.js signupsWithResult)
+  `CREATE TABLE IF NOT EXISTS trial_signups (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    at ${big} NOT NULL,
+    teacher TEXT,
+    created_at ${big} NOT NULL,
+    updated_at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS trial_signups_at ON trial_signups(at)`,
   // сайт гостя с практики пробного (ИИ сделал index.html → гость опубликовал): отдаётся в песочнице 14 дней; ключ удаления — только отпечаток
   `CREATE TABLE IF NOT EXISTS trial_sites (
     id TEXT PRIMARY KEY,
@@ -627,6 +639,8 @@ const MIGRATIONS = [
   ['students', 'exit_reason', 'TEXT'],
   ['students', 'exit_note', 'TEXT'],
   ['students', 'exit_at', 'BIGINT'],
+  // старт группы (29.11, удержание для оплаты учителя: server/services/retention.js); пусто — первое занятие на платформе
+  ['study_groups', 'started_at', 'BIGINT'],
 ];
 
 // Версия схемы: если в базе та же — при запуске сервера ничего не создаём и не проверяем (один запрос вместо десятков)

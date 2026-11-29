@@ -119,3 +119,16 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .trial-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .mg-page textarea.input { height: auto; min-height: 112px; padding: 10px 12px; line-height: 1.5; resize: vertical; }
 .mg-form > p.muted { margin: 0; font: 400 14px/1.5 var(--font); }
+/* 29.11: отчислить (карточка ученика) и «Удержание» (web/teacher/manager.js renderRetention) */
+.mg-page .mg-out { color: var(--red); }
+.rt-card { display: grid; gap: 10px; }
+.rt-card p { margin: 0; line-height: 1.55; }
+.rt-big { font-size: 18px; font-weight: 700; }
+.rt-big.ok { color: var(--good); }
+.rt-big.bad { color: var(--bad); }
+.rt-list { display: grid; gap: 2px; margin-top: 8px; }
+.rt-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); }
+.rt-row span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.rt-start { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; } .rt-start .input { width: auto; }
+.tr-sum { margin: 0; padding: 0 16px 4px; font: 500 14px var(--font); color: var(--text); }
+#trialShows .mg-lesson-h b { flex: 0 1 auto; min-width: 0; } #trialShows .mg-lesson-h .pill { flex: none; } /* «пришли N» видно целиком; длинное имя учителя обрезается */

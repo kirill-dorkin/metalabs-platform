@@ -29,7 +29,9 @@ export async function card(studentId, now = Date.now()) {
     .map((m) => ({ at: m.startedAt, name: m.name, status: m.cell.status, place: m.cell.place, late: !!m.cell.late, lateMin: m.cell.lateMin || 0, reason: m.cell.reason || null, group: m.groupTitle || null }));
   return {
     student: { id: st.id, fullName: st.fullName, mode: st.mode, archived: !!st.archived || g.archived, phone: st.phone, parentName: st.parentName, parentPhone: st.parentPhone,
-      birthDate: st.birthDate, since: st.joinedAt || st.createdAt, enrolledAt: st.enrolledAt },
+      birthDate: st.birthDate, since: st.joinedAt || st.createdAt, enrolledAt: st.enrolledAt, groupArchived: g.archived,
+      // 29.11: анкета (зачем пришёл) и почему ушёл — со слов учителя или менеджера и самого ученика
+      aim: st.aim, chose: st.chose, choseNote: st.choseNote, leftReason: st.leftReason, leftNote: st.leftNote, leftAt: st.leftAt, exitReason: st.exitReason, exitNote: st.exitNote, exitAt: st.exitAt },
     group: { id: g.id, title: g.title, teacher, schedule: g.schedule || [] },
     attendance: { percent: sum.percent ?? null, present: sum.present, partial: sum.partial, excused: sum.excused, absent: sum.absent, streak: sum.streak || 0, last },
     tests: { passed: r.passed, total: r.lessonsTotal, avg: r.avg },

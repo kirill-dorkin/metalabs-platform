@@ -9,6 +9,8 @@ export const SECTIONS = [
   ['trials', '/teacher/#/trials', 'Пробный', I('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M10.5 8l4 2-4 2z"/>')],
   ['groups', '/teacher/#/groups', 'Группы', I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.4 5 2.8 5 5.8"/>')],
   ['students', '/teacher/#/students', 'Ученики', I('<circle cx="12" cy="8" r="3.6"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/>')],
+  // 29.11 удержание учеников и оплата учителя (web/teacher/manager.js renderRetention): у менеджера в меню, у руководителя и владельца — в профиле
+  ['pay', '/teacher/#/pay', 'Удержание', I('<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>')],
   ['staff', '/teacher/#/staff', 'Сотрудники', I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11h5M18.5 8.5v5"/>')],
   // 26.11 (Кирилл): раздел «Курс»: «Программа» (слово «курса» уже в названии раздела) и «Тесты» (итоговые тесты блоков относятся к программе курса)
   ['program', '/teacher/#/program', 'Программа', I('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>')],
@@ -166,10 +168,10 @@ function examLive(el) {
 // учителю точно»): входы и роли заводят редко, это служебное, как резервные копии, а не ежедневная работа (docs/UX.md §5з10)
 // 28.11: «Пробный урок» — у всех, кто ведёт (Кирилл: «надо, чтобы была возможность провести пробный урок»), рядом с «Сегодня»: это работа;
 // у менеджера — главная (кто пришёл) и «Ученики»
-const ROLE_NAV = { teacher: ['home', 'trials', 'groups', 'students', 'program', 'exams'], manager: ['trials', 'students'] };
+const ROLE_NAV = { teacher: ['home', 'trials', 'groups', 'students', 'program', 'exams'], manager: ['trials', 'pay', 'students'] };
 export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   const base = role === 'manager' ? '/manager/' : '/teacher/'; // 24.11: у менеджера свой адрес
-  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS.filter((x) => x[0] !== 'staff')).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
+  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS.filter((x) => x[0] !== 'staff' && x[0] !== 'pay')).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
   el.classList.add('shell');
   document.body.classList.add('has-shell');
   el.innerHTML = '<a class="shell-brand" href="' + base + '#/"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
@@ -177,7 +179,7 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
     + extra;
   const top = topBar();
   el.after(top);
-  if (role !== 'teacher' && role !== 'manager') top.querySelector('.shell-menu a[href="/teacher/#/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/#/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a>');
+  if (role !== 'teacher' && role !== 'manager') top.querySelector('.shell-menu a[href="/teacher/#/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/#/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a><a class="shell-menu-i" href="/teacher/#/pay" data-nav="pay" title="Сколько новых учеников осталось в группах и оплата учителей">Удержание</a>');
   if (role === 'manager') { top.querySelector('.shell-notes').remove(); top.querySelector('.shell-date').textContent = today(); } // уведомления — об уроках преподавателя; менеджеру не нужны
   else notices(top);
   todoCount(el); // у менеджера пункта «Сегодня» нет — счётчика тоже

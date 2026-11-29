@@ -41,6 +41,7 @@ import * as access from './services/access.js';
 import * as enter from './services/enter.js';
 import crypto from 'node:crypto';
 import * as merges from './services/merge.js';
+import * as retention from './services/retention.js';
 import { readZip } from './zip.js';
 import { rateLimit as dbLimit, limit as dbHit, exhausted as dbExhausted } from './limits.js';
 import { studentsTable } from './services/students.js';
@@ -281,6 +282,9 @@ export function createApi() {
   C.get('/groups/:id/sessions', wrap(async (req, res) => res.json(await crm.groupSessions(req.params.id, `${req.protocol}://${req.get('host')}`))));
   C.get('/attendance', wrap(async (req, res) => res.json(await crm.attendance(req.query.since))));
   C.get('/lessons', wrap(async (req, res) => res.json(crm.lessons())));
+  // пробные (29.11, docs/CRM-API.md раздел 5): CRM присылает записанных и забирает, кто пришёл
+  C.put('/trials/signups', wrap(async (req, res) => res.json(await trials.saveSignups(req.body?.signups))));
+  C.get('/trials', wrap(async (req, res) => res.json(await trials.results(req.query.since))));
   C.get('/lessons/:track/:n', wrap(async (req, res) => res.json(await crm.lesson(`${req.params.track}/${req.params.n}`, `${req.protocol}://${req.get('host')}`))));
   api.use('/crm/v1', C);
 
@@ -310,6 +314,17 @@ export function createApi() {
   M.get('/trials', wrap(async (req, res) => res.json(await trials.shows(req.user))));
   M.get('/people', wrap(async (req, res) => res.json(await manager.people())));
   M.get('/students/:id', wrap(async (req, res) => res.json(await manager.card(req.params.id))));
+  // 29.11: удержание и оплата учителя, перевод между группами, отчисление с причиной (как «Убрать из группы» у учителя)
+  M.get('/retention', wrap(async (req, res) => res.json(await retention.overview())));
+  M.put('/groups/:id/start', wrap(async (req, res) => res.json(await retention.setStart(req.params.id, req.body?.date))));
+  M.post('/students/:id/move', wrap(async (req, res) => res.json(await merges.moveStudent(req.params.id, req.body?.groupId))));
+  M.patch('/students/:id', wrap(async (req, res) => {
+    const { archived, leftReason, leftNote } = req.body || {};
+    const st = await groups.updateStudent(req.params.id, { archived, leftReason, leftNote });
+    await exam.syncGroupRoster(await groups.get(st.groupId));
+    res.json(st);
+  }));
+  M.post('/students/:id/report-link', wrap(async (req, res) => res.json(await summary.reportLink(req.params.id))));
   api.use('/manager', M);
   // пробный урок по презентации ml-free (web/free/01/, 28.11): слайд «о преподавателе» — кто ведёт показ (или вошедший учитель смотрит свой);
   // сайт гостя с практики — опубликовать, удалить своим ключом, открыть (в песочнице: чужой HTML не видит платформу)

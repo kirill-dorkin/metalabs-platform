@@ -38,7 +38,7 @@ function renderLogin() {
 }
 
 // какой раздел шапки подсвечивать
-const NAV = { '': 'home', trials: 'trials', program: 'program', l: 'program', lessons: 'program', groups: 'groups', students: 'students', exams: 'exams', bank: 'program', admin: 'admin', staff: 'staff' };
+const NAV = { '': 'home', trials: 'trials', program: 'program', l: 'program', lessons: 'program', groups: 'groups', students: 'students', exams: 'exams', bank: 'program', admin: 'admin', staff: 'staff', pay: 'pay' };
 const toHome = () => location.replace('#/');
 
 // смена раздела (21.11): меню и верхняя панель остаются; старое содержимое — пока новое не готово (без «Загрузка…»),
@@ -69,12 +69,13 @@ async function routeInner() {
   const nav = section === 'l' && query.get('g') ? 'groups' : !section && window.MLU?.role === 'manager' ? 'trials' : NAV[section || '']; // урок группы — раздел «Группы»; у менеджера главная — «Пробный урок»
   $$('[data-nav]').forEach((a) => (a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   // название вкладки браузера — раздел (страница может уточнить: «Сегодня», «Программа курса»)
-  document.title = (({ trials: 'Пробный урок', home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', program: 'Программа', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
+  document.title = (({ trials: 'Пробный урок', home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', pay: 'Удержание', program: 'Программа', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
   try {
     // менеджер (23.11; 28.11 записи на пробный нет — записывает CRM): «Пробный урок» (кто пришёл, главная) и «Ученики» (поиск и карточка без журнала)
     if (window.MLU?.role === 'manager') {
       if (!section || section === 'trials') await trial.render();
       else if (section === 'students') await (rest[0] ? mgr.renderCard(rest[0]) : mgr.renderPeople(query));
+      else if (section === 'pay') await mgr.renderRetention();
       else return toHome();
     }
     else if (!section) await home.renderToday(app);
@@ -88,6 +89,7 @@ async function routeInner() {
     else if (section === 'bank') await exams.renderBank(rest[1]);
     else if (section === 'admin') await admin.render();
     else if (section === 'staff') await staffPage.render();
+    else if (section === 'pay' && window.MLU?.role !== 'teacher') await mgr.renderRetention(); // руководитель и владелец (сервер: учителю 403)
     else return toHome();
     if (warn) app.querySelector('main')?.insertAdjacentHTML('afterbegin', warn);
     pageTour(section, rest); // «что здесь и зачем»: при первом открытии страницы — сами, потом — кнопкой «?»
