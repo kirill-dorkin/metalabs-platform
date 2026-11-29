@@ -220,6 +220,7 @@ const SCHEMA = (big) => [
     at ${big} NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS attendance_marks_meeting ON attendance_marks(meeting_id, student_id, at)`,
+  `CREATE INDEX IF NOT EXISTS attendance_student ON attendance(student_id)`, // неделя «4 из 7» и уведомления: дни уроков ученика (30.11)
   // сеть класса (Wi-Fi): адреса, с которых пульт преподавателя вёл занятия. Доверенная — пульт был в ней на 2+ занятиях
   // (или преподаватель подтвердил: status = 'yes'; 'no' — не сеть класса, например раздача с телефона)
   `CREATE TABLE IF NOT EXISTS class_networks (
