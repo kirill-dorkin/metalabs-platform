@@ -359,6 +359,44 @@ function rich(text) {
   return out;
 }
 const term = (t) => (t ? '<span class="term"><b>термин</b>' + esc(t) + '</span>' : '');
+// Дерево папок и файлов (29.11, Кирилл по «Какой путь от корня?»: «чтобы не вводить в заблуждение, что это код, а это не код,
+// а дерево файлов»): строки — только имена и пути (bereg/, img/logo.svg), хотя бы одна папка «…/», пояснение после «←», «✓», «✗»
+// или двух пробелов. Такое окно рисуется как папка в проводнике: значки папки и файла, отступы, без номеров строк и раскраски кода
+const TREE_NOTE = /\s+(←|✓|✗|#\s|\/\/)|\s{2,}/;
+function treeLines(code) {
+  const raw = String(code ?? '').replace(/\r/g, '').split('\n');
+  const lines = raw.filter((l) => l.trim());
+  if (lines.length < 2) return null;
+  let dirs = 0, gap = false, names = 0;
+  const rows = raw.map((l) => {
+    if (!l.trim()) { if (names) gap = true; return { blank: true }; }
+    const ind = l.match(/^\s*/)[0].length, t = l.trim(), m = TREE_NOTE.exec(t);
+    const name = m ? t.slice(0, m.index) : t, note = m ? t.slice(m.index).trim() : '';
+    if (!name || /[<>(){};=:"'`$*!→]/.test(name) || (/\s/.test(name) && !m) || !/^[\wа-яё.\-/ ]+$/i.test(name)) {
+      // после пустой строки под деревом может идти подсказка словами («VS Code: ! и Tab → готовый скелет») — строка текста, не имя
+      return gap && names >= 2 ? { text: t } : null;
+    }
+    if (name.endsWith('/')) dirs++;
+    names++;
+    return { ind, name, note };
+  });
+  if (rows.includes(null) || !dirs) return null;
+  const levels = [...new Set(rows.filter((r) => r.name).map((r) => r.ind))].sort((a, b) => a - b);
+  return rows.map((r) => (r.name ? { ...r, depth: levels.indexOf(r.ind) } : r));
+}
+const FT_DIR = '<svg class="ft-ico dir" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.3l2 2.2h8.7A1.5 1.5 0 0 1 21 8.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>';
+const FT_FILE = '<svg class="ft-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h7.5l4.5 4.5V21h-12z"/><path d="M14 3v4.5h4.5"/></svg>';
+function treeRow(r) {
+  if (r.blank) return ' ';
+  if (r.text) return '<span class="ft-text">' + esc(r.text) + '</span>';
+  const dir = r.name.endsWith('/'), parts = r.name.replace(/\/$/, '').split('/'), last = parts.pop() + (dir ? '/' : '');
+  // «← мы здесь» — метка (где открыта страница); другие пояснения — тихим текстом рядом
+  const note = !r.note ? '' : /^←\s*(мы|вы)?\s*здесь/i.test(r.note) ? '<span class="ft-here">' + esc(r.note.replace(/^←\s*/, '')) + '</span>'
+    : /^✓/.test(r.note) ? '<span class="ft-ok">' + esc(r.note) + '</span>' : /^✗/.test(r.note) ? '<span class="ft-bad">' + esc(r.note) + '</span>'
+      : '<span class="ft-note">' + esc(r.note.replace(/^(←|#|\/\/)\s*/, '')) + '</span>';
+  return '<span class="ft-ind" style="width:' + (r.depth * 1.6) + 'em"></span>' + (dir ? FT_DIR : FT_FILE)
+    + '<span class="ft-name' + (dir ? ' dir' : '') + '">' + (parts.length ? '<span class="ft-path">' + esc(parts.join('/') + '/') + '</span>' : '') + esc(last) + '</span>' + note;
+}
 // Пара к подсвеченному (29.11, Кирилл по «article и aside»: «почему только открывающий выделился, а закрывающий нет»): шаг подсвечивает
 // строки [от, до]; если в них открывающий тег или скобка, а пара за пределами — строка пары тоже не гаснет (и наоборот).
 // Между ними строки остаются приглушёнными: видно, где элемент начинается и где кончается, а не всё, что внутри
@@ -410,6 +448,9 @@ function codeWindow(code, opts = {}) {
   };
   // терминал и простой текст (sh) — без номеров строк, как в настоящем терминале: команды узнаются по «$» (27.11, Кирилл про
   // Git #3: номера окна повторяли ручные «1. 2. 3.», «надо, чтобы понимали, что это команды в терминале»)
+  const tree = treeLines(code); // и в уроках Git: команды терминала всегда с пробелами, под дерево не подходят
+  if (tree) return '<div class="code-window is-tree"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(opts.caption || 'Папка проекта') + '</span></div><pre class="code-pre">'
+    + tree.map((r, i) => '<span class="code-line ft-row' + (active.includes(i + 1) ? ' active-line' : '') + (opts.focus && (i + 1 < opts.focus[0] || i + 1 > opts.focus[1]) ? ' dim' : '') + '">' + treeRow(r) + '</span>').join('') + '</pre></div>';
   return '<div class="code-window' + (lang === 'sh' ? ' is-term' : '') + '"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(opts.caption || (lang === 'html' ? 'index.html' : lang === 'css' ? 'style.css' : lang === 'sh' ? 'Terminal' : TR.file)) + '</span></div><pre class="code-pre">'
     + String(code).split('\n').map((line, i, all) => '<span class="code-line ' + (active.includes(i + 1) ? 'active-line' : '') + (opts.focus && (i + 1 < opts.focus[0] || i + 1 > opts.focus[1]) && !focusPairs(all, opts.focus, lang).has(i + 1) ? ' dim' : '') + '"><span class="line-no">' + (i + 1) + '</span><span>' + (line ? paint(line) : ' ') + '</span></span>').join('') + '</pre></div>';
 }
@@ -543,7 +584,7 @@ function theoryView(s, st = {}) {
   const F = s.focus, k = F ? Math.min(st.step || 0, F.length - 1) : -1, range = F ? F[k] : null;
   const links = s.links ? '<div class="buttons site-links">' + s.links.map((l, i) => '<a class="' + (i ? 'secondary' : 'primary') + '" href="' + l[1] + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>').join('') + '</div>' : '';
   const hint = F ? '<div class="focus-hint"><b>' + (k + 1) + ' / ' + F.length + '</b> ' + (k < F.length - 1 ? 'Пробел — следующая часть' : 'все части разобраны') + '</div>' : '';
-  return '<div class="pair' + (F ? ' focusing' : '') + '"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || 'КОД') + '</div>' + codeBlock(s.code, { lang: s.lang, caption: s.file, focus: range }) + links + hint + '</div><div class="pane right theory-pane"><div class="pane-heading">Главное</div>'
+  return '<div class="pair' + (F ? ' focusing' : '') + '"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || (typeof s.code === 'string' && treeLines(s.code) ? 'ПАПКА' : 'КОД')) + '</div>' + codeBlock(s.code, { lang: s.lang, caption: s.file, focus: range }) + links + hint + '</div><div class="pane right theory-pane"><div class="pane-heading">Главное</div>'
     + s.items.map((x, i) => '<div class="concept' + (F ? (i === k ? ' focus' : ' dim') : '') + '"><span>' + pad(i + 1) + '</span><div><h3>' + esc(x[0]) + '</h3><p>' + rich(x[1]) + '</p>' + term(x[2]) + '</div></div>').join('') + '</div></div>';
 }
 // «23 минуты», «21 минута», «25 минут» (27.11: движок сжимает практику под 90 минут, и на слайде было «24 минут»)
@@ -873,7 +914,7 @@ function typeItems() {
   if (TYPE_ITEMS) return TYPE_ITEMS;
   const seen = new Set();
   TYPE_ITEMS = slides.filter((x) => x.type === 'theory' && x.code).map((x) => ({ code: typeSnippet(x.code, L.track === 'git'), section: x.section || '' }))
-    .filter((x) => x.code && !seen.has(x.code) && seen.add(x.code)).slice(0, 5)
+    .filter((x) => x.code && !treeLines(x.code) && !seen.has(x.code) && seen.add(x.code)).slice(0, 5) // дерево папок — не код, его не печатают
     .map((x) => ({ ...x, sec: Math.min(150, Math.max(30, Math.ceil(typeNorm(x.code).length / 1.4 / 5) * 5)) })); // ~85 знаков в минуту: темп новичка
   return TYPE_ITEMS;
 }

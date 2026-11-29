@@ -189,6 +189,9 @@ const looksLikeJs = (s) => /\b(const|let|function|return|import|export|class|int
 export function detectLang(code) {
   const s = String(code);
   if (/[├└]──/.test(s)) return 'tree';
+  // дерево отступами (bereg/ ↵  img/logo.svg): только имена и пути, хотя бы одна папка «…/» — не код (29.11, как в презентации)
+  { const ls = s.split('\n').filter((l) => l.trim()).map((l) => l.trim().split(/\s+(?:←|✓|✗|#\s|\/\/)|\s{2,}/)[0]);
+    if (ls.length > 1 && ls.some((l) => l.endsWith('/')) && ls.every((l) => /^[\wа-яё.\-/]+$/i.test(l))) return 'tree'; }
   if (/^\s*(git|npm|npx|gh|node)\s/m.test(s) && !/[<{]/.test(s)) return 'bash';
   if (looksLikeJs(s)) return 'js';
   const hasTag = /<\/?[a-zA-Zа-яА-ЯёЁ!]/.test(s);
