@@ -22,11 +22,16 @@ const open = (path: string, title: string) => router.push({ pathname: '/web', pa
 
 type Main = { title: string; text: string; action: string; go: () => void } | null;
 
-function mainTask(c: Cabinet, l: Learn | null): Main {
+type Duels = { toPlay: { id: string; mine: string; me: unknown; opponent: { name: string } }[] };
+
+function mainTask(c: Cabinet, l: Learn | null, b: Duels | null): Main {
   if (c.next?.live) return { title: 'Урок идёт', text: `${c.next.name}: ${c.next.title}`, action: 'Войти на урок', go: () => open(c.next!.path, c.next!.name) };
   const hw = c.lessons.find((x: Lesson) => x.homework && x.homework.done < x.homework.total);
   if (hw?.homework) return { title: 'Домашнее задание', text: `${hw.name}: готово ${hw.homework.done} из ${hw.homework.total} шагов`, action: 'Продолжить', go: () => open(hw.homework!.task, hw.name) };
   if (l && !l.today.done && l.today.items.length) return { title: 'Задание дня', text: `${l.today.items.length} упражнений, около ${Math.max(1, Math.round(l.today.minutes))} минут: вспомнить прошлые темы`, action: 'Начать', go: () => router.navigate('/learn') };
+  // вызов на батл — после учёбы: сначала задание дня, потом игра
+  const duel = b?.toPlay.find((d) => d.mine === 'received' && !d.me);
+  if (duel) return { title: 'Вас вызвали на батл', text: `${duel.opponent.name}: 5 вопросов по пройденному`, action: 'Играть', go: () => router.push({ pathname: '/battle/[id]', params: { id: duel.id } }) };
   return null;
 }
 
@@ -34,15 +39,16 @@ export default function Today() {
   const p = usePalette();
   const cab = useData<Cabinet>('/me/cabinet');
   const learn = useData<Learn>('/me/learn');
+  const duels = useData<Duels>('/me/battles');
   const c = cab.data;
-  const main = c ? mainTask(c, learn.data) : null;
+  const main = c ? mainTask(c, learn.data, duels.data) : null;
   const week = learn.data?.game.week;
   const today = (new Date().getDay() + 6) % 7; // понедельник первый
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: p.bg }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: S.gutter, gap: 14 }}
-        refreshControl={<RefreshControl refreshing={cab.refreshing} onRefresh={() => { cab.refresh(); learn.refresh(); }} />}>
+        refreshControl={<RefreshControl refreshing={cab.refreshing} onRefresh={() => { cab.refresh(); learn.refresh(); duels.refresh(); }} />}>
         <T tone="title">{c ? `Привет, ${c.student.firstName}` : 'Сегодня'}</T>
         {cab.error && !c ? <T tone="muted" color={p.bad}>{cab.error}</T> : null}
         <Offline on={cab.offline} />
