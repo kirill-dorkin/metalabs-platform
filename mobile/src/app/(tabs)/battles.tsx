@@ -56,6 +56,14 @@ export default function Battles() {
           </Card>
         ))}
 
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <T tone="h2">Скорость кода</T>
+            <T tone="muted">Набрать код из пройденного. Соперник — ваш рекорд.</T>
+          </View>
+          <Button kind="plain" title="Начать" onPress={() => router.push('/speed')} />
+        </Card>
+
         {h?.open ? (
           <Card>
             <T tone="h2">Вызвать одноклассника</T>

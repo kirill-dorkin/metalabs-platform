@@ -47,6 +47,7 @@ import * as gitsim from './services/gitsim.js';
 import * as battles from './services/battles.js';
 import * as push from './services/push.js';
 import * as classbattle from './services/classbattle.js';
+import * as speed from './services/speed.js';
 import { readZip } from './zip.js';
 import { rateLimit as dbLimit, limit as dbHit, exhausted as dbExhausted } from './limits.js';
 import { studentsTable } from './services/students.js';
@@ -392,6 +393,9 @@ export function createApi() {
   api.post('/me/:token/battles/:id/play', rateLimit(600), wrap(async (req, res) => res.json(await battles.play(req.params.token, req.params.id))));
   api.post('/me/:token/battles/:id/answer', dbLimit('battle-answer', 600), wrap(async (req, res) => res.json(await battles.answer(req.params.token, req.params.id, req.body || {}))));
   api.post('/me/:token/battles/:id/decline', dbLimit('battle-decline', 60), wrap(async (req, res) => res.json(await battles.decline(req.params.token, req.params.id))));
+  // «Скорость кода» (30.11): кусок кода из пройденного и результат набора (свой рекорд)
+  api.get('/me/:token/speed', rateLimit(600), wrap(async (req, res) => res.json(await speed.next(req.params.token))));
+  api.post('/me/:token/speed', dbLimit('speed', 300), wrap(async (req, res) => res.json(await speed.save(req.params.token, req.body || {}))));
   // уведомления на телефон (30.11): ключ устройства от Expo и настройки ученика (время напоминания, батлы, пауза на неделю)
   api.post('/me/:token/push', dbLimit('push-reg', 60), wrap(async (req, res) => res.json(await push.register(req.params.token, req.body || {}))));
   api.delete('/me/:token/push', dbLimit('push-reg', 60), wrap(async (req, res) => res.json(await push.unregister(req.params.token, req.body?.pushToken))));

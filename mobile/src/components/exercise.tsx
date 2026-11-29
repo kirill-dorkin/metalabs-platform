@@ -7,6 +7,7 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import type { Item } from '@/lib/types';
 import { mono, R, T, usePalette } from '@/theme';
+import { Colors } from '@/theme/colors'; // окно кода тёмное в обеих темах
 
 export const SUPPORTED = new Set(['choice', 'multi', 'pairs', 'bug', 'order', 'gaps', 'output', 'write', 'indent']);
 
@@ -30,7 +31,7 @@ export function Code({ children }: { children: ReactNode }) {
   const p = usePalette();
   return (
     <ScrollView horizontal style={{ backgroundColor: p.code, borderRadius: R.ctl }} contentContainerStyle={{ padding: 14 }}>
-      <T style={{ fontFamily: mono, fontSize: 15, lineHeight: 22, color: '#eceaf8' }} selectable>{children}</T>
+      <T style={{ fontFamily: mono, fontSize: 15, lineHeight: 22, color: Colors.dark.ink }} selectable>{children}</T>
     </ScrollView>
   );
 }
@@ -67,9 +68,9 @@ function Bug({ item, locked, onChange }: Props) {
       {lines.map((l, i) => (
         <Pressable key={i} disabled={locked} accessibilityRole="button" accessibilityLabel={`Строка ${i + 1}`}
           onPress={() => { Haptics.selectionAsync().catch(() => {}); setLine(i + 1); onChange(i + 1, true); }}
-          style={{ flexDirection: 'row', minHeight: 40, alignItems: 'center', paddingHorizontal: 10, backgroundColor: line === i + 1 ? p.brand + '55' : 'transparent' }}>
-          <T style={{ width: 26, fontFamily: mono, fontSize: 13, color: '#8d8aa8' }}>{i + 1}</T>
-          <T style={{ fontFamily: mono, fontSize: 15, color: '#eceaf8' }}>{l || ' '}</T>
+          style={{ flexDirection: 'row', minHeight: 40, alignItems: 'center', paddingHorizontal: 10, backgroundColor: line === i + 1 ? Colors.dark.brandSoft : 'transparent' }}>
+          <T style={{ width: 26, fontFamily: mono, fontSize: 13, color: Colors.dark.muted }}>{i + 1}</T>
+          <T style={{ fontFamily: mono, fontSize: 15, color: Colors.dark.ink }}>{l || ' '}</T>
         </Pressable>
       ))}
     </View>
@@ -110,9 +111,9 @@ function Gaps({ item, locked, onChange }: Props) {
   return (
     <View style={{ gap: 14 }}>
       <View style={{ backgroundColor: p.code, borderRadius: R.ctl, padding: 14 }}>
-        <T style={{ fontFamily: mono, fontSize: 15, lineHeight: 24, color: '#eceaf8' }}>
+        <T style={{ fontFamily: mono, fontSize: 15, lineHeight: 24, color: Colors.dark.ink }}>
           {segs.map((s, i) => (
-            <T key={i} style={{ fontFamily: mono, fontSize: 15, color: '#eceaf8' }}>{s}{i < holes ? <T style={{ fontFamily: mono, fontSize: 15, color: fill[i] ? '#cfc4ff' : '#8d8aa8', textDecorationLine: 'underline' }}>{fill[i] ?? ' ___ '}</T> : null}</T>
+            <T key={i} style={{ fontFamily: mono, fontSize: 15, color: Colors.dark.ink }}>{s}{i < holes ? <T style={{ fontFamily: mono, fontSize: 15, color: fill[i] ? Colors.dark.brandText : Colors.dark.muted, textDecorationLine: 'underline' }}>{fill[i] ?? ' ___ '}</T> : null}</T>
           ))}
         </T>
       </View>
@@ -163,7 +164,7 @@ function Indent({ item, locked, onChange }: Props) {
         <View key={i} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 6 }}>
           <Pressable disabled={locked} onPress={() => bump(i, -1)} accessibilityLabel="Меньше отступ" style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><T color="#cfc4ff">‹</T></Pressable>
           <Pressable disabled={locked} onPress={() => bump(i, 1)} accessibilityLabel="Больше отступ" style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><T color="#cfc4ff">›</T></Pressable>
-          <T style={{ fontFamily: mono, fontSize: 15, color: '#eceaf8', paddingLeft: lv[i] * 18 }}>{l}</T>
+          <T style={{ fontFamily: mono, fontSize: 15, color: Colors.dark.ink, paddingLeft: lv[i] * 18 }}>{l}</T>
         </View>
       ))}
     </View>

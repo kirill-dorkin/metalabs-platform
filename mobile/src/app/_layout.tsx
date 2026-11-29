@@ -32,6 +32,7 @@ function Gate() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="web" options={{ headerShown: true, headerBackTitle: 'Назад', title: '' }} />
         <Stack.Screen name="battle/[id]" />
+        <Stack.Screen name="speed" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />

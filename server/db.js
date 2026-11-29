@@ -21,6 +21,7 @@
 //   battle_duels, battle_plays — батлы учеников: дуэль за сутки и игра каждого (server/services/battles.js, SPEC.md §7.28)
 //   push_tokens, push_prefs, push_log — уведомления на телефон: ключи устройств, настройки ученика, журнал (server/services/push.js)
 //   class_battles, class_battle_answers — батл группы на уроке: вопросы с проектора, ответы с телефонов (server/services/classbattle.js)
+//   speed_results            — «Скорость кода» в приложении: набор куска кода, свой рекорд (server/services/speed.js)
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
 // (из login_attempts строка удаляется после верного пароля, из app_sessions — после «Выйти» и по сроку: это служебные записи, не данные учеников).
 import crypto from 'node:crypto';
@@ -594,6 +595,20 @@ const SCHEMA = (big) => [
     at ${big} NOT NULL,
     PRIMARY KEY (battle_id, q, voter)
   )`,
+  // «Скорость кода» в приложении (30.11, server/services/speed.js): набор куска кода из пройденного; свой рекорд, телефон и ноутбук отдельно
+  `CREATE TABLE IF NOT EXISTS speed_results (
+    id TEXT PRIMARY KEY,
+    student_id TEXT NOT NULL,
+    device TEXT NOT NULL,
+    snippet TEXT NOT NULL,
+    wpm INTEGER NOT NULL,
+    accuracy REAL NOT NULL,
+    ms ${big} NOT NULL,
+    counted INTEGER NOT NULL,
+    flagged INTEGER NOT NULL,
+    at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS speed_results_student ON speed_results(student_id, at)`,
   // уведомления на телефон (30.11, server/services/push.js): ключ устройства от сервиса Expo, настройки ученика, что и когда отправили
   `CREATE TABLE IF NOT EXISTS push_tokens (
     token TEXT PRIMARY KEY,
