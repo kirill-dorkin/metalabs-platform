@@ -17,6 +17,23 @@ export function streaks(days, today) {
   return { best, now };
 }
 
+// Неделя занятий (30.11, SPEC.md §7.28): цель «4 дня из 7» вместо жёсткой серии. Один пропуск привычке не вредит (Lally 2010),
+// а обрыв серии ведёт к уходу, если её нельзя спасти; цели с запасными днями держат лучше. Поэтому 3 дня в неделю можно
+// пропустить без потерь, а «недель подряд» считает недели, где цель выполнена; текущая неделя не сгорает, пока не кончилась.
+// День засчитывается за занятие: ответ в тренировке, батле, тесте или урок, на котором ученик был.
+export const WEEK_GOAL = 4;
+const iso = (t) => new Date(t).toISOString().slice(0, 10);
+export function weekGoal(days, today, goal = WEEK_GOAL) {
+  const set = new Set(days), t = Date.parse(today);
+  const monday = t - ((new Date(t).getUTCDay() || 7) - 1) * DAY;
+  const count = (from) => { let n = 0; for (let i = 0; i < 7; i++) if (set.has(iso(from + i * DAY))) n++; return n; };
+  const week = Array.from({ length: 7 }, (_, i) => set.has(iso(monday + i * DAY)));
+  const done = week.filter(Boolean).length;
+  let weeks = done >= goal ? 1 : 0;
+  for (let w = monday - 7 * DAY; count(w) >= goal; w -= 7 * DAY) weeks++;
+  return { goal, done, days: week, weeks };
+}
+
 // Каталог ачивок: за что, а не «за место среди других»
 export const ACHIEVEMENTS = [
   ['first-step', 'Первый шаг', 'Первый верный ответ в тренировке или тесте'],
@@ -97,7 +114,7 @@ export function achievements(pack, { answers = [], days = [], exams = [], now = 
   const all = [...days, ...answers.map((a) => dayOf(a.at, tz))];
   const s = streaks(all, dayOf(now, tz));
   for (const n of [7, 30, 100]) if (s.best >= n) add('streak-' + n, now);
-  return { earned: got.sort((a, b) => a.at - b.at), streak: s, catalog: ACHIEVEMENTS.map(([id, title, text]) => ({ id, title, text })) };
+  return { earned: got.sort((a, b) => a.at - b.at), streak: s, week: weekGoal(all, dayOf(now, tz)), catalog: ACHIEVEMENTS.map(([id, title, text]) => ({ id, title, text })) };
 }
 
 // Начало недели (понедельник, местное время)

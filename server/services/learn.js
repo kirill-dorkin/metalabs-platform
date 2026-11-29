@@ -244,11 +244,13 @@ export async function home(token, { extra = false, lesson = '', testing = false 
   const c = await ctx(token, now);
   const answers = own(c, (await answersOf([c.st.id])).get(c.st.id));
   const q = lesson ? lessonView(c, openLesson(c, lesson), answers, now) : testing ? await testingView(c, answers, now, extra) : queue(c, answers, now, extra);
-  const game = kit.achievements(c.P, { answers, now, tz: TZ_HOURS });
+  // дни уроков, на которых ученик был, тоже дни занятий (цель недели «4 из 7»: три урока и один день дома)
+  const lessonDays = (await (await getDb()).all('SELECT first_seen FROM attendance WHERE student_id = ?', [c.st.id])).map((r) => dayOf(Number(r.first_seen)));
+  const game = kit.achievements(c.P, { answers, days: lessonDays, now, tz: TZ_HOURS });
   return {
     course: { id: c.P.id, title: c.P.title, dailyMinutes: c.P.daily.minutes },
     summary: q.summary, today: q.today, ...(q.lesson ? { lesson: q.lesson } : q.prep ? { prep: q.prep } : { testing: await testingOf(c, q.states).catch(() => null) }),
-    game: { streak: game.streak, earned: game.earned, catalog: game.catalog, rating: await ratingOf(c, now) },
+    game: { streak: game.streak, week: game.week, earned: game.earned, catalog: game.catalog, rating: await ratingOf(c, now) },
   };
 }
 

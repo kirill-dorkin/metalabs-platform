@@ -9,6 +9,7 @@ import type { Cabinet, Learn, Lesson } from '@/lib/types';
 import { useData } from '@/lib/use-data';
 import { Button, Card, Offline, S, T, usePalette } from '@/theme';
 
+const WEEK = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 const DAYS = ['', 'понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу', 'воскресенье'];
 const when = (at: number) => {
   const d = new Date(at), now = new Date();
@@ -35,7 +36,8 @@ export default function Today() {
   const learn = useData<Learn>('/me/learn');
   const c = cab.data;
   const main = c ? mainTask(c, learn.data) : null;
-  const streak = learn.data?.game.streak;
+  const week = learn.data?.game.week;
+  const today = (new Date().getDay() + 6) % 7; // понедельник первый
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: p.bg }} edges={['top']}>
@@ -61,13 +63,21 @@ export default function Today() {
           )
         ) : null}
 
-        {streak ? (
-          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <T tone="num" color={p.brandText}>{streak.now}</T>
-            <View style={{ flex: 1 }}>
-              <T tone="h2">{plural(streak.now, 'день', 'дня', 'дней')} подряд</T>
-              <T tone="muted">Лучшая серия: {streak.best}</T>
+        {week ? (
+          <Card>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+              <T tone="h2">Неделя: {Math.min(week.done, week.goal)} из {week.goal} дней</T>
+              {week.weeks ? <T tone="small">{week.weeks} {plural(week.weeks, 'неделя', 'недели', 'недель')} подряд</T> : null}
             </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} accessibilityLabel={`На этой неделе занимались ${week.done} ${plural(week.done, 'день', 'дня', 'дней')}`}>
+              {week.days.map((on, i) => (
+                <View key={i} style={{ alignItems: 'center', gap: 6 }}>
+                  <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: on ? p.brand : p.surface2, borderWidth: i === today ? 2 : 0, borderColor: p.brand }} />
+                  <T tone="small">{WEEK[i]}</T>
+                </View>
+              ))}
+            </View>
+            <T tone="muted">{week.done >= week.goal ? 'Цель недели есть. Дальше в своё удовольствие.' : 'Урок или задание дня засчитывают день. Пропустить можно, неделя не сгорает.'}</T>
           </Card>
         ) : null}
 

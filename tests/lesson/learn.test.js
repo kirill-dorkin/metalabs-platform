@@ -541,3 +541,21 @@ test('режим урока: тест урока, после него практ
     assert.equal((await call('GET', `/api/me/${other}/learn/skills`, undefined, stu)).data.summary.total, 0);
   } finally { learn._setPack(null); server.close(); }
 });
+
+// 30.11 (SPEC.md §7.28): цель недели «4 дня из 7» — день урока, на котором ученик был, тоже день занятий
+test('неделя занятий: урок во вторник и тренировка в среду — два дня из четырёх', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { token, me } = await setup(call);
+    const wed = Date.parse('2026-12-02T06:00:00Z'); // среда, 12:00 в Бишкеке
+    await (await getDb()).run('INSERT INTO attendance (meeting_id, name_key, full_name, device, first_seen, last_seen, student_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      ['m-week-' + me.id, 'k-' + me.id, 'Асанова Алина', null, wed - DAY, wed - DAY, me.id]);
+    const before = (await learn.home(token, {}, wed)).game.week;
+    assert.deepEqual(before.days, [false, true, false, false, false, false, false], 'урок во вторник засчитан');
+    const it = (await learn.home(token, {}, wed)).today.items[0];
+    await learn.answer(token, { item: it.id, answer: it.options[0] }, wed);
+    const w = (await learn.home(token, {}, wed)).game.week;
+    assert.deepEqual(w.days, [false, true, true, false, false, false, false]);
+    assert.deepEqual({ goal: w.goal, done: w.done, weeks: w.weeks }, { goal: 4, done: 2, weeks: 0 });
+  } finally { server.close(); }
+});

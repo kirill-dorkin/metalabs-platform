@@ -8,7 +8,7 @@ import { compile } from '../../engine/kit/pack.js';
 import { examFrame, examPlan, speedCheck, itemStats, flaggedOf } from '../../engine/kit/exam.js';
 import { reviewPlan, askMinutes } from '../../engine/kit/review.js';
 import { bridges, groupPace, startStep } from '../../engine/kit/adapt.js';
-import { achievements, streaks, weekStart, weekScore, rating } from '../../engine/kit/game.js';
+import { achievements, streaks, weekGoal, weekStart, weekScore, rating } from '../../engine/kit/game.js';
 import { reviewDeck } from '../../engine/kit/review.js';
 import { states } from '../../engine/kit/memory.js';
 import { build } from '../../engine/kit/cli.mjs';
@@ -224,6 +224,19 @@ test('практика: кто верно ответил по всем навы�
 });
 
 // ───────── ачивки и рейтинг
+// 30.11 (SPEC.md §7.28): цель недели «4 дня из 7», 3 дня можно пропустить без потерь; недели подряд с выполненной целью
+test('неделя занятий: 4 дня из 7, пропуски не обнуляют; недели подряд; текущая неделя не сгорает до конца', () => {
+  // 23.11 понедельник: прошлая неделя 4 дня (цель есть), эта неделя (30.11–06.12): пн, ср
+  const days = ['2026-11-23', '2026-11-24', '2026-11-26', '2026-11-29', '2026-11-30', '2026-12-02'];
+  const w = weekGoal(days, '2026-12-02');
+  assert.deepEqual(w.days, [true, false, true, false, false, false, false], 'с понедельника по воскресенье');
+  assert.equal(w.done, 2); assert.equal(w.goal, 4);
+  assert.equal(w.weeks, 1, 'прошлая неделя с целью; эта ещё идёт и не обнуляет');
+  assert.equal(weekGoal([...days, '2026-12-03', '2026-12-06'], '2026-12-06').weeks, 2, 'цель этой недели выполнена: две недели подряд');
+  assert.equal(weekGoal(days, '2026-12-08').weeks, 0, 'прошлая неделя (2 дня) без цели: счёт с нуля, без «вы потеряли»');
+  assert.deepEqual(weekGoal([], '2026-11-30'), { goal: 4, done: 0, days: [false, false, false, false, false, false, false], weeks: 0 });
+});
+
 test('дни подряд: самая длинная серия и серия на сегодня (сегодняшний день ещё не сгорел)', () => {
   const days = ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-05'];
   assert.deepEqual(streaks(days, '2026-11-05'), { best: 3, now: 1 });
