@@ -23,8 +23,9 @@ export default function Speed() {
   const [err, setErr] = useState('');
   const start = useRef(0), pasted = useRef(false);
 
-  const load = () => { setRes(null); setTyped(''); start.current = 0; pasted.current = false; api<Next>('GET', '/me/speed').then(setN, (e) => setErr(errorText(e))); };
-  useEffect(load, []);
+  const fetchNext = () => api<Next>('GET', '/me/speed').then(setN, (e) => setErr(errorText(e)));
+  const load = () => { setRes(null); setTyped(''); start.current = 0; pasted.current = false; fetchNext(); };
+  useEffect(() => { fetchNext(); }, []); // первый кусок один раз при открытии
 
   const finish = async (text: string) => {
     if (!n || !start.current) return;

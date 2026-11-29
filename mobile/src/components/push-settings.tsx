@@ -14,6 +14,7 @@ export function PushSettings() {
   const p = usePalette();
   const [prefs, set] = useState<Prefs | null>(null);
   const [err, setErr] = useState('');
+  const [openedAt] = useState(() => Date.now()); // «пауза ещё идёт» — по времени открытия экрана, рендер без часов
   useFocusEffect(useCallback(() => { getPrefs().then(set, () => {}); }, []));
 
   const save = async (patch: Parameters<typeof setPrefs>[0]) => {
@@ -24,7 +25,7 @@ export function PushSettings() {
     } catch (e) { setErr(errorText(e)); }
   };
   if (!prefs) return null;
-  const paused = !!prefs.pausedUntil && prefs.pausedUntil > Date.now();
+  const paused = !!prefs.pausedUntil && prefs.pausedUntil > openedAt;
 
   return (
     <Card>

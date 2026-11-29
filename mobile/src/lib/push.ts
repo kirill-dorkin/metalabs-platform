@@ -23,6 +23,7 @@ export function nearTime(d = new Date()) {
 export async function enablePush(): Promise<boolean> {
   if (Platform.OS === 'android') {
     // на Android 13+ канал нужен до запроса ключа, иначе окно разрешения не появится
+    // eslint-disable-next-line import/namespace -- AndroidImportance есть (build/NotificationChannelManager.types.js), правило не видит «export *»
     await Notifications.setNotificationChannelAsync('default', { name: 'Учёба', importance: Notifications.AndroidImportance.DEFAULT });
   }
   let { status } = await Notifications.getPermissionsAsync();
