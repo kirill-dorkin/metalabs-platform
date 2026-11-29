@@ -1139,7 +1139,8 @@ function practice(s, st) {
     // Названия практики в карточке нет: оно уже в заголовке слайда
     + '<div class="task-side"><div class="goal task-card"><span class="caps">' + (extra ? 'Дополнительно · по желанию' : (joint ? 'Практика урока' : 'Домашнее задание') + ' · ' + s.minutes + ' ' + minutesWord(s.minutes)) + '</span>'
     + '<ol class="flow">' + (p.flow || practiceFlow(s.practice)).map((x) => '<li>' + x + '</li>').join('') + '</ol>'
-    + '<div class="task-links">' + liveBtn(s.practice) + '<a class="secondary" href="' + MAT + s.practice + '.zip" download>↓ Задание (ZIP)</a><a class="secondary" href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener">ТЗ ↗</a>' + pcheckBtn(s.practice, 'secondary pc-btn') + '</div>'
+    // уроки Git: тренажёр команд в браузере (29.11, web/gitsim) — у кого Git на ноутбуке ещё не стоит, и чтобы руки запомнили команды
+    + '<div class="task-links">' + liveBtn(s.practice) + (L.track === 'git' && Number(L.n) <= 4 ? '<a class="secondary" href="/gitsim/?m=' + LID + '" target="_blank" rel="noopener">Тренажёр Git ↗</a>' : '') + '<a class="secondary" href="' + MAT + s.practice + '.zip" download>↓ Задание (ZIP)</a><a class="secondary" href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener">ТЗ ↗</a>' + pcheckBtn(s.practice, 'secondary pc-btn') + '</div>'
     // у дополнительного задания своего времени нет: его делают те, кто успел практику урока, остальные дома по желанию
     + (extra ? '<p class="task-extra">Для тех, кто сделал практику урока. Не успели: сделайте дома, если хочется.</p>'
       : '<div class="task-timer"><div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>')

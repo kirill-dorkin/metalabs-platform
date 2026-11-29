@@ -1593,6 +1593,34 @@ ui('презентация: «Печатаем код» — коды тем ур
   assert.deepEqual(errors(), []);
 });
 
+// 29.11 (Кирилл: «Практика по git и github плохо сейчас продумана… через сайт, чтобы они могли попрактиковаться в использовании команд»)
+ui('тренажёр Git: команды в терминале, шаги засчитываются, файлы и история видны; на телефоне без прокрутки вбок', async () => {
+  await open('/gitsim/?m=git/01', { teacher: false });
+  await evaluate("localStorage.removeItem('gitsim:git/01')");
+  await open('/gitsim/?m=git/01', { teacher: false });
+  assert.ok(await waitFor("document.querySelector('#cmd') && document.querySelector('.gs-step.now')"), 'терминал и активный шаг');
+  const type = async (c) => { await evaluate(`(() => { const i = document.getElementById('cmd'); i.value = ${JSON.stringify(c)}; document.getElementById('line').requestSubmit(); })()`); };
+  await type('git status');
+  assert.ok(await waitFor("/not a git repository/.test(document.getElementById('out').innerText)"), 'ошибка как у Git');
+  for (const c of ['cd coffee-site', 'git init', 'git status', 'git add .']) await type(c);
+  assert.ok(await waitFor("[...document.querySelectorAll('.gs-file .chip')].every((c) => c.textContent === 'готов к снимку')"), 'после add — «готов к снимку»');
+  await type('git commit -m "Главная кофейни"');
+  assert.ok(await waitFor("/Сделано 5 из 10/.test(document.getElementById('mission').innerText) && /Главная кофейни/.test(document.getElementById('history').innerText)"), 'пять шагов и снимок в истории');
+  await tap('[data-hint]');
+  assert.ok(await waitFor("/echo/.test(document.querySelector('.gs-step.now pre')?.innerText || '')"), 'подсказка — команда');
+  await tap('[data-edit="index.html"]');
+  await evaluate("document.getElementById('editText').value += '\\n<p>Меню</p>'; document.getElementById('editForm').requestSubmit()");
+  assert.ok(await waitFor("[...document.querySelectorAll('.gs-file')].some((f) => /index.html/.test(f.innerText) && /изменён/.test(f.innerText))"), 'правка в «редакторе» — файл изменён');
+  // на телефоне: всё в столбик, без прокрутки вбок
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  try {
+    await open('/gitsim/?m=git/02', { teacher: false });
+    assert.ok(await waitFor("document.querySelector('#cmd')"));
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'без прокрутки вбок');
+  } finally { await cdp('Emulation.clearDeviceMetricsOverride'); }
+  assert.deepEqual(errors(), []);
+});
+
 // 29.11 (Кирилл: «"как думаете" стоит сразу несколько окон… активной должна быть одна, а учитель поочерёдно каждую спрашивал»)
 ui('презентация: «Как думаете» — активна одна карточка, пробел открывает её, активной становится следующая', async () => {
   await open('/js/04/');

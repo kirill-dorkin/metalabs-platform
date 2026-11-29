@@ -1,0 +1,88 @@
+/* Тренажёр Git (web/gitsim): слева задание (один активный шаг), в середине терминал, справа — что сейчас в папке, в истории и на GitHub.
+   Терминал тёмный в обеих темах, как настоящий; остальное — карточки кабинета. Раскладка не меняется от шага к шагу */
+body { background: var(--frame); color: var(--text); font-family: var(--font); margin: 0; }
+.gs { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(280px, 340px); grid-template-rows: auto minmax(0, 1fr); gap: 14px; height: 100dvh; padding: 14px; box-sizing: border-box; }
+.gs-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.gs-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--text); text-decoration: none; }
+.gs-top h1 { font-size: 18px; margin: 0; }
+.gs-tabs { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.gs-tab { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); font: 600 14px var(--font); text-decoration: none; }
+.gs-tab[aria-current="page"] { background: var(--brand); border-color: var(--brand); color: var(--ml-on-brand); }
+.gs-tab .gs-tab-ok { margin-left: 6px; }
+
+.gs-mission, .gs-card { background: var(--surface); border-radius: var(--r-panel); box-shadow: var(--shadow); padding: 18px; min-height: 0; }
+.gs-mission { overflow: auto; }
+.gs-mission h2 { font-size: 18px; margin: 0 0 8px; }
+.gs-intro { margin: 0 0 14px; line-height: 1.55; font-size: 14px; }
+.gs-count { font: 600 13px var(--font); color: var(--brand-text); margin-bottom: 10px; }
+.gs-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gs-step { display: grid; grid-template-columns: 24px 1fr; gap: 10px; padding: 10px; border-radius: var(--r-card); border: 1.5px solid transparent; font-size: 14px; line-height: 1.5; }
+.gs-step .n { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line-2); font: 600 12px var(--font); }
+.gs-step.done { opacity: .62; }
+.gs-step.done .n { background: var(--ok); border-color: var(--ok); color: #fff; }
+.gs-step.now { border-color: var(--brand); background: var(--brand-soft); }
+.gs-step.now .n { background: var(--brand); border-color: var(--brand); color: var(--ml-on-brand); }
+.gs-step.wait { opacity: .45; }
+.gs-hint { margin-top: 8px; }
+.gs-hint pre { margin: 8px 0 0; padding: 10px 12px; border-radius: var(--r-ctl); background: #15151a; color: #e9ebf3; font: 14px/1.5 'JetBrains Mono', monospace; white-space: pre-wrap; }
+.gs-link { background: none; border: 0; padding: 0; color: var(--brand-text); font: 600 13px var(--font); cursor: pointer; }
+.gs-done { margin-top: 14px; padding: 14px; border-radius: var(--r-card); background: var(--ok-bg); color: var(--ok); font-weight: 600; line-height: 1.5; }
+.gs-done a { color: inherit; }
+
+.gs-term { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; border-radius: var(--r-panel); background: #15151a; color: #e9ebf3; overflow: hidden; min-height: 0; box-shadow: var(--shadow); }
+.gs-term-head { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #2a2a31; font: 500 13px 'JetBrains Mono', monospace; color: #a0a0ad; }
+.gs-term-head .dots { display: flex; gap: 6px; } .gs-term-head .dots i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; } .gs-term-head .dots i:nth-child(2) { background: #febc2e; } .gs-term-head .dots i:nth-child(3) { background: #28c840; }
+.gs-term-head .gs-link { margin-left: auto; color: var(--ml-brand-text-dark); }
+.gs-out { overflow: auto; padding: 14px 16px; font: 15px/1.55 'JetBrains Mono', monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.gs-out .cmd { color: #f2f2f5; }
+.gs-out .cmd b { color: #8be9a8; font-weight: 600; }
+.gs-out .bad { color: #ff8f8f; }
+.gs-out .why { color: #ffd479; }
+.gs-out .dim { color: #a0a0ad; }
+.gs-line { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid #2a2a31; font: 15px 'JetBrains Mono', monospace; }
+.gs-line label { color: #8be9a8; white-space: nowrap; }
+.gs-line input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #f2f2f5; font: inherit; caret-color: var(--ml-brand-text-dark); }
+
+.gs-side { display: grid; grid-template-rows: auto auto auto; gap: 14px; align-content: start; overflow: auto; min-height: 0; }
+.gs-card h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 0 0 10px; }
+.gs-card h3 svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.gs-card h3 svg[fill="currentColor"] { fill: currentColor; stroke: none; }
+.gs-card h3 small { margin-left: auto; font-weight: 500; color: var(--muted); }
+.gs-empty { font-size: 14px; line-height: 1.5; margin: 0; }
+.gs-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.gs-file { display: flex; align-items: center; gap: 8px; min-height: 36px; font: 14px 'JetBrains Mono', monospace; }
+.gs-file svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.gs-file .name { min-width: 0; overflow-wrap: anywhere; }
+.gs-file .gs-link { margin-left: auto; }
+.chip { flex: none; padding: 2px 8px; border-radius: 999px; font: 600 12px var(--font); }
+.chip.new { background: var(--warn-bg); color: var(--warn); }
+.chip.changed, .chip.conflict { background: var(--bad-bg); color: var(--bad); }
+.chip.staged { background: var(--brand-soft); color: var(--brand-text); }
+.chip.saved { background: var(--ok-bg); color: var(--ok); }
+.chip.ignored, .chip.plain { background: var(--surface-2); color: var(--muted); }
+.gs-edit { margin-top: 10px; display: grid; gap: 8px; }
+.gs-edit textarea { width: 100%; box-sizing: border-box; min-height: 110px; padding: 10px; border-radius: var(--r-ctl); border: 1.5px solid var(--line-2); background: var(--surface); color: var(--text); font: 14px/1.5 'JetBrains Mono', monospace; resize: vertical; }
+.gs-edit .row { display: flex; gap: 8px; }
+.gs-commits { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.gs-commit { display: grid; grid-template-columns: 14px 1fr; gap: 10px; align-items: start; padding: 6px 0; font-size: 14px; line-height: 1.4; }
+.gs-commit .dot { width: 12px; height: 12px; margin-top: 4px; border-radius: 50%; background: var(--line-2); }
+.gs-commit.head .dot { background: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); }
+.gs-commit.merge .dot { border-radius: 3px; }
+.gs-commit code { font: 12px 'JetBrains Mono', monospace; color: var(--muted); }
+.gs-tag { display: inline-block; margin: 2px 4px 0 0; padding: 1px 7px; border-radius: 999px; font: 600 11px var(--font); background: var(--surface-2); color: var(--text); }
+.gs-tag.head { background: var(--brand); color: var(--ml-on-brand); }
+.gs-tag.remote { background: var(--ok-bg); color: var(--ok); }
+.gs-gh { display: grid; gap: 10px; font-size: 14px; }
+.gs-gh .repo { font-weight: 700; overflow-wrap: anywhere; }
+.gs-gh .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.gs-gh .br { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: var(--r-ctl); background: var(--surface-2); }
+.gs-gh input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: var(--r-ctl); border: 1.5px solid var(--line-2); background: var(--surface); color: var(--text); font: 14px var(--font); }
+.gs-btn { padding: 8px 12px; border-radius: var(--r-ctl); border: 1px solid var(--line-2); background: var(--surface); color: var(--text); font: 600 13px var(--font); cursor: pointer; }
+.gs-btn.main { background: var(--brand); border-color: var(--brand); color: var(--ml-on-brand); }
+
+@media (max-width: 1000px) {
+  .gs { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(380px, 60dvh) auto; height: auto; }
+  .gs-tabs { margin-left: 0; }
+  .gs-out { font-size: 14px; }
+  .gs-line { font-size: 16px; } /* 16px — телефон не увеличивает страницу при вводе */
+}

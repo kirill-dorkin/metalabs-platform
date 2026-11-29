@@ -19,8 +19,13 @@ test('деревья из уроков узнаются: уровни, пути,
   assert.deepEqual(rows('bereg/\n  ___.html     ← лендинг\n  ___/\n    lake.jpg'), ['0:bereg/', '1:___.html | ← лендинг', '1:___/', '2:lake.jpg'], 'пропуски в дереве');
 });
 
+test('список файлов без папки — тоже папка (Git #1 «моя папка»), только со знакомыми расширениями', () => {
+  assert.deepEqual(rows('сайт.html\nсайт_новый.html\nсайт_финал.html'), ['0:сайт.html', '0:сайт_новый.html', '0:сайт_финал.html']);
+  assert.deepEqual(rows('index.html\nstyle.css'), ['0:index.html', '0:style.css']);
+});
+
 test('код и команды деревом не становятся', () => {
-  for (const code of ['const a = 1;\nlet b = 2;', 'git status\ngit add .', '<p>a</p>\n<p>b</p>', '.card {\n  color: red;\n}', 'index.html\nstyle.css', 'a/\n\nconst x = 1;', 'npm install\nnpm run dev'])
+  for (const code of ['const a = 1;\nlet b = 2;', 'git status\ngit add .', '<p>a</p>\n<p>b</p>', '.card {\n  color: red;\n}', 'p.price\n.card .price', 'a/\n\nconst x = 1;', 'npm install\nnpm run dev'])
     assert.equal(ctx.tree(code), null, code);
 });
 
