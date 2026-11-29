@@ -32,7 +32,10 @@ for (const [id, m] of Object.entries(MISSIONS)) {
 test('команды: ответы как у Git и пояснения новичку', () => {
   const w = createWorld({ projects: { site: { files: { 'index.html': '<h1>Hi</h1>' }, repo: null } } });
   assert.match(run(w, 'git status').out.join('\n'), /not a git repository[\s\S]*→ вы не в папке проекта/);
-  assert.match(run(w, 'gti status').out.join('\n'), /command not found[\s\S]*опечатка: git/);
+  assert.match(run(w, 'git help').out.join('\n'), /usage: git[\s\S]*commit/, 'git help — список команд');
+  assert.match(run(w, 'git --help').out.join('\n'), /usage: git/);
+  assert.match(run(w, 'git halp').out.join('\n'), /most similar command is[\s\S]*опечатка\? git help/);
+  assert.match(run(w, 'gti status').out.join('\n'), /command not found[\s\S]*опечатка\? git/);
   run(w, 'cd site'); run(w, 'git init');
   assert.match(run(w, 'git commit -m "x"').out.join('\n'), /no changes added|nothing/, 'без add — нечего сохранять');
   assert.match(run(w, 'git commit').out.join('\n'), /подпись/);
@@ -41,6 +44,12 @@ test('команды: ответы как у Git и пояснения нови�
   run(w, 'echo "<p>a</p>" >> index.html');
   assert.deepEqual(run(w, 'git status --short').out, [' M index.html']);
   assert.match(run(w, 'git push').out.join('\n'), /no upstream branch[\s\S]*git push -u origin main/);
+  // 29.11 (снимок Кирилла): «git branch -c имя» — не ветка «-c», а копия; перейти не переходит
+  assert.match(run(w, 'git branch -c feature/y').out.join('\n'), /остались в main[\s\S]*git switch -c feature\/y/);
+  assert.ok(!run(w, 'git branch').out.some((l) => /-c/.test(l)), 'ветки с именем «-c» нет');
+  assert.match(run(w, 'git branch -x').out[0], /unknown switch/);
+  assert.match(run(w, 'git switch -x').out[0], /unknown switch/);
+  run(w, 'git branch -D feature/y');
   assert.match(run(w, 'git switch -c feature/x').out[0], /Switched to a new branch/, 'изменения переносятся в новую ветку');
   run(w, 'git commit -am "a"');
   run(w, 'echo "<p>b</p>" >> index.html'); // несохранённое, а main на другом снимке — не переключит

@@ -158,13 +158,23 @@ function shell(w, cmd, args) {
     }
     case 'echo': return res(args.join(' '));
     case 'code': return res('→ здесь редактора нет: меняйте файл кнопкой «Изменить» в папке справа или командой echo "текст" >> файл');
-    default: return err([`zsh: command not found: ${cmd}`, cmd.startsWith('get') || cmd.startsWith('gti') ? '→ опечатка: git' : '→ посмотрите команды: help']);
+    default: { const n = near(cmd, ['git', 'cd', 'ls', 'pwd', 'cat', 'echo', 'mkdir', 'touch', 'clear', 'help']); return err([`zsh: command not found: ${cmd}`, n ? `→ опечатка? ${n}` : '→ посмотрите команды: help']); }
   }
 }
 
+// опечатка в команде: ближайшая по буквам (как у Git: «The most similar command is …»)
+const GIT_CMDS = ['init', 'status', 'add', 'commit', 'log', 'diff', 'restore', 'branch', 'switch', 'checkout', 'merge', 'remote', 'push', 'pull', 'fetch', 'clone', 'help'];
+function near(word, list) {
+  const d = (a, b) => { const m = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) m[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return m[a.length][b.length]; };
+  const best = list.map((x) => [x, d(word, x)]).sort((x, y) => x[1] - y[1])[0];
+  return best && best[1] <= 2 ? best[0] : '';
+}
 function git(w, [sub, ...a]) {
   const p = project(w);
-  if (!sub) return res(HELP[1]);
+  if (!sub || sub === 'help' || sub === '--help' || sub === '-h') return res(['usage: git <command>', ...HELP]);
+  if (sub === '--version' || sub === 'version') return res('git version 2.47.0');
+  if (!GIT_CMDS.includes(sub)) { const n = near(sub.replace(/^-+/, ''), GIT_CMDS); return err([`git: '${sub}' is not a git command. See 'git --help'.`, ...(n ? ['', 'The most similar command is', `\t${n}`, `→ опечатка? git ${n}`] : ['→ посмотрите команды: help'])]); }
   if (sub === 'clone') return gitClone(w, a);
   if (!p) return err(['fatal: not a git repository (or any of the parent directories): .git', '→ вы не в папке проекта. cd имя-папки']);
   if (sub === 'init') {
@@ -247,6 +257,16 @@ function git(w, [sub, ...a]) {
         if (a[0] === '-d' && !isAncestor(r, r.branches[b], headId(r))) return err([`error: The branch '${b}' is not fully merged.`, '→ ветку ещё не влили: сначала git merge ' + b]);
         delete r.branches[b]; return res(`Deleted branch ${b}.`);
       }
+      if (a[0] === '-c' || a[0] === '-C' || a[0] === '-m' || a[0] === '-M') {
+        // -c — копия текущей ветки под новым именем, -m — переименовать; перейти в ветку они не переходят
+        const b = a[1];
+        if (!b || b.startsWith('-')) return err([`fatal: branch name required`, '→ создать ветку и сразу перейти в неё: git switch -c имя']);
+        if (b in r.branches) return err(`fatal: a branch named '${b}' already exists`);
+        if (/^-[mM]$/.test(a[0])) { r.branches[b] = r.branches[r.head]; delete r.branches[r.head]; r.head = b; return res([]); }
+        r.branches[b] = headId(r);
+        return res(`→ ветка ${b} создана копией ${r.head}, но вы остались в ${r.head}. Создать и сразу перейти: git switch -c ${b}`);
+      }
+      if (a[0] && a[0].startsWith('-')) return err([`error: unknown switch '${a[0].replace(/^-+/, '')}'`, '→ список веток: git branch, создать: git branch имя, удалить: git branch -d имя']);
       if (a[0]) {
         if (!headId(r)) return err([`fatal: Not a valid object name: '${r.head}'.`, '→ ветку делают от снимка: сначала первый коммит']);
         if (a[0] in r.branches) return err(`fatal: a branch named '${a[0]}' already exists`);
@@ -258,6 +278,7 @@ function git(w, [sub, ...a]) {
     case 'switch': case 'checkout': {
       const create = a[0] === '-c' || a[0] === '-b', b = create ? a[1] : a[0];
       if (!b) return err('→ куда переключиться? git switch main');
+      if (b.startsWith('-')) return err([`error: unknown switch '${b.replace(/^-+/, '')}'`, '→ создать ветку и перейти: git switch -c имя, перейти: git switch имя']);
       if (b === '--') return err('→ так возвращают файл: git restore имя-файла');
       if (create) { if (b in r.branches) return err(`fatal: a branch named '${b}' already exists`); if (!headId(r)) return err('→ ветку делают от снимка: сначала первый коммит'); r.branches[b] = headId(r); }
       else if (!(b in r.branches)) {
@@ -287,7 +308,7 @@ function git(w, [sub, ...a]) {
     case 'push': return gitPush(w, a);
     case 'fetch': return gitFetch(w);
     case 'pull': { const f = gitFetch(w); if (!f.ok) return f; return gitMerge(w, 'origin/' + r.head, true); }
-    default: return err([`git: '${sub}' is not a git command. See 'git --help'.`, '→ посмотрите команды: help']);
+    default: { const n = near(sub.replace(/^-+/, ''), GIT_CMDS); return err([`git: '${sub}' is not a git command. See 'git --help'.`, ...(n ? ['', 'The most similar command is', `\t${n}`, `→ опечатка? git ${n}`] : ['→ посмотрите команды: help'])]); }
   }
 }
 

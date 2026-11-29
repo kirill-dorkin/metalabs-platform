@@ -56,7 +56,7 @@ export const MISSIONS = {
     world: () => prepared(createWorld({ projects: { 'coffee-site': { files: { ...SITE }, repo: null } } }), ['Главная кофейни']),
     steps: [
       { text: 'Посмотрите ветки: вы в main', hint: 'git branch', done: (w) => ran(w, /^\$ git branch$/) },
-      { text: 'Создайте ветку feature/footer и сразу перейдите в неё', hint: 'git switch -c feature/footer', done: (w) => !!repo(w)?.branches['feature/footer'] },
+      { text: 'Создайте ветку feature/footer и сразу перейдите в неё', hint: 'git switch -c feature/footer', done: (w) => { const r = repo(w); return !!r?.branches['feature/footer'] && (r.head === 'feature/footer' || tipHas(r, 'feature/footer', 'index.html', /<footer/)); } },
       { text: 'Допишите подвал в index.html и сохраните снимком в ветке', hint: 'echo "<footer>Бишкек, ул. Киевская 1</footer>" >> index.html\ngit add index.html\ngit commit -m "Подвал"', done: (w) => tipHas(repo(w), 'feature/footer', 'index.html', /<footer/) },
       { text: 'Вернитесь в main и влейте ветку', hint: 'git switch main\ngit merge feature/footer', done: (w) => tipHas(repo(w), 'main', 'index.html', /<footer/) },
       { text: 'Конфликт: создайте ветку feature/hours, поменяйте в ней часы работы и сохраните', hint: 'git switch -c feature/hours\necho "<h1>Кофейня Утро</h1>\\n<p>Открыты с 7:00</p>\\n<footer>Бишкек</footer>" > index.html\ngit commit -am "Часы с 7"', done: (w) => tipHas(repo(w), 'feature/hours', 'index.html', /7:00/) },
@@ -78,7 +78,7 @@ export const MISSIONS = {
       return w;
     },
     steps: [
-      { text: 'Создайте ветку своей задачи feature/contacts', hint: 'git switch -c feature/contacts', done: (w) => !!repo(w, 'master-site')?.branches['feature/contacts'] },
+      { text: 'Создайте ветку своей задачи feature/contacts и перейдите в неё', hint: 'git switch -c feature/contacts', done: (w) => { const r = repo(w, 'master-site'); return !!r?.branches['feature/contacts'] && (r.head === 'feature/contacts' || r.branches['feature/contacts'] !== r.branches.main); } },
       { text: 'Сделайте страницу контактов и сохраните снимком', hint: 'echo "<h1>Контакты</h1>" > contacts.html\ngit add contacts.html\ngit commit -m "Страница контактов"', done: (w) => { const r = repo(w, 'master-site'); return r && r.branches['feature/contacts'] !== r.branches.main && 'contacts.html' in (r.commits[r.branches['feature/contacts']]?.tree || {}); } },
       { text: 'Отправьте ветку на GitHub', hint: 'git push -u origin feature/contacts', done: (w) => !!w.github['aigul/master-site'].branches['feature/contacts'] },
       { text: 'На GitHub откройте Pull Request и влейте его после ревью (кнопка справа)', hint: 'Справа: «GitHub» → «Pull Request: feature/contacts → main» → «Merge»', done: (w) => w.github['aigul/master-site'].prs.some((x) => x.branch === 'feature/contacts' && x.merged) },
