@@ -238,6 +238,15 @@ test('слайды: сервер берёт уроки из course/ — они �
 
 // 26.11 (Кирилл: «Акцентный цвет компании же не зелёный. Надо, чтобы цвета можно было указать в коде и они использовались везде»).
 // Цвет компании записан в одном файле: web/app/colors.css. Кабинеты, страницы тестов и презентации берут его оттуда.
+// 30.11 приложение учеников (mobile/, Expo): React Native не понимает var() и color-mix(), поэтому цвета вычисляет
+// mobile/scripts/colors.mjs из того же web/app/colors.css; поменяли цвет компании и не запустили скрипт — тест упадёт
+test('приложение: цвета вычислены из web/app/colors.css и с ним совпадают', async () => {
+  const { resolve, render } = await import(path.join(ROOT, 'mobile/scripts/colors.mjs'));
+  const want = render(resolve(fs.readFileSync(path.join(ROOT, 'web/app/colors.css'), 'utf8')));
+  assert.equal(fs.readFileSync(path.join(ROOT, 'mobile/src/theme/colors.ts'), 'utf8'), want, 'запустите: cd mobile && node scripts/colors.mjs');
+  assert.match(want, /"brand": "#7152f7"/);
+});
+
 test('цвета компании: один файл; мимо него фирменный цвет нигде не записан; текст на этих цветах читается', () => {
   const colors = fs.readFileSync(path.join(ROOT, 'web/app/colors.css'), 'utf8');
   // значение роли: цвет #xxxxxx или смешение color-mix(in srgb, A p%, B), где A и B это цвет или другая роль (как считает браузер)

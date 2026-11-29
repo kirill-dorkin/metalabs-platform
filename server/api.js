@@ -44,6 +44,7 @@ import * as merges from './services/merge.js';
 import * as retention from './services/retention.js';
 import * as typing from './services/typing.js';
 import * as gitsim from './services/gitsim.js';
+import * as battles from './services/battles.js';
 import { readZip } from './zip.js';
 import { rateLimit as dbLimit, limit as dbHit, exhausted as dbExhausted } from './limits.js';
 import { studentsTable } from './services/students.js';
@@ -379,6 +380,12 @@ export function createApi() {
   api.get('/me/:token/learn/skills', rateLimit(600), wrap(async (req, res) => res.json(await learn.skills(req.params.token))));
   api.get('/me/:token/learn/roadmap', rateLimit(600), wrap(async (req, res) => res.json(await learn.roadmap(req.params.token))));
   api.post('/me/:token/learn/rating', dbLimit('learn-rating', 30), wrap(async (req, res) => res.json(await learn.setRating(req.params.token, req.body?.on !== false))));
+  // батлы (30.11, SPEC.md §7.28): дуэль за сутки с одноклассником; ответ проверяет сервер, время считает сервер
+  api.get('/me/:token/battles', rateLimit(600), wrap(async (req, res) => res.json(await battles.home(req.params.token))));
+  api.post('/me/:token/battles', dbLimit('battle-new', 30), wrap(async (req, res) => res.json(await battles.challenge(req.params.token, req.body?.opponent))));
+  api.post('/me/:token/battles/:id/play', rateLimit(600), wrap(async (req, res) => res.json(await battles.play(req.params.token, req.params.id))));
+  api.post('/me/:token/battles/:id/answer', dbLimit('battle-answer', 600), wrap(async (req, res) => res.json(await battles.answer(req.params.token, req.params.id, req.body || {}))));
+  api.post('/me/:token/battles/:id/decline', dbLimit('battle-decline', 60), wrap(async (req, res) => res.json(await battles.decline(req.params.token, req.params.id))));
   api.get('/me/:token', rateLimit(600), wrap(async (req, res) => res.json(await summary.personalReport(req.params.token))));
   // анкета ученика по личной ссылке из WhatsApp: открыть (его данные и код, если уже заполнил) и отправить
   api.get('/anketa/:token', rateLimit(60), wrap(async (req, res) => res.json(await enroll.open(req.params.token))));

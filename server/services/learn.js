@@ -93,7 +93,7 @@ function taughtOf(P, p) {
 }
 
 // Ученик, его группа, что группа прошла и что у неё следующим
-async function ctx(token, now) {
+export async function ctx(token, now) { // и для батлов (server/services/battles.js)
   const st = await studentOf(token);
   const group = await groups.get(st.group_id);
   const p = await program(group.id, now);

@@ -18,6 +18,7 @@
 //   app_sessions               — входы приложений и устройств: отпечаток ключа устройства, кто вошёл, срок (docs/APP-API.md)
 //   kit_answers                — ответы учеников на упражнения тренировки (движок-конструктор, docs/ENGINE-TZ.md)
 //   kit_group_extras           — дополнительные навыки, которые учитель поставил группе в уроке (docs/STANDARD.md 2.9)
+//   battle_duels, battle_plays — батлы учеников: дуэль за сутки и игра каждого (server/services/battles.js, SPEC.md §7.28)
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
 // (из login_attempts строка удаляется после верного пароля, из app_sessions — после «Выйти» и по сроку: это служебные записи, не данные учеников).
 import crypto from 'node:crypto';
@@ -542,6 +543,32 @@ const SCHEMA = (big) => [
     completed_at ${big},
     updated_at ${big} NOT NULL,
     PRIMARY KEY (student_id, mission)
+  )`,
+  // батлы учеников (30.11, server/services/battles.js): дуэль за сутки — кто вызвал, кого, какие вопросы; игра каждого — по вопросу,
+  // время с показа вопроса считает сервер (shown_at), ответы с отметкой «быстрее секунды на коде» для преподавателя
+  `CREATE TABLE IF NOT EXISTS battle_duels (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL,
+    a_id TEXT NOT NULL,
+    b_id TEXT NOT NULL,
+    items TEXT NOT NULL,
+    status TEXT NOT NULL,
+    created_at ${big} NOT NULL,
+    expires_at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS battle_duels_a ON battle_duels(a_id, created_at)`,
+  `CREATE INDEX IF NOT EXISTS battle_duels_b ON battle_duels(b_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS battle_plays (
+    duel_id TEXT NOT NULL,
+    student_id TEXT NOT NULL,
+    cur INTEGER NOT NULL,
+    shown_at ${big},
+    answers TEXT NOT NULL,
+    right_n INTEGER NOT NULL,
+    ms_total ${big} NOT NULL,
+    started_at ${big} NOT NULL,
+    finished_at ${big},
+    PRIMARY KEY (duel_id, student_id)
   )`,
   // сайт гостя с практики пробного (ИИ сделал index.html → гость опубликовал): отдаётся в песочнице 14 дней; ключ удаления — только отпечаток
   `CREATE TABLE IF NOT EXISTS trial_sites (
