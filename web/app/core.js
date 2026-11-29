@@ -100,9 +100,10 @@ function indexOfAny(s, chars, from) {
 }
 
 function hlTag(tag) {
-  const m = tag.match(/^<(\/?)([a-zA-Zа-яА-ЯёЁ!][\wа-яА-ЯёЁ:-]*)([\s\S]*?)(\/?)(>?)$/); // имя тега и русскими буквами: учебная запись первого урока (<заголовок>)
+  const m = tag.match(/^<(\/?)([a-zA-Zа-яА-ЯёЁ!][\wа-яА-ЯёЁ:-]*|_{2,})([\s\S]*?)(\/?)(>?)$/); // имя тега и русскими буквами: учебная запись первого урока (<заголовок>)
   if (!m) return esc(tag);
-  let out = span('punc', `<${m[1]}`) + span('tag', m[2]);
+  // пропуск вместо имени (<___>): скобки — цветом тега, сам пропуск обычным цветом (29.11, Кирилл: «почему <___ и </___ белые»)
+  let out = span('punc', `<${m[1]}`) + (/^_+$/.test(m[2]) ? esc(m[2]) : span('tag', m[2]));
   const attrRe = /(\s+)([^\s=/>]+)(?:(\s*=\s*)("[^"]*"?|'[^']*'?|[^\s>]+))?|(\s+)/g;
   let a;
   let rest = m[3];
@@ -121,7 +122,7 @@ export function hlHtml(code) {
   const s = String(code);
   let out = '';
   let i = 0;
-  const re = /<!--[\s\S]*?(?:-->|$)|<!doctype[^>]*>?|<\/?[a-zA-Zа-яА-ЯёЁ][^<>]*>?/gi;
+  const re = /<!--[\s\S]*?(?:-->|$)|<!doctype[^>]*>?|<\/?(?:[a-zA-Zа-яА-ЯёЁ]|_{2,})[^<>]*>?/gi;
   let m;
   while ((m = re.exec(s))) {
     if (m.index > i) out += esc(s.slice(i, m.index));

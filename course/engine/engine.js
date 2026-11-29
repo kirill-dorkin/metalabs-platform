@@ -268,7 +268,7 @@ const labelOf = (s, i) => {
 const KW = 'const|let|var|function|return|if|else|true|false|null|undefined|typeof|new|for|of|in|while|do|break|continue|switch|case|default|class|this|async|await|import|export|from|try|catch|finally|throw|instanceof|type|interface|extends|implements|readonly|private|public|protected|enum|as|keyof|satisfies|unknown|any|never|void|string|number|boolean|abstract|static|get|set';
 const MT = ['console', 'log', 'warn', 'error', 'dir', 'table', 'Number', 'String', 'Boolean', 'NaN', 'Infinity', 'Math', 'round', 'floor', 'ceil', 'max', 'min', 'random', 'abs', 'pow', 'sqrt', 'trunc', 'parseInt', 'parseFloat', 'toFixed', 'isNaN', 'Array', 'Object', 'JSON',
   'document', 'window', 'querySelector', 'querySelectorAll', 'getElementById', 'textContent', 'innerHTML', 'classList', 'add', 'remove', 'toggle', 'contains', 'addEventListener', 'dataset', 'style', 'length', 'push', 'pop', 'map', 'filter', 'forEach', 'find', 'some', 'every', 'reduce', 'includes', 'from', 'closest', 'children', 'parentElement', 'tagName', 'id', 'className', 'value'].concat((L.methods || []).filter((m) => /^[A-Za-z_$][\w$]*$/.test(m))).join('|');
-const JSX_TAG = L.track === 'react' ? '<\\/?[A-Za-z][\\w.]*|\\/>|' : '';
+const JSX_TAG = L.track === 'react' ? '<\\/?[A-Za-z][\\w.]*|<\\/?(?=_{2,})|\\/>|' : ''; // <___> — пропуск вместо компонента: скобки цветом тега
 const JS_RE = new RegExp('(' + JSX_TAG + '\\/\\/.*$|"(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\'|`[^`]*`|\\b(?:' + KW + ')\\b|\\b(?:' + MT + ')\\b|\\b\\d+(?:\\.\\d+)?\\b|===|!==|\\*\\*=?|\\+\\+|--|[+\\-*/%]=|=>|>=|<=|&&|\\|\\||\\?\\?|[+\\-*/%=<>!?])', 'g');
 const KW_RE = new RegExp('^(' + KW + ')$'), MT_RE = new RegExp('^(' + MT + ')$');
 function hlJS(line) {
@@ -277,7 +277,7 @@ function hlJS(line) {
   return String(line).split(JS_RE).map((t) => {
     if (!t) return '';
     if (/^\/\//.test(t)) return tok(t, 'comment');
-    if (JSX_TAG && /^(<\/?[A-Za-z]|\/>$)/.test(t)) return tok(t, 'jsxtag');
+    if (JSX_TAG && /^(<\/?([A-Za-z]|$)|\/>$)/.test(t)) return tok(t, 'jsxtag');
     if (/^["'`]/.test(t)) return tok(t, 'string');
     if (KW_RE.test(t)) return tok(t, 'keyword');
     if (MT_RE.test(t)) return tok(t, 'method');
@@ -288,12 +288,15 @@ function hlJS(line) {
 }
 function hlHTML(line) {
   // имя тега: латиница, а в учебной записи первого урока русские слова (<заголовок>)
-  return String(line).split(/(<!--.*?-->|<!--.*$|<\/?[A-Za-zА-Яа-яЁё!][A-Za-zА-Яа-яЁё0-9]*|\/?>|[a-z-]+(?==)|"[^"]*"|=)/).map((t) => {
+  // пропуск вместо имени тега (<___>, </___> — «Заполните пропуски»): скобки — цветом тега, как у настоящего (29.11, Кирилл: «почему
+  // у меня <___ и </___ белые»); сам пропуск остаётся обычным цветом — его и надо вписать. Пропуск вместо атрибута (___="…") — тоже
+  return String(line).split(/(<!--.*?-->|<!--.*$|<\/?(?=_{2,})|<\/?[A-Za-zА-Яа-яЁё!][A-Za-zА-Яа-яЁё0-9]*|\/?>|[a-z-]+(?==)|_{2,}(?==)|"[^"]*"|=)/).map((t) => {
     if (!t) return '';
     if (/^<!--/.test(t)) return tok(t, 'comment');
-    if (/^<\/?[A-Za-zА-Яа-яЁё!]/.test(t) || /^\/?>$/.test(t)) return tok(t, 'keyword');
+    if (/^<\/?([A-Za-zА-Яа-яЁё!]|$)/.test(t) || /^\/?>$/.test(t)) return tok(t, 'keyword');
     if (/^"/.test(t)) return tok(t, 'string');
     if (t === '=') return tok(t, 'operator');
+    if (/^_+$/.test(t)) return esc(t);
     if (/^[a-z-]+$/.test(t)) return tok(t, 'method');
     return esc(t);
   }).join('');
