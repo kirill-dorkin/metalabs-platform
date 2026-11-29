@@ -8,7 +8,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 30.11: прогон шёл 19–20 минут и упирался в прежний предел 20 (GitHub останавливал его как «cancelled»); запас 10 минут
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16
