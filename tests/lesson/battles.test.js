@@ -7,6 +7,7 @@ import { startServer } from './helpers.js';
 import { compile } from '../../engine/kit/pack.js';
 import * as learn from '../../server/services/learn.js';
 import * as battles from '../../server/services/battles.js';
+import { getDb } from '../../server/db.js';
 
 const H = 3600e3;
 function testPack() {
@@ -87,6 +88,11 @@ test('дуэль за сутки: вызов, каждый играет сам, 
     assert.equal(t.duel.result, 'loss');
     assert.deepEqual(t.duel.them, { right: 4, ms: a.duel.me.ms });
     assert.equal((await battles.home(alina, now + 2 * H)).done[0].result, 'win');
+    // в карточке ученика у преподавателя: сыгранные батлы и доля верных
+    const card = await battles.ofStudent(await getDb(), ids[0], now + 2 * H);
+    assert.deepEqual({ duels: card.duels, right: card.right, suspicious: card.suspicious }, { duels: 1, right: 80, suspicious: 0 });
+    const report = (await call('GET', `/api/teacher/students/${ids[0]}/report`)).data;
+    assert.equal(report.app?.duels, 1, 'отчёт ученика для преподавателя: ' + JSON.stringify(report.app));
     // ответы батла идут в навыки, как упражнения тренировки
     const mine = (await learn.answersOf([ids[0]])).get(ids[0]);
     assert.equal(mine.filter((x) => x.item).length, battles.QUESTIONS);

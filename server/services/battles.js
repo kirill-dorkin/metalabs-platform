@@ -201,3 +201,19 @@ export async function answer(token, duelId, { item, answer: given } = {}, now = 
   const nextQ = done ? null : await question(c, db, d, { cur: cur + 1, shown_at: null }, now);
   return { ok: g.ok, right: g.right, explain: g.explain, ms, ...(nextQ ? { question: nextQ } : { duel: await finished(c, db, d, now) }) };
 }
+
+// Преподавателю в карточку ученика (30.11, «чтобы всё фиксировалось»): батлы за 30 дней, рекорд «Скорости кода»,
+// подозрительно быстрые ответы (верный ответ на вопрос с кодом быстрее секунды, вставка при наборе) — повод спросить, не наказание
+export async function ofStudent(db, studentId, now = Date.now()) {
+  const since = now - 30 * DAY_MS;
+  const plays = await db.all('SELECT p.answers, p.finished_at, d.a_id, d.b_id, d.id FROM battle_plays p JOIN battle_duels d ON d.id = p.duel_id WHERE p.student_id = ? AND p.started_at >= ?', [studentId, since]);
+  const answers = plays.flatMap((p) => parse(p.answers, []));
+  const speed = await db.all('SELECT device, MAX(wpm) AS wpm FROM speed_results WHERE student_id = ? AND counted = 1 GROUP BY device', [studentId]);
+  const pasted = Number((await db.get('SELECT COUNT(*) AS n FROM speed_results WHERE student_id = ? AND flagged = 1 AND at >= ?', [studentId, since])).n);
+  return {
+    duels: plays.filter((p) => p.finished_at != null).length,
+    right: answers.length ? Math.round((answers.filter((a) => a.ok).length / answers.length) * 100) : null,
+    speed: Object.fromEntries(speed.map((r) => [r.device, Number(r.wpm)])),
+    suspicious: answers.filter((a) => a.fast).length + pasted,
+  };
+}
