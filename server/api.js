@@ -389,6 +389,7 @@ export function createApi() {
   api.post('/me/:token/learn/rating', dbLimit('learn-rating', 30), wrap(async (req, res) => res.json(await learn.setRating(req.params.token, req.body?.on !== false))));
   // батлы (30.11, SPEC.md §7.28): дуэль за сутки с одноклассником; ответ проверяет сервер, время считает сервер
   api.get('/me/:token/battles', rateLimit(600), wrap(async (req, res) => res.json(await battles.home(req.params.token))));
+  api.get('/me/:token/battles/incoming', rateLimit(600), wrap(async (req, res) => res.json(await battles.incoming(req.params.token))));
   api.post('/me/:token/battles', dbLimit('battle-new', 30), wrap(async (req, res) => res.json(await battles.challenge(req.params.token, req.body?.opponent))));
   api.post('/me/:token/battles/:id/play', rateLimit(600), wrap(async (req, res) => res.json(await battles.play(req.params.token, req.params.id))));
   api.post('/me/:token/battles/:id/answer', dbLimit('battle-answer', 600), wrap(async (req, res) => res.json(await battles.answer(req.params.token, req.params.id, req.body || {}))));

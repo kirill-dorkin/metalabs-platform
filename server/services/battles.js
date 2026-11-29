@@ -12,6 +12,7 @@ import { getDb } from '../db.js';
 import { HttpError, parseJson as parse } from '../http.js';
 import * as kit from '../../engine/kit/index.js';
 import { ctx, answersOf } from './learn.js';
+import { studentOf } from './cabinet.js';
 
 export const QUESTIONS = 5;
 export const DAY_MS = 24 * 3600e3;
@@ -113,6 +114,14 @@ export async function home(token, now = Date.now()) {
     waiting: duels.filter((d) => d.status === 'open' && d.me?.finished),
     done: duels.filter((d) => d.status === 'done' || d.status === 'expired').slice(0, 10),
   };
+}
+
+// Лёгкое «вызовы мне» для колокольчика кабинета: без уровней группы, одним запросом
+export async function incoming(token, now = Date.now()) {
+  const st = await studentOf(token), db = await getDb();
+  const rows = await db.all(`SELECT d.id, d.a_id, d.expires_at, s.first_name, s.last_name FROM battle_duels d JOIN students s ON s.id = d.a_id
+    WHERE d.b_id = ? AND d.status = 'open' AND d.expires_at > ? AND NOT EXISTS (SELECT 1 FROM battle_plays p WHERE p.duel_id = d.id AND p.student_id = d.b_id) ORDER BY d.created_at`, [st.id, now]);
+  return rows.map((r) => ({ id: r.id, opponent: { name: shortName({ firstName: r.first_name, lastName: r.last_name }) }, expiresAt: Number(r.expires_at) }));
 }
 
 export async function challenge(token, opponentId, now = Date.now()) {

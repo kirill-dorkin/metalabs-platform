@@ -122,6 +122,7 @@ function notesOf(S) {
   if (S.live) out.push({ text: 'Урок идёт: ' + c.next.name, href: c.next.path, go: 'Подключиться' });
   else if (c.next) out.push({ text: 'Следующий урок: ' + when(c.next.at), sub: c.next.name + (c.next.title ? '. ' + c.next.title : '') });
   S.tasks.slice(0, 3).forEach((t) => out.push({ text: t.title, sub: t.sub, href: '#/tasks', go: 'К заданиям' }));
+  (S.duels || []).slice(0, 2).forEach((d) => out.push({ text: 'Вас вызвали на батл', sub: d.opponent.name + ': 5 вопросов по пройденному', href: '#/train/battle/' + d.id, go: 'Играть' })); // батлы (30.11)
   return out;
 }
 // полоса меню (docs/UX.md §5д2): слева знак, по центру разделы (у «Заданий» — сколько их), справа в одном стиле — дни подряд, уведомления, смена темы, профиль
@@ -437,7 +438,8 @@ async function load() {
   const live = c.next?.live;
   if (live) c.lessons.forEach((l) => { if (l.lessonId === c.next.lessonId) l.live = true; }); // урок идёт — его тест и домашнее задание ещё впереди
   const tasks = tasksOf(c);
-  S = { c, live, tasks, mine, seen };
+  const duels = LOOK ? [] : await get(api + '/battles/incoming').catch(() => []); // вызовы на батл — в колокольчик
+  S = { c, live, tasks, mine, seen, duels };
   render();
 }
 

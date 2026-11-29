@@ -81,11 +81,15 @@ test('дуэль за сутки: вызов, каждый играет сам, 
     assert.equal(a.duel.them, null, 'соперник ещё не играл');
     assert.equal(a.duel.result, null);
     // Тимур: видит вызов, его результат до своей игры скрыт; играет быстрее, но верных 3 — побеждает Алина (спокойный режим)
+    const inc = await battles.incoming(timur, now + H);
+    assert.deepEqual(inc.map((x) => x.opponent.name), ['Алина А.'], 'колокольчик Тимура: вызов от Алины');
+    assert.deepEqual(await battles.incoming(alina, now + H), [], 'у Алины вызовов ей нет');
     const th = await battles.home(timur, now + H);
     assert.equal(th.toPlay.length, 1);
     assert.equal(th.toPlay[0].them?.right, undefined, 'счёт Алины Тимуру не виден до его игры');
     const t = await playAll(timur, id, 3, now + H, 1000);
     assert.equal(t.duel.result, 'loss');
+    assert.deepEqual(await battles.incoming(timur, now + H), [], 'сыграл — вызов из колокольчика ушёл');
     assert.deepEqual(t.duel.them, { right: 4, ms: a.duel.me.ms });
     assert.equal((await battles.home(alina, now + 2 * H)).done[0].result, 'win');
     // в карточке ученика у преподавателя: сыгранные батлы и доля верных
