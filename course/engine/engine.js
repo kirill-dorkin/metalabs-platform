@@ -3015,7 +3015,7 @@ function cursorShow(d) {
   if (!el && !show) return;
   if (!el) {
     el = document.createElement('div'); el.id = 'tCursor'; el.className = 't-cursor'; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<svg viewBox="0 0 28 28" width="28" height="28"><path d="M5 3l18 9.5-7.6 2.1L11.6 23z"/></svg><span>Преподаватель</span>';
+    el.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 3v15l4-3.6 2.6 5.6 2.2-1-2.6-5.5H15z"/></svg><span>Преподаватель</span>'; // классическая стрелка; кончик — в точке (4,3)
     document.body.append(el);
   }
   clearTimeout(curHide);
@@ -3029,7 +3029,8 @@ function cursorLabel() {
   const b = document.getElementById('cursorToggle'); if (!b) return;
   const tip = cursorOn ? 'Скрыть курсор преподавателя' : 'Показать курсор преподавателя';
   b.setAttribute('aria-pressed', String(cursorOn)); b.setAttribute('aria-label', tip); b.dataset.tip = tip;
-  b.innerHTML = SV('<path d="M5 3l14 7.5-6 1.7L9.5 19z"/>' + (cursorOn ? '' : '<path d="M3 3l18 18"/>'));
+  b.innerHTML = SV('<path d="M7 3.5v15l4-3.6 2.6 5.6 2.2-1-2.6-5.5H18z"/>'); // классическая стрелка мыши // стрелка курсора, ровная; выключен — бледнее (класс .off)
+  b.classList.toggle('off', !cursorOn);
 }
 (() => {
   const b = document.createElement('button'); b.type = 'button'; b.id = 'cursorToggle'; b.className = 'theme-toggle cursor-toggle';
