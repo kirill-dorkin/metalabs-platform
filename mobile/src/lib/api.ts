@@ -5,7 +5,8 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-export const SITE = 'https://metalabs-platform.vercel.app';
+// сервер: сайт школы; для просмотра с ноутбука до выкладки — EXPO_PUBLIC_SITE=http://<адрес ноутбука>:3300 npx expo start
+export const SITE = (process.env.EXPO_PUBLIC_SITE || 'https://metalabs-platform.vercel.app').replace(/\/$/, '');
 // свой ли адрес: сравнение источника целиком (схема, домен, порт), а не начала строки — «…vercel.app.evil.com» не наш
 export const ORIGIN = new URL(SITE).origin;
 export const isOurs = (u: string) => { try { return new URL(u).origin === ORIGIN; } catch { return false; } };
