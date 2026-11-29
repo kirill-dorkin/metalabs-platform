@@ -5,6 +5,7 @@
 // на компьютере — первой в правой панели. Дела, прогресс (только свой, без сравнения с другими: docs/TZ.md [24]) и профиль — на одном листе.
 // Родитель ученика до 18 лет открывает ту же ссылку.
 import { esc } from '/app/core.js';
+import { LEAVE, LEAVE_SELF } from '/app/validate.js';
 import { attCell, pollCell, selfCell, practiceCell, testCell, signalsCell, CSS } from '/app/summary.js';
 import { GOALS, goalOf, pickHtml, PICK_CSS } from '/app/goals.js';
 import { stop, leftOf } from '/me/path.js';
@@ -414,6 +415,7 @@ async function load() {
   let c;
   try { c = await get(api + '/cabinet' + (LOOK ? '?look=1' : '')); } catch (e) { app.classList.remove('me-in'); app.innerHTML = top() + `<div class="callout red" role="alert">${esc(e.message)}</div>`; return; }
   document.title = c.student.name + ' · MetaLabs';
+  if (c.left && !c.left.answered && !later) return exitPage(c);
   kind = c.student.goalKind || 'house';
   const mine = c.house.stage;
   // стройка проигрывается с этапа, который ученик видел в прошлый раз (в первый раз — с пустого участка)
@@ -425,6 +427,34 @@ async function load() {
   const tasks = tasksOf(c);
   S = { c, live, tasks, mine, seen };
   render();
+}
+
+// Ученик ушёл из группы (29.11): кабинет сначала спрашивает, почему. Ответ видит преподаватель в карточке ученика.
+// «Не сейчас» — обычный кабинет до перезагрузки страницы: вопрос не держит ученика взаперти
+let later = false;
+function exitPage(c) {
+  app.classList.remove('me-in');
+  app.innerHTML = top(c.student.name) + `<form class="me-card me-exit" id="exitForm" novalidate>
+    <h1 class="me-h1">Почему вы перестали учиться?</h1>
+    <p>Вы больше не в группе ${esc(c.student.group)}. Расскажите честно, что помешало: это прочитает школа и поможет нам стать лучше.</p>
+    <div class="lv-list">${LEAVE_SELF.map((k) => `<label class="check-row"><input type="radio" name="reason" value="${k}"><span>${esc(k === 'hard' ? 'Сложно, не успевал(а)' : k === 'quality' ? 'Не устроило обучение' : LEAVE[k])}</span></label>`).join('')}</div>
+    <label class="field" style="margin-top:14px"><span>Что нам стоило сделать иначе?</span><textarea class="input" name="note" rows="3" maxlength="500"></textarea></label>
+    <p class="me-exit-msg" aria-live="polite"></p>
+    <button class="action">Отправить</button> <button type="button" class="me-link" id="exitLater">Не сейчас</button>
+  </form>`;
+  const f = document.getElementById('exitForm'), msg = f.querySelector('[aria-live]');
+  document.getElementById('exitLater').onclick = () => { later = true; load(); };
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!f.reason.value) { msg.textContent = 'Выберите причину'; return; }
+    if (f.reason.value === 'other' && !f.note.value.trim()) { msg.textContent = 'Напишите причину в поле ниже'; f.note.focus(); return; }
+    const btn = f.querySelector('button:not([type])'); btn.disabled = true;
+    const res = await post('/exit', { reason: f.reason.value, note: f.note.value }).catch(() => null);
+    const x = res ? await res.json().catch(() => ({})) : {};
+    if (!res || !res.ok) { btn.disabled = false; msg.textContent = x.error || 'Нет связи: попробуйте ещё раз'; return; }
+    f.innerHTML = '<h1 class="me-h1">Спасибо!</h1><p>Ответ получен. Если захотите вернуться, напишите в школу.</p><button type="button" class="action secondary" id="exitOpen">Открыть кабинет</button>';
+    document.getElementById('exitOpen').onclick = () => { later = true; load(); };
+  };
 }
 
 // раздел рисуется из уже полученных данных: переход по меню не ходит на сервер

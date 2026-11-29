@@ -198,6 +198,30 @@ export function checkEnroll(input = {}, { hint = '', now = new Date() } = {}) {
     else if (v.phone && pp.digits === v.phone) errors.parentPhone = 'Номер родителя совпадает с вашим. Если своего WhatsApp у вас нет — отметьте «У меня нет своего WhatsApp».';
     else v.parentPhone = pp.digits;
   }
+  // зачем учится и почему MetaLabs (29.11, Кирилл: «обязательно в начале спрашивать»)
+  v.aim = AIMS[input.aim] ? input.aim : '';
+  if (!v.aim) errors.aim = 'Выберите главную цель.';
+  v.chose = [...new Set([].concat(input.chose || []))].filter((k) => CHOSE[k]);
+  if (!v.chose.length) errors.chose = 'Отметьте, почему выбрали MetaLabs. Можно несколько.';
+  v.choseNote = v.chose.includes('other') ? String(input.choseNote ?? '').replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+  if (v.chose.includes('other') && !v.choseNote) errors.chose = 'Напишите, что именно, в поле «Другое».';
   if (!input.consent) errors.consent = 'Нужно согласие — без него анкету не сохранить.';
   return { value: v, errors, warnings, minor };
+}
+
+// Ответы анкеты и причины ухода: код → как показать. Порядок ключей — порядок на экране.
+export const AIMS = { job: 'Трудоустройство', own: 'Свои разработки', switch: 'Смена деятельности', self: 'Интерес и саморазвитие' };
+export const CHOSE = { program: 'Программа обучения', terms: 'Условия обучения', intern: 'Стажировочная программа', reputation: 'Рекомендации и репутация', other: 'Другое' };
+// почему ушёл: первые семь спрашиваем и у самого ученика; moved, mistake, silent знает только преподаватель
+export const LEAVE = {
+  time: 'Нет времени', money: 'Дорого, нет денег', hard: 'Сложно, не успевает', expect: 'Не то, что ожидал(а)', quality: 'Не устроило обучение',
+  life: 'Переезд, здоровье, семья', silent: 'Не выходит на связь', moved: 'Перешёл(ла) в другую группу', mistake: 'Добавлен(а) по ошибке', other: 'Другое',
+};
+export const LEAVE_SELF = ['time', 'money', 'hard', 'expect', 'quality', 'life', 'other'];
+// причина ухода: код из LEAVE (или только из LEAVE_SELF — от самого ученика) и пояснение; «Другое» без пояснения — ошибка
+export function checkLeave(input = {}, { self = false } = {}) {
+  const reason = (self ? LEAVE_SELF.includes(input.reason) : LEAVE[input.reason]) ? input.reason : '';
+  const note = String(input.note ?? '').replace(/\s+/g, ' ').trim().slice(0, 500);
+  const error = !reason ? 'Выберите причину.' : reason === 'other' && !note ? 'Напишите причину в поле ниже.' : '';
+  return { reason, note, error };
 }

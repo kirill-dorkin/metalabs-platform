@@ -14,6 +14,7 @@ import * as scope from '../scope.js';
 import { HttpError } from '../http.js';
 import { limit, clear, exhausted } from '../limits.js';
 import { capitalize, nameKey } from './lesson.js';
+import { checkLeave } from '../../web/app/validate.js';
 
 const MAX_STUDENTS = 80;
 export const MODES = { class: 'очно', online: 'онлайн' };
@@ -60,6 +61,9 @@ const studentView = (r, devices = 0) => ({
   pin: r.pin, devices, createdAt: Number(r.created_at) || 0, joinedAt: Number(r.joined_at) || 0,
   // из анкеты ученика (только для преподавателя): WhatsApp, дата рождения, родитель
   phone: r.phone || '', birthDate: r.birth_date || '', parentName: r.parent_name || '', parentPhone: r.parent_phone || '', enrolledAt: Number(r.enrolled_at) || 0,
+  aim: r.aim || '', chose: r.chose ? r.chose.split(',') : [], choseNote: r.chose_note || '',
+  // почему ушёл: со слов преподавателя (left*) и самого ученика (exit*)
+  leftReason: r.left_reason || '', leftNote: r.left_note || '', leftAt: Number(r.left_at) || 0, exitReason: r.exit_reason || '', exitNote: r.exit_note || '', exitAt: Number(r.exit_at) || 0,
   // «Нужно внимание»: заметка преподавателя и «не беспокоить до»
   careNote: r.care_note || '', careUntil: Number(r.care_until) || 0, careAt: Number(r.care_at) || 0,
 });
@@ -255,7 +259,7 @@ export async function setCare(studentId, { note, until } = {}) {
   return studentView(await db.get('SELECT * FROM students WHERE id = ?', [r.id]));
 }
 
-export async function updateStudent(studentId, { lastName, firstName, middleName, mode, archived, newCode, resetDevices }) {
+export async function updateStudent(studentId, { lastName, firstName, middleName, mode, archived, newCode, resetDevices, leftReason, leftNote }, now = Date.now()) {
   const db = await getDb();
   const r = await db.get('SELECT * FROM students WHERE id = ?', [String(studentId)]);
   if (!r) throw new HttpError(404, 'Ученик не найден');
@@ -270,13 +274,20 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
   if (clash) throw new HttpError(409, 'В группе уже есть ученик с такими фамилией и именем', { field: 'lastName' });
   const m = mode === undefined ? r.study_mode : mode === 'online' ? 'online' : 'class';
   const a = archived === undefined ? Number(r.archived) : archived ? 1 : 0;
+  // убрать из группы — только с причиной (29.11, Кирилл: «почему ушёл, обязательно узнавать»); у убранного её можно поправить; вернули — причины нет
+  let left = a ? { reason: r.left_reason, note: r.left_note, at: r.left_at } : { reason: null, note: null, at: null };
+  if (a && (!Number(r.archived) || leftReason !== undefined)) {
+    const L = checkLeave({ reason: leftReason, note: leftNote });
+    if (L.error) throw new HttpError(400, L.error, { field: 'leftReason' });
+    left = { reason: L.reason, note: L.note || null, at: Number(r.archived) ? r.left_at || now : now };
+  }
   let pin = r.pin;
   if (newCode) {
     const taken = new Set((await db.all('SELECT pin FROM students WHERE group_id = ?', [r.group_id])).map((x) => x.pin));
     do pin = newPin(); while (taken.has(pin));
   }
-  await db.run('UPDATE students SET last_name = ?, first_name = ?, middle_name = ?, full_name = ?, name_key = ?, study_mode = ?, archived = ?, pin = ? WHERE id = ?',
-    [p.lastName, p.firstName, p.middleName || null, full, nameKey(full), m, a, pin, r.id]);
+  await db.run('UPDATE students SET last_name = ?, first_name = ?, middle_name = ?, full_name = ?, name_key = ?, study_mode = ?, archived = ?, pin = ?, left_reason = ?, left_note = ?, left_at = ? WHERE id = ?',
+    [p.lastName, p.firstName, p.middleName || null, full, nameKey(full), m, a, pin, left.reason, left.note, left.at, r.id]);
   // новый код или «сбросить устройства» — привязанные телефоны снова спросят код; убранный из группы — тоже отвязывается
   if (newCode || resetDevices || a) await forgetDevices(r.id);
   forget(r.group_id);
@@ -427,4 +438,27 @@ export async function setTeacher(id, teacherId) {
 }
 export async function idsOfTeacher(staffId) {
   return (await (await getDb()).all('SELECT id FROM study_groups WHERE teacher_id = ?', [String(staffId)])).map((r) => r.id);
+}
+
+// ───────── Почему пришли и почему ушли (29.11): по всем группам, которые видит этот сотрудник (server/scope.js), в том числе в архиве.
+// Счёт по каждому ответу и слова учеников и преподавателей («Другое», пояснения), свежие сверху
+export async function feedback() {
+  const db = await getDb();
+  const rows = (await db.all('SELECT id, group_id, full_name, archived, aim, chose, chose_note, left_reason, left_note, left_at, exit_reason, exit_note, exit_at FROM students'))
+    .filter((r) => scope.allowed(r.group_id));
+  const count = (list) => list.reduce((m, k) => ((m[k] = (m[k] || 0) + 1), m), {});
+  const left = rows.filter((r) => Number(r.archived) && r.left_reason);
+  const words = [
+    ...rows.filter((r) => r.chose_note).map((r) => ({ kind: 'chose', text: r.chose_note, at: 0 })),
+    ...left.filter((r) => r.left_note).map((r) => ({ kind: 'left', reason: r.left_reason, text: r.left_note, at: Number(r.left_at) || 0 })),
+    ...rows.filter((r) => r.exit_note).map((r) => ({ kind: 'exit', reason: r.exit_reason, text: r.exit_note, at: Number(r.exit_at) || 0 })),
+  ].sort((a, b) => b.at - a.at);
+  return {
+    answered: rows.filter((r) => r.aim).length,
+    aim: count(rows.map((r) => r.aim).filter(Boolean)),
+    chose: count(rows.flatMap((r) => (r.chose ? r.chose.split(',') : []))),
+    left: count(left.map((r) => r.left_reason)), leftTotal: left.length,
+    exit: count(rows.map((r) => r.exit_reason).filter(Boolean)), asked: left.filter((r) => !['moved', 'mistake'].includes(r.left_reason)).length,
+    words: words.slice(0, 60),
+  };
 }

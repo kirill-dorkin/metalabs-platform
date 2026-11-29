@@ -134,6 +134,15 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .check-row { display: flex; gap: 11px; align-items: flex-start; line-height: 1.55; font-size: 14px; color: var(--muted); cursor: pointer; }
 .check-row input { accent-color: var(--lime); width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
 .check-row:has(input:checked) { color: var(--text); }
+/* «Почему уходит?» у преподавателя (web/teacher/groups.js leaveDialog) и «почему пришёл / ушёл» в карточке ученика */
+.lv-list { display: grid; gap: 2px; }
+.lv-list .check-row { min-height: 40px; align-items: center; color: var(--text); }
+.lv-list .check-row input { margin-top: 0; }
+.why-card p { margin: 0; line-height: 1.6; }
+.why-card p + p { margin-top: 6px; }
+.why-sum p { margin: 12px 0 0; line-height: 1.6; }
+.why-words { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; }
+.why-words li span { display: block; }
 
 /* ── Карточки, плашки, выноски */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px; min-width: 0; }

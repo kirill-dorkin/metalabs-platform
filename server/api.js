@@ -333,6 +333,7 @@ export function createApi() {
   api.post('/enter/code', dbLimit('enter-code', 120), wrap(async (req, res) => res.json(await enter.byCode(req.body || {}, clientIp(req)))));
   api.get('/me/:token/cabinet', rateLimit(600), wrap(async (req, res) => res.json(await cabinet.cabinet(req.params.token, Date.now(), { visit: req.query.look !== '1' }))));
   api.post('/me/:token/goal', dbLimit('goal', 30), wrap(async (req, res) => res.json(await cabinet.setGoal(req.params.token, req.body?.goal, req.body?.kind))));
+  api.post('/me/:token/exit', dbLimit('exit', 10), wrap(async (req, res) => res.json(await cabinet.exitReason(req.params.token, req.body || {}))));
   api.post('/me/:token/excuse', dbLimit('excuse', 10), wrap(async (req, res) => res.json(await cabinet.excuse(req.params.token, req.body?.reason, clientIp(req), req.body?.device))));
   api.post('/me/:token/practice/:track/:n/:part', dbLimit('practice', 120),
     express.raw({ type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], limit: '4mb' }),
@@ -566,6 +567,7 @@ export function createApi() {
       attention: an.attention.map((x) => ({ studentId: x.studentId, reasons: x.reasons })) };
   })))));
   T.get('/todo', wrap(async (req, res) => res.json(await todo.list()))); // «Дела» на «Сегодня» — по всем группам
+  T.get('/feedback', wrap(async (req, res) => res.json(await groups.feedback()))); // «Ученики»: почему пришли и почему ушли
   // пробный урок (28.11, docs/UX.md §5з22): «Провести» — показ презентации ml-free с трансляцией; кто пришёл; «О себе» для слайда знакомства
   T.post('/trial', wrap(async (req, res) => res.json(await trials.start(req.user))));
   T.get('/trials', wrap(async (req, res) => res.json(await trials.shows(req.user))));

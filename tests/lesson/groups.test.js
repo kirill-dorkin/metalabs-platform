@@ -123,7 +123,7 @@ test('ученики: формат обучения, правка ФИО, арх
     assert.equal((await call('POST', '/api/exam/join', { code: s.code, pin: fresh.pin, device: 'brute' })).status, 429);
 
     // убрать в архив — пропадает из группы, вернуть — без дубля
-    await call('PATCH', `/api/teacher/students/${kim.id}`, { archived: true });
+    await call('PATCH', `/api/teacher/students/${kim.id}`, { archived: true, leftReason: "time" });
     g = (await call('GET', `/api/teacher/groups/${g.id}/students`)).data;
     assert.deepEqual([g.count, g.archivedStudents.length], [1, 1]);
     await call('POST', `/api/teacher/groups/${g.id}/students`, { students: 'Ким Виктор' });

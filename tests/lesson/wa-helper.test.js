@@ -34,7 +34,7 @@ test('помощник рассылки: очередь, отправка с о�
     // очередь «не отправлено» теперь пустая; «напомнить» — тем, кто не заполнил
     assert.equal((await call('GET', `/api/teacher/groups/${g.id}/invites/queue?what=send`)).data.items.length, 0);
     const t = inv[0].token;
-    const ok = { lastName: 'Табалдиева', firstName: 'Нагима', middleName: 'Асановна', mode: 'online', birth: '01.02.2004', phone: '+996703861438', consent: true, device: 'x' };
+    const ok = { lastName: 'Табалдиева', firstName: 'Нагима', middleName: 'Асановна', mode: 'online', birth: '01.02.2004', phone: '+996703861438', consent: true, aim: 'job', chose: ['program'], device: 'x' };
     assert.equal((await call('POST', `/api/anketa/${t}`, ok)).status, 200);
     const r = (await call('GET', `/api/teacher/groups/${g.id}/invites/queue?what=remind`)).data;
     assert.equal(r.items.length, 2, 'заполнившей не напоминаем'); assert.match(r.items[0].text, /напоминаю про анкету/);
@@ -78,7 +78,7 @@ test('рассылка «в одно нажатие»: пароль → груп
     const inv = (await call('GET', `/api/teacher/groups/${g17.id}/invites`)).data;
     assert.ok(inv.every((i) => i.sentAt), 'отмечены отправленными');
     // ученица заполнила анкету — в итоге «заполнили 1»
-    await call('POST', `/api/anketa/${inv[0].token}`, { lastName: 'Табалдиева', firstName: 'Нагима', middleName: 'Асановна', mode: 'online', birth: '01.02.2004', phone: '+996703861438', consent: true, device: 'x' });
+    await call('POST', `/api/anketa/${inv[0].token}`, { lastName: 'Табалдиева', firstName: 'Нагима', middleName: 'Асановна', mode: 'online', birth: '01.02.2004', phone: '+996703861438', consent: true, aim: 'job', chose: ['program'], device: 'x' });
     // второй запуск: новых нет — напоминание только не заполнившим (4 из 5), ссылки не дублируются
     const r2 = await auto(env);
     assert.equal(r2.code, 0, r2.out);

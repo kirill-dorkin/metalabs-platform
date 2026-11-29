@@ -12,13 +12,14 @@ import { program, passedLinks, lessonName, lessonTitle } from './program.js';
 const topic = (id) => lessonTitle(id).replace(/^.*?#\d+\.\s*/, ''); // по «#N.», а не по первой точке: у «Node.js #1. …» точка есть в самом названии
 import { personalReport } from './summary.js';
 import { excuse as excuseFor } from './attendance.js';
+import { checkLeave } from '../../web/app/validate.js';
 import { houseOf, incomeOf, KINDS } from './house.js';
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
 export async function studentOf(token) {
   if (!TOKEN_RE.test(String(token || ''))) throw new HttpError(404, 'Ссылка не найдена');
-  const r = await (await getDb()).get('SELECT id, group_id, first_name, pin, goal, goal_kind, house_stage, visit_day, visit_streak FROM students WHERE report_token = ?', [String(token)]);
+  const r = await (await getDb()).get('SELECT id, group_id, first_name, pin, goal, goal_kind, house_stage, visit_day, visit_streak, archived, exit_at FROM students WHERE report_token = ?', [String(token)]);
   if (!r) throw new HttpError(404, 'Ссылка не найдена — попросите у преподавателя новую');
   return r;
 }
@@ -80,6 +81,8 @@ export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
     };
   }));
   return {
+    // убран из группы (29.11): кабинет сначала спрашивает, почему ушёл; ответил — обычный кабинет
+    left: Number(st.archived) ? { answered: !!Number(st.exit_at) } : null,
     student: { name: rep.name, firstName: st.first_name, group: rep.group, mode: rep.mode, schedule: group.schedule, goal: st.goal || '', goalKind: kindOf(st) },
     house: { stage, of: house.of, lessonsDone: p.done, lessonsTotal: p.total }, income: incomeOf(p), streak: await streakOf(st, now, visit),
     // блоки курса — остановки на пути к цели (docs/UX.md §5а2): по tracks кабинет раскладывает уроки по блокам, ступень заработка блока — income.rungs[].block
@@ -94,6 +97,17 @@ export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
     // ближайшее тестирование группы (SPEC.md §7.25): на главной одно дело «Подготовиться»; learn.js подключён по месту — он сам берёт studentOf отсюда
     testing: await import('./learn.js').then((m) => m.testingSoon(token, now)).catch(() => null),
   };
+}
+
+// Ушедший ученик: почему ушёл, своими словами (29.11, Кирилл: «отзывы LMS надо, чтобы собирала»). Ответить можно один раз
+export async function exitReason(token, body = {}, now = Date.now()) {
+  const st = await studentOf(token);
+  if (!Number(st.archived)) throw new HttpError(409, 'Вы учитесь в группе: этот вопрос для тех, кто ушёл');
+  if (Number(st.exit_at)) return { ok: true };
+  const L = checkLeave(body, { self: true });
+  if (L.error) throw new HttpError(400, L.error, { field: 'reason' });
+  await (await getDb()).run('UPDATE students SET exit_reason = ?, exit_note = ?, exit_at = ? WHERE id = ?', [L.reason, L.note || null, now, st.id]);
+  return { ok: true };
 }
 
 // «Не смогу быть» на следующий урок группы — та же отметка, что со страницы урока (учитель видит причину)

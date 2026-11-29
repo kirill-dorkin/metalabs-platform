@@ -1,11 +1,13 @@
 // Анкета ученика по личной ссылке из WhatsApp (server/services/enroll.js). Проверка — те же правила, что на сервере.
 import { api, esc, store, deviceId } from '/app/core.js';
-import { checkEnroll, cleanNameInput, normalizePhone, formatPhone, parseBirth } from '/app/validate.js';
+import { checkEnroll, cleanNameInput, normalizePhone, formatPhone, parseBirth, AIMS, CHOSE } from '/app/validate.js';
 
 const app = document.getElementById('app');
 const key = new URLSearchParams(location.search).get('k') || '';
 const DRAFT = 'mlp_anketa:' + key;
 const MODE = { class: 'В классе (очно)', online: 'Онлайн' };
+// пояснения к целям (подпись под кнопкой); сами названия — в validate.js, их видит и преподаватель
+const AIM_HINT = { job: 'найти работу в IT', own: 'делать свои сайты и приложения', switch: 'перейти в IT из другой сферы', self: 'для себя, интересно' };
 let info = null;
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -37,6 +39,8 @@ function done() {
       <div><span>Дата рождения</span><b>${esc(d.birth.split('-').reverse().join('.'))}${age !== null ? ` (${age} ${plural(age, 'год', 'года', 'лет')})` : ''}</b></div>
       <div><span>WhatsApp</span><b>${d.phone ? esc(formatPhone(d.phone)) : 'своего нет'}</b></div>
       ${d.parentPhone ? `<div><span>Родитель</span><b>${esc(d.parentName)}, ${esc(formatPhone(d.parentPhone))}</b></div>` : ''}
+      ${d.aim ? `<div><span>Цель</span><b>${esc(AIMS[d.aim])}</b></div>` : ''}
+      ${d.chose.length ? `<div><span>Почему MetaLabs</span><b>${esc(d.chose.map((k) => (k === 'other' && d.choseNote ? d.choseNote : CHOSE[k])).join(', '))}</b></div>` : ''}
     </div>
     <button type="button" class="action ghost" id="edit">Исправить данные</button>
     <p class="ak-note" style="margin-top:18px">Ссылка личная — не пересылайте её. Исправить данные можно по ней же; код не изменится.</p>
@@ -78,6 +82,15 @@ function form(prev) {
           <label class="field"><span>WhatsApp родителя</span><input class="input" name="parentPhone" type="tel" inputmode="tel" value="${val('parentPhone')}" placeholder="+996 555 123 456"><small class="field-error" data-err="parentPhone"></small></label>
         </div>
       </fieldset>
+      <fieldset><legend>Зачем учитесь</legend>
+        <div class="ak-modes" id="aims">${Object.entries(AIMS).map(([k, t]) => `<label class="ak-mode"><input type="radio" name="aim" value="${k}" ${d.aim === k ? 'checked' : ''}><b>${esc(t)}</b><small>${esc(AIM_HINT[k])}</small></label>`).join('')}</div>
+        <small class="field-error" data-err="aim"></small>
+      </fieldset>
+      <fieldset id="chose"><legend>Почему выбрали MetaLabs <i>можно несколько</i></legend>
+        <div class="ak-checks">${Object.entries(CHOSE).map(([k, t]) => `<label class="check-row"><input type="checkbox" name="chose" value="${k}" ${(d.chose || []).includes(k) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>
+        <label class="field hidden" id="choseNoteField" style="margin-top:12px"><span>Что именно</span><input class="input" name="choseNote" maxlength="200" value="${val('choseNote')}" placeholder="Например: друг посоветовал"></label>
+        <small class="field-error" data-err="chose"></small>
+      </fieldset>
       <label class="check-row ak-block" id="consentRow"><input type="checkbox" name="consent" ${prev ? 'checked' : ''}><span>Согласен(на) на обработку моих данных в MetaLabs — для учёта посещаемости и успеваемости, аналитики обучения и связи со мной.</span></label>
       <small class="field-error" data-err="consent"></small>
       <div id="msg"></div>
@@ -89,22 +102,24 @@ function form(prev) {
   const touched = new Set();
   const data = () => ({
     lastName: f.lastName.value, firstName: f.firstName.value, middleName: f.middleName.value, birth: f.birth.value,
-    mode: f.mode.value, phone: f.phone.value, noPhone: f.noPhone.checked, parentName: f.parentName.value, parentPhone: f.parentPhone.value, consent: f.consent.checked,
+    mode: f.mode.value, aim: f.aim.value, chose: [...f.querySelectorAll('[name=chose]:checked')].map((x) => x.value), choseNote: f.choseNote.value, phone: f.phone.value, noPhone: f.noPhone.checked, parentName: f.parentName.value, parentPhone: f.parentPhone.value, consent: f.consent.checked,
   });
   const setErr = (k, msg) => {
     const el = f.querySelector(`[data-err="${k}"]`);
     if (el) { el.textContent = msg || ''; el.classList.toggle('show', !!msg); }
-    if (k === 'mode') document.getElementById('modes').classList.toggle('invalid', !!msg);
+    if (k === 'mode' || k === 'aim') document.getElementById(k === 'mode' ? 'modes' : 'aims').classList.toggle('invalid', !!msg);
+    else if (k === 'chose') f.choseNote.classList.toggle('invalid', !!msg && f.querySelector('[name=chose][value=other]').checked);
     else if (f[k] && f[k].classList) f[k].classList.toggle('invalid', !!msg);
   };
   // показываем ошибку поля, когда из него ушли (или после «Отправить»), — не во время набора
   const check = (all = false) => {
     const r = checkEnroll(data(), { hint: info.hint });
-    for (const k of ['lastName', 'firstName', 'middleName', 'birth', 'mode', 'phone', 'parentName', 'parentPhone', 'consent']) setErr(k, all || touched.has(k) ? r.errors[k] : '');
+    for (const k of ['lastName', 'firstName', 'middleName', 'birth', 'mode', 'phone', 'parentName', 'parentPhone', 'aim', 'chose', 'consent']) setErr(k, all || touched.has(k === 'chose' && f.querySelector('[name=chose][value=other]').checked ? 'choseNote' : k) ? r.errors[k] : ''); // «Другое»: ошибку про пустое поле — когда из поля ушли
     const b = parseBirth(f.birth.value);
     const minor = !b.error && b.age < 18;
     document.getElementById('age').textContent = b.error ? '' : `${b.age} ${plural(b.age, 'год', 'года', 'лет')}`;
     document.getElementById('parent').classList.toggle('hidden', !minor);
+    document.getElementById('choseNoteField').classList.toggle('hidden', !f.querySelector('[name=chose][value=other]').checked);
     document.getElementById('noPhoneRow').classList.toggle('hidden', !minor);
     if (!minor && f.noPhone.checked) f.noPhone.checked = false;
     f.phone.disabled = minor && f.noPhone.checked;
@@ -131,7 +146,7 @@ function form(prev) {
     const first = Object.keys(r.errors)[0];
     if (first) {
       msg.innerHTML = `<div class="ak-err">Проверьте: ${esc(r.errors[first])}</div>`;
-      (first === 'mode' ? f.querySelector('[name=mode]') : f[first])?.focus?.();
+      (first === 'mode' || first === 'aim' ? f.querySelector(`[name=${first}]`) : first === 'chose' ? (f.querySelector('[name=chose][value=other]').checked ? f.choseNote : f.querySelector('[name=chose]')) : f[first])?.focus?.();
       f.querySelector(`[data-err="${first}"]`)?.closest('.field, fieldset, .check-row')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return;
     }

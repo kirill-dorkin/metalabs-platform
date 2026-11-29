@@ -211,7 +211,8 @@ export async function studentReport(studentId, now = Date.now()) {
   const lessons = journal.columns.map((c) => ({ id: c.id, title: c.exam ? c.title : program.lessonName(c.id), exam: !!c.exam, cell: row.cells[c.id] || null }));
   const per = att.perStudent[key] || null;
   const out = {
-    student: { id: st.id, fullName: st.fullName, mode: st.mode, archived: st.archived, devices: st.devices || 0, phone: st.phone || '', parentPhone: st.parentPhone || '' },
+    student: { id: st.id, fullName: st.fullName, mode: st.mode, archived: st.archived, devices: st.devices || 0, phone: st.phone || '', parentPhone: st.parentPhone || '',
+      aim: st.aim, chose: st.chose, choseNote: st.choseNote, leftReason: st.leftReason, leftNote: st.leftNote, leftAt: st.leftAt, exitReason: st.exitReason, exitNote: st.exitNote, exitAt: st.exitAt },
     group: { id: group.id, title: group.title },
     attendance: { summary: per, meetings },
     lessons, passed: row.passed, lessonsTotal: row.lessons, avg: row.avg, passPercent: journal.passPercent,

@@ -58,7 +58,7 @@ test('урок группы со списком (анкета не у всех):
 
     // Данияр заполняет анкету на этом же телефоне — урок, где он был гостем, теперь его
     const tok = created.invites.find((x) => x.name === 'Данияр').token;
-    const sub = await pub('POST', `/api/anketa/${tok}`, { lastName: 'Усенов', firstName: 'Данияр', middleName: 'Асанович', mode: 'class', birth: '01.02.2005', phone: '+996 704 932 742', consent: true, device: 'd-dan' });
+    const sub = await pub('POST', `/api/anketa/${tok}`, { lastName: 'Усенов', firstName: 'Данияр', middleName: 'Асанович', mode: 'class', birth: '01.02.2005', phone: '+996 704 932 742', consent: true, aim: 'job', chose: ['program'], device: 'd-dan' });
     assert.equal(sub.status, 200, JSON.stringify(sub.data));
     const after = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data[0];
     const dan = after.students.find((s) => s.name.startsWith('Усенов Данияр'));

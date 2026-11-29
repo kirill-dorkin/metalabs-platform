@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import { getDb } from '../db.js';
 import { reportLink } from './summary.js';
 import { HttpError } from '../http.js';
-import { checkEnroll, normalizePhone, formatPhone } from '../../web/app/validate.js';
+import { checkEnroll, normalizePhone, formatPhone, AIMS, CHOSE } from '../../web/app/validate.js';
 import * as groups from './groups.js';
 import { nameKey } from './lesson.js';
 
@@ -129,6 +129,7 @@ async function groupOf(db, groupId) {
 const filled = (st) => ({
   lastName: st.last_name, firstName: st.first_name, middleName: st.middle_name || '', mode: st.study_mode === 'online' ? 'online' : 'class',
   birth: st.birth_date || '', phone: st.phone || '', noPhone: !st.phone, parentName: st.parent_name || '', parentPhone: st.parent_phone || '',
+  aim: st.aim || '', chose: st.chose ? st.chose.split(',') : [], choseNote: st.chose_note || '',
 });
 
 // Ученик: что показать по ссылке (заполнена — его данные и код)
@@ -165,20 +166,20 @@ export async function submit(token, body = {}, { device = '' } = {}, now = Date.
     if (owner || st) throw new HttpError(409, `В группе уже есть ученик «${same.full_name}». Если это вы — напишите преподавателю.`, { field: 'lastName' });
     st = same;
   }
-  const cols = [v.lastName, v.firstName, v.middleName || null, full, key, v.mode, v.phone || null, v.birth, v.parentName || null, v.parentPhone || null];
+  const cols = [v.lastName, v.firstName, v.middleName || null, full, key, v.mode, v.phone || null, v.birth, v.parentName || null, v.parentPhone || null, v.aim, v.chose.join(','), v.choseNote || null];
   const dev = String(device || '').trim().slice(0, 80);
   // ученик, анкета и телефон — целиком или никак (28.11): сбой посередине оставлял ученика без привязанной анкеты
   st = await db.tx(async () => {
     if (st) {
       await db.run(`UPDATE students SET last_name = ?, first_name = ?, middle_name = ?, full_name = ?, name_key = ?, study_mode = ?, phone = ?, birth_date = ?, parent_name = ?, parent_phone = ?,
-        archived = 0, enrolled_at = COALESCE(enrolled_at, ?) WHERE id = ?`, [...cols, now, st.id]);
+        aim = ?, chose = ?, chose_note = ?, archived = 0, enrolled_at = COALESCE(enrolled_at, ?) WHERE id = ?`, [...cols, now, st.id]);
     } else {
       if (g.count >= 80) throw new HttpError(400, 'В группе уже 80 учеников — напишите преподавателю');
       const taken = new Set((await db.all('SELECT pin FROM students WHERE group_id = ?', [g.id])).map((x) => x.pin));
       let pin; do pin = groups.newPin(); while (taken.has(pin));
       const id = groups.uid();
-      await db.run(`INSERT INTO students (id, group_id, last_name, first_name, middle_name, full_name, name_key, study_mode, phone, birth_date, parent_name, parent_phone, archived, created_at, pin, enrolled_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`, [id, g.id, ...cols, now, pin, now]);
+      await db.run(`INSERT INTO students (id, group_id, last_name, first_name, middle_name, full_name, name_key, study_mode, phone, birth_date, parent_name, parent_phone, aim, chose, chose_note, archived, created_at, pin, enrolled_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`, [id, g.id, ...cols, now, pin, now]);
       st = { id, group_id: g.id };
     }
     await db.run('UPDATE enroll_invites SET student_id = ?, done_at = COALESCE(done_at, ?), updated_at = ? WHERE token = ?', [st.id, now, now, r.token]);
@@ -195,6 +196,9 @@ export async function submit(token, body = {}, { device = '' } = {}, now = Date.
   return open(r.token, now);
 }
 
+// «Программа обучения, Другое: друг посоветовал»
+export const choseText = (s) => s.chose.map((k) => (k === 'other' && s.choseNote ? 'Другое: ' + s.choseNote : CHOSE[k])).filter(Boolean).join(', ');
+
 // CSV для преподавателя: всё из анкет группы
 export async function csv(groupId) {
   const g = await groups.get(groupId, { withArchived: true });
@@ -202,10 +206,10 @@ export async function csv(groupId) {
   const byStudent = Object.fromEntries(inv.filter((x) => x.student).map((x) => [x.student.id, x]));
   const row = (cells) => cells.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(';');
   const age = (iso) => { if (!iso) return ''; const [y, m, d] = iso.split('-').map(Number), n = new Date(); return n.getFullYear() - y - (n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < d) ? 1 : 0); };
-  const lines = [row(['Фамилия, имя, отчество', 'Формат обучения', 'Дата рождения', 'Возраст', 'WhatsApp', 'Родитель', 'WhatsApp родителя', 'Код ученика', 'В контактах', 'Анкета'])];
+  const lines = [row(['Фамилия, имя, отчество', 'Формат обучения', 'Дата рождения', 'Возраст', 'WhatsApp', 'Родитель', 'WhatsApp родителя', 'Код ученика', 'В контактах', 'Анкета', 'Цель', 'Почему MetaLabs'])];
   for (const s of g.students) {
     const i = byStudent[s.id];
-    lines.push(row([s.fullName, groups.MODES[s.mode], s.birthDate ? s.birthDate.split('-').reverse().join('.') : '', age(s.birthDate), formatPhone(s.phone), s.parentName, formatPhone(s.parentPhone), s.pin, i ? i.name : '', s.enrolledAt ? new Date(s.enrolledAt).toLocaleDateString('ru-RU') : 'не заполнял']));
+    lines.push(row([s.fullName, groups.MODES[s.mode], s.birthDate ? s.birthDate.split('-').reverse().join('.') : '', age(s.birthDate), formatPhone(s.phone), s.parentName, formatPhone(s.parentPhone), s.pin, i ? i.name : '', s.enrolledAt ? new Date(s.enrolledAt).toLocaleDateString('ru-RU') : 'не заполнял', AIMS[s.aim] || '', choseText(s)]));
   }
   for (const i of inv.filter((x) => !x.student)) lines.push(row(['', '', '', '', i.phoneText, '', '', '', i.name, i.openedAt ? 'открыл, не заполнил' : i.sentAt ? 'отправлена, не открыл' : 'не отправлена']));
   return '﻿' + lines.join('\r\n');

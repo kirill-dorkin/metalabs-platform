@@ -7,7 +7,7 @@ import { normalizePhone, parseBirth, checkEnroll } from '../../web/app/validate.
 import { parseInvites } from '../../server/services/enroll.js';
 
 const NOW = new Date('2026-11-15T12:00:00Z');
-const OK = { lastName: 'Курманов', firstName: 'Дөөлөтбек', middleName: 'Асанович', mode: 'class', birth: '01.02.2005', phone: '+996 704 932 742', consent: true };
+const OK = { lastName: 'Курманов', firstName: 'Дөөлөтбек', middleName: 'Асанович', mode: 'class', birth: '01.02.2005', phone: '+996 704 932 742', consent: true, aim: 'job', chose: ['program'] };
 const tokenOf = (list, name) => list.find((i) => i.name === name).token;
 
 test('правила анкеты: номера, даты, ФИО, родитель — ошибки и предупреждения', () => {
@@ -129,7 +129,7 @@ test('сценарий: урок группы без списка идёт, од
     assert.equal(clash.status, 409); assert.match(clash.data.error, /уже есть ученик/);
 
     // Зулайке нет 18: нужен родитель; своего WhatsApp нет — номер, на который пришло, был мамин
-    const z1 = await pub('POST', `/api/anketa/${tZ}`, { lastName: 'Асанова', firstName: 'Зулайка', middleName: 'Бакытовна', mode: 'online', birth: '10.10.2010', noPhone: true, parentName: 'Мээрим', parentPhone: '+996 995 016 116', consent: true, device: 'phone-z' });
+    const z1 = await pub('POST', `/api/anketa/${tZ}`, { lastName: 'Асанова', firstName: 'Зулайка', middleName: 'Бакытовна', mode: 'online', birth: '10.10.2010', noPhone: true, parentName: 'Мээрим', parentPhone: '+996 995 016 116', consent: true, aim: 'job', chose: ['program'], device: 'phone-z' });
     assert.equal(z1.status, 200, JSON.stringify(z1.data));
     const zst = (await call('GET', `/api/teacher/groups/${g.id}/students`)).data.students.find((s) => s.firstName === 'Зулайка');
     assert.equal(zst.phone, ''); assert.equal(zst.parentPhone, '996995016116'); assert.equal(zst.mode, 'online');
@@ -169,7 +169,7 @@ test('анкета: ученик уже был в списке — та же з�
     assert.equal(after.count, 1); assert.equal(after.students[0].id, before.id); assert.equal(after.students[0].phone, '996704932742');
 
     // преподаватель убрал ученика — правка по ссылке не возвращает его в группу
-    await call('PATCH', `/api/teacher/students/${before.id}`, { archived: true });
+    await call('PATCH', `/api/teacher/students/${before.id}`, { archived: true, leftReason: 'time' });
     assert.equal((await pub('POST', `/api/anketa/${list[0].token}`, { ...OK, device: 'dev-1' })).status, 410);
 
     // объединение: ссылка группы 14, а 14 влили в 15 — ученик попадает в 15

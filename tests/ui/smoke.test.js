@@ -593,10 +593,18 @@ ui('анкета ученика с телефона: проверка полей
     await tap('#f [name=mode][value=online]');
     await tap('#f [name=noPhone]');
     await fill('parentName', 'Мээрим'); await fill('parentPhone', '+996 995 016 116');
+    // зачем учится и почему MetaLabs (29.11): «Другое» без слов не отправить
+    await tap('#f [name=aim][value=self]');
+    await tap('#f [name=chose][value=other]');
+    assert.ok(await waitFor('!document.querySelector("#choseNoteField").classList.contains("hidden")'), '«Другое» — поле для слов');
     await tap('#f [name=consent]');
     await tap('#send');
+    assert.ok(await waitFor('document.querySelector("[data-err=chose]").classList.contains("show")'), '«Другое» без слов — ошибка');
+    await fill('choseNote', 'брат учился');
+    await tap('#send');
     assert.ok(await waitFor('/^\\d{3} \\d{3}$/.test(document.querySelector("#pin")?.textContent || "")', 8000), 'код ученика на экране');
-    assert.match(await evaluate('document.querySelector(".ak-done").innerText'), /Асанова Зулайка[\s\S]*Онлайн[\s\S]*Мээрим/);
+    assert.match(await evaluate('document.querySelector(".ak-done").innerText'), /Асанова Зулайка[\s\S]*Онлайн[\s\S]*Мээрим[\s\S]*Интерес и саморазвитие[\s\S]*брат учился/);
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'итог без прокрутки вбок');
     // тот же телефон на уроке группы: узнаёт без кода и без имени
     await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
     await open(`/js/21/?live=${room.code}`, { teacher: false });
@@ -1519,19 +1527,44 @@ ui('тренажёр: подготовка к тестированию — бл�
   assert.deepEqual(errors(), []);
 });
 
-// 20.11 (docs/UX.md, К5): обратимое — без вопроса «вы уверены?», но с «Вернуть» во всплывающем сообщении
-ui('убрать ученика из группы — сразу, с «Вернуть»; «Вернуть» — снова в списке', async () => {
+// 20.11 (docs/UX.md, К5): обратимое — с «Вернуть» во всплывающем сообщении. 29.11 (Кирилл: «почему ушёл, обязательно узнавать»):
+// сначала окно «Почему уходит?» — без причины не убрать; ушедший открывает кабинет — там вопрос «почему»; ответ — в карточке ученика
+ui('убрать ученика из группы — с причиной и «Вернуть»; ушедший отвечает в кабинете, ответ в карточке', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI вернуть', students: 'Возвратов Влад\nОстаев Олег', position: 'js/14' });
   const st = g.students.find((x) => x.lastName === 'Возвратов');
   await open(`/teacher/#/groups/${g.id}?tab=students`);
   assert.ok(await waitFor(`document.querySelector('[data-out="${st.id}"]')`));
-  await evaluate(`document.querySelector('[data-out="${st.id}"]').closest('details').open = true`);
-  await tap(`[data-out="${st.id}"]`);
-  assert.ok(await waitFor('/убран\\(а\\) из группы/.test(document.querySelector(".toast")?.innerText || "") && document.querySelector(".toast .toast-act")'), 'сообщение с «Вернуть», без окна-вопроса');
-  assert.equal(await evaluate('!!document.querySelector(".overlay")'), false, 'окна «вы уверены?» нет');
+  const out = async () => { await evaluate(`document.querySelector('[data-out="${st.id}"]').closest('details').open = true`); await tap(`[data-out="${st.id}"]`); };
+  await out();
+  assert.ok(await waitFor('document.querySelector(".overlay #lvT")'), 'окно «Почему уходит?»');
+  await tap('.overlay button.action:not(.secondary)');
+  assert.ok(await waitFor('/Выберите причину/.test(document.querySelector("#lvErr")?.textContent || "")'), 'без причины не убрать');
+  assert.equal(await evaluate(`!!document.querySelector('.gp-students [data-out="${st.id}"]')`), true, 'ещё в списке');
+  await tap('.overlay [name=reason][value=time]');
+  await tap('.overlay button.action:not(.secondary)');
+  assert.ok(await waitFor('/убран\\(а\\) из группы/.test(document.querySelector(".toast")?.innerText || "") && document.querySelector(".toast .toast-act")'), 'сообщение с «Вернуть»');
   assert.ok(await waitFor(`!document.querySelector('.gp-students [data-out="${st.id}"]')`), 'убран из списка');
   await tap('.toast .toast-act');
   assert.ok(await waitFor(`document.querySelector('.gp-students [data-out="${st.id}"]')`), '«Вернуть» — снова в списке');
+  // убрали насовсем: ученик открывает свой кабинет — один вопрос, ответ виден в карточке
+  await out();
+  assert.ok(await waitFor('document.querySelector(".overlay #lvT")'));
+  await tap('.overlay [name=reason][value=silent]');
+  await tap('.overlay button.action:not(.secondary)');
+  assert.ok(await waitFor(`!document.querySelector('.gp-students [data-out="${st.id}"]')`), 'убран');
+  const link = await call('POST', `/api/teacher/students/${st.id}/report-link`, { renew: false });
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  try {
+    await open(link.path, { teacher: false });
+    assert.ok(await waitFor('document.querySelector("#exitForm")'), 'кабинет ушедшего: вопрос «почему»');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'без прокрутки вбок');
+    await tap('#exitForm [name=reason][value=money]');
+    await evaluate(`document.querySelector('#exitForm [name=note]').value = 'Подорожало'`);
+    await tap('#exitForm button.action');
+    assert.ok(await waitFor('/Спасибо/.test(document.querySelector("#exitForm")?.innerText || "")'), 'ответ принят');
+  } finally { await cdp('Emulation.clearDeviceMetricsOverride'); }
+  await open(`/teacher/#/students/${st.id}`);
+  assert.ok(await waitFor('/Почему ушёл:[\\s\\S]*Не выходит на связь[\\s\\S]*Сам ученик:[\\s\\S]*Дорого, нет денег: Подорожало/.test(document.querySelector(".why-card")?.innerText || "")'), 'в карточке обе причины');
   assert.deepEqual(errors(), []);
 });
 

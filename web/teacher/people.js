@@ -1,6 +1,7 @@
 // Кабинет · «Ученики» (#/students) — все ученики всех групп.
 // Данные — одним запросом /api/teacher/students-all (то же, что страницы групп: журнал, посещаемость, «Нужно внимание»).
 import { $, api, esc, pctClass } from '/app/core.js';
+import { AIMS, CHOSE, LEAVE } from '/app/validate.js';
 
 const app = $('#app');
 const fail = (e) => { app.innerHTML = `<main class="tq-page"><div class="callout red">${esc(e.message)}</div></main>`; };
@@ -27,6 +28,17 @@ function sortRows(list, by, dir) {
 }
 // «не пройдены тесты 6 уроков: JavaScript #13 — не начат, …» → «не пройдены тесты 6 уроков»: в списке — что не так, уроки — в карточке
 const short = (reason) => reason.split(':')[0].replace(/\s*\([^)]*\)\s*$/, '').trim();
+
+// «Трудоустройство 12 · Свои разработки 3»: по убыванию, пустые не показываем
+const tally = (names, n) => Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(names[k] || k)} <b>${v}</b>`).join(' · ') || '<span class="muted">пока нет ответов</span>';
+const WORD = { chose: 'Почему MetaLabs, другое', left: 'Почему ушёл, со слов преподавателя', exit: 'Почему ушёл, сам ученик' };
+function whyHtml(d) {
+  return `<div class="why-sum"><p><b>Цель</b> (ответили ${d.answered}): ${tally(AIMS, d.aim)}</p>
+    <p><b>Почему MetaLabs:</b> ${tally(CHOSE, d.chose)}</p>
+    <p><b>Почему ушли</b> (убраны из группы с причиной: ${d.leftTotal}): ${tally(LEAVE, d.left)}</p>
+    <p><b>Сами ученики</b> (ответили ${Object.values(d.exit).reduce((a, b) => a + b, 0)} из ${d.asked}): ${tally(LEAVE, d.exit)}</p>
+    ${d.words.length ? `<ul class="why-words">${d.words.map((w) => `<li><span class="muted small">${WORD[w.kind]}${w.reason ? ' · ' + esc(LEAVE[w.reason] || '') : ''}</span>${esc(w.text)}</li>`).join('')}</ul>` : ''}</div>`;
+}
 
 export async function renderStudents(query) {
   const f = PICK[query?.get('f')] ? query.get('f') : 'all';
@@ -62,7 +74,10 @@ export async function renderStudents(query) {
         <td class="num">${r.lessons ? `${r.passed} из ${r.lessons}` : '<span class="muted">—</span>'}</td></tr>
         ${r.care ? `<tr class="st-why-row" data-href="#/students/${esc(r.s.id)}"><td colspan="3"><span class="st-why">${esc(r.care.reasons.map(short).join(' · '))}</span></td></tr>` : ''}`).join('')}
       </tbody></table>` : `<p class="note">${f === 'care' ? 'Нужно внимание — никому. Всё в порядке.' : 'Здесь никого нет.'}</p>`}</section>
+    <details class="card lp-more" id="whyBox"><summary><b>Почему пришли и почему ушли</b></summary><div id="whyBody"><p class="note">Загружаю…</p></div></details>
   </main>`;
+  // сводка ответов анкеты и уходов — отдельным запросом, когда раскрыли (29.11)
+  $('#whyBox').addEventListener('toggle', async (e) => { if (e.target.open && !e.target.dataset.done) { e.target.dataset.done = '1'; $('#whyBody').innerHTML = await api('/api/teacher/feedback').then(whyHtml, (err) => `<div class="callout red">${esc(err.message)}</div>`); } });
   // вся строка — в карточку ученика; группа — списком, выбор сразу меняет адрес
   app.onclick = (e) => { const tr = e.target.closest('tr[data-href]'); if (tr && !e.target.closest('a, button')) location.hash = tr.dataset.href; };
   const pick = $('#stGroup');

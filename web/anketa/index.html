@@ -32,6 +32,10 @@
     .ak-mode:has(input:checked) { border-color: var(--lime); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lime) 15%, transparent); }
     .ak-mode:has(input:focus-visible) { outline: 2px solid var(--lime); outline-offset: 2px; }
     .ak-modes.invalid .ak-mode { border-color: var(--red); }
+    .ak-checks { display: grid; gap: 4px; }
+    .ak-checks .check-row { min-height: 44px; align-items: center; color: var(--text); font-size: 15px; }
+    .ak-checks .check-row input { margin-top: 0; }
+    .ak legend i { font-style: normal; text-transform: none; letter-spacing: 0; font-weight: 400; }
     .ak-age { color: var(--lime); font-size: 13px; margin-top: 6px; min-height: 18px; }
     .ak-parent { border-left: 3px solid var(--purple); padding-left: 14px; }
     .ak-warn { border-left: 3px solid var(--orange); background: var(--orange-soft); border-radius: 0 10px 10px 0; padding: 14px 16px; }

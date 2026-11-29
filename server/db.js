@@ -616,6 +616,17 @@ const MIGRATIONS = [
   ['students', 'rating_out', 'INTEGER NOT NULL DEFAULT 0'],
   // кто ведёт трансляцию (28.11): показ пробного урока — чей (слайд «о преподавателе», «Пробный урок» в кабинете)
   ['live_rooms', 'teacher_id', 'TEXT'],
+  // анкета (29.11): главная цель и почему MetaLabs (коды через запятую, web/app/validate.js AIMS, CHOSE)
+  ['students', 'aim', 'TEXT'],
+  ['students', 'chose', 'TEXT'],
+  ['students', 'chose_note', 'TEXT'],
+  // почему ушёл (29.11, LEAVE): со слов преподавателя при «Убрать из группы» и от самого ученика в кабинете
+  ['students', 'left_reason', 'TEXT'],
+  ['students', 'left_note', 'TEXT'],
+  ['students', 'left_at', 'BIGINT'],
+  ['students', 'exit_reason', 'TEXT'],
+  ['students', 'exit_note', 'TEXT'],
+  ['students', 'exit_at', 'BIGINT'],
 ];
 
 // Версия схемы: если в базе та же — при запуске сервера ничего не создаём и не проверяем (один запрос вместо десятков)

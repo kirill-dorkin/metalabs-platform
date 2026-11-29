@@ -590,3 +590,9 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 
 /* подготовка к тестированию в тренажёре (28.11, SPEC.md §7.25): уроки строками — название слева, лучший результат теста справа */
 .tr-exam { margin-top: 16px; } .tr-exam .tr-sum { margin: 4px 0 12px; } /* подготовка: готовность по темам и вход в режим подготовки */
+/* ушёл из группы: один вопрос «почему» перед кабинетом (29.11, me.js exitPage) */
+.me-exit { max-width: 560px; margin: 16px auto; }
+.me-exit p { margin: 0; line-height: 1.55; }
+.me-exit .me-link { justify-self: center; margin: 0; }
+.me-exit-msg { color: var(--red); font-weight: 600; }
+.me-exit-msg:empty { display: none; }
