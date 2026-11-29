@@ -356,6 +356,40 @@ function rich(text) {
   return out;
 }
 const term = (t) => (t ? '<span class="term"><b>термин</b>' + esc(t) + '</span>' : '');
+// Пара к подсвеченному (29.11, Кирилл по «article и aside»: «почему только открывающий выделился, а закрывающий нет»): шаг подсвечивает
+// строки [от, до]; если в них открывающий тег или скобка, а пара за пределами — строка пары тоже не гаснет (и наоборот).
+// Между ними строки остаются приглушёнными: видно, где элемент начинается и где кончается, а не всё, что внутри
+const FOCUS_PAIRS = new Map();
+function focusPairs(lines, focus, lang) {
+  const key = lang + '\u0000' + focus[0] + ':' + focus[1] + '\u0000' + lines.join('\n');
+  if (FOCUS_PAIRS.has(key)) return FOCUS_PAIRS.get(key);
+  const pairs = [], tags = [], brackets = [];
+  const VOID = /^(br|hr|img|input|meta|link|source|area|col|embed|wbr|base|track|param)$/i;
+  lines.forEach((raw, i) => {
+    const n = i + 1;
+    // строки и комментарии — не код: скобки и теги внутри них не считаем
+    const line = raw.replace(/<!--.*?-->/g, '').replace(/(["'`])(?:\\.|(?!\1).)*\1/g, (m) => (lang === 'html' ? m : '""')).replace(lang === 'html' ? /^$/ : /\/\/.*$/, '');
+    if (lang === 'html' || /<\/?[A-Za-z][\w-]*[^>]*>/.test(line)) {
+      for (const m of line.matchAll(/<(\/?)([A-Za-z][\w-]*)[^>]*?(\/?)>/g)) {
+        if (m[3] || VOID.test(m[2])) continue;
+        if (!m[1]) { tags.push([m[2].toLowerCase(), n]); continue; }
+        const k = tags.map((t) => t[0]).lastIndexOf(m[2].toLowerCase());
+        if (k >= 0) { pairs.push([tags[k][1], n]); tags.splice(k); }
+      }
+    }
+    if (lang !== 'html') {
+      const bare = line.replace(/<[^>]*>/g, '');
+      for (const c of bare) {
+        if ('{(['.includes(c)) brackets.push(n);
+        else if ('})]'.includes(c) && brackets.length) pairs.push([brackets.pop(), n]);
+      }
+    }
+  });
+  const inF = (x) => x >= focus[0] && x <= focus[1], out = new Set();
+  for (const [a, b] of pairs) if (a !== b) { if (inF(a) && !inF(b)) out.add(b); if (inF(b) && !inF(a)) out.add(a); }
+  FOCUS_PAIRS.set(key, out);
+  return out;
+}
 function codeWindow(code, opts = {}) {
   const lang = opts.lang || 'js', active = opts.active || [];
   let inComment = false;
@@ -374,7 +408,7 @@ function codeWindow(code, opts = {}) {
   // терминал и простой текст (sh) — без номеров строк, как в настоящем терминале: команды узнаются по «$» (27.11, Кирилл про
   // Git #3: номера окна повторяли ручные «1. 2. 3.», «надо, чтобы понимали, что это команды в терминале»)
   return '<div class="code-window' + (lang === 'sh' ? ' is-term' : '') + '"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(opts.caption || (lang === 'html' ? 'index.html' : lang === 'css' ? 'style.css' : lang === 'sh' ? 'Terminal' : TR.file)) + '</span></div><pre class="code-pre">'
-    + String(code).split('\n').map((line, i) => '<span class="code-line ' + (active.includes(i + 1) ? 'active-line' : '') + (opts.focus && (i + 1 < opts.focus[0] || i + 1 > opts.focus[1]) ? ' dim' : '') + '"><span class="line-no">' + (i + 1) + '</span><span>' + (line ? paint(line) : ' ') + '</span></span>').join('') + '</pre></div>';
+    + String(code).split('\n').map((line, i, all) => '<span class="code-line ' + (active.includes(i + 1) ? 'active-line' : '') + (opts.focus && (i + 1 < opts.focus[0] || i + 1 > opts.focus[1]) && !focusPairs(all, opts.focus, lang).has(i + 1) ? ' dim' : '') + '"><span class="line-no">' + (i + 1) + '</span><span>' + (line ? paint(line) : ' ') + '</span></span>').join('') + '</pre></div>';
 }
 const stepButtons = (idx, total, hint = true) => '<div class="buttons"><button class="secondary" data-action="prev-step" ' + (idx === 0 ? 'disabled' : '') + '>← Шаг назад</button><button class="primary" data-action="next-step" ' + (idx === total - 1 ? 'disabled' : '') + '>Следующий шаг →</button><button class="secondary" data-action="reset-step" title="Сначала">↺</button>' + (hint ? '<span class="key-hint">Пробел — шаг</span>' : '') + '</div>';
 const badge = (type, text) => '<span class="ty ty-' + String(type).replace(/[^a-z]/gi, '').toLowerCase() + '">' + esc(text || type) + '</span>';
