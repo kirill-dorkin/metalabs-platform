@@ -91,3 +91,26 @@
 | Google Play, личный аккаунт | закрытый тест: 12 человек 14 дней подряд, потом заявка | 3–5 недель |
 | Google Play, аккаунт организации | теста не нужно (по сторонним источникам), нужен номер D-U-N-S | проверка 1–7 дней |
 | App Store | сборка в облаке Expo, проверка | 1–14 дней, плюс круг «отказ и повтор» |
+
+## Первая сборка: что сделать Кириллу (по шагам, 15–30 минут)
+
+Команды в терминале из папки `mobile/` ветки `app-expo`. Пароли и ключи вводите сами: в репозиторий они не попадают.
+Порядок команд по документации Expo (docs.expo.dev, SDK 58); если вывод отличается, пришлите его мне.
+
+1. **Вход в Expo:** `npx expo login` (аккаунт на expo.dev, бесплатный).
+2. **Проект в Expo:** `npx eas-cli@latest init` — Expo запишет номер проекта (`extra.eas.projectId`) в `app.json`. Этот номер нужен
+   и для уведомлений: без него приложение не получает ключ уведомлений.
+3. **Тестовая сборка Android (APK):** `npx eas-cli@latest build -p android --profile preview`. Через 10–30 минут (бесплатная очередь)
+   Expo даст ссылку: открыть её на телефоне Android и поставить приложение. Войти личной ссылкой ученика (QR из кабинета).
+4. **iPhone:** `npx eas-cli@latest build -p ios --profile production` — Expo спросит вход в Apple Developer и сам сделает
+   сертификаты. Потом `npx eas-cli@latest submit -p ios` — сборка уйдёт в App Store Connect (TestFlight). Для отправки без
+   вопросов нужен ключ App Store Connect API (роль App Manager или Admin; при неверной роли Apple отвечает 403).
+5. **Уведомления на Android** (после согласия на Firebase): проект в console.firebase.google.com → приложение Android
+   с id `kg.metalabs.student` → файл `google-services.json` в `mobile/` и строка `"googleServicesFile": "./google-services.json"`
+   в `app.json` → `android`; ключ сервисного аккаунта FCM V1 загрузить в Expo: `npx eas-cli@latest credentials` → Android →
+   Push Notifications. На iPhone ключ уведомлений Expo делает сам при сборке.
+6. **Рассылка по расписанию:** в Vercel → Settings → Environment Variables добавить `CRON_SECRET` (любая длинная строка) и в
+   `vercel.json` расписание `{"path": "/api/cron/push", "schedule": "*/15 * * * *"}` — раз в 15 минут работает только на платном
+   тарифе Vercel; на бесплатном раз в день (тогда напоминание придёт не в выбранное время). Это решение за Кириллом.
+7. **Google Play:** создать приложение в Play Console, загрузить сборку `npx eas-cli@latest build -p android --profile production`
+   (файл AAB) в «Закрытое тестирование», добавить 15–16 участников (почты Google), 14 дней.
