@@ -3709,3 +3709,22 @@ body:not(.is-teacher) .break-pick,body:not(.is-teacher) .break-box .buttons{disp
 /* Карточка «Как думаете»: промежуток между шапкой, кодом и «почему» один в любом состоянии и теме (26.11, Кирилл: «при нажатии
    добавляется ответ и смещается код»): в тёмной теме у закрытой карточки срабатывал общий промежуток 8, у открытой — 0, код прыгал на 8 */
 .guess-card.gfile{gap:0!important}
+/* 29.11 «Как думаете»: активна одна карточка (первая неоткрытая), остальные неоткрытые ждут своей очереди. Раскладка не меняется:
+   рамка той же толщины, только цвет и тень; приглушение — прозрачностью, без серого текста */
+.guess-grid .guess-card.gc-act{outline:3px solid var(--accent);outline-offset:3px;box-shadow:0 16px 38px rgb(0 0 0 / .14)} /* обводка, а не рамка: раскладка та же */
+.guess-card.gc-wait{opacity:.42}
+.guess-card.gc-wait:hover{opacity:.7;transform:none}
+@media (prefers-reduced-motion:no-preference){.guess-card{transition:transform .2s,border-color .2s,background .2s,opacity .25s,box-shadow .25s}}
+/* 29.11 курсор преподавателя у учеников на трансляции (engine.js cursorShow): стрелка цвета урока с подписью; кнопка в «таблетке»
+   рядом с темой — только у ученика, который следует за преподавателем; на телефоне (m-flow) курсора и кнопки нет */
+#cursorToggle{display:none}
+.live-follow:not(.m-flow) #cursorToggle{display:inline-flex}
+.cursor-toggle[aria-pressed="false"]{color:var(--muted)}
+.t-cursor{position:fixed;left:0;top:0;z-index:60;pointer-events:none;opacity:0;transition:opacity .2s}
+.t-cursor.on{opacity:1}
+@media (prefers-reduced-motion:no-preference){.t-cursor{transition:opacity .2s,transform .25s linear}}
+.t-cursor svg{display:block;margin:-3px 0 0 -5px;filter:drop-shadow(0 2px 6px rgb(0 0 0 / .35))}
+.t-cursor path{fill:var(--accent);stroke:#fff;stroke-width:1.6;stroke-linejoin:round}
+.t-cursor span{display:block;margin:2px 0 0 14px;padding:2px 8px;border-radius:999px;background:var(--accent);color:var(--on-accent);font:600 12px var(--sans);white-space:nowrap;width:max-content}
+/* 29.11 «Отошли: …» у преподавателя (engine.js qDraw): над очередью вопросов, тем же тёмным стеклом */
+.q-box .q-away{margin-bottom:8px;padding:8px 14px;border-radius:14px;background:#17191ef2;color:#f1f2f4;border:1px solid #353841;box-shadow:0 8px 24px #0005;font:600 14px/1.4 Inter,system-ui,sans-serif}

@@ -44,6 +44,7 @@
   .att-list button:hover{border-color:#20231d}
   .att-card input,.att-card textarea{width:100%;box-sizing:border-box;font:15px Inter,system-ui,sans-serif;padding:11px 12px;border-radius:12px;border:1.5px solid #b9bfae;background:#fff;color:#20231d}
   .att-card .att-go{background:var(--ml-brand);color:var(--ml-on-brand);border-color:var(--ml-brand);text-align:center;width:100%;margin-top:10px}
+.att-away{text-align:center}.att-away .att-away-t{font:700 56px/1.1 Inter,system-ui,sans-serif;color:#20231d;margin:10px 0 12px;font-variant-numeric:tabular-nums}
   .att-card .att-skip{display:block;margin:14px auto 0;background:none;border:0;color:#5d6455;font:13px Inter,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
   .att-err{color:#b4233a;font-size:13px;margin-top:8px;min-height:1em}
   .att-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
@@ -267,7 +268,7 @@
     if (state === 'on' && q.status === 'now') chip.innerHTML = '<i></i><span>Преподаватель слушает вас — включите микрофон в Meet и говорите</span> <button type="button" data-a="qx">готово</button>' + help;
     else if (state === 'on' && q.status === 'wait') chip.innerHTML = '<i></i><span>✋ Ваш вопрос в очереди' + (q.place ? ': ' + q.place + '-й' : '') + ' — преподаватель позовёт</span> <button type="button" data-a="qx">снять</button>' + help;
     else if (state === 'on') chip.innerHTML = '<i></i><span>Вы на уроке' + (place === 'class' ? ' · в классе' : place === 'online' ? ' · онлайн' : '') + '</span><span class="att-note"></span> · ' + who
-      + ' <button type="button" data-a="q">✋ Вопрос</button>' + (my.items.length ? ' <button type="button" data-a="my">Мои ответы ' + my.right + '/' + my.total + '</button>' : '') + ' <button type="button" data-a="me">не вы?</button>' + help;
+      + ' <button type="button" data-a="q">✋ Вопрос</button>' + (group.trial ? '' : ' <button type="button" data-a="away">Отойти</button>') + (my.items.length ? ' <button type="button" data-a="my">Мои ответы ' + my.right + '/' + my.total + '</button>' : '') + ' <button type="button" data-a="me">не вы?</button>' + help;
     else if (state === 'excused') chip.innerHTML = '<i></i><span>Вы отпросились</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>' + help;
     else chip.innerHTML = '<i></i><span>Урок скоро начнётся</span> · ' + who + (prep && prep.items.length && !prep.ready ? ' <button type="button" data-a="prep">Подготовка</button>' : prep && prep.ready ? ' <span>· готовы ✓</span>' : '') + ' <button type="button" data-a="ex">Не смогу быть</button>' + help;
   }
@@ -283,6 +284,7 @@
     if (a.dataset.a === 'prep') askPrep();
     if (a.dataset.a === 'cc') askClassCode(false);
     if (a.dataset.a === 'q') askQuestion();
+    if (a.dataset.a === 'away') goAway();
     if (a.dataset.a === 'my') showMy();
     if (a.dataset.a === 'qx') { try { q = await post('/question/cancel', { device: device(), name: me.free ? me.name : undefined }); } catch (err) { /* */ } repaint(); }
   }
@@ -369,6 +371,32 @@
     });
   }
 
+  // ───────── «Отойти» (29.11, Кирилл: «не просто пауза и таймер, а конкретно, что отошёл… не спрашивать, туалет ли»): экран «Вы отошли»
+  // с временем, урок идёт дальше; «Я здесь» — снова на уроке. Преподаватель видит «Отошли: …»; до 20 минут время урока засчитывается
+  // (server/services/attendance.js away). Отошёл и перезагрузил страницу — экран вернётся (запомнено на этом устройстве)
+  const KEY_AWAY = () => 'ml_away:' + code;
+  let awayTick = 0;
+  async function goAway() {
+    try { const r = await post('/away', { device: device(), name: me.free ? me.name : undefined, on: true }); ls.set(KEY_AWAY(), String(r.since || Date.now())); awayScreen(); }
+    catch (err) { chipNote(err.message); }
+  }
+  function awayScreen() {
+    const since = Number(ls.get(KEY_AWAY())) || Date.now();
+    document.querySelector('.att-away')?.closest('.att-ov')?.remove();
+    const ov = overlay('<div class="att-away"><h2>Вы отошли</h2><p class="att-away-t" role="timer">0:00</p><p>Урок идёт дальше. Вернётесь — нажмите «Я здесь», слайды будут там, где сейчас преподаватель.</p>'
+      + '<button class="att-go" type="button" id="attHere">Я здесь</button></div>');
+    const t = ov.querySelector('.att-away-t');
+    const draw = () => { const sec = Math.max(0, Math.round((Date.now() - since) / 1000)); t.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+    clearInterval(awayTick); draw(); awayTick = setInterval(draw, 1000);
+    ov.querySelector('#attHere').focus();
+    ov.querySelector('#attHere').onclick = async (e) => {
+      e.currentTarget.disabled = true;
+      await beat(); // сначала «я здесь» с пометкой «отошёл»: время, пока телефон спал, засчитывается
+      try { await post('/away', { device: device(), name: me.free ? me.name : undefined, on: false }); } catch (err) { /* урок закончился — экран всё равно убрать */ }
+      ls.set(KEY_AWAY(), ''); clearInterval(awayTick); ov.remove();
+    };
+  }
+
   async function beat() {
     if (!me) return;
     try {
@@ -411,6 +439,7 @@
     }
     beat();
     timer = setInterval(beat, 30000);
+    if (ls.get(KEY_AWAY()) && !me.guest) awayScreen(); // отошёл и перезагрузил страницу
     tour(false);
   }
   // Подсказки ученику (16.11): один раз, после входа — не поверх окна входа и других вопросов; в режиме «сам» — свои (engine.js)

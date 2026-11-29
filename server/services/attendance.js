@@ -341,6 +341,22 @@ const rowOf = (db, meetingId, who) => (who.studentId
   ? db.get('SELECT * FROM attendance WHERE meeting_id = ? AND (student_id = ? OR (student_id IS NULL AND name_key = ?))', [meetingId, who.studentId, who.key])
   : db.get('SELECT * FROM attendance WHERE meeting_id = ? AND name_key = ?', [meetingId, who.key]));
 
+// «Отошёл» (29.11, Кирилл: «не просто пауза и таймер, а конкретно, что отошёл… не то чтобы спрашивать, туалет ли»): ученик нажал —
+// у него экран «Вы отошли» с таймером, у преподавателя в презентации «Отошли: …»; «Я вернулся» — время прибавляется к away_ms
+export async function away(code, body, ip, now = Date.now()) {
+  const { db, room } = await roomOf(code);
+  if (!room.group_id) return { away: false };
+  const who = await studentOf(room, body, ip);
+  const m = await openMeeting(db, room.code, now);
+  if (!m) throw new HttpError(409, 'Урок сейчас не идёт');
+  const row = await rowOf(db, m.id, who);
+  if (!row) throw new HttpError(409, 'Сначала отметьтесь на уроке');
+  const on = body.on !== false, since = Number(row.away_at) || 0;
+  if (on && !since) await db.run('UPDATE attendance SET away_at = ? WHERE meeting_id = ? AND name_key = ?', [now, m.id, row.name_key]);
+  if (!on && since) await db.run('UPDATE attendance SET away_at = NULL, away_ms = away_ms + ?, away_n = away_n + 1 WHERE meeting_id = ? AND name_key = ?', [Math.max(0, now - since), m.id, row.name_key]);
+  return { away: on, since: on ? since || now : 0 };
+}
+
 // «Я здесь»: раз в 30 секунд, пока страница урока открыта. visible — вкладка на экране.
 export async function beat(code, body, ip, now = Date.now(), geo = {}) {
   const { db, room } = await roomOf(code);
@@ -375,7 +391,8 @@ export async function beat(code, body, ip, now = Date.now(), geo = {}) {
     const d = now - Number(row.last_seen);
     // пауза после ухода страницы в фон (на телефоне ученик переключился в приложение Meet — браузер засыпает)
     // и возвращение в течение 20 минут — смотрел урок в Meet: засчитываем. Закрыл и не вернулся — нет
-    const away = d > GAP_MS && Number(row.last_hidden) === 1 && d <= HIDDEN_MS;
+    // «Отошёл» (нажал сам) — так же: телефон мог уснуть, но ученик предупредил; вернулся в течение 20 минут — время засчитано
+    const away = d > GAP_MS && (Number(row.last_hidden) === 1 || Number(row.away_at) > 0) && d <= HIDDEN_MS;
     const add = d > 0 && (d <= GAP_MS || away) ? d : 0;
     // в обязательной части (до практики) — отдельно: онлайн-присутствие считается по ней
     const pAt = Number(m.practice_at || 0);
@@ -475,6 +492,8 @@ export function statusOf(row, meeting, excuseRow, now = Date.now(), mode = 'clas
     evidence.push(`объяснение: ${mm} из ${Math.round(mainDur / 60_000)} мин` + (pm ? `, практика ${pm} мин (необязательно)` : '') + (watched !== null ? `, на экране ${watched}% времени` : ''));
   } else if (minutes) evidence.push(`страница урока открыта ${minutes} мин` + (watched !== null ? `, на экране ${watched}% времени` : ''));
   if (late) evidence.push(`пришёл ${hhmm(arrived)}, пара с ${hhmm(start)}`);
+  const awayMin = Math.round((Number(row.away_ms || 0) + (Number(row.away_at) > 0 ? Math.max(0, Number(row.last_seen) - Number(row.away_at)) : 0)) / 60_000);
+  if (Number(row.away_n) > 0 || Number(row.away_at) > 0) evidence.push(`отходил ${Math.max(1, Number(row.away_n) + (Number(row.away_at) > 0 ? 1 : 0))} раз, ${awayMin} мин`);
   const status = place === 'class' || share * 100 >= cfg.presentPercent ? 'present' : 'partial';
   return {
     status, place, minutes, instead: place === 'online' && mode === 'class', watched,

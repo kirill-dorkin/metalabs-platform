@@ -641,6 +641,10 @@ const MIGRATIONS = [
   ['students', 'exit_at', 'BIGINT'],
   // старт группы (29.11, удержание для оплаты учителя: server/services/retention.js); пусто — первое занятие на платформе
   ['study_groups', 'started_at', 'BIGINT'],
+  // «Отошёл» на уроке (29.11, server/services/attendance.js away): с какого времени отошёл сейчас, сколько всего и сколько раз
+  ['attendance', 'away_at', 'BIGINT'],
+  ['attendance', 'away_ms', 'BIGINT NOT NULL DEFAULT 0'],
+  ['attendance', 'away_n', 'INTEGER NOT NULL DEFAULT 0'],
 ];
 
 // Версия схемы: если в базе та же — при запуске сервера ничего не создаём и не проверяем (один запрос вместо десятков)

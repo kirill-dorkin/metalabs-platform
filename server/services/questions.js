@@ -47,7 +47,10 @@ export async function list(code, now = Date.now()) {
   if (!m) return { live: false, items: [] };
   const rows = await rowsOf(db, m.id);
   const done = await db.get("SELECT COUNT(*) AS n FROM lesson_questions WHERE meeting_id = ? AND status = 'done'", [m.id]);
-  return { live: true, answered: Number(done.n), items: rows.map((r) => ({ id: r.id, name: r.full_name, text: r.text || null, status: r.status, at: Number(r.created_at) })) };
+  // кто сейчас отошёл (кнопка «Отошёл» у ученика, attendance.away): показывается в том же окне у преподавателя
+  const away = await db.all('SELECT full_name, away_at FROM attendance WHERE meeting_id = ? AND away_at IS NOT NULL ORDER BY away_at', [m.id]);
+  return { live: true, answered: Number(done.n), items: rows.map((r) => ({ id: r.id, name: r.full_name, text: r.text || null, status: r.status, at: Number(r.created_at) })),
+    away: away.map((r) => ({ name: r.full_name, since: Number(r.away_at) })) };
 }
 
 // Преподаватель: «Слушаю» (предыдущий, кого слушали, — отвечен) или «Ответил»

@@ -797,6 +797,10 @@ function guessView(s, st) {
   const g = L.guess[s.demo || 'main'];
   st.open = st.open || {};
   const opened = Object.values(st.open).filter(Boolean).length;
+  // 29.11 (Кирилл: «стоит сразу несколько окон… активной должна быть одна, а учитель поочерёдно каждую спрашивал отдельно»):
+  // активна первая неоткрытая карточка, остальные неоткрытые приглушены; пробел или Enter открывает активную (guessNext)
+  const act = g.items.findIndex((_, k) => !st.open[k]);
+  const focus = (i) => (st.open[i] ? '' : i === act ? 'gc-act ' : 'gc-wait ');
   // 17.11 (Кирилл): карточка со своим вопросом — как файл с кодом: шапка с именем файла, номера строк, вопрос — последней
   // строкой-комментарием («// Что выведется?»), при открытии в ту же строку дописывается ответ, «почему» — полоской внизу
   const lang = (v) => (g.lang === 'css' || g.lang === 'sh' ? g.lang : /^<[a-zA-Z/!]/.test(v) ? 'html' : 'js'); // sh — терминал (уроки Git)
@@ -805,14 +809,14 @@ function guessView(s, st) {
   const fileCard = ([val, ans, cls, q, why], i) => {
     const lines = String(val).split('\n'), on = !!st.open[i];
     const qHtml = esc(q).replace(/`([^`]+)`/g, '<b class="gq-var">$1</b>') + ' <b class="gf-ans ty-' + (cls || 'number') + (on ? '' : ' gf-hide') + '"' + (on ? '' : ' aria-hidden="true"') + '>→ ' + esc(ans) + '</b>';
-    return '<button class="guess-card gfile has-q ' + (why ? 'has-why ' : '') + (on ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '">'
+    return '<button class="guess-card gfile has-q ' + focus(i) + (why ? 'has-why ' : '') + (on ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '"' + (i === act ? ' aria-current="step"' : '') + '>'
       + '<span class="gf-head"><span class="dots"><i></i><i></i><i></i></span><span class="gf-name">' + esc(g.file || { css: 'style.css', html: 'index.html', js: TR.lang === 'js' ? TR.file : 'script.js', sh: 'Terminal' }[lang(val)]) + '</span><span class="gf-state">' + (on ? '✓' : '?') + '</span></span>'
       + '<code class="gc-multi gf-code">' + lines.map((l, k) => '<span class="gf-line"><i>' + (k + 1) + '</i><span>' + (l ? paintLine(l, val) : ' ') + '</span></span>').join('')
       + '<span class="gf-line gf-qline"><i>' + (lines.length + 1) + '</i><span class="gf-q">' + cmt(val, qHtml) + '</span></span></code>'
       + (on && st.tries && st.tries[i] !== undefined ? '<span class="gc-mine">ваш ответ: «' + esc(st.tries[i]) + '»</span>' : '')
       + (why ? '<span class="guess-why">' + (on ? rich(why).replace(/<code\b[^>]*>/g, '<b class="gw">').replace(/<\/code>/g, '</b>') : '') + '</span>' : '') + '</button>';
   };
-  return '<div class="guess-grid cols-' + (g.cols || 6) + '" style="grid-template-columns:repeat(' + (g.cols || 6) + ',minmax(0,1fr));grid-template-rows:repeat(' + Math.ceil(g.items.length / (g.cols || 6)) + ',minmax(0,1fr))">' + g.items.map((it, i) => (it[3] ? fileCard(it, i) : null)).map((h, i) => h || (([val, ans, cls, q, why]) => '<button class="guess-card ' + (q ? 'has-q ' : '') + (why ? 'has-why ' : '') + (st.open[i] ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '"><code' + (val.includes('\n') ? ' class="gc-multi"' : '') + '>' + (g.lang === 'css' ? String(val).split('\n').map(hlCSS).join('\n') : /^<[a-zA-Z/!]/.test(val) ? hlHTML(val) : hlJS(val)) + '</code>'
+  return '<div class="guess-grid cols-' + (g.cols || 6) + '" style="grid-template-columns:repeat(' + (g.cols || 6) + ',minmax(0,1fr));grid-template-rows:repeat(' + Math.ceil(g.items.length / (g.cols || 6)) + ',minmax(0,1fr))">' + g.items.map((it, i) => (it[3] ? fileCard(it, i) : null)).map((h, i) => h || (([val, ans, cls, q, why]) => '<button class="guess-card ' + focus(i) + (q ? 'has-q ' : '') + (why ? 'has-why ' : '') + (st.open[i] ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '"' + (i === act ? ' aria-current="step"' : '') + '><code' + (val.includes('\n') ? ' class="gc-multi"' : '') + '>' + (g.lang === 'css' ? String(val).split('\n').map(hlCSS).join('\n') : /^<[a-zA-Z/!]/.test(val) ? hlHTML(val) : hlJS(val)) + '</code>'
       // у карточки может быть свой вопрос (4-й элемент): «Чему равно `city`?» — он виден всегда, ответ появляется под ним
       + (q ? '<span class="guess-q">' + esc(q).replace(/`([^`]+)`/g, '<b class="gq-var">$1</b>') + '</span>' : '') + '<span class="guess-ans">' + (st.open[i] ? esc(ans) : q ? '?' : esc(g.prompt || '?')) + '</span>'
       + (st.open[i] && st.tries && st.tries[i] !== undefined ? '<span class="gc-mine">ваш ответ: «' + esc(st.tries[i]) + '»</span>' : '')
@@ -2006,7 +2010,14 @@ setInterval(() => { document.querySelectorAll('.poll-time[data-ends]').forEach((
 
 // ───────── Режим «сам»: ответ — только после попытки (SPEC.md, модуль 7). «Как думаете», «Заполните пропуски», «Почему не так»:
 // сначала свой вариант (окно), потом — ответ рядом с ним. Попытка уходит на сервер (если урок открыт по ссылке группы) — для аналитики.
-const attemptGate = () => SELF && !following && !exploring; // explore() прощёлкивает кнопки для замера места — не спрашиваем
+const attemptGate = () => SELF && !following && !exploring;
+function guessStep(dir) {
+  const s = slides[current], st = state(), items = L.guess[s.demo || 'main'].items;
+  st.open = st.open || {};
+  const k = dir > 0 ? items.findIndex((_, i) => !st.open[i]) : items.map((_, i) => i).filter((i) => st.open[i]).pop();
+  if (k === undefined || k < 0) return;
+  st.open[k] = dir > 0; render(false);
+} // explore() прощёлкивает кнопки для замера места — не спрашиваем
 function askAttempt({ title, prompt, value = '', multiline = false, code = false }) {
   return new Promise((resolve) => {
     if (document.querySelector('.try-modal')) return resolve(null); // окно уже открыто
@@ -2277,6 +2288,8 @@ window.addEventListener('keydown', (e) => {
   if (tgt && (tgt.tagName === 'TEXTAREA' || tgt.isContentEditable || (tgt.tagName === 'INPUT' && /^(text|search|email|number)$/.test(tgt.type)))) return;
   const stepped = maxStep(slides[current]) > 0;
   if (stepped && (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown')) { e.preventDefault(); stepBy(1); return; }
+  // «Как думаете»: пробел, Enter, ↓ — открыть активную карточку, следующая становится активной; ↑ — закрыть последнюю открытую
+  if (slides[current].type === 'guess' && !attemptGate() && (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); guessStep(e.key === 'ArrowUp' ? -1 : 1); return; }
   if (stepped && e.key === 'ArrowUp') { e.preventDefault(); stepBy(-1); return; }
   if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(current + 1); return; }
   if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(current - 1); return; }
@@ -2516,25 +2529,27 @@ async function liveGo() {
 }
 // ───────── Вопросы учеников (14.11): «✋ У меня вопрос» на странице урока → очередь здесь, у преподавателя, поверх слайда.
 // «Слушаю» — у ученика «говорите в Meet»; «Ответил» — вопрос закрыт. Раз в 4 секунды, только на идущем уроке группы
-let qOpen = false, qItems = [], qAnswered = 0;
+let qOpen = false, qItems = [], qAnswered = 0, qAway = []; // qAway — кто сейчас отошёл (кнопка «Отойти» у ученика, 29.11)
 const qEsc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 async function qTick() {
   const on = TEACHER && liveRoom && !PASSIVE && !LIVE_NOGROUP && (liveMode === 'live' || liveMode === 'free') && /^[a-z0-9]{8}$/.test(liveRoom);
   if (on) {
-    try { const r = await liveFetch('/api/live/' + liveRoom + '/questions', 'GET'); if (r.ok) { const d = await r.json(); qItems = d.items || []; qAnswered = d.answered || 0; } } catch (e) { /* нет сети */ }
-  } else qItems = [];
+    try { const r = await liveFetch('/api/live/' + liveRoom + '/questions', 'GET'); if (r.ok) { const d = await r.json(); qItems = d.items || []; qAnswered = d.answered || 0; qAway = d.away || []; } } catch (e) { /* нет сети */ }
+  } else { qItems = []; qAway = []; }
   qDraw();
   setTimeout(qTick, document.hidden ? 8000 : 4000);
 }
 function qDraw() {
   let box = document.getElementById('qBox');
-  if (!qItems.length) { if (box) box.remove(); qOpen = false; return; }
+  if (!qItems.length && !qAway.length) { if (box) box.remove(); qOpen = false; return; }
   if (!box) { box = document.createElement('div'); box.id = 'qBox'; box.className = 'q-box'; document.body.append(box); box.addEventListener('click', qClick); }
   const now = qItems.find((x) => x.status === 'now'), wait = qItems.filter((x) => x.status === 'wait');
   const ago = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m ? m + ' мин' : 'только что'; };
+  const awayLine = qAway.length ? '<div class="q-away">Отошли: ' + qAway.map((x) => qEsc(x.name.split(' ').slice(0, 2).reverse().join(' ')) + ' · ' + ago(x.since)).join(', ') + '</div>' : '';
+  if (!qItems.length) { box.classList.remove('open'); box.innerHTML = awayLine; return; }
   const head = '<button type="button" class="q-head" data-q="toggle">✋ ' + (now ? 'Слушаете: ' + qEsc(now.name) + (wait.length ? ' · ещё ' + wait.length : '') : 'Вопросы: ' + wait.length) + '</button>';
   box.classList.toggle('open', qOpen);
-  box.innerHTML = head + (qOpen ? '<div class="q-list">' + qItems.map((x) => '<div class="q-item' + (x.status === 'now' ? ' now' : '') + '"><b>' + qEsc(x.name) + '</b><small>' + ago(x.at) + '</small>'
+  box.innerHTML = awayLine + head + (qOpen ? '<div class="q-list">' + qItems.map((x) => '<div class="q-item' + (x.status === 'now' ? ' now' : '') + '"><b>' + qEsc(x.name) + '</b><small>' + ago(x.at) + '</small>'
     + (x.text ? '<p>' + qEsc(x.text) + '</p>' : '')
     + '<span>' + (x.status === 'now' ? '' : '<button type="button" data-q="now" data-id="' + qEsc(x.id) + '">Слушаю</button>') + '<button type="button" data-q="done" data-id="' + qEsc(x.id) + '">Ответил</button></span></div>').join('') + '</div>' : '');
 }
@@ -2658,7 +2673,7 @@ function liveApply(x) {
   liveTakeAnswers(i, x.ans);
   store[i] = x.st && typeof x.st === 'object' ? x.st : {};
   if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
-  if (i !== current) go(i); else render(false);
+  if (i !== current) { go(i); cursorShow(null); } else render(false); // новый слайд — курсор прежнего не висит
   // перерыв преподавателя: остаток на момент отправки минус время в пути (если часы сильно расходятся, без поправки)
   const late = Date.now() - Number(x.seq || 0), b = x.brk && x.brk.run && late > 0 && late < 3600_000 ? { ...x.brk, left: Math.max(0, x.brk.left - Math.round(late / 1000)) } : x.brk;
   breakFollow(b);
@@ -2715,11 +2730,64 @@ async function ablyConnect(code, teacher) {
     const client = window.AblyPubSub.createClient({ authCallback: (params, cb) => { const t = first; first = null; (t ? Promise.resolve(t) : getToken()).then((x) => cb(null, x), (e) => cb(String(e), null)); } });
     const ch = client.channels.get('live:' + code);
     ch.__ably = client;
-    if (!teacher) await ch.subscribe('state', (m) => liveHandle(m.data));
+    if (!teacher) { await ch.subscribe('state', (m) => liveHandle(m.data)); ch.subscribe('cursor', (m) => cursorShow(m.data)).catch(() => { /* без курсора */ }); }
     ablyCh = ch;
     if (teacher) livePush();
   } catch (e) { /* без Ably — опрос раз в 1–2 с */ }
 }
+// ───────── Курсор преподавателя у учеников (29.11, Кирилл: «чтобы у учеников во время трансляции был мой курсор; на онлайне могли
+// наглядно включить и выключить, как с переключением темы»). Только по мгновенному каналу (Ably): опрос раз в секунду для курсора
+// слишком медленный. Точка — доля слайда (0..1), поэтому совпадает при любом размере окна; на телефоне раскладка слайда другая
+// (m-flow) — там курсора нет. Отправка не чаще 4 раз в секунду и только когда мышь двигается над слайдом: каждое сообщение
+// получают все ученики, а у Ably месячный лимит сообщений; между точками курсор едет плавно (transition в engine.css)
+const CURSOR_KEY = 'ml-cursor', CURSOR_MS = 250;
+let cursorOn = (() => { try { return localStorage.getItem(CURSOR_KEY) !== 'off'; } catch (e) { return true; } })();
+let curAt = 0, curXY = [-1, -1], curHide = 0;
+function cursorSend(x, y) {
+  if (!TEACHER || PASSIVE || !ablyCh || liveMode !== 'live') return;
+  if (Math.abs(x - curXY[0]) < 0.004 && Math.abs(y - curXY[1]) < 0.004) return; // дрожание руки — не сообщение
+  curXY = [x, y];
+  ablyCh.publish('cursor', { x, y, s: current }).catch(() => { /* курсор — не главное: следующий пойдёт снова */ });
+}
+stage.addEventListener('pointermove', (e) => {
+  if (!TEACHER || !ablyCh || e.pointerType === 'touch' || Date.now() - curAt < CURSOR_MS) return;
+  curAt = Date.now();
+  const r = stage.getBoundingClientRect();
+  cursorSend(Math.round(((e.clientX - r.left) / r.width) * 1000) / 1000, Math.round(((e.clientY - r.top) / r.height) * 1000) / 1000);
+});
+stage.addEventListener('pointerleave', () => { if (TEACHER && ablyCh) { curAt = 0; cursorSend(-1, -1); } });
+function cursorShow(d) {
+  let el = document.getElementById('tCursor');
+  const show = d && cursorOn && following && !MOBILE && d.s === current && d.x >= 0 && d.x <= 1 && d.y >= 0 && d.y <= 1;
+  if (!el && !show) return;
+  if (!el) {
+    el = document.createElement('div'); el.id = 'tCursor'; el.className = 't-cursor'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<svg viewBox="0 0 28 28" width="28" height="28"><path d="M5 3l18 9.5-7.6 2.1L11.6 23z"/></svg><span>Преподаватель</span>';
+    document.body.append(el);
+  }
+  clearTimeout(curHide);
+  if (!show) { el.classList.remove('on'); return; }
+  const r = stage.getBoundingClientRect();
+  el.style.transform = 'translate(' + Math.round(r.left + d.x * r.width) + 'px,' + Math.round(r.top + d.y * r.height) + 'px)';
+  el.classList.add('on');
+  curHide = setTimeout(() => el.classList.remove('on'), 6000); // мышь замерла надолго — курсор не висит посреди слайда
+}
+function cursorLabel() {
+  const b = document.getElementById('cursorToggle'); if (!b) return;
+  const tip = cursorOn ? 'Скрыть курсор преподавателя' : 'Показать курсор преподавателя';
+  b.setAttribute('aria-pressed', String(cursorOn)); b.setAttribute('aria-label', tip); b.dataset.tip = tip;
+  b.innerHTML = SV('<path d="M5 3l14 7.5-6 1.7L9.5 19z"/>' + (cursorOn ? '' : '<path d="M3 3l18 18"/>'));
+}
+(() => {
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'cursorToggle'; b.className = 'theme-toggle cursor-toggle';
+  document.getElementById('tbRight').insertBefore(b, document.getElementById('themeToggle'));
+  cursorLabel();
+  b.addEventListener('click', () => {
+    b.blur(); cursorOn = !cursorOn;
+    try { localStorage.setItem(CURSOR_KEY, cursorOn ? 'on' : 'off'); } catch (e) { /* до перезагрузки */ }
+    cursorLabel(); if (!cursorOn) cursorShow(null);
+  });
+})();
 document.getElementById('liveBtn').addEventListener('click', (e) => { e.currentTarget.blur(); liveStart(); });
 // ячейка полоски прогресса — на этот слайд (пока ученик следует за преподавателем — листает только преподаватель)
 document.getElementById('segments').addEventListener('click', (e) => {

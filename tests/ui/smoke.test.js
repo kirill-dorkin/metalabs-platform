@@ -1568,6 +1568,50 @@ ui('убрать ученика из группы — с причиной и «�
   assert.deepEqual(errors(), []);
 });
 
+// 29.11 (Кирилл: «"как думаете" стоит сразу несколько окон… активной должна быть одна, а учитель поочерёдно каждую спрашивал»)
+ui('презентация: «Как думаете» — активна одна карточка, пробел открывает её, активной становится следующая', async () => {
+  await open('/js/04/');
+  const n = await evaluate("slides.findIndex((s) => s.type === 'guess') + 1");
+  assert.ok(n > 0, 'в уроке есть «Как думаете»');
+  await open('/js/04/#' + n);
+  assert.ok(await waitFor("document.querySelectorAll('.guess-card.gc-act').length === 1 && document.querySelectorAll('.guess-card').length > 1"), 'одна активная');
+  const total = await evaluate("document.querySelectorAll('.guess-card').length");
+  assert.equal(await evaluate("document.querySelectorAll('.guess-card.gc-wait').length"), total - 1, 'остальные ждут');
+  assert.equal(await evaluate("[...document.querySelectorAll('.guess-card')].indexOf(document.querySelector('.gc-act'))"), 0, 'активна первая');
+  assert.equal(await evaluate("document.getElementById('cursorToggle').checkVisibility()"), false, 'у преподавателя кнопки «курсор» нет: она для учеников');
+  const box = "JSON.stringify([...document.querySelectorAll('.guess-card')].map((c) => { const r = c.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; }))";
+  const before = await evaluate(box);
+  await evaluate("window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))");
+  assert.ok(await waitFor("document.querySelectorAll('.guess-card')[0].classList.contains('open') && document.querySelectorAll('.guess-card')[1].classList.contains('gc-act')"), 'пробел: первая открыта, активна вторая');
+  assert.equal(await evaluate(box), before, 'при открытии ничего не сдвинулось');
+  await evaluate("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))");
+  assert.ok(await waitFor("!document.querySelectorAll('.guess-card')[0].classList.contains('open') && document.querySelectorAll('.guess-card')[0].classList.contains('gc-act')"), '↑ закрыл её снова');
+  assert.deepEqual(errors(), []);
+});
+
+// 29.11 (Кирилл: «чтобы у учеников во время трансляции был мой курсор… могли включить и выключить, как тему»; «конкретно, что отошёл»)
+ui('ученик на трансляции: курсор преподавателя включается и выключается; «Отойти» — экран с таймером и «Я здесь»', async () => {
+  await call('POST', `/api/live/${seed.code}/go`, { state: { slide: 0 } }); // занятие идёт (долгий прогон: пульт мог «замолчать»)
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  if (await waitFor("document.querySelector('#attPin')", 2500)) await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  assert.ok(await waitFor("document.querySelector('.att-chip.on') && document.body.classList.contains('live-follow')"), 'ученик следует за преподавателем');
+  assert.ok(await evaluate("document.getElementById('cursorToggle').checkVisibility() && document.getElementById('cursorToggle').getAttribute('aria-pressed') === 'true'"), 'кнопка рядом с темой, курсор включён');
+  await evaluate('cursorShow({ x: 0.5, y: 0.5, s: current })');
+  assert.ok(await waitFor("document.querySelector('#tCursor.on')"), 'курсор преподавателя на слайде');
+  await evaluate("document.getElementById('cursorToggle').click()"); // «таблетка» сверху видна при движении мыши — нажимаем без координат
+  assert.ok(await waitFor("document.getElementById('cursorToggle').getAttribute('aria-pressed') === 'false' && !document.querySelector('#tCursor.on')"), 'выключил — курсора нет');
+  await evaluate('cursorShow({ x: 0.3, y: 0.3, s: current })');
+  assert.equal(await evaluate("!!document.querySelector('#tCursor.on')"), false, 'и новые движения не показываются');
+  await evaluate("document.getElementById('cursorToggle').click()");
+  assert.equal(await evaluate("localStorage.getItem('ml-cursor')"), 'on');
+  // «Отойти»: экран «Вы отошли» с таймером; «Я здесь» — снова на уроке
+  await tap('.att-chip [data-a="away"]');
+  assert.ok(await waitFor("/Вы отошли/.test(document.querySelector('.att-away')?.innerText || '') && /^0:0\\d$/.test(document.querySelector('.att-away-t').textContent)"), 'экран «Вы отошли» с таймером');
+  await tap('#attHere');
+  assert.ok(await waitFor("!document.querySelector('.att-away')"), '«Я здесь» — экран убран');
+  assert.deepEqual(errors(), []);
+});
+
 // 17.11 (Кирилл, урок 22 «Один номерок — два исхода»): прошли «кофе есть» до конца, переключили на «молока нет» —
 // а там сразу последний шаг, история уже рассказана. Другой вариант — с первого шага (так же лента «по очереди / Promise.all»).
 test('презентация: переключили вариант на слайде с шагами — снова шаг 1', { skip: !CHROME && 'нет Chrome' }, async () => {

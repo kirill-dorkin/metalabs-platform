@@ -171,6 +171,7 @@ export function createApi() {
   // вопросы учеников: «У меня вопрос» → очередь у преподавателя; «Слушаю» / «Ответил»
   LV.post('/:code/question', dbLimit('question', 120), wrap(async (req, res) => res.json(await questions.ask(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/question/mine', rateLimit(900), wrap(async (req, res) => res.json(await questions.mine(req.params.code, req.body || {}, clientIp(req)))));
+  LV.post('/:code/away', dbLimit('away', 120), wrap(async (req, res) => res.json(await attendance.away(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/question/cancel', rateLimit(120), wrap(async (req, res) => res.json(await questions.cancel(req.params.code, req.body || {}, clientIp(req)))));
   LV.get('/:code/questions', requireTeacher, wrap(async (req, res) => res.json(await questions.list(req.params.code))));
   LV.post('/:code/questions/:id', requireTeacher, wrap(async (req, res) => res.json(await questions.setStatus(req.params.code, req.params.id, req.body?.status))));
