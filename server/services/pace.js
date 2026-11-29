@@ -22,7 +22,7 @@ export async function log(meetingId, state, now = Date.now()) {
   const m = await db.get('SELECT lesson_id, practice_at FROM class_meetings WHERE id = ?', [meetingId]);
   if (m && !m.practice_at) {
     const s = (await planFor(m.lesson_id, meetingId)).slides[slide];
-    if (s && (s.part === 'Практика урока' || s.part === 'Дополнительное задание')) await db.run('UPDATE class_meetings SET practice_at = ? WHERE id = ? AND practice_at IS NULL', [now, meetingId]);
+    if (s && (s.part === 'Практика урока' || s.part === 'Дополнительное задание' || s.part === 'Печатаем код')) await db.run('UPDATE class_meetings SET practice_at = ? WHERE id = ? AND practice_at IS NULL', [now, meetingId]);
   }
 }
 
@@ -75,6 +75,7 @@ const TITLE = { cover: 'Обложка', end: 'Проверьте себя и т
 function partOf(s) {
   if (s.type === 'cover') return 'Начало';
   if (s.section === 'Разминка') return 'Разминка';
+  if (s.type === 'type') return 'Печатаем код'; // 29.11: первые минуты практики (с него и время практики, practice_at)
   if (s.type === 'practice') return s.practice === 'solo' ? 'Дополнительное задание' : s.practice === 'joint' ? 'Практика урока' : 'Практика';
   if (s.type === 'end' || s.type === 'summary' || s.type === 'glossary') return 'Итог и тест';
   return 'Тема: ' + (s.section || 'без раздела');

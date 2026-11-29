@@ -89,7 +89,8 @@ export function check(id, L = loadLesson(id)) {
   const slides = L.slides || [];
 
   // длительность
-  const minutes = slides.reduce((a, s) => a + (Number(s.minutes) || 0), 0);
+  // «Печатаем код» (type) — первые минуты практики, а не сверх неё: в длину урока не добавляется
+  const minutes = slides.reduce((a, s) => a + (s.type === 'type' ? 0 : Number(s.minutes) || 0), 0);
   if (minutes > PAIR * 1.15) add('error', 'minutes', `урок ${minutes} мин — больше пары (${PAIR}) на ${Math.round((minutes / PAIR - 1) * 100)}%: сократить или разделить на два урока`);
   else if (minutes > PAIR) add('warn', 'minutes', `урок ${minutes} мин — чуть больше пары (${PAIR})`);
 
@@ -111,7 +112,7 @@ export function check(id, L = loadLesson(id)) {
 
   // на слайде: текст, код, список
   slides.forEach((s, i) => {
-    if (['summary', 'glossary', 'practice', 'end', 'cover'].includes(s.type)) return; // справочные и служебные экраны
+    if (['summary', 'glossary', 'practice', 'end', 'cover', 'type'].includes(s.type)) return; // справочные и служебные экраны; type — набор кода тем урока
     const visible = [s.title, s.lead, s.question, s.task, s.problem, s.ask, ...flat(s.items), ...flat(s.choices), ...flat(s.cards)].filter(Boolean);
     const w = visible.reduce((a, t) => a + words(t), 0);
     if (!allowed(s, 'words')) {

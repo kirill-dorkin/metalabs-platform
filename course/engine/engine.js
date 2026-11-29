@@ -793,6 +793,140 @@ function beltView(s, st) {
 }
 
 // ───────── Угадайка и лаборатория
+// ───────── «Печатаем код» (29.11, Кирилл: «новый вид слайда к каждому навыку с кодом: напечатайте код за столько-то времени, и чтобы
+// всё фиксировалось. Тогда потребность учиться быстрее писать появится у всех»). Один слайд в начале практики: коды тем урока по очереди
+// (из объяснений — слайдов theory, без комментариев и выравнивания), у каждого свой таймер. Ученик набирает в поле под кодом: совпавшее
+// зелёное, ошибка красная. Время вышло или набрал — результат уходит на сервер (знаков в минуту, ошибки), ученик видит свой прошлый.
+// На трансляции «Старт» и «Дальше» жмёт преподаватель, у учеников таймер идёт с момента, как пришёл «Старт»; в практике и «сам» — каждый сам.
+function typeCut(line, mark) { // комментарий с mark вне кавычек
+  let q = '';
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) { if (c === '\\') i++; else if (c === q) q = ''; continue; }
+    if (c === '"' || c === "'" || c === '`') { q = c; continue; }
+    if (line.startsWith(mark, i) && (i === 0 || /\s/.test(line[i - 1]))) return line.slice(0, i);
+  }
+  return line;
+}
+function typeSnippet(code, sh) {
+  const src = String(code || '').replace(/\r/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  let lines = src.split('\n').map((l) => typeCut(typeCut(l, '//'), '# ').replace(/\s+$/, '')).filter((l) => l.trim() && !/[←→…✓✗]/.test(l)); // стрелки, «…», галочки — пояснения на слайде, не код
+  // терминал: только команды после «$» (и продолжения строки «\»), без вывода
+  if (lines.some((l) => /^\s*\$ /.test(l))) lines = lines.filter((l, i) => /^\s*\$ /.test(l) || (i && /\\$/.test(lines[i - 1]))).map((l) => l.replace(/^\s*\$ /, ''));
+  else if (sh) return '';
+  if (!lines.length) return '';
+  const ind = Math.min(...lines.map((l) => l.match(/^\s*/)[0].length));
+  lines = lines.map((l) => l.slice(ind).replace(/^(\s*)(.*)$/, (m, a, b) => a + b.replace(/ {2,}/g, ' ')));
+  // самый длинный кусок с начала, где закрыты скобки и теги: до 5 строк и 200 знаков — недописанный блок печатать незачем
+  const VOID = /^(br|hr|img|input|meta|link|source|area|col|embed|wbr)$/i;
+  const closed = (t) => {
+    let n = 0; const bare = t.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '""');
+    for (const c of bare) { if ('({['.includes(c)) n++; else if (')}]'.includes(c)) n--; }
+    let tags = 0; for (const m of t.matchAll(/<(\/?)([a-zA-Z][\w-]*)[^>]*?(\/?)>/g)) if (!m[3] && !VOID.test(m[2])) tags += m[1] ? -1 : 1;
+    return n === 0 && tags === 0;
+  };
+  let best = '';
+  for (let k = 1; k <= Math.min(5, lines.length); k++) { const t = lines.slice(0, k).join('\n'); if (t.length > 200) break; if (closed(t)) best = t; }
+  return best.length >= 12 ? best : '';
+}
+// сравнение без отступов в начале строк: Tab, два или четыре пробела — не ошибка
+const typeNorm = (t) => String(t).replace(/\r/g, '').split('\n').map((l) => l.replace(/^\s+/, '')).join('\n');
+let TYPE_ITEMS = null;
+function typeItems() {
+  if (TYPE_ITEMS) return TYPE_ITEMS;
+  const seen = new Set();
+  TYPE_ITEMS = slides.filter((x) => x.type === 'theory' && x.code).map((x) => ({ code: typeSnippet(x.code, L.track === 'git'), section: x.section || '' }))
+    .filter((x) => x.code && !seen.has(x.code) && seen.add(x.code)).slice(0, 5)
+    .map((x) => ({ ...x, sec: Math.min(150, Math.max(30, Math.ceil(typeNorm(x.code).length / 1.4 / 5) * 5)) })); // ~85 знаков в минуту: темп новичка
+  return TYPE_ITEMS;
+}
+const TYPE = { i: -1, text: '', at: 0, errors: 0, sent: {}, res: {}, count: null, tick: 0, focus: false };
+function typeView(s, st) {
+  const items = typeItems();
+  if (!items.length) return '<p class="tp-none">В объяснениях этого урока нет кода для набора.</p>';
+  const i = Math.min(st.tyi || 0, items.length - 1), it = items[i];
+  if (TYPE.i !== i) { TYPE.i = i; TYPE.text = ''; TYPE.at = 0; TYPE.errors = 0; TYPE.count = null; }
+  // у ученика на трансляции таймер идёт со «Старт» преподавателя; иначе — со своего «Старт»
+  const lead = following ? !!st.tyRun : !!TYPE.at;
+  if (following && st.tyRun && !TYPE.at && !TYPE.res[i]) TYPE.at = Date.now();
+  const res = TYPE.res[i];
+  const left = TYPE.at ? Math.max(0, it.sec - Math.floor((Date.now() - TYPE.at) / 1000)) : it.sec;
+  const tabs = items.map((x, k) => '<span class="tp-dot' + (k === i ? ' now' : '') + (TYPE.res[k] ? ' done' : '') + '" title="' + esc(x.section) + '">' + (k + 1) + '</span>').join('');
+  const ctrl = following ? '<span class="tp-wait">' + (res ? 'Готово. Ждём следующий код от преподавателя' : st.tyRun ? 'Печатайте' : 'Преподаватель нажмёт «Старт»') + '</span>'
+    : (TEACHER && liveRoom ? '<span class="tp-count" id="tpCount">' + (TYPE.count ? 'напечатали ' + TYPE.count.done : '') + '</span>' : '')
+      + (lead || res ? '' : '<button class="primary" data-action="type-start">Старт</button>')
+      + (i < items.length - 1 ? '<button class="secondary" data-action="type-next">Следующий код</button>' : '');
+  return '<div class="tp-wrap">'
+    + '<div class="tp-top"><span class="tp-dots">' + tabs + '</span><span class="tp-sec">' + esc(it.section) + '</span><span class="tp-time' + (left <= 10 && lead && !res ? ' low' : '') + '" id="tpTime" role="timer">' + formatTime(left) + '</span></div>'
+    + '<pre class="tp-code" id="tpCode" aria-label="Код для набора">' + typePaint(it.code, TYPE.text) + '</pre>'
+    + '<textarea class="tp-in" id="tpIn" rows="' + Math.min(6, it.code.split('\n').length + 1) + '" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Наберите код здесь" placeholder="' + (lead || res ? 'Набирайте здесь' : 'Нажмите «Старт» и набирайте здесь') + '"' + (lead && !res ? '' : ' readonly') + '>' + esc(TYPE.text) + '</textarea>'
+    + '<div class="buttons tp-bar">' + (res ? '<span class="tp-res" id="tpRes">' + typeResText(res) + '</span>' : '<span class="tp-res" id="tpRes"></span>') + ctrl + '</div></div>';
+}
+// образец: набранное верно — зелёным, ошибка — красным, следующий знак подчёркнут; отступы в начале строк не сравниваются
+function typePaint(code, typed) {
+  const want = typeNorm(code), got = typeNorm(typed);
+  let k = 0, out = '';
+  for (const line of String(code).split('\n')) {
+    const pad = line.match(/^\s*/)[0];
+    out += esc(pad);
+    for (const ch of line.slice(pad.length)) {
+      const cls = k < got.length ? (got[k] === want[k] ? 'ok' : 'bad') : k === got.length ? 'cur' : '';
+      out += cls ? '<i class="' + cls + '">' + esc(ch) + '</i>' : esc(ch); k++;
+    }
+    if (k < want.length) { out += (k < got.length && got[k] !== '\n' ? '<i class="bad nl">↵</i>' : k === got.length ? '<i class="cur nl"> </i>' : '') + '\n'; k++; }
+  }
+  return out;
+}
+const typeResText = (r) => !r.chars ? 'Время вышло' : '<b>' + r.cpm + ' знаков в минуту</b>' + (r.errors ? ', ошибок ' + r.errors : ', без ошибок') + (r.done ? '' : ', не успели до конца') + (r.prev ? ' · в прошлый раз ' + r.prev + (r.cpm > r.prev ? ', быстрее на ' + (r.cpm - r.prev) : '') : '');
+function typeMount(s, st) {
+  const box = document.getElementById('tpIn'); if (!box) return;
+  const it = typeItems()[TYPE.i];
+  // слайд перерисовался (пришёл шаг преподавателя) — поле то же: текст и курсор на месте; пока идёт время, поле в фокусе
+  if (!box.readOnly && (TYPE.focus || (TYPE.at && !TYPE.res[TYPE.i]))) { box.focus({ preventScroll: true }); box.setSelectionRange(box.value.length, box.value.length); }
+  box.addEventListener('focus', () => { TYPE.focus = true; });
+  box.addEventListener('blur', () => { TYPE.focus = false; });
+  box.addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefault(); } e.stopPropagation(); }); // Tab — не уход из поля; клавиши — не листание слайдов
+  box.addEventListener('input', () => {
+    const want = typeNorm(it.code), before = typeNorm(TYPE.text), now = typeNorm(box.value);
+    if (now.length > before.length && now.slice(0, before.length) === before) for (let k = before.length; k < now.length; k++) if (now[k] !== want[k]) TYPE.errors++; // ошибка — каждый неверный знак при наборе
+    TYPE.text = box.value;
+    document.getElementById('tpCode').innerHTML = typePaint(it.code, TYPE.text);
+    if (now === want || (now.length >= want.length && now.replace(/\s+$/, '') === want)) typeFinish(true);
+  });
+  clearInterval(TYPE.tick);
+  if (TYPE.at && !TYPE.res[TYPE.i]) TYPE.tick = setInterval(() => {
+    const left = Math.max(0, it.sec - Math.floor((Date.now() - TYPE.at) / 1000)), t = document.getElementById('tpTime');
+    if (t) { t.textContent = formatTime(left); t.classList.toggle('low', left <= 10); }
+    if (!left) typeFinish(false);
+  }, 250);
+  if (TEACHER && liveRoom && !TYPE.res[TYPE.i]) typeCountWatch();
+}
+function typeFinish(done) {
+  const i = TYPE.i, it = typeItems()[i];
+  if (TYPE.res[i] || !TYPE.at) return;
+  clearInterval(TYPE.tick);
+  const want = typeNorm(it.code), got = typeNorm(TYPE.text);
+  let right = 0; for (let k = 0; k < Math.min(want.length, got.length); k++) if (want[k] === got[k]) right++;
+  const ms = Math.max(1000, Date.now() - TYPE.at);
+  const r = { cpm: Math.round(right / (ms / 60000)), errors: TYPE.errors, done, ms, chars: right, of: want.length };
+  TYPE.res[i] = r;
+  render(false);
+  if (!LIVE || TEACHER) return; // без ссылки группы — результат только на этом устройстве; преподаватель печатает для показа
+  let device = ''; try { device = localStorage.getItem('mlp_device') || ''; } catch (e) { /* */ }
+  fetch('/api/live/' + LIVE + '/typing', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+    body: JSON.stringify({ device, lesson: LID, item: i, code: it.code, chars: r.chars, of: r.of, errors: r.errors, ms: r.ms, done }) })
+    .then((x) => (x.ok ? x.json() : null)).then((d) => { if (d && d.prev) { r.prev = d.prev; if (slides[current].type === 'type' && TYPE.i === i) { const el = document.getElementById('tpRes'); if (el) el.innerHTML = typeResText(r); } } }).catch(() => { /* не записалось — результат остался на экране */ });
+}
+// преподаватель: сколько учеников уже прислали результат этого кода (раз в 3 секунды, пока слайд открыт)
+function typeCountWatch() {
+  clearTimeout(TYPE.cw);
+  TYPE.cw = setTimeout(async () => {
+    if (slides[current].type !== 'type' || !liveRoom) return;
+    try { const r = await liveFetch('/api/live/' + liveRoom + '/typing?item=' + TYPE.i, 'GET'); if (r.ok) { TYPE.count = await r.json(); const el = document.getElementById('tpCount'); if (el) el.textContent = 'напечатали ' + TYPE.count.done + (TYPE.count.cpm ? ' · в среднем ' + TYPE.count.cpm + ' зн/мин' : ''); } } catch (e) { /* нет сети */ }
+    typeCountWatch();
+  }, 3000);
+}
+
 function guessView(s, st) {
   const g = L.guess[s.demo || 'main'];
   st.open = st.open || {};
@@ -1595,7 +1729,7 @@ function render(isNavigation) {
     quiz: () => quiz(s, st), theory: () => theoryView(s, st), cards: () => cardsView(s), run: () => runView(s, st), memory: () => memoryView(s, st),
     tree: () => treeView(s, st), dom: () => domView(s, st), page: () => pageView(s, st), guess: () => guessView(s, st), lab: () => labView(s, st), bugs: () => bugsView(s, st),
     play: () => playView(s, st), machine: () => machineView(s, st), trace: () => traceView(s, st), belt: () => beltView(s, st), practice: () => practice(s, st), glossary: () => glossaryView(), summary: () => summaryView(s), try: () => tryView(s, st),
-    compile: () => compileView(s, st), scene: () => sceneView(s, st),
+    compile: () => compileView(s, st), scene: () => sceneView(s, st), type: () => typeView(s, st),
     stage: () => stageView(s, st), points: () => pointsView(s, st), indent: () => indentView(s, st), task: () => taskView(s, st), rest: () => restView(s, st),
   };
   let content;
@@ -1606,6 +1740,7 @@ function render(isNavigation) {
   const bare = s.type === 'cover' || s.type === 'end';
   stage.innerHTML = '<section class="slide active ' + (isNavigation ? '' : 'instant') + (bare ? ' cover' : '') + ' type-' + s.type + '" aria-label="Слайд ' + (current + 1) + ' из ' + slides.length + '">' + (bare ? content : '<div class="slide-content">' + content + '</div>') + '</section>';
   kxMount();
+  if (s.type === 'type') typeMount(s, st);
   fadeFrames(stage);
   fitCode();
   if (!exploring) { if (MOBILE) mobileFlow(); /* в столбик место не резервируем и код не ужимаем — страница листается */ else if (isNavigation && !KEEP[current]) explore(isNavigation); else { keepPlace(); fitCode(); } }
@@ -1635,7 +1770,7 @@ const KEEP = {};
 let exploring = false;
 const STATE_CLASS = /^(on|open|active|lit|dim|hit|correct|wrong|done|now|sel|cur|ok|no|new|changed|warn|fail|pass|instant|empty|off|err|error|good|bad|yes|skip|wait|drop|fresh|go|stop|idle|past|future|here|live|ready|busy)$|^ty-|active|picked|shown/;
 // замер места (explore) не нажимает то, что меняет что-то на сервере: голосование (начать / продлить / закрыть), голос, автопроверку
-const SKIP_ACTIONS = new Set(['next-slide', 'print', 'timer', 'timer-reset', 'goto', 'pcheck', 'poll-start', 'poll-extend', 'poll-close', 'poll-force', 'poll-min']); // poll-min: выбор времени запоминается — перебор при замере не должен его менять
+const SKIP_ACTIONS = new Set(['type-start', 'type-next', 'next-slide', 'print', 'timer', 'timer-reset', 'goto', 'pcheck', 'poll-start', 'poll-extend', 'poll-close', 'poll-force', 'poll-min']); // poll-min: выбор времени запоминается — перебор при замере не должен его менять
 function eachBox(fn) {
   // Ключ элемента — путь от слайда (тег.класс[номер] > …): так элемент узнаётся в любом состоянии слайда
   const walk = (parent, path) => {
@@ -2183,6 +2318,9 @@ stage.addEventListener('click', (e) => {
       }
       st.open[v] = !st.open[v]; render(false);
     },
+    // «Печатаем код»: «Старт» — таймер этого кода; «Следующий код» — к следующему (у учеников на трансляции — по «Старт» преподавателя)
+    'type-start': () => { if (TEACHER && liveRoom) { st.tyRun = true; } TYPE.at = Date.now(); TYPE.focus = true; render(false); },
+    'type-next': () => { st.tyi = Math.min(typeItems().length - 1, (st.tyi || 0) + 1); st.tyRun = false; TYPE.at = 0; render(false); },
     'guess-all': () => { st.open = Object.fromEntries(L.guess[s.demo || 'main'].items.map((_, i) => [i, true])); render(false); }, 'guess-reset': () => { st.open = {}; render(false); },
     conv: () => { if ((st.pick ?? 0) !== Number(v)) st.step = 0; st.pick = Number(v); render(false); }, // другой вариант — с первого шага
     bug: () => {

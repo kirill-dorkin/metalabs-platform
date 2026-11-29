@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-const SERVICE = new Set(['cover', 'end', 'practice']);
+const SERVICE = new Set(['cover', 'end', 'practice', 'type']); // type — «Печатаем код» в начале практики (29.11): не в 40 минутах объяснения
 const SUM = new Set(['summary', 'glossary']);
 const ACTION = new Set(['quiz', 'guess', 'try']);
 const TALK = new Set(['theory', 'cards']);

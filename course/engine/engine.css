@@ -3728,3 +3728,33 @@ body:not(.is-teacher) .break-pick,body:not(.is-teacher) .break-box .buttons{disp
 .t-cursor span{display:block;margin:2px 0 0 14px;padding:2px 8px;border-radius:999px;background:var(--accent);color:var(--on-accent);font:600 12px var(--sans);white-space:nowrap;width:max-content}
 /* 29.11 «Отошли: …» у преподавателя (engine.js qDraw): над очередью вопросов, тем же тёмным стеклом */
 .q-box .q-away{margin-bottom:8px;padding:8px 14px;border-radius:14px;background:#17191ef2;color:#f1f2f4;border:1px solid #353841;box-shadow:0 8px 24px #0005;font:600 14px/1.4 Inter,system-ui,sans-serif}
+/* 29.11 «Печатаем код» (engine.js typeView): номера кодов, тема, таймер; образец с подсветкой набранного; поле ввода; итог.
+   Раскладка одна на все состояния: подсветка меняет только цвет знаков */
+.tp-wrap{display:grid;grid-template-rows:auto auto auto auto;gap:16px;min-height:0}
+.tp-top{display:flex;align-items:center;gap:14px}
+.tp-dots{display:flex;gap:6px}
+.tp-dot{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line-2);font:600 14px var(--mono);color:var(--ink)}
+.tp-dot.now{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+.tp-dot.done{border-color:var(--good);color:var(--good)}
+.tp-sec{font:600 18px var(--sans);color:var(--ink)}
+.tp-time{margin-left:auto;font:700 34px var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.tp-time.low{color:var(--bad)}
+.tp-code{margin:0;padding:20px 24px;border-radius:18px;background:var(--code);color:#e9ebf3;font:500 26px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+body.light .tp-code{color:var(--code-ink);border:1px solid var(--line)}
+.tp-code i{font-style:normal}
+.tp-code i.ok{color:var(--good)}
+.tp-code i.bad{color:#fff;background:var(--bad);border-radius:3px}
+.tp-code i.cur{box-shadow:inset 0 -3px 0 var(--accent)}
+.tp-code i.nl{opacity:.8}
+.tp-in{width:100%;box-sizing:border-box;resize:none;padding:14px 18px;border-radius:14px;border:2px solid var(--line-2);background:var(--surface);color:var(--ink);font:500 22px/1.5 var(--mono);outline:none}
+.tp-in:focus{border-color:var(--accent)}
+.tp-in[readonly]{opacity:.6}
+.tp-bar{align-items:center}
+.tp-res{font:500 18px var(--sans);color:var(--ink)}
+.tp-res b{font-weight:700}
+.tp-count,.tp-wait{font:500 16px var(--sans);color:var(--ink)}
+.tp-none{font:500 20px var(--sans)}
+.live-follow .stage .tp-in{pointer-events:auto;user-select:text} /* ученик на трансляции печатает сам, хотя слайды листает преподаватель */
+.m-flow .tp-code{font-size:16px;padding:14px}
+.m-flow .tp-in{font-size:16px}
+.m-flow .tp-time{font-size:24px}

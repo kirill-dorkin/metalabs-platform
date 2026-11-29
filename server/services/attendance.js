@@ -357,6 +357,13 @@ export async function away(code, body, ip, now = Date.now()) {
   return { away: on, since: on ? since || now : 0 };
 }
 
+// для записи действий ученика на уроке (server/services/typing.js): кто он по ссылке урока и идёт ли занятие
+export async function whoOnLesson(code, body, ip, now = Date.now()) {
+  const { db, room } = await roomOf(code);
+  if (!room.group_id) return { db, room, who: null, meeting: null };
+  return { db, room, who: await studentOf(room, body, ip), meeting: await openMeeting(db, room.code, now) };
+}
+
 // «Я здесь»: раз в 30 секунд, пока страница урока открыта. visible — вкладка на экране.
 export async function beat(code, body, ip, now = Date.now(), geo = {}) {
   const { db, room } = await roomOf(code);

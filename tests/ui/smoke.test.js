@@ -1568,6 +1568,31 @@ ui('убрать ученика из группы — с причиной и «�
   assert.deepEqual(errors(), []);
 });
 
+// 29.11 (Кирилл: «новый вид слайда к каждому навыку с кодом: напечатайте код за столько-то времени»): слайд перед практикой,
+// коды тем урока из объяснений; «Старт» → таймер; верно — зелёным, ошибка — красным; набрал — знаков в минуту
+ui('презентация: «Печатаем код» — коды тем урока, таймер, подсветка набранного, результат', async () => {
+  await open('/js/04/');
+  const n = await evaluate("slides.findIndex((s) => s.type === 'type') + 1");
+  assert.ok(n > 0 && await evaluate(`slides[${n}].type === 'practice'`), 'слайд стоит прямо перед практикой');
+  await open('/js/04/#' + n);
+  assert.ok(await waitFor("document.querySelectorAll('.tp-dot').length >= 3 && document.querySelector('#tpIn[readonly]')"), 'несколько кодов; до «Старт» поле закрыто');
+  const code = await evaluate('typeItems()[0].code');
+  assert.ok(!/\/\//.test(code) && code.length >= 12, 'код без комментариев: ' + code);
+  assert.match(await evaluate("document.getElementById('tpTime').textContent"), /^\d\d:\d\d$/);
+  await tap('[data-action="type-start"]');
+  assert.ok(await waitFor("!document.querySelector('#tpIn').readOnly"), '«Старт» — можно печатать');
+  const type = (t) => evaluate(`(() => { const i = document.getElementById('tpIn'); i.value = ${JSON.stringify(t)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await type(code.slice(0, 3) + '#');
+  assert.equal(await evaluate("document.querySelectorAll('#tpCode i.ok').length"), 3, 'верные знаки зелёные');
+  assert.equal(await evaluate("document.querySelectorAll('#tpCode i.bad').length"), 1, 'ошибка красная');
+  await type(code.split('\n').map((l) => l.trimStart()).join('\n')); // без отступов — тоже верно
+  assert.ok(await waitFor("/знаков в минуту/.test(document.getElementById('tpRes')?.innerText || '') && /ошибок 1/.test(document.getElementById('tpRes').innerText)"), 'результат: скорость и ошибка, которую исправили');
+  assert.ok(await evaluate("document.querySelector('.tp-dot.done')"), 'первый код отмечен сделанным');
+  await tap('[data-action="type-next"]');
+  assert.ok(await waitFor("document.querySelectorAll('.tp-dot')[1].classList.contains('now') && document.querySelector('#tpIn').value === ''"), 'следующий код — поле пустое');
+  assert.deepEqual(errors(), []);
+});
+
 // 29.11 (Кирилл: «"как думаете" стоит сразу несколько окон… активной должна быть одна, а учитель поочерёдно каждую спрашивал»)
 ui('презентация: «Как думаете» — активна одна карточка, пробел открывает её, активной становится следующая', async () => {
   await open('/js/04/');

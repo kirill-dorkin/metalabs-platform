@@ -96,6 +96,8 @@ export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
     next, lessons, progress: { attendance: rep.kpi.attendance, passed: rep.kpi.passed, lessons: rep.kpi.lessons, passPercent: rep.kpi.passPercent, repeat: rep.repeat },
     // ближайшее тестирование группы (SPEC.md §7.25): на главной одно дело «Подготовиться»; learn.js подключён по месту — он сам берёт studentOf отсюда
     testing: await import('./learn.js').then((m) => m.testingSoon(token, now)).catch(() => null),
+    // «Печатаем код» (29.11): скорость печати по урокам — «Профиль» → «Мой прогресс»
+    typing: await import('./typing.js').then(async (m) => m.history(await getDb(), st.id)).catch(() => []),
   };
 }
 

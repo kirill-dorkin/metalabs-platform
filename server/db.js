@@ -503,6 +503,26 @@ const SCHEMA = (big) => [
     updated_at ${big} NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS trial_signups_at ON trial_signups(at)`,
+  // «Печатаем код» (29.11, course/engine/engine.js typeView): результат набора кода ученика — знаков верно, из скольких, ошибки, время
+  `CREATE TABLE IF NOT EXISTS typing_results (
+    id TEXT PRIMARY KEY,
+    room_code TEXT NOT NULL,
+    meeting_id TEXT,
+    lesson_id TEXT NOT NULL,
+    student_id TEXT,
+    name_key TEXT NOT NULL,
+    item INTEGER NOT NULL,
+    code_hash TEXT NOT NULL,
+    chars INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    errors INTEGER NOT NULL,
+    ms INTEGER NOT NULL,
+    cpm INTEGER NOT NULL,
+    done INTEGER NOT NULL,
+    at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS typing_results_student ON typing_results(student_id, at)`,
+  `CREATE INDEX IF NOT EXISTS typing_results_room ON typing_results(room_code, item, at)`,
   // сайт гостя с практики пробного (ИИ сделал index.html → гость опубликовал): отдаётся в песочнице 14 дней; ключ удаления — только отпечаток
   `CREATE TABLE IF NOT EXISTS trial_sites (
     id TEXT PRIMARY KEY,

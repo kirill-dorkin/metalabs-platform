@@ -42,6 +42,7 @@ import * as enter from './services/enter.js';
 import crypto from 'node:crypto';
 import * as merges from './services/merge.js';
 import * as retention from './services/retention.js';
+import * as typing from './services/typing.js';
 import { readZip } from './zip.js';
 import { rateLimit as dbLimit, limit as dbHit, exhausted as dbExhausted } from './limits.js';
 import { studentsTable } from './services/students.js';
@@ -171,6 +172,8 @@ export function createApi() {
   // вопросы учеников: «У меня вопрос» → очередь у преподавателя; «Слушаю» / «Ответил»
   LV.post('/:code/question', dbLimit('question', 120), wrap(async (req, res) => res.json(await questions.ask(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/question/mine', rateLimit(900), wrap(async (req, res) => res.json(await questions.mine(req.params.code, req.body || {}, clientIp(req)))));
+  LV.post('/:code/typing', dbLimit('typing', 120), wrap(async (req, res) => res.json(await typing.save(req.params.code, req.body || {}, clientIp(req)))));
+  LV.get('/:code/typing', requireTeacher, wrap(async (req, res) => res.json(await typing.count(req.params.code, req.query.item))));
   LV.post('/:code/away', dbLimit('away', 120), wrap(async (req, res) => res.json(await attendance.away(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/question/cancel', rateLimit(120), wrap(async (req, res) => res.json(await questions.cancel(req.params.code, req.body || {}, clientIp(req)))));
   LV.get('/:code/questions', requireTeacher, wrap(async (req, res) => res.json(await questions.list(req.params.code))));
