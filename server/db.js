@@ -523,6 +523,16 @@ const SCHEMA = (big) => [
   )`,
   `CREATE INDEX IF NOT EXISTS typing_results_student ON typing_results(student_id, at)`,
   `CREATE INDEX IF NOT EXISTS typing_results_room ON typing_results(room_code, item, at)`,
+  // перерыв ученика (кнопка «Перерыв» на уроке, 29.11): каждый отдельно — после урока по ним видно, какие слайды прошли без него
+  // (server/services/pace.js missedWhileAway → кабинет ученика: «Повторить, что прошло без вас»)
+  `CREATE TABLE IF NOT EXISTS away_log (
+    meeting_id TEXT NOT NULL,
+    name_key TEXT NOT NULL,
+    student_id TEXT,
+    started_at ${big} NOT NULL,
+    ended_at ${big}
+  )`,
+  `CREATE INDEX IF NOT EXISTS away_log_student ON away_log(student_id, started_at)`,
   // сайт гостя с практики пробного (ИИ сделал index.html → гость опубликовал): отдаётся в песочнице 14 дней; ключ удаления — только отпечаток
   `CREATE TABLE IF NOT EXISTS trial_sites (
     id TEXT PRIMARY KEY,

@@ -341,8 +341,9 @@ const rowOf = (db, meetingId, who) => (who.studentId
   ? db.get('SELECT * FROM attendance WHERE meeting_id = ? AND (student_id = ? OR (student_id IS NULL AND name_key = ?))', [meetingId, who.studentId, who.key])
   : db.get('SELECT * FROM attendance WHERE meeting_id = ? AND name_key = ?', [meetingId, who.key]));
 
-// «Отошёл» (29.11, Кирилл: «не просто пауза и таймер, а конкретно, что отошёл… не то чтобы спрашивать, туалет ли»): ученик нажал —
-// у него экран «Вы отошли» с таймером, у преподавателя в презентации «Отошли: …»; «Я вернулся» — время прибавляется к away_ms
+// «Перерыв» ученика (29.11, Кирилл: «не просто пауза и таймер, а конкретно, что отошёл… ученики могли себе ставить, не на таймер, а просто
+// перерыв начали, и фиксируется, насколько отходил»): ученик нажал — у него экран «Перерыв» со временем, у преподавателя «На перерыве: …»;
+// «Я здесь» — время прибавляется к away_ms; каждый перерыв — строкой away_log (после урока: что прошло без него)
 export async function away(code, body, ip, now = Date.now()) {
   const { db, room } = await roomOf(code);
   if (!room.group_id) return { away: false };
@@ -352,8 +353,14 @@ export async function away(code, body, ip, now = Date.now()) {
   const row = await rowOf(db, m.id, who);
   if (!row) throw new HttpError(409, 'Сначала отметьтесь на уроке');
   const on = body.on !== false, since = Number(row.away_at) || 0;
-  if (on && !since) await db.run('UPDATE attendance SET away_at = ? WHERE meeting_id = ? AND name_key = ?', [now, m.id, row.name_key]);
-  if (!on && since) await db.run('UPDATE attendance SET away_at = NULL, away_ms = away_ms + ?, away_n = away_n + 1 WHERE meeting_id = ? AND name_key = ?', [Math.max(0, now - since), m.id, row.name_key]);
+  if (on && !since) {
+    await db.run('UPDATE attendance SET away_at = ? WHERE meeting_id = ? AND name_key = ?', [now, m.id, row.name_key]);
+    await db.run('INSERT INTO away_log (meeting_id, name_key, student_id, started_at, ended_at) VALUES (?, ?, ?, ?, NULL)', [m.id, row.name_key, who.studentId || null, now]);
+  }
+  if (!on && since) {
+    await db.run('UPDATE attendance SET away_at = NULL, away_ms = away_ms + ?, away_n = away_n + 1 WHERE meeting_id = ? AND name_key = ?', [Math.max(0, now - since), m.id, row.name_key]);
+    await db.run('UPDATE away_log SET ended_at = ? WHERE meeting_id = ? AND name_key = ? AND ended_at IS NULL', [now, m.id, row.name_key]);
+  }
   return { away: on, since: on ? since || now : 0 };
 }
 
@@ -500,7 +507,7 @@ export function statusOf(row, meeting, excuseRow, now = Date.now(), mode = 'clas
   } else if (minutes) evidence.push(`страница урока открыта ${minutes} мин` + (watched !== null ? `, на экране ${watched}% времени` : ''));
   if (late) evidence.push(`пришёл ${hhmm(arrived)}, пара с ${hhmm(start)}`);
   const awayMin = Math.round((Number(row.away_ms || 0) + (Number(row.away_at) > 0 ? Math.max(0, Number(row.last_seen) - Number(row.away_at)) : 0)) / 60_000);
-  if (Number(row.away_n) > 0 || Number(row.away_at) > 0) evidence.push(`отходил ${Math.max(1, Number(row.away_n) + (Number(row.away_at) > 0 ? 1 : 0))} раз, ${awayMin} мин`);
+  if (Number(row.away_n) > 0 || Number(row.away_at) > 0) evidence.push(`перерыв ${Math.max(1, Number(row.away_n) + (Number(row.away_at) > 0 ? 1 : 0))} раз, ${awayMin} мин`);
   const status = place === 'class' || share * 100 >= cfg.presentPercent ? 'present' : 'partial';
   return {
     status, place, minutes, instead: place === 'online' && mode === 'class', watched,

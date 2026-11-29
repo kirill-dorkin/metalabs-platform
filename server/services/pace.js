@@ -158,3 +158,34 @@ export function lessonRules(lessonId) {
   }
   return rules[canon(lessonId)] || null;
 }
+
+// ───────── Что прошло без ученика, пока у него был перерыв (29.11, Кирилл: «после занятия ему автоматически, что он пропустил, давалось
+// на изучение»). Перерывы от минуты; слайды — какие показывал преподаватель за это время (slide_log), с названиями по плану занятия.
+// Перерыв без «Я здесь» (урок закончился) считается до конца занятия, но не дольше 20 минут
+const AWAY_MIN = 60_000, AWAY_MAX = 20 * 60_000;
+export async function missedWhileAway(db, studentId) {
+  const rows = await db.all(`SELECT a.meeting_id, a.started_at, a.ended_at, m.lesson_id, m.room_code, m.ended_at AS m_end, m.last_teacher_at
+    FROM away_log a JOIN class_meetings m ON m.id = a.meeting_id WHERE a.student_id = ? ORDER BY a.started_at`, [String(studentId || '')]);
+  const by = new Map();
+  for (const r of rows) {
+    const from = Number(r.started_at);
+    const to = r.ended_at ? Number(r.ended_at) : Math.min(from + AWAY_MAX, Number(r.m_end || r.last_teacher_at) || from + AWAY_MAX);
+    if (to - from < AWAY_MIN) continue;
+    if (!by.has(r.meeting_id)) by.set(r.meeting_id, { meetingId: r.meeting_id, lessonId: canon(r.lesson_id), room: r.room_code, ms: 0, spans: [] });
+    const x = by.get(r.meeting_id); x.ms += to - from; x.spans.push([from, to]);
+  }
+  const out = [];
+  for (const x of by.values()) {
+    const log = await db.all('SELECT at, slide FROM slide_log WHERE meeting_id = ? ORDER BY at', [x.meetingId]);
+    const seen = new Set();
+    for (const [from, to] of x.spans) {
+      const before = log.filter((r) => Number(r.at) <= from).pop();
+      for (const r of [before, ...log.filter((q) => Number(q.at) > from && Number(q.at) <= to)]) if (r && Number(r.slide) >= 0) seen.add(Number(r.slide));
+    }
+    if (!seen.size) continue;
+    const plan = await planFor(x.lessonId, x.meetingId);
+    const slides = [...seen].sort((a, b) => a - b).map((i) => ({ i, title: plan.slides[i]?.title || '' }));
+    out.push({ meetingId: x.meetingId, lessonId: x.lessonId, minutes: Math.max(1, Math.round(x.ms / 60_000)), slides, path: `/${x.lessonId}/?live=${x.room}#${slides[0].i + 1}` });
+  }
+  return out;
+}

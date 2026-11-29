@@ -1629,12 +1629,28 @@ ui('ученик на трансляции: курсор преподавате�
   assert.equal(await evaluate("!!document.querySelector('#tCursor.on')"), false, 'и новые движения не показываются');
   await evaluate("document.getElementById('cursorToggle').click()");
   assert.equal(await evaluate("localStorage.getItem('ml-cursor')"), 'on');
-  // «Отойти»: экран «Вы отошли» с таймером; «Я здесь» — снова на уроке
+  // «Перерыв»: экран «Перерыв» со временем; «Я здесь» — снова на уроке
   await tap('.att-chip [data-a="away"]');
-  assert.ok(await waitFor("/Вы отошли/.test(document.querySelector('.att-away')?.innerText || '') && /^0:0\\d$/.test(document.querySelector('.att-away-t').textContent)"), 'экран «Вы отошли» с таймером');
+  assert.ok(await waitFor("/Перерыв/.test(document.querySelector('.att-away')?.innerText || '') && /^0:0\\d$/.test(document.querySelector('.att-away-t').textContent)"), 'экран «Перерыв» со временем');
   await tap('#attHere');
   assert.ok(await waitFor("!document.querySelector('.att-away')"), '«Я здесь» — экран убран');
   assert.deepEqual(errors(), []);
+  // после урока в кабинете: «Повторить, что прошло без вас» — перерыв 5 минут, за это время преподаватель показал слайд 3; открыл — дело ушло
+  const { getDb } = await import('../../server/db.js');
+  const db = await getDb(), st = seed.g.students[0];
+  const m = await db.get('SELECT id FROM class_meetings WHERE room_code = ? ORDER BY started_at DESC LIMIT 1', [seed.code]);
+  const t = Date.now() - 3 * 3600_000;
+  await db.run('INSERT INTO away_log (meeting_id, name_key, student_id, started_at, ended_at) VALUES (?, ?, ?, ?, ?)', [m.id, st.key, st.id, t, t + 5 * 60_000]);
+  await db.run('INSERT INTO slide_log (meeting_id, at, slide, step) VALUES (?, ?, ?, 0)', [m.id, t + 60_000, 2]);
+  const link = await call('POST', `/api/teacher/students/${st.id}/report-link`, { renew: false });
+  await open(link.path + '#/tasks', { teacher: false });
+  assert.ok(await waitFor("/Повторить, что прошло без вас[\\s\\S]*перерыв 5 мин/.test(document.body.innerText) && document.querySelector('[data-missed]')"), 'дело «Повторить» в кабинете');
+  assert.match(await evaluate("document.querySelector('[data-missed]').getAttribute('href')"), /\/js\/14\/\?live=\w+#3$/, 'открывает урок со слайда 3');
+  await evaluate("(() => { const a = document.querySelector('[data-missed]'); a.addEventListener('click', (e) => e.preventDefault()); a.click(); })()"); // нажали «Повторить» (переход не нужен)
+  await open('/', { teacher: false }); // ученик ушёл на урок и вернулся: кабинет открывается заново
+  await open(link.path + '#/tasks', { teacher: false });
+  assert.ok(await waitFor("document.querySelector('.me-page')", 6000));
+  assert.equal(await evaluate("!!document.querySelector('[data-missed]')"), false, 'открыл — дело ушло');
 });
 
 // 17.11 (Кирилл, урок 22 «Один номерок — два исхода»): прошли «кофе есть» до конца, переключили на «молока нет» —

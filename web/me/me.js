@@ -71,13 +71,23 @@ function tasksOf(c) {
     const hw = l.homework;
     if (hw && hw.done < hw.total) out.push({ title: 'Домашнее задание: ' + l.name, sub: `сдано шагов ${hw.done} из ${hw.total}` + (i === 0 && c.next ? ' · до урока ' + when(c.next.at) : ''), hw: l.lessonId, btn: 'Сдать домашнее задание', short: 'Сдать' });
   });
+  // 29.11 (Кирилл: «после занятия ему автоматически, что он пропустил, давалось на изучение»): был перерыв на уроке — какие слайды
+  // прошли без ученика; «Повторить» открывает урок с первого из них. Открыл — дело уходит (запомнено на этом устройстве)
+  for (const m of c.missed || []) {
+    if (ls.get('mlp_missed_' + m.meetingId)) continue;
+    const name = c.lessons.find((l) => l.lessonId === m.lessonId)?.name || m.lessonId;
+    const titles = [...new Set(m.slides.map((x) => x.title).filter(Boolean))];
+    out.push({ title: 'Повторить, что прошло без вас: ' + name, sub: `перерыв ${m.minutes} мин · ${titles.slice(0, 3).join(', ')}${titles.length > 3 ? ` и ещё ${titles.length - 3}` : ''}`, href: m.path, btn: 'Повторить', missed: m.meetingId });
+  }
   // ближайшее тестирование (SPEC.md §7.25, §7.26): вопросы в нём — тесты уроков и упражнения тренажёра; готовятся в режиме подготовки
   const x = c.testing;
   if (x) out.push({ title: x.title, sub: (x.left ? `тестирование через ${x.left} ${plural(x.left, 'урок', 'урока', 'уроков')}` : 'уроки пройдены: тестирование на любом занятии') + ' · вопросы из тренажёра', href: '#/train/testing', btn: 'Подготовиться' });
   return out;
 }
 const act = (t, cls = '', text = t.btn) => (t.hw ? `<button type="button" class="action${cls}" data-hw="${esc(t.hw)}">${text}</button>`
-  : `<a class="action${cls}" href="${esc(t.href)}"${t.blank ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`);
+  : `<a class="action${cls}" href="${esc(t.href)}"${t.blank ? ' target="_blank" rel="noopener"' : ''}${t.missed ? ` data-missed="${esc(t.missed)}"` : ''}>${text}</a>`);
+// «Повторить, что прошло без вас» открыли — дело больше не показываем
+document.addEventListener('click', (e) => { const a = e.target.closest('[data-missed]'); if (a && !LOOK) ls.set('mlp_missed_' + a.dataset.missed, '1'); });
 // строка задания: шаг и его кнопка; bright — яркая кнопка (одна на экран)
 const taskLi = (t, bright) => `<li class="me-task"><div><b>${esc(t.title)}</b>${t.sub ? `<span>${esc(t.sub)}</span>` : ''}</div>${act(t, bright ? '' : ' secondary todo', t.short || t.btn)}</li>`;
 

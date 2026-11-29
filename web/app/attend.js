@@ -268,7 +268,7 @@
     if (state === 'on' && q.status === 'now') chip.innerHTML = '<i></i><span>Преподаватель слушает вас — включите микрофон в Meet и говорите</span> <button type="button" data-a="qx">готово</button>' + help;
     else if (state === 'on' && q.status === 'wait') chip.innerHTML = '<i></i><span>✋ Ваш вопрос в очереди' + (q.place ? ': ' + q.place + '-й' : '') + ' — преподаватель позовёт</span> <button type="button" data-a="qx">снять</button>' + help;
     else if (state === 'on') chip.innerHTML = '<i></i><span>Вы на уроке' + (place === 'class' ? ' · в классе' : place === 'online' ? ' · онлайн' : '') + '</span><span class="att-note"></span> · ' + who
-      + ' <button type="button" data-a="q">✋ Вопрос</button>' + (group.trial ? '' : ' <button type="button" data-a="away">Отойти</button>') + (my.items.length ? ' <button type="button" data-a="my">Мои ответы ' + my.right + '/' + my.total + '</button>' : '') + ' <button type="button" data-a="me">не вы?</button>' + help;
+      + ' <button type="button" data-a="q">✋ Вопрос</button>' + (group.trial ? '' : ' <button type="button" data-a="away">Перерыв</button>') + (my.items.length ? ' <button type="button" data-a="my">Мои ответы ' + my.right + '/' + my.total + '</button>' : '') + ' <button type="button" data-a="me">не вы?</button>' + help;
     else if (state === 'excused') chip.innerHTML = '<i></i><span>Вы отпросились</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>' + help;
     else chip.innerHTML = '<i></i><span>Урок скоро начнётся</span> · ' + who + (prep && prep.items.length && !prep.ready ? ' <button type="button" data-a="prep">Подготовка</button>' : prep && prep.ready ? ' <span>· готовы ✓</span>' : '') + ' <button type="button" data-a="ex">Не смогу быть</button>' + help;
   }
@@ -371,7 +371,8 @@
     });
   }
 
-  // ───────── «Отойти» (29.11, Кирилл: «не просто пауза и таймер, а конкретно, что отошёл… не спрашивать, туалет ли»): экран «Вы отошли»
+  // ───────── «Перерыв» ученика (29.11, Кирилл: «не просто пауза и таймер, а конкретно, что отошёл… не на таймер, а просто перерыв начали,
+  // и фиксируется, насколько отходил»): экран «Перерыв»
   // с временем, урок идёт дальше; «Я здесь» — снова на уроке. Преподаватель видит «Отошли: …»; до 20 минут время урока засчитывается
   // (server/services/attendance.js away). Отошёл и перезагрузил страницу — экран вернётся (запомнено на этом устройстве)
   const KEY_AWAY = () => 'ml_away:' + code;
@@ -383,7 +384,7 @@
   function awayScreen() {
     const since = Number(ls.get(KEY_AWAY())) || Date.now();
     document.querySelector('.att-away')?.closest('.att-ov')?.remove();
-    const ov = overlay('<div class="att-away"><h2>Вы отошли</h2><p class="att-away-t" role="timer">0:00</p><p>Урок идёт дальше. Вернётесь — нажмите «Я здесь», слайды будут там, где сейчас преподаватель.</p>'
+    const ov = overlay('<div class="att-away"><h2>Перерыв</h2><p class="att-away-t" role="timer">0:00</p><p>Урок идёт дальше. Вернётесь — нажмите «Я здесь», слайды будут там, где сейчас преподаватель. Что прошло без вас, после урока будет в кабинете: «Повторить».</p>'
       + '<button class="att-go" type="button" id="attHere">Я здесь</button></div>');
     const t = ov.querySelector('.att-away-t');
     const draw = () => { const sec = Math.max(0, Math.round((Date.now() - since) / 1000)); t.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };

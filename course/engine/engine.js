@@ -2761,7 +2761,7 @@ function qDraw() {
   if (!box) { box = document.createElement('div'); box.id = 'qBox'; box.className = 'q-box'; document.body.append(box); box.addEventListener('click', qClick); }
   const now = qItems.find((x) => x.status === 'now'), wait = qItems.filter((x) => x.status === 'wait');
   const ago = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m ? m + ' мин' : 'только что'; };
-  const awayLine = qAway.length ? '<div class="q-away">Отошли: ' + qAway.map((x) => qEsc(x.name.split(' ').slice(0, 2).reverse().join(' ')) + ' · ' + ago(x.since)).join(', ') + '</div>' : '';
+  const awayLine = qAway.length ? '<div class="q-away">На перерыве: ' + qAway.map((x) => qEsc(x.name.split(' ').slice(0, 2).reverse().join(' ')) + ' · ' + ago(x.since)).join(', ') + '</div>' : '';
   if (!qItems.length) { box.classList.remove('open'); box.innerHTML = awayLine; return; }
   const head = '<button type="button" class="q-head" data-q="toggle">✋ ' + (now ? 'Слушаете: ' + qEsc(now.name) + (wait.length ? ' · ещё ' + wait.length : '') : 'Вопросы: ' + wait.length) + '</button>';
   box.classList.toggle('open', qOpen);
