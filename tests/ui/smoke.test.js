@@ -1593,6 +1593,30 @@ ui('презентация: «Печатаем код» — коды тем ур
   assert.deepEqual(errors(), []);
 });
 
+// 29.11 (Кирилл: «при скролле я могу смещать подсказки… сделай профессионально»): пока подсказка открыта, страница не прокручивается
+// (колесо, клавиши), рамка стоит на элементе и после смены размера окна; закрыли — прокрутка вернулась
+ui('подсказки: прокрутка не сдвигает рамку, рамка на элементе и после смены размера, после закрытия прокрутка работает', async () => {
+  await open('/teacher/#/program');
+  assert.ok(await waitFor("document.querySelector('#app main') && window.mlTour"), 'страница программы');
+  await evaluate("window.ML_TOUR_OFF = false; window.mlTour.show()");
+  assert.ok(await waitFor("document.querySelector('.tour-hole') && !document.querySelector('.tour.center')"), 'подсказка с рамкой у элемента');
+  const gap = `(() => { const h = document.querySelector('.tour-hole').getBoundingClientRect(); const el = [...document.querySelectorAll('body *')].find((e) => { const r = e.getBoundingClientRect(); return Math.abs(r.top - 6 - h.top) < 1.5 && Math.abs(r.left - 6 - h.left) < 1.5 && Math.abs(r.width + 12 - h.width) < 1.5; }); return !!el; })()`;
+  assert.equal(await evaluate(gap), true, 'рамка ровно вокруг элемента');
+  const y0 = await evaluate('scrollY');
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 400, y: 400, deltaX: 0, deltaY: 600 });
+  await evaluate("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }))");
+  await sleep(300);
+  assert.equal(await evaluate('scrollY'), y0, 'колесо и клавиши не прокручивают страницу');
+  assert.equal(await evaluate(gap), true, 'рамка осталась на элементе');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 900, height: 700, deviceScaleFactor: 1, mobile: false });
+  await sleep(400);
+  assert.equal(await evaluate(gap), true, 'другой размер окна — рамка снова на элементе');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  await evaluate("document.querySelector('.tour-skip').click()");
+  assert.equal(await evaluate("getComputedStyle(document.documentElement).overflow"), 'visible', 'закрыли — прокрутка вернулась');
+  assert.deepEqual(errors(), []);
+});
+
 // 29.11 (Кирилл: «Практика по git и github плохо сейчас продумана… через сайт, чтобы они могли попрактиковаться в использовании команд»)
 ui('тренажёр Git: команды в терминале, шаги засчитываются, файлы и история видны; на телефоне без прокрутки вбок', async () => {
   const me = await call('POST', `/api/teacher/students/${seed.g.students[0].id}/report-link`, { renew: false }); // кабинет на этом устройстве — тренажёр пишет за учеником
@@ -1661,6 +1685,10 @@ ui('ученик на трансляции: курсор преподавате�
   assert.equal(await evaluate("!!document.querySelector('#tCursor.on')"), false, 'и новые движения не показываются');
   await evaluate("document.getElementById('cursorToggle').click()");
   assert.equal(await evaluate("localStorage.getItem('ml-cursor')"), 'on');
+  // 29.11 (Кирилл: «курсор не видно»): без Ably (локально) точка преподавателя идёт через сервер, ученик её показывает
+  assert.ok(await waitFor('noAbly'), 'Ably не настроен — курсор через сервер');
+  await call('POST', `/api/live/${seed.code}/cursor`, { x: 0.4, y: 0.4, s: await evaluate('current') });
+  assert.ok(await waitFor("document.querySelector('#tCursor.on')"), 'точка преподавателя через сервер — курсор у ученика');
   // «Перерыв»: экран «Перерыв» со временем; «Я здесь» — снова на уроке
   await tap('.att-chip [data-a="away"]');
   assert.ok(await waitFor("/Перерыв/.test(document.querySelector('.att-away')?.innerText || '') && /^0:0\\d$/.test(document.querySelector('.att-away-t').textContent)"), 'экран «Перерыв» со временем');

@@ -190,7 +190,7 @@ if (ACCESS && ACCESS.role === 'student' && ACCESS.code) { try { localStorage.set
 if (ACCESS && ACCESS.role === 'student' && ACCESS.code) { const sc = document.createElement('script'); sc.src = '/app/attend.js'; sc.dataset.code = ACCESS.code; sc.dataset.mode = ACCESS.mode || ''; document.head.append(sc); }
 const LIVE_KEY = 'ml-live:' + LID;
 let liveRoom = null, liveMode = 'live', livePushTimer = null, liveLast = null, liveSeq = 0, following = FOLLOW, lastNag = 0;
-let ablyCh = null, ablyTried = false; // канал Ably: мгновенная доставка, если на сервере настроен ключ
+let ablyCh = null, ablyTried = false, noAbly = false; // канал Ably: мгновенная доставка, если на сервере настроен ключ
 if (STUDENT_LINK) {
   if (FOLLOW) document.body.classList.add('live-follow');
   (document.getElementById('tbMid') || document.body).insertAdjacentHTML('beforeend', '<div class="live-badge ' + (FOLLOW ? 'wait' : 'off') + '" id="liveBadge" role="status"><i></i><span>' + (FOLLOW ? 'Подключаемся к трансляции…' : 'Урок — листайте сами') + '</span></div>'
@@ -2986,10 +2986,13 @@ async function ablyConnect(code, teacher) {
     if (!teacher) { await ch.subscribe('state', (m) => liveHandle(m.data)); ch.subscribe('cursor', (m) => cursorShow(m.data)).catch(() => { /* без курсора */ }); }
     ablyCh = ch;
     if (teacher) livePush();
-  } catch (e) { /* без Ably — опрос раз в 1–2 с */ }
+  } catch (e) { // без Ably — опрос раз в 1–2 с; ключа на сервере нет совсем (локальный просмотр) — курсор через сервер, см. cursorPoll
+    noAbly = /token 503/.test(String(e && e.message));
+    if (noAbly && !teacher) cursorPoll();
+  }
 }
 // ───────── Курсор преподавателя у учеников (29.11, Кирилл: «чтобы у учеников во время трансляции был мой курсор; на онлайне могли
-// наглядно включить и выключить, как с переключением темы»). Только по мгновенному каналу (Ably): опрос раз в секунду для курсора
+// наглядно включить и выключить, как с переключением темы»). На сайте — по мгновенному каналу (Ably; без ключа, локально — cursorPoll): опрос раз в секунду для курсора
 // слишком медленный. Точка — доля слайда (0..1), поэтому совпадает при любом размере окна; на телефоне раскладка слайда другая
 // (m-flow) — там курсора нет. Отправка не чаще 4 раз в секунду и только когда мышь двигается над слайдом: каждое сообщение
 // получают все ученики, а у Ably месячный лимит сообщений; между точками курсор едет плавно (transition в engine.css)
@@ -2997,25 +3000,34 @@ const CURSOR_KEY = 'ml-cursor', CURSOR_MS = 250;
 let cursorOn = (() => { try { return localStorage.getItem(CURSOR_KEY) !== 'off'; } catch (e) { return true; } })();
 let curAt = 0, curXY = [-1, -1], curHide = 0;
 function cursorSend(x, y) {
-  if (!TEACHER || PASSIVE || !ablyCh || liveMode !== 'live') return;
+  if (!TEACHER || PASSIVE || !(ablyCh || noAbly) || liveMode !== 'live') return;
   if (Math.abs(x - curXY[0]) < 0.004 && Math.abs(y - curXY[1]) < 0.004) return; // дрожание руки — не сообщение
   curXY = [x, y];
-  ablyCh.publish('cursor', { x, y, s: current }).catch(() => { /* курсор — не главное: следующий пойдёт снова */ });
+  const d = { x, y, s: current };
+  (ablyCh ? ablyCh.publish('cursor', d) : liveFetch('/api/live/' + liveRoom + '/cursor', 'POST', d)).catch(() => { /* курсор — не главное: следующий пойдёт снова */ });
 }
 stage.addEventListener('pointermove', (e) => {
-  if (!TEACHER || !ablyCh || e.pointerType === 'touch' || Date.now() - curAt < CURSOR_MS) return;
+  if (!TEACHER || !(ablyCh || noAbly) || e.pointerType === 'touch' || Date.now() - curAt < CURSOR_MS) return;
   curAt = Date.now();
   const r = stage.getBoundingClientRect();
   cursorSend(Math.round(((e.clientX - r.left) / r.width) * 1000) / 1000, Math.round(((e.clientY - r.top) / r.height) * 1000) / 1000);
 });
-stage.addEventListener('pointerleave', () => { if (TEACHER && ablyCh) { curAt = 0; cursorSend(-1, -1); } });
+stage.addEventListener('pointerleave', () => { if (TEACHER && (ablyCh || noAbly)) { curAt = 0; cursorSend(-1, -1); } });
+// без Ably (локальный просмотр) ученик спрашивает точку у сервера 3 раза в секунду, пока идёт за преподавателем и видит курсор
+let curSeen = 0;
+function cursorPoll() {
+  const want = following && cursorOn && !MOBILE && !document.hidden;
+  (want ? liveFetch('/api/live/' + LIVE + '/cursor', 'GET').then((r) => (r.ok ? r.json() : null)) : Promise.resolve(null))
+    .then((d) => { if (d && d.at !== curSeen) { curSeen = d.at; cursorShow(d); } }, () => { /* нет связи — следующий раз */ })
+    .then(() => setTimeout(cursorPoll, want ? 300 : 1500));
+}
 function cursorShow(d) {
   let el = document.getElementById('tCursor');
   const show = d && cursorOn && following && !MOBILE && d.s === current && d.x >= 0 && d.x <= 1 && d.y >= 0 && d.y <= 1;
   if (!el && !show) return;
   if (!el) {
     el = document.createElement('div'); el.id = 'tCursor'; el.className = 't-cursor'; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 3v15l4-3.6 2.6 5.6 2.2-1-2.6-5.5H15z"/></svg><span>Преподаватель</span>'; // классическая стрелка; кончик — в точке (4,3)
+    el.innerHTML = '<svg viewBox="0 0 24 24" width="36" height="36"><path d="M4 3v15l4-3.6 2.6 5.6 2.2-1-2.6-5.5H15z"/></svg><span>Преподаватель</span>'; // классическая стрелка; кончик — в точке (4,3)
     document.body.append(el);
   }
   clearTimeout(curHide);

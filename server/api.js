@@ -244,6 +244,18 @@ export function createApi() {
     if (req.body?.mode === 'free') await attendance.practiceStart(req.params.code); // «Отпустить на практику» — конец обязательной части
     res.json(r);
   }));
+  // курсор преподавателя без Ably (локальный просмотр: ключа нет). shortcut: точка живёт в памяти одного процесса, на Vercel копий много —
+  // поэтому при настроенном Ably (сайт) этих адресов нет, курсор идёт через Ably; понадобится без Ably на сайте — хранить в базе
+  const cursors = new Map();
+  const noAblyOnly = (req, res, next) => (process.env.ABLY_API_KEY ? res.status(404).json({ error: 'Курсор идёт через Ably' }) : next());
+  LV.post('/:code/cursor', noAblyOnly, requireTeacher, (req, res) => {
+    const x = Number(req.body?.x), y = Number(req.body?.y), sl = Number(req.body?.s);
+    if (![x, y, sl].every(Number.isFinite)) return res.status(400).json({ error: 'Нет точки' });
+    if (cursors.size > 500) cursors.clear();
+    cursors.set(String(req.params.code), { x, y, s: sl, at: Date.now() });
+    res.json({ ok: true });
+  });
+  LV.get('/:code/cursor', noAblyOnly, (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(cursors.get(String(req.params.code)) || null); });
   LV.post('/:code/token-teacher', requireTeacher, wrap(async (req, res) => res.json(await live.ablyTokenRequest(req.params.code, 'teacher'))));
   LV.get('/:code/token', wrap(async (req, res) => res.json(await live.ablyTokenRequest(req.params.code, 'student', req.query.cid))));
   LV.post('/:code/stop', requireTeacher, wrap(async (req, res) => {

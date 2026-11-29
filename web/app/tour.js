@@ -9,6 +9,7 @@
 
 const CSS = `.tour{position:fixed;inset:0;z-index:2147483000;font:14px/1.5 Inter,system-ui,sans-serif}
 .tour-hole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(6,7,9,.72),0 0 0 2px var(--ml-brand-dual-dark);transition:all .2s ease;pointer-events:none}
+.tour.track .tour-hole,.tour.track .tour-tip{transition:none} /* за элементом рамка идёт сразу; плавно — только переход к следующей подсказке */
 .tour.center .tour-hole{top:50%;left:50%;width:0;height:0;box-shadow:0 0 0 9999px rgba(6,7,9,.72)}
 .tour-tip{position:fixed;display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-radius:16px;background:#17191e;color:#f2f3f5;box-shadow:0 18px 50px rgba(0,0,0,.55);border:1px solid #2b2e36;transition:top .2s ease,left .2s ease}
 .tour.center .tour-tip{top:50%;left:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 24px))}
@@ -71,16 +72,12 @@ export function showTour() {
   document.body.classList.add('tour-on'); // страница может держать на это время видимым то, что обычно прячется (панель презентации)
   const hole = box.querySelector('.tour-hole'), tip = box.querySelector('.tour-tip');
   const finish = () => { markSeen(key); close(); };
-  const place = () => {
-    const s = steps[i], el = s.el && document.querySelector(s.el);
-    tip.querySelector('.tour-n').textContent = steps.length > 1 ? `Подсказка ${i + 1} из ${steps.length}` : 'Подсказка';
-    tip.querySelector('b').textContent = s.title;
-    tip.querySelector('p').innerHTML = esc(s.text).replace(/«([^»]+)»/g, '«<em>$1</em>»');
-    tip.querySelector('.tour-back').hidden = i === 0;
-    tip.querySelector('.tour-next').textContent = i === steps.length - 1 ? 'Понятно' : 'Дальше';
-    if (!el) { box.classList.add('center'); hole.style.cssText = ''; tip.style.cssText = ''; return; }
-    box.classList.remove('center');
-    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+  // 29.11 (Кирилл: «при скролле я могу смещать подсказки»): рамка ставится по месту элемента, поэтому пока подсказка открыта, страница
+  // не прокручивается (колесо, палец, клавиши — см. lock ниже); элемент выезжает в центр только при смене шага, а рамку и пузырь
+  // пересчитываем при любом изменении экрана: другой размер окна, поворот телефона, догрузилась картинка, прокрутка внутри блока
+  let el = null, ro = null;
+  const layout = () => {
+    if (!box || !el) return;
     const r = el.getBoundingClientRect(), pad = 6;
     hole.style.cssText = `top:${r.top - pad}px;left:${r.left - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px`;
     const tw = Math.min(360, innerWidth - 24);
@@ -91,18 +88,50 @@ export function showTour() {
     const left = Math.max(12, Math.min(innerWidth - tw - 12, r.left + r.width / 2 - tw / 2));
     tip.style.cssText = `top:${top}px;left:${left}px;width:${tw}px`;
   };
+  const place = () => {
+    const s = steps[i];
+    el = s.el && document.querySelector(s.el);
+    tip.querySelector('.tour-n').textContent = steps.length > 1 ? `Подсказка ${i + 1} из ${steps.length}` : 'Подсказка';
+    tip.querySelector('b').textContent = s.title;
+    tip.querySelector('p').innerHTML = esc(s.text).replace(/«([^»]+)»/g, '«<em>$1</em>»');
+    tip.querySelector('.tour-back').hidden = i === 0;
+    tip.querySelector('.tour-next').textContent = i === steps.length - 1 ? 'Понятно' : 'Дальше';
+    ro?.disconnect(); ro = null;
+    if (!el) { box.classList.add('center'); hole.style.cssText = ''; tip.style.cssText = ''; return; }
+    box.classList.remove('center', 'track');
+    unlock(); el.scrollIntoView({ block: 'center', behavior: 'instant' }); lock(); // прокрутку к элементу делаем сами, ученику — нет
+    layout();
+    if (window.ResizeObserver) { ro = new ResizeObserver(() => frame()); ro.observe(el); }
+  };
+  let raf = 0;
+  const frame = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { box?.classList.add('track'); layout(); }); };
+  // блокировка прокрутки страницы: полоса прокрутки не пропадает рывком — на её место отступ той же ширины
+  const html = document.documentElement, was = { h: html.style.overflow, b: document.body.style.overflow, p: document.body.style.paddingRight };
+  const lock = () => { const bar = innerWidth - html.clientWidth; html.style.overflow = 'hidden'; if (bar > 0) document.body.style.paddingRight = bar + 'px'; };
+  const unlock = () => { html.style.overflow = was.h; document.body.style.paddingRight = was.p; };
+  const stop = (e) => { if (!e.target.closest?.('.tour-tip')) e.preventDefault(); }; // внутри пузыря прокрутка текста можно
+  box.addEventListener('wheel', stop, { passive: false });
+  box.addEventListener('touchmove', stop, { passive: false });
+  box._unlock = () => { unlock(); document.body.style.overflow = was.b; ro?.disconnect(); cancelAnimationFrame(raf); };
+  box._frame = frame;
   const go = (d) => { i += d; if (i >= steps.length) return finish(); i = Math.max(0, i); place(); };
   tip.querySelector('.tour-next').onclick = () => go(1);
   tip.querySelector('.tour-back').onclick = () => go(-1);
   tip.querySelector('.tour-skip').onclick = finish;
   box.addEventListener('click', (e) => { if (e.target === box || e.target === hole) finish(); });
-  box._key = (e) => { if (e.key === 'Escape') finish(); else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); go(1); } else if (e.key === 'ArrowLeft') go(-1); };
-  box._re = () => place();
+  box._key = (e) => {
+    if (e.key === 'Escape') finish();
+    else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); go(1); }
+    else if (e.key === 'ArrowLeft') go(-1);
+    else if (/^( |PageUp|PageDown|Home|End|ArrowUp|ArrowDown)$/.test(e.key) && !e.target.closest?.('input, textarea, [contenteditable]')) e.preventDefault(); // клавиши прокрутки страницы
+  };
   document.addEventListener('keydown', box._key, true);
-  addEventListener('resize', box._re);
+  addEventListener('resize', box._frame);
+  addEventListener('scroll', box._frame, true); // прокрутка внутри блоков страницы (если до неё дошло) — рамка следует за элементом
+  lock();
   place();
   const mine = box;
-  requestAnimationFrame(() => { if (box === mine) place(); }); // высота пузыря известна после первой отрисовки; закрыли раньше кадра — этих подсказок уже нет
+  requestAnimationFrame(() => { if (box === mine) box._frame(); }); // высота пузыря известна после первой отрисовки; закрыли раньше кадра — этих подсказок уже нет
   tip.querySelector('.tour-next').focus();
   return true;
 }
@@ -111,7 +140,9 @@ export function closeTour() { close(); }
 function close() {
   if (!box) return;
   document.removeEventListener('keydown', box._key, true);
-  removeEventListener('resize', box._re);
+  removeEventListener('resize', box._frame);
+  removeEventListener('scroll', box._frame, true);
+  box._unlock();
   box.remove(); box = null;
   document.body.classList.remove('tour-on');
 }
