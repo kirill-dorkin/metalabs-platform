@@ -1670,6 +1670,31 @@ ui('презентация: «Как думаете» — активна одн�
   assert.deepEqual(errors(), []);
 });
 
+// 30.11 (Кирилл: «батлы… по тестам, кто больше ответит и ответит правильно»; SPEC.md §7.28): батл группы на уроке
+ui('батл группы: у ученика окно с вопросом, ответ касанием, «Ответ принят»; верный вариант только после «Показать ответ»; закрыли — окна нет', async () => {
+  await call('POST', `/api/live/${seed.code}/go`, { state: { slide: 0 } });
+  const push = (cb) => call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now() + 1000, mode: 'live', slide: 0, st: {}, cb } });
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  if (await waitFor("document.querySelector('#attPin')", 2500)) await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  assert.ok(await waitFor("document.querySelector('.att-chip.on') && document.body.classList.contains('live-follow')"), 'ученик на уроке');
+  const v = await call('POST', `/api/live/${seed.code}/battle`, { action: 'start' });
+  assert.equal(v.phase, 'ask', JSON.stringify(v));
+  await push({ id: v.id, phase: 'ask', n: 1 });
+  assert.ok(await waitFor("!document.getElementById('cbOverlay').hidden && document.querySelectorAll('.cb-opt').length >= 2"), 'окно батла с вариантами');
+  assert.equal(await evaluate("document.querySelectorAll('.cb-opt.right').length"), 0, 'верного варианта до «Показать ответ» нет');
+  await evaluate("document.querySelector('.cb-opt').click()");
+  if (v.item.type === 'multi') await evaluate("document.querySelector('[data-cb=\"send\"]').click()");
+  assert.ok(await waitFor("/Ответ принят/.test(document.getElementById('cbNote').textContent)"), 'ответ принят');
+  const r = await call('POST', `/api/live/${seed.code}/battle`, { action: 'next' });
+  assert.equal(r.answered, 1, 'ответ дошёл до сервера');
+  await push({ id: v.id, phase: 'reveal', n: 1 });
+  assert.ok(await waitFor("document.querySelectorAll('.cb-opt.right').length >= 1 && /Верно|Не совсем/.test(document.getElementById('cbNote').textContent)"), 'показан верный вариант и итог ответа');
+  await call('POST', `/api/live/${seed.code}/battle`, { action: 'stop' });
+  await push(null);
+  assert.ok(await waitFor("document.getElementById('cbOverlay').hidden"), 'батл закрыт — окна нет');
+  assert.deepEqual(errors(), []);
+});
+
 // 29.11 (Кирилл: «чтобы у учеников во время трансляции был мой курсор… могли включить и выключить, как тему»; «конкретно, что отошёл»)
 ui('ученик на трансляции: курсор преподавателя включается и выключается; «Отойти» — экран с таймером и «Я здесь»', async () => {
   await call('POST', `/api/live/${seed.code}/go`, { state: { slide: 0 } }); // занятие идёт (долгий прогон: пульт мог «замолчать»)

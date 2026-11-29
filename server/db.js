@@ -20,6 +20,7 @@
 //   kit_group_extras           — дополнительные навыки, которые учитель поставил группе в уроке (docs/STANDARD.md 2.9)
 //   battle_duels, battle_plays — батлы учеников: дуэль за сутки и игра каждого (server/services/battles.js, SPEC.md §7.28)
 //   push_tokens, push_prefs, push_log — уведомления на телефон: ключи устройств, настройки ученика, журнал (server/services/push.js)
+//   class_battles, class_battle_answers — батл группы на уроке: вопросы с проектора, ответы с телефонов (server/services/classbattle.js)
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
 // (из login_attempts строка удаляется после верного пароля, из app_sessions — после «Выйти» и по сроку: это служебные записи, не данные учеников).
 import crypto from 'node:crypto';
@@ -570,6 +571,28 @@ const SCHEMA = (big) => [
     started_at ${big} NOT NULL,
     finished_at ${big},
     PRIMARY KEY (duel_id, student_id)
+  )`,
+  // батл группы на уроке (30.11, server/services/classbattle.js): вопросы, текущий, фаза (вопрос / ответ / итог); ответы учеников
+  `CREATE TABLE IF NOT EXISTS class_battles (
+    id TEXT PRIMARY KEY,
+    meeting_id TEXT NOT NULL,
+    items TEXT NOT NULL,
+    seconds INTEGER NOT NULL,
+    cur INTEGER NOT NULL,
+    phase TEXT NOT NULL,
+    shown_at ${big} NOT NULL,
+    created_at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS class_battles_meeting ON class_battles(meeting_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS class_battle_answers (
+    battle_id TEXT NOT NULL,
+    q INTEGER NOT NULL,
+    voter TEXT NOT NULL,
+    ok INTEGER NOT NULL,
+    ms ${big} NOT NULL,
+    points INTEGER NOT NULL,
+    at ${big} NOT NULL,
+    PRIMARY KEY (battle_id, q, voter)
   )`,
   // уведомления на телефон (30.11, server/services/push.js): ключ устройства от сервиса Expo, настройки ученика, что и когда отправили
   `CREATE TABLE IF NOT EXISTS push_tokens (

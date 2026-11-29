@@ -102,6 +102,12 @@ export async function ctx(token, now) { // и для батлов (server/servic
   return { st, group, P, taught: taughtOf(P, p), next, taken: await takenOf(P, group.id) };
 }
 
+// Пакет курса и пройденные группой уроки (для батла группы на уроке: вопросы только из пройденного)
+export async function groupTaught(groupId, now = Date.now()) {
+  const P = await pack();
+  return { P, taught: taughtOf(P, await program(groupId, now)) };
+}
+
 // Дополнительные навыки, которые учитель поставил группе (docs/STANDARD.md, 2.9). Быстрая группа их не проходит, поэтому тренажёр
 // даёт ученику дополнительный навык только если он записан у его группы или ученик уже отвечал по нему
 export async function groupExtras(groupId, lessonId) {

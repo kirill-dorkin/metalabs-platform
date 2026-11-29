@@ -55,6 +55,7 @@ const ICON = {
   notes: SV('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>'),
   theme: SV('<path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/>'),
   cup: SV('<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M11 3v3M14 3v3"/>'),
+  bolt: SV('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
 };
 function menuRow(id, icon, title, about, key, hidden) {
   return '<button class="hud-btn mi" id="' + id + '" type="button"' + (hidden ? ' hidden' : '') + '><span class="mi-ic">' + ICON[icon] + '</span>'
@@ -84,6 +85,7 @@ document.body.innerHTML = '<div class="dock" id="topbar" role="toolbar" aria-lab
   + '<section class="menu-sec"><h3>Урок для группы</h3>'
   + menuRow('liveBtn', 'live', 'Трансляция', 'Ссылка группы, начать и завершить урок. L — отпустить на практику', '')
   + menuRow('qrBtn', 'qr', 'QR для отметки в классе', 'Если Wi-Fi класса не работает. Видно только вам — не показывайте в Meet', 'Q', true)
+  + menuRow('battleBtn', 'bolt', 'Батл группы', '5 вопросов по пройденному: вопрос на проекторе, ответы с телефонов, итог группы без имён', '', true)
   + menuRow('guestQrBtn', 'qr', 'QR для гостей', 'Пришли посмотреть или на пробный: подключаются с телефона, менеджер видит, кто пришёл', '', true)
   + '</section><section class="menu-sec"><h3>Проектор и экраны</h3>'
   + menuRow('projBtn', 'proj', 'На проектор', 'Слайды — на проектор во весь экран, у вас — второй экран', '', true)
@@ -102,6 +104,9 @@ document.body.innerHTML = '<div class="dock" id="topbar" role="toolbar" aria-lab
   + '<div class="minutes break-time" id="breakTime" role="timer">10:00</div><p class="break-back" id="breakBack"></p>'
   + '<div class="break-pick" role="group" aria-label="Сколько минут">' + [5, 10, 15].map((m) => '<button type="button" class="secondary" data-break="' + m + '">' + m + ' мин</button>').join('') + '</div>'
   + '<div class="buttons"><button type="button" class="secondary" id="breakPause">Пауза</button><button type="button" class="primary" id="breakEnd">Продолжить урок</button></div></div></div>'
+  // батл группы (30.11, SPEC.md §7.28): одно окно на весь экран — у преподавателя вопрос для проектора и кнопки, у ученика варианты и свои очки
+  + '<div class="cb-ov" id="cbOverlay" hidden><div class="cb-box" role="dialog" aria-modal="true" aria-label="Батл группы"><div class="cb-head"><span class="caps" id="cbCount"></span><span class="cb-info" id="cbInfo" aria-live="polite"></span></div>'
+  + '<h2 class="cb-text" id="cbText"></h2><pre class="cb-code" id="cbCode" hidden></pre><div class="cb-opts" id="cbOpts"></div><p class="cb-note" id="cbNote" aria-live="polite"></p><div class="buttons" id="cbActs"></div></div></div>'
   + '<div class="overlay" id="outlineOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Содержание"><div class="side-head"><div><small>' + esc(FULL) + '</small><h2>Все слайды</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="outline-list" id="outlineList"></div></aside></div>'
   + '<div class="overlay" id="notesOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Заметки преподавателя"><div class="side-head"><div><small>ТОЛЬКО ДЛЯ ПРЕПОДАВАТЕЛЯ</small><h2>Подсказки к слайду</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="notes-content" id="notesContent"></div><div class="teacher-shortcuts"><b>Клавиши</b><p>← → — слайды · Пробел / ↓ — шаг демо · G — оглавление · N — заметки · T — тема · F — экран · Esc — закрыть</p></div></aside></div>'
   + '<div class="overlay" id="liveOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Трансляция урока"><div class="side-head"><div><small>ТРАНСЛЯЦИЯ УРОКА</small><h2>Ученики по ссылке</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="live-content" id="liveContent"></div></aside></div>'
@@ -2510,6 +2515,91 @@ window.addEventListener('keydown', (e) => {
   if (!breakEl('breakOverlay').hidden) { if (e.key === 'Escape' || e.key === 'Enter') breakClose(); e.stopImmediatePropagation(); if (e.key !== 'Tab') e.preventDefault(); return; }
   if ((e.key === 'b' || e.key === 'B' || e.key === 'и' || e.key === 'И') && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && !document.activeElement?.isContentEditable) { e.preventDefault(); breakOpen(); }
 }, true);
+// ───────── Батл группы на уроке (30.11, Кирилл: «батлы… по тестам, кто больше ответит и ответит правильно»; SPEC.md §7.28).
+// Группа против цели, без имён на проекторе; правильный ответ приходит только после «Показать ответ»; время считает сервер.
+// Преподаватель ведёт кнопками; ученик видит то же окно с вариантами (у него урок без ответов) и свои очки.
+const CB = { on: false, v: null, tick: null, sent: false, pick: [] };
+const cbEl = (id) => document.getElementById(id);
+const cbCode = () => (TEACHER ? liveRoom : LIVE);
+async function cbFetch(method, path, body) {
+  const r = await liveFetch('/api/live/' + cbCode() + '/battle' + path, method, body);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Нет связи');
+  return d;
+}
+function cbDraw() {
+  const v = CB.v, box = cbEl('cbOverlay');
+  if (!v || !v.on) { box.hidden = true; return; }
+  box.hidden = false;
+  const asking = v.phase === 'ask', reveal = v.phase === 'reveal', done = v.phase === 'done';
+  cbEl('cbCount').textContent = done ? 'Батл группы · итог' : 'Батл группы · вопрос ' + v.n + ' из ' + v.of;
+  const left = asking && v.endsAt ? Math.max(0, Math.ceil((v.endsAt - Date.now()) / 1000)) : 0;
+  cbEl('cbInfo').textContent = asking ? (TEACHER ? 'Ответили ' + v.answered + ' из ' + v.present + ' · ' : '') + (left ? 'осталось ' + left + ' с' : 'время вышло') : reveal ? 'Верно ' + Math.round(v.share * 100) + '% ответивших' : '';
+  const it = v.item;
+  cbEl('cbText').textContent = done ? (v.result.reached ? 'Цель группы есть: ' : 'Группа: ') + Math.round(v.result.share * 100) + '% верных' + (v.result.reached ? '' : ' (цель ' + Math.round(v.goal * 100) + '%)') : it ? it.text : '';
+  cbEl('cbCode').hidden = !(it && it.code && !done); if (it && it.code) cbEl('cbCode').textContent = it.code;
+  const right = reveal ? [].concat(v.right) : [];
+  cbEl('cbOpts').innerHTML = done
+    ? v.result.byQuestion.map((x, i) => '<div class="cb-bar"><span>Вопрос ' + (i + 1) + '</span><i style="--w:' + Math.round(x * 100) + '%"></i><b>' + Math.round(x * 100) + '%</b></div>').join('')
+    : (it ? it.options : []).map((o, i) => '<button type="button" class="cb-opt' + (right.includes(o) ? ' right' : '') + (CB.pick.includes(o) ? ' on' : '') + '" data-o="' + i + '"' + (TEACHER || !asking || CB.sent ? ' disabled' : '') + '><span class="cb-k">' + 'ABCDEF'[i] + '</span><span>' + esc(o) + '</span></button>').join('');
+  const me = v.me;
+  cbEl('cbNote').textContent = TEACHER ? (reveal && v.explain ? v.explain : done ? 'Свои очки каждый видит у себя на телефоне.' : '')
+    : done ? (me ? 'Ваши верные: ' + me.right + ' из ' + me.of + ' · ' + me.points + ' очков' : '')
+    : reveal ? (me && me.ok === true ? 'Верно! ' : me && me.ok === false ? 'Не совсем. ' : 'Ответа не было. ') + (v.explain || '')
+    : CB.sent || (me && me.answered) ? 'Ответ принят. Ждём остальных' : it && it.type === 'multi' ? 'Выберите все верные варианты' : 'Выберите вариант';
+  const acts = cbEl('cbActs');
+  acts.innerHTML = TEACHER
+    ? '<button type="button" class="secondary" data-cb="stop">Закрыть</button><button type="button" class="primary" data-cb="next">' + (asking ? 'Показать ответ' : reveal ? (v.n < v.of ? 'Следующий вопрос' : 'Итог') : 'Готово') + '</button>'
+    : asking && it && it.type === 'multi' && !CB.sent && !(me && me.answered) ? '<button type="button" class="primary" data-cb="send"' + (CB.pick.length ? '' : ' disabled') + '>Ответить</button>' : '';
+}
+function cbLoop(on) {
+  clearInterval(CB.tick); CB.tick = null;
+  if (on) CB.tick = setInterval(async () => { try { cbSet(await cbFetch('GET', TEACHER ? '' : '?device=' + encodeURIComponent(deviceId()))); } catch (e) { /* следующий раз */ } }, TEACHER ? 1000 : 1500);
+}
+function cbSet(v) {
+  const was = CB.v;
+  if (!was || was.n !== v.n || was.id !== v.id) { CB.sent = false; CB.pick = []; } // новый вопрос — выбор с чистого листа
+  CB.v = v; CB.on = !!v.on; // итог (done) тоже на экране, пока преподаватель не нажмёт «Готово»
+  cbDraw();
+  if (!v.on) cbLoop(false);
+  if (TEACHER && (!was || was.phase !== v.phase || was.n !== v.n || was.on !== v.on)) livePush(); // ученики узнают с трансляцией
+}
+// ученик: состояние пришло с трансляцией; окно открывается и само опрашивает сервер, пока батл идёт
+function cbFollow(c) {
+  if (TEACHER) return;
+  if (!c) { if (CB.v) { CB.v = null; CB.on = false; cbDraw(); cbLoop(false); } return; }
+  if (!CB.v || CB.v.id !== c.id || CB.v.phase !== c.phase || CB.v.n !== c.n) cbFetch('GET', '?device=' + encodeURIComponent(deviceId())).then(cbSet).catch(() => {});
+  if (!CB.tick) cbLoop(true);
+}
+async function cbAnswer(a) {
+  if (CB.sent || !CB.v || !CB.v.item) return;
+  CB.sent = true; cbDraw();
+  try { await cbFetch('POST', '/answer', { device: deviceId(), item: CB.v.item.id, answer: a }); } catch (e) { CB.sent = false; notify(e.message); cbDraw(); }
+}
+cbEl('cbOpts').addEventListener('click', (e) => {
+  const b = e.target.closest('.cb-opt'); if (!b || b.disabled || !CB.v || !CB.v.item) return;
+  const o = CB.v.item.options[Number(b.dataset.o)];
+  if (CB.v.item.type === 'multi') { CB.pick = CB.pick.includes(o) ? CB.pick.filter((x) => x !== o) : [...CB.pick, o]; cbDraw(); } else { CB.pick = [o]; cbAnswer(o); }
+});
+cbEl('cbActs').addEventListener('click', async (e) => {
+  const a = e.target.closest('[data-cb]')?.dataset.cb; if (!a) return;
+  if (a === 'send') return cbAnswer(CB.pick);
+  try {
+    const stop = a === 'stop' || (a === 'next' && CB.v && CB.v.phase === 'done');
+    cbSet(await cbFetch('POST', '', { action: stop ? 'stop' : a }));
+    if (stop) { CB.v = null; CB.on = false; cbDraw(); cbLoop(false); livePush(); }
+  } catch (err) { notify(err.message); }
+});
+// пока открыт батл, клавиши не листают слайды за окном; у преподавателя Enter — следующий шаг
+window.addEventListener('keydown', (e) => {
+  if (cbEl('cbOverlay').hidden) return;
+  if (TEACHER && e.key === 'Enter') { e.preventDefault(); cbEl('cbActs').querySelector('[data-cb="next"]')?.click(); }
+  if (/^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown|PageUp|PageDown| |Home|End)$/.test(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+cbEl('battleBtn').addEventListener('click', async (e) => {
+  e.currentTarget.blur(); closeOverlays();
+  try { cbSet(await cbFetch('POST', '', { action: 'start' })); cbLoop(true); } catch (err) { notify(err.message); }
+});
 document.getElementById('notesBtn').addEventListener('click', () => toggleOverlay('notesOverlay'));
 const THEME_KEY = 'metalabs-theme';
 function setThemeLabel() {
@@ -2612,7 +2702,7 @@ function liveSnapshot() {
   const orders = {};
   slides.forEach((s, i) => { if (QUIZ_ORDER.has(s)) orders[i] = QUIZ_ORDER.get(s); }); // порядок вариантов — как у преподавателя
   liveSeq = Math.max(Date.now(), liveSeq + 1); // номер состояния: ученик применяет только более новое
-  return { seq: liveSeq, mode: liveMode, slide: current, st: store[current] || {}, orders, ans: liveAnswers(), wk: L.warmupKey || '', brk: breakState() };
+  return { seq: liveSeq, mode: liveMode, slide: current, st: store[current] || {}, orders, ans: liveAnswers(), wk: L.warmupKey || '', brk: breakState(), cb: CB.on ? { id: CB.v.id, phase: CB.v.phase, n: CB.v.n } : null };
 }
 // Ответы, которые преподаватель уже открыл на текущем слайде, — ученику они приходят только так (у него урок без ответов)
 function liveAnswers() {
@@ -2669,6 +2759,7 @@ function liveLabel() {
   const free = liveMode === 'free', on = (liveMode === 'live' || liveMode === 'free');
   // QR «в классе» — только у преподавателя и только во время трансляции по ссылке группы (код из 8 знаков)
   document.getElementById('qrBtn').hidden = !(TEACHER && liveRoom && on && /^[a-z0-9]{8}$/.test(liveRoom));
+  document.getElementById('battleBtn').hidden = !(TEACHER && liveRoom && on);
   // QR для гостей — по ссылке группы и до начала урока (гости приходят заранее)
   document.getElementById('guestQrBtn').hidden = !(TEACHER && liveRoom && /^[a-z0-9]{8}$/.test(liveRoom));
   document.querySelector('#liveBtn .mi-t').innerHTML = liveRoom && on ? (free ? 'Практика' : 'Эфир') + ' · ' + liveRoom : liveRoom ? 'Трансляция · ' + liveRoom : 'Трансляция';
@@ -2930,6 +3021,7 @@ function liveApply(x) {
   // перерыв преподавателя: остаток на момент отправки минус время в пути (если часы сильно расходятся, без поправки)
   const late = Date.now() - Number(x.seq || 0), b = x.brk && x.brk.run && late > 0 && late < 3600_000 ? { ...x.brk, left: Math.max(0, x.brk.left - Math.round(late / 1000)) } : x.brk;
   breakFollow(b);
+  cbFollow(x.cb);
 }
 // ученик: одно состояние от преподавателя (из Ably или из опроса) — применяем, только если оно новее
 let liveModeSeen = '';

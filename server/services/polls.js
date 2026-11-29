@@ -15,11 +15,11 @@ const MAX_EXTRA_MS = 120_000;
 // Голосующий: ученик из списка группы — по записи ученика; группа без списка (15.11: так у всех групп, пока списки не внесены) —
 // по фамилии и имени, которые он написал сам на этом занятии («n:фамилия имя»). Раньше такой ученик считался гостем: ответ не принимался
 const voterKey = (r) => r.student_id || 'n:' + r.name_key;
-async function presentIds(db, meetingId, now) {
+export async function presentIds(db, meetingId, now) { // и для батла группы (classbattle.js)
   const rows = await db.all('SELECT student_id, name_key FROM attendance WHERE meeting_id = ? AND guest_id IS NULL AND last_seen >= ?', [meetingId, now - PRESENT_MS]);
   return [...new Set(rows.map(voterKey))];
 }
-async function voterOf(db, m, g, device) {
+export async function voterOf(db, m, g, device) { // и для батла группы
   if (g && g.students.length) { try { const st = await groups.identify(g, { device }, null); return { id: st.id, name: st.fullName }; } catch { if (!groups.namesAllowed(g)) return null; } }
   const dev = String(device || '').slice(0, 80);
   if (!dev) return null;

@@ -46,6 +46,7 @@ import * as typing from './services/typing.js';
 import * as gitsim from './services/gitsim.js';
 import * as battles from './services/battles.js';
 import * as push from './services/push.js';
+import * as classbattle from './services/classbattle.js';
 import { readZip } from './zip.js';
 import { rateLimit as dbLimit, limit as dbHit, exhausted as dbExhausted } from './limits.js';
 import { studentsTable } from './services/students.js';
@@ -258,6 +259,10 @@ export function createApi() {
     res.json({ ok: true });
   });
   LV.get('/:code/cursor', noAblyOnly, (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(cursors.get(String(req.params.code)) || null); });
+  // батл группы на уроке (30.11, SPEC.md §7.28): преподаватель ведёт с проектора, ученики отвечают с телефонов
+  LV.post('/:code/battle', requireTeacher, wrap(async (req, res) => res.json(await classbattle.control(req.params.code, req.body || {}))));
+  LV.get('/:code/battle', rateLimit(1200), wrap(async (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(await classbattle.state(req.params.code, { device: String(req.query.device || '') })); }));
+  LV.post('/:code/battle/answer', rateLimit(600), wrap(async (req, res) => res.json(await classbattle.answer(req.params.code, req.body || {}))));
   LV.post('/:code/token-teacher', requireTeacher, wrap(async (req, res) => res.json(await live.ablyTokenRequest(req.params.code, 'teacher'))));
   LV.get('/:code/token', wrap(async (req, res) => res.json(await live.ablyTokenRequest(req.params.code, 'student', req.query.cid))));
   LV.post('/:code/stop', requireTeacher, wrap(async (req, res) => {
