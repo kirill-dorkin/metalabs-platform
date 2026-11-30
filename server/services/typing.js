@@ -20,7 +20,8 @@ export async function save(code, body = {}, ip, now = Date.now()) {
   const prevRows = await db.all('SELECT lesson_id, cpm, at FROM typing_results WHERE (student_id = ? OR (student_id IS NULL AND name_key = ?)) AND chars > 0 ORDER BY at DESC LIMIT 40', [who.studentId || '', who.key]);
   const other = prevRows.filter((r) => r.lesson_id !== room.lesson_id), base = other.length ? other.filter((r) => r.lesson_id === other[0].lesson_id) : prevRows;
   const prev = base.length ? Math.round(base.reduce((a, r) => a + Number(r.cpm), 0) / base.length) : null;
-  if (body.run) await liveRow(db, room, who, body, item, { chars, total, errors, cpm, done: 1 }, now);
+  if (body.run) await liveRow(db, room, who, body, item, { chars, total, errors, cpm, done: 1, prev }, now);
+
   await db.run(`INSERT INTO typing_results (id, room_code, meeting_id, lesson_id, student_id, name_key, item, code_hash, chars, total, errors, ms, cpm, done, at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [crypto.randomBytes(8).toString('base64url'), room.code, meeting?.id || null, room.lesson_id, who.studentId || null, who.key, item, hash, chars, total, errors, ms, cpm, body.done ? 1 : 0, now]);
   return { cpm, prev };
@@ -48,11 +49,13 @@ const runOf = (v) => String(v || '').replace(/[^\w-]/g, '').slice(0, 24);
 async function liveRow(db, room, who, body, item, r, now) {
   const run = runOf(body.run);
   if (!run) return;
-  await db.run(`INSERT INTO typing_live (id, room_code, run, item, name_key, name, student_id, chars, total, errors, cpm, done, at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT (id) DO UPDATE SET chars = excluded.chars, total = excluded.total, errors = excluded.errors, cpm = excluded.cpm, done = excluded.done, at = excluded.at
+  // точность — доля верных нажатий: набрано верно / (верно + каждое неверное нажатие, даже исправленное)
+  const acc = r.chars + r.errors ? Math.round((r.chars / (r.chars + r.errors)) * 100) : null;
+  await db.run(`INSERT INTO typing_live (id, room_code, run, item, name_key, name, student_id, chars, total, errors, cpm, done, at, acc, prev)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (id) DO UPDATE SET chars = excluded.chars, total = excluded.total, errors = excluded.errors, cpm = excluded.cpm, done = excluded.done, at = excluded.at, acc = excluded.acc, prev = excluded.prev
     WHERE typing_live.done = 0`, // итог не перезаписывается поздним «ходом»
-  [[room.code, run, item, who.key].join(':').slice(0, 200), room.code, run, item, who.key, String(who.name || '').slice(0, 80), who.studentId || null, r.chars, r.total, r.errors, r.cpm, r.done ? 1 : 0, now]);
+  [[room.code, run, item, who.key].join(':').slice(0, 200), room.code, run, item, who.key, String(who.name || '').slice(0, 80), who.studentId || null, r.chars, r.total, r.errors, r.cpm, r.done ? 1 : 0, now, acc, r.prev ?? null]);
 }
 
 export async function progress(code, body = {}, ip, now = Date.now()) {
@@ -68,14 +71,18 @@ export async function progress(code, body = {}, ip, now = Date.now()) {
 // преподаватель: все присутствующие и их ход набора кода item в запуске run
 export async function board(code, item, run, now = Date.now()) {
   const { db, room, meeting } = await meetingOf(code, now);
-  const rows = await db.all('SELECT name_key, name, student_id, chars, total, errors, cpm, done FROM typing_live WHERE room_code = ? AND run = ? AND item = ?', [room.code, runOf(run), int(item, 0, 20) || 0]);
-  const by = new Map(rows.map((r) => [r.name_key, { name: r.name, chars: Number(r.chars), of: Number(r.total), errors: Number(r.errors), cpm: Number(r.cpm), done: !!Number(r.done), started: true }]));
+  const rows = await db.all('SELECT name_key, name, student_id, chars, total, errors, cpm, done, acc, prev FROM typing_live WHERE room_code = ? AND run = ? AND item = ?', [room.code, runOf(run), int(item, 0, 20) || 0]);
+  const num = (v) => (v === null || v === undefined ? null : Number(v));
+  const by = new Map(rows.map((r) => [r.name_key, { name: r.name, chars: Number(r.chars), of: Number(r.total), errors: Number(r.errors), cpm: Number(r.cpm), done: !!Number(r.done), started: true, acc: num(r.acc), prev: num(r.prev) }]));
   if (meeting) {
     const here = await db.all('SELECT name_key, full_name FROM attendance WHERE meeting_id = ? AND guest_id IS NULL AND last_seen >= ?', [meeting.id, now - PRESENT_MS]);
-    for (const h of here) if (!by.has(h.name_key)) by.set(h.name_key, { name: h.full_name || '', chars: 0, of: 0, errors: 0, cpm: 0, done: false, started: false });
+    for (const h of here) if (!by.has(h.name_key)) by.set(h.name_key, { name: h.full_name || '', chars: 0, of: 0, errors: 0, cpm: 0, done: false, started: false, acc: null, prev: null });
   }
   const list = [...by.values()].filter((x) => x.name).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
   const fin = list.filter((x) => x.done && x.cpm > 0);
+  const avg = (xs) => (xs.length ? Math.round(xs.reduce((a, v) => a + v, 0) / xs.length) : null);
+  const was = fin.filter((x) => x.prev); // у кого есть прошлый результат: итог класса — рост, а не места
   return { students: list, done: list.filter((x) => x.done).length, typing: list.filter((x) => x.started && !x.done).length,
-    cpm: fin.length ? Math.round(fin.reduce((a, x) => a + x.cpm, 0) / fin.length) : null };
+    cpm: avg(fin.map((x) => x.cpm)), acc: avg(fin.filter((x) => x.acc !== null).map((x) => x.acc)),
+    better: was.filter((x) => x.cpm > x.prev).length, compared: was.length };
 }

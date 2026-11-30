@@ -59,13 +59,24 @@ test('набор кода на трансляции: ход учеников у 
     assert.equal((await live({ chars: 61 })).status, 400, 'набрано больше, чем в коде');
     assert.equal((await live()).status, 200);
     v = await board();
-    assert.deepEqual(v.students[0], { name: 'Асанова Алина', chars: 20, of: 60, errors: 1, cpm: 80, done: false, started: true });
+    assert.deepEqual(v.students[0], { name: 'Асанова Алина', chars: 20, of: 60, errors: 1, cpm: 80, done: false, started: true, acc: 95, prev: null }, 'точность: 20 верных из 21 нажатия');
     assert.equal(v.typing, 1); assert.equal(v.done, 0);
     // итог — через обычную запись результата с номером запуска
     await pub('POST', `/api/live/${code}/typing`, { device: 'dev-a', lesson: 'js/14', item: 0, run: 'r1', code: 'x', chars: 60, of: 60, errors: 1, ms: 45_000, done: true });
     await live({ chars: 30 }); // поздний ход после итога
     v = await board();
     assert.deepEqual([v.students[0].chars, v.students[0].done, v.students[0].cpm, v.done, v.cpm], [60, true, 80, 1, 80], 'итог не перезаписан поздним ходом');
+    assert.deepEqual([v.acc, v.better, v.compared], [98, 0, 0], 'итог класса: точность; прошлого раза ещё нет');
+    // следующий урок: тот же ученик быстрее прошлого раза → «быстрее прошлого раза: 1 из 1»
+    await call('POST', `/api/live/${code}/end`, {}).catch(() => {});
+    const code2 = (await call('POST', '/api/live/create', { lesson: 'js/15', group: g.id })).data.code;
+    await call('POST', `/api/live/${code2}/go`, { state: { slide: 0 } });
+    await pub('POST', `/api/live/${code2}/beat`, { device: 'dev-a', visible: true });
+    const r2 = await pub('POST', `/api/live/${code2}/typing`, { device: 'dev-a', lesson: 'js/15', item: 0, run: 'q1', code: 'y', chars: 60, of: 60, errors: 0, ms: 30_000, done: true });
+    assert.equal(r2.status, 200, JSON.stringify(r2.data));
+    const v2 = (await call('GET', `/api/live/${code2}/typing/board?item=0&run=q1`)).data;
+    const me = v2.students.find((x) => x.started);
+    assert.deepEqual([me.cpm, me.prev, me.acc, v2.better, v2.compared], [120, 80, 100, 1, 1], 'на доске прошлый результат; итог «быстрее прошлого раза»');
     assert.equal((await board('r2')).students.every((x) => !x.started), true, '«Ещё раз» — новый запуск с чистого листа');
     assert.equal((await pub('GET', `/api/live/${code}/typing/board?item=0&run=r1`)).status, 401, 'ученику доска не отдаётся');
   } finally { server.close(); }

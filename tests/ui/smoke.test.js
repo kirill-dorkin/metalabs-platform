@@ -1573,6 +1573,7 @@ ui('убрать ученика из группы — с причиной и «�
 ui('презентация: «Печатаем код» — ученик сам: коды тем урока, таймер, цвета кода и подсветка набранного, результат', async () => {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); // тесты до этого меняют размер окна
   await open('/js/04/?self');
+  assert.ok(await waitFor("typeof slides !== 'undefined' && typeof typeItems === 'function'"), 'урок загрузился');
   const n = await evaluate("slides.findIndex((s) => s.type === 'type') + 1");
   assert.ok(n > 0 && await evaluate(`slides[${n}].type === 'practice'`), 'слайд стоит прямо перед практикой');
   await open('/js/04/?self#' + n);
@@ -1588,8 +1589,20 @@ ui('презентация: «Печатаем код» — ученик сам:
   assert.equal(await evaluate("document.querySelectorAll('#tpCode i.ok').length"), 3, 'набранное верно — в полную силу');
   assert.equal(await evaluate("document.querySelectorAll('#tpCode i.bad').length"), 1, 'ошибка красная');
   assert.ok(await evaluate("document.querySelectorAll('#tpCode i.cur').length === 1 && getComputedStyle(document.querySelector('#tpCode i.w')).opacity < 0.5"), 'курсор один, ещё не набранное приглушено');
+  // 30.11: печатают прямо по коду — поле лежит поверх кода, а не под ним
+  assert.ok(await evaluate("(() => { const a = document.getElementById('tpIn').getBoundingClientRect(), b = document.getElementById('tpCode').getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 && Math.abs(a.height - b.height) < 2; })()"), 'поле поверх кода');
+  // русская раскладка: буква не принимается, подсказка
+  assert.equal(await evaluate("(() => { const e = new InputEvent('beforeinput', { data: 'ф', inputType: 'insertText', cancelable: true, bubbles: true }); document.getElementById('tpIn').dispatchEvent(e); return e.defaultPrevented; })()"), true, 'русская буква вместо латинской не принимается');
+  assert.match(await evaluate("document.getElementById('tpHint').textContent"), /русская раскладка/);
+  assert.equal(await evaluate("(() => { const e = new Event('paste', { cancelable: true, bubbles: true }); document.getElementById('tpIn').dispatchEvent(e); return e.defaultPrevented; })()"), true, 'вставка не принимается');
+  // «умные» кавычки телефона — не ошибка
+  if (code.includes('"')) { const k = code.indexOf('"'); await type(code.slice(0, k) + '“'); assert.equal(await evaluate("document.querySelectorAll('#tpCode i.bad').length"), 0, 'кавычка с телефона — не ошибка'); }
   await type(code.split('\n').map((l) => l.trimStart()).join('\n')); // без отступов — тоже верно
-  assert.ok(await waitFor("/знаков в минуту/.test(document.getElementById('tpRes')?.innerText || '') && /ошибок 1/.test(document.getElementById('tpRes').innerText)"), 'результат: скорость и ошибка, которую исправили');
+  assert.ok(await waitFor("/знак(а|ов)? в минуту/.test(document.getElementById('tpRes')?.innerText || '') && /\\d+%\\s+точность, ошибок 1/.test(document.getElementById('tpRes').innerText)"), 'результат: скорость, точность и ошибка, которую исправили: ' + await evaluate("document.getElementById('tpRes')?.innerText + ' | ' + document.getElementById('tpTime')?.textContent + ' | ' + JSON.stringify(TYPE.res)"));
+  await tap('[data-action="type-retry"]');
+  assert.ok(await waitFor("!document.getElementById('tpRes').textContent && document.querySelector('#tpIn').value === '' && !document.querySelector('#tpIn').readOnly"), '«Ещё раз» — тот же код с начала, время пошло');
+  await type(code);
+  assert.ok(await waitFor("/в минуту/.test(document.getElementById('tpRes')?.innerText || '')"), 'второй раз — итог');
   assert.ok(await evaluate("document.querySelector('.tp-dot.done')"), 'первый код отмечен сделанным');
   await tap('[data-action="type-next"]');
   assert.ok(await waitFor("document.querySelectorAll('.tp-dot')[1].classList.contains('now') && document.querySelector('#tpIn').value === ''"), 'следующий код — поле пустое');
@@ -1644,7 +1657,7 @@ ui('«Печатаем код» на трансляции: время от пр�
   await open(`/js/14/#${slide + 1}`);
   assert.ok(await waitFor('TEACHER'), 'вид преподавателя');
   await evaluate(`(() => { liveRoom = '${seed.code}'; const st = state(); st.tyi = 0; st.tyRun = 'rui1'; st.tyAt = Date.now() - 100000; st.tyStop = 'rui1'; render(false); })()`);
-  assert.ok(await waitFor("document.querySelector('#tpBoard .tp-st.over, #tpBoard .tp-st.full') && /Закончили/.test(document.querySelector('.tp-sum').textContent)", 6000), 'у преподавателя доска: ученик закончил');
+  assert.ok(await waitFor("document.querySelector('#tpBoard .tp-st.over, #tpBoard .tp-st.full') && /Итог: закончили 1 из \\d+.*точность \\d+%/.test(document.querySelector('.tp-sum').textContent)", 6000), 'у преподавателя доска: ученик закончил, итог класса с точностью');
   assert.deepEqual(errors(), []);
 });
 

@@ -950,6 +950,10 @@ function typeSnippet(code, sh) {
 }
 // сравнение без отступов в начале строк: Tab, два или четыре пробела — не ошибка
 const typeNorm = (t) => String(t).replace(/\r/g, '').split('\n').map((l) => l.replace(/^\s+/, '')).join('\n');
+// набранное учеником: телефон сам меняет кавычки на «умные» (“ ” ‘ ’ « ») — это не ошибка ученика (30.11)
+const typeGot = (t) => typeNorm(String(t).replace(/[“”„«»]/g, '"').replace(/[‘’‚]/g, "'"));
+const CYR = /[А-Яа-яЁё]/;
+const typeWord = (n, a, b, c) => { const m = n % 100, d = n % 10; return m > 10 && m < 20 ? c : d === 1 ? a : d > 1 && d < 5 ? b : c; };
 let TYPE_ITEMS = null;
 function typeItems() {
   if (TYPE_ITEMS) return TYPE_ITEMS;
@@ -982,10 +986,17 @@ function typeView(s, st) {
   const left = TYPE.at ? Math.max(0, sec - Math.floor((Date.now() - TYPE.at) / 1000)) : sec;
   const ctrl = following ? '<span class="tp-wait">' + (res ? 'Готово. Ждём следующий код от преподавателя' : run ? 'Печатайте' : 'Преподаватель нажмёт «Старт»') + '</span>'
     : (lead || res ? '' : '<button class="primary" data-action="type-start">Старт</button>')
-      + (i < items.length - 1 ? '<button class="secondary" data-action="type-next">Следующий код</button>' : '');
+      + (res ? '<button class="secondary" data-action="type-retry">Ещё раз</button>' : '') // сам — можно повторить и побить свой результат
+      + (i < items.length - 1 ? '<button class="' + (res ? 'primary' : 'secondary') + '" data-action="type-next">Следующий код</button>' : '');
   return '<div class="tp-wrap">' + typeTop(items, i, it, formatTime(left), left <= 10 && lead && !res, (k) => !!TYPE.res[k])
-    + '<pre class="tp-code tp-typing" id="tpCode" aria-label="Код для набора">' + typePaint(it.code, TYPE.text, it.lang) + '</pre>'
-    + '<textarea class="tp-in" id="tpIn" rows="' + Math.min(6, it.code.split('\n').length + 1) + '" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Наберите код здесь" placeholder="' + (lead || res ? 'Набирайте здесь' : following ? 'Преподаватель нажмёт «Старт» — набирайте здесь' : 'Нажмите «Старт» и набирайте здесь') + '"' + (lead && !res ? '' : ' readonly') + '>' + esc(TYPE.text) + '</textarea>'
+    // 30.11 (Кирилл: «доработай как надо, продуманно»): печатают прямо по коду, как в тренажёрах набора, — глаз не прыгает между
+    // образцом и полем. Невидимое поле лежит поверх кода и ловит нажатия (на телефоне по касанию открывает клавиатуру);
+    // пока поле не в фокусе — на коде подсказка, что нажать
+    + '<div class="tp-type' + (lead && !res ? ' on' : '') + (res ? ' fin' : '') + '" id="tpType">'
+    + '<pre class="tp-code tp-typing" id="tpCode" aria-hidden="true">' + typePaint(it.code, TYPE.text, it.lang) + '</pre>'
+    + '<textarea class="tp-in" id="tpIn" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Наберите код с экрана"' + (lead && !res ? '' : ' readonly') + '>' + esc(TYPE.text) + '</textarea>'
+    + (res ? '' : '<div class="tp-cover" aria-hidden="true"><span>' + (lead ? 'Нажмите на код и печатайте' : following ? 'Преподаватель нажмёт «Старт»' : 'Нажмите «Старт» и печатайте прямо по коду') + '</span></div>')
+    + '</div><p class="tp-hint tp-warn" id="tpHint" role="status"></p>'
     + '<div class="buttons tp-bar">' + (res ? '<span class="tp-res" id="tpRes">' + typeResText(res) + '</span>' : '<span class="tp-res" id="tpRes"></span>') + ctrl + '</div></div>';
 }
 function typeTop(items, i, it, time, low, done) {
@@ -1018,21 +1029,24 @@ function typeBoardHtml(st) {
   const b = TYPE.board && TYPE.board.key === (st.tyi || 0) + ':' + (st.tyRun || '') ? TYPE.board.data : null;
   if (!b) return '<p class="tp-hint">Ждём учеников…</p>';
   if (!b.students.length) return '<p class="tp-hint">На уроке пока никого: ученики открывают ссылку урока.</p>';
-  const n = b.students.length, started = !!st.tyRun;
+  const n = b.students.length, started = !!st.tyRun, over = started && typePhase(st, Math.min(st.tyi || 0, typeItems().length - 1)) === 'over';
+  // после «Время вышло» — итог класса: скорость, точность и сколько напечатали быстрее своего прошлого раза (рост, а не места)
   const sum = !started ? 'На уроке ' + n + ' · все печатают одновременно после «Старт»'
-    : 'Закончили <b>' + b.done + ' из ' + n + '</b>' + (b.typing ? ' · печатают ' + b.typing : '') + (b.cpm ? ' · в среднем <b>' + b.cpm + '</b> зн/мин' : '');
+    : (over ? 'Итог: ' : '') + 'закончили <b>' + b.done + ' из ' + n + '</b>' + (b.typing && !over ? ' · печатают ' + b.typing : '') + (b.cpm ? ' · в среднем <b>' + b.cpm + '</b> зн/мин' : '')
+      + (b.acc ? ' · точность ' + b.acc + '%' : '') + (b.compared ? ' · <b class="tp-up">быстрее прошлого раза — ' + b.better + ' из ' + b.compared + '</b>' : '');
   const card = (x) => {
     const pct = x.of ? Math.round((x.chars / x.of) * 100) : 0;
     const st2 = x.done ? (x.chars >= x.of ? 'full' : 'over') : x.started ? 'go' : 'idle';
-    const num = x.done ? (x.chars >= x.of ? '✓ ' + x.cpm + ' зн/мин' : pct + '% · время') : x.started ? pct + '%' : started ? 'не начал' : 'ждёт';
-    return '<div class="tp-st ' + st2 + '"><b>' + esc(x.name) + '</b><span class="tp-meter"><i style="width:' + (x.done && x.chars >= x.of ? 100 : pct) + '%"></i></span><span class="tp-num">' + num + '</span></div>';
+    const up = x.done && x.prev && x.cpm > x.prev ? ' <b class="tp-up" title="быстрее своего прошлого раза">↑' + (x.cpm - x.prev) + '</b>' : '';
+    const num = x.done ? (x.chars >= x.of ? '✓ ' + x.cpm + ' зн/мин' : pct + '% · время') + up : x.started ? pct + '%' : started ? 'не начал' : 'ждёт';
+    return '<div class="tp-st ' + st2 + '"><b>' + esc(x.name) + '</b><span class="tp-meter"><i style="width:' + (!x.started ? 0 : x.done && x.chars >= x.of ? 100 : pct) + '%"></i></span><span class="tp-num">' + num + '</span></div>';
   };
   return '<div class="tp-sum">' + sum + '</div><div class="tp-grid">' + b.students.map(card).join('') + '</div>';
 }
 // образец с цветами кода: набранное верно — в полную силу, ещё не набранное — приглушённо, ошибка — красным, курсор мигает.
 // typed === null — показ без набора (у преподавателя): весь код в полную силу. Отступы в начале строк не сравниваются.
 function typePaint(code, typed, lang) {
-  const want = typeNorm(code), got = typed === null ? null : typeNorm(typed);
+  const want = typeNorm(code), got = typed === null ? null : typeGot(typed);
   let k = 0, out = '';
   const cls = (n) => (got === null ? '' : n < got.length ? (got[n] === want[n] ? 'ok' : 'bad') : n === got.length ? 'cur' : 'w');
   for (const line of String(code).split('\n')) {
@@ -1048,7 +1062,14 @@ function typePaint(code, typed, lang) {
   }
   return out;
 }
-const typeResText = (r) => !r.chars ? 'Время вышло' : '<b>' + r.cpm + ' знаков в минуту</b>' + (r.errors ? ', ошибок ' + r.errors : ', без ошибок') + (r.done ? '' : ', не успели до конца') + (r.prev ? ' · в прошлый раз ' + r.prev + (r.cpm > r.prev ? ', быстрее на ' + (r.cpm - r.prev) : '') : '');
+// итог: скорость, точность (верные нажатия из всех, исправленные ошибки тоже считаются) и сравнение только с собой
+const typeResText = (r) => {
+  if (!r.chars) return '<span class="tp-none2">Время вышло — в следующий раз получится</span>';
+  const tile = (big, small, cls) => '<span class="tp-stat' + (cls ? ' ' + cls : '') + '"><b>' + big + '</b><small>' + small + '</small></span>';
+  return tile(r.cpm, typeWord(r.cpm, 'знак', 'знака', 'знаков') + ' в минуту') + tile(r.acc + '%', 'точность' + (r.errors ? ', ошибок ' + r.errors : ''))
+    + (r.prev ? tile(r.cpm > r.prev ? '+' + (r.cpm - r.prev) : String(r.prev), r.cpm > r.prev ? 'быстрее прошлого раза (' + r.prev + ')' : 'в прошлый раз', r.cpm > r.prev ? 'up' : '') : '')
+    + (r.done ? '' : tile('—', 'не успели до конца', 'dim'));
+};
 function typeMount(s, st) {
   clearInterval(TYPE.tick);
   if (!typeItems().length) return;
@@ -1071,8 +1092,21 @@ function typeMount(s, st) {
   box.addEventListener('focus', () => { TYPE.focus = true; });
   box.addEventListener('blur', () => { TYPE.focus = false; });
   box.addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefault(); } e.stopPropagation(); }); // Tab — не уход из поля; клавиши — не листание слайдов
+  // код набирают руками: вставка и перетаскивание не принимаются
+  const hint = (t) => { const h = document.getElementById('tpHint'); if (h) { h.textContent = t; clearTimeout(TYPE.hintT); TYPE.hintT = setTimeout(() => { h.textContent = ''; }, 4000); } };
+  box.addEventListener('paste', (e) => { e.preventDefault(); hint('Код набирают руками — вставка не принимается.'); });
+  box.addEventListener('drop', (e) => { e.preventDefault(); });
+  // клавиатура осталась на русской раскладке: русские буквы там, где в коде латиница, не принимаем и подсказываем — иначе весь код красный
+  const want0 = typeNorm(it.code);
+  box.addEventListener('beforeinput', (e) => {
+    if (!e.data || !CYR.test(e.data)) return;
+    const at = typeGot(TYPE.text).length;
+    if (![...e.data].some((c, k) => CYR.test(c) && !CYR.test(want0[at + k] || ''))) return;
+    e.preventDefault();
+    hint('Включена русская раскладка — переключите на английскую (на Mac: Ctrl+Пробел или Cmd+Пробел, на Windows: Alt+Shift или Win+Пробел).');
+  });
   box.addEventListener('input', () => {
-    const want = typeNorm(it.code), before = typeNorm(TYPE.text), now = typeNorm(box.value);
+    const want = typeNorm(it.code), before = typeGot(TYPE.text), now = typeGot(box.value);
     if (now.length > before.length && now.slice(0, before.length) === before) for (let k = before.length; k < now.length; k++) if (now[k] !== want[k]) TYPE.errors++; // ошибка — каждый неверный знак при наборе
     TYPE.text = box.value;
     document.getElementById('tpCode').innerHTML = typePaint(it.code, TYPE.text, it.lang);
@@ -1085,7 +1119,7 @@ function typeMount(s, st) {
     if (!left) typeFinish(false);
   }, 250);
 }
-const typeRight = (it) => { const want = typeNorm(it.code), got = typeNorm(TYPE.text); let right = 0; for (let k = 0; k < Math.min(want.length, got.length); k++) if (want[k] === got[k]) right++; return { right, of: want.length }; };
+const typeRight = (it) => { const want = typeNorm(it.code), got = typeGot(TYPE.text); let right = 0; for (let k = 0; k < Math.min(want.length, got.length); k++) if (want[k] === got[k]) right++; return { right, of: want.length }; };
 const typeDevice = () => { try { return localStorage.getItem('mlp_device') || ''; } catch (e) { return ''; } };
 // ход набора — преподавателю, не чаще раза в 2 секунды (последний знак уходит с задержкой)
 function typeSendLive() {
@@ -1106,7 +1140,7 @@ function typeFinish(done) {
   clearInterval(TYPE.tick); clearTimeout(TYPE.sendT);
   const { right, of } = typeRight(it);
   const ms = Math.max(1000, Date.now() - TYPE.at);
-  const r = { cpm: Math.round(right / (ms / 60000)), errors: TYPE.errors, done, ms, chars: right, of };
+  const r = { cpm: Math.round(right / (ms / 60000)), errors: TYPE.errors, done, ms, chars: right, of, acc: right + TYPE.errors ? Math.round((right / (right + TYPE.errors)) * 100) : 0 };
   TYPE.res[i] = r;
   render(false);
   if (!LIVE || TEACHER) return; // без ссылки группы — результат только на этом устройстве
@@ -1972,7 +2006,7 @@ const KEEP = {};
 let exploring = false;
 const STATE_CLASS = /^(on|open|active|lit|dim|hit|correct|wrong|done|now|sel|cur|ok|no|new|changed|warn|fail|pass|instant|empty|off|err|error|good|bad|yes|skip|wait|drop|fresh|go|stop|idle|past|future|here|live|ready|busy)$|^ty-|active|picked|shown/;
 // замер места (explore) не нажимает то, что меняет что-то на сервере: голосование (начать / продлить / закрыть), голос, автопроверку
-const SKIP_ACTIONS = new Set(['type-start', 'type-next', 'type-again', 'type-stop', 'type-time', 'next-slide', 'print', 'timer', 'timer-reset', 'goto', 'pcheck', 'poll-start', 'poll-extend', 'poll-close', 'poll-force', 'poll-min']); // poll-min: выбор времени запоминается — перебор при замере не должен его менять
+const SKIP_ACTIONS = new Set(['type-start', 'type-retry', 'type-next', 'type-again', 'type-stop', 'type-time', 'next-slide', 'print', 'timer', 'timer-reset', 'goto', 'pcheck', 'poll-start', 'poll-extend', 'poll-close', 'poll-force', 'poll-min']); // poll-min: выбор времени запоминается — перебор при замере не должен его менять
 function eachBox(fn) {
   // Ключ элемента — путь от слайда (тег.класс[номер] > …): так элемент узнаётся в любом состоянии слайда
   const walk = (parent, path) => {
@@ -2535,6 +2569,7 @@ stage.addEventListener('click', (e) => {
     'type-again': () => { st.tyRun = 'r' + Date.now().toString(36); st.tyAt = Date.now(); st.tyStop = ''; render(false); },
     'type-stop': () => { st.tyStop = st.tyRun; render(false); },
     'type-time': () => { const i = Math.min(st.tyi || 0, typeItems().length - 1); st.tySec = { ...(st.tySec || {}), [i]: Math.min(600, Math.max(15, typeSec(st, i) + (Number(v) || 0))) }; render(false); },
+    'type-retry': () => { const i = Math.min(st.tyi || 0, typeItems().length - 1); delete TYPE.res[i]; Object.assign(TYPE, { text: '', at: Date.now(), errors: 0, focus: true }); render(false); },
     'type-next': () => { st.tyi = Math.min(typeItems().length - 1, (st.tyi || 0) + 1); st.tyRun = ''; st.tyAt = 0; st.tyStop = ''; TYPE.at = 0; render(false); },
     'guess-all': () => { st.open = Object.fromEntries(L.guess[s.demo || 'main'].items.map((_, i) => [i, true])); render(false); }, 'guess-reset': () => { st.open = {}; render(false); },
     conv: () => { if ((st.pick ?? 0) !== Number(v)) st.step = 0; st.pick = Number(v); render(false); }, // другой вариант — с первого шага
