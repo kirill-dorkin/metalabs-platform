@@ -21,6 +21,7 @@
 //   battle_duels, battle_plays — батлы учеников: дуэль за сутки и игра каждого (server/services/battles.js, SPEC.md §7.28)
 //   push_tokens, push_prefs, push_log — уведомления на телефон: ключи устройств, настройки ученика, журнал (server/services/push.js)
 //   class_battles, class_battle_answers — батл группы на уроке: вопросы с проектора, ответы с телефонов (server/services/classbattle.js)
+//   typing_results, typing_live — «Печатаем код»: итог набора ученика и ход набора на трансляции (server/services/typing.js)
 //   speed_results            — «Скорость кода» в приложении: набор куска кода, свой рекорд (server/services/speed.js)
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
 // (из login_attempts строка удаляется после верного пароля, из app_sessions — после «Выйти» и по сроку: это служебные записи, не данные учеников).
@@ -528,6 +529,24 @@ const SCHEMA = (big) => [
   )`,
   `CREATE INDEX IF NOT EXISTS typing_results_student ON typing_results(student_id, at)`,
   `CREATE INDEX IF NOT EXISTS typing_results_room ON typing_results(room_code, item, at)`,
+  // «Печатаем код» на трансляции (30.11, Кирилл: «учителю надо показывать прогресс учеников на этом слайде»): ход набора каждого
+  // ученика — раз в 2 секунды, пока печатает; одна строка на ученика, запуск и код (run — «Старт» преподавателя)
+  `CREATE TABLE IF NOT EXISTS typing_live (
+    id TEXT PRIMARY KEY,
+    room_code TEXT NOT NULL,
+    run TEXT NOT NULL,
+    item INTEGER NOT NULL,
+    name_key TEXT NOT NULL,
+    name TEXT NOT NULL,
+    student_id TEXT,
+    chars INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    errors INTEGER NOT NULL,
+    cpm INTEGER NOT NULL,
+    done INTEGER NOT NULL,
+    at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS typing_live_room ON typing_live(room_code, run, item)`,
   // перерыв ученика (кнопка «Перерыв» на уроке, 29.11): каждый отдельно — после урока по ним видно, какие слайды прошли без него
   // (server/services/pace.js missedWhileAway → кабинет ученика: «Повторить, что прошло без вас»)
   `CREATE TABLE IF NOT EXISTS away_log (

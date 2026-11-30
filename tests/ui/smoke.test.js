@@ -1570,26 +1570,80 @@ ui('убрать ученика из группы — с причиной и «�
 
 // 29.11 (Кирилл: «новый вид слайда к каждому навыку с кодом: напечатайте код за столько-то времени»): слайд перед практикой,
 // коды тем урока из объяснений; «Старт» → таймер; верно — зелёным, ошибка — красным; набрал — знаков в минуту
-ui('презентация: «Печатаем код» — коды тем урока, таймер, подсветка набранного, результат', async () => {
-  await open('/js/04/');
+ui('презентация: «Печатаем код» — ученик сам: коды тем урока, таймер, цвета кода и подсветка набранного, результат', async () => {
+  await open('/js/04/?self');
   const n = await evaluate("slides.findIndex((s) => s.type === 'type') + 1");
   assert.ok(n > 0 && await evaluate(`slides[${n}].type === 'practice'`), 'слайд стоит прямо перед практикой');
-  await open('/js/04/#' + n);
+  await open('/js/04/?self#' + n);
   assert.ok(await waitFor("document.querySelectorAll('.tp-dot').length >= 3 && document.querySelector('#tpIn[readonly]')"), 'несколько кодов; до «Старт» поле закрыто');
   const code = await evaluate('typeItems()[0].code');
   assert.ok(!/\/\//.test(code) && code.length >= 12, 'код без комментариев: ' + code);
   assert.match(await evaluate("document.getElementById('tpTime').textContent"), /^\d\d:\d\d$/);
+  assert.ok(await evaluate("document.querySelectorAll('#tpCode .token').length >= 2"), 'код в цветах кода, а не одним цветом');
   await tap('[data-action="type-start"]');
   assert.ok(await waitFor("!document.querySelector('#tpIn').readOnly"), '«Старт» — можно печатать');
   const type = (t) => evaluate(`(() => { const i = document.getElementById('tpIn'); i.value = ${JSON.stringify(t)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await type(code.slice(0, 3) + '#');
-  assert.equal(await evaluate("document.querySelectorAll('#tpCode i.ok').length"), 3, 'верные знаки зелёные');
+  assert.equal(await evaluate("document.querySelectorAll('#tpCode i.ok').length"), 3, 'набранное верно — в полную силу');
   assert.equal(await evaluate("document.querySelectorAll('#tpCode i.bad').length"), 1, 'ошибка красная');
+  assert.ok(await evaluate("document.querySelectorAll('#tpCode i.cur').length === 1 && getComputedStyle(document.querySelector('#tpCode i.w')).opacity < 0.5"), 'курсор один, ещё не набранное приглушено');
   await type(code.split('\n').map((l) => l.trimStart()).join('\n')); // без отступов — тоже верно
   assert.ok(await waitFor("/знаков в минуту/.test(document.getElementById('tpRes')?.innerText || '') && /ошибок 1/.test(document.getElementById('tpRes').innerText)"), 'результат: скорость и ошибка, которую исправили');
   assert.ok(await evaluate("document.querySelector('.tp-dot.done')"), 'первый код отмечен сделанным');
   await tap('[data-action="type-next"]');
   assert.ok(await waitFor("document.querySelectorAll('.tp-dot')[1].classList.contains('now') && document.querySelector('#tpIn').value === ''"), 'следующий код — поле пустое');
+  assert.deepEqual(errors(), []);
+});
+
+// 30.11 (Кирилл: «учителю не нужно печатать… время, чтобы учитель задавал сам»): у преподавателя поля нет, время на код − / +,
+// «Старт» → идёт время и «Закончить» → «Время вышло», «Ещё раз»; без трансляции — подсказка, где печатают ученики
+ui('презентация: «Печатаем код» у преподавателя — без поля, своё время, «Старт», «Закончить»', async () => {
+  const n = await (async () => { await open('/js/04/'); return evaluate("slides.findIndex((s) => s.type === 'type') + 1"); })();
+  await open('/js/04/#' + n);
+  assert.ok(await waitFor("document.querySelector('.tp-lead #tpCode') && !document.getElementById('tpIn')"), 'код есть, поля для набора нет');
+  assert.ok(await evaluate("document.querySelectorAll('#tpCode .token').length >= 2 && !document.querySelector('#tpCode i.w')"), 'код в полных цветах');
+  assert.match(await evaluate("document.querySelector('.tp-hint').textContent"), /трансляцию/);
+  const sec = await evaluate('typeItems()[0].sec');
+  await tap('[data-action="type-time"][data-value="15"]');
+  await tap('[data-action="type-time"][data-value="15"]');
+  assert.equal(await evaluate("document.getElementById('tpPick').textContent"), await evaluate(`formatTime(${sec + 30})`), 'время на код — +30 секунд');
+  assert.equal(await evaluate("document.getElementById('tpTime').textContent"), await evaluate(`formatTime(${sec + 30})`), 'и таймер показывает выбранное');
+  await tap('[data-action="type-start"]');
+  assert.ok(await waitFor("document.querySelector('[data-action=\"type-stop\"]') && !document.getElementById('tpPick')"), 'идёт время: «Закончить», выбора времени нет');
+  assert.ok(await evaluate('!!state().tyRun && state().tySec[0] === ' + (sec + 30)), 'запуск и время уходят ученикам в состоянии слайда');
+  await tap('[data-action="type-stop"]');
+  assert.ok(await waitFor("/Время вышло/.test(document.querySelector('.tp-bar').textContent) && document.querySelector('[data-action=\"type-again\"]')"), '«Закончить» — «Время вышло», «Ещё раз»');
+  assert.deepEqual(errors(), []);
+});
+
+// 30.11: трансляция идёт — преподаватель нажал «Старт» с 1:30 на код → у ученика на телефоне то же время, он печатает →
+// у преподавателя на доске его ход; преподаватель «Закончить» → у ученика итог
+ui('«Печатаем код» на трансляции: время от преподавателя, ход ученика на доске, «Закончить» — итог у ученика', async () => {
+  await call('POST', `/api/live/${seed.code}/go`, { state: { slide: 0 } });
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  if (await waitFor("document.querySelector('#attPin')", 2500)) await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  assert.ok(await waitFor("document.querySelector('.att-chip.on') && document.body.classList.contains('live-follow')"), 'ученик на уроке');
+  const slide = await evaluate("slides.findIndex((s) => s.type === 'type')");
+  const push = (st) => call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now() + 1000, mode: 'live', slide, st } });
+  await push({ tyi: 0, tySec: { 0: 90 } });
+  assert.ok(await waitFor("document.querySelector('#tpIn[readonly]') && /Преподаватель нажмёт/.test(document.querySelector('.tp-bar').textContent)"), 'ждёт «Старт» преподавателя');
+  assert.equal(await evaluate("document.getElementById('tpTime').textContent"), '01:30', 'время — от преподавателя');
+  await push({ tyi: 0, tySec: { 0: 90 }, tyRun: 'rui1', tyAt: Date.now() });
+  assert.ok(await waitFor("!document.querySelector('#tpIn').readOnly"), '«Старт» пришёл — печатает');
+  const code = await evaluate('typeItems()[0].code');
+  await evaluate(`(() => { const i = document.getElementById('tpIn'); i.value = ${JSON.stringify(code.slice(0, 5))}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  let me = null;
+  for (let k = 0; k < 20 && !(me && me.started); k++) { await sleep(300); me = (await call('GET', `/api/live/${seed.code}/typing/board?item=0&run=rui1`)).students.find((x) => x.name.startsWith('Асанова')); }
+  assert.ok(me && me.started && me.chars === 5 && !me.done, 'ход ученика дошёл до доски: ' + JSON.stringify(me));
+  await push({ tyi: 0, tySec: { 0: 90 }, tyRun: 'rui1', tyAt: Date.now(), tyStop: 'rui1' });
+  assert.ok(await waitFor("/знаков в минуту|Время вышло/.test(document.getElementById('tpRes')?.innerText || '')"), '«Закончить» — у ученика итог');
+  for (let k = 0; k < 20 && !(me && me.done); k++) { await sleep(300); me = (await call('GET', `/api/live/${seed.code}/typing/board?item=0&run=rui1`)).students.find((x) => x.name.startsWith('Асанова')); }
+  assert.ok(me.done, 'на доске — закончил');
+  // доска у преподавателя: та же трансляция с его стороны
+  await open(`/js/14/#${slide + 1}`);
+  assert.ok(await waitFor('TEACHER'), 'вид преподавателя');
+  await evaluate(`(() => { liveRoom = '${seed.code}'; const st = state(); st.tyi = 0; st.tyRun = 'rui1'; st.tyAt = Date.now() - 100000; st.tyStop = 'rui1'; render(false); })()`);
+  assert.ok(await waitFor("document.querySelector('#tpBoard .tp-st.over, #tpBoard .tp-st.full') && /Закончили/.test(document.querySelector('.tp-sum').textContent)", 6000), 'у преподавателя доска: ученик закончил');
   assert.deepEqual(errors(), []);
 });
 

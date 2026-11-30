@@ -3743,10 +3743,35 @@ body:not(.is-teacher) .break-pick,body:not(.is-teacher) .break-box .buttons{disp
 .tp-code{margin:0;padding:20px 24px;border-radius:18px;background:var(--code);color:#e9ebf3;font:500 26px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 body.light .tp-code{color:var(--code-ink);border:1px solid var(--line)}
 .tp-code i{font-style:normal}
-.tp-code i.ok{color:var(--good)}
-.tp-code i.bad{color:#fff;background:var(--bad);border-radius:3px}
-.tp-code i.cur{box-shadow:inset 0 -3px 0 var(--accent)}
+/* 30.11: цвета кода. Ещё не набранное — приглушённо, набранное верно — в полную силу, ошибка — красной плашкой, курсор мигает */
+.tp-typing i.w{opacity:.34}
+.tp-code i.bad{color:#fff!important;background:var(--bad);border-radius:3px;opacity:1}
+.tp-code i.bad .token,.tp-code .token i.bad{color:#fff!important}
+.tp-code i.cur{position:relative;opacity:.34}
+.tp-code i.cur::before{content:"";position:absolute;left:-1px;top:.12em;bottom:.12em;width:3px;border-radius:2px;background:var(--accent);opacity:1;animation:tp-caret 1s steps(1) infinite}
 .tp-code i.nl{opacity:.8}
+@keyframes tp-caret{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.tp-code i.cur::before{animation:none}}
+/* преподаватель: время на код, «Старт» и ход набора учеников (по алфавиту, без мест) */
+.tp-lead .tp-code{font-size:24px}
+.tp-pick{display:inline-flex;align-items:center;gap:10px;margin-right:8px;font:500 20px var(--sans);color:var(--muted)}
+.tp-pick button.secondary{display:grid;place-items:center;width:52px;height:52px;min-width:0;padding:0;border-radius:14px;font:600 28px/1 var(--sans)}
+.tp-pick b{min-width:84px;text-align:center;font:700 30px var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.tp-hint{margin:0;font:500 19px/1.4 var(--sans);color:var(--muted)}
+.tp-lead .tp-wait{font-size:20px;color:var(--muted)}
+.tp-board{display:grid;gap:10px;min-height:0}
+.tp-sum{font:500 21px var(--sans);color:var(--ink)}
+.tp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px 14px}
+.tp-st{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 12px;padding:10px 14px;border-radius:14px;background:var(--surface-2);border:1.5px solid var(--line)}
+.tp-st b{grid-column:1/-1;font:600 19px var(--sans);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp-meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.tp-meter i{display:block;height:100%;border-radius:3px;background:var(--accent);transition:width .6s ease}
+.tp-num{font:600 16px var(--mono);color:var(--muted);text-align:right;white-space:nowrap}
+.tp-st.full{border-color:var(--good)}
+.tp-st.full .tp-meter i{background:var(--good)}
+.tp-st.full .tp-num{color:var(--good)}
+.tp-st.over .tp-meter i{background:var(--warn)}
+.tp-st.idle{opacity:.55}
 .tp-in{width:100%;box-sizing:border-box;resize:none;padding:14px 18px;border-radius:14px;border:2px solid var(--line-2);background:var(--surface);color:var(--ink);font:500 22px/1.5 var(--mono);outline:none}
 .tp-in:focus{border-color:var(--accent)}
 .tp-in[readonly]{opacity:.6}

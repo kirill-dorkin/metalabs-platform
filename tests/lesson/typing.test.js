@@ -35,3 +35,38 @@ test('набор кода: запись, прошлый результат, сч
     assert.deepEqual((await pub('GET', `/api/me/${k}/cabinet`)).data.typing.map((x) => [x.lessonId, x.cpm]), [['js/03', 70], ['js/04', 90]]);
   } finally { server.close(); }
 });
+
+// 30.11 (Кирилл: «учителю не нужно печатать… показывать прогресс учеников на этом слайде»): ученик, пока печатает, присылает ход
+// набора; преподаватель видит всех присутствующих (по алфавиту): кто ещё не начал, сколько набрано, кто закончил. Итог не
+// перезаписывается поздним ходом; другой запуск («Ещё раз») — с чистого листа.
+test('набор кода на трансляции: ход учеников у преподавателя', async () => {
+  const { call, server } = await startServer();
+  const base = `http://localhost:${server.address().port}`;
+  const pub = async (method, path, body) => { const r = await fetch(base + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, data: await r.json() }; };
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Ход', students: 'Беков Тимур\nАсанова Алина', position: 'js/14' })).data;
+    const [a, b] = ['Асанова Алина', 'Беков Тимур'].map((n) => g.students.find((s) => s.fullName === n));
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } });
+    await pub('POST', `/api/live/${code}/beat`, { device: 'dev-a', pin: a.pin, visible: true });
+    await pub('POST', `/api/live/${code}/beat`, { device: 'dev-b', pin: b.pin, visible: true });
+    const board = async (run = 'r1') => (await call('GET', `/api/live/${code}/typing/board?item=0&run=${run}`)).data;
+    let v = await board();
+    assert.deepEqual(v.students.map((x) => [x.name, x.started]), [['Асанова Алина', false], ['Беков Тимур', false]], 'присутствующие по алфавиту, ещё не начали');
+    const live = (o) => pub('POST', `/api/live/${code}/typing/live`, { device: 'dev-a', item: 0, run: 'r1', chars: 20, of: 60, errors: 1, ms: 15_000, ...o });
+    assert.equal((await live({ device: 'чужое' })).status, 401, 'незнакомое устройство');
+    assert.equal((await live({ chars: 61 })).status, 400, 'набрано больше, чем в коде');
+    assert.equal((await live()).status, 200);
+    v = await board();
+    assert.deepEqual(v.students[0], { name: 'Асанова Алина', chars: 20, of: 60, errors: 1, cpm: 80, done: false, started: true });
+    assert.equal(v.typing, 1); assert.equal(v.done, 0);
+    // итог — через обычную запись результата с номером запуска
+    await pub('POST', `/api/live/${code}/typing`, { device: 'dev-a', lesson: 'js/14', item: 0, run: 'r1', code: 'x', chars: 60, of: 60, errors: 1, ms: 45_000, done: true });
+    await live({ chars: 30 }); // поздний ход после итога
+    v = await board();
+    assert.deepEqual([v.students[0].chars, v.students[0].done, v.students[0].cpm, v.done, v.cpm], [60, true, 80, 1, 80], 'итог не перезаписан поздним ходом');
+    assert.equal((await board('r2')).students.every((x) => !x.started), true, '«Ещё раз» — новый запуск с чистого листа');
+    assert.equal((await pub('GET', `/api/live/${code}/typing/board?item=0&run=r1`)).status, 401, 'ученику доска не отдаётся');
+  } finally { server.close(); }
+});

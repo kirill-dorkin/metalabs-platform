@@ -954,52 +954,118 @@ let TYPE_ITEMS = null;
 function typeItems() {
   if (TYPE_ITEMS) return TYPE_ITEMS;
   const seen = new Set();
-  TYPE_ITEMS = slides.filter((x) => x.type === 'theory' && x.code).map((x) => ({ code: typeSnippet(x.code, L.track === 'git'), section: x.section || '' }))
+  TYPE_ITEMS = slides.filter((x) => x.type === 'theory' && x.code).map((x) => ({ code: typeSnippet(x.code, L.track === 'git'), section: x.section || '', lang: L.track === 'git' ? 'sh' : x.lang || 'js' }))
     .filter((x) => x.code && !treeLines(x.code) && !seen.has(x.code) && seen.add(x.code)).slice(0, 5) // дерево папок — не код, его не печатают
     .map((x) => ({ ...x, sec: Math.min(150, Math.max(30, Math.ceil(typeNorm(x.code).length / 1.4 / 5) * 5)) })); // ~85 знаков в минуту: темп новичка
   return TYPE_ITEMS;
 }
-const TYPE = { i: -1, text: '', at: 0, errors: 0, sent: {}, res: {}, count: null, tick: 0, focus: false };
+// 30.11 (Кирилл по снимку TypeScript #3: «учителю не нужно печатать… подсветка красивая у учеников… прогресс учеников на этом слайде…
+// время, чтобы учитель задавал сам»): у преподавателя поля нет — код крупно с цветами кода, время на код (− / +), «Старт» и
+// «Закончить», под кодом — кто из присутствующих сколько набрал (по алфавиту, без мест: соревнование только с собой).
+// Ученик печатает сам: ещё не набранное — цвета кода приглушённо, набранное верно — в полную силу, ошибка — красным, мигает курсор.
+// Время у учеников — из выбора преподавателя (st.tySec), запуск — st.tyRun (у каждого «Старта» свой номер: «Ещё раз» начинает заново).
+const TYPE = { i: -1, run: '', text: '', at: 0, errors: 0, res: {}, focus: false, tick: 0, sentAt: 0, sendT: 0, board: null, bw: 0 };
+const typeSec = (st, i) => (st.tySec && st.tySec[i]) || typeItems()[i].sec;
+const typeLead = () => TEACHER && !SELF; // преподаватель ведёт слайд: сам не печатает
 function typeView(s, st) {
   const items = typeItems();
   if (!items.length) return '<p class="tp-none">В объяснениях этого урока нет кода для набора.</p>';
   const i = Math.min(st.tyi || 0, items.length - 1), it = items[i];
-  if (TYPE.i !== i) { TYPE.i = i; TYPE.text = ''; TYPE.at = 0; TYPE.errors = 0; TYPE.count = null; }
-  // у ученика на трансляции таймер идёт со «Старт» преподавателя; иначе — со своего «Старт»
-  const lead = following ? !!st.tyRun : !!TYPE.at;
-  if (following && st.tyRun && !TYPE.at && !TYPE.res[i]) TYPE.at = Date.now();
+  if (typeLead()) return typeLeadView(st, i, it, items);
+  const run = following ? st.tyRun || '' : '';
+  if (TYPE.i !== i || (following && TYPE.run !== run)) { // другой код или новый запуск у преподавателя — с чистого листа
+    if (TYPE.i === i) delete TYPE.res[i];
+    Object.assign(TYPE, { i, run, text: '', at: following && run ? Date.now() : 0, errors: 0, sentAt: 0 });
+  }
+  const lead = following ? !!run : !!TYPE.at, sec = following ? typeSec(st, i) : it.sec;
   const res = TYPE.res[i];
-  const left = TYPE.at ? Math.max(0, it.sec - Math.floor((Date.now() - TYPE.at) / 1000)) : it.sec;
-  const tabs = items.map((x, k) => '<span class="tp-dot' + (k === i ? ' now' : '') + (TYPE.res[k] ? ' done' : '') + '" title="' + esc(x.section) + '">' + (k + 1) + '</span>').join('');
-  const ctrl = following ? '<span class="tp-wait">' + (res ? 'Готово. Ждём следующий код от преподавателя' : st.tyRun ? 'Печатайте' : 'Преподаватель нажмёт «Старт»') + '</span>'
-    : (TEACHER && liveRoom ? '<span class="tp-count" id="tpCount">' + (TYPE.count ? 'напечатали ' + TYPE.count.done : '') + '</span>' : '')
-      + (lead || res ? '' : '<button class="primary" data-action="type-start">Старт</button>')
+  const left = TYPE.at ? Math.max(0, sec - Math.floor((Date.now() - TYPE.at) / 1000)) : sec;
+  const ctrl = following ? '<span class="tp-wait">' + (res ? 'Готово. Ждём следующий код от преподавателя' : run ? 'Печатайте' : 'Преподаватель нажмёт «Старт»') + '</span>'
+    : (lead || res ? '' : '<button class="primary" data-action="type-start">Старт</button>')
       + (i < items.length - 1 ? '<button class="secondary" data-action="type-next">Следующий код</button>' : '');
-  return '<div class="tp-wrap">'
-    + '<div class="tp-top"><span class="tp-dots">' + tabs + '</span><span class="tp-sec">' + esc(it.section) + '</span><span class="tp-time' + (left <= 10 && lead && !res ? ' low' : '') + '" id="tpTime" role="timer">' + formatTime(left) + '</span></div>'
-    + '<pre class="tp-code" id="tpCode" aria-label="Код для набора">' + typePaint(it.code, TYPE.text) + '</pre>'
-    + '<textarea class="tp-in" id="tpIn" rows="' + Math.min(6, it.code.split('\n').length + 1) + '" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Наберите код здесь" placeholder="' + (lead || res ? 'Набирайте здесь' : 'Нажмите «Старт» и набирайте здесь') + '"' + (lead && !res ? '' : ' readonly') + '>' + esc(TYPE.text) + '</textarea>'
+  return '<div class="tp-wrap">' + typeTop(items, i, it, formatTime(left), left <= 10 && lead && !res, (k) => !!TYPE.res[k])
+    + '<pre class="tp-code tp-typing" id="tpCode" aria-label="Код для набора">' + typePaint(it.code, TYPE.text, it.lang) + '</pre>'
+    + '<textarea class="tp-in" id="tpIn" rows="' + Math.min(6, it.code.split('\n').length + 1) + '" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Наберите код здесь" placeholder="' + (lead || res ? 'Набирайте здесь' : following ? 'Преподаватель нажмёт «Старт» — набирайте здесь' : 'Нажмите «Старт» и набирайте здесь') + '"' + (lead && !res ? '' : ' readonly') + '>' + esc(TYPE.text) + '</textarea>'
     + '<div class="buttons tp-bar">' + (res ? '<span class="tp-res" id="tpRes">' + typeResText(res) + '</span>' : '<span class="tp-res" id="tpRes"></span>') + ctrl + '</div></div>';
 }
-// образец: набранное верно — зелёным, ошибка — красным, следующий знак подчёркнут; отступы в начале строк не сравниваются
-function typePaint(code, typed) {
-  const want = typeNorm(code), got = typeNorm(typed);
+function typeTop(items, i, it, time, low, done) {
+  const dots = items.map((x, k) => '<span class="tp-dot' + (k === i ? ' now' : '') + (done(k) ? ' done' : '') + '" title="' + esc(x.section) + '">' + (k + 1) + '</span>').join('');
+  return '<div class="tp-top"><span class="tp-dots">' + dots + '</span><span class="tp-sec">' + esc(it.section) + '</span><span class="tp-time' + (low ? ' low' : '') + '" id="tpTime" role="timer">' + time + '</span></div>';
+}
+// у преподавателя: «ждём» (выбор времени, «Старт») → «идёт» (таймер, «Закончить») → «время вышло» («Ещё раз», «Следующий код»)
+function typePhase(st, i) {
+  if (!st.tyRun || !st.tyAt) return 'idle';
+  if (st.tyStop === st.tyRun || Date.now() - st.tyAt >= typeSec(st, i) * 1000) return 'over';
+  return 'run';
+}
+function typeLeadView(st, i, it, items) {
+  const sec = typeSec(st, i), ph = typePhase(st, i);
+  const left = ph === 'run' ? Math.max(0, sec - Math.floor((Date.now() - st.tyAt) / 1000)) : ph === 'over' ? 0 : sec;
+  const next = i < items.length - 1 ? '<button class="' + (ph === 'over' ? 'primary' : 'secondary') + '" data-action="type-next">Следующий код</button>' : '';
+  const ctrl = ph === 'idle'
+    ? '<span class="tp-pick" role="group" aria-label="Время на этот код"><span>Время</span><button type="button" class="secondary" data-action="type-time" data-value="-15" aria-label="Меньше на 15 секунд"' + (sec <= 15 ? ' disabled' : '') + '>−</button><b id="tpPick">' + formatTime(sec) + '</b><button type="button" class="secondary" data-action="type-time" data-value="15" aria-label="Больше на 15 секунд"' + (sec >= 600 ? ' disabled' : '') + '>+</button></span>'
+      + '<button class="primary" data-action="type-start">Старт</button>' + next
+    : ph === 'run' ? '<span class="tp-wait">Ученики печатают</span><button class="secondary" data-action="type-stop">Закончить</button>' + next
+      : '<span class="tp-wait">Время вышло</span><button class="secondary" data-action="type-again">Ещё раз</button>' + next;
+  return '<div class="tp-wrap tp-lead">' + typeTop(items, i, it, formatTime(left), ph === 'run' && left <= 10, (k) => k < i)
+    + '<pre class="tp-code" id="tpCode" aria-label="Код для набора">' + typePaint(it.code, null, it.lang) + '</pre>'
+    + '<div class="buttons tp-bar">' + ctrl + '</div>'
+    + (liveRoom ? '<div class="tp-board" id="tpBoard" aria-live="polite">' + typeBoardHtml(st) + '</div>'
+      : '<p class="tp-hint">Ученики печатают у себя — на телефоне или ноутбуке по ссылке урока. Начните трансляцию: здесь будет видно, кто сколько набрал.</p>')
+    + '</div>';
+}
+function typeBoardHtml(st) {
+  const b = TYPE.board && TYPE.board.key === (st.tyi || 0) + ':' + (st.tyRun || '') ? TYPE.board.data : null;
+  if (!b) return '<p class="tp-hint">Ждём учеников…</p>';
+  if (!b.students.length) return '<p class="tp-hint">На уроке пока никого: ученики открывают ссылку урока.</p>';
+  const n = b.students.length, started = !!st.tyRun;
+  const sum = !started ? 'На уроке ' + n + ' · все печатают одновременно после «Старт»'
+    : 'Закончили <b>' + b.done + ' из ' + n + '</b>' + (b.typing ? ' · печатают ' + b.typing : '') + (b.cpm ? ' · в среднем <b>' + b.cpm + '</b> зн/мин' : '');
+  const card = (x) => {
+    const pct = x.of ? Math.round((x.chars / x.of) * 100) : 0;
+    const st2 = x.done ? (x.chars >= x.of ? 'full' : 'over') : x.started ? 'go' : 'idle';
+    const num = x.done ? (x.chars >= x.of ? '✓ ' + x.cpm + ' зн/мин' : pct + '% · время') : x.started ? pct + '%' : started ? 'не начал' : 'ждёт';
+    return '<div class="tp-st ' + st2 + '"><b>' + esc(x.name) + '</b><span class="tp-meter"><i style="width:' + (x.done && x.chars >= x.of ? 100 : pct) + '%"></i></span><span class="tp-num">' + num + '</span></div>';
+  };
+  return '<div class="tp-sum">' + sum + '</div><div class="tp-grid">' + b.students.map(card).join('') + '</div>';
+}
+// образец с цветами кода: набранное верно — в полную силу, ещё не набранное — приглушённо, ошибка — красным, курсор мигает.
+// typed === null — показ без набора (у преподавателя): весь код в полную силу. Отступы в начале строк не сравниваются.
+function typePaint(code, typed, lang) {
+  const want = typeNorm(code), got = typed === null ? null : typeNorm(typed);
   let k = 0, out = '';
+  const cls = (n) => (got === null ? '' : n < got.length ? (got[n] === want[n] ? 'ok' : 'bad') : n === got.length ? 'cur' : 'w');
   for (const line of String(code).split('\n')) {
     const pad = line.match(/^\s*/)[0];
     out += esc(pad);
-    for (const ch of line.slice(pad.length)) {
-      const cls = k < got.length ? (got[k] === want[k] ? 'ok' : 'bad') : k === got.length ? 'cur' : '';
-      out += cls ? '<i class="' + cls + '">' + esc(ch) + '</i>' : esc(ch); k++;
+    const html = hl(line.slice(pad.length), lang || 'js');
+    for (let p = 0; p < html.length;) { // разметку подсветки переносим как есть, каждый знак — в свою обёртку
+      if (html[p] === '<') { const e = html.indexOf('>', p) + 1; out += html.slice(p, e); p = e; continue; }
+      const e = html[p] === '&' ? html.indexOf(';', p) + 1 : p + 1, c = cls(k++);
+      out += c ? '<i class="' + c + '">' + html.slice(p, e) + '</i>' : html.slice(p, e); p = e;
     }
-    if (k < want.length) { out += (k < got.length && got[k] !== '\n' ? '<i class="bad nl">↵</i>' : k === got.length ? '<i class="cur nl"> </i>' : '') + '\n'; k++; }
+    if (k < want.length) { const c = cls(k++); out += (c === 'bad' && got[k - 1] !== '\n' ? '<i class="bad nl">↵</i>' : c === 'cur' ? '<i class="cur nl"> </i>' : '') + '\n'; }
   }
   return out;
 }
 const typeResText = (r) => !r.chars ? 'Время вышло' : '<b>' + r.cpm + ' знаков в минуту</b>' + (r.errors ? ', ошибок ' + r.errors : ', без ошибок') + (r.done ? '' : ', не успели до конца') + (r.prev ? ' · в прошлый раз ' + r.prev + (r.cpm > r.prev ? ', быстрее на ' + (r.cpm - r.prev) : '') : '');
 function typeMount(s, st) {
+  clearInterval(TYPE.tick);
+  if (!typeItems().length) return;
+  if (typeLead()) {
+    const i = Math.min(st.tyi || 0, typeItems().length - 1);
+    if (typePhase(st, i) === 'run') TYPE.tick = setInterval(() => {
+      const left = Math.max(0, typeSec(st, i) - Math.floor((Date.now() - st.tyAt) / 1000)), t = document.getElementById('tpTime');
+      if (t) { t.textContent = formatTime(left); t.classList.toggle('low', left <= 10); }
+      if (!left) { clearInterval(TYPE.tick); if (slides[current].type === 'type') render(false); } // «Время вышло», «Ещё раз»
+    }, 250);
+    if (liveRoom) typeBoardWatch(0);
+    return;
+  }
   const box = document.getElementById('tpIn'); if (!box) return;
-  const it = typeItems()[TYPE.i];
+  const it = typeItems()[TYPE.i], sec = following ? typeSec(st, TYPE.i) : it.sec;
+  // преподаватель нажал «Закончить» — у кого время ещё идёт, итог сейчас
+  if (following && st.tyRun && st.tyStop === st.tyRun && TYPE.at && !TYPE.res[TYPE.i]) { typeFinish(false); return; }
   // слайд перерисовался (пришёл шаг преподавателя) — поле то же: текст и курсор на месте; пока идёт время, поле в фокусе
   if (!box.readOnly && (TYPE.focus || (TYPE.at && !TYPE.res[TYPE.i]))) { box.focus({ preventScroll: true }); box.setSelectionRange(box.value.length, box.value.length); }
   box.addEventListener('focus', () => { TYPE.focus = true; });
@@ -1009,41 +1075,57 @@ function typeMount(s, st) {
     const want = typeNorm(it.code), before = typeNorm(TYPE.text), now = typeNorm(box.value);
     if (now.length > before.length && now.slice(0, before.length) === before) for (let k = before.length; k < now.length; k++) if (now[k] !== want[k]) TYPE.errors++; // ошибка — каждый неверный знак при наборе
     TYPE.text = box.value;
-    document.getElementById('tpCode').innerHTML = typePaint(it.code, TYPE.text);
+    document.getElementById('tpCode').innerHTML = typePaint(it.code, TYPE.text, it.lang);
     if (now === want || (now.length >= want.length && now.replace(/\s+$/, '') === want)) typeFinish(true);
+    else typeSendLive();
   });
-  clearInterval(TYPE.tick);
   if (TYPE.at && !TYPE.res[TYPE.i]) TYPE.tick = setInterval(() => {
-    const left = Math.max(0, it.sec - Math.floor((Date.now() - TYPE.at) / 1000)), t = document.getElementById('tpTime');
+    const left = Math.max(0, sec - Math.floor((Date.now() - TYPE.at) / 1000)), t = document.getElementById('tpTime');
     if (t) { t.textContent = formatTime(left); t.classList.toggle('low', left <= 10); }
     if (!left) typeFinish(false);
   }, 250);
-  if (TEACHER && liveRoom && !TYPE.res[TYPE.i]) typeCountWatch();
+}
+const typeRight = (it) => { const want = typeNorm(it.code), got = typeNorm(TYPE.text); let right = 0; for (let k = 0; k < Math.min(want.length, got.length); k++) if (want[k] === got[k]) right++; return { right, of: want.length }; };
+const typeDevice = () => { try { return localStorage.getItem('mlp_device') || ''; } catch (e) { return ''; } };
+// ход набора — преподавателю, не чаще раза в 2 секунды (последний знак уходит с задержкой)
+function typeSendLive() {
+  if (!LIVE || !following || !TYPE.run || TYPE.res[TYPE.i]) return;
+  clearTimeout(TYPE.sendT);
+  const wait = Math.max(0, 2000 - (Date.now() - TYPE.sentAt));
+  TYPE.sendT = setTimeout(() => {
+    if (TYPE.res[TYPE.i] || !TYPE.at) return;
+    TYPE.sentAt = Date.now();
+    const it = typeItems()[TYPE.i], { right, of } = typeRight(it);
+    fetch('/api/live/' + LIVE + '/typing/live', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ device: typeDevice(), item: TYPE.i, run: TYPE.run, chars: right, of, errors: TYPE.errors, ms: Date.now() - TYPE.at }) }).catch(() => { /* нет сети — пришлём со следующим знаком */ });
+  }, wait);
 }
 function typeFinish(done) {
   const i = TYPE.i, it = typeItems()[i];
   if (TYPE.res[i] || !TYPE.at) return;
-  clearInterval(TYPE.tick);
-  const want = typeNorm(it.code), got = typeNorm(TYPE.text);
-  let right = 0; for (let k = 0; k < Math.min(want.length, got.length); k++) if (want[k] === got[k]) right++;
+  clearInterval(TYPE.tick); clearTimeout(TYPE.sendT);
+  const { right, of } = typeRight(it);
   const ms = Math.max(1000, Date.now() - TYPE.at);
-  const r = { cpm: Math.round(right / (ms / 60000)), errors: TYPE.errors, done, ms, chars: right, of: want.length };
+  const r = { cpm: Math.round(right / (ms / 60000)), errors: TYPE.errors, done, ms, chars: right, of };
   TYPE.res[i] = r;
   render(false);
-  if (!LIVE || TEACHER) return; // без ссылки группы — результат только на этом устройстве; преподаватель печатает для показа
-  let device = ''; try { device = localStorage.getItem('mlp_device') || ''; } catch (e) { /* */ }
+  if (!LIVE || TEACHER) return; // без ссылки группы — результат только на этом устройстве
   fetch('/api/live/' + LIVE + '/typing', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-    body: JSON.stringify({ device, lesson: LID, item: i, code: it.code, chars: r.chars, of: r.of, errors: r.errors, ms: r.ms, done }) })
+    body: JSON.stringify({ device: typeDevice(), lesson: LID, item: i, run: following ? TYPE.run : '', code: it.code, chars: r.chars, of: r.of, errors: r.errors, ms: r.ms, done }) })
     .then((x) => (x.ok ? x.json() : null)).then((d) => { if (d && d.prev) { r.prev = d.prev; if (slides[current].type === 'type' && TYPE.i === i) { const el = document.getElementById('tpRes'); if (el) el.innerHTML = typeResText(r); } } }).catch(() => { /* не записалось — результат остался на экране */ });
 }
-// преподаватель: сколько учеников уже прислали результат этого кода (раз в 3 секунды, пока слайд открыт)
-function typeCountWatch() {
-  clearTimeout(TYPE.cw);
-  TYPE.cw = setTimeout(async () => {
-    if (slides[current].type !== 'type' || !liveRoom) return;
-    try { const r = await liveFetch('/api/live/' + liveRoom + '/typing?item=' + TYPE.i, 'GET'); if (r.ok) { TYPE.count = await r.json(); const el = document.getElementById('tpCount'); if (el) el.textContent = 'напечатали ' + TYPE.count.done + (TYPE.count.cpm ? ' · в среднем ' + TYPE.count.cpm + ' зн/мин' : ''); } } catch (e) { /* нет сети */ }
-    typeCountWatch();
-  }, 3000);
+// преподаватель: кто из присутствующих сколько набрал — раз в 2 секунды, пока слайд открыт
+function typeBoardWatch(delay) {
+  clearTimeout(TYPE.bw);
+  TYPE.bw = setTimeout(async () => {
+    if (slides[current].type !== 'type' || !liveRoom || !typeLead()) return;
+    const st = state(), key = (st.tyi || 0) + ':' + (st.tyRun || '');
+    try {
+      const r = await liveFetch('/api/live/' + liveRoom + '/typing/board?item=' + (st.tyi || 0) + '&run=' + encodeURIComponent(st.tyRun || ''), 'GET');
+      if (r.ok) { TYPE.board = { key, data: await r.json() }; const el = document.getElementById('tpBoard'); if (el && key === (state().tyi || 0) + ':' + (state().tyRun || '')) el.innerHTML = typeBoardHtml(state()); }
+    } catch (e) { /* нет сети */ }
+    typeBoardWatch(2000);
+  }, delay);
 }
 
 function guessView(s, st) {
@@ -1890,7 +1972,7 @@ const KEEP = {};
 let exploring = false;
 const STATE_CLASS = /^(on|open|active|lit|dim|hit|correct|wrong|done|now|sel|cur|ok|no|new|changed|warn|fail|pass|instant|empty|off|err|error|good|bad|yes|skip|wait|drop|fresh|go|stop|idle|past|future|here|live|ready|busy)$|^ty-|active|picked|shown/;
 // замер места (explore) не нажимает то, что меняет что-то на сервере: голосование (начать / продлить / закрыть), голос, автопроверку
-const SKIP_ACTIONS = new Set(['type-start', 'type-next', 'next-slide', 'print', 'timer', 'timer-reset', 'goto', 'pcheck', 'poll-start', 'poll-extend', 'poll-close', 'poll-force', 'poll-min']); // poll-min: выбор времени запоминается — перебор при замере не должен его менять
+const SKIP_ACTIONS = new Set(['type-start', 'type-next', 'type-again', 'type-stop', 'type-time', 'next-slide', 'print', 'timer', 'timer-reset', 'goto', 'pcheck', 'poll-start', 'poll-extend', 'poll-close', 'poll-force', 'poll-min']); // poll-min: выбор времени запоминается — перебор при замере не должен его менять
 function eachBox(fn) {
   // Ключ элемента — путь от слайда (тег.класс[номер] > …): так элемент узнаётся в любом состоянии слайда
   const walk = (parent, path) => {
@@ -2439,8 +2521,12 @@ stage.addEventListener('click', (e) => {
       st.open[v] = !st.open[v]; render(false);
     },
     // «Печатаем код»: «Старт» — таймер этого кода; «Следующий код» — к следующему (у учеников на трансляции — по «Старт» преподавателя)
-    'type-start': () => { if (TEACHER && liveRoom) { st.tyRun = true; } TYPE.at = Date.now(); TYPE.focus = true; render(false); },
-    'type-next': () => { st.tyi = Math.min(typeItems().length - 1, (st.tyi || 0) + 1); st.tyRun = false; TYPE.at = 0; render(false); },
+    // у преподавателя: время на код (− / + по 15 секунд), «Старт» — запуск с новым номером (у учеников — с чистого листа), «Закончить», «Ещё раз»
+    'type-start': () => { if (typeLead()) { st.tyRun = 'r' + Date.now().toString(36); st.tyAt = Date.now(); st.tyStop = ''; } else { TYPE.at = Date.now(); TYPE.focus = true; } render(false); },
+    'type-again': () => { st.tyRun = 'r' + Date.now().toString(36); st.tyAt = Date.now(); st.tyStop = ''; render(false); },
+    'type-stop': () => { st.tyStop = st.tyRun; render(false); },
+    'type-time': () => { const i = Math.min(st.tyi || 0, typeItems().length - 1); st.tySec = { ...(st.tySec || {}), [i]: Math.min(600, Math.max(15, typeSec(st, i) + (Number(v) || 0))) }; render(false); },
+    'type-next': () => { st.tyi = Math.min(typeItems().length - 1, (st.tyi || 0) + 1); st.tyRun = ''; st.tyAt = 0; st.tyStop = ''; TYPE.at = 0; render(false); },
     'guess-all': () => { st.open = Object.fromEntries(L.guess[s.demo || 'main'].items.map((_, i) => [i, true])); render(false); }, 'guess-reset': () => { st.open = {}; render(false); },
     conv: () => { if ((st.pick ?? 0) !== Number(v)) st.step = 0; st.pick = Number(v); render(false); }, // другой вариант — с первого шага
     bug: () => {

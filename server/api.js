@@ -180,6 +180,8 @@ export function createApi() {
   LV.post('/:code/gitsim', dbLimit('gitsim', 300), wrap(async (req, res) => res.json(await gitsim.saveByLesson(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/typing', dbLimit('typing', 120), wrap(async (req, res) => res.json(await typing.save(req.params.code, req.body || {}, clientIp(req)))));
   LV.get('/:code/typing', requireTeacher, wrap(async (req, res) => res.json(await typing.count(req.params.code, req.query.item))));
+  LV.post('/:code/typing/live', rateLimit(2400), wrap(async (req, res) => res.json(await typing.progress(req.params.code, req.body || {}, clientIp(req)))));
+  LV.get('/:code/typing/board', requireTeacher, wrap(async (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(await typing.board(req.params.code, req.query.item, req.query.run)); }));
   LV.post('/:code/away', dbLimit('away', 120), wrap(async (req, res) => res.json(await attendance.away(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/question/cancel', rateLimit(120), wrap(async (req, res) => res.json(await questions.cancel(req.params.code, req.body || {}, clientIp(req)))));
   LV.get('/:code/questions', requireTeacher, wrap(async (req, res) => res.json(await questions.list(req.params.code))));
