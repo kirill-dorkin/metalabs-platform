@@ -17,7 +17,7 @@ function Gate() {
   useEffect(() => { if (ready) SplashScreen.hideAsync().catch(() => {}); }, [ready]);
   if (!ready) return null;
   if (updateRequired !== null) {
-    const store = Platform.OS === 'ios' ? 'https://apps.apple.com/app/metalabs' : 'https://play.google.com/store/apps/details?id=kg.metalabs.student';
+    const store = Platform.OS === 'ios' ? 'https://apps.apple.com/app/metalabs' : 'https://play.google.com/store/apps/details?id=kg.metalabs';
     return (
       <View style={{ flex: 1, backgroundColor: p.bg, justifyContent: 'center', padding: S.gutter * 1.5, gap: 16 }}>
         <T tone="title">Обновите приложение</T>

@@ -106,7 +106,7 @@
    сертификаты. Потом `npx eas-cli@latest submit -p ios` — сборка уйдёт в App Store Connect (TestFlight). Для отправки без
    вопросов нужен ключ App Store Connect API (роль App Manager или Admin; при неверной роли Apple отвечает 403).
 5. **Уведомления на Android** (после согласия на Firebase): проект в console.firebase.google.com → приложение Android
-   с id `kg.metalabs.student` → файл `google-services.json` в `mobile/` и строка `"googleServicesFile": "./google-services.json"`
+   с id `kg.metalabs` → файл `google-services.json` в `mobile/` и строка `"googleServicesFile": "./google-services.json"`
    в `app.json` → `android`; ключ сервисного аккаунта FCM V1 загрузить в Expo: `npx eas-cli@latest credentials` → Android →
    Push Notifications. На iPhone ключ уведомлений Expo делает сам при сборке.
 6. **Рассылка по расписанию:** в Vercel → Settings → Environment Variables добавить `CRON_SECRET` (любая длинная строка) и в
