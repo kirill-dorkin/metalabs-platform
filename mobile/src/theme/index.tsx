@@ -1,7 +1,7 @@
 // Тема приложения: цвета из web/app/colors.css (через colors.ts), светлая или тёмная по настройке телефона.
 import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, useColorScheme, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, useColorScheme, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { Colors, type Palette } from '@/theme/colors';
 
@@ -11,7 +11,8 @@ export function usePalette(): Palette {
 
 export const R = { card: 18, ctl: 12 } as const;
 export const S = { gutter: 16, gap: 12 } as const;
-export const mono = 'Menlo';
+// Menlo есть только на iPhone; на Android без этого подставляется обычный шрифт и код «плывёт»
+export const mono = Platform.OS === 'ios' ? 'Menlo' : 'monospace';
 
 type Tone = 'title' | 'h2' | 'body' | 'muted' | 'small' | 'num';
 const sizes: Record<Tone, TextStyle> = {

@@ -87,7 +87,7 @@ function Order({ item, locked, onChange }: Props) {
     <Pressable key={(inAnswer ? 'a' : 'b') + i} disabled={locked} accessibilityRole="button"
       onPress={() => { Haptics.selectionAsync().catch(() => {}); set(inAnswer ? picked.filter((x) => x !== i) : [...picked, i]); }}
       style={{ paddingHorizontal: 12, paddingVertical: 10, minHeight: 44, borderRadius: 10, backgroundColor: inAnswer ? p.brandSoft : p.surface2, borderWidth: 1.5, borderColor: inAnswer ? p.brand : p.line2 }}>
-      <T style={{ fontFamily: mono, fontSize: 15 }} color={inAnswer ? p.onSoft : p.ink}>{parts[i]}</T>
+      <T style={isCode(parts[i]) ? { fontFamily: mono, fontSize: 15 } : undefined} color={inAnswer ? p.onSoft : p.ink}>{parts[i]}</T>
     </Pressable>
   );
   return (
@@ -100,27 +100,28 @@ function Order({ item, locked, onChange }: Props) {
   );
 }
 
-// пропуски ___ в коде заполняются плашками по порядку
+// пропуски ___ в коде заполняются плашками по порядку; каждая плашка — один раз (как на сайте: одинаковые слова даны отдельными плашками)
 function Gaps({ item, locked, onChange }: Props) {
   const p = usePalette();
   const code = item.code ?? '';
+  const chips = item.chips ?? [];
   const holes = code.split('___').length - 1;
-  const [fill, setFill] = useState<string[]>([]);
-  const set = (next: string[]) => { setFill(next); onChange(next, next.length === holes); };
+  const [fill, setFill] = useState<number[]>([]);
+  const set = (next: number[]) => { setFill(next); onChange(next.map((k) => chips[k]), next.length === holes); };
   const segs = code.split('___');
   return (
     <View style={{ gap: 14 }}>
       <View style={{ backgroundColor: p.code, borderRadius: R.ctl, padding: 14 }}>
         <T style={{ fontFamily: mono, fontSize: 15, lineHeight: 24, color: Colors.dark.ink }}>
           {segs.map((s, i) => (
-            <T key={i} style={{ fontFamily: mono, fontSize: 15, color: Colors.dark.ink }}>{s}{i < holes ? <T style={{ fontFamily: mono, fontSize: 15, color: fill[i] ? Colors.dark.brandText : Colors.dark.muted, textDecorationLine: 'underline' }}>{fill[i] ?? ' ___ '}</T> : null}</T>
+            <T key={i} style={{ fontFamily: mono, fontSize: 15, color: Colors.dark.ink }}>{s}{i < holes ? <T style={{ fontFamily: mono, fontSize: 15, color: fill[i] !== undefined ? Colors.dark.brandText : Colors.dark.muted, textDecorationLine: 'underline' }}>{fill[i] !== undefined ? chips[fill[i]] : ' ___ '}</T> : null}</T>
           ))}
         </T>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {(item.chips ?? []).map((c, k) => (
-          <Option key={c + k} label={c} on={false} locked={locked || fill.length >= holes} codeFont onPress={() => set([...fill, c])} />
-        ))}
+        {chips.map((c, k) => (fill.includes(k) ? null : (
+          <Option key={k} label={c} on={false} locked={locked || fill.length >= holes} codeFont onPress={() => set([...fill, k])} />
+        )))}
       </View>
       {fill.length > 0 && !locked ? <Pressable onPress={() => set(fill.slice(0, -1))} accessibilityRole="button"><T tone="small" color={p.brandText}>Убрать последнюю</T></Pressable> : <View style={{ height: 18 }} />}
     </View>
@@ -173,6 +174,21 @@ function Indent({ item, locked, onChange }: Props) {
 
 // печатный ответ: полоса символов над клавиатурой (их нет на первой странице экранной клавиатуры), шрифт 16 и больше
 const SYMBOLS = ['<', '>', '/', '=', '"', "'", '{', '}', '(', ')', ';', ':', '.', '  '];
+// полоса знаков кода: нажатие вставляет знак там, где курсор (Typed, «Скорость кода»)
+export function SymbolBar({ onInsert, extra = [] }: { onInsert: (s: string) => void; extra?: string[] }) {
+  const p = usePalette();
+  return (
+    <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+      {[...extra, ...SYMBOLS].map((s, i) => (
+        <Pressable key={s + i} onPress={() => onInsert(s)} accessibilityLabel={s.trim() ? `Вставить ${s}` : 'Отступ'}
+          style={{ minWidth: 44, height: 44, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: p.surface2 }}>
+          <T style={{ fontFamily: mono, fontSize: 16 }}>{s.trim() ? s : '⇥'}</T>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
 function Typed({ item, locked, onChange }: Props) {
   const p = usePalette();
   const [text, setText] = useState(item.start ?? '');
@@ -190,16 +206,7 @@ function Typed({ item, locked, onChange }: Props) {
         placeholder={item.type === 'output' ? 'Что покажет код' : 'Ваш код'} placeholderTextColor={p.muted} accessibilityLabel="Ответ"
         style={{ minHeight: item.type === 'write' ? 140 : 52, textAlignVertical: 'top', fontFamily: mono, fontSize: 16, color: p.ink, backgroundColor: p.surface,
           borderRadius: R.ctl, borderWidth: 1.5, borderColor: p.line2, padding: 12 }} />
-      {!locked ? (
-        <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-          {[...extra, ...SYMBOLS].map((s, i) => (
-            <Pressable key={s + i} onPress={() => insert(s)} accessibilityLabel={s.trim() ? `Вставить ${s}` : 'Отступ'}
-              style={{ minWidth: 44, height: 44, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: p.surface2 }}>
-              <T style={{ fontFamily: mono, fontSize: 16 }}>{s.trim() ? s : '⇥'}</T>
-            </Pressable>
-          ))}
-        </ScrollView>
-      ) : null}
+      {!locked ? <SymbolBar extra={extra} onInsert={insert} /> : null}
     </View>
   );
 }

@@ -37,7 +37,9 @@ export default function Battles() {
   };
   const decline = async (id: string) => { try { await api('POST', `/me/battles/${id}/decline`); refresh(); } catch (e) { setErr(errorText(e)); } };
 
-  const people = h ? (all ? h.opponents : h.opponents.filter((o) => o.suggested)) : [];
+  // ближайшие по уровню; если таких нет — сразу вся группа, а не пустая карточка
+  const near = h ? h.opponents.filter((o) => o.suggested) : [];
+  const people = h ? (all || !near.length ? h.opponents : near) : [];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: p.bg }} edges={['top']}>
@@ -79,14 +81,14 @@ export default function Battles() {
                 </View>
               ))}
             </View>
-            {h.opponents.length > people.length || all ? (
+            {near.length > 0 && near.length < h.opponents.length ? (
               <Pressable accessibilityRole="button" onPress={() => setAll(!all)} style={{ minHeight: 44, justifyContent: 'center' }}>
                 <T tone="small" color={p.brandText}>{all ? 'Только ближайшие по уровню' : 'Вся группа'}</T>
               </Pressable>
             ) : null}
           </Card>
         ) : null}
-        <T tone="muted" color={p.bad} style={{ minHeight: err ? 20 : 0 }}>{err}</T>
+        {err ? <T tone="muted" color={p.bad}>{err}</T> : null}
 
         {rating ? (
           <Card>

@@ -6,7 +6,8 @@ import { usePalette } from '@/theme';
 export default function Tabs() {
   const p = usePalette();
   return (
-    <NativeTabs tintColor={p.brand} backgroundColor={p.surface}>
+    // Android: подписи у всех вкладок (при 4+ вкладках система по умолчанию подписывает только выбранную), пятно под значком — светлый тон бренда
+    <NativeTabs tintColor={p.brand} backgroundColor={p.surface} labelVisibilityMode="labeled" indicatorColor={p.brandSoft}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Сегодня</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'sun.max', selected: 'sun.max.fill' }} md="today" />

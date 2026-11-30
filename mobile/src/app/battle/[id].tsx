@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Code, Exercise } from '@/components/exercise';
 import { api, errorText } from '@/lib/api';
@@ -41,6 +41,7 @@ export default function BattlePlay() {
   const next = () => { if (res) setStep({ question: res.question, duel: res.duel }); setRes(null); setAnswer(null); setComplete(false); };
 
   const q = step?.question, duel = !q ? step?.duel : null;
+  const insets = useSafeAreaInsets(); // панель прижата к низу поверх отступа SafeAreaView: системную полосу Android учитываем сами
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: p.bg }} edges={['bottom']}>
       <Stack.Screen options={{ headerShown: true, title: q ? `Вопрос ${q.n} из ${q.of}` : 'Батл', headerBackTitle: 'Батлы' }} />
@@ -65,7 +66,7 @@ export default function BattlePlay() {
       </ScrollView>
 
       {q ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: S.gutter, paddingBottom: S.gutter + 20, gap: 10, minHeight: 150,
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: S.gutter, paddingBottom: S.gutter + insets.bottom, gap: 10, minHeight: 150,
           backgroundColor: res ? (res.ok ? p.goodSoft : p.badSoft) : p.bg, borderTopWidth: 1, borderColor: p.line }}>
           {res ? (
             <>
