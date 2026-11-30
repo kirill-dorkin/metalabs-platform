@@ -1571,6 +1571,7 @@ ui('убрать ученика из группы — с причиной и «�
 // 29.11 (Кирилл: «новый вид слайда к каждому навыку с кодом: напечатайте код за столько-то времени»): слайд перед практикой,
 // коды тем урока из объяснений; «Старт» → таймер; верно — зелёным, ошибка — красным; набрал — знаков в минуту
 ui('презентация: «Печатаем код» — ученик сам: коды тем урока, таймер, цвета кода и подсветка набранного, результат', async () => {
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); // тесты до этого меняют размер окна
   await open('/js/04/?self');
   const n = await evaluate("slides.findIndex((s) => s.type === 'type') + 1");
   assert.ok(n > 0 && await evaluate(`slides[${n}].type === 'practice'`), 'слайд стоит прямо перед практикой');
@@ -1645,6 +1646,49 @@ ui('«Печатаем код» на трансляции: время от пр�
   await evaluate(`(() => { liveRoom = '${seed.code}'; const st = state(); st.tyi = 0; st.tyRun = 'rui1'; st.tyAt = Date.now() - 100000; st.tyStop = 'rui1'; render(false); })()`);
   assert.ok(await waitFor("document.querySelector('#tpBoard .tp-st.over, #tpBoard .tp-st.full') && /Закончили/.test(document.querySelector('.tp-sum').textContent)", 6000), 'у преподавателя доска: ученик закончил');
   assert.deepEqual(errors(), []);
+});
+
+// 30.11 (проход всех уроков в окне 1000×560): слайд с деревом папок при листании ронял движок — у строк дерева нет номера строки,
+// подгонка размера кода его ждала («Cannot read properties of null»), и слайд дорисовывался не до конца. 11 уроков, в том числе HTML #2
+ui('листание через слайд с деревом папок — без ошибок, слайд дорисован', async () => {
+  await open('/html/02/');
+  const n = await evaluate("slides.findIndex((s) => s.type === 'theory' && typeof s.code === 'string' && treeLines(s.code))");
+  assert.ok(n > 0, 'в HTML #2 есть объяснение с деревом папок');
+  await evaluate(`go(${n})`);
+  assert.ok(await waitFor(`current === ${n} && document.getElementById('slideCounter').textContent.startsWith('${String(n + 1).padStart(2, '0')}')`), 'слайд открыт, счётчик обновлён');
+  assert.deepEqual(errors(), []);
+});
+
+// 30.11 (Кирилл по снимку TypeScript #2, практика, окно ~1000×560: «многое криво отображается»): сводка «Автопроверка» появляется
+// через секунду после показа слайда — место уже рассчитано без неё, и строка о расширении VS Code налезала на «Старт таймера»;
+// в нижней панели «▶ Продолжить трансляцию» налезала на «Перерыв»
+const overlaps = (sel) => `(() => { const els = [...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => e.getClientRects().length && e.offsetWidth && !e.hidden); const bad = [];
+  for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) { if (els[i].contains(els[j]) || els[j].contains(els[i])) continue;
+    const a = els[i].getBoundingClientRect(), b = els[j].getBoundingClientRect();
+    if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push((els[i].id || els[i].className || els[i].textContent.trim().slice(0, 20)) + ' × ' + (els[j].id || els[j].className || els[j].textContent.trim().slice(0, 20))); }
+  return bad; })()`;
+ui('окно ~1000×560: «Автопроверка» на практике и нижняя панель с «Продолжить трансляцию» ни на что не налезают', async () => {
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1000, height: 560, deviceScaleFactor: 1, mobile: false });
+  try {
+    await open('/ts/02/');
+    const n = await evaluate("slides.findIndex((s) => s.type === 'practice' && s.practice === 'joint') + 1");
+    await open('/ts/02/#' + n);
+    assert.ok(await waitFor("document.getElementById('pcLive') && document.getElementById('timerDisplay')"), 'слайд практики с местом под автопроверку');
+    await sleep(500); // место рассчитано без сводки
+    const side = '.task-side .flow li, .task-side .task-links > *, #timerDisplay, .task-timer button, .vsc-note, #pcLive, .task-card';
+    assert.deepEqual(await evaluate(overlaps(side)), [], 'до сводки ничего не налезает');
+    await evaluate(`(() => { const real = window.fetch; window.fetch = (u, o) => (String(u).endsWith('/practice') ? Promise.resolve(new Response(JSON.stringify({ parts: { joint: { students: new Array(35).fill(0), tried: 0, complete: 0 } } }), { headers: { 'Content-Type': 'application/json' } })) : real(u, o));
+      liveRoom = 'abcd1234'; liveMode = 'closed'; liveLabel(); pcLiveStart(); })()`);
+    assert.ok(await waitFor("!document.getElementById('pcLive').hidden && /Автопроверка/.test(document.getElementById('pcLive').textContent)"), 'сводка появилась');
+    await sleep(400);
+    const inside = await evaluate("(() => { const c = document.querySelector('.task-side').getBoundingClientRect(); return [...document.querySelectorAll('.task-side .vsc-note, .task-timer button, #pcLive')].every((e) => { const r = e.getBoundingClientRect(); return r.bottom <= c.bottom + 1; }); })()");
+    assert.deepEqual(await evaluate(overlaps(side)), [], 'после сводки ничего не налезает');
+    assert.ok(inside, 'и не вылезает за край слайда');
+    assert.ok(await waitFor("document.getElementById('liveReadyGo')"), 'в панели «Продолжить трансляцию»');
+    assert.deepEqual(await evaluate(overlaps('#topbar button, #topbar .bar-count, #topbar .live-ready > span')), [], 'в нижней панели ничего не налезает');
+    assert.equal(await evaluate("(() => { const s = document.querySelector('#liveReady span'); return s.scrollWidth <= s.clientWidth; })()"), true, '«Трансляция завершена» — целиком');
+    assert.deepEqual(errors(), []);
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
 });
 
 // 29.11 (Кирилл: «при скролле я могу смещать подсказки… сделай профессионально»): пока подсказка открыта, страница не прокручивается

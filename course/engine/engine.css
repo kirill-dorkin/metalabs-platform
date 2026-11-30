@@ -2615,7 +2615,7 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 /* автопроверка практики (модуль 12) */
 .pc-row{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
 .pc-row small{color:var(--muted);font-size:13px}
-.pc-live{margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--surface-2);font-size:14px;line-height:1.45}
+.pc-live{margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--surface-2);font-size:14px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* одна строка: высота не меняется, когда появляется «застряли…» (полный текст — в подсказке) */
 .pc-live b{margin-right:6px}
 .pc-stuck{color:var(--warn)}
 .pc-card{width:min(680px,100%)}
@@ -3854,3 +3854,12 @@ body.light .tp-code{color:var(--code-ink);border:1px solid var(--line)}
 .cb-bar i{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--accent) var(--w),var(--surface-2) var(--w))}
 .cb-bar b{text-align:right;font-variant-numeric:tabular-nums}
 @media (max-width:700px){.cb-opts{grid-template-columns:1fr}.cb-opt{min-height:56px}.cb-info{min-width:0;text-align:left}.cb-box .buttons{justify-content:stretch}.cb-box .buttons button{flex:1}}
+/* 30.11 (Кирилл по снимку: в окне ~1000 точек «▶ Продолжить трансляцию» наезжала на «Перерыв»): панель не шире окна; кнопки
+   по краям не сжимаются, сжимается середина — подпись обрезается многоточием; в узком окне название раздела не показываем */
+.dock{width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box} /* по содержимому: при left:50% браузер давал ей только правую половину окна */
+.dock>div{flex:none}
+.dock>.dk-mid{flex:0 1 auto;min-width:0;overflow:hidden}
+.dock .live-ready,.dock .tb-live,.dock .live-badge{min-width:0}
+.dock .live-ready span,.dock .live-badge span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dock .live-ready button,.dock .tb-live button{flex:none}
+@media (max-width:1180px){.dock .bar-section,.dock .bar-section:empty{display:none}}

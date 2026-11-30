@@ -2035,6 +2035,10 @@ function stretched(el) {
   const ps = getComputedStyle(p), cs = getComputedStyle(el);
   if (ps.display.includes('flex') && ps.flexDirection.startsWith('column') && parseFloat(cs.flexGrow) > 0) return true;
   if (ps.display.includes('grid') && (cs.alignSelf === 'stretch' || (cs.alignSelf === 'auto' && /stretch|normal/.test(ps.alignItems))) && p.style.minHeight === '') return /minmax|fr/.test(ps.gridTemplateRows) || ps.height !== 'auto';
+  // 30.11 (Кирилл по снимку TypeScript #2, практика: «многое криво отображается»): размер внутри «контейнера по размеру»
+  // (container-type: size — цифры таймера практики подстраиваются под свободное место карточки) задаёт раскладка, а не содержимое:
+  // резерв из замера при листании оказался выше места, и кнопки таймера и строка о расширении VS Code налезли друг на друга
+  for (let a = p; a && !a.classList.contains('slide-content'); a = a.parentElement) if (getComputedStyle(a).containerType === 'size') return true;
   return false;
 }
 function keepPlace() {
@@ -2084,7 +2088,8 @@ function fitCode() {
     const lines = pre.querySelectorAll('.code-line');
     if (!lines.length) return pre.scrollWidth <= pre.clientWidth + 1;
     let widest = 0;
-    lines.forEach((l) => { widest = Math.max(widest, l.firstElementChild.offsetWidth + l.lastElementChild.offsetWidth); });
+    // строка дерева папок (29.11) — без номера строки: её ширина целиком (30.11: раньше здесь падал весь показ слайда)
+    lines.forEach((l) => { widest = Math.max(widest, l.firstElementChild ? l.firstElementChild.offsetWidth + l.lastElementChild.offsetWidth : l.scrollWidth); });
     return widest <= pre.clientWidth - 48;
   };
   // короткий код в карточках: уменьшаем, пока не влезет
@@ -2488,7 +2493,11 @@ function pcLiveTick() {
     const of = v.students.length;
     box.innerHTML = pcLiveHtml[current] = '<b>Автопроверка</b> прислали ' + v.tried + ' из ' + of + ' · все шаги — ' + v.complete
       + (v.stuck && v.stuck.count >= 2 ? ' · <span class="pc-stuck">застряли на шаге ' + v.stuck.n + ' «' + esc(pcCap(v.stuck.title)) + '» — ' + v.stuck.count + ' из ' + v.stuck.of + ': разберите на экране</span>' : '');
-    box.hidden = false;
+    box.title = box.textContent;
+    // 30.11 (Кирилл по снимку TypeScript #2, практика: «многое криво отображается»): сводка появляется через секунду после показа
+    // слайда, когда место уже рассчитано без неё, — низ панели (таймер, кнопки, строка о расширении) налезал друг на друга.
+    // Появилась впервые — место на слайде считаем заново
+    if (box.hidden) { box.hidden = false; remeasure(); }
   }).catch(() => { /* сводка не важна */ }).finally(() => { pcLiveBusy = false; if (slides[current] === s && document.getElementById('pcLive')) pcLiveTimer = setTimeout(pcLiveTick, 15000); });
 }
 
