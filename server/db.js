@@ -804,6 +804,10 @@ const MIGRATIONS = [
   ['attendance', 'away_n', 'INTEGER NOT NULL DEFAULT 0'],
 ];
 
+// Имена всех таблиц схемы, в порядке создания. По этому списку собирается копия базы (server/services/admin.js):
+// новая таблица в SCHEMA попадает в копию сама, отдельно её нигде вписывать не нужно
+export const TABLES = SCHEMA('X').map((sql) => /^CREATE TABLE IF NOT EXISTS (\w+)/.exec(sql)?.[1]).filter(Boolean);
+
 // Версия схемы: если в базе та же — при запуске сервера ничего не создаём и не проверяем (один запрос вместо десятков)
 const VERSION = crypto.createHash('sha1').update(JSON.stringify([SCHEMA('X'), MIGRATIONS])).digest('hex').slice(0, 16);
 

@@ -2,7 +2,20 @@
 // Старая база: таблицы sessions и attempts (адрес — EXAM_SOURCE_DATABASE_URL, для тестов — EXAM_SOURCE_SQLITE).
 // Новая база: exam_sessions и exam_attempts. Копирование — «вставить или обновить» по id:
 // можно запускать повторно, ничего не удаляется ни в старой, ни в новой базе.
-import { getDb } from '../db.js';
+import { getDb, TABLES } from '../db.js';
+
+// Что НЕ попадает в копию базы платформы и почему (01.12). Копия скачивается файлом на ноутбук и дальше живёт
+// без защиты сайта, поэтому в ней только то, что нельзя получить заново: данные учеников и школы.
+//   true: таблица не выгружается совсем; список: таблица выгружается без этих столбцов.
+// Всё остальное из схемы (server/db.js, TABLES) выгружается целиком, новая таблица попадает в копию сама.
+// Коды учеников (students.pin), личные ссылки и ключи уведомлений телефонов остаются: это данные учеников,
+// без них после восстановления каждому пришлось бы выдавать новый код и ссылку.
+const BACKUP_SKIP = {
+  rate_limits: true, // счётчики защиты от подбора кода: живут минуты, после восстановления начинаются с нуля
+  login_attempts: true, // неудачные входы сотрудников (адрес и логин): такие же счётчики
+  app_sessions: true, // входы приложений и устройств: после восстановления каждый просто входит заново
+  staff: ['pass_hash'], // сотрудники в копии есть, отпечатка пароля нет: по нему пароль можно подбирать без сайта. После восстановления новый пароль выдаёт владелец
+};
 
 const PAIRS = [['sessions', 'exam_sessions'], ['attempts', 'exam_attempts']];
 
@@ -44,7 +57,10 @@ export async function status() {
   return out;
 }
 
-// Полная выгрузка таблиц (резервная копия): which = 'source' — старая база, 'target' — общая
+// Резервная копия. which = 'source': старая база (две таблицы итоговых тестов). which = 'target': база платформы,
+// все таблицы схемы, кроме перечисленного в BACKUP_SKIP. Только чтение, в базе ничего не меняется.
+// shortcut: таблицы читаются по очереди, без общего снимка: если копию снимают во время урока, строка этой секунды
+// может попасть в одну таблицу и не попасть в соседнюю. Точный снимок делается средствами самой базы (Neon)
 export async function backup(which) {
   const dump = { createdAt: new Date().toISOString(), which, tables: {} };
   if (which === 'source') {
@@ -53,10 +69,13 @@ export async function backup(which) {
     try { for (const [from] of PAIRS) dump.tables[from] = await src.all(`SELECT * FROM ${from}`); } finally { await src.close(); }
   } else {
     const db = await getDb();
-    for (const [, to] of PAIRS) dump.tables[to] = await db.all(`SELECT * FROM ${to}`);
-    dump.tables.quiz_attempts = await db.all('SELECT * FROM quiz_attempts');
-    // группы и наборы «возврата» — без них копия неполная (ссылки уроков live_rooms — служебные, их можно создать заново)
-    for (const t of ['study_groups', 'quiz_reviews']) dump.tables[t] = await db.all(`SELECT * FROM ${t}`);
+    for (const t of TABLES) {
+      const skip = BACKUP_SKIP[t];
+      if (skip === true) continue;
+      const rows = await db.all(`SELECT * FROM ${t}`);
+      if (skip) for (const row of rows) for (const col of skip) delete row[col];
+      dump.tables[t] = rows;
+    }
   }
   return dump;
 }

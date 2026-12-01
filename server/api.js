@@ -760,13 +760,18 @@ export function createApi() {
   T.post('/exam-attempts/:id/:action', wrap(async (req, res) => res.json(await exam.teacherAction(req.params.id, req.params.action, req.body || {}))));
 
   // База: резервные копии и перенос итоговых тестов из ml-program — только руководителю и владельцу (24.11): в копии ученики и результаты всех групп
+  // Копия платформы: все таблицы схемы. Что в неё не кладётся и почему: BACKUP_SKIP в server/services/admin.js
   T.get('/admin/status', HEAD, wrap(async (req, res) => res.json(await admin.status())));
   T.get('/admin/backup/:which', HEAD, wrap(async (req, res) => {
     const which = req.params.which === 'source' ? 'source' : 'target';
-    const dump = await admin.backup(which);
+    const { tables, ...head } = await admin.backup(which); // сначала всё прочитать: при ошибке базы будет отказ, а не оборванный файл
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="backup-${which}-${dump.createdAt.slice(0, 19).replace(/[:T]/g, '-')}.json"`);
-    res.send(JSON.stringify(dump));
+    res.setHeader('Content-Disposition', `attachment; filename="backup-${which}-${head.createdAt.slice(0, 19).replace(/[:T]/g, '-')}.json"`);
+    // файл отдаётся по таблице за раз, а не одной строкой: у Vercel предел 4,5 МБ на ответ, отправленный целиком,
+    // на ответ частями он не действует. Получается тот же JSON: { createdAt, which, tables: { таблица: [строки] } }
+    res.write(JSON.stringify(head).slice(0, -1) + ',"tables":{');
+    Object.entries(tables).forEach(([t, rows], i) => res.write(`${i ? ',' : ''}${JSON.stringify(t)}:${JSON.stringify(rows)}`));
+    res.end('}}');
   }));
   T.post('/admin/sync', HEAD, wrap(async (req, res) => res.json(await admin.syncFromSource())));
   api.use('/teacher', T);
