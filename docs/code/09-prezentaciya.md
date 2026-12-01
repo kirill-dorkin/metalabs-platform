@@ -1,6 +1,6 @@
 # 9. Презентация урока: `course/`
 
-Файлы: `course/engine/engine.js` (3466 строк, 377 КБ), `course/engine/engine.css` (3881 строка, 344 КБ), `web/app/colors.css`,
+Файлы: `course/engine/engine.js` (3581 строка, 391 КБ на 02.12), `course/engine/engine.css` (3933 строки, 343 КБ), `web/app/colors.css`,
 папки уроков `course/<направление>/<NN>/`, `course/scripts/*`, `course/index.html`, `course/view/index.html`.
 
 Это самая большая часть проекта и та, с которой работает учитель на каждом уроке.
@@ -305,7 +305,7 @@ stage.innerHTML = '<section class="slide …">' + content + '</section>';
 | Перерыв | `breakOpen`, `breakStart`, `breakDraw`, `breakFollow` | таймер на весь экран; идёт по часам, а не по счётчику |
 | Батл группы | `cbDraw`, `cbLoop`, `cbAnswer`, `cbFollow` | у учителя вопрос для проектора, у ученика варианты |
 | Вопросы учеников | `qTick`, `qDraw`, `qClick` | очередь «У меня вопрос» |
-| «Печатаем код» | `typeItems`, `typeMount`, `typePaint`, `typeResText`, `typeStatus`, `typeSendLive`, `typeBoardWatch`, `typeBoardHtml` | набор кода, ход набора, таблица у учителя. Итог ученика с точностью (`typeResText`); итог класса и «↑14» у обогнавших себя (`typeBoardHtml`). Обработчик ввода в `typeMount` смотрит новые знаки по одному: «умную» кавычку заменяет обычной, русскую букву на месте не русской не ставит и показывает подсказку про раскладку (`typeStatus`) |
+| «Печатаем код» | `typeItems`, `typeMount`, `typePaint`, `typeResText`, `typeStatus`, `typeSendLive`, `typeLeadView`, `typeBoardWatch`, `typeBoardHtml`, `typeBoardPut`, `typeGridFit` | набор кода, ход набора, табло у учителя. Итог ученика с точностью (`typeResText`). У учителя (`typeLeadView`, с 02.12) кода нет: время, кнопки, итог класса четырьмя числами и плитки учеников (`typeBoardHtml`); раскладка одна на «ждём», «идёт», «время вышло». Доска обновляется на месте, чтобы полоски ехали плавно (`typeBoardPut`); число столбцов плиток подбирается под высоту слайда (`typeGridFit`). Обработчик ввода в `typeMount` смотрит новые знаки по одному: «умную» кавычку заменяет обычной, русскую букву на месте не русской не ставит и показывает подсказку про раскладку (`typeStatus`) |
 | Курсор учителя | `cursorSend`, `cursorShow`, `cursorPoll` | у учеников виден курсор учителя |
 | Второй экран | `presInit`, `presSend` | отдельное окно учителя: заметки, кто на уроке, ответы |
 | Проектор | `projectorGo`, `projHelp`, `projectorWatch` | слайды на проектор во весь экран одной кнопкой; если браузер не умеет, инструкция по шагам |

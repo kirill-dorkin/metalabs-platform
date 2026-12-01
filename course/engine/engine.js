@@ -964,8 +964,8 @@ function typeItems() {
   return TYPE_ITEMS;
 }
 // 30.11 (Кирилл по снимку TypeScript #3: «учителю не нужно печатать… подсветка красивая у учеников… прогресс учеников на этом слайде…
-// время, чтобы учитель задавал сам»): у преподавателя поля нет — код крупно с цветами кода, время на код (− / +), «Старт» и
-// «Закончить», под кодом — кто из присутствующих сколько набрал (по алфавиту, без мест: соревнование только с собой).
+// время, чтобы учитель задавал сам»): у преподавателя поля нет — время на код (− / +), «Старт» и «Закончить», кто из присутствующих
+// сколько набрал (по алфавиту, без мест: соревнование только с собой). С 02.12 нет и кода: только ход учеников (typeLeadView).
 // Ученик печатает сам: ещё не набранное — цвета кода приглушённо, набранное верно — в полную силу, ошибка — красным, мигает курсор.
 // Время у учеников — из выбора преподавателя (st.tySec), запуск — st.tyRun (у каждого «Старта» свой номер: «Ещё раз» начинает заново).
 const TYPE = { i: -1, run: '', text: '', at: 0, errors: 0, res: {}, focus: false, tick: 0, sentAt: 0, sendT: 0, board: null, bw: 0 };
@@ -977,8 +977,9 @@ const typeLead = () => TEACHER && !SELF; // преподаватель ведё�
 function typeHead(s, st) {
   const items = typeItems(), it = items[Math.min(st.tyi || 0, Math.max(0, items.length - 1))];
   if (!it) return head(s);
-  return '<div class="intro"><span class="tag">' + labelOf({ tag: 'печатаем · ' + it.tag }, current) + '</span><h2>' + it.title + '</h2><p>'
-    + (typeLead() ? 'Код из этой темы. Ученики печатают его поверх бледного у себя — вставить готовый не получится.' : 'Код из этой темы: печатайте прямо поверх бледного.') + '</p></div>';
+  // у преподавателя подписи нет (02.12): что происходит, видно по самому слайду, а высота нужна плиткам учеников
+  return '<div class="intro"><span class="tag">' + labelOf({ tag: 'печатаем · ' + it.tag }, current) + '</span><h2>' + it.title + '</h2>'
+    + (typeLead() ? '' : '<p>Код из этой темы: печатайте прямо поверх бледного.</p>') + '</div>';
 }
 // пояснение слайда — одно на все уроки (в уроках осталось «в поле под ним»)
 function typeSelf() { return 'Печатайте прямо поверх бледного кода, пока идёт время: набранное загорается цветами кода, ошибка — красным. Отступы в начале строк можно не ставить, исправлять — Backspace. Вставить готовый код не получится. Результат — знаков в минуту: в следующий раз сравните с собой.'; }
@@ -1020,9 +1021,11 @@ function typeView(s, st) {
       '<div class="tp-status" id="tpStatus" aria-live="polite">' + typeStatus(it, lead) + '</div>')
     + '<div class="buttons tp-bar">' + (res ? '<span class="tp-res" id="tpRes">' + typeResText(res) + '</span>' : '<span class="tp-res" id="tpRes"></span>') + ctrl + '</div></div>';
 }
+const typeDots = (items, i, done) => '<span class="tp-dots" aria-label="Код ' + (i + 1) + ' из ' + items.length + '">'
+  + items.map((x, k) => '<span class="tp-dot' + (k === i ? ' now' : '') + (done(k) ? ' done' : '') + '" title="' + esc(x.section) + '">' + (k + 1) + '</span>').join('') + '</span>';
+const typeClock = (time, low) => '<span class="tp-time' + (low ? ' low' : '') + '" id="tpTime" role="timer">' + time + '</span>';
 function typeTop(items, i, it, time, low, done) {
-  const dots = items.map((x, k) => '<span class="tp-dot' + (k === i ? ' now' : '') + (done(k) ? ' done' : '') + '" title="' + esc(x.section) + '">' + (k + 1) + '</span>').join('');
-  return '<div class="tp-top"><span class="tp-dots" aria-label="Код ' + (i + 1) + ' из ' + items.length + '">' + dots + '</span><span class="tp-time' + (low ? ' low' : '') + '" id="tpTime" role="timer">' + time + '</span></div>';
+  return '<div class="tp-top">' + typeDots(items, i, done) + typeClock(time, low) + '</div>';
 }
 // у преподавателя: «ждём» (выбор времени, «Старт») → «идёт» (таймер, «Закончить») → «время вышло» («Ещё раз», «Следующий код»)
 function typePhase(st, i) {
@@ -1030,39 +1033,71 @@ function typePhase(st, i) {
   if (st.tyStop === st.tyRun || Date.now() - st.tyAt >= typeSec(st, i) * 1000) return 'over';
   return 'run';
 }
+// 02.12 (Кирилл: «зачем учителю код чтоб стоял пусть только прогресс учеников отображается и дизайн элементов надо доработать»):
+// кода у преподавателя нет. Слайд — табло для проектора: время крупно, итог класса четырьмя числами, плитки учеников на весь слайд.
+// Раскладка одна на «ждём», «идёт» и «время вышло»: место кнопок времени занято всегда (вне выбора они скрыты), главная кнопка
+// одной ширины — при нажатии ничего не сдвигается. Причины: docs/UX.md §5з38
 function typeLeadView(st, i, it, items) {
-  const sec = typeSec(st, i), ph = typePhase(st, i);
+  const sec = typeSec(st, i), ph = typePhase(st, i), idle = ph === 'idle';
   const left = ph === 'run' ? Math.max(0, sec - Math.floor((Date.now() - st.tyAt) / 1000)) : ph === 'over' ? 0 : sec;
+  const step = (d, sign, label, off) => '<button type="button" class="secondary" data-action="type-time" data-value="' + d + '" aria-label="' + label + '"' + (off || !idle ? ' disabled' : '') + '>' + sign + '</button>';
+  const pick = '<span class="tp-pick' + (idle ? '' : ' off') + '" role="group" aria-label="Время на этот код">' + step(-15, '−', 'Меньше на 15 секунд', sec <= 15) + step(15, '+', 'Больше на 15 секунд', sec >= 600) + '</span>';
+  const main = idle ? '<button class="primary tp-main" data-action="type-start">Старт</button>'
+    : ph === 'run' ? '<button class="secondary tp-main" data-action="type-stop">Закончить</button>'
+      : '<button class="secondary tp-main" data-action="type-again">Ещё раз</button>';
   const next = i < items.length - 1 ? '<button class="' + (ph === 'over' ? 'primary' : 'secondary') + '" data-action="type-next">Следующий код</button>' : '';
-  const ctrl = ph === 'idle'
-    ? '<span class="tp-pick" role="group" aria-label="Время на этот код"><span>Время</span><button type="button" class="secondary" data-action="type-time" data-value="-15" aria-label="Меньше на 15 секунд"' + (sec <= 15 ? ' disabled' : '') + '>−</button><b id="tpPick">' + formatTime(sec) + '</b><button type="button" class="secondary" data-action="type-time" data-value="15" aria-label="Больше на 15 секунд"' + (sec >= 600 ? ' disabled' : '') + '>+</button></span>'
-      + '<button class="primary" data-action="type-start">Старт</button>' + next
-    : ph === 'run' ? '<span class="tp-wait">Ученики печатают</span><button class="secondary" data-action="type-stop">Закончить</button>' + next
-      : '<span class="tp-wait">Время вышло</span><button class="secondary" data-action="type-again">Ещё раз</button>' + next;
-  return '<div class="tp-wrap tp-lead">' + typeTop(items, i, it, formatTime(left), ph === 'run' && left <= 10, (k) => k < i)
-    + typeEditor(it, null, '')
-    + '<div class="buttons tp-bar">' + ctrl + '</div>'
+  return '<div class="tp-wrap tp-lead">'
+    + '<div class="tp-ctl">' + typeClock(formatTime(left), ph === 'run' && left <= 10) + pick + typeDots(items, i, (k) => k < i) + '<div class="buttons tp-bar">' + main + next + '</div></div>'
     + (liveRoom ? '<div class="tp-board" id="tpBoard" aria-live="polite">' + typeBoardHtml(st) + '</div>'
-      : '<p class="tp-hint">Ученики печатают у себя — на телефоне или ноутбуке по ссылке урока. Начните трансляцию: здесь будет видно, кто сколько набрал.</p>')
+      : '<p class="tp-hint">Начните трансляцию: здесь появятся ученики и ход каждого.<br>Печатают они у себя, на телефоне или ноутбуке по ссылке урока.</p>')
     + '</div>';
 }
 function typeBoardHtml(st) {
-  const b = TYPE.board && TYPE.board.key === (st.tyi || 0) + ':' + (st.tyRun || '') ? TYPE.board.data : null;
+  // «Старт», «Ещё раз», «Следующий код» меняют запуск, а ответ сервера о нём приходит через миг: до него показываем тех же
+  // учеников с пустыми полосками, а не «Ждём учеников…» — плитки не исчезают и не появляются заново при каждом нажатии
+  const b = !TYPE.board ? null : TYPE.board.key === (st.tyi || 0) + ':' + (st.tyRun || '') ? TYPE.board.data
+    : { done: 0, students: TYPE.board.data.students.map((x) => ({ name: x.name, chars: 0, of: 0, cpm: 0, done: false, started: false })) };
   if (!b) return '<p class="tp-hint">Ждём учеников…</p>';
   if (!b.students.length) return '<p class="tp-hint">На уроке пока никого: ученики открывают ссылку урока.</p>';
   const n = b.students.length, started = !!st.tyRun;
-  const sum = !started ? 'На уроке ' + n + ' · все печатают одновременно после «Старт»'
-    : 'Закончили <b>' + b.done + ' из ' + n + '</b>' + (b.typing ? ' · печатают ' + b.typing : '') + (b.cpm ? ' · в среднем <b>' + b.cpm + '</b> зн/мин' : '')
-      // 01.12 (работа от 30.11): итог класса — точность и рост, а не места: сколько напечатали быстрее своего прошлого раза
-      + (b.acc ? ' · точность <b>' + b.acc + '%</b>' : '') + (b.compared ? ' · <b class="tp-up">быстрее прошлого раза: ' + b.better + ' из ' + b.compared + '</b>' : '');
+  // итог класса — четыре числа на своих местах: пока числа нет, стоит прочерк, и строка не прыгает, когда оно появляется.
+  // Места и сравнения учеников между собой нет: «быстрее прошлого раза» — каждый против себя (docs/UX.md §5з37)
+  const stat = (label, val, cls) => '<div class="tp-stat' + (val ? (cls ? ' ' + cls : '') : ' none') + '"><span>' + label + '</span><b>' + (val || '—') + '</b></div>';
+  const stats = '<div class="tp-stats m-keep">' + (started ? stat('Закончили', b.done + ' из ' + n) : stat('На уроке', String(n)))
+    + stat('В среднем', b.cpm ? b.cpm + ' <small>зн/мин</small>' : '') + stat('Точность', b.acc ? b.acc + '%' : '')
+    + stat('Быстрее прошлого раза', b.compared ? b.better + ' из ' + b.compared : '', 'tp-up') + '</div>';
   const card = (x) => {
-    const pct = x.of ? Math.round((x.chars / x.of) * 100) : 0;
-    const st2 = x.done ? (x.chars >= x.of ? 'full' : 'over') : x.started ? 'go' : 'idle';
-    const up = x.done && x.prev && x.cpm > x.prev ? ' <span class="tp-up" title="Быстрее своего прошлого раза на ' + (x.cpm - x.prev) + ' знаков в минуту">↑' + (x.cpm - x.prev) + '</span>' : ''; // span, не b: правило .tp-st b оформляет имя ученика
-    const num = x.done ? (x.chars >= x.of ? '✓ ' + x.cpm + ' зн/мин' : pct + '% · время') + up : x.started ? pct + '%' : started ? 'не начал' : 'ждёт';
-    return '<div class="tp-st ' + st2 + '"><b>' + esc(x.name) + '</b><span class="tp-meter"><i style="width:' + (x.done && x.chars >= x.of ? 100 : pct) + '%"></i></span><span class="tp-num">' + num + '</span></div>';
+    const pct = x.of ? Math.round((x.chars / x.of) * 100) : 0, full = x.done && x.chars >= x.of;
+    const up = x.done && x.prev && x.cpm > x.prev ? '<span class="tp-up" title="Быстрее своего прошлого раза на ' + (x.cpm - x.prev) + ' знаков в минуту">↑' + (x.cpm - x.prev) + '</span>' : '';
+    // закончил (сам или по времени) — скорость; печатает — сколько набрано. Не успел до конца: полоска не полная, другого знака нет
+    // До «Старт» у плитки только имя и пустая полоска: «ждёт» двенадцать раз подряд ничего не сообщает
+    const num = x.done && x.cpm ? '<b>' + x.cpm + '</b><small>зн/мин</small>' + up : x.started ? '<b>' + pct + '%</b>' : started ? 'не начал' : '';
+    return '<div class="tp-st ' + (full ? 'full' : x.started ? 'go' : started ? 'idle' : 'wait') + '"><b class="tp-name">' + esc(x.name) + '</b><span class="tp-meter"><i style="width:' + (full ? 100 : pct) + '%"></i></span><span class="tp-num">' + num + '</span></div>';
   };
-  return '<div class="tp-sum">' + sum + '</div><div class="tp-grid">' + b.students.map(card).join('') + '</div>';
+  // плитки заполняют слайд: крупно, до четырёх рядов (столбцов от 2 до 6 по числу учеников); не поместилось — typeGridFit
+  const cols = Math.min(6, Math.max(2, Math.ceil(n / 4)));
+  return stats + '<div class="tp-grid m-keep c' + cols + '" data-c="' + cols + '">' + b.students.map(card).join('') + '</div>';
+}
+// Высота под плитки зависит от длины заголовка и числа учеников: если плитки не помещаются, добавляем столбец,
+// на шести столбцах делаем плитки ниже. Прокрутка остаётся, только когда не помогло и это.
+// m-keep: на телефоне mobileFlow складывает сетки в столбец сам — итог класса и плитки раскладывает engine.css (.m-flow .tp-…)
+function typeGridFit() {
+  const g = document.querySelector('#tpBoard .tp-grid');
+  if (!g) return;
+  const fits = () => g.scrollHeight <= g.clientHeight + 1;
+  let c = Number(g.dataset.c) || 6; // каждый раз с крупного: окно могли и увеличить
+  for (g.className = 'tp-grid m-keep c' + c; !fits() && c < 6;) { c += 1; g.className = 'tp-grid m-keep c' + c; }
+  if (!fits()) g.classList.add('tight');
+}
+// доска обновляется раз в 2 секунды. Ученики те же — правим их плитки на месте: полоска доезжает плавно, а не прыгает
+// (замена всей разметки создаёт плитки заново, и переход ширины не срабатывает)
+function typeBoardPut(el, html) {
+  const t = document.createElement('div');
+  t.innerHTML = html;
+  const was = el.querySelectorAll('.tp-st'), now = t.querySelectorAll('.tp-st');
+  if (!was.length || was.length !== now.length || [...was].some((x, k) => x.firstChild.textContent !== now[k].firstChild.textContent)) { el.innerHTML = html; typeGridFit(); return; }
+  was.forEach((x, k) => { x.className = now[k].className; x.querySelector('i').style.width = now[k].querySelector('i').style.width; x.lastChild.innerHTML = now[k].lastChild.innerHTML; });
+  el.querySelector('.tp-stats').innerHTML = t.querySelector('.tp-stats').innerHTML;
 }
 // образец с цветами кода: набранное верно — в полную силу, ещё не набранное — приглушённо, ошибка — красным, курсор мигает.
 // typed === null — показ без набора (у преподавателя): весь код в полную силу. Отступы в начале строк не сравниваются.
@@ -1096,6 +1131,7 @@ function typeMount(s, st) {
       if (t) { t.textContent = formatTime(left); t.classList.toggle('low', left <= 10); }
       if (!left) { clearInterval(TYPE.tick); if (slides[current].type === 'type') render(false); } // «Время вышло», «Ещё раз»
     }, 250);
+    typeGridFit();
     if (liveRoom) typeBoardWatch(0);
     return;
   }
@@ -1192,7 +1228,7 @@ function typeBoardWatch(delay) {
     const st = state(), key = (st.tyi || 0) + ':' + (st.tyRun || '');
     try {
       const r = await liveFetch('/api/live/' + liveRoom + '/typing/board?item=' + (st.tyi || 0) + '&run=' + encodeURIComponent(st.tyRun || ''), 'GET');
-      if (r.ok) { TYPE.board = { key, data: await r.json() }; const el = document.getElementById('tpBoard'); if (el && key === (state().tyi || 0) + ':' + (state().tyRun || '')) el.innerHTML = typeBoardHtml(state()); }
+      if (r.ok) { TYPE.board = { key, data: await r.json() }; const el = document.getElementById('tpBoard'); if (el && key === (state().tyi || 0) + ':' + (state().tyRun || '')) typeBoardPut(el, typeBoardHtml(state())); }
     } catch (e) { /* нет сети */ }
     typeBoardWatch(2000);
   }, delay);
@@ -2275,7 +2311,7 @@ function fitCode() {
   });
 }
 let fitTimer;
-window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(() => { fitCode(); remeasure(); }, 80); });
+window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(() => { fitCode(); remeasure(); typeGridFit(); }, 80); });
 if (document.fonts) document.fonts.ready.then(fitCode);
 
 // #7 — номер слайда; #media — слайд по id, метке или разделу (так ссылается тест урока: «к слайду» по теме вопроса; 16.11 вело на обложку)

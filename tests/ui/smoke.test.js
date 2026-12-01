@@ -1633,31 +1633,36 @@ ui('презентация: «Печатаем код» — ученик сам:
 });
 
 // 30.11 (Кирилл: «учителю не нужно печатать… время, чтобы учитель задавал сам»): у преподавателя поля нет, время на код − / +,
-// «Старт» → идёт время и «Закончить» → «Время вышло», «Ещё раз»; без трансляции — подсказка, где печатают ученики
-ui('презентация: «Печатаем код» у преподавателя — без поля, своё время, «Старт», «Закончить»', async () => {
+// «Старт» → идёт время и «Закончить» → 00:00, «Ещё раз»; без трансляции — подсказка, где печатают ученики.
+// 02.12 (Кирилл: «зачем учителю код чтоб стоял пусть только прогресс учеников отображается»): кода у преподавателя тоже нет;
+// раскладка одна на все три состояния — время, точки кодов и кнопки при нажатии не сдвигаются
+ui('презентация: «Печатаем код» у преподавателя — без кода и поля, своё время, «Старт», «Закончить», ничего не сдвигается', async () => {
   const n = await (async () => { await open('/js/04/'); return evaluate("slides.findIndex((s) => s.type === 'type') + 1"); })();
   await open('/js/04/#' + n);
-  assert.ok(await waitFor("document.querySelector('.tp-lead #tpCode') && !document.getElementById('tpIn')"), 'код есть, поля для набора нет');
-  assert.ok(await evaluate("document.querySelectorAll('#tpCode .token').length >= 2 && !document.querySelector('#tpCode i.w')"), 'код в полных цветах');
+  assert.ok(await waitFor("document.querySelector('.tp-lead #tpTime') && !document.querySelector('.tp-lead .code-window') && !document.getElementById('tpIn')"), 'у преподавателя нет ни кода, ни поля для набора');
   assert.match(await evaluate("document.querySelector('.tp-hint').textContent"), /трансляцию/);
   const sec = await evaluate('typeItems()[0].sec');
   await tap('[data-action="type-time"][data-value="15"]');
   await tap('[data-action="type-time"][data-value="15"]');
-  assert.equal(await evaluate("document.getElementById('tpPick').textContent"), await evaluate(`formatTime(${sec + 30})`), 'время на код — +30 секунд');
-  assert.equal(await evaluate("document.getElementById('tpTime').textContent"), await evaluate(`formatTime(${sec + 30})`), 'и таймер показывает выбранное');
+  assert.equal(await evaluate("document.getElementById('tpTime').textContent"), await evaluate(`formatTime(${sec + 30})`), 'время на код — +30 секунд, меняется сам таймер');
+  const spot = `JSON.stringify(['#tpTime', '.tp-pick', '.tp-dots', '.tp-main', '[data-action="type-next"]', '.tp-hint'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; }))`;
+  const idle = await evaluate(spot);
   await tap('[data-action="type-start"]');
-  assert.ok(await waitFor("document.querySelector('[data-action=\"type-stop\"]') && !document.getElementById('tpPick')"), 'идёт время: «Закончить», выбора времени нет');
+  assert.ok(await waitFor("document.querySelector('[data-action=\"type-stop\"]') && getComputedStyle(document.querySelector('.tp-pick')).visibility === 'hidden'"), 'идёт время: «Закончить», кнопки времени скрыты');
+  assert.equal(await evaluate(spot), idle, 'время пошло — таймер, точки и кнопки на тех же местах');
   assert.ok(await evaluate('!!state().tyRun && state().tySec[0] === ' + (sec + 30)), 'запуск и время уходят ученикам в состоянии слайда');
   await tap('[data-action="type-stop"]');
-  assert.ok(await waitFor("/Время вышло/.test(document.querySelector('.tp-bar').textContent) && document.querySelector('[data-action=\"type-again\"]')"), '«Закончить» — «Время вышло», «Ещё раз»');
+  assert.ok(await waitFor("document.getElementById('tpTime').textContent === '00:00' && document.querySelector('[data-action=\"type-again\"]')"), '«Закончить» — 00:00, «Ещё раз»');
+  assert.equal(await evaluate(spot), idle, '«Закончить» — снова ничего не сдвинулось');
   // 01.12 (вернули работу от 30.11): доска преподавателя показывает итог класса — точность и рост, без мест. Данные доски даёт
   // сервер (tests/lesson/typing.test.js), здесь проверяется только то, как они нарисованы
   const board = await evaluate(`(() => { const st = state(); TYPE.board = { key: (st.tyi || 0) + ':' + (st.tyRun || ''), data: { done: 2, typing: 0, cpm: 74, acc: 95, better: 1, compared: 2, students: [
     { name: 'Асанова Алина', chars: 60, of: 60, errors: 1, cpm: 80, done: true, started: true, acc: 98, prev: 60 },
     { name: 'Беков Тимур', chars: 60, of: 60, errors: 5, cpm: 68, done: true, started: true, acc: 92, prev: 70 }] } };
-    const d = document.createElement('div'); d.innerHTML = typeBoardHtml(st); return JSON.stringify({ sum: d.querySelector('.tp-sum').textContent, ups: [...d.querySelectorAll('.tp-st')].map((x) => x.querySelector('.tp-up')?.textContent || '') }); })()`);
-  assert.match(JSON.parse(board).sum, /Закончили 2 из 2 · в среднем 74 зн\/мин · точность 95% · быстрее прошлого раза: 1 из 2/, 'итог класса одной строкой');
-  assert.deepEqual(JSON.parse(board).ups, ['↑20', ''], 'рост виден только у того, кто напечатал быстрее своего прошлого раза');
+    const d = document.createElement('div'); d.innerHTML = typeBoardHtml(st); return JSON.stringify({ stats: [...d.querySelectorAll('.tp-stat')].map((x) => [x.querySelector('span').textContent, x.querySelector('b').textContent]),
+      nums: [...d.querySelectorAll('.tp-st')].map((x) => [x.className, x.querySelector('.tp-num b').textContent, x.querySelector('.tp-up')?.textContent || '']) }); })()`);
+  assert.deepEqual(JSON.parse(board).stats, [['Закончили', '2 из 2'], ['В среднем', '74 зн/мин'], ['Точность', '95%'], ['Быстрее прошлого раза', '1 из 2']], 'итог класса — четыре числа');
+  assert.deepEqual(JSON.parse(board).nums, [['tp-st full', '80', '↑20'], ['tp-st full', '68', '']], 'у ученика скорость; рост — только у того, кто напечатал быстрее своего прошлого раза');
   assert.deepEqual(errors(), []);
 });
 
@@ -1693,7 +1698,18 @@ ui('«Печатаем код» на трансляции: время от пр�
   await open(`/js/14/#${slide + 1}`);
   assert.ok(await waitFor('TEACHER'), 'вид преподавателя');
   await evaluate(`(() => { liveRoom = '${seed.code}'; const st = state(); st.tyi = 0; st.tyRun = 'rui1'; st.tyAt = Date.now() - 100000; st.tyStop = 'rui1'; render(false); })()`);
-  assert.ok(await waitFor("document.querySelector('#tpBoard .tp-st.over, #tpBoard .tp-st.full') && /Закончили/.test(document.querySelector('.tp-sum').textContent)", 6000), 'у преподавателя доска: ученик закончил');
+  assert.ok(await waitFor("document.querySelector('#tpBoard .tp-st .tp-num b') && /Закончили\\d+ из/.test(document.querySelector('.tp-stats').textContent)", 6000), 'у преподавателя доска: ученик закончил, у него скорость');
+  // 02.12: на трансляции у преподавателя только ход учеников — кода нет; плитки помещаются без прокрутки;
+  // «Ещё раз» и «Закончить» не сдвигают ни время, ни итог класса, ни плитки (ученики не пропадают, пока сервер отвечает)
+  assert.ok(await evaluate("!document.querySelector('.tp-lead .code-window') && (() => { const g = document.querySelector('.tp-grid'); return g.scrollHeight <= g.clientHeight + 1; })()"), 'кода нет, плитки помещаются');
+  const spot = `JSON.stringify(['#tpTime', '.tp-dots', '.tp-main', '.tp-stats', '.tp-st', '.tp-meter'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; }))`;
+  const over = await evaluate(spot), tiles = await evaluate("document.querySelectorAll('#tpBoard .tp-st').length"); // в общей комнате тестов учеников может быть больше одного
+  await tap('[data-action="type-again"]');
+  assert.ok(tiles >= 1 && await evaluate("document.querySelectorAll('#tpBoard .tp-st').length") === tiles, '«Ещё раз»: плитки учеников на месте сразу, без «Ждём учеников…»');
+  assert.equal(await evaluate(spot), over, '«Ещё раз» — время пошло, ничего не сдвинулось');
+  await tap('[data-action="type-stop"]');
+  assert.ok(await waitFor("document.querySelector('[data-action=\"type-again\"]')"), 'снова закончили');
+  assert.equal(await evaluate(spot), over, '«Закончить» — ничего не сдвинулось');
   assert.deepEqual(errors(), []);
 });
 
