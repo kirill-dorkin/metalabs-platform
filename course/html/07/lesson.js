@@ -143,7 +143,7 @@
           {
             art: 'box',
             label: 'Прокладка и стенка',
-            sealed: true,
+            pad: true,
             alone: true,
             tag: 'КНИГИ',
             say: 'Между книгами и стенкой кладут мягкую прокладку, это padding. Стенка коробки это border.',

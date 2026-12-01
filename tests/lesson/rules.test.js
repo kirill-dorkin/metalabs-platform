@@ -107,6 +107,18 @@ test('«без кода»: заголовок называет предмет у
   assert.deepEqual(scene('TypeScript находит <em>ошибку до запуска</em>'), []);
 });
 
+// 01.12 (Кирилл, TypeScript #3: на коробке «S M L» нарисованы книги и кастрюля, «хотя про одежду речь»): открытая коробка
+// рисует внутри книги, если не сказано иное; подпись не про книги — урок обязан назвать, что внутри (inside)
+test('«без кода»: в открытой коробке нарисовано то, что написано на ней', () => {
+  const box = (step) => check('x/01', { title: 'TypeScript', slides: [{ type: 'scene', demo: 'main', title: 'TypeScript: union' }],
+    scene: { main: { steps: [step, { art: 'phone', label: 'Касса', say: 'Касса берёт карту.' }], sum: 'Только из списка.' } } })
+    .issues.filter((x) => /внутри/.test(x.text)).map((x) => x.text);
+  assert.match(box({ art: 'box', label: 'Размеры', tag: 'S M L', say: 'Футболки только S, M или L.' }).join(), /внутри нарисованы книги/);
+  assert.deepEqual(box({ art: 'box', label: 'Размеры', tag: 'S M L', inside: 'shirts', no: 'XL', say: 'Футболки только S, M или L.' }), []);
+  assert.deepEqual(box({ art: 'box', label: 'Книги', tag: 'КНИГИ', say: 'Внутри книги.' }), []);
+  assert.deepEqual(box({ art: 'box', label: 'Наклейка', tag: 'ХРУПКОЕ', sealed: true, say: 'Коробка заклеена.' }), [], 'заклеенную не видно внутри');
+});
+
 // 26.11: итог урока — главное по каждой теме (третье значение цели); есть у одной цели — нужно у всех, не длиннее 90 знаков
 test('итог урока: главное по темам у всех целей, одно предложение, одной строкой', () => {
   const base = { slides: [], cover: {} };

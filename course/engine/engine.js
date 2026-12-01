@@ -1531,27 +1531,78 @@ const SHADOW = 'var(--art-shadow)', PAPER = '#fffdf8', INKC = '#2b2742', REDC = 
 // xml:space="preserve": отступы строк кода в рисунке редактора не схлопываются, и подчёркивание стоит под своим словом
 const svgT = (x, y, t, o = {}) => '<text xml:space="preserve" x="' + x + '" y="' + y + '" font-size="' + (o.size || 18) + '" font-weight="' + (o.w || 600) + '" font-family="' + (o.mono ? 'ui-monospace,Menlo,monospace' : 'Inter,system-ui,sans-serif') + '" fill="' + (o.fill || INKC) + '"' + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') + '>' + esc(t) + '</text>';
 const wavy = (x0, x1, y, color = REDC) => { let d = 'M' + x0 + ' ' + y; for (let x = x0; x < x1; x += 8) d += ' q2 -4 4 0 t4 0'; return '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2.6" stroke-linecap="round"/>'; };
+// футболка: cx — середина, y — верх ворота, k — масштаб (40×44 при k = 1)
+const tee = (cx, y, k, fill) => { const p = (dx, dy) => (cx + dx * k) + ' ' + (y + dy * k);
+  return '<path d="M' + p(-10, 0) + ' L' + p(-20, 4) + ' L' + p(-30, 16) + ' L' + p(-22, 25) + ' L' + p(-16, 20) + ' L' + p(-16, 44) + ' L' + p(16, 44) + ' L' + p(16, 20) + ' L' + p(22, 25) + ' L' + p(30, 16) + ' L' + p(20, 4) + ' L' + p(10, 0) + ' Q' + p(0, 9) + ' ' + p(-10, 0) + ' Z" fill="' + fill + '"/>'; };
+// запрещающий знак над чужим предметом
+const NO_SIGN = (cx, cy) => '<circle cx="' + cx + '" cy="' + cy + '" r="26" fill="' + PAPER + '" stroke="' + REDC + '" stroke-width="7"/><path d="M' + (cx - 18) + ' ' + (cy - 18) + ' L' + (cx + 18) + ' ' + (cy + 18) + '" stroke="' + REDC + '" stroke-width="7" stroke-linecap="round"/>';
+// что видно в открытой коробке: стоит между задней и передней стенкой, низ закрыт передней
+const BOX_IN = {
+  books: '<rect x="84" y="62" width="22" height="58" rx="3" style="fill:var(--ml-brand)"/><rect x="110" y="72" width="18" height="48" rx="3" fill="#2fa77d"/><rect x="132" y="56" width="20" height="64" rx="3" fill="#f2b84b"/>',
+  shirts: tee(98, 46, 1.1, '#8a6fd8') + tee(153, 36, 1.1, '#2fa77d') + tee(208, 46, 1.1, '#f2b84b'),
+  toys: '<circle cx="100" cy="86" r="22" fill="#ef6b6b"/><path d="M80 80 Q100 92 120 80" fill="none" stroke="#fff" stroke-width="4"/>'
+    + '<rect x="132" y="62" width="40" height="40" rx="6" fill="#4c9be8"/>' + svgT(152, 90, 'A', { size: 22, w: 800, anchor: 'middle', fill: '#fff' })
+    + '<polygon points="206,52 230,104 182,104" fill="#f2b84b"/><rect x="194" y="74" width="24" height="7" fill="#2fa77d"/>',
+  cups: ['#8a6fd8', '#2fa77d', '#f2b84b'].map((c, i) => { const x = 82 + i * 52; return '<path d="M' + (x + 30) + ' 58 q14 0 14 12 t-14 12" fill="none" stroke="' + c + '" stroke-width="5"/><rect x="' + x + '" y="50" width="32" height="44" rx="6" fill="' + c + '"/>'; }).join(''),
+  brick: '<rect x="96" y="50" width="114" height="56" rx="3" fill="#c0583f"/><path d="M96 78 H210 M134 50 V78 M172 50 V78 M115 78 V106 M153 78 V106 M191 78 V106" stroke="#e5a089" stroke-width="3"/>',
+};
 const ART = {
   // телефон: сообщение, в котором неверное слово подчёркнуто волной
   phone: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
     + '<rect x="131" y="17" width="146" height="236" rx="28" style="fill:' + SHADOW + '"/><rect x="124" y="10" width="146" height="236" rx="28" fill="#3a3550"/>'
     + '<rect x="134" y="30" width="126" height="196" rx="14" fill="' + PAPER + '"/>'
-    + '<rect x="146" y="58" width="96" height="40" rx="14" style="fill:var(--ml-brand)"/>' + svgT(158, 84, o.hello || 'Привет!', { fill: '#fff', size: 17 })
-    + '<rect x="146" y="110" width="104" height="40" rx="14" fill="#ece8f6"/>' + svgT(158, 136, o.text || 'как дила?', { size: 17 }) + wavy(o.from || 195, o.to || 233, 143)
-    + '<rect x="146" y="168" width="104" height="44" rx="10" fill="#f1eee8"/><circle cx="162" cy="182" r="4" fill="#cfc8bb"/><circle cx="178" cy="182" r="4" fill="#cfc8bb"/><circle cx="194" cy="182" r="4" fill="#cfc8bb"/><circle cx="210" cy="182" r="4" fill="#cfc8bb"/><circle cx="226" cy="182" r="4" fill="#cfc8bb"/><rect x="160" y="194" width="72" height="8" rx="4" fill="#cfc8bb"/>'
+    // rows (01.12, HTML&CSS #12 «меню на телефоне»): на экране страница-список одной колонкой — [[название, цена]] под заголовком title
+    + (o.rows ? svgT(197, 62, o.title || 'МЕНЮ', { size: 15, w: 800, anchor: 'middle' }) + o.rows.map(([a, b], i) => '<rect x="144" y="' + (76 + i * 42) + '" width="106" height="34" rx="8" fill="#ece8f6"/>' + svgT(154, 99 + i * 42, a, { size: 15 }) + svgT(240, 99 + i * 42, b, { size: 15, w: 800, anchor: 'end' })).join('')
+      : '<rect x="146" y="58" width="96" height="40" rx="14" style="fill:var(--ml-brand)"/>' + svgT(158, 84, o.hello || 'Привет!', { fill: '#fff', size: 17 })
+      + '<rect x="146" y="110" width="104" height="40" rx="14" fill="#ece8f6"/>' + svgT(158, 136, o.text || 'как дила?', { size: 17 }) + wavy(o.from || 195, o.to || 233, 143)
+      + '<rect x="146" y="168" width="104" height="44" rx="10" fill="#f1eee8"/><circle cx="162" cy="182" r="4" fill="#cfc8bb"/><circle cx="178" cy="182" r="4" fill="#cfc8bb"/><circle cx="194" cy="182" r="4" fill="#cfc8bb"/><circle cx="210" cy="182" r="4" fill="#cfc8bb"/><circle cx="226" cy="182" r="4" fill="#cfc8bb"/><rect x="160" y="194" width="72" height="8" rx="4" fill="#cfc8bb"/>')
     + '</svg>',
+  // касса с экраном оплаты (01.12, TypeScript #3 «union»): ways — способы, которые касса принимает (кнопки на экране);
+  // рядом перечёркнут QR-код: этого способа в списке нет
+  till: (o) => { const ways = o.ways || ['Карта', 'Наличные'];
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="77" y="31" width="160" height="212" rx="20" style="fill:' + SHADOW + '"/><rect x="70" y="24" width="160" height="212" rx="20" fill="#3a3550"/>'
+      + '<rect x="84" y="40" width="132" height="146" rx="10" fill="' + PAPER + '"/>' + svgT(150, 66, o.title || 'ОПЛАТА', { size: 15, w: 800, anchor: 'middle' })
+      + ways.map((w, i) => '<rect x="96" y="' + (80 + i * 48) + '" width="108" height="38" rx="10" style="fill:var(--ml-brand)"/>' + svgT(150, 105 + i * 48, w, { size: 16, w: 700, anchor: 'middle', fill: '#fff' })).join('')
+      + [0, 1, 2].map((c) => [0, 1].map((r) => '<rect x="' + (100 + c * 36) + '" y="' + (198 + r * 18) + '" width="28" height="12" rx="4" fill="#5d5675"/>').join('')).join('')
+      + '<rect x="289" y="161" width="66" height="66" rx="8" style="fill:' + SHADOW + '"/><rect x="284" y="156" width="66" height="66" rx="8" fill="' + PAPER + '"/>'
+      + [[292, 164], [324, 164], [292, 196]].map(([x, y]) => '<rect x="' + x + '" y="' + y + '" width="18" height="18" rx="2" fill="none" stroke="' + INKC + '" stroke-width="4"/><rect x="' + (x + 6) + '" y="' + (y + 6) + '" width="6" height="6" fill="' + INKC + '"/>').join('')
+      + '<rect x="326" y="198" width="7" height="7" fill="' + INKC + '"/><rect x="336" y="206" width="7" height="7" fill="' + INKC + '"/><rect x="326" y="210" width="7" height="5" fill="' + INKC + '"/>'
+      + NO_SIGN(317, 132) + '</svg>'; },
+  // облако с сохранением (01.12, Git #2 «GitHub»): одно сохранение в облаке, его забирают с любого компьютера; places — подписи под ноутбуками
+  cloud: (o) => { const places = o.places || ['дома', 'у друга'], laptop = (cx) => '<rect x="' + (cx - 41) + '" y="167" width="82" height="54" rx="6" style="fill:' + SHADOW + '"/><rect x="' + (cx - 46) + '" y="160" width="82" height="54" rx="6" fill="#3a3550"/><rect x="' + (cx - 40) + '" y="166" width="70" height="42" rx="3" fill="#c7e6ff"/><rect x="' + (cx - 58) + '" y="214" width="106" height="9" rx="4" fill="#7d8698"/>';
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<path d="M150 106 L106 160 M250 106 L294 160" style="stroke:var(--ml-brand)" stroke-width="4" stroke-dasharray="8 7" stroke-linecap="round"/>'
+      + '<g style="fill:' + SHADOW + '" transform="translate(7 7)"><circle cx="160" cy="78" r="30"/><circle cx="202" cy="58" r="38"/><circle cx="244" cy="80" r="28"/><rect x="140" y="76" width="124" height="38" rx="19"/></g>'
+      + '<g fill="' + PAPER + '"><circle cx="160" cy="78" r="30"/><circle cx="202" cy="58" r="38"/><circle cx="244" cy="80" r="28"/><rect x="140" y="76" width="124" height="38" rx="19"/></g>'
+      + '<rect x="166" y="66" width="72" height="30" rx="8" style="fill:var(--ml-brand)"/>' + svgT(202, 87, o.tag || 'Слот 3', { size: 15, w: 700, anchor: 'middle', fill: '#fff' })
+      + laptop(100) + laptop(300) + svgT(95, 248, places[0], { size: 15, w: 700, anchor: 'middle', fill: '#7d8698' }) + svgT(295, 248, places[1], { size: 15, w: 700, anchor: 'middle', fill: '#7d8698' })
+      + '</svg>'; },
+  // сортер (01.12, TypeScript #2 «interface»): доска с отверстиями круг, квадрат, треугольник; квадратный кубик входит в своё
+  // отверстие, звезда не подходит ни к одному и перечёркнута — пролезает только то, что совпало по форме
+  shapes: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+    + '<rect x="37" y="157" width="232" height="72" rx="12" style="fill:' + SHADOW + '"/><rect x="30" y="150" width="232" height="72" rx="12" fill="' + CARDB + '"/><rect x="30" y="150" width="232" height="14" rx="7" fill="' + CARDB_T + '"/>'
+    + '<circle cx="76" cy="190" r="20" fill="#8a6a3c"/><rect x="126" y="171" width="38" height="38" rx="4" fill="#8a6a3c"/><polygon points="218,170 240,208 196,208" fill="#8a6a3c"/>'
+    + '<rect x="129" y="92" width="34" height="34" rx="4" style="fill:var(--ml-brand)"/><path d="M146 134 V158" stroke="#2fa77d" stroke-width="4" stroke-dasharray="6 5" stroke-linecap="round"/><path d="M138 150 L146 160 L154 150" fill="none" stroke="#2fa77d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<polygon points="' + [...Array(10)].map((_, i) => { const r = i % 2 ? 14 : 32, a = -Math.PI / 2 + i * Math.PI / 5; return (322 + r * Math.cos(a)).toFixed(1) + ',' + (190 + r * Math.sin(a)).toFixed(1); }).join(' ') + '" fill="#f2b84b"/>'
+    + NO_SIGN(322, 126) + '</svg>',
   // подписанная коробка: на ней написано, что внутри; чужой предмет рядом перечёркнут. alone — без чужого предмета (27.11,
-  // JavaScript #1 «переменная»), sealed — коробка заклеена лентой: внутрь ничего не положить (const)
+  // JavaScript #1 «переменная»), sealed — коробка заклеена лентой: внутрь ничего не положить (const).
+  // 01.12 (Кирилл: «та же кастрюля, хотя про одежду речь»): inside — что видно в открытой коробке (BOX_IN: books, shirts, toys,
+  // cups, brick), no — чужой размер на футболке вместо кастрюли, pad — мягкая прокладка между вещами и стенкой (Box Model)
   box: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
     + '<rect x="65" y="111" width="190" height="136" rx="8" style="fill:' + SHADOW + '"/>'
-    + (o.sealed ? '' : '<polygon points="58,104 76,86 230,86 248,104" fill="' + CARDB_D + '"/>' // задняя стенка изнутри: книги стоят в коробке
-      + '<rect x="84" y="62" width="22" height="58" rx="3" style="fill:var(--ml-brand)"/><rect x="110" y="72" width="18" height="48" rx="3" fill="#2fa77d"/><rect x="132" y="56" width="20" height="64" rx="3" fill="#f2b84b"/>')
+    + (o.sealed ? '' : '<polygon points="58,104 76,86 230,86 248,104" fill="' + CARDB_D + '"/>' // задняя стенка изнутри: вещи стоят в коробке
+      + (o.pad ? '<rect x="64" y="40" width="178" height="66" rx="10" fill="#bfe0f2"/>' + [0, 1, 2].map((r) => [76, 98, 120, 142, 164, 186, 208, 230].map((x) => '<circle cx="' + (x + (r % 2) * 11) + '" cy="' + (52 + r * 18) + '" r="6" fill="#e6f4fb"/>').join('')).join('') : '')
+      + (BOX_IN[o.inside] || BOX_IN.books))
     + '<rect x="58" y="104" width="190" height="136" rx="8" fill="' + CARDB + '"/><rect x="58" y="104" width="190" height="14" fill="' + CARDB_D + '"/>' // передняя стенка закрывает низ книг
     + (o.sealed ? '<polygon points="58,104 76,86 230,86 248,104" fill="' + CARDB_T + '"/><rect x="140" y="86" width="26" height="18" fill="#efe2b4"/><rect x="140" y="104" width="26" height="40" fill="#efe2b4"/>'
       : '<polygon points="58,104 34,82 120,82 140,104" fill="' + CARDB_T + '"/><polygon points="248,104 272,82 186,82 166,104" fill="' + CARDB_T + '"/>')
     + '<rect x="96" y="150" width="114" height="46" rx="8" fill="' + PAPER + '"/>' + svgT(153, 181, o.tag || 'КНИГИ', { size: 22, w: 800, anchor: 'middle' })
-    + (o.alone ? '' : '<ellipse cx="320" cy="214" rx="46" ry="12" style="fill:' + SHADOW + '"/><rect x="282" y="158" width="76" height="54" rx="10" fill="#9aa3b5"/><rect x="276" y="152" width="88" height="12" rx="6" fill="#b8c0cf"/><rect x="358" y="172" width="26" height="8" rx="4" fill="#7d8698"/>'
-      + '<circle cx="320" cy="140" r="26" fill="' + PAPER + '" stroke="' + REDC + '" stroke-width="7"/><path d="M302 122 L338 158" stroke="' + REDC + '" stroke-width="7" stroke-linecap="round"/>')
+    + (o.alone ? '' : '<ellipse cx="320" cy="214" rx="46" ry="12" style="fill:' + SHADOW + '"/>'
+      + (o.no ? tee(320, 156, 1.35, '#ef6b6b') + svgT(320, 200, o.no, { size: 20, w: 800, anchor: 'middle', fill: '#fff' }) // чужой размер: футболка с биркой
+        : '<rect x="282" y="158" width="76" height="54" rx="10" fill="#9aa3b5"/><rect x="276" y="152" width="88" height="12" rx="6" fill="#b8c0cf"/><rect x="358" y="172" width="26" height="8" rx="4" fill="#7d8698"/>')
+      + NO_SIGN(320, 140))
     + '</svg>',
   // ячейки с номерами (27.11, JavaScript #8 «строки», #9 «массивы», #11 «объекты»): значения по порядку на полке, под каждым
   // номер с нуля; mark — номер ячейки, обведённой фирменным цветом
@@ -1681,7 +1732,9 @@ const ART = {
       + svgT(195, 76, o.title || 'КАРТА ГОСТЯ', { size: 16, w: 800, anchor: 'middle', fill: '#8a6a3c' })
       + [0, 1, 2, 3, 4, 5].map((k) => { const cx = 120 + (k % 3) * 75, cy = 118 + Math.floor(k / 3) * 58;
         return k < n
-          ? '<circle cx="' + cx + '" cy="' + cy + '" r="22" fill="#8a6fd8"/><rect x="' + (cx - 9) + '" y="' + (cy - 8) + '" width="15" height="16" rx="3" fill="' + PAPER + '"/><circle cx="' + (cx + 8) + '" cy="' + cy + '" r="4.5" fill="none" stroke="' + PAPER + '" stroke-width="2.6"/>'
+          ? '<circle cx="' + cx + '" cy="' + cy + '" r="22" fill="#8a6fd8"/>' + (o.tick // tick (01.12): отметка-галочка вместо чашки, для кругов и посещений
+            ? '<path d="M' + (cx - 10) + ' ' + cy + ' L' + (cx - 3) + ' ' + (cy + 8) + ' L' + (cx + 11) + ' ' + (cy - 8) + '" fill="none" stroke="' + PAPER + '" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>'
+            : '<rect x="' + (cx - 9) + '" y="' + (cy - 8) + '" width="15" height="16" rx="3" fill="' + PAPER + '"/><circle cx="' + (cx + 8) + '" cy="' + cy + '" r="4.5" fill="none" stroke="' + PAPER + '" stroke-width="2.6"/>')
           : '<circle cx="' + cx + '" cy="' + cy + '" r="22" fill="' + PAPER + '" stroke="#d9b98a" stroke-width="3" stroke-dasharray="6 5"/>'; }).join('')
       + '</svg>'; },
   // редактор кода: строка с ошибкой подчёркнута волной, рядом короткая подсказка редактора; ok — строка верная, волна и подсказка зелёные
