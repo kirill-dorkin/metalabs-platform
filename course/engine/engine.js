@@ -1011,7 +1011,7 @@ function typeView(s, st) {
       + (i < items.length - 1 ? '<button class="secondary" data-action="type-next">Следующий код</button>' : '');
   return '<div class="tp-wrap">' + typeTop(items, i, it, formatTime(left), left <= 10 && lead && !res, (k) => !!TYPE.res[k])
     + typeEditor(it, TYPE.text, (lead && !res ? ' on' : '') + (res ? ' done' : ''),
-      '<textarea class="tp-in" id="tpIn" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" translate="no" data-gramm="false" aria-label="Наберите код: ' + esc(it.code) + '" maxlength="' + (it.code.length + 40) + '"' + (lead && !res ? '' : ' readonly') + '>' + esc(TYPE.text) + '</textarea>',
+      '<textarea class="tp-in" id="tpIn" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" translate="no" data-gramm="false" aria-label="Наберите код, который показан выше" maxlength="' + (it.code.length + 40) + '"' + (lead && !res ? '' : ' readonly') + '>' + esc(TYPE.text) + '</textarea>',
       '<div class="tp-status" id="tpStatus" aria-live="polite">' + typeStatus(it, lead) + '</div>')
     + '<div class="buttons tp-bar">' + (res ? '<span class="tp-res" id="tpRes">' + typeResText(res) + '</span>' : '<span class="tp-res" id="tpRes"></span>') + ctrl + '</div></div>';
 }
@@ -3137,6 +3137,11 @@ async function liveStopAll() {
 function liveBadge(text, kind) { const b = document.getElementById('liveBadge'); if (!b) return; b.className = 'live-badge ' + kind; b.querySelector('span').textContent = text; }
 // ученик пробует листать или нажимать во время объяснения — коротко говорим почему не выходит
 function liveNag() { if (Date.now() - lastNag < 1500) return; lastNag = Date.now(); if (window.__dockShow) window.__dockShow(); const b = document.getElementById('liveBadge'); if (b) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); } }
+// 01.12: выделенный текст и картинки слайда не перетаскиваются ни у кого (на проекторе и у учеников оставалась «тень»);
+// у ученика на трансляции выделение на слайде не начинается вовсе (поля ввода — как обычно)
+const typingField = (t) => t && t.closest && t.closest('input, textarea, [contenteditable]');
+document.addEventListener('dragstart', (e) => { if (e.target.closest?.('.stage') && !typingField(e.target)) e.preventDefault(); });
+document.addEventListener('selectstart', (e) => { const t = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (following && t?.closest('.stage') && !typingField(t)) e.preventDefault(); });
 document.addEventListener('click', (e) => { if (following && e.isTrusted && !exploring && !e.target.closest('.dock, .me-corner, .prog, .att-ov, .hud, .overlay, [data-action="answer"], [data-action="pcheck"], .try-modal, a[href], .code-pre, .rs-box, .console-box')) liveNag(); }); // только настоящие нажатия ученика, не служебные клики движка
 // ученик: следовать за преподавателем или работать самому — без перезагрузки страницы
 function setFollowing(on) {

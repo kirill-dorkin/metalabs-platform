@@ -1643,13 +1643,17 @@ ui('«Печатаем код» на трансляции: время от пр�
   const push = (st) => call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now() + 1000, mode: 'live', slide, st } });
   await push({ tyi: 0, tySec: { 0: 90 } });
   assert.ok(await waitFor("document.querySelector('#tpIn[readonly]') && /Преподаватель нажмёт/.test(document.querySelector('.tp-bar').textContent)"), 'ждёт «Старт» преподавателя');
+  // 01.12: у ученика на трансляции слайд не выделяется и не перетаскивается (у Кирилла оставалась «тень» текста)
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.slide h2')).userSelect"), 'none', 'заголовок не выделяется');
+  assert.equal(await evaluate("(() => { const e = new DragEvent('dragstart', { bubbles: true, cancelable: true }); document.querySelector('.slide h2').dispatchEvent(e); return e.defaultPrevented; })()"), true, 'и не перетаскивается');
+  assert.equal(await evaluate("getComputedStyle(document.getElementById('tpIn')).userSelect"), 'text', 'а поле набора работает');
   assert.equal(await evaluate("document.getElementById('tpTime').textContent"), '01:30', 'время — от преподавателя');
   await push({ tyi: 0, tySec: { 0: 90 }, tyRun: 'rui1', tyAt: Date.now() });
   assert.ok(await waitFor("!document.querySelector('#tpIn').readOnly"), '«Старт» пришёл — печатает');
   const code = await evaluate('typeItems()[0].code');
   await typeKeys(code.slice(0, 5));
   let me = null;
-  for (let k = 0; k < 20 && !(me && me.started); k++) { await sleep(300); me = (await call('GET', `/api/live/${seed.code}/typing/board?item=0&run=rui1`)).students.find((x) => x.name.startsWith('Асанова')); }
+  for (let k = 0; k < 20 && !(me && me.chars === 5); k++) { await sleep(300); me = (await call('GET', `/api/live/${seed.code}/typing/board?item=0&run=rui1`)).students.find((x) => x.name.startsWith('Асанова')); }
   assert.ok(me && me.started && me.chars === 5 && !me.done, 'ход ученика дошёл до доски: ' + JSON.stringify(me));
   await push({ tyi: 0, tySec: { 0: 90 }, tyRun: 'rui1', tyAt: Date.now(), tyStop: 'rui1' });
   assert.ok(await waitFor("/знаков в минуту|Время вышло/.test(document.getElementById('tpRes')?.innerText || '')"), '«Закончить» — у ученика итог');

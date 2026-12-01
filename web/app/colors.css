@@ -72,3 +72,6 @@
   --ml-code-line-dark: color-mix(in srgb, var(--ml-brand) 8%, #1c1c26);
   --ml-chip-dark: color-mix(in srgb, var(--ml-brand) 7%, #1a1a23);
 }
+
+/* выделение текста — фирменным цветом на всех страницах (01.12, Кирилл: «выделение сделай, чтобы было фирменного цвета») */
+::selection { background: color-mix(in srgb, var(--ml-brand) 40%, transparent); }
