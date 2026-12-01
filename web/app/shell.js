@@ -19,6 +19,7 @@ export const SECTIONS = [
 ];
 
 import { showTour } from '/app/tour.js';
+import { creditLine } from '/app/core.js';
 import { findStudents } from '/app/find-student.js';
 
 const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -176,7 +177,8 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   document.body.classList.add('has-shell');
   el.innerHTML = '<a class="shell-brand" href="' + base + '#/"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
     + '<nav aria-label="Разделы">' + sections.map(([id, href, name, icon]) => (GROUP[id] && role !== 'manager' ? '<small class="shell-group">' + GROUP[id] + '</small>' : '') + '<a href="' + href + '" data-nav="' + id + '"' + (id === active ? ' aria-current="page"' : '') + '>' + icon + '<span>' + name + '</span></a>').join('') + '</nav>'
-    + extra;
+    + extra
+    + '<span class="shell-sp"></span><small class="shell-by">' + creditLine() + '</small>'; // подпись разработчика: внизу бокового меню, на телефоне скрыта
   const top = topBar();
   el.after(top);
   if (role !== 'teacher' && role !== 'manager') top.querySelector('.shell-menu a[href="/teacher/#/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/#/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a><a class="shell-menu-i" href="/teacher/#/pay" data-nav="pay" title="Сколько новых учеников осталось в группах и оплата учителей">Удержание</a>');

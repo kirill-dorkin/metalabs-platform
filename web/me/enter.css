@@ -11,6 +11,7 @@
   padding: 20px max(20px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
 .en > * { width: 100%; max-width: 380px; justify-self: center; }
 .en-head, .en-box, .en-form { display: grid; gap: 12px; }
+.en-by { text-align: center; } /* подпись разработчика: последней строкой листа входа */
 .en-head { gap: 4px; }
 .en-head .me-h1 { font-size: 28px; }
 .en-sub { color: var(--muted); font-size: 14px; line-height: 1.5; }

@@ -2,7 +2,7 @@
 // 21.11 (Кирилл: «левая панель и верхние элементы при переходе не должны перезагружаться — меняется только содержимое»):
 // раньше это была отдельная страница сайта (/ и /?view=program), и переход туда или оттуда грузил всё заново.
 // Разметка и классы — прежние; стили — /app/home.css (только внутри #course).
-import { esc } from '/app/core.js';
+import { esc, creditLine } from '/app/core.js';
 import * as GR from '/app/group-rows.js';
 import { pickNow, todayPairs, nextPair, inNow } from '/app/today.js';
 
@@ -15,7 +15,7 @@ const script = (src) => new Promise((ok, fail) => { const s = document.createEle
 let courseReady = null;
 const loadCourse = () => courseReady || (courseReady = Promise.all([window.COURSE ? null : script('/course.js'), window.PROJECTS ? null : script('/projects/projects.js').catch(() => null)]));
 
-const credit = '<a class="credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a>';
+const credit = creditLine();
 
 // ───────── «Сегодня» (21.11, docs/UX.md §5е): три вопроса учителя при входе — что делать сейчас, какие пары сегодня, что ещё ждёт.
 // Каждое — один раз: «Нужно внимание» — только в «Делах» (или в «Сейчас», если это главное); статистика (сколько учеников,

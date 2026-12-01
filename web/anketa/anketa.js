@@ -1,8 +1,9 @@
 // Анкета ученика по личной ссылке из WhatsApp (server/services/enroll.js). Проверка — те же правила, что на сервере.
-import { api, esc, store, deviceId } from '/app/core.js';
+import { api, esc, store, deviceId, credit } from '/app/core.js';
 import { checkEnroll, cleanNameInput, normalizePhone, formatPhone, parseBirth, AIMS, CHOSE } from '/app/validate.js';
 
 const app = document.getElementById('app');
+document.getElementById('credit').innerHTML = credit(); // подпись разработчика, как на страницах теста и отметки
 const key = new URLSearchParams(location.search).get('k') || '';
 const DRAFT = 'mlp_anketa:' + key;
 const MODE = { class: 'В классе (очно)', online: 'Онлайн' };

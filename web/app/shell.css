@@ -39,6 +39,7 @@ body.has-shell { padding-left: var(--shell-w); }
 .shell nav a[aria-current="page"] { color: var(--text); background: var(--surface-2); box-shadow: inset 3px 0 0 var(--lime); }
 .shell nav a[aria-current="page"] svg { color: var(--lime); }
 .shell-sp { flex: 1; }
+.shell-by { padding: 0 12px; }
 .shell-foot { display: flex; flex-direction: column; gap: 2px; padding-top: 10px; border-top: 1px solid var(--line); }
 .shell-btn { display: block; text-align: left; padding: 8px 12px; border-radius: 9px; border: 0; background: none; color: var(--muted); font: 600 13px Inter, sans-serif; cursor: pointer; text-decoration: none; white-space: nowrap; }
 .shell-btn:hover { color: var(--text); background: var(--surface); }
@@ -49,7 +50,7 @@ body.has-shell { padding-left: var(--shell-w); }
   .shell { position: static; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
   .shell-brand { padding: 0; }
   .shell-find { flex: 1 1 140px; }
-  .shell-sp { display: none; }
+  .shell-sp, .shell-by { display: none; }
   .shell-foot { flex-basis: 100%; flex-direction: row; flex-wrap: wrap; border-top: 0; padding-top: 0; }
   .shell-btn { padding: 4px 8px; font-size: 12px; }
   .shell nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; flex-direction: row; justify-content: space-around; gap: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--t-bg, #101115); border-top: 1px solid var(--line); }

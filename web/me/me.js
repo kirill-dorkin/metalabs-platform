@@ -4,7 +4,7 @@
 // Урок раскрывается на месте: шаги с действиями и материалы. Следующий шаг — одна яркая кнопка: на телефоне полосой у нижнего края окна,
 // на компьютере — первой в правой панели. Дела, прогресс (только свой, без сравнения с другими: docs/TZ.md [24]) и профиль — на одном листе.
 // Родитель ученика до 18 лет открывает ту же ссылку.
-import { esc } from '/app/core.js';
+import { esc, creditLine } from '/app/core.js';
 import { LEAVE, LEAVE_SELF } from '/app/validate.js';
 import { attCell, pollCell, selfCell, practiceCell, testCell, signalsCell, CSS } from '/app/summary.js';
 import { GOALS, goalOf, pickHtml, PICK_CSS } from '/app/goals.js';
@@ -411,6 +411,7 @@ function profileHtml(S) {
       ${p.repeat.length ? `<div><p class="me-hint" style="margin-bottom:6px">Что повторить</p><div class="me-rep">${p.repeat.map((x) => (repeatOf(x) ? `<a href="${esc(repeatOf(x))}">${esc(x.title)} · ${esc(x.lesson)}</a>` : `<span>${esc(x.title)} · ${esc(x.lesson)}</span>`)).join('')}</div></div>` : ''}
     </section>
     <section class="me-card"><p class="me-note">Это личная ссылка: по ней видно только ваши уроки и результаты. Не пересылайте её другим.</p><div id="meOutSlot"></div></section>
+    <p class="me-by">${creditLine()}</p>
     ${goalDlg(c.student.goal)}`;
 }
 

@@ -1925,7 +1925,7 @@ ui('программа курса по ссылке: без входа, все �
   const text = await evaluate('document.body.textContent');
   for (const t of ['Блок 1. Вёрстка и Git', 'Принципы HTML', 'Тестирование 1. HTML&CSS', 'Тестирование 2. Git и GitHub + HTML&CSS', 'Первая команда и переменные', 'Финальный хакатон: безопасный FullStack']) assert.ok(text.includes(t), t);
   assert.ok(!text.includes('Визитка в консоли'), 'домашних заданий нет');
-  assert.equal(await evaluate("document.querySelectorAll('main a').length"), 0, 'ссылок на уроки нет');
+  assert.equal(await evaluate("document.querySelectorAll('main a:not([href^=\"https://www.instagram.com/\"])').length"), 0, 'ссылок на уроки нет (подпись разработчика в подвале не в счёт)');
   assert.deepEqual(errors(), []);
 });
 
@@ -3505,4 +3505,48 @@ test('практика в браузере: правка сразу видна, 
     assert.ok(await evaluate(vis), '…и на вкладке «Результат»');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   assert.deepEqual(errors(), []);
+});
+
+// 01.12 (Кирилл: «водяной знак… разработано microstudio… конечно не навязчиво», согласовано с компанией): тихая подпись
+// на экране входа ученика и внизу бокового меню кабинета; ведёт в Instagram студии; на узком экране ничего не вылезает
+ui('подпись разработчика: вход ученика на узком экране и боковое меню кабинета учителя', async () => {
+  const URL = 'https://www.instagram.com/microstudio_official/';
+  const seen = (sel) => `(() => { const a = document.querySelector('${sel}'); if (!a) return ''; const r = a.getBoundingClientRect(); return JSON.stringify({ href: a.href, text: a.textContent.trim(), target: a.target, rel: a.rel, shown: r.width > 0 && r.height > 0 && getComputedStyle(a).visibility === 'visible', right: Math.round(r.right), bottom: Math.round(r.bottom) }); })()`;
+  const check = (a, where) => { assert.equal(a.href, URL, where + ': адрес'); assert.equal(a.text, 'Разработано MicroStudio', where + ': текст'); assert.equal(a.target, '_blank', where + ': в новой вкладке'); assert.match(a.rel, /noopener/, where); assert.ok(a.shown, where + ': видна'); };
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI подпись', students: 'Подписев Тимур', position: 'js/14' });
+  await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  let kept = null;
+  try {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 800, deviceScaleFactor: 2, mobile: true }); // окно просмотра Кирилла: 370
+    await open('/me/', { teacher: false });
+    kept = await evaluate("JSON.stringify([localStorage.getItem('mlp_me'), localStorage.getItem('mlp_device')])");
+    await evaluate("localStorage.removeItem('mlp_me'); localStorage.removeItem('mlp_device')");
+    await open('/me/', { teacher: false });
+    assert.ok(await waitFor("document.querySelector('.en-by a.credit') && document.querySelector('#enForm [name=code]')"), 'экран входа с подписью');
+    const a = JSON.parse(await evaluate(seen('.en-by a.credit')));
+    check(a, 'вход ученика');
+    assert.ok(a.right <= 370, 'подпись не шире экрана');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'страница не шире экрана');
+    assert.ok(await evaluate("document.querySelector('.en-by').getBoundingClientRect().top >= document.getElementById('enBox').getBoundingClientRect().bottom"), 'подпись ниже формы входа, поверх неё не ложится');
+    // кабинет ученика: на главной подписи нет (одна сцена, ничего лишнего), она в «Профиле»
+    await evaluate(`document.querySelector('[name=code]').value = '${g.students[0].pin}'`);
+    await tap('#enForm .action');
+    assert.ok(await waitFor("/Подписев/.test(document.title) && !!document.querySelector('.me-in')"), 'ученик вошёл в кабинет');
+    assert.equal(await evaluate("document.querySelectorAll('a.credit').length"), 0, 'на главной кабинета подписи нет');
+    await evaluate("location.hash = '#/profile'");
+    assert.ok(await waitFor("document.querySelector('.me-by a.credit') && document.querySelector('#meOutSlot #meOut')"), 'в «Профиле» подпись есть');
+    check(JSON.parse(await evaluate(seen('.me-by a.credit'))), 'профиль ученика');
+    assert.ok(await evaluate("document.querySelector('.me-by').getBoundingClientRect().top >= document.querySelector('#meOutSlot').getBoundingClientRect().bottom"), 'подпись ниже «Выйти на этом устройстве»');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'профиль не шире экрана');
+  } finally {
+    if (kept) await evaluate(`(() => { const [me, dev] = ${kept}; for (const [k, v] of [['mlp_me', me], ['mlp_device', dev]]) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } })()`);
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  }
+  await open('/teacher/');
+  assert.ok(await waitFor("document.querySelector('.shell .shell-by a.credit')"), 'кабинет: подпись в боковом меню');
+  const b = JSON.parse(await evaluate(seen('.shell .shell-by a.credit')));
+  check(b, 'кабинет учителя');
+  assert.ok(b.bottom <= 900, 'подпись внизу бокового меню, в пределах экрана');
+  assert.ok(await evaluate("document.querySelector('.shell-by').getBoundingClientRect().top >= document.querySelector('.shell nav').getBoundingClientRect().bottom"), 'подпись ниже пунктов меню');
+  assert.deepEqual(errors(), [], 'ошибок на странице нет');
 });

@@ -329,3 +329,29 @@ test('презентации: подпись слайда и подписи об
     for (const m of css.matchAll(new RegExp('(^|\\n)' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\{([^}]*)\\}', 'g'))) if (/color:var\(--(muted|soft)\)/.test(m[2])) bad.push(sel + ' {' + m[2] + '}');
   assert.deepEqual(bad, []);
 });
+
+// 01.12 (Кирилл: «водяной знак… чтобы после передачи кода помарка оставалась… не навязчиво», согласовано с компанией):
+// подпись разработчика стоит на каждой странице сайта, кроме презентаций и инструментов на весь экран.
+// Убрать её можно только осознанно: вместе с этим тестом. Скрытых механизмов нет, это и есть вся защита.
+test('подпись разработчика: на каждой странице сайта, кроме презентаций и инструментов', () => {
+  const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const URL = 'https://www.instagram.com/microstudio_official/';
+  const core = read('web/app/core.js');
+  assert.ok(core.includes(`export const IG_URL = '${URL}';`), 'адрес студии записан один раз: IG_URL в web/app/core.js');
+  for (const fn of ['credit', 'creditLine']) assert.match(core, new RegExp('export const ' + fn + ' = \\(\\) => `<a class="credit[^`]*href="\\$\\{IG_URL\\}"[^`]*MicroStudio'), fn + '() ведёт на IG_URL и называет студию');
+  // страница → файлы, которые рисуют на ней подпись
+  const WITH = {
+    me: ['web/me/enter.js', 'web/me/me.js'], teacher: ['web/app/shell.js'], manager: ['web/app/shell.js'],
+    anketa: ['web/anketa/anketa.js'], quiz: ['web/quiz/join.js'], exam: ['web/exam/join.js', 'web/exam/test.js'], att: ['web/att/att.js'],
+    program: ['web/program/index.html'], vscode: ['web/vscode/index.html'],
+  };
+  const WITHOUT = { practice: 'инструмент на весь экран', gitsim: 'инструмент на весь экран', kit: 'презентация', free: 'презентация пробного урока', app: 'общие файлы, не страница' };
+  for (const [page, files] of Object.entries(WITH)) for (const f of files) {
+    const src = read(f);
+    const has = f.endsWith('.html') ? src.includes(`href="${URL}"`) && src.includes('MicroStudio') : /\$\{credit(Line)?\(\)\}|= credit(Line)?\(\)|\+ creditLine\(\) \+/.test(src);
+    assert.ok(has, `/${page}/: в ${f} нет подписи разработчика`);
+  }
+  const pages = fs.readdirSync(path.join(ROOT, 'web'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+  assert.deepEqual(pages.filter((p) => !WITH[p] && !WITHOUT[p]), [], 'новая страница: поставьте подпись (credit или creditLine из /app/core.js) или впишите страницу в «без подписи» с причиной');
+  assert.ok(String(JSON.parse(read('package.json')).author).includes(URL), 'автор записан в package.json');
+});

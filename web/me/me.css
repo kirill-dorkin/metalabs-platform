@@ -369,6 +369,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-note { color: var(--muted); font-size: 12px; line-height: 1.55; }
 /* «Выйти на этом устройстве» (enter.js) — в «Профиле» */
 #meOutSlot .me-out { max-width: none; margin: 0; padding: 4px 0 0; }
+.me-by { text-align: center; } /* подпись разработчика: только в «Профиле», на главной её нет */
 .me-in ~ .me-out { display: none; } /* вне «Профиля» кнопки выхода на странице нет */
 
 @media (max-width: 1023px) { .me-streak-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .me-streak { padding: 0 11px 0 9px; } }

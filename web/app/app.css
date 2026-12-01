@@ -447,6 +447,10 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
 .credit b { color: var(--text); font-weight: 650; }
 .credit svg { width: 15px; height: 15px; flex: none; }
 .credit .ig { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: linear-gradient(45deg, var(--t-warn, #f9ce34), var(--t-bad, #ee2a7b) 55%, var(--t-brand, #6228d7)); color: #fff; }
+/* тихая подпись: обычная строка текста. Размер и цвет названия заданы явно: общее правило темы «жирное в ссылке — 16px» делало его крупнее остального */
+.credit.quiet { display: inline; padding: 0; border: 0; border-radius: 0; background: none; opacity: .8; white-space: normal; }
+.credit.quiet b { font-size: inherit; font-weight: 600; color: inherit; }
+.credit.quiet:hover { opacity: 1; text-decoration: underline; }
 .site-footer { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 22px 16px 28px; flex-wrap: wrap; }
 
 /* ── Тест: панель вопросов слева */

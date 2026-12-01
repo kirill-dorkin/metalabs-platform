@@ -2,6 +2,7 @@
   "name": "metalabs-platform",
   "version": "1.0.0",
   "private": true,
+  "author": "MicroStudio (https://www.instagram.com/microstudio_official/)",
   "description": "MetaLabs: курс, тесты после уроков и итоговые тесты блоков — одна платформа",
   "type": "module",
   "engines": {
