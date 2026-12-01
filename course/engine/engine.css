@@ -3775,6 +3775,7 @@ body.light .tp-code{color:var(--code-ink);border:1px solid var(--line)}
 .tp-meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
 .tp-meter i{display:block;height:100%;border-radius:3px;background:var(--accent);transition:width .6s ease}
 .tp-num{font:600 16px var(--mono);color:var(--muted);text-align:right;white-space:nowrap}
+.tp-up{color:var(--good)} /* рост: быстрее своего прошлого раза (01.12). Зелёный здесь значит «лучше, чем было», а не «лучше других» */
 .tp-st.full{border-color:var(--good)}
 .tp-st.full .tp-meter i{background:var(--good)}
 .tp-st.full .tp-num{color:var(--good)}

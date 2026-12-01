@@ -305,7 +305,7 @@ stage.innerHTML = '<section class="slide …">' + content + '</section>';
 | Перерыв | `breakOpen`, `breakStart`, `breakDraw`, `breakFollow` | таймер на весь экран; идёт по часам, а не по счётчику |
 | Батл группы | `cbDraw`, `cbLoop`, `cbAnswer`, `cbFollow` | у учителя вопрос для проектора, у ученика варианты |
 | Вопросы учеников | `qTick`, `qDraw`, `qClick` | очередь «У меня вопрос» |
-| «Печатаем код» | `typeItems`, `typeMount`, `typePaint`, `typeSendLive`, `typeBoardWatch` | набор кода, ход набора, таблица у учителя |
+| «Печатаем код» | `typeItems`, `typeMount`, `typePaint`, `typeResText`, `typeStatus`, `typeSendLive`, `typeBoardWatch`, `typeBoardHtml` | набор кода, ход набора, таблица у учителя. Итог ученика с точностью (`typeResText`); итог класса и «↑14» у обогнавших себя (`typeBoardHtml`). Обработчик ввода в `typeMount` смотрит новые знаки по одному: «умную» кавычку заменяет обычной, русскую букву на месте не русской не ставит и показывает подсказку про раскладку (`typeStatus`) |
 | Курсор учителя | `cursorSend`, `cursorShow`, `cursorPoll` | у учеников виден курсор учителя |
 | Второй экран | `presInit`, `presSend` | отдельное окно учителя: заметки, кто на уроке, ответы |
 | Проектор | `projectorGo`, `projHelp`, `projectorWatch` | слайды на проектор во весь экран одной кнопкой; если браузер не умеет, инструкция по шагам |

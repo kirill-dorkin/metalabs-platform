@@ -191,7 +191,7 @@ const VERSION = crypto.createHash('sha1').update(JSON.stringify([SCHEMA('X'), MI
 | `self_answers` | свой вариант ученика в режиме «сам», до показа ответа | `room_code`, `student_id`, `lesson_id`, `slide`, `kind`, `item`, `text` |
 | `warmup_picks` | разминка, подобранная под группу | `group_id`, `lesson_id`, `meeting_id` (пусто: черновик), `picks` (JSON), `locked_at` |
 | `typing_results` | «Печатаем код»: итог набора | `room_code`, `lesson_id`, `student_id`, `item`, `code_hash`, `chars`, `total`, `errors`, `ms`, `cpm` (знаков в минуту), `done` |
-| `typing_live` | «Печатаем код»: ход набора на трансляции | `room_code`, `run`, `item`, `name`, `chars`, `total`, `errors`, `cpm`, `done` |
+| `typing_live` | «Печатаем код»: ход набора на трансляции | `room_code`, `run`, `item`, `name`, `chars`, `total`, `errors`, `cpm`, `done`, `prev` (прошлый результат ученика на момент итога; добавлен 01.12 через `MIGRATIONS`) |
 | `class_battles` | батл группы на уроке | `meeting_id`, `items` (JSON), `seconds`, `cur`, `phase`, `shown_at` |
 | `class_battle_answers` | ответы учеников в батле группы | ключ `(battle_id, q, voter)`, `ok`, `ms`, `points` |
 

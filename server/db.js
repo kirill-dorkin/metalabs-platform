@@ -802,6 +802,9 @@ const MIGRATIONS = [
   ['attendance', 'away_at', 'BIGINT'],
   ['attendance', 'away_ms', 'BIGINT NOT NULL DEFAULT 0'],
   ['attendance', 'away_n', 'INTEGER NOT NULL DEFAULT 0'],
+  // «Печатаем код» на трансляции (01.12, server/services/typing.js board): прошлый результат ученика на момент итога —
+  // у преподавателя итог класса «быстрее прошлого раза: 7 из 10» без запроса на каждого ученика раз в две секунды
+  ['typing_live', 'prev', 'INTEGER'],
 ];
 
 // Имена всех таблиц схемы, в порядке создания. По этому списку собирается копия базы (server/services/admin.js):

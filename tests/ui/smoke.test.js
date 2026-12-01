@@ -1608,9 +1608,27 @@ ui('презентация: «Печатаем код» — ученик сам:
   assert.match(await evaluate("document.getElementById('tpStatus').innerText"), /Вставлять нельзя/);
   await typeKeys('\b' + code.split('\n').map((l) => l.trimStart()).join('\n').slice(3)); // без отступов — тоже верно
   assert.ok(await waitFor("/знаков в минуту/.test(document.getElementById('tpRes')?.innerText || '') && /ошибок 1/.test(document.getElementById('tpRes').innerText)"), 'результат: скорость и ошибка, которую исправили');
+  // 01.12 (вернули работу от 30.11): в итоге есть точность — доля верных нажатий; исправленная ошибка тоже нажатие
+  assert.match(await evaluate("document.getElementById('tpRes').innerText"), /точность 9\d%/, 'итог: точность');
   assert.ok(await evaluate("document.querySelector('.tp-dot.done')"), 'первый код отмечен сделанным');
   await tap('[data-action="type-next"]');
   assert.ok(await waitFor("document.querySelectorAll('.tp-dot')[1].classList.contains('now') && document.querySelector('#tpIn').value === ''"), 'следующий код — поле пустое');
+  // 01.12 (вернули работу от 30.11, Кирилл: «доработай как надо, продуманно»): второй код урока — с кавычками и русским словом в строке
+  const flat = (await evaluate('typeItems()[1].code')).split('\n').map((l) => l.trimStart()).join('\n');
+  const q = flat.indexOf('"'), ru = flat.search(/[А-Яа-яЁё]/);
+  assert.ok(q > 0 && ru > q, 'в коде есть кавычка и русская буква в строке: ' + flat);
+  await tap('[data-action="type-start"]');
+  assert.ok(await waitFor("!document.querySelector('#tpIn').readOnly"));
+  await typeKeys(flat.slice(0, q) + '“'); // телефон сам меняет кавычку на «умную»: это не ошибка ученика
+  assert.equal(await evaluate("document.getElementById('tpIn').value.slice(-1)"), '"', '«умная» кавычка принята как обычная');
+  assert.match(await evaluate("document.getElementById('tpStatus').innerText"), /Без ошибок/, 'и ошибкой не посчитана');
+  await typeKeys('ы'); // клавиатура осталась на русском: в коде здесь не русская буква
+  assert.equal(await evaluate("document.getElementById('tpIn').value.length"), q + 1, 'русская буква там, где в коде её нет, не принята');
+  assert.match(await evaluate("document.getElementById('tpStatus').innerText"), /русская раскладка/i, 'подсказка: переключить раскладку');
+  assert.equal(await evaluate('TYPE.errors'), 0, 'это не ошибка набора: точность не падает');
+  await typeKeys(flat.slice(q + 1)); // дальше в строке русское слово: там, где оно в коде, русские буквы принимаются
+  assert.ok(await waitFor("/знаков в минуту/.test(document.getElementById('tpRes')?.innerText || '')"), 'код с русским словом набран до конца');
+  assert.match(await evaluate("document.getElementById('tpRes').innerText"), /точность 100%, без ошибок/, 'итог без ошибок: точность 100%');
   assert.deepEqual(errors(), []);
 });
 
@@ -1632,6 +1650,14 @@ ui('презентация: «Печатаем код» у преподават�
   assert.ok(await evaluate('!!state().tyRun && state().tySec[0] === ' + (sec + 30)), 'запуск и время уходят ученикам в состоянии слайда');
   await tap('[data-action="type-stop"]');
   assert.ok(await waitFor("/Время вышло/.test(document.querySelector('.tp-bar').textContent) && document.querySelector('[data-action=\"type-again\"]')"), '«Закончить» — «Время вышло», «Ещё раз»');
+  // 01.12 (вернули работу от 30.11): доска преподавателя показывает итог класса — точность и рост, без мест. Данные доски даёт
+  // сервер (tests/lesson/typing.test.js), здесь проверяется только то, как они нарисованы
+  const board = await evaluate(`(() => { const st = state(); TYPE.board = { key: (st.tyi || 0) + ':' + (st.tyRun || ''), data: { done: 2, typing: 0, cpm: 74, acc: 95, better: 1, compared: 2, students: [
+    { name: 'Асанова Алина', chars: 60, of: 60, errors: 1, cpm: 80, done: true, started: true, acc: 98, prev: 60 },
+    { name: 'Беков Тимур', chars: 60, of: 60, errors: 5, cpm: 68, done: true, started: true, acc: 92, prev: 70 }] } };
+    const d = document.createElement('div'); d.innerHTML = typeBoardHtml(st); return JSON.stringify({ sum: d.querySelector('.tp-sum').textContent, ups: [...d.querySelectorAll('.tp-st')].map((x) => x.querySelector('.tp-up')?.textContent || '') }); })()`);
+  assert.match(JSON.parse(board).sum, /Закончили 2 из 2 · в среднем 74 зн\/мин · точность 95% · быстрее прошлого раза: 1 из 2/, 'итог класса одной строкой');
+  assert.deepEqual(JSON.parse(board).ups, ['↑20', ''], 'рост виден только у того, кто напечатал быстрее своего прошлого раза');
   assert.deepEqual(errors(), []);
 });
 
@@ -1660,6 +1686,7 @@ ui('«Печатаем код» на трансляции: время от пр�
   assert.ok(me && me.started && me.chars === 5 && !me.done, 'ход ученика дошёл до доски: ' + JSON.stringify(me));
   await push({ tyi: 0, tySec: { 0: 90 }, tyRun: 'rui1', tyAt: Date.now(), tyStop: 'rui1' });
   assert.ok(await waitFor("/знаков в минуту|Время вышло/.test(document.getElementById('tpRes')?.innerText || '')"), '«Закончить» — у ученика итог');
+  assert.match(await evaluate("document.getElementById('tpRes').innerText"), /точность \d+%/, 'в итоге ученика на трансляции есть точность');
   for (let k = 0; k < 20 && !(me && me.done); k++) { await sleep(300); me = (await call('GET', `/api/live/${seed.code}/typing/board?item=0&run=rui1`)).students.find((x) => x.name.startsWith('Асанова')); }
   assert.ok(me.done, 'на доске — закончил');
   // доска у преподавателя: та же трансляция с его стороны
