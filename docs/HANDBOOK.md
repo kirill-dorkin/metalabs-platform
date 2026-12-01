@@ -17,7 +17,7 @@
 
 | Что | Где | Публикация |
 |---|---|---|
-| **Платформа** (курс + тесты уроков + итоговые тесты + кабинет) | `~/metalabs-platform`, GitHub `kirill-dorkin/metalabs-platform` (private) | push в `main` → Vercel-проект `metalabs-platform` (команда `bhvgfs-projects`) выкладывает сам → https://metalabs-platform.vercel.app |
+| **Платформа** (курс + тесты уроков + итоговые тесты + кабинет) | `~/metalabs-platform`, GitHub `kirill-dorkin/metalabs-platform` (private) | push в `main` → Vercel-проект `metalabs-platform` (в панели Vercel команда `dorkin-projects`; в адресах пробных сборок в `scripts/preview.sh` записано `bhvgfs-projects`) выкладывает сам → https://metalabs-platform.vercel.app |
 | Старый курс | `~/metalabs-course` (git только локально) | https://metalabs-course.vercel.app — **не трогать** |
 | Старые тесты уроков | `~/metalabs-course/ml-quiz` | https://metalabs-quiz.vercel.app — **не трогать** |
 | Старый итоговый тест блока 1 | `~/ml-program`, GitHub `kirill-dorkin/ml-program` | https://ml-program.vercel.app — **не трогать** |
