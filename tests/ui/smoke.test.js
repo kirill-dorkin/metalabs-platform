@@ -72,9 +72,12 @@ before(async () => {
   const port = 9400 + Math.floor(Math.random() * 400);
   chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', `--remote-debugging-port=${port}`, `--user-data-dir=${path.join(TMP, 'chrome')}`, 'about:blank'], { stdio: 'ignore' });
   let page;
-  for (let i = 0; i < 60 && !page; i++) {
+  // 01.12: на машине GitHub Chrome однажды не успел подняться за 12 секунд — и все 97 тестов упали разом с «Cannot read properties
+  // of undefined (reading 'webSocketDebuggerUrl')». Ждём до минуты и говорим причину прямо
+  for (let i = 0; i < 300 && !page; i++) {
     try { page = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json(); } catch { await sleep(200); }
   }
+  assert.ok(page && page.webSocketDebuggerUrl, 'Chrome не ответил на порту отладки за минуту: тесты интерфейса не запускались, это не ошибка страниц');
   ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((r) => ws.addEventListener('open', r, { once: true }));
   ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.id && waiters.has(m.id)) { waiters.get(m.id)(m); waiters.delete(m.id); } else if (m.method) events.push(m); });
