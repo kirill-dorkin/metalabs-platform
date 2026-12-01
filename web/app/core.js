@@ -353,11 +353,13 @@ export function fmtLeft(ms) {
 
 export const IG_URL = 'https://www.instagram.com/microstudio_official/';
 // Подпись разработчика со ссылкой на Instagram
-export const credit = () => `<a class="credit" href="${IG_URL}" target="_blank" rel="noopener" title="MicroStudio в Instagram"><span class="ig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg></span><span>Сайт разработан <b>MicroStudio</b></span></a>`;
+// значок Instagram контуром, цветом текста: в плашке на цветной плитке, в тихой подписи рядом со словами
+const IG_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg>';
+export const credit = () => `<a class="credit" href="${IG_URL}" target="_blank" rel="noopener" title="MicroStudio в Instagram"><span class="ig">${IG_ICON}</span><span>Сайт разработан <b>MicroStudio</b></span></a>`;
 
 // Тихая подпись одной строкой, без плашки (01.12, Кирилл: «водяной знак… конечно не навязчиво», согласовано с компанией):
 // кабинеты, вход, программа. Адрес и название — только здесь (IG_URL); где подпись обязана стоять, проверяет tests/platform.test.js
-export const creditLine = () => `<a class="credit quiet" href="${IG_URL}" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a>`;
+export const creditLine = () => `<a class="credit quiet" href="${IG_URL}" target="_blank" rel="noopener" title="MicroStudio в Instagram">${IG_ICON}Разработано <b>MicroStudio</b></a>`;
 
 // Код в вопросе теста урока — без шапки окна
 export const codeBlock = (code, lang) => `<pre class="qz-code"><code>${highlight(code, lang)}</code></pre>`;

@@ -450,6 +450,7 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
 /* тихая подпись: обычная строка текста. Размер и цвет названия заданы явно: общее правило темы «жирное в ссылке — 16px» делало его крупнее остального */
 .credit.quiet { display: inline; padding: 0; border: 0; border-radius: 0; background: none; opacity: .8; white-space: normal; }
 .credit.quiet b { font-size: inherit; font-weight: 600; color: inherit; }
+.credit.quiet svg { width: 13px; height: 13px; margin-right: 5px; vertical-align: -2px; stroke-width: 2; } /* значок Instagram: с высоту строчной буквы, тем же цветом */
 .credit.quiet:hover { opacity: 1; text-decoration: underline; }
 .site-footer { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 22px 16px 28px; flex-wrap: wrap; }
 
