@@ -28,6 +28,15 @@ test('выкладка из рабочей копии: проверяется е
   assert.match(out, /STATUS\.md/, 'отказ: в коммитах этой копии код без STATUS.md');
   const viaCd = run('guard-push.mjs', { cwd: ROOT, tool_input: { command: `cd ${work} && git push origin HEAD:main` } }, { GUARD_STATE: 'success', GUARD_NOW: night });
   assert.match(viaCd, /STATUS\.md/, '«cd папка && git push» — проверяется та папка');
+  // 01.12: у выкладки кода должна быть запись в журнале работ (docs/journal/), иначе «логи всего, что делаем» держатся на памяти
+  const push = () => run('guard-push.mjs', { cwd: work, tool_input: { command: 'git push origin HEAD:main' } }, { GUARD_STATE: 'success', GUARD_NOW: night });
+  fs.writeFileSync(path.join(work, 'docs', 'STATUS.md'), '2'); g('commit', '-qam', 'STATUS без журнала');
+  assert.match(push(), /журнале работ/, 'отказ: код и STATUS есть, записи в журнале нет');
+  fs.mkdirSync(path.join(work, 'docs', 'journal')); fs.writeFileSync(path.join(work, 'docs', 'journal', 'README.md'), 'правила');
+  g('add', '-A'); g('commit', '-qm', 'только правила журнала');
+  assert.match(push(), /журнале работ/, 'правила журнала — не запись');
+  fs.writeFileSync(path.join(work, 'docs', 'journal', '2026-12-01-proba.md'), '# проба'); g('add', '-A'); g('commit', '-qm', 'запись журнала');
+  assert.equal(push(), '', 'код, STATUS и запись журнала — выкладка проходит');
   fs.rmSync(tmp, { recursive: true, force: true });
   void git;
 });
@@ -44,5 +53,6 @@ test('во время урока: команда «git push … main» оста�
 test('сводка в начале сессии: «Ждёт Кирилла» и «Известные проблемы» помещаются', () => {
   const out = JSON.parse(run('session-brief.mjs', {})).hookSpecificOutput.additionalContext;
   assert.ok(out.length <= 9500);
-  for (const h of ['## Сейчас в работе', '## Ждёт Кирилла', '## Известные проблемы']) assert.ok(out.includes(h), h);
+  for (const h of ['## Сейчас в работе', '## Ждёт Кирилла', '## Известные проблемы', '## Последние записи журнала работ']) assert.ok(out.includes(h), h);
+  assert.match(out, /Ветка: /, 'ветка и несохранённое не обрезаны пределом');
 });

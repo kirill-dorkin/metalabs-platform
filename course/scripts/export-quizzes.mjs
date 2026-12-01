@@ -1,5 +1,6 @@
-// Собирает тесты уроков (track/NN/quiz.json) в один банк для приложения ml-quiz.
-//   node scripts/export-quizzes.mjs [путь к bank/quizzes.json]
+// Собирает тесты уроков (track/NN/quiz.json) в один банк. Платформа вызывает его при сборке (scripts/build-site.mjs)
+// со своим путём: engine/banks/lessons.json. Путь по умолчанию остался от старого сайта ml-quiz.
+//   node scripts/export-quizzes.mjs [путь к банку]
 // Слайд в вопросе — номер, id, метка (s.tag) или раздел слайда: id надёжнее всего, если слайды переставят.
 import fs from 'node:fs';
 import path from 'node:path';

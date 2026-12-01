@@ -305,7 +305,7 @@
 | GET `/lessons` | `lesson.lessons()` | уроки с тестами |
 | GET `/groups-board` | `sessions.prepareRooms`, `program.program`, `analytics.overview`, `lesson.overview`, `live.rooms` | «Сегодня» и «Группы» одним запросом. Заодно сами создаются ссылки ближайших уроков |
 | GET `/lessons/:track/:n/bank` | `lesson.lessonBank` | вопросы теста урока |
-| GET `/lessons/:track/:n/results`, `results.csv` | `lesson.lessonResults`, `lesson.lessonCsv` | результаты теста, в том числе таблицей |
+| GET `/lessons/:track/:n/results`, `/lessons/:track/:n/results.csv` | `lesson.lessonResults`, `lesson.lessonCsv` | результаты теста, в том числе таблицей |
 | GET, DELETE `/lesson-attempts/:id` | `lesson.attemptDetail`, `lesson.deleteAttempt` | одна попытка |
 | GET, POST `/reviews`, GET `/reviews/:rid` | `lesson.reviewsList`, `createReview`, `reviewView` | «возврат» к прошлым темам |
 | GET `/lessons/:track/:n/prep` | `prep.forGroup` | кто подготовился к уроку |
@@ -329,7 +329,7 @@
 | PUT `/groups/:id/teacher` | рук. | `groups.setTeacher` | назначить учителя |
 | PUT `/groups/:id/schedule` | рук. | `groups.setSchedule` | расписание пар |
 | GET `/groups/:id/sessions` | | `sessions.plan`, `sessions.changes` | занятия на две недели |
-| POST `/groups/:id/sessions/:slot/cancel`, `move`, `restore` | | `sessions.cancel`, `move`, `restore` | отменить, перенести, вернуть пару |
+| POST `/groups/:id/sessions/:slot/cancel`, `/groups/:id/sessions/:slot/move`, `/groups/:id/sessions/:slot/restore` | | `sessions.cancel`, `move`, `restore` | отменить, перенести, вернуть пару |
 | GET, POST `/groups/:id/program` | | `program.program`, `setPosition`, `setTrack`, `markDone`, `setStretch` | программа группы и её правка |
 | POST `/groups/:id/lessons/:track/:n/continue` | | `program.markContinue` | «Не закончили, продолжим» |
 | GET, POST `/groups/:id/lessons/:track/:n/recording` | | `recordings.list`, `others`, `markNone`, `borrow`, `setPart` | запись урока |
@@ -337,7 +337,7 @@
 | GET `/groups/:id/profile`, POST `/groups/:id/notes` | | `profile.groupProfile`, `profile.addNote` | профиль группы и заметки |
 | GET `/groups/:id/practice` | | `practice.groupView` | автопроверка практики |
 | GET `/groups/:id/skills` | | `skills.groupSkills` | навыки группы |
-| GET, POST `/groups/:id/invites`, GET `/invites/queue` | | `enroll.list`, `create`, `queue` | анкеты: ссылки и очередь для помощника рассылки |
+| GET, POST `/groups/:id/invites`, GET `/groups/:id/invites/queue` | | `enroll.list`, `create`, `queue` | анкеты: ссылки и очередь для помощника рассылки |
 | GET `/groups/:id/anketa.csv` | | `enroll.csv` | всё из анкет таблицей |
 | GET `/groups/:id/merge-preview` | | `merges.preview` | что будет при объединении |
 | POST `/groups/:id/merge`, `/merges/:mid/undo` | рук. | `merges.merge`, `merges.undo` | объединить и отменить |
@@ -355,7 +355,7 @@
 | GET `/groups/:id/kit/deck/:track/:file` | `learn.deckScript` | презентация под группу |
 | GET `/groups/:id/kit/exam/:exam` | `learn.examPlan` | состав тестирования |
 | GET, PUT `/groups/:id/kit/extras/:track/:n` | `learn.groupExtras`, `setGroupExtras` | дополнительные навыки группы в уроке |
-| GET `/groups/:id/kit/review/:exam`, `review-deck/:file` | `learn.reviewPlan`, `reviewDeckScript` | урок повторения и его презентация |
+| GET `/groups/:id/kit/review/:exam`, `/groups/:id/kit/review-deck/:file` | `learn.reviewPlan`, `reviewDeckScript` | урок повторения и его презентация |
 
 **Ученики**
 
@@ -368,7 +368,7 @@
 | POST `/students/:id/report-link` | `summary.reportLink` | личная ссылка (`renew`: новая, старая перестаёт работать) |
 | GET `/students-all` | `attendance.groupAttendance`, `studentsTable`, `analytics.groupAnalytics` | «Ученики» одним запросом по всем группам |
 | GET `/feedback` | `groups.feedback` | зачем пришли и почему ушли |
-| POST, DELETE `/invites/:token/…` | `enroll.mark`, `enroll.revoke` | отметить «отправил», убрать ссылку анкеты |
+| POST `/invites/:token/sent`, DELETE `/invites/:token` | `enroll.mark`, `enroll.revoke` | отметить «отправил», убрать ссылку анкеты |
 | POST `/meetings/:id/mark` | `attendance.mark` | ручная отметка посещаемости |
 | POST `/meetings/:id/class-net` | `attendance.confirmClassNet` | «Да, это Wi-Fi класса» |
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Хук Claude Code (SessionStart): в начало каждой сессии — docs/STATUS.md и текущая ветка/незакоммиченное.
+// Хук Claude Code (SessionStart): в начало каждой сессии — docs/STATUS.md, последние записи журнала работ и текущая ветка/незакоммиченное.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -24,6 +24,13 @@ function block(name, budget, show) {
   if (out.length < all.length) out.push(`… ещё ${all.length - out.length} — в docs/STATUS.md`);
   return `## ${name} (${all.length})\n${out.join('\n')}`;
 }
-const text = ['Состояние проекта (docs/STATUS.md; здесь — по строке на пункт, полностью — в файле). Сверяйся с ним, а не с памятью:',
-  block('Известные проблемы', 3200, (l) => cut(l, 240)), block('Сейчас в работе', 2600, title), block('Ждёт Кирилла', 2400, title), git].join('\n\n');
+// 01.12: последние записи журнала работ — что делали до этой сессии (по файлам, не по памяти)
+let journal = '';
+try {
+  const dir = path.join(ROOT, 'docs', 'journal');
+  const last = fs.readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}.*\.md$/.test(f)).sort().slice(-5).reverse();
+  journal = '## Последние записи журнала работ (docs/journal/)\n' + last.map((f) => '- ' + cut((/^# (.+)$/m.exec(fs.readFileSync(path.join(dir, f), 'utf8')) || [, f])[1], 140) + ' → ' + f).join('\n');
+} catch { /* журнала ещё нет */ }
+const text = ['Состояние проекта (docs/STATUS.md; здесь — по строке на пункт, полностью — в файле). Сверяйся с ним, а не с памятью. Как устроен код: docs/code/ (разбор по главам, указатель docs/code/files.md). Карта всех документов: docs/README.md.',
+  block('Известные проблемы', 4200, (l) => cut(l, 200)), block('Сейчас в работе', 1500, title), block('Ждёт Кирилла', 2200, title), journal, git].filter(Boolean).join('\n\n');
 process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: text.slice(0, LIMIT) } }));

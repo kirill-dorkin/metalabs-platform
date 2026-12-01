@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// Хук Claude Code (PreToolUse, Bash): перед выкладкой в main — три проверки. Не прошло — команда не выполняется, причина видна.
+// Хук Claude Code (PreToolUse, Bash): перед выкладкой в main — четыре проверки. Не прошло — команда не выполняется, причина видна.
 //  1) не во время урока (docs/schedule.json; разрешение Кирилла — ALLOW_LESSON_DEPLOY=1 в начале команды);
 //  2) у выкладываемого коммита на GitHub статус success (preview Vercel собрался);
-//  3) код поменялся — docs/STATUS.md обновлён в тех же коммитах.
+//  3) код поменялся — docs/STATUS.md обновлён в тех же коммитах;
+//  4) код поменялся — в тех же коммитах есть запись журнала работ docs/journal/ГГГГ-ММ-ДД-….md.
 // Запуск вручную: echo '{"tool_input":{"command":"git push origin main"}}' | node scripts/guard-push.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -57,4 +58,7 @@ if (state !== 'success') deny(`У коммита ${head.slice(0, 8)} стату�
 // 3) STATUS.md
 const code = files.filter((f) => /^(server|web|engine|course\/engine|scripts)\//.test(f));
 if (code.length && !files.includes('docs/STATUS.md')) deny(`Меняется код (${code.slice(0, 4).join(', ')}${code.length > 4 ? '…' : ''}), а docs/STATUS.md — нет. Запишите, что сделано и как проверено (на уроке или только тестами), и закоммитьте.`);
+
+// 4) журнал работ (01.12, Кирилл: «чтобы впредь велись логи всего, что делаем»): запись — отдельный файл, чтобы две сессии не правили одни строки
+if (code.length && !files.some((f) => /^docs\/journal\/\d{4}-\d{2}-\d{2}[^/]*\.md$/.test(f))) deny('Меняется код, а записи в журнале работ нет. Добавьте файл docs/journal/ГГГГ-ММ-ДД-что-сделано.md (образец и правила: docs/journal/README.md) и закоммитьте.');
 process.exit(0);

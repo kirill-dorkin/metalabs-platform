@@ -318,7 +318,7 @@ export async function identify(group, { device, pin }, ip, now = Date.now()) {
     throw new HttpError(401, 'Введите свой код ученика — его выдаёт преподаватель', { field: 'pin', needCode: true });
   }
   const code = String(pin).replace(/\D/g, '');
-  // подбор: считаются только неверные коды — 8 с устройства и 30 с адреса за 15 минут, дальше вход по коду закрыт
+  // подбор: считаются только неверные коды — 8 с устройства и 120 с адреса (PIN_TRIES, PIN_TRIES_IP) за 15 минут, дальше вход по коду закрыт
   const kDev = `pin:${group.id}:${dev}`, kIp = `pin:${group.id}:ip:${ip || 'x'}`;
   const tooMany = () => new HttpError(429, 'Слишком много неверных кодов. Подождите 15 минут или спросите код у преподавателя.', { field: 'pin' });
   if ((await exhausted(kDev, PIN_TRIES, PIN_WINDOW, now)) || (await exhausted(kIp, PIN_TRIES_IP, PIN_WINDOW, now))) throw tooMany();

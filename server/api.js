@@ -1,8 +1,10 @@
-// API платформы — один роутер на всё:
+// API платформы — все адреса сервера в одном файле; логики здесь нет, она в server/services/*.
 //   /api/lesson/…   ученик: тест после урока
 //   /api/exam/…     ученик: итоговый тест блока (вход по коду)
 //   /api/teacher/…  кабинет преподавателя (один вход на всё)
 //   /api/live/…     трансляция урока: преподаватель ведёт, ученики следуют
+//   и ещё: /api/crm/v1, /api/app/v1, /api/manager, /api/me, /api/enter, /api/anketa, /api/practice, /api/slides, /api/kit, /api/free, /api/cron
+// Каждый адрес с защитой и сервисом: docs/code/04-marshruty.md (новый адрес без строки там не пройдёт tests/docs.test.js)
 import express from 'express';
 import * as lesson from './services/lesson.js';
 import * as exam from './services/exam.js';

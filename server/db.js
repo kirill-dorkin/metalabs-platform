@@ -1,5 +1,7 @@
 // Одна база платформы. Без DATABASE_URL — локальный файл SQLite (встроенный node:sqlite).
 // С DATABASE_URL (postgres://…) — PostgreSQL (Neon на Vercel).
+// Ниже названы главные таблицы, не все. Каждая таблица с объяснением: docs/code/02-baza.md, раздел 2.7
+// (новая таблица без строки там не пройдёт tests/docs.test.js).
 //   quiz_attempts              — тесты после уроков (каждая попытка — строка)
 //   quiz_reviews               — наборы «возврата» к прошлым темам
 //   exam_sessions, exam_attempts — итоговые тесты блоков (сессия по коду и попытки в ней)

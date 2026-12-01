@@ -19,7 +19,7 @@
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/guard-push.mjs\"",
             "timeout": 60,
-            "statusMessage": "Проверка перед выкладкой: урок, preview, STATUS.md"
+            "statusMessage": "Проверка перед выкладкой: урок, preview, STATUS.md, журнал"
           }
         ]
       }

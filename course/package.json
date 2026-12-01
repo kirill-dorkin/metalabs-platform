@@ -1,8 +1,7 @@
 {
   "name": "metalabs-course",
   "version": "1.0.0",
-  "description": "Презентации, практика, домашние задания и шпаргалки: JavaScript → TypeScript → React → Node.js → NestJS. Главная страница — `index.html` (карта курса из `course.js`).",
-  "main": "course.js",
+  "description": "Уроки курса MetaLabs: презентации, практика, домашние задания. Зависимости нужны только проверке решений (scripts/verify.mjs).",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },
