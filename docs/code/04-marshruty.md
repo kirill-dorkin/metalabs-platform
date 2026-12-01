@@ -1,0 +1,427 @@
+# 4. Все адреса сервера: `server/api.js`
+
+Один файл на 790 строк. В нём **нет логики**: только «какой адрес → какая защита → какая функция сервиса».
+Логика живёт в `server/services/*` (главы 5–8). Это главное правило устройства сервера: маршрут тонкий, сервис толстый.
+
+Всего 231 маршрут. Они собраны в восемь роутеров (роутер это группа маршрутов с общим началом адреса) и ещё 44 маршрута висят прямо на главном.
+
+| Роутер в коде | Начало адреса | Маршрутов | Кто пользуется |
+|---|---|---|---|
+| `L` | `/api/lesson` | 7 | ученик: тест урока |
+| `E` | `/api/exam` | 8 | ученик: итоговый тест |
+| `LV` | `/api/live` | 51 | урок: трансляция, посещаемость, голосования |
+| `C` | `/api/crm/v1` | 7 | CRM компании |
+| `A` | `/api/app/v1` | 3 | приложение: вход |
+| `M` | `/api/manager` | 8 | кабинет менеджера |
+| `T` | `/api/teacher` | 103 | кабинет учителя |
+| `api` | `/api` | 44 | кабинет ученика, анкета, слайды, практика, служебное |
+
+Обозначения в таблицах ниже. **Защита**: «учитель» значит `requireTeacher`; «рук.» значит ещё и `requireRole('head', 'owner')`;
+«база N» значит счётчик в базе, N запросов в минуту с адреса; «память N» значит простой счётчик в памяти.
+
+## 4.1. Начало файла: помощники
+
+| Что | Зачем |
+|---|---|
+| `safeFileName(s)` | имя файла для скачивания: убирает знаки, запрещённые в именах файлов, пробелы меняет на `_`, режет до 80 знаков |
+| `lessonId(req)` | из адреса `/…/:track/:n` собирает номер урока вида `js/20` |
+| `OWNER_SQL` | для шести видов записей (ученик, занятие, анкета, тестирование, попытка теста урока, попытка итогового) запрос «какой группе это принадлежит». Нужно для области учителя (глава 3.7) |
+| `slidesProbe()` | проверка для `/api/health`: видит ли сервер файлы уроков и умеет ли вырезать ответы. Берёт урок `js/20` без ответов и ищет в нём `correct: -1` |
+
+## 4.2. Общие посредники (выполняются для каждого запроса, по порядку)
+
+| № | Что делает | Подробности |
+|---|---|---|
+| 1 | **Счёт запросов к базе** | подменяет `res.json`: перед ответом ставит заголовок `Server-Timing` («сколько запросов к базе и сколько миллисекунд»). Там же ко всякому отказу дописывает поле `code` (`not_found`, `rate_limited` и т. д.) для приложений. Одно место на все маршруты |
+| 2 | **Чужие адреса (CORS)** | по умолчанию браузер не даёт странице с одного сайта читать ответы другого. Если в `CORS_ORIGINS` перечислены адреса, им это разрешается. `Allow-Credentials` не ставится: cookie с чужих адресов не принимаются, там вход только ключом устройства. Предварительный запрос браузера (`OPTIONS`) получает ответ 204 |
+| 3 | **Версия приложения** | если приложение прислало `X-App-Platform` и `X-App-Version` старее минимума, ответ 426 «Обновите приложение». Сборку из магазина исправить нельзя, поэтому сервер умеет от неё отказаться |
+| 4 | `express.json({ limit: '400kb' })` | разбирает тело запроса из JSON. Больше 400 КБ: ошибка 413 |
+| 5 | `Cache-Control: no-store` | ответы сервера по умолчанию не кешируются. Отдельные маршруты это переопределяют |
+| 6 | `kitExamsReady()` | до первого запроса тестирования курса становятся «банками» страницы теста (глава 7) |
+
+В конце файла стоят ещё два: «не найдено» (404 для любого неизвестного адреса) и общий обработчик ошибок `errorHandler` (глава 1.8).
+
+## 4.3. `/api/lesson`: тест урока (ученик)
+
+Сервис: `server/services/lesson.js`.
+
+| Метод и адрес | Защита | Функция | Что делает |
+|---|---|---|---|
+| GET `/lessons` | | `lesson.lessons()` | список уроков, у которых есть тест |
+| GET `/info` | | `lesson.testInfo(id, g, device)` | сведения о тесте перед началом |
+| POST `/start` | база 200 | `lesson.start(body, ip)` | начать попытку, получить ключ попытки |
+| POST `/retake` | база 200 | `lesson.retake(token)` | пройти ещё раз |
+| GET `/state` | ключ попытки | `lesson.studentState(token)` | где я остановился |
+| PUT `/answer` | ключ попытки | `lesson.saveAnswer(token, body)` | сохранить ответ |
+| POST `/finish` | ключ попытки | `lesson.finish(token)` | закончить и получить результат |
+
+## 4.4. `/api/exam`: итоговый тест (ученик)
+
+Сервис: `server/services/exam.js`.
+
+| Метод и адрес | Защита | Функция | Что делает |
+|---|---|---|---|
+| POST `/check-code` | считаются только **неверные** коды: 25 в минуту с адреса | `exam.checkCode(code, device)` | проверить код тестирования |
+| POST `/join` | база 200 | `exam.join(...)` | войти в тестирование: получить ключ попытки |
+| GET `/state` | ключ попытки | `exam.studentState(token)` | состояние попытки |
+| POST `/start` | ключ попытки | `exam.startAttempt(token)` | запустить таймер |
+| PUT `/answers` | ключ попытки | `exam.saveAnswers(token, body)` | сохранить ответы |
+| POST `/run` | ключ попытки | `exam.runCode(token, body)` | «▶ Запустить» код в песочнице |
+| POST `/event` | ключ попытки | `exam.logEvent(token, body)` | записать событие: ушёл со страницы, вставил текст |
+| POST `/finish` | ключ попытки | `exam.saveAnswers` и `exam.finishByStudent` | сохранить последние ответы и закончить |
+
+Про `/check-code`: верный код весь класс вводит без ограничений. Растёт только счёт неверных (`dbExhausted` до проверки, `dbHit` после ошибки 404 или 400).
+
+## 4.5. `/api/live`: урок
+
+Самый большой набор: всё, что происходит во время урока. Сервисы: `live.js` (трансляция), `attendance.js` (посещаемость),
+`polls.js`, `questions.js`, `typing.js`, `classbattle.js`, `prep.js`, `recordings.js`, `practice.js`.
+
+В адресах `:code` это код ссылки группы (8 знаков из `?live=`).
+
+**Трансляция (учитель ведёт)**
+
+| Метод и адрес | Защита | Функция | Что делает |
+|---|---|---|---|
+| POST `/start` | учитель | `live.start(lesson, state)` | трансляция без группы |
+| POST `/create` | учитель | `program.assertLink`, `program.isPassed`, `live.create(...)` | создать ссылку урока для группы. Только по программе группы; пройденный урок сразу в режиме «сам» |
+| GET `/rooms` | учитель | `live.rooms(lesson)` | ссылки этого урока |
+| POST `/:code/go` | учитель | `program.assertTeach`, `live.go`, `attendance.teacherStart`, `warmup.lock`, `pace.log` | «Вести урок»: начать объяснение. Занятие группы началось, разминка закреплена, пошёл счёт времени по слайдам |
+| PUT `/:code` | учитель | `live.push`, `attendance.teacherSeen`, `pace.log` | учитель переключил слайд или шаг |
+| POST `/:code/mode` | учитель | `live.setMode`, `attendance.practiceStart` | сменить режим. `free` значит «Отпустить на практику»: конец обязательной части |
+| POST `/:code/stop` | учитель | `live.stop`, `attendance.teacherStop` | «Завершить» |
+| POST `/:code/alive` | учитель | `attendance.teacherSeen` | пульт раз в минуту: «я здесь». Ответ говорит, идёт ли занятие |
+| POST `/:code/token-teacher` | учитель | `live.ablyTokenRequest(code, 'teacher')` | пропуск в канал Ably для пульта |
+| POST, GET `/:code/cursor` | только без Ably; POST учитель | в памяти | курсор учителя для локального просмотра. На сайте курсор идёт через Ably, эти адреса отвечают 404 |
+
+**Трансляция (ученик следует)**
+
+| Метод и адрес | Защита | Функция | Что делает |
+|---|---|---|---|
+| GET `/:code` | | `live.view(code)` | что сейчас на экране учителя. Ответ кешируется на 2 секунды |
+| GET `/:code/token` | | `live.ablyTokenRequest(code, 'student', cid)` | пропуск в канал Ably только на чтение |
+| GET `/:code/recording` | | `recordings.forRoom(code)` | запись урока, если учитель её добавил |
+
+Про кеш у `GET /:code`. Заголовки `s-maxage=2` и `Vercel-CDN-Cache-Control: max-age=2` говорят сети доставки: «этот ответ можно отдавать всем 2 секунды, не спрашивая сервер».
+Сорок учеников опрашивают адрес раз в секунду, а до сервера доходит примерно один запрос в секунду на класс.
+
+**Посещаемость**
+
+| Метод и адрес | Защита | Функция | Что делает |
+|---|---|---|---|
+| GET `/:code/who` | | `attendance.who(code, device)` | кто я: знакомо ли устройство, нужна ли отметка |
+| POST `/:code/beat` | память 600 | `attendance.beat(...)` | «я здесь» раз в 30 секунд |
+| POST `/:code/checkin` | база 120 | `attendance.checkin(...)` | отметка «в классе» по QR или коду |
+| POST `/:code/check2` | учитель | `attendance.startCheck2(code)` | вторая отметка в середине пары |
+| GET `/:code/checkin-qr` | учитель | `attendance.checkinQr(code, адрес сайта)` | QR для экрана учителя, меняется каждые 30 секунд |
+| GET `/:code/guest-qr` | учитель | `attendance.guestQr(...)` | QR «Для гостей» |
+| POST `/:code/guest` | база 40 | `attendance.guest(code, body)` | «я гость»: имя и телефон |
+| POST `/:code/place` | учитель | `attendance.setClassPlace(code, body)` | точка класса по ноутбуку учителя |
+| POST `/:code/locate` | база 120 | `attendance.locate(...)` | ученик подтверждает «в классе» местоположением |
+| POST `/:code/excuse` | база 10 | `attendance.excuse(...)` | «не смогу быть» |
+| POST `/:code/forget` | база 10 | `attendance.forgetDevice(code, device)` | «это не я»: отвязать устройство |
+| POST `/:code/away` | база 120 | `attendance.away(...)` | «Отойти» и «Вернулся» |
+| POST `/:code/self-answer` | память 300 | `attendance.selfAnswer(code, body)` | свой вариант в режиме «сам» |
+| GET `/:code/attendance` | учитель | `attendance.meetingOf`, `attendance.lessonMeetings` | второй экран учителя: кто в классе, кто онлайн, кто опоздал |
+
+**Голосования, вопросы, набор кода, батл**
+
+| Метод и адрес | Защита | Функция | Что делает |
+|---|---|---|---|
+| POST `/:code/poll/start` | учитель | `polls.start` | начать голосование на слайде |
+| GET `/:code/poll` | учитель | `polls.status` | сколько ответили (`peek=1`: подсмотреть, не закрывая) |
+| POST `/:code/poll/extend` | учитель | `polls.extend` | плюс 15 секунд |
+| POST `/:code/poll/close` | учитель | `polls.close` | закрыть и показать итог |
+| POST `/:code/poll/answer` | память 300 | `polls.answer` | ответ ученика |
+| GET `/:code/poll/mine` | | `polls.mine` | мой ответ на этом слайде |
+| GET `/:code/poll/my` | | `pollstats.myPolls` | «Мои ответы» за занятие |
+| POST `/:code/question` | база 120 | `questions.ask` | «У меня вопрос» |
+| POST `/:code/question/mine` | память 900 | `questions.mine` | что с моим вопросом |
+| POST `/:code/question/cancel` | память 120 | `questions.cancel` | отменить вопрос |
+| GET `/:code/questions` | учитель | `questions.list` | очередь вопросов |
+| POST `/:code/questions/:id` | учитель | `questions.setStatus` | «Слушаю», «Ответил» |
+| POST `/:code/typing` | база 120 | `typing.save` | «Печатаем код»: итог набора |
+| GET `/:code/typing` | учитель | `typing.count` | сколько учеников напечатали |
+| POST `/:code/typing/live` | память 2400 | `typing.progress` | ход набора, раз в 2 секунды |
+| GET `/:code/typing/board` | учитель | `typing.board` | таблица хода учеников |
+| POST `/:code/battle` | учитель | `classbattle.control` | батл группы: начать, дальше, итог |
+| GET `/:code/battle` | память 1200 | `classbattle.state` | что сейчас в батле |
+| POST `/:code/battle/answer` | память 600 | `classbattle.answer` | ответ с телефона |
+| POST `/:code/gitsim` | база 300 | `gitsim.saveByLesson` | тренажёр Git: сохранить ход |
+| GET, POST `/:code/prep` | POST: память 120 | `prep.mine`, `prep.confirm` | подготовка к уроку: список и «Всё готово» |
+| GET `/:code/practice` | учитель | `practice.groupView` | живая таблица автопроверки практики |
+
+**`kitDeckFor(req, room)`**: помощник внутри роутера. Если учитель запускает урок из презентации, собранной движком курса (в теле запроса есть `kit`),
+презентация собирается под эту группу и сохраняется в комнате (`live.setDeck`). Так у учителя и учеников один набор слайдов.
+`kit: null` возвращает обычную презентацию; без поля `kit` ничего не меняется.
+
+**`geoOf(req)`**: страна запроса из заголовка Vercel `x-vercel-ip-country`. Нужна, чтобы распознать ученика с VPN.
+
+## 4.6. `/api/crm/v1`: обмен с CRM
+
+Перед всеми маршрутами: память 120 в минуту и проверка ключа. Ключа на сервере нет или он короче 24 знаков: 503 «Обмен с CRM не настроен».
+Ключ сравнивается за постоянное время. Сервис: `crm.js`, `trials.js`. Договор описан в `docs/CRM-API.md`.
+
+| Метод и адрес | Функция | Что отдаёт |
+|---|---|---|
+| GET `/groups` | `crm.groupsList()` | группы |
+| GET `/groups/:id/sessions` | `crm.groupSessions(id, адрес сайта)` | занятия группы |
+| GET `/attendance` | `crm.attendance(since)` | посещаемость с указанного момента |
+| GET `/lessons` | `crm.lessons()` | список уроков курса |
+| GET `/lessons/:track/:n` | `crm.lesson(id, адрес сайта)` | один урок |
+| PUT `/trials/signups` | `trials.saveSignups(signups)` | **единственная запись**: CRM присылает записанных на пробный |
+| GET `/trials` | `trials.results(since)` | кто пришёл на пробный |
+
+## 4.7. `/api/app/v1`: вход приложения
+
+| Метод и адрес | Защита | Функция | Что делает |
+|---|---|---|---|
+| POST `/auth/student` | база 200 | `access.studentSignIn(link, body)` | ученик: личная ссылка → ключ устройства |
+| POST `/auth/staff` | защита пароля | `passwordLogin`, `access.issue('staff', …)` | сотрудник: логин и пароль → ключ устройства |
+| DELETE `/auth/session` | | `access.revoke(...)` | выйти на этом устройстве |
+
+Кабинет ученика для приложения это адреса `/api/app/v1/me/…`. Отдельных маршрутов у них нет: посредник перед роутером переписывает адрес на `/api/me/<секрет>/…` (глава 3.4).
+
+Правило договора (записано в коде): поля ответов `/api/app/v1` только добавляются. Ломающее изменение идёт на новый адрес `/api/app/v2`. Проверяет `tests/lesson/app-api.test.js`.
+
+## 4.8. `/api/manager`: кабинет менеджера
+
+Перед всеми: `requireStaff` и роль `manager`, `head` или `owner`.
+
+| Метод и адрес | Функция | Что делает |
+|---|---|---|
+| GET `/trials` | `trials.shows(user)` | показы пробного урока и кто пришёл |
+| GET `/people` | `manager.people()` | все ученики для поиска |
+| GET `/students/:id` | `manager.card(id)` | карточка ученика |
+| GET `/retention` | `retention.overview()` | удержание и оплата учителя |
+| PUT `/groups/:id/start` | `retention.setStart(id, date)` | дата старта группы |
+| POST `/students/:id/move` | `merges.moveStudent(id, groupId)` | перевести в другую группу |
+| PATCH `/students/:id` | `groups.updateStudent`, `exam.syncGroupRoster` | отчислить с причиной (только поля `archived`, `leftReason`, `leftNote`) |
+| POST `/students/:id/report-link` | `summary.reportLink(id)` | личная ссылка ученика |
+
+## 4.9. Маршруты на главном роутере
+
+**Пробный урок (`/api/free/…`)**. Сервисы: `trials.js`, `trial-sites.js`.
+
+| Метод и адрес | Защита | Что делает |
+|---|---|---|
+| GET `/free/mentor` | память 300 | кто ведёт показ (для слайда «о преподавателе») |
+| POST `/free/publish` | база 60, тело до 2300 КБ | гость публикует свой сайт с практики |
+| POST `/free/delete` | база 60 | удалить свой сайт своим ключом |
+| GET `/free/site/:id` | память 300 | открыть сайт гостя. Отдаётся с жёсткой политикой безопасности (`Content-Security-Policy`): чужой HTML не видит платформу |
+
+**Вход ученика (`/api/enter/…`)**. Сервис: `enter.js` (глава 3.5).
+
+| Метод и адрес | Защита | Что делает |
+|---|---|---|
+| POST `/enter/device` | база 120 | знакомо ли устройство |
+| POST `/enter/code` | база 120 | вход по коду ученика |
+
+**Кабинет ученика (`/api/me/:token/…`)**. `:token` это секрет личной ссылки.
+
+| Метод и адрес | Защита | Функция | Что делает |
+|---|---|---|---|
+| GET `/me/:token` | память 600 | `summary.personalReport` | личная страница: все уроки ученика |
+| GET `/me/:token/cabinet` | память 600 | `cabinet.cabinet` | главная кабинета (`look=1`: посмотреть, не засчитывая визит) |
+| POST `/me/:token/goal` | база 30 | `cabinet.setGoal` | своя цель и её картинка |
+| POST `/me/:token/exit` | база 10 | `cabinet.exitReason` | ушедший ученик: почему ушёл |
+| POST `/me/:token/excuse` | база 10 | `cabinet.excuse` | «не смогу быть» |
+| POST `/me/:token/gitsim` | база 300 | `gitsim.saveByToken` | тренажёр Git |
+| POST `/me/:token/practice/:track/:n/:part` | база 120, тело до 4 МБ | `cabinet.check` | проверить практику: архив ZIP или список файлов |
+| GET `/me/:token/learn` | память 600 | `learn.home` | тренировка на сегодня |
+| POST `/me/:token/learn/answer` | база 1200 | `learn.answer` | ответ на упражнение |
+| GET `/me/:token/learn/skills` | память 600 | `learn.skills` | мои навыки |
+| GET `/me/:token/learn/roadmap` | память 600 | `learn.roadmap` | карта курса |
+| POST `/me/:token/learn/rating` | база 30 | `learn.setRating` | участвовать в рейтинге или нет |
+| GET `/me/:token/battles` | память 600 | `battles.home` | батлы: одноклассники и мои дуэли |
+| GET `/me/:token/battles/incoming` | память 600 | `battles.incoming` | вызовы мне |
+| POST `/me/:token/battles` | база 30 | `battles.challenge` | вызвать одноклассника |
+| POST `/me/:token/battles/:id/play` | память 600 | `battles.play` | получить следующий вопрос |
+| POST `/me/:token/battles/:id/answer` | база 600 | `battles.answer` | ответить |
+| POST `/me/:token/battles/:id/decline` | база 60 | `battles.decline` | отказаться |
+| GET, POST `/me/:token/speed` | память 600, база 300 | `speed.next`, `speed.save` | «Скорость кода»: кусок кода и результат |
+| POST, DELETE `/me/:token/push` | база 60 | `push.register`, `push.unregister` | ключ устройства для уведомлений |
+| GET, PUT `/me/:token/push/prefs` | память 600, база 120 | `push.prefs`, `push.setPrefs` | настройки уведомлений |
+| POST `/me/:token/data-request` | база 10 | `push.requestDeletion` | просьба удалить данные |
+
+**Остальное**
+
+| Метод и адрес | Защита | Функция | Что делает |
+|---|---|---|---|
+| GET `/cron/push` | ключ `CRON_SECRET` | `push.run()` | рассылка уведомлений по расписанию. Нет переменной: 503 |
+| GET `/anketa/:token` | память 60 | `enroll.open` | открыть анкету |
+| POST `/anketa/:token/sent` | память 120 | `enroll.mark` | помощник рассылки отметил «отправлено» |
+| POST `/anketa/:token` | база 120 | `enroll.submit` | отправить анкету |
+| GET `/practice/:track/:n` | | `practice.available` | какие части практики урока проверяются |
+| POST `/practice/:track/:n/:part/check` | база 120, тело до 4 МБ | `practice.check` | проверить практику без кабинета |
+| GET `/slides/:track/:file` | | см. ниже | файл урока |
+| GET `/kit/deck/:track/:file` | учитель (иначе уход в кабинет) | `learn.deckScript` | презентация, собранная движком курса |
+| GET `/teacher/me` | | `currentUser` | кто вошёл |
+| POST `/teacher/login` | защита пароля | `passwordLogin`, `issueCookie` | вход |
+| POST `/teacher/logout` | | `clearCookie` | выход |
+| GET `/time` | | | точное время сервера: таймеры голосований идут по нему, а не по часам телефона |
+| GET `/health` | | см. ниже | состояние сервера |
+
+### `/api/slides/:track/:file`: как отдаются слайды
+
+Это один из самых важных маршрутов. Файл урока (`course/<трек>/<NN>/lesson.js`) содержит ответы, поэтому в `dist/` он не попадает. Его отдаёт только сервер и решает, какую версию дать.
+
+1. Из адреса `/api/slides/js/20.js` собирается номер урока `js/20`.
+2. `live.slidesAccess(id, k, isTeacher)` решает: кто спрашивает и что ему можно. `k` это код ссылки группы.
+   Отказ (403 или 400) превращается в ответ `window.LESSON_ACCESS = { denied: true };` с кодом 200: страница урока сама покажет «нужна ссылка группы».
+3. Если у комнаты есть собранная движком презентация (`live.deckOf`), отдаётся она.
+4. Если своего файла урока нет (вводные уроки «Старт», уроки второго месяца), слайды собирает движок курса (`learn.deckData`).
+5. Иначе берётся файл урока: полный или без ответов (`lessonSource(id, variant)`).
+6. К файлу дописывается разминка под группу (`warmupFor`) и строка `window.LESSON_ACCESS = {…}`: что этому посетителю можно.
+
+Ответ это обычный JavaScript, который страница урока подключает тегом `<script>`.
+
+### `passwordLogin(req, res)`: вход по паролю
+
+Общий для кабинета (cookie) и приложения (ключ устройства): одни и те же отказы и одна защита от подбора.
+
+1. На сайте с паролем по умолчанию вход запрещён: 503 с объяснением, что добавить.
+2. `checkPassword` (глава 3.2). Вход закрыт: 429 и заголовок `Retry-After`. Неверно: 401.
+
+### `/api/health`: состояние сервера
+
+Собирает в один ответ: версия Node, работает ли песочница (запускает в ней `2 + 2` на TypeScript), видны ли файлы уроков, сколько тестов уроков,
+какие итоговые тесты, какая база (`sqlite` или `postgres`), сообщает ли Vercel страну запроса (`geo`), регион сервера и базы,
+и сколько миллисекунд стоит один запрос к базе (лучшее из трёх `SELECT 1`). Адресов и паролей в ответе нет.
+Этот адрес открывают после каждой выкладки.
+
+## 4.10. `/api/teacher`: кабинет учителя
+
+Перед всеми маршрутами стоят два посредника:
+
+1. `requireTeacher`: вошёл ли сотрудник (менеджеру отказ).
+2. **Область учителя**: для роли `teacher` читает его группы, отказывает, если в запросе названа чужая группа или запись чужой группы, и запускает остаток запроса в области (глава 3.7).
+   Адрес сравнивается без учёта регистра и после раскодирования: иначе `/STUDENTS/…` и `%61bc` проходили бы мимо проверки.
+
+**Уроки и тесты уроков**
+
+| Метод и адрес | Функция | Что делает |
+|---|---|---|
+| GET `/lessons` | `lesson.lessons()` | уроки с тестами |
+| GET `/groups-board` | `sessions.prepareRooms`, `program.program`, `analytics.overview`, `lesson.overview`, `live.rooms` | «Сегодня» и «Группы» одним запросом. Заодно сами создаются ссылки ближайших уроков |
+| GET `/lessons/:track/:n/bank` | `lesson.lessonBank` | вопросы теста урока |
+| GET `/lessons/:track/:n/results`, `results.csv` | `lesson.lessonResults`, `lesson.lessonCsv` | результаты теста, в том числе таблицей |
+| GET, DELETE `/lesson-attempts/:id` | `lesson.attemptDetail`, `lesson.deleteAttempt` | одна попытка |
+| GET, POST `/reviews`, GET `/reviews/:rid` | `lesson.reviewsList`, `createReview`, `reviewView` | «возврат» к прошлым темам |
+| GET `/lessons/:track/:n/prep` | `prep.forGroup` | кто подготовился к уроку |
+| GET `/lessons/:track/:n/rules` | `pace.lessonRules` | отчёт проверки слайдов урока по правилам |
+| GET, POST `/lessons/:track/:n/warmup` | `warmup.forLesson`, `warmup.edit` | разминка под группу |
+| GET `/lessons/:track/:n/pace` | `pace.lessonReport` | «Как прошёл урок»: план и факт по слайдам |
+| GET `/lessons/:track/:n/program` | `analytics.lessonForGroups` | урок глазами каждой группы |
+| GET `/lessons/:track/:n/summary` | `summary.lessonSummary` | сводка «ученик на уроке» |
+| GET `/lessons/:track/:n/polls` | `pollstats.lessonPolls` | разбор голосований |
+| GET `/lessons/:track/:n/attendance` | `attendance.lessonMeetings` | посещаемость урока |
+
+**Группы**
+
+| Метод и адрес | Защита | Функция | Что делает |
+|---|---|---|---|
+| GET `/groups` | | `groups.list` | группы (`archived=1`: архив) |
+| POST `/groups` | рук. | `groups.create`, `program.setPosition` | новая группа |
+| GET `/groups/:id` | | `groups.get`, `studentsTable`, `attendance.groupAttendance`, `merges.mergesOf` | страница группы: журнал и посещаемость |
+| PATCH `/groups/:id` | рук. | `groups.update`, `exam.syncGroupRoster` | изменить группу |
+| GET, POST `/groups/:id/students` | | `groups.get`, `groups.addStudents` | ученики группы; добавить списком |
+| PUT `/groups/:id/teacher` | рук. | `groups.setTeacher` | назначить учителя |
+| PUT `/groups/:id/schedule` | рук. | `groups.setSchedule` | расписание пар |
+| GET `/groups/:id/sessions` | | `sessions.plan`, `sessions.changes` | занятия на две недели |
+| POST `/groups/:id/sessions/:slot/cancel`, `move`, `restore` | | `sessions.cancel`, `move`, `restore` | отменить, перенести, вернуть пару |
+| GET, POST `/groups/:id/program` | | `program.program`, `setPosition`, `setTrack`, `markDone`, `setStretch` | программа группы и её правка |
+| POST `/groups/:id/lessons/:track/:n/continue` | | `program.markContinue` | «Не закончили, продолжим» |
+| GET, POST `/groups/:id/lessons/:track/:n/recording` | | `recordings.list`, `others`, `markNone`, `borrow`, `setPart` | запись урока |
+| GET `/groups/:id/analytics` | | `analytics.groupAnalytics` | аналитика группы |
+| GET `/groups/:id/profile`, POST `/groups/:id/notes` | | `profile.groupProfile`, `profile.addNote` | профиль группы и заметки |
+| GET `/groups/:id/practice` | | `practice.groupView` | автопроверка практики |
+| GET `/groups/:id/skills` | | `skills.groupSkills` | навыки группы |
+| GET, POST `/groups/:id/invites`, GET `/invites/queue` | | `enroll.list`, `create`, `queue` | анкеты: ссылки и очередь для помощника рассылки |
+| GET `/groups/:id/anketa.csv` | | `enroll.csv` | всё из анкет таблицей |
+| GET `/groups/:id/merge-preview` | | `merges.preview` | что будет при объединении |
+| POST `/groups/:id/merge`, `/merges/:mid/undo` | рук. | `merges.merge`, `merges.undo` | объединить и отменить |
+| GET `/groups-overview` | | `analytics.overview` | сводка по всем группам |
+
+**Движок курса для учителя** (сервис `learn.js`, глава 8)
+
+| Метод и адрес | Функция | Что делает |
+|---|---|---|
+| GET `/kit/report` | `learn.report` | что мешает каждому уроку в пакете курса |
+| GET `/kit/tree` | `learn.tree` | дерево навыков |
+| GET `/kit/program` | `learn.courseProgram` | программа курса блоками |
+| GET `/kit/lessons/:track/:n/skills` | `learn.lessonSkills` | навыки урока |
+| GET `/groups/:id/kit/lesson/:track/:n` | `learn.lessonPlan` | план урока под группу |
+| GET `/groups/:id/kit/deck/:track/:file` | `learn.deckScript` | презентация под группу |
+| GET `/groups/:id/kit/exam/:exam` | `learn.examPlan` | состав тестирования |
+| GET, PUT `/groups/:id/kit/extras/:track/:n` | `learn.groupExtras`, `setGroupExtras` | дополнительные навыки группы в уроке |
+| GET `/groups/:id/kit/review/:exam`, `review-deck/:file` | `learn.reviewPlan`, `reviewDeckScript` | урок повторения и его презентация |
+
+**Ученики**
+
+| Метод и адрес | Функция | Что делает |
+|---|---|---|
+| PATCH `/students/:id` | `groups.updateStudent`, `exam.syncGroupRoster` | изменить ученика, убрать из группы |
+| PUT `/students/:id/care` | `groups.setCare` | «нужно внимание»: заметка и «не беспокоить до» |
+| GET `/students/:id/report` | `analytics.studentReport` | карточка ученика |
+| GET `/students/:id/practice` | `practice.studentAttempts` | его попытки практики |
+| POST `/students/:id/report-link` | `summary.reportLink` | личная ссылка (`renew`: новая, старая перестаёт работать) |
+| GET `/students-all` | `attendance.groupAttendance`, `studentsTable`, `analytics.groupAnalytics` | «Ученики» одним запросом по всем группам |
+| GET `/feedback` | `groups.feedback` | зачем пришли и почему ушли |
+| POST, DELETE `/invites/:token/…` | `enroll.mark`, `enroll.revoke` | отметить «отправил», убрать ссылку анкеты |
+| POST `/meetings/:id/mark` | `attendance.mark` | ручная отметка посещаемости |
+| POST `/meetings/:id/class-net` | `attendance.confirmClassNet` | «Да, это Wi-Fi класса» |
+
+**Сотрудники, настройки, прочее**
+
+| Метод и адрес | Защита | Функция | Что делает |
+|---|---|---|---|
+| GET, POST `/staff`, POST `/staff/:id/active`, `/staff/:id/password` | рук. | `staff.list`, `create`, `setActive`, `resetPassword` | сотрудники |
+| GET, PUT `/settings/attendance` | | `settings.attendance`, `setAttendance` | пороги посещаемости |
+| GET, PUT `/settings/networks` | | `attendance.networks`, `setNetwork` | сети класса |
+| POST `/helper-key` | | `helperKey(req.authUid)` | ключ для помощника рассылки на 6 часов |
+| GET `/todo` | | `todo.list` | «Дела» |
+| GET `/notices`, POST `/notices/read` | | `notices.list`, `readAll` | колокольчик |
+| POST `/trial`, GET `/trials`, GET, PUT `/about` | | `trials.start`, `shows`, `about`, `setAbout` | пробный урок и «О себе» |
+
+**Итоговые тесты**
+
+| Метод и адрес | Функция | Что делает |
+|---|---|---|
+| GET `/exams`, `/exams/:block/bank` | `exam.examList`, `exam.bankView` | банки итоговых тестов |
+| GET `/sessions` | `exam.expireDue`, `listSessions` | тестирования (заодно закрывает те, чей срок вышел) |
+| POST `/sessions` | `program.assertExam`, `exam.createSession` | создать. Для группы только по пройденному блоку |
+| GET, PATCH, DELETE `/sessions/:id` | `exam.getSession`, `attemptsOfSession`, `updateSession`, `deleteSession` | одно тестирование |
+| POST `/sessions/:id/finish-all` | `exam.finishAll` | закончить у всех |
+| GET `/sessions/:id/stats` | `buildStats` | статистика, облегчённая для браузера |
+| GET `/sessions/:id/report.pdf` | `buildStats`, `renderPdf` | отчёт в PDF |
+| GET `/sessions/:id/export.csv` | `buildStats`, `renderCsv` | данные таблицей |
+| GET `/exam-attempts/:id` | `exam.attemptDetail` | одна попытка |
+| POST `/exam-attempts/:id/:action` | `exam.teacherAction` | действие учителя с попыткой |
+
+**База (только руководитель и владелец)**
+
+| Метод и адрес | Функция | Что делает |
+|---|---|---|
+| GET `/admin/status` | `admin.status` | состояние базы |
+| GET `/admin/backup/:which` | `admin.backup` | скачать копию: `target` (наша) или `source` (старая) |
+| POST `/admin/sync` | `admin.syncFromSource` | перенос итоговых тестов из старой базы |
+
+## 4.11. Как добавить свой маршрут
+
+Порядок, которому следует весь файл:
+
+1. Написать функцию в сервисе (`server/services/что-то.js`): принимает простые значения, возвращает объект, при ошибке бросает `HttpError`.
+2. Добавить строку в нужный роутер:
+   `T.get('/что-то/:id', wrap(async (req, res) => res.json(await сервис.функция(req.params.id))));`
+3. Выбрать защиту: кто может вызывать и как часто. Для ученика подумать про класс за одним Wi-Fi.
+4. Написать тест сценария в `tests/lesson/` и строку в `docs/SCENARIOS.md`.
+5. Обновить эту главу и главу сервиса.
+
+## Проверь себя
+
+1. Почему `GET /api/live/:code` кешируется, а почти всё остальное нет?
+2. Маршрут `/api/slides/…` при отказе отвечает кодом 200, а не 403. Почему? (Подсказка: кто получает этот ответ и как он его подключает.)
+3. Чем `dbLimit('practice', 120)` отличается от `rateLimit(600)`? Когда какой выбрать?
+4. Учитель открыл `/api/teacher/students/<номер чужого ученика>/report`. В каком месте файла он получит отказ и какой?
+5. Задание руками: найдите в файле все маршруты с `requireRole('head', 'owner')` (в том числе через константу `HEAD`) и объясните, что у них общего.
