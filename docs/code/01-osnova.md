@@ -132,6 +132,10 @@ Vercel это хостинг: он берёт код из GitHub, собирае
 | `SQLITE_PATH` | для тестов | где лежит файл SQLite. `:memory:` значит «в памяти, без файла» | `server/db.js` |
 | `PG_POOL_MAX` | по желанию | сколько подключений к PostgreSQL держать, по умолчанию 3 | `server/db.js` |
 | `ML_COURSE_DIR` | для тестов | где лежит папка курса | `server/slides/index.js` |
+| `QUIZ_BANK` | для тестов | другой файл банка тестов уроков | `engine/lessons.js` |
+| `SLIDES_URL` | по желанию | адрес сайта со слайдами, если он не тот же, что платформа | `engine/lessons.js` |
+| `EXAM_SOURCE_SQLITE` | для тестов | старая база итоговых тестов файлом SQLite | `server/services/admin.js` |
+| `TZ_REPORT` | по желанию | часовой пояс в отчётах PDF и CSV (сильнее `APP_TZ`) | `server/reports/pdf.js`, `server/reports/csv.js` |
 | `PORT` | локально | порт локального сервера, по умолчанию 3200 | `server/dev.mjs` |
 | `VERCEL`, `VERCEL_REGION`, `NODE_ENV` | ставит Vercel | «мы на сайте» и в каком регионе | `server/http.js`, `server/db.js`, `server/api.js` |
 | `EXPO_PUBLIC_SITE` | приложение | адрес сервера для приложения на телефоне | `mobile/src/lib/api.ts` |
