@@ -3354,7 +3354,7 @@ test('презентация урока, собранная движком: пе
   // вопрос без кода: одна колонка. Варианты плитками в два ряда во всю ширину, разбор под ними в своей рамке; справа пустой половины нет
   await at2(5);
   const plain = await evaluate(`(() => { const s = document.querySelector("${active}"), o = [...s.querySelectorAll(".answer-option")].map((x) => x.getBoundingClientRect()), f = s.querySelector(".quiz-after").getBoundingClientRect(), c = s.querySelector(".slide-content").getBoundingClientRect();
-    return { right: !!s.querySelector(".quiz-right"), rows: Math.abs(o[0].top - o[1].top) < 2 && o[2].top > o[0].bottom && Math.abs(o[0].height - o[3].height) < 2, wide: o[1].right - o[0].left > c.width * 0.97, under: f.top >= o[3].bottom && f.width > c.width * 0.97, idle: s.querySelector(".quiz-after .feedback.idle")?.textContent, fits: s.scrollHeight <= s.clientHeight + 2 }; })()`);
+    return { right: !!s.querySelector(".quiz-right"), rows: Math.abs(o[0].top - o[1].top) < 2 && o[2].top > o[0].bottom && Math.abs(o[0].height - o[3].height) < 2, wide: o[1].right - o[0].left > c.width * 0.97, under: f.top >= o[3].bottom && f.width > c.width * 0.97, idle: s.querySelector(".quiz-after .feedback.idle .fb-hint")?.textContent, fits: s.scrollHeight <= s.clientHeight + 2 }; })()`);
   assert.deepEqual(plain, { right: false, rows: true, wide: true, under: true, idle: 'Выберите вариант: появится разбор.', fits: true }, 'вопрос без кода: плитки два на два во всю ширину, рамка разбора под ними');
   // 26.11 днём (Кирилл: «зачем вопрос „Зачем нужен редактор кода?“, если вопрос „Что умеет редактор кода и не умеет Блокнот?“»): один вопрос, он и есть заголовок
   assert.deepEqual(await evaluate(`(() => { const s = document.querySelector("${active}"); return [s.querySelectorAll("h2").length, s.querySelector("h2").className, s.querySelector("h2").textContent, /Зачем нужен/.test(s.innerText), s.querySelector(".intro .tag").textContent.toUpperCase().includes("ПРОВЕРКА")]; })()`),
@@ -3362,11 +3362,15 @@ test('презентация урока, собранная движком: пе
   const place = () => evaluate(`(() => { const s = document.querySelector("${active}"); return [".quiz-options", ".quiz-after", ".quiz-after .feedback"].map((q) => { const r = s.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(","); }).join(" | "); })()`);
   await sleep(500); // слайд въезжает на экран: замер делаем, когда он встал на место
   const placed = await place();
+  // место под разбор занято сразу: в рамке до ответа уже стоит невидимый текст разбора, рамка не ниже его (иначе длинный разбор её растянет)
+  assert.ok(await evaluate(`(() => { const f = document.querySelector("${active} .quiz-after .feedback"), t = f.querySelector(".fb-text"); return !!t && /^Не совсем\. /.test(t.textContent) && f.clientHeight >= t.offsetHeight; })()`), 'до ответа рамка уже держит место под разбор');
   await evaluate(`(() => { const s = document.querySelector("${active}"); [...s.querySelectorAll(".answer-option")].find((x) => !/Выделять теги/.test(x.textContent)).click(); })()`);
   const wrong = await evaluate(`(() => { const f = document.querySelector("${active} .quiz-after .feedback"); return { warn: f.classList.contains("warn"), text: f.textContent.slice(0, 10), bg: getComputedStyle(f).backgroundColor }; })()`);
   assert.deepEqual([wrong.warn, wrong.text, await place()], [true, 'Не совсем.', placed], 'после ответа разбор встал в ту же рамку: ничего не сдвинулось');
   await evaluate(`(() => { const s = document.querySelector("${active}"); [...s.querySelectorAll(".answer-option")].find((x) => /Выделять теги/.test(x.textContent)).click(); })()`);
   const right = await evaluate(`getComputedStyle(document.querySelector("${active} .quiz-after .feedback")).backgroundColor`);
+  // 01.12 (Кирилл: «Выберите вариант: появится разбор» и разбор разной высоты, ответы смещаются): и после верного ответа рамка та же
+  assert.equal(await place(), placed, 'после верного ответа ничего не сдвинулось');
   assert.ok(right !== wrong.bg, 'в светлой теме разбор неверного ответа на красной подложке, верного на зелёной: ' + wrong.bg + ' и ' + right);
   // 26.11 (Кирилл): перерыв не слайд, а кнопка «Перерыв»: таймер на весь экран, 10 минут по умолчанию, время возвращения
   await evaluate('document.getElementById("breakBtn").click()');

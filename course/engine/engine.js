@@ -605,12 +605,12 @@ function quiz(s, st) {
   // занимают одно и то же место в обоих состояниях
   // вопрос с кодом стоит по центру слайда (26.11, Кирилл: «снизу пустого пространства много… центрировать по вертикали»):
   // место под разбор занято сразу его же текстом (невидимым), поэтому при ответе ничего не сдвигается
-  const idle = s.code ? '<div class="feedback pending"><span class="fb-hint">' + hint + '</span><span class="fb-text">Не совсем. ' + rich(s.explain) + '</span></div>' + again.replace('class="small-btn"', 'class="small-btn off" disabled tabindex="-1"')
-    : '<div class="feedback idle">' + hint + '</div>' + again.replace('class="small-btn"', 'class="small-btn off" disabled tabindex="-1"');
+  // 01.12 (Кирилл: подсказка «Выберите вариант» и разбор разной высоты, ответы прыгают): так же и у вопроса без кода
+  const idle = '<div class="feedback pending' + (s.code ? '' : ' idle') + '"><span class="fb-hint">' + hint + '</span><span class="fb-text">Не совсем. ' + rich(s.explain) + '</span></div>' + again.replace('class="small-btn"', 'class="small-btn off" disabled tabindex="-1"');
   // у вопроса с кодом поле разбора одной высоты до ответа и после, при верном и неверном ответе: высоту держит невидимый
   // самый длинный вариант текста в той же клетке (иначе блок по центру слайда сдвигается на строку)
-  const ghost = s.code ? '<span class="fb-ghost" aria-hidden="true">Не совсем. ' + rich(s.explain) + '</span>' : '';
-  const after = '<div class="quiz-after" data-fix="разбор">' + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + (s.code ? ' held' : '') + '">' + (s.code ? '<span class="fb-text">' : '') + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + (s.code ? '</span>' + ghost : '') + '</div>' + again : idle) + '</div>';
+  const ghost = '<span class="fb-ghost" aria-hidden="true">Не совсем. ' + rich(s.explain) + '</span>';
+  const after = '<div class="quiz-after" data-fix="разбор">' + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + ' held">' + '<span class="fb-text">' + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + '</span>' + ghost + '</div>' + again : idle) + '</div>';
   const bar = pollBar(s, st);
   const my = pollMine(st);
   const n = s.choices.length, cols = n === 3 ? 3 : 2; // варианты без кода стоят плитками во всю ширину слайда: четыре это два ряда по два
