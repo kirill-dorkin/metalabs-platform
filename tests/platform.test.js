@@ -345,12 +345,19 @@ test('подпись разработчика: на каждой страниц�
     anketa: ['web/anketa/anketa.js'], quiz: ['web/quiz/join.js'], exam: ['web/exam/join.js', 'web/exam/test.js'], att: ['web/att/att.js'],
     program: ['web/program/index.html'], vscode: ['web/vscode/index.html'],
   };
-  const WITHOUT = { practice: 'инструмент на весь экран', gitsim: 'инструмент на весь экран', kit: 'презентация', free: 'презентация пробного урока', app: 'общие файлы, не страница' };
+  const WITHOUT = { practice: 'инструмент на весь экран', gitsim: 'инструмент на весь экран', free: 'презентация пробного урока (свой просмотр, не наш движок)', app: 'общие файлы, не страница' };
+  WITH.kit = []; // презентация, собранная движком курса: подпись рисует сам движок презентаций (ниже)
   for (const [page, files] of Object.entries(WITH)) for (const f of files) {
     const src = read(f);
     const has = f.endsWith('.html') ? src.includes(`href="${URL}"`) && src.includes('MicroStudio') : /\$\{credit(Line)?\(\)\}|= credit(Line)?\(\)|\+ creditLine\(\) \+/.test(src);
     assert.ok(has, `/${page}/: в ${f} нет подписи разработчика`);
   }
+  // Презентации (01.12, Кирилл: «В меню»): движок не подключает /app/core.js, у него своя подпись msCredit с тем же адресом.
+  // На слайде её нет: она в меню последней строкой, под слайдом на телефоне и в режиме «сам»
+  const eng = read('course/engine/engine.js');
+  assert.deepEqual([...new Set(eng.match(/https:\/\/www\.instagram\.com\/[\w.]+\/?/g))], [URL], 'в движке презентаций адрес студии тот же, что в IG_URL');
+  assert.match(eng, /const msCredit = [^\n]*\n[^\n]*Разработано <b>MicroStudio<\/b>/, 'msCredit называет студию');
+  for (const use of ["msCredit('mn-credit')", "msCredit('self-credit')", 'msCredit()']) assert.ok(eng.includes(use), 'презентация: нет подписи ' + use);
   const pages = fs.readdirSync(path.join(ROOT, 'web'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
   assert.deepEqual(pages.filter((p) => !WITH[p] && !WITHOUT[p]), [], 'новая страница: поставьте подпись (credit или creditLine из /app/core.js) или впишите страницу в «без подписи» с причиной');
   assert.ok(String(JSON.parse(read('package.json')).author).includes(URL), 'автор записан в package.json');

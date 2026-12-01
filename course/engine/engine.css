@@ -2354,6 +2354,11 @@ body:not(.is-teacher) #notesBtn,body:not(.is-teacher) #safeBtn,body:not(.is-teac
 .ms-credit{font:500 14px var(--sans);color:var(--muted);opacity:.75;text-decoration:none;letter-spacing:.01em;white-space:nowrap}
 .ms-credit b{font-weight:700}
 .ms-credit:hover{opacity:1;color:var(--ink)}
+.ms-credit svg{width:13px;height:13px;margin-right:5px;vertical-align:-2px;stroke-width:2} /* значок Instagram: с высоту строчной буквы, цветом текста */
+/* подпись в меню презентации (01.12): последней строкой. У учителя меню длиннее экрана ноутбука, поэтому строка закреплена у нижнего края панели:
+   видна при любой высоте окна, пункты меню прокручиваются под ней.
+   Непрозрачная (иначе пункты просвечивают сквозь неё) и справа (слева низ меню на узком окне закрывает панель управления слайдами) */
+.mn-credit{position:sticky;bottom:-20px;margin:0 -20px -20px;padding:10px 20px 14px;font-size:12px;text-align:right;opacity:1;background:inherit;border-radius:0 0 20px 20px}
 .self-credit{display:block;text-align:center;padding:0 0 10px;font-size:12px}
 .m-credit{display:none}
 .m-flow .m-credit{display:block;text-align:center;padding:6px 0 26px}

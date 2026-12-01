@@ -61,6 +61,10 @@ function menuRow(id, icon, title, about, key, hidden) {
   return '<button class="hud-btn mi" id="' + id + '" type="button"' + (hidden ? ' hidden' : '') + '><span class="mi-ic">' + ICON[icon] + '</span>'
     + '<span class="mi-tx"><b class="mi-t">' + title + '</b><small>' + about + '</small></span>' + (key ? '<kbd>' + key + '</kbd>' : '') + '</button>';
 }
+// Подпись разработчика (01.12, Кирилл: «в меню»): одна на все места презентации — меню, под слайдом на телефоне, режим «сам».
+// Значок Instagram контуром, цветом текста. Движок не подключает /app/core.js, поэтому адрес записан здесь; его сверяет tests/platform.test.js
+const msCredit = (cls) => '<a class="ms-credit' + (cls ? ' ' + cls : '') + '" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener" title="MicroStudio в Instagram">'
+  + SV('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/>') + 'Разработано <b>MicroStudio</b></a>';
 document.title = FULL + ' · MetaLabs';
 // Верхняя панель (15.11, просьба преподавателя): урок · состояние трансляции · ученик, тема, меню — в стиле платформы.
 // Не лежит на слайде: слайд уменьшается под неё (.viewport ниже панели). Во весь экран (проектор) — панели нет.
@@ -97,7 +101,7 @@ document.body.innerHTML = '<div class="dock" id="topbar" role="toolbar" aria-lab
   + menuRow('notesBtn', 'notes', 'Заметки к слайду', 'Что сказать и что спросить у класса', 'N')
   + menuRow('themeBtn', 'theme', 'Светлая / тёмная тема', 'Светлая лучше видна в светлом классе', 'T')
   + '</section>'
-  + '<p class="mn-foot"><kbd>M</kbd> — меню · <kbd>Esc</kbd> — закрыть · <kbd>←</kbd> <kbd>→</kbd> — слайды</p></aside></div>'
+  + '<p class="mn-foot"><kbd>M</kbd> — меню · <kbd>Esc</kbd> — закрыть · <kbd>←</kbd> <kbd>→</kbd> — слайды</p>' + msCredit('mn-credit') + '</aside></div>'
   // перерыв в любой момент урока, сколько решит учитель (26.11, Кирилл: «чтобы учитель сам мог выбирать и ставить по своему
   // усмотрению, а не через фиксированный слайд»): на весь экран большой таймер и время, когда продолжаем; урок остаётся на своём слайде
   + '<div class="break-ov" id="breakOverlay" hidden><div class="break-box" role="dialog" aria-modal="true" aria-label="Перерыв"><div class="caps">Перерыв</div>'
@@ -144,7 +148,7 @@ document.body.classList.add('clean');
   show();
 })();
 // подпись разработчика в мобильной версии (там нижней панели нет)
-document.querySelector('.viewport').insertAdjacentHTML('beforeend', '<div class="m-credit"><a class="ms-credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a></div>');
+document.querySelector('.viewport').insertAdjacentHTML('beforeend', '<div class="m-credit">' + msCredit() + '</div>');
 // ───────── Режим «Пройти урок самому» (?self): пояснение к каждому слайду рядом со слайдом
 let SELF = false;
 // урок для трансляции и ссылок: у второго занятия растянутой группы свой (htmlx/02), у остальных — трек и номер
@@ -157,7 +161,7 @@ function selfOn() {
   if (!document.getElementById('selfPanel')) {
     document.body.insertAdjacentHTML('beforeend', '<aside class="self-panel" id="selfPanel" aria-live="polite"><div class="self-scroll" id="selfText"></div>'
       + '<div class="self-tools"><button type="button" id="selfOutline">Все слайды</button><button type="button" id="selfFull">Во весь экран</button></div>'
-      + '<div class="self-nav"><button type="button" class="self-btn" id="selfPrev">← Назад</button><button type="button" class="self-btn main" id="selfNext">Дальше →</button></div><a class="ms-credit self-credit" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener">Разработано <b>MicroStudio</b></a></aside>');
+      + '<div class="self-nav"><button type="button" class="self-btn" id="selfPrev">← Назад</button><button type="button" class="self-btn main" id="selfNext">Дальше →</button></div>' + msCredit('self-credit') + '</aside>');
     // верхней панели у ученика нет — её кнопки здесь
     document.getElementById('selfOutline').addEventListener('click', (e) => { e.currentTarget.blur(); toggleOverlay('outlineOverlay'); });
     document.getElementById('selfFull').addEventListener('click', (e) => { e.currentTarget.blur(); document.getElementById('fullscreenBtn').click(); });

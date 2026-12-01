@@ -3550,3 +3550,38 @@ ui('подпись разработчика: вход ученика на узк
   assert.ok(await evaluate("document.querySelector('.shell-by').getBoundingClientRect().top >= document.querySelector('.shell nav').getBoundingClientRect().bottom"), 'подпись ниже пунктов меню');
   assert.deepEqual(errors(), [], 'ошибок на странице нет');
 });
+
+// 01.12 (Кирилл: «А на презентациях?» — «В меню»): подпись разработчика в меню презентации последней строкой. На слайде её нет.
+// На широком экране она стояла в нижней полосе и пропала 15.11 вместе с ней («чистый слайд»); на телефоне осталась под слайдом
+ui('презентация: подпись разработчика в меню последней строкой, на слайде её нет; на телефоне под слайдом', async () => {
+  const URL = 'https://www.instagram.com/microstudio_official/';
+  const seen = (sel) => `(() => { const a = document.querySelector('${sel}'); if (!a) return ''; const r = a.getBoundingClientRect(); const s = a.querySelector('svg'); return JSON.stringify({ href: a.href, text: a.textContent.trim(), target: a.target, shown: r.width > 0 && r.height > 0, bottom: Math.round(r.bottom), icon: Math.round(s ? s.getBoundingClientRect().width : 0), font: parseFloat(getComputedStyle(a).fontSize) }); })()`;
+  const check = (a, where) => { assert.equal(a.href, URL, where + ': адрес'); assert.equal(a.text, 'Разработано MicroStudio', where + ': текст'); assert.equal(a.target, '_blank', where); assert.ok(a.shown, where + ': видна'); assert.ok(a.icon >= 10 && a.icon <= a.font + 2, where + ': значок Instagram не крупнее текста (' + a.icon + ' при шрифте ' + a.font + ')'); };
+  await open('/js/21/');
+  assert.ok(await waitFor('document.querySelector("#menuBtn") && document.querySelector(".slide.active")'), 'урок открыт');
+  assert.equal(await evaluate("document.querySelectorAll('.stage .ms-credit').length"), 0, 'на слайде подписи нет');
+  await evaluate('document.getElementById("menuBtn").click()');
+  assert.ok(await waitFor('!document.getElementById("menuOverlay").hidden'), 'меню открыто');
+  const m = JSON.parse(await evaluate(seen('#menuOverlay .menu-panel a.mn-credit')));
+  check(m, 'меню презентации');
+  assert.ok(await evaluate("document.querySelector('.menu-panel').lastElementChild.classList.contains('mn-credit')"), 'последней строкой меню');
+  // у учителя меню длиннее экрана: подпись закреплена у нижнего края панели и видна без прокрутки и на невысоком окне ноутбука
+  for (const [w, h] of [[1280, 900], [1000, 560]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+    await sleep(200);
+    const box = JSON.parse(await evaluate("(() => { const p = document.querySelector('.menu-panel'); p.scrollTop = 0; const a = p.querySelector('a.mn-credit').getBoundingClientRect(), r = p.getBoundingClientRect(); return JSON.stringify({ top: Math.round(a.top), bottom: Math.round(a.bottom), panelBottom: Math.round(r.bottom), h: innerHeight, scrolls: p.scrollHeight > p.clientHeight }); })()"));
+    assert.ok(box.bottom <= box.panelBottom + 1 && box.bottom <= box.h, `окно ${w}×${h}: подпись видна без прокрутки меню (низ ${box.bottom}, панель до ${box.panelBottom})`);
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('.menu-panel a.mn-credit')).opacity"), '1', 'подпись непрозрачная: пункты меню под ней не просвечивают');
+    const end = JSON.parse(await evaluate("(() => { const p = document.querySelector('.menu-panel'); p.scrollTop = p.scrollHeight; const a = p.querySelector('a.mn-credit').getBoundingClientRect(), f = p.querySelector('.mn-foot').getBoundingClientRect(); return JSON.stringify({ creditTop: Math.round(a.top), footBottom: Math.round(f.bottom) }); })()"));
+    assert.ok(end.creditTop >= end.footBottom - 1, `окно ${w}×${h}: в конце меню подпись под подсказками клавиш, а не поверх них`);
+  }
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  try {
+    await open('/js/21/');
+    await cdp('Page.reload');
+    await sleep(600);
+    assert.ok(await waitFor('document.body.classList.contains("m-flow") && document.querySelector(".m-credit a.ms-credit")'), 'телефонный вид');
+    check(JSON.parse(await evaluate(seen('.m-credit a.ms-credit'))), 'телефон, под слайдом');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'страница не шире экрана');
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+});
