@@ -30,7 +30,7 @@ export function editHtml(g, p) {
   const first = p.current[0]?.id || '';
   return `${stretchHtml(p)}<details class="lp-more pg-edit"><summary>Поправить место в программе</summary>
     <p class="note" style="margin-top:10px">Нужно, только если группа шла не по порядку или урок провели без платформы. Обычные уроки отмечаются сами — по трансляции для группы.</p>
-    ${p.current.map((c) => `<div class="pg-edit-row"><span>${esc(c.name)} провели без трансляции?</span><button type="button" class="action ghost" data-pgdone="${c.id}" data-name="${esc(c.name)}">Отметить проведённым</button></div>`).join('')}
+    ${p.current.map((c) => `<div class="pg-edit-row"><span>${esc(c.name)} провели без платформы?</span><button type="button" class="action ghost" data-pgdone="${c.id}" data-name="${esc(c.name)}">Отметить проведённым</button></div>`).join('')}
     <form class="row" id="pgPosForm" style="align-items:flex-end;gap:12px;margin-top:12px">
       <label class="field" style="flex:1;min-width:260px;margin:0"><span>Следующий урок группы — всё раньше по курсу пройдено</span><select class="input" name="position">${lessonOptions(first)}</select></label>
       <button class="action secondary">Перенести группу</button>
@@ -82,7 +82,7 @@ export function bindProgram(root, gid, { api, toast, confirmDialog, after }) {
     try { await api('/api/teacher/groups/' + gid + '/program', { method: 'POST', body: { stretch: on } }); toast(on ? 'HTML&CSS растянут на второй месяц' : 'Растяжка убрана'); after(); } catch (ex) { err(ex.message); }
   });
   root.querySelectorAll('[data-pgdone]').forEach((b) => b.addEventListener('click', async () => {
-    if (!(await confirmDialog({ title: `${b.dataset.name} провели без трансляции?`, text: '<p class="note">Урок будет отмечен проведённым сегодня, следующим станет урок после него. Посещаемость за это занятие не записана — её вели вне платформы.</p>', ok: 'Отметить проведённым' }))) return;
+    if (!(await confirmDialog({ title: `${b.dataset.name} провели без платформы?`, text: '<p class="note">Урок будет отмечен проведённым сегодня, следующим станет урок после него. Посещаемость за это занятие не записана — её вели вне платформы.</p>', ok: 'Отметить проведённым' }))) return;
     try { await api('/api/teacher/groups/' + gid + '/program', { method: 'POST', body: { done: b.dataset.pgdone } }); toast(b.dataset.name + ' — проведён'); after(); } catch (ex) { err(ex.message); }
   }));
 }

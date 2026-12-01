@@ -92,7 +92,7 @@ async function routeInner() {
     else if (section === 'pay' && window.MLU?.role !== 'teacher') await mgr.renderRetention(); // руководитель и владелец (сервер: учителю 403)
     else return toHome();
     if (warn) app.querySelector('main')?.insertAdjacentHTML('afterbegin', warn);
-    pageTour(section, rest); // «что здесь и зачем»: при первом открытии страницы — сами, потом — кнопкой «?»
+    pageTour(section, rest); // «что здесь и зачем»: только по кнопке «?» (с 02.12 сами не всплывают)
     if (!rest.length) window.scrollTo(0, 0);
   } catch (e) {
     if (e.status === 401) return start();

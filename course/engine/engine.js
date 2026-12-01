@@ -87,7 +87,7 @@ document.body.innerHTML = '<div class="dock" id="topbar" role="toolbar" aria-lab
   + '<div class="mn-head"><div><small>Меню · ' + esc(TR.name) + ' #' + NO + '</small><h2 id="currentTitle"></h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div>'
   + '<div class="mn-live" id="menuLive" hidden></div>'
   + '<section class="menu-sec"><h3>Урок для группы</h3>'
-  + menuRow('liveBtn', 'live', 'Трансляция', 'Ссылка группы, начать и завершить урок. L — отпустить на практику', '')
+  + menuRow('liveBtn', 'live', 'Урок группы', 'Начать и закончить урок, отпустить на практику, ссылка для учеников', '')
   + menuRow('qrBtn', 'qr', 'QR для отметки в классе', 'Если Wi-Fi класса не работает. Видно только вам — не показывайте в Meet', 'Q', true)
   + menuRow('battleBtn', 'bolt', 'Батл группы', '5 вопросов по пройденному: вопрос на проекторе, ответы с телефонов, итог группы без имён', '', true)
   + menuRow('guestQrBtn', 'qr', 'QR для гостей', 'Пришли посмотреть или на пробный: подключаются с телефона, менеджер видит, кто пришёл', '', true)
@@ -113,7 +113,7 @@ document.body.innerHTML = '<div class="dock" id="topbar" role="toolbar" aria-lab
   + '<h2 class="cb-text" id="cbText"></h2><pre class="cb-code" id="cbCode" hidden></pre><div class="cb-opts" id="cbOpts"></div><p class="cb-note" id="cbNote" aria-live="polite"></p><div class="buttons" id="cbActs"></div></div></div>'
   + '<div class="overlay" id="outlineOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Содержание"><div class="side-head"><div><small>' + esc(FULL) + '</small><h2>Все слайды</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="outline-list" id="outlineList"></div></aside></div>'
   + '<div class="overlay" id="notesOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Заметки преподавателя"><div class="side-head"><div><small>ТОЛЬКО ДЛЯ ПРЕПОДАВАТЕЛЯ</small><h2>Подсказки к слайду</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="notes-content" id="notesContent"></div><div class="teacher-shortcuts"><b>Клавиши</b><p>← → — слайды · Пробел / ↓ — шаг демо · G — оглавление · N — заметки · T — тема · F — экран · Esc — закрыть</p></div></aside></div>'
-  + '<div class="overlay" id="liveOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Трансляция урока"><div class="side-head"><div><small>ТРАНСЛЯЦИЯ УРОКА</small><h2>Ученики по ссылке</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="live-content" id="liveContent"></div></aside></div>'
+  + '<div class="overlay" id="liveOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel" role="dialog" aria-modal="true" aria-label="Урок группы"><div class="side-head"><div><small>УРОК ГРУППЫ</small><h2>Ученики и ссылка</h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div><div class="live-content" id="liveContent"></div></aside></div>'
   + '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
 
 document.body.classList.add('track-' + L.track);
@@ -521,7 +521,7 @@ function cover() {
   const c = L.cover;
   // Слайд 1 у всех уроков один (docs/STANDARD.md §2.6.0; 26.11, Кирилл: «Раздел и номер урока в этом разделе. Тема урока. Список
   // того, что они смогут делать после урока»). У урока, собранного движком из навыков, рядом с «Начать урок» кнопка «Состав урока»
-  const start = '<button class="primary cover-start" data-action="next-slide">Начать урок →</button>';
+  const cs = coverStart(), start = '<button class="primary cover-start" data-action="' + cs.action + '">' + cs.label + '</button>';
   if (c.goals) return '<div class="cover-plain"><div class="overline"><i></i> ' + (L.look === 'pill' ? esc(TR.name) + ' <b></b> урок ' + NO : esc(TR.name.toUpperCase()) + ' <b></b> УРОК ' + NO) + '</div><h1>' + topicTitle() + '</h1>'
     + '<div class="cover-goals"><div class="caps">После урока вы сможете</div><ol>' + c.goals.map((g) => '<li><span>' + rich(goalText(g)) + '</span></li>').join('') + '</ol></div>'
     + (c.kit ? '<div class="kx-go">' + start + '<button class="secondary cover-start" data-action="outline">Состав урока</button></div>' : start) + '</div>';
@@ -1049,7 +1049,7 @@ function typeLeadView(st, i, it, items) {
   return '<div class="tp-wrap tp-lead">'
     + '<div class="tp-ctl">' + typeClock(formatTime(left), ph === 'run' && left <= 10) + pick + typeDots(items, i, (k) => k < i) + '<div class="buttons tp-bar">' + main + next + '</div></div>'
     + (liveRoom ? '<div class="tp-board" id="tpBoard" aria-live="polite">' + typeBoardHtml(st) + '</div>'
-      : '<p class="tp-hint">Начните трансляцию: здесь появятся ученики и ход каждого.<br>Печатают они у себя, на телефоне или ноутбуке по ссылке урока.</p>')
+      : '<p class="tp-hint">Начните урок группы: здесь появятся ученики и ход каждого.<br>Печатают они у себя, на телефоне или ноутбуке.</p>')
     + '</div>';
 }
 function typeBoardHtml(st) {
@@ -1986,7 +1986,7 @@ function liveYield() {
   if (document.getElementById('liveTaken')) return;
   const el = document.createElement('div');
   el.id = 'liveTaken'; el.className = 'live-taken';
-  el.innerHTML = '<span>Эта трансляция ведётся в другой вкладке — отсюда ученикам ничего не уходит.</span><button type="button">Вести отсюда</button>';
+  el.innerHTML = '<span>Урок ведётся в другой вкладке: отсюда ученики ничего не видят.</span><button type="button">Вести отсюда</button>';
   el.querySelector('button').addEventListener('click', () => { liveClaim(); render(false); livePush(); });
   document.body.append(el);
 }
@@ -2131,7 +2131,7 @@ const KEEP = {};
 let exploring = false;
 const STATE_CLASS = /^(on|open|active|lit|dim|hit|correct|wrong|done|now|sel|cur|ok|no|new|changed|warn|fail|pass|instant|empty|off|err|error|good|bad|yes|skip|wait|drop|fresh|go|stop|idle|past|future|here|live|ready|busy)$|^ty-|active|picked|shown/;
 // замер места (explore) не нажимает то, что меняет что-то на сервере: голосование (начать / продлить / закрыть), голос, автопроверку
-const SKIP_ACTIONS = new Set(['type-start', 'type-next', 'type-again', 'type-stop', 'type-time', 'next-slide', 'print', 'timer', 'timer-reset', 'goto', 'pcheck', 'poll-start', 'poll-extend', 'poll-close', 'poll-force', 'poll-min']); // poll-min: выбор времени запоминается — перебор при замере не должен его менять
+const SKIP_ACTIONS = new Set(['type-start', 'type-next', 'type-again', 'type-stop', 'type-time', 'next-slide', 'live-go', 'print', 'timer', 'timer-reset', 'goto', 'pcheck', 'poll-start', 'poll-extend', 'poll-close', 'poll-force', 'poll-min']); // poll-min: выбор времени запоминается — перебор при замере не должен его менять
 function eachBox(fn) {
   // Ключ элемента — путь от слайда (тег.класс[номер] > …): так элемент узнаётся в любом состоянии слайда
   const walk = (parent, path) => {
@@ -2404,7 +2404,7 @@ function pollBar(s, st) {
     const ok = Number.isInteger(s.correct) ? mine === s.correct : null;
     return '<div class="poll-card done ' + (ok === true ? 'good' : ok === false ? 'bad' : '') + '"><div class="poll-main"><span class="poll-cap">Ваш ответ</span><span class="poll-text"><b>' + String.fromCharCode(65 + quizOrder(s).indexOf(mine)) + '</b>' + (ok === null ? '' : ok ? ' — верно' : ' — неверно') + '</span></div></div>';
   }
-  if (!pollable(s)) return s.type === 'quiz' && TEACHER && liveRoom && LIVE_NOGROUP && liveMode === 'live' ? '<div class="poll-card idle"><div class="poll-main"><span class="poll-cap">Голосование</span><span class="poll-text">Только по ссылке группы. Эта трансляция без группы: «Эфир» → «Вести для группы».</span></div></div>' : '';
+  if (!pollable(s)) return s.type === 'quiz' && TEACHER && liveRoom && LIVE_NOGROUP && liveMode === 'live' ? '<div class="poll-card idle"><div class="poll-main"><span class="poll-cap">Голосование</span><span class="poll-text">Голосуют только ученики группы. Сейчас урок идёт без группы: меню → «Урок идёт» → «Вести для группы».</span></div></div>' : '';
   if (!p) { const m = (POLL.min || {})[current] || pollMinutes(); return '<div class="poll-card idle"><div class="poll-main"><span class="poll-cap">Голосование с устройств</span><span class="poll-text">Задайте вопрос классу и начните, когда все готовы</span></div>'
     + '<span class="poll-mins" role="group" aria-label="Время на ответ, минут">' + [1, 2, 3, 4, 5].map((k) => '<button class="poll-min' + (k === m ? ' on' : '') + '" data-action="poll-min" data-value="' + k + '" aria-pressed="' + (k === m) + '">' + k + '</button>').join('') + '<span>мин</span></span>'
     + '<button class="poll-btn" data-action="poll-start" data-value="1">▶ Начать · ' + m + ' мин</button></div>'; }
@@ -2667,6 +2667,7 @@ stage.addEventListener('click', (e) => {
   const a = node.dataset.action, st = state(), v = node.dataset.value, s = slides[current];
   const acts = {
     'next-slide': () => go(current + 1),
+    'live-go': () => liveGo(),
     answer: () => {
       if (following) { if (!exploring && e.isTrusted) pollVote(st, Number(v)); return; } // ученик на трансляции: голос — только своим нажатием (не замер места)
       if (TEACHER && st.poll && st.poll.open) { if (!exploring) notify('Сначала закройте голосование — ответ откроется сам'); return; }
@@ -3004,8 +3005,8 @@ function livePush() {
     if (ablyCh) ablyCh.publish('state', snap).catch(() => { /* ученики получат опросом */ });
     try {
       const r = await liveFetch('/api/live/' + liveRoom, 'PUT', { state: snap });
-      if (r.status === 401) liveEnd('Вход преподавателя истёк. Войдите в кабинет и включите трансляцию снова.');
-      else if (r.status === 404) liveEnd('Трансляция закончилась.');
+      if (r.status === 401) liveEnd('Вход преподавателя истёк. Войдите в кабинет и начните урок снова.');
+      else if (r.status === 404) liveEnd('Урок закончился.');
     } catch (e) { /* нет сети — следующий шаг отправит состояние снова */ }
   }, 80);
 }
@@ -3016,7 +3017,9 @@ function liveLabel() {
   document.getElementById('battleBtn').hidden = !(TEACHER && liveRoom && on);
   // QR для гостей — по ссылке группы и до начала урока (гости приходят заранее)
   document.getElementById('guestQrBtn').hidden = !(TEACHER && liveRoom && /^[a-z0-9]{8}$/.test(liveRoom));
-  document.querySelector('#liveBtn .mi-t').innerHTML = liveRoom && on ? (free ? 'Практика' : 'Эфир') + ' · ' + liveRoom : liveRoom ? 'Трансляция · ' + liveRoom : 'Трансляция';
+  // 02.12 (Кирилл: «много лишнего, непонятного… чтобы не нужны были пояснения»): у учителя одно слово — «урок». «Трансляция», «эфир»
+  // и код ссылки из восьми букв в названиях не показываются: код нужен только там, где его диктуют ученикам (docs/UX.md §5з39)
+  document.querySelector('#liveBtn .mi-t').textContent = liveRoom && on ? (free ? 'Урок идёт: практика' : 'Урок идёт') : 'Урок группы';
   let tl = document.getElementById('tbLive');
   if (TEACHER && liveRoom && on && !PASSIVE) {
     if (!tl) { tl = document.createElement('div'); tl.id = 'tbLive'; tl.className = 'tb-live'; document.getElementById('tbMid')?.append(tl); }
@@ -3031,27 +3034,41 @@ function liveLabel() {
   if (ml) {
     ml.hidden = !(TEACHER && liveRoom);
     ml.className = 'mn-live' + (on ? (free ? ' free' : ' on') : '');
-    ml.innerHTML = '<i class="live-dot' + (free ? ' free' : '') + '"></i><span><b>' + (on ? (free ? 'Практика — ученики листают сами' : 'Идёт урок — ученики следуют за вами') : liveMode === 'closed' ? 'Трансляция завершена' : 'Урок группы ещё не начат') + '</b><small>ссылка группы · ' + esc(liveRoom || '') + '</small></span>'
+    ml.innerHTML = '<i class="live-dot' + (free ? ' free' : '') + '"></i><span><b>' + (on ? (free ? 'Практика: ученики листают сами' : 'Урок идёт: ученики видят ваш слайд') : liveMode === 'closed' ? 'Урок закончен' : 'Урок ещё не начат') + '</b>'
+      + '<small>' + (on ? (free ? 'вернуть к своему слайду: «Объяснение» внизу' : 'листаете вы, листается у всех') : liveMode === 'closed' ? 'ученики могут пройти его сами' : 'у учеников «Урок скоро начнётся»') + '</small></span>'
       + (on || PASSIVE ? '' : '<button type="button" class="mn-go" id="menuGo">▶ ' + (liveMode === 'closed' ? 'Продолжить' : 'Начать') + '</button>');
     const go = document.getElementById('menuGo');
     if (go) go.onclick = () => { document.getElementById('menuOverlay').hidden = true; liveGo(); };
   }
   const chip = document.getElementById('liveChip');
   chip.hidden = !(liveRoom && on);
-  chip.innerHTML = liveRoom ? '<i class="live-dot' + (free ? ' free' : '') + '"></i>' + (free ? 'Практика' : 'Трансляция') + ' · код ' + liveRoom : '';
+  chip.innerHTML = liveRoom ? '<i class="live-dot' + (free ? ' free' : '') + '"></i>' + (free ? 'Практика' : 'Урок идёт') + ' · код ' + liveRoom : '';
   liveReadyBar();
 }
 // 15.11: преподаватель открыл урок группы — а «Начать трансляцию» было спрятано в панели (появлялась при наведении мыши),
 // и крупная «Начать урок →» на титуле лишь листала слайд. Пока урок группы не идёт — видимая плашка с кнопкой
+// учитель открыл урок своей группы, а урок не идёт: его можно начать (или продолжить после «Закончить урок»)
+function liveCanStart() { return !!(TEACHER && !PASSIVE && liveRoom && /^[a-z0-9]{8}$/.test(liveRoom) && (liveMode === 'ready' || liveMode === 'closed')); } // function, не const: обложку рисуют раньше, чем скрипт дойдёт до этой строки
+// 02.12: крупная кнопка обложки у учителя делает то, что на ней написано. Прежде «Начать урок →» только листала слайд,
+// а урок начинала другая кнопка, «Начать трансляцию», в нижней панели: новый учитель вёл урок, которого ученики не видели.
+// Урок не идёт — «▶ Начать урок» (то же, что в нижней панели); идёт — «Дальше →»; без группы и у ученика — как было
+function coverStart() {
+  const can = liveCanStart(), on = TEACHER && liveRoom && (liveMode === 'live' || liveMode === 'free');
+  return { action: can ? 'live-go' : 'next-slide', label: can ? '▶ ' + (liveMode === 'closed' ? 'Продолжить урок' : 'Начать урок') : on ? 'Дальше →' : 'Начать урок →' };
+}
 function liveReadyBar() {
+  const cb = document.querySelector('.cover-start');
+  if (cb) { const c = coverStart(); cb.dataset.action = c.action; cb.textContent = c.label; }
   let bar = document.getElementById('liveReady');
-  const show = TEACHER && !PASSIVE && liveRoom && /^[a-z0-9]{8}$/.test(liveRoom) && (liveMode === 'ready' || liveMode === 'closed');
+  const show = liveCanStart();
   document.getElementById('topbar')?.classList.toggle('pin', !!show);
   if (!show) { if (bar) bar.remove(); return; }
   if (!bar) { bar = document.createElement('div'); bar.id = 'liveReady'; bar.className = 'live-ready'; bar.setAttribute('role', 'status'); (document.getElementById('tbMid') || document.body).append(bar); }
   const done = liveMode === 'closed';
-  bar.innerHTML = '<span>' + (done ? 'Трансляция завершена' : 'Урок не начат') + '</span>'
-    + '<button type="button" id="liveReadyGo">▶ ' + (done ? 'Продолжить трансляцию' : 'Начать трансляцию') + '</button>';
+  // урок закончен — сразу видно, что дальше: итоги (кто был, тест) лежат в кабинете на «Сегодня»
+  bar.innerHTML = '<span>' + (done ? 'Урок закончен' : 'Урок не начат') + '</span>'
+    + (done ? '<a id="liveReadyOut" href="/teacher/#/" target="_blank" rel="noopener">Итоги в кабинете</a>' : '')
+    + '<button type="button" id="liveReadyGo">▶ ' + (done ? 'Продолжить урок' : 'Начать урок') + '</button>';
   bar.querySelector('#liveReadyGo').onclick = () => liveGo();
 }
 function liveSave() { try { sessionStorage.setItem(LIVE_KEY, JSON.stringify({ code: liveRoom, mode: liveMode })); } catch (e) { /* без памяти — до перезагрузки */ } }
@@ -3060,24 +3077,24 @@ function liveUrl() { return location.origin + location.pathname + '?live=' + liv
 function liveBindUrl() { if (liveRoom && new URLSearchParams(location.search).get('live') !== liveRoom) history.replaceState(null, '', location.pathname + '?live=' + liveRoom + location.hash); }
 function liveShow(mode) {
   const box = document.getElementById('liveContent');
-  if (mode === 'login') box.innerHTML = '<p>Трансляция включается после входа в кабинет преподавателя на этом компьютере.</p><a class="live-act" href="/teacher/" target="_blank" rel="noopener">Войти в кабинет</a><p class="live-muted">Войдите и нажмите «Трансляция» ещё раз.</p>';
+  if (mode === 'login') box.innerHTML = '<p>Чтобы начать урок, войдите в кабинет преподавателя на этом компьютере.</p><a class="live-act" href="/teacher/" target="_blank" rel="noopener">Войти в кабинет</a><p class="live-muted">Войдите и нажмите «Урок группы» ещё раз.</p>';
   else if (!(liveMode === 'live' || liveMode === 'free')) {
     const done = liveMode === 'closed';
-    box.innerHTML = '<div class="live-state ' + (done ? 'free' : 'on') + '"><b>' + (done ? 'Трансляция завершена' : 'Ссылка группы готова') + '</b><span>'
-      + (done ? 'По этой ссылке ученики проходят урок сами, с пояснениями. Можно продолжить трансляцию — они снова пойдут за вами.' : 'Ученики по ссылке видят «Урок скоро начнётся». Начнёте — слайды пойдут за вами.') + '</span></div>'
-      + '<button type="button" class="live-act" id="liveGo">' + (done ? 'Продолжить трансляцию' : 'Начать трансляцию') + '</button>'
+    box.innerHTML = '<div class="live-state ' + (done ? 'free' : 'on') + '"><b>' + (done ? 'Урок закончен' : 'Урок ещё не начат') + '</b><span>'
+      + (done ? 'По этой ссылке ученики проходят урок сами, с пояснениями. Можно продолжить: они снова увидят ваш слайд.' : 'У учеников сейчас «Урок скоро начнётся». Начнёте урок, и они увидят ваш слайд.') + '</span></div>'
+      + '<button type="button" class="live-act" id="liveGo">' + (done ? 'Продолжить урок' : 'Начать урок') + '</button>'
       + '<div class="live-code">' + liveRoom + '</div><div class="live-url">' + esc(liveUrl()) + '</div>'
       + '<button type="button" class="live-act sec" id="liveCopy">Копировать ссылку для учеников</button>';
   }
   else {
     const free = liveMode === 'free';
-    box.innerHTML = '<div class="live-state ' + (free ? 'free' : 'on') + '"><b>' + (free ? 'Практика: ученики листают сами' : 'Урок: ученики следуют за вами') + '</b><span>'
-      + (free ? 'Презентация у них работает как обычно, с пояснениями к каждому слайду. Обязательная часть урока закончилась: онлайн-ученики могут отключиться — присутствие считается по объяснению.' : 'Листаете вы — листается у всех. Ответы у учеников открываются, когда их открываете вы. «Отпустить на практику» — конец обязательной части: дальше онлайн может отключиться.') + '</span></div>'
+    box.innerHTML = '<div class="live-state ' + (free ? 'free' : 'on') + '"><b>' + (free ? 'Практика: ученики листают сами' : 'Урок идёт: ученики видят ваш слайд') + '</b><span>'
+      + (free ? 'У учеников презентация с пояснениями к каждому слайду. Обязательная часть урока закончилась: кто онлайн, может отключиться, присутствие уже посчитано.' : 'Листаете вы, листается у всех. Ответы открываются у учеников, когда их открываете вы. «Отпустить на практику» завершает обязательную часть: кто онлайн, может отключиться.') + '</span></div>'
       + '<button type="button" class="live-act" id="liveMode">' + (free ? 'Вернуть учеников к моему экрану' : 'Отпустить на практику') + ' <kbd>L</kbd></button>'
       + '<div class="live-code">' + liveRoom + '</div><div class="live-url">' + esc(liveUrl()) + '</div>'
-      + (LIVE_NOGROUP ? '<button type="button" class="live-act" id="liveForGroup">Вести для группы — с голосованием и посещаемостью</button>' : '')
-      + '<button type="button" class="live-act sec" id="liveCopy">Копировать ссылку для учеников</button><button type="button" class="live-act sec" id="liveStop">Завершить трансляцию</button>'
-      + '<p class="live-muted">Режим у учеников меняется сам, обновлять страницу не нужно. Код виден внизу слайда.</p>';
+      + (LIVE_NOGROUP ? '<button type="button" class="live-act" id="liveForGroup">Вести для группы: с отметкой учеников и голосованием</button>' : '')
+      + '<button type="button" class="live-act sec" id="liveCopy">Копировать ссылку для учеников</button><button type="button" class="live-act sec" id="liveStop">Закончить урок</button>'
+      + '<p class="live-muted">У учеников всё меняется само: обновлять страницу им не нужно.</p>';
   }
   document.getElementById('liveOverlay').hidden = false;
   const on = (id, fn) => { const b = document.getElementById(id); if (b) b.addEventListener('click', fn); };
@@ -3112,11 +3129,11 @@ async function liveGo() {
       // не тот урок для группы (программа группы) — объяснение остаётся на экране, а не мелькает
       let d = {}; try { d = await r.json(); } catch (e) { /* */ }
       if (d.reason === 'program') { liveBlocked(d.error); return; }
-      notify(d.error || 'Не удалось начать трансляцию'); return;
+      notify(d.error || 'Не удалось начать урок'); return;
     }
     liveMode = 'live';
     // 15.11: панель «Трансляция» после старта закрывала слайд и не давала листать стрелками — закрываем, слайд виден сразу
-    liveSave(); liveLabel(); document.getElementById('liveOverlay').hidden = true; notify('Трансляция идёт — ученики следуют за вами'); liveBindUrl();
+    liveSave(); liveLabel(); document.getElementById('liveOverlay').hidden = true; notify('Урок начался: ученики видят ваш слайд'); liveBindUrl();
     recAsk();
     ablyConnect(liveRoom, true);
     liveClaim();
@@ -3183,9 +3200,9 @@ async function liveStart(noGroup) {
     try { const r = await liveFetch('/api/teacher/groups', 'GET'); if (r.status === 401) { liveShow('login'); return; } list = await r.json(); } catch (e) { list = []; }
     if (Array.isArray(list) && list.length) {
       const box = document.getElementById('liveContent');
-      box.innerHTML = '<div class="live-state on"><b>Для какой группы урок?</b><span>По ссылке группы — голосование с устройств, посещаемость, автопроверка практики. Ссылку группы потом можно вставить в CRM.</span></div>'
+      box.innerHTML = '<div class="live-state on"><b>Для какой группы урок?</b><span>Ученики группы увидят ваш слайд у себя, отметятся сами и смогут голосовать.</span></div>'
         + '<div class="live-groups">' + list.map((g) => '<button type="button" class="live-act" data-group="' + esc(g.id) + '">' + esc(g.title) + '</button>').join('') + '</div>'
-        + (KIT_PAGE ? '' : '<button type="button" class="live-act sec" id="liveNoGroup">Без группы — только показать слайды</button>'); // собранную презентацию движок собирает под группу
+        + (KIT_PAGE ? '' : '<button type="button" class="live-act sec" id="liveNoGroup">Без группы: только показать слайды</button>'); // собранную презентацию движок собирает под группу
       document.getElementById('liveOverlay').hidden = false;
       box.onclick = async (e) => {
         const b = e.target.closest('[data-group]');
@@ -3208,7 +3225,7 @@ async function liveStart(noGroup) {
     const r = await liveFetch('/api/live/start', 'POST', { lesson: LID, state: liveSnapshot() });
     if (r.status === 401) { liveShow('login'); return; }
     const d = await r.json();
-    if (!r.ok) { notify(d.error || 'Не удалось включить трансляцию'); return; }
+    if (!r.ok) { notify(d.error || 'Не удалось начать урок'); return; }
     liveRoom = d.code; liveMode = 'live';
     liveSave(); liveLabel(); liveShow('on'); liveBindUrl();
     ablyConnect(liveRoom, true);
@@ -3218,8 +3235,8 @@ async function liveSetMode(mode) {
   if (!liveRoom) return;
   try {
     const r = await liveFetch('/api/live/' + liveRoom + '/mode', 'POST', { mode });
-    if (r.status === 401) { liveEnd('Вход преподавателя истёк. Войдите в кабинет и включите трансляцию снова.'); return; }
-    if (r.status === 404) { liveEnd('Трансляция закончилась.'); return; }
+    if (r.status === 401) { liveEnd('Вход преподавателя истёк. Войдите в кабинет и начните урок снова.'); return; }
+    if (r.status === 404) { liveEnd('Урок закончился.'); return; }
     if (!r.ok) { notify('Не удалось переключить'); return; }
     liveMode = mode; liveSave(); liveLabel();
     if (!document.getElementById('liveOverlay').hidden) liveShow('on');
@@ -3228,7 +3245,7 @@ async function liveSetMode(mode) {
   } catch (e) { notify('Нет связи с сервером'); }
 }
 function liveBlocked(msg) {
-  document.getElementById('liveContent').innerHTML = '<p><b>Трансляция не начата.</b></p><p>' + esc(msg) + '</p><a class="live-act" href="/teacher/#/l/' + LID + '" target="_blank" rel="noopener">Страница урока в кабинете</a>';
+  document.getElementById('liveContent').innerHTML = '<p><b>Урок не начат.</b></p><p>' + esc(msg) + '</p><a class="live-act" href="/teacher/#/l/' + LID + '" target="_blank" rel="noopener">Страница урока в кабинете</a>';
   document.getElementById('liveOverlay').hidden = false;
 }
 function liveEnd(msg) {
@@ -3246,7 +3263,7 @@ async function liveStopAll() {
   liveMode = 'closed';
   liveSave(); liveLabel();
   closeOverlays();
-  notify('Трансляция завершена — по ссылке ученики проходят урок сами');
+  notify('Урок закончен. По ссылке ученики могут пройти его сами');
   try { await liveFetch('/api/live/' + code + '/stop', 'POST'); } catch (e) { /* закончится сама через 6 часов */ }
 }
 function liveBadge(text, kind) { const b = document.getElementById('liveBadge'); if (!b) return; b.className = 'live-badge ' + kind; b.querySelector('span').textContent = text; }
@@ -3494,8 +3511,8 @@ async function checkTeacher() {
   if (!yes || WANT_SELF) { if (SELF) selfTour(false); return; } // ?self — преподаватель смотрит ровно как ученик: без своих кнопок и трансляции
   TEACHER = true;
   document.body.classList.add('is-teacher');
-  // подсказки «что здесь и зачем» — один раз; не во время идущего урока (экран может быть на проекторе)
-  setTimeout(() => { if (!liveRoom || !(liveMode === 'live' || liveMode === 'free')) import('/app/tours.js').then((m) => m.tourFor('deck')).catch(() => { /* локально без /app */ }); }, 1500);
+  // 02.12 (Кирилл: «чтобы не нужны были пояснения»): подсказки поверх презентации учителю сами не всплывают —
+  // на титуле одна понятная кнопка «▶ Начать урок», остальное подписано в меню
   presInit();
   if (!WANT_SELF) { selfOff(); scaleDeck(); Object.keys(KEEP).forEach((k) => delete KEEP[k]); render(false); }
   if (ACCESS && ACCESS.code) { // открыли ссылку группы: пульт этой группы; если трансляция идёт — продолжаем её

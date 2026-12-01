@@ -151,7 +151,7 @@ async function staff(box) {
   if (!STAFF()) history.replaceState(null, '', '/me/?staff=1');
   box.innerHTML = `<form class="en-form" id="loginForm" novalidate>
       <p class="me-hint" id="enLocal" hidden>Локальный режим: пароль по умолчанию <b>teacher</b>.</p>
-      <div class="en-f"><label class="field"><span>Логин</span><input class="input" id="login" name="login" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="у владельца пусто"></label></div>
+      <div class="en-f"><label class="field"><span>Логин</span><input class="input" id="login" name="login" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label></div>
       <div class="en-f"><label class="field"><span>Пароль</span><input class="input" type="password" id="pw" name="password" autocomplete="current-password"></label></div>
       <button class="action">Войти</button>
       <p class="en-err" id="err" aria-live="polite"></p>

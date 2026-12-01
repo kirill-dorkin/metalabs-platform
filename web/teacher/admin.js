@@ -75,7 +75,7 @@ async function loadNetworks() {
   const box = $('#netList');
   const day = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
   const paint = (list) => {
-    if (!list.length) { box.innerHTML = '<p class="note">Пока нет: сеть запомнится после первых занятий с трансляцией.</p>'; return; }
+    if (!list.length) { box.innerHTML = '<p class="note">Пока нет: сеть запомнится после первых уроков, начатых на платформе.</p>'; return; }
     box.innerHTML = `<div class="table-wrap"><table class="t"><thead><tr><th>Адрес сети</th><th>Занятий</th><th>Последний раз</th><th>Сейчас</th><th></th></tr></thead><tbody>${list.map((n) => `<tr>
       <td class="mono small">${esc(n.net)}</td><td>${n.meetings}</td><td class="small">${esc(day(n.lastSeen))}</td>
       <td>${n.trusted ? '<span class="pill lime">Wi-Fi класса</span>' : '<span class="pill">не класс</span>'}${n.status !== 'auto' ? ' <span class="muted small">вручную</span>' : ''}</td>

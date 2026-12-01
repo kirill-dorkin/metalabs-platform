@@ -24,7 +24,6 @@ const when = (ms) => {
     : d.toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
 const langOf = (id) => (/^(html|review)\//.test(String(id)) ? undefined : 'js');
-const MODE = { ready: 'урок не начался', live: 'идёт объяснение', free: 'практика', closed: 'урок прошёл — открыт «сам»' };
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 
 async function copy(text, btn) {
@@ -88,7 +87,7 @@ const STATE = { next: 'следующий урок', continue: 'проведён
 const nextLinks = (st, gid) => (st.current || []).map((c) => `<a class="action" href="#/l/${c.id}?g=${gid}">Перейти к ${esc(c.name)} →</a>`).join('');
 function progGate(st, gid, { teach = false } = {}) {
   const fix = st.state === 'unset' ? `<a class="action" href="#/groups/${gid}">Указать место в программе →</a>` : nextLinks(st, gid);
-  return `<div class="callout ${st.state === 'done' ? 'purple' : 'orange'} lp-gate"><b>${teach ? 'Трансляцию этого урока для группы не начать.' : 'Ссылку урока для группы не создать.'}</b> ${esc(st.message)}${fix ? `<div class="actions" style="margin-top:10px">${fix}</div>` : ''}</div>`;
+  return `<div class="callout ${st.state === 'done' ? 'purple' : 'orange'} lp-gate"><b>${teach ? 'Этот урок с группой сейчас начать нельзя.' : 'Этот урок для группы сейчас подготовить нельзя.'}</b> ${esc(st.message)}${fix ? `<div class="actions" style="margin-top:10px">${fix}</div>` : ''}</div>`;
 }
 const room = () => (S.gid ? S.rooms.find((r) => r.group === S.gid) : null);
 const roomUrl = (code) => location.origin + '/' + S.id + '/?live=' + code;
@@ -109,13 +108,17 @@ function groupBar() {
 function beforeHtml() {
   const g = group(), r = room();
   let link;
+  // 02.12 (путь учителя, docs/UX.md §5з39): состояние урока одной фразой и кнопка туда, куда учителю дальше.
+  // Слайды открывает кнопка в шапке урока («Посмотреть слайды»). Название группы не склоняем
   if (g && r) {
-    link = `<p class="lp-status"><span class="pill lime">урок готов</span> для ${esc(ofGroup(g.title))} · ${esc(MODE[r.mode] || r.mode)} <button type="button" class="action secondary sm" data-tab="lesson">Перейти к уроку →</button></p>`;
+    const on = r.mode === 'live' || r.mode === 'free', done = r.mode === 'closed';
+    link = `<p class="lp-status">${on ? 'Урок идёт: ученики видят ваш слайд.' : done ? 'Урок закончен: ученики могут пройти его сами в своём кабинете.' : `Урок готов. Ученики группы «${esc(g.title)}» увидят его у себя, когда вы начнёте. Рассылать ничего не нужно.`}</p>
+      <div class="actions"><button type="button" class="action secondary" data-tab="${done ? 'after' : 'lesson'}">${on ? 'Вернуться к уроку →' : done ? 'Итоги урока →' : 'К началу урока →'}</button></div>`;
   } else if (g && progOf(g.id) && !progOf(g.id).canLink) {
     link = progGate(progOf(g.id), g.id);
   } else if (g) {
-    link = `<div class="lp-link"><div class="lp-link-l"><span class="small muted">Для <b>${esc(ofGroup(g.title))}</b> урок ещё не подготовлен</span></div>
-      <div class="actions"><button class="action" data-new>Подготовить урок для ${esc(ofGroup(g.title))}</button></div></div>`;
+    link = `<p class="lp-status">Для группы «${esc(g.title)}» урок ещё не подготовлен.</p>
+      <div class="actions"><button class="action" data-new>Подготовить урок</button></div>`;
   } else {
     link = S.groups.length ? '<p class="note">Выберите группу вверху: урок готовится для каждой группы.</p>' : '<div class="actions"><button class="action" data-new>Подготовить урок</button></div>';
   }
@@ -167,22 +170,23 @@ function duringHtml() {
     ${st && !teach && (r || st.canLink) ? progGate(st, g.id, { teach: true }) : ''}
     ${st && st.state === 'continue' ? `<p class="note" style="margin:0 0 10px">${esc(st.message)}</p>` : ''}
     <div class="actions">
-      ${r && teach ? `<a class="action" href="${esc(roomUrl(r.code))}" target="_blank" rel="noopener">${r.mode === 'live' || r.mode === 'free' ? 'Вернуться к уроку — трансляция идёт' : '▶ Начать урок'}</a><a class="action secondary" href="/${S.id}/" target="_blank" rel="noopener">Показать без учёта учеников</a>`
-        : `<a class="action${r || (st && !teach) ? ' secondary' : ''}" href="/${S.id}/" target="_blank" rel="noopener">${st && !teach ? 'Показать без учёта учеников' : '▶ Показать презентацию'}</a>`}
-      ${st && st.state === 'next' ? `<button type="button" class="action ghost" id="noBroadcast">Отметить: провели без платформы</button>` : ''}
+      ${r && teach ? `<a class="action" href="${esc(roomUrl(r.code))}" target="_blank" rel="noopener">${r.mode === 'live' || r.mode === 'free' ? 'Вернуться к уроку: он идёт' : r.mode === 'closed' ? '▶ Продолжить урок' : '▶ Начать урок'}</a>`
+        : ''}
       ${S.course?.l.self ? `<a class="action ghost" href="/${S.id}/?self#1" target="_blank" rel="noopener">Как видит ученик</a>` : ''}
+      ${st && st.state === 'next' ? `<button type="button" class="action ghost" id="noBroadcast" title="Урок прошёл, но презентацию на платформе не открывали: отметить его проведённым">Провели без платформы</button>` : ''}
     </div>
+    ${r && teach && r.mode === 'ready' ? '<p class="note lp-next">Откроется презентация. В ней нажмите «▶ Начать урок»: ученики увидят ваш слайд у себя и отметятся сами.</p>' : ''}
     ${r && teach ? `<details class="lp-more" style="margin-top:8px"><summary class="small">Если Wi-Fi в классе не работает</summary><p class="note">Покажите экран отметки: ученики в классе сканируют QR или вписывают код. Не показывайте его через демонстрацию экрана в Meet — код увидят дома.</p><div class="actions" style="margin-top:6px"><button type="button" class="action secondary" id="qrShow">Экран отметки (QR и код)</button></div></details>
       <details class="lp-more" style="margin-top:8px"><summary class="small">Как провести урок: проектор, второй экран, голосование</summary>
         <ol class="howto">
-          <li><b>Начать.</b> «Открыть урок» → в презентации «Начать трансляцию». С этого момента считаются присутствие и опоздания; до этого ученики по ссылке видят «Урок скоро начнётся». Ученики отмечаются сами: в Wi-Fi класса — «в классе», остальные — «онлайн».</li>
-          <li><b>Проектор.</b> Mac: Дисплеи → у проектора «Extended display». В презентации «☰ Меню» (справа вверху) → «На проектор» — она уйдёт на проектор во весь экран, у вас откроется второй экран. Не вышло — там же откроется помощник по шагам.</li>
+          <li><b>Начать.</b> «▶ Начать урок» здесь, потом в презентации ещё раз «▶ Начать урок». С этого момента считаются присутствие и опоздания; до этого у учеников «Урок скоро начнётся». Ученики отмечаются сами: в Wi-Fi класса «в классе», остальные «онлайн».</li>
+          <li><b>Проектор.</b> Mac: Дисплеи → у проектора «Extended display». В презентации откройте меню (значок ☰ в панели внизу) → «На проектор»: она уйдёт на проектор во весь экран, у вас откроется второй экран. Не вышло — там же откроется помощник по шагам.</li>
           <li><b>Второй экран — только у вас.</b> Листаете отсюда (← →), видите заметки, кто на уроке, ответы голосования до закрытия. В Meet показывайте «Весь экран» → проектор.</li>
           <li><b>Онлайн-ученики и Meet.</b> В Meet — только голос: слайды ученики видят на платформе по ссылке группы (только так урок им засчитывается). Редактор кода показывайте демонстрацией экрана в Meet на время практики.</li>
           <li><b>Вопросы учеников.</b> Ученик нажимает «✋ Вопрос» — у вас слева внизу презентации и на втором экране очередь. Договорили мысль — «Слушаю»: у ученика «говорите в Meet»; потом «Ответил».</li>
           <li><b>Голосование.</b> На слайде-вопросе нажмите «▶ Начать · 1 мин» — ученики отвечают с телефонов и ноутбуков. Ответ и разбор откроются, когда ответят 80% или вы нажмёте «Показать ответ».</li>
           <li><b>Практика.</b> Ученики жмут «Проверить работу» на слайде практики. Кто где застрял — на втором экране и здесь, в «Практика: автопроверка». «Отпустить на практику» (<kbd>L</kbd>) — онлайн после этого могут отключиться.</li>
-          <li><b>Закончить.</b> «☰ Меню» → «Эфир» → «Завершить трансляцию»: урок проведён, время начала и конца записано. Урок отмечается проведённым и сам — после 25 минут трансляции.</li>
+          <li><b>Закончить.</b> Меню ☰ → «Урок идёт» → «Закончить урок»: урок проведён, время начала и конца записано. Урок отмечается проведённым и сам, через 25 минут после начала.</li>
         </ol></details>` : ''}
 
     ${S.id.startsWith('review/') ? '' : '<div class="lp-sub" id="lpAtt"></div>'}
@@ -314,7 +318,7 @@ function autoTab() {
 function tabsHtml(review) {
   if (review) return '';
   const r = room();
-  const hint = { prep: !r && S.gid ? 'нет ссылки' : '', lesson: r && (r.mode === 'live' || r.mode === 'free') ? 'идёт' : '', after: '', bank: '' };
+  const hint = { prep: !r && S.gid ? 'не подготовлен' : '', lesson: r && (r.mode === 'live' || r.mode === 'free') ? 'идёт' : '', after: '', bank: '' };
   return `<nav class="lp-tabs" role="tablist">${TABS.filter(([k]) => k !== 'bank' || S.hasQuiz).map(([k, t]) => `<button type="button" role="tab" class="lp-tab" data-tab="${k}" aria-selected="false">${t}${hint[k] ? ` <small>${hint[k]}</small>` : ''}</button>`).join('')}</nav>`;
 }
 function showTab(k) {
@@ -343,7 +347,8 @@ function render() {
       ${review ? `<a class="text-btn" href="#/lessons/r/${S.id.slice(7)}">← Вопросы возврата</a>` : crumbs()}
       ${c ? `<span class="eyebrow lp-track" style="margin:16px 0 6px;--c:${esc(c.t.color)}">${esc(c.t.name)} · урок ${c.l.n}</span>` : '<span class="eyebrow" style="margin:16px 0 6px"> </span>'}
       <h1 class="title lp-title">${esc(title)}</h1>
-      ${c && c.l.hw ? `<p class="note" style="margin-top:8px">ДЗ: ${esc(c.l.hw)} · <a href="/view/?l=${S.id}&p=homework" target="_blank" rel="noopener">ТЗ онлайн</a></p>` : ''}
+      ${c && c.l.hw ? `<p class="note" style="margin-top:8px">Домашнее задание: ${esc(c.l.hw)} · <a href="/view/?l=${S.id}&p=homework" target="_blank" rel="noopener">открыть задание</a></p>` : ''}
+      ${c && !review ? `<div class="actions lp-look"><a class="action secondary" href="/${S.id}/" target="_blank" rel="noopener" id="lpLook">Посмотреть слайды</a></div>` : ''}
       ${S.byGroup ? '' : groupBar()}
     </section>
     ${tabsHtml(review)}
@@ -389,7 +394,7 @@ function attendanceHtml(list) {
   if (!g) return '<b>Присутствие на занятии</b> <span class="muted small">— выберите группу вверху: посещаемость ведётся по ссылке группы</span>';
   const m = list[S.attPick ?? 0] || list[0];
   if (!m) {
-    return `<b>Присутствие</b> <span class="muted small">— появится после «Начать трансляцию»: кто в классе, кто онлайн, кто опоздал</span>`;
+    return `<b>Кто на уроке</b> <span class="muted small">— появится, когда вы начнёте урок: кто в классе, кто онлайн, кто опоздал</span>`;
   }
   const t = m.totals;
   const pill = (s) => {
@@ -408,7 +413,7 @@ function attendanceHtml(list) {
   ].filter(Boolean).join(' · ');
   return `<div class="att-head"><b>Присутствие на занятии</b>
       ${m.live ? `<span class="pill lime"><span class="dot"></span>идёт урок · с ${esc(hm(m.startedAt))}</span>` : `<span class="muted small">урок ${esc(dayTime(m.startedAt))}–${esc(hm(m.endedAt))} · ${m.minutes} мин · ${m.endReason === 'stop' ? 'завершили вы' : 'закончился сам: пульт молчал 5 минут'}</span>`}
-      ${m.scheduledAt && m.startedAt - m.scheduledAt > 3 * 60_000 ? `<span class="muted small">пара по расписанию — ${esc(hm(m.scheduledAt))}, трансляцию начали в ${esc(hm(m.startedAt))}: опоздание — от начала трансляции</span>` : ''}
+      ${m.scheduledAt && m.startedAt - m.scheduledAt > 3 * 60_000 ? `<span class="muted small">пара по расписанию — ${esc(hm(m.scheduledAt))}, урок начали в ${esc(hm(m.startedAt))}: опоздание — от начала трансляции</span>` : ''}
       ${list.length > 1 ? `<span class="att-dates">${list.map((x, i) => `<button type="button" class="text-btn${x === m ? ' on' : ''}" data-att="${i}">${esc(new Date(x.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }))}</button>`).join('')}</span>` : ''}</div>
     ${m.practiceAt ? `<p class="att-phase">Объяснение — до ${esc(new Date(m.practiceAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }))}, дальше самостоятельная практика: онлайн-ученики могли отключиться — присутствие онлайн считается по объяснению.</p>` : ''}
     <div class="att-big"><span><b>${t.inClass}</b> в классе</span><span><b>${t.online}</b> онлайн</span>${m.guests?.length ? `<span><b>${m.guests.length}</b> ${plural(m.guests.length, 'гость', 'гостя', 'гостей')}</span>` : ''}<small>сверьте «в классе» с числом людей в классе</small></div>
@@ -476,14 +481,15 @@ async function loadAttendance() {
 async function loadWarm(action, qid) {
   const box = $('#lpWarm');
   if (!box || !S.gid) return;
-  const id = S.id, gid = S.gid, g = group();
+  const id = S.id, gid = S.gid;
   let d;
   try {
     d = action ? await api('/api/teacher/lessons/' + id + '/warmup', { method: 'POST', body: { group: gid, action, qid } })
       : await api('/api/teacher/lessons/' + id + '/warmup?group=' + gid);
-  } catch (e) { box.innerHTML = `<b>Разминка для ${esc(ofGroup(g.title))}</b> <span class="muted small">— ${esc(e.message)}</span>`; return; }
+  } catch (e) { box.innerHTML = `<b>Разминка</b> <span class="muted small">— ${esc(e.message)}</span>`; return; }
   if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
-  box.innerHTML = `<b>Разминка для ${esc(ofGroup(g.title))}</b> <span class="muted small">— после вашего вопроса разминки ${d.picks.length ? `${d.picks.length} ${plural(d.picks.length, 'вопрос', 'вопроса', 'вопросов')} по ошибкам группы` : 'вопросов по ошибкам группы нет'}${d.locked ? ' · закреплено: урок идёт' : ''}</span>
+  if (!d.picks.length && !d.locked) { box.remove(); return; } // 02.12: вопросов по ошибкам группы нет — и строки нет
+  box.innerHTML = `<b>Разминка</b> <span class="muted small">— ${d.picks.length ? `в начале урока, после вашего вопроса, встанут ${d.picks.length} ${plural(d.picks.length, 'вопрос', 'вопроса', 'вопросов')} по ошибкам этой группы` : 'вопросов по ошибкам группы нет'}${d.locked ? ' · закреплено: урок идёт' : ''}</span>
     ${d.picks.length ? `<ol class="wu-list">${d.picks.map((x) => `<li><div><b>${esc(x.skillTitle)}</b> <span class="muted small">· ${esc(x.lessonName)}</span><span class="wu-why">${esc(x.reason)}</span></div>${d.locked ? '' : `<span class="wu-acts"><button type="button" class="text-btn" data-wu="replace" data-q="${esc(x.lesson + ':' + x.qid)}">другой вопрос</button><button type="button" class="text-btn" data-wu="remove" data-q="${esc(x.lesson + ':' + x.qid)}">убрать</button></span>`}</li>`).join('')}</ol>`
       : ''}
     ${d.locked || !d.picks.length ? '' : '<p class="note" style="margin-top:6px">Встанут в презентацию сами, с голосованием. <button type="button" class="text-btn" data-wu="refresh">подобрать заново</button></p>'}`;
@@ -561,7 +567,7 @@ async function loadPrac() {
     return `<td class="${full ? 'pr-full' : ''}" title="попыток: ${s.tries}">${s.done} из ${s.total}${full ? '' : s.firstBad ? ` <span class="muted">· шаг ${s.firstBad}</span>` : ''}<span class="pr-tries">${s.tries}×</span></td>`;
   };
   const studs = d.parts[parts[0][0]].students;
-  if (!any) { box.innerHTML = '<b>Практика</b> <span class="muted small">— пока никто не присылал работу на автопроверку (кнопка «Проверить работу» на слайде практики)</span>'; return; }
+  if (!any) { box.remove(); return; } // 02.12: пока никто не прислал работу, строки нет — пустая строка до урока ничего не сообщает
   box.innerHTML = `<b>Практика: автопроверка</b> <span class="muted small">— шаг засчитан, если совпала проверка ТЗ</span>
     <div class="pr-head">${head}</div>
     ${any ? `<div class="pr-wrap"><table class="pr-table"><thead><tr><th>Ученик</th>${parts.map(([, n]) => `<th>${n}</th>`).join('')}</tr></thead><tbody>
@@ -717,7 +723,7 @@ function bind() {
     }
     if (e.target.closest('#noBroadcast')) {
       const g = group();
-      if (!(await confirmDialog({ title: `${S.course ? S.course.title.replace(/\..*$/, '') : S.id} для ${g.title} провели без трансляции?`, text: '<p class="note">Урок будет отмечен проведённым сегодня, следующим станет урок после него. Посещаемость за это занятие не записана — её вели вне платформы.</p>', ok: 'Отметить проведённым' }))) return;
+      if (!(await confirmDialog({ title: `${S.course ? S.course.title.replace(/\..*$/, '') : S.id} для ${g.title} провели без платформы?`, text: '<p class="note">Урок будет отмечен проведённым сегодня, следующим станет урок после него. Посещаемость за это занятие не записана — её вели вне платформы.</p>', ok: 'Отметить проведённым' }))) return;
       try { await api('/api/teacher/groups/' + g.id + '/program', { method: 'POST', body: { done: S.id } }); toast('Урок отмечен проведённым'); S.prog = await api('/api/teacher/lessons/' + S.id + '/program'); render(); } catch (err) { toast(err.message); }
       return;
     }

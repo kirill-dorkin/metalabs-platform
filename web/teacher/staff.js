@@ -10,8 +10,9 @@ export async function render(shown = null) {
   let list;
   try { list = await api('/api/teacher/staff'); } catch (e) { app.innerHTML = `<main class="tq-page"><div class="callout red">${esc(e.message)}</div></main>`; return; }
   app.innerHTML = `<main class="tq-page staff-page">
-    ${shown ? `<section class="card staff-pass"><b>${esc(shown.name)}</b>: логин <span class="mono">${esc(shown.login)}</span>, пароль <span class="mono" id="staffPass">${esc(shown.password)}</span>
-      <button type="button" class="btn sm" id="staffCopy">Скопировать</button><p class="muted small">Передайте сотруднику. Пароль показывается один раз: в платформе хранится только его отпечаток.</p></section>` : ''}
+    ${shown ? `<section class="card staff-pass"><h2>Вход для сотрудника: ${esc(shown.name)}</h2>
+      <dl class="staff-cred"><div><dt>Логин</dt><dd class="mono">${esc(shown.login)}</dd></div><div><dt>Пароль</dt><dd class="mono" id="staffPass">${esc(shown.password)}</dd></div></dl>
+      <button type="button" class="btn sm" id="staffCopy">Скопировать логин и пароль</button><p class="muted small">Передайте сотруднику сейчас: пароль показывается один раз. Кнопка копирует логин, пароль и ссылку для входа.</p></section>` : ''}
     <section class="card"><div class="staff-list">${list.length ? list.map((s) => `<div class="staff-row${s.active ? '' : ' off'}">
       <span><b>${esc(s.name)}</b> <span class="muted small mono">${esc(s.login)}</span></span>
       <span class="muted small">${esc(ROLE[s.role] || s.role)} · ${s.active ? 'вход: ' + esc(when(s.lastLoginAt)) : 'отключён'}</span>

@@ -19,8 +19,10 @@
   --line: #ececf0;
   --line-2: #e2e2e8;
   --text: #17171c;
-  --muted: #686875;
-  --soft: #6f6f7b;
+  /* 02.12 (Кирилл: «текст тяжело читается»): вторичный текст темнее — к белому 7,4:1 и 6,3:1 (было 5,5:1 и 5:1).
+     Мелкий серый текст на пороге допустимого читается с усилием; размеры шкалы (§5з) не менялись */
+  --muted: #55555f;
+  --soft: #5f5f6b;
   --brand: var(--ml-brand);
   --brand-hover: var(--ml-brand-hover-light);
   --brand-soft: var(--ml-brand-soft-light);
@@ -63,8 +65,8 @@
   --line: #2a2a31;
   --line-2: #34343d;
   --text: #f2f2f5;
-  --muted: #a0a0ad;
-  --soft: #8c8c99;
+  --muted: #a8a8b5;
+  --soft: #9c9caa;
   --brand: var(--ml-brand);
   --brand-hover: var(--ml-brand-hover-dark);
   --brand-soft: var(--ml-brand-soft-dark);
@@ -149,6 +151,13 @@ table.t tbody tr:hover td { background: var(--hover); }
 main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .page-h { font: 700 26px var(--font); letter-spacing: -.02em; margin: 0 0 20px; }
 .page-h::before { content: "Кабинет ментора"; display: block; margin-bottom: 4px; font: 500 13px var(--font); color: var(--muted); letter-spacing: 0; }
+/* 02.12 (Кирилл по снимку «Подготовиться к уроку» на странице группы: текст подчёркнут, отступов нет; «я именно про такие мелкие косяки»):
+   раскладка .btn была описана только внутри «Сегодня» (#course), строк групп (.groups) и кабинета менеджера (.mg-page). В остальных
+   местах ссылка-кнопка рисовалась как подчёркнутая ссылка с фоном, а <button> получал отступы браузера. Основа теперь общая;
+   :where() даёт ей нулевой вес, поэтому правила страниц поверх неё действуют как раньше. Сторож: тест «кнопки кабинета» в smoke.test.js */
+/* высоту строки и перенос основа не задаёт: иначе меняются кнопки, у которых они уже настроены (кнопка повторения на телефоне стала ниже 44) */
+:where(.btn) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; font-size: 14px; text-align: center; text-decoration: none; cursor: pointer; }
+:where(.btn.sm) { padding: 6px 12px; font-size: 13px; }
 .btn { font-family: var(--font); font-weight: 600; background: var(--surface); border: 1px solid var(--line-2); color: var(--text); border-radius: var(--r-ctl); box-shadow: var(--shadow); }
 .btn:hover { background: var(--hover); }
 .btn.main { background: var(--brand); border-color: var(--brand); color: var(--ml-on-brand); box-shadow: 0 2px 10px color-mix(in srgb, var(--brand) 30%, transparent); }
@@ -515,7 +524,7 @@ a.shell-note:hover { background: var(--hover); }
    угол 8 = 12 − 4); числа — по правому краю, цифры одной ширины (разряды под разрядами); строка подсвечивается под курсором и вся ведёт
    в карточку; заголовки колонок закреплены под верхней панелью при прокрутке (NN/g: «закрепляйте строку заголовков») */
 .st-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.st-filters .st-pick { width: auto; height: 46px; min-width: 180px; } /* группа — списком: групп становится больше, ряд кнопок с ними уезжал вбок (28.11, §5з26) */
+.st-filters .st-pick { width: auto; height: 46px; min-height: 46px; min-width: 180px; padding-top: 10px; padding-bottom: 10px; } /* 02.12: общая min-height поля (48) делала список на 2 точки выше переключателя рядом */ /* группа — списком: групп становится больше, ряд кнопок с ними уезжал вбок (28.11, §5з26) */
 .st-page .seg { margin: 0; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
 :root:not(.dark) .st-page .seg { border-color: transparent; box-shadow: var(--shadow-card); }
 .st-page .seg a { height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: calc(var(--r-card) - 4px); font: 500 14px var(--font); color: var(--muted); }
@@ -651,5 +660,11 @@ a.gb-row:hover { background: var(--hover); margin: 0 -12px; padding-left: 12px; 
 .staff-act { display: flex; gap: 12px; }
 .staff-form { display: grid; grid-template-columns: 1fr 1fr 220px auto; gap: 12px; align-items: end; margin-top: 16px; }
 .staff-form .error { grid-column: 1 / -1; }
-.staff-pass { border: 1px solid var(--brand); display: grid; gap: 8px; }
+.staff-form .btn { min-height: 51px; padding: 0 22px; } /* 02.12: «Добавить» одной высоты с полями в том же ряду (было 40 против 51) */
+.staff-pass { border: 1px solid var(--brand); display: grid; gap: 12px; justify-items: start; }
+.staff-pass h2 { margin: 0; font: 700 18px var(--font); }
+.staff-cred { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 0; }
+.staff-cred dt { font: 500 13px var(--font); color: var(--muted); }
+.staff-cred dd { margin: 2px 0 0; font-size: 16px; user-select: all; }
+.staff-pass p { margin: 0; }
 @media (max-width: 760px) { .staff-row, .staff-form { grid-template-columns: 1fr; } }

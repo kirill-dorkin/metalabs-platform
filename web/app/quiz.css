@@ -239,7 +239,9 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 .lp-tab.on { color: var(--text); border-bottom-color: var(--lime); }
 .lp-tab small { font: 11px var(--mono); color: var(--lime); margin-left: 4px; }
 .lp-pane > * + * { margin-top: 16px; }
-.lp-status { margin: 0 0 10px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lp-status { margin: 0 0 12px; color: var(--text); font-size: 14px; line-height: 1.5; max-width: 70ch; }
+.lp-look { margin-top: 14px; } /* «Посмотреть слайды» в шапке урока: видна на любой вкладке (02.12) */
+.lp-next { margin: 12px 0 0; max-width: 70ch; } /* одна строка «что будет после нажатия» под главной кнопкой урока (02.12) */
 @media (max-width: 760px) {
   .lp-step { grid-template-columns: minmax(0, 1fr); padding: 18px; gap: 10px; }
   .lp-gm { margin-left: 0; }
@@ -392,7 +394,7 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 .gp-menu-list button { text-align: left; padding: 8px 10px; border-radius: 8px; color: var(--text); font-size: 14px; }
 .gp-menu-list button:hover { background: var(--surface); color: var(--lime); }
 .gp-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0 14px; }
-.gp-toolbar .input { flex: 1 1 220px; max-width: 320px; }
+.gp-toolbar .input { flex: 1 1 220px; max-width: 320px; height: 42px; min-height: 42px; padding-top: 8px; padding-bottom: 8px; } /* 02.12: поле поиска одной высоты с кнопками рядом (было 51 против 42) */
 .gp-toolbar .gp-sp { flex: 1; }
 .att-cell .att-caught { color: var(--lime); opacity: 1; font-weight: 600; }
 
@@ -628,7 +630,7 @@ button.gp-pin:hover { border-color: var(--lime); }
 .lp-crumbs a:hover { color: var(--text); }
 .lp-crumbs b { color: var(--text); font-weight: 600; }
 .lp-crumbs-sp { flex: 1; }
-.lp-crumbs .text-btn { font-size: 13px; }
+.lp-crumbs .text-btn { font-size: 13px; padding: 4px 10px; } /* 02.12: «← #14», «#16 →» стояли в рамке вплотную к ней: отступ съедало правило .lp-crumbs a */
 
 /* Группа: вкладка «Уроки» — все уроки программы строками, строка открывает урок у этой группы */
 .gl-list { display: flex; flex-direction: column; }

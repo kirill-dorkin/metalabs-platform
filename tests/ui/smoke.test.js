@@ -378,8 +378,8 @@ ui('ссылку открыли, а урок закончился сам бол�
   await db.run("UPDATE class_meetings SET started_at = ?, last_teacher_at = ?, ended_at = ?, end_reason = 'idle' WHERE room_code = ?", [old - 3600_000, old, old, room.code]);
   await open(`/js/14/?live=${room.code}#2`);
   // пульт сверился с сервером: урок не идёт — «Трансляция» (начать), а не «Эфир»
-  assert.ok(await waitFor("/^Трансляция/.test(document.querySelector('#liveBtn').textContent)", 10000), 'не «Эфир» — урок не идёт');
-  assert.ok(!/Эфир/.test(await evaluate("document.querySelector('#liveBtn').textContent")), 'не «Эфир»');
+  assert.ok(await waitFor("/^Урок группы/.test(document.querySelector('#liveBtn').textContent)", 10000), 'в меню «Урок группы», а не «Урок идёт»: урок не идёт');
+  assert.ok(!/Урок идёт/.test(await evaluate("document.querySelector('#liveBtn').textContent")), 'не «Урок идёт»');
   assert.equal(await evaluate("!!document.querySelector('[data-action=\"poll-start\"]')"), false, 'кнопки голосования нет');
   assert.deepEqual(errors(), []);
 });
@@ -388,7 +388,7 @@ ui('преподаватель: презентация → «Трансляци�
   await open('/js/14/#2');
   await evaluate("sessionStorage.clear(), location.reload()"); // вкладка без запомненной трансляции
   await sleep(1500);
-  assert.ok(await waitFor("/^Трансляция$/.test(document.querySelector('#liveBtn .mi-t').textContent)", 8000), 'трансляции нет');
+  assert.ok(await waitFor("/^Урок группы$/.test(document.querySelector('#liveBtn .mi-t').textContent)", 8000), 'урок не идёт: в меню «Урок группы»');
   await evaluate("document.querySelector('#liveBtn').click()"); // меню вверху появляется при наведении — кнопку нажимаем напрямую
   const pick = await waitFor("document.querySelector('[data-group]')", 8000);
   assert.ok(pick, 'выбор группы');
@@ -407,7 +407,7 @@ ui('преподаватель: презентация → «Трансляци�
 
 ui('трансляция открыта во второй вкладке — первая перестаёт вести («Вести отсюда» возвращает)', async () => {
   await open(`/js/14/?live=${seed.code}#1`);
-  assert.ok(await waitFor("/^Эфир/.test(document.querySelector('#liveBtn').textContent)", 10000), 'вкладка ведёт трансляцию');
+  assert.ok(await waitFor("/^Урок идёт/.test(document.querySelector('#liveBtn').textContent)", 10000), 'вкладка ведёт урок: в меню «Урок идёт»');
   // другая вкладка той же трансляции объявила себя ведущей
   await evaluate(`new BroadcastChannel('ml-live-owner').postMessage({ type: 'own', room: '${seed.code}', tab: 'other-tab' })`);
   assert.ok(await waitFor("document.querySelector('#liveTaken')", 5000), 'плашка «ведётся в другой вкладке»');
@@ -559,12 +559,25 @@ ui('урок группы: видимая «Начать трансляцию» 
   await call('POST', `/api/live/${room.code}/stop`, {});
   // преподаватель: урок группы не идёт — видимая кнопка; после старта панель не закрывает слайд, стрелка листает
   await open(`/js/21/?live=${room.code}`);
-  assert.ok(await waitFor('document.querySelector("#liveReadyGo")', 8000), 'видимая «Продолжить / Начать трансляцию»');
-  await tap('#liveReadyGo');
+  assert.ok(await waitFor('document.querySelector("#liveReadyGo")', 8000), 'видимая «Продолжить урок / Начать урок»');
+  // 02.12 (путь учителя, docs/UX.md §5з39): у учителя одно слово — «урок»; крупная кнопка обложки начинает урок, а не листает слайд
+  // (прежде «Начать урок →» листала, а урок начинала «Начать трансляцию» в панели); урок закончили раньше — сразу видно, где итоги
+  assert.match(await evaluate('document.querySelector("#liveReady").textContent'), /^Урок закончен.*Итоги в кабинете.*▶ Продолжить урок$/, 'панель: «Урок закончен», итоги, «Продолжить урок»');
+  assert.ok(await waitFor('document.querySelector(".cover-start")?.textContent === "▶ Продолжить урок"'), 'кнопка обложки — то же действие и те же слова');
+  assert.ok(!/рансляц|Эфир/.test(await evaluate('document.getElementById("topbar").innerText + document.getElementById("menuOverlay").textContent')), 'слов «трансляция» и «эфир» у учителя нет');
+  const cover = await evaluate('location.hash');
+  await tap('.cover-start');
   assert.ok(await waitFor('!document.querySelector("#liveReady") && document.getElementById("liveOverlay").hidden'), 'после старта — ни плашки, ни панели');
+  assert.equal(await evaluate('location.hash'), cover, 'кнопка обложки начала урок и осталась на обложке');
+  assert.ok(await waitFor('document.querySelector(".cover-start")?.textContent === "Дальше →"'), 'урок идёт — та же кнопка теперь листает');
   const before = await evaluate('location.hash');
   for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
   assert.ok(await waitFor(`location.hash !== ${JSON.stringify(before)}`), 'стрелка листает');
+  // конец урока: меню → «Урок идёт» → «Закончить урок» → в панели «Урок закончен» и «Итоги в кабинете»
+  await evaluate('document.getElementById("liveBtn").click()');
+  assert.ok(await waitFor('document.getElementById("liveStop")?.textContent === "Закончить урок"'), 'в окне урока — «Закончить урок»');
+  await tap('#liveStop');
+  assert.ok(await waitFor('document.querySelector("#liveReadyOut")?.getAttribute("href") === "/teacher/#/" && /^Урок закончен/.test(document.querySelector("#liveReady").textContent)'), 'урок закончен: видно, куда идти за итогами');
   assert.deepEqual(errors(), []);
 });
 
@@ -736,22 +749,24 @@ ui('страница урока: раздела «Для CRM» нет, слов 
   assert.deepEqual(errors(), []);
 });
 
-// 15.11 (Кирилл: «чтобы открыл и сразу понял, что для чего»): подсказки при первом открытии страницы — сами, шаг за шагом;
-// закрыли — больше сами не всплывают; «?» в шапке — показать снова
-ui('подсказки: при первом открытии группы — сами, «Дальше», «Понятно», потом не всплывают; «?» — снова', async () => {
+// 15.11 (Кирилл: «чтобы открыл и сразу понял, что для чего»): подсказки страницы шаг за шагом.
+// 02.12 (Кирилл: «чтобы не нужны были пояснения»; docs/UX.md §5з39): в кабинете учителя они сами больше не всплывают —
+// новый человек видит страницу, а не окно поверх неё; «?» в шапке показывает их по желанию
+ui('подсказки: при первом открытии группы сами не всплывают; «?» показывает, «Дальше», «Понятно», Esc', async () => {
   await open(`/teacher/#/groups/${seed.g.id}?tours=on`);
   await evaluate("localStorage.removeItem('ml_tour_seen')");
   await cdp('Page.reload'); // переход по # внутри кабинета страницу не перезагружает — нужен новый документ
-  assert.ok(await waitFor('document.querySelector(".tour .tour-tip")', 6000), 'подсказка появилась сама');
+  await new Promise((r) => setTimeout(r, 2200));
+  assert.equal(await evaluate('!!document.querySelector(".tour")'), false, 'первое открытие: подсказка сама не всплыла');
+  assert.ok(await waitFor('document.querySelector("[data-help]") && !document.querySelector("[data-help]").hidden'), 'кнопка «?» в шапке');
+  await evaluate('document.querySelector("[data-help]").click()');
+  assert.ok(await waitFor('document.querySelector(".tour .tour-tip")', 6000), '«?» показывает подсказки');
   assert.match(await evaluate('document.querySelector(".tour-n").textContent'), /Подсказка 1 из \d/);
   const first = await evaluate('document.querySelector(".tour-tip b").textContent');
   await evaluate('document.querySelector(".tour-next").click()');
   assert.notEqual(await evaluate('document.querySelector(".tour-tip b").textContent'), first, '«Дальше» — следующая подсказка');
   for (let i = 0; i < 8 && await evaluate('!!document.querySelector(".tour")'); i++) await evaluate('document.querySelector(".tour-next").click()');
   assert.equal(await evaluate('!!document.querySelector(".tour")'), false, '«Понятно» закрывает');
-  await cdp('Page.reload');
-  await new Promise((r) => setTimeout(r, 2200));
-  assert.equal(await evaluate('!!document.querySelector(".tour")'), false, 'второй раз сами не всплывают');
   assert.ok(await waitFor('document.querySelector("[data-help]") && !document.querySelector("[data-help]").hidden'), 'кнопка «?» в шапке');
   await evaluate('document.querySelector("[data-help]").click()');
   assert.ok(await waitFor('document.querySelector(".tour .tour-tip")'), '«?» показывает подсказки снова');
@@ -912,9 +927,9 @@ ui('презентация: вверху «Начать трансляцию» �
   await evaluate('document.getElementById("menuBtn").click()');
   assert.ok(await waitFor('!document.getElementById("menuOverlay").hidden'), 'меню открылось');
   const text = await evaluate('document.querySelector(".menu-panel").innerText');
-  for (const t of ['Трансляция', 'На проектор', 'Второй экран', 'Поля для проектора', 'Все слайды', 'Заметки к слайду']) assert.match(text, new RegExp(t), t);
+  for (const t of ['Урок группы', 'На проектор', 'Второй экран', 'Поля для проектора', 'Все слайды', 'Заметки к слайду']) assert.match(text, new RegExp(t), t);
   assert.match(text, /Только для вас: заметки/, 'у кнопок пояснения');
-  assert.match(await evaluate('document.getElementById("menuLive").innerText'), /Урок группы ещё не начат/, 'сверху меню — состояние урока');
+  assert.match(await evaluate('document.getElementById("menuLive").innerText'), /Урок ещё не начат/, 'сверху меню — состояние урока');
   assert.equal(await evaluate('getComputedStyle(document.getElementById("liveReady")).display'), 'none', 'плашка не лежит поверх меню');
   for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'm', code: 'KeyM', windowsVirtualKeyCode: 77 });
   assert.ok(await waitFor('document.getElementById("menuOverlay").hidden'), 'M закрывает меню');
@@ -1217,6 +1232,41 @@ ui('шрифты кабинета: одно семейство, моношири
     await evaluate('document.querySelector("main")?.classList.remove("page-in")');
     assert.deepEqual(await evaluate(scan), [], 'шрифты на ' + page);
   }
+  assert.deepEqual(errors(), []);
+});
+
+// 02.12 (Кирилл прислал снимок кнопки «Подготовиться к уроку» со страницы группы: текст подчёркнут, отступов нет; «я именно про такие
+// мелкие косяки»): раскладка .btn была описана только внутри «Сегодня», строк групп и кабинета менеджера, в остальных местах
+// ссылка-кнопка рисовалась как подчёркнутая ссылка с фоном. Обход всех страниц учителя: у всего, что выглядит кнопкой (есть фон или
+// рамка), нет подчёркивания, есть поля, это не строчный элемент и высота не меньше 26; у кнопок и полей шрифт кабинета, а не браузера;
+// в рядах управления высоты совпадают (поле поиска и кнопки рядом, поля формы и её кнопка)
+const BUTTON_SCAN = `(() => { const bad = [], alpha = (s) => { const m = s.match(/[\\d.]+/g); return !m ? 0 : m.length > 3 ? Number(m[3]) : 1; };
+  // кнопкой выглядит то, у чего есть фон или рамка со всех сторон; строка-ссылка с одной линией сверху — не кнопка
+  const box = (c) => alpha(c.backgroundColor) > 0.05 || (parseFloat(c.borderTopWidth) > 0 && parseFloat(c.borderLeftWidth) > 0 && c.borderTopStyle !== 'none' && alpha(c.borderTopColor) > 0.05);
+  const name = (e) => e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/).slice(0, 2).join('.') : '');
+  for (const e of document.querySelectorAll('#app a, #app button, #app input, #app select, #app textarea')) { if (!e.checkVisibility()) continue;
+    const c = getComputedStyle(e), b = e.getBoundingClientRect(), t = (e.textContent || e.value || e.placeholder || '').trim().replace(/\\s+/g, ' ').slice(0, 24); if (!b.width) continue;
+    if ((e.tagName === 'A' || e.tagName === 'BUTTON') && box(c)) {
+      if (c.textDecorationLine.includes('underline')) bad.push('подчёркнута: ' + name(e) + ' «' + t + '»');
+      if (parseFloat(c.paddingLeft) < 6 && t.length > 1) bad.push('без полей (' + c.padding + '): ' + name(e) + ' «' + t + '»');
+      if (c.display === 'inline') bad.push('строчная: ' + name(e) + ' «' + t + '»');
+      if (b.height < 26) bad.push('ниже 26 (' + Math.round(b.height) + '): ' + name(e) + ' «' + t + '»'); }
+    if (e.tagName !== 'A') { const fam = c.fontFamily.split(',')[0].replace(/"/g, '').trim(); if (fam !== 'Manrope' && fam !== 'JetBrains Mono') bad.push('шрифт браузера ' + fam + ': ' + name(e) + ' «' + t + '»'); } }
+  for (const row of document.querySelectorAll('#app .gp-toolbar, #app .staff-form, #app .st-filters')) { const hs = [...row.children].flatMap((x) => (x.matches('input, select, button, a, .seg') ? [x] : [...x.querySelectorAll('input, select')])).filter((x) => x.checkVisibility() && x.type !== 'checkbox').map((x) => Math.round(x.getBoundingClientRect().height));
+    if (hs.length > 1 && Math.max(...hs) - Math.min(...hs) > 2) bad.push('в ряду ' + name(row) + ' разные высоты: ' + hs.join(', ')); }
+  return [...new Set(bad)]; })()`;
+ui('кнопки кабинета: на всех страницах учителя у кнопки есть поля и нет подчёркивания; в рядах управления одна высота', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI кнопки', students: 'Кнопкин Пётр', position: 'js/14' });
+  for (const page of ['#/', '#/groups', `#/groups/${g.id}`, '#/students', `#/students/${g.students[0].id}`, '#/program', '#/program/l/js/15', '#/program/tree', `#/l/js/14?g=${g.id}&tab=prep`, `#/l/js/14?g=${g.id}&tab=lesson`, `#/l/js/14?g=${g.id}&tab=after`, '#/exams', '#/trials', '#/staff']) {
+    await open('/teacher/' + page);
+    assert.ok(await waitFor('document.querySelector("#app main") && !document.body.classList.contains("routing")'), page);
+    await evaluate('document.querySelector("main")?.classList.remove("page-in"); document.querySelectorAll("#app details").forEach((d) => { d.open = true; })');
+    assert.deepEqual(await evaluate(BUTTON_SCAN), [], 'кнопки на ' + page);
+  }
+  // тот самый случай со снимка: «Сейчас» на странице группы — настоящая кнопка
+  await open(`/teacher/#/groups/${g.id}`);
+  assert.ok(await waitFor('document.querySelector("#gNowBtn a.btn")'), 'в «Сейчас» у группы есть кнопка');
+  assert.deepEqual(JSON.parse(await evaluate('(() => { const c = getComputedStyle(document.querySelector("#gNowBtn a.btn")); return JSON.stringify([c.textDecorationLine, c.display, parseFloat(c.paddingLeft) >= 12, parseFloat(c.paddingTop) >= 6]); })()')), ['none', 'inline-flex', true, true], 'кнопка «Сейчас»: без подчёркивания, с полями');
   assert.deepEqual(errors(), []);
 });
 
@@ -1640,7 +1690,7 @@ ui('презентация: «Печатаем код» у преподават�
   const n = await (async () => { await open('/js/04/'); return evaluate("slides.findIndex((s) => s.type === 'type') + 1"); })();
   await open('/js/04/#' + n);
   assert.ok(await waitFor("document.querySelector('.tp-lead #tpTime') && !document.querySelector('.tp-lead .code-window') && !document.getElementById('tpIn')"), 'у преподавателя нет ни кода, ни поля для набора');
-  assert.match(await evaluate("document.querySelector('.tp-hint').textContent"), /трансляцию/);
+  assert.match(await evaluate("document.querySelector('.tp-hint').textContent"), /Начните урок группы/);
   const sec = await evaluate('typeItems()[0].sec');
   await tap('[data-action="type-time"][data-value="15"]');
   await tap('[data-action="type-time"][data-value="15"]');

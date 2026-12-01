@@ -66,7 +66,7 @@ export function pickNow(groups, rooms = {}, now = Date.now()) {
   const next = gs.flatMap((g) => slots(g.schedule, now, g.changes).filter((t) => t > now).map((t) => ({ g, t }))).filter(({ g }) => g.current?.length).sort((a, b) => a.t - b.t)[0];
   if (next) {
     const { g, t } = next, c = g.current[0], wd = new Date(t).getDay() || 7;
-    return { kind: 'prep', title: c.name + '. ' + c.title, sub: 'Следующий урок: ' + g.title + ', ' + (sameDay(t, now) ? 'сегодня' : DAYS[wd]) + ' в ' + hm(t), label: 'Подготовиться к уроку', href: lessonPage(g, c.id, 'prep') };
+    return { kind: 'prep', title: c.name + '. ' + c.title, sub: g.title + ' · ' + (sameDay(t, now) ? 'сегодня' : DAYS[wd]) + ' в ' + hm(t), label: 'Подготовиться к уроку', href: lessonPage(g, c.id, 'prep') };
   }
   // 5. без расписания кабинет не знает, когда урок
   const noSched = gs.find((g) => !(g.schedule || []).length) || groups.find((g) => !g.set);

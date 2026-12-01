@@ -17,7 +17,7 @@ export async function list(now = Date.now()) {
     const page = (tab, box) => '/teacher/#/groups/' + g.id + '?tab=' + tab + (box ? '&box=' + box : '');
     const add = (kind, text, label, href) => out.push({ kind, group: g.id, groupTitle: g.title, text, label, href });
     if (!g.set) { add('program', 'Не задано место в программе — уроки группе не вести', 'Указать', page('settings')); continue; }
-    if (!(g.schedule || []).length) add('schedule', 'Нет расписания пар — «▶ Начать урок» не появится вовремя', 'Задать расписание', page('settings'));
+    if (!(g.schedule || []).length) add('schedule', 'Нет расписания пар: без него «▶ Начать урок» не появится к началу пары', 'Задать расписание', page('settings'));
     // урок прошёл без записи (22.11, docs/TZ.md 3.5): дело держится, пока нет записи или «записи нет»
     for (const id of await recordings.missing(g.id, now)) add('record', `Добавьте запись урока: ${lessonName(id)}`, 'Добавить', '/teacher/#/l/' + id + '?g=' + g.id + '&tab=after');
     if (g.attention) add('care', `Нужно внимание: ${g.attention} ${plural(g.attention, 'ученик', 'ученика', 'учеников')}`, 'Написать', page('care', 'careCard'));
