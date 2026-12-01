@@ -7,6 +7,7 @@ import { getDb } from '../db.js';
 import { whoOnLesson, meetingOf } from './attendance.js';
 
 const H = 3600_000;
+const MAX_CPM = 900; // 15 знаков в секунду: код с символами так не печатают даже чемпионы — значит, вставка или подмена
 const int = (v, min, max) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : NaN; };
 
 export async function save(code, body = {}, ip, now = Date.now()) {
@@ -14,7 +15,8 @@ export async function save(code, body = {}, ip, now = Date.now()) {
   if (!who) throw new HttpError(409, 'Результат записывается по ссылке урока группы');
   const item = int(body.item, 0, 20), total = int(body.of, 1, 2000), chars = int(body.chars, 0, 2000), errors = int(body.errors, 0, 5000), ms = int(body.ms, 1000, 30 * 60_000);
   if ([item, total, chars, errors, ms].some(Number.isNaN) || chars > total) throw new HttpError(400, 'Неверный результат');
-  const cpm = Math.min(1500, Math.round(chars / (ms / 60_000))); // больше 1500 знаков в минуту руками не набрать — вставка
+  const cpm = Math.round(chars / (ms / 60_000));
+  if (cpm > MAX_CPM) throw new HttpError(400, 'Так быстро код руками не набрать — результат не записан');
   const hash = crypto.createHash('sha1').update(String(body.code || '')).digest('hex').slice(0, 16);
   // прошлый раз — средний результат на последнем другом уроке (или раньше на этом, если других не было)
   const prevRows = await db.all('SELECT lesson_id, cpm, at FROM typing_results WHERE (student_id = ? OR (student_id IS NULL AND name_key = ?)) AND chars > 0 ORDER BY at DESC LIMIT 40', [who.studentId || '', who.key]);

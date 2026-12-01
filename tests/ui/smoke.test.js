@@ -1570,6 +1570,13 @@ ui('убрать ученика из группы — с причиной и «�
 
 // 29.11 (Кирилл: «новый вид слайда к каждому навыку с кодом: напечатайте код за столько-то времени»): слайд перед практикой,
 // коды тем урока из объяснений; «Старт» → таймер; верно — зелёным, ошибка — красным; набрал — знаков в минуту
+// 01.12: «Печатаем код» — только настоящие нажатия (подмена текста из консоли и вставка откатываются)
+async function typeKeys(t) {
+  for (const ch of t) {
+    const o = ch === '\n' ? { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' } : ch === '\b' ? { key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 } : { key: ch, text: ch, unmodifiedText: ch };
+    await cdp('Input.dispatchKeyEvent', { type: ch === '\b' ? 'rawKeyDown' : 'keyDown', ...o }); await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: o.key });
+  }
+}
 ui('презентация: «Печатаем код» — ученик сам: коды тем урока, таймер, цвета кода и подсветка набранного, результат', async () => {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); // тесты до этого меняют размер окна
   await open('/js/04/?self');
@@ -1583,12 +1590,20 @@ ui('презентация: «Печатаем код» — ученик сам:
   assert.ok(await evaluate("document.querySelectorAll('#tpCode .token').length >= 2"), 'код в цветах кода, а не одним цветом');
   await tap('[data-action="type-start"]');
   assert.ok(await waitFor("!document.querySelector('#tpIn').readOnly"), '«Старт» — можно печатать');
-  const type = (t) => evaluate(`(() => { const i = document.getElementById('tpIn'); i.value = ${JSON.stringify(t)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
-  await type(code.slice(0, 3) + '#');
+  assert.equal(await evaluate("document.activeElement.id"), 'tpIn', 'после «Старт» можно сразу печатать');
+  assert.ok(await evaluate("document.querySelector('#tpEd.code-window .code-head') && document.querySelectorAll('#tpCode .line-no').length === typeItems()[0].code.split('\\n').length"), 'код в окне редактора с номерами строк');
+  assert.match(await evaluate("document.querySelector('.intro .tag').textContent"), /печатаем/i, 'шапка — тема, откуда код');
+  await typeKeys(code.slice(0, 3) + '#');
   assert.equal(await evaluate("document.querySelectorAll('#tpCode i.ok').length"), 3, 'набранное верно — в полную силу');
   assert.equal(await evaluate("document.querySelectorAll('#tpCode i.bad').length"), 1, 'ошибка красная');
   assert.ok(await evaluate("document.querySelectorAll('#tpCode i.cur').length === 1 && getComputedStyle(document.querySelector('#tpCode i.w')).opacity < 0.5"), 'курсор один, ещё не набранное приглушено');
-  await type(code.split('\n').map((l) => l.trimStart()).join('\n')); // без отступов — тоже верно
+  assert.match(await evaluate("document.getElementById('tpStatus').innerText"), /Ошибок: 1/, 'полоса снизу: ошибки');
+  await evaluate(`(() => { const i = document.getElementById('tpIn'); i.value = ${JSON.stringify(code)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  assert.equal(await evaluate("document.getElementById('tpIn').value"), code.slice(0, 3) + '#', 'подмена текста из консоли откатилась');
+  await cdp('Input.insertText', { text: code.slice(3, 12) }); // так приходит вставка и подсказка клавиатуры: много знаков разом
+  assert.equal(await evaluate("document.getElementById('tpIn').value"), code.slice(0, 3) + '#', 'много знаков разом — не набор');
+  assert.match(await evaluate("document.getElementById('tpStatus').innerText"), /Вставлять нельзя/);
+  await typeKeys('\b' + code.split('\n').map((l) => l.trimStart()).join('\n').slice(3)); // без отступов — тоже верно
   assert.ok(await waitFor("/знаков в минуту/.test(document.getElementById('tpRes')?.innerText || '') && /ошибок 1/.test(document.getElementById('tpRes').innerText)"), 'результат: скорость и ошибка, которую исправили');
   assert.ok(await evaluate("document.querySelector('.tp-dot.done')"), 'первый код отмечен сделанным');
   await tap('[data-action="type-next"]');
@@ -1632,7 +1647,7 @@ ui('«Печатаем код» на трансляции: время от пр�
   await push({ tyi: 0, tySec: { 0: 90 }, tyRun: 'rui1', tyAt: Date.now() });
   assert.ok(await waitFor("!document.querySelector('#tpIn').readOnly"), '«Старт» пришёл — печатает');
   const code = await evaluate('typeItems()[0].code');
-  await evaluate(`(() => { const i = document.getElementById('tpIn'); i.value = ${JSON.stringify(code.slice(0, 5))}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await typeKeys(code.slice(0, 5));
   let me = null;
   for (let k = 0; k < 20 && !(me && me.started); k++) { await sleep(300); me = (await call('GET', `/api/live/${seed.code}/typing/board?item=0&run=rui1`)).students.find((x) => x.name.startsWith('Асанова')); }
   assert.ok(me && me.started && me.chars === 5 && !me.done, 'ход ученика дошёл до доски: ' + JSON.stringify(me));

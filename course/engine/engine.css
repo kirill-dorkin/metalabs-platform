@@ -3772,9 +3772,22 @@ body.light .tp-code{color:var(--code-ink);border:1px solid var(--line)}
 .tp-st.full .tp-num{color:var(--good)}
 .tp-st.over .tp-meter i{background:var(--warn)}
 .tp-st.idle{opacity:.55}
-.tp-in{width:100%;box-sizing:border-box;resize:none;padding:14px 18px;border-radius:14px;border:2px solid var(--line-2);background:var(--surface);color:var(--ink);font:500 22px/1.5 var(--mono);outline:none}
-.tp-in:focus{border-color:var(--accent)}
-.tp-in[readonly]{opacity:.6}
+/* 01.12: печатают поверх бледного кода в окне редактора — поле ввода невидимо и лежит поверх кода: раскладка одна, ничего не сдвигается */
+.tp-wrap:not(.tp-lead){display:flex;flex-direction:column}
+.tp-ed{flex:1 1 auto;min-height:0;transition:box-shadow .2s}
+.tp-ed.on.focus{box-shadow:0 0 0 3px var(--accent-mark)}
+.tp-body{position:relative;flex:1;min-height:0;display:flex;cursor:text}
+.tp-ed .tp-code{margin:0;padding:26px 30px 26px 0;border:0;border-radius:0;background:none;white-space:pre;user-select:none;-webkit-user-select:none}
+.tp-ed:not(.on):not(.done) .tp-typing i.w,.tp-ed:not(.on):not(.done) .tp-typing i.cur{opacity:.6} /* до «Старт» код читают заранее */
+.tp-in{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;margin:0;padding:0;border:0;resize:none;opacity:0;font-size:16px;color:transparent;background:transparent;caret-color:transparent;cursor:text;z-index:1}
+.tp-in[readonly]{cursor:default}
+.tp-ed.on:not(.focus) .tp-body::after{content:'Нажмите на код и печатайте';position:absolute;left:50%;bottom:18px;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:var(--accent);color:var(--on-accent);font:600 16px var(--sans);pointer-events:none;z-index:2}
+.tp-ed:not(.focus) .tp-code i.cur::before{animation:none;opacity:.5}
+.tp-status{flex:none;display:flex;gap:22px;padding:8px 22px;border-top:1px solid #ffffff0d;background:color-mix(in srgb,var(--accent) 16%,var(--code));font:500 15px var(--mono);color:#c9cddb}
+.tp-status span:last-child{margin-left:auto}
+.tp-warn{color:#ffd0cc;font-weight:700}
+body.light .tp-status{border-top-color:var(--line);background:var(--accent-soft);color:var(--ink)}
+body.light .tp-warn{color:var(--bad)}
 .tp-bar{align-items:center}
 .tp-res{font:500 18px var(--sans);color:var(--ink)}
 .tp-res b{font-weight:700}
@@ -3782,7 +3795,7 @@ body.light .tp-code{color:var(--code-ink);border:1px solid var(--line)}
 .tp-none{font:500 20px var(--sans)}
 .live-follow .stage .tp-in{pointer-events:auto;user-select:text} /* ученик на трансляции печатает сам, хотя слайды листает преподаватель */
 .m-flow .tp-code{font-size:16px;padding:14px}
-.m-flow .tp-in{font-size:16px}
+.m-flow .tp-ed .tp-code{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px 14px 14px 0}
 .m-flow .tp-time{font-size:24px}
 /* 29.11 дерево папок и файлов (engine.js treeLines, treeRow): как папка в проводнике — не код. Обычный шрифт, значки папки и файла,
    отступ уровня; путь перед именем приглушён; «← мы здесь» — метка цвета урока; ✓ и ✗ — цветом «верно» и «ошибка» */

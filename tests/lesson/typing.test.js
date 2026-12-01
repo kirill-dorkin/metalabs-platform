@@ -19,6 +19,8 @@ test('набор кода: запись, прошлый результат, сч
     const res = (code, o) => pub('POST', `/api/live/${code}/typing`, { device: 'dev-a', lesson: 'js/03', item: 0, code: 'const a = 1;', chars: 60, of: 60, errors: 2, ms: 60_000, done: true, ...o });
     assert.equal((await res(c1, { device: 'чужое' })).status, 401, 'незнакомое устройство — не записываем');
     assert.equal((await res(c1, { chars: 80 })).status, 400, 'набрано больше, чем в коде');
+    const fast = await res(c1, { ms: 2000 }); // 60 знаков за 2 секунды = 1800 в минуту: вставка
+    assert.equal(fast.status, 400, 'невозможная скорость не записывается'); assert.match(fast.data.error, /руками не набрать/);
     let r = await res(c1);
     assert.equal(r.status, 200, JSON.stringify(r.data)); assert.deepEqual(r.data, { cpm: 60, prev: null });
     await res(c1, { item: 1, chars: 40, of: 40, ms: 30_000 }); // 80 знаков в минуту

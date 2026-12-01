@@ -240,7 +240,7 @@ function selfPanel(s) {
   if (s.type === 'practice') links.push(['↓ Скачать ZIP', '/' + LID + '/materials/' + part + '.zip'], ['Открыть ТЗ', '/view/?l=' + LID + '&p=' + part]);
   if (s.type === 'summary') links.push(['Шпаргалка целиком', '/' + LID + '/materials/SUMMARY.md']);
   if (s.type === 'end') links.push(['Пройти тест урока', QUIZ_URL], ['Домашнее задание', '/view/?l=' + LID + '&p=homework']);
-  const text = s.self || (s.type === 'cover' ? 'Это урок для самостоятельного прохождения. Справа — пояснение к каждому слайду. Листайте кнопкой «Дальше» или стрелкой →.' : '');
+  const text = (s.type === 'type' ? typeSelf() : s.self) || (s.type === 'cover' ? 'Это урок для самостоятельного прохождения. Справа — пояснение к каждому слайду. Листайте кнопкой «Дальше» или стрелкой →.' : '');
   // у слайда нет своего пояснения — подсказка, что делать (панель не остаётся пустой)
   const steps = maxStep(s), step = state().step || 0;
   const hint = text || (steps > 0
@@ -954,7 +954,7 @@ let TYPE_ITEMS = null;
 function typeItems() {
   if (TYPE_ITEMS) return TYPE_ITEMS;
   const seen = new Set();
-  TYPE_ITEMS = slides.filter((x) => x.type === 'theory' && x.code).map((x) => ({ code: typeSnippet(x.code, L.track === 'git'), section: x.section || '', lang: L.track === 'git' ? 'sh' : x.lang || 'js' }))
+  TYPE_ITEMS = slides.filter((x) => x.type === 'theory' && x.code).map((x) => ({ code: typeSnippet(x.code, L.track === 'git'), section: x.section || '', lang: L.track === 'git' ? 'sh' : x.lang || 'js', file: typeof x.code === 'string' ? x.file : '', tag: x.tag || x.section || '', title: x.title || '' }))
     .filter((x) => x.code && !treeLines(x.code) && !seen.has(x.code) && seen.add(x.code)).slice(0, 5) // дерево папок — не код, его не печатают
     .map((x) => ({ ...x, sec: Math.min(150, Math.max(30, Math.ceil(typeNorm(x.code).length / 1.4 / 5) * 5)) })); // ~85 знаков в минуту: темп новичка
   return TYPE_ITEMS;
@@ -967,6 +967,32 @@ function typeItems() {
 const TYPE = { i: -1, run: '', text: '', at: 0, errors: 0, res: {}, focus: false, tick: 0, sentAt: 0, sendT: 0, board: null, bw: 0 };
 const typeSec = (st, i) => (st.tySec && st.tySec[i]) || typeItems()[i].sec;
 const typeLead = () => TEACHER && !SELF; // преподаватель ведёт слайд: сам не печатает
+// 01.12 (Кирилл: «как на слайдах „ТЕМА 5 ИЗ 5“: затемнённый код, и ученики печатали поверх… не могли вставить или обмануть…
+// элемент привычный для учеников редактора»): шапка — тема, откуда код; код — в окне редактора, как на слайде темы; ученик печатает
+// прямо поверх бледного кода (поле ввода невидимое и лежит поверх), внизу полоса как в VS Code. Вставка и подмена не проходят.
+function typeHead(s, st) {
+  const items = typeItems(), it = items[Math.min(st.tyi || 0, Math.max(0, items.length - 1))];
+  if (!it) return head(s);
+  return '<div class="intro"><span class="tag">' + labelOf({ tag: 'печатаем · ' + it.tag }, current) + '</span><h2>' + it.title + '</h2><p>'
+    + (typeLead() ? 'Код из этой темы. Ученики печатают его поверх бледного у себя — вставить готовый не получится.' : 'Код из этой темы: печатайте прямо поверх бледного.') + '</p></div>';
+}
+// пояснение слайда — одно на все уроки (в уроках осталось «в поле под ним»)
+function typeSelf() { return 'Печатайте прямо поверх бледного кода, пока идёт время: набранное загорается цветами кода, ошибка — красным. Отступы в начале строк можно не ставить, исправлять — Backspace. Вставить готовый код не получится. Результат — знаков в минуту: в следующий раз сравните с собой.'; }
+const TYPE_LANG = { js: 'JavaScript', css: 'CSS', html: 'HTML', sh: 'Терминал' };
+// строки typePaint — в строки окна с номерами (подсветка закрывается в конце каждой строки, перевод строки внутри разметки не бывает)
+const typeLines = (code, typed, lang) => typePaint(code, typed, lang).split('\n').map((l, n) => '<span class="code-line"><span class="line-no">' + (n + 1) + '</span><span>' + (l || ' ') + '</span></span>').join('');
+function typeEditor(it, typed, cls, inner, foot) {
+  const cap = it.file || (it.lang === 'html' ? 'index.html' : it.lang === 'css' ? 'style.css' : it.lang === 'sh' ? 'Terminal' : TR.file);
+  return '<div class="code-window tp-ed' + (it.lang === 'sh' ? ' is-term' : '') + cls + '" id="tpEd"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(cap) + '</span></div>'
+    + '<div class="tp-body"><pre class="code-pre tp-code' + (typed === null ? '' : ' tp-typing') + '" id="tpCode" aria-hidden="' + (typed !== null) + '">' + typeLines(it.code, typed, it.lang) + '</pre>' + (inner || '') + '</div>' + (foot || '') + '</div>';
+}
+// полоса внизу окна, как в VS Code: где курсор, ошибки, язык; до «Старт» — что делать
+function typeStatus(it, lead) {
+  if (TYPE.warn) return '<span class="tp-warn">Вставлять нельзя — только печатать</span><span>' + TYPE_LANG[it.lang] + '</span>';
+  if (!lead && !TYPE.res[TYPE.i]) return '<span>' + (following ? 'Прочитайте код. Время пойдёт по «Старт» преподавателя' : 'Прочитайте код и нажмите «Старт»') + '</span><span>' + TYPE_LANG[it.lang] + '</span>';
+  const rows = typeNorm(TYPE.text).split('\n');
+  return '<span>Стр. ' + rows.length + ', стлб. ' + (rows[rows.length - 1].length + 1) + '</span><span>' + (TYPE.errors ? 'Ошибок: ' + TYPE.errors : 'Без ошибок') + '</span><span>' + TYPE_LANG[it.lang] + '</span>';
+}
 function typeView(s, st) {
   const items = typeItems();
   if (!items.length) return '<p class="tp-none">В объяснениях этого урока нет кода для набора.</p>';
@@ -984,13 +1010,14 @@ function typeView(s, st) {
     : (lead || res ? '' : '<button class="primary" data-action="type-start">Старт</button>')
       + (i < items.length - 1 ? '<button class="secondary" data-action="type-next">Следующий код</button>' : '');
   return '<div class="tp-wrap">' + typeTop(items, i, it, formatTime(left), left <= 10 && lead && !res, (k) => !!TYPE.res[k])
-    + '<pre class="tp-code tp-typing" id="tpCode" aria-label="Код для набора">' + typePaint(it.code, TYPE.text, it.lang) + '</pre>'
-    + '<textarea class="tp-in" id="tpIn" rows="' + Math.min(6, it.code.split('\n').length + 1) + '" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Наберите код здесь" placeholder="' + (lead || res ? 'Набирайте здесь' : following ? 'Преподаватель нажмёт «Старт» — набирайте здесь' : 'Нажмите «Старт» и набирайте здесь') + '"' + (lead && !res ? '' : ' readonly') + '>' + esc(TYPE.text) + '</textarea>'
+    + typeEditor(it, TYPE.text, (lead && !res ? ' on' : '') + (res ? ' done' : ''),
+      '<textarea class="tp-in" id="tpIn" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" translate="no" data-gramm="false" aria-label="Наберите код: ' + esc(it.code) + '" maxlength="' + (it.code.length + 40) + '"' + (lead && !res ? '' : ' readonly') + '>' + esc(TYPE.text) + '</textarea>',
+      '<div class="tp-status" id="tpStatus" aria-live="polite">' + typeStatus(it, lead) + '</div>')
     + '<div class="buttons tp-bar">' + (res ? '<span class="tp-res" id="tpRes">' + typeResText(res) + '</span>' : '<span class="tp-res" id="tpRes"></span>') + ctrl + '</div></div>';
 }
 function typeTop(items, i, it, time, low, done) {
   const dots = items.map((x, k) => '<span class="tp-dot' + (k === i ? ' now' : '') + (done(k) ? ' done' : '') + '" title="' + esc(x.section) + '">' + (k + 1) + '</span>').join('');
-  return '<div class="tp-top"><span class="tp-dots">' + dots + '</span><span class="tp-sec">' + esc(it.section) + '</span><span class="tp-time' + (low ? ' low' : '') + '" id="tpTime" role="timer">' + time + '</span></div>';
+  return '<div class="tp-top"><span class="tp-dots" aria-label="Код ' + (i + 1) + ' из ' + items.length + '">' + dots + '</span><span class="tp-time' + (low ? ' low' : '') + '" id="tpTime" role="timer">' + time + '</span></div>';
 }
 // у преподавателя: «ждём» (выбор времени, «Старт») → «идёт» (таймер, «Закончить») → «время вышло» («Ещё раз», «Следующий код»)
 function typePhase(st, i) {
@@ -1008,7 +1035,7 @@ function typeLeadView(st, i, it, items) {
     : ph === 'run' ? '<span class="tp-wait">Ученики печатают</span><button class="secondary" data-action="type-stop">Закончить</button>' + next
       : '<span class="tp-wait">Время вышло</span><button class="secondary" data-action="type-again">Ещё раз</button>' + next;
   return '<div class="tp-wrap tp-lead">' + typeTop(items, i, it, formatTime(left), ph === 'run' && left <= 10, (k) => k < i)
-    + '<pre class="tp-code" id="tpCode" aria-label="Код для набора">' + typePaint(it.code, null, it.lang) + '</pre>'
+    + typeEditor(it, null, '')
     + '<div class="buttons tp-bar">' + ctrl + '</div>'
     + (liveRoom ? '<div class="tp-board" id="tpBoard" aria-live="polite">' + typeBoardHtml(st) + '</div>'
       : '<p class="tp-hint">Ученики печатают у себя — на телефоне или ноутбуке по ссылке урока. Начните трансляцию: здесь будет видно, кто сколько набрал.</p>')
@@ -1066,16 +1093,33 @@ function typeMount(s, st) {
   const it = typeItems()[TYPE.i], sec = following ? typeSec(st, TYPE.i) : it.sec;
   // преподаватель нажал «Закончить» — у кого время ещё идёт, итог сейчас
   if (following && st.tyRun && st.tyStop === st.tyRun && TYPE.at && !TYPE.res[TYPE.i]) { typeFinish(false); return; }
+  // Честный набор: только знаки с клавиатуры, по одному-два за раз. Вставка, перетаскивание, подсказки клавиатуры, подмена текста
+  // из консоли (событие не от человека) откатываются. Курсор всегда в конце: исправлять — только Backspace.
+  const ed = document.getElementById('tpEd'), end = () => box.setSelectionRange(box.value.length, box.value.length);
+  const repaint = () => { document.getElementById('tpCode').innerHTML = typeLines(it.code, TYPE.text, it.lang); const b = document.getElementById('tpStatus'); if (b) b.innerHTML = typeStatus(it, true); };
+  const warn = () => { TYPE.warn = true; repaint(); clearTimeout(TYPE.wt); TYPE.wt = setTimeout(() => { TYPE.warn = false; if (document.getElementById('tpIn') === box) repaint(); }, 2500); };
+  box.addEventListener('focus', () => { TYPE.focus = true; ed.classList.add('focus'); });
+  box.addEventListener('blur', () => { TYPE.focus = false; ed.classList.remove('focus'); });
+  for (const ev of ['paste', 'drop', 'cut', 'copy', 'contextmenu', 'dragover']) box.addEventListener(ev, (e) => { e.preventDefault(); if (ev === 'paste' || ev === 'drop') warn(); });
+  for (const ev of ['select', 'click', 'keyup', 'mouseup']) box.addEventListener(ev, () => { if (box.selectionStart !== box.value.length || box.selectionEnd !== box.value.length) end(); });
+  box.addEventListener('keydown', (e) => {
+    e.stopPropagation(); // клавиши — не листание слайдов
+    if (e.key === 'Tab' || /^(Arrow|Home$|End$|Page)/.test(e.key) || ((e.metaKey || e.ctrlKey) && /^[azyvx]$/i.test(e.key))) e.preventDefault(); // Tab, стрелки, отмена, выделение, вставка
+  });
+  box.addEventListener('beforeinput', (e) => {
+    const t = e.inputType || '';
+    if (!e.isTrusted || /Paste|Drop|Yank|Replacement|Link|history/i.test(t) || (t === 'insertText' && (e.data || '').length > 2)) { e.preventDefault(); warn(); }
+  });
+  ed.addEventListener('mousedown', (e) => { if (e.target !== box && !box.readOnly) { e.preventDefault(); box.focus({ preventScroll: true }); end(); } });
   // слайд перерисовался (пришёл шаг преподавателя) — поле то же: текст и курсор на месте; пока идёт время, поле в фокусе
-  if (!box.readOnly && (TYPE.focus || (TYPE.at && !TYPE.res[TYPE.i]))) { box.focus({ preventScroll: true }); box.setSelectionRange(box.value.length, box.value.length); }
-  box.addEventListener('focus', () => { TYPE.focus = true; });
-  box.addEventListener('blur', () => { TYPE.focus = false; });
-  box.addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefault(); } e.stopPropagation(); }); // Tab — не уход из поля; клавиши — не листание слайдов
-  box.addEventListener('input', () => {
+  if (!box.readOnly && (TYPE.focus || (TYPE.at && !TYPE.res[TYPE.i]))) { box.focus({ preventScroll: true }); end(); }
+  box.addEventListener('input', (e) => {
+    // запасная проверка, если что-то прошло мимо beforeinput (телефонные клавиатуры): больше 3 знаков разом — не набор
+    if (!e.isTrusted || box.value.length - TYPE.text.length > 3) { box.value = TYPE.text; end(); warn(); return; }
     const want = typeNorm(it.code), before = typeNorm(TYPE.text), now = typeNorm(box.value);
     if (now.length > before.length && now.slice(0, before.length) === before) for (let k = before.length; k < now.length; k++) if (now[k] !== want[k]) TYPE.errors++; // ошибка — каждый неверный знак при наборе
     TYPE.text = box.value;
-    document.getElementById('tpCode').innerHTML = typePaint(it.code, TYPE.text, it.lang);
+    repaint();
     if (now === want || (now.length >= want.length && now.replace(/\s+$/, '') === want)) typeFinish(true);
     else typeSendLive();
   });
@@ -1938,7 +1982,7 @@ function render(isNavigation) {
   if (s.type === 'cover') content = cover();
   else if (s.type === 'end') content = finish();
   else if (L.views && L.views[s.type]) content = head(s) + L.views[s.type](s, st, { esc, rich, hlJS, inlineCode, codeWindow, term, badge, stepButtons, dark: !document.body.classList.contains('light') });
-  else content = (s.type === 'quiz' ? quizHead(s) : head(s)) + V[s.type]();
+  else content = (s.type === 'quiz' ? quizHead(s) : s.type === 'type' ? typeHead(s, st) : head(s)) + V[s.type]();
   const bare = s.type === 'cover' || s.type === 'end';
   stage.innerHTML = '<section class="slide active ' + (isNavigation ? '' : 'instant') + (bare ? ' cover' : '') + ' type-' + s.type + '" aria-label="Слайд ' + (current + 1) + ' из ' + slides.length + '">' + (bare ? content : '<div class="slide-content">' + content + '</div>') + '</section>';
   kxMount();
