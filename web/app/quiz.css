@@ -31,7 +31,7 @@
 .qz-opt.on { border-color: var(--lime); background: var(--t-brand-bg, var(--lime-bg)); }
 .qz-mark { flex: none; width: 30px; height: 30px; border-radius: 8px; border: 1.5px solid var(--line-2); display: flex; align-items: center; justify-content: center; font: 700 13px var(--mono); color: var(--muted); }
 .qz-opt[role="checkbox"] .qz-mark { border-radius: 7px; }
-.qz-opt.on .qz-mark { background: var(--lime); border-color: var(--lime); color: var(--lime-ink); }
+.qz-opt.on .qz-mark { background: var(--ml-brand); border-color: var(--ml-brand); color: var(--ml-on-brand); }
 .qz-opt[role="checkbox"].on .qz-mark::after { content: '✓'; }
 
 /* ── Уверенность */
@@ -196,7 +196,7 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 .rv-opt { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px 18px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-size: clamp(17px, 1.9vw, 24px); }
 .rv-opt b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); font: 700 16px var(--mono); color: var(--muted); }
 .rv-opt.right { border-color: var(--good); background: var(--t-ok-bg, #1a2a1d); }
-.rv-opt.right b { background: var(--good); color: var(--t-muted, #0b0c0f); border-color: var(--good); }
+.rv-opt.right b { background: var(--ml-good-fill); color: var(--ml-on-status); border-color: var(--ml-good-fill); }
 .rv-card .qz-explain { font-size: clamp(16px, 1.7vw, 21px); }
 .rv-nav { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 6px; }
 
@@ -207,8 +207,8 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 .lp-chip { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 14px; font-weight: 600; }
 .lp-chip small { font: 11px var(--mono); color: var(--muted); margin-left: 4px; }
 .lp-chip:hover { color: var(--text); border-color: var(--line-2); }
-.lp-chip.on { background: var(--lime); border-color: var(--lime); color: var(--lime-ink); }
-.lp-chip.on small { color: var(--lime-ink); opacity: .7; }
+.lp-chip.on { background: var(--ml-brand); border-color: var(--ml-brand); color: var(--ml-on-brand); }
+.lp-chip.on small { color: var(--ml-on-brand); opacity: .7; }
 .lp-gm { margin-left: auto; }
 .lp-step { padding: 24px 26px; }
 .lp-k { width: 36px; height: 36px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; font: 700 15px var(--mono); color: var(--lime); }
@@ -421,11 +421,11 @@ a.pg-next:hover { background: var(--t-surface-2, #2a2e38); }
 .pg-state { text-align: right; }
 .pg-line.pg-locked .pg-name { opacity: .55; }
 .pg-cells { display: flex; gap: 3px; flex-wrap: wrap; }
-.pg-cell { width: 22px; height: 22px; border-radius: 5px; background: var(--surface-2); display: inline-grid; place-items: center; font: 700 10px var(--mono); color: var(--lime-ink); text-decoration: none; transition: transform .12s; }
+.pg-cell { width: 22px; height: 22px; border-radius: 5px; background: var(--surface-2); display: inline-grid; place-items: center; font: 700 10px var(--mono); color: var(--ml-on-brand); text-decoration: none; transition: transform .12s; }
 .pg-cell:hover { transform: translateY(-2px); }
 .pg-cell.done { background: var(--tc, var(--lime)); }
 .pg-cell.done.before { background: color-mix(in srgb, var(--tc, var(--lime)) 45%, var(--surface-2)); }
-.pg-cell.next { background: var(--lime); color: var(--lime-ink); box-shadow: 0 0 0 3px var(--t-brand-bg, color-mix(in srgb, var(--lime) 20%, transparent)); }
+.pg-cell.next { background: var(--ml-brand); color: var(--ml-on-brand); box-shadow: 0 0 0 3px var(--t-brand-bg, color-mix(in srgb, var(--lime) 20%, transparent)); }
 .pg-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; }
 .pg-legend .pg-cell { width: 14px; height: 14px; border-radius: 4px; --tc: var(--t-warn, #e8c547); }
 .pg-legend .pg-cell:hover { transform: none; }

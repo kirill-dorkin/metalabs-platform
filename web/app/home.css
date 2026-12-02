@@ -9,7 +9,7 @@
 :where(#course) .acts{display:flex;flex-wrap:wrap;gap:8px}
 :where(#course) .btn{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:11px;border:1px solid var(--line);background:var(--paper);font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;white-space:nowrap}
 :where(#course) .btn:hover{background:var(--hover)}
-:where(#course) .btn.main{background:var(--lime);border-color:var(--lime);color:var(--lime-ink)}
+:where(#course) .btn.main{background:var(--ml-brand);border-color:var(--ml-brand);color:var(--ml-on-brand)}
 :where(#course) .btn.main:hover{filter:brightness(.96)}
 :where(#course) .btn.sm{padding:7px 12px;font-size:13px}
 :where(#course) .pbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
@@ -42,7 +42,7 @@
 :where(#course) .pexam div{flex:1 1 260px}
 :where(#course) .pexam h3{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}
 :where(#course) .pexam p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
-:where(#course) .pexam a{font-weight:800;text-decoration:none;padding:10px 16px;border-radius:11px;background:var(--lime);color:var(--lime-ink)}
+:where(#course) .pexam a{font-weight:800;text-decoration:none;padding:10px 16px;border-radius:11px;background:var(--ml-brand);color:var(--ml-on-brand)}
 :where(#course) .pexam p a.inline{padding:0;background:none;color:inherit;font-weight:700;text-decoration:underline}
 :where(#course) .soon{font:600 12px "JetBrains Mono",monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 :where(#course) footer{margin-top:34px;color:var(--muted);font-size:13px;line-height:1.6}

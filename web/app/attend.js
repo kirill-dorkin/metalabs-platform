@@ -51,7 +51,7 @@
   .att-two .att-go{margin-top:0}
   .att-prep{margin:0 0 6px;padding-left:20px;display:flex;flex-direction:column;gap:10px}.att-prep b{display:block}.att-prep span{display:block;color:#5d6455;font-size:13px}.att-prep a{color:var(--ml-brand-text-light);font-weight:600}
   .att-card .att-alt{background:#fff;color:#20231d;border-color:#b9bfae}
-  .att-chip.q-wait{border-color:var(--ml-brand-dual-dark)}.att-chip.q-now{background:var(--ml-brand-dual-dark);color:var(--ml-on-brand-dual-dark);border-color:var(--ml-brand-dual-dark)}.att-chip.q-now button{color:var(--ml-on-brand-dual-dark)}.att-chip.q-now i{background:var(--ml-on-brand-dual-dark);box-shadow:none}
+  .att-chip.q-wait{border-color:var(--ml-brand-dual-dark)}.att-chip.q-now{background:var(--ml-brand);color:var(--ml-on-brand);border-color:var(--ml-brand)}.att-chip.q-now button{color:var(--ml-on-brand)}.att-chip.q-now i{background:var(--ml-on-brand);box-shadow:none}
   @media (max-width:420px){.att-list{grid-template-columns:1fr}}
   @media (max-width:760px){.att-chip{top:auto;bottom:14px}}
   .att-my{display:flex;flex-direction:column;gap:10px;max-height:56vh;overflow:auto;margin:6px 0 14px;text-align:left}

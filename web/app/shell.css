@@ -12,7 +12,6 @@
   --text: #f1f2f4;
   --muted: #a9adb9;
   --lime: var(--ml-brand-dual-dark);
-  --lime-ink: var(--ml-on-brand-dual-dark);
   /* синонимы для страниц курса */
   --paper: var(--surface);
   --ink: var(--text);
@@ -31,7 +30,7 @@ html, body { background: var(--bg); color: var(--text); }
 body.has-shell { padding-left: var(--shell-w); }
 .shell { position: fixed; top: 0; left: 0; bottom: 0; width: var(--shell-w); z-index: 40; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 18px 12px; background: var(--t-bg, #101115); border-right: 1px solid var(--line); font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 .shell-brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 6px; font-weight: 800; font-size: 17px; letter-spacing: -.02em; text-decoration: none; color: var(--text); white-space: nowrap; }
-.shell-brand i { width: 30px; height: 30px; border-radius: 9px; background: var(--lime); color: var(--lime-ink); display: grid; place-items: center; font: 800 13px "JetBrains Mono", monospace; font-style: normal; }
+.shell-brand i { width: 30px; height: 30px; border-radius: 9px; background: var(--ml-brand); color: var(--ml-on-brand); display: grid; place-items: center; font: 800 13px "JetBrains Mono", monospace; font-style: normal; }
 .shell nav { display: flex; flex-direction: column; gap: 2px; }
 .shell nav a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; font-size: 14.5px; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; }
 .shell nav a svg { flex: none; }

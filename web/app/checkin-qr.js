@@ -13,7 +13,7 @@
   .mlqr h2{margin:0;font-size:clamp(36px,5vw,84px);line-height:1.02;letter-spacing:-.04em;color:inherit} /* на странице с чужими стилями заголовков (пробный урок ml-free) — тоже светлый */
   .mlqr h2 span{color:var(--ml-brand-dual-dark)}
   .mlqr ol{margin:4vh 0 0;padding:0;list-style:none;display:grid;gap:1.6vh;font-size:clamp(18px,1.8vw,28px);color:#c9ccd5}
-  .mlqr ol b{display:inline-grid;place-items:center;width:1.6em;height:1.6em;margin-right:.6em;border-radius:.45em;background:var(--ml-brand-dual-dark);color:var(--ml-on-brand-dual-dark);font-size:.8em}
+  .mlqr ol b{display:inline-grid;place-items:center;width:1.6em;height:1.6em;margin-right:.6em;border-radius:.45em;background:var(--ml-brand);color:var(--ml-on-brand);font-size:.8em}
   .mlqr .cnt{margin-top:5vh;font-size:clamp(20px,2.2vw,34px);font-weight:700}
   .mlqr .cnt i{font-style:normal;color:var(--ml-brand-dual-dark);font-size:1.4em}
   .mlqr .note{margin-top:1.4vh;font-size:clamp(13px,1.1vw,17px);color:#a9adb9;max-width:46ch;line-height:1.5}

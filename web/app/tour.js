@@ -20,7 +20,7 @@ const CSS = `.tour{position:fixed;inset:0;z-index:2147483000;font:14px/1.5 Inter
 .tour-acts{display:flex;align-items:center;gap:8px;margin-top:8px}
 .tour-acts span{flex:1}
 .tour-acts button{font:600 13px Inter,system-ui,sans-serif;border-radius:10px;padding:8px 14px;cursor:pointer;border:1px solid #2b2e36;background:#1f2229;color:#f2f3f5}
-.tour-acts .tour-next{background:var(--ml-brand-dual-dark);border-color:var(--ml-brand-dual-dark);color:var(--ml-on-brand-dual-dark)}
+.tour-acts .tour-next{background:var(--ml-brand);border-color:var(--ml-brand);color:var(--ml-on-brand)}
 .tour-acts .tour-skip{background:none;border-color:transparent;color:#a3a7b3;padding-left:0}
 .tour-acts button:focus-visible{outline:2px solid var(--ml-brand-dual-dark);outline-offset:2px}
 /* светлая тема (29.11, Кирилл: «подсказки не подстраиваются под тему»): класс light у <html> (кабинет) или <body> (презентация) */

@@ -6,7 +6,7 @@
 <title>Второй экран · MetaLabs</title>
 <link rel="stylesheet" href="/app/colors.css">
 <style>
-  :root { --bg: #101115; --surface: #1a1c22; --surface-2: #22252e; --line: #353841; --text: #f1f2f4; --muted: #a9adb9; --lime: var(--ml-brand-dual-dark); --lime-ink: var(--ml-on-brand-dual-dark); --good: #8fe39a; --bad: #ffa1aa; --mid: #ffcb8d; }
+  :root { --bg: #101115; --surface: #1a1c22; --surface-2: #22252e; --line: #353841; --text: #f1f2f4; --muted: #a9adb9; --lime: var(--ml-brand-dual-dark); --good: #8fe39a; --bad: #ffa1aa; --mid: #ffcb8d; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
   main { max-width: 960px; margin: 0 auto; padding: 20px 16px 40px; display: grid; gap: 14px; }
@@ -33,7 +33,7 @@
   .nav { display: flex; gap: 8px; margin-top: 12px; }
   .nav button { font: 700 15px Inter, system-ui, sans-serif; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); cursor: pointer; }
   [data-guestqr] { font: 700 14px Inter, system-ui, sans-serif; padding: 8px 14px; margin-right: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); cursor: pointer; }
-  .nav button.main { margin-left: auto; background: var(--lime); color: var(--lime-ink); border-color: var(--lime); }
+  .nav button.main { margin-left: auto; background: var(--ml-brand); color: var(--ml-on-brand); border-color: var(--ml-brand); }
   .nb-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
   .nb-row button { font: 700 14px "JetBrains Mono", monospace; width: 34px; height: 30px; margin-left: 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); cursor: pointer; }
   .nb-row button:hover { border-color: var(--lime); }
@@ -43,7 +43,7 @@
   .q-row p { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 14px; }
   .q-row span { display: flex; gap: 6px; }
   .q-row button { font: 700 13px Inter, system-ui, sans-serif; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); cursor: pointer; }
-  .q-row button[data-qs="now"] { background: var(--lime); color: var(--lime-ink); border-color: var(--lime); }
+  .q-row button[data-qs="now"] { background: var(--ml-brand); color: var(--ml-on-brand); border-color: var(--ml-brand); }
 </style>
 </head>
 <body>

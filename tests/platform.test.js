@@ -262,7 +262,7 @@ test('цвета компании: один файл; мимо него фирм
     return hexOf(a.map((x, k) => x * p + b[k] * (1 - p)));
   };
   const C = Object.fromEntries(Object.keys(raw).map((k) => [k, value(raw[k])]));
-  const brandRoles = ['--ml-brand', '--ml-brand-dual-dark', '--ml-brand-dual-light', '--ml-brand-hover-dark', '--ml-brand-hover-light', '--ml-brand-soft-dark', '--ml-brand-soft-light', '--ml-brand-text-dark', '--ml-brand-text-light', '--ml-on-brand', '--ml-on-brand-dual-dark'];
+  const brandRoles = ['--ml-brand', '--ml-brand-dual-dark', '--ml-brand-dual-light', '--ml-brand-hover-dark', '--ml-brand-hover-light', '--ml-brand-soft-dark', '--ml-brand-soft-light', '--ml-brand-text-dark', '--ml-brand-text-light', '--ml-on-brand'];
   assert.deepEqual(brandRoles.filter((k) => !/^#[0-9a-f]{6}$/i.test(raw[k] || '')), [], 'фирменный цвет и его роли записаны числом');
   // нейтральные цвета презентаций (26.11, «чтобы страницы не выглядели сухо и серо»): смешаны с фирменным цветом, а не записаны серым
   const neutral = ['outer', 'bg', 'surface-2', 'line', 'line-2', 'ink', 'soft', 'muted', 'on-soft'].flatMap((r) => [`--ml-${r}-light`, `--ml-${r}-dark`]);
@@ -279,15 +279,12 @@ test('цвета компании: один файл; мимо него фирм
     ['цветной текст на светлом', C['--ml-brand-text-light'], LIGHT],
     ['цветной текст на тёмном', C['--ml-brand-text-dark'], DARK],
     ['двойной оттенок на светлом: как текст', C['--ml-brand-dual-light'], LIGHT],
-    ['двойной оттенок на светлом: белый текст на нём', '#ffffff', [C['--ml-brand-dual-light']]],
     ['двойной оттенок на тёмном: как текст', C['--ml-brand-dual-dark'], DARK],
-    ['двойной оттенок на тёмном: текст на нём', C['--ml-on-brand-dual-dark'], [C['--ml-brand-dual-dark']]],
     // «верно» и «неверно»: рамкой и текстом на фоне, карточке, втором слое и своей подложке; надпись на их заливке
     ...['good', 'bad'].flatMap((r) => [
       [`«${r}» в светлой теме`, C[`--ml-${r}-light`], [C['--ml-surface-light'], C['--ml-bg-light'], C['--ml-surface-2-light'], C[`--ml-${r}-soft-light`]]],
       [`«${r}» в тёмной теме`, C[`--ml-${r}-dark`], [C['--ml-surface-dark'], C['--ml-bg-dark'], C['--ml-surface-2-dark'], C[`--ml-${r}-soft-dark`]]],
-      [`надпись на заливке «${r}» в светлой теме`, C['--ml-on-status-light'], [C[`--ml-${r}-light`]]],
-      [`надпись на заливке «${r}» в тёмной теме`, C['--ml-on-status-dark'], [C[`--ml-${r}-dark`]]],
+      [`белая надпись на заливке «${r}» (одна на обе темы)`, C['--ml-on-status'], [C[`--ml-${r}-fill`]]],
       [`основной текст на подложке «${r}»`, C['--ml-ink-light'], [C[`--ml-${r}-soft-light`]]],
       [`основной текст на подложке «${r}», тёмная тема`, C['--ml-ink-dark'], [C[`--ml-${r}-soft-dark`]]],
     ]),
@@ -318,6 +315,37 @@ test('цвета компании: один файл; мимо него фирм
   assert.deepEqual([...engine.matchAll(/#(?:f6f6f1|fafaf6|efefe8|e2e2da|d1d1c8|d9d9cf|d9d9d2|f3f3ee|ecece4)\b/gi)].map((m) => m[0]), [], 'слайды: тёплые жёлто-серые оттенки прежней палитры');
   const onFill = [...engine.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , b]) => /background:var\(--accent\)/.test(b) && /(?<![\w-])color:#(?:101114|1b2310|101115)\b/.test(b)).map(([, a]) => a.trim());
   assert.deepEqual(onFill, [], 'слайды: тёмный текст на фирменной заливке');
+});
+
+// 02.12 (Кирилл по снимкам вкладок «JavaScript» и «React» и плашек групп в тёмной теме: «Ну вот не подходит же чёрный, на белый
+// надо. Проверь и выяви все места, где такая проблема»). Правило: на цветной заливке текст белый; если белый на ней не читается,
+// темнеет заливка, а не текст. Причины и список мест: docs/UX.md §5з42
+test('на цветной заливке текст белый: в стилях нет яркой заливки с тёмным текстом', () => {
+  const walk = (d, out = []) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'vendor') walk(f, out); } else if (/\.(css|js|html)$/.test(e.name)) out.push(f); } return out; };
+  // web/free: презентация пробного урока, собирается из чужого проекта ml-free (scripts/free-deck.mjs)
+  const files = [...walk(path.join(ROOT, 'web')), ...walk(path.join(ROOT, 'course/engine'))].filter((f) => !f.includes(path.join('web', 'free') + path.sep));
+  const rgb = (h) => (h.length === 4 ? [1, 2, 3].map((k) => parseInt(h[k] + h[k], 16)) : [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16))).map((v) => v / 255);
+  const lum = (h) => rgb(h).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const vivid = (h) => { const c = rgb(h), mx = Math.max(...c), mn = Math.min(...c), l = (mx + mn) / 2; return mx !== mn && (mx - mn) / (1 - Math.abs(2 * l - 1)) >= 0.3 && l >= 0.3 && l <= 0.8; };
+  const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+  // заливки-роли: фирменный цвет, «верно», «неверно», «внимание», цвет технологии
+  const FILL = /^var\(--(?:lime|accent|bar-accent|brand|ml-brand|ml-brand-dual-(?:dark|light)|good|bad|ok|warn|red|orange|violet|ml-good-fill|ml-bad-fill|fill|c|tc)\)$/;
+  const WHITE = /^(?:var\(--(?:ml-on-brand|on-accent|ml-on-status|on|on-hero)\)|#fff(?:fff)?|white)$/i; // --on: белый из tabColors (web/teacher/course.js)
+  const DRAWING = ['.sh-box b']; // рисунок картонной коробки на полке: краски рисунка, не плашка интерфейса
+  const val = (body, prop) => body.match(new RegExp('(?<![-\\w])' + prop + '\\s*:\\s*([^;]+)'))?.[1].replace('!important', '').trim();
+  const bad = [];
+  for (const f of files) {
+    const text = fs.readFileSync(f, 'utf8');
+    for (const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const bg = val(m[2], 'background(?:-color)?'), col = val(m[2], 'color');
+      if (!bg || !col || !(FILL.test(bg) || (HEX.test(bg) && vivid(bg)))) continue;
+      if (WHITE.test(col) || (HEX.test(col) && lum(col) >= 0.5) || DRAWING.includes(m[1].trim())) continue;
+      bad.push(`${path.relative(ROOT, f)}:${text.slice(0, m.index).split('\n').length}: ${m[1].trim().slice(-60)} { ${bg} / ${col} }`);
+    }
+    const role = text.match(/--lime-ink|--ml-on-brand-dual-dark|--bar-on-accent|--ml-on-status-(?:dark|light)/); // роли «тёмный текст на заливке» убраны 02.12
+    if (role) bad.push(`${path.relative(ROOT, f)}: роль ${role[0]}`);
+  }
+  assert.deepEqual(bad, [], 'яркая заливка с тёмным текстом');
 });
 
 // 26.11 (Кирилл: «серым отвратительно выглядит» — про подпись слайда и подпись под темой): текст, который читают вслух,

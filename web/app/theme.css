@@ -28,7 +28,6 @@
   --brand-soft: var(--ml-brand-soft-light);
   --brand-text: var(--ml-brand-text-light);
   --lime: var(--brand);         /* историческое имя «главного цвета» в старых стилях */
-  --lime-ink: var(--ml-on-brand);
   --accent-text: var(--brand-text);
   --ok-bg: #e8f7ee; --ok: #187a43;
   --warn-bg: #fff4d6; --warn: #8a5a00;   /* жёлтый — «нужно действие», заливкой */
@@ -238,7 +237,7 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
   background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--brand) 55%, transparent) 0%, transparent 46%), linear-gradient(160deg, var(--hero-2), var(--hero)); box-shadow: 0 12px 34px rgb(20 12 40 / .22); }
 .hero .now > * { position: relative; z-index: 1; }
 .now-text { display: flex; flex-direction: column; align-items: flex-start; }
-.hero .now small { background: #ffc53d; color: #3a2700; }
+.hero .now small { background: var(--brand); color: var(--ml-on-brand); }
 .hero .now h2 { color: var(--on-hero); font-size: 26px; }
 .hero .now p { color: var(--on-hero-muted); margin-bottom: 16px; }
 .hero .now .btn.main { box-shadow: 0 6px 20px color-mix(in srgb, var(--brand) 45%, transparent); }
@@ -379,9 +378,9 @@ main th, .t-main th { font-size: 12px; }
 .row-link:focus-visible { outline: none; }
 .row-link:focus-visible::after { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--r-ctl); }
 /* «лаймовый» цвет старых стилей = фиолетовый; текстом он стоит в 99 местах. Светлая тема — чуть темнее бренда (≥ 4,5:1 и на сером),
-   тёмная — светлый фиолетовый (5,2–6,5:1), а где он фоном — текст на нём тёмный (6,5:1). Главные кнопки — по-прежнему --brand */
+   тёмная — светлый фиолетовый (5,2–6,5:1). Заливкой под текст он не служит: заливка всегда --ml-brand, текст на ней белый (02.12, docs/UX.md §5з42) */
 :root:not(.dark) { --lime: var(--ml-brand-dual-light); }
-.dark { --lime: var(--ml-brand-dual-dark); --lime-ink: var(--ml-on-brand-dual-dark); }
+.dark { --lime: var(--ml-brand-dual-dark); }
 main summary, .t-main summary { min-height: 24px; }
 :is(main, .t-main) table th { font-size: 12px !important; }
 .shell-group, .shell-kbd { font-size: 12px; }
