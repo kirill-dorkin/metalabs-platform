@@ -1,9 +1,12 @@
 // Кабинет · «Пробный урок» (#/trials, 28.11, docs/UX.md §5з22). Кирилл: «"Записать на пробный урок" ненужная функция… надо, чтобы
 // была возможность провести пробный урок… по ml-free… учитель о себе инфу мог дописать… через CRM записывают, а по презентации чтобы
 // фактически сколько приходило считалось». Три блока, сверху вниз — по тому, как часто нужны:
-//   «Провести пробный урок» — одна главная кнопка: презентация ml-free с трансляцией (у менеджера блока нет: он урок не ведёт);
+//   «Провести пробный урок» — одна главная кнопка: открывает презентацию ml-free; урок учитель начинает в ней сам (у менеджера блока нет: он урок не ведёт);
 //   «Кто пришёл» — показы и гости, отметившиеся по QR со слайда. Учитель — свои показы и имена; руководитель, владелец, менеджер — все и телефоны;
-//   «О себе» — слайд знакомства в презентации (имя, подпись, рассказ, ссылки), «Посмотреть слайд». Внизу: заполняют один раз, смотрят редко.
+//   «О себе» — слайд знакомства в презентации (имя, подпись, рассказ, ссылки), «Посмотреть слайд».
+// 02.12 (Кирилл по снимку страницы): показ появляется в «Кто пришёл», только когда учитель начал урок, а не открыл презентацию;
+// «Кто пришёл» и «О себе» стоят рядом, слева и справа: «чтобы не было так много бесполезного пустого пространства. Так и в
+// 100vh можно будет на компах уложиться» (docs/UX.md §5з41)
 import { $, api, esc, toast } from '/app/core.js';
 import { formatPhone } from '/app/validate.js';
 
@@ -43,29 +46,29 @@ export async function render() {
   app.innerHTML = `<main class="tq-page mg-page" id="trialPage">
     ${manager ? '' : `<section class="card mg-form" id="trialGo">
       <div class="mg-h"><h2>Пробный урок</h2></div>
-      <p class="muted">Презентация «За час сделаем свой сайт». Гости отмечаются сами: QR на экране, фамилия, имя и телефон.</p>
+      <p class="muted" id="trialHow">Презентация «За час сделаем свой сайт». Урок начинаете вы: кнопкой «▶ Начать урок» в презентации, с этой минуты он появится в «Кто пришёл». Гости отмечаются сами по QR на экране.${me.bio ? '' : ' На слайде знакомства пока только ваше имя: напишите о себе в блоке «О себе».'}</p>
       <div class="trial-go"><button type="button" class="btn main" data-go>Провести пробный урок</button><a class="text-btn" href="/free/01/" target="_blank" rel="noopener">Посмотреть презентацию</a></div>
-      ${me.bio ? '' : '<p class="muted small">На слайде знакомства пока только ваше имя: напишите о себе в блоке «О себе» внизу.</p>'}
     </section>`}
+    <div class="trial-cols">
     <section class="pairs-card" id="trialShows">
       <div class="mg-h"><h2>Кто пришёл</h2>${month.length ? `<span class="muted">За 30 дней: ${people(came)} на ${month.length} ${plural(month.length, 'пробном', 'пробных', 'пробных')}</span>` : ''}</div>
       ${others(data.signups || [])}
-      ${data.shows.length ? data.shows.map((s) => show(s, data.all, data.signups || [])).join('') : '<p class="mg-none">Показов пока не было. Гости появятся здесь сами, когда отсканируют QR на пробном уроке.</p>'}
+      ${data.shows.length ? data.shows.map((s) => show(s, data.all, data.signups || [])).join('') : '<p class="mg-none">Пробных пока не было. Проведённый урок и гости, которые отсканировали QR, появятся здесь сами.</p>'}
     </section>
     ${manager ? '' : `<form class="card mg-form" id="aboutForm" novalidate>
-      <div class="mg-h"><h2>О себе</h2><a class="text-btn" href="/free/01/#slide-3" target="_blank" rel="noopener">Посмотреть слайд</a></div>
-      <p class="muted">Слайд знакомства в начале пробного: гости видят, кто ведёт урок.</p>
+      <div class="mg-h"><h2 title="Слайд знакомства в начале пробного: гости видят, кто ведёт урок">О себе</h2><a class="text-btn" href="/free/01/#slide-3" target="_blank" rel="noopener">Посмотреть слайд</a></div>
       <div class="mg-fields">
         <label class="field"><span>Имя на слайде</span><input class="input" name="name" maxlength="40" value="${esc(me.name)}" autocomplete="name"></label>
         <label class="field"><span>Подпись под именем</span><input class="input" name="role" maxlength="60" value="${esc(me.role)}"></label>
       </div>
-      <label class="field"><span>О себе</span><textarea class="input" name="bio" rows="4" maxlength="600" placeholder="Где учились, что делали, что покажете сегодня">${esc(me.bio)}</textarea></label>
+      <label class="field"><span>Что гости увидят на слайде знакомства</span><textarea class="input" name="bio" rows="2" maxlength="600" placeholder="Где учились, что делали, что покажете сегодня">${esc(me.bio)}</textarea></label>
       <div class="mg-fields">
         <label class="field"><span>Instagram</span><input class="input" name="instagram" maxlength="200" value="${esc(me.instagram)}" placeholder="@имя или ссылка" autocapitalize="none"></label>
         <label class="field"><span>Сайт</span><input class="input" name="site" maxlength="200" value="${esc(me.site)}" placeholder="https://…" autocapitalize="none" inputmode="url"></label>
       </div>
       <div class="trial-go"><button type="submit" class="btn">Сохранить</button><span class="mg-err" id="aboutErr" hidden></span></div>
     </form>`}
+    </div>
   </main>`;
   if (manager) return;
   $('[data-go]').onclick = async (e) => {

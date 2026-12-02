@@ -30,12 +30,23 @@ test('Пробный урок: учитель проводит показ → г
     await other('POST', '/api/teacher/login', { login: 'bakyt', password: acc.bakyt.password });
     await mgr('POST', '/api/teacher/login', { login: 'aigerim', password: acc.aigerim.password });
 
-    // «Провести пробный урок»: показ с трансляцией сразу; снова в течение 3 часов — тот же показ (перезагрузил, другой ноутбук)
+    // «Провести пробный урок» открывает презентацию; снова в течение 3 часов — тот же показ (перезагрузил, другой ноутбук).
+    // 02.12 (Кирилл: «не по нажатию на провести пробный начало пробного фиксировалось, а когда начата трансляция. Трансляцию
+    // учитель сам начинает. Типо щас просто от открытия презентации урок начинается»): урок начинает учитель кнопкой в
+    // презентации; пока не начал — в «Кто пришёл» показа нет; начало показа — минута, когда он нажал, а не когда открыл
     const { code } = (await aidai('POST', '/api/teacher/trial')).data;
     assert.equal((await aidai('POST', '/api/teacher/trial')).data.code, code, 'тот же показ');
-    const room = (await guest('GET', `/api/live/${code}`)).data;
-    assert.equal(room.lesson, 'free/01');
-    assert.equal(room.mode, 'live', 'трансляция идёт сразу: гости следуют за слайдами');
+    assert.equal((await guest('GET', `/api/live/${code}`)).data.lesson, 'free/01');
+    assert.equal((await guest('GET', `/api/live/${code}`)).data.mode, 'ready', 'открыл презентацию — урок ещё не идёт');
+    assert.deepEqual((await aidai('GET', '/api/teacher/trials')).data.shows, [], 'открыл и не начал — в «Кто пришёл» ничего нет');
+    await (await getDb()).run('UPDATE live_rooms SET created_at = created_at - ? WHERE code = ?', [40 * 60_000, code]); // открыл за 40 минут до начала
+    const t0 = Date.now();
+    assert.equal((await aidai('POST', `/api/live/${code}/go`, { state: { slide: 0 } })).data.mode, 'live', 'учитель нажал «Начать урок»');
+    const started = (await aidai('GET', '/api/teacher/trials')).data.shows;
+    assert.equal(started.length, 1, 'начал — показ появился');
+    assert.ok(started[0].at >= t0 && started[0].at <= Date.now(), 'время показа — когда начал урок, а не когда открыл презентацию');
+    await aidai('POST', `/api/live/${code}/go`, { state: { slide: 2 } });
+    assert.equal((await aidai('GET', '/api/teacher/trials')).data.shows[0].at, started[0].at, 'повторное «Начать» время начала не меняет');
     assert.equal((await mgr('POST', '/api/teacher/trial')).status, 403, 'менеджер урок не ведёт');
 
     // QR «Для гостей» со слайда: ссылка на презентацию пробного с guest=1
@@ -79,7 +90,10 @@ test('Пробный урок: учитель проводит показ → г
     await (await getDb()).run('UPDATE live_rooms SET updated_at = updated_at - ? WHERE code = ?', [4 * 3600_000, code]);
     const code2 = (await aidai('POST', '/api/teacher/trial')).data.code;
     assert.notEqual(code2, code);
-    assert.equal((await aidai('GET', '/api/teacher/trials')).data.shows.length, 2);
+    assert.equal((await aidai('GET', '/api/teacher/trials')).data.shows.length, 1, 'второй открыт, но не начат: показ по-прежнему один');
+    // гость отметился по QR до начала (гости приходят заранее), а учитель «Начать урок» так и не нажал: человек пришёл — показ есть
+    assert.equal((await guest('POST', `/api/live/${code2}/guest`, { device: 'g9', name: 'Ибраимов Тилек', contact: '0705 111 222', qr: true })).data.name, 'Ибраимов Тилек');
+    assert.equal((await aidai('GET', '/api/teacher/trials')).data.shows.length, 2, 'показ, на который пришли, виден и без нажатия «Начать»');
 
     // записи на пробный больше нет: ни у менеджера, ни по ссылке /trial/, ни у учителя в «Парах сегодня»
     assert.equal((await mgr('POST', '/api/manager/trials', { fullName: 'Сыдыков Айбек', phone: '0700123456' })).status, 404);

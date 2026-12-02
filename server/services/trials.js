@@ -19,11 +19,18 @@ const LIST_BACK = 90 * DAY; // в кабинете — показы за 3 ме�
 export const isTrial = (room) => !!room && room.lesson_id === LESSON && !room.group_id;
 const dev = (d) => String(d || '').trim().slice(0, 80);
 
-// «Провести пробный урок» (кабинет): свой показ за последние 3 часа — тот же, иначе новый. Трансляция идёт сразу: ученики гостей следуют
+// «Провести пробный урок» (кабинет): свой показ за последние 3 часа — тот же, иначе новый.
+// 02.12 (Кирилл: «не по нажатию на провести пробный начало пробного фиксировалось, а когда начата трансляция. Трансляцию учитель
+// сам начинает»): кнопка только готовит ссылку показа и открывает презентацию; урок начинает учитель в ней («▶ Начать урок»,
+// web/app/free-live.js → live.go). До этого гости могут отметиться по QR и листают презентацию сами
 export async function start(user, now = Date.now()) {
   const had = await (await getDb()).get('SELECT code FROM live_rooms WHERE lesson_id = ? AND teacher_id = ? AND group_id IS NULL AND updated_at > ? ORDER BY created_at DESC LIMIT 1', [LESSON, user.id, now - SAME_SHOW]);
-  return { code: had ? had.code : (await live.create(LESSON, {}, 'live', null, user.id)).code };
+  return { code: had ? had.code : (await live.create(LESSON, {}, 'ready', null, user.id)).code };
 }
+// Показ состоялся, если учитель начал урок или на него кто-то пришёл (гость отметился заранее, а «Начать» не нажали).
+// Открытая и не начатая презентация показом не считается. Время показа — начало урока; у показов до 02.12 его нет — время открытия
+const held = (r, guests) => r.started_at !== null && r.started_at !== undefined || guests.some((g) => g.room_code === r.code);
+const atOf = (r) => Number(r.started_at ?? r.created_at);
 
 // ───────── Гость показа (web/app/attend.js: «кто вы?» → имя и телефон → «я здесь» раз в 30 с)
 export async function who(room, device) {
@@ -107,10 +114,11 @@ export async function mentor(code, user) {
 // руководитель, владелец и менеджер — все показы с телефонами
 export async function shows(user, now = Date.now()) {
   const all = user.role !== 'teacher', db = await getDb();
-  const rows = await db.all(`SELECT code, teacher_id, created_at FROM live_rooms WHERE lesson_id = ? AND group_id IS NULL AND teacher_id IS NOT NULL AND created_at > ?${all ? '' : ' AND teacher_id = ?'} ORDER BY created_at DESC`,
+  const opened = await db.all(`SELECT code, teacher_id, created_at, started_at FROM live_rooms WHERE lesson_id = ? AND group_id IS NULL AND teacher_id IS NOT NULL AND created_at > ?${all ? '' : ' AND teacher_id = ?'} ORDER BY created_at DESC`,
     [LESSON, now - LIST_BACK, ...(all ? [] : [user.id])]);
-  const codes = rows.map((r) => r.code);
+  const codes = opened.map((r) => r.code);
   const guests = codes.length ? await db.all(`SELECT room_code, name, phone, created_at, last_seen FROM trial_guests WHERE room_code IN (${codes.map(() => '?').join(', ')}) ORDER BY created_at`, codes) : [];
+  const rows = opened.filter((r) => held(r, guests)).sort((a, b) => atOf(b) - atOf(a));
   const [people, abouts] = await Promise.all([staff.list(), db.all("SELECT key, value FROM settings WHERE key LIKE 'about:%'")]);
   const names = Object.fromEntries(people.map((s) => [s.id, s.name]));
   for (const a of abouts) { try { const v = JSON.parse(a.value); if (v.name) names[a.key.slice(6)] = v.name; } catch { /* */ } }
@@ -121,7 +129,7 @@ export async function shows(user, now = Date.now()) {
     shows: rows.map((r) => {
       const seen = new Map(); // один человек — одна строка (по телефону), время — первого прихода
       for (const g of guests) if (g.room_code === r.code && !seen.has(g.phone)) seen.set(g.phone, { name: g.name, ...(all ? { phone: g.phone } : {}), at: Number(g.created_at) });
-      return { code: r.code, at: Number(r.created_at), teacher: names[r.teacher_id] || (r.teacher_id === 'root' ? 'Владелец' : ''), guests: [...seen.values()] };
+      return { code: r.code, at: atOf(r), teacher: names[r.teacher_id] || (r.teacher_id === 'root' ? 'Владелец' : ''), guests: [...seen.values()] };
     }),
   };
 }
@@ -154,14 +162,15 @@ export async function signupsWithResult(from, to, now = Date.now()) {
   const db = await getDb();
   const list = await db.all('SELECT id, name, phone, at, teacher FROM trial_signups WHERE at >= ? AND at < ? ORDER BY at', [from, to]);
   if (!list.length) return [];
-  const rooms = await db.all('SELECT code, teacher_id, created_at FROM live_rooms WHERE lesson_id = ? AND group_id IS NULL AND teacher_id IS NOT NULL AND created_at >= ? AND created_at < ?', [LESSON, from - DAY, to + DAY]);
-  const codes = rooms.map((r) => r.code);
+  const opened = await db.all('SELECT code, teacher_id, created_at, started_at FROM live_rooms WHERE lesson_id = ? AND group_id IS NULL AND teacher_id IS NOT NULL AND created_at >= ? AND created_at < ?', [LESSON, from - DAY, to + DAY]);
+  const codes = opened.map((r) => r.code);
   const guests = codes.length ? await db.all(`SELECT room_code, phone FROM trial_guests WHERE room_code IN (${codes.map(() => '?').join(', ')})`, codes) : [];
+  const rooms = opened.filter((r) => held(r, guests)); // открытая и не начатая презентация показом не считается
   return list.map((x) => {
-    const at = Number(x.at), same = rooms.filter((r) => dayOf(Number(r.created_at)) === dayOf(at));
+    const at = Number(x.at), same = rooms.filter((r) => dayOf(atOf(r)) === dayOf(at));
     const hit = same.find((r) => guests.some((g) => g.room_code === r.code && g.phone === x.phone));
-    const show = hit || same.sort((a, b) => Math.abs(Number(a.created_at) - at) - Math.abs(Number(b.created_at) - at))[0] || null;
-    return { id: x.id, name: x.name, phone: x.phone, at, teacher: x.teacher || null, show: show ? show.code : null, came: hit ? true : dayOf(at) < dayOf(now) || (show && now - Number(show.created_at) > 2 * H) ? false : null }; // показ идёт меньше 2 часов — ещё может прийти
+    const show = hit || same.sort((a, b) => Math.abs(atOf(a) - at) - Math.abs(atOf(b) - at))[0] || null;
+    return { id: x.id, name: x.name, phone: x.phone, at, teacher: x.teacher || null, show: show ? show.code : null, came: hit ? true : dayOf(at) < dayOf(now) || (show && now - atOf(show) > 2 * H) ? false : null }; // показ идёт меньше 2 часов — ещё может прийти
   });
 }
 // Для CRM: записанные с итогом и пришедшие без записи (по показам), за период
@@ -169,17 +178,18 @@ export async function results(since, now = Date.now()) {
   const from = Number.isFinite(Number(since)) && Number(since) > 0 ? Number(since) : now - 30 * DAY;
   const signups = await signupsWithResult(from, now + 14 * DAY, now);
   const db = await getDb();
-  const rooms = await db.all('SELECT code, teacher_id, created_at FROM live_rooms WHERE lesson_id = ? AND group_id IS NULL AND teacher_id IS NOT NULL AND created_at >= ? ORDER BY created_at', [LESSON, from]);
+  const opened = await db.all('SELECT code, teacher_id, created_at, started_at FROM live_rooms WHERE lesson_id = ? AND group_id IS NULL AND teacher_id IS NOT NULL AND created_at >= ? ORDER BY created_at', [LESSON, from]);
   const names = Object.fromEntries((await staff.list()).map((s) => [s.id, s.name]));
-  const codes = rooms.map((r) => r.code);
+  const codes = opened.map((r) => r.code);
   const guests = codes.length ? await db.all(`SELECT room_code, name, phone, created_at FROM trial_guests WHERE room_code IN (${codes.map(() => '?').join(', ')}) ORDER BY created_at`, codes) : [];
+  const rooms = opened.filter((r) => held(r, guests)).sort((a, b) => atOf(a) - atOf(b));
   const known = new Set(signups.filter((x) => x.came).map((x) => x.show + ':' + x.phone));
   return {
-    signups: signups.map((x) => ({ id: x.id, came: x.came, showAt: rooms.find((r) => r.code === x.show)?.created_at ?? null })),
+    signups: signups.map((x) => { const r = rooms.find((y) => y.code === x.show); return { id: x.id, came: x.came, showAt: r ? atOf(r) : null }; }),
     shows: rooms.map((r) => {
       const seen = new Map();
       for (const g of guests) if (g.room_code === r.code && !seen.has(g.phone)) seen.set(g.phone, g);
-      return { code: r.code, at: Number(r.created_at), teacher: names[r.teacher_id] || (r.teacher_id === 'root' ? 'Владелец' : ''), came: seen.size,
+      return { code: r.code, at: atOf(r), teacher: names[r.teacher_id] || (r.teacher_id === 'root' ? 'Владелец' : ''), came: seen.size,
         walkIns: [...seen.values()].filter((g) => !known.has(r.code + ':' + g.phone)).map((g) => ({ name: g.name, phone: g.phone, at: Number(g.created_at) })) };
     }),
   };

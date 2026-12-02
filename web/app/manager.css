@@ -117,6 +117,14 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 
 /* «Пробный урок» (28.11, web/teacher/trial.js, docs/UX.md §5з22): кнопка и ссылка — в ряд; рассказ «О себе» — в несколько строк */
 .trial-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+/* 02.12 (Кирилл по снимку «Пробного»): «Кто пришёл» и «О себе» рядом, слева и справа, чтобы страница помещалась в один экран.
+   Длинный список показов листается внутри своего блока; в узком окне блоки друг под другом, как раньше */
+.trial-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+#trialPage { padding-bottom: 16px; } /* страница помещается в один экран ноутбука (1280×800): нижнее поле как боковые */
+#trialPage .mg-form { gap: 12px; padding: 20px 24px; }
+.trial-cols > :only-child { grid-column: 1 / -1; }
+@media (min-width: 1001px) { .trial-cols > #trialShows { max-height: max(320px, calc(100vh - 380px)); overflow-y: auto; } }
+@media (max-width: 1000px) { .trial-cols { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
 .mg-page textarea.input { height: auto; min-height: 112px; padding: 10px 12px; line-height: 1.5; resize: vertical; }
 .mg-form > p.muted { margin: 0; font: 400 14px/1.5 var(--font); }
 /* 29.11: отчислить (карточка ученика) и «Удержание» (web/teacher/manager.js renderRetention) */

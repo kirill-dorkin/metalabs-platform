@@ -2700,7 +2700,9 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
 // 28.11 пробный урок по презентации ml-free (docs/SCENARIOS.md «Пробный урок», docs/UX.md §5з22): учитель пишет «О себе» → «Провести
 // пробный урок» → презентация ml-free с его слайдом знакомства и кнопкой «QR для гостей» → гость по QR: фамилия, имя, телефон → слайды
 // идут за учителем → в кабинете «пришли 1». С телефона (окно 370) — без прокрутки вбок; страница записи /trial/ больше не открывается
-test('пробный урок: «О себе» → «Провести» → презентация с трансляцией → гость по QR → «пришли 1» в кабинете', { skip: !CHROME && 'нет Chrome' }, async () => {
+// 02.12 (Кирилл по снимку «Пробного»): показ начинается не от открытия презентации, а когда учитель сам нажал в ней «▶ Начать урок»;
+// «Кто пришёл» и «О себе» стоят рядом, страница помещается в один экран
+test('пробный урок: «О себе» → «Провести» → в презентации «▶ Начать урок» → гость по QR → «пришли 1» в кабинете', { skip: !CHROME && 'нет Chrome' }, async () => {
   const staff = await import('../../server/services/staff.js');
   const t = await staff.create({ name: 'Айдай Учитель', login: 'ui-trial-t', role: 'teacher' });
   const saved = cookie;
@@ -2720,15 +2722,26 @@ test('пробный урок: «О себе» → «Провести» → пр
     await evaluate("(() => { const f = document.querySelector('#aboutForm'); f.site.value = ''; f.requestSubmit(); })()");
     assert.ok(await waitFor("/Сохранено/.test(document.querySelector('.toast')?.innerText || '') && document.querySelector('#aboutForm').instagram.value === 'https://www.instagram.com/aidai.dev/'"), 'сохранено, @имя — ссылкой');
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты на «Пробный урок»');
+    // «Кто пришёл» слева, «О себе» справа, на одной высоте; страница помещается в окно без прокрутки
+    assert.deepEqual(JSON.parse(await evaluate(`(() => { const a = document.querySelector('#trialShows').getBoundingClientRect(), b = document.querySelector('#aboutForm').getBoundingClientRect();
+      return JSON.stringify([Math.round(a.top) === Math.round(b.top), a.right <= b.left, Math.abs(a.width - b.width) <= 1, document.documentElement.scrollHeight <= innerHeight]); })()`)), [true, true, true, true], 'два блока рядом, страница в один экран');
+    assert.match(await evaluate("document.querySelector('#trialShows').innerText"), /Пробных пока не было/, 'пока урок не начинали, в «Кто пришёл» пусто');
     // «Провести пробный урок» → презентация ml-free по ссылке показа, слайд знакомства — о ней
     await tap('#trialGo [data-go]');
     assert.ok(await waitFor("location.pathname === '/free/01/' && /^\\?live=[a-z0-9]{8}$/.test(location.search) && document.querySelector('.ml-free-qr')", 15000), 'презентация пробного с кнопкой «QR для гостей»');
     const code = await evaluate("new URLSearchParams(location.search).get('live')");
+    // урок ещё не идёт: открытие презентации показ не начинает
+    assert.ok(await waitFor("getComputedStyle(document.querySelector('.ml-free-go')).display !== 'none' && document.querySelector('.ml-free-go').textContent === '▶ Начать урок'"), 'в панели листания — «▶ Начать урок»');
+    assert.deepEqual(JSON.parse(await evaluate(`Promise.all([fetch('/api/live/${code}').then((r) => r.json()), fetch('/api/teacher/trials').then((r) => r.json())]).then(([d, t]) => JSON.stringify([d.mode, t.shows.length]))`)), ['ready', 0], 'презентация открыта, урок не начат, показа в кабинете нет');
     assert.ok(await waitFor("document.querySelector('.speaker-title h3').innerText === 'Айдай' && /Atractor/.test(document.querySelector('.speaker-bio__text').innerText) && !/MicroStudio/.test(document.querySelector('.speaker-bio-card').innerText)"), 'слайд знакомства — о том, кто ведёт');
     assert.ok(await evaluate("!document.querySelector('.social-pill--insta').hidden && document.querySelector('.social-pill--insta').href === 'https://www.instagram.com/aidai.dev/' && document.querySelector('.social-pill--site').hidden"), 'ссылки — только заполненные');
     await tap('.ml-free-qr');
     assert.ok(await waitFor("document.querySelector('.mlqr .box svg') && /Подключились гости: 0/.test(document.querySelector('.mlqr').innerText) && document.querySelector('.mlqr .note').hidden"), 'экран QR для гостей — тот же, что на уроке; без строки про учеников группы');
     await evaluate("document.querySelector('.mlqr .x').click()");
+    // учитель начинает урок сам: кнопка сменилась на «Урок идёт», показ появился в кабинете
+    await tap('.ml-free-go');
+    assert.ok(await waitFor("getComputedStyle(document.querySelector('.ml-free-go')).display === 'none' && getComputedStyle(document.querySelector('.ml-free-on')).display !== 'none'"), 'нажал — «Урок идёт»');
+    assert.deepEqual(JSON.parse(await evaluate(`Promise.all([fetch('/api/live/${code}').then((r) => r.json()), fetch('/api/teacher/trials').then((r) => r.json())]).then(([d, t]) => JSON.stringify([d.mode, t.shows.length]))`)), ['live', 1], 'урок идёт, показ появился');
     await evaluate("location.hash = '#slide-4'");
     assert.ok(await waitFor(`fetch('/api/live/${code}').then((r) => r.json()).then((d) => d.state.slide === 3)`), 'слайд учителя ушёл на сервер');
     assert.deepEqual(errors(), []);

@@ -73,8 +73,9 @@ export const start = (lessonId, state) => create(lessonId, state, 'live');
 
 // Начать (или продолжить) трансляцию по ссылке группы — из любого статуса
 export async function go(code, state) {
-  const { c, db } = await getRoom(code);
-  await db.run('UPDATE live_rooms SET status = ?, state = ?, version = version + 1, updated_at = ? WHERE code = ?', ['live', packState(state), Date.now(), c]);
+  const { c, db } = await getRoom(code), now = Date.now();
+  // started_at — минута первого «Начать урок» по этой ссылке; повторное начало (после «Закончить» или перезагрузки) её не меняет
+  await db.run('UPDATE live_rooms SET status = ?, state = ?, version = version + 1, updated_at = ?, started_at = COALESCE(started_at, ?) WHERE code = ?', ['live', packState(state), now, now, c]);
   return { ok: true, code: c, mode: 'live' };
 }
 
