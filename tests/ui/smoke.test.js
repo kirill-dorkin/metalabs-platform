@@ -1172,7 +1172,7 @@ ui('поиск ученика в шапке: имя → группа и карт
 ui('верхняя панель: дата и колокольчик уведомлений; открыл — прочитано; у разделов меню нет заголовков, у группы — её название', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI колокольчик', students: 'Звонков Захар', position: 'js/14' });
   await open('/teacher/#/');
-  const day = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+  const day = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Bishkek' }); // Chrome проверок живёт по Бишкеку
   assert.ok(await waitFor(`document.querySelector(".shell-date")?.textContent.toLowerCase() === ${JSON.stringify(day)}`), 'дата — в верхней панели');
   assert.ok(await waitFor('!document.querySelector(".shell-bell .shell-count").hidden'), 'есть новое — число у колокольчика');
   // 21.11 (Кирилл: «подсказки, уведомления, профиль — по исследованиям»; docs/UX.md §5к): справа одна панель — дата · «?» · уведомления · профиль в углу
