@@ -1274,21 +1274,27 @@ ui('кнопки кабинета: на всех страницах учител
 // кнопки в правом углу и пустота между ними, сведения под названием переносились, полоска из точек ничего не объясняла.
 // Широкое окно: колонки с шапкой, каждая строка стоит под подписями шапки. Обычное окно и телефон: без шапки, присутствие в
 // строке сведений, страница не шире окна
-ui('«Группы»: в широком окне колонки с шапкой ровно по всем строкам; в обычном окне и на телефоне без шапки, страница не шире окна', async () => {
+ui('«Группы»: в широком окне колонки с шапкой ровно по всем строкам, кнопки у правого края, всё по одной линии; в обычном окне и на телефоне без шапки', async () => {
   await call('POST', '/api/teacher/groups', { title: 'UI строки групп', students: 'Строков Иван', position: 'js/14' });
   const at = (width, height) => cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   try {
     await at(1680, 950);
     await open('/teacher/#/groups');
     assert.ok(await waitFor('document.querySelectorAll(".groups .grow .gl-t").length >= 2 && innerWidth === 1680'), 'строки групп в широком окне');
-    const wide = JSON.parse(await evaluate(`(() => { const left = (e) => Math.round(e.getBoundingClientRect().left); const rows = [...document.querySelectorAll('.groups .grow')].filter((r) => r.querySelector('.gl-t'));
-      return JSON.stringify({ head: [...document.querySelectorAll('.ghead span')].map((x) => x.textContent), headX: [...document.querySelectorAll('.ghead span')].map(left),
-        rows: rows.map((r) => ['.g-name', '.gl-t', '.acts', '.g-pres', '.gcare, .g-care'].map((q) => left(r.querySelector(q)))),
-        gap: Math.max(...rows.map((r) => r.querySelector('.acts').getBoundingClientRect().left - r.querySelector('.gl-t').getBoundingClientRect().left)),
+    // плашку «Нужно внимание» ставим в первую строку сами: в учебных данных таких учеников нет, а криво стояла именно она
+    await evaluate(`(() => { const c = document.querySelector('.groups .grow .g-care'); if (c) c.outerHTML = '<a class="gcare" href="#"><i class="k">Нужно внимание: </i>16 →</a>'; })()`);
+    const wide = JSON.parse(await evaluate(`(() => { const box = (e) => e.getBoundingClientRect(), left = (e) => Math.round(box(e).left), mid = (e) => Math.round((box(e).top + box(e).bottom) / 2);
+      const rows = [...document.querySelectorAll('.groups .grow')].filter((r) => r.querySelector('.gl-t')), cells = ['.g-name', '.gl-t', '.g-pres', '.gcare, .g-care', '.acts'];
+      return JSON.stringify({ head: [...document.querySelectorAll('.ghead span')].map((x) => x.textContent), headX: [...document.querySelectorAll('.ghead span')].slice(0, 4).map(left),
+        rows: rows.map((r) => cells.slice(0, 4).map((q) => left(r.querySelector(q)))), mids: rows.map((r) => cells.map((q) => mid(r.querySelector(q)))),
+        right: rows.map((r) => Math.round(box(document.querySelector('.groups')).right - box(r.querySelector('.acts')).right)), care: !!document.querySelector('.groups .gcare'),
         bar: document.querySelectorAll('.gbar').length, fits: document.documentElement.scrollWidth <= innerWidth }); })()`));
-    assert.deepEqual(wide.head, ['Группа', 'Следующий урок', '', 'Присутствие', 'Нужно внимание'], 'шапка колонок');
+    assert.deepEqual(wide.head, ['Группа', 'Следующий урок', 'Присутствие', 'Нужно внимание', ''], 'шапка колонок: кнопки последними');
     for (const r of wide.rows) assert.deepEqual(r, wide.headX, 'каждая строка стоит под подписями шапки');
-    assert.ok(wide.gap <= 560, 'кнопки урока стоят рядом с его названием, а не в другом углу экрана: ' + wide.gap);
+    // 02.12 (Кирилл по снимку: «кнопки в правый край надо и нужно внимание по вертикали тоже выровняй, чтобы всё ровно было»)
+    assert.ok(wide.care, 'плашка «Нужно внимание» в строке есть');
+    for (const m of wide.mids) assert.ok(Math.max(...m) - Math.min(...m) <= 1, 'название, урок, присутствие, плашка и кнопки стоят по одной линии: ' + m.join(', '));
+    for (const d of wide.right) assert.ok(d >= 20 && d <= 28, 'кнопки урока у правого края строки, с её полем: ' + d);
     assert.ok(wide.bar === 0 && wide.fits, 'полоски из точек нет, страница не шире окна');
     await at(1280, 800);
     assert.ok(await waitFor('innerWidth === 1280 && getComputedStyle(document.querySelector(".ghead")).display === "none"'), 'обычное окно: шапки колонок нет');

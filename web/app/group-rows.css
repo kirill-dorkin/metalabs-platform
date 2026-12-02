@@ -33,6 +33,7 @@
 .g-stats .none,.g-stats .g-pres{display:none}
 .g-stats:not(:has(.gcare)){display:none}
 .gcare{font-size:13px;font-weight:600;color:var(--t-warn-text,#ffb86b);text-decoration:none;white-space:nowrap}
+.groups .gcare{align-self:center} /* в теме у плашки стояло выравнивание по верху: в колонке она была выше соседей */
 .gcare:hover{text-decoration:underline}
 .gwarn{grid-column:2/-1;font-size:14px;color:var(--muted)}
 .gwarn a{color:var(--lime);font-weight:600;text-decoration:none}
@@ -47,7 +48,9 @@
 .others ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
 /* широкое окно: пять колонок с шапкой. Ширины задаёт .groups, строки берут их через subgrid — колонки ровные по всем строкам */
 @media (min-width:1360px){
-  .groups{display:grid;grid-template-columns:minmax(200px,300px) minmax(220px,420px) max-content 110px 150px;justify-content:space-between;column-gap:24px;padding:0 24px}
+  /* 02.12 (Кирилл по снимку новой страницы: «кнопки в правый край надо и нужно внимание по вертикали тоже выровняй, чтобы всё
+     ровно было»): кнопки урока — последняя колонка, у правого края строки; всё в строке стоит по её середине */
+  .groups{display:grid;grid-template-columns:minmax(200px,300px) minmax(220px,420px) 110px 150px max-content;justify-content:space-between;column-gap:24px;padding:0 24px}
   .ghead,.grow{grid-column:1/-1;display:grid;grid-template-columns:subgrid;column-gap:24px;margin:0 -24px;padding-left:24px;padding-right:24px}
   .ghead{align-items:center;padding-top:12px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:12px;font-weight:500;color:var(--muted)}
   .grow{row-gap:10px;padding-top:16px;padding-bottom:16px;border-top:0;border-bottom:1px solid var(--line)}
@@ -56,10 +59,11 @@
   .g-stats .k,.g-name .k{display:none}
   .g-stats .none,.g-stats .g-pres{display:block}
   .g-stats .none{color:var(--muted)}
-  .g-pres{grid-column:4;grid-row:1/span var(--n,1);font-size:16px;font-weight:600;color:var(--ink)}
-  .gcare,.g-care{grid-column:5;grid-row:1/span var(--n,1);justify-self:start}
+  .groups .acts{grid-column:5;justify-self:end}
+  .g-pres{grid-column:3;grid-row:1/span var(--n,1);font-size:16px;font-weight:600;color:var(--ink)}
+  .gcare,.g-care{grid-column:4;grid-row:1/span var(--n,1);justify-self:start;align-self:center}
   .g-pres.none,.g-care.none{font-size:16px;font-weight:400}
-  .gwarn{grid-column:2/4}
+  .gwarn{grid-column:2}
   .gtest{grid-column:2/-1;grid-row:calc(var(--n,1) + 1)}
 }
 /* телефон: столбиком */
