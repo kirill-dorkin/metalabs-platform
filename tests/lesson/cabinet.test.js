@@ -84,7 +84,8 @@ test('кабинет: дни подряд — второй вход за ден�
   try {
     const { token } = await setup(call);
     const { cabinet } = await import('../../server/services/cabinet.js');
-    const DAY = 864e5, t0 = Date.now();
+    // полдень по Бишкеку (06:00 по Гринвичу), а не «сейчас»: в 23:59 «второй вход через минуту» был уже следующим днём (GitHub, 02.12)
+    const DAY = 864e5, t0 = Math.floor(Date.now() / DAY) * DAY + 6 * 3600e3;
     const days = async (now, opts) => (await cabinet(token, now, opts)).streak;
     assert.equal((await call('GET', `/api/me/${token}/cabinet?look=1`, undefined, { cookie: '' })).data.streak, 0, 'преподаватель посмотрел кабинет (адрес с look=1): счёт ученика не начался');
     assert.equal((await (await getDb()).get('SELECT visit_day FROM students WHERE report_token = ?', [token])).visit_day, null, 'просмотр ничего не записал');
