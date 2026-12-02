@@ -1270,6 +1270,36 @@ ui('кнопки кабинета: на всех страницах учител
   assert.deepEqual(errors(), []);
 });
 
+// 02.12 (Кирилл по снимку «Групп» на экране 2000: «Группы неудобно и некрасиво стоят»; docs/UX.md §5з40): было название слева,
+// кнопки в правом углу и пустота между ними, сведения под названием переносились, полоска из точек ничего не объясняла.
+// Широкое окно: колонки с шапкой, каждая строка стоит под подписями шапки. Обычное окно и телефон: без шапки, присутствие в
+// строке сведений, страница не шире окна
+ui('«Группы»: в широком окне колонки с шапкой ровно по всем строкам; в обычном окне и на телефоне без шапки, страница не шире окна', async () => {
+  await call('POST', '/api/teacher/groups', { title: 'UI строки групп', students: 'Строков Иван', position: 'js/14' });
+  const at = (width, height) => cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  try {
+    await at(1680, 950);
+    await open('/teacher/#/groups');
+    assert.ok(await waitFor('document.querySelectorAll(".groups .grow .gl-t").length >= 2 && innerWidth === 1680'), 'строки групп в широком окне');
+    const wide = JSON.parse(await evaluate(`(() => { const left = (e) => Math.round(e.getBoundingClientRect().left); const rows = [...document.querySelectorAll('.groups .grow')].filter((r) => r.querySelector('.gl-t'));
+      return JSON.stringify({ head: [...document.querySelectorAll('.ghead span')].map((x) => x.textContent), headX: [...document.querySelectorAll('.ghead span')].map(left),
+        rows: rows.map((r) => ['.g-name', '.gl-t', '.acts', '.g-pres', '.gcare, .g-care'].map((q) => left(r.querySelector(q)))),
+        gap: Math.max(...rows.map((r) => r.querySelector('.acts').getBoundingClientRect().left - r.querySelector('.gl-t').getBoundingClientRect().left)),
+        bar: document.querySelectorAll('.gbar').length, fits: document.documentElement.scrollWidth <= innerWidth }); })()`));
+    assert.deepEqual(wide.head, ['Группа', 'Следующий урок', '', 'Присутствие', 'Нужно внимание'], 'шапка колонок');
+    for (const r of wide.rows) assert.deepEqual(r, wide.headX, 'каждая строка стоит под подписями шапки');
+    assert.ok(wide.gap <= 560, 'кнопки урока стоят рядом с его названием, а не в другом углу экрана: ' + wide.gap);
+    assert.ok(wide.bar === 0 && wide.fits, 'полоски из точек нет, страница не шире окна');
+    await at(1280, 800);
+    assert.ok(await waitFor('innerWidth === 1280 && getComputedStyle(document.querySelector(".ghead")).display === "none"'), 'обычное окно: шапки колонок нет');
+    assert.ok(await evaluate('[...document.querySelectorAll(".g-pres")].every((x) => !x.checkVisibility()) && document.documentElement.scrollWidth <= innerWidth'), 'присутствие стоит в строке сведений, отдельной колонки нет');
+    await at(390, 844);
+    assert.ok(await waitFor('innerWidth === 390'), 'телефон');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth && document.querySelector(".groups .grow .acts .btn").getBoundingClientRect().right <= innerWidth'), 'на телефоне строка столбиком и не шире экрана');
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  assert.deepEqual(errors(), []);
+});
+
 // 25.11 «Дерево навыков» (Кирилл: «единицей знаний был навык… есть чёткое дерево развития»): docs/SCENARIOS.md, docs/UX.md §5з4
 ui('дерево навыков: открывается из «Программы курса»; у навыка видно, на чём он стоит; связь ведёт к навыку; строка раскрывается без сдвига', async () => {
   const sk = (id) => `[...document.querySelectorAll('details.sk')].find((x) => x.dataset.id === '${id}')`;
