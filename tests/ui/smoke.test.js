@@ -70,7 +70,7 @@ before(async () => {
   seed = { g, code: room.code, pin: g.students[0].pin, session: session.id, qrPath: new URL(qr.url).pathname + new URL(qr.url).search };
 
   const port = 9400 + Math.floor(Math.random() * 400);
-  chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', `--remote-debugging-port=${port}`, `--user-data-dir=${path.join(TMP, 'chrome')}`, 'about:blank'], { stdio: 'ignore' });
+  chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', `--remote-debugging-port=${port}`, `--user-data-dir=${path.join(TMP, 'chrome')}`, 'about:blank'], { stdio: 'ignore', env: { ...process.env, TZ: 'Asia/Bishkek' } }); // часы как у ноутбуков школы: «Группы» считают пары по часам компьютера, на GitHub он по Гринвичу (03.12, тест падал после полуночи)
   let page;
   // 01.12: на машине GitHub Chrome однажды не успел подняться за 12 секунд — и все 97 тестов упали разом с «Cannot read properties
   // of undefined (reading 'webSocketDebuggerUrl')». Ждём до минуты и говорим причину прямо
