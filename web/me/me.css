@@ -40,12 +40,17 @@ html:has(.me-in) { --frame: #f4f3fa; --well: #f4f3fa; --mint: #cdf4dc; --mint-t:
 html.dark:has(.me-in) { --frame: #000; --bg: #000; --surface: #141416; --well: #1d1d21; --line: #232328; --line-2: #36363d; --hover: #1d1d21; --lav: var(--ml-brand-soft-dark); --lav-t: color-mix(in srgb, var(--ml-brand-text-dark) 70%, #fff); }
 html:has(.me-in) body { background: var(--frame); }
 /* подложка окна (её видно, когда страницу тянут за верхний край и она «пружинит») — цвета верха неба, а не чёрная: на мгновение не мелькает чужой фон */
-html:has(.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"], [data-view="train"], [data-view="skills"])) { background: #cfe5fb; }
-html.dark:has(.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"], [data-view="train"], [data-view="skills"])) { background: #171b3a; }
+html:has(.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"])) { background: #cfe5fb; }
+html.dark:has(.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"])) { background: #171b3a; }
+/* 02.12 (Кирилл: «что бы это небо было только на вкладке сегодня и путь»; docs/UX.md §5з46): в остальных разделах обычный фон
+   кабинета и плотные карточки, как у преподавателя: стеклу там не под чем просвечивать */
+html:has(.me-in:not([data-view="home"], [data-view="path"], [data-view="lesson"])) .me-page { --glass: var(--surface); }
 html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent); } /* матовое стекло: полупрозрачная поверхность, фон под ней размыт */
 .me.me-in { max-width: none; padding: 0; gap: 0; align-content: start; min-height: 100svh; }
-/* меню на виду всегда: на телефоне строка со знаком уезжает при прокрутке, строка меню остаётся (top: -56px — высота первой строки) */
-.me-bar { position: sticky; top: -56px; z-index: 30; background: color-mix(in srgb, var(--surface) 72%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); } /* на телефоне под полосой меню прокручивается текст: стекло плотнее */
+/* 02.12 (Кирилл: «слева, как в LMS для учителя, что бы было меню у ученика»; docs/UX.md §5з46). На телефоне меню стоит панелью
+   у нижнего края, как у преподавателя: до него достаёт большой палец, и в нём ровно столько пунктов, сколько помещается (не больше
+   пяти). Шапка со знаком, уведомлениями и профилем уезжает при прокрутке. На компьютере (ниже) меню колонкой слева */
+.me-bar { position: relative; z-index: 30; }
 .me-in .me-top { box-sizing: border-box; height: 56px; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
 .me-side { display: flex; align-items: center; gap: 6px; min-width: 0; }
 /* правая часть полосы — в одном стиле: дни подряд, уведомления, смена темы, профиль. Всё из матового стекла, высота 44 */
@@ -71,14 +76,20 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-notes b { font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
 .me-notes li span { color: var(--muted); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
 .me-notes .me-link { margin: -12px 0; padding: 12px 0; text-decoration: none; }
-.me-nav { display: flex; } /* ширина пункта по содержимому плюс равная доля свободного места: «Задания» с числом не упираются в край */
-.me-nav a { flex: 1 1 auto; }
-.me-nav a { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 0 4px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; touch-action: manipulation; }
-.me-nav svg { display: none; flex: none; }
-.me-nav a[aria-current] { color: var(--text); border-bottom-color: var(--brand); }
-.me-nav a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--r-sm); }
+.me-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; padding: 4px max(4px, env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px)); background: color-mix(in srgb, var(--surface) 84%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent); }
+.me-nav a { position: relative; flex: 1 1 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 0 2px; border-radius: 12px; color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 600; text-decoration: none; white-space: nowrap; touch-action: manipulation; }
+.me-nav svg { display: block; flex: none; }
+.me-nav a[aria-current], .me-nav a[data-in] { color: var(--brand-text); } /* data-in: открыты «Батлы», на телефоне они внутри «Практики» */
+.me-nav a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.me-nav .wide, .me-nav-g { display: none; } /* на телефоне пункта «Батлы» нет, а «Тренажёр» подписан «Практика» */
+.me-nav .me-badge { position: absolute; top: 4px; left: calc(50% + 6px); }
+/* переключатель «Тренажёр · Батлы» вверху страницы: только на телефоне, где оба раздела под одним пунктом меню */
+.me-switch { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.me-switch a { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 10px; color: var(--muted); font-size: 14px; line-height: 20px; font-weight: 600; text-decoration: none; touch-action: manipulation; }
+.me-switch a[aria-current] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(23 23 28 / .08); }
+.me-switch a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 .me-badge { box-sizing: border-box; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--lav); color: var(--lav-t); font-size: 12px; line-height: 18px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
-.me-page { box-sizing: border-box; width: 100%; max-width: 1080px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.me-page { box-sizing: border-box; width: 100%; max-width: 1080px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(92px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .me-in[data-view="tasks"] .me-page, .me-in[data-view="profile"] .me-page { max-width: 760px; }
 .me-in[data-view="path"] .me-page { max-width: 980px; }
 .me-in > .me-hint:only-child { padding: 24px 16px; } /* «Загружаю…», пока сервер отвечает */
@@ -93,7 +104,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 /* ───────── главная (§5д2): сцена и полоса ─────────
    Сцена — единственная поверхность страницы: небо экрана входа, слева дело, справа картинка цели. Полоса под ней лежит на фоне страницы */
 .me-home { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; box-sizing: border-box; }
-.me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"], [data-view="train"], [data-view="skills"]) { overflow-x: clip; } /* небо с облаками шире колонки: лишнее обрезается, прокрутки вбок нет */
+.me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"]) { overflow-x: clip; } /* небо с облаками шире колонки: лишнее обрезается, прокрутки вбок нет */
 .me-sky, .me-band { position: relative; z-index: 1; }
 /* живое небо во всю ширину окна: облака, ночью звёзды, днём птицы. Только украшение: не читается и не нажимается */
 .me-fx { position: absolute; left: 50%; top: -92px; width: 100vw; height: 560px; margin-left: -50vw; overflow: hidden; pointer-events: none; }
@@ -144,8 +155,8 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-in[data-view="home"] .me-page { max-width: none; }
 /* небо идёт на всю высоту страницы (главная, «Путь», страница урока): перелив сверху донизу; ночью — звёзды по всей высоте
    (пять слоёв точек с разным шагом: повтор не читается). Голого чёрного фона под небом нет */
-.me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"], [data-view="train"], [data-view="skills"]) { background: linear-gradient(180deg, #cfe5fb 0%, #e6e3ff 28%, #efe9ff 62%, #d9e8fb 100%); }
-.dark .me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"], [data-view="train"], [data-view="skills"]) { background:
+.me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"]) { background: linear-gradient(180deg, #cfe5fb 0%, #e6e3ff 28%, #efe9ff 62%, #d9e8fb 100%); }
+.dark .me.me-in:is([data-view="home"], [data-view="path"], [data-view="lesson"]) { background:
   radial-gradient(circle, rgb(255 255 255 / .7) 0 1px, transparent 1.7px) 40px 90px / 610px 610px,
   radial-gradient(circle, rgb(255 255 255 / .45) 0 1px, transparent 1.7px) 210px 30px / 430px 430px,
   radial-gradient(circle, rgb(255 255 255 / .55) 0 1.2px, transparent 1.9px) 320px 400px / 770px 770px,
@@ -386,20 +397,28 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
   .me-grid dt { margin-top: 2px; }
   .me-grid .me-acts .action { flex: 0 1 auto; }
 }
-/* компьютер: меню — плавающая полоса сверху; главная на всю высоту окна; путь — колонкой по центру */
+/* компьютер: меню колонкой слева; главная на всю высоту окна; путь — колонкой по центру */
 @media (min-width: 1024px) {
-  /* меню на компьютере — одна плавающая полоса сверху на матовом стекле: слева знак, по центру разделы, справа дни подряд.
-     Отступ 12 от верха окна и скругление панели — как у панели преподавателя (theme.css .shell); остаётся на месте при прокрутке */
-  .me-bar { top: 12px; box-sizing: border-box; width: min(1120px, calc(100% - 56px)); margin: 12px auto 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; padding: 6px 12px 6px 18px; border-radius: var(--r-panel); background: color-mix(in srgb, var(--surface) 62%, transparent); box-shadow: 0 10px 30px rgb(10 10 30 / .08); }
+  /* меню на компьютере: колонка слева на матовом стекле, как панель преподавателя (theme.css .shell: отступ 12, то же скругление).
+     Сверху знак, ниже разделы по группам; уведомления, тема и профиль стоят справа вверху над страницей. Небо «Сегодня» идёт и под колонкой */
+  .me.me-in { padding-left: 264px; }
+  .me-bar { position: fixed; top: 12px; left: 12px; bottom: 12px; box-sizing: border-box; width: 240px; display: flex; flex-direction: column; padding: 18px 12px 12px; border-radius: var(--r-panel); overflow-y: auto; }
+  /* стекло колонки отдельным слоем: размытие на самой колонке сделало бы её «окном» для закреплённых потомков, и кнопки справа вверху встали бы внутрь неё */
+  .me-bar::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: color-mix(in srgb, var(--surface) 62%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent); }
   .me-in .me-top { display: contents; }
-  .me-side { order: 2; justify-self: end; gap: 8px; }
-  .me-notes { inset: 80px max(28px, calc((100vw - 1120px) / 2)) auto auto; }
-  .me-in .me-brand { order: 0; justify-self: start; font-size: 18px; }
-  .me-nav { order: 1; display: flex; gap: 4px; }
-  .me-nav a { flex: none; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; font-size: 14px; font-weight: 500; transition: background-color .15s, color .15s; }
-  .me-nav svg { display: block; }
+  .me-in .me-brand { padding: 2px 10px 6px; font-size: 18px; }
+  .me-side { position: fixed; top: 20px; right: 28px; z-index: 31; gap: 8px; }
+  .me-notes { inset: 76px 28px auto auto; }
+  .me-nav { position: static; flex-direction: column; gap: 2px; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+  .me-nav a { flex: none; flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 44px; padding: 0 12px; font-size: 14px; line-height: 20px; font-weight: 500; transition: background-color .15s, color .15s; }
   .me-nav a[aria-current] { background: var(--lav); color: var(--lav-t); font-weight: 600; }
-  .me-page { padding: 24px 28px 56px; gap: 20px; }
+  .me-nav a.wide { display: flex; }
+  .me-nav span.wide { display: inline; }
+  .me-nav .narrow, .me-switch { display: none; }
+  .me-nav a[data-in] { color: var(--muted); }
+  .me-nav-g { display: block; margin: 16px 12px 4px; color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 500; }
+  .me-nav .me-badge { position: static; margin-left: auto; }
+  .me-page { padding: 80px 28px 56px; gap: 20px; } /* сверху место под уведомления, тему и профиль */
   .me-in .me-card { padding: 22px; }
   /* главная: в сцене дело слева по центру высоты, картинка цели справа; в полосе следующий урок справа за тонкой линией */
   .me-sky { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: center; padding: 20px 12px 0; }

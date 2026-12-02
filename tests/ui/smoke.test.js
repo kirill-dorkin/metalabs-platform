@@ -1981,20 +1981,22 @@ ui('смена темы с паузой: в кабинете сотрудник�
 // docs/UX.md §5з43, сценарий в docs/SCENARIOS.md): батлы были спрятаны под упражнением, вызов видел только колокольчик, рейтинг
 // недели показывался после всех упражнений дня. Теперь: строка «Батлы» первой в тренажёре; у вызванного метка в меню и строка,
 // которая ведёт сразу в игру; на экране батлов счёт за 7 дней и рейтинг недели
-ui('соревнование: «Батлы» первой строкой тренажёра; вызванный видит метку в меню и строку «… вызывает на батл»; на экране батлов счёт и рейтинг недели', async () => {
+// С 02.12 вечером «Батлы» отдельный пункт меню (docs/UX.md §5з46): строка в тренажёре осталась только для вызова
+ui('соревнование: «Батлы» отдельным пунктом меню; вызванный видит метку в меню и строку «… вызывает на батл»; на экране батлов счёт и рейтинг недели', async () => {
   const [a, b] = seed.g.students;
   const la = await call('POST', `/api/teacher/students/${a.id}/report-link`, { renew: false }), lb = await call('POST', `/api/teacher/students/${b.id}/report-link`, { renew: false });
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); // меню компьютера: окно задаём сами
   await open(la.path + '#/train', { teacher: false });
-  assert.ok(await waitFor("document.querySelector('.tr-duel') && document.querySelector('.tr-card')"), 'тренажёр со строкой «Батлы»');
-  assert.deepEqual(await evaluate(`(() => { const r = document.querySelector('.tr-duel'); return [r.getAttribute('href'), !!(r.compareDocumentPosition(document.querySelector('.tr-card')) & 4), document.querySelectorAll('.me-page a[href="#/train/battles"]').length]; })()`),
-    ['#/train/battles', true, 1], 'строка ведёт к батлам, стоит выше упражнения, второй такой ссылки на экране нет');
+  assert.ok(await waitFor("document.querySelector('.tr-card') && document.querySelector('.me-nav a[href=\"#/train/battles\"]')"), 'тренажёр и пункт «Батлы» в меню');
+  assert.deepEqual(await evaluate(`(() => { const a = document.querySelector('.me-nav a[href="#/train/battles"]'); return [a.textContent.trim(), getComputedStyle(a).display !== 'none', !!document.querySelector('.tr-duel')]; })()`),
+    ['Батлы', true, false], '«Батлы» отдельным пунктом меню на виду; пока не вызвали, строки вызова в тренажёре нет');
   // вызов: если прошлый тест уже вызвал этого ученика, берём тот батл (пара играет не чаще раза в день)
   let inc = await call('GET', `/api/me/${lb.token}/battles/incoming`);
   if (!inc.length) { await call('POST', `/api/me/${la.token}/battles`, { opponent: b.id }); inc = await call('GET', `/api/me/${lb.token}/battles/incoming`); }
   const id = inc[0].id;
-  const badge = `[...document.querySelectorAll('.me-nav a')].find((x) => /Тренажёр/.test(x.textContent))?.querySelector('.me-badge')?.textContent || ''`;
+  const badge = `document.querySelector('.me-nav a[href="#/train/battles"] .me-badge')?.textContent || ''`;
   await open(lb.path, { teacher: false });
-  assert.ok(await waitFor(badge + " === '1'"), 'у вызванного на «Тренажёре» в меню метка «1»: вызов видно с любой страницы кабинета');
+  assert.ok(await waitFor(badge + " === '1'"), 'у вызванного на «Батлах» в меню метка «1»: вызов видно с любой страницы кабинета');
   await evaluate("location.hash = '#/train'");
   assert.ok(await waitFor("document.querySelector('.tr-duel.on')"), 'строка вызова в тренажёре');
   assert.deepEqual(await evaluate(`(() => { const r = document.querySelector('.tr-duel.on'), sp = r.querySelector('span'); return [/ вызывает на батл$/.test(r.querySelector('b').textContent), r.getAttribute('href'), getComputedStyle(r).color, getComputedStyle(sp).color, sp.scrollWidth <= sp.clientWidth]; })()`),
@@ -2501,7 +2503,10 @@ test('кабинет ученика: меню разделов, главная �
     // главная без карточек (docs/UX.md §5д2): четыре вещи — дело, уроки, картинка цели, следующий урок; расписания и списка заданий на ней нет
     assert.ok(await evaluate('document.querySelectorAll(".me-page .me-card, .me-sched, .me-todo").length === 0 && /Следующий урок/.test(document.querySelector(".me-do .me-label").textContent) && /JavaScript #15/.test(document.querySelector(".me-do-sub").textContent)'), 'на главной нет карточек, расписания и списка заданий; урок — главным в сцене');
     // полоса меню (docs/UX.md §5д2): по центру три раздела, текущий отмечен, у «Заданий» — сколько их; справа в одном стиле — дни подряд, уведомления, смена темы, профиль
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".me-nav a")].map((a) => a.querySelector("span").textContent)'), ['Главная', 'Путь', 'Тренажёр', 'Задания'], 'меню: четыре раздела');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".me-nav a")].map((a) => a.querySelector("span").textContent)'), ['Сегодня', 'Путь', 'Задания', 'Тренажёр', 'Батлы'], 'меню: пять разделов (docs/UX.md §5з46)');
+    // на телефоне меню панелью у нижнего края: «Батлов» в ней нет, «Тренажёр» подписан «Практика»
+    assert.deepEqual(await evaluate('(() => { const v = [...document.querySelectorAll(".me-nav a")].filter((a) => getComputedStyle(a).display !== "none"), n = document.querySelector(".me-nav").getBoundingClientRect(); return [v.map((a) => [...a.querySelectorAll("span:not(.me-badge)")].find((x) => getComputedStyle(x).display !== "none").textContent), getComputedStyle(document.querySelector(".me-nav")).position, Math.round(innerHeight - n.bottom)]; })()'), [['Сегодня', 'Путь', 'Задания', 'Практика'], 'fixed', 0], 'телефон: панель снизу из четырёх пунктов');
+    assert.match(await evaluate('getComputedStyle(document.getElementById("app")).backgroundImage'), /gradient/, 'на «Сегодня» небо');
     assert.ok(await evaluate('(() => { const t = [...document.querySelectorAll(".me-side > *")]; return !!document.querySelector(".me-side .me-streak") && !!document.querySelector("#bellBtn") && !!document.querySelector("#themeBtn") && /Асанова/.test(document.querySelector(".me-side a.me-ava").getAttribute("aria-label")) && t.every((e) => Math.round(e.getBoundingClientRect().height) === 44) && t.at(-1).getBoundingClientRect().right <= innerWidth; })()'), 'справа в полосе: дни подряд, уведомления, смена темы, профиль — одной высоты 44 и помещаются в строку');
     // уведомления — из того, что кабинет уже знает: следующий урок и несданное
     await tap('#bellBtn');
@@ -2519,8 +2524,8 @@ test('кабинет ученика: меню разделов, главная �
     await tap('#themeBtn');
     assert.ok(await waitFor(`document.documentElement.classList.contains("${was}")`), 'после паузы тема меняется снова');
     await evaluate('localStorage.removeItem("ml_theme"); scrollTo(0, 0)');
-    assert.ok(await evaluate('document.querySelector(".me-nav a[aria-current] span").textContent === "Главная" && Number(document.querySelector(".me-nav .me-badge").textContent) >= 2'), 'текущий раздел отмечен; у «Заданий» число несделанных');
-    assert.ok(await evaluate('[...document.querySelectorAll(".me-nav a")].every((a) => a.getBoundingClientRect().height >= 44)'), 'пункты меню — не ниже 44');
+    assert.ok(await evaluate('document.querySelector(".me-nav a[aria-current] span").textContent === "Сегодня" && Number(document.querySelector(".me-nav .me-badge").textContent) >= 2'), 'текущий раздел отмечен; у «Заданий» число несделанных');
+    assert.ok(await evaluate('[...document.querySelectorAll(".me-nav a")].filter((a) => getComputedStyle(a).display !== "none").every((a) => a.getBoundingClientRect().height >= 44)'), 'пункты меню — не ниже 44');
     // слева в сцене урок: статус, когда и какой, «Подключиться к уроку» (до начала урока не нажимается). Заданий на главной нет: они в разделе «Задания»
     const join = 'document.querySelector(".me-do .action")';
     assert.ok(await evaluate(`${join}.getBoundingClientRect().bottom <= innerHeight`), 'кнопка подключения к уроку — на первом экране');
@@ -2674,11 +2679,11 @@ test('кабинет ученика: меню разделов, главная �
     assert.ok(await waitFor(`${join} && ${join}.textContent === "Подключиться к уроку" && !${join}.disabled`), 'урок идёт — «Подключиться к уроку» включена');
     assert.ok(await evaluate(`${join}.getAttribute("href") === ${JSON.stringify(next)} && /Урок идёт/.test(document.querySelector(".me-do").textContent) && /JavaScript #15/.test(document.querySelector(".me-do h2").textContent) && !document.querySelector(".me-do [data-excuse]")`), 'кнопка ведёт на урок; статус «Урок идёт»; «Не смогу быть» уже не предлагается');
     assert.ok(await evaluate(`${join}.getBoundingClientRect().bottom <= innerHeight`) && await evaluate(bright) === 1, 'урок идёт: кнопка на первом экране, яркая одна');
-    // компьютер (docs/UX.md §5д2): меню — плавающая полоса сверху, остаётся на месте; урок слева, картинка цели справа от него
+    // компьютер (docs/UX.md §5з46, 02.12): меню колонкой слева, как у преподавателя, остаётся на месте; урок слева, картинка цели справа от него
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-    const wide = await evaluate(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => { const y = (q) => document.querySelector(q).getBoundingClientRect(), a = [...document.querySelectorAll(".me-nav a")].map((e) => e.getBoundingClientRect()), st = ${join}.getBoundingClientRect(), pic = y("#scene"), above = y(".me-bar").bottom <= y(".me-home").top + 1 && !document.querySelector(".me-user");
-      scrollTo(0, 300); requestAnimationFrame(() => requestAnimationFrame(() => r([above, a[0].right <= a[1].left + 1 && Math.abs(a[0].top - a[2].top) < 1, getComputedStyle(document.querySelector(".me-do")).position, pic.left >= st.right && st.bottom <= 800, Math.round(y(".me-bar").top), document.documentElement.scrollWidth <= innerWidth]))); })))`);
-    assert.deepEqual(wide, [true, true, 'static', true, 12, true], 'компьютер: меню — плавающая полоса сверху (разделы в ряд, без панели слева и без плашки ученика), на месте при прокрутке с отступом 12; урок на первом экране, картинка цели справа от него; без прокрутки вбок');
+    const wide = await evaluate(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => { const y = (q) => document.querySelector(q).getBoundingClientRect(), a = [...document.querySelectorAll(".me-nav a")].map((e) => e.getBoundingClientRect()), st = ${join}.getBoundingClientRect(), pic = y("#scene"), above = y(".me-bar").right <= y(".me-home").left + 1 && y(".me-side").left > y(".me-bar").right && !document.querySelector(".me-user");
+      scrollTo(0, 300); requestAnimationFrame(() => requestAnimationFrame(() => r([above, a.length === 5 && a[0].bottom <= a[1].top + 1 && Math.abs(a[0].left - a[4].left) < 1, getComputedStyle(document.querySelector(".me-do")).position, pic.left >= st.right && st.bottom <= 800, Math.round(y(".me-bar").top), document.documentElement.scrollWidth <= innerWidth]))); })))`);
+    assert.deepEqual(wide, [true, true, 'static', true, 12, true], 'компьютер: меню колонкой слева от страницы (пять разделов друг под другом, уведомления и профиль справа вверху, без плашки ученика), на месте при прокрутке с отступом 12; урок на первом экране, картинка цели справа от него; без прокрутки вбок');
     await evaluate('scrollTo(0, 0)');
     await call('POST', `/api/live/${code}/stop`, {});
     assert.deepEqual(errors(), []);
@@ -2935,8 +2940,11 @@ test('тренажёр ученика с телефона: упражнение,
     const start = await until('choice'); // порядок упражнений у каждого ученика свой: доводим до выбора варианта
     await open(link.path, { teacher: false });
     assert.ok(await waitFor('document.querySelector(".me-nav a[href=\'#/train\']")'), 'в меню есть «Тренажёр»');
+    assert.equal(await evaluate('[...document.querySelectorAll(".me-nav a[href=\'#/train\'] span:not(.me-badge)")].find((x) => getComputedStyle(x).display !== "none").textContent'), 'Практика', 'на телефоне пункт подписан «Практика»: под ним тренажёр и батлы');
     await tap('.me-nav a[href="#/train"]');
     assert.ok(await waitFor('document.getElementById("app").dataset.view === "train" && document.querySelector(".tr-card .tr-task")') && await onScreen(start.id), 'тренажёр: упражнение на экране');
+    // 02.12 (docs/UX.md §5з46): небо только на «Сегодня» и «Пути»; на телефоне вверху тренажёра переключатель «Тренажёр · Батлы»
+    assert.deepEqual(await evaluate('[getComputedStyle(document.getElementById("app")).backgroundImage, [...document.querySelectorAll(".me-switch a")].map((a) => a.textContent.trim() + (a.hasAttribute("aria-current") ? "*" : "")), document.querySelector(".me-switch a + a").getAttribute("href")]'), ['none', ['Тренажёр*', 'Батлы'], '#/train/battles'], 'в тренажёре неба нет; переключатель ведёт в батлы');
     assert.ok(await evaluate('document.querySelector(".me-nav a[aria-current] span").textContent === "Тренажёр" && document.querySelector("#trGo").disabled && document.querySelector("#trGo").textContent === "Проверить"'), 'одна кнопка «Проверить», пока ответ не выбран, она выключена');
     assert.ok(await evaluate('!!document.querySelector(".tr-skill b").textContent && !!document.querySelector(".tr-skill span").textContent && /осталось \\d+|последнее/.test(document.querySelector(".tr-top span").textContent)'), 'видно навык, причину и сколько осталось');
     await checks('упражнение');
@@ -3662,7 +3670,7 @@ test('ученик на первом уроке с телефона: тест у
   try {
     await open(link.path + '#/train/start/01', { teacher: false });
     assert.ok(await waitFor('document.querySelector(".tr-mode")?.textContent.replace(/\\s+/g, " ").includes("Старт #1") && /Тест урока/.test(document.querySelector(".tr-mode").textContent) && document.querySelectorAll(".tr-opt").length >= 2'), 'над упражнением: какой урок и что идёт тест');
-    assert.equal(await evaluate('document.querySelector(".me-nav a[aria-current]").textContent.trim()'), 'Тренажёр');
+    assert.equal(await evaluate('[...document.querySelectorAll(".me-nav a[aria-current] span:not(.me-badge)")].find((x) => getComputedStyle(x).display !== "none").textContent'), 'Практика'); // телефон: «Тренажёр» в нижней панели подписан «Практика» (docs/UX.md §5з46)
     await evaluate('document.querySelector(".tr-opt").click()');
     await evaluate('document.getElementById("trGo").click()');
     assert.ok(await waitFor('!!document.querySelector(".tr-res")'), 'после ответа объяснение');

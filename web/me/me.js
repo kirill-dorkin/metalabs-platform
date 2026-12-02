@@ -92,7 +92,14 @@ document.addEventListener('click', (e) => { const a = e.target.closest('[data-mi
 const taskLi = (t, bright) => `<li class="me-task"><div><b>${esc(t.title)}</b>${t.sub ? `<span>${esc(t.sub)}</span>` : ''}</div>${act(t, bright ? '' : ' secondary todo', t.short || t.btn)}</li>`;
 
 // ───────── разделы кабинета (docs/UX.md §5б2): меню сверху, как в привычных учебных платформах. Адрес раздела — после «#/»: его можно открыть ссылкой и кнопкой «назад»
-const NAV = [['', 'Главная'], ['path', 'Путь'], ['train', 'Тренажёр'], ['tasks', 'Задания'], ['profile', 'Профиль']];
+const NAV = [['', 'Сегодня'], ['path', 'Путь'], ['train', 'Тренажёр'], ['tasks', 'Задания'], ['profile', 'Профиль']]; // разделы со своим адресом
+// Меню (02.12, Кирилл: «слева, как в LMS для учителя, что бы было меню у ученика… добавить батлы и тренажер печати, витрина проектов»;
+// docs/UX.md §5з46). На компьютере колонка слева с подписями групп. На телефоне панель снизу: в ней помещается не больше пяти
+// пунктов, поэтому «Батлы» там нет, а пункт «Тренажёр» подписан «Практика»: он открывает тренажёр, вверху которого переключатель
+// «Тренажёр · Батлы» (классы wide и narrow: что видно на компьютере и что на телефоне).
+// [адрес, название, подпись группы перед пунктом]
+const MENU = [['', 'Сегодня', 'Учёба'], ['path', 'Путь'], ['tasks', 'Задания'], ['train', 'Тренажёр', 'Практика'], ['train/battles', 'Батлы']];
+const section = (r) => (r === 'lesson' ? 'path' : r === 'skills' ? 'train' : r === 'train' && /^train\/battle/.test(hashPath()) ? 'train/battles' : r);
 const hashPath = () => location.hash.replace(/^#\/?/, '');
 // страница урока — #/lesson/js/14: раздел меню у неё «Путь»
 // «Навыки» (#/skills) открываются из тренажёра: раздел меню у них «Тренажёр»
@@ -108,6 +115,7 @@ const ICON = {
   path: '<path d="M5 15V9.5a3 3 0 0 1 3-3h4a3 3 0 0 0 3-3V5"/><circle cx="5" cy="16.5" r="1.5"/><circle cx="15" cy="3.5" r="1.5"/>',
   tasks: '<rect x="3.5" y="3" width="13" height="14" rx="2.5"/><path d="m7 10.2 2 2 4-4.4"/>',
   train: '<path d="M11 2.5 4.5 11H9l-1 6.5L15.500 9H11z"/>'.replace('15.500', '15.5'),
+  'train/battles': '<path d="M4 3.5 12.5 12M16 3.5 7.5 12M5.5 13.5l2 2M12.5 15.5l2-2M3.5 17 6 14.5M16.5 17 14 14.5"/>',
   profile: '<circle cx="10" cy="7" r="3.2"/><path d="M3.6 17c.8-2.9 3.3-4.5 6.4-4.5s5.600 1.600 6.400 4.500"/>'.replace('5.600 1.600 6.400 4.500', '5.6 1.6 6.4 4.5'),
 };
 const icon = (k) => `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
@@ -125,16 +133,24 @@ function notesOf(S) {
   learn.pending(S.duels).slice(0, 2).forEach((d) => out.push({ text: 'Вас вызвали на батл', sub: d.opponent.name + ': 5 вопросов по пройденному', href: '#/train/battle/' + d.id, go: 'Играть' })); // батлы (30.11)
   return out;
 }
+// Переключатель «Тренажёр · Батлы» вверху страницы на телефоне: там оба раздела под одним пунктом «Практика» (docs/UX.md §5з46)
+function segHtml(r) {
+  const h = hashPath();
+  if (r !== 'train' || !/^train(\/battles)?$/.test(h)) return ''; // в игре батла и в режиме урока переключателя нет: там одно дело
+  const n = learn.pending(S.duels).length;
+  return `<nav class="me-switch" aria-label="Практика"><a href="#/train"${h === 'train' ? ' aria-current="page"' : ''}>Тренажёр</a><a href="#/train/battles"${h === 'train/battles' ? ' aria-current="page"' : ''}>Батлы${n ? `<span class="me-badge" aria-label="вызовов на батл: ${n}">${n}</span>` : ''}</a></nav>`;
+}
 // полоса меню (docs/UX.md §5д2): слева знак, по центру разделы (у «Заданий» — сколько их), справа в одном стиле — дни подряд, уведомления, смена темы, профиль
 function barHtml(S) {
-  const c = S.c, r = route(), notes = notesOf(S), fresh = S.live || S.tasks.length > 0;
+  const c = S.c, r = route(), sec = section(r), notes = notesOf(S), fresh = S.live || S.tasks.length > 0, duels = learn.pending(S.duels).length;
+  const badge = (n, label, cls = '') => (n ? `<span class="me-badge${cls}" aria-label="${label}: ${n}">${n}</span>` : '');
   const days = c.streak ? `<span class="me-streak" title="Дни подряд, когда вы открывали кабинет. Один пропущенный день счёт не обнуляет">${FLAME}<b>${c.streak}</b><span class="me-streak-w">${plural(c.streak, 'день', 'дня', 'дней')} подряд</span></span>` : '';
   return `<div class="me-bar"><header class="me-top"><a class="me-brand" href="#/" translate="no"><img src="/app/logo.svg" alt="" width="22" height="22">MetaLabs</a>
       <span class="me-side">${days}
         <button type="button" class="me-tool" id="bellBtn" popovertarget="notes" aria-label="Уведомления${fresh ? ': есть новые' : ''}">${icon('bell')}${fresh ? '<i class="me-dot"></i>' : ''}</button>
         <button type="button" class="me-tool" id="themeBtn" aria-label="Сменить тему: светлая или тёмная">${icon('sun')}${icon('moon')}</button>
         <a class="me-tool me-ava" href="#/profile" aria-label="Профиль: ${esc(c.student.name)}"${r === 'profile' ? ' aria-current="page"' : ''}>${esc(initials(c.student.name))}</a></span></header>
-    <nav class="me-nav" aria-label="Разделы кабинета">${NAV.filter(([k]) => k !== 'profile').map(([k, t]) => `<a href="#/${k}"${k === (r === 'lesson' ? 'path' : r === 'skills' ? 'train' : r) ? ' aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${k === 'tasks' && S.tasks.length ? `<span class="me-badge" aria-label="несделанных: ${S.tasks.length}">${S.tasks.length}</span>` : ''}${k === 'train' && learn.pending(S.duels).length ? `<span class="me-badge" aria-label="вызовов на батл: ${learn.pending(S.duels).length}">${learn.pending(S.duels).length}</span>` : ''}</a>`).join('')}</nav>
+    <nav class="me-nav" aria-label="Разделы кабинета">${MENU.map(([k, t, g]) => `${g ? `<small class="me-nav-g">${g}</small>` : ''}<a href="#/${k}"${k === 'train/battles' ? ' class="wide"' : ''}${k === sec ? ' aria-current="page"' : k === 'train' && sec === 'train/battles' ? ' data-in' : ''}>${icon(k)}${k === 'train' ? `<span class="wide">${t}</span><span class="narrow">Практика</span>` : `<span>${t}</span>`}${k === 'tasks' ? badge(S.tasks.length, 'несделанных') : k === 'train/battles' ? badge(duels, 'вызовов на батл') : k === 'train' ? badge(duels, 'вызовов на батл', ' narrow') : ''}</a>`).join('')}</nav>
     <div class="me-notes" id="notes" popover><h2>Уведомления</h2>${notes.length ? `<ul>${notes.map((n) => `<li><div><b>${esc(n.text)}</b>${n.sub ? `<span>${esc(n.sub)}</span>` : ''}</div>${n.href ? `<a class="me-link" href="${esc(n.href)}">${n.go}</a>` : ''}</li>`).join('')}</ul>` : '<p class="me-hint">Новых уведомлений нет.</p>'}</div></div>`;
 }
 
@@ -479,7 +495,7 @@ function render() {
   app.classList.add('me-in');
   app.dataset.view = r || 'home';
   app.innerHTML = `${LOOK ? `<div class="me-look" role="status"><b>Просмотр кабинета ученика</b><span>${esc(c.student.name)} видит у себя то же самое. Нажатия здесь не сохраняются, и этот телефон ученика не запоминает.</span></div>` : ''}
-    ${barHtml(S)}<div class="me-page">${r === 'path' ? pathHtml(S) : r === 'lesson' ? lessonPageHtml(S) : r === 'train' ? learn.trainHtml(S.duels) : r === 'skills' ? learn.skillsHtml() : r === 'tasks' ? tasksHtml(S) : r === 'profile' ? profileHtml(S) : homeHtml(S)}</div>`;
+    ${barHtml(S)}<div class="me-page">${segHtml(r)}${r === 'path' ? pathHtml(S) : r === 'lesson' ? lessonPageHtml(S) : r === 'train' ? learn.trainHtml(S.duels) : r === 'skills' ? learn.skillsHtml() : r === 'tasks' ? tasksHtml(S) : r === 'profile' ? profileHtml(S) : homeHtml(S)}</div>`;
   const slot = document.getElementById('meOutSlot');
   if (out && slot) slot.append(out);
   clearInterval(ytTimer);

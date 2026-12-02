@@ -385,7 +385,7 @@ export const pending = (duels) => (duels || []).filter((d) => !gone.has(d.id));
 // вход в батлы стоял карточкой под упражнением и на телефоне был ниже экрана. Строка, а не карточка: главное дело
 // тренажёра это упражнение дня. Вызвали: строка фирменного цвета и ведёт сразу в игру (docs/UX.md §5з43)
 function battlesRow(list) {
-  if (!list.length) return `<a class="tr-duel" href="#/train/battles"><b>Батлы</b><span>Вызвать одноклассника на 5 вопросов</span><i aria-hidden="true">›</i></a>`;
+  if (!list.length) return ''; // с 02.12 «Батлы» свой пункт меню (web/me/me.js MENU): строка нужна, только когда вызвали
   const d = list[0], many = list.length > 1;
   return `<a class="tr-duel on" href="${many ? '#/train/battles' : '#/train/battle/' + esc(d.id)}"><b>${many ? 'Вас вызвали на батл: ' + list.length : esc(d.opponent.name) + ' вызывает на батл'}</b><span>${many ? esc(list.map((x) => x.opponent.name).join(', ')) : '5 вопросов · осталось ' + left(d.expiresAt) + ' ч'}</span><i aria-hidden="true">${many ? '›' : 'Играть ›'}</i></a>`;
 }
@@ -403,5 +403,5 @@ function battlesHtml() {
       ${fail ? `<p class="tr-fail" role="alert">${esc(fail)}</p>` : ''}</section>
     ${h.waiting.length || h.done.length ? `<section class="tr-card"><h2 class="tr-task">Итоги</h2>${h.week && h.week.played ? `<p class="me-hint" id="trWeek">За 7 дней: сыграно ${h.week.played}, побед ${h.week.wins}.</p>` : ''}<ul class="tr-battle">${h.waiting.map((d) => `<li><span>${esc(d.opponent.name)}</span><em>ждём соперника · у вас ${d.me.right} из ${d.questions}</em></li>`).join('')}${h.done.map((d) => `<li><span>${esc(d.opponent.name)}</span><em>${res2(d)}</em></li>`).join('')}</ul></section>` : ''}
     ${rating(h.rating) ? `<section class="tr-card">${rating(h.rating)}</section>` : h.rating && h.rating.few ? `<section class="tr-card"><div class="tr-rate"><h3>Рейтинг недели</h3><p class="me-hint">Появится, когда баллы за неделю наберут четверо из группы. Баллы дают навыки, подтверждённые в тренировке и в батлах, и сданные шаги практики.</p></div></section>` : ''}
-    <a class="me-link" href="#/train">← К тренировке</a>`;
+    `;
 }
