@@ -1943,7 +1943,7 @@ ui('батлы в кабинете ученика: список одноклас
 ui('«Группы»: тест урока у группы, чьи ученики его проходили; у пары сегодня подписано время; в меню профиля «Тестовый ученик»', async () => {
   const a = await call('POST', '/api/teacher/groups', { title: 'UI строка теста А', students: 'Жумабеков Айбек', position: 'js/15' });
   const b = await call('POST', '/api/teacher/groups', { title: 'UI строка теста Б', students: 'Сыдыкова Айдана', position: 'js/15' });
-  const { hhmm } = await import('../../server/services/attendance.js');
+  const { hhmm, TZ } = await import('../../server/services/attendance.js');
   const t = hhmm(Date.now() + 2 * 3600_000);
   await call('PUT', `/api/teacher/groups/${b.id}/schedule`, { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t })) });
   await call('POST', '/api/lesson/start', { lessonId: 'js/14', fullName: 'Сыдыкова Айдана' });
@@ -1953,7 +1953,8 @@ ui('«Группы»: тест урока у группы, чьи ученики
   const row = (id) => `document.querySelector('.grow-link[href$="/groups/${id}"]').closest('.grow')`;
   assert.match(await evaluate(`${row(b.id)}.querySelector('.gtest')?.innerText || ''`), /^Сегодня проходили тест урока · .+: прошли 1/, 'тест у группы, чья ученица его проходит');
   assert.equal(await evaluate(`!!${row(a.id)}.querySelector('.gtest')`), false, 'у группы с тем же уроком позади, но без попыток, строки теста нет');
-  if (new Date(Date.now() + 2 * 3600_000).getDate() === new Date().getDate()) { // пара сегодня (не перевалила за полночь)
+  const day = (ms) => new Date(ms).toLocaleDateString('ru-RU', { timeZone: TZ() }); // день по времени сайта (Бишкек), а не по часам машины
+  if (day(Date.now() + 2 * 3600_000) === day(Date.now())) { // пара сегодня (не перевалила за полночь): на GitHub часы по Гринвичу, и в 22:18 по Бишкеку проверка ждала «сегодня в 00:18»
     assert.equal(await evaluate(`${row(b.id)}.querySelector('.gat')?.textContent`), 'сегодня в ' + t, 'у группы с парой сегодня подписано время');
     assert.equal(await evaluate(`!!${row(a.id)}.querySelector('.gat')`), false, 'у группы без пары сегодня подписи нет');
   }
