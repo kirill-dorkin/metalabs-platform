@@ -3,7 +3,7 @@
 //   #/program                 блоки курса: уроки, тестирования и уроки повторения в порядке программы
 //   #/program/l/<трек>/<NN>   урок: обязательные навыки, выбор дополнительных, презентация, запись YouTube
 // Всё считает движок (engine/kit/tree.js): страница только показывает. Причины элементов: docs/UX.md §5з7.
-import { $, api, esc, toast } from '/app/core.js';
+import { $, api, esc, toast, waiting } from '/app/core.js';
 import { skillHtml, refs } from './tree.js';
 import * as GR from '/app/group-rows.js';
 
@@ -95,7 +95,7 @@ export async function renderReview(app, [exam, n = '1']) {
     <nav class="lp-crumbs" aria-label="Где вы"><a href="#/program">Программа</a><span>›</span><b>Повторение ${part}</b></nav>
     <h1 class="title lp-title" id="rvTitle"></h1>
     ${list.length > 1 ? `<label class="field pl-g"><span>Группа</span><select class="input" id="rvGroup">${list.map((x) => `<option value="${esc(x.id)}"${x.id === g ? ' selected' : ''}>${esc(x.title)}</option>`).join('')}</select></label>` : list.length ? `<p class="note">Группа: ${esc(list[0].title)}</p>` : ''}
-    <div id="rvBody"><p class="note">Загружаю…</p></div></main>`;
+    <div id="rvBody">${waiting('Загружаю…', true)}</div></main>`;
   const exams = (P || (P = await api('/api/teacher/kit/program'))).blocks.flatMap((b) => b.points).find((p) => p.kind === 'exam' && p.exam === exam);
   $('#rvTitle', app).textContent = `Повторение ${part} после «${exams?.title || exam}»`;
   const draw = async () => { $('#rvBody', app).innerHTML = await body(); };
@@ -161,7 +161,7 @@ export async function renderLesson(app, parts) {
     <section class="lp-head"><nav class="lp-crumbs" aria-label="Где вы"><a href="#/program">Программа</a><span>›</span><b>${esc(L.name)}</b></nav>
       <h1 class="title lp-title">${esc(L.title)}</h1></section>
     ${lessonHtml()}
-    <section class="card lp-step" id="plRec"><div class="lp-body"><h2>Запись урока</h2><div id="plRecBody"><p class="note">Загружаю…</p></div></div></section>
+    <section class="card lp-step" id="plRec"><div class="lp-body"><h2>Запись урока</h2><div id="plRecBody">${waiting('Загружаю…', true)}</div></div></section>
   </main>`;
   const drawRec = async () => { const g = gid, html = await recHtml(), box = $('#plRecBody', app); if (box && g === gid) { box.innerHTML = html; box.dataset.g = g; } }; // data-g: чья запись показана
   // расклад с выбранными навыками считает движок: сколько минут объяснение, что добавилось само, что не помещается

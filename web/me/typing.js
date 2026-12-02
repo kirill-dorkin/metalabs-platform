@@ -4,7 +4,7 @@
 // Скорость и точность во время набора считаются здесь только для показа; итог, рекорд и «похоже на вставку» решает сервер
 // (server/services/speed.js). Сравнения с другими нет: соперник это свой рекорд.
 // Отступы в начале строк не набирают: сервер их не считает (их ставят по-разному), экран показывает их пустыми.
-import { esc, highlight, detectLang } from '/app/core.js';
+import { esc, highlight, detectLang, waiting } from '/app/core.js';
 
 let io = null;      // { get, post, look, render }: запросы и перерисовка кабинета (web/me/me.js)
 let T = null;       // { snippet: { id, code }, lesson: { name, title }, record: { phone, laptop }, accuracy }
@@ -74,7 +74,7 @@ const stat = (id, value, label) => `<div class="ty-stat"><b${id ? ` id="${id}"` 
 
 export function html() {
   if (fail && !T) return `<h1 class="sr">Печать кода</h1><p class="me-hint tr-wait">${esc(fail)}</p>`;
-  if (!T) return '<h1 class="sr">Печать кода</h1><p class="me-hint tr-wait">Загружаю код…</p>';
+  if (!T) return `<h1 class="sr">Печать кода</h1>${waiting('Загружаю код…')}`;
   const best = T.record?.[device()];
   const from = T.lesson?.name ? `<p class="ty-from">Код из урока <b>${esc(T.lesson.name)}</b>${T.lesson.title ? ` · ${esc(T.lesson.title)}` : ''}</p>` : '';
   const head = `<h1 class="ty-h1">Печать кода</h1>${from}`;

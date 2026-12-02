@@ -4,7 +4,7 @@
 // Урок раскрывается на месте: шаги с действиями и материалы. Следующий шаг — одна яркая кнопка: на телефоне полосой у нижнего края окна,
 // на компьютере — первой в правой панели. Дела, прогресс (только свой, без сравнения с другими: docs/TZ.md [24]) и профиль — на одном листе.
 // Родитель ученика до 18 лет открывает ту же ссылку.
-import { esc, creditLine, themeTurn } from '/app/core.js';
+import { esc, creditLine, themeTurn, waiting } from '/app/core.js';
 import { LEAVE, LEAVE_SELF } from '/app/validate.js';
 import { attCell, pollCell, selfCell, practiceCell, testCell, signalsCell, CSS } from '/app/summary.js';
 import { GOALS, goalOf, pickHtml, PICK_CSS } from '/app/goals.js';
@@ -342,8 +342,8 @@ function lessonPageHtml(S) {
     <header class="me-lp-head">${stop(l || info.done ? 'lesson' : 'soon', { id, plain: true })}<div><span class="me-cap">${l ? `${esc(l.name)} · ${esc(day(l.date))}` : `${esc(info.name)} · ${info.done ? 'пройден' : 'ещё впереди'}`}</span><h1 class="me-h1">${esc(l ? l.title || l.name : info.title)}</h1></div></header>
     ${player}
     <div class="me-acts me-lp-acts"><a class="action" href="${esc(l?.repeat || `/${id}/`)}">Открыть презентацию</a>${l?.test ? `<a class="action secondary" href="${esc(l.test)}">${passed ? 'Пройти тест ещё раз' : 'Пройти тест'}</a>` : ''}<a class="action secondary" href="/${esc(id)}/materials/SUMMARY.md" target="_blank" rel="noopener">Шпаргалка</a></div>
-    <h2>Задания для скачивания</h2><div class="me-dl" id="lpFiles"><p class="me-hint">Загружаю…</p></div>
-    <h2>Домашнее задание</h2><div class="me-hwd" id="lpHw"><p class="me-hint">Загружаю…</p></div>
+    <h2>Задания для скачивания</h2><div class="me-dl" id="lpFiles">${waiting('Загружаю…', true)}</div>
+    <h2>Домашнее задание</h2><div class="me-hwd" id="lpHw">${waiting('Загружаю…', true)}</div>
     <h2>Практика на проверку</h2>${l && l.parts.length ? `<p class="me-hint">Сожмите папку проекта в архив .zip и выберите его. Проверка идёт сама, результат записывается за вами.</p><ul class="me-parts">${l.parts.map(partRow).join('')}</ul>`
       : '<p class="me-hint">Сдача практики на проверку откроется здесь после занятия в вашей группе.</p>'}</section>`;
 }

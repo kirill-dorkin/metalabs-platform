@@ -1,6 +1,6 @@
 // Кабинет · «Ученики» (#/students) — все ученики всех групп.
 // Данные — одним запросом /api/teacher/students-all (то же, что страницы групп: журнал, посещаемость, «Нужно внимание»).
-import { $, api, esc, pctClass } from '/app/core.js';
+import { $, api, esc, pctClass, waiting } from '/app/core.js';
 import { AIMS, CHOSE, LEAVE } from '/app/validate.js';
 
 const app = $('#app');
@@ -74,7 +74,7 @@ export async function renderStudents(query) {
         <td class="num">${r.lessons ? `${r.passed} из ${r.lessons}` : '<span class="muted">—</span>'}</td></tr>
         ${r.care ? `<tr class="st-why-row" data-href="#/students/${esc(r.s.id)}"><td colspan="3"><span class="st-why">${esc(r.care.reasons.map(short).join(' · '))}</span></td></tr>` : ''}`).join('')}
       </tbody></table>` : `<p class="note">${f === 'care' ? 'Нужно внимание — никому. Всё в порядке.' : 'Здесь никого нет.'}</p>`}</section>
-    <details class="card lp-more" id="whyBox"><summary><b>Почему пришли и почему ушли</b></summary><div id="whyBody"><p class="note">Загружаю…</p></div></details>
+    <details class="card lp-more" id="whyBox"><summary><b>Почему пришли и почему ушли</b></summary><div id="whyBody">${waiting('Загружаю…', true)}</div></details>
   </main>`;
   // сводка ответов анкеты и уходов — отдельным запросом, когда раскрыли (29.11)
   $('#whyBox').addEventListener('toggle', async (e) => { if (e.target.open && !e.target.dataset.done) { e.target.dataset.done = '1'; $('#whyBody').innerHTML = await api('/api/teacher/feedback').then(whyHtml, (err) => `<div class="callout red">${esc(err.message)}</div>`); } });

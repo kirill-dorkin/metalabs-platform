@@ -6,6 +6,9 @@ export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+// Ожидание ответа сервера (web/app/wait.css, docs/UX.md §5з47): знак компании «дышит», рядом что грузится. small: строкой в карточке
+export const waiting = (text = 'Загружаю…', small = false) => `<p class="ml-wait${small ? ' ml-wait-s' : ''}" role="status"><img src="/app/logo.svg" alt="" width="32" height="34">${esc(text)}</p>`;
+
 export async function api(path, { method = 'GET', body, token, keepalive } = {}) {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';

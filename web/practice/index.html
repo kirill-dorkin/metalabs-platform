@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/app/shell.css">
+  <link rel="stylesheet" href="/app/wait.css">
   <link rel="stylesheet" href="/practice/practice.css">
 </head>
 <body>
@@ -33,7 +34,7 @@
   </nav>
   <main class="pr-main" id="main" data-tab="task">
     <section class="pr-task" aria-label="Шаги задания">
-      <ol class="pr-steps" id="steps"><li class="pr-wait">Загружаю задание…</li></ol>
+      <ol class="pr-steps" id="steps"><li class="ml-wait ml-wait-s" role="status"><img src="/app/logo.svg" alt="" width="14" height="15">Загружаю задание…</li></ol>
     </section>
     <!-- «Проверить» видна на любой вкладке телефона: под шагами на компьютере, внизу экрана на телефоне -->
     <div class="pr-check">

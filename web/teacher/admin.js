@@ -1,5 +1,5 @@
 // Кабинет · база: резервные копии и перенос итоговых тестов из старого сайта ml-program.
-import { $, api, esc, confirmDialog, toast } from '/app/core.js';
+import { $, api, esc, confirmDialog, toast, waiting } from '/app/core.js';
 
 const app = $('#app');
 
@@ -9,7 +9,7 @@ export async function render() {
       <p class="lead" style="margin-top:12px">Тесты уроков и итоговые тесты хранятся в одной базе. Здесь — резервные копии и перенос результатов со старого сайта итоговых тестов.</p></div>
     <div class="card stack">
       <span class="eyebrow" style="margin:0">Перенос: ml-program → платформа</span>
-      <p class="note" id="mStatus">Загрузка…</p>
+      <div class="note" id="mStatus">${waiting('Загружаю…', true)}</div>
       <div class="actions">
         <a class="action secondary hidden" href="/api/teacher/admin/backup/source" id="bSource">⬇ Копия старой базы</a>
         <a class="action secondary" href="/api/teacher/admin/backup/target">⬇ Копия базы платформы (всё)</a>
@@ -32,7 +32,7 @@ export async function render() {
     <section class="card stack" id="netCard">
       <span class="eyebrow" style="margin:0">Wi-Fi класса</span>
       <p class="note">«В классе» — устройство ученика в той же сети, что ваш ноутбук на уроке. Платформа запоминает сеть сама: адрес, с которого вы вели 2 и больше занятий, — Wi-Fi класса. Если вы вели урок с раздачи телефона или из дома — отметьте этот адрес «не класс».</p>
-      <div id="netList"><p class="note">Загружаю…</p></div>
+      <div id="netList">${waiting('Загружаю…', true)}</div>
     </section>
   </main>`;
   await loadStatus();

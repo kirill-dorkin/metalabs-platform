@@ -1,7 +1,7 @@
 // Тренажёр и навыки ученика (docs/ENGINE-TZ.md, разделы 7 и 11; данные: docs/ENGINE-API.md).
 // Экран ничего не считает: что показать, верен ли ответ, какой уровень у навыка и что дальше, присылает движок (engine/kit)
 // через сервер. Здесь только показ и нажатия. Одно упражнение на экране, одна яркая кнопка: «Проверить», потом «Дальше».
-import { esc, highlight, detectLang } from '/app/core.js';
+import { esc, highlight, detectLang, waiting } from '/app/core.js';
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const date = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
@@ -245,7 +245,7 @@ function testingHtml(x) {
 export function trainHtml(duels) {
   if (mode === 'battles' || modeOf() === 'battles') return battlesHtml();
   if (D && D.battle && !cur()) return battleEnd();
-  if (!D) return `<h1 class="sr">Тренажёр</h1><p class="me-hint tr-wait">${fail ? esc(fail) : 'Загружаю упражнения…'}</p>`;
+  if (!D) return `<h1 class="sr">Тренажёр</h1>${fail ? `<p class="me-hint tr-wait">${esc(fail)}</p>` : waiting('Загружаю упражнения…')}`;
   const it = cur();
   return `<h1 class="sr">Тренажёр</h1>${io.look ? '<p class="me-hint tr-wait">Это просмотр кабинета: ответы здесь не проверяются и не сохраняются.</p>' : ''}${D.lesson || D.battle ? '' : battlesRow(pending(duels))}${gate && !res ? gateCard() : it ? exercise(it) : finish()}${D.lesson || D.battle ? '' : testingHtml(D.testing)}`;
 }
@@ -253,7 +253,7 @@ export function trainHtml(duels) {
 // ───────── «Навыки»: что умею, что пора подтвердить, до какого дня навык годен
 const LEVEL_ORDER = ['weak', 'new', 'seen', 'intro', 'consolidating', 'mastered'];
 export function skillsHtml() {
-  if (!SK) return `<h1 class="sr">Мои навыки</h1><p class="me-hint tr-wait">${fail ? esc(fail) : 'Загружаю навыки…'}</p>`;
+  if (!SK) return `<h1 class="sr">Мои навыки</h1>${fail ? `<p class="me-hint tr-wait">${esc(fail)}</p>` : waiting('Загружаю навыки…')}`;
   const s = SK.summary;
   const note = (k) => (k.due ? (k.level === 'weak' ? ' · потренируйте' : ' · пора подтвердить') : k.validUntil ? ' · годен до ' + date(k.validUntil) : k.level === 'seen' ? ' · подтвердите сборкой или кодом' : '');
   return `<section class="tr-card tr-skills"><h1 class="tr-task">Мои навыки</h1>
@@ -369,7 +369,7 @@ async function battleAnswer(it) {
 const byTime = (d) => !!d.me && !!d.them && d.them.right === d.me.right && (d.result === 'win' || d.result === 'loss'); // верных поровну, решило время
 function battleEnd() {
   const x = D.battle.duel;
-  if (!x) return `<p class="me-hint tr-wait">${fail ? esc(fail) : 'Загружаю…'}</p>`;
+  if (!x) return `${fail ? `<p class="me-hint tr-wait">${esc(fail)}</p>` : waiting('Загружаю…')}`;
   const head = x.result === 'win' ? 'Победа' : x.result === 'draw' ? 'Ничья' : x.result === 'loss' ? `${esc(x.opponent.name)} в этот раз впереди` : 'Ваша игра сыграна';
   return `<section class="tr-card tr-end"><h2 class="tr-task">${head}</h2>
     <div class="tr-sum"><b>${x.me ? x.me.right : 0} из ${x.questions}</b><span>верных ответов</span></div>
@@ -390,7 +390,7 @@ function battlesRow(list) {
   return `<a class="tr-duel on" href="${many ? '#/train/battles' : '#/train/battle/' + esc(d.id)}"><b>${many ? 'Вас вызвали на батл: ' + list.length : esc(d.opponent.name) + ' вызывает на батл'}</b><span>${many ? esc(list.map((x) => x.opponent.name).join(', ')) : '5 вопросов · осталось ' + left(d.expiresAt) + ' ч'}</span><i aria-hidden="true">${many ? '›' : 'Играть ›'}</i></a>`;
 }
 function battlesHtml() {
-  if (!BH) return `<h1 class="sr">Батлы</h1><p class="me-hint tr-wait">${fail ? esc(fail) : 'Загружаю батлы…'}</p>`;
+  if (!BH) return `<h1 class="sr">Батлы</h1>${fail ? `<p class="me-hint tr-wait">${esc(fail)}</p>` : waiting('Загружаю батлы…')}`;
   const h = BH;
   const res2 = (d) => (d.status === 'expired' ? 'не успели сыграть' : d.result === 'win' ? `победа ${d.me.right}:${d.them.right}${byTime(d) ? ', по времени' : ''}` : d.result === 'draw' ? `ничья ${d.me.right}:${d.them.right}` : d.result === 'loss' ? `в этот раз ${d.them.right}:${d.me.right} у соперника${byTime(d) ? ', по времени' : ''}` : '');
   return `<h1 class="sr">Батлы</h1>

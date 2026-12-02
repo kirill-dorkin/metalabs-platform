@@ -1,0 +1,18 @@
+/* Ожидание ответа сервера в стиле платформы (02.12, Кирилл: «надо, чтобы такие страницы загрузки были в стиле платформы»;
+   «Загружаю код и такие тоже сделай, чтобы красиво было… выявить и исправить такие пробелы»; docs/UX.md §5з47).
+   Везде один вид: знак MetaLabs мягко «дышит», рядом что грузится. Появляется через 0,4 с: быстрый ответ проходит без мелькания.
+   Подключается из app.css (@import) и страницей практики. При «меньше движения» знак стоит неподвижно */
+@keyframes ml-boot-in { from { opacity: 0; } }
+@keyframes ml-boot-breath { 50% { opacity: .45; transform: scale(.94); } }
+
+/* страница целиком: знак посреди экрана (разметка стоит прямо в index.html страниц, скрипт заменяет её своим содержимым) */
+.ml-boot { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; color: var(--muted); font-size: 14px; font-weight: 500; text-align: center; animation: ml-boot-in .3s .4s both; }
+.ml-boot img { width: 44px; height: 47px; animation: ml-boot-breath 1.6s ease-in-out infinite; }
+
+/* раздел внутри открытой страницы (меню и шапка уже на месте): знак поменьше посреди места раздела. Разметку даёт waiting() из core.js */
+.ml-wait { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 40vh; margin: 0; padding: 24px 16px; list-style: none; color: var(--muted); font-size: 14px; line-height: 1.4; font-weight: 500; text-align: center; animation: ml-boot-in .3s .4s both; }
+.ml-wait img { width: 32px; height: 34px; animation: ml-boot-breath 1.6s ease-in-out infinite; }
+/* часть карточки (список файлов, итоги теста): строкой, на месте будущего содержимого */
+.ml-wait-s { flex-direction: row; justify-content: flex-start; min-height: 0; gap: 8px; padding: 4px 0; font-size: 13px; }
+.ml-wait-s img { width: 14px; height: 15px; }
+@media (prefers-reduced-motion: reduce) { .ml-boot, .ml-wait, .ml-boot img, .ml-wait img { animation: none; } }

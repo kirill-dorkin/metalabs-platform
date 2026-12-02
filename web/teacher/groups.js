@@ -2,7 +2,7 @@
 //   #/groups       — все группы и новая группа
 //   #/groups/<id>  — ученики (ФИО, формат обучения: очно / онлайн), посещаемость по занятиям, результаты тестов, настройки группы
 // Ученик — запись: к ней привязаны его тесты уроков, итоговые и посещаемость. Убрать из группы — в архив, результаты остаются.
-import { $, $$, api, esc, toast, confirmDialog, pctClass, store } from '/app/core.js';
+import { $, $$, api, esc, toast, confirmDialog, pctClass, store, waiting } from '/app/core.js';
 import { formatPhone } from '/app/validate.js';
 import { leaveStudent, askWhy, whyHtml } from '/app/leave.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
@@ -437,7 +437,7 @@ async function renderGroup(id) {
     ${scheduleCard(g)}
     <section class="card ss-card"><div id="gSess" hidden></div></section>
     ${mg && mg.into || !an.program.set ? '' : `<section class="card">${editHtml(an.group, an.program)}</section>`}
-    ${g.archived ? '' : `<details class="card lp-more" id="mergeCard"><summary><b>Объединить с другой группой</b> <span class="muted small">— две группы стали учиться вместе</span></summary><div id="mergeBody"><p class="note">Загружаю…</p></div></details>`}
+    ${g.archived ? '' : `<details class="card lp-more" id="mergeCard"><summary><b>Объединить с другой группой</b> <span class="muted small">— две группы стали учиться вместе</span></summary><div id="mergeBody">${waiting('Загружаю…', true)}</div></details>`}
     <details class="card lp-more" id="settings"><summary><b>Название группы и архив</b></summary>
       <form class="row" id="titleForm" novalidate style="margin-top:14px;align-items:flex-end">
         <label class="field" style="flex:1;min-width:220px;margin:0"><span>Название</span><input class="input" name="title" maxlength="60" value="${esc(g.title)}"></label>

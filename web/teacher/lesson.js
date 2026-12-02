@@ -6,7 +6,7 @@
 // Вкладка открывается сама по состоянию урока: ссылки нет или урок не начался — «Подготовка», трансляция идёт — «Урок», прошёл — «После урока».
 // Адрес: #/l/<трек>/<NN>[?g=<группа>]; набор «возврата» — #/l/review/<id> (только результаты).
 // Группа выбирается вверху и запоминается: ссылка, результаты и «не проходил» — по ней.
-import { $, $$, api, esc, rich, codeBlock, toast, confirmDialog, pctClass, store } from '/app/core.js';
+import { $, $$, api, esc, rich, codeBlock, toast, confirmDialog, pctClass, store, waiting } from '/app/core.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
 import { skillHtml, refs } from './tree.js';
 if (!document.getElementById('smCss')) { const st = document.createElement('style'); st.id = 'smCss'; st.textContent = SM_CSS; document.head.append(st); }
@@ -199,7 +199,7 @@ function duringHtml() {
 // 3. После урока: тест
 function afterShell() {
   if (!S.hasQuiz) return `<section class="card lp-step"><div class="lp-body"><p class="note">У этого урока нет теста.</p></div></section>`;
-  return `<section class="card lp-step"><div class="lp-body"><div id="lpResults"><p class="note">Загружаю…</p></div></div></section>`;
+  return `<section class="card lp-step"><div class="lp-body"><div id="lpResults">${waiting('Загружаю…', true)}</div></div></section>`;
 }
 
 function resultsHtml(d) {
@@ -303,7 +303,7 @@ async function loadRules() {
 
 function bankShell() {
   if (!S.hasQuiz || S.id.startsWith('review/')) return '';
-  return `<section class="card lp-step"><div class="lp-body"><div id="bankBody"><p class="note">Загружаю…</p></div></div></section>`;
+  return `<section class="card lp-step"><div class="lp-body"><div id="bankBody">${waiting('Загружаю…', true)}</div></div></section>`;
 }
 
 // Вкладки. Сама — по состоянию урока; выбранную вручную помним, пока страница открыта
