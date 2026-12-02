@@ -56,7 +56,7 @@
   const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const ch = new BroadcastChannel('ml-presenter');
   let S = null, timer = null;
-  ch.onmessage = (e) => { if (e.data && e.data.type === 'slide') { const changed = !S || S.i !== e.data.i || S.code !== e.data.code; const stepOnly = S && !changed && S.step !== e.data.step; S = e.data; if (changed) { draw(); tick(); } else if (stepOnly) { const eb = app.querySelector('.eyebrow'); if (eb) eb.textContent = `${S.lesson} · слайд ${S.i + 1} из ${S.n}${S.steps ? ` · шаг ${S.step + 1} из ${S.steps + 1}` : ''}${S.code ? '' : ' · без трансляции'}`; } } };
+  ch.onmessage = (e) => { if (e.data && e.data.type === 'slide') { const changed = !S || S.i !== e.data.i || S.code !== e.data.code; const stepOnly = S && !changed && S.step !== e.data.step; S = e.data; if (changed) { draw(); tick(); } else if (stepOnly) { const eb = app.querySelector('.eyebrow'); if (eb) eb.textContent = `${S.lesson} · слайд ${S.i + 1} из ${S.n}${S.steps ? ` · шаг ${S.step + 1} из ${S.steps + 1}` : ''}${S.code ? '' : ' · урок не идёт'}`; } } };
   // листать отсюда: презентация на проекторе, клавиатура и пульт-кликер — у этого окна
   const send = (key) => ch.postMessage({ type: 'key', key, code: S ? S.code : '' }); // листает только свою трансляцию
   document.addEventListener('keydown', (e) => {
@@ -73,7 +73,7 @@
 
   function draw(extra = '') {
     if (!S) return;
-    app.innerHTML = `<section class="card"><span class="eyebrow">${esc(S.lesson)} · слайд ${S.i + 1} из ${S.n}${S.steps ? ` · шаг ${S.step + 1} из ${S.steps + 1}` : ''}${S.code ? '' : ' · без трансляции'}</span><h1>${esc(S.title)}</h1>${S.next ? `<p class="muted small" style="margin:6px 0 0">Дальше: ${esc(S.next)}</p>` : ''}
+    app.innerHTML = `<section class="card"><span class="eyebrow">${esc(S.lesson)} · слайд ${S.i + 1} из ${S.n}${S.steps ? ` · шаг ${S.step + 1} из ${S.steps + 1}` : ''}${S.code ? '' : ' · урок не идёт'}</span><h1>${esc(S.title)}</h1>${S.next ? `<p class="muted small" style="margin:6px 0 0">Дальше: ${esc(S.next)}</p>` : ''}
       <p class="help">Это окно — только для вас: держите его на ноутбуке. Листайте отсюда кнопками или стрелками ← → (пробел — следующий шаг). Презентация на проекторе — во весь экран: кликните в неё и нажмите F.</p>
       <div class="nav"><button type="button" data-key="ArrowLeft">◀ Слайд</button>${S.steps ? '<button type="button" data-key="ArrowUp">▲ Шаг</button><button type="button" data-key="ArrowDown">Шаг ▼</button>' : ''}<button type="button" data-key="ArrowRight" class="main">Слайд ▶</button></div>
       ${S.code ? '<p class="help" style="margin-top:12px"><button type="button" data-guestqr>QR для гостей на проекторе</button> Для тех, кто пришёл посмотреть или на пробный: сканируют с телефона. Менеджер сам видит, кто пришёл и сколько был. Нажмите ещё раз, чтобы убрать.</p>' : ''}</section>

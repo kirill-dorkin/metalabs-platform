@@ -316,8 +316,11 @@ test('настоящий курс: старый тест HTML #1 даёт «зн
 
     const home = (await call('GET', `/api/me/${token}/learn`, undefined, stu)).data;
     assert.ok(home.today.items.length >= 15 && home.today.minutes <= 10, 'дневная порция: не больше 10 минут');
+    // 02.12: в порции не один вид упражнений. Прежде тест требовал три вида и изредка падал (27.11 и 02.12 на GitHub, не пускал
+    // выкладку): порядок порции зависит от ученика и дня (engine/kit/queue.js, rng('today|' + seed)), а у ученика в тесте каждый раз
+    // новый номер. Замер на 5000 учеников с этими тремя уроками: два вида в порции у 2%, три у 67%, четыре у 31%; одного вида не бывает
     const kinds = new Set(home.today.items.map((i) => i.type));
-    assert.ok(kinds.size >= 3, 'в тренировке разные виды упражнений: ' + [...kinds].join(', '));
+    assert.ok(kinds.size >= 2, 'в тренировке разные виды упражнений: ' + [...kinds].join(', '));
     // навыков в двух уроках больше, чем помещается в дневную порцию: закрывающий тег может стоять и в продолжении очереди
     const more = (await call('GET', `/api/me/${token}/learn?more=1`, undefined, stu)).data;
     const close = [...home.today.items, ...more.today.items].find((i) => i.skill === 'html.tag.close');

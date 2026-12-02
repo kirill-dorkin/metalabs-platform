@@ -86,7 +86,7 @@ document.body.innerHTML = '<div class="dock" id="topbar" role="toolbar" aria-lab
   + '<div class="overlay" id="menuOverlay" hidden><div class="overlay-shade" data-close></div><aside class="side-panel menu-panel" role="dialog" aria-modal="true" aria-label="Меню презентации">'
   + '<div class="mn-head"><div><small>Меню · ' + esc(TR.name) + ' #' + NO + '</small><h2 id="currentTitle"></h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div>'
   + '<div class="mn-live" id="menuLive" hidden></div>'
-  + '<section class="menu-sec"><h3>Урок для группы</h3>'
+  + '<section class="menu-sec"><h3>Группа</h3>'
   + menuRow('liveBtn', 'live', 'Урок группы', 'Начать и закончить урок, отпустить на практику, ссылка для учеников', '')
   + menuRow('qrBtn', 'qr', 'QR для отметки в классе', 'Если Wi-Fi класса не работает. Видно только вам — не показывайте в Meet', 'Q', true)
   + menuRow('battleBtn', 'bolt', 'Батл группы', '5 вопросов по пройденному: вопрос на проекторе, ответы с телефонов, итог группы без имён', '', true)
@@ -3328,7 +3328,7 @@ async function livePoll() {
   let wait = document.hidden ? 4000 : ablyCh ? 3000 : 1000;
   try {
     const r = await liveFetch('/api/live/' + LIVE, 'GET');
-    if (r.status === 404) { loadFull().then(() => setFollowing(false)); liveBadge('Трансляция закончилась — листайте сами', 'off'); if (ablyCh && ablyCh.__ably) ablyCh.__ably.close(); return; }
+    if (r.status === 404) { loadFull().then(() => setFollowing(false)); liveBadge('Урок закончился: листайте сами', 'off'); if (ablyCh && ablyCh.__ably) ablyCh.__ably.close(); return; }
     const d = await r.json();
     if (d.lesson !== LID) { location.replace('/' + d.lesson + '/?live=' + LIVE); return; }
     const snap = d.state || {};
