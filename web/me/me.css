@@ -610,6 +610,12 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 
 /* подготовка к тестированию в тренажёре (28.11, SPEC.md §7.25): уроки строками — название слева, лучший результат теста справа */
 .tr-exam { margin-top: 16px; } .tr-exam .tr-sum { margin: 4px 0 12px; } /* подготовка: готовность по темам и вход в режим подготовки */
+/* «Печать кода» (02.12, web/me/typing.js, docs/UX.md §5з46): код по знакам. Набранное обычным цветом, ошибка на красной подложке,
+   текущий знак подчёркнут, остальное и отступы строк бледные */
+.ty-code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ty-code .rest { opacity: .45; }
+.ty-code .cur { box-shadow: inset 0 -2px 0 var(--brand); }
+.ty-code .bad { border-radius: 3px; background: var(--bad-bg); color: var(--bad); }
 /* строка «Батлы» первой в тренажёре (02.12, docs/UX.md §5з43): одна строка того же стекла, что карточка упражнения, а не вторая
    карточка; вызвали: фирменная заливка с белым текстом, строка ведёт сразу в игру */
 .tr-duel { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; min-height: 56px; margin-bottom: 12px; padding: 8px 16px; border-radius: 16px; background: var(--glass); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); text-decoration: none; }

@@ -10,6 +10,7 @@ import { attCell, pollCell, selfCell, practiceCell, testCell, signalsCell, CSS }
 import { GOALS, goalOf, pickHtml, PICK_CSS } from '/app/goals.js';
 import { stop, leftOf } from '/me/path.js';
 import * as learn from '/me/learn.js';
+import * as typing from '/me/typing.js';
 
 const app = document.getElementById('app');
 const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватный режим */ } } };
@@ -95,16 +96,16 @@ const taskLi = (t, bright) => `<li class="me-task"><div><b>${esc(t.title)}</b>${
 const NAV = [['', 'Сегодня'], ['path', 'Путь'], ['train', 'Тренажёр'], ['tasks', 'Задания'], ['profile', 'Профиль']]; // разделы со своим адресом
 // Меню (02.12, Кирилл: «слева, как в LMS для учителя, что бы было меню у ученика… добавить батлы и тренажер печати, витрина проектов»;
 // docs/UX.md §5з46). На компьютере колонка слева с подписями групп. На телефоне панель снизу: в ней помещается не больше пяти
-// пунктов, поэтому «Батлы» там нет, а пункт «Тренажёр» подписан «Практика»: он открывает тренажёр, вверху которого переключатель
-// «Тренажёр · Батлы» (классы wide и narrow: что видно на компьютере и что на телефоне).
+// пунктов, поэтому «Батлов» и «Печати кода» там нет, а пункт «Тренажёр» подписан «Практика»: он открывает тренажёр, вверху которого
+// переключатель «Тренажёр · Батлы · Печать» (классы wide и narrow: что видно на компьютере и что на телефоне).
 // [адрес, название, подпись группы перед пунктом]
-const MENU = [['', 'Сегодня', 'Учёба'], ['path', 'Путь'], ['tasks', 'Задания'], ['train', 'Тренажёр', 'Практика'], ['train/battles', 'Батлы']];
-const section = (r) => (r === 'lesson' ? 'path' : r === 'skills' ? 'train' : r === 'train' && /^train\/battle/.test(hashPath()) ? 'train/battles' : r);
+const MENU = [['', 'Сегодня', 'Учёба'], ['path', 'Путь'], ['tasks', 'Задания'], ['train', 'Тренажёр', 'Практика'], ['train/battles', 'Батлы'], ['train/typing', 'Печать кода']];
+const section = (r) => (r === 'lesson' ? 'path' : r === 'skills' ? 'train' : r === 'train' && /^train\/battle/.test(hashPath()) ? 'train/battles' : r === 'train' && hashPath() === 'train/typing' ? 'train/typing' : r);
 const hashPath = () => location.hash.replace(/^#\/?/, '');
 // страница урока — #/lesson/js/14: раздел меню у неё «Путь»
 // «Навыки» (#/skills) открываются из тренажёра: раздел меню у них «Тренажёр»
 // «train/start/01»: режим урока в тренажёре (тест урока и практика урока, web/me/learn.js)
-const route = () => { const r = hashPath(); return r.startsWith('lesson/') ? 'lesson' : /^train\/([a-z]+\/\d{2}|testing|battles|battle\/[\w-]{6,40})$/.test(r) ? 'train' : r === 'skills' || NAV.some(([k]) => k === r) ? r : ''; };
+const route = () => { const r = hashPath(); return r.startsWith('lesson/') ? 'lesson' : /^train\/([a-z]+\/\d{2}|testing|battles|typing|battle\/[\w-]{6,40})$/.test(r) ? 'train' : r === 'skills' || NAV.some(([k]) => k === r) ? r : ''; };
 const lessonId = () => decodeURIComponent(hashPath().slice(7));
 // огонёк «дней подряд»: значок из двух языков пламени, без картинок
 const FLAME = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1c.4 2.4 3.6 3.9 3.6 7.6A3.9 3.9 0 0 1 8 15a3.9 3.9 0 0 1-3.6-6.4c.5 1 1.1 1.4 1.7 1.5C5.6 7.4 6.3 4 8 1z" fill="#ff8a3d"/><path d="M8 8.2c.2 1.2 1.5 1.7 1.5 3.3A1.5 1.5 0 0 1 8 13a1.5 1.5 0 0 1-1.5-1.5c0-1.2 1-1.8 1.5-3.3z" fill="#ffd84d"/></svg>';
@@ -116,6 +117,7 @@ const ICON = {
   tasks: '<rect x="3.5" y="3" width="13" height="14" rx="2.5"/><path d="m7 10.2 2 2 4-4.4"/>',
   train: '<path d="M11 2.5 4.5 11H9l-1 6.5L15.500 9H11z"/>'.replace('15.500', '15.5'),
   'train/battles': '<path d="M4 3.5 12.5 12M16 3.5 7.5 12M5.5 13.5l2 2M12.5 15.5l2-2M3.5 17 6 14.5M16.5 17 14 14.5"/>',
+  'train/typing': '<rect x="2.5" y="5" width="15" height="10" rx="2.5"/><path d="M6 8.5h.01M10 8.5h.01M14 8.5h.01M7 12h6"/>',
   profile: '<circle cx="10" cy="7" r="3.2"/><path d="M3.6 17c.8-2.9 3.3-4.5 6.4-4.5s5.600 1.600 6.400 4.500"/>'.replace('5.600 1.600 6.400 4.500', '5.6 1.6 6.4 4.5'),
 };
 const icon = (k) => `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
@@ -136,9 +138,10 @@ function notesOf(S) {
 // Переключатель «Тренажёр · Батлы» вверху страницы на телефоне: там оба раздела под одним пунктом «Практика» (docs/UX.md §5з46)
 function segHtml(r) {
   const h = hashPath();
-  if (r !== 'train' || !/^train(\/battles)?$/.test(h)) return ''; // в игре батла и в режиме урока переключателя нет: там одно дело
+  if (r !== 'train' || !/^train(\/battles|\/typing)?$/.test(h)) return ''; // в игре батла и в режиме урока переключателя нет: там одно дело
   const n = learn.pending(S.duels).length;
-  return `<nav class="me-switch" aria-label="Практика"><a href="#/train"${h === 'train' ? ' aria-current="page"' : ''}>Тренажёр</a><a href="#/train/battles"${h === 'train/battles' ? ' aria-current="page"' : ''}>Батлы${n ? `<span class="me-badge" aria-label="вызовов на батл: ${n}">${n}</span>` : ''}</a></nav>`;
+  const tab = (k, t, extra = '') => `<a href="#/${k}"${h === k ? ' aria-current="page"' : ''}>${t}${extra}</a>`;
+  return `<nav class="me-switch" aria-label="Практика">${tab('train', 'Тренажёр')}${tab('train/battles', 'Батлы', n ? `<span class="me-badge" aria-label="вызовов на батл: ${n}">${n}</span>` : '')}${tab('train/typing', 'Печать')}</nav>`;
 }
 // полоса меню (docs/UX.md §5д2): слева знак, по центру разделы (у «Заданий» — сколько их), справа в одном стиле — дни подряд, уведомления, смена темы, профиль
 function barHtml(S) {
@@ -150,7 +153,7 @@ function barHtml(S) {
         <button type="button" class="me-tool" id="bellBtn" popovertarget="notes" aria-label="Уведомления${fresh ? ': есть новые' : ''}">${icon('bell')}${fresh ? '<i class="me-dot"></i>' : ''}</button>
         <button type="button" class="me-tool" id="themeBtn" aria-label="Сменить тему: светлая или тёмная">${icon('sun')}${icon('moon')}</button>
         <a class="me-tool me-ava" href="#/profile" aria-label="Профиль: ${esc(c.student.name)}"${r === 'profile' ? ' aria-current="page"' : ''}>${esc(initials(c.student.name))}</a></span></header>
-    <nav class="me-nav" aria-label="Разделы кабинета">${MENU.map(([k, t, g]) => `${g ? `<small class="me-nav-g">${g}</small>` : ''}<a href="#/${k}"${k === 'train/battles' ? ' class="wide"' : ''}${k === sec ? ' aria-current="page"' : k === 'train' && sec === 'train/battles' ? ' data-in' : ''}>${icon(k)}${k === 'train' ? `<span class="wide">${t}</span><span class="narrow">Практика</span>` : `<span>${t}</span>`}${k === 'tasks' ? badge(S.tasks.length, 'несделанных') : k === 'train/battles' ? badge(duels, 'вызовов на батл') : k === 'train' ? badge(duels, 'вызовов на батл', ' narrow') : ''}</a>`).join('')}</nav>
+    <nav class="me-nav" aria-label="Разделы кабинета">${MENU.map(([k, t, g]) => `${g ? `<small class="me-nav-g">${g}</small>` : ''}<a href="#/${k}"${k.startsWith('train/') ? ' class="wide"' : ''}${k === sec ? ' aria-current="page"' : k === 'train' && sec.startsWith('train/') ? ' data-in' : ''}>${icon(k)}${k === 'train' ? `<span class="wide">${t}</span><span class="narrow">Практика</span>` : `<span>${t}</span>`}${k === 'tasks' ? badge(S.tasks.length, 'несделанных') : k === 'train/battles' ? badge(duels, 'вызовов на батл') : k === 'train' ? badge(duels, 'вызовов на батл', ' narrow') : ''}</a>`).join('')}</nav>
     <div class="me-notes" id="notes" popover><h2>Уведомления</h2>${notes.length ? `<ul>${notes.map((n) => `<li><div><b>${esc(n.text)}</b>${n.sub ? `<span>${esc(n.sub)}</span>` : ''}</div>${n.href ? `<a class="me-link" href="${esc(n.href)}">${n.go}</a>` : ''}</li>`).join('')}</ul>` : '<p class="me-hint">Новых уведомлений нет.</p>'}</div></div>`;
 }
 
@@ -432,7 +435,8 @@ function profileHtml(S) {
 }
 
 
-learn.init({ get: (path) => get(api + path), post, look: LOOK, render: () => { if (S) render(); } });
+const io = { get: (path) => get(api + path), post, look: LOOK, render: () => { if (S) render(); } };
+learn.init(io); typing.init(io);
 let tick = 0;     // таймер: с начала урока проверять, идёт ли он
 let S = null;       // данные кабинета и то, что из них посчитано один раз
 let wantHw = '';    // урок, у которого надо открыть сдачу домашнего задания после перехода на «Путь»
@@ -495,12 +499,13 @@ function render() {
   app.classList.add('me-in');
   app.dataset.view = r || 'home';
   app.innerHTML = `${LOOK ? `<div class="me-look" role="status"><b>Просмотр кабинета ученика</b><span>${esc(c.student.name)} видит у себя то же самое. Нажатия здесь не сохраняются, и этот телефон ученика не запоминает.</span></div>` : ''}
-    ${barHtml(S)}<div class="me-page">${segHtml(r)}${r === 'path' ? pathHtml(S) : r === 'lesson' ? lessonPageHtml(S) : r === 'train' ? learn.trainHtml(S.duels) : r === 'skills' ? learn.skillsHtml() : r === 'tasks' ? tasksHtml(S) : r === 'profile' ? profileHtml(S) : homeHtml(S)}</div>`;
+    ${barHtml(S)}<div class="me-page">${segHtml(r)}${r === 'path' ? pathHtml(S) : r === 'lesson' ? lessonPageHtml(S) : r === 'train' ? (hashPath() === 'train/typing' ? typing.html() : learn.trainHtml(S.duels)) : r === 'skills' ? learn.skillsHtml() : r === 'tasks' ? tasksHtml(S) : r === 'profile' ? profileHtml(S) : homeHtml(S)}</div>`;
   const slot = document.getElementById('meOutSlot');
   if (out && slot) slot.append(out);
   clearInterval(ytTimer);
   if (r === 'lesson') bindLesson();
-  if (r === 'train' || r === 'skills') learn.bind(app, r); // тренажёр и навыки: данные движка-конструктора (web/me/learn.js)
+  if (r === 'train' && hashPath() === 'train/typing') typing.bind(app); // «Печать кода» (web/me/typing.js)
+  else if (r === 'train' || r === 'skills') learn.bind(app, r); // тренажёр и навыки: данные движка-конструктора (web/me/learn.js)
   if (r === '') S.seen = S.mine; // вернулись на главную из другого раздела — стройка заново не проигрывается
   if (r === 'path') { if (wantHw) { const id = wantHw; wantHw = ''; openHw(id); } else app.querySelector('.me-now')?.scrollIntoView({ block: 'center' }); } // «Путь» открывается на «вы здесь»
   app.classList.toggle('me-still', still());
@@ -536,7 +541,7 @@ function render() {
     send.disabled = false;
   };
   app.onclick = (e) => {
-    if ((r === 'train' || r === 'skills') && learn.click(e)) return;
+    if (r === 'train' && hashPath() === 'train/typing') { if (typing.click(e)) return; } else if ((r === 'train' || r === 'skills') && learn.click(e)) return;
     if (e.target.closest('[data-goal-edit]')) { document.getElementById('goalPick').innerHTML = pickHtml(kind); document.getElementById('goalDlg').showModal(); return; } // три готовые картинки рисуются, только когда окно открывают
     // смена темы: как в кабинете преподавателя (web/app/shell.js), выбор запоминается на устройстве
     if (e.target.closest('#themeBtn')) { if (!themeTurn()) return; /* пауза между сменами темы (web/app/core.js) */ const h = document.documentElement, next = h.classList.contains('dark') ? 'light' : 'dark'; h.classList.remove('dark', 'light'); h.classList.add(next); ls.set('ml_theme', next); return; }

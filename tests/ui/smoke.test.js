@@ -2014,6 +2014,34 @@ ui('соревнование: «Батлы» отдельным пунктом �
   assert.deepEqual(errors(), []);
 });
 
+// 02.12 (Кирилл: «надо добавить: батлы и тренажер печати»; docs/UX.md §5з46): «Печать кода» в кабинете ученика на сайте.
+// Сервер был с 30.11 (server/services/speed.js), экрана на сайте не было
+ui('печать кода в кабинете ученика: пункт меню, код с подсветкой, после набора итог и рекорд; на телефоне переключатель из трёх частей', async () => {
+  const st = seed.g.students[0], link = await call('POST', `/api/teacher/students/${st.id}/report-link`, { renew: false });
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  await open(link.path + '#/train/typing', { teacher: false });
+  assert.ok(await waitFor("document.querySelector('#tyIn') && document.querySelector('#tyCode .cur')"), 'код и поле набора');
+  assert.deepEqual(await evaluate(`[document.querySelector('.me-nav a[aria-current]').textContent.trim(), getComputedStyle(document.getElementById('app')).backgroundImage, /рекорда пока нет/.test(document.querySelector('.tr-mode').textContent)]`),
+    ['Печать кода', 'none', true], 'пункт меню отмечен, неба нет, рекорда ещё нет');
+  // код без отступов и значков конца строки: так его набирают и так сравнивает сервер
+  const body = await evaluate(`document.querySelector('#tyCode').innerText.replace(/↵/g, '').split('\\n').map((l) => l.trim()).join('\\n')`);
+  const typeIn = (text) => evaluate(`(() => { const i = document.querySelector('#tyIn'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(i, ${JSON.stringify(text)}); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await typeIn(body.slice(0, 5) + '¤');
+  assert.deepEqual(await evaluate(`['ok', 'bad', 'cur'].map((c) => document.querySelectorAll('#tyCode span.' + c).length)`), [5, 1, 1], 'верные знаки, ошибка и текущий знак подсвечены');
+  // быстрее 900 знаков в минуту сервер считает вставкой: ждём столько, сколько занял бы набор
+  await new Promise((r) => setTimeout(r, Math.ceil(body.length / 900 * 60000) + 800));
+  await typeIn(body);
+  assert.ok(await waitFor("document.querySelector('.tr-end .tr-sum b')"), 'после последнего знака итог приходит сам');
+  assert.match(await evaluate("document.querySelector('.tr-end').innerText.replace(/\\s+/g, ' ').trim()"), /^Новый рекорд \d+ знак(а|ов)? в минуту точность 100% Это ваш первый результат\. Ещё код$/, 'итог: скорость знаками в минуту, точность, рекорд');
+  await evaluate("document.querySelector('[data-ty-next]').click()");
+  assert.ok(await waitFor("document.querySelector('#tyIn') && /ваш рекорд: \\d+ знак/.test(document.querySelector('.tr-mode').textContent)"), 'следующий код; рекорд стоит в строке над ним');
+  // телефон: «Печать» третьей частью переключателя под «Практикой»
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  assert.deepEqual(await evaluate(`[[...document.querySelectorAll('.me-switch a')].map((a) => a.textContent.trim() + (a.hasAttribute('aria-current') ? '*' : '')), document.documentElement.scrollWidth <= innerWidth]`), [['Тренажёр', 'Батлы', 'Печать*'], true], 'переключатель из трёх частей, без прокрутки вбок');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  assert.deepEqual(errors(), []);
+});
+
 // 30.11 (Кирилл: «батлы… по тестам, кто больше ответит и ответит правильно»; SPEC.md §7.28): батл группы на уроке
 ui('батл группы: у ученика окно с вопросом, ответ касанием, «Ответ принят»; верный вариант только после «Показать ответ»; закрыли — окна нет', async () => {
   await call('POST', `/api/live/${seed.code}/go`, { state: { slide: 0 } });
