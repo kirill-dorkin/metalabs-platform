@@ -186,14 +186,15 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   // Пусть код будет 000000»; docs/UX.md §5з45): открывает кабинет тестового ученика в новой вкладке; с телефона войти кодом 000000.
   // Руководителю и владельцу: сервер создаёт для этого отдельную группу (остальным 403)
   if (role !== 'teacher' && role !== 'manager') {
-    top.querySelector('.shell-menu a[href="/teacher/#/admin"]').insertAdjacentHTML('beforebegin', '<button type="button" class="shell-menu-i" data-test-student title="Кабинет тестового ученика, чтобы посмотреть платформу глазами ученика. Код для входа с телефона: 000000">Тестовый ученик</button>');
+    top.querySelector('.shell-menu a[href="/teacher/#/admin"]').insertAdjacentHTML('beforebegin', '<button type="button" class="shell-menu-i" data-test-student title="Кабинет тестового ученика, чтобы посмотреть платформу глазами ученика. В «Тестовой группе» четверо, коды для входа: 000000, 000001, 000002, 000003">Тестовый ученик</button>');
     top.querySelector('[data-test-student]').addEventListener('click', async () => {
       const tab = window.open('', '_blank'); // вкладку открываем по самому нажатию: после ответа сервера браузер её не откроет
       try {
         const r = await fetch('/api/teacher/test-student', { method: 'POST', credentials: 'same-origin' }), d = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(d.error || 'Не получилось открыть тестового ученика');
         if (tab) tab.location = d.path; else location.href = d.path;
-        toast(`${d.name}, «${d.group}». Код для входа с телефона: ${d.code}`, 12000);
+        // коды всех тестовых учеников: батл проверяют, войдя за второго с телефона или в другом окне
+        toast(`Открыт ${d.name}. Коды тестовых учеников: ${(d.students || []).map((x) => x.code + ' ' + x.name).join(', ')}`, 20000);
       } catch (err) { tab?.close(); toast(err.message, 6000); }
     });
   }

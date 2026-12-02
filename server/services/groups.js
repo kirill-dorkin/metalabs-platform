@@ -186,28 +186,34 @@ export async function create({ title, students, roster, mode = 'class' }) {
   return get(id);
 }
 
-// Тестовый ученик для преподавателя (02.12, Кирилл: «нужен код ученика для меня… Что бы я мог заходить и смотреть как всё у ученика
-// выглядит. Пусть код будет 000000 тестового профиля для меня»). Своя группа, чтобы пробы не попадали в посещаемость и результаты
-// настоящих групп; в ней двое: второй нужен, чтобы было кого вызвать на батл.
-// Код 000000 легко угадать, поэтому его получает только тестовый ученик и только в группе, которую создала эта функция
+// Тестовые ученики для преподавателя (02.12, Кирилл: «нужен код ученика для меня… Что бы я мог заходить и смотреть как всё у ученика
+// выглядит. Пусть код будет 000000 тестового профиля для меня»; позже: «Тестовые ученики тоже нужны для проверки работы батлов»).
+// Своя группа, чтобы пробы не попадали в посещаемость и результаты настоящих групп. В ней четверо с кодами подряд:
+// батл проверяют, войдя за обоих соперников, а рейтинг недели появляется, когда баллы есть у четверых.
+// Такие коды легко угадать, поэтому их получают только эти четверо и только в группе, которую создала эта функция
 // (метка study_groups.is_test, а не название: группу с таким же названием и настоящими учениками она не тронет).
-// Нет в группе тестового ученика: добавляем его, коды остальных не меняем. Повторный вызов ничего не создаёт и только
-// возвращает код на место (если его сменили кнопкой «Выдать новый код»).
+// Нет в группе тестового ученика: добавляем его; учеников, добавленных в группу руками, и их коды не трогаем.
+// Повторный вызов ничего не создаёт и только возвращает коды на место (если их сменили кнопкой «Выдать новый код»).
 // Вошедший по коду видит то же, что любой ученик (уроки без ответов); настоящих учеников в группе нет
-export const TEST_GROUP = 'Тестовая группа', TEST_PIN = '000000', TEST_NAMES = ['Тестов Ученик', 'Тестова Соседка'];
+export const TEST_GROUP = 'Тестовая группа';
+export const TEST_STUDENTS = [['Тестов Ученик', '000000'], ['Тестова Соседка', '000001'], ['Тестов Третий', '000002'], ['Тестова Четвёртая', '000003']];
 export async function testStudent() {
   const db = await getDb();
   const had = await db.get('SELECT id FROM study_groups WHERE is_test = 1 AND archived = 0');
   if (!had && await db.get('SELECT id FROM study_groups WHERE LOWER(title) = LOWER(?) AND archived = 0', [TEST_GROUP])) {
     throw new HttpError(409, `Название «${TEST_GROUP}» занято обычной группой. Переименуйте её, и тестовый ученик создастся в своей`);
   }
-  let g = had ? await get(had.id) : await create({ title: TEST_GROUP, students: TEST_NAMES.join('\n') });
+  let g = had ? await get(had.id) : await create({ title: TEST_GROUP, students: TEST_STUDENTS.map(([name]) => name).join('\n') });
   if (!had) await db.run('UPDATE study_groups SET is_test = 1 WHERE id = ?', [g.id]);
-  const mine = () => g.students.find((s) => s.fullName === TEST_NAMES[0]);
-  if (!mine()) { await insertStudent(db, g.id, parseName(TEST_NAMES[0]), 'class', new Set(g.students.map((s) => s.pin))); g = await get(g.id); }
-  const st = mine();
-  if (st.pin !== TEST_PIN) await db.run('UPDATE students SET pin = ? WHERE id = ?', [TEST_PIN, st.id]);
-  return { groupId: g.id, studentId: st.id, name: st.fullName, created: !had };
+  const students = [];
+  for (const [name, pin] of TEST_STUDENTS) {
+    const find = () => g.students.find((s) => s.fullName === name);
+    if (!find()) { await insertStudent(db, g.id, parseName(name), 'class', new Set(g.students.map((s) => s.pin))); g = await get(g.id); }
+    const st = find();
+    if (st.pin !== pin) await db.run('UPDATE students SET pin = ? WHERE id = ?', [pin, st.id]);
+    students.push({ id: st.id, name, code: pin });
+  }
+  return { groupId: g.id, studentId: students[0].id, name: students[0].name, created: !had, students };
 }
 
 // title, archived — группа; roster — весь список строками (кого нет в нём — в архив, новых — добавить, формат сохраняется)

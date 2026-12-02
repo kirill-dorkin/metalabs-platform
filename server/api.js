@@ -558,12 +558,13 @@ export function createApi() {
     if (b.position) await program.setPosition(g.id, b.position);
     res.json(g);
   }));
-  // Тестовый ученик преподавателя: своя группа, код 000000, ссылка на его кабинет (server/services/groups.js testStudent).
+  // Тестовые ученики преподавателя: своя группа из четверых с кодами 000000–000003, ссылка на кабинет первого
+  // (server/services/groups.js testStudent). students: имена и коды всех четверых, чтобы войти за соперника в батле.
   // Новой группе сразу ставим место в программе: с пройденными уроками у ученика открыты тренажёр, навыки и батлы
   T.post('/test-student', requireRole('head', 'owner'), wrap(async (req, res) => {
     const t = await groups.testStudent();
     if (t.created) await program.setPosition(t.groupId, 'html/05');
-    res.json({ ...(await summary.reportLink(t.studentId)), code: groups.TEST_PIN, name: t.name, group: groups.TEST_GROUP, created: t.created });
+    res.json({ ...(await summary.reportLink(t.studentId)), code: t.students[0].code, name: t.name, group: groups.TEST_GROUP, created: t.created, students: t.students.map((x) => ({ name: x.name, code: x.code })) });
   }));
   // Программа группы: линия прогресса, правка (стартовая точка, направление, «провели без трансляции»)
   // посещаемость: расписание группы, ручная отметка-исключение, страница ученика

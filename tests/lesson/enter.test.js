@@ -197,7 +197,9 @@ test('только код, а он совпал у двух учеников и�
 
 // 02.12 (Кирилл: «нужен код ученика для меня сделай для тестов. Что бы я мог заходить и смотреть как всё у ученика вылядит.
 // Пусть код будет 000000 тестового профиля для меня»; docs/UX.md §5з45): пункт «Тестовый ученик» в меню профиля преподавателя
-test('тестовый ученик преподавателя: своя группа из двух, код 000000 открывает его кабинет, батлы открыты; повтор ничего не создаёт и возвращает код', async () => {
+// Позже в тот же день: «Тестовые ученики тоже нужны для проверки работы батлов»: в группе четверо с кодами 000000–000003,
+// за каждого можно войти по коду и сыграть батл между ними
+test('тестовые ученики преподавателя: своя группа из четверых, коды 000000–000003 открывают их кабинеты, батл между ними идёт; повтор ничего не создаёт и возвращает коды', async () => {
   const { call, server } = await startServer();
   try {
     assert.equal((await call('POST', '/api/teacher/test-student')).status, 401, 'без входа преподавателя нельзя');
@@ -211,7 +213,8 @@ test('тестовый ученик преподавателя: своя гру�
     assert.deepEqual([t.code, t.group, t.name, t.created], ['000000', 'Тестовая группа', 'Тестов Ученик', true]);
     assert.equal(t.path, '/me/?k=' + t.token);
     const g = (await call('GET', '/api/teacher/groups')).data.find((x) => x.title === 'Тестовая группа');
-    assert.equal(g.students.length, 2, 'в группе двое: есть кого вызвать на батл');
+    assert.equal(g.students.length, 4, 'в группе четверо: есть с кем играть, и рейтингу недели хватает участников');
+    assert.deepEqual(t.students, [{ name: 'Тестов Ученик', code: '000000' }, { name: 'Тестова Соседка', code: '000001' }, { name: 'Тестов Третий', code: '000002' }, { name: 'Тестова Четвёртая', code: '000003' }], 'ответ называет всех четверых и их коды');
     const me = g.students.find((s) => s.pin === '000000');
     assert.equal(me.fullName, 'Тестов Ученик');
     // с телефона: только код, без фамилии
@@ -219,7 +222,16 @@ test('тестовый ученик преподавателя: своя гру�
     assert.equal(e.k, t.token, 'код 000000 открывает кабинет тестового ученика');
     // у группы есть пройденные уроки: батлы открыты, соперник есть
     const b = (await call('GET', `/api/me/${t.token}/battles`)).data;
-    assert.deepEqual([b.open, b.opponents.length], [true, 1]);
+    assert.deepEqual([b.open, b.opponents.length], [true, 3]);
+    // батл между тестовыми учениками: за соперника входим его кодом, вызов у него виден
+    const k2 = (await call('POST', '/api/enter/code', { code: '000001', device: 'test-phone-b' })).data.k;
+    assert.notEqual(k2, t.token, 'код 000001 открывает другого ученика');
+    const rival = g.students.find((s) => s.pin === '000001');
+    assert.equal(rival.fullName, 'Тестова Соседка');
+    const duel = await call('POST', `/api/me/${t.token}/battles`, { opponent: rival.id });
+    assert.equal(duel.status, 200, JSON.stringify(duel.data));
+    assert.deepEqual((await call('GET', `/api/me/${k2}/battles/incoming`)).data.map((d) => [d.id, d.opponent.name]), [[duel.data.id, 'Ученик Т.']], 'у соперника вызов от первого тестового ученика');
+    for (const code of ['000002', '000003']) assert.equal((await call('POST', '/api/enter/code', { code, device: 'test-phone-' + code })).status, 200, 'вход кодом ' + code);
     // повторное нажатие: та же группа и тот же ученик
     const again = (await call('POST', '/api/teacher/test-student')).data;
     assert.deepEqual([again.created, again.token], [false, t.token]);

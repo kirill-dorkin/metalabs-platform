@@ -323,7 +323,7 @@
 |---|---|---|---|
 | GET `/groups` | | `groups.list` | группы (`archived=1`: архив) |
 | POST `/groups` | рук. | `groups.create`, `program.setPosition` | новая группа |
-| POST `/test-student` | рук. | `groups.testStudent`, `program.setPosition`, `summary.reportLink` | тестовый ученик преподавателя: группа «Тестовая группа», код `000000`, ссылка на его кабинет. Повтор ничего не создаёт |
+| POST `/test-student` | рук. | `groups.testStudent`, `program.setPosition`, `summary.reportLink` | тестовые ученики преподавателя: группа «Тестовая группа» из четверых, коды `000000`–`000003`, ссылка на кабинет первого и список `students` (имя и код каждого). Повтор ничего не создаёт |
 | GET `/groups/:id` | | `groups.get`, `studentsTable`, `attendance.groupAttendance`, `merges.mergesOf` | страница группы: журнал и посещаемость |
 | PATCH `/groups/:id` | рук. | `groups.update`, `exam.syncGroupRoster` | изменить группу |
 | GET, POST `/groups/:id/students` | | `groups.get`, `groups.addStudents` | ученики группы; добавить списком |
