@@ -382,3 +382,18 @@ export function deviceId() {
   }
   return d;
 }
+
+// Пауза между сменами темы (02.12, Кирилл: «чтобы нельзя было безостановочно менять тему. Пусть лимит будет раз в 2 секунды
+// хотя бы, время сам найди подходящее. А то баловаться начинают»; docs/UX.md §5з44). 3 секунды: одна смена и взгляд на экран
+// занимают столько же, а ритмично «мигать» темой уже не получается. Пока пауза идёт, на <html> класс theme-wait: кнопка бледная.
+// themeTurn() → true: тему менять можно (и пауза началась); false: ещё рано.
+// shortcut: пауза одна и та же после каждой смены; растущую (чем чаще меняют, тем дольше) ставить, если 3 секунд окажется мало
+export const THEME_PAUSE = 3000;
+let themeAt = 0;
+export function themeTurn(now = Date.now()) {
+  if (now - themeAt < THEME_PAUSE) return false;
+  themeAt = now;
+  document.documentElement.classList.add('theme-wait');
+  setTimeout(() => document.documentElement.classList.remove('theme-wait'), THEME_PAUSE);
+  return true;
+}

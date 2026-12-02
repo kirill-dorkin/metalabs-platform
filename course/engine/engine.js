@@ -2863,7 +2863,11 @@ function setThemeLabel() {
   const tip = light ? 'Тёмная тема · T' : 'Светлая тема · T'; b.removeAttribute('title'); b.dataset.tip = tip; b.setAttribute('aria-label', tip);
   const f = document.getElementById('themeFloat'); if (f) { f.innerHTML = b.innerHTML; f.setAttribute('aria-label', light ? 'Тёмная тема' : 'Светлая тема'); }
 }
-function toggleTheme() { document.body.classList.toggle('light'); try { localStorage.setItem(THEME_KEY, document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* */ } setThemeLabel(); if (stage.querySelector('iframe.pv')) render(false); /* страницы в окнах браузера тоже меняют тему */ }
+// Пауза между сменами темы (02.12, Кирилл: «чтобы нельзя было безостановочно менять тему… баловаться начинают»; docs/UX.md §5з44):
+// 3 секунды, как в кабинетах (web/app/core.js). Пока идёт, на <body> класс theme-wait: кнопки темы бледные, клавиша T молчит
+const THEME_PAUSE = 3000; let themeAt = 0;
+function toggleTheme() { if (Date.now() - themeAt < THEME_PAUSE) return; themeAt = Date.now(); document.body.classList.add('theme-wait'); setTimeout(() => document.body.classList.remove('theme-wait'), THEME_PAUSE);
+  document.body.classList.toggle('light'); try { localStorage.setItem(THEME_KEY, document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* */ } setThemeLabel(); if (stage.querySelector('iframe.pv')) render(false); /* страницы в окнах браузера тоже меняют тему */ }
 document.getElementById('themeBtn').addEventListener('click', toggleTheme);
 document.getElementById('themeToggle').addEventListener('click', (e) => { e.currentTarget.blur(); toggleTheme(); });
 document.getElementById('themeFloat').addEventListener('click', (e) => { e.currentTarget.blur(); toggleTheme(); });

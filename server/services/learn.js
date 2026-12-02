@@ -163,7 +163,7 @@ function queue(c, answers, now, extra) {
 const skillView = (P, id, s, level = kit.gentle(P.skills[id], s) ? 'seen' : s.level) => ({ id, title: P.skills[id].title, level, label: kit.LEVELS[level], confirmed: s.confirmed, due: s.due, validUntil: s.validUntil });
 
 // Рейтинг недели в группе: усилие за неделю у каждого ученика группы
-async function ratingOf(c, now) {
+export async function ratingOf(c, now) { // и для экрана «Батлы» (server/services/battles.js)
   if (!c.P.rating) return { on: false };
   const list = c.group.students;
   const all = await answersOf(list.map((s) => s.id));

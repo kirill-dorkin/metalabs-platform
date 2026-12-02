@@ -591,6 +591,15 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 
 /* подготовка к тестированию в тренажёре (28.11, SPEC.md §7.25): уроки строками — название слева, лучший результат теста справа */
 .tr-exam { margin-top: 16px; } .tr-exam .tr-sum { margin: 4px 0 12px; } /* подготовка: готовность по темам и вход в режим подготовки */
+/* строка «Батлы» первой в тренажёре (02.12, docs/UX.md §5з43): одна строка того же стекла, что карточка упражнения, а не вторая
+   карточка; вызвали: фирменная заливка с белым текстом, строка ведёт сразу в игру */
+.tr-duel { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; min-height: 56px; margin-bottom: 12px; padding: 8px 16px; border-radius: 16px; background: var(--glass); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); text-decoration: none; }
+.tr-duel b { grid-column: 1; font-size: 14px; line-height: 20px; font-weight: 600; }
+.tr-duel span { grid-column: 1; overflow: hidden; color: var(--muted); font-size: 13px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.tr-duel i { grid-column: 2; grid-row: 1 / span 2; color: var(--brand-text); font-size: 14px; font-style: normal; font-weight: 600; }
+.tr-duel.on { background: var(--ml-brand); box-shadow: none; color: var(--ml-on-brand); }
+.tr-duel.on span, .tr-duel.on i { color: var(--ml-on-brand); }
+.tr-duel:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 /* ушёл из группы: один вопрос «почему» перед кабинетом (29.11, me.js exitPage) */
 .me-exit { max-width: 560px; margin: 16px auto; }
 .me-exit p { margin: 0; line-height: 1.55; }

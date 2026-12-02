@@ -19,7 +19,7 @@ export const SECTIONS = [
 ];
 
 import { showTour } from '/app/tour.js';
-import { creditLine } from '/app/core.js';
+import { creditLine, themeTurn } from '/app/core.js';
 import { findStudents } from '/app/find-student.js';
 
 const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -188,6 +188,7 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   examLive(el);
   top.querySelector('[data-help]').addEventListener('click', () => showTour());
   top.querySelector('[data-theme-toggle]').addEventListener('click', (e) => {
+    if (!themeTurn()) return; // пауза между сменами темы (web/app/core.js)
     const h = document.documentElement, next = h.classList.contains('dark') ? 'light' : 'dark';
     h.classList.remove('dark', 'light'); h.classList.add(next);
     try { localStorage.setItem('ml_theme', next); } catch (err) { /* без хранилища — до перезагрузки */ }

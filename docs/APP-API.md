@@ -185,7 +185,7 @@
 
 | Запрос | Что делает |
 |---|---|
-| `GET /api/app/v1/me/battles` | экран: `open` (можно ли играть; `why`, если нет: первая неделя курса), `opponents` (`suggested`: трое ближайших по уровню, `free`: сегодня ещё не играли), `toPlay`, `waiting`, `done` |
+| `GET /api/app/v1/me/battles` | экран: `open` (можно ли играть; `why`, если нет: первая неделя курса), `opponents` (`suggested`: трое ближайших по уровню, `free`: сегодня ещё не играли), `toPlay`, `waiting`, `done`; с 02.12 `week`: `{ played, wins }` (свой счёт за 7 дней) и `rating` (рейтинг недели группы, тот же объект, что `game.rating` в тренировке) |
 | `POST /api/app/v1/me/battles` | вызвать: `{ "opponent": "<id ученика>" }` → `{ id, opponent, expiresAt }`; `409`: с ним сегодня уже батл, ему сегодня уже 3 вызова, первая неделя |
 | `POST /api/app/v1/me/battles/{id}/play` | начать или продолжить свою игру → `{ question: { n, of, item } }` или `{ duel }`, если сыграно; `410`: сутки вышли |
 | `POST /api/app/v1/me/battles/{id}/answer` | ответ на текущий вопрос: `{ "item": "...", "answer": ... }` (как в тренировке) → `{ ok, right, explain, ms, question \| duel }` |

@@ -364,6 +364,7 @@ body.light .exc-card span{color:#c46a00}
 .segments{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 .bar-left{display:flex;align-items:center;gap:22px}
 .theme-toggle{margin-right:0}
+body.theme-wait :is(#themeToggle,#themeFloat,#themeBtn){opacity:.45;cursor:default} /* пауза между сменами темы (engine.js toggleTheme) */
 .segments{gap:4px}.segments i{width:18px}.segments i.now{width:40px}
 .gl-grid{column-gap:48px}
 .gl-row{grid-template-columns:300px 190px minmax(0,1fr);gap:16px}

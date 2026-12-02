@@ -91,7 +91,12 @@ test('дуэль за сутки: вызов, каждый играет сам, 
     assert.equal(t.duel.result, 'loss');
     assert.deepEqual(await battles.incoming(timur, now + H), [], 'сыграл — вызов из колокольчика ушёл');
     assert.deepEqual(t.duel.them, { right: 4, ms: a.duel.me.ms });
-    assert.equal((await battles.home(alina, now + 2 * H)).done[0].result, 'win');
+    const ah = await battles.home(alina, now + 2 * H);
+    assert.equal(ah.done[0].result, 'win');
+    // 02.12: на том же экране свой счёт за 7 дней и рейтинг недели группы (в группе меньше четырёх с баллами: рейтинга ещё нет)
+    assert.deepEqual(ah.week, { played: 1, wins: 1 });
+    assert.deepEqual((await battles.home(timur, now + 2 * H)).week, { played: 1, wins: 0 });
+    assert.equal(typeof ah.rating.on, 'boolean', 'рейтинг недели приходит вместе с батлами');
     // в карточке ученика у преподавателя: сыгранные батлы и доля верных
     const card = await battles.ofStudent(await getDb(), ids[0], now + 2 * H);
     assert.deepEqual({ duels: card.duels, right: card.right, suspicious: card.suspicious }, { duels: 1, right: 80, suspicious: 0 });

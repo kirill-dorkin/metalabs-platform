@@ -1936,6 +1936,55 @@ ui('батлы в кабинете ученика: список одноклас
   assert.deepEqual(errors(), []);
 });
 
+// 02.12 (Кирилл: «Нужно так же что бы нельзя было безостановочно менять тему. Пусть лимит будет раз в 2 секунды хотя бы»;
+// docs/UX.md §5з44): та же пауза в кабинете сотрудников. Кабинет ученика и презентация: в их тестах ниже и выше
+ui('смена темы с паузой: в кабинете сотрудников второе нажатие сразу не срабатывает', async () => {
+  await open('/teacher/#/');
+  assert.ok(await waitFor("document.querySelector('[data-theme-toggle]')"), 'переключатель темы в меню');
+  const was = await evaluate('document.documentElement.className');
+  const dark = await evaluate('document.documentElement.classList.contains("dark")');
+  await evaluate("document.querySelector('[data-theme-toggle]').click(); document.querySelector('[data-theme-toggle]').click()");
+  assert.deepEqual(await evaluate('[document.documentElement.classList.contains("dark"), document.documentElement.classList.contains("theme-wait"), document.querySelector("[data-theme-toggle]").getAttribute("aria-checked")]'), [!dark, true, String(!dark)], 'из двух нажатий подряд сработало одно');
+  await evaluate('document.documentElement.className = ' + JSON.stringify(was)); // тему вернуть: следующие тесты идут в прежней
+  await evaluate('localStorage.removeItem("ml_theme")');
+  assert.deepEqual(errors(), []);
+});
+
+// 02.12 (Кирилл: «чтобы у учеников в LMS была возможность соревноваться… уже сегодня… чтобы у них это работало как нужно»;
+// docs/UX.md §5з43, сценарий в docs/SCENARIOS.md): батлы были спрятаны под упражнением, вызов видел только колокольчик, рейтинг
+// недели показывался после всех упражнений дня. Теперь: строка «Батлы» первой в тренажёре; у вызванного метка в меню и строка,
+// которая ведёт сразу в игру; на экране батлов счёт за 7 дней и рейтинг недели
+ui('соревнование: «Батлы» первой строкой тренажёра; вызванный видит метку в меню и строку «… вызывает на батл»; на экране батлов счёт и рейтинг недели', async () => {
+  const [a, b] = seed.g.students;
+  const la = await call('POST', `/api/teacher/students/${a.id}/report-link`, { renew: false }), lb = await call('POST', `/api/teacher/students/${b.id}/report-link`, { renew: false });
+  await open(la.path + '#/train', { teacher: false });
+  assert.ok(await waitFor("document.querySelector('.tr-duel') && document.querySelector('.tr-card')"), 'тренажёр со строкой «Батлы»');
+  assert.deepEqual(await evaluate(`(() => { const r = document.querySelector('.tr-duel'); return [r.getAttribute('href'), !!(r.compareDocumentPosition(document.querySelector('.tr-card')) & 4), document.querySelectorAll('.me-page a[href="#/train/battles"]').length]; })()`),
+    ['#/train/battles', true, 1], 'строка ведёт к батлам, стоит выше упражнения, второй такой ссылки на экране нет');
+  // вызов: если прошлый тест уже вызвал этого ученика, берём тот батл (пара играет не чаще раза в день)
+  let inc = await call('GET', `/api/me/${lb.token}/battles/incoming`);
+  if (!inc.length) { await call('POST', `/api/me/${la.token}/battles`, { opponent: b.id }); inc = await call('GET', `/api/me/${lb.token}/battles/incoming`); }
+  const id = inc[0].id;
+  const badge = `[...document.querySelectorAll('.me-nav a')].find((x) => /Тренажёр/.test(x.textContent))?.querySelector('.me-badge')?.textContent || ''`;
+  await open(lb.path, { teacher: false });
+  assert.ok(await waitFor(badge + " === '1'"), 'у вызванного на «Тренажёре» в меню метка «1»: вызов видно с любой страницы кабинета');
+  await evaluate("location.hash = '#/train'");
+  assert.ok(await waitFor("document.querySelector('.tr-duel.on')"), 'строка вызова в тренажёре');
+  assert.deepEqual(await evaluate(`(() => { const r = document.querySelector('.tr-duel.on'), sp = r.querySelector('span'); return [/ вызывает на батл$/.test(r.querySelector('b').textContent), r.getAttribute('href'), getComputedStyle(r).color, getComputedStyle(sp).color, sp.scrollWidth <= sp.clientWidth]; })()`),
+    [true, '#/train/battle/' + id, 'rgb(255, 255, 255)', 'rgb(255, 255, 255)', true], 'кто вызвал; строка ведёт сразу в игру; текст на фирменной заливке белый и помещается');
+  await evaluate("document.querySelector('.tr-duel.on').click()");
+  assert.ok(await waitFor("/Батл:/.test(document.querySelector('.tr-mode')?.textContent || '')"), 'игра открылась одним нажатием');
+  assert.equal(await evaluate(badge), '', 'вызов открыт: метки в меню больше нет');
+  // оба доигрывают через сервер (виды упражнений разные); на экране батлов итог, счёт за 7 дней и рейтинг недели
+  for (const l of [la, lb]) { let q = await call('POST', `/api/me/${l.token}/battles/${id}/play`, {}); while (q.question) q = await call('POST', `/api/me/${l.token}/battles/${id}/answer`, { item: q.question.item.id, answer: 'не знаю' }); }
+  await evaluate("location.hash = '#/train/battles'");
+  assert.ok(await waitFor("document.querySelector('#trWeek')"), 'в «Итогах» счёт за 7 дней');
+  assert.match(await evaluate("document.querySelector('#trWeek').textContent"), /^За 7 дней: сыграно 1, побед [01]\.$/);
+  assert.match(await evaluate("document.querySelector('.me-page').innerText"), /(победа 0:0|в этот раз 0:0 у соперника), по времени|ничья 0:0/, 'верных поровну: сказано, что решило время');
+  assert.equal(await evaluate("document.querySelector('.tr-card .tr-rate h3')?.textContent"), 'Рейтинг недели', 'рейтинг недели (или когда он появится) на экране батлов');
+  assert.deepEqual(errors(), []);
+});
+
 // 30.11 (Кирилл: «батлы… по тестам, кто больше ответит и ответит правильно»; SPEC.md §7.28): батл группы на уроке
 ui('батл группы: у ученика окно с вопросом, ответ касанием, «Ответ принят»; верный вариант только после «Показать ответ»; закрыли — окна нет', async () => {
   await call('POST', `/api/live/${seed.code}/go`, { state: { slide: 0 } });
@@ -2435,7 +2484,13 @@ test('кабинет ученика: меню разделов, главная �
     const was = await evaluate('document.documentElement.classList.contains("dark") ? "dark" : "light"');
     await tap('#themeBtn');
     assert.ok(await waitFor(`document.documentElement.classList.contains("${was === 'dark' ? 'light' : 'dark'}") && !document.documentElement.classList.contains("${was}") && localStorage.getItem("ml_theme") === "${was === 'dark' ? 'light' : 'dark'}"`), 'тема сменилась и запомнена');
+    // 02.12 (Кирилл: «чтобы нельзя было безостановочно менять тему… баловаться начинают»; docs/UX.md §5з44): пауза между сменами.
+    // Второе нажатие сразу не срабатывает, кнопка на это время бледная; после паузы тема меняется снова
     await tap('#themeBtn');
+    assert.deepEqual(await evaluate(`[document.documentElement.classList.contains("${was}"), document.documentElement.classList.contains("theme-wait"), Number(getComputedStyle(document.querySelector("#themeBtn")).opacity) < 1]`), [false, true, true], 'второе нажатие сразу: тема та же, кнопка бледная');
+    assert.ok(await waitFor('!document.documentElement.classList.contains("theme-wait")', 6000), 'пауза кончилась');
+    await tap('#themeBtn');
+    assert.ok(await waitFor(`document.documentElement.classList.contains("${was}")`), 'после паузы тема меняется снова');
     await evaluate('localStorage.removeItem("ml_theme"); scrollTo(0, 0)');
     assert.ok(await evaluate('document.querySelector(".me-nav a[aria-current] span").textContent === "Главная" && Number(document.querySelector(".me-nav .me-badge").textContent) >= 2'), 'текущий раздел отмечен; у «Заданий» число несделанных');
     assert.ok(await evaluate('[...document.querySelectorAll(".me-nav a")].every((a) => a.getBoundingClientRect().height >= 44)'), 'пункты меню — не ниже 44');
@@ -3175,7 +3230,12 @@ ui('перерыв кнопкой в «таблетке»; ученик на т�
     const was = await evaluate('document.body.classList.contains("light")');
     await evaluate('document.getElementById("themeFloat").click()');
     assert.equal(await evaluate('document.body.classList.contains("light")'), !was, 'тема сменилась');
+    // 02.12: пауза между сменами темы (docs/UX.md §5з44): повторное нажатие и клавиша T сразу не срабатывают
+    await evaluate('document.getElementById("themeFloat").click(); document.dispatchEvent(new KeyboardEvent("keydown", { key: "t", bubbles: true }))');
+    assert.deepEqual(await evaluate('[document.body.classList.contains("light"), document.body.classList.contains("theme-wait"), Number(getComputedStyle(document.getElementById("themeFloat")).opacity) < 1]'), [!was, true, true], 'второе нажатие сразу: тема та же, кнопка бледная');
+    assert.ok(await waitFor('!document.body.classList.contains("theme-wait")', 6000), 'пауза кончилась');
     await evaluate('document.getElementById("themeFloat").click()');
+    assert.equal(await evaluate('document.body.classList.contains("light")'), was, 'после паузы тема меняется снова');
     // перерыв преподавателя приходит ученику: таймер без кнопок управления
     await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now(), mode: 'live', slide: 2, st: {}, brk: { left: 300, run: true } } });
     assert.ok(await waitFor('!document.getElementById("breakOverlay").hidden', 12000), 'ученик видит перерыв');
