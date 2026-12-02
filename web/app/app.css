@@ -602,6 +602,13 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
 .rv-tabs { margin-top: 6px; }
 @media (max-width: 640px) { .rv-ans { grid-template-columns: 1fr; } .rv-opt { grid-template-columns: 26px minmax(0, 1fr); } .rv-opt .tag { grid-column: 2; } }
 
+/* Загрузка страницы целиком (02.12, Кирилл: «надо, чтобы такие страницы загрузки были в стиле платформы»): знак компании посреди экрана, под ним что грузится.
+   Появляется через 0,4 с, поэтому быстрая загрузка проходит без мелькания; знак мягко «дышит»: видно, что страница не зависла */
+.ml-boot { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; color: var(--muted); font-size: 14px; font-weight: 500; text-align: center; animation: ml-boot-in .3s .4s both; }
+.ml-boot img { width: 44px; height: 47px; animation: ml-boot-breath 1.6s ease-in-out infinite; }
+@keyframes ml-boot-in { from { opacity: 0; } }
+@keyframes ml-boot-breath { 50% { opacity: .45; transform: scale(.94); } }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .hero-title { font-size: clamp(38px, 4.4vw, 68px); }
 .hero-title .accent { display: inline-block; margin-top: .08em; }
