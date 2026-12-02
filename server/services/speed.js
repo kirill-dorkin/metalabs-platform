@@ -71,7 +71,8 @@ export async function next(token, now = Date.now()) {
   const last = await db.get('SELECT snippet FROM speed_results WHERE student_id = ? ORDER BY at DESC LIMIT 1', [c.st.id]);
   const list = pool.filter((s) => s.id !== last?.snippet);
   const pick = (list.length ? list : pool)[Math.floor(Math.random() * (list.length || pool.length))];
-  return { snippet: pick, record: await bestOf(db, c.st.id), accuracy: ACCURACY };
+  const L = c.P.lessons[pick.lesson] || {}; // из какого урока кусок: ученик видит, что печатает пройденное
+  return { snippet: pick, lesson: { name: L.name || '', title: L.title || '' }, record: await bestOf(db, c.st.id), accuracy: ACCURACY };
 }
 
 export async function save(token, { snippet, typed, ms, device, pasted } = {}, now = Date.now()) {

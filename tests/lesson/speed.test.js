@@ -41,3 +41,23 @@ test('скорость кода: кусок из пройденного урок
     assert.equal((await call('POST', `/api/me/${token}/speed`, { snippet: 'js/22#abc', typed: 'x', ms: 5000 }, stu)).status, 403, 'урок, который группа не проходила');
   } finally { server.close(); }
 });
+
+// 02.12, Кирилл: «код пусть даётся тот только, который они по программе проходили. Типо если html css только проходят то свойства
+// пусть учатся быстро печатать а не интерфейсы с ts». Группа на HTML: каждый кусок из уже пройденного урока HTML и CSS, с его названием
+test('скорость кода: группа на HTML получает только код пройденных уроков HTML и CSS', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Печать-' + Math.random().toString(36).slice(2, 6), position: 'html/09', students: 'Асанова Алина' })).data;
+    const token = (await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {})).data.token;
+    const seen = new Set();
+    for (let i = 0; i < 30; i++) {
+      const n = (await call('GET', `/api/me/${token}/speed`, undefined, { cookie: '' })).data;
+      assert.match(n.snippet.lesson, /^html\/0[1-8]$/, 'кусок из пройденного урока HTML: ' + n.snippet.lesson);
+      assert.match(n.lesson.name, /^HTML&CSS #\d+$/, 'ученик видит, из какого урока код');
+      assert.ok(n.lesson.title);
+      seen.add(n.snippet.lesson);
+    }
+    assert.ok(seen.size > 1, 'куски из разных пройденных уроков');
+  } finally { server.close(); }
+});

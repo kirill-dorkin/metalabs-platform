@@ -610,12 +610,39 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 
 /* подготовка к тестированию в тренажёре (28.11, SPEC.md §7.25): уроки строками — название слева, лучший результат теста справа */
 .tr-exam { margin-top: 16px; } .tr-exam .tr-sum { margin: 4px 0 12px; } /* подготовка: готовность по темам и вход в режим подготовки */
-/* «Печать кода» (02.12, web/me/typing.js, docs/UX.md §5з46): код по знакам. Набранное обычным цветом, ошибка на красной подложке,
-   текущий знак подчёркнут, остальное и отступы строк бледные */
-.ty-code { white-space: pre-wrap; overflow-wrap: anywhere; }
-.ty-code .rest { opacity: .45; }
-.ty-code .cur { box-shadow: inset 0 -2px 0 var(--brand); }
-.ty-code .bad { border-radius: 3px; background: var(--bad-bg); color: var(--bad); }
+/* «Печать кода» (02.12, web/me/typing.js, docs/UX.md §5з46, §5з48): печатают прямо по коду. Сверху три числа, под ними крупный код:
+   набранное загорается цветами кода, ошибка на красной подложке, перед текущим знаком мигает черта, ещё не набранное бледное */
+.me-in[data-view="train"] .me-page:has(.ty) { max-width: 760px; } /* строки кода длиннее вариантов тренажёра */
+.ty-h1 { margin: 4px 2px 0; font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
+.ty-from { margin: -8px 2px 0; color: var(--muted); font-size: 14px; line-height: 20px; }
+.ty-from b { color: var(--text); font-weight: 600; }
+.ty { gap: 16px; }
+.ty-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ty-stat { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--tr-fill); }
+.me .ty-stat b { font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.ty-stat span { color: var(--muted); font-size: 12px; line-height: 16px; }
+.ty-stat:first-child b { color: var(--brand-text); }
+.ty-pad { position: relative; overflow: hidden; border-radius: 16px; background: var(--tr-fill); box-shadow: inset 0 0 0 1px var(--tr-edge); transition: box-shadow .15s ease; }
+.ty-pad:focus-within { box-shadow: inset 0 0 0 2px var(--brand); }
+.ty-bar { position: absolute; inset: 0 0 auto; height: 3px; }
+.ty-bar i { display: block; height: 100%; background: var(--brand); transform-origin: left; transform: scaleX(0); } /* без перехода: каждое нажатие сразу видно */
+.ty-code { margin: 0; padding: 22px 22px 24px; font-family: var(--mono); font-size: 18px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; transition: filter .2s ease, opacity .2s ease; }
+.ty-code .rest, .ty-code .cur { color: color-mix(in srgb, var(--muted) 70%, transparent); }
+.ty-code .ok:not([class*="tk-"]) { color: var(--text); }
+.ty-code .bad { border-radius: 4px; background: var(--bad-bg); color: var(--bad); }
+.ty-code i { font-style: normal; opacity: .4; }
+.ty-code .cur { position: relative; }
+.ty-code .cur::before { content: ""; position: absolute; left: -1px; top: .2em; bottom: .2em; width: 2px; border-radius: 1px; background: var(--brand); animation: ty-blink 1s steps(1) infinite; }
+@keyframes ty-blink { 50% { opacity: 0; } } /* каждое нажатие перерисовывает код: пока печатают, черта горит ровно, как в редакторе */
+.ty-in { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; resize: none; font-size: 16px; cursor: text; } /* 16px: телефон не увеличивает страницу при касании */
+.ty-tap { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-weight: 600; font-size: 15px; pointer-events: none; opacity: 0; transition: opacity .2s ease; }
+.ty-pad:not(:focus-within):not(.ty-res) .ty-code { filter: blur(4px); opacity: .6; }
+.ty-pad:not(:focus-within):not(.ty-res) .ty-tap { opacity: 1; }
+.ty-res { display: grid; justify-items: start; gap: 8px; padding: 22px; }
+.me .ty-title { font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; }
+.ty-end[data-new="1"] .ty-title { color: var(--brand-text); }
+.ty-res .action { margin-top: 8px; min-width: 160px; }
+@media (max-width: 480px) { .ty-h1 { font-size: 22px; } .ty-stat { padding: 10px 12px; } .me .ty-stat b { font-size: 22px; } .ty-code { padding: 16px; font-size: 15px; line-height: 1.7; } }
 /* строка «Батлы» первой в тренажёре (02.12, docs/UX.md §5з43): одна строка того же стекла, что карточка упражнения, а не вторая
    карточка; вызвали: фирменная заливка с белым текстом, строка ведёт сразу в игру */
 .tr-duel { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; min-height: 56px; margin-bottom: 12px; padding: 8px 16px; border-radius: 16px; background: var(--glass); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); text-decoration: none; }
