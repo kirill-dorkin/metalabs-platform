@@ -90,7 +90,10 @@ export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
     // stageEnd — этап картинки цели, когда сделаны все шаги по конец блока: «Путь» показывает у главы, что будет построено к её концу
     blocks: p.blocks.map((b) => { const ls = b.tracks.flatMap((id) => p.tracks.find((t) => t.id === id).lessons);
       return { id: b.id, n: b.n, title: b.title, tracks: b.tracks, total: b.total, done: b.done, stageEnd: house.ends[ls.at(-1)?.id] ?? stage,
-        lessons: ls.map((l) => ({ id: l.id, name: lessonName(l.id), title: topic(l.id), done: !!l.done })) }; }),
+        // пройденный урок открывается со страницы урока с кодом группы, даже если прошёл до платформы (02.12, Кирилл: «чтобы автоматически
+        // код группы, всё как надо было»): та же ссылка «сам», что у преподавателя в «Ссылках на пройденные уроки»
+        lessons: ls.map((l) => ({ id: l.id, name: lessonName(l.id), title: topic(l.id), done: !!l.done,
+          ...(passed[l.id] ? { path: passed[l.id].path, test: `/quiz/?lesson=${l.id}&g=${passed[l.id].code}` } : {}) })) }; }),
     // ближайшие занятия по расписанию группы (с отменами и переносами): «Расписание» на главной
     upcoming: plan.filter((x) => x.lessonId).slice(0, 4).map((x) => ({ at: x.at, moved: !!x.moved, lessonId: x.lessonId, name: lessonName(x.lessonId), title: topic(x.lessonId) })),
     next, lessons, progress: { attendance: rep.kpi.attendance, passed: rep.kpi.passed, lessons: rep.kpi.lessons, passPercent: rep.kpi.passPercent, repeat: rep.repeat },
@@ -140,6 +143,16 @@ export async function setGoal(token, goal, kind) {
 }
 
 // сдать ДЗ или практику из кабинета: та же автопроверка, ученик — по ссылке
+// Что ученик уже сдал по практике урока (страница урока): лучшая попытка каждой части и номера сделанных в ней шагов.
+// По любому уроку, не только прошедшему на платформе: сдать можно и урок, пройденный до неё
+export async function practiceOf(token, lessonId) {
+  const st = await studentOf(token), parts = {};
+  for (const a of await practice.studentAttempts(st.id, lessonId)) {
+    if (!parts[a.part] || a.done >= parts[a.part].done) parts[a.part] = { done: a.done, total: a.total, okSteps: a.okSteps, at: a.at };
+  }
+  return { parts };
+}
+
 export async function check(token, lessonId, part, files, ip, now = Date.now()) {
   const st = await studentOf(token);
   return practice.check({ lessonId, part, files, student: { id: st.id, groupId: st.group_id }, ip }, now);

@@ -381,6 +381,7 @@ export function createApi() {
   api.post('/me/:token/gitsim', dbLimit('gitsim', 300), wrap(async (req, res) => res.json(await gitsim.saveByToken(req.params.token, req.body || {}))));
   api.post('/me/:token/exit', dbLimit('exit', 10), wrap(async (req, res) => res.json(await cabinet.exitReason(req.params.token, req.body || {}))));
   api.post('/me/:token/excuse', dbLimit('excuse', 10), wrap(async (req, res) => res.json(await cabinet.excuse(req.params.token, req.body?.reason, clientIp(req), req.body?.device))));
+  api.get('/me/:token/practice/:track/:n', rateLimit(600), wrap(async (req, res) => res.json(await cabinet.practiceOf(req.params.token, lessonId(req)))));
   api.post('/me/:token/practice/:track/:n/:part', dbLimit('practice', 120),
     express.raw({ type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], limit: '4mb' }),
     wrap(async (req, res) => res.json(await cabinet.check(req.params.token, lessonId(req), req.params.part, Buffer.isBuffer(req.body) ? readZip(req.body) : practice.fromList(req.body?.files), clientIp(req)))));

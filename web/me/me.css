@@ -286,8 +286,6 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me .sm-pill, .me .sm-sig { font-family: var(--font); } /* одно семейство шрифта на странице */
 .me-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .me-grid .me-acts .action { flex: 1 1 100%; }
-.me-hw { padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
-.me-hw[hidden] { display: none; }
 .me-file { justify-self: start; position: relative; }
 .me-file:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
 .me-steps { padding-left: 0; list-style: none; display: grid; gap: 4px; }
@@ -337,19 +335,32 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-yt:fullscreen .me-yt-view { aspect-ratio: auto; height: calc(100vh - 62px); border-radius: 0; }
 .me-yt:fullscreen .me-yt-bar { padding: 8px 10px 10px; background: #c9a577; }
 /* записи нет — то же окно, в нём сказано почему */
-.me-yt-empty .me-yt-view { display: grid; place-items: center; padding: 18px; text-align: center; }
-.me-yt-empty p { display: grid; gap: 4px; max-width: 34ch; color: #b9bec8; font-size: 14px; line-height: 20px; }
-.me-yt-empty b { color: #ffffff; font-size: 16px; line-height: 22px; font-weight: 600; }
-/* задания для скачивания: стеклянные кнопки со стрелкой вниз */
-.me-dl { display: flex; flex-wrap: wrap; gap: 8px; }
-.me-dlb { margin: 0; }
-.me-open.me-dlb::after { transform: rotate(135deg); margin-top: -4px; }
-/* описание домашнего задания: тема, что дано, шаги */
-.me-hwd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.me-hwd-title { font-size: 16px; line-height: 22px; font-weight: 600; }
-.me-hwd-text { color: var(--muted); font-size: 14px; line-height: 1.55; text-wrap: pretty; }
-.me-hwd-steps { margin: 0; padding-left: 24px; display: grid; gap: 4px; font-size: 14px; line-height: 20px; }
-.me-hwd-steps li::marker { color: var(--brand-text); font-weight: 600; }
+/* домашнее задание и практика урока (02.12, Кирилл: «чтобы ученик мог спокойно сдать дз. Щас текст плохо читается и в целом не совсем
+   понятно ученику»; docs/UX.md §5з49): каждая практика одной карточкой, что сделать, что сдано, как сдать. Текст на поверхности
+   карточки обычным цветом и крупнее, а не серым мелким прямо на небе */
+.me-lp-novid { margin: 0; color: var(--text); font-size: 16px; line-height: 24px; } /* записи нет: одна строка вместо пустого окна на полэкрана */
+.me-lp-soon { flex: 1 1 auto; display: flex; align-items: center; min-height: 48px; margin: 0; padding: 0 16px; border-radius: 14px; background: color-mix(in srgb, var(--surface) 72%, transparent); color: var(--text); font-size: 16px; line-height: 22px; font-weight: 500; }
+.me-job { gap: 14px; scroll-margin-top: 16px; }
+.me-job[hidden] { display: none; } /* display: grid у карточки иначе перебивает hidden */
+.me-job h2 { margin: 0; }
+.me-job-head, .me-part-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.me-job .me-state { margin-top: 0; }
+.me-job-title { font-size: 16px; line-height: 24px; font-weight: 600; }
+.me-job-text { color: color-mix(in srgb, var(--text) 84%, transparent); font-size: 16px; line-height: 1.55; text-wrap: pretty; }
+.me-job-note { color: var(--muted); font-size: 14px; line-height: 20px; }
+.me-job-steps { margin: 0; padding-left: 26px; display: grid; gap: 6px; font-size: 16px; line-height: 24px; }
+.me-job-steps li::marker { color: var(--brand-text); font-weight: 600; }
+.me-job-steps li.ok { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); } /* сделанный шаг зачёркнут: видно, что осталось */
+.me-job-how { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.me-job-how > .action:not(.secondary) { min-width: min(260px, 100%); }
+.me-job-pc > summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--brand-text); font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; touch-action: manipulation; }
+.me-job-pc > summary::-webkit-details-marker { display: none; }
+.me-job-pc > summary::after { content: ""; width: 6px; height: 6px; margin: -3px 0 0 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+.me-job-pc[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
+.me-job-pc[open] { display: grid; gap: 10px; }
+.me-job .me-part { padding: 14px 0 4px; }
+.me-job .me-part .me-job-how { padding-top: 0; border-top: 0; }
+@media (hover: hover) and (pointer: fine) { .me-job-pc > summary:hover { text-decoration: underline; } }
 .me-yt-parts { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .me-yt-parts [aria-current] { color: var(--text); }
 .me-lp-acts .action { flex: 1 1 auto; }

@@ -264,7 +264,7 @@ function lessonHtml(l) {
       ${Object.keys(inClass).length ? row('Практика на уроке', practiceCell(inClass)) : ''}
     </dl>
     ${l.signals?.length ? `<div class="me-sig">${signalsCell(l.signals)}</div>` : ''}
-    <div class="me-hw" hidden></div></div>
+    </div>
   </details>`;
 }
 
@@ -323,52 +323,52 @@ function headOf(text) {
 }
 // названия шагов в заданиях набраны заглавными («НАЗВАНИЕ КАФЕ»): русские буквы — строчными, латиница (HTML, DOM) как есть
 const soft = (t) => String(t).replace(/[А-ЯЁ]/g, (ch, i) => (i ? ch.toLowerCase() : ch));
+// сколько сдано по практике: «Не сдано», «Сделано шагов 2 из 6» или «Сдано»
+function stateChip(a, total) {
+  const done = Math.min(a?.done || 0, total);
+  return `<span class="me-state ${done >= total ? 'fine' : done ? 'left' : 'wait'}">${done >= total ? 'Сдано' : done ? `Сделано шагов ${done} из ${total}` : 'Не сдано'}</span>`;
+}
+// как сдать: в браузере (проверка сама, попытка записывается за учеником, SPEC.md §7.27) или архивом из редактора на компьютере.
+// Задание с Git в браузере не сделать: тогда сразу путь через компьютер
+function howTo(id, part, browser, small) {
+  const pc = `<p class="me-job-text">Скачайте файлы, сделайте шаги в редакторе, сожмите папку в архив .zip и отправьте его сюда.</p>
+    <div class="me-acts"><a class="action secondary" href="/${esc(id)}/materials/${part}.zip" download>Скачать файлы</a><label class="action secondary me-file">Отправить архив .zip<input type="file" class="sr" accept=".zip,application/zip"></label></div>`;
+  const res = '<div class="me-hw-res" aria-live="polite"></div>';
+  if (!browser) return `<div class="me-job-how">${pc}${res}</div>`;
+  return `<div class="me-job-how"><a class="action${small ? ' secondary' : ''}" href="/practice/?l=${esc(id)}&p=${part}&me=1" target="_blank" rel="noopener">Делать в браузере</a>
+    ${small ? '' : '<p class="me-job-text me-job-note">Код и проверка на одной странице: каждый сделанный шаг засчитывается сам.</p>'}
+    <details class="me-job-pc"><summary>Делаю на компьютере в редакторе</summary>${pc}</details>${res}</div>`;
+}
 function lessonPageHtml(S) {
   const c = S.c, id = lessonId(), l = c.lessons.find((x) => x.lessonId === id), info = c.blocks.flatMap((b) => b.lessons).find((x) => x.id === id);
   const back = '<a class="me-link me-back" href="#/path">← Путь</a>';
   if (!info && !l) return `<section class="me-lp">${back}<h1 class="me-h1">Урок</h1><p class="me-hint">Такого урока в программе нет.</p></section>`;
   const vids = l ? l.recording.map(ytId).filter(Boolean) : [], passed = l?.testResult?.passed;
+  // презентация и тест с кодом группы: у урока на платформе — из его данных, у пройденного до неё — из программы группы (cabinet.js)
+  const pres = l?.repeat || info?.path || null, test = l?.test || info?.test || null;
   // окно видео стоит на странице всегда. Есть запись: до нажатия — заставка, YouTube подключается, когда ученик начал смотреть; кнопки свои.
   // Записи нет — то же окно со словами, почему оно пустое
   const player = vids.length ? `<div class="me-yt" id="yt" data-ids="${vids.join(',')}"><div class="me-yt-view"><button type="button" class="me-yt-poster" data-play style="background-image:url(https://i.ytimg.com/vi/${vids[0]}/hqdefault.jpg)" aria-label="Смотреть запись урока"><span class="me-yt-big">${YT_ICON}</span></button></div>
       <div class="me-yt-bar" hidden><button type="button" data-yt="toggle" aria-label="Пауза">${YT_ICON}</button><input type="range" data-yt="seek" min="0" max="1000" value="0" aria-label="Перемотка записи"><span class="me-yt-time">0:00 / 0:00</span>
         <button type="button" data-yt="rate" aria-label="Скорость">1×</button><button type="button" data-yt="full" aria-label="Во весь экран"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
       ${vids.length > 1 ? `<div class="me-yt-parts">${vids.map((_, i) => `<button type="button" class="me-link" data-yt-part="${i}"${i ? '' : ' aria-current="true"'}>Часть ${i + 1}</button>`).join('')}</div>` : ''}`
-    : `<div class="me-yt me-yt-empty"><div class="me-yt-view"><p><b>Записи урока пока нет</b>${l ? 'Она появится здесь, когда преподаватель её добавит.' : 'Запись появится здесь после занятия в вашей группе.'}</p></div></div>`;
-  const partRow = (p) => { const done = p.done >= p.total;
-    return `<li class="me-part" data-part="${p.part}"><div class="me-part-head"><b>${PART[p.part]}</b><span class="me-state ${done ? 'fine' : p.done ? 'left' : 'wait'}">${done ? 'Сдано' : p.done ? `Сдано шагов ${p.done} из ${p.total}` : 'Ждёт файлов'}</span></div>
-      <div class="me-acts"><a class="action secondary" href="${esc(p.task)}" target="_blank" rel="noopener">Открыть задание</a><label class="action secondary me-file">${p.done ? 'Сдать ещё раз' : 'Сдать архив'}<input type="file" class="sr" accept=".zip,application/zip"></label></div><div class="me-hw-res" aria-live="polite"></div></li>`; };
+    : `<p class="me-lp-novid">${l ? 'Записи урока пока нет: она появится здесь, когда преподаватель её добавит.' : info?.done ? 'У этого урока записи нет.' : 'Запись появится здесь после урока в вашей группе.'}</p>`; // без записи окно не занимает полэкрана: задание выше
+
   return `<section class="me-lp">${back}
     <header class="me-lp-head">${stop(l || info.done ? 'lesson' : 'soon', { id, plain: true })}<div><span class="me-cap">${l ? `${esc(l.name)} · ${esc(day(l.date))}` : `${esc(info.name)} · ${info.done ? 'пройден' : 'ещё впереди'}`}</span><h1 class="me-h1">${esc(l ? l.title || l.name : info.title)}</h1></div></header>
     ${player}
-    <div class="me-acts me-lp-acts"><a class="action" href="${esc(l?.repeat || `/${id}/`)}">Открыть презентацию</a>${l?.test ? `<a class="action secondary" href="${esc(l.test)}">${passed ? 'Пройти тест ещё раз' : 'Пройти тест'}</a>` : ''}<a class="action secondary" href="/${esc(id)}/materials/SUMMARY.md" target="_blank" rel="noopener">Шпаргалка</a></div>
-    <h2>Задания для скачивания</h2><div class="me-dl" id="lpFiles">${waiting('Загружаю…', true)}</div>
-    <h2>Домашнее задание</h2><div class="me-hwd" id="lpHw">${waiting('Загружаю…', true)}</div>
-    <h2>Практика на проверку</h2>${l && l.parts.length ? `<p class="me-hint">Сожмите папку проекта в архив .zip и выберите его. Проверка идёт сама, результат записывается за вами.</p><ul class="me-parts">${l.parts.map(partRow).join('')}</ul>`
-      : '<p class="me-hint">Сдача практики на проверку откроется здесь после занятия в вашей группе.</p>'}</section>`;
+    <div class="me-acts me-lp-acts">${pres ? `<a class="action" href="${esc(pres)}">Открыть презентацию</a>` : '<p class="me-lp-soon">Презентация откроется после урока в вашей группе</p>'}${test ? `<a class="action secondary" href="${esc(test)}">${passed ? 'Пройти тест ещё раз' : 'Пройти тест'}</a>` : ''}<a class="action secondary" href="/${esc(id)}/materials/SUMMARY.md" target="_blank" rel="noopener">Шпаргалка</a></div>
+    <section class="me-card me-job" id="lpHw" aria-label="Домашнее задание"><h2>Домашнее задание</h2>${waiting('Загружаю задание…', true)}</section>
+    <section class="me-card me-job" id="lpParts" aria-label="Задания с урока" hidden></section></section>`;
 }
 // интерфейс YouTube подключается один раз, по первому «смотреть»; не загрузился — у ролика остаются кнопки самого YouTube
 let ytApi = null, ytTimer = 0;
 const loadYt = () => ytApi || (ytApi = new Promise((ok, no) => { if (window.YT?.Player) return ok(); window.onYouTubeIframeAPIReady = ok; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = no; document.head.append(s); setTimeout(no, 6000); }));
 function bindLesson() {
-  const id = lessonId(), filesBox = document.getElementById('lpFiles'), hwBox = document.getElementById('lpHw');
-  app.querySelectorAll('.me-part').forEach((li) => bindUpload(li.querySelector('input'), li.querySelector('.me-hw-res'), id, li.dataset.part));
-  // задания для скачивания и описание домашнего задания стоят на странице сами: архивы лежат рядом с уроком, шаги знает сервер, тему — шапка стартового файла
-  if (filesBox) fetch('/api/practice/' + id).then((r) => r.json()).then(async ({ parts = {} }) => {
-    if (!filesBox.isConnected) return; // ученик уже ушёл со страницы
-    const have = Object.keys(PART).filter((k) => parts[k]);
-    // практика в браузере (SPEC.md §7.27): задание, код и проверка на одной странице, попытка записывается за учеником (&me=1)
-    const live = (k) => (parts[k].mode !== 'git' ? `<a class="me-open me-dlb" href="/practice/?l=${esc(id)}&p=${k}&me=1" target="_blank" rel="noopener">${PART[k]} в браузере</a>` : '');
-    filesBox.innerHTML = have.length ? have.map((k) => `${live(k)}<a class="me-open me-dlb" href="/${esc(id)}/materials/${k}.zip" download>${PART[k]}</a>`).join('') : '<p class="me-hint">У этого урока нет файлов заданий.</p>';
-    const hw = parts.homework;
-    if (!hw) { hwBox.innerHTML = '<p class="me-hint">У этого урока нет домашнего задания.</p>'; return; }
-    let head = { title: '', text: '' };
-    try { head = headOf(await (await fetch(`/${id}/materials/homework/${hw.files[0]}`)).text()); } catch { /* без шапки останутся шаги */ }
-    if (!hwBox.isConnected) return;
-    hwBox.innerHTML = `${head.title ? `<p class="me-hwd-title">${esc(head.title)}</p>` : ''}${head.text ? `<p class="me-hwd-text">${esc(head.text)}</p>` : ''}
-      <ol class="me-hwd-steps">${hw.steps.map((x) => `<li>${esc(soft(x.title))}</li>`).join('')}</ol>
-      <div class="me-acts">${hw.mode !== 'git' ? `<a class="action secondary" href="/practice/?l=${esc(id)}&p=homework&me=1" target="_blank" rel="noopener">Делать в браузере</a>` : ''}<a class="action secondary" href="/${esc(id)}/materials/homework.zip" download>Скачать домашнее задание</a><a class="action secondary" href="/view/?l=${esc(id)}&p=homework" target="_blank" rel="noopener">Открыть файлы задания</a></div>`;
-  }).catch(() => { if (filesBox.isConnected) { filesBox.innerHTML = hwBox.innerHTML = '<p class="me-hint">Не получилось загрузить: обновите страницу.</p>'; } });
+  const id = lessonId(), hwBox = document.getElementById('lpHw'), partsBox = document.getElementById('lpParts');
+  // что задано (архивы лежат рядом с уроком, шаги знает сервер, тему — шапка стартового файла) и что ученик уже сдал (02.12:
+  // сдать можно любой урок, и пройденный до платформы). Каждая практика урока в одном месте: что сделать, как сдать, что сдано
+  if (hwBox) loadJobs(id, hwBox, partsBox);
   const box = document.getElementById('yt');
   if (!box) return;
   const ids = box.dataset.ids.split(','), view = box.querySelector('.me-yt-view'), bar = box.querySelector('.me-yt-bar'), seek = bar.querySelector('[data-yt="seek"]'), toggle = bar.querySelector('[data-yt="toggle"]');
@@ -405,6 +405,42 @@ function bindLesson() {
   seek.oninput = () => { if (player?.getDuration) player.seekTo(player.getDuration() * seek.value / 1000, true); };
   app.querySelectorAll('[data-yt-part]').forEach((b) => { b.onclick = () => { app.querySelectorAll('[data-yt-part]').forEach((x) => x.removeAttribute('aria-current')); b.setAttribute('aria-current', 'true'); start(Number(b.dataset.ytPart)); }; });
 }
+// задания урока и что сдано; снова, когда ученик вернулся из вкладки «Делать в браузере»: там шаги засчитываются сами
+let jobsBack = false;
+addEventListener('click', (e) => { if (e.target.closest('.me-job-how a[href^="/practice/"]')) jobsBack = true; });
+document.addEventListener('visibilitychange', () => {
+  const hw = document.getElementById('lpHw');
+  if (document.hidden || !jobsBack || !hw) return;
+  jobsBack = false; loadJobs(lessonId(), hw, document.getElementById('lpParts'));
+});
+function loadJobs(id, hwBox, partsBox) {
+  Promise.all([fetch('/api/practice/' + id).then((r) => r.json()), get(api + '/practice/' + id).catch(() => ({ parts: {} }))]).then(async ([{ parts = {} }, mine]) => {
+    if (!hwBox.isConnected) return; // ученик уже ушёл со страницы
+    const got = mine.parts || {}, hw = parts.homework;
+    if (!hw) hwBox.innerHTML = '<h2>Домашнее задание</h2><p class="me-job-text">У этого урока нет домашнего задания.</p>';
+    else {
+      let head = { title: '', text: '' };
+      try { head = headOf(await (await fetch(`/${id}/materials/homework/${hw.files[0]}`)).text()); } catch { /* без шапки останутся шаги */ }
+      if (!hwBox.isConnected) return;
+      const ok = new Set(got.homework?.okSteps || []);
+      // первое предложение шапки: что сделать. Остальное в ней (Ctrl+S, F5, SUMMARY.md) про работу в редакторе, оно ниже, в «Делаю на компьютере»
+      const what = head.text.split(/(?<=[.!?])\s/)[0] || '';
+      hwBox.innerHTML = `<div class="me-job-head"><h2>Домашнее задание</h2>${stateChip(got.homework, hw.steps.length)}</div>
+        ${head.title ? `<p class="me-job-title">${esc(head.title)}</p>` : ''}${what ? `<p class="me-job-text">${esc(what)}</p>` : ''}
+        <ol class="me-job-steps">${hw.steps.map((x, i) => `<li${ok.has(x.n ?? i + 1) ? ' class="ok"' : ''}>${esc(soft(x.title))}${ok.has(x.n ?? i + 1) ? '<span class="sr"> (сделано)</span>' : ''}</li>`).join('')}</ol>
+        ${howTo(id, 'homework', hw.mode !== 'git')}`;
+      bindUpload(hwBox.querySelector('input[type=file]'), hwBox.querySelector('.me-hw-res'), id, 'homework');
+    }
+    if (wantHw === id) { wantHw = ''; hwBox.scrollIntoView({ block: 'start', behavior: smooth() }); } // пришли из «Заданий» по «Сдать»
+    // практика урока: то, что делали на занятии. Доделать или повторить можно так же, как домашнее задание
+    const rest = Object.keys(PART).filter((k) => k !== 'homework' && parts[k]);
+    if (!rest.length || !partsBox) return;
+    partsBox.hidden = false;
+    partsBox.innerHTML = `<h2>Задания с урока</h2><p class="me-job-text">То, что делали на занятии: можно доделать или повторить. Сдаются так же, как домашнее задание.</p>
+      <ul class="me-parts">${rest.map((k) => `<li class="me-part" data-part="${k}"><div class="me-part-head"><b>${PART[k]}</b>${stateChip(got[k], parts[k].steps.length)}</div>${howTo(id, k, parts[k].mode !== 'git', true)}</li>`).join('')}</ul>`;
+    partsBox.querySelectorAll('.me-part').forEach((li) => bindUpload(li.querySelector('input[type=file]'), li.querySelector('.me-hw-res'), id, li.dataset.part));
+  }).catch(() => { if (hwBox.isConnected) hwBox.innerHTML = '<p class="me-job-text">Не получилось загрузить задание: обновите страницу.</p>'; });
+}
 
 // ───────── «Задания»: все несделанные шаги по всем урокам, свежие первыми; первый — следующий шаг, его кнопка яркая
 function tasksHtml(S) {
@@ -439,7 +475,7 @@ const io = { get: (path) => get(api + path), post, look: LOOK, render: () => { i
 learn.init(io); typing.init(io);
 let tick = 0;     // таймер: с начала урока проверять, идёт ли он
 let S = null;       // данные кабинета и то, что из них посчитано один раз
-let wantHw = '';    // урок, у которого надо открыть сдачу домашнего задания после перехода на «Путь»
+let wantHw = '';    // урок, у которого после перехода на страницу урока надо показать домашнее задание («Сдать» в «Заданиях»)
 const outBox = () => document.getElementById('meOut');
 
 async function load() {
@@ -507,7 +543,7 @@ function render() {
   if (r === 'train' && hashPath() === 'train/typing') typing.bind(app); // «Печать кода» (web/me/typing.js)
   else if (r === 'train' || r === 'skills') learn.bind(app, r); // тренажёр и навыки: данные движка-конструктора (web/me/learn.js)
   if (r === '') S.seen = S.mine; // вернулись на главную из другого раздела — стройка заново не проигрывается
-  if (r === 'path') { if (wantHw) { const id = wantHw; wantHw = ''; openHw(id); } else app.querySelector('.me-now')?.scrollIntoView({ block: 'center' }); } // «Путь» открывается на «вы здесь»
+  if (r === 'path') app.querySelector('.me-now')?.scrollIntoView({ block: 'center' }); // «Путь» открывается на «вы здесь»
   app.classList.toggle('me-still', still());
   // настало время урока — раз в полминуты спрашиваем сервер, не начался ли он: «Подключиться к уроку» включится сама, без обновления страницы
   clearTimeout(tick); clearInterval(tick);
@@ -560,17 +596,8 @@ addEventListener('hashchange', () => { if (S) { render(); if (route() !== 'path'
 
 // «Сдать домашнее задание»: архив → автопроверка → шаги ✓ / ○, у первого несделанного — что проверить (решения нет, docs/TZ.md 3.5а)
 function openHw(lessonId) {
-  if (route() !== 'path') { wantHw = lessonId; location.hash = '#/path'; return; } // урок со сдачей — на «Пути»
-  const card = document.querySelector(`.me-l[data-lesson="${CSS_ESC(lessonId)}"]`);
-  if (!card) return;
-  const hidden = card.closest('details.me-all'); if (hidden) hidden.open = true;
-  card.open = true;
-  const box = card.querySelector('.me-hw');
-  box.hidden = false;
-  box.innerHTML = `<p>Сделайте шаги задания, сожмите папку проекта в архив .zip и выберите его.</p>
-    <label class="action secondary me-file">Выбрать архив<input type="file" class="sr" accept=".zip,application/zip"></label><div class="me-hw-res" aria-live="polite"></div>`;
-  box.scrollIntoView({ behavior: smooth(), block: 'center' });
-  bindUpload(box.querySelector('input'), box.querySelector('.me-hw-res'), lessonId, 'homework');
+  wantHw = lessonId; // страница урока прокрутится к домашнему заданию, когда оно загрузится (bindLesson)
+  location.hash = '#/lesson/' + lessonId;
 }
 // архив → автопроверка → шаги ✓ / ○, у первого несделанного — что проверить (решения нет, docs/TZ.md 3.5а). part — вид практики: joint, solo, homework
 function bindUpload(input, res, lessonId, part) {

@@ -127,3 +127,28 @@ test('кабинет: блоки курса для пути к цели — че
     assert.ok(c.blocks.every((b) => b.lessons.every((l) => l.title && !/^[A-Za-z&. ]+ #\d+\./.test(l.title))), 'у урока тема без повтора «JavaScript #14.»');
   } finally { server.close(); }
 });
+
+// 02.12, Кирилл по снимкам «Урок открывается по ссылке от преподавателя» и страницы урока: «чтобы автоматически код группы, всё как надо
+// было… чтобы ученик мог спокойно сдать дз». Урок, пройденный до платформы (своих данных у ученика нет): презентация и тест с кодом группы,
+// домашнее задание сдаётся, и страница урока видит, что сдано и какие шаги
+test('кабинет: урок, пройденный до платформы, открывается с кодом группы; сданное домашнее задание видно на странице урока', async () => {
+  const fs = await import('node:fs');
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'До платформы-' + Math.random().toString(36).slice(2, 6), position: 'html/09', students: 'Асанова Алина' })).data;
+    const token = (await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {})).data.token;
+    const c = (await call('GET', `/api/me/${token}/cabinet`, undefined, { cookie: '' })).data;
+    assert.equal(c.lessons.find((l) => l.lessonId === 'html/03'), undefined, 'своих данных по уроку у ученика нет: урок прошёл до платформы');
+    const info = c.blocks.flatMap((b) => b.lessons).find((l) => l.id === 'html/03');
+    assert.match(info.path, /^\/html\/03\/\?live=[a-z0-9]{4,12}$/, 'презентация с кодом группы, а не голый адрес урока');
+    assert.match(info.test, /^\/quiz\/\?lesson=html\/03&g=[a-z0-9]{4,12}$/, 'тест урока с кодом группы');
+    assert.equal(c.blocks.flatMap((b) => b.lessons).find((l) => l.id === 'html/12').path, undefined, 'урок впереди: ссылки нет');
+    assert.deepEqual((await call('GET', `/api/me/${token}/practice/html/03`, undefined, { cookie: '' })).data, { parts: {} }, 'ещё ничего не сдано');
+    const dir = 'course/html/03/teacher/homework-solution', files = Object.fromEntries(fs.readdirSync(dir).map((f) => [f, fs.readFileSync(`${dir}/${f}`, 'utf8')]));
+    const r = await call('POST', `/api/me/${token}/practice/html/03/homework`, { files }, { cookie: '' });
+    assert.equal(r.status, 200, 'домашнее задание урока до платформы принято');
+    const got = (await call('GET', `/api/me/${token}/practice/html/03`, undefined, { cookie: '' })).data.parts.homework;
+    assert.ok(got.done > 0 && got.done === got.total && got.okSteps.length === got.done, 'страница урока видит сданное: шаги и какие именно');
+  } finally { server.close(); }
+});
