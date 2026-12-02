@@ -61,3 +61,25 @@ test('скорость кода: группа на HTML получает тол�
     assert.ok(seen.size > 1, 'куски из разных пройденных уроков');
   } finally { server.close(); }
 });
+
+// 02.12, Кирилл: «надо, чтобы если один раз неправильно, чтобы дальше ученика не пропускало». Экран не пропускает неверный знак,
+// поэтому набранное всегда верно: точность считается по нажатиям, ошибки присылает экран
+test('скорость кода: неверные нажатия снижают точность, даже если набранное в итоге верно', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Ошибки-' + Math.random().toString(36).slice(2, 6), position: 'html/09', students: 'Асанова Алина' })).data;
+    const token = (await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {})).data.token;
+    const n = (await call('GET', `/api/me/${token}/speed`, undefined, { cookie: '' })).data;
+    const total = speed.score(n.snippet.code, n.snippet.code, 60_000).right;
+    const ms = Math.round(total / 150 * 60_000);
+    const send = (errors) => call('POST', `/api/me/${token}/speed`, { snippet: n.snippet.id, typed: n.snippet.code, ms, device: 'laptop', errors }, { cookie: '' });
+    let r = (await send(1)).data;
+    assert.equal(r.accuracy, total / (total + 1), 'одна ошибка: верные знаки из всех нажатий');
+    assert.equal(r.counted, true, 'одна ошибка на кусок: выше 95%');
+    r = (await send(Math.ceil(total * 0.1))).data;
+    assert.ok(r.accuracy < 0.95 && r.counted === false, 'много ошибок: не засчитано, хотя набранное верно');
+    assert.match(r.why, /засчитывается от 95%/);
+    assert.equal((await send('много')).data.accuracy, 1, 'непонятное число ошибок не ломает подсчёт');
+  } finally { server.close(); }
+});

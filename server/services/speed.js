@@ -75,7 +75,7 @@ export async function next(token, now = Date.now()) {
   return { snippet: pick, lesson: { name: L.name || '', title: L.title || '' }, record: await bestOf(db, c.st.id), accuracy: ACCURACY };
 }
 
-export async function save(token, { snippet, typed, ms, device, pasted } = {}, now = Date.now()) {
+export async function save(token, { snippet, typed, ms, device, pasted, errors } = {}, now = Date.now()) {
   const c = await ctx(token, now), db = await getDb();
   const id = String(snippet || ''), lesson = id.split('#')[0];
   if (!c.taught.includes(lesson)) throw new HttpError(403, 'Этот урок группа ещё не проходила');
@@ -85,6 +85,10 @@ export async function save(token, { snippet, typed, ms, device, pasted } = {}, n
   if (!Number.isFinite(time) || time < 1000 || time > 10 * 60_000) throw new HttpError(400, 'Неверное время', { field: 'ms' });
   const dev = device === 'laptop' ? 'laptop' : 'phone';
   const s = score(sn.code, typed, time);
+  // неверный знак экран не пропускает (02.12, Кирилл: «если один раз неправильно, чтобы дальше ученика не пропускало»), поэтому
+  // набранное всегда верно; точность считается по нажатиям: верные знаки из всех нажатий, неверные тоже нажатия
+  const miss = Math.min(10_000, Math.max(0, Math.floor(Number(errors) || 0)));
+  if (miss) s.accuracy = Math.min(s.accuracy, s.right / (s.right + miss));
   const flag = !!pasted || s.cpm > MAX_CPM;
   const counted = !flag && s.accuracy >= ACCURACY;
   const before = await bestOf(db, c.st.id);

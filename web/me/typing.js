@@ -13,6 +13,8 @@ let res = null;     // итог с сервера после набора
 let fail = '';
 let startAt = 0;    // время первой буквы
 let pasted = false;
+let errors = 0;     // сколько раз нажат неверный знак: набор дальше не идёт, точность падает (§5з48)
+let miss = false;   // последнее нажатие было неверным: текущий знак красный, пока не нажат верный
 let busy = false;
 
 export const init = (x) => { io = x; };
@@ -38,7 +40,7 @@ function tintOf(code) {
 }
 
 async function load() {
-  fail = ''; res = null; startAt = 0; pasted = false; T = null;
+  fail = ''; res = null; startAt = 0; pasted = false; errors = 0; miss = false; T = null;
   try { T = await io.get('/speed'); tint = tintOf(T.snippet.code); } catch (e) { fail = e.message || 'Нет связи: попробуйте ещё раз'; }
   io.render();
 }
@@ -52,7 +54,7 @@ function codeHtml(typed) {
     pos += pad;
     const html = [...body, ...(n < all.length - 1 ? ['\n'] : [])].map((ch, k) => {
       const color = ch === '\n' ? '' : tint[pos + k] || '';
-      const st = at < t.length ? (t[at] === ch ? 'ok' : 'bad') : at === t.length ? 'cur' : 'rest';
+      const st = at < t.length ? (t[at] === ch ? 'ok' : 'bad') : at === t.length ? (miss ? 'cur bad' : 'cur') : 'rest';
       at++;
       return `<span class="${st}${st === 'ok' && color ? ' ' + esc(color) : ''}">${ch === '\n' ? '<i>↵</i>\n' : esc(ch)}</span>`;
     }).join('');
@@ -67,7 +69,7 @@ function liveStats(typed) {
   let right = 0;
   for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] === b[i]) right++;
   const min = startAt ? Math.max(Date.now() - startAt, 1000) / 60000 : 0;
-  return { speed: min ? Math.round(right / min) : 0, acc: b.length ? Math.round((right / b.length) * 100) : 100, done: Math.min(1, b.length / a.length) };
+  return { speed: min ? Math.round(right / min) : 0, acc: right + errors ? Math.round((right / (right + errors)) * 100) : 100, done: Math.min(1, b.length / a.length) };
 }
 
 const stat = (id, value, label) => `<div class="ty-stat"><b${id ? ` id="${id}"` : ''}>${value}</b><span>${label}</span></div>`;
@@ -93,7 +95,7 @@ export function html() {
         <pre class="ty-code" id="tyCode" aria-hidden="true">${codeHtml('')}</pre>
         <textarea class="ty-in" id="tyIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Наберите код: ${esc(T.snippet.code)}"></textarea>
         <p class="ty-tap" aria-hidden="true">Нажмите сюда и печатайте</p></div>
-      <p class="me-hint">Время пойдёт с первой буквы. Отступы в начале строк ставить не нужно. Засчитывается от ${Math.round((T.accuracy || 0.95) * 100)}% точности.</p>
+      <p class="me-hint">Время пойдёт с первой буквы. Неверный знак дальше не пропускает: нажмите верный. Отступы в начале строк ставить не нужно. Засчитывается от ${Math.round((T.accuracy || 0.95) * 100)}% точности.</p>
       ${fail ? `<p class="tr-fail" role="alert">${esc(fail)}</p>` : ''}</section>`;
 }
 
@@ -101,7 +103,7 @@ async function finish(typed) {
   if (busy) return;
   busy = true;
   try {
-    const r = await io.post('/speed', { snippet: T.snippet.id, typed, ms: Math.max(1000, Date.now() - startAt), device: device(), pasted });
+    const r = await io.post('/speed', { snippet: T.snippet.id, typed, errors, ms: Math.max(1000, Date.now() - startAt), device: device(), pasted });
     const d = await r.json().catch(() => ({}));
     if (r.ok) res = d; else fail = d.error || 'Не получилось сохранить: попробуйте ещё раз';
   } catch { fail = 'Нет связи: попробуйте ещё раз'; }
@@ -118,8 +120,18 @@ export function bind(root) {
   const total = norm(T.snippet.code).length, speed = root.querySelector('#tySpeed'), acc = root.querySelector('#tyAcc'), bar = root.querySelector('#tyBar');
   const show = () => { const s = liveStats(input.value); speed.textContent = s.speed; acc.textContent = s.acc + '%'; bar.style.transform = `scaleX(${s.done})`; };
   input.addEventListener('paste', () => { pasted = true; });
+  const want = norm(T.snippet.code);
+  let good = '';   // набранное без ошибок: неверный знак в поле не остаётся (Кирилл 02.12: «если один раз неправильно, чтобы дальше ученика не пропускало»)
   input.addEventListener('input', () => {
     if (!startAt && input.value.trim()) startAt = Date.now();
+    const t = live(input.value);
+    if (want.startsWith(t)) { good = input.value; miss = false; } else { // стёрли знак: тоже верно
+      // пришло несколько знаков сразу (подсказка клавиатуры телефона): верное начало остаётся, всё с первой ошибки отбрасывается
+      let v = input.value;
+      while (v.length > good.length && !want.startsWith(live(v))) v = v.slice(0, -1);
+      input.value = good = want.startsWith(live(v)) ? v : good;
+      errors++; miss = true;
+    }
     code.innerHTML = codeHtml(input.value);
     show();
     if (live(input.value).length >= total) { input.disabled = true; finish(input.value); }

@@ -2029,12 +2029,17 @@ ui('печать кода в кабинете ученика: пункт мен�
   const typeIn = (text) => evaluate(`(() => { const i = document.querySelector('#tyIn'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(i, ${JSON.stringify(text)}); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await typeIn(body.slice(0, 5) + '¤');
   assert.deepEqual(await evaluate(`['ok', 'bad', 'cur'].map((c) => document.querySelectorAll('#tyCode span.' + c).length)`), [5, 1, 1], 'верные знаки, ошибка и текущий знак подсвечены');
-  assert.equal(await evaluate("document.querySelector('#tyAcc').textContent"), '83%', 'точность видна во время набора: 5 из 6');
+  assert.equal(await evaluate("document.querySelector('#tyAcc').textContent"), '83%', 'точность видна во время набора: 5 верных из 6 нажатий');
+  // 02.12, Кирилл: «если один раз неправильно, чтобы дальше ученика не пропускало»: неверный знак в поле не остаётся, текущий знак красный
+  assert.equal(await evaluate("document.querySelector('#tyIn').value.length"), 5, 'неверный знак дальше не пропускает');
+  assert.equal(await evaluate("document.querySelector('#tyCode .cur').classList.contains('bad')"), true, 'текущий знак красный, пока не нажат верный');
+  await typeIn(body.slice(0, 6));
+  assert.deepEqual(await evaluate(`['ok', 'bad'].map((c) => document.querySelectorAll('#tyCode span.' + c).length)`), [6, 0], 'верный знак снимает красный и двигает набор');
   // быстрее 900 знаков в минуту сервер считает вставкой: ждём столько, сколько занял бы набор
   await new Promise((r) => setTimeout(r, Math.ceil(body.length / 900 * 60000) + 800));
   await typeIn(body);
   assert.ok(await waitFor("document.querySelector('.ty-end .ty-stat b')"), 'после последнего знака итог приходит сам');
-  assert.match(await evaluate("document.querySelector('.ty-end').innerText.replace(/\\s+/g, ' ').trim()"), /^\d+ знак(а|ов)? в минуту 100% точность \d+ ваш рекорд Новый рекорд Это ваш первый результат\. Ещё код$/, 'итог: скорость знаками в минуту, точность, рекорд');
+  assert.match(await evaluate("document.querySelector('.ty-end').innerText.replace(/\\s+/g, ' ').trim()"), /^\d+ знак(а|ов)? в минуту (9\d|100)% точность \d+ ваш рекорд Новый рекорд Это ваш первый результат\. Ещё код$/, 'итог: скорость знаками в минуту, точность, рекорд');
   await evaluate("document.querySelector('[data-ty-next]').click()");
   assert.ok(await waitFor("document.querySelector('#tyIn') && /^\\d+$/.test(document.querySelectorAll('.ty-stat b')[2].textContent)"), 'следующий код; рекорд стоит в строке над ним');
   // телефон: «Печать» третьей частью переключателя под «Практикой»
