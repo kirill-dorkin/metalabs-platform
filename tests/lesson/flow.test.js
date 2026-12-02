@@ -113,3 +113,32 @@ test('тест урока: под одним именем с разных уст
     assert.ok(!('deviceSet' in res.students[0]), 'сами номера устройств не уходят');
   } finally { server.close(); }
 });
+
+// 02.12 (ошибка из жизни, Кирилл по снимку «Групп»: «Почему у 15 группы сегодня тест? Сегодня у 17 группы тест вообще-то»).
+// Сервер считал попытки теста по уроку без группы, а страница приписывала строку «Тест сегодня» первой по списку группе,
+// у которой этот урок уже был: тест, который проходили ученики 17 группы, стоял у 15. Теперь числа приходят по группам:
+// тест виден у той группы, чьи ученики его проходили
+test('тест урока сегодня: числа по группам; тест учеников одной группы не попадает другой, у которой тот же урок позади', async () => {
+  const { call, server } = await startServer();
+  try {
+    assert.equal((await call('POST', '/api/teacher/login', { password: 'secret' })).status, 200);
+    const a = (await call('POST', '/api/teacher/groups', { title: '15 группа', students: 'Асанова Алина', position: 'js/15' })).data;
+    const b = (await call('POST', '/api/teacher/groups', { title: '17 группа', students: 'Беков Тимур\nТокоев Нурлан', position: 'js/15' })).data;
+    // двое из 17 группы проходят тест урока, который позади у обеих групп; один закончил
+    const t = (await call('POST', '/api/lesson/start', { lessonId: 'js/14', fullName: 'Беков Тимур' })).data.token;
+    await call('POST', '/api/lesson/finish', undefined, { 'x-attempt-token': t });
+    await call('POST', '/api/lesson/start', { lessonId: 'js/14', fullName: 'Токоев Нурлан' });
+    const x = (await call('GET', '/api/teacher/groups-board')).data.tests.find((y) => y.lessonId === 'js/14');
+    assert.ok(x.students >= 2, 'общий счёт урока остался (в нём все, кто проходил тест, и ученики не из списков)');
+    assert.deepEqual(Object.keys(x.groups), [b.id], 'тест приписан 17 группе и только ей');
+    assert.deepEqual({ students: x.groups[b.id].students, active: x.groups[b.id].active, avgBest: x.groups[b.id].avgBest }, { students: 2, active: 1, avgBest: 0 });
+    assert.equal(x.groups[a.id], undefined, 'у 15 группы этого теста сегодня нет');
+    // ученик не из списков: попытка в общем счёте урока, но ни у одной группы
+    await call('POST', '/api/lesson/start', { lessonId: 'js/14', fullName: 'Ибраимов Тилек' });
+    const y = (await call('GET', '/api/teacher/groups-board')).data.tests.find((z) => z.lessonId === 'js/14');
+    assert.equal(y.students, x.students + 1);
+    assert.equal(y.groups[b.id].students, 2);
+  } finally {
+    await server.close();
+  }
+});

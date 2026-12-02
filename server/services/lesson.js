@@ -235,27 +235,38 @@ function buildReview(a, lesson) {
 // ───────── Преподаватель
 const sinceOf = (since) => (Number.isFinite(Number(since)) && Number(since) > 0 ? Number(since) : 0);
 
-// Главная: уроки, по которым есть попытки
+// Главная: уроки, по которым есть попытки. У каждого урока те же числа ещё и по группам (groups: { <id группы>: … }):
+// 02.12 строка «Тест сегодня» стояла у первой по списку группы, у которой этот урок позади, а не у той, чьи ученики
+// проходили тест (Кирилл: «Почему у 15 группы сегодня тест? Сегодня у 17 группы тест»). Попытка относится к группе так же,
+// как в результатах урока (groups.matcher): по ученику, по группе попытки или по фамилии и имени из списка
 export async function overview(since) {
   const db = await getDb();
-  const rows = await db.all('SELECT lesson_id, name_key, status, percent, created_at FROM quiz_attempts WHERE created_at >= ?', [sinceOf(since)]);
-  const by = new Map();
-  for (const r of rows) {
-    r.lesson_id = canon(r.lesson_id);
-    const l = by.get(r.lesson_id) || { attempts: 0, active: 0, students: new Map(), last: 0 };
+  const rows = await db.all('SELECT lesson_id, name_key, status, percent, created_at, group_id, student_id FROM quiz_attempts WHERE created_at >= ?', [sinceOf(since)]);
+  const match = (await groups.list()).map((g) => [g.id, groups.matcher(g)]);
+  const add = (l, r) => {
     l.attempts++;
     if (r.status === 'active') l.active++;
     l.last = Math.max(l.last, r.created_at);
     const st = l.students.get(r.name_key) || { best: null };
     if (r.status === 'done') st.best = Math.max(st.best ?? 0, r.percent);
     l.students.set(r.name_key, st);
+  };
+  const fresh = () => ({ attempts: 0, active: 0, students: new Map(), last: 0 });
+  const sum = (l) => ({ attempts: l.attempts, active: l.active, students: l.students.size, last: l.last, avgBest: avg([...l.students.values()].map((s) => s.best).filter((b) => b !== null)) });
+  const by = new Map();
+  for (const r of rows) {
+    r.lesson_id = canon(r.lesson_id);
+    const l = by.get(r.lesson_id) || { ...fresh(), groups: new Map() };
+    add(l, r);
+    const gid = match.find(([, m]) => m(r.group_id, r.name_key, r.student_id))?.[0];
+    if (gid) { const g = l.groups.get(gid) || fresh(); add(g, r); l.groups.set(gid, g); }
     by.set(r.lesson_id, l);
   }
   const titles = Object.fromEntries(lessons().map((l) => [l.id, l.title]));
   for (const r of await db.all('SELECT id, title FROM quiz_reviews')) titles['review/' + r.id] = r.title;
   return [...by.entries()].map(([id, l]) => ({
-    lessonId: id, title: titles[id] || id, attempts: l.attempts, active: l.active, students: l.students.size, last: l.last,
-    avgBest: avg([...l.students.values()].map((s) => s.best).filter((b) => b !== null)),
+    lessonId: id, title: titles[id] || id, ...sum(l),
+    groups: Object.fromEntries([...l.groups].map(([gid, g]) => [gid, sum(g)])),
   })).sort((a, b) => b.last - a.last);
 }
 

@@ -798,6 +798,7 @@ const MIGRATIONS = [
   ['students', 'exit_at', 'BIGINT'],
   // старт группы (29.11, удержание для оплаты учителя: server/services/retention.js); пусто — первое занятие на платформе
   ['study_groups', 'started_at', 'BIGINT'],
+  ['study_groups', 'is_test', 'INTEGER'], // 1: группа тестового ученика преподавателя (server/services/groups.js testStudent)
   // «Отошёл» на уроке (29.11, server/services/attendance.js away): с какого времени отошёл сейчас, сколько всего и сколько раз
   ['attendance', 'away_at', 'BIGINT'],
   ['attendance', 'away_ms', 'BIGINT NOT NULL DEFAULT 0'],

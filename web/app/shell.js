@@ -19,7 +19,7 @@ export const SECTIONS = [
 ];
 
 import { showTour } from '/app/tour.js';
-import { creditLine, themeTurn } from '/app/core.js';
+import { creditLine, themeTurn, toast } from '/app/core.js';
 import { findStudents } from '/app/find-student.js';
 
 const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -182,6 +182,21 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   const top = topBar();
   el.after(top);
   if (role !== 'teacher' && role !== 'manager') top.querySelector('.shell-menu a[href="/teacher/#/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/#/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a><a class="shell-menu-i" href="/teacher/#/pay" data-nav="pay" title="Сколько новых учеников осталось в группах и оплата учителей">Удержание</a>');
+  // «Тестовый ученик» (02.12, Кирилл: «нужен код ученика для меня… Что бы я мог заходить и смотреть как всё у ученика выглядит.
+  // Пусть код будет 000000»; docs/UX.md §5з45): открывает кабинет тестового ученика в новой вкладке; с телефона войти кодом 000000.
+  // Руководителю и владельцу: сервер создаёт для этого отдельную группу (остальным 403)
+  if (role !== 'teacher' && role !== 'manager') {
+    top.querySelector('.shell-menu a[href="/teacher/#/admin"]').insertAdjacentHTML('beforebegin', '<button type="button" class="shell-menu-i" data-test-student title="Кабинет тестового ученика, чтобы посмотреть платформу глазами ученика. Код для входа с телефона: 000000">Тестовый ученик</button>');
+    top.querySelector('[data-test-student]').addEventListener('click', async () => {
+      const tab = window.open('', '_blank'); // вкладку открываем по самому нажатию: после ответа сервера браузер её не откроет
+      try {
+        const r = await fetch('/api/teacher/test-student', { method: 'POST', credentials: 'same-origin' }), d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || 'Не получилось открыть тестового ученика');
+        if (tab) tab.location = d.path; else location.href = d.path;
+        toast(`${d.name}, «${d.group}». Код для входа с телефона: ${d.code}`, 12000);
+      } catch (err) { tab?.close(); toast(err.message, 6000); }
+    });
+  }
   if (role === 'manager') { top.querySelector('.shell-notes').remove(); top.querySelector('.shell-date').textContent = today(); } // уведомления — об уроках преподавателя; менеджеру не нужны
   else notices(top);
   todoCount(el); // у менеджера пункта «Сегодня» нет — счётчика тоже

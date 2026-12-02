@@ -558,6 +558,13 @@ export function createApi() {
     if (b.position) await program.setPosition(g.id, b.position);
     res.json(g);
   }));
+  // Тестовый ученик преподавателя: своя группа, код 000000, ссылка на его кабинет (server/services/groups.js testStudent).
+  // Новой группе сразу ставим место в программе: с пройденными уроками у ученика открыты тренажёр, навыки и батлы
+  T.post('/test-student', requireRole('head', 'owner'), wrap(async (req, res) => {
+    const t = await groups.testStudent();
+    if (t.created) await program.setPosition(t.groupId, 'html/05');
+    res.json({ ...(await summary.reportLink(t.studentId)), code: groups.TEST_PIN, name: t.name, group: groups.TEST_GROUP, created: t.created });
+  }));
   // Программа группы: линия прогресса, правка (стартовая точка, направление, «провели без трансляции»)
   // посещаемость: расписание группы, ручная отметка-исключение, страница ученика
   // занятия группы на 2 недели (22.11, docs/TZ.md 3.2): урок каждому — по программе; отменить, перенести, вернуть

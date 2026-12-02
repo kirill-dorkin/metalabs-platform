@@ -194,3 +194,50 @@ test('только код, а он совпал у двух учеников и�
     assert.deepEqual([ok.status, ok.data.name], [200, 'Беков Тимур']);
   } finally { server.close(); }
 });
+
+// 02.12 (Кирилл: «нужен код ученика для меня сделай для тестов. Что бы я мог заходить и смотреть как всё у ученика вылядит.
+// Пусть код будет 000000 тестового профиля для меня»; docs/UX.md §5з45): пункт «Тестовый ученик» в меню профиля преподавателя
+test('тестовый ученик преподавателя: своя группа из двух, код 000000 открывает его кабинет, батлы открыты; повтор ничего не создаёт и возвращает код', async () => {
+  const { call, server } = await startServer();
+  try {
+    assert.equal((await call('POST', '/api/teacher/test-student')).status, 401, 'без входа преподавателя нельзя');
+    assert.equal((await call('POST', '/api/teacher/login', { password: 'secret' })).status, 200);
+    // группа с таким же названием и настоящим учеником (кто-то завёл её сам): её не трогаем, код её ученика не меняем
+    const real = (await call('POST', '/api/teacher/groups', { title: 'Тестовая группа', students: 'Асанова Алина' })).data;
+    assert.equal((await call('POST', '/api/teacher/test-student')).status, 409, 'название занято настоящей группой: отказ, а не чужая группа');
+    assert.equal((await call('GET', '/api/teacher/groups')).data.find((x) => x.id === real.id).students[0].pin, real.students[0].pin, 'код настоящего ученика прежний');
+    assert.equal((await call('PATCH', '/api/teacher/groups/' + real.id, { title: 'Пробная группа учителя' })).status, 200);
+    const t = (await call('POST', '/api/teacher/test-student')).data;
+    assert.deepEqual([t.code, t.group, t.name, t.created], ['000000', 'Тестовая группа', 'Тестов Ученик', true]);
+    assert.equal(t.path, '/me/?k=' + t.token);
+    const g = (await call('GET', '/api/teacher/groups')).data.find((x) => x.title === 'Тестовая группа');
+    assert.equal(g.students.length, 2, 'в группе двое: есть кого вызвать на батл');
+    const me = g.students.find((s) => s.pin === '000000');
+    assert.equal(me.fullName, 'Тестов Ученик');
+    // с телефона: только код, без фамилии
+    const e = (await call('POST', '/api/enter/code', { code: '000000', device: 'test-phone-1' })).data;
+    assert.equal(e.k, t.token, 'код 000000 открывает кабинет тестового ученика');
+    // у группы есть пройденные уроки: батлы открыты, соперник есть
+    const b = (await call('GET', `/api/me/${t.token}/battles`)).data;
+    assert.deepEqual([b.open, b.opponents.length], [true, 1]);
+    // повторное нажатие: та же группа и тот же ученик
+    const again = (await call('POST', '/api/teacher/test-student')).data;
+    assert.deepEqual([again.created, again.token], [false, t.token]);
+    assert.equal((await call('GET', '/api/teacher/groups')).data.filter((x) => x.title === 'Тестовая группа').length, 1);
+    // код сменили кнопкой «Выдать новый код»: пункт меню возвращает 000000
+    const st = (await call('PATCH', '/api/teacher/students/' + me.id, { newCode: true })).data;
+    if (st.pin !== '000000') assert.equal((await call('POST', '/api/enter/code', { code: '000000', device: 'test-phone-2' })).status, 401, 'старый код не работает');
+    await call('POST', '/api/teacher/test-student');
+    assert.equal((await call('POST', '/api/enter/code', { code: '000000', device: 'test-phone-3' })).data.k, t.token);
+    // код 000000 получает только сам тестовый ученик: если его убрали из группы, он добавляется заново, код соседки не меняется
+    const other = g.students.find((s) => s.id !== me.id);
+    await call('PATCH', '/api/teacher/students/' + me.id, { archived: true, leftReason: 'other', leftNote: 'проверка' });
+    const back = (await call('POST', '/api/teacher/test-student')).data;
+    const g2 = (await call('GET', '/api/teacher/groups')).data.find((x) => x.title === 'Тестовая группа');
+    assert.equal(g2.students.find((s) => s.id === other.id).pin, other.pin, 'код другого ученика группы не тронут');
+    assert.equal(g2.students.filter((s) => s.pin === '000000').length, 1);
+    assert.notEqual(back.token, t.token, 'новый тестовый ученик, а не чужой');
+  } finally {
+    await server.close();
+  }
+});

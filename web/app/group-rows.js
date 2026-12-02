@@ -27,7 +27,12 @@ export async function loadGroups() {
 // Яркая кнопка только у группы, у которой пара сегодня идёт, началась или ближайшая (today.js todayPairs): сигнал, когда пора действовать
 export function groupRows(list, rooms, tests) {
   const used = new Set();
-  const hot = new Set(todayPairs(list).filter((p) => p.state === 'live' || p.state === 'due' || p.state === 'next').map((p) => p.gid));
+  const pairs = todayPairs(list);
+  const hot = new Set(pairs.filter((p) => p.state === 'live' || p.state === 'due' || p.state === 'next').map((p) => p.gid));
+  // 02.12 (Кирилл по снимку: «Почему „Начать урок“ одна кнопка фиолетовая?»): яркая кнопка у ближайшей пары дня, но этого нигде
+  // не было сказано. У каждой группы с парой сегодня теперь подпись со временем: видно, почему кнопка яркая и когда очередь остальных
+  const when = new Map([...pairs].reverse().filter((p) => p.state === 'next' || p.state === 'later' || p.state === 'due').map((p) => [p.gid, p]));
+  const hm = (ms) => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   const rows = list.map((g) => {
     const open = '<a class="grow-link" href="/teacher/#/groups/' + e(g.id) + '" aria-label="Открыть ' + e(g.title) + '"></a>';
     const block = (g.blocks || []).find((b) => !b.complete);
@@ -40,7 +45,8 @@ export function groupRows(list, rooms, tests) {
     const stats = '<div class="g-stats"><span class="g-pres' + (has ? '' : ' none') + '">' + (has ? g.presence + '%' : '—') + '</span>'
       + (g.attention ? '<a class="gcare" href="/teacher/#/groups/' + e(g.id) + '?tab=care&box=careCard"><i class="k">Нужно внимание: </i>' + g.attention + ' →</a>' : '<span class="g-care none">—</span>') + '</div>';
     if (!g.set) return '<div class="grow">' + open + name + '<div class="gwarn">Место в программе не задано — уроки этой группе пока не вести. <a href="/teacher/#/groups/' + e(g.id) + '?tab=settings">Указать →</a></div>' + stats + '</div>';
-    const mine = tests.filter((x) => (g.last || []).includes(x.lessonId) && !used.has(x.lessonId));
+    // тест урока стоит у той группы, чьи ученики его сегодня проходили (числа по группам считает сервер: lesson.overview)
+    const mine = tests.filter((x) => x.groups && x.groups[g.id]).map((x) => ({ ...x, ...x.groups[g.id] }));
     mine.forEach((x) => used.add(x.lessonId));
     const cls = 'btn sm' + (hot.has(g.id) ? ' main' : '');
     // кнопка урока — по состоянию: урок идёт → «Вернуться к уроку», иначе «▶ Начать урок» (ссылка группы есть — сразу презентация, нет — страница урока, там её создать); переходы — ссылками «→» (docs/UX.md, К3)
@@ -50,11 +56,12 @@ export function groupRows(list, rooms, tests) {
       const main = on ? '<a class="' + cls + '" href="' + url + '" target="_blank" rel="noopener">Вернуться к уроку</a>'
         : r ? '<a class="' + cls + '" href="' + url + '" target="_blank" rel="noopener">▶ Начать урок</a>'
         : '<a class="' + cls + '" href="' + page + '&tab=lesson">▶ Начать урок</a>'; // ссылки группы ещё нет — на странице урока её создать
-      return '<div class="gl-t" style="--c:' + e(c.color) + ';grid-row:' + (k + 1) + '"><small><i></i>' + e(c.name) + (on ? ' <span class="glive">● идёт урок</span>' : '') + '</small><h3 title="' + e(c.title) + '">' + e(c.title) + '</h3></div>'
+      const at = k === 0 && !on ? when.get(g.id) : null;
+      return '<div class="gl-t" style="--c:' + e(c.color) + ';grid-row:' + (k + 1) + '"><small><i></i>' + e(c.name) + (on ? ' <span class="glive">● идёт урок</span>' : '') + (at ? ' <span class="gat">' + (at.state === 'due' ? 'пара началась в ' : 'сегодня в ') + hm(at.at) + '</span>' : '') + '</small><h3 title="' + e(c.title) + '">' + e(c.title) + '</h3></div>'
         + '<div class="acts" style="grid-row:' + (k + 1) + '">' + main + '<a class="glink" href="' + page + '&tab=prep">Подготовка →</a></div>';
     }).join('') || '<div class="gwarn">Все уроки курса пройдены.</div>';
     const n = Math.max(1, (g.current || []).length);
-    return '<div class="grow" style="--n:' + n + '">' + open + name + lessons + stats + (mine.length ? '<div class="gtest">Тест сегодня — ' + mine.map(testLine).join(' · ') + '</div>' : '') + '</div>';
+    return '<div class="grow" style="--n:' + n + '">' + open + name + lessons + stats + (mine.length ? '<div class="gtest">Сегодня проходили тест урока · ' + mine.map(testLine).join(' · ') + '</div>' : '') + '</div>';
   });
   const head = '<div class="ghead" aria-hidden="true"><span>Группа</span><span>Следующий урок</span><span>Присутствие</span><span>Нужно внимание</span><span></span></div>';
   return { html: head + rows.join(''), rest: tests.filter((x) => !used.has(x.lessonId)) };

@@ -1936,6 +1936,33 @@ ui('батлы в кабинете ученика: список одноклас
   assert.deepEqual(errors(), []);
 });
 
+// 02.12 (Кирилл по снимку «Групп»: «Почему начать урок одна кнопка фиолетовая? Почему у 15 группы сегодня тест? Сегодня у 17 группы
+// тест вообще-то. И нужен код ученика для меня… Пусть код будет 000000»; docs/UX.md §5з45):
+// 1) строка про тест урока стоит у той группы, чьи ученики его проходили, а не у первой по списку с тем же уроком позади;
+// 2) у группы с парой сегодня подписано время: яркая кнопка больше не загадка; 3) в меню профиля «Тестовый ученик»
+ui('«Группы»: тест урока у группы, чьи ученики его проходили; у пары сегодня подписано время; в меню профиля «Тестовый ученик»', async () => {
+  const a = await call('POST', '/api/teacher/groups', { title: 'UI строка теста А', students: 'Жумабеков Айбек', position: 'js/15' });
+  const b = await call('POST', '/api/teacher/groups', { title: 'UI строка теста Б', students: 'Сыдыкова Айдана', position: 'js/15' });
+  const { hhmm } = await import('../../server/services/attendance.js');
+  const t = hhmm(Date.now() + 2 * 3600_000);
+  await call('PUT', `/api/teacher/groups/${b.id}/schedule`, { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t })) });
+  await call('POST', '/api/lesson/start', { lessonId: 'js/14', fullName: 'Сыдыкова Айдана' });
+  await open('/teacher/#/groups');
+  await evaluate('location.reload()'); // страница могла остаться от прошлого теста на том же адресе: группы созданы после её загрузки
+  assert.ok(await waitFor(`document.querySelector('.grow-link[href$="/groups/${b.id}"]')`), 'строки групп');
+  const row = (id) => `document.querySelector('.grow-link[href$="/groups/${id}"]').closest('.grow')`;
+  assert.match(await evaluate(`${row(b.id)}.querySelector('.gtest')?.innerText || ''`), /^Сегодня проходили тест урока · .+: прошли 1/, 'тест у группы, чья ученица его проходит');
+  assert.equal(await evaluate(`!!${row(a.id)}.querySelector('.gtest')`), false, 'у группы с тем же уроком позади, но без попыток, строки теста нет');
+  if (new Date(Date.now() + 2 * 3600_000).getDate() === new Date().getDate()) { // пара сегодня (не перевалила за полночь)
+    assert.equal(await evaluate(`${row(b.id)}.querySelector('.gat')?.textContent`), 'сегодня в ' + t, 'у группы с парой сегодня подписано время');
+    assert.equal(await evaluate(`!!${row(a.id)}.querySelector('.gat')`), false, 'у группы без пары сегодня подписи нет');
+  }
+  assert.equal(await evaluate("[...document.querySelectorAll('.grow')].filter((r) => r.querySelector('.acts .btn.main')).every((r) => r.querySelector('.gat, .glive'))"), true, 'у каждой яркой кнопки рядом причина: время пары или «идёт урок»');
+  assert.equal(await evaluate("document.querySelector('.shell-menu [data-test-student]')?.textContent"), 'Тестовый ученик', 'пункт в меню профиля');
+  await call('PUT', `/api/teacher/groups/${b.id}/schedule`, { schedule: [] }); // расписание убрать: соседним тестам не нужна лишняя пара сегодня
+  assert.deepEqual(errors(), []);
+});
+
 // 02.12 (Кирилл: «Нужно так же что бы нельзя было безостановочно менять тему. Пусть лимит будет раз в 2 секунды хотя бы»;
 // docs/UX.md §5з44): та же пауза в кабинете сотрудников. Кабинет ученика и презентация: в их тестах ниже и выше
 ui('смена темы с паузой: в кабинете сотрудников второе нажатие сразу не срабатывает', async () => {

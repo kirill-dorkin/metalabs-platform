@@ -151,7 +151,7 @@ const VERSION = crypto.createHash('sha1').update(JSON.stringify([SCHEMA('X'), MI
 
 | Таблица | Что хранит | Главные столбцы |
 |---|---|---|
-| `study_groups` | группа | `title`, `roster` (JSON, старый список имён), `archived`. Доб.: `teacher_id` (учитель группы), `program_at` (когда задано место в программе), `schedule` (расписание, JSON), `stretch` (после каких уроков второй месяц), `started_at` (старт группы для расчёта удержания) |
+| `study_groups` | группа | `title`, `roster` (JSON, старый список имён), `archived`. Доб.: `teacher_id` (учитель группы), `program_at` (когда задано место в программе), `schedule` (расписание, JSON), `stretch` (после каких уроков второй месяц), `started_at` (старт группы для расчёта удержания); `is_test` (1: группа тестового ученика преподавателя, с 02.12) |
 | `students` | ученик | `group_id`, `last_name`, `first_name`, `middle_name`, `full_name`, `name_key`, `study_mode` (`class` очно или онлайн), `archived`. Доб.: `pin` (код ученика, 6 цифр), `phone`, `birth_date`, `parent_name`, `parent_phone`, `enrolled_at` (из анкеты), `report_token` (секрет личной ссылки), `visit_day`, `visit_streak` (дни подряд в кабинете), `care_note`, `care_until`, `care_at` («нужно внимание»), `goal`, `goal_kind`, `house_stage` (цель и её картинка), `rating_out` (отказ от рейтинга), `aim`, `chose`, `chose_note` (зачем пришёл), `left_*` и `exit_*` (почему ушёл: со слов учителя и самого ученика), `joined_at` (с какого момента в текущей группе) |
 | `student_devices` | устройство, на котором ученик один раз ввёл свой код | ключ `(student_id, device)`, `group_id`, `last_seen` |
 | `student_moves` | переход ученика между группами | `from_group`, `to_group`, `from_since`, `at` |

@@ -22,6 +22,7 @@
 .gl-t small i{flex:none;width:8px;height:8px;border-radius:2px;background:var(--c)}
 .gl-t h3{margin:3px 0 0;font-size:16px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .glive{color:var(--t-brand-text,var(--lime));font-weight:600;margin-left:2px}
+.gat{color:var(--text)} /* время пары сегодня: объясняет яркую кнопку у ближайшей пары (docs/UX.md §5з45) */
 .groups .acts{grid-column:3;display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
 .groups .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:11px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-weight:700;font-size:13px;text-decoration:none;cursor:pointer;white-space:nowrap;font-family:inherit}
 .groups .btn:hover{background:var(--hover)}
