@@ -31,7 +31,7 @@ export function slots(schedule, now, changes = []) {
   return out.sort((a, b) => a - b);
 }
 
-const lessonPage = (g, id, tab) => '/teacher/#/l/' + id + '?g=' + g.id + (tab ? '&tab=' + tab : '');
+const lessonPage = (g, id, tab) => '/teacher/l/' + id + '?g=' + g.id + (tab ? '&tab=' + tab : '');
 const roomOf = (rooms, g, id) => (rooms[id] || []).find((r) => r.group === g.id);
 
 export function pickNow(groups, rooms = {}, now = Date.now()) {
@@ -59,8 +59,8 @@ export function pickNow(groups, rooms = {}, now = Date.now()) {
   if (care.length) {
     const n = care.reduce((s, g) => s + g.attention, 0);
     return { kind: 'care', title: 'Нужно внимание: ' + n + ' ' + plural(n, 'ученик', 'ученика', 'учеников'),
-      sub: care.map((g) => g.title + ' — ' + g.attention).join(' · '), label: 'Написать ученикам', href: '/teacher/#/groups/' + care[0].id + '?tab=care',
-      groups: care.map((g) => ({ title: g.title, n: g.attention, href: '/teacher/#/groups/' + g.id + '?tab=care' })) }; // 22.11: каждая группа — ссылкой
+      sub: care.map((g) => g.title + ' — ' + g.attention).join(' · '), label: 'Написать ученикам', href: '/teacher/groups/' + care[0].id + '?tab=care',
+      groups: care.map((g) => ({ title: g.title, n: g.attention, href: '/teacher/groups/' + g.id + '?tab=care' })) }; // 22.11: каждая группа — ссылкой
   }
   // 4. следующий урок по расписанию — подготовиться
   const next = gs.flatMap((g) => slots(g.schedule, now, g.changes).filter((t) => t > now).map((t) => ({ g, t }))).filter(({ g }) => g.current?.length).sort((a, b) => a.t - b.t)[0];
@@ -70,7 +70,7 @@ export function pickNow(groups, rooms = {}, now = Date.now()) {
   }
   // 5. без расписания кабинет не знает, когда урок
   const noSched = gs.find((g) => !(g.schedule || []).length) || groups.find((g) => !g.set);
-  if (noSched) return { kind: 'setup', title: 'Укажите расписание группы «' + noSched.title + '»', sub: 'Тогда здесь в нужный момент появится «▶ Начать урок»', label: 'Задать расписание', href: '/teacher/#/groups/' + noSched.id + '?tab=settings' };
+  if (noSched) return { kind: 'setup', title: 'Укажите расписание группы «' + noSched.title + '»', sub: 'Тогда здесь в нужный момент появится «▶ Начать урок»', label: 'Задать расписание', href: '/teacher/groups/' + noSched.id + '?tab=settings' };
   return { kind: 'none', title: 'Всё сделано', sub: 'Групп с уроками впереди нет', label: '' };
 }
 
@@ -94,9 +94,9 @@ export function todayPairs(groups, now = Date.now()) {
     for (const t of slots(g.schedule, now, g.changes).filter((x) => sameDay(x, now))) {
       // занятие — этой пары, если началось не раньше чем за час до неё и до её конца (пара — 90 минут)
       if (m && !used && m.startedAt >= t - 60 * MIN && m.startedAt <= t + 90 * MIN) { used = true; out.push(pairOf(g, t, m)); continue; }
-      if (t + 90 * MIN <= now) out.push({ at: t, gid: g.id, group: g.title, lesson: '', state: 'missed', href: '/teacher/#/groups/' + g.id });
+      if (t + 90 * MIN <= now) out.push({ at: t, gid: g.id, group: g.title, lesson: '', state: 'missed', href: '/teacher/groups/' + g.id });
       else out.push({ at: t, gid: g.id, group: g.title, lesson: c ? c.name + '. ' + c.title : '', state: now >= t ? 'due' : 'later',
-        href: c ? lessonPage(g, c.id, now >= t ? 'lesson' : 'prep') : '/teacher/#/groups/' + g.id + '?tab=settings' });
+        href: c ? lessonPage(g, c.id, now >= t ? 'lesson' : 'prep') : '/teacher/groups/' + g.id + '?tab=settings' });
     }
     if (m && !used) out.push(pairOf(g, m.startedAt, m));
   }

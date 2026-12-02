@@ -47,7 +47,7 @@ test('дела: «Добавьте запись урока» после урок
     const rec = (await mine()).find((x) => x.kind === 'record');
     assert.ok(rec, 'дело есть');
     assert.match(rec.text, /^Добавьте запись урока: JavaScript #14/);
-    assert.equal(rec.href, `/teacher/#/l/js/14?g=${g.id}&tab=after`);
+    assert.equal(rec.href, `/teacher/l/js/14?g=${g.id}&tab=after`);
     const order = (await mine()).map((x) => x.kind);
     assert.ok(order.indexOf('record') < order.indexOf('care') || !order.includes('care'), 'после «саппорту», перед «вниманием»');
     await call('POST', `/api/teacher/groups/${g.id}/lessons/js/14/recording`, { none: true });

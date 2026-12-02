@@ -67,14 +67,14 @@
       "src": "^/quiz/teacher/?$",
       "status": 301,
       "headers": {
-        "Location": "/teacher/#/lessons"
+        "Location": "/teacher/lessons"
       }
     },
     {
       "src": "^/exam/teacher/?$",
       "status": 301,
       "headers": {
-        "Location": "/teacher/#/exams"
+        "Location": "/teacher/exams"
       }
     },
     {
@@ -90,6 +90,10 @@
       "headers": {
         "Location": "/teacher/"
       }
+    },
+    {
+      "src": "^/(me|teacher|manager)/[^.]+$",
+      "dest": "/$1/index.html"
     },
     {
       "src": "^/.*$",

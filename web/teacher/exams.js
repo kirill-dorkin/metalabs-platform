@@ -131,7 +131,7 @@ function renderTab(s, data) {
   if (sessionTab === 'monitor') {
     renderMonitor(host, s, data);
     refreshTimer = setInterval(async () => {
-      if (document.hidden || !location.hash.startsWith(`#/exams/s/${s.id}`) || sessionTab !== 'monitor') return;
+      if (document.hidden || !location.pathname.includes(`/exams/s/${s.id}`) || sessionTab !== 'monitor') return;
       try { const d = await api(`/api/teacher/sessions/${s.id}`); serverOffset = d.serverNow - Date.now(); renderMonitor(host, d.session, d); } catch (e) { if (e.status === 401) location.reload(); }
     }, 4000);
   } else if (sessionTab === 'analytics') renderAnalytics(host, s);

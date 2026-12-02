@@ -48,7 +48,7 @@ async function renderList() {
   let groups, all, rowsData;
   try { [groups, all, rowsData] = await Promise.all([api('/api/teacher/groups'), api('/api/teacher/groups?archived=1'), GR.loadGroups()]); } catch (e) { return fail(e); }
   const archived = all.filter((g) => g.archived);
-  const showArch = location.hash.includes('archived');
+  const showArch = location.search.includes('archived');
   const list = showArch ? archived : groups;
   const modes = (g) => {
     const online = g.students.filter((s) => s.mode === 'online').length;
@@ -343,7 +343,7 @@ async function loadNow(g) {
     if (inPage[x.kind]) return `<a class="${c}" href="#" data-gtab-link="${inPage[x.kind]}">${esc(x.label)}</a>`;
     return `<a class="${c}" href="${esc(x.href)}"${x.blank ? ' target="_blank" rel="noopener"' : ''}>${esc(x.label)}</a>`;
   };
-  const own = (t) => String(t || '').split(' · ' + g.title).join('').split(g.title + ' · ').join('').split(g.title + ', ').join('').split(' · ' + g.title).join('').split(g.title).join('').replace(/:\s*,\s*/, ': ').replace(/^[\s·,]+|[\s·,]+$/g, '');
+  const own = (t) => String(t || '').split(' группы «' + g.title + '»').join('').split(' · ' + g.title).join('').split(g.title + ' · ').join('').split(g.title + ', ').join('').split(' · ' + g.title).join('').split(g.title).join('').replace(/:\s*,\s*/, ': ').replace(/^[\s·,]+|[\s·,]+$/g, '');
   const row = $('#gNow .gb-row[data-k=now]');
   let x = null;
   if (n && n.kind !== 'none') x = { text: own(n.title), sub: own(n.sub), btn: btn(n, true), calm: n.kind === 'prep' };

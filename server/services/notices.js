@@ -36,7 +36,7 @@ async function sync(db, now) {
     .map((r) => ({ id: r.id, group: r.title, groupId: r.group_id, lesson: r.lesson_id, startedAt: Number(r.started_at), slot: scheduledStart(sched(r.schedule), Number(r.started_at)) }));
   const add = (id, kind, title, text, href, at) => db.run('INSERT INTO notices (id, kind, title, text, href, at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING', [id, kind, title, text, href, at]);
   for (const { cur, prev } of lateTwice(lessons)) {
-    await add('late:' + cur.id, 'late', 'Опоздание на урок 2 раза подряд', line(cur) + '. До этого — ' + line(prev) + '.', `/teacher/#/l/${cur.lesson}?g=${cur.groupId}`, cur.startedAt);
+    await add('late:' + cur.id, 'late', 'Опоздание на урок 2 раза подряд', line(cur) + '. До этого — ' + line(prev) + '.', `/teacher/l/${cur.lesson}?g=${cur.groupId}`, cur.startedAt);
   }
   for (const u of UPDATES) if (u.at <= now) await add('update:' + u.id, 'update', u.title, u.text, null, u.at);
 }

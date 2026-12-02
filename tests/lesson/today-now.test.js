@@ -22,7 +22,7 @@ test('урок идёт — «Вернуться к уроку» в трансл
 
 test('пара через 30 минут — «▶ Начать урок»; ссылки группы нет — на страницу урока этой группы', () => {
   const r = pickNow([g()], {}, now);
-  assert.equal(r.kind, 'soon'); assert.equal(r.label, '▶ Начать урок'); assert.equal(r.href, '/teacher/#/l/js/14?g=g15'); assert.match(r.sub, /через 30 мин/);
+  assert.equal(r.kind, 'soon'); assert.equal(r.label, '▶ Начать урок'); assert.equal(r.href, '/teacher/l/js/14?g=g15'); assert.match(r.sub, /через 30 мин/);
   assert.equal(pickNow([g()], { 'js/14': [{ group: 'g15', code: 'XYZ' }] }, now).href, '/js/14/?live=XYZ');
 });
 
@@ -45,14 +45,14 @@ test('урок уже был сегодня — «Начать урок» бол
 test('нечего срочного — кому написать, потом «Подготовиться к уроку»', () => {
   const day = at(12);
   const r = pickNow([g({ attention: 2 }), g({ id: 'g16', title: 'Группа 16', attention: 3 })], {}, day);
-  assert.equal(r.kind, 'care'); assert.match(r.title, /5 учеников/); assert.equal(r.href, '/teacher/#/groups/g16?tab=care');
+  assert.equal(r.kind, 'care'); assert.match(r.title, /5 учеников/); assert.equal(r.href, '/teacher/groups/g16?tab=care');
   const p = pickNow([g()], {}, day);
-  assert.equal(p.kind, 'prep'); assert.match(p.sub, /сегодня в 19:00/); assert.equal(p.href, '/teacher/#/l/js/14?g=g15&tab=prep');
+  assert.equal(p.kind, 'prep'); assert.match(p.sub, /сегодня в 19:00/); assert.equal(p.href, '/teacher/l/js/14?g=g15&tab=prep');
 });
 
 test('у группы нет расписания — «Задать расписание» в её настройках', () => {
   const r = pickNow([g({ schedule: [] })], {}, now);
-  assert.equal(r.kind, 'setup'); assert.equal(r.href, '/teacher/#/groups/g15?tab=settings');
+  assert.equal(r.kind, 'setup'); assert.equal(r.href, '/teacher/groups/g15?tab=settings');
 });
 
 // 21.11 «Пары сегодня» (docs/UX.md §5е): пары по расписанию и занятия сегодня — по времени, у каждой состояние и куда ведёт
@@ -64,11 +64,11 @@ test('пары сегодня: прошла (были N из M), идёт, на�
   const p = todayPairs([g17, g15, g16], at(18, 40));
   assert.deepEqual(p.map((x) => [x.group, x.state]), [['Группа 17', 'done'], ['Группа 15', 'next'], ['Группа 16', 'later']]);
   assert.equal(p[0].lesson, 'JavaScript #12. Методы массивов'); assert.equal(p[0].here, 21); assert.equal(p[0].expected, 24);
-  assert.equal(p[0].href, '/teacher/#/l/js/12?g=g17&tab=lesson', 'прошла — к посещаемости этого урока');
-  assert.equal(p[1].href, '/teacher/#/l/js/14?g=g15&tab=prep', 'следующая — подготовка');
+  assert.equal(p[0].href, '/teacher/l/js/12?g=g17&tab=lesson', 'прошла — к посещаемости этого урока');
+  assert.equal(p[1].href, '/teacher/l/js/14?g=g15&tab=prep', 'следующая — подготовка');
   // 19:10 — пара 15 группы началась, трансляции нет: «началась», строка ведёт к уроку
   assert.equal(todayPairs([g15], at(19, 10))[0].state, 'due');
-  assert.equal(todayPairs([g15], at(19, 10))[0].href, '/teacher/#/l/js/14?g=g15&tab=lesson');
+  assert.equal(todayPairs([g15], at(19, 10))[0].href, '/teacher/l/js/14?g=g15&tab=lesson');
   // 21:00 — пара прошла без трансляции
   assert.equal(todayPairs([g15], at(21))[0].state, 'missed');
   // урок идёт

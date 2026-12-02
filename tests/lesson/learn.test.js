@@ -378,8 +378,8 @@ test('презентация урока, собранная движком: пр
     assert.deepEqual([[...cont.cover.skills].map((x) => x[0]).join(), /Продолжение темы/.test(cont.plan.why[0])], ['Табуляция', true]);
     // 25.11 явная кнопка перехода к тесту и код для камеры (Кирилл: «тест надо, чтобы прям явная кнопка для перехода на него была»)
     const [test, practice] = [...start.slides].filter((s) => s.go && s.minutes);
-    assert.deepEqual([[...test.go], test.type, /^<svg/.test(test.qr)], [['Открыть тест урока', '/me/#/train/start/01'], 'task', true], 'слайд «Тест»: кнопка и код ведут в режим урока в кабинете ученика');
-    assert.deepEqual([[...practice.go], /^<svg/.test(practice.qr), practice.minutes], [['Открыть тренажёр', '/me/#/train/start/01'], true, 38]);
+    assert.deepEqual([[...test.go], test.type, /^<svg/.test(test.qr)], [['Открыть тест урока', '/me/train/start/01'], 'task', true], 'слайд «Тест»: кнопка и код ведут в режим урока в кабинете ученика');
+    assert.deepEqual([[...practice.go], /^<svg/.test(practice.qr), practice.minutes], [['Открыть тренажёр', '/me/train/start/01'], true, 38]);
     assert.deepEqual([...[...html.slides].find((s) => s.tag === 'тест').go], ['Открыть тест урока', '/quiz/?lesson=html/01'], 'у урока на старой презентации кнопка ведёт на его тест');
     const two = (await run('start/02')).LESSON, desk = [...two.slides].find((s) => s.title === 'По шагам: рабочее место'); // рабочее место ставят на втором занятии первой недели
     assert.deepEqual([[...two.cover.skills].map((x) => x[0]).join(), two.slides[1].tag, two.slides[1].section], ['Редактор кода,IDE,Каркас: html, head и body,Что лежит в head', 'Вспомнить', 'Вложенность'], 'ознакомительная неделя: занятие начинается с повторения основы');

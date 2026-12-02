@@ -1,7 +1,7 @@
 // Тренажёр и навыки ученика (docs/ENGINE-TZ.md, разделы 7 и 11; данные: docs/ENGINE-API.md).
 // Экран ничего не считает: что показать, верен ли ответ, какой уровень у навыка и что дальше, присылает движок (engine/kit)
 // через сервер. Здесь только показ и нажатия. Одно упражнение на экране, одна яркая кнопка: «Проверить», потом «Дальше».
-import { esc, highlight, detectLang, waiting } from '/app/core.js';
+import { esc, highlight, detectLang, waiting, here } from '/app/core.js';
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const date = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
@@ -50,11 +50,12 @@ let row = 0;        // выбранная строка в упражнении �
 let busy = false, fail = '';
 // Режим урока (адрес #/train/start/01, кнопка и код для камеры на слайдах «Тест» и «Практика»): тест урока, после него
 // практика урока. Что сейчас идёт, решает сервер (D.lesson.stage). Между тестом и практикой итог теста: на уроке здесь перерыв.
-const lessonOf = () => (location.hash.match(/^#\/train\/([a-z]+\/\d{2})$/) || [])[1] || '';
+const H = () => '#/' + here(); // раздел кабинета, как раньше после «#»: адрес теперь /me/train/… (03.12)
+const lessonOf = () => (H().match(/^#\/train\/([a-z]+\/\d{2})$/) || [])[1] || '';
 // Режим подготовки к тестированию (адрес #/train/testing; 28.11, SPEC.md §7.26): вопросы, из которых собирается тестирование
 // Батлы (30.11, SPEC.md §7.28): список #/train/battles и игра #/train/battle/<id> — то же окно упражнения, ответы идут в батл
-const battleOf = () => (location.hash.match(/^#\/train\/battle\/([\w-]{6,40})$/) || [])[1] || '';
-const modeOf = () => lessonOf() || (location.hash === '#/train/testing' ? 'testing' : location.hash === '#/train/battles' ? 'battles' : battleOf() ? 'battle:' + battleOf() : '');
+const battleOf = () => (H().match(/^#\/train\/battle\/([\w-]{6,40})$/) || [])[1] || '';
+const modeOf = () => lessonOf() || (H() === '#/train/testing' ? 'testing' : H() === '#/train/battles' ? 'battles' : battleOf() ? 'battle:' + battleOf() : '');
 let BH = null;      // экран «Батлы» с сервера
 let mode = '';      // урок, для которого загружен экран, или 'testing'; пусто: обычная тренировка
 let gate = false;   // тест урока только что сдан: показываем его итог, практика начнётся по кнопке

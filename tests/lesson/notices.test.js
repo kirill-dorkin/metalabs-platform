@@ -38,7 +38,7 @@ test('колокольчик: опоздания и обновление при�
     const late = n.items.filter((x) => x.kind === 'late');
     assert.equal(late.length, 1, 'одно уведомление об опоздании');
     assert.match(late[0].text, /Опоздания-15/); assert.match(late[0].text, new RegExp('вместо ' + hhmm(base)));
-    assert.equal(late[0].href, `/teacher/#/l/js/13?g=${g.id}`);
+    assert.equal(late[0].href, `/teacher/l/js/13?g=${g.id}`);
     assert.ok(n.items.some((x) => x.kind === 'update'), 'обновление платформы');
     assert.equal(n.unread, n.items.length, 'всё новое — непрочитано');
     n = await get();

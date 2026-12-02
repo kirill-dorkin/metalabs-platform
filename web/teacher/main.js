@@ -8,7 +8,7 @@
 //   #/program/tree  «Дерево навыков» (tree.js): раздел → урок → навык, на чём навык стоит и что открывает
 //   #/  «Сегодня»       #/program  «Программа курса» (home.js; с 21.11 — разделы кабинета: меню и верхняя панель не перезагружаются)
 // Старые адреса (/ и /?view=program у преподавателя, #/lessons, #/bank/lessons) ведут на новые; #/schedule (вкладка «Расписание» убрана 21.11) — на «Сегодня».
-import { $, $$, api, esc } from '/app/core.js';
+import { $, $$, api, esc, cleanUrls, here } from '/app/core.js';
 import * as lessons from './lessons.js';
 import * as lessonPage from './lesson.js';
 import * as groups from './groups.js';
@@ -51,7 +51,7 @@ async function route() {
     if (my === seq) {
       document.body.classList.remove('routing');
       // проявление — только при смене страницы (раздел и объект), не при смене вкладки внутри неё
-      const key = (location.hash || '#/').split('?')[0];
+      const key = location.pathname;
       if (key !== shown) { app.querySelector('main')?.classList.add('page-in'); shown = key; }
     }
   }
@@ -61,7 +61,7 @@ async function routeInner() {
   exams.stop();
   lessonPage.stop();
   app.onclick = null; app.onsubmit = null; // обработчики прошлой страницы не должны срабатывать на новой
-  const [path, qs = ''] = (location.hash || '#/').slice(2).split('?');
+  const path = here(), qs = location.search.slice(1); // раздел в пути адреса (с 03.12, web/app/core.js cleanUrls)
   const [section, ...rest] = path.split('/').filter(Boolean);
   const query = new URLSearchParams(qs);
   // старые адреса
@@ -105,7 +105,7 @@ async function start() {
   if (!me.teacher) return renderLogin(me);
   // менеджер — только на /manager/, остальные — на /teacher/ (старые ссылки и закладки ведут куда надо)
   const home = me.user?.role === 'manager' ? '/manager/' : '/teacher/';
-  if (location.pathname !== home) return location.replace(home + location.search + location.hash);
+  if (!location.pathname.startsWith(home)) return location.replace(home + location.pathname.replace(/^\/(teacher|manager)\/?/, '') + location.search + location.hash);
   warn = me.derivedSecret && me.deployed
     ? '<div class="callout orange" style="margin-bottom:16px">На сервере не задан <b>SESSION_SECRET</b> — вход работает, но ключ входа выводится из пароля. Добавьте в Vercel переменную <code>SESSION_SECRET</code> (случайная строка от 32 символов) и сделайте новую выкладку.</div>'
     : '';
@@ -113,7 +113,7 @@ async function start() {
   if (!ready) {
     window.MLU = me.user; // кто вошёл: роль решает, что видно (docs/TZ.md §1)
     mountShell($('#hdr'), '', { role: me.user?.role });
-    window.addEventListener('hashchange', route);
+    cleanUrls(route); // адреса без «#»: /teacher/groups/7; старые с «#/» переписываются
     ready = true;
   }
   route();

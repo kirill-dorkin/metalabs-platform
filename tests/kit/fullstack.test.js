@@ -226,11 +226,11 @@ test('презентация первого урока собрана из на�
   assert.deepEqual([test.big, test.list.length], [true, 0], '26.11: у теста большой код для камеры, инструкции текстом нет');
   assert.ok(!slides.some((s) => s.type === 'rest'), '26.11: слайда «Перерыв» нет');
   // 25.11 (Кирилл: «тест надо, чтобы прям явная кнопка для перехода на него была»): у слайда теста и практики кнопка перехода
-  assert.deepEqual([test.tag, test.go], ['тест', ['Открыть тест урока', '/me/#/train/start/01']]);
+  assert.deepEqual([test.tag, test.go], ['тест', ['Открыть тест урока', '/me/train/start/01']]);
   assert.equal(practice.minutes, Math.round(d.plan.timeline.parts[3].minutes), 'практика занимает всё время практики: на ознакомительном занятии это 37,5 минуты, на слайде округлено');
-  assert.deepEqual(practice.go, ['Открыть тренажёр', '/me/#/train/start/01']);
+  assert.deepEqual(practice.go, ['Открыть тренажёр', '/me/train/start/01']);
   assert.deepEqual(practice.list, ['Что не получилось в тесте: ещё по одному вопросу с объяснением', 'Собрать код из кусочков, вставить пропуски, расставить отступы: 13'], '26.11 (Кирилл: «на первом занятии не нужно было писать практику»): код на первом занятии не пишут, только собирают');
-  assert.ok(!practice.steps && !home.minutes && home.go[1] === '/me/#/train', 'практика без шагов по одному; у домашнего нет таймера');
+  assert.ok(!practice.steps && !home.minutes && home.go[1] === '/me/train', 'практика без шагов по одному; у домашнего нет таймера');
   assert.ok(!/VS Code|редактор|meta/i.test(JSON.stringify([test, practice, home])), 'в первом уроке нет работы в редакторе и каркаса документа');
   for (const s of slides) for (const k of ['skills', 'role', 'must']) assert.ok(!(k in s), 'поля движка в слайд не идут');
 });

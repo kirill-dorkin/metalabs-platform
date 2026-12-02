@@ -73,7 +73,7 @@ export const TOURS = {
   ],
 };
 
-// подсказки страницы кабинета по адресу (#/groups, #/groups/<id>, #/l/…, #/exams)
+// подсказки страницы кабинета по адресу (/teacher/groups, /teacher/groups/<id>, /teacher/l/…, /teacher/exams)
 export function pageTour(section, rest = []) {
   const key = window.MLU?.role === 'manager' ? null : !section ? 'home' : section === 'program' ? (rest[0] === 'tree' ? 'tree' : rest[0] === 'l' || rest[0] === 'review' ? null : 'program') : section === 'groups' ? (rest[0] ? 'group' : 'groups') : section === 'l' ? 'lesson' : section === 'exams' && !rest.length ? 'exams' : null;
   // 02.12 (Кирилл: «чтобы не нужны были пояснения»): в кабинете подсказки сами не всплывают; их показывает «?» в шапке

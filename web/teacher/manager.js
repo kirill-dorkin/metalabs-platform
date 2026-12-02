@@ -58,7 +58,7 @@ export async function renderPeople(query) {
       : '<p class="mg-none">Никого не нашли. Проверьте букву или наберите цифры телефона.</p>';
   };
   input.addEventListener('input', draw);
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = out.querySelector('a.mg-name'); if (a) location.hash = a.getAttribute('href'); } });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = out.querySelector('a.mg-name'); if (a) a.click(); } }); // переход как по самой ссылке: кабинет откроет карточку без перезагрузки (web/app/core.js cleanUrls)
   draw();
   if (matchMedia('(pointer: fine)').matches) input.focus();
 }

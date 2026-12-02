@@ -147,6 +147,6 @@ function close() {
   document.body.classList.remove('tour-on');
 }
 // уходим со страницы (другой раздел кабинета) — подсказки прошлой страницы не нужны
-addEventListener('hashchange', () => { clearTimeout(autoTimer); close(); current = null; document.querySelectorAll('[data-help]').forEach((b) => { b.hidden = true; }); });
+addEventListener('routechange', () => { clearTimeout(autoTimer); close(); current = null; document.querySelectorAll('[data-help]').forEach((b) => { b.hidden = true; }); });
 
 window.mlTour = { set: setTour, show: showTour, close: closeTour };

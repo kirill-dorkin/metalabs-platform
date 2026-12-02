@@ -7,7 +7,7 @@ import { todayPairs } from '/app/today.js';
 const e = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pl = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
 const short = (x) => x.title.replace(/\..*$/, '');
-export const testLine = (x) => '<a href="/teacher/#/l/' + e(x.lessonId) + '">' + e(short(x)) + '</a>: прошли <b>' + x.students + '</b>' + (x.avgBest !== null ? ', в среднем <b>' + x.avgBest + '%</b>' : '') + (x.active ? ' · проходят сейчас: ' + x.active : '');
+export const testLine = (x) => '<a href="/teacher/l/' + e(x.lessonId) + '">' + e(short(x)) + '</a>: прошли <b>' + x.students + '</b>' + (x.avgBest !== null ? ', в среднем <b>' + x.avgBest + '%</b>' : '') + (x.active ? ' · проходят сейчас: ' + x.active : '');
 const get = (url) => fetch(url, { cache: 'no-store', credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
 
 // группы, сегодняшние тесты и ссылки групп на их следующие уроки (идёт ли урок, есть ли ссылка)
@@ -34,7 +34,7 @@ export function groupRows(list, rooms, tests) {
   const when = new Map([...pairs].reverse().filter((p) => p.state === 'next' || p.state === 'later' || p.state === 'due').map((p) => [p.gid, p]));
   const hm = (ms) => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   const rows = list.map((g) => {
-    const open = '<a class="grow-link" href="/teacher/#/groups/' + e(g.id) + '" aria-label="Открыть ' + e(g.title) + '"></a>';
+    const open = '<a class="grow-link" href="/teacher/groups/' + e(g.id) + '" aria-label="Открыть ' + e(g.title) + '"></a>';
     const block = (g.blocks || []).find((b) => !b.complete);
     const has = g.presence !== null && g.presence !== undefined;
     // сведения под названием — кусками без переноса внутри куска; присутствие стоит здесь, пока у него нет своей колонки (обычное окно, телефон)
@@ -43,15 +43,15 @@ export function groupRows(list, rooms, tests) {
     const name = '<div class="g-name"><b>' + e(g.title) + '</b><span>' + facts + '</span></div>';
     // «Нужно внимание:» словами видно там, где нет шапки колонок
     const stats = '<div class="g-stats"><span class="g-pres' + (has ? '' : ' none') + '">' + (has ? g.presence + '%' : '—') + '</span>'
-      + (g.attention ? '<a class="gcare" href="/teacher/#/groups/' + e(g.id) + '?tab=care&box=careCard"><i class="k">Нужно внимание: </i>' + g.attention + ' →</a>' : '<span class="g-care none">—</span>') + '</div>';
-    if (!g.set) return '<div class="grow">' + open + name + '<div class="gwarn">Место в программе не задано — уроки этой группе пока не вести. <a href="/teacher/#/groups/' + e(g.id) + '?tab=settings">Указать →</a></div>' + stats + '</div>';
+      + (g.attention ? '<a class="gcare" href="/teacher/groups/' + e(g.id) + '?tab=care&box=careCard"><i class="k">Нужно внимание: </i>' + g.attention + ' →</a>' : '<span class="g-care none">—</span>') + '</div>';
+    if (!g.set) return '<div class="grow">' + open + name + '<div class="gwarn">Место в программе не задано — уроки этой группе пока не вести. <a href="/teacher/groups/' + e(g.id) + '?tab=settings">Указать →</a></div>' + stats + '</div>';
     // тест урока стоит у той группы, чьи ученики его сегодня проходили (числа по группам считает сервер: lesson.overview)
     const mine = tests.filter((x) => x.groups && x.groups[g.id]).map((x) => ({ ...x, ...x.groups[g.id] }));
     mine.forEach((x) => used.add(x.lessonId));
     const cls = 'btn sm' + (hot.has(g.id) ? ' main' : '');
     // кнопка урока — по состоянию: урок идёт → «Вернуться к уроку», иначе «▶ Начать урок» (ссылка группы есть — сразу презентация, нет — страница урока, там её создать); переходы — ссылками «→» (docs/UX.md, К3)
     const lessons = (g.current || []).map((c, k) => {
-      const r = (rooms[c.id] || []).find((x) => x.group === g.id), page = '/teacher/#/l/' + e(c.id) + '?g=' + e(g.id);
+      const r = (rooms[c.id] || []).find((x) => x.group === g.id), page = '/teacher/l/' + e(c.id) + '?g=' + e(g.id);
       const on = r && (r.mode === 'live' || r.mode === 'free'), url = r ? '/' + e(c.id) + '/?live=' + e(r.code) : '';
       const main = on ? '<a class="' + cls + '" href="' + url + '" target="_blank" rel="noopener">Вернуться к уроку</a>'
         : r ? '<a class="' + cls + '" href="' + url + '" target="_blank" rel="noopener">▶ Начать урок</a>'

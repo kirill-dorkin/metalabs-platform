@@ -244,8 +244,8 @@ async function testingView(c, answers, now, more = false) {
 
 // ───────── ученик
 // Тренировка: что сделать сегодня, сколько навыков подтверждено, дни подряд, ачивки, рейтинг недели
-// lesson: режим урока (адрес /me/#/train/start/01): тест этого урока, после него практика этого урока
-// testing: режим подготовки к ближайшему тестированию (адрес /me/#/train/testing)
+// lesson: режим урока (адрес /me/train/start/01): тест этого урока, после него практика этого урока
+// testing: режим подготовки к ближайшему тестированию (адрес /me/train/testing)
 export async function home(token, { extra = false, lesson = '', testing = false } = {}, now = Date.now()) {
   const c = await ctx(token, now);
   const answers = own(c, (await answersOf([c.st.id])).get(c.st.id));

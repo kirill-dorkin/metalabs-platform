@@ -9,6 +9,50 @@ export function esc(s) {
 // Ожидание ответа сервера (web/app/wait.css, docs/UX.md §5з47): знак компании «дышит», рядом что грузится. small: строкой в карточке
 export const waiting = (text = 'Загружаю…', small = false) => `<p class="ml-wait${small ? ' ml-wait-s' : ''}" role="status"><img src="/app/logo.svg" alt="" width="32" height="34">${esc(text)}</p>`;
 
+// ───────── Адреса кабинетов без «#» (03.12, Кирилл: «/#/ из адреса зачем?» → «убирай»; docs/UX.md §5з50).
+// Раздел кабинета стоит в пути: /me/train/typing, /teacher/groups/7?tab=care. Страница одна (сервер отдаёт index.html кабинета
+// на любой такой адрес: vercel.json, server/app.js), переходы внутри меняют адрес без перезагрузки (history.pushState).
+// В разметке ссылки на разделы по-прежнему пишутся «#/раздел»: cleanUrls сам делает из них обычные адреса, а смену «#»
+// из кода (location.hash = '#/…') и старые ссылки с «#/» (WhatsApp, закладки, уведомления) переписывает в чистый адрес.
+export const BASE = typeof location === 'undefined' ? '/' : (location.pathname.match(/^\/(me|teacher|manager)\//) || ['/'])[0]; // в тестах на Node адреса нет
+// раздел без начала адреса: «groups/7» (то, что раньше стояло после «#/», без ?…)
+export const here = () => decodeURI(location.pathname.slice(BASE.length));
+// «#/x?y», «/teacher/#/x?y» или «/teacher/x?y» → «/teacher/x?y»; чужой адрес, файл или ссылка с другим началом → null
+export function cleanHref(href) {
+  const raw = String(href || '');
+  const u = new URL(raw.startsWith('#/') ? BASE + raw : raw, location.href);
+  if (u.origin !== location.origin || !u.pathname.startsWith(BASE) || /\.[a-z0-9]+$/i.test(u.pathname)) return null;
+  if (u.hash.startsWith('#/')) { const [p, q] = u.hash.slice(2).split('?'); return BASE + p + (q ? '?' + q : ''); }
+  return u.pathname + u.search + u.hash;
+}
+// keep: сохранять ?… страницы при переходе (кабинет ученика: в адресе бывает ключ ?k= у браузера без памяти и ?look=1)
+export function cleanUrls(onRoute, { keep = false } = {}) {
+  const fresh = (to) => (keep && !to.includes('?') ? to + location.search : to);
+  const changed = () => { dispatchEvent(new Event('routechange')); onRoute(); };
+  // старая ссылка «/me/?k=…#/train»: раздел в путь, ?… страницы остаётся
+  if (location.hash.startsWith('#/')) { const [p, q] = location.hash.slice(2).split('?'); history.replaceState(history.state, '', BASE + p + (q ? '?' + q : location.search)); }
+  addEventListener('popstate', () => { if (!location.hash.startsWith('#/')) changed(); }); // смена «#» даёт и popstate, и hashchange: раздел один раз, в hashchange
+  addEventListener('hashchange', () => { // код сменил «#» (location.hash = '#/x'): адрес в чистый вид, раздел заново
+    if (!location.hash.startsWith('#/')) return;
+    history.replaceState(history.state, '', fresh(cleanHref(location.hash)));
+    changed();
+  });
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+    const to = cleanHref(a.getAttribute('href'));
+    if (!to) return;
+    e.preventDefault();
+    if (fresh(to) !== location.pathname + location.search) history.pushState(null, '', fresh(to));
+    changed();
+  });
+  // «#/x» в разметке → обычный адрес: при наведении и «Копировать ссылку» видно чистый адрес, новая вкладка открывает тот же раздел
+  const one = (a) => { const to = cleanHref(a.getAttribute('href')); if (to) a.setAttribute('href', to); };
+  const fix = (root) => { if (root.matches?.('a[href^="#/"]')) one(root); root.querySelectorAll?.('a[href^="#/"]').forEach(one); };
+  fix(document);
+  new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach(fix))).observe(document.body, { childList: true, subtree: true });
+}
+
 export async function api(path, { method = 'GET', body, token, keepalive } = {}) {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';

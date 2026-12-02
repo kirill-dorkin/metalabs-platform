@@ -33,7 +33,7 @@ const STEP = {
   home: ['дома', 'К следующему уроку.'],
 };
 // Адрес режима урока в кабинете ученика: сначала тест урока, после него практика по навыкам урока (server/services/learn.js)
-const trainUrl = (lessonId) => '/me/#/train/' + lessonId;
+const trainUrl = (lessonId) => '/me/train/' + lessonId;
 // практика урока в тренажёре: набор упражнений, где код собирают и пишут (engine/kit/queue.js, lessonPractice)
 const LADDER = [['build', 'Собрать код из кусочков, вставить пропуски, расставить отступы'], ['write', 'Написать код самому']];
 // Задание практики нового стандарта: шаги списком, справа кнопка перехода, «готово, когда» и таймер. У задания с подсказками шаги идут по одному.
@@ -51,7 +51,7 @@ function taskSlide(pack, lesson, t, skip = new Set()) {
   if (pack.tools?.[t.tool]?.kind !== 'trainer') {
     return { ...base, list: steps.length ? steps : [t.title], ...(links.some(Boolean) ? { links } : {}), ...(t.check ? { check: t.check } : {}), ...(t.link ? { go: t.link } : {}), ...(t.step === 'guided' && steps.length > 1 ? { steps: steps.length } : {}) };
   }
-  if (t.step === 'home') return { ...base, lead: free ? base.lead : 'Навык считается подтверждённым, когда ответили верно сами и с первой попытки.', list: [`Тренажёр в кабинете: ${pack.daily.minutes} минут в день`, 'Упражнения по навыкам урока приходят сами, по порядку'], go: ['Открыть тренажёр', '/me/#/train'] };
+  if (t.step === 'home') return { ...base, lead: free ? base.lead : 'Навык считается подтверждённым, когда ответили верно сами и с первой попытки.', list: [`Тренажёр в кабинете: ${pack.daily.minutes} минут в день`, 'Упражнения по навыкам урока приходят сами, по порядку'], go: ['Открыть тренажёр', '/me/train'] };
   const mine = new Set((t.skills?.length ? t.skills : lesson.skills).filter((id) => !skip.has(id))); // без навыков, которые сегодня не объяснили
   const items = lesson.items.map((id) => pack.items[id]).filter((it) => mine.has(it.skill));
   return { ...base, lead: 'Каждый сам, на телефоне. Ошиблись: прочитайте объяснение, упражнение вернётся ещё раз.',

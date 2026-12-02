@@ -4,7 +4,7 @@
 // Урок раскрывается на месте: шаги с действиями и материалы. Следующий шаг — одна яркая кнопка: на телефоне полосой у нижнего края окна,
 // на компьютере — первой в правой панели. Дела, прогресс (только свой, без сравнения с другими: docs/TZ.md [24]) и профиль — на одном листе.
 // Родитель ученика до 18 лет открывает ту же ссылку.
-import { esc, creditLine, themeTurn, waiting } from '/app/core.js';
+import { esc, creditLine, themeTurn, waiting, cleanUrls, here } from '/app/core.js';
 import { LEAVE, LEAVE_SELF } from '/app/validate.js';
 import { attCell, pollCell, selfCell, practiceCell, testCell, signalsCell, CSS } from '/app/summary.js';
 import { GOALS, goalOf, pickHtml, PICK_CSS } from '/app/goals.js';
@@ -101,7 +101,7 @@ const NAV = [['', 'Сегодня'], ['path', 'Путь'], ['train', 'Трена
 // [адрес, название, подпись группы перед пунктом]
 const MENU = [['', 'Сегодня', 'Учёба'], ['path', 'Путь'], ['tasks', 'Задания'], ['train', 'Тренажёр', 'Практика'], ['train/battles', 'Батлы'], ['train/typing', 'Печать кода']];
 const section = (r) => (r === 'lesson' ? 'path' : r === 'skills' ? 'train' : r === 'train' && /^train\/battle/.test(hashPath()) ? 'train/battles' : r === 'train' && hashPath() === 'train/typing' ? 'train/typing' : r);
-const hashPath = () => location.hash.replace(/^#\/?/, '');
+const hashPath = () => here(); // раздел в пути адреса: /me/train/typing (с 03.12, web/app/core.js cleanUrls)
 // страница урока — #/lesson/js/14: раздел меню у неё «Путь»
 // «Навыки» (#/skills) открываются из тренажёра: раздел меню у них «Тренажёр»
 // «train/start/01»: режим урока в тренажёре (тест урока и практика урока, web/me/learn.js)
@@ -592,7 +592,8 @@ function render() {
   };
 }
 
-addEventListener('hashchange', () => { if (S) { render(); if (route() !== 'path') scrollTo(0, 0); } });
+// ?k= (ключ у браузера без памяти) и ?look=1 остаются в адресе при переходах
+cleanUrls(() => { if (S) { render(); if (route() !== 'path') scrollTo(0, 0); } }, { keep: true });
 
 // «Сдать домашнее задание»: архив → автопроверка → шаги ✓ / ○, у первого несделанного — что проверить (решения нет, docs/TZ.md 3.5а)
 function openHw(lessonId) {

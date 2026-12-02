@@ -22,7 +22,7 @@
       // ?review=t1&g=<группа>&part=2: урок повторения после тестирования, собран по слабым навыкам этой группы
       var rv = q.get('review') || '';
       if (/^\w+$/.test(rv) && /^[\w-]+$/.test(g)) {
-        document.write('<script src="/api/teacher/groups/' + g + '/kit/review-deck/' + rv + '.js?part=' + (pt === '2' ? 2 : 1) + '" onerror="location.replace(\'/teacher/\')"><\/script><script>if (!window.LESSON) location.replace("/teacher/#/program/review/' + rv + '/' + (pt === '2' ? 2 : 1) + '");<\/script><script src="/engine/engine.js" defer><\/script>');
+        document.write('<script src="/api/teacher/groups/' + g + '/kit/review-deck/' + rv + '.js?part=' + (pt === '2' ? 2 : 1) + '" onerror="location.replace(\'/teacher/\')"><\/script><script>if (!window.LESSON) location.replace("/teacher/program/review/' + rv + '/' + (pt === '2' ? 2 : 1) + '");<\/script><script src="/engine/engine.js" defer><\/script>');
         return;
       }
       if (!/^[a-z]+\/\d{2}$/.test(l)) { document.write('<p style="font:500 18px/1.5 Inter,system-ui,sans-serif;padding:24px">Не указан урок. Пример: /kit/?l=html/01</p>'); return; }

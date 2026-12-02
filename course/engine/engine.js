@@ -3071,7 +3071,7 @@ function liveReadyBar() {
   const done = liveMode === 'closed';
   // урок закончен — сразу видно, что дальше: итоги (кто был, тест) лежат в кабинете на «Сегодня»
   bar.innerHTML = '<span>' + (done ? 'Урок закончен' : 'Урок не начат') + '</span>'
-    + (done ? '<a id="liveReadyOut" href="/teacher/#/" target="_blank" rel="noopener">Итоги в кабинете</a>' : '')
+    + (done ? '<a id="liveReadyOut" href="/teacher/" target="_blank" rel="noopener">Итоги в кабинете</a>' : '')
     + '<button type="button" id="liveReadyGo">▶ ' + (done ? 'Продолжить урок' : 'Начать урок') + '</button>';
   bar.querySelector('#liveReadyGo').onclick = () => liveGo();
 }
@@ -3249,7 +3249,7 @@ async function liveSetMode(mode) {
   } catch (e) { notify('Нет связи с сервером'); }
 }
 function liveBlocked(msg) {
-  document.getElementById('liveContent').innerHTML = '<p><b>Урок не начат.</b></p><p>' + esc(msg) + '</p><a class="live-act" href="/teacher/#/l/' + LID + '" target="_blank" rel="noopener">Страница урока в кабинете</a>';
+  document.getElementById('liveContent').innerHTML = '<p><b>Урок не начат.</b></p><p>' + esc(msg) + '</p><a class="live-act" href="/teacher/l/' + LID + '" target="_blank" rel="noopener">Страница урока в кабинете</a>';
   document.getElementById('liveOverlay').hidden = false;
 }
 function liveEnd(msg) {

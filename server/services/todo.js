@@ -14,16 +14,16 @@ export async function list(now = Date.now()) {
   const groups = await analytics.overview(now);
   const out = [];
   for (const g of groups) {
-    const page = (tab, box) => '/teacher/#/groups/' + g.id + '?tab=' + tab + (box ? '&box=' + box : '');
+    const page = (tab, box) => '/teacher/groups/' + g.id + '?tab=' + tab + (box ? '&box=' + box : '');
     const add = (kind, text, label, href) => out.push({ kind, group: g.id, groupTitle: g.title, text, label, href });
     if (!g.set) { add('program', 'Не задано место в программе — уроки группе не вести', 'Указать', page('settings')); continue; }
     if (!(g.schedule || []).length) add('schedule', 'Нет расписания пар: без него «▶ Начать урок» не появится к началу пары', 'Задать расписание', page('settings'));
     // урок прошёл без записи (22.11, docs/TZ.md 3.5): дело держится, пока нет записи или «записи нет»
-    for (const id of await recordings.missing(g.id, now)) add('record', `Добавьте запись урока: ${lessonName(id)}`, 'Добавить', '/teacher/#/l/' + id + '?g=' + g.id + '&tab=after');
+    for (const id of await recordings.missing(g.id, now)) add('record', `Добавьте запись урока: ${lessonName(id)}`, 'Добавить', '/teacher/l/' + id + '?g=' + g.id + '&tab=after');
     if (g.attention) add('care', `Нужно внимание: ${g.attention} ${plural(g.attention, 'ученик', 'ученика', 'учеников')}`, 'Написать', page('care', 'careCard'));
   }
   // ученик в приложении попросил удалить свои данные: решает школа (сервер сам не удаляет)
-  for (const r of await openDeletionRequests()) out.push({ kind: 'data', group: null, groupTitle: '', text: `${r.full_name} просит удалить свои данные`, label: 'Открыть', href: '/teacher/#/students/' + r.student_id });
+  for (const r of await openDeletionRequests()) out.push({ kind: 'data', group: null, groupTitle: '', text: `${r.full_name} просит удалить свои данные`, label: 'Открыть', href: '/teacher/students/' + r.student_id });
   // сначала то, что срочнее: просьбы учеников → после урока → ученики → настройка
   const ORDER = ['data', 'record', 'care', 'schedule', 'program'];
   return out.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));

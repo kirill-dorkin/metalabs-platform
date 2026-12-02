@@ -4,18 +4,18 @@
 // разделы ментора (20.11): у каждого значок и подпись; меню слева, на телефоне — панель снизу
 const I = (d) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 export const SECTIONS = [
-  ['home', '/teacher/#/', 'Сегодня', I('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>')],
+  ['home', '/teacher/', 'Сегодня', I('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>')],
   // 28.11 пробный урок (web/teacher/trial.js; в меню одним словом: на телефоне в нижней панели шесть пунктов): провести по презентации ml-free, «О себе», кто пришёл по QR «Для гостей»; записывает CRM
-  ['trials', '/teacher/#/trials', 'Пробный', I('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M10.5 8l4 2-4 2z"/>')],
-  ['groups', '/teacher/#/groups', 'Группы', I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.4 5 2.8 5 5.8"/>')],
-  ['students', '/teacher/#/students', 'Ученики', I('<circle cx="12" cy="8" r="3.6"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/>')],
+  ['trials', '/teacher/trials', 'Пробный', I('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M10.5 8l4 2-4 2z"/>')],
+  ['groups', '/teacher/groups', 'Группы', I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.4 5 2.8 5 5.8"/>')],
+  ['students', '/teacher/students', 'Ученики', I('<circle cx="12" cy="8" r="3.6"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/>')],
   // 29.11 удержание учеников и оплата учителя (web/teacher/manager.js renderRetention): у менеджера в меню, у руководителя и владельца — в профиле
-  ['pay', '/teacher/#/pay', 'Удержание', I('<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>')],
-  ['staff', '/teacher/#/staff', 'Сотрудники', I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11h5M18.5 8.5v5"/>')],
+  ['pay', '/teacher/pay', 'Удержание', I('<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>')],
+  ['staff', '/teacher/staff', 'Сотрудники', I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11h5M18.5 8.5v5"/>')],
   // 26.11 (Кирилл): раздел «Курс»: «Программа» (слово «курса» уже в названии раздела) и «Тесты» (итоговые тесты блоков относятся к программе курса)
-  ['program', '/teacher/#/program', 'Программа', I('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>')],
+  ['program', '/teacher/program', 'Программа', I('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>')],
   // 22.11 итоговые тесты — своим пунктом (docs/UX.md §5о): провести тест — работа с группой, а не подготовка; раньше — только ссылкой из «Программы»
-  ['exams', '/teacher/#/exams', 'Тесты', I('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>')],
+  ['exams', '/teacher/exams', 'Тесты', I('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>')],
 ];
 
 import { showTour } from '/app/tour.js';
@@ -30,7 +30,7 @@ function mountFind(box) {
   const input = box.querySelector('input'), list = box.querySelector('.shell-find-list');
   let groups = null;
   const load = () => groups || (groups = fetch('/api/teacher/groups', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : [])).catch(() => []));
-  const card = (id) => '/teacher/#/students/' + encodeURIComponent(id);
+  const card = (id) => '/teacher/students/' + encodeURIComponent(id);
   const show = async () => {
     const q = input.value;
     if (!q.trim()) { list.hidden = true; return; }
@@ -77,7 +77,7 @@ function topBar() {
     + '<div class="shell-pop"><button type="button" class="shell-ico shell-me" data-pop aria-haspopup="true" aria-expanded="false" aria-label="Профиль и настройки">' + USER + '</button><div class="shell-menu" hidden>'
     + '<div class="shell-menu-h">Преподаватель MetaLabs</div>'
     + '<button type="button" class="shell-theme" data-theme-toggle role="switch" aria-label="Тёмная тема" aria-checked="' + document.documentElement.classList.contains('dark') + '"><span>Тёмная тема</span><i aria-hidden="true"><b></b></i></button>'
-    + '<a class="shell-menu-i" href="/teacher/#/admin" title="Резервные копии и перенос данных">База</a><button type="button" class="shell-menu-i" data-logout>Выйти</button></div></div></div>'; // </div> — конец .shell-tools
+    + '<a class="shell-menu-i" href="/teacher/admin" title="Резервные копии и перенос данных">База</a><button type="button" class="shell-menu-i" data-logout>Выйти</button></div></div></div>'; // </div> — конец .shell-tools
   // всплывающие окна (уведомления, профиль): открыто одно; клик мимо или Esc — закрыть
   const pops = [...top.querySelectorAll('.shell-pop')];
   const close = (except) => pops.forEach((p) => { if (p === except) return; p.querySelector('.shell-menu').hidden = true; p.querySelector('[data-pop]').setAttribute('aria-expanded', 'false'); });
@@ -88,7 +88,7 @@ function topBar() {
   }));
   document.addEventListener('click', (e) => { const p = e.target.closest('.shell-pop'); close(p && top.contains(p) ? p : null); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-  addEventListener('hashchange', () => close()); // перешли по ссылке из меню («Сотрудники», «База») — меню не висит над новой страницей
+  addEventListener('routechange', () => close()); // перешли по ссылке из меню («Сотрудники», «База») — меню не висит над новой страницей
   return top;
 }
 
@@ -127,7 +127,8 @@ function refresh(load, force = () => false) {
   let at = Date.now();
   const run = () => { at = Date.now(); load(); };
   run();
-  addEventListener('hashchange', (e) => { if (force(e) || Date.now() - at >= STALE) run(); });
+  let was = location.href; // смена раздела кабинета (web/app/core.js cleanUrls): адрес до и после
+  addEventListener('routechange', () => { const both = was + ' ' + location.href; was = location.href; if (force(both) || Date.now() - at >= STALE) run(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - at >= STALE) run(); });
 }
 
@@ -161,7 +162,7 @@ function examLive(el) {
     badge.hidden = !n;
     a.setAttribute('aria-label', n ? 'Тесты, идут: ' + n : 'Тесты');
   };
-  refresh(load, (e) => /#\/exams/.test(e.oldURL + ' ' + e.newURL)); // на страницах тестов тест открывают и закрывают — сразу
+  refresh(load, (both) => /\/exams/.test(both)); // на страницах тестов тест открывают и закрывают — сразу
 }
 
 // что видно в меню по роли (26.11, Кирилл: «В „работа“ только сегодня, в „люди“ группы и ученики, в „курс“ программа и тесты. Больше учителю ничего не нужно»):
@@ -175,18 +176,18 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS.filter((x) => x[0] !== 'staff' && x[0] !== 'pay')).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
   el.classList.add('shell');
   document.body.classList.add('has-shell');
-  el.innerHTML = '<a class="shell-brand" href="' + base + '#/"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
+  el.innerHTML = '<a class="shell-brand" href="' + base + '"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
     + '<nav aria-label="Разделы">' + sections.map(([id, href, name, icon]) => (GROUP[id] && role !== 'manager' ? '<small class="shell-group">' + GROUP[id] + '</small>' : '') + '<a href="' + href + '" data-nav="' + id + '"' + (id === active ? ' aria-current="page"' : '') + '>' + icon + '<span>' + name + '</span></a>').join('') + '</nav>'
     + extra
     + '<span class="shell-sp"></span><small class="shell-by">' + creditLine() + '</small>'; // подпись разработчика: внизу бокового меню, на телефоне скрыта
   const top = topBar();
   el.after(top);
-  if (role !== 'teacher' && role !== 'manager') top.querySelector('.shell-menu a[href="/teacher/#/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/#/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a><a class="shell-menu-i" href="/teacher/#/pay" data-nav="pay" title="Сколько новых учеников осталось в группах и оплата учителей">Удержание</a>');
+  if (role !== 'teacher' && role !== 'manager') top.querySelector('.shell-menu a[href="/teacher/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a><a class="shell-menu-i" href="/teacher/pay" data-nav="pay" title="Сколько новых учеников осталось в группах и оплата учителей">Удержание</a>');
   // «Тестовый ученик» (02.12, Кирилл: «нужен код ученика для меня… Что бы я мог заходить и смотреть как всё у ученика выглядит.
   // Пусть код будет 000000»; docs/UX.md §5з45): открывает кабинет тестового ученика в новой вкладке; с телефона войти кодом 000000.
   // Руководителю и владельцу: сервер создаёт для этого отдельную группу (остальным 403)
   if (role !== 'teacher' && role !== 'manager') {
-    top.querySelector('.shell-menu a[href="/teacher/#/admin"]').insertAdjacentHTML('beforebegin', '<button type="button" class="shell-menu-i" data-test-student title="Кабинет тестового ученика, чтобы посмотреть платформу глазами ученика. В «Тестовой группе» четверо, коды для входа: 000000, 000001, 000002, 000003">Тестовый ученик</button>');
+    top.querySelector('.shell-menu a[href="/teacher/admin"]').insertAdjacentHTML('beforebegin', '<button type="button" class="shell-menu-i" data-test-student title="Кабинет тестового ученика, чтобы посмотреть платформу глазами ученика. В «Тестовой группе» четверо, коды для входа: 000000, 000001, 000002, 000003">Тестовый ученик</button>');
     top.querySelector('[data-test-student]').addEventListener('click', async () => {
       const tab = window.open('', '_blank'); // вкладку открываем по самому нажатию: после ответа сервера браузер её не откроет
       try {
@@ -213,7 +214,7 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   // менеджер: поиск — раздел «Ученики» (одно поле на странице, без повтора сверху)
   if (role === 'manager') top.querySelector('.shell-find').remove();
   else mountFind(top.querySelector('.shell-find'));
-  if (role === 'teacher' || role === 'manager') top.querySelector('a[href="/teacher/#/admin"]').remove(); // копии базы — только руководителю и владельцу (сервер: 403)
+  if (role === 'teacher' || role === 'manager') top.querySelector('a[href="/teacher/admin"]').remove(); // копии базы — только руководителю и владельцу (сервер: 403)
   top.querySelector('[data-logout]').addEventListener('click', async () => {
     try { await fetch('/api/teacher/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* без сети — просто перезагрузим */ }
     location.href = base;
