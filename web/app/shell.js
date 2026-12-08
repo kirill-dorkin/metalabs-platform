@@ -197,10 +197,10 @@ function examLive(el) {
 // учителю точно»): входы и роли заводят редко, это служебное, как резервные копии, а не ежедневная работа (docs/UX.md §5з10)
 // 28.11: «Пробный урок» — у всех, кто ведёт (Кирилл: «надо, чтобы была возможность провести пробный урок»), рядом с «Сегодня»: это работа;
 // у менеджера — главная (кто пришёл) и «Ученики»
-const ROLE_NAV = { teacher: ['home', 'trials', 'groups', 'students', 'program', 'exams'], manager: ['trials', 'subs', 'pay', 'students'] };
+const ROLE_NAV = { teacher: ['home', 'trials', 'groups', 'program', 'exams'], manager: ['trials', 'subs', 'pay', 'students'] };
 export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   const base = role === 'manager' ? '/manager/' : '/teacher/'; // 24.11: у менеджера свой адрес
-  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS.filter((x) => !['staff', 'pay', 'subs'].includes(x[0]))).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
+  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS.filter((x) => !['staff', 'pay', 'subs', 'students'].includes(x[0]))).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
   el.classList.add('shell');
   document.body.classList.add('has-shell');
   el.innerHTML = '<a class="shell-brand" href="' + base + '"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'

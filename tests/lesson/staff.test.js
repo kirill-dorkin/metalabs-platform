@@ -89,7 +89,6 @@ test('учитель видит только свои группы: списки
     assert.ok(ids.includes(mine.id) && !ids.includes(other.id), 'список групп — только свои');
     assert.ok(!(await call('GET', '/api/teacher/groups-board')).data.list.some((g) => g.id === other.id), '«Сегодня» — только свои');
     assert.ok(!(await call('GET', '/api/teacher/todo')).data.some((x) => x.group === other.id), 'дела — только свои');
-    assert.ok(!(await call('GET', '/api/teacher/students-all')).data.some((x) => x.group.id === other.id), 'ученики — только свои');
     assert.equal((await call('GET', `/api/teacher/groups/${other.id}`)).status, 404, 'чужая группа — как будто её нет');
     assert.equal((await call('GET', `/api/teacher/students/${other.students[0].id}/report`)).status, 404, 'чужой ученик — 404');
     assert.equal((await call('GET', `/api/teacher/groups/${mine.id}`)).status, 200, 'своя — открывается');

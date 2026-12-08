@@ -14,7 +14,6 @@ import * as lessonPage from './lesson.js';
 import * as groups from './groups.js';
 import * as exams from './exams.js';
 import * as admin from './admin.js';
-import * as people from './people.js';
 import * as staffPage from './staff.js';
 import * as home from './home.js';
 import * as tree from './tree.js';
@@ -66,7 +65,9 @@ async function routeInner() {
   const query = new URLSearchParams(qs);
   // старые адреса
   if (section === 'bank' && rest[0] !== 'exam') return rest[1] && rest[2] ? location.replace('#/l/' + rest[1] + '/' + rest[2]) : toHome();
-  const nav = section === 'l' && query.get('g') ? 'groups' : !section && window.MLU?.role === 'manager' ? 'trials' : NAV[section || '']; // урок группы — раздел «Группы»; у менеджера главная — «Пробный урок»
+  const mgr0 = window.MLU?.role === 'manager';
+  // карточка ученика у учителя, руководителя, владельца — из группы: выделены «Группы» (своего пункта «Ученики» с 08.12 нет; у менеджера есть)
+  const nav = (section === 'l' && query.get('g')) || (section === 'students' && !mgr0) ? 'groups' : !section && mgr0 ? 'trials' : NAV[section || '']; // урок группы — раздел «Группы»; у менеджера главная — «Пробный урок»
   $$('[data-nav]').forEach((a) => (a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   // название вкладки браузера — раздел (страница может уточнить: «Сегодня», «Программа курса»)
   document.title = (({ trials: 'Пробный урок', home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', pay: 'Удержание', subs: 'Подмены', program: 'Программа', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
@@ -85,7 +86,7 @@ async function routeInner() {
     else if (section === 'l') await lessonPage.route(rest, query);
     else if (section === 'lessons') await lessons.route(rest);
     else if (section === 'groups') await groups.route(rest, query);
-    else if (section === 'students') await (rest[0] ? groups.renderStudent(rest[0]) : people.renderStudents(query)); // все ученики / карточка
+    else if (section === 'students') { if (!rest[0]) return location.replace('#/groups'); await groups.renderStudent(rest[0]); } // карточка ученика; списка всех учеников нет с 08.12 (docs/UX.md §5з52)
     else if (section === 'exams') await exams.route(rest);
     else if (section === 'bank') await exams.renderBank(rest[1]);
     else if (section === 'admin') await admin.render();

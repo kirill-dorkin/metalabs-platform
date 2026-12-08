@@ -11,6 +11,7 @@ import { programSetup, bindProgram, lessonOptions, editHtml } from './program.js
 import * as GR from '/app/group-rows.js';
 import { pickNow, inNow } from '/app/today.js';
 import { presenceState, testsState, paceState, careState } from '/app/group-state.js';
+import { feedbackBox, bindFeedback } from './people.js';
 
 const app = $('#app');
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -72,7 +73,9 @@ async function renderList() {
     </div>
     ${!list.length && showArch ? '<p class="note">Архив пуст.</p>' : ''}
     ${!showArch && archived.length ? `<p><a class="text-btn" href="#/groups?archived">Архив групп: ${archived.length}</a></p>` : ''}
+    ${showArch ? '' : feedbackBox()}
   </main>`;
+  bindFeedback();
   // профиль группы на карточке — после отрисовки (считается по данным, не задерживает страницу)
   $$('[data-profile]').forEach(async (el) => {
     try {
@@ -812,8 +815,8 @@ export async function renderStudent(id) {
     const ask = document.getElementById('whyAsk'); if (ask) ask.onclick = () => askWhy(s, window.open('', '_blank'));
   }, 0);
   app.innerHTML = `<main class="tq-page">
-    <section class="tq-head"><div><nav class="lp-crumbs" aria-label="Где вы"><a href="#/students">Ученики</a><span>›</span><b>${esc(s.fullName.split(' ').slice(0, 2).join(' '))}</b></nav>
-      <span class="eyebrow" style="margin:16px 0 6px"><a href="#/groups/${d.group.id}?tab=students">${esc(d.group.title)}</a> · ${MODE[s.mode].toLowerCase()}${s.archived ? ' · убран из группы' : ''} · код введён на ${s.devices} ${plural(s.devices, 'устройстве', 'устройствах', 'устройствах')}</span>
+    <section class="tq-head"><div><nav class="lp-crumbs" aria-label="Где вы"><a href="#/groups">Группы</a><span>›</span><a href="#/groups/${d.group.id}?tab=students">${esc(d.group.title)}</a><span>›</span><b>${esc(s.fullName.split(' ').slice(0, 2).join(' '))}</b></nav>
+      <span class="eyebrow" style="margin:16px 0 6px">${MODE[s.mode]}${s.archived ? ' · убран из группы' : ''} · код введён на ${s.devices} ${plural(s.devices, 'устройстве', 'устройствах', 'устройствах')}</span>
       <h1 class="title" style="font-size:40px">${esc(s.fullName)}</h1></div>
       <div class="actions">${s.phone ? `<a class="action" href="https://wa.me/${esc(s.phone)}" target="_blank" rel="noopener">Написать ученику</a>` : ''}${s.parentPhone ? `<a class="action${s.phone ? ' secondary' : ''}" href="https://wa.me/${esc(s.parentPhone)}" target="_blank" rel="noopener">Написать родителю</a>` : ''}<button type="button" class="action secondary" id="lookMe">Кабинет ученика</button></div></section>
     ${d.attention.length ? `<div class="callout orange"><b>На что обратить внимание:</b> ${d.attention.map(esc).join(' · ')}</div>` : ''}
