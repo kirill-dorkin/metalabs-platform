@@ -466,8 +466,12 @@ export async function setTeacher(id, teacherId) {
   forgetGroup(g.id);
   return get(g.id);
 }
-export async function idsOfTeacher(staffId) {
-  return (await (await getDb()).all('SELECT id FROM study_groups WHERE teacher_id = ?', [String(staffId)])).map((r) => r.id);
+// свои группы учителя и те, что он сегодня подменяет (08.12, server/services/substitutions.js): согласился, и сейчас день занятия
+export async function idsOfTeacher(staffId, now = Date.now()) {
+  const db = await getDb(), id = String(staffId);
+  const own = (await db.all('SELECT id FROM study_groups WHERE teacher_id = ?', [id])).map((r) => r.id);
+  const subs = (await db.all("SELECT DISTINCT group_id FROM substitutions WHERE teacher_id = ? AND status = 'accepted' AND until_at > ? AND until_at - ? <= ?", [id, now, 86_400_000, now])).map((r) => r.group_id);
+  return [...new Set([...own, ...subs])];
 }
 
 // ───────── Почему пришли и почему ушли (29.11): по всем группам, которые видит этот сотрудник (server/scope.js), в том числе в архиве.

@@ -11,7 +11,9 @@
 //   attendance_excuses         — «не смогу быть на уроке» (ученик сам, заранее)
 //   live_rooms                 — трансляция урока: что сейчас на экране у преподавателя (ученики следуют)
 //   login_attempts             — неудачные входы по адресу и логину (защита от подбора пароля; в столбце ip — «адрес|логин»)
-//   notices                    — уведомления преподавателя (колокольчик): опоздания, обновления платформы
+//   notices                    — уведомления сотрудника (колокольчик): опоздания, обновления платформы, просьбы о подмене и ответы
+//   notice_reads               — кто из сотрудников какое уведомление прочитал (08.12: «прочитано» у каждого своё)
+//   substitutions              — подмены учителя на занятии: кто попросил, кого, кто согласился, когда (журнал; строки не удаляются)
 //   trials                     — запись на пробный урок (23.11–28.11; с 28.11 записывает CRM, таблица только хранится)
 //   trial_guests, trial_sites  — пробный урок по презентации ml-free (28.11): кто пришёл на показ; сайты гостей с практики
 //   session_changes            — поправки расписания группы: занятие отменено или перенесено (docs/TZ.md 3.2)
@@ -473,6 +475,36 @@ const SCHEMA = (big) => [
     read_at ${big}
   )`,
   `CREATE INDEX IF NOT EXISTS notices_at ON notices(at)`,
+  // «прочитано» у каждого своё (08.12): раньше read_at в notices было одно на всех: открыл колокольчик один, прочитано у всех.
+  // Старое read_at остаётся в силе для уведомлений, прочитанных до 08.12
+  `CREATE TABLE IF NOT EXISTS notice_reads (
+    notice_id TEXT NOT NULL,
+    uid TEXT NOT NULL,
+    at ${big} NOT NULL,
+    PRIMARY KEY (notice_id, uid)
+  )`,
+  // подмена учителя (08.12, docs/TZ.md §3.2 п. 5): менеджер просит учителя (asked_to) или всех (asked_to пусто) провести занятие
+  // группы (slot_at — пара по расписанию, at — когда она идёт). status: asked | accepted | declined | cancelled.
+  // Согласился — teacher_id; группа открыта ему с начала дня занятия до until_at (конец этого дня по Бишкеку). Строки не удаляются: это журнал
+  `CREATE TABLE IF NOT EXISTS substitutions (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL,
+    slot_at ${big} NOT NULL,
+    at ${big} NOT NULL,
+    lesson_id TEXT,
+    from_teacher TEXT,
+    asked_to TEXT,
+    teacher_id TEXT,
+    status TEXT NOT NULL,
+    asked_by TEXT NOT NULL,
+    asked_by_name TEXT,
+    until_at ${big} NOT NULL,
+    created_at ${big} NOT NULL,
+    answered_at ${big},
+    cancelled_at ${big}
+  )`,
+  `CREATE INDEX IF NOT EXISTS substitutions_group ON substitutions(group_id, slot_at)`,
+  `CREATE INDEX IF NOT EXISTS substitutions_teacher ON substitutions(teacher_id, until_at)`,
   // пробный урок (23.11, менеджер): человек записан на занятие группы (группа + начало пары); пришёл — гость урока с тем же телефоном
   `CREATE TABLE IF NOT EXISTS trials (
     id TEXT PRIMARY KEY,
@@ -809,6 +841,11 @@ const MIGRATIONS = [
   // начало урока по этой ссылке: минута первого «Начать урок» (02.12, server/services/live.js go). У показа пробного урока это его
   // время в «Кто пришёл» (trials.js): Кирилл: «не по нажатию на провести пробный начало фиксировалось, а когда начата трансляция»
   ['live_rooms', 'started_at', 'BIGINT'],
+  // уведомление адресное (08.12): to_uid — кому (id сотрудника или root; пусто — всем, кто видит группу group_id);
+  // sub_id — просьба о подмене, к которой у уведомления кнопки (server/services/substitutions.js)
+  ['notices', 'to_uid', 'TEXT'],
+  ['notices', 'group_id', 'TEXT'],
+  ['notices', 'sub_id', 'TEXT'],
 ];
 
 // Имена всех таблиц схемы, в порядке создания. По этому списку собирается копия базы (server/services/admin.js):

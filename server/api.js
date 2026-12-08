@@ -17,6 +17,7 @@ import * as program from './services/program.js';
 import * as analytics from './services/analytics.js';
 import * as todo from './services/todo.js';
 import * as notices from './services/notices.js';
+import * as subs from './services/substitutions.js';
 import * as sessions from './services/sessions.js';
 import * as scope from './scope.js';
 import * as staff from './services/staff.js';
@@ -66,6 +67,7 @@ const safeFileName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s
 const lessonId = (req) => req.params.track + '/' + req.params.n;
 // чья запись: группа ученика, занятия, анкеты, попытки, тестирования (учитель — только свои группы)
 const OWNER_SQL = {
+  groups: 'SELECT id AS g FROM study_groups WHERE id = ?', // 08.12: /groups/<чужая>/… — «Вернуть» у занятия чужой группы проходил мимо
   students: 'SELECT group_id AS g FROM students WHERE id = ?',
   meetings: 'SELECT group_id AS g FROM class_meetings WHERE id = ?',
   invites: 'SELECT group_id AS g FROM enroll_invites WHERE token = ?',
@@ -155,6 +157,17 @@ export function createApi() {
   // ───────── Трансляция урока. Ученики забирают состояние раз в секунду; CDN кеширует ответ на 2 с (меньше Vercel не кеширует),
   // поэтому сервер получает примерно один запрос в секунду на класс, сколько бы учеников ни смотрело.
   const LV = express.Router();
+  // учитель — только трансляции своих групп и тех, что сегодня подменяет (08.12, перепроверка: по ссылке чужой группы открывались
+  // присутствие с именами, практика, вопросы учеников; ссылки всех групп — в /rooms). Ссылка без группы — общая, как раньше
+  const ownRoom = (req, res, next) => requireTeacher(req, res, async () => {
+    try {
+      if (req.user.role === 'teacher') {
+        const g = req.params.code ? await live.roomInfo(req.params.code).then((r) => r.group, () => null) : req.body?.group || null;
+        if (g && !(await groups.idsOfTeacher(req.user.id)).includes(String(g))) throw new HttpError(404, 'Не найдено');
+      }
+      next();
+    } catch (e) { next(e); }
+  });
   // страна запроса — заголовок Vercel (на сайте); локально и в тестах его нет — VPN не распознаётся
   const geoOf = (req) => ({ country: String(req.headers['x-vercel-ip-country'] || '').toUpperCase().slice(0, 2) });
   // трансляция из презентации, собранной движком (26.11): body.kit = { budget, extra, part, from } — как у страницы /kit/.
@@ -169,58 +182,58 @@ export function createApi() {
     await live.setDeck(room.code, d);
     room.kit = true;
   }
-  LV.post('/start', requireTeacher, wrap(async (req, res) => { const r = await live.start(req.body?.lesson, req.body?.state); await kitDeckFor(req, r); res.json(r); }));
+  LV.post('/start', ownRoom, wrap(async (req, res) => { const r = await live.start(req.body?.lesson, req.body?.state); await kitDeckFor(req, r); res.json(r); }));
   // посещаемость: ученик по ссылке группы — кто в группе, «я здесь» раз в 30 с, «не смогу быть».
   // Лимиты «на адрес» — с запасом на класс: в Wi-Fi школы все ученики выходят с одного адреса (подбор кода ученика ограничен отдельно)
   LV.get('/:code/who', wrap(async (req, res) => res.json(await attendance.who(req.params.code, req.query.device))));
   LV.post('/:code/beat', rateLimit(600), wrap(async (req, res) => res.json(await attendance.beat(req.params.code, req.body || {}, clientIp(req), Date.now(), geoOf(req)))));
   // «в классе» местоположением (если ученик не в Wi-Fi класса, например с VPN): точка класса — по ноутбуку преподавателя
-  LV.post('/:code/place', requireTeacher, wrap(async (req, res) => res.json(await attendance.setClassPlace(req.params.code, req.body || {}))));
+  LV.post('/:code/place', ownRoom, wrap(async (req, res) => res.json(await attendance.setClassPlace(req.params.code, req.body || {}))));
   // вопросы учеников: «У меня вопрос» → очередь у преподавателя; «Слушаю» / «Ответил»
   LV.post('/:code/question', dbLimit('question', 120), wrap(async (req, res) => res.json(await questions.ask(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/question/mine', rateLimit(900), wrap(async (req, res) => res.json(await questions.mine(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/gitsim', dbLimit('gitsim', 300), wrap(async (req, res) => res.json(await gitsim.saveByLesson(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/typing', dbLimit('typing', 120), wrap(async (req, res) => res.json(await typing.save(req.params.code, req.body || {}, clientIp(req)))));
-  LV.get('/:code/typing', requireTeacher, wrap(async (req, res) => res.json(await typing.count(req.params.code, req.query.item))));
+  LV.get('/:code/typing', ownRoom, wrap(async (req, res) => res.json(await typing.count(req.params.code, req.query.item))));
   LV.post('/:code/typing/live', rateLimit(2400), wrap(async (req, res) => res.json(await typing.progress(req.params.code, req.body || {}, clientIp(req)))));
-  LV.get('/:code/typing/board', requireTeacher, wrap(async (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(await typing.board(req.params.code, req.query.item, req.query.run)); }));
+  LV.get('/:code/typing/board', ownRoom, wrap(async (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(await typing.board(req.params.code, req.query.item, req.query.run)); }));
   LV.post('/:code/away', dbLimit('away', 120), wrap(async (req, res) => res.json(await attendance.away(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/question/cancel', rateLimit(120), wrap(async (req, res) => res.json(await questions.cancel(req.params.code, req.body || {}, clientIp(req)))));
-  LV.get('/:code/questions', requireTeacher, wrap(async (req, res) => res.json(await questions.list(req.params.code))));
-  LV.post('/:code/questions/:id', requireTeacher, wrap(async (req, res) => res.json(await questions.setStatus(req.params.code, req.params.id, req.body?.status))));
+  LV.get('/:code/questions', ownRoom, wrap(async (req, res) => res.json(await questions.list(req.params.code))));
+  LV.post('/:code/questions/:id', ownRoom, wrap(async (req, res) => res.json(await questions.setStatus(req.params.code, req.params.id, req.body?.status))));
   LV.post('/:code/locate', dbLimit('locate', 120), wrap(async (req, res) => res.json(await attendance.locate(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/excuse', dbLimit('excuse', 10), wrap(async (req, res) => res.json(await attendance.excuse(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/forget', dbLimit('forget', 10), wrap(async (req, res) => res.json(await attendance.forgetDevice(req.params.code, req.body?.device))));
   // пульт преподавателя раз в минуту: «я здесь» (занятие не закроется, пока пульт открыт, даже если слайды не листают)
   // ответ: идёт ли занятие (meeting — id или null: урок закончился сам, пока пульт молчал больше часа — пульт предложит начать заново)
-  LV.post('/:code/alive', requireTeacher, wrap(async (req, res) => {
+  LV.post('/:code/alive', ownRoom, wrap(async (req, res) => {
     if (!(await live.roomInfo(req.params.code)).group) return res.json({ ok: true, group: false }); // трансляция без группы: уроков, голосований и посещаемости нет
     const meeting = await attendance.teacherSeen(req.params.code, clientIp(req));
     res.json({ ok: true, group: true, meeting: meeting || null });
   }));
   // QR «в классе»: экран преподавателя (код меняется каждые 30 с) и отметка ученика по нему
-  LV.get('/:code/checkin-qr', requireTeacher, wrap(async (req, res) => res.json(await attendance.checkinQr(req.params.code, `${req.protocol}://${req.get('host')}`))));
+  LV.get('/:code/checkin-qr', ownRoom, wrap(async (req, res) => res.json(await attendance.checkinQr(req.params.code, `${req.protocol}://${req.get('host')}`))));
   // «Вторая отметка» в середине пары — по кнопке на экране QR у преподавателя
   // «Я гость, пришёл посмотреть» — имя и, по желанию, контакт (в статистику группы не входит)
   // весь класс выходит через один Wi-Fi (один адрес), а «Нет, это не я» — вторая попытка (19.11)
   // QR «Для гостей» (23.11): пришли посмотреть — с телефона, имя и телефон обязательно; менеджер видит, кто пришёл на пробный
-  LV.get('/:code/guest-qr', requireTeacher, wrap(async (req, res) => res.json(await attendance.guestQr(req.params.code, `${req.protocol}://${req.get('host')}`))));
+  LV.get('/:code/guest-qr', ownRoom, wrap(async (req, res) => res.json(await attendance.guestQr(req.params.code, `${req.protocol}://${req.get('host')}`))));
   LV.post('/:code/guest', dbLimit('guest', 40), wrap(async (req, res) => res.json(await attendance.guest(req.params.code, req.body || {}))));
   // попытка в режиме «сам» — свой вариант до ответа (для аналитики навыков)
   LV.post('/:code/self-answer', rateLimit(300), wrap(async (req, res) => res.json(await attendance.selfAnswer(req.params.code, req.body || {}))));
   // голосование с устройств на слайде-вопросе: преподаватель — начать / статус / +15 с / закрыть; ученик — ответ / мой ответ
-  LV.post('/:code/poll/start', requireTeacher, wrap(async (req, res) => res.json(await polls.start(req.params.code, req.body || {}))));
-  LV.get('/:code/poll', requireTeacher, wrap(async (req, res) => res.json(await polls.status(req.params.code, req.query.slide, Date.now(), { peek: req.query.peek === '1' }))));
-  LV.post('/:code/poll/extend', requireTeacher, wrap(async (req, res) => res.json(await polls.extend(req.params.code, req.body?.slide))));
-  LV.post('/:code/poll/close', requireTeacher, wrap(async (req, res) => res.json(await polls.close(req.params.code, req.body || {}))));
+  LV.post('/:code/poll/start', ownRoom, wrap(async (req, res) => res.json(await polls.start(req.params.code, req.body || {}))));
+  LV.get('/:code/poll', ownRoom, wrap(async (req, res) => res.json(await polls.status(req.params.code, req.query.slide, Date.now(), { peek: req.query.peek === '1' }))));
+  LV.post('/:code/poll/extend', ownRoom, wrap(async (req, res) => res.json(await polls.extend(req.params.code, req.body?.slide))));
+  LV.post('/:code/poll/close', ownRoom, wrap(async (req, res) => res.json(await polls.close(req.params.code, req.body || {}))));
   LV.post('/:code/poll/answer', rateLimit(300), wrap(async (req, res) => res.json(await polls.answer(req.params.code, req.body || {}))));
   // ученик: «Мои ответы» — свои ответы в закрытых голосованиях занятия (путь, верный ответ, объяснение)
   LV.get('/:code/poll/my', wrap(async (req, res) => res.json(await pollstats.myPolls(req.params.code, String(req.query.device || '')))));
   LV.get('/:code/poll/mine', wrap(async (req, res) => res.json(await polls.mine(req.params.code, { device: req.query.device, slide: req.query.slide }))));
-  LV.post('/:code/check2', requireTeacher, wrap(async (req, res) => res.json(await attendance.startCheck2(req.params.code))));
+  LV.post('/:code/check2', ownRoom, wrap(async (req, res) => res.json(await attendance.startCheck2(req.params.code))));
   LV.post('/:code/checkin', dbLimit('checkin', 120), wrap(async (req, res) => res.json(await attendance.checkin(req.params.code, req.body || {}, clientIp(req)))));
   // ссылка урока для группы — только по программе группы (следующий урок и один после него; пройденные — для теста)
-  LV.post('/create', requireTeacher, wrap(async (req, res) => {
+  LV.post('/create', ownRoom, wrap(async (req, res) => {
     if (req.body?.group) await program.assertLink(req.body.group, req.body.lesson);
     // пройденный урок группы — ссылка сразу «сам» (16.11: трансляцию пройденного урока не запустить, ссылка ждала бы вечно)
     const passed = req.body?.group ? await program.isPassed(req.body.group, req.body.lesson) : false;
@@ -230,8 +243,12 @@ export function createApi() {
   }));
   // ученик по ссылке урока группы: запись урока, когда преподаватель её добавил (без входа — как сам урок)
   LV.get('/:code/recording', wrap(async (req, res) => res.json(await recordings.forRoom(req.params.code))));
-  LV.get('/rooms', requireTeacher, wrap(async (req, res) => res.json(await live.rooms(req.query.lesson))));
-  LV.post('/:code/go', requireTeacher, wrap(async (req, res) => {
+  LV.get('/rooms', ownRoom, wrap(async (req, res) => {
+    const list = await live.rooms(req.query.lesson);
+    const own = req.user.role === 'teacher' ? new Set(await groups.idsOfTeacher(req.user.id)) : null;
+    res.json(own ? list.filter((r) => !r.group || own.has(String(r.group))) : list);
+  }));
+  LV.post('/:code/go', ownRoom, wrap(async (req, res) => {
     // трансляция для группы — только её следующий урок (или продолжение последнего): не тот урок не начнётся
     const info = await live.roomInfo(req.params.code);
     if (info.group) await program.assertTeach(info.group, info.lesson);
@@ -241,13 +258,13 @@ export function createApi() {
     await pace.log(mid, req.body?.state); // время по слайдам — с первого слайда
     res.json(r);
   }));
-  LV.put('/:code', requireTeacher, wrap(async (req, res) => {
+  LV.put('/:code', ownRoom, wrap(async (req, res) => {
     const r = await live.push(req.params.code, req.body?.state);
     const mid = await attendance.teacherSeen(req.params.code, clientIp(req)); // адрес сети класса — по пульту преподавателя
     await pace.log(mid, req.body?.state); // время по слайдам: сменился слайд или шаг — запись
     res.json(r);
   }));
-  LV.post('/:code/mode', requireTeacher, wrap(async (req, res) => {
+  LV.post('/:code/mode', ownRoom, wrap(async (req, res) => {
     const r = await live.setMode(req.params.code, req.body?.mode);
     if (req.body?.mode === 'free') await attendance.practiceStart(req.params.code); // «Отпустить на практику» — конец обязательной части
     res.json(r);
@@ -256,7 +273,7 @@ export function createApi() {
   // поэтому при настроенном Ably (сайт) этих адресов нет, курсор идёт через Ably; понадобится без Ably на сайте — хранить в базе
   const cursors = new Map();
   const noAblyOnly = (req, res, next) => (process.env.ABLY_API_KEY ? res.status(404).json({ error: 'Курсор идёт через Ably' }) : next());
-  LV.post('/:code/cursor', noAblyOnly, requireTeacher, (req, res) => {
+  LV.post('/:code/cursor', noAblyOnly, ownRoom, (req, res) => {
     const x = Number(req.body?.x), y = Number(req.body?.y), sl = Number(req.body?.s);
     if (![x, y, sl].every(Number.isFinite)) return res.status(400).json({ error: 'Нет точки' });
     if (cursors.size > 500) cursors.clear();
@@ -265,12 +282,12 @@ export function createApi() {
   });
   LV.get('/:code/cursor', noAblyOnly, (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(cursors.get(String(req.params.code)) || null); });
   // батл группы на уроке (30.11, SPEC.md §7.28): преподаватель ведёт с проектора, ученики отвечают с телефонов
-  LV.post('/:code/battle', requireTeacher, wrap(async (req, res) => res.json(await classbattle.control(req.params.code, req.body || {}))));
+  LV.post('/:code/battle', ownRoom, wrap(async (req, res) => res.json(await classbattle.control(req.params.code, req.body || {}))));
   LV.get('/:code/battle', rateLimit(1200), wrap(async (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(await classbattle.state(req.params.code, { device: String(req.query.device || '') })); }));
   LV.post('/:code/battle/answer', rateLimit(600), wrap(async (req, res) => res.json(await classbattle.answer(req.params.code, req.body || {}))));
-  LV.post('/:code/token-teacher', requireTeacher, wrap(async (req, res) => res.json(await live.ablyTokenRequest(req.params.code, 'teacher'))));
+  LV.post('/:code/token-teacher', ownRoom, wrap(async (req, res) => res.json(await live.ablyTokenRequest(req.params.code, 'teacher'))));
   LV.get('/:code/token', wrap(async (req, res) => res.json(await live.ablyTokenRequest(req.params.code, 'student', req.query.cid))));
-  LV.post('/:code/stop', requireTeacher, wrap(async (req, res) => {
+  LV.post('/:code/stop', ownRoom, wrap(async (req, res) => {
     const r = await live.stop(req.params.code);
     await attendance.teacherStop(req.params.code);
     res.json(r);
@@ -285,7 +302,7 @@ export function createApi() {
   LV.get('/:code/prep', wrap(async (req, res) => res.json(await prep.mine(req.params.code, String(req.query.device || ''), String(req.query.name || '')))));
   LV.post('/:code/prep', rateLimit(120), wrap(async (req, res) => res.json(await prep.confirm(req.params.code, req.body?.device, Date.now(), req.body?.name))));
   // второй экран преподавателя: присутствие на идущем занятии этой ссылки (кто в классе, онлайн, не пришёл, опоздал)
-  LV.get('/:code/attendance', requireTeacher, wrap(async (req, res) => {
+  LV.get('/:code/attendance', ownRoom, wrap(async (req, res) => {
     const { room, meeting } = await attendance.meetingOf(req.params.code);
     if (!room.group_id || !meeting) return res.json({ live: false });
     const list = await attendance.lessonMeetings(room.lesson_id, room.group_id);
@@ -293,7 +310,7 @@ export function createApi() {
     res.json(m ? { live: true, totals: m.totals, students: m.students.filter((s) => s.inRoster).map((s) => ({ name: s.name, status: s.status, place: s.place || null, late: !!s.late, lateMin: s.lateMin || 0 })), guests: m.guests.length } : { live: false });
   }));
   // автопроверка практики — живая таблица группы (попытки этого занятия)
-  LV.get('/:code/practice', requireTeacher, wrap(async (req, res) => {
+  LV.get('/:code/practice', ownRoom, wrap(async (req, res) => {
     const { room, meeting } = await attendance.meetingOf(req.params.code);
     if (!room.group_id) return res.json({ parts: {} });
     res.json(await practice.groupView(room.group_id, room.lesson_id, { meetingId: meeting ? meeting.id : null, since: meeting ? 0 : Date.now() - 12 * 3600_000 }));
@@ -355,6 +372,13 @@ export function createApi() {
     res.json(st);
   }));
   M.post('/students/:id/report-link', wrap(async (req, res) => res.json(await summary.reportLink(req.params.id))));
+  // подмена учителя (08.12, Кирилл: «подмену назначает менеджер с согласия учителя»): занятия на неделю, просьба одному или всем, отмена
+  M.get('/subs', wrap(async (req, res) => res.json(await subs.board())));
+  M.post('/subs', wrap(async (req, res) => res.json(await subs.ask(req.user, req.body || {}))));
+  M.post('/subs/:id/cancel', wrap(async (req, res) => res.json(await subs.cancel(req.user, req.params.id))));
+  // колокольчик менеджера (08.12): ответы учителей на его просьбы
+  M.get('/notices', wrap(async (req, res) => res.json(await notices.list(req.user))));
+  M.post('/notices/read', wrap(async (req, res) => res.json(await notices.readAll(req.user))));
   api.use('/manager', M);
   // пробный урок по презентации ml-free (web/free/01/, 28.11): слайд «о преподавателе» — кто ведёт показ (или вошедший учитель смотрит свой);
   // сайт гостя с практики — опубликовать, удалить своим ключом, открыть (в песочнице: чужой HTML не видит платформу)
@@ -511,7 +535,7 @@ export function createApi() {
     const db = await getDb();
     const owners = [];
     // как маршрутизатор: без учёта регистра и с раскодированным номером (иначе /STUDENTS/… и %61bc проходили мимо проверки)
-    const m = /^\/(students|meetings|invites|sessions|lesson-attempts|exam-attempts)\/([^/]+)/i.exec(req.path);
+    const m = /^\/(groups|students|meetings|invites|sessions|lesson-attempts|exam-attempts)\/([^/]+)/i.exec(req.path);
     if (m) {
       let id; try { id = decodeURIComponent(m[2]); } catch { throw new HttpError(400, 'Неверный адрес'); }
       owners.push(OWNER_SQL[m[1].toLowerCase()], id);
@@ -652,8 +676,10 @@ export function createApi() {
   T.get('/trials', wrap(async (req, res) => res.json(await trials.shows(req.user))));
   T.get('/about', wrap(async (req, res) => res.json(await trials.about(req.user))));
   T.put('/about', wrap(async (req, res) => res.json(await trials.setAbout(req.user, req.body || {}))));
-  T.get('/notices', wrap(async (req, res) => res.json(await notices.list()))); // колокольчик: уведомления (опоздания, обновления)
-  T.post('/notices/read', wrap(async (req, res) => res.json(await notices.readAll())));
+  T.get('/notices', wrap(async (req, res) => res.json(await notices.list(req.user)))); // колокольчик: опоздания, обновления, просьбы о подмене
+  T.post('/notices/read', wrap(async (req, res) => res.json(await notices.readAll(req.user))));
+  // ответ на просьбу о подмене кнопкой в колокольчике (08.12): { answer: 'yes' } — «Согласен» / «Беру», иначе «Не могу»
+  T.post('/subs/:id', wrap(async (req, res) => res.json(await subs.answer(req.user, req.params.id, req.body?.answer === 'yes'))));
   T.get('/groups/:id/analytics', wrap(async (req, res) => res.json(await analytics.groupAnalytics(await groups.get(req.params.id)))));
   // «Не закончили, продолжим на следующем» (docs/TZ.md 3.2 п. 4)
   T.post('/groups/:id/lessons/:track/:n/continue', wrap(async (req, res) => res.json(await program.markContinue(req.params.id, lessonId(req)))));

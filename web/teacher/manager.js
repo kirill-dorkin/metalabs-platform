@@ -204,3 +204,67 @@ export async function renderRetention() {
     };
   };
 }
+
+// ───────── Подмены (08.12, Кирилл: «подмену назначает менеджер с согласия учителя. Либо можно высветить учителям другим в уведомлениях,
+// что нужно подменить учителя в такой-то группе»). Занятия всех групп на неделю по дням; «Нужна подмена» — попросить одного учителя
+// или всех (берёт первый). Учитель отвечает кнопкой в колокольчике, ответ приходит менеджеру в колокольчик. Журнал — кто кого подменял.
+// Как устроено на сервере: server/services/substitutions.js
+const SUB = {
+  asked: (s) => [s.askedTo ? `просили: ${s.askedToName}, ждём ответа` : 'попросили всех, ждём, кто возьмёт', ''],
+  accepted: (s) => [`ведёт ${s.teacher?.name || ''}`, 'green'],
+  declined: (s) => [`${s.askedToName} не может`, 'red'],
+};
+export async function renderSubs() {
+  let d;
+  try { d = await api('/api/manager/subs'); } catch (e) { return fail(e); }
+  const days = new Map();
+  for (const x of d.sessions) { const k = cap(date(x.at)); if (!days.has(k)) days.set(k, []); days.get(k).push(x); }
+  const row = (x) => {
+    const s = x.sub && x.sub.status !== 'cancelled' ? x.sub : null;
+    const st = s ? SUB[s.status](s) : null;
+    const act = !s || s.status === 'declined' ? `<button type="button" class="btn" data-ask="${esc(x.groupId)}|${x.slot}">${s ? 'Попросить другого' : 'Нужна подмена'}</button>`
+      : `<button type="button" class="text-btn" data-cancel="${esc(s.id)}">Отменить</button>`;
+    return `<div class="mg-row"><span class="mg-who"><b>${time(x.at)} · ${esc(x.group)}</b><small>${esc([x.teacher?.name || 'учитель не назначен', lessonShort(x.lesson)].filter(Boolean).join(' · '))}</small></span>
+      <span class="sb-st">${st ? pill(st[0], st[1]) : ''}</span><span class="mg-act">${act}</span></div>`;
+  };
+  app.innerHTML = `<main class="tq-page mg-page" id="mgSubs">
+    <p class="muted">Учитель не может провести занятие — нажмите «Нужна подмена» и выберите, кого попросить, или попросите всех учителей. Им придёт уведомление с кнопками, ответ придёт вам в колокольчик. Согласившемуся группа открывается в кабинете на день занятия.</p>
+    <section class="pairs-card">${[...days].map(([day, list]) => `<div class="mg-lesson"><div class="mg-lesson-h"><b>${esc(day)}</b></div>${list.map(row).join('')}</div>`).join('')
+      || '<p class="mg-none">На неделю занятий нет: у групп не задано расписание.</p>'}</section>
+    ${d.journal.length ? `<details class="lp-more"><summary>Журнал подмен: ${d.journal.length}</summary><div class="rt-list">${d.journal.map((s) => `<div class="mg-row"><span class="mg-who"><b>${esc(short(s.at))}, ${time(s.at)} · ${esc(s.group || '')}</b><small>${esc(`вёл(а) ${s.teacher?.name || ''}${s.fromTeacher ? ' вместо ' + s.fromTeacher.name : ''} · попросил(а) ${s.askedBy}`)}</small></span></div>`).join('')}</div></details>` : ''}
+  </main>`;
+  app.onclick = async (e) => {
+    const c = e.target.closest('[data-cancel]');
+    if (c) { c.disabled = true; try { await api('/api/manager/subs/' + c.dataset.cancel + '/cancel', { method: 'POST', body: {} }); toast('Просьба отменена: учитель узнает'); } catch (x) { toast(x.message); } return renderSubs(); }
+    const a = e.target.closest('[data-ask]');
+    if (!a) return;
+    const [groupId, slot] = a.dataset.ask.split('|');
+    const x = d.sessions.find((s) => s.groupId === groupId && String(s.slot) === slot);
+    askDialog(x, d.teachers.filter((t) => t.id !== x.teacher?.id && t.id !== x.sub?.askedTo), renderSubs);
+  };
+}
+
+function askDialog(x, teachers, after) {
+  const wrap = document.createElement('div');
+  wrap.className = 'overlay';
+  wrap.innerHTML = `<form class="dialog" role="dialog" aria-modal="true" aria-labelledby="sbT">
+    <h2 id="sbT">Нужна подмена</h2><p><b>${esc(x.group)}</b>, ${esc(date(x.at))}, ${time(x.at)}${x.teacher ? ` · ведёт ${esc(x.teacher.name)}` : ''}</p>
+    <label class="field"><span>Кого попросить</span><select class="input" name="to"><option value="">Всех учителей: возьмёт первый</option>${teachers.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label>
+    <p class="field-error" id="sbErr" aria-live="polite"></p>
+    <div class="actions" style="margin-top:18px;justify-content:flex-end"><button type="button" class="action secondary" data-r="0">Отмена</button><button class="action">Попросить</button></div></form>`;
+  document.body.append(wrap);
+  const f = wrap.querySelector('form'), close = () => wrap.remove();
+  wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-r="0"]')) close(); });
+  wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  f.to.focus();
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = f.querySelector('button:not([type])'); btn.disabled = true;
+    try {
+      await api('/api/manager/subs', { method: 'POST', body: { groupId: x.groupId, slot: x.slot, teacherId: f.to.value || null } });
+      close();
+      toast(f.to.value ? 'Просьба отправлена: ответ придёт в колокольчик' : 'Попросили всех учителей: кто возьмёт — придёт в колокольчик', 6000);
+      after();
+    } catch (er) { btn.disabled = false; const el = wrap.querySelector('#sbErr'); el.textContent = er.message; el.classList.add('show'); }
+  };
+}

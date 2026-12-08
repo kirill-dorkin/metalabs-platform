@@ -179,6 +179,7 @@ const VERSION = crypto.createHash('sha1').update(JSON.stringify([SCHEMA('X'), MI
 | `lesson_prep` | ученик подтвердил «всё готово» до урока | ключ `(group_id, lesson_id, student_id)`. Доб.: `full_name` |
 | `lesson_recordings` | запись урока на YouTube | `group_id`, `lesson_id`, `part`, `kind` (`none` значит «записи нет»), `video_id`, `from_group` |
 | `session_changes` | поправки расписания: отмена или перенос пары | ключ `(group_id, slot_at)`, `kind` (`cancel` или `move`), `to_at` |
+| `substitutions` | подмена учителя на занятии (08.12): это и журнал подмен, строки не удаляются | `group_id`, `slot_at` (пара по расписанию), `at` (когда идёт), `from_teacher` (учитель группы), `asked_to` (кого просили; пусто: всех), `teacher_id` (кто согласился), `status` (`asked`, `accepted`, `declined`, `cancelled`), `asked_by`, `until_at` (конец дня занятия: до него группа открыта подменяющему), `answered_at`, `cancelled_at` |
 | `share_links` | ссылка для саппорта | больше не используется (с 28.11), таблица только хранится |
 
 ### Урок: вопросы, голосования, набор кода
@@ -236,7 +237,8 @@ const VERSION = crypto.createHash('sha1').update(JSON.stringify([SCHEMA('X'), MI
 | `rate_limits` | счётчики ограничения частоты: `key`, `hits`, `window_start` (глава 3) |
 | `login_attempts` | неверные пароли: столбец `ip` хранит «адрес\|логин», `fails`, `window_start`, `locked_until` |
 | `settings` | настройки платформы: ключ → значение JSON (пороги посещаемости и другое) |
-| `notices` | уведомления учителя (колокольчик): `kind`, `title`, `text`, `href`, `at`, `read_at` |
+| `notices` | уведомления сотрудника (колокольчик): `kind`, `title`, `text`, `href`, `at`, `read_at` (одно на всех, только до 08.12). Доб. 08.12: `to_uid` (кому; пусто: всем, кто видит группу), `group_id`, `sub_id` (просьба о подмене с кнопками) |
+| `notice_reads` | кто из сотрудников какое уведомление прочитал (08.12): ключ `(notice_id, uid)`, `at` |
 | `schema_meta` | версия схемы (раздел 2.3) |
 
 ## 2.8. Как сделать такое с нуля

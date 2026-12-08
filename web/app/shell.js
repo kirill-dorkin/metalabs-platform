@@ -11,6 +11,8 @@ export const SECTIONS = [
   ['students', '/teacher/students', 'Ученики', I('<circle cx="12" cy="8" r="3.6"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/>')],
   // 29.11 удержание учеников и оплата учителя (web/teacher/manager.js renderRetention): у менеджера в меню, у руководителя и владельца — в профиле
   ['pay', '/teacher/pay', 'Удержание', I('<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>')],
+  // 08.12 подмена учителя (web/teacher/manager.js renderSubs): у менеджера в меню, у руководителя и владельца — в профиле
+  ['subs', '/teacher/subs', 'Подмены', I('<circle cx="8" cy="8" r="3"/><circle cx="16" cy="16" r="3"/><path d="M14 5h5v5M10 19H5v-5M19 5l-4 4M5 19l4-4"/>')],
   ['staff', '/teacher/staff', 'Сотрудники', I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11h5M18.5 8.5v5"/>')],
   // 26.11 (Кирилл): раздел «Курс»: «Программа» (слово «курса» уже в названии раздела) и «Тесты» (итоговые тесты блоков относятся к программе курса)
   ['program', '/teacher/program', 'Программа', I('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>')],
@@ -92,30 +94,55 @@ function topBar() {
   return top;
 }
 
-// дата и уведомления: при входе и при каждом переходе (дата сменится после полуночи, новое уведомление — без перезагрузки)
-function notices(top) {
+// просьба о подмене (08.12, server/services/substitutions.js): ответ — кнопкой прямо в карточке; ответили — вместо кнопок итог
+const subLine = (x) => {
+  const s = x.sub;
+  if (s.canAnswer) return '<span class="shell-note-acts">' + (s.open ? '<button type="button" class="btn" data-sub="' + escHtml(s.id) + '" data-a="yes">Беру</button>'
+    : '<button type="button" class="btn" data-sub="' + escHtml(s.id) + '" data-a="yes">Согласен</button><button type="button" class="text-btn" data-sub="' + escHtml(s.id) + '" data-a="no">Не могу</button>') + '</span>';
+  const st = s.status === 'accepted' ? (s.mine ? 'Вы ведёте это занятие: группа будет в кабинете в день занятия' : 'Взял(а) ' + s.by)
+    : s.status === 'declined' ? 'Вы отказались' : s.status === 'cancelled' ? 'Просьбу отменили' : '';
+  return st ? '<em class="shell-note-st">' + escHtml(st) + '</em>' : '';
+};
+
+// дата и уведомления: при входе и при каждом переходе (дата сменится после полуночи, новое уведомление — без перезагрузки).
+// У менеджера (08.12) — свои: ответы учителей на его просьбы о подмене
+function notices(top, role) {
   const box = top.querySelector('.shell-notes'), badge = box.querySelector('.shell-count'), list = box.querySelector('.shell-note-list'), date = top.querySelector('.shell-date');
+  const API = role === 'manager' ? '/api/manager/notices' : '/api/teacher/notices';
   let items = [];
   const draw = () => {
     list.innerHTML = '<div class="shell-menu-h">Уведомления</div>' + (items.length
-      ? items.map((x) => (x.href ? '<a class="shell-note' : '<div class="shell-note') + (x.read ? '' : ' is-new') + '"' + (x.href ? ' href="' + escHtml(x.href) + '"' : '') + '><b>' + escHtml(x.title) + '</b><span>' + escHtml(x.text) + '</span><time>' + escHtml(when(x.at)) + '</time>' + (x.href ? '</a>' : '</div>')).join('')
+      ? items.map((x) => (x.href ? '<a class="shell-note' : '<div class="shell-note') + (x.read && !x.sub?.canAnswer ? '' : ' is-new') + '"' + (x.href ? ' href="' + escHtml(x.href) + '"' : '') + '><b>' + escHtml(x.title) + '</b><span>' + escHtml(x.text) + '</span>' + (x.sub ? subLine(x) : '') + '<time>' + escHtml(when(x.at)) + '</time>' + (x.href ? '</a>' : '</div>')).join('')
       : '<p class="shell-note-none">Уведомлений нет</p>');
   };
   const load = async () => {
     date.textContent = today();
-    const r = await fetch('/api/teacher/notices', { credentials: 'same-origin', cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    const r = await fetch(API, { credentials: 'same-origin', cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
     if (!r) return;
     items = r.items; draw();
     badge.hidden = !r.unread; badge.textContent = r.unread > 99 ? '99+' : r.unread;
     box.querySelector('[data-pop]').setAttribute('aria-label', r.unread ? 'Уведомления, новых: ' + r.unread : 'Уведомления');
   };
   // открыл — прочитано (как в почте): точка «новое» видна, пока список открыт; число у колокольчика уходит сразу
+  // просьба о подмене, на которую ещё не ответили, остаётся в числе новых до ответа
   box.addEventListener('open', () => {
     if (badge.hidden) return;
-    badge.hidden = true; box.querySelector('[data-pop]').setAttribute('aria-label', 'Уведомления');
-    fetch('/api/teacher/notices/read', { method: 'POST', credentials: 'same-origin' }).then(() => { items = items.map((x) => ({ ...x, read: true })); }).catch(() => {});
+    const left = items.filter((x) => x.sub?.canAnswer).length;
+    badge.hidden = !left; badge.textContent = left; box.querySelector('[data-pop]').setAttribute('aria-label', left ? 'Уведомления, новых: ' + left : 'Уведомления');
+    fetch(API + '/read', { method: 'POST', credentials: 'same-origin' }).then(() => { items = items.map((x) => ({ ...x, read: true })); }).catch(() => {});
   });
-  list.addEventListener('click', (e) => { if (e.target.closest('a.shell-note')) list.hidden = true; });
+  list.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-sub]');
+    if (b) {
+      e.preventDefault();
+      list.querySelectorAll('[data-sub="' + b.dataset.sub + '"]').forEach((x) => { x.disabled = true; });
+      const r = await fetch('/api/teacher/subs/' + encodeURIComponent(b.dataset.sub), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answer: b.dataset.a }) });
+      const d = await r.json().catch(() => ({}));
+      toast(r.ok ? (b.dataset.a === 'yes' ? 'Спасибо! Менеджер узнает, что вы ведёте занятие' : 'Ответ отправлен менеджеру') : d.error || 'Не получилось ответить', 6000);
+      return load();
+    }
+    if (e.target.closest('a.shell-note')) list.hidden = true;
+  });
   refresh(load);
 }
 
@@ -170,10 +197,10 @@ function examLive(el) {
 // учителю точно»): входы и роли заводят редко, это служебное, как резервные копии, а не ежедневная работа (docs/UX.md §5з10)
 // 28.11: «Пробный урок» — у всех, кто ведёт (Кирилл: «надо, чтобы была возможность провести пробный урок»), рядом с «Сегодня»: это работа;
 // у менеджера — главная (кто пришёл) и «Ученики»
-const ROLE_NAV = { teacher: ['home', 'trials', 'groups', 'students', 'program', 'exams'], manager: ['trials', 'pay', 'students'] };
+const ROLE_NAV = { teacher: ['home', 'trials', 'groups', 'students', 'program', 'exams'], manager: ['trials', 'subs', 'pay', 'students'] };
 export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   const base = role === 'manager' ? '/manager/' : '/teacher/'; // 24.11: у менеджера свой адрес
-  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS.filter((x) => x[0] !== 'staff' && x[0] !== 'pay')).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
+  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS.filter((x) => !['staff', 'pay', 'subs'].includes(x[0]))).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
   el.classList.add('shell');
   document.body.classList.add('has-shell');
   el.innerHTML = '<a class="shell-brand" href="' + base + '"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
@@ -182,7 +209,7 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
     + '<span class="shell-sp"></span><small class="shell-by">' + creditLine() + '</small>'; // подпись разработчика: внизу бокового меню, на телефоне скрыта
   const top = topBar();
   el.after(top);
-  if (role !== 'teacher' && role !== 'manager') top.querySelector('.shell-menu a[href="/teacher/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a><a class="shell-menu-i" href="/teacher/pay" data-nav="pay" title="Сколько новых учеников осталось в группах и оплата учителей">Удержание</a>');
+  if (role !== 'teacher' && role !== 'manager') top.querySelector('.shell-menu a[href="/teacher/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a><a class="shell-menu-i" href="/teacher/pay" data-nav="pay" title="Сколько новых учеников осталось в группах и оплата учителей">Удержание</a><a class="shell-menu-i" href="/teacher/subs" data-nav="subs" title="Попросить учителя подменить занятие и журнал подмен">Подмены</a>');
   // «Тестовый ученик» (02.12, Кирилл: «нужен код ученика для меня… Что бы я мог заходить и смотреть как всё у ученика выглядит.
   // Пусть код будет 000000»; docs/UX.md §5з45): открывает кабинет тестового ученика в новой вкладке; с телефона войти кодом 000000.
   // Руководителю и владельцу: сервер создаёт для этого отдельную группу (остальным 403)
@@ -199,8 +226,7 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
       } catch (err) { tab?.close(); toast(err.message, 6000); }
     });
   }
-  if (role === 'manager') { top.querySelector('.shell-notes').remove(); top.querySelector('.shell-date').textContent = today(); } // уведомления — об уроках преподавателя; менеджеру не нужны
-  else notices(top);
+  notices(top, role);
   todoCount(el); // у менеджера пункта «Сегодня» нет — счётчика тоже
   examLive(el);
   top.querySelector('[data-help]').addEventListener('click', () => showTour());

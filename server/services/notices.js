@@ -1,7 +1,11 @@
-// Уведомления преподавателя (21.11, Кирилл: «как почта»; docs/UX.md §5и) — то, что пришло само, а не дело (дела — на «Сегодня»).
-// Сейчас — автоматические: «опоздание на урок 2 раза подряд» и «обновление платформы». Мероприятия и премии — когда появятся
-// отдельные входы руководителя и менторов. Создаются при запросе списка — каждое один раз (id — ключ события).
+// Уведомления сотрудника (21.11, Кирилл: «как почта»; docs/UX.md §5и) — то, что пришло само, а не дело (дела — на «Сегодня»).
+// Автоматические — «опоздание на урок 2 раза подряд» и «обновление платформы» — создаются при запросе списка, каждое один раз (id — ключ события).
+// С 08.12 ещё адресные (notify): просьба о подмене с кнопками, ответ на неё (server/services/substitutions.js).
+// Кто что видит (08.12): адресное — только адресат; опоздание — тот, кто видит группу (учитель — свои, руководитель и владелец — все);
+// менеджер — только адресованное ему. «Прочитано» у каждого своё (notice_reads)
 import { getDb } from '../db.js';
+import * as scope from '../scope.js';
+import * as staff from './staff.js';
 import { scheduledStart, hhmm, TZ, LESSON_MIN } from './attendance.js';
 
 export const LATE_MIN = 20; // Кирилл 21.11: опоздание — трансляция урока началась позже начала пары больше чем на 20 минут
@@ -10,6 +14,8 @@ const date = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', 
 
 // обновления платформы: при выкладке заметного изменения — строка сюда, новое сверху
 export const UPDATES = [
+  { id: '2026-12-08', at: Date.UTC(2026, 11, 8, 6), title: 'Подмены',
+    text: 'Если учитель не может провести занятие, менеджер просит подменить. Просьба приходит сюда: ответьте кнопкой «Согласен» или «Не могу». Согласившемуся группа открывается в кабинете на день занятия.' },
   { id: '2026-11-21', at: Date.UTC(2026, 10, 21, 0), title: 'Обновление кабинета',
     text: 'Уведомления — колокольчик сверху. Дата — в верхней панели. Без заголовков разделов: раздел видно в меню. Вкладки «Расписание» больше нет — пары дня на «Сегодня». Один шрифт для всего текста.' },
 ];
@@ -34,24 +40,50 @@ async function sync(db, now) {
   const lessons = rows
     .filter((r) => (Number(r.ended_at || r.last_teacher_at) - Number(r.started_at)) >= LESSON_MIN * 60_000) // проверочная трансляция — не урок
     .map((r) => ({ id: r.id, group: r.title, groupId: r.group_id, lesson: r.lesson_id, startedAt: Number(r.started_at), slot: scheduledStart(sched(r.schedule), Number(r.started_at)) }));
-  const add = (id, kind, title, text, href, at) => db.run('INSERT INTO notices (id, kind, title, text, href, at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING', [id, kind, title, text, href, at]);
   for (const { cur, prev } of lateTwice(lessons)) {
-    await add('late:' + cur.id, 'late', 'Опоздание на урок 2 раза подряд', line(cur) + '. До этого — ' + line(prev) + '.', `/teacher/l/${cur.lesson}?g=${cur.groupId}`, cur.startedAt);
+    await notify({ id: 'late:' + cur.id, kind: 'late', title: 'Опоздание на урок 2 раза подряд', text: line(cur) + '. До этого — ' + line(prev) + '.', href: `/teacher/l/${cur.lesson}?g=${cur.groupId}`, at: cur.startedAt, group: cur.groupId }, db);
   }
-  for (const u of UPDATES) if (u.at <= now) await add('update:' + u.id, 'update', u.title, u.text, null, u.at);
+  for (const u of UPDATES) if (u.at <= now) await notify({ id: 'update:' + u.id, kind: 'update', title: u.title, text: u.text, href: null, at: u.at }, db);
 }
 
-export async function list(now = Date.now()) {
+// новое уведомление; повтор того же id ничего не меняет. to — кому (id сотрудника или root), group — чья группа, sub — просьба о подмене
+export async function notify({ id, kind, title, text, href = null, at = Date.now(), to = null, group = null, sub = null }, db) {
+  db = db || await getDb();
+  await db.run('INSERT INTO notices (id, kind, title, text, href, at, to_uid, group_id, sub_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING', [id, kind, title, text, href, at, to, group, sub]);
+}
+
+const isSet = (v) => v !== null && v !== undefined;
+// опоздания до 08.12 записаны без группы: группа — из ссылки «…?g=<группа>»
+const groupOf = (r) => r.group_id || (/[?&]g=([^&]+)/.exec(r.href || '') || [])[1] || null;
+
+// что видит этот сотрудник: последние 30 и число новых. Просьба о подмене, на которую ещё можно ответить, остаётся новой до ответа
+async function visible(db, user) {
+  const rows = await db.all(`SELECT n.id, n.kind, n.title, n.text, n.href, n.at, n.read_at, n.to_uid, n.group_id, r.at AS my_read,
+      s.id AS sub_id, s.status AS sub_status, s.asked_to, s.from_teacher, s.teacher_id
+    FROM notices n LEFT JOIN notice_reads r ON r.notice_id = n.id AND r.uid = ? LEFT JOIN substitutions s ON s.id = n.sub_id
+    WHERE n.to_uid IS NULL OR n.to_uid = ? ORDER BY n.at DESC LIMIT 200`, [user.id, user.id]);
+  const mine = rows.filter((r) => (user.role === 'manager' ? r.to_uid === user.id : r.to_uid === user.id || !groupOf(r) || scope.allowed(groupOf(r))));
+  const names = mine.some((r) => r.sub_id) ? Object.fromEntries((await staff.list()).map((x) => [x.id, x.name])) : {};
+  return mine.map((r) => {
+    const sub = r.sub_id ? {
+      id: r.sub_id, status: r.sub_status, open: !r.asked_to, mine: r.teacher_id === user.id, by: r.teacher_id ? names[r.teacher_id] || '' : null,
+      canAnswer: r.sub_status === 'asked' && (r.asked_to ? r.asked_to === user.id : r.from_teacher !== user.id),
+    } : null;
+    return { id: r.id, kind: r.kind, title: r.title, text: r.text, href: r.href || null, at: Number(r.at), read: isSet(r.my_read) || isSet(r.read_at), ...(sub ? { sub } : {}) };
+  });
+}
+
+export async function list(user, now = Date.now()) {
   const db = await getDb();
   await sync(db, now);
-  const items = await db.all('SELECT id, kind, title, text, href, at, read_at FROM notices ORDER BY at DESC LIMIT 30');
-  const unread = Number((await db.get('SELECT COUNT(*) AS n FROM notices WHERE read_at IS NULL')).n);
-  return { unread, items: items.map((r) => ({ id: r.id, kind: r.kind, title: r.title, text: r.text, href: r.href || null, at: Number(r.at), read: r.read_at !== null && r.read_at !== undefined })) };
+  const items = await visible(db, user);
+  const unread = items.filter((x) => !x.read || x.sub?.canAnswer).length;
+  return { unread, items: items.slice(0, 30) };
 }
 
-// открыл колокольчик — все прочитаны (как «прочитать всё» в почте)
-export async function readAll(now = Date.now()) {
+// открыл колокольчик — все его уведомления прочитаны (как «прочитать всё» в почте); у других сотрудников — нет
+export async function readAll(user, now = Date.now()) {
   const db = await getDb();
-  await db.run('UPDATE notices SET read_at = ? WHERE read_at IS NULL', [now]);
+  for (const x of await visible(db, user)) if (!x.read) await db.run('INSERT INTO notice_reads (notice_id, uid, at) VALUES (?, ?, ?) ON CONFLICT (notice_id, uid) DO NOTHING', [x.id, user.id, now]);
   return { ok: true };
 }

@@ -43,6 +43,9 @@
 span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overflow-wrap: anywhere; min-width: 0; } /* гость без телефона мог оставить длинный текст: переносится в своей колонке, а не наезжает на плашку */
 .mg-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; }
 .mg-page .pill { justify-self: start; font-variant-numeric: tabular-nums; }
+/* «Подмены» (08.12): занятие · что с подменой · кнопка. Колонки постоянной ширины: после ответа учителя строка меняет только плашку и кнопку, ничего не съезжает */
+#mgSubs .mg-row { grid-template-columns: minmax(0, 1fr) minmax(0, 280px) 180px; }
+#mgSubs .sb-st { min-width: 0; }
 .mg-page .pill.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
 
@@ -94,6 +97,9 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
   #mgFound .mg-row { grid-template-columns: minmax(0, 1fr) auto; }
   #mgFound .mg-act { grid-column: 1 / -1; }
   #mgFound.mg-browse .mg-act { display: none; }
+  #mgSubs .mg-row { grid-template-columns: minmax(0, 1fr) auto; } /* на телефоне: занятие и кнопка, плашка — строкой ниже */
+  #mgSubs .sb-st { grid-column: 1 / -1; grid-row: 2; }
+  #mgSubs .sb-st:empty { display: none; }
   .mg-page { gap: 16px; }
   .mg-fields { grid-template-columns: minmax(0, 1fr); }
   .mg-page .mg-form { padding: 16px; }

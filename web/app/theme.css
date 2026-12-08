@@ -502,6 +502,8 @@ a.shell-note:hover { background: var(--hover); }
 .shell-note time { font: 400 12px var(--font); color: var(--muted); }
 .shell-note.is-new::before { content: ""; position: absolute; left: 8px; top: 16px; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); } /* новое — точка, как непрочитанное письмо */
 .shell-note-none { margin: 0; padding: 10px; font: 400 14px var(--font); color: var(--muted); }
+.shell-note-acts { display: flex; gap: 8px; align-items: center; margin-top: 4px; } /* просьба о подмене: ответ прямо в карточке */
+.shell-note-st { font: 500 13px var(--font); color: var(--text); font-style: normal; margin-top: 4px; } /* ответили — итог на месте кнопок */
 @media (max-width: 760px) { .shell-date { display: none; } .shell-note-list { width: auto; } .shell-tools { margin-left: auto; } } /* на телефоне места нет — дата есть в телефоне */
 /* 24.11 у менеджера поиска сверху нет: на телефоне «?» и профиль — в строке с «MetaLabs», а не отдельной пустой полосой над содержимым */
 @media (max-width: 760px) { .shell-top:not(:has(.shell-find)) { position: absolute; top: 8px; right: 16px; padding: 0; } }
