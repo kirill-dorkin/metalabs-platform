@@ -178,7 +178,7 @@
 
 | Метод и адрес | Защита | Функция | Что делает |
 |---|---|---|---|
-| POST `/auth/student` | база 200 | `access.studentSignIn(link, body)` | ученик: личная ссылка → ключ устройства |
+| POST `/auth/student` | база 200 | `access.studentSignIn(link, body)`; с `code` сначала `enter.byCode` | ученик: личная ссылка или код ученика (как на сайте, общие счётчики подбора) → ключ устройства |
 | POST `/auth/staff` | защита пароля | `passwordLogin`, `access.issue('staff', …)` | сотрудник: логин и пароль → ключ устройства |
 | DELETE `/auth/session` | | `access.revoke(...)` | выйти на этом устройстве |
 

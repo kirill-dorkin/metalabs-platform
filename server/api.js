@@ -346,7 +346,12 @@ export function createApi() {
   }));
   const A = express.Router();
   // лимит «на адрес» — с запасом на класс: 40 учеников ставят приложение в одном Wi-Fi школы (ссылку подобрать нельзя: 128 случайных бит)
-  A.post('/auth/student', dbLimit('app-auth', 200), wrap(async (req, res) => res.json(await access.studentSignIn(req.body?.link, req.body || {}))));
+  // 08.12: или код ученика, как на сайте (enter.byCode: те же счётчики подбора), — ссылки у ученика на телефоне обычно нет
+  A.post('/auth/student', dbLimit('app-auth', 200), wrap(async (req, res) => {
+    const b = req.body || {};
+    const link = b.code != null && !b.link ? (await enter.byCode(b, clientIp(req))).k : b.link;
+    res.json(await access.studentSignIn(link, b));
+  }));
   A.post('/auth/staff', wrap(async (req, res) => {
     const r = await passwordLogin(req, res);
     const uid = r.uid === 'root' ? ownerUid() : r.uid;
@@ -543,7 +548,7 @@ export function createApi() {
     if (req.body?.studentId) owners.push(OWNER_SQL.students, req.body.studentId);
     for (let i = 0; i < owners.length; i += 2) {
       const g = (await db.get(owners[i], [String(owners[i + 1])]))?.g;
-      if (g && !ids.has(String(g))) throw new HttpError(404, 'Не найдено');
+      if (g && !ids.has(String(g))) throw new HttpError(404, owners[i] === OWNER_SQL.groups ? 'Группа не найдена' : 'Не найдено');
     }
     scope.run({ groupIds: ids }, next);
   }));

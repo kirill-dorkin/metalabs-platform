@@ -2778,9 +2778,10 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.equal(await evaluate('location.pathname'), '/manager/', 'менеджер — на /manager/, а не в кабинете преподавателя');
     assert.ok(await evaluate('[...document.querySelectorAll(".shell nav a")].every((a) => new URL(a.href).pathname.startsWith("/manager/"))'), 'меню — по адресу менеджера');
     assert.equal(await evaluate('new URL(document.querySelector(".shell-brand").href).pathname'), '/manager/');
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Пробный', 'Удержание', 'Ученики']);
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Пробный', 'Подмены', 'Удержание', 'Ученики']);
     assert.ok(await evaluate('!!document.querySelector("[data-nav=trials][aria-current=page]")'), 'на главной выбран «Пробный урок»');
-    assert.equal(await evaluate('!!document.querySelector(".shell-bell")'), false, 'без уведомлений преподавателя');
+    // 08.12: у менеджера свой колокольчик (ответы учителей о подмене, /api/manager/notices), а не уведомления преподавателя
+    assert.equal(await evaluate('!!document.querySelector(".shell-bell")'), true, 'колокольчик менеджера');
     // найти ученика → карточка
     await evaluate("location.hash = '#/students'");
     assert.ok(await waitFor('document.querySelector("#mgQ")'));
@@ -2912,6 +2913,27 @@ test('пробный урок: «О себе» → «Провести» → в �
 
 // 24.11, Кирилл: «сделай, чтобы я мог показать кабинет ученика». «Кабинет ученика» в карточке → та же личная ссылка с look=1:
 // плашка «Просмотр», телефон преподавателя ученика не запоминает, нажатия не сохраняются, «Выйти» нет
+// 08.12 (Кирилл: «Это же не отдельное приложение… что бы он связано было с lms»; SPEC.md §7.29): приложение показывает этот кабинет
+// и узнаёт от него, кто вошёл и кто вышел (window.ReactNativeWebView, mobile/src/app/index.tsx). Заглушка приложения пишет сообщения
+// в sessionStorage: «Выйти» перезагружает страницу.
+ui('кабинет внутри приложения: сообщает приложению ключ ученика; «Выйти» сообщает выход', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI кабинет в приложении', students: 'Асанова Алина', position: 'js/14' });
+  const link = await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {});
+  const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: "window.ReactNativeWebView = { postMessage: (m) => sessionStorage.setItem('app', (sessionStorage.getItem('app') || '') + JSON.parse(m).type + ':' + (JSON.parse(m).k || '') + ' ') };" });
+  try {
+    await open(link.path, { teacher: false });
+    assert.ok(await waitFor(`(sessionStorage.getItem('app') || '').includes('me:${link.token} ')`), 'кабинет открылся — приложение получило ключ ученика');
+    await evaluate("location.hash = '#/profile'");
+    assert.ok(await waitFor("document.querySelector('#meOutSlot #meOut') && !document.querySelector('#meOut').hidden"));
+    await tap('#meOut button');
+    await tap('#meOut button');
+    assert.ok(await waitFor("document.querySelector('#enForm') && (sessionStorage.getItem('app') || '').includes('signout:')"), '«Выйти» — приложение тоже выходит');
+  } finally {
+    await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    await evaluate("sessionStorage.removeItem('app')");
+  }
+});
+
 test('кабинет ученика глазами ученика: кнопка в карточке, просмотр без запоминания и без сохранения', { skip: !CHROME && 'нет Chrome' }, async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI показ', students: 'Жумабаева Аида\nКасымов Эрлан', position: 'js/14' });
   const st = g.students[0];

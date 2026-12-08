@@ -6,7 +6,7 @@
    Яркая кнопка на экране одна — следующий шаг: на телефоне полосой у нижнего края окна, на компьютере — в блоке цели. */
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
 body { background: var(--frame); font-size: 14px; line-height: 1.5; }
-.me { max-width: 560px; margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.me { max-width: 560px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .me :is(button, a.action, summary, label.action) { touch-action: manipulation; }
 .me :is(button, summary, label.action) { user-select: none; -webkit-user-select: none; }
 .me h1, .me h2, .me h3, .me p, .me ul, .me ol, .me dl, .me dd, .me figure { margin: 0; }
@@ -51,7 +51,8 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
    у нижнего края, как у преподавателя: до него достаёт большой палец, и в нём ровно столько пунктов, сколько помещается (не больше
    пяти). Шапка со знаком, уведомлениями и профилем уезжает при прокрутке. На компьютере (ниже) меню колонкой слева */
 .me-bar { position: relative; z-index: 30; }
-.me-in .me-top { box-sizing: border-box; height: 56px; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+/* сверху «чёлка» телефона: в приложении кабинет на весь экран (в браузере отступ 0) */
+.me-in .me-top { box-sizing: border-box; height: calc(56px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
 .me-side { display: flex; align-items: center; gap: 6px; min-width: 0; }
 /* правая часть полосы — в одном стиле: дни подряд, уведомления, смена темы, профиль. Всё из матового стекла, высота 44 */
 .me-streak, .me-tool { flex: none; box-sizing: border-box; height: 44px; border-radius: 12px; background: var(--glass); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent); }

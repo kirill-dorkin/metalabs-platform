@@ -2,7 +2,7 @@
 // «откройте личную ссылку» и войти было нельзя. Теперь: устройство, знакомое с урока, — «это вы?» и одна кнопка;
 // новое устройство — один код ученика, тот же, что на уроке (общий экран входа, docs/UX.md §5я). Ключ кабинета запоминается так же, как после личной ссылки (mlp_me).
 // Подключён в index.html после me.js: кабинет рисует me.js, вход и «Выйти на этом устройстве» — этот файл.
-import { esc, creditLine } from '/app/core.js';
+import { esc, creditLine, toApp } from '/app/core.js';
 import { houseSvg, TOTAL } from '/app/house.js';
 
 const app = document.getElementById('app'), outBox = document.getElementById('meOut');
@@ -206,7 +206,7 @@ function init() {
       armed = setTimeout(() => { armed = 0; [out.textContent, hint.textContent] = was; }, 6000);
       return;
     }
-    clearTimeout(armed); ls.del('mlp_me'); ls.del('mlp_device'); location.replace('/me/');
+    clearTimeout(armed); ls.del('mlp_me'); ls.del('mlp_device'); toApp({ type: 'signout' }); location.replace('/me/');
   };
   watcher.observe(app, { childList: true }); dead();
 }

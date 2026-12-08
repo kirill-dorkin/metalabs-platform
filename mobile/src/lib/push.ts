@@ -3,11 +3,10 @@
 // Ключ устройства от сервиса Expo уходит на сервер; что и когда присылать, решает сервер (server/services/push.js).
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
+import { Alert, Platform } from 'react-native';
 
 import { api, platform } from '@/lib/api';
-
-export type Prefs = { remindAt: string | null; battles: boolean; pausedUntil: number | null; devices: number };
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldPlaySound: false, shouldSetBadge: false, shouldShowBanner: true, shouldShowList: true }),
@@ -36,5 +35,20 @@ export async function enablePush(): Promise<boolean> {
   return true;
 }
 
-export const getPrefs = () => api<Prefs>('GET', '/me/push/prefs');
-export const setPrefs = (p: { remindAt?: string | null; battles?: boolean; pause?: boolean }) => api<Prefs>('PUT', '/me/push/prefs', p);
+export const setPrefs = (p: { remindAt?: string | null; battles?: boolean; pause?: boolean }) => api('PUT', '/me/push/prefs', p);
+
+// ключ уведомлений обновить без вопроса, если разрешение уже дано (у телефона ключ иногда меняется)
+export async function refreshPush() {
+  if ((await Notifications.getPermissionsAsync()).status === 'granted') await enablePush();
+}
+
+// «Напомнить завтра?» — один раз, после первого сделанного задания дня (кабинет пишет 'task-done', web/me/learn.js)
+const ASKED = 'mlp.pushAsked';
+export async function askReminders() {
+  if (await SecureStore.getItemAsync(ASKED)) return;
+  await SecureStore.setItemAsync(ASKED, '1');
+  Alert.alert('Напомнить завтра в это же время?', 'Одно напоминание, только если задание дня ещё не сделано. Ночью и в дни уроков не беспокоим.', [
+    { text: 'Не надо', style: 'cancel' },
+    { text: 'Напомнить', onPress: async () => { if (await enablePush().catch(() => false)) await setPrefs({ remindAt: nearTime() }).catch(() => {}); } },
+  ]);
+}

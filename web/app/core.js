@@ -1,5 +1,7 @@
 // Общие помощники: запросы, подсветка кода, редактор, диалоги.
 export const $ = (sel, root = document) => root.querySelector(sel);
+// кабинет внутри приложения MetaLabs (mobile/src/app/index.tsx): сообщить приложению о входе, выходе, сделанном задании дня; на сайте — ничего
+export const toApp = (msg) => { try { globalThis.ReactNativeWebView?.postMessage(JSON.stringify(msg)); } catch { /* не в приложении */ } };
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 export function esc(s) {

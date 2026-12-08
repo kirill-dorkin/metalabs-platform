@@ -64,6 +64,29 @@ test('ученик с телефона: вошёл по личной ссылк�
   } finally { server.close(); }
 });
 
+// 08.12: ученик знает свой код с урока, а личной ссылки у него на телефоне может не быть (web/me/enter.js, docs/UX.md §5я)
+test('ученик без ссылки: вошёл в приложение кодом ученика, как на уроке; подбор кода через приложение считается вместе с сайтом', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g, st } = await setup(call);
+    const r = await call('POST', '/api/app/v1/auth/student', { code: st.pin.slice(0, 3) + ' ' + st.pin.slice(3), device: 'phone-code' }, { cookie: '' });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.deepEqual(r.data.student, { id: st.id, name: 'Асанова Алина' });
+    assert.ok(!JSON.stringify(r.data).includes('"k"'), 'ключ личной ссылки приложению не отдаём: ему хватает ключа устройства');
+    assert.equal((await call('GET', '/api/app/v1/me/cabinet', undefined, app(r.data.token))).status, 200);
+    assert.equal((await (await getDb()).get('SELECT student_id FROM student_devices WHERE device = ?', ['phone-code'])).student_id, st.id, 'телефон запомнен: на уроке код не спросят');
+
+    const other = g.students[1];
+    const wrong = st.pin === '000000' ? '000001' : '000000';
+    const bad = await call('POST', '/api/app/v1/auth/student', { code: wrong, lastName: 'Асанова' }, { cookie: '' });
+    assert.deepEqual([bad.status, bad.data.field, bad.data.token], [401, 'code', undefined]);
+    for (let i = 0; i < 4; i++) await call('POST', '/api/app/v1/auth/student', { code: wrong, lastName: 'Асанова' }, { cookie: '' });
+    const site = await call('POST', '/api/enter/code', { lastName: 'Асанова', code: st.pin }, { cookie: '' });
+    assert.equal(site.status, 429, 'пять неверных через приложение — и на сайте по этой фамилии ждать 15 минут');
+    assert.equal((await call('POST', '/api/app/v1/auth/student', { code: other.pin, lastName: 'Беков' }, { cookie: '' })).status, 200, 'другого ученика это не задело');
+  } finally { server.close(); }
+});
+
 test('телефон потерян: преподаватель выдал новую личную ссылку — входы по старой закрылись сами', async () => {
   const { call, server } = await startServer();
   try {

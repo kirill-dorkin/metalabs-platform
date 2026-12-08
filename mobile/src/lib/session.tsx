@@ -1,13 +1,16 @@
-// Вход ученика: личная ссылка (из QR-кода, перехода по ссылке или вставки) → ключ устройства в защищённом хранилище.
+// Вход приложения. Ученик входит в кабинет на странице сайта (код ученика или личная ссылка, web/me/enter.js); кабинет сообщает
+// приложению свой ключ, и приложение один раз меняет его на ключ устройства (POST /auth/student, docs/APP-API.md). Ключ устройства
+// нужен только для уведомлений и напоминаний: сам кабинет работает и без него.
+import * as Device from 'expo-device';
+import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import * as Device from 'expo-device';
-
 import { api, appVersion, deviceId, session } from '@/lib/api';
-import { clearCache } from '@/lib/use-data';
+
+const KEY_LINK = 'mlp.link'; // по какому ключу кабинета выдан ключ устройства: сменился ученик или ссылка — входим заново
 
 type State = { ready: boolean; signedIn: boolean; updateRequired: string | null };
-type Ctx = State & { signIn: (link: string) => Promise<string>; signOut: () => Promise<void> };
+type Ctx = State & { link: (k: string) => Promise<void>; signOut: () => Promise<void> };
 
 const SessionCtx = createContext<Ctx | null>(null);
 
@@ -20,22 +23,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     session.load().then((t) => set((p) => ({ ...p, ready: true, signedIn: !!t })));
   }, []);
 
-  const signIn = useCallback(async (link: string) => {
+  const link = useCallback(async (k: string) => {
+    if ((await session.load()) && (await SecureStore.getItemAsync(KEY_LINK)) === k) return;
     const label = [Device.modelName, Device.osName && Device.osName + ' ' + Device.osVersion, appVersion].filter(Boolean).join(' · ');
-    const r = await api<{ token: string; student: { name: string } }>('POST', '/auth/student', { link: link.trim(), device: await deviceId(), label });
+    const r = await api<{ token: string }>('POST', '/auth/student', { link: k, device: await deviceId(), label });
     await session.save(r.token);
+    await SecureStore.setItemAsync(KEY_LINK, k);
     set((p) => ({ ...p, signedIn: true }));
-    return r.student.name;
   }, []);
 
   const signOut = useCallback(async () => {
     await api('DELETE', '/auth/session').catch(() => { /* ключ всё равно удаляем на телефоне */ });
     await session.clear();
-    await clearCache().catch(() => {});
+    await SecureStore.deleteItemAsync(KEY_LINK);
     set((p) => ({ ...p, signedIn: false }));
   }, []);
 
-  return <SessionCtx.Provider value={{ ...s, signIn, signOut }}>{children}</SessionCtx.Provider>;
+  return <SessionCtx.Provider value={{ ...s, link, signOut }}>{children}</SessionCtx.Provider>;
 }
 
 export function useSession() {

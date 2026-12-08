@@ -1,4 +1,4 @@
-// Корень приложения: пока ученик не вошёл, открыт только экран входа (Stack.Protected, Expo Router 58).
+// Корень приложения: один экран — кабинет ученика с сайта (index.tsx); вход в него на странице сайта.
 // Сервер ответил «Обновите приложение» (426) — поверх всего экран обновления: старую сборку на телефоне не исправить.
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -12,7 +12,7 @@ import { Button, S, T, usePalette } from '@/theme';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Gate() {
-  const { ready, signedIn, updateRequired } = useSession();
+  const { ready, updateRequired } = useSession();
   const p = usePalette();
   useEffect(() => { if (ready) SplashScreen.hideAsync().catch(() => {}); }, [ready]);
   if (!ready) return null;
@@ -28,15 +28,7 @@ function Gate() {
   }
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: p.bg } }}>
-      <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="web" options={{ headerShown: true, headerBackTitle: 'Назад', title: '' }} />
-        <Stack.Screen name="battle/[id]" />
-        <Stack.Screen name="speed" />
-      </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="login" />
-      </Stack.Protected>
+      <Stack.Screen name="index" />
     </Stack>
   );
 }

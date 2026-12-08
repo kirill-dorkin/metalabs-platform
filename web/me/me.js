@@ -4,7 +4,7 @@
 // Урок раскрывается на месте: шаги с действиями и материалы. Следующий шаг — одна яркая кнопка: на телефоне полосой у нижнего края окна,
 // на компьютере — первой в правой панели. Дела, прогресс (только свой, без сравнения с другими: docs/TZ.md [24]) и профиль — на одном листе.
 // Родитель ученика до 18 лет открывает ту же ссылку.
-import { esc, creditLine, themeTurn, waiting, cleanUrls, here } from '/app/core.js';
+import { esc, creditLine, themeTurn, waiting, cleanUrls, here, toApp } from '/app/core.js';
 import { LEAVE, LEAVE_SELF } from '/app/validate.js';
 import { attCell, pollCell, selfCell, practiceCell, testCell, signalsCell, CSS } from '/app/summary.js';
 import { GOALS, goalOf, pickHtml, PICK_CSS } from '/app/goals.js';
@@ -485,6 +485,7 @@ async function load() {
   let c;
   try { c = await get(api + '/cabinet' + (LOOK ? '?look=1' : '')); } catch (e) { app.classList.remove('me-in'); app.innerHTML = top() + `<div class="callout red" role="alert">${esc(e.message)}</div>`; return; }
   document.title = c.student.name + ' · MetaLabs';
+  if (!LOOK) toApp({ type: 'me', k: key }); // приложение заводит по этому ключу свой вход: уведомления и напоминания
   if (c.left && !c.left.answered && !later) return exitPage(c);
   kind = c.student.goalKind || 'house';
   const mine = c.house.stage;

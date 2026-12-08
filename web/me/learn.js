@@ -1,7 +1,7 @@
 // Тренажёр и навыки ученика (docs/ENGINE-TZ.md, разделы 7 и 11; данные: docs/ENGINE-API.md).
 // Экран ничего не считает: что показать, верен ли ответ, какой уровень у навыка и что дальше, присылает движок (engine/kit)
 // через сервер. Здесь только показ и нажатия. Одно упражнение на экране, одна яркая кнопка: «Проверить», потом «Дальше».
-import { esc, highlight, detectLang, waiting, here } from '/app/core.js';
+import { esc, highlight, detectLang, waiting, here, toApp } from '/app/core.js';
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const date = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
@@ -327,7 +327,7 @@ async function act(b) {
       const r = await io.post('/learn/answer', { item: it.id, answer: answerOf(it), ...(mode === 'testing' ? { testing: 1 } : mode ? { lesson: mode } : {}) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) fail = d.error || 'Не получилось проверить: попробуйте ещё раз';
-      else { res = d; shown = it; made++; D.summary = d.summary; D.today = d.today; SK = null; if (d.prep) D.prep = d.prep; if (d.lesson) { gate = D.lesson?.stage === 'test' && d.lesson.stage === 'practice'; D.lesson = d.lesson; } }
+      else { res = d; shown = it; made++; if (!d.today.items.length && !d.lesson) toApp({ type: 'task-done' }); D.summary = d.summary; D.today = d.today; SK = null; if (d.prep) D.prep = d.prep; if (d.lesson) { gate = D.lesson?.stage === 'test' && d.lesson.stage === 'practice'; D.lesson = d.lesson; } }
     } catch { fail = 'Нет связи: попробуйте ещё раз'; }
     busy = false; io.render();
     if (res) document.querySelector('.tr-res')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
