@@ -68,6 +68,7 @@ export function legacyLesson(root, id, name) {
     mat.homework && { id: 'homework', step: 'home', tool: 'editor', legacy: true, title: plain(mat.homework.title) },
   ].filter(Boolean);
 
+  const typing = slides.findIndex((s) => s.type === 'type');
   return {
     lesson: {
       id, name, title: L.title, legacy: true,
@@ -78,6 +79,8 @@ export function legacyLesson(root, id, name) {
         ...(q.code ? { code: q.code } : {}), options: q.options, correct: q.correct, explain: q.explain, ...(q.slide ? { scene: q.slide } : {}),
       })),
       practice,
+      // «Печатаем код» в объяснение не входит (SERVICE): презентация движка ставит его первым в практику (engine/kit/deck.js)
+      ...(typing >= 0 ? { typing: { at: typing, minutes: Number(slides[typing].minutes) || 0 } } : {}),
     },
     skills: Object.entries(quiz.skills).map(([key, title]) => ({ id: sid(key), title, kind: 'rule', needs: [], legacy: true })),
   };

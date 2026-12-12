@@ -3130,7 +3130,7 @@ test('шаблоны «без кода» и «компилятор»: фокус
   assert.equal(await evaluate('document.getElementById("breakOverlay").hidden'), true, 'Esc возвращает к уроку');
   // 26.11 (Кирилл: «итог: нужно, чтобы я в конце обобщил всё, что прошли за урок»): главное по каждой теме открывается по пробелу,
   // в фокусе одна строка, раскладка одна на все шаги
-  await evaluate('location.hash = "#22"');
+  await evaluate('location.hash = "#23"');
   assert.ok(await waitFor('document.querySelectorAll(".slide.active .fin-list li").length === 5'), 'итог: пять тем урока');
   await sleep(700);
   const fin = () => evaluate('[document.querySelectorAll(".slide.active .fin-list li.open").length, document.querySelectorAll(".slide.active .fin-list li.now").length, ' + layout('.fin-list li, .fin-bar') + ']');
@@ -3147,12 +3147,12 @@ test('шаблоны «без кода» и «компилятор»: фокус
   assert.equal(await evaluate('document.getElementById("menuLive").getBoundingClientRect().height'), 0, 'в меню нет пустой полосы');
   // 26.11 (Кирилл: «как эту часть визуально лучше сделать?»): блок задания — одна карточка: подпись словами, шаги своего
   // направления (TypeScript запускают npm start, а не index.html), одна яркая кнопка
-  // 27.11 (SPEC.md §7.23): слайд 19 — практика урока с таймером, 20 — дополнительное задание без таймера
-  await evaluate('location.hash = "#20"');
+  // 27.11 (SPEC.md §7.23): слайд 20 — практика урока с таймером, 21 — дополнительное задание без таймера (19 — «Печатаем код», с 12.12)
+  await evaluate('location.hash = "#21"');
   assert.ok(await waitFor('document.querySelector(".slide.active .task-card")'), 'карточка дополнительного задания');
   assert.deepEqual(await evaluate('(() => { const s = document.querySelector(".slide.active"); return [s.querySelector(".task-card .caps").textContent, s.querySelectorAll(".task-side .primary").length, !!s.querySelector(".task-extra")]; })()'),
     ['Дополнительно · по желанию', 0, true], 'дополнительное задание: без таймера, «для тех, кто сделал практику урока»');
-  await evaluate('location.hash = "#19"');
+  await evaluate('location.hash = "#20"');
   assert.ok(await waitFor('/Практика урока/.test(document.querySelector(".slide.active .task-card .caps")?.textContent || "")'), 'карточка практики урока');
   assert.deepEqual(await evaluate('(() => { const s = document.querySelector(".slide.active"), f = s.querySelector(".task-card .flow").textContent; return [/materials\\//i.test(s.querySelector(".task-card .caps").textContent), /npm start/.test(f), /index\\.html/.test(f), s.querySelectorAll(".task-side .primary").length, !!s.querySelector(".task-links a[download]")]; })()'),
     [false, true, false, 1, true], 'подпись без имени папки, шаги TypeScript, одна яркая кнопка, ссылка на задание рядом с шагами');
@@ -3256,7 +3256,8 @@ test('практика урока каждый делает сам, дополн
       out[caps.textContent.split(" · ")[0]] = { caps: caps.textContent, timer: !!s.querySelector("#timerDisplay"), extra: s.querySelector(".task-extra")?.textContent || "", tag: s.querySelector(".intro .tag")?.textContent.replace(/^\\d+\\s*\\/\\s*/, "").trim().toLowerCase() || "" };
     }
     return out; })()`);
-  assert.match(r['Практика урока']?.caps || '', /^Практика урока · 3[0-4] минут/, 'практика урока со всем временем практики');
+  // 12.12: первые 5 минут практики у «Печатаем код», остальное у практики урока
+  assert.match(r['Практика урока']?.caps || '', /^Практика урока · 2[5-9] минут/, 'практика урока со всем временем практики без «Печатаем код»');
   assert.equal(r['Практика урока'].timer, true, 'у практики урока таймер');
   assert.equal(r['Практика урока'].tag, 'каждый сам');
   assert.equal(r['Дополнительно']?.caps, 'Дополнительно · по желанию');
@@ -3660,7 +3661,7 @@ test('презентация урока, собранная движком: пе
   assert.ok(await evaluate(`(() => { const cs = getComputedStyle(document.querySelector("${active} .kx-sums li.now button")); return cs.boxShadow.startsWith(cs.borderTopColor); })()`), 'открытый пункт итога: одна лаймовая обводка без тёмной рамки');
   await space(); await space(); await space();
   assert.ok(await waitFor(`document.querySelectorAll("${active} .kx-sums li.open").length === 4 && getComputedStyle(document.querySelector("${active} .kx-endbar .key-hint")).visibility === "hidden"`), 'все четыре ответа открыты, подсказка про пробел убрана');
-  const html = await walk('html/01', 19); // 28.11 по эталону TypeScript #1
+  const html = await walk('html/01', 20); // 28.11 по эталону TypeScript #1; 12.12 «Печатаем код» первым в практике
   assert.equal(html.filter(([t]) => t === 'task').length, 4, 'тест и три задания: кофейня, визитка, домашнее; все шагами по навыкам');
   // 25.11 урок под группу: оба ученика группы в тренировке ошиблись в «Элементе» из первого урока. Преподаватель открывает
   // HTML #2 для этой группы: сразу после обложки стоит слайд из карточки навыка и его вопрос, в «Составе урока» названа причина

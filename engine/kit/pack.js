@@ -37,7 +37,7 @@ export function compile(source, opts = {}) {
       scenes: (l.scenes || []).map((s) => ({ ...s, skills: s.skills || [], must: !!s.must })),
       items: (l.items || []).map((it) => itemId(l.id, it.id)),
       practice: l.practice || [],
-      ...(l.quiz ? { quiz: l.quiz } : {}), ...(l.deck ? { deck: l.deck } : {}),
+      ...(l.quiz ? { quiz: l.quiz } : {}), ...(l.deck ? { deck: l.deck } : {}), ...(l.typing ? { typing: l.typing } : {}), // typing: слайд «Печатаем код» старой презентации
       ...(l.cover ? { cover: l.cover } : {}), ...(l.end ? { end: l.end } : {}), // обложка и итог презентации (данные для движка презентаций)
       ...(l.built ? { built: true } : {}), // сцены собраны из карточек объяснения навыков
     };

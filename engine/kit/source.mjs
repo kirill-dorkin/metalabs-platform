@@ -42,6 +42,7 @@ export async function readSource(dir) {
       });
       const mine = new Set(l.skills);
       l.items = [...old.items.filter((it) => mine.has(l.quiz?.[it.id])).map((it) => ({ ...it, skill: l.quiz[it.id] })), ...(l.items || [])];
+      if (old.typing) l.typing = old.typing;
       if (l.practice === 'legacy') l.practice = old.practice;
       else if (Array.isArray(l.practice)) l.practice = l.practice.flatMap((t) => (t === 'legacy' ? old.practice : [t])); // свои задания рядом со старыми
     }

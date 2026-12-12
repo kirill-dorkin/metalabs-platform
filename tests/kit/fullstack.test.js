@@ -11,7 +11,7 @@ import { bridges } from '../../engine/kit/adapt.js';
 import { roadmap } from '../../engine/kit/roadmap.js';
 import { lessonPlan } from '../../engine/kit/plan.js';
 import { view, grade } from '../../engine/kit/items.js';
-import { topicLessons } from '../../engine/kit/legacy.mjs';
+import { topicLessons, loadDeck } from '../../engine/kit/legacy.mjs';
 import { deck } from '../../engine/kit/deck.js';
 import { tree, lessonSkills } from '../../engine/kit/tree.js';
 
@@ -240,11 +240,11 @@ test('презентация HTML #1: по эталону TypeScript #1, раз�
   assert.equal(d.from, 'html/01');
   // 28.11 урок переделан по эталону TypeScript #1: две разминки и голосование после тем 2–4, все слайды в презентации урока
   const sceneAt = (x) => pack.lessons['html/01'].scenes.find((s) => s.at === x.at);
-  assert.equal(d.slides.filter((x) => x.at !== undefined && sceneAt(x).type === 'quiz').length, 5, 'две разминки и три вопроса классу');
+  assert.equal(d.slides.filter((x) => x.at !== undefined && sceneAt(x)?.type === 'quiz').length, 5, 'две разминки и три вопроса классу');
   // 25.11 задания и домашка второго урока записаны шагами по навыкам: старых слайдов практики больше нет
   assert.deepEqual(d.slides.filter((x) => x.practice), []);
   const tasks = d.slides.filter((x) => x.slide?.section === 'Практика').map((x) => x.slide);
-  assert.deepEqual(tasks.map((t) => [t.title, t.tag, t.minutes, t.list.length]), [['По шагам: кофейня «Утро»', 'практика · по шагам', 24, 8], ['Сам: визитка фотографа, а потом своя', 'практика · сам', 16, 7], ['Дома: афиша мастер-класса', 'дома · по желанию', 0, 7]]);
+  assert.deepEqual(tasks.map((t) => [t.title, t.tag, t.minutes, t.list.length]), [['По шагам: кофейня «Утро»', 'практика · по шагам', 21, 8], ['Сам: визитка фотографа, а потом своя', 'практика · сам', 14, 7], ['Дома: афиша мастер-класса', 'дома · по желанию', 0, 7]]);
   // 26.11 (Кирилл: «надо ссылку для скачки VS Code предоставить ученикам, даже такие мелкие детали продумай»): ссылка стоит в том шаге,
   // где она нужна; отдельной кнопки «Скачать материалы» сбоку больше нет
   assert.deepEqual([tasks[0].list[0].slice(0, 30), tasks[0].go, tasks[0].links[0], tasks[1].links[0], tasks[2].links[0]], ['Откройте папку joint в VS Code', undefined, ['Материалы урока', '/html/01/materials/joint.zip'], ['Материалы задания', '/html/01/materials/solo.zip'], ['Материалы задания', '/html/01/materials/homework.zip']]);
@@ -594,14 +594,33 @@ test('занятие урока: обязательные навыки урок�
 
 // 27.11 (Кирилл: «ВМЕСТЕ, чтобы была самостоятельной, а САМИ дополнительным заданием»; SPEC.md §7.23): у старого урока всё время
 // практики получает практика урока (joint), которую каждый делает сам; дополнительное задание (solo) без своих минут
-test('практика урока: всё время практики у joint, у дополнительного задания (solo) минут нет', () => {
+test('практика урока: всё время практики у joint (кроме минут «Печатаем код»), у дополнительного задания (solo) минут нет', () => {
   for (const id of ['htmlx/16', 'js/15', 'git/03', 'html/02']) {
-    const d = deck(pack, id), given = d.meta.plan.parts.at(-1).minutes;
+    const d = deck(pack, id), given = d.meta.plan.parts.at(-1).minutes - (pack.lessons[id].typing?.minutes || 0);
     const m = Object.fromEntries(d.slides.filter((s) => s.practice && s.practice !== 'homework').map((s) => [s.practice, s.minutes]));
-    assert.equal(m.joint, given, id + ': практика урока получает всё время практики (' + given + ' мин)');
+    assert.equal(m.joint, given, id + ': практика урока получает всё время практики без «Печатаем код» (' + given + ' мин)');
     assert.equal(m.solo, 0, id + ': у дополнительного задания своего времени нет');
-    assert.ok(given >= 30, id + ': практике не меньше 30 минут');
+    assert.ok(d.meta.plan.parts.at(-1).minutes >= 30, id + ': практике не меньше 30 минут');
   }
+});
+
+// 12.12 (Кирилл: «я веду по одним презентациям где есть скорость печати и так далее, а есть другие которые без кода открываются
+// если просто смотреть kit»): сборка движка выкидывала «Печатаем код» из объяснения (29.11), но в практику его не ставила
+test('«Печатаем код» есть и в собранной движком презентации: первым в практике, сразу после теста; его минуты из практики', () => {
+  let n = 0;
+  for (const [id, l] of Object.entries(pack.lessons)) {
+    if (!l.deck) continue;
+    const at = (loadDeck(path.join(DIR, '..', '..', 'course'), l.deck).slides || []).findIndex((s) => s.type === 'type');
+    if (at < 0) continue;
+    n++;
+    const d = deck(pack, id), i = d.slides.findIndex((s) => s.at === at), given = d.meta.plan.parts.at(-1).minutes;
+    assert.ok(i > 0, id + ': слайд «Печатаем код» есть в презентации');
+    assert.equal(d.slides[i - 1].slide?.section, 'Тест', id + ': сразу после слайда теста, в начале практики');
+    const work = d.slides.slice(i).filter((s) => s.at === at || (s.practice && s.practice !== 'homework') || (s.slide?.type === 'task' && !/^дома/.test(s.slide.tag)));
+    const sum = work.reduce((a, s) => a + (s.minutes ?? s.slide.minutes ?? 0), 0);
+    assert.ok(Math.abs(sum - given) < 1, id + ': вместе с заданиями всё время практики (' + given + ' мин, минуты заданий целые): ' + sum);
+  }
+  assert.ok(n >= 90, 'слайд «Печатаем код» есть в старых презентациях почти всех уроков: ' + n);
 });
 
 // 28.11 (Кирилл: «И что бы такого же качества для повторения после тестирования презентация собиралась»): урок повторения
