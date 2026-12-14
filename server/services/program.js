@@ -291,12 +291,20 @@ export async function setStretch(groupId, on, now = Date.now()) {
   return program(group.id, now);
 }
 
-// «Провели без трансляции»: только следующий урок группы
-export async function markDone(groupId, lessonId, now = Date.now()) {
+// «Провели без трансляции» (source nobroadcast) или «Прошли вместе с прошлым уроком» (joined; 14.12, Кирилл: «объединять темы,
+// если учитель считает уместным»): только следующий урок группы. joined — дата того занятия, на котором прошёл прошлый урок
+// этого направления; прошлый урок должен пройти на платформе (трансляцией или тоже «вместе»)
+export async function markDone(groupId, lessonId, now = Date.now(), source = 'nobroadcast') {
   const { group, p, s } = await statusFor(groupId, lessonId);
   if (s.state !== 'next') throw new HttpError(409, s.state === 'done' || s.state === 'continue' ? 'Урок уже отмечен пройденным' : 'Отметить проведённым можно только следующий урок группы: ' + (p.current.map((c) => c.name).join(' и ') || '—'), { reason: 'program' });
+  let at = now;
+  if (source === 'joined') {
+    const t = p.tracks.find((x) => x.next?.id === canon(lessonId)), prev = t.lessons[t.lessons.findIndex((l) => l.id === t.next.id) - 1];
+    if (!prev || !(prev.source === 'meeting' || prev.source === 'joined')) throw new HttpError(409, `${group.title}: «вместе с прошлым уроком» — когда прошлый урок${prev ? ' (' + lessonName(prev.id) + ')' : ''} шёл трансляцией на платформе. Иначе отметьте «Провели без платформы».`, { reason: 'program' });
+    at = prev.source === 'meeting' ? prev.lastMeeting : prev.date;
+  }
   const db = await getDb();
-  await upsert(db, group.id, canon(lessonId), 'done', 'nobroadcast', now);
+  await upsert(db, group.id, canon(lessonId), 'done', source, at);
   forgetPassed(group.id);
   return program(group.id, now);
 }

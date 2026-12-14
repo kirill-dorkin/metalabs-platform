@@ -173,7 +173,8 @@ function duringHtml() {
       ${r && teach ? `<a class="action" href="${esc(roomUrl(r.code))}" target="_blank" rel="noopener">${r.mode === 'live' || r.mode === 'free' ? 'Вернуться к уроку: он идёт' : r.mode === 'closed' ? '▶ Продолжить урок' : '▶ Начать урок'}</a>`
         : ''}
       ${S.course?.l.self ? `<a class="action ghost" href="/${S.id}/?self#1" target="_blank" rel="noopener">Как видит ученик</a>` : ''}
-      ${st && st.state === 'next' ? `<button type="button" class="action ghost" id="noBroadcast" title="Урок прошёл, но презентацию на платформе не открывали: отметить его проведённым">Провели без платформы</button>` : ''}
+      ${st && st.state === 'next' ? `<button type="button" class="action ghost" id="noBroadcast" title="Урок прошёл, но презентацию на платформе не открывали: отметить его проведённым">Провели без платформы</button>
+        <button type="button" class="action ghost" id="joinPrev" title="На прошлом занятии прошли и эту тему: засчитать урок тем же занятием">Прошли вместе с прошлым уроком</button>` : ''}
     </div>
     ${r && teach && r.mode === 'ready' ? '<p class="note lp-next">Откроется презентация. В ней нажмите «▶ Начать урок»: ученики увидят ваш слайд у себя и отметятся сами.</p>' : ''}
     ${r && teach ? `<details class="lp-more" style="margin-top:8px"><summary class="small">Если Wi-Fi в классе не работает</summary><p class="note">Покажите экран отметки: ученики в классе сканируют QR или вписывают код. Не показывайте его через демонстрацию экрана в Meet — код увидят дома.</p><div class="actions" style="margin-top:6px"><button type="button" class="action secondary" id="qrShow">Экран отметки (QR и код)</button></div></details>
@@ -725,6 +726,13 @@ function bind() {
       const g = group();
       if (!(await confirmDialog({ title: `${S.course ? S.course.title.replace(/\..*$/, '') : S.id} для ${g.title} провели без платформы?`, text: '<p class="note">Урок будет отмечен проведённым сегодня, следующим станет урок после него. Посещаемость за это занятие не записана — её вели вне платформы.</p>', ok: 'Отметить проведённым' }))) return;
       try { await api('/api/teacher/groups/' + g.id + '/program', { method: 'POST', body: { done: S.id } }); toast('Урок отмечен проведённым'); S.prog = await api('/api/teacher/lessons/' + S.id + '/program'); render(); } catch (err) { toast(err.message); }
+      return;
+    }
+    // две темы за одно занятие (14.12): урок засчитан занятием прошлого урока; проверку повторяет сервер (program.markDone)
+    if (e.target.closest('#joinPrev')) {
+      const g = group();
+      if (!(await confirmDialog({ title: `${g.title}: ${S.course ? S.course.title.replace(/\..*$/, '') : S.id} прошли вместе с прошлым уроком?`, text: '<p class="note">Урок засчитается тем же занятием, что и прошлый урок: та же дата. Следующим станет урок после него.</p>', ok: 'Прошли вместе' }))) return;
+      try { await api('/api/teacher/groups/' + g.id + '/program', { method: 'POST', body: { joined: S.id } }); toast('Урок засчитан вместе с прошлым'); S.prog = await api('/api/teacher/lessons/' + S.id + '/program'); render(); } catch (err) { toast(err.message); }
       return;
     }
     if (e.target.closest('#qrShow') && room()) {

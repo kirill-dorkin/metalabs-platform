@@ -16,9 +16,9 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) : null);
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const DATE = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: process.env.APP_TZ || 'Asia/Bishkek' });
 
-// Урок проведён на платформе (трансляцией или «провели без трансляции») — по нему ждём тест от учеников.
+// Урок проведён на платформе (трансляцией, «провели без трансляции» или вместе с прошлым уроком) — по нему ждём тест от учеников.
 // Уроки «до платформы» (стартовая точка группы) в долги и проценты тестов не входят.
-const onPlatform = (l) => l.done && (l.source === 'meeting' || l.source === 'nobroadcast');
+const onPlatform = (l) => l.done && (l.source === 'meeting' || l.source === 'nobroadcast' || l.source === 'joined');
 
 // pre: уже посчитанные программа, посещаемость и журнал группы ({ p, att, journal }) — чтобы не считать их второй раз за один ответ
 export async function groupAnalytics(group, now = Date.now(), pre = {}) {

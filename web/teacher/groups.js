@@ -210,7 +210,7 @@ function schedText(sch) {
 // ───────── Группа: вкладки (15.11 — была одна длинная страница из 10 блоков)
 // Вкладка «Уроки» (20.11): все уроки программы группы строками — нажали строку → этот урок у этой группы.
 // Статус — из линии программы; присутствие — последнее занятие по уроку; тест — сдали из учеников списка.
-const SRC = { meeting: 'пройден', nobroadcast: 'пройден без платформы', start: 'до платформы', manual: 'отмечен вручную' };
+const SRC = { meeting: 'пройден', nobroadcast: 'пройден без платформы', start: 'до платформы', manual: 'отмечен вручную', joined: 'вместе с прошлым' };
 function lessonsCard(g, an, j) {
   if (!an.program.set) return '<section class="card"><p class="note">Укажите место группы в программе — в «Настройках» внизу. Тогда здесь будут все её уроки.</p></section>';
   const roster = j.rows.filter((r) => r.inRoster);
@@ -224,7 +224,7 @@ function lessonsCard(g, an, j) {
   const rec = (l) => (an.recordings?.[l.id] === 'video' ? ' · запись ✓' : an.recordings?.[l.id] === 'none' ? ' · записи нет' : l.source === 'meeting' ? ' · без записи' : '');
   const row = (t, l) => {
     const next = t.status === 'open' && t.next && t.next.id === l.id;
-    const when = l.done ? (l.source === 'start' ? 'до платформы' : (l.date ? day(l.date) : SRC[l.source] || 'пройден') + rec(l))
+    const when = l.done ? (l.source === 'start' ? 'до платформы' : (l.date ? day(l.date) : SRC[l.source] || 'пройден') + (l.source === 'joined' ? ' · ' + SRC.joined : '') + rec(l))
       : (next ? (l.lastMeeting ? 'идёт, продолжить' : 'следующий') + (planned[l.id] ? ' · ' : '') : '') + (planned[l.id] ? slot(planned[l.id]) : '');
     return `<a class="gl-row${next ? ' next' : ''}${!l.done && !next ? ' later' : ''}" href="#/l/${esc(l.id)}?g=${esc(g.id)}"><span class="n">#${l.n}</span><span class="t">${esc(l.title)}</span><span class="s">${esc(when)}</span><span class="p">${l.done || l.lastMeeting ? presence(l.id) : ''}</span><span class="q">${l.done || l.lastMeeting ? test(l.id) : ''}</span></a>`;
   };

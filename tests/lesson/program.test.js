@@ -107,6 +107,38 @@ test('программа группы: место задаётся один ра
   } finally { server.close(); }
 });
 
+// 14.12, Кирилл: «прошёл на уроке JavaScript #5 вместе с JavaScript #4… надо, чтобы можно было объединять темы, если учитель
+// считает уместным». Сценарий docs/SCENARIOS.md «Две темы за одно занятие»
+test('две темы за одно занятие: «Прошли вместе с прошлым уроком» засчитывает следующий урок тем же занятием', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Вместе 17', students: 'Асанова Алина', position: 'js/04' })).data;
+    // объединить можно только с пройденным прошлым уроком: JS #4 ещё не проведён
+    let r = await call('POST', `/api/teacher/groups/${g.id}/program`, { joined: 'js/04' });
+    assert.equal(r.status, 409);
+    assert.match(r.data.error, /JavaScript #3/, 'у JS #4 прошлый урок JS #3 пройден до платформы: объединять с ним нечего на этом занятии');
+    // JS #4: 30 минут трансляции, на том же занятии разобрали и JS #5
+    const room = (await call('POST', '/api/live/create', { lesson: 'js/04', group: g.id })).data.code;
+    await call('POST', `/api/live/${room}/go`, { state: { slide: 0 } });
+    const t0 = Date.now();
+    for (let t = MIN; t <= 30 * MIN; t += MIN) await att.teacherSeen(room, '10.0.0.1', t0 + t);
+    await att.teacherStop(room, t0 + 30 * MIN);
+    r = await call('POST', `/api/teacher/groups/${g.id}/program`, { joined: 'js/06' });
+    assert.equal(r.status, 409, 'только следующий урок группы');
+    r = await call('POST', `/api/teacher/groups/${g.id}/program`, { joined: 'js/05' });
+    assert.equal(r.status, 200);
+    const js = r.data.tracks.find((t) => t.id === 'js');
+    assert.deepEqual(r.data.current.map((c) => c.id), ['js/06'], 'следующий урок: Функции');
+    assert.equal(js.lessons[4].source, 'joined');
+    assert.equal(js.lessons[4].date, js.lessons[3].lastMeeting, 'дата: то самое занятие JS #4');
+    // JS #6 начинается; повторно объединить JS #5 нельзя
+    const room6 = (await call('POST', '/api/live/create', { lesson: 'js/06', group: g.id })).data.code;
+    assert.equal((await call('POST', `/api/live/${room6}/go`, { state: { slide: 0 } })).status, 200);
+    assert.equal((await call('POST', `/api/teacher/groups/${g.id}/program`, { joined: 'js/05' })).status, 409);
+  } finally { server.close(); }
+});
+
 test('аналитика группы: темп, прогноз блока, присутствие, тесты, кому нужно внимание; сводка по группам', async () => {
   const { call, server } = await startServer();
   try {

@@ -596,7 +596,7 @@ export function createApi() {
     if (t.created) await program.setPosition(t.groupId, 'html/05');
     res.json({ ...(await summary.reportLink(t.studentId)), code: t.students[0].code, name: t.name, group: groups.TEST_GROUP, created: t.created, students: t.students.map((x) => ({ name: x.name, code: x.code })) });
   }));
-  // Программа группы: линия прогресса, правка (стартовая точка, направление, «провели без трансляции»)
+  // Программа группы: линия прогресса, правка (стартовая точка, направление, «провели без трансляции», «вместе с прошлым уроком»)
   // посещаемость: расписание группы, ручная отметка-исключение, страница ученика
   // занятия группы на 2 недели (22.11, docs/TZ.md 3.2): урок каждому — по программе; отменить, перенести, вернуть
   T.get('/groups/:id/sessions', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ sessions: await sessions.plan(g, await program.program(g.id)), changes: await sessions.changes(g.id) }); }));
@@ -695,6 +695,7 @@ export function createApi() {
     if (b.position) return res.json(await program.setPosition(req.params.id, b.position));
     if (b.track) return res.json(await program.setTrack(req.params.id, b.track, b.count));
     if (b.done) return res.json(await program.markDone(req.params.id, b.done));
+    if (b.joined) return res.json(await program.markDone(req.params.id, b.joined, Date.now(), 'joined')); // две темы за одно занятие
     if (b.stretch !== undefined) return res.json(await program.setStretch(req.params.id, !!b.stretch));
     throw new HttpError(400, 'Что изменить в программе?');
   }));
