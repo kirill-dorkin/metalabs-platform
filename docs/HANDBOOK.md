@@ -114,6 +114,11 @@ course/scripts/projects/shot.mjs           снимки страниц в Chrome
 3. Всё хорошо → `git checkout main && git merge --ff-only <ветка> && git push` → проверить https://metalabs-platform.vercel.app/api/health.
    Ловушка: после слияния у коммита уже стоит статус success от preview (коммит тот же) — выкладку сайта ждать по самому сайту (новый файл или поле в `/api/health`), а не по статусу в GitHub.
 
+**С 21.12 проверка GitHub Actions не запускается** (GitHub: «account is locked due to a billing issue»; Кирилл: «Я не хочу оплачивать»).
+Полная проверка вместо неё идёт у себя перед слиянием, все три части, итог по файлу вывода: `npm test`, `npm run test:ui`,
+`npm run test:pg` на временном кластере (§6, «Тесты»). Статус `success` у коммита ставит сборка Vercel (она же прогоняет `npm test`),
+по нему пускает хук выкладки. В отчёте Кириллу писать, что проверка шла локально.
+
 Preview работает с той же базой, что и сайт (если `DATABASE_URL` задан для Preview), — схема там только растёт, но данные учеников настоящие: в preview ничего не удалять.
 
 ---
