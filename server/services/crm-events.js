@@ -20,6 +20,9 @@ export const REASON_TEXT = {
   payment_overdue: 'просрочена оплата',
   payment_cancelled: 'платежи отменены',
 };
+// Актуальность после долгого отключения (ТЗ §6: «проверь актуальность напоминаний перед доставкой»): менеджер видит напоминания
+// за последние REMIND_DAYS дней и только последнее по каждому взносу; сигнал в колокольчик — только о событии не старше SIGNAL_DAYS
+export const REMIND_DAYS = 14, SIGNAL_DAYS = 3;
 export const IDLE_MS = 2500, MAX_MS = 20_000, EVERY_MS = 60_000;
 
 export const token = () => {
@@ -94,6 +97,7 @@ export async function apply(channel, name, ev, now = Date.now()) {
 async function paySignal(db, ev, now) {
   const blocked = ev.type.endsWith('.blocked');
   if (!blocked && ev.type !== 'payment.overdue') return;
+  if (Date.parse(ev.at) < now - SIGNAL_DAYS * 86_400_000) return; // догоняем историю после перерыва: доступ применён, а старое в колокольчик не несём
   const st = await db.get(`SELECT s.id, s.full_name, g.title FROM student_accounts a JOIN students s ON s.id = a.student_id
     JOIN study_groups g ON g.id = s.group_id WHERE a.crm_code = ?`, [ev.code]);
   const who = st ? `${st.full_name}, ${st.title}` : `${ev.name || 'Ученик'} (код ${ev.code}, на платформе ещё не зарегистрирован)`;
@@ -114,10 +118,17 @@ export async function codeState(code) {
 }
 
 // Напоминания об оплате (последние) — для менеджера: доставку решает человек, событие доставку не подтверждает (ТЗ §4)
-export async function reminders({ limit = 100 } = {}) {
+export async function reminders({ limit = 100, now = Date.now() } = {}) {
   const rows = await (await getDb()).all(`SELECT e.id, e.type, e.code, e.at, e.body, a.student_id FROM crm_events e
-    LEFT JOIN student_accounts a ON a.crm_code = e.code WHERE e.channel = 'payments' ORDER BY e.id DESC LIMIT ?`, [limit]);
-  return rows.map((r) => { const b = JSON.parse(r.body); return { id: Number(r.id), code: r.code, at: r.at, overdue: r.type === 'payment.overdue', days: b.days, text: b.text, payment: b.payment, name: b.name, studentId: r.student_id || null }; });
+    LEFT JOIN student_accounts a ON a.crm_code = e.code WHERE e.channel = 'payments' AND e.got_at >= ? ORDER BY e.id DESC LIMIT 500`, [now - REMIND_DAYS * 86_400_000]);
+  const seen = new Set(), out = [];
+  for (const r of rows) {
+    const b = JSON.parse(r.body), key = r.code + '\n' + b.payment.title; // по одному взносу — только последнее: после переноса срока прежнее уже неправда
+    if (Date.parse(r.at) < now - REMIND_DAYS * 86_400_000 || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ id: Number(r.id), code: r.code, at: r.at, overdue: r.type === 'payment.overdue', days: b.days, text: b.text, payment: b.payment, name: b.name, studentId: r.student_id || null });
+  }
+  return out.slice(0, limit);
 }
 
 // ───────── Сеанс чтения ─────────

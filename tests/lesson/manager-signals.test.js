@@ -36,7 +36,7 @@ test('колокольчик менеджера: «не ходит» по зан
     // ученик активировал аккаунт кодом CRM — CRM блокирует за просрочку, напоминает о просрочке дважды по одному взносу
     await db.run("INSERT INTO student_accounts (id, email, name, pass_hash, token, crm_code, student_id, created_at) VALUES ('acc1', 'p@p.kg', 'Пропускова Айсулуу', 'x', 'tok-xxxxxxxxxxxxxxxxxxxxxxx', 'Ps7Kq4', ?, ?)", [miss.id, now]);
     const pay = { title: 'Месяц 2', amount: 10000, due: '2026-12-15' };
-    const base = { code: 'Ps7Kq4', name: 'Айсулуу', phone: null, at: '2026-12-20T04:00:00Z' };
+    const base = { code: 'Ps7Kq4', name: 'Айсулуу', phone: null, at: new Date(now - 3600_000).toISOString() }; // свежие события: о старых сигналов нет (ТЗ §6)
     await crm.apply('payments', 'payment.overdue', { ...base, id: 5001, type: 'payment.overdue', kind: 'overdue', days: 2, text: 't', payment: pay });
     await crm.apply('payments', 'payment.overdue', { ...base, id: 5002, type: 'payment.overdue', kind: 'overdue', days: 3, text: 't', payment: pay });
     await crm.apply('students', 'student.sale.blocked', { ...base, id: 5003, type: 'student.sale.blocked', status: 'blocked', reason: 'payment_overdue' });

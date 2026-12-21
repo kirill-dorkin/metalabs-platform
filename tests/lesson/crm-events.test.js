@@ -31,10 +31,12 @@ test('пример Асель из ТЗ §5: блокировка держитс
   assert.deepEqual(steps[112], { code: 'aB3xZ9', name: 'Асель', stage: 'paid', blocked: true, reason: 'payment_overdue' });
   assert.equal(await crm.cursor('students'), 112);
   assert.equal(await crm.cursor('payments'), 94);
-  assert.equal((await crm.reminders()).length, 2);
+  const stored = async () => (await (await getDb()).get("SELECT COUNT(*) AS n FROM crm_events WHERE channel = 'payments'")).n;
+  assert.equal(Number(await stored()), 2, 'события 87 и 94 — две записи напоминаний');
+  assert.deepEqual((await crm.reminders()).map((r) => r.id), [94], 'менеджер видит по взносу только последнее: просрочку, а не прежнее «через 3 дня»');
   // повтор всей последовательности: ни одно событие не применяется второй раз
   for (const ev of SEQ) assert.equal(await crm.apply(chan(ev), ev.type, ev), false);
-  assert.equal((await crm.reminders()).length, 2);
+  assert.equal(Number(await stored()), 2);
   assert.deepEqual(await crm.codeState('aB3xZ9'), steps[112]);
 });
 
@@ -140,4 +142,21 @@ test('/api/health показывает связь с CRM без кодов и и
     assert.deepEqual((await call('GET', '/api/health?crm=1')).data.crm.sync, { off: true });
     assert.ok(!JSON.stringify(h).includes('aB3xZ9') && !JSON.stringify(h).includes('Асель'));
   } finally { server.close(); }
+});
+
+test('после долгого перерыва: старые напоминания менеджер не видит, сигналы о старых событиях не создаются, доступ применяется', async () => {
+  await reset();
+  const db = await getDb();
+  await db.run('DELETE FROM notices');
+  const DAY = 86_400_000, now = Date.now(), iso = (t) => new Date(t).toISOString();
+  const pay = { title: 'Месяц 3', amount: 5000, due: '2026-11-01' };
+  await crm.apply('payments', 'payment.overdue', A({ id: 300, type: 'payment.overdue', at: iso(now - 10 * DAY), kind: 'overdue', days: 9, text: 'старое', payment: pay }));
+  await crm.apply('students', 'student.sale.blocked', A({ id: 301, type: 'student.sale.blocked', at: iso(now - 10 * DAY), status: 'blocked', reason: 'payment_overdue' }));
+  assert.equal((await crm.codeState('aB3xZ9')).blocked, true, 'доступ применяется всегда');
+  assert.equal(Number((await db.get('SELECT COUNT(*) AS n FROM notices')).n), 0, 'о событиях десятидневной давности сигналов нет');
+  assert.equal((await crm.reminders()).length, 1, 'напоминание 10-дневной давности ещё в пределах 14 дней');
+  assert.equal((await crm.reminders({ now: now + 15 * DAY })).length, 0, 'через 14 дней оно уже не показывается');
+  await crm.apply('students', 'student.unblocked', A({ id: 302, type: 'student.unblocked', at: iso(now), status: 'paid', reason: null }));
+  await crm.apply('students', 'student.sale.blocked', A({ id: 303, type: 'student.sale.blocked', at: iso(now), status: 'blocked', reason: 'payment_cancelled' }));
+  assert.equal(Number((await db.get("SELECT COUNT(*) AS n FROM notices WHERE kind = 'pay'")).n), 1, 'свежая блокировка — сигнал');
 });
