@@ -86,6 +86,8 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .mg-dl dt { color: var(--muted); }
 .mg-dl dd { margin: 0; overflow-wrap: anywhere; }
 .mg-dl .mg-tel { font-size: 14px; }
+.mg-prog dd.ok { color: var(--good); } .mg-prog dd.mid { color: var(--mid); } .mg-prog dd.bad { color: var(--bad); }
+.mg-lessons { margin-top: 24px; padding: 24px; } .mg-lessons h2 { margin: 0 0 12px; font: 700 18px var(--font); letter-spacing: -.015em; }
 .mg-src { margin: 0; font: 400 13px var(--font); color: var(--muted); }
 
 /* узкий экран и телефон: строка складывается (имя и плашка, под ними телефон и кнопки), кнопки — под палец */

@@ -8,6 +8,21 @@ import { $, api, esc, toast } from '/app/core.js';
 import { findStudents } from '/app/find-student.js';
 import { formatPhone, LEAVE } from '/app/validate.js';
 import { leaveStudent, askWhy, whyHtml } from '/app/leave.js';
+import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
+if (!document.getElementById('smCss')) { const st = document.createElement('style'); st.id = 'smCss'; st.textContent = SM_CSS; document.head.append(st); }
+
+// Полный расклад успеваемости (21.12, server/services/manager.js progressOf): строка на вид работы — цифра и что за ней
+function progressLines(p) {
+  const hw = p.homework, cw = p.classwork, t = p.tests, q = p.polls;
+  return [
+    ['Домашка', hw.lessons ? `сдана по ${hw.lessons} ${plural(hw.lessons, 'уроку', 'урокам', 'урокам')}, полностью ${hw.full}; сделано верно ${hw.percent}% шагов` : 'ещё не сдавал(а)', hw.percent],
+    ['Практика на уроке', cw.lessons ? `по ${cw.lessons} ${plural(cw.lessons, 'уроку', 'урокам', 'урокам')}, полностью ${cw.full}; сделано верно ${cw.percent}% шагов` : 'нет данных', cw.percent],
+    ['Тесты после уроков', t.lessons ? `проходил ${t.taken} из ${t.lessons}, сдал ${t.passed}${t.avg !== null ? `; в среднем ${t.avg}%` : ''} (порог ${t.passPercent}%)` : 'тестов ещё не было', t.avg],
+    ...p.exams.map((x) => [x.title, x.best !== null ? `${x.best}%${x.tries > 1 ? `, попыток ${x.tries}` : ''}` : 'не сдавал(а)', x.best]),
+    ['Вопросы на уроке', q.scored ? `верно ${q.right} из ${q.scored} (${q.percent}%), с первого раза ${q.rightFirst}${q.none ? `; не ответил(а) на ${q.none}` : ''}` : 'ещё не отвечал(а)', q.percent],
+  ];
+}
+const tone = (v) => (v === null || v === undefined ? '' : v >= 80 ? 'ok' : v >= 60 ? 'mid' : 'bad');
 
 const app = $('#app');
 const TZ = 'Asia/Bishkek';
@@ -118,13 +133,13 @@ const DAYS = ['', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 export async function renderCard(id) {
   let c;
   try { c = await api('/api/manager/students/' + encodeURIComponent(id)); } catch (e) { return fail(e); }
-  const s = c.student, a = c.attendance, t = c.tests;
+  const s = c.student, a = c.attendance;
   const counted = a.present + a.partial + a.absent;
   const sched = c.group.schedule.map((x) => DAYS[x.d] + ' ' + x.t).join(', ');
   const summary = [
     `${s.fullName}, ${c.group.title}${c.group.teacher ? ' (преподаватель ' + c.group.teacher + ')' : ''}`,
     counted ? `Посещаемость: ${a.percent}%, был на ${a.present + a.partial} из ${counted} занятий${a.excused ? ', отпрашивался ' + a.excused : ''}` : 'Посещаемость: занятий ещё не было',
-    t.total ? `Тесты после уроков: сдано ${t.passed} из ${t.total}${t.avg !== null ? ', средний результат ' + t.avg + '%' : ''}` : '',
+    ...progressLines(c.progress).map(([k, v]) => `${k}: ${v}`),
     c.next ? `Следующее занятие: ${date(c.next.at)}, ${time(c.next.at)}${c.next.title ? ', ' + c.next.title : ''}` : '',
   ].filter(Boolean).join('\n');
   const more = (m) => [m.status === 'present' && m.late ? `опоздал на ${m.lateMin} мин` : '', m.status === 'present' && m.place === 'online' ? 'онлайн' : '', m.reason || ''].filter(Boolean).join(', ');
@@ -143,7 +158,8 @@ export async function renderCard(id) {
         ${a.last.length ? `<div class="mg-last">${a.last.map((m) => `<div><time>${esc(short(m.at))}</time><span>${esc(lessonShort(m.name))}${more(m) ? `<small>${esc(more(m))}</small>` : ''}</span>${pill(STATUS[m.status]?.[0] || m.status, STATUS[m.status]?.[1])}</div>`).join('')}</div>` : ''}
       </section>
       <section class="card"><h2>Учёба</h2>
-        ${t.total ? `<p class="mg-big">${t.passed} из ${t.total}</p><p class="muted">тестов после уроков сдано${t.avg !== null ? ` · средний результат ${t.avg}%` : ''}</p>` : '<p class="muted">Тестов ещё не было.</p>'}
+        <dl class="mg-dl mg-prog">${progressLines(c.progress).map(([k, v, n]) => `<dt>${esc(k)}</dt><dd class="${tone(n)}">${esc(v)}</dd>`).join('')}</dl>
+        ${c.progress.weakSkills.length ? `<h3>Не освоено</h3><p>${esc(c.progress.weakSkills.join(', '))}</p>` : ''}
         ${c.attention.length ? `<p class="mg-warn">${esc(c.attention.join(' · '))}</p>` : ''}
         <h3>Следующее занятие</h3>
         <p>${c.next ? `${esc(cap(date(c.next.at)))}, ${time(c.next.at)}${c.next.title ? `<br><span class="muted">${esc(c.next.title)}</span>` : ''}` : '<span class="muted">не запланировано</span>'}</p>
@@ -158,6 +174,9 @@ export async function renderCard(id) {
         </dl>
       </section>
     </div>
+    ${c.byLesson.length ? `<section class="card mg-lessons"><h2>По урокам</h2>
+      <div class="table-wrap"><table class="t sm-table"><thead><tr><th>Урок</th>${SM_COLS.map((x) => `<th>${x}</th>`).join('')}</tr></thead>
+      <tbody>${c.byLesson.map((r) => `<tr><td><b>${esc(r.name)}</b>${r.date ? `<small class="muted" style="display:block">${esc(short(r.date))}</small>` : ''}</td>${rowCells(r).map((x) => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>` : ''}
     <p class="mg-src">Данные на ${esc(new Date(c.updatedAt).toLocaleString('ru-RU', { timeZone: TZ, day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}. Посещаемость считается сама: по трансляции урока и отметке ученика с телефона; короткие проверочные трансляции не считаются.</p>
   </main>`;
   // 29.11 (Кирилл: «если отчисляется, это фиксирует менеджер; обязательно узнавал причину»): отчислить — только с причиной

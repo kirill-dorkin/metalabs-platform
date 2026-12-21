@@ -8,6 +8,31 @@ import { program, lessonTitle } from './program.js';
 import { studentReport } from './analytics.js';
 import { ofStudent } from './accounts.js';
 
+// Полный расклад успеваемости (21.12, Кирилл: «если спросят про посещаемость или про успехи, максимально подробная картина: столько дз сдал
+// и насколько правильно, столько тестов к урокам прошёл, насколько сдавал промежуточные тесты, насколько корректно отвечает на вопросы внутри
+// урока, такая посещаемость»). Считается из того же отчёта, что видит учитель (analytics.studentReport): цифры у них совпадают.
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : null);
+export function progressOf(r) {
+  const part = (k) => {
+    const ls = (r.practice || []).map((l) => l.parts[k]).filter((p) => p && p.total);
+    const done = ls.reduce((n, p) => n + p.best, 0), total = ls.reduce((n, p) => n + p.total, 0);
+    return { lessons: ls.length, full: ls.filter((p) => p.best >= p.total).length, percent: pct(done, total) };
+  };
+  // уроки: столбцы журнала (тест кто-то проходил) и уроки из сводки ученика (был, практика, вопросы) — иначе «тестов не было», когда их просто не начинали
+  const own = new Set([...r.lessons.filter((l) => !l.exam).map((l) => l.id), ...(r.byLesson || []).map((x) => x.lessonId)]);
+  const taken = r.lessons.filter((l) => !l.exam && l.cell);
+  const polls = (r.polls || []).map((p) => p.summary).filter(Boolean);
+  const sum = (f) => polls.reduce((n, s) => n + (s[f] || 0), 0);
+  return {
+    homework: part('homework'), // лучшая попытка: сколько проверяемых шагов домашки сделано
+    classwork: part('joint'),
+    tests: { lessons: own.size, taken: taken.length, passed: r.passed, avg: r.avg, passPercent: r.passPercent },
+    exams: r.lessons.filter((l) => l.exam).map((l) => ({ title: l.title, best: l.cell ? l.cell.best : null, tries: l.cell ? l.cell.tries : 0 })),
+    polls: { lessons: polls.length, scored: sum('scored'), right: sum('right'), rightFirst: sum('rightFirst'), none: sum('none'), percent: pct(sum('right'), sum('scored')) },
+    weakSkills: (r.skills || []).filter((x) => x.level === 'weak').map((x) => x.title),
+  };
+}
+
 // Все ученики всех групп (и архивных, и ушедших) — для поиска (записи на пробный с 28.11 нет: записывает CRM)
 export async function people(now = Date.now()) {
   const all = await groups.list({ archived: true });
@@ -38,6 +63,8 @@ export async function card(studentId, now = Date.now()) {
     account: await ofStudent(st.id),
     attendance: { percent: sum.percent ?? null, present: sum.present, partial: sum.partial, excused: sum.excused, absent: sum.absent, streak: sum.streak || 0, last },
     tests: { passed: r.passed, total: r.lessonsTotal, avg: r.avg },
+    progress: progressOf(r),
+    byLesson: r.byLesson, // по каждому уроку: был ли, вопросы, «сам», практика и домашка, тест, вывод (как у учителя)
     attention: r.attention,
     next: next ? { at: next.at, title: next.lessonId ? lessonTitle(next.lessonId) : null } : null,
     updatedAt: now,
