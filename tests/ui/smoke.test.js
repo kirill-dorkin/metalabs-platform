@@ -979,6 +979,7 @@ ui('ученик на трансляции: слайд на весь экран,
   await evaluate(`localStorage.setItem('mlp_device', 'ui-panel'); localStorage.removeItem('ml_skip')`);
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
   if (await waitFor('document.querySelector("#attPin")', 4000)) {
+    await evaluate(`document.querySelector('#attPin').closest('details').open = true`); // 22.12: код свёрнут под входом почтой — человек сначала раскрывает
     await evaluate(`document.querySelector('#attPin').value = ${JSON.stringify(seed.g.students[1].pin)}`);
     await tap('#attOk');
   }
