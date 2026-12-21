@@ -862,7 +862,11 @@ export function createApi() {
     // где сервер и база и сколько стоит один запрос к базе (15.11: «лагает») — без адресов и паролей
     let dbMs = null;
     try { const t = []; for (let k = 0; k < 3; k++) { const a = performance.now(); await db.get('SELECT 1 AS x'); t.push(performance.now() - a); } dbMs = Math.round(Math.min(...t)); } catch { dbMs = null; }
-    res.json({ ok: true, db: db.kind, geo: !!req.headers['x-vercel-ip-country'], fnRegion: process.env.VERCEL_REGION || null, dbRegion: dbRegion(), dbMs, ...info }); // geo — Vercel сообщает страну запроса (распознавание VPN)
+    // связь с CRM (21.12): есть ли ключ и до какого события дочитан каждый канал; ?crm=1 — сначала забрать новое (не чаще раза в минуту). Без кодов и имён
+    const crmSync = req.query.crm === '1' ? await crmEvents.sync().catch((e) => ({ error: e.message })) : null;
+    const crmInfo = { on: !!crmEvents.token(), students: await crmEvents.cursor('students').catch(() => 'повреждена'), payments: await crmEvents.cursor('payments').catch(() => 'повреждена'),
+      ...(crmSync ? { sync: crmSync.channels ? crmSync.channels.map((c) => ({ channel: c.channel, events: c.events, error: c.error })) : crmSync } : {}) };
+    res.json({ ok: true, db: db.kind, geo: !!req.headers['x-vercel-ip-country'], fnRegion: process.env.VERCEL_REGION || null, dbRegion: dbRegion(), dbMs, crm: crmInfo, ...info }); // geo — Vercel сообщает страну запроса (распознавание VPN)
   }));
 
   api.use((req, res) => res.status(404).json({ error: 'Не найдено' }));

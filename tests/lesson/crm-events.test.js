@@ -127,3 +127,17 @@ test('без токена на сервере приём выключен; не 
   assert.ok((await crm.sync({ connect: io.connect, now: t + crm.EVERY_MS + 1 })).channels);
   delete process.env.STUDENT_EVENTS_TOKEN;
 });
+
+test('/api/health показывает связь с CRM без кодов и имён', async () => {
+  const { startServer } = await import('./helpers.js');
+  const { call, server } = await startServer();
+  try {
+    delete process.env.STUDENT_EVENTS_TOKEN;
+    await reset();
+    await crm.apply('students', SEQ[0].type, SEQ[0]);
+    const h = (await call('GET', '/api/health')).data;
+    assert.deepEqual(h.crm, { on: false, students: 42, payments: null });
+    assert.deepEqual((await call('GET', '/api/health?crm=1')).data.crm.sync, { off: true });
+    assert.ok(!JSON.stringify(h).includes('aB3xZ9') && !JSON.stringify(h).includes('Асель'));
+  } finally { server.close(); }
+});
