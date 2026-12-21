@@ -1,6 +1,5 @@
-// Вход в кабинет ученика (24.11, docs/UX.md §5ю). Страница /me/ без запомненной ссылки: раньше здесь была одна фраза
-// «откройте личную ссылку» и войти было нельзя. Теперь: устройство, знакомое с урока, — «это вы?» и одна кнопка;
-// новое устройство — один код ученика, тот же, что на уроке (общий экран входа, docs/UX.md §5я). Ключ кабинета запоминается так же, как после личной ссылки (mlp_me).
+// Вход в кабинет ученика. С 21.12 — аккаунт: почта и пароль, активация кодом из CRM (ТЗ CRM: код не пароль, им связывают с оплатой).
+// Прежний код ученика из 6 цифр нужен один раз — перенести прогресс в аккаунт (docs/UX.md §5з54). Ключ кабинета запоминается так же, как после личной ссылки (mlp_me).
 // Подключён в index.html после me.js: кабинет рисует me.js, вход и «Выйти на этом устройстве» — этот файл.
 import { esc, creditLine, toApp } from '/app/core.js';
 import { houseSvg, TOTAL } from '/app/house.js';
@@ -29,74 +28,6 @@ function open(k) {
   location.replace((ls.get('mlp_me') === k ? location.pathname : location.pathname + '?k=' + encodeURIComponent(k)) + location.hash); // раздел, с которым пришли (#/train/start/01), сохраняется
 }
 
-// устройство знакомо с урока: имя на виду и одна кнопка; двое на одном телефоне — выбрать себя
-function known(box, who) {
-  const one = who.length === 1 ? who[0] : null;
-  box.innerHTML = one
-    ? `<h2 class="en-q">${esc(one.firstName || one.name)}, это вы?</h2>
-      <p class="me-hint">${esc(one.name)} · ${esc(one.group)}. С этого устройства вы уже входили на урок.</p>
-      <button type="button" class="action" data-i="0">Войти в кабинет</button>
-      <button type="button" class="me-link en-other" data-other>Это не я</button>`
-    : `<h2 class="en-q">Кто вы?</h2>
-      <p class="me-hint">С этого устройства на урок входили несколько учеников.</p>
-      ${who.map((w, i) => `<button type="button" class="action secondary en-who" data-i="${i}"><b>${esc(w.name)}</b><small>${esc(w.group)}</small></button>`).join('')}
-      <button type="button" class="me-link en-other" data-other>Меня здесь нет</button>`;
-  box.onclick = (e) => {
-    const b = e.target.closest('[data-i]');
-    if (b) open(who[Number(b.dataset.i)].k);
-    else if (e.target.closest('[data-other]')) form(box, true);
-  };
-}
-
-function form(box, focus = FINE) {
-  box.onclick = null;
-  // Один код (docs/UX.md §5я). Фамилия скрыта: сервер просит её, только когда код совпал у двух учеников
-  box.innerHTML = `<form class="en-form" id="enForm" novalidate>
-      <div class="en-f"><label class="field"><span>Код</span><input class="input en-code" name="code" maxlength="7" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="••••••" aria-describedby="enErrCode enHint"></label>
-        <p class="en-err" id="enErrCode"></p></div>
-      <div class="en-f" id="enName" hidden><label class="field"><span>Фамилия</span><input class="input" name="lastName" maxlength="60" autocomplete="family-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="enErrLastName"></label>
-        <p class="en-err" id="enErrLastName"></p></div>
-      <button class="action">Войти</button>
-      <p class="en-err" id="enMsg" aria-live="polite"></p>
-      <p class="me-hint" id="enHint">6 цифр. Код выдаёт школа: с ним же вы входите на урок.</p>
-    </form>`;
-  const f = box.querySelector('#enForm'), btn = f.querySelector('button.action'), nameRow = box.querySelector('#enName');
-  const boxOf = { lastName: 'enErrLastName', code: 'enErrCode' };
-  const msg = document.getElementById('enMsg');
-  const clean = (name) => { document.getElementById(boxOf[name]).textContent = ''; f[name].removeAttribute('aria-invalid'); };
-  // ошибка — у своего поля, курсор в нём (поле связано с текстом ошибки: её прочтёт и программа чтения с экрана);
-  // общая (нет связи, много попыток) — под кнопкой
-  const fail = (field, text) => {
-    (boxOf[field] ? document.getElementById(boxOf[field]) : msg).textContent = text;
-    if (boxOf[field]) { f[field].setAttribute('aria-invalid', 'true'); f[field].focus(); if (field === 'code') f.code.select(); }
-  };
-  let sent = ''; // код, который уже ушёл сам: одна опечатка — одна попытка, а не по попытке на каждое касание поля
-  f.addEventListener('input', (e) => {
-    if (boxOf[e.target.name]) clean(e.target.name);
-    msg.textContent = '';
-    if (e.target !== f.code) return;
-    const d = f.code.value.replace(/\D/g, '').slice(0, 6);
-    if (f.code.value !== d) f.code.value = d; // вставили «123 456» или с буквами — остаются цифры
-    // шестая цифра — вход сам: кнопку искать не нужно. Кнопка остаётся: Enter, повтор после ошибки, программы чтения с экрана
-    if (d.length === 6 && d !== sent && nameRow.hidden) { sent = d; f.requestSubmit(); }
-  });
-  f.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (btn.disabled) return;
-    clean('lastName'); clean('code'); msg.textContent = '';
-    const code = f.code.value.replace(/\D/g, ''), lastName = nameRow.hidden ? '' : f.lastName.value.trim();
-    if (code.length !== 6) return fail('code', 'В коде 6 цифр');
-    if (!nameRow.hidden && !lastName) return fail('lastName', 'Напишите фамилию');
-    btn.disabled = true; btn.textContent = 'Вхожу…';
-    try { open((await post('/api/enter/code', { lastName, code, device: device() })).k); } catch (x) {
-      btn.disabled = false; btn.textContent = 'Войти';
-      if (x.status === 409) nameRow.hidden = false; // код совпал у двоих — нужна фамилия
-      fail(x.field, x.status ? x.message : 'Нет связи: попробуйте ещё раз');
-    }
-  });
-  if (focus) f.code.focus();
-}
-
 async function show(note = '') {
   watcher.disconnect();
   outBox.hidden = true;
@@ -119,15 +50,104 @@ async function show(note = '') {
   student(box);
 }
 
-// Ученик: знакомое устройство или код. Под карточкой — вход для сотрудников в этой же карточке
+// Ученик (21.12, Кирилл: «пусть они регистрируются через lms, а статусы оплат только по коду, чтобы аккаунт могли активировать»):
+// вход по почте и паролю или регистрация; дальше по шагам сервера — код из CRM, ждём группу, доступ приостановлен, кабинет.
+// Ключ аккаунта — mlp_acc; кабинет открывается тем же ключом личной ссылки (mlp_me), что и раньше
+const MANAGER_WA = '996990311113';
+const waLink = (text) => `https://wa.me/${MANAGER_WA}?text=${encodeURIComponent(text)}`;
+const field = (name, label, attrs = '') => `<div class="en-f"><label class="field"><span>${label}</span><input class="input" name="${name}" ${attrs} aria-describedby="enErr_${name}"></label><p class="en-err" id="enErr_${name}"></p></div>`;
+function wire(box, onSubmit) {
+  const f = box.querySelector('form'), btn = f.querySelector('button.action'), msg = box.querySelector('#enMsg'), label = btn.textContent;
+  const clean = () => { box.querySelectorAll('.en-err').forEach((e) => { e.textContent = ''; }); f.querySelectorAll('[aria-invalid]').forEach((i) => i.removeAttribute('aria-invalid')); };
+  f.addEventListener('input', clean);
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (btn.disabled) return;
+    clean(); btn.disabled = true; btn.textContent = 'Секунду…';
+    try { await onSubmit(f); } catch (x) {
+      btn.disabled = false; btn.textContent = label;
+      const el = x.field && f[x.field] && document.getElementById('enErr_' + x.field);
+      if (el) { el.textContent = x.message; f[x.field].setAttribute('aria-invalid', 'true'); f[x.field].focus(); } else msg.textContent = x.status ? x.message : 'Нет связи: попробуйте ещё раз';
+    }
+  });
+  if (FINE) f.querySelector('input')?.focus();
+}
+function signIn(box, mode = 'login') {
+  box.onclick = null;
+  const reg = mode === 'register';
+  sub(reg ? 'Один раз: имя, почта и пароль. Потом код из CRM от менеджера.' : 'Ваша цель, уроки, тесты и домашние задания.');
+  box.innerHTML = `<form class="en-form" id="enForm" novalidate>
+      ${reg ? field('name', 'Фамилия и имя', 'maxlength="80" autocomplete="name" autocapitalize="words"') : ''}
+      ${field('email', 'Почта', 'type="email" maxlength="200" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email"')}
+      ${field('password', 'Пароль', `type="password" maxlength="200" autocomplete="${reg ? 'new-password' : 'current-password'}"`)}
+      <button class="action">${reg ? 'Зарегистрироваться' : 'Войти'}</button>
+      <p class="en-err" id="enMsg" aria-live="polite"></p>
+      ${reg ? '<p class="me-hint">Пароль — не короче 8 знаков.</p>' : `<p class="me-hint">Забыли пароль? <a class="me-link" href="${waLink('Здравствуйте! Я забыл пароль от кабинета MetaLabs.')}" target="_blank" rel="noopener">Напишите менеджеру</a>: он пришлёт ссылку для нового пароля.</p>`}
+    </form>`;
+  wire(box, async (f) => {
+    const body = { email: f.email.value, password: f.password.value, ...(reg ? { name: f.name.value } : {}) };
+    const { a } = await post(reg ? '/api/account/register' : '/api/account/login', body);
+    ls.set('mlp_acc', a); await account(box);
+  });
+  alt(`<button type="button" class="me-link" id="enSwap">${reg ? 'Уже есть аккаунт: войти' : 'Нет аккаунта: зарегистрироваться'}</button><br><button type="button" class="me-link en-staff" id="enStaff">Вход для сотрудников</button>`, () => signIn(box, reg ? 'login' : 'register'));
+  document.getElementById('enStaff').onclick = () => staff(box);
+}
+// Шаги аккаунта по ответу сервера
+async function account(box, given) {
+  let s = given;
+  if (!s) {
+    try { s = await post('/api/account/state', { a: ls.get('mlp_acc'), device: device() }); } catch (x) {
+      if (x.status === 401) { ls.del('mlp_acc'); return signIn(box); }
+      box.innerHTML = '<p class="en-err">Нет связи: обновите страницу.</p>'; return;
+    }
+  }
+  if (!box.isConnected) return;
+  const me = `Здравствуйте! Я ${s.name}${s.code ? `, код ${s.code}` : ''}.`;
+  alt('<button type="button" class="me-link" id="enLeave">Выйти из аккаунта</button>', () => { ls.del('mlp_acc'); ls.del('mlp_me'); signIn(box); });
+  if (s.step === 'ready') return open(s.k);
+  if (s.step === 'blocked') {
+    sub(s.name);
+    box.innerHTML = `<h2 class="en-q">Доступ приостановлен</h2><p class="me-hint">Причина: ${esc(s.reason)}. Ваш прогресс сохранён: доступ вернётся, как только вопрос решится.</p>
+      <a class="action" href="${waLink(me + ' Доступ к кабинету приостановлен.')}" target="_blank" rel="noopener">Написать менеджеру в WhatsApp</a>`;
+    return;
+  }
+  if (s.step === 'group') {
+    sub(s.name);
+    box.innerHTML = `<h2 class="en-q">Аккаунт активирован</h2><p class="me-hint">Менеджер поставит вас в группу, и здесь откроются уроки, презентации и задания. Обычно это занимает день.</p>
+      <a class="action secondary" href="${waLink(me + ' Аккаунт активирован, жду группу.')}" target="_blank" rel="noopener">Написать менеджеру</a>
+      <details class="en-old"><summary class="me-link">Я уже учусь в MetaLabs</summary>
+        <form class="en-form" id="enForm" novalidate>${field('oldCode', 'Прежний код ученика', 'inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 цифр"')}
+        <button class="action">Перенести мой прогресс</button><p class="en-err" id="enMsg" aria-live="polite"></p></form></details>`;
+    wire(box, async (f) => account(box, await post('/api/account/activate', { a: ls.get('mlp_acc'), oldCode: f.oldCode.value, device: device() })));
+    return;
+  }
+  sub(s.name);
+  box.innerHTML = `<form class="en-form" id="enForm" novalidate>
+      <h2 class="en-q">Активируйте аккаунт</h2>
+      ${field('code', 'Код из CRM', 'maxlength="6" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="например, aB3xZ9"')}
+      <p class="me-hint">6 латинских букв и цифр, большие и маленькие буквы различаются. Код даёт менеджер после оплаты.</p>
+      ${field('oldCode', 'Уже учились у нас? Прежний код из 6 цифр', 'inputmode="numeric" maxlength="6" autocomplete="off" placeholder="необязательно"')}
+      <button class="action">Активировать</button>
+      <p class="en-err" id="enMsg" aria-live="polite"></p>
+      <p class="me-hint">Нет кода? <a class="me-link" href="${waLink(me + ' Нужен код для активации аккаунта.')}" target="_blank" rel="noopener">Напишите менеджеру</a>.</p>
+    </form>`;
+  wire(box, async (f) => account(box, await post('/api/account/activate', { a: ls.get('mlp_acc'), code: f.code.value.trim(), oldCode: f.oldCode.value, device: device() })));
+}
+// Новый пароль по ссылке от менеджера (/me/?reset=…)
+function resetForm(box, reset) {
+  sub('Придумайте новый пароль: не короче 8 знаков.');
+  box.innerHTML = `<form class="en-form" id="enForm" novalidate>${field('password', 'Новый пароль', 'type="password" autocomplete="new-password" maxlength="200"')}
+      <button class="action">Сохранить и войти</button><p class="en-err" id="enMsg" aria-live="polite"></p></form>`;
+  wire(box, async (f) => {
+    const { a } = await post('/api/account/reset', { reset, password: f.password.value });
+    ls.set('mlp_acc', a); history.replaceState(null, '', '/me/'); await account(box);
+  });
+}
 async function student(box) {
-  sub('Ваша цель, уроки, тесты и домашние задания.');
-  alt('<span>Есть личная ссылка от школы? Откройте её: это устройство запомнится.</span><br><button type="button" class="me-link en-staff" id="enStaff">Вход для сотрудников</button>', () => staff(box));
-  const dev = ls.get('mlp_device');
-  let who = [];
-  if (dev) { try { who = (await post('/api/enter/device', { device: dev })).who || []; } catch { /* нет связи — вход по коду */ } }
-  if (!box.isConnected) return; // пока ждали ответа, страницу перерисовали
-  if (who.length) known(box, who); else form(box);
+  const reset = new URLSearchParams(location.search).get('reset');
+  if (reset) return resetForm(box, reset);
+  if (ls.get('mlp_acc')) return account(box);
+  signIn(box);
 }
 const sub = (text) => { const s = app.querySelector('.en-sub'); if (s) s.textContent = text; };
 function alt(html, onClick) {
@@ -147,7 +167,7 @@ async function staff(box) {
   box.onclick = null;
   document.title = 'Вход для сотрудников · MetaLabs';
   sub('Для сотрудников школы: преподавателя, менеджера, руководителя.');
-  alt('<button type="button" class="me-link en-staff" id="enStudent">Я ученик: войти по коду</button>', () => { history.replaceState(null, '', '/me/'); document.title = 'Вход · MetaLabs'; student(box); });
+  alt('<button type="button" class="me-link en-staff" id="enStudent">Я ученик: войти по почте</button>', () => { history.replaceState(null, '', '/me/'); document.title = 'Вход · MetaLabs'; student(box); });
   if (!STAFF()) history.replaceState(null, '', '/me/?staff=1');
   box.innerHTML = `<form class="en-form" id="loginForm" novalidate>
       <p class="me-hint" id="enLocal" hidden>Локальный режим: пароль по умолчанию <b>teacher</b>.</p>
@@ -185,6 +205,7 @@ async function dead() {
   asking = true;
   const r = await fetch('/api/me/' + encodeURIComponent(keyNow()) + '/cabinet', { cache: 'no-store' }).catch(() => null);
   asking = false;
+  if (r?.status === 403) { ls.del('mlp_me'); history.replaceState(null, '', '/me/'); return show(); } // блокировка из CRM: экран аккаунта скажет причину
   if (r?.status !== 404) return;
   ls.del('mlp_me');
   history.replaceState(null, '', '/me/'); // негодный ключ из адреса тоже убрать
@@ -202,11 +223,11 @@ function init() {
   out.onclick = () => {
     // выход — вторым нажатием: случайное касание внизу страницы стоило бы ученику входа заново по коду
     if (!armed) {
-      out.textContent = 'Да, выйти'; hint.textContent = 'Чтобы войти снова, понадобится код ученика.';
+      out.textContent = 'Да, выйти'; hint.textContent = 'Чтобы войти снова, понадобятся почта и пароль.';
       armed = setTimeout(() => { armed = 0; [out.textContent, hint.textContent] = was; }, 6000);
       return;
     }
-    clearTimeout(armed); ls.del('mlp_me'); ls.del('mlp_device'); toApp({ type: 'signout' }); location.replace('/me/');
+    clearTimeout(armed); ls.del('mlp_me'); ls.del('mlp_acc'); ls.del('mlp_device'); toApp({ type: 'signout' }); location.replace('/me/');
   };
   watcher.observe(app, { childList: true }); dead();
 }

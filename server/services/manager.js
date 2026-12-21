@@ -6,6 +6,7 @@ import * as staff from './staff.js';
 import * as sessions from './sessions.js';
 import { program, lessonTitle } from './program.js';
 import { studentReport } from './analytics.js';
+import { ofStudent } from './accounts.js';
 
 // Все ученики всех групп (и архивных, и ушедших) — для поиска (записи на пробный с 28.11 нет: записывает CRM)
 export async function people(now = Date.now()) {
@@ -33,6 +34,8 @@ export async function card(studentId, now = Date.now()) {
       // 29.11: анкета (зачем пришёл) и почему ушёл — со слов учителя или менеджера и самого ученика
       aim: st.aim, chose: st.chose, choseNote: st.choseNote, leftReason: st.leftReason, leftNote: st.leftNote, leftAt: st.leftAt, exitReason: st.exitReason, exitNote: st.exitNote, exitAt: st.exitAt },
     group: { id: g.id, title: g.title, teacher, schedule: g.schedule || [] },
+    // аккаунт ученика (21.12): почта, код из CRM, этап оплаты и блокировка из CRM; null — ученик ещё не зарегистрировался
+    account: await ofStudent(st.id),
     attendance: { percent: sum.percent ?? null, present: sum.present, partial: sum.partial, excused: sum.excused, absent: sum.absent, streak: sum.streak || 0, last },
     tests: { passed: r.passed, total: r.lessonsTotal, avg: r.avg },
     attention: r.attention,

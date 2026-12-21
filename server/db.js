@@ -713,6 +713,49 @@ const SCHEMA = (big) => [
     last_seen ${big} NOT NULL,
     expires_at ${big} NOT NULL
   )`,
+  // события CRM (21.12, ТЗ CRM «Коды студентов, доступ и напоминания», docs/code/06b-lyudi-kabinety.md §6б.9а): код ученика из CRM — шесть латинских букв и цифр,
+  // регистр важен (TEXT сравнивается с учётом регистра и в SQLite, и в Postgres). stage: prepayment | paid; blocked — блокировка со стороны CRM
+  `CREATE TABLE IF NOT EXISTS crm_codes (
+    code TEXT PRIMARY KEY,
+    name TEXT,
+    phone TEXT,
+    stage TEXT NOT NULL,
+    blocked INTEGER NOT NULL DEFAULT 0,
+    reason TEXT,
+    updated_at ${big} NOT NULL
+  )`,
+  // каждое принятое событие один раз (id из CRM — защита от повторов); напоминания об оплате живут здесь же (channel = payments)
+  `CREATE TABLE IF NOT EXISTS crm_events (
+    id ${big} PRIMARY KEY,
+    channel TEXT NOT NULL,
+    type TEXT NOT NULL,
+    code TEXT NOT NULL,
+    at TEXT NOT NULL,
+    body TEXT NOT NULL,
+    got_at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS crm_events_code ON crm_events(code, id)`,
+  // позиция чтения каждого канала (students, payments) и замок синхронизации (lock: since = до какого времени занято)
+  `CREATE TABLE IF NOT EXISTS crm_cursor (
+    channel TEXT PRIMARY KEY,
+    since ${big} NOT NULL
+  )`,
+  // аккаунт ученика (21.12, Кирилл: «регистрируются через lms, а статусы оплат только по коду, чтобы аккаунт могли активировать»):
+  // вход по почте и паролю (пароль только отпечатком scrypt, как у сотрудников); crm_code — активация, один код на один аккаунт;
+  // student_id — ученик в группе (пусто, пока менеджер не поставил в группу); token — ключ входа на устройстве; reset — ссылка сброса пароля от менеджера
+  `CREATE TABLE IF NOT EXISTS student_accounts (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    pass_hash TEXT NOT NULL,
+    token TEXT NOT NULL UNIQUE,
+    crm_code TEXT UNIQUE,
+    student_id TEXT UNIQUE,
+    reset_token TEXT,
+    reset_until ${big},
+    created_at ${big} NOT NULL,
+    last_login_at ${big}
+  )`,
 ];
 
 // Безопасные миграции: только добавляют колонки, существующие данные не трогают

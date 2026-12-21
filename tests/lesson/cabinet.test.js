@@ -144,7 +144,7 @@ test('кабинет: урок, пройденный до платформы, о
     const info = c.blocks.flatMap((b) => b.lessons).find((l) => l.id === 'html/03');
     assert.match(info.path, /^\/html\/03\/\?live=[a-z0-9]{4,12}$/, 'презентация с кодом группы, а не голый адрес урока');
     assert.match(info.test, /^\/quiz\/\?lesson=html\/03&g=[a-z0-9]{4,12}$/, 'тест урока с кодом группы');
-    assert.equal(c.blocks.flatMap((b) => b.lessons).find((l) => l.id === 'html/12').path, undefined, 'урок впереди: ссылки нет');
+    assert.match(c.blocks.flatMap((b) => b.lessons).find((l) => l.id === 'html/12').path, /\/open\/html\/12$/, 'урок впереди: открыт для самостоятельного просмотра (21.12, все презентации открыты)');
     assert.deepEqual((await call('GET', `/api/me/${token}/practice/html/03`, undefined, { cookie: '' })).data, { parts: {} }, 'ещё ничего не сдано');
     const dir = 'course/html/03/teacher/homework-solution', files = Object.fromEntries(fs.readdirSync(dir).map((f) => [f, fs.readFileSync(`${dir}/${f}`, 'utf8')]));
     const r = await call('POST', `/api/me/${token}/practice/html/03/homework`, { files }, { cookie: '' });

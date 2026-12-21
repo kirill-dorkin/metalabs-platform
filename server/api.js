@@ -37,6 +37,8 @@ import * as pollstats from './services/pollstats.js';
 import * as summary from './services/summary.js';
 import * as questions from './services/questions.js';
 import * as crm from './services/crm.js';
+import * as crmEvents from './services/crm-events.js';
+import * as accounts from './services/accounts.js';
 import * as trials from './services/trials.js';
 import * as trialSites from './services/trial-sites.js';
 import * as manager from './services/manager.js';
@@ -368,6 +370,21 @@ export function createApi() {
   M.get('/trials', wrap(async (req, res) => res.json(await trials.shows(req.user))));
   M.get('/people', wrap(async (req, res) => res.json(await manager.people())));
   M.get('/students/:id', wrap(async (req, res) => res.json(await manager.card(req.params.id))));
+  // аккаунты учеников и CRM (21.12): ждут группу; поставить в группу; ссылка сброса пароля; напоминания об оплате; принять новое из CRM
+  M.get('/accounts/waiting', wrap(async (req, res) => res.json({ list: await accounts.waiting() })));
+  M.post('/accounts/:id/place', wrap(async (req, res) => {
+    const groupId = String(req.body?.groupId || '');
+    const out = await accounts.placeInGroup(req.params.id, groupId, async (gid, name) => {
+      const before = new Set((await groups.get(gid, { withArchived: true })).students.map((x) => x.id));
+      const g = await groups.addStudents(gid, { students: name, mode: req.body?.mode === 'online' ? 'online' : 'class' });
+      await exam.syncGroupRoster(g);
+      return g.students.find((x) => !before.has(x.id));
+    });
+    res.json(out);
+  }));
+  M.post('/accounts/:id/reset', wrap(async (req, res) => res.json(await accounts.resetLink(req.params.id))));
+  M.get('/crm/reminders', wrap(async (req, res) => res.json({ list: await crmEvents.reminders() })));
+  M.post('/crm/sync', wrap(async (req, res) => res.json(await crmEvents.sync())));
   // 29.11: удержание и оплата учителя, перевод между группами, отчисление с причиной (как «Убрать из группы» у учителя)
   M.get('/retention', wrap(async (req, res) => res.json(await retention.overview())));
   M.put('/groups/:id/start', wrap(async (req, res) => res.json(await retention.setStart(req.params.id, req.body?.date))));
@@ -409,6 +426,20 @@ export function createApi() {
   // Подбор кода считает сам сервис (по фамилии, устройству, адресу и по всей школе); здесь — только частота запросов с адреса: класс за одним Wi-Fi
   api.post('/enter/device', dbLimit('enter-dev', 120), wrap(async (req, res) => res.json({ who: await enter.known(req.body?.device) })));
   api.post('/enter/code', dbLimit('enter-code', 120), wrap(async (req, res) => res.json(await enter.byCode(req.body || {}, clientIp(req)))));
+  // аккаунт ученика (21.12): регистрация по почте, активация кодом из CRM, сброс пароля по ссылке от менеджера. Ключ аккаунта — в теле, не в адресе
+  api.post('/account/register', dbLimit('acc-reg', 20), wrap(async (req, res) => res.json(await accounts.register(req.body || {}))));
+  api.post('/account/login', dbLimit('acc-login', 120), wrap(async (req, res) => res.json(await accounts.login(req.body || {}, clientIp(req)))));
+  api.post('/account/state', rateLimit(600), wrap(async (req, res) => res.json(await accounts.state(req.body?.a, { device: req.body?.device }))));
+  api.post('/account/activate', dbLimit('acc-act', 60), wrap(async (req, res) => res.json(await accounts.activate(req.body?.a, req.body || {}, clientIp(req)))));
+  api.post('/account/reset', dbLimit('acc-reset', 20), wrap(async (req, res) => res.json(await accounts.resetPassword(req.body || {}))));
+  // блокировка из CRM закрывает весь кабинет ученика (ТЗ CRM §3: приостановить доступ, прогресс не трогать)
+  api.use('/me/:token', wrap(async (req, res, next) => {
+    const why = await accounts.blockedByStudentToken(req.params.token);
+    if (why) throw new HttpError(403, `Доступ приостановлен: ${why}. Напишите менеджеру.`, { blocked: true });
+    next();
+  }));
+  // все презентации открыты (21.12): ещё не пройденный урок — ссылка «сам» без группы (без трансляции и без отметки на уроке)
+  api.get('/me/:token/open/:track/:n', rateLimit(600), wrap(async (req, res) => res.redirect(302, await cabinet.selfLink(req.params.token, lessonId(req)))));
   api.get('/me/:token/cabinet', rateLimit(600), wrap(async (req, res) => res.json(await cabinet.cabinet(req.params.token, Date.now(), { visit: req.query.look !== '1' }))));
   api.post('/me/:token/goal', dbLimit('goal', 30), wrap(async (req, res) => res.json(await cabinet.setGoal(req.params.token, req.body?.goal, req.body?.kind))));
   api.post('/me/:token/gitsim', dbLimit('gitsim', 300), wrap(async (req, res) => res.json(await gitsim.saveByToken(req.params.token, req.body || {}))));

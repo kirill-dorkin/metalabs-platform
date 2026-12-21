@@ -4,7 +4,7 @@
 //   #/students      «Ученики»: все ученики по группам, поиск по фамилии, имени, телефону или группе; #/students/<id> — карточка:
 //                   контакты, посещаемость, учёба, следующее занятие, «Скопировать сводку» для родителя.
 // Общее для списков: телефон — ссылкой; WhatsApp — кнопкой в строке.
-import { $, api, esc, toast, confirmDialog } from '/app/core.js';
+import { $, api, esc, toast } from '/app/core.js';
 import { findStudents } from '/app/find-student.js';
 import { formatPhone, LEAVE } from '/app/validate.js';
 import { leaveStudent, askWhy, whyHtml } from '/app/leave.js';
@@ -24,6 +24,50 @@ const wa = (phone, label, text, attrs = '') => (phone ? `<a class="wa-btn"${attr
 const tel = (phone, none = '') => (phone ? `<a class="mg-tel" href="tel:+${esc(phone)}">${esc(formatPhone(phone))}</a>` : `<span class="mg-tel">${esc(none)}</span>`);
 const pill = (text, cls) => `<span class="pill${cls ? ' ' + cls : ''}">${esc(text)}</span>`;
 
+// Аккаунт ученика (21.12): почта, код из CRM, оплата по данным CRM. Нет аккаунта — прежний код из 6 цифр: он нужен один раз, чтобы перенести прогресс
+const STAGE = { prepayment: 'предоплата', paid: 'оплачено' };
+function accountRows(a, s) {
+  if (!a) {
+    const text = `Здравствуйте! Кабинет MetaLabs теперь по почте: зарегистрируйтесь на ${location.origin}/me/, введите код из CRM и прежний код ${s.code || ''}, чтобы перенести прогресс.`;
+    return `<dt>Аккаунт</dt><dd><span class="muted">ещё не зарегистрировался</span>${s.code ? `<br>прежний код <b>${esc(s.code)}</b> ${wa(s.phone, 'Отправить ученику', text)}` : ''}</dd>`;
+  }
+  const pay = a.blocked ? pill('заблокировано' + (a.reason ? ': ' + a.reason : ''), 'red') : a.stage ? pill(STAGE[a.stage] || a.stage, a.stage === 'paid' ? 'lime' : '') : '<span class="muted">CRM пока не присылала</span>';
+  return `<dt>Аккаунт</dt><dd>${esc(a.email)} <button type="button" class="btn" id="mgReset">Ссылка для нового пароля</button></dd>
+          <dt>Код из CRM</dt><dd><b translate="no">${esc(a.code || '—')}</b></dd>
+          <dt>Оплата</dt><dd>${pay}</dd>`;
+}
+
+// CRM (21.12): сначала забрать новое из CRM (не чаще раза в минуту на весь сайт), потом два блока:
+// «Ждут группу» — активировали аккаунт кодом из CRM, группы нет (курс выбирает платформа); «Напоминания об оплате» — что CRM просит напомнить.
+// Сами напоминания никому не уходят: решает менеджер, кнопка WhatsApp с готовым текстом CRM
+async function crmBlocks(groups, again) {
+  await api('/api/manager/crm/sync', { method: 'POST' }).catch(() => {});
+  const [w, r] = await Promise.all([api('/api/manager/accounts/waiting').catch(() => ({ list: [] })), api('/api/manager/crm/reminders').catch(() => ({ list: [] }))]);
+  const wait = $('#mgWait'), pay = $('#mgPay');
+  if (!wait || !pay) return;
+  const opts = groups.map((g) => `<option value="${esc(g.id)}">${esc(g.title)}</option>`).join('');
+  if (w.list.length) {
+    wait.hidden = false;
+    wait.innerHTML = `<div class="mg-lesson-h"><b>Ждут группу</b><span>${w.list.length}</span></div>` + w.list.map((x) => `<div class="mg-row" data-acc="${esc(x.id)}">
+      <span class="mg-who"><b class="mg-name">${esc(x.name)}</b><small>${esc(x.email)} · код ${esc(x.code)}${x.stage ? ' · ' + esc(STAGE[x.stage] || x.stage) : ''}${x.blocked ? ' · заблокирован' : ''}</small></span>
+      <select class="input" aria-label="Группа для ${esc(x.name)}"><option value="">Группа…</option>${opts}</select>
+      <button type="button" class="btn" data-place>Поставить в группу</button></div>`).join('');
+    wait.onclick = async (e) => {
+      const b = e.target.closest('[data-place]'); if (!b) return;
+      const row = b.closest('[data-acc]'), gid = row.querySelector('select').value;
+      if (!gid) return toast('Выберите группу');
+      b.disabled = true;
+      try { await api('/api/manager/accounts/' + row.dataset.acc + '/place', { method: 'POST', body: { groupId: gid } }); toast('Ученик в группе: кабинет у него откроется сам'); again(); } catch (x) { b.disabled = false; toast(x.message); }
+    };
+  }
+  if (r.list.length) {
+    pay.hidden = false;
+    pay.innerHTML = `<div class="mg-lesson-h"><b>Напоминания об оплате</b><span>из CRM</span></div>` + r.list.slice(0, 20).map((x) => `<div class="mg-row">
+      <span class="mg-who">${x.studentId ? `<a class="mg-name" href="#/students/${esc(x.studentId)}">${esc(x.name)}</a>` : `<b class="mg-name">${esc(x.name)}</b>`}<small>${esc(x.text)}</small></span>
+      <span class="mg-tel">${x.overdue ? pill('просрочено ' + x.days + ' дн.', 'red') : pill(x.days ? 'через ' + x.days + ' дн.' : 'сегодня', 'orange')}</span></div>`).join('');
+  }
+}
+
 // ───────── Ученики: все по группам и поиск
 export async function renderPeople(query) {
   let data;
@@ -37,8 +81,11 @@ export async function renderPeople(query) {
   app.innerHTML = `<main class="tq-page mg-page" id="mgPeople">
     <label class="mg-search"><input class="input" type="search" id="mgQ" value="${esc(query?.get('q') || '')}" placeholder="Фамилия, имя, телефон или группа" aria-label="Найти ученика: фамилия, имя, цифры телефона или группа" autocomplete="off" spellcheck="false">
       <small>Ищутся и ушедшие ученики.</small></label>
+    <section class="pairs-card" id="mgWait" hidden></section>
     <section class="pairs-card" id="mgFound"></section>
+    <section class="pairs-card" id="mgPay" hidden></section>
   </main>`;
+  crmBlocks(groups, () => renderPeople(query));
   const input = $('#mgQ'), out = $('#mgFound');
   const draw = () => {
     const q = input.value.trim();
@@ -107,7 +154,7 @@ export async function renderCard(id) {
           ${s.birthDate ? `<dt>Дата рождения</dt><dd>${esc(new Date(s.birthDate).toLocaleDateString('ru-RU', { timeZone: 'UTC' }))} · ${age(s.birthDate)} ${plural(age(s.birthDate), 'год', 'года', 'лет')}</dd>` : ''}
           <dt>Родитель</dt><dd>${s.parentName || s.parentPhone ? `${esc(s.parentName || '')} ${s.parentPhone ? tel(s.parentPhone) : ''}` : '<span class="muted">нет</span>'}</dd>
           ${s.since ? `<dt>В группе с</dt><dd>${esc(short(s.since))}</dd>` : ''}
-          ${s.code ? `<dt>Код ученика</dt><dd><b>${esc(s.code)}</b> ${wa(s.phone, 'Отправить ученику', `Здравствуйте! Ваш код ученика MetaLabs: ${s.code}. Введите его один раз на странице урока на своём телефоне или ноутбуке. Код личный, никому не пересылайте.`)} <button type="button" class="btn" id="mgCode">Новый код</button></dd>` : ''}
+          ${accountRows(c.account, s)}
         </dl>
       </section>
     </div>
@@ -120,10 +167,14 @@ export async function renderCard(id) {
   $('#whyAsk')?.addEventListener('click', () => askWhy(s, window.open('', '_blank'), B));
   $('#mgBack')?.addEventListener('click', async () => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: false } }); toast(s.fullName + ': снова в группе'); again(); } catch (e) { toast(e.message); } });
   $('#mgMove')?.addEventListener('click', () => moveDialog(s, c.group, again));
-  // 21.12: коды учеников выдаёт менеджер (учитель их не видит)
-  $('#mgCode')?.addEventListener('click', async () => {
-    if (!(await confirmDialog({ title: `Новый код для ${s.fullName}?`, text: '<p class="note">Старый код перестанет работать, устройства ученика снова спросят код. Отправьте ученику новый код.</p>', ok: 'Выдать новый код' }))) return;
-    try { const r = await api(B + '/students/' + s.id + '/code', { method: 'POST' }); toast(`Новый код ${s.fullName}: ${r.code}`, 8000); again(); } catch (e) { toast(e.message); }
+  // 21.12: забытый пароль — ссылка от менеджера (писем платформа не шлёт)
+  $('#mgReset')?.addEventListener('click', async () => {
+    try {
+      const r = await api(B + '/accounts/' + c.account.id + '/reset', { method: 'POST' });
+      const url = location.origin + r.path, text = `Здравствуйте! Ссылка для нового пароля от кабинета MetaLabs (действует 3 дня): ${url}`;
+      if (s.phone) window.open(`https://wa.me/${s.phone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      else { await navigator.clipboard.writeText(url).catch(() => {}); toast('Ссылка скопирована: телефона ученика нет, отправьте её сами', 8000); }
+    } catch (e) { toast(e.message); }
   });
   $('#mgCopy').onclick = async () => { try { await navigator.clipboard.writeText(summary); toast('Сводка скопирована: вставьте в WhatsApp'); } catch { toast('Не удалось скопировать'); } };
 }

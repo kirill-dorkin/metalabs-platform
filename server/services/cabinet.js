@@ -24,6 +24,21 @@ export async function studentOf(token) {
   return r;
 }
 
+// Любая презентация программы группы (21.12, Кирилл: «чтобы у учеников все презентации и материалы были открыты»).
+// Пройденный урок — ссылка группы «сам», как раньше; ещё не пройденный — общая ссылка урока без группы в режиме «сам»:
+// не трансляция и не занятие, поэтому ни посещаемость, ни ссылка, по которой учитель ведёт урок, не затрагиваются
+export async function selfLink(token, lessonId, now = Date.now()) {
+  const st = await studentOf(token);
+  const p = await program(st.group_id, now);
+  if (!p.tracks.some((t) => t.lessons.some((l) => l.id === lessonId))) throw new HttpError(404, 'Такого урока нет в программе группы');
+  const done = (await passedLinks(st.group_id, now)).find((x) => x.lesson === lessonId);
+  if (done) return done.path;
+  const db = await getDb();
+  const had = await db.get("SELECT code FROM live_rooms WHERE group_id IS NULL AND alias_of IS NULL AND lesson_id = ? AND status = 'closed' ORDER BY created_at LIMIT 1", [lessonId]);
+  const code = had?.code || (await live.create(lessonId, undefined, 'closed', null)).code;
+  return `/${lessonId}/?live=${code}`;
+}
+
 // ссылка урока группы (создаётся, если её ещё нет: ученик может открыть кабинет раньше, чем учитель — «Сегодня»)
 async function roomOf(groupId, lessonId) {
   const r = (await live.rooms(lessonId)).find((x) => x.group === groupId);
@@ -93,7 +108,7 @@ export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
         // пройденный урок открывается со страницы урока с кодом группы, даже если прошёл до платформы (02.12, Кирилл: «чтобы автоматически
         // код группы, всё как надо было»): та же ссылка «сам», что у преподавателя в «Ссылках на пройденные уроки»
         lessons: ls.map((l) => ({ id: l.id, name: lessonName(l.id), title: topic(l.id), done: !!l.done,
-          ...(passed[l.id] ? { path: passed[l.id].path, test: `/quiz/?lesson=${l.id}&g=${passed[l.id].code}` } : {}) })) }; }),
+          ...(passed[l.id] ? { path: passed[l.id].path, test: `/quiz/?lesson=${l.id}&g=${passed[l.id].code}` } : { path: `/api/me/${encodeURIComponent(token)}/open/${l.id}` }) })) }; }),
     // ближайшие занятия по расписанию группы (с отменами и переносами): «Расписание» на главной
     upcoming: plan.filter((x) => x.lessonId).slice(0, 4).map((x) => ({ at: x.at, moved: !!x.moved, lessonId: x.lessonId, name: lessonName(x.lessonId), title: topic(x.lessonId) })),
     next, lessons, progress: { attendance: rep.kpi.attendance, passed: rep.kpi.passed, lessons: rep.kpi.lessons, passPercent: rep.kpi.passPercent, repeat: rep.repeat },

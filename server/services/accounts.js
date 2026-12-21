@@ -1,0 +1,160 @@
+// Аккаунт ученика (21.12, Кирилл: «пусть они регистрируются через lms, а уже статусы оплат и так далее только по коду,
+// чтобы они аккаунт могли активировать»). ТЗ CRM §2: код CRM не пароль — им только связывают аккаунт с оплатой; людей по имени
+// и телефону не склеиваем; связанный код на другой аккаунт сам не переносится.
+//   регистрация: имя, почта, пароль → аккаунт (ключ устройства a);
+//   активация: код из CRM (его даёт менеджер) + у нынешнего ученика его старый код из 6 цифр — прогресс переходит в аккаунт;
+//   новый ученик без старого кода ждёт, пока менеджер поставит его в группу (курс знает группа: ТЗ «не открывай курс по одному коду»);
+//   блокировка CRM — вход в кабинет закрыт, прогресс цел.
+// Писем не шлём (почтовый сервис — только с согласия Кирилла): забытый пароль сбрасывает менеджер ссылкой в WhatsApp.
+import crypto from 'node:crypto';
+import { getDb } from '../db.js';
+import { HttpError } from '../http.js';
+import { limit, exhausted, clear } from '../limits.js';
+import { hash, verify } from './staff.js';
+import * as crmEvents from './crm-events.js';
+import * as enter from './enter.js';
+import { reportLink } from './summary.js';
+import { bindDevice } from './groups.js';
+
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+export const MIN_PASSWORD = 8;
+const TRIES = { login: 8, code: 10, WINDOW: 15 * 60_000 };
+export const RESET_MS = 3 * 24 * 3600_000;
+const newToken = () => crypto.randomBytes(24).toString('base64url');
+export const normEmail = (s) => String(s || '').trim().toLowerCase();
+const cut = (device) => String(device || '').trim().slice(0, 80);
+export const REASON_TEXT = {
+  prepayment_unpaid: 'после предоплаты не оформлена оплата курса',
+  payment_overdue: 'просрочена оплата',
+  payment_cancelled: 'платежи отменены',
+};
+
+export async function register({ name, email, password } = {}) {
+  const n = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 80), e = normEmail(email), p = String(password || '');
+  if (n.length < 2) throw new HttpError(400, 'Напишите имя и фамилию', { field: 'name' });
+  if (!EMAIL_RE.test(e)) throw new HttpError(400, 'Проверьте почту: нужен адрес вида name@gmail.com', { field: 'email' });
+  if (p.length < MIN_PASSWORD) throw new HttpError(400, `Пароль — не короче ${MIN_PASSWORD} знаков`, { field: 'password' });
+  const db = await getDb();
+  if (await db.get('SELECT 1 AS x FROM student_accounts WHERE email = ?', [e])) throw new HttpError(409, 'С этой почтой уже есть аккаунт. Войдите или попросите менеджера сбросить пароль.', { field: 'email' });
+  const a = { id: crypto.randomUUID(), token: newToken() };
+  await db.run('INSERT INTO student_accounts (id, email, name, pass_hash, token, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [a.id, e, n, await hash(p), a.token, Date.now(), Date.now()]);
+  return { a: a.token };
+}
+
+export async function login({ email, password } = {}, ip, now = Date.now()) {
+  const e = normEmail(email);
+  const keys = [[`acc:login:${e}`, TRIES.login], [`acc:ip:${ip || 'x'}`, TRIES.login * 4]];
+  for (const [k, max] of keys) if (await exhausted(k, max, TRIES.WINDOW, now)) throw new HttpError(429, 'Слишком много неверных попыток. Подождите 15 минут.');
+  const db = await getDb();
+  const r = e ? await db.get('SELECT id, token, pass_hash FROM student_accounts WHERE email = ?', [e]) : null;
+  const ok = await verify(password, r?.pass_hash || 'scrypt$AAAA$AAAA');
+  if (!r || !ok) { for (const [k, max] of keys) await limit(k, max, TRIES.WINDOW, now); throw new HttpError(401, 'Почта или пароль не подошли', { field: 'password' }); }
+  await clear(keys[0][0]);
+  await db.run('UPDATE student_accounts SET last_login_at = ? WHERE id = ?', [now, r.id]);
+  return { a: r.token };
+}
+
+const byToken = async (a) => (typeof a === 'string' && a.length >= 20 ? (await getDb()).get('SELECT * FROM student_accounts WHERE token = ?', [a]) : null);
+async function need(a) {
+  const r = await byToken(a);
+  if (!r) throw new HttpError(401, 'Войдите заново');
+  return r;
+}
+
+// Где ученик сейчас: нужен код / заблокирован / ждёт группу / готов (k — ключ кабинета, тот же, что у личной ссылки).
+// Перед ответом — свежие события CRM (не чаще раза в минуту на весь сайт)
+export async function state(a, { device } = {}) {
+  const r = await need(a);
+  if (r.crm_code) await crmEvents.sync().catch((e) => console.error('CRM sync', e.message));
+  const crm = r.crm_code ? await crmEvents.codeState(r.crm_code) : null;
+  const base = { name: r.name, email: r.email, code: r.crm_code || null };
+  if (!r.crm_code) return { ...base, step: 'code' };
+  if (crm?.blocked) return { ...base, step: 'blocked', reason: REASON_TEXT[crm.reason] || 'доступ приостановлен' };
+  const st = r.student_id ? await (await getDb()).get('SELECT id, group_id, archived FROM students WHERE id = ?', [r.student_id]) : null;
+  if (!st || st.archived) return { ...base, step: 'group' };
+  if (cut(device)) await bindDevice(st.id, st.group_id, cut(device)); // на уроке это устройство узнается без кода
+  return { ...base, step: 'ready', k: (await reportLink(st.id)).token };
+}
+
+// Активация кодом CRM. oldCode (6 цифр) — у нынешнего ученика: прогресс из старой записи переходит в аккаунт
+export async function activate(a, { code, oldCode, lastName, device } = {}, ip, now = Date.now()) {
+  const r = await need(a);
+  const c = String(code || '').trim();
+  const keys = [[`acc:code:${r.id}`, TRIES.code], [`acc:codeip:${ip || 'x'}`, TRIES.code * 3]];
+  for (const [k, max] of keys) if (await exhausted(k, max, TRIES.WINDOW, now)) throw new HttpError(429, 'Слишком много неверных попыток. Подождите 15 минут или напишите менеджеру.');
+  const miss = async (text, field = 'code') => { for (const [k, max] of keys) await limit(k, max, TRIES.WINDOW, now); throw new HttpError(400, text, { field }); };
+  const db = await getDb();
+  if (!r.crm_code) {
+    if (!crmEvents.validCode(c)) return miss('Код из CRM: 6 латинских букв и цифр. Большие и маленькие буквы различаются.');
+    await crmEvents.sync().catch((e) => console.error('CRM sync', e.message));
+    if (!(await crmEvents.codeState(c))) return miss('Такого кода нет. Проверьте большие и маленькие буквы или напишите менеджеру.');
+    const other = await db.get('SELECT id FROM student_accounts WHERE crm_code = ?', [c]);
+    if (other && other.id !== r.id) return miss('Этот код уже активирован другим аккаунтом. Напишите менеджеру.');
+    await db.run('UPDATE student_accounts SET crm_code = ? WHERE id = ?', [c, r.id]);
+  }
+  // старый код ученика — через обычный вход по коду (его счётчики подбора); прогресс — это запись students
+  if (!r.student_id && String(oldCode || '').replace(/\D/g, '').length === 6) {
+    let k;
+    try { ({ k } = await enter.byCode({ lastName, code: oldCode, device }, ip, now)); } catch (e) { throw Object.assign(e, { field: e.field === 'code' ? 'oldCode' : e.field }); }
+    const st = await db.get('SELECT id FROM students WHERE report_token = ?', [k]);
+    const taken = await db.get('SELECT id FROM student_accounts WHERE student_id = ? AND id <> ?', [st.id, r.id]);
+    if (taken) throw new HttpError(409, 'Этот ученик уже перенесён в другой аккаунт. Напишите менеджеру.', { field: 'oldCode' });
+    await db.run('UPDATE student_accounts SET student_id = ? WHERE id = ?', [st.id, r.id]);
+  }
+  await clear(keys[0][0]);
+  return state(a, { device });
+}
+
+// Блокировка по личной ссылке ученика (весь /api/me): null — можно; иначе текст причины
+export async function blockedByStudentToken(k) {
+  const r = await (await getDb()).get(`SELECT c.blocked, c.reason FROM students s JOIN student_accounts a ON a.student_id = s.id
+    JOIN crm_codes c ON c.code = a.crm_code WHERE s.report_token = ?`, [String(k || '')]);
+  return r?.blocked ? (REASON_TEXT[r.reason] || 'доступ приостановлен') : null;
+}
+
+// ───────── Менеджер ─────────
+// Активированные, но без группы: менеджер ставит в группу (курс выбирает платформа, не CRM)
+export async function waiting() {
+  const rows = await (await getDb()).all(`SELECT a.id, a.name, a.email, a.crm_code, a.created_at, c.stage, c.blocked, c.name AS crm_name
+    FROM student_accounts a LEFT JOIN crm_codes c ON c.code = a.crm_code
+    LEFT JOIN students s ON s.id = a.student_id
+    WHERE a.crm_code IS NOT NULL AND (a.student_id IS NULL OR s.archived = 1) ORDER BY a.created_at`);
+  return rows.map((r) => ({ id: r.id, name: r.name, email: r.email, code: r.crm_code, crmName: r.crm_name, stage: r.stage, blocked: !!r.blocked, at: Number(r.created_at) }));
+}
+
+export async function placeInGroup(accountId, groupId, addStudent) {
+  const db = await getDb();
+  const r = await db.get('SELECT id, name, crm_code, student_id FROM student_accounts WHERE id = ?', [String(accountId)]);
+  if (!r) throw new HttpError(404, 'Аккаунт не найден');
+  if (!r.crm_code) throw new HttpError(409, 'Аккаунт ещё не активирован кодом из CRM');
+  const st = await addStudent(groupId, r.name);
+  await db.run('UPDATE student_accounts SET student_id = ? WHERE id = ?', [st.id, r.id]);
+  return { studentId: st.id };
+}
+
+// Аккаунт ученика в карточке менеджера: почта, код CRM, оплата, ссылка сброса пароля
+export async function ofStudent(studentId) {
+  const r = await (await getDb()).get(`SELECT a.id, a.email, a.crm_code, a.last_login_at, c.stage, c.blocked, c.reason FROM student_accounts a
+    LEFT JOIN crm_codes c ON c.code = a.crm_code WHERE a.student_id = ?`, [String(studentId)]);
+  return r ? { id: r.id, email: r.email, code: r.crm_code, stage: r.stage || null, blocked: !!r.blocked, reason: r.reason ? REASON_TEXT[r.reason] : null, lastLogin: r.last_login_at ? Number(r.last_login_at) : null } : null;
+}
+
+export async function resetLink(accountId, now = Date.now()) {
+  const db = await getDb();
+  const t = newToken();
+  const r = await db.run('UPDATE student_accounts SET reset_token = ?, reset_until = ? WHERE id = ?', [t, now + RESET_MS, String(accountId)]);
+  if (!r.changes) throw new HttpError(404, 'Аккаунт не найден');
+  return { path: `/me/?reset=${t}` };
+}
+
+export async function resetPassword({ reset, password } = {}, now = Date.now()) {
+  const p = String(password || '');
+  if (p.length < MIN_PASSWORD) throw new HttpError(400, `Пароль — не короче ${MIN_PASSWORD} знаков`, { field: 'password' });
+  const db = await getDb();
+  const r = typeof reset === 'string' && reset.length >= 20 ? await db.get('SELECT id, reset_until FROM student_accounts WHERE reset_token = ?', [reset]) : null;
+  if (!r || Number(r.reset_until) < now) throw new HttpError(410, 'Ссылка устарела. Попросите менеджера прислать новую.');
+  // новый пароль закрывает входы на всех устройствах: ключ устройства меняется
+  const token = newToken();
+  await db.run('UPDATE student_accounts SET pass_hash = ?, token = ?, reset_token = NULL, reset_until = NULL, last_login_at = ? WHERE id = ?', [await hash(p), token, now, r.id]);
+  return { a: token };
+}

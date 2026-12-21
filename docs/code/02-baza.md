@@ -143,7 +143,7 @@ const VERSION = crypto.createHash('sha1').update(JSON.stringify([SCHEMA('X'), MI
 
 ## 2.7. Таблицы
 
-Всего 56 таблиц. Ниже они по темам. «Доб.» значит столбец, добавленный позже через `MIGRATIONS`.
+Всего 60 таблиц. Ниже они по темам. «Доб.» значит столбец, добавленный позже через `MIGRATIONS`.
 Общие обозначения: `id` это случайная строка; `*_at` это время в миллисекундах; `name_key` это фамилия и имя, приведённые к одному виду для сравнения;
 поля с JSON хранят список или объект текстом.
 
@@ -219,6 +219,10 @@ const VERSION = crypto.createHash('sha1').update(JSON.stringify([SCHEMA('X'), MI
 | `push_tokens` | ключ устройства для уведомлений | `token`, `student_id`, `platform` |
 | `push_prefs` | настройки уведомлений ученика | `remind_at`, `battles`, `paused_until` |
 | `push_log` | журнал отправленных уведомлений | `student_id`, `kind`, `text`, `at` |
+| `student_accounts` | аккаунт ученика (21.12): почта и пароль, активация кодом из CRM | `email` (одна почта — один аккаунт), `pass_hash` (отпечаток scrypt), `token` (ключ устройства), `crm_code` (один код — один аккаунт), `student_id` (ученик в группе; пусто, пока менеджер не поставил), `reset_token`, `reset_until` |
+| `crm_codes` | что CRM сообщила о коде ученика | `code` (регистр важен), `name`, `phone`, `stage` (`prepayment` или `paid`), `blocked`, `reason` |
+| `crm_events` | каждое принятое событие CRM один раз (защита от повторов); напоминания об оплате живут здесь (`channel = 'payments'`) | `id` (номер события CRM), `channel`, `type`, `code`, `at`, `body` (событие целиком) |
+| `crm_cursor` | позиция чтения каждого канала CRM и замок «не чаще раза в минуту» (`channel = 'lock'`) | `channel`, `since` |
 | `app_sessions` | вход приложения или устройства | `token_hash` (отпечаток ключа, самого ключа нет), `kind` (`staff` или `student`), `subject`, `device`, `label`, `last_seen`, `expires_at` |
 
 ### Пробный урок

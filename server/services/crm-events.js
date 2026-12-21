@@ -1,0 +1,151 @@
+// Приём событий CRM (21.12, ТЗ «Коды студентов, доступ и напоминания об оплате»; разбор: docs/code/06b-lyudi-kabinety.md §6б.9а).
+// CRM — главный учёт людей и денег: присылает по коду ученика этап оплаты (prepayment / paid), блокировку и напоминания.
+// Платформа только применяет: блокировку сама по датам не считает, людей по имени и телефону не склеивает.
+//
+// Vercel не держит постоянное соединение, поэтому сеанс короткий: подключиться с сохранённой позиции, принять всё новое,
+// отключиться, когда события перестали идти (ТЗ §6: «при каждом следующем подключении передавай последнюю позицию»).
+// Сеанс запускают вход ученика и кабинет менеджера (sync), не чаще раза в минуту на весь сайт (замок в crm_cursor).
+import { getDb } from '../db.js';
+
+export const URL_BASE = 'https://api.metalabs.kg';
+export const PATH = '/student-events/socket.io';
+export const CHANNELS = ['students', 'payments'];
+const CODE_RE = /^[A-Za-z0-9]{6}$/;
+const STUDENT_TYPES = ['student.prepayment', 'student.sale', 'student.prepayment.blocked', 'student.sale.blocked', 'student.unblocked'];
+const PAYMENT_TYPES = ['payment.reminder', 'payment.overdue'];
+const REASONS = ['prepayment_unpaid', 'payment_overdue', 'payment_cancelled'];
+export const IDLE_MS = 2500, MAX_MS = 20_000, EVERY_MS = 60_000;
+
+export const token = () => {
+  const t = (process.env.STUDENT_EVENTS_TOKEN || '').trim();
+  return t.length >= 32 && t.length <= 512 ? t : '';
+};
+export const validCode = (c) => typeof c === 'string' && CODE_RE.test(c);
+
+// Структура события по ТЗ §2–4; плохое событие останавливает канал (позиция не двигается)
+export function check(channel, name, ev) {
+  const bad = (why) => { throw new Error(`CRM ${channel}: событие ${ev?.id ?? '?'} отклонено: ${why}`); };
+  if (!ev || typeof ev !== 'object') bad('не объект');
+  if (!Number.isSafeInteger(ev.id) || ev.id < 0) bad('id');
+  if (ev.type !== name) bad('type не совпадает с именем события');
+  if (!(channel === 'students' ? STUDENT_TYPES : PAYMENT_TYPES).includes(ev.type)) bad('неизвестный type');
+  if (!validCode(ev.code)) bad('code');
+  if (typeof ev.at !== 'string' || Number.isNaN(Date.parse(ev.at))) bad('at');
+  if (ev.phone != null && typeof ev.phone !== 'string') bad('phone');
+  if (channel === 'students') {
+    if (ev.type.endsWith('.blocked') ? !REASONS.includes(ev.reason) : ev.reason != null) bad('reason');
+  } else {
+    const p = ev.payment;
+    if (!Number.isSafeInteger(ev.days) || ev.days < (ev.type === 'payment.overdue' ? 1 : 0) || ev.days > 365) bad('days');
+    if (typeof ev.text !== 'string' || !p || typeof p.title !== 'string' || typeof p.amount !== 'number' || !/^\d{4}-\d{2}-\d{2}$/.test(p.due || '')) bad('payment');
+  }
+}
+
+export async function cursor(channel, db) {
+  const r = await (db || await getDb()).get('SELECT since FROM crm_cursor WHERE channel = ?', [channel]);
+  if (!r) return null;
+  const n = Number(r.since);
+  // повреждённая позиция: остановиться, а не начать с конца истории и пропустить события (ТЗ §6)
+  if (!Number.isSafeInteger(n) || n < 0) throw new Error(`CRM ${channel}: повреждена позиция чтения`);
+  return n;
+}
+const saveCursor = (db, channel, since) => db.run('INSERT INTO crm_cursor (channel, since) VALUES (?, ?) ON CONFLICT(channel) DO UPDATE SET since = excluded.since', [channel, since]);
+
+// ready: позиции ещё нет — запомнить стартовую (для payments это и есть «не слать старые напоминания», ТЗ §6 п.2)
+export async function ready(channel, since) {
+  if (!Number.isSafeInteger(since) || since < 0) throw new Error(`CRM ${channel}: некорректный ready`);
+  const db = await getDb();
+  if ((await cursor(channel, db)) == null) await saveCursor(db, channel, since);
+}
+
+// Одно событие: в одной транзакции результат, отметка «id обработан» и новая позиция канала (ТЗ §6)
+export async function apply(channel, name, ev, now = Date.now()) {
+  check(channel, name, ev);
+  const db = await getDb();
+  return db.tx(async () => {
+    if (await db.get('SELECT 1 AS x FROM crm_events WHERE id = ?', [ev.id])) return false;
+    if (channel === 'students') {
+      const cur = await db.get('SELECT stage, blocked, reason FROM crm_codes WHERE code = ?', [ev.code]);
+      let stage = cur?.stage, blocked = cur?.blocked ? 1 : 0, reason = cur?.reason ?? null;
+      if (ev.type === 'student.prepayment') stage = stage || 'prepayment';
+      else if (ev.type === 'student.sale') stage = 'paid'; // блокировка CRM остаётся до student.unblocked
+      else if (ev.type === 'student.unblocked') { blocked = 0; reason = null; stage = ev.status === 'paid' ? 'paid' : 'prepayment'; }
+      else { blocked = 1; reason = ev.reason; stage = ev.type === 'student.sale.blocked' ? 'paid' : (stage || 'prepayment'); }
+      await db.run(`INSERT INTO crm_codes (code, name, phone, stage, blocked, reason, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(code) DO UPDATE SET name = excluded.name, phone = excluded.phone, stage = excluded.stage, blocked = excluded.blocked, reason = excluded.reason, updated_at = excluded.updated_at`,
+      [ev.code, ev.name ?? null, ev.phone ?? null, stage, blocked, reason, now]);
+    }
+    await db.run('INSERT INTO crm_events (id, channel, type, code, at, body, got_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [ev.id, channel, ev.type, ev.code, ev.at, JSON.stringify(ev), now]);
+    const pos = await cursor(channel, db);
+    if (pos == null || ev.id > pos) await saveCursor(db, channel, ev.id);
+    return true;
+  });
+}
+
+// Состояние кода для активации и входа: null — CRM такого кода не присылала
+export async function codeState(code) {
+  if (!validCode(code)) return null;
+  const r = await (await getDb()).get('SELECT code, name, stage, blocked, reason FROM crm_codes WHERE code = ?', [code]);
+  return r ? { code: r.code, name: r.name, stage: r.stage, blocked: !!r.blocked, reason: r.reason } : null;
+}
+
+// Напоминания об оплате (последние) — для менеджера: доставку решает человек, событие доставку не подтверждает (ТЗ §4)
+export async function reminders({ limit = 100 } = {}) {
+  const rows = await (await getDb()).all(`SELECT e.id, e.type, e.code, e.at, e.body, a.student_id FROM crm_events e
+    LEFT JOIN student_accounts a ON a.crm_code = e.code WHERE e.channel = 'payments' ORDER BY e.id DESC LIMIT ?`, [limit]);
+  return rows.map((r) => { const b = JSON.parse(r.body); return { id: Number(r.id), code: r.code, at: r.at, overdue: r.type === 'payment.overdue', days: b.days, text: b.text, payment: b.payment, name: b.name, studentId: r.student_id || null }; });
+}
+
+// ───────── Сеанс чтения ─────────
+// Один канал: подключиться с позиции, события по очереди, выйти, когда тихо IDLE_MS (конца истории CRM не сообщает) или прошло MAX_MS.
+// connect(url, opts) — io из socket.io-client; в тестах подменяется
+export function readChannel(channel, { connect, tok, since, idle = IDLE_MS, max = MAX_MS }) {
+  return new Promise((resolve) => {
+    const auth = { token: tok };
+    if (since != null) auth.since = since; else if (channel === 'students') auth.since = 0;
+    const s = connect(`${URL_BASE}/${channel}`, { path: PATH, transports: ['websocket'], auth, autoConnect: false, reconnection: false, timeout: 10_000 });
+    let queue = Promise.resolve(), n = 0, done = false, quiet;
+    const finish = (error) => {
+      if (done) return; done = true;
+      clearTimeout(quiet); clearTimeout(cap);
+      s.removeAllListeners?.(); s.disconnect?.();
+      resolve({ channel, events: n, error: error ? String(error.message || error) : null });
+    };
+    const cap = setTimeout(() => queue.then(() => finish()), max);
+    const rest = () => { clearTimeout(quiet); quiet = setTimeout(() => queue.then(() => finish()), idle); };
+    // ready и события — в одной очереди канала (ТЗ §6); ошибка останавливает канал, позиция не двигается дальше успешного
+    const push = (fn) => { queue = queue.then(() => (done ? null : fn())).catch(finish); rest(); };
+    s.on('connect_error', (e) => finish(e));
+    s.on('disconnect', () => queue.then(() => finish()));
+    s.on('ready', (p) => push(() => ready(channel, p?.since)));
+    s.onAny?.((name, ev) => { if (name !== 'ready') push(async () => { await apply(channel, name, ev); n++; }); });
+    s.connect?.();
+  });
+}
+
+// Замок на весь сайт: один сеанс за раз и не чаще EVERY_MS (лимит CRM — 20 подключений на канал)
+async function take(now) {
+  const db = await getDb();
+  await db.run("INSERT INTO crm_cursor (channel, since) VALUES ('lock', 0) ON CONFLICT(channel) DO NOTHING");
+  const r = await db.run("UPDATE crm_cursor SET since = ? WHERE channel = 'lock' AND since <= ?", [now + EVERY_MS, now]);
+  return r.changes > 0;
+}
+
+let ioLoader = null;
+const defaultConnect = async () => (await (ioLoader ||= import('socket.io-client'))).io;
+
+// Забрать новое из CRM. Без токена на сервере — выключено (ТЗ §1). Ошибки не роняют вход ученика: последнее принятое состояние остаётся
+export async function sync({ connect, now = Date.now(), force = false } = {}) {
+  const tok = token();
+  if (!tok) return { off: true };
+  if (!force && !(await take(now))) return { skipped: true };
+  const io = connect || await defaultConnect();
+  // каналы независимы (у каждого своя позиция, ТЗ §6) — читаются одновременно, чтобы вход ученика ждал один сеанс, а не два
+  const out = await Promise.all(CHANNELS.map(async (ch) => {
+    let since;
+    try { since = await cursor(ch); } catch (e) { return { channel: ch, events: 0, error: e.message }; }
+    return readChannel(ch, { connect: io, tok, since });
+  }));
+  for (const r of out) if (r.error) console.error('CRM sync', r.channel, r.error);
+  return { channels: out };
+}
