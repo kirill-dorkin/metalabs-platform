@@ -75,9 +75,69 @@
   // Первый раз на этом устройстве (16.11): ученик группы — код ученика (6 цифр), один раз; нет кода — «Я гость» с фамилией и именем.
   // Вписать имя вместо кода нельзя. Список ФИО группы не показываем.
   // hint — своё пояснение вместо обычного (гость сказал «Да, это я» — 19.11)
+  // 22.12: с аккаунтами (вход по почте, web/me/enter.js) у новых учеников кода из 6 цифр нет — главный путь здесь почта и пароль кабинета:
+  // вход привязывает этот телефон к ученику (accounts.state → bindDevice), и урок узнаёт его сам. Код из 6 цифр остаётся запасным
+  function askAccount() {
+    return new Promise((resolve) => {
+      const ov = overlay('<h2>Вход на урок</h2><p>' + esc(group.title) + ' · войдите почтой и паролем от кабинета MetaLabs. Спросим один раз на этом телефоне — дальше урок будет засчитываться вам сам.</p>'
+        + '<input id="attMail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="Почта" maxlength="200" style="margin-bottom:8px">'
+        + '<input id="attPass" type="password" autocomplete="current-password" placeholder="Пароль" maxlength="200">'
+        + '<div class="att-err" id="attErr" aria-live="polite"></div><button class="att-go" type="button" id="attIn">Войти</button>'
+        + '<p style="margin:16px 0 0">Нет аккаунта — <a href="/me/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">зарегистрируйтесь в кабинете</a>, потом вернитесь сюда.</p>'
+        + '<details style="margin:12px 0 0"><summary style="cursor:pointer">У меня прежний код ученика из 6 цифр</summary>'
+        + '<input id="attPin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="margin-top:8px;font:700 26px/1 \'JetBrains Mono\',monospace;letter-spacing:.4em;text-align:center">'
+        + '<div class="att-err" id="attPinErr" aria-live="polite"></div><button class="att-go att-alt" type="button" id="attOk">Войти по коду</button></details>'
+        + '<button class="att-go att-alt" type="button" id="attGuest">Я гость</button>'
+        + '<button type="button" class="att-skip" id="attSkip" style="margin-top:10px">Я не из этой группы</button>');
+      const mail = ov.querySelector('#attMail'), pass = ov.querySelector('#attPass'), err = ov.querySelector('#attErr'), btn = ov.querySelector('#attIn');
+      mail.focus();
+      const acc = async (path, body) => {
+        const r = await fetch('/api/account/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || 'Не получилось войти');
+        return d;
+      };
+      const send = async () => {
+        if (!mail.value.trim() || !pass.value) { err.textContent = 'Введите почту и пароль.'; return; }
+        btn.disabled = true; err.textContent = '';
+        try {
+          const { a } = await acc('login', { email: mail.value, password: pass.value });
+          ls.set('mlp_acc', a);
+          const st = await acc('state', { a, device: device() });
+          if (st.step === 'ready') {
+            ls.set('mlp_me', st.k); // и кабинет на этом телефоне откроется без входа
+            const info = await (await fetch('/api/live/' + code + '/who?device=' + encodeURIComponent(device()), { cache: 'no-store' })).json();
+            if (info.me) { ov.remove(); resolve({ name: info.me.name, guest: false }); return; }
+            err.textContent = 'Вы учитесь в другой группе: этот урок не ваш. Если это ошибка — напишите менеджеру.';
+          } else {
+            err.textContent = st.step === 'code' ? 'Аккаунт ещё не активирован: откройте кабинет и введите код от менеджера.'
+              : st.step === 'group' ? 'Менеджер ещё не поставил вас в группу. Пока смотрите урок гостем.'
+              : st.step === 'blocked' ? 'Доступ приостановлен: ' + (st.reason || 'напишите менеджеру') + '.' : 'Не получилось войти.';
+          }
+        } catch (x) { err.textContent = x.message === 'Failed to fetch' ? 'Нет связи: попробуйте ещё раз.' : x.message; }
+        btn.disabled = false;
+      };
+      const pin = ov.querySelector('#attPin');
+      pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 6); });
+      const sendPin = async () => {
+        const perr = ov.querySelector('#attPinErr'), ok = ov.querySelector('#attOk');
+        if (pin.value.length !== 6) { perr.textContent = 'В коде 6 цифр.'; return; }
+        ok.disabled = true;
+        try { const r = await post('/beat', { pin: pin.value, device: device(), visible: true }); ov.remove(); resolve({ name: r.name, tracking: r.tracking }); } catch (x) { perr.textContent = x.message; ok.disabled = false; }
+      };
+      ov.addEventListener('keydown', (e) => { if (e.key === 'Enter') (e.target === pin ? sendPin : send)(); });
+      ov.addEventListener('click', (e) => {
+        if (e.target.id === 'attIn') send();
+        if (e.target.id === 'attOk') sendPin();
+        if (e.target.id === 'attSkip') { ls.set(KEY_SKIP, '1'); ov.remove(); resolve(null); }
+        if (e.target.id === 'attGuest') { ov.remove(); askGuest().then(resolve); }
+      });
+    });
+  }
+
   function askCode(hint) {
     return new Promise((resolve) => {
-      const ov = overlay('<h2>Вход на урок</h2><p>' + esc(group.title) + ' · ' + (hint || '<b>Ученик группы</b> — введите код ученика из 6 цифр. Он приходит в WhatsApp после анкеты, его знает преподаватель. Спросим один раз на этом телефоне — дальше урок будет засчитываться вам сам.') + '</p>'
+      const ov = overlay('<h2>Вход на урок</h2><p>' + esc(group.title) + ' · ' + (hint || '<b>Ученик группы</b> — введите прежний код ученика из 6 цифр. Спросим один раз на этом телефоне — дальше урок будет засчитываться вам сам.') + '</p>'
         + '<input id="attPin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="font:700 26px/1 \'JetBrains Mono\',monospace;letter-spacing:.4em;text-align:center">'
         + '<div class="att-err" id="attErr"></div><button class="att-go" type="button" id="attOk">Войти по коду</button>'
         + '<p style="margin:16px 0 0">Кода нет — войдите гостем: урок будет виден, но засчитается вам, только когда преподаватель подтвердит или вы заполните анкету.</p>'
@@ -126,7 +186,7 @@
         resolve({ name: r.name, guest: true });
       };
       ov.addEventListener('click', async (e) => {
-        if (e.target.id === 'gBack' || e.target.id === 'gCode') { ov.remove(); askCode().then(resolve); return; }
+        if (e.target.id === 'gBack' || e.target.id === 'gCode') { ov.remove(); askAccount().then(resolve); return; }
         if (e.target.id !== 'gOk') return;
         e.target.disabled = true;
         try { await send(false); } catch (x) {
@@ -138,7 +198,7 @@
           q.addEventListener('click', async (ev) => {
             if (ev.target.id === 'gYes') {
               q.remove(); ov.remove();
-              askCode('<b>' + esc(x.maybe) + '</b> — введите код ученика из 6 цифр. Не помните код — его можно уточнить у преподавателя.').then(resolve);
+              askCode('<b>' + esc(x.maybe) + '</b> — введите код ученика из 6 цифр. Не помните код — войдите почтой кабинета или напишите менеджеру.').then(resolve);
             }
             if (ev.target.id === 'gNo') {
               ev.target.disabled = true;
@@ -425,7 +485,7 @@
     if (group.needCode && !info.me && ls.get(KEY_SKIP) && !GUEST_QR) return; // «я не из этой группы» — только в группе с кодами; без списка имя обязательно
     if (info.me) me = { name: info.me.name, guest: !!info.me.guest };
     else if (GUEST_QR || group.trial) me = await askGuest(true); // QR «Для гостей» и показ пробного — сразу имя и телефон, без вопроса про код ученика
-    else if (group.needCode) me = await askCode();
+    else if (group.needCode) me = await askAccount();
     else {
       const saved = ls.get('ml_me:' + group.title) || '';
       me = saved.includes(' ') && !nameAgain ? { name: saved, free: true } : await askName(nameAgain);
