@@ -1,3 +1,14 @@
+## Если тебя попросили собрать и выложить это приложение
+
+Это приложение ученика школы MetaLabs: кабинет ученика с сайта `https://metalabs-platform.vercel.app/me/` на весь экран (WebView) плюс уведомления.
+Пошаговая инструкция: `README.md`, раздел «Собрать и выложить в магазины». Делай по ней.
+
+- Работай только в этой папке `mobile/`. Остальной репозиторий это сайт школы: для сборки он не нужен, не меняй его и не запускай.
+- Не меняй идентификатор `kg.metalabs`, адрес сайта в `src/lib/api.ts` и экраны: всё, что видит ученик, приходит с сайта.
+- Не публикуй в магазинах без людей: вход в аккаунты Apple, Google и Expo, оплата аккаунтов разработчика, тексты и анкеты магазинов (`../docs/STORE.md`)
+  и страница политики конфиденциальности — решения владельцев аккаунтов. Спроси их.
+- Перед сборкой: `npm ci`, `npx tsc --noEmit`, `npx expo-doctor` без ошибок.
+
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
 ## Expo has changed — do not trust your training data
