@@ -75,7 +75,9 @@ function wire(box, onSubmit) {
 function signIn(box, mode = 'login') {
   box.onclick = null;
   const reg = mode === 'register';
-  sub(reg ? 'Один раз: имя, почта и пароль. Потом код из CRM от менеджера.' : 'Ваша цель, уроки, тесты и домашние задания.');
+  // ученик не знает слова «CRM»: для него это «код от менеджера» (22.12, ночной проход)
+  title(reg ? 'Регистрация' : 'Вход');
+  sub(reg ? 'Один раз: имя, почта и пароль. Потом код от менеджера.' : 'Ваша цель, уроки, тесты и домашние задания.');
   box.innerHTML = `<form class="en-form" id="enForm" novalidate>
       ${reg ? field('name', 'Фамилия и имя', 'maxlength="80" autocomplete="name" autocapitalize="words"') : ''}
       ${field('email', 'Почта', 'type="email" maxlength="200" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email"')}
@@ -89,7 +91,8 @@ function signIn(box, mode = 'login') {
     const { a } = await post(reg ? '/api/account/register' : '/api/account/login', body);
     ls.set('mlp_acc', a); await account(box);
   });
-  alt(`<button type="button" class="me-link" id="enSwap">${reg ? 'Уже есть аккаунт: войти' : 'Нет аккаунта: зарегистрироваться'}</button><br><button type="button" class="me-link en-staff" id="enStaff">Вход для сотрудников</button>`, () => signIn(box, reg ? 'login' : 'register'));
+  // 22.12: в первые дни аккаунта нет ни у кого — «Создать аккаунт» кнопкой, а не мелкой ссылкой под формой
+  alt(`<button type="button" class="${reg ? 'me-link' : 'action secondary en-new'}" id="enSwap">${reg ? 'Уже есть аккаунт: войти' : 'Нет аккаунта? Создать аккаунт'}</button><br><button type="button" class="me-link en-staff" id="enStaff">Вход для сотрудников</button>`, () => signIn(box, reg ? 'login' : 'register'));
   document.getElementById('enStaff').onclick = () => staff(box);
 }
 // Шаги аккаунта по ответу сервера
@@ -121,11 +124,11 @@ async function account(box, given) {
     wire(box, async (f) => account(box, await post('/api/account/activate', { a: ls.get('mlp_acc'), oldCode: f.oldCode.value, device: device() })));
     return;
   }
-  sub(s.name);
+  title('Вход'); sub(s.name);
   box.innerHTML = `<form class="en-form" id="enForm" novalidate>
       <h2 class="en-q">Активируйте аккаунт</h2>
-      ${field('code', 'Код из CRM', 'maxlength="6" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="например, aB3xZ9"')}
-      <p class="me-hint">6 латинских букв и цифр, большие и маленькие буквы различаются. Код даёт менеджер после оплаты.</p>
+      ${field('code', 'Код от менеджера', 'maxlength="6" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="например, aB3xZ9"')}
+      <p class="me-hint">6 латинских букв и цифр, большие и маленькие буквы различаются. Код присылает менеджер после оплаты.</p>
       ${field('oldCode', 'Уже учились у нас? Прежний код из 6 цифр', 'inputmode="numeric" maxlength="6" autocomplete="off" placeholder="необязательно"')}
       <button class="action">Активировать</button>
       <p class="en-err" id="enMsg" aria-live="polite"></p>
@@ -150,6 +153,7 @@ async function student(box) {
   signIn(box);
 }
 const sub = (text) => { const s = app.querySelector('.en-sub'); if (s) s.textContent = text; };
+const title = (text) => { const h = app.querySelector('.en-head h1'); if (h) h.textContent = text; };
 function alt(html, onClick) {
   const a = document.getElementById('enAlt'); if (!a) return;
   a.innerHTML = html; a.querySelector('button').onclick = onClick;
