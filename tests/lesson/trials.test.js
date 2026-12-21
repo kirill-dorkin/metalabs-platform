@@ -189,7 +189,7 @@ test('Менеджер: находит любого ученика и видит
     assert.equal(card.student.parentName, 'Асанова Гульнара');
     assert.equal(card.group.title, 'Пробная 15');
     assert.ok(card.next && card.next.title, 'следующее занятие');
-    assert.ok(!JSON.stringify(card).includes(g.students[0].pin));
+    assert.equal(card.student.code, g.students[0].pin, '21.12: коды учеников выдаёт менеджер, в карточке код есть');
     assert.equal((await mgr('GET', '/api/manager/students/nope')).status, 404);
   } finally { server.close(); }
 });

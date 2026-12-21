@@ -4,7 +4,7 @@
 //   #/students      «Ученики»: все ученики по группам, поиск по фамилии, имени, телефону или группе; #/students/<id> — карточка:
 //                   контакты, посещаемость, учёба, следующее занятие, «Скопировать сводку» для родителя.
 // Общее для списков: телефон — ссылкой; WhatsApp — кнопкой в строке.
-import { $, api, esc, toast } from '/app/core.js';
+import { $, api, esc, toast, confirmDialog } from '/app/core.js';
 import { findStudents } from '/app/find-student.js';
 import { formatPhone, LEAVE } from '/app/validate.js';
 import { leaveStudent, askWhy, whyHtml } from '/app/leave.js';
@@ -107,6 +107,7 @@ export async function renderCard(id) {
           ${s.birthDate ? `<dt>Дата рождения</dt><dd>${esc(new Date(s.birthDate).toLocaleDateString('ru-RU', { timeZone: 'UTC' }))} · ${age(s.birthDate)} ${plural(age(s.birthDate), 'год', 'года', 'лет')}</dd>` : ''}
           <dt>Родитель</dt><dd>${s.parentName || s.parentPhone ? `${esc(s.parentName || '')} ${s.parentPhone ? tel(s.parentPhone) : ''}` : '<span class="muted">нет</span>'}</dd>
           ${s.since ? `<dt>В группе с</dt><dd>${esc(short(s.since))}</dd>` : ''}
+          ${s.code ? `<dt>Код ученика</dt><dd><b>${esc(s.code)}</b> ${wa(s.phone, 'Отправить ученику', `Здравствуйте! Ваш код ученика MetaLabs: ${s.code}. Введите его один раз на странице урока на своём телефоне или ноутбуке. Код личный, никому не пересылайте.`)} <button type="button" class="btn" id="mgCode">Новый код</button></dd>` : ''}
         </dl>
       </section>
     </div>
@@ -119,6 +120,11 @@ export async function renderCard(id) {
   $('#whyAsk')?.addEventListener('click', () => askWhy(s, window.open('', '_blank'), B));
   $('#mgBack')?.addEventListener('click', async () => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: false } }); toast(s.fullName + ': снова в группе'); again(); } catch (e) { toast(e.message); } });
   $('#mgMove')?.addEventListener('click', () => moveDialog(s, c.group, again));
+  // 21.12: коды учеников выдаёт менеджер (учитель их не видит)
+  $('#mgCode')?.addEventListener('click', async () => {
+    if (!(await confirmDialog({ title: `Новый код для ${s.fullName}?`, text: '<p class="note">Старый код перестанет работать, устройства ученика снова спросят код. Отправьте ученику новый код.</p>', ok: 'Выдать новый код' }))) return;
+    try { const r = await api(B + '/students/' + s.id + '/code', { method: 'POST' }); toast(`Новый код ${s.fullName}: ${r.code}`, 8000); again(); } catch (e) { toast(e.message); }
+  });
   $('#mgCopy').onclick = async () => { try { await navigator.clipboard.writeText(summary); toast('Сводка скопирована: вставьте в WhatsApp'); } catch { toast('Не удалось скопировать'); } };
 }
 

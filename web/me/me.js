@@ -449,6 +449,8 @@ function tasksHtml(S) {
     : `<p class="me-done">Все шаги сделаны</p><p class="me-hint">${S.c.lessons.length ? 'Новые появятся после следующего урока.' : 'Задания появятся после первого урока: тест и домашнее задание.'}</p>`}</section>`;
 }
 
+// Менеджер MetaLabs для учеников (21.12, Кирилл: «если какие проблемы, чтобы менеджеру писали, а не учителю»; номер — его слова)
+const MANAGER_WA = '996990311113';
 // ───────── «Профиль»: кто, где учится и как идут дела (только свои, без сравнения с другими)
 function profileHtml(S) {
   const c = S.c, p = c.progress;
@@ -465,6 +467,7 @@ function profileHtml(S) {
       <p class="me-hint">Группа прошла ${c.house.lessonsDone} из ${c.house.lessonsTotal} ${plural(c.house.lessonsTotal, 'урока', 'уроков', 'уроков')} курса.${c.streak > 1 ? ` Вы заходите в кабинет ${daysOf(c.streak)}. Один пропущенный день счёт не обнуляет.` : ''}</p>
       ${p.repeat.length ? `<div><p class="me-hint" style="margin-bottom:6px">Что повторить</p><div class="me-rep">${p.repeat.map((x) => (repeatOf(x) ? `<a href="${esc(repeatOf(x))}">${esc(x.title)} · ${esc(x.lesson)}</a>` : `<span>${esc(x.title)} · ${esc(x.lesson)}</span>`)).join('')}</div></div>` : ''}
     </section>
+    <section class="me-card"><h2>Если что-то мешает учиться</h2><p class="me-hint">Вопрос по оплате, расписанию или учёбе: пишите менеджеру, он ответит и, если нужно, передаст преподавателю.</p><p><a class="me-link" href="https://wa.me/${MANAGER_WA}?text=${encodeURIComponent(`Здравствуйте! Я ${c.student.name}, группа ${c.student.group}. `)}" target="_blank" rel="noopener">Написать менеджеру в WhatsApp</a></p></section>
     <section class="me-card"><p class="me-note">Это личная ссылка: по ней видно только ваши уроки и результаты. Не пересылайте её другим.</p><div id="meOutSlot"></div></section>
     <p class="me-by">${creditLine()}</p>
     ${goalDlg(c.student.goal)}`;

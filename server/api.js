@@ -63,6 +63,8 @@ import { lessonSource } from './slides/index.js';
 import { runSandboxAsync } from '../engine/sandbox/index.js';
 import { wrap, clientIp, attemptToken as token, isDeployed, rateLimit, sendCsv, errorHandler, HttpError, errorCode, olderVersion } from './http.js';
 
+// что учитель не получает (21.12): код ученика и данные родителя из анкеты; текст родителю «Нужно внимание» (ключ parent) — тоже
+const TEACHER_HIDDEN = new Set(['pin', 'parentName', 'parentPhone', 'birthDate']);
 const safeFileName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '_').slice(0, 80) || 'report';
 const lessonId = (req) => req.params.track + '/' + req.params.n;
 // чья запись: группа ученика, занятия, анкеты, попытки, тестирования (учитель — только свои группы)
@@ -376,6 +378,8 @@ export function createApi() {
     await exam.syncGroupRoster(await groups.get(st.groupId));
     res.json(st);
   }));
+  // 21.12: коды учеников выдаёт менеджер (учитель их больше не видит): новый код, если старый узнал кто-то другой
+  M.post('/students/:id/code', wrap(async (req, res) => { const st = await groups.updateStudent(req.params.id, { newCode: true }); res.json({ code: st.pin }); }));
   M.post('/students/:id/report-link', wrap(async (req, res) => res.json(await summary.reportLink(req.params.id))));
   // подмена учителя (08.12, Кирилл: «подмену назначает менеджер с согласия учителя»): занятия на неделю, просьба одному или всем, отмена
   M.get('/subs', wrap(async (req, res) => res.json(await subs.board())));
@@ -532,6 +536,10 @@ export function createApi() {
   // учитель — только свои группы (23.11, docs/TZ.md §1): область на весь запрос, группы её соблюдают (server/scope.js)
   T.use(wrap(async (req, res, next) => {
     if (req.user.role !== 'teacher') return next();
+    // 21.12, Кирилл: учителю «успеваемость и посещаемость, и возможность быстро написать в вацап. Больше учителю ничего не надо»;
+    // коды учеников и родители — у менеджера. Вырезаем из любого ответа кабинета, чтобы новый маршрут не открыл их случайно
+    const json = res.json.bind(res);
+    res.json = (body) => json(body && JSON.parse(JSON.stringify(body, (k, v) => (TEACHER_HIDDEN.has(k) || (k === 'parent' && typeof v === 'string') ? undefined : v))));
     const ids = new Set(await groups.idsOfTeacher(req.user.id));
     // группа названа в запросе (?group=…, в теле group или groupId) — только своя (24.11: посещаемость урока чужой группы открывалась по её номеру)
     for (const g of [req.query.group, req.body?.group, req.body?.groupId]) if (g && !ids.has(String(g))) throw new HttpError(404, 'Группа не найдена');
@@ -650,20 +658,20 @@ export function createApi() {
   T.put('/settings/networks', wrap(async (req, res) => res.json(await attendance.setNetwork(req.body?.net, req.body?.status))));
   T.post('/meetings/:id/class-net', wrap(async (req, res) => res.json(await attendance.confirmClassNet(req.params.id, req.body?.net))));
   // анкета ученика: ссылки по номерам WhatsApp, отметка «отправил / напомнил», убрать ссылку, всё из анкет — CSV
-  T.get('/groups/:id/invites', wrap(async (req, res) => res.json(await enroll.list(req.params.id))));
-  T.post('/groups/:id/invites', wrap(async (req, res) => res.json(await enroll.create(req.params.id, req.body?.list))));
+  T.get('/groups/:id/invites', requireRole('head', 'owner'), wrap(async (req, res) => res.json(await enroll.list(req.params.id))));
+  T.post('/groups/:id/invites', requireRole('head', 'owner'), wrap(async (req, res) => res.json(await enroll.create(req.params.id, req.body?.list))));
   // очередь для помощника на ноутбуке: файл с сообщениями (кому ещё не отправлено / кому напомнить)
   // ключ для помощника рассылки (вместо пароля в Терминале), на 6 часов
   T.post('/helper-key', (req, res) => res.json({ key: helperKey(req.authUid), hours: 6 }));
-  T.get('/groups/:id/invites/queue', wrap(async (req, res) => {
+  T.get('/groups/:id/invites/queue', requireRole('head', 'owner'), wrap(async (req, res) => {
     const origin = (req.get('x-forwarded-proto') || req.protocol) + '://' + req.get('host');
     const q = await enroll.queue(req.params.id, req.query.what === 'remind' ? 'remind' : 'send', origin);
     res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent('рассылка ' + q.group + (q.what === 'remind' ? ' напоминание' : '') + '.json')}`);
     res.json(q);
   }));
-  T.post('/invites/:token/sent', wrap(async (req, res) => res.json(await enroll.mark(req.params.token, req.body?.what))));
-  T.delete('/invites/:token', wrap(async (req, res) => res.json(await enroll.revoke(req.params.token))));
-  T.get('/groups/:id/anketa.csv', wrap(async (req, res) => { const g = await groups.get(req.params.id); sendCsv(res, 'Анкеты ' + g.title, await enroll.csv(g.id)); }));
+  T.post('/invites/:token/sent', requireRole('head', 'owner'), wrap(async (req, res) => res.json(await enroll.mark(req.params.token, req.body?.what))));
+  T.delete('/invites/:token', requireRole('head', 'owner'), wrap(async (req, res) => res.json(await enroll.revoke(req.params.token))));
+  T.get('/groups/:id/anketa.csv', requireRole('head', 'owner'), wrap(async (req, res) => { const g = await groups.get(req.params.id); sendCsv(res, 'Анкеты ' + g.title, await enroll.csv(g.id)); }));
   T.post('/meetings/:id/mark', wrap(async (req, res) => res.json(await attendance.mark(req.params.id, req.body || {}))));
   T.get('/students/:id/report', wrap(async (req, res) => res.json(await analytics.studentReport(req.params.id))));
   T.get('/groups-overview', wrap(async (req, res) => res.json(await analytics.overview())));
@@ -721,7 +729,7 @@ export function createApi() {
   // сводка «ученик на уроке»: присутствие, голосования, «сам», практика, тест — строка на ученика
   T.get('/lessons/:track/:n/summary', wrap(async (req, res) => res.json(await summary.lessonSummary(lessonId(req), req.query.group || null))));
   // личная ссылка ученика и родителя (renew — новая, старая перестаёт работать)
-  T.post('/students/:id/report-link', wrap(async (req, res) => res.json(await summary.reportLink(req.params.id, { renew: !!req.body?.renew }))));
+  T.post('/students/:id/report-link', requireRole('head', 'owner'), wrap(async (req, res) => res.json(await summary.reportLink(req.params.id, { renew: !!req.body?.renew }))));
   T.get('/lessons/:track/:n/polls', wrap(async (req, res) => res.json(await pollstats.lessonPolls(lessonId(req), req.query.group || null))));
   T.get('/lessons/:track/:n/attendance', wrap(async (req, res) => res.json(await attendance.lessonMeetings(lessonId(req), req.query.group || null))));
   // ученики группы: добавить списком, изменить ФИО и формат обучения, убрать в архив (результаты остаются)
@@ -735,6 +743,7 @@ export function createApi() {
     res.json(g);
   }));
   T.patch('/students/:id', wrap(async (req, res) => {
+    if (req.body?.newCode && req.user.role === 'teacher') throw new HttpError(403, 'Новый код выдаёт менеджер'); // 21.12
     const st = await groups.updateStudent(req.params.id, req.body || {});
     await exam.syncGroupRoster(await groups.get(st.groupId));
     res.json(st);

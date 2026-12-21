@@ -12,6 +12,8 @@ import * as GR from '/app/group-rows.js';
 import { pickNow, inNow } from '/app/today.js';
 import { presenceState, testsState, paceState, careState } from '/app/group-state.js';
 import { feedbackBox, bindFeedback } from './people.js';
+// 21.12: учителю коды учеников, родители и личные ссылки не нужны (их ведёт менеджер); сервер их учителю и не отдаёт
+const isTeacher = () => window.MLU?.role === 'teacher';
 
 const app = $('#app');
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -156,7 +158,7 @@ async function careWrite(list, i) {
       ${x.note ? `<p class="care-note">📝 Ваша заметка: ${esc(x.note)}</p>` : ''}
       <div class="row care-to" role="radiogroup" style="gap:14px;margin:10px 0 6px">
         <label><input type="radio" name="careTo" value="student"${to === 'student' ? ' checked' : ''}> Ученику${x.phone ? ' · ' + esc(formatPhone(x.phone)) : ' · номера нет'}</label>
-        <label><input type="radio" name="careTo" value="parent"${to === 'parent' ? ' checked' : ''}> Родителю${x.parentPhone ? ' · ' + esc(formatPhone(x.parentPhone)) : ' · номера нет'}</label></div>
+        ${isTeacher() ? '' : `<label><input type="radio" name="careTo" value="parent"${to === 'parent' ? ' checked' : ''}> Родителю${x.parentPhone ? ' · ' + esc(formatPhone(x.parentPhone)) : ' · номера нет'}</label>`}</div>
       <textarea class="input" id="careText" rows="6" style="width:100%">${esc(x.texts[to])}</textarea>
       <div class="actions" style="margin-top:10px;flex-wrap:wrap;gap:8px"><a class="action sm" id="careWa" target="_blank" rel="noopener">Отправить в WhatsApp</a><button type="button" class="action ghost sm" id="careCopy">Копировать текст</button></div>
       <p class="note hidden" id="careNoPhone" style="margin-top:6px">Номера нет — анкета не заполнена. Скопируйте текст и отправьте, где удобно.</p>`,
@@ -387,16 +389,16 @@ async function renderGroup(id) {
     }
     const pres = p && p.percent !== null ? `<span class="pc ${pctClass(p.percent)}">${p.percent}%</span>` : `<span class="muted">${p && p.excused ? `отпрашивался ${p.excused} ${plural(p.excused, 'раз', 'раза', 'раз')}` : 'занятий не было'}</span>`;
     const done = t && t.lessons ? `<span class="pc ${pctClass(Math.round((t.passed / t.lessons) * 100))}">${t.passed} из ${t.lessons}</span><span class="muted small gp-sub">${t.avg !== null ? `тест в среднем ${t.avg}%` : 'тестов не проходил'}</span>` : '<span class="muted">уроков с тестом нет</span>';
-    return `<div class="gp-st" data-name="${esc(s.fullName.toLowerCase())}">
+    return `<div class="gp-st${isTeacher() ? ' no-code' : ''}" data-name="${esc(s.fullName.toLowerCase())}">
       <div class="gp-who"><a class="gp-st-link" href="#/students/${s.id}">${esc(s.fullName)}</a>${s.mode === 'online' ? ' <span class="pill">онлайн</span>' : ''}${contactLine(s)}</div>
-      <div class="gp-code"><span class="gp-l">Код</span><button type="button" class="gp-pin" data-pin="${esc(s.id)}" title="Нажмите — показать код ученика">${esc(s.pin || '')}</button><span class="muted small gp-sub">${devs[s.id] ? `введён на ${devs[s.id]} ${plural(devs[s.id], 'устройстве', 'устройствах', 'устройствах')}` : 'ещё не вводил'}</span></div>
+      ${isTeacher() ? '' : `<div class="gp-code"><span class="gp-l">Код</span><button type="button" class="gp-pin" data-pin="${esc(s.id)}" title="Нажмите — показать код ученика">${esc(s.pin || '')}</button><span class="muted small gp-sub">${devs[s.id] ? `введён на ${devs[s.id]} ${plural(devs[s.id], 'устройстве', 'устройствах', 'устройствах')}` : 'ещё не вводил'}</span></div>`}
       <div class="gp-pres"><span class="gp-l">Присутствие</span>${pres}${p && p.streak >= 2 ? `<span class="pill red gp-sub">пропустил ${p.streak} ${plural(p.streak, 'занятие', 'занятия', 'занятий')} подряд</span>` : ''}</div>
       <div class="gp-done"><span class="gp-l">Уроков пройдено</span>${done}</div>
       <div class="gp-act"><details class="gp-menu"><summary class="text-btn">Действия ▾</summary><div class="gp-menu-list">
-        <button type="button" data-look="${s.id}">Кабинет ученика</button>
+        ${isTeacher() ? '' : `<button type="button" data-look="${s.id}">Кабинет ученика</button>`}
         <button type="button" data-mode="${s.mode === 'online' ? 'class' : 'online'}" data-id="${s.id}">${s.mode === 'online' ? 'Учится очно' : 'Учится онлайн'}</button>
         <button type="button" data-edit="${s.id}">Изменить ФИО</button>
-        <button type="button" data-code="${s.id}">Выдать новый код</button>
+        ${isTeacher() ? '' : `<button type="button" data-code="${s.id}">Выдать новый код</button>`}
         ${devs[s.id] ? `<button type="button" data-reset="${s.id}">Сбросить устройства</button>` : ''}
         <button type="button" data-out="${s.id}">Убрать из группы</button></div></details></div></div>`;
   };
@@ -404,10 +406,10 @@ async function renderGroup(id) {
   // добавить учеников — у руководителя и владельца: учитель записи о людях не ведёт (28.11)
   const canAdd = window.MLU?.role !== 'teacher';
   const studentsCard = `<section class="card" id="studentsCard">
-    ${g.count ? `<div class="gp-toolbar"><input class="input" id="find" placeholder="Поиск по фамилии" aria-label="Поиск по фамилии"><span class="gp-sp"></span><button type="button" class="action secondary" id="showPins" aria-pressed="false">Показать коды</button><button type="button" class="action secondary" id="printCodes">Печать карточек</button></div>
-      <div class="gp-students"><div class="gp-st gp-head" aria-hidden="true"><span>Ученик</span><span>Код</span><span>Присутствие</span><span>Уроков пройдено</span><span></span></div>${g.students.map(studentRow).join('')}</div>
-      <details class="lp-more"><summary class="small">Что такое код ученика</summary><p class="note"><b>Код ученика</b> — у каждого свой. Ученик вводит его один раз на своём телефоне или ноутбуке — дальше платформа узнаёт его сама: на уроке, в тесте, в итоговом. Если код узнал кто-то другой — «Действия → Выдать новый код».</p>
-      <p class="note" style="margin-top:6px">Метка <b>онлайн</b> у имени — ученик учится удалённо; если очный ученик подключился онлайн, в посещаемости будет «онлайн вместо очного».</p></details>` : '<p class="note">Учеников пока нет.</p>'}
+    ${g.count ? `<div class="gp-toolbar"><input class="input" id="find" placeholder="Поиск по фамилии" aria-label="Поиск по фамилии"><span class="gp-sp"></span>${isTeacher() ? '' : '<button type="button" class="action secondary" id="showPins" aria-pressed="false">Показать коды</button><button type="button" class="action secondary" id="printCodes">Печать карточек</button>'}</div>
+      <div class="gp-students"><div class="gp-st gp-head${isTeacher() ? ' no-code' : ''}" aria-hidden="true"><span>Ученик</span>${isTeacher() ? '' : '<span>Код</span>'}<span>Присутствие</span><span>Уроков пройдено</span><span></span></div>${g.students.map(studentRow).join('')}</div>
+      ${isTeacher() ? '' : `<details class="lp-more"><summary class="small">Что такое код ученика</summary><p class="note"><b>Код ученика</b> — у каждого свой. Ученик вводит его один раз на своём телефоне или ноутбуке — дальше платформа узнаёт его сама: на уроке, в тесте, в итоговом. Если код узнал кто-то другой — «Действия → Выдать новый код».</p>
+      <p class="note" style="margin-top:6px">Метка <b>онлайн</b> у имени — ученик учится удалённо; если очный ученик подключился онлайн, в посещаемости будет «онлайн вместо очного».</p></details>`}` : '<p class="note">Учеников пока нет.</p>'}
     ${canAdd ? `${g.count ? '<details class="lp-more"><summary>Добавить учеников вручную</summary>' : ''}<form class="gp-add" id="addForm" novalidate>
       <label class="field"><span>${g.count ? 'Добавить учеников' : 'Добавьте учеников группы'}</span><textarea class="input" name="students" rows="${g.count ? 3 : 6}" placeholder="Асанова Алина Бакытовна&#10;Иванов Пётр Сергеевич"></textarea><small>${listHint}</small></label>
       <div class="gp-add-row"><label class="field" style="margin:0"><span>Формат обучения</span><select class="input" name="mode"><option value="class">Очно</option><option value="online">Онлайн</option></select></label>
@@ -818,7 +820,7 @@ export async function renderStudent(id) {
     <section class="tq-head"><div><nav class="lp-crumbs" aria-label="Где вы"><a href="#/groups">Группы</a><span>›</span><a href="#/groups/${d.group.id}?tab=students">${esc(d.group.title)}</a><span>›</span><b>${esc(s.fullName.split(' ').slice(0, 2).join(' '))}</b></nav>
       <span class="eyebrow" style="margin:16px 0 6px">${MODE[s.mode]}${s.archived ? ' · убран из группы' : ''} · код введён на ${s.devices} ${plural(s.devices, 'устройстве', 'устройствах', 'устройствах')}</span>
       <h1 class="title" style="font-size:40px">${esc(s.fullName)}</h1></div>
-      <div class="actions">${s.phone ? `<a class="action" href="https://wa.me/${esc(s.phone)}" target="_blank" rel="noopener">Написать ученику</a>` : ''}${s.parentPhone ? `<a class="action${s.phone ? ' secondary' : ''}" href="https://wa.me/${esc(s.parentPhone)}" target="_blank" rel="noopener">Написать родителю</a>` : ''}<button type="button" class="action secondary" id="lookMe">Кабинет ученика</button></div></section>
+      <div class="actions">${s.phone ? `<a class="action" href="https://wa.me/${esc(s.phone)}" target="_blank" rel="noopener">Написать ученику</a>` : ''}${s.parentPhone ? `<a class="action${s.phone ? ' secondary' : ''}" href="https://wa.me/${esc(s.parentPhone)}" target="_blank" rel="noopener">Написать родителю</a>` : ''}${isTeacher() ? '' : '<button type="button" class="action secondary" id="lookMe">Кабинет ученика</button>'}</div></section>
     ${d.attention.length ? `<div class="callout orange"><b>На что обратить внимание:</b> ${d.attention.map(esc).join(' · ')}</div>` : ''}
     ${whyHtml(s)}
     <section class="kpis">

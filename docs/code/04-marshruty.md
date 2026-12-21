@@ -3,7 +3,7 @@
 Один файл на 790 строк. В нём **нет логики**: только «какой адрес → какая защита → какая функция сервиса».
 Логика живёт в `server/services/*` (главы 5–8). Это главное правило устройства сервера: маршрут тонкий, сервис толстый.
 
-Всего 238 маршрутов. Они собраны в восемь роутеров (роутер это группа маршрутов с общим началом адреса) и ещё 45 маршрутов висят прямо на главном.
+Всего 239 маршрутов. Они собраны в восемь роутеров (роутер это группа маршрутов с общим началом адреса) и ещё 45 маршрутов висят прямо на главном.
 
 | Роутер в коде | Начало адреса | Маршрутов | Кто пользуется |
 |---|---|---|---|
@@ -12,7 +12,7 @@
 | `LV` | `/api/live` | 51 | урок: трансляция, посещаемость, голосования |
 | `C` | `/api/crm/v1` | 7 | CRM компании |
 | `A` | `/api/app/v1` | 3 | приложение: вход |
-| `M` | `/api/manager` | 13 | кабинет менеджера: ученики, удержание, подмены |
+| `M` | `/api/manager` | 14 | кабинет менеджера: ученики и их коды, удержание, подмены |
 | `T` | `/api/teacher` | 104 | кабинет учителя |
 | `api` | `/api` | 45 | кабинет ученика, анкета, слайды, практика, служебное |
 
@@ -200,6 +200,7 @@
 | POST `/students/:id/move` | `merges.moveStudent(id, groupId)` | перевести в другую группу |
 | PATCH `/students/:id` | `groups.updateStudent`, `exam.syncGroupRoster` | отчислить с причиной (только поля `archived`, `leftReason`, `leftNote`) |
 | POST `/students/:id/report-link` | `summary.reportLink(id)` | личная ссылка ученика |
+| POST `/students/:id/code` | `groups.updateStudent(id, { newCode: true })` | новый код ученика (21.12: коды выдаёт менеджер, учитель их не видит); ответ `{ code }` |
 | GET `/subs` | `subs.board()` | «Подмены»: занятия всех групп на неделю с просьбами, кого можно попросить, журнал |
 | POST `/subs` | `subs.ask(user, { groupId, slot, teacherId })` | попросить подменить: `teacherId` одному, без него всем учителям |
 | POST `/subs/:id/cancel` | `subs.cancel(user, id)` | отменить просьбу (строка остаётся со статусом `cancelled`) |
@@ -306,6 +307,7 @@
 1. `requireTeacher`: вошёл ли сотрудник (менеджеру отказ).
 2. **Область учителя**: для роли `teacher` читает его группы (свои и те, что он сегодня подменяет), отказывает, если в запросе названа чужая группа или запись чужой группы, и запускает остаток запроса в области (глава 3.7).
    Адрес сравнивается без учёта регистра и после раскодирования: иначе `/STUDENTS/…` и `%61bc` проходили бы мимо проверки.
+   Там же для учителя подменяется `res.json`: из любого ответа на любой глубине вырезаются ключи `TEACHER_HIDDEN` (код ученика `pin`, `parentName`, `parentPhone`, `birthDate`) и текст родителю `parent` (21.12, Кирилл: учителю только успеваемость, посещаемость и WhatsApp ученика; люди у менеджера). Вырезка стоит на весь роутер, поэтому новый маршрут не откроет их случайно. Проверка: `tests/lesson/teacher-private.test.js`.
 
 **Уроки и тесты уроков**
 
@@ -347,8 +349,8 @@
 | GET `/groups/:id/profile`, POST `/groups/:id/notes` | | `profile.groupProfile`, `profile.addNote` | профиль группы и заметки |
 | GET `/groups/:id/practice` | | `practice.groupView` | автопроверка практики |
 | GET `/groups/:id/skills` | | `skills.groupSkills` | навыки группы |
-| GET, POST `/groups/:id/invites`, GET `/groups/:id/invites/queue` | | `enroll.list`, `create`, `queue` | анкеты: ссылки и очередь для помощника рассылки |
-| GET `/groups/:id/anketa.csv` | | `enroll.csv` | всё из анкет таблицей |
+| GET, POST `/groups/:id/invites`, GET `/groups/:id/invites/queue` | рук. | `enroll.list`, `create`, `queue` | анкеты: ссылки и очередь для помощника рассылки |
+| GET `/groups/:id/anketa.csv` | рук. | `enroll.csv` | всё из анкет таблицей |
 | GET `/groups/:id/merge-preview` | | `merges.preview` | что будет при объединении |
 | POST `/groups/:id/merge`, `/merges/:mid/undo` | рук. | `merges.merge`, `merges.undo` | объединить и отменить |
 | GET `/groups-overview` | | `analytics.overview` | сводка по всем группам |
@@ -371,13 +373,13 @@
 
 | Метод и адрес | Функция | Что делает |
 |---|---|---|
-| PATCH `/students/:id` | `groups.updateStudent`, `exam.syncGroupRoster` | изменить ученика, убрать из группы |
+| PATCH `/students/:id` | `groups.updateStudent`, `exam.syncGroupRoster` | изменить ученика, убрать из группы. `newCode` учителю 403 с 21.12: новый код выдаёт менеджер |
 | PUT `/students/:id/care` | `groups.setCare` | «нужно внимание»: заметка и «не беспокоить до» |
 | GET `/students/:id/report` | `analytics.studentReport` | карточка ученика |
 | GET `/students/:id/practice` | `practice.studentAttempts` | его попытки практики |
-| POST `/students/:id/report-link` | `summary.reportLink` | личная ссылка (`renew`: новая, старая перестаёт работать) |
+| POST `/students/:id/report-link` | `summary.reportLink` | личная ссылка (`renew`: новая, старая перестаёт работать). Учителю 403 с 21.12: ссылку ученику и родителю даёт менеджер |
 | GET `/feedback` | `groups.feedback` | зачем пришли и почему ушли (внизу «Групп») |
-| POST `/invites/:token/sent`, DELETE `/invites/:token` | `enroll.mark`, `enroll.revoke` | отметить «отправил», убрать ссылку анкеты |
+| POST `/invites/:token/sent`, DELETE `/invites/:token` | `enroll.mark`, `enroll.revoke` | отметить «отправил», убрать ссылку анкеты (учителю 403 с 21.12) |
 | POST `/meetings/:id/mark` | `attendance.mark` | ручная отметка посещаемости |
 | POST `/meetings/:id/class-net` | `attendance.confirmClassNet` | «Да, это Wi-Fi класса» |
 

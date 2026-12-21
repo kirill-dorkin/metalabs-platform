@@ -91,7 +91,8 @@ test('учитель и записи чужой группы по их номе�
     assert.ok(!(await call('GET', '/api/teacher/sessions')).data.sessions.some((s) => s.id === session.id), 'тестирование чужой группы не в списке');
     assert.ok(!(await call('GET', '/api/teacher/lessons/js/14/attendance')).data.some((m) => m.id === 'm-other'), 'занятие чужой группы не в посещаемости урока');
     assert.ok(!(await call('GET', '/api/teacher/lessons/js/14/results')).data.students.some((s) => s.name === 'Беков Тимур'), 'чужой ученик не в результатах урока');
-    assert.equal((await call('POST', `/api/teacher/students/${mine.students[0].id}/report-link`, {})).status, 200, 'свой ученик — как раньше');
+    // 21.12: личную ссылку ученика и родителя учителю не выдаём даже для своего ученика (это делает менеджер, tests/lesson/teacher-private.test.js)
+    assert.equal((await call('POST', `/api/teacher/students/${mine.students[0].id}/report-link`, {})).status, 403, 'свой ученик — ссылку даёт менеджер');
     await call('POST', '/api/teacher/login', { password: 'secret' });
     assert.equal((await call('GET', `/api/teacher/sessions/${session.id}`)).status, 200, 'владельцу — любое тестирование');
     assert.equal((await call('POST', `/api/teacher/students/${sid}/report-link`, {})).status, 200, 'владельцу — любой ученик');

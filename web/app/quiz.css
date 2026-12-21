@@ -336,6 +336,7 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 /* ученики группы строками (28.11, docs/UX.md §5з23): на компьютере столбцы с шапкой, в узком окне имя сверху, ниже код,
    присутствие и уроки в одну строку с подписями; ничего не уезжает вбок */
 .gp-st { display: grid; grid-template-columns: minmax(0, 1fr) 150px 150px 150px 110px; gap: 6px 16px; align-items: center; padding: 12px 4px; border-top: 1px solid var(--line); }
+.gp-st.no-code { grid-template-columns: minmax(0, 1fr) 150px 150px 110px; } /* учитель без колонки «Код» (21.12) */
 .gp-st.gp-head { border-top: 0; padding-top: 4px; padding-bottom: 8px; font-size: 12px; color: var(--muted); }
 .gp-st.hidden { display: none; }
 .gp-st.gp-edit { display: block; }
@@ -343,7 +344,7 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 .gp-who .pill { margin-left: 6px; vertical-align: 1px; }
 .gp-l { display: none; }
 @media (max-width: 760px) {
-  .gp-st { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px 12px; }
+  .gp-st, .gp-st.no-code { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px 12px; }
   .gp-st.gp-head { display: none; }
   .gp-who { grid-column: 1; margin-bottom: 2px; }
   .gp-act { grid-column: 2; grid-row: 1; }
