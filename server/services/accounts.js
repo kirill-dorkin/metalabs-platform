@@ -87,7 +87,7 @@ export async function activate(a, { code, oldCode, lastName, device } = {}, ip, 
   if (!r.crm_code) {
     if (!crmEvents.validCode(c)) return miss('Код из CRM: 6 латинских букв и цифр. Большие и маленькие буквы различаются.');
     await crmEvents.sync().catch((e) => console.error('CRM sync', e.message));
-    if (!(await crmEvents.codeState(c))) return miss('Такого кода нет. Проверьте большие и маленькие буквы или напишите менеджеру.');
+    if (!(await crmEvents.codeState(c))) return miss('Такого кода нет. Проверьте большие и маленькие буквы; если код выдали только что, попробуйте через минуту.');
     const other = await db.get('SELECT id FROM student_accounts WHERE crm_code = ?', [c]);
     if (other && other.id !== r.id) return miss('Этот код уже активирован другим аккаунтом. Напишите менеджеру.');
     await db.run('UPDATE student_accounts SET crm_code = ? WHERE id = ?', [c, r.id]);
