@@ -1,12 +1,13 @@
 // Уведомления сотрудника (21.11, Кирилл: «как почта»; docs/UX.md §5и) — то, что пришло само, а не дело (дела — на «Сегодня»).
 // Автоматические — «опоздание на урок 2 раза подряд» и «обновление платформы» — создаются при запросе списка, каждое один раз (id — ключ события).
+// С 21.12 сигналы менеджеру (to = 'managers'): «не ходит» (absentSignals) и «не платит» (crm-events.js).
 // С 08.12 ещё адресные (notify): просьба о подмене с кнопками, ответ на неё (server/services/substitutions.js).
 // Кто что видит (08.12): адресное — только адресат; опоздание — тот, кто видит группу (учитель — свои, руководитель и владелец — все);
 // менеджер — только адресованное ему. «Прочитано» у каждого своё (notice_reads)
 import { getDb } from '../db.js';
 import * as scope from '../scope.js';
 import * as staff from './staff.js';
-import { scheduledStart, hhmm, TZ, LESSON_MIN } from './attendance.js';
+import { scheduledStart, hhmm, TZ, LESSON_MIN, meetingsEndedSince } from './attendance.js';
 
 export const LATE_MIN = 20; // Кирилл 21.11: опоздание — трансляция урока началась позже начала пары больше чем на 20 минут
 const DAY = 86_400_000;
@@ -30,10 +31,39 @@ export function lateTwice(lessons, min = LATE_MIN) {
   return out;
 }
 
+// Сигнал менеджеру «не ходит» (21.12, Кирилл: «чтобы менеджеру приходило типо он не ходит»): ученик без причины пропустил
+// два занятия группы подряд. Одно уведомление на серию — на втором пропуске; пришёл или отпросился — серия обрывается (как lateTwice).
+// meetings [{ id, startedAt, status }] одного ученика → [{ cur, prev }]
+export function absentTwice(meetings) {
+  const t = [...meetings].sort((a, b) => a.startedAt - b.startedAt), no = (x) => x.status === 'absent';
+  const out = [];
+  for (let i = 1; i < t.length; i++) if (no(t[i]) && no(t[i - 1]) && !(i >= 2 && no(t[i - 2]))) out.push({ cur: t[i], prev: t[i - 1] });
+  return out;
+}
+const MIN_MEETING_MIN = 15; // короткая трансляция (проверка, не тот урок) — не занятие; так же в crm.js и todo.js
+let absentAt = 0; // расчёт тяжёлый (посещаемость всех групп за 3 недели): одна копия сервера — не чаще раза в 10 минут; повтор id ничего не меняет
+async function absentSignals(db, now) {
+  if (now - absentAt < 10 * 60_000) return;
+  absentAt = now;
+  const ms = (await meetingsEndedSince(now - 21 * DAY, now)).filter((m) => m.groupId && (m.minutes ?? 0) >= MIN_MEETING_MIN);
+  const titles = new Map((await db.all('SELECT id, title FROM study_groups')).map((g) => [g.id, g.title]));
+  const per = new Map();
+  for (const m of ms) for (const s of m.students) if (s.studentId && s.inRoster) {
+    const k = m.groupId + ':' + s.studentId;
+    if (!per.has(k)) per.set(k, { s, groupId: m.groupId, list: [] });
+    per.get(k).list.push({ id: m.id, startedAt: m.startedAt, status: s.status });
+  }
+  for (const { s, groupId, list } of per.values()) for (const { cur, prev } of absentTwice(list)) {
+    await notify({ id: `absent:${s.studentId}:${cur.id}`, kind: 'absent', title: 'Не ходит: 2 занятия подряд', at: cur.startedAt, to: 'managers', href: `/manager/students/${s.studentId}`,
+      text: `${s.name}, ${titles.get(groupId) || 'группа'}: не был ${date(prev.startedAt)} и ${date(cur.startedAt)}, не отпрашивался.` }, db);
+  }
+}
+
 const sched = (v) => { try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
 const line = (x) => `${x.group}, ${date(x.startedAt)}: начало в ${hhmm(x.startedAt)} вместо ${hhmm(x.slot)}`;
 
-async function sync(db, now) {
+async function sync(db, now, user) {
+  if (user && user.role !== 'teacher') await absentSignals(db, now).catch((e) => console.error('absent signals', e.message));
   // уроки за 2 недели: старше — уже не новость
   const rows = await db.all(`SELECT m.id, m.group_id, m.lesson_id, m.started_at, m.ended_at, m.last_teacher_at, g.title, g.schedule
     FROM class_meetings m JOIN study_groups g ON g.id = m.group_id WHERE m.started_at >= ?`, [now - 14 * DAY]);
@@ -61,8 +91,10 @@ async function visible(db, user) {
   const rows = await db.all(`SELECT n.id, n.kind, n.title, n.text, n.href, n.at, n.read_at, n.to_uid, n.group_id, r.at AS my_read,
       s.id AS sub_id, s.status AS sub_status, s.asked_to, s.from_teacher, s.teacher_id
     FROM notices n LEFT JOIN notice_reads r ON r.notice_id = n.id AND r.uid = ? LEFT JOIN substitutions s ON s.id = n.sub_id
-    WHERE n.to_uid IS NULL OR n.to_uid = ? ORDER BY n.at DESC LIMIT 200`, [user.id, user.id]);
-  const mine = rows.filter((r) => (user.role === 'manager' ? r.to_uid === user.id : r.to_uid === user.id || !groupOf(r) || scope.allowed(groupOf(r))));
+    WHERE n.to_uid IS NULL OR n.to_uid = ? OR n.to_uid = 'managers' ORDER BY n.at DESC LIMIT 200`, [user.id, user.id]);
+  // to_uid 'managers' (21.12, сигналы «не ходит», «не платит») — менеджеру, руководителю и владельцу; учителю нет (люди и деньги у менеджера)
+  const mine = rows.filter((r) => (r.to_uid === 'managers' ? user.role !== 'teacher'
+    : user.role === 'manager' ? r.to_uid === user.id : r.to_uid === user.id || !groupOf(r) || scope.allowed(groupOf(r))));
   const names = mine.some((r) => r.sub_id) ? Object.fromEntries((await staff.list()).map((x) => [x.id, x.name])) : {};
   return mine.map((r) => {
     const sub = r.sub_id ? {
@@ -75,7 +107,7 @@ async function visible(db, user) {
 
 export async function list(user, now = Date.now()) {
   const db = await getDb();
-  await sync(db, now);
+  await sync(db, now, user);
   const items = await visible(db, user);
   const unread = items.filter((x) => !x.read || x.sub?.canAnswer).length;
   return { unread, items: items.slice(0, 30) };

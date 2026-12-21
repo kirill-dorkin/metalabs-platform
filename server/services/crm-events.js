@@ -6,6 +6,7 @@
 // отключиться, когда события перестали идти (ТЗ §6: «при каждом следующем подключении передавай последнюю позицию»).
 // Сеанс запускают вход ученика и кабинет менеджера (sync), не чаще раза в минуту на весь сайт (замок в crm_cursor).
 import { getDb } from '../db.js';
+import { notify } from './notices.js';
 
 export const URL_BASE = 'https://api.metalabs.kg';
 export const PATH = '/student-events/socket.io';
@@ -14,6 +15,11 @@ const CODE_RE = /^[A-Za-z0-9]{6}$/;
 const STUDENT_TYPES = ['student.prepayment', 'student.sale', 'student.prepayment.blocked', 'student.sale.blocked', 'student.unblocked'];
 const PAYMENT_TYPES = ['payment.reminder', 'payment.overdue'];
 const REASONS = ['prepayment_unpaid', 'payment_overdue', 'payment_cancelled'];
+export const REASON_TEXT = {
+  prepayment_unpaid: 'после предоплаты не оформлена оплата курса',
+  payment_overdue: 'просрочена оплата',
+  payment_cancelled: 'платежи отменены',
+};
 export const IDLE_MS = 2500, MAX_MS = 20_000, EVERY_MS = 60_000;
 
 export const token = () => {
@@ -76,10 +82,28 @@ export async function apply(channel, name, ev, now = Date.now()) {
       [ev.code, ev.name ?? null, ev.phone ?? null, stage, blocked, reason, now]);
     }
     await db.run('INSERT INTO crm_events (id, channel, type, code, at, body, got_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [ev.id, channel, ev.type, ev.code, ev.at, JSON.stringify(ev), now]);
+    await paySignal(db, ev, now);
     const pos = await cursor(channel, db);
     if (pos == null || ev.id > pos) await saveCursor(db, channel, ev.id);
     return true;
   });
+}
+
+// Сигнал менеджеру «не платит» (21.12, Кирилл: «чтобы менеджеру приходило … оплату не вносит»): блокировка из CRM — сразу;
+// просрочка взноса — один раз на взнос (CRM может напоминать о нём несколько дней подряд). Колокольчик менеджеров (to = 'managers')
+async function paySignal(db, ev, now) {
+  const blocked = ev.type.endsWith('.blocked');
+  if (!blocked && ev.type !== 'payment.overdue') return;
+  const st = await db.get(`SELECT s.id, s.full_name, g.title FROM student_accounts a JOIN students s ON s.id = a.student_id
+    JOIN study_groups g ON g.id = s.group_id WHERE a.crm_code = ?`, [ev.code]);
+  const who = st ? `${st.full_name}, ${st.title}` : `${ev.name || 'Ученик'} (код ${ev.code}, на платформе ещё не зарегистрирован)`;
+  const href = st ? `/manager/students/${st.id}` : null;
+  if (blocked) {
+    await notify({ id: `crm:${ev.id}`, kind: 'pay', title: 'Не платит: доступ закрыт', text: `${who}: ${REASON_TEXT[ev.reason]}. Кабинет ученика закрыт, пока CRM не снимет блокировку.`, href, at: now, to: 'managers' }, db);
+  } else {
+    const p = ev.payment;
+    await notify({ id: `overdue:${ev.code}:${p.due}:${p.title}`, kind: 'pay', title: 'Не платит: просрочка', text: `${who}: ${p.title}, ${p.amount.toLocaleString('ru-RU')} сом, срок ${p.due.split('-').reverse().join('.')}.`, href, at: now, to: 'managers' }, db);
+  }
 }
 
 // Состояние кода для активации и входа: null — CRM такого кода не присылала

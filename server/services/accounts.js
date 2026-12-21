@@ -23,11 +23,7 @@ export const RESET_MS = 3 * 24 * 3600_000;
 const newToken = () => crypto.randomBytes(24).toString('base64url');
 export const normEmail = (s) => String(s || '').trim().toLowerCase();
 const cut = (device) => String(device || '').trim().slice(0, 80);
-export const REASON_TEXT = {
-  prepayment_unpaid: 'после предоплаты не оформлена оплата курса',
-  payment_overdue: 'просрочена оплата',
-  payment_cancelled: 'платежи отменены',
-};
+
 
 export async function register({ name, email, password } = {}) {
   const n = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 80), e = normEmail(email), p = String(password || '');
@@ -69,7 +65,7 @@ export async function state(a, { device } = {}) {
   const crm = r.crm_code ? await crmEvents.codeState(r.crm_code) : null;
   const base = { name: r.name, email: r.email, code: r.crm_code || null };
   if (!r.crm_code) return { ...base, step: 'code' };
-  if (crm?.blocked) return { ...base, step: 'blocked', reason: REASON_TEXT[crm.reason] || 'доступ приостановлен' };
+  if (crm?.blocked) return { ...base, step: 'blocked', reason: crmEvents.REASON_TEXT[crm.reason] || 'доступ приостановлен' };
   const st = r.student_id ? await (await getDb()).get('SELECT id, group_id, archived FROM students WHERE id = ?', [r.student_id]) : null;
   if (!st || st.archived) return { ...base, step: 'group' };
   if (cut(device)) await bindDevice(st.id, st.group_id, cut(device)); // на уроке это устройство узнается без кода
@@ -109,7 +105,7 @@ export async function activate(a, { code, oldCode, lastName, device } = {}, ip, 
 export async function blockedByStudentToken(k) {
   const r = await (await getDb()).get(`SELECT c.blocked, c.reason FROM students s JOIN student_accounts a ON a.student_id = s.id
     JOIN crm_codes c ON c.code = a.crm_code WHERE s.report_token = ?`, [String(k || '')]);
-  return r?.blocked ? (REASON_TEXT[r.reason] || 'доступ приостановлен') : null;
+  return r?.blocked ? (crmEvents.REASON_TEXT[r.reason] || 'доступ приостановлен') : null;
 }
 
 // ───────── Менеджер ─────────
@@ -136,7 +132,7 @@ export async function placeInGroup(accountId, groupId, addStudent) {
 export async function ofStudent(studentId) {
   const r = await (await getDb()).get(`SELECT a.id, a.email, a.crm_code, a.last_login_at, c.stage, c.blocked, c.reason FROM student_accounts a
     LEFT JOIN crm_codes c ON c.code = a.crm_code WHERE a.student_id = ?`, [String(studentId)]);
-  return r ? { id: r.id, email: r.email, code: r.crm_code, stage: r.stage || null, blocked: !!r.blocked, reason: r.reason ? REASON_TEXT[r.reason] : null, lastLogin: r.last_login_at ? Number(r.last_login_at) : null } : null;
+  return r ? { id: r.id, email: r.email, code: r.crm_code, stage: r.stage || null, blocked: !!r.blocked, reason: r.reason ? crmEvents.REASON_TEXT[r.reason] : null, lastLogin: r.last_login_at ? Number(r.last_login_at) : null } : null;
 }
 
 export async function resetLink(accountId, now = Date.now()) {
