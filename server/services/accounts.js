@@ -124,6 +124,9 @@ export async function placeInGroup(accountId, groupId, addStudent) {
   if (!r) throw new HttpError(404, 'Аккаунт не найден');
   if (!r.crm_code) throw new HttpError(409, 'Аккаунт ещё не активирован кодом из CRM');
   const st = await addStudent(groupId, r.name);
+  if (!st) throw new HttpError(409, 'Не получилось поставить в группу: проверьте ФИО в аккаунте');
+  const other = await db.get('SELECT id FROM student_accounts WHERE student_id = ? AND id <> ?', [st.id, r.id]);
+  if (other) throw new HttpError(409, `В этой группе уже есть «${st.fullName}» со своим аккаунтом. Если это тот же человек, он уже может войти; если тёзка, допишите отчество в аккаунте`);
   await db.run('UPDATE student_accounts SET student_id = ? WHERE id = ?', [st.id, r.id]);
   return { studentId: st.id };
 }

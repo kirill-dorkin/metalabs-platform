@@ -378,7 +378,8 @@ export function createApi() {
       const before = new Set((await groups.get(gid, { withArchived: true })).students.map((x) => x.id));
       const g = await groups.addStudents(gid, { students: name, mode: req.body?.mode === 'online' ? 'online' : 'class' });
       await exam.syncGroupRoster(g);
-      return g.students.find((x) => !before.has(x.id));
+      // 22.12: ученик уже есть в группе под этим именем (активировал аккаунт без прежнего кода) — связываем с ним, второго не заводим
+      return g.students.find((x) => !before.has(x.id)) || g.students.find((x) => x.key === lesson.nameKey(name));
     });
     res.json(out);
   }));

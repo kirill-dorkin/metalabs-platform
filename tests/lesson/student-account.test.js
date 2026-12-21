@@ -7,6 +7,7 @@ import { startServer } from './helpers.js';
 import { getDb } from '../../server/db.js';
 import * as staff from '../../server/services/staff.js';
 import * as crm from '../../server/services/crm-events.js';
+import * as groups from '../../server/services/groups.js';
 
 const ev = (id, type, code, extra = {}) => ({ id, type, at: '2026-12-21T10:00:00Z', code, name: 'Ученик', phone: null, status: 'paid', reason: null, ...extra });
 
@@ -96,5 +97,35 @@ test('новый ученик: менеджер ставит в группу; с
     assert.equal((await call('POST', '/api/account/state', { a: a2 })).data.step, 'ready');
     assert.equal((await call('POST', '/api/account/reset', { reset, password: 'new-pass-2' })).status, 410, 'ссылка одноразовая');
     assert.equal((await call('POST', '/api/account/login', { email: 'timur@gmail.com', password: 'new-pass-1' })).status, 200);
+  } finally { server.close(); }
+});
+
+// 22.12 (ночной проход): нынешний ученик активировал аккаунт без прежнего кода (кода под рукой нет) — попал в «Ждут группу».
+// Менеджер ставит его в его же группу: аккаунт связывается с тем, кто там уже есть под этим именем (прогресс сохраняется), второго не заводим.
+// Ученик с этим именем уже связан с другим аккаунтом — понятный отказ, группа не меняется
+test('менеджер ставит в группу, где ученик уже есть под этим именем: аккаунт связывается с ним, второго нет', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Группа В', position: 'js/14', students: 'Старова Алина\nПетров Данияр' })).data;
+    await call('POST', '/api/teacher/logout');
+    const alina = g.students.find((x) => x.fullName === 'Старова Алина');
+    await crm.apply('students', 'student.sale', ev(3001, 'student.sale', 'Ol9Qd4'));
+    await crm.apply('students', 'student.sale', ev(3002, 'student.sale', 'Dv2Wx5'));
+    const one = (await call('POST', '/api/account/register', { name: 'старова алина', email: 'alina@gmail.com', password: 'secret-123' })).data.a;
+    assert.equal((await call('POST', '/api/account/activate', { a: one, code: 'Ol9Qd4' })).data.step, 'group');
+    const two = (await call('POST', '/api/account/register', { name: 'Старова Алина', email: 'alina2@gmail.com', password: 'secret-123' })).data.a;
+    assert.equal((await call('POST', '/api/account/activate', { a: two, code: 'Dv2Wx5' })).data.step, 'group');
+
+    const m = await staff.create({ name: 'Менеджер', login: 'acc-m3', role: 'manager' });
+    await call('POST', '/api/teacher/login', { login: 'acc-m3', password: m.password });
+    const list = (await call('GET', '/api/manager/accounts/waiting')).data.list;
+    const r1 = await call('POST', `/api/manager/accounts/${list.find((x) => x.code === 'Ol9Qd4').id}/place`, { groupId: g.id });
+    assert.equal(r1.status, 200);
+    assert.equal(r1.data.studentId, alina.id, 'связан с той же Алиной: прогресс её');
+    const r2 = await call('POST', `/api/manager/accounts/${list.find((x) => x.code === 'Dv2Wx5').id}/place`, { groupId: g.id });
+    assert.equal(r2.status, 409);
+    assert.match(r2.data.error, /уже есть «Старова Алина» со своим аккаунтом/);
+    assert.equal((await groups.get(g.id)).students.length, 2, 'второй Алины в группе нет');
   } finally { server.close(); }
 });
