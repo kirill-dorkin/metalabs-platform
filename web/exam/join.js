@@ -1,4 +1,4 @@
-import { $, $$, api, credit, store, deviceId } from '/app/core.js';
+import { $, $$, api, credit, store, deviceId, accountBox, wireAccountBox } from '/app/core.js';
 import { cleanNameInput, capitalizeName, nameError } from '/app/validate.js';
 
 $('#credit').innerHTML = credit();
@@ -109,8 +109,9 @@ function showCode(on) {
     $('#roster').innerHTML = `<div class="session-chip"><span>●</span><span><b>${escH(known)}</b></span><button type="button" id="notMe">Не вы?</button></div>`;
     $('#notMe').onclick = () => { known = ''; showCode(true); };
   } else {
-    $('#rosterBox .jn-who').textContent = 'Ваш код ученика — 6 цифр от преподавателя';
-    $('#roster').innerHTML = '<input class="input jn-pin" id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Код ученика из 6 цифр">';
+    $('#rosterBox .jn-who').textContent = 'Ваш код ученика — 6 цифр';
+    $('#roster').innerHTML = '<input class="input jn-pin" id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Код ученика из 6 цифр">' + accountBox();
+    wireAccountBox((st) => { known = st.name; showCode(true); }); // вошёл почтой: устройство привязано — «Это вы», вход на тест без кода
     $('#pin').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); showError('#errR', ''); });
     $('#pin').focus();
   }

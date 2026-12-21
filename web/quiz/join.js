@@ -1,7 +1,7 @@
 // Вход ученика: урок → фамилия и имя → тест. Ссылка ?lesson=js/14 сразу выбирает урок.
 // ?g=<код ссылки урока группы> (кнопка «Тест урока» в конце презентации) — ученик группы: устройство уже знакомо («Вы — ФИО»)
-// или один раз вводит код ученика (6 цифр от преподавателя). Список ФИО группы не показывается.
-import { $, $$, api, esc, credit, store, deviceId } from '/app/core.js';
+// или один раз вводит код ученика (6 цифр) либо входит почтой и паролем кабинета (с 22.12, core.js accountBox). Список ФИО группы не показывается.
+import { $, $$, api, esc, credit, store, deviceId, accountBox, wireAccountBox } from '/app/core.js';
 
 $('#credit').innerHTML = credit();
 
@@ -74,9 +74,10 @@ function renderMe(group, me) {
   } else {
     known = '';
     $('.jn-who').firstChild.textContent = 'Ваш код ученика ';
-    $('#roster').innerHTML = '<input class="input jn-pin" id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Код ученика из 6 цифр"><small class="field-hint" style="display:block;margin-top:6px">6 цифр — его выдаёт преподаватель. Спросим один раз на этом устройстве.</small>';
+    $('#roster').innerHTML = '<input class="input jn-pin" id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Код ученика из 6 цифр"><small class="field-hint" style="display:block;margin-top:6px">6 цифр. Спросим один раз на этом устройстве.</small>' + accountBox();
     $('#pin').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.classList.remove('invalid'); });
-    if (lead) lead.textContent = 'Введите свой код ученика — и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на нужные слайды.';
+    wireAccountBox((st) => renderMe(group, { name: st.name })); // вошёл почтой: устройство привязано — «Это вы», дальше без кода
+    if (lead) lead.textContent = 'Введите код ученика или войдите почтой — и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на нужные слайды.';
   }
 }
 

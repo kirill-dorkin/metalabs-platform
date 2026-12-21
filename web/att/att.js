@@ -1,7 +1,7 @@
 // Отметка «в классе» по QR с экрана преподавателя: /att/?c=<код ссылки группы>&t=<код на 30 секунд>.
 // Устройство уже знакомо (ученик вводил код на уроке или в тесте) — отметка сразу; иначе — один раз код ученика.
 // Список ФИО группы здесь не показывается.
-import { $, api, esc, credit, deviceId } from '/app/core.js';
+import { $, api, esc, credit, deviceId, accountBox, wireAccountBox } from '/app/core.js';
 
 $('#credit').innerHTML = credit();
 const qs = new URLSearchParams(location.search);
@@ -40,10 +40,11 @@ function askCode(err = '') {
     $('#go').addEventListener('click', () => { const v = $('#nm').value.trim(); if (v.split(/\s+/).length >= 2) send({ name: v }); });
     return;
   }
-  body.innerHTML = `<h2>Ваш код ученика</h2><p class="sub">6 цифр — его выдаёт преподаватель. Спросим один раз на этом телефоне.</p>
+  body.innerHTML = `<h2>Кто вы?</h2><p class="sub">Код ученика из 6 цифр или почта и пароль от кабинета MetaLabs. Спросим один раз на этом телефоне.</p>
     <input class="input jn-pin" id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Код ученика из 6 цифр">
     <div class="error${err ? '' : ' hidden'}" id="err" style="margin-top:10px">${esc(err)}</div>
-    <button class="action big" type="button" id="go" style="margin-top:14px">Отметиться ↗</button>`;
+    <button class="action big" type="button" id="go" style="margin-top:14px">Отметиться ↗</button>${accountBox()}`;
+  wireAccountBox(() => send());
   const pin = $('#pin');
   pin.focus();
   pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 6); });

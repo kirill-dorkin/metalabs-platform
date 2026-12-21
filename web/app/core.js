@@ -432,6 +432,43 @@ export function deviceId() {
   return d;
 }
 
+// Вход почтой и паролем кабинета там, где раньше был только код ученика из 6 цифр (22.12): у новых учеников аккаунт, а кода нет,
+// и учитель кодов не знает. Вход привязывает этот браузер к ученику (POST /api/account/state с номером устройства → groups.bindDevice),
+// дальше страница узнаёт его по устройству, как после кода. Тот же путь на уроке: web/app/attend.js askAccount
+export const accountBox = (label = 'Нет кода? Войти почтой и паролем кабинета') => `<details class="acc-box" style="margin-top:14px"><summary style="cursor:pointer;color:inherit;text-decoration:underline;font-weight:600">${label}</summary>
+  <input class="input" id="accMail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="Почта" maxlength="200" style="margin-top:10px" aria-label="Почта">
+  <input class="input" id="accPass" type="password" autocomplete="current-password" placeholder="Пароль" maxlength="200" style="margin-top:8px" aria-label="Пароль">
+  <div class="error hidden" id="accErr" role="alert" style="margin-top:8px"></div>
+  <button class="action" type="button" id="accGo" style="margin-top:10px">Войти</button></details>`;
+export function wireAccountBox(onReady) {
+  const go = document.getElementById('accGo'), err = document.getElementById('accErr');
+  if (!go) return;
+  const say = (t) => { err.textContent = t; err.classList.toggle('hidden', !t); };
+  const post = async (path, body) => {
+    const r = await fetch('/api/account/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'Не получилось войти');
+    return d;
+  };
+  const run = async () => {
+    const mail = document.getElementById('accMail').value, pass = document.getElementById('accPass').value;
+    if (!mail.trim() || !pass) return say('Введите почту и пароль.');
+    go.disabled = true; say('');
+    try {
+      const { a } = await post('login', { email: mail, password: pass });
+      store.set('mlp_acc', a);
+      const st = await post('state', { a, device: deviceId() });
+      if (st.step === 'ready') { store.set('mlp_me', st.k); go.disabled = false; return onReady(st); }
+      say(st.step === 'code' ? 'Аккаунт ещё не активирован: откройте кабинет и введите код от менеджера.'
+        : st.step === 'group' ? 'Менеджер ещё не поставил вас в группу.'
+        : st.step === 'blocked' ? 'Доступ приостановлен: ' + (st.reason || 'напишите менеджеру') + '.' : 'Не получилось войти.');
+    } catch (x) { say(x.message === 'Failed to fetch' ? 'Нет связи: попробуйте ещё раз.' : x.message); }
+    go.disabled = false;
+  };
+  go.addEventListener('click', run);
+  document.getElementById('accPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+}
+
 // Пауза между сменами темы (02.12, Кирилл: «чтобы нельзя было безостановочно менять тему. Пусть лимит будет раз в 2 секунды
 // хотя бы, время сам найди подходящее. А то баловаться начинают»; docs/UX.md §5з44). 3 секунды: одна смена и взгляд на экран
 // занимают столько же, а ритмично «мигать» темой уже не получается. Пока пауза идёт, на <html> класс theme-wait: кнопка бледная.
