@@ -133,6 +133,14 @@ function shape(st) {
   return { set: st.set, tracks, blocks, current, done: doneAll, total: tracks.reduce((s, t) => s + t.total, 0), stretch: { on: st.stretch.length > 0, add: Object.keys(SECOND).length } };
 }
 
+// Уроки, которые группа уже проходила (22.12): проведён на платформе (было занятие, в том числе идёт сейчас) или отмечен пройденным,
+// и только с карты курса группы (второе занятие растянутой группы — если её растянули). Долги, оценки и «тестов сдано» — только по ним:
+// тест урока впрок (кнопка «Тест урока» на итоговом слайде любой презентации) не делает урок долгом всей группе
+export async function heldLessons(groupId, now = Date.now()) {
+  const st = await load(await getDb(), groupId, now);
+  return new Set([...st.lessons].filter(([, l]) => l.done || l.minutes > 0 || l.lastMeeting).map(([id]) => id));
+}
+
 export async function program(groupId, now = Date.now()) {
   const db = await getDb();
   return shape(await load(db, groupId, now));

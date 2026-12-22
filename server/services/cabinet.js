@@ -6,7 +6,7 @@ import * as groups from './groups.js';
 import * as live from './live.js';
 import * as sessions from './sessions.js';
 import * as practice from './practice.js';
-import { program, passedLinks, lessonName, lessonTitle } from './program.js';
+import { program, passedLinks, lessonName, lessonTitle, heldLessons } from './program.js';
 
 // тема урока без «JavaScript #14.» (название показывается отдельно)
 const topic = (id) => lessonTitle(id).replace(/^.*?#\d+\.\s*/, ''); // по «#N.», а не по первой точке: у «Node.js #1. …» точка есть в самом названии
@@ -83,7 +83,9 @@ export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
   const house = houseOf(p, rep.lessons);
   const stage = Math.max(house.stage, Number(st.house_stage) || 0);
   if (stage > (Number(st.house_stage) || 0)) await (await getDb()).run('UPDATE students SET house_stage = ? WHERE id = ?', [stage, st.id]);
-  const lessons = await Promise.all(rep.lessons.filter((l) => l.lessonId).map(async (l) => {
+  // уроки кабинета — только те, что группа проходила и что есть на её карте курса (22.12): тест или практика впрок не долг и не задание
+  const held = await heldLessons(group.id, now);
+  const lessons = await Promise.all(rep.lessons.filter((l) => l.lessonId && held.has(l.lessonId)).map(async (l) => {
     // пройденный — ссылка «сам»; только что прошедший (программа ещё считает «можно продолжить») — ссылка урока группы
     const link = passed[l.lessonId] || await roomOf(group.id, l.lessonId).then((r) => ({ code: r.code, path: `/${l.lessonId}/?live=${r.code}` })).catch(() => null);
     // практика урока: совместная, самостоятельная, домашняя — что есть у урока и сколько шагов ученик уже сдал (страница урока: сдача на автопроверку)

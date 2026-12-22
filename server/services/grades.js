@@ -74,7 +74,9 @@ export async function forStudent(st, group, now = Date.now(), pre = {}) {
     // и после того, как работы стали сдаваться в LMS (WORK_SINCE): за уроки раньше долгов нет
     const due = !!(onPlatform && l.date && l.date >= WORK_SINCE && (!joined || joined <= l.date + DAY));
     const active = !!(t || w('joint') || w('homework'));
-    if (!due && !active) continue;
+    // урок, который группа ещё не проходила (тест впрок с итогового слайда), — не оценка и не «сдайте» (22.12; program.heldLessons)
+    const held = !!(l.done || l.minutes > 0 || l.lastMeeting);
+    if (!due && !(active && held)) continue;
     const ps = {
       test: has.test ? (t ? { mark: markOf(t.first / 100), first: t.first, best: t.best, ok: t.ok, tries: t.tries } : { missing: true }) : null,
       joint: has.joint ? partOf(w('joint')) : null,

@@ -7,6 +7,7 @@ import * as groups from './groups.js';
 import { canon } from '../../engine/lessons.js';
 import * as settings from './settings.js';
 import { lateOf } from './exam.js';
+import { heldLessons } from './program.js';
 
 const personKey = (nameKey) => String(nameKey || '').split(' ').slice(0, 2).join(' ');
 const sinceOf = (since) => Math.max(0, Number(since) || 0);
@@ -61,6 +62,10 @@ export async function studentsTable(since, group) {
   const all = lessons();
   const order = Object.fromEntries(all.map((l, i) => [l.id, i]));
   const titles = Object.fromEntries(all.map((l) => [l.id, l.title]));
+  // столбцы — уроки, которые группа проходила (22.12): тест впрок одного ученика не столбец и не долг всем; его попытка остаётся
+  // и засчитается, когда группа урок пройдёт
+  const held0 = await heldLessons(group.id);
+  for (const id of [...lessonCols]) if (!held0.has(id)) lessonCols.delete(id);
   const columns = [...lessonCols].sort((a, b) => (order[a] ?? 999) - (order[b] ?? 999)).map((id) => ({ id, title: titles[id] || id }));
   for (const b of EXAMS) if (blocks.has(b.id)) columns.push({ id: 'exam:' + b.id, title: examTitle(b), exam: true });
   // «прошёл урок» — лучший результат теста урока не ниже порога (в любое время: на занятии или потом сам)
