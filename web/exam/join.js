@@ -77,6 +77,7 @@ async function checkCode() {
     const until = r.openUntil ? new Date(r.openUntil).toLocaleString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
     $('#sessTitle').textContent = r.title + (until ? ' · пройти до ' + until : '');
     $('#heroEyebrow').textContent = r.title;
+    document.title = 'Итоговый тест · ' + r.title; // вкладка называет тест группы, а не всегда «HTML, CSS, Git»
     const h = Math.floor(r.durationMin / 60), m = r.durationMin % 60;
     $('#step3Label').textContent = '03 · ' + (h ? `${h} ${plural(h, 'час', 'часа', 'часов')}` : '') + (m ? ` ${m} мин` : '') + ' на тест';
     step = 2;

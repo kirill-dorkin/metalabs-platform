@@ -59,6 +59,7 @@ function renderIntro() {
   const total = parts.reduce((n, p) => n + p.count, 0);
   const first = st.fullName.split(' ')[1] || st.fullName;
   const route = parts.map((p) => `${esc(lv(p.level).title.toLowerCase())} <b>${p.count}</b>`).join(' → ');
+  document.title = 'Итоговый тест · ' + st.sessionTitle;
   app.innerHTML = `<div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
     <main class="stage"><div class="stage-inner q-enter" style="max-width:860px">
       <div>
