@@ -460,6 +460,7 @@ export function wireAccountBox(onReady) {
       const st = await post('state', { a, device: deviceId() });
       if (st.step === 'ready') { store.set('mlp_me', st.k); go.disabled = false; return onReady(st); }
       say(st.step === 'code' ? 'Аккаунт ещё не активирован: откройте кабинет и введите код от менеджера.'
+        : st.step === 'name' ? 'Откройте кабинет и допишите фамилию и имя: один раз.'
         : st.step === 'group' ? 'Менеджер ещё не поставил вас в группу.'
         : st.step === 'blocked' ? 'Доступ приостановлен: ' + (st.reason || 'напишите менеджеру') + '.' : 'Не получилось войти.');
     } catch (x) { say(x.message === 'Failed to fetch' ? 'Нет связи: попробуйте ещё раз.' : x.message); }

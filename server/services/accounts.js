@@ -14,7 +14,7 @@ import { hash, verify } from './staff.js';
 import * as crmEvents from './crm-events.js';
 import * as enter from './enter.js';
 import { reportLink } from './summary.js';
-import { bindDevice } from './groups.js';
+import { bindDevice, parseName, fullOf } from './groups.js';
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 export const MIN_PASSWORD = 8;
@@ -26,8 +26,8 @@ const cut = (device) => String(device || '').trim().slice(0, 80);
 
 
 export async function register({ name, email, password } = {}) {
+  // 22.12, Кирилл: ФИО не спрашиваем, оно приходит из CRM при активации (activate). Прежние клиенты могут прислать — берём
   const n = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 80), e = normEmail(email), p = String(password || '');
-  if (n.length < 2) throw new HttpError(400, 'Напишите имя и фамилию', { field: 'name' });
   if (!EMAIL_RE.test(e)) throw new HttpError(400, 'Проверьте почту: нужен адрес вида name@gmail.com', { field: 'email' });
   if (p.length < MIN_PASSWORD) throw new HttpError(400, `Пароль — не короче ${MIN_PASSWORD} знаков`, { field: 'password' });
   const db = await getDb();
@@ -65,6 +65,8 @@ export async function state(a, { device } = {}) {
   const crm = r.crm_code ? await crmEvents.codeState(r.crm_code) : null;
   const base = { name: r.name, email: r.email, code: r.crm_code || null };
   if (!r.crm_code) return { ...base, step: 'code' };
+  // в CRM только имя без фамилии (ТЗ: name — «отображаемое имя»): группе и журналу нужны фамилия и имя — один раз спросить
+  if (!r.student_id && !parseName(r.name)) return { ...base, step: 'name', crmName: crm?.name || '' };
   if (crm?.blocked) return { ...base, step: 'blocked', reason: crmEvents.REASON_TEXT[crm.reason] || 'доступ приостановлен' };
   const st = r.student_id ? await (await getDb()).get('SELECT id, group_id, archived FROM students WHERE id = ?', [r.student_id]) : null;
   if (!st || st.archived) return { ...base, step: 'group' };
@@ -73,7 +75,7 @@ export async function state(a, { device } = {}) {
 }
 
 // Активация кодом CRM. oldCode (6 цифр) — у нынешнего ученика: прогресс из старой записи переходит в аккаунт
-export async function activate(a, { code, oldCode, lastName, device } = {}, ip, now = Date.now()) {
+export async function activate(a, { code, oldCode, lastName, device, name } = {}, ip, now = Date.now()) {
   const r = await need(a);
   const c = String(code || '').trim();
   const keys = [[`acc:code:${r.id}`, TRIES.code], [`acc:codeip:${ip || 'x'}`, TRIES.code * 3]];
@@ -87,6 +89,12 @@ export async function activate(a, { code, oldCode, lastName, device } = {}, ip, 
     const other = await db.get('SELECT id FROM student_accounts WHERE crm_code = ?', [c]);
     if (other && other.id !== r.id) return miss('Этот код уже активирован другим аккаунтом. Напишите менеджеру.');
     await db.run('UPDATE student_accounts SET crm_code = ? WHERE id = ?', [c, r.id]);
+    // имя из CRM, если при регистрации его не дали (с 22.12 не спрашиваем); без фамилии — шаг 'name' в state
+    if (!parseName(r.name)) await db.run('UPDATE student_accounts SET name = ? WHERE id = ?', [String((await crmEvents.codeState(c)).name || '').trim().slice(0, 80), r.id]);
+  } else if (name !== undefined && !r.student_id) {
+    const p = parseName(String(name).replace(/\s+/g, ' ').trim().slice(0, 80));
+    if (!p) throw new HttpError(400, 'Напишите фамилию и имя: например, Иванова Асель', { field: 'name' });
+    await db.run('UPDATE student_accounts SET name = ? WHERE id = ?', [fullOf(p), r.id]);
   }
   // старый код ученика — через обычный вход по коду (его счётчики подбора); прогресс — это запись students
   if (!r.student_id && String(oldCode || '').replace(/\D/g, '').length === 6) {
@@ -95,7 +103,7 @@ export async function activate(a, { code, oldCode, lastName, device } = {}, ip, 
     const st = await db.get('SELECT id FROM students WHERE report_token = ?', [k]);
     const taken = await db.get('SELECT id FROM student_accounts WHERE student_id = ? AND id <> ?', [st.id, r.id]);
     if (taken) throw new HttpError(409, 'Этот ученик уже перенесён в другой аккаунт. Напишите менеджеру.', { field: 'oldCode' });
-    await db.run('UPDATE student_accounts SET student_id = ? WHERE id = ?', [st.id, r.id]);
+    await db.run('UPDATE student_accounts SET student_id = ?, name = (SELECT full_name FROM students WHERE id = ?) WHERE id = ?', [st.id, st.id, r.id]);
   }
   await clear(keys[0][0]);
   return state(a, { device });

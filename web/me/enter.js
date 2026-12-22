@@ -77,9 +77,8 @@ function signIn(box, mode = 'login') {
   const reg = mode === 'register';
   // ученик не знает слова «CRM»: для него это «код от менеджера» (22.12, ночной проход)
   title(reg ? 'Регистрация' : 'Вход');
-  sub(reg ? 'Один раз: имя, почта и пароль. Потом код от менеджера.' : 'Ваша цель, уроки, тесты и домашние задания.');
+  sub(reg ? 'Один раз: почта и пароль. Потом код от менеджера.' : 'Ваша цель, уроки, тесты и домашние задания.'); // 22.12: ФИО приходит из CRM с кодом
   box.innerHTML = `<form class="en-form" id="enForm" novalidate>
-      ${reg ? field('name', 'Фамилия и имя', 'maxlength="80" autocomplete="name" autocapitalize="words"') : ''}
       ${field('email', 'Почта', 'type="email" maxlength="200" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email"')}
       ${field('password', 'Пароль', `type="password" maxlength="200" autocomplete="${reg ? 'new-password' : 'current-password'}"`)}
       <button class="action">${reg ? 'Зарегистрироваться' : 'Войти'}</button>
@@ -87,7 +86,7 @@ function signIn(box, mode = 'login') {
       ${reg ? '<p class="me-hint">Пароль — не короче 8 знаков.</p>' : `<p class="me-hint">Забыли пароль? <a class="me-link" href="${waLink('Здравствуйте! Я забыл пароль от кабинета MetaLabs.')}" target="_blank" rel="noopener">Напишите менеджеру</a>: он пришлёт ссылку для нового пароля.</p>`}
     </form>`;
   wire(box, async (f) => {
-    const body = { email: f.email.value, password: f.password.value, ...(reg ? { name: f.name.value } : {}) };
+    const body = { email: f.email.value, password: f.password.value };
     const { a } = await post(reg ? '/api/account/register' : '/api/account/login', body);
     ls.set('mlp_acc', a); await account(box);
   });
@@ -105,7 +104,7 @@ async function account(box, given) {
     }
   }
   if (!box.isConnected) return;
-  const me = `Здравствуйте! Я ${s.name}${s.code ? `, код ${s.code}` : ''}.`;
+  const me = `Здравствуйте! Я ${s.name || s.email}${s.code ? `, код ${s.code}` : ''}.`; // до активации имени ещё нет: оно приходит из CRM
   alt('<button type="button" class="me-link" id="enLeave">Выйти из аккаунта</button>', () => { ls.del('mlp_acc'); ls.del('mlp_me'); signIn(box); });
   if (s.step === 'ready') return open(s.k);
   if (s.step === 'blocked') {
@@ -122,6 +121,18 @@ async function account(box, given) {
         <form class="en-form" id="enForm" novalidate>${field('oldCode', 'Прежний код ученика', 'inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 цифр"')}
         <button class="action">Перенести мой прогресс</button><p class="en-err" id="enMsg" aria-live="polite"></p></form></details>`;
     wire(box, async (f) => account(box, await post('/api/account/activate', { a: ls.get('mlp_acc'), oldCode: f.oldCode.value, device: device() })));
+    return;
+  }
+  if (s.step === 'name') { // в CRM только имя: фамилию дописать один раз (журнал группы — по фамилии)
+    title('Вход'); sub('');
+    box.innerHTML = `<form class="en-form" id="enForm" novalidate>
+      <h2 class="en-q">Как вас записать в группу?</h2>
+      ${field('name', 'Фамилия и имя', 'maxlength="80" autocomplete="name" autocapitalize="words" placeholder="Иванова Асель"')}
+      <button class="action">Готово</button>
+      <p class="en-err" id="enMsg" aria-live="polite"></p>
+    </form>`;
+    box.querySelector('[name=name]').value = s.crmName || '';
+    wire(box, async (f) => account(box, await post('/api/account/activate', { a: ls.get('mlp_acc'), name: f.name.value, device: device() })));
     return;
   }
   title('Вход'); sub(s.name);

@@ -129,3 +129,34 @@ test('менеджер ставит в группу, где ученик уже 
     assert.equal((await groups.get(g.id)).students.length, 2, 'второй Алины в группе нет');
   } finally { server.close(); }
 });
+
+// 22.12, Кирилл: «фио же с crm должно прилетать, зачем его при регистрации давать? Оно при активации добавится».
+// Регистрация: только почта и пароль. Имя приходит из CRM при активации. В CRM только имя без фамилии (по ТЗ name — «отображаемое имя»,
+// в примере «Асель»): один шаг «Фамилия и имя», имя из CRM уже вписано. Прежний код ученика: имя из его записи в группе
+test('регистрация без ФИО: имя из CRM при активации; без фамилии в CRM — один шаг «Фамилия и имя»; прежний код — имя из группы', async () => {
+  const { call, server } = await startServer();
+  try {
+    await crm.apply('students', 'student.sale', ev(4001, 'student.sale', 'Fn4Ln5', { name: 'Тимуров Бек' }));
+    const a1 = (await call('POST', '/api/account/register', { email: 'bek@test.kg', password: 'secret-123' })).data.a;
+    assert.ok(a1, 'регистрация без имени проходит');
+    assert.equal((await call('POST', '/api/account/state', { a: a1 })).data.step, 'code');
+    const s1 = (await call('POST', '/api/account/activate', { a: a1, code: 'Fn4Ln5' })).data;
+    assert.deepEqual([s1.step, s1.name], ['group', 'Тимуров Бек'], 'фамилия и имя из CRM');
+
+    await crm.apply('students', 'student.sale', ev(4002, 'student.sale', 'On1Nm2', { name: 'Асель' }));
+    const a2 = (await call('POST', '/api/account/register', { email: 'asel@test.kg', password: 'secret-123' })).data.a;
+    const s2 = (await call('POST', '/api/account/activate', { a: a2, code: 'On1Nm2' })).data;
+    assert.deepEqual([s2.step, s2.crmName], ['name', 'Асель'], 'в CRM только имя: спросить фамилию, имя из CRM подставить');
+    assert.equal((await call('POST', '/api/account/activate', { a: a2, name: 'Асель' })).status, 400, 'одного имени мало');
+    const s3 = (await call('POST', '/api/account/activate', { a: a2, name: 'иванова асель' })).data;
+    assert.deepEqual([s3.step, s3.name], ['group', 'Иванова Асель']);
+
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Группа Г', position: 'js/14', students: 'Садыкова Нурай' })).data;
+    await call('POST', '/api/teacher/logout');
+    await crm.apply('students', 'student.sale', ev(4003, 'student.sale', 'Pr7Gr8', { name: 'Нурай' }));
+    const a3 = (await call('POST', '/api/account/register', { email: 'nurai@test.kg', password: 'secret-123' })).data.a;
+    const s4 = (await call('POST', '/api/account/activate', { a: a3, code: 'Pr7Gr8', oldCode: g.students[0].pin })).data;
+    assert.deepEqual([s4.step, s4.name], ['ready', 'Садыкова Нурай'], 'прежний код: имя из записи в группе, фамилию не спрашиваем');
+  } finally { server.close(); }
+});

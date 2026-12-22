@@ -828,11 +828,12 @@ ui('вход ученика: регистрация по почте, актив�
     assert.equal(await evaluate("document.querySelector('#meOut').hidden"), true, 'на странице входа «Выйти» нет');
     // 2) регистрация: ошибка у своего поля; потом активация
     await tap('#enSwap');
-    assert.ok(await waitFor("document.querySelector('#enForm [name=name]')"), '«Нет аккаунта» — регистрация');
+    assert.ok(await waitFor("document.querySelector('.en-head h1')?.innerText === 'Регистрация'"), '«Нет аккаунта» — регистрация');
+    assert.equal(await evaluate("!!document.querySelector('#enForm [name=name]')"), false, '22.12: ФИО не спрашиваем, оно приходит из CRM');
     await tap('#enForm .action');
-    assert.ok(await waitFor("/имя/i.test(document.querySelector('#enErr_name').innerText)"), 'пустая форма — подсказка у имени');
-    assert.equal(await evaluate("document.querySelector('#enForm [name=name]').getAttribute('aria-invalid')"), 'true');
-    await fill('name', 'Токторов Нурлан'); await fill('email', 'nurlan.ui@mail.kg'); await fill('password', 'ui-secret-1');
+    assert.ok(await waitFor("/почт/i.test(document.querySelector('#enErr_email').innerText)"), 'пустая форма — подсказка у почты');
+    assert.equal(await evaluate("document.querySelector('#enForm [name=email]').getAttribute('aria-invalid')"), 'true');
+    await fill('email', 'nurlan.ui@mail.kg'); await fill('password', 'ui-secret-1');
     await tap('#enForm .action');
     assert.ok(await waitFor("document.querySelector('#enForm [name=code]') && /Активируйте/.test(document.querySelector('.en-q')?.innerText || '')"), 'после регистрации — активация кодом из CRM');
     await fill('code', 'UI7NR4'); // регистр важен
@@ -867,6 +868,21 @@ ui('вход ученика: регистрация по почте, актив�
     await call('POST', `/api/teacher/students/${nur.id}/report-link`, { renew: true });
     await cdp('Page.reload');
     assert.ok(await waitFor("/Прежняя ссылка больше не действует/.test(document.querySelector('.en-note')?.innerText || '') && document.querySelector('#enForm')"), 'умершая ссылка — вход заново');
+    // 6) новичок, в CRM только имя: после кода один шаг «Фамилия и имя», имя из CRM уже вписано
+    await crm.apply('students', 'student.sale', ev(900004, 'student.sale', { code: 'Ui5Nm6', name: 'Айбек' }));
+    const { a } = await call('POST', '/api/account/register', { email: 'aibek.ui@mail.kg', password: 'ui-secret-2' });
+    await evaluate(`localStorage.setItem('mlp_acc', ${JSON.stringify(a)})`);
+    await cdp('Page.reload');
+    assert.ok(await waitFor("document.querySelector('#enForm [name=code]')"), 'активация кодом');
+    await fill('code', 'Ui5Nm6');
+    await tap('#enForm .action');
+    assert.ok(await waitFor("/Как вас записать/.test(document.querySelector('.en-q')?.innerText || '') && document.querySelector('#enForm [name=name]').value === 'Айбек'"), 'шаг «Фамилия и имя», имя из CRM вписано');
+    await fill('name', 'Айбек');
+    await tap('#enForm .action');
+    assert.ok(await waitFor("/фамилию и имя/.test(document.querySelector('#enErr_name').innerText)"), 'одного имени мало — подсказка у поля');
+    await fill('name', 'Маматов Айбек');
+    await tap('#enForm .action');
+    assert.ok(await waitFor("/Аккаунт активирован/.test(document.querySelector('.en-q')?.innerText || '')"), 'дальше ждёт группу');
     assert.deepEqual(errors(), []);
   } finally {
     if (keep) await evaluate(`(() => { const [me, dev, acc] = ${keep}; for (const [k, v] of [['mlp_me', me], ['mlp_device', dev], ['mlp_acc', acc]]) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } })()`);
