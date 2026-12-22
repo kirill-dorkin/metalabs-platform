@@ -133,12 +133,17 @@ function shape(st) {
   return { set: st.set, tracks, blocks, current, done: doneAll, total: tracks.reduce((s, t) => s + t.total, 0), stretch: { on: st.stretch.length > 0, add: Object.keys(SECOND).length } };
 }
 
-// Уроки, которые группа уже проходила (22.12): проведён на платформе (было занятие, в том числе идёт сейчас) или отмечен пройденным,
+// Уроки, которые группа уже проходила (22.12): проведён на платформе (было занятие, в том числе идёт сейчас), отмечен пройденным
+// или это её текущий урок,
 // и только с карты курса группы (второе занятие растянутой группы — если её растянули). Долги, оценки и «тестов сдано» — только по ним:
 // тест урока впрок (кнопка «Тест урока» на итоговом слайде любой презентации) не делает урок долгом всей группе
 export async function heldLessons(groupId, now = Date.now()) {
   const st = await load(await getDb(), groupId, now);
-  return new Set([...st.lessons].filter(([, l]) => l.done || l.minutes > 0 || l.lastMeeting).map(([id]) => id));
+  // и текущий урок группы (следующий по программе): тест по ссылке группы дают на нём, ещё до отметки «пройден»
+  // группа без места в программе (не задали): где она — неизвестно, в счёт всё с её карты курса, как до 22.12
+  if (!st.set) return new Set(st.lessons.keys());
+  const cur = shape(st).current.map((l) => l.id);
+  return new Set([...[...st.lessons].filter(([, l]) => l.done || l.minutes > 0 || l.lastMeeting).map(([id]) => id), ...cur]);
 }
 
 export async function program(groupId, now = Date.now()) {

@@ -63,7 +63,7 @@ export async function forStudent(st, group, now = Date.now(), pre = {}) {
   const p = pre.p || await program(group.id, now);
   const [tests, work] = await Promise.all([testsOf(st, group), stateOf([st.id])]);
   const joined = st.joinedAt || st.createdAt || 0;
-  const lessons = [];
+  const lessons = [], cur = new Set(p.current.map((l) => l.id));
   for (const b of p.blocks) for (const tid of b.tracks) for (const l of p.tracks.find((t) => t.id === tid).lessons) {
     const id = canon(l.id), parts = partsOf(id), t = tests[id];
     const has = { test: hasTest(id), joint: !!parts.joint, homework: !!parts.homework };
@@ -75,7 +75,7 @@ export async function forStudent(st, group, now = Date.now(), pre = {}) {
     const due = !!(onPlatform && l.date && l.date >= WORK_SINCE && (!joined || joined <= l.date + DAY));
     const active = !!(t || w('joint') || w('homework'));
     // урок, который группа ещё не проходила (тест впрок с итогового слайда), — не оценка и не «сдайте» (22.12; program.heldLessons)
-    const held = !!(l.done || l.minutes > 0 || l.lastMeeting);
+    const held = !p.set || !!(l.done || l.minutes > 0 || l.lastMeeting) || cur.has(id);
     if (!due && !(active && held)) continue;
     const ps = {
       test: has.test ? (t ? { mark: markOf(t.first / 100), first: t.first, best: t.best, ok: t.ok, tries: t.tries } : { missing: true }) : null,
