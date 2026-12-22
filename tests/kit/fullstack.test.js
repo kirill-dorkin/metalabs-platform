@@ -247,7 +247,7 @@ test('презентация HTML #1: по эталону TypeScript #1, раз�
   assert.deepEqual(tasks.map((t) => [t.title, t.tag, t.minutes, t.list.length]), [['По шагам: кофейня «Утро»', 'практика · по шагам', 21, 8], ['Сам: визитка фотографа, а потом своя', 'практика · сам', 14, 7], ['Дома: афиша мастер-класса', 'дома · по желанию', 0, 7]]);
   // 26.11 (Кирилл: «надо ссылку для скачки VS Code предоставить ученикам, даже такие мелкие детали продумай»): ссылка стоит в том шаге,
   // где она нужна; отдельной кнопки «Скачать материалы» сбоку больше нет
-  assert.deepEqual([tasks[0].list[0].slice(0, 30), tasks[0].go, tasks[0].links[0], tasks[1].links[0], tasks[2].links[0]], ['Откройте папку joint в VS Code', undefined, ['Материалы урока', '/html/01/materials/joint.zip'], ['Материалы задания', '/html/01/materials/solo.zip'], ['Материалы задания', '/html/01/materials/homework.zip']]);
+  assert.deepEqual([tasks[0].list[0].slice(0, 30), tasks[0].go, tasks[0].links[0], tasks[1].links[0], tasks[2].links[0]], ['Откройте папку joint в VS Code', undefined, ['Материалы урока', '/html/01/materials/joint.zip'], ['Материалы задания', '/html/01/materials/solo.zip'], ['Домашнее задание в кабинете', '/me/lesson/html/01']], 'архив ДЗ — из кабинета, после теста (22.12)');
   assert.ok(d.meta.plan.why.some((w) => /Ознакомительное занятие: показано только главное объяснение\. Дополнительных слайдов 3: время отдано практике/.test(w)), 'причина короткого объяснения названа в «Составе урока»');
   assert.deepEqual(pack.lessons['html/01'].practice.map((t) => t.tool), ['editor', 'editor', 'editor']);
   assert.ok(pack.lessons['html/01'].practice.every((t) => t.steps.every((st) => st.do && pack.skills[st.skill])), 'у каждого шага назван навык');

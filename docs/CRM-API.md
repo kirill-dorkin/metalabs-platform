@@ -127,7 +127,7 @@ curl -H "Authorization: Bearer $KEY" https://metalabs-platform.vercel.app/api/cr
   "materials": [{ "name": "joint.zip", "what": "практика вместе", "url": "https://metalabs-platform.vercel.app/js/21/materials/joint.zip" }],
   "links": [
     { "name": "Тест после урока", "url": "https://metalabs-platform.vercel.app/quiz/?lesson=js/21" },
-    { "name": "ТЗ домашки онлайн", "url": "https://metalabs-platform.vercel.app/view/?l=js/21&p=homework" },
+    { "name": "Домашнее задание (кабинет ученика)", "url": "https://metalabs-platform.vercel.app/me/lesson/js/21" },
     { "name": "Шпаргалка", "url": "https://metalabs-platform.vercel.app/js/21/materials/SUMMARY.md" }
   ],
   "groupLinks": [{ "groupId": "8hqOKp1s", "url": "https://metalabs-platform.vercel.app/js/21/?live=gcgbwnze", "test": "https://metalabs-platform.vercel.app/quiz/?lesson=js/21&g=gcgbwnze" }]
@@ -136,7 +136,7 @@ curl -H "Authorization: Bearer $KEY" https://metalabs-platform.vercel.app/api/cr
 
 - `description` — о чём урок; `goals` — «после урока вы сможете» (у части старых уроков пусто).
 - `presentation` — презентация для преподавателя (открывается после входа преподавателя). Ученикам давайте ссылку группы (`groupLinks.url`).
-- `homework` — описание ДЗ текстом (может быть пустым).
+- `homework` — описание ДЗ текстом (может быть пустым). Сам архив ДЗ в `materials` не входит (с 22.12): ученик скачивает его в своём кабинете после теста урока на все верные ответы и там же сдаёт работу.
 - `groupLinks` — для каждой группы: `url` — презентация для учеников (урок, трансляция, отметка, задания), `test` — тест после урока.
   У группы, для которой ссылку ещё не создали, её нет: она появится, когда урок подойдёт по программе.
 

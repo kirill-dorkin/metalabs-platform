@@ -8,6 +8,8 @@ export const SECTIONS = [
   // 28.11 пробный урок (web/teacher/trial.js; в меню одним словом: на телефоне в нижней панели шесть пунктов): провести по презентации ml-free, «О себе», кто пришёл по QR «Для гостей»; записывает CRM
   ['trials', '/teacher/trials', 'Пробный', I('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M10.5 8l4 2-4 2z"/>')],
   ['groups', '/teacher/groups', 'Группы', I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.4 5 2.8 5 5.8"/>')],
+  // 22.12 работы учеников на проверку (web/teacher/work.js): домашние задания и работы без автопроверки, оценка 2–5
+  ['work', '/teacher/work', 'Работы', I('<path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6M8 15l2.5 2.5L16 12"/>')],
   ['students', '/teacher/students', 'Ученики', I('<circle cx="12" cy="8" r="3.6"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/>')],
   // 29.11 удержание учеников и оплата учителя (web/teacher/manager.js renderRetention): у менеджера в меню, у руководителя и владельца — в профиле
   ['pay', '/teacher/pay', 'Удержание', I('<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>')],
@@ -112,7 +114,7 @@ function notices(top, role) {
   let items = [];
   const draw = () => {
     list.innerHTML = '<div class="shell-menu-h">Уведомления</div>' + (items.length
-      ? items.map((x) => (x.href ? '<a class="shell-note' : '<div class="shell-note') + (x.read && !x.sub?.canAnswer ? '' : ' is-new') + '"' + (x.href ? ' href="' + escHtml(x.href) + '"' : '') + '><b>' + escHtml(x.title) + '</b><span>' + escHtml(x.text) + '</span>' + (x.sub ? subLine(x) : '') + '<time>' + escHtml(when(x.at)) + '</time>' + (x.href ? '</a>' : '</div>')).join('')
+      ? items.map((x) => (x.href ? '<a class="shell-note' : '<div class="shell-note') + (x.read && !x.sub?.canAnswer ? '' : ' is-new') + '"' + (x.href ? ' href="' + escHtml(x.href) + '"' : '') + '><b>' + escHtml(x.title) + '</b><span>' + escHtml(x.text) + '</span>' + (x.contact ? '<span class="care-contact">Уже связался ' + escHtml((x.contact.roleWord ? x.contact.roleWord + ' ' : '') + x.contact.by + (x.contact.note ? ': ' + x.contact.note : '')) + '</span>' : '') + (x.sub ? subLine(x) : '') + '<time>' + escHtml(when(x.at)) + '</time>' + (x.href ? '</a>' : '</div>')).join('')
       : '<p class="shell-note-none">Уведомлений нет</p>');
   };
   const load = async () => {
@@ -197,10 +199,13 @@ function examLive(el) {
 // учителю точно»): входы и роли заводят редко, это служебное, как резервные копии, а не ежедневная работа (docs/UX.md §5з10)
 // 28.11: «Пробный урок» — у всех, кто ведёт (Кирилл: «надо, чтобы была возможность провести пробный урок»), рядом с «Сегодня»: это работа;
 // у менеджера — главная (кто пришёл) и «Ученики»
-const ROLE_NAV = { teacher: ['home', 'trials', 'groups', 'program', 'exams'], manager: ['trials', 'subs', 'pay', 'groups', 'students'] }; // 22.12: группы заводит менеджер (из CRM они не приходят)
+// 22.12 саппорт — второй учитель группы (SPEC.md §7.35): «Сегодня» — кто требует внимания, «Работы» — проверка; денег и людей нет
+const ROLE_NAV = { teacher: ['home', 'trials', 'work', 'groups', 'program', 'exams'], support: ['home', 'work', 'groups', 'program'], manager: ['trials', 'subs', 'pay', 'groups', 'students'] }; // 22.12: группы заводит менеджер (из CRM они не приходят); «Работы» (проверка ДЗ) у учителя и саппорта, руководителю и владельцу — делом «Работы на проверке» на «Сегодня»
+// без служебного меню (сотрудники, удержание, подмены, тестовый ученик, база): учитель, саппорт, менеджер
+const STAFF_ONLY = new Set(['teacher', 'support', 'manager']);
 export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   const base = role === 'manager' ? '/manager/' : '/teacher/'; // 24.11: у менеджера свой адрес
-  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS.filter((x) => !['staff', 'pay', 'subs', 'students'].includes(x[0]))).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
+  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS.filter((x) => !['staff', 'pay', 'subs', 'students', 'work'].includes(x[0]))).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
   el.classList.add('shell');
   document.body.classList.add('has-shell');
   el.innerHTML = '<a class="shell-brand" href="' + base + '"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
@@ -209,11 +214,11 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
     + '<span class="shell-sp"></span><small class="shell-by">' + creditLine() + '</small>'; // подпись разработчика: внизу бокового меню, на телефоне скрыта
   const top = topBar();
   el.after(top);
-  if (role !== 'teacher' && role !== 'manager') top.querySelector('.shell-menu a[href="/teacher/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a><a class="shell-menu-i" href="/teacher/pay" data-nav="pay" title="Сколько новых учеников осталось в группах и оплата учителей">Удержание</a><a class="shell-menu-i" href="/teacher/subs" data-nav="subs" title="Попросить учителя подменить занятие и журнал подмен">Подмены</a>');
+  if (!STAFF_ONLY.has(role)) top.querySelector('.shell-menu a[href="/teacher/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a><a class="shell-menu-i" href="/teacher/pay" data-nav="pay" title="Сколько новых учеников осталось в группах и оплата учителей">Удержание</a><a class="shell-menu-i" href="/teacher/subs" data-nav="subs" title="Попросить учителя подменить занятие и журнал подмен">Подмены</a>');
   // «Тестовый ученик» (02.12, Кирилл: «нужен код ученика для меня… Что бы я мог заходить и смотреть как всё у ученика выглядит.
   // Пусть код будет 000000»; docs/UX.md §5з45): открывает кабинет тестового ученика в новой вкладке; с телефона войти кодом 000000.
   // Руководителю и владельцу: сервер создаёт для этого отдельную группу (остальным 403)
-  if (role !== 'teacher' && role !== 'manager') {
+  if (!STAFF_ONLY.has(role)) {
     top.querySelector('.shell-menu a[href="/teacher/admin"]').insertAdjacentHTML('beforebegin', '<button type="button" class="shell-menu-i" data-test-student title="Кабинет тестового ученика, чтобы посмотреть платформу глазами ученика. В «Тестовой группе» четверо, коды для входа: 000000, 000001, 000002, 000003">Тестовый ученик</button>');
     top.querySelector('[data-test-student]').addEventListener('click', async () => {
       const tab = window.open('', '_blank'); // вкладку открываем по самому нажатию: после ответа сервера браузер её не откроет
@@ -240,7 +245,7 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   // менеджер: поиск — раздел «Ученики» (одно поле на странице, без повтора сверху)
   if (role === 'manager') top.querySelector('.shell-find').remove();
   else mountFind(top.querySelector('.shell-find'));
-  if (role === 'teacher' || role === 'manager') top.querySelector('a[href="/teacher/admin"]').remove(); // копии базы — только руководителю и владельцу (сервер: 403)
+  if (STAFF_ONLY.has(role)) top.querySelector('a[href="/teacher/admin"]').remove(); // копии базы — только руководителю и владельцу (сервер: 403)
   top.querySelector('[data-logout]').addEventListener('click', async () => {
     try { await fetch('/api/teacher/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* без сети — просто перезагрузим */ }
     location.href = base;

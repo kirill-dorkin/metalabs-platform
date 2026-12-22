@@ -113,7 +113,7 @@ export async function mentor(code, user) {
 // ───────── «Пробный урок» в кабинете: показы и кто пришёл. Учитель — свои показы и имена (связывается CRM);
 // руководитель, владелец и менеджер — все показы с телефонами
 export async function shows(user, now = Date.now()) {
-  const all = user.role !== 'teacher', db = await getDb();
+  const all = user.role !== 'teacher' && user.role !== 'support', db = await getDb();
   const opened = await db.all(`SELECT code, teacher_id, created_at, started_at FROM live_rooms WHERE lesson_id = ? AND group_id IS NULL AND teacher_id IS NOT NULL AND created_at > ?${all ? '' : ' AND teacher_id = ?'} ORDER BY created_at DESC`,
     [LESSON, now - LIST_BACK, ...(all ? [] : [user.id])]);
   const codes = opened.map((r) => r.code);

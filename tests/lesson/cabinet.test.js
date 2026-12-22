@@ -1,7 +1,7 @@
 // Кабинет ученика (23.11, docs/TZ.md часть 2): по личной ссылке — следующий урок, мои уроки (повторить, запись, тест, ДЗ), сдать ДЗ, «Не смогу быть»
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer } from './helpers.js';
+import { startServer, takeTest } from './helpers.js';
 import { getDb } from '../../server/db.js';
 import { hhmm } from '../../server/services/attendance.js';
 
@@ -35,7 +35,7 @@ test('кабинет: следующий урок по плану, пройде�
     assert.ok(l, 'пройденный урок в «Моих уроках»');
     assert.match(l.repeat, /^\/js\/14\/\?live=/, 'повторить — ссылка урока в режиме «сам»');
     assert.deepEqual(l.recording, ['https://www.youtube.com/watch?v=AAAAAAAAAAA']);
-    assert.match(l.test, /^\/quiz\/\?lesson=js\/14&g=/, 'тест — ссылка');
+    assert.match(l.test, /^\/quiz\/\?lesson=js\/14&g=.*&me=1$/, 'тест — ссылка');
     assert.equal(typeof l.homework.total, 'number', 'ДЗ — шаги');
     assert.equal(l.homework.done, 0);
     // «как прошёл урок» приходит этим же ответом: кабинету хватает одного запроса (24.11, docs/UX.md §5щ)
@@ -61,6 +61,9 @@ test('кабинет: сдать ДЗ — автопроверка, попытк
   const { call, server } = await startServer();
   try {
     const { g, token } = await setup(call);
+    // 22.12: домашнее задание — после теста урока на все верные ответы (SPEC.md §7.35)
+    assert.equal((await call('POST', `/api/me/${token}/practice/js/14/homework`, { files: { 'script.js': 'x' } }, { cookie: '' })).status, 403, 'до теста ДЗ не проверяется');
+    await takeTest(call, token, 3);
     const r = await call('POST', `/api/me/${token}/practice/js/14/homework`, { files: { 'script.js': 'console.log(1)', 'index.html': '<script src="script.js"></script>' } }, { cookie: '' });
     assert.equal(r.status, 200, JSON.stringify(r.data));
     assert.ok(Array.isArray(r.data.steps), 'шаги проверки');
@@ -143,7 +146,7 @@ test('кабинет: урок, пройденный до платформы, о
     assert.equal(c.lessons.find((l) => l.lessonId === 'html/03'), undefined, 'своих данных по уроку у ученика нет: урок прошёл до платформы');
     const info = c.blocks.flatMap((b) => b.lessons).find((l) => l.id === 'html/03');
     assert.match(info.path, /^\/html\/03\/\?live=[a-z0-9]{4,12}$/, 'презентация с кодом группы, а не голый адрес урока');
-    assert.match(info.test, /^\/quiz\/\?lesson=html\/03&g=[a-z0-9]{4,12}$/, 'тест урока с кодом группы');
+    assert.match(info.test, /^\/quiz\/\?lesson=html\/03&g=[a-z0-9]{4,12}&me=1$/, 'тест урока с кодом группы (и ключом кабинета: без кода ученика)');
     assert.match(c.blocks.flatMap((b) => b.lessons).find((l) => l.id === 'html/12').path, /\/open\/html\/12$/, 'урок впереди: открыт для самостоятельного просмотра (21.12, все презентации открыты)');
     assert.deepEqual((await call('GET', `/api/me/${token}/practice/html/03`, undefined, { cookie: '' })).data, { parts: {} }, 'ещё ничего не сдано');
     const dir = 'course/html/03/teacher/homework-solution', files = Object.fromEntries(fs.readdirSync(dir).map((f) => [f, fs.readFileSync(`${dir}/${f}`, 'utf8')]));

@@ -11,6 +11,9 @@ let track = store.get('mlq_track') || 'js';
 let chosen = null;
 const G = new URLSearchParams(location.search).get('g') || '';
 let needCode = false, known = ''; // ссылка группы: нужен код ученика / устройство уже привязано (ФИО ученика)
+// &me=1 — тест открыт из кабинета ученика (22.12): ученик уже известен по ключу кабинета на этом устройстве, кода и фамилии не нужно
+const ME = new URLSearchParams(location.search).get('me') === '1' ? store.get('mlp_me') || '' : '';
+let meName = '';
 
 $('#fullName').value = store.get('mlq_name') || '';
 
@@ -81,6 +84,22 @@ function renderMe(group, me) {
   }
 }
 
+// из кабинета: «Это вы — ФИО»; «Не вы?» — обычный вход (код ученика или почта)
+async function fromCabinet(lesson) {
+  let w;
+  try { w = await api('/api/me/' + encodeURIComponent(ME) + '/work/' + lesson.id); } catch { return; } // ключ устарел — обычный вход
+  meName = w.who;
+  $('#rosterBox').classList.remove('hidden');
+  $('#nameField').classList.add('hidden');
+  $('.jn-who').firstChild.textContent = 'Это вы ';
+  $('#roster').innerHTML = `<div class="session-chip"><span>●</span><span><b>${esc(meName)}</b></span><button type="button" id="notMe">Не вы?</button></div>`;
+  $('#notMe').onclick = () => { meName = ''; if (lesson.group?.needCode) renderMe(lesson.group, null); else { $('#rosterBox').classList.add('hidden'); $('#nameField').classList.remove('hidden'); } };
+  const lead = $('.join-hero .lead');
+  if (lead) lead.textContent = w.homework && !w.test.ok
+    ? 'Ответьте верно на все вопросы, и откроется домашнее задание. Ошиблись: посмотрите разбор и пройдите тест ещё раз.'
+    : 'Нажмите «Начать тест» и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на нужные слайды.';
+}
+
 async function load() {
   try {
     lessons = await api('/api/lesson/lessons');
@@ -93,6 +112,7 @@ async function load() {
   }
   if (fromLink) { track = fromLink.track; pick(fromLink, true); }
   if (fromLink?.group?.needCode) renderMe(fromLink.group, fromLink.me);
+  if (ME && fromLink) await fromCabinet(fromLink);
   renderTracks();
   renderList();
 }
@@ -101,11 +121,13 @@ $('#join').addEventListener('submit', async (e) => {
   e.preventDefault();
   showError('');
   if (!chosen) return showError('Выберите урок.');
-  if (needCode && !known && ($('#pin')?.value || '').length !== 6) { $('#pin')?.classList.add('invalid'); return showError('Введите код ученика — 6 цифр.'); }
+  if (!meName && needCode && !known && ($('#pin')?.value || '').length !== 6) { $('#pin')?.classList.add('invalid'); return showError('Введите код ученика — 6 цифр.'); }
   $('#go').disabled = true;
   try {
-    const r = await api('/api/lesson/start', { method: 'POST', body: { lessonId: chosen.id, fullName: $('#fullName').value, device: deviceId(), ...(G ? { g: G } : {}), ...(needCode && !known ? { pin: $('#pin').value } : {}) } });
-    if (!needCode) store.set('mlq_name', $('#fullName').value.trim());
+    const body = meName ? { lessonId: chosen.id, me: ME, device: deviceId() }
+      : { lessonId: chosen.id, fullName: $('#fullName').value, device: deviceId(), ...(G ? { g: G } : {}), ...(needCode && !known ? { pin: $('#pin').value } : {}) };
+    const r = await api('/api/lesson/start', { method: 'POST', body });
+    if (!needCode && !meName) store.set('mlq_name', $('#fullName').value.trim());
     store.set('mlq_token', r.token);
     location.href = '/quiz/test';
   } catch (err) {

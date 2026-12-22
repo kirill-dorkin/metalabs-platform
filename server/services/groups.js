@@ -120,7 +120,7 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
     const all = students.filter((s) => s.group_id === r.id).map((s) => studentView(s, devices[s.id] || 0)).sort(byName);
     const active = all.filter((s) => !s.archived);
     const g = {
-      id: r.id, title: r.title, createdAt: Number(r.created_at), archived: !!Number(r.archived), schedule: scheduleOf(r.schedule), teacherId: r.teacher_id || null,
+      id: r.id, title: r.title, createdAt: Number(r.created_at), archived: !!Number(r.archived), schedule: scheduleOf(r.schedule), teacherId: r.teacher_id || null, supportId: r.support_id || null,
       students: active, count: active.length, roster: active.map((s) => s.fullName), pendingInvites: pending[r.id] || 0,
       ...(withArchived ? { archivedStudents: all.filter((s) => s.archived) } : {}),
     };
@@ -471,6 +471,22 @@ export async function setTeacher(id, teacherId, { onlyTeachers = false } = {}) {
   await db.run('UPDATE study_groups SET teacher_id = ? WHERE id = ?', [teacherId ? String(teacherId) : null, g.id]);
   forgetGroup(g.id);
   return get(g.id);
+}
+// саппорт группы (22.12, SPEC.md §7.35): второй учитель — только сотрудник с ролью «саппорт»; null — саппорта нет
+export async function setSupport(id, supportId) {
+  const g = await get(id);
+  const db = await getDb();
+  if (supportId) {
+    const t = await db.get('SELECT id, role, active FROM staff WHERE id = ?', [String(supportId)]);
+    if (!t || !Number(t.active) || t.role !== 'support') throw new HttpError(400, 'Саппортом группы может быть только сотрудник с ролью «саппорт»', { field: 'supportId' });
+  }
+  await db.run('UPDATE study_groups SET support_id = ? WHERE id = ?', [supportId ? String(supportId) : null, g.id]);
+  forgetGroup(g.id);
+  return get(g.id);
+}
+// группы саппорта: где он стоит саппортом (архивные тоже: их работы ещё можно проверить)
+export async function idsOfSupport(staffId) {
+  return (await (await getDb()).all('SELECT id FROM study_groups WHERE support_id = ?', [String(staffId)])).map((r) => r.id);
 }
 // свои группы учителя и те, что он сегодня подменяет (08.12, server/services/substitutions.js): согласился, и сейчас день занятия
 export async function idsOfTeacher(staffId, now = Date.now()) {

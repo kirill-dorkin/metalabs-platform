@@ -7,6 +7,8 @@
 import { getDb } from '../db.js';
 import * as scope from '../scope.js';
 import * as staff from './staff.js';
+import * as contacts from './contacts.js';
+import { fixedMarks } from './checks.js';
 import { scheduledStart, hhmm, TZ, LESSON_MIN, meetingsEndedSince } from './attendance.js';
 
 export const LATE_MIN = 20; // Кирилл 21.11: опоздание — трансляция урока началась позже начала пары больше чем на 20 минут
@@ -63,7 +65,7 @@ const sched = (v) => { try { const a = JSON.parse(v || '[]'); return Array.isArr
 const line = (x) => `${x.group}, ${date(x.startedAt)}: начало в ${hhmm(x.startedAt)} вместо ${hhmm(x.slot)}`;
 
 async function sync(db, now, user) {
-  if (user && user.role !== 'teacher') await absentSignals(db, now).catch((e) => console.error('absent signals', e.message));
+  if (user && user.role !== 'teacher' && user.role !== 'support') await absentSignals(db, now).catch((e) => console.error('absent signals', e.message));
   // уроки за 2 недели: старше — уже не новость
   const rows = await db.all(`SELECT m.id, m.group_id, m.lesson_id, m.started_at, m.ended_at, m.last_teacher_at, g.title, g.schedule
     FROM class_meetings m JOIN study_groups g ON g.id = m.group_id WHERE m.started_at >= ?`, [now - 14 * DAY]);
@@ -93,7 +95,8 @@ async function visible(db, user) {
     FROM notices n LEFT JOIN notice_reads r ON r.notice_id = n.id AND r.uid = ? LEFT JOIN substitutions s ON s.id = n.sub_id
     WHERE n.to_uid IS NULL OR n.to_uid = ? OR n.to_uid = 'managers' ORDER BY n.at DESC LIMIT 200`, [user.id, user.id]);
   // to_uid 'managers' (21.12, сигналы «не ходит», «не платит») — менеджеру, руководителю и владельцу; учителю нет (люди и деньги у менеджера)
-  const mine = rows.filter((r) => (r.to_uid === 'managers' ? user.role !== 'teacher'
+  // саппорт (22.12) — как учитель: «не ходит» он видит в своём кабинете («Требуют внимания»), а «не платит» — не его
+  const mine = rows.filter((r) => (r.to_uid === 'managers' ? user.role !== 'teacher' && user.role !== 'support'
     : user.role === 'manager' ? r.to_uid === user.id : r.to_uid === user.id || !groupOf(r) || scope.allowed(groupOf(r))));
   const names = mine.some((r) => r.sub_id) ? Object.fromEntries((await staff.list()).map((x) => [x.id, x.name])) : {};
   return mine.map((r) => {
@@ -109,6 +112,15 @@ export async function list(user, now = Date.now()) {
   const db = await getDb();
   await sync(db, now, user);
   const items = await visible(db, user);
+  // «не ходит»: связался ли уже кто-то (саппорт, учитель, менеджер) после этого сигнала — чтобы не звонили дважды (22.12, SPEC.md §7.35)
+  const sid = (x) => (x.kind === 'absent' && /\/students\/([^/?#]+)/.exec(x.href || '')?.[1]) || null;
+  const marks = await contacts.latest([...new Set(items.map(sid).filter(Boolean))], now);
+  for (const x of items) { const c = sid(x) && marks[sid(x)]; if (c && c.at >= x.at) x.contact = c; }
+  // shortcut: смотрим только второй пропуск серии (его номер в id сигнала); исправили первый — сигнал остаётся, пока не нужен номер первого
+  // «не ходит», а потом урок исправили вручную (саппорт проверил: был, отпросился) — сигнал больше не правда: пишем, кто исправил (22.12)
+  const pair = (x) => { const m = x.kind === 'absent' && /^absent:([^:]+):(.+)$/.exec(x.id); return m ? { studentId: m[1], meetingId: m[2] } : null; };
+  const fixed = await fixedMarks(items.map(pair).filter(Boolean));
+  for (const x of items) { const p = pair(x), f = p && fixed[p.studentId + ':' + p.meetingId]; if (f) x.fixed = f; }
   const unread = items.filter((x) => !x.read || x.sub?.canAnswer).length;
   return { unread, items: items.slice(0, 30) };
 }

@@ -69,10 +69,11 @@ export async function lesson(id, base) {
   if (!zips.length) zips = [['joint.zip', 'практика урока'], ['solo.zip', 'дополнительное задание'], ['homework.zip', 'домашнее задание']];
   return {
     id, title: lessonTitle(id), ...coverOf(id), presentation: `${base}/${id}/`, homework,
-    materials: zips.map(([f, what]) => ({ name: f, what, url: `${base}/${id}/materials/${f}` })),
+    // архив домашнего задания на сайте не лежит: ученик получает его в кабинете после теста урока (22.12, SPEC.md §7.35)
+    materials: zips.filter(([f]) => f !== 'homework.zip').map(([f, what]) => ({ name: f, what, url: `${base}/${id}/materials/${f}` })),
     links: [
       { name: 'Тест после урока', url: `${base}/quiz/?lesson=${id}` },
-      { name: 'ТЗ домашки онлайн', url: `${base}/view/?l=${id}&p=homework` },
+      { name: 'Домашнее задание (кабинет ученика)', url: `${base}/me/lesson/${id}` },
       { name: 'Шпаргалка', url: `${base}/${id}/materials/SUMMARY.md` },
     ],
     groupLinks: await groupLinksOf(id, base),

@@ -9,6 +9,10 @@ const PART = ['joint', 'solo', 'homework'].includes(q.get('p')) ? q.get('p') : '
 const LIVE = (q.get('code') || '').replace(/[^\w-]/g, '');
 const FROM_CABINET = q.get('me') === '1'; // открыто из кабинета ученика: попытка записывается за ним по его ссылке
 const KEY = `ml-practice:${LESSON}:${PART}`;
+// файлы задания: домашнее задание на сайте не лежит, его отдаёт сервер (22.12, SPEC.md §7.35) — ученику после теста урока, сотруднику по входу
+const ME = FROM_CABINET ? (() => { try { return localStorage.getItem('mlp_me') || ''; } catch { return ''; } })() : '';
+const FILES = PART !== 'homework' ? `/${LESSON}/materials/${PART}/` : ME ? `/api/me/${encodeURIComponent(ME)}/homework/${LESSON}/` : `/api/teacher/homework/${LESSON}/`;
+const ZIP = PART !== 'homework' ? `/${LESSON}/materials/${PART}.zip` : FILES + 'homework.zip';
 const NAMES = { html: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
 const PARTS = { joint: 'Практика урока', solo: 'Дополнительное задание', homework: 'Домашнее задание' };
 const TEXT = /\.(html?|css|m?js|ts|json|md|txt|svg)$/i;
@@ -32,14 +36,19 @@ async function load() {
   const name = String(set.title || PARTS[PART]).replace(/^(Практика|Дополнительно|Домашнее задание):\s*/i, '');
   $('title').textContent = name.charAt(0).toUpperCase() + name.slice(1);
   document.title = `${$('title').textContent} · ${full}`;
-  $('zip').href = `/${LESSON}/materials/${PART}.zip`;
+  $('zip').href = ZIP;
   const checks = await fetch(`/api/practice/${LESSON}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => ({}));
   const t = checks.parts?.[PART];
   mode = t?.mode || 'none';
   steps = t?.steps || [];
   if (mode === 'git') return fail('Практику Git делают в терминале на своём компьютере: скачайте архив.', true);
   const names = (set.files || []).filter((f) => TEXT.test(f));
-  start = Object.fromEntries(await Promise.all(names.map(async (f) => [f, await fetch(`/${LESSON}/materials/${PART}/${f}`).then((r) => (r.ok ? r.text() : '')).catch(() => '')])));
+  if (PART === 'homework' && names.length) {
+    const r = await fetch(FILES + names[0]).catch(() => null);
+    if (r?.status === 403) return fail('Домашнее задание откроется после теста урока: ответьте верно на все вопросы.');
+    if (r?.status === 401) return fail('Домашнее задание открывается из кабинета ученика.');
+  }
+  start = Object.fromEntries(await Promise.all(names.map(async (f) => [f, await fetch(FILES + f).then((r) => (r.ok ? r.text() : '')).catch(() => '')])));
   let saved = null;
   try { saved = JSON.parse(ls.get(KEY) || 'null'); } catch { saved = null; }
   files = saved?.files && Object.keys(saved.files).length ? saved.files : { ...start };
@@ -148,7 +157,7 @@ function pageDoc(name) {
       if (files[f] === undefined || !/\.m?js$/i.test(f)) return m;
       return `<script${a}src="${/type=["']module["']/i.test(a + b) ? moduleUrl(f) : dataUrl(files[f])}"${b}><\/script>`;
     });
-  const head = `<base href="${location.origin}/${LESSON}/materials/${PART}/${name.includes('/') ? name.slice(0, name.lastIndexOf('/') + 1) : ''}">${HOOK}`;
+  const head = `<base href="${location.origin}${FILES}${name.includes('/') ? name.slice(0, name.lastIndexOf('/') + 1) : ''}">${HOOK}`;
   return /<head\b[^>]*>/i.test(doc) ? doc.replace(/<head\b[^>]*>/i, (m) => m + head) : head + doc;
 }
 function run() {

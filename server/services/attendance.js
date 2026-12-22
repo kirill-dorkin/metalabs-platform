@@ -801,16 +801,20 @@ export async function locate(code, body, ip, now = Date.now()) {
 }
 
 // Ручная отметка — только исключения: ученик в классе без устройства, разбор спорного. status: class | online | absent | excused | auto
-export async function mark(meetingId, { studentId, status, reason }, now = Date.now()) {
+// by — кто ставит (сотрудник из сессии); was — что было у ученика до отметки: по исправлениям видно, где система ошибается (22.12)
+export async function mark(meetingId, { studentId, status, reason }, now = Date.now(), by = null) {
   const db = await getDb();
-  const m = await db.get('SELECT id, group_id FROM class_meetings WHERE id = ?', [String(meetingId)]);
+  const m = await db.get('SELECT * FROM class_meetings WHERE id = ?', [String(meetingId)]);
   if (!m) throw new HttpError(404, 'Занятие не найдено');
   const g = await groups.find(m.group_id);
   if (!g || !g.students.some((x) => x.id === studentId)) throw new HttpError(404, 'Ученика нет в группе');
   if (!['class', 'online', 'absent', 'excused', 'auto'].includes(status)) throw new HttpError(400, 'Неизвестная отметка');
   const why = String(reason || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (status !== 'auto' && why.length < 3) throw new HttpError(400, 'Напишите причину — например: «был в классе, сел телефон»', { field: 'reason' });
-  await db.run('INSERT INTO attendance_marks (meeting_id, student_id, status, reason, at) VALUES (?, ?, ?, ?, ?)', [m.id, studentId, status, why || null, now]);
+  const before = (await meetingsView(db, [m], () => g, now))[0]?.students.find((x) => x.studentId === studentId);
+  const was = before ? (before.status === 'present' ? before.place || 'class' : before.status) + (before.manual ? ':manual' : '') : null;
+  await db.run('INSERT INTO attendance_marks (meeting_id, student_id, status, reason, at, by_uid, by_name, by_role, was) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [m.id, studentId, status, why || null, now, by?.id || null, by?.name || null, by?.role || null, was]);
   return { ok: true };
 }
 

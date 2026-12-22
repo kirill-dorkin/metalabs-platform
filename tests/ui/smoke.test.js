@@ -58,6 +58,7 @@ before(async () => {
   if (!CHROME) return;
   execFileSync('node', [path.join(ROOT, 'scripts', 'build-site.mjs')], { stdio: 'ignore' });
   const { createPlatform } = await import('../../server/app.js');
+  (await import('../../server/services/work.js')).setWorkSince(0); // работы в LMS (22.12): все уроки теста «свои», не зависит от сегодняшней даты
   server = createPlatform({ staticDir: path.join(ROOT, 'dist') }).listen(0);
   await new Promise((ok) => server.once('listening', ok));
   base = 'http://localhost:' + server.address().port;
@@ -1195,7 +1196,7 @@ ui('нужно внимание: причина, «Написать» с пра�
   assert.ok(await waitFor('document.querySelector("#careNoteText")'));
   await evaluate('document.querySelector("#careNoteText").value = "Улетела в Россию"; document.querySelector("#careUntil").value = "7"');
   await tap('.overlay [data-r="1"]');
-  assert.ok(await waitFor('/Отложены: 1/.test(document.querySelector("#careCard")?.innerText || "") && /Никого/.test(document.querySelector("#careCard").innerText)'), 'ушла в «Отложены»');
+  assert.ok(await waitFor('/Отложены: 1/.test(document.querySelector("#careCard")?.innerText || "") && /Никого/.test(document.querySelector("#careCard").innerText)'), 'ушла в «Отложены»: ' + await evaluate('document.querySelector("#careCard")?.innerText'));
   assert.match(await evaluate('document.querySelector("#careCard details").textContent'), /Улетела в Россию/);
   assert.deepEqual(errors(), []);
 });
@@ -2495,9 +2496,9 @@ test('кабинет учителя: свой логин, в меню «Сего
     assert.ok(await waitFor('document.querySelector("#loginForm #login")'), 'в форме входа есть логин');
     await evaluate(`(() => { document.querySelector('#login').value = 'ui-teacher'; document.querySelector('#pw').value = ${JSON.stringify(t.password)}; document.querySelector('#loginForm').requestSubmit(); })()`);
     // 26.11 днём (Кирилл: «В „работа“ только сегодня, в „люди“ группы и ученики, в „курс“ программа и тесты. Больше учителю ничего не нужно»)
-    assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 5'), 'меню учителя: пять пунктов (28.11 — ещё «Пробный», 08.12 — без «Учеников»)');
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Пробный', 'Группы', 'Программа', 'Тесты']);
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav > *")].map((e) => (e.tagName === "SMALL" ? "[" + e.innerText.trim() + "]" : e.dataset.nav)).join(" ")'), '[Работа] home trials [Люди] groups [Курс] program exams', 'разделы: Работа, Люди, Курс');
+    assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 6'), 'меню учителя: шесть пунктов (28.11 — ещё «Пробный», 08.12 — без «Учеников», 22.12 — «Работы»: проверка ДЗ)');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Пробный', 'Работы', 'Группы', 'Программа', 'Тесты']);
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav > *")].map((e) => (e.tagName === "SMALL" ? "[" + e.innerText.trim() + "]" : e.dataset.nav)).join(" ")'), '[Работа] home trials work [Люди] groups [Курс] program exams', 'разделы: Работа, Люди, Курс');
     // «Программа курса»: блоки с уроками; служебных ссылок владельца у учителя нет; урок: обязательные навыки, выбор дополнительных, презентация, запись
     await evaluate(`location.hash = '#/program'`);
     assert.ok(await waitFor('document.querySelectorAll("#tabs .tab").length === 7 && document.querySelectorAll(".pr-row").length > 10'), 'программа блоками');
@@ -2530,6 +2531,43 @@ test('кабинет учителя: свой логин, в меню «Сего
   } finally { cookie = saved; }
   await open('/teacher/?owner#/groups'); // другой адрес: смена одного «#…» страницу не перезагружает, а роль читается при загрузке
   assert.ok(await waitFor('window.MLU?.role === "owner" && document.querySelector("#newGroupBox #newGroup")'), 'владелец заводит группы: «Новая группа» на месте');
+});
+
+// 22.12 (SPEC.md §7.35; Кирилл: «у саппорта что бы отображалось что вот какие студенты были на урооке и он проерял и поддтверждал
+// правильно ли работает система»): кабинет саппорта — «Проверить посещаемость»; «Исправить» с причиной из окна, «Всё верно».
+// Заодно окно подтверждения: до 22.12 оно убиралось раньше, чем прочитана причина, и ручная отметка уходила пустой
+ui('саппорт проверяет посещаемость: ученики урока, «Исправить» с причиной, «Всё верно»; с телефона без прокрутки вбок', async () => {
+  const staff = await import('../../server/services/staff.js');
+  const groups = await import('../../server/services/groups.js');
+  const { getDb } = await import('../../server/db.js');
+  const db = await getDb();
+  const sup = await staff.create({ name: 'Саппорт Проверкин', login: 'ui-support', role: 'support' });
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI посещаемость', students: 'Пропускова Айсулуу\nХодоков Бакыт', position: 'js/14' });
+  await groups.setSupport(g.id, sup.id);
+  const t0 = Date.now() - 2 * 864e5, miss = g.students.find((x) => /Пропускова/.test(x.fullName));
+  await db.run('UPDATE students SET created_at = ? WHERE group_id = ?', [t0 - 30 * 864e5, g.id]);
+  await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at) VALUES (?, ?, ?, ?, ?, ?, ?)', ['ui-chk', 'r-ui-chk', g.id, 'js/14', t0, t0 + 80 * 60_000, t0 + 80 * 60_000]);
+  const saved = cookie;
+  try {
+    await call('POST', '/api/teacher/login', { login: 'ui-support', password: sup.password });
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
+    await open('/teacher/?sup');
+    assert.ok(await waitFor('/Проверить посещаемость · 1/.test(document.querySelector(".ac-card h3")?.textContent || "") && document.querySelector(".ac-lesson[open]")'), 'урок на проверке, раскрыт');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".ac-lesson[open] .ac-row")].map((r) => [r.querySelector(".ac-name").textContent, r.querySelector(".ac-seen .pill").textContent])'),
+      [['Пропускова Айсулуу', 'не был'], ['Ходоков Бакыт', 'не был']], 'каждый ученик — как решила система');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'с телефона без прокрутки вбок');
+    await evaluate('[...document.querySelectorAll("[data-fix]")].find((b) => /Пропускова/.test(b.dataset.name)).click()');
+    assert.ok(await waitFor('document.getElementById("acWhy")'), 'окно «Исправить»');
+    await evaluate('document.querySelector("input[name=acFix][value=class]").click(); document.getElementById("acWhy").value = "была в классе, сел телефон"; [...document.querySelectorAll(".overlay button")].find((b) => b.textContent === "Исправить").click()');
+    assert.ok(await waitFor('/не был → в классе/.test(document.querySelector(".ac-lesson[open]")?.textContent || "")'), 'исправлено: было → стало');
+    assert.equal((await db.get("SELECT reason FROM attendance_marks WHERE meeting_id = 'ui-chk' AND student_id = ?", [miss.id]))?.reason, 'была в классе, сел телефон', 'причина из окна дошла до сервера');
+    await evaluate('document.querySelector(".ac-lesson[open] [data-confirm]").click()');
+    assert.ok(await waitFor('/Все уроки за две недели проверены/.test(document.querySelector(".ac-card")?.textContent || "") && /Проверено: 1/.test(document.querySelector(".ac-card").textContent)'), '«Всё верно» — урок в «Проверено»');
+    assert.deepEqual(errors(), []);
+  } finally {
+    cookie = saved;
+    await cdp('Emulation.clearDeviceMetricsOverride');
+  }
 });
 
 // 23.11 (docs/TZ.md часть 2): кабинет ученика по личной ссылке — следующий шаг, мои уроки с действиями, сдать ДЗ, «Не смогу быть»;
@@ -2661,11 +2699,31 @@ test('кабинет ученика: меню разделов, главная �
     assert.ok(await evaluate('/^\\/js\\/14\\/\\?live=/.test(document.querySelector(".me-lp-acts .action:not(.secondary)").getAttribute("href")) && document.querySelector(".me-lp-acts .action:not(.secondary)").textContent === "Открыть презентацию"'), 'ссылка на презентацию урока — главная кнопка страницы');
     // 02.12 (Кирилл: «чтобы ученик мог спокойно сдать дз… текст плохо читается»; docs/UX.md §5з49): каждая практика одной карточкой:
     // что сделать, что сдано, как сдать (в браузере или архивом с компьютера)
-    assert.ok(await waitFor('document.querySelector("#lpHw .me-job-steps li") && document.querySelectorAll("#lpParts .me-part").length === 2'), 'домашнее задание и задания с урока загрузились');
+    // 22.12 (SPEC.md §7.35; Кирилл: «пусть тестирование будет обязательным и будет открывать доступ к дз»): до теста на все верные
+    // домашнее задание закрыто, вместо него — ссылка на тест из кабинета; самостоятельное с урока сдаётся сразу
+    assert.ok(await waitFor('/Откроется после теста/.test(document.getElementById("lpHw")?.textContent || "") && !document.querySelector("#lpHw .me-job-steps") && document.querySelector("#lpParts [data-part=joint] input[data-send=joint]") && document.querySelectorAll("#lpParts .me-part").length === 2'), 'до теста: ДЗ закрыто, задания с урока на месте');
+    assert.match(await evaluate('document.querySelector("#lpHw a.action").getAttribute("href")'), /^\/quiz\/\?lesson=js\/14&g=[a-z0-9]+&me=1$/, 'из закрытого ДЗ — тест урока, ученик уже известен');
+    assert.equal((await fetch(base + '/api/me/' + link.token + '/homework/js/14/homework.zip')).status, 403, 'архив ДЗ до теста не отдаётся');
+    { // тест урока на все верные — через сервер, как со страницы теста из кабинета
+      const { loadBank, correctSet } = await import('../../engine/lessons.js');
+      const bank = loadBank().byId['js/14'];
+      const s0 = await call('POST', '/api/lesson/start', { lessonId: 'js/14', me: link.token, device: 'ui-cab-dev' });
+      const tk = { 'x-attempt-token': s0.token };
+      for (const q of (await call('GET', '/api/lesson/state', undefined, tk)).questions) {
+        const orig = bank.questions.find((x) => x.id === q.id);
+        await call('PUT', '/api/lesson/answer', { id: q.id, choice: correctSet(orig).map((i) => q.options.indexOf(orig.options[i])) }, tk);
+      }
+      await call('POST', '/api/lesson/finish', {}, tk);
+      assert.equal((await call('GET', '/api/me/' + link.token + '/work/js/14')).test.ok, true, 'тест урока сдан на все верные');
+    }
+    await evaluate('location.hash = "#/path"'); await sleep(300); await evaluate('location.hash = "#/lesson/js/14"'); // без перезагрузки: стройка на главной не начинается заново
+    assert.ok(await waitFor('document.querySelector("#lpHw .me-job-steps li") && document.querySelectorAll("#lpParts .me-part").length === 2'), 'после теста: домашнее задание открылось');
     // на странице урока сами стоят: окно видео, задания для скачивания и описание домашнего задания (тема и шаги)
     assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpHw .me-job-steps li")].length'), 9, 'шаги домашнего задания');
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".me-job-how a")].map((a) => a.getAttribute("href"))'), ['/practice/?l=js/14&p=homework&me=1', '/js/14/materials/homework.zip', '/practice/?l=js/14&p=joint&me=1', '/js/14/materials/joint.zip', '/practice/?l=js/14&p=solo&me=1', '/js/14/materials/solo.zip'], 'у каждой практики: делать в браузере и файлы для компьютера');
-    assert.ok(await evaluate('[...document.querySelectorAll(".me-job")].every((e) => [...e.querySelectorAll(".me-job-how")].every((h) => h.querySelector("input[type=file]"))) && [...document.querySelectorAll(".me-job .me-state")].every((e) => /^(Не сдано|Сделано шагов \\d+ из \\d+|Сдано)$/.test(e.textContent))'), 'у каждой практики состояние и сдача архива');
+    // 22.12: файлы ДЗ — с сервера, только после теста (в выдаче сайта их нет); самостоятельное: скачать, в браузере, сдать архивом или файлами
+    assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpParts a, #lpHw a")].map((a) => a.getAttribute("href"))'), ['/js/14/materials/joint.zip', '/practice/?l=js/14&p=joint&me=1', '/practice/?l=js/14&p=solo&me=1', '/js/14/materials/solo.zip', `/api/me/${link.token}/homework/js/14/homework.zip`, '/practice/?l=js/14&p=homework&me=1'], 'у каждой практики: файлы для компьютера и делать в браузере');
+    assert.ok(await evaluate('["joint", "homework"].every((p) => document.querySelector(`input[data-send=${p}][multiple]`) && document.querySelector(`input[data-send=${p}]:not([multiple])`))'), 'самостоятельное и ДЗ сдаются архивом или файлами');
+    assert.ok(await evaluate('[...document.querySelectorAll(".me-job")].every((e) => [...e.querySelectorAll(".me-job-how")].every((h) => h.querySelector("input[type=file]"))) && [...document.querySelectorAll(".me-part .me-state, .me-job .me-state")].every((e) => /^(Не сдано|Сделано шагов \\d+ из \\d+|Сдано|На проверке|Оценка \\d)$/.test(e.textContent))'), 'у каждой практики состояние и сдача');
     assert.ok(await evaluate('/меню кафе/i.test(document.querySelector(".me-job-title").textContent) && document.querySelector("#lpHw .me-job-text").textContent.length > 10 && document.querySelector(".me-job-steps li").textContent === "Название кафе"'), 'домашнее задание: тема, что сделать, шаги');
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты страницы урока');
     await tap('.me-yt-poster');
@@ -2679,7 +2737,7 @@ test('кабинет ученика: меню разделов, главная �
     await evaluate('location.hash = "#/lesson/html/03"');
     // 02.12 (Кирилл по снимку «Урок открывается по ссылке от преподавателя»): урок без занятия на платформе открывается с кодом группы
     assert.ok(await waitFor('document.getElementById("app").dataset.view === "lesson" && /Контент/.test(document.querySelector(".me-lp h1").textContent) && /^\\/html\\/03\\/\\?live=[a-z0-9]+$/.test(document.querySelector(".me-lp-acts .action:not(.secondary)").getAttribute("href")) && /записи нет/.test(document.querySelector(".me-lp-novid").textContent)'), 'урок без занятия на платформе: презентация с кодом группы; записи нет одной строкой');
-    assert.ok(await waitFor('document.querySelectorAll("#lpHw .me-job-steps li").length >= 1 && document.querySelector("#lpHw input[type=file]")'), 'и у такого урока домашнее задание сдаётся');
+    assert.ok(await waitFor('/Откроется после теста/.test(document.getElementById("lpHw")?.textContent || "") && /lesson=html\\/03/.test(document.querySelector("#lpHw a.action")?.getAttribute("href") || "")'), 'и у такого урока ДЗ откроется после его теста (22.12)');
     await evaluate('history.back()');
     assert.ok(await waitFor(`document.getElementById("app").dataset.view === "path" && ${card}`), 'снова «Путь»');
     // домашнее задание сдают из раздела «Задания»: оттуда → «Путь», урок раскрыт, выбор архива
@@ -2723,7 +2781,10 @@ test('кабинет ученика: меню разделов, главная �
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'с телефона — без прокрутки вбок');
     await evaluate('document.querySelector("#goalForm").requestSubmit()');
     assert.ok(await waitFor('document.querySelector("h1").textContent === "Купить дом родителям" && !document.querySelector("#goalDlg").open && /^Машина: /.test(document.querySelector("#scene svg.house").getAttribute("aria-label"))'), 'цель словами та же, картинка — машина, окно закрыто');
-    // устройство запомнило ссылку
+    // устройство запомнило ссылку. 22.12: тест урока выше сдан на все верные, этап стройки вырос — новый кирпич один раз покажется
+    // при первом входе; при следующем стройка уже не проигрывается
+    await cdp('Page.navigate', { url: base + '/me/' });
+    assert.ok(await waitFor('document.querySelector("#scene svg.house")'));
     await cdp('Page.navigate', { url: base + '/me/' });
     assert.ok(await waitFor('document.querySelector(".me-do") && /Асанова/.test(document.title) && !document.querySelector(".me-user")'), '/me/ без ссылки — тот же кабинет');
     assert.equal(await evaluate('document.querySelector("h1").textContent'), 'Купить дом родителям', 'цель на месте при следующем входе');
@@ -3214,7 +3275,7 @@ test('шаблоны «без кода» и «компилятор»: фокус
   assert.deepEqual(await evaluate('(() => { const s = document.querySelector(".slide.active"); return [s.querySelector(".task-card .caps").textContent, s.querySelectorAll(".task-side .primary").length, !!s.querySelector(".task-extra")]; })()'),
     ['Дополнительно · по желанию', 0, true], 'дополнительное задание: без таймера, «для тех, кто сделал практику урока»');
   await evaluate('location.hash = "#20"');
-  assert.ok(await waitFor('/Практика урока/.test(document.querySelector(".slide.active .task-card .caps")?.textContent || "")'), 'карточка практики урока');
+  assert.ok(await waitFor('/Самостоятельное задание/.test(document.querySelector(".slide.active .task-card .caps")?.textContent || "")'), 'карточка практики урока');
   assert.deepEqual(await evaluate('(() => { const s = document.querySelector(".slide.active"), f = s.querySelector(".task-card .flow").textContent; return [/materials\\//i.test(s.querySelector(".task-card .caps").textContent), /npm start/.test(f), /index\\.html/.test(f), s.querySelectorAll(".task-side .primary").length, !!s.querySelector(".task-links a[download]")]; })()'),
     [false, true, false, 1, true], 'подпись без имени папки, шаги TypeScript, одна яркая кнопка, ссылка на задание рядом с шагами');
   // 26.11 (Кирилл: «пустое место не нравится»): свободное место карточки занимает таймер — сверху и снизу только поля карточки
@@ -3303,7 +3364,7 @@ test('вопросы на широком экране: без кода — ва�
 });
 
 // 27.11 (Кирилл: «ВМЕСТЕ, чтобы была самостоятельной, а САМИ дополнительным заданием»; SPEC.md §7.23): практика урока каждый делает
-// сам — «Практика урока · N минут» и таймер; дополнительное задание без таймера, «для тех, кто сделал практику урока»
+// сам — «Практика урока · N минут» и таймер; дополнительное задание без таймера, «для тех, кто сделал практику урока» 22.12: «Практика урока» называется «Самостоятельное задание», как у Кирилла (SPEC.md §7.35)
 test('практика урока каждый делает сам, дополнительное задание без таймера', { skip: !CHROME && 'нет Chrome' }, async () => {
   await open('/kit/?l=htmlx/16');
   assert.ok(await waitFor('/Слайд 1 из \\d+/.test(document.querySelector(".slide.active")?.getAttribute("aria-label") || "")'));
@@ -3318,9 +3379,9 @@ test('практика урока каждый делает сам, дополн
     }
     return out; })()`);
   // 12.12: первые 5 минут практики у «Печатаем код», остальное у практики урока
-  assert.match(r['Практика урока']?.caps || '', /^Практика урока · 2[5-9] минут/, 'практика урока со всем временем практики без «Печатаем код»');
-  assert.equal(r['Практика урока'].timer, true, 'у практики урока таймер');
-  assert.equal(r['Практика урока'].tag, 'каждый сам');
+  assert.match(r['Самостоятельное задание']?.caps || '', /^Самостоятельное задание · 2[5-9] минут/, 'практика урока со всем временем практики без «Печатаем код»');
+  assert.equal(r['Самостоятельное задание'].timer, true, 'у практики урока таймер');
+  assert.equal(r['Самостоятельное задание'].tag, 'каждый сам');
   assert.equal(r['Дополнительно']?.caps, 'Дополнительно · по желанию');
   assert.equal(r['Дополнительно'].timer, false, 'у дополнительного задания таймера нет');
   assert.match(r['Дополнительно'].extra, /Для тех, кто сделал практику урока/);

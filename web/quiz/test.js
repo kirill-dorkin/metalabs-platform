@@ -153,11 +153,16 @@ function renderReview() {
     </article>`;
   }).join('');
   const again = `<div class="qz-again"><button class="action big" data-retake>Пройти ещё раз</button><a class="action secondary big" href="/quiz/">Другой урок</a></div>`;
+  // тест урока открывает домашнее задание, когда все ответы верные (22.12, SPEC.md §7.35): ученик сразу видит, открыто ли оно
+  const hw = !state.homework ? '' : r.percent >= 100
+    ? `<p class="qz-hw open">Все ответы верные: домашнее задание открыто. <a href="/me/lesson/${esc(state.lessonId)}">Открыть в кабинете →</a></p>`
+    : '<p class="qz-hw">Домашнее задание откроется, когда ответите верно на все вопросы. Посмотрите разбор ниже и пройдите тест ещё раз.</p>';
   $('#app').innerHTML = `<main class="qz-review">
     <header class="qz-score ${grade}">
       <span class="eyebrow">${esc(state.title)} · ${esc(state.name)}</span>
       <div class="qz-big"><b>${r.percent}%</b><span>${r.right} из ${r.total} верно</span></div>
       ${trail}
+      ${hw}
       ${again}
     </header>
     ${repeat}
