@@ -5,7 +5,7 @@
 //   активация: код из CRM (его даёт менеджер) + у нынешнего ученика его старый код из 6 цифр — прогресс переходит в аккаунт;
 //   новый ученик без старого кода ждёт, пока менеджер поставит его в группу (курс знает группа: ТЗ «не открывай курс по одному коду»);
 //   блокировка CRM — вход в кабинет закрыт, прогресс цел.
-// Писем не шлём (почтовый сервис — только с согласия Кирилла): забытый пароль сбрасывает менеджер ссылкой в WhatsApp.
+// С 22.12 письма (mail.js): подтверждение почты и «Забыли пароль?»; пока RESEND_API_KEY не задан, писем нет и сбрасывает менеджер ссылкой в WhatsApp.
 import crypto from 'node:crypto';
 import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
@@ -15,6 +15,7 @@ import * as crmEvents from './crm-events.js';
 import * as enter from './enter.js';
 import { reportLink } from './summary.js';
 import { bindDevice, parseName, fullOf } from './groups.js';
+import * as mail from './mail.js';
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 export const MIN_PASSWORD = 8;
@@ -32,9 +33,48 @@ export async function register({ name, email, password } = {}) {
   if (p.length < MIN_PASSWORD) throw new HttpError(400, `Пароль — не короче ${MIN_PASSWORD} знаков`, { field: 'password' });
   const db = await getDb();
   if (await db.get('SELECT 1 AS x FROM student_accounts WHERE email = ?', [e])) throw new HttpError(409, 'С этой почтой уже есть аккаунт. Войдите или попросите менеджера сбросить пароль.', { field: 'email' });
-  const a = { id: crypto.randomUUID(), token: newToken() };
-  await db.run('INSERT INTO student_accounts (id, email, name, pass_hash, token, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [a.id, e, n, await hash(p), a.token, Date.now(), Date.now()]);
+  const a = { id: crypto.randomUUID(), token: newToken(), verify: mail.on() ? newToken() : null };
+  await db.run('INSERT INTO student_accounts (id, email, name, pass_hash, token, created_at, last_login_at, verify_token) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [a.id, e, n, await hash(p), a.token, Date.now(), Date.now(), a.verify]);
+  if (a.verify) await verifyLetter(db, { id: a.id, email: e, verify_token: a.verify }).catch((x) => console.error('mail', x.message));
   return { a: a.token };
+}
+
+// ───────── Письма (22.12). Не чаще раза в минуту на аккаунт; ответ «Забыли пароль?» одинаковый, есть аккаунт или нет
+const MAIL_GAP = 60_000;
+async function letter(db, r, msg, now = Date.now()) {
+  if (Number(r.mail_at) > now - MAIL_GAP) return false;
+  await db.run('UPDATE student_accounts SET mail_at = ? WHERE id = ?', [now, r.id]);
+  return mail.send({ to: r.email, ...msg });
+}
+const verifyLetter = (db, r) => letter(db, r, { subject: 'MetaLabs: подтвердите почту',
+  text: `Здравствуйте!\n\nВы создали аккаунт MetaLabs. Чтобы подтвердить почту, откройте ссылку:\n${mail.site()}/me/?verify=${r.verify_token}\n\nЕсли это были не вы, просто удалите письмо.` });
+
+export async function resendVerify(a) {
+  const r = await need(a), db = await getDb();
+  if (!r.verify_token) return { ok: true };
+  if (!(await verifyLetter(db, r))) throw new HttpError(429, 'Письмо уже ушло: подождите минуту и проверьте папку «Спам».');
+  return { ok: true };
+}
+export async function confirmEmail({ verify } = {}) {
+  const db = await getDb();
+  const r = typeof verify === 'string' && verify.length >= 20 ? await db.get('SELECT id FROM student_accounts WHERE verify_token = ?', [verify]) : null;
+  if (!r) throw new HttpError(410, 'Ссылка уже использована или устарела. Войдите: если почта не подтверждена, там будет кнопка «Отправить письмо ещё раз».');
+  await db.run('UPDATE student_accounts SET verify_token = NULL WHERE id = ?', [r.id]);
+  return { ok: true };
+}
+export async function forgot({ email } = {}, now = Date.now()) {
+  if (!mail.on()) return { mail: false }; // почта не подключена: пароль сбрасывает менеджер
+  const db = await getDb();
+  const r = await db.get('SELECT id, email, mail_at FROM student_accounts WHERE email = ?', [normEmail(email)]);
+  if (r) {
+    const t = newToken();
+    if (Number(r.mail_at) <= now - MAIL_GAP) {
+      await db.run('UPDATE student_accounts SET reset_token = ?, reset_until = ? WHERE id = ?', [t, now + RESET_MS, r.id]);
+      await letter(db, r, { subject: 'MetaLabs: новый пароль', text: `Здравствуйте!\n\nЧтобы задать новый пароль, откройте ссылку (действует 3 дня):\n${mail.site()}/me/?reset=${t}\n\nЕсли вы не просили, просто удалите письмо: старый пароль работает.` }, now)
+        .catch((x) => console.error('mail', x.message));
+    }
+  }
+  return { mail: true };
 }
 
 export async function login({ email, password } = {}, ip, now = Date.now()) {
@@ -64,6 +104,7 @@ export async function state(a, { device } = {}) {
   if (r.crm_code) await crmEvents.sync().catch((e) => console.error('CRM sync', e.message));
   const crm = r.crm_code ? await crmEvents.codeState(r.crm_code) : null;
   const base = { name: r.name, email: r.email, code: r.crm_code || null };
+  if (r.verify_token) return { ...base, step: 'verify' }; // 22.12: сначала подтвердить почту (только когда письма включены)
   if (!r.crm_code) return { ...base, step: 'code' };
   // в CRM только имя без фамилии (ТЗ: name — «отображаемое имя»): группе и журналу нужны фамилия и имя — один раз спросить
   if (!r.student_id && !parseName(r.name)) return { ...base, step: 'name', crmName: crm?.name || '' };
@@ -159,9 +200,9 @@ export async function resetPassword({ reset, password } = {}, now = Date.now()) 
   if (p.length < MIN_PASSWORD) throw new HttpError(400, `Пароль — не короче ${MIN_PASSWORD} знаков`, { field: 'password' });
   const db = await getDb();
   const r = typeof reset === 'string' && reset.length >= 20 ? await db.get('SELECT id, reset_until FROM student_accounts WHERE reset_token = ?', [reset]) : null;
-  if (!r || Number(r.reset_until) < now) throw new HttpError(410, 'Ссылка устарела. Попросите менеджера прислать новую.');
+  if (!r || Number(r.reset_until) < now) throw new HttpError(410, mail.on() ? 'Ссылка устарела. Нажмите «Забыли пароль?» на странице входа: придёт новая.' : 'Ссылка устарела. Попросите менеджера прислать новую.');
   // новый пароль закрывает входы на всех устройствах: ключ устройства меняется
   const token = newToken();
-  await db.run('UPDATE student_accounts SET pass_hash = ?, token = ?, reset_token = NULL, reset_until = NULL, last_login_at = ? WHERE id = ?', [await hash(p), token, now, r.id]);
+  await db.run('UPDATE student_accounts SET pass_hash = ?, token = ?, reset_token = NULL, reset_until = NULL, verify_token = NULL, last_login_at = ? WHERE id = ?', [await hash(p), token, now, r.id]);
   return { a: token };
 }

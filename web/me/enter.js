@@ -83,8 +83,9 @@ function signIn(box, mode = 'login') {
       ${field('password', 'Пароль', `type="password" maxlength="200" autocomplete="${reg ? 'new-password' : 'current-password'}"`)}
       <button class="action">${reg ? 'Зарегистрироваться' : 'Войти'}</button>
       <p class="en-err" id="enMsg" aria-live="polite"></p>
-      ${reg ? '<p class="me-hint">Пароль — не короче 8 знаков.</p>' : `<p class="me-hint">Забыли пароль? <a class="me-link" href="${waLink('Здравствуйте! Я забыл пароль от кабинета MetaLabs.')}" target="_blank" rel="noopener">Напишите менеджеру</a>: он пришлёт ссылку для нового пароля.</p>`}
+      ${reg ? '<p class="me-hint">Пароль — не короче 8 знаков.</p>' : '<button type="button" class="me-link" id="enForgot">Забыли пароль?</button>'}
     </form>`;
+  if (!reg) document.getElementById('enForgot').onclick = () => forgotForm(box, box.querySelector('[name=email]').value);
   wire(box, async (f) => {
     const body = { email: f.email.value, password: f.password.value };
     const { a } = await post(reg ? '/api/account/register' : '/api/account/login', body);
@@ -123,6 +124,15 @@ async function account(box, given) {
     wire(box, async (f) => account(box, await post('/api/account/activate', { a: ls.get('mlp_acc'), oldCode: f.oldCode.value, device: device() })));
     return;
   }
+  if (s.step === 'verify') { // 22.12: письмо со ссылкой ушло при регистрации
+    title('Подтвердите почту'); sub('');
+    box.innerHTML = `<h2 class="en-q">Мы отправили письмо на ${esc(s.email)}</h2><p class="me-hint">Откройте ссылку из письма, и здесь откроется следующий шаг: код от менеджера. Нет письма за 5 минут: проверьте папку «Спам».</p>
+      <form class="en-form" id="enForm" novalidate><button class="action secondary">Отправить письмо ещё раз</button><p class="en-err" id="enMsg" aria-live="polite"></p></form>
+      <button type="button" class="action" id="enDone">Я подтвердил почту</button>`;
+    wire(box, async () => { await post('/api/account/verify/resend', { a: ls.get('mlp_acc') }); box.querySelector('#enMsg').textContent = 'Письмо отправлено.'; box.querySelector('form button').disabled = false; box.querySelector('form button').textContent = 'Отправить письмо ещё раз'; });
+    box.querySelector('#enDone').onclick = () => account(box);
+    return;
+  }
   if (s.step === 'name') { // в CRM только имя: фамилию дописать один раз (журнал группы — по фамилии)
     title('Вход'); sub('');
     box.innerHTML = `<form class="en-form" id="enForm" novalidate>
@@ -147,7 +157,33 @@ async function account(box, given) {
     </form>`;
   wire(box, async (f) => account(box, await post('/api/account/activate', { a: ls.get('mlp_acc'), code: f.code.value.trim(), oldCode: f.oldCode.value, device: device() })));
 }
-// Новый пароль по ссылке от менеджера (/me/?reset=…)
+// «Забыли пароль?» (22.12): письмо со ссылкой; пока почта не подключена — к менеджеру в WhatsApp
+function forgotForm(box, email = '') {
+  title('Новый пароль'); sub('Пришлём ссылку на почту, с которой вы регистрировались.');
+  box.innerHTML = `<form class="en-form" id="enForm" novalidate>${field('email', 'Почта', 'type="email" maxlength="200" autocomplete="email" autocapitalize="none" spellcheck="false" inputmode="email"')}
+      <button class="action">Прислать ссылку</button><p class="en-err" id="enMsg" aria-live="polite"></p></form>`;
+  box.querySelector('[name=email]').value = email;
+  alt('<button type="button" class="me-link" id="enBack">Вспомнил пароль: войти</button>', () => signIn(box));
+  wire(box, async (f) => {
+    const r = await post('/api/account/forgot', { email: f.email.value });
+    box.innerHTML = r.mail
+      ? `<h2 class="en-q">Проверьте почту</h2><p class="me-hint">Если аккаунт с адресом ${esc(f.email.value.trim())} есть, письмо со ссылкой уже в пути. Нет письма за 5 минут: проверьте папку «Спам».</p>`
+      : `<h2 class="en-q">Напишите менеджеру</h2><p class="me-hint">Он пришлёт ссылку для нового пароля.</p><a class="action" href="${waLink('Здравствуйте! Я забыл пароль от кабинета MetaLabs.')}" target="_blank" rel="noopener">Написать в WhatsApp</a>`;
+  });
+}
+// Подтверждение почты по ссылке из письма (/me/?verify=…)
+async function verifyLink(box, verify) {
+  history.replaceState(null, '', '/me/');
+  try { await post('/api/account/verify', { verify }); } catch (x) {
+    title('Вход'); sub('');
+    box.innerHTML = `<h2 class="en-q">Ссылка не подошла</h2><p class="me-hint">${esc(x.message || 'Нет связи: обновите страницу.')}</p>`;
+    alt('<button type="button" class="me-link" id="enBack">Войти</button>', () => (ls.get('mlp_acc') ? account(box) : signIn(box)));
+    return;
+  }
+  if (ls.get('mlp_acc')) return account(box);
+  signIn(box); sub('Почта подтверждена. Войдите, чтобы продолжить.');
+}
+// Новый пароль по ссылке (/me/?reset=…): из письма или от менеджера
 function resetForm(box, reset) {
   sub('Придумайте новый пароль: не короче 8 знаков.');
   box.innerHTML = `<form class="en-form" id="enForm" novalidate>${field('password', 'Новый пароль', 'type="password" autocomplete="new-password" maxlength="200"')}
@@ -158,8 +194,9 @@ function resetForm(box, reset) {
   });
 }
 async function student(box) {
-  const reset = new URLSearchParams(location.search).get('reset');
+  const q = new URLSearchParams(location.search), reset = q.get('reset');
   if (reset) return resetForm(box, reset);
+  if (q.get('verify')) return verifyLink(box, q.get('verify'));
   if (ls.get('mlp_acc')) return account(box);
   signIn(box);
 }

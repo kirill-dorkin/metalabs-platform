@@ -455,6 +455,9 @@ export function createApi() {
   api.post('/account/state', rateLimit(600), wrap(async (req, res) => res.json(await accounts.state(req.body?.a, { device: req.body?.device }))));
   api.post('/account/activate', dbLimit('acc-act', 60), wrap(async (req, res) => res.json(await accounts.activate(req.body?.a, req.body || {}, clientIp(req)))));
   api.post('/account/reset', dbLimit('acc-reset', 20), wrap(async (req, res) => res.json(await accounts.resetPassword(req.body || {}))));
+  api.post('/account/verify', dbLimit('acc-verify', 30), wrap(async (req, res) => res.json(await accounts.confirmEmail(req.body || {}))));
+  api.post('/account/verify/resend', dbLimit('acc-mail', 20), wrap(async (req, res) => res.json(await accounts.resendVerify(req.body?.a))));
+  api.post('/account/forgot', dbLimit('acc-mail', 20), wrap(async (req, res) => res.json(await accounts.forgot(req.body || {}))));
   // блокировка из CRM закрывает весь кабинет ученика (ТЗ CRM §3: приостановить доступ, прогресс не трогать)
   api.use('/me/:token', wrap(async (req, res, next) => {
     const why = await accounts.blockedByStudentToken(req.params.token);

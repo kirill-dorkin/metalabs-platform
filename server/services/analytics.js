@@ -208,7 +208,8 @@ export async function studentReport(studentId, now = Date.now()) {
     .concat((att.nodata || []).map((x) => ({ id: x.id, nodata: true, startedAt: x.startedAt })))
     .sort((x, y) => y.startedAt - x.startedAt);
   const row = journal.rows.find((x) => x.key === key) || { cells: {}, passed: 0, lessons: 0, avg: null };
-  const lessons = journal.columns.map((c) => ({ id: c.id, title: c.exam ? c.title : program.lessonName(c.id), exam: !!c.exam, cell: row.cells[c.id] || null }));
+  const lessons = journal.columns.filter((c) => !row.due || row.due.includes(c.id)) // уроки до прихода в группу — не его (22.12)
+    .map((c) => ({ id: c.id, title: c.exam ? c.title : program.lessonName(c.id), exam: !!c.exam, cell: row.cells[c.id] || null }));
   const per = att.perStudent[key] || null;
   const out = {
     student: { id: st.id, fullName: st.fullName, mode: st.mode, archived: st.archived, devices: st.devices || 0, phone: st.phone || '', parentPhone: st.parentPhone || '',
