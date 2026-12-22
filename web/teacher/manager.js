@@ -370,12 +370,21 @@ function askDialog(x, teachers, after) {
 // ───────── Группы (22.12, Кирилл: «надо, что бы менеджер имел возможность создания групп и полный контроль»): из CRM группы
 // не приходят, учеников в них ставит менеджер. Здесь только управление: название, учитель, расписание, ученики, архив.
 // Уроки, журнал и место в программе — у учителя в его кабинете
+const SLOT_DAYS = { '135': 'пн, ср, пт', '246': 'вт, чт, сб' };
+const END = { '17:00': '18:30', '19:00': '20:30' };
+const slotId = (sch) => (sch.length === 3 ? sch.map((x) => x.d).join('') + '-' + sch[0].t : '');
 const WEEK = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
-const schedLine = (sch) => (sch.length ? sch.map((x) => WEEK[x.d - 1] + ' ' + x.t).join(', ') : 'расписание не задано');
+const schedLine = (sch) => (!sch.length ? 'расписание не задано' : SLOT_DAYS[slotId(sch).slice(0, 3)] && sch.every((x) => x.t === sch[0].t) ? SLOT_DAYS[slotId(sch).slice(0, 3)] + ', ' + sch[0].t : sch.map((x) => WEEK[x.d - 1] + ' ' + x.t).join(', '));
 const people = (n) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'ученик' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'ученика' : 'учеников');
-const schedFields = (sch = []) => `<div class="gp-days mg-days">${WEEK.map((d, i) => `<label><input type="checkbox" name="d" value="${i + 1}"${sch.some((x) => x.d === i + 1) ? ' checked' : ''}> ${d}</label>`).join('')}</div>
-  <label class="field"><span>Начало пары</span><input class="input" type="time" name="t" value="${esc(sch[0]?.t || '19:00')}"></label>`;
-const schedOf = (f) => [...f.querySelectorAll('[name=d]:checked')].map((c) => ({ d: Number(c.value), t: f.t.value }));
+// 22.12: смена из 4 (пн-ср-пт или вт-чт-сб, 17:00 или 19:00); занятая обеими аудиториями — видна, но не выбирается
+const schedFields = (slots, sch = []) => {
+  const cur = slotId(sch), odd = sch.length && !slots.some((s) => s.id === cur);
+  return `<label class="field"><span>Расписание пар</span><select class="input" name="slot">
+    ${odd ? `<option value="old" selected>${esc(schedLine(sch))} (старое: выберите смену)</option>` : ''}<option value="">Пока без расписания</option>
+    ${slots.map((s) => `<option value="${s.id}"${s.id === cur ? ' selected' : ''}${s.free ? '' : ' disabled'}>${SLOT_DAYS[s.id.slice(0, 3)]}, ${s.t}–${END[s.t]}${s.free ? (s.taken ? ' · свободна 1 аудитория' : '') : ' · обе аудитории заняты'}</option>`).join('')}
+  </select></label>`;
+};
+const schedOf = (f) => { const v = f.slot.value; return v === 'old' ? null : v ? [...v.slice(0, 3)].map((d) => ({ d: Number(d), t: v.slice(4) })) : []; };
 const teacherSelect = (list, cur) => `<option value="">Не назначен</option>` + list.map((t) => `<option value="${esc(t.id)}"${t.id === cur ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
 
 export async function renderGroups(id, { archived = false } = {}) {
@@ -389,7 +398,7 @@ export async function renderGroups(id, { archived = false } = {}) {
         <label class="field"><span>Название</span><input class="input" name="title" maxlength="60" placeholder="Группа 21" required></label>
         <label class="field"><span>С какого урока начинает</span><select class="input" name="position">${lessonOptions('html/01')}</select><small>Новая группа — «HTML&CSS #1».</small></label>
         <label class="field"><span>Учитель</span><select class="input" name="teacher">${teacherSelect(d.teachers, '')}</select></label>
-        ${schedFields()}
+        ${schedFields(d.slots)}
         <label class="field"><span>Ученики (необязательно)</span><textarea class="input" name="students" rows="4" placeholder="Фамилия Имя, по одному в строке"></textarea><small>Можно позже: новых учеников из «Ждут группу» ставят в группу на «Учениках».</small></label>
         <button class="action">Создать группу</button>
       </form></details>
@@ -423,7 +432,7 @@ async function renderGroup(id) {
       <form id="mgTitle" class="mg-inline"><label class="field"><span>Название</span><input class="input" name="title" maxlength="60" value="${esc(g.title)}"></label><button class="action secondary">Сохранить</button></form>
       <label class="field"><span>Учитель группы</span><select class="input" id="mgTeacher">${teacherSelect(g.teachers.some((t) => t.id === g.teacherId) || !g.teacherId ? g.teachers : [...g.teachers, { id: g.teacherId, name: 'сотрудник' }], g.teacherId)}</select><small>Группа у учителя в кабинете сразу после выбора.</small></label>
       <label class="field"><span>Саппорт группы</span><select class="input" id="mgSupport">${teacherSelect(g.supports || [], g.supportId)}</select><small>Второй учитель: проверяет работы и связывается с теми, кто не ходит и не сдаёт домашние задания. Без саппорта это делают учитель и менеджер.</small></label>
-      <form id="mgSched"><b>Расписание пар</b>${schedFields(g.schedule)}<button class="action secondary">Сохранить расписание</button></form>
+      <form id="mgSched">${schedFields(g.slots, g.schedule)}<button class="action secondary">Сохранить расписание</button></form>
       <p class="muted small">Старт группы, кто остался и зарплата учителя — в <a class="me-link" href="#/pay">«Удержании»</a>.</p>
     </section>
     <section class="card"><div class="mg-lesson-h"><b>Ученики</b><span>${g.students.length}</span></div>
@@ -436,7 +445,7 @@ async function renderGroup(id) {
   $('#mgTitle').onsubmit = (e) => { e.preventDefault(); send('', 'PATCH', { title: e.target.title.value }, 'Название сохранено'); };
   $('#mgTeacher').onchange = (e) => send('/teacher', 'PUT', { teacherId: e.target.value || null }, e.target.value ? 'Учитель группы сохранён' : 'Учитель снят с группы');
   $('#mgSupport').onchange = (e) => send('/support', 'PUT', { supportId: e.target.value || null }, e.target.value ? 'Саппорт группы сохранён: группа у него в кабинете' : 'Саппорт снят с группы');
-  $('#mgSched').onsubmit = (e) => { e.preventDefault(); send('/schedule', 'PUT', { schedule: schedOf(e.target) }, 'Расписание сохранено'); };
+  $('#mgSched').onsubmit = (e) => { e.preventDefault(); const sch = schedOf(e.target); if (!sch) return toast('Выберите смену'); send('/schedule', 'PUT', { schedule: sch }, 'Расписание сохранено'); };
   $('#mgAdd').onsubmit = (e) => { e.preventDefault(); if (e.target.students.value.trim()) send('/students', 'POST', { students: e.target.students.value }, 'Ученики добавлены'); };
   // архив вторым нажатием: группа пропадёт у учителя и в списках, ученики и их прогресс остаются
   $('#mgArchive').onclick = (e) => {

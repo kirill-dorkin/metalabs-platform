@@ -2897,10 +2897,11 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     // 22.12, Кирилл: «менеджер имел возможность создания групп и полный контроль»: «Группы» → «Создать группу» с телефона
     await evaluate("location.hash = '#/groups'");
     assert.ok(await waitFor("document.querySelector('#mgNewForm')"), '«Создать группу»');
-    await evaluate(`(() => { document.querySelector('#mgNew').open = true; const f = document.querySelector('#mgNewForm'); f.title.value = 'UI группа менеджера'; f.querySelector('[name=d][value="6"]').checked = true; f.t.value = '11:00'; f.students.value = 'Омурова Жылдыз'; })()`);
+    await evaluate(`(() => { document.querySelector('#mgNew').open = true; const f = document.querySelector('#mgNewForm'); f.title.value = 'UI группа менеджера'; f.slot.value = '246-17:00'; f.students.value = 'Омурова Жылдыз'; })()`);
     await tap('#mgNewForm .action');
     assert.ok(await waitFor("document.querySelector('#mgGroup') && document.querySelector('#mgTitle').title.value === 'UI группа менеджера' && /Омурова Жылдыз/.test(document.querySelector('#mgGroup').innerText)"), 'группа создана, её страница');
-    assert.ok(await evaluate("document.querySelector('#mgSched [name=d][value=\"6\"]').checked"), 'расписание сохранилось');
+    assert.equal(await evaluate("document.querySelector('#mgSched [name=slot]').value"), '246-17:00', 'расписание сохранилось');
+    assert.ok(await evaluate("[...document.querySelectorAll('#mgSched option')].every((o) => !/аудитории заняты/.test(o.textContent) || o.disabled)"), 'занятая смена не выбирается');
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'группа без прокрутки вбок на телефоне');
     // кабинет преподавателя менеджеру закрыт: чужой раздел ведёт на его главную
     await evaluate("location.hash = '#/exams'");
