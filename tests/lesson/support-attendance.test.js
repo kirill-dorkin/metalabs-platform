@@ -17,7 +17,9 @@ test('саппорт: кого система посчитала на уроке
     const sup = await staff.create({ name: 'Саппорт Нурлан', login: 'sa-s', role: 'support' });
     const tch = await staff.create({ name: 'Учитель Азамат', login: 'sa-t', role: 'teacher' });
     await call('POST', '/api/teacher/login', { login: 'sa-m', password: mgr.password });
-    const g = (await call('POST', '/api/manager/groups', { title: 'Проверка 1', position: 'js/14', students: 'Пропускова Айсулуу\nХодоков Бакыт\nНовенькая Алия' })).data;
+    const made = await call('POST', '/api/manager/groups', { title: 'Проверка 1', position: 'js/14', students: 'Пропускова Айсулуу\nХодоков Бакыт\nНовенькая Алия' });
+    assert.equal(made.status, 200, 'группа создана: ' + JSON.stringify(made.data));
+    const g = made.data;
     await call('PUT', `/api/manager/groups/${g.id}/support`, { supportId: sup.id });
     await call('PUT', `/api/manager/groups/${g.id}/teacher`, { teacherId: tch.id });
     const st = await db.all('SELECT id, full_name FROM students WHERE group_id = ?', [g.id]);
