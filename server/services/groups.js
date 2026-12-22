@@ -455,12 +455,13 @@ export const namesAllowed = (group) => !!group && (!group.students.length || gro
 export const publicInfo = (group) => (group ? { title: group.title, needCode: !namesAllowed(group) } : null);
 
 // учитель группы (23.11, docs/TZ.md §1): id сотрудника-учителя или null
-export async function setTeacher(id, teacherId) {
+export async function setTeacher(id, teacherId, { onlyTeachers = false } = {}) {
   const g = await get(id);
   const db = await getDb();
   if (teacherId) {
     const t = await db.get('SELECT id, role, active FROM staff WHERE id = ?', [String(teacherId)]);
     if (!t || !Number(t.active)) throw new HttpError(400, 'Нет такого сотрудника', { field: 'teacherId' });
+    if (onlyTeachers && t.role !== 'teacher') throw new HttpError(400, 'Вести группу может только учитель', { field: 'teacherId' });
   }
   await db.run('UPDATE study_groups SET teacher_id = ? WHERE id = ?', [teacherId ? String(teacherId) : null, g.id]);
   forgetGroup(g.id);

@@ -123,3 +123,38 @@ test('сценарий менеджера: перевод между групп�
     assert.deepEqual(t.signups.map((x) => [x.id, x.phone]), [['c1', undefined]]);
   } finally { if (saved === undefined) delete process.env.CRM_API_KEY; else process.env.CRM_API_KEY = saved; server.close(); }
 });
+
+// 22.12, Кирилл: «надо привязывать учителей к определённым группам и что бы мог менеджер увидеть сколько людей ушло и осталось
+// от этого же зп учителя зависит». Менеджер сам ставит учителя группе (раньше только владелец и руководитель); в «Удержании» —
+// сколько ушло, и зарплата каждого учителя по всем его группам за этот месяц
+test('менеджер привязывает учителя к группе; в удержании видно, сколько ушло, и зарплату учителя по всем его группам', async () => {
+  const { call: owner, server } = await startServer();
+  const base = `http://localhost:${server.address().port}`;
+  const [mgr, teacher] = [client(base), client(base)];
+  try {
+    await owner('POST', '/api/teacher/login', { password: 'secret' });
+    const acc = {};
+    for (const [login, name, role] of [['nur', 'Нур Учитель', 'teacher'], ['aida', 'Аида Учитель', 'teacher'], ['aigerim', 'Айгерим', 'manager']]) acc[login] = (await owner('POST', '/api/teacher/staff', { name, login: login + '-t2', role })).data; // свои логины: база общая с тестом выше
+    await mgr('POST', '/api/teacher/login', { login: 'aigerim-t2', password: acc.aigerim.password });
+    await teacher('POST', '/api/teacher/login', { login: 'nur-t2', password: acc.nur.password });
+    const g1 = (await owner('POST', '/api/teacher/groups', { title: 'Группа 1', students: 'Асанова Алина\nБеков Тимур', position: 'js/14' })).data;
+    const g2 = (await owner('POST', '/api/teacher/groups', { title: 'Группа 2', students: 'Кимов Олег', position: 'js/14' })).data;
+
+    assert.equal((await teacher('PUT', `/api/manager/groups/${g1.id}/teacher`, { teacherId: acc.nur.id })).status, 403, 'учитель сам себе группы не берёт');
+    assert.equal((await mgr('PUT', `/api/manager/groups/${g1.id}/teacher`, { teacherId: acc.aigerim.id })).status, 400, 'вести группу может только учитель');
+    for (const g of [g1, g2]) assert.equal((await mgr('PUT', `/api/manager/groups/${g.id}/teacher`, { teacherId: acc.nur.id })).status, 200);
+    assert.deepEqual((await teacher('GET', '/api/teacher/groups')).data.map((g) => g.title).sort(), ['Группа 1', 'Группа 2'], 'учитель видит свои группы');
+
+    const bek = g1.students.find((s) => s.lastName === 'Беков');
+    await mgr('PATCH', `/api/manager/students/${bek.id}`, { archived: true, leftReason: 'time' });
+    const d = (await mgr('GET', '/api/manager/retention')).data;
+    const r1 = d.groups.find((g) => g.id === g1.id);
+    assert.deepEqual([r1.teacherId, r1.cohort, r1.kept, r1.left], [acc.nur.id, 2, 1, 1], 'сколько осталось и ушло');
+    assert.ok(d.teachers.some((t) => t.id === acc.aida.id) && !d.teachers.some((t) => t.id === acc.aigerim.id), 'выбор — только учителя');
+    const nur = d.byTeacher.find((t) => t.id === acc.nur.id);
+    assert.deepEqual([nur.groups, nur.cohort, nur.kept, nur.left, nur.pay], [2, 3, 2, 1, 2 * PAY.base], 'зарплата учителя — сумма по его группам');
+
+    assert.equal((await mgr('PUT', `/api/manager/groups/${g2.id}/teacher`, { teacherId: null })).status, 200, 'снять учителя');
+    assert.equal((await mgr('GET', '/api/manager/retention')).data.byTeacher.find((t) => t.id === acc.nur.id).groups, 1);
+  } finally { server.close(); }
+});

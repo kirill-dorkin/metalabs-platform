@@ -239,14 +239,23 @@ export async function renderRetention() {
   let d;
   try { d = await api('/api/manager/retention'); } catch (e) { return fail(e); }
   const P = d.pay;
+  // 22.12, Кирилл: «привязывать учителей к определённым группам… от этого же зп учителя зависит»: учитель группы — здесь же
+  const teacherOptions = (g) => {
+    const list = d.teachers.some((t) => t.id === g.teacherId) || !g.teacherId ? d.teachers : [...d.teachers, { id: g.teacherId, name: g.teacher || 'сотрудник' }];
+    return `<option value="">Не назначен</option>` + list.map((t) => `<option value="${esc(t.id)}"${t.id === g.teacherId ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
+  };
+  const pays = d.byTeacher.length ? `<section class="card"><div class="mg-lesson-h"><b>Зарплата учителей за этот месяц</b></div>${d.byTeacher.map((t) => `<div class="mg-row rt-pay">
+      <span class="mg-who"><b class="mg-name">${esc(t.name)}</b><small>${t.groups} ${t.groups === 1 ? 'группа' : t.groups < 5 ? 'группы' : 'групп'} · осталось ${t.kept} из ${t.cohort}, ушли ${t.left}</small></span>
+      <b>${som(t.pay)}</b></div>`).join('')}</section>` : '';
   const card = (g) => {
     const cur = g.months.at(-1);
     const payLine = g.month < P.fromMonth
       ? `Оплата учителя: ${som(P.base)}. С ${P.fromMonth}-го месяца ${som(P.raised)}, если останется больше половины новых учеников.`
       : `Оплата учителя за ${g.month}-й месяц: <b>${som(g.pay)}</b>${cur?.current ? ', если так останется до конца месяца' : ''}.`;
     return `<section class="card rt-card" data-g="${esc(g.id)}">
-      <div class="mg-h"><h2>${esc(g.title)}</h2><span class="muted">${esc([g.teacher, g.month ? g.month + '-й месяц' : ''].filter(Boolean).join(' · '))}</span></div>
-      <p class="rt-big ${g.share === null ? '' : g.share > P.share ? 'ok' : 'bad'}">${g.cohort ? `Осталось ${g.kept} из ${g.cohort} · ${pct(g.share)}` : 'Новых учеников нет'}</p>
+      <div class="mg-h"><h2>${esc(g.title)}</h2><span class="muted">${g.month ? g.month + '-й месяц' : ''}</span></div>
+      <label class="field rt-teacher"><span>Учитель группы</span><select class="input" data-teacher="${esc(g.id)}">${teacherOptions(g)}</select></label>
+      <p class="rt-big ${g.share === null ? '' : g.share > P.share ? 'ok' : 'bad'}">${g.cohort ? `Осталось ${g.kept} из ${g.cohort} · ушли ${g.left} · ${pct(g.share)}` : 'Новых учеников нет'}</p>
       <p>${payLine}</p>
       <p class="muted small">Старт ${esc(short(g.start))}${g.startSource === 'set' ? '' : g.startSource === 'meeting' ? ' (первое занятие на платформе)' : ' (когда завели группу)'} · новые — пришли до ${esc(short(g.firstMonthEnd))}
         <button type="button" class="text-btn" data-start="${esc(g.id)}" data-date="${esc(iso(g.start))}">Изменить старт</button></p>
@@ -262,8 +271,15 @@ export async function renderRetention() {
   };
   app.innerHTML = `<main class="tq-page mg-page" id="mgRetention">
     <p class="muted">Новые ученики — пришли в группу в первый месяц после старта; переведённые из групп, начавших раньше, не считаются. Остался — учится или заморозил (в пользу учителя). Ушёл или переведён в другую группу — не остался. С ${P.fromMonth}-го месяца учитель получает ${som(P.raised)} вместо ${som(P.base)}, пока осталось больше половины.</p>
+    ${pays}
     ${d.groups.map(card).join('') || '<p class="mg-none">Групп пока нет.</p>'}
   </main>`;
+  app.onchange = async (e) => {
+    const s = e.target.closest('[data-teacher]');
+    if (!s) return;
+    s.disabled = true;
+    try { await api('/api/manager/groups/' + s.dataset.teacher + '/teacher', { method: 'PUT', body: { teacherId: s.value || null } }); toast(s.value ? 'Учитель группы сохранён: группа у него в кабинете' : 'Учитель снят с группы'); renderRetention(); } catch (err) { s.disabled = false; toast(err.message); }
+  };
   // «Изменить старт» — поле даты на месте; пусто и «Сохранить» — снова по первому занятию
   app.onclick = (e) => {
     const b = e.target.closest('[data-start]');

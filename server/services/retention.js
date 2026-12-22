@@ -76,7 +76,8 @@ export async function overview(now = Date.now()) {
   const allGroups = await db.all('SELECT id, created_at, started_at FROM study_groups');
   for (const g of allGroups) if (!starts.has(g.id)) starts.set(g.id, await startOf(db, g));
   const moves = await db.all('SELECT student_id, from_group, to_group, from_since, at FROM student_moves ORDER BY at');
-  const names = Object.fromEntries((await staff.list()).map((s) => [s.id, s.name]));
+  const team = await staff.list();
+  const names = Object.fromEntries(team.map((s) => [s.id, s.name]));
   const out = [];
   for (const g of rows) {
     const st = starts.get(g.id);
@@ -99,9 +100,17 @@ export async function overview(now = Date.now()) {
           from: prev ? { group: prev.from_group, start: starts.get(prev.from_group)?.at ?? 0 } : null, leftAt: null, leftReason: '', movedOutAt: Number(m.at) });
       }
     }
-    out.push({ id: g.id, title: g.title, teacher: g.teacher_id ? names[g.teacher_id] || '' : '', startSource: st.source, ...groupRetention(st.at, people, now) });
+    const r = groupRetention(st.at, people, now);
+    out.push({ id: g.id, title: g.title, teacherId: g.teacher_id || null, teacher: g.teacher_id ? names[g.teacher_id] || '' : '', startSource: st.source, ...r, left: r.cohort - r.kept });
   }
-  return { now, pay: PAY, groups: out.sort((a, b) => a.start - b.start) };
+  // 22.12: зарплата учителя — сумма по его группам за текущий месяц; выбор учителя группы — только активные учителя
+  const byTeacher = team.filter((t) => out.some((g) => g.teacherId === t.id)).map((t) => {
+    const mine = out.filter((g) => g.teacherId === t.id);
+    const sum = (k) => mine.reduce((n, g) => n + g[k], 0);
+    return { id: t.id, name: t.name, groups: mine.length, cohort: sum('cohort'), kept: sum('kept'), left: sum('left'), pay: sum('pay') };
+  });
+  const teachers = team.filter((t) => t.role === 'teacher' && t.active).map((t) => ({ id: t.id, name: t.name }));
+  return { now, pay: PAY, groups: out.sort((a, b) => a.start - b.start), byTeacher, teachers };
 }
 
 // Старт группы задаёт менеджер или руководитель (дата ГГГГ-ММ-ДД; пусто — по первому занятию)

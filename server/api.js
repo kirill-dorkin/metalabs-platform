@@ -389,6 +389,8 @@ export function createApi() {
   // 29.11: удержание и оплата учителя, перевод между группами, отчисление с причиной (как «Убрать из группы» у учителя)
   M.get('/retention', wrap(async (req, res) => res.json(await retention.overview())));
   M.put('/groups/:id/start', wrap(async (req, res) => res.json(await retention.setStart(req.params.id, req.body?.date))));
+  // 22.12, Кирилл: «надо привязывать учителей к определённым группам» — менеджер ставит учителя группе сам (из «Удержания»)
+  M.put('/groups/:id/teacher', wrap(async (req, res) => { const g = await groups.setTeacher(req.params.id, req.body?.teacherId || null, { onlyTeachers: true }); res.json({ id: g.id, teacherId: g.teacherId ?? null }); }));
   M.post('/students/:id/move', wrap(async (req, res) => res.json(await merges.moveStudent(req.params.id, req.body?.groupId))));
   M.patch('/students/:id', wrap(async (req, res) => {
     const { archived, leftReason, leftNote } = req.body || {};

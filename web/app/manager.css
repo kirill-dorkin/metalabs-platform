@@ -142,6 +142,8 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .rt-card { display: grid; gap: 10px; }
 .rt-card p { margin: 0; line-height: 1.55; }
 .rt-big { font-size: 18px; font-weight: 700; }
+.rt-teacher { max-width: 320px; }
+.rt-pay { grid-template-columns: minmax(0,1fr) auto; align-items: center; }
 .rt-big.ok { color: var(--good); }
 .rt-big.bad { color: var(--bad); }
 .rt-list { display: grid; gap: 2px; margin-top: 8px; }
