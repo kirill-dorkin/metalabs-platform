@@ -3919,3 +3919,25 @@ ui('презентация: подпись разработчика в меню 
     assert.ok(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'страница не шире экрана');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
 });
+
+// 22.12, проход глазами ученика: на телефоне (375) на слайде «Что мы прошли» ряд кнопок «Тест урока · Делать в браузере ·
+// Домашнее задание · Проверить работу · ТЗ домашки» шёл одной строкой по центру и вылезал за экран с обеих сторон:
+// «Тест урока» обрезан слева, туда не прокрутить и не нажать
+test('телефон: на итоговом слайде урока все кнопки ряда на экране, «Тест урока» можно нажать', { skip: !CHROME && 'нет Chrome' }, async () => {
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
+  try {
+    await open('/html/05/'); // вид тот же, что у ученика по ссылке «сам» из кабинета
+    await cdp('Page.reload');
+    await sleep(600);
+    assert.ok(await waitFor('document.body.classList.contains("m-flow") && document.querySelector(".slide.active")'), 'телефонный вид');
+    for (let i = 0; i < 40 && !(await evaluate('!!document.querySelector(".slide.active .fin-bar .buttons")')); i++) {
+      await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+      await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+      await sleep(120);
+    }
+    assert.ok(await waitFor('document.querySelector(".slide.active .fin-bar .buttons")'), 'итоговый слайд с кнопками');
+    await sleep(400);
+    const out = JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll('.slide.active .fin-bar .buttons > *')].map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent.trim(), l: Math.round(r.left), r: Math.round(r.right) }; }).filter((b) => b.l < 0 || b.r > innerWidth))`));
+    assert.deepEqual(out, [], 'кнопки за краем экрана: ' + JSON.stringify(out));
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+});
