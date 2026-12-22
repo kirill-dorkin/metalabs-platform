@@ -178,7 +178,8 @@ export async function create({ title, students, roster, mode = 'class' }) {
   const t = cleanTitle(title);
   const list = parseList(students ?? roster);
   if (list.length > MAX_STUDENTS) throw new HttpError(400, `В группе не больше ${MAX_STUDENTS} учеников`, { field: 'students' });
-  if (await db.get('SELECT id FROM study_groups WHERE LOWER(title) = LOWER(?) AND archived = 0', [t])) throw new HttpError(409, 'Группа с таким названием уже есть', { field: 'title' });
+  // без учёта регистра в JS: LOWER() в SQLite понимает только латиницу (22.12: «группа 30» проходила рядом с «Группа 30»)
+  if ((await db.all('SELECT title FROM study_groups WHERE archived = 0')).some((r) => r.title.toLowerCase() === t.toLowerCase())) throw new HttpError(409, 'Группа с таким названием уже есть', { field: 'title' });
   const id = uid();
   await db.run('INSERT INTO study_groups (id, title, roster, created_at, archived) VALUES (?, ?, ?, ?, 0)', [id, t, '[]', Date.now()]);
   const taken = new Set();
@@ -219,8 +220,8 @@ export async function testStudent() {
 // title, archived — группа; roster — весь список строками (кого нет в нём — в архив, новых — добавить, формат сохраняется)
 // Расписание группы: [{ d: 1…7 (пн…вс), t: 'ЧЧ:ММ' }] — по нему опоздание и «пары без трансляции» (посещаемость v2)
 const scheduleOf = (v) => { try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
-export async function setSchedule(id, schedule) {
-  const g = await get(id);
+// расписание: список { d: 1–7, t: 'ЧЧ:ММ' } без повторов, по порядку; ошибка — до записи (менеджер проверяет до создания группы)
+export function cleanSchedule(schedule) {
   if (!Array.isArray(schedule)) throw new HttpError(400, 'Расписание — список дней и времени', { field: 'schedule' });
   const clean = [];
   for (const x of schedule) {
@@ -230,7 +231,11 @@ export async function setSchedule(id, schedule) {
     if (!clean.some((y) => y.d === d && y.t === t)) clean.push({ d, t });
   }
   if (clean.length > 14) throw new HttpError(400, 'Слишком много пар в неделю', { field: 'schedule' });
-  clean.sort((a, b) => a.d - b.d || a.t.localeCompare(b.t));
+  return clean.sort((a, b) => a.d - b.d || a.t.localeCompare(b.t));
+}
+export async function setSchedule(id, schedule) {
+  const g = await get(id);
+  const clean = cleanSchedule(schedule);
   const db = await getDb();
   await db.run('UPDATE study_groups SET schedule = ? WHERE id = ?', [JSON.stringify(clean), g.id]);
   forget(g.id);

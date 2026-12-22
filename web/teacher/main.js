@@ -78,6 +78,7 @@ async function routeInner() {
       else if (section === 'students') await (rest[0] ? mgr.renderCard(rest[0]) : mgr.renderPeople(query));
       else if (section === 'pay') await mgr.renderRetention();
       else if (section === 'subs') await mgr.renderSubs();
+      else if (section === 'groups') await mgr.renderGroups(rest[0]);
       else return toHome();
     }
     else if (!section) await home.renderToday(app);

@@ -2789,7 +2789,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.equal(await evaluate('location.pathname'), '/manager/', 'менеджер — на /manager/, а не в кабинете преподавателя');
     assert.ok(await evaluate('[...document.querySelectorAll(".shell nav a")].every((a) => new URL(a.href).pathname.startsWith("/manager/"))'), 'меню — по адресу менеджера');
     assert.equal(await evaluate('new URL(document.querySelector(".shell-brand").href).pathname'), '/manager/');
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Пробный', 'Подмены', 'Удержание', 'Ученики']);
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Пробный', 'Подмены', 'Удержание', 'Группы', 'Ученики']); // 22.12: группы заводит менеджер
     assert.ok(await evaluate('!!document.querySelector("[data-nav=trials][aria-current=page]")'), 'на главной выбран «Пробный урок»');
     // 08.12: у менеджера свой колокольчик (ответы учителей о подмене, /api/manager/notices), а не уведомления преподавателя
     assert.equal(await evaluate('!!document.querySelector(".shell-bell")'), true, 'колокольчик менеджера');
@@ -2825,7 +2825,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.ok(await waitFor("document.querySelector('#mgOut')"), 'вернули');
     // шрифты кабинета — и на страницах менеджера (docs/UX.md §5з, §5ш): размеры из шкалы, 700 — только заголовки; одна яркая кнопка на экране
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: карточка ученика у менеджера');
-    for (const [page, id] of [['#/', 'trialPage'], ['#/trials', 'trialPage'], ['#/pay', 'mgRetention'], ['#/students', 'mgPeople']]) {
+    for (const [page, id] of [['#/', 'trialPage'], ['#/trials', 'trialPage'], ['#/pay', 'mgRetention'], ['#/groups', 'mgGroups'], ['#/students', 'mgPeople']]) {
       await evaluate(`location.hash = '${page}'`);
       assert.ok(await waitFor(`document.getElementById('${id}') && !document.body.classList.contains('routing')`, 12000), page);
       await evaluate('document.querySelector("main")?.classList.remove("page-in")');
@@ -2833,8 +2833,16 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
       assert.ok(await evaluate("[...document.querySelectorAll('#app .btn.main')].filter((b) => b.checkVisibility()).length <= 1"), 'одна яркая кнопка на ' + page);
       assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'без прокрутки вбок на ' + page);
     }
-    // кабинет преподавателя менеджеру закрыт: чужой раздел ведёт на его главную
+    // 22.12, Кирилл: «менеджер имел возможность создания групп и полный контроль»: «Группы» → «Создать группу» с телефона
     await evaluate("location.hash = '#/groups'");
+    assert.ok(await waitFor("document.querySelector('#mgNewForm')"), '«Создать группу»');
+    await evaluate(`(() => { document.querySelector('#mgNew').open = true; const f = document.querySelector('#mgNewForm'); f.title.value = 'UI группа менеджера'; f.querySelector('[name=d][value="6"]').checked = true; f.t.value = '11:00'; f.students.value = 'Омурова Жылдыз'; })()`);
+    await tap('#mgNewForm .action');
+    assert.ok(await waitFor("document.querySelector('#mgGroup') && document.querySelector('#mgTitle').title.value === 'UI группа менеджера' && /Омурова Жылдыз/.test(document.querySelector('#mgGroup').innerText)"), 'группа создана, её страница');
+    assert.ok(await evaluate("document.querySelector('#mgSched [name=d][value=\"6\"]').checked"), 'расписание сохранилось');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'группа без прокрутки вбок на телефоне');
+    // кабинет преподавателя менеджеру закрыт: чужой раздел ведёт на его главную
+    await evaluate("location.hash = '#/exams'");
     assert.ok(await waitFor("location.pathname === '/manager/' && document.querySelector('#trialShows')"), 'чужой раздел — на главную менеджера');
     assert.deepEqual(errors(), []);
   } finally {

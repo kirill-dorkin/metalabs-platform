@@ -152,3 +152,14 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .rt-start { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; } .rt-start .input { width: auto; }
 .tr-sum { margin: 0; padding: 0 16px 4px; font: 500 14px var(--font); color: var(--text); }
 #trialShows .mg-lesson-h b { flex: 0 1 auto; min-width: 0; } #trialShows .mg-lesson-h .pill { flex: none; } /* «пришли N» видно целиком; длинное имя учителя обрезается */
+
+/* 22.12: «Группы» у менеджера */
+.mg-days { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.mg-days label { display: inline-flex; align-items: center; gap: 6px; font: 500 15px var(--font); }
+.mg-inline { display: flex; gap: 12px; align-items: end; }
+.mg-inline .field { flex: 1; }
+#mgSched { display: grid; gap: 12px; }
+a.mg-grow { color: inherit; text-decoration: none; grid-template-columns: minmax(0, 1fr); }
+a.mg-grow:hover .mg-name { text-decoration: underline; }
+#mgGroup > .text-btn, #mgArchive { justify-self: start; }
+@media (max-width: 600px) { .mg-inline { flex-direction: column; align-items: stretch; } }

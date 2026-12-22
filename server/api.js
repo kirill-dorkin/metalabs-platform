@@ -366,6 +366,8 @@ export function createApi() {
 
   // ───────── Менеджер (23.11): поиск ученика и его карточка; «Пробный урок» — кто пришёл на показы (28.11: записывает CRM, docs/UX.md §5з22)
   const M = express.Router();
+  const mgrGroup = (g) => ({ id: g.id, title: g.title, teacherId: g.teacherId || null, schedule: g.schedule || [], count: g.count, archived: !!g.archived });
+  const mgrTeachers = async () => (await staff.list()).filter((t) => t.role === 'teacher' && t.active).map((t) => ({ id: t.id, name: t.name }));
   M.use(requireStaff, requireRole('manager', 'head', 'owner'));
   M.get('/trials', wrap(async (req, res) => res.json(await trials.shows(req.user))));
   M.get('/people', wrap(async (req, res) => res.json(await manager.people())));
@@ -390,6 +392,24 @@ export function createApi() {
   M.get('/retention', wrap(async (req, res) => res.json(await retention.overview())));
   M.put('/groups/:id/start', wrap(async (req, res) => res.json(await retention.setStart(req.params.id, req.body?.date))));
   // 22.12, Кирилл: «надо привязывать учителей к определённым группам» — менеджер ставит учителя группе сам (из «Удержания»)
+  // 22.12, Кирилл: «менеджер имел возможность создания групп и полный контроль»: группы из CRM не приходят, учеников в них ставит менеджер.
+  // Только управление (название, учитель, расписание, ученики, архив); уроки, журнал и программа — у учителя в кабинете
+  M.get('/groups', wrap(async (req, res) => res.json({ groups: (await groups.list({ archived: req.query.archived === '1' })).map(mgrGroup), teachers: await mgrTeachers() })));
+  M.get('/groups/:id', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ ...mgrGroup(g), students: g.students.map((x) => ({ id: x.id, fullName: x.fullName, mode: x.mode })), teachers: await mgrTeachers() }); }));
+  M.post('/groups', wrap(async (req, res) => {
+    const b = req.body || {};
+    if (!program.isLesson(b.position)) throw new HttpError(400, 'Выберите урок, с которого группа начинает', { field: 'position' });
+    if (b.schedule) groups.cleanSchedule(b.schedule); // расписание с ошибкой — отказ до того, как группа появится
+    const g = await groups.create({ title: b.title, students: b.students || '' });
+    await program.setPosition(g.id, b.position);
+    if (b.teacherId) await groups.setTeacher(g.id, b.teacherId, { onlyTeachers: true });
+    if (b.schedule) await groups.setSchedule(g.id, b.schedule);
+    await exam.syncGroupRoster(await groups.get(g.id));
+    res.json(mgrGroup(await groups.get(g.id)));
+  }));
+  M.patch('/groups/:id', wrap(async (req, res) => res.json(mgrGroup(await groups.update(req.params.id, { title: req.body?.title, archived: req.body?.archived })))));
+  M.put('/groups/:id/schedule', wrap(async (req, res) => res.json(mgrGroup(await groups.setSchedule(req.params.id, req.body?.schedule)))));
+  M.post('/groups/:id/students', wrap(async (req, res) => { const g = await groups.addStudents(req.params.id, { students: req.body?.students, mode: req.body?.mode === 'online' ? 'online' : 'class' }); await exam.syncGroupRoster(g); res.json(mgrGroup(g)); }));
   M.put('/groups/:id/teacher', wrap(async (req, res) => { const g = await groups.setTeacher(req.params.id, req.body?.teacherId || null, { onlyTeachers: true }); res.json({ id: g.id, teacherId: g.teacherId ?? null }); }));
   M.post('/students/:id/move', wrap(async (req, res) => res.json(await merges.moveStudent(req.params.id, req.body?.groupId))));
   M.patch('/students/:id', wrap(async (req, res) => {

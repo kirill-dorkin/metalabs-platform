@@ -197,7 +197,7 @@ function examLive(el) {
 // учителю точно»): входы и роли заводят редко, это служебное, как резервные копии, а не ежедневная работа (docs/UX.md §5з10)
 // 28.11: «Пробный урок» — у всех, кто ведёт (Кирилл: «надо, чтобы была возможность провести пробный урок»), рядом с «Сегодня»: это работа;
 // у менеджера — главная (кто пришёл) и «Ученики»
-const ROLE_NAV = { teacher: ['home', 'trials', 'groups', 'program', 'exams'], manager: ['trials', 'subs', 'pay', 'students'] };
+const ROLE_NAV = { teacher: ['home', 'trials', 'groups', 'program', 'exams'], manager: ['trials', 'subs', 'pay', 'groups', 'students'] }; // 22.12: группы заводит менеджер (из CRM они не приходят)
 export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
   const base = role === 'manager' ? '/manager/' : '/teacher/'; // 24.11: у менеджера свой адрес
   const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS.filter((x) => !['staff', 'pay', 'subs', 'students'].includes(x[0]))).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);

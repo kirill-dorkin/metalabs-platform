@@ -9,6 +9,7 @@ import { findStudents } from '/app/find-student.js';
 import { formatPhone, LEAVE } from '/app/validate.js';
 import { leaveStudent, askWhy, whyHtml } from '/app/leave.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
+import { lessonOptions } from './program.js';
 if (!document.getElementById('smCss')) { const st = document.createElement('style'); st.id = 'smCss'; st.textContent = SM_CSS; document.head.append(st); }
 
 // Полный расклад успеваемости (21.12, server/services/manager.js progressOf): строка на вид работы — цифра и что за ней
@@ -360,3 +361,82 @@ function askDialog(x, teachers, after) {
     } catch (er) { btn.disabled = false; const el = wrap.querySelector('#sbErr'); el.textContent = er.message; el.classList.add('show'); }
   };
 }
+
+// ───────── Группы (22.12, Кирилл: «надо, что бы менеджер имел возможность создания групп и полный контроль»): из CRM группы
+// не приходят, учеников в них ставит менеджер. Здесь только управление: название, учитель, расписание, ученики, архив.
+// Уроки, журнал и место в программе — у учителя в его кабинете
+const WEEK = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
+const schedLine = (sch) => (sch.length ? sch.map((x) => WEEK[x.d - 1] + ' ' + x.t).join(', ') : 'расписание не задано');
+const people = (n) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'ученик' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'ученика' : 'учеников');
+const schedFields = (sch = []) => `<div class="gp-days mg-days">${WEEK.map((d, i) => `<label><input type="checkbox" name="d" value="${i + 1}"${sch.some((x) => x.d === i + 1) ? ' checked' : ''}> ${d}</label>`).join('')}</div>
+  <label class="field"><span>Начало пары</span><input class="input" type="time" name="t" value="${esc(sch[0]?.t || '19:00')}"></label>`;
+const schedOf = (f) => [...f.querySelectorAll('[name=d]:checked')].map((c) => ({ d: Number(c.value), t: f.t.value }));
+const teacherSelect = (list, cur) => `<option value="">Не назначен</option>` + list.map((t) => `<option value="${esc(t.id)}"${t.id === cur ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
+
+export async function renderGroups(id, { archived = false } = {}) {
+  if (id) return renderGroup(id);
+  let d;
+  try { d = await api('/api/manager/groups' + (archived ? '?archived=1' : '')); } catch (e) { return fail(e); }
+  const name = (tid) => d.teachers.find((t) => t.id === tid)?.name || (tid ? 'сотрудник' : 'учитель не назначен');
+  app.innerHTML = `<main class="tq-page mg-page" id="mgGroups">
+    <details class="card lp-more" id="mgNew"${d.groups.length ? '' : ' open'}><summary><b>Создать группу</b></summary>
+      <form class="mg-form" id="mgNewForm" novalidate>
+        <label class="field"><span>Название</span><input class="input" name="title" maxlength="60" placeholder="Группа 21" required></label>
+        <label class="field"><span>С какого урока начинает</span><select class="input" name="position">${lessonOptions('html/01')}</select><small>Новая группа — «HTML&CSS #1».</small></label>
+        <label class="field"><span>Учитель</span><select class="input" name="teacher">${teacherSelect(d.teachers, '')}</select></label>
+        ${schedFields()}
+        <label class="field"><span>Ученики (необязательно)</span><textarea class="input" name="students" rows="4" placeholder="Фамилия Имя, по одному в строке"></textarea><small>Можно позже: новых учеников из «Ждут группу» ставят в группу на «Учениках».</small></label>
+        <button class="action">Создать группу</button>
+      </form></details>
+    <section class="card"><div class="mg-lesson-h"><b>Группы</b><span>${d.groups.length}</span></div>
+      ${d.groups.map((g) => `<a class="mg-row mg-grow" href="#/groups/${esc(g.id)}"><span class="mg-who"><b class="mg-name">${esc(g.title)}</b><small>${esc([g.archived ? 'в архиве' : '', name(g.teacherId), schedLine(g.schedule), people(g.count)].filter(Boolean).join(' · '))}</small></span></a>`).join('') || '<p class="mg-none">Групп пока нет.</p>'}
+    </section>
+    <button type="button" class="text-btn" id="mgArch">${archived ? 'Скрыть группы в архиве' : 'Показать группы в архиве'}</button>
+  </main>`;
+  $('#mgArch').onclick = () => renderGroups('', { archived: !archived });
+  $('#mgNewForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target, b = f.querySelector('button');
+    if (!f.title.value.trim()) return toast('Впишите название группы');
+    b.disabled = true;
+    const sch = schedOf(f);
+    try {
+      const g = await api('/api/manager/groups', { method: 'POST', body: { title: f.title.value, position: f.position.value, teacherId: f.teacher.value || null, schedule: sch.length ? sch : undefined, students: f.students.value } });
+      toast('Группа создана' + (f.teacher.value ? ': она уже у учителя в кабинете' : ''));
+      location.hash = '#/groups/' + g.id;
+    } catch (x) { b.disabled = false; toast(x.message); }
+  };
+}
+
+async function renderGroup(id) {
+  let g;
+  try { g = await api('/api/manager/groups/' + encodeURIComponent(id)); } catch (e) { return fail(e); }
+  const again = () => renderGroup(id);
+  app.innerHTML = `<main class="tq-page mg-page" id="mgGroup">
+    <a class="text-btn" href="#/groups">← Все группы</a>
+    <section class="card mg-form">
+      <form id="mgTitle" class="mg-inline"><label class="field"><span>Название</span><input class="input" name="title" maxlength="60" value="${esc(g.title)}"></label><button class="action secondary">Сохранить</button></form>
+      <label class="field"><span>Учитель группы</span><select class="input" id="mgTeacher">${teacherSelect(g.teachers.some((t) => t.id === g.teacherId) || !g.teacherId ? g.teachers : [...g.teachers, { id: g.teacherId, name: 'сотрудник' }], g.teacherId)}</select><small>Группа у учителя в кабинете сразу после выбора.</small></label>
+      <form id="mgSched"><b>Расписание пар</b>${schedFields(g.schedule)}<button class="action secondary">Сохранить расписание</button></form>
+      <p class="muted small">Старт группы, кто остался и зарплата учителя — в <a class="me-link" href="#/pay">«Удержании»</a>.</p>
+    </section>
+    <section class="card"><div class="mg-lesson-h"><b>Ученики</b><span>${g.students.length}</span></div>
+      ${g.students.map((s) => `<a class="mg-row mg-grow" href="#/students/${esc(s.id)}"><span class="mg-who"><b class="mg-name">${esc(s.fullName)}</b><small>${s.mode === 'online' ? 'онлайн' : 'очно'} · перевести или отчислить — в карточке</small></span></a>`).join('') || '<p class="mg-none">Учеников пока нет.</p>'}
+      <form id="mgAdd" class="mg-form"><label class="field"><span>Добавить учеников</span><textarea class="input" name="students" rows="3" placeholder="Фамилия Имя, по одному в строке"></textarea></label><button class="action secondary">Добавить</button></form>
+    </section>
+    <button type="button" class="text-btn" id="mgArchive">${g.archived ? 'Вернуть группу из архива' : 'Отправить группу в архив'}</button>
+  </main>`;
+  const send = async (path, method, body, ok) => { try { await api('/api/manager/groups/' + g.id + path, { method, body }); toast(ok); again(); } catch (x) { toast(x.message); } };
+  $('#mgTitle').onsubmit = (e) => { e.preventDefault(); send('', 'PATCH', { title: e.target.title.value }, 'Название сохранено'); };
+  $('#mgTeacher').onchange = (e) => send('/teacher', 'PUT', { teacherId: e.target.value || null }, e.target.value ? 'Учитель группы сохранён' : 'Учитель снят с группы');
+  $('#mgSched').onsubmit = (e) => { e.preventDefault(); send('/schedule', 'PUT', { schedule: schedOf(e.target) }, 'Расписание сохранено'); };
+  $('#mgAdd').onsubmit = (e) => { e.preventDefault(); if (e.target.students.value.trim()) send('/students', 'POST', { students: e.target.students.value }, 'Ученики добавлены'); };
+  // архив вторым нажатием: группа пропадёт у учителя и в списках, ученики и их прогресс остаются
+  $('#mgArchive').onclick = (e) => {
+    if (g.archived) return send('', 'PATCH', { archived: false }, 'Группа снова учится');
+    if (e.target.dataset.sure) return send('', 'PATCH', { archived: true }, 'Группа в архиве').then(() => { location.hash = '#/groups'; });
+    e.target.dataset.sure = '1';
+    e.target.textContent = 'Да, в архив: группа пропадёт у учителя, прогресс учеников сохранится';
+  };
+}
+
