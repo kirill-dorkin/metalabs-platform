@@ -197,11 +197,11 @@
 | GET `/students/:id` | `manager.card(id)` | карточка ученика |
 | GET `/retention` | `retention.overview()` | удержание и оплата учителя |
 | PUT `/groups/:id/start` | `retention.setStart(id, date)` | дата старта группы |
-| GET `/groups` | `groups.list` | группы для «Групп» менеджера (22.12): название, учитель, расписание, число учеников; `?archived=1` вместе с архивными; плюс `teachers` для выбора |
-| GET `/groups/:id` | `groups.get` | группа: то же и ученики (ФИО, формат) |
-| POST `/groups` | `groups.create`, `program.setPosition`, `groups.setTeacher`, `groups.setSchedule` | создать группу: название, урок начала (`position`, обязателен), учитель, расписание (проверяется до создания, `groups.cleanSchedule`), ученики списком |
+| GET `/groups` | `groups.list` | группы для «Групп» менеджера (22.12): название, учитель, расписание, число учеников; `?archived=1` вместе с архивными; плюс `teachers` для выбора и `slots` (4 смены, сколько аудиторий занято, `groups.slots`) |
+| GET `/groups/:id` | `groups.get` | группа: то же и ученики (ФИО, формат); `slots` без этой группы |
+| POST `/groups` | `groups.create`, `program.setPosition`, `groups.setTeacher`, `groups.setSchedule` | создать группу: название, урок начала (`position`, обязателен), учитель, расписание (до создания проверяется, что это свободная смена: `groups.checkSlot`, 400 или 409), ученики списком |
 | PATCH `/groups/:id` | `groups.update` | название и архив (`archived`) |
-| PUT `/groups/:id/schedule` | `groups.setSchedule` | расписание пар |
+| PUT `/groups/:id/schedule` | `groups.checkSlot`, `groups.setSchedule` | расписание пар: только свободная смена или пусто |
 | POST `/groups/:id/students` | `groups.addStudents`, `exam.syncGroupRoster` | добавить учеников списком |
 | PUT `/groups/:id/teacher` | `groups.setTeacher(id, teacherId, { onlyTeachers: true })` | учитель группы (22.12); поставить можно только сотрудника с ролью «учитель», `null` снимает |
 | POST `/students/:id/move` | `merges.moveStudent(id, groupId)` | перевести в другую группу |

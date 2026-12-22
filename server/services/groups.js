@@ -233,6 +233,26 @@ export function cleanSchedule(schedule) {
   if (clean.length > 14) throw new HttpError(400, 'Слишком много пар в неделю', { field: 'schedule' });
   return clean.sort((a, b) => a.d - b.d || a.t.localeCompare(b.t));
 }
+// 22.12, Кирилл: «У нас только 2 аудитории. И дни только либо пн-ср-пт или вт-чт-сб. Время тоже только либо 17:00-18:30 либо
+// 19:00-20:30». Менеджер выбирает одну из 4 смен, где свободна хотя бы одна аудитория; учитель у себя расписание задаёт свободно
+export const ROOMS = 2;
+export const SLOTS = ['135', '246'].flatMap((days) => ['17:00', '19:00'].map((t) => ({ id: days + '-' + t, days: [...days].map(Number), t })));
+const slotOf = (sch) => SLOTS.find((s) => sch.length === 3 && s.days.every((d, i) => sch[i]?.d === d && sch[i].t === s.t)) || null;
+// смены и сколько аудиторий занято; группа exceptId (та, что меняет время) себя не считает; группы в архиве аудиторию не занимают
+export async function slots(exceptId = '') {
+  const db = await getDb();
+  const busy = (await db.all('SELECT id, schedule, archived FROM study_groups')).filter((r) => !Number(r.archived) && r.id !== exceptId).map((r) => slotOf(scheduleOf(r.schedule))?.id);
+  return SLOTS.map((s) => { const taken = busy.filter((id) => id === s.id).length; return { ...s, taken, free: taken < ROOMS }; });
+}
+// проверка менеджера до записи: пусто (расписание не задано) или свободная смена
+export async function checkSlot(schedule, exceptId = '') {
+  const clean = cleanSchedule(schedule);
+  if (!clean.length) return clean;
+  const s = slotOf(clean);
+  if (!s) throw new HttpError(400, 'Пары только пн, ср, пт или вт, чт, сб, начало в 17:00 или 19:00', { field: 'schedule' });
+  if (!(await slots(exceptId)).find((x) => x.id === s.id).free) throw new HttpError(409, 'В это время обе аудитории заняты: выберите другое', { field: 'schedule' });
+  return clean;
+}
 export async function setSchedule(id, schedule) {
   const g = await get(id);
   const clean = cleanSchedule(schedule);
