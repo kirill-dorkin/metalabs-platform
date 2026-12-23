@@ -5,7 +5,8 @@
    доступ напарнику, новая задача от свежего main, ревью Pull Request по строкам, README и защита. Одна пара на весь урок:
    Аида (капитан, главная и контакты) и Тимур (напарник, услуги); команды проверены во временном репозитории.
    «Без кода»: доклад на двоих (свои главы, общее оформление, проверка напарника). Свой вид «проект по шагам» оставлен
-   необязательным слайдом. Задания практики и домашнее задание прежние. */
+   необязательным слайдом. Задания практики и домашнее задание прежние.
+   24.12: в практике роли как в уроке: капитан делает главную (feature/home), напарник услуги (feature/services, services.html). */
 (() => {
   const ALL = ['Репозиторий на двоих', 'Общая шапка на 3 страницах', 'Главная', 'Услуги: адаптивная сетка', 'Контакты: форма', 'Два PR с ревью', 'Сайт на GitHub Pages', 'README: кто что делал'];
   const P = [
@@ -22,7 +23,7 @@
   window.LESSON = {
     track: 'git', n: 4, title: 'Проект в паре', standard: 2,
     materials: {
-      joint: { title: 'Практика: старт проекта в паре', files: ['TASK.md', 'index.html', 'contacts.html', 'style.css'] },
+      joint: { title: 'Практика: старт проекта в паре', files: ['TASK.md', 'index.html', 'services.html', 'style.css'] },
       solo: { title: 'Дополнительно: ревью страницы напарника', files: ['contacts.html'] },
       homework: { title: 'Домашнее задание: сайт команды', files: ['index.html'] },
     },
@@ -230,11 +231,11 @@
 
     practice: {
       joint: {
-        title: 'Старт проекта в паре', files: 'TASK.md · index.html · contacts.html · style.css', flow: FLOW, tip: 'Работаем вдвоём. Капитан — у кого архив, напарник получает проект через GitHub.',
+        title: 'Старт проекта в паре', files: 'TASK.md · index.html · services.html · style.css', flow: FLOW, tip: 'Работаем вдвоём. Капитан — у кого архив, напарник получает проект через GitHub.',
         tasks: [
           ['Капитан: репозиторий', 'push · Collaborators', 'урок Git #2'],
           ['Напарник: клон', 'git clone', 'урок Git #2'],
-          ['Свои ветки', 'feature/home · feature/contacts', 'урок Git #3'],
+          ['Свои ветки', 'feature/home · feature/services', 'урок Git #3'],
           ['PR и ревью', 'Approve · Merge', 'НОВОЕ: ревью напарника'],
           ['Свежий main', 'switch main · pull', 'урок Git #3'],
           ['Уборка', 'branch -d · push --delete', 'урок Git #3'],

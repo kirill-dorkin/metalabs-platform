@@ -26,7 +26,7 @@ class Cart {
     this.items.push(p);
   }
 
-  count(): number {
+  get count(): number {
     return this.items.length;
   }
 
@@ -43,57 +43,40 @@ const coffee = new Product(2, "Кофе", 250);
 const cart = new Cart();
 cart.add(tea);
 cart.add(coffee);
-console.log(cart.count());
+console.log(cart.count);
 console.log(cart.total());
 cart.remove(1);
 console.log(cart.total());
 
-interface CartStorage {
-  save(items: Product[]): void;
-  load(): Product[];
+interface Logger {
+  log(message: string): void;
 }
 
-class MemoryStorage implements CartStorage {
-  private data: Product[] = [];
-  save(items: Product[]): void {
-    this.data = [...items];
-  }
-  load(): Product[] {
-    return [...this.data];
+class ConsoleLogger implements Logger {
+  log(message: string): void {
+    console.log("[LOG] " + message);
   }
 }
 
-const memory = new MemoryStorage();
-memory.save([tea, coffee]);
-console.log(memory.load().length);
+new ConsoleLogger().log("Корзина готова");
 
-class StoredCart {
-  constructor(private storage: CartStorage) {}
+class OrderService {
+  constructor(private logger: Logger) {}
 
-  add(p: Product): void {
-    this.storage.save([...this.storage.load(), p]);
-  }
-
-  count(): number {
-    return this.storage.load().length;
+  checkout(total: number): void {
+    this.logger.log("Заказ на " + total + " сом");
   }
 }
 
-const shared = new MemoryStorage();
-const first = new StoredCart(shared);
-const second = new StoredCart(shared);
-first.add(tea);
-console.log(second.count());
+new OrderService(new ConsoleLogger()).checkout(cart.total());
 
-class ConsoleStorage implements CartStorage {
-  private data: Product[] = [];
-  save(items: Product[]): void {
-    this.data = [...items];
-    console.log("Сохранено: " + items.length);
-  }
-  load(): Product[] {
-    return [...this.data];
+class MemoryLogger implements Logger {
+  messages: string[] = [];
+  log(message: string): void {
+    this.messages.push(message);
   }
 }
 
-new StoredCart(new ConsoleStorage()).add(coffee);
+const memory = new MemoryLogger();
+new OrderService(memory).checkout(cart.total());
+console.log(memory.messages.length, memory.messages[0]);

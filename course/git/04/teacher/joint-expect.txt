@@ -1,8 +1,8 @@
 ## main...origin/main
 Каркас проекта
-origin/feature/contacts
 origin/feature/home
+origin/feature/services
 origin/main
 index.html
-contacts.html
+services.html
 origin/main
